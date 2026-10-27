@@ -153,14 +153,13 @@ void func_8003786C(u16 rec) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d = 0;
 }
 
-#ifdef NON_MATCHING
 /* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
  * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
  * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
  * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. func_80037818 calls it with bits 0 or 4 and 4.
- * FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_80037890.c). Not matched: 7 differing lines, 808 bytes against 804 (docs/hard.md): cc1 sets the angle register to
- * 0 before the loop's entry test, the original after it. Loop forms (a for header, a do-while, a second angle variable) and a 10-minute permuter run (best score 280) did not change that; without the masks
- * of the shift counts (`& 31`: n - 1 is -1 for bits 0, undefined in C; the hardware masks) the built code is 800 bytes with 5 differing lines (score 225). */
+ * Each angle is the piece's index times the burst's step (the original's loop keeps the step product in a register it adds to: `i * step`, not a separate angle variable);
+ * the shift counts go through PS1_SHIFT_COUNT (bits 0 gives a count of -1: the PS1 uses its low five bits, the host masks it, nothing changes in the PS1 build).
+ * The functest (src/pc/functest/func_80037890.c) still checks it against the model of the asm. */
 typedef struct {
     u16 x, y, z, w;
 } Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
@@ -172,8 +171,8 @@ u8 *func_80031618(void);
 void func_80037890(s32 bits1, s32 bits2, s32 rec) {
     Pos16 pos, shift;
     u8 *hed;
-    u32 scatter, radius, i, count2, angle, rnd, count1;
-    s32 step_a, step_b, sh;
+    u32 scatter, radius, i, count2, rnd, count1;
+    s32 step_a, step_b;
     StgFx *piece;
     s32 theta;
 
@@ -187,21 +186,19 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
     pos.y += (s16)shift.y >> 1;
     pos.z += shift.z;
     func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
-    sh = (bits1 - 1) & 31;
-    step_a = 0x1000 >> sh;
-    count1 = 1 << sh;
-    sh = (bits2 - 1) & 31;
-    step_b = 0x1000 >> sh;
-    count2 = 1 << sh;
+    step_a = 0x1000 >> PS1_SHIFT_COUNT(bits1 - 1);
+    count1 = 1 << PS1_SHIFT_COUNT(bits1 - 1);
+    step_b = 0x1000 >> PS1_SHIFT_COUNT(bits2 - 1);
+    count2 = 1 << PS1_SHIFT_COUNT(bits2 - 1);
     if (bits1 != 0) {
-        for (i = 0, angle = 0; i < count1; i++) {
+        for (i = 0; i < count1; i++) {
             piece = (StgFx *)func_80031618();
             if (piece != 0) {
                 piece->kind = 5;
                 piece->f2 = 0x80;
                 piece->f3 = 2;
                 rnd = rand();
-                theta = angle - (rnd & 0x1F);
+                theta = i * step_a - (rnd & 0x1F);
                 if (count1 == 1) {
                     radius = 0;
                 }
@@ -209,18 +206,17 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
                 piece->f38.y = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
                 piece->f38.z = pos.z + ((u32)(rsin(theta) * radius) >> 12);
             }
-            angle += step_a;
         }
     }
     if (bits2 != 0) {
-        for (i = 0, angle = 0; i < count2; i++) {
+        for (i = 0; i < count2; i++) {
             piece = (StgFx *)func_80031618();
             if (piece != 0) {
                 piece->f2 = 0x83;
                 piece->kind = 1;
                 piece->f3 = 2;
                 rnd = rand();
-                theta = angle - (rnd & 0x1F);
+                theta = i * step_b - (rnd & 0x1F);
                 if (count2 == 1) {
                     radius = 0;
                 }
@@ -228,13 +224,9 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
                 piece->f1E = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
                 piece->f20 = pos.z + ((u32)(rsin(theta) * radius) >> 12);
             }
-            angle += step_b;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037890);
-#endif
 
 /* The tile of a hit word: the low 16 bits of `hit` are an IDX record number (0x7FFF at most; a positive word only); the result is the low 12 bits of the halfword at +6 of that
  * record (0 when there are none: no tile), but only when bits 16..19 of the hit word are set (a hit that counts); else -1. The overlays use it as a "tile row" (st06 func_8010EE38). */
