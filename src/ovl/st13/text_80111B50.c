@@ -1330,6 +1330,6 @@ void func_80114088(StgRec *obj) {
 void func_80114138(StgRec *arg0) {
     if (Sce_flag_test(0x60DU) != 0) {
         arg0->f09 = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
