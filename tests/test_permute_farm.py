@@ -5,6 +5,7 @@ folder kept, exit 2), the key and the folder of every run, the argument checks.
 
 The fake ssh runs the command with `bash -c` here; the fake `farm run` runs the real generated `pfjob.sh` at once (cwd = the run folder, FARM_CPUS, the `-e` variable)
 against a fake toolchain folder whose `permuter.py` writes `output-N-1/` files into the package as cfg.json says."""
+import datetime
 import importlib.util
 import json
 import os
@@ -774,3 +775,183 @@ def test_the_budget_caps_deadline_and_queue_wait_together():
         pf.parse(["func_80010000", "--deadline", "100000", "--queue-wait", "72801"])
     with pytest.raises(SystemExit):
         pf.parse(["func_80010000", "--queue-wait", str(pf.MAX_WAIT)])        # --deadline defaults to --time + 30 min: together over the cap
+
+
+# ---- --collect: a result outlives the client ----
+
+TOKEN = "0123456789abcdef"
+
+
+def make_run(base, token=TOKEN, scores=(30, 0), job=True, func="func_X", note="j0000002", ago_days=0):
+    """A run folder as a farm job leaves it (`pf-<token>/pkg` with the permuter's outputs, the log and job.txt) plus the client's run.txt."""
+    d = base / f"pf-{token}"
+    pkg = d / "pkg"
+    pkg.mkdir(parents=True)
+    (pkg / "settings.toml").write_text(f'func_name = "{func}"\n')
+    (pkg / "base.c").write_text("game code, never fetched\n")
+    for s in scores:
+        o = pkg / f"output-{s}-1"
+        o.mkdir()
+        (o / "source.c").write_text(f"int f(void) {{ return {s}; }}\n")
+        (o / "score.txt").write_text(str(s))
+        (o / "diff.txt").write_text("d")
+    (pkg / "permuter.log").write_text("base score = 60\n")
+    if job:
+        (pkg / "job.txt").write_text("node=fake cpus=8 rc=0 secs=90 peak_kb=1\n")
+    if note:
+        (d / "run.txt").write_text(f"job={note} attempt=1\n")
+    if ago_days:
+        for p in [d, *d.rglob("*")]:
+            age(p, ago_days)
+    return d
+
+
+def add_record(env, job="j0000002", token=TOKEN, key=None, ended=None):
+    st = env.st()
+    st.setdefault("jobs", []).append({"id": job, "key": key or f"mml-pm-{token}-a1", "state": "done", "active": False, "cwd": str(env.runs / f"pf-{token}"),
+                                      "node": "fake-node", "submitted": ended or time.time(), "ended": ended or time.time()})
+    (env.state / "state.json").write_text(json.dumps(st))
+
+
+def collect(env, *extra):
+    argv = [*extra, "--runs-dir", str(env.runs), "--ssh", "ssh", "--remote", "me@fake", *(() if "--where" in extra else ("--where", "nfs"))]
+    return pf.main(argv, root=env.tmp)
+
+
+def test_collect_by_the_farms_record_lands_in_the_prepared_folder(env, capsys):
+    make_run(env.runs)
+    add_record(env)
+    assert collect(env, "--collect", "j0000002") == 0
+    cap = capsys.readouterr()
+    assert cap.out.strip() == "func_X j0000002 score 0"
+    assert (env.pkg / "output-0-1/source.c").read_text() == "int f(void) { return 0; }\n"
+    assert (env.pkg / "output-30-1/score.txt").exists() and (env.pkg / "job.txt").exists() and (env.pkg / "permuter.log").exists()
+    assert (env.pkg / "base.c").read_text() == "int f(void) { return 1; }\n"          # the package's own base.c is not the run's
+    assert not (env.pkg / "run.txt").exists() and (env.runs / f"pf-{TOKEN}").is_dir()   # collecting changes nothing on the farm
+    assert "best output-0-1" in cap.err
+
+
+def test_collect_finds_a_job_the_farm_forgot_by_the_run_folders_note(env, capsys):
+    make_run(env.runs, note="j0000009")
+    assert collect(env, "--collect", "j0000009") == 0
+    assert capsys.readouterr().out.strip() == "func_X j0000009 score 0"
+
+
+def test_collect_a_folder_name_and_several_jobs_at_once(env, capsys):
+    make_run(env.runs)
+    make_run(env.runs, token="fedcba9876543210", scores=(12,), note="j0000003")
+    assert collect(env, "--collect", f"pf-{TOKEN}", "j0000003") == 0
+    assert capsys.readouterr().out.splitlines() == ["func_X j0000002 score 0", "func_X j0000003 score 12"]
+    assert (env.pkg / "output-12-1/source.c").exists()
+
+
+def test_collect_says_a_gone_or_unknown_job_and_goes_on(env, capsys):
+    make_run(env.runs)
+    add_record(env, job="j0000005", token="aaaaaaaaaaaaaaaa")        # the record is kept, the folder was deleted
+    assert collect(env, "--collect", "j0000005", "j0000002", "j0000777") == 1
+    cap = capsys.readouterr()
+    assert cap.out.strip() == "func_X j0000002 score 0"
+    assert "job j0000005: gone" in cap.err and "job j0000777: unknown" in cap.err
+
+
+def test_collect_a_running_job_is_partial_and_no_output_is_none(env, capsys):
+    make_run(env.runs, job=False, scores=(25,))
+    make_run(env.runs, token="fedcba9876543210", scores=(), note="j0000003")
+    assert collect(env, "--collect", "j0000002", "j0000003") == 0
+    out = capsys.readouterr().out.splitlines()
+    assert out == ["func_X j0000002 score 25 partial", "func_X j0000003 score none"]
+
+
+def test_collect_out_dir_and_a_clash_is_labelled_not_overwritten(env, capsys):
+    make_run(env.runs)
+    make_run(env.runs, token="fedcba9876543210", scores=(0,), note="j0000003")
+    (env.runs / "pf-fedcba9876543210/pkg/output-0-1/source.c").write_text("int f(void) { return 99; }\n")
+    (env.runs / "pf-fedcba9876543210/pkg/permuter.log").write_text("another log\n")
+    (env.runs / "pf-fedcba9876543210/pkg/job.txt").write_text("node=other rc=0\n")
+    out = env.tmp / "answers"
+    assert collect(env, "--collect", "j0000002", "j0000003", "--out", str(out)) == 0
+    assert (out / "output-0-1/source.c").read_text() == "int f(void) { return 0; }\n"
+    assert (out / "output-0-1.j0000003/source.c").read_text() == "int f(void) { return 99; }\n"
+    assert (out / "permuter.j0000003.log").exists() and (out / "job.j0000003.txt").exists()
+    assert collect(env, "--collect", "j0000002", "--out", str(out)) == 0               # the same bytes again: nothing new
+    assert sorted(p.name for p in out.glob("output-*")) == ["output-0-1", "output-0-1.j0000003", "output-30-1"]
+
+
+def test_collect_reads_the_nodes_copy_when_only_it_has_the_finished_result(env, capsys):
+    make_run(env.runs, job=False, scores=(30,))
+    make_run(env.node_runs, scores=(30, 0))
+    add_record(env)
+    assert collect(env, "--collect", "j0000002", *env.node_args()) == 0
+    assert capsys.readouterr().out.strip() == "func_X j0000002 score 0"
+    assert (env.pkg / "output-0-1/source.c").exists()
+
+
+def test_collect_all_since_takes_the_runs_that_ended_after_the_date(env, capsys):
+    make_run(env.runs, ago_days=3)
+    make_run(env.runs, token="fedcba9876543210", scores=(7,), note="j0000003")
+    add_record(env, job="j0000003", token="fedcba9876543210")
+    add_record(env, job="j0000004", token="bbbbbbbbbbbbbbbb", key="other-job", ended=time.time())      # not a permuter job
+    since = (datetime.datetime.now() - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
+    assert collect(env, "--collect-all", "--since", since) == 0
+    assert capsys.readouterr().out.splitlines() == ["func_X j0000003 score 7"]
+    assert collect(env, "--collect-all", "--since", "2000-01-01") == 0
+    assert capsys.readouterr().out.splitlines() == ["func_X j0000002 score 0", "func_X j0000003 score 7"]
+
+
+def test_collect_all_with_nothing_new_is_ok(env, capsys):
+    assert collect(env, "--collect-all", "--since", "2099-01-01") == 0
+    assert "no permuter run since 2099-01-01 00:00" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("bad", [["--collect"], ["--collect", "J!"], ["--collect", "func_X"], ["--collect", "j0000002", "func_X"], ["--collect-all"],
+                                 ["--collect-all", "--since", "yesterday"], ["--since", "2026-10-01"], ["--collect", "j0000002", "--collect-all", "--since", "2026-10-01"],
+                                 ["--collect-all", "--since", "2026-10-01T00:00+02:00"], ["--collect", "pf-../../x"], []])
+def test_collect_bad_arguments(bad):
+    with pytest.raises(SystemExit) as e:
+        pf.parse(bad)
+    assert e.value.code == 2
+
+
+def test_collect_a_run_folder_with_a_bad_function_name_is_refused(env, capsys):
+    make_run(env.runs, func="x; rm -rf /")
+    assert collect(env, "--collect", "j0000002") == 2
+    assert "no usable settings.toml" in capsys.readouterr().err
+
+
+def test_the_run_prints_the_job_and_the_collect_line_and_keeps_a_note(env, capsys):
+    env.cfg(scores=[0])
+    assert env.run() == 0
+    err = capsys.readouterr().err
+    job = env.st()["jobs"][0]["id"]
+    assert f"collect it later, even if this client is gone: .venv/bin/python tools/permute_farm.py --collect {job}" in err
+    assert "--runs-dir" in err                                                   # the test uses a non-default folder: the line names it
+
+
+def test_a_failed_fetch_keeps_the_run_folder_for_collect(env, capsys, monkeypatch):
+    env.cfg(scores=[0])
+    real = pf.fetch_pkg
+
+    def boom(rem, cwd, dest=None):
+        raise ff.FarmError("link down")
+    monkeypatch.setattr(pf, "fetch_pkg", boom)
+    assert env.run() == 2
+    err = capsys.readouterr().err
+    job = env.st()["jobs"][0]["id"]
+    assert "could not be fetched" in err and f"--collect {job}" in err
+    [folder] = list(env.runs.iterdir())
+    assert (folder / "pkg/output-0-1/source.c").exists() and f"job={job} attempt=1" in (folder / "run.txt").read_text()
+    monkeypatch.setattr(pf, "fetch_pkg", real)
+    assert collect(env, "--collect", job) == 0
+    assert capsys.readouterr().out.strip() == f"func_X {job} score 0"
+
+
+def test_the_prune_keeps_a_finished_result_for_days_and_drops_an_unfinished_folder_after_12_hours(env, capsys):
+    done = make_run(env.runs, ago_days=2)
+    stale = make_run(env.runs, token="fedcba9876543210", job=False, note="j0000003")
+    old_done = make_run(env.runs, token="aaaaaaaaaaaaaaaa", ago_days=20, note="j0000004")
+    age(stale, 1)
+    for p in stale.rglob("*"):
+        age(p, 1)
+    env.cfg(scores=[0])
+    assert env.run() == 0
+    assert done.is_dir() and not stale.exists() and not old_done.exists()
