@@ -1436,7 +1436,7 @@ void Stg_obj_init_child(u8 *obj_raw) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
 #endif
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103B10(u8 *h) {
@@ -1455,7 +1455,7 @@ void func_80103B10(u8 *h) {
             flag = 0x608;
         }
         if (Sce_flag_test(flag) != 0) {
-            func_80053A30();
+            Moji_work_stop_all();
             func_80053A08(0, 9);
             arg0->state = 1;
             D_800B526D |= 0x40;

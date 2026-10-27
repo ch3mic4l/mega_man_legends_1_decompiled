@@ -42,7 +42,7 @@ void func_801267B0(StgRec *, s32);
 
 s16 func_8010FD18(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 
 
@@ -1925,7 +1925,7 @@ void func_80103B10(TitleCtl *ctl) {
     if ((u8)(ctl->f06 - 2) < 3) {
         if (func_8001DE84() != 0) {
             func_8001DCD0(0x60F);
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
@@ -2819,7 +2819,7 @@ void func_801052D8(TitleCtl *c) {
     }
     if (c->f06 >= 3) {
         if (func_8001DE84() != 0) {
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();

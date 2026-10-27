@@ -17,7 +17,7 @@ void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
 void func_8010BB90(StgRec *);
 s16 func_80107330(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
@@ -366,7 +366,7 @@ void func_80114268(StgFx *fx) {
     case 2:
         if (Sce_flag_test(0x604) != 0) {
             pl->fBD |= 0x40;
-            func_80053A30();
+            Moji_work_stop_all();
             arg0->f08++;
         }
         return;

@@ -501,7 +501,7 @@ void Load_screen_quads_init(void);
 
 /* Entry 0 of the loading task's step table D_800821BC, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
- * and flags, calls func_80053A30, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
+ * and flags, calls Moji_work_stop_all, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
  * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
 void Load_screen_begin_step0(void) {
     switch (D_80098A6B) {
@@ -517,7 +517,7 @@ void Load_screen_begin_step0(void) {
             D_800C0CDA = 0;
             D_800C0D04 = 0;
             D_800C0D03 = 0;
-            func_80053A30();
+            Moji_work_stop_all();
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
@@ -533,7 +533,7 @@ void Load_screen_begin_step0(void) {
 }
 
 /* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
- * non-zero, then clears the drawing offsets and clip flags of the two display records, calls func_80053A30 (closes the message windows), sets the three busy flags D_80098810,
+ * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags D_80098810,
  * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
  * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
@@ -553,7 +553,7 @@ void Load_screen_begin_step(void) {
             D_800C0CDA = 0;
             D_800C0D04 = 0;
             D_800C0D03 = 0;
-            func_80053A30();
+            Moji_work_stop_all();
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;

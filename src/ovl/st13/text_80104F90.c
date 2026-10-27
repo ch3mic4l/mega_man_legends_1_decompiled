@@ -33,7 +33,7 @@ void func_80031988(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_801069B8(StgRec *arg0);
 s16 func_8010B82C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80101B84(void *arg0);
@@ -1399,7 +1399,7 @@ void func_80107640(u8 *h) {
             flag = 0x608;
         }
         if (Sce_flag_test(flag) != 0) {
-            func_80053A30();
+            Moji_work_stop_all();
             func_80053A08(0, 9);
             arg0->state = 1;
             D_800B526D |= 0x40;
@@ -3085,7 +3085,7 @@ void func_8010B2AC(StgRec *arg0) {
 
 void func_8010B364(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }

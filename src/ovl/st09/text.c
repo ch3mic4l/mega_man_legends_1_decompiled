@@ -192,7 +192,7 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 void func_8001F1DC(void);
 void func_80100BF0(void);
 void func_80063BA8(void);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 void func_80030150(s32 *fix, s16 *pos);
 void func_8002EE90(s32 a, s32 b);
 s32 func_80042238(u8 *);
@@ -297,7 +297,7 @@ void func_80100788(StgRec *h) {
         }
         if (arg0->f06 != 0 && arg0->f06 < 3 && func_8001DE84() != 0) {
             func_80100BF0();
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();

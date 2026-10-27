@@ -76,7 +76,7 @@ s32 func_80060E64(void);
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
 
 /* The START screen's third step (entry 2 of the step table D_8008DBB0; state word `state_word`, whose byte 1 is the sub-step and byte 4 the choice picked): a choice list shown with
- * the message window. Sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
+ * the message window. Sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
  * (D_80098A58 bit 30): the low byte of the pad word D_80098B30 is the choice, 0xFF (cancel) only sounds the error cue, anything else sounds the accept cue and goes on; with no answer
  * waiting it asks func_80060E64 (non-zero jumps to sub-step 7) or func_80060EC0. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
  * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, func_80037594, func_8005EBB4,
@@ -87,7 +87,7 @@ s32 func_8005ED9C(u32 *state_word) {
 
     switch ((s8)ST(1)) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
@@ -223,7 +223,7 @@ void func_8005FAE4(u32 *state_word);
 void func_8005FBB4(u32 *state_word);
 void func_8005FFBC(u32 *state_word);
 
-/* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1),
+/* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6(0xCC)), 1 starts the file 0x16 once the CD queue is idle with message 0x19 and the screen effect 0x20002, 2 waits for an answer (D_80098A58 bit 30: the byte D_80098B2E is stored at
  * byte 4 and the step goes to 3; with no answer func_80060E64 non-zero clears the state word, else func_80060EC0 runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 func_8005F608,
  * 5 to 13 func_8005FAE4 with the code 0x45 (5), 0x46 (6 to 8) or 0x47 (9 to 11 and 13) in byte 5, 12 func_8005FBB4, 14 to 17 func_8005FFBC, any other choice nothing). Always returns 0. The
@@ -233,7 +233,7 @@ s32 func_8005F210(u32 *state_word) {
 
     switch ((s8)ST(1)) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
@@ -698,7 +698,7 @@ void func_800605DC(void);
 extern u32 D_800A38F0[];
 void func_8006147C(u32 *state_word);
 
-/* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1),
+/* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (func_800605DC) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
  * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word D_80098B30 picks which
  * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down func_80060248 runs; then it draws and runs func_80060EC0. Sub-step 3 waits for the CD queue and
@@ -708,7 +708,7 @@ s32 func_800600CC(u32 *state_word) {
 
     switch ((s8)state[1]) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCD);
         state[1]++;
@@ -856,7 +856,7 @@ s32 func_80060618(u32 *state_word) {
 
     switch ((s8)ST(1)) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCD);
         ST(5) = 0;
@@ -916,7 +916,7 @@ s32 func_80060618(u32 *state_word) {
             }
             case 2:
                 func_8001A008(0x83, 1, 0);
-                func_80053A30();
+                Moji_work_stop_all();
                 func_80063F28(-1);
                 Cd_enqueue_6(0x16);
                 ST(1) += 4;
@@ -1008,13 +1008,13 @@ extern s8 D_800C1B64[]; /* inside Game_work: one byte */
 void func_800425FC(void *rec, s32 row);
 
 /* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
- * prepares the screen (func_80053A30, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
+ * prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
  * an answer (D_80098A58 bit 30) or button bit 3 of the pad halfword D_800C0C2A (which also sounds the cue 0x83), then closes the window, copies the row D_800C1B64 of the table D_8008A04C into the
  * player record's 16 halfwords at +0x124 (func_800425FC) and queues Cd_enqueue_6(0x16), else lets func_80060EC0 poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
 s32 func_80060B00(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
@@ -1031,7 +1031,7 @@ s32 func_80060B00(u32 *state_word) {
             if (D_800C0C2A[0] & 8) {
                 func_8001A008(0x83, 1, 0);
             }
-            func_80053A30();
+            Moji_work_stop_all();
             func_800425FC(D_800B51B0, D_800C1B64[0]);
             Cd_enqueue_6(0x16);
             ST(1)++;
@@ -1057,7 +1057,7 @@ void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
 /* A two-question step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1; the status strip is drawn each frame): sub-step 0 opens
  * the first message (D_8008CE78); 1 waits for its answer (D_80098A58 bit 30): answer 0 opens the second message (D_8008CE84), any other answer ends the screen (state word = 0);
- * 2 waits for the second answer: any answer but 0 ends the screen, 0 runs func_80053A30, func_80063BA8, func_80063EF0, func_800665E8, func_8001B314 and
+ * 2 waits for the second answer: any answer but 0 ends the screen, 0 runs Moji_work_stop_all, func_80063BA8, func_80063EF0, func_800665E8, func_8001B314 and
  * func_8001B33C, queues Cd_enqueue_2(0, 1, 0), plays sound 0x1FE, sets D_80098AA8 = 1 and hands func_80013420 to func_80012F78 (the leave of the screen). Always returns 0. The screen is not identified, so the name stays. */
 s32 func_80060C70(u32 *state_word) {
     u8 *state = (u8 *)state_word;
@@ -1086,7 +1086,7 @@ s32 func_80060C70(u32 *state_word) {
             if ((flags & 0xFF) != 0) {
                 *state_word = 0;
             } else {
-                func_80053A30();
+                Moji_work_stop_all();
                 func_80063BA8();
                 func_80063EF0();
                 func_800665E8();
@@ -1125,7 +1125,7 @@ s32 func_80060DB8(u8 *snap) {
 s32 func_80060E64(void) {
     if (D_800C0C2A[0] & 0x1008) {
         func_8001A008(0x83, 1, 0);
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0x16);
         return 1;
@@ -1140,7 +1140,7 @@ void func_80060EC0(u32 *state_word) {
 
     if (pad & 0xC00) {
         func_8001A008(0x82, 1, 0);
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         if (pad & 0x400) {
             ST(0)--;

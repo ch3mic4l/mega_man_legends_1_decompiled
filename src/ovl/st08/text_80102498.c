@@ -21,7 +21,7 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_801018CC(void *arg0);
@@ -1346,7 +1346,7 @@ void func_80104F2C(StgRec *arg0) {
 
 void func_80104FE4(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }

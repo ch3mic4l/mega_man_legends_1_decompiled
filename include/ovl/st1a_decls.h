@@ -567,7 +567,7 @@ s32 func_80049C24(u8 *);
 s32 func_8004B414(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 s32 func_80053A08(s32, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 void func_8005D4D4(void);
 void func_8005D4E8(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);

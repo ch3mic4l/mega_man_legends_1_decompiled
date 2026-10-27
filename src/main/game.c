@@ -739,7 +739,7 @@ void func_80013420(void) {
     Cd_enqueue_6(0x14);
     func_8001D888(1);
     func_80019FB4();
-    func_80053A30();
+    Moji_work_stop_all();
     func_80063BA8();
     func_80063EF0();
     func_80017994();
@@ -838,7 +838,7 @@ void func_800136B8(u8 *arg0) {
         arg0[1]++;
         /* fall through */
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
         arg0[1]++;
         func_80013FB8();
@@ -858,7 +858,7 @@ void func_800136B8(u8 *arg0) {
         }
         break;
     case 4:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80013FB8();
         func_80013F8C(arg0);
         break;
@@ -931,7 +931,7 @@ void Title_menu_step(u8 *obj) {
         obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
         obj[1]++; /* PS1-layout */
         GW_U8(0x50) = 0;
@@ -1025,7 +1025,7 @@ void Title_menu_step(u8 *obj) {
     case 5:
         func_80013FB8();
         func_8001456C((s8)obj[0xC]); /* PS1-layout */
-        func_80053A30();
+        Moji_work_stop_all();
         D_800C1B92[0] = 0;
         func_80012F78(func_800155A4);
         break;
@@ -1036,7 +1036,7 @@ void Title_menu_step(u8 *obj) {
 
 /* The title's Continue object (kind 5; the object is the byte record `obj`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
  * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs func_80013FB8 and func_8001456C with the cursor), then
- * starts fade 1 (func_80017C30) and steps on; step 1 runs func_80053A30, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
+ * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update func_800137D4 and steps
  * on once the fade is done (func_80013F60); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
  * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
@@ -1055,7 +1055,7 @@ void func_80013CA0(u8 *obj) {
         obj[1]++;
         /* fall through */
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
         obj[1]++;
         break;
@@ -1104,7 +1104,7 @@ void func_80013E0C(u8 *obj) {
         obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         func_8005382C(0, D_8008CB64[0], -1);
         *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
         obj[1]++; /* PS1-layout */

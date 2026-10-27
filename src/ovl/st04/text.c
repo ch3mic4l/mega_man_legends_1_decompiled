@@ -20,7 +20,7 @@ void func_8001F070(void);
 
 s16 func_80104A74(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -1940,7 +1940,7 @@ void func_801044F4(StgRec *arg0) {
 
 void func_801045AC(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }

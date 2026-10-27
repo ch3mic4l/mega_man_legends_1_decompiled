@@ -32,7 +32,7 @@ void func_800322A8(u8 *, s32, s32);
 extern u32 D_8009884C;
 extern u8 D_8011750C[];
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 

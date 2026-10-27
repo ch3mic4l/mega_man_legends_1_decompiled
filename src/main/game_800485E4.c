@@ -4695,7 +4695,7 @@ s32 func_80053A08(s32 slot, s32 entry) {
 
 /* Stops all five text windows: each window's flags are cleared and its halfword +0xC2 set to 0xFF; if any window had flag 0x40000 (a text still running on the CD side) it is
  * stopped with Cd_enqueue_2(0, 1, 0); D_80098A58 is cleared. */
-void func_80053A30(void) {
+void Moji_work_stop_all(void) {
     MojiSlot *win;
     u32 acc = 0;
 
@@ -4711,7 +4711,7 @@ void func_80053A30(void) {
     D_80098A58 = 0;
 }
 
-/* Stops one text window (the number in the low byte of `slot`): the single-window twin of func_80053A30. If the window's flags have bit 0x40000 (a text still running on the CD side)
+/* Stops one text window (the number in the low byte of `slot`): the single-window twin of Moji_work_stop_all. If the window's flags have bit 0x40000 (a text still running on the CD side)
  * the CD side is stopped with Cd_enqueue_2(0, 1, 0); the flags are cleared, the halfword +0xC2 set to 0xFF, and the window's bit 0x08000000 >> slot and the bits 17..22 and 30
  * (the mask 0xBFC1FFFF) of D_80098A58 are cleared. */
 void func_80053AA4(s32 slot) {
@@ -9693,7 +9693,7 @@ extern u32 D_8008CB94[]; /* PS1 address of the text the START screen shows (read
 /* The first step of the screen main state 4's step 2 selects with the state word's first byte 0 (entry 0 of D_8008DBB0; func_8005EC34 calls it with the word's address): closes the message windows, shows
  * the text D_8008CB94 in slot 0, calls Screen_fx_start(0, 0x20006) and func_80061E0C, sets the state word to 1 and answers 0 (no step is added). The screen is not identified, so the name stays. */
 s32 func_8005EC80(u32 *state_word) {
-    func_80053A30();
+    Moji_work_stop_all();
     func_8005382C(0, D_8008CB94[0], -1);
     Screen_fx_start(0, 0x20006);
     func_80061E0C();

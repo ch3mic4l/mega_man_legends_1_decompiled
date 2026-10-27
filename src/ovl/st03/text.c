@@ -34,7 +34,7 @@ void func_8010E820(StgRec *);
 
 s16 func_8010A49C(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -988,7 +988,7 @@ void func_80101D54(StgRec *arg0) {
         PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
     }
     if ((u8)(c->f06 - 3) < 8 && func_8001DE84() != 0) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063BA8();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
@@ -1111,7 +1111,7 @@ void func_80102224(StgRec *ctl) {
         PS1_FN(StgHdlFn, PS1_P(u32, c->cb)[1])((StgHdlRec *)c);
     }
     if ((u32)(c->f06 - 2) < 4 && func_8001DE84() != 0) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063BA8();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
@@ -1345,7 +1345,7 @@ void func_8010263C(StgRec *ctl) {
         func_80103CC4(4);
         func_80103CC4(1);
         func_80103CC4(5);
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063BA8();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
@@ -1500,7 +1500,7 @@ void func_80103578(StgRec *arg0) {
             if (c->f06 < 5) {
                 D_800A395C = 1;
             }
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();

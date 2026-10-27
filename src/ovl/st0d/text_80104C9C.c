@@ -23,7 +23,7 @@ extern s8 D_800C1B62[];
 extern s32 D_8010C7D8;
 extern StgEnt8 D_8010C7E0[];
 s16 func_80107CE4(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031988(u8 *arg0);
@@ -1391,7 +1391,7 @@ void func_80107764(StgRec *arg0) {
 
 void func_8010781C(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }

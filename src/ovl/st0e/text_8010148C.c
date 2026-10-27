@@ -3371,7 +3371,7 @@ void func_80108E00(StgRec *arg0) {
         }
         break;
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(4, blk[0x10]); /* PS1-layout */
         arg0->f08 = arg0->f08 + 1;
         break;

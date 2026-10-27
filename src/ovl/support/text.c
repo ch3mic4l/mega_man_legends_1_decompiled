@@ -1933,7 +1933,7 @@ void Support_data_talk_step(void) {
     func_801D8490();
 }
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_800665FC(s32 mode);
 
 void func_801DBBE0(void) {
@@ -1945,7 +1945,7 @@ void func_801DBBE0(void) {
         *state += func_800665FC(1);
         return;
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         D_801DC209 = 2;
         *state = 0;
         return;

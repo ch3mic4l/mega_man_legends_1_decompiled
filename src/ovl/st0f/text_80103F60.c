@@ -16,7 +16,7 @@ extern s8 D_800C1B62[];
 extern s32 D_801058F8;
 extern StgEnt8 D_80105900[];
 s16 func_8010388C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031824(u8 *arg0);

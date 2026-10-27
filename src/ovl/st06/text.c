@@ -756,7 +756,7 @@ void func_80101AF4(StgHdlRec *arg0) {
             PS1_FN(StgHdlFn, PS1_P(u32, desc)[1])(arg0); /* PS1-layout: handler word at descriptor +4 */
         }
         if ((((StgRec *)arg0)->f06 != 0) && (((StgRec *)arg0)->f06 < 3U) && (func_8001DE84() != 0)) {
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();

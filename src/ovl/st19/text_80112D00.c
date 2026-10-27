@@ -31,7 +31,7 @@ void func_8010E7B8(StgRec *);
 void func_8010E7F4(StgRec *);
 void func_8010E6D8(StgRec *);
 s16 func_8010378C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_801099CC(void *arg0);
@@ -448,7 +448,7 @@ void func_80112D00(StgHdlRec *arg0) {
             func_8001E3F0(0xF);
             func_8001E6C0(0, 0, 0);
             func_8002EE90(0x56, 0x80);
-            func_80053A30();
+            Moji_work_stop_all();
             c->state++;
         }
         return;

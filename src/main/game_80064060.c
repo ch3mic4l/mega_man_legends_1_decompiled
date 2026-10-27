@@ -1094,7 +1094,7 @@ extern s32 D_80098A58[];
 s32 Card_choose_card(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
             func_8005382C(1, D_8008CAF0[0], -1);
@@ -1152,7 +1152,7 @@ s32 Card_load_slots(ScreenWork *w) {
 
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {
@@ -1256,7 +1256,7 @@ s32 Card_load_slots(ScreenWork *w) {
 s32 func_80066D60(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {
@@ -1282,7 +1282,7 @@ s32 func_80066D60(ScreenWork *w) {
 s32 func_80066E48(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
             func_8005382C(2, D_8008CB08[0], -1);
@@ -1314,7 +1314,7 @@ extern s16 D_80098728;
 s32 func_80066F40(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
@@ -1405,7 +1405,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
 
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {
@@ -1574,7 +1574,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
 s32 func_8006779C(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {

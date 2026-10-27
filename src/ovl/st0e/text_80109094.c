@@ -1306,7 +1306,7 @@ void func_8010B9D0(StgRec *arg0) {
             flag = 0x608;
         }
         if (Sce_flag_test(flag) != 0) {
-            func_80053A30();
+            Moji_work_stop_all();
             func_80053A08(0, 9);
             arg0->state = 1;
             D_800B526D |= 0x40;

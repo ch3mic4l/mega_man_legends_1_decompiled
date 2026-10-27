@@ -508,7 +508,7 @@ C is written against the landed declarations.
 Per-function notes on the object models of the committed matches of this batch (review decomp6-r1, finding 3). An unsized `extern T x[]`
 read as `x[0]` is a *model* that keeps a full `lui`/`lw` address in a `-G32` file; it is evidence neither of an original array nor of a compiler
 flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or authorises a per-file override (`docs/compiler.md`).
-- `func_80053A30`, `Moji_work_reset` (keep): they walk the five `0xC4` Moji records (`Moji_work_reset` also through strided views of the index and
+- `Moji_work_stop_all`, `Moji_work_reset` (keep): they walk the five `0xC4` Moji records (`Moji_work_reset` also through strided views of the index and
   word fields, offsets and strides documented in the source). Real arrays/large aggregates; the scalar globals each touches (`D_80098A58` in
   the first, three in the second) are still gp-relative. No whole-function `-G0` explanation.
 - `func_80064060` (keep, note): the four records and the handler table are real arrays. The separate `D_80098824[0]` scalar model is provisional:
