@@ -851,7 +851,6 @@ void func_8012AB24(StgRec *arg0) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
-    s32 a3;
     s32 a3_2;
     s32 kind;
 
@@ -911,12 +910,8 @@ void func_8012AB24(StgRec *arg0) {
         break;
     case 5:
         fx = PS1_P(StgFx, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
-        a3 = 0x3E;
         if (*(s8 *)&fx->kind == 0) {
-            if (arg0->f03 != 0) {
-                a3 = 0x41;
-            }
-            func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, a3);
+            func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, arg0->f03 != 0 ? 0x41 : 0x3E);
             arg0->f09 = arg0->f09 + 1;
         }
         break;
