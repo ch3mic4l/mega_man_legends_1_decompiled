@@ -347,11 +347,11 @@ void func_8010AECC(StgRec *obj) {
 }
 
 /* Switch on state, with t = the group at +0x348. State 4: when the word at +0x35C has no mask 0x20000000: if t f4 (+0x34C) == D_80130AD8[f0B] and the halfword at +0x37C is < 3, up to 4 records
- * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[D_80130ADC[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3; t f4 = (t f4 + 1) & 0x3F. With the bit set:
+ * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[D_80130ADC[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3 (both tests gate the records and f0B only); t f4 = (t f4 + 1) & 0x3F runs whenever that mask is clear. With the mask set:
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
- * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos). States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
- * hit & 0x1000 sets t flag 0x40 (the first time with t flag 0x80 set and the halfword at +0x37C < 3 it increments it and calls func_80047228(rec, pos, 1)), sets t flag 0x80, func_8001A050(0xDA, pos),
- * f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C. */
+ * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
+ * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls func_80047228(rec, pos, 1), then sets t flag 0x80;
+ * in either case func_8001A050(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C. */
 void func_8010B0C4(StgRec *arg0) {
     StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     StgFx *fx;
@@ -1030,7 +1030,7 @@ void func_8010C664(StgRec *obj) {
     }
 }
 
-/* Switch on state, with t = the group at +0x348. State 0: fAC = 0x21, f44 = 0xD, f46 = -0x18, f110 = 7, t f4 = 4, f350 = 0, t flags &= 0xFFF7, state 1. State 1: count t f4 down; while >= 0 and < 2,
+/* Switch on state, with t = the group at +0x348 (state 0 falls into state 1, and state 1 into state 2 once its count is below 0, in the same call). State 0: fAC = 0x21, f44 = 0xD, f46 = -0x18, f110 = 7, t f4 = 4, f350 = 0, t flags &= 0xFFF7, state 1. State 1: count t f4 down; while >= 0 and < 2,
  * func_8002FEA4(rec, f44, f46, 0) and func_8004B414; below 0: t f4 = 7, fAC = 0x22, state 2. State 2: t f4 counts down, f46 = (4 - t f4) * 8, func_8002FEA4(rec, f44 * 0x10, ...); func_8004B414 hit mask:
  * hit & 0xF00 clears f44; hit & 0x1000 with t f4 <= 0 -> t f4 = 0x12, fAC = 0x23, state 3. State 3: count t f4 down; below 0: f110 = 6, t flags |= 9. */
 void func_8010C6D0(StgRec *obj) {

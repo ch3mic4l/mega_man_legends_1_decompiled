@@ -178,7 +178,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45E;
 extern s8 D_8012E45F;
 
-/* Handler step on f10. At 0x1E: Player_work saved rot.y = 0x800, toggles mask 0x02 of f00, f448 = 0x30, and puts the record at
+/* Handler step on f10. At 0x1E: Player_work saved rot.y = 0x800, toggles mask 0x02 of Player_work f00, Player_work f448 = 0x30, and puts the record at
    obj into mode f08 = 2 (f0D = 9, f0E = 0xF). At 0xAC: two func_8002D320 calls on that record's f88 (ranges 0x10000F and
    0x120011) with func_8002D404 results built from D_8012E45E and D_8012E45F (0x33, 0x37, 5). */
 void func_80100C9C(TitleCtl *arg0) {
@@ -295,7 +295,7 @@ void func_8010105C(TitleCtl *arg0) {
 void func_8003187C(u8 *rec);
 
 /* Handler step; only at f10 == 0: byte +0x448 of the D_80137DA0 record = 0x81, func_80053A08(0, 5), and when mask 0x01 of the
-   first byte of the record at f24 is set, func_8003187C on it and sets bit 0x10 of this record's state. */
+   first byte of the record at f24 is set, func_8003187C on it and sets mask 0x10 of this record's state. */
 void func_801011A0(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
     StgRec *temp_a1;
@@ -494,7 +494,7 @@ void func_801016E8(TitleCtl *arg0) {}
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 
-/* Allocates one record with func_80031498 and one with func_80031418 and fills each: f00 = 1, f0C..f0F and f03 = 0,
+/* Allocates one record with func_80031498 and one with func_80031418 and fills each that is not NULL: f00 = 1, f0C..f0F and f03 = 0,
    f20 = 0xFFFF0000, f24 = 0x145F0000, then func_80030150 converts the fix at +0x1C to pos.
    First: f02 = 9, f04 = 5, f1C = 0x072C0000. Second: f02 = 0x2A, f04 = 0, f1C = 0x07EC0000. */
 void func_801016F0(void) {
@@ -548,12 +548,12 @@ extern s32 D_800BC7D4;
 
 /* Per-frame function of the record, a switch on f04.
    0: waits for func_80042238(D_800B51B0), then func_801019DC and f04 = 1.
-   1: when f08 == 0xFF, f04 = 2 (f05 += 1); otherwise, if func_8001DE84() is nonzero, f04 = 6 (f05, f06 = 0); runs
-      func_80101BE4, func_8001EC0C, func_8001F070.
+   1: when f08 == 0xFF, f04 = 2 (f05 += 1); otherwise, if func_8001DE84() is nonzero, f04 = 6 (f05 = 0, halfword at f06 = 0); then, either way,
+      runs func_80101BE4, func_8001EC0C, func_8001F070.
    2: waits until Cd_is_busy() is 0.   3: Cd_enqueue_4_id(0x20000000).
    4: waits for func_8001D878(), then func_8003187C on the record at f28, func_80101A70, f04 = 5 and falls into 5.
-   5: like 1 (f08 == 0xFF -> f04 = 6; func_8001DE84() -> f04 = 6, f06 = 0), plus func_80102944 when the byte D_80137DBC is
-      nonzero; D_80137DF8 selects D_800BC7D4: 0 -> 0, 1 -> D_8012EF00[scratchpad half 2 & 3] << 16.
+   5: like 1 (f08 == 0xFF -> f04 = 6; func_8001DE84() -> f04 = 6, halfword at f06 = 0; the rest runs either way), plus func_80102944 when the byte D_80137DBC is
+      nonzero; D_80137DF8 selects D_800BC7D4: 0 -> 0, 1 -> D_8012EF00[scratchpad halfword at +2, & 3] << 16.
    6: func_80101C24. */
 void func_801017C4(StgRec *arg0) {
     u8 temp_v1;
@@ -636,8 +636,8 @@ extern s32 D_8012E874[0x1D];
 extern s32 D_8012EE28[4];
 u8 *func_8001EAE8(u8 *arg0);
 
-/* Init: saves f0B/state from D_800A395A/D_800A395B around func_8001E6C0(0, 0, 0), sets D_800BC7F0 = D_8012E874,
-   func_8001EAE8(D_8012E7FC), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
+/* Init: f0B = D_800A395A and state = D_800A395B (both overwritten by the zeroing below), func_8001E6C0(0, 0, 0),
+   sets D_800BC7F0 = D_8012E874, func_8001EAE8(D_8012E7FC), fA4 = D_8012EE28, then zeroes f0B, state, f0C (word), D_80137DF8 and D_80137DBC. */
 void func_801019DC(StgRec *arg0) {
     arg0->f0B = D_800A395A;
     arg0->state = D_800A395B;
@@ -979,7 +979,7 @@ extern s8 D_800B5319;
 
 /* Handler step on f10. At 0: the record at f24 gets f09 = 0; D_800B55E8/EA/EC halfwords = (0x400, -1, 0x1F00) with the
    matching words D_800B55D8/DC/E0 = (0x04000000, -0x10000, 0x1F000000); D_800B55F2 = 0xC00, D_800B55F8 = 0x80,
-   D_800B55F0 and D_800B55F4 = 0; D_80137DBC = 1; the bytes D_80137DC4..6 and D_80137DD4..6 = 8; sets bit 1 of Player_work
+   D_800B55F0 and D_800B55F4 = 0; D_80137DBC = 1; the bytes D_80137DC4..6 and D_80137DD4..6 = 8; sets mask 0x02 of Player_work
    f00. For f10 below 0x1A (other than 0), those six bytes grow by 3 per call. Every call: D_800B5318 and D_800B5319 = 0
    while f10 < 0x41, else 0xC. */
 void func_801021F4(TitleCtl *h) {
@@ -1156,11 +1156,11 @@ extern u16 D_80137DB8;
 
 /* Handler step: sets Player_work f168 and f169 from D_80137DB4 and D_80137DB8 (the first is 6 for f09 == 2 and 4, 4 for 7).
    f10 == 0: the record at f2C gets f0D = 1 and f0E += 1; f10 == 1: D_80137DAC, DB0, DB4, DB8 = 0.
-   f09 == 2: at f10 == 0 Player_work f448 = 0x81, D_80137DB4 = 6; D_80137DB0 = 1 at f10 0xF and 0x2D, cleared (with DAC and
+   f09 == 2: at f10 == 0 Player_work f448 = 0x81; every call D_80137DB4 = 6; D_80137DB0 = 1 at f10 0xF and 0x2D, cleared (with DAC and
    DB8) at 0x19, and at 0x7D cleared with D_80137DB8 = 6. While DB0 is set, D_80137DB8 follows (D_80137DAC / 3) & 7 as
    6 (2, 5), 0xA (0, 4, 6) or 0 (1, 3, 7), and D_80137DAC += 1.
    f09 == 4: D_80137DB4 = D_80137DB8 = 6.
-   f09 == 7: at f10 == 0 f448 = 0x82, D_80137DB4 = 4; DB0 = 1 at f10 0xA, cleared (with DAC and DB8) at 0x3C. While DB0 is set,
+   f09 == 7: at f10 == 0 Player_work f448 = 0x82; every call D_80137DB4 = 4; DB0 = 1 at f10 0xA, cleared (with DAC and DB8) at 0x3C. While DB0 is set,
    D_80137DB8 follows the same index as 0x16 (0, 4, 6), 0xA (2, 5) or 0 (1, 3, 7). */
 void func_80102588(TitleCtl *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1339,7 +1339,7 @@ extern u8 D_8012F144[];
 /* Per-frame function of the record, switch on f05. 0: func_8002EE90(8, 0x80), f05 = 1 and falls into 1.
    1: once func_80042238(Player_work) is nonzero: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_8012EF50, fA4 = D_8012F144, f0C
    word = 0, Player_work kind = 3, f09 = 1, saved pos = (0x400, -1, 0x1900) with saved fix = pos << 16, saved rot.y =
-   0x800 (x, z = 0), f448 = 0, bit 0x10 of fBD set; then f05 = 0, f07 = 0, f04 += 1, func_8001EC0C, func_8001F070. */
+   0x800 (x, z = 0), f448 = 0, mask 0x10 of fBD set; then f05 = 0, f07 = 0, f04 += 1, func_8001EC0C, func_8001F070. */
 void func_80102AA8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1385,10 +1385,10 @@ void func_801032A0(StgRec *arg0);
 void func_8001F1DC(void);
 void func_8005D7C0(void);
 
-/* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets bit 5 of the player's fBD,
- * 2 runs the script step (func_8010301C) and the move step (func_801032A0) until the scene's f06 reaches 1, 3 waits for the CD queue, then stands the player and the part
- * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 runs the part's own step through the table entry at
- * +4 of the block at +0xA4 until it reports done. A pending func_8001DE84 sets f06 at entry, which the step functions read. */
+/* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets mask 0x20 of the player's fBD,
+ * 2 runs the script step (func_8010301C) and the move step (func_801032A0) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
+ * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 calls the function at
+ * +4 of the block at +0xA4 with the scene and goes on once its f06 is 1 (at once when f08 is 0xFF). A nonzero func_8001DE84() sets f06 = 1 at entry, which the step functions read. */
 void func_80102BDC(StgRec *scene) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     PL_WORK *pl2; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
@@ -1479,8 +1479,8 @@ void func_8003697C(void);
 void func_80103768(s32);
 void func_801037CC(u8 *);
 
-/* A step of a stage object with two timed phases (f06 is the phase, f05 its step): phase 0 hands the object over (func_80031824 on the object at f28); phases 1 and 2 each run once
- * at step 0 -- 1: func_8003697C, sound 0x76, Cd_enqueue_2(0, 1, 0), the camera block D_800B55D8..D_800B55F8 (a view -0x200, -1, 0x1900 and its fixed-point words), D_800B51B8/9 and bit 0x10
+/* A step of a stage object with two timed phases (f06 is the phase, f05 its step): phase 0 hands the object over (func_80031824 on the object at f28) and then finishes (as below); phases 1 and 2 each run once
+ * at step 0 -- 1: func_8003697C, sound 0x76, Cd_enqueue_2(0, 1, 0), the camera block D_800B55D8..D_800B55F8 (a view -0x200, -1, 0x1900 and its fixed-point words), D_800B51B8/9 and mask 0x10
  * of D_800B526D; 2: func_8003697C, sound 0x56, Cd_enqueue_2, func_80103768(0) and func_801037CC on the player -- and then step f05; at step 1 they finish: func_80042314 on the player,
  * D_800A395C := 1, func_80039820 and f00 := 0. The `switch (f05)` in each phase is the form that matches (an `if` chain puts the compare constant and the byte in other registers). */
 void func_80102E3C(StgRec *obj) {
@@ -1542,8 +1542,8 @@ extern u16 D_800C0F96[];
  * case counts the state up itself (the `goto` into one shared increment of the FUNCTIONAL C made cc1 join the three save-position blocks' tails, which the original keeps apart),
  * and state 1 stores the position x first, as states 3 and 4 do. Equivalence test (kept): src/pc/functest/st05_func_8010301C.c. State 0 waits 0x3C frames, 1 waits for the player to face (heading below 0x400) and then saves the position (0x400, -1, 0x1900), 2 waits 0x82 frames,
  * 3 waits for the player's x below -0x1C0, 4 for the heading above 0x800, 5 steps the player record's phase, 6 waits for that phase to reach 0 and the object's f0B to be 5, then
- * sets fBD (bit 5 cleared, bit 6 set), queues the CD command 0x20000006 and ends the record's step. The pad word D_800C0F96 gets the player's pad mask of the direction the state
- * wants (f128 in state 1, f124 in 3, f12A in 4) and 0 elsewhere (the player is walked by the game, not the pad). */
+ * sets fBD (mask 0x20 cleared, mask 0x40 set), queues the CD command 0x20000006 and steps f05. The pad halfword D_800C0F96 gets the player's pad mask of the direction the state
+ * wants (f128 in state 1, f124 in 3, f12A in 4) and 0 elsewhere. */
 void func_8010301C(StgRec *scene) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1793,7 +1793,7 @@ extern s16 D_80137E08;
 extern s16 D_80137E0A;
 extern u32 D_80137E10;
 
-/* Resets the cursor block at D_80137E00 (words at E00, E02, E04, E06, E08, E0A = 0) and points its two tables at entry arg0
+/* Resets the cursor block at D_80137E00 (halfwords at E00, E02, E04, E06, E08, E0A = 0) and points its two tables at entry arg0
    of the pointer tables D_8012F43C (-> D_80137E0C) and D_8012F448 (-> D_80137E10). */
 void func_80103768(s32 arg0) {
     s32 off = arg0 * 4; /* byte offset computed first and used for both table reads: D_...[arg0] hoists the loads above the stores */
@@ -1845,9 +1845,9 @@ void func_801037CC(u8 *arg0) {
 void func_8001DCD0(u32 n);
 
 /* Per-frame function, switch on f06. 0: once func_80042238(Player_work) is nonzero, func_8001F1DC, f06 = 1 and falls into 1.
-   1: Player_work kind = 3, f09 = 1, bit 0x10 of fBD set, saved pos/fix/rot copied from the current pos/fix/rot,
+   1: Player_work kind = 3, f09 = 1, mask 0x10 of fBD set, saved pos/fix/rot copied from the current pos/fix/rot,
    f448 = 0x35, func_8001DCD0(0x60A), f0C = 0x2D, f06 = 2, func_8005D7C0, func_80053A08(0, 0x28).
-   2: when D_80098A58 >= 0, f06 = 3. 3: func_80042314(Player_work), f00 = 0, func_8001DA8C(0x620) and (0x52D). */
+   2: when D_80098A58 >= 0, f06 = 3. 3: func_80042314(Player_work), this record's f00 = 0, func_8001DA8C(0x620) and (0x52D). */
 void func_801038C4(TitleCtl *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -2049,9 +2049,10 @@ PS1_LAYOUT(StepTimer, 0xA);
 
 /* Per-frame function, switch on the state (timer counts down). 0: Player_work saved fix = (0x03F80000, 0xFFFF0000,
    0x17EA0000), func_80030150 converts it into the saved pos, saved rot.y = 0x800, f448 = 1, timer = 0xA0. 1: timer 0xA0 frames,
-   then state 2 with the timer reloaded to 0xA0. 2: func_8002FF34(Player_work, 0x200, 0, 0) each frame until the timer reaches
-   0x7C, then f448 = 0x30. 3: at timer 0x64 f448 = 0xC. 4: func_8002FF34(Player_work, 0x50, 0, 0) each frame; at timer 0x1E
-   f448 = 0x30 and func_8010602C(1, 9). 5: nothing. */
+   then state 2 with the timer reloaded to 0xA0. 2: func_8002FF34(Player_work, 0x200, 0, 0) on every frame except the one where
+   the timer reaches 0x7C: there state 3, f448 = 0x30 and it falls into 3 (the timer counts down once more). 3: at timer 0x64
+   state 4, f448 = 0xC and it falls into 4. 4: func_8002FF34(Player_work, 0x50, 0, 0) on every frame except the one at timer
+   0x1E: there state 5, f448 = 0x30 and func_8010602C(1, 9). 5: nothing. */
 void func_80103E68(StgHdlRec *h) {
     StepTimer *arg0 = (StepTimer *)h; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2122,7 +2123,7 @@ extern u32 D_80138038[];
 /* Per-frame function, switch on step (timer counts down). 0: D_8013804C record f0F |= 8, timer 0x23. 1: at 0 func_8001F158,
    func_8010602C(2, 0xA). 2: when Sce_flag_test(0x607) is set, func_8001DCD0(0x607), D_8013804C f0F |= 0x10, timer 0x10.
    3: at 0 the D_80138038[0] record gets state 1, pos/fix copied from the D_8013804C record with pos.y lowered by 0x18C (fix.y
-   follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 4: at 0 func_80053A08(0, 0). 5: once bit 0x08000000
+   follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 4: at 0 func_80053A08(0, 0). 5: once mask 0x08000000
    of D_80098A58 is clear, func_8001F158 and func_8001DA8C(0x608). 6: when Sce_flag_test(0x607) is set, D_80138038[0] state = 4,
    D_8013804C f0F |= 0x10, func_80106074(1). */
 void func_80104000(StgHdlRec *h) {
@@ -2201,10 +2202,10 @@ typedef struct {
 PS1_LAYOUT(StgWords4, 0x10);
 
 /* Per-frame function, switch on step (timer counts down); same shape as func_80104000 with the D_80138044 record as source and
-   the D_8013803C record as target. 0-1: timer 0xF, then D_80138044 f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
+   the D_8013803C record as target. 0: timer 0xF and falls into 1. 1: at 0 D_80138044 f0F |= 8 and timer 0x14. 2: at 0 func_8001F158,
    func_8010602C(3, 0xB). 3: when Sce_flag_test(0x608) is set, func_8001DCD0(0x608), D_80138044 f0F |= 0x10, timer 0x10.
    4: at 0 the D_8013803C record gets state 1, pos and the words f1C..f28 copied from D_80138044, pos.y lowered by 0x18C
-   (f20 follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once bit
+   (f20 follows), f56 = func_80031198(its pos, Player_work pos); timer 0x10. 5: at 0 func_80053A08(0, 1). 6: once mask
    0x08000000 of D_80098A58 is clear, func_8001F158 and func_8001DA8C(0x609). 7: when Sce_flag_test(0x608) is set, timer 0xA.
    8: at 0 D_8013803C state = 4, D_80138044 f0F |= 0x10, func_80106074(2). */
 void func_80104250(StgHdlRec *h) {
@@ -2300,7 +2301,7 @@ extern u32 D_80138048;
 /* Per-frame function, switch on step (timer counts down); third of the func_80104000 / func_80104250 series, source record
    D_80138048, target record D_80138040. 0: source f0F |= 8. 1: when Sce_flag_test(0x609) is set, func_8001DCD0(0x609), source
    f0F |= 0x10, timer 0x10. 2: at 0 the target gets state 1, pos/fix copied from the source with pos.y lowered by 0x18C,
-   f56 = func_80031198(its pos, Player_work pos); timer 0x10. 3: at 0 func_80053A08(0, 2). 4: once bit 0x08000000 of D_80098A58
+   f56 = func_80031198(its pos, Player_work pos); timer 0x10. 3: at 0 func_80053A08(0, 2). 4: once mask 0x08000000 of D_80098A58
    is clear, func_8001F158 and func_80053A08(0, 3). 5: same condition, func_8001DA8C(0x607), (0x608), (0x609). 6: when
    Sce_flag_test(0x609) is set, timer 0xF. 7: at 0 target state = 4, source f0F |= 0x10, func_80106074(3), func_8001DA8C(0x60F). */
 void func_801044F4(StgHdlRec *h) {
@@ -2381,11 +2382,11 @@ void func_801044F4(StgHdlRec *h) {
 
 /* A handler of the table D_80130638 (index 4: the title controller's state 0 gives the slots 0..3 the handlers 4..7 through func_8010602C), so a per-frame step of a stage object slot; it is the
  * stop behind the SUPPORT screen's "Leave". A scripted scene of the player in sixteen steps (rec->state, with the halfword countdown rec->timer): steps 0 and 1 place him (kind 3, f09 1, the saved
- * position 0x1602, -1, 0xF9C1 as 16.16 words rounded to halfwords, fBD |= 0x10, direction 0x800, pose f448 0x30); step 2 waits for the scene flag 0x60A, clears it and holds the pose 0xC for 12
- * frames; step 3 counts them down (calling the player's per-frame step func_8002FF34 with 0x50), then starts the text 8; step 4 waits for the pad bit 0x08000000 to be clear while fA7 < 0 (pad bit
- * 0x200000 sets the pose 0x32); step 5 moves the saved position to 0xFA61 and the direction to 0x6D0 and sets the flags 0x60B and 0x60D; steps 6, 8 and 10 wait for the flag 0x60A and start the texts 0xB, 0xD
- * and 0x17, steps 7, 9 and 11 wait for the pad bit to be clear and set the flag 0x60C, 0x60B and 0x60B; step 12 waits for 0x60A again (pose 0xD, 12 frames); step 13 turns him by -0x30 per frame, then
- * sets the flags 0x60B..0x60D, the pose 1 and 0x6C frames; step 14 runs them (func_8002FF34 with 0x200); step 15 runs 0x5A more frames turning him by +0xA per frame. Later steps do nothing. What scene
+ * position 0x1602, -1, 0xF9C1 as 16.16 words that func_80030150 converts to the saved pos, fBD |= 0x10, direction 0x800, pose f448 0x30); step 2 waits for the scene flag 0x60A, clears it and holds the pose 0xC for 12
+ * frames; step 3 counts them down (calling the player's per-frame step func_8002FF34 with 0x50 on every call, also on the last one), and when they run out sets the pose 0x30 and starts the text 8; step 4 sets the pose 0x32 whenever mask 0x200000 of D_80098A58 is set
+ * and goes on (func_8001F158) once mask 0x08000000 of it is clear and fA7 < 0; step 5 sets the saved position to 0x1602, -1, 0xFA61 and the direction to 0x6D0 and sets the flags 0x60B and 0x60D; steps 6, 8 and 10 wait for the flag 0x60A and start the texts 0xB, 0xD
+ * and 0x17, steps 7, 9 and 11 set the pose 0x32 whenever mask 0x200000 of D_80098A58 is set, wait for its mask 0x08000000 to be clear and set the flag 0x60C, 0x60B and 0x60B; step 12 waits for 0x60A again (pose 0xD, 12 frames); step 13 turns him by -0x30 per frame, then
+ * sets the flags 0x60B..0x60D, the pose 1 and 0x6C frames and falls into 14; step 14 runs them (func_8002FF34 with 0x200) and then falls into 15; step 15 runs 0x5A more frames turning him by +0xA per frame (func_8002FF34 with 0x200 too). Later steps do nothing. What scene
  * it is was not seen on screen: no name. */
 void func_80104774(StgHdlRec *h) {
     StepTimer *rec = (StepTimer *)h; /* PS1-layout */
@@ -2540,8 +2541,8 @@ void func_80104774(StgHdlRec *h) {
 
 
 /* Per-frame function, switch on f02 (advanced by one per step). Acts on the D_80138038[0] record s0: each step waits for
-   Sce_flag_test(0x60B) (steps 0, 2, 3, 5, 8; step 6 also for 0x61F) or for bit 0x08000000 of D_80098A58 to clear (steps 1, 4, 7),
-   then sets s0 f09 and clears s0 f0A/f0B (0: f09 = 1, func_8001DCD0(0x60B), func_80053A08(0, 6); 1: f09 = 0, func_8001F158,
+   Sce_flag_test(0x60B) (steps 0, 2, 3, 5, 8) or for mask 0x08000000 of D_80098A58 to clear (steps 1, 4, 7; step 6 needs it clear and
+   Sce_flag_test(0x61F) set), then (except in steps 2 and 7) sets s0 f09 and clears s0 f0A/f0B (0: f09 = 1, func_8001DCD0(0x60B), func_80053A08(0, 6); 1: f09 = 0, func_8001F158,
    func_8001DA8C(0x60C) and (0x60D); 2: s0 f56 = 0xE08, func_8001DCD0(0x60B); 3: f09 = 4, func_8001DCD0(0x60B),
    func_80053A08(0, 0x16); 4: f09 = 0, func_8001DA8C(0x60A); 5: f09 = 2, func_8001DCD0 of 0x60B, 0x619, 0x61F,
    func_80053A08(0, 0x18); 6: f09 = 3, func_80053A08(0, 0x19), func_8001DCD0(0x61F); 7: func_8001DA8C(0x60A) and (0x60C);
@@ -2634,11 +2635,11 @@ void func_80104BD0(StgHdlRec *h) {
 }
 
 /* Per-frame function, switch on f2 (advanced by one per step). Acts on the D_8013803C record cb: each step waits for
-   Sce_flag_test(0x60C) (steps 1, 3, 4, 6) or for bit 0x08000000 of D_80098A58 to clear (2, 5, 7) and sets cb f09 and clears
+   Sce_flag_test(0x60C) (steps 1, 3, 4, 6) or for mask 0x08000000 of D_80098A58 to clear (2, 5, 7) and sets cb f09 and clears
    cb f0A/f0B. 1: f09 = 1, func_8001DCD0(0x60C), func_80053A08(0, 7). 2: f09 = 0, func_8001DA8C(0x60B). 3: f09 = 2, f0C halfword
-   = 0x20, bit 1 of f0F cleared, func_8001DCD0(0x60C). 4: f09 = 2, f0C halfword = 0x800, bit 1 of f0F set, func_8001DCD0(0x60C),
-   func_80053A08(0, 0xC). 5: f09 = 0, func_8001DA8C(0x60A). 6: f09 = 2, f0C halfword = 0x20, bit 1 of f0F set,
-   func_8001DCD0(0x60C), func_80053A08(0, 0xE). 7: f09 = 2, f0C halfword = 0x20, bit 1 of f0F cleared, func_8001DA8C(0x61D).
+   = 0x20, mask 0x02 of f0F cleared, func_8001DCD0(0x60C). 4: f09 = 2, f0C halfword = 0x800, mask 0x02 of f0F set, func_8001DCD0(0x60C),
+   func_80053A08(0, 0xC). 5: f09 = 0, func_8001DA8C(0x60A). 6: f09 = 2, f0C halfword = 0x20, mask 0x02 of f0F set,
+   func_8001DCD0(0x60C), func_80053A08(0, 0xE). 7: f09 = 2, f0C halfword = 0x20, mask 0x02 of f0F cleared, func_8001DA8C(0x61D).
    0 and 8: only step 0 advances. */
 void func_80104E08(StgHdlRec *h) {
     StgFx *arg0 = (StgFx *)h; /* PS1-layout */
@@ -2722,12 +2723,12 @@ void func_80104E08(StgHdlRec *h) {
 
 
 /* Per-frame function, switch on f02 (advanced by one per step). Acts on the D_80138040 record (bytes +9 f09, +0xA halfword
-   cleared each time, +0xC halfword, +0xF flags). 0: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, bit 1 of +0xF set,
-   func_8001DCD0 of 0x60D and 0x619. 1: func_80053A08(0, 9) and falls into 2. 2: once bit 0x08000000 of D_80098A58 is clear,
-   f09 = 0, func_8001DA8C(0x60A). 3: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x800, bit 1 of +0xF set,
-   func_8001DCD0(0x60D), func_80053A08(0, 0xA). 4: like 2. 5: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, bit 1
-   of +0xF cleared, func_8001DCD0(0x60C). 6: once the D_80098A58 bit is clear and Sce_flag_test(0x61D) is set, f09 = 2,
-   +0xC = 0x20, bit 1 of +0xF set, func_8001DCD0(0x61D), func_80053A08(0, 0xF). 7: once the bit is clear, f09 = 0,
+   cleared each time, +0xC halfword, +0xF flags). 0: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, mask 0x02 of +0xF set,
+   func_8001DCD0 of 0x60D and 0x619. 1: func_80053A08(0, 9), advances f02 and falls into 2 (same call). 2: once mask 0x08000000 of D_80098A58 is clear,
+   f09 = 0, func_8001DA8C(0x60A). 3: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x800, mask 0x02 of +0xF set,
+   func_8001DCD0(0x60D), func_80053A08(0, 0xA). 4: like 2. 5: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, mask 0x02
+   of +0xF cleared, func_8001DCD0(0x60C). 6: once mask 0x08000000 of D_80098A58 is clear and Sce_flag_test(0x61D) is set, f09 = 2,
+   +0xC = 0x20, mask 0x02 of +0xF set, func_8001DCD0(0x61D), func_80053A08(0, 0xF). 7: once that mask is clear, f09 = 0,
    func_8001DA8C(0x60F) (f02 stays 7). */
 void func_80104FFC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h; /* PS1-layout */
@@ -2817,7 +2818,7 @@ void func_80104FFC(StgHdlRec *h) {
 }
 
 /* Per-frame function: calls the handler D_8012F458[c->state] with c, then calls the function of every slot of the 8 slots at
-   D_80137E18 whose flags bit 0 is set, then func_8001DCD0 on 0x619, 0x61A, 0x61B and 0x61C. */
+   D_80137E18 whose flags mask 0x01 is set, then func_8001DCD0 on 0x619, 0x61A, 0x61B and 0x61C. */
 void func_80105220(TitleCtl *c) {
     ObjSlot *s;
 
@@ -2837,12 +2838,12 @@ extern u8 D_80130184[];
 extern u8 D_80130194[];
 
 /* A step handler of the title controller (f06 is the step): 0 waits for the player's record (func_80042238), sets the callback record D_80130184 and
- * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (func_8010602C 0..3), starts the cues
- * 0x606..0x609 and loads a 30-frame count into f0C; 2 waits for D_800C1B11 to be 2; 3 counts f0C down and then starts cue 0x606; 4, 6, 8 and 9 each wait
- * for the scene flag bit 0x08000000 to clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only starts cues); 10 waits for
- * D_80098788 and the last count, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
- * In steps 1..9 the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: func_80105BF0) runs through TitleFn; from step 3 on a
- * finished CD read (func_8001DE84) jumps to step 10 with a zero count. */
+ * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (func_8010602C 0..3), clears the flags
+ * 0x606..0x609 and loads a 30-frame count into f0C; 2 waits for D_800C1B11 to be 2 and falls into 3; 3 counts f0C down and when it is below 0 sets the flag 0x606 and starts the text 0xF; 4, 6, 8 and 9 each wait
+ * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
+ * D_80098788 to be 0 and the count to go below 0, then releases the slots (func_80106074), hands the player back (func_80042314) and ends the controller (f00 = 0).
+ * After the switch, while f06 is 1..9 (the value the step left), the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: func_80105BF0) runs through TitleFn; from step 3 on (step 10 too) a
+ * nonzero func_8001DE84() stops the Moji work, calls func_80063BA8, Cd_enqueue_2(0, 1, 0), func_8001B314 and func_80106098 and jumps to step 10 with a zero count. */
 void func_801052D8(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -3133,8 +3134,8 @@ void func_80105944(StgHdlRec *h) {
 }
 
 /* Per-frame function, switch on step (timer counts down). Acts on the D_80138044 record sub. 0, 1: when Sce_flag_test(0x609) is
-   set, func_8001DCD0(0x609), sub f09 = 1. 2: same wait, func_8001DCD0(0x609), timer 0x1E. 3: at 0 sub f09 = 2, and falls into
-   4. 4: when Sce_flag_test(0x61C) is set, func_80105E2C(3), func_80106074(3), func_8001DA8C(0x61E). */
+   set, func_8001DCD0(0x609), sub f09 = 1. 2: same wait, func_8001DCD0(0x609), timer 0x1E. 3: at 0 sub f09 = 2 and the step advances;
+   every call falls into 4. 4: when Sce_flag_test(0x61C) is set, func_80105E2C(3), func_80106074(3), func_8001DA8C(0x61E). */
 void func_80105AA8(StgHdlRec *h) {
     StgStepRec *arg0 = (StgStepRec *)h; /* PS1-layout */
     StgRec *sub = PS1_P(StgRec, D_80138044);
@@ -3192,9 +3193,9 @@ void func_80105BF0(TitleCtl *arg0) {
 extern StgEnt8 D_80130668[];
 extern u32 D_8012F454;
 extern u32 D_800C4C6C[];
-/* Loads the entry arg0 (low byte) of the table D_80130668: entry f0 is a count and entry f4 the address of that many 20-byte
+/* Loads the entry arg0 (low byte, as s8) of the table D_80130668: entry f0 is a count and entry f4 the address of that many 20-byte
    records. Clears D_8012F454, then for each record: idx = its first byte, func_8001EAE8 on the record, D_80138038[idx] =
-   D_800C4C6C[idx], bit 0x20 of byte 6 of that object cleared, and bit 31-idx of D_8012F454 set. */
+   D_800C4C6C[idx], mask 0x20 of byte 6 of that object cleared, and mask 0x80000000 >> idx of D_8012F454 set. */
 void func_80105C18(s32 arg0) {
     StgEnt8 *e = &D_80130668[(s8)arg0];
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
@@ -3215,9 +3216,9 @@ void func_80105C18(s32 arg0) {
     }
 }
 
-/* Runs while D_8012F454 has bits set. For each set bit (slot = bit 31-slot) it takes the object D_80138038[slot] and kind =
+/* Runs while D_8012F454 has bits set. For each set mask (0x80000000 >> slot) it takes the object D_80138038[slot] and kind =
    func_8002FE74(obj f01). Kind 0x20: obj f08 = 2, then calls the function found as table(scratchpad +0x58)[f02][f04](obj).
-   Kind 0x60: obj f08 = 2, then calls table(scratchpad +0x60)[f02](obj). The bit is cleared afterwards. */
+   Kind 0x60: obj f08 = 2, then calls table(scratchpad +0x60)[f02](obj). The mask is cleared afterwards, whatever the kind. */
 void func_80105D08(void) {
     s32 slot;
     StgRec *obj;
@@ -3296,7 +3297,7 @@ void func_80105F2C(s8 slot) {
 
 extern u32 D_80130638[];
 
-/* Slot arg0 (low byte) of the 8-entry array D_80137E18: flags = 1, two bytes after the first cleared, fn = D_80130638[arg1
+/* Slot arg0 (low byte) of the 8-entry array D_80137E18: flags = 1, pad bytes 1 and 2 cleared (pad byte 0 kept), fn = D_80130638[arg1
    (low byte)]. */
 void func_8010602C(s32 arg0, s32 arg1) {
     ObjSlot *slot = &D_80137E18[arg0 & 0xFF];

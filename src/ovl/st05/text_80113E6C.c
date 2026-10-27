@@ -418,7 +418,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);
 
 extern u32 D_801313F8[];
 
-/* Sub-record at +0x308 (flags halfword first). Bit 0x10 of f308 = func_8003648C(rec + 0x32C, rec) != 0. When f308 & 2: func_80116254(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
+/* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: func_80116254(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
  * that bit cleared. Then the halfword at +0x312 counts down to 0 and so does the one at +0x35A. */
 void func_801143D8(StgRec *arg0) {
     s16 temp_v0;
@@ -574,9 +574,9 @@ PS1_LAYOUT(St05Chase308, 0x48);
 
 extern u16 D_8013179C[];
 
-/* Switch on state, with sub = the record at +0x308 and its box (x, z, w, h) from sub box. 0: state = 1, sub f08 = 0, f308 &= 0xFEFF. 1: when pos is inside the box (x - w / 2, z - h / 2, w, h): state = 2 and
- * on to case 2 at once; else f44 -= f4C while D_8013179C[0] / 2 < f44, func_8002FEA4(rec, f44, 0, 0). 2: state = 3 when f56 is within 0x200 of the bearing func_80031198(pos, sub target) (mod 0x1000, with
- * a 0x400 window). 3: f56 += func_80031BEC(pos, sub target, f56, f66), func_8002FEA4(rec, f44, 0, 0); when the turn is 0: f308 |= 1 and mask 0x04 of byte 0xE of the sub comp cleared. */
+/* Switch on state, with sub = the record at +0x308 and its box (x, z, w, h) from sub box. 0: state = 1, sub f08 = 0, f308 &= 0xFEFF; falls into case 1. 1: when pos is inside the box (x - w / 2, z - h / 2, w, h): state = 2 and
+ * on to case 2 at once; else (only when D_8013179C[0] / 2 < f44) f44 -= f4C, then always func_8002FEA4(rec, f44, 0, 0) and return. 2: state = 3 when f56 is within 0x200 of the bearing func_80031198(pos, sub target) (mod 0x1000, with
+ * a 0x400 window); runs on into case 3 whether or not state became 3. 3: f56 += func_80031BEC(pos, sub target, f56, f66), func_8002FEA4(rec, f44, 0, 0); when the turn is 0: f308 |= 1 and mask 0x04 of byte 0xE of the sub comp cleared. */
 void func_8011476C(StgRec *r) {
     St05Chase308 *sub;
     St05Box *box;
@@ -711,8 +711,8 @@ void func_80114AE0(StgRec *arg0) {
 }
 
 
-/* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF. 1: while D_8013179C[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0); then state = 2, fAC = 6,
- * f44 = 0, sub f04 = 0xA. 2: sub f04 counts down, below 0 sets mask 0x01 of f308. */
+/* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when D_8013179C[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0) and return (one step per call, not a loop);
+ * otherwise state = 2, fAC = 6, f44 = 0, sub f04 = 0xA and falls into state 2. 2: sub f04 counts down, below 0 sets mask 0x01 of f308. */
 void func_80114B8C(StgRec *arg0) {
     s16 temp_a1_2;
     s16 temp_v1_2;
@@ -827,10 +827,10 @@ typedef struct {
 } St05Sub308;
 PS1_LAYOUT(St05Sub308, 0x58);
 
-/* Switch on f0B (sub = the record at +0x308), case 0: f0B = 1, f4C = D_801317A4[f03] / 2, f310 = 0, func_80036470(rec + 0x32C), f308 &= 0xFEEF. Case 1: with the row at sub f38 (x, z at row +4/+6): when
+/* Switch on f0B (sub = the record at +0x308), case 0: f0B = 1, f4C = D_801317A4[f03] / 2, f310 = 0, func_80036470(rec + 0x32C), f308 &= 0xFEEF; falls into case 1. Case 1: with the row at sub f38 (x, z at row +4/+6): when
  * (pos - row)^2 summed in x and z <= 0x1FFFFF: sel = func_80115E98(rec); sub f49 = row f00; sub f3C = sub f38; sub f38 = D_80131790[f03] + the f0C of the row at sub f38 + sel; sub f40 = the new row's (x, 0, z);
- * dir = sel & 3, and when it differs from sub f4A: f09 = 3, the +0xA halfword = 0, mask 0x04 of byte 0xE of the sub comp set; sub f4A = dir; sub flags &= 0xFFEF. Otherwise f56 turns toward sub f40
- * (func_80031BEC, f56, 0x800). Then f44 += f4C while below D_8013179C[f03], func_8002FEA4(rec, f44, 0, 0); when sub f52 == 0 and sub flags & 0x10: flags |= 0x21, func_80116528(rec). */
+ * dir = sel & 3; when it differs from sub f4A: f09 = 3, the +0xA halfword = 0, mask 0x04 of byte 0xE of the sub comp set; then in either case sub f4A = dir; sub flags &= 0xFFEF. When the sum is above 0x1FFFFF instead,
+ * f56 = (f56 + func_80031BEC(pos, sub f40, f56, 0x800)) & 0xFFF. Then, when f44 < D_8013179C[f03], f44 += f4C once; func_8002FEA4(rec, f44, 0, 0) always; when sub f52 == 0 and sub flags & 0x10: flags |= 0x21, func_80116528(rec). */
 void func_80114DB8(StgRec *arg0) {
     St05Sub308 *sub;
     St05Row14 *row;
@@ -936,7 +936,7 @@ void func_80114FF4(StgRec *arg0) {
     }
 }
 
-/* As func_80114DB8 (the row walk on sub f38, f0B switch) but the final test is: sub f52 == 0, f308 & 0x10 and (u32)f80 <= 0x120000, then f308 |= 0x21 (no func_80116528 call). */
+/* As func_80114DB8 (the row walk on sub f38, f0B switch) but case 0 clears f308 with 0xFEFF (not 0xFEEF; func_80036470 is still called), and the final test is: sub f52 == 0, f308 & 0x10 and (u32)f80 <= 0x120000, then f308 |= 0x21 (no func_80116528 call). */
 void func_801151E8(StgRec *arg0) {
     St05Sub308 *sub;
     St05Row14 *row;
@@ -994,8 +994,8 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801157E4);
 
-/* sub = the halfwords at +0x308 (flags at +0, counter at +0x30C). State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, byte 0xE of the record at f33C |= 5, f308 &= 0xFEFF. State 1: the counter at +0x30C counts down;
- * below 0: state = 2 and the counter = 0x78. State 2: counts down again; below 0: state = 3. State 3: when (u32)f80 > 0x120000: f308 |= 1 and byte 0xE of the record at f33C &= 0xFA. */
+/* sub = the halfwords at +0x308 (flags at +0, counter at +0x30C). State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, byte 0xE of the record at f33C |= 5, f308 &= 0xFEFF; runs on into state 1. State 1: the counter at +0x30C counts down;
+ * below 0: state = 2 and the counter = 0x78 and on into state 2 at once. State 2: counts down again; below 0: state = 3 and on into state 3 at once. State 3: when (u32)f80 > 0x120000: f308 |= 1 and byte 0xE of the record at f33C &= 0xFA. */
 void func_80115B98(StgRec *r) {
     s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
 
@@ -1036,7 +1036,7 @@ void func_80115B98(StgRec *r) {
 void func_80047148(void *, void *);
 u8 *func_80031618(void);
 
-/* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF. State 1: the counter at +0x30C counts down; below 0: fx = func_80031618(), and when it is
+/* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: fx = func_80031618(), and when it is
  * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then func_80031824(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, func_80047148(rec, &pos). */
 void func_80115CA4(StgRec *r) {
     StgFx *fx;
@@ -1075,7 +1075,7 @@ void func_80115CA4(StgRec *r) {
     }
 }
 
-/* State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, f308 &= 0xFEFF. State 1: the counter at +0x30C counts down; below 0: state = 2, and (state 2 as well) when the word at +0xC of the record at f33C,
+/* State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: state = 2, and (state 2 as well) when the word at +0xC of the record at f33C,
  * masked with 0x420000, is not 0x20000: f308 |= 1. */
 void func_80115DD8(StgRec *r) {
     u16 temp_v0;
@@ -1522,7 +1522,7 @@ void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls D_80131808[f09](rec). When mask 0x01 of the
- * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and the bit cleared. func_80032304(rec, fAC, 0) when fAC != fAD, else func_80032538(rec). Scratchpad 0x132 halfword = f352, func_8003346C(rec), func_8002C8CC(rec, 0x30,
+ * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. func_80032304(rec, fAC, 0) when fAC != fAD, else func_80032538(rec). Scratchpad 0x132 halfword = f352, func_8003346C(rec), func_8002C8CC(rec, 0x30,
  * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
 void func_80116B70(StgRec *arg0) {
     u8 temp_a1;
@@ -1569,7 +1569,7 @@ void func_80116CF0(StgRec *arg0) {
     }
 }
 
-/* State 0: state = 1, fAC = 0, then state 1: when D_80098A58 & 0x200000, fAC = 8, state = 2 (returns). State 2: when (s8)fA7 < 0: state = 1, fAC = 0. */
+/* State 0: state = 1, fAC = 0, falls into state 1. State 1: when D_80098A58 & 0x200000, fAC = 8, state = 2; it returns either way. State 2: when (s8)fA7 < 0: state = 1, fAC = 0. */
 void func_80116D10(StgRec *r) {
     u8 st;
 

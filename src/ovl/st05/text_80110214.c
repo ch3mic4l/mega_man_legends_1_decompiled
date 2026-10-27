@@ -513,8 +513,8 @@ void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-/* While arg2 f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, arg2 f00++ and at 0x10 arg2 f00 = 0, f04 -= 0x8000. Otherwise, when arg1 f09 == 4 and arg1 f10 >= 0x79: arg2 f08 = 0, f0A = 0xE, f0C = 0, f08++.
- * Then func_80032488. */
+/* While arg2 f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, arg2 f00++ and at 0x10 arg2 f00 = 0, f04 -= 0x8000. Otherwise, when arg1 f09 == 4 and arg1 f10 >= 0x79: arg2 f08 = 0, f0A = 0xE, f0C = 0, arg0 f08++.
+ * Then func_80032488 (always). */
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     s32 temp_v1;
     u16 temp_v0;
