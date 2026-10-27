@@ -1066,7 +1066,7 @@ void func_801106B8(StgRec *arg0) {
     *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
     if (*(u16 *)&arg0->fBC & 1) {
         arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0;
         *(u16 *)&arg0->fBC &= 0xFFFE;
     }
 }
