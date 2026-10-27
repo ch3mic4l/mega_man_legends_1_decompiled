@@ -695,7 +695,7 @@ void func_80107930(StgRec *arg0);
 s32 func_80109078(StgRec *);
 s32 func_8010927C(StgRec *);
 void func_80109540(ObjHdr *arg0);
-void func_8010973C(StgRec *);
+void Stg_near_actor_step(StgRec *);
 void func_801098F8(StgRec *arg0);
 void func_80109918(StgRec *arg0);
 void func_80109954(StgRec *arg0);

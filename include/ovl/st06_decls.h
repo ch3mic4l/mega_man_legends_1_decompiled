@@ -565,7 +565,7 @@ void func_80108170(StgHdlRec *arg0);
 void func_80108348(ObjHdr *h);
 void func_801087A4(StgRec *h);
 void func_80109348(ObjHdr *arg0);
-void func_80109544(StgRec *);
+void Stg_near_actor_step(StgRec *);
 void func_80109700(StgRec *arg0);
 void func_80109720(StgRec *arg0);
 void func_8010975C(StgRec *arg0);

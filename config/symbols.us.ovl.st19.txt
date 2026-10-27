@@ -4,3 +4,5 @@ Stg_facing_check = 0x8010C034; // type:func
 Stg_selected_react = 0x8010D5C4; // type:func
 Stg_row_prims_emit = 0x8010A86C; // type:func
 Stg_entry_setup = 0x801005CC; // type:func
+Stg_near_actor_init = 0x80100EB0; // type:func
+Stg_near_actor_step = 0x80101070; // type:func
