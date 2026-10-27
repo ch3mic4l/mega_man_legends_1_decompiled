@@ -1407,8 +1407,8 @@ void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
  * step 1 sets fAC to 5 once f0C reaches 0x11 and, for 0x40 frames (f0C), lowers f44 and f46 by 0xC each frame, then goes to step 2;
  * step 2 sets fAC to 4, clears f0C and f0D, goes to step 3 and returns without moving; step 3 sets f46 to 0, or to -0x400 when
  * target->f10 is 0x97 or more. Unless it returned early, it ends with func_8002FEA4(obj, f44, f46, 0). Arguments: the object, and a
- * second record whose f10 is read. What the objects are in the stage was not seen. */
-void func_8010C1C4(StgRec *obj, StgRec *target) {
+ * second record whose f10 is read (the table's third argument, the work area, is not used). What the objects are in the stage was not seen. */
+void func_8010C1C4(StgRec *obj, StgRec *target, u32 *work) {
     switch (obj->f09) {
     case 0:
         if (obj->f0C < 0x20) {

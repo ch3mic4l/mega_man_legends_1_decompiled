@@ -558,7 +558,7 @@ typedef struct {
  * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position); what the objects
  * look like was not seen. */
 s32 func_801189B4(StgRec *owner) {
-    Stg440 *fxrot = (Stg440 *)&owner->f440; /* PS1-layout */
+    Stg440 *fxrot = (Stg440 *)((u8 *)owner + 0x440); /* PS1-layout */
     StgRec *piece;
     s32 n;
     for (n = 0; n < 6; n++) {
@@ -575,7 +575,7 @@ s32 func_801189B4(StgRec *owner) {
             *((s32 *)&fxrot->ang + 1) = 0; /* PS1-layout */
             fxrot->ang.vx = (owner->f54 + D_801258C8[n]) & 0xFFF;
             if (n < 3) {
-                fxrot->ang.vy = (owner->f56 + 0x400) & 0xFFF;
+                fxrot->ang.vy = (owner->f56 + 0x400) & 0xFFF; /* f56 is read again in the other arm, not cached: a local gives 8 differing lines (376 -> 360 B) */
             } else {
                 fxrot->ang.vy = (owner->f56 - 0x400) & 0xFFF;
             }

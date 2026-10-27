@@ -709,7 +709,6 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
-extern u8 D_80122B9C;
 
 void func_8011A574(StgRec *arg0) {
     PL_WORK *pl;

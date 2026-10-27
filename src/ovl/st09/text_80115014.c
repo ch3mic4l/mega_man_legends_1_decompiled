@@ -468,7 +468,7 @@ void func_80115BF0(StgRec *obj) {
         }
         sw->f06 -= 1;
         if (sw->f06 >= 0) {
-            func_8002FEA4((u8 *)obj, sw->f0A << 4, 0, 0);
+            func_8002FEA4((u8 *)obj, (u32)(s32)sw->f0A << 4, 0, 0);
             break;
         }
         obj->state = 2;
@@ -479,8 +479,8 @@ void func_80115BF0(StgRec *obj) {
             break;
         }
         obj->state = 1;
-        sw->f06 = (s8)obj->f0D;
-        sw->f08 = (s8)obj->f0E;
+        sw->f06 = obj->f0D;
+        sw->f08 = (s8)obj->f0E; /* cast stays: without it 5 differing lines (392 -> 384 B) */
         sw->f0A = -sw->f0A;
         break;
     }

@@ -728,7 +728,7 @@ extern StgPos D_8012BB88[6][16];
  * effect record (read as StgFx). Does nothing while f0F is not 1. The caller is not visible in C. */
 void func_801215CC(StgRec *effect) {
     StgFx *fx = (StgFx *)effect;
-    u8 point;
+    u8 point; /* stays u8: the asm zero-extends the counter (andi 0xFF at 0x801215FC and 0x8012169C) and u32 or s32 gives 32 differing lines (268 -> 264 B) */
 
     if (fx->f0F == 1) {
         for (point = 0; point < 16; point++) {
