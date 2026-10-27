@@ -384,7 +384,7 @@ extern u32 D_80113AFC[];
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B (formlint-style probe). */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation (the fix words are read first, with f28 alongside, as the original does) and copies f28 to f40; runs
- * the state handler D_80113AFC[f08], which also gets f28 (StgFnPA); calls func_8002C8CC with 0xC and 0x200 when f00 bit 1 is
+ * the state handler D_80113AFC[f08], which also gets f28 (StgFnPA); calls func_8002C8CC with 0xC and 0x200 when mask 2 of f00 is
  * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488. */
 void func_80107B80(ObjHdr *obj) {
     StgMove *m = (StgMove *)obj;
@@ -572,7 +572,7 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
-/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), zeroes the words at +0x44, +0x48, +0x58, +0x60, +0x64 and
+/* Initialisation: ORs mask 0x2 into f00, calls func_8002F9C4(rec, 0), zeroes the words at +0x44, +0x48, +0x58, +0x60, +0x64 and
  * +0x74, f54, f5C, f70, f78 and the word at sub (+0x308), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200, copies rot and pos to
  * rot2 and pos2 and sets fix and fix2 to pos shifted left 16. The byte at +0x35A is 0, the byte at +0x358 is D_80113B1C[0] and the byte at
  * +0x359 is D_80113B1D[byte(+0x35A) * 2]; it calls func_800322A8(rec, byte(+0x358), 0), sets f10 to the address of D_80113B24 and adds 1 to
@@ -628,7 +628,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800C4C6C[];
 extern u32 D_800C4C70;
 
-/* Per-frame. When D_800B5334 is this record: Sce_flag_test(0x36) set -> func_80063BC8(&pos, 0, 0, 0x1A) and return; Sce_flag_test(0x549) set -> func_8001DDE4(0x57), D_800C4C6C[0] = the record, D_800C4C70 = func_80107FF8(), f09 = 2; else ORs mask 0x40 into PL_WORK fBD and f09++. Otherwise runs a countdown at +0x359: at 0 it steps the index byte at +0x35A through the pair table D_80113B1C (index wraps to 0 on an 0xFF entry), stores the pair at +0x358/+0x359 and calls func_800322A8(rec, byte at +0x358, 0); else it decrements the countdown and calls func_80032488. Ends with func_80051B68(rec, 1, -1, 0). */
+/* Per-frame. When D_800B5334 is this record: Sce_flag_test(0x36) set -> func_80063BC8(&pos, 0, 0, 0x1A) and return; Sce_flag_test(0x549) set -> func_8001DDE4(0x57), D_800C4C6C[0] = the record, D_800C4C70 = func_80107FF8(), f09 = 2 and return; else ORs mask 0x40 into PL_WORK fBD, f09++ and return. Otherwise runs a countdown at +0x359: at 0 it steps the index byte at +0x35A through the pair table D_80113B1C (index wraps to 0 on an 0xFF entry), stores the pair at +0x358/+0x359 and calls func_800322A8(rec, byte at +0x358, 0); else it decrements the countdown and calls func_80032488. On that path it ends with func_80051B68(rec, 1, -1, 0). */
 void func_80108180(StgRec *arg0) {
     u8 *b = (u8 *)arg0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -725,7 +725,7 @@ extern u32 D_80113B48[];
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler D_80113B48[f08]; the first frame only sets f0B to 1, later
- * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
+ * frames call func_80032488; calls func_8002C8CC with 0x30 when mask 2 of f00 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 (+0x14) and lowers its y by 0x1E; the tail word +0xC is cleared
  * every frame. */
 void func_80108608(ObjHdr *obj) {
@@ -760,10 +760,10 @@ void func_80108608(ObjHdr *obj) {
 extern u16 D_80113B80[];
 extern u8 D_80113B74[];
 extern u8 D_80113B68[];
-/* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion words
- * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
+/* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion halfwords
+ * f54..f58 and the heading f56, the halfword f64 = 0x40, mask 2 of f00, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
  * D_80113B80 indexed by the signed byte +0xE, the table addresses D_80113B68 (f10) and D_80113B74 (f78), the height from the ground (func_80048E6C), the
- * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
+ * position copy at +0x36C and clears the motion halfwords and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
  * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded, so the function keeps its address name.
  * The same function as st12's func_801057F4 (identical asm: tools/families.py). */
 void func_8010876C(StgRec *rec) {
@@ -833,12 +833,12 @@ s32 func_801095A0(StgRec *r);
 s32 func_8004B414(u8 *);
 s32 func_80030254(u8 *, StgRec *);
 
-/* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when bit 0x20000000
+/* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when mask 0x20000000
  * of its flag word (sub->fC) is set and to state 4 when the hit check says so; otherwise it stores the distance to the player (sub->dist) and runs the sub-state f09:
  * 0 draws a random countdown (sub->countdown) and falls into 1, which walks (speed f44 = 0x80 and animation 2 within 300 units of the player, else 0x40 and animation 1),
- * moves the record and reads the hit mask; when the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
- * f0D * 4, else it steers by the heading step f66 and counts the countdown down, at 0 it draws a short new one (1..32) and goes to 2; 2 waits for the animation to
- * end (fA7 < 0), stops it and goes to 3, which counts the countdown down to 0 and returns to 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
+ * moves the record and reads the hit mask; when f0D is non-zero and the target point sub->target is farther than the byte f0D times 128 it takes sub-state 0xA with a countdown of
+ * f0D * 4, else it steers by the heading step f66 and, only when f46 is 0, at countdown 0 draws a short new one (1..32) and goes to 2, else counts the countdown down; 2 stops
+ * the animation and goes to 3 once it has ended (fA7 < 0) and in every case falls into 3, which counts the countdown down and returns to 0 at 0; 10 turns toward sub->target and goes to 11 when the turn is done; 11 and 15
  * keep walking while the countdown runs; 20 turns toward the heading sub->heading and goes to 1. */
 void func_8010890C(StgRec *obj) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -976,9 +976,9 @@ void func_80108C68(StgRec *arg0) {
 /* State machine on f09. Case 0: if fAC is not 3 it calls func_800322A8(rec, 0, 0), clears f0B and adds 1 to f09, then falls into case 1: if
  * func_8003A13C() is 0 it calls func_80053A08(0, f0C) and adds 1 to f09 (the f56 update adds 0). Case 2: when mask 0x08000000 of D_80098A58 is
  * clear it sets f09 = 0x14 if Game_stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else adds 1 to f09. Cases 3 and 21: call
- * Camera_move_end_scene_restore and add 1 to f09. Case 4: when func_8003A13C() is 0 it clears bit 6 of PL_WORK's fBD, sets bit 1 of its f00 and,
- * if fAC is not 3, sets f08 = 1 and f09 = 0. Case 20: clears bit 1 of f00 and adds 1 to f09. Case 22: when func_8003A13C() is 0 it clears bit 6
- * of fBD, sets scene flag 0x238 (func_8001DA8C), sets bit 1 of PL_WORK's f00 and releases the record (func_80031824). */
+ * Camera_move_end_scene_restore and add 1 to f09. Case 4: when func_8003A13C() is 0 it clears mask 0x40 of PL_WORK's fBD, sets mask 2 of its f00 and,
+ * if fAC is not 3, sets f08 = 1 and f09 = 0. Case 20: clears mask 2 of f00 and adds 1 to f09. Case 22: when func_8003A13C() is 0 it clears mask 0x40
+ * of fBD, sets scene flag 0x238 (func_8001DA8C), sets mask 2 of PL_WORK's f00 and releases the record (func_80031824). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108D18(StgRec *rec) {
@@ -1156,7 +1156,7 @@ s32 func_801093EC(StgRec *arg0) {
     return 0;
 }
 
-/* Falling step: h = func_80048E6C(rec). When mask 0x1000 of arg1 is clear, f46 += 4 and pos.y += f46; if pos.y is then above h, or when mask 0x1000 is set, pos.y = h and f46 = 0. f20 is set to pos.y shifted up 16. */
+/* Falling step: h = func_80048E6C(rec). When mask 0x1000 of arg1 is clear, f46 += 4 and pos.y += f46; if pos.y is then greater than h, or when mask 0x1000 is set, pos.y = h and f46 = 0. f20 is set to pos.y shifted up 16. */
 void func_801094A4(StgRec *arg0, u32 arg1) {
     s32 h = func_80048E6C((u8 *)arg0);
     u16 d;
@@ -1201,7 +1201,7 @@ typedef struct {
 PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* Returns 1 when the value at +0x350 is 0x64 or more, or func_80030418(rec, Player_work, {2, 9, 4}, out) returns a result with mask 0x10 set; returns 0 otherwise. Before the call it copies the position at +0x180 to +0xC4 and the player position to D_800B5274. In the 0 case: pos = pos2, the 16 bytes at +0x34 are copied to +0x1C, then if the byte at +0xAC is non-zero func_800322A8(rec, 0, 0) and f0B = 0, else f0B++ and at 0x3D func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. */
+/* Returns 1 when the value at +0x350 is 0x64 or more, or func_80030418(rec, Player_work, {2, 9, 4}, out) returns a result with mask 0x10 set; returns 0 otherwise. When that value is below 0x64, before the call it copies the position at +0x180 to +0xC4 and the player position to D_800B5274. In the 0 case: pos = pos2, the 16 bytes at +0x34 are copied to +0x1C, then if the byte at +0xAC is non-zero func_800322A8(rec, 0, 0) and f0B = 0, else f0B++ and at 0x3D or more func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. */
 s32 func_801095A0(StgRec *r) {
     s32 sp10[4];
     s16 sp20[3];
@@ -1475,7 +1475,7 @@ extern u32 D_80114000[];
  * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
 /* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
  * handler D_80114000[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the
- * position to +0xAC, and draws with func_80051B68 (f00 bit 0) and func_8002C8CC with 0x104, 0x200 and 1 (bit 1). */
+ * position to +0xAC, and draws with func_80051B68 (f00 mask 1) and func_8002C8CC with 0x104, 0x200 and 1 (mask 2). */
 void func_8010A94C(StgFx *fx) {
     VECTOR scale;
     MATRIX *mat;

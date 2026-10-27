@@ -573,7 +573,7 @@ typedef struct {
 } St08Rec;
 PS1_LAYOUT(St08Rec, 0x50);
 
-/* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six halfwords m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
+/* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
 void func_80110C28(StgRec *arg0) {
     St08Rec *o = (St08Rec *)arg0;
     /* unused frame slot shared with the sibling functions func_8010E064, func_8010EC30 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -600,7 +600,7 @@ void func_80110C28(StgRec *arg0) {
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
 
-/* Calls func_80051B68(rec, 7, 0, 0), clears D_800B5334 when it holds this record, then calls func_800341BC on the area at +0x38 (size 0x28, flags 0x8000, f01, source +0x48, 0x04000000, 0, 0x80). */
+/* Calls func_80051B68(rec, 7, 0, 0), clears D_800B5334 when it holds this record, then calls func_800341BC on the area at +0x38 (arguments 0x28, 0, 0x8000, f01, +0x48, 0x04000000, 0, 0x80). */
 void func_80110CC0(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 7, 0, 0);
     if (D_800B5334 == PS1_A(arg0)) {
@@ -757,7 +757,7 @@ void func_80111108(StgRec *rec) {
     }
 }
 
-/* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks func_80031618 for a new effect record (kind 3) and fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Then f09 += rand() & 3. */
+/* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks func_80031618 for a new effect record (kind 3) and, when it gets one, fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Then f09 += rand() & 3. */
 void func_80111248(StgRec *r) {
     StgFx *arg0 = (StgFx *)r;
     StgFx *fx;

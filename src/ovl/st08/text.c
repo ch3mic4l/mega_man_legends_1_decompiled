@@ -142,7 +142,7 @@ extern u32 D_80113110[];
 /* The handlers of D_80113110 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
 typedef s32 StgFnR(StgRec *);
 
-/* Scene flag 0x1FF clear: calls the handler D_80113110[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls D_801130D0[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
+/* Tests scene flag 0x1FF twice, in two separate ifs (so both handlers can run if the first one sets it). Scene flag 0x1FF clear: calls the handler D_80113110[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls D_801130D0[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
 void func_801005F0(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFnR, D_80113110[D_800C1B61[0]])((StgRec *)D_800989F8);
@@ -264,7 +264,7 @@ void func_801008D8(StgRec *r) {
 
 u8 *func_80031734(void);
 
-/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: func_80031734() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. Byte 4 = 0xFF. */
+/* Same entry walk as func_801008D8 over D_8011297C (first set scene flag -> func_8001DDE4(entry[2]), return). If none is set and byte 4 of the record is 0: func_80031734() returns a record; when it is not NULL its byte 0 = 1 and byte 2 = 0x33. The record's byte 4 = 0xFF in either case. */
 void func_80100984(StgRec *r) {
     u8 *arg0 = (u8 *)r;
     u8 *e;
@@ -666,7 +666,7 @@ void func_80101478(s32 arg0, s32 arg1, s32 arg2, s32 arg3) {
     D_800B526D |= 0x10;
 }
 
-/* Table of three 0x10-byte records, each starting with a u32. Finds the first record whose value is <= arg1; the records below it are shifted down one place (the u32 and the halfwords at +4..+0xA), arg1 is stored in the u32 and its index is returned. Returns 3 when arg1 is below all three. */
+/* Table of three 0x10-byte records, each starting with a u32. Finds the first record whose value is <= arg1; that record and those after it are shifted down one place (the u32 and the halfwords at +4..+0xA; the last record is dropped), arg1 is stored in the u32 and its index is returned. Returns 3 when arg1 is below all three. */
 s32 func_80101508(u8 *arg0, u32 arg1) {
     s32 i;
     u8 *cur;
@@ -879,7 +879,7 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 
-/* State byte f05. 0: f05 = 1. 1: when D_80098A72 is 0: func_8003697C(), func_80042314(player), D_800A395C = 1, func_80039820(), f05++. 2: fills the block at D_800C3560..D_800C3571 (D_800C356C = 2, D_800C356E = 8, D_800C356F = 1, D_800C3560 = -0x100, D_800C3562 = -1, D_800C3564 = 0x80, D_800C356A = 0, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2), ORs mask 3 into player f00, calls func_8001DA8C(0x22E) and sets f00 = 0. */
+/* State byte f05. 0: f05 = 1. 1: when D_80098A72 is 0: func_8003697C(), func_80042314(player), D_800A395C = 1, func_80039820(), f05++. 2: fills the block at D_800C3560..D_800C3571 (D_800C356C = 2, D_800C356E = 8, D_800C356F = 1, D_800C3560 = -0x100, D_800C3562 = -1, D_800C3564 = 0x80, D_800C356A = 0, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2), ORs mask 3 into player f00, calls func_8001DA8C(0x22E) and sets the record's f00 = 0. */
 void func_801021D8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 state; /* narrow local kept: widening it to u32 changes 12 lines and shrinks the function from 328 to 308 B, to s32 changes 10 lines (324 B) */
