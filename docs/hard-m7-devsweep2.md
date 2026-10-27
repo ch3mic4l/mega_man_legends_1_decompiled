@@ -168,11 +168,13 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80113120 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 41c749dba |
 | func_80116228 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 41c749dba |
 | func_801185D4 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 71689a730 |
+| func_8010B6D8 | st0c | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | dc44f5d37 |
 | Stg_anim_palette_step | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
 | func_8010A010 | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
 | func_8010ABDC | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
 | func_80106E9C | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | fd20955a3 |
 | func_80109DEC | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a0bf00d53 |
+| func_8010D118 | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a0bf00d53 |
 | func_8010BAC0 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
 | func_8010BC54 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
 | func_8010BE48 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
@@ -308,6 +310,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010E278 | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 4 differing lines, 264 vs 268 B | 04f2aad92 |
 | func_8010F5DC | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: matches only with the pointer local (devicelint D7 on the pointer itself); the inlined form was not measured | 0014188ca |
 | func_80012C80 | main | c FUNCTIONAL | kept at r2, the code holds a device: a goto-shaped slot loop with a narrowing `(s16)` cast on a counter that only reproduces the original flow | c6fc53547 |
+| Cd_enqueue_4_id | main | c FUNCTIONAL | kept at r2, the code holds a device: word accesses to the request node instead of its fields, with the index, selector and flag computed into locals ahead of the stores; m7-repromote2 r2: field form (CdRequest kind/file/arg8/argC, values inline, no locals) 38 differing lines, 180 vs 188 B (score 1765) | 9c82f0984 |
 | func_80018850 | main | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `s8` counter and extra pointer locals (`init`, `db2`) that only steer the allocation | 9c82f0984 |
 | func_80019D18 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
 | func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after; m7-repromote2: plain form 23 differing lines, 2 with two moves | 226662797 |
@@ -369,6 +372,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80110150 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | d79fa94c0 |
 | func_80110434 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5dcfd4385 |
 | func_8010981C | st09 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e7cec95d8 |
+| func_8010A13C | st09 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains; m7-repromote2 r2: packed delay passed directly, no product local: 41 differing lines, 1040 vs 1080 B | 6b8f3b100 |
 | func_8010E7BC | st09 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; m7-repromote2 r2: plain form (table byte read in the f35C assignment): 14 differing lines | 6b8f3b100 |
 | func_8010F8E8 | st09 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 6b8f3b100 |
 | func_80113F64 | st09 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 760a96270 |
@@ -432,12 +436,14 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80101CB8 | st19 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c33e928c4 |
 | func_80112D00 | st19 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 18cb11625 |
 | func_8010A384 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 7166adb73 |
+| func_8010CBD4 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; m7-repromote2 r2: packed delay passed directly, no product local: 41 differing lines, 1040 vs 1080 B | e7877d20f |
 | func_8010E9E4 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; m7-repromote2 r2: plain form (table byte read in the f35C assignment): 14 differing lines | e7877d20f |
 | func_8010FB10 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | e7877d20f |
 | func_801146D8 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register); m7-repromote2: reading `D_800C4C48` at each use instead of the local is 64 lines off, 952 vs 932 B | 12d878c1c |
 | func_8011C260 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains; m7-repromote2 r2: plain form (0x7FFF in the loop store): 6 differing lines | c610c18d1 |
 | func_8011D240 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
 | func_80122BC8 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
+| func_8012ABE0 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: `d * 0x10101` written as shifts and adds; m7-repromote2 r2: plain signed byte * 0x10101 + command: 2 differing lines (score 25) | 773e6fbdf |
 | func_80103328 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 688b6b84e |
 | func_80105C1C | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 312f5d378 |
 | func_80107114 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c30e8da8d |
