@@ -718,12 +718,24 @@ void func_80121560(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801215CC);
-
 u32 *func_8002D464(void);
 extern StgPos D_8012B954[6];
 extern s16 D_8012B984[6];
 extern StgPos D_8012BB88[6][16];
+
+void func_801215CC(StgRec *arg0) {
+    StgFx *fx = (StgFx *)arg0;
+    u8 i;
+
+    if (fx->f0F == 1) {
+        for (i = 0; i < 16; i++) {
+            D_8012BB88[*(s8 *)&fx->f0E][i].x = D_8012B954[*(s8 *)&fx->f0E].x - (rand() & 0x7F);
+            D_8012BB88[*(s8 *)&fx->f0E][i].y = D_8012B954[*(s8 *)&fx->f0E].y - i * 0x28;
+            D_8012BB88[*(s8 *)&fx->f0E][i].z = D_8012B954[*(s8 *)&fx->f0E].z - (rand() & 0x7F);
+        }
+        fx->f0D = 1;
+    }
+}
 
 /* Effect handler (D_8012B950): while f0F is 1, draws 16 textured quads from the per-effect point table D_8012BB88[f0E] (8-byte points),
  * jittering the points by rand() on the way; f09 is the frame counter (its top 3 bits pick how many points shift colour, the low 5 the
