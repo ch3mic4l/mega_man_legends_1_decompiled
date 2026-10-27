@@ -445,6 +445,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8011D240 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
 | func_80122BC8 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
 | func_8012ABE0 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: `d * 0x10101` written as shifts and adds; m7-repromote2 r2: plain signed byte * 0x10101 + command: 2 differing lines (score 25) | 773e6fbdf |
+| func_8012AD08 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains; m7-repromote2 r3: plain form (`fx->f0D = r0 * 2 + 0x40 - arg0->f0D`, no `d`): 3 differing lines (score 75); with the `f14` store also moved before the position stores: 10 differing lines (score 870) | 773e6fbdf |
 | func_80103328 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 688b6b84e |
 | func_80105C1C | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 312f5d378 |
 | func_80107114 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c30e8da8d |

@@ -1146,6 +1146,8 @@ void func_8012ABE0(StgFx *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012ABE0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012AD08(StgFx *arg0) {
     StgFx *fx;
     s32 i;
@@ -1163,17 +1165,20 @@ void func_8012AD08(StgFx *arg0) {
             fx->f06 = arg0->f06;
             fx->f0C = 0;
             r0 = rand() & 7;
+            /* d and r0 are separate locals: folding the -0x40 into the sum (r0 * 2 + 0x40 - f0D) schedules differently (kept for the match) */
             d = arg0->f0D - 0x40;
             fx->f0D = r0 * 2 - d;
             fx->f1C = arg0->f1C + (rand() & 0xF);
             fx->f1E = arg0->f1E;
             temp = rand() & 0xF;
+            /* the rand result is held in a local and f14 is stored after f20: the original's order (kept for the match) */
             fx->f20 = arg0->f20 + temp;
             fx->f14 = 0x3D48004E;
             fx->f22 = ((rand() & 3) << 5) + 0x20;
             fx->f23 = 0;
-            fx->f24 = (s8)arg0->f0E; /* without the cast 2 differing lines, 344 -> 336 B */
+            fx->f24 = (s8)arg0->f0E;
             fx->f0F = arg0->f0F;
+            /* f28 is copied before f2C: with the other order the f2C store moves up beside the f0F copy (kept for the match) */
             fx->f28 = arg0->f28;
             fx->f2C = PS1_A(arg0);
             for (i = 0; i < (s32)arg0->f26; i++) {
@@ -1184,6 +1189,9 @@ void func_8012AD08(StgFx *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AD08);
+#endif
 
 /* One texture rectangle of the table D_801393C0 (index: the effect record's byte 0x0C): top-left u, v and the width and height. */
 typedef struct {
