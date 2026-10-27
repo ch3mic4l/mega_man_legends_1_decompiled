@@ -1320,8 +1320,10 @@ extern u8 D_80115924[4][4];
  * halfword at +0x34 of the sub-record is below 3, makes up to four func_80031618 effect records (kind 3, 0x83, positions from f180[D_80115924[f0B][i]]) and adds 1 to f0B (mod 4);
  * f4 then counts up mod 0x40. With the mask set it takes f56 from func_80031F84, clears the state/f0B halfword and falls into state 0, which sets fAC 4, f44 0x100, f46 -0x300, f4E 0x80, f110 7,
  * clears f0B, f4 and f8, plays sound 0xA2, advances and falls into 1 and 2. Those move with func_8002FEA4, add f4E to f46 and read func_8004B414; a hit with mask 0xF00 adds 0x800 to f56,
- * one with mask 0x1000 sets flags mask 0x40 and 0x80 (a second one with 0x80 already set, and the +0x34 halfword below 3, adds 1 to it and calls func_80047228), plays sound 0xDA,
- * sets f44 0x60, f46 -0x200 and advances. State 3 sets f0B 0, fAC 5 and advances when fA4 is 0. */
+ * one with mask 0x1000 plays sound 0xDA,
+ * sets f44 0x60, f46 -0x200 and advances; only while flags mask 0x40 is clear does it also set that mask, add 1 to the
+ * +0x34 halfword and call func_80047228 (when mask 0x80 was already set and the halfword is below 3), then set mask
+ * 0x80, so a further hit with 0x40 set skips all of that. State 3 sets f0B 0, fAC 5 and advances when fA4 is 0. */
 void func_80102658(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348) /* PS1-layout */;
     u8 *rec;
