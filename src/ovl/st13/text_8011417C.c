@@ -549,49 +549,7 @@ extern u32 D_80118D54;
 extern u32 D_80118D58;
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
-void func_80114BC8(StgRec *arg0) {
-    u32 i;
-    s32 off;
-    s32 tx;
-    StgRec *o;
-
-    if (func_8001DA58(0x53U) != 0) {
-        arg0->f08 = 2;
-        return;
-    }
-    i = 0;
-    off = 0;
-    D_80118D50[0] = 0;
-    D_80118D54 = 0;
-    D_80118D58 = 0;
-    do {
-        o = (StgRec *)func_80031498();
-        if (o != NULL) {
-            ((ObjHdr *)o)->flag = 1;
-            ((ObjHdr *)o)->kind = 0x11;
-            o->f03 = i;
-            o->f0C = 0;
-            o->f0D = 0;
-            /* the table halfword is read into a local before the -1 store: the original loads it first (read in place, the load follows the store) */
-            tx = *(u16 *)((u8 *)D_80118C54 + off); /* PS1-layout */
-            o->pos.y = -1;
-            o->pos.x = tx;
-            o->pos.z = *(u16 *)((u8 *)D_80118C56 + off); /* PS1-layout */
-            o->f20 = (u32)o->pos.y << 16;
-            o->f54 = 0;
-            o->f56 = 0;
-            o->f58 = 0;
-            o->f1C = (u32)o->pos.x << 16;
-            o->f24 = (u32)o->pos.z << 16;
-            *(u32 *)((u8 *)D_80118D50 + off) = PS1_A(o); /* PS1-layout */
-        }
-        i++;
-        off += 4;
-    } while (i < 3);
-    func_8001E460(0xC, 1, 3);
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-}
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114BC8);
 
 extern u32 D_80118C60[];
 
