@@ -144,7 +144,7 @@ extern s16 D_800C1CA8;
 extern s16 D_800C1CAA;
 
 void func_801005BC(TitleCtl *h) {
-    u8 v = h->state;
+    u32 v = h->state;
 
     switch (v) {
     case 0:
