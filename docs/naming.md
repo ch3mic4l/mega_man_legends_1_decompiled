@@ -1888,8 +1888,8 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | `shl_05 0x800D8FEC` | same | func | kept: sets the record up for its next placement (display words, position refresh, size bytes, bit 1 of the flags) |
 | `shl_06 0x800D8E44` | same | func | kept: throws the record off at a random heading/speed from the player's value, sets display and size bytes, goes on to func_800D8CB8/func_800D8D28 |
 
-`shl_0d 0x800D8988` became MATCHING (`dce787774`, the byte pair at +0xBC typed as a sub-record, D7 ruling 2026-10-26) and got its comment, the field `level` and the locals `level`, `new_level`.
+`shl_0d 0x800D8988` stays FUNCTIONAL (its MATCHING promotion `dce787774` was reverted in r2: the typed byte-pair sub-record reaches one distinct field, so the D7 ruling is not met). It got its comment and the locals `level`, `new_level`; the byte identity at `423a9d9c3` remains the only equivalence proof (no functest).
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `shl_0d 0x800D8988` | same | func | kept: per-frame step of a lit effect (level ramp, end by func_800D8A6C or the player's timer, sound 0x137); the helpers it calls are unread |
+| `shl_0d 0x800D8988` | same | func | kept (FUNCTIONAL): per-frame step of a lit effect (level ramp, end by func_800D8A6C or the player's timer, sound 0x137); the helpers it calls are unread |
