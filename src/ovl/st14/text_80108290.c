@@ -644,11 +644,14 @@ void func_8010B650(StgRec *arg0);
  * dmg == 0, f09 not 2, 3, 4, 5 or 8 and fCA mask 0x10 clear: decrements the signed byte at
  * +0x386 when nonzero, then with fCA mask 0x08 set and f09 != 1 picks f09 (0, 3 or 4) and
  * state (0, 5 or 6) from func_80031DCC, f80 (0x80000, 0x1E847) and that byte (f09 = 1 and
- * state = 0 for a nonzero func_80031DCC result with f80 above 0x80000); with the mask clear
- * and f09 == 0, state == 6 it resets f44, state, f0F and bytes +0x384/+0x385. Then in every path: calls D_80115B44[f09](arg0);
+ * state = 0 for a nonzero func_80031DCC result with f80 above 0x80000), and afterwards, when f09 == 0,
+ * state == 6 and fAC != 1, sets fAC = 1 and calls func_800322A8(arg0, 1, 0); with the mask clear
+ * and f09 == 0, state == 6 it resets f44 (0x50), state, f0F, bytes +0x384/+0x385 and fCA &= 0x7E. Then in every path:
+ * calls D_80115B44[f09](arg0);
  * sound 0x159 when mask 0x04 of fA6 is set, else 0x15A when mask 0x08 is set; func_8010B650
  * unless f09 is 5, 6 or 7; func_800341BC for the sub-record at +0x348 (last argument 0x80 only
- * when f03 == 2 and f00 mask 0x02 is clear, else 0), and twice more with positions offset by
+ * when f03 == 2 and f00 mask 0x02 is clear, else 0; when f03 == 2, mask 0x8000 of (s16)f15E is
+ * set and byte +0x66 is 0, f00 mask 0x02 is cleared first), and twice more with positions offset by
  * ApplyMatrix when fCA mask 0x02 is set; func_8002C8CC(arg0, 0xA0, 0x200, 0) when f03 != 2 and
  * f00 mask 0x02 is set. */
 void func_801091D8(u8 *arg0) {

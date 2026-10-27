@@ -928,13 +928,14 @@ extern u32 D_8009884C;
 extern u8 D_80115DBC[];
 
 /* Initialiser. Sets the halfwords at +0x158, +0x15A and f15C to 0x200, f15E = 0x4210, f54 = 0, f56
- * = 0x800, f58 = 0, f44..f4E zero, mask 0x02 set in f00; h = func_80048E6C(rec), f20 = h, pos.y =
- * h >> 16; func_8002F9C4(rec, 0); func_8005D4D4(); f78 = the address of D_80115DBC; v = byte +8 of
- * the record whose address is the word at D_8009884C + f02 * 4; fB2 = f74 = 0; fB0 = f6E = v << 4.
- * In the sub-record at +0x4E0: the word at +0 = 0, six rounds clearing two words at +0x3C + i * 8
- * and +0x40 + i * 8 and one word at +0x6C + i * 4, the halfword at +0x88 = 0x72, f04 = -0x100, f08
- * = -0x1700, the halfword at +0x8A = 0, f06 = -1; f570 and the halfword at +0x572 = 0. Finally
- * func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, state = 0, f0B = 0. */
+ * = 0x800, f58 = 0, f44, f46, f48, f4C, f4E and f50 zero, mask 0x02 set in f00; h =
+ * func_80048E6C(rec), f20 = h, pos.y = h >> 16; func_8002F9C4(rec, 0); func_8005D4D4(); f78 = the
+ * address of D_80115DBC; v = byte +8 of the record whose address is the word at D_8009884C + f02 *
+ * 4; fB2 = f74 = 0; the word at +0x4E0 = 0; f570 and the halfword at +0x572 = 0; fB0 = f6E = v <<
+ * 4. In the sub-record at +0x4E0: six rounds clearing two words at +0x3C + i * 8 and +0x40 + i * 8
+ * and one word at +0x6C + i * 4, the halfword at +0x88 = 0x72, f04 = -0x100, f08 = -0x1700, the
+ * halfword at +0x8A = 0, f06 = -1. Finally func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, state = 0,
+ * f0B = 0. */
 void func_8010EA18(StgRec *arg0) {
     StgTabRec *t;
     s32 h;
@@ -1631,8 +1632,9 @@ void func_801108A0(StgRec *arg0, StgFx *arg1);
  * (-rcos(player yaw) * 0x20) >> 4, state = 1, f9C = 0. Else when state != 0 and f9C has any of
  * mask 0x1C000000, or state == 0 and f9C has any of mask 0x1A000000, the kill sequence runs
  * and returns: f9C = 0; fx = func_80031618(), and when it is not NULL func_801108A0(rec, fx); f00 =
- * 0; func_800318D8(rec). Then f9C = 0. When f03 has no mask 0x01: the same kill sequence (and
- * return) when f7C != 0; else f7C = 0. Then: the fix words at +0x1C are copied to +0x34 and pos
+ * 0; func_800318D8(rec). Without a kill, f9C = 0. When f03 has no mask 0x01: the same kill
+ * sequence (and return) when f7C != 0; when f03 has mask 0x01, f7C = 0. Then: the fix words at +0x1C are copied to
+ * +0x34 and pos
  * to +0x2C, f8C = 0x2C808080, the bytes at +0x96 and +0x97 = D_80115E48 and D_80115E4A when f03
  * has mask 0x80, else D_80115E30 and D_80115E32, indexed by (s8)f0F * 2. func_801107AC(rec),
  * func_80030150 on (+0x34, +0x2C) and on (+0x1C, +0x14). When func_80110510(rec) is nonzero (the
