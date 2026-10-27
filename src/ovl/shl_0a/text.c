@@ -9,6 +9,7 @@
 void func_80051BAC(u8 *rec);
 extern u32 D_800D8F50[];
 
+/* Calls D_800D8F50[f08](rec), then func_80051BAC(rec). */
 void func_800D8804(StgHdlRec *arg0) {
     PS1_FN(StgHdlFn, D_800D8F50[arg0->f08])(arg0);
     func_80051BAC((u8 *)arg0);
@@ -146,6 +147,11 @@ void func_800D8A88(StgHdlRec *h) {
 
 extern s8 D_800B56F4;
 
+/* Spawns effect records with func_80031618(), each filled only when the allocation is not NULL
+ * (kind = 5, f2 = 0x80, f3 = 2, f0E = 1, f38 as below). When D_800B56F4 == 0: one with f0D = 1 and
+ * f38 = obj->pos, then four (i = 0 to 3) with f0D = 0 and f38 = obj->pos offset in x by (rcos(i <<
+ * 10) * 0x96) >> 12 and in z by (rsin(i << 10) * 0x96) >> 12. Otherwise: one with f0D = 2 and f38
+ * = obj->pos, then eight (i = 0 to 7) with f0D = 1 and the offsets from i << 9 with radius 0xFA. */
 void func_800D8BE8(StgRec *obj) {
     StgFx *fx;
     s32 i;
@@ -199,6 +205,9 @@ void func_800D8BE8(StgRec *obj) {
     }
 }
 
+/* a = the halfword at +0x98; t = func_800375D4(D_800B51B0, 1); calls func_8003430C with the
+ * position at +0x14, a, the position at +0x2C, a, 0x200, 0x6000 when f0C != 0 (0x4000 otherwise),
+ * f01, the area at +0xC4, t | 0x88000000, 0 and 0x80. */
 void func_800D8E48(StgRec *obj) {
     s32 a = *(u16 *)&obj->f98;
     s32 t = func_800375D4(D_800B51B0, 1);
