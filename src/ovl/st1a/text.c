@@ -259,7 +259,7 @@ void func_80100DFC(StgRec *arg0) {
             arg0->state = 0x80;
             tile = Map_cell_tile(D_8012F708);
             D_801396F4 = tile;
-            /* The y halfword of the tile's 12-byte IDX row. Stored before the player's stores, which are written through the absolute
+            /* The halfword at +2 of the tile's 12-byte IDX row (IdxRecord b). Stored before the player's stores, which are written through the absolute
              * address here, not through pl: the original has the load first and the two player stores filling its delay (the other
              * order, or the stores through pl, schedule the load after them). */
             D_801396F8 = *PS1_P(u16, STAGE_IDX + 2 + (s16)tile * 12);
