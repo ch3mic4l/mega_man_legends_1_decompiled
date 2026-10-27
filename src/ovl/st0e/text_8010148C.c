@@ -1580,6 +1580,7 @@ void func_80104A80(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104A80);
 #endif
 
+/* func_80103500(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
 void func_80104B34(StgRec *arg0) {
     func_80103500(arg0);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
@@ -1803,6 +1804,7 @@ void func_80105228(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105228);
 #endif
 
+/* func_8002FEA4(rec, f44, f46, f48) and func_8010576C(rec); func_8010571C(rec) when fA7 is nonzero. */
 void func_801052EC(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
     func_8010576C(arg0);
@@ -2426,6 +2428,8 @@ void func_8010645C(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010645C);
 #endif
 
+/* fF8 = 0; copies pos to +0xF0 and takes 0x28 off the halfword at +0xF2; func_800341BC(rec + 0xF0, 0x28, 0, 0x8000,
+ * f01, rec + 0xF8, (halfword at +0x108) | 0x04080000, 0x800000, 0). */
 void func_80106568(StgRec *arg0) {
     arg0->fF8 = 0;
     *(StgPos *)((u8 *)arg0 + 0xF0) = ((StgMove *)arg0)->pos; /* PS1-layout */
@@ -2550,6 +2554,8 @@ void func_80106898(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106898);
 #endif
 
+/* When f54 is nonzero: f54 += 0x20 if it is >= 0x800, else -= 0x20, then & 0xFFF. Then, with the halfword counter at
+ * +0xD0: when it is 0, func_80106288(rec) and return; otherwise decrements it and calls func_80106338(rec) if f09 == 2. */
 void func_80106940(StgRec *arg0) {
     StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
 
