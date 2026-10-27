@@ -4528,31 +4528,31 @@ void func_80053158(u8 *rec, u8 *o) {
 void func_8005331C(u8 *rec, u8 *o) {
     /* PS1-layout: rec and o are raw records; rec +0x428 (fixed-point position), +0x438 (position), +0x442 (angle); o +0x1C, +0x34 (vectors), +0x54..+0x60 (angles) */
     MATRIX m;
-    VECTOR a;
-    VECTOR b;
-    VECTOR c;
-    SVECTOR r1;
-    SVECTOR r2;
+    VECTOR pos;
+    VECTOR o_pos;
+    VECTOR o_pivot;
+    SVECTOR turn;
+    SVECTOR turn_back;
 
     if (o[1] < 0x80) { /* PS1-layout */
-        a = *(VECTOR *)(rec + 0x428); /* PS1-layout */
-        b = *(VECTOR *)(o + 0x1C); /* PS1-layout */
-        c = *(VECTOR *)(o + 0x34); /* PS1-layout */
+        pos = *(VECTOR *)(rec + 0x428); /* PS1-layout */
+        o_pos = *(VECTOR *)(o + 0x1C); /* PS1-layout */
+        o_pivot = *(VECTOR *)(o + 0x34); /* PS1-layout */
         if (*(u32 *)(o + 0x54) & 0x0FFF0FFF) { /* PS1-layout */
-            r2.vx = -*(u16 *)(o + 0x5C); /* PS1-layout */
-            r2.vy = -*(u16 *)(o + 0x5E); /* PS1-layout */
-            r2.vz = -*(u16 *)(o + 0x60); /* PS1-layout */
-            RotMatrix(&r2, &m);
-            func_800301A8(&m, &a, &c);
-            r1.vx = *(u16 *)(o + 0x54); /* PS1-layout */
-            r1.vy = *(u16 *)(o + 0x56); /* PS1-layout */
-            r1.vz = *(u16 *)(o + 0x58); /* PS1-layout */
-            RotMatrixYXZ(&r1, &m);
-            func_800301A8(&m, &a, &c);
+            turn_back.vx = -*(u16 *)(o + 0x5C); /* PS1-layout */
+            turn_back.vy = -*(u16 *)(o + 0x5E); /* PS1-layout */
+            turn_back.vz = -*(u16 *)(o + 0x60); /* PS1-layout */
+            RotMatrix(&turn_back, &m);
+            func_800301A8(&m, &pos, &o_pivot);
+            turn.vx = *(u16 *)(o + 0x54); /* PS1-layout */
+            turn.vy = *(u16 *)(o + 0x56); /* PS1-layout */
+            turn.vz = *(u16 *)(o + 0x58); /* PS1-layout */
+            RotMatrixYXZ(&turn, &m);
+            func_800301A8(&m, &pos, &o_pivot);
         }
-        *(s32 *)(rec + 0x428) = a.vx + b.vx - c.vx; /* PS1-layout */
-        *(s32 *)(rec + 0x42C) = a.vy + b.vy - c.vy; /* PS1-layout */
-        *(s32 *)(rec + 0x430) = a.vz + b.vz - c.vz; /* PS1-layout */
+        *(s32 *)(rec + 0x428) = pos.vx + o_pos.vx - o_pivot.vx; /* PS1-layout */
+        *(s32 *)(rec + 0x42C) = pos.vy + o_pos.vy - o_pivot.vy; /* PS1-layout */
+        *(s32 *)(rec + 0x430) = pos.vz + o_pos.vz - o_pivot.vz; /* PS1-layout */
         func_80030150((s32 *)(rec + 0x428) /* PS1-layout */, (s16 *)(rec + 0x438) /* PS1-layout */);
         *(u16 *)(rec + 0x442) += *(u16 *)(o + 0x56) - *(u16 *)(o + 0x5E); /* PS1-layout */
     }

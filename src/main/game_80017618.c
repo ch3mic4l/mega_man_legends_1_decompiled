@@ -1798,9 +1798,9 @@ s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 extern u8 D_800AD140[];
 
-/* Starts the sequence of the sound command arg0: func_8001AC58's twin for a plain SEQ (SsSeqOpen on the same table, no sequence number). */
-void func_8001AA8C(u8 *arg0) {
-    u8 *cmd = D_8008241C + *(s16 *)(arg0 + 2) * 4; /* PS1-layout */
+/* Starts the sequence of the sound request req (halfword +2 = the command index into D_8008241C, word +4 = a repeat flag): func_8001AC58's twin for a plain SEQ (SsSeqOpen on the same table, no sequence number). */
+void func_8001AA8C(u8 *req) {
+    u8 *cmd = D_8008241C + *(s16 *)(req + 2) * 4; /* PS1-layout */
     s32 bank;
     s32 sep;
     SepSlot *sl;
@@ -1816,7 +1816,7 @@ void func_8001AA8C(u8 *arg0) {
         return;
     }
     sl = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
-    if (*(s32 *)(arg0 + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(arg0 + 2)) {
+    if (*(s32 *)(req + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(req + 2)) {
         return;
     }
     if ((cmd[2] & 0xF) < sl->prio) {
@@ -1843,7 +1843,7 @@ void func_8001AA8C(u8 *arg0) {
             SsSeqPlay(sl->acc, 1, 1);
         }
         *(s16 *)(snd + 0x12) = 0x7F;
-        sl->cmd = *(u16 *)(arg0 + 2);
+        sl->cmd = *(u16 *)(req + 2);
     }
 }
 
