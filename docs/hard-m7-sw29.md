@@ -32,3 +32,4 @@ the device is what the swarm's version needed to match.
 | `func_801033E4` | st17/text_80102D3C | table word and index read at the lookup: 5 lines differ (score 385) | statement order: `k = arg0->f02` and `tbl = D_80098844[0]` cached early before unrelated stores |
 | `func_80114E60` | st19/text_801141F4 | subrecord address `(u8 *)arg0 + 0x4E0` at each func_80114FC4 call: 27 lines differ, 344 vs 356 B (score 1394) | D7 early-address pointer `ent = arg0 + 0x4E0` held across func_800322A8 |
 | `func_80101DFC` | st1d/text | byte +0x43A written directly: 14 lines differ, 248 vs 268 B (score 989) | D7 early-address pointer `sub = arg0 + 0x3E0` before the animation calls |
+| `func_80102864` | st1d/text | `h->f0B = h->f0B + 1` at the store: 13 lines differ (score 965) | statement order: `next_act = h->f0B + 1` computed before unrelated stores |
