@@ -426,7 +426,7 @@ extern u8 D_8010CA70[];
 
 /* Init: f54 = f58 = 0, word at +0x64 cleared, f00 |= 2, f56 = (f0C << 9) & 0xE00, func_8002F9C4, words at +0x158/+0x15C set, sub flags = 0x1E, words at +0x34C, +0x350 and +0x35C cleared,
  * func_80036478(rec + 0x36C, 0, -0x60), halfwords at +0x384/+0x386 cleared. The descriptor D_80098844[f02] gives its byte 8 to f6E, fB0 and fB2; f78 = D_8010CA64, f10 = D_8010CA70.
- * Switch on f03: 0 -> f08 = 1, f09 = 2, animation 1; 1 -> f08 = 5, f09 = 0, animation 0; 2 -> f08 = 4, f09 = 3, animation 0. Every case clears the state halfword and sets f15E = 0x4210. */
+ * Switch on f03: 0 -> f08 = 1, f09 = 2, animation 1; 1 -> f08 = 5, f09 = 0, animation 0; 2 -> f08 = 4, f09 = 3, animation 0. Every case sets f15E = 0x4210; cases 0 to 2 also clear the state halfword (state and f0B). */
 void func_801067A8(StgRec *arg0) {
     s32 temp_v1;
     u8 *desc;
@@ -488,7 +488,7 @@ void func_801067A8(StgRec *arg0) {
 extern u32 D_8010CA4C[];
 s32 func_80107850(StgRec *arg0);
 /* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 1 -> 4, 2 and 4 -> 2, 0 -> 0, the state halfword
- * and flag 1 are cleared. */
+ * and mask 0x01 of the sub flags are cleared. */
 void func_80106918(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s16 temp_v0; /* codegen: an s32 countdown gives 16 differing lines, 268 -> 264 B */
@@ -530,7 +530,7 @@ void func_80106918(StgRec *arg0) {
 s32 func_801076F0(StgRec *);
 
 /* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 5 -> 3, 3 and 4 -> func_801076F0(rec), 1 -> 4,
- * 0 -> 0, the state halfword and flag 1 are cleared. */
+ * 0 -> 0, the state halfword and mask 0x01 of the sub flags are cleared. */
 void func_80106A24(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s16 temp_v0; /* codegen: an s32 countdown gives 22 differing lines, 260 -> 256 B */
@@ -569,7 +569,7 @@ void func_80106A24(StgRec *arg0) {
     }
 }
 
-/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 = 0, the state halfword and flag 1 are cleared. */
+/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 = 0, the state halfword and mask 0x01 of the sub flags are cleared. */
 void func_80106B28(StgRec *arg0) {
     s16 temp_v0; /* codegen: an s32 countdown gives 9 differing lines, 164 -> 160 B */
 
@@ -593,7 +593,7 @@ void func_80106BCC(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* State 0: state = 1, fAC = 0, sub f4 = 0x1E, f350 = 0. State 1: count sub f4 down; sub flags |= 1 when it goes below 0. */
+/* State 0: state = 1, fAC = 0, sub f4 = 0x1E, f350 = 0, then falls through into state 1 in the same call. State 1: count sub f4 down; sub flags |= 1 when it goes below 0. */
 void func_80106BEC(StgRec *arg0) {
     StgSub *temp_a1;
 
@@ -623,7 +623,7 @@ extern u16 D_8010CA82[];
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
- * Each state counts sub f4 down before advancing. */
+ * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
 void func_80106E84(StgRec *arg0) {
     StgSub *temp_a1;
 
@@ -668,8 +668,8 @@ typedef struct {
 } StgSub64;
 PS1_LAYOUT(StgSub64, 0x40);
 
-/* Uses the group at +0x348 as StgSub64. State 0: f56 = (f56 + 0x10) & 0xF00, fAC = 0x12 if flags & 0x40 else 0x13, f4 = 0x27. State 1: count down; on expiry turn f56 by +-0x400 (by flags & 0x40),
- * f3E = 0xE53 or 0x1AD, state 2, fAC = 0x14, f44 = 0x26, f6 = ((halfword over f2 & 3) + 1) << 5; otherwise f3E changes by 0xB. State 2: func_8002FEA4, func_8004B414 hit mask; on expiry or
+/* Uses the group at +0x348 as StgSub64. State 0: f56 = (f56 + 0x10) & 0xF00, fAC = 0x12 if flags & 0x40 else 0x13, f4 = 0x27, f8 = 0, then falls through into state 1. State 1: count down; on expiry turn f56 by +-0x400 (by flags & 0x40),
+ * f3E = 0xE53 or 0x1AD, state 2, fAC = 0x14, f44 = 0x26, f6 = ((halfword over f2 & 3) + 1) << 5, f4 = f6, and continues into state 2 in the same call; otherwise f3E changes by 0xB and the call ends. State 2: func_8002FEA4, func_8004B414 hit mask; on expiry or
  * hit & 0xF00 go to state 3 with f3C = 0, 1 or 2. State 3: count down; on expiry fAC = 0, undo the turn, f3E = 0, flags |= 1; otherwise f3E changes by 0xB. */
 void func_80106F90(StgRec *arg0) {
     StgSub64 *temp_s1;
@@ -762,8 +762,8 @@ void func_80106F90(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
 
 
-/* State 0: target f37C/f37E/f380 comes from D_8010CA7C/7E/80/82 when f03 == 0, else pos.x and pos.z - 0x100; turn magnitude by func_80031BEC, f64 = |turn| >> 3, f4 = 8.
- * State 1: count f4 down, sub flags |= 1 at <= 0; turn f56 by func_80031BEC toward the target at +0x34 of the group. */
+/* State 0: f37E = 0; target f37C/f380 come from D_8010CA7C/7E/80/82 when f03 == 0, else pos.x and pos.z - 0x100; turn magnitude by func_80031BEC, f64 = |turn| >> 3, f4 = 8, the halfword at +0x350 = 0, then falls through into state 1.
+ * State 1: count f4 down, sub flags |= 1 at <= 0; then always turn f56 by func_80031BEC toward the target at +0x34 of the group. */
 void func_8010754C(StgRec *arg0) {
     StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     SVECTOR *pos;
@@ -899,9 +899,9 @@ void func_801078A0(ObjHdr *h) {
 void func_80107C24(StgRec *arg0);
 
 /* State machine on f08; Sce_flag_test(0x618) forces f08 = 0x1A. 0: init (func_80107C24), f08++. 1: on flag 0x60F set the player's saved position (-0xE10, -1, 0xE10) and its 16.16 copy,
- * word at +0xC4 = (-0xD80, -1, 0x111D), f08 = 0x14. 20: on flag 0x611 func_80063BC8(pos, 2, 0, 0x49), animation 8, f09 = 1. 21: when D_800987B0[0] == 0, func_8001DA8C(0x612).
- * 22: on flag 0x613, 0x4B. 23: func_8001DA8C(0x614). 24: on flag 0x20 turn toward +0xC4; when the turn is 0: animation 2, f44 = 0x140, f09 = 1, state = 0x28. 25: count state down, then f08++;
- * func_8002FEA4; sound 0x10C when fA4 is 3 or 0xA. 26: func_80031824. */
+ * halfwords x, y, z at +0xC4 = (-0xD80, -1, 0x111D) (stored in the order x, z, y), f08 = 0x14. 20: on flag 0x611 func_80063BC8(pos, 2, 0, 0x49), animation 8, f09 = 1. 21: when D_800987B0[0] == 0, func_8001DA8C(0x612).
+ * 22: on flag 0x613, 0x4B. 23: when D_800987B0[0] == 0, func_8001DA8C(0x614). 24: on flag 0x20 turn toward +0xC4; when the turn is 0: animation 2, f44 = 0x140, f09 = 1, state = 0x28. 25: count state down; when it reaches 0, f08++ and the case ends; otherwise
+ * func_8002FEA4(rec, f44, 0, 0) and sound 0x10C when fA4 is 3 or 0xA. 26: func_80031824. */
 void func_80107990(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *c4;
@@ -1083,7 +1083,7 @@ void func_80107DB0(StgRec *h) {
 
 extern u32 D_8010CAB8[];
 
-/* f00 |= 2 when Sce_flag_test(4); calls D_8010CAB8[f09]; copies 8 bytes from +0x14 to +0xAC; when mask 0x01 of the halfword at +0xBC is set: f09 = 0, state halfword 0, bit cleared. */
+/* f00 |= 2 when Sce_flag_test(4); calls D_8010CAB8[f09]; copies 8 bytes from +0x14 to +0xAC; when mask 0x01 of the halfword at +0xBC is set: f09 = 0, state halfword 0, that mask cleared. */
 void func_80107EB0(StgRec *arg0) {
     if (Sce_flag_test(4) != 0) {
         arg0->f00 = arg0->f00 | 2;
@@ -1102,7 +1102,7 @@ void func_80107F60(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-/* State 0: state = 1, halfword at +0xC4 = 0x1E, f44 = f46 = f48 = 0. State 1: count the halfword at +0xC4 down; set mask 0x01 of the halfword at +0xBC when it goes negative. */
+/* State 0: state = 1, halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, then falls through into state 1. State 1: count the halfword at +0xC0 down; set mask 0x01 of the halfword at +0xBC when it goes negative. */
 void func_80107F80(StgRec *r) {
     u16 *p = (u16 *)((u8 *)r + 0xBC); /* PS1-layout */
     u16 n;
@@ -1157,8 +1157,8 @@ extern StgPos D_80111D80[1];
 extern u8 D_80111D88;
 
 /* Uses St04Blk at +0xBC and the St04Box tables D_8010CACC (6 entries) or D_8010CAFC (5 entries), chosen by f0F & 0x40. State 0: halfword at +0xC0 = 0x1E, f00 |= 2, f44 = 0 or 0x240 with
- * D_80111D88 = 4 or 5, f4C = 0x16, blk f08 = 1. State 1: head toward the box centre (func_80031BEC, step 0x20), func_8002FEA4; on entering the box blk f08 advances, and at blk f08 == D_80111D88
- * mask 0x01 of blk f00 is set and the speeds are zeroed; f44 rises to 0x320 or falls to 0x161 by the squared distance against 0x4001. Then, when the scratchpad halfword at 0x2 & 3 is 0, up to 4 records
+ * D_80111D88 = 4 or 5, f4C = 0x16, blk f08 = 1, then falls through into state 1. State 1: head toward the box centre (func_80031BEC, step 0x20), func_8002FEA4; on entering the box blk f08 advances, and at blk f08 == D_80111D88
+ * mask 0x01 of blk f00 is set and the speeds are zeroed; f44 grows by f4C while f44 < 0x320 when the squared distance is at least 0x4001, otherwise it shrinks by f4C while f44 >= 0x161. Then, whatever the state, when the scratchpad halfword at 0x2 & 3 is 0, up to 4 records
  * from func_80031618 (type 1, 0x83, 1) are placed at the D_8010CB24[variant][i] sparkle positions with func_8002FFC4. */
 void func_80107FF4(StgRec *r) {
     St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
@@ -1271,8 +1271,8 @@ void func_801083E4(ObjHdr *obj) {
 
 extern u8 D_8010CBA4[];
 
-/* Init: f00 |= 6; func_8002F9C4(rec, NULL); +0x54 = 0x400; +0x58 = 0; matrix words +0x8C..+0xA8 set to 0x1000 (identity); +0x56 = f0F * 0x10; RotMatrixYXZ and ScaleMatrix 0x200; +0x64 = 0x200;
- * speeds +0x44..+0x4E cleared; +0x66 = 0x80; +0xBC..+0xC8 cleared; word at +0xB4 = 0x808080; fix2 = fix, pos2 = pos; f78 = D_8010CBA4; func_8004B414(rec); +0x74 = 0; f08++. */
+/* Init: f00 |= 6; func_8002F9C4(rec, NULL); +0x54 = 0x400; +0x58 = 0; matrix words +0x8C, +0x94 and +0x9C set to 0x1000, the other words +0x90, +0x98, +0xA0..+0xA8 cleared; +0x56 = f0F * 0x10; RotMatrixYXZ and ScaleMatrix 0x200; +0x64 = 0x200;
+ * halfwords +0x44, +0x46, +0x48, +0x4C, +0x4E and +0x50 cleared; +0x66 = 0x80; +0xBC..+0xC8 cleared; word at +0xB4 = 0x808080; fix2 = fix, pos2 = pos; f78 = D_8010CBA4; func_8004B414(rec); +0x74 = 0; f08++. */
 void func_8010849C(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     s32 sp10[3];
@@ -1718,7 +1718,7 @@ void func_801090CC(StgRec *arg0) {
 }
 
 void func_80031A4C(u8 *);
-/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with func_80031A4C. */
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with func_80031A4C (also only when non-null). */
 void func_8010919C(StgRec *arg0) {
     StgRec *p = (StgRec *)func_80031618();
 
