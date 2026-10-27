@@ -541,7 +541,48 @@ s32 func_801188E4(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801189B4);
+extern u8 D_801258D4[];
+extern u16 D_801258C8[];
+extern u8 D_800B5558[];
+
+typedef struct {
+    u8 pad0[0x38];
+    SVECTOR ang;   /* 0x38 (0x478 in the record) */
+    VECTOR scale;  /* 0x40 */
+} Stg440;
+
+s32 func_801189B4(StgRec *arg0) {
+    Stg440 *s = (Stg440 *)&arg0->f440; /* PS1-layout */
+    StgRec *c;
+    s32 i;
+    for (i = 0; i < 6; i++) {
+        c = (StgRec *)func_80031518();
+        if (c != NULL) {
+            c->f00 = 1;
+            c->f03 = 3;
+            c->f02 = 0;
+            c->fB8 = PS1_A(D_800B5558);
+            *(u16 *)((u8 *)c + 0x14) = arg0->f180[D_801258D4[i]].vx; /* PS1-layout */
+            *(u16 *)((u8 *)c + 0x16) = arg0->f180[D_801258D4[i]].vy; /* PS1-layout */
+            *(u16 *)((u8 *)c + 0x18) = arg0->f180[D_801258D4[i]].vz; /* PS1-layout */
+            *(s32 *)&s->ang = 0; /* PS1-layout */
+            *((s32 *)&s->ang + 1) = 0; /* PS1-layout */
+            s->ang.vx = (arg0->f54 + D_801258C8[i]) & 0xFFF;
+            if (i < 3) {
+                s->ang.vy = (arg0->f56 + 0x400) & 0xFFF;
+            } else {
+                s->ang.vy = (arg0->f56 - 0x400) & 0xFFF;
+            }
+            RotMatrixYXZ(&s->ang, (MATRIX *)((u8 *)c + 0x8C)); /* PS1-layout */
+            s->scale.vx = 0x200;
+            s->scale.vy = 0x200;
+            s->scale.vz = 0x200;
+            s->scale.pad = 0;
+            ScaleMatrix((MATRIX *)((u8 *)c + 0x8C), &s->scale); /* PS1-layout */
+        }
+    }
+    return 0;
+}
 
 s32 func_80118B2C(StgRec *arg0) {
     u8 *s2;
