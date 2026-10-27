@@ -13,7 +13,7 @@
     X(SsSetStereo) X(SsSetReservedVoice) X(SsUtSetReverbType) X(SsUtReverbOn) X(SpuSetKey) X(SsUtKeyOffV) X(func_80070974) \
     X(SsVabOpenHeadSticky) X(SsVabTransBodyPartly) X(SsVabTransCompleted) X(SpuGetKeyStatus) X(SpuSetKeyOnWithAttr) \
     X(SsUtGetVagAddr) X(SsVabClose) X(SsSetRVol) X(SsUtSetReverbDepth) \
-    X(SsSepOpen) X(SsSepPlay) X(SsSeqOpen) X(SsSeqPlay) X(SsSepClose) X(SsSeqClose) X(func_80070114) X(_SsSndPlay_8007013c) X(SsIsEos) X(SsSetMono) \
+    X(SsSepOpen) X(SsSepPlay) X(SsSepClose) X(SsSeqClose) X(func_80070114) X(_SsSndPlay_8007013c) X(SsIsEos) X(SsSetMono) \
     X(func_80070634) X(func_80070694)
 
 typedef enum {

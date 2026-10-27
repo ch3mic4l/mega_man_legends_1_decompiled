@@ -1,6 +1,6 @@
 # m7-mainasm2 (lane 4, r1, 2026-10-27): main asm functions logged as "not tried"
 
-Converted (MATCHING, device-free): `func_8005331C` (`81e0b8102`), `func_8001AA8C` (`304c21f13`, with the `SsSeqOpen`/`SsSeqPlay` PC stubs). Not converted: the rows below.
+Converted (MATCHING, device-free): `func_8005331C` (`81e0b8102`). Not converted: the rows below (`func_8001AA8C` was converted in r1 and went back to asm in r2, see its row).
 
 ## Figures
 
@@ -16,7 +16,7 @@ Converted (MATCHING, device-free): `func_8005331C` (`81e0b8102`), `func_8001AA8C
 - **`func_80045CE8`.** Equal size, 55 lines off. Left: frame 0x58 (target) vs 0x50 (ours, an extra 8-byte slot not explained by any local); the spills `step` at 0x18(sp) and `row` at 0x20(sp) (ours row 0x18, step 0x20); `id` in `s2` and `spd` in `s1` in the target (ours reversed); the placement of the `rcos` call; the `lui`/`addiu` pair of `D_8008A2B0`. gcc findings worth keeping: the loop-invariant `mix >> 24` is hoisted unless it is a running-sum local `acc`; separate `roll` and `r` locals change saved-register versus temporary; a local `id` avoids extra `p->fA` reloads; `D_80097E7A` is `u16`; a `count != 0` guard around the loop gives the target's `beqz` shape.
 - **`func_80056D10`.** Not retried: the time went to the other four.
 
-## Forms the two conversions needed
+## Form the conversion needed
 
 - **`func_8005331C`**: the same form as `func_80053158` (`u8 *o` parameter, three `VECTOR` locals declared in the order `a`, `b`, `c`, copied from raw offsets), with the `rec` offsets +0x428/+0x438/+0x442 instead of +0x1C/+0x14/+0x56.
-- **`func_8001AA8C`**: the twin of `func_8001AC58` without the sequence number: `SsSeqOpen(*(u32 *)(D_80098AD4 + sep * 8), D_800C1CC8[bank].v)` and `SsSeqPlay(acc, 1, 0 or 1)` by `cmd[1] != 0`; the local `off = sep * 8` keeps the table offset out of the call; `snd = D_800AD140` is assigned inside the `acc != -1` branch.
+- **`func_8001AA8C`** (back to `INCLUDE_ASM` in r2, review finding 1): the only matching C needs `snd = D_800AD140` assigned inside the `acc != -1` branch, a local taken early only to get its address into a saved register (a D7 scheduling device), for the single store `*(s16 *)(snd + 0x12) = 0x7F` after `SsSeqPlay`. Device-free forms measured: the store through the typed global after the call (`D_800AD152[0] = 0x7F`) and `*(s16 *)(D_800AD140 + 0x12) = 0x7F`, both 5 differing lines (score 415): the target loads the address into `s1` (`lui s1; addiu s1`) between `lbu v0,1(s1)` and the `SsSeqPlay` branch, ours emits `lui at; sh v0,%lo(D_800AD152)(at)` after the call; `SsSeqPlay(sl->acc, 1, cmd[1] != 0 ? 0 : 1)` and the `== 0` spelling, 13 differing lines, 436 B against 460 B (score 1285). Everything else of the function matches (the twin of `func_8001AC58`: `off = sep * 8` keeps the table offset out of the call, `sl->mode` is reread). The `SsSeqOpen`/`SsSeqPlay` PC stubs went with the C caller; they come back with a device-free form or a FUNCTIONAL conversion (needs a functest).

@@ -1907,7 +1907,7 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |
 
 ### m7-mainasm2 (2026-10-27)
-`func_8005331C` (second-position sibling of `func_80053158`) and `func_8001AA8C` (SEQ twin of `func_8001AC58`) became MATCHING. Function names kept (the siblings are still `func_`; a pair is renamed together once the family is named). Locals only: `func_8005331C` has `pos` (the copy of the fixed-point position at +0x428), `o_pos`, `o_pivot` (o's vectors at +0x1C and +0x34), `turn_back` (the negated angles at +0x5C) and `turn` (the angles at +0x54); `func_8001AA8C` takes `req` (the sound request: halfword +2 the command index, word +4 tested against zero before the repeat check).
+`func_8005331C` (second-position sibling of `func_80053158`) became MATCHING (`func_8001AA8C`, the SEQ twin of `func_8001AC58`, went back to asm in r2: no device-free form). Function names kept (the siblings are still `func_`; a pair is renamed together once the family is named). Locals only: `func_8005331C` has `pos` (the copy of the fixed-point position at +0x428), `o_pos`, `o_pivot` (o's vectors at +0x1C and +0x34), `turn_back` (the negated angles at +0x5C) and `turn` (the angles at +0x54).
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|

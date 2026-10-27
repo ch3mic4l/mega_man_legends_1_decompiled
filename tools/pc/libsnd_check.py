@@ -40,11 +40,11 @@ SCHEMA = 1
 # the width in bits of each stub's C return value (src/pc/psyq/libsnd.c, libspu.c); None = the declaration is void
 RETURN_BITS = {
     "SsSetReservedVoice": 8, "SsUtSetReverbType": 16, "SsUtKeyOffV": 16, "SsVabOpenHeadSticky": 16, "SsVabTransBodyPartly": 16,
-    "SsVabTransCompleted": 16, "SpuGetKeyStatus": 32, "SsUtGetVagAddr": 32, "SsSepOpen": 16, "SsSeqOpen": 16, "SsIsEos": 16,
+    "SsVabTransCompleted": 16, "SpuGetKeyStatus": 32, "SsUtGetVagAddr": 32, "SsSepOpen": 16, "SsIsEos": 16,
 }
 VOID = ("SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SsSetSerialVol", "SpuSetEnv", "SsStart", "SsSetMVol",
         "SsSetStereo", "SsUtReverbOn", "SpuSetKey", "func_80070974", "SpuSetKeyOnWithAttr", "SsVabClose", "SsSetRVol",
-        "SsUtSetReverbDepth", "SsSepPlay", "SsSeqPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c", "SsSetMono",
+        "SsUtSetReverbDepth", "SsSepPlay", "SsSepClose", "SsSeqClose", "func_80070114", "_SsSndPlay_8007013c", "SsSetMono",
         "func_80070634", "func_80070694")
 DEFAULT_JSON = ("build/pc/libsnd/libsnd.json", "build/pc/libsnd/libsnd-sep.json")
 TIMEOUT = 120

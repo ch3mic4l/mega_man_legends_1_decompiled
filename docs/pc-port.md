@@ -1233,16 +1233,17 @@ Two corrections to the study: `SsSetReservedVoice` is called **once** (`0xF`, re
 
 **The sequence player (task m7-sndsep).** The plain smoke never reaches it. `redux_libsnd.py --press cd:9+400 START --press cd:9+700 CROSS --until-pass 7700`
 (scripted input through the chained `redux/frame_probe.lua`; the run fails unless the frame log shows every press at its moment, released, and the endpoint at
-that pass) writes `build/pc/libsnd/libsnd-sep.json`, which `make pc-libsnd` replays beside the plain recording (36 watched functions). [M] In the live first
+that pass) writes `build/pc/libsnd/libsnd-sep.json`, which `make pc-libsnd` replays beside the plain recording (34 watched functions). [M] In the live first
 stage: `SsSetTableSize(_, 4, 4)`; one `SsSepOpen(0x8013B000, 4, 2)` returned 0; one `SsSepPlay(0, 0, 1, 1)`; `SsIsEos(0, 0)` returned 1 299 times (once a
 frame); `func_80070694(0, 0, 0x64, 0x64)` 299 times (`v0` ignored). The user path (START three times) gives the same calls with `SsIsEos` 4,516 times;
 neither run closes or stops a sequence. The game keeps the access number in its slot (-1 = none) and stores `SsIsEos`'s result each frame in the slot's
-"played" byte, which `func_8001AC58` reads to tell a repeated command from a new one. `SsSeqOpen`/`SsSeqPlay` (the SEQ twin calls of `func_8001AA8C`, C since task m7-mainasm2) share the SEP's table and playing bits.
+"played" byte, which `func_8001AC58` reads to tell a repeated command from a new one. `SsSeqOpen`/`SsSeqPlay` have no stub: their only caller,
+`func_8001AA8C`, is still asm.
 
 | call | stub | source | what retires it |
 |---|---|---|---|
-| `SsSepOpen(addr, vab, n)`, `SsSeqOpen(addr, vab)` | the lowest free access number below `SsSetTableSize`'s s_max (at most 32); -1 when full, without a table, or for a bank outside 0..15; the SEP is not read | [M] 0 for the one call; [R] -1 = none; [A] the rest | the sequencer (D9) |
-| `SsSepPlay(acc, seq, mode, l)`, `SsSeqPlay(acc, mode, l)` (sequence 0) | void; mode 1 sets the sequence's playing bit, 0 clears it, others nothing; an unknown access number or seq >= 32 is ignored | [M] `(0, 0, 1, 1)`; [R]; [P] SSPLAY_PLAY/PAUSE; [A] | the sequencer |
+| `SsSepOpen(addr, vab, n)` | the lowest free access number below `SsSetTableSize`'s s_max (at most 32); -1 when full, without a table, or for a bank outside 0..15; the SEP is not read | [M] 0 for the one call; [R] -1 = none; [A] the rest | the sequencer (D9) |
+| `SsSepPlay(acc, seq, mode, l)` | void; mode 1 sets the sequence's playing bit, 0 clears it, others nothing; an unknown access number or seq >= 32 is ignored | [M] `(0, 0, 1, 1)`; [R]; [P] SSPLAY_PLAY/PAUSE; [A] | the sequencer |
 | `SsSepClose`, `SsSeqClose` | void; frees the access number and clears its bits; unknown ignored | [R] `func_8001AC58`, `func_8001AA8C`; [A] one table for SEP and SEQ | the sequencer; a recorded close |
 | `func_80070114(acc)`, `_SsSndPlay_8007013c(acc, seq)` | void; stop all / one sequence (clear the playing bits) | [R] the call sites; [A] the meaning (never called in a recording) | a probe that stops one |
 | `SsIsEos(acc, seq)` | 1 while the sequence was started and not stopped or closed, else 0 | [M] 1 x299 (x4,516); [A] after a stop | the sequencer (a sequence never ends by itself here) |

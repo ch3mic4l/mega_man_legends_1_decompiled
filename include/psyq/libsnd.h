@@ -51,8 +51,6 @@ void func_80070974(s32 arg0);
  * keep the names of their addresses (docs/pc-port.md, "libsnd/libspu stubs"). */
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
-s16 SsSeqOpen(u32 addr, s16 vab_id);
-void SsSeqPlay(s16 access_num, s8 play_mode, s16 l_count);
 void SsSepClose(s16 access_num);
 void SsSeqClose(s16 access_num);
 void func_80070114(s32 voice);
