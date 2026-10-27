@@ -1841,8 +1841,6 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011C260(StgRec *arg0) {
     StgHitSub *s;
     u32 w;
@@ -1850,14 +1848,13 @@ s32 func_8011C260(StgRec *arg0) {
     s32 v;
     s32 k;
     s32 fill;
-    u32 p; /* the loop's cursor is a PS1 address: it ends 8 bytes before the record */
+    u32 p;
 
     w = *(u32 *)((u8 *)arg0 + 0x458); /* PS1-layout */
-    dmg = w & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
+    dmg = w & 0x00FFFFFF;
     s = (StgHitSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
     if (dmg != 0) {
         if (w & 0x38000000) {
-            /* f6E is read twice (once for fB2, once for the subtraction), as the original does; a shared load does not match */
             arg0->fB2 = arg0->f6E;
             arg0->f6E = arg0->f6E - dmg;
             if (arg0->f6E <= 0) {
@@ -1901,7 +1898,7 @@ s32 func_8011C260(StgRec *arg0) {
                 }
             }
             if (s->f00 & 8) {
-                s->fA = s->fA + dmg;
+                s->fA = s->fA + dmg; /* s->fA is read twice: cached in a local it is 7 differing lines, 868 -> 872 B */
                 if ((s->f18 & 0x20000000) || (s16)s->fA >= (s32)PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[9]) { /* PS1-layout */
                     func_8001A050(0xA2, &arg0->pos);
                     s->fA = 0;
@@ -1909,7 +1906,7 @@ s32 func_8011C260(StgRec *arg0) {
             } else {
                 func_8001A050(0xA0, &arg0->pos);
             }
-            fill = 0x7FFF; /* kept in a local, set before the loop counter, for the original register order */
+            fill = 0x7FFF;
             k = 0xF;
             p = PS1_A(arg0) + 0x78;
             do {
@@ -1924,9 +1921,6 @@ s32 func_8011C260(StgRec *arg0) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C260);
-#endif
 
 void func_8011C5C4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
