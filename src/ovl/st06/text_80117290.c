@@ -1083,6 +1083,8 @@ void func_80119EC0(ObjHdr *h) {
     PS1_FN(StgFn, D_80125A5C[arg0->f08])(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the Game_work address `gw` is formed in the prologue and held in a register only for the byte at +0x51 after the stage switch (devicelint). Formed at its use the function is 532 B against 536 B (25 differing lines), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st08 func_8010F024). */
 void func_80119EFC(StgRec *arg0) {
     s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
@@ -1146,6 +1148,9 @@ void func_80119EFC(StgRec *arg0) {
     }
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119EFC);
+#endif
 
 void func_8011A114(StgRec *arg0) {
     func_8011A204(arg0);
