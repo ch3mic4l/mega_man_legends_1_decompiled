@@ -336,7 +336,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010E4D8 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | ca77521dd |
 | func_80113DB8 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; plain `arg0[0x8]++` early or first (m7-repromote1): 22 lines differ, 244 vs 236 B (score 850) | 405f9a0f8 |
 | func_8010528C | st04 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | a5bf55e96 |
-| func_801076F0 | st04 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | 9589522a1 |
+| func_801076F0 | st04 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains; m7-repromote2: no table-base local (D_8010CA9C + idx * 3, or &D_8010CA9C[idx * 3]) 8 lines differ (score 630): the lui/addiu moves after the lhu 0x34A | 9589522a1 |
 | func_80101420 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: an interior pointer of the record (`p`, base at `p - 9`) and a stack-residue word | bfc3a191e |
 | func_80106564 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; m7-repromote2: plain ascending address order (3560..3571) 25 lines differ (score 830) | ff692f61c |
 | func_8010BE64 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
