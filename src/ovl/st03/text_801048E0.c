@@ -1870,8 +1870,8 @@ void Stg_near_actor_step(StgRec *actor) {
             actor->pos.y = func_80048E6C((u8 *)actor);
             actor->f20 = (u32)actor->pos.y << 16;
         }
-        if (actor->fAD != ((u8 *)actor)[0xAC]) {
-            func_800322A8((u8 *)actor, ((u8 *)actor)[0xAC], 0);
+        if (actor->fAD != ((u8 *)actor)[0xAC]) { /* PS1-layout */
+            func_800322A8((u8 *)actor, ((u8 *)actor)[0xAC], 0); /* PS1-layout */
         } else {
             func_80032488(actor);
         }
