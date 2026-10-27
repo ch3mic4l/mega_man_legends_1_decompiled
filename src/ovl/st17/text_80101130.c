@@ -42,7 +42,7 @@ void func_80032488(void *rec);
 /* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD, then switches on f08.
  * 0: f00 |= 2, func_8002F9EC(rec, NULL), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78 = 0, f44 = 0, f48 = 0xC0, func_800322A8(rec, 1, 0x2E), f08++.
  * 2: func_8002FEA4(rec, f44, 0, f48), then as 1: func_80032488(rec).
- * 3: while f0C < 0x40, f58 += 3 and f0C++; while f0D < 0x3C, f44 -= 8, f48 += 0x10 and f0D++; func_8002FEA4(rec, f44, 0, f48); then as 4: func_80032538(rec), func_800334C4(rec).
+ * 3: if f0C < 0x40, f58 += 3 and f0C++; if f0D < 0x3C, f44 -= 8, f48 += 0x10 and f0D++; func_8002FEA4(rec, f44, 0, f48); then as 4: func_80032538(rec), func_800334C4(rec).
  * Always ends with func_80051B68(rec, 1, -1, 0). */
 void func_80101130(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -463,7 +463,7 @@ void func_80101D10(ObjHdr *h) {
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
-/* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (arg1 byte i + 4) >> 3, func_801022BC(arg1, i, j) for j below n, then that byte is incremented while it is below 0x40. */
+/* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (arg1 byte i + 4) >> 3, func_801022BC(arg1, i, j) for j below n, then that byte is incremented if it is below 0x40. */
 void func_80101D4C(StgRec *arg0, s32 *arg1) {
     s32 m;
     s32 q;

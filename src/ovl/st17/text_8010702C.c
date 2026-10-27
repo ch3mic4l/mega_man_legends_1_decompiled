@@ -235,7 +235,7 @@ typedef struct {
 } StgTxtCur;
 PS1_LAYOUT(StgTxtCur, 0x10);
 
-/* Steps two text scripts of arg1 (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). While the wait byte is 0 and the byte at the index is not 0x7E: 0x7F resets the index to 0, then calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
+/* Steps two text scripts of arg1 (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
 void func_801074B8(u8 *arg0, u8 *arg1) {
     StgTxtCur *t = (StgTxtCur *)arg1;
 
@@ -746,7 +746,7 @@ void func_801084E4(StgRec *r, s32 arg1) {
     *(u32 *)&r->f0C = word; /* PS1-layout */
 }
 
-/* Steps two text scripts of arg1 (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). While the wait byte is 0 and the byte at the index is not 0x7E: 0x7F resets the index to 0, then calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
+/* Steps two text scripts of arg1 (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
 void func_80108504(u8 *arg0, u8 *arg1) {
     StgTxtCur *t = (StgTxtCur *)arg1;
 
