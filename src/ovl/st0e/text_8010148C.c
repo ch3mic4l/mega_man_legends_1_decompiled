@@ -1459,11 +1459,11 @@ void func_80104980(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104A80(StgRec *rec) {
-    u8 *temp_s1;
-    u8 *temp_s2;
+    u8 *blk64;
+    u8 *blk348;
 
-    temp_s2 = (u8 *)rec + 0x348; /* PS1-layout */
-    temp_s1 = (u8 *)rec + 0x64; /* PS1-layout */
+    blk348 = (u8 *)rec + 0x348; /* PS1-layout */
+    blk64 = (u8 *)rec + 0x64; /* PS1-layout */
     if (*(u16 *)&rec->f1DA & 1) {
         rec->fAC = 0xD;
         func_800322A8((u8 *)rec, 0xD, 0);
@@ -1476,10 +1476,10 @@ void func_80104A80(StgRec *rec) {
         *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
     }
     rec->state = 1;
-    temp_s2[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
-    temp_s1[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
-    temp_s1[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
-    temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
+    blk348[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
+    blk64[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
+    blk64[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
+    blk64[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104A80);
@@ -2210,16 +2210,16 @@ void func_80106338(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106380(StgRec *rec) {
-    s32 temp_v0;
+    s32 facing;
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
         *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
-        temp_v0 = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
-        if (temp_v0 & 0xFFFF0000) {
-            rec->f56 = (temp_v0 + 0x800) & 0xFFF;
+        facing = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
+        if (facing & 0xFFFF0000) {
+            rec->f56 = (facing + 0x800) & 0xFFF;
         } else {
-            rec->f56 = temp_v0;
+            rec->f56 = facing;
         }
         rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         rec->f46 = -0x300;
@@ -2238,35 +2238,35 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010645C(StgRec *r) {
+void func_8010645C(StgRec *rec) {
     StgMove *m;
-    u16 temp_s2;
-    u8 *temp_s1;
-    s32 temp_v0;
+    u16 saved_f54;
+    u8 *blkCC;
+    s32 ground_y;
 
-    temp_s2 = (u16)r->f54;
-    r->f54 = 0;
-    r->fEC = 0;
-    temp_s1 = (u8 *)r + 0xCC; /* PS1-layout: the sub-record at +0xCC */
-    if (func_8004B414((u8 *)r) & 0xF00) {
-        r->fEC |= 1;
+    saved_f54 = (u16)rec->f54;
+    rec->f54 = 0;
+    rec->fEC = 0;
+    blkCC = (u8 *)rec + 0xCC; /* PS1-layout: the sub-record at +0xCC */
+    if (func_8004B414((u8 *)rec) & 0xF00) {
+        rec->fEC |= 1;
     }
-    if ((s8)r->f74 == 0) {
-        temp_v0 = func_80048E6C((u8 *)r);
-        if (temp_v0 != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
-            if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
-                m = (StgMove *)r;
+    if ((s8)rec->f74 == 0) {
+        ground_y = func_80048E6C((u8 *)rec);
+        if (ground_y != *(s16 *)((u8 *)rec + 0x2E) /* PS1-layout */) {
+            if (*(s8 *)((u8 *)rec + 0x75) /* PS1-layout */ == 0) {
+                m = (StgMove *)rec;
                 m->pos = m->pos2;
                 m->fix = m->fix2;
-                r->fEC |= 4;
+                rec->fEC |= 4;
             }
         } else {
-            r->pos.y = (s16)temp_v0;
-            ((StgMove *)r)->fix2.y = (u32)temp_v0 << 0x10;
+            rec->pos.y = (s16)ground_y;
+            ((StgMove *)rec)->fix2.y = (u32)ground_y << 0x10;
         }
-        *(u32 *)(temp_s1 + 0x20) /* PS1-layout */ |= 2;
+        *(u32 *)(blkCC + 0x20) /* PS1-layout */ |= 2;
     }
-    r->f54 = temp_s2;
+    rec->f54 = saved_f54;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010645C);

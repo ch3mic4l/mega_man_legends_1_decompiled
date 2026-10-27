@@ -75,11 +75,11 @@ void func_8010F4DC(StgRec *obj) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F5DC(StgRec *rec) {
-    u8 *temp_s1;
-    u8 *temp_s2;
+    u8 *blk64;
+    u8 *blk348;
 
-    temp_s2 = (u8 *)rec + 0x348; /* PS1-layout */
-    temp_s1 = (u8 *)rec + 0x64; /* PS1-layout */
+    blk348 = (u8 *)rec + 0x348; /* PS1-layout */
+    blk64 = (u8 *)rec + 0x64; /* PS1-layout */
     if (*(u16 *)&rec->f1DA & 1) {
         rec->fAC = 0xD;
         func_800322A8((u8 *)rec, 0xD, 0);
@@ -92,10 +92,10 @@ void func_8010F5DC(StgRec *rec) {
         *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
     }
     rec->state = 1;
-    temp_s2[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
-    temp_s1[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
-    temp_s1[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
-    temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
+    blk348[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
+    blk64[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
+    blk64[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
+    blk64[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F5DC);

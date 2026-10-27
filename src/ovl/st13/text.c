@@ -1755,16 +1755,16 @@ void func_80103AFC(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103B44(StgRec *rec) {
-    s32 temp_v0;
+    s32 facing;
     u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
         *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
-        temp_v0 = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
-        if (temp_v0 & 0xFFFF0000) {
-            rec->f56 = (temp_v0 + 0x800) & 0xFFF;
+        facing = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
+        if (facing & 0xFFFF0000) {
+            rec->f56 = (facing + 0x800) & 0xFFF;
         } else {
-            rec->f56 = temp_v0;
+            rec->f56 = facing;
         }
         rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         rec->f46 = -0x300;
@@ -1783,35 +1783,35 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103B44);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80103C20(StgRec *r) {
+void func_80103C20(StgRec *rec) {
     StgMove *m;
-    u16 temp_s2;
-    u8 *temp_s1;
-    s32 temp_v0;
+    u16 saved_f54;
+    u8 *blkCC;
+    s32 ground_y;
 
-    temp_s2 = *(u16 *)((u8 *)r + 0x54) /* PS1-layout */;
-    *(u16 *)((u8 *)r + 0x54) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ = 0;
-    temp_s1 = (u8 *)r + 0xCC;
-    if (func_8004B414((u8 *)r) & 0xF00) {
-        *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ |= 1;
+    saved_f54 = *(u16 *)((u8 *)rec + 0x54) /* PS1-layout */;
+    *(u16 *)((u8 *)rec + 0x54) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)rec + 0xEC) /* PS1-layout */ = 0;
+    blkCC = (u8 *)rec + 0xCC;
+    if (func_8004B414((u8 *)rec) & 0xF00) {
+        *(u32 *)((u8 *)rec + 0xEC) /* PS1-layout */ |= 1;
     }
-    if (*(s8 *)((u8 *)r + 0x74) /* PS1-layout */ == 0) {
-        temp_v0 = func_80048E6C((u8 *)r);
-        if (temp_v0 != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
-            if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
-                m = (StgMove *)r;
+    if (*(s8 *)((u8 *)rec + 0x74) /* PS1-layout */ == 0) {
+        ground_y = func_80048E6C((u8 *)rec);
+        if (ground_y != *(s16 *)((u8 *)rec + 0x2E) /* PS1-layout */) {
+            if (*(s8 *)((u8 *)rec + 0x75) /* PS1-layout */ == 0) {
+                m = (StgMove *)rec;
                 m->pos = m->pos2;
                 m->fix = m->fix2;
-                *(u32 *)((u8 *)r + 0xEC) /* PS1-layout */ |= 4;
+                *(u32 *)((u8 *)rec + 0xEC) /* PS1-layout */ |= 4;
             }
         } else {
-            r->pos.y = (s16)temp_v0;
-            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)temp_v0 << 0x10;
+            rec->pos.y = (s16)ground_y;
+            *(u32 *)((u8 *)rec + 0x38) /* PS1-layout */ = (u32)ground_y << 0x10;
         }
-        *(u32 *)(temp_s1 + 0x20) /* PS1-layout */ |= 2;
+        *(u32 *)(blkCC + 0x20) /* PS1-layout */ |= 2;
     }
-    *(u16 *)((u8 *)r + 0x54) /* PS1-layout */ = temp_s2;
+    *(u16 *)((u8 *)rec + 0x54) /* PS1-layout */ = saved_f54;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103C20);
