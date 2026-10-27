@@ -288,18 +288,20 @@ void func_8010A9C8(StgRec *obj) {
     } else {
         *(u16 *)g &= 0xFFEF;
     }
-    if ((*(u16 *)g & 2) && ((obj->f03 & 0x80) || func_8001DA58((u32)*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
+    if ((*(u16 *)g & 2) && ((obj->f03 & 0x80) || Sce_flag_test((u32)*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
         func_8010C35C(obj);
     }
     if (Game_stage[0] == 0) {
         u32 dx = obj->pos.x - D_8011C1C0;
         u32 dz = obj->pos.z - D_8011C1C2;
+        /* `obj->f6E` is read 2 times: cached in a local it gives 29 differing lines (800 -> 792 B) (formlint) */
         if (!(*(u16 *)g & 0x40) && obj->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
             obj->f09 = 0xB;
             *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
             *(u16 *)g |= 0x40;
         }
     }
+    /* `obj->f09` is read 2 times: cached in a local it gives 46 differing lines (800 -> 796 B) (formlint) */
     PS1_FN(StgFn, D_8011C184[obj->f09])(obj);
     if (*(u16 *)g & 1) {
         switch (obj->f09) {
@@ -385,7 +387,7 @@ void func_8010AD08(StgRec *obj) {
         *(u16 *)(g + 8) = 0; /* PS1-layout */
         *(u16 *)(g + 4) = 0xF; /* PS1-layout */
     case 1:
-        if ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
+        if ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
             if (*(u32 *)(g + 0x14) & 0xFFFFFF) { /* PS1-layout */
                 goto leave;
             }
@@ -417,6 +419,7 @@ void func_8010AD08(StgRec *obj) {
 void func_8010AE00(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     s32 fast;
+    /* u16 kept: widening `count` to u32/s32 gives 3 differing lines (formlint) */
     u16 count;
 
     switch (obj->state) {
@@ -443,7 +446,7 @@ void func_8010AE00(StgRec *obj) {
         count = *(u16 *)(g + 4) - 1; /* PS1-layout */
         *(u16 *)(g + 4) = count; /* PS1-layout */
         if ((s16)count < 0) {
-            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
+            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
                 *(u16 *)g |= 1;
             }
             obj->state = 1;
@@ -451,7 +454,7 @@ void func_8010AE00(StgRec *obj) {
         }
         break;
     }
-    if (((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) && /* PS1-layout */
+    if (((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) && /* PS1-layout */
         ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) { /* PS1-layout */
         obj->f09 = 4;
         *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;

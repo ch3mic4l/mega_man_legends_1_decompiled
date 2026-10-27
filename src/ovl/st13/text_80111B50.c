@@ -19,7 +19,7 @@
 void func_8010D718(StgRec *arg0);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80101B84(void *arg0);
@@ -220,7 +220,7 @@ s32 func_8003648C(void *, u8 *);
 u8 *func_80031618(void);
 s32 func_8011341C(StgRec *);
 void func_801134E4(StgRec *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 extern u32 D_801185DC[];
 extern s16 D_80118618;
 extern s16 D_8011861A;
@@ -250,7 +250,7 @@ void func_80111B50(StgRec *arg0) {
     } else {
         sub->flags &= 0xFFEF;
     }
-    if ((sub->flags & 2) && ((arg0->f03 & 0x80) || (func_8001DA58(sub->f3C) != 0))) {
+    if ((sub->flags & 2) && ((arg0->f03 & 0x80) || (Sce_flag_test(sub->f3C) != 0))) {
         func_801134E4(arg0);
     }
     if (Game_stage[0] == 0) {
@@ -258,12 +258,14 @@ void func_80111B50(StgRec *arg0) {
         u32 dx = arg0->pos.x - D_80118618;
         u32 dy = arg0->pos.z - D_8011861A;
 
+        /* `arg0->f6E` is read 2 times: cached in a local it gives 29 differing lines (800 -> 792 B) (formlint) */
         if (!(sub->flags & 0x40) && (arg0->f6E > 0) && ((dx >= (u32)D_8011861C) || (dy >= (u32)D_8011861E))) {
             arg0->f09 = 0xB;
             ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
             sub->flags |= 0x40;
         }
     }
+    /* `arg0->f09` is read 2 times: cached in a local it gives 46 differing lines (800 -> 796 B) (formlint) */
     PS1_FN(StgFn, D_801185DC[arg0->f09])(arg0);
     if (sub->flags & 1) {
         switch (arg0->f09) {
@@ -349,7 +351,7 @@ void func_80111E90(StgRec *obj) {
         *(u16 *)(g + 8) = 0; /* PS1-layout */
         *(u16 *)(g + 4) = 0xF; /* PS1-layout */
     case 1:
-        if ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
+        if ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
             if (*(u32 *)(g + 0x14) & 0xFFFFFF) { /* PS1-layout */
                 goto leave;
             }
@@ -393,6 +395,7 @@ void func_80111F88(StgRec *arg0) {
     StgLiftSub *sub;
     s32 shift;
     s32 reload;
+    /* u8 kept: widening `state` to u32 gives 8 differing lines (504 -> 484 B) (formlint) */
     u8 state;
 
     state = arg0->state;
@@ -420,7 +423,7 @@ void func_80111F88(StgRec *arg0) {
     case 2:
         (*(s16 *)((u8 *)arg0 + 0x4E4))--; /* PS1-layout */
         if (*(s16 *)((u8 *)arg0 + 0x4E4) < 0) { /* PS1-layout */
-            if (arg0->f0B >= 4 && ((arg0->f03 & 0x80) || func_8001DA58(*(u16 *)((u8 *)arg0 + 0x51C)) != 0)) { /* PS1-layout */
+            if (arg0->f0B >= 4 && ((arg0->f03 & 0x80) || Sce_flag_test(*(u16 *)((u8 *)arg0 + 0x51C)) != 0)) { /* PS1-layout */
                 sub->flags |= 1;
             }
             arg0->state = 1;
@@ -428,7 +431,7 @@ void func_80111F88(StgRec *arg0) {
         }
         break;
     }
-    if (((arg0->f03 & 0x80) || func_8001DA58(sub->f3C) != 0) && ((u32)arg0->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK) /* the low 24 bits of the word at 0x4F4 */)) {
+    if (((arg0->f03 & 0x80) || Sce_flag_test(sub->f3C) != 0) && ((u32)arg0->f80 <= 0x1FFFF || (sub->f14 & PSX_TAG_ADDR_MASK) /* the low 24 bits of the word at 0x4F4 */)) {
         arg0->f09 = 4;
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the asm clears the halfword +0xA, state and f0B together; matching: the combined halfword clear (two named byte clears change the code and grow the function) */
         arg0->fAC = arg0->fAD;
@@ -1329,8 +1332,8 @@ void func_80114088(StgRec *obj) {
 }
 
 void func_80114138(StgRec *arg0) {
-    if (func_8001DA58(0x60DU) != 0) {
+    if (Sce_flag_test(0x60DU) != 0) {
         arg0->f09 = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }

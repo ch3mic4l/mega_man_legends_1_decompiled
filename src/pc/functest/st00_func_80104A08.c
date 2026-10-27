@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table slots, class bytes and expected words derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80104A08` of the st00 overlay (src/ovl/st00/text.c; the C symbol of the PC build is st00__func_80104A08): the reset of an actor
  * record at a stage start. Its five callees are all C on the PC and run for real (func_8002F9C4 -> func_8002FA38, func_80036478, func_80048E6C -> func_80048EA4 /
- * func_8004B1E0 / func_8004B3C0, func_800322A8 -> func_80033A28 / func_8003346C -> RotMatrix / Actor_joint_pose_build -> MulMatrix0 / ScaleMatrix / ApplyMatrix, func_8001DA58):
+ * func_8004B1E0 / func_8004B3C0, func_800322A8 -> func_80033A28 / func_8003346C -> RotMatrix / Actor_joint_pose_build -> MulMatrix0 / ScaleMatrix / ApplyMatrix, Sce_flag_test):
  * no recording double. The expectation comes from the original asm, read instruction by instruction (func_80104A08.s of the matching build's split):
  *
  *   - byte +0 |= 2 (stored in the delay slot of the first call), halfwords +0x54 and +0x58 = 0, word +0x64 = 0, then func_8002F9C4(rec, 0): the lookup of the record in
@@ -16,7 +16,7 @@
  *     the descriptor, loaded AFTER func_80036478: a descriptor can lie on +0x372, +0x373, +0x37B) = v; word +0x78 = the address of D_8011BF50, word +0x10 = 0, halfwords +0x6E,
  *     +0xB0, +0xB2 = v;
  *   - the byte +3 picks the branch (beqz / beq 1 / the rest). 0: y = func_80048E6C(rec), halfword +0x16 = y, word +0x20 = y << 16, bytes +8 = 1, +9 = 0, halfword +0xA = 0,
- *     func_800322A8(rec, 0, 0). 1 with func_8001DA58(halfword +0x37C) = 0 (the flag Sce_flag[n >> 3] & (0x80 >> (n & 7)) clear): +8 = 1, +9 = 4, +0xA = 0xFF, +0xB = 0,
+ *     func_800322A8(rec, 0, 0). 1 with Sce_flag_test(halfword +0x37C) = 0 (the flag Sce_flag[n >> 3] & (0x80 >> (n & 7)) clear): +8 = 1, +9 = 4, +0xA = 0xFF, +0xB = 0,
  *     +0 &= 0xFD, func_800322A8(rec, 0, 0), halfword +0x348 = (+0x348 | 0x40) & 0xFFF9, no func_80048E6C. Any other (incl. 1 with the flag set): as 0 with +9 = 1 and, after
  *     func_800322A8, halfword +0x66 = 0. Last: halfword +0x15E = 0x4210.
  *
@@ -429,7 +429,7 @@ L_AF4: {
     }
 L_B30:
     v1 = rd16(r + (g_wrong == 6 ? 0x1A : 0x37C));
-    if (func_8001DA58(v1) != 0)
+    if (Sce_flag_test(v1) != 0)
         goto L_B90;
     {
         u32 b = r[0];

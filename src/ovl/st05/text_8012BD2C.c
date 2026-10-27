@@ -29,7 +29,7 @@ void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -46,7 +46,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -901,14 +901,14 @@ void func_8012BF74(StgRec *arg0) {
         arg0->f09 += 1;
         if (D_80138018 != 0) {
             idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1BA0[idx].count == 3 && func_8001DA58(idx + 0x201) == 0) {
+            if (D_800C1BA0[idx].count == 3 && Sce_flag_test(idx + 0x201) == 0) {
                 arg0->state = 3;
             } else {
                 arg0->state = 2;
             }
         } else {
             idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1BA0[idx].count == 3 && func_8001DA58(idx + 0x201) == 0) {
+            if (D_800C1BA0[idx].count == 3 && Sce_flag_test(idx + 0x201) == 0) {
                 arg0->state = 5;
             } else {
                 arg0->state = 4;

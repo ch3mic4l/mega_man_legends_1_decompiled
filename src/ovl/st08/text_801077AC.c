@@ -26,7 +26,7 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_801018CC(void *arg0);
@@ -43,7 +43,7 @@ void func_8001DCD0(u32);
 void func_8001DEE4(void);
 void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80113128;
@@ -629,11 +629,11 @@ void func_80108180(StgRec *arg0) {
     u8 idx; /* byte local: widening it to u32/s32 changes 11 lines and shrinks the function from 368 to 364 bytes (formlint) */
 
     if (D_800B5334 == PS1_A(arg0)) {
-        if (func_8001DA58(0x36U) != 0) {
+        if (Sce_flag_test(0x36U) != 0) {
             func_80063BC8((s32)PS1_A(&((StgMove *)arg0)->pos), 0, 0, 0x1A);
             return;
         }
-        if (func_8001DA58(0x549U) != 0) {
+        if (Sce_flag_test(0x549U) != 0) {
             func_8001DDE4(0x57);
             D_800C4C6C[0] = PS1_A(arg0);
             D_800C4C70 = PS1_A(func_80107FF8());

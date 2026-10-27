@@ -29,7 +29,7 @@ void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -46,7 +46,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -894,12 +894,12 @@ void func_8012AB24(StgRec *arg0) {
             fx->f38.y = arg0->f38.y - 0x32;
             func_8001A008(0xA4, 0, 0);
             if (arg0->f03 == 0) {
-                func_80037738(func_80048C60((s16 *)&arg0->f38) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile((s16 *)&arg0->f38) | 0xF0000, 0x2710);
             } else if (arg0->f03 == 1) {
-                func_80037738(func_80048C60((s16 *)&arg0->f38) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile((s16 *)&arg0->f38) | 0xF0000, 0x2710);
                 func_8001DA8C(0x671);
             } else if (arg0->f03 == 2) {
-                func_80037738(func_80048C60(D_80137820 + (s8)arg0->f0E * 4) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile(D_80137820 + (s8)arg0->f0E * 4) | 0xF0000, 0x2710);
                 func_8001DA8C(0x672);
             }
             func_8012AFA0();
@@ -947,7 +947,7 @@ void func_8012AB24(StgRec *arg0) {
         }
         break;
     case 13:
-        if (func_8001DA58(0x671) != 0 || func_8001DA58(0x672) != 0) {
+        if (Sce_flag_test(0x671) != 0 || Sce_flag_test(0x672) != 0) {
             a3_2 = 0x40;
         } else {
             a3_2 = 0x3F;
@@ -995,15 +995,15 @@ extern s8 D_800C1B88;
  * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
  * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
 s32 func_8012AFA0(void) {
-    if (func_8001DA58(0x671) == 0) {
+    if (Sce_flag_test(0x671) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x672) == 0) {
+    if (Sce_flag_test(0x672) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x575) == 0 || func_8001DA58(0x576) == 0) {
+    if (Sce_flag_test(0x575) == 0 || Sce_flag_test(0x576) == 0) {
         /* one call per arm (cc1 cross-jumps them): an argument local would live across the flag tests in s0 */
-        if (func_8001DA58(0x575) == 0 && func_8001DA58(0x576) == 0) {
+        if (Sce_flag_test(0x575) == 0 && Sce_flag_test(0x576) == 0) {
             func_8001E3F0(5);
         } else {
             func_8001E3F0(4);

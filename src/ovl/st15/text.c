@@ -353,7 +353,7 @@ void func_801007E0(StgRec *arg0) {
 
 void func_8002EE90(s32, s32);
 s32 func_8005382C(s32, u32, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 void func_80067B7C(void);
 extern s16 D_80098A72;
 extern u32 D_8008CE90;
@@ -407,7 +407,7 @@ void func_801008BC(StgRec *arg0) {
     case 5:
         if (D_80098A72 == 0) {
             arg0->f04++;
-            func_80053A30();
+            Moji_work_stop_all();
         }
         break;
     }

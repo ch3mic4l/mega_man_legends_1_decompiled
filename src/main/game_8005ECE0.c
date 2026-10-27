@@ -76,7 +76,7 @@ s32 func_80060E64(void);
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
 
 /* The START screen's third step (entry 2 of the step table D_8008DBB0; state word `state_word`, whose byte 1 is the sub-step and byte 4 the choice picked): a choice list shown with
- * the message window. Sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
+ * the message window. Sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6) and 1 opens the list message once the CD queue is idle; 2 waits for an answer
  * (D_80098A58 bit 30): the low byte of the pad word D_80098B30 is the choice, 0xFF (cancel) only sounds the error cue, anything else sounds the accept cue and goes on; with no answer
  * waiting it asks func_80060E64 (non-zero jumps to sub-step 7) or func_80060EC0. Sub-step 3 opens the message for the choice (0x40 to 0x43, anything else by its value; the 0x41 choice
  * looks the player's slot up in the table row D_8008D7EC first), 4 waits for that message's answer and starts the action of the choice (func_8005D9C4, func_80037594, func_8005EBB4,
@@ -87,7 +87,7 @@ s32 func_8005ED9C(u32 *state_word) {
 
     switch ((s8)ST(1)) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
@@ -101,6 +101,7 @@ s32 func_8005ED9C(u32 *state_word) {
         break;
     case 2:
         if (D_80098A58 & 0x40000000) {
+            /* u8 kept: widening `pick` to u32/s32 gives 1 differing line (formlint) */
             u8 pick = D_80098B30;
 
             ST(4) = pick;
@@ -129,7 +130,8 @@ s32 func_8005ED9C(u32 *state_word) {
             }
             break;
         case 0x41: {
-            s32 slot = (s8)player[0x172];
+            /* (s8) kept: without it 44 differing lines (1140 -> 1144 B) (formlint) */
+            s32 slot = (s8)((PL_WORK *)player)->f172;
             s32 n = D_8008DB08[slot] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
             u8 *row;
             u8 *tbl;
@@ -223,7 +225,7 @@ void func_8005FAE4(u32 *state_word);
 void func_8005FBB4(u32 *state_word);
 void func_8005FFBC(u32 *state_word);
 
-/* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1),
+/* A step of the START screen (L2 then CROSS; a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6(0xCC)), 1 starts the file 0x16 once the CD queue is idle with message 0x19 and the screen effect 0x20002, 2 waits for an answer (D_80098A58 bit 30: the byte D_80098B2E is stored at
  * byte 4 and the step goes to 3; with no answer func_80060E64 non-zero clears the state word, else func_80060EC0 runs), 3 handles the choice in byte 4 (0 func_8005F3D0, 1 to 4 func_8005F608,
  * 5 to 13 func_8005FAE4 with the code 0x45 (5), 0x46 (6 to 8) or 0x47 (9 to 11 and 13) in byte 5, 12 func_8005FBB4, 14 to 17 func_8005FFBC, any other choice nothing). Always returns 0. The
@@ -233,7 +235,7 @@ s32 func_8005F210(u32 *state_word) {
 
     switch ((s8)ST(1)) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
@@ -304,7 +306,7 @@ code_set:
 }
 
 
-/* The choice handler of func_8005F210 for the choice 0 (its own step in byte 2): 0 asks the scene flag 0x524 (func_8001DA58): clear sounds the error cue 0x83 and goes on by 2; set with the
+/* The choice handler of func_8005F210 for the choice 0 (its own step in byte 2): 0 asks the scene flag 0x524 (Sce_flag_test): clear sounds the error cue 0x83 and goes on by 2; set with the
  * Player_work halfword D_800B521E equal to D_800B5260 sounds the accept cue 0x82 with the START_TEXT message 0x40 and goes on by 2; otherwise with the count D_800C1B8C zero the same with message 0x41
  * and 2, else message 0x42 without a cue and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30) with a zero low byte, moves the units: the shortfall of D_800B521E (low
  * nibble cleared) to D_800B5260, in 16ths, is taken from the count D_800C1B8C (message 0x43, D_800B521E set to D_800B5260), or, when the count is smaller, all of the count is added (message 0x44, count 0);
@@ -312,7 +314,7 @@ code_set:
 void func_8005F3D0(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
-        if (func_8001DA58(0x524) == 0) {
+        if (Sce_flag_test(0x524) == 0) {
             func_8001A008(0x83, 1, 0);
             ST(2) += 2;
             return;
@@ -362,7 +364,7 @@ extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 extern u8 D_8008DAF4[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
 
-/* The choice handler of func_8005F210 for the choices 1 to 4 (the four player settings; its own step in byte 2): 0 asks the scene flag 0x520 + D_8008DAF4[choice] (func_8001DA58): clear sounds the
+/* The choice handler of func_8005F210 for the choices 1 to 4 (the four player settings; its own step in byte 2): 0 asks the scene flag 0x520 + D_8008DAF4[choice] (Sce_flag_test): clear sounds the
  * error cue 0x83 and goes on by 2; set opens the START_TEXT message that tells the setting (choice 1 D_800B531A: 0x32 off, 0x33 on; 2 bit 1 of D_800B531B: 0x38, 0x39; 3 bit 0 of D_800B531B: 0x34, 0x35;
  * 4 D_800B531C: 0x48, 0x49) and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30; with the low byte zero) turns the setting round with a message (choice 1 toggles D_800B531A with
  * 0x3C / 0x3D, 2 bit 1 of D_800B531B with 0x3E / 0x3F, 3 bit 0 of D_800B531B with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
@@ -373,7 +375,7 @@ void func_8005F608(u32 *state_word) {
 
     switch ((s8)ST(2)) {
     case 0:
-        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+        if (Sce_flag_test(D_8008DAF4[ST(4)] + 0x520) != 0) {
             switch (ST(4)) {
             case 1:
                 if (D_800B531A[0] != 0) {
@@ -448,7 +450,7 @@ void func_8005F608(u32 *state_word) {
                         *setting_level = 0;
                     } else {
                         func_8005382C(0, START_TEXT, 0x4A);
-                        *setting_level = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
+                        *setting_level = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
                     }
                     break;
                 }
@@ -465,12 +467,12 @@ void func_8005F608(u32 *state_word) {
     }
 }
 
-/* A choice handler (the twin of func_8005F608) for a setting toggle: step 0 asks func_8001DA58 about the entry's flag; when it is set, shows the message 0x3F or 0x3E according to bit 1 of D_800B531B and
+/* A choice handler (the twin of func_8005F608) for a setting toggle: step 0 asks Sce_flag_test about the entry's flag; when it is set, shows the message 0x3F or 0x3E according to bit 1 of D_800B531B and
  * flips that bit, else plays the sound 0x83; step 1 waits for the bit 0x08000000 of D_80098A58 to clear and then ends the handler (state 2, step 0). */
 void func_8005F9E8(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
-        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+        if (Sce_flag_test(D_8008DAF4[ST(4)] + 0x520) != 0) {
             if ((D_800B531B[0] & 2)) {
                 func_8005382C(0, START_TEXT, 0x3F);
             } else {
@@ -493,12 +495,12 @@ void func_8005F9E8(u32 *state_word) {
 
 
 /* The choice handler of func_8005F210 for the choices 5 to 13 (byte 5 of the state word is the text entry the caller stored, byte 4 the choice): its own step (byte 2): 0 asks the scene flag
- * 0x520 + D_8008DAF4[choice] (func_8001DA58): set sounds the accept cue 0x82 and opens the START_TEXT message of entry byte 5, clear sounds the error cue 0x83; then goes to 1, which waits
+ * 0x520 + D_8008DAF4[choice] (Sce_flag_test): set sounds the accept cue 0x82 and opens the START_TEXT message of entry byte 5, clear sounds the error cue 0x83; then goes to 1, which waits
  * until the window's answer bit 27 of D_80098A58 is gone and sends the screen back to its sub-step 2. Returns nothing. */
 void func_8005FAE4(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
-        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+        if (Sce_flag_test(D_8008DAF4[ST(4)] + 0x520) != 0) {
             func_8001A008(0x82, 1, 0);
             func_8005382C(0, START_TEXT, ST(5));
         } else {
@@ -523,7 +525,7 @@ void func_8003B140(void);
 void func_8001B314(void);
 s32 func_8005FDE4(u8 *game);
 
-/* The choice handler of func_8005F210 for the choice 12 (its own step in byte 2): 0 asks the scene flag 0x520 + D_8008DAF4[choice] (func_8001DA58): set sounds the accept cue 0x82 and opens the
+/* The choice handler of func_8005F210 for the choice 12 (its own step in byte 2): 0 asks the scene flag 0x520 + D_8008DAF4[choice] (Sce_flag_test): set sounds the accept cue 0x82 and opens the
  * START_TEXT message 0x4C and goes on by 1, clear sounds the error cue 0x83 and sends the screen back to its sub-step 2. Step 1 runs func_8005FDE4 on Game_work and opens the message 0x4D (result 0,
  * goes on by 2), 0x4E (1) or 0x4F (2) and goes on by 1. Step 2 waits until the window's answer bit 27 of D_80098A58 is gone and sends the screen back to its sub-step 2. Step 3 waits the same,
  * then runs func_8003B140, copies Game_work's bytes +0x79 and +0x7A to +0x50 and +0x51, calls func_80017C30(0x17) and func_8001D854(0x10) and goes on by 1. Step 4 leaves the screen: func_80016D64,
@@ -533,7 +535,7 @@ void func_8005FBB4(u32 *state_word) {
 
     switch ((s8)ST(2)) {
     case 0:
-        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0) {
+        if (Sce_flag_test(D_8008DAF4[ST(4)] + 0x520) != 0) {
             func_8001A008(0x82, 1, 0);
             func_8005382C(0, START_TEXT, 0x4C);
             ST(2)++;
@@ -601,8 +603,8 @@ s32 func_8005FDE4(u8 *game) {
     switch ((s8)(game[0x50] - 3)) { /* PS1-layout */
     case 0:
     case 24:
-        if (func_8001DA58(0x318) != 0 && ((s8 *)game)[0x51] < 3) { /* PS1-layout */
-            if (func_8001DA58(0x55) != 0) {
+        if (Sce_flag_test(0x318) != 0 && ((s8 *)game)[0x51] < 3) { /* PS1-layout */
+            if (Sce_flag_test(0x55) != 0) {
                 game[0x79] = 0x1B; /* PS1-layout */
             } else {
                 game[0x79] = 3; /* PS1-layout */
@@ -612,7 +614,7 @@ s32 func_8005FDE4(u8 *game) {
         }
         return 2;
     case 2:
-        if (func_8001DA58(0x319) != 0) {
+        if (Sce_flag_test(0x319) != 0) {
             ret = 0;
             game[0x79] = 5; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
@@ -620,7 +622,7 @@ s32 func_8005FDE4(u8 *game) {
         }
         return 2;
     case 3:
-        if (func_8001DA58(0x31A) != 0) {
+        if (Sce_flag_test(0x31A) != 0) {
             ret = 0;
             game[0x79] = 6; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
@@ -628,7 +630,7 @@ s32 func_8005FDE4(u8 *game) {
         }
         return 2;
     case 5:
-        if (func_8001DA58(0x31B) != 0 && (((s8 *)game)[0x51] < 3 || ((s8 *)game)[0x51] == 5)) { /* PS1-layout */
+        if (Sce_flag_test(0x31B) != 0 && (((s8 *)game)[0x51] < 3 || ((s8 *)game)[0x51] == 5)) { /* PS1-layout */
             ret = 0;
             game[0x79] = 8; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
@@ -636,7 +638,7 @@ s32 func_8005FDE4(u8 *game) {
         }
         return 2;
     case 9:
-        if (func_8001DA58(0x31C) != 0 && ((s8 *)game)[0x51] == 0) { /* PS1-layout */
+        if (Sce_flag_test(0x31C) != 0 && ((s8 *)game)[0x51] == 0) { /* PS1-layout */
             ret = 0;
             game[0x79] = 0xC; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
@@ -644,7 +646,7 @@ s32 func_8005FDE4(u8 *game) {
         }
         return 2;
     case 12:
-        if (func_8001DA58(0x31A) != 0) {
+        if (Sce_flag_test(0x31A) != 0) {
             ret = 0;
             game[0x79] = 6; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
@@ -652,7 +654,7 @@ s32 func_8005FDE4(u8 *game) {
         }
         return 2;
     case 15:
-        if (func_8001DA58(0x31F) != 0) {
+        if (Sce_flag_test(0x31F) != 0) {
             ret = 0;
             game[0x79] = 0x12; /* PS1-layout */
             game[0x7A] = 0; /* PS1-layout */
@@ -660,7 +662,7 @@ s32 func_8005FDE4(u8 *game) {
         }
         return 2;
     case 22:
-        if (func_8001DA58(0x31D) != 0 && ((s8 *)game)[0x51] >= 2) { /* PS1-layout */
+        if (Sce_flag_test(0x31D) != 0 && ((s8 *)game)[0x51] >= 2) { /* PS1-layout */
             game[0x79] = 0x19; /* PS1-layout: Game_work bytes */
             game[0x7A] = 3; /* PS1-layout */
             return 0;
@@ -671,13 +673,13 @@ s32 func_8005FDE4(u8 *game) {
     }
 }
 
-/* The choice handler of func_8005F210 for the choices 14 to 17 (its own step in byte 2): 0 asks the three scene flags 0x520 + D_8008DAF4[choice] and the two after it (func_8001DA58): any set sounds the
+/* The choice handler of func_8005F210 for the choices 14 to 17 (its own step in byte 2): 0 asks the three scene flags 0x520 + D_8008DAF4[choice] and the two after it (Sce_flag_test): any set sounds the
  * accept cue 0x82 and opens the START_TEXT message 0x47, none sounds the error cue 0x83; goes on by 1. Step 1 waits until the window's answer bit 27 of D_80098A58 is gone and sends the screen
  * back to its sub-step 2. Returns nothing. */
 void func_8005FFBC(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
-        if (func_8001DA58(D_8008DAF4[ST(4)] + 0x520) != 0 || func_8001DA58(D_8008DAF4[ST(4)] + 0x521) != 0 || func_8001DA58(D_8008DAF4[ST(4)] + 0x522) != 0) {
+        if (Sce_flag_test(D_8008DAF4[ST(4)] + 0x520) != 0 || Sce_flag_test(D_8008DAF4[ST(4)] + 0x521) != 0 || Sce_flag_test(D_8008DAF4[ST(4)] + 0x522) != 0) {
             func_8001A008(0x82, 1, 0);
             func_8005382C(0, START_TEXT, 0x47);
         } else {
@@ -698,7 +700,7 @@ void func_800605DC(void);
 extern u32 D_800A38F0[];
 void func_8006147C(u32 *state_word);
 
-/* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (func_80053A30, func_80063F28(-1),
+/* A message step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, func_80063F28(-1),
  * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (func_800605DC) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
  * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word D_80098B30 picks which
  * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down func_80060248 runs; then it draws and runs func_80060EC0. Sub-step 3 waits for the CD queue and
@@ -708,7 +710,7 @@ s32 func_800600CC(u32 *state_word) {
 
     switch ((s8)state[1]) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCD);
         state[1]++;
@@ -841,7 +843,7 @@ void func_800605DC(void) {
  * (closes the windows, stops the screen effects, queues the CD read 0xCD); 1 waits for the CD, queues file 0x16, opens the first message (0x5C or 0x5D by player byte +0x170), and unless a window
  * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (func_80061840); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
- * player bytes +0x44F and +0x170), no answer runs func_80060EC0; 3 is the choice list (D_80098B2D picks the entry, func_8001DA58 asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
+ * player bytes +0x44F and +0x170), no answer runs func_80060EC0; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 46 differing lines of the asm (1,260 B; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
@@ -856,7 +858,7 @@ s32 func_80060618(u32 *state_word) {
 
     switch ((s8)ST(1)) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCD);
         ST(5) = 0;
@@ -916,7 +918,7 @@ s32 func_80060618(u32 *state_word) {
             }
             case 2:
                 func_8001A008(0x83, 1, 0);
-                func_80053A30();
+                Moji_work_stop_all();
                 func_80063F28(-1);
                 Cd_enqueue_6(0x16);
                 ST(1) += 4;
@@ -938,7 +940,7 @@ s32 func_80060618(u32 *state_word) {
             }
         }
         list_pos = ST(5);
-        if (ST(4) < 0xD && func_8001DA58(list_pos + 0x4C0) != 0) {
+        if (ST(4) < 0xD && Sce_flag_test(list_pos + 0x4C0) != 0) {
             Screen_fx_start(1, ST(4) + 9 | 0x20000);
             if (player[0x172] == list_pos) { /* PS1-layout */
                 Screen_fx_start(0, 0x2001C);
@@ -960,7 +962,7 @@ s32 func_80060618(u32 *state_word) {
             if (ST(4) == 0xD) {
                 func_8001A008(0x82, 1, 0);
                 ST(1) += 2;
-            } else if (func_8001DA58(list_pos + 0x4C0) != 0) {
+            } else if (Sce_flag_test(list_pos + 0x4C0) != 0) {
                 func_8001A008(0x82, 1, 0);
                 func_8005382C(0, START_TEXT, ST(4) + 0xE4);
                 ST(1)++;
@@ -1008,13 +1010,13 @@ extern s8 D_800C1B64[]; /* inside Game_work: one byte */
 void func_800425FC(void *rec, s32 row);
 
 /* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
- * prepares the screen (func_80053A30, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
+ * prepares the screen (Moji_work_stop_all, func_80063F28(-1), Cd_enqueue_6(0xCC)); 1 queues the read of file 0x16 and opens a text from the data word D_8008CB64 once the CD queue is idle; 2 waits for
  * an answer (D_80098A58 bit 30) or button bit 3 of the pad halfword D_800C0C2A (which also sounds the cue 0x83), then closes the window, copies the row D_800C1B64 of the table D_8008A04C into the
  * player record's 16 halfwords at +0x124 (func_800425FC) and queues Cd_enqueue_6(0x16), else lets func_80060EC0 poll; 3 waits for the CD queue and clears the state word, which ends the screen. Always returns 0. */
 s32 func_80060B00(u32 *state_word) {
     switch ((s8)ST(1)) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0xCC);
         ST(1)++;
@@ -1031,7 +1033,7 @@ s32 func_80060B00(u32 *state_word) {
             if (D_800C0C2A[0] & 8) {
                 func_8001A008(0x83, 1, 0);
             }
-            func_80053A30();
+            Moji_work_stop_all();
             func_800425FC(D_800B51B0, D_800C1B64[0]);
             Cd_enqueue_6(0x16);
             ST(1)++;
@@ -1057,7 +1059,7 @@ void Cd_enqueue_2(s32 arg0, s32 arg1, s32 arg2);
 
 /* A two-question step of the START screen (a step routine through D_8008DBB0, state word `state_word`, sub-step in byte 1; the status strip is drawn each frame): sub-step 0 opens
  * the first message (D_8008CE78); 1 waits for its answer (D_80098A58 bit 30): answer 0 opens the second message (D_8008CE84), any other answer ends the screen (state word = 0);
- * 2 waits for the second answer: any answer but 0 ends the screen, 0 runs func_80053A30, func_80063BA8, func_80063EF0, func_800665E8, func_8001B314 and
+ * 2 waits for the second answer: any answer but 0 ends the screen, 0 runs Moji_work_stop_all, func_80063BA8, func_80063EF0, func_800665E8, func_8001B314 and
  * func_8001B33C, queues Cd_enqueue_2(0, 1, 0), plays sound 0x1FE, sets D_80098AA8 = 1 and hands func_80013420 to func_80012F78 (the leave of the screen). Always returns 0. The screen is not identified, so the name stays. */
 s32 func_80060C70(u32 *state_word) {
     u8 *state = (u8 *)state_word;
@@ -1086,7 +1088,7 @@ s32 func_80060C70(u32 *state_word) {
             if ((flags & 0xFF) != 0) {
                 *state_word = 0;
             } else {
-                func_80053A30();
+                Moji_work_stop_all();
                 func_80063BA8();
                 func_80063EF0();
                 func_800665E8();
@@ -1125,7 +1127,7 @@ s32 func_80060DB8(u8 *snap) {
 s32 func_80060E64(void) {
     if (D_800C0C2A[0] & 0x1008) {
         func_8001A008(0x83, 1, 0);
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         Cd_enqueue_6(0x16);
         return 1;
@@ -1140,7 +1142,7 @@ void func_80060EC0(u32 *state_word) {
 
     if (pad & 0xC00) {
         func_8001A008(0x82, 1, 0);
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063F28(-1);
         if (pad & 0x400) {
             ST(0)--;
@@ -1273,7 +1275,7 @@ void func_80061304(u8 *base, s32 i, s32 j) {
  * list byte is the entry that is picked (see func_8006147C); what the four stats are is not identified, so the name stays. */
 void func_80061320(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
+    s32 count = Sce_flag_test(0x526) != 0 ? 3 : 2;
     s32 n;
 
     ((PL_WORK *)D_800B51B0)->f4FC = 0;
@@ -1316,7 +1318,7 @@ void func_8006147C(u32 *state_word) {
     u8 *players = D_800B51B0;
     s32 player_no;
     s32 entry;
-    s32 count = func_8001DA58(0x526) != 0 ? 3 : 2;
+    s32 count = Sce_flag_test(0x526) != 0 ? 3 : 2;
 
     ST(0x14) = 0;
     ST(0x11) = 0;

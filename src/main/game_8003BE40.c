@@ -305,7 +305,7 @@ void Actor_pose_build(void *rec);
 
 /* The per-frame update of a player record: the state byte +0x74 (1 = standing on something, 0 = free) and its two neighbours (+0x75, +0x76),
  * the action bytes +8, +9, +0xA. In order: a jump pressed (+0x7C bit 0x2000) in action 7 or 8 below phase 4 starts sound 0x15 and phase 4;
- * actions 1 and 2 with +0x76 set (and action 3) call func_80053158 / func_8005331C with the word +0xC0; with func_8001DA58(0x200) zero,
+ * actions 1 and 2 with +0x76 set (and action 3) call func_80053158 / func_8005331C with the word +0xC0; with Sce_flag_test(0x200) zero,
  * func_80050C2C; in action 1 or 2 with +0x74 and +0x76 clear the height +0x16 is compared with the floor at func_80048E6C minus the halfword
  * at +0xA of the block +0x78: more than 0x20 above it starts the fall (action 7, phase 4, +0x74 = 1, with sounds 0x8E and 0x8F when leaving
  * action 3 before phase 5 and func_800394AC when leaving action 0xE), below it the height snaps up to the floor (+0x20 gets the 16.16 value);
@@ -328,7 +328,7 @@ void func_8003C4EC(u8 *rec) {
     if (rec[8] == 3 && *(s8 *)(rec + 0x76) != 0) {
         func_8005331C(rec, *(s32 *)(rec + 0xC0));
     }
-    if (func_8001DA58(0x200) == 0) {
+    if (Sce_flag_test(0x200) == 0) {
         func_80050C2C(rec);
     }
     if ((u8)(rec[8] - 1) < 2 && (*(u32 *)(rec + 0x74) & 0xFF00FF) == 0) {

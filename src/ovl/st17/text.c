@@ -108,7 +108,7 @@ void func_80100768(StgRec *arg0) {}
 
 void func_80100770(StgRec *arg0) {}
 
-s32 func_8001DA58(u32 n);
+s32 Sce_flag_test(u32 n);
 void func_8001DDE4(s32 arg0);
 
 void func_80100778(StgRec *arg0) {
@@ -118,19 +118,19 @@ void func_80100778(StgRec *arg0) {
         arg0->f04++;
         break;
     case 1:
-        if (func_8001DA58(0x605) != 0) {
+        if (Sce_flag_test(0x605) != 0) {
             func_8001DDE4(0x35);
             arg0->f04++;
         }
         break;
     case 2:
-        if (func_8001DA58(0x606) != 0) {
+        if (Sce_flag_test(0x606) != 0) {
             func_8001DDE4(0x36);
             arg0->f04++;
         }
         break;
     case 3:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             func_8001DDE4(0x37);
             arg0->f04++;
         }

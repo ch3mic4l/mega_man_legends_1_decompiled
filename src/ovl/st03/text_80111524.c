@@ -27,7 +27,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8010E820(StgRec *);
 s16 func_8010A49C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -40,7 +40,7 @@ extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
 void func_801004BC(void);
-s32 func_8001DA58(u32);
+s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
@@ -1032,12 +1032,12 @@ void func_80112CD0(StgRec *arg0) {
     }
 }
 
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void func_80112F88(StgRec *arg0) {
-    s32 a = func_80048C60((s16 *)&arg0->f38);
-    s32 b = func_80048C60(D_800B51C4);
+    s32 a = Map_cell_tile((s16 *)&arg0->f38);
+    s32 b = Map_cell_tile(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -1075,14 +1075,13 @@ void func_80112FF4(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-s32 func_80048C60(s16 *arg0);
 void func_8011311C(StgRec *arg0) {
     s32 temp_s0;
 
-    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    temp_s0 = Map_cell_tile((s16 *)&arg0->f38); /* PS1-layout */
+    if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
@@ -1301,9 +1300,9 @@ void func_801137E4(StgRec *arg0) {
 }
 
 void func_80113894(StgRec *arg0) {
-    if (func_8001DA58(0x60DU) != 0) {
+    if (Sce_flag_test(0x60DU) != 0) {
         arg0->f09 = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
@@ -1401,8 +1400,9 @@ s32 func_80113CF8(void);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
 void func_80113C50(void) {
+    /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (func_80113CF8() & 0xFF) {
-        if (func_8001DA58(0x235U) == 0) {
+        if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
             func_8001DA8C(0x7E6U);
@@ -1423,13 +1423,13 @@ s32 func_80113CF8(void) {
     if (*(s8 *)&Game_stage == 0x13) {
         goto ret_zero;
     }
-    if (func_8001DA58(0x214U) != 0) {
+    if (Sce_flag_test(0x214U) != 0) {
         return 0;
     }
-    if (func_8001DA58(0x52U) == 0) {
+    if (Sce_flag_test(0x52U) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x522U) == 0) {
+    if (Sce_flag_test(0x522U) == 0) {
         goto ret_zero;
     }
     if (func_8003B2D4(6, 0xFC) == 3) {
@@ -1539,7 +1539,7 @@ void func_801140F8(StgRec *arg0) {
 }
 
 void func_80114104(StgRec *arg0) {
-    if (func_8001DA58(0x60CU) != 0) {
+    if (Sce_flag_test(0x60CU) != 0) {
         arg0->f08 = 2;
         arg0->f09 = 0;
     }

@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, request fields, flag numbers and expected byte values of the truth
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FUNCTIONAL `func_80050C2C` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: func_800514FC
- * (the trigger lookup, tested by func_800514FC.c), func_80051970 (the gate), func_800519E4, func_80051A78, func_80063BC8, func_8001DA58/DA8C (the scene flags),
+ * (the trigger lookup, tested by func_800514FC.c), func_80051970 (the gate), func_800519E4, func_80051A78, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
  * func_8001DDE4, func_8001F6C4 with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with func_8002F3A8) and the libgte HLE. The expectation comes from the
  * original asm of func_80050C2C and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *

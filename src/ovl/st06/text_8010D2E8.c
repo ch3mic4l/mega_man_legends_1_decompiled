@@ -553,7 +553,7 @@ void func_8010E34C(StgRec *r) {
         /* same (s16) narrowing as above */
         } else if ((s16)func_8010EB68() != 0) {
             /* one call per arm: a shared a1 local or ?: moves the a0 load out of the branch delay slots */
-            if (func_8001DA58(0x232) != 0 && func_8001DA58(0x233) == 0) {
+            if (Sce_flag_test(0x232) != 0 && Sce_flag_test(0x233) == 0) {
                 func_80053A08(0, 0x66);
             } else {
                 func_80053A08(0, 0x65);
@@ -561,7 +561,7 @@ void func_8010E34C(StgRec *r) {
             r->f09 = 0;
         } else {
             /* one call per arm, as above */
-            if (func_8001DA58(0x232) != 0 && func_8001DA58(0x233) == 0) {
+            if (Sce_flag_test(0x232) != 0 && Sce_flag_test(0x233) == 0) {
                 func_80053A08(0, 0x61);
             } else {
                 func_80053A08(0, 0x60);

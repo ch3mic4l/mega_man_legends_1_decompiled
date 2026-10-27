@@ -21,7 +21,8 @@ typedef struct {
     u8 pad07[0x1];
     u8 kind;        /* 0x08 */
     u8 f09;         /* 0x09 */
-    u8 pad0A[0x2];
+    u8 f0A;         /* 0x0A */
+    u8 pad0B[0x1];
     u8 f0C;         /* 0x0C */
     u8 f0D;         /* 0x0D */
     u8 pad0E[0x6];
@@ -96,7 +97,8 @@ typedef struct {
     StgPos savedRot;   /* 0x440 */
     u8 f448;        /* 0x448 */
     u8 f449;        /* 0x449 */
-    u8 pad44A[0x4];
+    u8 pad44A[0x3];
+    u8 f44D;        /* 0x44D */
     u8 f44E;        /* 0x44E */
     s8 f44F;        /* 0x44F, signed (read with lb) */
     u8 pad450[0xAC];
@@ -116,6 +118,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f00) == 0x00, plwork_off_f00);
 STATIC_ASSERT(STG_OFF(PL_WORK, f06) == 0x06, plwork_off_f06);
 STATIC_ASSERT(STG_OFF(PL_WORK, kind) == 0x08, plwork_off_kind);
 STATIC_ASSERT(STG_OFF(PL_WORK, f09) == 0x09, plwork_off_f09);
+STATIC_ASSERT(STG_OFF(PL_WORK, f0A) == 0x0A, plwork_off_f0A);
 STATIC_ASSERT(STG_OFF(PL_WORK, f0C) == 0x0C, plwork_off_f0C);
 STATIC_ASSERT(STG_OFF(PL_WORK, f0D) == 0x0D, plwork_off_f0D);
 STATIC_ASSERT(STG_OFF(PL_WORK, pos) == 0x14, plwork_off_pos);
@@ -165,6 +168,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, savedPos) == 0x438, plwork_off_savedPos);
 STATIC_ASSERT(STG_OFF(PL_WORK, savedRot) == 0x440, plwork_off_savedRot);
 STATIC_ASSERT(STG_OFF(PL_WORK, f448) == 0x448, plwork_off_f448);
 STATIC_ASSERT(STG_OFF(PL_WORK, f449) == 0x449, plwork_off_f449);
+STATIC_ASSERT(STG_OFF(PL_WORK, f44D) == 0x44D, plwork_off_f44D);
 STATIC_ASSERT(STG_OFF(PL_WORK, f174) == 0x174, plwork_off_f174);
 STATIC_ASSERT(STG_OFF(PL_WORK, f178) == 0x178, plwork_off_f178);
 STATIC_ASSERT(STG_OFF(PL_WORK, f3C8) == 0x3C8, plwork_off_f3C8);

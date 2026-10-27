@@ -28,7 +28,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8010E820(StgRec *);
 s16 func_8010A49C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -41,7 +41,7 @@ extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
 void func_801004BC(void);
-s32 func_8001DA58(u32);
+s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
@@ -1061,14 +1061,14 @@ void func_801105B8(StgRec *arg0) {
 extern u32 D_80117260[];
 
 void func_801106B8(StgRec *arg0) {
-    if (func_8001DA58(4) != 0) {
+    if (Sce_flag_test(4) != 0) {
         arg0->f00 |= 2;
     }
     PS1_FN(StgFn, D_80117260[arg0->f09])(arg0);
     *(StgPos *)((u8 *)arg0 + 0xAC) = ((StgMove *)arg0)->pos; /* PS1-layout */
     if (*(u16 *)&arg0->fBC & 1) {
         arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0;
         *(u16 *)&arg0->fBC &= 0xFFFE;
     }
 }

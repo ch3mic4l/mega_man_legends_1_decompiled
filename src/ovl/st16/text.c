@@ -284,14 +284,14 @@ void func_80100A74(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
 
-s32 func_8001DA58(u32 n);
+s32 Sce_flag_test(u32 n);
 
 void func_80100B24(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
 
     if (arg0->f05 == 0) {
-        if ((D_800C1B62[0] == 7) && (func_8001DA58(0x21) != 0)) {
+        if ((D_800C1B62[0] == 7) && (Sce_flag_test(0x21) != 0)) {
             *PS1_P(u8, h->fA4) = 0xFF;
             return;
         }

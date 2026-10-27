@@ -1099,7 +1099,7 @@ void func_8010487C(StgRec *arg0) {
 
 void func_80104934(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }

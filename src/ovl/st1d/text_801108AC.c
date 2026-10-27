@@ -258,12 +258,12 @@ void func_80110E64(StgRec *arg0) {
 
     if (e->id != -1) {
         do {
-            if (func_8001DA58(e->flag) == 0) {
+            if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
                     u8 *o = func_80031418();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -276,7 +276,7 @@ void func_80110E64(StgRec *arg0) {
                 case 0x40: {
                     u8 *o = func_80031498();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -289,7 +289,7 @@ void func_80110E64(StgRec *arg0) {
                 case 0x60: {
                     u8 *o = func_80031518();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -301,7 +301,8 @@ void func_80110E64(StgRec *arg0) {
                 case 0xE0: {
                     u8 *o = func_80031734();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
@@ -498,7 +499,7 @@ void func_80111830(StgRec *obj) {
             flag = 0x68;
             break;
         }
-        if (func_8001DA58(flag) != 0) {
+        if (Sce_flag_test(flag) != 0) {
             obj->f0E = 0;
         } else {
             obj->f0E = 0xA;
@@ -549,7 +550,7 @@ void func_801118E0(StgRec *obj) {
         }
         cnt = obj->f0E;
         if (cnt == 0) {
-            if ((D_800987E8 == 0 && D_80098B20[0] == 0) || func_8001DA58(flag) != 0) {
+            if ((D_800987E8 == 0 && D_80098B20[0] == 0) || Sce_flag_test(flag) != 0) {
                 obj->f08 = 3;
                 obj->f0B = 0x10;
                 func_8001A050(0x105, &obj->f38);
@@ -558,7 +559,7 @@ void func_801118E0(StgRec *obj) {
             }
             if (pl->f184 == PS1_A(obj)) {
                 pl->f184 = 0;
-                if (func_8001DA58(0x65) == 0) {
+                if (Sce_flag_test(0x65) == 0) {
                     func_80053A08(0, 2);
                     func_8001DA8C(0x65);
                 }
@@ -609,8 +610,8 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111AF0);
 #endif
 
 void func_80111BA8(StgRec *arg0) {
-    if (func_8001DA58(0x5F) != 0) {
-        arg0->f08 = (u8) (arg0->f08 + 1);
+    if (Sce_flag_test(0x5F) != 0) {
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 

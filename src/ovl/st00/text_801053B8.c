@@ -356,7 +356,7 @@ void func_80105740(StgRec *arg0) {
 
     switch (arg0->state) {
     case 0xFF:
-        if (func_8001DA58(*(u16 *)((u8 *)arg0 + 0x37C)) == 0) { /* PS1-layout */
+        if (Sce_flag_test(*(u16 *)((u8 *)arg0 + 0x37C)) == 0) { /* PS1-layout */
             return;
         }
         arg0->f00 |= 2;

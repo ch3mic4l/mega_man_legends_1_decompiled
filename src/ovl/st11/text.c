@@ -35,7 +35,7 @@ void func_80031988(u8 *arg0);
 
 s16 func_80103F0C(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -109,14 +109,14 @@ void func_80100284(void) {
 extern TitleCtl D_800989F8[];
 extern u32 D_80109904[], D_80109944[];
 
-/* Calls the handler of the title controller D_800989F8 for the current screen: when func_8001DA58(0x1FF) is zero the handler
+/* Calls the handler of the title controller D_800989F8 for the current screen: when Sce_flag_test(0x1FF) is zero the handler
  * D_80109944[D_800C1B61[0]], otherwise the one in the table D_80109904[D_800C1B62] at the index D_800C1B61[0]. What the flag
  * test checks is not read yet. */
 void func_801002D0(void) {
-    if (func_8001DA58(0x1FFU) == 0) {
+    if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFn, D_80109944[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
-    if (func_8001DA58(0x1FFU) != 0) {
+    if (Sce_flag_test(0x1FFU) != 0) {
         PS1_FN(StgFn, PS1_P(u32, D_80109904[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
@@ -173,10 +173,10 @@ extern u8 D_8010E1CC[];
 
 s32 func_80100578(StgRec *h) {
     if (*(u8 *)&D_800989FC == 0) {
-        if ((func_8001DA58(0x21BU) != 0) && (func_8001DA58(0x22BU) == 0)) {
+        if ((Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x22BU) == 0)) {
             func_8001EB98(D_8010E1B8);
         }
-        if (func_8001DA58(0x23CU) == 0) {
+        if (Sce_flag_test(0x23CU) == 0) {
             func_8001EB98(D_8010E1CC);
         }
     }
@@ -1754,7 +1754,7 @@ void func_8010398C(StgRec *arg0) {
 
 void func_80103A44(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }

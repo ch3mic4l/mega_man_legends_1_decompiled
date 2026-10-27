@@ -32,7 +32,7 @@ void func_80100048(void);
 void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
 void func_80100204(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001DDE4(s32 arg0);
 extern u8 D_80106C28[];
 void func_80100238(void);

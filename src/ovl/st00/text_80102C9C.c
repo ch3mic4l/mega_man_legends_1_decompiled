@@ -312,7 +312,7 @@ s32 func_8004B414(u8 *);
     func_8004B414((u8 *)obj); \
     y = func_80048E6C((u8 *)obj); \
     obj->pos.y = y; \
-    ((StgMove *)obj)->fix.y = y << 16; \
+    ((StgMove *)obj)->fix.y = (u32)y << 16; \
     if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) { \
         ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2; \
         ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2; \
@@ -719,9 +719,9 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
  * flag 0x10 is set, set; with +0x34 = 0, +0x80 <= 0x11FFFF, a turn |+0x44| < 0x10 and (+0x46 + 0x400) & 0xFFF < 0x800 the record goes to +0x9 = 4. */
 void func_80103B58(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
-    s16 step;
+    s32 step;
     s32 h;
-    u16 f;
+    u32 f;
 
     *(s16 *)((u8 *)arg0 + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&arg0->pos) - *(u16 *)D_800B5206;
     switch (arg0->state) {
@@ -733,7 +733,7 @@ void func_80103B58(StgRec *arg0) {
     case 1:
         if (*(u32 *)((u8 *)arg0 + 0x80) > 0x480000 && (*(u16 *)s & 0x10)) {
             arg0->f09 = 3;
-            *(u16 *)&arg0->state = 0;
+            ((StgStateHw *)arg0)->state_f0B = 0;
             return;
         }
         step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20);
@@ -746,7 +746,7 @@ void func_80103B58(StgRec *arg0) {
         }
         h = func_80048E6C((u8 *)arg0);
         arg0->pos.y = h;
-        ((StgMove *)arg0)->fix.y = h << 16;
+        ((StgMove *)arg0)->fix.y = (u32)h << 16;
         if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
@@ -755,23 +755,23 @@ void func_80103B58(StgRec *arg0) {
         if (*(s32 *)(s + 0x48) & 0xF00) {
 restart:
             arg0->f09 = 1;
-            *(u16 *)&arg0->state = 0;
+            ((StgStateHw *)arg0)->state_f0B = 0;
             arg0->f0E = 4;
             return;
         }
         if (*(s16 *)(s + 0x36) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFF) {
             arg0->f09 = 0xA;
-            *(u16 *)&arg0->state = 0;
+            ((StgStateHw *)arg0)->state_f0B = 0;
             *(u16 *)s = *(u16 *)s & 0xFFFE;
             return;
         }
         if (*(s16 *)(s + 0x34) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFFF) {
-            s16 t = *(s16 *)(s + 0x44);
+            s32 t = *(s16 *)(s + 0x44); /* PS1-layout */
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
                     arg0->f09 = 4;
-                    *(u16 *)&arg0->state = 0;
+                    ((StgStateHw *)arg0)->state_f0B = 0;
                     return;
                 }
             }
@@ -790,7 +790,7 @@ restart:
  * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
 void func_80103DFC(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
-    s16 step;
+    s32 step;
     s32 h;
 
     switch (arg0->state) {
@@ -815,7 +815,7 @@ void func_80103DFC(StgRec *arg0) {
         *(s32 *)(s + 0x48) = func_8004B414((u8 *)arg0);
         h = func_80048E6C((u8 *)arg0);
         arg0->pos.y = h;
-        ((StgMove *)arg0)->fix.y = h << 16;
+        ((StgMove *)arg0)->fix.y = (u32)h << 16;
         if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0 ? arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
             ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
             ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
@@ -905,8 +905,8 @@ s32 func_801041B0(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     u32 w = *(u32 *)(s + 0x14);
     s32 a = w & PSX_TAG_ADDR_MASK;
-    u16 sum;
-    s16 id;
+    u32 sum;
+    s32 id;
 
     if (a != 0) {
         if (w & 0x38000000) {
@@ -923,7 +923,7 @@ s32 func_801041B0(StgRec *arg0) {
                     && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) { /* PS1-layout */
                     if (*(s16 *)(s + 6) == 0) {
                         if (arg0->f09 != 6) {
-                            *(u16 *)&arg0->state = 0;
+                            ((StgStateHw *)arg0)->state_f0B = 0;
                         }
                         arg0->f09 = 6;
                     }
@@ -952,7 +952,7 @@ s32 func_801041B0(StgRec *arg0) {
                         arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
                     }
                 }
-                *(u16 *)&arg0->state = 0;
+                ((StgStateHw *)arg0)->state_f0B = 0;
                 *(u16 *)(s + 0xA) = 0;
             } else {
                 if ((*(u32 *)(s + 0x14) & 0x20000000)
@@ -1178,14 +1178,14 @@ void func_80104A08(StgRec *rec) {
     case 0:
         y = func_80048E6C(r);
         ((StgMove *)rec)->pos.y = y;
-        ((StgMove *)rec)->fix.y = (s32)((u32)y << 16);
+        ((StgMove *)rec)->fix.y = (u32)y << 16;
         rec->f08 = 1;
         rec->f09 = 0;
-        *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B */
+        ((StgStateHw *)rec)->state_f0B = 0;
         func_800322A8((u8 *)rec, 0, 0);
         break;
     case 1:
-        if (func_8001DA58(*(u16 *)(r + 0x37C)) == 0) {
+        if (Sce_flag_test(*(u16 *)(r + 0x37C)) == 0) { /* PS1-layout */
             rec->f08 = 1;
             rec->f09 = 4;
             rec->state = 0xFF;
@@ -1199,10 +1199,10 @@ void func_80104A08(StgRec *rec) {
     default:
         y = func_80048E6C(r);
         ((StgMove *)rec)->pos.y = y;
-        ((StgMove *)rec)->fix.y = (s32)((u32)y << 16);
+        ((StgMove *)rec)->fix.y = (u32)y << 16;
         rec->f08 = 1;
         rec->f09 = 1;
-        *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout */
+        ((StgStateHw *)rec)->state_f0B = 0;
         func_800322A8((u8 *)rec, 0, 0);
         rec->f66 = 0;
         break;
@@ -1231,7 +1231,7 @@ void func_80104BE4(StgRec *arg0) {
     if (s->flags & 2) {
         func_80105DEC(arg0);
     }
-    PS1_FN(StgFn, D_8011BF38[arg0->f09])(arg0);
+    PS1_FN(StgFn, D_8011BF38[arg0->f09])(arg0); /* reread, not cached in a local: a local is 33 differing lines (formlint) */
     if (s->flags & 1) {
         switch (arg0->f09) {
         case 4:
@@ -1250,7 +1250,7 @@ void func_80104BE4(StgRec *arg0) {
             func_80105D10(arg0);
             break;
         }
-        *(u16 *)&arg0->state = 0; /* PS1-layout */
+        ((StgStateHw *)arg0)->state_f0B = 0;
         s->flags &= 0xFFFE;
     }
     if (*(s16 *)((u8 *)s + 0xA) != 0) {

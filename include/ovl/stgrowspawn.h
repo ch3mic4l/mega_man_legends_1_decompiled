@@ -54,7 +54,7 @@ PS1_LAYOUT(StgRowRec, 0x3E);
 u8 *func_80031418(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
-s32 func_8001DA58(u32 flag);
+s32 Sce_flag_test(u32 flag);
 void func_8001DCD0(u32 flag);
 
 /* The walker (FUNCTIONAL in the three overlays, equivalence checked by the functest src/pc/functest/st13_func_80108090.c). `rec` is the stage record whose words +0x2C, +0x30 and +0x34 are the
@@ -74,13 +74,13 @@ static inline void Stg_row_spawn_walk(StgRec *rec, u32 table) {
         StgRowObj *obj;
 
         if (row->kind == 0x20) {
-            if (row->f02 == 0x35 && func_8001DA58(rec->f34) != 0) {
+            if (row->f02 == 0x35 && Sce_flag_test(rec->f34) != 0) {
                 skip = 1;
             }
             if (skip != 0) {
                 continue;
             }
-            if (func_8001DA58(0x60C) != 0) {
+            if (Sce_flag_test(0x60C) != 0) {
                 func_8001DCD0(0x60C);
             }
             obj = (StgRowObj *)func_80031418();
@@ -89,9 +89,9 @@ static inline void Stg_row_spawn_walk(StgRec *rec, u32 table) {
             if (row->kind == 0x60) {
                 if (row->f02 == 0x2A) {
                     if (row->f08 == 2) {
-                        skip = func_8001DA58(rec->f2C) != 0;
+                        skip = Sce_flag_test(rec->f2C) != 0;
                     } else if (row->f08 == 1) {
-                        if (func_8001DA58(rec->f30) != 0) {
+                        if (Sce_flag_test(rec->f30) != 0) {
                             skip = 1;
                         }
                     }

@@ -324,12 +324,12 @@ void func_8010178C(StgRec *arg0) {
 
     if (e->id != -1) {
         do {
-            if (func_8001DA58(e->flag) == 0) {
+            if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
                     u8 *o = func_80031418();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -342,7 +342,7 @@ void func_8010178C(StgRec *arg0) {
                 case 0x40: {
                     u8 *o = func_80031498();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -355,7 +355,7 @@ void func_8010178C(StgRec *arg0) {
                 case 0x60: {
                     u8 *o = func_80031518();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -367,7 +367,8 @@ void func_8010178C(StgRec *arg0) {
                 case 0xE0: {
                     u8 *o = func_80031734();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
@@ -705,8 +706,8 @@ void func_801023E4(StgRec *obj) {
     s32 dir;
     s32 fix_x;
 
-    if (Game_stage[0] != 0x13 || func_8001DA58(0x64B) == 0) {
-        if (obj->state == 1 || func_8001DA58(0x49) == 0) {
+    if (Game_stage[0] != 0x13 || Sce_flag_test(0x64B) == 0) {
+        if (obj->state == 1 || Sce_flag_test(0x49) == 0) {
             msg_flags = D_80098A58;
         } else {
             msg_flags = 0;
@@ -725,7 +726,7 @@ void func_801023E4(StgRec *obj) {
                     func_80053A08(0, 0x17);
                     return;
                 }
-                if (func_8001DA58(0x49) == 0) {
+                if (Sce_flag_test(0x49) == 0) {
                     func_80053A08(0, 6);
                 }
             }
@@ -742,7 +743,7 @@ void func_801023E4(StgRec *obj) {
                     func_8001A050(0x178, &obj->f38);
                     return;
                 }
-                if (func_8001DA58(0x49) != 0) {
+                if (Sce_flag_test(0x49) != 0) {
                     heading_sfx = 0x178;
                     if ((obj->f05 & 0xF) == 2) {
                         func_80042238((u8 *)pl);
@@ -763,7 +764,7 @@ void func_801023E4(StgRec *obj) {
                         pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
                         heading_sfx = 0x176;
                         if ((obj->f05 & 0xF0) != 0) {
-                            if (func_8001DA58(0x6B) != 0) {
+                            if (Sce_flag_test(0x6B) != 0) {
                                 obj->f0E = 4;
                                 obj->f09 = 2;
                                 pl->savedRot.y = 0x7FF;
@@ -1323,17 +1324,17 @@ void func_80103810(StgRec *rec) {
     u8 k = rec->f05;
 
     if (k == 0) {
-        if (func_8001DA58(0x605) == 0) {
+        if (Sce_flag_test(0x605) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x605);
     } else if (k == 1) {
-        if (func_8001DA58(0x606) == 0) {
+        if (Sce_flag_test(0x606) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x606);
     } else if (k == 2) {
-        if (func_8001DA58(0x604) == 0) {
+        if (Sce_flag_test(0x604) == 0) {
             func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x604);
@@ -1448,9 +1449,9 @@ void Stg_obj_init_child(u8 *obj_raw) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
 #endif
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 /* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605
- * (0x608 in stage 0xE) is set, calls func_80053A30 and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1 (while the
+ * (0x608 in stage 0xE) is set, calls Moji_work_stop_all and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1 (while the
  * signed D_80098A58 is >= 0), when scene flag 0x608 (0x60B in stage 0xE) is set and the low byte of D_80098A58 is 0: plays sound 0x17A once (f0B);
  * then if f2C is non-zero it subtracts 0x40 from f2C and returns, otherwise it sets f08 = 2, clears bit 6 of Player_work fBD, sets scene flag 0x1E (stage 0xE)
  * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8) and returns. In every other state-1 case it clears bit 6 of
@@ -1472,8 +1473,8 @@ void func_80103B10(u8 *h) {
         if (Game_stage[0] == 0xE) {
             flag = 0x608;
         }
-        if (func_8001DA58(flag) != 0) {
-            func_80053A30();
+        if (Sce_flag_test(flag) != 0) {
+            Moji_work_stop_all();
             func_80053A08(0, 9);
             rec->state = 1;
             D_800B526D |= 0x40;
@@ -1484,7 +1485,7 @@ void func_80103B10(u8 *h) {
         flag = 0x60B;
     }
     if (rec->state == 1 && (s32)D_80098A58 >= 0) {
-        if (func_8001DA58(flag) != 0) {
+        if (Sce_flag_test(flag) != 0) {
             if ((u8)D_80098A58 == 0) {
                 if (rec->f0B == 0) {
                     func_8001A050(0x17A, &rec->f38);
@@ -1573,21 +1574,21 @@ void func_80103DA4(ObjHdr *h) {
         arg0->f30 = 0x535;
         arg0->f34 = 0x536;
     }
-    if (func_8001DA58(a0) == 0) {
-        if (func_8001DA58(flag[0]) != 0) {
+    if (Sce_flag_test(a0) == 0) {
+        if (Sce_flag_test(flag[0]) != 0) {
             n++;
         }
-        if (func_8001DA58(flag[1]) != 0) {
+        if (Sce_flag_test(flag[1]) != 0) {
             n++;
         }
-        if (func_8001DA58(flag[2]) != 0) {
+        if (Sce_flag_test(flag[2]) != 0) {
             n++;
         }
         cnt = n & 0xFF; /* the count is a byte: the mask is kept as the original computes it after the last test */
         if (cnt == 1) {
             func_8001DA8C(s2);
             if (Game_stage[0] == 0x13) {
-                if (func_8001DA58(0x4B) == 0 && !(D_80098A58 & 0x800000)) {
+                if (Sce_flag_test(0x4B) == 0 && !(D_80098A58 & 0x800000)) {
                     func_8001DA8C(0x4B);
                     func_80053A08(4, 0xE);
                     arg0->f08++;
@@ -1731,7 +1732,7 @@ void func_801044F8(ObjHdr *h) {
         return;
     }
     PS1_FN(StgFn, D_801159C8[obj->f08])(obj);
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
         edge.vz = 0;
@@ -1810,7 +1811,7 @@ void func_80104808(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         arg0->f08 = 2;
         arg0->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -1840,8 +1841,9 @@ void func_8010487C(StgRec *door) {
 }
 
 void func_80104940(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -1849,18 +1851,19 @@ void func_80104940(StgRec *r) {
             *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
             r->f20 = 0x1000;
             r->f28 = 0x1000;
-            n = (u8)(r->f08 + 1);
+            n = (r->f08 + 1);
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
             *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-            r->f00 = (u8)(r->f00 | 2);
+            r->f00 = (r->f00 | 2);
             func_8001DA8C(0x7B2U);
             func_8001A050(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != func_80048C60(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
@@ -1868,14 +1871,14 @@ void func_80104940(StgRec *r) {
         *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
         r->f20 = 0x1000;
         r->f28 = 0x1000;
-        n = (u8)(r->f08 + 1);
+        n = (r->f08 + 1);
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
         *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-        r->f00 = (u8)(r->f00 | 2);
+        r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
         func_8001DCD0(0x7B1U);
@@ -2452,11 +2455,11 @@ void func_80106418(u8 *arg0) {
     func_80031824(arg0);
 }
 
-s32 func_8001DA58(u32 n);
+s32 Sce_flag_test(u32 n);
 
 void func_80106438(StgRec *arg0) {
     s32 var_v0;
-    u16 temp_v0;
+    u32 temp_v0;
     u16 *temp_a0;
 
     temp_a0 = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout */
@@ -2469,7 +2472,7 @@ void func_80106438(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f32C = 0x1E;
         arg0->f330 = 0;
-        arg0->f03 = (u8)(arg0->f03 & 0x7F);
+        arg0->f03 = (arg0->f03 & 0x7F);
         /* fallthrough */
     case 1:
         temp_v0 = temp_a0[2] - 1;
@@ -2482,7 +2485,7 @@ void func_80106438(StgRec *arg0) {
     case 2:
         arg0->f328 |= 0x20;
         if (arg0->f03 & 0x20) {
-            var_v0 = func_8001DA58((u32)(u16)arg0->f362);
+            var_v0 = Sce_flag_test((u32)(u16)arg0->f362);
             goto block_15;
         }
         if ((u32)arg0->f80 > 0x31FFFFU) {

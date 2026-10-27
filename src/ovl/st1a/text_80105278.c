@@ -919,6 +919,7 @@ void func_80107930(StgRec *h) {
 
 void func_80107950(StgRec *arg0) {
     s32 var_v0;
+    /* u16 kept: widening `temp_v0` to u32/s32 gives 1 differing line (formlint) */
     u16 temp_v0;
     StgGrp328 *temp_a0;
 
@@ -932,7 +933,7 @@ void func_80107950(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f32C = 0x1E;
         arg0->f330 = 0;
-        arg0->f03 = (u8)(arg0->f03 & 0x7F);
+        arg0->f03 = (arg0->f03 & 0x7F);
         /* fallthrough */
     case 1:
         temp_v0 = temp_a0->f04 - 1;
@@ -945,7 +946,7 @@ void func_80107950(StgRec *arg0) {
     case 2:
         arg0->f328 |= 0x20;
         if (arg0->f03 & 0x20) {
-            var_v0 = func_8001DA58((u32)(u16)arg0->f362);
+            var_v0 = Sce_flag_test((u32)(u16)arg0->f362);
             goto block_15;
         }
         if ((u32)arg0->f80 > 0x31FFFFU) {

@@ -153,7 +153,7 @@ void func_800D8854(u8 *arg0) {
     r->f08 = 1;
 }
 
-s32 func_80048C60(s16 *arg0);
+s32 Map_cell_tile(s16 *arg0);
 s32 func_8004B414(u8 *rec);
 
 void func_800D8EF4(u8 *rec);
@@ -161,11 +161,11 @@ void func_800D8EF4(u8 *rec);
 void func_800D8AAC(u8 *arg0) {
     ShlFxRec *r = (ShlFxRec *)arg0;
     s32 temp_v0_2;
-    u16 temp_a1;
-    u16 temp_v0;
-    u16 temp_v1;
+    u32 temp_a1;
+    u32 temp_v0;
+    u32 temp_v1;
 
-    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (func_80048C60((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
+    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
         func_800D8EF4((u8 *)r);
         func_80031930((u8 *)r);
         return;
@@ -175,7 +175,8 @@ void func_800D8AAC(u8 *arg0) {
     r->f3C = r->f24;
     r->f40 = r->f28;
     *(B8 *)r->f2C = *(B8 *)((u8 *)r + 0x14); /* PS1-layout */
-    r->f46 = (u16)(r->f46 + r->f4E);
+    /* `r->f46` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
+    r->f46 = (r->f46 + r->f4E);
     r->f1C = r->f1C + (s32)((u32)(s32)r->f44 << 8);
     r->f24 = r->f24 + (s32)((u32)(s32)r->f48 << 8);
     r->f20 = r->f20 + (s32)((u32)(s32)(s16)r->f46 << 8);

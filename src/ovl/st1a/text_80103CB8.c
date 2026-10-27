@@ -148,12 +148,12 @@ void func_80104A80(StgRec *arg0) {
     sp18[0] = -0xF9;
     sp18[1] = -1;
     sp18[2] = -0x12;
-    temp_v1 = func_80048C60(sp18);
+    temp_v1 = Map_cell_tile(sp18);
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[temp_v1].a += 3;
     sp18[0] = 0xF9;
     sp18[1] = -1;
     sp18[2] = -0x12;
-    temp_v1_2 = func_80048C60(sp18);
+    temp_v1_2 = Map_cell_tile(sp18);
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[temp_v1_2].a -= 3;
 }
 
