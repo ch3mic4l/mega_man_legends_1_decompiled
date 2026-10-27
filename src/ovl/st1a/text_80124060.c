@@ -307,6 +307,7 @@ void func_80124618(StgRec *arg0) {
                     u8 *o = func_80031734();
                     if (o != 0) {
                         u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
@@ -851,6 +852,7 @@ void func_80125BC4(StgRec *door) {
 void func_80125C88(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -870,6 +872,7 @@ void func_80125C88(StgRec *r) {
             func_8001A050(0x106, &r->f38);
         }
     } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
@@ -1407,6 +1410,7 @@ void func_80126EA8(StgFx *fx) {
 
 void func_801270D4(StgFx *arg0) {
     s8 temp_v0;
+    /* u8 kept: widening `temp_v1` to u32 gives 21 differing lines (464 -> 444 B) (formlint) */
     u8 temp_v1;
 
     temp_v1 = ((StgRec *)arg0)->f09;
