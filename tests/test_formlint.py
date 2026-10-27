@@ -581,6 +581,12 @@ s32 plain(u8 *p, s32 a) {
     *p = a & 0xFF;
     return 0;
 }
+
+s32 two_plain(u8 *p, u8 *q, s32 a) {
+    *p = a & 0xFF;
+    *q = (a >> 8) & 0xFF;
+    return 0;
+}
 """
 
 
@@ -639,6 +645,45 @@ def test_combine_tries_an_alternative_against_the_members_it_does_not_clash_with
     args = (None, None, None, "f", "0.2", None, "n", cands, None, None, None, None, None)
     assert formlint._combine(args) == {0: True, 1: True, 2: True}
     assert seen == ["A.B", "a.B"]
+
+
+def test_combine_verifies_the_alternatives_of_two_sites_together(monkeypatch):
+    """`A/a` and `B/b`: every combination matches but `a.b` (review r1 P2): both `a` and `b` are not claimed, one is."""
+    seen = []
+
+    def fake_work(args):
+        text = args[4]
+        seen.append(text)
+        return {"status": "needed" if text == "a.b" else "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(0, 1, "a")]), (2, [(2, 3, "B")]), (3, [(2, 3, "b")])]
+    args = (None, None, None, "f", "0.2", None, "n", cands, None, None, None, None, None)
+    assert formlint._combine(args) == {0: True, 1: True, 2: True, 3: False}
+    assert "a.b" in seen                                                           # the combination was compiled, not assumed
+
+
+def test_combine_keeps_a_compile_error_as_an_error(monkeypatch):
+    def fake_work(args):
+        return {"status": "error", "message": "compile failed"} if "B" in args[4] else {"status": "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")])]
+    args = (None, None, None, "f", "0.2", None, "n", cands, None, None, None, None, None)
+    assert formlint._combine(args) == {0: True, 1: {"status": "error", "message": "compile failed"}}
+
+
+@needs_pipeline
+def test_a_combined_compile_error_is_not_tested_and_exit_2(monkeypatch, data_root, capsys):
+    """The `error` result of a combined compile reaches the report as NOT TESTED and the exit status as 2, never ALONE ONLY."""
+    real = formlint._work
+
+    def fake_work(args):
+        if args[6].startswith("c"):                                                # the combine phase's probes are named c<n>_<k>
+            return {"status": "error", "message": "compile failed"}
+        return real(args)
+    fake_work.__module__, fake_work.__qualname__, fake_work.__name__ = "formlint", "_work", "_work"   # (the pool pickles it by name)
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    rc, out, _ = run(data_root, capsys, "two_plain")
+    assert rc == 2 and "NOT TESTED" in out and "compile failed" in out and "ALONE ONLY" not in out, out
 
 
 def test_render_names_a_variant_that_matches_alone_only():

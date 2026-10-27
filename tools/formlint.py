@@ -59,6 +59,7 @@ variant or a NEEDED site without its comment, 2 an error (setup, a baseline that
 """
 import argparse
 import concurrent.futures
+import itertools
 import json
 import multiprocessing
 import os
@@ -773,42 +774,74 @@ def edits_clash(a, b):
     return any(s1 < e2 and s2 < e1 for s1, e1, _ in a for s2, e2, _ in b)
 
 
+def _other_sites(accepted, x):
+    """The choices at the sites `x` leaves alone: `accepted` [(index, edits)] without the ones clashing with `x`, grouped into
+    sites (candidates linked by a clash are alternatives of one another). Returns a list of sites, each a list of edit-list
+    choices: one candidate of the site, or (several members that do not clash) all of them."""
+    rest = [c for c in accepted if not edits_clash(x, c[1])]
+    sites = []
+    for c in rest:
+        linked = [s for s in sites if any(edits_clash(c[1], o[1]) for o in s)]
+        merged = [c] + [o for s in linked for o in s]
+        sites = [s for s in sites if s not in linked] + [merged]
+    return sites
+
+
 def _combine(args):
     """A pool worker: which of a function's individually matching variants still match applied together. `cands` are
-    [(index, edits)] in priority order. Returns {index: True if it holds with the others, else the 1-based indexes it
-    failed with}. The compatible set grows greedily (each member was verified on top of the ones before it); a variant that
-    clashes with a member is tried with the members it does not clash with."""
+    [(index, edits)] in priority order. Returns {index: True if it holds with the others, False if it matches alone only,
+    or the `error` result of a combined compile or comparison that failed}. The compatible set grows greedily (each member
+    was verified on top of the ones before it); a variant that clashes with a member is an alternative to it: it is kept
+    only if it holds with every choice (the member or an accepted alternative) at each other site, so that any one choice
+    per site can be applied together (review r1 P2: `A/a` and `B/b` where only `a.b` fails)."""
     root, unit, comp, func, text, work, name, cands, target, elf, original, base_bytes, base_obj = args
-    verdict, members, count = {}, [], 0
+    verdict, count = {}, 0
+    max_combos = 32                                # alternatives with more combinations at the other sites are not claimed
 
-    def holds(edit_lists):
+    def probe(edit_lists):
         nonlocal count
         count += 1
-        res = _work((root, unit, comp, func, apply_edits(text, [e for el in edit_lists for e in el]), work,
-                     f"{name}_{count}", target, elf, original, base_bytes, base_obj))
-        return res["status"] == "match"
+        return _work((root, unit, comp, func, apply_edits(text, [e for el in edit_lists for e in el]), work,
+                      f"{name}_{count}", target, elf, original, base_bytes, base_obj))
     chosen = []
     for i, edits in cands:
         if not any(edits_clash(edits, m) for _, m in chosen):
             chosen.append((i, edits))
-    if len(chosen) > 1 and holds([e for _, e in chosen]):
+    members = []
+    res = probe([e for _, e in chosen]) if len(chosen) > 1 else {"status": "match"}
+    if res["status"] == "match":
         members = chosen
         verdict.update({i: True for i, _ in chosen})
-    elif len(chosen) > 1:
-        members = []
+    else:                                          # (a compile error here is met again, per variant, below)
         for i, edits in chosen:
-            if holds([e for _, e in members] + [edits]):
+            res = probe([e for _, e in members] + [edits])
+            if res["status"] == "match":
                 members.append((i, edits))
                 verdict[i] = True
             else:
-                verdict[i] = False
-    else:
-        members = chosen
-        verdict.update({i: True for i, _ in chosen})
+                verdict[i] = res if res["status"] == "error" else False
+    accepted = list(members)
     for i, edits in cands:
         if i in verdict:
-            continue                           # an alternative to a member: it must hold with the members it leaves alone
-        verdict[i] = holds([e for _, e in members if not edits_clash(edits, e)] + [edits])
+            continue
+        choices = []
+        for s_ in _other_sites(accepted, edits):
+            site = [[e] for _, e in s_]
+            mem = [e for c in s_ if c in members for e in [c[1]]]
+            if len(mem) > 1:
+                site.append(mem)
+            choices.append(site)
+        if len(list(itertools.islice(itertools.product(*choices), max_combos + 1))) > max_combos:
+            verdict[i] = False
+            continue
+        verdict[i] = True
+        for pick in itertools.product(*choices):
+            res = probe([e for g in pick for e in g] + [edits])
+            if res["status"] != "match":
+                verdict[i] = res if res["status"] == "error" else False
+                break
+        if verdict[i] is True:
+            accepted.append((i, edits))
     return verdict
 
 
@@ -889,12 +922,17 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
                 verdict = fut.result()
             except Exception as e:  # noqa: BLE001
                 verdict = {}
-                job.note = None
+                job.error = True
                 job.results = [(v, res) if res["status"] != "match" else
                                (v, {"status": "error", "message": f"the combined compile failed: {type(e).__name__}: {e}"[:200]})
                                for v, res in job.results]
             for k, ok in verdict.items():
-                if not ok:
+                if ok is True:
+                    continue
+                if isinstance(ok, dict):                               # a combined compile or comparison failed: not a verdict
+                    job.results[k] = (job.results[k][0], ok)
+                    job.error = True
+                else:
                     job.results[k] = (job.results[k][0], {"status": "alone"})
     return jobs_list
 
