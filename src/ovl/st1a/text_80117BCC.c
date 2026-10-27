@@ -1864,61 +1864,7 @@ typedef struct {
     s16 f32;         /* 0x32 */
 } StgHalFx;
 
-void func_8011BA74(StgRec *arg0) {
-    StgHalSub *s = (StgHalSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
-    StgHalFx *o;
-    s16 y; /* matching: the narrow local (the sll/sra 16 the original passes on; an s32 local changes 14 lines and shrinks the function from 524 to 516 bytes) */
-
-    switch (arg0->state) {
-    case 0:
-        arg0->state = arg0->state + 1;
-        *(s16 *)((u8 *)arg0 + 0x490) = -0x60; /* PS1-layout */
-        arg0->fAC = 0;
-        *(s16 *)((u8 *)arg0 + 0x444) = 0; /* PS1-layout */
-        arg0->f440 |= 0x20;
-        *(s16 *)((u8 *)arg0 + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
-        *((u8 *)arg0 + 0x493) = 0; /* PS1-layout */
-        *((u8 *)arg0 + 0x492) = 0; /* PS1-layout */
-        o = (StgHalFx *)func_80031518();
-        if (o != 0) {
-            o->kind = 1;
-            o->f2 = 0x33;
-            o->f3 = 0xFD;
-            o->pos.x = 0xC8;
-            o->pos.y = 0xC8;
-            o->pos.z = 0xC8;
-            o->pos.w = 0x700;
-            o->f2E = 0x10;
-            o->f30 = 0x10;
-            o->f32 = 0x500;
-            o->f2C = 0;
-            o->fB = 0x3C;
-            o->fA = 0;
-        }
-        func_8001D854(0x10);
-        /* fallthrough */
-    case 1:
-        y = s->f50 + func_80048E6C((u8 *)arg0) - ((StgMove *)arg0)->pos.y;
-        arg0->f4E = y;
-        func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[s->f04] * 0x100 >> 16) + y, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
-        if (s->f04 == 0x3F) {
-            if (s->f00 & 0x80) {
-                PS1_P(u8, s->f68)[0xE] = 1;
-            }
-            if (s->f00 & 0x100) {
-                PS1_P(u8, s->f6C)[0xE] = 1;
-            }
-            s->f00 &= 0xFE7F;
-            func_8003187C((u8 *)arg0);
-            func_800318D8(PS1_P(u8, s->f58));
-            func_800318D8(PS1_P(u8, s->f5C));
-            func_800318D8(PS1_P(u8, s->f60));
-            func_800318D8(PS1_P(u8, s->f64));
-            func_8001DA8C(0x58);
-        }
-        s->f04 = (s->f04 + 1) & 0x3F;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
