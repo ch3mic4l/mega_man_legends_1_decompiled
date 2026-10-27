@@ -211,13 +211,10 @@ s32 func_8003648C(void *arg0, u8 *arg1) {
     return func_800364B0(arg0, arg1, *(s16 *)(arg1 + 0x56));
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800364B0.c (pc_functest). Not matched (docs/hard-m7-lane6.md): 29 differing
- * lines at 1,224 B against 1,228, score 1,210 (m7-lane6big3; 157 lines, score 8,633 before), all from cc1 keeping D_80097D0C's address in s2 across
- * the two func_80049C54 calls where the asm builds it at each call. The shape is the asm's: the out-of-range clear first (the state-1 failures jump
- * back to it), the states as a switch with case 0 sharing the default code, and the one return 0 at the end. */
+/* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
+ * default code, and the one return 0 at the end. */
 extern u8 D_800899AC[], D_800899AD[], D_800899AE[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
-extern s32 D_80097D0C[]; /* the three vector words func_80049C54 takes */
+extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
 
 #define BX(i) (*(s16 *)(blk + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -343,9 +340,6 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
 #undef BX
 #undef OBJ_POS
 #undef KIND_ROW
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800364B0);
-#endif
 
 extern u16 D_800BC81C[]; /* the fog start distance; [] keeps lui addressing (outside the gp window) */
 
@@ -492,12 +486,8 @@ void func_80036C50(u32 id, u32 addr) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036C50);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by src/pc/functest/func_80036D40.c. No match: 13 differing lines
- * (1,116 B against 1,120; m7-lane6big1, was 70), all from the address of D_80097D18: the asm builds it with lui/addiu for each of the two func_80049C54 calls, cc1 keeps it
- * in s2 across the first call (the CSE gap of func_8005ACA8, docs/hard-m7-lane6.md). */
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
-extern u8 D_80097D18[];
+extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for the same reason */
 
 #define BX(i) (*(s16 *)(blk + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -591,13 +581,13 @@ s32 func_80036D40(u8 *blk) {
     BX(0) = (u16)sp20.vx + sp18.vx;
     BX(2) = (u16)sp20.vy + sp18.vy;
     BX(4) = (u16)sp20.vz + sp18.vz;
-    if (func_80049C54((u8 *)blk, (u8 *)blk, (s32 *)D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)blk, (u8 *)blk, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
     sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
     sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
-    if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, (s32 *)D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     blk[0xE]--;
@@ -631,9 +621,6 @@ s32 func_80036D40(u8 *blk) {
 
 #undef BX
 #undef OBJ_POS
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036D40);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
