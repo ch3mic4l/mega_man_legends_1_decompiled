@@ -1797,6 +1797,8 @@ void func_80106218(StgRec *arg0) {
     PS1_FN(StgFn, D_80113AB4[arg0->f09])(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106254(StgRec *arg0) {
     u8 *tail;
     u8 *p;
@@ -1825,10 +1827,11 @@ void func_80106254(StgRec *arg0) {
     }
     arg0->pos.y = -1;
     arg0->pos.z = 0x258;
-    fx = (u32)(s32)arg0->pos.x << 0x10; /* arg0->pos.x is read twice: cached in a local it is 33 differing lines, 468 -> 460 B */
+    /* fix and fix2 take one local each, x then z then y: the nested stores or another order schedule the loads differently */
+    fx = (u32)(s32)arg0->pos.x << 0x10;
     ((StgMove *)arg0)->fix2.x = fx;
     ((StgMove *)arg0)->fix.x = fx;
-    fz = (u32)(s32)arg0->pos.z << 0x10; /* arg0->pos.z is read twice: cached in a local it is 24 differing lines, 468 -> 460 B */
+    fz = (u32)(s32)arg0->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
     ((StgMove *)arg0)->fix2.z = fz;
     ((StgMove *)arg0)->fix.z = fz;
     fy = (u32)(s32)arg0->pos.y << 0x10;
@@ -1838,8 +1841,9 @@ void func_80106254(StgRec *arg0) {
     *(u16 *)(tail + 2) = arg0->f56; /* PS1-layout: f2 and cnt as one halfword; stored before f4 to match the order of the loads */
     *(u16 *)(tail + 4) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x500; /* PS1-layout */
-    *(u32 *)&arg0->f158 = 0x05000500;
+    *(u32 *)&arg0->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
     arg0->pos.y = -0x64;
+    /* the same fix/fix2 update again after y changed, with its own locals (reusing fx/fy/fz changes the register allocation) */
     gx = (u32)(s32)arg0->pos.x << 0x10;
     ((StgMove *)arg0)->fix2.x = gx;
     ((StgMove *)arg0)->fix.x = gx;
@@ -1863,6 +1867,9 @@ void func_80106254(StgRec *arg0) {
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
     arg0->f09 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
+#endif
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
 extern s32 D_800C4C54;

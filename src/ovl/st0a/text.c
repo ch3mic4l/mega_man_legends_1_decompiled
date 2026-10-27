@@ -563,8 +563,8 @@ void func_801011B4(StgRec *arg0) {
             pl->savedPos.x = -0x1280;
             pl->savedPos.y = -1;
             pl->savedPos.z = 0x1E80;
-            pl->savedRot.y = 0x400;
             pl->savedRot.x = 0;
+            pl->savedRot.y = 0x400;
             pl->savedRot.z = 0;
             pl->f00 &= 0xFD;
             pl->f448 = 0x30;

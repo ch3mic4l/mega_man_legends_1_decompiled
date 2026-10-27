@@ -1378,11 +1378,13 @@ extern s8 D_800B56B7;
 extern s8 D_800B56B8;
 extern u8 D_8010A484[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801076F8(StgRec *arg0) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;
-    u32 a;
+    u32 a; /* a, b, c: one load of each position word; written out twice the original's loads are duplicated */
     u32 b;
     u32 c;
 
@@ -1390,16 +1392,16 @@ void func_801076F8(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
     arg0->f00 |= 6;
     arg0->f06 |= 0x20;
-    arg0->f78 = (s32)PS1_A(D_8010A484);
+    arg0->f78 = (s32)PS1_A(D_8010A484); /* stored after the flag bytes, not first: the register allocation of the original needs this order */
     if (arg0->f03 & 0x40) {
         rot.vx = arg0->f66;
     } else {
         Nearobj_mask_clear(arg0->f0D);
         rot.vx = func_80039B80();
     }
-    rot.vy = arg0->f64 & 0xFFF;
+    rot.vy = arg0->f64 & 0xFFF; /* vy before vz: the other order leaves a nop in the load delay */
     rot.vz = 0;
-    if (arg0->f03 & 0x40) {
+    if (arg0->f03 & 0x40) { /* the same two lines as case 1 below, kept apart: cc1 does not merge them in the original */
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
     } else {
@@ -1412,7 +1414,7 @@ void func_801076F8(StgRec *arg0) {
             rot.vx += ((rand() & 7) - 4) * 2;
             rot.vy += ((rand() & 7) - 4) * 2;
             break;
-        case 2:
+        case 2: /* empty label that shares the default arm: gives cc1 the compare tree of the original */
         default:
             rot.vx += ((rand() & 0xF) - 8) * 2;
             rot.vy += ((rand() & 0xF) - 8) * 2;
@@ -1421,7 +1423,7 @@ void func_801076F8(StgRec *arg0) {
     }
     m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, m);
-    scale.vy = 0x1000;
+    scale.vy = 0x1000; /* y, z, x: the store order of the original */
     scale.vz = 0x1000;
     scale.vx = 0x1000;
     ScaleMatrix(m, &scale);
@@ -1430,9 +1432,9 @@ void func_801076F8(StgRec *arg0) {
     rot.vz = -0x1000;
     ApplyMatrix(m, &rot, &scale);
     if (!(arg0->f03 & 0x40) && (D_800B56B7 >= 3)) {
-        arg0->f44 = (u32)(scale.vx * 0xF) >> 1; /* scale.vx is read twice: cached in a local it is 14 differing lines, 1032 -> 1012 B */
-        arg0->f46 = (u32)(scale.vy * 0xF) >> 1; /* scale.vy is read twice: cached in a local it is 24 differing lines, 1032 -> 1004 B */
-        arg0->f48 = (u32)(scale.vz * 0xF) >> 1; /* scale.vz is read twice: cached in a local it is 24 differing lines, 1032 -> 1008 B */
+        arg0->f44 = (u32)(scale.vx * 0xF) >> 1;
+        arg0->f46 = (u32)(scale.vy * 0xF) >> 1;
+        arg0->f48 = (u32)(scale.vz * 0xF) >> 1;
     } else {
         arg0->f44 = (u32)(scale.vx * 0x19) >> 2;
         arg0->f46 = (u32)(scale.vy * 0x19) >> 2;
@@ -1468,6 +1470,9 @@ void func_801076F8(StgRec *arg0) {
     Stg_near_obj_register(arg0);
     func_8001A050(0x120, &arg0->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801076F8);
+#endif
 
 void func_80107B00(StgRec *r) {
     u16 x;
