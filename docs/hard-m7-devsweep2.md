@@ -341,6 +341,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80106564 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; m7-repromote2: plain ascending address order (3560..3571) 25 lines differ (score 830) | ff692f61c |
 | func_8010BE64 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
 | func_8010BFF8 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
+| func_8010E244 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a repeated read or expression kept written out (caching it changes the code); m7-repromote2 r3: second `f362` test replaced by an unconditional `goto step`: 29 differing lines, 468 -> 412 B | 44f29fdd5 |
 | func_80112284 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 17a88d193 |
 | func_801139EC | st05 | c FUNCTIONAL | kept at r2, the code holds a device: several pointer and byte locals (`comp`, `comp_rec`, `scratch`, `obj_bytes`) that only shape the allocation, plus overlapping halfword and word stores; m7-repromote2 r2: plain form (no if (1), (u8 *)obj at the final call, scratchpad byte read where used): 38 differing lines, 1140 vs 1152 B | 17a88d193 |
 | func_80116578 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | b89bb0468 |
