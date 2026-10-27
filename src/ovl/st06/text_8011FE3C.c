@@ -373,28 +373,28 @@ void func_801208EC(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80120968(StgRec *arg0) {
+void func_80120968(StgRec *rec) {
     MATRIX sp10;
     StgRec *parent;
     StgSaved06 *saved;
     u32 flags;
 
-    parent = PS1_P(StgRec, arg0->fB8);
+    parent = PS1_P(StgRec, rec->fB8);
     flags = parent->f2C8.f14;
     saved = &parent->f2C8; /* matching form: the original keeps parent + 0x2C8 in a register; indexing parent->f2C8.f10 directly changes 5 lines (lw 0x2d8 off the parent) */
-    if ((flags >> 1) == arg0->f03) {
+    if ((flags >> 1) == rec->f03) {
         if (flags & 1) {
-            arg0->f8C = 0x200;
-            arg0->f90 = 0;
-            arg0->f94 = 0x200;
-            arg0->f98 = 0;
-            arg0->f9C = 0x200;
-            RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
-            MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+            rec->f8C = 0x200;
+            rec->f90 = 0;
+            rec->f94 = 0x200;
+            rec->f98 = 0;
+            rec->f9C = 0x200;
+            RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
+            MulMatrix2(&sp10, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
         }
     }
-    if (!(saved->f10 & (1 << arg0->f03))) {
-        func_800318D8((u8 *)arg0);
+    if (!(saved->f10 & (1 << rec->f03))) {
+        func_800318D8((u8 *)rec);
     }
 }
 #else

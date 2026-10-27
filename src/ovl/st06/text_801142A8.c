@@ -208,40 +208,40 @@ extern u8 D_800B5558[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80114988(StgRec *arg0) {
+void func_80114988(StgRec *rec) {
     SVECTOR dir;
     s32 pad[4]; /* unused frame space: the original's VECTOR sits 0x10 bytes above the SVECTOR */
     VECTOR sp28;
     SVECTOR *temp_s2;
 
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, NULL);
-    temp_s2 = (SVECTOR *)&arg0->pos;
-    arg0->f78 = 0;
-    arg0->f10 = 0;
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: the word over f15C/f15E */
-    arg0->f78 = 0;
-    arg0->f10 = 0;
-    arg0->f58 = 0;
-    arg0->f56 = arg0->f56 & 0xFFF;
-    arg0->f54 = arg0->f54 & 0xFFF;
-    arg0->f56 = arg0->f56 + func_80031BEC(temp_s2, (SVECTOR *)D_800B5558, arg0->f56, 0x200);
-    arg0->f54 = arg0->f54 + func_80031CA4(temp_s2, (SVECTOR *)D_800B5558, 0xC00, 0x400);
-    arg0->f2C8.pos = arg0->pos;
-    arg0->f2C8.f10 = 0; /* stores kept in the original's order: 0x2D8, 0x2DC, then 0x2D0, 0x2D4 */
-    arg0->f2C8.f14 = 0;
-    arg0->f2C8.f08 = 0;
-    arg0->f2C8.f0C = 0;
-    arg0->f0B = 0;
-    arg0->f08 = arg0->f08 + 1;
-    func_80032304((u8 *)arg0, 0, 0);
-    func_800334C4((u8 *)arg0);
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, NULL);
+    temp_s2 = (SVECTOR *)&rec->pos;
+    rec->f78 = 0;
+    rec->f10 = 0;
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: the word over f15C/f15E */
+    rec->f78 = 0;
+    rec->f10 = 0;
+    rec->f58 = 0;
+    rec->f56 = rec->f56 & 0xFFF;
+    rec->f54 = rec->f54 & 0xFFF;
+    rec->f56 = rec->f56 + func_80031BEC(temp_s2, (SVECTOR *)D_800B5558, rec->f56, 0x200);
+    rec->f54 = rec->f54 + func_80031CA4(temp_s2, (SVECTOR *)D_800B5558, 0xC00, 0x400);
+    rec->f2C8.pos = rec->pos;
+    rec->f2C8.f10 = 0; /* stores kept in the original's order: 0x2D8, 0x2DC, then 0x2D0, 0x2D4 */
+    rec->f2C8.f14 = 0;
+    rec->f2C8.f08 = 0;
+    rec->f2C8.f0C = 0;
+    rec->f0B = 0;
+    rec->f08 = rec->f08 + 1;
+    func_80032304((u8 *)rec, 0, 0);
+    func_800334C4((u8 *)rec);
     dir.vx = 0;
     dir.vy = 0;
     dir.vz = -0x1000;
-    ApplyMatrix(&arg0->f160, &dir, &sp28);
-    VectorNormalS(&sp28, (SVECTOR *)((u8 *)arg0 + 0x44)); /* PS1-layout */
+    ApplyMatrix(&rec->f160, &dir, &sp28);
+    VectorNormalS(&sp28, (SVECTOR *)((u8 *)rec + 0x44)); /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114988);
@@ -314,27 +314,27 @@ void func_80114CFC(StgRec *r) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80114DC4(StgRec *arg0) {
-    StgSaved06 *base = &arg0->f2C8;
+void func_80114DC4(StgRec *rec) {
+    StgSaved06 *base = &rec->f2C8;
     s32 temp_v0;
     u8 temp_a0;
 
-    if (arg0->fA7 < 0) {
-        *(Bytes8 *)&((StgMove *)arg0)->pos2 = *(Bytes8 *)&((StgMove *)arg0)->pos; /* PS1-layout */
-        func_8011505C(arg0, arg0->f0B >> 1);
-        temp_a0 = arg0->f0B - 1;
+    if (rec->fA7 < 0) {
+        *(Bytes8 *)&((StgMove *)rec)->pos2 = *(Bytes8 *)&((StgMove *)rec)->pos; /* PS1-layout */
+        func_8011505C(rec, rec->f0B >> 1);
+        temp_a0 = rec->f0B - 1;
         temp_v0 = temp_a0 * 0x32;
-        arg0->f0B = temp_a0;
-        arg0->pos.x = (u16)arg0->f2C8.pos.x + ((arg0->f44 * temp_v0) >> 0xC);
-        arg0->pos.y = (u16)arg0->f2C8.pos.y + ((arg0->f46 * temp_v0) >> 0xC);
-        arg0->pos.z = (u16)arg0->f2C8.pos.z + ((arg0->f48 * temp_v0) >> 0xC);
-        if (arg0->f0B == 0) {
-            arg0->f08 += 1;
+        rec->f0B = temp_a0;
+        rec->pos.x = (u16)rec->f2C8.pos.x + ((rec->f44 * temp_v0) >> 0xC);
+        rec->pos.y = (u16)rec->f2C8.pos.y + ((rec->f46 * temp_v0) >> 0xC);
+        rec->pos.z = (u16)rec->f2C8.pos.z + ((rec->f48 * temp_v0) >> 0xC);
+        if (rec->f0B == 0) {
+            rec->f08 += 1;
         }
     }
-    base->f14 = arg0->f0B;
-    func_80032538(arg0);
-    func_800334C4((u8 *)arg0);
+    base->f14 = rec->f0B;
+    func_80032538(rec);
+    func_800334C4((u8 *)rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114DC4);
@@ -356,9 +356,9 @@ s32 func_80114F10(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer into a field (devicelint D8; the callee touches the 8 bytes f08/f0C, which no field names: &f2C8.f08 is a 4-byte object, extentlint); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
-void func_80114F48(StgRec *arg0) {
-    func_800341BC((u8 *)&arg0->f180[4], 0x20, 0, 0xA000, arg0->f01, (u8 *)&arg0->f2C8 + 8 /* PS1-layout */, 0x64000010, 0, 0);
-    arg0->f2C8.f08 = 0;
+void func_80114F48(StgRec *rec) {
+    func_800341BC((u8 *)&rec->f180[4], 0x20, 0, 0xA000, rec->f01, (u8 *)&rec->f2C8 + 8 /* PS1-layout */, 0x64000010, 0, 0);
+    rec->f2C8.f08 = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114F48);

@@ -385,15 +385,15 @@ void func_80039C54(s32 *, s32, s32, s32);
  * The vector is written x, y, z: another order changes the load schedule. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80101420(StgRec *arg0) {
+void func_80101420(StgRec *rec) {
     u8 *p;
     VECTOR v;
 
     D_80137DA0 = PS1_A(D_800B51B0);
-    switch (arg0->f04) {
+    switch (rec->f04) {
     case 0:
-        func_80101330(arg0);
-        arg0->f04++;
+        func_80101330(rec);
+        rec->f04++;
         break;
     case 1:
         if (func_80042238(PS1_P(u8, D_80137DA0)) == 0) {
@@ -402,36 +402,36 @@ void func_80101420(StgRec *arg0) {
         PS1_P(PL_WORK, D_80137DA0)->kind = 3;
         PS1_P(PL_WORK, D_80137DA0)->f09 = 0;
         PS1_P(PL_WORK, D_80137DA0)->f448 = 0x30;
-        arg0->f04++;
+        rec->f04++;
         break;
     case 2:
-        if (arg0->f08 != 0xFF) {
-            if (func_8001DE84() != 0 && (arg0->state & 1)) {
+        if (rec->f08 != 0xFF) {
+            if (func_8001DE84() != 0 && (rec->state & 1)) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
-                arg0->f04++;
+                rec->f04++;
                 break;
             }
-            func_801013E0((StgHdlRec *)arg0);
+            func_801013E0((StgHdlRec *)rec);
             func_8001EC0C();
             func_8001F070();
             return;
         }
-        arg0->f04++;
+        rec->f04++;
         break;
     case 3:
         if (D_80098A58 & 0x08000000) {
             return;
         }
         func_8001D854(0x10);
-        arg0->f04++;
+        rec->f04++;
         break;
     case 4:
         if (D_80098788 != 0) {
             return;
         }
         func_8001A008(7, 0, 0);
-        arg0->f04++;
+        rec->f04++;
         break;
     case 5:
         D_800A395C = 1;
@@ -454,12 +454,12 @@ void func_80101420(StgRec *arg0) {
         PS1_RESIDUE(v.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
         Camera_move_end_scene_restore();
         func_80039C54((s32 *)&v, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
-        arg0->f00 = 0;
-        if (!(arg0->state & 0x10)) {
-            func_8003187C(PS1_P(u8, arg0->f24));
+        rec->f00 = 0;
+        if (!(rec->state & 0x10)) {
+            func_8003187C(PS1_P(u8, rec->f24));
         }
-        if (!(arg0->state & 0x20)) {
-            func_80031824(PS1_P(u8, arg0->f28));
+        if (!(rec->state & 0x20)) {
+            func_80031824(PS1_P(u8, rec->f28));
         }
         D_800AD146 = 0x7F;
         func_80042314(p - 9);

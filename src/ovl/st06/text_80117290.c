@@ -157,57 +157,57 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801177D0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80117BF0(StgRec *arg0) {
-    u8 *p = (u8 *)arg0 + 0x440; /* PS1-layout */
+void func_80117BF0(StgRec *rec) {
+    u8 *p = (u8 *)rec + 0x440; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 turn;
     StgRec *d;
     u16 n; /* the counter is read before the stores: the plain `+= 1` after them loads it late */
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        n = *(u16 *)((u8 *)arg0 + 0x4C8) + 1; /* PS1-layout */
-        arg0->state++;
-        arg0->fAC = 4;
-        arg0->f440 |= 0x20;
-        *(u16 *)((u8 *)arg0 + 0x4C8) = n; /* PS1-layout */
-        func_8001A050(0x141, &arg0->pos);
+        n = *(u16 *)((u8 *)rec + 0x4C8) + 1; /* PS1-layout */
+        rec->state++;
+        rec->fAC = 4;
+        rec->f440 |= 0x20;
+        *(u16 *)((u8 *)rec + 0x4C8) = n; /* PS1-layout */
+        func_8001A050(0x141, &rec->pos);
         return;
     case 1:
-        if (arg0->fA6 != 0) {
-            func_8001A050(0x154, &arg0->pos);
+        if (rec->fA6 != 0) {
+            func_8001A050(0x154, &rec->pos);
         }
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x40);
-        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40);
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn >= 0 ? turn < 0x40 : -turn < 0x40) {
-            if (arg0->fA7 < 0) {
+            if (rec->fA7 < 0) {
                 d = (StgRec *)func_80031418();
                 if (d != NULL) {
                     *(u32 *)(p + 0x84) = PS1_A(d); /* PS1-layout */
                     d->f00 = 1;
                     d->f02 = 0x2E;
                     d->f04 = 0;
-                    d->pos = *(StgPos *)&arg0->f180[1];
-                    ((StgMove *)d)->rot = ((StgMove *)arg0)->rot;
+                    d->pos = *(StgPos *)&rec->f180[1];
+                    ((StgMove *)d)->rot = ((StgMove *)rec)->rot;
                     d->f0C = 0;
                 }
-                arg0->fAC = 5;
-                arg0->state++;
+                rec->fAC = 5;
+                rec->state++;
                 return;
             }
         }
         break;
     case 2:
-        if (PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x4C4))->f0C != 0) { /* PS1-layout */
-            arg0->fAC = 6;
-            arg0->state++;
+        if (PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C4))->f0C != 0) { /* PS1-layout */
+            rec->fAC = 6;
+            rec->state++;
             return;
         }
         break;
     case 3:
-        if (arg0->fA7 < 0) {
-            *(u16 *)((u8 *)arg0 + 0x44C) = 0x3C; /* PS1-layout */
-            arg0->f440 |= 1;
+        if (rec->fA7 < 0) {
+            *(u16 *)((u8 *)rec + 0x44C) = 0x3C; /* PS1-layout */
+            rec->f440 |= 1;
         }
         break;
     }
@@ -1085,7 +1085,7 @@ void func_80119EC0(ObjHdr *h) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the Game_work address `gw` is formed in the prologue and held in a register only for the byte at +0x51 after the stage switch (devicelint). Formed at its use the function is 532 B against 536 B (25 differing lines), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st08 func_8010F024). */
-void func_80119EFC(StgRec *arg0) {
+void func_80119EFC(StgRec *rec) {
     s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
     s8 *gw = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout: Game_work as bytes; local base pointer kept for the match: reading D_800C1B10 + 0x51 directly builds 4 bytes short (25 differing lines), the original loads the address into a0 first */
@@ -1093,60 +1093,60 @@ void func_80119EFC(StgRec *arg0) {
     switch (*Game_stage) {
     case 5:
         if (D_800C1B62[0] == 0) {
-            arg0->f03 = 0;
+            rec->f03 = 0;
         } else if (D_800C1B62[0] == 1) {
-            arg0->f03 = 1;
+            rec->f03 = 1;
         } else if (D_800C1B62[0] < 8) {
-            arg0->f03 = 2;
+            rec->f03 = 2;
         } else {
-            arg0->f03 = 3;
+            rec->f03 = 3;
         }
         break;
     case 6:
         if (D_800C1B62[0] == 0) {
-            arg0->f03 = 4;
+            rec->f03 = 4;
         } else if (D_800C1B62[0] < 6) {
-            arg0->f03 = 5;
+            rec->f03 = 5;
         } else if (D_800C1B62[0] < 8) {
-            arg0->f03 = 6;
+            rec->f03 = 6;
         } else {
-            arg0->f03 = 7;
+            rec->f03 = 7;
         }
         break;
     case 8:
         if (D_800C1B62[0] < 8) {
-            arg0->f03 = 8;
+            rec->f03 = 8;
         } else {
-            arg0->f03 = 9;
+            rec->f03 = 9;
         }
         break;
     case 0x19:
-        arg0->f03 = 0xA;
+        rec->f03 = 0xA;
         break;
     default:
-        arg0->f03 = 0xFF;
+        rec->f03 = 0xFF;
         break;
     }
     if (gw[0x51] /* PS1-layout: Game_work entry point */ != 0) {
-        arg0->f03 = 0xFF;
+        rec->f03 = 0xFF;
     }
-    if (arg0->f03 == 0xFF) {
-        func_80031A4C((u8 *)arg0);
+    if (rec->f03 == 0xFF) {
+        func_80031A4C((u8 *)rec);
         return;
     }
-    for (i = 0; i < D_80125A04[arg0->f03].count; i++) {
+    for (i = 0; i < D_80125A04[rec->f03].count; i++) {
         slot = (StgRec *)func_80031518();
         if (slot == NULL) {
             continue;
         }
         slot->f00 = 5;
         slot->f02 = 4;
-        slot->f0C = arg0->f03;
+        slot->f0C = rec->f03;
         slot->f0D = i;
-        *((u8 *)arg0 + 0x14 + i) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        *((u8 *)rec + 0x14 + i) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
         D_8012BAC8[i] = PS1_A(slot);
     }
-    arg0->f08++;
+    rec->f08++;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119EFC);
@@ -2310,31 +2310,31 @@ s32 func_8011DC0C(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
-void func_8011DEA8(StgRec *arg0) {
-    arg0->f44 += arg0->f4C;
-    arg0->f46 += arg0->f4E;
-    arg0->f48 += arg0->f50;
-    if (arg0->f44 < -0x6000) {
-        arg0->f44 = -0x6000;
-    } else if (arg0->f44 > 0x6000) {
-        arg0->f44 = 0x6000;
+void func_8011DEA8(StgRec *rec) {
+    rec->f44 += rec->f4C;
+    rec->f46 += rec->f4E;
+    rec->f48 += rec->f50;
+    if (rec->f44 < -0x6000) {
+        rec->f44 = -0x6000;
+    } else if (rec->f44 > 0x6000) {
+        rec->f44 = 0x6000;
     }
-    if (arg0->f46 < -0x6000) {
-        arg0->f46 = -0x6000;
-    } else if (arg0->f46 > 0x6000) {
-        arg0->f46 = 0x6000;
+    if (rec->f46 < -0x6000) {
+        rec->f46 = -0x6000;
+    } else if (rec->f46 > 0x6000) {
+        rec->f46 = 0x6000;
     }
-    if (arg0->f48 < -0x6000) {
-        arg0->f48 = -0x6000;
-    } else if (arg0->f48 > 0x6000) {
-        arg0->f48 = 0x6000;
+    if (rec->f48 < -0x6000) {
+        rec->f48 = -0x6000;
+    } else if (rec->f48 > 0x6000) {
+        rec->f48 = 0x6000;
     }
-    arg0->f1C += (u32)arg0->f44 << 8;
-    arg0->f20 += (u32)arg0->f46 << 8;
-    arg0->f24 += (u32)arg0->f48 << 8;
-    arg0->pos.x = arg0->pos.x;
-    arg0->pos.y = arg0->pos.y;
-    arg0->pos.z = arg0->pos.z;
+    rec->f1C += (u32)rec->f44 << 8;
+    rec->f20 += (u32)rec->f46 << 8;
+    rec->f24 += (u32)rec->f48 << 8;
+    rec->pos.x = rec->pos.x;
+    rec->pos.y = rec->pos.y;
+    rec->pos.z = rec->pos.z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011DEA8);

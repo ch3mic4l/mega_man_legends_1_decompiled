@@ -1495,8 +1495,8 @@ extern u16 D_80137CF8[];
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
  * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). */
 #ifdef NON_MATCHING
-void func_8012D61C(StgRec *arg0) {
-    StgAnim *a = (StgAnim *)arg0;
+void func_8012D61C(StgRec *rec) {
+    StgAnim *a = (StgAnim *)rec;
     s32 start, count, i;
     s32 to, from;
     s32 script;

@@ -774,23 +774,23 @@ extern u8 D_801253F8[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80112C9C(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
+void func_80112C9C(StgRec *rec) {
+    StgMove *m = (StgMove *)rec;
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f10 = PS1_A(D_801253F8); /* stored before f158: the order the original schedules */
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; the word store then the overlapping f15E store, as in func_80112F34 */
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f10 = PS1_A(D_801253F8); /* stored before f158: the order the original schedules */
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; the word store then the overlapping f15E store, as in func_80112F34 */
     m->rot.x = 0;
     m->rot.z = 0;
-    arg0->f78 = 0;
-    arg0->f44 = 0;
-    arg0->f46 = 0;
+    rec->f78 = 0;
+    rec->f44 = 0;
+    rec->f46 = 0;
     m->fix.x = (s32)((u32)m->pos.x << 16); /* pos.x/y/z are read again below (pos2, not a cached local): caching each in a local changes 35-60 lines and shrinks 284 -> 280 B */
     m->fix.y = (s32)((u32)m->pos.y << 16);
     m->pos2.y = m->pos.y;
-    arg0->f15E = 0x4210;
+    rec->f15E = 0x4210;
     m->fix.z = (s32)((u32)m->pos.z << 16); /* pos.z read twice, not cached: a local changes 35 lines and shrinks 284 -> 280 B */
     m->pos2.z = m->pos.z;
     m->rot2.x = m->rot.x;
@@ -800,15 +800,15 @@ void func_80112C9C(StgRec *arg0) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = m->pos.x;
-    arg0->f48 = 0;
-    arg0->f4C = 0;
-    arg0->f4E = 0;
-    arg0->f50 = 0;
-    arg0->f09 = 0;
-    arg0->f64 = 0x80;
-    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-    arg0->f0D = 0;
-    arg0->f08 = arg0->f08 + 1;
+    rec->f48 = 0;
+    rec->f4C = 0;
+    rec->f4E = 0;
+    rec->f50 = 0;
+    rec->f09 = 0;
+    rec->f64 = 0x80;
+    func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
+    rec->f0D = 0;
+    rec->f08 = rec->f08 + 1;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112C9C);
@@ -855,23 +855,23 @@ void func_80112ED0(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80112F34(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
+void func_80112F34(StgRec *rec) {
+    StgMove *m = (StgMove *)rec;
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f10 = PS1_A(D_801253F8); /* stored before f158: the order the original schedules */
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f10 = PS1_A(D_801253F8); /* stored before f158: the order the original schedules */
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E; matching: the word store then the overlapping f15E store; combining them into the final value changes the code */
     m->rot.x = 0;
     m->rot.z = 0;
-    arg0->f78 = 0;
-    arg0->f44 = 0;
-    arg0->f46 = 0;
+    rec->f78 = 0;
+    rec->f44 = 0;
+    rec->f46 = 0;
     m->fix.x = (s32)((u32)m->pos.x << 16);
     m->fix.y = (s32)((u32)m->pos.y << 16);
     m->pos2.y = (u16)m->pos.y;
-    arg0->f15E = 0x4210;
+    rec->f15E = 0x4210;
     m->fix.z = (s32)((u32)m->pos.z << 16);
     m->pos2.z = (u16)m->pos.z;
     m->rot2.x = (u16)m->rot.x;
@@ -881,14 +881,14 @@ void func_80112F34(StgRec *arg0) {
     m->fix2.y = m->fix.y;
     m->fix2.z = m->fix.z;
     m->pos2.x = (u16)m->pos.x;
-    arg0->f48 = 0;
-    arg0->f4C = 0;
-    arg0->f4E = 0;
-    arg0->f50 = 0;
-    arg0->f64 = 0x80;
-    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
-    arg0->f0D = 0;
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    rec->f48 = 0;
+    rec->f4C = 0;
+    rec->f4E = 0;
+    rec->f50 = 0;
+    rec->f64 = 0x80;
+    func_800322A8((u8 *)rec, (s8)rec->f0E, 0);
+    rec->f0D = 0;
+    rec->f08 = (u8)(rec->f08 + 1);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112F34);

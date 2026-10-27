@@ -1709,31 +1709,31 @@ void func_80109028(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801090AC(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+void func_801090AC(StgRec *rec) {
+    StgSub *sub = &rec->sub;
     s32 turn;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->fAC = 1;
-        arg0->state = 1;
-        arg0->f350 = 0;
+        rec->fAC = 1;
+        rec->state = 1;
+        rec->f350 = 0;
         /* fallthrough */
     case 1:
         break;
     default:
         return;
     }
-    if (arg0->f03 < 2 && arg0->f0C == 0) {
-        turn = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f66);
+    if (rec->f03 < 2 && rec->f0C == 0) {
+        turn = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66);
     } else {
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, arg0->f66);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f66);
     }
     if ((s16)turn == 0) {
         sub->flags |= 1;
         return;
     }
-    arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+    rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
