@@ -97,7 +97,7 @@ void func_801D82DC(void) {
     u8 *step = &D_801DC209;
 
     if (*step == 0) {
-        if (func_8001DA58(0x24) != 0) {
+        if (Sce_flag_test(0x24) != 0) {
             *(s32 *)D_801DC208 = 5; /* PS1-layout: the index and the step bytes as one word */
             func_8001DCD0(0x24);
             goto end;
@@ -641,7 +641,7 @@ void func_801D9388(void) {
         rec->b1 = 0xE0;
         rec->b2 = 0x11;
         rec->b3 = D_801DBF4E[i][0];
-        if ((u32)(i - 13) < 13u && func_8001DA58(D_801DC0AE[i] + 0x4C0) == 0) {
+        if ((u32)(i - 13) < 13u && Sce_flag_test(D_801DC0AE[i] + 0x4C0) == 0) {
             rec->b3 = 5;
         } else {
             rec->b3 = D_801DBF4E[i][0];
@@ -705,7 +705,7 @@ void func_801D952C(void) {
         if ((s32)D_801DC268 < 0) {
             D_801DC268 = 12;
         }
-        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+        if (Sce_flag_test(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
             D_801DC212[0] = D_801DC212[0x44] * 16;
         } else {
             if (D_801DC212[0x44] != 0) {
@@ -776,7 +776,7 @@ void func_801D9794(void) {
         if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) < 0) {
             *(u32 *)((u8 *)D_801DC212 + 0x56) = 12;
         }
-        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+        if (Sce_flag_test(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
             D_801DC212[0] = D_801DC212[0x44] * 16;
         } else {
             if (D_801DC212[0x44] != 0) {
@@ -1102,7 +1102,7 @@ void func_801D9C74(void) {
         db = sup_ld32(&D_80098934[0]);
         sup_link(p, tagw, SUP_OT(db));
     }
-    if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+    if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
         u16 *row = &D_801DC0C8[sel];
         u32 k, s;
         s16 x, y;
@@ -1252,7 +1252,7 @@ void func_801D9C74(void) {
     rec = work;
     for (i = 0; i < 13; i++, rec++) {
         if (i == sel && SUPSCR->x >= 0) {
-            if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+            if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
                 if (SUPSCR->f0A != 0) {
                     a = SUPSCR->f0A;
                     if (a < 0) {
@@ -1729,7 +1729,7 @@ typedef struct {
 PS1_LAYOUT(SupFlagRec, 8);
 extern SupFlagRec D_801DBE90[];
 
-/* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (func_8001DA58) has them
+/* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (Sce_flag_test) has them
  * cleared (func_8001DCD0, last flag first) and hands its second word + 0x2F4 to func_8001DA8C (which sets the scene flag of that number). Then requests the sound 0x8A when any record fired, else 0x8B,
  * and returns whether one did. Called by step 3 of func_801DB2AC ("OK" of the Item Development choice). Name: unknown. */
 s32 func_801DB43C(void) {
@@ -1740,20 +1740,20 @@ s32 func_801DB43C(void) {
     for (i = 0, *(u32 *)flag = D_801DBE90[0].word; flag[0] != 0xFF; i += 1, *(u32 *)flag = D_801DBE90[i].word) {
         if (flag[2] == 0xFF) {
             if (flag[1] == 0xFF) {
-                if (func_8001DA58(flag[0] | 0x500)) {
+                if (Sce_flag_test(flag[0] | 0x500)) {
                     goto clear0;
                 }
                 continue;
             }
-            if (func_8001DA58(flag[0] | 0x500) == 0) {
+            if (Sce_flag_test(flag[0] | 0x500) == 0) {
                 continue;
             }
-            if (func_8001DA58(flag[1] | 0x500)) {
+            if (Sce_flag_test(flag[1] | 0x500)) {
                 goto clear1;
             }
             continue;
         }
-        if (func_8001DA58(flag[0] | 0x500) == 0 || func_8001DA58(flag[1] | 0x500) == 0 || func_8001DA58(flag[2] | 0x500) == 0) {
+        if (Sce_flag_test(flag[0] | 0x500) == 0 || Sce_flag_test(flag[1] | 0x500) == 0 || Sce_flag_test(flag[2] | 0x500) == 0) {
             continue;
         }
         func_8001DCD0(flag[2] | 0x500);
@@ -1806,7 +1806,7 @@ void Support_roll_car_menu(void) {
     case 2:
         switch (D_801DC268) {
         case 0:
-            if (func_8001DA58(0x55) != 0) {
+            if (Sce_flag_test(0x55) != 0) {
                 *(u8 *)&Game_stage = 0x1B; /* PS1-layout: the stage byte of Game_stage */
             } else {
                 *(u8 *)&Game_stage = 3; /* PS1-layout */

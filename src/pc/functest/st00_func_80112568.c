@@ -16,7 +16,7 @@
  *       unused).
  *
  * (1) Hand-derived rows (14): each is the initial image with only the listed stores applied (expected values written out), compared with the whole of ps1ram and
- * of the scratchpad after the real C ran (the callees are the production C: func_8001DA58, func_8001DA8C, func_8001A050, func_80048C60); they include the record
+ * of the scratchpad after the real C ran (the callees are the production C: Sce_flag_test, func_8001DA8C, func_8001A050, func_80048C60); they include the record
  * whose +9 is byte 1 of the count word (the count store changes the byte that is loaded next) and the counts 0x7FFF and 0x50649 (the last list word of ps1ram).
  * (2) `model()`, the asm's steps over copies of ps1ram and the scratchpad, for 8,000 seeded cases (every gate on both sides, the tile inside and outside the map,
  * queue slots on the bytes +3, +8, +9, +0xB and +0xD of the record, the list store on the count word and on the record's word +8, the effect record on the

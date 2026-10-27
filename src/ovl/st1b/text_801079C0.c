@@ -635,7 +635,7 @@ void func_80109358(StgRec *arg0) {
     u16 pos;
 
     temp_v0 = func_80031D5C(*(s16 *)&arg0->f4E0[4] /* PS1-layout */, arg0->f56, *(s16 *)&arg0->f4E0[6] /* PS1-layout */);
-    if ((((u32)temp_v0 << 0x10) == 0) || (func_8001DA58(0x4EU) != 0)) {
+    if ((((u32)temp_v0 << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
         temp_a0 = arg0->f4E0[2];
         flags = *(u16 *)&arg0->f4E0[0]; /* PS1-layout */
         arg0->f09 = 1;

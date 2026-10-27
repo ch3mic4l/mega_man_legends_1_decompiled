@@ -88,26 +88,26 @@ void func_80107B94(StgRec *arg0) {
 }
 
 s32 func_80107DB0(void) {
-    if (func_8001DA58(0x243) != 0) {
+    if (Sce_flag_test(0x243) != 0) {
         return 0;
     }
-    if (func_8001DA58(0x244) != 0) {
+    if (Sce_flag_test(0x244) != 0) {
         return 1;
     }
-    if (func_8001DA58(0x245) != 0) {
+    if (Sce_flag_test(0x245) != 0) {
         return 2;
     }
     return -1;
 }
 
 void func_80107E08(StgRec *arg0) {
-    if (func_8001DA58(0x243U) != 0) {
+    if (Sce_flag_test(0x243U) != 0) {
         arg0->f05 = (u8) (arg0->f05 | 1);
     }
-    if (func_8001DA58(0x244U) != 0) {
+    if (Sce_flag_test(0x244U) != 0) {
         arg0->f05 = (u8) (arg0->f05 | 2);
     }
-    if (func_8001DA58(0x245U) != 0) {
+    if (Sce_flag_test(0x245U) != 0) {
         arg0->f05 = (u8) (arg0->f05 | 4);
     }
 }

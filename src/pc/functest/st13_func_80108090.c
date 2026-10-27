@@ -12,7 +12,7 @@
  *     the word (lh +0x14) << 16 at +0x1C, the halfword row+0x10 at +0x18, the words (lh +0x16) << 16 at +0x20 and (lh +0x18) << 16 at +0x24.
  *   - next row: s1 += 0x14, s0 += 0x14; repeat while lb s1[0] != -1 (the first row is never tested: a do-while).
  * Nothing else is written but the stack. The callees run **for real** (the three pool allocators, with their in-use words D_800987E8 / D_800987CC / D_800989CC; func_8001DCD0 clears a scene flag) except the flag
- * query func_8001DA58, which is a recording double (the hook of wraps.h: it logs its number and answers from the image's flag table, the bit n & 7 from the top of byte n >> 3, as the real one does), so the order and
+ * query Sce_flag_test, which is a recording double (the hook of wraps.h: it logs its number and answers from the image's flag table, the bit n & 7 from the top of byte n >> 3, as the real one does), so the order and
  * the numbers of the queries show.
  *
  * Expectations. (1) `lits`: a literal scene (every number below worked out by hand from the description above): nine rows, the expected object fields written as numbers, and the log of the queries. (2) `model()`: the
@@ -79,7 +79,7 @@ static void wr16(u32 off, u32 v) { ps1ram[off] = (u8)v; ps1ram[off + 1] = (u8)(v
 static void wr32(u32 off, u32 v) { memcpy(ps1ram + off, &v, 4); }
 static u32 alloc_off(const u8 *p) { return p == NULL ? 0 : (u32)(p - ps1ram); } /* a pool slot's offset, 0 for none */
 
-/* the double of func_8001DA58 */
+/* the double of Sce_flag_test */
 #define MAXQ 64
 static u32 q_log[MAXQ];
 static int q_n;
@@ -476,7 +476,7 @@ void functest_st13_func_80108090(void) {
     memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
-    ft_hook_func_8001DA58 = q_hook;
+    ft_hook_Sce_flag_test = q_hook;
 
     for (u = 0; u < NUNIT; u++) {
         char what[32];
@@ -493,7 +493,7 @@ void functest_st13_func_80108090(void) {
             fprintf(stderr, "st13_func_80108090: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
     free(old_ram);
     free(snap);

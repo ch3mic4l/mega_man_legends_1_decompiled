@@ -263,7 +263,7 @@ void func_80124618(StgRec *arg0) {
 
     if (e->id != -1) {
         do {
-            if (func_8001DA58(e->flag) == 0) {
+            if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
                     u8 *o = func_80031418();
@@ -739,7 +739,7 @@ void func_80125840(ObjHdr *h) {
         return;
     }
     PS1_FN(StgFn, D_801335A8[obj->f08])(obj);
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
         edge.vz = 0;
@@ -819,7 +819,7 @@ void func_80125B50(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         arg0->f08 = 2;
         arg0->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -849,8 +849,8 @@ void func_80125BC4(StgRec *door) {
 }
 
 void func_80125C88(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
             u8 n;
             s32 rot;
 
@@ -1107,7 +1107,7 @@ void func_80126514(StgRec *h) {
 
 void func_80126550(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-    if (func_8001DA58(0x5AU) != 0) {
+    if (Sce_flag_test(0x5AU) != 0) {
         func_8003AC9C(func_80048C60((s16 *)D_8013361C), 0x10060200);
         func_8003AC9C(func_80048C60((s16 *)(D_8013361C + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
@@ -1122,7 +1122,7 @@ void func_80126550(StgFx *h) {
 
 void func_801265F4(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-    if (func_8001DA58(0x5BU) != 0) {
+    if (Sce_flag_test(0x5BU) != 0) {
         func_8003AC9C(func_80048C60((s16 *)D_80133624), 0x10060200);
         func_8003AC9C(func_80048C60((s16 *)(D_80133624 + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
@@ -1137,7 +1137,7 @@ void func_801265F4(StgFx *h) {
 
 void func_80126698(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-    if (func_8001DA58(0x5CU) != 0) {
+    if (Sce_flag_test(0x5CU) != 0) {
         func_8003AC9C(func_80048C60((s16 *)D_8013362C), 0x10060200);
         func_8003AC9C(func_80048C60((s16 *)(D_8013362C + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
@@ -1161,7 +1161,7 @@ void func_8012673C(StgFx *h) {
 
 void func_80126780(StgFx *arg0) {
     *(u32 *)((u8 *)((StgRec *)arg0) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
-    if (func_8001DA58(0x56U) != 0) {
+    if (Sce_flag_test(0x56U) != 0) {
         func_8003AC9C(func_80048C60((s16 *)D_8013363C), 0x10060100);
         func_8003AC9C(func_80048C60((s16 *)(D_8013363C + 0x28)), 0x10060102);
         ((StgRec *)arg0)->f08 = 2;
@@ -1227,7 +1227,7 @@ void func_80126914(StgFx *arg0) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            if (func_8001DA58(0x5AU) != 0) {
+            if (Sce_flag_test(0x5AU) != 0) {
                 ((StgRec *)arg0)->f09 = (u8)(((StgRec *)arg0)->f09 + 1);
                 return;
             }
@@ -1278,7 +1278,7 @@ void func_80126AF0(StgFx *arg0) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            if (func_8001DA58(0x5BU) != 0) {
+            if (Sce_flag_test(0x5BU) != 0) {
                 ((StgRec *)arg0)->f09 = (u8)(((StgRec *)arg0)->f09 + 1);
                 return;
             }
@@ -1329,7 +1329,7 @@ void func_80126CCC(StgFx *arg0) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            if (func_8001DA58(0x5CU) != 0) {
+            if (Sce_flag_test(0x5CU) != 0) {
                 ((StgRec *)arg0)->f09 = (u8)(((StgRec *)arg0)->f09 + 1);
                 return;
             }

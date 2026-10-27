@@ -900,7 +900,7 @@ void func_80102864(StgRec *h) {
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_80102AE0's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),
  * +0xAC = 0, the group's +0x4 = 0x1E and +0x8 = 0 and clears bit 7 of +0x3. Phase 1 counts the group's +0x4 down and sets group flag 1 when it goes below 0. Phase 2 sets group flag 0x20 and,
- * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (func_8001DA58), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
+ * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (Sce_flag_test), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
  * the record goes to +0x9 = 3, +0xA = 0. */
 void func_80102884(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
@@ -927,7 +927,7 @@ void func_80102884(StgRec *rec) {
     case 2:
         *(u16 *)group |= 0x20;
         if (rec->f03 & 0x20) {
-            trigger = func_8001DA58(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
+            trigger = Sce_flag_test(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
         } else {
             if ((u32)rec->f80 <= 0x31FFFF) {
                 goto set;

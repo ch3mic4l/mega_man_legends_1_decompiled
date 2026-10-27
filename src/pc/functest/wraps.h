@@ -15,7 +15,7 @@ typedef void FtHitFx(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side); /* 
 typedef void FtFx47228(void *rec, void *pos, s32 arg);
 
 /* st05_Stg_entry_setup_dbl.c's callees of func_801008F4 and of func_80106B28 (recording doubles; the hooks are NULL outside that test) */
-typedef s32 FtFlagQuery(u32 n);                  /* func_8001DA58 */
+typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
 typedef void FtStore54(u32 *tab);                /* func_80022FD4 */
 typedef s32 FtCell(s16 *p);                      /* func_80048C60 */
 typedef s32 FtSwap(s32 slot, s32 key);           /* func_8003AC9C */
@@ -25,7 +25,7 @@ typedef void FtMode(s32 arg);                    /* func_8005DC10 */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
 typedef void FtNone(void);                       /* st05__func_80107DB4 */
 
-extern FtFlagQuery *ft_hook_func_8001DA58;
+extern FtFlagQuery *ft_hook_Sce_flag_test;
 extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_func_80048C60;
 extern FtSwap *ft_hook_func_8003AC9C;

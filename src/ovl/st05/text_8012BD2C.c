@@ -901,14 +901,14 @@ void func_8012BF74(StgRec *arg0) {
         arg0->f09 += 1;
         if (D_80138018 != 0) {
             idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1BA0[idx].count == 3 && func_8001DA58(idx + 0x201) == 0) {
+            if (D_800C1BA0[idx].count == 3 && Sce_flag_test(idx + 0x201) == 0) {
                 arg0->state = 3;
             } else {
                 arg0->state = 2;
             }
         } else {
             idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1BA0[idx].count == 3 && func_8001DA58(idx + 0x201) == 0) {
+            if (D_800C1BA0[idx].count == 3 && Sce_flag_test(idx + 0x201) == 0) {
                 arg0->state = 5;
             } else {
                 arg0->state = 4;

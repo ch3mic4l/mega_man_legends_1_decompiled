@@ -221,3 +221,4 @@ Model_draw_placed = 0x8002A160; // type:func
 Model_draw_jointed = 0x80028F90; // type:func
 Model_draw_jointed_st17 = 0x8002831C; // type:func
 Map_cell_cull = 0x80021834; // type:func
+Sce_flag_test = 0x8001DA58; // type:func

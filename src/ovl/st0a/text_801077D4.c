@@ -46,7 +46,7 @@ extern u8 D_800989F8[];
 void func_80100530(void);
 void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_800316BC(void);
 extern u8 D_80114EB8[];

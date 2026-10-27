@@ -1178,7 +1178,7 @@ void func_80104A08(StgRec *arg0) {
         func_800322A8((u8 *)arg0, 0, 0);
         break;
     case 1:
-        if (func_8001DA58(*(u16 *)(r + 0x37C)) == 0) {
+        if (Sce_flag_test(*(u16 *)(r + 0x37C)) == 0) {
             arg0->f08 = 1;
             arg0->f09 = 4;
             arg0->state = 0xFF;

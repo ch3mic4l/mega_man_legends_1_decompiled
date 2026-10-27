@@ -107,7 +107,7 @@ void func_80100448(StgRec *arg0) {
         *state = (u8)(*state + 1);
         break;
     case 1:
-        if (func_8001DA58(0x7B0) != 0) {
+        if (Sce_flag_test(0x7B0) != 0) {
             func_8001DDE4(0);
         }
         break;
@@ -115,13 +115,13 @@ void func_80100448(StgRec *arg0) {
 }
 
 void func_801004B4(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
 void func_801004E4(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
@@ -135,7 +135,7 @@ void func_80100514(StgRec *arg0) {
         *state = (u8)(*state + 1);
         break;
     case 1:
-        if (func_8001DA58(0x7B0) != 0) {
+        if (Sce_flag_test(0x7B0) != 0) {
             func_8001DDE4(0);
         }
         break;
@@ -154,13 +154,13 @@ u8 *func_8001EAE8(u8 *rec);
  * 3 waits for flag 0x50, opens window 4/0x10, applies D_8011506C and finishes. Scene flag 0x7B0 leaves to scene 0 at any time. The explicit 0xFF case
  * (done, nothing to do) is what gives cc1 the original's compare tree: without it the pivot is 1 instead of 2 (8 differing lines, score 540). */
 void func_80100580(StgRec *ctl) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
     switch (ctl->f04) {
     case 0:
-        if (func_8001DA58(0x50) == 0) {
+        if (Sce_flag_test(0x50) == 0) {
             func_8001EAE8(D_80115074);
             ctl->f04 += 1;
         } else {
@@ -168,7 +168,7 @@ void func_80100580(StgRec *ctl) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x27) != 0) {
+        if (Sce_flag_test(0x27) != 0) {
             func_8001DDE4(0x25);
             ctl->f04 += 1;
         }
@@ -182,7 +182,7 @@ void func_80100580(StgRec *ctl) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x50) != 0) {
+        if (Sce_flag_test(0x50) != 0) {
             func_80053A08(4, 0x10);
             func_8001E4C4(D_80114FFC, D_8011506C);
             ctl->f04 = 0xFF;

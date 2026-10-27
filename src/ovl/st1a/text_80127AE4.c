@@ -28,7 +28,7 @@ void func_80127AE4(StgFx *arg0) {
 
     switch (h->f09) {
     case 0:
-        if (func_8001DA58(0x57U) == 0) {
+        if (Sce_flag_test(0x57U) == 0) {
             h->f09 = h->f09 + 1;
             return;
         }

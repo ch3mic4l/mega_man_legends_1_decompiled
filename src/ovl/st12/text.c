@@ -107,10 +107,10 @@ extern u32 D_80108410[];
 /* The title controller's per-frame dispatch for the entry D_800C1B61 selects: while scene flag 0x1FF is clear, calls the entry's handler from the table D_80108410 with the controller
  * block D_800989F8; while it is set, calls the handler the entry picks in the table row D_801083D0[D_800C1B62]. (The same function exists in st0f.) */
 void func_801003C8(void) {
-    if (func_8001DA58(0x1FF) == 0) {
+    if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(StgArgFnR, D_80108410[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
-    if (func_8001DA58(0x1FF) != 0) {
+    if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(StgFn, PS1_P(u32, D_801083D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
@@ -129,7 +129,7 @@ void func_801004BC(StgRec *arg0) {
     }
 }
 
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001DDE4(s32 arg0);
 void func_8001E20C(s32);
 
@@ -147,7 +147,7 @@ void func_80100510(StgRec *arg0) {
         arg0->f04++;
         return;
     }
-    if (func_8001DA58(0x21) != 0 && func_8001DA58(0x6A) == 0) {
+    if (Sce_flag_test(0x21) != 0 && Sce_flag_test(0x6A) == 0) {
         func_8001E20C(0);
         func_8001DDE4(0x33);
         arg0->f04++;
@@ -201,7 +201,7 @@ void func_8001EB98(u8 *);
 extern u8 D_801087F0[];
 
 s32 func_801007B4(StgRec *unused) { /* called through D_80108410 with the controller block D_800989F8; unused */
-    if (((func_8001DA58(0x21) == 0) || (func_8001DA58(0x6A) != 0) || (D_800C1B62[0] != 7)) && (func_8001DA58(0x238) == 0)) {
+    if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
         func_8001EB98(D_801087F0);
     }
     func_8001DA8C(0x1FF);
@@ -677,7 +677,7 @@ void func_801015AC(StgRec *arg0) {
     s32 a = func_80048C60((s16 *)&arg0->f38);
     s32 b = func_80048C60(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -730,7 +730,7 @@ void func_80101740(StgRec *arg0) {
     s32 temp_s0;
 
     temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    if ((temp_s0 == func_80048C60(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
         arg0->f08 = (u8) (arg0->f08 + 1);
     }

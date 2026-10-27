@@ -189,7 +189,7 @@ void func_8001B314(void);
 void func_8001D648(u32);
 void func_8001D854(u8);
 s32 func_8001D878(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 s32 func_8001DE84(void);
 void func_8001DEE4(void);

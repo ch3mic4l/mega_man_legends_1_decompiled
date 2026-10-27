@@ -12,16 +12,16 @@
  *     is 0: text 0x61; else the signed byte +0x44E at most 0: text 0x60; else the byte +0x44F zero: func_8005C218(slot + 0x80) (the sum, not narrowed), text 0x5E, byte +0x44F = 1 and byte +0x170 =
  *     byte +0x172 (read again, after the calls); else text 0x5F, +0x44F = 0, +0x170 = 0; then byte +1 + 3; 2: func_8001A008(0x83, 1, 0), func_80053A30(), func_80063F28(-1), Cd_enqueue_6(0x16), byte
  *     +1 + 4; any other low byte: nothing. In every case then func_800602A4(state, 1).
- *   - 3: D_80098B2D (a byte) is stored in byte +4 and +5, and +5 is stored again as the value + 1 when it is not 0; with byte +4 below 0xD func_8001DA58(byte +5 + 0x4C0) is asked, nonzero: the effect
+ *   - 3: D_80098B2D (a byte) is stored in byte +4 and +5, and +5 is stored again as the value + 1 when it is not 0; with byte +4 below 0xD Sce_flag_test(byte +5 + 0x4C0) is asked, nonzero: the effect
  *     Screen_fx_start(1, (byte +4 (read after the call) + 9) | 0x20000), then when the signed player byte +0x172 equals byte +5 Screen_fx_start(0, 0x2001C) else func_80063F28(0), then func_80061840(state,
  *     byte +5); zero (or +4 at least 0xD): byte +5 = 0, Screen_fx_start(1, 0x20016), func_80063F28(0), func_80061840(state, -1). Then D_80098B30 (read after) bit 18: func_80060248(state). Then D_80098A58
- *     (read after) bit 30: byte +4 equal to 0xD: func_8001A008(0x82, 1, 0), byte +1 + 2; else func_8001DA58(byte +5 + 0x4C0): nonzero: func_8001A008(0x82, 1, 0), the text 0xE4 + byte +4 (read after the
+ *     (read after) bit 30: byte +4 equal to 0xD: func_8001A008(0x82, 1, 0), byte +1 + 2; else Sce_flag_test(byte +5 + 0x4C0): nonzero: func_8001A008(0x82, 1, 0), the text 0xE4 + byte +4 (read after the
  *     call) in slot 0, byte +1 + 1; zero: func_8001A008(0x83, 1, 0). Bit 30 clear: pad (read at entry) & 0x1008: func_8001A008(0x83, 1, 0), byte +1 + 2; else func_80060EC0(state). Then
  *     func_800602A4(state, 1).
  *   - 4: D_80098A58 bit 27 clear: byte +1 = 3, byte +2 = 0. 5: the same with byte +1 = 1. Then func_800602A4(state, 1).
  *   - 6: Cd_is_busy() zero: the word at the state = 0.
  *
- * The callees are recording doubles (wraps.h, all through the generic hook, func_8001DA58 and Cd_is_busy answer from the case): each call logs its kind and arguments and the bytes of every window as they
+ * The callees are recording doubles (wraps.h, all through the generic hook, Sce_flag_test and Cd_is_busy answer from the case): each call logs its kind and arguments and the bytes of every window as they
  * are at the call, then WRITES: a scripted write of the case (after the n-th call) and a pseudo-random one (also on and off per case) into the state bytes (+1, +4, +5 and the tail +0x10 .. +0x37),
  * the flag words, the pad and the player bytes, so that an early read of any of them is seen (the model replays the same writes). The scratchpad is filled with a pattern before the snapshot and
  * compared with RAM after every run (sf_diff, with a stray-byte control in each), and a control runs the C with a double that writes one scratchpad byte: the compare must fail at that byte.
@@ -33,7 +33,7 @@
  *     func_80061A2C / func_80061C50 / func_80062118 draw;
  *   - func_80060EC0 (C, FTG_D: the hook replaces it in this test): the pad halfword D_800C0C2A and the record's byte +0 (writes +0 .. +3);
  *   - func_80061840 (C, FTG_D: the hook replaces it in this test): Player_work + 8 * slot + 0x4F4 .. 0x4F8 and two static tables (D_8008DB08, D_8008D7E8), the slot argument; it writes record bytes +0x11 .. +0x36 and reads back only those;
- *   - func_80063F28, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, func_8001A008, func_8001DA58, func_8005382C, func_80053A30, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
+ *   - func_80063F28, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, func_8001A008, Sce_flag_test, func_8005382C, func_80053A30, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
  *     the message windows: state this caller never writes. func_8005C218: its argument only (it stores the byte D_80098830).
  * So the windows are the record through +0x37 (every byte the three asm routines and func_80060248 touch), the player bytes +0x170 .. +0x172 and +0x44E, +0x44F (the ones the caller reads and writes),
  * the flag words D_80098A58 / D_80098B30 / D_80098B2D and the pad; and every call also sweeps all other RAM and the scratchpad against the entry image (out_find: a byte outside the windows that
@@ -87,7 +87,7 @@ static const struct {
 #define NWIN (sizeof(WIN) / sizeof(WIN[0]))
 #define SNAPSZ (0x38 + 0x10 * 4 + 0x30) /* the sum of the window lengths (checked at the start of the test) */
 
-#define EV_DA58 0x1000 /* func_8001DA58 has its own hook: its event kind */
+#define EV_DA58 0x1000 /* Sce_flag_test has its own hook: its event kind */
 
 typedef struct {
     int kind;
@@ -113,7 +113,7 @@ typedef struct {
     u8 b2d;
     u16 pad;
     u8 p170, p172, p44e, p44f;
-    s32 busy, q[2]; /* Cd_is_busy's answer; func_8001DA58's answers in call order */
+    s32 busy, q[2]; /* Cd_is_busy's answer; Sce_flag_test's answers in call order */
     u32 pseed;
     int pert; /* the pseudo-random writes after each call */
     Scr sc[3];
@@ -972,7 +972,7 @@ void functest_func_80060618(void) {
     }
     sf_snapshot();
     ft_gen_hook = h_gen;
-    ft_hook_func_8001DA58 = h_da58;
+    ft_hook_Sce_flag_test = h_da58;
 
     /* (1) the literal rows against the model, and C == model on each */
     for (i = 0; i < nrows; i++) {
@@ -1076,7 +1076,7 @@ void functest_func_80060618(void) {
         FT_CHECK(c_seen[i] > (i < 7 ? 300u : 40u));
     }
     ft_gen_hook = NULL;
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
 }

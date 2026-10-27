@@ -27,7 +27,7 @@ A 15-min farm permuter run (job `mn3uwybd`) from the form below reached score 0.
 against swfix21's 14-line form, measured in place:
 - The match: `s32 mask;` declared last, then `flag = Sce_flag; flag += n >> 3; mask = 0x80; v = mask >> (n & 7); *flag |= v;`, with
   `n - 0x500` written inline in the two range tests (no `v = n - 0x500`).
-- The permuter's other changes are not needed: a copy of `sum`, a stray `;`, and `func_8001DA58` declared `volatile unsigned int`.
+- The permuter's other changes are not needed: a copy of `sum`, a stray `;`, and `Sce_flag_test` declared `volatile unsigned int`.
 - Every form that writes 0x80 as a literal stays at **14 lines (score 425), 576 B against 580**, whatever the shape: `mask = 0x80 >> (n & 7)`,
   `bit = n & 7; mask = 0x80 >> bit`, `*flag |= 0x80 >> (n & 7)`, the `u32 v` form, `*flag = *flag | mask`.
 - The best honest form found earlier this task, `v = 0x80 >> (n & 7); *flag |= v;` with `v` still reused for `n - 0x500`, is 14 lines but

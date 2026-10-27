@@ -130,14 +130,14 @@ void func_80048704(u8 *rec) {
         rec[5] = rec[5] + 1;  /* PS1-layout */
         break;
     case 2:
-        if (func_8001DA58(0x7B2) == 0) {
+        if (Sce_flag_test(0x7B2) == 0) {
             pl->f09 = pl->f09 + 1;
             rec[0xA] = 0;  /* PS1-layout */
             rec[5] = rec[5] + 1;  /* PS1-layout */
         }
         break;
     case 5:
-        if (func_8001DA58(0x7B2) == 0) {
+        if (Sce_flag_test(0x7B2) == 0) {
             D_800C356C[0] = 1;
             D_800C3571[0] = 0xA;
             *(u8 *)(D_800C356C + 4) = 2; /* PS1-layout: request byte +0x18 */
@@ -150,7 +150,7 @@ void func_80048704(u8 *rec) {
         }
         break;
     case 7:
-        if (func_8001DA58(0x7B2) == 0) {
+        if (Sce_flag_test(0x7B2) == 0) {
             D_800C356C[0] = 3;
             rec[5] = rec[5] + 1;  /* PS1-layout */
         }
@@ -181,7 +181,7 @@ void func_80048704(u8 *rec) {
         func_8001DA8C(0x7B1);
         break;
     case 10:
-        if (func_8001DA58(0x7B2) == 0) {
+        if (Sce_flag_test(0x7B2) == 0) {
             pl->f09 = pl->f09 + 1;
             rec[5] = rec[5] + 1;  /* PS1-layout */
         }
@@ -196,7 +196,7 @@ void func_80048704(u8 *rec) {
         rec[5] = rec[5] + 1;  /* PS1-layout */
         break;
     case 13:
-        if (func_8001DA58(0x7B2) == 0) {
+        if (Sce_flag_test(0x7B2) == 0) {
             func_8001DCD0(0x7B0);
             func_8001DA8C(0x7B3);
             rec[5] = 0;  /* PS1-layout */
@@ -3492,7 +3492,7 @@ u16 func_80050C2C(u8 *rec) {
         }
         break;
     case 0x10:
-        if (*(s8 *)(rec + 0x74) == 0 && func_8001DA58(0x60F) != 0) {
+        if (*(s8 *)(rec + 0x74) == 0 && Sce_flag_test(0x60F) != 0) {
             *(u16 *)(rec + 0x14) += 8;
             *(s32 *)(rec + 0x1C) += 0x80000;
         }
@@ -3541,10 +3541,10 @@ u16 func_80050C2C(u8 *rec) {
             if ((par & 0xFF) == 0) {
                 func_80063BC8(0, 0, 0, 6);
             } else if (Game_stage[0] == 0xE) {
-                if (func_8001DA58(0x1E) == 0) {
+                if (Sce_flag_test(0x1E) == 0) {
                     func_8001DA8C(0x608);
                 }
-            } else if (func_8001DA58(0x27) == 0) {
+            } else if (Sce_flag_test(0x27) == 0) {
                 func_8001DA8C(0x605);
             }
         }
@@ -3552,17 +3552,17 @@ u16 func_80050C2C(u8 *rec) {
     case 0x52:
         if (func_80051970(gate) != 0) {
             if ((par & 0xFF) == 0) {
-                if (func_8001DA58(0x44) == 0) {
+                if (Sce_flag_test(0x44) == 0) {
                     func_80063BC8(0, 0, 0, 0xC);
                 }
-            } else if (func_8001DA58(0x49) == 0) {
+            } else if (Sce_flag_test(0x49) == 0) {
                 func_80063BC8(0, 0, 0, 0x11);
             }
         }
         break;
     case 0x53:
         if (func_80051970(gate) != 0 && (par & 0xFF) == 0) {
-            if (func_8001DA58(0x56) == 0) {
+            if (Sce_flag_test(0x56) == 0) {
                 D_800C1C8A[0] |= 0x40;
             } else {
                 func_80063BC8(0, 0, 0, 1);
@@ -3771,15 +3771,15 @@ void func_80063BC8(s32 a0, s32 a1, s32 a2, s32 a3);
 /* The check of a trigger entry: 1 unless neither flag 0x7E0 nor the one 0x7E0 plus the entry's low five bits is set (then 0); with neither of
  * 0x7C0 and 0x7C0 plus those bits set, it also posts the entry's halfword at +4 through func_80063BC8. */
 s32 func_800519E4(Stg_ent *ent) {
-    if (func_8001DA58(0x7E0) == 0) {
-        if (func_8001DA58((ent->flags & 0x1F) | 0x7E0) == 0) {
+    if (Sce_flag_test(0x7E0) == 0) {
+        if (Sce_flag_test((ent->flags & 0x1F) | 0x7E0) == 0) {
             return 0;
         }
     }
-    if (func_8001DA58(0x7C0) != 0) {
+    if (Sce_flag_test(0x7C0) != 0) {
         return 1;
     }
-    if (func_8001DA58((ent->flags & 0x1F) | 0x7C0) != 0) {
+    if (Sce_flag_test((ent->flags & 0x1F) | 0x7C0) != 0) {
         return 1;
     }
     func_80063BC8(0, 0, 0, ent->h4);
@@ -3801,20 +3801,20 @@ s32 func_80051A78(Stg_ent *ent) {
         if (D_800C1B62[0] != 0) {
             return 0;
         }
-        if (func_8001DA58(0x2C) == 0) {
+        if (Sce_flag_test(0x2C) == 0) {
             return 0;
         }
         func_8001DDE4(0x1B);
         return 1;
     case 2:
-        if (func_8001DA58(0x28) != 0) {
+        if (Sce_flag_test(0x28) != 0) {
             return 0;
         }
         func_8001DA8C(0x28);
         func_8001DDE4(0x18);
         return 1;
     case 3:
-        if (func_8001DA58(0x29) != 0) {
+        if (Sce_flag_test(0x29) != 0) {
             return 0;
         }
         func_8001DA8C(0x29);
@@ -5494,7 +5494,7 @@ s32 Moji_cmd_9B_sce_flag_clear(MojiSlot *slot) {
 s32 Moji_cmd_9C_sce_flag_branch(MojiSlot *slot) {
     u8 sel;
     u32 text;
-    if (func_8001DA58((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1))) != 0) {
+    if (Sce_flag_test((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1))) != 0) {
         sel = PS1_P(u8, slot->w6C)[3];
     } else {
         sel = PS1_P(u8, slot->w6C)[4];
@@ -6337,7 +6337,7 @@ extern u16 D_8008FD3C[]; /* per index: a price */
  * (when the flag 0x2EE is clear) tries to pay that price with func_8004327C; D_80098B6C is 1 when it paid, else 0. Steps the script two bytes. */
 s32 func_8005721C(MojiSlot *slot) {
     D_80098930 = D_800BE2F8[D_8009899C + slot->b71] + PS1_P(u8, slot->w6C)[1];
-    if (func_8001DA58(0x2EE) == 0 && func_8004327C(-D_8008FD3C[D_80098930]) != 0) {
+    if (Sce_flag_test(0x2EE) == 0 && func_8004327C(-D_8008FD3C[D_80098930]) != 0) {
         D_80098B6C = 1;
     } else {
         D_80098B6C = 0;
@@ -6352,7 +6352,7 @@ s32 func_800572C8(MojiSlot *slot) {
     s32 max;
     s32 count;
 
-    if (func_8001DA58(0x2EE) != 0) {
+    if (Sce_flag_test(0x2EE) != 0) {
         Game_zenny_add(D_8008FD3C[D_80098930] >> 2, 0, 0);
         func_8001DCD0(D_80098930 | 0x500);
         func_80061320();
@@ -6437,7 +6437,7 @@ extern u16 D_8008FD7C[]; /* the second price table (D_80098850 set) */
 /* A MojiDrawFn: writes the price of the answer D_800BE2F8[D_8009899C + the signed index b73 - 1] into the number field at the draw position + 1, from the table D_8008FD3C (D_8008FD7C when D_80098850 is
  * set); with the flag 0x2EE the price is a quarter. Steps the draw position. The index may reach D_800BE2F7, the byte before the answer list, hence the signed byte. */
 void func_80057574(MojiSlot *slot) {
-    if (func_8001DA58(0x2EE) != 0) {
+    if (Sce_flag_test(0x2EE) != 0) {
         if (D_80098850 == 0) {
             Moji_write_number(0, D_8008FD3C[D_800BE2F8[D_8009899C + (s8)slot->b73 - 1]] >> 2, slot->draw + 1);
         } else {
@@ -6995,11 +6995,11 @@ s32 Moji_cmd_D8_layer(MojiSlot *slot) {
 extern u32 D_8008BAA4[]; /* per flag number: the PS1 address of a text */
 extern u32 D_8008CE58[]; /* [0]: the text taken when the flag is not set (unsized: the original reaches it with lui/lw, not $gp) */
 
-/* A MojiCmdFn of opcode 0xDA (index 0xDA of the command table D_8008A91C): [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (func_8001DA58) to the
+/* A MojiCmdFn of opcode 0xDA (index 0xDA of the command table D_8008A91C): [cmd, flag low, flag high, ...]. Pushes the parse position + 3 on the slot's second stack (index hC0) and jumps: when the scene flag the two bytes name is set (Sce_flag_test) to the
  * entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. Returns 1. Runs from the message engine; the draw-side twin is Moji_draw_DA_call_if_flag. The flag number is read from the two bytes twice, as the original does. */
 s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 3;
-    if (func_8001DA58(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF) != 0) {
+    if (Sce_flag_test(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF) != 0) {
         slot->w6C = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF];
     } else {
         slot->w6C = D_8008CE58[0];
@@ -7008,10 +7008,10 @@ s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
 }
 
 /* A MojiDrawFn of opcode 0xDA (the slot 0x8008AE2C of the draw table D_8008AAC4: (0x8008AE2C - 0x8008AAC4) / 4), the draw twin of Moji_cmd_DA_call_if_flag: pushes the draw position + 3 on the slot's stack (index hBE) and jumps: when the scene flag the two
- * bytes name is set (func_8001DA58) to the entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. */
+ * bytes name is set (Sce_flag_test) to the entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. */
 void Moji_draw_DA_call_if_flag(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 3;
-    if (func_8001DA58(Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF) != 0) {
+    if (Sce_flag_test(Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF) != 0) {
         slot->draw = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF];
     } else {
         slot->draw = D_8008CE58[0];
@@ -7425,7 +7425,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_800598C8);
 extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
 extern u8 D_800C1B76[], D_800C1B77[];
 
-/* Builds the byte list D_800BE2F8 of the entries a menu page offers: 0, 1, 2, 3 for the flags 0x23D..0x240 (func_8001DA58) while the words D_800C1B38 / 3C / 40 / 44 are not
+/* Builds the byte list D_800BE2F8 of the entries a menu page offers: 0, 1, 2, 3 for the flags 0x23D..0x240 (Sce_flag_test) while the words D_800C1B38 / 3C / 40 / 44 are not
  * 500 / 200 / 250 / 200, then 5 when D_800C1B76 * 150 differs from D_800C1B48 and 4 when D_800C1B77 * 180 differs from D_800C1B4C, and 6 last. Then (PS1-layout, arg0 the menu record) the
  * record's cursor +0xC2 is the count of the table list +0x6C (its byte 1) plus 6 less the entries found, its +0x3C / +0x3E / +0x72 are cleared and +0x48 / +0x6C become the table +0x44 entry
  * picked by that cursor (a halfword offset from the table). Returns 1. */
@@ -7435,19 +7435,19 @@ s32 func_80059B44(u8 *arg0) {
     u32 tab;
     u32 ent;
 
-    if (func_8001DA58(0x23D) != 0 && D_800C1B38[0] != 0x1F4) {
+    if (Sce_flag_test(0x23D) != 0 && D_800C1B38[0] != 0x1F4) {
         D_800BE2F8[0] = 0;
         n = 1;
     }
-    if (func_8001DA58(0x23E) != 0 && D_800C1B3C[0] != 0xC8) {
+    if (Sce_flag_test(0x23E) != 0 && D_800C1B3C[0] != 0xC8) {
         D_800BE2F8[n] = 1;
         n++;
     }
-    if (func_8001DA58(0x23F) != 0 && D_800C1B40[0] != 0xFA) {
+    if (Sce_flag_test(0x23F) != 0 && D_800C1B40[0] != 0xFA) {
         D_800BE2F8[n] = 2;
         n++;
     }
-    if (func_8001DA58(0x240) != 0 && D_800C1B44[0] != 0xC8) {
+    if (Sce_flag_test(0x240) != 0 && D_800C1B44[0] != 0xC8) {
         D_800BE2F8[n] = 3;
         n++;
     }

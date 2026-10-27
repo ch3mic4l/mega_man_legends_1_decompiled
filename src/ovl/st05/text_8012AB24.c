@@ -947,7 +947,7 @@ void func_8012AB24(StgRec *arg0) {
         }
         break;
     case 13:
-        if (func_8001DA58(0x671) != 0 || func_8001DA58(0x672) != 0) {
+        if (Sce_flag_test(0x671) != 0 || Sce_flag_test(0x672) != 0) {
             a3_2 = 0x40;
         } else {
             a3_2 = 0x3F;
@@ -995,15 +995,15 @@ extern s8 D_800C1B88;
  * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
  * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
 s32 func_8012AFA0(void) {
-    if (func_8001DA58(0x671) == 0) {
+    if (Sce_flag_test(0x671) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x672) == 0) {
+    if (Sce_flag_test(0x672) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x575) == 0 || func_8001DA58(0x576) == 0) {
+    if (Sce_flag_test(0x575) == 0 || Sce_flag_test(0x576) == 0) {
         /* one call per arm (cc1 cross-jumps them): an argument local would live across the flag tests in s0 */
-        if (func_8001DA58(0x575) == 0 && func_8001DA58(0x576) == 0) {
+        if (Sce_flag_test(0x575) == 0 && Sce_flag_test(0x576) == 0) {
             func_8001E3F0(5);
         } else {
             func_8001E3F0(4);

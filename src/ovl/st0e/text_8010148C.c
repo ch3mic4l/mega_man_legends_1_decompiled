@@ -301,7 +301,7 @@ void func_80101D00(StgRec *arg0) {
 }
 
 s32 func_80101D20(StgRec *obj) {
-    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+    if (Sce_flag_test(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
     if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
@@ -465,7 +465,7 @@ void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2) {
         arg0->f08 = 2;
         return;
     }
-    if (func_8001DA58(0x60C) != 0) {
+    if (Sce_flag_test(0x60C) != 0) {
         if (arg0->f09 == 0) {
             func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
             arg0->f46 = arg0->f46 + arg0->f4E;
@@ -2817,7 +2817,7 @@ void func_801079BC(StgRec *arg0) {
     u8 *temp_s2;
 
     temp_s4 = (u8 *)arg0 + 0xCC; /* PS1-layout: the sub-record at +0xCC */
-    if (func_8001DA58(0x60F) != 0) {
+    if (Sce_flag_test(0x60F) != 0) {
         *(u16 *)&arg0->f54 = (u16)((*(u16 *)&arg0->f54 + 0x1E) & 0xFFF);
     }
     temp_s0 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout: a MATRIX over ... (f8C .. fA8) */
@@ -3356,15 +3356,15 @@ void func_80108E00(StgRec *arg0) {
     }
     switch (arg0->state) {
     case 0:
-        if (func_8001DA58(0x609) == 0) {
+        if (Sce_flag_test(0x609) == 0) {
             func_8001DA8C(0x609);
             blk[0x10] = 0xB; /* PS1-layout */
             arg0->state = 1;
-        } else if (func_8001DA58(0x60A) == 0) {
+        } else if (Sce_flag_test(0x60A) == 0) {
             func_8001DA8C(0x60A);
             blk[0x10] = 0xC; /* PS1-layout */
             arg0->state = 1;
-        } else if (func_8001DA58(0x60B) == 0) {
+        } else if (Sce_flag_test(0x60B) == 0) {
             func_8001DA8C(0x60B);
             blk[0x10] = 0xD; /* PS1-layout */
             arg0->state = 1;

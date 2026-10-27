@@ -29,7 +29,7 @@ extern s32 D_80104A28;
 extern s32 D_80104A2C;
 void func_8010005C(void);
 void func_80100210(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 typedef void StgArgFn(s32 *);
 typedef s32 StgArgFnR(s32 *);
 extern s32 D_800989F8;
@@ -372,7 +372,7 @@ s32 func_801045C0(void) {
     s32 ret;
 
     ret = 0x23;
-    if (func_8001DA58(0x222U) == 0) {
+    if (Sce_flag_test(0x222U) == 0) {
         func_8001DA8C(0x222U);
         return 0x22;
     }
@@ -380,13 +380,13 @@ s32 func_801045C0(void) {
     if ((func_80104798() & 0xFF) == 0) {
         return 0x23;
     }
-    if (func_8001DA58(0x207U) != 0) {
-        if (func_8001DA58(0x223U) != 0) {
+    if (Sce_flag_test(0x207U) != 0) {
+        if (Sce_flag_test(0x223U) != 0) {
             return 0x24;
         }
     } else {
-        if (func_8001DA58(0x206U) != 0) {
-            if (func_8001DA58(0x205U) == 0) {
+        if (Sce_flag_test(0x206U) != 0) {
+            if (Sce_flag_test(0x205U) == 0) {
                 ret = 3;
                 func_8001DA8C(0x24BU);
             } else {
@@ -396,7 +396,7 @@ s32 func_801045C0(void) {
             func_8001DA8C(0x223U);
             return ret;
         }
-        if (func_8001DA58(0x204U) != 0) {
+        if (Sce_flag_test(0x204U) != 0) {
             return 2;
         }
         func_8001DA8C(0x204U);
@@ -408,12 +408,12 @@ s32 func_801045C0(void) {
     if ((func_801047D8() & 0xFF) == 0) {
         return 0x23;
     }
-    if (func_8001DA58(0x211U) != 0) {
-        if (func_8001DA58(0x223U) != 0) {
+    if (Sce_flag_test(0x211U) != 0) {
+        if (Sce_flag_test(0x223U) != 0) {
             return 0xB;
         }
     } else {
-        if (func_8001DA58(0x545U) != 0) {
+        if (Sce_flag_test(0x545U) != 0) {
             func_8001DCD0(0x20AU);
             func_8001DCD0(0x20BU);
             func_8001DCD0(0x20CU);
@@ -430,8 +430,8 @@ s32 func_801045C0(void) {
         func_8001DA8C(0x209U);
         return 6;
     }
-    if (func_8001DA58(0x214U) != 0) {
-        if (func_8001DA58(0x223U) != 0) {
+    if (Sce_flag_test(0x214U) != 0) {
+        if (Sce_flag_test(0x223U) != 0) {
             ret = 0xB;
         }
     }
@@ -441,14 +441,14 @@ s32 func_801045C0(void) {
 s32 func_8003B2D4(s32 arg0, s32 arg1);
 
 s32 func_80104798(void) {
-    if (func_8001DA58(0x1E) != 0) {
+    if (Sce_flag_test(0x1E) != 0) {
         return func_8003B2D4(6, 0x120) == 3;
     }
     return 0;
 }
 
 s32 func_801047D8(void) {
-    if (func_8001DA58(0x27) != 0) {
+    if (Sce_flag_test(0x27) != 0) {
         return func_8003B2D4(5, 0x26) == 3;
     }
     return 0;

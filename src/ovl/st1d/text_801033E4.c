@@ -1309,7 +1309,7 @@ void func_80105B98(StgRec *arg0) {
     case 2:
         arg0->f328 |= 0x20;
         if (arg0->f03 & 0x20) {
-            var_v0 = func_8001DA58((u32)(u16)arg0->f362);
+            var_v0 = Sce_flag_test((u32)(u16)arg0->f362);
             goto block_15;
         }
         if ((u32)arg0->f80 > 0x31FFFFU) {

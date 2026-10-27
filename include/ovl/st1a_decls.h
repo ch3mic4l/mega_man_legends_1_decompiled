@@ -503,7 +503,7 @@ s32 func_8001A050(s32, StgPos *);
 void func_8001D854(u8);
 s32 func_8001D878(void);
 void func_8001D974(void);
-s32 func_8001DA58(u32 n);
+s32 Sce_flag_test(u32 n);
 void func_8001DCD0(u32 arg0);
 s32 func_8001DE84(void);
 void func_8001DF10(void *);

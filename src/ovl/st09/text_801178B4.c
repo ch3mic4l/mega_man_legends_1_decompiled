@@ -436,7 +436,7 @@ void func_80117E6C(StgRec *arg0) {
 
     if (e->id != -1) {
         do {
-            if (func_8001DA58(e->flag) == 0) {
+            if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
                     u8 *o = func_80031418();
@@ -547,10 +547,10 @@ void func_80118308(ObjHdr *h) {
         obj->f00 &= 0xFD;
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
     }
-    if (func_8001DA58(0x606) != 0 && obj->f0D == 0x17) {
+    if (Sce_flag_test(0x606) != 0 && obj->f0D == 0x17) {
         obj->f00 &= 0xFD;
     }
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = 0x100;
         edge.vy = 0;
         edge.vz = 0;
@@ -666,8 +666,8 @@ void func_80118878(StgRec *door) {
 }
 
 void func_8011893C(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
             u8 n;
             s32 rot;
 
@@ -927,7 +927,7 @@ void func_80119074(ObjHdr *h) {
         return;
     }
     PS1_FN(StgFn, D_8011E5CC[obj->f08])(obj);
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = 0x100;
         edge.vy = 0;
         edge.vz = 0;
@@ -1008,7 +1008,7 @@ void func_80119390(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80119D6C (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         arg0->f08 = 2;
         arg0->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -1038,8 +1038,8 @@ void func_80119404(StgRec *door) {
 }
 
 void func_801194C8(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
             u8 n;
             s32 rot;
 
@@ -1208,7 +1208,7 @@ void func_80119A5C(ObjHdr *h) {
         return;
     }
     PS1_FN(StgFn, D_8011E914[obj->f08])(obj);
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
         edge.vz = 0;
@@ -1289,7 +1289,7 @@ void func_80119D6C(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80119390 (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         arg0->f08 = 2;
         arg0->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -1319,8 +1319,8 @@ void func_80119DE0(StgRec *door) {
 }
 
 void func_80119EA4(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
             u8 n;
             s32 rot;
 

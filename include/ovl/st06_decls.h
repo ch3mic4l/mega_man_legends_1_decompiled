@@ -380,7 +380,7 @@ void func_8001B314(void);
 void func_8001D854(u8);
 s32 func_8001D878(void);
 void func_8001D974(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void func_8001DCD0(u32);
 s32 func_8001DE84(void);

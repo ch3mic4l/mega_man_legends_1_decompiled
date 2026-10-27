@@ -353,6 +353,7 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80012298` | `Pads_update` | func | behaviour: `Pad_update` on both pad records; `Logo_pads_update` is the same code |
 | `0x800122D0` | `Pad_double_tap_update` | func | behaviour: runs `Pad_double_tap_button` for the masks 0x10, 0x40, 0x80, 0x20, 0x400, 0x800 as slots 0..5 |
 | `0x80012350` | `Pad_double_tap_button` | func | behaviour: first press starts a frame count, a second press within 6 frames sets the button's bit in `held` for a frame (state 0 / 1 / 2) |
+| `0x8001DA58` | `Sce_flag_test` | func | name: TCRF's published source excerpts (the name the project already used in `CLAUDE.md`); behaviour: returns whether scene flag `n` is set (bit `0x80 >> (n & 7)` of `Sce_flag[n >> 3]`); renamed with every consumer by `tools/rename.py` (m7-names3) |
 | `0x800BE378` | `Sce_flag` | data | behaviour: the 0x100-byte scene flag area (the 64 words `func_8001D8C0` clears; the bit n is `0x80 >> (n & 7)` of byte `n >> 3`, tested by `func_8001DA58`, set by `func_8001DA8C`); CLAUDE.md lists the name as a key fact |
 
 ### The memory-card layer and the save image (m7-names2, 2026-10-13)

@@ -103,17 +103,17 @@ void Stg_entry_setup(void) {
     pl = (PL_WORK *)D_800B51B0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
-    if (func_8001DA58(0x21B) == 0 && func_8001DA58(0x21A) != 0 && D_800C1B72 >= 0xB) {
+    if (Sce_flag_test(0x21B) == 0 && Sce_flag_test(0x21A) != 0 && D_800C1B72 >= 0xB) {
         func_8001DA8C(0x21B);
     }
-    if (func_8001DA58(0x218) == 0 && func_8001DA58(0x217) != 0 && D_800C1B72 >= 0xB) {
+    if (Sce_flag_test(0x218) == 0 && Sce_flag_test(0x217) != 0 && D_800C1B72 >= 0xB) {
         func_8001DA8C(0x218);
     }
     if (D_800C1B61[0] == 0) {
-        if (func_8001DA58(0x21B) != 0) {
+        if (Sce_flag_test(0x21B) != 0) {
             D_8010F5D4 = D_8010F604;
             func_8003AC9C(func_80048C60(D_8010F90C), 0x180300);
-        } else if (func_8001DA58(0x218) != 0) {
+        } else if (Sce_flag_test(0x218) != 0) {
             D_8010F5D4 = D_8010F5EC;
             func_8003AC9C(func_80048C60(D_8010F90C), 0x180200);
         }
@@ -149,10 +149,10 @@ typedef s32 TitleFnR(TitleCtl *); /* the handlers of D_8010FA44 return a value (
 /* The title-style screen dispatch (the family of st03 func_8010089C): when the scene flag 0x1FF is clear, the handler D_8010FA44[stage] runs on the title controller;
  * when it is set, the handler at index stage of the row D_8010FA04[sub-stage] does. */
 void func_801006FC(void) {
-    if (func_8001DA58(0x1FF) == 0) {
+    if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(TitleFnR, D_8010FA44[D_800C1B61[0]])(D_800989F8);
     }
-    if (func_8001DA58(0x1FF) != 0) {
+    if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(TitleFn, PS1_P(u32, D_8010FA04[D_800C1B62[0]])[D_800C1B61[0]])(D_800989F8);
     }
 }
@@ -167,7 +167,7 @@ void func_8010079C(TitleCtl *h) {
 
     if (arg0->f04 == 0) {
         func_8001DF10(D_8011004C);
-        if (func_8001DA58(0x48U) == 0) {
+        if (Sce_flag_test(0x48U) == 0) {
             func_8001DDE4(0x63);
             func_8001DA8C(0x48U);
         } else {
@@ -268,7 +268,7 @@ void func_8001EB98(u8 *);
 extern u8 D_801149C0[];
 
 s32 func_80100ADC(TitleCtl *h) {
-    if ((*(u8 *)&D_800989FC == 0) && (func_8001DA58(0x21BU) != 0) && (func_8001DA58(0x229U) == 0)) {
+    if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x229U) == 0)) {
         func_8001EB98(D_801149C0);
     }
     func_8001DA8C(0x1FFU);
@@ -278,7 +278,7 @@ s32 func_80100ADC(TitleCtl *h) {
 extern u8 D_801100FC[];
 
 s32 func_80100B38(TitleCtl *h) {
-    if (func_8001DA58(0x1EU) != 0) {
+    if (Sce_flag_test(0x1EU) != 0) {
         func_8001EB98(D_801100FC);
         func_8001EB98(D_801100FC + 0x14);
         func_8001EB98(D_801100FC + 0x28);

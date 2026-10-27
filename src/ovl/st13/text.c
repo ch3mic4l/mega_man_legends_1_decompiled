@@ -130,10 +130,10 @@ extern u32 D_80117314[];
 typedef s32 TitleFnR(TitleCtl *);
 
 void func_8010051C(void) {
-    if (func_8001DA58(0x1FF) == 0) {
+    if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(TitleFnR, D_80117354[D_800C1B61[0]])((TitleCtl *)D_800989F8);
     }
-    if (func_8001DA58(0x1FF) != 0) {
+    if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(TitleFn, PS1_P(u32, D_80117314[D_800C1B62[0]])[D_800C1B61[0]])((TitleCtl *)D_800989F8);
     }
 }
@@ -149,7 +149,7 @@ void func_801005BC(TitleCtl *h) {
     switch (v) {
     case 0:
         D_800C1CA4[0] = 0;
-        if (func_8001DA58(0x642) == 0) {
+        if (Sce_flag_test(0x642) == 0) {
             D_800C1CA6 = 0;
             D_800C1CA8 = 0;
             D_800C1CAA = 0;
@@ -158,7 +158,7 @@ void func_801005BC(TitleCtl *h) {
         h->state = (u8)(h->state + 1);
         break;
     case 1:
-        if (func_8001DA58(0x7B0) != 0) {
+        if (Sce_flag_test(0x7B0) != 0) {
             func_8001DDE4(0);
         }
         break;
@@ -168,11 +168,11 @@ void func_801005BC(TitleCtl *h) {
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
 void func_80100664(TitleCtl *h) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
-    if ((h->state == 0) && (func_8001DA58(0x4C) == 0)) {
+    if ((h->state == 0) && (Sce_flag_test(0x4C) == 0)) {
         func_8001E460(3, 1, 0);
         h->state = 0xFF;
     }
@@ -180,13 +180,13 @@ void func_80100664(TitleCtl *h) {
 
 void func_801006DC(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
     switch (arg0->f04) {
     case 0:
-        if (func_8001DA58(0x21) == 0) {
+        if (Sce_flag_test(0x21) == 0) {
             func_8001E460(2, 1, 0);
             arg0->f04 = arg0->f04 + 1;
         } else {
@@ -194,13 +194,13 @@ void func_801006DC(TitleCtl *h) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x4C) != 0) {
+        if (Sce_flag_test(0x4C) != 0) {
             func_8001E460(2, 0, 0);
             arg0->f04 = arg0->f04 + 1;
         }
         break;
     case 2:
-        if (func_8001DA58(0x44) != 0) {
+        if (Sce_flag_test(0x44) != 0) {
             func_8001DDE4(0x38);
             arg0->f04 = arg0->f04 + 1;
         }
@@ -209,7 +209,7 @@ void func_801006DC(TitleCtl *h) {
 }
 
 void func_801007D0(TitleCtl *h) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
@@ -244,8 +244,8 @@ void func_8001EB98(u8 *);
 extern u8 D_8011738C[];
 
 s32 func_801008A8(TitleCtl *h) {
-    if ((((StgRec *)h)->f04 == 0) && (func_8001DA58(0x238) != 0)) {
-        if (func_8001DA58(0x239) != 0) {
+    if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
+        if (Sce_flag_test(0x239) != 0) {
             func_801009C8();
         } else {
             func_8001DA8C(0x239);
@@ -258,7 +258,7 @@ s32 func_801008A8(TitleCtl *h) {
 
 
 s32 func_80100920(TitleCtl *h) {
-    if ((((StgRec *)h)->f04 == 0) && (func_8001DA58(0x239) != 0)) {
+    if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x239) != 0)) {
         func_801009C8();
     }
     func_8001DA8C(0x1FF);
@@ -293,8 +293,8 @@ void func_801009C8(void) {
     s32 base;
     u32 i;
 
-    hi = func_8001DA58(0x23BU);
-    sel = (hi * 2) | func_8001DA58(0x23AU);
+    hi = Sce_flag_test(0x23BU);
+    sel = (hi * 2) | Sce_flag_test(0x23AU);
     /* matching form: each arm takes its own pointer to the timer and the reset tail is written in each arm (one shared pointer or a goto tail moves the registers) */
     switch (sel & 0xFF) {
     case 0: {

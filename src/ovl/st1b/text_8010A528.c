@@ -472,7 +472,7 @@ void func_8010B56C(StgRec *arg0) {
     s32 a = func_80048C60((s16 *)&arg0->f38);
     s32 b = func_80048C60(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -522,7 +522,7 @@ void func_8010B700(StgRec *arg0) {
     s32 temp_s0;
 
     temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    if ((temp_s0 == func_80048C60(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
         arg0->f08 = (u8) (arg0->f08 + 1);
     }
@@ -604,7 +604,7 @@ void func_8010B8E8(StgRec *arg0) {
 }
 
 void func_8010B998(StgRec *arg0) {
-    if (func_8001DA58(0x60DU) != 0) {
+    if (Sce_flag_test(0x60DU) != 0) {
         arg0->f09 = 0;
         arg0->f08 = (u8) (arg0->f08 + 1);
     }
@@ -698,7 +698,7 @@ void func_8010BB34(StgRec *arg0) {
 
 void func_8010BD54(void) {
     if (func_8010BDFC() & 0xFF) {
-        if (func_8001DA58(0x235U) == 0) {
+        if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
             func_8001DA8C(0x7E6U);
@@ -718,13 +718,13 @@ s32 func_8010BDFC(void) {
     if (Game_stage[0] == 0x13) {
         goto ret_zero;
     }
-    if (func_8001DA58(0x214U) != 0) {
+    if (Sce_flag_test(0x214U) != 0) {
         return 0;
     }
-    if (func_8001DA58(0x52U) == 0) {
+    if (Sce_flag_test(0x52U) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x522U) == 0) {
+    if (Sce_flag_test(0x522U) == 0) {
         goto ret_zero;
     }
     if (func_8003B2D4(6, 0xFC) == 3) {
@@ -804,7 +804,7 @@ void func_8010C1FC(StgRec *arg0) {
 }
 
 void func_8010C208(StgRec *arg0) {
-    if (func_8001DA58(0x60CU) != 0) {
+    if (Sce_flag_test(0x60CU) != 0) {
         arg0->f08 = 2;
         arg0->f09 = 0;
     }
@@ -892,7 +892,7 @@ void func_8010C3EC(ObjHdr *h) {
 
     switch (arg0->f08) {
     case 0:
-        if (func_8001DA58(D_80113E5C[arg0->f03]) != 0) {
+        if (Sce_flag_test(D_80113E5C[arg0->f03]) != 0) {
             D_800B526D[0] |= 0x40;
             arg0->f08++;
         }

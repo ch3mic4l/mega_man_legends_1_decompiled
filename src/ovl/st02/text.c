@@ -96,7 +96,7 @@ void func_80100204(void) {
     *p += 1;
 }
 
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001DDE4(s32 arg0);
 void func_80100204(void);
 extern u8 D_80106C28[];
@@ -112,7 +112,7 @@ void func_80100238(void) {
     v = *(u16 *)p;
     if (v != 0xFFFF) {
         do {
-            if (func_8001DA58(v) != 0) {
+            if (Sce_flag_test(v) != 0) {
                 func_8001DDE4(p[2]);
                 return;
             }

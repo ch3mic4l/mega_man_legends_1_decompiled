@@ -529,9 +529,9 @@ void func_80107DB4(void);
 void func_80106B28(void) {
     func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
-        if (func_8001DA58(1) != 0) {
+        if (Sce_flag_test(1) != 0) {
             func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[13]);
-        } else if (func_8001DA58(2) != 0) {
+        } else if (Sce_flag_test(2) != 0) {
             func_8001E4C4((u8 *)&D_801309B4, (u8 *)&D_801309BC[12]);
         }
     }
@@ -551,14 +551,14 @@ typedef s32 TitleFnR(TitleCtl *);
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
 void func_80106C08(void) {
-    if (func_8001DA58(0x1FF) == 0) {
+    if (Sce_flag_test(0x1FF) == 0) {
         if (D_800C1B62[0] != 0xB) {
             PS1_FN(TitleFnR, D_80130970[D_800C1B61[0]])(&D_800989F8);
         } else {
             func_8001DA8C(0x1FF);
         }
     }
-    if (func_8001DA58(0x1FF) != 0) {
+    if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(TitleFn, PS1_P(u32, D_80130930[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
     }
 }
@@ -577,11 +577,11 @@ void func_80106CCC(TitleCtl *h) {
             return;
         }
         if (!(func_80107D68() & 0xFF)) { /* the mask is kept: removing it changes 7 lines and shrinks the function from 364 to 360 bytes */
-            if (func_8001DA58(0x208) != 0) {
+            if (Sce_flag_test(0x208) != 0) {
                 func_8001DDE4(0x50);
-            } else if (func_8001DA58(2) != 0) {
+            } else if (Sce_flag_test(2) != 0) {
                 func_80105C18(2);
-                if (func_8001DA58(1) != 0) {
+                if (Sce_flag_test(1) != 0) {
                     func_80105E2C(1);
                     func_80105E2C(2);
                 } else {
@@ -589,7 +589,7 @@ void func_80106CCC(TitleCtl *h) {
                     h->state = 1;
                     return;
                 }
-            } else if (func_8001DA58(5) == 0) {
+            } else if (Sce_flag_test(5) == 0) {
                 goto no_button; /* the original lays the no-button arm out after the shared state = 0xFF tail; the if/else form puts it first */
             } else {
                 func_80105C18(1);
@@ -603,7 +603,7 @@ void func_80106CCC(TitleCtl *h) {
         h->state = 0xFF;
         return;
     }
-    if ((func_8001DA58(0x641) != 0) || (func_8001DA58(0x642) != 0)) {
+    if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
         func_8001DDE4(5);
         func_8001DA8C(1);
         func_8001E4C4((u8 *)&D_801309B4, D_80130A24);
@@ -647,9 +647,9 @@ void func_80106E38(TitleCtl *c) {
     return;
 s0:
     func_8003AC9C(func_80048C60(D_80130A3C), 0xB0E00);
-    if (func_8001DA58(0x59) != 0) {
+    if (Sce_flag_test(0x59) != 0) {
         c->state = 5;
-    } else if (func_8001DA58(9) != 0) {
+    } else if (Sce_flag_test(9) != 0) {
         c->state = 3;
     } else {
         func_8001DDE4(0xE);
@@ -660,14 +660,14 @@ s0:
     }
     return;
 s1:
-    if (func_8001DA58(0x611) != 0) {
+    if (Sce_flag_test(0x611) != 0) {
         func_8001DDE4(0xE);
         SCENE_STATE_BYTE = 2;
         c->state++;
     }
     return;
 s2:
-    if (func_8001DA58(0x620) != 0) {
+    if (Sce_flag_test(0x620) != 0) {
         func_8001DA8C(0x621);
         func_8001DDE4(6);
         c->state++;
@@ -678,7 +678,7 @@ s3:
     c->state++;
     return;
 s4:
-    if (func_8001DA58(0x660) != 0) {
+    if (Sce_flag_test(0x660) != 0) {
         func_8001DA8C(0x59);
         func_8001DDE4(7);
         c->state++;
@@ -863,7 +863,7 @@ void func_801075B4(TitleCtl *h) {
                 func_80105E2C(0);
             }
         }
-        if ((func_8001DA58(0x209U) != 0) && (func_8001DA58(0x211U) == 0)) {
+        if ((Sce_flag_test(0x209U) != 0) && (Sce_flag_test(0x211U) == 0)) {
             func_80105E2C(5);
             func_80105E2C(6);
         }
@@ -896,7 +896,7 @@ void func_801076E8(TitleCtl *h) {
                 func_80105E2C(0);
             }
         }
-        if ((func_8001DA58(0x209U) != 0) && (func_8001DA58(0x211U) == 0)) {
+        if ((Sce_flag_test(0x209U) != 0) && (Sce_flag_test(0x211U) == 0)) {
             func_80105E2C(5);
             func_80105E2C(6);
         }
@@ -929,7 +929,7 @@ void func_8010781C(TitleCtl *h) {
                 func_80105E2C(0);
             }
         }
-        if ((func_8001DA58(0x209U) != 0) && (func_8001DA58(0x211U) == 0)) {
+        if ((Sce_flag_test(0x209U) != 0) && (Sce_flag_test(0x211U) == 0)) {
             func_80105E2C(5);
             func_80105E2C(6);
         }
@@ -959,7 +959,7 @@ void func_80107950(TitleCtl *h) {
 
     if (arg0[4] == 0) {
         func_80105C18(0x15);
-        if (func_8001DA58(0x234) != 0) {
+        if (Sce_flag_test(0x234) != 0) {
             func_80105E2C(5);
             var_a0 = 7;
         } else {
@@ -990,10 +990,10 @@ s32 func_801079D0(TitleCtl *c) {
 
     switch (c->state) {
     case 0:
-        if (func_8001DA58(0x200) != 0) {
+        if (Sce_flag_test(0x200) != 0) {
             break;
         }
-        if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+        if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
             func_8001EB98(D_8013776C);
             func_8001EB98(D_80137780 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
             func_8001EB98(D_801377D0 + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
@@ -1002,7 +1002,7 @@ s32 func_801079D0(TitleCtl *c) {
             c->state = 0xFE;
             return 1;
         }
-        if (func_8001DA58(0x212) != 0 && func_8001DA58(0x213) == 0) {
+        if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
             r = func_8001EB98(D_8013232C);
             *(u32 *)(r + 0xB8) = PS1_A(func_8001EB98(D_8013232C + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             func_80105C18(0x17);
@@ -1011,15 +1011,15 @@ s32 func_801079D0(TitleCtl *c) {
             c->state = 0xA;
             return 1;
         }
-        if (func_8001DA58(0x209) != 0 && func_8001DA58(0x211) == 0) {
+        if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0) {
             func_8001EB98(D_8013098C);
-            if (func_8001DA58(0x20D) != 0) {
+            if (Sce_flag_test(0x20D) != 0) {
                 func_8001EB98(D_8013098C + 0x14);
             }
             c->state = 0xFF;
             break;
         }
-        if (func_8001DA58(0x246) != 0 && func_8001DA58(0x200) == 0 && D_800C1B62[0] < 0xB) {
+        if (Sce_flag_test(0x246) != 0 && Sce_flag_test(0x200) == 0 && D_800C1B62[0] < 0xB) {
             func_8001DDE4(0x58);
             return 1;
         }
@@ -1028,7 +1028,7 @@ s32 func_801079D0(TitleCtl *c) {
     done:
         return 1;
     case 0xA:
-        if (func_8001DA58(0x679) != 0) {
+        if (Sce_flag_test(0x679) != 0) {
             if (D_80098A58 & 0x08000000) {
                 return 1;
             }
@@ -1047,7 +1047,7 @@ s32 func_801079D0(TitleCtl *c) {
             func_8001DCD0(0x679);
             return 1;
         }
-        if (func_8001DA58(0x213) != 0) {
+        if (Sce_flag_test(0x213) != 0) {
             func_8001DDE4(0x52);
             c->state = 0xFE;
         }
@@ -1094,7 +1094,7 @@ u8 *func_80031734(void);
 s32 func_80107D68(void) {
     u8 *temp_v0;
 
-    if (func_8001DA58(0x200) != 0) {
+    if (Sce_flag_test(0x200) != 0) {
         temp_v0 = func_80031734();
         if (temp_v0 != NULL) {
             temp_v0[0] = 1;

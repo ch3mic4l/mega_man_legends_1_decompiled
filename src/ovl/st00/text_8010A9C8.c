@@ -288,7 +288,7 @@ void func_8010A9C8(StgRec *obj) {
     } else {
         *(u16 *)g &= 0xFFEF;
     }
-    if ((*(u16 *)g & 2) && ((obj->f03 & 0x80) || func_8001DA58((u32)*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
+    if ((*(u16 *)g & 2) && ((obj->f03 & 0x80) || Sce_flag_test((u32)*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
         func_8010C35C(obj);
     }
     if (Game_stage[0] == 0) {
@@ -384,7 +384,7 @@ void func_8010AD08(StgRec *obj) {
         *(u16 *)(g + 8) = 0; /* PS1-layout */
         *(u16 *)(g + 4) = 0xF; /* PS1-layout */
     case 1:
-        if ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
+        if ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) { /* PS1-layout */
             if (*(u32 *)(g + 0x14) & 0xFFFFFF) { /* PS1-layout */
                 goto leave;
             }
@@ -442,7 +442,7 @@ void func_8010AE00(StgRec *obj) {
         count = *(u16 *)(g + 4) - 1; /* PS1-layout */
         *(u16 *)(g + 4) = count; /* PS1-layout */
         if ((s16)count < 0) {
-            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
+            if (obj->f0B >= 4 && ((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0)) { /* PS1-layout */
                 *(u16 *)g |= 1;
             }
             obj->state = 1;
@@ -450,7 +450,7 @@ void func_8010AE00(StgRec *obj) {
         }
         break;
     }
-    if (((obj->f03 & 0x80) || func_8001DA58(*(u16 *)(g + 0x3C)) != 0) && /* PS1-layout */
+    if (((obj->f03 & 0x80) || Sce_flag_test(*(u16 *)(g + 0x3C)) != 0) && /* PS1-layout */
         ((u32)obj->f80 <= 0x1FFFF || (*(u32 *)(g + 0x14) & 0xFFFFFF))) { /* PS1-layout */
         obj->f09 = 4;
         *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;

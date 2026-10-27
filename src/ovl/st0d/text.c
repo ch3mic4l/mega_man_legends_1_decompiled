@@ -35,7 +35,7 @@ void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 
 void func_80017C30(u32);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void func_8001DF10(void *);
 void func_8001E390(s32);
@@ -129,10 +129,10 @@ extern u8 D_8010C778[];
 void func_80100454(StgRec *arg0) {
     if (arg0->f05 == 0) {
         func_8001DF10(&D_8010C778);
-        if (func_8001DA58(0x31U) == 0) {
+        if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
-        if (func_8001DA58(0x32U) == 0) {
+        if (Sce_flag_test(0x32U) == 0) {
             func_8001DA8C(0x7E3U);
         }
         arg0->f05 = (u8) (arg0->f05 + 1);
@@ -150,10 +150,10 @@ void func_801004D8(StgRec *arg0) {
 void func_80100534(StgRec *arg0) {
     if (arg0->f05 == 0) {
         func_8001DF10(&D_8010C778);
-        if (func_8001DA58(0x31U) == 0) {
+        if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
-        if (func_8001DA58(0x32U) == 0) {
+        if (Sce_flag_test(0x32U) == 0) {
             func_8001DA8C(0x7E3U);
         }
         arg0->f05 = (u8) (arg0->f05 + 1);
@@ -173,7 +173,7 @@ void func_801005B8(StgRec *arg0) {
         arg0->f04++;
         break;
     case 1:
-        if (!(D_80098A58 & 0x08000000) && func_8001DA58(0x606) != 0) {
+        if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
             func_80100D54(0xD, 4);
             arg0->f04++;
@@ -185,10 +185,10 @@ void func_801005B8(StgRec *arg0) {
 void func_80100668(StgRec *arg0) {
     if (arg0->f05 == 0) {
         func_8001DF10(&D_8010C778);
-        if (func_8001DA58(0x31U) == 0) {
+        if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
-        if (func_8001DA58(0x32U) == 0) {
+        if (Sce_flag_test(0x32U) == 0) {
             func_8001DA8C(0x7E3U);
         }
         arg0->f05 = (u8) (arg0->f05 + 1);
@@ -196,7 +196,7 @@ void func_80100668(StgRec *arg0) {
 }
 
 void func_801006EC(StgRec *arg0) {
-    if (func_8001DA58(0x11) == 0) {
+    if (Sce_flag_test(0x11) == 0) {
         func_8001DA8C(0x11);
         func_8001DDE4(0x20);
         func_8001E390(0x2EA);
@@ -213,7 +213,7 @@ void func_8010072C(StgRec *arg0) {
         arg0->f04 = 1;
         return;
     case 1:
-        if (func_8001DA58(0x605U) != 0) {
+        if (Sce_flag_test(0x605U) != 0) {
             func_8001DDE4(0x22);
             arg0->f04 = 0xFF;
         }
@@ -225,10 +225,10 @@ extern u8 D_8010C790[];
 void func_801007B0(StgRec *arg0) {
     if (arg0->f05 == 0) {
         func_8001DF10(&D_8010C790);
-        if (func_8001DA58(0x31U) == 0) {
+        if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
-        if (func_8001DA58(0x32U) == 0) {
+        if (Sce_flag_test(0x32U) == 0) {
             func_8001DA8C(0x7E3U);
         }
         arg0->f05 = (u8) (arg0->f05 + 1);
@@ -350,7 +350,7 @@ void func_80100BA4(s32 arg0) {
             r->f1C = (u32)(s32)r->pos.x << 16;
             r->f20 = (u32)(s32)r->pos.y << 16;
             r->f24 = (u32)(s32)r->pos.z << 16;
-            if (func_8001DA58(0x12U) != 0) {
+            if (Sce_flag_test(0x12U) != 0) {
                 r->f0D = 0;
             } else {
                 r->f0D = 1;
@@ -785,7 +785,7 @@ void func_80101644(StgRec *arg0) {
     case 2:
         func_8002EE90(0x56, 0x80);
         arg0->state = 0x80;
-        if (func_8001DA58(0x12) == 0) {
+        if (Sce_flag_test(0x12) == 0) {
             arg0->f0B = 0;
             func_8001DA8C(0x12);
         } else {

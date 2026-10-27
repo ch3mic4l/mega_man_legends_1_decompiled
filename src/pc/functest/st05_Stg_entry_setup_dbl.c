@@ -5,7 +5,7 @@
  * read, or the two branches that reach asm functions. This one replaces the nine callees through the hooks of wraps.h (**test doubles, not the production functions**; the
  * hooks are NULL outside this test, the replacement lives in `pc_functest` only and never enters `pc_game`):
  *
- *   func_8001DA58 (flag query), func_80022FD4, func_80048C60, func_8003AC9C (asm: the doubles keep the program from stopping there), func_8002EA50, func_800371A0,
+ *   Sce_flag_test (flag query), func_80022FD4, func_80048C60, func_8003AC9C (asm: the doubles keep the program from stopping there), func_8002EA50, func_800371A0,
  *   func_8005DC10 and, called by the same-object func_80106B28 (which `ld --wrap` does not reach, so it runs for real and is observed through its own callees),
  *   func_8001E4C4 and st05's func_80107DB4 (C since wave 6c; in the same overlay as func_80106B28, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
  *
@@ -28,7 +28,7 @@
  * two-call branch, the spawn `place` clamped to 1, two calls swapped, a swapped pair of arguments, a never-called func_80107DB4, a stray RAM store, a stray scratchpad store, an
  * unsigned D_800C1B62 offset, a wrong second cell address) run on the same cases and **must each be rejected** at least once; the unflawed model must never be.
  * Whether the game path reaches the callees this test replaces: the measured recipe (Continue with the save card, entry 1, sub-entry 0) reaches func_80022FD4, func_8002EA50,
- * func_800371A0, func_8005DC10, func_8001E4C4 and func_8001DA58 for real (the sibling test and their own tests cover them) and skips the two asm branches (func_80048C60 /
+ * func_800371A0, func_8005DC10, func_8001E4C4 and Sce_flag_test for real (the sibling test and their own tests cover them) and skips the two asm branches (func_80048C60 /
  * func_8003AC9C with flag 0x214 set and 0x24A clear, entry 0; func_80107DB4 with D_800C1B62 9 or 10, entry 0). The entry byte takes 0..4 (five table rows; larger values were not audited), D_800C1B62 any byte. */
 #include "functest.h"
 #include "wraps.h"
@@ -202,7 +202,7 @@ static void h_e4(void *a, void *b) { call(K_E4, hoff(a), hoff(b)); }
 static void h_7d(void) { call(K_7D, 0, 0); }
 
 static void install(void) {
-    ft_hook_func_8001DA58 = h_q;
+    ft_hook_Sce_flag_test = h_q;
     ft_hook_func_80022FD4 = h_22;
     ft_hook_func_80048C60 = h_48;
     ft_hook_func_8003AC9C = h_ac;
@@ -214,7 +214,7 @@ static void install(void) {
 }
 
 static void uninstall(void) {
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     ft_hook_func_80022FD4 = NULL;
     ft_hook_func_80048C60 = NULL;
     ft_hook_func_8003AC9C = NULL;

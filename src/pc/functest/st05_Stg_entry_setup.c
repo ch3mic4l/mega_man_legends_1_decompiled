@@ -6,11 +6,11 @@
  *   - func_80022FD4(D_8012DCFC[i]) first; then, with o = i * 8 (the byte re-read after the call): the scratchpad halfwords 0x44 = D_80164006[o], 0x46 = D_80164007[o] (unsigned
  *     bytes), the bytes 0x40 = D_80164004[o], 0x42 = D_80164006[o] + D_80164004[o], 0x41 = D_80164005[o], 0x43 = D_80164007[o] + D_80164005[o], the word 0x4C = 0x8015C000 and
  *     the word 0x48 = the word at D_80164008 + o;
- *   - i == 0: func_8001DA58(0x208) != 0: D_800B5320 = 4, D_800B5321 = 0, D_800B55FE = -1; else func_8001DA58(0x235) != 0: D_800B5321 = 1, D_800B5320 = 0, D_800B55FE = -1; else
- *     D_800B55FE = 0 (D_800B5320 and D_800B5321 stay); then, when func_8001DA58(0x214) != 0 and func_8001DA58(0x24A) == 0, func_8003AC9C(func_80048C60(D_8012E44C), 0xF0000) and
+ *   - i == 0: Sce_flag_test(0x208) != 0: D_800B5320 = 4, D_800B5321 = 0, D_800B55FE = -1; else Sce_flag_test(0x235) != 0: D_800B5321 = 1, D_800B5320 = 0, D_800B55FE = -1; else
+ *     D_800B55FE = 0 (D_800B5320 and D_800B5321 stay); then, when Sce_flag_test(0x214) != 0 and Sce_flag_test(0x24A) == 0, func_8003AC9C(func_80048C60(D_8012E44C), 0xF0000) and
  *     (D_8012E44C + 8 bytes, 0xF0100) -- those two calls are asm functions (stubs in this build, which stop the program), so the test never reaches them (flag 0x214 set with
  *     0x24A clear and i == 0 is excluded);
- *   - i == 1: func_8001DA58(9) == 0: D_800B55FE = 1; any other i: nothing more of this kind;
+ *   - i == 1: Sce_flag_test(9) == 0: D_800B55FE = 1; any other i: nothing more of this kind;
  *   - then the word 0x50 = D_8012E1F4[i], func_8002EA50(D_8012DFB8[i], D_800C356D), func_800371A0(D_8012E2D0 + D_8012E438[i] * 8, D_8012E208 + i * 40), func_8005DC10(0) and
  *     func_80106B28() (its st05 callee, C; it reaches the asm func_80107DB4 only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
  *

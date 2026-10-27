@@ -547,8 +547,8 @@ s32 func_801171D0(StgRec *arg0) {
 s32 func_80117300(void) {
     s32 var_v1;
 
-    if (func_8001DA58(0x679) == 0) {
-        if (func_8001DA58(0x546) != 0) {
+    if (Sce_flag_test(0x679) == 0) {
+        if (Sce_flag_test(0x546) != 0) {
             var_v1 = 0x48;
         } else {
             var_v1 = 0x46;
@@ -1764,7 +1764,7 @@ extern s16 D_800BBCF8[];
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
 void func_80119E3C(u8 *rec, u16 *s) {
-    if (func_8001DA58(0x610) == 0) {
+    if (Sce_flag_test(0x610) == 0) {
         ((StgRec *)rec)->pos.y = ((D_800BBCF8[s[2] & 0x3F] * 3) >> 9) - 0x400;
         s[2] = s[2] + 1;
     } else {

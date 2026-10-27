@@ -51,7 +51,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80119814[];
 extern u8 D_800989F8[];
 void func_80100598(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_801005EC(StgRec *arg0);
 void func_8010069C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -743,7 +743,7 @@ void func_80117300(StgRec *arg0) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             func_8002EE90(0x7F, 2);
-            if (func_8001DA58(0x604U) != 0) {
+            if (Sce_flag_test(0x604U) != 0) {
                 func_80053A08(4, 5);
                 arg0->state = 4;
                 return;

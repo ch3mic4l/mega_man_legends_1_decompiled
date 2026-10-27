@@ -121,7 +121,7 @@ extern s8 D_800B531C[]; /* mode 12's byte */
 /* The screen-effect handler for the item grid (kind 1 of D_8008DD64, the sibling of func_800640F0; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
  * sprite packet (code 0x64, grey) per kept entry behind a draw-mode packet 0xE100000C, from the scratchpad's primitive pointer (the packets are 0x28 bytes apart), and links the chain into the ordering
  * table slot (the record's mode byte) of the display buffer. The entry's cell number puts the sprite on a grid of 6 columns (0x2C apart, from x 0x22) and rows (0x28 apart, from y 0x3C) plus the entry's
- * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (func_8001DA58, three queries per entry) and the entry's mode choose
+ * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (Sce_flag_test, three queries per entry) and the entry's mode choose
  * the texture word or drop the sprite (a dropped one is overwritten by the next): 0 and 13 the flag f (0: the fallback word 0x3C484080 without it, 13: dropped); 1 the three flags together (the
  * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
@@ -153,8 +153,8 @@ void func_8006430C(EffectRec *rec) {
         prim[1] = 0x64808080;
         prim[2] = (u32)(cell % 6 * 0x2C + (ent->dx + 0x22)) | ((u32)(cell / 6 * 0x28 + (ent->dy + 0x3C)) << 16);
         prim[4] = ent->size;
-        first = func_8001DA58(flag);
-        sum = first + func_8001DA58(flag + 1) + func_8001DA58(flag + 2);
+        first = Sce_flag_test(flag);
+        sum = first + Sce_flag_test(flag + 1) + Sce_flag_test(flag + 2);
         switch (mode) {
         case 0:
         case 13:

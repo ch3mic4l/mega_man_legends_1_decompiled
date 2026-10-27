@@ -34,7 +34,7 @@ extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
 void func_801004BC(void);
-s32 func_8001DA58(u32);
+s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
@@ -348,7 +348,7 @@ void func_8010A9A8(StgRec *r) {
         r->fAC = 0;
         /* fallthrough */
     case 1:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
             r->fAC = 0x10;
             r->state = r->state + 1;
@@ -373,7 +373,7 @@ void func_8010AA28(StgRec *r) {
         r->state = r->state + 1;
         /* fallthrough */
     case 1:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
             r->fAC = 0x14;
             r->state = r->state + 1;
@@ -387,7 +387,7 @@ void func_8010AA28(StgRec *r) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
             r->fAC = 0x11;
             r->f56 = 0x800;
@@ -395,7 +395,7 @@ void func_8010AA28(StgRec *r) {
         }
         break;
     case 4:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
             r->fAC = 1;
             r->state = r->state + 1;
@@ -437,7 +437,7 @@ void func_8010AB8C(StgRec *arg0) {
         arg0->state = (u8) (temp_a0 + 1);
         /* fallthrough */
     case 1:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609);
             arg0->fAC = 2;
             arg0->state = (u8) (arg0->state + 1);
@@ -663,7 +663,7 @@ void func_8010AFC0(StgRec *obj) {
         }
         break;
     case 14:
-        if (func_8001DA58(0x1AU) == 0) {
+        if (Sce_flag_test(0x1AU) == 0) {
             func_8002FEA4((u8 *)obj, 0x50, 0, 0);
             if (obj->fA6 != 0) {
                 func_8001A050(0x111, &obj->pos);
@@ -671,7 +671,7 @@ void func_8010AFC0(StgRec *obj) {
         }
         break;
     }
-    if (func_8001DA58(0x1AU) != 0) {
+    if (Sce_flag_test(0x1AU) != 0) {
         func_80031824((u8 *)obj);
     }
     func_80051B68((u8 *)obj, 1, -1, 0);

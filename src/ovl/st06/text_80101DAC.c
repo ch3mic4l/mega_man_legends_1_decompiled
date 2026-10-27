@@ -41,7 +41,7 @@ void func_80101DAC(StgRec *arg0) {
         arg0->f02++;
         break;
     case 2:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             *(u16 *)((u8 *)arg0 + 0x8) = 0x20; /* PS1-layout: a halfword over f08 and f09 */
             arg0->f02++;
@@ -81,7 +81,7 @@ void func_80101F1C(StgRec *arg0) {
         arg0->f02++;
         break;
     case 1:
-        if (func_8001DA58(0x608U) != 0) {
+        if (Sce_flag_test(0x608U) != 0) {
             func_8001DCD0(0x608U);
             func_8001DA8C(0x607U);
             s->f09 = 3;
@@ -91,7 +91,7 @@ void func_80101F1C(StgRec *arg0) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x608U) != 0) {
+        if (Sce_flag_test(0x608U) != 0) {
             func_8001DCD0(0x608U);
             func_8001DCD0(0x607U);
             s->f09 = 3;
@@ -102,7 +102,7 @@ void func_80101F1C(StgRec *arg0) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x608U) != 0) {
+        if (Sce_flag_test(0x608U) != 0) {
             func_8001DCD0(0x608U);
             s->f09 = 1;
             ((StgStateHw *)s)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
@@ -141,7 +141,7 @@ void func_8010205C(StgRec *arg0) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x609) != 0) {
+        if (Sce_flag_test(0x609) != 0) {
             func_8001DCD0(0x609);
             arg0->f02 = arg0->f02 + 1;
         }
