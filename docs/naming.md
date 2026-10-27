@@ -1365,6 +1365,7 @@ Locals and parameters (no type or order change; `make check` byte-identical): `C
 | `st09 0x801196C0`, `st13 0x80108B70`, `st14 0x80104B38`, `st1d 0x801113A4` | `func_...` (kept), proposed `Stg_spawn_pass` | func | proposed, behaviour: the stage spawn pass (`include/ovl/stgspawnpass.h`; the same asm in st13, st14 and st1d; st09's differs in the objects it makes: class 0x21, `f03` the object index k, `f0C` the whole kind byte of the row, the offset table read at `4 * f03 + 8 * (s8)f0C`, and its running count is in `fp`): the stage table (`D_8011E55C` etc.) entry for (`Game_stage`, entry byte) names a list of 16-byte spawn rows; for each scratchpad tile-window cell (`TILEWIN_*`) with a tile index > 0 and each row whose key matches the tile node, two objects (class 0x2F; st1d: 0x34; st09: 0x21) are made at the tile position plus the row's offsets and the turn's offset pair; `D_800C1B8E` is bumped once per row. FUNCTIONAL, one C body in three units and st09's own C (`src/pc/functest/stg_spawn_pass.c`, m7-sweep72, st09 corrected in m7-sweep73); the family copies st0e `func_8010D448`, st1a `func_80125E80` are coder3's |
 | `st10 0x801006FC` | `func_801006FC` (kept) | func | the screen dispatch of the title-style family (`st03 0x8010089C`): scene flag 0x1FF clear runs `D_8010FA44[stage]` on the title controller `D_800989F8`; set runs `D_8010FA04[sub-stage][stage]`. MATCHING (m7-sweep70) |
 | `st1a 0x8012BB54` | `func_8012BB54` (kept) | func | a state step that waits on scene flag 0x35: with the flag clear `func_8012C1C0` (given a copy of the 4 rodata bytes `D_801006E4`) decides; a nonzero answer sets scene flag 0x604; then bit 1 of the halfword `D_800C1C8A` is set and the state byte +8 becomes 1 (flag set: straight to that). MATCHING (m7-sweep70) |
+| `st1a 0x8012AD08` | `func_8012AD08` (kept) | func | the per-frame step of a particle emitter: the tick counter (+0x0B) counts to 8, then one particle (class 1, kind 0x21) is made at the emitter's position with random 0..15 offsets on x and z, a heading mirrored about 0x40 plus a random 0..14, a random byte at +0x22 and the emitter as owner (+0x2C); the particle step `func_8012ABE0` runs once per pending step (+0x26), which is cleared, and the counter restarts at a random 0..3. FUNCTIONAL (m7-farmhits20 r2: the permuter's `heading` form kept the f14 store after the position stores, and with it moved up the match is lost; the old wrapper is back); locals `fx`, `i`, `jitter`, `base`, `zjitter`, parameter `emitter` |
 | `st1a 0x8012C1C0` | `func_8012C1C0`, proposed `Stg_player_in_box` | func | proposed, behaviour: whether the player's cell (`D_800B51C4` x, `D_800B51C8` z, each halfword >> 9) lies in the box of a 4-byte blob: the cell minus the signed low corner (`b[0]` x, `b[1]` z), as 16 bits, is below the extent (`b[2]`, `b[3]`); z only when x passes; 1 or 0; `arg0` unused. FUNCTIONAL (`src/pc/functest/st1a_func_8012C1C0.c`, m7-sweep72): 15 differing lines on register choices |
 
 ### The T9zz4 conversions (m7-card-t9zz4 r1, 2026-10-23)
@@ -1910,3 +1911,24 @@ Left out on purpose: 5 once-only spawn stubs in `st0c/text.c` that `lane4` chang
 One more dispatcher family, 27 copies in 19 overlay files: the handler comes from the per-overlay table at the stage record's byte `f04` (offset 0x04). Same comment and `obj` parameter as the `f08`, `state`, `sub.cnt` and `f09` dispatchers above; no function got a name, because the dispatcher has no honest shared name, and `func_` stays.
 
 Left out on purpose: 6 copies that `lane4` or `sw29int` change in the same hunk range (for example `func_80100DC0` in `st1a/text.c`), 4 that are not MATCHING yet, and 1 in `st07/text.c` that already carried a comment. The 3 copies in `src/main/game_800485E4.c` were commented by an earlier pass.
+
+### The farmhits22 conversion (m7-farmhits22 r1, 2026-10-27): name kept
+`support 0x801DB800` became C (MATCHING) and got its comment (the naming pass, "The naming pass" above). **It is not renamed**: the effect of its step-0 calls (`func_80017C30(0x17)`, `func_8001D854(0x10)`) and of `func_80016D64` / `func_80019C20` is not read, so a `Subsys_verb_noun` would be a guess. Its step byte `D_801DC20B` and the table `D_801DC138` keep their names (shared with the other Roll-menu steps).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `support 0x801DB800` | same | func | kept: the hand-over from the SUPPORT screen to the picked stage (writes the stage request bytes, runs the stage's first steps, sets the screen result to -1); the helpers it calls are unread |
+
+Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size bytes at +0x96/+0x97) and got their comments and readable locals: `shl_05 0x800D8D60` (locals `x`, `y`, `z`, `fx`), `shl_05 0x800D8FEC` and `shl_06 0x800D8E44` (parameters kept). **None is renamed**: what the thrown object is (the stage overlays' shared record family) is not shown by these functions.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_05 0x800D8D60` | same | func | kept: end of the record's flight, display set up from the fixed-point position, an effect record handed to func_800D9450, the record released |
+| `shl_05 0x800D8FEC` | same | func | kept: sets the record up for its next placement (display words, position refresh, size bytes, bit 1 of the flags) |
+| `shl_06 0x800D8E44` | same | func | kept: throws the record off at a random heading/speed from the player's value, sets display and size bytes, goes on to func_800D8CB8/func_800D8D28 |
+
+`shl_0d 0x800D8988` stays FUNCTIONAL (its MATCHING promotion `dce787774` was reverted in r2: the typed byte-pair sub-record reaches one distinct field, so the D7 ruling is not met). It got its comment and the locals `level`, `new_level`; the byte identity at `423a9d9c3` remains the only equivalence proof (no functest).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_0d 0x800D8988` | same | func | kept (FUNCTIONAL): per-frame step of a lit effect (level ramp, end by func_800D8A6C or the player's timer, sound 0x137); the helpers it calls are unread |
