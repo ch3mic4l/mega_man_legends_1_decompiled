@@ -3061,7 +3061,6 @@ s32 func_80041158(u8 *rec) {
     return 0;
 }
 
-#ifdef NON_MATCHING
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800BF118[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
 u32 func_8003A13C(void);
 
@@ -3081,15 +3080,11 @@ typedef struct {
 } PoolHead;
 PS1_LAYOUT(PoolHead, 0x5C); /* 0x5A of fields, padded to the word */
 
-
-
-
 /* Picks the nearest live record of the four actor pools to the record's reach test (func_800414F0 answers a distance, 0 = out of reach) and
  * stores its distance (+0x182) and address (+0x184); answers 1 when one is within 0xD0, else clears +0x184 and answers 0.
- * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800411DC.c (pc_functest: literal rows with the distances hand-derived, a model of the asm as a walk of
- * the four pools over the real callee chain, 20,000 seeded scenes with path counters, a collateral-store control, five flawed-model controls). Match attempt (about 2 h
- * with a 25 minute permuter run): 11 differing lines at 788 against 788 bytes, all register assignment (the constant 3 and the loop counter of the third loop, the flag,
- * its increment and the pointer of the fourth), not matched. */
+ * MATCHING since m7-lane6big16 (was FUNCTIONAL, 23 differing lines with a parked 3 and a reused counter): one counter for the four loops, and the
+ * fourth pool walked by two cursors, a byte cursor for the live bits and the record pointer for the rest (the asm steps two registers by 0x50).
+ * The native test src/pc/functest/func_800411DC.c stays. */
 s32 func_800411DC(u8 *arg) {
     SeekRec *rec = (SeekRec *)arg;
     u16 sp10[3];
@@ -3098,8 +3093,10 @@ s32 func_800411DC(u8 *arg) {
     PoolHead *found;
     u32 d;
     PoolHead *p;
-    s32 i, j, k, l;
-    u16 held;
+    s32 i;
+    u16 held; /* u16 like the field: u32 or s32 is 2 differing lines */
+    u32 f;
+    u8 *fp;
 
     found = NULL;
     if (func_8003A13C() != 0 || (rec->b174 & 0xC0) != 0 || rec->b177 != 0) {
@@ -3110,8 +3107,7 @@ s32 func_800411DC(u8 *arg) {
     sp18[1] = 0;
     sp18[0] = 0;
     best = 0x7FFF;
-    l = rsin(rec->yaw);
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = l;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = rsin(rec->yaw);
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = rcos(rec->yaw);
     if ((held & rec->mask) != 0 && rec->mode == 0) {
         p = (PoolHead *)D_8009F108;
@@ -3125,7 +3121,7 @@ s32 func_800411DC(u8 *arg) {
             }
         }
         p = (PoolHead *)D_800C3580;
-        for (j = 0; j < 4; j++, p = (PoolHead *)((u8 *)p + 0x5A4)) {
+        for (i = 0; i < 4; i++, p = (PoolHead *)((u8 *)p + 0x5A4)) {
             if ((p->flag & 3) == 3 && p->owner != 0) {
                 d = func_800414F0(rec, p->pos, p->ang, p->owner);
                 if (d != 0 && d < best) {
@@ -3135,9 +3131,8 @@ s32 func_800411DC(u8 *arg) {
             }
         }
         p = (PoolHead *)D_8009CF88;
-        for (k = 0; k < 0x20; k++, p = (PoolHead *)((u8 *)p + 0x10C)) {
-            i = 3;
-            if ((p->flag & 3) == i && p->kind < 0x80 && p->owner != 0) {
+        for (i = 0; i < 0x20; i++, p = (PoolHead *)((u8 *)p + 0x10C)) {
+            if ((p->flag & 3) == 3 && p->kind < 0x80 && p->owner != 0) {
                 d = func_800414F0(rec, p->pos, p->ang, p->owner);
                 if (d != 0 && d < best) {
                     best = d;
@@ -3145,9 +3140,10 @@ s32 func_800411DC(u8 *arg) {
                 }
             }
         }
-        p = (PoolHead *)D_800BF118;
-        for (l = 0; l < 0x20; l++, p = (PoolHead *)((u8 *)p + 0x50)) {
-            u8 f = D_800BF118[l * 0x50];
+        fp = D_800BF118;
+        p = (PoolHead *)fp;
+        for (i = 0; i < 0x20; i++, p = (PoolHead *)((u8 *)p + 0x50), fp += 0x50) {
+            f = *fp;
             if ((f & 3) == 3 && p->owner != 0) {
                 if (f & 4) {
                     sp10[0] = p->pos_b[0];
@@ -3175,6 +3171,7 @@ s32 func_800411DC(u8 *arg) {
     return 0;
 }
 
+#ifdef NON_MATCHING
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
 s32 func_80030374(s16 *a, s16 *b);
 
@@ -3246,8 +3243,6 @@ u32 func_800414F0(SeekRec *rec, u16 *pos, s16 *ang, u32 owner) {
 }
 
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800411DC);
-
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800414F0);
 #endif
 
