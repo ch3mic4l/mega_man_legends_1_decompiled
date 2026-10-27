@@ -131,6 +131,7 @@ extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
+/* Sets D_800C356C = -1, D_800C356E = 2, D_800C356F = arg0, D_800C3570 and D_800C3571 = 0xFF; clears D_800C3560/62/64/6A/6D. */
 void func_801002C8(s8 arg0) {
     D_800C356C = -1;
     D_800C356E = 2;
@@ -185,6 +186,9 @@ extern u8 D_8010A5EC;
 extern u8 D_8010A5F0;
 extern u8 D_8010A5F4;
 
+/* When f10 == 0: D_800BBB00 = 3, D_8010A5E8/EC/F0 = 0x60, D_800BBAC8 and D_800BBA90 cleared, D_8010A5E4 and D_8010A5F4 = 1.
+ * When f10 == 0xBF: the record at f30 gets f24 = 0x06500000, f1C = f20 = 0, f09 = 2, state = 0 and bit 1 of f00 set.
+ * When f10 == 0x15D: f0D of the record at D_8010A5D4 is cleared, D_8010A5E4 = 0 and f15E of the record at f30 = 0x1884. */
 void func_80100450(StgHdlRec *h) {
     StgRec *temp_a1;
 
@@ -257,6 +261,8 @@ extern s16 D_800BBAB0;
 void func_8002EE90(s32 a, s32 b);
 extern s32 D_800BBAD0;
 
+/* When f10 == 0: calls func_801002C8(1) and func_8002EE90(0x40, 0x80); bit 1 of the first byte of the records at f24, f28, f2C and f34 is set
+ * and of the one at f30 cleared; D_800BBA90 = 3, D_800BBAD0 and D_800BBA98 cleared, D_800BBAB0 = -0x50, D_800BBAC8 = 3, D_800BBC18 and D_800BBCC0 cleared. */
 void func_80100728(StgHdlRec *h) {
     u8 *temp_v1;
     u8 *temp_v1_2;
@@ -425,6 +431,10 @@ extern s32 D_800BBCC4;
 extern s32 D_800BBCC8;
 extern s16 D_800BBCE0;
 
+/* When f10 == 0: calls func_801002C8(0); D_800BBC18 and D_800BBCC0 = 3, D_800BBAC8, D_800BBA90, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared,
+ * D_800BBCE2 = 0x100; bit 1 of the first byte of the records at f24, f28, f2C and f34 is cleared and of the one at f30 set; then calls
+ * func_8002EE90(0x40, 0x80) and func_80105884(f30, 0x3E8, 0, -0x1F4). Every frame: when the scratchpad halfword at +0x2 has its low three bits
+ * set, calls func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
 void func_80100A28(StgHdlRec *h) {
     u8 *temp_v1;
     u8 *temp_v1_2;
@@ -505,6 +515,9 @@ void func_80100B6C(StgHdlRec *h) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
 #endif
 
+/* When f10 == 0: calls func_801002C8(0); D_8010A5E4 = 0; bit 1 of the first byte of the record at f2C is cleared and of the one at f30 set;
+ * func_8002EE90(0x40, 0x80); D_800BBCC0 = 3, D_800BBCC4, D_800BBCC8 and D_800BBCE0 cleared, D_800BBCE2 = 0x100; func_80105884(f30, 0x3E8, 0, -0x1F4).
+ * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
 void func_80100C90(StgHdlRec *h) {
     u8 *temp_v1;
     u8 *temp_v1_2;
@@ -530,6 +543,10 @@ void func_80100C90(StgHdlRec *h) {
     }
 }
 
+/* When f10 == 0: calls func_801002C8(1); D_800BBAC8 and D_800BBA90 = 3, D_800BBCC0 and D_800BBC18 cleared; the record at f24 gets
+ * f1C = 0xF6500000, f20 = 0xFF9F0000, f24 = 0xFF700000 and bit 1 of f00 set; the record at f28 gets f09 = 6, state = 0, f0C = 1 and bit 1 of f00 set;
+ * bit 1 of the first byte of the record at f30 is cleared and of the one at f34 set; then calls func_8002EE90(0x40, 0x80).
+ * When f10 == 0xC8: f0C of the record at f28 = 0. */
 void func_80100D78(StgHdlRec *h) {
     u8 *temp_v1;
     u8 *temp_v1_2;
@@ -621,6 +638,8 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100F88);
 
 extern s16 D_800BBC02;
 
+/* When f10 == 0: the record at f30 gets f1C = f20 = f24 = 0, f09 = 3 and state = 0; D_800BBC02 = -0x80.
+ * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
 void func_801010D4(StgHdlRec *h) {
     StgRec *rec;
 
@@ -642,6 +661,9 @@ extern s32 D_800BBBE4;
 extern s32 D_800BBBE8;
 extern u16 D_800BBC00;
 
+/* When f10 == 0: D_800BBBE8, D_800BBBE4 and D_800BBC02 cleared, D_800BBC00 = -0x400; the record at f30 gets f1C = f20 = f24 = 0, f09 = 0,
+ * state = 0 and f56 = 0; func_8002EE90(0x40, 0x80). From f10 >= 0x73 on, every frame: D_800BBC00 += 0xB and D_800BBC02 += 0x21.
+ * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
 void func_80101154(StgHdlRec *h) {
     StgRec *rec;
     u16 *p;
@@ -693,6 +715,9 @@ void func_801012A0(StgHdlRec *h) {
     }
 }
 
+/* When f10 == 0: calls func_801002C8(1); bit 1 of the first byte of the record at f2C is set; func_8002EE90(0x40, 0x80); then three calls
+ * func_80104448(pos, 0x18, 0, 0x1E, -3, 1) with pos = (-0x7DA, -0x17, 0x82A), (-0x7BC, -0x64, 0x88E) and (-0x794, -0x14, 0x834).
+ * Every frame: D_8010A5E4 = 1, D_8010A5E8/EC/F0 = 0x20, D_8010A5F4 = 2. */
 void func_801012E8(StgHdlRec *h) {
     s16 sp18[3];
     u8 *temp_v1;
@@ -793,6 +818,7 @@ void func_80101500(StgHdlRec *h) {
     }
 }
 
+/* When the word at +0x0C (f0C..f0F) is 0: D_800BBC88 and D_800BBC50 are cleared. */
 void func_80101588(StgHdlRec *h) {
     if (*(u32 *)&((StgRec *)h)->f0C == 0) { /* PS1-layout */
         D_800BBC88 = 0;
@@ -811,6 +837,11 @@ extern u16 D_800BBBCA;
 extern s8 D_800BBB70;
 extern s8 D_800BBBA8;
 
+/* When f10 == 0: calls func_801002C8(0); D_800BBB70 and D_800BBBA8 = 3, D_800BBB74 and D_800BBBAC = 0x01400000, D_800BBB78 and D_800BBBB0
+ * cleared, D_800BBBC8 and D_800BBB90 = -0xE8B, D_800BBBCA and D_800BBB92[0] cleared; the record at f30 gets f1C = f20 = f24 = 0, f09 = 4, state = 0
+ * and bit 1 of f00 set; bit 1 of f00 of the records at f24, f28, f2C and f34 is cleared; D_8010A5E0 = 0.
+ * While f10 < 0x16: D_800BBB92[0] and D_800BBBCA += 0xFE each frame. When f10 == 0x16: D_800BBBC8 and D_800BBB90 = 0xE8B.
+ * When f10 == 0x2C: D_800BBBC8, D_800BBB90, D_800BBBCA and D_800BBB92[0] are cleared. */
 void func_801015B0(StgHdlRec *h) {
     StgRec *obj;
 
@@ -863,6 +894,8 @@ void func_801015B0(StgHdlRec *h) {
     }
 }
 
+/* When f10 == 0: calls func_801002C8(2); D_800BBBE0 = 3, D_800BBB70, D_800BBBA8 and D_800BBC02 cleared; the record at f30 gets f1C = 0x07D00000,
+ * f20 = 0xFA880000, f24 = 0xE8900000, f09 = 5 and state = 0; func_8002EE90(0x40, 0x80). */
 void func_8010176C(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -883,6 +916,8 @@ void func_8010176C(StgHdlRec *h) {
     }
 }
 
+/* When f10 == 0: calls func_801002C8(1); the records at f24 and f28 each get bit 1 of f00 set, f09 = 8 and state = 0; bit 1 of the first byte
+ * of the record at f34 is set; D_8010A5E0 = 1. */
 void func_80101800(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_a0;
@@ -904,6 +939,7 @@ void func_80101800(StgHdlRec *h) {
 
 extern u8 D_8010A5E0;
 
+/* When f10 == 0: the records at f24 and f28 each get f09 = 9 and state = 0; D_8010A5E0 = 0. */
 void func_8010189C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp;
@@ -963,6 +999,9 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801018DC);
 
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
+/* When f10 == 0: calls func_801002C8(1); the record at f2C gets f09 = 2, f1C = 0xF8680000, f24 = 0x08000000, state = 0, f20 = 0, f56 = 0x130 and
+ * bit 1 of f00 set; func_80104448(pos, 0x10, 0, 0x1E, -2, 1) is called three times, with pos (-0x7EE, -0x17, 0x802), (-0x76C, -0xA, 0x7EE) and
+ * (-0x7C6, 0, 0x866). Always (also when f10 != 0): D_8010A5E4 = 1, D_8010A5F0, D_8010A5EC and D_8010A5E8 = 0x20, D_8010A5F4 = 2. */
 void func_801019DC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s16 sp18[3];
@@ -1006,6 +1045,10 @@ extern u32 D_80106C30[];
 extern u8 D_80107328[5 * 0x14];
 extern u32 D_8010738C[];
 
+/* Calls func_8001E6C0(0, 0, 0); D_800BC7F0 = the PS1 address of D_80106C30; func_8001EAE8 on the five 0x14-byte entries of D_80107328. The record
+ * from func_80031618 (when not NULL) is kept as D_8010A5D4 and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
+ * func_800316BC (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and bit 5 of f06 set; four more from func_800316BC get kind = 1, f2 = 4, f3 = 0xA..0xD
+ * and bit 5 of f06 set. Then D_8010A5E0 = 0 and fA4 = the PS1 address of D_8010738C. */
 void func_80101B2C(StgHdlRec *arg0) {
     s32 i;
     StgFx *fx;
@@ -1352,6 +1395,8 @@ void func_80102514(StgRec *arg0) {
 
 void func_80105C28();
 
+/* f0C++ (a byte). While the signed f0C >= 0x46 and f0C is odd: func_80105724(arg0, x, 0x1F4, 0x190, 0) for x = 0, -0x64, 0x64.
+ * When f0C == 0x5A: func_80105C28(arg0, 0, 0x1F4, 0x258). When f0C == 0x64: f0C = 0x32, state++. Always f24 += 0xA00000 and f20 += 0xA0000. */
 void func_80102538(StgRec *arg0) {
     u8 t;
 
@@ -1375,6 +1420,7 @@ void func_80102538(StgRec *arg0) {
     arg0->f20 = arg0->f20 + 0xA0000;
 }
 
+/* f0C--; when it reaches 0, state++. Always f24 += 0xA00000. While f0C is odd: func_80105724(arg0, x, 0x1F4, 0x12C, 0) for x = 0, -0x64, 0x64. */
 void func_8010262C(StgRec *arg0) {
     arg0->f0C--;
     if (arg0->f0C == 0) {
