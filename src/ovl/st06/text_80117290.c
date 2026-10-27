@@ -568,7 +568,34 @@ scale:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80118708);
+/* The record seen at its ray block (PS1-layout: StgRec has only pad bytes there): the position/fixed-point pair at 0x478/0x480, the hit word at 0x4BC, the halfword at 0x4C2. */
+typedef struct {
+    u8 pad0[0x478];
+    StgPos f478;    /* 0x478 */
+    StgPos32 f480;  /* 0x480 */
+    u8 pad490[0x2C];
+    s32 f4BC;       /* 0x4BC */
+    u8 pad4C0[2];
+    u16 f4C2;       /* 0x4C2 */
+} StgRecRay;
+PS1_LAYOUT(StgRecRay, 0x4C4);
+
+s32 func_80118708(StgRec *arg0) {
+    s32 hit;
+
+    if (((StgRecRay *)arg0)->f4C2 != 0) { /* PS1-layout */
+        return 0;
+    }
+    ((StgRecRay *)arg0)->f478 = ((StgMove *)arg0)->pos; /* PS1-layout */
+    ((StgRecRay *)arg0)->f480 = ((StgMove *)arg0)->fix; /* PS1-layout */
+    func_8002FFC4((s16 *)&((StgRecRay *)arg0)->f478, (s32 *)&((StgRecRay *)arg0)->f480, arg0->f56, 0x800, 0, 0);
+    hit = func_80049C54((u8 *)&((StgRecRay *)arg0)->f478, (u8 *)&arg0->pos, PS1_P(s32, (u32)arg0->f78), arg0->f01);
+    ((StgRecRay *)arg0)->f4BC = hit;
+    if (hit != 0 && func_80037BB4(hit) > 0) {
+        return 1;
+    }
+    return 0;
+}
 
 s32 func_801187D4(StgRec *arg0) {
     StgFx *temp_v0;
