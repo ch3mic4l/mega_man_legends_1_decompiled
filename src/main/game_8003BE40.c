@@ -480,6 +480,7 @@ void func_8003C88C(u8 *rec) {
     s32 blink;
     u32 mode_bits;
 
+    /* PS1-layout: the record's raw byte offsets */
     *(SVECTOR *)(rec + 0x2C) = *(SVECTOR *)(rec + 0x14);
     *(VECTOR *)(rec + 0x34) = *(VECTOR *)(rec + 0x1C);
     *(SVECTOR *)(rec + 0x5C) = *(SVECTOR *)(rec + 0x54);
@@ -490,18 +491,21 @@ void func_8003C88C(u8 *rec) {
     rec[0xBD] &= 0xF7;
     result = func_8004AF28((SVECTOR *)(rec + 0x14));
     if (result != 0) {
+        /* PS1-layout: the record's raw byte offsets */
         rec[9] = 0xA;
         rec[0xA] = 0;
         rec[0xB] = result;
-    } else if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0xA00) {
+    } else if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0xA00) { /* PS1-layout */
         rec[0xA] = 1;
     }
     if (*(s8 *)(rec + 0x449) == 0) {
+        /* PS1-layout: the record's raw byte offsets */
         hurt_state = *(s8 *)(rec + 0x110);
         if (hurt_state == 0) {
             rec[6] |= 3;
             Player_hit_react(rec);
         } else if (hurt_state > 0) {
+            /* PS1-layout: the record's raw byte offsets */
             blink = rec[0x111] - 1;
             rec[0x111] = blink;
             if ((s8)blink < 0) {
@@ -519,6 +523,7 @@ void func_8003C88C(u8 *rec) {
     } else {
         rec[6] |= 3;
     }
+    /* PS1-layout: the record's raw byte offsets */
     mode_bits = *(s8 *)(rec + 0x174) & 0xC0;
     *(s32 *)(rec + 0x188) = 0;
     if (mode_bits != 0) {
@@ -532,6 +537,7 @@ void func_8003C88C(u8 *rec) {
         PS1_FN(RecFn, D_80089FF8[rec[9]])(rec);
         PS1_FN(RecFn, D_80089FA4[rec[9]])(rec);
     }
+    /* PS1-layout: the record's raw byte offsets */
     result = func_8004B414(rec);
     if (*(s8 *)(rec + 0x74) == 1 && (result & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
         func_80041DDC(rec, 0x15, 0, 1);
@@ -2907,6 +2913,7 @@ void func_80040E9C(u8 *rec, s16 sel);
  * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, arg1, s3); (+0x13C & s1 or +0x176 & 3 = 1) with the halfword
  * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, arg1, s4). Otherwise clears +0x176 and answers 0. */
 s32 func_80040B68(u8 *rec, s32 arg1) {
+    /* PS1-layout: the record's raw byte offsets */
     s32 s4 = D_80089A88[*(s8 *)(rec + 0x170)].b0;
     s32 s3 = D_80089A88[*(s8 *)(rec + 0x171)].b0;
     u32 s1 = *(u16 *)(rec + 0x11C);

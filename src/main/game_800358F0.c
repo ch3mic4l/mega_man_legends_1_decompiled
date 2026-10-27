@@ -43,6 +43,7 @@ u32 func_800358F0(u8 *actor) {
     for (i = 0, p = D_8009A300; i < 4; i++, p += 0x14) {
         func_80036D40(p);
     }
+    /* PS1-layout: the record's raw byte offsets */
     nearest_d2 = 0x3D0900;
     byte1 = actor[1];
     count = D_800988E0[0];
@@ -279,6 +280,7 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 check_arg) {
             if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
                 goto clear;
             }
+            /* PS1-layout: the record's raw byte offsets */
             VectorNormalS(&delta, &dir);
             func_80033F04(&step, &dir, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
             BX(8) = step.vx;
@@ -529,6 +531,7 @@ s32 func_80036D40(u8 *blk) {
     if (*(u32 *)(obj + 0x80) > 0x2EFFFFF) {
         goto free_all;
     }
+    /* PS1-layout: the record's raw byte offsets */
     switch (blk[7]) { /* PS1-layout: the state byte */
     case 0:
     default:
@@ -576,6 +579,7 @@ s32 func_80036D40(u8 *blk) {
     if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
         goto free_all;
     }
+    /* PS1-layout: the record's raw byte offsets */
     VectorNormalS(&delta, &dir);
     func_80033F04(&step, &dir, (SVECTOR *)(blk + 8), 0x424, 0xF746EA4);
     BX(8) = step.vx;
@@ -642,6 +646,7 @@ PS1_LAYOUT(Blk28, 0x28);
  * to D_8009A350) and to D_800C0DC0, sets the far colour from env's bytes +0x20..+0x22 and the fog start from its halfword +0x24 (projection
  * distance 0x180), and puts byte +0x23 at scratchpad 0x78. */
 void func_800371A0(u8 *src, u8 *env) {
+    /* PS1-layout: the record's raw byte offsets */
     func_800176DC(src, D_800BADB0, 8);
     *(Blk28 *)D_800BC7F8 = *(Blk28 *)env;
     *(Blk28 *)D_8009A350 = *(Blk28 *)D_800BC7F8;

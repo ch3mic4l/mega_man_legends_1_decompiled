@@ -812,6 +812,7 @@ void func_80017684(s32 *src, s32 *dst, s32 count);
  * target picks: 0x20 words, copied to scratchpad 0x180) into 25 vectors of three halfwords and a skipped pad halfword at scratchpad 0x120:
  * the frame is a stream of 75 little-endian 12-bit fields; the first vector (the root) is then sign-extended. */
 void func_80033A28(u8 *rec) {
+    /* PS1-layout: byte offsets into the record and the packed frame words */
     u32 *sets = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
     u32 *frames = PS1_P(u32, sets[rec[0xAC]]);
     u16 *out;
@@ -819,11 +820,13 @@ void func_80033A28(u8 *rec) {
     SVECTOR *root;
     s32 pass;
 
+    /* PS1-layout: byte offsets into the record and the packed frame words */
     func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
     out = MEMMAP_PTR(SCRATCHPAD(0x120));
     packed = MEMMAP_PTR(SCRATCHPAD(0x180));
     /* each pass unpacks nine words (24 fields, eight vectors); the pattern repeats every three words */
     for (pass = 3; pass != 0; pass--) {
+        /* PS1-layout: byte offsets into the record and the packed frame words */
         *out++ = *packed & 0xFFF;
         *out++ = (*packed & 0xFFF000) >> 12;
         *out = ((*packed & 0xFF000000) >> 24) | ((packed[1] & 0xF) << 8);
@@ -873,6 +876,7 @@ void func_80033A28(u8 *rec) {
         out += 2;
     }
     /* the 25th vector */
+    /* PS1-layout: byte offsets into the record and the packed frame words */
     *out = *packed & 0xFFF;
     out++;
     *out = (*packed << 8) >> 20;
