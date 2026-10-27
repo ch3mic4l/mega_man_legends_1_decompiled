@@ -1333,9 +1333,9 @@ void func_8010CAB4(StgRec *arg0) {
             *((u8 *)arg0 + 0x65) = 0;
             *((u8 *)arg0 + 0x64) = 0;
         } else {
-            arg0->f15E = ((*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA));
-            *((u8 *)arg0 + 0x64) = (*((u8 *)arg0 + 0x64) - 4);
-            *((u8 *)arg0 + 0x65) = (*((u8 *)arg0 + 0x65) - 4);
+            arg0->f15E = ((*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA)); /* PS1-layout: bytes 0x64/0x65 of the record */
+            *((u8 *)arg0 + 0x64) = (*((u8 *)arg0 + 0x64) - 4); /* PS1-layout: bytes 0x64/0x65 of the record */
+            *((u8 *)arg0 + 0x65) = (*((u8 *)arg0 + 0x65) - 4); /* PS1-layout: bytes 0x64/0x65 of the record */
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) {
                 *((u8 *)arg0 + 0x64) = 0;
                 *((u8 *)arg0 + 0x65) = 0;
@@ -1343,7 +1343,7 @@ void func_8010CAB4(StgRec *arg0) {
                 arg0->f15E = (arg0->f15E | 0x8000);
             }
             if ((s16)arg0->f15E & 0x8000) {
-                temp_v0_2 = (u8)*((u8 *)arg0 + 0x66) - 1;
+                temp_v0_2 = (u8)*((u8 *)arg0 + 0x66) - 1; /* PS1-layout: byte 0x66 */
                 *((u8 *)arg0 + 0x66) = temp_v0_2;
                 if ((s8)temp_v0_2 < 0) {
                     *((u8 *)arg0 + 0x66) = 0;
@@ -3032,7 +3032,7 @@ void func_80110018(StgRec *arg0) {
                 break;
             }
         }
-        *(u16 *)&arg0->state = 0;
+        *(u16 *)((u8 *)arg0 + 0x0A) = 0; /* PS1-layout: state and the byte after it */
         fl[0] &= 0xFFFE;
     }
     if (((StgTabRec *)fl)->f0A != 0) {
