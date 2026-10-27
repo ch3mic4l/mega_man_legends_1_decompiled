@@ -522,7 +522,7 @@ void Stg_near_actor_step(StgRec *actor) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80105784(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
@@ -3176,7 +3176,7 @@ void func_8010B08C(StgRec *arg0) {
     } while (i < 6U);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which sets its slot free and clears its first byte. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010B27C(StgRec *rec) {
     func_80031988((u8 *)rec);
 }

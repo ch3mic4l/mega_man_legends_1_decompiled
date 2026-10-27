@@ -366,7 +366,7 @@ void func_8010A9C8(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which sets its slot free and clears its first byte. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010ACE8(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }

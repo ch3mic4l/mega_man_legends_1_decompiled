@@ -648,7 +648,7 @@ void func_80111C1C(StgRec *arg0) {
     }
 }
 
-/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80111D4C(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
@@ -1033,7 +1033,7 @@ void func_80112B54(StgRec *h) {
     PS1_FN(StgFxFn, D_8011558C[arg0->f3])(arg0);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which sets its slot free and clears its first byte. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80112B90(StgRec *rec) {
     func_800319F4((u8 *)rec);
 }

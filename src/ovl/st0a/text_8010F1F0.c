@@ -1975,7 +1975,7 @@ void func_80112F3C(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x9C) = 0; /* PS1-layout */
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80113154(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -2219,7 +2219,7 @@ void func_80113A14(StgRec *arg0) {
     func_80113988(arg0);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which sets its slot free and clears its first byte. */
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80113A48(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
