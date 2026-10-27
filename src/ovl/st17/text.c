@@ -226,7 +226,7 @@ void func_80100ACC(ObjHdr *hdr) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    grp = &obj->f328;
+    grp = (u16 *)((u8 *)obj + 0x328); /* PS1-layout: the group starts at f328 */
     grp[3] = rand();
     PS1_FN(St17Hdl, D_8011AEE8[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
     if ((u8)obj->fAC != obj->fAD) {

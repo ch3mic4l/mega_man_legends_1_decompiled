@@ -767,13 +767,13 @@ void func_80101DFC(StgRec *rec) {
         if ((s8)rec->f0E > 0) {
             cfg->f5A = rec->f0E;
             partner = func_80036294((s8)rec->f0E);
-            partner[0xE] |= 8;
+            partner[0xE] |= 8; /* PS1-layout */
             partner = func_80036294(rec->f0D);
-            partner[0xE] |= 4;
+            partner[0xE] |= 4; /* PS1-layout */
         } else {
             cfg->f5A = rec->f0D;
             partner = func_80036294(rec->f0D);
-            partner[0xE] |= 8;
+            partner[0xE] |= 8; /* PS1-layout */
         }
     }
     rec->state = rec->state + 1;
