@@ -1090,7 +1090,7 @@ extern s16 D_8008222C;
 
 /* Picks the value stored at D_8008222C from four story flags: 0x39 when flag 0x204 is set and 0x206 is not, else 0x39 when flag 0x212 is set and 0x213 is not, else 7. */
 void func_80019918(void) {
-    s16 v;
+    s32 v;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
         v = 0x39;
