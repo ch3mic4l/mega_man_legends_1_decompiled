@@ -408,7 +408,27 @@ void func_801D8B68(void) {
     D_801DC22C = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * temp_a0)) >> 4;
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
+extern u8 D_801DC1B4[], D_801DC1B6[], D_801DC1B8[], D_801DC1BA[], D_801DC1BC[], D_801DC1BE[];
+
+/* Starts a 16-frame camera move to row arg0 of the table of six halfwords at D_801DC1B4: the live words D_801DC214.. are copied to D_801DC230.. and D_801DC224.. to D_801DC240.., the row sets
+ * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three D_801DC224.. reads all go through the state block D_801DC208
+ * (the same object): with D_801DC224.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
+void func_801D8CC8(s32 arg0) {
+    Support_quad *src = (Support_quad *)(D_801DC208 + 0xC); /* PS1-layout: the four words from D_801DC214 */
+    Support_quad *dst = (Support_quad *)(D_801DC208 + 0x28); /* PS1-layout: D_801DC230 */
+
+    *dst = *src;
+    D_801DC240 = *(s32 *)(D_801DC208 + 0x1C); /* PS1-layout: D_801DC224 */
+    D_801DC244 = *(s32 *)(D_801DC208 + 0x20); /* PS1-layout: D_801DC228 */
+    D_801DC248 = *(s32 *)(D_801DC208 + 0x24); /* PS1-layout: D_801DC22C */
+    D_801DC24C = *(s16 *)(D_801DC1B4 + arg0 * 0xC);
+    D_801DC250 = *(s16 *)(D_801DC1B6 + arg0 * 0xC);
+    D_801DC254 = *(s16 *)(D_801DC1B8 + arg0 * 0xC);
+    D_801DC25C = *(s16 *)(D_801DC1BA + arg0 * 0xC);
+    D_801DC260 = *(s16 *)(D_801DC1BC + arg0 * 0xC);
+    D_801DC264 = *(s16 *)(D_801DC1BE + arg0 * 0xC);
+    D_801DC212[0] = 0x10;
+}
 
 extern u8 D_801DC20A;
 extern u8 D_801DC20B; /* the second sub-step byte of the Roll menu's choices (state block + 3): Change Weapon's and Item Development's */
@@ -1988,8 +2008,6 @@ void func_801DBBE0(void) {
         return;
     }
 }
-
-extern u16 Game_stage;
 extern u8 D_801DC0E8[];
 extern u8 D_801DC0EA[];
 extern u8 D_801DC0EC[];

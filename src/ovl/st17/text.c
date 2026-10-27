@@ -30,7 +30,7 @@ void func_800319F4(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
-extern s8 D_800B5320[];
+extern u8 D_800B5320;
 extern u8 D_8011A82C[];
 extern u8 D_8011A9CC[];
 extern u8 D_8011AA18[];
@@ -45,7 +45,7 @@ void func_8010052C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_8011AAD8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011AB44);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_8011ABB4);
-    D_800B5320[0] = 0;
+    D_800B5320 = 0;
 }
 
 void func_80100704(void);
@@ -174,9 +174,10 @@ void func_80100828(ObjHdr *arg0) {
 
 extern u32 D_8011AEE4[];
 
-void func_8010093C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011AEE4[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011AEE4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_8010093C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011AEE4[obj->f09])(obj);
 }
 
 void func_80032488(void *rec);
@@ -206,6 +207,13 @@ void func_80100978(StgRec *arg0) {
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     func_80032488(arg0);
 }
+
+#include "psyq/libc.h"
+
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_8011AEE8[];
+
+typedef void St17Hdl(StgRec *, u8 *);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100ACC);
 
@@ -247,9 +255,9 @@ void func_80100BD0(StgRec *arg0, u8 *arg1) {
 void func_80100D2C(StgRec *arg0, u8 *arg1);
 void func_80100E5C(s32 arg0, s32 arg1);
 
-void func_80100CEC(s32 arg0, s32 arg1) {
-    func_80100D2C(PS1_P(StgRec, arg0), PS1_P(u8, arg1));
-    func_80100E5C(arg0, arg1);
+void func_80100CEC(StgRec *arg0, u8 *arg1) {
+    func_80100D2C(arg0, arg1);
+    func_80100E5C(PS1_A(arg0), PS1_A(arg1));
 }
 
 #include "distbyte.h"
@@ -291,5 +299,7 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
         }
     }
 }
+
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100E5C);

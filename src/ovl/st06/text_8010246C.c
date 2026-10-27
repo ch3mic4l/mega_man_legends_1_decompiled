@@ -72,6 +72,9 @@ void func_8010246C(StgRec *arg0) {
     func_8001F070();
 }
 
+/* If arg0->f08 (+0x08) is not 0xFF: when func_8001DE84() is non-zero sets state (+0x0A) = 1, f05 = 0 and steps f04 (+0x04);
+ * then calls the handler whose address is word 1 of the table at fA4 (+0xA4). If f08 is 0xFF: f05 = 1 and f04 steps.
+ * Always ends with func_8001F070(). */
 void func_8010263C(StgRec *arg0) {
     if (arg0->f08 != 0xFF) {
         if (func_8001DE84() != 0) {
@@ -87,6 +90,11 @@ void func_8010263C(StgRec *arg0) {
     func_8001F070();
 }
 
+/* Five-step sequence on arg0->f05 (+0x05). Step 0: func_8003697C(), then sets the Player_work fields kind = 3, f09 = 1, the
+ * saved position to (-0x72D, -0x301, 0x9D) with its 16.16 copy, the saved rotation to (0, 0xA08, 0), f448 = 0 and sets
+ * mask 0x10 of fBD. Step 1: Cd_enqueue_2(0, 1, 0), func_80031824(f24), func_80042314(Player_work) and, when state (+0x0A)
+ * is non-zero, D_800A395C = 1 and func_80039820(). Step 2: waits for D_80098788 == 0, calls func_80053A08(0, 0xB).
+ * Step 3: waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001A008(9, 0, 0). Step 4: f00 = 0. */
 void func_801026CC(StgRec *arg0) {
     switch (arg0->f05) {
     case 0:
@@ -136,14 +144,17 @@ void func_801026CC(StgRec *arg0) {
     }
 }
 
+/* Calls func_8001EC0C(); arg0 is unused. */
 void func_80102878(StgHdlRec *arg0) {
     func_8001EC0C();
 }
 
+/* Calls func_8001EC0C(); arg0 is unused. */
 void func_80102898(StgHdlRec *arg0) {
     func_8001EC0C();
 }
 
+/* Sets D_800C0F96[0] to 0, or to D_800B52D4 once h->f10 (+0x10) is 0x131 or more; then calls func_8001EC0C(). */
 void func_801028B8(StgHdlRec *h) {
     D_800C0F96[0] = 0;
     if (((StgRec *)h)->f10 >= 0x131) {
@@ -187,10 +198,14 @@ void func_80102908(StgHdlRec *h) {
     }
 }
 
+/* Calls the function D_80123490[arg0->f04] (f04 at +0x04) with arg0. */
 void func_80102A34(StgRec *arg0) {
     PS1_FN(StgFn, D_80123490[arg0->f04])(arg0);
 }
 
+/* Runs once func_80042238(Player_work) is non-zero. If Sce_flag_test(0x626): f0B = 4 and f04 = 4. Otherwise, if flag 0x622
+ * is set and 0x62A is not, it calls func_8001DA8C(0x62A) and sets f0B = 0; else f0B is set to 1, 2 or 3 for the flags
+ * 0x623, 0x624 and 0x625 (a later flag wins); f04 = 1 follows either of these. Ends with f05 = 0 in both cases. */
 void func_80102A70(StgRec *r) {
     if (func_80042238(D_800B51B0) != 0) {
         if (Sce_flag_test(0x626U) != 0) {
@@ -252,6 +267,8 @@ void func_80102B3C(StgRec *arg0) {
     }
 }
 
+/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
+ * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
 void func_80102C5C(StgRec *arg0) {
     if (func_8001DE84() != 0) {
         arg0->state |= 1;
@@ -264,6 +281,8 @@ void func_80102C5C(StgRec *arg0) {
     func_8001F070();
 }
 
+/* Cd_enqueue_2(0, 1, 0), func_8003697C(), func_80042314(Player_work), D_800A395C = 1, func_80039820(), clears flag 0x621
+ * (func_8001DCD0) and sets arg0->f00 = 0. */
 void func_80102CE8(StgRec *arg0) {
     Cd_enqueue_2(0, 1, 0);
     func_8003697C();
@@ -277,6 +296,11 @@ void func_80102CE8(StgRec *arg0) {
 void func_8001F580(s32 a, s32 b, s32 c);
 extern u8 D_801234AC[];
 
+/* Sets up the next scene step: func_8002EE90(0x1A, 0x80), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801238CC[f0B] and fA4 =
+ * D_801238E0[f0B], clears the word at +0x0C (f0C..f0F), sets the Player_work fields kind = 3, f09 = 1, the saved position
+ * to (0x200, -1, 0) with its 16.16 copy, the saved rotation to (0, 0x800, 0), f448 = 0, clears mask 0x02 of f00 and sets mask
+ * 0x10 of fBD. Then func_8001EAE8(D_801234AC), state (+0x0A) = 0x80, func_8001F580(0x60, 0, 1), f05 = 0, f04 steps,
+ * func_8001EC0C() and func_8001F070(). */
 void func_80102D54(StgRec *arg0) {
     PL_WORK *pl;
 
@@ -309,6 +333,9 @@ void func_80102D54(StgRec *arg0) {
     func_8001F070();
 }
 
+/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
+ * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
+ * f04 steps. Ends with func_8001EC0C() and func_8001F070(). */
 void func_80102EB8(StgRec *arg0) {
     if (func_8001DE84() != 0) {
         arg0->state |= 1;
@@ -327,6 +354,10 @@ void func_80102EB8(StgRec *arg0) {
     func_8001F070();
 }
 
+/* Cd_enqueue_2(0, 1, 0), func_8003697C(), D_800A395C = 1. With mask 0x01 of state (+0x0A) set: sets mask 0x02 of Player_work f00,
+ * puts the record at f24 (+0x24) at position (0x200, -0x4B0, 0x800) with f56 = 0 and its 16.16 copies, and calls
+ * func_80039820(); without it calls func_8003A264(). Then func_80042314(Player_work), clears flag 0x621, calls func_801188E4
+ * and func_8003187C on the f24 record and sets arg0->f00 = 0. */
 void func_80102F5C(StgRec *arg0) {
     StgRec *temp_s0;
 
@@ -382,12 +413,15 @@ void func_8010305C(StgRec *arg0) {
     }
 }
 
+/* Clears mask 0x80 of state (+0x0A) when f10 (+0x10) is 2. */
 void func_8010313C(StgRec *arg0) {
     if (arg0->f10 == 2) {
         arg0->state = (u8) (arg0->state & 0x7F);
     }
 }
 
+/* When f10 (+0x10) is 0, puts the record at f24 (+0x24) at position (-0x6E0, -0x640, 0x20D0) with rot.y = 0xF80 and the
+ * 16.16 copies of the position. */
 void func_80103164(StgRec *arg0) {
     StgMove *c;
 
@@ -403,6 +437,8 @@ void func_80103164(StgRec *arg0) {
     }
 }
 
+/* When f10 (+0x10) is 0, sets mask 0x02 of Player_work f00 and puts the record at f24 (+0x24) at position (0x200, -0x708,
+ * 0x800) with rot.y = 0 and the 16.16 copies of the position. */
 void func_801031C4(StgRec *arg0) {
     StgMove *c;
 
@@ -421,6 +457,7 @@ void func_801031C4(StgRec *arg0) {
 
 void func_80103238(StgHdlRec *arg0) {}
 
+/* Sets f08 (+0x08) of the record at f24 (+0x24) to 2 when f10 (+0x10) is 0, and to 1 when f10 is 0x59. */
 void func_80103240(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 2;
@@ -430,6 +467,8 @@ void func_80103240(StgHdlRec *h) {
     }
 }
 
+/* By the value of f10 (+0x10), sets f08 (+0x08) of the records at f2C (+0x2C) and f28 (+0x28): 0xF: f2C = 2; 0x1E: f28 =
+ * 5; 0x37: f28 = 3; 0x3B: f2C = 1 and f28 = 4. */
 void func_80103280(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0xF) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f08 = 2;
@@ -446,6 +485,8 @@ void func_80103280(StgHdlRec *h) {
     }
 }
 
+/* By the value of f10 (+0x10): at 0 sets f08 (+0x08) of the record at f24 to 4 and of the record at f28 to 2; at 0x3B calls
+ * func_80017C30(0xA); at 0x59 sets f08 of the f24 record to 1. */
 void func_80103304(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f08 = 4;
@@ -461,6 +502,8 @@ void func_80103304(StgHdlRec *h) {
 
 void func_80103384(void) {}
 
+/* func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123944, fA4 (+0xA4) = D_801239C0, clears f0B, state (+0x0A) and the word at
+ * +0x0C (f0C..f0F), then func_8002EE90(0x56, 0x80). */
 void func_8010338C(StgRec *arg0) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80123944);
@@ -472,6 +515,7 @@ void func_8010338C(StgRec *arg0) {
     func_8002EE90(0x56, 0x80);
 }
 
+/* When f08 (+0x08) is not 0xFF, calls the handler at word 1 of the table at fA4 (+0xA4) with arg0. */
 void func_801033F8(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);

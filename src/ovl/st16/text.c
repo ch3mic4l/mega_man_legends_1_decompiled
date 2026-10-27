@@ -4,6 +4,8 @@
 #include "memmap.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
+#include "plwork.h"
+#include "psyq/libc.h"
 #include "ovl/stgrect.h"
 
 void func_80102C50(StgRec *);
@@ -124,23 +126,25 @@ void func_80100374(s8 arg0) {
     D_800C3570 = 0xFF;
 }
 
+/* One-shot (f10 == 0): clears bit 1 of the byte at the address in f28, then sets f09 to 1 and the state to 0 on the record
+ * whose address is in f24. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801003D8(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    u8 *temp_v1;
-    u8 temp_v0;
+    StgRec *rec = (StgRec *)h;
+    u8 *flag_ptr;
+    u8 flags;
     s32 mask;
 
-    if (arg0->f10 == 0) {
+    if (rec->f10 == 0) {
         mask = -3;
-        temp_v1 = PS1_P(u8, arg0->f28);
-        temp_v0 = *temp_v1 & mask;
-        *temp_v1 = temp_v0;
-        arg0 = PS1_P(StgRec, arg0->f24);
-        *temp_v1 = temp_v0 & mask;
-        arg0->f09 = 1;
-        arg0->state = 0;
+        flag_ptr = PS1_P(u8, rec->f28);
+        flags = *flag_ptr & mask;
+        *flag_ptr = flags;
+        rec = PS1_P(StgRec, rec->f24);
+        *flag_ptr = flags & mask;
+        rec->f09 = 1;
+        rec->state = 0;
     }
 }
 #else
@@ -237,6 +241,20 @@ void func_80100668(StgHdlRec *arg0) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
     }
 }
+
+void Cd_enqueue_2(s32, s32, s32);
+void Cd_enqueue_4_id(u32 id);
+void func_8001B33C(void);
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_8001DA8C(u32 n);
+extern s8 D_800C1B8B;
+extern u8 D_800C4C48[]; /* main's scene record */
+extern s16 D_8010E050;
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
 

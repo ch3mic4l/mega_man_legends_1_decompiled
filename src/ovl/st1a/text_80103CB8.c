@@ -10,12 +10,15 @@
 #include "scene.h"
 #include "psyq/libc.h"
 #include "memmap.h"
+
+extern s16 D_800B55EA;
 #include "objhdr.h"
 #include "stagedata.h"
 #include "actorhelpers.h"
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st1a_decls.h"
+
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
@@ -76,7 +79,33 @@ void func_80104378(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010441C);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80104630);
+void func_80104630(StgRec *arg0) {
+    StgMove *temp_s0;
+
+    temp_s0 = PS1_P(StgMove, arg0->f24);
+    switch (arg0->f10) {
+    case 0:
+        arg0->f06 = 0;
+        func_80103B34(0xB, 0, 0, 0, 0U);
+        ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
+        *PS1_P(u8, arg0->f28) |= 2;
+        temp_s0->pos.y = -0x12C;
+        temp_s0->pos.z = -0x96;
+        ((StgRec *)temp_s0)->f46 = -0x18;
+        temp_s0->pos.x = 0;
+        ((StgRec *)temp_s0)->f44 = 0;
+        ((StgRec *)temp_s0)->f00 |= 2;
+        temp_s0->fix.x = (s32)((u32)temp_s0->pos.x << 16);
+        temp_s0->fix.y = (s32)((u32)temp_s0->pos.y << 16);
+        temp_s0->fix.z = (s32)((u32)temp_s0->pos.z << 16);
+        return;
+    case 0x6E:
+        ((StgRec *)temp_s0)->f44 = -0x18;
+    case 0x50:
+        ((StgRec *)temp_s0)->f46 = 0;
+        return;
+    }
+}
 
 void func_80104740(StgRec *arg0) {
     StgRec *c;
@@ -105,7 +134,37 @@ void func_80104740(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_801047D0);
+extern u8 D_8012FFA0[];
+
+void func_801047D0(StgRec *arg0) {
+    s16 pos[3];
+    s32 idx;
+
+    switch (arg0->f06) {
+    case 0:
+        func_80031A4C(PS1_P(u8, arg0->f28));
+        func_80031824(PS1_P(u8, arg0->f24));
+        func_8001EAE8(D_8012FFA0);
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    case 1:
+        if (arg0->f10 < 0x96) {
+            pos[0] = -0xF9;
+            pos[1] = -1;
+            pos[2] = -0x12;
+            idx = Map_cell_tile(pos);
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].a -= 2;
+            pos[0] = 0xF9;
+            pos[1] = -1;
+            pos[2] = -0x12;
+            idx = Map_cell_tile(pos);
+            ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].a += 2;
+            return;
+        }
+        arg0->f06 = arg0->f06 + 1;
+        return;
+    }
+}
 
 void func_801048F8(StgRec *arg0) {
     s32 sel = arg0->f10;
@@ -123,7 +182,39 @@ void func_801048F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010493C);
+void func_8010493C(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (obj->f10) {
+    case 0:
+        PS1_P(StgRec, obj->f24)->f00 &= 0xFD;
+        func_80103B34(2, 0, -0xC1, 0x898, 0x800U);
+        D_800B51B8 = 3;
+        D_800B51B9 = 1;
+        D_800B55EA = -0xC1;
+        D_800B55EC = 0x898;
+        D_800B55DC = 0xFF3F0000;
+        D_800B55E0 = 0x08980000;
+        D_800B55F2 = 0x800;
+        D_800B55E8 = 0;
+        D_800B55D8 = 0;
+        D_800B55F0 = 0;
+        D_800B55F4 = 0;
+        D_800B55F8 = 0x83;
+        D_800B5226 = 0;
+        D_800B5224 = 0;
+        pl->f00 |= 3;
+        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
+        func_80103A14(3);
+        func_801039DC(3);
+        break;
+    case 0x3C:
+        func_801039DC(6);
+        break;
+    }
+    func_80103A4C();
+    func_80103B9C(0x50);
+}
 
 void func_80104A80(StgRec *arg0) {
     s16 sp18[3];
@@ -157,7 +248,44 @@ void func_80104A80(StgRec *arg0) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[temp_v1_2].a -= 3;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80104BAC);
+extern u8 D_8012FF64[];
+extern u8 D_8012FFB4[];
+extern u8 D_80130000[];
+
+void func_80104BAC(StgRec *h) {
+    TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->sub) {
+    case 0:
+        D_800B5320 = 0;
+        pl->f00 &= 0xFD;
+        func_8002EE90(0x7E, 0x80);
+        func_8001E6C0(0, 0, 0);
+        func_80103B34(0xF, 0, 0, 0, 0U);
+        D_800BC7F0 = PS1_A(D_8012FFB4);
+        arg0->cb = PS1_A(D_80130000);
+        arg0->f0C = 0;
+        func_8001EAE8(D_8012FF64);
+        arg0->sub++;
+        break;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            arg0->sub++;
+        }
+        break;
+    case 2:
+        D_80139710 = 0;
+        Cd_enqueue_4_id(0x20010021U);
+        arg0->sub = 0;
+        arg0->f06 = 0;
+        h->f07 = 0;
+        arg0->state++;
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
 
 extern u8 D_80130010[];
 extern u8 D_80130498[];
@@ -218,7 +346,6 @@ void func_80104CE8(StgRec *h) {
     func_8001F070();
 }
 
-extern s16 D_800B55EA;
 extern u8 D_800B526D;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
@@ -310,10 +437,12 @@ void func_80104EC8(StgRec *rec) {
     }
 }
 
-void func_80105200(StgRec *arg0) {
-    PS1_FN(StgFn, D_80130508[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80130508 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80105200(StgRec *obj) {
+    PS1_FN(StgFn, D_80130508[obj->f04])(obj);
 }
 
-void func_8010523C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80130514[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80130514 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_8010523C(StgRec *obj) {
+    PS1_FN(StgFn, D_80130514[obj->f04])(obj);
 }

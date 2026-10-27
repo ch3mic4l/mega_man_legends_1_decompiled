@@ -781,6 +781,7 @@ void func_80118E10(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
+/* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26. */
 void func_80118EF4(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
     if (((StgFx *)rec)->f24 <= 0) {
         func_80031988((u8 *)rec);
@@ -807,7 +808,47 @@ void func_80118FB8(ObjHdr *h) {
     PS1_FN(StgFn, D_8011CE74[((StgRec *)h)->f08])((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FF4);
+extern u32 D_8011CE7C[];
+extern u8 D_80122640[];
+
+/* A record whose two words at +0x18 and +0x1C address records of the next level (PS1-layout, the animation set loaded for the object). */
+typedef struct {
+    u8 pad0[0x18];
+    u32 sub18; /* 0x18 */
+    u32 sub1C; /* 0x1C */
+} StgAnimSet;
+
+/* A record whose word at +8 addresses the data to copy (PS1-layout). */
+typedef struct {
+    u8 pad0[8];
+    u32 src; /* 0x08 */
+} StgAnimSrc;
+
+/* Look up the three image sets D_8011CE7C names (func_8003AC24 gives their addresses, none loaded: delete the object) and store them at +0x18, +0x1C
+ * and +0x20; then advance the state byte, clear the tick/entry fields, and copy the first words of each set's two sub-records to D_80122640 (32 bytes
+ * apiece). */
+void func_80118FF4(StgRec *rec) {
+    StgAnim *a = (StgAnim *)rec; /* the slot viewed as an animation record */
+    u32 i = 0;
+    for (; i < 3; i++) {
+        s32 addr = func_8003AC24(D_8011CE7C[i]);
+        if (addr == 0) {
+            func_800319F4((u8 *)rec);
+            return;
+        }
+        *(u32 *)((u8 *)a + 0x18 + i * 4) = (u32)addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
+    }
+    a->f08++;
+    *(u32 *)((u8 *)a + 0xC) = 0; /* PS1-layout */
+    a->prev_image = 0;
+    *((u8 *)a + 0xB) = 0; /* PS1-layout */
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_8011917C);
 
@@ -817,6 +858,8 @@ void func_80119398(ObjHdr *h) {
     PS1_FN(StgAnimFn, D_8011CF48[((StgAnim *)h)->f08])((StgAnim *)h);
 }
 
+/* Sets script and entry to D_8011CF28[script_id], entry_ticks to the entry's dur, ticks_shown to 0 and cur_image to D_800AD168 + 2 * (lo + (hi << 8))
+ * of the first command; calls func_8011974C(a) and, when it is not 0, func_80031988(slot); sets f08 = 1. */
 void func_801193D4(StgAnim *a) {
     StgAnimCmd *c;
 
@@ -831,6 +874,8 @@ void func_801193D4(StgAnim *a) {
     a->f08 = 1;
 }
 
+/* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls func_80031988(slot). With script_id 1 and the command's lo byte 0x70
+ * (the command read before the step) it sets f08 = 2 and entry and script to D_8011CF2C. Ends with func_80119580(a). */
 void func_80119470(StgAnim *a) {
     StgAnimCmd *c = PS1_P(StgAnimCmd, a->entry);
     a->ticks_shown++;
@@ -846,6 +891,7 @@ void func_80119470(StgAnim *a) {
     func_80119580(a);
 }
 
+/* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls func_80031988(slot); then func_80119580(a). */
 void func_80119518(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && func_8011974C(a) != 0) {
@@ -911,6 +957,7 @@ s32 func_8011974C(StgAnim *a) {
     return 0;
 }
 
+/* Runs the handler D_8011D21C[f08] on the slot viewed as a StgAnim. */
 void func_80119800(ObjHdr *h) {
     StgAnim *a = (StgAnim *)h;
     PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);

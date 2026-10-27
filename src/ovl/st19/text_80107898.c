@@ -445,9 +445,9 @@ void func_80107DD4(StgRec *actor) {
     }
 }
 
-void func_80108018(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80108018(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_80108038(StgRec *arg0) {
@@ -651,15 +651,50 @@ void func_801086F0(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108750);
+extern u8 D_80117C64[];
+extern u8 D_80117C94[];
+extern u8 D_80117CC4[];
+extern u8 D_80117CC6[];
+
+void func_80108750(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos target = pl->pos;
+    s32 turn_rate = 0x20;
+    s32 dx;
+    s32 dz;
+    s32 radius;
+
+    target.x += arg0->f366;
+    target.z += arg0->f368;
+    if (*(u8 *)&arg0->fAC == 2) { /* the original loads fAC unsigned (lbu) */
+        turn_rate = 0xC8;
+    }
+    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&target, arg0->f56, turn_rate)) & 0xFFF;
+    arg0->pos.y = func_80048E6C((u8 *)arg0);
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    func_80108D18(arg0);
+    dx = arg0->pos.x - target.x;
+    dz = arg0->pos.z - target.z;
+    radius = arg0->f364;
+    if (dx * dx + dz * dz < radius * radius) {
+        arg0->f08 = 1;
+        return;
+    }
+    /* f03 is reread for each use: caching it in a local changes 38 listing lines (540 -> 512 B); the & 0xFF mask is kept: without it 6 lines differ (540 -> 536 B) */
+    if (!(func_80108CAC(arg0->pos, *(StgPos *)((u8 *)arg0 + 0x348), *(s16 *)(D_80117CC4 + arg0->f03 * 0x38), *(s16 *)(D_80117CC6 + arg0->f03 * 0x38)) & 0xFF)) { /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x358) = PS1_A(D_80117C64); /* PS1-layout */
+        arg0->f08 = 1;
+        *(u32 *)((u8 *)arg0 + 0x354) = PS1_A(D_80117C94 + arg0->f03 * 0x38); /* PS1-layout */
+    }
+}
 
 extern u8 D_80117C54[];
 extern u8 D_80117C74[];
-extern u8 D_80117C94[];
 extern u8 D_80117CA4[];
 extern u8 D_80117CB4[];
-extern u8 D_80117CC4[];
-extern u8 D_80117CC6[];
 extern u8 D_80117CC8[];
 extern u8 D_80117CCA[];
 
@@ -736,7 +771,33 @@ void func_80108D18(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80108DB4);
+extern StgPos D_80117EF0;
+
+u8 func_80108DB4(StgRec *arg0) {
+    StgPos p;
+    s32 hit;
+
+    hit = 0;
+    p.x = ((StgMove *)arg0)->pos.x;
+    p.z = ((StgMove *)arg0)->pos2.z;
+    PS1_RESIDUE(p.y); /* the call copies all of p; y and w are stack residue on the PS1 */
+    PS1_RESIDUE(p.w);
+    /* the mask is needed: func_80108CAC is declared s32, the original tests only its low byte (without the mask 7 lines differ) */
+    if (func_80108CAC(D_80117EF0, p, 0xAA, 0xFA) & 0xFF) {
+        hit = 1;
+        ((StgMove *)arg0)->pos.x = ((StgMove *)arg0)->pos2.x;
+        ((StgMove *)arg0)->fix.x = ((StgMove *)arg0)->fix2.x;
+    }
+    p.x = ((StgMove *)arg0)->pos2.x;
+    p.z = ((StgMove *)arg0)->pos.z;
+    /* the mask is needed: without it 1 line differs and the function shrinks from 364 to 360 bytes */
+    if (func_80108CAC(D_80117EF0, p, 0xAA, 0xFA) & 0xFF) {
+        ((StgMove *)arg0)->pos.z = ((StgMove *)arg0)->pos2.z;
+        ((StgMove *)arg0)->fix.z = ((StgMove *)arg0)->fix2.z;
+        hit |= 2;
+    }
+    return hit; /* u8 return, as the caller's prototype: the low byte of hit */
+}
 
 extern u32 D_8011804C[];
 
@@ -1158,9 +1219,10 @@ void func_8010A08C(StgRec *arg0, StgFx *arg1) {
 
 extern u32 D_80118094[];
 
-void func_8010A0BC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80118094[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80118094 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010A0BC(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80118094[obj->f08])(obj);
 }
 
 void func_8010A0F8(StgRec *arg0) {
@@ -1481,8 +1543,9 @@ void func_8010B158(u8 *h) {
     }
 }
 
-void func_8010B320(u8 *arg0) {
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8010B320(u8 *rec) {
+    func_800318D8(rec);
 }
 
 extern s16 D_800C3560;

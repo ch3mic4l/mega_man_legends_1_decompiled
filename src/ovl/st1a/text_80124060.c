@@ -84,9 +84,9 @@ extern u32 D_8013974C, D_80139750, D_80139754, D_80139758;
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_80124158(StgRec *arg0) {
+void func_80124158(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, e);
     u8 *s0, *s1;
@@ -152,7 +152,7 @@ void func_80124158(StgRec *arg0) {
                         } while (s0[0] != 0xFF);
                     }
                     w[1] = e;
-                    arg0->f08 = 2;
+                    rec->f08 = 2;
                 }
             } else if (D_8013975D != 0xFF) {
                 s1 = D_8013975C;
@@ -693,6 +693,8 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
     RotMatrixY(arg1[2], temp_s0);
     RotMatrixZ(arg1[3], temp_s0);
 }
+
+u32 *func_8002D464(void);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
 
@@ -1497,9 +1499,9 @@ void func_801272F8(StgFx *h) {
     }
 }
 
-void func_80127380(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80127380(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 /* The matrix at 0x18 of the record (PS1-layout): identity, scaled in x by the signed byte +0xE times 128 (y and z unscaled), turned about y by half a turn when the signed byte +0xD is not 0. */
@@ -1673,7 +1675,41 @@ void func_8012788C(StgFx *h) {
     arg0->f0D = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801278C0);
+void func_801278C0(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s8 i; /* narrow counter: the original sign-extends it each pass; an s32 changes 8 lines and shrinks the function from 296 to 284 bytes */
+    StgFx *fx;
+
+    if (Sce_flag_test(0x57) != 0 || Sce_flag_test(0x58) != 0 || Sce_flag_test(0x6C) != 0) {
+        arg0->f08 = 2;
+        return;
+    }
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    arg0->f02 = 0x16;
+    arg0->f03 = 0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 passed as a byte pointer */
+    arg0->f02 = 0x37;
+    arg0->f03 = 2;
+    arg0->f40 = 0x2808080;
+    func_801280DC(arg0);
+    i = 0;
+    do {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x18;
+            fx->f3 = 1;
+            fx->f0C = arg0->f01;
+        }
+        i++;
+    } while (i < 0xC);
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 void func_801279E8(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;

@@ -123,9 +123,10 @@ void func_80102D3C(ObjHdr *h) {
 
 extern u32 D_8011B028[];
 
-void func_80102FD8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011B028[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011B028 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_80102FD8(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011B028[obj->f09])(obj);
 }
 
 void func_80103014(StgRec *arg0) {
@@ -224,6 +225,37 @@ anim_done:
                   *(u16 *)((u8 *)sub + 0x8) | 0x05880000, 0x800000, (flags * 8) & 0x80); /* PS1-layout */
     sub[0xA] = 0;
 }
+
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844[];
+extern u8 D_8011B054[];
+
+/* The sub-record at 0x308 of the stage record (PS1-layout), as func_801033E4 clears it. */
+typedef struct {
+    u8 pad00[0x4];
+    s16 f04;
+    u8 pad06[0x2];
+    s16 f08;
+    s16 f0A;
+    s16 f0C;
+    s16 f0E;
+    s16 f10;
+    s16 f12;
+    s16 f14;
+    s16 f16;
+    s16 f18;
+    s16 f1A;
+    s16 f1C;
+    s16 f1E;
+    s16 f20;
+    s16 f22;
+    s16 f24;
+    u8 pad26[0x2];
+    s32 f28;
+    s32 f2C;
+    u8 f30[0x4];
+} Stg17Sub308;
+PS1_LAYOUT(Stg17Sub308, 0x34);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
 

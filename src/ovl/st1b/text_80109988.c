@@ -55,6 +55,7 @@ void func_80109988(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 6, 0), state++. */
 void func_80109AC8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 6, 0);
@@ -62,6 +63,7 @@ void func_80109AC8(StgRec *arg0) {
     }
 }
 
+/* Calls D_8010EA40[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). Then func_80109600(rec). */
 void func_80109B14(StgRec *arg0) {
     PS1_FN(StgFn, D_8010EA40[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
@@ -73,6 +75,7 @@ void func_80109B14(StgRec *arg0) {
 
 void func_80109748(StgRec *arg0);
 
+/* If f08 == 0: func_80109748(rec). Then func_80109B14(rec); if f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80109B84(ObjHdr *h) {
     u8 kind;
 
@@ -86,11 +89,13 @@ void func_80109B84(ObjHdr *h) {
     }
 }
 
+/* Calls D_8010EA5C[f3](rec). */
 void func_80109BF0(ObjHdr *h) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8010EA5C[arg0->f3])(arg0);
 }
 
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010EA64[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x104, 0x200, 1). */
 void func_80109C2C(StgFx *arg0) {
     s32 sp10[3];
 
@@ -112,6 +117,7 @@ void func_80109C2C(StgFx *arg0) {
     }
 }
 
+/* Init: pos is copied to +0xAC; f54, f56, f58 = 0; the words at +0x44, +0x48, +0x64 = 0; f70 = 0; the word at +0x74 = 0; f4C = 2; func_8002F9C4(rec, NULL); the byte at +0xEC = 1; the halfword at +0xEA = 0x140; RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C), then ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); f6E = 0x400; f78 = D_8010EB0C; f10 = D_8010EB18; f08 = 1; f09 = 0; fB4 = 0x808080; the byte at +0xEE = 0xF; the bytes at +0xEF..+0xF2 = 0; func_80109E8C(rec). */
 void func_80109D74(StgRec *arg0) {
     s32 sp10[3];
 
@@ -147,6 +153,10 @@ void func_80109D74(StgRec *arg0) {
     func_80109E8C(arg0);
 }
 
+/* If f0C == 0: func_8010AAC0(rec); D_8010EA74[f09](rec).
+ If the byte at +0xF0 == 0, the player halfword at +0x6E < (s16)player fB0 / 2 and D_80098A58 mask 0x08000000 is clear: func_80053A08(0, 0x15), byte +0xF0 = 1.
+ With sub = the record at +0xCC: if sub.f25 != 0 and player f71 >= 0: sub.f25 = 0. If player f71 < 0, sub.f25 == 0 and the mask is clear: func_80053A08(0, D_8010EB08[sub.f26]), sub.f25 = 1, and if sub.f26 != 2: sub.f26++.
+ If player f184 == rec: player f184 = 0; if the mask is clear: player fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0. */
 void func_80109E8C(StgRec *arg0) {
     StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -187,8 +197,9 @@ void func_80109E8C(StgRec *arg0) {
     }
 }
 
-void func_8010A054(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8010A054(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */
@@ -222,6 +233,7 @@ void func_8010A074(StgRec *arg0) {
     }
 }
 
+/* f56 = func_80031198(rec+0x14, D_8010EA98 + byte(+0xEC) * 8) & 0xFFF; f09 = 1; the words at +0xDC and +0xE0 = func_800302E4(D_8010EA98 + i * 8 - 8, D_8010EA98 + i * 8), with i = the byte at +0xEC. */
 void func_8010A1A8(StgRec *arg0) {
     s32 temp_a1;
     s32 temp_v0;
@@ -234,6 +246,9 @@ void func_8010A1A8(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = temp_v0;
 }
 
+/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); func_8010AA54(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = func_800302E4(rec+0x14, D_8010EA98 + byte(+0xEC) * 8).
+ If the old +0xE0 < d: i = ++byte(+0xEC). If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
+ Otherwise f09 = 2; a = func_80031198(rec+0x14, D_8010EA98 + i * 8) & 0xFFF, stored at the halfword +0xE4; h = |f56 - a| & 0xFFF, stored at the halfword +0xE6, and if h >= 0x800 it becomes 0x1000 - h; the halfword at +0xE8 = (the halfword at +0xE6) / 2. */
 void func_8010A220(StgRec *arg0) {
     s32 temp_v0_3;
     s16 temp_v1;

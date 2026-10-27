@@ -481,14 +481,18 @@ extern u8 D_80139718;
 extern u8 D_80139719;
 extern u32 D_8013971C;
 extern u32 D_80139720;
-extern u32 D_80139724;
-extern u32 D_80139728;
-extern u8 D_8013972C;
-extern u8 D_8013972D;
-extern u8 D_8013972E;
-extern u8 D_8013972F;
-extern u8 D_80139730;
-extern u8 D_80139731;
+/* PS1-layout: two sequence cursors in one block: the data address (data0 / data1), then bytes 8..D of state (f08, f09, signed index f0A; f0B, f0C, signed index f0D) */
+typedef struct {
+    u32 data0;  /* 0x00 D_80139724 */
+    u32 data1;  /* 0x04 D_80139728 */
+    u8 f08;     /* D_8013972C */
+    u8 f09;
+    s8 f0A;
+    u8 f0B;
+    u8 f0C;
+    s8 f0D;
+} SeqPair;
+extern SeqPair D_80139724;
 extern s8 D_80139734;
 extern u8 D_80131BD0[][16];
 extern u8 D_80131C7C[][16];
@@ -695,7 +699,7 @@ void func_80107930(StgRec *arg0);
 s32 func_80109078(StgRec *);
 s32 func_8010927C(StgRec *);
 void func_80109540(ObjHdr *arg0);
-void func_8010973C(StgRec *);
+void Stg_near_actor_step(StgRec *);
 void func_801098F8(StgRec *arg0);
 void func_80109918(StgRec *arg0);
 void func_80109954(StgRec *arg0);

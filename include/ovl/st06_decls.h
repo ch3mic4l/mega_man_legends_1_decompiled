@@ -565,7 +565,7 @@ void func_80108170(StgHdlRec *arg0);
 void func_80108348(ObjHdr *h);
 void func_801087A4(StgRec *h);
 void func_80109348(ObjHdr *arg0);
-void func_80109544(StgRec *);
+void Stg_near_actor_step(StgRec *);
 void func_80109700(StgRec *arg0);
 void func_80109720(StgRec *arg0);
 void func_8010975C(StgRec *arg0);
@@ -726,7 +726,7 @@ void func_801177A4(StgRec *arg0);
 s32 func_80118708(StgRec *, ...); /* func_801180F8 passes the player record as a second argument, func_8011837C none */
 s32 func_801187D4(StgRec *arg0);
 s32 func_801188E4(StgRec *);
-void func_801189B4(StgRec *);
+s32 func_801189B4(StgRec *);
 void func_80118CE4(ObjHdr *arg0);
 void func_80118D20(StgRec *r);
 void func_80118E90(StgRec *arg0);

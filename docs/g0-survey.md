@@ -1,0 +1,80 @@
+# -G0 survey: which other main units would gain
+
+Task m7-g0survey1 (measure only, 2026-10-27, tip `246dcb27`). Gate D1: nothing here changes `config/compilers.yaml`; the user decides.
+
+## Result
+
+**No unit gains.** Across the 19 main C units still at -G32 (the 12 at -G0 are excluded), **no FUNCTIONAL function becomes MATCHING at -G0** with its C unchanged. Only one FUNCTIONAL drops into 1-3 differing lines (`func_8005B5D8` in `game_800485E4.c`, 4 lines to 3), and that unit would break 141 of its 221 MATCHING functions. `game_80031618.c` turned out to be a special case, not a pattern for the rest.
+
+Nine units can be flipped without breaking any MATCHING function (`make check` green, see below), but the flip gains nothing there either: it is neutral, so it needs a reason other than matching, or no flip at all. The nearest to a gain are `game_8002D004.c` (3 FUNCTIONAL get closer, none close) and `game_8003BE40.c` (2 get closer).
+
+## Method
+
+For each `src/main/*.c` whose `configure.unit_compiler` says -G32, the unit was compiled at -G32 and at -G0, each with and without `NON_MATCHING`, in-process through `tools/diff.py`'s own `compile_at_g` and `diff_function` (one compile per variant instead of ~1,600 `diff.py` calls; cross-checked against the command line on `func_80031824`, `func_800334C4` and `func_8005B5D8`). FUNCTIONAL functions use the `NON_MATCHING` object (`diff.py --nonmatching`), MATCHING ones the plain object. ASM-tier functions are not touched by -G and are skipped. The config was then flipped for real for the zero-break units and `make check` run. The config is restored; nothing is committed for it.
+
+## Table, best candidates first
+
+Order: units with no MATCHING break first (flippable), then by breaks. `F` = FUNCTIONAL, `M` = MATCHING. "Closer / worse / same" compare the diff score of each FUNCTIONAL at -G0 against -G32.
+
+| unit | F | M | F that MATCH | F to 1-3 lines | M that break | F closer / worse / same | `make check` at -G0 |
+|---|---|---|---|---|---|---|---|
+| game_8002D004.c | 12 | 46 | 0 | 0 | 0 | 3 / 2 / 7 | green (flip tested) |
+| game_8003BE40.c | 9 | 90 | 0 | 0 | 0 | 2 / 0 / 7 | green (flip tested) |
+| game_8003450C.c | 3 | 0 | 0 | 0 | 0 | 1 / 2 / 0 | green (flip tested) |
+| game_80014AC0.c | 0 | 6 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
+| game_800358F0.c | 7 | 11 | 0 | 0 | 0 | 0 / 6 / 1 | green (flip tested) |
+| game_8003B8B0.c | 0 | 6 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
+| game_800426F8.c | 1 | 22 | 0 | 0 | 0 | 0 / 0 / 1 | green (flip tested) |
+| game_80047318.c | 0 | 16 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
+| game_envelope.c | 0 | 27 | 0 | 0 | 0 | 0 / 0 / 0 | green (flip tested) |
+| game_8001DD88.c | 0 | 1 | 0 | 0 | 1 | 0 / 0 / 0 | not run (breaks M) |
+| actor_anim.c | 5 | 18 | 0 | 0 | 11 | 0 / 2 / 3 | not run (breaks M) |
+| game_8006259C.c | 2 | 13 | 0 | 0 | 12 | 1 / 1 / 0 | not run (breaks M) |
+| game_8001F23C.c | 1 | 21 | 0 | 0 | 14 | 0 / 0 / 1 | not run (breaks M) |
+| game_800203A8.c | 31 | 25 | 0 | 0 | 20 | 2 / 10 / 19 | not run (breaks M) |
+| game.c | 11 | 30 | 0 | 0 | 23 | 3 / 4 / 4 | not run (breaks M) |
+| game_80043F34.c | 6 | 55 | 0 | 0 | 27 | 1 / 2 / 3 | not run (breaks M) |
+| game_80064060.c | 9 | 33 | 0 | 0 | 29 | 0 / 4 / 5 | not run (breaks M) |
+| game_80037534.c | 17 | 50 | 0 | 0 | 33 | 1 / 14 / 2 | not run (breaks M) |
+| game_800485E4.c | 55 | 221 | 0 | func_8005B5D8 | 141 | 4 / 16 / 35 | not run (breaks M) |
+
+## Notes per unit
+
+- **game_8002D004.c**: closer: `func_8002FA38` 679->674, `func_8002F420` 958->918, `func_8002E7A8` 15251->14451 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_8002DD1C`.
+- **game_8003BE40.c**: closer: `func_8003C88C` 3840->3830, `func_8003BE6C` 1246->1161 (score).
+- **game_8003450C.c**: closer: `func_8003450C` 2893->2823 (score).
+- **game_80014AC0.c**: nothing to report (neutral).
+- **game_800358F0.c**: nothing to report (neutral).
+- **game_8003B8B0.c**: nothing to report (neutral).
+- **game_800426F8.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_800433FC`.
+- **game_80047318.c**: nothing to report (neutral).
+- **game_envelope.c**: nothing to report (neutral).
+- **game_8001DD88.c**: 1 MATCHING break: `func_8001DDC0`.
+- **actor_anim.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_800331A0`; breaks at -G0 though it matches at -G32: `func_800331A0`; 11 MATCHING break: `func_800334C4`, `func_80032538`, `func_8003340C`, `Nearobj_state_clear`, `func_800322A8`, `func_80032304`, `Actor_joint_pose_build`, `Actor_pose_build`, ....
+- **game_8006259C.c**: closer: `func_80063C30` 1827->1527 (score); 12 MATCHING break: `func_80062A50`, `func_80063F28`, `func_80063BA8`, `Island_map_reset`, `func_80063BC8`, `Island_map_draw`, `func_800629F0`, `Screen_fx_start`, ....
+- **game_8001F23C.c**: FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_8001F3C8`; 14 MATCHING break: `func_8001F9AC`, `func_8001FB24`, `func_8001FB54`, `func_8001FA94`, `func_8001FC50`, `func_8001FBC4`, `func_8001FCE4`, `func_8001FCA4`, ....
+- **game_800203A8.c**: closer: `func_80023144` 4705->4695, `func_80023728` 3009->3004 (score); 20 MATCHING break: `Map_cell_cull`, `func_8002694C`, `func_80024D4C`, `func_80023CF0`, `Model_draw_placed`, `func_8002AB70`, `func_80029A38`, `Model_draw_jointed_st17`, ....
+- **game.c**: closer: `func_800133D8` 345->35, `func_80013578` 505->365, `func_800137D4` 515->510 (score); 23 MATCHING break: `func_80013E0C`, `func_80013CA0`, `func_80012E10`, `func_800130D0`, `Game_display_setup`, `func_80012E98`, `func_80013F60`, `func_8001326C`, ....
+- **game_80043F34.c**: closer: `func_80046B34` 3447->3417 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_80043F70`; 27 MATCHING break: `func_80045170`, `func_80045608`, `func_80045074`, `func_80044C94`, `func_8004678C`, `func_8004559C`, `func_800450B0`, `func_80045650`, ....
+- **game_80064060.c**: 29 MATCHING break: `func_8006471C`, `Card_flush_hw_events`, `Card_slot_save_load`, `func_8006779C`, `func_800666D8`, `func_80064BB4`, `func_80067E18`, `func_80066E48`, ....
+- **game_80037534.c**: closer: `func_80039630` 5500->5390 (score); 33 MATCHING break: `Stage_idx_hed_init`, `Camera_yaw_limit`, `func_800399EC`, `func_80038324`, `Camera_move_end_scene_restore`, `Camera_yaw_distance`, `func_80039C54`, `func_80039BA4`, ....
+- **game_800485E4.c**: closer: `func_8005D8C4` 510->505, `func_80051BE4` 12924->12919, `func_8005D528` 40->30, `func_8005B5D8` 310->305 (score); FUNCTIONAL whose NON_MATCHING body already matches at -G32 (not a -G matter; tier left as is): `func_800534E0`; 141 MATCHING break: `func_8005C218`, `Moji_cmd_A7_screen_fx`, `func_80053A30`, `func_800554E4`, `Moji_draw_C1_call`, `Moji_cmd_9A_sce_flag_set`, `Moji_cmd_B2_wait_life_charge`, `func_8005C24C`, ....
+
+## `make check` on the flips
+
+- Eight units at once (`game_80014AC0`, `game_8002D004`, `game_800358F0`, `game_8003B8B0`, `game_8003BE40`, `game_800426F8`, `game_80047318`, `game_envelope`): `make check` green (byte-identical rebuild, disc verify, -G tripwire, shift census).
+- `game_8003450C.c` alone (all FUNCTIONAL, no MATCHING code): `make check` green.
+- Units with MATCHING breaks were not run through `make check`: they cannot be green without cutting the breaking functions into a -G32 block (see the earlier -G0 blocks in `docs/compiler.md`).
+- `game_8001DD88.c` stays at -G32 for the known reason: `func_8001DDC0` uses `$gp` and breaks (6 lines).
+
+## Reading the numbers
+
+- Elsewhere -G0 changes the codegen of working functions (141 breaks in `game_800485E4.c`) without fixing the FUNCTIONAL ones: their remaining differences are not the gp-versus-`lui` addressing (cause not investigated per function).
+- Cutting a -G0 block out of a breaking unit would only pay for a function that reaches MATCH; none does, so no cut is proposed.
+- `game_8002D004.c` and `game_8003BE40.c` are the only units where flipping moves FUNCTIONAL scores the right way without a break; no function reaches 1-3 lines, so the flip is not worth a D1 amendment on this evidence.
+
+## Proposals for the user
+
+1. Flip nothing: no function gains.
+2. Optional neutral flips (not recommended; no gain, and each adds a `files:` entry): the nine zero-break units above.
+3. Not worth a per-function cut: `func_8005B5D8` is the only candidate (4 to 3 lines) and its unit breaks 141 functions.

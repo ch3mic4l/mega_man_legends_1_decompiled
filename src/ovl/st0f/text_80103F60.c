@@ -169,6 +169,9 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80104490(StgRec *);
 s32 func_801045C0(void);
 
+/* Switch on f08, then func_80051B68(arg0, 1, -1, 0). Case 0: func_801043CC(arg0), f08 += 1. Case 1: when func_80104490(arg0) is non-zero, f08 += 1.
+ * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, func_801045C0()), func_800322A8(arg0, 8, 0), f09 = 0, f08 += 1.
+ * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
 void func_80103F60(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -212,6 +215,8 @@ void func_80103F60(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
+/* Same switch as func_80103F60 with differences: case 2 passes 1 as the last argument of func_80063BC8; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
+ * case 4 also sets f03 = 0 and calls func_8001DA8C(0x204). */
 void func_801040E0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -265,6 +270,9 @@ extern s8 D_800C1B88;
 void func_8001DCD0(u32 arg0);
 extern s32 D_80106138;
 
+/* Switch on f08, then func_80051B68(arg0, 1, -1, 0). Case 0: func_801043CC(arg0), f08 += 1. Case 1: when D_80098A72 is 0, f08 += 1.
+ * Case 2: func_8005C224(0x7D0), func_80063BC8(&pos, 2, 0, 0x21), func_800322A8(arg0, 8, 0), f09 = 0, f08 += 1. Case 3: when D_80098A58 has no 0x08000000 mask: Camera_move_end_scene_restore(), f08 += 1.
+ * Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, func_8001DA8C(0x223), (0x214) and (0x24C), func_8001E390(0x2E3), D_800C1B88 = 1, func_8001E3F0(0xA), f08 = 1, f03 = 0. */
 void func_80104264(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -309,6 +317,8 @@ void func_80104264(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
+/* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(arg0, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
+ * v = func_80048E6C(arg0): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; func_8001DCD0(0x223); func_800322A8(arg0, 0, 0); f09 = 0. */
 void func_801043CC(StgRec *arg0) {
     s32 temp_v0;
 
@@ -368,6 +378,12 @@ s32 func_80104490(StgRec *arg0) {
 s32 func_80104798(void);
 s32 func_801047D8(void);
 
+/* Returns a code chosen by Sce_flag_test results, with flag writes on some paths.
+ * Flag 0x222 clear: func_8001DA8C(0x222), returns 0x22. func_80104798() (low byte) 0: returns 0x23.
+ * Flag 0x207 set: returns 0x24 when 0x223 is set too, otherwise continues below. Flag 0x207 clear: with 0x206 set, ret = 3 plus func_8001DA8C(0x24B) when 0x205 is clear, else 4, then func_8001DA8C(0x207) and (0x223) and returns ret;
+ * with 0x206 clear, returns 2 when 0x204 is set, else func_8001DA8C(0x204) and (0x236), D_800C1B88 = 0, returns 1.
+ * Continuing: func_801047D8() (low byte) 0 returns 0x23. Flag 0x211 clear: with 0x545 set, func_8001DCD0 on 0x20A..0x20E and 0x545, func_8001E390(0x2E7), func_8001E3F0(9), func_8001DA8C on 0x211, 0x223 and 0x568, returns 9; with 0x545 clear, func_8001DA8C(0x209), returns 6.
+ * Flag 0x211 set: returns 0xB when 0x223 is set; otherwise returns 0xB when 0x214 and 0x223 are both set, else 0x23. */
 s32 func_801045C0(void) {
     s32 ret;
 
@@ -440,6 +456,7 @@ s32 func_801045C0(void) {
 
 s32 func_8003B2D4(s32 arg0, s32 arg1);
 
+/* When Sce_flag_test(0x1E) is non-zero: returns func_8003B2D4(6, 0x120) == 3; otherwise 0. */
 s32 func_80104798(void) {
     if (Sce_flag_test(0x1E) != 0) {
         return func_8003B2D4(6, 0x120) == 3;
@@ -447,6 +464,7 @@ s32 func_80104798(void) {
     return 0;
 }
 
+/* When Sce_flag_test(0x27) is non-zero: returns func_8003B2D4(5, 0x26) == 3; otherwise 0. */
 s32 func_801047D8(void) {
     if (Sce_flag_test(0x27) != 0) {
         return func_8003B2D4(5, 0x26) == 3;

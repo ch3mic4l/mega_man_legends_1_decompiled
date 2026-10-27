@@ -32,17 +32,17 @@ extern u8 D_80123F4C[];
  * func_8001EC0C and func_8001F070), 11 to 16 move the player and the objects to the scene positions and release them, and state 12 fills the request record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80105D20(StgRec *arg0) {
+void func_80105D20(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     St06Req *req;
     s8 *mode;
     s32 pad[4]; /* Matching form: unused, the original frame is 0x10 bytes larger than the C needs */
 
-    switch (arg0->f04) {
+    switch (rec->f04) {
     case 0:
         func_80017C30(2);
-        func_80105C3C(arg0);
-        arg0->f04 += 1;
+        func_80105C3C(rec);
+        rec->f04 += 1;
         pl->f00 |= 3;
         /* Matching form: the tail (func_8001EC0C, func_8001F070, return) is written in each arm; cc1 cross-jumps it, which keeps every arm's own
          * `f04 += 1` unmerged as in the original */
@@ -64,14 +64,14 @@ void func_80105D20(StgRec *arg0) {
             pl->savedRot.y = 0x800;
             pl->savedRot.z = 0;
             pl->fBD |= 0x10;
-            arg0->f04 += 1;
+            rec->f04 += 1;
         }
         func_8001EC0C();
         func_8001F070();
         return;
     case 2:
         if (D_80098A72 == 0) {
-            arg0->f04 += 1;
+            rec->f04 += 1;
         }
         func_8001EC0C();
         func_8001F070();
@@ -79,34 +79,34 @@ void func_80105D20(StgRec *arg0) {
     case 3:
         D_800C0F96[0] = 0;
         pl->fBD |= 0x20;
-        arg0->state = 1;
+        rec->state = 1;
         func_8001F158();
-        arg0->f04 += 1;
+        rec->f04 += 1;
         func_8001EC0C();
         func_8001F070();
         return;
     case 4:
-        if (arg0->f0B == 0) {
-            if (func_8001DE84() != 0 && arg0->state == 1) {
+        if (rec->f0B == 0) {
+            if (func_8001DE84() != 0 && rec->state == 1) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
-                arg0->f04 = 0xC;
+                rec->f04 = 0xC;
             }
-            func_80105CE0((StgHdlRec *)arg0);
+            func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
         }
-        arg0->f04 += 1;
+        rec->f04 += 1;
         return;
     case 5:
         mode = &D_800C356C; /* Matching form: the address is kept in a register across the call, as the original does */
         if (*mode == 2) {
-            func_80031824(PS1_P(u8, arg0->f24));
-            arg0->f04 += 1;
+            func_80031824(PS1_P(u8, rec->f24));
+            rec->f04 += 1;
             (*mode)++;
         }
-        func_80105CE0((StgHdlRec *)arg0);
+        func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
@@ -114,44 +114,44 @@ void func_80105D20(StgRec *arg0) {
         if (D_800C356C == 0) {
             func_80017C30(2);
             func_8001E6C0(0, 0, 0);
-            arg0->f04 += 1;
+            rec->f04 += 1;
             func_8001F158();
         }
-        func_80105CE0((StgHdlRec *)arg0);
+        func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
     case 7:
-        arg0->f04 += 1;
+        rec->f04 += 1;
         func_8001F158();
         return;
     case 8:
         if (D_80098A72 == 0) {
-            arg0->state = 1;
-            arg0->f04 += 1;
+            rec->state = 1;
+            rec->f04 += 1;
             func_8001F158();
         }
-        func_80105CE0((StgHdlRec *)arg0);
+        func_80105CE0((StgHdlRec *)rec);
         func_8001EC0C();
         func_8001F070();
         return;
     case 9:
-        if (arg0->f08 != 0xFF) {
-            if (func_8001DE84() != 0 && arg0->state == 1) {
+        if (rec->f08 != 0xFF) {
+            if (func_8001DE84() != 0 && rec->state == 1) {
                 func_80053AA4(0);
                 Cd_enqueue_2(0, 1, 0);
-                arg0->f04 = 0x10;
+                rec->f04 = 0x10;
             }
-            func_80105CE0((StgHdlRec *)arg0);
+            func_80105CE0((StgHdlRec *)rec);
             func_8001EC0C();
             func_8001F070();
             return;
         }
-        arg0->f04 += 1;
+        rec->f04 += 1;
         return;
     case 10:
         if (D_80098A72 == 0) {
-            arg0->f04 += 1;
+            rec->f04 += 1;
         }
         return;
     case 11:
@@ -164,23 +164,23 @@ void func_80105D20(StgRec *arg0) {
         D_800A395C = 1;
         func_80039820();
         /* Matching form: the f03 and f08 pairs are chained assignments (both object pointers are loaded before the stores) */
-        PS1_P(StgRec, arg0->f24)->f03 = PS1_P(StgRec, arg0->f30)->f03 = 1;
-        PS1_P(StgRec, arg0->f24)->f08 = PS1_P(StgRec, arg0->f30)->f08 = 0;
-        PS1_P(StgRec, arg0->f24)->f0C = 0x46;
-        PS1_P(StgRec, arg0->f30)->f0C = 0x47;
-        PS1_P(StgRec, arg0->f24)->pos.x = 0x6F;
-        PS1_P(StgRec, arg0->f24)->pos.z -= 0x14;
-        PS1_P(StgRec, arg0->f30)->pos.x += 0xA;
-        PS1_P(StgRec, arg0->f30)->pos.z = -0x13D;
-        func_80031824(PS1_P(u8, arg0->f28));
-        func_80031824(PS1_P(u8, arg0->f2C));
-        func_80031824(PS1_P(u8, arg0->f30));
+        PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
+        PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
+        PS1_P(StgRec, rec->f24)->f0C = 0x46;
+        PS1_P(StgRec, rec->f30)->f0C = 0x47;
+        PS1_P(StgRec, rec->f24)->pos.x = 0x6F;
+        PS1_P(StgRec, rec->f24)->pos.z -= 0x14;
+        PS1_P(StgRec, rec->f30)->pos.x += 0xA;
+        PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
+        func_80031824(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8(D_80123F4C);
         func_8001EAE8(D_80123F4C + 0x14);
         func_8001DA8C(0x2C);
         func_8001DCD0(0x7E0);
         func_8001D974();
-        arg0->f00 = 0;
+        rec->f00 = 0;
         return;
     case 12:
         req = D_800C3558; /* Matching form: one base register for the three request bytes */
@@ -194,16 +194,16 @@ void func_80105D20(StgRec *arg0) {
         req->b19 = 9;
         req->b15 = 0;
         req->b18 = 0xFF;
-        arg0->f04 += 1;
+        rec->f04 += 1;
         return;
     case 13:
         mode = &D_800C356C;
         if (*mode == 2) {
-            func_80031824(PS1_P(u8, arg0->f24));
+            func_80031824(PS1_P(u8, rec->f24));
             func_8003697C();
             D_800A395C = 1;
             func_80039820();
-            arg0->f04 += 1;
+            rec->f04 += 1;
             (*mode)++;
         }
         return;
@@ -226,47 +226,47 @@ void func_80105D20(StgRec *arg0) {
             pl->f448 = 0x30;
             ((PL_WORK *)D_800B51B0)->f00 |= 2;
             func_8001EAE8(D_80123EFC);
-            PS1_P(StgRec, arg0->f24)->pos.x = 0x6F;
-            PS1_P(StgRec, arg0->f24)->pos.y = -1;
-            PS1_P(StgRec, arg0->f24)->pos.z = -0x65;
-            PS1_P(StgRec, arg0->f24)->f1C = 0x6F0000;
-            PS1_P(StgRec, arg0->f24)->f20 = 0xFFFF0000;
-            PS1_P(StgRec, arg0->f24)->f24 = 0xFF9B0000;
-            PS1_P(StgRec, arg0->f24)->f56 = 0;
-            PS1_P(StgRec, arg0->f24)->f0E = 0;
-            PS1_P(StgRec, arg0->f24)->f0D = 1;
-            PS1_P(StgRec, arg0->f24)->f44 = 0;
+            PS1_P(StgRec, rec->f24)->pos.x = 0x6F;
+            PS1_P(StgRec, rec->f24)->pos.y = -1;
+            PS1_P(StgRec, rec->f24)->pos.z = -0x65;
+            PS1_P(StgRec, rec->f24)->f1C = 0x6F0000;
+            PS1_P(StgRec, rec->f24)->f20 = 0xFFFF0000;
+            PS1_P(StgRec, rec->f24)->f24 = 0xFF9B0000;
+            PS1_P(StgRec, rec->f24)->f56 = 0;
+            PS1_P(StgRec, rec->f24)->f0E = 0;
+            PS1_P(StgRec, rec->f24)->f0D = 1;
+            PS1_P(StgRec, rec->f24)->f44 = 0;
             func_8001EAE8(D_80123EFC + 0x50);
             func_8001EAE8(D_80123EFC + 0x64);
             func_8001EAE8(D_80123EFC + 0x3C);
-            PS1_P(StgRec, arg0->f24)->f03 = PS1_P(StgRec, arg0->f30)->f03 = 1;
-            PS1_P(StgRec, arg0->f30)->pos.x += 0xA;
-            PS1_P(StgRec, arg0->f30)->pos.z = -0x13D;
-            PS1_P(StgRec, arg0->f24)->f08 = PS1_P(StgRec, arg0->f30)->f08 = 0;
-            PS1_P(StgRec, arg0->f24)->f0C = 0x46;
-            PS1_P(StgRec, arg0->f30)->f0C = 0x47;
-            PS1_P(StgRec, arg0->f28)->f56 = 0;
-            PS1_P(StgRec, arg0->f28)->f44 = 0;
-            PS1_P(StgRec, arg0->f2C)->f56 = 0;
-            PS1_P(StgRec, arg0->f2C)->f44 = 0;
-            PS1_P(StgRec, arg0->f30)->f56 = 0x800;
-            PS1_P(StgRec, arg0->f30)->f44 = 0;
+            PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
+            PS1_P(StgRec, rec->f30)->pos.x += 0xA;
+            PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
+            PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
+            PS1_P(StgRec, rec->f24)->f0C = 0x46;
+            PS1_P(StgRec, rec->f30)->f0C = 0x47;
+            PS1_P(StgRec, rec->f28)->f56 = 0;
+            PS1_P(StgRec, rec->f28)->f44 = 0;
+            PS1_P(StgRec, rec->f2C)->f56 = 0;
+            PS1_P(StgRec, rec->f2C)->f44 = 0;
+            PS1_P(StgRec, rec->f30)->f56 = 0x800;
+            PS1_P(StgRec, rec->f30)->f44 = 0;
             func_80017C30(1);
-            arg0->f04 += 1;
+            rec->f04 += 1;
         }
         return;
     case 15:
         if (D_80098A72 == 0) {
             func_8001DA8C(0x2C);
             func_80042314(D_800B51B0);
-            func_80031824(PS1_P(u8, arg0->f34));
-            func_80031824(PS1_P(u8, *(u32 *)&arg0->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
-            func_80031824(PS1_P(u8, arg0->f30));
+            func_80031824(PS1_P(u8, rec->f34));
+            func_80031824(PS1_P(u8, *(u32 *)&rec->f38 /* PS1-layout: a word over the halfwords at 0x38 */));
+            func_80031824(PS1_P(u8, rec->f30));
             func_8001EAE8(D_80123F4C);
             func_8001EAE8(D_80123F4C + 0x14);
             func_8001DCD0(0x7E0);
         func_8001D974();
-        arg0->f00 = 0;
+        rec->f00 = 0;
         return;
         }
         return;
@@ -275,37 +275,37 @@ void func_80105D20(StgRec *arg0) {
         func_8003697C();
         D_800A395C = 1;
         func_80039820();
-        PS1_P(StgRec, arg0->f24)->pos.x = 0x6F;
-        PS1_P(StgRec, arg0->f24)->pos.y = -1;
-        PS1_P(StgRec, arg0->f24)->pos.z = -0x65;
-        PS1_P(StgRec, arg0->f24)->f1C = 0x6F0000;
-        PS1_P(StgRec, arg0->f24)->f20 = 0xFFFF0000;
-        PS1_P(StgRec, arg0->f24)->f24 = 0xFF9B0000;
-        PS1_P(StgRec, arg0->f24)->f56 = 0;
-        PS1_P(StgRec, arg0->f24)->f0E = 0;
-        PS1_P(StgRec, arg0->f24)->f0D = 1;
-        PS1_P(StgRec, arg0->f24)->f44 = 0;
-        PS1_P(StgRec, arg0->f24)->f03 = PS1_P(StgRec, arg0->f30)->f03 = 1;
-        PS1_P(StgRec, arg0->f30)->pos.x += 0xA;
-        PS1_P(StgRec, arg0->f30)->pos.z = -0x13D;
-        func_80031824(PS1_P(u8, arg0->f28));
-        func_80031824(PS1_P(u8, arg0->f2C));
-        func_80031824(PS1_P(u8, arg0->f30));
+        PS1_P(StgRec, rec->f24)->pos.x = 0x6F;
+        PS1_P(StgRec, rec->f24)->pos.y = -1;
+        PS1_P(StgRec, rec->f24)->pos.z = -0x65;
+        PS1_P(StgRec, rec->f24)->f1C = 0x6F0000;
+        PS1_P(StgRec, rec->f24)->f20 = 0xFFFF0000;
+        PS1_P(StgRec, rec->f24)->f24 = 0xFF9B0000;
+        PS1_P(StgRec, rec->f24)->f56 = 0;
+        PS1_P(StgRec, rec->f24)->f0E = 0;
+        PS1_P(StgRec, rec->f24)->f0D = 1;
+        PS1_P(StgRec, rec->f24)->f44 = 0;
+        PS1_P(StgRec, rec->f24)->f03 = PS1_P(StgRec, rec->f30)->f03 = 1;
+        PS1_P(StgRec, rec->f30)->pos.x += 0xA;
+        PS1_P(StgRec, rec->f30)->pos.z = -0x13D;
+        func_80031824(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
         func_8001EAE8(D_80123F4C);
         func_8001EAE8(D_80123F4C + 0x14);
-        PS1_P(StgRec, arg0->f24)->f08 = PS1_P(StgRec, arg0->f30)->f08 = 0;
-        PS1_P(StgRec, arg0->f24)->f0C = 0x46;
-        PS1_P(StgRec, arg0->f30)->f0C = 0x47;
-        PS1_P(StgRec, arg0->f30)->f56 = 0x800;
-        PS1_P(StgRec, arg0->f30)->f44 = 0;
+        PS1_P(StgRec, rec->f24)->f08 = PS1_P(StgRec, rec->f30)->f08 = 0;
+        PS1_P(StgRec, rec->f24)->f0C = 0x46;
+        PS1_P(StgRec, rec->f30)->f0C = 0x47;
+        PS1_P(StgRec, rec->f30)->f56 = 0x800;
+        PS1_P(StgRec, rec->f30)->f44 = 0;
         func_8001DA8C(0x2C);
         func_80042314(D_800B51B0);
-        func_80031824(PS1_P(u8, arg0->f28));
-        func_80031824(PS1_P(u8, arg0->f2C));
-        func_80031824(PS1_P(u8, arg0->f30));
+        func_80031824(PS1_P(u8, rec->f28));
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
         func_8001DCD0(0x7E0);
         func_8001D974();
-        arg0->f00 = 0;
+        rec->f00 = 0;
         return;
     default:
         return;

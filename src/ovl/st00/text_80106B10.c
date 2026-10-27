@@ -443,57 +443,8 @@ void func_80106F48(StgRec *arg0) {
 }
 
 extern u32 D_8008CE74;
-/* The device `s2 = (...)arg0 + 0x308` (taken early for a saved register) is needed for the bytes: the plain form (address at its use, `arg0 + 0x30C`) is 21 differing lines and 344 B against 352 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
-/* The same function as st09's func_8010A68C (identical asm: tools/families.py). */
-void func_80107060(u8 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;
 
-    switch (arg0->f09) {
-    case 0:
-        func_80106974(arg0);
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->f09 = arg0->f09 + 1;
-        break;
-    case 1:
-        if (pl->f184 == PS1_A(arg0)) {
-            if (func_801073F0((u8 *)arg0) & 0xFF) { /* matching form: low-byte mask (a full-width test changes 11 lines and shrinks the function from 352 to 348 bytes) */
-                arg0->f09 = arg0->f09 + 1;
-            } else {
-                pl->f184 = 0;
-            }
-        }
-        break;
-    case 2:
-        arg0->f09 = arg0->f09 + 1;
-        break;
-    case 3:
-        func_8005382C(4, D_8008CE74, -1);
-        func_800322A8((u8 *)arg0, 1, 0);
-        func_8001A050(0x103, &arg0->pos);
-        arg0->f09 += 1;
-        /* fallthrough */
-    case 4:
-        pl->f184 = 0;
-        arg0->state = 1;
-        arg0->f09 = arg0->f09 + 1;
-        break;
-    case 5:
-        arg0->state = arg0->state - 1; /* reread below, not cached in a local: a local changes 8 lines and shrinks the function from 352 to 348 bytes */
-        if (!(arg0->state & 0xFF)) {
-            arg0->f08 = 1;
-            arg0->f09 = 0;
-            arg0->state = 0x2D;
-            *(u32 *)(s2 + 4) /* PS1-layout */ = 0x048C0002;
-        }
-        break;
-    }
-}
-#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80107060);
-#endif
 
 void func_80107488(StgRec *);
 /* The same function as st09's func_8010A7EC (identical asm: tools/families.py). */
@@ -596,6 +547,8 @@ s32 func_801073A4(StgRec *obj) {
  * word group at +0xC4, then asks func_80030418 whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
  * else 0 (the caller releases the player). */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+/* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls func_80030418(obj, D_800B51B0, {2, 9, 4},
+ * buffer); returns 0 when the result has bit 0x10 set, else 1. */
 s32 func_801073F0(u8 *obj) {
     s32 sp10[4];
     s16 sp20[3];

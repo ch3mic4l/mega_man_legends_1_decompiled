@@ -5,3 +5,5 @@ Stg_facing_check = 0x8010A35C; // type:func
 jtbl_80100100 = 0x80100100; // type:jtbl size:0x2C
 Stg_entry_setup = 0x80100C18; // type:func
 Stg_player_in_front_box = 0x80105620; // type:func
+Stg_near_actor_init = 0x80102CF4; // type:func
+Stg_near_actor_step = 0x80102EB4; // type:func

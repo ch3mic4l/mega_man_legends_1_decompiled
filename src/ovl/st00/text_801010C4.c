@@ -247,6 +247,9 @@ void func_801010C4(TitleCtl *ctl) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801010C4);
 #endif
 
+/* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
+ * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2
+ * and state 0. */
 void func_80101364(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
     /* unused frame slot shared with the sibling functions func_80112AC0, func_80112AF4, func_801174CC (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
@@ -283,6 +286,8 @@ void func_80101364(TitleCtl *c) {
 }
 
 
+/* Title controller: at its counter 0 the record f28 gets mask 0x02 set in f00 and the object takes f09 = 3 and state 0; at 0x82 the records
+ * f2C and obj2 get f0C = 1. */
 void func_8010141C(TitleCtl *c) {
     StgRec *a; /* both records are loaded (f2C first) before the stores, as in the original; direct stores change the load order */
     StgRec *b;
@@ -302,6 +307,7 @@ void func_8010141C(TitleCtl *c) {
 }
 
 
+/* Title controller: at its counter 0 the object takes f09 = 4 and state 0. */
 void func_8010148C(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in func_801014BC below */
@@ -317,6 +323,7 @@ void func_801014BC(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter 0 the record f28 gets f1C = 0x01F40000, f20 = 0xE3FF0000, f24 = 0x01800000 and f15E = 0x4210. */
 void func_801014EC(TitleCtl *c) {
     StgRec *child;
 
@@ -329,6 +336,8 @@ void func_801014EC(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter 0 it calls func_80031618(); if the result is not 0 it stores kind = 1, f2 = 5, f0C = 5, f0E = 2,
+ * f1C = 0x1F4, f1E = -0x1D50, f0D = 0 and f20 = 0xEC into it. */
 void func_80101528(TitleCtl *c) {
     StgFx *fx;
 
@@ -348,6 +357,7 @@ void func_80101528(TitleCtl *c) {
 }
 
 
+/* Title controller: at its counter 0 the object takes f09 = 6 and state 0. */
 void func_80101598(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -356,6 +366,8 @@ void func_80101598(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter 0 the object gets f56 = 0x800 and takes f09 = 7, state 0; at 0x2D the record f28 takes f09 = 1 and
+ * state 0. */
 void func_801015C8(TitleCtl *c) {
     StgRec *obj;
 
@@ -404,6 +416,7 @@ void func_80101678(void) {
 
 }
 
+/* Title controller: at its counter 0x1E the object takes f09 = 9 and state 0. */
 void func_80101680(TitleCtl *c) {
     if (c->f10 == 0x1E) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -446,6 +459,7 @@ void func_801016EC(TitleCtl *c) {
     }
 }
 
+/* At its counter f10 == 0 the record whose address is in f24 gets f24 = 0xFC380000 and takes f09 = 0xA and state 0. */
 void func_80101764(TitleCtl *c) {
     StgRec *arg0 = (StgRec *)c;
     StgRec *child = PS1_P(StgRec, arg0->f24);
@@ -461,6 +475,7 @@ void func_8010178C(TitleCtl *c) {
 
 }
 
+/* Title controller: at its counter 0x3C the object takes f09 = 0xB and state 0; the record f34 gets mask 0x02 set in f00 and takes f09 = 1. */
 void func_80101794(TitleCtl *c) {
     StgRec *t;
 
@@ -481,6 +496,7 @@ void func_801017E8(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0. */
 void func_8010180C(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -511,6 +527,8 @@ extern u8 D_8011B4B4[];
 extern u8 D_8011BA4C[];
 u8 *func_8001EAE8(u8 *);
 
+/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
+ * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
 void func_80101888(TitleCtl *c) {
     s32 i;
     u8 *p;
@@ -535,8 +553,76 @@ void func_8010190C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010194C);
+void func_8010194C(TitleCtl *arg0) {
+    switch (arg0->state) {
+    case 0:
+        if (D_80098A72 == 0) {
+            arg0->state++;
+        }
+        return;
+    case 1: {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
+        if (func_80042238(D_800B51B0) != 0) {
+            pl->f00 &= 0xFC;
+            arg0->state++;
+        }
+        return;
+    }
+    case 2:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x20000002);
+        arg0->state++;
+        return;
+    case 3:
+        if (func_8001D878() != 0) {
+            arg0->f0C = 0x1E;
+            arg0->state++;
+        }
+        return;
+    case 4:
+        if (--arg0->f0C == 0) {
+            func_80017C30(2);
+            arg0->state++;
+        }
+        return;
+    case 5:
+        func_80101888(arg0);
+        arg0->state++;
+        return;
+    case 6:
+        if (D_80098A72 == 0 && (func_8001DE84() != 0 || arg0->f08 == 0xFF)) {
+            func_80017C30(10);
+            arg0->state++;
+        }
+        /* fallthrough */
+    case 7:
+        func_8010190C(arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if (arg0->state == 7 && D_80098A72 == 0) {
+            D_800C356C[0] = 2;
+            D_800C356E = 2;
+            D_800C356F = 0;
+            D_800C3560[0] = 0;
+            D_800C3562[0] = 0;
+            D_800C3564[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (12 differing lines) */
+            func_8001DCD0(0x605);
+            arg0->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            func_80042314(D_800B51B0);
+        }
+        break;
+    default:
+        return;
+    }
+}
+
+/* Title controller: at its counter 0xF the record f28 takes f09 = 1 and state 0. */
 void func_80101B6C(TitleCtl *c) {
     if (c->f10 == 0xF) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -603,6 +689,7 @@ void func_80101D80(TitleCtl *c) {
 
 }
 
+/* Title controller: at its counter 0x23 the byte at offset 0x128 of the record f28 is set to 0xC. */
 void func_80101D88(TitleCtl *c) {
     StgRec *arg0 = (StgRec *)c;
 
@@ -623,6 +710,9 @@ void func_80101DDC(TitleCtl *c) {
 
 }
 
+/* Title controller: at its counter 0 the records f28 and obj take f09 = 0 and state 0, and func_80031988 is called with each of the five
+ * addresses D_8012243C..D_8012244C; at 0x3C it calls func_80031618() and, if the result is not 0, stores kind = 1, f2 = 5, f0C = 5, f0E = 2,
+ * f1C = -0x100, f1E = -0x2D8, f0D = 0 and f20 = -0x370 into it. */
 void func_80101DE4(TitleCtl *c) {
     StgFx *fx;
 
@@ -656,6 +746,8 @@ void func_80101DE4(TitleCtl *c) {
 
 void func_8002EE90(s32 a, s32 b);
 
+/* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0, its byte at offset 0x128 is set to 0xD, and
+ * func_8002EE90(0x40, 0x80) is called. */
 void func_80101EF0(TitleCtl *c) {
     if (c->f10 == 0) {
         /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
@@ -666,6 +758,7 @@ void func_80101EF0(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter 0 the object takes f09 = 0 and state 0. */
 void func_80101F44(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -683,6 +776,9 @@ extern u8 D_8011BB14[0x28];
 extern u8 D_8011BB3C[];
 extern u8 D_8011BE44[];
 
+/* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
+ * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
+ * cb and clears f0B, f0A and f0C. */
 void func_80101F7C(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* unused frame slot shared with the sibling functions func_80104BE4, func_80106584, func_80107B48 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
@@ -708,7 +804,70 @@ void func_80102018(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102058);
+void func_8005D7C0(void);
+void func_8005D9EC(void);
+
+void func_80102058(TitleCtl *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_8005D7C0();
+        if (func_80042238(D_800B51B0) != 0) {
+            arg0->state++;
+        }
+        return;
+    case 1:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x20000001);
+        arg0->state++;
+        return;
+    case 2:
+        if (func_8001D878() != 0) {
+            arg0->f0C = 0x1E;
+            arg0->state++;
+        }
+        return;
+    case 3:
+        if (--arg0->f0C == 0) {
+            arg0->state++;
+        }
+        return;
+    case 4:
+        func_80101F7C(arg0);
+        arg0->state++;
+        /* fallthrough */
+    case 5:
+        if (D_80098A72 == 0 && (arg0->f08 == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(10);
+            arg0->state++;
+        }
+        /* fallthrough */
+    case 6:
+        func_80102018(arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if (arg0->state == 6 && D_80098A72 == 0) {
+            func_8005D9EC();
+            D_800C356C[0] = 2;
+            D_800C356F = 4;
+            D_800C356E = 0;
+            D_800C3560[0] = 0;
+            D_800C3562[0] = 0;
+            D_800C3564[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (11 differing lines) */
+            func_8001DCD0(0x606);
+            arg0->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314(D_800B51B0);
+        }
+        break;
+    default:
+        return;
+    }
+}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);

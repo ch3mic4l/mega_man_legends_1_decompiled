@@ -450,11 +450,38 @@ void func_80119A78(void) {
 }
 
 void func_80119BD4(StgRec *arg0) {}
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119BDC);
+extern u8 D_801226F0[];
+extern u8 D_80122A04[0x18];
 
 u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void func_80119A78(void);
+
+void func_80119BDC(StgRec *arg0) {
+    u8 *obj;
+
+    switch (arg0->f10) {
+    case 0:
+        func_80119A14(0);
+        obj = PS1_P(u8, arg0->f24);
+        obj[0] &= 0xFD; /* PS1-layout */
+        obj = PS1_P(u8, arg0->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
+        obj[8] += 1; /* PS1-layout */
+        func_8001EAE8(D_801226F0);
+        func_8002EE90(0x60, 0x80);
+        break;
+    case 1:
+        func_80105530((u16 *)D_80122A04, 4, 1, 0x14, -3, 0);
+        func_80105530((u16 *)(D_80122A04 + 8), 5, 2, 0x14, -4, 0);
+        func_80105530((u16 *)(D_80122A04 + 0x10), 0xA, 3, 0x14, -6, 0);
+        break;
+    case 21:
+    case 31:
+        obj = PS1_P(u8, arg0->f28);
+        obj[8] += 1; /* PS1-layout */
+        break;
+    }
+    func_80119A78();
+}
 extern u8 D_80122704[];
 extern u16 D_80122A1C[];
 
@@ -644,9 +671,98 @@ void func_8011A210(StgRec *arg0) {
 
 void func_8011A2F4(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A2FC);
+extern u8 D_80122B9C;
+extern u8 D_800B5320;
+extern u32 D_800BC7F0;
+extern u8 D_801226DC[];
+extern u8 D_80122768[];
+extern u8 D_801227C4[];
+s32 func_80042238(u8 *);
+void func_8001E6C0(s32, s32, s32);
+void func_8001EC0C(void);
+void func_8001F070(void);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A44C);
+/* Stage step on f05 that takes hold of the player (D_800B51B0): step 0 clears bit 1 of the player's f00, moves D_800B5320 into
+ * D_80122B9C and clears it, calls func_8002EE90(0x7E, 0x80) and func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80122768 and the word at +0xA4 of
+ * the record to the address of D_801227C4, clears the word at +0xC, calls func_8001EAE8(D_801226DC) and goes to step 1; step 1 waits
+ * for func_80042238 on the player, calls func_80017C30(1) and goes to step 2; step 2 waits for D_80098A72 to be 0, clears D_80122B98,
+ * queues Cd_enqueue_4_id(0x20010005), resets f05, f06 and f07 and moves f04 on. Every call ends with func_8001EC0C and func_8001F070.
+ * What the tables and the stage are was not seen. */
+void func_8011A2FC(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 saved_mode;
+
+    switch (obj->f05) {
+    case 0:
+        pl->f00 &= 0xFD;
+        saved_mode = D_800B5320;
+        D_800B5320 = 0;
+        D_80122B9C = saved_mode;
+        func_8002EE90(0x7E, 0x80);
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_80122768);
+        *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_801227C4); /* PS1-layout */
+        *(s32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+        func_8001EAE8(D_801226DC);
+        obj->f05 = obj->f05 + 1;
+        break;
+    case 1:
+        if (func_80042238((u8 *)pl) != 0) {
+            func_80017C30(1);
+            obj->f05 = obj->f05 + 1;
+        }
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            D_80122B98 = 0;
+            Cd_enqueue_4_id(0x20010005);
+            obj->f05 = 0;
+            obj->f06 = 0;
+            obj->f07 = 0;
+            obj->f04 = obj->f04 + 1;
+        }
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
+
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8001F1DC(void);
+extern u32 D_800BC7F0;
+extern u8 D_801227D4[];
+extern u32 D_80122A34[];
+
+void func_8011A44C(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        func_8001EC0C();
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_801227D4);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 1:
+        if (arg0->f08 != 0xFF) {
+            if (func_8001DE84() != 0 && !(D_80122B98 & 0x80)) {
+                D_80122B98 = 1;
+                arg0->f05 = 0;
+                arg0->f04 = arg0->f04 + 1;
+            }
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        } else {
+            arg0->f05 = 0;
+            arg0->f04 = arg0->f04 + 1;
+        }
+        func_8001EC0C();
+        break;
+    }
+    func_8001F070();
+}
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001D974(void);
@@ -655,7 +771,6 @@ void func_8003697C(void);
 void func_80039820(void);
 void func_80042314(u8 *);
 extern s8 D_800A395C;
-extern u8 D_80122B9C;
 
 void func_8011A574(StgRec *arg0) {
     PL_WORK *pl;
@@ -700,6 +815,7 @@ void func_8011A574(StgRec *arg0) {
 
 extern u32 D_80122A7C[];
 
-void func_8011A710(StgRec *arg0) {
-    PS1_FN(StgFn, D_80122A7C[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80122A7C holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_8011A710(StgRec *obj) {
+    PS1_FN(StgFn, D_80122A7C[obj->f04])(obj);
 }
