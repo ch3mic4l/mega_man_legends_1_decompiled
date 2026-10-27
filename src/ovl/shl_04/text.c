@@ -15,6 +15,8 @@ void func_800D8804(StgRec *obj) {
 
 void func_800D89F8(void *);
 
+/* Calls Nearobj_mask_clear(f0D), sets the byte f0B to 0, adds 1 to the byte f08, calls func_800D89F8(record), then
+ * func_8001A050(0x123, &pos). */
 void func_800D8840(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions shl_07:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */
