@@ -308,6 +308,7 @@ void func_8010A8D4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
+/* When state is 0: state = 1 and fAC = 0. */
 void func_8010A8F4(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->state++;
