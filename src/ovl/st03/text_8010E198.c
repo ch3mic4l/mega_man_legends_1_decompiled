@@ -416,6 +416,7 @@ void func_8010E5C8(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
+/* f56 = (f56 + f66) & 0xFFF. Decrements sub.f4; when it reaches 0: f08 = 3 and f09 = 0. Then calls func_8010E820(rec). */
 void func_8010E6C8(StgRec *arg0) {
     arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
     if (--arg0->sub.f4 == 0) {
@@ -502,6 +503,7 @@ void func_8010E820(StgRec *arg0) {
     arg0->pos.y = y + jit;
 }
 
+/* Init from rand(): sub.f4 = (rand() & 0x7F) | 1, f46 = (rand() & 0xF) + 8, f66 = (rand() & 0xF) - 8. */
 void func_8010E8FC(StgRec *arg0) {
     arg0->sub.f4 = (rand() & 0x7F) | 1;
     arg0->f46 = (rand() & 0xF) + 8;
