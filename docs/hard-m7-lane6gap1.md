@@ -31,3 +31,46 @@ uses `lui`/`lw`. No honest declaration of a 4-byte word is absolute at `-G32`, s
 
 Recommendation: keep the real-size form for address-taken vectors (done here). The per-use word loads need the `-G0` cut for
 `func_80013FB8`; the other two do not match even then.
+
+## Part 2: lane6big16's list continued
+
+The main FUNCTIONALs by size that no `hard-m7-lane6big*` row covers yet, at most 60 min by hand each, then one farm permuter run
+(`tools/permute_farm.py --time 30m`) on the best form. The figures are `tools/diff.py FUNC --nonmatching` scores. "Before" is the committed FUNCTIONAL C,
+and "best" is the best form found by hand or by the permuter. The best forms are not committed: each function keeps its FUNCTIONAL C.
+
+| function | size | before | best | residue |
+|---|---|---|---|---|
+| `func_800358F0` | 928 B | FUNCTIONAL | **MATCH** (457f9b93) | |
+| `func_80033A28` | 856 B | FUNCTIONAL | **MATCH** (d6c0ac62) | |
+| `func_8004E304` | 388 B | FUNCTIONAL | **MATCH** (918bbf18) | the smallest of the seven box tests that share one head; its form carried over to the siblings below |
+| `func_8004E490` | 704 B | 6725 | 235 by hand, 100 permuter | register allocation: x0 and the radius swap registers (`t0`/`t2`); the permuter's form reuses x0's register for the last product |
+| `func_8004E750` | 704 B | 6575 | 340 | as `func_8004E490` (mirror image) |
+| `func_8004EA10` | 704 B | 6250 | 305 | as `func_8004E490` |
+| `func_8004ECD0` | 704 B | 6540 | 430 | as `func_8004E490` |
+| `func_8004EF90` | 448 B | 5800 | 1410 by hand, 355 permuter | scheduling: the order of the scratchpad loads and stores around the abs tests |
+| `func_8004F150` | 764 B | 9085 | 2590 by hand, 1555 permuter | the head's load order and an extra `move` before the four clamps; the permuter found no shape for either |
+| `func_8004FF14` | 724 B | 6106 | 70 by hand and permuter | only the order of two multiplies: the asm computes dx*dz before dx*dx; cc1 schedules dx*dx first whatever the source order (8 orderings tried) |
+| `func_800501E8` | 536 B | 3622 | 260 by hand, 95 permuter | case 0's three loads are scheduled in a different order, and three registers rotate (`a0`/`a1`/`v0` against the asm's `a1`/`v1`/`a0`) |
+| `func_8001B89C` | 688 B | 4394 | 1265 by hand (`volatile` request pointer, an unsigned `switch`), 720 permuter | the loader's known `-O2` effect (`docs/compiler.md`, "-fno-expensive-optimizations, observed and not adopted"): cc1 keeps `D_80098A98`'s address in `s0` across the three `Cd_control_b_retry` calls where the asm rebuilds it each time. Without `volatile` cc1 also merges the two file-table lookups (1865). Under the flag (probe only) this form gives 795; `docs/hard.md` has 162 with another form. Not a new D1 question: the user decided on the flag on 2026-09-30 |
+| `func_8003C88C` | 660 B | FUNCTIONAL | **MATCH** (fcdd6233) | the position copies are `SVECTOR` then `VECTOR` struct assignments (the asm's `lwl`/`lwr` then aligned word moves), and the byte pair +9/+0xA is one masked word test |
+| `func_80040818` | 724 B | 4169 | 4169 (three hand variants: 4294, 5724, 5489) | an extra saved register (`s3`: frame 0x40 against 0x38) and the arms' scheduling (the scratchpad load, the stores of d, the merged ±1 tail) |
+| `func_80033F04` | 696 B | 3563 (780 B) | 3563; 40 lines with one single-member struct per scalar, permuter 180 (`docs/hard-ptrorder.md`, not redone) | an extern effect: the asm reaches every field of the scratch globals (`D_8009857C` matrix, `D_800985FC`..`D_8009864C` vectors) `gp_rel`, at its own address; with the real `MATRIX`/`VECTOR` types each field is `sym+offset`, which the maspsx patch keeps absolute (`lui`/`%lo`, 21 extra instructions; `docs/compiler.md`, "`sym+offset`", an assumption no ASPSX fixture covers). Separate scalars match the addressing but split objects the code also passes whole (`ApplyMatrix(&D_8009857C, ...)`) |
+| `func_800371A0` | 672 B | FUNCTIONAL (11050, 328 B) | **MATCH** (af7ff86b) | the three 0x28-byte record copies go through a byte-aligned struct: cc1 then emits the asm's run-time alignment test (an `lwl`/`lwr` loop beside an aligned word loop); a word-aligned struct gives only the aligned loop |
+| `func_80040B68` | 664 B | FUNCTIONAL | **MATCH** (aa5da965) | the 12-byte row struct for `D_80089A88` (an unsized byte table indexed * 12 leaves an unused stack slot) and the request narrowed once to an `s16` local |
+
+**Forms that closed most of the gap** (the same for the whole box-test family, `func_8004E304` to `func_800501E8`):
+- abs as a ternary (`d < 0 ? -d : d`), with `s32` temporaries rather than `s16`;
+- sign tests inverted to `d <= 0`, with the `else` arm taking the positive value; this alone took `func_800501E8` from 1015 to 545
+  and fixed its size (524 against 536 B);
+- the switch arms load x before z, and the shared tail does the subtractions once;
+- the normal path first: the early-return condition is written as the `if`, and the rest follows it.
+
+Outside the family: a table of fixed-size rows as an array of a struct of that size (`func_80040B68`), and record copies as struct
+assignments of the record's own alignment (`func_8003C88C`, `func_800371A0`).
+
+**Common cause.** The near misses (below 500) are register allocation and instruction order inside one basic block; no source shape
+tried moves them, and nothing points at a compiler setting. The exception is `func_8001B89C`, whose residue is the argument-CSE effect
+that `-fno-expensive-optimizations` removes. That flag is an existing, decided item (not adopted, 2026-09-30), so it raises no new
+question. One residue is an extern effect: `func_80033F04`'s field accesses are `gp_rel` in the asm and absolute in our build, because
+the maspsx patch keeps `sym+offset` on an `.extern` absolute (an assumption, `docs/compiler.md`). A real ASPSX fixture for
+`sym+offset` on a small `.extern` would settle it; until then it is one function and raises no D1 question on its own.
