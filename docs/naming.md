@@ -22,6 +22,10 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
   does in plain words, its arguments and return value, the globals and records it reads or changes, and when it runs (its caller,
   the path or state it belongs to) where that is known. Say what is not known rather than guess. It is separate from the codegen
   comments on matching forms and never quotes asm or game bytes (`docs/legal.md`).
+  **Short (user decision 2026-10-27):** about 4 lines or fewer: what the function reads, writes and calls, and when it runs. No
+  step-by-step narration of a state machine or a formula (long summaries were wrong about 1 in 5 times as first written: scope, order,
+  values, signedness). A case or state that needs saying gets one line naming its condition; masks as masks (`mask 0x08`), not bit
+  numbers. Existing long comments stay (they were swept); new work and edits follow this rule.
 - **A name**, under the rules above: only when the one-line behaviour is honest, otherwise `func_` stays and the comment says why.
   A MATCHING function is renamed now ("Renaming a symbol" below, all four steps: the PC harness keys on the name too). A
   FUNCTIONAL function is not renamed yet (its `INCLUDE_ASM` side and its PC test harness would both move): the comment and a row
