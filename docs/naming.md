@@ -1872,3 +1872,24 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 | `st05 0x80126160` | same | func | kept: per-frame step of a stage object that bursts (two pattern copies, a marker, a third copy at its linked record) when its energy f44 runs out or func_8004B414 reports a hit; what it is was not seen. Parameter `obj`, locals `spawn`, `mark`, `fx` |
 
 Seven functions of `src/main/game_80031618.c` were made MATCHING by m7-g0unit1 (the unit compiled at `-G0`, D1 amendment 2026-10-26) and got their comments and readable parameters and locals ("The naming pass" above): `func_80031824`, `func_8003187C`, `func_800318D8`, `func_80031930`, `func_800319F4`, `func_80031A4C` (parameter `rec`, the record handed back to its pool; `bits` in the last two) and `func_800317AC` (parameter `no`, the slot number; `rec`). **None is renamed**: all seven are slot operations of the actor pools (a pending-bit word plus an in-use word per pool, `Actor_pools_each` and `Pool_free_below_entry_area` walk the same pools), but what each pool holds (companions, effects, debris, ...) is not shown by these functions, and the 20-odd callers in the overlays would only get a guessed name. MATCH kept, `make check` identical.
+
+### The farmhits22 conversion (m7-farmhits22 r1, 2026-10-27): name kept
+`support 0x801DB800` became C (MATCHING) and got its comment (the naming pass, "The naming pass" above). **It is not renamed**: the effect of its step-0 calls (`func_80017C30(0x17)`, `func_8001D854(0x10)`) and of `func_80016D64` / `func_80019C20` is not read, so a `Subsys_verb_noun` would be a guess. Its step byte `D_801DC20B` and the table `D_801DC138` keep their names (shared with the other Roll-menu steps).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `support 0x801DB800` | same | func | kept: the hand-over from the SUPPORT screen to the picked stage (writes the stage request bytes, runs the stage's first steps, sets the screen result to -1); the helpers it calls are unread |
+
+Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size bytes at +0x96/+0x97) and got their comments and readable locals: `shl_05 0x800D8D60` (locals `x`, `y`, `z`, `fx`), `shl_05 0x800D8FEC` and `shl_06 0x800D8E44` (parameters kept). **None is renamed**: what the thrown object is (the stage overlays' shared record family) is not shown by these functions.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_05 0x800D8D60` | same | func | kept: end of the record's flight, display set up from the fixed-point position, an effect record handed to func_800D9450, the record released |
+| `shl_05 0x800D8FEC` | same | func | kept: sets the record up for its next placement (display words, position refresh, size bytes, bit 1 of the flags) |
+| `shl_06 0x800D8E44` | same | func | kept: throws the record off at a random heading/speed from the player's value, sets display and size bytes, goes on to func_800D8CB8/func_800D8D28 |
+
+`shl_0d 0x800D8988` stays FUNCTIONAL (its MATCHING promotion `dce787774` was reverted in r2: the typed byte-pair sub-record reaches one distinct field, so the D7 ruling is not met). It got its comment and the locals `level`, `new_level`; the byte identity at `423a9d9c3` remains the only equivalence proof (no functest).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_0d 0x800D8988` | same | func | kept (FUNCTIONAL): per-frame step of a lit effect (level ramp, end by func_800D8A6C or the player's timer, sound 0x137); the helpers it calls are unread |

@@ -67,23 +67,27 @@ void func_800D8840(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
+/* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and func_800D8A6C (nonzero low byte) ends the effect at once with
+ * sound 0x137. Otherwise func_800D9010 may replace the level, func_800D91FC lights the colour +0xB4 (0x02808080), and the player's timer +0x562
+ * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (func_800D8AB8) and stepped
+ * (func_800D8D08). */
 /* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 16 B shorter and 19 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8988(StgRec *arg0) {
     u8 *sub;
     s16 *timer;
-    u32 n;
-    s32 v;
+    u32 level;
+    s32 new_level;
 
     sub = (u8 *)arg0 + 0xBC; /* PS1-layout */
-    n = *((u8 *)arg0 + 0xBD); /* PS1-layout */
-    *((u8 *)arg0 + 0xBD) = (n < 0x40) ? n + 8 : 0x40; /* PS1-layout */
+    level = *((u8 *)arg0 + 0xBD); /* PS1-layout */
+    *((u8 *)arg0 + 0xBD) = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
     if ((func_800D8A6C(arg0) & 0xFF) != 0) { /* the result is tested as a byte: without the mask the test changes 8 lines and shrinks the function from 228 to 224 bytes */
         func_8001A050(0x137, &arg0->pos);
         func_80031930((u8 *)arg0);
     } else {
-        v = func_800D9010(arg0);
-        if (v != 0) {
-            sub[1] = v; /* PS1-layout */
+        new_level = func_800D9010(arg0);
+        if (new_level != 0) {
+            sub[1] = new_level; /* PS1-layout */
         }
         if (func_800D91FC(arg0) != 0) {
             arg0->fB4 = 0x02808080;
