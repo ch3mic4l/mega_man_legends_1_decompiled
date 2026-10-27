@@ -312,7 +312,7 @@ s32 func_8004B414(u8 *);
     func_8004B414((u8 *)obj); \
     y = func_80048E6C((u8 *)obj); \
     obj->pos.y = y; \
-    ((StgMove *)obj)->fix.y = y << 16; \
+    ((StgMove *)obj)->fix.y = (u32)y << 16; \
     if (obj->pos.y - ((StgMove *)obj)->pos2.y >= 0 ? obj->pos.y - ((StgMove *)obj)->pos2.y >= 0x21 : ((StgMove *)obj)->pos2.y - obj->pos.y >= 0x21) { \
         ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2; \
         ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2; \
@@ -733,7 +733,7 @@ void func_80103B58(StgRec *arg0) {
     case 1:
         if (*(u32 *)((u8 *)arg0 + 0x80) > 0x480000 && (*(u16 *)s & 0x10)) {
             arg0->f09 = 3;
-            *(u16 *)&arg0->state = 0;
+            ((StgStateHw *)arg0)->state_f0B = 0;
             return;
         }
         step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x20);
@@ -755,13 +755,13 @@ void func_80103B58(StgRec *arg0) {
         if (*(s32 *)(s + 0x48) & 0xF00) {
 restart:
             arg0->f09 = 1;
-            *(u16 *)&arg0->state = 0;
+            ((StgStateHw *)arg0)->state_f0B = 0;
             arg0->f0E = 4;
             return;
         }
         if (*(s16 *)(s + 0x36) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFF) {
             arg0->f09 = 0xA;
-            *(u16 *)&arg0->state = 0;
+            ((StgStateHw *)arg0)->state_f0B = 0;
             *(u16 *)s = *(u16 *)s & 0xFFFE;
             return;
         }
@@ -771,7 +771,7 @@ restart:
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
                     arg0->f09 = 4;
-                    *(u16 *)&arg0->state = 0;
+                    ((StgStateHw *)arg0)->state_f0B = 0;
                     return;
                 }
             }
@@ -923,7 +923,7 @@ s32 func_801041B0(StgRec *arg0) {
                     && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[*(s16 *)(s + 6) * 16 + 9]) { /* PS1-layout */
                     if (*(s16 *)(s + 6) == 0) {
                         if (arg0->f09 != 6) {
-                            *(u16 *)&arg0->state = 0;
+                            ((StgStateHw *)arg0)->state_f0B = 0;
                         }
                         arg0->f09 = 6;
                     }
@@ -952,7 +952,7 @@ s32 func_801041B0(StgRec *arg0) {
                         arg0->f56 = (*(u16 *)(s + 0x44) + 0x800) & 0xFFF;
                     }
                 }
-                *(u16 *)&arg0->state = 0;
+                ((StgStateHw *)arg0)->state_f0B = 0;
                 *(u16 *)(s + 0xA) = 0;
             } else {
                 if ((*(u32 *)(s + 0x14) & 0x20000000)
@@ -1146,7 +1146,7 @@ void func_80104A08(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     arg0->sub.flags = 0xE;
     *(u32 *)(r + 0x34C) = 0;
     *(u32 *)(r + 0x350) = 0;
@@ -1171,14 +1171,14 @@ void func_80104A08(StgRec *arg0) {
     case 0:
         y = func_80048E6C(r);
         ((StgMove *)arg0)->pos.y = y;
-        ((StgMove *)arg0)->fix.y = y << 16;
+        ((StgMove *)arg0)->fix.y = (u32)y << 16;
         arg0->f08 = 1;
         arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
+        ((StgStateHw *)arg0)->state_f0B = 0;
         func_800322A8((u8 *)arg0, 0, 0);
         break;
     case 1:
-        if (Sce_flag_test(*(u16 *)(r + 0x37C)) == 0) {
+        if (Sce_flag_test(*(u16 *)(r + 0x37C)) == 0) { /* PS1-layout */
             arg0->f08 = 1;
             arg0->f09 = 4;
             arg0->state = 0xFF;
@@ -1192,10 +1192,10 @@ void func_80104A08(StgRec *arg0) {
     default:
         y = func_80048E6C(r);
         ((StgMove *)arg0)->pos.y = y;
-        ((StgMove *)arg0)->fix.y = y << 16;
+        ((StgMove *)arg0)->fix.y = (u32)y << 16;
         arg0->f08 = 1;
         arg0->f09 = 1;
-        *(u16 *)&arg0->state = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0;
         func_800322A8((u8 *)arg0, 0, 0);
         arg0->f66 = 0;
         break;
@@ -1243,7 +1243,7 @@ void func_80104BE4(StgRec *arg0) {
             func_80105D10(arg0);
             break;
         }
-        *(u16 *)&arg0->state = 0; /* PS1-layout */
+        ((StgStateHw *)arg0)->state_f0B = 0;
         s->flags &= 0xFFFE;
     }
     if (*(s16 *)((u8 *)s + 0xA) != 0) {
