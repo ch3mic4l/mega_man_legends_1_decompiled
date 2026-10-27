@@ -19,6 +19,7 @@
 #include "ovl/st1b_decls.h"
 #include "ovl/stgrect.h"
 
+/* Empty. */
 void func_8010021C(void) {
 
 }
