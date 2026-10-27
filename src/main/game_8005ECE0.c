@@ -131,7 +131,7 @@ s32 func_8005ED9C(u32 *state_word) {
             break;
         case 0x41: {
             /* (s8) kept: without it 44 differing lines (1140 -> 1144 B) (formlint) */
-            s32 slot = (s8)player[0x172];
+            s32 slot = (s8)((PL_WORK *)player)->f172;
             s32 n = D_8008DB08[slot] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
             u8 *row;
             u8 *tbl;
