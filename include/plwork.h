@@ -5,6 +5,17 @@
 #include "ps1ptr.h"
 #include "stgpos.h"
 
+/* The last 0x100 bytes of the player's record (0x4F4..0x5F3), one sub-record because the save image copies all of it (eight 32-byte blocks). */
+typedef struct {
+    u8 words[0x8];  /* 0x4F4, the per-player words (8 bytes per slot, actorhelpers.h) */
+    s8 f4FC;        /* 0x4FC, signed: indexes tables (D_80097DAC, D_80097DCC) */
+    s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by func_80061320 */
+    s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
+    s8 f4FF;        /* 0x4FF */
+    u8 pad500[0xF4];
+} PlTail;
+PS1_LAYOUT(PlTail, 0x100);
+
 /* The player's actor record at D_800B51B0 (Player_work, 0x5F4 bytes; CLAUDE.md "Key facts"; PL_WORK is Capcom's name for the type, docs/naming.md).
  * main's code treats D_800B51B0 as two records 0x5F4 apart (a second player slot).
  *
@@ -104,12 +115,7 @@ typedef struct {
     u8 pad450[0x4];
     u8 f454[0x20];  /* 0x454, 32 bytes: the player's list (sorted by func_80061224), copied by the save image */
     u8 f474[0x80];  /* 0x474 */
-    u8 f4F4[0x8];   /* 0x4F4, the per-player words (8 bytes per slot, actorhelpers.h) */
-    s8 f4FC;        /* 0x4FC, signed: indexes tables (D_80097DAC, D_80097DCC) */
-    s8 f4FD;        /* 0x4FD, signed: capped at 7 with the other three by func_80061320 */
-    s8 f4FE;        /* 0x4FE, signed: indexes D_80097DD4 */
-    s8 f4FF;        /* 0x4FF */
-    u8 pad500[0xF4];
+    PlTail f4F4;    /* 0x4F4, the last 0x100 bytes: the per-player words, the four stat bytes and the rest (copied whole by the save image) */
 } PL_WORK;
 PS1_LAYOUT(PL_WORK, 0x5F4);
 #ifndef STG_OFF
@@ -180,8 +186,8 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f44F) == 0x44F, plwork_off_f44F);
 STATIC_ASSERT(STG_OFF(PL_WORK, f454) == 0x454, plwork_off_f454);
 STATIC_ASSERT(STG_OFF(PL_WORK, f474) == 0x474, plwork_off_f474);
 STATIC_ASSERT(STG_OFF(PL_WORK, f4F4) == 0x4F4, plwork_off_f4F4);
-STATIC_ASSERT(STG_OFF(PL_WORK, f4FC) == 0x4FC, plwork_off_f4FC);
-STATIC_ASSERT(STG_OFF(PL_WORK, f4FE) == 0x4FE, plwork_off_f4FE);
+STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FC) == 0x4FC, plwork_off_f4FC);
+STATIC_ASSERT(STG_OFF(PL_WORK, f4F4.f4FE) == 0x4FE, plwork_off_f4FE);
 #endif
 
 extern u8 D_800B51B0[];

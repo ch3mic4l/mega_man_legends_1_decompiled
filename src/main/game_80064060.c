@@ -693,7 +693,7 @@ void Save_image_build(void) {
     /* PS1-layout: the copy targets are offsets of the save image in the ring (sv + 0x20C, 0x1C80, 0x22C, 0x380, 0x480, 0x1280, 0x1D40) */
     func_800176DC(((PL_WORK *)pw)->f454, sv + 0x20C, 1);
     func_800176DC(((PL_WORK *)pw)->f474, sv + 0x1C80, 4);
-    func_800176DC(((PL_WORK *)pw)->f4F4, sv + 0x22C, 8);
+    func_800176DC(&((PL_WORK *)pw)->f4F4, sv + 0x22C, 8);
     func_800176DC(Sce_flag, sv + 0x380, 8);
     func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
     func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);

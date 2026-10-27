@@ -592,7 +592,7 @@ void func_800437F8(u8 *rec) {
     sv.vy = v.vy;
     sv.vx = v.vx;
     sv.vz = v.vz;
-    k = D_80097DD4[((PL_WORK *)D_800B51B0)->f4FE];
+    k = D_80097DD4[((PL_WORK *)D_800B51B0)->f4F4.f4FE];
     *(s16 *)(rec + 0x44) = (sv.vx * k) >> 4;
     *(s16 *)(rec + 0x46) = (sv.vy * k) >> 4;
     *(s16 *)(rec + 0x48) = (sv.vz * k) >> 4;
@@ -603,7 +603,7 @@ void func_800437F8(u8 *rec) {
     *(u32 *)(rec + 0x88) = 0x3D48002E;
     t22 = *(u16 *)(rec + 0x22);
     t26 = *(u16 *)(rec + 0x26);
-    a = D_80097DAC[((PL_WORK *)D_800B51B0)->f4FC];
+    a = D_80097DAC[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
     t1e = *(u16 *)(rec + 0x1E);
     *(u32 *)(rec + 0x8C) = 0x2E808080;
     *(u16 *)(rec + 0x16) = t22;
@@ -617,7 +617,7 @@ void func_800437F8(u8 *rec) {
     *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
     rec[0x96] = 0xC0;
     rec[0x97] = 0x60;
-    *(s16 *)(rec + 0x98) = D_80097DCC[((PL_WORK *)D_800B51B0)->f4FC];
+    *(s16 *)(rec + 0x98) = D_80097DCC[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
     *(s16 *)(rec + 0x7C) = 0;
     rec[0xB] = 0;
     func_80043DF8(rec, &m);
