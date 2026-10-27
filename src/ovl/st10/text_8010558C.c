@@ -804,30 +804,30 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80106FF4(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
+void func_80106FF4(StgRec *rec) {
+    u8 *sub = (u8 *)rec + 0x2E8; /* PS1-layout */
     s32 ang;
 
-    if (*(s16 *)&arg0->f32E != 0) {
-        s8 timer = *(s8 *)&arg0->f330; /* matching: timer itself stays a signed byte (widening it changes thirteen listing lines and shrinks the function by 8 bytes) */
+    if (*(s16 *)&rec->f32E != 0) {
+        s8 timer = *(s8 *)&rec->f330; /* matching: timer itself stays a signed byte (widening it changes thirteen listing lines and shrinks the function by 8 bytes) */
         if (timer == 0) {
-            func_8001A050(0xDB, &arg0->pos);
-            *(s8 *)&arg0->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
+            func_8001A050(0xDB, &rec->pos);
+            *(s8 *)&rec->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
         } else {
-            *(s8 *)&arg0->f330 = timer - 1;
+            *(s8 *)&rec->f330 = timer - 1;
         }
-        func_8002FFC4((s16 *)&arg0->pos, (s32 *)&((StgMove *)arg0)->fix, arg0->f56 + 0x800, arg0->f44, 0, 0);
-        if (!(func_8004B414((u8 *)arg0) & 0x3000)) {
-            ang = func_80048E6C((u8 *)arg0);
-            arg0->pos.y = ang;
-            arg0->f20 = (u32)(s32)ang << 0x10;
+        func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+        if (!(func_8004B414((u8 *)rec) & 0x3000)) {
+            ang = func_80048E6C((u8 *)rec);
+            rec->pos.y = ang;
+            rec->f20 = (u32)(s32)ang << 0x10;
         }
         *(u16 *)(sub + 0x46) = *(u16 *)(sub + 0x46) - 1; /* PS1-layout */
         return;
     }
-    arg0->f09 = 1;
-    *(u8 *)&arg0->f336 = 0;
-    *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
+    rec->f09 = 1;
+    *(u8 *)&rec->f336 = 0;
+    *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106FF4);

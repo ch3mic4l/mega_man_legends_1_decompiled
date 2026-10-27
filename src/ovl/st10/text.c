@@ -891,15 +891,15 @@ enter_fall:
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80101F5C(StgRec *arg0) {
-    StgSub *s2 = &arg0->sub;
+void func_80101F5C(StgRec *rec) {
+    StgSub *s2 = &rec->sub;
     s32 hit;
     s16 d;
     u8 st;
     PL_WORK *pl;
     StgPos *v;
 
-    st = arg0->state;
+    st = rec->state;
     pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
     if (st != 0) {
         if (st == 1) {
@@ -907,35 +907,35 @@ void func_80101F5C(StgRec *arg0) {
         }
         return;
     }
-    arg0->state = 1;
-    arg0->f44 = 0xC0;
-    arg0->f66 = 0x18;
-    arg0->fAC = 9;
+    rec->state = 1;
+    rec->f44 = 0xC0;
+    rec->f66 = 0x18;
+    rec->fAC = 9;
 steer: /* shared tail of the first-call setup and state 1 */
     v = &pl->pos;
-    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&arg0->pos, arg0->f56, 0x18)) & 0xFFF;
-    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-    hit = func_8004B414((u8 *)arg0);
-    d = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = d;
-    arg0->f20 = (u32)(s32)d << 16;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    hit = func_8004B414((u8 *)rec);
+    d = func_80048E6C((u8 *)rec);
+    rec->pos.y = d;
+    rec->f20 = (u32)(s32)d << 16;
     if ((hit & 0xF00) == 0) {
-        if ((s32)(arg0->pos.y - ((StgMove *)arg0)->pos2.y) >= 0) {
-            if ((s32)(arg0->pos.y - ((StgMove *)arg0)->pos2.y) >= 0x11) {
+        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
+            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
                 goto turn;
             }
-        } else if ((s32)(((StgMove *)arg0)->pos2.y - arg0->pos.y) >= 0x11) {
+        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
             goto turn;
         }
     } else {
 turn: /* shared: snap back to the saved position and half-turn */
-        ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
-        arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+        ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
     if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
-        arg0->f09 = 1;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        rec->f09 = 1;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
 #else
@@ -1384,38 +1384,38 @@ extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80103010(StgRec *arg0) {
+void func_80103010(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8011456C[0];
     u8 sel = D_8011455C[rand() & 0xF];
 
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)&rec->sub;
     switch (sel) {
     case 0:
-        if (arg0->f35E == 0) {
-            arg0->state++;
+        if (rec->f35E == 0) {
+            rec->state++;
         } else {
-            arg0->state += 2;
+            rec->state += 2;
         }
-        if ((u8)arg0->f0D & 8) {
-            arg0->f44 = func_80104C50(arg0, 2);
-            arg0->fAC = 2;
+        if ((u8)rec->f0D & 8) {
+            rec->f44 = func_80104C50(rec, 2);
+            rec->fAC = 2;
         } else {
-            arg0->f44 = func_80104C50(arg0, 1);
-            arg0->fAC = func_80104C10(arg0->f02);
+            rec->f44 = func_80104C50(rec, 1);
+            rec->fAC = func_80104C10(rec->f02);
         }
         row = D_8011456C[0];
         break;
     case 1:
-        arg0->fAC = func_80104C00(arg0->f02);
+        rec->fAC = func_80104C00(rec->f02);
         row = D_8011456C[1];
-        arg0->state += 3;
+        rec->state += 3;
         break;
     case 2:
-        arg0->fAC = func_80104C10(arg0->f02);
+        rec->fAC = func_80104C10(rec->f02);
         row = D_8011456C[2];
-        arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
-        arg0->state += 4;
+        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        rec->state += 4;
         break;
     }
     t->f8 = row[rand() & 0xF];

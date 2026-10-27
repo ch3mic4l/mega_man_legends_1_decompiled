@@ -306,30 +306,30 @@ s32 Camera_move_end_scene_restore(void); /* the result is not used; declared wit
  * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for func_8003A13C and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
  * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing. */
 #ifdef NON_MATCHING
-void func_80105DA0(StgRec *arg0) {
+void func_80105DA0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (arg0->f09) {
+    switch (rec->f09) {
     case 0:
-        if ((u8)arg0->fAC != 3) { /* unsigned byte load (lbu) */
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->f0B = 0;
-            arg0->f09++;
+        if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f0B = 0;
+            rec->f09++;
         }
         /* fallthrough */
     case 1:
-        arg0->f56 &= 0xFFF;
+        rec->f56 &= 0xFFF;
         if (func_8003A13C() == 0) {
-            func_80053A08(0, arg0->f0C); /* f0C is read again here and in state 2, each time from the record: a local copy changes the code (56 lines) */
-            arg0->f09++;
+            func_80053A08(0, rec->f0C); /* f0C is read again here and in state 2, each time from the record: a local copy changes the code (56 lines) */
+            rec->f09++;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            if (Game_stage[0] == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) {
-                arg0->f09 = 0x14;
+            if (Game_stage[0] == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+                rec->f09 = 0x14;
             } else {
-                arg0->f09++;
+                rec->f09++;
             }
         }
         break;
@@ -337,27 +337,27 @@ void func_80105DA0(StgRec *arg0) {
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
-            if ((u8)arg0->fAC != 3) {
-                arg0->f08 = 1;
-                arg0->f09 = 0;
+            if ((u8)rec->fAC != 3) {
+                rec->f08 = 1;
+                rec->f09 = 0;
             }
         }
         break;
     case 20:
-        arg0->f00 &= 0xFD;
-        arg0->f09++;
+        rec->f00 &= 0xFD;
+        rec->f09++;
         break;
     case 3:
     case 21:
         Camera_move_end_scene_restore();
-        arg0->f09++;
+        rec->f09++;
         break;
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238);
             pl->f00 |= 2;
-            func_80031824((u8 *)arg0);
+            func_80031824((u8 *)rec);
         }
         break;
     case 5:

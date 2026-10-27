@@ -83,9 +83,9 @@ extern u32 D_80110CC8, D_80110CCC, D_80110CD0, D_80110CD4;
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_8010918C(StgRec *arg0) {
+void func_8010918C(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, e);
     u8 *s0, *s1;
@@ -151,7 +151,7 @@ void func_8010918C(StgRec *arg0) {
                         } while (s0[0] != 0xFF);
                     }
                     w[1] = e;
-                    arg0->f08 = 2;
+                    rec->f08 = 2;
                 }
             } else if (D_80110CD9 != 0xFF) {
                 s1 = D_80110CD8;
@@ -1027,20 +1027,20 @@ void func_8010B1A8(StgFx *h) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010B21C(StgRec *arg0) {
+void func_8010B21C(StgRec *rec) {
     s16 sp10[3];
 
-    *(s16 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x32) = 0; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
-    arg0->f00 |= 6;
-    func_8002F9C4((u8 *)arg0, &arg0->f03);
-    arg0->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers and scheduling */
-    arg0->f40 = 0x2C808080;
-    arg0->f0D = 0x28;
-    arg0->f09 = 0;
-    arg0->f0E = 0x78;
-    if (arg0->f0C == 0) {
+    *(s16 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0x32) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    rec->f08 = 1; /* matching form: stored before the colour word, which gives the constants the original registers and scheduling */
+    rec->f40 = 0x2C808080;
+    rec->f0D = 0x28;
+    rec->f09 = 0;
+    rec->f0E = 0x78;
+    if (rec->f0C == 0) {
         sp10[0] = -0x900;
         sp10[1] = -0x12B;
         sp10[2] = -0x2300;
@@ -1179,29 +1179,29 @@ void func_8010B6C8(StgRec *arg0) {}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010B6D0(StgRec *arg0) {
-    u32 *p = &arg0->f2C;
-    u8 k = arg0->f05;
+void func_8010B6D0(StgRec *rec) {
+    u32 *p = &rec->f2C;
+    u8 k = rec->f05;
 
     if (k == 0) {
         if (func_8001DA58(0x605) == 0) {
-            func_8001A050(0x11E, &arg0->f38);
+            func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x605);
     } else if (k == 1) {
         if (func_8001DA58(0x606) == 0) {
-            func_8001A050(0x11E, &arg0->f38);
+            func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x606);
     } else if (k == 2) {
         if (func_8001DA58(0x604) == 0) {
-            func_8001A050(0x11E, &arg0->f38);
+            func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x604);
     }
     *p = 0x10;
-    arg0->f09 = 2;
-    arg0->f0B = 0x80;
+    rec->f09 = 2;
+    rec->f0B = 0x80;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B6D0);
@@ -1291,16 +1291,16 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010B9D0(StgRec *arg0) {
+void func_8010B9D0(StgRec *rec) {
     StgPos sp28;
     u32 flag;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 *timer = &arg0->f2C; /* codegen: the pointer kept in a saved register, as the original does */
+    u32 *timer = &rec->f2C; /* codegen: the pointer kept in a saved register, as the original does */
 
-    sp28 = arg0->f38;
+    sp28 = rec->f38;
     sp28.y -= 0x96;
-    func_800341BC((u8 *)&sp28, 0x96, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
-    if (arg0->state == 0) {
+    func_800341BC((u8 *)&sp28, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
+    if (rec->state == 0) {
         flag = 0x605;
         if (Game_stage[0] == 0xE) {
             flag = 0x608;
@@ -1308,7 +1308,7 @@ void func_8010B9D0(StgRec *arg0) {
         if (func_8001DA58(flag) != 0) {
             func_80053A30();
             func_80053A08(0, 9);
-            arg0->state = 1;
+            rec->state = 1;
             D_800B526D |= 0x40;
         }
     }
@@ -1316,30 +1316,30 @@ void func_8010B9D0(StgRec *arg0) {
     if (Game_stage[0] == 0xE) {
         flag = 0x60B;
     }
-    if (arg0->state == 1 && (s32)D_80098A58 >= 0) {
+    if (rec->state == 1 && (s32)D_80098A58 >= 0) {
         if (func_8001DA58(flag) != 0) {
             if ((u8)D_80098A58 == 0) {
-                if (arg0->f0B == 0) {
-                    func_8001A050(0x17A, &arg0->f38);
-                    arg0->f0B++;
+                if (rec->f0B == 0) {
+                    func_8001A050(0x17A, &rec->f38);
+                    rec->f0B++;
                 }
                 if (*timer != 0) {
                     *timer -= 0x40;
                     return;
                 }
-                arg0->f08 = 2;
+                rec->f08 = 2;
                 pl->fBD &= 0xBF;
                 if (Game_stage[0] == 0xE) { /* codegen: one call per arm keeps the second store of 2 from sharing the constant, as the original does */
                     func_8001DA8C(0x1E);
                 } else {
                     func_8001DA8C(0x27);
                 }
-                PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x48))->f08 = 2; /* PS1-layout: the word at 0x48 is an object address */
+                PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x48))->f08 = 2; /* PS1-layout: the word at 0x48 is an object address */
                 func_80017C30(8);
                 return;
             }
             pl->fBD &= 0xBF;
-            arg0->state = 0;
+            rec->state = 0;
             if (Game_stage[0] == 0xE) {
                 func_8001DCD0(0x608);
             } else if (Game_stage[0] == 0x14) {
@@ -1347,7 +1347,7 @@ void func_8010B9D0(StgRec *arg0) {
             }
         } else { /* codegen: this arm repeats the one above, as the original does */
             pl->fBD &= 0xBF;
-            arg0->state = 0;
+            rec->state = 0;
             if (Game_stage[0] == 0xE) {
                 func_8001DCD0(0x608);
             } else if (Game_stage[0] == 0x14) {

@@ -793,30 +793,30 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801058E8);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80105C0C(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
+void func_80105C0C(StgRec *rec) {
+    u8 *sub = (u8 *)rec + 0x2E8; /* PS1-layout */
     s32 ang;
 
-    if (*(s16 *)&arg0->f32E != 0) {
-        s8 timer = *(s8 *)&arg0->f330;
+    if (*(s16 *)&rec->f32E != 0) {
+        s8 timer = *(s8 *)&rec->f330;
         if (timer == 0) {
-            func_8001A050(0xDB, &arg0->pos);
-            *(s8 *)&arg0->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
+            func_8001A050(0xDB, &rec->pos);
+            *(s8 *)&rec->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
         } else {
-            *(s8 *)&arg0->f330 = timer - 1;
+            *(s8 *)&rec->f330 = timer - 1;
         }
-        func_8002FFC4((s16 *)&arg0->pos, (s32 *)&((StgMove *)arg0)->fix, arg0->f56 + 0x800, arg0->f44, 0, 0);
-        if (!(func_8004B414((u8 *)arg0) & 0x3000)) {
-            ang = func_80048E6C((u8 *)arg0);
-            arg0->pos.y = ang;
-            arg0->f20 = (u32)(s32)ang << 0x10;
+        func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
+        if (!(func_8004B414((u8 *)rec) & 0x3000)) {
+            ang = func_80048E6C((u8 *)rec);
+            rec->pos.y = ang;
+            rec->f20 = (u32)(s32)ang << 0x10;
         }
         *(u16 *)(sub + 0x46) = *(u16 *)(sub + 0x46) - 1; /* PS1-layout */
         return;
     }
-    arg0->f09 = 1;
-    *(u8 *)&arg0->f336 = 0;
-    *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
+    rec->f09 = 1;
+    *(u8 *)&rec->f336 = 0;
+    *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80105C0C);
@@ -1380,7 +1380,7 @@ extern u8 D_8010A484[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801076F8(StgRec *arg0) {
+void func_801076F8(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;
@@ -1388,20 +1388,20 @@ void func_801076F8(StgRec *arg0) {
     u32 b;
     u32 c;
 
-    arg0->fC4 = 0;
-    *(s32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
-    arg0->f00 |= 6;
-    arg0->f06 |= 0x20;
-    arg0->f78 = (s32)PS1_A(D_8010A484); /* stored after the flag bytes, not first: the register allocation of the original needs this order */
-    if (arg0->f03 & 0x40) {
-        rot.vx = arg0->f66;
+    rec->fC4 = 0;
+    *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    rec->f00 |= 6;
+    rec->f06 |= 0x20;
+    rec->f78 = (s32)PS1_A(D_8010A484); /* stored after the flag bytes, not first: the register allocation of the original needs this order */
+    if (rec->f03 & 0x40) {
+        rot.vx = rec->f66;
     } else {
-        Nearobj_mask_clear(arg0->f0D);
+        Nearobj_mask_clear(rec->f0D);
         rot.vx = func_80039B80();
     }
-    rot.vy = arg0->f64 & 0xFFF; /* vy before vz: the other order leaves a nop in the load delay */
+    rot.vy = rec->f64 & 0xFFF; /* vy before vz: the other order leaves a nop in the load delay */
     rot.vz = 0;
-    if (arg0->f03 & 0x40) { /* the same two lines as case 1 below, kept apart: cc1 does not merge them in the original */
+    if (rec->f03 & 0x40) { /* the same two lines as case 1 below, kept apart: cc1 does not merge them in the original */
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
     } else {
@@ -1421,7 +1421,7 @@ void func_801076F8(StgRec *arg0) {
             break;
         }
     }
-    m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    m = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, m);
     scale.vy = 0x1000; /* y, z, x: the store order of the original */
     scale.vz = 0x1000;
@@ -1431,44 +1431,44 @@ void func_801076F8(StgRec *arg0) {
     rot.vy = 0;
     rot.vz = -0x1000;
     ApplyMatrix(m, &rot, &scale);
-    if (!(arg0->f03 & 0x40) && (D_800B56B7 >= 3)) {
-        arg0->f44 = (u32)(scale.vx * 0xF) >> 1;
-        arg0->f46 = (u32)(scale.vy * 0xF) >> 1;
-        arg0->f48 = (u32)(scale.vz * 0xF) >> 1;
+    if (!(rec->f03 & 0x40) && (D_800B56B7 >= 3)) {
+        rec->f44 = (u32)(scale.vx * 0xF) >> 1;
+        rec->f46 = (u32)(scale.vy * 0xF) >> 1;
+        rec->f48 = (u32)(scale.vz * 0xF) >> 1;
     } else {
-        arg0->f44 = (u32)(scale.vx * 0x19) >> 2;
-        arg0->f46 = (u32)(scale.vy * 0x19) >> 2;
-        arg0->f48 = (u32)(scale.vz * 0x19) >> 2;
+        rec->f44 = (u32)(scale.vx * 0x19) >> 2;
+        rec->f46 = (u32)(scale.vy * 0x19) >> 2;
+        rec->f48 = (u32)(scale.vz * 0x19) >> 2;
     }
-    arg0->f4C = 0;
-    arg0->f4E = 0;
-    arg0->f50 = 0;
-    arg0->f7C = 0;
-    if (arg0->f03 & 0x40) {
-        arg0->f1C += arg0->f44 * 0x1C0;
-        arg0->f20 += arg0->f46 * 0x1C0;
-        arg0->f24 += arg0->f48 * 0x1C0;
+    rec->f4C = 0;
+    rec->f4E = 0;
+    rec->f50 = 0;
+    rec->f7C = 0;
+    if (rec->f03 & 0x40) {
+        rec->f1C += rec->f44 * 0x1C0;
+        rec->f20 += rec->f46 * 0x1C0;
+        rec->f24 += rec->f48 * 0x1C0;
     }
-    a = (u32)arg0->f1C >> 16;
-    b = (u32)arg0->f20 >> 16;
-    c = (u32)arg0->f24 >> 16;
-    arg0->pos.x = a;
-    *(u16 *)((u8 *)arg0 + 0xAC) = a; /* PS1-layout: fAC and fAD as one halfword */
-    arg0->pos.y = b;
-    arg0->fAE = b;
-    arg0->pos.z = c;
-    arg0->fB0 = c;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    arg0->fB4 = 0x02808080;
-    arg0->f02 = 0x82;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f02 = 0x2E;
-    arg0->f0B = func_80037634((u8 *)D_800B51B0, 2);
-    arg0->f08 += 1;
-    func_80107DBC(arg0, 0);
-    Stg_near_obj_register(arg0);
-    func_8001A050(0x120, &arg0->pos);
+    a = (u32)rec->f1C >> 16;
+    b = (u32)rec->f20 >> 16;
+    c = (u32)rec->f24 >> 16;
+    rec->pos.x = a;
+    *(u16 *)((u8 *)rec + 0xAC) = a; /* PS1-layout: fAC and fAD as one halfword */
+    rec->pos.y = b;
+    rec->fAE = b;
+    rec->pos.z = c;
+    rec->fB0 = c;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    rec->fB4 = 0x02808080;
+    rec->f02 = 0x82;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f02 = 0x2E;
+    rec->f0B = func_80037634((u8 *)D_800B51B0, 2);
+    rec->f08 += 1;
+    func_80107DBC(rec, 0);
+    Stg_near_obj_register(rec);
+    func_8001A050(0x120, &rec->pos);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801076F8);

@@ -320,33 +320,33 @@ void func_80108FC4(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80109074(StgRec *arg0) {
+void func_80109074(StgRec *rec) {
     s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */
-    u32 st = arg0->f09; /* read before the Player_work address so cc1 schedules the load first */
+    u32 st = rec->f09; /* read before the Player_work address so cc1 schedules the load first */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (st) {
     case 0:
-        if ((u8)arg0->fAC != 3) { /* unsigned byte load (lbu) */
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->f0B = 0;
-            arg0->f09++;
+        if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f0B = 0;
+            rec->f09++;
         }
         /* fallthrough */
     case 1:
-        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
         if (turn == 0 && func_8003A13C() == 0) {
-            func_80053A08(0, arg0->f0C);
-            arg0->f09++;
+            func_80053A08(0, rec->f0C);
+            rec->f09++;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             /* Game_stage is read as a signed byte (lb), the low byte of the u16 */
-            if (*(s8 *)&Game_stage == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) {
-                arg0->f09 = 0x14;
+            if (*(s8 *)&Game_stage == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+                rec->f09 = 0x14;
             } else {
-                arg0->f09++;
+                rec->f09++;
             }
         }
         break;
@@ -354,27 +354,27 @@ void func_80109074(StgRec *arg0) {
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
-            if ((u8)arg0->fAC != 3) {
-                arg0->f08 = 1;
-                arg0->f09 = 0;
+            if ((u8)rec->fAC != 3) {
+                rec->f08 = 1;
+                rec->f09 = 0;
             }
         }
         break;
     case 20:
-        arg0->f00 &= 0xFD;
-        arg0->f09++;
+        rec->f00 &= 0xFD;
+        rec->f09++;
         break;
     case 3:
     case 21:
         Camera_move_end_scene_restore();
-        arg0->f09++;
+        rec->f09++;
         break;
     case 22:
         if (func_8003A13C() == 0) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238);
             pl->f00 |= 2;
-            func_80031824((u8 *)arg0);
+            func_80031824((u8 *)rec);
         }
         break;
     case 5:
