@@ -6,16 +6,16 @@
 ## m7-farmhits25 (farmhits lane, r1): farm permuter on FUNCTIONAL near misses with no run logged
 
 Scope: `src/ovl` FUNCTIONAL functions whose newest plain figure is 12 differing lines or fewer and whose hard-log rows mention no farm
-permuter run. 49 candidates; 44 were skipped because the unmerged lane3 branch changes the same files (naming and comment edits), so five got
-one 45 min farm permuter run each (`tools/permute_farm.py --time 45m`, from the best plain C). One matched; the rest are below.
+permuter run. 49 candidates (a few names exist in two units); the others were skipped because the unmerged lane3 branch edits those functions (naming and
+comment edits), so five got one 45 min farm permuter run each (`tools/permute_farm.py --time 45m`, from the best plain C). One matched; the rest are below.
 
 | Function (unit) | State | Figure | Hard-log row |
 |---|---|---|---|
 | `func_8010B064` (st0c/text_80109B1C) | MATCHING | plain form was 11 differing lines; the permuter's hit is the `(char)` cast on the `f24` store with plain `Tri3` locals, device-free | `docs/hard-m7-devsweep2.md` (old row) |
 | `func_80114E5C` (st0b/text_8010A110) | FUNCTIONAL | base 4 lines; the hit (score 0) has the swapped `packet[4]` / `packet[3]` store order of the existing FUNCTIONAL C plus two junk locals (`&r->f38`, `-0x3C`); a store order that nothing in the logic explains is a scheduling device, so it does not count | `docs/hard-m7-devsweep2.md` |
-| `func_8011925C` (st1a/text_80117BCC) | FUNCTIONAL | base 12 lines, 188 vs 196 B, score 449; the hit (score 0) is the existing FUNCTIONAL C: `sub = (u8 *)h + 0x440` taken before the handler call and used after it only to land in a saved register (D7); the device-free form stays at 12 lines | `docs/hard-m7-devsweep2.md` |
+| `func_8011925C` (st1a/text_80117BCC) | FUNCTIONAL | base 12 lines, 188 vs 196 B, score 449; the hit (score 0) is the existing FUNCTIONAL C: `sub = (u8 *)h + 0x440` taken before the handler call and used after it only to land in a saved register (D7); the device-free form stays at 12 lines | `docs/hard-m7-devsweep3.md` |
 | `func_80116A2C` (st05/text_80113E6C) | FUNCTIONAL | base 1 line (score 200); best of the 45 min run 115, no hit | `docs/hard-m7-devsweep2.md` |
-| `func_801D8490` (support/text) | FUNCTIONAL | base 8 lines (score 250); best of the 45 min run 115, no hit | `docs/hard-m7-devsweep2.md` |
+| `func_801D8490` (support/text) | FUNCTIONAL | base 8 lines (score 250); best of the 45 min run 115, no hit | `docs/hard-m7-swfix15.md` |
 
 ### Not run: changed on the lane3 branch (re-queue after lane3 merges)
 
