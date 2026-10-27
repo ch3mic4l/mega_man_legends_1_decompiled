@@ -267,6 +267,8 @@ void func_80103F08(StgRec *arg0) {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80030150(s32 *fix, s16 *pos);
 
+/* When state == 0: func_800322A8(arg0, 1, 0), f0C = 0, state++. Otherwise f0C++; when f0C == 0x1E: f09 = 1 and state = 0; then func_80032488(arg0).
+ * Always func_80030150(arg0 + 0x1C, &pos). */
 void func_80103F5C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 1, 0);
@@ -283,6 +285,8 @@ void func_80103F5C(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
 }
 
+/* When state == 0: func_800322A8(arg0, 2, 0), state++. Otherwise func_80032488(arg0); when the byte at the address in f98 is 0x47: f09 = 0 and state = 0.
+ * Always func_80030150(arg0 + 0x1C, &pos). */
 void func_80103FEC(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 2, 0);
@@ -297,6 +301,7 @@ void func_80103FEC(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
 }
 
+/* func_80030150(arg0 + 0x1C, arg0 + 0x14) first. When state == 0: func_800322A8(arg0, 3, 0), f0C = 0, state++ and return. Otherwise func_80032488(arg0). */
 void func_80104070(StgRec *arg0) {
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
     if (arg0->state == 0) {
@@ -326,6 +331,7 @@ void func_80104114(ObjHdr *h) {
 
 void func_80104114(ObjHdr *h);
 
+/* When f03 == 0: func_80104114(h). */
 void func_80104154(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f03 == 0) {
@@ -333,6 +339,8 @@ void func_80104154(ObjHdr *h) {
     }
 }
 
+/* The record at the address in f2C is the parent. f0D--; when f0D == 0 or the parent's f08 == 2: f0D = 0 and f08++. The word at 0x18 =
+ * f0D * 0x10101 + 0x2E000000. The halfword at 0x24 += f0F (a signed byte), the halfword at 0x1E += f28. */
 void func_80104184(StgRec *arg0) {
     StgRec *parent = PS1_P(StgRec, arg0->f2C);
     s32 c;
@@ -491,6 +499,7 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010469C);
 void func_80104550(StgRec *);
 void func_8010469C(StgRec *);
 
+/* When f0D != 0: func_80104550(h) if f08 == 0, else func_8010469C(h). */
 void func_80104870(ObjHdr *h) {
     if (((StgRec *)h)->f0D != 0) {
         if (((StgRec *)h)->f08 == 0) {
@@ -652,6 +661,7 @@ void func_80104EC8(StgRec *arg0) {
 
 extern s32 D_80107AE4[];
 
+/* f0F++. When f0F == 8: func_80031988(arg0). Otherwise f18 = D_80107AE4[f0F] and f24 += 0x10, with f24 clamped to 0x120 when its low halfword reaches 0x121 or more. */
 void func_80104F1C(StgRec *arg0) {
     s32 idx;
 
@@ -773,6 +783,7 @@ void func_80105258(StgRec *arg0) {
 
 extern u32 D_80107B04[];
 
+/* When f08 == 2: func_80031988(h). Otherwise calls the handler D_80107B04[f03] with the record. */
 void func_80105298(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
         func_80031988((u8 *)(StgRec *)h);
