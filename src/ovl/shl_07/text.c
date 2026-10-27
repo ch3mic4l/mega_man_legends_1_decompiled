@@ -15,6 +15,7 @@ void func_800D8804(StgRec *obj) {
     PS1_FN(StgFn, D_800D8C28[obj->f08])(obj);
 }
 
+/* Calls Nearobj_mask_clear(f0D); f0B = 0; f08 += 1; func_8001A050(0x12B, &pos). */
 void func_800D8840(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions shl_04:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[6]; /* unused: the original's frame is 0x18 bytes larger than the C needs */
@@ -31,6 +32,19 @@ extern s8 D_800B56E0;
 extern s16 D_800D8C30[];
 void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
 
+/* Per frame: f0B++. obj = the PL_WORK func_80036294(f0C) returns; near = its pos; r =
+ * func_80037634(D_800B51B0, 7); speed = D_800D8C30[D_800B56E0]. Loops over the 0x40 entries of
+ * D_800A3B40 (0x48 bytes apart); for an entry whose kind byte (read signed) is nonzero, f2 == 0x87
+ * and f08 < 5, it skips the entry unless each axis of near - f38 lies in -r..r and the squared
+ * distance is below r * r. For an entry that passes: dir = the normalised (near - f38)
+ * (VectorNormalS); with speed > 0, f38.x and f38.z move by (dir * speed) >> 12 and f38 is then run
+ * through func_8004B5CC(&cur, &old, 1, D_8008A310 + f0A * 0xC); with speed <= 0, f38 is set to
+ * near with a random x/z offset ((rand() & 0x1F) - 0x10 times dir, >> 12) and y = near.y - 0x8C,
+ * and the loop stops. After the loop: when obj->f170 == 7, the halfword at obj+0x532 is tested; if
+ * it is 0, func_8001A008(0x12C, 0, 0) and then falls to func_80031930(arg0); otherwise it is
+ * decremented unless it is 0x7FFF and, if the byte at obj+0x100 is above D_80089ADA,
+ * func_8001A008(0x12C, 0, 0) and then func_80031930(arg0), else the function returns. When f170 is
+ * not 7 it calls func_80031930(arg0) directly. */
 void func_800D888C(StgRec *arg0) {
     StgPos near;
     StgPos dir;
