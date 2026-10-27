@@ -248,6 +248,7 @@ void func_80108DA4(StgRec *evt) {
     }
 }
 
+/* f22 = (the halfword at scratchpad 0x2 << 3) & 0x60. */
 void func_80109034(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     t = t << 3;
@@ -256,11 +257,13 @@ void func_80109034(StgFx *fx) {
 
 extern u32 D_8010E26C[];
 
-void func_80109050(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8010E26C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8010E26C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80109050(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8010E26C[obj->f08])(obj);
 }
 
+/* f09 = 0; state = 0; f0B = 0; f08++. */
 void func_8010908C(StgRec *arg0) {
     arg0->f09 = 0;
     arg0->state = 0;

@@ -160,12 +160,14 @@ void func_801036B0(StgRec *arg0) {
     }
 }
 
+/* func_80031824(rec); then func_80031988 on the record at the word +0x36C and on the record at the word +0x370. */
 void func_80103870(StgRec *arg0) {
     func_80031824((u8 *)arg0);
     func_80031988(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x36C) /* PS1-layout */));
     func_80031988(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x370) /* PS1-layout */));
 }
 
+/* Switch on state. 0: state = 1; fAC = 0; f32C = 0x1E; f330 = 0; falls into 1. 1: the halfword at +0x32C is decremented; if it is then negative, the halfword at +0x328 gets the mask 1 ORed in. */
 void func_801038B0(StgRec *arg0) {
     u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
 
@@ -207,6 +209,7 @@ typedef struct {
 PS1_LAYOUT(Stg1dGrp328E, 0x60);
 
 s32 func_801052A0(StgRec *arg0);
+/* The word at +0x380 = the address of Player_work; if f33C has the mask 0x02000000, f330 = 0. Switch on state. 0: state = 1; fAC = 1; f330 = 0; f35E = (f32A & 0x1F) + 0x10; if f03 == 0, f35C = 0x12C; falls into 1. 1: if fA6 == 2, func_8001A050(0xB6, &pos). f64 = func_80031BEC(&pos, the player pos, f56, 0x10); f56 = (f56 + f64) & 0xFFF; func_8002FEA4(rec, 0x100, 0, 0); the word at +0x384 = func_8004B414(rec); pos.y = func_80048E6C(rec); fix.y = pos.y << 16. If pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the halfword at +0x0A = 0, pos.y = pos2.y, fix.y = fix2.y, return. If the word at +0x384 has a bit in the mask 0xF00: pos = pos2, fix = fix2, f09 = 0xB, the halfword at +0x0A = 0, return. If f03 == 0 and the halfword at +0x35C is 0: f09 = 4, the halfword at +0x0A = 0, return. If f80 <= 0x1FFFF: f09 = 0xC, the halfword at +0x0A = 0; the halfword at +0x328 gets the mask 8 ORed in if fA4 < 0xF, else the mask 8 cleared; return. If f03 == 0 and the halfword at +0x35E is 0, and func_80031DCC(rec + 0x1C, f56, 0x100, the player fix, the player rot.y, 0x100) != 0: switch on func_801052A0(rec); 0: the halfword at +0x328 |= 0x40, then falls into 1: f09 = 0xC, the halfword at +0x0A = 0, the halfword at +0x328 |= 0x200, and the mask 8 set or cleared as above. If f03 == 1 and the halfword at +0x35C is 0, and func_80031DCC(rec + 0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x18, the player fix, the player rot.y, 0x300) != 0: the word at +0x37C = func_80031518() (an address). If it is not 0, in that new record: byte 0 = 1; byte 2 = 9; byte 3 = 0; the pos at +0x14 = this pos; its fix = this fix; func_8002FFC4(its +0x14, its +0x1C, (f56 + the halfword at +0x364) & 0xFFF, 0x6E0, -0xD00, 0); its f64 = f56. Then the halfword at +0x35C = 0x3C; f0F |= 1 on the record at the word +0x368; f09 = 0 on the records at the words +0x36C and +0x370. */
 void func_80103920(StgRec *arg0) {
     Stg1dGrp328E *g = (Stg1dGrp328E *)((u8 *)arg0 + 0x328); /* PS1-layout */
 
@@ -306,6 +309,7 @@ void func_80103920(StgRec *arg0) {
 
 extern u32 D_80098844;
 s32 func_80031E60(u8 *a, s16 angA, s16 limA, u8 *b, s16 angB, s16 limB);
+/* The word at +0x380 = the address of Player_work; if f33C has the mask 0x02000000, f330 = 0. Switch on state. 0: state = 1; fAC = 2; f330 = byte +0x0A of the descriptor at D_80098844[f02]; falls into 1. 1: if fA6 == 2, func_8001A050(0xB6, &pos). If the halfword at +0x328 does not have the mask 0x100: it gets the mask 1 ORed in, and the function ends. Otherwise func_8002FEA4(rec, 0x200, 0, 0); the word at +0x384 = func_8004B414(rec); pos.y = func_80048E6C(rec); fix.y = pos.y << 16. Then: if pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the halfword at +0x0A = 0, pos.y = pos2.y, fix.y = fix2.y. Else if the word at +0x384 has a bit in the mask 0xF00 or the word at +0x33C has the mask 0x02000000: pos = pos2, fix = fix2, f09 = 0xB, the halfword at +0x0A = 0. Else if f80 > 0x480000, with target = the record at the word +0x380: if func_80031E60(target + 0x1C, target f56, 0x800, rec + 0x1C, f56, 0x400) != 0: f09 = 0xD; the halfword at +0x0A = 0; the halfword at +0x328 gets the mask 8 ORed in if fA6 == 1, else the mask 8 cleared. */
 void func_80103D6C(StgRec *arg0) {
     u8 *group = (u8 *)arg0 + 0x328; /* PS1-layout */
     StgRec *target;
@@ -357,6 +361,7 @@ void func_80103D6C(StgRec *arg0) {
     }
 }
 
+/* If state == 0: state = 1; fAC = 0; f330 = 0. */
 void func_80103FB4(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->state = 1U;
@@ -390,6 +395,7 @@ void func_80103FD8(StgRec *actor) {
     }
 }
 
+/* Switch on state. 0: state = 1; fAC = 5; f32C = 0x10; f330 = 0; falls into 1. 1: f56 = (f56 + 0x80) & 0xFFF; the halfword at +0x32C is decremented; if it is then 0 or negative, the halfword at +0x328 gets the mask 1 ORed in. */
 void func_801040F8(StgRec *arg0) {
     u16 t;
     StgGrp328 *a1 = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -800,6 +806,7 @@ void func_80104974(StgRec *arg0) {
     }
 }
 
+/* Switch on state. 0: state = 1; fAC = 0x13; f32C = 0xD; f330 = 0; falls into 1. 1: the halfword at +0x32C is decremented. If it is then negative: state = 2, fAC = 0, the halfword at +0x32C = 6, and it falls into 2. Otherwise: func_8002FEA4(rec, -0xF0, 0, 0); func_8004B414(rec) (result unused); pos.y = func_80048E6C(rec); fix.y = pos.y << 16; if pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the state and f0B bytes = 0, pos.y = pos2.y, fix.y = fix2.y; then, whether or not that ran, returns. 2: the halfword at +0x32C is decremented; if it is then negative, the halfword at +0x328 gets the mask 1 ORed in. */
 void func_80104B20(StgRec *arg0) {
     u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
     s32 dy;
@@ -1043,6 +1050,7 @@ slide:
     }
 }
 
+/* f64 = 0. For the field at +0x374 counting from 0 while it is below 2: f64 += D_80114BFC[that field]; stops early if (s16)f64 > (the halfword at +0x32A & 0xF). Returns the field at +0x374. */
 s32 func_801052A0(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout */
 
@@ -1057,6 +1065,7 @@ s32 func_801052A0(StgRec *arg0) {
 }
 
 extern u8 D_80114C00[];
+/* Takes the masked address bits of f33C as a tick and stores it in the word at +0x374; does nothing more when it is 0. Otherwise, if f33C has mask 0x38000000: copies f6E to fB2, subtracts the tick from f6E, and when f6E is then <= 0 sets the halfword at +0x328 to (it & 0xFFFD) | 0x820 and reloads the word at +0x374 from byte 9 of the per-kind descriptor D_80098844[f02]. When the halfword at +0x328 has mask 0x20: adds the tick to f332, and when f33C has mask 0x20000000 or f332 has reached descriptor byte 9, plays sound 0xA2 and, by the halfword at +0x34A (mask 1), turns f56 toward func_80031198 of the position and the point at +0x344 (or of D_80114C00 and that point) with f09 = 6 or 7, then clears the state/f0B halfword and the halfword at +0x332; else plays sound 0xA0. Without mask 0x20 it plays 0xA2 or 0xA0 by the same test. Sets f15E = 0x7FFF. Without mask 0x38000000 it plays sound 0xA3. Returns 1. */
 s32 func_80105318(StgRec *arg0) {
     u8 *group = (u8 *)arg0 + 0x328; /* PS1-layout */
     s32 id;
@@ -1149,6 +1158,7 @@ void func_80105580(ObjHdr *h) {
     grp->f14 = 0;
 }
 
+/* Init: clears f54, f58, f64 (as a word), ang.x and ang.y, sets mask 2 in f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the word at +0x15C = 0x200. In the group at +0x328: f00 = 0 if f03 has mask 0x20, else 0xE; f04 and f06 cleared, then f06 = 1 if f0C has mask 0x10; f08/f0A, f14 and f18 cleared; func_80036478(+0x34C, descriptor byte [f06 * 16 + 0xF], -0x60); f34, f36 cleared; f38 = 4; f3A = pos.w; f40, f44, f48 cleared. Sets f6E, fB0 and fB2 to (descriptor byte [f06 * 16 + 8] << 4) * ((f0F & 0x7F) + 1), f10 = 0 and f78 = D_80114C40. If f03 has mask 0x40: f08 = 1, f09 = 8, clears the state/f0B halfword, raises pos.y by 0x20 (fix.y = pos.y << 16), func_800322A8(rec, 0xC, 0). Else pos.y = func_80048E6C(rec) (fix.y = pos.y << 16), f08 = 1, f09 = 0, clears the state/f0B halfword, func_800322A8(rec, 0, 0). Ends with f15E = 0x4210. */
 void func_80105724(StgRec *arg0) {
     StgGrp328 *s;
     s32 v;
@@ -1209,6 +1219,7 @@ void func_80105724(StgRec *arg0) {
     arg0->f15E = 0x4210;
 }
 
+/* Per-frame update. Flags are the halfword at +0x328. When f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) is nonzero, sets flags mask 0x10, else clears it. Flags mask 2: calls func_801074C4(rec). Calls D_80114C14[f09](rec). Flags mask 1: switch on f09. 1: f09 = f0E. 6: f09 = 5 when f6E < 0x33, else 9 when flags mask 0x10 is set, else func_801072C0(rec). Others: f09 = 9 when mask 0x10 is set, else func_801072C0(rec). Then clears the state/f0B halfword, mask 0x40 of f03 and flags mask 1. Decrements f34, f36 and f0A (group at +0x328) when nonzero. Flags mask 0x40: decrements f38, and once it is negative gets a node from func_80031618 into f40; when non-null sets its kind 5, f2 0x80, f3 0x41 and f38 = the position of rec; then, whether or not it was non-null, func_80031824(rec), func_80047228(rec, f180, f06) and sound 0xA1 at f180. */
 void func_80105914(StgRec *arg0) {
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
     StgFx *fx;
@@ -1276,11 +1287,13 @@ void func_80105914(StgRec *arg0) {
     }
 }
 
+/* Calls func_80031824(rec). */
 void func_80105B78(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
+/* Switch on state. 0: state = 1 (2 when f03 has mask 0x80), fAC = 0, f32C = 0x1E, f330 = 0, clears mask 0x80 of f03, then falls into 1. 1: decrements f04 of the group at +0x328 and sets mask 1 in its f00 when it goes negative. 2: sets mask 0x20 in f328. Then sets f09 = 3 and clears the state/f0B halfword when: f03 has mask 0x20 and Sce_flag_test(f362) is nonzero; or f03 lacks mask 0x20 and either f80 (unsigned) is <= 0x31FFFF or the masked address bits of f33C are nonzero. */
 void func_80105B98(StgRec *arg0) {
     s32 var_v0;
     /* u16 kept: widening `temp_v0` to u32/s32 gives 1 differing line (formlint) */
@@ -1328,6 +1341,7 @@ block_16:
     }
 }
 
+/* Switch on state. 0: state = 1, fAC = 1, f66 = the absolute value of func_80031BEC(pos, D_800B51C4, f56, 0x800) >> 3, group f04 (at +0x328) = 8, group f08 = 0, then falls into 1. 1: decrements group f04 and sets mask 1 in group f00 when it goes negative; step = func_80031BEC(pos, D_800B51C4, f56, f66) is stored in group f44 and f56 = (f56 + step) & 0xFFF. */
 void func_80105CC8(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s16 step;
@@ -1352,6 +1366,7 @@ void func_80105CC8(StgRec *arg0) {
     }
 }
 
+/* Switch on state. 0: state = 1, fAC = 1, clears the halfword at +0x330, falls into 1. 1: when fA6 is 1 plays sound 0xB0 at the position; f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); stores func_8004B414(rec) in the word at +0x370; sets pos.y = func_80048E6C(rec) (fix.y = pos.y << 16). When pos.y differs from pos2.y by 0x21 or more: copies pos2 to pos and fix2 to fix, f09 = 1, clears the state/f0B halfword and sets f0E = 4 if the halfword at +0x328 has mask 0x10, else 2. Else, when the word at +0x370 has mask 0xF00, does the same stores (f09, halfword clear, f0E) without the copies. Else, when the halfword at +0x328 has mask 0x10, sets mask 1 in it. */
 void func_80105DF4(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 height;

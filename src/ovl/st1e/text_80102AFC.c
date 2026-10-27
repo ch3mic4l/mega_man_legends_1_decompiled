@@ -118,6 +118,7 @@ void func_80102AFC(StgRec *rec) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 1, 0); state++. */
 void func_80102BB8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 1, 0);
@@ -146,6 +147,7 @@ void func_80102C04(StgRec *rec) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 5, 0); state++. */
 void func_80102C8C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 5, 0);
@@ -153,6 +155,7 @@ void func_80102C8C(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 6, 0); state++. */
 void func_80102CD8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 6, 0);
@@ -160,6 +163,7 @@ void func_80102CD8(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 7, 0); state++. */
 void func_80102D24(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 7, 0);
@@ -170,6 +174,7 @@ void func_80102D24(StgRec *arg0) {
 void func_80102940(StgRec *);
 extern u32 D_801052D4[];
 
+/* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then func_80102940(rec). */
 void func_80102D70(StgRec *arg0) {
     PS1_FN(StgFn, D_801052D4[arg0->f09])(arg0);
     if ((s8)arg0->f0D == 0) {
@@ -180,6 +185,7 @@ void func_80102D70(StgRec *arg0) {
 }
 
 void func_80102A88(StgRec *arg0);
+/* If f08 == 0: func_80102A88(rec). Then func_80102D70(rec). If f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80102DE0(ObjHdr *h) {
     u8 kind;
 
@@ -195,6 +201,7 @@ void func_80102DE0(ObjHdr *h) {
 
 extern u16 D_801052EC[];
 
+/* Init: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f38.x, y, z = the three halfwords of D_801052EC[f03 * 3]; f08++. */
 void func_80102E4C(StgRec *arg0) {
     u16 *temp_v0;
     u16 temp_v1;
@@ -212,6 +219,7 @@ void func_80102E4C(StgRec *arg0) {
 
 void func_8002CA10(void *, s32, s32, s32);
 
+/* If f08 == 0: func_80102E4C(rec). Then sets the matrix at +0x18: the word at +0x18 = 0x1000, f20 = 0x1000, f28 = 0x1000; f1C, f24, f2C, f30, f34 = 0; ScaleMatrix(matrix, {0x200, 0x200, 0x200}); func_8002CA10(&f38, 0x32, 0x2AB, 0). */
 void func_80102ED8(ObjHdr *h) {
     VECTOR vec;
     MATRIX *m;
@@ -237,11 +245,13 @@ void func_80102ED8(ObjHdr *h) {
 
 extern u32 D_801058DC[];
 
-void func_80102F68(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801058DC[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801058DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80102F68(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801058DC[obj->f08])(obj);
 }
 
+/* Init: f08 = 1; f09, state, f0B, f0C, f0D, f0E, f0F = 0; f28 = 0; the halfwords at +0x2C and +0x2E = 0. */
 void func_80102FA4(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f09 = 0;
@@ -279,6 +289,7 @@ INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102FD8);
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
 
+/* D_800C4C4D += 1; func_80031988(rec). */
 void func_801031D8(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     u8 *temp_v1;
@@ -367,9 +378,10 @@ void func_8010320C(u8 mode, u8 idx, s16 y) {
 
 extern u32 D_80105BB0[];
 
-void func_80103378(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80105BB0[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80105BB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80103378(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80105BB0[obj->f08])(obj);
 }
 
 s32 func_801036AC(StgAnim *a);
@@ -395,6 +407,7 @@ void func_801033B4(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 void func_801034B8(StgAnim *);
+/* f0D++. If f0C < f0D and func_801036AC(rec) != 0: func_800319F4(rec). Then func_801034B8(rec). */
 void func_80103450(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -443,6 +456,7 @@ void func_801034B8(StgAnim *a) {
     }
 }
 
+/* Steps the 4-byte command list: prev_image = cur_image. If the command at entry has ctl < 0: for ctl == -1 it returns -1 when entry_ticks == ticks_shown (otherwise entry stays); for any other negative ctl, entry = script + (ctl & 0x7F) * 4. Otherwise entry += 4. Then entry_ticks = the new command dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2, and it returns 0. */
 s32 func_801036AC(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
@@ -469,6 +483,7 @@ s32 func_801036AC(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_80105BB8[];
+/* base = 5 if Game_stage != 2, else 0. For i = 0 to 4: fx = func_800316BC(); if it is not NULL: fx f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1, f1C = func_8003AC24(D_80105BB8[i + base]), and if the rec has the mask 0x20 in f06, fx f06 |= 0x20. Then func_800319F4(rec). */
 void func_80103760(StgRec *arg0) {
     StgFxNode *fx;
     s32 i;
@@ -498,6 +513,7 @@ void func_80103760(StgRec *arg0) {
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+/* func_8002DC84(sp18, f1C, 0, 4); func_8002DD1C(sp10, sp18[2], 0); f0C++; t = (f0C & 0x18) * 8; sp10[0] = t + 6, sp10[2] = t + 1, sp10[4] = t + 0x3D, sp10[6] = t + 0x3F; func_8002DE04(the table at sp18[2], 0, sp10). */
 void func_80103858(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
@@ -654,6 +670,7 @@ void func_80103D34(void) {}
 void func_80103760(StgRec *arg0);
 extern u32 D_80105C34[];
 
+/* If f0F == 0: func_80103760(rec). Otherwise calls D_80105C34[f03](rec). */
 void func_80103D3C(ObjHdr *arg0) {
     if ((s8)((StgRec *)arg0)->f0F == 0) {
         func_80103760((StgRec *)arg0);

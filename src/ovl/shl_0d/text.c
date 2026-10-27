@@ -13,8 +13,9 @@ s32 func_8004324C(s8 *arg0);
 
 extern u32 D_800D92B4[];
 
-void func_800D8804(StgRec *arg0) {
-    PS1_FN(StgFn, D_800D92B4[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_800D92B4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_800D8804(StgRec *obj) {
+    PS1_FN(StgFn, D_800D92B4[obj->f08])(obj);
 }
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -66,42 +67,46 @@ void func_800D8840(StgRec *arg0) {
     func_8001A050(0x136, &arg0->pos);
 }
 
+/* Per-frame step: sets the byte at +0xBD to n + 8 when n < 0x40, else to 0x40. When func_800D8A6C returns nonzero (low byte) it plays sound
+ * 0x137 at pos and releases the record (func_80031930). Otherwise it replaces the byte +0xBD with a nonzero func_800D9010 result, stores
+ * 0x02808080 in fB4 when func_800D91FC is nonzero, and tests the halfword at PL_WORK+0x562: when it is 0 it plays sound 0x137 and releases
+ * the record; else it decrements it (unless it is 0x7FFF) and calls func_800D8AB8 and func_800D8D08. */
 #ifdef NON_MATCHING
 /* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and func_800D8A6C (nonzero low byte) ends the effect at once with
  * sound 0x137. Otherwise func_800D9010 may replace the level, func_800D91FC lights the colour +0xB4 (0x02808080), and the player's timer +0x562
  * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (func_800D8AB8) and stepped
  * (func_800D8D08). */
 /* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 16 B shorter and 19 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-void func_800D8988(StgRec *arg0) {
+void func_800D8988(StgRec *rec) {
     u8 *sub;
     s16 *timer;
     u32 level;
     s32 new_level;
 
-    sub = (u8 *)arg0 + 0xBC; /* PS1-layout */
-    level = *((u8 *)arg0 + 0xBD); /* PS1-layout */
-    *((u8 *)arg0 + 0xBD) = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
-    if ((func_800D8A6C(arg0) & 0xFF) != 0) { /* the result is tested as a byte: without the mask the test changes 8 lines and shrinks the function from 228 to 224 bytes */
-        func_8001A050(0x137, &arg0->pos);
-        func_80031930((u8 *)arg0);
+    sub = (u8 *)rec + 0xBC; /* PS1-layout */
+    level = *((u8 *)rec + 0xBD); /* PS1-layout */
+    *((u8 *)rec + 0xBD) = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
+    if ((func_800D8A6C(rec) & 0xFF) != 0) { /* the result is tested as a byte: without the mask the test changes 8 lines and shrinks the function from 228 to 224 bytes */
+        func_8001A050(0x137, &rec->pos);
+        func_80031930((u8 *)rec);
     } else {
-        new_level = func_800D9010(arg0);
+        new_level = func_800D9010(rec);
         if (new_level != 0) {
             sub[1] = new_level; /* PS1-layout */
         }
-        if (func_800D91FC(arg0) != 0) {
-            arg0->fB4 = 0x02808080;
+        if (func_800D91FC(rec) != 0) {
+            rec->fB4 = 0x02808080;
         }
         timer = (s16 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x562); /* PS1-layout */ /* the address stays in a register across the load and the store */
         if (*timer == 0) { /* the free call repeated in both arms: cc1 cross-jumps them as the original (one shared call changes the block order) */
-            func_8001A050(0x137, &arg0->pos);
-            func_80031930((u8 *)arg0);
+            func_8001A050(0x137, &rec->pos);
+            func_80031930((u8 *)rec);
         } else {
             if (*timer != 0x7FFF) {
                 *timer -= 1;
             }
-            func_800D8AB8(arg0);
-            func_800D8D08(arg0);
+            func_800D8AB8(rec);
+            func_800D8D08(rec);
         }
     }
 }

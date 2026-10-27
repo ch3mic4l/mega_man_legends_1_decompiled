@@ -236,7 +236,7 @@ void func_8010C0B4(StgRec *arg0, s32 arg1);
 void func_8010C13C(StgRec *arg0);
 void func_8010C37C(StgRec *arg0, s32 arg1);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 turn toward the player, 4 and 5 play
+/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
 void func_8010BB0C(StgRec *actor, s32 arg1) {
@@ -375,6 +375,11 @@ void func_8010BB0C(StgRec *actor, s32 arg1) {
 
 s32 func_8010C24C(u8 *);
 
+/* State machine on f08, then func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010BA38(rec), f08++. 1: f08++ once func_8010C24C(rec) returns non-zero.
+ * 2: turns f56 toward the player's position (func_80031BEC on the vectors at +0x14 of the record and of the player, with f56 and f64; f56 is advanced
+ * by the result, & 0xFFF); when the low halfword of that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
+ * 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears mask 0x40 of the player's fBD,
+ * sets mask 0x02 of the player's f00 and goes back to f08 = 1. */
 void func_8010BF4C(StgRec *arg0, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0;
@@ -418,6 +423,8 @@ void func_8010BF4C(StgRec *arg0, s32 arg1) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
+/* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With arg1 == 0 it becomes
+ * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = arg1 >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v. */
 void func_8010C0B4(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
@@ -444,6 +451,9 @@ void func_8010C0B4(StgRec *arg0, s32 arg1) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
+/* Picks f08 by the distance dist = func_80030254(player, rec). Below 0x190: f08 = 4. 0x190 to 0x257: f08 = 3, and on entering it func_800322A8(rec, 2, 0),
+ * func_8010C224(rec, 0), func_8010C204(rec, 1). From 0x258 on, unless f08 is already 1 or 2: f08 = 1 with func_800322A8(rec, 1, 0), func_8010C224(rec, 0),
+ * func_8010C204(rec, 1). */
 void func_8010C13C(StgRec *arg0) {
     u32 dist;
 
@@ -468,6 +478,7 @@ void func_8010C13C(StgRec *arg0) {
     }
 }
 
+/* Sets the byte at +0x107 of arg0 to 0 when arg1 is non-zero, else to -1. */
 void func_8010C204(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (arg1) {
@@ -477,6 +488,7 @@ void func_8010C204(u8 *arg0, u8 arg1) {
     }
 }
 
+/* Sets the flag bytes at +0xFF and +0x103 of the record to 0 when arg1 is non-zero, to -1 when it is 0. */
 void func_8010C224(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (arg1) {
@@ -524,6 +536,7 @@ s32 func_8010C24C(u8 *arg0) {
     return 0;
 }
 
+/* When arg1 != 0: f0C++; once (s8)f0C reaches 0x3D it is reset to 0, f08 = 8 and f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_8010C37C(StgRec *arg0, s32 arg1) {
     s32 r;
 
@@ -539,6 +552,8 @@ void func_8010C37C(StgRec *arg0, s32 arg1) {
 }
 
 s32 func_80048DAC(StgPos *);
+/* func_8002FEA4(rec, f44, f46, 0). When func_80048DAC(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
+ * *arg1 = func_8004B414(rec) and 0 is returned. */
 s32 func_8010C3F0(StgRec *arg0, u32 *arg1) {
     func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
     if (func_80048DAC(&arg0->pos) != 0) {
@@ -550,6 +565,7 @@ s32 func_8010C3F0(StgRec *arg0, u32 *arg1) {
 }
 
 void func_800334C4(u8 *);
+/* f46 += 4 and f54 += 0x20 (f54 is capped at 0x400), then func_80032538(rec) and func_800334C4(rec). */
 void func_8010C460(StgRec *arg0) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = arg0->f46 + 4;
@@ -565,6 +581,7 @@ void func_8010C460(StgRec *arg0) {
 }
 
 extern u32 D_801170CC[];
+/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls D_801170CC[f08](rec). */
 void func_8010C4C4(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -572,6 +589,8 @@ void func_8010C4C4(StgRec *arg0) {
     PS1_FN(StgFn, D_801170CC[arg0->f08])(arg0);
 }
 
+/* Set-up: func_8010BA38(rec); func_800322A8(rec, 3, rand() & 3); func_8010C224(rec, 1); func_8010C204(rec, 0); f08++; f46 = -0x10; f74 = 1;
+ * pos.y -= 0x50 with f20 = pos.y << 16; func_8001A050(0x109, &pos). */
 void func_8010C560(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
@@ -590,6 +609,8 @@ void func_8010C560(StgRec *arg0) {
     func_8001A050(0x109, &arg0->pos);
 }
 
+/* Frees the record (func_80031824) when pos.y is below func_80048E6C(rec) - 0x7D0. f46 -= 0x10; then func_8010C3F0(rec, &sp10), and when that returns 0
+ * func_80032488(rec). */
 void func_8010C5F4(StgRec *r) {
     u32 sp10;
     u32 temp_v0;
@@ -607,9 +628,10 @@ void func_8010C5F4(StgRec *r) {
 
 extern u32 D_801170E0[];
 
-void func_8010C66C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801170E0[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801170E0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010C66C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801170E0[obj->f08])(obj);
 }
 
 typedef struct {
@@ -662,6 +684,10 @@ void func_8010C6A8(StgRec *rec) {
 extern u32 D_801170EC[];
 void func_80051B68(u8 *, s32, s32, u32);
 
+/* Per-frame update like func_8010A788, with the handler table D_801170EC and the final call func_80051B68(rec, 3, -1, 0): fAD = fAC; pos2/fix2/rot2 = pos/fix/rot;
+ * f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_801170EC holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B)
+ * are cleared and mask 0x01 is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set:
+ * func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8010C7E8(StgRec *arg0) {
     u8 temp_a1;
 
@@ -689,10 +715,12 @@ void func_8010C7E8(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 3, -1, 0);
 }
 
-void func_8010C934(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8010C934(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
+/* When state is 0: state = 1 and fAC = 0. */
 void func_8010C954(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->state++;
@@ -748,6 +776,8 @@ void func_8010C974(StgRec *r) {
     }
 }
 
+/* State machine on state, the same as func_8010A914. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++
+ * (it returns either way). 2: when fA7 is negative, state goes back to 1 and fAC = 0. */
 void func_8010CAB8(StgRec *r) {
     u8 st;
 
@@ -774,6 +804,9 @@ void func_8010CAB8(StgRec *r) {
 
 s32 func_8001A050(s32 id, StgPos *pos);
 
+/* Switch on f08. 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210; f78, f10, f44, f46, f48, f4C, f4E, f50 = 0;
+ * func_800322A8(rec, (s8)f0E, 0); f0D = 0; f08++. 1: when f44 != 0: func_8001A050(0x10B, &pos) only when mask 0x7 of the scratchpad halfword at +0x2 is clear, and func_8002FEA4(rec, f44, 0, 0) each time;
+ * then with f0D == 0 func_80032488(rec), otherwise func_800322A8(rec, (s8)f0E, 0) and f0D = 0; then always func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8010CB4C(ObjHdr *arg0) {
     switch (((StgRec *)arg0)->f08) {
     case 0:
@@ -813,6 +846,8 @@ void func_8010CB4C(ObjHdr *arg0) {
 }
 
 void func_8010CD68(u8 *);
+/* Per-frame update like func_8010AEEC with func_8010CD68(rec) as the step: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C,
+ * calls func_8010CD68(rec), with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++, afterwards func_80032488(rec). */
 void func_8010CC94(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
 

@@ -23,10 +23,12 @@ void func_8010021C(void) {
 
 }
 
+/* Empty. */
 void func_80100224(void) {
 
 }
 
+/* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
 void func_8010022C(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
@@ -43,6 +45,7 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 
+/* Switch on f04. 0: func_80017C30(0xA), f04++. 1: if D_80098A72 == 0: func_8001DA8C(0x22D), f04++. 2: D_800C356C = 2; D_800C356E = 8; D_800C356F = 1; D_800C3560 = -0x100; D_800C3562 = -1; D_800C3564 = 0x80; D_800C356A and D_800C356D = 0; D_800C3571 = 0xFF; D_800C3570 = 2; f00 = 0. */
 void func_8010026C(StgRec *arg0) {
     switch (arg0->f04) {
     case 0:
@@ -73,6 +76,7 @@ void func_8010026C(StgRec *arg0) {
 
 extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
 
+/* If func_80042238(D_800B51B0) != 0: pl = the player work: pl kind = 3, pl f09 = 1, savedRot.y = 0xB2C, savedRot.x and .z = 0, fBD |= 0x10. savedPos x, y, z = the unsigned halfwords of pos x, y, z; savedFix x, y, z = those values << 16. func_8001E6C0(0, 0, 0); D_800BC740 = 0xFFEE0000, D_800BC744 = 0xFF690000, D_800BC748 = 0xFFCC0000, D_800BC770 = 0x10000000, D_800BC774 and D_800BC778 = 0. Then f05, f06, f07 = 0 and f04++. */
 void func_80100378(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 px, py, pz;
@@ -130,6 +134,7 @@ typedef struct {
 } St1bReq;
 PS1_LAYOUT(St1bReq, 0x1A);
 
+/* obj = D_800BC730, req = D_800C3558, pl = the player work (D_800B51B0). Switch on f05. 0: if D_80098A72 == 0: func_80053A08(0, 0xA), f05++. 1: if D_80098A58 mask 0x08000000 is clear: pl kind = 3, pl f09 = 1, pl f448 = 0x30, pl f168 and f169 = 0xC, pl fBD |= 0x10; f10 = 8; f05++. 2: the words at obj +0x40, +0x10, +0x14, +0x18 += 0xFF658000, 0xFFE74000, 0x52000, 0xFFF7A000; if --f10 == 0: the words at obj +0x10, +0x14, +0x18, +0x40 = 0xFF280000, 0xFF920000, 0xFF890000, 0x0B2C0000; func_80053A08(0, 0xB); f05++. 3: if that mask is clear: req mode = 1, b16 = 0x1B, b17 = 7, h08 = 0xC1, h0A = -1, h0C = -0x101, ang = 0, b15 = 0, b19 = 9, b18 = 1; f05++. 4: if req mode == 2: req mode++; D_800A395C = 1; func_80039820(); f05++. 5: if req mode == 0: func_80053A08(0, 0x2D); pl f448, f168 and f169 = 0; f05++. 6: if that mask is clear: f05++. 7: f05 = 0, f04++. */
 void func_801004B4(StgRec *arg0) {
     u8 *obj = D_800BC730; /* PS1-layout */
     St1bReq *req = (St1bReq *)D_800C3558;
@@ -215,6 +220,7 @@ void func_801004B4(StgRec *arg0) {
 void Cd_enqueue_2(s32, s32, s32);
 void func_80042314(u8 *);
 
+/* func_80042314(D_800B51B0); Cd_enqueue_2(0, 1, 0); f00 = 0. */
 void func_80100724(StgRec *arg0) {
     func_80042314(D_800B51B0);
     Cd_enqueue_2(0, 1, 0);
@@ -223,10 +229,12 @@ void func_80100724(StgRec *arg0) {
 
 extern u32 D_8010C574[];
 
-void func_8010076C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010C574[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_8010C574 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_8010076C(StgRec *obj) {
+    PS1_FN(StgFn, D_8010C574[obj->f04])(obj);
 }
 
+/* Stores the addresses of D_8010C608, D_8010C79C, D_8010C7B8, D_8010C80C, D_8010C810 and D_8010C884 to the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C; D_800B5320 = 0. */
 void func_801007A8(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010C608);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010C79C);
@@ -302,12 +310,14 @@ void Stg_entry_setup(void) {
     func_80100A20();
 }
 
+/* func_8001DEE4(); func_8001E4C4(D_8010DAA0, &D_8010DAA8[D_800C1B62[0]]); D_800989FC = 0. */
 void func_80100A20(void) {
     func_8001DEE4();
     func_8001E4C4((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
+/* If Sce_flag_test(0x1FF) == 0: if D_800C1B62[0] != 0xB: calls D_8010D950[D_800C1B61[0]](D_800989F8); else func_8001DA8C(0x1FF). Then, if Sce_flag_test(0x1FF) != 0: calls (the table at the address in D_8010D204[D_800C1B62[0]])[D_800C1B61[0]](D_800989F8). */
 void func_80100A6C(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         if (D_800C1B62[0] != 0xB) {
@@ -321,6 +331,7 @@ void func_80100A6C(void) {
     }
 }
 
+/* If f04 == 0: func_8001DF10(D_8010D938), f04++. */
 void func_80100B30(StgRec *arg0) {
     if (arg0->f04 == 0) {
         func_8001DF10(D_8010D938);
@@ -328,6 +339,7 @@ void func_80100B30(StgRec *arg0) {
     }
 }
 
+/* Switch on f04. 0: if Sce_flag_test(0x4D) == 0: func_8001DA8C(0x4D); func_8001DDE4(0x48); return (f04 unchanged). Else func_8001DF10(D_8010D940); if Sce_flag_test(0x70) == 0: func_8001DA8C(0x70), func_80017C30(2); then f04 = 1 either way. 1: if Sce_flag_test(0x4E) != 0 and D_80098A58 mask 0x08000000 is clear: func_8001DA8C(0x4E); func_8001DDE4(0x49); f04 = 0xFF. */
 void func_80100B84(StgRec *arg0) {
 
     switch (arg0->f04) {
@@ -354,6 +366,7 @@ void func_80100B84(StgRec *arg0) {
     }
 }
 
+/* If f04 == 0: func_8001DF10(D_8010D948); if Sce_flag_test(0x6F) == 0: func_8001E20C(0), (1), (2); f04++ either way. */
 void func_80100C68(StgRec *arg0) {
     if (arg0->f04 == 0) {
         func_8001DF10(D_8010D948);
@@ -372,6 +385,7 @@ void func_80100CEC(StgRec *arg0) {}
 
 void func_80100CF4(StgRec *arg0) {}
 
+/* If f04 == 0: if Sce_flag_test(0x33) == 0 and Sce_flag_test(0x21) != 0: func_8001DDE4(0x56), func_8001DA8C(0x33). f04 = 0xFF. */
 void func_80100CFC(StgRec *arg0) {
     if (arg0->f04 == 0) {
         if ((Sce_flag_test(0x33) == 0) && (Sce_flag_test(0x21) != 0)) {
@@ -386,29 +400,33 @@ void func_80100D68(StgRec *arg0) {}
 
 void func_80100D70(StgRec *arg0) {}
 
-void func_80100D78(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100D78(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8C0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80100DC4(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100DC4(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8E0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80100E10(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D900 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100E10(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D900);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
 void func_80100E5C(StgRec *arg0) {}
 
+/* If f04 == 0: if Sce_flag_test(0x33) == 0 and Sce_flag_test(0x21) != 0: func_8001DDE4(0x56), func_8001DA8C(0x33); else func_8001DF10(D_8010D920). f04 = 0xFF. */
 void func_80100E64(StgRec *arg0) {
     if (arg0->f04 == 0) {
         if ((Sce_flag_test(0x33) == 0) && (Sce_flag_test(0x21) != 0)) {
@@ -421,91 +439,104 @@ void func_80100E64(StgRec *arg0) {
     }
 }
 
-void func_80100EE8(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100EE8(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D928);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
 void func_80100F34(StgRec *arg0) {}
 
-void func_80100F3C(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100F3C(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8C8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80100F88(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100F88(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8E8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80100FD4(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D908 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100FD4(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D908);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80101020(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80101020(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8D0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_8010106C(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_8010106C(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8F0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_801010B8(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D910 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_801010B8(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D910);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
+/* If f04 == 0: f04 = 0xFF. */
 void func_80101104(StgRec *arg0) {
     if (arg0->f04 == 0) {
         arg0->f04 = 0xFF;
     }
 }
 
-void func_80101120(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80101120(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D928);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_8010116C(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_8010116C(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8D8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_801011B8(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_801011B8(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8F8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80101204(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D918 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80101204(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D918);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
+/* If f04 == 0: if Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Else if Sce_flag_test(0x22D) == 0: if Sce_flag_test(0x22C) != 0 and Sce_flag_test(0x22E) == 0: func_8001EB98(D_8010D974). Else (0x22D set): if Sce_flag_test(0x22C) != 0 and Sce_flag_test(0x22E) == 0: func_8001DDE4(0x54), f04 = 0xFF. Then, whether or not f04 was 0, func_8001DA8C(0x1FF); returns 0. */
 s32 func_80101250(StgRec *arg0) {
     if (arg0->f04 == 0) {
         if (Sce_flag_test(0x235U) != 0) {
@@ -526,6 +557,7 @@ s32 func_80101250(StgRec *arg0) {
     return 0;
 }
 
+/* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, func_8001DA8C(0x1FF); returns 0. */
 s32 func_80101340(StgRec *arg0) {
     if (arg0->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
@@ -537,6 +569,7 @@ s32 func_80101340(StgRec *arg0) {
     return 0;
 }
 
+/* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, func_8001DA8C(0x1FF); returns 0. */
 s32 func_801013A0(StgRec *arg0) {
     if (arg0->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
@@ -551,6 +584,7 @@ s32 func_801013A0(StgRec *arg0) {
 extern u8 D_8010D988[];
 extern u8 D_8010DA8C[];
 
+/* Switch on f04. 0: if Sce_flag_test(0x239) != 0: func_8010157C(). If Sce_flag_test(0x2A) != 0 and Sce_flag_test(0x249) == 0: func_8001EB98(D_8010DA8C); func_8001DA8C(0x249); f04 = 0xFF. Else if Sce_flag_test(0x238) != 0 and Sce_flag_test(0x239) == 0: func_8001DA8C(0x239); func_8001EB98(D_8010D988). 0xFF: returns 1. Otherwise func_8001DA8C(0x1FF); returns 0. */
 s32 func_80101400(StgRec *arg0) {
     switch (arg0->f04) {
     case 0:
@@ -573,6 +607,7 @@ s32 func_80101400(StgRec *arg0) {
     return 0;
 }
 
+/* If f04 == 0: if Sce_flag_test(0x2A) != 0 and Sce_flag_test(0x249) == 0: func_8001DCD0(0x22D); else if Sce_flag_test(0x239) != 0: func_8010157C(). Then, whether or not f04 was 0, func_8001DA8C(0x1FF); returns 0. */
 s32 func_801014E4(StgRec *arg0) {
     if (arg0->f04 == 0) {
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
@@ -585,11 +620,13 @@ s32 func_801014E4(StgRec *arg0) {
     return 0;
 }
 
+/* func_8001DA8C(0x1FF); returns 0. */
 s32 func_8010155C(StgRec *arg0) {
     func_8001DA8C(0x1FF);
     return 0;
 }
 
+/* sel = Sce_flag_test(0x23B) * 2 | Sce_flag_test(0x23A). With t = D_800C1B72 (u16): sel 0: if *t >= 0xB: func_8001DA8C(0x23A), func_8001DCD0(0x23B), *t = 0. sel 1: if *t >= 0x15: func_8001DCD0(0x23A), func_8001DA8C(0x23B), *t = 0. sel 2: if *t >= 0x1F: func_8001DA8C(0x23A), func_8001DA8C(0x23B), *t = 0. Then if D_800C1B61[0] == 8: cnt = D_8010DB0C + sel, base = 0xA; else cnt = D_8010DB08 + sel, base = 2. For i = 0 while i < *cnt: func_8001EB98(D_8010D974 + (base + i) * 0x14). */
 void func_8010157C(void) {
     s32 hi;
     s32 sel;
@@ -645,6 +682,7 @@ void func_8010157C(void) {
     }
 }
 
+/* On f10 == 0: the record at f2C: f09 = 5, state = 0; the byte at the address in f38 &= 0xFD (clears mask 0x02). On f10 == 0xC8: that record state++. On f10 == 0x15F: that record f09 = 0, state = 0, f20 = 0. */
 void func_80101724(StgRec *arg0) {
     u8 *temp_v1_2;
     StgRec *temp_v1;
@@ -669,6 +707,7 @@ void func_80101724(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f2C: f09 = 1, f1C = 0xF0420000, state = 0, f24 = 0xFF380000. */
 void func_801017B0(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -681,6 +720,7 @@ void func_801017B0(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f2C: f09 = 2, f1C = 0xF0920000, state = 0, f24 = 0xFD120000. With the record at f30: on f10 == 0x64: f0D = 0; on 0x19: f0C = 1; on 0x82: f0C = 0; on 0x8C: f0C = 1; on 0x13B: f0C = 0. */
 void func_801017E8(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -713,6 +753,7 @@ void func_801017E8(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f34: f56 = 0xA8C, f1C = 0xEF980000, f09 = 0, state = 0, f24 = 0xFCAE0000. */
 void func_801018AC(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -726,6 +767,7 @@ void func_801018AC(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0x78: the records at f34 and f30: f09 = 1, state = 0. */
 void func_801018E8(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -739,6 +781,7 @@ void func_801018E8(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f28: f1C = 0xF0920000, f24 = 0xFD120000, f09 = 0, state = 0, f56 = 0x320. The record at f2C: f09 = 2, f1C = 0xF0600000, f24 = 0xFD440000, state = 0, f56 = 0x258. */
 void func_80101920(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -758,6 +801,7 @@ void func_80101920(StgRec *arg0) {
     }
 }
 
+/* With the record at f30: on f10 == 0: f09 = 2, state = 0; on 0xF: f0C = 1; on 0x22: f0D = 1; on 0x3C: f0D = 0; on 0x9F: f0C = 0. */
 void func_80101984(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -782,6 +826,7 @@ void func_80101984(StgRec *arg0) {
     }
 }
 
+/* With the record at f34: on f10 == 0: f09 = 2, state = 0; on 0x19: f0D = 1; on 0x37: f0D = 0; on 0xC8: f09 = 4, state = 0. */
 void func_80101A1C(StgRec *arg0) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
@@ -805,6 +850,7 @@ void func_80101A1C(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f30: f09 = 3, state = 0, fFC = 0xC, f0C = 1, f0E = 1. On f10 == 0x55: that record f0C = 0. */
 void func_80101A9C(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -823,6 +869,7 @@ void func_80101A9C(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f28: f09 = 1, state = 0; the record at f2C: f09 = 3, state = 0. */
 void func_80101AF8(StgRec *arg0) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
@@ -837,6 +884,7 @@ void func_80101AF8(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f28: f09 = 2, f1C = 0xF0920000, f24 = 0xFCE00000, state = 0, f56 = 0x514; the record at f2C: f1C = 0xF0C40000, f24 = 0xFD440000, f56 = 0x258; the record at f34: f0D = 1, f09 = 3, state = 0. On f10 == 5: the record at f2C: f09 = 4, state = 0. On f10 == 0x3C: the record at f34: f0D = 0. On f10 == 0x41: the record at f30: f09 = 4, state = 0. */
 void func_80101B30(StgRec *arg0) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
@@ -876,6 +924,7 @@ void func_80101B30(StgRec *arg0) {
     }
 }
 
+/* func_8001E6C0(0, 0, 0); func_8001F20C(D_8010DD68, D_8010DB10); then func_8001EAE8(D_8010DCF0 + i * 0x14) for i = 0 to 6. */
 void func_80101C00(StgRec *arg0) {
     u8 *var_s0;
     s32 var_s1;
@@ -891,6 +940,7 @@ void func_80101C00(StgRec *arg0) {
     } while (var_s1 < 7);
 }
 
+/* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
 void func_80101C70(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
@@ -903,6 +953,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8005D9C4(void);
 
+/* Switch on f04. 0: if func_80042238(D_800B51B0) != 0: pl kind = 3, pl f09 = 1, savedFix x, y, z = 0xF1C00000, 0xFFFF0000, 0xFF790000; savedPos x, y, z = -0xE40, -1, -0x87; savedRot.y = 0x800; pl f00 &= 0xFD; Cd_enqueue_4_id(0x20010009); f04++. 1: the word at +0x0C = 0x32, f04++. 2: the word at +0x0C -= 1; if it is 0: func_80017C30(2), f04++. 3: func_80101C00(rec), f04++, then falls into 4. 4: if D_80098A72 == 0 and (the byte at the address in fA4 == 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04++; falls into 5. 5: func_80101C70(rec); func_8001EC0C(); func_8001F070(); if f04 == 5 and D_80098A72 == 0: Cd_enqueue_2(0, 1, 0); D_800A395C = 1; func_80039820(); pl f00 |= 2; func_80042314(pl); pl life = pl fB0; func_8005D9C4(); func_8002EE90(0x56, 0x80); f04++. 6: f00 = 0. */
 void func_80101CB0(StgRec *arg0) {
     s32 cnt;
 
@@ -975,6 +1026,7 @@ void func_80101CB0(StgRec *arg0) {
     }
 }
 
+/* With the record at f30: on f10 == 0: f09 = 6, state = 0, f0D = 1; on 0xA: f0C = 1; on 0x5A: f0C = 0; on 0x64: f0D = 0; on 0x69: f0C = 1, f0E = 1; on 0xA3: f0C = 0. */
 void func_80101EFC(StgRec *arg0) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
@@ -1008,6 +1060,7 @@ void func_80101EFC(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f28: f09 = 3, state = 0; the record at f2C: f09 = 6, state = 0, f0D = 1; the record at f34: f09 = 5, state = 0, f0D = 1. On 0x20: the record at f2C f0D = 0. On 0x34: the record at f34 f0D = 0. On 0x6E: the record at the word at +0x38: f09 = 1, state = 0. On 0xAF: func_80017C30(0xA). */
 void func_80101FBC(StgRec *arg0) {
     StgRec *t;
 
@@ -1042,6 +1095,7 @@ void func_80101FBC(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: func_80017C30(2); func_8003187C on the bytes at f28 and f2C; func_80031824 on the bytes at f34 and at the word at +0x38; the record at f30: f56 = 0x65E, f09 = 7, state = 0; the record at f24: f09 = 1, state = 0. On f10 == 0x4B: the record at f24 state += 1. */
 void func_8010208C(StgRec *arg0) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
@@ -1067,6 +1121,7 @@ void func_8010208C(StgRec *arg0) {
     }
 }
 
+/* With the record at f30: on f10 == 5: f0C = 1, f0E = 0; on 0x32: f0C = 0. */
 void func_80102148(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -1081,6 +1136,7 @@ void func_80102148(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: the record at f24 state += 1. */
 void func_8010218C(StgRec *arg0) {
     StgRec *temp_v1;
 
@@ -1090,6 +1146,7 @@ void func_8010218C(StgRec *arg0) {
     }
 }
 
+/* func_8001E068(); func_8001E6C0(0, 0, 0); func_8001F20C(D_8010DF28, D_8010DDC8); func_8001EAE8(D_8010DEB0 + i * 0x14) for i = 0 to 5. Then: if the halfword at D_800C1B28 != 0xFFFF it += 1; D_800C1B24 = D_800C1B1C; if D_800C1B1C <= 0x4F19F or D_800C1B6B == 2: D_800C1B2A = 1. */
 void func_801021BC(StgRec *arg0) {
     s32 var_s1;
     u8 *var_s0;
@@ -1115,6 +1172,7 @@ void func_801021BC(StgRec *arg0) {
     }
 }
 
+/* If f08 != 0xFF: calls (the table at the address in fA4)[1](rec). */
 void func_80102294(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
