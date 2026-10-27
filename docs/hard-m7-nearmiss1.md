@@ -5,7 +5,7 @@ One conversion, the rest unchanged. Each farm run: `tools/permute_farm.py FUNC -
 
 | Function | Unit | Size | Before | Farm run (30 min) | Result |
 |---|---|---|---|---|---|
-| `func_80030058` | `main/game_8002D004` | 56 B | 8 lines (swfix20 lead) | not needed | MATCHING by hand (halfword offset parameters, the `s16` prototype in `stgmove.h` and st04); renamed `Offset_rotate_y` |
+| `func_80030058` | `main/game_8002D004` | 248 B | 8 lines (swfix20 lead) | not needed | MATCHING by hand (halfword offset parameters, the `s16` prototype in `stgmove.h` and st04); renamed `Offset_rotate_y` |
 | `func_8003EEC0` | `main/game_8003BE40` | 712 B | 1 line in place, score 200 (swfix22/23/24/25) | 161k iterations, best score 175 | same 175 as swfix23's 20-minute run; the best output is 18 lines in `tools/diff.py` (score 285): no match, stays FUNCTIONAL |
 | `func_8005A634` | `main/game_800485E4` | 548 B | 3 lines (FUNCTIONAL; the `goto`s are needed, swfix22) | 210k iterations, best score 15 | the score-15 output put into the unit: 16 lines (score 80), worse than the committed 3; no match |
 | `func_801109A4` | `st1d/text_801108AC` | 1,216 B | FUNCTIONAL, the stage-watch family | 61k iterations, best score 2,725 | far from a match; stays FUNCTIONAL |
