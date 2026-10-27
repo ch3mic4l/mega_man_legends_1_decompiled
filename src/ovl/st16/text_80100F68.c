@@ -8,6 +8,7 @@
 #include "stagedata.h"
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
+#include "psyq/libc.h"
 s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 void func_80102C50(StgRec *);
