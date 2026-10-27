@@ -444,7 +444,7 @@ void func_80108830(StgRec *obj) {
 
 /* Switch on state. Case 0: fAC = 0x25, f44 = -0xB, f46 = -0x18, f110 = 7, state++, sub f4 = 4, sub
  * f8 = 0, clears the flags mask 0x0008; falls into case 1. Case 1: decrements sub f4; while it is
- * >= 0 (s16) it calls func_8002FEA4(obj, f44, f46, 0) and func_8004B414 and returns only when it is
+ * >= 0 (s16) it returns, first calling func_8002FEA4(obj, f44, f46, 0) and func_8004B414 only when it is
  * below 2; once negative sets sub f4 = 0xB, fAC = 0x26, state++ and runs the case 2 code. Case 2:
  * decrements sub f4, sets f46 to (8 - f4) * 8, calls func_8002FEA4(obj, f44 * 0x10, ((8 - f4) <<
  * 0x13) >> 0xC, 0) and hit = func_8004B414(obj); returns if hit is 0; otherwise hit & 0xF00 sets
@@ -537,10 +537,10 @@ void func_80108A00(StgRec *arg0) {
  * state and f0B and falls into case 0. Case 0: fAC = 4, f44 = 0x100, f46 = -0x300, f4E = 0x80, f0B
  * = 0, f110 = 7, state++, sub f4 = sub f8 = 0, calls func_8001A050(0xA2, pos), then falls into
  * cases 1 and 2: func_8002FEA4 step, f46 += f4E, hit = func_8004B414; hit & 0xF00 adds 0x800 to
- * f56; hit & 0x1000 sets the sub flags masks 0x40 and 0x80 only when 0x40 was clear (calling
- * func_80047228(arg0, pos, 1) first if 0x80 was set and the halfword at sub + 0x34 is below 3), then
- * always calls func_8001A050(0xDA, pos) and sets f44 = 0x60, f46 = -0x200, state++ (all only when the
- * hit mask is nonzero). Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++. */
+ * f56; hit & 0x1000 sets the sub flags masks 0x40 and 0x80 only when 0x40 was clear (first, if 0x80 was set and the
+ * halfword at sub + 0x34 is below 3, adds 1 to that halfword and calls func_80047228(arg0, pos, 1)), then
+ * always calls func_8001A050(0xDA, pos) and sets f44 = 0x60, f46 = -0x200, state++ (all only when
+ * hit & 0x1000 is nonzero). Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++. */
 void func_80108BF8(StgRec *arg0) {
     StgTail348 *sub;
     StgFx *fx;
