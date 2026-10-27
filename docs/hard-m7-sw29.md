@@ -30,3 +30,4 @@ the device is what the swarm's version needed to match.
 | `func_8011696C` | st17/text_8011552C | literal 0x200 and D_800C1C86[0] direct: 25 lines differ, 244 vs 248 B (score 645) | D4 constant parked in local `lim = 0x200`, pointer local `dec` for address formation |
 | `func_80118578` | st17/text_8011552C | literal ~2 at each clear: 10 lines differ, 208 vs 212 B (score 780) | D4 constant `mask = ~2` parked in a local to share one register |
 | `func_801033E4` | st17/text_80102D3C | table word and index read at the lookup: 5 lines differ (score 385) | statement order: `k = arg0->f02` and `tbl = D_80098844[0]` cached early before unrelated stores |
+| `func_80114E60` | st19/text_801141F4 | subrecord address `(u8 *)arg0 + 0x4E0` at each func_80114FC4 call: 27 lines differ, 344 vs 356 B (score 1394) | D7 early-address pointer `ent = arg0 + 0x4E0` held across func_800322A8 |
