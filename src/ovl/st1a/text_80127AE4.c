@@ -589,6 +589,7 @@ void func_80128B28(StgRec *h) {
     s32 ang;
     s32 e;
     u32 c;
+    /* NEEDED: widening `ny` from s16 to s32 gives 4 differing lines, size 628 -> 624 B (formlint). */
     s16 ny;
 
     if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80138CEC, arg0->f01) == 0 && !(arg0->f30 & 0x02000000)) {
@@ -624,6 +625,7 @@ void func_80128B28(StgRec *h) {
         }
         func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f24, 0, 0xA000, arg0->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
         t->f8 = 0;
+        /* NEEDED: caching `t->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
         t->f6 = t->f6 - 1;
         if (t->f6 == 0) {
             arg0->f08 = arg0->f08 + 1;

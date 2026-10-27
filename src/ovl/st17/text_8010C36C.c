@@ -2567,6 +2567,7 @@ void func_80111FCC(StgRec *arg0, StgDrift *arg1_slot) {
     s32 temp_v1_2;
     s32 temp_v1;
     u32 t;
+    /* NEEDED: widening `state` from u8 to u32 gives 26 differing lines, size 512 -> 500 B, to s32 gives 20 differing lines, size 512 -> 524 B (formlint). */
     u8 state = arg0->f09;
 
     switch (state) {
@@ -2595,6 +2596,7 @@ void func_80111FCC(StgRec *arg0, StgDrift *arg1_slot) {
             } else {
                 arg0->f44 = arg0->f44 - 1;
             }
+            /* NEEDED: caching `arg0->f46` in a local gives 22 differing lines (formlint). */
             arg0->f46 = arg0->f46 + 1;
             *(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ = *(s16 *)((u8 *)arg1 + 0x4) /* PS1-layout */ + 1;
         } else {

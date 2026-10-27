@@ -290,6 +290,7 @@ void Stg_facing_check(StgRec *obj) {
             }
         } else {
             if (!(D_80098A58 & 0x08000000)) {
+                /* NEEDED: dropping the `& 0xFF` mask gives 1 differing line (formlint). */
                 flags_lo = D_80098A58 & 0xFF;
                 if (flags_lo == 0) {
                     D_800C1B91 = 1;

@@ -674,7 +674,9 @@ PS1_LAYOUT(Stg02Timer, 0x1C);
  * The same function as st09's func_8010265C (identical asm: tools/families.py). */
 void func_8010478C(StgRec *arg0) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    /* NEEDED: widening `y` from s16 to s32 gives 8 differing lines (formlint). */
     s16 y;
+    /* NEEDED: widening `y2` from s16 to s32 gives 5 differing lines (formlint). */
     s16 y2;
     s32 d;
 

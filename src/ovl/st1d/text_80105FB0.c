@@ -1916,6 +1916,7 @@ void func_8010A12C(StgRec *r) {
 void func_8010A238(StgRec *arg0) {
     s32 temp_s1;
     u8 *blk;
+    /* NEEDED: widening `temp_v0` from s8 to s32 gives 23 differing lines, size 484 -> 480 B (formlint). */
     s8 temp_v0;
     u32 temp_v0_2;
 
@@ -1935,6 +1936,7 @@ void func_8010A238(StgRec *arg0) {
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) { /* PS1-layout */
                 *((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
                 *((u8 *)arg0 + 0x65) = 0; /* PS1-layout */
+                /* NEEDED: caching `arg0->f15E` in a local gives 26 differing lines, size 484 -> 480 B (formlint). */
                 arg0->f15E = (arg0->f15E | 0x8000);
             }
             if ((s16)arg0->f15E & 0x8000) {

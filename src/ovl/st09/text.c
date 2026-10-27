@@ -1226,7 +1226,9 @@ void func_801024C0(StgRec *arg0) {
  * the timer down into the next phase (timers 3, 8, 4); phase 4 sets the group flags 0x21 on underflow. */
 void func_8010265C(StgRec *arg0) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    /* NEEDED: widening `y` from s16 to s32 gives 8 differing lines (formlint). */
     s16 y;
+    /* NEEDED: widening `y2` from s16 to s32 gives 5 differing lines (formlint). */
     s16 y2;
     s32 d;
 

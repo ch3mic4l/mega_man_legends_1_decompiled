@@ -604,7 +604,9 @@ extern u8 D_80098788;
 
 void func_80114D2C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* NEEDED: widening `px` from s16 to s32 gives 1 differing line (formlint). */
     s16 px;
+    /* NEEDED: widening `pz` from s16 to s32 gives 1 differing line (formlint). */
     s16 pz;
 
     if (((u16)pl->pos.y > 0xFFD7U) && !(pl->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {

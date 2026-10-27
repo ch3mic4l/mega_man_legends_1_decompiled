@@ -423,6 +423,7 @@ void func_80106F48(StgRec *arg0) {
     arg0->f15E = 0x4210;
     if (arg0->f08 != 0) {
         if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) { /* PS1-layout */
+            /* NEEDED: caching `arg0->f308` in a local gives 23 differing lines, size 280 -> 272 B (formlint). */
             var_v0 = arg0->f308 | 1;
         } else {
             var_v0 = arg0->f308 & 0xFFFE;
@@ -668,6 +669,7 @@ void func_801076E8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
     StgTabLink *t;
+    /* NEEDED: widening `temp_a1` from u8 to u32 gives 2 differing lines, to s32 gives 2 differing lines (formlint). */
     u8 temp_a1;
 
     arg0->fAD = arg0->fAC;

@@ -811,6 +811,7 @@ void func_8010B9DC(StgRec *arg0) {
         arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
         hit = func_8004B414((u8 *)arg0);
         arg0->f46 += arg0->f4E;
+        /* NEEDED: caching `sub->ground` in a local gives 9 differing lines (formlint). */
         if ((hit & 0x1000) || y >= sub->ground) {
             ground = sub->ground;
             arg0->pos.y = ground;

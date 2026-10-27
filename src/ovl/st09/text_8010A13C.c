@@ -230,6 +230,7 @@ void func_8010A574(StgRec *arg0, s32 arg1) {
     arg0->f15E = 0x4210;
     if (arg0->f08 != 0) {
         if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) {
+            /* NEEDED: caching `arg0->f308` in a local gives 23 differing lines, size 280 -> 272 B (formlint). */
             var_v0 = arg0->f308 | 1;
         } else {
             var_v0 = arg0->f308 & 0xFFFE;
@@ -1318,6 +1319,7 @@ extern u32 D_8011E07C[];
 void func_8010CAB4(StgRec *arg0) {
     s32 temp_s1;
     u8 *blk;
+    /* NEEDED: widening `temp_v0` from s8 to s32 gives 23 differing lines, size 484 -> 480 B (formlint). */
     s8 temp_v0;
     u32 temp_v0_2;
 
@@ -1337,6 +1339,7 @@ void func_8010CAB4(StgRec *arg0) {
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) {
                 *((u8 *)arg0 + 0x64) = 0;
                 *((u8 *)arg0 + 0x65) = 0;
+                /* NEEDED: caching `arg0->f15E` in a local gives 26 differing lines, size 484 -> 480 B (formlint). */
                 arg0->f15E = (arg0->f15E | 0x8000);
             }
             if ((s16)arg0->f15E & 0x8000) {
@@ -2848,6 +2851,7 @@ void func_8010FBB8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
     StgTabLink *t;
+    /* NEEDED: widening `temp_a1` from u8 to u32 gives 2 differing lines, to s32 gives 2 differing lines (formlint). */
     u8 temp_a1;
 
     arg0->fAD = arg0->fAC;

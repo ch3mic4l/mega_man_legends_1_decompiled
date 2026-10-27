@@ -196,8 +196,10 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         arg0->f09++;
         break;
     case 3:
+        /* NEEDED: dropping the `(s16)` cast gives 40 differing lines, size 1088 -> 1080 B (formlint). */
         sp10 = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f64);
         arg0->f56 = ((u16)arg0->f56 + sp10) & 0xFFF;
+        /* NEEDED: dropping the `& 0xFF` mask gives 38 differing lines, size 1088 -> 1084 B (formlint). */
         if (func_80104A88(arg0, &sp10) & 0xFF) {
             return;
         }
@@ -222,6 +224,7 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         } else {
             func_80032488(arg0);
         }
+        /* NEEDED: dropping the `& 0xFF` mask gives 36 differing lines, size 1088 -> 1084 B (formlint). */
         if (func_80104A88(arg0, &sp10) & 0xFF) {
             return;
         }
@@ -241,6 +244,7 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         } else {
             func_80032488(arg0);
         }
+        /* NEEDED: dropping the `& 0xFF` mask gives 34 differing lines, size 1088 -> 1084 B (formlint). */
         if (func_80104A88(arg0, &sp10) & 0xFF) {
             return;
         }
@@ -250,6 +254,7 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         break;
     case 6:
         arg0->f56 = ((u16)arg0->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        /* NEEDED: dropping the `(s16)` cast gives 33 differing lines, size 1088 -> 1080 B (formlint). */
         sp10 = (s16)func_80048E6C((u8 *)arg0) - 0x258;
         py = arg0->pos.y;
         if (sp10 < (u32)py) {
@@ -259,6 +264,7 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         } else {
             arg0->f46 = 0;
         }
+        /* NEEDED: dropping the `& 0xFF` mask gives 30 differing lines, size 1088 -> 1084 B (formlint). */
         if (func_80104A88(arg0, &sp10) & 0xFF) {
             return;
         }
