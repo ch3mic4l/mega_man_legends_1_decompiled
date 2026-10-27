@@ -589,7 +589,7 @@ void func_80105408(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_8010563C(StgRec *arg0);
-/* d = func_800302E4(&pos, rec + 0x364) >> 7, stored in the word at 0x350. Switch on f09. 0: when d >= f0D (signed byte) and f0D is not 0, f09++; otherwise reset. 1: f56 = (f56 + func_80031BEC(&pos, rec + 0x364, f56, f64)) & 0xFFF; reset when the word at 0x350 is below 2. Reset: func_8010563C(arg0), f08 = 1, f09 = 0. Then func_80105560(arg0). */
+/* d = func_800302E4(&pos, rec + 0x364) >> 7, stored in the word at 0x350. Switch on f09. 0: when d >= f0D (both compared unsigned, f0D sign-extended) and f0D is not 0, f09++; otherwise reset. 1: f56 = (f56 + func_80031BEC(&pos, rec + 0x364, f56, f64)) & 0xFFF; reset when the word at 0x350 is (unsigned) below 2. Reset: func_8010563C(arg0), f08 = 1, f09 = 0. Then func_80105560(arg0). */
 void func_80105460(StgRec *arg0) {
     s32 temp_v0;
     s8 temp_v1_2;
