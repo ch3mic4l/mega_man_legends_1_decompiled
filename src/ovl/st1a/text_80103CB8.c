@@ -18,71 +18,8 @@ extern s16 D_800B55EA;
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st1a_decls.h"
-void func_80103CB8(StgRec *arg0) {
-    u16 frame; /* narrow: widening it to u32 changes 3 lines, to s32 21 lines (532 -> 540 B) */
-    u8 idx; /* narrow: the original masks the index with 0xFF; widening it to u32 or s32 changes 6 lines */
-    StgFx *fx;
-    u8 *src;
 
-    switch (arg0->f06) {
-    case 1:
-        func_80017C30(0xF);
-        D_80139710 |= 0x80;
-        arg0->f06++;
-        return;
-    case 2:
-        if (D_80098A72 == 0) {
-            func_8003187C((u8 *)PS1_P(StgRec, arg0->f24));
-            func_8002EE90(0x60, 0x80);
-            arg0->state = 0x3C;
-            arg0->f06++;
-            return;
-        }
-    case 0:
-        if (arg0->f10 >= 0xC9) {
-            frame = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
-            if ((frame & 3) == 0) {
-                src = (u8 *)PS1_P(StgRec, arg0->f24);
-                idx = (frame >> 2) % 14;
-                fx = (StgFx *)func_80031618();
-                if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
-                    fx->f3 = 2;
-                    fx->f0D = 3;
-                    fx->f0C = 0;
-                    fx->f0E = 0;
-                    fx->f38 = *(StgPos *)(src + 0x180 + idx * 8); /* PS1-layout */
-                }
-            }
-        }
-        return;
-    case 3:
-        arg0->state--;
-        if (arg0->state == 0) {
-            arg0->f06++;
-        }
-        return;
-    case 4:
-        Cd_enqueue_6(0xBF);
-        arg0->f05++;
-        arg0->f06++;
-        return;
-    case 5:
-        if (Cd_is_busy() == 0) {
-            Cd_enqueue_4_id(0x20010022);
-            arg0->f06++;
-        }
-        return;
-    case 6:
-        if (func_8001D878() != 0) {
-            func_80017C30(7);
-            func_8001F158();
-            arg0->f06 = 0;
-        }
-        return;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
 
