@@ -7599,28 +7599,36 @@ void Moji_sub_00_frame_unfold(MojiSlot *m) {
         m->saved80 = m->flags & 0x08000000;
         m->flags |= 0x08000000;
         {
-            u16 margin = PS1_P(u8, m->w6C)[2];
+            s32 margin = PS1_P(u8, m->w6C)[2];
 
+            /* NEEDED: hcells is reread; cached in a local: 62 differing lines, 772 -> 688 B. */
             m->b7D++;
             m->quad[1] = m->hcells * 6;
             m->hB4 = margin;
             m->quad[3] = m->hcells * 6;
             m->quad[5] = m->hcells * 6;
             m->quad[7] = m->hcells * 6;
+            /* NEEDED: hB4 is reread; cached in a local: 62 differing lines, 772 -> 736 B. */
             m->quad[0] = -m->hB4;
             m->hB6 = margin;
+            /* NEEDED: wcells is reread; cached in a local: 51 differing lines, 772 -> 736 B. */
             m->quad[2] = m->hB4 + m->wcells * 12;
             m->quad[4] = -m->hB4;
             m->quad[6] = m->hB4 + m->wcells * 12;
         }
         break;
-    case 1:
+    case 1: {
+        s16 y; /* NEEDED: as s32, 1 differing line */
+
+        /* NEEDED: step85 is reread; cached in a local: 32 differing lines, 772 -> 752 B. */
         m->flags |= 0x10000000;
         m->quad[1] -= m->step85;
         m->quad[3] -= m->step85;
         m->quad[5] += m->step85;
         m->quad[7] += m->step85;
-        if ((s16)m->y + m->quad[1] <= (s16)m->y - m->hB6) {
+        /* NEEDED: hB6 is reread; cached in a local: 36 differing lines, 772 -> 752 B. */
+        y = m->y;
+        if (y + m->quad[1] <= y - m->hB6) {
             D_80098A58 |= 0x200000;
             m->quad[0] = -m->hB4;
             m->quad[1] = -m->hB6;
@@ -7636,6 +7644,7 @@ void Moji_sub_00_frame_unfold(MojiSlot *m) {
             m->b7D++;
         }
         break;
+    }
     case 2:
         m->flags |= 0x10000000;
         m->quad[1] += m->step85;
@@ -7956,28 +7965,36 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
         m->saved80 = m->flags & 0x08000000;
         m->flags |= 0x08000000;
         {
-            u16 margin = PS1_P(u8, m->w6C)[2];
+            s32 margin = PS1_P(u8, m->w6C)[2];
 
+            /* NEEDED: hcells is reread; cached in a local: 62 differing lines, 772 -> 688 B. */
             m->b7D++;
             m->quad[1] = m->hcells * 6;
             m->hB4 = margin;
             m->quad[3] = m->hcells * 6;
             m->quad[5] = m->hcells * 6;
             m->quad[7] = m->hcells * 6;
+            /* NEEDED: hB4 is reread; cached in a local: 62 differing lines, 772 -> 736 B. */
             m->quad[0] = -m->hB4;
             m->hB6 = margin;
+            /* NEEDED: wcells is reread; cached in a local: 51 differing lines, 772 -> 736 B. */
             m->quad[2] = m->hB4 + m->wcells * 12;
             m->quad[4] = -m->hB4;
             m->quad[6] = m->hB4 + m->wcells * 12;
         }
         break;
-    case 1:
+    case 1: {
+        s16 y; /* NEEDED: as s32, 1 differing line */
+
+        /* NEEDED: step85 is reread; cached in a local: 32 differing lines, 772 -> 752 B. */
         m->flags |= 0x10000000;
         m->quad[1] -= m->step85;
         m->quad[3] -= m->step85;
         m->quad[5] += m->step85;
         m->quad[7] += m->step85;
-        if ((s16)m->y + m->quad[1] <= (s16)m->y - m->hB6) {
+        /* NEEDED: hB6 is reread; cached in a local: 36 differing lines, 772 -> 752 B. */
+        y = m->y;
+        if (y + m->quad[1] <= y - m->hB6) {
             D_80098A58 |= 0x200000;
             m->quad[0] = -m->hB4;
             m->quad[1] = -m->hB6;
@@ -7993,6 +8010,7 @@ void Moji_sub_08_frame_unfold(MojiSlot *m) {
             m->b7D++;
         }
         break;
+    }
     case 2:
         m->flags |= 0x10000000;
         m->quad[1] += m->step85;
