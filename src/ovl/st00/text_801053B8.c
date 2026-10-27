@@ -822,7 +822,7 @@ void func_801066B8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* State 0: sets state = 1, fAC = 0 and f350 = 0, then continues as state 1: sets bit 0 of sub.flags when the word at +0x80 is <= 0x4E200. */
+/* State 0: sets state = 1, fAC = 0 and f350 = 0, then continues as state 1: sets mask 0x01 of sub.flags when the word at +0x80 is <= 0x4E200. */
 void func_801066D8(StgRec *arg0) {
     StgSub *s = &arg0->sub;
 
