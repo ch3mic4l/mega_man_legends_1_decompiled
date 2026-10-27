@@ -350,7 +350,6 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80101430 | st07 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e954cc41e |
 | func_801039D8 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 12f3bb65a |
 | func_80105D54 | st08 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 12f3bb65a |
-| func_80106254 | st08 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 12f3bb65a |
 | func_80107050 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 12f3bb65a |
 | func_80108040 | st08 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | f74911644 |
 | func_8010BECC | st08 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 8001b5248 |

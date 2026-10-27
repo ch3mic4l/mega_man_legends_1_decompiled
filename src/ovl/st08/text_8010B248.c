@@ -804,8 +804,6 @@ void func_8010C37C(ObjHdr *h) {
     PS1_FN(StgFn, D_801140C0[((StgRec *)h)->f08])((StgRec *)h);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with three identical reads of one table element, kept apart for the scheduler (D10); the plain form is 44 B shorter and 14 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_8010C3D8(StgRec *arg0) {
     s16 sc[3] = {0x300, 0x240, 0x180};
     VECTOR v;
@@ -814,17 +812,11 @@ void func_8010C3D8(StgRec *arg0) {
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     m = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), m); /* PS1-layout */
-    /* three independent reads keep the original load/store scheduling; reusing the first value fails matching */
-    v.vx = sc[arg0->f0D];
+    v.vx = sc[arg0->f0D]; /* arg0->f0D is read three times: cached in a local it is 13 differing lines, 212 -> 180 B */
     v.vy = sc[arg0->f0D];
     v.vz = sc[arg0->f0D];
     ScaleMatrix(m, &v);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010C3D8);
-/* The 6 bytes of the original's rodata that its `s16 sc[3]` initialiser copies; the asm names them (the C above compiled to the same bytes). */
-const u16 D_801001D8[3] = {0x300, 0x240, 0x180};
-#endif
 
 /* The two bytes the original's rodata carries after the 6-byte initialiser of sc (the word's tail): emitted here, right behind it. */
 const u16 D_801001DE = 0x673A;

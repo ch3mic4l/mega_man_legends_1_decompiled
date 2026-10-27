@@ -24,7 +24,6 @@ For each function the plain form was tried first (`tools/diff.py`); every one le
 | func_80105DEC | st00 | D7, D10 | `to_origin = &origin` pointer kept in a saved register from the start | passing `&origin` directly: the comment's own figures | abfea74b1 |
 | func_80109C94 | st09 | D7, D10 | the same twin | the same | 958e2b5d6 |
 | func_8011CE1C | st05 | D10 | three raw stores, then three shifts read back from the record | the shift in each store: 31 lines differ, 340 vs 368 B | bb007141a |
-| func_8010C3D8 | st08 | D10 | three identical `sc[f0D]` reads kept apart | `v.vz = v.vy = v.vx = sc[...]`: 14 lines differ, 168 vs 212 B | ff77eec7c |
 | func_801131C4 | st0a | D10 | store order (table address after the two clears) that only fixes the allocation | no plain order exists: the sibling uses another | 2ac56900c |
 | func_80115274 | st17 | D10 | the rotation stored z, x, y (x, y, z changes 12 lines) | the natural order | 0f04be5cf |
 | func_801153D0 | st17 | D10 | the same twin | the same | 0f04be5cf |
