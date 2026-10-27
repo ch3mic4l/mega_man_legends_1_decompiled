@@ -631,13 +631,11 @@ s32 func_80036D40(u8 *blk) {
 #undef BX
 #undef OBJ_POS
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800BADB0[], D_800BC7F8[], D_8009A350[], D_800C0DC0[]; /* destinations (PS1-layout) */
 
 typedef struct {
-    u32 w[10];
-} Blk28; /* 0x28 bytes, copied whole */
+    u8 b[0x28];
+} Blk28; /* 0x28 bytes, copied whole; byte-aligned, so cc1 tests the alignment at run time */
 PS1_LAYOUT(Blk28, 0x28);
 
 /* Installs a scene's environment: copies 8 blocks of 32 bytes from src to D_800BADB0, the 0x28-byte record p to D_800BC7F8 (and from there
@@ -652,9 +650,6 @@ void func_800371A0(u8 *src, u8 *p) {
     *(Blk28 *)D_800C0DC0 = *(Blk28 *)p;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = p[0x23];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800371A0);
-#endif
 
 #ifdef NON_MATCHING
 extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
