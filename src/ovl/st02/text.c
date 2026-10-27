@@ -225,6 +225,8 @@ extern s8 D_800BBCC0;
 extern s16 D_800BBCE2;
 extern s8 D_800BBCF0;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80100694(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 mode = 3; /* matching form: one shared constant register, loaded before the branch */
@@ -242,6 +244,9 @@ void func_80100694(StgHdlRec *h) {
         func_80105884(*(s32 *)((u8 *)arg0 + 0x30) /* PS1-layout */, 0x3E8, 0, -0x1F4);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100694);
+#endif
 
 extern s32 D_800BBA98;
 extern s16 D_800BBAB0;
@@ -278,7 +283,7 @@ void func_80100728(StgHdlRec *h) {
     }
 }
 
-void func_80100828(void) {}
+void func_80100828(StgHdlRec *arg0) {}
 
 void func_80100830(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -294,7 +299,7 @@ void func_80100830(StgHdlRec *h) {
     }
 }
 
-void func_8010086C(void) {}
+void func_8010086C(StgHdlRec *arg0) {}
 
 void func_80100874(StgHdlRec *h) {
     StgRec *var_a1;
@@ -445,6 +450,8 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* Scene step of the st02 handler: on its first frame (f10 == 0) it enters mode 1, clears D_800BBCC0, sets flag bit 1 of the f2C record and clears
  * it on the f30 record, resets the five D_8010A5xx counters, starts the 0x40/0x80 effect and places two 0x18-byte records at fixed positions. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80100B6C(StgHdlRec *h) {
     s16 sp18[3];
     u8 *temp_v1;
@@ -478,6 +485,9 @@ void func_80100B6C(StgHdlRec *h) {
         func_80104448(sp18, 0x18, 0, 0x1E, mask, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
+#endif
 
 void func_80100C90(StgHdlRec *h) {
     u8 *temp_v1;
@@ -584,7 +594,7 @@ void func_80100EE4(StgHdlRec *h) {
     }
 }
 
-void func_80100F80(void) {}
+void func_80100F80(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100F88);
 
@@ -738,10 +748,8 @@ extern u8 D_8010A5E0;
 /* Camera/light setup step: on the first frame (f10 == 0) it writes three of the 0x38-byte records at D_800BBB70
  * (D_800BBBE0 is entry 2, D_800BBC50 entry 4, D_800BBC88 entry 5: byte +0 the kind, words +4 and +8 the position,
  * halfword +0x22 a timer); on frame 0x28 it sets D_8010A5E0. Matching forms: the stores go record by record, field
- * by field (the scheduler hoists the +0x22 halfword store of entry 4 to the front; storing that halfword first, as
- * the asm reads, lets the position constant share v0 with 0x18 and 0x10 and the two position stores are pulled up:
- * 17 differing lines, 4 bytes shorter), and the record is read through the cast at each use (a local `StgRec *r`
- * copy lets cse keep the first load on a0 and sinks the a1 copy into the branch delay slot: 4 bytes shorter). */
+ * by field (storing the +0x22 halfword of entry 4 first, as the asm reads, is 17 differing lines and 4 bytes
+ * shorter), and the record is read through the cast at each use (a local `StgRec *r` copy: 4 bytes shorter). */
 void func_80101500(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         D_800BBBE0 = 0;
@@ -891,6 +899,8 @@ void func_8010189C(StgHdlRec *h) {
  * original keeps one register, t0, for both; a literal ~2 folds the three masks to andi 0xFD and loads -3 again for
  * the call: 14 lines, 4 bytes longer), and the and is done on the word through the local `bits` (`*obj &= w` narrows
  * the and to a byte and loads a byte copy of the mask: 16 lines, 4 bytes longer). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801018DC(StgHdlRec *h) {
     s16 sp18[3];
     u8 *obj;
@@ -921,6 +931,9 @@ void func_801018DC(StgHdlRec *h) {
         func_8002EE90(0x40, 0x80);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801018DC);
+#endif
 
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
@@ -971,6 +984,7 @@ void func_80101B2C(StgHdlRec *arg0) {
     s32 i;
     StgFx *fx;
     StgFxNode *node;
+    /* unused frame slot shared with the sibling functions st03:func_8010EC54, st08:func_8010890C, st09:func_8010D838 (in other stage overlays): the same 48 B frame, registers saved at sp+24/28/32/36/40, unused local area sp+16..23, sp+44..47 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the locals need */
 
     func_8001E6C0(0, 0, 0);
@@ -1036,6 +1050,8 @@ extern s16 D_801074BC[2];
  * word D_800BC7D4 or D_800BC7D0 by the mode D_8010A5E0 (0: clear D_800BC7D4, 1 and 2: a halfword of a 4- or 2-entry table, indexed by the scratchpad halfword at +2, shifted up 16) and call func_8001F070; in step
  * 6 with D_80098A72 clear they set the camera mode 2 with request 3 / 1 and no position, clear the record's f00 (so it stops), queue Cd_enqueue_2 (0, 1), set bit 0 of the
  * player's first byte and call func_80042314. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101CC0(StgHdlRec *scn) {
     switch (((StgRec *)scn)->f04) {
     case 0:
@@ -1117,6 +1133,9 @@ void func_80101CC0(StgHdlRec *scn) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80101CC0);
+#endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 
@@ -1512,7 +1531,7 @@ void func_80102ED4(StgRec *r) {
     }
 }
 
-void func_80102F14(void) {}
+void func_80102F14(StgRec *arg0) {}
 
 extern u32 D_801076FC[];
 
@@ -1599,7 +1618,7 @@ void func_80103230(StgRec *arg0) {
     }
 }
 
-void func_80103274(void) {}
+void func_80103274(StgRec *arg0) {}
 
 extern u32 D_80107710[];
 
@@ -1733,7 +1752,7 @@ void func_80103850(StgRec *arg0) {
     }
 }
 
-void func_8010388C(void) {}
+void func_8010388C(StgRec *arg0) {}
 
 void func_80103894(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -1756,7 +1775,7 @@ void func_80103934(StgRec *arg0) {
     }
 }
 
-void func_80103988(void) {}
+void func_80103988(StgRec *arg0) {}
 
 extern u32 D_80107994[];
 
@@ -1778,7 +1797,7 @@ void func_80103A20(StgRec *arg0) {
     }
 }
 
-void func_80103A74(void) {}
+void func_80103A74(StgRec *arg0) {}
 
 extern u32 D_801079A0[];
 
@@ -1839,7 +1858,7 @@ void func_80103C58(StgRec *arg0) {
     }
 }
 
-void func_80103C98(void) {}
+void func_80103C98(StgRec *arg0) {}
 
 extern u32 D_801079AC[];
 

@@ -274,7 +274,7 @@ void Stg_entry_setup(void) {
     pl = (PL_WORK *)D_800B51B0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
-    if (D_800C1B62 != 0xB) {
+    if (D_800C1B62[0] != 0xB) {
         switch (D_800C1B61[0]) {
         case 1:
             D_800C1B89[0] = 0x1B;
@@ -304,20 +304,20 @@ void Stg_entry_setup(void) {
 
 void func_80100A20(void) {
     func_8001DEE4();
-    func_8001E4C4((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62]);
+    func_8001E4C4((u8 *)D_8010DAA0, (u8 *)&D_8010DAA8[D_800C1B62[0]]);
     D_800989FC = 0;
 }
 
 void func_80100A6C(void) {
     if (func_8001DA58(0x1FFU) == 0) {
-        if (D_800C1B62 != 0xB) {
+        if (D_800C1B62[0] != 0xB) {
             PS1_FN(StgFnR, D_8010D950[D_800C1B61[0]])((StgRec *)D_800989F8);
         } else {
             func_8001DA8C(0x1FFU);
         }
     }
     if (func_8001DA58(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_8010D204[D_800C1B62])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, D_8010D204[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -329,7 +329,6 @@ void func_80100B30(StgRec *arg0) {
 }
 
 void func_80100B84(StgRec *arg0) {
-    u8 var_v0;
 
     switch (arg0->f04) {
     case 0:
@@ -343,8 +342,7 @@ void func_80100B84(StgRec *arg0) {
             func_8001DA8C(0x70U);
             func_80017C30(2);
         }
-        var_v0 = 1;
-        arg0->f04 = var_v0;
+        arg0->f04 = 1;
         return;
     case 1:
         if ((func_8001DA58(0x4EU) != 0) && !(D_80098A58 & 0x08000000)) {

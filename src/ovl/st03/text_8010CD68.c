@@ -131,7 +131,7 @@ extern u8 D_80116F34[];
 void func_80108194(StgRec *arg0);
 u8 func_8010A4EC(StgRec *, s32, s32);
 void func_801082F8(StgRec *arg0);
-void func_801083DC(u8 *arg0);
+void func_801083DC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80108404(StgRec *arg0);
 void func_80108480(StgRec *arg0);
@@ -146,13 +146,13 @@ void func_80108828(StgRec *arg0);
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
 void func_8010885C(StgRec *arg0);
-void func_80108CCC(u8 *arg0);
+void func_80108CCC(StgRec *arg0);
 void func_80108CF4(StgRec *arg0);
 void func_80108D9C(StgRec *arg0);
 extern u32 D_80116FA0[];
 void func_80108E28(StgRec *arg0);
 void func_80108E64(StgRec *arg0);
-void func_80109288(u8 *arg0);
+void func_80109288(StgRec *arg0);
 void func_801092B0(StgRec *arg0);
 void func_80109358(StgRec *arg0);
 void func_801093BC(StgRec *arg0);
@@ -246,6 +246,7 @@ void func_8010D0B4(StgRec *arg0);
 extern u8 D_800C4C51;
 
 void func_8010CD68(u8 *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010B444 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
     s16 step;
 

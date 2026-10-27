@@ -104,7 +104,7 @@ void func_8010E248(StgRec *);
 void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
-void func_8010E460(u8 *arg0);
+void func_8010E460(StgRec *arg0);
 s32 func_8010F8E8();
 extern u32 D_8011E110[];
 void func_8010EA34(StgRec *arg0);
@@ -126,8 +126,8 @@ void func_80110018(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
 void func_801139C4(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
-void func_80113A00(StgRec *arg0);
-void func_80114394(u8 *arg0);
+void func_80113A00(ObjHdr *h);
+void func_80114394(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
@@ -141,7 +141,7 @@ extern s32 D_8011E9C0;
 void func_80115A0C(StgRec *arg0);
 void func_80115BD0(StgRec *h);
 extern u32 D_8011E314[];
-void func_80115D78(StgRec *arg0);
+void func_80115D78(ObjHdr *h);
 void func_80115E60(StgRec *);
 extern u16 D_8011E388[];
 void func_8011600C(StgRec *arg0);
@@ -154,21 +154,21 @@ void func_8011674C(StgRec *arg0);
 void func_80116968(StgRec *);
 void func_80116A30(StgRec *);
 void func_80116928(StgRec *arg0);
-void func_80116BB8(u8 *arg0);
+void func_80116BB8(StgRec *arg0);
 extern u32 D_8011E398[];
-void func_80116BD8(StgRec *arg0);
-void func_80116FEC(StgFx *arg0);
+void func_80116BD8(ObjHdr *arg0);
+void func_80116FEC(StgRec *arg0);
 extern u32 D_8011E3AC[];
 void func_801170B0(StgRec *arg0);
-void func_801171FC(void);
-void func_80117204(void);
+void func_801171FC(StgRec *arg0);
+void func_80117204(StgRec *arg0);
 extern u32 D_8011E3BC[];
-void func_8011720C(StgRec *arg0);
+void func_8011720C(ObjHdr *arg0);
 extern u32 D_8011E41C[];
-void func_80117488(StgRec *arg0);
+void func_80117488(ObjHdr *arg0);
 void func_801174C4(StgRec *arg0);
 extern u32 D_8011E424[];
-void func_80117878(StgRec *arg0);
+void func_80117878(ObjHdr *arg0);
 void func_801179AC(StgRec *);
 extern u32 D_8011E430[];
 extern u8 D_8011E9E0[];
@@ -515,7 +515,112 @@ void func_80117E6C(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118308);
+extern u32 D_8011E4C0[];
+
+/*
+ * Per-frame step of an st09 stage object, the sibling of func_80119074 with the state table D_8011E4C0 (indexed by the byte at +0x08).
+ * After the state handler: when the kind byte (+0x0D) is 0xA the object clears bit 1 of its flags and hands the word at +0x30 to the
+ * stage entry table as the node of the entry that the word at +0x44 names; when scene flag 0x606 is set and the kind is 0x17, bit 1 of
+ * the flags is cleared too. Unless scene flag 0x7B0 is set it then shades the object like func_80119074: it projects the player's
+ * point, an edge point (0x100, 0, 0) turned by the angles at +0x0C and +0x03 and moved to the position at +0x38, and that position
+ * itself, and stores 0x2404040 at +0x40 when the player's projection lies between the other two on screen and its depth is in front
+ * of the line through them, else 0x808080.
+ */
+void func_80118308(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 scr_b_x;
+    s32 scr_a_x;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 num;
+    s32 den;
+    s32 turn;
+    s32 ang;
+    /* PS1-layout: the words at 0x30 (the entry's new node) and 0x44 (the entry index) of the record */
+    u32 *w = (u32 *)obj;
+
+    PS1_FN(StgFn, D_8011E4C0[obj->f08])(obj);
+    if (obj->f0D == 0xA) {
+        obj->f00 &= 0xFD;
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
+    }
+    if (func_8001DA58(0x606) != 0 && obj->f0D == 0x17) {
+        obj->f00 &= 0xFD;
+    }
+    if (func_8001DA58(0x7B0) == 0) {
+        edge.vx = 0x100;
+        edge.vy = 0;
+        edge.vz = 0;
+        ((s32 *)&rot)[0] = 0x1000;
+        ((s32 *)&rot)[1] = 0;
+        ((s32 *)&rot)[2] = 0x1000;
+        ((s32 *)&rot)[3] = 0;
+        ((s32 *)&rot)[4] = 0x1000;
+        turn = obj->f0C * 0x400;
+        ang = obj->f03 * 0x800 + 0x800;
+        RotMatrixY(turn + ang, &rot);
+        ApplyMatrix(&rot, &edge, &edge_off);
+        edge_off.vx += obj->f38.x;
+        edge.vx = edge_off.vx;
+        edge_off.vy += obj->f38.y;
+        edge.vy = edge_off.vy;
+        edge_off.vz += obj->f38.z;
+        edge.vz = edge_off.vz;
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_lwc2(0, D_800B51C4, 0);
+        gte_lwc2(1, D_800B51C4, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_a, 0);
+        gte_swc2(26, &view_a, 4);
+        gte_swc2(27, &view_a, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_a, 0);
+        gte_lwc2(0, &edge, 0);
+        gte_lwc2(1, &edge, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_b, 0);
+        gte_swc2(26, &view_b, 4);
+        gte_swc2(27, &view_b, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_b, 0);
+        gte_lwc2(0, &obj->f38, 0);
+        gte_lwc2(1, &obj->f38, 4);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2(25, &view_c, 0);
+        gte_swc2(26, &view_c, 4);
+        gte_swc2(27, &view_c, 8);
+        gte_ld_wait();
+        gte_rtps();
+        gte_swc2(14, &scr_c, 0);
+        view_c_x = view_c.vx;
+        view_b_x = view_b.vx;
+        if (view_c_x != view_b_x) {
+            /* matching form: view_b.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+            num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+            den = (s32)((u32)view_c_x - (u32)view_b_x);
+
+            if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+                scr_a_x = scr_a.vx;
+                scr_b_x = scr_b.vx;
+                /* matching form: scr_c.vx is read twice, not cached; caching it in a local changes 10 listing lines (836 -> 828 B) */
+                if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                    obj->f40 = 0x2404040;
+                    return;
+                }
+            }
+        }
+    }
+    obj->f40 = 0x808080;
+}
 
 void func_8002F9C4(u8 *, u8 *);
 s32 func_80048C60(s16 *);
@@ -708,6 +813,8 @@ void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the p
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80118DC0(StgRec *arg0) {
     u8 *p2C = (u8 *)arg0 + 0x2C; /* PS1-layout */
     u8 hit;
@@ -764,6 +871,9 @@ void func_80118DC0(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118DC0);
+#endif
 
 s32 func_80118FC0(StgRec *arg0) {
     s32 hit = arg0->f30;
@@ -895,6 +1005,7 @@ void func_80119374(StgRec *arg0) {
 }
 
 void func_80119390(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80119D6C (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
@@ -1175,6 +1286,7 @@ void func_80119D50(StgRec *arg0) {
 }
 
 void func_80119D6C(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_80119390 (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
     if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */

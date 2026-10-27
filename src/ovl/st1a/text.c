@@ -17,6 +17,7 @@
 #include "plwork.h"
 #include "ovl/titlectl.h"
 #include "ovl/stgrect.h"
+#include "ovl/stgspawnpass.h"
 #include "ovl/st1a_decls.h"
 
 void func_801006F8(void) {
@@ -241,9 +242,114 @@ void func_80100DC0(StgRec *arg0) {
     PS1_FN(StgFn, D_8012E94C[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100DFC);
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_80100DFC.c). The best plain form is 1 differing line (score 10, docs/hard-m7-sweep82.md): the index add
+ * `addu at,v1,at` against the target's `addu at,at,v1`.
+ *
+ * The three-state intro step of the stage (the state byte is f05): state 0 waits for func_80042238 on the player, then queues the pool flags, picks the tile of the start point by func_80048C60 on
+ * D_8012F708 (its low halfword to D_801396F4, the tile's y from the stage index table to D_801396F8) and sets the player's kind to 3 / 0; state 1 starts the effect func_8001F580(0xBC, 1, 1) and
+ * falls into state 2, which clears the effects, sets the tables, puts the player into kind 3 / 1 with the saved fix / position / rotation reset, raises bit 0x10 of its fBD, spawns D_8012E958 and
+ * returns the record to state (4, 5, 6, 7) = (1, 0, 0, 0). */
+#ifdef NON_MATCHING
+extern u8 D_8012F708[];
+extern u8 D_8012EB4C[];
+extern u8 D_8012F580[];
+extern u16 D_801396F8;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100FC4);
+void func_80100DFC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 tile;
+
+    switch (arg0->f05) {
+    case 0:
+        if (func_80042238(D_800B51B0) == 0) {
+            return;
+        }
+        func_8002EE90(0x15E, 0x80);
+        arg0->state = 0x80;
+        tile = func_80048C60((s16 *)D_8012F708);
+        D_801396F4 = (s16)tile;
+        D_801396F8 = IDX_TILE_Y(12 * (s16)tile);
+        pl->kind = 3;
+        pl->f09 = 0;
+        arg0->f05++;
+        return;
+    case 1:
+        func_8001F580(0xBC, 1, 1);
+        arg0->f05++;
+    case 2:
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_8012EB4C);
+        *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_8012F580); /* PS1-layout: StgRec's byte fA4 is the low byte of this word */
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: the word at +0x0C (f0C..f0F) */
+        pl->kind = 3;
+        pl->savedPos.y = -1;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedRot.y = 0x800;
+        pl->f09 = 1;
+        pl->savedPos.x = 0;
+        pl->savedPos.z = 0;
+        pl->savedFix.x = 0;
+        pl->savedFix.z = 0;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        pl->fBD |= 0x10;
+        func_8001EAE8(D_8012E958);
+        arg0->f04 = 1;
+        arg0->f05 = 0;
+        arg0->f06 = 0;
+        arg0->f07 = 0;
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100DFC);
+#endif
+
+/* The step of an object driven by its handler table (the address at +0xA4, handler 1): states 0 and 2 run the handler; state 1 runs it
+ * and, when bit 0 of the state byte is set without bit 7, starts fade request 8 and moves to mode 2, state 0; state 3 runs it as state 1
+ * does until byte +8 reads 0xFF, then goes to state 0 of the next mode. Bit 0 of the state byte is set when func_8001DE84 reports the
+ * skip button. */
+void func_80100FC4(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+    case 2:
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        func_8001EC0C();
+        break;
+    case 1:
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        if (!(arg0->state & 0x80) && (arg0->state & 1)) {
+            func_80017C30(8);
+            arg0->f04 = 2;
+            arg0->f05 = 0;
+        }
+        func_8001EC0C();
+        break;
+    case 3:
+        /* case 1's body written out again: cc1 cross-jumps this copy into case 1's code (the asm branches back to it); with the
+         * arms swapped (== 0xFF first) the function is 20 lines off */
+        if (arg0->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+            if (!(arg0->state & 0x80) && (arg0->state & 1)) {
+                func_80017C30(8);
+                arg0->f04 = 2;
+                arg0->f05 = 0;
+            }
+        } else {
+            arg0->f05 = 0;
+            arg0->f04++;
+        }
+        func_8001EC0C();
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->state |= 1;
+    }
+    func_8001F070();
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801010E8);
 
@@ -299,8 +405,8 @@ void func_80101494(StgRec *arg0) {}
 void func_8010149C(StgRec *arg0) {}
 
 void func_801014A4(StgRec *arg0) {
-    s8 i;
-    s8 j;
+    s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
+    s8 j; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     StgRec *rec;
 
     i = 0;
@@ -326,7 +432,7 @@ void func_801014A4(StgRec *arg0) {
 }
 
 void func_8010158C(StgRec *arg0) {
-    s8 i;
+    s8 i; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     s32 mask;
 
     if (arg0->f10 == 0) {
@@ -419,7 +525,7 @@ void func_8010189C(StgRec *arg0) {
 void func_8010194C(StgRec *arg0) {}
 
 void func_80101954(StgRec *arg0) {
-    u8 i;
+    u8 i; /* asm: `andi v0,s0,0xff` narrows the counter (s0) that an addiu steps */
     StgFx *fx;
     u8 *child;
 
@@ -568,7 +674,7 @@ void func_80101C14(StgRec *arg0) {
 extern u8 D_8012EAC0[];
 
 void func_80101D40(StgRec *arg0) {
-    s8 var_s0; /* matching: a signed-byte loop counter (widening the counter temporaries changes 16 lines and the size) */
+    s8 var_s0; /* matching: a signed-byte loop counter (widening the counter temporaries changes 16 lines and the size); asm: `sll v0,s0,24; sra v0,v0,24` narrows the counter (s0/v0) that an addiu steps */
 
     if (arg0->f10 == 1) {
         var_s0 = 0;
@@ -707,7 +813,7 @@ void func_80102030(StgRec *arg0) {
 }
 
 void func_801020C4(StgRec *arg0) {
-    s8 i;
+    s8 i; /* asm: `sll v0,a2,24; sra v0,v0,24` narrows the counter (a2/v0) that an addiu steps */
     StgRec *c;
     s32 mask;
 
@@ -1188,7 +1294,50 @@ void func_8010317C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801031C8);
+extern u8 D_800B526D;
+extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
+
+/* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
+ * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs func_80102590(0xF), then marks the object at +0x24 (flag bit 1 set, its
+ * byte +9 cleared, its y position -0x15) and calls func_80017C30(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
+ * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
+void func_801031C8(StgRec *rec) {
+    StgRec *cam_obj;
+
+    switch (rec->f10) {
+    case 0:
+        D_800BBB38 = 0;
+        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x28))); /* PS1-layout */
+        func_80031824(PS1_P(u8, rec->f2C));
+        func_80031824(PS1_P(u8, rec->f30));
+        func_80031824(PS1_P(u8, rec->f34));
+        func_80031824(PS1_P(u8, *(u32 *)&rec->f38));
+        func_80031824(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
+        func_80102590(0xF);
+        /* rec->f24 is read again for each of the three stores, only the first goes through a local: caching all three changes 23 lines and the size */
+        cam_obj = PS1_P(StgRec, rec->f24);
+        cam_obj->f00 = cam_obj->f00 | 2;
+        PS1_P(StgRec, rec->f24)->f09 = 0;
+        PS1_P(StgRec, rec->f24)->pos.y = -0x15;
+        func_80017C30(2);
+        break;
+    case 1:
+        D_800B51B8 = 3;
+        D_800B51B9 = 1;
+        *(s16 *)&D_800B55EA = -1; /* PS1-layout */
+        D_800B55EC = 0x898;
+        D_800B55DC = 0xFFFF0000;
+        D_800B55E0 = 0x08980000;
+        D_800B55F2 = 0x800;
+        D_800B55E8 = 0;
+        D_800B55D8 = 0;
+        D_800B55F0 = 0;
+        D_800B55F4 = 0;
+        D_800B55F8 = 0x30;
+        D_800B526D |= 0x10;
+        break;
+    }
+}
 
 void func_80103330(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1261,7 +1410,47 @@ void func_80103448(StgRec *h) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010358C);
+/* The step of an object driven by its handler table (the address at +0xA4, handler 1), like func_80100FC4 but keyed on the flag word
+ * D_801396FC: state 0 runs the handler and, once bit 0 of the flags is set without bit 7, sets bit 1, starts fade request 8 and goes to
+ * state 0 of the next mode; state 1 only runs the handler; state 2 runs it with the same test (without setting bit 1) until byte +8 reads
+ * 0xFF. Bit 0 of the flags is set when func_8001DE84 reports the skip button. */
+void func_8010358C(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        if (!(D_801396FC & 0x80) && (D_801396FC & 1)) {
+            D_801396FC |= 2;
+            func_80017C30(8);
+            arg0->f05 = 0;
+            arg0->f04++;
+        }
+        func_8001EC0C();
+        break;
+    case 1:
+        PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        func_8001EC0C();
+        break;
+    case 2:
+        /* the fade and mode step written out in each arm: cc1 cross-jumps the copies into one tail (the asm branches into it) */
+        if (arg0->f08 != 0xFF) {
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+            if (!(D_801396FC & 0x80) && (D_801396FC & 1)) {
+                func_80017C30(8);
+                arg0->f05 = 0;
+                arg0->f04++;
+            }
+        } else {
+            arg0->f05 = 0;
+            arg0->f04++;
+        }
+        func_8001EC0C();
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        D_801396FC |= 1;
+    }
+    func_8001F070();
+}
 
 /* The scene start object: step 0 resets the player's saved position and angles and starts the CD, steps 1-2 wait, step 3 sets up the screen fade and ends the object. */
 void func_801036F4(StgRec *arg0) {

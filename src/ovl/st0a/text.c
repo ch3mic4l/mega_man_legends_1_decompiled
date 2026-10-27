@@ -60,6 +60,8 @@ extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on 
 /* Draw set-up of the title entry D_800C1B61 selects: its rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, the clear area to 0x4C, a word of the entry's table to 0x50; then the spawn list and
  * the block and record the entry's tables name are started (as st01's Stg_entry_setup). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010037C(void) {
     s32 off;
     s32 x, y, w, h;
@@ -91,6 +93,9 @@ void func_8010037C(void) {
     func_8005DC10(0);
     func_801004E4();
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_8010037C);
+#endif
 
 void func_8001DEE4(void);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
@@ -102,7 +107,7 @@ extern s8 D_800C1B62[];
 void func_801004E4(void) {
     func_8001DEE4();
     D_800989FC = 0;
-    func_8001E4C4((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + *(s8 *)&D_800C1B62 * 8);
+    func_8001E4C4((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);
 }
 
 extern s8 D_800C1B62[];
@@ -110,7 +115,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
 void func_80100530(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80114B08[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_80114B08[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_80100584(StgRec *arg0) {}
@@ -123,7 +128,6 @@ extern u8 D_80114EB8[];
 
 void func_8010058C(StgRec *arg0) {
     u8 *rec;
-    u8 next;
 
     switch (arg0->f04) {
     case 0:
@@ -559,9 +563,8 @@ void func_801011B4(StgRec *arg0) {
             pl->savedPos.x = -0x1280;
             pl->savedPos.y = -1;
             pl->savedPos.z = 0x1E80;
-            /* the store order below is kept for the match: it fixes where cc1 schedules the f00 and fBD loads */
-            pl->savedRot.y = 0x400;
             pl->savedRot.x = 0;
+            pl->savedRot.y = 0x400;
             pl->savedRot.z = 0;
             pl->f00 &= 0xFD;
             pl->f448 = 0x30;
@@ -852,7 +855,8 @@ void func_80101F80(StgRec *obj);
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80115914. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_80101F80 runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
-void func_80101DF4(StgRec *obj) {
+void func_80101DF4(u8 *h) {
+    StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
 
     obj->f00 |= 2;
@@ -1159,6 +1163,8 @@ void func_80102658(StgRec *arg0) {
     arg0->f15E = 0x190C;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801029CC(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;
     s32 hit;
@@ -1206,6 +1212,9 @@ turn: /* shared: snap back to the saved position and half-turn */
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801029CC);
+#endif
 
 extern u32 D_80098844[]; /* the stored address of a table; incomplete array (as in the main unit), absolute addressing */
 extern u8 D_80115934[];
@@ -1214,7 +1223,7 @@ s32 func_80102B50(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     u32 w = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word over f35C and f35E */
     u32 cnt = w & 0x00FFFFFF; /* the low 24 bits are the damage; written 0x00FFFFFF so the PC lint does not take it for an OT-link mask */
-    s16 i; /* narrow loop index: s32 changes 69 lines and shrinks the function from 600 to 588 bytes */
+    s16 i; /* narrow loop index: s32 changes 69 lines and shrinks the function from 600 to 588 bytes; asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     StgFx *fx;
     StgPos *pos;
     s32 r;

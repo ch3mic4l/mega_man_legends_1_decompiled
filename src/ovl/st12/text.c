@@ -293,9 +293,9 @@ void func_80100910(StgHdlRec *arg0) {
     }
 }
 
-void func_80100A74(void) {}
+void func_80100A74(StgHdlRec *arg0) {}
 
-void func_80100A7C(void) {}
+void func_80100A7C(StgHdlRec *arg0) {}
 
 void func_80100A84(StgHdlRec *h) {
     StgRec *child;
@@ -589,7 +589,8 @@ void func_80101298(u8 *arg0) {
 
 extern u32 D_80108B68[];
 
-void func_801012B8(StgRec *arg0) {
+void func_801012B8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80108B68[arg0->f08])(arg0);
 }
 
@@ -693,6 +694,7 @@ void func_80101618(StgRec *arg0) {
     s32 a1;
     s32 a2;
     u8 *prim;
+    /* unused frame slot shared with the sibling functions func_801017AC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B != 0) {
@@ -740,6 +742,7 @@ void func_801017AC(StgRec *arg0) {
     s32 a1;
     s32 a2;
     u8 *prim;
+    /* unused frame slot shared with the sibling functions func_80101618 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame is 0x10 bytes larger */
 
     if (fx->f0B < 0x18U) {
@@ -771,8 +774,8 @@ void func_801017AC(StgRec *arg0) {
     ((u8 *)arg0)[8] = 1; /* PS1-layout */ /* through the byte pointer: via fx the store takes a0 instead of s0 */
 }
 
-void func_801018D0(void) {}
+void func_801018D0(StgRec *arg0) {}
 
-void func_801018D8(void) {}
+void func_801018D8(StgRec *arg0) {}
 
 void func_801018E0(StgRec *arg0) {}

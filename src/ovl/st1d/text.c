@@ -74,12 +74,11 @@ void func_80100460(void) {
 }
 
 void func_80100470(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80114A28[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_80114A28[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x66 and step to 1, 1: wait for flag 0x616 and end at 0xFF) */
 void func_801004C4(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
     switch (h->f04) {
     case 0:
         if (func_8001DA58(0x66U) == 0) {
@@ -100,7 +99,6 @@ void func_801004C4(StgRec *h) {
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x67 and step to 1, 1: wait for flag 0x617 and end at 0xFF) */
 void func_80100554(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
     switch (h->f04) {
     case 0:
         if (func_8001DA58(0x67U) == 0) {
@@ -121,7 +119,6 @@ void func_80100554(StgRec *h) {
 
 /* PS1-layout: the byte at +4 is a state (0: wait for flag 0x68 and step to 1, 1: wait for flag 0x618 and end at 0xFF) */
 void func_801005E4(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
     switch (h->f04) {
     case 0:
         if (func_8001DA58(0x68U) == 0) {
@@ -641,7 +638,44 @@ void func_80101904(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101F08);
+/* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
+ * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
+ * (func_800322A8) and advances its state. With one that is also the object bytes f0E / f0D name, the same flags are handled on that object
+ * (func_80036294 looks it up) and, once its fA7 is -1, the record advances and the object gets bit 4 set and bit 3 cleared in its flag byte at +0xE.
+ * With any other object the state just advances. What the object is is not read yet. */
+void func_80101F08(StgRec *rec) {
+    StgRec *target;
+    u32 id;
+
+    id = ((u8 *)rec)[0x43A]; /* PS1-layout: past the end of StgRec */
+    if (id == 0xFF) {
+        if (rec->fA6 & 4) {
+            func_8001A050(0x1C4, &rec->pos);
+        }
+        if (rec->fA6 & 1) {
+            rec->f0C = rec->f0C & 0xFD;
+        }
+        if (rec->fA7 == -1) {
+            rec->fAC = 6;
+            rec->state = rec->state + 1;
+            func_800322A8((u8 *)rec, 6, 0);
+        }
+    } else if (((s8)rec->f0E == id) || (rec->f0D == id)) {
+        target = (StgRec *)func_80036294(id);
+        if (target->fA6 & 4) {
+            func_8001A050(0x1C4, &target->pos);
+        }
+        if (target->fA6 & 1) {
+            target->f0E = target->f0E & 0xFD;
+        }
+        if (target->fA7 == -1) {
+            rec->state = rec->state + 1;
+            target->f0E = (target->f0E & 0xF7) | 0x10;
+        }
+    } else {
+        rec->state = rec->state + 1;
+    }
+}
 
 extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
@@ -823,7 +857,10 @@ void func_80102070(StgRec *r) {
 spawn_done:
     cfg->f50 = 0;
 }
-void func_8010253C(u8 *arg0) {
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_8010253C(StgRec *rec) {
+    u8 *arg0 = (u8 *)rec;
     s16 temp_v0;
     u8 *temp_v0_2;
     u8 temp_a0;
@@ -847,8 +884,61 @@ void func_8010253C(u8 *arg0) {
     }
     *(s16 *)&arg0[0x430] = (s16)(temp_v0 + 1); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_8010253C);
+#endif
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102614);
+/* Step handler of a stage object that is linked to one other object by a byte at record +0x43A (0xFF: no link). Without a
+ * link: when bit 8 of fA6 is set it plays sound 0x1C5 (func_8001A050) at the object's position and, once fA7 is -1, clears the
+ * byte at +0x0A and the halfword at +0x42E, sets fAC to 1, clears bit 0 of f0C and calls func_800322A8(rec, 1, 0). With a link
+ * that is the object's own f0D/f0E (as a signed byte) it does the same for the linked object: plays the sound at that
+ * object's position, and when its byte +0xA7 is -1 clears its bit 0x20 of +0xE and then does the unlinking above, clearing
+ * bit 4 of the partner's +0xE where f0E is the link. A link that is neither (a stale one) clears bit 4 of +0xE of the object f0D names (when f0D > 0), the byte +0x0A and the
+ * halfword at +0x42E and sets bit 0x40 of f0C and clears bit 0. What the link and the +0xA7 byte mean has not been read, so the
+ * function keeps its func_ name. */
+void func_80102614(StgRec *rec) {
+    u8 *bytes = (u8 *)rec;
+    u8 *other; /* the object the link byte names */
+
+    /* PS1-layout: record +0x43A (pad3B4), +0x0A byte, +0x42E halfword: unnamed */
+    if (bytes[0x43A] == 0xFF) {
+        if (rec->fA6 & 8) {
+            func_8001A050(0x1C5, &rec->pos);
+        }
+        if (rec->fA7 == -1) {
+            bytes[0xA] = 0; /* PS1-layout */
+            *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+            rec->fAC = 1;
+            rec->f0C = rec->f0C & 0xFE;
+            func_800322A8(bytes, 1, 0);
+        }
+    } else if (((s8)rec->f0E == bytes[0x43A]) || (rec->f0D == bytes[0x43A])) { /* PS1-layout */
+        other = func_80036294(bytes[0x43A]); /* PS1-layout */
+        if (other[0xA6] & 8) { /* PS1-layout: func_80036294 returns a u8 *: no record type */
+            func_8001A050(0x1C5, (StgPos *)(other + 0x14)); /* PS1-layout */
+        }
+        if ((s8)other[0xA7] == -1) { /* PS1-layout */
+            other[0xE] = other[0xE] & 0xDF; /* PS1-layout */
+            bytes[0xA] = 0; /* PS1-layout */
+            *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+            rec->fAC = 1;
+            rec->f0C = rec->f0C & 0xFE;
+            func_800322A8(bytes, 1, 0);
+            if ((s8)rec->f0E == bytes[0x43A]) { /* PS1-layout */
+                other = func_80036294(rec->f0D);
+                other[0xE] = other[0xE] & 0xFB; /* PS1-layout */
+            }
+        }
+    } else {
+        if (rec->f0D > 0) {
+            other = func_80036294(rec->f0D);
+            other[0xE] = other[0xE] & 0xFB; /* PS1-layout */
+        }
+        bytes[0xA] = 0; /* PS1-layout */
+        *(s16 *)&bytes[0x42E] = 0; /* PS1-layout */
+        rec->f0C = ((u8)rec->f0C & 0xFE) | 0x40;
+    }
+}
 
 void func_801027AC(StgRec *h) {
     u8 *arg0 = (u8 *)h;

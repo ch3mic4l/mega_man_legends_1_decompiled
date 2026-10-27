@@ -140,7 +140,7 @@ void func_801005F4(void) {
 extern u32 D_8011DD20[];
 extern u8 D_800989F8[];
 void func_8010061C(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8011DD20[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_8011DD20[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_80100B20(s8 arg0);
@@ -331,7 +331,7 @@ u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011DD60;
 
 void func_80100B20(s8 arg0) {
-    s16 i;
+    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     s32 slot;
     u32 addr;
 
@@ -349,9 +349,35 @@ void func_80100B20(s8 arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80100BF0);
-
 s32 func_8002FE74(u32 arg0);
+
+/* Runs the queued stage objects: each set bit of the queue mask (D_8011DD60, bit 31 first) names a record in D_8011EA60; class 0x20 records call a handler from the two-level table at scratchpad +0x58 (by kind, then sub), class 0x60 from the table at +0x60 (by kind). The state byte (+8) is set to 2 before the call and the bit is cleared afterwards. */
+void func_80100BF0(void) {
+    s32 i = 0;
+
+    if (D_8011DD60 != 0) {
+        do {
+            if (D_8011DD60 & ((1u << 31) >> i)) {
+                /* PS1-layout: a stage object record, bytes +1 (class), +2 (kind), +4 (sub), +8 (state) */
+                u8 *p = PS1_P(u8, D_8011EA60[i]);
+
+                switch (func_8002FE74(p[1])) { /* PS1-layout */
+                case 0x20:
+                    p[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[p[2]])[p[4]])((ObjHdr *)p); /* PS1-layout */
+                    break;
+                case 0x60:
+                    p[8] = 2; /* PS1-layout */
+                    PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[p[2]])((ObjHdr *)p); /* PS1-layout */
+                    break;
+                }
+                D_8011DD60 &= ~((1u << 31) >> i);
+            }
+            i++;
+        } while (D_8011DD60 != 0);
+    }
+}
+
 
 void func_80100D14(s8 arg0) {
     s32 temp_v0;
@@ -1200,8 +1226,8 @@ void func_801024C0(StgRec *arg0) {
  * the timer down into the next phase (timers 3, 8, 4); phase 4 sets the group flags 0x21 on underflow. */
 void func_8010265C(StgRec *arg0) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
-    s16 y;
-    s16 y2;
+    s16 y; /* kept s16: s32 changes 8 lines */
+    s16 y2; /* kept s16: s32 changes 5 lines */
     s32 d;
 
     switch (arg0->state) {
@@ -1273,7 +1299,64 @@ void func_8010265C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text", func_80102844);
+/* The group at 0x328 as func_80102844 uses it: a flag halfword (bit 0 = turn finished), a countdown timer, a counter cleared on entry and the address of the player record (PS1_P). */
+typedef struct {
+    u16 flags;
+    u8 pad02[0x2];
+    s16 timer;
+    u8 pad06[0x2];
+    s16 f08;
+    u8 pad0A[0x4E];
+    u32 player;
+} Stg09Approach;
+PS1_LAYOUT(Stg09Approach, 0x5C);
+/* Five-state approach of a st09 record towards the player: state 0 starts a 10 frame ramp that grows the field f46 (fed to func_8002FEA4),
+ * state 2 waits for func_8004B414 to report bit 0x1000, state 3 waits 3 frames, then picks a turn step towards the player (a third of the
+ * angle func_80031BEC finds) and state 4 turns the heading f56 by that step each frame, setting flag bit 0 once its 3 frames have run out. */
+void func_80102844(StgRec *rec) {
+    Stg09Approach *grp = (Stg09Approach *)((u8 *)rec + 0x328); /* PS1-layout */
+    s32 turn_step;
+
+    *(u32 *)((u8 *)rec + 0x380) = PS1_A(D_800B51B0); /* PS1-layout */
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 0x11;
+        grp->timer = 0xA;
+        grp->f08 = 0;
+    case 1:
+        grp->timer = grp->timer - 1;
+        if (grp->timer < 0) {
+            rec->state = 2;
+        } else {
+            rec->f46 = 0xA - grp->timer;
+        }
+    case 2:
+        func_8002FEA4((u8 *)rec, 0, (u32)(s32)rec->f46 << 7, 0);
+        if (!(func_8004B414((u8 *)rec) & 0x1000)) {
+            break;
+        }
+        rec->state = 3;
+        rec->fAC = 0x12;
+        grp->timer = 3;
+    case 3:
+        grp->timer = grp->timer - 1;
+        if (grp->timer >= 0) {
+            break;
+        }
+        rec->state = 4;
+        rec->f66 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, grp->player) + 0x14), rec->f56, 0x800) / 3; /* PS1-layout */
+        grp->timer = 3;
+    case 4:
+        grp->timer = grp->timer - 1;
+        if (grp->timer < 0) {
+            grp->flags |= 1;
+        }
+        turn_step = rec->f66;
+        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)PS1_P(PL_WORK, grp->player) + 0x14), rec->f56, turn_step < 0 ? -turn_step : turn_step)) & 0xFFF; /* PS1-layout */
+        break;
+    }
+}
 
 void func_801029F0(StgRec *arg0) {
     u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
@@ -1336,15 +1419,15 @@ typedef struct {
     u8 pad4C[0x8];
     u32 f54;        /* 0x54, address of the made record (PS1_P) */
     u32 f58;        /* 0x58, address of the player record (PS1_P) */
-} Stg09Grp328C;
-PS1_LAYOUT(Stg09Grp328C, 0x5C);
+} Stg09Grp328BC;
+PS1_LAYOUT(Stg09Grp328BC, 0x5C);
 
 /* A five-state handler of an actor slot whose group sits at +0x328 (it stores the player's address at +0x380): states 0 and 1 count the group's +4 down and move
  * the record by +0x200 (func_8002FEA4) until the heading (func_80048E6C) is more than 0x20 from the saved one at +0x2E (then the position is restored, +9 = 0xA and
  * state 0), or the count runs out (state 2); state 2 slides it and, on a bounce (mask 0x1000), plays effect 0xB8 and, when group flag 0x200 and the player is within
  * range, makes a record at +0x354/+0x37C; state 3 waits for flag 0x40; state 4 sets flag 1 and turns the heading by 0x400 (flag 8 picks the side). */
 void func_80102B4C(StgRec *arg0) {
-    Stg09Grp328C *g = (Stg09Grp328C *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    Stg09Grp328BC *g = (Stg09Grp328BC *)((u8 *)arg0 + 0x328); /* PS1-layout */
     s32 d;
     s32 n;
     s32 v;
@@ -1402,7 +1485,9 @@ snap_back:
         if (func_8004B414((u8 *)arg0) & 0x1000) {
             func_8001A050(0xB8, &arg0->pos);
             if (g->flags & 0x200) {
-                if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (arg0->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)(PS1_P(u8, g->f58) + 0x1C /* PS1-layout */), PS1_P(StgRec, g->f58)->f56, 0x300) != 0) {
+                StgRec *target = PS1_P(StgRec, g->f58);
+
+                if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (arg0->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x300) != 0) {
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {
@@ -1439,11 +1524,11 @@ snap_back:
             g->flags |= 1;
             if (g->flags & 0x40) {
                 if (g->flags & 8) {
-                    arg0->f56 = (u16)arg0->f56 + 0x400;
+                    arg0->f56 = arg0->f56 + 0x400;
                 } else {
-                    arg0->f56 = (u16)arg0->f56 - 0x400;
+                    arg0->f56 = arg0->f56 - 0x400;
                 }
-                arg0->f56 = (u16)arg0->f56 & 0xFFF;
+                arg0->f56 = arg0->f56 & 0xFFF;
             }
             g->flags &= 0xFFBF;
         }
@@ -1725,8 +1810,8 @@ typedef struct {
     u16 f38;        /* 0x38 */
     u8 pad3A[0x6];
     u32 f40;        /* 0x40, address of the effect record (PS1_P) */
-} Stg09Grp328B;
-PS1_LAYOUT(Stg09Grp328B, 0x44);
+} Stg09Grp328BB;
+PS1_LAYOUT(Stg09Grp328BB, 0x44);
 
 /* The per-frame wrapper of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_80101580 with the state handler row D_8011DE48): flag 0x10 is set
  * when func_8003648C finds the +0x34C record in contact (unless +3 has 0x20), group flag 2 runs func_80105394; the handler runs; group flag 1 (state done) moves the phase
@@ -1735,7 +1820,7 @@ PS1_LAYOUT(Stg09Grp328B, 0x44);
  * and the sound 0xA1 at +0x180. */
 void func_801037E4(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
-    Stg09Grp328B *g = (Stg09Grp328B *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    Stg09Grp328BB *g = (Stg09Grp328BB *)((u8 *)arg0 + 0x328); /* PS1-layout */
     StgFx *fx;
     StgPos *pos;
 
@@ -1747,6 +1832,7 @@ void func_801037E4(u8 *h) {
     if (g->flags & 2) {
         func_80105394(arg0);
     }
+    /* NEEDED: arg0->f09 is re-read for the switch; cached in a local it is 22 differing lines (formlint) */
     PS1_FN(StgFn, D_8011DE48[arg0->f09])(arg0);
     if (g->flags & 1) {
         switch (arg0->f09) {
@@ -1790,6 +1876,7 @@ void func_801037E4(u8 *h) {
             g->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
+                /* NEEDED: g->f40 is re-read at each store; cached in a local it is 8 differing lines, size 612 -> 604 B (formlint) */
                 PS1_P(StgFx, g->f40)->f2 = 0x80;
                 PS1_P(StgFx, g->f40)->f3 = 0x41;
                 PS1_P(StgFx, g->f40)->f38 = arg0->pos;

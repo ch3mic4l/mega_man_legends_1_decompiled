@@ -32,7 +32,7 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_8002FEA4(u8 *, s32, s32, s32);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8002F9EC(u8 *, u8 *);
@@ -174,10 +174,19 @@ void func_80101534(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 0, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101630);
-
 extern s32 D_800C4C58;
 extern s16 D_800BBCF8[];
+
+/* A phase handler of an st17 flyby object (one of D_8011AEF0, run by func_8010147C for phase f09): bobs pos.y by the table D_800BBCF8 indexed by the
+ * low 6 bits of the scratchpad halfword at +2 (shifted right by 10); while f0C is nonzero it also turns the roll angle f58 down by the table entry indexed by the low 6 bits of the sequence
+ * counter D_800C4C58. Argument: the object record. No return value. */
+void func_80101630(StgRec *obj) {
+    obj->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
+    if (obj->f0C != 0) {
+        obj->f58 -= D_800BBCF8[D_800C4C58 & 0x3F] >> 10;
+    }
+}
+
 extern u16 D_8011AF0C[];
 
 void func_801016B4(StgRec *arg0) {
@@ -241,7 +250,31 @@ void func_80101870(StgRec *arg0) {
     arg0->pos.z -= 0x20;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_801018BC);
+/* A phase handler of an st17 flyby object (one of D_8011AEF0, run by func_8010147C for phase f09): in state 0 puts the object at pos (0, -0x1F40, -0x1B58) and advances state.
+ * Then by the sequence counter D_800C4C58: below 0x6E bobs pos.y by the table D_800BBCF8 (indexed by the scratchpad halfword at +2); below 0x86 adds 3 to the roll f58; below 0xA6
+ * subtracts 6 from f58 and 0xA from pos.x; afterwards subtracts 0x19 from pos.x. Argument: the object record. No return value. */
+void func_801018BC(StgRec *obj) {
+    if (obj->state == 0) {
+        obj->pos.y = -0x1F40;
+        obj->pos.x = 0;
+        obj->pos.z = -0x1B58;
+        obj->state++;
+    }
+    if (D_800C4C58 < 0x6E) {
+        obj->pos.y += D_800BBCF8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x3F] >> 10;
+        return;
+    }
+    if (D_800C4C58 < 0x86) {
+        obj->f58 += 3;
+        return;
+    }
+    if (D_800C4C58 < 0xA6) {
+        obj->f58 -= 6;
+        obj->pos.x -= 0xA;
+        return;
+    }
+    obj->pos.x -= 0x19;
+}
 
 void func_80101990(StgRec *arg0) {
     StgFx *fx;
@@ -326,6 +359,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2) {
     u8 *rec;
     u8 *table;
@@ -391,13 +426,17 @@ u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2) {
     }
     return rec;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101B58);
+#endif
 
 void func_80101D04(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
 }
 
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0) {
+void func_80101D10(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn2, D_8011AF14[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
@@ -407,8 +446,8 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 void func_80101D4C(StgRec *arg0, s32 *arg1) {
     s32 m;
     s32 q;
-    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, separately from count (widening i/j changes 45 listing lines and the size, widening n four); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
     u8 count; /* narrow like the original's byte counter: a u32 count swaps s3/s4 and the temp register of q * 3 */
 

@@ -110,8 +110,11 @@ def decl_lines(text: str, sym: str) -> list:
     return out
 
 
+# A struct/union typedef is one line (`typedef struct { ... } T;`) or a block whose body lines are indented (or `#` lines) up to a `}` at column 0: a body
+# that may start anywhere would let a one-line typedef run on to the next `\n} Name;`, through the prototypes and functions between (m7-families13).
 TYPE_BLOCK = re.compile(
-    r"(?P<doc>(?:/\*(?:(?!\*/).)*\*/\n)?)(?P<body>typedef\s+(?:struct|union)\s*\w*\s*\{.*?\n\}\s*(?P<name>\w+);\n(?:(?:PS1_LAYOUT|NATIVE_ONLY)\(\w+[^\n]*\n)*"
+    r"(?P<doc>(?:/\*(?:(?!\*/).)*\*/\n)?)(?P<body>typedef\s+(?:struct|union)[ \t]*\w*[ \t]*(?:\{[^\n]*\}[ \t]*(?P<oname>\w+);[^\n]*\n"
+    r"|\{[^\n]*\n(?:(?:[ \t#][^\n]*)?\n)*?\}[ \t]*(?P<name>\w+);[^\n]*\n)(?:(?:PS1_LAYOUT|NATIVE_ONLY)\(\w+[^\n]*\n)*"
     r"|typedef\s+[^;{}]*?\(?\*?\s*(?P<fname>\w+)\)?\s*(?:\([^;{}]*\))?;\n)", re.S)
 
 
@@ -120,7 +123,7 @@ def type_blocks(text: str) -> dict:
     or a one-line typedef)."""
     out = {}
     for m in TYPE_BLOCK.finditer(text):
-        out.setdefault(m.group("name") or m.group("fname"), m.group(0))
+        out.setdefault(m.group("name") or m.group("oname") or m.group("fname"), m.group(0))
     return out
 
 
@@ -210,8 +213,18 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     tfile = read_unit_file(tgt["unit"], tgt["file"], root)
     ttext = tfile.read_text()
     line = re.search(r'^INCLUDE_ASM\("[^"]*",\s*%s\);\n?' % re.escape(tgt["name"]), ttext, re.M)
+    others = []
+    if line and tgt.get("state") == "FUNCTIONAL":
+        # a FUNCTIONAL copy: the whole `#ifdef NON_MATCHING ... #else INCLUDE_ASM #endif` block is replaced (the PC-only C goes with it)
+        blk = re.search(r'^#ifdef NON_MATCHING\n(?:(?!#endif|#ifdef)(?s:.))*?^#else\n%s#endif\n?' % re.escape(line.group(0)), ttext, re.M)
+        if not blk:
+            raise SystemExit(f"family_apply: {tgt['unit']}:{tgt['name']}: no plain NON_MATCHING block around its INCLUDE_ASM")
+        others = [n for n in re.findall(r"^\w[\w\s\*]*?\b(\w+)\([^;{]*\)\s*\{", blk.group(0), re.M) if n != tgt["name"]]
+        line = blk
     if not line:
         raise SystemExit(f"family_apply: no INCLUDE_ASM line for {tgt['name']} in {tfile}")
+    for n in others:
+        warns.append(f"BLOCK {n}: the FUNCTIONAL block defines another function, which the replacement would drop")
     note = f"The same function as {src['unit']}'s {src['name']} (identical asm: tools/families.py)."
     if new.startswith("/*"):
         i = new.index("*/")
@@ -234,6 +247,8 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     reach = new + "".join(b for _, b in macros)                     # the text that must see each declaration: the body and the macros copied with it
     for name, block in type_blocks(stext).items():
         if re.search(r"\b%s\b" % re.escape(name), uses) and not re.search(r"\b%s\b" % re.escape(name), tsrc.replace(line.group(0), "")):
+            if re.search(r"^\}\s*%s;" % re.escape(name), ttext[line.end():], re.M):       # the copy's file defines it below the copy: two definitions would clash
+                warns.append(f"TYPE {name}: the unit defines it below the copy (move that definition above the copy or drop it, then check the sibling functions that use it)")
             types.append((name, block))
     for s, t in full.items():
         if s in (src["name"], current_name(src["unit"], src["name"], root)) or not re.search(r"\b%s\b" % re.escape(t), reach):
@@ -314,6 +329,7 @@ def main(argv=None):
     ap.add_argument("--source", help="UNIT:NAME of the MATCHING member to copy (default: the first, a named one before a func_ one)")
     ap.add_argument("--only", default="", help="comma-separated UNIT:NAME copies to do (default: every ASM copy)")
     ap.add_argument("--skip", default="st03", help="comma-separated units whose copies are left alone (default st03: the stage-3 files are another lane's)")
+    ap.add_argument("--functional", action="store_true", help="also replace the FUNCTIONAL copies (their whole NON_MATCHING block)")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
@@ -335,7 +351,7 @@ def main(argv=None):
     bad = 0
     done = []
     print(f"source {src['unit']}:{src['name']} ({src['file']}.c)")
-    for t in fam["targets"]:
+    for t in fam["targets"] + ([m for m in fam["members"] if m["state"] == "FUNCTIONAL"] if a.functional else []):
         if (only and f"{t['unit']}:{t['name']}" not in only) or t["unit"] in skip:
             continue
         p = plan_copy(src, t, src["unit"])

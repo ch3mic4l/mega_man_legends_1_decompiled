@@ -35,6 +35,8 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread);
 
 /* The spawn of the shot: clears its near-object mask, aims the record at the player's heading, then spawns two to six copies with a
  * random spread (two more per level of D_800B56D8, up to 2), each a copy of this record with its own aim, and queues the fire sound. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800D8854(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 pad[2]; /* matching: unused frame local, the original's aim sits 8 bytes above the argument area */
@@ -81,6 +83,9 @@ void func_800D8854(StgHdlRec *h) {
     }
     func_8001A050(0x12A, &r->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8854);
+#endif
 
 /* The pulse table of the projectile's glow: six rows of two words whose low bytes go to +0x96/+0x97 of the record (D_800D90A0 is the
  * second column of the same table: both arrays cover the six rows the index r->f09 < 6 selects). */
@@ -92,6 +97,8 @@ void func_800D8D28(StgRec *obj);
 /* The flight step of the shot: on a hit or when its +0x7C counter is set it spawns the burst and frees itself; otherwise it keeps the
  * previous position, applies the acceleration, ages out after 0x5A steps, moves by the velocity, copies the new position to the +0x90
  * block, emits its near-object entry and cycles the glow colour through the six-row table. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 19093f9e0 is the equivalence proof (no functest). */
 void func_800D8A6C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m = (StgMove *)r;
@@ -138,6 +145,9 @@ void func_800D8A6C(StgHdlRec *h) {
     ((u8 *)&p90->w)[0] = D_800D909C[r->f09 * 2]; /* PS1-layout */
     ((u8 *)&p90->w)[1] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
+#endif
 
 extern s8 D_800B56D4;
 
@@ -198,6 +208,8 @@ void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1) {
 
 extern s32 D_800D9090[3]; /* the 12 bytes before D_800D909C */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 0d7903c81 is the equivalence proof (no functest). */
 void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     SVECTOR vel;
     SVECTOR rot;
@@ -269,3 +281,6 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     }
     func_800D8D28(r);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8E44);
+#endif

@@ -62,6 +62,10 @@ typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;
 extern FtFree *ft_hook_func_80031824;
 
+/* st12_func_80105DA0.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
+typedef void FtVoidHook(void);
+extern FtVoidHook *ft_hook_camera_end_restore;
+
 /* the list drawer func_8002B644 (asm), called by func_8002B2C8 in its own unit (func_8002B2C8.c); NULL outside that test */
 typedef void FtDrawList(u32 list, s32 w30, s32 w2C, s32 flags);
 extern FtDrawList *ft_hook_func_8002B644;
@@ -109,6 +113,7 @@ extern FtSceneSetup *ft_hook_func_80023728;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
+extern int ft_st1a_wrap; /* set by the two st1a functests: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
 extern FtGenHook *ft_hook_debris; /* func_80037890.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
@@ -117,7 +122,7 @@ enum {
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
-    /* st03_func_80100524.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
+    /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
     FTG_ST03_7B4,
     /* st03_func_80100BF8.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
@@ -181,6 +186,10 @@ enum {
     FTG_B5B4,
     /* func_80038894.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (asm in its own unit; both --wrap) */
     FTG_1E550, FTG_392CC,
+    /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
+    FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
+    /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
+    FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
     FTG_N
 };
 

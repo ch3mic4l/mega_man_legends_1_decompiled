@@ -134,7 +134,7 @@ extern u8 D_80116F34[];
 void func_80108194(StgRec *arg0);
 u8 func_8010A4EC(StgRec *, s32, s32);
 void func_801082F8(StgRec *arg0);
-void func_801083DC(u8 *arg0);
+void func_801083DC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80108404(StgRec *arg0);
 void func_80108480(StgRec *arg0);
@@ -149,13 +149,13 @@ void func_80108828(StgRec *arg0);
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
 void func_8010885C(StgRec *arg0);
-void func_80108CCC(u8 *arg0);
+void func_80108CCC(StgRec *arg0);
 void func_80108CF4(StgRec *arg0);
 void func_80108D9C(StgRec *arg0);
 extern u32 D_80116FA0[];
 void func_80108E28(StgRec *arg0);
 void func_80108E64(StgRec *arg0);
-void func_80109288(u8 *arg0);
+void func_80109288(StgRec *arg0);
 void func_801092B0(StgRec *arg0);
 void func_80109358(StgRec *arg0);
 void func_801093BC(StgRec *arg0);
@@ -362,7 +362,7 @@ extern u32 D_80117178[];
 /* Per-frame wrapper of the stage object D_80114348 names: keeps last frame's position, fix and turn (pos2, fix2, rot2), runs the state handler
  * D_80117178[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488. */
 void func_8010E4D8(ObjHdr *h) {
-    /* codegen: the record is viewed through a cast at each use; a StgRec * local copy of h takes a second saved register (12 differing lines, 240 -> 252 B) */
+    /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;

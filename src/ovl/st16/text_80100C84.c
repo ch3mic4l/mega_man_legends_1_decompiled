@@ -6,7 +6,7 @@
 #include "stgreq_ids.h"
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
-void func_8010291C(StgRec *);
+void func_8010291C(StgFx *);
 void func_801022C0(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
@@ -26,7 +26,7 @@ extern u8 D_800C3570, D_800C3571;
 void func_80100374(s8 arg0);
 void func_80100668(StgHdlRec *arg0);
 void func_80100970(s8 arg0);
-void func_80100A74(void);
+void func_80100A74(StgHdlRec *arg0);
 void func_80100C44(StgHdlRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
@@ -100,7 +100,7 @@ void func_80100C84(StgHdlRec *arg0) {
         func_8001EC0C();
         func_8001F070();
         if (((StgRec *)arg0)->f04 == 0xA && D_80098A72[0] == 0) {
-            if (*D_800C1B62 == 7 && func_8001DA58(0x21) != 0) {
+            if (D_800C1B62[0] == 7 && func_8001DA58(0x21) != 0) {
                 D_800C356E = 0x17;
                 D_800C356F = 3;
                 D_800C3560 = 0;

@@ -66,6 +66,8 @@ void func_800D8840(StgRec *arg0) {
     func_8001A050(0x136, &arg0->pos);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 16 B shorter and 19 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8988(StgRec *arg0) {
     u8 *sub;
     s16 *timer;
@@ -99,6 +101,9 @@ void func_800D8988(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8988);
+#endif
 
 /* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
  * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
@@ -111,7 +116,7 @@ s32 func_800D8A6C(StgRec *arg0) {
     return 1;
 }
 
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern u8 D_800B5578[];
 
 void func_800D8AB8(StgRec *arg0) {
@@ -120,13 +125,13 @@ void func_800D8AB8(StgRec *arg0) {
     SVECTOR ang;
     StgPos tmp;
     s32 temp_v1_3;
-    u16 temp_v0;
-    u16 temp_v1_2;
-    u16 temp_a0;
+    u32 temp_v0;
+    u32 temp_v1_2;
+    u32 temp_a0;
 
     temp_s2 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
     ang.vx = func_80039B80();
-    ang.vy = D_800B5206 & 0xFFF;
+    ang.vy = (u16)D_800B5206[0] & 0xFFF;
     ang.vz = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0xF) << 8;
     RotMatrixYXZ(&ang, temp_s2);
     scl.vz = 0x1000;
@@ -137,9 +142,9 @@ void func_800D8AB8(StgRec *arg0) {
     ang.vy = 0;
     ang.vz = -0x1000;
     ApplyMatrix(temp_s2, &ang, &scl);
-    arg0->f44 = (s16)((u32)(scl.vx * 0xF) >> 3);
-    arg0->f46 = (s16)((u32)(scl.vy * 0xF) >> 3);
-    arg0->f48 = (s16)((u32)(scl.vz * 0xF) >> 3);
+    arg0->f44 = (u32)(scl.vx * 0xF) >> 3;
+    arg0->f46 = (u32)(scl.vy * 0xF) >> 3; /* scl.vx/vy/vz are read twice each (here and with the byte +0xBF below): a local for them changes the code */
+    arg0->f48 = (u32)(scl.vz * 0xF) >> 3;
     tmp = *(StgPos *)D_800B5578;
     ((StgMove *)arg0)->fix.x = (s32)((u32)tmp.x << 16) + (s32)((u32)arg0->f44 << 8);
     ((StgMove *)arg0)->fix.y = (s32)((u32)tmp.y << 16) + (s32)((u32)arg0->f46 << 8);
@@ -148,17 +153,17 @@ void func_800D8AB8(StgRec *arg0) {
     temp_v1_2 = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
     temp_a0 = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
     ((StgMove *)arg0)->pos.x = temp_v0;
-    *(u16 *)&arg0->fAC = temp_v0;
+    *(u16 *)((u8 *)arg0 + 0xAC) = temp_v0; /* PS1-layout */
     ((StgMove *)arg0)->pos.y = temp_v1_2;
     arg0->fAE = temp_v1_2;
     ((StgMove *)arg0)->pos.z = temp_a0;
     arg0->fB0 = temp_a0;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    arg0->f44 = (s16)((s32)(scl.vx * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4); /* PS1-layout */
-    arg0->f46 = (s16)((s32)(scl.vy * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4); /* PS1-layout */
+    arg0->f44 = (s32)(scl.vx * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4; /* PS1-layout */
+    arg0->f46 = (s32)(scl.vy * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4; /* PS1-layout */
     temp_v1_3 = *(s32 *)((u8 *)arg0 + 0xC8); /* PS1-layout */
-    arg0->f48 = (s16)((s32)(scl.vz * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4); /* PS1-layout */
+    arg0->f48 = (s32)(scl.vz * *(s8 *)((u8 *)arg0 + 0xBF)) >> 4; /* PS1-layout */
     scl.vy = temp_v1_3;
     scl.vx = temp_v1_3;
     scl.vz = *(s8 *)((u8 *)arg0 + 0xBE) * *((u8 *)arg0 + 0xBD); /* PS1-layout */
@@ -222,7 +227,7 @@ s32 func_800D9010(StgRec *arg0) {
 
 s32 func_800D91FC(StgRec *arg0) {
     u8 n;
-    u8 i;
+    u8 i; /* asm: `andi v0,v1,0xff` narrows the counter (v1) that an addiu steps */
 
     n = *((u8 *)arg0 + 0xBD) >> 3; /* PS1-layout */
     for (i = 0; i < n; i++) { /* narrow u8 count and index, as the original */

@@ -47,21 +47,21 @@ void func_8005DC10(s32);
 void func_80106B28(void);
 s32 func_80048C60(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(StgHdlRec *arg0);
+void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(StgHdlRec *h);
+void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(StgHdlRec *h);
-void func_80101220(void);
-void func_80101228(StgHdlRec *h);
+void func_801011A0(TitleCtl *h);
+void func_80101220(TitleCtl *arg0);
+void func_80101228(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(StgHdlRec *h);
+void func_8010127C(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
-void func_801016E8(void);
+void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
@@ -81,27 +81,27 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(StgHdlRec *h);
+void func_80101ED0(TitleCtl *h);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(StgHdlRec *h);
+void func_80101FC0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(StgHdlRec *h);
+void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(StgHdlRec *h);
-void func_80102130(StgHdlRec *h);
-void func_80102150(StgHdlRec *h);
-void func_8010216C(StgHdlRec *h);
-void func_80102188(StgHdlRec *h);
+void func_801020B4(TitleCtl *h);
+void func_80102130(TitleCtl *h);
+void func_80102150(TitleCtl *h);
+void func_8010216C(TitleCtl *h);
+void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
@@ -114,14 +114,14 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(StgHdlRec *arg0);
-void func_80102374(StgHdlRec *h);
+void func_801021F4(TitleCtl *arg0);
+void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(StgHdlRec *h);
-void func_8010249C(StgHdlRec *h);
-void func_80102854(StgHdlRec *h);
-void func_801028B8(StgHdlRec *arg0);
+void func_801023AC(TitleCtl *h);
+void func_8010249C(TitleCtl *h);
+void func_80102854(TitleCtl *h);
+void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -136,20 +136,20 @@ extern u8 D_80137DE0[];
 void func_80102944(void);
 extern u32 D_8012EF08[];
 void func_80102A6C(StgRec *arg0);
-void func_80103558(StgHdlRec *arg0);
+void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(StgHdlRec *h);
+void func_80103560(TitleCtl *h);
 void func_80103744(StgRec *rec);
-void func_80103610(StgHdlRec *h);
+void func_80103610(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(StgHdlRec *arg0);
+void func_80103660(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(StgHdlRec *h);
-void func_80103734(void);
-void func_8010373C(void);
+void func_801036C8(TitleCtl *h);
+void func_80103734(TitleCtl *arg0);
+void func_8010373C(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global D_80137E02 */
@@ -236,28 +236,28 @@ void func_80107CEC(void);
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
 void func_80106E38(TitleCtl *c);
-void func_80107010(StgRec *arg0);
+void func_80107010(TitleCtl *arg0);
 s32 func_80048E18();
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
 void func_801070D0(TitleCtl *h);
-void func_80107198(StgRec *arg0);
-void func_80107258(StgRec *arg0);
-void func_8010729C(void);
-void func_80107320(StgRec *arg0);
+void func_80107198(TitleCtl *arg0);
+void func_80107258(TitleCtl *arg0);
+void func_8010729C(TitleCtl *arg0);
+void func_80107320(TitleCtl *arg0);
 void func_801073E0(TitleCtl *arg0);
 void func_801074A8(TitleCtl *arg0);
-void func_80107570(StgRec *arg0);
+void func_80107570(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
-void func_80107660(StgRec *arg0);
-void func_801076A4(StgRec *arg0);
+void func_80107660(TitleCtl *arg0);
+void func_801076A4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
-void func_80107794(StgRec *arg0);
-void func_801077D8(StgRec *arg0);
+void func_80107794(TitleCtl *arg0);
+void func_801077D8(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
-void func_801078C8(StgRec *arg0);
-void func_8010790C(StgRec *arg0);
+void func_801078C8(TitleCtl *arg0);
+void func_8010790C(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
@@ -439,6 +439,8 @@ void func_8010B0C4(StgRec *arg0) {
     arg0->f15E = 0x190C;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B438(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;
     s32 hit;
@@ -486,6 +488,9 @@ turn: /* shared: snap back to the saved position and half-turn */
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010AECC", func_8010B438);
+#endif
 
 extern u32 D_80098844;
 /* The damage handler of the object func_8010A860 sets up (called by func_8010A9EC when sub flags bits 2 and 8 are set): the low 24 bits of +0x35C are the damage taken this frame, bits 27..29 mark it as a
@@ -496,7 +501,7 @@ extern u8 D_80130AEC[4]; /* the four f180 indexes the shower below takes its pos
 s32 func_8010B5BC(StgRec *obj) {
     StgTail348 *sub = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
     StgFx *fx;
-    s16 i;
+    s16 i; /* asm: `sll a0,s0,16; sra a0,a0,16` narrows the counter (s0/a0) that an addiu steps */
     s32 turn_result;
     s16 damage_total;
     u32 damage_word;
@@ -553,7 +558,8 @@ s32 func_8010B5BC(StgRec *obj) {
 }
 
 extern u32 D_80130AF0[];
-void func_8010B814(StgRec *arg0) {
+void func_8010B814(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -657,7 +663,8 @@ advance_state:
 
 extern u32 D_80130AFC[];
 
-void func_8010BBC0(StgRec *arg0) {
+void func_8010BBC0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80130AFC[arg0->f08])(arg0);
 }
 
@@ -721,13 +728,14 @@ void func_8010BD0C(StgRec *arg0) {
     }
 }
 
-void func_8010BE44(u8 *arg0) {
+void func_8010BE44(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
 /* A three-state timer handler (st05): state 0 arms it (anim 9, timer f36C 10 frames), state 1 counts f36C down and then goes to state 2 (anim 10, 5 frames),
  * state 2 counts down and goes back to state 1 (anim 9, 16 + (f36A & 0x3F) frames: f36A holds a random value). The timer is decremented in the
- * test itself: a local for the new value lets the scheduler load f36A before it stores f110 (2 lines off). */
+ * test itself. */
 void func_8010BE64(StgRec *obj) {
     switch (obj->state) {
     case 0:
@@ -808,7 +816,7 @@ void func_8010BFF8(StgRec *obj) {
         obj->state = obj->state + 1;
         obj->fAC = 2;
         obj->f44 = 0x80;
-        obj->f64 = D_80130B24[obj->f03].w; /* kept between the f44 and f110 stores: the scheduler places the f03 load by the statement's position (3 lines) */
+        obj->f64 = D_80130B24[obj->f03].w; /* stored between f44 and f110, in field order */
         obj->f110 = 9;
         obj->f36C = 0xA;
         return;

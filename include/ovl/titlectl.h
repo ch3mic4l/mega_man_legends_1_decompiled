@@ -29,7 +29,9 @@ typedef struct {
     u32 f40;         /* 0x40, address of an object (a StgRec) */
     u32 f44;         /* 0x44, address of an object (a StgRec) */
     u32 f48;         /* 0x48, address of an object (a StgRec) */
-    u8 pad4C[0x14];
+    u32 f4C;         /* 0x4C, address of an object (a StgRec) */
+    u32 f50;         /* 0x50, address of an object (a StgRec) */
+    u8 pad54[0xC];
     u32 f60;         /* 0x60, address of a fourth object (a StgRec) */
     u32 f64;         /* 0x64, address of an effect record (a StgFx) */
     u8 pad68[0x3C];

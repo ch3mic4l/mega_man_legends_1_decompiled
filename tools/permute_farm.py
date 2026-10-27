@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """decomp-permuter for one function on the compute farm (docs/commands.md; the farm twin of `tools/permute.sh`).
 
-  .venv/bin/python tools/permute_farm.py FUNC [--unit NAME] [--time 10m] [--cores 8] [--out DIR] [--remote USER@HOST] [--mem 1G] [--version us]
+  .venv/bin/python tools/permute_farm.py FUNC [--unit NAME] [--time 10m] [--cores 8] [--out DIR] [--deadline S] [--queue-wait S] [--remote USER@HOST] [--mem 1G] [--version us]
+  .venv/bin/python tools/permute_farm.py --collect JOB [JOB...] [--out DIR]       (a result whose client is gone: JOB = the farm's job id or `pf-<token>`)
+  .venv/bin/python tools/permute_farm.py --collect-all --since DATE [--out DIR]   (this user's finished permuter runs since DATE, `YYYY-MM-DD` or `YYYY-MM-DDTHH:MM`, local time)
 
 Use it where you would run `tools/permute.sh FUNC --unit U --time T`: the same preparation (`permute.prepare`: base.c, compile.sh, settings.toml, target.o in
 `build/us/permute/FUNC/nonmatchings/FUNC/`), the search runs on the farm instead of this machine, and the answer lands in the same folder: `output-<score>-<n>/
@@ -9,27 +11,44 @@ Use it where you would run `tools/permute.sh FUNC --unit U --time T`: the same p
 output written ...`. `--out DIR` puts the answer in DIR instead (default: the prepared folder). `make` and `make expected` must have run, as for permute.sh.
 
 What goes where (user's decisions of 2026-10-23, as `functest_farm.py`): the run's files (the four package files, the job script) are in a folder of their own on
-the container, `<runs dir>/pf-<token>/` (default /farm/home/chris/mml/runs), made for this run and deleted, with the check that it is gone, on every exit path
+the container, `<runs dir>/pf-<token>/` (default /farm/home/chris/ftruns), made for this run and deleted, with the check that it is gone, on every exit path
 (success, error, Ctrl-C, SIGTERM). The compilers, maspsx, the permuter and its venv are the game-free toolchain folder `/farm/home/chris/mml` (built by
 `.team/swarm-next/permfarm3.sh cluster-setup` / `permfarm.sh cluster-setup`); this tool compares the hashes of maspsx and the permuter with this tree's first and
 refuses (exit 2) when they differ. Nothing is stored on the container's own disk. The package holds game code (target.o), so it lives only on the farm NFS.
 
-One job: `farm run -d --key mml-pm-<token>-a1 -c CORES -m MEM -t ... --where nfs` (explicit: the toolchain folder is not in the node chris-box's copy of the farm folder) from the run folder, the permuter with `-j CORES --stop-on-zero` under `timeout --time`.
+One job: `farm run -d --key mml-pm-<token>-a1 -c CORES -m MEM -t ... --where WHERE` from the run folder, the permuter with `-j CORES --stop-on-zero` under `timeout --time`. No `--avx2` (nothing in the
+toolchain needs it: static i386 compilers, Python packages that dispatch at run time; `--avx2` restores the Ryzen-only rule). `--where any` (the default) also lets the farm use the node chris-box,
+which has its own copy of the farm folder: the run folder is put in both copies and the toolchain folder is copied once to the node's copy (again only when its files differ), as `functest_farm.py`
+stages its runs; the answer is read from the side where the job ran. `--where nfs` = the lab machines only, `--where local` = the node only.
 Waiting costs nothing (`farm wait ID --timeout 300` over ssh in a loop; a timeout is never a resubmit). A job that is `lost` or died of `out of memory` is
 resubmitted ONCE (key `-a2`, memory x1.5, at most 6G). This run's job is the one whose cwd is its run folder and whose key starts with its token: the farm's
 records decide, only that id is ever cancelled (`farm cancel --wait --timeout 60 ID`), never `--all`. Several runs (other lanes, `permfarm.sh`'s feeder,
 `make pc-test-farm`) go at the same time: no lock, a token each.
 
 Cores: the account has 32 cores and 64 jobs for ALL lanes. `--cores` defaults to 8 (at most 16, the farm's per-job limit). When the farm is full the job queues
-(`farm ls` shows `queued`, `waiting 3m25s`): this tool simply keeps waiting (no extra output; `--deadline` seconds in all, default time + 30 min, then the job is
-cancelled and the exit is 2). A search of 10 minutes on 8 cores is about 80 core-minutes of the quota: use a short `--time` and a few cores for a first look.
+(`farm ls` shows `queued`, `waiting 3m25s`): this tool keeps waiting, and the time in the queue does not count against the run: `--queue-wait` seconds at most in
+the queue (default 6 h, then the job is cancelled and the exit is 2), then `--deadline` seconds from the job's recorded START (the farm's `started`, not the first poll that sees it; default time + 30 min: the permuter's own
+`timeout` ends the search at `--time`, the deadline is only the safety net for a job that does not end; then the job is cancelled and the exit is 2). (Until
+2026-10-25 the deadline counted from the submit: runs that queued for 30 to 35 minutes were cancelled with 30 minutes of their search left.) One budget per run: `--deadline` + `--queue-wait` (together at most 2 days) is counted once from the start of the run, and a resubmit after a lost or out-of-memory job gets what is left of it, never fresh time (no retry when less than `--time` is left). A search of 10 minutes on 8 cores is about 80 core-minutes of the quota: use a short `--time` and a few cores for a first look.
+
+A result outlives the client (`--collect`): starting a run prints the job id and the exact `--collect` line for later. A client that dies with -9 (or loses its terminal)
+leaves the run folder, and the job goes on; `--collect JOB` reads the result from it (the farm's records, which keep only the last few hours, name the folder; `pf-<token>`
+works without them) into the prepared permuter folder of the function (made if it is not there) or `--out`, and prints `FUNC JOB score N` per job (`score 0` = a hit; `score none`
+= nothing scored better than the start; `partial` = the job still runs and this is its best so far). A run folder whose job ended is kept until it is 14 days old (a folder with no
+finished job: 12 hours, unless a job still uses it), so a late `--collect` finds it; the run that fetches its own result removes the folder as before, but keeps it when the fetch failed.
+`--collect-all --since DATE` lists the folders (container and node) whose job ended since DATE, and the farm's records of this user's permuter jobs since then, and collects each.
+A job that is gone (no folder) is reported on stderr, never guessed.
 
 Exit 0 a result (or none better) came back, 2 a setup or farm error (no verdict; fall back to `tools/permute.sh`), 130 cancelled with the cleanup confirmed.
+`--collect`: exit 0 every job was found, 1 some job is gone or unknown (the others are still collected), 2 a setup or farm error, 130 cancelled.
 """
 import argparse
+import datetime
+import hashlib
 import io
 import json
 import os
+import posixpath
 import re
 import secrets
 import shlex
@@ -49,18 +68,57 @@ import permute as pm  # noqa: E402
 REMOTE = ff.REMOTE
 RUNS_DIR = ff.RUNS_DIR
 TOOL_DIR = "/farm/home/chris/mml"           # the game-free toolchain folder (permfarm.sh cluster-setup)
+SSH_DEFAULT = os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30")
 KEY_PREFIX = "mml-pm-"
 FILES = ("base.c", "compile.sh", "settings.toml", "target.o")
 MAXBYTES = 4 << 20
 MAX_CORES = 16
 WAIT_SECS = 300
 STALE_RUN_SECS = 12 * 3600
+RESULT_KEEP_SECS = 14 * 86400         # a run folder whose job has ended (pkg/job.txt) stays this long for `--collect`
+JOB_RE = re.compile(r"^[0-9a-z]{6,12}$")
+RESULT_RE = re.compile(r"(output-[0-9]+-[0-9]+/(source\.c|score\.txt|diff\.txt)|permuter\.log|job\.txt|settings\.toml|run\.txt)")
+NOT_WRITTEN = ("settings.toml", "run.txt")      # read for the function's name and the job's id, never put in the permuter folder
+PRUNE_MINS = 2 * 24 * 60              # a toolchain version nobody has used for this long goes
 RUN_RE = re.compile(r"^pf-[0-9a-f]{16}$")
+MAX_WAIT = 2 * 86400              # s: the longest --deadline + --queue-wait together; one run (its retry included) ends inside this budget, well before its references count as dead (REF_LIVE_MINS)
+REF_LIVE_MINS = 7 * 24 * 60       # a run's reference to a toolchain version counts this long (a run lasts hours; one killed with -9 leaves its reference, which then pins the version for no longer)
 FUNC_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 SIGNED = ("tools/maspsx/maspsx.py", "tools/decomp-permuter/permuter.py")     # always compared with the toolchain folder's copies (see toolchain_manifest for the rest)
 PY_TREES = ("tools/maspsx/maspsx", "tools/maspsx/aspsx", "tools/decomp-permuter/src", "tools/decomp-permuter/perm_pycparser")   # their modules decide the scores too
 DATA_FILES = ("tools/decomp-permuter/default_weights.toml",)   # the only non-.py file either tool reads at run time (src/helpers.py: get_default_randomization_weights)
 CC1_RE = re.compile(r"bin/[A-Za-z0-9._+-]+/cc1\b")
+
+
+def refs_dir(parent, base):
+    """The folder of the references to the versions `<parent>/<base>-v*`: hidden and not matching `<base>*`, so no version glob and no prune sees it."""
+    return f"{parent}/.{base}-refs"
+
+
+def ref_path(parent, base, vsuffix, run_name):
+    return f"{refs_dir(parent, base)}/{vsuffix}.{run_name}"
+
+
+def add_ref_cmd(parent, base, vsuffix, run_name):
+    """Shell: record that run `run_name` uses version `<base><vsuffix>`, under the lock the prune takes (a prune that began first has finished, one that begins later sees the file)."""
+    d, f = refs_dir(parent, base), ref_path(parent, base, vsuffix, run_name)
+    return f"mkdir -p -- {ff.q(d)} && {{ flock 9 && touch -- {ff.q(f)}; }} 9>{ff.q(d + '/.lock')}"
+
+
+def prune_cmd(parent, base, keep_suffix, links):
+    """Shell: under the lock, remove the versions `<parent>/<base>-v*` (container side: the links) untouched for PRUNE_MINS that no live reference names (a file `-v<version>.pf-<token>` in
+    refs_dir younger than REF_LIVE_MINS; `pf-*` for the permuter, `ad-*` for autodecomp), and the references of what it removed. Without `flock` nothing is removed."""
+    d = refs_dir(parent, base)
+    test = "[ -L \"$v\" ]" if links else "[ -e \"$v\" ] || [ -L \"$v\" ]"
+    rm = "rm -f --" if links else "rm -rf --"
+    return (f"command -v flock >/dev/null || exit 0; mkdir -p -- {ff.q(d)} && "
+            f"( flock 9 || exit 0; for v in {ff.q(parent + '/' + base + '-v')}*; do {test} || continue; n=${{v##*/}}; s=${{n#{ff.q(base)}}}; "
+            f"[ \"$s\" = {ff.q(keep_suffix)} ] && continue; "
+            f"[ -n \"$(find \"$v\" -maxdepth 0 -mmin +{PRUNE_MINS})\" ] || continue; "
+            f"[ -z \"$(find {ff.q(d)} -maxdepth 1 \\( -name \"$s.pf-*\" -o -name \"$s.ad-*\" \\) -mmin -{REF_LIVE_MINS} | head -n 1)\" ] || continue; "
+            f"{rm} \"$v\"; find {ff.q(d)} -maxdepth 1 \\( -name \"$s.pf-*\" -o -name \"$s.ad-*\" \\) -delete; done; "
+            f"find {ff.q(d)} -maxdepth 1 \\( -name '*.pf-*' -o -name '*.ad-*' \\) -mmin +{REF_LIVE_MINS} -delete ) 9>{ff.q(d + '/.lock')}; true")
+
 
 PFJOB = r'''#!/bin/bash
 # pfjob.sh SECS: the permuter on the package in this run folder (pkg/), under timeout; leaves pkg/permuter.log and pkg/job.txt. Nothing but the package is read.
@@ -138,6 +196,15 @@ class Run:
         self.prefix = ff.run_prefix(KEY_PREFIX, self.token, tag)
         self.created = False
         self.submitting = False
+        self.keep = False                   # the job ended but its results could not be fetched: the run folders stay for `--collect`
+        self.where = a.where                # what the submit says (`any`, `nfs`, `local`); `any` becomes `nfs` when the node cannot be used
+        self.node = None                    # the ff.Node whose copy of the folder this run uses (None: the lab machines only)
+        self.node_cwd = self.node_tool = None
+        self.job_tool = a.tool_dir          # the toolchain folder as the jobs see it: the container's own, or (a node run) the versioned copy this run verified
+        self.created_node = False
+        self.tmp_tool = None
+        self.hard_end = None                # time.monotonic() when this run's one budget (--deadline + --queue-wait, fixed at the start of execute) is spent; every attempt waits inside it
+        self.refs = []                      # (remote, path) of the reference files this run wrote for the toolchain versions it uses (removed in cleanup)
 
     def say(self, msg):
         print(f"permute_farm: {msg}", file=sys.stderr, flush=True)
@@ -155,10 +222,96 @@ class Run:
             if theirs.get(rel) != sha1_file(ROOT / rel):
                 raise ff.FarmError(f"{rel} differs from the toolchain folder's copy (or is missing there): re-run `permfarm.sh cluster-setup` (or use tools/permute.sh)")
 
+    def setup_node(self):
+        """`any` and `local` use the node's own copy of the files: find its paths and put the toolchain there (once; again only when it differs from the container's, which
+        check_tools has just compared with this tree). A node that cannot be used: `any` says so and goes on with `nfs`, `local` fails."""
+        a = self.a
+        if self.where == "nfs":
+            return
+        try:
+            node = ff.probe_node(a, ff.Remote(a.ssh, a.node_host, self.rem.sig, None))
+            tool = a.node_tool_dir
+            if not tool:
+                suffix = a.runs_dir.removeprefix("/farm/home")
+                if not node.runs_dir.endswith(suffix):
+                    raise ff.NodeError(f"cannot place the toolchain folder in the node's copy ({node.runs_dir} does not end with {suffix})")
+                tool = node.runs_dir[:-len(suffix)] + a.tool_dir.removeprefix("/farm/home")
+            vsuffix = self.ensure_node_tools(node, tool)
+            self.pin_container(vsuffix)
+        except ff.NodeError as e:
+            if self.where == "local":
+                raise ff.FarmError(f"--where local: {e}") from e
+            self.say(f"the node {a.node_name} is not used for this run ({e}); going on with --where nfs (the lab machines)")
+            self.where = "nfs"
+            return
+        self.node, self.node_tool = node, tool + vsuffix
+        self.job_tool = a.tool_dir + vsuffix
+        self.node_cwd = f"{node.runs_dir}/{self.name}"
+        self.say(f"the node {node.name} takes jobs from its own copy ({node.runs_dir}, toolchain {self.node_tool}); --where {self.where}")
+
+    def pin_container(self, vsuffix):
+        """A job of an `any` run may land on a lab machine, which needs the pinned path too: a link to the container's folder (the one check_tools has compared)."""
+        a = self.a
+        pin = a.tool_dir + vsuffix
+        cparent, cbase = a.tool_dir.rsplit("/", 1)
+        self.refs.append((self.rem, ref_path(cparent, cbase, vsuffix, self.name)))
+        rc, out, err = self.rem.text(add_ref_cmd(cparent, cbase, vsuffix, self.name) + f" && ln -sfn -- {ff.q(a.tool_dir)} {ff.q(pin)}")
+        if rc != 0:
+            raise ff.NodeError(f"cannot make {pin} on {a.remote} (exit {rc}): {err.strip()[:200]}")
+
+    def ensure_node_tools(self, node, tool):
+        """Returns the suffix `-v<version>` of the node's toolchain folder this run uses: `<tool>-v<version>`, a sibling of the node's toolchain folder, never a replacement of it
+        (the run folders of other jobs live inside it by default, and a folder a running job uses is never swapped). <version> names the sha1 list of check_tools (the bytes that
+        decide a score). That folder has those bytes and a venv; else the container's folder (already compared with this tree) is copied there whole, except the run folders,
+        packages and ledger, unpacked beside it and moved in. Nothing is deleted but this run's own unpacking folder and the versions untouched for two days that no run began in the last week names (a reference file per run in a hidden folder beside the toolchain, written before the version is looked at and removed when the run ends; prune and reference writes take one lock)."""
+        a, rem = self.a, self.rem
+        rels = toolchain_manifest(ROOT, self.files["compile.sh"])
+        listing = " ".join(ff.q(r) for r in rels)
+        want = {r: sha1_file(ROOT / r) for r in rels}
+        vsuffix = "-v" + hashlib.sha1("".join(f"{r} {want[r]}\n" for r in sorted(want)).encode()).hexdigest()[:12]
+        vtool = tool + vsuffix
+        parent, base = tool.rsplit("/", 1)
+        self.refs.append((node.rem, ref_path(parent, base, vsuffix, self.name)))
+        rc, out, err = node.rem.text(add_ref_cmd(parent, base, vsuffix, self.name), timeout=120)      # before anything else: from here on no other run's prune takes this version
+        if rc != 0:
+            raise ff.NodeError(f"cannot record this run's use of {vtool} on {node.name} (exit {rc}): {err.strip()[:200]}")
+
+        def same():
+            rc, out, err = node.rem.text(f"cd {ff.q(vtool)} && test -L .venv/bin/python && {{ sha1sum -- {listing} 2>/dev/null || true; }}", timeout=300)
+            if rc != 0:
+                return False
+            theirs = {l.split(None, 1)[1].strip().lstrip("*"): l.split()[0] for l in out.splitlines() if len(l.split(None, 1)) == 2}
+            return all(theirs.get(r) == h for r, h in want.items())
+
+        if not same():
+            self.say(f"copying the toolchain folder to {node.name} ({vtool}; once, until the toolchain changes)")
+            rc, blob, err = rem.run(f"cd {ff.q(a.tool_dir)} && tar -cf - --exclude=./runs --exclude=./pkg --exclude=./ledger --exclude=__pycache__ .", timeout=600)
+            if rc != 0 or not blob:
+                raise ff.FarmError(f"cannot read the toolchain folder {a.tool_dir} (exit {rc}): {err.strip()[:200]}")
+            tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"permute-farm-tool-{self.token}.tar"
+            self.tmp_tool = tmp
+            tmp.write_bytes(blob)
+            new = f"{vtool}.new-{self.token}"
+            try:
+                # `mv -T` onto a folder that is there already fails: a run that finished the same copy first wins, and same() below judges it
+                rc, out, err = node.rem.text(f"rm -rf -- {ff.q(new)} && mkdir -p -- {ff.q(new)} && tar --no-same-owner -xf - -C {ff.q(new)} && {{ mv -T -- {ff.q(new)} {ff.q(vtool)} || [ -d {ff.q(vtool)} ]; }}; rc=$?; rm -rf -- {ff.q(new)}; exit $rc", stdin_path=tmp, timeout=600)
+            finally:
+                tmp.unlink(missing_ok=True)
+                self.tmp_tool = None
+            if rc != 0:
+                raise ff.NodeError(f"cannot copy the toolchain to {node.name} (exit {rc}): {err.strip()[:200]}")
+            if not same():
+                raise ff.NodeError(f"the toolchain copy {vtool} on {node.name} differs from this tree's after the copy")
+        # in use now: the mtime says so, and this run's reference file; other versions go after two days unless a run that began less than a week ago names them (under the lock)
+        node.rem.text(f"touch -- {ff.q(vtool)}; " + prune_cmd(parent, base, vsuffix, links=False), timeout=120)
+        cparent, cbase = a.tool_dir.rsplit("/", 1)
+        self.rem.text(prune_cmd(cparent, cbase, vsuffix, links=True), timeout=120)
+        return vsuffix
+
     def stage(self):
         a = self.a
         files = {f"pkg/{n}": (d, 0o755 if n == "compile.sh" else 0o644) for n, d in self.files.items()}
-        files["pkg/compile.sh"] = (farm_compile_sh(self.files["compile.sh"], a.tool_dir), 0o755)
+        files["pkg/compile.sh"] = (farm_compile_sh(self.files["compile.sh"], self.job_tool), 0o755)
         files["pfjob.sh"] = (PFJOB.encode(), 0o755)
         blob = ff.make_tar(files)
         tmp = Path(os.environ.get("TMPDIR", "/tmp")) / f"permute-farm-{self.token}.tar"
@@ -171,6 +324,14 @@ class Run:
             rc, out, err = self.rem.text(f"cd {ff.q(self.cwd)} && tar --no-same-owner -xf -", stdin_path=tmp)
             if rc != 0:
                 raise ff.FarmError(f"cannot stage the package (exit {rc}): {err.strip()[:200]}")
+            if self.node:                   # the same files at the same path in the node's copy: a job placed there finds its package and its script
+                self.created_node = True
+                rc, out, err = self.node.rem.text(f"mkdir -p {ff.q(self.node_cwd)} && cd -- {ff.q(self.node_cwd)} && pwd -P")
+                if rc != 0 or out.strip() != self.node_cwd:
+                    raise ff.FarmError(f"cannot make the run folder {self.node_cwd} on {self.node.name} (exit {rc}, canonical {out.strip()!r}): {err.strip()[:200]}")
+                rc, out, err = self.node.rem.text(f"cd {ff.q(self.node_cwd)} && tar --no-same-owner -xf -", stdin_path=tmp)
+                if rc != 0:
+                    raise ff.FarmError(f"cannot stage the package on {self.node.name} (exit {rc}): {err.strip()[:200]}")
         finally:
             tmp.unlink(missing_ok=True)
 
@@ -181,7 +342,7 @@ class Run:
         a = self.a
         key = self.job_key(attempt)
         secs = self.seconds
-        cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where nfs --avx2 -n mml-pm -e PF_TOOL={ff.q(a.tool_dir)} bash pfjob.sh {secs}")
+        cmd = (f"run -d --key {ff.q(key)} -c {a.cores} -m {mem} -t {secs + 300}s --where {self.where}{' --avx2' if a.avx2 else ''}{f' --node {ff.q(a.machine)}' if a.machine else ''} -n mml-pm -e PF_TOOL={ff.q(self.job_tool)} bash pfjob.sh {secs}")
         self.submitting = True
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
@@ -197,17 +358,72 @@ class Run:
             raise ff.FarmError(f"submit not confirmed (the farm's records show {len(recs)} job(s) for key {key})")
         return recs[0]["id"]
 
-    def wait(self, job, deadline_at):
+    def note_job(self, job, attempt):
+        """`job=ID attempt=N` appended to run.txt in the run folder (both copies): `--collect` finds the folder by it once the farm's records are gone. Not fatal."""
+        line = shlex.quote(f"job={job} attempt={attempt}")
+        for rem, cwd in [(self.rem, self.cwd)] + ([(self.node.rem, self.node_cwd)] if self.node else []):
+            try:
+                rem.text(f"printf '%s\\n' {line} >> {ff.q(cwd + '/run.txt')}", timeout=60)
+            except ff.FarmError:
+                pass
+
+    def observe(self, job):
+        """(record, readable): the farm's record of `job` when it has left the queue (running, or already ended), else None; readable is False when the records could not be read."""
+        try:
+            rec = self.record(job)
+        except ff.FarmError as e:
+            self.say(f"cannot read the job's record ({e}); still waiting")
+            return None, False
+        if rec.get("started") or rec.get("state") in ("running", "done", "failed", "lost"):
+            return rec, True
+        return None, True
+
+    def wait(self, job):
+        """Wait for `job`: at most --queue-wait seconds while it is queued, then at most --deadline seconds counted from the job's RECORDED start (`started` in the farm's
+        record; the first poll that sees it running may come minutes later). Queue time is never run time. A poll while the job is not yet seen running lasts at most
+        --deadline seconds too, and records that stay unreadable for --deadline seconds end the run (a running job must not keep the queue limit)."""
+        a = self.a
         errors = 0
+        submitted = time.monotonic()
+        hard_end = self.hard_end if self.hard_end is not None else float("inf")
+        queue_end, run_end, blind_since = min(submitted + a.queue_wait, hard_end), None, None
         while True:
-            if time.monotonic() > deadline_at:
-                raise ff.FarmError(f"deadline: the job had not ended after {self.a.deadline:g} s (it is cancelled)")
-            left = max(1, min(WAIT_SECS, int(deadline_at - time.monotonic())))
+            now = time.monotonic()
+            limit_at = queue_end if run_end is None else run_end
+            if now >= limit_at:
+                if now >= hard_end:
+                    raise ff.FarmError(f"run budget: {a.deadline + a.queue_wait:g} s (--deadline + --queue-wait) from the start of the run are spent, retry included (the job is cancelled)")
+                if run_end is None:
+                    raise ff.FarmError(f"queue limit: the job was still waiting for a node after {a.queue_wait:g} s (it is cancelled)")
+                raise ff.FarmError(f"deadline: the job had not ended {a.deadline:g} s after it started (it is cancelled)")
+            left = max(1, min(WAIT_SECS, int(limit_at - now)))
+            if run_end is None:
+                left = max(1, min(left, int(a.deadline)))
             rc, out, err = self.rem.farm(self.cwd, f"wait {ff.q(job)} --timeout {left}", timeout=left + 60)
             if rc in (0, 1):
                 return rc
             if rc == 124:
                 errors = 0
+                if run_end is None:
+                    rec, readable = self.observe(job)
+                    now = time.monotonic()
+                    if not readable:
+                        blind_since = now if blind_since is None else blind_since
+                        if now - blind_since >= a.deadline:
+                            raise ff.FarmError(f"the farm's records of job {job} were unreadable for {a.deadline:g} s: no way to tell whether it runs (it is cancelled)")
+                    else:
+                        blind_since = None
+                    if rec and rec.get("state") != "running":
+                        self.say(f"job {job} is running on {rec.get('node', '?')} after {int(now - submitted)} s in the queue (ended already: no deadline)")
+                        continue            # ended already: the next `farm wait` returns its exit at once, no deadline applies
+                    if rec:
+                        # elapsed run time from the farm's recorded start; never more than the time since this submit (a clock that differs from the farm's cannot grant or take more)
+                        started = rec.get("started")
+                        since_submit = now - submitted
+                        ran = since_submit if not started else min(since_submit, max(0.0, time.time() - float(started)))
+                        run_end = min(now + a.deadline - ran, hard_end)
+                        queued = since_submit - ran
+                        self.say(f"job {job} is running on {rec.get('node', '?')} after {int(queued)} s in the queue; deadline {a.deadline:g} s from its start, {max(0, int(a.deadline - ran))} s left")
                 continue
             errors += 1
             self.say(f"`farm wait` gave exit {rc}: {(err or out).strip()[:120]} ({errors}/10)")
@@ -221,31 +437,22 @@ class Run:
                 return r
         return {}
 
-    def fetch(self, dest):
-        """The permuter's output-*/ folders, permuter.log and job.txt of the run folder's pkg/ into `dest` (only those names, regular files, small)."""
-        rc, blob, err = self.rem.run(f"cd {ff.q(self.cwd + '/pkg')} && tar -cf - $(ls -d output-* 2>/dev/null) permuter.log job.txt 2>/dev/null", timeout=300)
-        if rc not in (0, 2) or not blob:
-            raise ff.FarmError(f"cannot fetch the results (exit {rc}): {err.strip()[:200]}")
-        got = {}
-        with tarfile.open(fileobj=io.BytesIO(blob), mode="r") as tf:
-            for m in tf:
-                name = m.name.lstrip("./")
-                if not m.isreg() or m.size > 16 << 20:
-                    continue
-                if not re.fullmatch(r"(output-[0-9]+-[0-9]+/(source\.c|score\.txt|diff\.txt)|permuter\.log|job\.txt)", name):
-                    continue
-                got[name] = tf.extractfile(m).read()
-        dest = Path(dest)
-        for name, data in got.items():
-            p = dest / name
-            p.parent.mkdir(parents=True, exist_ok=True)
-            p.write_bytes(data)
+    def fetch(self, dest, node=False):
+        """The permuter's output-*/ folders, permuter.log and job.txt of the run folder's pkg/ into `dest` (only those names, regular files, small), from the node's copy
+        of the run folder when the job ran there, else from the container's."""
+        rem, cwd = (self.node.rem, self.node_cwd) if node else (self.rem, self.cwd)
+        got = fetch_pkg(rem, cwd, dest)
+        if not got:
+            raise ff.FarmError(f"cannot fetch the results: {cwd}/pkg is {'empty' if got == {} else 'gone'}")
         return got
 
     def cleanup(self):
         """Cancel this run's active job, delete the run folder, check it is gone. Returns a list of problems."""
         problems = []
-        self.rem.cancellable = False
+        remotes = [self.rem] + ([self.node.rem] if self.node else [])      # after a signal the shared flag stays set: neither client may abort the cleanup
+        was = [r.cancellable for r in remotes]
+        for r in remotes:
+            r.cancellable = False
         try:
             try:
                 if self.submitting:
@@ -261,47 +468,73 @@ class Run:
                         problems.append(f"job still active: {', '.join(still)}")
             except ff.FarmError as e:
                 problems.append(f"cannot list or cancel this run's job: {e}")
-            if self.created:
+            if self.keep and not problems:
+                pass
+            elif self.created:
                 if problems:
                     problems.append(f"run folder kept: {self.cwd}")
                 else:
                     rc, out, err = self.rem.text(f"rm -rf -- {ff.q(self.cwd)}; test ! -e {ff.q(self.cwd)}", timeout=300)
                     if rc != 0:
                         problems.append(f"run folder {self.cwd} still exists (exit {rc})")
+            if self.keep and not problems:
+                pass
+            elif self.created_node:
+                if problems:
+                    problems.append(f"run folder kept on {self.node.name}: {self.node_cwd}")
+                else:
+                    rc, out, err = self.node.rem.text(f"rm -rf -- {ff.q(self.node_cwd)}; test ! -e {ff.q(self.node_cwd)} && {{ rmdir -- {ff.q(self.node.runs_dir)} 2>/dev/null; true; }}", timeout=300)
+                    if rc != 0:
+                        problems.append(f"run folder {self.node_cwd} on {self.node.name} still exists (exit {rc})")
+            if self.tmp_tool:
+                self.tmp_tool.unlink(missing_ok=True)
+            if not problems:                     # a job not confirmed cancelled may still use its versions: its references stay (and stop counting after REF_LIVE_MINS)
+                for rem, path in self.refs:
+                    rem.text(f"rm -f -- {ff.q(path)}", timeout=60)
+                self.refs = []
         finally:
-            self.rem.cancellable = True
+            for r, c in zip(remotes, was):
+                r.cancellable = c
         return problems
 
     def expire_stale(self):
-        rem, a = self.rem, self.a
-        rc, out, err = rem.text(f"cd {ff.q(a.runs_dir)} && for d in pf-*; do [ -d \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_RUN_SECS // 60})\" ] && echo \"$d\"; done; true")
-        if rc != 0:
-            return
-        old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
-        if not old:
-            return
-        rc, out, err = rem.farm(a.runs_dir, "ls --json --active")
-        if rc != 0:
-            return
-        try:
-            busy = {str(r.get("cwd")) for r in json.loads(out)}
-        except ValueError:
-            return
-        for d in old:
-            if f"{a.runs_dir}/{d}" not in busy:
-                path = ff.q(a.runs_dir + "/" + d)
-                rem.text(f"rm -rf -- {path}; test ! -e {path}")
+        """Remove pf-* run folders that no active job uses (a run killed with -9 leaves one), in the container's folder and in the node's copy: over 12 hours old, or, once its
+        job has ended (pkg/job.txt), over RESULT_KEEP_SECS old (`--collect` fetches what is left of it)."""
+        sides = [(self.rem, self.a.runs_dir, "")]
+        if self.node:
+            sides.append((self.node.rem, self.node.runs_dir, f" on {self.node.name}"))
+        for rem, runs_dir, where in sides:
+            rc, out, err = rem.text(f"cd {ff.q(runs_dir)} && for d in pf-*; do [ -d \"$d\" ] || continue; if [ -f \"$d/pkg/job.txt\" ]; then f=\"$d/pkg/job.txt\"; m={RESULT_KEEP_SECS // 60}; else f=\"$d\"; m={STALE_RUN_SECS // 60}; fi; [ -n \"$(find \"$f\" -maxdepth 0 -mmin +$m)\" ] && echo \"$d\"; done; true")
+            if rc != 0:
+                continue
+            old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
+            if not old:
+                continue
+            rc, out, err = self.rem.farm(self.a.runs_dir, "ls --json --active")      # the farm's records are the container's, for both sides
+            if rc != 0:
+                continue
+            try:
+                busy = {str(r.get("cwd")) for r in json.loads(out)}
+            except ValueError:
+                continue
+            for d in old:
+                if f"{self.a.runs_dir}/{d}" not in busy:
+                    path = ff.q(runs_dir + "/" + d)
+                    rem.text(f"rm -rf -- {path}; test ! -e {path}")
 
     def execute(self, dest):
         a = self.a
-        deadline_at = time.monotonic() + a.deadline
+        self.hard_end = time.monotonic() + a.deadline + a.queue_wait
         self.check_tools()
+        self.setup_node()
         self.expire_stale()
         self.stage()
         mem = a.mem
         job = self.submit(1, mem)
+        self.note_job(job, 1)
         self.say(f"job {job} submitted ({a.cores} cores, {mem}, {self.seconds} s); waiting")
-        rc = self.wait(job, deadline_at)
+        self.say(f"collect it later, even if this client is gone: {collect_line(a, job)}")
+        rc = self.wait(job)
         rec = self.record(job)
         if rc != 0 or rec.get("state") not in ("done", None):
             reason = str(rec.get("reason") or "")
@@ -310,18 +543,263 @@ class Run:
                 raise ff.FarmError(f"job {job} {rec.get('state', 'ended')}: {reason[:200] or 'no reason in the records'}")
             if "out of memory" in reason:
                 mem = f"{min(6144, int(ff.mem_bytes(mem) * 3 / 2) >> 20)}M"
-            self.rem.text(f"cd {ff.q(self.cwd + '/pkg')} && rm -rf -- output-* permuter.log job.txt")
+            for rem, cwd in [(self.rem, self.cwd)] + ([(self.node.rem, self.node_cwd)] if self.node else []):
+                rem.text(f"cd {ff.q(cwd + '/pkg')} && rm -rf -- output-* permuter.log job.txt")
+            if self.hard_end - time.monotonic() < self.seconds:
+                raise ff.FarmError(f"job {job} {rec.get('state', 'ended')} ({reason[:100] or 'no reason'}) and the run budget has {max(0, int(self.hard_end - time.monotonic()))} s left, less than --time {self.seconds} s: no retry")
             job = self.submit(2, mem)
-            self.say(f"resubmitted once: job {job}, {mem}")
-            if self.wait(job, deadline_at) != 0:
+            self.note_job(job, 2)
+            self.say(f"resubmitted once: job {job}, {mem}; collect it later: {collect_line(a, job)}")
+            if self.wait(job) != 0:
                 rec = self.record(job)
                 raise ff.FarmError(f"job {job} {rec.get('state', 'failed')} again: {str(rec.get('reason') or '')[:200]}")
             rec = self.record(job)
-        got = self.fetch(dest)
+        try:
+            got = self.fetch(dest, node=bool(self.node) and rec.get("node") == self.node.name)
+        except ff.FarmError:
+            self.keep = True                # the job's results are in the run folder: leave them
+            self.say(f"the results of job {job} could not be fetched; the run folder stays for {RESULT_KEEP_SECS // 86400} days: {collect_line(a, job)}")
+            raise
         if "job.txt" not in got:
             raise ff.FarmError(f"job {job} left no job.txt (it did not run to its end)")
         self.say(f"job {job} on {rec.get('node', '?')}: {got['job.txt'].decode().strip()}")
         return got
+
+
+def fetch_pkg(rem, cwd, dest=None):
+    """The result files of the run folder `cwd` (pkg/output-*/{source.c,score.txt,diff.txt}, permuter.log, job.txt, settings.toml, and the run's run.txt) as {name: bytes}, only
+    those names, regular files, small. With `dest` they are also written there (not settings.toml, run.txt). None: the folder is gone; {}: it holds none of them."""
+    rc, blob, err = rem.run(f"cd {ff.q(cwd + '/pkg')} 2>/dev/null || exit 99; tar -cf - $(ls -d output-* 2>/dev/null) permuter.log job.txt settings.toml ../run.txt 2>/dev/null", timeout=300)
+    if rc == 99:
+        return None
+    if rc not in (0, 2):
+        raise ff.FarmError(f"cannot fetch the results (exit {rc}): {err.strip()[:200]}")
+    got = {}
+    if blob:
+        try:
+            with tarfile.open(fileobj=io.BytesIO(blob), mode="r") as tf:
+                for m in tf:
+                    name = m.name.lstrip("./")
+                    if name.startswith("../"):
+                        name = name[3:]
+                    if not m.isreg() or m.size > 16 << 20 or not RESULT_RE.fullmatch(name):
+                        continue
+                    got[name] = tf.extractfile(m).read()
+        except (tarfile.TarError, EOFError, OSError) as e:
+            raise ff.FarmError(f"cannot read the result archive of {cwd}: {e}") from e
+    if dest is not None:
+        write_results_safely(got, dest)
+    return got
+
+
+def write_results_safely(got, dest, label=None):
+    """`write_results`, but a local failure (full disk, unwritable folder, --out naming a file) is a FarmError: callers keep the remote results on it."""
+    try:
+        return write_results(got, dest, label)
+    except OSError as e:
+        raise ff.FarmError(f"cannot write the results to {dest}: {e}") from e
+
+
+def write_results(got, dest, label=None):
+    """The result files of `got` into `dest` (not settings.toml, run.txt). With `label` (a collected job) nothing already there is overwritten with other bytes: an output
+    folder that differs is written as output-S-N.LABEL/, permuter.log and job.txt as permuter.LABEL.log and job.LABEL.txt. Returns the paths written."""
+    dest, written = Path(dest), []
+    clash = {}
+    for name, data in got.items():
+        if name in NOT_WRITTEN:
+            continue
+        top = name.split("/")[0]
+        if label and top.startswith("output-") and top not in clash:
+            old = dest / top / "source.c"
+            clash[top] = old.exists() and old.read_bytes() != got.get(top + "/source.c")
+        if label and clash.get(top):
+            name = f"{top}.{label}/{name.split('/', 1)[1]}"
+        elif label and name in ("permuter.log", "job.txt"):
+            stem, ext = name.split(".")
+            if (dest / name).exists() and (dest / name).read_bytes() != data:
+                name = f"{stem}.{label}.{ext}"
+        p = dest / name
+        if p.exists() and p.read_bytes() == data:
+            continue
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+        written.append(p)
+    return written
+
+
+def collect_line(a, job):
+    """The command that fetches `job`'s result later: the same farm, node, runs folders, ssh command, version and --out as this run (an option left at its default is not printed)."""
+    opts = [("--remote", a.remote, REMOTE), ("--runs-dir", a.runs_dir, RUNS_DIR), ("--where", a.where, "any"), ("--node-host", a.node_host, ff.NODE_HOST),
+            ("--node-name", a.node_name, ff.NODE_NAME), ("--node-config", a.node_config, ff.NODE_CONFIG), ("--node-runs-dir", a.node_runs_dir, None),
+            ("--version", a.version, "us"), ("--ssh", shlex.join(a.ssh) if isinstance(a.ssh, list) else a.ssh, shlex.join(shlex.split(SSH_DEFAULT))), ("--out", a.out, None)]
+    extra = "".join(f" {flag} {shlex.quote(v)}" for flag, v, default in opts if v and v != default)
+    return f".venv/bin/python tools/permute_farm.py --collect {job}{extra}"
+
+
+class Collector:
+    """`--collect`: the result of a run whose client is gone, read from its run folder (`<runs dir>/pf-<token>/pkg`, the container's and the node's copy)."""
+
+    def __init__(self, a, rem, root):
+        self.a, self.rem, self.root = a, rem, root
+        self.node = None                    # the node's ff.Node once probed (False: not usable)
+        self._records = None
+        self.errors = 0
+
+    def say(self, msg):
+        print(f"permute_farm: {msg}", file=sys.stderr, flush=True)
+
+    def sides(self):
+        """[(name, remote, runs dir)]: the container first, then the node's copy of the folder (when the node answers)."""
+        out = [("container", self.rem, self.a.runs_dir)]
+        if self.a.where != "nfs":
+            if self.node is None:
+                try:
+                    self.node = ff.probe_node(self.a, ff.Remote(self.a.ssh, self.a.node_host, self.rem.sig, None))
+                except ff.NodeError as e:
+                    self.say(f"the node {self.a.node_name} is not searched ({e})")
+                    self.errors += 1                # a result only the node holds would be missed
+                    self.node = False
+            if self.node:
+                out.append((self.node.name, self.node.rem, self.node.runs_dir))
+        return out
+
+    def records(self):
+        """This user's permuter jobs in the farm's records (they are kept only a few hours or days): [dict]."""
+        if self._records is None:
+            rc, out, err = self.rem.farm("/", "ls --json", timeout=120)         # `ls` needs no folder; the runs folder may not exist yet
+            if rc != 0:
+                raise ff.FarmError(f"`farm ls --json` failed (exit {rc}): {(err or out).strip()[:200]}")
+            try:
+                recs = json.loads(out)
+            except ValueError as e:
+                raise ff.FarmError(f"`farm ls --json` printed no JSON: {e}") from e
+            self._records = [r for r in recs if isinstance(r, dict) and str(r.get("key", "")).startswith(KEY_PREFIX) and RUN_RE.match(Path(str(r.get("cwd", ""))).name)]
+        return self._records
+
+    def folder_of(self, job):
+        """The run folder's name for a job id: from the farm's records, else from the `job=ID` lines of the folders' run.txt. `pf-<token>` is the name itself. None: unknown."""
+        if RUN_RE.match(job):
+            return job
+        for r in self.records():
+            if r.get("id") == job:
+                return Path(r["cwd"]).name
+        for _, rem, runs in self.sides():
+            try:
+                rc, out, err = rem.text(f"cd {ff.q(runs)} 2>/dev/null && grep -l -- {ff.q('^job=' + job + ' ')} pf-*/run.txt 2>/dev/null; true", timeout=120)
+            except ff.FarmError:
+                self.errors += 1
+                continue
+            names = [l.split("/")[0] for l in out.split() if RUN_RE.match(l.split("/")[0])]
+            if names:
+                return names[0]
+        return None
+
+    def read(self, name):
+        """The result files of one run folder from the side that has the better copy (the finished one, else the one with more outputs): ({path: bytes}, side, complete)
+        or None. `complete` is False when a side could not be searched or read, so a copy without job.txt may be only the untouched staging package."""
+        best = None
+        errors0 = self.errors
+        sides = self.sides()
+        for side, rem, runs in sides:
+            try:
+                got = fetch_pkg(rem, f"{runs}/{name}")
+            except ff.FarmError as e:
+                self.say(f"{side}: {e}")
+                self.errors += 1
+                continue
+            if got is None:
+                continue
+            key = ("job.txt" in got, sum(1 for n in got if n.endswith("/source.c")))
+            if best is None or key > best[0]:
+                best = (key, got, side)
+        complete = self.errors == errors0 and self.node is not False
+        return None if best is None else (best[1], best[2], complete)
+
+    def collect(self, ref, label=None):
+        """Fetch one job (or folder) into the permuter folder of its function (or --out): prints `FUNC JOB score N`. Returns True when it was found."""
+        a = self.a
+        name = self.folder_of(ref)
+        if name is None:
+            self.say(f"job {ref}: unknown: the farm's records do not have it and no run folder names it (a finished run folder is kept {RESULT_KEEP_SECS // 86400} days)")
+            return False
+        errors0 = self.errors
+        found = self.read(name)
+        if found is None:
+            if self.errors > errors0 or self.node is False:
+                self.say(f"job {ref}: not found, but a side could not be searched: the run folder {name} may still exist")
+                self.errors = max(self.errors, errors0 + 1)
+            else:
+                self.say(f"job {ref}: gone: the run folder {name} is not on the container or the node")
+            return False
+        got, side, complete = found
+        if not complete and "job.txt" not in got:
+            self.say(f"job {ref}: incomplete: a side of {name} could not be read, and the copy on {side} has no job.txt (it may be the untouched staging package); not collected")
+            self.errors = max(self.errors, errors0 + 1)
+            return False
+        m = re.search(rb'^func_name\s*=\s*"([^"]+)"', got.get("settings.toml", b""), re.M)
+        func = m.group(1).decode() if m else ""
+        if not FUNC_RE.match(func):
+            self.say(f"job {ref}: {name} on {side} has no usable settings.toml (function name {func[:40]!r})")
+            self.errors += 1
+            return False
+        if label is None:
+            ids = re.findall(r"^job=([0-9a-z]{6,12}) ", got.get("run.txt", b"").decode("utf-8", "replace"), re.M)
+            label = ref if not RUN_RE.match(ref) else (ids[-1] if ids else ref)
+        dest = Path(a.out) if a.out else pm.permute_root(self.root, func, a.version) / "nonmatchings" / func
+        written = write_results_safely(got, dest, label)
+        best = best_of(got)
+        partial = "" if "job.txt" in got else " partial"
+        print(f"{func} {label} score {best[0][0] if best else 'none'}{partial}", flush=True)
+        shown = dest.relative_to(self.root) if dest.is_absolute() and dest.is_relative_to(self.root) else dest
+        self.say(f"job {label} ({name} on {side}): {len(written)} file(s) written to {shown}" + (f"; best {best[1]}" if best else "") + (f"; {got['job.txt'].decode().strip()}" if "job.txt" in got else "; the job has not ended"))
+        return True
+
+    def since_names(self, since):
+        """{folder name: job id or None} of the runs whose job ended since `since` (a datetime, local time): folders with pkg/job.txt (both sides) and the farm's records."""
+        names = {}
+        stamp = since.strftime("%Y-%m-%d %H:%M:%S")
+        for side, rem, runs in self.sides():
+            # no classification of messages: the parent must be searchable (`cd` fails: exit 4, an ancestor that cannot be searched), then an entry that
+            # is missing from it is the clean empty result (exit 0); a `cd` that fails on an existing runs path is exit 3; `find` keeps its own status
+            # (1 on a permission or I/O error, the partial list still printed): nothing is masked
+            trimmed = runs.rstrip("/") or "/"
+            parent, base = posixpath.split(trimmed)
+            parent, base = parent or ".", base or "."
+            cmd = (f"cd -- {ff.q(parent)} || exit 4; [ -e {ff.q(base)} ] || [ -L {ff.q(base)} ] || exit 0; "
+                   f"cd -- {ff.q(base)} || exit 3; find . -maxdepth 3 -path './pf-*/pkg/job.txt' -newermt {ff.q(stamp)}")
+            try:
+                rc, out, err = rem.text(cmd, timeout=120)
+            except ff.FarmError as e:
+                self.say(f"{side}: {e}")
+                self.errors += 1
+                continue
+            if rc != 0:
+                self.say(f"{side}: listing the run folders in {runs} failed (exit {rc}): {err.strip()[:200] or 'no message'}")
+                self.errors += 1
+            for l in out.split():
+                name = l[2:] if l.startswith("./") else l
+                if RUN_RE.match(name.split("/")[0]):
+                    names.setdefault(name.split("/")[0], None)
+        epoch = since.timestamp()
+        for r in self.records():
+            if max(float(r.get("ended") or 0), float(r.get("submitted") or 0)) >= epoch:
+                names[Path(r["cwd"]).name] = r.get("id") if JOB_RE.match(str(r.get("id", ""))) else None
+        return names
+
+    def collect_all(self, since):
+        errors0 = self.errors
+        names = self.since_names(since)
+        ok = self.errors == errors0 and self.node is not False       # a failed search may have missed runs
+        if not ok:
+            self.say("the search for runs was incomplete (see above): the list below may miss some")
+            self.errors = max(self.errors, errors0 + 1)
+        if not names:
+            if ok:
+                self.say(f"no permuter run since {since:%Y-%m-%d %H:%M}")
+            return ok
+        for name, job in sorted(names.items()):
+            ok = self.collect(name, job) and ok
+        return ok
 
 
 def best_of(got):
@@ -337,25 +815,62 @@ def best_of(got):
 
 def parse(argv):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("func")
+    ap.add_argument("func", nargs="?", help="the function to search for (not with --collect)")
+    ap.add_argument("--collect", nargs="+", metavar="JOB", help="fetch the result of these farm jobs (or run folders `pf-<token>`) whose client is gone, into the function's permuter folder or --out")
+    ap.add_argument("--collect-all", action="store_true", help="fetch every permuter run of this user that ended since --since")
+    ap.add_argument("--since", help="with --collect-all: YYYY-MM-DD or YYYY-MM-DDTHH:MM (local time)")
     ap.add_argument("--unit", help="unit name from objdiff.json (needed if several units have FUNC)")
     ap.add_argument("--time", default="10m", help="how long the search runs on the farm (90s, 10m, 1h; default %(default)s)")
     ap.add_argument("--cores", type=int, default=8, help=f"cores of the job and permuter -j (default %(default)s, at most {MAX_CORES})")
     ap.add_argument("--mem", default="1G", help="memory cap of the job (default %(default)s, at most 6G)")
     ap.add_argument("--out", help="put the answer here instead of the prepared permuter folder")
     ap.add_argument("--version", default="us")
-    ap.add_argument("--deadline", type=float, default=None, help="seconds the whole run may wait (default --time + 30 min); then the job is cancelled, exit 2")
+    ap.add_argument("--avx2", action="store_true", help="only the machines with AVX2 (the farm's --avx2: no dl360, no aramis-farm); nothing in the permuter's toolchain needs it (default: any machine)")
+    ap.add_argument("--machine", default=None, help="force one machine of the farm (`farm nodes`, e.g. dl360; for measurements; `farm run --node`)")
+    ap.add_argument("--where", choices=ff.WHERE, default="any", help="which copy of the files the job uses: any = the lab machines and the node chris-box (default; the run folder is put in both copies, the "
+                    "toolchain is copied once to the node's), nfs = the lab machines only, local = the node only (default %(default)s)")
+    ap.add_argument("--node-host", default=ff.NODE_HOST, help="user@host of the farm node, reached from this machine (default $FARM_NODE_HOST or %(default)s)")
+    ap.add_argument("--node-name", default=ff.NODE_NAME, help="the node's id in the farm (default %(default)s)")
+    ap.add_argument("--node-config", default=ff.NODE_CONFIG, help="the node's own config on the node (default %(default)s)")
+    ap.add_argument("--node-runs-dir", default=None, help="the run folders' parent in the node's copy (default: home_root + the --runs-dir path below /farm/home)")
+    ap.add_argument("--node-tool-dir", default=None, help="the toolchain folder in the node's copy (default: home_root + the --tool-dir path below /farm/home)")
+    ap.set_defaults(data_dir=ff.DATA_DIR, node_data_dir=None)
+    ap.add_argument("--deadline", type=float, default=None, help="seconds the job may run, counted from its start (default --time + 30 min); then it is cancelled, exit 2")
+    ap.add_argument("--queue-wait", type=float, default=6 * 3600, help="seconds the job may wait in the farm's queue (default %(default)s); then it is cancelled, exit 2")
     ap.add_argument("--remote", default=REMOTE, help="user@host of the container that has `farm` (default $FARM_REMOTE or %(default)s)")
-    ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"))
+    ap.add_argument("--ssh", default=SSH_DEFAULT)
     ap.add_argument("--runs-dir", default=RUNS_DIR)
     ap.add_argument("--tool-dir", default=TOOL_DIR, help="the game-free toolchain folder on the container (default %(default)s)")
     a = ap.parse_args(argv)
     if not ff.HOST_RE.match(a.remote):
         ap.error(f"--remote {a.remote[:40]!r}: expected user@host")
-    if not FUNC_RE.match(a.func):
-        ap.error("FUNC is not an identifier")
-    for opt in ("runs_dir", "tool_dir"):
+    if a.machine is not None and not ff.NAME_RE.match(a.machine.replace("-", "_")):
+        ap.error("--machine: a machine name of `farm nodes`")
+    if not ff.HOST_RE.match(a.node_host):
+        ap.error(f"--node-host {a.node_host[:40]!r}: expected user@host")
+    if a.collect or a.collect_all:
+        if a.func or (a.collect and a.collect_all):
+            ap.error("--collect and --collect-all take no FUNC and exclude each other")
+        for j in a.collect or ():
+            if not (JOB_RE.match(j) or RUN_RE.match(j)):
+                ap.error(f"--collect {j[:30]!r}: expected a farm job id or pf-<16 hex>")
+        if a.collect_all != bool(a.since):
+            ap.error("--collect-all needs --since DATE, and --since only goes with --collect-all")
+        if a.since:
+            try:
+                a.since = datetime.datetime.fromisoformat(a.since)
+            except ValueError:
+                ap.error(f"--since {a.since[:30]!r}: expected YYYY-MM-DD or YYYY-MM-DDTHH:MM")
+            if a.since.tzinfo is not None:
+                ap.error("--since is local time: no time zone")
+    elif a.since:
+        ap.error("--since goes with --collect-all")
+    elif not a.func or not FUNC_RE.match(a.func):
+        ap.error("FUNC is required and must be an identifier (or use --collect / --collect-all)")
+    for opt in ("runs_dir", "tool_dir", "node_runs_dir", "node_tool_dir"):
         v = getattr(a, opt)
+        if v is None:
+            continue
         if not ff.PATH_RE.match(v) or ".." in v or v.endswith("/") or "//" in v:
             ap.error(f"--{opt.replace('_', '-')} {v[:40]!r}: expected an absolute path of plain names")
     if not 1 <= a.cores <= MAX_CORES:
@@ -370,12 +885,37 @@ def parse(argv):
     if a.seconds < 1 or a.seconds > 6 * 3600:
         ap.error("--time: 1 s .. 6 h")
     a.deadline = a.deadline or a.seconds + 1800
+    if not 0 < a.deadline or not 0 < a.queue_wait or a.deadline + a.queue_wait > MAX_WAIT:
+        ap.error(f"--deadline, --queue-wait: each more than 0, together at most {MAX_WAIT} seconds (2 days; one budget for the whole run, the retry included)")
     a.ssh = shlex.split(a.ssh)
     return a
 
 
+def collect_main(a, root):
+    """Exit 0 every job was found, 1 some are gone or unknown, 2 a setup or farm error, 130 cancelled."""
+    sig = ff.Signals()
+    with sig:
+        col = Collector(a, ff.Remote(a.ssh, a.remote, sig, None), root)
+        try:
+            if a.collect_all:
+                ok = col.collect_all(a.since)
+            else:
+                ok = all([col.collect(j) for j in a.collect])      # every job, even after one that is gone
+        except ff.Cancelled:
+            print("permute_farm: cancelled", file=sys.stderr)
+            return 130
+        except ff.FarmError as e:
+            print(f"permute_farm: {e}", file=sys.stderr)
+            return 2
+    if col.errors and not ok:
+        return 2
+    return 0 if ok else 1
+
+
 def main(argv=None, root=ROOT):
     a = parse(argv)
+    if a.collect or a.collect_all:
+        return collect_main(a, root)
     try:
         unit, d = pm.prepare(root, a.func, a.unit, a.version)
     except (pm.PermuteError, pm.diff.DiffError, pm.decompile.DecompError, pm.m2ctx.CtxError) as e:

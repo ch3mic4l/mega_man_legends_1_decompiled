@@ -625,6 +625,8 @@ extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the
  * bytes of the table row D_801DBF48[i] copied to +0x38; the word 0x808080 at +0x40; the words 0x200, 0, 0x200, 0, 0x200 at +0x18..+0x28), hands each to func_8002FA10 (record, record + 3) and counts the
  * byte at +8 up; then clears the halfwords D_801DC212 and D_801DC29A and sets D_801DC268 to D_801DC0A4[D_800B5322[0]]. No arguments, no result. Name: unknown. MATCHING (the 0x200 is a variable
  * assigned at the top of the loop, the records are indexed, not walked by a pointer: both steer the register allocation). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801D9388(void) {
     SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
     s32 i;
@@ -660,6 +662,9 @@ void func_801D9388(void) {
     D_801DC212[0x44] = 0; /* PS1-layout: D_801DC29A */
     D_801DC268 = sel;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
+#endif
 
 void func_801D9504(void) {
     func_801D9C74();
@@ -1717,14 +1722,12 @@ next:
     }
 }
 
-/* One table of 8-byte records: the first word holds up to three scene flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added); the
- * data has a label on each of the two words, so the code reads them as two arrays with the same stride. */
+/* One table of 8-byte records: the first word holds up to three scene flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added). */
 typedef struct {
     u32 word, other;
 } SupFlagRec;
 PS1_LAYOUT(SupFlagRec, 8);
-extern SupFlagRec D_801DBE90[]; /* the flag words */
-extern SupFlagRec D_801DBE94[]; /* the reward words */
+extern SupFlagRec D_801DBE90[];
 
 /* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (func_8001DA58) has them
  * cleared (func_8001DCD0, last flag first) and hands its second word + 0x2F4 to func_8001DA8C (which sets the scene flag of that number). Then requests the sound 0x8A when any record fired, else 0x8B,
@@ -1759,7 +1762,7 @@ s32 func_801DB43C(void) {
     clear0:
         func_8001DCD0(flag[0] | 0x500);
         got = 1;
-        func_8001DA8C(D_801DBE94[i].word + 0x2F4);
+        func_8001DA8C(D_801DBE90[i].other + 0x2F4);
     }
     func_8001A008(got ? 0x8A : 0x8B, 0, 0);
     return got;
@@ -1969,12 +1972,12 @@ extern u8 D_800B5224;
 extern u8 D_800B5227;
 extern u8 D_800B5226;
 extern u16 D_800B520E;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 
 void func_801DBC5C(s32 arg0) {
     s32 var_a0;
     s32 var_v1;
-    u16 v;
+    s32 v;
 
     var_a0 = arg0;
     if (Game_stage == 0xB13) {
@@ -2010,8 +2013,46 @@ void func_801DBC5C(s32 arg0) {
     D_800B5227 = 0;
     D_800B5226 = 0;
     D_800B520E = v;
-    D_800B5206 = v;
+    D_800B5206[0] = v;
 }
 
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DBD78);
+extern s8 D_800B5321, D_800B5323;
+void func_801D8490(void);
+
+/* A handler of the Support overlay's table D_801DC174 (no arguments; the step byte D_801DC208[1] selects the step). Step 0 puts up the message
+ * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
+ * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
+ * and func_80037594 and makes the handler index and step bytes (one word at D_801DC208) 2 and 0. Every call ends with func_801D8490. What the
+ * bytes at D_800B5320.. stand for is not read yet. */
+void func_801DBD78(void) {
+    u8 *step = &D_801DC208[1];
+    s32 cur = *step;
+
+    switch ((u8)cur) {
+    case 0:
+        func_8005382C(0, SUPPORT_TEXT, 0x1E);
+        (*step)++;
+        break;
+    case 1:
+        if (D_80098A58 < 0) {
+            break;
+        }
+    case 2:
+        *step = cur + 1;
+        break;
+    case 3:
+        func_801DBC5C(8);
+        D_800B5322[0] = 0xB;
+        D_800B5320 = 0xB;
+        D_800B5323 = 1;
+        D_800B5321 = 1;
+        D_800B55FE = 1;
+        D_800B55FF = 1;
+        func_8001F5E4();
+        func_80037594();
+        *(s32 *)D_801DC208 = 2; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+    func_801D8490();
+}

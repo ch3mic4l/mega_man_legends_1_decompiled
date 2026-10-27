@@ -441,6 +441,8 @@ void func_800433C0(u8 *arg0) {
  * becomes 0xB, the words +0xC4, +0xC8 and +0x78 are cleared and the state byte +8 goes up by one. The position +0x2C is then copied from one of two 8-byte positions of the
  * object (+0x400 when the side selector is nonzero, else +0x418) and on to +0x14; func_800435F8 follows and the sound/effect id 0x96 is queued at +0x14 (func_8001A050).
  * Which effect this is is not known, so the name stays. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800433FC(u8 *rec) {
     u8 *obj;
     s32 pad[6]; /* unused: the original frame has 24 bytes of locals here */
@@ -463,6 +465,9 @@ void func_800433FC(u8 *rec) {
     func_800435F8(rec);
     func_8001A050(0x96, (StgPos *)(rec + 0x14));
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800426F8", func_800433FC);
+#endif
 
 /* The per-frame step of the stage effect that func_800433FC starts (PS1-layout): the position +0x2C follows the position +0x14 of the near-object of id +0xC (func_80036294,
  * which the original calls twice: the first result is kept for the end), the countdown byte +0xB goes down by one, and at 0 the record is freed (func_80031930). While it runs:

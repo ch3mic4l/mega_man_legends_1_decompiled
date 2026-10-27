@@ -572,6 +572,8 @@ void func_80106AFC(StgRec *arg0) {
     arg0->sub.flags |= 1;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106B78(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s16 step; /* the result stays narrowed to a halfword like the original: a plain s32 changes four lines and shrinks the function */
@@ -590,13 +592,16 @@ void func_80106B78(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80106B78);
+#endif
 
 extern u8 D_8011DF08[];
 
 s32 func_80106C44(StgRec *arg0) {
     s32 limit = *(u16 *)&arg0->sub.f2 & 0xF;
     s16 acc = 0;
-    s16 n = 0;
+    s16 n = 0; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 
     do {
         acc += D_8011DF08[n];
@@ -711,7 +716,7 @@ extern StgPos32 D_8011E958;
 void func_80106FCC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *s6;
-    s16 i; /* matching form: a halfword loop index (an s32 index changes the extension and the register allocation) */
+    s16 i; /* matching form: a halfword loop index (an s32 index changes the extension and the register allocation); asm: `sll s0,s3,16; sra s0,s0,16` narrows the counter (s3/s0) that an addiu steps */
     u16 ang;
 
     arg0->fAD = arg0->fAC;
@@ -926,8 +931,8 @@ void func_80107828(StgRec *arg0) {
 
 void func_80107870(StgRec *arg0) {
     StgGrp328 *grp;
-    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes) */
-    s16 y;
+    s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes); asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
+    s32 y;
     s32 ang;
     StgRec *fx;
 
@@ -935,12 +940,12 @@ void func_80107870(StgRec *arg0) {
     arg0->f330 = 0;
     switch (arg0->state) {
     case 0:
-        *(u16 *)((u8 *)arg0 + 0x36E) = (u16) ((*(u16 *)((u8 *)arg0 + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x36E) =  ((*(u16 *)((u8 *)arg0 + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
         if (((arg0->f56 + *(u16 *)((u8 *)arg0 + 0x36E)) & 0x3FF) == 0) { /* PS1-layout */
             arg0->state = 1;
             arg0->f32C = 0xF;
         case 1:
-            grp->f04 = grp->f04 - 1;
+            grp->f04 = grp->f04 - 1; /* NEEDED: `grp->f04` is read again at each of its 2 uses, as the original does: a local for it changes 5 differing lines, size 420 -> 416 B */
             if (grp->f04 < 0) {
                 i = 0;
                 do {
@@ -1190,7 +1195,7 @@ void func_801080B8(StgRec *arg0) {
     Stg09Tail *s;
     PL_WORK *pl;
     Stg09PoolSlot *p;
-    s16 i; /* narrow loop index: widening it to s32 changes 35 lines and shrinks the function from 716 to 700 bytes */
+    s16 i; /* narrow loop index: widening it to s32 changes 35 lines and shrinks the function from 716 to 700 bytes; asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s32 st;
     s32 dx;
     s32 dz;
@@ -1838,7 +1843,7 @@ void func_8010981C(StgRec *arg0) {
         arg0->state = 1;
         arg0->fAC = 7;
         sub->f4 = 9;
-        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the translated per-kind record; stored before the flags clear (the other order schedules the flag load earlier) */
+        sub->f8 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA]; /* PS1-layout: byte +0xA of the translated per-kind record; stored before the flags clear */
         sub->flags &= 0xFFDF;
     case 1:
         sub->f4--;
@@ -1920,7 +1925,7 @@ extern u8 D_8011DFB8[];
 s32 func_80109BB8(StgRec *arg0) {
     s32 limit = *(u16 *)&arg0->sub.f2 & 0xF;
     s16 acc = 0;
-    s16 n = 0;
+    s16 n = 0; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 
     do {
         acc += D_8011DFB8[n];
@@ -1956,6 +1961,8 @@ s32 func_80109BB8(StgRec *arg0) {
  * origin when group +0x22 bit 0 is clear) as the new yaw +0x56 (its opposite when the bearing is more than a quarter turn from the current yaw), +0x9 = 4 and +0xA, +0x352 clear.
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of st00's func_801041B0 for the group at +0x348.
  * The same function as st00's func_80105DEC (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 s32 func_80109C94(StgRec *arg0) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
@@ -2011,6 +2018,11 @@ s32 func_80109C94(StgRec *arg0) {
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80109C94);
+/* The 8 zero bytes of the original's rodata that its `SVECTOR origin = {0, 0, 0, 0}` copy reads; the asm names them (the C above compiled to the same bytes). */
+const SVECTOR D_80100180 = {0, 0, 0, 0};
+#endif
 
 extern u32 D_8011DFBC[];
 typedef void StgFnV1(StgRec *, s32);

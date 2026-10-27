@@ -12,7 +12,7 @@
 #include "plwork.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_801058F8;
 extern StgEnt8 D_80105900[];
 s16 func_8010388C(StgRec *, s32);
@@ -65,8 +65,8 @@ extern u8 D_801058D8[];
 void func_80100D2C(s32 *h);
 s32 func_80100F54(s32 *h);
 extern u32 D_80105EBC[];
-void func_80100F74(StgRec *arg0);
-void func_8010132C(u8 *arg0);
+void func_80100F74(ObjHdr *arg0);
+void func_8010132C(StgRec *arg0);
 extern u32 D_80105EEC[];
 void func_8010134C(StgRec *arg0);
 extern u8 D_80105EFC[][16];
@@ -86,7 +86,7 @@ extern u8 D_80105FC8[];
 void func_80101584(StgRec *arg0);
 u8 func_801038DC(StgRec *, s32, s32);
 void func_801016E8(StgRec *arg0);
-void func_801017CC(u8 *arg0);
+void func_801017CC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801017F4(StgRec *arg0);
 void func_80101870(StgRec *arg0);
@@ -101,13 +101,13 @@ void func_80101C18(StgRec *arg0);
 extern u8 D_80106004[][16];
 extern u8 D_80105FF4[];
 void func_80101C4C(StgRec *arg0);
-void func_801020BC(u8 *arg0);
+void func_801020BC(StgRec *arg0);
 void func_801020E4(StgRec *arg0);
 void func_8010218C(StgRec *arg0);
 extern u32 D_80106034[];
 void func_80102218(StgRec *arg0);
 void func_80102254(StgRec *arg0);
-void func_80102678(u8 *arg0);
+void func_80102678(StgRec *arg0);
 void func_801026A0(StgRec *arg0);
 void func_80102748(StgRec *arg0);
 void func_801027AC(StgRec *arg0);
@@ -350,7 +350,7 @@ s32 func_80104490(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;

@@ -566,7 +566,8 @@ void func_80101510(StgRec *obj);
  * of the table entry of the object's type (D_80098844 by the byte +2), and the word +0x78 to D_80113EA4. The byte +3 then picks the mode (+8 = 1 and +9) and the animation (func_800322A8, 0): 0 mode 0, 1 mode 2
  * (and bit 8 of the flags cleared), 2 mode 3; any other value (the throw makes 0x42) keeps +8 and +9 and starts no animation. The next set-up step func_80101510 runs at the end.
  * The same function as st05's func_8010A860 (identical asm: tools/families.py). */
-void func_80101384(StgRec *obj) {
+void func_80101384(u8 *h) {
+    StgRec *obj = (StgRec *)h;
     StgTail348 *sub;
 
     obj->f00 |= 2;
@@ -888,6 +889,8 @@ enter_fall:
     arg0->f15E = 0x190C;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101F5C(StgRec *arg0) {
     StgSub *s2 = &arg0->sub;
     s32 hit;
@@ -935,6 +938,9 @@ turn: /* shared: snap back to the saved position and half-turn */
         *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101F5C);
+#endif
 
 extern u8 D_80113EC4[4];
 
@@ -1001,7 +1007,8 @@ s32 func_801020E0(StgRec *arg0) {
 
 extern u32 D_80114424[];
 
-void func_80102338(StgRec *arg0) {
+void func_80102338(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80114424[arg0->f08])(arg0);
 }
 
@@ -1118,7 +1125,8 @@ void func_80102534(StgRec *arg0) {
     }
 }
 
-void func_801026F0(u8 *arg0) {
+void func_801026F0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -1242,7 +1250,8 @@ void func_80102AAC(StgRec *arg0) {
     }
 }
 
-void func_80102B90(u8 *arg0) {
+void func_80102B90(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1373,6 +1382,8 @@ void func_80102FDC(StgRec *arg0) {
 
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103010(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_8011456C[0];
@@ -1409,6 +1420,9 @@ void func_80103010(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80103010);
+#endif
 
 void func_8010317C(StgRec *arg0) {
     StgSubTail *tail;
@@ -1432,7 +1446,7 @@ void func_8010317C(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }
@@ -1447,7 +1461,7 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_80104CA0(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (func_80104CA0(arg0, 0x40, 0x64)) {
             arg0->fAC = func_80104C00(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;
@@ -1487,7 +1501,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_80103480(u8 *arg0) {
+void func_80103480(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1681,7 +1696,8 @@ void func_8010389C(StgRec *arg0) {
     }
 }
 
-void func_80103A3C(u8 *arg0) {
+void func_80103A3C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -2157,7 +2173,8 @@ u8 func_80104CA0(StgRec *obj, s32 ahead, s32 margin) {
 
 extern u32 D_8011465C[];
 
-void func_80104D48(StgRec *arg0) {
+void func_80104D48(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011465C[arg0->f08])(arg0);
 }
 
@@ -2244,7 +2261,8 @@ void func_80104EC4(StgRec *arg0) {
     }
 }
 
-void func_80105068(u8 *arg0) {
+void func_80105068(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

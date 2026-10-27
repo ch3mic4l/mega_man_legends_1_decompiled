@@ -74,7 +74,8 @@ void func_80114430(StgRec *arg0, s32 arg1) {
     func_80031824((u8 *)arg0);
 }
 
-void func_80114450(StgFx *arg0) {
+void func_80114450(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8012547C[arg0->f3])(arg0);
 }
 
@@ -198,12 +199,15 @@ void func_80114880(StgRec *arg0) {
     arg0->f0F = 0;
 }
 
-void func_8011494C(StgRec *arg0) {
+void func_8011494C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8012551C[arg0->f08])(arg0);
 }
 
 extern u8 D_800B5558[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114988(StgRec *arg0) {
     SVECTOR dir;
     s32 pad[4]; /* unused frame space: the original's VECTOR sits 0x10 bytes above the SVECTOR */
@@ -239,6 +243,9 @@ void func_80114988(StgRec *arg0) {
     ApplyMatrix(&arg0->f160, &dir, &sp28);
     VectorNormalS(&sp28, (SVECTOR *)((u8 *)arg0 + 0x44)); /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114988);
+#endif
 
 void func_80114AE8(StgRec *arg0) {
     arg0->f08++;
@@ -305,6 +312,8 @@ void func_80114CFC(StgRec *r) {
     func_80114F48(r);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114DC4(StgRec *arg0) {
     StgSaved06 *base = &arg0->f2C8;
     s32 temp_v0;
@@ -327,6 +336,9 @@ void func_80114DC4(StgRec *arg0) {
     func_80032538(arg0);
     func_800334C4((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114DC4);
+#endif
 
 void func_80114EE4(StgRec *h) {
     u8 *arg0 = (u8 *)h;
@@ -342,10 +354,15 @@ s32 func_80114F10(StgRec *arg0) {
     return 1;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer into a field (devicelint D8; the callee touches the 8 bytes f08/f0C, which no field names: &f2C8.f08 is a 4-byte object, extentlint); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
 void func_80114F48(StgRec *arg0) {
     func_800341BC((u8 *)&arg0->f180[4], 0x20, 0, 0xA000, arg0->f01, (u8 *)&arg0->f2C8 + 8 /* PS1-layout */, 0x64000010, 0, 0);
     arg0->f2C8.f08 = 0;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114F48);
+#endif
 
 void func_80114FA8(StgRec *arg0, s32 arg1) {
     StgRec *c = (StgRec *)func_80031518();
@@ -448,7 +465,25 @@ void func_801152B0(StgRec *arg0) {
     func_80032488((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115330);
+/* Sets a stage object to the position words f1C and f24 of the record D_800C4C6C[0] points at, toggles its flag f0F (bit 0)
+ * and moves f1C by -0x80000 when the bit is now set, +0x80000 when clear (so the object alternates on either side of that
+ * position, 8 units in the 16.16 position word), then calls func_80030150 with the words at +0x1C and the halfwords at +0x14
+ * and finishes with func_80032488(obj). Argument: obj, the stage object record. No return value. What the record at
+ * D_800C4C6C[0] is and what the two callees do is not read here, so the name stays func_. */
+void func_80115330(StgRec *obj) {
+    StgRec *src = PS1_P(StgRec, D_800C4C6C[0]);
+
+    obj->f1C = src->f1C;
+    obj->f24 = src->f24;
+    obj->f0F = obj->f0F ^ 1; /* f0F is read again by the test below: caching it in a local is 16 differing lines, size 128 -> 132 B (formlint) */
+    if (obj->f0F & 1) {
+        obj->f1C = obj->f1C + 0xFFF80000;
+    } else {
+        obj->f1C = obj->f1C + 0x80000;
+    }
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
+    func_80032488((u8 *)obj);
+}
 
 void func_801153B0(StgRec *r) {
     u8 step; /* narrow: widening it to u32/s32 changes 8 lines and shrinks the function from 308 to 300 bytes */
@@ -564,7 +599,8 @@ void func_8011569C(StgRec *r) {
     func_80030150((s32 *)&o->fix, (s16 *)&o->pos);
 }
 
-void func_80115764(StgFx *arg0) {
+void func_80115764(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80125568[arg0->f3])(arg0);
 }
 
@@ -799,6 +835,8 @@ void func_80115EE0(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the sub-record address `h + 0x4E0` is taken before the dispatcher call and held across it and the optional func_80032488 call, only to land in a saved register (D7). Formed at its final use the function is 108 B against 116 B (`addiu a1,a0,0x4e0` in the delay slot, no s1), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st17 func_8010787C). */
 void func_80115F34(ObjHdr *h) {
     u8 *temp_s1;
 
@@ -809,6 +847,9 @@ void func_80115F34(ObjHdr *h) {
     }
     func_80116AD4((StgRec *)h, temp_s1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);
+#endif
 
 void func_80115FA8(StgRec *arg0) {
     arg0->f54 = 0;

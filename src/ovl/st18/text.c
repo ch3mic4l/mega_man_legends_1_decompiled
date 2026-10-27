@@ -114,7 +114,7 @@ extern s8 D_800C1B62[];
 extern u32 D_801020E8[];
 extern u8 D_800989F8[];
 void func_801001E8(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_801020E8[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_801020E8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_8010023C(StgRec *arg0) {
@@ -147,7 +147,51 @@ void func_80100298(StgRec *arg0) {
     func_801004C8(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100318);
+/* Step of a rising stage object: in state 0 counts f0D up (state 1 at 0x10), turns f38.z by 128 and places f2C/f34 at the
+ * parent's (f28) x/z plus (0, 0, f40 + 8000 * sin(f0D * 64)) turned by the heading f38.w; in state 1 counts f0D up (f08 + 1 at
+ * 0x20); in both states lowers f30 by 2621440 (40 units of 16.16) through a double, as the original does. */
+void func_80100318(StgRec *arg0) {
+    s32 rot[8]; /* a MATRIX written as words: identity, translation 0 */
+    VECTOR v;
+    VECTOR out;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->f0D++;
+        if (arg0->f0D == 0x10) {
+            arg0->state++;
+        }
+        arg0->f38.z = (s32)((double)arg0->f38.z + 128.0);
+        v.vz = arg0->f40 + rsin((u32)(s32)arg0->f0D << 6) * 8000;
+        v.vx = v.vy = 0; /* one chained assignment: vy is stored before vx, as in the original (v.vx = 0; v.vy = 0; changes 4 words) */
+        /* the first word goes through a u32 view: the original orders it as a plain (non-array) store after the f38.w load;
+         * a plain rot[0] = 0x1000 changes 12 lines */
+        *(u32 *)&rot[0] = 0x1000;
+        rot[1] = 0;
+        rot[2] = 0x1000;
+        rot[3] = 0;
+        rot[4] = 0x1000;
+        rot[5] = 0;
+        rot[6] = 0;
+        rot[7] = 0;
+        RotMatrixY(arg0->f38.w, (MATRIX *)rot);
+        ApplyMatrixLV((MATRIX *)rot, &v, &out);
+        /* f28 is read again for each line (the original loads it twice): one cached parent changes 9 lines, 432 -> 428 bytes */
+        arg0->f2C = out.vx + ((u32)(s32)PS1_P(StgFx, arg0->f28)->f1C << 16);
+        arg0->f34 = out.vz + ((u32)(s32)PS1_P(StgFx, arg0->f28)->f20 << 16);
+        /* the f30 step is written in each case (cc1 merges the tails): one shared step after the switch changes 6 lines and
+         * shrinks the function from 432 to 428 bytes */
+        arg0->f30 = (s32)((double)(s32)arg0->f30 - 2621440.0);
+        break;
+    case 1:
+        arg0->f0D++;
+        if (arg0->f0D == 0x20) {
+            arg0->f08++;
+        }
+        arg0->f30 = (s32)((double)(s32)arg0->f30 - 2621440.0);
+        break;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801004C8);
 
@@ -208,7 +252,28 @@ void func_801006C0(ObjHdr *h) {
     var_v0(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_8010072C);
+/* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
+ * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is param (meaning unknown).
+ * Arguments: pointer to an x/y/z halfword triple, a parameter, a variant byte. Returns the new record or NULL. */
+StgFx *func_8010072C(u16 *pos, s16 param, s8 variant) {
+    u32 pos_z;
+    StgFx *fx = (StgFx *)func_80031618();
+
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0xE;
+        fx->f1C = pos[0];
+        fx->f1E = pos[1];
+        pos_z = pos[2]; /* read early: the target loads it after the f1E store */
+        fx->f0C = 0;
+        fx->f3 = variant;
+        fx->f06 |= 0x20;
+        *(s16 *)&fx->f28 = param; /* PS1-layout: the low halfword */
+        fx->f20 = pos_z;
+        return fx;
+    }
+    return NULL;
+}
 
 void func_801007C0(StgRec *arg0) {
     D_801078B8 = 0;
@@ -593,7 +658,17 @@ void func_801014FC(StgRec *arg0) {
     func_801013D4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101644);
+extern u8 D_80102688[], D_801026DC[];
+
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_801078DC and D_801078E0) at their first entries and steps to the next state (f08). */
+void func_80101644(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    D_801078DC = PS1_A(D_80102688);
+    D_801078E0 = PS1_A(D_801026DC);
+    rec->f08++;
+}
 
 void func_801016B8(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -749,6 +824,11 @@ void func_80101C08(ObjHdr *obj) {
     MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)sp10);
 }
 
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+extern s32 D_801027F4[];
+
+void func_800319F4(u8 *);
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */

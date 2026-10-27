@@ -236,7 +236,37 @@ void func_80118440(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118560);
+/* An init step of a stage object (st1a): sets the record's flags, pose and the two colour words (f158, f15C/f15E), clears f78, sets
+ * fAD to 0xFF and the first two halfwords of the init block to 0, runs the two init calls func_801190C4 / func_801190EC on the
+ * block, then splits on f03: 0 gives colour 0x421, fAC 1, init byte 0x12 = 0 and state f08 = 1; otherwise colour 0x4210, fAC 0,
+ * byte 0x12 = 1 and f08 = 2. Ends with f09, state and f0B cleared. rec: the object; scene: unused (the scene record); init: its
+ * 0x14-byte init block. What the init block holds is not known, so the name stays. */
+void func_80118560(StgRec *rec, void *scene, void *block) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E */
+    rec->f78 = 0;
+    rec->fAD = 0xFF;
+    *(s16 *)((u8 *)block + 0x0) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)block + 0x2) = 0; /* PS1-layout */
+    func_801190C4(rec, block, 0);
+    func_801190EC(rec, block, 0);
+    if (rec->f03 == 0) {
+        rec->f15E = 0x421;
+        rec->fAC = 1;
+        *((u8 *)block + 0x12) = 0; /* PS1-layout */
+        rec->f08 = 1;
+    } else {
+        rec->f15E = 0x4210;
+        rec->fAC = 0;
+        *((u8 *)block + 0x12) = 1; /* PS1-layout */
+        rec->f08 = 2;
+    }
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+}
 
 typedef struct {
     u16 f00;        /* 0x00 */
@@ -619,7 +649,38 @@ void func_80119114(StgRec *arg0, void *cursors) {
     arg1->prev2 = arg1->cur2;
 }
 
+extern u32 D_80132DA0[];
+extern s16 D_800B521E;
+
+/* Per-frame handler of a foe-type stage object (table caller not visible in C): runs the
+ * state handler D_80132DA0[f08], then while the halfword at +0x4BA is below 2 toggles
+ * flag 0x200 of the +0x440 sub-record's flags: set if D_800B521E <= 0 (and, when no
+ * 0x10200 flag is set yet, also sets +0x4BA = 2, +0x4B8 = 0x3C and plays sound
+ * 0x1E9 at pos), cleared otherwise. Always clears the sub-record word at +0x18. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 8 B shorter and 12 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
+void func_8011925C(ObjHdr *h) {
+    u8 *sub; /* PS1-layout: the sub-record at 0x440, and halfwords at 0x4B8 / 0x4BA */
+
+    PS1_FN(StgFn, D_80132DA0[((StgRec *)h)->f08])((StgRec *)h);
+    sub = (u8 *)h + 0x440; /* PS1-layout */
+    if (*(s16 *)((u8 *)h + 0x4BA) < 2) { /* PS1-layout */
+        if (D_800B521E <= 0) {
+            if (!(*(u32 *)((u8 *)h + 0x440) & 0x10200)) { /* PS1-layout */
+                *(s16 *)((u8 *)h + 0x4BA) = 2; /* PS1-layout */
+                *(s16 *)((u8 *)h + 0x4B8) = 0x3C; /* PS1-layout */
+                func_8001A050(0x1E9, &((StgMove *)h)->pos);
+            }
+            ((StgRec *)h)->f440 |= 0x200;
+        } else {
+            ((StgRec *)h)->f440 &= 0xFDFF;
+        }
+    }
+    *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011925C);
+#endif
 
 extern s32 D_80139738[5];
 
@@ -670,6 +731,8 @@ PS1_LAYOUT(StgFoeEff, 0xE);
 
 void func_80119714(StgRec *arg0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit ae389b996 is the equivalence proof (no functest). */
 void func_80119320(StgRec *arg0) {
     StgFoeInit *s = (StgFoeInit *)((u8 *)arg0 + 0x440); /* PS1-layout */
     u8 *e;
@@ -774,7 +837,12 @@ void func_80119320(StgRec *arg0) {
     Hud_row_take((u8 *)arg0, 0, 0, 0x81, 0x805058);
     func_80119714(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a62e26494 is the equivalence proof (no functest). */
 void func_80119714(StgRec *arg0) {
     StgFoeSub *s = (StgFoeSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
     u16 br;
@@ -874,8 +942,12 @@ void func_80119714(StgRec *arg0) {
                       (u8 *)s + 0x18 /* PS1-layout: the object's record */, D_80132DF0[s->f52] | s->f08, 0, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119714);
+#endif
 
-void func_80119AF8(u8 *arg0) {
+void func_80119AF8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8003187C(arg0);
 }
 
@@ -1029,7 +1101,7 @@ void func_80119CA0(StgRec *arg0) {
         break;
     case 3:
         arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 8)) & 0xFFF;
-        y = ((PL_WORK *)D_800B51B0)->f3AA + t->f50 - arg0->pos.y; /* the Player_work cast stays inline on purpose: a PL_WORK *pl local takes a saved register (s3) and grows the frame by 8 bytes, as in func_8011A488 */
+        y = ((PL_WORK *)D_800B51B0)->f3AA + t->f50 - arg0->pos.y; /* the Player_work cast is inline at each use, as in func_8011A488 (a PL_WORK *pl local grows the frame by 8 bytes) */
         arg0->f4E = y;
         func_8002FEA4((u8 *)arg0, arg0->f4C, (D_800BBCF8[t->f04] * 0x400 >> 16) + y, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
         if (arg0->f4C < 0x600) {
@@ -1735,6 +1807,8 @@ void func_8011B4B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011BC80(void) {
     StgRec *temp_v0;
     s32 temp_v1;
@@ -1757,6 +1831,9 @@ s32 func_8011BC80(void) {
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BC80);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BD08);
 
@@ -1764,6 +1841,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011C260(StgRec *arg0) {
     StgHitSub *s;
     u32 w;
@@ -1845,6 +1924,9 @@ s32 func_8011C260(StgRec *arg0) {
     }
     return 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C260);
+#endif
 
 void func_8011C5C4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;

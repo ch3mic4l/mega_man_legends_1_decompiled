@@ -14,7 +14,54 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011335C", func_8011335C);
+s32 func_80113548(StgRec *);
+
+/* State handler (f08) of a scripted actor, the twin of func_8010EE38 and sibling of func_8010CAD8: 0 sets the record up (func_801134B8), 1 waits for func_80113548, 2 turns the actor
+ * toward the player and, when the turn is done and the window is idle, asks for window 0x13 and sets fAC to 8, 3 waits for the window to close and restores the
+ * camera, 4 gives the player back (bit 0x80 of fBD cleared, flag 2 set) and returns to state 1. Every state ends with func_80051B68(actor, 1, -1, 0). */
+void func_8011335C(StgRec *actor) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    switch (actor->f08) {
+    case 0:
+        func_801134B8(actor);
+        actor->f08 = actor->f08 + 1;
+        break;
+    case 1:
+        if (func_80113548(actor) != 0) {
+            actor->f08 = actor->f08 + 1;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
+        actor->f56 = (actor->f56 + turn) & 0xFFF;
+        if (((u32)turn << 0x10) == 0) {
+            if (func_8003A13C() == 0) {
+                func_80053A08(0, 0x13);
+                actor->fAC = 8;
+                actor->f08 = actor->f08 + 1;
+            }
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            Camera_move_end_scene_restore();
+            actor->f08 = actor->f08 + 1;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD = pl->fBD & 0x7F;
+            pl->f00 |= 2;
+            actor->f08 = 1;
+        }
+        break;
+    }
+    func_80051B68((u8 *)actor, 1, -1, 0U);
+}
+
+extern s32 D_8012BA40[4];
 
 void func_801134B8(StgRec *arg0) {
     s16 temp_v0;
@@ -271,7 +318,8 @@ void func_80113CF4(ObjHdr *obj) {
 }
 
 void func_80113DE4(StgRec *arg0) {
-    s16 h;
+    s32 h;
+    /* unused frame slot shared with the sibling functions func_801141EC, func_8011D2B4, func_8011D720 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
 
     arg0->f64 = 0x80;

@@ -5,6 +5,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgcount.h"
 #include "psyq/libc.h"
 #include "scene.h"
 #include "memmap.h"
@@ -41,7 +42,7 @@ void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 func_8001DA58(u32 arg0);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 void func_80100578(void);
@@ -106,7 +107,7 @@ extern s16 D_80098A72;
 void func_80102328(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern u8 D_800B526D;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
@@ -123,8 +124,8 @@ void func_801023A4(StgRec *arg0);
 extern u32 D_8011330C[];
 void func_80102B58(StgRec *arg0);
 extern u32 D_80113874[];
-void func_80102B94(StgRec *arg0);
-void func_80102F4C(u8 *arg0);
+void func_80102B94(ObjHdr *arg0);
+void func_80102F4C(StgRec *arg0);
 extern u32 D_801138A4[];
 void func_80102F6C(StgRec *arg0);
 extern u8 D_801138B4[][16];
@@ -144,7 +145,7 @@ extern u8 D_80113980[];
 void func_801031A4(StgRec *arg0);
 u8 func_801054FC(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
-void func_801033EC(u8 *arg0);
+void func_801033EC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80103414(StgRec *arg0);
 void func_80103490(StgRec *arg0);
@@ -159,13 +160,13 @@ void func_80103838(StgRec *arg0);
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
 void func_8010386C(StgRec *arg0);
-void func_80103CDC(u8 *arg0);
+void func_80103CDC(StgRec *arg0);
 void func_80103D04(StgRec *arg0);
 void func_80103DAC(StgRec *arg0);
 extern u32 D_801139EC[];
 void func_80103E38(StgRec *arg0);
 void func_80103E74(StgRec *arg0);
-void func_80104298(u8 *arg0);
+void func_80104298(StgRec *arg0);
 void func_801042C0(StgRec *arg0);
 void func_80104368(StgRec *arg0);
 void func_801043CC(StgRec *arg0);
@@ -268,23 +269,23 @@ void func_8010859C(ObjHdr *h);
 void func_801088EC(StgRec *arg0);
 void func_80108EF0(StgRec *arg0);
 extern u32 D_80113FC4[];
-void func_80109710(StgRec *arg0);
+void func_80109710(ObjHdr *arg0);
 void func_8010A418(StgRec *, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80113FD4[];
 void func_801099DC(StgRec *arg0);
-void func_80109B1C(u8 *arg0);
-void func_80109B3C(void);
+void func_80109B1C(StgRec *arg0);
+void func_80109B3C(StgRec *arg0);
 extern u8 D_80113FEC[];
 void func_8010A7E4(StgRec *arg0, u32 arg1);
 void func_8010A8E8(StgRec *h, u32 arg1);
 void func_8010A8F0(StgRec *h, u32 arg1);
 extern u32 D_80113FF8[];
-void func_8010A910(StgFx *arg0);
+void func_8010A910(ObjHdr *arg0);
 void func_8010AD74(StgRec *arg0);
 extern u32 D_80114024[];
 void func_8010B888(StgFx *arg0);
-void func_8010BC9C(u8 *arg0);
+void func_8010BC9C(StgRec *arg0);
 void func_8010BD3C(StgRec *arg0);
 extern u32 D_801140C0[];
 void func_8010C37C(ObjHdr *h);
@@ -293,16 +294,16 @@ extern u32 D_801140F4[];
 typedef void StgObjFn(StgRec *, u8 *);
 void func_8010CB24(ObjHdr *h);
 extern u32 D_801140FC[];
-void func_8010CB78(StgRec *arg0);
-void func_8010D190(void);
-void func_8010D198(void);
+void func_8010CB78(ObjHdr *arg0);
+void func_8010D190(StgRec *arg0);
+void func_8010D198(StgRec *arg0);
 extern u32 D_80114128[];
 void func_8010D1A0(ObjHdr *h);
 extern u32 D_80114134[];
 void func_8010D474(StgRec *arg0);
 void func_8010DFE8(u8 arg0, u8 arg1);
 extern u32 D_80114160[];
-void func_8010E028(StgRec *arg0);
+void func_8010E028(ObjHdr *arg0);
 extern u32 D_8011416C[];
 void func_8010E114(StgRec *arg0);
 void func_80031A4C(u8 *);
@@ -313,23 +314,18 @@ extern u32 D_801141A0[];
 void func_8010EB70(ObjHdr *h);
 void func_8010EF00(StgRec *arg0);
 extern u32 D_80114214[];
-void func_8010EFE8(StgRec *arg0);
-typedef struct {
-    s16 count;  /* 0x00 */
-    s16 pad2;   /* 0x02 */
-    u32 pad4;   /* 0x04 */
-} St08Cnt;
-extern St08Cnt D_801141BC[];
+void func_8010EFE8(ObjHdr *arg0);
+extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
 void func_8010F274(StgRec *arg0);
-void func_8010F324(void);
+void func_8010F324(StgRec *arg0);
 void func_8010FD94(StgRec *);
 extern u8 D_8009CF88[];
 extern u8 D_80118588[];
 void func_8010FCD0(StgRec *arg0);
 void func_8010FFB0(StgFx *h);
 extern u32 D_80114224[];
-void func_80110084(StgFx *arg0);
+void func_80110084(ObjHdr *arg0);
 void func_8001A008(u16, s32, s32);
 void func_8001D854(u8);
 void func_801100C0();
@@ -493,11 +489,51 @@ void func_801105AC(StgRec *obj) {
     func_8005C230(*(u32 *)((u8 *)obj + 0x48)); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", func_80110A54);
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+
+/*
+ * Step handler (`obj->f09` is the step) of a stage-8 cut: step 0 puts up message 0x15; step 1 waits for the D_80098A58 bit 0x08000000
+ * to clear, then fills the camera request block at D_800C3560..D_800C3571 (state 1, position (-0xBE, -0x41, 0x296), yaw 0x800,
+ * mode 2); step 2 waits for that request to reach state 2, then advances it, calls func_80042314 on the player, sets D_800AD146 to
+ * 0x7F and hands the object to func_80031A4C.
+ */
+void func_80110A54(StgRec *obj) {
+    switch (obj->f09) {
+    case 0:
+        func_80053A08(0, 0x15);
+        obj->f09 = obj->f09 + 1;
+        break;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            D_800C356C = 1;
+            D_800C356E = 8;
+            D_800C356F = 2; /* stored in the order of the other request fillers (356C, 356E, 356F, then the position): written after D_800C356A, the li v1,2 lands later than in the original (3 differing lines) */
+            D_800C3560 = -0xBE;
+            D_800C3562 = -0x41;
+            D_800C3564 = 0x296;
+            D_800C356A = 0x800;
+            D_800C356D = 0;
+            D_800C3571 = 0xA;
+            D_800C3570 = 2;
+            obj->f09 = obj->f09 + 1;
+        }
+        break;
+    case 2:
+        if (D_800C356C == 2) {
+            D_800C356C++;
+            func_80042314((u8 *)(PL_WORK *)D_800B51B0);
+            D_800AD146 = 0x7F;
+            func_80031A4C((u8 *)obj);
+        }
+        break;
+    }
+}
 
 extern u32 D_80114394[];
 
-void func_80110BA0(StgRec *arg0) {
+void func_80110BA0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80114394[arg0->f08])(arg0);
 }
 
@@ -536,6 +572,7 @@ PS1_LAYOUT(St08Rec, 0x50);
 
 void func_80110C28(StgRec *arg0) {
     St08Rec *o = (St08Rec *)arg0;
+    /* unused frame slot shared with the sibling functions func_8010E064, func_8010EC30 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
     o->f00 |= 6;
@@ -817,7 +854,8 @@ void func_8011154C(StgRec *arg0) {
 
 extern u32 D_8011833C[];
 
-void func_80111608(StgRec *arg0) {
+void func_80111608(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011833C[arg0->f08])(arg0);
 }
 
@@ -868,7 +906,10 @@ extern u16 D_8011829C[];
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
  * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with the colour built by two stores to one halfword (red and green with bit 15, then blue ORed in) where the original makes one sh: an intermediate store, a device the shared-frame-slot ruling does not excuse (devsweep2 r2 review P2; the one-store forms tried leave 19-23 lines differing); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 234147bea is the equivalence proof (no functest). */
 void Stg_anim_palette_step(StgRec *rec) {
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st0b:Stg_anim_palette_step, st0d:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* the original keeps 16 unused bytes of frame */
     s32 i;
     s32 first_word;
@@ -896,6 +937,9 @@ void Stg_anim_palette_step(StgRec *rec) {
         func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801105AC", Stg_anim_palette_step);
+#endif
 
 s32 func_8011193C(StgAnim *a) {
     StgAnimCmd *c;
@@ -923,7 +967,8 @@ s32 func_8011193C(StgAnim *a) {
 
 extern u32 D_8011847C[];
 
-void func_801119F0(StgRec *arg0) {
+void func_801119F0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011847C[arg0->f08])(arg0);
 }
 
@@ -973,7 +1018,7 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_80111B08(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
-    s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B) */
+    s16 i; /* s16: as s32 the loop differs in 53 lines (540 -> 500 B); asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
     u8 *slot;
     u8 next; /* u8: as u32 or s32, 21 differing lines (540 -> 536 B) */
 
@@ -1000,7 +1045,8 @@ void func_80111B08(StgRec *arg0) {
 
 extern u32 D_80118508[];
 
-void func_80111D24(StgRec *arg0) {
+void func_80111D24(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80118508[arg0->f08])(arg0);
 }
 
@@ -1052,7 +1098,7 @@ extern u8 D_80118503[];
 void Stg_tile_anim_step(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
-    s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B) */
+    s16 i;    /* s16: as s32 the loop differs in 49 lines (512 -> 472 B); asm: `sll v0,s3,16; sra s2,v0,16` narrows the counter (s3/s2) that an addiu steps */
     u8 *slot;
     u8 next;  /* u8: as u32 or s32, 22 differing lines (512 -> 508 B) */
     u32 frame16;

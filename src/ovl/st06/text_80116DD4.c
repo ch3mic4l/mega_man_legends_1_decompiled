@@ -16,7 +16,94 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80116DD4", func_80116DD4);
+/* State step of the record (D_8012587C handler 1): bobs the height on the sine table, then moves it by the speed at +0x46 and settles at -0x4B0, each
+ * phase advancing when the scene timer (scene +0x10) reaches its value in the scene phase (scene +0x09); arg2 is the counter block at +0x440. */
+void func_80116DD4(StgRec *arg0, u8 *arg1, u8 *arg2) {
+    StgRec *scene = (StgRec *)arg1;
+    StgTabRec *t = (StgTabRec *)arg2;
+    s32 bob;
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->fAD = 0xFF;
+        if (scene->f09 == 0 && scene->f10 == 0x5B) {
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        /* the sine entry goes through a word local, narrowed again at the shift: the plain s16 expression gives lhu + sll/sra (20 differing lines, 828 B
+         * instead of 824), an s16 or u16 local or a plain `bob >> 8` 19 lines */
+        bob = D_800BBCF8[t->f00 & 0x3F];
+        arg0->pos.y = t->f02 + ((s16)bob >> 8);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        t->f00++;
+        if (scene->f09 == 1 && scene->f10 == 0x3C) {
+            arg0->f46 = 4;
+            t->f00 = 0;
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        arg0->pos.y -= arg0->f46;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        if (t->f00 < 6) {
+            arg0->f46 += 2;
+        } else if (t->f00 >= 0x55) {
+            arg0->f46 -= 2;
+        }
+        t->f00++;
+        if (scene->f10 == 0x78) {
+            t->f00 = 0;
+            arg0->f09++;
+        }
+        break;
+    case 3:
+        if (scene->f10 == 0x96) {
+            t->f00 = 0;
+            arg0->f44 = 8;
+            arg0->f09++;
+        }
+        break;
+    case 4:
+        if (scene->f09 == 1 && scene->f10 > 0) {
+            func_8002FEA4((u8 *)arg0, (s16)((u32)arg0->f44 << 4), 0, 0);
+            if (t->f00 < 10) {
+                arg0->f44 += 2;
+            }
+            t->f00++;
+        } else if (scene->f09 == 2 && scene->f10 == 1) {
+            t->f00 = 0;
+            arg0->f09++;
+        }
+        break;
+    case 5:
+        if (scene->f09 == 2) {
+            if (scene->f10 > 0 && scene->f10 <= 20) {
+                func_8002FEA4((u8 *)arg0, 0x280, 0, 0);
+                arg0->pos.y -= 0x20;
+            } else {
+                func_8002FEA4((u8 *)arg0, 0x380, 0, 0);
+                arg0->pos.y = -0x8C0;
+            }
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        } else if (scene->f09 == 3 && scene->f10 == 1) {
+            arg0->f46 = 0x10;
+            arg0->f09++;
+        }
+        break;
+    case 6:
+        arg0->pos.y += arg0->f46;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        if (arg0->f46 >= 9) {
+            arg0->f46 -= 4;
+        }
+        if (arg0->pos.y >= -0x4B0) {
+            arg0->pos.y = -0x4B0;
+            arg0->f09++;
+        }
+        break;
+    }
+}
 
 extern u32 D_80125884[];
 

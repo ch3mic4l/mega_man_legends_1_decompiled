@@ -106,7 +106,7 @@ extern s8 D_800C1B62[];
 extern u32 D_80102778[];
 extern u8 D_800989F8[];
 void func_80100210(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80102778[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_80102778[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_8001DDE4(s32 arg0);
@@ -150,6 +150,8 @@ void func_8010031C(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a bit constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801003A0(StgRec *arg0) {
     s32 bit = 2; /* the bit lives in a variable: a literal ~2 compiles to andi 0xFD instead of the original's and with a register holding -3 */
     StgRec *obj;
@@ -182,6 +184,9 @@ void func_801003A0(StgRec *arg0) {
         obj->state = 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801003A0);
+#endif
 
 void func_801004A0(StgRec *arg0) {
     StgRec *temp_v0;
@@ -591,7 +596,17 @@ void func_80100EA8(StgRec *rec) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80100FF0);
+extern u8 D_80102C54[], D_80102C8C[];
+
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the two flag words at +0x158 and +0x15C, points the stage's two schedule cursors (D_80108504 and D_80108508) at their first entries and steps to the next state (f08). */
+void func_80100FF0(StgRec *rec) {
+    func_8002F9C4((u8 *)rec, NULL);
+    *(u32 *)((u8 *)rec + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    D_80108504 = PS1_A(D_80102C54);
+    D_80108508 = PS1_A(D_80102C8C);
+    rec->f08++;
+}
 
 void func_80101064(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -886,9 +901,25 @@ void func_80101B64(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, 0x100, 0, 0);
 }
 
-void func_80101B8C(void) {}
+void func_80101B8C(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101B94);
+extern u32 D_80102EB4[];
+
+/* Object-loop handler of an st15 stage object (installed through the object table, called by main via ObjCall): on its first call (f08 == 0) sets the scale words
+ * at +0x158/+0x15C, starts animation 0 and moves on (f08++). Every call then runs the phase handler D_80102EB4[f09], copies the three words at +0x1C to the halfwords at +0x14
+ * (func_80030150) and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
+void func_80101B94(ObjHdr *obj) {
+    if (((StgRec *)obj)->f08 == 0) {
+        func_8002F9C4((u8 *)obj, 0);
+        ((StgRec *)obj)->f158 = 0xC800C8;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x421000C8; /* PS1-layout: a word over f15C and f15E */
+        func_800322A8((u8 *)obj, 0, 0);
+        ((StgRec *)obj)->f08++;
+    }
+    PS1_FN(StgFn, D_80102EB4[((StgRec *)obj)->f09])((StgRec *)obj);
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
+    func_80032488(obj);
+}
 
 void func_80101C40(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, (u8 *)0);
@@ -934,6 +965,8 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a80697a6f is the equivalence proof (no functest). */
 void func_80101DF8(StgRec *arg0) {
     s32 i;
     s32 c;
@@ -950,6 +983,9 @@ void func_80101DF8(StgRec *arg0) {
     arg0->f180[3].pad |= 0x8000;
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
+#endif
 
 void func_80101E80(StgRec *arg0) {
     u8 t;
@@ -1006,7 +1042,8 @@ void func_80101FA4(ObjHdr *h) {
 
 extern u32 D_8010318C[];
 
-void func_80102080(StgRec *arg0) {
+void func_80102080(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010318C[arg0->f08])(arg0);
 }
 
@@ -1055,6 +1092,7 @@ void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_801030E8[k];
     s32 count = D_801030EA[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;

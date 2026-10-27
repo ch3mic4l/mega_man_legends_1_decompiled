@@ -8,6 +8,7 @@
 #include "ovl/stgrect.h"
 
 s32 func_8003648C(void *, u8 *);
+s32 func_80053A08(s32 slot, s32 entry);
 
 void func_80109E1C(StgRec *arg0);
 
@@ -92,7 +93,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
 void func_801003F4(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80114FB8[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_80114FB8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 extern s16 D_800C1CA4[];
@@ -141,9 +142,77 @@ void func_80100514(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100580);
+extern u8 D_80114FF8[];
+extern u8 D_80115064[];
+extern u8 D_8011506C[];
+extern u8 D_80115074[];
+s32 func_801006DC(u8 *);
+u8 *func_8001EAE8(u8 *rec);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801006DC);
+/* Scene-script handler (state in f04): 0 starts the record func_8001EAE8 makes from D_80115074 unless scene flag 0x50 is set (then done, state 0xFF);
+ * 1 waits for flag 0x27 and starts scene 0x25; 2 waits for func_801006DC(D_80114FF8), sets flag 0x41, starts scene 0x28 and applies the table D_80115064;
+ * 3 waits for flag 0x50, opens window 4/0x10, applies D_8011506C and finishes. Scene flag 0x7B0 leaves to scene 0 at any time. The explicit 0xFF case
+ * (done, nothing to do) is what gives cc1 the original's compare tree: without it the pivot is 1 instead of 2 (8 differing lines, score 540). */
+void func_80100580(StgRec *ctl) {
+    if (func_8001DA58(0x7B0) != 0) {
+        func_8001DDE4(0);
+        return;
+    }
+    switch (ctl->f04) {
+    case 0:
+        if (func_8001DA58(0x50) == 0) {
+            func_8001EAE8(D_80115074);
+            ctl->f04 += 1;
+        } else {
+            ctl->f04 = 0xFF;
+        }
+        break;
+    case 1:
+        if (func_8001DA58(0x27) != 0) {
+            func_8001DDE4(0x25);
+            ctl->f04 += 1;
+        }
+        break;
+    case 2:
+        if (func_801006DC(D_80114FF8) != 0) {
+            func_8001DA8C(0x41);
+            func_8001DDE4(0x28);
+            func_8001E4C4(D_80114FFC, D_80115064);
+            ctl->f04 += 1;
+        }
+        break;
+    case 3:
+        if (func_8001DA58(0x50) != 0) {
+            func_80053A08(4, 0x10);
+            func_8001E4C4(D_80114FFC, D_8011506C);
+            ctl->f04 = 0xFF;
+        }
+        break;
+    case 0xFF:
+        break;
+    }
+}
+
+/* A position halfword seen as a 512-unit cell index (the top 7 bits, signed) over the offset inside the cell (PS1-layout: the original
+ * reads it as this signed bitfield, lhu then sll 16 / sra 25). */
+typedef struct {
+    s16 sub : 9;
+    s16 cell : 7;
+} StgCellCoord;
+PS1_LAYOUT(StgCellCoord, 2);
+
+/* Is the player inside the box of cells (bytes x, z as signed origin, then width and depth) that box points to? */
+s32 func_801006DC(u8 *box) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgCellCoord *px = (StgCellCoord *)((u8 *)pl + 0x14); /* PS1-layout: pl->pos.x */
+    StgCellCoord *pz = (StgCellCoord *)((u8 *)pl + 0x18); /* PS1-layout: pl->pos.z */
+
+    /* PS1-layout: box is a 4-byte record: s8 x, s8 z (the origin cell), u8 width, u8 depth */
+    if ((u16)(px->cell - (s8)box[0]) < box[2] && (u16)(pz->cell - (s8)box[1]) < box[3]) {
+        return 1;
+    }
+    return 0;
+}
 
 extern u32 D_80115088[];
 
@@ -158,7 +227,6 @@ void func_8001D854(u8);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *rec);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F1DC(void);

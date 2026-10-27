@@ -68,8 +68,8 @@ void func_80100E60(StgHdlRec *arg0);
 void func_80101178(StgHdlRec *arg0);
 void func_80101794(u8 *arg0);
 extern u32 D_80114424[];
-void func_80102338(StgRec *arg0);
-void func_801026F0(u8 *arg0);
+void func_80102338(ObjHdr *arg0);
+void func_801026F0(StgRec *arg0);
 extern u32 D_80114454[];
 void func_80102710(StgRec *arg0);
 extern u8 D_80114464[][16];
@@ -89,7 +89,7 @@ extern u8 D_80114530[];
 void func_80102948(StgRec *arg0);
 u8 func_80104CA0(StgRec *, s32, s32);
 void func_80102AAC(StgRec *arg0);
-void func_80102B90(u8 *arg0);
+void func_80102B90(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80102BB8(StgRec *arg0);
 void func_80102C34(StgRec *arg0);
@@ -104,13 +104,13 @@ void func_80102FDC(StgRec *arg0);
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
 void func_80103010(StgRec *arg0);
-void func_80103480(u8 *arg0);
+void func_80103480(StgRec *arg0);
 void func_801034A8(StgRec *arg0);
 void func_80103550(StgRec *arg0);
 extern u32 D_8011459C[];
 void func_801035DC(StgRec *arg0);
 void func_80103618(StgRec *arg0);
-void func_80103A3C(u8 *arg0);
+void func_80103A3C(StgRec *arg0);
 void func_80103A64(StgRec *arg0);
 void func_80103B0C(StgRec *arg0);
 void func_80103B70(StgRec *arg0);
@@ -156,12 +156,12 @@ s32 func_80104C10(u8 arg0);
 extern u8 D_801143A8[];
 s16 func_80104C50(StgRec *arg0, s32 arg1);
 extern u32 D_8011465C[];
-void func_80104D48(StgRec *arg0);
-void func_80105068(u8 *arg0);
+void func_80104D48(ObjHdr *arg0);
+void func_80105068(StgRec *arg0);
 void func_80105C84(u8 *arg0, u8 arg1);
 void func_80105CA4(u8 *arg0, u8 arg1);
 extern u32 D_80114684[];
-void func_80105F44(StgRec *arg0);
+void func_80105F44(ObjHdr *arg0);
 void func_801065FC(u8 *arg0);
 void func_80107B88(u8 *arg0);
 void func_801086DC(StgRec *arg0);
@@ -318,6 +318,8 @@ void func_80108FC4(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109074(StgRec *arg0) {
     s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */
     u32 st = arg0->f09; /* read before the Player_work address so cc1 schedules the load first */
@@ -393,6 +395,9 @@ void func_80109074(StgRec *arg0) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109074);
+#endif
 
 void func_8010924C(StgRec *arg0) {
     arg0->f08 = 1;
@@ -586,22 +591,86 @@ s32 func_801098FC(StgRec *r) {
 
 extern u32 D_8011489C[];
 
-void func_80109A6C(StgRec *arg0) {
+void func_80109A6C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011489C[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109AA8);
+extern u8 D_80114758[];
+extern u8 D_8011474A[];
+extern u8 D_8011474C[];
+extern u8 D_80114748[];
+void func_8002F9C4(u8 *, u8 *);
+extern u8 D_80114768[];
+void func_8010A3C0(StgRec *arg0);
+extern u8 D_80114764[];
+extern u32 D_8011487C[];
+/* The same function as st06's func_8011B5F0 (identical asm: tools/families.py). */
+void func_80109AA8(StgRec *arg0) {
+    SVECTOR sv;
+    VECTOR dir;
+    VECTOR out;
+    s32 tv;
+    s32 m; /* the sign-extended copy of tv, a separate s32 local: an s16 local gets another register */
+    /* unused frame slot shared with the sibling functions st0b:func_8010E8DC, st10:func_80109AA8, st17:func_8010FB1C (in other stage overlays): the same 104 B frame, registers saved at sp+88/92/96/100, unused local area sp+36..39 */
+    s32 pad[8]; /* unused: the original frame is 0x20 bytes larger */
+
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    arg0->f00 |= 6;
+    arg0->f78 = PS1_A(D_80114758) + arg0->f03 * 0x2C;
+    sv.vx = 0;
+    sv.vy = 0;
+    sv.vz = -0x1000;
+    ApplyMatrix((MATRIX *)((u8 *)arg0 + 0x8C) /* PS1-layout */, &sv, &out);
+    VectorNormal(&out, &dir);
+    sv.vx = dir.vx;
+    sv.vy = dir.vy;
+    sv.vz = dir.vz;
+    PS1_RESIDUE(sv.pad); /* the copy below takes all eight bytes: the original leaves the fourth halfword as stack residue */
+    *(SVECTOR *)((u8 *)arg0 + 0xCC) = sv; /* PS1-layout */
+    tv = *(u16 *)(D_8011474A + arg0->f03 * 0x2C);
+    arg0->f6E = tv;
+    m = (s16)tv; /* kept as written: cast `(s16)` removed changes 13 lines (936 -> 932 B) */
+    arg0->f44 = (sv.vx * m) >> 4; /* kept as written: reread `sv.vx` x2 cached in a local changes 21 lines (936 -> 932 B) */
+    arg0->f46 = (sv.vy * m) >> 4; /* kept as written: reread `sv.vy` x2 cached in a local: 26 differing lines */
+    arg0->f48 = (sv.vz * m) >> 4; /* kept as written: reread `sv.vz` x2 cached in a local: 29 differing lines */
+    m = *(s16 *)(D_8011474C + arg0->f03 * 0x2C);
+    arg0->f4C = (sv.vx * m) >> 4;
+    arg0->f4E = (sv.vy * m) >> 4;
+    arg0->f50 = (sv.vz * m) >> 4;
+    arg0->f02 = D_80114748[arg0->f03 * 0x2C];
+    func_8002F9C4((u8 *)arg0, PS1_P(u8, PS1_A(D_80114758) - 0xF + arg0->f03 * 0x2C)); /* PS1-layout: D_80114758 - 0xF is D_80114748 + 1, byte +1 of the 0x2C-byte descriptor rows that start at D_80114748 */
+    *(u16 *)((u8 *)arg0 + 0xAC) = arg0->pos.x; /* PS1-layout */
+    arg0->fAE = arg0->pos.y;
+    arg0->fB0 = arg0->pos.z;
+    arg0->f1C = (u32)(s32)arg0->pos.x << 0x10; /* store order kept for the match (the halfword copies first) */
+    arg0->f02 = 0;
+    arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
+    arg0->f24 = (u32)(s32)arg0->pos.z << 0x10;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    /* each slot is copied from the one before it, not all from arg0->pos: that changes 12 lines */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = arg0->pos; /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    arg0->fB4 = 0x808080;
+    arg0->f08 = arg0->f08 + 1;
+    arg0->f0B = D_80114768[arg0->f03 * 0x2C];
+    func_8010A3C0(arg0);
+    PS1_FN(StgFn, D_8011487C[D_80114764[arg0->f03 * 0x2C]])(arg0);
+}
 
 void func_800318D8(u8 *arg0);
 void func_8010A584(u8 *);
 void func_8010A468(StgRec *);
-void func_8010A3C0(StgRec *arg0);
-extern u8 D_8011474C[];
 extern u8 D_8011474E[];
 extern u8 D_80114750[];
 extern u8 D_80114754[];
 extern u8 D_8011476A[];
-extern u8 D_80114764[];
 extern u8 D_8011476C[];
 extern u32 D_80114884[];
 extern u32 D_8011488C[];
@@ -686,7 +755,7 @@ done:
     PS1_FN(StgFn, D_80114884[D_80114764[proj->f03 * 0x2C]])(proj);
 }
 
-void func_8010A2C8(void) {}
+void func_8010A2C8(StgRec *arg0) {}
 
 void func_8010A2D0(StgRec *arg0) {
     func_8001A050(0x144, &arg0->pos);
@@ -762,7 +831,8 @@ void func_8010A518(void *arg0) {
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010A584);
 
 extern u32 D_801148C0[];
-void func_8010A664(StgRec *arg0) {
+void func_8010A664(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -952,7 +1022,6 @@ void func_8010AC08(ObjHdr *arg0) {
     PS1_FN(StgFnArgs3, D_801148CC[r->f08])(r, temp_a1, temp_a2);
 }
 
-void func_8002F9C4(u8 *, u8 *);
 
 void func_8010ACA4(StgRec *arg0, u32 arg1, u32 arg2) {
     VECTOR sc;
@@ -1269,7 +1338,8 @@ void func_8010B660(StgRec *rec, s32 mode) {
 
 extern u32 D_801148E8[];
 
-void func_8010B760(StgRec *arg0) {
+void func_8010B760(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801148E8[arg0->f08])(arg0);
 }
 
@@ -1369,6 +1439,7 @@ extern u8 D_80114906[16];
 extern u8 D_80114907[16];
 
 void func_8010BAC0(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010BC54 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
     u8 *e;
     s32 cnt;
@@ -1418,6 +1489,7 @@ void func_8010BBE8(StgRec *arg0) {
 
 /* Four byte columns of one 4-byte-stride table, each declared at its own address (the original addresses each separately). */
 void func_8010BC54(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010BAC0 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original frame has these 16 bytes */
     u8 *e;
     s32 cnt;
@@ -1453,9 +1525,9 @@ void func_8010BC54(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-void func_8010BD78(void) {}
+void func_8010BD78(StgRec *arg0) {}
 
-void func_8010BD80(void) {}
+void func_8010BD80(StgRec *arg0) {}
 
 extern u32 D_80114914[];
 
@@ -1500,6 +1572,7 @@ PS1_LAYOUT(St05Orb, 0x50);
 extern u8 D_80114930[];
 void func_80031A4C(u8 *arg0);
 void func_8010BE48(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions func_8010925C, func_8010CF28, func_8010D8FC (in this unit): the same 48 B frame, registers saved at sp+32/36/40/44, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 

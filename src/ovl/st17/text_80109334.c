@@ -31,19 +31,19 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(StgRec *arg0);
+void func_80102FD8(ObjHdr *arg0);
 void func_801052F8(StgRec *arg0);
-void func_8010532C(u8 *arg0);
+void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void func_801054D0(ObjHdr *h);
 extern u32 D_8011B4FC[];
-void func_80105D04(StgRec *arg0);
+void func_80105D04(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
@@ -629,7 +629,8 @@ void func_8010A3A8(void *arg0, void *arg1) {
 
 extern u32 D_8011BCD4[];
 
-void func_8010A4F4(StgRec *arg0) {
+void func_8010A4F4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011BCD4[arg0->f08])(arg0);
 }
 
@@ -1123,6 +1124,8 @@ typedef struct {
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. Its byte identity at commit dc834c6fe is the equivalence proof (no functest). */
 void func_8010B7A4(u8 *a0) {
     StgRec *arg0 = (StgRec *)a0;
     StgCursorFx *c = (StgCursorFx *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
@@ -1166,6 +1169,9 @@ void func_8010B7A4(u8 *a0) {
         slot += 4;
     } while (i < 4);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B7A4);
+#endif
 
 void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2);
 
@@ -1320,7 +1326,8 @@ void func_8010BE04(StgRec *arg0) {
     }
 }
 
-void func_8010BEF0(u8 *arg0) {
+void func_8010BEF0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8010B7A4(arg0);
     func_80032488(arg0);
 }
@@ -1399,7 +1406,7 @@ void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C1C4);
 
 void func_8010C30C(StgRec *arg0, u8 *arg1) {
-    s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size) */
+    s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     s32 off;
 
     i = 0;

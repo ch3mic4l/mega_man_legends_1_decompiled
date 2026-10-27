@@ -63,8 +63,8 @@ void func_80100E60(StgHdlRec *arg0);
 void func_80101178(StgHdlRec *arg0);
 void func_80101794(u8 *arg0);
 extern u32 D_80114424[];
-void func_80102338(StgRec *arg0);
-void func_801026F0(u8 *arg0);
+void func_80102338(ObjHdr *arg0);
+void func_801026F0(StgRec *arg0);
 extern u32 D_80114454[];
 void func_80102710(StgRec *arg0);
 extern u8 D_80114464[][16];
@@ -84,7 +84,7 @@ extern u8 D_80114530[];
 void func_80102948(StgRec *arg0);
 u8 func_80104CA0(StgRec *, s32, s32);
 void func_80102AAC(StgRec *arg0);
-void func_80102B90(u8 *arg0);
+void func_80102B90(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80102BB8(StgRec *arg0);
 void func_80102C34(StgRec *arg0);
@@ -99,13 +99,13 @@ void func_80102FDC(StgRec *arg0);
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
 void func_80103010(StgRec *arg0);
-void func_80103480(u8 *arg0);
+void func_80103480(StgRec *arg0);
 void func_801034A8(StgRec *arg0);
 void func_80103550(StgRec *arg0);
 extern u32 D_8011459C[];
 void func_801035DC(StgRec *arg0);
 void func_80103618(StgRec *arg0);
-void func_80103A3C(u8 *arg0);
+void func_80103A3C(StgRec *arg0);
 void func_80103A64(StgRec *arg0);
 void func_80103B0C(StgRec *arg0);
 void func_80103B70(StgRec *arg0);
@@ -152,8 +152,8 @@ s32 func_80104C10(u8 arg0);
 extern u8 D_801143A8[];
 s16 func_80104C50(StgRec *arg0, s32 arg1);
 extern u32 D_8011465C[];
-void func_80104D48(StgRec *arg0);
-void func_80105068(u8 *arg0);
+void func_80104D48(ObjHdr *arg0);
+void func_80105068(StgRec *arg0);
 void func_801054B8(u8 *);
 void func_80105CA4(u8 *arg0, u8 arg1);
 void func_80105C84(u8 *arg0, u8 arg1);
@@ -432,7 +432,7 @@ s32 func_80105CCC(u8 *h) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;
@@ -489,7 +489,8 @@ void func_80105EE0(StgRec *arg0) {
 }
 
 extern u32 D_80114684[];
-void func_80105F44(StgRec *arg0) {
+void func_80105F44(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -801,6 +802,8 @@ void func_80106BB0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106FF4(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
     s32 ang;
@@ -826,6 +829,9 @@ void func_80106FF4(StgRec *arg0) {
     *(u8 *)&arg0->f336 = 0;
     *((u8 *)arg0 + 0x33B) = 0; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106FF4);
+#endif
 
 
 void func_801070C8(StgRec *arg0) {
@@ -1375,6 +1381,8 @@ extern u16 D_80114740[];
  * D_80114740[f0E], puts the record on the floor at its position (+0x16 from func_80048E6C, with the fixed-point copy at +0x20), keeps the position in +0x36C, sets the
  * word at +0x350 to 0x7FFFFFFF and the handler rows D_80114728 / D_80114734, then starts an animation and the state with it: kind 1 animation 3 state 3, kind 2 animation 2
  * state 7 (and bit 1 of f00 cleared), otherwise animation 1 state 1. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108AC8(StgRec *obj) {
     s16 *tail; /* the pointer to +0x348 is taken early: the scheduling of the +0x350 store and the load of f03 depends on it (permuter) */
     s16 floor_y;
@@ -1432,6 +1440,9 @@ void func_80108AC8(StgRec *obj) {
         return;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108AC8);
+#endif
 
 void func_80108C48(StgRec *arg0) {
     func_80031824((u8 *)arg0);

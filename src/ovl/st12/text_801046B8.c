@@ -35,19 +35,19 @@ void func_801003B8(void);
 void func_80100468(StgRec *arg0);
 void func_801004BC(StgRec *arg0);
 void func_80100878(StgHdlRec *arg0);
-void func_80100A74(void);
-void func_80100A7C(void);
+void func_80100A74(StgHdlRec *arg0);
+void func_80100A7C(StgHdlRec *arg0);
 void func_80100D48(StgHdlRec *arg0);
 void func_80101298(u8 *arg0);
 extern u32 D_80108B68[];
-void func_801012B8(StgRec *arg0);
-void func_801018D0(void);
-void func_801018D8(void);
+void func_801012B8(ObjHdr *arg0);
+void func_801018D0(StgRec *arg0);
+void func_801018D8(StgRec *arg0);
 void func_801018E0(StgRec *arg0);
 void func_801019E4(StgRec *arg0);
 extern u32 D_80109140[];
-void func_80101B08(StgRec *arg0);
-void func_80101EC0(u8 *arg0);
+void func_80101B08(ObjHdr *arg0);
+void func_80101EC0(StgRec *arg0);
 extern u32 D_80109170[];
 void func_80101EE0(StgRec *arg0);
 extern u8 D_80109180[][16];
@@ -67,7 +67,7 @@ extern u8 D_8010924C[];
 void func_80102118(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010227C(StgRec *arg0);
-void func_80102360(u8 *arg0);
+void func_80102360(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80102388(StgRec *arg0);
 void func_80102404(StgRec *arg0);
@@ -82,13 +82,13 @@ void func_801027AC(StgRec *arg0);
 extern u8 D_80109288[][16];
 extern u8 D_80109278[];
 void func_801027E0(StgRec *arg0);
-void func_80102C50(u8 *arg0);
+void func_80102C50(StgRec *arg0);
 void func_80102C78(StgRec *arg0);
 void func_80102D20(StgRec *arg0);
 extern u32 D_801092B8[];
 void func_80102DAC(StgRec *arg0);
 void func_80102DE8(StgRec *arg0);
-void func_8010320C(u8 *arg0);
+void func_8010320C(StgRec *arg0);
 void func_80103234(StgRec *arg0);
 void func_801032DC(StgRec *arg0);
 void func_80103340(StgRec *arg0);
@@ -414,7 +414,7 @@ s32 func_80104DF8(u8 *h) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;
@@ -518,7 +518,7 @@ extern u32 D_80109394[];
  * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler D_80109394[byte +8] on it, calls func_8002C8CC (0xC, 0x200) when
  * the record's flag 2 is set, and then steps the animation (func_80032488) only from the second step on: the first step sets the byte +0xB to 1 instead.
  * The states are not decoded, so the function keeps its address name.
- * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local takes a second saved register: 12 differing lines, 252 vs 240 B). */
+ * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local: 12 differing lines, 252 vs 240 B). */
 void func_80105218(ObjHdr *obj) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;

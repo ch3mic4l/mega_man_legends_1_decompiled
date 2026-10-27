@@ -28,25 +28,140 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(StgRec *arg0);
+void func_80102FD8(ObjHdr *arg0);
 void func_801052F8(StgRec *arg0);
-void func_8010532C(u8 *arg0);
+void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void func_801054D0(ObjHdr *h);
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80105A0C);
+u8 *func_80031498(void);
+void func_8003187C(u8 *arg0);
+
+/* Makes a pool object (func_80031498) of the given kind (0..3; any other frees it again and returns 0): sets its header, the colour word f9C
+ * and the mode bytes of the sub-record at +0x88, then fills that sub-record's rows (row count at sub f02, 9 for every kind) of 8 entries
+ * of 16 bytes: each entry's word is an address in the table base. Kind 0 gives every row its own offset into base, the other kinds give row i
+ * base + i * 8. Returns the object's PS1 address. */
+s32 func_80105A0C(StgRec *arg0, s32 kind, void *base) {
+    StgRec *obj;
+    StgRec *sub;
+    u8 i; /* stays u8 (the asm masks it with andi 0xFF at each use): u32 or s32 changes 106-108 lines, 748 -> 712 B */
+    u8 j; /* stays u8 (the asm masks it with andi 0xFF before each use, e.g. at 0x80105BB4 and 0x80105C90): u32 or s32 changes 105 lines, 748 -> 724 B */
+    u8 *e;
+    s8 type = kind; /* a narrow copy of kind: the original keeps it in its own register (s2); an s32 changes 61 lines, 748 -> 716 B */
+
+    obj = (StgRec *)func_80031498();
+    if (obj == NULL) {
+        return 0;
+    }
+    obj->f00 = 1;
+    obj->f02 = 3;
+    obj->f04 = 0;
+    obj->f03 = type;
+    *(u32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
+    obj->f10 = 0;
+    obj->f06 |= 0x20;
+    sub = (StgRec *)((u8 *)obj + 0x88); /* PS1-layout */
+    switch (type) {
+    case 0:
+        obj->f9C = 0x2E404040;
+        sub->f00 = 0;
+        sub->f0E = 1;
+        sub->f02 = 9;
+        break;
+    case 1:
+        obj->f9C = 0x2E404040;
+        sub->f00 = 3;
+        sub->f0E = 1;
+        sub->f02 = 9;
+        break;
+    case 2:
+        sub->f00 = 4;
+        sub->f0E = 2;
+        obj->f9C = 0x2E808080;
+        sub->f02 = 9;
+        break;
+    case 3:
+        /* store order kept for the match: f9C first, as in cases 0 and 1, changes 4 lines */
+        sub->f00 = 5;
+        obj->f9C = 0x2E808080;
+        sub->f0E = 3;
+        sub->f02 = 9;
+        break;
+    default:
+        func_8003187C((u8 *)obj);
+        return 0;
+    }
+    *(u16 *)((u8 *)sub + 0xC) = 0x3FF; /* PS1-layout */
+    sub->f01 = arg0->f01; /* store order kept for the match: storing f12 first changes 14 lines */
+    *(u16 *)((u8 *)sub + 0x12) = 0; /* PS1-layout */
+    if (type == 0) {
+        /* sub->f02 is read again at every test (the asm reloads it): a cached local changes 39 lines, 748 -> 732 B */
+        for (i = 0; i < sub->f02; i++) {
+            ((u8 *)sub + i)[3] = 7; /* PS1-layout */
+            for (j = 0; j < 8; j++) {
+                e = (u8 *)sub + 0x18 + i * 0x80 + j * 0x10; /* PS1-layout */
+                switch (i) {
+                case 0:
+                    *(u32 *)e = PS1_A(base) + 0x10;
+                    break;
+                case 3:
+                    *(u32 *)e = PS1_A(base) + 0x70;
+                    break;
+                case 6:
+                    *(u32 *)e = PS1_A(base) + 0x78;
+                    break;
+                case 1:
+                    *(u32 *)e = PS1_A(base);
+                    break;
+                case 4:
+                    *(u32 *)e = PS1_A(base) + 0x50;
+                    break;
+                case 7:
+                    *(u32 *)e = PS1_A(base) + 0x60;
+                    break;
+                case 2:
+                    *(u32 *)e = PS1_A(base) + 8;
+                    break;
+                case 5:
+                    *(u32 *)e = PS1_A(base) + 0x58;
+                    break;
+                case 8:
+                    *(u32 *)e = PS1_A(base) + 0x68;
+                    break;
+                }
+                e[4] = 0; /* PS1-layout */
+                e[5] = 0; /* PS1-layout */
+                *(u16 *)(e + 6) = 0; /* PS1-layout */
+            }
+        }
+    } else {
+        for (i = 0; i < sub->f02; i++) {
+            ((u8 *)sub + i)[3] = 7; /* PS1-layout */
+            for (j = 0; j < 8; j++) {
+                e = (u8 *)sub + 0x18 + i * 0x80 + j * 0x10; /* PS1-layout */
+                *(u32 *)e = PS1_A(base);
+                e[4] = 0; /* PS1-layout */
+                e[5] = 0; /* PS1-layout */
+                *(u16 *)(e + 6) = 0; /* PS1-layout */
+            }
+            base = (u8 *)base + 8; /* PS1-layout: the next row of the table */
+        }
+    }
+    return PS1_A(obj);
+}
 
 void func_80105CF8(StgRec *arg0, s32 arg1) {
     *(s16 *)((u8 *)arg0 + 0x94) = (s16)(arg1 & 0x3FF); /* PS1-layout */
 }
 
 extern u32 D_8011B4FC[];
-void func_80105D04(StgRec *arg0) {
+void func_80105D04(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn2, D_8011B4FC[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
 }
 
@@ -298,9 +413,39 @@ void func_80106618(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106760);
+/* The step of a spark (st17): the first call (phase 0) seeds it from the random word (life 0x40 minus 0..7, a start value for f8
+ * and a step of 0) and copies the position of its source object; each later call ages it (life--, step += 2), grows f8 by 4,
+ * lets fC drift down by 2 plus a random 0..7 and fE up by 0x18, and resets the phase to 0 when the life runs out. spark: the
+ * 0x10-byte spark entry (StgSpark view). unused: the owner record, not read. */
+void func_80106760(StgRec *unused, s32 *spark) {
+    u32 r;
+    s16 life; /* the decremented life is held across the step increment, as in func_801064E4 */
+
+    r = rand();
+    if (((StgSpark *)spark)->phase == 0) {
+        ((StgSpark *)spark)->phase++;
+        ((StgSpark *)spark)->life = 0x40 - (r & 7);
+        ((StgSpark *)spark)->step = 0;
+        ((StgSpark *)spark)->f8 = 0x50 - ((r >> 2) & 0x1F);
+        ((StgSpark *)spark)->fA = PS1_P(StgPos, ((StgSpark *)spark)->src)->x;
+        ((StgSpark *)spark)->fC = PS1_P(StgPos, ((StgSpark *)spark)->src)->y;
+        ((StgSpark *)spark)->fE = PS1_P(StgPos, ((StgSpark *)spark)->src)->z;
+        return;
+    }
+    life = (u16)((StgSpark *)spark)->life - 1;
+    ((StgSpark *)spark)->step = ((StgSpark *)spark)->step + 2;
+    ((StgSpark *)spark)->life = life;
+    ((StgSpark *)spark)->f8 = (u16)((StgSpark *)spark)->f8 + 4;
+    ((StgSpark *)spark)->fC = (u16)((StgSpark *)spark)->fC - 2 - ((r >> 4) & 7);
+    ((StgSpark *)spark)->fE = (u16)((StgSpark *)spark)->fE + 0x18;
+    if (((StgSpark *)spark)->life == 0) {
+        ((StgSpark *)spark)->phase = 0;
+    }
+}
 
 u32 *func_8002D464(void);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106848(void *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
@@ -318,6 +463,9 @@ void func_80106848(void *h, s32 arg1) {
     packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80105A0C", func_80106848);
+#endif
 
 extern u8 D_8011B534[];
 

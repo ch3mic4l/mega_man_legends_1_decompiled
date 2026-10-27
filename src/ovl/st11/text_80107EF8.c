@@ -15,7 +15,7 @@
 #include "actorhelpers.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_80109BB4;
 extern StgEnt8 D_80109BBC[];
 extern u8 D_80109BAC[];
@@ -45,8 +45,8 @@ void func_801004D0(StgRec *arg0);
 void func_80100524(StgRec *arg0);
 void func_80100A50(u8 *arg0);
 extern u32 D_8010A1BC[];
-void func_801015F4(StgRec *arg0);
-void func_801019AC(u8 *arg0);
+void func_801015F4(ObjHdr *arg0);
+void func_801019AC(StgRec *arg0);
 extern u32 D_8010A1EC[];
 void func_801019CC(StgRec *arg0);
 extern u8 D_8010A1FC[][16];
@@ -66,7 +66,7 @@ extern u8 D_8010A2C8[];
 void func_80101C04(StgRec *arg0);
 u8 func_80103F5C(StgRec *, s32, s32);
 void func_80101D68(StgRec *arg0);
-void func_80101E4C(u8 *arg0);
+void func_80101E4C(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80101E74(StgRec *arg0);
 void func_80101EF0(StgRec *arg0);
@@ -81,13 +81,13 @@ void func_80102298(StgRec *arg0);
 extern u8 D_8010A304[][16];
 extern u8 D_8010A2F4[];
 void func_801022CC(StgRec *arg0);
-void func_8010273C(u8 *arg0);
+void func_8010273C(StgRec *arg0);
 void func_80102764(StgRec *arg0);
 void func_8010280C(StgRec *arg0);
 extern u32 D_8010A334[];
 void func_80102898(StgRec *arg0);
 void func_801028D4(StgRec *arg0);
-void func_80102CF8(u8 *arg0);
+void func_80102CF8(StgRec *arg0);
 void func_80102D20(StgRec *arg0);
 void func_80102DC8(StgRec *arg0);
 void func_80102E2C(StgRec *arg0);
@@ -137,15 +137,104 @@ void func_8010489C(u8 *arg0, u8 arg1);
 void func_801048BC(u8 *arg0, u8 arg1);
 extern u32 D_8010A3FC[];
 void func_80104B5C(StgRec *arg0);
-void func_80105214(u8 *arg0);
+void func_80105214(StgRec *arg0);
 void func_801067A0(u8 *arg0);
 extern u32 D_8010A478[];
-void func_80107104(StgRec *arg0);
+void func_80107104(ObjHdr *arg0);
 void func_80107638(StgRec *arg0, StgFx *arg1);
 void func_80107678(StgRec *arg0, StgFx *arg1);
 extern u32 D_8010E138[];
-void func_80107EBC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80107EF8);
+void func_80107EBC(ObjHdr *arg0);
+/* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
+ * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
+ * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
+ * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
+typedef struct {
+    s8 b[3];
+} Bytes3;
+extern Bytes3 D_8010006C;
+extern Bytes3 D_80100070;
+/* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+void func_80107EF8(StgRec *h) {
+    StgFx *obj = (StgFx *)h;
+    Bytes3 sp0;
+    Bytes3 sp8;
+
+    obj->kind |= 2;
+    switch (obj->f3) {
+    case 0:
+        obj->f14 = 0x3D48000E;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        obj->f24 = 0x30;
+        obj->f08 = 1;
+        obj->f18 = 0x2E808080;
+        obj->f0B = 3;
+        break;
+    case 1:
+        obj->f24 = 1;
+        obj->f14 = 0x3D48000E;
+        obj->f08 = 2;
+        obj->f09 = 1;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        switch ((s8)obj->f0C) {
+        case 0:
+            obj->f18 = 0x2E000080;
+            obj->f26 = 8;
+            break;
+        case 1:
+            obj->f18 = 0x2E008000;
+            obj->f26 = 0x800;
+            break;
+        case 2:
+            obj->f18 = 0x2E008080;
+            obj->f26 = 0x808;
+            break;
+        }
+        break;
+    case 2:
+        obj->f14 = 0x3D48000E;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        obj->f08 = 3;
+        obj->f18 = 0x2E000080;
+        obj->f26 = 0x10;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f24 = 0x28;
+        obj->f09 = obj->f3; /* re-reads f3 after the stores: a local copy of the kind changes the code (12 differing lines) */
+        break;
+    case 3:
+        obj->f14 = 0x3D48002E;
+        obj->f22 = 0xE0;
+        obj->f23 = 0x60;
+        obj->f08 = 4;
+        obj->f09 = 0xC;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f18 = 0x2E808080;
+        obj->f26 = 0;
+        sp0 = D_8010006C;
+        sp8 = D_80100070;
+        obj->f24 = *((u8 *)&sp0 + (s8)obj->f0C);
+        obj->f0C = *((u8 *)&sp8 + (s8)obj->f0C);
+        obj->kind |= 0x20;
+        break;
+    case 4:
+        obj->f14 = 0x3D08000E;
+        obj->f22 = 0xE0;
+        obj->f23 = 0x20;
+        obj->f08 = 3;
+        obj->f18 = 0x2E000080;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f26 = 0;
+        obj->f24 = 0x28;
+        obj->kind |= 0x20;
+        break;
+    }
+}
 
 void func_80108188(StgRec *arg0) {
     arg0->f0B--;
@@ -196,13 +285,13 @@ void func_801081EC(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_801082D0(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+void func_801082D0(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
 void func_80108324(StgRec *arg0) {
@@ -217,8 +306,8 @@ void func_80108324(StgRec *arg0) {
 
 extern u32 D_8010E14C[];
 
-void func_80108394(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010E14C[arg0->f08])(arg0);
+void func_80108394(ObjHdr *h) {
+    PS1_FN(StgFn, D_8010E14C[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
@@ -312,7 +401,46 @@ void func_80108688(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_801086F4);
+extern u8 D_8010E168[13];
+extern u8 D_8010E169[13];
+extern u8 D_8010E16A[13];
+extern u8 D_8010E16B[13];
+/* The same function as st04's func_80108D18 (identical asm: tools/families.py). */
+void func_801086F4(StgRec *arg0) {
+    s32 i;
+    s32 tab;
+    s32 ent;
+    /* unused frame slot shared with the sibling functions func_80108EAC (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
+
+    if (arg0->f0B != 0) {
+        arg0->f0B--;
+        /* raw word stores for the matrix, as in the original: typed halfword stores change 16 lines and grow the function */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout: the St05Cube matrix words */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) /* PS1-layout */ = (s32)((u32)arg0->f0B << 0xC) / 24;
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 0xA), (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+        i = 0;
+        tab = 0;
+        ent = 0;
+        do {
+            u8 *p = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */ + ent);
+
+            p[1] = p[1] + D_8010E168[tab]; /* PS1-layout */
+            i++;
+            p[3] = p[3] + D_8010E169[tab]; /* PS1-layout */
+            ent += 0xC;
+            p[5] = p[5] + D_8010E16A[tab]; /* PS1-layout */
+            p[7] = p[7] + D_8010E16B[tab]; /* PS1-layout */
+            tab += 4;
+        } while (i < 4);
+    } else {
+        arg0->f08 = arg0->f08 + 1;
+    }
+}
 
 s32 func_80048C60(s16 *arg0);
 s32 func_8001DA58(u32 arg0);
@@ -326,11 +454,48 @@ void func_8010881C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80107EF8", func_80108888);
+/* The fade-in twin of func_80108D18: for 24 passes it steps f0B up, rebuilds the scaled Y rotation matrix at +0x18 and darkens the four
+ * 12-byte colour entries behind +0x44 by the table's column bytes; once f0B reaches 24 it moves on to state 1.
+ * The same function as st04's func_80108EAC (identical asm: tools/families.py). */
+void func_80108888(StgRec *arg0) {
+    s32 i;
+    s32 tab;
+    s32 ent;
+    /* unused frame slot shared with the sibling functions func_80108D18 (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
+    s32 pad[4]; /* unused: the original's frame is 16 bytes larger */
 
-void func_801089AC(void) {}
+    if (arg0->f0B < 0x18) {
+        arg0->f0B++;
+        /* raw word stores for the matrix, as in the original (func_80108D18 has the same form) */
+        *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout: the matrix words at +0x18 */
+        *(u32 *)((u8 *)arg0 + 0x24) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x20) = 0x1000; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0x28) = 0x1000; /* PS1-layout */
+        *(s16 *)((u8 *)arg0 + 0x20) /* PS1-layout */ = (s32)((u32)arg0->f0B << 0xC) / 24;
+        RotMatrixY((s32)((u32)(s32)arg0->f0C << 0xA), (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+        i = 0;
+        tab = 0;
+        ent = 0;
+        do {
+            u8 *p = PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */ + ent);
 
-void func_801089B4(void) {}
+            p[1] = p[1] - D_8010E168[tab]; /* PS1-layout */
+            i++;
+            p[3] = p[3] - D_8010E169[tab]; /* PS1-layout */
+            ent += 0xC;
+            p[5] = p[5] - D_8010E16A[tab]; /* PS1-layout */
+            p[7] = p[7] - D_8010E16B[tab]; /* PS1-layout */
+            tab += 4;
+        } while (i < 4);
+    } else {
+        arg0->f08 = 1;
+    }
+}
+
+void func_801089AC(StgRec *arg0) {}
+
+void func_801089B4(StgRec *arg0) {}
 
 extern u32 D_8010E178[];
 
@@ -359,8 +524,8 @@ extern u8 D_8010E210[][4];
 
 void func_80108A08(StgRec *arg0) {
     VECTOR sc;
-    u8 flags;
-    u8 idx; /* narrow index: an s32 index changes the code (46 listing lines, the function size) */
+    u32 flags;
+    u8 idx; /* narrow index: an s32 index changes the code (46 listing lines, the function size); asm: `andi v0,a3,0xff` narrows the counter (a3) that an addiu steps */
 
     flags = arg0->f00;
     arg0->f00 = flags | 2;

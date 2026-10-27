@@ -83,7 +83,7 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgRec *);
+void func_801181E4(StgFx *);
 void func_80117B88(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
@@ -167,6 +167,8 @@ void func_8010102C(TitleCtl *c);
  * scheduler puts the store after the halfwords). Measured in place with tools/diff.py func_801010C4 --unit st00/text_801010C4: the
  * FUNCTIONAL form, 43 differing lines, 668 vs 672 B; the player record per state, 17 lines, 680 B; the colour bytes unsigned, 7
  * lines (the 2 loaded late); a local for the 2, the same 7; D_800C3570 stored first, 12. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -241,9 +243,13 @@ void func_801010C4(TitleCtl *ctl) {
         func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801010C4);
+#endif
 
 void func_80101364(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
+    /* unused frame slot shared with the sibling functions func_80112AC0, func_80112AF4, func_801174CC (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     if (c->f10 == 0) {
@@ -296,9 +302,20 @@ void func_8010141C(TitleCtl *c) {
 }
 
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010148C);
+void func_8010148C(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in func_801014BC below */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801014BC);
+/* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
+void func_801014BC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 5; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 void func_801014EC(TitleCtl *c) {
     StgRec *child;
@@ -355,7 +372,7 @@ void func_801015C8(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101618);
+void func_80101618(TitleCtl *arg0) {}
 
 void func_80101620(TitleCtl *c) {
     StgRec *obj;
@@ -395,9 +412,39 @@ void func_80101680(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016B0);
+/* Title controller: at its counter 0 the third object takes f09 = 3, state 0 and a zero in the word at 0x24; at 0x3C it takes f09 = 0 and
+ * state 0. */
+void func_801016B0(TitleCtl *c) {
+    StgRec *o = PS1_P(StgRec, c->f28);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016EC);
+    if (c->f10 == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        o->f09 = 3;
+        o->state = 0;
+        o->f24 = 0;
+    }
+    if (c->f10 == 0x3C) {
+        o->f09 = 0;
+        o->state = 0;
+    }
+}
+
+void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y);
+/* Title controller: at its counter 0 calls func_8011877C twice with a position on the stack (0x260, -0x1D70, -0xF0 and 0x1D0, -0x1D70, -0xB0) and the
+ * angles 0x250/0x50 and 0x250/0x8E0. */
+void func_801016EC(TitleCtl *c) {
+    StgPos pos;
+
+    if (c->f10 == 0) {
+        pos.x = 0x260;
+        pos.y = -0x1D70;
+        pos.z = -0xF0;
+        func_8011877C(&pos, 0x250, 0x50);
+        pos.x = 0x1D0;
+        pos.y = -0x1D70;
+        pos.z = -0xB0;
+        func_8011877C(&pos, 0x250, 0x8E0);
+    }
+}
 
 void func_80101764(TitleCtl *c) {
     StgRec *arg0 = (StgRec *)c;
@@ -427,7 +474,12 @@ void func_80101794(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801017E8);
+/* Title controller: at its counter 0 the word at 0x24 of the third object is set to 0xFE400000. */
+void func_801017E8(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f24 = 0xFE400000;
+    }
+}
 
 void func_8010180C(TitleCtl *c) {
     if (c->f10 == 0) {
@@ -441,7 +493,14 @@ void func_8010183C(TitleCtl *c) {
 
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101844);
+/* Title controller: at its counter 0 the third object takes f09 = 0 and state 0, and the object at 0x34 takes state 2. */
+void func_80101844(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f09 = 0; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->f28)->state = 0;
+        PS1_P(StgRec, c->f34)->state = 2;
+    }
+}
 
 void func_80101880(TitleCtl *c) {
 
@@ -486,7 +545,59 @@ void func_80101B6C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101B9C);
+u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+extern u32 D_8012243C; /* address of an object (a StgRec) */
+extern u32 D_80122440; /* address of an object (a StgRec) */
+extern u32 D_80122444; /* address of an object (a StgRec) */
+extern u32 D_80122448; /* address of an object (a StgRec) */
+extern u32 D_8012244C; /* address of an object (a StgRec) */
+
+/* A step of the title scene controller (frame counter f10). On frame 0 it resets the object whose address is in f28 (f09 = 3, state 0). On frames 0xE6, 0xF0, 0xF5 and
+ * 0x104 it spawns an effect (func_80116D60, no owner, word -2) at a point offset from that object's position and keeps its address in D_8012243C..D_8012244C; frame 0xE6 spawns a
+ * second one at a fixed point. */
+void func_80101B9C(TitleCtl *ctl) {
+    StgMove *target = PS1_P(StgMove, ctl->f28);
+    /* kept as written: `base_x/y/z` as u32 or s32 changes 1 line each (the halfword zero-extension) */
+    u16 base_x = target->pos.x;
+    /* kept as written: as base_x */
+    u16 base_y = target->pos.y;
+    /* kept as written: as base_x */
+    u16 base_z = target->pos.z;
+    s16 at[3];
+
+    if (ctl->f10 == 0) {
+        PS1_P(StgRec, ctl->f28)->f09 = 3;
+        PS1_P(StgRec, ctl->f28)->state = 0;
+    }
+    if (ctl->f10 == 0xE6) {
+        at[0] = base_x - 0x40;
+        at[1] = base_y - 0x174;
+        at[2] = base_z + 0x58;
+        D_8012243C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        at[0] = -0x15E;
+        at[1] = -0x226;
+        at[2] = -0x384;
+        D_8012244C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0xF0) {
+        at[0] = base_x + 0x7E;
+        at[1] = base_y - 0x180;
+        at[2] = base_z + 0x28;
+        D_80122440 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0xF5) {
+        at[0] = base_x + 0x38;
+        at[1] = base_y - 0xE8;
+        at[2] = base_z + 0x78;
+        D_80122444 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0x104) {
+        at[0] = base_x - 0x28;
+        at[1] = base_y - 0x128;
+        at[2] = base_z + 0xC4;
+        D_80122448 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+}
 
 void func_80101D80(TitleCtl *c) {
 
@@ -500,17 +611,17 @@ void func_80101D88(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DAC);
+/* Title controller: at its counter 0 the sprite object takes f09 = 1 and state 0. */
+void func_80101DAC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 1; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
 void func_80101DDC(TitleCtl *c) {
 
 }
-
-extern u32 D_8012243C; /* address of an object (a StgRec) */
-extern u32 D_80122440; /* address of an object (a StgRec) */
-extern u32 D_80122444; /* address of an object (a StgRec) */
-extern u32 D_80122448; /* address of an object (a StgRec) */
-extern u32 D_8012244C; /* address of an object (a StgRec) */
 
 void func_80101DE4(TitleCtl *c) {
     StgFx *fx;
@@ -574,6 +685,7 @@ extern u8 D_8011BE44[];
 
 void func_80101F7C(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* unused frame slot shared with the sibling functions func_80104BE4, func_80106584, func_80107B48 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;
@@ -607,7 +719,8 @@ extern u32 D_8011BE9C[];
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
-void func_8010226C(StgRec *arg0) {
+void func_8010226C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 *s;
 
     arg0->fAD = arg0->fAC;
@@ -780,7 +893,8 @@ void func_80102600(StgRec *arg0) {
     }
 }
 
-void func_80102864(u8 *arg0) {
+void func_80102864(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

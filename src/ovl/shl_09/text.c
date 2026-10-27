@@ -21,7 +21,8 @@ void func_800D8804(StgFx *arg0) {
 
 extern u32 D_800D973C[];
 
-void func_800D8848(StgRec *arg0) {
+void func_800D8848(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_800D973C[arg0->f08])(arg0);
 }
 
@@ -86,7 +87,8 @@ void func_800D896C(StgRec *arg0) {
 
 extern u32 D_800D9744[];
 
-void func_800D8A5C(StgRec *arg0) {
+void func_800D8A5C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_800D9744[arg0->f08])(arg0);
 }
 
@@ -208,7 +210,8 @@ void func_800D8D68(StgRec *arg0) {
 
 extern u32 D_800D9750[];
 
-void func_800D8E2C(StgRec *arg0) {
+void func_800D8E2C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_800D9750[arg0->f08])(arg0);
 }
 
@@ -438,7 +441,7 @@ void func_800D9570(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0xB0) = h; /* PS1-layout */
 }
 
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 
 void func_800D9608(s16 *arg0, s32 arg1) {
     MATRIX m;
@@ -447,7 +450,7 @@ void func_800D9608(s16 *arg0, s32 arg1) {
 
     sv.vx = func_80039B80();
     sv.vz = 0;
-    sv.vy = D_800B5206;
+    sv.vy = D_800B5206[0];
     RotMatrixYXZ(&sv, &m);
     v.vz = 0x1000;
     v.vy = 0x1000;
@@ -457,7 +460,7 @@ void func_800D9608(s16 *arg0, s32 arg1) {
     sv.vy = 0;
     sv.vz = -0x1000;
     ApplyMatrix(&m, &sv, &v);
-    arg0[0] = (s16) ((s32) (v.vx * arg1) >> 4);
-    arg0[1] = (s16) ((s32) (v.vy * arg1) >> 4);
-    arg0[2] = (s16) ((s32) (v.vz * arg1) >> 4);
+    arg0[0] = (s32) (v.vx * arg1) >> 4;
+    arg0[1] = (s32) (v.vy * arg1) >> 4;
+    arg0[2] = (s32) (v.vz * arg1) >> 4;
 }

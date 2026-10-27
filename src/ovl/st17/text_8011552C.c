@@ -33,19 +33,19 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(StgRec *arg0);
+void func_80102FD8(ObjHdr *arg0);
 void func_801052F8(StgRec *arg0);
-void func_8010532C(u8 *arg0);
+void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void func_801054D0(ObjHdr *h);
 extern u32 D_8011B4FC[];
-void func_80105D04(StgRec *arg0);
+void func_80105D04(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
@@ -71,16 +71,16 @@ void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011BA90[];
 void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BCD4[];
-void func_8010A4F4(StgRec *arg0);
+void func_8010A4F4(ObjHdr *arg0);
 extern u32 D_8011BD08[];
 void func_8010AB3C(StgRec *arg0);
 extern u32 D_8011BD1C[];
 void func_8010B0F4(StgRec *arg0);
-void func_8010BEF0(u8 *arg0);
+void func_8010BEF0(StgRec *arg0);
 void func_8010F5D0(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
-void func_8010FAE0(StgRec *arg0);
-void func_8011033C(void);
+void func_8010FAE0(ObjHdr *arg0);
+void func_8011033C(StgRec *arg0);
 void func_80110344(StgRec *arg0);
 void func_80110368(StgRec *arg0);
 void func_80110398(StgRec *arg0);
@@ -88,31 +88,31 @@ void func_801103A0(StgRec *arg0);
 void func_801103F4(StgRec *arg0);
 void func_80110414(StgRec *arg0);
 extern u32 D_8011C104[];
-void func_801106D8(StgRec *arg0);
+void func_801106D8(ObjHdr *arg0);
 void func_80110C0C(StgRec *arg0, StgFx *arg1);
 void func_80110C4C(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
-void func_80110C7C(StgRec *arg0);
+void func_80110C7C(ObjHdr *arg0);
 extern u32 D_8011C250[];
-void func_80113088(StgFx *arg0);
+void func_80113088(ObjHdr *arg0);
 extern u32 D_8011C288[];
-void func_8011381C(StgFx *arg0);
+void func_8011381C(ObjHdr *arg0);
 extern u32 D_8011C290[];
-void func_80113858(StgRec *arg0);
+void func_80113858(StgFx *arg0);
 void func_80113A70(StgRec *arg0);
 extern u32 D_8011C2B0[];
-void func_80113BE0(StgRec *arg0);
+void func_80113BE0(StgFx *arg0);
 extern u32 D_8011C588[];
-void func_80114374(StgRec *arg0);
+void func_80114374(ObjHdr *arg0);
 s32 func_801146A8(StgAnim *a);
 void Stg_anim_palette_step(StgRec *);
 void func_8011444C(StgRec *arg0);
 void func_80114D30(void);
 extern u32 D_8011C620[];
-void func_80114D94(StgRec *arg0);
+void func_80114D94(ObjHdr *arg0);
 extern u32 D_8011C63C[];
-void func_80114EC4(StgFx *arg0);
-void func_80115014(u8 *arg0);
+void func_80114EC4(StgRec *arg0);
+void func_80115014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8001DA8C(u32);
@@ -362,7 +362,7 @@ extern u32 D_80122B54[];
 
 void func_8011606C(StgRec *arg0) {
     StgRec *r;
-    s8 i;
+    s8 i; /* asm: `sll v0,s0,24; sra v1,v0,24` narrows the counter (s0/v1) that an addiu steps */
 
     i = 0;
     do {
@@ -585,9 +585,9 @@ void func_80116510(StgRec *r) {
 extern u32 D_80122B4C;
 
 s32 func_801166C8(StgRec *arg0) {
-    s8 i; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines) */
+    s8 i; /* signed-byte loop counter and count: widening either changes the code (86 and 12 lines); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
     s8 cnt;
-    s8 n;
+    s32 n;
     s32 mask;
 
     i = 0;
@@ -667,7 +667,8 @@ s32 func_80116900(void) {
 
 extern u32 D_8011C648[];
 
-void func_80116930(StgFx *arg0) {
+void func_80116930(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011C648[arg0->f3])(arg0);
 }
 
@@ -1213,7 +1214,20 @@ extern s8 D_80122B6D;
 extern s32 D_80122B70;
 extern s32 D_80122B74;
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
+/* The same function as st19's func_80111C08 (identical asm: tools/families.py). */
+void func_80117AA4(s32 arg0) {
+    u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
+    D_80122B6A = 0;
+    D_80122B69 = 0;
+    D_80122B68 = 0;
+    /* byte-offset table reads: D_801219B0[arg0] lets cc1 hoist both loads to the top (14 lines differ) */
+    t = *(u32 *)((u8 *)D_801219B0 + arg0 * 4);
+    D_80122B6D = 0;
+    D_80122B6C = 0;
+    D_80122B6B = 0;
+    D_80122B70 = t;
+    D_80122B74 = *(u32 *)((u8 *)D_801219BC + arg0 * 4);
+}
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {

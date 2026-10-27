@@ -63,6 +63,8 @@ void func_8010A8CC(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A9CC(StgRec *arg0) {
     u8 *temp_s1;
     u8 *temp_s2;
@@ -86,6 +88,9 @@ void func_8010A9CC(StgRec *arg0) {
     temp_s1[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
     temp_s1[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A9CC);
+#endif
 
 void func_8010AA80(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
@@ -333,7 +338,7 @@ void func_8010AF10(u8 *h) {
             arg0->f160 = *(MATRIX *)(o2 + ((u32)arg0->f03 << 5) + 0x208); /* PS1-layout */
             Actor_joint_pose_build((u8 *)arg0, (MATRIX *)(o2 + (((u32)arg0->f03 << 5) + 0x208))); /* PS1-layout */
         }
-        /* the three halfword stores come before the three fixed-point words, in each of the four blocks (the other order schedules differently) */
+        /* the three halfword stores come before the three fixed-point words, in each of the four blocks */
         s4->pos[0] = arg0->f180[0].vx;
         s4->pos[1] = arg0->f180[0].vy + 0x28;
         s4->pos[2] = arg0->f180[0].vz;
@@ -668,8 +673,7 @@ void func_8010BE94(StgRec *arg0) {
 }
 
 void func_8010C024(StgRec *arg0) {
-    s16 temp_v1;
-    s32 pad; /* unused frame local: the original reserves 8 bytes */
+    s16 temp_v1; /* NEEDED: `temp_v1` stays s16: as s32 it changes 6 differing lines, size 76 -> 68 B */
 
     temp_v1 = arg0->f56;
     if (temp_v1 == *(s16 *)((u8 *)arg0 + 0x3AC) /* PS1-layout */) {
@@ -1100,7 +1104,60 @@ void func_8010CD64(ObjHdr *h) {
     PS1_FN(StgFnU8, D_80114E2C[arg0->f08])((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CDE4);
+/* Table handler of the stage objects' step table D_80114E2C (state 0 of the table, run through PS1_FN): sets a stage object up
+ * with two child objects. Marks the record live (bit 2 of f00), clears f54, f58, f78 and fAC, sets the word at f158 to 0x02000200,
+ * the pair at f15C/f15E to 0x200 / 0x4210, calls func_8002F9C4 and func_800322A8 on it, then makes two children with
+ * func_80031418 (a free object slot, 0 if none): each is initialised as object kind 0x48 numbered 0 or 1 (f03), takes the
+ * record's f56, f0C and f01 (as f0D), copies the position pair i (8 bytes at 0x188 + 8 * i) into its own position and scales
+ * x, y and z to 16.16 fixed point in f1C, f20 and f24. The parent remembers the child's slot in f0D (first) or f0E (second).
+ * Last it looks up the object the record's f0C names (func_80036294), gives it the two child slots as its f0D and f0E, and
+ * moves the record on to state 1 (f08 = 1). What kind 0x48 is has not been read, so the function keeps its func_ name. */
+void func_8010CDE4(u8 *hdr) {
+    StgRec *rec = (StgRec *)hdr;
+    StgRec *child;
+    StgRec *target;
+    s8 i; /* the child being made: 0 or 1; stays a signed byte: the asm truncates the incremented counter with sll 24 / sra 24 (0x8010CF20-24), and widening it to s32 changes 48 differing lines and the size, 404 -> 388 B (formlint) */
+
+    rec->f00 |= 2;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word store over f15C and f15E */
+    rec->f15E = 0x4210;
+    rec->f78 = 0;
+    rec->fAC = 0;
+    func_800322A8((u8 *)rec, 0, 0);
+    for (i = 0; i < 2; i++) {
+        child = (StgRec *)func_80031418();
+        if (child != 0) {
+            /* child->f01 is read in each branch: a local holding it is 8 bytes shorter (404 -> 396 B) */
+            if (i == 0) {
+                rec->f0D = child->f01;
+            } else {
+                rec->f0E = child->f01;
+            }
+            child->f00 = 1;
+            child->f02 = 0x48;
+            child->f03 = i;
+            child->f04 = 0;
+            child->f05 = 0;
+            child->f56 = rec->f56;
+            child->f0C = rec->f0C;
+            child->f0D = rec->f01;
+            child->f0E = 0;
+            child->f0F = 0;
+            child->pos = *(StgPos *)((u8 *)rec + ((u32)(s32)i << 3) + 0x188); /* PS1-layout */
+            child->f1C = (u32)(s32)child->pos.x << 16;
+            child->f20 = (u32)(s32)child->pos.y << 16;
+            child->f24 = (u32)(s32)child->pos.z << 16;
+        }
+    }
+    target = (StgRec *)func_80036294(rec->f0C);
+    target->f0D = rec->f0D;
+    target->f0E = rec->f0E;
+    rec->f08 = 1;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
 
@@ -1148,6 +1205,8 @@ void func_8010D0A4(ObjHdr *h) {
     *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout */
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010D27C(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *sub;
@@ -1203,6 +1262,9 @@ void func_8010D27C(u8 *h) {
     *(u32 *)(sub + 8) = 0; /* PS1-layout: the word at +0x350 */
     func_8010D424((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010D27C);
+#endif
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 extern u32 D_80114E54[];
@@ -1614,6 +1676,8 @@ void func_8010E1DC(StgRec *h) {
     *(s16 *)&arg0[0x56] = (s16)(*(u16 *)&arg0[0x56] & 0xFFF); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E278(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
 
@@ -1633,6 +1697,9 @@ void func_8010E278(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
+#endif
 
 extern u32 D_80114E94[];
 

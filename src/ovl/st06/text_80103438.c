@@ -452,6 +452,8 @@ void func_801041FC(StgHdlRec *h) {
 /* Per-frame step of a cutscene: on its first frame it sets the player's counter, each frame it lifts the player's saved
  * position by 5 units (the fixed-point copy, then the integer one), and on frame 0x96 it files the stage request
  * (stage 6, entry 1) and moves the handler to its next state. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104344(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -472,6 +474,9 @@ void func_80104344(StgHdlRec *h) {
         func_8001F158();
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104344);
+#endif
 
 void func_801043F4(StgHdlRec *arg0) {}
 
@@ -807,6 +812,8 @@ void func_801050EC(StgHdlRec *h) {
 
 /* Per-frame step of a cutscene, the twin of func_80104344 with stage entry 4: sets the player's counter on its first frame,
  * lifts the player's saved position by 5 units each frame and on frame 0x96 files the stage request and moves the handler on. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105234(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -827,6 +834,9 @@ void func_80105234(StgHdlRec *h) {
         func_8001F158();
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105234);
+#endif
 
 void func_801052E8(StgHdlRec *arg0) {}
 

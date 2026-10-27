@@ -15,6 +15,7 @@ void func_800D8804(StgRec *arg0) {
 void func_800D89F8(void *);
 
 void func_800D8840(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions shl_07:func_800D8840 (in other stage overlays): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */
     Nearobj_mask_clear(arg0->f0D);
     arg0->f0B = 0;
@@ -32,6 +33,8 @@ void func_800D8AE4(u8 *obj, SVECTOR *rot);
  * its timer +0x51A is running (not 0; counted down unless it is 0x7FFF), its byte +0x100 is at most D_80089AB6 and its byte +0x174 is set, the record keeps
  * going: the near-object's matrix is placed with the rotation (+0xB & 7) << 9 (func_800D8AE4), the byte +0xB is decremented and the record re-registered
  * (func_800D89F8). Otherwise the record is freed (func_80031930), with sound 0x124 when the byte +0x170 was 4. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800D8894(StgRec *rec) {
     s32 pad[8]; /* unused: the original frame is 0x20 bytes larger than the C needs */
     SVECTOR rot;
@@ -77,6 +80,9 @@ void func_800D8894(StgRec *rec) {
     rec->f0B = rec->f0B - 1;
     func_800D89F8(rec);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_04/nonmatchings/text", func_800D8894);
+#endif
 
 /* Registers the record in the near-object table (func_8003430C): the first position is the position +0x3C8 of the near-object of id +0xC
  * (func_80036294) extrapolated by four times its distance from the position +0x3C0, the second that position +0x3C8 itself (extents 8 and 0x14),
@@ -106,6 +112,8 @@ extern u32 D_800DD600; /* the address of a record whose vector +0x20 is the offs
 /* Places the near-object's matrix +0x248 (PS1-layout): a copy of its matrix +0x228 is rotated by rot (RotMatrix, MulMatrix) and gets as translation the
  * vector +0x20 of the record D_800DD600 transformed by the unrotated copy (ApplyMatrix) plus the position +0x3C0; the translation is also stored as the halfword
  * position +0x3C8. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800D8AE4(u8 *obj, SVECTOR *rot) {
     VECTOR out;
     s32 pad[6]; /* unused: the original frame is 0x18 bytes larger than the C needs */
@@ -131,3 +139,6 @@ void func_800D8AE4(u8 *obj, SVECTOR *rot) {
     *(s16 *)(obj + 0x3CC) = m.t[2]; /* PS1-layout */
     *(MATRIX *)(obj + 0x248) = m; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_04/nonmatchings/text", func_800D8AE4);
+#endif

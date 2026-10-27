@@ -20,8 +20,6 @@
 #include "ovl/st1a_decls.h"
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80113460);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80113E04);
-
 /* The message cursor record of this handler (PS1-layout): the animation id to start at +2 and a flag byte at +0x12. */
 typedef struct {
     u8 pad0[0x2];
@@ -31,6 +29,34 @@ typedef struct {
     u8 pad13;
 } StgMsgCur;
 PS1_LAYOUT(StgMsgCur, 0x14);
+
+/* Init step of an st1a stage object (caller not visible in C): sets the record up (flag 2, func_8002F9C4, the f158 group, f15E = 0x4210, animation 0x1A, f108 and f114),
+ * starts the message cursor (f12 = 1, f02 = 0), runs the three sub-record initialisers (func_80114478 with 0xB, func_801144A0 with 0xC, func_801144C8), clears f09, state and f0B,
+ * advances f08 and starts the animation at the cursor's f02. */
+void func_80113E04(StgRec *arg0, void *arg1, void *arg2_) {
+    StgMsgCur *arg2 = (StgMsgCur *)arg2_;
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set right after */
+    arg0->f15E = 0x4210;
+    arg0->fAC = 0x1A;
+    arg0->fAD = 0xFF;
+    arg0->f78 = 0;
+    arg2->f12 = 1;
+    arg2->f02 = 0;
+    arg0->f108 = 0x14;
+    arg0->f114 = 0x15;
+    func_80114478(arg0, (StgInitA *)arg2, 0xB);
+    func_801144A0(arg0, (StgInitB *)arg2, 0xC);
+    func_801144C8((u8 *)arg0, arg2);
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f08++;
+    func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC /* lbu: fAC is s8 */, arg2->f02);
+}
 
 void func_80113EE8(StgRec *arg0, void *arg1, void *arg2_) {
     StgMsgCur *arg2 = (StgMsgCur *)arg2_;
@@ -274,6 +300,8 @@ void func_801144C8(u8 *rec, void *cur) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801146D8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 temp_a1;
@@ -381,8 +409,28 @@ void func_801146D8(ObjHdr *h) {
         func_80032488(arg0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_801146D8);
+#endif
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114A7C);
+/* Init step of a stage object, called from func_801146D8 in its f08 == 0 case: sets
+ * flag 2 of f00, scale words (f158/f15C) to 0x200, fAC = 1, fAD = 0xFF, f78 = 0; clears
+ * sub->f02 and primes the two message cursors in sub (the +0x4E0 sub-record) with
+ * func_80114B20 / func_80114B48 entry 0; clears f09 and advances f08. */
+void func_80114A7C(StgRec *rec, void *sub) {
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    rec->fAC = 1;
+    rec->f78 = 0;
+    rec->fAD = 0xFF;
+    ((StgInitA *)sub)->f02 = 0;
+    func_80114B20(rec, (StgInitA *)sub, 0);
+    func_80114B48(rec, (StgInitB *)sub, 0);
+    rec->f09 = 0;
+    rec->f08++;
+}
 
 void func_80114B20(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
@@ -1204,7 +1252,8 @@ void func_801165FC(StgRec *arg0, void *cur) {
     arg1->f10 = arg1->fF;
 }
 
-void func_80116744(StgRec *arg0) {
+void func_80116744(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80132AD4[arg0->f08])(arg0);
 }
 
@@ -1244,7 +1293,42 @@ void func_80116780(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_80116874.c). The best plain form is 16 differing lines (304 B against 316 B, docs/hard-m7-sweep82.md): the target
+ * forms the sub-record address +0x4E0 (kept in s1) only after the call of func_801169B0, in the delay slot of the branch on f0C, where cc1 computes it at its use.
+ *
+ * The per-frame step of an actor record (PS1-layout): the motion block is saved (pos2 = pos, fix2 = fix, rot2 = rot), f15E = 0x4210, the bytes +0xAC / +0x74 are copied to +0xAD / +0x75, func_801169B0 runs;
+ * the word +0x4F0 of the sub-record at +0x4E0 is 1 when the signed byte f0C is 0 and else func_8003648C(sub-record, record). Then the handler D_80132AEC[f09] runs and, unless the state f08 is 2,
+ * func_80116C10 and func_80116B78; with bit 1 of the first byte set the record is drawn by func_8002C8CC(record, 0x118, 0x200, 0). */
+#ifdef NON_MATCHING
+void func_801169B0(StgRec *arg0);
+void func_80116B78(StgRec *arg0);
+void func_80116C10(StgRec *r);
+
+void func_80116874(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    u8 *sub;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f15E = 0x4210;
+    arg0->fAD = arg0->fAC;
+    *((u8 *)arg0 + 0x75) /* PS1-layout */ = arg0->f74;
+    func_801169B0(arg0);
+    sub = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
+    *(s32 *)((u8 *)arg0 + 0x4F0) /* PS1-layout: the word at +0x10 of the sub-record */ = (arg0->f0C == 0) ? 1 : func_8003648C(sub, (u8 *)arg0);
+    PS1_FN(StgFn, D_80132AEC[arg0->f09])(arg0);
+    if (arg0->f08 != 2) {
+        func_80116C10(arg0);
+        func_80116B78(arg0);
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, 0x118, 0x200, 0);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
+#endif
 
 void func_801169B0(StgRec *arg0) {
     s16 t;
@@ -1310,6 +1394,8 @@ void func_80116B78(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116C10(StgRec *r) {
     StgMove *m;
     u8 *temp_s1;
@@ -1336,6 +1422,9 @@ void func_80116C10(StgRec *r) {
         *(u32 *)(temp_s1 + 0x14) /* PS1-layout */ |= 2;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116C10);
+#endif
 
 void func_80116D08(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -1610,6 +1699,8 @@ void func_80117548(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80117658(StgRec *arg0) {
     if (arg0->fA7 != 0) {
         u8 *cnt = (u8 *)arg0 + 0x0A; /* PS1-layout */
@@ -1620,6 +1711,9 @@ void func_80117658(StgRec *arg0) {
     }
     func_80032488(arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117658);
+#endif
 
 void func_801176B0(StgRec *arg0) {
     if (arg0->fA7 != 0) {
@@ -1691,7 +1785,8 @@ void func_80117868(StgRec *r) {
     r->state = 0;
 }
 
-void func_801178F0(u8 *arg0) {
+void func_801178F0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_8003187C(arg0);
 }
 

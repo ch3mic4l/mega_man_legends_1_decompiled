@@ -296,6 +296,8 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
  * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then func_80037818 clears the record. No count left: the entry is popped and the
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80037CD8(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
@@ -337,6 +339,9 @@ void func_80037CD8(u16 cell) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
+#endif
 
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void func_80037CD8(u16 arg0);
@@ -431,6 +436,8 @@ s32 ratan2(s32 y, s32 x);
 /* Aims the scene camera: copies the 16-byte vector arg0 to D_800A39A0, then hands func_80037FB4 the horizontal distance to the target arg1
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80038370(s32 *arg0, s32 *arg1) {
     s32 dx, dz, sq, dist, yaw;
     u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
@@ -446,6 +453,9 @@ void func_80038370(s32 *arg0, s32 *arg1) {
     yaw = ratan2(arg1[0] - arg0[0], arg1[2] - arg0[2]) + 0x800;
     func_80037FB4(arg0, dist, yaw, -ratan2(arg1[1] - arg0[1], dist));
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038370);
+#endif
 
 /* The camera's aim for an object (the second route of func_8001E550): copies the 16-byte camera position eye to D_800A39A0, then
  * aims it at target (func_80038370 copies it again). unused_c and unused_obj are not read (func_8001E550 passes the third sum and the object). */
@@ -1130,6 +1140,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 extern u8 D_800A3960[];
 extern s8 D_800A395A[], D_800A395B[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 64e9d7836 is the equivalence proof (no functest). */
 s32 func_80039B80(void) {
     s32 v;
     s32 one; /* permuter: the constant steers the register choice */
@@ -1143,6 +1155,9 @@ s32 func_80039B80(void) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039B80);
+#endif
 
 void func_80039BA4(s8 arg0, s8 arg1) {
     D_800A395A[0] = arg0;
@@ -1294,6 +1309,8 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 /* Starts the camera move of Camera_move_start with the scene flags saved: the bytes D_800C4C49 and D_800C4C48 are kept in D_80098674 and D_80098670 (zero-extended), then D_800C4C49 is set to 0xFF and
  * D_800C4C48 to 1. The four arguments go on unchanged (target: a four-word buffer). The load of D_800C4C48 goes through a zero index variable (matching: with the constant [0] the load shares the
  * address of the store, 8 differing lines). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 6715f643a is the equivalence proof (no functest). */
 void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     s32 zero; /* matching: a variable index for the load of D_800C4C48 */
     s32 mark; /* matching: the 0xFF through an int local (a constant gives 1 differing line) */
@@ -1310,6 +1327,9 @@ void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     D_80098670 = old48;
     Camera_move_start(target, dist, yaw, pitch);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_move_start_scene_hold);
+#endif
 
 
 /* Starts a camera move to a new aim (PS1-layout offsets of the camera block): target is the 16-byte target vector (+0x88), dist the distance (+0x3C), yaw the goal yaw

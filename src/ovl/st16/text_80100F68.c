@@ -12,7 +12,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_8002D320(u32, u32, s32);
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
-void func_8010291C(StgRec *);
+void func_8010291C(StgFx *);
 void func_801022C0(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
@@ -32,10 +32,66 @@ extern u8 D_800C3570, D_800C3571;
 void func_80100374(s8 arg0);
 void func_80100668(StgHdlRec *arg0);
 void func_80100970(s8 arg0);
-void func_80100A74(void);
+void func_80100A74(StgHdlRec *arg0);
 void func_80100C44(StgHdlRec *arg0);
 void func_80100F60(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80100F68);
+void func_80017C30(u32 arg0);
+
+#define HALF_0E(o) (*(u16 *)((u8 *)(o) + 0xE)) /* PS1-layout: the halfword over f0E and f0F */
+#define HALF_0E_S(o) (*(s16 *)((u8 *)(o) + 0xE)) /* PS1-layout: the same, signed (the negative constants are s16 stores) */
+/* Step machine of a stage object (state in f0A): it drives the halfword over f0E / f0F (PS1-layout, read and written as a halfword) through a sequence of ramps.
+ * 0 sinks it to -0x31F, 1 raises it back to -0x30C, 2 sets it to -0x44C, 3 sinks it to -0x12BF and calls func_80017C30(0xB), 4 sinks it to -0x176F and
+ * ends in state 7, 5 resets it to -0x4E2 and the position to x 0x3E8, z 0xAF0, 6 moves z down to -0x12B. State 7 is an explicit empty case in the original
+ * (its jump table entry is the end of the function, not the default). The negative constants stored in it are s16 stores (a u16 store folds to the positive constant). */
+void func_80100F68(StgRec *obj) {
+    switch (obj->state) {
+    case 0:
+        HALF_0E(obj) -= 1;
+        if ((s16)HALF_0E(obj) < -0x31F) {
+            obj->state += 1;
+        }
+        break;
+    case 1:
+        HALF_0E(obj) += 1;
+        if ((s16)HALF_0E(obj) >= -0x30C) {
+            obj->state -= 1;
+        }
+        break;
+    case 2:
+        HALF_0E_S(obj) = -0x44C;
+        obj->state += 1;
+        break;
+    case 3:
+        HALF_0E(obj) -= 6;
+        if ((s16)HALF_0E(obj) < -0x12BF) {
+            func_80017C30(0xB);
+            obj->state += 1;
+        }
+        break;
+    case 4:
+        HALF_0E(obj) -= 6;
+        if ((s16)HALF_0E(obj) < -0x176F) {
+            obj->state = 7;
+        }
+        break;
+    case 5:
+        HALF_0E_S(obj) = -0x4E2;
+        obj->pos.x = 0x3E8;
+        obj->pos.z = 0xAF0;
+        obj->state += 1;
+        break;
+    case 6:
+        obj->pos.z -= 8;
+        if (obj->pos.z < -0x12B) {
+            obj->state += 1;
+        }
+        break;
+    case 7:
+        break;
+    }
+}
+#undef HALF_0E
+#undef HALF_0E_S
 
 void func_801010CC(StgRec *arg0) {}
 
@@ -221,11 +277,10 @@ void func_80101790(ObjHdr *h) {
     func_800334C4((u8 *)r);
 }
 
-void func_801017F4(void) {}
+void func_801017F4(StgRec *arg0) {}
 
-void func_801017FC(void) {}
+void func_801017FC(StgRec *arg0) {}
 
-void func_80017C30(u32 arg0);
 StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4);
 extern u32 D_8010E054; /* address of a StgFx */
 extern u32 D_8010E058; /* address of a StgFx */
@@ -278,7 +333,7 @@ void func_80101804(StgRec *r) {
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 2));
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 2));
             r->state++;
-            if (*D_800C1B62 != 7 || func_8001DA58(0x21) == 0) {
+            if (D_800C1B62[0] != 7 || func_8001DA58(0x21) == 0) {
                 func_80017C30(0xB);
             }
         }
@@ -319,7 +374,30 @@ void func_80101B20(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80101B88);
+extern u32 D_80103BC4[];
+
+/* Object-loop handler of an st16 stage object (installed through the object table, called by main via ObjCall): on the first call (f08 == 0) sets the scale words
+ * at +0x158/+0x15C, clears f54/f56/f58/f78/f10, sets f15E, flag bit 2 of f00 and the angle f56 to 0x800, starts animation 0 and moves on (f08++). Every call then runs the phase
+ * handler D_80103BC4[f09] and ticks the animation (func_80032488). Argument: the object header, a StgRec. No return value. */
+void func_80101B88(ObjHdr *obj) {
+    if (((StgRec *)obj)->f08 == 0) {
+        ((StgRec *)obj)->f158 = 0x02000200;
+        *(u32 *)((u8 *)obj + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E is set */
+        ((StgRec *)obj)->f58 = 0;
+        ((StgRec *)obj)->f54 = 0;
+        ((StgRec *)obj)->f56 = 0;
+        ((StgRec *)obj)->f78 = 0;
+        ((StgRec *)obj)->f10 = 0;
+        ((StgRec *)obj)->f15E = 0x4210;
+        ((StgRec *)obj)->f00 |= 2;
+        func_8002F9C4((u8 *)obj, 0);
+        func_800322A8((u8 *)obj, 0, 0);
+        ((StgRec *)obj)->f56 = 0x800;
+        ((StgRec *)obj)->f08++;
+    }
+    PS1_FN(StgFn, D_80103BC4[((StgRec *)obj)->f09])((StgRec *)obj);
+    func_80032488(obj);
+}
 
 void func_80101C4C(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -556,10 +634,51 @@ void func_80102730(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102788);
+/* One frame of the 4-entry sprite table (4 bytes each, PS1-layout): two bytes and a halfword. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u16 f2;
+} StgFxFrame;
+extern StgFxFrame D_80103C80[4];
+/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
+ * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
+void func_80102788(StgRec *arg0) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    s32 ang;
+
+    parent = PS1_P(StgMove, ((StgFx *)arg0)->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)arg0)->pos2.x;
+    in.vy = ((StgMove *)arg0)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)arg0)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    ((StgFx *)arg0)->f1C = out.vx + (parent->fix.x >> 16);
+    ((StgFx *)arg0)->f1E = out.vy + (parent->fix.y >> 16);
+    ((StgFx *)arg0)->f20 = out.vz + (parent->fix.z >> 16);
+    ((StgFx *)arg0)->f26++;
+    if (((StgFx *)arg0)->f26 == 4) {
+        ((StgFx *)arg0)->f26 = 0;
+    }
+    ((StgFx *)arg0)->f22 = D_80103C80[((StgFx *)arg0)->f26].f0;
+    ((StgFx *)arg0)->f23 = D_80103C80[((StgFx *)arg0)->f26].f1;
+    ((StgFx *)arg0)->f24 = D_80103C80[((StgFx *)arg0)->f26].f2;
+}
 
 void func_80102730(StgFx *arg0);
-void func_80102788(void *);
+void func_80102788(StgRec *);
 void func_801028C8(StgRec *arg0) {
     if (arg0->f0D == 0) {
         if (arg0->f08 == 0) {
@@ -569,14 +688,28 @@ void func_801028C8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_8010291C);
+extern s32 D_80103C90[];
+/* Step of an effect record that fades out (the same code as st00's func_801181E4; the table here is D_80103C90): counts f0F up; at 8 frees the record (func_80031988),
+ * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by func_8010299C. Argument: the effect record. No return value. */
+void func_8010291C(StgFx *fx) {
+    fx->f0F++;
+    if (fx->f0F == 8) {
+        func_80031988((u8 *)fx);
+        return;
+    }
+    fx->f18 = D_80103C90[fx->f0F];
+    fx->f24 += 0x10;
+    if ((u16)fx->f24 > 0x120) {
+        fx->f24 = 0x120;
+    }
+}
 
 void func_8010299C(StgRec *arg0) {
     if (arg0->f08 == 0) {
         arg0->f00 |= 2;
         arg0->f08++;
     }
-    func_8010291C(arg0);
+    func_8010291C((StgFx *)arg0); /* the same effect record seen as StgFx (PS1-layout) */
 }
 
 void func_801029E4(u8 *arg0) {
@@ -704,7 +837,8 @@ StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
 
 extern u32 D_80103F88[];
 
-void func_80102D80(StgRec *arg0) {
+void func_80102D80(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80103F88[arg0->f08])(arg0);
 }
 
@@ -750,6 +884,7 @@ void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_80103EE4[k];
     s32 count = D_80103EE6[k];
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st08:Stg_anim_palette_step, st0b:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[6]; /* matching form: unused frame filler, the original frame is larger */
     s32 i;
     s32 c0, c1;

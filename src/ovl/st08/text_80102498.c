@@ -40,7 +40,7 @@ void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 func_8001DA58(u32 arg0);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 void func_80100578(void);
@@ -105,7 +105,7 @@ extern s16 D_80098A72;
 void func_80102328(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern u8 D_800B526D;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
@@ -347,7 +347,8 @@ void func_80102B58(StgRec *arg0) {
 
 extern u32 D_80113874[];
 
-void func_80102B94(StgRec *arg0) {
+void func_80102B94(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80113874[arg0->f08])(arg0);
 }
 
@@ -462,7 +463,8 @@ void func_80102D90(StgRec *arg0) {
     }
 }
 
-void func_80102F4C(u8 *arg0) {
+void func_80102F4C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -586,7 +588,8 @@ void func_80103308(StgRec *arg0) {
     }
 }
 
-void func_801033EC(u8 *arg0) {
+void func_801033EC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -717,6 +720,8 @@ void func_80103838(StgRec *arg0) {
 
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010386C(StgRec *arg0) {
     StgSubTail *t;
     u8 *row = D_801139BC[0];
@@ -753,6 +758,9 @@ void func_8010386C(StgRec *arg0) {
     }
     t->f8 = row[rand() & 0xF];
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_8010386C);
+#endif
 
 void func_801039D8(StgRec *arg0) {
     StgSubTail *tail;
@@ -776,7 +784,7 @@ void func_801039D8(StgRec *arg0) {
             arg0->pos = *(StgPos *)((u8 *)tail + 0xC); /* PS1-layout */
 snap:
             arg0->f1C = (s32)((u32)(s32)arg0->pos.x << 16);
-            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* codegen: the y store is written before z; the scheduler then emits z first as the original does */
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16; /* the position's y, between x and z */
             arg0->f24 = (u32)(s32)arg0->pos.z << 16;
         }
     }
@@ -791,7 +799,7 @@ step:
         tail->f8--;
         if (tail->f8 == 0) {
             arg0->state = 1;
-        } else if (func_801054FC(arg0, 0x40, 0x64) & 0xFF) {
+        } else if (func_801054FC(arg0, 0x40, 0x64)) {
             arg0->fAC = func_8010545C(arg0->f02);
             tail->f8 = 0x3C;
             arg0->state = 6;
@@ -831,7 +839,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_80103CDC(u8 *arg0) {
+void func_80103CDC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1025,7 +1034,8 @@ void func_801040F8(StgRec *arg0) {
     }
 }
 
-void func_80104298(u8 *arg0) {
+void func_80104298(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1704,10 +1714,12 @@ void func_80105C2C(StgRec *arg0) {
     arg0->f09 += 1;
 }
 
-extern s8 D_800C4C53;
+extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 s32 func_8001A050(s32 id, StgPos *pos);
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105D54(StgRec *arg0) {
     s32 ang;
     u8 *p;
@@ -1744,6 +1756,9 @@ void func_80105D54(StgRec *arg0) {
     func_80032488(arg0);
     func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);
 
@@ -1782,6 +1797,8 @@ void func_80106218(StgRec *arg0) {
     PS1_FN(StgFn, D_80113AB4[arg0->f09])(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106254(StgRec *arg0) {
     u8 *tail;
     u8 *p;
@@ -1850,8 +1867,77 @@ void func_80106254(StgRec *arg0) {
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
     arg0->f09 += 1;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
+#endif
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106428);
+extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
+extern s32 D_800C4C54;
+
+/*
+ * Per-frame step of a stage object that slides along X in scene state 5 and is held still (angles copied from the flag record)
+ * in any other state. Each frame it saves the previous position, fix-point position and angles; in state 5 it picks the colour
+ * halfword (f15E) from bit 2 of the scene flags (D_800C4C54), moves the object by its speed (f44) and frees it
+ * (func_80031824) once it passes +-0x2BC, rebuilds the fixed-point position from the 16-bit position, takes the angles from the
+ * flag record at +0x348 and, while the wobble counter (f0D) runs, swings the yaw by +-0x100 plus a per-frame term. When the
+ * record's flag word (+0x350) has bit 27 set it advances the scene's byte counter (D_800C4C52 += 2 + D_800C4C53) and restarts
+ * the wobble (f0D = 0x10). Then it registers a hit box at the position (func_800341BC, flag word as the out-flags), clears the
+ * flag word and calls the two draw steps func_80032488 and func_8002C8CC. What the object is on screen was not seen, so no name.
+ */
+void func_80106428(StgRec *obj) {
+    StgPos hit_pos;
+    u16 yaw; /* the halfword is computed into a narrow local first, then stored */
+    u8 *flag_rec = (u8 *)obj + 0x348; /* PS1-layout: the flag/counter sub-record at 0x348, its flag word at +8 */
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    if (SCENE_STATE_BYTE == 5) {
+        if (D_800C4C54 & 4) {
+            obj->f15E = 0x4210;
+        } else {
+            obj->f15E = 0x7FFF;
+        }
+        ((StgMove *)obj)->pos.x += obj->f44; /* obj->f44 is read twice: a local for it differs in 15 lines (692 B vs 688 B) */
+        if (obj->f44 < 0) {
+            if (((StgMove *)obj)->pos.x < -0x2BB) {
+                func_80031824((u8 *)obj);
+                return;
+            }
+        } else if (((StgMove *)obj)->pos.x >= 0x2BC) {
+            func_80031824((u8 *)obj);
+            return;
+        }
+        ((StgMove *)obj)->fix.x = (u32)(s32)((StgMove *)obj)->pos.x << 0x10;
+        ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 0x10;
+        ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 0x10;
+        ((StgMove *)obj)->rot = *(StgPos *)flag_rec;
+        if (obj->f0D != 0) {
+            obj->f0D--;
+            if (obj->f0D & 1) {
+                yaw = ((StgMove *)obj)->rot.y + 0x100 + ((obj->f03 ^ 1) * 0x30); /* obj->f03 is read twice: a local for it differs in 12 lines (684 B vs 688 B) */
+            } else {
+                yaw = ((StgMove *)obj)->rot.y - 0x100 - ((obj->f03 ^ 1) * 0x30);
+            }
+            ((StgMove *)obj)->rot.y = yaw;
+        }
+        if (*(u32 *)(flag_rec + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
+            u8 *p = D_800C4C52;
+            yaw = *p + 2;
+            *p = D_800C4C53 + yaw;
+            obj->f0D = 0x10;
+        }
+    } else {
+        obj->f0D = 0;
+        ((StgMove *)obj)->rot = *(StgPos *)flag_rec;
+    }
+    hit_pos = ((StgMove *)obj)->pos;
+    hit_pos.y -= 0x14;
+    func_800341BC((u8 *)&hit_pos, 0x4B, 0, 0x8000, obj->f01, flag_rec + 8, 0x04800000, 0, 0x80); /* PS1-layout: flag_rec + 8 is the flag word at 0x350 */
+    *(u32 *)(flag_rec + 8) = 0; /* PS1-layout */
+    func_80032488(obj);
+    func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
+}
 
 extern u32 D_80113AC4[];
 
@@ -2196,7 +2282,7 @@ s32 func_80107050(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
         pos = (SVECTOR *)&arg0->pos;
         ppos = (SVECTOR *)&pl->pos;
-        /* |angle| >> 3: the call is repeated in each arm (and the condition) because a shared temporary changes the register allocation */
+        /* |angle| >> 3: the call is repeated in the condition and in each arm (no shared temporary) */
         arg0->f64 = ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3)
                                                                      : ((s16)func_80031BEC(pos, ppos, arg0->f56, 0x800) >> 3);
         pl->f184 = 0;
