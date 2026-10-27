@@ -702,6 +702,7 @@ void func_80113460(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80112D00", func_80113460);
 #endif
 
+/* When D_800C4C58 is 1, 0x1E, 0x32 or 0x50: calls func_801139E4(record, record + 0x4E0, 0x11). */
 void func_801134E4(StgRec *arg0) {
     u8 *sub = arg0->f4E0;
     s32 stage = D_800C4C58;
