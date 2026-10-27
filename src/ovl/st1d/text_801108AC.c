@@ -615,6 +615,7 @@ void func_80111BA8(StgRec *arg0) {
     }
 }
 
+/* Sets the node field of entry idx of the table at STAGE_IDX to f2C, where idx is the word at +0x44, and sets f08 = 2. */
 void func_80111BEC(StgRec *arg0) {
     s32 idx = *(s32 *)((u8 *)arg0 + 0x44); /* PS1-layout: +0x44 is a word over f44/f46 */
 
@@ -622,6 +623,7 @@ void func_80111BEC(StgRec *arg0) {
     arg0->f08 = 2;
 }
 
+/* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
 void func_80111C1C(StgRec *arg0) {
     s32 temp_v0;
     s32 temp_v1;
@@ -654,6 +656,7 @@ void func_80111D4C(StgRec *rec) {
     func_80031A4C((u8 *)rec);
 }
 
+/* Sets f08 = 1. */
 void func_80111D6C(StgRec *arg0) {
     arg0->f08 = 1;
 }
@@ -760,6 +763,7 @@ INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001D8);
 
 INCLUDE_RODATA("asm/us/ovl/st1d/nonmatchings/text_801108AC", D_801001DC);
 
+/* Init of an effect record: kind |= 2, then a switch on f3. Every case sets f14, f22 and f23, and returns. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, the halfword over f0A and f0B = 0, then by the signed byte f0C (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808). 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f18 = 0x2E000080, f08 = 3, f26 = 0x10, the halfword over f0A and f0B = 0, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, the halfword over f0A and f0B = 0, f18 = 0x2E808080, f26 = 0; copies three bytes of each of D_801001D8 and D_801001DC into the rows tab[0..7] and tab[8..15], f24 = tab[f0C] and f0C = tab[f0C + 8] (f0C a signed byte, read twice), kind |= 0x20. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, the halfword over f0A and f0B = 0, f26 = 0, f24 = 0x28, kind |= 0x20. */
 void func_80112294(StgRec *rec) {
     StgFx *arg0 = (StgFx *)rec; /* called through a StgRec handler table; the effect-record view */
     s8 tab[16]; /* two 8-byte rows */
@@ -852,6 +856,7 @@ void func_80112294(StgRec *rec) {
     }
 }
 
+/* Decrements f0B; at 0 calls func_80031988(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24. */
 void func_80112524(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {
@@ -862,6 +867,7 @@ void func_80112524(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
+/* Switch on f09 (signed). 2 and above return. 0: f09 = 1 and, by the signed byte f0C, (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808); then continues as 1. 1: with temp = the halfword f24, at or above 0x20 it sets f09 = 2, f24 = 0 and returns; otherwise f24 = temp + 6 and f18 += f26. */
 void func_80112588(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -901,6 +907,7 @@ void func_80112588(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
+/* When f24 is 0 or below, calls func_80031988(rec) and returns. Otherwise f24 -= 8 and f18 -= f26. */
 void func_8011266C(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -910,6 +917,7 @@ void func_8011266C(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
+/* When f09 is 0, calls func_80031988(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09. */
 void func_801126C0(StgRec *arg0) {
     if (arg0->f09 == 0) {
         func_80031988((u8 *)arg0);
@@ -946,6 +954,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
+/* Increments f0D; once f0C is below the signed f0D, a non-zero func_80112A64(rec) calls func_800319F4(rec). Then Stg_anim_palette_step(rec). */
 void func_80112808(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -1029,6 +1038,7 @@ void func_80112B18(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115584[obj->f08])(obj);
 }
 
+/* Calls D_8011558C[f3](rec). */
 void func_80112B54(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8011558C[arg0->f3])(arg0);
