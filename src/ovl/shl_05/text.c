@@ -202,8 +202,8 @@ void func_800D8D60(StgRec *rec) {
 
     rec->f88 = 0x3D48000E;
     temp_v1 = ((u16 *)((u8 *)rec + 0x1C))[1]; /* PS1-layout: high halves of fix x, y, z */
-    temp_a0 = ((u16 *)((u8 *)rec + 0x1C))[3];
-    temp_a1 = ((u16 *)((u8 *)rec + 0x1C))[5];
+    temp_a0 = ((u16 *)((u8 *)rec + 0x1C))[3]; /* PS1-layout */
+    temp_a1 = ((u16 *)((u8 *)rec + 0x1C))[5]; /* PS1-layout */
     rec->f8C = 0x2C808080;
     ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
     ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */

@@ -499,7 +499,7 @@ void func_8010CE38(StgRec *rec) {
         }
         break;
     }
-    if (*((u8 *)rec + 0xA4) == 0 || *((u8 *)rec + 0xA4) == 8) {
+    if (*((u8 *)rec + 0xA4) == 0 || *((u8 *)rec + 0xA4) == 8) { /* PS1-layout */
         func_8001A050(0xD7, &((StgMove *)rec)->pos);
     }
 }

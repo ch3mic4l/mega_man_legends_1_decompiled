@@ -1792,7 +1792,7 @@ void func_80103C20(StgRec *rec) {
     saved_f54 = *(u16 *)((u8 *)rec + 0x54) /* PS1-layout */;
     *(u16 *)((u8 *)rec + 0x54) /* PS1-layout */ = 0;
     *(u32 *)((u8 *)rec + 0xEC) /* PS1-layout */ = 0;
-    blkCC = (u8 *)rec + 0xCC;
+    blkCC = (u8 *)rec + 0xCC; /* PS1-layout */
     if (func_8004B414((u8 *)rec) & 0xF00) {
         *(u32 *)((u8 *)rec + 0xEC) /* PS1-layout */ |= 1;
     }

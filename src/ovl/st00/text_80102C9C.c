@@ -1154,7 +1154,7 @@ void func_80104A08(StgRec *rec) {
     tab = D_80098844[0];
     *(u32 *)(r + 0x35C) = 0;
     *(u32 *)(r + 0x360) = 0;
-    func_80036478(r + 0x36C, PS1_P(u8, PS1_P(u32, tab)[rec->f02])[0xF], -0x60);
+    func_80036478(r + 0x36C, PS1_P(u8, PS1_P(u32, tab)[rec->f02])[0xF], -0x60); /* PS1-layout */
     w = *(u16 *)(r + 0x1A);
     *(u16 *)(r + 0x37E) = 4;
     *(u16 *)(r + 0x1A) = 0;

@@ -4705,10 +4705,10 @@ void func_8010EC98(StgRec *rec) {
         *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
     }
     rec->state = 1;
-    blk348[0x3F] = 1;
-    blk64[0] = 0x10;
-    blk64[1] = 0x10;
-    blk64[2] = 0x10;
+    blk348[0x3F] = 1; /* PS1-layout */
+    blk64[0] = 0x10; /* PS1-layout */
+    blk64[1] = 0x10; /* PS1-layout */
+    blk64[2] = 0x10; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EC98);

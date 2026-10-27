@@ -1243,13 +1243,13 @@ void func_80112E80(StgRec *rec) {
     ang.vy = 0;
     ang.vz = 0;
     RotMatrix(&ang, &rot);
-    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, (MATRIX *)((u8 *)rec + 0x18));
+    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
     sc.vz = 0x8000;
     sc.vy = 0x8000;
     sc.vx = 0x8000;
-    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &sc);
-    rec->f38.x = (*(s16 *)(act + 0x1A0) + *(s16 *)(act + 0x1B8)) / 2;
-    rec->f38.y = (*(s16 *)(act + 0x1A2) + *(s16 *)(act + 0x1BA)) / 2;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &sc); /* PS1-layout */
+    rec->f38.x = (*(s16 *)(act + 0x1A0) + *(s16 *)(act + 0x1B8)) / 2; /* PS1-layout */
+    rec->f38.y = (*(s16 *)(act + 0x1A2) + *(s16 *)(act + 0x1BA)) / 2; /* PS1-layout */
     z = (*(s16 *)(act + 0x1A4) + *(s16 *)(act + 0x1BC)) / 2;
     rec->f40 = 0x02808080;
     rec->f38.z = z;
