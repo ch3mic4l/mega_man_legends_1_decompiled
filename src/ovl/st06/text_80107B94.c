@@ -102,13 +102,13 @@ s32 func_80107DB0(void) {
 
 void func_80107E08(StgRec *arg0) {
     if (Sce_flag_test(0x243U) != 0) {
-        arg0->f05 = (u8) (arg0->f05 | 1);
+        arg0->f05 =  (arg0->f05 | 1);
     }
     if (Sce_flag_test(0x244U) != 0) {
-        arg0->f05 = (u8) (arg0->f05 | 2);
+        arg0->f05 =  (arg0->f05 | 2);
     }
     if (Sce_flag_test(0x245U) != 0) {
-        arg0->f05 = (u8) (arg0->f05 | 4);
+        arg0->f05 =  (arg0->f05 | 4);
     }
 }
 
