@@ -77,6 +77,9 @@ void func_8010374C(StgRec *arg0) {
     func_8001F070();
 }
 
+/* If f08 (+0x08) is 0xFF: func_80017C30(0x14), f05 = 0 and f04 (+0x04) steps. Otherwise calls the handler at word 1 of the
+ * table at fA4 (+0xA4); when func_8001DE84() is non-zero or state (+0x0A) is 1, func_80017C30(8), f05 = 0 and f04 steps.
+ * Ends with func_8001EC0C() and func_8001F070(). */
 void func_80103904(StgRec *r) {
     u32 var_a0;
 
@@ -97,6 +100,9 @@ skip_reset:
     func_8001F070();
 }
 
+/* Does nothing while D_80098A72 is non-zero. Step 0 (f05, +0x05): Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
+ * func_8003697C(), D_800A395C = 1, func_80039820(), func_80103ED0(2), D_800C356C = 2, then step 1: ORs 3 into
+ * D_800BBA90[0] and sets arg0->f00 = 0. When state (+0x0A) is non-zero calls func_8001EC0C() and func_8001F070(). */
 void func_80103998(StgRec *arg0) {
     u8 temp_v1;
 
@@ -127,6 +133,8 @@ void func_80103998(StgRec *arg0) {
 
 void func_80103A84(StgHdlRec *arg0) {}
 
+/* At f10 (+0x10) == 0: D_800BBA90[0] = 0, func_80031824(f24 record), func_8001EAE8(D_80123A08), func_80103ED0(3). At
+ * f10 == 1: sets f09 (+0x09) = 1 and state (+0x0A) = 0 on the record at f28 (+0x28). */
 void func_80103A8C(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -143,6 +151,8 @@ void func_80103A8C(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f05 = 0 on this record, f09 = 2, state = 0; 0x32:
+ * f0D = 0; 0x78: f09 = 3, state = 0, f0D = 0; 0x1C2: f09 = 4, state = 0, f0D = 0. */
 void func_80103B0C(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -170,6 +180,7 @@ void func_80103B0C(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 5, state (+0x0A) = 0; 0x1E: f0D = 0. */
 void func_80103B98(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -186,6 +197,8 @@ void func_80103B98(StgHdlRec *h) {
 
 void func_80103BDC(StgHdlRec *arg0) {}
 
+/* Timed script on f10 (+0x10), acting on the record at f28 (+0x28): 0x00: f09 = 6, state = 0, f0D = 0; 0x1E: f09 = 7,
+ * state = 0, f0D = 0. */
 void func_80103BE4(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -203,6 +216,9 @@ void func_80103BE4(StgHdlRec *h) {
     }
 }
 
+/* At f10 (+0x10) == 0: func_8001EAE8(D_80123A1C); sets f09 = 8 and state = 0 on the record at f28 (+0x28); then for the
+ * four 0x38-byte entries 1..4 of D_800BBA90 copies a byte and two halfwords (at +0x20 and +0x22, from D_800BBAB0 and
+ * D_800BBAB2) from the 6-byte table D_80123EF6. */
 void func_80103C34(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 idx;
@@ -228,6 +244,9 @@ void func_80103C34(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10). At 0x00: func_80031824(f2C record), clears byte 0 of D_800BBA90 entries 1..4 (0x38 apart),
+ * and on the record at f28 sets f09 = 9, state = 0 and adds 1 to f0D. At 0x6E: f0D = 0. At 0xBE: f09 = 0xA, state = 0,
+ * f0D = 0. At 0xFA: f09 = 0xB, state = 0, f0D = 0. */
 void func_80103CD8(StgHdlRec *h) {
     s32 i;
     s32 off;
@@ -267,6 +286,7 @@ void func_80103CD8(StgHdlRec *h) {
 
 void func_80103DC0(StgHdlRec *arg0) {}
 
+/* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xC, state = 0, f0D = 0. */
 void func_80103DC8(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *obj;
@@ -279,6 +299,7 @@ void func_80103DC8(StgHdlRec *h) {
     }
 }
 
+/* At f10 (+0x10) == 0: on the record at f28 (+0x28) sets f09 = 0xD, state = 0, f0D = 0. */
 void func_80103DF4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *obj;
@@ -291,6 +312,8 @@ void func_80103DF4(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x00, 0x168, 0x190 and 0x1E0 sets f09 of the record at f28 (+0x28) to 0xE, 0xF, 0x10
+ * and 0x11 and clears its state and f0D. */
 void func_80103E20(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s8 var_v0;
@@ -321,6 +344,7 @@ void func_80103E20(StgHdlRec *h) {
     temp_a0->f0D = 0;
 }
 
+/* At f10 (+0x10) == 0x50: on the record at f28 (+0x28) sets f09 = 0x12, state = 0, f0D = 0. */
 void func_80103EA4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *obj;
@@ -333,6 +357,8 @@ void func_80103EA4(StgHdlRec *h) {
     }
 }
 
+/* Resets the D_800C356x block: D_800C356C = -1, D_800C356E = 6, D_800C356F = arg0, D_800C3560/62/64/6A/6D = 0 and
+ * D_800C3570/71 = 0xFF. */
 void func_80103ED0(s8 arg0) {
     D_800C356C = -1;
     D_800C356E = 6;
@@ -348,6 +374,8 @@ void func_80103ED0(s8 arg0) {
 
 void func_80103F34(StgHdlRec *arg0) {}
 
+/* Timed script on f10 (+0x10): at 1 calls func_80053A08(0, 1) and sets D_800B55F8 = 0x35; whenever bit 0x08000000 of
+ * D_80098A58 is clear calls func_8001F158(). */
 void func_80103F3C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 1) {
@@ -359,6 +387,8 @@ void func_80103F3C(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x1F calls func_80053A08(0, 5); at 0x29 sets D_800B55F8 = 0x2D; from 0x34 on calls
+ * func_8001F158(). */
 void func_80103F98(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         func_80053A08(0, 5);
@@ -371,6 +401,8 @@ void func_80103F98(StgHdlRec *h) {
     }
 }
 
+/* At f10 (+0x10) == 0x1E: func_8001EAE8(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
+ * f56 (+0x56) = 0x800, and calls func_8001F158(). */
 void func_8010400C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
@@ -384,6 +416,10 @@ void func_8010400C(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 1: f44 = 0x140, f0E = 2, f0D = 1, f08 = 2. At 0x5B:
+ * f44 = 0. From 0x5B on, once bit 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x329, -0x301,
+ * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
+ * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls func_8001F158(). */
 void func_80104084(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
@@ -481,6 +517,10 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104344);
 
 void func_801043F4(StgHdlRec *arg0) {}
 
+/* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
+ * and f448 = 0x30; calls func_8001EAE8 on D_80123EFC and on the three 0x14-byte records after it; sets up the record at
+ * f24 (+0x24) (f03 = 0, position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0) and sets
+ * f56 and f44 on the records at f28, f2C (both 0) and f30 (f56 = 0x800, f44 = 0). */
 void func_801043FC(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -520,6 +560,8 @@ void func_801043FC(StgHdlRec *h) {
 
 void func_801045AC(StgHdlRec *arg0) {}
 
+/* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
+ * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
 void func_801045B4(StgHdlRec *arg0) {
     StgRec *temp_a0;
     u8 *temp_v1;
@@ -539,6 +581,8 @@ void func_801045B4(StgHdlRec *arg0) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
+ * 0x37); from 0x33 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80104654(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -554,6 +598,9 @@ void func_80104654(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 1 ORs 2 into byte 0 of the record at f24 (+0x24); at 0x10 sets f0E = 8 and f0D = 1
+ * on that record and calls func_80053A08(0, 0x38); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls
+ * func_8001F158(). */
 void func_801046DC(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -571,6 +618,9 @@ void func_801046DC(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 1 ORs 2 into Player_work f00; at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C
+ * (+0x2C) and calls func_80053A08(0, 0x39); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls
+ * func_8001F158(). */
 void func_8010478C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
@@ -585,6 +635,8 @@ void func_8010478C(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
+ * 0x3A); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_8010483C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
@@ -596,6 +648,8 @@ void func_8010483C(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
+ * 0x3B); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_801048C4(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgInitA, ((StgRec *)h)->f2C)->fE = 8;
@@ -607,6 +661,11 @@ void func_801048C4(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10). At 0x10: func_8001A008(0x18C, 0, 0). At 0x1F: func_8001A008(0x18D, 0, 0), f0E = 8 and f0D =
+ * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
+ * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
+ * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once bit 0x08000000 of
+ * D_80098A58 is clear, calls func_8001F158(). */
 void func_8010494C(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -637,6 +696,9 @@ void func_8010494C(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
+ * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once bit 0x08000000 of D_80098A58 is clear,
+ * func_8001F158(). */
 void func_80104AAC(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
@@ -654,6 +716,8 @@ void func_80104AAC(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
+ * 0x3E); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80104B74(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -665,6 +729,9 @@ void func_80104B74(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
+ * 0x3F); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, clears mask 0x02 in Player_work f00 and calls
+ * func_8001F158(). */
 void func_80104BFC(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
@@ -677,6 +744,8 @@ void func_80104BFC(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
+ * 0x40); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80104C98(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -690,6 +759,8 @@ void func_80104C98(StgHdlRec *h) {
 
 void func_80104D20(StgHdlRec *arg0) {}
 
+/* At f10 (+0x10) == 1 sets D_800B55F8 = 0x82 and calls func_80053A08(0, 2); whenever bit 0x08000000 of D_80098A58 is
+ * clear calls func_8001F158(). */
 void func_80104D28(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 1) {
@@ -701,6 +772,8 @@ void func_80104D28(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x1F calls func_80053A08(0, 7); at 0x29 sets D_800B55F8 = 0x2D; from 0x34 on calls
+ * func_8001F158(). */
 void func_80104D84(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         func_80053A08(0, 7);
@@ -713,6 +786,8 @@ void func_80104D84(StgHdlRec *h) {
     }
 }
 
+/* At f10 (+0x10) == 0x1E: func_8001EAE8(D_80123EFC), then on the record at f24 (+0x24) sets f03 = 0, f0E = 0, f0D = 1 and
+ * f56 (+0x56) = 0x800, and calls func_8001F158(). */
 void func_80104DF8(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
@@ -726,6 +801,10 @@ void func_80104DF8(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 1: f44 = 0x140, f0E = 2, f0D = 1, f08 = 2. At 0x5B:
+ * f44 = 0. From 0x5B on, once bit 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x329, -0x301,
+ * 0x498) with its 16.16 copy, saved rot.y = 0x4F6 and f448 = 0x30; puts the f24 record at (0x2CE, -0x301, 0x4C0) with its
+ * 16.16 copies, f56 = 0xCF6, f0E = 0, f0D = 1, f44 = 0; calls func_8001F158(). */
 void func_80104E70(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 1) {
@@ -760,6 +839,8 @@ void func_80104E70(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x1F sets fE = 8 and fD = 1 on the record at f24 (+0x24) and calls func_80053A08(0, 8);
+ * from 0x33 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80104FE8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x1F) {
         PS1_P(StgInitA, ((StgRec *)h)->f24)->fE = 8;
@@ -771,6 +852,8 @@ void func_80104FE8(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x1F sets D_800B55F8 = 0x32 and calls func_80053A08(0, 9); from 0x33 on, once bit
+ * 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105070(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0x1F) {
@@ -782,6 +865,10 @@ void func_80105070(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10), acting on the record at f24 (+0x24). At 0x1F: f0E = 0x12, f0D = 1, func_80053A08(0, 0xA).
+ * From 0x33 on, once bit 0x08000000 of D_80098A58 is clear: sets the Player_work saved position to (0x269, -0x301, 0x382)
+ * with its 16.16 copy, saved rot.y = 0x800 and f448 = 0xC; puts the f24 record at (0x1A1, -0x301, 0x385) with its 16.16
+ * copies, f56 = 0x800, f0E = 1, f0D = 1; calls func_8001F158(). */
 void func_801050EC(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 0x1F) {
@@ -841,6 +928,10 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105234);
 
 void func_801052E8(StgHdlRec *arg0) {}
 
+/* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
+ * and f448 = 0x30; calls func_8001EAE8 on D_80123EFC and on the three 0x14-byte records after it; sets up the record at
+ * f24 (+0x24) (f03 = 0, position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0) and sets
+ * f56 and f44 on the records at f28, f2C (both 0) and f30 (f56 = 0x800, f44 = 0). */
 void func_801052F0(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -880,6 +971,8 @@ void func_801052F0(StgHdlRec *h) {
 
 void func_801054A0(void) {}
 
+/* When the f28 (+0x28) record has f08 == 1, sets f08 = 2 on the f28, f2C and f30 records. At f10 (+0x10) == 0x3D calls
+ * func_8001F158() and clears mask 0x02 in Player_work f00 and in byte 0 of the f24 record. */
 void func_801054A8(StgHdlRec *arg0) {
     StgRec *temp_a0;
     u8 *temp_v1;
@@ -899,6 +992,8 @@ void func_801054A8(StgHdlRec *arg0) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x1F sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
+ * 0x37); from 0x33 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105548(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -914,6 +1009,9 @@ void func_80105548(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 1 ORs 2 into byte 0 of the record at f24 (+0x24); at 0x10 sets f0E = 8 and f0D = 1 on
+ * that record and calls func_80053A08(0, 0x38); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls
+ * func_8001F158(). */
 void func_801055D0(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -931,6 +1029,9 @@ void func_801055D0(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 1 ORs 2 into Player_work f00; at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C
+ * (+0x2C) and calls func_80053A08(0, 0x41); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls
+ * func_8001F158(). */
 void func_80105680(StgRec *arg0) {
     if (arg0->f10 == 1) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
@@ -945,6 +1046,8 @@ void func_80105680(StgRec *arg0) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
+ * 0x42); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105730(StgRec *arg0) {
     if (arg0->f10 == 0x10) {
         PS1_P(StgInitA, arg0->f28)->fE = 8;
@@ -956,6 +1059,8 @@ void func_80105730(StgRec *arg0) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets fE = 8 and fD = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
+ * 0x43); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_801057B8(StgRec *arg0) {
     if (arg0->f10 == 0x10) {
         PS1_P(StgInitA, arg0->f2C)->fE = 8;
@@ -967,6 +1072,11 @@ void func_801057B8(StgRec *arg0) {
     }
 }
 
+/* Timed script on f10 (+0x10). At 0x10: func_8001A008(0x18C, 0, 0). At 0x1F: func_8001A008(0x18D, 0, 0), f0E = 8 and f0D =
+ * 1 on the record at f30 (+0x30), func_80053A08(0, 0x3C), f0E = 1 and f0D = 1 on the f24 record, Player_work f448 = 0xC.
+ * For f10 in 0x20..0x3E each call adds 0x40 to the Player_work saved rot.y (D_800B55F2) and subtracts 0x40 from f56 of
+ * the f24 record. At 0x3F: f24 record f0E = 0, f0D = 1, Player_work f448 = 0x30. From 0x4A on, once bit 0x08000000 of
+ * D_80098A58 is clear, calls func_8001F158(). */
 void func_80105840(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -997,6 +1107,9 @@ void func_80105840(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10), acting on the record at f30 (+0x30): at 0x10 f0E = 1, f0D = 1, f44 = 0x3C and
+ * func_80053A08(0, 0x3D); from 0x56 on f0E = 0, f0D = 1, f44 = 0; from 0x57 on, once bit 0x08000000 of D_80098A58 is clear,
+ * func_8001F158(). */
 void func_801059A0(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f30)->f0E = 1;
@@ -1014,6 +1127,8 @@ void func_801059A0(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
+ * 0x3E); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105A68(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -1025,6 +1140,9 @@ void func_80105A68(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f28 (+0x28) and calls func_80053A08(0,
+ * 0x3F); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, clears mask 0x02 in Player_work f00 and calls
+ * func_8001F158(). */
 void func_80105AF0(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f28)->f0E = 8;
@@ -1037,6 +1155,8 @@ void func_80105AF0(StgHdlRec *h) {
     }
 }
 
+/* Timed script on f10 (+0x10): at 0x10 sets f0E = 8 and f0D = 1 on the record at f2C (+0x2C) and calls func_80053A08(0,
+ * 0x40); from 0x20 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105B8C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0x10) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f0E = 8;
@@ -1048,12 +1168,16 @@ void func_80105B8C(StgHdlRec *h) {
     }
 }
 
+/* Calls func_8001F158(). */
 void func_80105C14(void) {
     func_8001F158();
 }
 
 void func_80105C34(void) {}
 
+/* Calls func_8001E6C0(0, 0, 0). If Sce_flag_test(0x629) is set, D_800BC7F0 = &D_8012411C, the handler-table pointer fA4
+ * (+0xA4) = &D_80124374 and func_8001E390(0x2E1) is called; otherwise D_800BC7F0 = &D_80123F74 and fA4 = &D_801242C4.
+ * Then clears f0B, the state byte (+0x0A) and the word at +0x0C, and calls func_8001DA8C(0x52C). */
 void func_80105C3C(StgRec *arg0) {
     func_8001E6C0(0, 0, 0);
     if (Sce_flag_test(0x629U) != 0) {
@@ -1072,6 +1196,7 @@ void func_80105C3C(StgRec *arg0) {
     func_8001DA8C(0x52CU);
 }
 
+/* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. */
 void func_80105CE0(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
