@@ -493,6 +493,8 @@ void func_8002F9C4(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
+/* Init: f00 |= 2; func_8002F9C4; f158 = 0x02000200, word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; the halfword at +0x16 += func_80048E6C(rec) - 0x4C0 and f20 = that << 16;
+ * arg2: word at +4 = 0x88000, halfword at +0 = 0; func_800322A8(rec, 0, 0); f08++. */
 void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     u32 temp_v1;
 
@@ -511,6 +513,8 @@ void func_8011049C(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     arg0->f08 = arg0->f08 + 1;
 }
 
+/* While arg2 f04 > 0x8000: pos.y += f04 >> 16, f20 += f04, arg2 f00++ and at 0x10 arg2 f00 = 0, f04 -= 0x8000. Otherwise, when arg1 f09 == 4 and arg1 f10 >= 0x79: arg2 f08 = 0, f0A = 0xE, f0C = 0, f08++.
+ * Then func_80032488. */
 void func_80110550(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     s32 temp_v1;
     u16 temp_v0;
@@ -550,6 +554,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011070C);
 
 void func_80032488(void *rec);
 
+/* The halfword at +0x16 -= the halfword at arg2 +6; f20 -= arg2 f04; arg2 f00++ and at 5: arg2 f00 = 0, f04 += 0x8000. Then func_80032488. */
 void func_801107D8(StgRec *arg0, StgRec *arg1, StgCnt *arg2) {
     u32 temp_v0;
     s32 temp_v1;
@@ -594,6 +599,7 @@ void func_80110850(ObjHdr *h) {
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
+/* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, word at sub f4 = 0; func_800322A8(rec, 9, 0); f08++. */
 void func_80110970(StgRec *arg0) {
     arg0->f02 = 0;
     arg0->f00 |= 2;
@@ -610,6 +616,8 @@ void func_80110970(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
+/* First call (f0B == 0): f0B = 1, sub f4 = 0, then by state: 0 -> fAC = 9, f110 = 7, f44 = 0xC0, func_8002FEA4(rec, 0xC0, 0, 0); 1 -> fAC = 0, f110 = 6, f44 = 0; 2 -> fAC = 9, f110 = 7.
+ * Later calls: sub f4++, then by state: 0 -> func_8002FEA4(rec, f44, 0, 0); 1 -> f110 = 7 when sub f4 is 5 or 0xF, f110 = 6 when it is 0xA or 0x14; 2 -> f56 = (f56 + 0x100) & 0xFFF. */
 void func_80110A00(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s16 temp_v1_3;
@@ -669,6 +677,7 @@ void func_80110B78(StgRec *rec) {
 extern u32 D_80131364[];
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
+/* Saves pos2, fix2 and rot2; calls D_80131364[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0). */
 void func_80110B98(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 temp_a1;
