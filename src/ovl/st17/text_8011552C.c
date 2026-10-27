@@ -696,8 +696,9 @@ void func_80116A64(StgFx *arg0) {
 
 extern u32 D_80121230[];
 
-void func_80116AC8(StgRec *arg0) {
-    PS1_FN(StgFn, D_80121230[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80121230 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80116AC8(StgRec *obj) {
+    PS1_FN(StgFn, D_80121230[obj->f04])(obj);
 }
 
 extern u8 D_800BBA90;
@@ -1767,8 +1768,9 @@ void func_80118BB4(PL_WORK *player) {
 
 extern u32 D_80121FDC[];
 
-void func_80118C94(StgRec *arg0) {
-    PS1_FN(StgFn, D_80121FDC[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80121FDC holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80118C94(StgRec *obj) {
+    PS1_FN(StgFn, D_80121FDC[obj->f04])(obj);
 }
 
 extern u8 D_80121FE8[];

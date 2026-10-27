@@ -753,8 +753,9 @@ s32 func_80101B24(StgRec *h) {
 
 extern u32 D_8010AFC0[];
 
-void func_80101B44(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010AFC0[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_8010AFC0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80101B44(StgRec *obj) {
+    PS1_FN(StgFn, D_8010AFC0[obj->f04])(obj);
 }
 
 void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);

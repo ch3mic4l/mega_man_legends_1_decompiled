@@ -257,6 +257,7 @@ void func_801023F4(void) {
     *PS1_P(u8, PS1_A(s)) = 0; /* PS1-layout: s is one past the eight slots; the original clears the byte there */
 }
 
-void func_80102430(StgRec *arg0) {
-    PS1_FN(StgFn, D_801231D4[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_801231D4 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80102430(StgRec *obj) {
+    PS1_FN(StgFn, D_801231D4[obj->f04])(obj);
 }

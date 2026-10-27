@@ -833,8 +833,9 @@ void func_80101B70(void) {
 
 extern u32 D_80115370[];
 
-void func_80101D18(StgRec *arg0) {
-    PS1_FN(StgFn, D_80115370[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80115370 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80101D18(StgRec *obj) {
+    PS1_FN(StgFn, D_80115370[obj->f04])(obj);
 }
 
 extern u8 D_80115FB4[], D_80115FC4[], D_8011600C[], D_80116034[];
@@ -1806,8 +1807,9 @@ void func_801041C8(StgRec *arg0) {
 
 extern u32 D_801166A8[];
 
-void func_80104328(StgRec *arg0) {
-    PS1_FN(StgFn, D_801166A8[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_801166A8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80104328(StgRec *obj) {
+    PS1_FN(StgFn, D_801166A8[obj->f04])(obj);
 }
 
 /* One 0x3C0-byte slot of the 16-slot object pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free), the
@@ -1975,8 +1977,9 @@ void func_80104778(StgRec *arg0) {
 
 extern u32 D_801166B4[];
 
-void func_8010489C(StgRec *arg0) {
-    PS1_FN(StgFn, D_801166B4[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_801166B4 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_8010489C(StgRec *obj) {
+    PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
 }
 
 void func_801048D8(StgHdlRec *arg0) {}

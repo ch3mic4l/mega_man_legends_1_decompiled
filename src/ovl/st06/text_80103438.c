@@ -16,8 +16,9 @@
 #include "ovl/st06_decls.h"
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80103438);
 
-void func_80103710(StgRec *arg0) {
-    PS1_FN(StgFn, D_801239E8[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_801239E8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80103710(StgRec *obj) {
+    PS1_FN(StgFn, D_801239E8[obj->f04])(obj);
 }
 
 void Cd_enqueue_6(s32);
