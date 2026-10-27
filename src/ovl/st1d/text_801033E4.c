@@ -506,8 +506,8 @@ PS1_LAYOUT(Stg02Timer, 0x1C);
  * The same function as st09's func_8010265C (identical asm: tools/families.py). */
 void func_8010478C(StgRec *arg0) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
-    s16 y;
-    s16 y2;
+    s16 y; /* kept s16: s32 changes 8 lines */
+    s16 y2; /* kept s16: s32 changes 5 lines */
     s32 d;
 
     switch (arg0->state) {
