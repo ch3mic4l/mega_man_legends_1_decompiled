@@ -197,6 +197,8 @@ void func_801003A0(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_801003A0);
 #endif
 
+/* Two independent tests. When f10 == 0: the record whose address is in f28 gets f09 = 0 and state
+ * = 0. When f10 == 0xD2: the record whose address is in f30 gets f09 = 0, state = 0 and f110 = 9. */
 void func_801004A0(StgRec *arg0) {
     StgRec *temp_v0;
     StgRec *temp_v0_2;
@@ -1050,6 +1052,9 @@ void func_80101DF8(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st15/nonmatchings/text", func_80101DF8);
 #endif
 
+/* Switch on state. Case 0: func_800322A8(rec, 0, 0) and state++. Case 1: nothing. Case 2: f24 +=
+ * 0xFFFF0000 (u32 arithmetic). After the switch, always: f0C = (u8)(f0C + 1) and f20 =
+ * rsin((s8)f0C * 32) * 0xA0. */
 void func_80101E80(StgRec *arg0) {
     u8 t;
 
@@ -1120,6 +1125,10 @@ extern u8 D_800AD168[];
 s32 func_801023B4(StgAnim *a);
 void func_800319F4(u8 *);
 
+/* f20 and f1C = D_8010307C[f03] (a script address). f0C = byte 2 of the script at f20 and f0D = 0.
+ * The word at +0x1C is then replaced by D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with both bytes
+ * read from the address that word held (the script's first entry). When func_801023B4(rec) is
+ * nonzero, func_800319F4(rec). Finally f08 = 1, regardless. */
 void Stg_anim_start(StgRec *arg0) {
     u32 temp_v0;
     s32 temp_v1;
@@ -1157,6 +1166,12 @@ extern u16 D_801030E8[];
 extern u16 D_801030EA[];
 extern u16 D_801030EC[];
 
+/* With k = f03 * 3, base = D_801030E8[k] and count = D_801030EA[k] (halfwords). When D_801030EC[k]
+ * is nonzero and count is nonzero: for i < count, each of the three 5-bit channels (masks 0x1F,
+ * 0x3E0, 0x7C00) of the halfwords prev_image[i] (c0) and cur_image[i] (c1) is blended as c0 + (c1
+ * - c0) * f0D / f0C (signed division), and the result is stored with mask 0x8000 set in the
+ * halfword D_800AD168[base + i]. When D_801030EC[k] is 0 instead: only if f0D == 0,
+ * func_800176DC(prev_image, D_800AD168 + base, count / 16). */
 void Stg_anim_palette_step(StgRec *arg0) {
     s32 k = arg0->f03 * 3;
     s32 base = D_801030E8[k];
