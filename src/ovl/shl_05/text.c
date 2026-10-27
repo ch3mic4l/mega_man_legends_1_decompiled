@@ -203,8 +203,8 @@ void func_800D8D60(StgRec *arg0) {
 
     arg0->f88 = 0x3D48000E;
     x = ((u16 *)((u8 *)arg0 + 0x1C))[1]; /* PS1-layout: high halves of fix x, y, z */
-    y = ((u16 *)((u8 *)arg0 + 0x1C))[3];
-    z = ((u16 *)((u8 *)arg0 + 0x1C))[5];
+    y = ((u16 *)((u8 *)arg0 + 0x1C))[3]; /* PS1-layout */
+    z = ((u16 *)((u8 *)arg0 + 0x1C))[5]; /* PS1-layout */
     arg0->f8C = 0x2C808080;
     p90->u = 0xD8;
     p90->v = 0xD8;
