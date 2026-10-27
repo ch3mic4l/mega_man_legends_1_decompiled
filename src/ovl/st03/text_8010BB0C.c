@@ -478,6 +478,7 @@ void func_8010C13C(StgRec *arg0) {
     }
 }
 
+/* Sets the byte at +0x107 of arg0 to 0 when arg1 is non-zero, else to -1. */
 void func_8010C204(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (arg1) {
@@ -580,6 +581,7 @@ void func_8010C460(StgRec *arg0) {
 }
 
 extern u32 D_801170CC[];
+/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls D_801170CC[f08](rec). */
 void func_8010C4C4(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -718,6 +720,7 @@ void func_8010C934(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
+/* When state is 0: state = 1 and fAC = 0. */
 void func_8010C954(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->state++;
