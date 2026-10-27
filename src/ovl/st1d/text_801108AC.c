@@ -263,7 +263,7 @@ void func_80110E64(StgRec *arg0) {
                 case 0x20: {
                     u8 *o = func_80031418();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -276,7 +276,7 @@ void func_80110E64(StgRec *arg0) {
                 case 0x40: {
                     u8 *o = func_80031498();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -289,7 +289,7 @@ void func_80110E64(StgRec *arg0) {
                 case 0x60: {
                     u8 *o = func_80031518();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -301,7 +301,7 @@ void func_80110E64(StgRec *arg0) {
                 case 0xE0: {
                     u8 *o = func_80031734();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         u16 h;
 
                         SPAWN_B0(o);
@@ -607,7 +607,7 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111AF0);
 
 void func_80111BA8(StgRec *arg0) {
     if (Sce_flag_test(0x5F) != 0) {
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
