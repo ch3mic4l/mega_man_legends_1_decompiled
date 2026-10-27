@@ -905,7 +905,7 @@ void func_80102864(StgRec *h) {
 void func_80102884(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 trigger;
-    u16 countdown;
+    u32 countdown;
 
     switch (rec->state) {
     case 0:
