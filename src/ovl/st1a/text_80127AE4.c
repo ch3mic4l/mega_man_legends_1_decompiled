@@ -1064,11 +1064,14 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012ABE0);
  * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
  * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
  * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: a plain-C form with the compiler's store order does not match (the f14 store right after the heading store: 6 differing lines); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012AD08(StgFx *emitter) {
     StgFx *fx; /* the new particle */
     s32 i;
+    s32 zjitter;
     s32 jitter;
-    s32 heading;
+    s32 base;
 
     emitter->f0B++; /* the emitter's tick counter */
     if (emitter->f0B == 8) {
@@ -1080,16 +1083,20 @@ void func_8012AD08(StgFx *emitter) {
             fx->f06 = emitter->f06;
             fx->f0C = 0;
             jitter = rand() & 7;
-            heading = (jitter * 2 + 0x40) - emitter->f0D;
-            fx->f0D = heading;
+            /* base and jitter are separate locals: folding the -0x40 into the sum (jitter * 2 + 0x40 - f0D) schedules differently (kept for the match) */
+            base = emitter->f0D - 0x40;
+            fx->f0D = jitter * 2 - base;
             fx->f1C = emitter->f1C + (rand() & 0xF);
             fx->f1E = emitter->f1E;
-            fx->f20 = emitter->f20 + (rand() & 0xF);
+            zjitter = rand() & 0xF;
+            /* the rand result is held in a local and f14 is stored after f20: the original's order (kept for the match) */
+            fx->f20 = emitter->f20 + zjitter;
             fx->f14 = 0x3D48004E;
             fx->f22 = ((rand() & 3) << 5) + 0x20;
             fx->f23 = 0;
-            fx->f24 = (s8)emitter->f0E; /* the cast is needed: f0E is a u8 field and the original loads it signed (lb); without it the load is an lbu, 2 differing lines */
+            fx->f24 = (s8)emitter->f0E;
             fx->f0F = emitter->f0F;
+            /* f28 is copied before f2C: with the other order the f2C store moves up beside the f0F copy (kept for the match) */
             fx->f28 = emitter->f28;
             fx->f2C = PS1_A(emitter);
             for (i = 0; i < (s32)emitter->f26; i++) {
@@ -1100,6 +1107,9 @@ void func_8012AD08(StgFx *emitter) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AD08);
+#endif
 
 /* One texture rectangle of the table D_801393C0 (index: the effect record's byte 0x0C): top-left u, v and the width and height. */
 typedef struct {

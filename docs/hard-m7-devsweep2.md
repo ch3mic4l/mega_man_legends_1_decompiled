@@ -459,7 +459,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8011D240 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
 | func_80122BC8 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
 | func_8012ABE0 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: `d * 0x10101` written as shifts and adds | 773e6fbdf |
-| func_8012AD08 | st1a | c FUNCTIONAL | (now MATCHING, d31ebc738: m7-farmhits20, the farm permuter's form, a temp `heading` for the f0D value) | 773e6fbdf |
+| func_8012AD08 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains (m7-farmhits20 r2: the permuter's `heading` temp form also keeps `f14` after the position stores; with `f14` right after the heading store it is 6 lines off, score 180; back to FUNCTIONAL) | 773e6fbdf |
 | func_80103328 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 688b6b84e |
 | func_80105C1C | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 312f5d378 |
 | func_80107114 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c30e8da8d |
@@ -686,7 +686,7 @@ The grep for the same pattern (two consecutive stores to one lvalue, the second 
 
 ## m7-farmhits20 r1: farm permuter from the plain form (30 min each, big-box/dl360)
 
-- **func_8012AD08** (st1a): score 0, hand-reduced to one temp; MATCHING (d31ebc738).
+- **func_8012AD08** (st1a): score 0, hand-reduced to one temp (d31ebc738, promoted to MATCHING). m7-farmhits20 r2: the review found that form still keeps `f14` after the three position stores (a store-order device); with `f14` moved right after the heading store it is 6 differing lines (score 180), so the function is FUNCTIONAL again (the old wrapper restored).
 - **func_80101CC0** (st02): the plain form (constants stored directly, no `two` local, no identical arms) is 5 lines off (permuter score 225). The permuter reaches score 0 with the plain form plus one unused `int new_var;` at the top of the function, i.e. a pad local that only this function has (frame +8): a device, so it stays FUNCTIONAL (committed form unchanged). Open question: whether a sibling in st02 shares that dead frame slot (that would allow it under lane-rules).
 - **func_80113894** (st17): the plain form (literal `* 2`, no `stride`) is 7 lines off (score 235, 468 vs 476 B). Score 0 again with the plain form plus one unused `int new_var;` (frame +8): the same pad-local device, so it stays FUNCTIONAL. Same open question for st17 siblings.
 - **func_800177CC** (main, 20 B): best 30-min figure score 10 (about 1 line; the loop-tail `addiu` placement), 326k iterations; not matched.
