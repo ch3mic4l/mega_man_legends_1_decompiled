@@ -1561,8 +1561,8 @@ extern u32 D_80098A50;
  * the cosine of the source's bearing from the player (D_80098A50's actor) and attenuates both by (5000 - dist) / 5000; kind 1 with `dist` 0
  * leaves both at the full level and stops. In mono (D_800C1B68) both take the larger. Every other path ends by scaling both by the two master levels
  * D_800AD148 and D_800AD150 (7-bit, / 127). */
-void func_8001A274(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
-    s16 s1 = vol * 129;
+void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
+    s16 level = vol * 129;
     s32 ang, c, k;
     u32 l, r;
     u8 *act;
@@ -1571,11 +1571,11 @@ void func_8001A274(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
     switch (src[0]) {
     case 0:
         if (*(s32 *)(src + 4) > 0) { /* PS1-layout */
-            *left = (u16)s1 * (0x80 - (u16)*(s32 *)(src + 4)) / 128; /* PS1-layout */
-            *right = s1;
+            *left = (u16)level * (0x80 - (u16)*(s32 *)(src + 4)) / 128; /* PS1-layout */
+            *right = level;
         } else {
-            *left = s1;
-            *right = (u16)s1 * (u16)(*(s32 *)(src + 4) + 0x80) / 128; /* PS1-layout */
+            *left = level;
+            *right = (u16)level * (u16)(*(s32 *)(src + 4) + 0x80) / 128; /* PS1-layout */
         }
         if (D_800C1B68[0] != 0) {
             /* NEEDED: the (u16) reads (without either cast: 1 differing line) */
@@ -1592,8 +1592,8 @@ void func_8001A274(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
         break;
     case 1:
         if (dist == 0) {
-            *right = s1;
-            *left = s1;
+            *right = level;
+            *left = level;
             return;
         }
         act = PS1_P(u8, D_80098A50);
@@ -1606,11 +1606,11 @@ void func_8001A274(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
             c = -c;
         }
         if (k < 0x800) {
-            *left = s1;
-            *right = (u16)s1 * c / 128;
+            *left = level;
+            *right = (u16)level * c / 128;
         } else {
-            *left = (u16)s1 * c / 128;
-            *right = s1;
+            *left = (u16)level * c / 128;
+            *right = level;
         }
         if (D_800C1B68[0] != 0) {
             /* NEEDED: the (u16) reads (without either cast: 1 differing line) */
@@ -1687,18 +1687,18 @@ typedef struct {
 } VoiceAttr;
 void SpuSetKeyOnWithAttr(VoiceAttr *attr);
 s32 SsUtGetVagAddr(s16 vab, s16 tone);
-void func_8001A274(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
+void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
 extern s16 D_800C1CF0[];
 extern u8 Sound_voice_priority[];
 
-/* Starts a sound voice: the voice number is the low 5 bits of arg1's byte 3; the volumes come from func_8001A274, the pitch from
+/* Starts a sound voice: the voice number is the low 5 bits of arg1's byte 3; the volumes come from Sound_calc_volume, the pitch from
  * func_8001A6DC, the sample address from the VAB arg0 and tone arg2[0x16], the envelope from arg2[0x10]/[0x12]; the voice's priority
  * (low nibble of arg1's byte 2) is noted in Sound_voice_priority. arg2 is the 0x18-byte tone record. */
 void func_8001A744(u16 arg0, u8 *arg1, u8 *arg2, u8 *arg3) {
     VoiceAttr attr;
     s32 voice = arg1[3] & 0x1F;
 
-    func_8001A274(arg3, arg2[2], &attr.left, &attr.right, D_800C1CF0[voice]);
+    Sound_calc_volume(arg3, arg2[2], &attr.left, &attr.right, D_800C1CF0[voice]); /* PS1-layout */
     attr.voice = 1 << voice;
     attr.mask = 0x60093;
     attr.addr = SsUtGetVagAddr((s16)arg0, *(s16 *)(arg2 + 0x16)); /* PS1-layout */
