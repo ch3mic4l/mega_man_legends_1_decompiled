@@ -964,6 +964,19 @@ void func_8010B8D4(StgRec *arg0, s16 arg1) {
     *(s16 *)((u8 *)arg0 + 0x19E) = 0;
 }
 
+/* The sub-record at +0x308 as func_8010BBA0 sees it (PS1-layout, 0x24 bytes seen): event flags at 0x14, a distance counter at 0x1C, a speed limit at 0x1E,
+ * a mode at 0x20 (1 selects the slow turn and the faster run), a turn counter at 0x22. */
+typedef struct {
+    u8 pad00[0x14];
+    u16 f14;    /* 0x14 */
+    u8 pad16[6];
+    s16 f1C;    /* 0x1C */
+    s16 f1E;    /* 0x1E */
+    s16 f20;    /* 0x20 */
+    s16 f22;    /* 0x22 */
+} StgDash;
+PS1_LAYOUT(StgDash, 0x24);
+
 /* D_8011B410 holds StgFn2 handlers: arg1 is the record's sub-record at 0x308 (the dispatcher func_8010B4BC passes it), a halfword of flag bits at +0x14 (the record's f31C). */
 /* The per-frame step of an object with a small state machine (f09: 1 to 4; the object kind is not known): `obj` is the record, `grp` its
  * sub-record at 0x308 (a halfword of event flags at +0x14, the record's f31C). The flags are set elsewhere; this step reads them:
@@ -974,12 +987,12 @@ void func_8010B8D4(StgRec *arg0, s16 arg1) {
  *   3 to 4 unless 0x400 is set, in which case (and in 4) f08 = 2 and f09 = 0; the sub-state byte is cleared and bit 0x01 consumed.
  * The goto labels keep the f09 = 3 and f09 = 4 stores shared the way the original compiled (plain nested ifs merge them into one). */
 extern u32 D_8011B410[];
-void func_8010BBA0(StgRec *arg0);
+void func_8010BBA0(StgRec *arg0, StgDash *arg1);
 void func_8010BAFC(StgRec *arg0, StgRec *arg1);
 void func_8010B914(StgRec *obj, s32 *grp) {
     if (*(u16 *)((u8 *)grp + 0x14) & 2) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
         if (*(u16 *)((u8 *)grp + 0x14) & 0x40) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
-            func_8010BBA0(obj);
+            func_8010BBA0(obj, (StgDash *)grp);
         }
         func_8010BAFC(obj, (StgRec *)grp);
     }
@@ -998,6 +1011,7 @@ void func_8010B914(StgRec *obj, s32 *grp) {
             obj->fAC = 2;
         }
     }
+    /* NEEDED: obj->f09 is read again for the table call and the switch below; caching it in a local gives 35 differing lines (formlint) */
     PS1_FN(StgFn2, D_8011B410[obj->f09])(obj, grp);
     if (*(u16 *)((u8 *)grp + 0x14) & 1) { /* PS1-layout: grp+0x14 is the record's event flags at 0x31C */
         switch (obj->f09) {
@@ -1068,7 +1082,96 @@ void func_8010BAFC(StgRec *arg0, StgRec *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010BBA0);
+/* The dash step of func_8010B914 (f0B: 0 to 4; grp is the sub-record at +0x308). 0 starts it: a speed of 8 and the first run when a distance (f1C) and a limit (f1E)
+ * are set, else a fixed speed (0x97, or 0xFB when f20 is 1) and the turn when flag 0x180 is set (0x80 turns left, else right), else it ends. 1 speeds up by 8 to the
+ * limit and moves the record, taking speed / 16 off the distance, until it runs out. 2 moves at the fixed speed while turning the heading f56 (8 a frame, 2 when f20 is 1)
+ * for f22 frames. 3 slows by 0x10 a frame to a stop. 4 clears flag 0x40 and sets 0x201. Whenever flag 0x1000 is set the step spawns two kind-1 effects (f3 = 0 and 2,
+ * f0C the record's f01) and clears it. */
+void func_8010BBA0(StgRec *obj, StgDash *grp) {
+    StgFx *fx;
+
+    switch (obj->f0B) {
+    case 0:
+        /* NEEDED: grp->f1E is read again in states 0 and 1 (x3); caching it in a local gives 17 differing lines (formlint) */
+        if (grp->f1E == 0 || grp->f1C == 0) {
+            if (grp->f14 & 0x180) {
+                grp->f14 |= 0x1000;
+                obj->f44 = (grp->f20 == 1) ? 0xFB : 0x97;
+                obj->f0B = 2;
+            } else {
+                obj->f44 = 0;
+                obj->f0B = 4;
+            }
+        } else {
+            obj->f44 = 8;
+            grp->f14 |= 0x1000;
+            obj->f0B = 1;
+        }
+        break;
+    case 1:
+        if (obj->f44 < grp->f1E) {
+            obj->f44 += 8;
+        } else {
+            obj->f44 = grp->f1E;
+        }
+        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        grp->f1C -= obj->f44 >> 4;
+        if (grp->f1C <= 0) {
+            if (grp->f14 & 0x180) {
+                obj->f44 = (grp->f20 == 1) ? 0xFB : 0x97;
+                obj->f0B = 2;
+            } else {
+                obj->f0B = 3;
+            }
+        }
+        break;
+    case 2:
+        obj->f44 = (grp->f20 == 1) ? 0xFB : 0x97;
+        if (grp->f22 > 0) {
+            if (grp->f14 & 0x80) {
+                obj->f56 = obj->f56 + ((grp->f20 == 1) ? 2 : 8);
+            } else {
+                obj->f56 = obj->f56 - ((grp->f20 == 1) ? 2 : 8);
+            }
+            obj->f56 &= 0xFFF;
+            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+            grp->f22 -= 1;
+        } else {
+            obj->f0B = 3;
+        }
+        break;
+    case 3:
+        if (obj->f44 <= 0) {
+            obj->f0B = 4;
+        } else {
+            func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+            obj->f44 -= 0x10;
+        }
+        break;
+    case 4:
+        grp->f14 = (grp->f14 & 0xFFBF) | 0x201;
+        break;
+    }
+    if (grp->f14 & 0x1000) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x15;
+            fx->f3 = 0;
+            fx->f0C = obj->f01;
+            fx->f0D = 1;
+        }
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x15;
+            fx->f3 = 2;
+            fx->f0C = obj->f01;
+            fx->f0D = 1;
+        }
+        grp->f14 &= 0xEFFF;
+    }
+}
 
 void func_8010BE88(StgRec *obj, s32 *sub) {
     s16 y = ((s32)(D_800BBCF8[*(u16 *)((u8 *)sub + 0x26) & 0x3F] * 5) >> 0xC) - 1; /* PS1-layout */

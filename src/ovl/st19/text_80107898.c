@@ -226,7 +226,7 @@ void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
 void func_801076E8(ObjHdr *arg0);
-void func_80107DD4(void *);
+void func_80107DD4(StgRec *actor);
 s32 func_80108CAC(StgPos, StgPos, s32, s32);
 extern u32 D_80117E8C[];
 
@@ -386,7 +386,65 @@ void func_80107898(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80107DD4);
+/* The tail group at +0x348 as func_80107DD4 sees it (PS1-layout: the bytes after StgSub): the flag bytes at +0x14 and +0x15, the status word at +0x18, a
+ * word at +0x34, the eight-byte vector copied from +0x180 at +0x38 and the word cleared at +0x40. */
+typedef struct {
+    u8 pad0[0x14];
+    u8 flags;       /* 0x14 */
+    u8 hasFx;       /* 0x15 */
+    u8 pad16[2];
+    u32 status;     /* 0x18 */
+    u8 pad1C[0x18];
+    u32 word34;     /* 0x34 */
+    SVECTOR vec38;  /* 0x38 */
+    u32 word40[2];  /* 0x40, 0x44: func_800341BC reads and writes both words through the address of the first */
+} StgTail107DD4;
+PS1_LAYOUT(StgTail107DD4, 0x48);
+
+extern u32 D_80117ECC[];
+extern u8 D_8011F494;
+void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
+void func_8002C8CC(u8 *, s32, s32, s32);
+u8 func_80108DB4(StgRec *);
+void func_8010896C(StgRec *arg0);
+
+/* Per-frame update of a stage record, run only while it is within 0x1F40 of the player: snapshot its position, run the state handler picked by
+ * f09, advance the animation (restart it when the wanted clip fAC changed), then update the effect and store the status word at +0x360 (func_8004B414's result, OR'd with func_80108DB4's when D_8011F494 is set). */
+void func_80107DD4(StgRec *actor) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgTail107DD4 *tail = (StgTail107DD4 *)((u8 *)actor + 0x348); /* PS1-layout */
+
+    /* the asm tests only the low byte of the result (andi 0xFF) */
+    if (func_80108CAC(pl->pos, actor->pos, 0x1F40, 0x1F40) & 0xFF) {
+        ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+        ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+        ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+        actor->f15E = 0x4210;
+        PS1_FN(StgFn, D_80117ECC[actor->f09])(actor);
+        func_8010896C(actor);
+        if (actor->fAD != (u8)actor->fAC) {
+            func_800322A8((u8 *)actor, (u8)actor->fAC, 0);
+        } else {
+            func_80032488(actor);
+        }
+        actor->fAD = actor->fAC;
+        tail->vec38 = actor->f180[0];
+        if (tail->hasFx) {
+            func_800341BC((u8 *)&tail->vec38, 0x3C, 0, 0x8000, actor->f01, (u8 *)tail->word40, tail->word34, 0, 0);
+        }
+        if (!(tail->flags & 2)) {
+            func_80051B68((u8 *)actor, 3, -1, 0);
+        }
+        tail->word40[0] = 0;
+        tail->status = func_8004B414((u8 *)actor);
+        if (D_8011F494 != 0) {
+            tail->status |= func_80108DB4(actor);
+        }
+        if (actor->f00 & 2) {
+            func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+        }
+    }
+}
 
 void func_80108018(StgRec *h) {
     u8 *arg0 = (u8 *)h;
@@ -1312,8 +1370,6 @@ void func_8010AEBC(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80118164[arg0->f3])(arg0);
 }
 
-void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_8011816C[];
 /* The state handlers of this table are declared on a bare record pointer (func_8010B320 takes u8 *). */
 typedef void StgRawFn(u8 *);
