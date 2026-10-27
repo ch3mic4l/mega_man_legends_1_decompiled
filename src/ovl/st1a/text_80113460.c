@@ -1045,7 +1045,7 @@ void func_80115B48(StgRec *arg0, void *arg1_, void *arg2_) {
         break;
     case 10:
         if (arg0->fA4 >= 0x25) {
-            func_80030058((s32 *)&fix, 0xC00, 0xA4, 0, 0);
+            Offset_rotate_y((s32 *)&fix, 0xC00, 0xA4, 0, 0);
             func_80030150((s32 *)&fix, (s16 *)&pos);
             arg0->pos.x += pos.x;
             arg0->pos.z += pos.z;

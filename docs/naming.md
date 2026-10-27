@@ -1866,6 +1866,7 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 | `st19 0x80107DD4` | same | func | kept: the per-frame update of a stage record while it is within 0x1F40 of the player (snapshot pos/fix/rot, state handler from D_80117ECC[f09], animation restart on a new fAC, effect, status word at +0x360); param `actor`, local `tail` (the +0x348 group, local type StgTail107DD4); the record's role was not seen on screen, so no function name |
 | `st0b 0x8010BBA0` | same | func | kept: the five-state dash step of the stage record func_8010B914 handles (speed ramp to a limit, fixed-speed turn, slow-down; spawns two kind-1 effects while flag 0x1000 is set); params `obj`, `grp` (new StgDash view of the sub-record at +0x308: flags 0x14, distance 0x1C, limit 0x1E, mode 0x20, turn counter 0x22); the caller now passes grp (it relied on a leftover $a1); what the dash looks like in play was not seen, so no function name |
 
+
 ### m7-farmhits17 (2026-10-26): names kept
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
@@ -1897,3 +1898,10 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `shl_0d 0x800D8988` | same | func | kept (FUNCTIONAL): per-frame step of a lit effect (level ramp, end by func_800D8A6C or the player's timer, sound 0x137); the helpers it calls are unread |
+
+### m7-nearmiss1 (2026-10-26)
+`func_80030058` became MATCHING (halfword offset parameters, the swfix20 lead). Named from its behaviour: it builds the identity, turns it about Y by the heading (`RotMatrixY`), applies it to the offset (`side`, `up`, `-forward`, each shifted from a halfword to 16.4) and stores the four-word vector; its callers (`func_8002FEA4`, the player and actor movement steps) name the arguments forward, up and side.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |

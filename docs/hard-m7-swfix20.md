@@ -4,10 +4,10 @@ Figures are in-place measurements unless marked otherwise: a temporary edit of t
 body swapped), `ninja`, `tools/diff.py FUNC`, then the source restored. The pool and its `--nonmatching` gaps: `build/swfix20-notes/gaps.txt`
 (local, not committed).
 
-### `func_80030058` (`game_8002D004.c`, 248 B): MATCH with `s16` offset parameters, not applied (one overlay line)
+### `Offset_rotate_y` (`game_8002D004.c`, 248 B): MATCH with `s16` offset parameters, not applied (one overlay line)
 
 swfix19 left it at 12 lines by hand and 1 line with a permuter form. The offsets are halfwords at the source level: with the prototype
-`s32 *func_80030058(s32 *out, s32 ang, s16 a2, s16 a3, s16 d)` and the arguments modified in place (`if (a2 < 0) { a2 = -a2; d = -d;
+`s32 *Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d)` and the arguments modified in place (`if (a2 < 0) { a2 = -a2; d = -d;
 ang += 0x800; }`, then the three shifts of the parameters) the function **matches**, and `make check` with the prototype changed in
 `include/stgmove.h` and `game_8002D004.c` is byte-identical for all 251 files (every caller already narrows its arguments; with the angle
 an `s16` too the score is 270: the angle is re-narrowed after `+= 0x800`). It needs one line outside this task's bounds:

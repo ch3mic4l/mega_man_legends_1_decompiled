@@ -18,7 +18,7 @@
  *   - the phase 8 and above: nothing.
  * 41DDC(rec, anim, 0, force) with force clear changes +0xAC (= anim) and +0xA4 (= 0) only when +0xAD differs from anim; with force it sets +0xAD = 0xFF first.
  * func_8003E068 (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees func_80042044/func_80042154 (the angle +0x56 plus +0xB4)
- * and func_80041E90 -> func_8002FEA4 -> func_80030058 (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh +0x14..+0x18. The real libgte reads
+ * and func_80041E90 -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh +0x14..+0x18. The real libgte reads
  * the quarter-wave table D_80092348, which the test fills with the formula 4096 * sin(2 pi i / 4096) over the whole-RAM pattern.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the whole RAM and scratchpad, the GTE's 64 registers) = the entry image plus only the changes listed by hand (`out`,

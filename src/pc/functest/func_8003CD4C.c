@@ -24,7 +24,7 @@
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x600 bytes, the first three queue slots and the slot at the sentinel, the queue's write pointer
  * D_80098938 and all 64 GTE registers) = the initial snapshot plus only the changes listed by hand (`out`, little-endian stores; unchanged bytes included). The movement: with the
  * effective angle 0 the position words +0x1C, +0x20, +0x24 (0x10000, 0x20000, 0x18000 in the base) change by (vx << 12, vy << 12, -(vz << 12)) (vx = +0x48, vz = +0x44, vy = 0 here); at
- * 0x400 by (-vz, vy, -vx); the halfwords +0x14..+0x18 are (v >> 16) + ((v >> 15) & 1) of the words; a negative +0x44 adds the half turn of func_80030058 (the matrix of 0x800, the same
+ * 0x400 by (-vz, vy, -vx); the halfwords +0x14..+0x18 are (v >> 16) + ((v >> 15) & 1) of the words; a negative +0x44 adds the half turn of Offset_rotate_y (the matrix of 0x800, the same
  * position change as at angle 0); every component is a multiple of 8, so IR1..IR3, MAC1..3, IRGB, ORGB and FLAG end as zeros and the control registers 0..4 as the rotation matrix. The
  * turn step func_80042154 (rows with a partial button match in phases 3/4) changes +0xB4, +0xB6 and the angle +0x56 (mod 0x1000) before the move. (2) `model()`, the asm's code
  * instruction by instruction (labels and gotos, the registers of the asm), calling the same real callees; for every row the model must equal the literal image, and the C too. The
