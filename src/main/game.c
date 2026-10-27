@@ -827,7 +827,7 @@ void func_80013F60(u8 *arg0);
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
  * MATCHING (m7-farmperm3: the farm permuter's base score was 0, and the object's jump table is placed as the original's; make check proves the rodata). */
 void func_800136B8(u8 *arg0) {
-    u16 timer;
+    u32 timer;
 
     switch ((s8)arg0[1]) {
     case 0:
