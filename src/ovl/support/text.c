@@ -142,6 +142,8 @@ void Support_leave(void) {
 
 extern u8 D_801DC2A8;
 
+/* When D_80098A58 is not negative (as an s32), sets the halfword D_801DC210 to the byte D_801DC2A8
+ * sign-extended. Always calls func_801D8490() afterwards. */
 void func_801D8448(void) {
     if (D_80098A58 >= 0) {
         D_801DC210 = (s16) (s8) D_801DC2A8;
@@ -172,6 +174,8 @@ void func_801D8490(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
 #endif
 
+/* Calls func_80023728 with the address of the state block + 0xC (the four words at D_801DC214) and
+ * the words D_801DC224, D_801DC228 and D_801DC22C. */
 void func_801D8524(void) {
     func_80023728((s32 *)(D_801DC208 + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
                   D_801DC224, D_801DC228, D_801DC22C);
@@ -219,6 +223,7 @@ void func_801D85D4(void *arg0) {
     rec->f8 += 1;
 }
 
+/* One-call wrapper: calls func_80032488(arg0). */
 void func_801D869C(void *arg0) {
     func_80032488(arg0);
 }
@@ -233,6 +238,11 @@ void Support_call_handler_b(void) {
 }
 
 
+/* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
+ * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
+ * pos.x/y/z << 16. Then calls func_8002F9C4(arg0, 0), stores 0x02000200 into f158 and 0x42100200
+ * into the word at f15C, calls func_800322A8(arg0, 0, 0), adds 1 to the byte f08 and sets
+ * D_801DC29C to 0. */
 void func_801D8704(void *arg0) {
     StgMove *m = (StgMove *)arg0;
     s32 temp_v0;
@@ -396,6 +406,11 @@ void Support_roll_talk_step(void) {
     }
 }
 
+/* With t = the halfword D_801DC212[0] and u = 0x10 - t, sets each of the six words D_801DC214,
+ * D_801DC218, D_801DC21C, D_801DC224, D_801DC228 and D_801DC22C to (A * t + B * u) >> 4, where A
+ * is the matching word of D_801DC230, D_801DC234, D_801DC238, D_801DC240, D_801DC244, D_801DC248
+ * and B the matching word of D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260,
+ * D_801DC264. */
 void func_801D8B68(void) {
     s32 temp_a0;
 
@@ -688,6 +703,7 @@ void func_801D9388(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
 #endif
 
+/* One-call wrapper: calls func_801D9C74(). */
 void func_801D9504(void) {
     func_801D9C74();
 }
@@ -1656,6 +1672,7 @@ void Support_roll_enhance_weapon(void) {
     }
 }
 
+/* One-call wrapper: calls func_801D9C74(). */
 void func_801DB1C0(void) {
     func_801D9C74();
 }
@@ -1993,6 +2010,8 @@ void Support_data_talk_step(void) {
 void Moji_work_stop_all(void);
 s32 func_800665FC(s32 mode);
 
+/* Switch on the byte D_801DC20A. Case 0: adds the result of func_800665FC(1) to it. Case 1: calls
+ * Moji_work_stop_all(), sets D_801DC209 to 2 and D_801DC20A to 0. Other values do nothing. */
 void func_801DBBE0(void) {
     u8 *state;
 
@@ -2029,6 +2048,12 @@ extern u8 D_800B5226;
 extern u16 D_800B520E;
 extern s16 D_800B5206[];
 
+/* Takes entry arg0 of the 8-byte entries at D_801DC0E8 (four halfwords), but entry 9 when
+ * Game_stage is 0xB13 or 0x61B. The first halfword goes to D_800B51DC[0] and D_800B51C4[0] and, <<
+ * 16, to D_800B51E4 and D_800B51CC; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
+ * D_800B51E8 and D_800B51D0; the third to D_800B51E0[0] and D_800B51C8[0] and, << 16, to
+ * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros D_800B520C,
+ * D_800B5204, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
 void func_801DBC5C(s32 arg0) {
     s32 var_a0;
     s32 var_v1;
