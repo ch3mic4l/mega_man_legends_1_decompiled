@@ -334,17 +334,20 @@ void func_8010761C(ObjHdr *h) {
 void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];
 
-/* The same function as st06's func_80115F34 (identical asm: tools/families.py). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010787C(ObjHdr *h) {
-    u8 *temp_s1;
+    u8 *sub = (u8 *)h + 0x4E0; /* PS1-layout */
 
-    temp_s1 = ((StgRec *)h)->f4E0;
     PS1_FN(StgFn, D_8011B648[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
-    func_80107AEC((StgRec *)h, temp_s1);
+    func_80107AEC((StgRec *)h, sub);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010787C);
+#endif
 
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
