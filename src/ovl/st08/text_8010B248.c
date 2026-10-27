@@ -907,9 +907,10 @@ void func_8010CB24(ObjHdr *h) {
 
 extern u32 D_801140FC[];
 
-void func_8010CB78(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801140FC[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801140FC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010CB78(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801140FC[obj->f08])(obj);
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
@@ -1657,9 +1658,10 @@ void func_8010DFE8(u8 arg0, u8 arg1) {
 
 extern u32 D_80114160[];
 
-void func_8010E028(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80114160[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80114160 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010E028(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80114160[obj->f08])(obj);
 }
 
 #define ORB ((St05Orb *)arg0)
@@ -2161,9 +2163,10 @@ s32 func_8010EF7C(StgRec *arg0) {
 
 extern u32 D_80114214[];
 
-void func_8010EFE8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80114214[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80114214 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010EFE8(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80114214[obj->f08])(obj);
 }
 
 extern StgCountEnt D_801141BC[];

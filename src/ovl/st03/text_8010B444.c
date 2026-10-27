@@ -397,9 +397,10 @@ void func_8010B858(StgRec *arg0) {
 
 extern u32 D_801170B8[];
 
-void func_8010B930(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801170B8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801170B8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010B930(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801170B8[obj->f08])(obj);
 }
 
 typedef struct {

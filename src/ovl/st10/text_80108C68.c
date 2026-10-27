@@ -597,9 +597,10 @@ s32 func_801098FC(StgRec *r) {
 
 extern u32 D_8011489C[];
 
-void func_80109A6C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011489C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011489C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80109A6C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011489C[obj->f08])(obj);
 }
 
 extern u8 D_80114758[];
@@ -1344,9 +1345,10 @@ void func_8010B660(StgRec *rec, s32 mode) {
 
 extern u32 D_801148E8[];
 
-void func_8010B760(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801148E8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801148E8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010B760(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801148E8[obj->f08])(obj);
 }
 
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a

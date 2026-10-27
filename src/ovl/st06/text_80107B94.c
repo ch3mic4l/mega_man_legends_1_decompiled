@@ -705,9 +705,10 @@ s32 func_801090F0(StgRec *arg0) {
     return 1;
 }
 
-void func_80109348(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80124EF8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80124EF8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80109348(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80124EF8[obj->f08])(obj);
 }
 
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
@@ -1858,12 +1859,14 @@ void func_8010BD58(ObjHdr *h) {
     }
 }
 
-void func_8010BDEC(StgRec *arg0) {
-    PS1_FN(StgFn, D_80125130[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80125130 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010BDEC(StgRec *obj) {
+    PS1_FN(StgFn, D_80125130[obj->f08])(obj);
 }
 
-void func_8010BE28(StgRec *arg0) {
-    PS1_FN(StgFn, D_8012513C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8012513C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010BE28(StgRec *obj) {
+    PS1_FN(StgFn, D_8012513C[obj->f08])(obj);
 }
 
 /* A set-up step of a stage object: flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), the heading

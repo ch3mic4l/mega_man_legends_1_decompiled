@@ -1570,9 +1570,10 @@ void func_8010B650(StgRec *arg0) {
 
 extern u32 D_80115BD4[];
 
-void func_8010B6D8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80115BD4[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80115BD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010B6D8(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80115BD4[obj->f08])(obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B714);

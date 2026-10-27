@@ -583,9 +583,10 @@ void func_8010CBD0(u8 arg0, u8 arg1) {
 
 extern u32 D_8011494C[];
 
-void func_8010CC10(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011494C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011494C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010CC10(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011494C[obj->f08])(obj);
 }
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */

@@ -706,8 +706,9 @@ void func_8010FB18(StgRec *rec) {
 
 extern u32 D_801171D8[];
 
-void func_8010FB38(StgRec *arg0) {
-    PS1_FN(StgFn, D_801171D8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801171D8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010FB38(StgRec *obj) {
+    PS1_FN(StgFn, D_801171D8[obj->f08])(obj);
 }
 
 /* Counts to 8, then spawns a child effect object (func_80031618's pool) at the parent's position plus a small random offset, runs func_8010FB38 on it

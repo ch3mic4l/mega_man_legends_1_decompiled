@@ -3896,9 +3896,10 @@ void func_80120A38(StgRec *arg0, StgFx *arg1) {
 
 extern u32 D_80132124[];
 
-void func_80120A68(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80132124[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80132124 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80120A68(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80132124[obj->f08])(obj);
 }
 
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
@@ -5600,8 +5601,9 @@ void func_80125390(StgRec *rec) {
 
 extern u32 D_801322A8[];
 
-void func_801253B0(StgRec *arg0) {
-    PS1_FN(StgFn, D_801322A8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801322A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801253B0(StgRec *obj) {
+    PS1_FN(StgFn, D_801322A8[obj->f08])(obj);
 }
 
 void func_801253EC(StgRec *h) {
@@ -5657,8 +5659,9 @@ void func_8012551C(StgRec *rec) {
 
 extern u32 D_801322B8[];
 
-void func_80125600(StgRec *arg0) {
-    PS1_FN(StgFn, D_801322B8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801322B8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80125600(StgRec *obj) {
+    PS1_FN(StgFn, D_801322B8[obj->f08])(obj);
 }
 
 extern u32 D_801322C4[];
@@ -6329,9 +6332,10 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
 extern u32 D_80132408[];
 
-void func_80127154(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80132408[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80132408 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80127154(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80132408[obj->f08])(obj);
 }
 
 extern u32 D_80137F98;
@@ -6577,9 +6581,10 @@ void func_801278D0(StgRec *arg0) {}
 
 extern u32 D_80137644[];
 
-void func_801278D8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80137644[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80137644 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801278D8(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80137644[obj->f08])(obj);
 }
 
 void func_80127914(StgRec *arg0) {
@@ -6611,9 +6616,10 @@ void func_801279A8(StgRec *arg0) {
 
 extern u32 D_8013764C[];
 
-void func_801279D0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8013764C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8013764C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801279D0(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8013764C[obj->f08])(obj);
 }
 
 extern u8 D_80137FA0[];
@@ -7268,9 +7274,10 @@ void func_80128A90(u8 arg0, u8 arg1) {
 
 extern u32 D_80137690[];
 
-void func_80128AD0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80137690[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80137690 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80128AD0(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80137690[obj->f08])(obj);
 }
 
 extern u8 D_801376B4[];
@@ -7779,9 +7786,10 @@ s32 func_80129A24(StgRec *arg0) {
 
 extern u32 D_80137744[];
 
-void func_80129A90(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80137744[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80137744 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80129A90(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80137744[obj->f08])(obj);
 }
 
 extern StgCountEnt D_801376EC[];

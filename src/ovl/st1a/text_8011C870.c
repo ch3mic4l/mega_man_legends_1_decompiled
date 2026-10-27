@@ -1463,9 +1463,10 @@ void func_8011FA50(StgRec *arg0, StgFx *arg1) {
     arg1->f20 = arg0->pos.z;
 }
 
-void func_8011FA80(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80133084[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80133084 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8011FA80(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80133084[obj->f08])(obj);
 }
 
 void func_8011FABC(StgRec *arg0) {
@@ -1529,9 +1530,10 @@ void func_8011FC74(StgRec *arg0) {
     }
 }
 
-void func_8011FCA4(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80133090[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80133090 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8011FCA4(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80133090[obj->f08])(obj);
 }
 
 void func_8011FCE0(StgRec *arg0) {
@@ -2008,9 +2010,10 @@ void func_80120E70(ObjHdr *h) {
     }
 }
 
-void func_80120FEC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801330DC[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801330DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80120FEC(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801330DC[obj->f08])(obj);
 }
 
 void func_80121028(StgRec *arg0) {
@@ -2108,9 +2111,10 @@ s32 func_801218D0(StgRec *arg0) {
     return 0;
 }
 
-void func_8012192C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8013310C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8013310C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8012192C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8013310C[obj->f08])(obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);

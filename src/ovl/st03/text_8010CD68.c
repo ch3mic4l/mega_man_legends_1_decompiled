@@ -373,9 +373,10 @@ void func_8010D0B4(StgRec *arg0) {
 
 extern u32 D_80117104[];
 
-void func_8010D0F4(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80117104[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80117104 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010D0F4(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80117104[obj->f08])(obj);
 }
 
 typedef struct {
@@ -658,9 +659,10 @@ void func_8010D7C4(StgRec *obj) {
 
 extern u32 D_80117140[];
 
-void func_8010D968(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80117140[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80117140 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010D968(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80117140[obj->f08])(obj);
 }
 
 extern s32 D_8011CAD8[];

@@ -532,9 +532,10 @@ void func_80110A54(StgRec *obj) {
 
 extern u32 D_80114394[];
 
-void func_80110BA0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80114394[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80114394 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80110BA0(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80114394[obj->f08])(obj);
 }
 
 extern u32 D_801143A0[];
@@ -854,9 +855,10 @@ void func_8011154C(StgRec *arg0) {
 
 extern u32 D_8011833C[];
 
-void func_80111608(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011833C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011833C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80111608(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011833C[obj->f08])(obj);
 }
 
 extern u8 D_800AD168[]; /* main's image-word table */
@@ -967,9 +969,10 @@ s32 func_8011193C(StgAnim *a) {
 
 extern u32 D_8011847C[];
 
-void func_801119F0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011847C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011847C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801119F0(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011847C[obj->f08])(obj);
 }
 
 s32 func_8003AC24(s32);
@@ -1045,9 +1048,10 @@ void func_80111B08(StgRec *arg0) {
 
 extern u32 D_80118508[];
 
-void func_80111D24(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80118508[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80118508 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80111D24(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80118508[obj->f08])(obj);
 }
 
 extern u8 D_80118485;

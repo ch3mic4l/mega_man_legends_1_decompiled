@@ -741,9 +741,10 @@ call_a0:
     return 1;
 }
 
-void func_80109540(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80131B90[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80131B90 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80109540(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80131B90[obj->f08])(obj);
 }
 
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such

@@ -615,9 +615,10 @@ s32 func_8010D694(StgRec *arg0) {
     return temp_v0 != NULL;
 }
 
-void func_8010D7AC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80131E44[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80131E44 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010D7AC(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80131E44[obj->f08])(obj);
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_8010D7E8.c). The best plain form is 8 differing lines (score 240, docs/hard-m7-sweep82.md): the four word stores at
