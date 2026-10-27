@@ -423,7 +423,7 @@ void func_80100C40(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1;
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 
@@ -681,7 +681,7 @@ void func_80101530(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1;
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 
@@ -879,7 +879,7 @@ void func_80101AEC(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1;
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 
