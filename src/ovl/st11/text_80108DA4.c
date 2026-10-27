@@ -248,6 +248,7 @@ void func_80108DA4(StgRec *evt) {
     }
 }
 
+/* f22 = (the halfword at scratchpad 0x2 << 3) & 0x60. */
 void func_80109034(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     t = t << 3;
@@ -262,6 +263,7 @@ void func_80109050(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8010E26C[obj->f08])(obj);
 }
 
+/* f09 = 0; state = 0; f0B = 0; f08++. */
 void func_8010908C(StgRec *arg0) {
     arg0->f09 = 0;
     arg0->state = 0;
