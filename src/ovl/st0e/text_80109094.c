@@ -2147,12 +2147,12 @@ extern StgSparkRowB D_80110BDC[];
 
 #ifdef NON_MATCHING
 void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
-    s16 *p = pos;
+    s16 *origin = pos;
     s32 angle = rand() & 0xFFF;
     s32 step = 0x1000 / count;
     s32 i;
     StgFx *fx;
-    s16 *row;
+    s16 *speed_row;
 
     for (i = 0; i < count; i++) {
         fx = (StgFx *)func_80031618();
@@ -2162,29 +2162,29 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
             fx->f3 = kind;
             fx->f0C = idx;
             fx->f18 = 0x2E808080;
-            fx->f1C = p[0];
-            fx->f1E = p[1];
-            fx->f20 = p[2];
+            fx->f1C = origin[0];
+            fx->f1E = origin[1];
+            fx->f20 = origin[2];
             if (kind != 0) {
                 StgSparkRowB *b = &D_80110BDC[idx];
 
                 fx->f34 = b->f8;
                 *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
                 *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
-                row = (s16 *)b;
+                speed_row = (s16 *)b;
             } else {
                 StgSparkRowA *a = &D_80110B3C[idx];
 
                 fx->f14 = a->f8;
                 fx->f22 = a->fC;
                 fx->f23 = a->fD;
-                row = (s16 *)a;
+                speed_row = (s16 *)a;
             }
-            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * row[0]) >> 12;
-            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * row[0]) >> 12;
-            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = row[1];
-            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = row[2];
-            fx->f24 = row[3];
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
+            fx->f24 = speed_row[3];
         }
         angle += step + (rand() & 0x3F);
     }
