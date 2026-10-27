@@ -62,6 +62,9 @@ void func_8010EE38(StgRec *actor) {
     func_80051B68((u8 *)actor, 1, -1, 0U);
 }
 
+/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
+ * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_801251F8, f6E, fB0,
+ * fB2 and fAC = 0, fAD = 0xFF. */
 void func_8010EF94(StgRec *arg0) {
     s16 temp_v0;
 
@@ -83,6 +86,10 @@ void func_8010EF94(StgRec *arg0) {
 }
 
 extern s32 D_8012BA40[4];
+/* Returns 1 when D_800B5334 equals the record's address, else 0. On 1: f64 (+0x64) = |func_80031BEC(pos, Player_work pos,
+ * f56, 0x800)| / 8, the player's f184 = 0, mask 0x02 of its f00 cleared and 0x80 ORed into its byte +0xBD,
+ * D_8012BA40 = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz) and
+ * Camera_move_start_scene_hold(D_8012BA40, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C). */
 s32 func_8010F024(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -114,6 +121,12 @@ void func_8003346C(u8 *);
 s32 func_80110A54(StgRec *);
 extern u32 D_80125204[];
 
+/* Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C; f15E = 0x4210,
+ * f32E = rand(); calls the handler D_80125204[f08] (f08 at +0x08). When mask 0x10 of f32C is set: calls
+ * func_80032304(record, fAC, 0) if fAC differs from fAD, else func_80032538(record); unless f08 == 4 it moves f38 and f3A of
+ * the group at +0x328 (+/- the signed byte at +0x365 * 0x28 when bit 0x100 of the group's f04 is set, else both by f44 / 2, mask
+ * 0xFFF) and stores them to scratchpad 0x150 and 0x158; then func_8003346C(record). Otherwise func_800322A8(record, fAC, fA4).
+ * When mask 8 of the group's f04 is set calls func_80110A54(record). Ends with func_8002CA10(&f180[0], 0xC0, 0x200, 0). */
 void func_8010F154(ObjHdr *h) {
     StgGrp328 *grp;
     u8 anim; /* matching: narrow local; s32/u32 changes 2 lines (fAD != anim compares the byte as the original does) */
@@ -157,6 +170,11 @@ void func_8010F154(ObjHdr *h) {
 
 extern u8 D_80125240[];
 
+/* Initialises the record: f54, f58, the word at +0x64, +0x330, +0x334, f340, f344, f354, f362 and f360 = 0, ORs 2 into f00,
+ * func_8002F9C4(record, &f03), f158 = 0x02000200, the word at +0x15C = 0x200, f32C = 0x5E, f15E = 0x4210. f6E = byte 8 of the
+ * entry D_80098844[f02] shifted left by 4 when f03 is 0, else by 3; fB0 and fB2 = f6E; f78 = &D_80125240. The mode f08 is
+ * 4 when mask 0x02 of f0C is set, else 3 when mask 0x10 is set, else 1; f09 = 0 and the halfword over state and f0B = 0.
+ * Ends with func_800322A8(record, 0, 0). */
 void func_8010F35C(StgRec *arg0) {
     u16 type_size; /* halfword copy of f6E: s32/u32 here changes 1 line (formlint) */
     u8 flags; /* byte copy of f0C: s32/u32 here changes 1 line (formlint) */
@@ -203,6 +221,9 @@ void func_8010F35C(StgRec *arg0) {
     arg0->f15E = 0x4210;
 }
 
+/* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125218[f09] (f09 at +0x09); when mask 1 of f32C is
+ * set calls func_801107A0(record), clears the halfword over state and f0B and clears mask 1 of f32C; then
+ * func_80051B68(record, 1, 0, 0x01000008) and f340 = 0. */
 void func_8010F490(StgRec *arg0) {
     u16 flags;
 
@@ -223,6 +244,9 @@ void func_8010F490(StgRec *arg0) {
 void func_80047148(void *, void *);
 void func_80052528(s32 arg0);
 
+/* Switch on the state byte (+0x0A). 0: f330 = 0xF, fAC = 0xB when f09 is non-zero, next state. 1: decrements f330; every
+ * fourth value calls func_80110734(&f180[f330 >> 2]); at 0: func_80052528(record), func_80047148(record, &f180), ORs 1 into
+ * f0C and goes to the next state. */
 void func_8010F53C(StgRec *arg0) {
     s32 st = arg0->state; /* signed: slti, not sltiu, in the original */
 
@@ -254,6 +278,11 @@ void func_8010F53C(StgRec *arg0) {
 
 void func_80110498(StgRec *);
 
+/* Switch on f0D (+0x0D). 0: fAC = 1. 1: fAC = 1, then on the state byte (+0x0A): 0: f44 = 0x80, func_8002FEA4(record, 0x80, 0, 0)
+ * and, once pos.x is negative, f330 = 0x80 and next state; 1: f56 (+0x56) += 0x10 (mask 0xFFF), byte +0x365 = 1, decrements
+ * f330 and goes to the next state at 0; 2: f44 = 0x80, func_8002FEA4(record, 0x80, 0, 0); afterwards clears mask 2 of f00 when
+ * f332 == 0x3E8. 2: func_80110498(record); clears mask 2 of f00 when f332 is 0 or 0x578 and ORs it in when f332 == 0x3E8.
+ * 3: clears mask 2 of f00. Always increments f332 (+0x332). */
 void func_8010F618(StgRec *arg0) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
     s32 hit;
@@ -308,6 +337,7 @@ void func_8010F618(StgRec *arg0) {
     grp->f0A = grp->f0A + 1;
 }
 
+/* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
 void func_8010F7E8(StgRec *arg0) {
     if (arg0->f32C & 2) {
         func_80110AF0();
@@ -316,6 +346,8 @@ void func_8010F7E8(StgRec *arg0) {
     arg0->f340 = 0;
 }
 
+/* fAC = 0. While f330 is non-zero decrements it; then pos.y = func_80048E6C(record), f20 (+0x20) = pos.y << 16 and ORs 0x81
+ * into f32C. */
 void func_8010F850(StgRec *arg0) {
     s32 temp_v0;
 
@@ -424,6 +456,8 @@ void func_8010F8B0(StgRec *arg0) {
     }
 }
 
+/* fAC = 0. While f330 is non-zero: decrements it, f44 = 0 and f56 (+0x56) += the signed byte at +0x365 * 0x10 (mask 0xFFF);
+ * then ORs 0x41 into f32C. */
 void func_8010FCB4(StgRec *arg0) {
 
     arg0->fAC = 0;
