@@ -1912,3 +1912,13 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |
+
+### m7-lane6gap1 (2026-10-27)
+`func_800364B0` and `func_80036D40` became MATCHING once their vectors were declared with their real size (`s32 [3]`). Both got their comments and the
+locals `step`, `dir`, `target`, `delta` (and `state`, the parameter `check_arg` in `func_800364B0`). The two vectors `D_80097D0C` / `D_80097D18` keep `D_`:
+the collision probe `func_80049C54` takes them for its cell list, but what they select is not read.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x800364B0` | same | func | kept: steps a 0x10-byte record that leaves an actor and chases the player (states 0..2, the move probed twice by func_80049C54, func_8005EBD4 on arrival); what the record stands for is not known |
+| `0x80036D40` | same | func | kept: steps a 0x14-byte near-object record that leaves the player and chases the object (states 0..1), setting bit 0 of a stored word on arrival; what the record and the bit stand for are not known |

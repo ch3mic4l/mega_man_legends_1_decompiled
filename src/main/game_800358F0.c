@@ -222,30 +222,32 @@ extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the rea
 
 /* One 0x10-byte chase record of the family of func_80036D40 (PS1-layout: +0..+4 position, +6 kind, +7 state, +8..+0xC velocity, +0xE timer, +0xF a signed
  * height step in 16ths) following the actor record obj (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
- * (obj, the player work D_800B51B0, a zero vector, the sign-extended arg2) with bit 4 of its result set returns 0; otherwise the record starts at obj's position
+ * (obj, the player work D_800B51B0, a zero vector, the sign-extended check_arg) with bit 4 of its result set returns 0; otherwise the record starts at obj's position
  * (y plus 16 times the signed +0xF) in state 1 with the velocity player position - record position and the first timer of the kind's row. State 1: the vector
  * to the player position (an axis delta beyond +-0x6782 clears the state) is normalised, func_80033F04 steers the velocity (0x165, 0xFF069DA), the position moves by
  * 25/1024 of it, func_80049C54 checks the move (twice, the second time at the half step; a failure clears the state), the timer counts down (zero clears the state);
  * with the position within 100 of the player's on every axis the record goes to state 2 (the kind's reload as timer; sound 0x9C when scratchpad 0x75 is 2) and the
  * result is func_8005EBD4() < 1, else 0 with the state kept. State 2: func_8005EBD4() above 0 clears timer and state; otherwise func_8005D4C0() and func_80030628
- * with a vector of nines: bit 4 set counts the timer down (zero clears the state, else 1 is returned), bit 4 clear reloads the timer and returns 1. */
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
-    SVECTOR sp18, sp20, sp28;
-    VECTOR sp30;
-    s32 st;
+ * with a vector of nines: bit 4 set counts the timer down (zero clears the state, else 1 is returned), bit 4 clear reloads the timer and returns 1.
+ * Called through func_8003648C with the actor's halfword +0x56 as check_arg. The name stays func_: what the chasing record stands for in the game (a shot, a
+ * pickup drawn to the player) is not known, nor what func_8005EBD4 decides on arrival. */
+s32 func_800364B0(u8 *blk, u8 *obj, s32 check_arg) {
+    SVECTOR step, dir, target; /* step: the steered velocity, then the move (also the offset vector func_80030628 takes); dir: the normalised direction, then the half-step point */
+    VECTOR delta;
+    s32 state;
 
     if (!(*(u32 *)(obj + 0x80) < ((u32)KIND_ROW(D_800899AE) << 20))) { /* PS1-layout */
     clear:
         blk[7] = 0;
     } else {
-        st = blk[7]; /* PS1-layout */
-        switch (st) {
+        state = blk[7]; /* PS1-layout */
+        switch (state) {
         case 0:
         default:
-            sp18.vz = 0;
-            sp18.vy = 0;
-            sp18.vx = 0;
-            if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+            step.vz = 0;
+            step.vy = 0;
+            step.vx = 0;
+            if (func_80030628(obj, D_800B51B0, &step, &delta, (s16)check_arg) & 0x10) {
                 return 0;
             }
             blk[7] = 1; /* PS1-layout */
@@ -258,53 +260,53 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
             blk[0xE] = KIND_ROW(D_800899AC); /* PS1-layout */
             break;
         case 1:
-            sp28 = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
-            sp30.vx = sp28.vx - BX(0);
-            if ((u32)(sp30.vx + 0x687E) > 0xD0FC) {
+            target = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
+            delta.vx = target.vx - BX(0);
+            if ((u32)(delta.vx + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            sp30.vy = sp28.vy - BX(2);
-            if ((u32)(sp30.vy + 0x687E) > 0xD0FC) {
+            delta.vy = target.vy - BX(2);
+            if ((u32)(delta.vy + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            sp30.vz = sp28.vz - BX(4);
-            if ((u32)(sp30.vz + 0x687E) > 0xD0FC) {
+            delta.vz = target.vz - BX(4);
+            if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            VectorNormalS(&sp30, &sp20);
-            func_80033F04(&sp18, &sp20, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
-            BX(8) = sp18.vx;
-            BX(0xA) = sp18.vy;
-            BX(0xC) = sp18.vz;
-            sp20.vx = BX(0);
-            sp20.vy = BX(2);
-            sp20.vz = BX(4);
-            sp18.vx = sp18.vx * 25 >> 10;
-            sp18.vy = sp18.vy * 25 >> 10;
-            sp18.vz = sp18.vz * 25 >> 10;
-            BX(0) = (u16)sp20.vx + sp18.vx;
-            BX(2) = (u16)sp20.vy + sp18.vy;
-            BX(4) = (u16)sp20.vz + sp18.vz;
+            VectorNormalS(&delta, &dir);
+            func_80033F04(&step, &dir, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
+            BX(8) = step.vx;
+            BX(0xA) = step.vy;
+            BX(0xC) = step.vz;
+            dir.vx = BX(0);
+            dir.vy = BX(2);
+            dir.vz = BX(4);
+            step.vx = step.vx * 25 >> 10;
+            step.vy = step.vy * 25 >> 10;
+            step.vz = step.vz * 25 >> 10;
+            BX(0) = (u16)dir.vx + step.vx;
+            BX(2) = (u16)dir.vy + step.vy;
+            BX(4) = (u16)dir.vz + step.vz;
             if (func_80049C54((u8 *)blk, (u8 *)blk, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
-            sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
-            sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
-            sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
-            if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, D_80097D0C, 0xFFFF) != 0) {
+            dir.vx = (u16)dir.vx + (step.vx >> 1);
+            dir.vy = (u16)dir.vy + (step.vy >> 1);
+            dir.vz = (u16)dir.vz + (step.vz >> 1);
+            if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
             blk[0xE]--;
             if (blk[0xE] == 0) {
                 goto clear;
             }
-            if ((u16)(BX(0) - sp28.vx + 0x64) >= 0xC8) {
+            if ((u16)(BX(0) - target.vx + 0x64) >= 0xC8) {
                 return 0;
             }
-            if ((u16)(BX(2) - sp28.vy + 0x64) >= 0xC8) {
+            if ((u16)(BX(2) - target.vy + 0x64) >= 0xC8) {
                 return 0;
             }
-            if ((u16)(BX(4) - sp28.vz + 0x64) >= 0xC8) {
+            if ((u16)(BX(4) - target.vz + 0x64) >= 0xC8) {
                 return 0;
             }
             if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
@@ -320,10 +322,10 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
                 return 0;
             }
             func_8005D4C0();
-            sp18.vz = 9;
-            sp18.vy = 9;
-            sp18.vx = 9;
-            if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+            step.vz = 9;
+            step.vy = 9;
+            step.vx = 9;
+            if (func_80030628(obj, D_800B51B0, &step, &delta, (s16)check_arg) & 0x10) {
                 blk[0xE]--;
                 if (blk[0xE] == 0) {
                     goto clear;
@@ -500,13 +502,14 @@ extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for th
  * with the flag byte +0xF clear, straight up (timer 0xF). State 1: the vector to the object (an axis delta beyond +-0x6782 frees the slot) is
  * normalised, func_80033F04 steers the velocity (0x424, 0xF746EA4), the position moves by 25/1024 of it, func_80049C54 checks the move (twice,
  * the second time at the half step); a failure or an exhausted timer frees the slot; when the position is within 100 of the object on all axes
- * the slot is freed and bit 0 of the word at +4 of the stored address is set. Returns 1 only in that last case. */
+ * the slot is freed and bit 0 of the word at +4 of the stored address is set. Returns 1 only in that last case. The caller (the near-object
+ * picker above) runs it on four records each time. The name stays func_: what the record stands for and what the flag bit means are not known. */
 s32 func_80036D40(u8 *blk) {
     u8 *obj;
     PL_WORK *pl;
     s32 id;
-    SVECTOR sp18, sp20, sp28;
-    VECTOR sp30;
+    SVECTOR step, dir, target; /* step: the steered velocity, then the move (first the nines vector func_8003081C takes); dir: the camera point, the normalised direction, then the half-step point */
+    VECTOR delta;
 
     id = blk[6];
     if (id == 0) {
@@ -523,13 +526,13 @@ s32 func_80036D40(u8 *blk) {
     switch (blk[7]) { /* PS1-layout: the state byte */
     case 0:
     default:
-        sp18.vz = 9;
-        sp18.vy = 9;
-        sp18.vx = 9;
-        sp20.vx = D_800A39F0[0];
-        sp20.vy = D_800A39F4[0];
-        sp20.vz = D_800A39F8[0];
-        if ((func_8003081C(&sp20, (SVECTOR *)(obj + 0x14), &sp18, *(s16 *)D_800B5206) & 2) == 0) {
+        step.vz = 9;
+        step.vy = 9;
+        step.vx = 9;
+        dir.vx = D_800A39F0[0];
+        dir.vy = D_800A39F4[0];
+        dir.vz = D_800A39F8[0];
+        if ((func_8003081C(&dir, (SVECTOR *)(obj + 0x14), &step, *(s16 *)D_800B5206) & 2) == 0) {
             return 0;
         }
         if ((obj[6] & 0x80) == 0 && obj[1] < 0x60) {
@@ -554,40 +557,40 @@ s32 func_80036D40(u8 *blk) {
     case 1:
         break;
     }
-    sp28 = *(SVECTOR *)(obj + 0x14); /* PS1-layout */
-    sp30.vx = sp28.vx - BX(0);
-    if ((u32)(sp30.vx + 0x687E) > 0xD0FC) {
+    target = *(SVECTOR *)(obj + 0x14); /* PS1-layout */
+    delta.vx = target.vx - BX(0);
+    if ((u32)(delta.vx + 0x687E) > 0xD0FC) {
         goto free_all;
     }
-    sp30.vy = sp28.vy - BX(2);
-    if ((u32)(sp30.vy + 0x687E) > 0xD0FC) {
+    delta.vy = target.vy - BX(2);
+    if ((u32)(delta.vy + 0x687E) > 0xD0FC) {
         goto free_all;
     }
-    sp30.vz = sp28.vz - BX(4);
-    if ((u32)(sp30.vz + 0x687E) > 0xD0FC) {
+    delta.vz = target.vz - BX(4);
+    if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
         goto free_all;
     }
-    VectorNormalS(&sp30, &sp20);
-    func_80033F04(&sp18, &sp20, (SVECTOR *)(blk + 8), 0x424, 0xF746EA4);
-    BX(8) = sp18.vx;
-    BX(0xA) = sp18.vy;
-    BX(0xC) = sp18.vz;
-    sp20.vx = BX(0);
-    sp20.vy = BX(2);
-    sp20.vz = BX(4);
-    sp18.vx = sp18.vx * 25 >> 10;
-    sp18.vy = sp18.vy * 25 >> 10;
-    sp18.vz = sp18.vz * 25 >> 10;
-    BX(0) = (u16)sp20.vx + sp18.vx;
-    BX(2) = (u16)sp20.vy + sp18.vy;
-    BX(4) = (u16)sp20.vz + sp18.vz;
+    VectorNormalS(&delta, &dir);
+    func_80033F04(&step, &dir, (SVECTOR *)(blk + 8), 0x424, 0xF746EA4);
+    BX(8) = step.vx;
+    BX(0xA) = step.vy;
+    BX(0xC) = step.vz;
+    dir.vx = BX(0);
+    dir.vy = BX(2);
+    dir.vz = BX(4);
+    step.vx = step.vx * 25 >> 10;
+    step.vy = step.vy * 25 >> 10;
+    step.vz = step.vz * 25 >> 10;
+    BX(0) = (u16)dir.vx + step.vx;
+    BX(2) = (u16)dir.vy + step.vy;
+    BX(4) = (u16)dir.vz + step.vz;
     if (func_80049C54((u8 *)blk, (u8 *)blk, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
-    sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
-    sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
-    sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
-    if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, D_80097D18, 0xFFFF) != 0) {
+    dir.vx = (u16)dir.vx + (step.vx >> 1);
+    dir.vy = (u16)dir.vy + (step.vy >> 1);
+    dir.vz = (u16)dir.vz + (step.vz >> 1);
+    if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     blk[0xE]--;
@@ -599,8 +602,8 @@ s32 func_80036D40(u8 *blk) {
         D_80098560--;
         return 0;
     }
-    if ((u16)(BX(0) - sp28.vx + 0x64) < 0xC8 && (u16)(BX(2) - sp28.vy + 0x64) < 0xC8) {
-        if ((u16)(BX(4) - sp28.vz + 0x64) < 0xC8) {
+    if ((u16)(BX(0) - target.vx + 0x64) < 0xC8 && (u16)(BX(2) - target.vy + 0x64) < 0xC8) {
+        if ((u16)(BX(4) - target.vz + 0x64) < 0xC8) {
             u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* PS1-layout; func_80036C50 stored the address masked with 0x7FFFFF */
             s32 cnt;
             u32 flags;
