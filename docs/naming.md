@@ -1868,3 +1868,10 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 | `st14 0x80110130` | same | func | kept: per-frame step of a small object launched away from the player's yaw (hit word f9C, frame-table bytes at 0x96/0x97, blinking colour, ends after 0x1E frames or on a hit with an effect spawned). Parameter `obj`, locals `yaw`, `bit`; the same function as `st0b 0x80110EDC` |
 | `st0b 0x80110EDC` | same | func | kept: same as `st14 0x80110130` (own callees func_8011164C/func_80111558/func_801112BC) |
 | `st05 0x80126160` | same | func | kept: per-frame step of a stage object that bursts (two pattern copies, a marker, a third copy at its linked record) when its energy f44 runs out or func_8004B414 reports a hit; what it is was not seen. Parameter `obj`, locals `spawn`, `mark`, `fx` |
+
+### m7-nearmiss1 (2026-10-26)
+`func_80030058` became MATCHING (halfword offset parameters, the swfix20 lead). Named from its behaviour: it builds the identity, turns it about Y by the heading (`RotMatrixY`), applies it to the offset (`side`, `up`, `-forward`, each shifted from a halfword to 16.4) and stores the four-word vector; its callers (`func_8002FEA4`, the player and actor movement steps) name the arguments forward, up and side.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |

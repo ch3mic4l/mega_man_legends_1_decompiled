@@ -992,7 +992,7 @@ Written up in `docs/hard-m7-swfix19.md` (same cap), with the `-G0` measurement o
 
 ## m7-swfix20 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C` and `func_80030058`'s `s16` match that needs one `src/ovl/st04` line.
+Written up in `docs/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C` and `Offset_rotate_y`'s `s16` match that needs one `src/ovl/st04` line.
 
 ## m7-swfix21 (swfix lane, r1)
 

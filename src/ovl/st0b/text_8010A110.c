@@ -826,7 +826,7 @@ void func_8010B8D4(StgRec *arg0, s16 arg1);
  * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls func_8010B8D4 with 0x4210, then runs the
  * state handler D_8011B404[f08] with the block at +0x308. When f03 is 0 and f31C has bit 4 it also stores a heading-based
  * halfword in the scratchpad (+0x142) and calls func_8003346C. Then it takes a point 0x400 along the heading f56
- * (func_80030058, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
+ * (Offset_rotate_y, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
  * f31C has bit 0xC00; the block word +0x34 is cleared every frame. */
 void func_8010B4BC(ObjHdr *obj) {
     s32 dir[4];
@@ -865,7 +865,7 @@ void func_8010B4BC(ObjHdr *obj) {
             func_80032488((StgRec *)obj);
         }
     }
-    func_80030058(dir, ((StgRec *)obj)->f56, 0x400, 0, 0);
+    Offset_rotate_y(dir, ((StgRec *)obj)->f56, 0x400, 0, 0);
     spot = blk + 0x2C; /* PS1-layout */
     func_80030150(dir, (s16 *)spot);
     *(u16 *)(blk + 0x2C) += ((StgRec *)obj)->pos.x; /* PS1-layout: f334 */
@@ -1959,7 +1959,7 @@ void func_8010D6AC(StgRec *arg0, StgRec *arg1) {
     StgRec *o2;
     s32 n = 0;
 
-    func_80030058(vec, arg0->f56, 0x600, 0, 0);
+    Offset_rotate_y(vec, arg0->f56, 0x600, 0, 0);
     func_80030150(vec, (s16 *)&ang);
     o1 = (StgRec *)func_80031518();
     if (o1 != NULL) {
@@ -1967,7 +1967,7 @@ void func_8010D6AC(StgRec *arg0, StgRec *arg1) {
         o1->f02 = 1;
         o1->f04 = 0;
         o1->f0F = 0x24;
-        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
+        Offset_rotate_y((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
         ((StgMove *)o1)->fix = off;
         ((StgMove *)o1)->fix.x += arg0->f1C;
         ((StgMove *)o1)->fix.y += arg0->f20;
@@ -1988,7 +1988,7 @@ void func_8010D6AC(StgRec *arg0, StgRec *arg1) {
         o2->f02 = 1;
         o2->f04 = 0;
         o2->f0F = 0x24;
-        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
+        Offset_rotate_y((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
         ((StgMove *)o2)->fix = off;
         ((StgMove *)o2)->fix.x += arg0->f1C;
         ((StgMove *)o2)->fix.y += arg0->f20;
@@ -2223,7 +2223,7 @@ void func_8010DEF4(StgRec *arg0, u8 *arg1) {
         sub->f24 = 8;
         sub->f1C = 0;
         sub->f14 |= 0x100;
-        func_80030058(sp18, arg0->f56, 0x3C00, 0, 0);
+        Offset_rotate_y(sp18, arg0->f56, 0x3C00, 0, 0);
         sp18[0] += ((StgMove *)arg0)->fix.x;
         sp18[2] += ((StgMove *)arg0)->fix.z;
         func_80030150(sp18, (s16 *)&sp28);

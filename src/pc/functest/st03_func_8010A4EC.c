@@ -2,18 +2,18 @@
 /* Equivalence test of `func_8010A4EC` of the st03 overlay (src/ovl/st03/text_801048E0.c; MATCHING since m7-swfix13; the C symbol of the PC build is st03__func_8010A4EC; m7-card-t9k).
  * arg0 is a stage record (halfwords x at +0x14 and z at +0x18, the angle at +0x56), arg1 and arg2 are values. It asks whether the record lies within arg2 of the player on both
  * ground axes. The asm (func_8010A4EC.s of the matching build's split), step by step, with R the record, P the player's two halfwords (D_800B51C4 and D_800B51C8, loaded unsigned):
- *   - calls func_80030058(v, lh R+0x56, (s16)(arg1 << 4) [sll 20, sra 16], 0, 0) with v a four-word vector on its stack (the fifth argument, 0, is on the stack too);
+ *   - calls Offset_rotate_y(v, lh R+0x56, (s16)(arg1 << 4) [sll 20, sra 16], 0, 0) with v a four-word vector on its stack (the fifth argument, 0, is on the stack too);
  *   - dx = arg2 + (lhu R+0x14 + lh v+2 - lhu P_x), dz = arg2 + (lhu R+0x18 + lh v+10 - lhu P_z) (v+2 and v+10 are the high halves of the words 0 and 2);
  *   - lim = (arg2 & 0xFFFF) * 2; the result is 0 when (dx & 0xFFFF) >= lim (unsigned compare of two non-negative words), else (dz & 0xFFFF) < lim; dz is not masked
  *     unless dx passed the test; the result is in v0 as 0 or 1 (the C returns a u8).
  * Nothing but v is written (no store to the record, the globals or the scratchpad): the 2 MiB of `ps1ram` and the whole scratchpad must be unchanged by the C.
  *
- * Two sections. The **scripted section** replaces func_80030058 by a **recording double** (ft_hook_func_80030058: a pc_functest-only hook, NULL in every other test): it logs the call (count,
+ * Two sections. The **scripted section** replaces Offset_rotate_y by a **recording double** (ft_hook_Offset_rotate_y: a pc_functest-only hook, NULL in every other test): it logs the call (count,
  * the five arguments) and writes the case's scripted vector into the caller's array; there the C is checked against the model with the vector as an input, and the callee's own inputs do not
- * matter. The **real section** runs the production func_80030058 (no double), whose inputs are NOT only its arguments: it reads libgte's quarter-wave sine table D_80092348 (func_80030058 ->
+ * matter. The **real section** runs the production Offset_rotate_y (no double), whose inputs are NOT only its arguments: it reads libgte's quarter-wave sine table D_80092348 (Offset_rotate_y ->
  * RotMatrixY -> lib_sincos), and it writes RT, IR, MAC and FLAG of the GTE (ApplyMatrixLV) without reading what they held (the MVMVAs take no translation). That section seeds the table with a
  * synthetic mathematical fixture (4096 * sin(2 pi i / 4096), validated against five hand-computed values and after every store), seeds all 64 GTE registers and puts the identical state back
- * before the oracle's call and before the C's, and observes **every call at the callee's entry** (ft_obs_pre_func_80030058): the five arguments, the whole table (a hash, with the two
+ * before the oracle's call and before the C's, and observes **every call at the callee's entry** (ft_obs_pre_Offset_rotate_y): the five arguments, the whole table (a hash, with the two
  * entries the lookup selects for those arguments), all 64 GTE registers and a hash of the complete RAM and scratchpad. The oracle is the model's own call of the same entry point with the
  * arguments the asm passes; the log of the C's call must equal it, and so must the result, the final GTE and the final images. Controls (below) change one input at the callee's entry in
  * the C's call only and put it back after the return; each must be rejected.
@@ -54,7 +54,7 @@
 #include <string.h>
 
 u8 st03__func_8010A4EC(StgRec *rec, s32 arg1, s32 arg2);
-s32 *__wrap_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d); /* the entry point the C's call reaches (wraps.c): the oracle calls it too */
+s32 *__wrap_Offset_rotate_y(s32 *out, s32 ang, s32 a2, s32 a3, s32 d); /* the entry point the C's call reaches (wraps.c): the oracle calls it too */
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY -> lib_sincos read it; it is zero in the test's RAM until filled */
 
 #define O_REC 0x00124000u /* the record: the halfword x at +0x14 and z at +0x18 (y at +0x16 is a sentinel), the angle at +0x56 */
@@ -68,7 +68,7 @@ typedef struct {
     s16 ang;         /* the angle at +0x56 */
     u16 px, pz;      /* the player's halfwords */
     s32 arg1, arg2;
-    u32 v[4];        /* the vector func_80030058 writes (the double's scripted answer) */
+    u32 v[4];        /* the vector Offset_rotate_y writes (the double's scripted answer) */
     int large;       /* 1: a vector word outside the game's domain (stress, counted apart) */
 } Case;
 
@@ -281,7 +281,7 @@ static void run(const Case *c, u32 want, int check_flaws, const char *name) {
     }
     /* the call: exactly one, with the five arguments the asm passes */
     if (lg.n != 1 || lg.out_nonnull == NULL || lg.ang != m_ang || lg.a2 != m_a2 || lg.a3 != 0 || lg.d != 0) {
-        fprintf(stderr, "st03 func_8010A4EC (%s): the call to func_80030058: n %u ang %d (want %d) a2 %d (want %d) a3 %d d %d\n", name, lg.n, lg.ang, m_ang, lg.a2, m_a2, lg.a3, lg.d);
+        fprintf(stderr, "st03 func_8010A4EC (%s): the call to Offset_rotate_y: n %u ang %d (want %d) a2 %d (want %d) a3 %d d %d\n", name, lg.n, lg.ang, m_ang, lg.a2, m_a2, lg.a3, lg.d);
         fail++;
     }
     if (!image_ok(c, name, 0)) {
@@ -428,7 +428,7 @@ static void sensitivity(const Case *base) {
 }
 
 
-/* ---- the real section: the sine table, the entry log of func_80030058, the controls ---- */
+/* ---- the real section: the sine table, the entry log of Offset_rotate_y, the controls ---- */
 
 static s16 tab_orig[1025];
 static s16 tab_want[1025];
@@ -451,7 +451,7 @@ static s32 tab_index(u32 x) {
     return (q & 1u) ? (s32)(1023u - i) : (s32)i;
 }
 
-/* the two entries (sine, cosine) func_80030058 -> RotMatrixY looks up for these arguments: the angle narrowed to a halfword, plus a half turn when a2 (narrowed) is negative */
+/* the two entries (sine, cosine) Offset_rotate_y -> RotMatrixY looks up for these arguments: the angle narrowed to a halfword, plus a half turn when a2 (narrowed) is negative */
 static void sel_idx(s32 ang, s32 a2, s32 idx[2]) {
     s16 r = (s16)ang;
     u32 x;
@@ -499,7 +499,7 @@ static int ev_same(const Ev *a, const Ev *b) {
 enum { CT_NONE, CT_TSEL, CT_TOTHER, CT_ANG, CT_A2, CT_A3, CT_D, CT_GIR, CT_GRT, CT_GTR, CT_RAM, CT_SCR, CT_N };
 static const char *const CT_NAME[CT_N] = {"none", "selected table entries", "an unselected table entry", "angle argument", "a2 argument", "a3 argument (the vector's y)", "d argument",
                                           "GTE IR1", "GTE RT", "GTE TR", "far RAM byte", "scratchpad byte"};
-/* what each control must do besides being rejected by the entry log: CT_VEC = the vector the callee wrote must move (an input of func_80030058), CT_RES = the C's result may move (an input of the C
+/* what each control must do besides being rejected by the entry log: CT_VEC = the vector the callee wrote must move (an input of Offset_rotate_y), CT_RES = the C's result may move (an input of the C
  * itself: the C reads the vector's x and z, not y). A control with neither is no input of either: the vector, the result, the final GTE and the final images must equal the oracle's. */
 static const int CT_VEC[CT_N] = {0, 1, 0, 1, 1, 1, 1, 0, 0, 0, 0, 0};
 static const int CT_RES[CT_N] = {0, 1, 0, 1, 1, 0, 1, 0, 0, 0, 0, 0};
@@ -667,11 +667,11 @@ static int run_real(const Case *c0, u32 want, int kind, const char *name) {
     memset(evs, 0, sizeof(evs));
     cur_ev = &evs[0];
     ctl_kind = CT_NONE;
-    ft_obs_pre_func_80030058 = obs_pre;
-    ft_obs_post_func_80030058 = obs_post;
+    ft_obs_pre_Offset_rotate_y = obs_pre;
+    ft_obs_post_Offset_rotate_y = obs_post;
     m_a2 = (s32)((u32)c.arg1 << 20) >> 16;
     m_ang = (s16)c.ang;
-    __wrap_func_80030058(vec, m_ang, m_a2, 0, 0);
+    __wrap_Offset_rotate_y(vec, m_ang, m_a2, 0, 0);
     memcpy(c.v, vec, 16);
     m = model(&c, F_NONE, &m_a2, &m_ang);
     pc_gte_get_regs(post_o);
@@ -692,8 +692,8 @@ static int run_real(const Case *c0, u32 want, int kind, const char *name) {
     ctl_kind = kind;
     got = st03__func_8010A4EC((StgRec *)(ps1ram + O_REC), c.arg1, c.arg2);
     ctl_kind = CT_NONE;
-    ft_obs_pre_func_80030058 = NULL;
-    ft_obs_post_func_80030058 = NULL;
+    ft_obs_pre_Offset_rotate_y = NULL;
+    ft_obs_post_Offset_rotate_y = NULL;
     pc_gte_get_regs(post_c);
     same = ev_same(&evs[0], &evs[1]);
     moved = got != m;
@@ -749,7 +749,7 @@ void functest_st03_func_8010A4EC(void) {
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
-    ft_hook_func_80030058 = hook;
+    ft_hook_Offset_rotate_y = hook;
 
     for (i = 0; i < sizeof(ROWS) / sizeof(ROWS[0]); i++) {
         run(&ROWS[i].c, ROWS[i].want, 1, ROWS[i].name);
@@ -770,8 +770,8 @@ void functest_st03_func_8010A4EC(void) {
         run(&c, ~0u, 0, "any word");
     }
 
-    /* the real section: the production func_80030058 (no double) with the synthetic sine table, the observer at its entry and the controls */
-    ft_hook_func_80030058 = NULL;
+    /* the real section: the production Offset_rotate_y (no double) with the synthetic sine table, the observer at its entry and the controls */
+    ft_hook_Offset_rotate_y = NULL;
     {
         u32 gte_save[64];
         u32 k;

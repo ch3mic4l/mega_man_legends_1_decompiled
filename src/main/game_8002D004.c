@@ -1302,15 +1302,15 @@ s32 func_8002FE74(u32 arg0) {
     return var_a0;
 }
 
-s32 *func_80030058(s32 *out, s32 ang, s16 a2, s16 a3, s16 d);
+s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
 
-/* Moves the actor record by a rotated offset: func_80030058 turns (x, y, z) by the angle at +0x56 into a 4-word vector (the fourth
+/* Moves the actor record by a rotated offset: Offset_rotate_y turns (x, y, z) by the angle at +0x56 into a 4-word vector (the fourth
  * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; func_80030150 then refreshes the
  * 16-bit position at +0x14 from it. */
 void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    func_80030058(off, *(s16 *)(arg0 + 0x56), (s16)arg1, (s16)arg2, (s16)arg3); /* PS1-layout */
+    Offset_rotate_y(off, *(s16 *)(arg0 + 0x56), (s16)arg1, (s16)arg2, (s16)arg3); /* PS1-layout */
     *(s32 *)(arg0 + 0x1C) += off[0];
     *(s32 *)(arg0 + 0x20) += off[1];
     *(s32 *)(arg0 + 0x24) += off[2];
@@ -1318,24 +1318,24 @@ void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3) {
 }
 
 /* The player's step of a scripted move (the stage objects' cut-scene handlers call it with 0x50 or 0x200 and two zeros): like func_8002FEA4, but on the player's saved position. The offset (forward, up,
- * side) is turned by the heading in pl->rot.y by func_80030058 (arguments narrowed to halfwords), added to the saved fixed-point position (savedFix, +0x428) and that is rounded into the saved 16-bit
+ * side) is turned by the heading in pl->rot.y by Offset_rotate_y (arguments narrowed to halfwords), added to the saved fixed-point position (savedFix, +0x428) and that is rounded into the saved 16-bit
  * position (savedPos, +0x438) by func_80030150; the record's own position (+0x14) is not touched here. No result. What the saved position is for was not read (the name stays `func_`). */
 void func_8002FF34(PL_WORK *pl, s32 forward, s32 up, s32 side) {
-    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    func_80030058(off, pl->rot.y, (s16)forward, (s16)up, (s16)side);
+    Offset_rotate_y(off, pl->rot.y, (s16)forward, (s16)up, (s16)side);
     pl->savedFix.x += off[0];
     pl->savedFix.y += off[1];
     pl->savedFix.z += off[2];
     func_80030150((s32 *)&pl->savedFix, (s16 *)&pl->savedPos); /* PS1-layout: word and halfword views over the whole saved records (the callee reads/writes three of each) */
 }
 
-/* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (func_80030058) and refreshes the
+/* Moves the fixed-point position (three words at fix) by the offset (a, b, c) turned by the angle ang (Offset_rotate_y) and refreshes the
  * 16-bit position at pos. */
 void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
-    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
-    func_80030058(off, ang, (s16)a, (s16)b, (s16)c);
+    Offset_rotate_y(off, ang, (s16)a, (s16)b, (s16)c);
     fix[0] += off[0];
     fix[1] += off[1];
     fix[2] += off[2];
@@ -1343,32 +1343,35 @@ void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
 }
 
 /* MATCHING (m7-swfix20) */
-/* Turns the offset (d, a3, -a2), each in 20.12 fixed point from a halfword, by the angle `ang` about Y into the four words at `out`
- * (func_8002FEA4's offset: the pad word is the fourth). The angle and offsets are narrowed to halfwords inside. A negative a2 flips a2 and d and adds half a turn (0x800) to the angle first. Returns out. */
-s32 *func_80030058(s32 *out, s32 ang_in, s16 a2_in, s16 a3_in, s16 d) {
-    VECTOR v, r;
-    MATRIX m;
+/* Turns a local offset by a heading about the Y axis and stores the result as a VECTOR (four words, the pad word included); returns `out`.
+ * The offset is `side` (x), `up` (y) and `forward` (z, negated: forward is -z), each a halfword taken as 20.12 fixed point (shifted down
+ * to 16.4 on the way in); `yaw` is the heading in 4096ths of a turn. A negative `forward` flips `forward` and `side` and adds half a turn
+ * (0x800) to the heading first. The actor and player movement steps (func_8002FEA4 and the overlays) call it and add the result to a
+ * fixed-point position. */
+s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side) {
+    VECTOR local, rotated;
+    MATRIX turn;
 
-    if (a2_in < 0) {
-        a2_in = -a2_in;
-        d = -d;
-        ang_in += 0x800;
+    if (forward < 0) {
+        forward = -forward;
+        side = -side;
+        yaw += 0x800;
     }
     /* PS1-layout: the identity, a word at a time */
-    ((s32 *)&m)[0] = 0x1000;
-    ((s32 *)&m)[1] = 0;
-    ((s32 *)&m)[2] = 0x1000;
-    ((s32 *)&m)[3] = 0;
-    ((s32 *)&m)[4] = 0x1000;
-    ((s32 *)&m)[5] = 0;
-    ((s32 *)&m)[6] = 0;
-    ((s32 *)&m)[7] = 0;
-    RotMatrixY(ang_in, &m);
-    v.vx = (d << 16) >> 4;
-    v.vy = (a3_in << 16) >> 4;
-    v.vz = -((a2_in << 16) >> 4);
-    ApplyMatrixLV(&m, &v, &r);
-    *(VECTOR *)out = r;
+    ((s32 *)&turn)[0] = 0x1000;
+    ((s32 *)&turn)[1] = 0;
+    ((s32 *)&turn)[2] = 0x1000;
+    ((s32 *)&turn)[3] = 0;
+    ((s32 *)&turn)[4] = 0x1000;
+    ((s32 *)&turn)[5] = 0;
+    ((s32 *)&turn)[6] = 0;
+    ((s32 *)&turn)[7] = 0;
+    RotMatrixY(yaw, &turn);
+    local.vx = (side << 16) >> 4;
+    local.vy = (up << 16) >> 4;
+    local.vz = -((forward << 16) >> 4);
+    ApplyMatrixLV(&turn, &local, &rotated);
+    *(VECTOR *)out = rotated;
     return out;
 }
 

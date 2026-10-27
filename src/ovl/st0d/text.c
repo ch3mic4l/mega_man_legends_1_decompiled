@@ -1663,7 +1663,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         break;
     case 2:
         if (arg0->fA4 < 0x11U) {
-            func_80030058((s32 *)&v, arg0->f56 - 0x1B8, 0x2E, 0, 0);
+            Offset_rotate_y((s32 *)&v, arg0->f56 - 0x1B8, 0x2E, 0, 0);
             func_80030150((s32 *)&v, (s16 *)&p);
             arg0->pos.x = (u16)arg0->pos.x + (u16)p.x;
             arg0->pos.z = (u16)arg0->pos.z + (u16)p.z;

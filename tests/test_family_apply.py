@@ -43,12 +43,12 @@ def test_position_map():
 
 
 def test_decl_lines_variable_prototype_and_declarator_list():
-    t = ("extern s16 D_800B51C4[], D_800B51C6[], D_800B51C8[];\nextern u8 D_80100000;\ns32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);\n"
+    t = ("extern s16 D_800B51C4[], D_800B51C6[], D_800B51C8[];\nextern u8 D_80100000;\ns32 *Offset_rotate_y(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);\n"
          "void func_80100010(void) {\n}\n")
     assert fa.decl_lines(t, "D_800B51C8") == ["extern s16 D_800B51C8[];"]
     assert fa.decl_lines(t, "D_800B51C4") == ["extern s16 D_800B51C4[];"]
     assert fa.decl_lines(t, "D_80100000") == ["extern u8 D_80100000;"]
-    assert fa.decl_lines(t, "func_80030058") == ["s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);"]
+    assert fa.decl_lines(t, "Offset_rotate_y") == ["s32 *Offset_rotate_y(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);"]
     assert fa.decl_lines(t, "func_80100010") == []
 
 
