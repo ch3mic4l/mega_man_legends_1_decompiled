@@ -21,6 +21,7 @@ void func_8001D648(u32);
 void func_8011FABC(StgRec *);
 extern u8 D_8012B87C[];
 
+/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then func_8001D648(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, func_8001A050(0x17C, pos), f44 = 0, func_8011FABC(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise func_8001A050(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, func_8001A050(0x17C, pos) when f44 is 0, +0xEF = 0, func_8011FABC(r), state = 0 (case 10 then calls func_8001D648(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from func_800302E4 on two rows of D_8012B87C; step 1 f09 = 4, func_8001A050(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, func_8011FABC(r). */
 void func_8011FE3C(StgRec *r) {
     u8 *sub;
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -159,6 +160,7 @@ settle:
     }
 }
 
+/* f44 rises by f4C until it reaches 0x140; f56 falls by 10 toward 0x800 (clamped there); func_8002FFC4(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0), func_80120368(r). Then the word at +0xDC = func_800302E4(pos, D_8012B88C + fEC * 8); when it is below 0x25D, the words at +0xDC and +0xE0 = func_800302E4 on the previous row (-8), f09 = 3, +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0. */
 void func_80120248(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -188,6 +190,7 @@ void func_80120248(StgRec *r) {
     }
 }
 
+/* When func_80049C24(arg0) returns nonzero (v): func_80037BB4(arg0), func_80037738(v, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
 void func_80120368(StgMove *arg0) {
     s32 temp_v0;
 
@@ -203,6 +206,7 @@ void func_80120368(StgMove *arg0) {
     }
 }
 
+/* For each of the four object pointers at +0xCC, +0xD0, +0xD4 and +0xD8: when the object's kind is not 0x33, clears the matching mask (1, 2, 4, 8) in the byte at +0xEE. */
 void func_801203D4(StgRec *arg0) {
     if (PS1_P(ObjHdr, (u32)arg0->fCC)->kind != 0x33) {
         *((u8 *)arg0 + 0xEE) &= 0xFE; /* PS1-layout */
@@ -220,6 +224,7 @@ void func_801203D4(StgRec *arg0) {
 
 extern u32 D_8012B874[];
 
+/* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler D_8012B874[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1). */
 void func_8012047C(StgRec *arg0) {
     VECTOR scale;
     MATRIX *temp_s0;
@@ -321,6 +326,7 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
+/* Switch on the state byte (pl = Player_work). Case 0: state += 1, the words at +0x44 and +0x48 = 0, then falls into case 1. Case 1: when pl->f184 is this record, func_80063BC8(pos, 0, 0, f0C) and state += 1. Case 2: when D_800987B0[0] is 0, state = 1. */
 void func_801207D4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 temp_a0 = arg0->state;
@@ -357,6 +363,7 @@ void func_801208B0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8012B910[obj->f08])(obj);
 }
 
+/* f00 |= 6, func_8002F9C4(r, NULL); f8C, f94 = 0x200; f9C = 0x200 then its low halfword = 0x400; f90, f98 = 0; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
 void func_801208EC(StgRec *arg0) {
     MATRIX sp10;
 
@@ -411,6 +418,7 @@ void func_80120A0C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
 
+/* The pair at +0xAC = the pair at +0x14; RotMatrixYXZ(rot at +0x54, matrix at +0x8C); ScaleMatrix(matrix, arg1 on each axis). */
 void func_80120A2C(StgFx *arg0, s16 arg1) {
     VECTOR scale;
     MATRIX *temp_s0;
@@ -427,6 +435,7 @@ void func_80120A2C(StgFx *arg0, s16 arg1) {
 extern s16 D_8012B91C[];
 extern s16 D_8012B91E[];
 
+/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; func_80120A2C(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; then, when D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, func_80120A2C(r, 0x200). */
 void func_80120AAC(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
 
@@ -481,6 +490,7 @@ void func_80120AAC(ObjHdr *h) {
     }
 }
 
+/* Calls D_8012B92C[f03](r) when f0D is 0, else D_8012B93C[f03](r). */
 void func_80120C9C(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_8012B92C[((StgRec *)h)->f03])((StgRec *)h);
@@ -715,6 +725,7 @@ void func_801214A4(StgRec *arg0) {
     func_80031988((u8 *)arg0);
 }
 
+/* Calls D_8012B94C[f03](r) when f0D is 0, else D_8012B950[f03](r). */
 void func_80121560(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_8012B94C[((StgRec *)h)->f03])((StgRec *)h);
