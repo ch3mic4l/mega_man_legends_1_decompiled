@@ -67,6 +67,7 @@ import permute as pm  # noqa: E402
 REMOTE = ff.REMOTE
 RUNS_DIR = ff.RUNS_DIR
 TOOL_DIR = "/farm/home/chris/mml"           # the game-free toolchain folder (permfarm.sh cluster-setup)
+SSH_DEFAULT = os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30")
 KEY_PREFIX = "mml-pm-"
 FILES = ("base.c", "compile.sh", "settings.toml", "target.o")
 MAXBYTES = 4 << 20
@@ -574,17 +575,28 @@ def fetch_pkg(rem, cwd, dest=None):
         raise ff.FarmError(f"cannot fetch the results (exit {rc}): {err.strip()[:200]}")
     got = {}
     if blob:
-        with tarfile.open(fileobj=io.BytesIO(blob), mode="r") as tf:
-            for m in tf:
-                name = m.name.lstrip("./")
-                if name.startswith("../"):
-                    name = name[3:]
-                if not m.isreg() or m.size > 16 << 20 or not RESULT_RE.fullmatch(name):
-                    continue
-                got[name] = tf.extractfile(m).read()
+        try:
+            with tarfile.open(fileobj=io.BytesIO(blob), mode="r") as tf:
+                for m in tf:
+                    name = m.name.lstrip("./")
+                    if name.startswith("../"):
+                        name = name[3:]
+                    if not m.isreg() or m.size > 16 << 20 or not RESULT_RE.fullmatch(name):
+                        continue
+                    got[name] = tf.extractfile(m).read()
+        except (tarfile.TarError, EOFError, OSError) as e:
+            raise ff.FarmError(f"cannot read the result archive of {cwd}: {e}") from e
     if dest is not None:
-        write_results(got, dest)
+        write_results_safely(got, dest)
     return got
+
+
+def write_results_safely(got, dest, label=None):
+    """`write_results`, but a local failure (full disk, unwritable folder, --out naming a file) is a FarmError: callers keep the remote results on it."""
+    try:
+        return write_results(got, dest, label)
+    except OSError as e:
+        raise ff.FarmError(f"cannot write the results to {dest}: {e}") from e
 
 
 def write_results(got, dest, label=None):
@@ -615,9 +627,11 @@ def write_results(got, dest, label=None):
 
 
 def collect_line(a, job):
-    """The command that fetches `job`'s result later (the same farm, runs folder and --out as this run)."""
-    extra = "".join(f" {flag} {shlex.quote(v)}" for flag, v in (("--remote", a.remote if a.remote != REMOTE else None), ("--runs-dir", a.runs_dir if a.runs_dir != RUNS_DIR else None),
-                                                                  ("--out", a.out)) if v)
+    """The command that fetches `job`'s result later: the same farm, node, runs folders, ssh command, version and --out as this run (an option left at its default is not printed)."""
+    opts = [("--remote", a.remote, REMOTE), ("--runs-dir", a.runs_dir, RUNS_DIR), ("--where", a.where, "any"), ("--node-host", a.node_host, ff.NODE_HOST),
+            ("--node-name", a.node_name, ff.NODE_NAME), ("--node-config", a.node_config, ff.NODE_CONFIG), ("--node-runs-dir", a.node_runs_dir, None),
+            ("--version", a.version, "us"), ("--ssh", shlex.join(a.ssh) if isinstance(a.ssh, list) else a.ssh, shlex.join(shlex.split(SSH_DEFAULT))), ("--out", a.out, None)]
+    extra = "".join(f" {flag} {shlex.quote(v)}" for flag, v, default in opts if v and v != default)
     return f".venv/bin/python tools/permute_farm.py --collect {job}{extra}"
 
 
@@ -642,6 +656,7 @@ class Collector:
                     self.node = ff.probe_node(self.a, ff.Remote(self.a.ssh, self.a.node_host, self.rem.sig, None))
                 except ff.NodeError as e:
                     self.say(f"the node {self.a.node_name} is not searched ({e})")
+                    self.errors += 1                # a result only the node holds would be missed
                     self.node = False
             if self.node:
                 out.append((self.node.name, self.node.rem, self.node.runs_dir))
@@ -679,9 +694,12 @@ class Collector:
         return None
 
     def read(self, name):
-        """The result files of one run folder from the side that has the better copy (the finished one, else the one with more outputs): ({path: bytes}, side) or None."""
+        """The result files of one run folder from the side that has the better copy (the finished one, else the one with more outputs): ({path: bytes}, side, complete)
+        or None. `complete` is False when a side could not be searched or read, so a copy without job.txt may be only the untouched staging package."""
         best = None
-        for side, rem, runs in self.sides():
+        errors0 = self.errors
+        sides = self.sides()
+        for side, rem, runs in sides:
             try:
                 got = fetch_pkg(rem, f"{runs}/{name}")
             except ff.FarmError as e:
@@ -693,7 +711,8 @@ class Collector:
             key = ("job.txt" in got, sum(1 for n in got if n.endswith("/source.c")))
             if best is None or key > best[0]:
                 best = (key, got, side)
-        return None if best is None else (best[1], best[2])
+        complete = self.errors == errors0 and self.node is not False
+        return None if best is None else (best[1], best[2], complete)
 
     def collect(self, ref, label=None):
         """Fetch one job (or folder) into the permuter folder of its function (or --out): prints `FUNC JOB score N`. Returns True when it was found."""
@@ -702,11 +721,20 @@ class Collector:
         if name is None:
             self.say(f"job {ref}: unknown: the farm's records do not have it and no run folder names it (a finished run folder is kept {RESULT_KEEP_SECS // 86400} days)")
             return False
+        errors0 = self.errors
         found = self.read(name)
         if found is None:
-            self.say(f"job {ref}: gone: the run folder {name} is not on the container or the node")
+            if self.errors > errors0 or self.node is False:
+                self.say(f"job {ref}: not found, but a side could not be searched: the run folder {name} may still exist")
+                self.errors = max(self.errors, errors0 + 1)
+            else:
+                self.say(f"job {ref}: gone: the run folder {name} is not on the container or the node")
             return False
-        got, side = found
+        got, side, complete = found
+        if not complete and "job.txt" not in got:
+            self.say(f"job {ref}: incomplete: a side of {name} could not be read, and the copy on {side} has no job.txt (it may be the untouched staging package); not collected")
+            self.errors = max(self.errors, errors0 + 1)
+            return False
         m = re.search(rb'^func_name\s*=\s*"([^"]+)"', got.get("settings.toml", b""), re.M)
         func = m.group(1).decode() if m else ""
         if not FUNC_RE.match(func):
@@ -717,7 +745,7 @@ class Collector:
             ids = re.findall(r"^job=([0-9a-z]{6,12}) ", got.get("run.txt", b"").decode("utf-8", "replace"), re.M)
             label = ref if not RUN_RE.match(ref) else (ids[-1] if ids else ref)
         dest = Path(a.out) if a.out else pm.permute_root(self.root, func, a.version) / "nonmatchings" / func
-        written = write_results(got, dest, label)
+        written = write_results_safely(got, dest, label)
         best = best_of(got)
         partial = "" if "job.txt" in got else " partial"
         print(f"{func} {label} score {best[0][0] if best else 'none'}{partial}", flush=True)
@@ -746,11 +774,16 @@ class Collector:
         return names
 
     def collect_all(self, since):
+        errors0 = self.errors
         names = self.since_names(since)
+        ok = self.errors == errors0 and self.node is not False       # a failed search may have missed runs
+        if not ok:
+            self.say("the search for runs was incomplete (see above): the list below may miss some")
+            self.errors = max(self.errors, errors0 + 1)
         if not names:
-            self.say(f"no permuter run since {since:%Y-%m-%d %H:%M}")
-            return True
-        ok = True
+            if ok:
+                self.say(f"no permuter run since {since:%Y-%m-%d %H:%M}")
+            return ok
         for name, job in sorted(names.items()):
             ok = self.collect(name, job) and ok
         return ok
@@ -792,7 +825,7 @@ def parse(argv):
     ap.add_argument("--deadline", type=float, default=None, help="seconds the job may run, counted from its start (default --time + 30 min); then it is cancelled, exit 2")
     ap.add_argument("--queue-wait", type=float, default=6 * 3600, help="seconds the job may wait in the farm's queue (default %(default)s); then it is cancelled, exit 2")
     ap.add_argument("--remote", default=REMOTE, help="user@host of the container that has `farm` (default $FARM_REMOTE or %(default)s)")
-    ap.add_argument("--ssh", default=os.environ.get("FARM_SSH", "ssh -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=30"))
+    ap.add_argument("--ssh", default=SSH_DEFAULT)
     ap.add_argument("--runs-dir", default=RUNS_DIR)
     ap.add_argument("--tool-dir", default=TOOL_DIR, help="the game-free toolchain folder on the container (default %(default)s)")
     a = ap.parse_args(argv)

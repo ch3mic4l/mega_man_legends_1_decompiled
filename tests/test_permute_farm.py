@@ -9,6 +9,7 @@ import datetime
 import importlib.util
 import json
 import os
+import shlex
 import shutil
 import stat
 import subprocess
@@ -955,3 +956,123 @@ def test_the_prune_keeps_a_finished_result_for_days_and_drops_an_unfinished_fold
     env.cfg(scores=[0])
     assert env.run() == 0
     assert done.is_dir() and not stale.exists() and not old_done.exists()
+
+
+# ---- --collect: errors that leave the result incomplete, local failures, the recovery line ----
+
+def test_a_local_write_failure_keeps_both_remote_run_folders(env, capsys, monkeypatch):
+    env.cfg(scores=[0], node_all=True)
+
+    def full_disk(got, dest, label=None):
+        raise OSError(28, "No space left on device")
+    real = pf.write_results
+    monkeypatch.setattr(pf, "write_results", full_disk)
+    assert env.run(*env.node_args(), "--where", "local") == 2
+    err = capsys.readouterr().err
+    job = env.st()["jobs"][0]["id"]
+    assert "No space left" in err and "could not be fetched" in err and f"--collect {job}" in err
+    [folder] = list(env.runs.iterdir())
+    [nfolder] = list(env.node_runs.iterdir())
+    assert (nfolder / "pkg/output-0-1/source.c").exists() and (folder / "pkg").is_dir()      # --where local searched on the node: the container only holds the staging package
+    monkeypatch.setattr(pf, "write_results", real)
+    assert collect(env, "--collect", folder.name, *env.node_args()) == 0               # the kept folders still give the result
+    assert capsys.readouterr().out.strip().endswith("score 0")
+
+
+def test_out_naming_a_file_keeps_the_run_folder_and_exits_2(env, capsys):
+    env.cfg(scores=[0])
+    blocker = env.tmp / "afile"
+    blocker.write_text("x")
+    assert env.run("--out", str(blocker)) == 2
+    assert "cannot write the results" in capsys.readouterr().err
+    [folder] = list(env.runs.iterdir())
+    assert (folder / "pkg/output-0-1/source.c").exists()
+
+
+def test_a_bad_result_archive_keeps_the_run_folder(env, capsys, monkeypatch):
+    env.cfg(scores=[0])
+    real = ff.Remote.run
+
+    def junk(self, cmd, *a, **kw):
+        rc, blob, err = real(self, cmd, *a, **kw)
+        return (rc, b"this is not a tar archive" * 50, err) if "tar -cf - $(ls -d output-*" in cmd else (rc, blob, err)
+    monkeypatch.setattr(ff.Remote, "run", junk)
+    assert env.run() == 2
+    assert "cannot read the result archive" in capsys.readouterr().err
+    [folder] = list(env.runs.iterdir())
+    assert (folder / "pkg/output-0-1/source.c").exists()
+
+
+def test_collect_does_not_call_the_staging_package_a_partial_result_when_the_node_is_unreadable(env, capsys):
+    make_run(env.runs, job=False, scores=())                       # the container only has the untouched staging package
+    make_run(env.node_runs, scores=(30, 0))                        # the finished result is on the node, which cannot be reached
+    env.node_cfg.write_text("{}")
+    assert collect(env, "--collect", f"pf-{TOKEN}", *env.node_args()) == 2
+    cap = capsys.readouterr()
+    assert cap.out == "" and "incomplete" in cap.err and not (env.pkg / "output-0-1").exists()
+
+
+def test_collect_does_not_report_success_when_the_nodes_fetch_fails(env, capsys, monkeypatch):
+    make_run(env.runs, job=False, scores=())
+    make_run(env.node_runs, scores=(30, 0))
+    real = pf.fetch_pkg
+
+    def flaky(rem, cwd, dest=None):
+        if cwd.startswith(str(env.node_runs)):
+            raise ff.FarmError("link down")
+        return real(rem, cwd, dest)
+    monkeypatch.setattr(pf, "fetch_pkg", flaky)
+    assert collect(env, "--collect", f"pf-{TOKEN}", *env.node_args()) == 2
+    cap = capsys.readouterr()
+    assert cap.out == "" and "link down" in cap.err and "incomplete" in cap.err
+
+
+def test_collect_a_finished_result_is_fine_when_only_the_node_is_down(env, capsys):
+    make_run(env.runs)
+    env.node_cfg.write_text("{}")
+    assert collect(env, "--collect", f"pf-{TOKEN}", *env.node_args()) == 0
+    assert capsys.readouterr().out.strip() == "func_X j0000002 score 0"
+
+
+def test_collect_a_missing_folder_is_not_gone_when_a_side_could_not_be_searched(env, capsys):
+    env.node_cfg.write_text("{}")
+    assert collect(env, "--collect", f"pf-{TOKEN}", *env.node_args()) == 2
+    assert "gone" not in capsys.readouterr().err
+
+
+def test_collect_all_is_exit_2_when_the_search_failed_and_nothing_else_is_known(env, capsys):
+    env.node_cfg.write_text("{}")                                   # the node cannot be listed, the farm's records are empty
+    assert collect(env, "--collect-all", "--since", "2000-01-01", *env.node_args()) == 2
+    err = capsys.readouterr().err
+    assert "incomplete" in err and "no permuter run" not in err
+
+
+def test_collect_all_is_exit_2_when_listing_a_side_raises(env, capsys, monkeypatch):
+    make_run(env.runs)
+    real = ff.Remote.text
+
+    def broken(self, cmd, *a, **kw):
+        if "-newermt" in cmd:
+            raise ff.FarmError("ssh died")
+        return real(self, cmd, *a, **kw)
+    monkeypatch.setattr(ff.Remote, "text", broken)
+    assert collect(env, "--collect-all", "--since", "2000-01-01") == 2
+    assert "ssh died" in capsys.readouterr().err
+
+
+def test_the_recovery_line_round_trips_every_location_option(env):
+    argv = ["func_X", "--runs-dir", "/farm/home/x/runs", "--remote", "me@other", "--ssh", "ssh -p 2222 -i 'my key'", "--where", "local", "--node-host", "n@h",
+            "--node-name", "box2", "--node-config", "/etc/my node.json", "--node-runs-dir", "/data/runs", "--version", "eu", "--out", "/tmp/an out"]
+    a = pf.parse(argv)
+    line = pf.collect_line(a, "j0000007")
+    toks = shlex.split(line)
+    assert toks[:4] == [".venv/bin/python", "tools/permute_farm.py", "--collect", "j0000007"]
+    b = pf.parse(toks[2:])
+    for opt in ("remote", "runs_dir", "ssh", "where", "node_host", "node_name", "node_config", "node_runs_dir", "version", "out"):
+        assert getattr(b, opt) == getattr(a, opt), opt
+    assert b.collect == ["j0000007"]
+
+
+def test_the_recovery_line_of_a_default_run_names_nothing_extra():
+    a = pf.parse(["func_X"])
+    assert pf.collect_line(a, "j0000007") == ".venv/bin/python tools/permute_farm.py --collect j0000007"
