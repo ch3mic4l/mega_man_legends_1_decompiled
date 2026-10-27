@@ -1060,39 +1060,43 @@ void func_8012ABE0(StgFx *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012ABE0);
 #endif
 
-void func_8012AD08(StgFx *arg0) {
-    StgFx *fx;
+/* The per-frame step of a particle emitter (st1a): its tick counter (+0x0B) counts to 8, then it makes one particle (class 1, kind 0x21) at the
+ * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
+ * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
+ * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
+void func_8012AD08(StgFx *emitter) {
+    StgFx *fx; /* the new particle */
     s32 i;
-    s32 r0;
-    s32 dir;
+    s32 jitter;
+    s32 heading;
 
-    arg0->f0B++;
-    if (arg0->f0B == 8) {
+    emitter->f0B++; /* the emitter's tick counter */
+    if (emitter->f0B == 8) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0x21;
             fx->f3 = 1;
-            fx->f06 = arg0->f06;
+            fx->f06 = emitter->f06;
             fx->f0C = 0;
-            r0 = rand() & 7;
-            dir = (r0 * 2 + 0x40) - arg0->f0D;
-            fx->f0D = dir;
-            fx->f1C = arg0->f1C + (rand() & 0xF);
-            fx->f1E = arg0->f1E;
-            fx->f20 = arg0->f20 + (rand() & 0xF);
+            jitter = rand() & 7;
+            heading = (jitter * 2 + 0x40) - emitter->f0D;
+            fx->f0D = heading;
+            fx->f1C = emitter->f1C + (rand() & 0xF);
+            fx->f1E = emitter->f1E;
+            fx->f20 = emitter->f20 + (rand() & 0xF);
             fx->f14 = 0x3D48004E;
             fx->f22 = ((rand() & 3) << 5) + 0x20;
             fx->f23 = 0;
-            fx->f24 = (s8)arg0->f0E; /* the cast is needed: f0E is a u8 field and the original loads it signed (lb); without it the load is an lbu, 2 differing lines */
-            fx->f0F = arg0->f0F;
-            fx->f28 = arg0->f28;
-            fx->f2C = PS1_A(arg0);
-            for (i = 0; i < (s32)arg0->f26; i++) {
+            fx->f24 = (s8)emitter->f0E; /* the cast is needed: f0E is a u8 field and the original loads it signed (lb); without it the load is an lbu, 2 differing lines */
+            fx->f0F = emitter->f0F;
+            fx->f28 = emitter->f28;
+            fx->f2C = PS1_A(emitter);
+            for (i = 0; i < (s32)emitter->f26; i++) {
                 func_8012ABE0(fx);
             }
-            arg0->f26 = 0;
-            arg0->f0B = rand() & 3;
+            emitter->f26 = 0;
+            emitter->f0B = rand() & 3;
         }
     }
 }
