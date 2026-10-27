@@ -1794,6 +1794,7 @@ void Support_roll_car_menu(void) {
     case 1:
         if (D_80098A58 >= 0) {
             func_8001DA8C(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+            /* (u8) kept: without it 1 differing line (formlint) */
             D_801DC268 = (u8) D_80098A58;
             if (D_801DC268 == 8) {
                 *sub_step = 3;
