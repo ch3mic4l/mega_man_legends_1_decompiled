@@ -64,3 +64,13 @@ No plain form is byte-identical.
 2. A compiler-side experiment (a per-file `opt` flag affecting CSE across calls) is not worth a ruling: the measured
    residue is not near enough, and an untested flag would need a full `make check` per file. Ask again only if the
    user rules for (1) and a residue of the 2-line and 4-line rows remains.
+
+## Outcome of the typed sub-record ruling (m7-d7conv1, 2026-10-26)
+
+User ruling: a named, typed pointer to a sub-record with 2+ field accesses is MATCHING, also across a call; a raw `(u8 *)obj + K`
+pointer must first become a typed sub-record; a pointer used once only to survive a call stays the D7 device. `tools/devicelint.py`
+D7 now exempts a struct-pointer local with 2+ `->` accesses in the statement. Measured over all 97 FUNCTIONAL D7 rows (107 pointer
+locals): none qualifies. Every pointer reaches exactly one field (a typed `StgSub` / `StgSubTail` / `StgSaved06` / `StepWork`
+pointer has 0 or 1 `->` accesses, or is passed whole; a raw `u8 *` / `s8 *` / `u16 *` / `u32 *` pointer names one offset, a
+read-modify-write of one field counting once), so typing the sub-record would not give 2 accesses. Pointers that do reach several
+fields over several statements were never flagged by D7. All rows stay FUNCTIONAL, each annotated in `hard-m7-devsweep2.md`.
