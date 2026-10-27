@@ -155,7 +155,7 @@ void func_801005BC(TitleCtl *h) {
             D_800C1CAA = 0;
             func_8001DA8C(0x642);
         }
-        h->state = (u8)(h->state + 1);
+        h->state = (h->state + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
