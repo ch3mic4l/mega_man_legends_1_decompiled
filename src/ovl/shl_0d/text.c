@@ -66,28 +66,24 @@ void func_800D8840(StgRec *arg0) {
     func_8001A050(0x136, &arg0->pos);
 }
 
-typedef struct { u8 a, level; } Shl0dSub; /* the byte pair at +0xBC of the record (PS1-layout); level ramps up to 0x40 */
-
-/* Per-frame step of a lit effect: the level byte +0xBD grows by 8 up to 0x40, and func_800D8A6C (nonzero low byte) ends the effect at once with
- * sound 0x137. Otherwise func_800D9010 may replace the level, func_800D91FC lights the colour +0xB4 (0x02808080), and the player's timer +0x562
- * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (func_800D8AB8) and stepped
- * (func_800D8D08). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 16 B shorter and 19 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8988(StgRec *arg0) {
-    Shl0dSub *sub;
+    u8 *sub;
     s16 *timer;
-    u32 level;
-    s32 new_level;
+    u32 n;
+    s32 v;
 
-    sub = (Shl0dSub *)((u8 *)arg0 + 0xBC); /* PS1-layout */
-    level = sub->level;
-    sub->level = (level < 0x40) ? level + 8 : 0x40;
+    sub = (u8 *)arg0 + 0xBC; /* PS1-layout */
+    n = *((u8 *)arg0 + 0xBD); /* PS1-layout */
+    *((u8 *)arg0 + 0xBD) = (n < 0x40) ? n + 8 : 0x40; /* PS1-layout */
     if ((func_800D8A6C(arg0) & 0xFF) != 0) { /* the result is tested as a byte: without the mask the test changes 8 lines and shrinks the function from 228 to 224 bytes */
         func_8001A050(0x137, &arg0->pos);
         func_80031930((u8 *)arg0);
     } else {
-        new_level = func_800D9010(arg0);
-        if (new_level != 0) {
-            sub->level = new_level;
+        v = func_800D9010(arg0);
+        if (v != 0) {
+            sub[1] = v; /* PS1-layout */
         }
         if (func_800D91FC(arg0) != 0) {
             arg0->fB4 = 0x02808080;
@@ -105,6 +101,9 @@ void func_800D8988(StgRec *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_0d/nonmatchings/text", func_800D8988);
+#endif
 
 /* The copy of shl_0c's func_800D8D28 (identical code): 0 when the flags share a bit and func_8004324C returns nonzero, else 1.
  * The record parameter is unused: func_800D8988 passes it (the a0 move in the call's delay slot), which shl_0c's copy does not. */
