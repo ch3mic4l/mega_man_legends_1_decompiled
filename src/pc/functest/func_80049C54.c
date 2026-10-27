@@ -340,7 +340,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
             return RET_JUMP;
         }
     }
-    if (model_wrong != 6 && Map_cell_tile((s16 *)(sc + 0xC0)) == 0) {
+    if (model_wrong != 6 && Map_cell_tile((s16 *)(sc + 0xC0)) == 0) { /* PS1-layout */
         st->nocell++;
         return RET_NOCELL;
     }
@@ -351,7 +351,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
     n0 = s7;
     s7 -= 1;
     v0 = t == 0;
-    fp = v0 << 15;
+    fp = (u32)v0 << 15;
     if (model_wrong == 1)
         fp ^= 0x8000;
     if (v1 == 0)
@@ -459,7 +459,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
                 v0 = s6 & 0x6000;
                 if (v0 != 0) {
                     v0 = v0 >> (model_wrong == 11 ? 12 : 13);
-                    v1 = ((v0 << 1) + v0) << 7;
+                    v1 = (((u32)v0 << 1) + v0) << 7;
                     v1 = a0 - v1;
                     off = rd16s(sc + (model_wrong == 10 ? 0x12E : 0x12C));
                     v1 += 1;
