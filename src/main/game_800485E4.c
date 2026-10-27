@@ -8199,8 +8199,13 @@ void func_8005C24C(s32 value) {
 /* The HUD block: six 0x24-byte records (func_8005C2B8); D_800BBD9C is record 1. */
 typedef struct {
     u8 flags; /* bit 0 = update, bit 1 = draw */
-    u8 pad1[0xD];
-    s8 own_pos; /* set: the draw routines use x, y; clear: their default place */
+    u8 pad1[7];
+    s8 frame;    /* 0x08: record 0: the blink frame, 0..11 (func_8005C9BC) */
+    s8 steps;    /* 0x09: record 0: the steps left of the gauge's open/close animation */
+    u8 padA[2];
+    u8 blink;    /* 0x0C: record 0: draw the blink sprite (1: once) */
+    u8 gauge;    /* 0x0D: record 0: the gauge state: 0 closed, 1 open, 2 opening, 3 closing */
+    u8 own_pos; /* set: the draw routines use x, y; clear: their default place */
     u8 pad2[5];
     s16 x, y;
     u8 pad3[4];
@@ -8507,9 +8512,20 @@ void func_8005D298(u8 *rec, s32 x, s32 y, u32 size);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-/* Matching: 100 differing lines on a first attempt (the original addresses each gauge block through its own lui-addressed symbol). */
+/* Matching: 27 differing lines (score 185) with the record typed (HudRec) and the block a u32 index: the only real difference is `move s5,zero`
+ * (blk = 0), which the original puts in the delay slot of the switch's `gauge < 2` branch; a 30 min farm permuter run (score 80) only reached it by
+ * setting blk in some paths alone (an unset local). */
 extern u8 D_80098020[], D_8008D7C8[], D_8009802C[]; /* per frame / per step index tables */
-extern u8 D_8008D570[], D_8008D37C[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
+typedef struct {
+    u8 b00[8];
+    u16 size; /* 0x08: the size word handed with the sprite */
+    u8 b0A[0x0A];
+} HudSprite; /* a sprite record (0x14 bytes) */
+typedef struct {
+    HudSprite spr[5];
+} HudGaugeBlk; /* a gauge block: five sprite records (100 bytes) */
+extern HudGaugeBlk D_8008D37C[];
+extern u8 D_8008D570[], D_8008D5E8[], D_8008D5FC[]; /* sprite records (PS1-layout, 0x14 bytes each; the gauge blocks are 5 of them, 100 bytes apart) */
 
 /* Draws the gauge for the object `obj` (PS1-layout: +8 the animation frame 0..11, +9 and +0xC/+0xD counters and states, +0xE set when the
  * position is at +0x14, +0x16, else (8, 0x88)): sets bit 0 of D_80098B18, steps the frame and, while +0xC is set, draws that frame's sprite
@@ -8517,67 +8533,64 @@ extern u8 D_8008D570[], D_8008D37C[], D_8008D5E8[], D_8008D5FC[]; /* sprite reco
  * to state 1 / 0). The block's five sprites are drawn around the value D_800B5260 >> 4, then the fill of D_800B521E: one D_8008D5E8 per 16
  * units, stepping up by 5, and a D_8008D5FC for the rest. */
 void func_8005C9BC(u8 *obj) {
+    HudRec *rec = (HudRec *)obj;
     s32 x, y, blk, top, lo, units, rest, i;
-    u8 *b;
 
     D_80098B18 |= 1;
-    if (obj[0xE] != 0) {
-        x = *(s16 *)(obj + 0x14); /* PS1-layout */
-        y = *(s16 *)(obj + 0x16);
+    if (rec->own_pos != 0) {
+        x = rec->x;
+        y = rec->y;
     } else {
         x = 8;
         y = 0x88;
     }
-    obj[8]++;
-    if ((s8)obj[8] >= 0xC) {
-        obj[8] = 0;
+    rec->frame++;
+    if (rec->frame >= 0xC) {
+        rec->frame = 0;
     }
-    if (obj[0xC] != 0) {
-        func_8005D298(D_8008D570 + D_80098020[(s8)obj[8]] * 20, x, y, 0);
+    if (rec->blink != 0) {
+        func_8005D298(D_8008D570 + D_80098020[rec->frame] * 20, x, y, 0);
     }
-    if (obj[0xC] == 1) {
-        obj[0xC] = 0;
+    if (rec->blink == 1) {
+        rec->blink = 0;
     }
     blk = 0;
-    switch (obj[0xD]) {
+    switch (rec->gauge) {
+    case 0:
+        break;
     case 1:
         blk = 4;
         break;
     case 2:
-        blk = D_8008D7C8[(s8)obj[9]];
-        obj[9]--;
-        if ((s8)obj[9] == 0) {
-            obj[0xD] = 1;
+        blk = D_8008D7C8[rec->steps];
+        if (--rec->steps == 0) {
+            rec->gauge = 1;
         }
         break;
     case 3:
-        blk = D_8009802C[(s8)obj[9]];
-        obj[9]--;
-        if ((s8)obj[9] == 0) {
-            obj[0xD] = 0;
+        blk = D_8009802C[rec->steps];
+        if (--rec->steps == 0) {
+            rec->gauge = 0;
         }
         break;
     }
-    b = D_8008D37C + blk * 100;
     top = ((s16)D_800B5260[0] >> 4) * 5 - 10;
     lo = (s16)(y - top);
-    func_8005D298(b, x, lo, 0);
-    func_8005D298(b + 0x28, x, y, 0);
-    func_8005D298(b + 0x14, x, lo, (u16)(*(u16 *)(b + 0x1C) | (top << 8)));
-    func_8005D298(b + 0x3C, x, y, 0);
+    func_8005D298((u8 *)&D_8008D37C[blk].spr[0], (s16)x, lo, 0);
+    func_8005D298((u8 *)&D_8008D37C[blk].spr[2], (s16)x, (s16)y, 0);
+    func_8005D298((u8 *)&D_8008D37C[blk].spr[1], (s16)x, lo, (u16)(D_8008D37C[blk].spr[1].size | (top << 8)));
+    func_8005D298((u8 *)&D_8008D37C[blk].spr[3], (s16)x, (s16)y, 0);
     if ((s16)D_800B521E[0] > 0) {
         units = (s16)D_800B521E[0] >> 4;
         rest = (s16)D_800B521E[0] - units * 16;
-        if (units != 0) {
-            for (i = 0, lo = y; (u32)i < (u32)units; i++, lo -= 5) {
-                func_8005D298(D_8008D5E8, x, (s16)lo, 0);
-            }
+        for (i = 0; (u32)i < (u32)units; i++) {
+            func_8005D298(D_8008D5E8, (s16)x, (s16)(y - i * 5), 0);
         }
         if (rest != 0) {
             func_8005D298(D_8008D5FC, x, (s16)(y - units * 5), 0);
         }
     }
-    func_8005D298(b + 0x50, x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
+    func_8005D298((u8 *)&D_8008D37C[blk].spr[4], x, (s16)(y - top), (((top + 0x10) << 8) | 0x10) & 0xFF10);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005C9BC);
