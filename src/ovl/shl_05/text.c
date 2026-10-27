@@ -197,29 +197,29 @@ void func_800D8B90(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d81a1e0de is the equivalence proof (no functest). */
 void func_800D8D60(StgRec *rec) {
-    u16 temp_a0;
-    u16 temp_a1;
-    u16 temp_v1;
-    u8 *temp_v0;
+    u16 hi_y;
+    u16 hi_z;
+    u16 hi_x;
+    u8 *fresh;
     StgPos *p90 = (StgPos *)((u8 *)rec + 0x90); /* PS1-layout */
 
     rec->f88 = 0x3D48000E;
-    temp_v1 = ((u16 *)((u8 *)rec + 0x1C))[1]; /* PS1-layout: high halves of fix x, y, z */
-    temp_a0 = ((u16 *)((u8 *)rec + 0x1C))[3]; /* PS1-layout */
-    temp_a1 = ((u16 *)((u8 *)rec + 0x1C))[5]; /* PS1-layout */
+    hi_x = ((u16 *)((u8 *)rec + 0x1C))[1]; /* PS1-layout: high halves of fix x, y, z */
+    hi_y = ((u16 *)((u8 *)rec + 0x1C))[3]; /* PS1-layout */
+    hi_z = ((u16 *)((u8 *)rec + 0x1C))[5]; /* PS1-layout */
     rec->f8C = 0x2C808080;
     ((u8 *)&p90->w)[0] = 0xD8; /* PS1-layout */
     ((u8 *)&p90->w)[1] = 0xD8; /* PS1-layout */
     *(u16 *)&rec->f98 = 0x20; /* PS1-layout */
-    rec->pos.x = temp_v1;
-    p90->x = temp_v1;
-    rec->pos.y = temp_a0;
-    p90->y = temp_a0;
-    rec->pos.z = temp_a1;
-    p90->z = temp_a1;
-    temp_v0 = func_80031618();
-    if (temp_v0 != NULL) {
-        func_800D9450(rec, (StgRec *)temp_v0);
+    rec->pos.x = hi_x;
+    p90->x = hi_x;
+    rec->pos.y = hi_y;
+    p90->y = hi_y;
+    rec->pos.z = hi_z;
+    p90->z = hi_z;
+    fresh = func_80031618();
+    if (fresh != NULL) {
+        func_800D9450(rec, (StgRec *)fresh);
     }
     rec->f00 = 0;
     func_80031930((u8 *)rec);

@@ -213,12 +213,12 @@ extern u8 D_800B5558[];
 void func_80114988(StgRec *rec) {
     SVECTOR dir;
     s32 pad[4]; /* unused frame space: the original's VECTOR sits 0x10 bytes above the SVECTOR */
-    VECTOR sp28;
-    SVECTOR *temp_s2;
+    VECTOR dir_world;
+    SVECTOR *pos_ptr;
 
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    temp_s2 = (SVECTOR *)&rec->pos;
+    pos_ptr = (SVECTOR *)&rec->pos;
     rec->f78 = 0;
     rec->f10 = 0;
     rec->f158 = 0x02000200;
@@ -228,8 +228,8 @@ void func_80114988(StgRec *rec) {
     rec->f58 = 0;
     rec->f56 = rec->f56 & 0xFFF;
     rec->f54 = rec->f54 & 0xFFF;
-    rec->f56 = rec->f56 + func_80031BEC(temp_s2, (SVECTOR *)D_800B5558, rec->f56, 0x200);
-    rec->f54 = rec->f54 + func_80031CA4(temp_s2, (SVECTOR *)D_800B5558, 0xC00, 0x400);
+    rec->f56 = rec->f56 + func_80031BEC(pos_ptr, (SVECTOR *)D_800B5558, rec->f56, 0x200);
+    rec->f54 = rec->f54 + func_80031CA4(pos_ptr, (SVECTOR *)D_800B5558, 0xC00, 0x400);
     rec->f2C8.pos = rec->pos;
     rec->f2C8.f10 = 0; /* stores kept in the original's order: 0x2D8, 0x2DC, then 0x2D0, 0x2D4 */
     rec->f2C8.f14 = 0;
@@ -242,8 +242,8 @@ void func_80114988(StgRec *rec) {
     dir.vx = 0;
     dir.vy = 0;
     dir.vz = -0x1000;
-    ApplyMatrix(&rec->f160, &dir, &sp28);
-    VectorNormalS(&sp28, (SVECTOR *)((u8 *)rec + 0x44)); /* PS1-layout */
+    ApplyMatrix(&rec->f160, &dir, &dir_world);
+    VectorNormalS(&dir_world, (SVECTOR *)((u8 *)rec + 0x44)); /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114988);
@@ -321,18 +321,18 @@ void func_80114CFC(StgRec *r) {
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114DC4(StgRec *rec) {
     StgSaved06 *base = &rec->f2C8;
-    s32 temp_v0;
-    u8 temp_a0;
+    s32 step_off;
+    u8 frames_left;
 
     if (rec->fA7 < 0) {
         *(Bytes8 *)&((StgMove *)rec)->pos2 = *(Bytes8 *)&((StgMove *)rec)->pos; /* PS1-layout */
         func_8011505C(rec, rec->f0B >> 1);
-        temp_a0 = rec->f0B - 1;
-        temp_v0 = temp_a0 * 0x32;
-        rec->f0B = temp_a0;
-        rec->pos.x = (u16)rec->f2C8.pos.x + ((rec->f44 * temp_v0) >> 0xC);
-        rec->pos.y = (u16)rec->f2C8.pos.y + ((rec->f46 * temp_v0) >> 0xC);
-        rec->pos.z = (u16)rec->f2C8.pos.z + ((rec->f48 * temp_v0) >> 0xC);
+        frames_left = rec->f0B - 1;
+        step_off = frames_left * 0x32;
+        rec->f0B = frames_left;
+        rec->pos.x = (u16)rec->f2C8.pos.x + ((rec->f44 * step_off) >> 0xC);
+        rec->pos.y = (u16)rec->f2C8.pos.y + ((rec->f46 * step_off) >> 0xC);
+        rec->pos.z = (u16)rec->f2C8.pos.z + ((rec->f48 * step_off) >> 0xC);
         if (rec->f0B == 0) {
             rec->f08 += 1;
         }
@@ -847,14 +847,14 @@ void func_80115EE0(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the sub-record address `h + 0x4E0` is taken before the dispatcher call and held across it and the optional func_80032488 call, only to land in a saved register (D7). Formed at its final use the function is 108 B against 116 B (`addiu a1,a0,0x4e0` in the delay slot, no s1), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st17 func_8010787C). */
 void func_80115F34(ObjHdr *h) {
-    u8 *temp_s1;
+    u8 *sub_rec;
 
-    temp_s1 = ((StgRec *)h)->f4E0;
+    sub_rec = ((StgRec *)h)->f4E0;
     PS1_FN(StgFn, D_801255A0[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
-    func_80116AD4((StgRec *)h, temp_s1);
+    func_80116AD4((StgRec *)h, sub_rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);

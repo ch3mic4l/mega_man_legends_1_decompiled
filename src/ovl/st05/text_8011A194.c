@@ -1570,8 +1570,8 @@ void func_8011CE1C(StgRec *);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011C09C(StgRec *rec) {
-    s32 var_a2;
-    u16 temp_v0;
+    s32 mode;
+    u16 timer;
     u16 *flags = &rec->f440; /* kept in a register (s1) across the switch and read back at the end; a plain rec->f440 re-reads through s0 */
 
     if (rec->f0B == 0) {
@@ -1586,9 +1586,9 @@ void func_8011C09C(StgRec *rec) {
             }
             break;
         case 1:
-            temp_v0 = *(u16 *)((u8 *)rec + 0x444) /* PS1-layout */ + 1;
-            *(u16 *)((u8 *)rec + 0x444) /* PS1-layout */ = temp_v0;
-            if (!(temp_v0 & 3)) {
+            timer = *(u16 *)((u8 *)rec + 0x444) /* PS1-layout */ + 1;
+            *(u16 *)((u8 *)rec + 0x444) /* PS1-layout */ = timer;
+            if (!(timer & 3)) {
                 func_8011CE1C(rec);
             }
             if (*(s16 *)((u8 *)rec + 0x444) /* PS1-layout */ >= 0x3D) {
@@ -1597,11 +1597,11 @@ void func_8011C09C(StgRec *rec) {
             break;
         }
     }
-    var_a2 = 0x10;
+    mode = 0x10;
     if (!(*flags & 0x400)) {
-        var_a2 = 4;
+        mode = 4;
     }
-    func_8011D0E8(rec, 2, var_a2);
+    func_8011D0E8(rec, 2, mode);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C09C);

@@ -243,19 +243,19 @@ void func_800D8C1C(u8 *arg0) {
  * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_800D8D14(u8 *arg0) {
+void func_800D8D14(u8 *fx) {
     ShlFxRec *r;
     /* The counter's address is taken before the floor probe: the original keeps it in a saved register across
      * the calls (a plain `--r->fCC` folds the offset into the load and store). */
-    s32 *timer = &((ShlFxRec *)arg0)->fCC;
+    s32 *timer = &((ShlFxRec *)fx)->fCC;
     StgPos *pos;
     u32 pad;
 
-    if (func_80037694(arg0, 0) == 0x7FFF) {
-        func_800D8EF4(arg0);
-        func_80031930(arg0);
+    if (func_80037694(fx, 0) == 0x7FFF) {
+        func_800D8EF4(fx);
+        func_80031930(fx);
     } else {
-        r = (ShlFxRec *)arg0;
+        r = (ShlFxRec *)fx;
         pos = &((StgMove *)r)->pos;
         ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
         ((StgMove *)r)->pos2 = *pos;

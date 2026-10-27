@@ -427,16 +427,16 @@ extern s16 D_801170A8;
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AB8C(StgRec *rec) {
     StgSub *sub = &rec->sub;
-    s32 temp_v0;
-    s32 temp_v0_2;
-    s32 temp_v1;
-    u8 temp_a0;
+    s32 dx;
+    s32 dz;
+    s32 state_sel;
+    u8 cur_state;
 
-    temp_a0 = rec->state;
-    temp_v1 = temp_a0 & 0xFF;
-    switch (temp_v1) {
+    cur_state = rec->state;
+    state_sel = cur_state & 0xFF;
+    switch (state_sel) {
     case 0:
-        rec->state = (u8) (temp_a0 + 1);
+        rec->state = (u8) (cur_state + 1);
         /* fallthrough */
     case 1:
         if (func_8001DA58(0x609U) != 0) {
@@ -451,9 +451,9 @@ void func_8010AB8C(StgRec *rec) {
         rec->f56 = (s16) (((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50)) & 0xFFF);
         func_8002FEA4((u8 *)rec, 0x140, 0, 0);
         func_8004B414((u8 *)rec);
-        temp_v0 = rec->pos.x - D_801170A4.vx;
-        temp_v0_2 = rec->pos.z - D_801170A8;
-        if (((temp_v0 * temp_v0) + (temp_v0_2 * temp_v0_2)) < 0x800) {
+        dx = rec->pos.x - D_801170A4.vx;
+        dz = rec->pos.z - D_801170A8;
+        if (((dx * dx) + (dz * dz)) < 0x800) {
             func_8001DA8C(0x607U);
             rec->state = (u8) (rec->state + 1);
         }

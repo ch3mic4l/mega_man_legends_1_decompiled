@@ -471,7 +471,7 @@ void func_8010CA98(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CE38(StgRec *rec) {
-    s32 temp_s0;
+    s32 probe_flags;
     s32 t;
     StgSub *s2 = &rec->sub;
     u8 *pl = D_800B51B0;
@@ -487,11 +487,11 @@ void func_8010CE38(StgRec *rec) {
         t = func_80031BEC((SVECTOR *)(pl + 0x14), (SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x18);
         *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + t) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        temp_s0 = func_8004B414((u8 *)rec);
+        probe_flags = func_8004B414((u8 *)rec);
         t = func_80048E6C((u8 *)rec);
         ((StgMove *)rec)->pos.y = (s16)t;
         rec->f20 = (u32)t << 16;
-        if ((temp_s0 & 0xF00) != 0 || ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
+        if ((probe_flags & 0xF00) != 0 || ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + 0x800) & 0xFFF;

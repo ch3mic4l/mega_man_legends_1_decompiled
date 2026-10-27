@@ -999,7 +999,7 @@ PS1_LAYOUT(StgBurstDB, 0x7C);
  * D_80098934[0]. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010592C(StgBurst *arg0) {
+void func_8010592C(StgBurst *burst) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
     s16 x;
@@ -1009,15 +1009,15 @@ void func_8010592C(StgBurst *arg0) {
     *prim_ptr = PS1_A(p + 1);
     setlen(p, 9);
     p->code = 0x2E;
-    /* The paired corners are chained stores (one computed value, no reload of arg0 between the two stores). */
+    /* The paired corners are chained stores (one computed value, no reload of burst between the two stores). */
     p->r0 = p->g0 = p->b0 = 0x20;
-    x = arg0->x - ((s16)arg0->h >> 1);
+    x = burst->x - ((s16)burst->h >> 1);
     p->x0 = p->x2 = x;
-    p->x1 = p->x3 = arg0->h + x;
-    y = arg0->y - ((s16)arg0->w >> 1);
+    p->x1 = p->x3 = burst->h + x;
+    y = burst->y - ((s16)burst->w >> 1);
     p->y0 = p->y1 = y;
-    p->y2 = p->y3 = arg0->w + y;
-    u = (u32)arg0->tag << 5; /* read early, before the v stores: the scheduler then places the loads as the original does */
+    p->y2 = p->y3 = burst->w + y;
+    u = (u32)burst->tag << 5; /* read early, before the v stores: the scheduler then places the loads as the original does */
     p->v2 = p->v3 = 0x1F;
     p->clut = 0x3C48;
     p->v0 = p->v1 = 0;
@@ -1052,22 +1052,22 @@ void func_8002CA10(void *, s32, s32, s32);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80105AB8(ObjHdr *arg0) {
+void func_80105AB8(ObjHdr *fx) {
     VECTOR scale;
     s32 padA[2]; /* unused frame local, see padB */
     MATRIX m;
     s32 padB[16]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses */
-    u8 sp88;
+    u8 aux_byte;
     s32 ang; /* the new 16.16 angle, loaded and stored once as the original does */
 
-    if (((StgFx *)arg0)->f08 == 0) {
-        ((StgFx *)arg0)->kind |= 6;
-        sp88 = 0;
-        func_8002F9C4((u8 *)arg0, &sp88);
-        *(s16 *)((u8 *)arg0 + 0xE) = 0x800; /* PS1-layout */
-        *(s16 *)((u8 *)arg0 + 0x10) = 0; /* PS1-layout */
-        *(s32 *)((u8 *)arg0 + 0x44) = -0x100000; /* PS1-layout */
-        ((StgFx *)arg0)->f08 = ((StgFx *)arg0)->f08 + 1;
+    if (((StgFx *)fx)->f08 == 0) {
+        ((StgFx *)fx)->kind |= 6;
+        aux_byte = 0;
+        func_8002F9C4((u8 *)fx, &aux_byte);
+        *(s16 *)((u8 *)fx + 0xE) = 0x800; /* PS1-layout */
+        *(s16 *)((u8 *)fx + 0x10) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)fx + 0x44) = -0x100000; /* PS1-layout */
+        ((StgFx *)fx)->f08 = ((StgFx *)fx)->f08 + 1;
     }
     /* matching form: the matrix is initialised with word stores (halfword stores, padding included, change the code) */
     *(s32 *)&m = 0x1000; /* PS1-layout */
@@ -1078,22 +1078,22 @@ void func_80105AB8(ObjHdr *arg0) {
     m.t[0] = 0;
     m.t[1] = 0;
     m.t[2] = 0;
-    RotMatrixZ(*(s16 *)((u8 *)arg0 + 0x10), &m); /* PS1-layout */
-    RotMatrixY(*(s16 *)((u8 *)arg0 + 0xE), &m); /* PS1-layout */
+    RotMatrixZ(*(s16 *)((u8 *)fx + 0x10), &m); /* PS1-layout */
+    RotMatrixY(*(s16 *)((u8 *)fx + 0xE), &m); /* PS1-layout */
     /* matching form: the scale is stored z, y, x (x, y, z order changes the code) */
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
     ScaleMatrix(&m, &scale);
-    *(MATRIX *)((u8 *)arg0 + 0x18) = m; /* PS1-layout */
-    ang = *(s32 *)((u8 *)arg0 + 0x44) + 0x53A0; /* PS1-layout */
-    *(s32 *)((u8 *)arg0 + 0x44) = ang; /* PS1-layout */
-    ((StgFx *)arg0)->f38.x = ((StgFx *)arg0)->f38.x - 0x17;
-    ((StgFx *)arg0)->f38.y = ((StgFx *)arg0)->f38.y + (ang >> 16);
-    ((StgFx *)arg0)->f38.z = ((StgFx *)arg0)->f38.z - 0x34;
-    *(s16 *)((u8 *)arg0 + 0xE) = *(u16 *)((u8 *)arg0 + 0xE) + 0x40; /* PS1-layout */
-    *(s16 *)((u8 *)arg0 + 0x10) = *(u16 *)((u8 *)arg0 + 0x10) - 0x28; /* PS1-layout */
-    func_8002CA10(&((StgFx *)arg0)->f38, 0x1F4, 0x200, 0);
+    *(MATRIX *)((u8 *)fx + 0x18) = m; /* PS1-layout */
+    ang = *(s32 *)((u8 *)fx + 0x44) + 0x53A0; /* PS1-layout */
+    *(s32 *)((u8 *)fx + 0x44) = ang; /* PS1-layout */
+    ((StgFx *)fx)->f38.x = ((StgFx *)fx)->f38.x - 0x17;
+    ((StgFx *)fx)->f38.y = ((StgFx *)fx)->f38.y + (ang >> 16);
+    ((StgFx *)fx)->f38.z = ((StgFx *)fx)->f38.z - 0x34;
+    *(s16 *)((u8 *)fx + 0xE) = *(u16 *)((u8 *)fx + 0xE) + 0x40; /* PS1-layout */
+    *(s16 *)((u8 *)fx + 0x10) = *(u16 *)((u8 *)fx + 0x10) - 0x28; /* PS1-layout */
+    func_8002CA10(&((StgFx *)fx)->f38, 0x1F4, 0x200, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);

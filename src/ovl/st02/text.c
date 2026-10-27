@@ -230,9 +230,9 @@ extern s8 D_800BBCF0;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80100694(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     s32 mode = 3; /* matching form: one shared constant register, loaded before the branch */
-    if (arg0->f10 == 0) {
+    if (rec->f10 == 0) {
         D_8010A5E4 = 0;
         PS1_P(StgRec, D_8010A5D4)->f0D = 0;
         D_800BBC3A = 0x80;
@@ -243,7 +243,7 @@ void func_80100694(StgHdlRec *h) {
         D_800BBCC0 = mode;
         D_800BBCF0 = 1;
         /* matching form: the raw read of f30 (not the field) keeps the load after the stores */
-        func_80105884(*(s32 *)((u8 *)arg0 + 0x30) /* PS1-layout */, 0x3E8, 0, -0x1F4);
+        func_80105884(*(s32 *)((u8 *)rec + 0x30) /* PS1-layout */, 0x3E8, 0, -0x1F4);
     }
 }
 #else
@@ -455,9 +455,9 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80100B6C(StgHdlRec *h) {
-    s16 sp18[3];
-    u8 *temp_v1;
-    u8 *temp_v1_2;
+    s16 spawn_pos[3];
+    u8 *obj_a;
+    u8 *obj_b;
     s32 mask;
     s32 flags;
 
@@ -465,26 +465,26 @@ void func_80100B6C(StgHdlRec *h) {
         func_801002C8(1);
         D_800BBCC0 = 0;
         /* matching form: the raw read of f2C (not the field) keeps the load after the global store */
-        temp_v1 = PS1_P(u8, *(u32 *)((u8 *)h + 0x2C)); /* PS1-layout */
-        *temp_v1 |= 2;
-        temp_v1_2 = PS1_P(u8, ((StgRec *)h)->f30);
+        obj_a = PS1_P(u8, *(u32 *)((u8 *)h + 0x2C)); /* PS1-layout */
+        *obj_a |= 2;
+        obj_b = PS1_P(u8, ((StgRec *)h)->f30);
         mask = ~2; /* matching form: the original keeps -3 in a register (s0), shared by the clear below and the 5th argument of func_80104448 */
-        flags = *temp_v1_2 & mask; /* matching form: the clear through a word-wide local keeps the register and (a plain `*p &= mask` folds to andi 0xFD) */
-        *temp_v1_2 = flags;
+        flags = *obj_b & mask; /* matching form: the clear through a word-wide local keeps the register and (a plain `*p &= mask` folds to andi 0xFD) */
+        *obj_b = flags;
         D_8010A5E4 = 1;
         D_8010A5F0 = 0x20;
         D_8010A5EC = 0x20;
         D_8010A5E8 = 0x20;
         D_8010A5F4 = 2;
         func_8002EE90(0x40, 0x80);
-        sp18[0] = -0x7DA;
-        sp18[1] = -0x17;
-        sp18[2] = 0x82A;
-        func_80104448(sp18, 0x18, 0, 0x1E, mask, 1);
-        sp18[0] = -0x7BC;
-        sp18[1] = -0x64;
-        sp18[2] = 0x88E;
-        func_80104448(sp18, 0x18, 0, 0x1E, mask, 1);
+        spawn_pos[0] = -0x7DA;
+        spawn_pos[1] = -0x17;
+        spawn_pos[2] = 0x82A;
+        func_80104448(spawn_pos, 0x18, 0, 0x1E, mask, 1);
+        spawn_pos[0] = -0x7BC;
+        spawn_pos[1] = -0x64;
+        spawn_pos[2] = 0x88E;
+        func_80104448(spawn_pos, 0x18, 0, 0x1E, mask, 1);
     }
 }
 #else
@@ -904,7 +904,7 @@ void func_8010189C(StgHdlRec *h) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801018DC(StgHdlRec *h) {
-    s16 sp18[3];
+    s16 spawn_pos[3];
     u8 *obj;
     s32 bits;
     s32 w = -3;
@@ -919,14 +919,14 @@ void func_801018DC(StgHdlRec *h) {
         obj = PS1_P(u8, ((StgRec *)h)->f28);
         bits = *obj & w;
         *obj = bits;
-        sp18[0] = 0x12C;
-        sp18[1] = -0x1F4;
-        sp18[2] = 0x1900;
-        func_80104448(sp18, 0x30, 1, 0x1E, w, 1);
-        sp18[0] = -0x12C;
-        sp18[1] = -0x190;
-        sp18[2] = 0x1900;
-        func_80104448(sp18, 0x30, 1, 0x1E, -2, 1);
+        spawn_pos[0] = 0x12C;
+        spawn_pos[1] = -0x1F4;
+        spawn_pos[2] = 0x1900;
+        func_80104448(spawn_pos, 0x30, 1, 0x1E, w, 1);
+        spawn_pos[0] = -0x12C;
+        spawn_pos[1] = -0x190;
+        spawn_pos[2] = 0x1900;
+        func_80104448(spawn_pos, 0x30, 1, 0x1E, -2, 1);
         func_801002C8(3);
     }
     if (((StgRec *)h)->f10 == 0x3B) {

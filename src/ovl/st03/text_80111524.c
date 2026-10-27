@@ -1453,26 +1453,26 @@ extern u8 D_8011C9FD[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113DB8(StgRec *rec) {
-    u8 *arg0 = (u8 *)rec; /* PS1-layout: the record seen as bytes */
+    u8 *raw = (u8 *)rec; /* PS1-layout: the record seen as bytes */
     s32 key;
 
     key = func_8003AC24(0x130000);
-    *(s32 *)(arg0 + 0x1C) = key; /* PS1-layout */
-    if (key == 0 || (key = func_8003AC24(0x130200), *(s32 *)(arg0 + 0x20) = key, key == 0)) { /* PS1-layout */
-        func_800319F4(arg0);
+    *(s32 *)(raw + 0x1C) = key; /* PS1-layout */
+    if (key == 0 || (key = func_8003AC24(0x130200), *(s32 *)(raw + 0x20) = key, key == 0)) { /* PS1-layout */
+        func_800319F4(raw);
         return;
     }
-    arg0[0xD] = 0; /* PS1-layout */
-    arg0[0x10] = 0; /* PS1-layout */
-    arg0[0xF] = 0; /* PS1-layout */
-    arg0[0xE] = 0; /* PS1-layout */
-    arg0[0xC] = 0; /* PS1-layout */
-    arg0[0x11] = D_8011C915; /* PS1-layout */
-    arg0[0x12] = D_8011C94F[arg0[0xD] * 2]; /* PS1-layout */
-    arg0[0x13] = D_8011C989[arg0[0xE] * 2]; /* PS1-layout */
-    arg0[0x14] = D_8011C9C3[arg0[0xF] * 2]; /* PS1-layout */
-    arg0[0x15] = D_8011C9FD[arg0[0x10] * 2]; /* PS1-layout */
-    arg0[0x8]++; /* after the 0x15 store: written before it, cc1 schedules the byte load of +8 ahead of the +0x14 store (14 lines differ) */ /* PS1-layout */
+    raw[0xD] = 0; /* PS1-layout */
+    raw[0x10] = 0; /* PS1-layout */
+    raw[0xF] = 0; /* PS1-layout */
+    raw[0xE] = 0; /* PS1-layout */
+    raw[0xC] = 0; /* PS1-layout */
+    raw[0x11] = D_8011C915; /* PS1-layout */
+    raw[0x12] = D_8011C94F[raw[0xD] * 2]; /* PS1-layout */
+    raw[0x13] = D_8011C989[raw[0xE] * 2]; /* PS1-layout */
+    raw[0x14] = D_8011C9C3[raw[0xF] * 2]; /* PS1-layout */
+    raw[0x15] = D_8011C9FD[raw[0x10] * 2]; /* PS1-layout */
+    raw[0x8]++; /* after the 0x15 store: written before it, cc1 schedules the byte load of +8 ahead of the +0x14 store (14 lines differ) */ /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);
