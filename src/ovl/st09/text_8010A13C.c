@@ -854,7 +854,7 @@ void func_8010B998(u8 *rec) {
 }
 
 extern s8 Game_stage;
-/* When f80 <= 0x80000 or Game_stage is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40; otherwise func_80032488 on the record. With f03 == 2: f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
+/* When f80 (as unsigned) <= 0x80000 or Game_stage (halfword) is 0x21D: f08 = 1, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40; otherwise func_80032488 on the record. With f03 == 2: f15E = -0x8000 and the bytes at +0x64..+0x66 = 0. */
 void func_8010B9B8(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *temp_s1;
@@ -1139,7 +1139,7 @@ void func_8010C0F4(StgRec *arg0) {
     arg0->f387 = 1;
 }
 
-/* f387 = 1. While f385 is nonzero it counts down and f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF. Then fAC = 2, func_800322A8 (record, 2, 0); with f03 == 2, f387 = 7 and the bytes at +0x64..+0x66 = 0; f44 = 0x1E0, state = 2, f382 = 0x10. */
+/* f387 = 1. While f385 is nonzero it counts down and f56 += func_80031BEC (pos, the player's pos, f56, 0x80), masked 0xFFF and the call returns. Otherwise fAC = 2, func_800322A8 (record, 2, 0); with f03 == 2, f387 = 7 and the bytes at +0x64..+0x66 = 0; f44 = 0x1E0, state = 2, f382 = 0x10. */
 void func_8010C144(StgRec *arg0) {
     s8 t;
 
@@ -1167,7 +1167,7 @@ extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own
 extern s16 D_800B5206[];
 void func_8010C37C(StgRec *arg0);
 void func_8010C4A4(u8 *);
-/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, func_8010C37C. Otherwise f1DE counts down; when f80 <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, func_8010C4A4; else func_8010BED8. */
+/* When func_80031DCC (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x400) is 0 or f1DE is 0: with f03 == 2 and f1DE == 0, f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0), fCA |= 0x40, return; otherwise state = 3, f385 = 0x14, the byte at +0xCB = 0, fCA |= 0x80, func_8010C37C. Otherwise f1DE counts down; when f80 (as unsigned) <= 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8 (record, fAC, 0), sound 0x15B at pos, the halfword at +0xC8 = byte +0xC of the record D_80098844[f02] translates to, func_8010C4A4; else func_8010BED8. */
 void func_8010C20C(StgRec *arg0) {
     /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
@@ -1319,7 +1319,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C7F4);
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C8BC);
 
-/* f56 += func_80031BEC (pos, D_800B51C4, f56, f382), masked 0xFFF. fA7 == -1 sets f09 = 1, state = 0. With f03 == 2: f15E = the bytes f64, f65, f66, each masked 0x1F, packed at shifts 0, 5 and 10; then f64 and f65 -= 4; when f64 goes negative (as s8) both are 0 and f15E |= 0x8000; when f15E is then negative (as s16), f66 -= 1, clamped to 0. */
+/* f56 += func_80031BEC (pos, D_800B51C4, f56, f382), masked 0xFFF. fA7 == -1 sets f09 = 1, state = 0. With f03 == 2: f15E = the bytes at +0x64, +0x65 and +0x66, each masked 0x1F, packed at shifts 0, 5 and 10; then the bytes at +0x64 and +0x65 -= 4; when the byte at +0x64 goes negative (as s8) both are 0 and f15E |= 0x8000; when f15E is then negative (as s16), the byte at +0x66 -= 1, clamped to 0. */
 void func_8010C9A8(StgRec *r) {
     u8 *c0;
     u8 *c1;
@@ -1361,7 +1361,7 @@ s32 func_80048E6C(u8 *rec);
 s32 func_8004B414(u8 *rec);
 extern u32 D_8011E07C[];
 
-/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes f64..f66 do the same packing and countdown as func_8010C9A8, except that f66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; temp = func_80048E6C. When the byte at +0xCA has no mask 0x40: if temp minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else (f09 == 5 and state != 2) gives state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and pos.y = temp, f20 = temp << 0x10. */
+/* Runs the handler D_8011E07C[state]. With f03 == 2 the bytes at +0x64..+0x66 do the same packing and countdown as func_8010C9A8, except that the byte at +0x66 == 0 sets f15E = -0x8000 and clears the three bytes. Then func_80032488; the word at +0xC4 = func_8004B414; temp = func_80048E6C. When the byte at +0xCA has no mask 0x40: if temp minus the halfword at +0x2E is >= 0x10, f09 != 5 sets f09 = 5, state = 0, fAC = 6, func_800322A8 (record, 6, 0); else, when f09 == 5 and state != 2: state = 2, fAC = 7, func_800322A8 (record, 7, 0), f74 = 0; and in every else case pos.y = temp, f20 = temp << 0x10. */
 void func_8010CAB4(StgRec *arg0) {
     s32 temp_s1;
     u8 *blk;
@@ -1481,7 +1481,7 @@ void func_8010D0C0(StgRec *arg0) {
 
 extern u32 D_8011E088[];
 
-/* Runs the handler D_8011E088[state]. When f387 is 0 the bytes f64..f66 do the same packing and countdown into f15E as func_8010C9A8 (without its f03 test); otherwise f387 counts down and f15E = 0x4210. */
+/* Runs the handler D_8011E088[state]. When f387 is 0 the bytes at +0x64..+0x66 do the same packing and countdown into f15E as func_8010C9A8 (without its f03 test); otherwise f387 counts down and f15E = 0x4210. */
 void func_8010D148(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
     s32 r, g, b;
@@ -1691,7 +1691,7 @@ typedef struct {
 } StgRec386;
 PS1_LAYOUT(StgRec386, 0x388);
 
-/* Damage hit. fB2 counts down when nonzero. The damage is the low 24 bits of the word at +0x368; 0 returns. f09 == 6 or 8: sound 0xA3 at pos, return. lim = byte +9 of the record D_80098844[f02] translates to. f09 == 7: f6E -= damage, sound 0xA0, f15E = 0x7FFF; at f6E <= 0 an effect record from func_80031618 (kind 5, f2 0x80, f3 0, f38 = pos), func_80047148, f08 = 2, f09 = 0, state = 0; else f386 += damage, and with mask 0x20000000 in the word at +0x368 or f386 >= lim * 16: fAC = 5, func_8010DA68, f09 = 8, state = 0. Any other f09: fB2 += damage, and with that mask or fB2 >= lim * 16: fAC = 3, fB2 = 0, f386 = 0, the word at +0x378 = byte +0xB of that record | 0x01000000, func_8010DA68, f09 = 6, state = 0; else sound 0xA3 at pos. */
+/* Damage hit. fB2 counts down when nonzero. The damage is the low 24 bits of the word at +0x368; 0 returns. f09 == 6 or 8: sound 0xA3 at pos, return. lim = byte +9 of the record D_80098844[f02] translates to. f09 == 7: f6E -= damage, sound 0xA0, f15E = 0x7FFF; at f6E <= 0 an effect record from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0, f38 = pos), func_80047148, f08 = 2, f09 = 0, state = 0; else f386 += damage, and with mask 0x20000000 in the word at +0x368 or f386 >= lim * 16: fAC = 5, func_8010DA68, f09 = 8, state = 0. Any other f09: fB2 += damage, and with that mask or fB2 >= lim * 16: fAC = 3, fB2 = 0, f386 = 0, the word at +0x378 = byte +0xB of that record | 0x01000000, func_8010DA68, f09 = 6, state = 0; else sound 0xA3 at pos. */
 void func_8010D838(StgRec *r) {
     s32 dmg;
     u8 st;
@@ -1890,7 +1890,7 @@ void func_8010DD90(StgRec *arg0) {
 }
 
 
-/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when func_80031DCC (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
+/* When the word at +0x35C has mask 5: func_8010E3FC, return. Otherwise f56 += func_80031BEC (pos, the player's pos, f56, 0x40), masked 0xFFF; func_8002FEA4 (record, f44, f46, f48); when func_80031DCC (+0x1C, f56, 0x400, the player's fix, D_800B5206[0], 0x800) is nonzero and f80 (as unsigned) <= 0xF4240: f380 = 0x10, fAC = 2, f09 = 4, state = 0. */
 void func_8010DDF4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -2343,7 +2343,7 @@ void func_8010EAC8(StgRec *arg0) {
     }
 }
 
-/* When fA7 is negative: turns toward D_800B51C4 with func_80031BEC (pos, D_800B51C4, f56, 0x400); a result of 0x69 or more in magnitude sets fAC = 0x10. Then f09 += 1. */
+/* When fA7 is negative: calls func_80031BEC (pos, D_800B51C4, f56, 0x400), which does not change f56 here; a result of 0x69 or more in magnitude (as s16) sets fAC = 0x10. Then f09 += 1. */
 void func_8010EB04(StgRec *arg0) {
     s16 temp_v0;
 
@@ -3408,7 +3408,7 @@ typedef struct {
 } StgSeqEnt;
 PS1_LAYOUT(StgSeqEnt, 0xC);
 
-/* Block at +0x4E0. State 0: state = 1, fAC = 2, f04 = 0x20, f08 = 0, f3E = 0, mask 4 cleared in f00; f40 = D_8011E1C8 when f56 >= 0x801, else D_8011E1F8; then state 1. State 1: entry e = f40 + f3E * 0xC; when pos.x - e.f04 is below e.f08 and pos.z - e.f06 is below e.f0A (unsigned): f04 counts down; when it goes negative, f04 = 0x20 and f3E += 1, and with f3E >= 4: state = 2, fAC = 2, then state 2; when it does not, fAC = 3, f56 = (f56 + e.f00) & 0xFFF, return. Otherwise (outside that box): fAC = 2, func_8002FEA4 (record, 0x200, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 = pos.y << 16. Then, when fA6 has mask 1: three times func_80031618 gives a record (kind 5, f2 = 0x80, f3 = 0x42, f0D = 2; func_8002FEA4 (record, D_8011E254[i], 0, 0); f38 = pos, with y from func_80048E6C in state 1; pos and fix restored from pos2 and fix2), then func_800398F8 (0x1E, 0x7D0, 0x1388, pos) and func_8001A050 (0xC2, pos). State 2: the same move and fA6 effects, then f04 counts down and mask 5 is set in f00 once it is negative. */
+/* Block at +0x4E0. State 0: state = 1, fAC = 2, f04 = 0x20, f08 = 0, f3E = 0, mask 4 cleared in f00; f40 = D_8011E1C8 when f56 >= 0x801, else D_8011E1F8; then state 1. State 1: entry e = f40 + f3E * 0xC; when pos.x - e.f04 is below e.f08 and pos.z - e.f06 is below e.f0A (unsigned): f04 counts down; when it goes negative, f04 = 0x20 and f3E += 1, and with f3E >= 4: state = 2, fAC = 2, then state 2; when f04 does not go negative, fAC = 3, f56 = (f56 + e.f00) & 0xFFF, return. Otherwise (outside that box): fAC = 2, func_8002FEA4 (record, 0x200, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 = pos.y << 16. Then, when fA6 has mask 1: three times func_80031618 gives a record (kind 5, f2 = 0x80, f3 = 0x42, f0D = 2; func_8002FEA4 (record, D_8011E254[i], 0, 0); f38 = pos, with y from func_80048E6C in state 1; pos and fix restored from pos2 and fix2), then func_800398F8 (0x1E, 0x7D0, 0x1388, pos) and func_8001A050 (0xC2, pos). State 2: the same move and fA6 effects, then f04 counts down and mask 5 is set in f00 once it is negative. */
 void func_80110CA0(StgRec *arg0) {
     StgSeqTab *t;
     StgSeqEnt *e;

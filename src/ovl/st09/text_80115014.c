@@ -146,7 +146,7 @@ typedef struct {
 } StgBlkBC;
 PS1_LAYOUT(StgBlkBC, 0x38);
 
-/* Per-frame state machine on state; B = the block at +0xBC, P = the record whose address is B+0x34. First: when fD0 has mask 0x02000000, B+8 = 0. 0: state 1, f54 = 0, f56 = P's f56, f58 = 0xC00, mask 0x10 ORed into f0E, B+4 = 0xA, B+6 = 0, B+0 = (B+0 & 0xFFEF) | 0x48, sound 0xC5 at pos, then falls into 1. 1: B+4 is decremented; below 0 -> state 2, f44 = 0x100, B+8 = 0x20, B+4 = 0x14 (falls into 2); otherwise func_8002FEA4 with +0x40 when the new B+4 is odd, -0x40 when even. 2: B+4 decremented; 0 or more -> f44 halved and func_8002FEA4 with (f44 + 8) * 0x10, 0xA0; below 0 -> state 3, f46 = 0xC, f4E = 4, f44 = 0x30, f4C = 0x10, B+4 = 8. 3: while B+4 is nonzero, f44 += f4C and B+4 is decremented; func_8002FEA4 with f44 * 0x10; when func_8004B414 returns mask 0x3F00 or B+0x14 has mask 0x02000000, and B+4 is 0 -> state 5, mask 4 ORed into f0E, func_800398E0(0xA), sound 0xC6; when func_80031E60 (against D_800B51B0's fix and rot.y, with 0x800, 0x400) returns nonzero -> state 4. 4: func_8002FEA4 with (f44 + 8) * 0x10; f44 is halved; a func_8004B414 result with mask 0x3F00 -> state 5 with the same mask 4, func_800398E0(0xA) and sound 0xC6; f44 == 0 -> state 5, mask 4 ORed into f0E. 5: waits until f0E has mask 8; then func_80031BEC turns f56 towards P's f180 entry f0D (step 0x20); when the turn is 0 -> state 6: pos, fix and rot are saved, rot is taken from P, pos from the f180 entry, func_8002FEA4(0x400, 0, 0) is called, f44/f46/f48 = (new pos - saved pos) / 32, the saved values are restored, B+4 = 0x20. 6: B+4 decremented; 0 or more -> pos += f44/f46/f48 and fix = pos << 16; below 0 -> state 7, f44/f46/f48 = (the f180 entry - pos) / 16, B+4 = 0x10. 7: same step; below 0 -> state 8, B+4 = 4, sound 0xC7. 8: B+4 decremented; below 0 -> B+0 = (B+0 | 0x11) & 0xFFB7 and f0E = (f0E | 2) & 0xE7; otherwise func_8002FEA4 with +0x40 (odd) or -0x40 (even). Last: when state is below 5, on every other call (B+6 even before its increment) a record from func_80031618 gets kind 9, f2 = 0xF, f3 = 0 and f1C/f1E/f20 = the pos after func_8002FEA4(-0x300, 0, 0) (pos and fix are restored). */
+/* Per-frame state machine on state; B = the block at +0xBC, P = the record whose address is B+0x34. First: when fD0 has mask 0x02000000, B+8 = 0. 0: state 1, f54 = 0, f56 = P's f56, f58 = 0xC00, mask 0x10 ORed into f0E, B+4 = 0xA, B+6 = 0, B+0 = (B+0 & 0xFFEF) | 0x48, sound 0xC5 at pos, then falls into 1. 1: B+4 is decremented; below 0 -> state 2, f44 = 0x100, B+8 = 0x20, B+4 = 0x14 (falls into 2); otherwise func_8002FEA4 with +0x40 when the new B+4 is odd, -0x40 when even. 2: B+4 decremented; 0 or more -> f44 halved and func_8002FEA4 with (f44 + 8) * 0x10, 0xA0; below 0 -> state 3, f46 = 0xC, f4E = 4, f44 = 0x30, f4C = 0x10, B+4 = 8. 3: when B+4 is nonzero, f44 += f4C and B+4 is decremented; func_8002FEA4 with f44 * 0x10; when func_8004B414 returns mask 0x3F00 or B+0x14 has mask 0x02000000, and B+4 is 0 -> state 5, mask 4 ORed into f0E, func_800398E0(0xA), sound 0xC6; then, as a separate test (it can override state 5), when func_80031E60 (against D_800B51B0's fix and rot.y, with 0x800, 0x400) returns nonzero -> state 4. 4: func_8002FEA4 with (f44 + 8) * 0x10; f44 is halved; a func_8004B414 result with mask 0x3F00 -> state 5 with the same mask 4, func_800398E0(0xA) and sound 0xC6; f44 == 0 -> state 5, mask 4 ORed into f0E. 5: waits until f0E has mask 8; then func_80031BEC turns f56 towards P's f180 entry f0D (step 0x20); when the turn is 0 -> state 6: pos, fix and rot are saved, rot is taken from P, pos from the f180 entry, func_8002FEA4(0x400, 0, 0) is called, f44/f46/f48 = (new pos - saved pos) / 32, the saved values are restored, B+4 = 0x20. 6: B+4 decremented; 0 or more -> pos += f44/f46/f48 and fix = pos << 16; below 0 -> state 7, f44/f46/f48 = (the f180 entry - pos) / 16, B+4 = 0x10. 7: same step; below 0 -> state 8, B+4 = 4, sound 0xC7. 8: B+4 decremented; below 0 -> B+0 = (B+0 | 0x11) & 0xFFB7 and f0E = (f0E | 2) & 0xE7; otherwise func_8002FEA4 with +0x40 (odd) or -0x40 (even). Last: when state is below 5, on every other call (B+6 even before its increment) a record from func_80031618 (when it gets one) gets kind 9, f2 = 0xF, f3 = 0 and f1C/f1E/f20 = the pos after func_8002FEA4(-0x300, 0, 0) (pos and fix are restored). */
 void func_80115014(StgRec *arg0) {
     StgBlkBC *blk = (StgBlkBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -327,7 +327,7 @@ move_step:
     }
 }
 
-/* dmg = fD0 & 0x00FFFFFF. When it is nonzero: with mask 0x38000000 set in fD0, f6E -= dmg; at 0 or less f09 = 1, the halfword at +0xA (state and f0B) is cleared and sound 0xA2 plays, otherwise sound 0xA0; then fB4 = 0x00FFFFFF. Without that mask, sound 0xA3. Returns 1. */
+/* dmg = fD0 & 0x00FFFFFF. When it is nonzero: with mask 0x38000000 set in fD0, f6E -= dmg; at 0 or less f09 = 1, the halfword at +0xA (state and f0B) is cleared and sound 0xA2 plays, otherwise sound 0xA0; then, in either case, fB4 = 0x00FFFFFF. Without that mask, sound 0xA3. Returns 1. */
 s32 func_801157F0(StgRec *arg0) {
     s32 v = arg0->fD0;
     s32 dmg = v & 0x00FFFFFF;
@@ -530,7 +530,7 @@ void func_80115E60(StgRec *obj) {
 
 extern u16 D_8011E388[];
 
-/* When rand() & 0xF is below 0xE: the byte at +0xCD = rand() & 1, f44 = 0x64, f46 = 0, f4E = 0, f09 = 0, the halfword at +0xCE = D_8011E388[rand() & 7]. Otherwise f09 = 2 and the halfword at fD0 = D_8011E388[rand() & 7]. Then state = 0 and func_80115E60 is called. */
+/* When rand() & 0xF is below 0xE: the byte at +0xCD = rand() & 1, f44 = 0x64, f46 = 0, f4E = 0, f09 = 0, the halfword at +0xCE = D_8011E388[rand() & 7]. Otherwise f09 = 2 and the halfword at fD0 = D_8011E388[rand() & 7]. Then, in either case, state = 0 and func_80115E60 is called. */
 void func_8011600C(StgRec *arg0) {
     u16 temp_v0;
     u16 temp_v1;
@@ -806,7 +806,7 @@ void func_8011674C(StgRec *arg0) {
     }
 }
 
-/* func_80031BEC turns f56 towards the position at D_800B51C4 (step 0x80); while its low halfword is nonzero, f56 = (f56 + the turn) & 0xFFF; when it is 0, state is incremented. */
+/* func_80031BEC turns f56 towards the position at D_800B51C4 (step 0x80); when its low halfword is nonzero, f56 = (f56 + the turn) & 0xFFF; when it is 0, state is incremented. */
 void func_8011678C(StgRec *arg0) {
     s32 temp_v0;
 
@@ -820,7 +820,7 @@ void func_8011678C(StgRec *arg0) {
 
 extern u8 D_800B51B0[];
 extern s16 D_800B5206[];
-/* When func_801164BC returns 0: the halfword at +0x10A is added to f54; at f54 == 0x40 the halfword becomes 0x20, at f54 == 0x180 it becomes -0x20. The halfword at +0xD2 is a counter: when nonzero it is decremented and func_8002FEA4(rec, f44, f46, f48) is called; then func_80031DCC (the point at +0x1C, f56, 0x400, the fix of D_800B51B0, D_800B5206[0], 0x800) returning nonzero calls func_8011656C when f80 is 0x9C40 or less; returning 0 with f80 above 0x3D08F takes the same path as a counter of 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0. */
+/* When func_801164BC returns 0: the halfword at +0x10A is added to f54; at f54 == 0x40 the halfword becomes 0x20, at f54 == 0x180 it becomes -0x20. The halfword at +0xD2 is a counter: when nonzero it is decremented and func_8002FEA4(rec, f44, f46, f48) is called; then func_80031DCC (the point at +0x1C, f56, 0x400, the fix of D_800B51B0, D_800B5206[0], 0x800) returning nonzero calls func_8011656C when f80 (as unsigned) is 0x9C40 or less; returning 0 with f80 (as unsigned) above 0x3D08F takes the same path as a counter of 0: the halfword at +0xD0 = 0x1E, f09 = 3, state = 0. */
 void func_80116800(StgRec *arg0) {
     /* s16 kept: widening `temp_v0` to s32 gives 6 differing lines (296 -> 288 B) (formlint) */
     s16 temp_v0;
