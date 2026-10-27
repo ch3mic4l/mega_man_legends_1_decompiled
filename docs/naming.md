@@ -1948,6 +1948,9 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |
+| `0x80110AF0` | `func_80110AF0` | func | kept (no honest name yet): applies the hit word at f340 to f6E (see the comment). MATCHING. Locals `group`, `hit`, `damage` |
+| `0x80118708` | `func_80118708` | func | kept (no honest name yet): ray step from the record to func_80049C54 / func_80037BB4 (see the comment). MATCHING. Parameter `rec`, local `hit` |
+
 
 ### The farmhits24 conversions (m7-farmhits24 r1, 2026-10-27): names kept
 Six overlay functions became MATCHING and got their comment, role names for locals and parameters, and (for `func_801189B4`) an `s32` return type. All names are kept: the comments say what each function does to its record, but what the records are in the game (effect, event, object kind) was not seen, so a name would claim more than the code shows.
