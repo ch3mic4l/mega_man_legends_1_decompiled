@@ -417,6 +417,13 @@ void func_80111450(u8 *, u8);
 void func_801112E0(StgRec *, s32);
 void func_801115A8(StgRec *, s32);
 s32 func_8011161C(StgRec *, u32 *);
+/* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: func_8011161C(rec, &hit) returns nonzero -> return;
+ * otherwise (not state 5) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then func_801112E0(rec, hit) when hit != 0. 0: func_80110C64, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
+ * func_80111430(rec, 1), f08 = 1. 1: func_80111368, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: func_801112E0(rec, 0), f08 = 1, f09 = rand() & 0x3F; func_80111368, f09++.
+ * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), func_80111368, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
+ * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else func_80032488.
+ * 6: f46 = -0x100 / 0x40 / 0 as pos.y is above / below / at func_80048E6C(rec) - 0x258; func_801112E0 when hit != 0 or f09 & 0x3F == 0; func_801115A8(rec, hit), f09++, func_80032488.
+ * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348. */
 void func_80110D38(StgRec *arg0, s32 *arg1) {
     u32 sp10;
     u8 *sub;
@@ -605,6 +612,8 @@ void func_80111178(StgRec *arg0, s32 *arg1) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
+/* Sets the halfwords at +0x360 = 0, +0x362 = v, +0x364 = 0. arg1 == 0: v = (((rand() * the halfword at scratchpad 0x2) & 0xF) - 8) * 4. Otherwise t = arg1 >> 12: v = f362 unchanged, 0x10 when
+ * t & 1, then negated when t & 2. */
 void func_801112E0(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
@@ -659,6 +668,7 @@ void func_80111368(u8 *arg0) {
     }
 }
 
+/* Writes the byte at +0x107 of arg0: 0 when arg1 is nonzero, else -1. */
 void func_80111430(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (arg1) {
@@ -668,6 +678,7 @@ void func_80111430(u8 *arg0, u8 arg1) {
     }
 }
 
+/* Writes the bytes at +0xFF and +0x103 of arg0: 0 when arg1 is nonzero, else -1. */
 void func_80111450(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (arg1) {
@@ -714,6 +725,7 @@ s32 func_80111478(StgRec *arg0) {
     return 0;
 }
 
+/* When arg1 != 0: f0C++; at (s8) f0C >= 0x3D: f0C = 0, f08 = 8, f66 = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_801115A8(StgRec *arg0, s32 arg1) {
     s32 r;
 
@@ -730,6 +742,7 @@ void func_801115A8(StgRec *arg0, s32 arg1) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
+/* func_8002FEA4(rec, f44, f46, 0); when func_80048DAC(pos) != 0, func_80031824 and returns 1; otherwise *arg1 = func_8004B414(rec) and returns 0. */
 s32 func_8011161C(StgRec *arg0, u32 *arg1) {
     func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
     if (func_80048DAC(&arg0->pos) != 0) {
@@ -757,6 +770,7 @@ void func_8011168C(StgRec *arg0) {
 }
 
 extern u32 D_8013136C[];
+/* Saves pos2, fix2 and rot2; calls D_8013136C[f08]. */
 void func_801116F0(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -764,6 +778,7 @@ void func_801116F0(StgRec *arg0) {
     PS1_FN(StgFn, D_8013136C[arg0->f08])(arg0);
 }
 
+/* func_80110C64, func_800322A8(rec, 3, rand() & 3), func_80111450(rec, 1), func_80111430(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos). */
 void func_8011178C(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
@@ -782,6 +797,7 @@ void func_8011178C(StgRec *arg0) {
     func_8001A050(0x109, &arg0->pos);
 }
 
+/* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless func_8011161C(rec, &hit) returns nonzero. */
 void func_80111820(StgRec *r) {
     u32 sp10;
     u32 temp_v0;
