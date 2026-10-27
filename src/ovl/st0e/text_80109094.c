@@ -1198,6 +1198,8 @@ u8 *Model_table_entry(u32, u32);
  * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
  * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_obj_init_child(StgRec *obj) {
     u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
     StgRec *child;
@@ -1246,6 +1248,9 @@ void Stg_obj_init_child(StgRec *obj) {
     }
     func_8010B9D0(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
