@@ -128,6 +128,7 @@ void func_8010022C(TitleCtl *c) {
     }
 }
 
+/* Empty: the body does nothing. */
 void func_801002BC(TitleCtl *arg0) {}
 
 void func_801002C4(TitleCtl *arg0) {}
@@ -172,6 +173,8 @@ void func_801002E4(TitleCtl *c) {
     }
 }
 
+/* Calls func_8001E6C0(0, 0, 0), stores the address of D_80100F30 in D_800BC7F0 and the address of the record D_80100F7C in the
+ * controller's callback field cb, then calls func_8001EAE8 with D_80100F1C. */
 void func_80100400(TitleCtl *c) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_80100F30);
@@ -250,6 +253,7 @@ void func_8010049C(TitleCtl *ctl) {
     }
 }
 
+/* Empty: the body does nothing. */
 void func_801006A0(StgRec *arg0) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
