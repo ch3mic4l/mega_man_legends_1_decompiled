@@ -339,7 +339,7 @@ void func_80100B30(StgRec *arg0) {
     }
 }
 
-/* Switch on f04. 0: if Sce_flag_test(0x4D) == 0: func_8001DA8C(0x4D); func_8001DDE4(0x48); return (f04 unchanged). Else func_8001DF10(D_8010D940); if Sce_flag_test(0x70) == 0: func_8001DA8C(0x70), func_80017C30(2); f04 = 1. 1: if Sce_flag_test(0x4E) != 0 and D_80098A58 mask 0x08000000 is clear: func_8001DA8C(0x4E); func_8001DDE4(0x49); f04 = 0xFF. */
+/* Switch on f04. 0: if Sce_flag_test(0x4D) == 0: func_8001DA8C(0x4D); func_8001DDE4(0x48); return (f04 unchanged). Else func_8001DF10(D_8010D940); if Sce_flag_test(0x70) == 0: func_8001DA8C(0x70), func_80017C30(2); then f04 = 1 either way. 1: if Sce_flag_test(0x4E) != 0 and D_80098A58 mask 0x08000000 is clear: func_8001DA8C(0x4E); func_8001DDE4(0x49); f04 = 0xFF. */
 void func_80100B84(StgRec *arg0) {
 
     switch (arg0->f04) {
@@ -366,7 +366,7 @@ void func_80100B84(StgRec *arg0) {
     }
 }
 
-/* If f04 == 0: func_8001DF10(D_8010D948); if Sce_flag_test(0x6F) == 0: func_8001E20C(0), (1), (2); f04++. */
+/* If f04 == 0: func_8001DF10(D_8010D948); if Sce_flag_test(0x6F) == 0: func_8001E20C(0), (1), (2); f04++ either way. */
 void func_80100C68(StgRec *arg0) {
     if (arg0->f04 == 0) {
         func_8001DF10(D_8010D948);
@@ -536,7 +536,7 @@ void func_80101204(StgRec *obj) {
     }
 }
 
-/* If f04 == 0: if Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Else if Sce_flag_test(0x22D) == 0: if Sce_flag_test(0x22C) != 0 and Sce_flag_test(0x22E) == 0: func_8001EB98(D_8010D974). Else (0x22D set): if Sce_flag_test(0x22C) != 0 and Sce_flag_test(0x22E) == 0: func_8001DDE4(0x54), f04 = 0xFF. Then func_8001DA8C(0x1FF); returns 0. */
+/* If f04 == 0: if Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Else if Sce_flag_test(0x22D) == 0: if Sce_flag_test(0x22C) != 0 and Sce_flag_test(0x22E) == 0: func_8001EB98(D_8010D974). Else (0x22D set): if Sce_flag_test(0x22C) != 0 and Sce_flag_test(0x22E) == 0: func_8001DDE4(0x54), f04 = 0xFF. Then, whether or not f04 was 0, func_8001DA8C(0x1FF); returns 0. */
 s32 func_80101250(StgRec *arg0) {
     if (arg0->f04 == 0) {
         if (Sce_flag_test(0x235U) != 0) {
@@ -557,7 +557,7 @@ s32 func_80101250(StgRec *arg0) {
     return 0;
 }
 
-/* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then func_8001DA8C(0x1FF); returns 0. */
+/* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, func_8001DA8C(0x1FF); returns 0. */
 s32 func_80101340(StgRec *arg0) {
     if (arg0->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
@@ -569,7 +569,7 @@ s32 func_80101340(StgRec *arg0) {
     return 0;
 }
 
-/* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then func_8001DA8C(0x1FF); returns 0. */
+/* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, func_8001DA8C(0x1FF); returns 0. */
 s32 func_801013A0(StgRec *arg0) {
     if (arg0->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
@@ -607,7 +607,7 @@ s32 func_80101400(StgRec *arg0) {
     return 0;
 }
 
-/* If f04 == 0: if Sce_flag_test(0x2A) != 0 and Sce_flag_test(0x249) == 0: func_8001DCD0(0x22D); else if Sce_flag_test(0x239) != 0: func_8010157C(). Then func_8001DA8C(0x1FF); returns 0. */
+/* If f04 == 0: if Sce_flag_test(0x2A) != 0 and Sce_flag_test(0x249) == 0: func_8001DCD0(0x22D); else if Sce_flag_test(0x239) != 0: func_8010157C(). Then, whether or not f04 was 0, func_8001DA8C(0x1FF); returns 0. */
 s32 func_801014E4(StgRec *arg0) {
     if (arg0->f04 == 0) {
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
