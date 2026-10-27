@@ -213,8 +213,18 @@ def plan_copy(src, tgt, src_text_unit: str, root: Path = ROOT) -> dict:
     tfile = read_unit_file(tgt["unit"], tgt["file"], root)
     ttext = tfile.read_text()
     line = re.search(r'^INCLUDE_ASM\("[^"]*",\s*%s\);\n?' % re.escape(tgt["name"]), ttext, re.M)
+    others = []
+    if line and tgt.get("state") == "FUNCTIONAL":
+        # a FUNCTIONAL copy: the whole `#ifdef NON_MATCHING ... #else INCLUDE_ASM #endif` block is replaced (the PC-only C goes with it)
+        blk = re.search(r'^#ifdef NON_MATCHING\n(?:(?!#endif|#ifdef)(?s:.))*?^#else\n%s#endif\n?' % re.escape(line.group(0)), ttext, re.M)
+        if not blk:
+            raise SystemExit(f"family_apply: {tgt['unit']}:{tgt['name']}: no plain NON_MATCHING block around its INCLUDE_ASM")
+        others = [n for n in re.findall(r"^\w[\w\s\*]*?\b(\w+)\([^;{]*\)\s*\{", blk.group(0), re.M) if n != tgt["name"]]
+        line = blk
     if not line:
         raise SystemExit(f"family_apply: no INCLUDE_ASM line for {tgt['name']} in {tfile}")
+    for n in others:
+        warns.append(f"BLOCK {n}: the FUNCTIONAL block defines another function, which the replacement would drop")
     note = f"The same function as {src['unit']}'s {src['name']} (identical asm: tools/families.py)."
     if new.startswith("/*"):
         i = new.index("*/")
@@ -319,6 +329,7 @@ def main(argv=None):
     ap.add_argument("--source", help="UNIT:NAME of the MATCHING member to copy (default: the first, a named one before a func_ one)")
     ap.add_argument("--only", default="", help="comma-separated UNIT:NAME copies to do (default: every ASM copy)")
     ap.add_argument("--skip", default="st03", help="comma-separated units whose copies are left alone (default st03: the stage-3 files are another lane's)")
+    ap.add_argument("--functional", action="store_true", help="also replace the FUNCTIONAL copies (their whole NON_MATCHING block)")
     ap.add_argument("--write", action="store_true")
     ap.add_argument("--list", action="store_true")
     a = ap.parse_args(argv)
@@ -340,7 +351,7 @@ def main(argv=None):
     bad = 0
     done = []
     print(f"source {src['unit']}:{src['name']} ({src['file']}.c)")
-    for t in fam["targets"]:
+    for t in fam["targets"] + ([m for m in fam["members"] if m["state"] == "FUNCTIONAL"] if a.functional else []):
         if (only and f"{t['unit']}:{t['name']}" not in only) or t["unit"] in skip:
             continue
         p = plan_copy(src, t, src["unit"])

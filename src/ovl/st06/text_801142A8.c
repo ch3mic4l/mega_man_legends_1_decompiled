@@ -835,6 +835,8 @@ void func_80115EE0(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the sub-record address `h + 0x4E0` is taken before the dispatcher call and held across it and the optional func_80032488 call, only to land in a saved register (D7). Formed at its final use the function is 108 B against 116 B (`addiu a1,a0,0x4e0` in the delay slot, no s1), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st17 func_8010787C). */
 void func_80115F34(ObjHdr *h) {
     u8 *temp_s1;
 
@@ -845,6 +847,9 @@ void func_80115F34(ObjHdr *h) {
     }
     func_80116AD4((StgRec *)h, temp_s1);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);
+#endif
 
 void func_80115FA8(StgRec *arg0) {
     arg0->f54 = 0;

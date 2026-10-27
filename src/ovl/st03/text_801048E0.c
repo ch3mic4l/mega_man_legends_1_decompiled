@@ -797,7 +797,75 @@ void func_80105DC4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80105F14);
+s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
+/* Chase step of a ground enemy: wind up (state 0), then turn toward the player and walk at it (state 1). It switches to its
+ * attack action (f09 = 6 or 7 by f0C) when it faces the player within 0x10 and is close enough, to action 5 when the
+ * player is within the 0x800 / 0x400 reach test, and to action 0xC (back to its old position) when the ground rises more than 0x10.
+ * The same function as st05's func_80108BA4 (identical asm: tools/families.py). */
+void func_80105F14(StgRec *arg0) {
+    PL_WORK *player;
+    StgTail348 *tail;
+    s32 wall_hit;
+    s16 turn_step; /* NEEDED: the asm shows the halfword width (s32 gives 572 B, not 600 B) */
+    s32 ground_y;
+
+    tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout: the tail of the record */
+    player = (PL_WORK *)D_800B51B0;
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->f44 = 8;
+        arg0->f66 = 0x10;
+        if (arg0->f0C != 0) { /* a store in each arm */
+            *(u32 *)((u8 *)arg0 + 0x37C) = 0x80000; /* PS1-layout: a word over f37C and f37E */
+            arg0->fAC = 9;
+        } else {
+            *(u32 *)((u8 *)arg0 + 0x37C) = 0x8000; /* PS1-layout */
+            arg0->fAC = 2;
+        }
+        /* fallthrough */
+    case 1:
+        if (!(tail->flags & 0x10)) {
+            tail->flags |= 1;
+            return;
+        }
+        if (func_80031E60((VECTOR *)&player->fix, player->rot.y, 0x800, (VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400) != 0) {
+            arg0->f66 = 0x80;
+            arg0->f09 = 5;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B; matching: the combined halfword clear */
+            arg0->fAC = arg0->fAD;
+            return;
+        }
+        turn_step = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&player->pos, arg0->f56, arg0->f66);
+        if ((turn_step < 0 ? -turn_step : turn_step) < 0x10 && (u32)arg0->f80 < *(u32 *)((u8 *)tail + 0x34) /* PS1-layout */) {
+            if (arg0->f0C == 0) {
+                arg0->f09 = 7;
+            } else {
+                arg0->f09 = 6;
+            }
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            arg0->fAC = arg0->fAD;
+            return;
+        }
+        arg0->f56 = (arg0->f56 + turn_step) & 0xFFF;
+        func_8002FEA4((u8 *)arg0, arg0->f44 * 0x10, 0, 0);
+        wall_hit = func_8004B414((u8 *)arg0);
+        ground_y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = ground_y;
+        arg0->f20 = (u32)ground_y << 16;
+        if (arg0->pos.y - ((StgMove *)arg0)->pos2.y >= 0x11) {
+            arg0->f09 = 0xC;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            return;
+        }
+        if (wall_hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        return;
+    }
+}
 
 void func_8010616C(StgRec *arg0) {
     PL_WORK *pl;
