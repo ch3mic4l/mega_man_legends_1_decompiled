@@ -1913,3 +1913,4 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 |---|---|---|---|
 | `0x8005331C` | same | func | kept (MATCHING): moves the player's second position along with the record `o` (see the comment) |
 | `0x8001AA8C` | same | func | kept (MATCHING): starts a plain SEQ for a sound request; twin of `func_8001AC58` (SEP) |
+| `0x80043F70` | same | func | kept (MATCHING): the init handler of the stage effect dispatcher `func_80043F34` (comment above it); locals, parameter and fields already named by the earlier pass |
