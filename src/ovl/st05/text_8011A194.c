@@ -8126,7 +8126,7 @@ void func_8012A96C(StgRec *arg0) {
 
 
 void func_8012AA30(StgRec *arg0) {
-    u8 *pl = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (Sce_flag_test(0x670) == 0) {
         if (arg0->f0D != 0) {
@@ -8141,7 +8141,7 @@ void func_8012AA30(StgRec *arg0) {
             arg0->f0D = 0x3C;
         }
     }
-    if (PS1_P(StgRec, *(u32 *)&pl[0x184]) == arg0) {
+    if (PS1_P(StgRec, pl->f184) == arg0) {
         arg0->f09 = 0xA;
         arg0->f08 += 1;
         func_8001DA8C(0x670);
