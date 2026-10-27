@@ -111,23 +111,23 @@ u8 *func_80031734(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031734);
 #endif
 
-/* The slot arg0 (0..0x1F) of the 0x50-byte pool at D_800BF118 if its in-use bit is free: marks it used, clears its header fields and returns it (0 when arg0 is 0x20 or more, or the slot is in use).
- * The sibling of func_80031734 for one given slot. Native test: src/pc/functest/func_800317AC.c. */
-u8 *func_800317AC(s32 arg0) {
+/* The slot `no` (0..0x1F) of the 0x50-byte pool at D_800BF118 if its in-use bit (D_800989CC, counted from the top) is free: marks it used, clears its header fields and returns it (0 when `no` is 0x20 or more, or the slot is in use).
+ * The sibling of func_80031734 (which takes the first free slot) for one given slot. Native test: src/pc/functest/func_800317AC.c. */
+u8 *func_800317AC(s32 no) {
     extern u32 D_800989CC;
-    u8 *slot;
+    u8 *rec;
 
-    if (arg0 < 0x20) {
-        if ((s32)(D_800989CC << arg0) >= 0) {
-            slot = D_800BF118 + arg0 * 0x50;
-            D_800989CC |= (1u << 31) >> arg0;
-            *(s16 *)(slot + 2) = 0;
-            *(u32 *)(slot + 4) = 0;
-            *(u32 *)(slot + 0xC) = 0;
-            *(u32 *)(slot + 8) = 0;
-            slot[6] = 3;
-            *(u32 *)(slot + 0x10) = 0; /* PS1-layout */
-            return slot;
+    if (no < 0x20) {
+        if ((s32)(D_800989CC << no) >= 0) {
+            rec = D_800BF118 + no * 0x50;
+            D_800989CC |= (1u << 31) >> no;
+            *(s16 *)(rec + 2) = 0;
+            *(u32 *)(rec + 4) = 0;
+            *(u32 *)(rec + 0xC) = 0;
+            *(u32 *)(rec + 8) = 0;
+            rec[6] = 3;
+            *(u32 *)(rec + 0x10) = 0; /* PS1-layout */
+            return rec;
         }
         return 0;
     }
@@ -136,46 +136,46 @@ u8 *func_800317AC(s32 arg0) {
 
 extern u32 D_8009880C;
 
-/* Returns the slot arg0 of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits.
+/* Returns the record `rec` of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits.
  * Called with the pointer of address 0 too (a companion whose allocation failed, func_80112230): the index is then formed from the numeric
  * address as the original does (unsigned 32-bit subtraction; PS1_A_LOW keeps 0 at 0), and the variable shift uses its low five bits.
  * Native test: src/pc/functest/func_80031824.c. */
-void func_80031824(u8 *arg0) {
-    u32 idx = (PS1_A_LOW(arg0) - PS1_A(D_8009F108)) / 960;
+void func_80031824(u8 *rec) {
+    u32 idx = (PS1_A_LOW(rec) - PS1_A(D_8009F108)) / 960;
 
     D_8009880C |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
     D_8009880C &= D_800987E8;
-    *arg0 = 0;
+    *rec = 0;
 }
 
-/* Returns the slot arg0 of the 0x5A4-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
-void func_8003187C(u8 *arg0) {
-    u32 idx = (u32)(arg0 - D_800C3580) / 0x5A4;
+/* Returns the record `rec` of the 0x5A4-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
+void func_8003187C(u8 *rec) {
+    u32 idx = (u32)(rec - D_800C3580) / 0x5A4;
 
     D_80098B64 |= (1u << 31) >> idx;
     D_80098B64 &= D_80098B20;
-    *arg0 = 0;
+    *rec = 0;
 }
 
-/* Returns the slot arg0 of the 32-slot pool at D_8009CF88 (0x10C bytes each) to the pool: its bit goes into the pending word D_80098808, which is
+/* Returns the record `rec` of the 32-slot pool at D_8009CF88 (0x10C bytes each) to the pool: its bit goes into the pending word D_80098808, which is
  * then masked by the in-use word D_800987CC, and the slot's first byte is cleared.
  * Native test: src/pc/functest/func_800318D8.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
-void func_800318D8(u8 *arg0) {
-    u32 idx = (u32)(arg0 - D_8009CF88) / 0x10C;
+void func_800318D8(u8 *rec) {
+    u32 idx = (u32)(rec - D_8009CF88) / 0x10C;
 
     D_80098808 |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
     D_80098808 &= D_800987CC;
-    *arg0 = 0;
+    *rec = 0;
 }
 
 /* The same for the 16-slot pool at D_800BFB20 (0x10C bytes each) with the pending word D_80098A60 and the in-use word D_800989F0.
  * Native test: src/pc/functest/func_80031930.c, as func_800318D8. */
-void func_80031930(u8 *arg0) {
-    u32 idx = (u32)(arg0 - D_800BFB20) / 0x10C;
+void func_80031930(u8 *rec) {
+    u32 idx = (u32)(rec - D_800BFB20) / 0x10C;
 
     D_80098A60 |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
     D_80098A60 &= D_800989F0;
-    *arg0 = 0;
+    *rec = 0;
 }
 
 extern u8 D_800A3B40[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -203,25 +203,25 @@ void func_80031988(u8 *rec) {
 
 /* Frees a slot of the 0x24-byte pool at D_800A2D08: sets its bit in the free mask D_80098818 (from the top), masks it with D_800987EC, clears the slot's first byte.
  * Native tests: src/pc/functest/func_800319F4.c and func_80031A4C.c. */
-void func_800319F4(u8 *arg0) {
+void func_800319F4(u8 *rec) {
     extern u32 D_80098818, D_800987EC;
-    u32 v;
+    u32 bits;
 
-    v = D_80098818 | ((1U << 31) >> ((u32)(arg0 - D_800A2D08) / 36));
-    D_80098818 = v;
-    D_80098818 = v & D_800987EC;
-    *arg0 = 0;
+    bits = D_80098818 | ((1U << 31) >> ((u32)(rec - D_800A2D08) / 36));
+    D_80098818 = bits;
+    D_80098818 = bits & D_800987EC;
+    *rec = 0;
 }
 
 /* The same for the 0x50-byte pool at D_800BF118 with the masks D_80098A4C and D_800989CC. */
-void func_80031A4C(u8 *arg0) {
+void func_80031A4C(u8 *rec) {
     extern u32 D_80098A4C, D_800989CC;
-    u32 v;
+    u32 bits;
 
-    v = D_80098A4C | ((1U << 31) >> ((u32)(arg0 - D_800BF118) / 80));
-    D_80098A4C = v;
-    D_80098A4C = v & D_800989CC;
-    *arg0 = 0;
+    bits = D_80098A4C | ((1U << 31) >> ((u32)(rec - D_800BF118) / 80));
+    D_80098A4C = bits;
+    D_80098A4C = bits & D_800989CC;
+    *rec = 0;
 }
 
 #ifdef NON_MATCHING
