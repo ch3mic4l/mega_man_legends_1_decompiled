@@ -2249,43 +2249,37 @@ s32 func_8004BDC8(s16 *box, u32 type, s32 res) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_8004E304.c (pc_functest: the strict edge tests, the wrapped 16-bit subtractions, both edge positions, the scratchpad outputs). */
 /* Clips the box box[0..1] (x range), box[2..3] (y range) after moving it by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128, subtracted in
  * place) against the point (scratchpad halfwords 0xC0, 0xC4): 0 when the point is outside, else 1 + 2 * (the point is right of the box's left
  * edge's line at its height) + (the same for the right edge), the two edge x positions found by interpolating over the point's height; the
  * four coordinates also go to the scratchpad (0xF0, 0xF8, 0xF4, 0xFC). */
 s32 func_8004E304(s16 *box, s32 arg1) {
-    s16 x0, x1, y0, y1, px, py;
-    s32 dx, dy, r;
+    s32 x0, x1, y0, y1;
+    s16 px, py;
+    s32 r;
+    s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
 
-    box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-    box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-    box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-    box[3] = y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-    if (!(x0 < px) || !(px < x1)) {
-        return 0;
+    x0 = box[0] -= sp[0x126 / 2];
+    x1 = box[1] -= sp[0x124 / 2];
+    y0 = box[2] -= sp[0x12A / 2];
+    y1 = box[3] -= sp[0x128 / 2];
+    px = sp[0xC0 / 2];
+    if (x0 < px && px < x1) {
+        py = sp[0xC4 / 2];
+        if (y0 < py && py < y1) {
+            sp[0xF0 / 2] = x0;
+            sp[0xF8 / 2] = x1;
+            sp[0xF4 / 2] = y0;
+            sp[0xFC / 2] = y1;
+            r = (px < x0 + ((py - y0) * (x1 - x0)) / (y1 - y0)) * 2;
+            if (px < x0 + ((y1 - py) * (x1 - x0)) / (y1 - y0)) {
+                r |= 1;
+            }
+            return r + 1;
+        }
     }
-    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-    if (!(y0 < py) || !(py < y1)) {
-        return 0;
-    }
-    dx = x1 - x0;
-    dy = y1 - y0;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
-    r = (px < x0 + ((py - y0) * dx) / dy) * 2;
-    if (px < x0 + ((y1 - py) * dx) / dy) {
-        r |= 1;
-    }
-    return r + 1;
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E304);
-#endif
 
 /* Returns 0. */
 int func_8004E488(void) {

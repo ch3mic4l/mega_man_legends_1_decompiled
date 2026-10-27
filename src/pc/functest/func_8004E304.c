@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_8004E304` (src/main/game_800485E4.c): the box clip of a collision box against a point, both in
+/* Equivalence test of `func_8004E304` (MATCHING since m7-lane6gap1) (src/main/game_800485E4.c): the box clip of a collision box against a point, both in
  * scratchpad coordinates. Stage rung of `build/pc/fncov/default.json` (reached through the box-test table D_8008AA24, which no `jal` names).
  * The expectation comes from the original asm, read instruction by instruction (func_8004E304.s of the matching build's split):
  *
