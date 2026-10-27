@@ -225,6 +225,8 @@ void func_8010038C(void) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010038C);
 #endif
 
+/* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
+ * Sce_flag_test reports nonzero, calls func_8001DDE4(value) and stops; calls nothing when none is set. */
 void func_80100598(void) {
     Ent4 *p = D_8011ADF8;
     while (p->flag != 0xFFFF) {
