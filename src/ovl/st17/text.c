@@ -215,7 +215,22 @@ extern u32 D_8011AEE8[];
 
 typedef void St17Hdl(StgRec *, u8 *);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100ACC);
+void func_80100ACC(StgRec *arg0) {
+    u16 *sub;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    sub = &arg0->f328;
+    sub[3] = rand();
+    PS1_FN(St17Hdl, D_8011AEE8[arg0->f08])(arg0, (u8 *)sub /* PS1-layout: the 0x328 group */);
+    if ((u8)arg0->fAC != arg0->fAD) {
+        func_800322A8((u8 *)arg0, (u8)arg0->fAC, arg0->f0C);
+    } else {
+        func_80032488(arg0);
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+    arg0->fAD = arg0->fAC;
+}
 
 void func_8002F9EC(u8 *rec, u8 *key);
 u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2);
