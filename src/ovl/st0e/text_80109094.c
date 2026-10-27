@@ -1178,7 +1178,7 @@ void func_8010B810(StgFx *arg0) {
     MATRIX *m;
 
     m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: the matrix over f18..f34 */
-    PS1_FN(StgFnU8, D_8011068C[arg0->f08])((u8 *)arg0);
+    PS1_FN(StgFn, D_8011068C[arg0->f08])((StgRec *)arg0);
     rot.vx = 0;
     rot.vy = 0x400;
     rot.vz = 0;
@@ -1198,8 +1198,7 @@ u8 *Model_table_entry(u32, u32);
  * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
  * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
-void Stg_obj_init_child(u8 *obj_raw) {
-    StgRec *obj = (StgRec *)obj_raw;
+void Stg_obj_init_child(StgRec *obj) {
     u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
     StgRec *child;
 
@@ -2405,7 +2404,7 @@ s32 func_8010ECB0(void *arg0, void *arg1) {
     return 0;
 }
 
-s32 func_8010ED14(void) {
+s32 func_8010ED14(StgRec *arg0) {
     if (func_8001DA58(0x604U) != 0) {
         if (func_8001DA58(0x605U) != 0) {
             if (func_8001DA58(0x606U) != 0) {
@@ -2416,7 +2415,7 @@ s32 func_8010ED14(void) {
     return 1;
 }
 
-s32 func_8010ED60(void) {
+s32 func_8010ED60(StgRec *arg0) {
     return 1;
 }
 

@@ -826,7 +826,8 @@ typedef struct {
 /* Look up the three image sets D_8011CE7C names (func_8003AC24 gives their addresses, none loaded: delete the object) and store them at +0x18, +0x1C
  * and +0x20; then advance the state byte, clear the tick/entry fields, and copy the first words of each set's two sub-records to D_80122640 (32 bytes
  * apiece). */
-void func_80118FF4(StgAnim *a) {
+void func_80118FF4(StgRec *rec) {
+    StgAnim *a = (StgAnim *)rec; /* the slot viewed as an animation record */
     u8 *obj = (u8 *)a; /* a second copy of the record pointer for the delete call: with (u8 *)a there the registers differ (the original keeps it apart) */
     u32 i = 0;
     for (; i < 3; i++) {

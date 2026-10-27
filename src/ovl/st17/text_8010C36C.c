@@ -2480,7 +2480,22 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111AB8);
 extern u32 D_8011C204[];
 void func_80112748(StgRec *, u8 *);
 
-typedef void StgFnFx(StgRec *, StgFx *);
+/* The drift record func_801121CC gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
+typedef struct {
+    u8 f0;          /* 0x00, bit 0: finished */
+    u8 f1;          /* 0x01, a frame counter */
+    u16 f2;         /* 0x02 */
+    s16 f4;         /* 0x04, the step counter */
+    u8 pad6[0x8];
+    u8 fE;          /* 0x0E */
+    u8 padF;
+    u16 dx;         /* 0x10, the offset to the target (from the record fCC) */
+    u16 dy;         /* 0x12 */
+    u16 dz;         /* 0x14 */
+} StgDrift;
+PS1_LAYOUT(StgDrift, 0x16);
+
+typedef void StgFnFx(StgRec *, StgDrift *);
 
 void func_80111D54(StgRec *arg0, s32 *arg1) {
     s32 flags;
@@ -2489,7 +2504,7 @@ void func_80111D54(StgRec *arg0, s32 *arg1) {
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
     *(s16 *)((u8 *)arg1 + 2) = rand(); /* PS1-layout */
-    PS1_FN(StgFnFx, D_8011C204[arg0->f03])(arg0, (StgFx *)arg1);
+    PS1_FN(StgFnFx, D_8011C204[arg0->f03])(arg0, (StgDrift *)arg1);
     arg0->f1C = (u32)(s32)arg0->pos.x << 0x10; /* pos.x is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
     arg0->f20 = (u32)(s32)arg0->pos.y << 0x10; /* pos.y is re-read for the halfword copy below; a local changes 20 lines, 300 -> 296 B */
     arg0->f24 = (u32)arg0->pos.z << 0x10; /* pos.z is re-read for the halfword copy below; a local changes 21 lines, 300 -> 296 B */
@@ -2530,7 +2545,8 @@ void func_80111E80(StgRec *r, s32 *unused) {
 extern u8 D_8011C210[];
 extern u8 D_8011C211[];
 
-void func_80111F2C(StgRec *arg0, StgFx *arg1) {
+void func_80111F2C(StgRec *arg0, StgDrift *arg1_slot) {
+    StgFx *arg1 = (StgFx *)arg1_slot; /* the table's record viewed as an effect slot */
     u16 *pos = (u16 *)((u8 *)arg0 + 0x14); /* PS1-layout */
     u16 *ang = (u16 *)((u8 *)arg0 + 0x44); /* PS1-layout */
     u32 t;
@@ -2546,7 +2562,8 @@ void func_80111F2C(StgRec *arg0, StgFx *arg1) {
     arg1->pad1 = (u8)(arg1->pad1 + 1);
 }
 
-void func_80111FCC(StgRec *arg0, StgFx *arg1) {
+void func_80111FCC(StgRec *arg0, StgDrift *arg1_slot) {
+    StgFx *arg1 = (StgFx *)arg1_slot; /* the table's record viewed as an effect slot */
     s16 temp_v1_2;
     s32 temp_v1;
     u32 t;
@@ -2595,21 +2612,6 @@ void func_80111FCC(StgRec *arg0, StgFx *arg1) {
     *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C211[temp_v1];
     arg1->pad1 = (u8)(arg1->pad1 + 1);
 }
-
-/* The drift record func_801121CC gets as its second argument (PS1-layout: the 0x16-byte head of a pool record, through dz). */
-typedef struct {
-    u8 f0;          /* 0x00, bit 0: finished */
-    u8 f1;          /* 0x01, a frame counter */
-    u16 f2;         /* 0x02 */
-    s16 f4;         /* 0x04, the step counter */
-    u8 pad6[0x8];
-    u8 fE;          /* 0x0E */
-    u8 padF;
-    u16 dx;         /* 0x10, the offset to the target (from the record fCC) */
-    u16 dy;         /* 0x12 */
-    u16 dz;         /* 0x14 */
-} StgDrift;
-PS1_LAYOUT(StgDrift, 0x16);
 
 extern u8 D_8011C21C[];
 extern u8 D_8011C21D[];

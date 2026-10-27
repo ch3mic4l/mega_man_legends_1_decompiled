@@ -250,7 +250,7 @@ void func_80100E58(StgRec *h) {
     } while (i < 16);
     if (*(s16 *)(sub + 0x4E) == 0x3C) { /* PS1-layout */
         h->f0C |= 1;
-        PS1_FN(StgFnU8, D_80114A94[h->state])((u8 *)h);
+        PS1_FN(StgFn, D_80114A94[h->state])(h);
         return;
     }
     PS1_FN(StgFn, D_80114AA8[h->f09])(h);
@@ -736,7 +736,8 @@ void func_80101904(StgRec *h) {
     }
 }
 
-void func_80101DFC(u8 *arg0) {
+void func_80101DFC(StgRec *rec) {
+    u8 *arg0 = (u8 *)rec; /* the slot as raw bytes */
     u8 *sub;
     u8 *e;
 

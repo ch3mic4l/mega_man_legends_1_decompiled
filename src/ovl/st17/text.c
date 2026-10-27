@@ -212,7 +212,7 @@ void func_80100978(StgRec *arg0) {
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8011AEE8[];
 
-typedef void St17Hdl(s32, s32);
+typedef void St17Hdl(StgRec *, u8 *);
 
 void func_80100ACC(ObjHdr *obj) {
     StgRec *arg0 = (StgRec *)obj;
@@ -223,7 +223,7 @@ void func_80100ACC(ObjHdr *obj) {
     m->fix2 = m->fix;
     m->rot2 = m->rot;
     arg0->f32E = rand();
-    PS1_FN(St17Hdl, D_8011AEE8[arg0->f08])((s32)PS1_A(arg0), (s32)PS1_A(sub));
+    PS1_FN(St17Hdl, D_8011AEE8[arg0->f08])(arg0, sub);
     if (*(u8 *)&arg0->fAC != arg0->fAD /* fAC is an s8 field, read here with lbu */) {
         func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, arg0->f0C);
     } else {
@@ -271,9 +271,9 @@ void func_80100BD0(StgRec *arg0, u8 *arg1) {
 void func_80100D2C(StgRec *arg0, u8 *arg1);
 void func_80100E5C(s32 arg0, s32 arg1);
 
-void func_80100CEC(s32 arg0, s32 arg1) {
-    func_80100D2C(PS1_P(StgRec, arg0), PS1_P(u8, arg1));
-    func_80100E5C(arg0, arg1);
+void func_80100CEC(StgRec *arg0, u8 *arg1) {
+    func_80100D2C(arg0, arg1);
+    func_80100E5C(PS1_A(arg0), PS1_A(arg1));
 }
 
 #include "distbyte.h"
