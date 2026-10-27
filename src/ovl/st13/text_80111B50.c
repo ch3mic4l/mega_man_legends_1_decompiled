@@ -408,7 +408,7 @@ PS1_LAYOUT(StgLiftSub, 0x40);
  * +0x4E2 & 1, countdown and reload (+0x4E4, +0x4E6) = (8 >> shift) + (2 >> shift), the halfword
  * at +0x51A = (+0x200, or -0x200 when mask 0x02 of +0x4E2 is clear) << shift, f08 = 0, and
  * continues into state 1. State 1 decrements the timer; at <= 0 it sets state 2, f0B++ and timer
- * = 8; f38 = (f38 + f3A) & 0xFFF. State 2 decrements the countdown at +0x4E4; when negative:
+ * = 8; either way f38 = (f38 + f3A) & 0xFFF. State 2 decrements the countdown at +0x4E4; when negative:
  * with f0B >= 4 and (f03 & 0x80, or Sce_flag_test(f3C) nonzero) sets mask 0x01 of the flags,
  * then state 1 and timer = f06. After the switch, when (f03 & 0x80 or Sce_flag_test(f3C)
  * nonzero) and (f80 <= 0x1FFFF or the low 24 bits of the word at f14 are nonzero) it sets f09 =
@@ -669,7 +669,7 @@ s32 func_80049448(u8 *);
 /* State 0 sets state 1, fAC = 0xA, f46 = f4E = -0x100, countdown (+0x4E4) = 0xA, +0x4E8 = 0, the
  * halfword at +0x51E = func_80049448(rec) and continues into state 1. State 1 decrements the
  * countdown; at <= 0 it sets state 2, fAC = 0xB, subtracts 0x15E from pos.y and f180[0].vy, f20
- * = pos.y << 16, func_8001A050(0xD1, &pos); returns. State 2 calls func_8002FEA4(rec, 0, f46,
+ * = pos.y << 16, func_8001A050(0xD1, &pos); state 1 returns either way. State 2 calls func_8002FEA4(rec, 0, f46,
  * 0), sets pos.y = f180[0].vy - (f46 >> 4), f20 = pos.y << 16, f46 += f4E; when
  * func_8004B414(rec) & 0x2000 or the halfword at +0x51E >= the old pos.y it sets state 3, fAC =
  * 0xC, countdown = 0x2D, pos.y = that halfword, f20 = pos.y << 16, func_8001A050(0xD2, &pos) and
@@ -788,7 +788,8 @@ s32 func_8004B414(u8 *);
  * f180[0].vy + (f46 >> 4), f20 = pos.y << 16, f46 += f4E; when func_8004B414(rec) & 0x1000 or
  * the old pos.y >= ground it sets pos.y = ground and f20 to match, and with f6E <= 0 sets mask
  * 0x05 of the flags, func_8001A050(0xD3, &pos) and returns; otherwise state 3, fAC = 0x10, timer
- * = 0x11. Without the hit it restores the old pos.y and f20 and returns. State 3 counts the
+ * = 0x11. When neither the hit nor the ground test holds it restores the old pos.y and f20 and returns. State 3 counts
+ * the
  * timer down (return while >= 0) into state 4, fAC = 0x13, timer = 0x13; state 4 counts down and
  * sets mask 0x05 of the flags. */
 void func_80112B64(StgRec *arg0) {
@@ -1380,7 +1381,7 @@ PS1_LAYOUT(StgGateRec, 0xA8);
  * Step 2: when func_8001D878() is nonzero, wait = 5, step 3. Step 3: wait--, step 4 when it
  * reaches 0. Step 4: func_80017C30(3), func_80113958(rec), step 5 and falls through. Step 5:
  * when D_80098A72 == 0 and (the first byte at fA4 is 0xFF or func_8001DE84() is nonzero):
- * func_80017C30(0xA), func_8001DA8C(0x21), step 0xA; falls through. Steps 5 and 10 then call
+ * func_80017C30(0xA), func_8001DA8C(0x21), step 0xA; falls through. Steps 4, 5 and 10 (by falling through) then call
  * func_801139A8, func_8001EC0C, func_8001F070; with step 0xA and D_80098A72 == 0 it sets
  * D_800C356C = 2, D_800C356E = 0x12, clears D_800C356F, D_800C3560/62/64/6A[0] and
  * D_800C356D[0], f00 = 0, D_800C3571 and D_800C3570 bytes = 0xFF, restores pl->f170/f171 from

@@ -1539,7 +1539,8 @@ s32 func_80049C24(u8 *);
  * 0x30, f8C = 0x2C8080FF, f0D = 0x28 and falls into case 0, which sets f08 = 1, f09 = 0, state = 0, f0B = 0x78,
  * f0E = 0, f44/f48 from -rsin/-rcos(f64) * 9 >> 10, f46 = (pl->f3EA - pos.y) / ((func_80030254(rec, pl) + 0x24) /
  * 36), f4C/f4E/f50 = 0. Case 1: f08 = 2, f0B = 0x3C, f44 = 0x200, f46/f48/f4C/f4E/f50/f54/f58 = 0, f56 = (u16)f64.
- * Case 2: f08 = 3, f0B = 0x3C, f44 = ((u8)f0C << 24) >> 20, the others zeroed as in case 1, f56 = (u16)f64. After
+ * Case 2: f08 = 3, f0B = 0x3C, f44 = (s32)((u32)(u8)f0C << 24) >> 20 (the signed low byte of f0C times 16), the others
+ * zeroed as in case 1, f56 = (u16)f64. After
  * the switch: func_800318D8(rec) when func_80049C24(rec) is nonzero; always f9C = 0 and func_8001A050(0x1AF,
  * &pos). */
 void func_80102E40(StgRec *arg0) {

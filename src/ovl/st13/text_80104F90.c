@@ -4916,7 +4916,8 @@ extern u32 D_80118500[];
  * func_8004B414(r), y = func_80048E6C(r); when mask 0x40 of the byte +0xCA is clear: if y - pos2.y
  * >= 0x10 and f09 != 5: f09 = 5, state = 0, fAC = 6, func_800322A8(r, 6, 0) (nothing else when f09
  * is already 5); if y - pos2.y < 0x10: when f09 == 5 and state != 2, state = 2, fAC = 7,
- * func_800322A8(r, 7, 0), f74 = 0; then pos.y = y and f20 = y << 16. */
+ * func_800322A8(r, 7, 0), f74 = 0; and in every y - pos2.y < 0x10 case pos.y = y and f20 = y << 16 (neither store
+ * happens in the >= 0x10 case or when mask 0x40 is set). */
 void func_8010E504(StgRec *arg0) {
     u8 *p = (u8 *)arg0; /* PS1-layout: the bytes +0x64..+0x66 and the word +0xC4 */
     u8 *c4;
