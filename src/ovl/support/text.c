@@ -10,6 +10,8 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
+#include "stgreq_ids.h"
+#include "sndseq.h"
 #include "psyq/libgpu.h"
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -1874,43 +1876,37 @@ void Support_roll_car_menu(void) {
 
 void func_80016D64(void);
 void func_80019C20(void);
-void func_8001B33C(void);
-void func_8001D854(u8 value);
-extern s32 D_80098958;
-extern u8 D_800C356E;
-extern u8 D_800C356F;
+extern u32 D_80098958;
 
-extern u16 Game_stage;
-
-/* Step of the SUPPORT screen's second sub-step byte D_801DC20B (assumed: it starts a stage change): sub-step 0 calls func_80017C30(0x17) and func_8001D854(0x10) and counts the byte up; sub-step 1 runs
- * the stage start-up calls, sets bit 11 of D_80098958, copies the stage byte and the entry byte D_800C1B61 to D_800C356E / D_800C356F, calls func_80019C20 (no argument: the asm leaves the entry
- * byte in a0 only because it was just loaded), func_8001F23C, func_8001F3C8, func_801DBC5C (given the table D_801DC138's signed byte at the stage) and sets D_801DC210 to -1. Matching form: the sub-step
- * byte is reached through a pointer and the stage byte through a second pointer declared in the sub-step 1 arm (each its own register in the original). */
+/* The hand-over from the SUPPORT screen to the stage Roll's "Support Car" menu picked (the caller, Support_roll_car_menu sub-step 2, has just copied the stage and
+ * entry bytes into D_800C1B89 / D_800C1B8A). Two steps on the byte D_801DC20B (any other value does nothing). Step 0 calls func_80017C30 with 0x17 and func_8001D854 with 0x10
+ * (their effect is not read: assumed the fade-out / sound set-up) and moves to step 1. Step 1 calls func_80016D64, func_8001B33C and func_8001B314, sets bit 0x800 in the
+ * flag word D_80098958, writes the current stage byte (Game_stage's low byte) and the entry byte D_800C1B61 into the request bytes D_800C356E / D_800C356F, runs
+ * func_80019C20, Stage_main_step and func_8001F3C8, sets up the player's start values for the stage (func_801DBC5C, given the signed byte of the table D_801DC138 at the
+ * stage byte) and sets the screen's result D_801DC210 to -1 (leave the SUPPORT screen). No arguments, no result.
+ * Name kept: what the calls of step 0, func_80016D64 and func_80019C20 do is not read, so an honest `Subsys_verb_noun` is not available. */
 void func_801DB800(void) {
-    u8 *sub_step = &D_801DC20B;
+    u8 *step = &D_801DC20B;
 
-    switch (*sub_step) {
+    switch (*step) {
     case 0:
-        func_80017C30(0x17U);
+        func_80017C30(0x17);
         func_8001D854(0x10);
-        *sub_step += 1;
-        return;
-    case 1: {
-        u8 *stage = (u8 *)&Game_stage; /* PS1-layout: the stage byte of Game_stage */
-
+        (*step)++;
+        break;
+    case 1:
         func_80016D64();
         func_8001B33C();
         func_8001B314();
         D_80098958 |= 0x800;
-        D_800C356E = *stage;
-        D_800C356F = D_800C1B61[0];
+        D_800C356E = *(u8 *)&Game_stage; /* PS1-layout */
+        D_800C356F = *(u8 *)D_800C1B61;
         func_80019C20();
         Stage_main_step();
         func_8001F3C8();
-        func_801DBC5C(D_801DC138[*(s8 *)stage]);
+        func_801DBC5C(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout */
         D_801DC210 = -1;
-        return;
-    }
+        break;
     }
 }
 
@@ -2035,7 +2031,7 @@ extern s16 D_800B5206[];
 void func_801DBC5C(s32 arg0) {
     s32 var_a0;
     s32 var_v1;
-    u32 v;
+    s32 v;
 
     var_a0 = arg0;
     if (Game_stage == 0xB13) {

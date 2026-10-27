@@ -573,7 +573,7 @@ void Stg_facing_check(StgRec *obj) {
             }
         } else {
             if (!(D_80098A58 & 0x08000000)) {
-                /* NEEDED: dropping the `& 0xFF` mask gives 1 differing line (formlint). */
+                /* the mask is needed: without `& 0xFF` the function differs (1 differing line) */
                 flags_lo = D_80098A58 & 0xFF;
                 if (flags_lo == 0) {
                     D_800C1B91 = 1;
@@ -1098,8 +1098,6 @@ void func_8010D62C(void);
 extern s32 D_8008CE0C;
 extern u16 D_80118280[8];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CFF8(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
@@ -1117,7 +1115,7 @@ void func_8010CFF8(StgRec *r) {
         if (r->f0C & 2) {
             r->state = 0x1E;
         } else if (rand() & 1) {
-            func_8010D6D8(*(u8 *)&r->f0D, 1); /* f0D is s8; the call takes the byte unsigned */
+            func_8010D6D8(*(u8 *)&r->f0D, 1);
             r->state = 0x14;
             r->f0C |= 2;
         } else {
@@ -1126,7 +1124,6 @@ void func_8010CFF8(StgRec *r) {
         }
         break;
     case 10:
-        /* the asm loads f0E as a signed byte (lb); the plain u8 form compiles differently */
         if (*(s8 *)&r->f0E == 0) {
             func_8001A050(0x13E, &r->f38);
             r->f0E = 0x10;
@@ -1193,7 +1190,6 @@ void func_8010CFF8(StgRec *r) {
 
         r->f03 += 4;
         func_8002F9C4((u8 *)r, &r->f03);
-        /* matching form: the matrix is set through its words; named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
         o->m[0] = 0x1000;
         o->m[1] = 0;
         o->m[2] = 0x1000;
@@ -1221,7 +1217,7 @@ void func_8010CFF8(StgRec *r) {
             fx->f1C = r->f38.x + D_80118280[(r->f03 & 3) * 2];
             fx->f1E = r->f38.y - 0xC8;
             fx->f20 = r->f38.z;
-            fx->f09 = 4; /* stored after f20 in the source: the other order schedules the constant earlier */
+            fx->f09 = 4;
             r->f0E = 2;
             r->state++;
         }
@@ -1261,13 +1257,12 @@ void func_8010CFF8(StgRec *r) {
             }
             func_8001E3F0(1);
             r->f0C |= 4;
-            func_8010D6D8(*(u8 *)&r->f0D, 0); /* f0D is s8; the call takes the byte unsigned */
+            func_8010D6D8(*(u8 *)&r->f0D, 0);
             r->state++;
         }
         break;
     case 31:
         fx = PS1_P(StgFx, ((St05Orb *)r)->f44);
-        /* the asm loads the kind byte signed (lb); the plain u8 form loads it unsigned */
         if (*(s8 *)&fx->kind == 0) {
             r->state = 0x28;
         }
@@ -1304,9 +1299,6 @@ void func_8010CFF8(StgRec *r) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CFF8);
-#endif
 
 u8 func_8010D578(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);

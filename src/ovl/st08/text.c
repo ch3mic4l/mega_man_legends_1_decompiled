@@ -919,6 +919,6 @@ void func_801023A4(StgRec *arg0) {
         arg0->f05 = 0;
         arg0->f06 = 0;
         arg0->f07 = 0;
-        arg0->f04 = (arg0->f04 + 1);
+        arg0->f04 = arg0->f04 + 1;
     }
 }

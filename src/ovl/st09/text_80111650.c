@@ -336,7 +336,7 @@ void func_80111DC0(StgRec *arg0) {
     StgSeq4E0 *t;
     StgFx *fx;
     s32 i;
-    u32 prev;
+    s32 prev;
 
     t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
     switch (arg0->state) {

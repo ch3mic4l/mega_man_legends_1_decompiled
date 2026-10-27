@@ -223,14 +223,14 @@ typedef void StgU8Fn(u8 *);
 
 void func_8010A574(StgRec *arg0, s32 arg1) {
     u8 *temp_s1;
-    u32 var_v0;
+    s32 var_v0;
 
     arg0->fAD = arg0->fAC;
     temp_s1 = (u8 *)arg0 + 0x308;
     arg0->f15E = 0x4210;
     if (arg0->f08 != 0) {
         if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) {
-            /* NEEDED: caching `arg0->f308` in a local gives 23 differing lines, size 280 -> 272 B (formlint). */
+            /* f308 is read in each arm: cached in a local the function differs (23 differing lines, 280 -> 272 B) */
             var_v0 = arg0->f308 | 1;
         } else {
             var_v0 = arg0->f308 & 0xFFFE;
@@ -1319,9 +1319,8 @@ extern u32 D_8011E07C[];
 void func_8010CAB4(StgRec *arg0) {
     s32 temp_s1;
     u8 *blk;
-    /* NEEDED: widening `temp_v0` from s8 to s32 gives 23 differing lines, size 484 -> 480 B (formlint). */
-    s8 temp_v0;
-    u32 temp_v0_2;
+    s8 temp_v0; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
+    s32 temp_v0_2;
 
     blk = (u8 *)arg0 + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
     PS1_FN(StgFn, D_8011E07C[arg0->state])(arg0);
@@ -1333,17 +1332,16 @@ void func_8010CAB4(StgRec *arg0) {
             *((u8 *)arg0 + 0x65) = 0;
             *((u8 *)arg0 + 0x64) = 0;
         } else {
-            arg0->f15E = ((*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA)); /* PS1-layout: bytes 0x64/0x65 of the record */
-            *((u8 *)arg0 + 0x64) = (*((u8 *)arg0 + 0x64) - 4); /* PS1-layout: bytes 0x64/0x65 of the record */
-            *((u8 *)arg0 + 0x65) = (*((u8 *)arg0 + 0x65) - 4); /* PS1-layout: bytes 0x64/0x65 of the record */
+            arg0->f15E = (*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA); /* PS1-layout */
+            *((u8 *)arg0 + 0x64) = *((u8 *)arg0 + 0x64) - 4; /* PS1-layout */
+            *((u8 *)arg0 + 0x65) = *((u8 *)arg0 + 0x65) - 4; /* PS1-layout */
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) {
                 *((u8 *)arg0 + 0x64) = 0;
                 *((u8 *)arg0 + 0x65) = 0;
-                /* NEEDED: caching `arg0->f15E` in a local gives 26 differing lines, size 484 -> 480 B (formlint). */
-                arg0->f15E = (arg0->f15E | 0x8000);
+                arg0->f15E = arg0->f15E | 0x8000;
             }
-            if ((s16)arg0->f15E & 0x8000) {
-                temp_v0_2 = (u8)*((u8 *)arg0 + 0x66) - 1; /* PS1-layout: byte 0x66 */
+            if ((s16)arg0->f15E & 0x8000) { /* kept as a reread: a cached local changes 26 lines (484 -> 480 bytes) */
+                temp_v0_2 = *((u8 *)arg0 + 0x66) - 1; /* PS1-layout */
                 *((u8 *)arg0 + 0x66) = temp_v0_2;
                 if ((s8)temp_v0_2 < 0) {
                     *((u8 *)arg0 + 0x66) = 0;
@@ -2401,15 +2399,12 @@ void func_8010EEF4(StgRec *r) {
 }
 
 /* Stepped forward drift: the scale follows the sub step count; the mode is chosen from the facing flag when the animation ends. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010EF20(StgRec *r) {
-    s32 sp;
-    s16 n;
-    s16 m;
+    s16 sp; /* s16: as s32 22 lines differ */
+    s16 n; /* s16: as s32 10 lines differ, 256 vs 248 B */
 
     if (!((s32)((u32)func_8010F8E8(r) << 0x18) < 0)) {
-        n = (u16)r->sub.f4 + 1;
+        n = r->sub.f4 + 1;
         sp = -(n < 0x1B) & 3;
         r->sub.f4 = n;
         if (n < 0x15) {
@@ -2424,9 +2419,8 @@ void func_8010EF20(StgRec *r) {
         if (n < 4) {
             sp = 0;
         }
-        m = sp; /* halfword copy of the scale: using it directly changes the register allocation */
-        r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * m) >> 0xC);
-        r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * m) >> 0xC);
+        r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * sp) >> 0xC);
+        r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * sp) >> 0xC);
         if (r->fA7 < 0) {
             if (r->f03 == 0) {
                 r->f08 = 2;
@@ -2440,9 +2434,6 @@ void func_8010EF20(StgRec *r) {
         r->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010EF20);
-#endif
 
 extern u32 D_8011E134[];
 
@@ -2465,15 +2456,13 @@ void func_8010F05C(StgRec *arg0) {
 }
 
 /* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F0A4(StgRec *r) {
-    s32 sc;
+    s16 sc; /* s16: as s32 26 lines differ */
     s32 dy;
-    s16 a;
-    s16 b;
+    s16 a; /* s16: as s32 17 lines differ */
+    s32 b;
     s32 lo;
-    u16 n; /* counter kept in a u16 temporary: folding it into the store changes the scheduling */
+    u16 n; /* u16: as u32 5 lines differ */
 
     a = r->sub.f4;
     dy = 0;
@@ -2481,7 +2470,7 @@ void func_8010F0A4(StgRec *r) {
     if (a < 5) {
         sc = 0x38;
     }
-    b = r->sub.f6;
+    b = r->sub.f6; /* read once: rereading f6 at each use is 27 lines off, 280 vs 276 B */
     if (b < 9) {
         dy = 0x15;
     }
@@ -2489,13 +2478,12 @@ void func_8010F0A4(StgRec *r) {
         dy = -0x15;
     }
     r->sub.f4 = a + 1;
-    b = sc; /* halfword copy of the scale: using it directly changes the register allocation */
-    n = (u16)r->sub.f6 + 1;
+    n = r->sub.f6 + 1;
     r->sub.f6 = n;
-    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * b) >> 0xC);
-    lo = rcos(*(s32 *)&r->f354 + 0x800) * b;
-    r->pos.y = (u16)r->pos.y + dy;
-    r->pos.z = (u16)r->pos.z + (lo >> 0xC);
+    r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * sc) >> 0xC);
+    lo = rcos(*(s32 *)&r->f354 + 0x800) * sc;
+    r->pos.y = r->pos.y + dy;
+    r->pos.z = r->pos.z + (lo >> 0xC);
     if (r->fA7 < 0) {
         if (!(r->sub.flags & 8)) {
             r->fAC = 0xB;
@@ -2506,9 +2494,6 @@ void func_8010F0A4(StgRec *r) {
         r->f09++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010F0A4);
-#endif
 
 /* Forward drift that spawns an effect or sets the mode when the animation ends. */
 void func_8010F1B8(StgRec *r) {
@@ -2851,8 +2836,7 @@ void func_8010FBB8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
     StgTabLink *t;
-    /* NEEDED: widening `temp_a1` from u8 to u32 gives 2 differing lines, to s32 gives 2 differing lines (formlint). */
-    u8 temp_a1;
+    u8 temp_a1; /* u8: widened to s32/u32 the function differs (2 differing lines) */
 
     arg0->fAD = arg0->fAC;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
@@ -2987,7 +2971,7 @@ extern s8 Game_stage;
 
 void func_80110018(StgRec *arg0) {
     u16 *fl = (u16 *)arg0->f4E0;
-    u32 fv;
+    s32 fv;
 
     if (func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0) {
         fl[0] |= 0x20;
@@ -3032,7 +3016,7 @@ void func_80110018(StgRec *arg0) {
                 break;
             }
         }
-        *(u16 *)((u8 *)arg0 + 0x0A) = 0; /* PS1-layout: state and the byte after it */
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
         fl[0] &= 0xFFFE;
     }
     if (((StgTabRec *)fl)->f0A != 0) {

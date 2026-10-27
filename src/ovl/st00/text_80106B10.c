@@ -416,14 +416,14 @@ extern u32 D_8011C028[];
 /* The same function as st09's func_8010A574 (identical asm: tools/families.py). */
 void func_80106F48(StgRec *arg0) {
     u8 *temp_s1;
-    u32 var_v0;
+    s32 var_v0;
 
     arg0->fAD = arg0->fAC;
     temp_s1 = (u8 *)arg0 + 0x308; /* PS1-layout */
     arg0->f15E = 0x4210;
     if (arg0->f08 != 0) {
         if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) { /* PS1-layout */
-            /* NEEDED: caching `arg0->f308` in a local gives 23 differing lines, size 280 -> 272 B (formlint). */
+            /* f308 is read in each arm: cached in a local the function differs (23 differing lines, 280 -> 272 B) */
             var_v0 = arg0->f308 | 1;
         } else {
             var_v0 = arg0->f308 & 0xFFFE;
@@ -669,8 +669,7 @@ void func_801076E8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
     StgTabLink *t;
-    /* NEEDED: widening `temp_a1` from u8 to u32 gives 2 differing lines, to s32 gives 2 differing lines (formlint). */
-    u8 temp_a1;
+    u8 temp_a1; /* u8: widened to s32/u32 the function differs (2 differing lines) */
 
     arg0->fAD = arg0->fAC;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
@@ -807,7 +806,7 @@ void func_8005D6E8(u8 *);
 /* The same function as st09's func_80110018 (identical asm: tools/families.py). */
 void func_80107B48(StgRec *arg0) {
     u16 *fl = (u16 *)arg0->f4E0;
-    u32 fv;
+    s32 fv;
 
     if (func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0) { /* PS1-layout */
         fl[0] |= 0x20;
@@ -1582,7 +1581,7 @@ void func_801098F0(StgRec *arg0) {
     StgSeq4E0 *t;
     StgFx *fx;
     s32 i;
-    u32 prev;
+    s32 prev;
 
     t = (StgSeq4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout: sub-record behind the record */
     switch (arg0->state) {

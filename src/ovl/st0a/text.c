@@ -539,8 +539,6 @@ extern u8 D_801155A4[];
 extern s16 D_8011B5FC;
 extern s16 D_8011B600;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801011B4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -565,9 +563,8 @@ void func_801011B4(StgRec *arg0) {
             pl->savedPos.x = -0x1280;
             pl->savedPos.y = -1;
             pl->savedPos.z = 0x1E80;
-            /* the store order below is kept for the match: it fixes where cc1 schedules the f00 and fBD loads */
-            pl->savedRot.y = 0x400;
             pl->savedRot.x = 0;
+            pl->savedRot.y = 0x400;
             pl->savedRot.z = 0;
             pl->f00 &= 0xFD;
             pl->f448 = 0x30;
@@ -594,9 +591,6 @@ void func_801011B4(StgRec *arg0) {
     func_8001EC0C();
     func_8001F070();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801011B4);
-#endif
 
 void func_8005D7C0(void);
 extern u8 D_801155B4[];

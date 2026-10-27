@@ -761,117 +761,111 @@ void func_80111CD0(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/st00_func_8011216C.c (pc_functest); the stage-rung RAM compare (M7) is pending.
- * Matching stopped at 59 differing lines (856 vs 836 bytes; the permuter was not run: what differs is not an ordering of C): the original's GTE code is handwritten (the eight control-register loads go through t4..t6 with
- * one lui/ori base, a nop pair before each command and the load delay's), which the gte.h macros do not reproduce, and the final colour is a shared
- * ori with the lui in the branch delay slots. The state-table handler runs first, then: kind 0xA clears bit 1 of flags and stores the word at 0x30
- * as the node of the IDX entry the word at 0x44 names; with the event 0x606 set and kind 0x17 bit 1 is cleared; unless the event 0x7B0 is set, the
- * rotated offset (0x100, 0, 0) of the angle (f0C << 10) + (f03 << 11) + 0x800 is added to the record's point at 0x38 (the second point), the
- * three points (the player's D_800B51C4, the second one, the record's) go through the camera (scratchpad 0x08..0x27) as MAC (the rotated
- * point, before the projection) and SXY2 (RTPS), and the colour at 0x40 is 0x2404040 when the projected x of the player lies strictly between
- * the other two and the line through the two points' MACs, interpolated at the player's MAC x, lies in front of the player's MAC z, else 0x808080. */
-#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+/*
+ * Per-frame step of an st00 stage object, the sibling of func_80118308 (st09) with the state table D_8011C928 (indexed by the byte at +0x08).
+ * After the state handler: when the kind byte (+0x0D) is 0xA the object clears bit 1 of its flags and hands the word at +0x30 to the
+ * stage entry table as the node of the entry that the word at +0x44 names; when scene flag 0x606 is set and the kind is 0x17, bit 1 of
+ * the flags is cleared too. Unless scene flag 0x7B0 is set it then projects the player's point, an edge point (0x100, 0, 0) turned by
+ * the angles at +0x0C and +0x03 and moved to the position at +0x38, and that position itself, and stores 0x2404040 at +0x40 when the
+ * player's projection lies between the other two on screen and its depth is in front of the line through them, else 0x808080.
+ */
 extern u32 D_8011C928[];
 
 void func_8011216C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    SVECTOR sx1, sx2, sx3, sv;
-    VECTOR out, m1, m2, m3;
-    MATRIX m;
-    u32 *w = (u32 *)arg0; /* PS1-layout: the words at 0x30 and 0x44 of the record */
-    s32 v;
-    u32 color;
+    StgRec *obj = (StgRec *)h;
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 scr_b_x;
+    s32 scr_a_x;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 num;
+    s32 den;
+    s32 turn;
+    s32 ang;
+    /* PS1-layout: the words at 0x30 (the entry's new node) and 0x44 (the entry index) of the record */
+    u32 *w = (u32 *)obj;
 
-    PS1_FN(StgFn, D_8011C928[arg0->f08])(arg0);
-    if (arg0->f0D == 0xA) {
-        arg0->f00 &= 0xFD;
+    PS1_FN(StgFn, D_8011C928[obj->f08])(obj);
+    if (obj->f0D == 0xA) {
+        obj->f00 &= 0xFD;
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
     }
-    if (func_8001DA58(0x606) != 0 && arg0->f0D == 0x17) {
-        arg0->f00 &= 0xFD;
+    if (func_8001DA58(0x606) != 0 && obj->f0D == 0x17) {
+        obj->f00 &= 0xFD;
     }
     if (func_8001DA58(0x7B0) == 0) {
-        sv.vx = 0x100;
-        sv.vy = 0;
-        sv.vz = 0;
-        ((s32 *)&m)[0] = 0x1000;
-        ((s32 *)&m)[1] = 0;
-        ((s32 *)&m)[2] = 0x1000;
-        ((s32 *)&m)[3] = 0;
-        ((s32 *)&m)[4] = 0x1000;
-        RotMatrixY(arg0->f0C * 0x400 + ((arg0->f03 << 11) + 0x800), &m);
-        ApplyMatrix(&m, &sv, &out);
-        out.vx += arg0->f38.x;
-        sv.vx = out.vx;
-        out.vy += arg0->f38.y;
-        sv.vy = out.vy;
-        out.vz += arg0->f38.z;
-        sv.vz = out.vz;
-        gte_ctc2(0, SP_U32(0x08));
-        gte_ctc2(1, SP_U32(0x0C));
-        gte_ctc2(2, SP_U32(0x10));
-        gte_ctc2(3, SP_U32(0x14));
-        gte_ctc2(4, SP_U32(0x18));
-        gte_ctc2(5, SP_U32(0x1C));
-        gte_ctc2(6, SP_U32(0x20));
-        gte_ctc2(7, SP_U32(0x24));
+        edge.vx = 0x100;
+        edge.vy = 0;
+        edge.vz = 0;
+        ((s32 *)&rot)[0] = 0x1000;
+        ((s32 *)&rot)[1] = 0;
+        ((s32 *)&rot)[2] = 0x1000;
+        ((s32 *)&rot)[3] = 0;
+        ((s32 *)&rot)[4] = 0x1000;
+        turn = obj->f0C * 0x400;
+        ang = obj->f03 * 0x800 + 0x800;
+        RotMatrixY(turn + ang, &rot);
+        ApplyMatrix(&rot, &edge, &edge_off);
+        edge_off.vx += obj->f38.x;
+        edge.vx = edge_off.vx;
+        edge_off.vy += obj->f38.y;
+        edge.vy = edge_off.vy;
+        edge_off.vz += obj->f38.z;
+        edge.vz = edge_off.vz;
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
         gte_lwc2(0, D_800B51C4, 0);
         gte_lwc2(1, D_800B51C4, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2(25, &m1, 0);
-        gte_swc2(26, &m1, 4);
-        gte_swc2(27, &m1, 8);
+        gte_swc2(25, &view_a, 0);
+        gte_swc2(26, &view_a, 4);
+        gte_swc2(27, &view_a, 8);
+        gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, &sx1, 0);
-        gte_lwc2(0, &sv, 0);
-        gte_lwc2(1, &sv, 4);
+        gte_swc2(14, &scr_a, 0);
+        gte_lwc2(0, &edge, 0);
+        gte_lwc2(1, &edge, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2(25, &m2, 0);
-        gte_swc2(26, &m2, 4);
-        gte_swc2(27, &m2, 8);
+        gte_swc2(25, &view_b, 0);
+        gte_swc2(26, &view_b, 4);
+        gte_swc2(27, &view_b, 8);
+        gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, &sx2, 0);
-        gte_lwc2(0, &arg0->f38, 0);
-        gte_lwc2(1, &arg0->f38, 4);
+        gte_swc2(14, &scr_b, 0);
+        gte_lwc2(0, &obj->f38, 0);
+        gte_lwc2(1, &obj->f38, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2(25, &m3, 0);
-        gte_swc2(26, &m3, 4);
-        gte_swc2(27, &m3, 8);
+        gte_swc2(25, &view_c, 0);
+        gte_swc2(26, &view_c, 4);
+        gte_swc2(27, &view_c, 8);
+        gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, &sx3, 0);
-        /* the differences, the product and the sum wrap as the asm's do (u32); the division of 0x80000000 by -1 is the asm's `break 6` */
-        if (m3.vx != m2.vx) {
-            s32 num = (s32)(((u32)m3.vz - (u32)m2.vz) * ((u32)m1.vx - (u32)m2.vx));
-            s32 den = (s32)((u32)m3.vx - (u32)m2.vx);
+        gte_swc2(14, &scr_c, 0);
+        view_c_x = view_c.vx;
+        view_b_x = view_b.vx;
+        if (view_c_x != view_b_x) {
+            /* matching form: view_b.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+            num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+            den = (s32)((u32)view_c_x - (u32)view_b_x);
 
-            if ((s32)((u32)(num / den) + (u32)m2.vz) < m1.vz) {
-                if (sx1.vx < sx2.vx) {
-                    if (sx3.vx < sx1.vx) {
-                        goto dark;
-                    }
-                } else if (sx2.vx < sx1.vx) {
-                    if (sx1.vx < sx3.vx) {
-                        goto dark;
-                    }
+            if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+                scr_a_x = scr_a.vx;
+                scr_b_x = scr_b.vx;
+                /* matching form: scr_c.vx is read twice, not cached; caching it in a local changes 10 listing lines (836 -> 828 B) */
+                if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                    obj->f40 = 0x2404040;
+                    return;
                 }
             }
         }
     }
-    color = 0x808080;
-    goto done;
-dark:
-    color = 0x2404040;
-done:
-    arg0->f40 = color;
+    obj->f40 = 0x808080;
 }
-#undef SP_U32
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011216C);
-#endif
 
 s32 func_8003AC24(s32);
 s32 func_80048C60(s16 *);

@@ -373,7 +373,7 @@ void func_80106968(StgRec *rec) {
     s32 step;
     s32 hit;
     s32 count;
-    u32 flags;
+    s32 flags;
 
     switch (rec->state) {
     case 0:
@@ -1916,9 +1916,8 @@ void func_8010A12C(StgRec *r) {
 void func_8010A238(StgRec *arg0) {
     s32 temp_s1;
     u8 *blk;
-    /* NEEDED: widening `temp_v0` from s8 to s32 gives 23 differing lines, size 484 -> 480 B (formlint). */
-    s8 temp_v0;
-    u32 temp_v0_2;
+    s8 temp_v0; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
+    s32 temp_v0_2;
 
     blk = (u8 *)arg0 + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
     PS1_FN(StgFn, D_80114D30[arg0->state])(arg0);
@@ -1930,17 +1929,16 @@ void func_8010A238(StgRec *arg0) {
             *((u8 *)arg0 + 0x65) = 0; /* PS1-layout */
             *((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
         } else {
-            arg0->f15E = ((*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA)); /* PS1-layout */
-            *((u8 *)arg0 + 0x64) = (*((u8 *)arg0 + 0x64) - 4); /* PS1-layout */
-            *((u8 *)arg0 + 0x65) = (*((u8 *)arg0 + 0x65) - 4); /* PS1-layout */
+            arg0->f15E = (*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA); /* PS1-layout */
+            *((u8 *)arg0 + 0x64) = *((u8 *)arg0 + 0x64) - 4; /* PS1-layout */
+            *((u8 *)arg0 + 0x65) = *((u8 *)arg0 + 0x65) - 4; /* PS1-layout */
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) { /* PS1-layout */
                 *((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
                 *((u8 *)arg0 + 0x65) = 0; /* PS1-layout */
-                /* NEEDED: caching `arg0->f15E` in a local gives 26 differing lines, size 484 -> 480 B (formlint). */
-                arg0->f15E = (arg0->f15E | 0x8000);
+                arg0->f15E = arg0->f15E | 0x8000;
             }
-            if ((s16)arg0->f15E & 0x8000) {
-                temp_v0_2 = (u8)*((u8 *)arg0 + 0x66) - 1; /* PS1-layout */
+            if ((s16)arg0->f15E & 0x8000) { /* kept as a reread: a cached local changes 26 lines (484 -> 480 bytes) */
+                temp_v0_2 = *((u8 *)arg0 + 0x66) - 1; /* PS1-layout */
                 *((u8 *)arg0 + 0x66) = temp_v0_2; /* PS1-layout */
                 if ((s8)temp_v0_2 < 0) {
                     *((u8 *)arg0 + 0x66) = 0; /* PS1-layout */

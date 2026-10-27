@@ -813,7 +813,7 @@ void func_8010B9DC(StgRec *arg0) {
         arg0->f46 += arg0->f4E;
         /* NEEDED: caching `sub->ground` in a local gives 9 differing lines (formlint). */
         if ((hit & 0x1000) || y >= sub->ground) {
-            ground = sub->ground;
+            ground = sub->ground; /* kept as a reread: a cached local changes 9 lines */
             arg0->pos.y = ground;
             arg0->f20 = (u32)ground << 0x10;
             if (arg0->f6E <= 0) {
@@ -1783,7 +1783,7 @@ void func_8010DDFC(StgRec *obj) {
     func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
 }
 
-void func_8010DE60(StgRec *arg0) {}
+void func_8010DE60(StgRec *unused) {}
 
 extern u32 D_8011C6F4[];
 /* Object step: runs the state handler D_8011C6F4[state] on obj. */
@@ -2221,7 +2221,7 @@ void func_8010EF20(StgRec *obj) {
     }
 }
 
-void func_8010EF74(StgRec *arg0) {}
+void func_8010EF74(StgRec *unused) {}
 
 extern u32 D_8011C7F0[];
 /* Object step: runs the state handler D_8011C7F0[state] on obj. */
