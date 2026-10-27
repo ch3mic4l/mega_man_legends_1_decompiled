@@ -364,15 +364,15 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010585C | st0a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 036d2c483 |
 | func_80107F14 | st0a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 41458bc99 |
 | func_80108478 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 41458bc99; m7-repromote2: natural store order (rec[2], rec[3], rec[4], then rec[0]) is 13 lines off, rec[0] first with rec[3] before rec[4] is 7 lines off (arg1 lands in s1 instead of a copy in s2) |
-| func_801091F0 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040) | 17ca11242 |
-| func_80109294 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 31 lines differ (score 1568) | 17ca11242 |
+| func_801091F0 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040); store-order search: see "Spark packet family: store-order search" below | 17ca11242 |
+| func_80109294 | st0a | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 31 lines differ (score 1568); store-order search: see "Spark packet family: store-order search" below | 17ca11242 |
 | func_80110438 | st0a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 98cb55146 |
 | func_8010179C | st0b | c FUNCTIONAL | kept at r2, the code holds a device: the record pointer `e` loaded through a byte-offset view only to pin the load before two stores; plain `arg0->f24` (m7-repromote1): 14 lines differ, 196 vs 200 B | bebfab981 |
 | func_801080E4 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | bebfab981 |
 | func_80109DF4 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | bebfab981; m7-repromote2: natural store order (rec[2], rec[3], rec[4], then rec[0]) is 13 lines off, rec[0] first with rec[3] before rec[4] is 7 lines off (arg1 lands in s1 instead of a copy in s2) |
-| func_8010AB6C | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040) | e1412c979 |
-| func_8010AC10 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 31 lines differ (score 1568) | e1412c979 |
-| func_8010ACE0 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 24 lines differ (score 1380) | e1412c979 |
+| func_8010AB6C | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040); store-order search: see "Spark packet family: store-order search" below | e1412c979 |
+| func_8010AC10 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 31 lines differ (score 1568); store-order search: see "Spark packet family: store-order search" below | e1412c979 |
+| func_8010ACE0 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 24 lines differ (score 1380); store-order search: see "Spark packet family: store-order search" below | e1412c979 |
 | func_8010AE94 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e1412c979 |
 | func_8010FC18 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 764f08e10 |
 | Stg_entry_setup | st0c | c FUNCTIONAL | kept at r2, the code holds a device: `rect_off` reused for the entry word once the corners are read (one local for two values) | 91119c980 |
@@ -380,7 +380,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80105FA8 | st0c | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 666ebcc1a |
 | func_80106210 | st0d | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5e2194b25 |
 | func_801085AC | st0d | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 5e2194b25; m7-repromote2: natural store order (rec[2], rec[3], rec[4], then rec[0]) is 13 lines off, rec[0] first with rec[3] before rec[4] is 7 lines off (arg1 lands in s1 instead of a copy in s2) |
-| func_80109324 | st0d | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040) | 5e2194b25 |
+| func_80109324 | st0d | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040); store-order search: see "Spark packet family: store-order search" below | 5e2194b25 |
 | func_8010B21C | st0e | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; plain colour-word-first (m7-repromote1): 6 lines differ (score 85); other orders 10 | 9e49eabd6 |
 | func_8010B9D0 | st0e | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 9e49eabd6; m7-repromote2: reading arg0->f2C directly instead of the timer pointer is 34 lines off, 616 vs 628 B; merging the duplicated tail arm with && is 35 lines off, 588 vs 628 B |
 | func_80101DB8 | st0f | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 37ce5870c |
@@ -403,8 +403,8 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80110E98 | st14 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | cdf388080 |
 | func_801110B0 | st14 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | cdf388080 |
 | func_80101B58 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 53e5cb4cd; m7-repromote2: natural store order (rec[2], rec[3], rec[4], then rec[0]) is 13 lines off, rec[0] first with rec[3] before rec[4] is 7 lines off (arg1 lands in s1 instead of a copy in s2) |
-| func_801028D0 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040) | f874dfb06 |
-| func_80106848 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040); twin of func_801028D0, same device | 18864ae07 |
+| func_801028D0 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040); store-order search: see "Spark packet family: store-order search" below | f874dfb06 |
+| func_80106848 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040); store-order search: see "Spark packet family: store-order search" below; twin of func_801028D0, same device | 18864ae07 |
 | func_8011338C | st17 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 7f8a8d295 |
 | func_80113528 | st17 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 3757e053d |
 | func_80101CB8 | st19 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c33e928c4 |
@@ -424,6 +424,14 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80114460 | st00 | c FUNCTIONAL | a halfword view that reads past its field (extentlint) | ba3a52c40 |
 | func_80105190 | st09 | c FUNCTIONAL | a halfword view that reads past its field (extentlint) | 281a26280 |
 | func_8010295C | st0b | c FUNCTIONAL | a word view that reads past its field (extentlint) | ec8066106 |
+
+## Spark packet family: store-order search
+
+Applies to the eight rows above that cite it: `func_801028D0`, `func_80106848`, `func_801091F0`, `func_80109294`, `func_80109324`, `func_8010AB6C`, `func_8010AC10`, `func_8010ACE0`
+(m7-repromote1 r2/r3). Searched on `func_801091F0` as the representative, with `packet[4] = p->fE` at its use: of the store orders tried, only two give byte-identical code,
+`1,2,4,3,5,7,9,6,8` and `1,2,4,7,3,5,9,6,8`. Both put the store of the `fE` word ahead of unrelated constant stores,
+so neither reads as the plain form: the order is chosen to fit the compiler, not the logic. The family therefore stays FUNCTIONAL (`NON_MATCHING` + `INCLUDE_ASM`; its byte
+identity at `4ae77ebd` is the equivalence proof).
 
 ## D9 evidence comments (function, file, counter)
 
