@@ -332,6 +332,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010592C | st02 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; m7-repromote2: plain order (u read after the stores) 26 lines differ (score 1310) | 43d8e7b5e |
 | func_80104B80 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 263899c23 |
 | func_801089C8 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 263899c23 |
+| func_80108EC0 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `u16` copy of the z term and a signed `s16` depth kept for the compare; m7-repromote2 r3: plain form from the review (one-expression dx, no narrow z term, no signed depth): 23 differing lines (score 1540); the narrow u16 copy and the s16 depth stay needed | 263899c23 |
 | func_8010B6D0 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a pointer to `f2C` taken before the switch and used only in the tail; m7-repromote2 r2: plain order x, y, z: 6 differing lines | 2dec130f2 |
 | func_8010E4D8 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | ca77521dd |
 | func_80113DB8 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; plain `arg0[0x8]++` early or first (m7-repromote1): 22 lines differ, 244 vs 236 B (score 850) | 405f9a0f8 |
