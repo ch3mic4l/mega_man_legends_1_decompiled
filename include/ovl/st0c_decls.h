@@ -83,7 +83,7 @@ extern s16 D_80098A72;
 extern s32 D_800A396C;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern s32 D_800B51CC, D_800B51D0, D_800B51D4; /* Player_work + 0x1C, +0x20, +0x24: symbols of their own in the original */
 extern s32 D_800B55D8, D_800B55DC, D_800B55E0;
 extern s16 D_800B55E8, D_800B55EA, D_800B55EC, D_800B55F0, D_800B55F2, D_800B55F4;
@@ -91,7 +91,7 @@ extern u32 D_801129A0; /* the address of the stage record (a StgRec) */
 extern s8 D_800B5321;
 extern u32 D_800B5334;
 extern s8 D_800C1B10;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s8 D_800C1B91;
 extern s16 D_800C3560;
 extern s16 D_800C3562;

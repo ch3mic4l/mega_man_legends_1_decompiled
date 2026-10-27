@@ -140,7 +140,7 @@ void func_801005F4(void) {
 extern u32 D_8011DD20[];
 extern u8 D_800989F8[];
 void func_8010061C(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8011DD20[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_8011DD20[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_80100B20(s8 arg0);
@@ -1226,8 +1226,8 @@ void func_801024C0(StgRec *arg0) {
  * the timer down into the next phase (timers 3, 8, 4); phase 4 sets the group flags 0x21 on underflow. */
 void func_8010265C(StgRec *arg0) {
     Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
-    s16 y;
-    s16 y2;
+    s16 y; /* kept s16: s32 changes 8 lines */
+    s16 y2; /* kept s16: s32 changes 5 lines */
     s32 d;
 
     switch (arg0->state) {

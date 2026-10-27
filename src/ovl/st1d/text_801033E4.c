@@ -412,9 +412,177 @@ void func_801040F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_80104180);
+/* A six-state handler of a pushed record: state 0 sets up (fAC 0x20, clears two flag bits of group f00, keeps the heading f56 in 0..0xFFF)
+ * and nudges it back; 1 starts the push (f44 = -0x190) with a 3-tick countdown; 2 counts group f04 down and 3 keeps moving by (f44, f46); in 3 and 4
+ * the hit mask of func_8004B414 (stored at group +0x5C) clears f44 on bits 0xF00 and leaves for state 4 / 5 on bit 0x1000 (state 4 ramps f46 up by
+ * 16 per tick as f04 counts down); 5 counts f04 down and sets bit 0 of group f00 when it runs out. */
+void func_80104180(StgRec *actor) {
+    StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
+    s32 elapsed;
+    u32 count;
+    s16 left; /* sign-extended halfword load of f04 (sll/sra 16) in the asm */
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_801043B8);
+    switch (actor->state) {
+    case 0:
+        actor->state = 1;
+        actor->fAC = 0x20;
+        group->f08 = 0;
+        group->f00 &= 0xFFDF;
+        actor->f56 &= 0xFFF;
+        if (actor->f6E <= 0) {
+            group->f00 &= 0xFFFB;
+        }
+        func_8002FEA4((u8 *)actor, -0x460, 0, 0);
+        func_8004B414((u8 *)actor);
+        break;
+    case 1:
+        actor->state = 2;
+        actor->f44 = -0x190;
+        actor->f46 = 0;
+        group->f04 = 3;
+        func_8002FEA4((u8 *)actor, actor->f44, -0x960, 0);
+        func_8004B414((u8 *)actor);
+        break;
+    case 2:
+        count = (u16)group->f04 - 1;
+        group->f04 = count;
+        if ((s16)count < 0) {
+            actor->state = 3;
+            actor->f46 = 0x158;
+        }
+        /* fallthrough */
+    case 3:
+        func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+        hit = func_8004B414((u8 *)actor);
+        group->f5C = hit;
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                actor->f44 = 0;
+            }
+            if (group->f5C & 0x1000) { /* the reread of the stored mask is in the asm */
+                actor->fAC = 0x21;
+                actor->state = 4;
+                actor->f44 = -0xA0;
+                actor->f46 = 0;
+                group->f04 = 6;
+            }
+        }
+        break;
+    case 4:
+        left = group->f04;
+        if (left != 0) {
+            group->f04 = left - 1;
+        }
+        elapsed = 3 - (u16)group->f04;
+        actor->f46 = (u32)elapsed << 4;
+        func_8002FEA4((u8 *)actor, actor->f44, (s32)((u32)elapsed << 20) >> 12, 0);
+        hit = func_8004B414((u8 *)actor);
+        group->f5C = hit;
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                actor->f44 = 0;
+            }
+            if (group->f5C & 0x1000) { /* the reread of the stored mask is in the asm */
+                actor->state = 5;
+                group->f04 = 0xA;
+            }
+        }
+        break;
+    case 5:
+        count = (u16)group->f04 - 1;
+        group->f04 = count;
+        if ((s16)count < 0) {
+            group->f00 |= 1;
+        }
+        break;
+    }
+}
+
+/* The mirror of func_80104180 (same six states, f44 push and f46 ramp with the opposite sign: f44 = +0x190 then +0xA0, nudge +0x460, fAC 0x1E / 0x1F,
+ * -0x960 on the first move). State 4 ramps f46 up by 16 per tick as the group's f04 counts down; 5 sets bit 0 of group f00 when f04 runs out. */
+void func_801043B8(StgRec *actor) {
+    StgGrp328 *group = (StgGrp328 *)((u8 *)actor + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 hit; /* the hit mask func_8004B414 returns: 0xF00 bits stop the push f44, 0x1000 ends the state */
+    s32 elapsed;
+    u32 count;
+    s16 left; /* sign-extended halfword load of f04 (sll/sra 16) in the asm */
+
+    switch (actor->state) {
+    case 0:
+        actor->state = 1;
+        actor->fAC = 0x1E;
+        group->f08 = 0;
+        group->f00 &= 0xFFDF;
+        actor->f56 &= 0xFFF;
+        if (actor->f6E <= 0) {
+            group->f00 &= 0xFFFB;
+        }
+        func_8002FEA4((u8 *)actor, 0x460, 0, 0);
+        func_8004B414((u8 *)actor);
+        break;
+    case 1:
+        actor->state = 2;
+        actor->f44 = 0x190;
+        actor->f46 = 0;
+        group->f04 = 3;
+        func_8002FEA4((u8 *)actor, actor->f44, -0x960, 0);
+        func_8004B414((u8 *)actor);
+        break;
+    case 2:
+        count = (u16)group->f04 - 1;
+        group->f04 = count;
+        if ((s16)count < 0) {
+            actor->state = 3;
+            actor->f46 = 0x158;
+        }
+        /* fallthrough */
+    case 3:
+        func_8002FEA4((u8 *)actor, actor->f44, actor->f46, 0);
+        hit = func_8004B414((u8 *)actor);
+        group->f5C = hit;
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                actor->f44 = 0;
+            }
+            if (group->f5C & 0x1000) { /* the reread of the stored mask is in the asm */
+                actor->fAC = 0x1F;
+                actor->state = 4;
+                actor->f44 = 0xA0;
+                actor->f46 = 0;
+                group->f04 = 6;
+            }
+        }
+        break;
+    case 4:
+        left = group->f04;
+        if (left != 0) {
+            group->f04 = left - 1;
+        }
+        elapsed = 3 - (u16)group->f04;
+        actor->f46 = (u32)elapsed << 4;
+        func_8002FEA4((u8 *)actor, actor->f44, (s32)((u32)elapsed << 20) >> 12, 0);
+        hit = func_8004B414((u8 *)actor);
+        group->f5C = hit;
+        if (hit != 0) {
+            if (hit & 0xF00) {
+                actor->f44 = 0;
+            }
+            if (group->f5C & 0x1000) { /* the reread of the stored mask is in the asm */
+                actor->state = 5;
+                group->f04 = 0xA;
+            }
+        }
+        break;
+    case 5:
+        count = (u16)group->f04 - 1;
+        group->f04 = count;
+        if ((s16)count < 0) {
+            group->f00 |= 1;
+        }
+        break;
+    }
+}
 
 /* Step handler of a stage object: countdowns of 7, 6, 10 and 7 frames over states 1-4. During the third (state 3) it
  * follows the ground height (func_80048E6C) every frame and snaps back to the position saved at +0x2E if it drifts
@@ -485,7 +653,99 @@ state4:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801033E4", func_8010478C);
+/* The group at 0x328 of the record as the actor slots of this file see it (PS1-layout, offsets from 0x328): flags, a countdown at +4, a halfword at +8,
+ * the 8 bytes at +0xC and the word at +0x14 (the object func_800341BC is started on). */
+typedef struct {
+    u16 flags;    /* 0x00 */
+    u8 pad02[2];
+    u16 timer;    /* 0x04 */
+    u8 pad06[2];
+    u16 f08;      /* 0x08 */
+    u8 pad0A[2];
+    P8 fC;        /* 0x0C */
+    u32 f14;      /* 0x14 */
+    u32 f18;      /* 0x18: the near-object flags word that func_800341BC reads and writes at its sixth argument + 4 */
+} Stg02Timer;
+PS1_LAYOUT(Stg02Timer, 0x1C);
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the twin of func_801024C0 with a longer run; the byte +0xA is the phase, 0 falls into 1,
+ * 1 into 2 and 2 into 3). Phase 0 sets the animation 0x1D and the group timer 0xD; phases 1 and 4 turn (func_8002FEA4 with -0x50 and -0x80), follow the ground
+ * (func_80048E6C into y) and, when y is more than 0x20 from the saved y (+0x2E), restore the saved position and set +0x9 = 0xA and clear +0xA. Phases 1, 2, 3 count
+ * the timer down into the next phase (timers 3, 8, 4); phase 4 sets the group flags 0x21 on underflow.
+ * The same function as st09's func_8010265C (identical asm: tools/families.py). */
+void func_8010478C(StgRec *arg0) {
+    Stg02Timer *g = (Stg02Timer *)((u8 *)arg0 + 0x328); /* PS1-layout */
+    s16 y; /* kept s16: s32 changes 8 lines */
+    s16 y2; /* kept s16: s32 changes 5 lines */
+    s32 d;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x1D;
+        g->timer = 0xD;
+        g->f08 = 0;
+        /* fallthrough */
+    case 1:
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            arg0->state = 2;
+            g->timer = 3;
+        } else {
+            func_8002FEA4((u8 *)arg0, -0x50, 0, 0);
+            func_8004B414((u8 *)arg0);
+            arg0->pos.y = func_80048E6C((u8 *)arg0);
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            y = arg0->pos.y;
+            y2 = ((StgMove *)arg0)->pos2.y;
+            d = y - y2;
+            if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
+                arg0->f09 = 0xA;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+                arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+                arg0->f20 = ((StgMove *)arg0)->fix2.y;
+            }
+            return;
+        }
+        /* fallthrough */
+    case 2:
+        g->timer--;
+        if ((s16)g->timer >= 0) {
+            return;
+        }
+        arg0->state = 3;
+        g->timer = 8;
+        /* fallthrough */
+    case 3:
+        g->timer--;
+        if ((s16)g->timer >= 0) {
+            return;
+        }
+        arg0->state = 4;
+        g->timer = 4;
+        return;
+    case 4:
+        g->timer--;
+        if ((s16)g->timer < 0) {
+            g->flags |= 0x21;
+        }
+        func_8002FEA4((u8 *)arg0, -0x80, 0, 0);
+        func_8004B414((u8 *)arg0);
+        arg0->pos.y = func_80048E6C((u8 *)arg0);
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        y = arg0->pos.y;
+        y2 = ((StgMove *)arg0)->pos2.y;
+        d = y - y2;
+        if (d >= 0 ? d >= 0x21 : y2 - y >= 0x21) {
+            arg0->f09 = 0xA;
+            *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+            arg0->pos.y = ((StgMove *)arg0)->pos2.y;
+            arg0->f20 = ((StgMove *)arg0)->fix2.y;
+        }
+        break;
+    default:
+        break;
+    }
+}
 
 /* Per-frame step of an object that turns to face another record (the one at grp->f58) in four states. State 0 starts a 10-frame
  * ramp (f46 = 10 - countdown, used as the angle argument of func_8002FEA4); state 2 calls func_8002FEA4 and waits for bit 0x1000 of

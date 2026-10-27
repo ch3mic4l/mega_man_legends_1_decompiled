@@ -333,7 +333,7 @@ void func_80101804(StgRec *r) {
             D_8010E054 = PS1_A(func_80102CF4(PS1_A(r), 0x14A, 0xA, 0x244, 2));
             D_8010E058 = PS1_A(func_80102CF4(PS1_A(r), -0x14A, 0xA, 0x244, 2));
             r->state++;
-            if (*D_800C1B62 != 7 || func_8001DA58(0x21) == 0) {
+            if (D_800C1B62[0] != 7 || func_8001DA58(0x21) == 0) {
                 func_80017C30(0xB);
             }
         }
@@ -634,10 +634,51 @@ void func_80102730(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text_80100F68", func_80102788);
+/* One frame of the 4-entry sprite table (4 bytes each, PS1-layout): two bytes and a halfword. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u16 f2;
+} StgFxFrame;
+extern StgFxFrame D_80103C80[4];
+/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
+ * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
+void func_80102788(StgRec *arg0) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    s32 ang;
+
+    parent = PS1_P(StgMove, ((StgFx *)arg0)->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)arg0)->pos2.x;
+    in.vy = ((StgMove *)arg0)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)arg0)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    ((StgFx *)arg0)->f1C = out.vx + (parent->fix.x >> 16);
+    ((StgFx *)arg0)->f1E = out.vy + (parent->fix.y >> 16);
+    ((StgFx *)arg0)->f20 = out.vz + (parent->fix.z >> 16);
+    ((StgFx *)arg0)->f26++;
+    if (((StgFx *)arg0)->f26 == 4) {
+        ((StgFx *)arg0)->f26 = 0;
+    }
+    ((StgFx *)arg0)->f22 = D_80103C80[((StgFx *)arg0)->f26].f0;
+    ((StgFx *)arg0)->f23 = D_80103C80[((StgFx *)arg0)->f26].f1;
+    ((StgFx *)arg0)->f24 = D_80103C80[((StgFx *)arg0)->f26].f2;
+}
 
 void func_80102730(StgFx *arg0);
-void func_80102788(void *);
+void func_80102788(StgRec *);
 void func_801028C8(StgRec *arg0) {
     if (arg0->f0D == 0) {
         if (arg0->f08 == 0) {

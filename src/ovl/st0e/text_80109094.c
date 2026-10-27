@@ -2143,7 +2143,45 @@ void func_8010DE08(ObjHdr *h) {
     PS1_FN(StgFn, D_80110C10[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DE44);
+/* One of the four 8-byte entries at 0x28 of the record (PS1-layout). */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 f2;
+    u8 f3;
+    u8 f4;
+    u8 pad5;
+    s16 f6;
+} Stg5898Ent;
+PS1_LAYOUT(Stg5898Ent, 8);
+/* The same function as st14's func_80105898 (identical asm: tools/families.py). */
+void func_8010DE44(StgRec *arg0) {
+    s32 i;
+    Stg5898Ent *e;
+    Stg5898Ent *ents;
+    s32 t;
+
+    ents = (Stg5898Ent *)((u8 *)arg0 + 0x28) /* PS1-layout */;
+    i = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    do {
+        t = rand();
+        e = PS1_P(Stg5898Ent, (i & 0xFF) * 8 + PS1_A(ents)); /* index first: the original adds the index to the base; the byte masks keep the index a byte (without them the address and the loop test differ) */
+        e->f0 = t & 0x1F;
+        e->f1 = rand() & 0xF;
+        e->f2 = (rand() & 0x3F) + 1;
+        e->f3 = D_80110C00[arg0->f03].val + (rand() & 0x1F);
+        e->f4 = D_80110C00[arg0->f03].h2;
+        i += 1;
+        e->f6 = D_80110C00[arg0->f03].h4 + (rand() & 0x3F);
+    } while ((u32)(i & 0xFF) < 4U);
+}
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DF54);
 
@@ -2172,7 +2210,7 @@ void func_8010E7BC(ObjHdr *h) {
 }
 
 void func_8010E7F8(StgRec *arg0) {
-    if (*(s8 *)&D_800C1B62 != 3 || D_800C1C84 == 0x3F) {
+    if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         arg0->f08 = 2;
         return;
     }
