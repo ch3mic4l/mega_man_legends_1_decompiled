@@ -61,7 +61,7 @@ RULES = [
      "a comment at the declaration or the write that says what the dead read or copy is (`unused read`, `dead`, `the original ...`, `discarded`)"),
     ("D7", "early-address",
      "a pointer local set to an address (`&x->f`, `D_x + k`, `(u8 *)p + k`) and first used only after a call that does not take it: the address is computed "
-     "early only to land in a saved register",
+     "early only to land in a saved register; not a typed struct-pointer local with 2+ field accesses (a named sub-record, user 2026-10-26)",
      "scheduling device (compiler.md s7: an address taken early only to get a saved register)", None),
     ("D8", "field-offset-view",
      "`(u8 *)&p->a + k` (or `)[k]`) with k > 0: a byte pointer from one member reaching a different one; and an `extern` of a RECORD type whose address is "
@@ -633,6 +633,15 @@ def base_changes_before_use(fn, i0, j, use, name):
     return True
 
 
+SCALAR_TYPES = NARROW | {"s32", "u32", "sint32", "uint32", "s64", "u64", "int", "long", "unsigned", "void", "float", "double", "size_t"}
+
+
+def typed_subrecord(lc):
+    """True if the pointer local points at a struct (not a byte or scalar): `StgSub *sub`, never `u8 *sub` or `s32 *p`."""
+    base = re.sub(r"\b(?:const|volatile|struct)\b", "", lc.type).strip()
+    return bool(re.match(r"^[A-Za-z_]\w*$", base)) and base not in SCALAR_TYPES
+
+
 def rule_d7(fn, out):
     bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 func_8010A68C)
     for lc in fn.locals:
@@ -656,6 +665,8 @@ def rule_d7(fn, out):
         if len(set(uses)) != 1:            # a base pointer used through the function is not the device; the device is an address held for one use
             continue
         i1 = min(uses)
+        if typed_subrecord(lc) and len({m.group(1) for st in fn.stmts[i0:] for m in re.finditer(r"(?<![\w.])" + re.escape(lc.name) + r"\s*->\s*(\w+)", st[2])}) >= 2:
+            continue                        # a typed sub-record pointer reaching 2+ distinct fields is a named sub-record, MATCHING (user ruling 2026-10-26, docs/d7-study.md); `sub->f04 = sub->f04 + 1` is one field
         mids = [j for j in range(i0 + 1, i1) if fn.stmts[j][2] not in ("{", "}") and j not in fn.decl_stmt]
         held = {w for w in re.findall(r"[A-Za-z_]\w*", first[1]) if w != lc.name and (w in fn.params or any(o.name == w for o in fn.locals))}
         if any(base_changes_before_use(fn, i0, j, i1, b) for j in range(i0 + 1, i1) for b in held):
