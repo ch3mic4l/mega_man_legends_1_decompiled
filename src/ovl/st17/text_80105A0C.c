@@ -155,11 +155,14 @@ s32 func_80105A0C(StgRec *arg0, s32 kind, void *base) {
     return PS1_A(obj);
 }
 
+/* Stores arg1 & 0x3FF as the halfword at +0x94 of the record. */
 void func_80105CF8(StgRec *arg0, s32 arg1) {
     *(s16 *)((u8 *)arg0 + 0x94) = (s16)(arg1 & 0x3FF); /* PS1-layout */
 }
 
 extern u32 D_8011B4FC[];
+/* Calls the function whose address is D_8011B4FC[f03] with the record and a pointer to the sub-
+ * record at +0x88. */
 void func_80105D04(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn2, D_8011B4FC[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the sub-record that starts at f88 */);
@@ -167,6 +170,11 @@ void func_80105D04(ObjHdr *h) {
 
 void func_80106120(StgRec *arg0, s32 arg1, s32 arg2);
 
+/* Loops i over 0..8 (u8 counters). Selects by i % 3: reads mask 0x01, 0x02 or 0x04 of the byte
+ * at +0xC of arg0 and sets f00 of the record in arg1 to 0, 1 or 2. When that mask is set: n =
+ * byte (arg1 + 3 + i) >> 3, calls func_80106120(rec, i, k) for k in 0..n-1, then adds 1 to the
+ * byte at arg1 + 3 + i if it is below 0x40. After the loop adds 1 to the halfword at arg1 +
+ * 0x12. */
 void func_80105D40(StgRec *arg0, s32 *arg) {
     StgRec *arg1 = (StgRec *)arg; /* the table passes the record as s32 * */
     u8 i; /* u8 index and counters: the asm masks them with andi 0xFF after every step */
@@ -206,6 +214,9 @@ void func_80105D40(StgRec *arg0, s32 *arg) {
     *(u16 *)((u8 *)arg1 + 0x12) /* PS1-layout */ = *(u16 *)((u8 *)arg1 + 0x12) /* PS1-layout */ + 1;
 }
 
+/* Loops i over 0..8 on the record in arg1 (arg0 is not used): n = byte (rec + 3 + i) >> 3; calls
+ * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
+ * the loop adds 1 to the halfword at rec + 0x12. */
 void func_80105EC8(StgRec *arg0, s32 *arg1) {
     StgRec *rec;
     s32 i;
@@ -235,6 +246,9 @@ void func_80105EC8(StgRec *arg0, s32 *arg1) {
     *(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)rec + 0x12) /* PS1-layout */ + 1);
 }
 
+/* Loops i over 0..8 on the record in arg1 (arg0 is not used): n = byte (rec + 3 + i) >> 3; calls
+ * func_80106120(rec, i, j) for j in 0..n-1; then adds 1 to that byte if it is below 0x40. After
+ * the loop adds 1 to the halfword at rec + 0x12 (same body as func_80105EC8). */
 void func_80105F90(StgRec *arg0, s32 *arg1) {
     StgRec *rec;
     s32 i;
@@ -265,6 +279,9 @@ void func_80105F90(StgRec *arg0, s32 *arg1) {
 }
 
 
+/* As func_80105EC8 but with i over 0..6: n = byte (rec + 3 + i) >> 3; calls func_80106120(rec,
+ * i, j) for j in 0..n-1; adds 1 to that byte if it is below 0x40; after the loop adds 1 to the
+ * halfword at rec + 0x12. */
 void func_80106058(StgRec *arg0, s32 *arg1) {
     StgRec *rec;
     s32 i;
@@ -299,6 +316,10 @@ extern u32 D_8011B524[];
 
 typedef void StgFnSub(void *, s32);
 
+/* With i = arg1 & 0xFF, the entry is at arg0 + i * 0x80 + 0x18 + (arg2 & 0xFF) * 0x10. Calls the
+ * function at D_8011B50C[signed byte at +0 of arg0] with (arg0, entry); then, when (halfword at
+ * +0xC of arg0 >> i) & 1 is nonzero, calls the function at D_8011B524[signed byte at +0xE] with
+ * (entry, word at +0x14). */
 void func_80106120(StgRec *arg0, s32 arg1, s32 arg2) {
     s32 i;
     u8 *sub;
@@ -311,6 +332,12 @@ void func_80106120(StgRec *arg0, s32 arg1, s32 arg2) {
     }
 }
 
+/* Spark step on the 0x10-byte entry in arg1 (arg0 not used), r = rand(). When the byte at +4 is
+ * 0, sets it to 1, halfword +6 = 0x40 - (r & 7), byte +5 = 0, halfword +8 = 0x100 - ((r >> 2) &
+ * 7), and copies the three halfwords at the address in the word at +0 to +0xA, +0xC, +0xE;
+ * returns. Otherwise: byte +5 += 1, signed halfword +6 -= 1, halfword +8 += 3; if the signed
+ * halfword +6 is >= 0x35, halfword +0xC += 8 + ((r >> 4) & 3); halfword +0xE += 0x10 + ((r >> 6)
+ * & 7); when the signed halfword +6 is 0 the byte at +4 is cleared. */
 void func_801061CC(StgRec *arg0, s32 *arg1) {
     u32 temp_a0;
     u8 temp_v1;
@@ -341,6 +368,10 @@ void func_801061CC(StgRec *arg0, s32 *arg1) {
     }
 }
 
+/* Spark step on the StgSpark in arg1 (arg0 not used), r = rand(). When phase is 0: phase++, life
+ * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
+ * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC +
+ * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0. */
 void func_801062CC(StgRec *unused, s32 *arg1) {
     u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
@@ -368,6 +399,11 @@ void func_801062CC(StgRec *unused, s32 *arg1) {
     }
 }
 
+/* Spark step on the StgSpark in arg1 (arg0 not used), r = rand(). When phase is 0: phase++, life
+ * = 0x40 - (r & 7), step = 0, f8 = 0x100 - ((r >> 2) & 7), and fA, fC, fE = x, y, z of the
+ * StgPos at src; returns. Otherwise: life--, step++, f8 += 3, fA += 0xC + (r & 7), fC -= 0xC +
+ * (((s16)r >> 2) & 7), fE += 0x10 + (((s16)r >> 4) & 7); phase is cleared when life reaches 0
+ * (like func_801062CC, but fA moves up instead of down). */
 void func_801063D8(StgRec *unused, s32 *arg1) {
     u32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original */
@@ -425,6 +461,14 @@ void func_801064E4(StgRec *unused, s32 *arg1) {
     }
 }
 
+/* Spark step on the 0x10-byte entry in arg1, with t = rand() taken as an s16. When the byte at
+ * +4 is 0, sets it to 1, halfword +6 = 0x40 - (t & 7), byte +5 = 0, halfword +8 = 0xC8 - ((t >>
+ * 2) & 0x1F), halfword +0xA = the first halfword at the address in the word at +0, +0xC = the
+ * second minus ((t >> 6) & 0x1F), +0xE = the third minus ((t >> 8) & 0x1F); returns. When it is
+ * 1, byte +5 += 2, halfword +6 -= 1, halfword +8 += 2, halfword +0xC = (+0xC - 2) - ((t >> 4) &
+ * 7), halfword +0xE = (+0xE + 0x18) + ((t >> 6) & 0xF); if the signed halfword +6 is then 0, the
+ * byte at +4 becomes 2 (and it returns) when the signed halfword at +0x12 of arg0 is >= 0xB5,
+ * else 0. Other values of the byte at +4 do nothing. */
 void func_80106618(StgRec *arg0, s32 *arg1) {
     s16 temp_a0;
     u8 temp_v1;
@@ -534,6 +578,10 @@ typedef struct {
 } StgGlowEnt;
 PS1_LAYOUT(StgGlowEnt, 0x10);
 
+/* Builds a packet from func_8002D464(), with id = D_8011B534[f06 >> 2]. As words it writes p[1]
+ * = arg1 - (f05 * 0x10101), p[2] = f0A | (f0C << 16), p[3] = id | 0x3D480000, p[4] = f0E, p[5] =
+ * (id + 0x1F) | 0x4E0000, p[6] = f08, p[7] = id | 0x1F00, p[8] = 8, p[9] = (id + 0x1F) | 0x1F00,
+ * from the 16-byte entry in arg0. */
 void func_801068EC(void *h, s32 arg1) {
     StgGlowEnt *arg0 = (StgGlowEnt *)h;
     u32 id;
@@ -554,6 +602,9 @@ void func_801068EC(void *h, s32 arg1) {
     p[8] = 8;
 }
 
+/* Same packet as func_801068EC (word writes p[1]..p[9] from the entry in arg0, via
+ * func_8002D464() and D_8011B534[f06 >> 2]), but only when f04 < 2 (unsigned); otherwise does
+ * nothing. */
 void func_801069BC(void *h, s32 arg1) {
     StgGlowEnt *arg0 = (StgGlowEnt *)h;
     u32 id;
@@ -578,6 +629,10 @@ void func_801069BC(void *h, s32 arg1) {
     }
 }
 
+/* Builds a packet from func_8002D464(), with id = D_8011B534[f06 >> 2]. As words it writes p[1]
+ * = arg1 - (f05 * 0x10101), p[2] = f0A | (f0C << 16), p[3] = id | 0x3D480000, p[4] = f0E, p[5] =
+ * (id + 0x1F) | 0x4E0000, p[6] = f08, p[7] = id | 0x1F00, p[8] = 8, p[9] = (id + 0x1F) | 0x1F00
+ * (same body as func_801068EC). */
 void func_80106AA0(void *h, s32 arg1) {
     StgGlowEnt *arg0 = (StgGlowEnt *)h;
     u32 id;
