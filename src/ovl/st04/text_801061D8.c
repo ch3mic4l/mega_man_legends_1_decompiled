@@ -945,6 +945,7 @@ void func_80107990(StgRec *arg0) {
         }
         break;
     case 25:
+        /* `arg0->state` is read 2 times: cached in a local it gives 36 differing lines (660 -> 656 B) (formlint) */
         arg0->state = arg0->state - 1;
         if (arg0->state == 0) {
             arg0->f08 = arg0->f08 + 1;
