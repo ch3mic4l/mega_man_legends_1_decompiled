@@ -54,7 +54,7 @@
 #include <string.h>
 
 u8 st03__func_8010A4EC(StgRec *rec, s32 arg1, s32 arg2);
-s32 *__wrap_Offset_rotate_y(s32 *out, s32 ang, s32 a2, s32 a3, s32 d); /* the entry point the C's call reaches (wraps.c): the oracle calls it too */
+s32 *__wrap_Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d); /* the entry point the C's call reaches (wraps.c): the oracle calls it too */
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: RotMatrixY -> lib_sincos read it; it is zero in the test's RAM until filled */
 
 #define O_REC 0x00124000u /* the record: the halfword x at +0x14 and z at +0x18 (y at +0x16 is a sentinel), the angle at +0x56 */
@@ -671,7 +671,7 @@ static int run_real(const Case *c0, u32 want, int kind, const char *name) {
     ft_obs_post_Offset_rotate_y = obs_post;
     m_a2 = (s32)((u32)c.arg1 << 20) >> 16;
     m_ang = (s16)c.ang;
-    __wrap_Offset_rotate_y(vec, m_ang, m_a2, 0, 0);
+    __wrap_Offset_rotate_y(vec, m_ang, (s16)m_a2, 0, 0);
     memcpy(c.v, vec, 16);
     m = model(&c, F_NONE, &m_a2, &m_ang);
     pc_gte_get_regs(post_o);
