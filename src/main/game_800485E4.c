@@ -8578,7 +8578,7 @@ void func_8005C9BC(u8 *obj) {
     lo = (s16)(y - top);
     func_8005D298((u8 *)&D_8008D37C[blk].spr[0], (s16)x, lo, 0);
     func_8005D298((u8 *)&D_8008D37C[blk].spr[2], (s16)x, (s16)y, 0);
-    func_8005D298((u8 *)&D_8008D37C[blk].spr[1], (s16)x, lo, (u16)(D_8008D37C[blk].spr[1].size | (top << 8)));
+    func_8005D298((u8 *)&D_8008D37C[blk].spr[1], (s16)x, lo, (u16)(D_8008D37C[blk].spr[1].size | ((u32)top << 8)));
     func_8005D298((u8 *)&D_8008D37C[blk].spr[3], (s16)x, (s16)y, 0);
     if ((s16)D_800B521E[0] > 0) {
         units = (s16)D_800B521E[0] >> 4;
