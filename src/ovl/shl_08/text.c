@@ -25,6 +25,16 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800D8E38(StgRec *arg0);
 extern u8 D_800D90CC[0x1C];
 
+/* Initialises f78 = the address of D_800D90CC; fC4 and the word at +0xC8 = 0; f00 |= 6; f06 |= 0x20.
+ * Builds a rotation matrix at +0x8C with RotMatrixYXZ from angles (func_80039B80() plus a random
+ * -8..6, then (f64 & 0xFFF) plus a random -8..6, and 0), sets f44, f46, f48 = ApplyMatrix of (0,
+ * 0, -0x1000) through it, then ScaleMatrix(mtx, 0x200 each). Clears f4C, f4E, f50, f7C. pos.x,
+ * pos.y, pos.z = the halfwords at +0x1E, +0x22, +0x26 (the upper halves of the 16.16 coordinates),
+ * copied also to the halfword at +0xAC, fAE and fB0; fix2/pos2 = fix/pos; the
+ * 8-byte slots at +0xD4, +0xDC, +0xE4, +0xEC are all set to pos; fB4 = 0x808080;
+ * func_8002F9C4(rec, 0). When f03 >= 0x80 and the words at +0xBC and fC0 are both 0:
+ * Nearobj_mask_clear(f0D) and f03 = 0. Then f0B = func_80037634(D_800B51B0, 8); f08 += 1;
+ * func_800D8E38(rec); func_8001A050(0x12D, &pos). */
 void func_800D8854(StgRec *arg0) {
     SVECTOR sv;
     VECTOR dir;
@@ -86,6 +96,18 @@ void func_800D8F98(StgRec *arg0);
 extern s8 D_800B56E6;
 extern u16 D_800D90D8[];
 
+/* Per frame. When func_80037694(rec, 0x20) is nonzero or f7C is nonzero: func_80031930(rec),
+ * Nearobj_mask_clear(f0D) if f03 >= 0x80, then func_800D8F0C(rec) (no return; execution
+ * continues). Then fix2/pos2 = fix/pos and the history slots at +0xD4..+0xEC shift by one (each
+ * copied from the one before it, +0xD4 = pos). If f0B (post-decrement) was nonzero: when f03 >=
+ * 0x80, with the word at +0xBC or fC0 nonzero it takes the vector (fBC, fBE, fC0) - pos (all three
+ * shifted right by 2 when any component is outside -0x687E..0x687E), normalises it (VectorNormalS)
+ * and blends it into the vector at +0x44 with func_80033F04(&out, &dir, +0x44, 0x424, 0x0F746EA4);
+ * with both zero it calls Nearobj_mask_clear(f0D) and sets f03 = 0. Then f1C, f20, f24 += f44,
+ * f46, f48 * D_800D90D8[D_800B56E6] * 0x10; pos.x, y, z and the halfwords at +0xAC, +0xAE, +0xB0 =
+ * the upper halves of the 16.16 coordinates at +0x1E, +0x22, +0x26. Otherwise (f0B was 0):
+ * func_80031930(rec), Nearobj_mask_clear(f0D) if f03 >= 0x80, and returns. When not returned:
+ * func_800D8E38(rec); func_800D8F98(rec). */
 void func_800D8AE0(StgRec *arg0) {
     VECTOR v;
     SVECTOR dir;
