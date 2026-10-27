@@ -443,6 +443,13 @@ extern u8 D_800C4C50;
 void func_80114668(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80114690(void *arg0, StgInitB *arg1, s32 arg2);
 
+/* Copies pos to pos2, fix to fix2, rot to rot2 and fAC to fAD. When f08 is 0: func_8002F9C4, sets
+ * f158, f15C, f15E, f78, fAC = 0, fAD = 0xFF, clears the two halfwords at +0x4E0 and +0x4E2, calls
+ * func_80114668 and func_80114690 on the sub-record at +0x4E0 with index 0, f08++. Then
+ * func_801141B8 and a switch on D_800C4C50 (cases 0, 7, 9, 11, 12, 14, 16, 17): each case compares
+ * the word at +0x10 of D_800C4C48 with fixed values and calls func_80114668 / func_80114690 on the
+ * sub-record with fixed indices. Finally func_801146B8 and an increment of the first halfword of
+ * the sub-record. */
 void func_801141F4(ObjHdr *arg0) {
     u8 *scene;
     StgTabRec *sub;
@@ -559,6 +566,7 @@ void func_801141F4(ObjHdr *arg0) {
 }
 
 extern u32 D_80119CCC[];
+/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_80119CCC[arg2]. */
 void func_80114668(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -567,6 +575,7 @@ void func_80114668(void *arg0, StgInitA *arg1, s32 arg2) {
 }
 
 extern u32 D_80119D00[];
+/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_80119D00[arg2]. */
 void func_80114690(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -590,6 +599,11 @@ PS1_LAYOUT(StgScriptCur, 0x14);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 
+/* Advances two byte-string cursors. For the string at f04 with position fE: when the s8 at [fE +
+ * 1] is not 0x7E, fE becomes 0 if that byte is 0x7F and fE + 1 otherwise; fC = the byte at [fE];
+ * when (s8)fC differs from fD calls func_8002D320(rec->f88, 0x10000F, func_8002D404((s8)fC, 0x33,
+ * 0x37, 5)); fD = fC. The same for the string at f08 with f11, fF, f10, calling func_8002D320 with
+ * 0x120011. */
 void func_801146B8(u8 *rec, void *cur) {
     StgRec *arg0 = (StgRec *)rec;
     StgScriptCur *arg1 = (StgScriptCur *)cur;
@@ -624,6 +638,8 @@ void func_801146B8(u8 *rec, void *cur) {
     arg1->f10 = arg1->fF;
 }
 
+/* When state is 0: f56 = -0x600, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
+ * and func_8003346C. */
 void func_80114800(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->f56 = -0x600;
@@ -634,6 +650,9 @@ void func_80114800(StgRec *arg0) {
     func_8003346C((u8 *)arg0);
 }
 
+/* Switch on state. Case 0: sets pos to (-0x50, -1, 0x258), f56 = -0x300, func_800322A8(rec, 2, 0),
+ * state++ and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2:
+ * func_80032488. */
 void func_80114864(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -654,6 +673,8 @@ void func_80114864(StgRec *arg0) {
     }
 }
 
+/* Switch on state. Case 0: sets pos to (-0x50, -1, 0x258), f56 = 0x480, func_800322A8(rec, 3, 0),
+ * state++ and falls through. Case 1: func_80032488, pos.x -= 2. */
 void func_80114920(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -671,6 +692,8 @@ void func_80114920(StgRec *arg0) {
     }
 }
 
+/* Switch on state. Case 0: pos.x = -0x514, func_80032488, state++ and falls through. Case 1:
+ * func_80032488, pos.x -= 1. */
 void func_801149BC(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -685,6 +708,8 @@ void func_801149BC(StgRec *arg0) {
     }
 }
 
+/* Switch on state. Case 0: sets pos to (-0x672, -0xA, 0x28A), func_800322A8(rec, 4, 0), state++
+ * and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
 void func_80114A38(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -704,6 +729,9 @@ void func_80114A38(StgRec *arg0) {
     }
 }
 
+/* Switch on state. Case 0: pos.x = -0x9F6, pos.z = 0x186, f56 = 0x200, func_800322A8(rec, 5, 0),
+ * state++ and falls through. Case 1: func_80033A28 and func_8003346C, then returns. Case 2:
+ * func_80032488. */
 void func_80114AEC(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -732,6 +760,9 @@ void func_80114BA0(StgRec *obj) {
 
 void func_8002F9C4(u8 *a, u8 *b);
 
+/* Copies pos to pos2 (8 bytes), the words at +0x1C..0x28 to +0x34..0x40 and rot to rot2, and fAC
+ * to fAD. When f08 is 0: func_8002F9C4, sets the words at 0x158 and 0x15C, the halfword at 0x15E,
+ * the word at 0x78 = 0, fAC = 0, fAD = 0xFF, f08++. Then func_80114BA0. */
 void func_80114BDC(ObjHdr *h) {
     u8 *b = (u8 *)(StgRec *)h; /* PS1-layout */
 
@@ -793,6 +824,9 @@ PS1_LAYOUT(St19Ent, 0x14);
 
 void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
 
+/* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
+ * 0x42100200, f00 |= 2, func_8002F9C4, func_800322A8(rec, 1, 0), func_80114FC4 on the sub-record
+ * at f4E0 with index 1, f0D = 0, f09++, state++. */
 void func_80114DAC(StgRec *arg0) {
     u8 *sub = arg0->f4E0;
 
@@ -820,6 +854,7 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114E60);
 
 extern s32 D_80119E68[];
 
+/* Sets f08 = -1, f02 = -1, and f04, f00, f0A, f06 to 0, and loads f0C and f10 from D_80119E68[arg2]. */
 void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2) {
     arg1->f08 = -1;
     arg1->f02 = -1;
@@ -831,6 +866,11 @@ void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2) {
     arg1->f10 = D_80119E68[arg2];
 }
 
+/* Advances two halfword-string cursors in a StgTabRec. For the string at f0C with index f04: when
+ * the s16 at [f04 + 1] is not 0x3FFF, f04 becomes 0 if that value is 0x7FFF and f04 + 1 otherwise;
+ * f00 = the u16 at [f04]; when (s16)f00 differs from f02 calls func_8002D320(rec->f88, 0x110010,
+ * func_8002D404(value, 0x2A, 0x40, 6)); f02 = f00. The same for the string at f10 with f0A, f06,
+ * f08, using 0x130012. */
 void func_80115008(void *arg0, void *arg1) {
     StgTabRec *t = (StgTabRec *)arg1;
     u16 val;
@@ -864,6 +904,8 @@ void func_80115008(void *arg0, void *arg1) {
     t->f08 = (s16)t->f06;
 }
 
+/* When state is 0: f56 = -0x380, func_800322A8(rec, 1, 0), state++. In every case func_80033A28
+ * and func_8003346C. */
 void func_80115154(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->f56 = -0x380;
@@ -874,6 +916,7 @@ void func_80115154(StgRec *arg0) {
     func_8003346C((u8 *)arg0);
 }
 
+/* When state is 0: func_800322A8(rec, 1, 0), state++. In every case func_80032488. */
 void func_801151B8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 1, 0);
@@ -883,6 +926,7 @@ void func_801151B8(StgRec *arg0) {
 }
 void func_80032488(void *);
 
+/* When state is 0: func_800322A8(rec, 2, 0), state++. In every case func_80032488. */
 void func_8011520C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 2, 0);
@@ -892,6 +936,7 @@ void func_8011520C(StgRec *arg0) {
 }
 void func_80032488(void *);
 
+/* When state is 0: f56 = -0x400, func_800322A8(rec, 3, 0), state++. In every case func_80032488. */
 void func_80115260(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->f56 = -0x400;
@@ -901,6 +946,7 @@ void func_80115260(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* When state is 0: func_800322A8(rec, 4, 0), state++. In every case func_80032488. */
 void func_801152BC(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 4, 0);
@@ -950,6 +996,8 @@ void func_80115328(StgRec *rec) {
 
 void func_801153D4(StgRec *arg0) {}
 
+/* Switch on state. Case 0: f56 = -0x200, func_800322A8(rec, 0xB, 0), state++ and falls through.
+ * Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
 void func_801153DC(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -970,6 +1018,8 @@ void func_801153DC(StgRec *arg0) {
 void func_80033A28(u8 *arg0);
 void func_8003346C(u8 *arg0);
 
+/* Switch on state. Case 0: func_800322A8(rec, 0xC, 0), state++ and falls through. Case 1:
+ * func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
 void func_80115480(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -986,6 +1036,8 @@ void func_80115480(StgRec *arg0) {
     }
 }
 
+/* Switch on state. Case 0: f56 = -0x300, func_800322A8(rec, 0xD, 0), state++ and falls through.
+ * Case 1: func_80033A28 and func_8003346C, then returns. Case 2: func_80032488. */
 void func_8011551C(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -1003,6 +1055,8 @@ void func_8011551C(StgRec *arg0) {
     }
 }
 
+/* Switch on state. Case 0: f56 = -0x300, func_800322A8(rec, 0xE, 0), state++ and falls through.
+ * Case 1: func_80032488. */
 void func_801155C0(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -1016,6 +1070,8 @@ void func_801155C0(StgRec *arg0) {
     }
 }
 
+/* Switch on state. Case 0: f56 = 0x480, func_800322A8(rec, 0xF, 0), state++ and falls through.
+ * Case 1: func_80032488, pos.x -= 2. */
 void func_80115634(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -1030,6 +1086,8 @@ void func_80115634(StgRec *arg0) {
     }
 }
 
+/* Switch on state. Case 0: pos.x = -0x4E2, func_80032488, state++ and falls through. Case 1:
+ * func_80032488, pos.x -= 1. */
 void func_801156B8(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -1044,12 +1102,15 @@ void func_801156B8(StgRec *arg0) {
     }
 }
 
+/* Calls func_80033A28 and func_8003346C on the record. */
 void func_80115734(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80033A28(arg0);
     func_8003346C(arg0);
 }
 
+/* Switch on state. Case 0: func_800322A8(rec, 0x10, 0), state++ and falls through. Case 1:
+ * func_80032488. */
 void func_80115764(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -1098,6 +1159,12 @@ void func_80116088(u8 *, StgTabRec *);
 void func_80116038(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80116060(void *arg0, StgInitA *arg1, s32 arg2);
 
+/* Same start as func_801141F4 (copies pos, fix, rot and fAC; when f08 is 0 the initialisation with
+ * func_80116060 on the sub-record at +0x4E0 with index 0 and func_80116038 with index 0x1B,
+ * f08++), then func_80115888 and a switch on D_800C4C50 (cases 0, 1, 3, 4, 6, 7, 8, 9, 15, 17):
+ * each case compares the word at +0x10 of D_800C4C48 with fixed values and calls func_80116060 /
+ * func_80116038 on the sub-record with fixed indices. Finally func_80116088 and an increment of
+ * the first halfword of the sub-record. */
 void func_801158C4(ObjHdr *arg0) {
     u8 *scene;
     StgTabRec *sub;
@@ -1296,6 +1363,7 @@ void func_801158C4(ObjHdr *arg0) {
 }
 
 extern u32 D_8011A308[];
+/* Sets f11 = 0, fF = 0, f10 = -1 and loads the word f08 from D_8011A308[arg2]. */
 void func_80116038(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -1304,6 +1372,7 @@ void func_80116038(void *arg0, StgInitB *arg1, s32 arg2) {
 }
 
 extern u32 D_8011A378[];
+/* Sets fE = 0, fC = 0, fD = -1 and loads the word f04 from D_8011A378[arg2]. */
 void func_80116060(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
