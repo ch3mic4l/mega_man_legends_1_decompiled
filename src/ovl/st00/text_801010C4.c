@@ -553,7 +553,74 @@ void func_8010190C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010194C);
+void func_8010194C(TitleCtl *arg0) {
+    switch (arg0->state) {
+    case 0:
+        if (D_80098A72 == 0) {
+            arg0->state++;
+        }
+        return;
+    case 1: {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+        if (func_80042238(D_800B51B0) != 0) {
+            pl->f00 &= 0xFC;
+            arg0->state++;
+        }
+        return;
+    }
+    case 2:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x20000002);
+        arg0->state++;
+        return;
+    case 3:
+        if (func_8001D878() != 0) {
+            arg0->f0C = 0x1E;
+            arg0->state++;
+        }
+        return;
+    case 4:
+        if (--arg0->f0C == 0) {
+            func_80017C30(2);
+            arg0->state++;
+        }
+        return;
+    case 5:
+        func_80101888(arg0);
+        arg0->state++;
+        return;
+    case 6:
+        if (D_80098A72 == 0 && (func_8001DE84() != 0 || arg0->f08 == 0xFF)) {
+            func_80017C30(10);
+            arg0->state++;
+        }
+        /* fallthrough */
+    case 7:
+        func_8010190C(arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if (arg0->state == 7 && D_80098A72 == 0) {
+            D_800C356C[0] = 2;
+            D_800C356E = 2;
+            D_800C356F = 0;
+            D_800C3560[0] = 0;
+            D_800C3562[0] = 0;
+            D_800C3564[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (12 differing lines) */
+            func_8001DCD0(0x605);
+            arg0->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            func_80042314(D_800B51B0);
+        }
+        break;
+    default:
+        return;
+    }
+}
 
 /* Title controller: at its counter 0xF the record f28 takes f09 = 1 and state 0. */
 void func_80101B6C(TitleCtl *c) {
@@ -737,7 +804,70 @@ void func_80102018(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102058);
+void func_8005D7C0(void);
+void func_8005D9EC(void);
+
+void func_80102058(TitleCtl *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_8005D7C0();
+        if (func_80042238(D_800B51B0) != 0) {
+            arg0->state++;
+        }
+        return;
+    case 1:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x20000001);
+        arg0->state++;
+        return;
+    case 2:
+        if (func_8001D878() != 0) {
+            arg0->f0C = 0x1E;
+            arg0->state++;
+        }
+        return;
+    case 3:
+        if (--arg0->f0C == 0) {
+            arg0->state++;
+        }
+        return;
+    case 4:
+        func_80101F7C(arg0);
+        arg0->state++;
+        /* fallthrough */
+    case 5:
+        if (D_80098A72 == 0 && (arg0->f08 == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(10);
+            arg0->state++;
+        }
+        /* fallthrough */
+    case 6:
+        func_80102018(arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if (arg0->state == 6 && D_80098A72 == 0) {
+            func_8005D9EC();
+            D_800C356C[0] = 2;
+            D_800C356F = 4;
+            D_800C356E = 0;
+            D_800C3560[0] = 0;
+            D_800C3562[0] = 0;
+            D_800C3564[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (11 differing lines) */
+            func_8001DCD0(0x606);
+            arg0->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314(D_800B51B0);
+        }
+        break;
+    default:
+        return;
+    }
+}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);

@@ -218,17 +218,17 @@ extern FtPlProbe *ft_hook_func_80030418;
 /* func_8001A008's production body, reached through `--wrap` (wraps.c compares it with the declaration in actorhelpers.h): a recording hook may forward to it */
 void __real_func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-/* func_80030058 (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's func_8010A4EC calls it (src/pc/functest/st03_func_8010A4EC.c): its own recording hook with all five arguments
+/* Offset_rotate_y (the turned offset vector; src/main/game_8002D004.c, FUNCTIONAL) as st03's func_8010A4EC calls it (src/pc/functest/st03_func_8010A4EC.c): its own recording hook with all five arguments
  * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, func_8002FFC4) is not reached. */
 typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
-extern FtTurnVec *ft_hook_func_80030058;
-/* An observer around every call of func_80030058 that reaches the wrapper (st03_func_8010A4EC.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five
+extern FtTurnVec *ft_hook_Offset_rotate_y;
+/* An observer around every call of Offset_rotate_y that reaches the wrapper (st03_func_8010A4EC.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five
  * arguments by address (the observer may change them: the call is made with what it leaves, and it reads the state the callee sees: the sine table, the GTE, RAM), `post` after the callee returned
  * (to put back what `pre` changed). The recording hook, when set, still replaces the callee between the two. */
 typedef void FtTurnObsPre(s32 **out, s32 *ang, s32 *a2, s32 *a3, s32 *d);
 typedef void FtTurnObsPost(void);
-extern FtTurnObsPre *ft_obs_pre_func_80030058;
-extern FtTurnObsPost *ft_obs_post_func_80030058;
+extern FtTurnObsPre *ft_obs_pre_Offset_rotate_y;
+extern FtTurnObsPost *ft_obs_post_Offset_rotate_y;
 
 /* func_8002466C (the 3 x 3 split of the model-block renderers, src/main/game_800203A8.c) lives in its callers' translation unit (a FUNCTEST_DOUBLES entry): the strong definition in wraps.c runs
  * the observers around the production body (`__real_func_8002466C`); both pointers are NULL in every other test. It takes no argument: its inputs are the scratchpad, RAM and the GTE, which

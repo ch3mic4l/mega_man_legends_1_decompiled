@@ -832,7 +832,7 @@ void func_8010B8D4(StgRec *arg0, s16 arg1);
  * position and rotation, copies fAC to fAD, sets the random halfword f31E and calls func_8010B8D4 with 0x4210, then runs the
  * state handler D_8011B404[f08] with the block at +0x308. When f03 is 0 and f31C has bit 4 it also stores a heading-based
  * halfword in the scratchpad (+0x142) and calls func_8003346C. Then it takes a point 0x400 along the heading f56
- * (func_80030058, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
+ * (Offset_rotate_y, func_80030150), moves it by the position and fires func_800341BC (0x100) from it, with the flag 0x80 when
  * f31C has bit 0xC00; the block word +0x34 is cleared every frame. */
 void func_8010B4BC(ObjHdr *obj) {
     s32 dir[4];
@@ -871,7 +871,7 @@ void func_8010B4BC(ObjHdr *obj) {
             func_80032488((StgRec *)obj);
         }
     }
-    func_80030058(dir, ((StgRec *)obj)->f56, 0x400, 0, 0);
+    Offset_rotate_y(dir, ((StgRec *)obj)->f56, 0x400, 0, 0);
     spot = blk + 0x2C; /* PS1-layout */
     func_80030150(dir, (s16 *)spot);
     *(u16 *)(blk + 0x2C) += ((StgRec *)obj)->pos.x; /* PS1-layout: f334 */
@@ -1971,7 +1971,7 @@ void func_8010D6AC(StgRec *arg0, StgRec *arg1) {
     StgRec *o2;
     s32 n = 0;
 
-    func_80030058(vec, arg0->f56, 0x600, 0, 0);
+    Offset_rotate_y(vec, arg0->f56, 0x600, 0, 0);
     func_80030150(vec, (s16 *)&ang);
     o1 = (StgRec *)func_80031518();
     if (o1 != NULL) {
@@ -1979,7 +1979,7 @@ void func_8010D6AC(StgRec *arg0, StgRec *arg1) {
         o1->f02 = 1;
         o1->f04 = 0;
         o1->f0F = 0x24;
-        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
+        Offset_rotate_y((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
         ((StgMove *)o1)->fix = off;
         ((StgMove *)o1)->fix.x += arg0->f1C;
         ((StgMove *)o1)->fix.y += arg0->f20;
@@ -2000,7 +2000,7 @@ void func_8010D6AC(StgRec *arg0, StgRec *arg1) {
         o2->f02 = 1;
         o2->f04 = 0;
         o2->f0F = 0x24;
-        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
+        Offset_rotate_y((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
         ((StgMove *)o2)->fix = off;
         ((StgMove *)o2)->fix.x += arg0->f1C;
         ((StgMove *)o2)->fix.y += arg0->f20;
@@ -2235,7 +2235,7 @@ void func_8010DEF4(StgRec *arg0, u8 *arg1) {
         sub->f24 = 8;
         sub->f1C = 0;
         sub->f14 |= 0x100;
-        func_80030058(sp18, arg0->f56, 0x3C00, 0, 0);
+        Offset_rotate_y(sp18, arg0->f56, 0x3C00, 0, 0);
         sp18[0] += ((StgMove *)arg0)->fix.x;
         sp18[2] += ((StgMove *)arg0)->fix.z;
         func_80030150(sp18, (s16 *)&sp28);
@@ -2326,14 +2326,57 @@ void func_8010DEF4(StgRec *arg0, u8 *arg1) {
             fx->f09 = sub->f16 & 0xF;
         }
     }
-    sub->f1C = (s16)((u16)sub->f1C + 1);
+    sub->f1C = sub->f1C + 1;
 }
 
 void func_8010E34C(StgRec *arg0, s32 *arg1) {
     func_80031824((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010E36C);
+extern u32 D_8011B4A8[];
+typedef struct {
+    u16 v[5];
+} StgBaseY5; /* the five base heights of the table D_80100278 (10 bytes, PS1-layout) */
+extern StgBaseY5 D_80100278;
+void func_8010E574(StgRec *arg0);
+
+/* ObjCallR handler (objhdr.h) of the table D_80119078: no result. */
+void func_8010E36C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgBaseY5 sp10;
+    s32 base;
+    s32 sway;
+
+    sp10 = D_80100278;
+    if (arg0->f09 == 0) {
+        func_8010E574(arg0);
+    }
+    PS1_FN(StgFn, D_8011B4A8[arg0->f0C])(arg0);
+    if (arg0->f0C != 0) {
+        if (arg0->f0D != 0) { /* the fields are read in place: caching f0D, f0E or f0F in a local changes 11-28 lines and shrinks the function from 520 to 504 bytes */
+            arg0->pos.y = arg0->pos.y - (s8)arg0->f0E;
+            arg0->pos.z = arg0->pos.z - (s8)arg0->f0F;
+        }
+        base = sp10.v[arg0->f0C];
+        sway = D_800BBCF8[(arg0->f0B + arg0->f0C * 7) & 0x3F] * 0x100 >> 16; /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        goto set_y;
+    }
+    if (arg0->f0D != 0) {
+        arg0->pos.y = arg0->pos.y - (s8)arg0->f0E;
+        arg0->pos.z = arg0->pos.z - (s8)arg0->f0F;
+    } else {
+        base = sp10.v[0];
+        sway = D_800BBCF8[arg0->f0B & 0x3F] * 0x100 >> 16; /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+set_y: /* the shared tail of the two sway arms: the height is the table base plus the sway */
+        base += sway; /* accumulated into base: `pos.y = base + sway` puts the sum in v0 instead of v1 (2 lines) */
+        arg0->pos.y = base;
+    }
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->f0B = arg0->f0B + 1;
+    func_80032488(arg0);
+}
 
 void func_8010E574(StgRec *arg0) {
     arg0->f158 = 0x02000200;
@@ -4087,10 +4130,46 @@ void func_80112D10(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112D10);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112F18);
+void func_80113324(StgRec *);
+extern u8 D_800B5558[];
+void func_8011325C(StgRec *arg0);
+
+void func_80112F18(StgRec *arg0) {
+    *(StgPos *)((u8 *)arg0 + 0xEC) = *(StgPos *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xE4) = *(StgPos *)((u8 *)arg0 + 0xDC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xDC) = *(StgPos *)((u8 *)arg0 + 0xD4); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xD4) = *(StgPos *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0xCC) = arg0->pos; /* PS1-layout */
+    arg0->f1C += (u32)(s32)arg0->f44 << 8;
+    arg0->f20 += (u32)(s32)arg0->f46 << 8;
+    arg0->f24 += (u32)(s32)arg0->f48 << 8;
+    arg0->pos.x = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the upper half of the 16.16 x */
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    arg0->pos.z = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B5558, arg0->f56 & 0xFFF, 0x40);
+    arg0->f44 = (u32)(-rsin(arg0->f56) * 5) >> 1;
+    arg0->f46 = 0;
+    arg0->f48 = (u32)(-rcos(arg0->f56) * 5) >> 1;
+    arg0->f0B -= 1;
+    if (arg0->f0B == 0) {
+        func_8011325C(arg0);
+        func_800318D8((u8 *)arg0);
+        return;
+    }
+    if (arg0->f0B < 0x9D) {
+        arg0->state += 1;
+        if (arg0->state >= 0xA) {
+            arg0->state = 0;
+            func_8001A050(0x14B, &arg0->pos);
+        }
+    }
+    func_80113324(arg0);
+}
 
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
-void func_8011325C(StgRec *arg0);
 
 void func_80113120(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80110964, func_80110DD0, func_80111170 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */

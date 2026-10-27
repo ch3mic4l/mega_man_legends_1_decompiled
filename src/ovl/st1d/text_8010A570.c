@@ -15,7 +15,91 @@
 #include "stgmove.h"
 #include "playerpos.h"
 #include "ovl/st1d_decls.h"
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010A570);
+void func_8010A570(StgRec *arg0) {
+    u8 *s2;
+    u8 *s1;
+    u8 *c;
+    s32 col;
+    u8 r, g, b; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
+    s32 v;
+
+    s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    s1 = (u8 *)arg0 + 0xC4; /* PS1-layout */
+    if (arg0->f03 == 2) {
+        c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
+        r = c[0] & 0x1F; /* PS1-layout */
+        g = c[1] & 0x1F; /* PS1-layout */
+        b = c[2] & 0x1F; /* PS1-layout */
+        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+        c[2]++; /* PS1-layout */
+        col = arg0->f15E | ~0x7FFF;
+        arg0->f15E = col;
+        if ((s8)c[2] >= 0x10) { /* PS1-layout */
+            arg0->f15E = col & 0x7FFF;
+            c[2] = 0x10; /* PS1-layout */
+            if ((s8)c[0] != 0x10) { /* PS1-layout */
+                c[0] += 4; /* PS1-layout */
+                c[1] += 4; /* PS1-layout */
+            }
+        }
+    }
+    switch (arg0->state) {
+    case 0:
+        func_8002FFC4((s16 *)&((StgMove *)arg0)->pos, (s32 *)&((StgMove *)arg0)->fix, (arg0->f56 + 0x800) & 0xFFF, arg0->f44, arg0->f46, 0);
+        arg0->f46 += arg0->f4E;
+        break;
+    case 1:
+        func_8002FFC4((s16 *)&((StgMove *)arg0)->pos, (s32 *)&((StgMove *)arg0)->fix, (u16)arg0->f56 & 0xFFF, arg0->f44, arg0->f46, 0);
+        arg0->f46 += arg0->f4E;
+        break;
+    case 2:
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 0xC;
+            func_800322A8((u8 *)arg0, 0xC, 0);
+            arg0->state = 3;
+        }
+        break;
+    case 3:
+    case 4:
+        if (arg0->fA7 == -1) {
+            if (arg0->f03 == 2 && (s1[6] & 0x10)) { /* PS1-layout */
+                arg0->f09 = 8;
+                arg0->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
+            } else {
+                arg0->fAC = 1;
+                func_800322A8((u8 *)arg0, 1, 0);
+                arg0->f09 = 0;
+                arg0->state = 0;
+            }
+            arg0->f44 = 0x50;
+            arg0->f0F = 0;
+            s2[0x3D] = 0x78; /* PS1-layout */
+            s2[0x3C] = 0; /* PS1-layout */
+            s1[6] = 0; /* PS1-layout */
+            arg0->f395 = 0x20;
+        }
+        if (arg0->state == 4) {
+            arg0->f56 = (u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
+            arg0->f56 &= 0xFFF;
+        }
+        break;
+    }
+    func_80032488((u8 *)arg0);
+    *(s32 *)s1 = func_8004B414((u8 *)arg0); /* PS1-layout: fC4 through the s1 pointer, as the original does */
+    v = func_80048E6C((u8 *)arg0);
+    if ((*(u32 *)(s1 + 4) & 0x300000) == 0x100000 && v == arg0->pos.y) { /* PS1-layout */
+        /* the animation call is written in each arm: a shared one compiles to a different register use */
+        if (arg0->state == 0) {
+            arg0->fAC = 9;
+            func_800322A8((u8 *)arg0, 9, 0);
+        } else {
+            arg0->fAC = 0xB;
+            func_800322A8((u8 *)arg0, 0xB, 0);
+        }
+        arg0->state = 2;
+        s1[6] |= 0x20; /* PS1-layout */
+    }
+}
 
 void func_8010A844(StgRec *arg0) {
     StgFx *fx;
@@ -442,6 +526,14 @@ void func_8010B75C(StgRec *arg0) {
         arg0->f09 = 0;
     }
 }
+
+typedef struct {
+    u8 idx;     /* 0x00 */
+    u8 pad1;
+    StgPos pos; /* 0x02 */
+} StgOfsEnt;
+
+extern StgOfsEnt D_80114D70[8];
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B77C);
 

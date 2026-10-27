@@ -812,6 +812,10 @@ void func_80114DAC(StgRec *arg0) {
     }
 }
 
+void func_800322A8(u8 *, s32, s32);
+
+void func_800322A8(u8 *, s32, s32);
+
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114E60);
 
 extern s32 D_80119E68[];
@@ -877,8 +881,6 @@ void func_801151B8(StgRec *arg0) {
     }
     func_80032488(arg0);
 }
-
-void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 
 void func_8011520C(StgRec *arg0) {
@@ -888,8 +890,6 @@ void func_8011520C(StgRec *arg0) {
     }
     func_80032488(arg0);
 }
-
-void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 
 void func_80115260(StgRec *arg0) {

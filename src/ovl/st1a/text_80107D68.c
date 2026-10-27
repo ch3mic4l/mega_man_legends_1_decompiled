@@ -1870,19 +1870,19 @@ s16 func_8010BE58(StgRec *arg0, s32 arg1) {
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
- * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * (the `<< 4` only adapts the scale of Offset_rotate_y, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
  * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
 u8 func_8010BEA8(StgRec *obj, s32 ahead, s32 margin) {
-    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* matching: u16 (a wider local gives 164 B) */
     s32 dz;
     s32 offset_x;
     s32 offset_z;
 
-    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    Offset_rotate_y(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
     offset_x = ((s16 *)offset)[1];
     offset_z = ((s16 *)offset)[5];
     dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);
@@ -1984,9 +1984,50 @@ void func_8010C254(StgRec *arg0, s16 *arg1) {
     arg0->f0E = (u8) (arg0->f0E + 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C2B0);
+extern u32 D_80131DC8[];
+extern u32 D_80131DFC[];
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010C3CC);
+typedef void StgFnSceneSub(StgRec *, StgRec *, s16 *);
+
+void func_8010C2B0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    u8 temp_a1; /* unsigned copy of fAC (the field is s8, the original loads it with lbu): widening it to u32/s32 changes 1 line */
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    arg0->fAD = arg0->fAC;
+    PS1_FN(StgFnSceneSub, D_80131DC8[arg0->f03])(arg0, (StgRec *)D_800C4C48 /* PS1-layout: the scene record, taken as a StgRec pointer by these handlers */, (s16 *)&arg0->sub);
+    temp_a1 = arg0->fAC; /* read again after the call: caching fAC in the local before it changes 46 lines and grows the function from 284 to 288 bytes */
+    if (temp_a1 != arg0->fAD) {
+        func_800322A8((u8 *)arg0, (s32)temp_a1, (s32)(s16)arg0->sub.flags);
+    } else {
+        func_80032488(arg0);
+    }
+    if (arg0->f00 & 2) {
+        func_8002C8CC((u8 *)arg0, (s32)D_80131DFC[arg0->f03], 0x200, 0);
+    }
+}
+
+extern u32 D_80131DDC[5];
+extern u16 D_80131DF0[];
+
+void func_8010C3CC(StgRec *arg0, s16 *arg1) {
+    arg0->f00 |= 2;
+    arg0->f02 = D_80131DDC[arg0->f03];
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f02 = 0x30;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: a word over f15C and f15E */
+    arg0->f78 = 0; /* store order f78, fAC, fAD kept for the match */
+    arg0->fAC = D_80131DF0[arg0->f03];
+    arg0->fAD = 0xFF;
+    *arg1 = 0;
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 /* Handler of a stage object with a partner record and a sub-record (caller not visible in C): f08 0 runs func_8010C3CC; f08 1 waits until the partner's f09 is 0x11 and its f10 is 1,
  * then turns the object (f56 = 0x400 and 0x28 off its x position, or f56 = 0x800 when f03 is not 0) and advances f09. */

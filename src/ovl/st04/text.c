@@ -2153,21 +2153,21 @@ s16 func_80104A74(StgRec *arg0, s32 arg1) {
     return D_8010C6C0[arg0->f02];
 }
 
-s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (pos) displaced by about `ahead` position units along its heading f56
- * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * (the `<< 4` only adapts the scale of Offset_rotate_y, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player, plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness). */
 u8 func_80104AC4(StgRec *obj, s32 ahead, s32 margin) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* Required for matching: s32 changes 4 lines, u32 changes 5; either shrinks 168 to 164 bytes. */
     s32 dz;
     s32 offset_x;
     s32 offset_z;
 
-    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    Offset_rotate_y(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
     offset_x = ((s16 *)offset)[1];
     offset_z = ((s16 *)offset)[5];
     dx = margin + (obj->pos.x + offset_x - pl->pos.x);

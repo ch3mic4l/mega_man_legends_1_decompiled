@@ -788,7 +788,77 @@ void func_801179D4(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117AD8);
+extern s32 D_80131890[];
+extern s32 D_80131898;
+extern s32 D_801318A0;
+
+void func_80117AD8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 cnt = arg0->f0E;
+    s32 mode = arg0->f0D;
+
+    arg0->f0E = cnt + 1;
+    if ((s8)cnt == D_80131894[mode * 2]) {
+        switch (mode) {
+        case 0:
+            if ((rand() & 3) == 0) {
+                arg0->f0D = 1;
+                func_800322A8((u8 *)arg0, D_80131898, 0);
+                arg0->f0E = 0;
+                break;
+            }
+            if ((rand() & 3) == 0) {
+                arg0->f0D = 4;
+                arg0->f08 = 2;
+                func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+                arg0->f0E = 0;
+                break;
+            }
+            goto call_sound; /* case 0 without a roll shares the sound call at the end of case 3 (the original jumps into it) */
+        case 1:
+            arg0->f0D = 2;
+            func_800322A8((u8 *)arg0, D_801318A0, 0);
+            arg0->f0E = 0;
+            break;
+        case 2:
+            if ((rand() & 1) == 0) {
+                arg0->f0D = 3;
+            }
+            func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+            arg0->f0E = 0;
+            break;
+        case 3:
+            arg0->f0D = 0;
+            func_800322A8((u8 *)arg0, D_80131890[0], 0);
+call_sound:
+            func_8001A050(0x16F, &arg0->pos);
+            arg0->f0E = 0;
+            break;
+        default:
+            arg0->f0E = 0;
+            break;
+        }
+    } else {
+        if ((*(u32 *)((u8 *)arg0 + 0xC) & 0xFFFF00) /* PS1-layout: the bytes f0D, f0E compared as one word */ == 0x80200) {
+            func_8001A050(0x171, &arg0->pos);
+        }
+        func_80032488(arg0);
+    }
+    if (pl->f184 == PS1_A(arg0)) {
+        pl->f184 = 0;
+        arg0->f0D = 0;
+        func_800322A8((u8 *)arg0, D_80131890[0], 0);
+        if (Sce_flag_test(0x640U) != 0) {
+            arg0->f08 = 4;
+            arg0->f0B = 0;
+        } else {
+            arg0->f08 = 3;
+            pl->f00 ^= 2;
+        }
+        arg0->f09 = 0;
+        pl->fBD |= 0x20;
+    }
+}
 
 void func_80117CFC(StgRec *arg0) {
     func_80032488(arg0);
@@ -815,7 +885,60 @@ void func_80117CFC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117DFC);
+extern s32 D_800A3964;
+extern s32 D_800A3988;
+extern u8 D_80138034;
+extern u8 D_80138084;
+extern u8 D_800B526D;
+extern u8 D_800C4C48[];
+extern u8 D_800C4C49;
+
+void func_80117DFC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+    u8 step; /* the byte stays narrow: case 2 stores step + 1 from the early load; s32 changes 17 lines (456 -> 452 B), u32 29 lines (456 -> 436 B) */
+
+    func_80032488(arg0);
+    step = arg0->f09;
+    switch (step) {
+    case 0:
+        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
+        *D_800C4C48 = 1;
+        pl->f00 &= 0xFD;
+        v[0] = arg0->f180[0].vx;
+        v[1] = arg0->f180[0].vy - 0x20;
+        v[2] = arg0->f180[0].vz;
+        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+        Camera_move_start_scene_hold(v, 0x100, 0x400, D_800A396C + 0x40);
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            func_80053A08(0, 0xB);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f09 = step + 1;
+            Camera_move_end_scene_restore();
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            D_800A395A = D_80138084;
+            D_800A395B = D_80138034;
+            D_800A3988 = D_800A3964;
+            D_800B526D &= 0xDF;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+            arg0->f0E = D_80131894[arg0->f0D * 2];
+            D_800C4C49 = 0;
+            *D_800C4C48 = 0;
+        }
+        break;
+    }
+}
 
 void func_8001D854(u8 arg0);
 extern u8 D_80098788;
@@ -849,7 +972,6 @@ void func_80117FC4(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
 
-extern s32 D_80131890[];
 u32 func_80118D74(StgPos *arg0, StgPos *arg1);
 extern s32 D_80138098;
 extern s32 D_801380AC;
@@ -975,10 +1097,6 @@ void func_80118640(StgRec *arg0) {
         func_8001DA8C(0x641U);
     }
 }
-
-extern u8 D_800B526D;
-extern u8 D_800C4C48[];
-extern u8 D_800C4C49;
 
 void func_80118684(StgRec *arg0) {
     if (func_8003A13C() == 0) {
@@ -1601,7 +1719,7 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
     StgRec *o2;
     s32 n = 0;
 
-    func_80030058(vec, arg0->f56, 0x600, 0, 0);
+    Offset_rotate_y(vec, arg0->f56, 0x600, 0, 0);
     func_80030150(vec, (s16 *)&ang);
     o1 = (StgRec *)func_80031518();
     if (o1 != NULL) {
@@ -1609,7 +1727,7 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
         o1->f02 = 1;
         o1->f04 = 0;
         o1->f0F = 0x24;
-        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
+        Offset_rotate_y((s32 *)&off, arg0->f56, 0xC80, 0x1900, 0x480);
         ((StgMove *)o1)->fix = off;
         ((StgMove *)o1)->fix.x += arg0->f1C;
         ((StgMove *)o1)->fix.y += arg0->f20;
@@ -1630,7 +1748,7 @@ void func_8011986C(StgRec *arg0, u16 *arg1) {
         o2->f02 = 1;
         o2->f04 = 0;
         o2->f0F = 0x24;
-        func_80030058((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
+        Offset_rotate_y((s32 *)&off, arg0->f56, 0xC80, 0x1900, -0x480);
         ((StgMove *)o2)->fix = off;
         ((StgMove *)o2)->fix.x += arg0->f1C;
         ((StgMove *)o2)->fix.y += arg0->f20;
@@ -1691,22 +1809,22 @@ void func_80119A90(u8 *rec, u16 *s) {
 void func_80030150(s32 *, s16 *);
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
-/* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): func_80030058 turns the offset (0, 0x300 with bits 0x60,
+/* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
  * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
- * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; func_80030058 narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
+ * function takes the yaw as a word (the asm passes yaw + 0x80 without narrowing it) and halfword offsets (Offset_rotate_y narrows them itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
 void func_80119BE0(u8 *rec, u16 *s) {
     s32 off[4];
     s16 pos[4];
-    s16 lim;
+    s16 lim; /* a halfword: as an s32 the function differs in 7 lines, size 432 -> 428 B (formlint) */
     s32 h;
 
     if (s[0] & 0x60) {
-        func_80030058(off, SW->f56 + 0x80, 0x300, 0, 0);
+        Offset_rotate_y(off, SW->f56 + 0x80, 0x300, 0, 0);
     } else {
-        func_80030058(off, SW->f56, 0x1800, 0, 0);
+        Offset_rotate_y(off, SW->f56, 0x1800, 0, 0);
     }
     off[0] += SW->f1C;
     off[2] += SW->f24;

@@ -103,6 +103,18 @@ void func_8010C41C(StgRec *);
 void func_8010C35C(StgRec *arg0);
 void func_8010C504(StgRec *arg0);
 void func_8010C5B4(StgRec *arg0);
+typedef struct {
+    u8 pad0[4];
+    u16 f4;
+    u16 f6;
+    u16 f8;
+    u8 padA[0x32];
+    s16 f3C;
+} StgGrp14;
+
+s32 func_8010DCCC(StgRec *arg0);
+
+void func_8002FEA4(u8 *, s32, s32, s32);
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CB98);
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
@@ -358,9 +370,113 @@ s32 func_8010DA30(StgRec *arg0, s32 arg1, s32 arg2) {
     return r;
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010DB28);
+void func_8010DB28(StgRec *arg0) {
+    u8 *g = (u8 *)arg0 + 0x328; /* PS1-layout: the group at 0x328; +4 flags, +6 halfword, +0x3E counter */
+    u32 flags;
+    u32 temp;
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010DCCC);
+    flags = arg0->f32C;
+    if (flags & 0x200) {
+        arg0->f32C = flags & 0xFDFF;
+        arg0->f09 = 7;
+        return;
+    }
+    switch (arg0->f09) {
+    case 0:
+        temp = *(u16 *)(g + 4); /* PS1-layout */
+        flags = temp & 0xFFFB;
+        *(u16 *)(g + 4) = flags; /* PS1-layout */
+        if ((temp & 0x100) && *(s16 *)(g + 0x3E) < 3) { /* PS1-layout */
+            *(u16 *)(g + 4) = flags | 4; /* PS1-layout */
+            if ((u32)arg0->f80 > 0x40000) { /* f80 is read here and again in case 4 on purpose: caching it in one local changes 13 lines (formlint) */
+                arg0->f09 = 5;
+            } else if ((*(u16 *)(g + 6) & 0xF) < 0xD) { /* PS1-layout */
+                arg0->f09 = 6;
+            } else {
+                arg0->f09 = 5;
+            }
+        } else {
+            arg0->f09 = 4;
+        }
+        *(u16 *)(g + 4) = *(u16 *)(g + 4) & 0xFEFF; /* PS1-layout */
+        return;
+    case 1:
+        arg0->f09 = 2;
+        return;
+    case 2:
+        *(u16 *)(g + 4) = *(u16 *)(g + 4) | 0x80; /* PS1-layout */
+        arg0->f09 = 4;
+        return;
+    case 3:
+        arg0->f09 = 1;
+        return;
+    case 4:
+        flags = *(u16 *)(g + 4); /* PS1-layout */
+        if (flags & 0x80) {
+            if (*(s16 *)(g + 0x3E) < 3) { /* PS1-layout */
+                *(u16 *)(g + 4) = flags | 4; /* PS1-layout */
+                if ((u32)arg0->f80 > 0x40000) {
+                    arg0->f09 = 5;
+                } else if ((*(u16 *)(g + 6) & 0xF) < 0xD) { /* PS1-layout */
+                    arg0->f09 = 6;
+                } else {
+                    arg0->f09 = 5;
+                }
+            } else {
+                goto clear_counter; /* the counter is cleared with or without the flag: a shared tail */
+            }
+        } else {
+clear_counter:
+            *(u16 *)(g + 0x3E) = 0; /* PS1-layout */
+            arg0->f09 = 3;
+        }
+        *(u16 *)(g + 4) = *(u16 *)(g + 4) & 0xFF7F; /* PS1-layout */
+        return;
+    case 5:
+    case 6:
+        *(u16 *)(g + 0x3E) = *(u16 *)(g + 0x3E) + 1; /* PS1-layout */
+        /* fallthrough */
+    case 7:
+        arg0->f09 = 0;
+        /* fallthrough */
+    default:
+        return;
+    }
+}
+
+s32 func_80048EA4(u8 *, s32 *, s32, u32);
+
+s32 func_8010DCCC(StgRec *arg0) {
+    StgPos p = arg0->pos;
+    s32 ret = 0;
+    /* narrow u16 local: a u32/s32 local changes 17 differing lines and shrinks the function from 260 to 252 bytes */
+    u16 t;
+    /* narrow s16 local: s32 changes 15 lines and shrinks the function from 260 to 256 bytes */
+    s16 x;
+    /* narrow s16 local: s32 changes 4 lines and shrinks the function from 260 to 252 bytes */
+    s16 h;
+
+    if ((u16)(arg0->f56 - 0x400) >= 0x800) {
+        p.z = p.z - 0x100;
+    } else {
+        p.z = p.z + 0x100;
+    }
+    h = func_80048EA4((u8 *)&p, NULL, 0, arg0->f01);
+    /* (s16) kept: without it 6 lines change and the function shrinks from 260 to 248 bytes (the original truncates both heights) */
+    if (h != (s16)func_80048EA4((u8 *)&arg0->pos, NULL, 0, arg0->f01)) {
+        ret = 1;
+    }
+    x = arg0->pos.x;
+    if (x < -0x200) {
+        t = x + 0x1100;
+    } else {
+        t = x - 0x100;
+    }
+    if (t > 0xC00) {
+        ret = 1;
+    }
+    return ret;
+}
 
 extern u32 D_80098844;
 
@@ -878,7 +994,36 @@ void func_8010ED0C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010EE98);
+extern s8 D_80115DFC[6];
+extern s16 D_80115E04[6];
+
+void func_8010EE98(StgRec *arg0) {
+    u8 *rec = (u8 *)arg0 + 0x4E0; /* PS1-layout: the six 8-byte entries from +0x4E0 (positions at +0xC, near-object records at +0x3C), the words at +0x6C */
+    u8 *p;
+    u32 i;
+    s32 idx;
+
+    if (*(u32 *)((u8 *)arg0 + 0x560) /* PS1-layout */ == 0) {
+        D_80115E04[5] = 0x48;
+    } else {
+        D_80115E04[5] = 0xC0;
+    }
+    i = 0;
+    do {
+        p = rec + i * 8;
+        *(u32 *)(p + 0x3C) /* PS1-layout */ = 0;
+        idx = D_80115DFC[i];
+        *(StgPos *)(p + 0xC) /* PS1-layout */ = *(StgPos *)&arg0->f180[idx];
+        /* PS1-layout: rec + 0xC (position), rec + 0x3C (near-object record) and the word table at rec + 0x6C, as in the declaration of rec */
+        if (i == 0) { /* entry 0 is its own arm (offsets folded, last argument 0), kept for the match */
+            func_800341BC(rec + 0xC, D_80115E04[0], 0, 0x8000, arg0->f01, rec + 0x3C, *(u32 *)(rec + 0x6C) | 0x04080000, 0, 0);
+        } else {
+            /* PS1-layout: entry i's position (rec + 0xC + i * 8), near-object record (rec + 0x3C + i * 8) and word (rec + 0x6C + i * 4) */
+            func_800341BC(rec + (i * 8 + 0xC), D_80115E04[i], 0, 0x8000, arg0->f01, rec + (i * 8 + 0x3C), ((u32 *)(rec + 0x6C))[i] | 0x04080000, 0, 0x80);
+        }
+        i += 1;
+    } while (i < 6U);
+}
 
 void func_8010EFF8(StgRec *arg0) {
     u32 *flags = (u32 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
@@ -1066,8 +1211,6 @@ void func_8010F5E8(StgRec *arg0) {
         arg0->state += 1;
     }
 }
-
-void func_8002FEA4(u8 *, s32, s32, s32);
 
 void func_8010F660(StgRec *arg0) {
     func_8010F9AC(arg0);

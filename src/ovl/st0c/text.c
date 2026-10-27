@@ -25,7 +25,241 @@ void func_8010012C(StgRec *arg0) {
     PS1_FN(StgFn, D_8010BE80[arg0->f04])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80100168);
+void func_8001F158(void);
+void func_8001E6C0(s32, s32, s32);
+u8 *func_80031418(void);
+void func_80039820(void);
+void func_8003A264(void);
+extern u8 D_800A395C;
+extern u16 D_800C0F96;
+extern u32 D_800BC7F0;
+extern u32 D_801129A0;
+extern u8 D_8010BF2C[];
+extern u8 D_8010BF78[];
+extern u8 D_8010C078[];
+extern u8 D_8010C088[];
+
+/* One entry (0x14 bytes) of the tables that set up the four objects func_80100168 makes at each of its two spawn loops. */
+typedef struct {
+    u8 f00;
+    u8 pad01;
+    u8 f02;
+    u8 f03;
+    u8 f04;
+    u8 f05;
+    u8 pad06;
+    u8 f07;
+    u8 f08;
+    u8 f09;
+    u8 f0A;
+    u8 f0B;
+    u16 f0C;
+    u16 f0E;
+    u16 f10;
+    u8 pad12[2];
+} StgSpawnInit;
+PS1_LAYOUT(StgSpawnInit, 0x14);
+extern StgSpawnInit D_8010BE8C[4];
+extern StgSpawnInit D_8010BEDC[4];
+
+void func_80100168(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj;
+    StgRec *c;
+    u32 *slot;
+    s8 i; /* s8: the asm sign-extends the counter with an sll/sra 0x18 pair before indexing (an s32 would shrink 1940 -> 1912 B) */
+
+    switch (arg0->f05) {
+    case 0:
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_8010BF2C);
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010C078);
+        *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        if (func_80042238((u8 *)pl) != 0) {
+            i = 3;
+            obj = (StgRec *)func_80031518();
+            slot = (u32 *)((u8 *)obj + 0xCC); /* PS1-layout */
+            D_801129A0 = PS1_A(obj);
+            obj->f00 = 1;
+            obj->f02 = 0x11;
+            obj->f03 = 0;
+            obj->f04 = 0;
+            obj->f05 = 0;
+            obj->pos.x = -0x1AFF;
+            obj->pos.y = -1;
+            obj->pos.z = 0x21DF;
+            obj->f0C = 1;
+            obj->f0D = 0;
+            obj->f0E = 0;
+            obj->f0F = 0;
+            obj->f1C = (u32)(s32)obj->pos.x << 16;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+            obj->f24 = (u32)(s32)obj->pos.z << 16;
+            do {
+                c = (StgRec *)func_80031418();
+                if (c != 0) {
+                    c->f00 = D_8010BEDC[i].f00;
+                    c->f02 = D_8010BEDC[i].f02;
+                    c->f03 = D_8010BEDC[i].f03;
+                    c->f04 = D_8010BEDC[i].f04;
+                    c->f05 = D_8010BEDC[i].f05;
+                    c->f56 = D_8010BEDC[i].f07 * 0x10;
+                    c->f0C = D_8010BEDC[i].f08;
+                    c->f0D = D_8010BEDC[i].f09;
+                    c->f0E = D_8010BEDC[i].f0A;
+                    c->f0F = D_8010BEDC[i].f0B;
+                    c->pos.x = D_8010BEDC[i].f0C;
+                    c->pos.y = D_8010BEDC[i].f0E;
+                    c->pos.z = D_8010BEDC[i].f10;
+                    c->f1C = (u32)(s32)c->pos.x << 16;
+                    c->f20 = (u32)(s32)c->pos.y << 16;
+                    c->f24 = (u32)(s32)c->pos.z << 16;
+                    *slot = PS1_A(c);
+                }
+                i = i - 1;
+                slot++;
+            } while (i >= 0);
+            i = 3;
+            do {
+                c = (StgRec *)func_80031418();
+                if (c != 0) {
+                    c->f00 = D_8010BE8C[i].f00;
+                    c->f02 = D_8010BE8C[i].f02;
+                    c->f03 = D_8010BE8C[i].f03;
+                    c->f04 = D_8010BE8C[i].f04;
+                    c->f05 = D_8010BE8C[i].f05;
+                    c->f56 = D_8010BE8C[i].f07 * 0x10;
+                    c->f0C = D_8010BE8C[i].f08;
+                    c->f0D = D_8010BE8C[i].f09;
+                    c->f0E = D_8010BE8C[i].f0A;
+                    c->f0F = D_8010BE8C[i].f0B;
+                    c->pos.x = D_8010BE8C[i].f0C;
+                    c->pos.y = D_8010BE8C[i].f0E;
+                    c->pos.z = D_8010BE8C[i].f10;
+                    c->f1C = (u32)(s32)c->pos.x << 16;
+                    c->f20 = (u32)(s32)c->pos.y << 16;
+                    c->f24 = (u32)(s32)c->pos.z << 16;
+                }
+                i = i - 1;
+            } while (i >= 0);
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 1:
+        func_8002EE90(8, 1);
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 6);
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000)) {
+            D_800A395C = 1;
+            func_80039820();
+            func_80053A08(0, 9);
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (!(D_80098A58 & 0xFF)) {
+                arg0->f05 = arg0->f05 + 1;
+                pl->kind = 3;
+                pl->f09 = 1;
+                pl->savedPos.x = pl->pos.x;
+                pl->fBD = pl->fBD | 0x10;
+                pl->savedPos.y = pl->pos.y;
+                pl->savedRot.x = 0;
+                pl->savedRot.y = 0;
+                pl->savedRot.z = 0;
+                pl->f448 = 0;
+                pl->savedPos.z = pl->pos.z; /* pos.z is loaded here as in the original; caching it in a local changes 14 lines */
+                pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
+                pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
+                pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+            } else {
+                arg0->f05 = 0;
+                arg0->f04 = arg0->f04 + 1;
+            }
+        }
+        break;
+    case 5:
+        arg0->f05 = arg0->f05 + 1;
+        pl->f09 = pl->f09 + 1;
+        break;
+    case 6:
+        pl->fBD = pl->fBD | 0x20;
+        D_800C0F96 = pl->f124;
+        arg0->f05 = arg0->f05 + 1;
+        break;
+    case 7:
+        if (pl->pos.z < 0x1C20) {
+            D_800C0F96 = 0;
+            PS1_P(StgRec, D_801129A0)->f00 |= 6;
+            func_8001E6C0(0, 0, 0);
+            D_800BC7F0 = PS1_A(D_8010BF78);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8010C088);
+            *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+            arg0->f06 = 0xF0;
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 8:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, 0xA);
+            arg0->f05 = arg0->f05 + 1;
+            pl->savedPos.x = -0x188C;
+            pl->pos.x = -0x188C;
+            pl->pos.y = -1;
+            pl->savedPos.y = -1;
+            pl->pos.z = 0x18C0;
+            pl->savedPos.z = 0x18C0;
+            pl->savedRot.x = 0x400;
+            pl->savedRot.y = 0;
+            pl->savedRot.z = 0;
+            pl->savedFix.x = pl->fix.x = (u32)(s32)pl->savedPos.x << 16;
+            pl->savedFix.y = pl->fix.y = (u32)(s32)pl->savedPos.y << 16;
+            pl->savedFix.z = pl->fix.z = (u32)(s32)pl->savedPos.z << 16;
+        }
+        break;
+    case 9:
+        if (!(D_80098A58 & 0x08000000)) {
+            PS1_P(StgRec, D_801129A0)->f0C = 0;
+            func_8001A050(0x17B, &PS1_P(StgRec, D_801129A0)->pos);
+            arg0->f05 = arg0->f05 + 1;
+            func_8001F158();
+        }
+        break;
+    case 10:
+        if (arg0->f06 == 0) {
+            arg0->f05 = arg0->f05 + 1;
+        } else {
+            arg0->f06 = arg0->f06 - 1;
+        }
+        break;
+    case 11:
+        func_8001A050(0x17D, &PS1_P(StgRec, D_801129A0)->pos);
+        func_80042314(D_800B51B0); /* the address is formed again here, not taken from pl: passing pl adds a move and shrinks nothing (the original reloads it) */
+        func_8002EE90(8, 2);
+        D_800A395C = 1;
+        func_8003A264();
+        arg0->f00 = 0;
+        break;
+    }
+    func_8001EC0C();
+    func_8001F070();
+    if (func_8001DE84() != 0 && arg0->f05 >= 2) {
+        func_8001A050(0x188, &PS1_P(StgRec, D_801129A0)->pos);
+        func_80053AA4(0);
+        D_800A395C = 1;
+        func_80039820();
+        arg0->f04 = 2;
+        arg0->f05 = 0;
+    }
+}
 
 /* Step handler of a scripted camera scene: step 0 starts the sound with id 0xA (func_80017C30), step 1 sets the camera words (D_800C3560.., mode D_800C356C = 1) and the two bytes D_800C1B89/D_800C1B8A;
  * once the camera has reached mode 2 and D_80098A72 is clear it moves on to mode 3, clears the record's flag byte and calls func_80042314 on the player. Steps pause while a message window is up (D_80098A58 bit 27). */
@@ -495,12 +729,10 @@ void func_801017A0(StgHdlRec *h) {
     }
 }
 
-void func_8001E6C0(s32, s32, s32);
 extern u8 D_8010CC00[10 * 0x14];
 extern u8 D_8010CC3C[];
 extern u8 D_8010CD3C[];
 extern u8 D_8010CE4C[];
-extern u32 D_800BC7F0;
 
 void func_8010189C(StgHdlRec *arg0) {
     PL_WORK *pl;
@@ -2207,18 +2439,18 @@ s16 func_801055D0(StgRec *arg0, s32 arg1) {
 }
 
 /* Whether the player is within a box in front of the object (the same function as st05's Stg_player_in_front_box): the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead`
- * position units along its heading f56 (the `<< 4` adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here
+ * position units along its heading f56 (the `<< 4` adapts the scale of Offset_rotate_y, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here
  * are the upper halves of its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin`
  * (unsigned halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness). */
 u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
-    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* matching: u16 (a wider local gives 164 B) */
     s32 dz;
     s32 offset_x;
     s32 offset_z;
 
-    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    Offset_rotate_y(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
     offset_x = ((s16 *)offset)[1];
     offset_z = ((s16 *)offset)[5];
     dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);

@@ -815,6 +815,7 @@ void func_8010B9DC(StgRec *arg0) {
         arg0->f20 = (u32)(s32)arg0->pos.y << 0x10;
         hit = func_8004B414((u8 *)arg0);
         arg0->f46 += arg0->f4E;
+        /* NEEDED: caching `sub->ground` in a local gives 9 differing lines (formlint). */
         if ((hit & 0x1000) || y >= sub->ground) {
             ground = sub->ground; /* kept as a reread: a cached local changes 9 lines */
             arg0->pos.y = ground;
@@ -852,7 +853,80 @@ void func_8010B9DC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010BBF4);
+/* A state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1, 1 into 2): phase 0 sets the animation 0x12, the group's +0x4 = 9 and +0x8 = 0,
+ * clears group flag 4 and takes the ground height func_80048E6C into +0x3E. Phase 1 counts +0x4 down, sets +0x46 = 4 - counter and moves the record (func_8002FEA4) until the counter
+ * goes negative or func_8004B414 reports 0x2000; then phase 2 (animation 0x11, +0x46 = +0x4E = 0x100). Phase 2 moves the record by +0x46, adds +0x4E to it and, on a hit (0x1000) or
+ * once the height +0x16 reaches +0x3E, puts the record on +0x3E: with +0x6E not positive it copies the height to +0x182, sets group flags 5 and plays sound 0xD3; else phase 3
+ * (animation 0x10, counter 0x11). Phases 3 and 4 count +0x4 down; at negative phase 3 goes to 4 (animation 0x13, counter 0x13) and phase 4 sets group flags 5. */
+void func_8010BBF4(StgRec *arg0) {
+    u8 *g = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+    s16 count; /* needed narrow: s32 changes 8 lines of the asm and shrinks the function from 508 to 504 B (formlint) */
+    s16 turn; /* needed narrow: s32 changes 8 lines of the asm (formlint) */
+    s16 y; /* needed narrow: s32 changes 8 lines of the asm and shrinks the function from 508 to 496 B (formlint) */
+    u32 top;
+    s32 hit;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x12;
+        *(u16 *)(g + 4) = 9; /* PS1-layout */
+        *(u16 *)(g + 8) = 0; /* PS1-layout */
+        *(u16 *)g &= 0xFFFB;
+        *(u16 *)(g + 0x3E) = func_80048E6C((u8 *)arg0); /* PS1-layout */
+    case 1:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if (count >= 0) {
+            turn = 4 - count;
+            arg0->f46 = turn;
+            func_8002FEA4((u8 *)arg0, 0, (u32)(s32)turn << 7, 0);
+            if (!(func_8004B414((u8 *)arg0) & 0x2000)) {
+                break;
+            }
+        }
+        arg0->state = 2;
+        arg0->fAC = 0x11;
+        arg0->f46 = 0x100;
+        arg0->f4E = 0x100;
+    case 2:
+        func_8002FEA4((u8 *)arg0, 0, arg0->f46, 0);
+        hit = func_8004B414((u8 *)arg0) & 0x1000;
+        arg0->f46 += arg0->f4E;
+        if (hit || arg0->pos.y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
+            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+            arg0->pos.y = top;
+            arg0->f20 = (u32)top << 16;
+            if (arg0->f6E <= 0) {
+                arg0->f180[0].vy = arg0->pos.y;
+                *(u16 *)g |= 5;
+                func_8001A050(0xD3, &arg0->pos);
+                break;
+            }
+            arg0->state = 3;
+            arg0->fAC = 0x10;
+            *(u16 *)(g + 4) = 0x11; /* PS1-layout */
+        } else {
+            break;
+        }
+    case 3:
+        y = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = y; /* PS1-layout */
+        if (y >= 0) {
+            break;
+        }
+        arg0->state = 4;
+        arg0->fAC = 0x13;
+        *(u16 *)(g + 4) = 0x13; /* PS1-layout */
+    case 4:
+        y = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = y; /* PS1-layout */
+        if (y < 0) {
+            *(u16 *)g |= 5;
+        }
+        break;
+    }
+}
 
 /* A turning state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 4, +0x66 = func_80031BEC's turn toward the
  * player's position (limit 0x800) / 16, the counter +0x4E4 = 0x10 and +0x4E8 = 0. Phase 1 counts the counter down (group flag 1 at or below 0), turns +0x56 by +0x66 and plays the

@@ -14,7 +14,258 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010E4C4);
+extern u8 D_800C1B76;
+extern u8 D_800C1B77;
+extern s32 D_800987E0;
+extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
+s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
+s32 func_8004327C(s32 cost);
+void func_8005C224(s32 value);
+
+void func_8010E4C4(StgRec *arg0) {
+    u32 sel;
+    s32 amt;
+    s32 tmp; /* the counter goes through a local: a plain `counter += amt` puts the pointer and the value in swapped registers (15 lines differ) */
+
+    switch (arg0->f09) {
+    case 0:
+        if ((s32)D_80098A58 >= 0) {
+            sel = D_80098A58 & 0xFF; /* the mask is needed: without it 68 lines differ and the function shrinks from 1472 to 1468 bytes */
+            if (sel == 1) {
+                func_80053A08(0, 0x63);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                arg0->f09 = 0xFF;
+            } else if (sel == 0) {
+                if (func_8004327C(-1) == -1) {
+                    func_80053A08(0, 0x68);
+                    arg0->f0E = 8;
+                    arg0->f0D = 1;
+                    arg0->f09 = 0xFF;
+                } else {
+                    func_80053A08(0, 0x58);
+                    arg0->f0E = 8;
+                    arg0->f0D = 1;
+                    arg0->f09 = 1;
+                }
+            } else if (sel == 2) {
+                func_8005C224(0x5DC);
+                func_80053A08(0, 0x67);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                arg0->f09 = 9;
+            }
+        }
+        break;
+    case 1:
+        if ((s32)D_80098A58 >= 0) {
+            switch (D_80098A58 & 0xFF) {
+            case 0:
+                func_8005C224(0x1F4 - D_800C1B38[0]);
+                break;
+            case 1:
+                func_8005C224(0xC8 - D_800C1B3C[0]);
+                break;
+            case 2:
+                func_8005C224(0xFA - D_800C1B40[0]);
+                break;
+            case 3:
+                func_8005C224(0xC8 - D_800C1B44[0]);
+                break;
+            case 4:
+                func_8005C224(D_800C1B77 * 0xB4 - D_800C1B4C[0]);
+                break;
+            case 5:
+                func_8005C224(D_800C1B76 * 0x96 - D_800C1B48[0]);
+                break;
+            case 6:
+                arg0->f09 = 0xFF;
+                return;
+            }
+            func_80053A08(0, (u8)D_80098A58 + 0x6C);
+            arg0->f0E = 8;
+            arg0->f0D = 1;
+            arg0->f09 += 1 + D_80098A58;
+        }
+        break;
+    case 2:
+        if ((s32)D_80098A58 >= 0) {
+            amt = D_800987E0;
+            if (amt != 0) {
+                tmp = D_800C1B38[0];
+                tmp += amt;
+                D_800C1B38[0] = tmp;
+                Game_zenny_add(-amt, 0, 1);
+                func_80053A08(0, 0x73);
+            }
+            arg0->f09 = 0xFF;
+            arg0->f0E = 8;
+            arg0->f0D = 1;
+        }
+        break;
+    case 3:
+        if ((s32)D_80098A58 >= 0) {
+            amt = D_800987E0;
+            if (amt != 0) {
+                tmp = D_800C1B3C[0];
+                tmp += amt;
+                D_800C1B3C[0] = tmp;
+                Game_zenny_add(-amt, 0, 1);
+                func_80053A08(0, 0x73);
+            }
+            arg0->f09 = 0xFF;
+            arg0->f0E = 8;
+            arg0->f0D = 1;
+        }
+        break;
+    case 4:
+        if ((s32)D_80098A58 >= 0) {
+            amt = D_800987E0;
+            if (amt != 0) {
+                tmp = D_800C1B40[0];
+                tmp += amt;
+                D_800C1B40[0] = tmp;
+                Game_zenny_add(-amt, 0, 1);
+                func_80053A08(0, 0x73);
+            }
+            arg0->f09 = 0xFF;
+            arg0->f0E = 8;
+            arg0->f0D = 1;
+        }
+        break;
+    case 5:
+        if ((s32)D_80098A58 >= 0) {
+            amt = D_800987E0;
+            if (amt != 0) {
+                tmp = D_800C1B44[0];
+                tmp += amt;
+                D_800C1B44[0] = tmp;
+                Game_zenny_add(-amt, 0, 1);
+                func_80053A08(0, 0x73);
+            }
+            arg0->f09 = 0xFF;
+            arg0->f0E = 8;
+            arg0->f0D = 1;
+        }
+        break;
+    case 6:
+        if ((s32)D_80098A58 >= 0) {
+            amt = D_800987E0;
+            if (amt != 0) {
+                tmp = D_800C1B4C[0];
+                tmp += amt;
+                D_800C1B4C[0] = tmp;
+                Game_zenny_add(-amt, 0, 1);
+                func_80053A08(0, 0x73);
+            }
+            arg0->f09 = 0xFF;
+            arg0->f0E = 8;
+            arg0->f0D = 1;
+        }
+        break;
+    case 7:
+        if ((s32)D_80098A58 >= 0) {
+            amt = D_800987E0;
+            if (amt != 0) {
+                tmp = D_800C1B48[0];
+                tmp += amt;
+                D_800C1B48[0] = tmp;
+                Game_zenny_add(-amt, 0, 1);
+                func_80053A08(0, 0x73);
+            }
+            arg0->f09 = 0xFF;
+            arg0->f0E = 8;
+            arg0->f0D = 1;
+        }
+        break;
+    case 8:
+        if ((s32)D_80098A58 >= 0) {
+            switch (D_80098A58 & 0xFF) {
+            case 0:
+                func_80053A08(0, 0x62);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                arg0->f09 = 0xFF;
+                break;
+            case 1:
+                func_80053A08(0, 0x63);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                arg0->f09 = 0xFF;
+                break;
+            case 2:
+                func_8005C224(0x5DC);
+                func_80053A08(0, 0x67);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                arg0->f09 = 9;
+                break;
+            }
+        }
+        break;
+    case 9:
+        if ((s32)D_80098A58 >= 0) {
+            if (D_80098A58 & 0xFF) {
+                func_80053A08(0, 0x6A);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                arg0->f09 = 0xFF;
+            } else if (func_8004327C(-0x5DC) == -1) {
+                func_80053A08(0, 0x68);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                arg0->f09 = 0xFF;
+            } else {
+                func_80053A08(0, 0x69);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                Game_zenny_add(-0x5DC, 0, 1);
+                func_8001DA8C(0x233);
+                arg0->f09 = 0xFF;
+            }
+        }
+        break;
+    case 10:
+        if ((s32)D_80098A58 >= 0) {
+            switch (D_80098A58 & 0xFF) {
+            case 0:
+                if (func_8004327C(-1) == -1) {
+                    func_80053A08(0, 0x68);
+                    arg0->f0E = 8;
+                    arg0->f0D = 1;
+                    arg0->f09 = 0xFF;
+                } else {
+                    func_80053A08(0, 0x58);
+                    arg0->f0E = 8;
+                    arg0->f0D = 1;
+                    arg0->f09 = 1;
+                }
+                break;
+            case 1:
+                func_80053A08(0, 0x57);
+                arg0->f0E = 8;
+                arg0->f0D = 1;
+                arg0->f09 = 0xFF;
+                break;
+            }
+        }
+        break;
+    case 0xFF:
+        if ((s32)D_80098A58 >= 0) {
+            Camera_move_end_scene_restore();
+            arg0->f0E = 1;
+            arg0->f0D = 1;
+            arg0->f08 = arg0->f08 + 1;
+        }
+        break;
+    }
+    if (arg0->f0D == 0) {
+        func_80032488(arg0);
+        return;
+    }
+    func_800322A8((u8 *)arg0, (s8)arg0->f0E, 0);
+    arg0->f0D = 0;
+}
 
 /* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
  * func_800322A8(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, func_8001DCD0 with 0x23D
@@ -44,9 +295,6 @@ void func_8010EA84(StgRec *r) {
 }
 
 s32 func_8003B2D4(s32 arg0, s32 arg1);
-extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
-extern u8 D_800C1B76;
-extern u8 D_800C1B77;
 
 /* Returns 1 when any of six checks fails, else 0. Each check that fails calls func_8001DA8C with its id: func_8003B2D4(6, 0x205)
  * != 3 and D_800C1B38[0] != 0x1F4 (0x23D); func_8003B2D4(6, 0xFC) != 3 and D_800C1B3C[0] != 0xC8 (0x23E);

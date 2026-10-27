@@ -543,6 +543,14 @@ void func_80114B8C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80118C48[arg0->f08])(arg0);
 }
+u8 *func_80031498(void);
+/* one table of three (x, z) halfword pairs at D_80118C54, which the original reaches by two symbols: x through D_80118C54, z through D_80118C56 (= D_80118C54 + 2) */
+extern u16 D_80118C54[6];
+extern u16 D_80118C56[5];
+extern u32 D_80118D50[3];
+extern u32 D_80118D54;
+extern u32 D_80118D58;
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114BC8);
 
@@ -551,16 +559,45 @@ extern u32 D_80118C60[];
 void func_80114CF0(StgRec *arg0) {
     PS1_FN(StgFn, D_80118C60[arg0->f09])(arg0);
 }
+void func_8005D4D4(void);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114D2C);
+extern u8 D_80098788;
+
+void func_80114D2C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* NEEDED: widening `px` from s16 to s32 gives 1 differing line (formlint). */
+    s16 px;
+    /* NEEDED: widening `pz` from s16 to s32 gives 1 differing line (formlint). */
+    s16 pz;
+
+    if (((u16)pl->pos.y > 0xFFD7U) && !(pl->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
+        func_8001A008(0x32, 0, 0);
+        func_8001DA8C(0x64BU);
+        func_8005D4D4();
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->fBD |= 0x10;
+        px = pl->pos.x;
+        pl->savedPos.x = px;
+        pl->savedPos.y = pl->pos.y;
+        pz = pl->pos.z;
+        pl->savedPos.z = pz;
+        pl->savedFix.x = (u32)(u16)px << 0x10;
+        pl->savedFix.y = (u32)(u16)pl->pos.y << 0x10;
+        pl->savedFix.z = (u32)(u16)pz << 0x10;
+        pl->f448 = 0;
+        pl->savedRot.x = pl->rot.x;
+        pl->savedRot.y = pl->rot.y;
+        pl->savedRot.z = pl->rot.z;
+        func_80053A08(0, 0x14);
+        arg0->f09++;
+    }
+}
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern s32 D_80118C74;
 extern s32 D_80118C78;
 extern s32 D_80118C7C;
-extern u32 D_80118D50[3];
-extern u32 D_80118D54;
-extern u32 D_80118D58;
 
 void func_80114E98(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
@@ -575,11 +612,8 @@ void func_80114E98(StgRec *arg0) {
         arg0->f09++;
     }
 }
-
-extern u8 D_80098788;
 void func_8001D854(u8 arg0);
 void func_8005D4E8(void);
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 void func_8005D7C0(void);
 
 void func_80114F98(StgRec *arg0) {

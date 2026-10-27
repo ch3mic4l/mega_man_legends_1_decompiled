@@ -2326,12 +2326,74 @@ void func_80104B2C(StgFx *h) {
     PS1_FN(StgFn, D_80117664[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80104B68);
+/* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */
+typedef struct {
+    u8 kind;         /* 0x00 */
+    u8 f01;          /* 0x01 */
+    u8 pad2[6];
+    u8 f08;          /* 0x08 */
+    u8 f09;          /* 0x09 */
+    u8 f0A;          /* 0x0A */
+    u8 f0B;          /* 0x0B */
+    u8 pad0C;
+    s8 f0D;          /* 0x0D */
+    u8 pad0E[6];
+    u32 f14;         /* 0x14 */
+    u32 f18;         /* 0x18 */
+    u16 f1C;         /* 0x1C */
+    u16 f1E;         /* 0x1E */
+    u16 f20;         /* 0x20 */
+    u8 f22;          /* 0x22 */
+    u8 f23;          /* 0x23 */
+    u16 f24;         /* 0x24 */
+    u8 pad26[6];
+    u16 f2C;         /* 0x2C */
+    s16 f2E;         /* 0x2E */
+    u32 f30;         /* 0x30 */
+    u32 f34;         /* 0x34 */
+    u16 f38;         /* 0x38 */
+    u16 f3A;         /* 0x3A */
+    u16 f3C;         /* 0x3C */
+    u8 pad3E[2];
+    u8 f40;          /* 0x40 */
+    u8 f41;          /* 0x41 */
+    s16 f42;         /* 0x42 */
+    u8 pad44[4];
+} StgFxSparkInit;
+extern u8 D_80117644[0x10];
+extern u8 D_80117645[];
+
+void func_80104B68(StgRec *h) {
+    StgFxSparkInit *arg0 = (StgFxSparkInit *)h;
+    u32 shade;
+
+    arg0->f08 = 1;
+    arg0->f40 = 0x80;
+    arg0->f2E = 0x24;
+    arg0->f09 = 0;
+    arg0->f0A = 0;
+    arg0->f0B = 0;
+    arg0->f2C = 0;
+    arg0->kind = arg0->kind | 2;
+    arg0->f42 = arg0->f0D;
+    arg0->f41 = rand() & 3;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    arg0->f38 = arg0->f1C;
+    arg0->f3A = arg0->f1E;
+    arg0->f3C = arg0->f20;
+    shade = arg0->f40;
+    arg0->f14 = 0x3D08002E;
+    arg0->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+    /* f41 is read again for f23 (not cached in a local): caching it changes 8 lines and shrinks the function from 308 to 300 bytes */
+    arg0->f22 = D_80117644[arg0->f41 * 2];
+    arg0->f23 = D_80117645[arg0->f41 * 2];
+    arg0->f24 = 0x20;
+    func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
+}
 
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
-extern u8 D_80117644[0x10];
-extern u8 D_80117645[];
 extern s32 D_80117654[3];
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */

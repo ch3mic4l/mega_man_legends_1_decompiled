@@ -614,6 +614,12 @@ void func_80106BEC(StgRec *arg0) {
     }
 }
 
+extern u16 D_8010CA7C[];
+extern u16 D_8010CA7E[];
+extern u16 D_8010CA80[];
+extern u16 D_8010CA82[];
+
+
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
@@ -755,10 +761,6 @@ void func_80106F90(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
 
-extern u16 D_8010CA7C[];
-extern u16 D_8010CA7E[];
-extern u16 D_8010CA80[];
-extern u16 D_8010CA82[];
 
 /* State 0: target f37C/f37E/f380 comes from D_8010CA7C/7E/80/82 when f03 == 0, else pos.x and pos.z - 0x100; turn magnitude by func_80031BEC, f64 = |turn| >> 3, f4 = 8.
  * State 1: count f4 down, sub flags |= 1 at <= 0; turn f56 by func_80031BEC toward the target at +0x34 of the group. */

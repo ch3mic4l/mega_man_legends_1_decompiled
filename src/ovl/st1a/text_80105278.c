@@ -712,9 +712,101 @@ void func_80106B50(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106BC8);
+void func_80106BC8(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgMove *target;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80106E1C);
+    switch (obj->f10) {
+    case 0:
+        /* the stores keep the original's order (the match needs it): savedPos.y, .z, savedFix.y, savedPos.x, savedFix.x, .z */
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedPos.y = -0xC1;
+        pl->savedPos.z = 0x640;
+        pl->savedFix.y = -0xC10000;
+        pl->savedPos.x = 0;
+        pl->savedFix.x = 0;
+        pl->savedFix.z = 0x06400000;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0;
+        pl->savedRot.z = 0;
+        pl->f00 |= 2;
+        pl->fBD |= 0x10;
+        obj->f06 = 0;
+        break;
+    case 0xB:
+        pl->f448 = 0x8D;
+        break;
+    case 0x14:
+        func_80106FBC(0x14);
+        func_80106FF4(0x12);
+        break;
+    case 0x1E:
+        func_80106FBC(0xA);
+        func_80106FF4(0xA);
+        break;
+    case 0x3E:
+        pl->f448 = 0x8E;
+        break;
+    case 0x50:
+        func_80106FBC(0x15);
+        break;
+    case 0x8C:
+        func_80106FBC(0x15);
+        func_80106FF4(0x13);
+        break;
+    case 0x98:
+        func_80106FF4(0xA);
+        break;
+    case 0xA4:
+        func_80106FBC(0xB);
+        pl->f448 = 0x8F;
+        break;
+    case 0xA9:
+        obj->f06 = 1;
+        break;
+    }
+    if (obj->f06 == 1) {
+        pl->savedPos.z -= 0x10;
+        pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
+        target = PS1_P(StgMove, obj->f24);
+        target->pos.z -= 0x10;
+        target->fix.z = (u32)(s32)target->pos.z << 16;
+    }
+}
+
+extern s16 D_800AD144[];
+extern u16 D_801315A0[];
+
+void func_80106E1C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *obj = PS1_P(StgRec, arg0->f24);
+
+    if (arg0->f10 == 2) {
+        D_800B55F8 = 1;
+    }
+    if (arg0->f10 == 0x5A) {
+        func_80017C30(0xA);
+        arg0->state |= 0x80;
+    }
+    if (arg0->f10 >= 0x5A) {
+        s16 *p = D_800AD144; /* the original keeps the global's address in a register: read, store and clear all go through it; plain D_800AD144 reloads the address with lui at before each store */
+        s16 v = *p; /* s16: an s32 local changes 19 lines and shrinks the function from 284 to 272 bytes */
+        if (v > 0) {
+            v -= 5;
+            *p = v;
+            if (v < 0) {
+                *p = 0;
+            }
+        }
+    }
+    pl->savedPos.z -= 0x10;
+    pl->savedFix.z = (u32)pl->savedPos.z << 16;
+    obj->pos.y = D_801315A0[(arg0->f10 - 2) & 0xF] - 0xC1;
+    obj->f20 = (u32)obj->pos.y << 16;
+    obj->pos.z -= 0x10;
+    obj->f24 = (u32)obj->pos.z << 16;
+}
 
 extern u16 D_800B55EA; /* u16 here (lhu); the stage init in text_80103CB8.c stores -1 through an s16 view */
 
@@ -734,24 +826,130 @@ void func_80106F38(s8 arg0) {
 void func_80106FBC(s32 arg0) {
     u32 *p = &D_801314EC[arg0];
 
-    D_8013972E = 0;
-    D_8013972D = 0;
-    D_8013972C = 0;
-    D_80139724 = *p;
+    D_80139724.f0A = 0;
+    D_80139724.f09 = 0;
+    D_80139724.f08 = 0;
+    D_80139724.data0 = *p;
 }
 
 void func_80106FF4(s32 arg0) {
     u32 *p = &D_8013154C[arg0];
 
-    D_80139731 = 0;
-    D_80139730 = 0;
-    D_8013972F = 0;
-    D_80139728 = *p;
+    D_80139724.f0D = 0;
+    D_80139724.f0C = 0;
+    D_80139724.f0B = 0;
+    D_80139724.data1 = *p;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010702C);
+extern s8 D_800B5318;
+extern s8 D_800B5319;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80107110);
+void func_8010702C(void) {
+    SeqPair *q = &D_80139724;
+    s8 b; /* narrow: an s32 local changes 20 lines and shrinks the function from 228 to 224 bytes */
+    s32 v;
+
+    /* q->data0 is read twice, as the original does: caching it in a local changes 8 lines and shrinks the function from 228 to 224 bytes */
+    b = *PS1_P(s8, q->f0A + q->data0 + 1);
+    if (b != 0x7E) {
+        if (b == 0x7F) {
+            q->f0A = 0;
+        } else {
+            q->f0A = q->f0A + 1;
+        }
+    }
+    q->f09 = q->f08 = *PS1_P(u8, q->data0 + q->f0A);
+    /* q->data1 read twice, as the original does: caching it changes 7 lines and shrinks the function from 228 to 224 bytes */
+    b = *PS1_P(s8, q->f0D + q->data1 + 1);
+    if (b != 0x7E) {
+        if (b == 0x7F) {
+            q->f0D = 0;
+        } else {
+            q->f0D = q->f0D + 1;
+        }
+    }
+    v = *PS1_P(u8, q->data1 + q->f0D);
+    q->f0B = v;
+    D_800B5318 = q->f08;
+    q->f0C = v;
+    D_800B5319 = q->f0B;
+}
+
+/* A full-screen fade: a TILE (0x140 x 0xF0, semi-transparent) and the DR_MODE after it, linked into the display buffer's ordering table. Mode 0 fades in to
+ * grey 0x32 over 0x19 frames, 2 fades out, 1 and 3 hold a level, any other mode leaves the colour as it is; the result is 1 once a fade is over. */
+s32 func_80107110(s32 mode) {
+    TILE *tile;
+    DR_MODE *dm;
+    StgDB *db;
+    s32 done;
+    s32 level;
+
+    tile = PS1_P(TILE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    setlen(tile, 3);
+    tile->code = 0x60;
+    tile->w = 0x140;
+    tile->y0 = 0;
+    tile->x0 = 0;
+    tile->h = 0xF0;
+    tile->code |= 2;
+    done = 0;
+    switch (mode) {
+    case 0:
+        if ((u8)D_80139734 < 0x19) {
+            level = (u8)D_80139734 * 2;
+        } else {
+            done = 1;
+            level = 0x32;
+        }
+        tile->b0 = level;
+        tile->g0 = level;
+        tile->r0 = level;
+        if ((u8)D_80139734 < 0xFF) {
+            D_80139734 = (u8)D_80139734 + 1;
+        }
+        break;
+    case 1:
+        tile->b0 = 0x32;
+        tile->g0 = 0x32;
+        tile->r0 = 0x32;
+        break;
+    case 2:
+        if ((u8)D_80139734 < 0x19) {
+            level = 0x32 - (u8)D_80139734 * 2;
+            tile->b0 = level;
+            tile->g0 = level;
+            tile->r0 = level;
+        } else {
+            done = 1;
+            tile->b0 = 0;
+            tile->g0 = 0;
+            tile->r0 = 0;
+        }
+        if ((u8)D_80139734 < 0xFF) {
+            D_80139734 = (u8)D_80139734 + 1;
+        }
+        break;
+    case 3:
+        tile->b0 = 0x30;
+        tile->g0 = 0x30;
+        tile->r0 = 0x30;
+        break;
+    default:
+        break;
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+    dm = PS1_P(DR_MODE, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    if (mode != 3) {
+        SetDrawMode(dm, 0, 0, 0x4F, 0);
+    } else {
+        SetDrawMode(dm, 0, 0, 0x2F, 0);
+    }
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) += 0x28;
+    db = PS1_P(StgDB, D_80098934[0]);
+    addPrim(&db->ot, tile);
+    addPrim(&db->ot, dm);
+    return done;
+}
 
 extern u32 D_801315C0[];
 

@@ -728,12 +728,13 @@ void func_8010A6D0(StgRec *arg0) {
         func_8010A884(arg0);
     }
 }
+void func_8010B68C(StgRec *);
+
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
-
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
@@ -1099,11 +1100,13 @@ void func_8010B5DC(StgRec *arg0) {
     arg0->f09 = 2;
     arg0->state = 0;
 }
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
+void func_8001B2F0(s16 arg0);
+u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 extern u8 D_8011BCC8[8];
 extern u8 D_8011BCC9[7]; /* the second byte of each pair of D_8011BCC8 (the same table, read at its element 1 on: the asm names it) */
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
 extern u8 D_8011BD48[8];
 extern u8 D_8011BD50[16];
 u8 *func_80031618(void);
@@ -1223,9 +1226,9 @@ void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2) {
 
     /* the call is written in each arm: a shared angle local compiles to a shorter sequence */
     if (arg1 == 0) {
-        func_80030058((s32 *)&sp18, (arg0->f56 - D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y((s32 *)&sp18, (arg0->f56 - D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
     } else {
-        func_80030058((s32 *)&sp18, (arg0->f56 + D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y((s32 *)&sp18, (arg0->f56 + D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
     }
     func_80030150((s32 *)&sp18, (s16 *)&sp28);
     o = (StgRec *)func_80031518();
@@ -1279,7 +1282,7 @@ void func_8010BC84(StgRec *r, s32 v) {
     u16 sp28[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */
     StgRec *o;
 
-    func_80030058(sp18, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
+    Offset_rotate_y(sp18, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
     func_80030150(sp18, (s16 *)sp28);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
