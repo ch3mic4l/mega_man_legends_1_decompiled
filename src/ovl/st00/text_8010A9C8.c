@@ -294,12 +294,14 @@ void func_8010A9C8(StgRec *obj) {
     if (Game_stage[0] == 0) {
         u32 dx = obj->pos.x - D_8011C1C0;
         u32 dz = obj->pos.z - D_8011C1C2;
+        /* `obj->f6E` is read 2 times: cached in a local it gives 29 differing lines (800 -> 792 B) (formlint) */
         if (!(*(u16 *)g & 0x40) && obj->f6E > 0 && (dx >= (u32)D_8011C1C4 || dz >= (u32)D_8011C1C6)) {
             obj->f09 = 0xB;
             *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
             *(u16 *)g |= 0x40;
         }
     }
+    /* `obj->f09` is read 2 times: cached in a local it gives 46 differing lines (800 -> 796 B) (formlint) */
     PS1_FN(StgFn, D_8011C184[obj->f09])(obj);
     if (*(u16 *)g & 1) {
         switch (obj->f09) {
@@ -416,6 +418,7 @@ void func_8010AD08(StgRec *obj) {
 void func_8010AE00(StgRec *obj) {
     u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
     s32 fast;
+    /* u16 kept: widening `count` to u32/s32 gives 3 differing lines (formlint) */
     u16 count;
 
     switch (obj->state) {
