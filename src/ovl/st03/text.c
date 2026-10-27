@@ -185,7 +185,6 @@ void func_8010089C(void) {
     }
 }
 
-s32 Sce_flag_test(u32);
 
 void func_8010093C(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;

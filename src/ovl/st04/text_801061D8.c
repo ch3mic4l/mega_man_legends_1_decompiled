@@ -1523,7 +1523,6 @@ void func_80108D18(StgRec *arg0) {
     }
 }
 
-s32 Map_cell_tile(s16 *arg0);
 void func_80108E40(StgRec *arg0) {
     s32 temp_s0;
 

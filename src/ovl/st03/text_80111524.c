@@ -1071,7 +1071,6 @@ void func_80112FF4(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-s32 Map_cell_tile(s16 *arg0);
 void func_8011311C(StgRec *arg0) {
     s32 temp_s0;
 

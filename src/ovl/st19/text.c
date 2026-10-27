@@ -170,7 +170,6 @@ void func_80100820(StgRec *arg0) {
     }
 }
 
-s32 Sce_flag_test(u32 arg0);
 
 void func_801008F0(StgRec *arg0) {
     if (arg0->f04 == 0 && Sce_flag_test(0x34) != 0) {

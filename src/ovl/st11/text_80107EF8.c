@@ -442,8 +442,6 @@ void func_801086F4(StgRec *arg0) {
     }
 }
 
-s32 Map_cell_tile(s16 *arg0);
-s32 Sce_flag_test(u32 arg0);
 void func_8010881C(StgRec *arg0) {
     s32 temp_s0;
 

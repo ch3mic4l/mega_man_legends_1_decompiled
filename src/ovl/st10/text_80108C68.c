@@ -1475,8 +1475,6 @@ void func_8010BAC0(StgRec *arg0) {
     arg0->f08++;
 }
 
-s32 Map_cell_tile(s16 *arg0);
-s32 Sce_flag_test(u32 arg0);
 void func_8010BBE8(StgRec *arg0) {
     s32 temp_s0;
 

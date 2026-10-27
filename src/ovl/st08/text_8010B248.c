@@ -1056,7 +1056,6 @@ void func_8010CED8(StgRec *arg0) {
     FADE->f08++;
 }
 
-s32 Map_cell_tile(s16 *arg0);
 void func_8010D000(StgRec *arg0) {
     s32 temp_s0;
 

@@ -121,7 +121,6 @@ void func_8010044C(void) {
     D_800989FC = 0;
 }
 
-s32 Sce_flag_test(u32 arg0);
 extern s8 D_800C1B61[];
 extern u32 D_8010AEEC[];
 extern u32 D_8010AF2C[];
@@ -580,7 +579,6 @@ void func_801014E8(StgRec *arg0) {
     }
 }
 
-s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 void func_8010207C(s8 arg0);
 

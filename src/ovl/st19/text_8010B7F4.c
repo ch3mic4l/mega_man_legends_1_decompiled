@@ -61,7 +61,6 @@ s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
 void func_80100820(StgRec *arg0);
-s32 Sce_flag_test(u32 arg0);
 void func_801008F0(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -760,7 +759,6 @@ void func_8010C5C8(StgRec *arg0) {
     }
 }
 
-s32 Map_cell_tile(s16 *arg0);
 void func_8010C6F0(StgRec *arg0) {
     s32 temp_s0;
 

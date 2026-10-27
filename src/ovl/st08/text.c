@@ -535,7 +535,6 @@ void func_8010116C(StgRec *arg0) {
     }
 }
 
-s32 Sce_flag_test(u32 arg0);
 
 s32 func_80101228(StgRec *arg0) {
     if ((arg0->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
