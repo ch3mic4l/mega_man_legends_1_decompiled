@@ -111,9 +111,8 @@ u8 *func_80031734(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031734);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800317AC.c (pc_functest). Not matched: the asm addresses D_800989CC absolutely (lui/lw, lui/sw) where this -G32 file gives gp-relative accesses (4 differing lines, 112 vs 120 bytes; the array form, 5 lines, shares the address in a register). The sibling of func_80031734 for one given slot.
- * The slot arg0 (0..0x1F) of the 0x50-byte pool at D_800BF118 if its in-use bit is free: marks it used, clears its header fields and returns it (0 when arg0 is 0x20 or more, or the slot is in use). */
+/* The slot arg0 (0..0x1F) of the 0x50-byte pool at D_800BF118 if its in-use bit is free: marks it used, clears its header fields and returns it (0 when arg0 is 0x20 or more, or the slot is in use).
+ * The sibling of func_80031734 for one given slot. Native test: src/pc/functest/func_800317AC.c. */
 u8 *func_800317AC(s32 arg0) {
     extern u32 D_800989CC;
     u8 *slot;
@@ -134,9 +133,6 @@ u8 *func_800317AC(s32 arg0) {
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_800317AC);
-#endif
 
 extern u32 D_8009880C;
 
@@ -161,34 +157,26 @@ void func_8003187C(u8 *arg0) {
     *arg0 = 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: native test src/pc/functest/func_800318D8.c (pc_functest: every slot 0..31 at three byte offsets, the asm's magic-number division as the
- * model, literal images of the whole area). The siblings func_80031824 / func_8003187C do not match either: the target addresses each use of the two
- * pool words with its own lui. */
 /* Returns the slot arg0 of the 32-slot pool at D_8009CF88 (0x10C bytes each) to the pool: its bit goes into the pending word D_80098808, which is
- * then masked by the in-use word D_800987CC, and the slot's first byte is cleared. */
+ * then masked by the in-use word D_800987CC, and the slot's first byte is cleared.
+ * Native test: src/pc/functest/func_800318D8.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
 void func_800318D8(u8 *arg0) {
     u32 idx = (u32)(arg0 - D_8009CF88) / 0x10C;
 
-    D_80098808 |= (1u << 31) >> (idx & 31);
+    D_80098808 |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
     D_80098808 &= D_800987CC;
     *arg0 = 0;
 }
 
-/* FUNCTIONAL: native test src/pc/functest/func_80031930.c, as func_800318D8. */
-/* The same for the 16-slot pool at D_800BFB20 (0x10C bytes each) with the pending word D_80098A60 and the in-use word D_800989F0. */
+/* The same for the 16-slot pool at D_800BFB20 (0x10C bytes each) with the pending word D_80098A60 and the in-use word D_800989F0.
+ * Native test: src/pc/functest/func_80031930.c, as func_800318D8. */
 void func_80031930(u8 *arg0) {
     u32 idx = (u32)(arg0 - D_800BFB20) / 0x10C;
 
-    D_80098A60 |= (1u << 31) >> (idx & 31);
+    D_80098A60 |= (1u << 31) >> PS1_SHIFT_COUNT(idx);
     D_80098A60 &= D_800989F0;
     *arg0 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_800318D8);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031930);
-#endif
 
 extern u8 D_800A3B40[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800988C8[]; /* extent unknown; incomplete array preserves absolute addressing */
