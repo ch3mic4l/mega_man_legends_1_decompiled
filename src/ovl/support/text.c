@@ -10,6 +10,7 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
+#include "stgreq_ids.h"
 #include "psyq/libgpu.h"
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -1852,7 +1853,34 @@ void Support_roll_car_menu(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
+void func_80016D64(void);
+void func_80019C20(void);
+extern u32 D_80098958;
+
+void func_801DB800(void) {
+    u8 *step = &D_801DC20B;
+
+    switch (*step) {
+    case 0:
+        func_80017C30(0x17);
+        func_8001D854(0x10);
+        (*step)++;
+        break;
+    case 1:
+        func_80016D64();
+        func_8001B33C();
+        func_8001B314();
+        D_80098958 |= 0x800;
+        D_800C356E = *(u8 *)&Game_stage; /* PS1-layout */
+        D_800C356F = *(u8 *)D_800C1B61;
+        func_80019C20();
+        Stage_main_step();
+        func_8001F3C8();
+        func_801DBC5C(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout */
+        D_801DC210 = -1;
+        break;
+    }
+}
 
 extern s16 D_801EE014;
 extern s16 D_801EE018;
