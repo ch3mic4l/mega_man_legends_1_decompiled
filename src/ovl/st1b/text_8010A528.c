@@ -697,6 +697,7 @@ void func_8010BB34(StgRec *arg0) {
 }
 
 void func_8010BD54(void) {
+    /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (func_8010BDFC() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
