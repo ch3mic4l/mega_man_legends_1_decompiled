@@ -258,12 +258,14 @@ void func_80111B50(StgRec *arg0) {
         u32 dx = arg0->pos.x - D_80118618;
         u32 dy = arg0->pos.z - D_8011861A;
 
+        /* `arg0->f6E` is read 2 times: cached in a local it gives 29 differing lines (800 -> 792 B) (formlint) */
         if (!(sub->flags & 0x40) && (arg0->f6E > 0) && ((dx >= (u32)D_8011861C) || (dy >= (u32)D_8011861E))) {
             arg0->f09 = 0xB;
             ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
             sub->flags |= 0x40;
         }
     }
+    /* `arg0->f09` is read 2 times: cached in a local it gives 46 differing lines (800 -> 796 B) (formlint) */
     PS1_FN(StgFn, D_801185DC[arg0->f09])(arg0);
     if (sub->flags & 1) {
         switch (arg0->f09) {
@@ -393,6 +395,7 @@ void func_80111F88(StgRec *arg0) {
     StgLiftSub *sub;
     s32 shift;
     s32 reload;
+    /* u8 kept: widening `state` to u32 gives 8 differing lines (504 -> 484 B) (formlint) */
     u8 state;
 
     state = arg0->state;
