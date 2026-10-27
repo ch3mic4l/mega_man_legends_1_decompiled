@@ -847,8 +847,6 @@ extern s16 D_80137820[]; /* 8-byte entries */
  * indexed at +2 and +4 makes the compiler grow the frame by 16 bytes. */
 extern u8 D_80137840[], D_80137842[], D_80137844[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012AB24(StgRec *arg0) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -861,7 +859,7 @@ void func_8012AB24(StgRec *arg0) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             if (func_8003A13C() == 0) {
-                arg0->f09 = (u8)(arg0->f09 + 1);
+                arg0->f09 = arg0->f09 + 1;
             }
         }
         break;
@@ -873,18 +871,18 @@ void func_8012AB24(StgRec *arg0) {
         *(s32 *)(obj + 0x40) = (u32)(s32)*(s16 *)(D_80137840 + (s8)arg0->f0E * 8 + arg0->f03 * 0x20) << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x44) = (u32)(s32)*(s16 *)(D_80137842 + (s8)arg0->f0E * 8 + arg0->f03 * 0x20) << 0x10; /* PS1-layout */
         *(s32 *)(obj + 0x48) = (u32)(s32)*(s16 *)(D_80137844 + (s8)arg0->f0E * 8 + arg0->f03 * 0x20) << 0x10; /* PS1-layout */
-        arg0->f09 = (u8)(arg0->f09 + 1);
+        arg0->f09 = arg0->f09 + 1;
         break;
     case 2:
         if (func_8003A13C() == 0) {
             arg0->f0C = 0x1E;
-            arg0->f09 = (u8)(arg0->f09 + 1);
+            arg0->f09 = arg0->f09 + 1;
         }
         break;
     case 3:
-        arg0->f0C = (u8)(arg0->f0C - 1);
+        arg0->f0C = arg0->f0C - 1;
         if (arg0->f0C == 0) {
-            arg0->f09 = (u8)(arg0->f09 + 1);
+            arg0->f09 = arg0->f09 + 1;
         }
         break;
     case 4:
@@ -912,21 +910,21 @@ void func_8012AB24(StgRec *arg0) {
         }
         break;
     case 5:
-        fx = PS1_P(StgFx, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */); /* the same variable as the new effect of case 4: it keeps the register s1 */
-        a3 = 0x3E; /* set before the test, as the original does (it fills the delay slot of the test's branch) */
+        fx = PS1_P(StgFx, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+        a3 = 0x3E;
         if (*(s8 *)&fx->kind == 0) {
             if (arg0->f03 != 0) {
                 a3 = 0x41;
             }
             func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, a3);
-            arg0->f09 = (u8)(arg0->f09 + 1);
+            arg0->f09 = arg0->f09 + 1;
         }
         break;
     case 6:
         if (D_800987B0[0] == 0) {
             D_800A395C = 1;
             func_80039820();
-            arg0->f09 = (u8)(arg0->f09 + 1);
+            arg0->f09 = arg0->f09 + 1;
         }
         break;
     case 10:
@@ -935,22 +933,22 @@ void func_8012AB24(StgRec *arg0) {
             pl->f09 = 0;
             pl->f448 = 0x30;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
-            arg0->f09 = (u8)(arg0->f09 + 1);
+            arg0->f09 = arg0->f09 + 1;
         }
         break;
     case 11:
         pl->f448 = 0x34;
         arg0->f0C = 0x10;
-        arg0->f09 = (u8)(arg0->f09 + 1);
+        arg0->f09 = arg0->f09 + 1;
         break;
     case 12:
         if (arg0->f0C != 0) {
-            arg0->f0C = (u8)(arg0->f0C - 1);
+            arg0->f0C = arg0->f0C - 1;
         } else {
-            arg0->f00 = (u8)(arg0->f00 & 0xFD);
+            arg0->f00 = arg0->f00 & 0xFD;
         }
         if (pl->fA7 < 0) {
-            arg0->f09 = (u8)(arg0->f09 + 1);
+            arg0->f09 = arg0->f09 + 1;
         }
         break;
     case 13:
@@ -960,7 +958,7 @@ void func_8012AB24(StgRec *arg0) {
             a3_2 = 0x3F;
         }
         func_80063BC8((s32)PS1_A(&arg0->f38), 2, 0, a3_2);
-        arg0->f09 = (u8)(arg0->f09 + 1);
+        arg0->f09 = arg0->f09 + 1;
         break;
     case 14:
         if (!(D_80098A58 & 0x08000000)) {
@@ -971,14 +969,14 @@ void func_8012AB24(StgRec *arg0) {
                 func_8001DA8C(0x672);
             }
             func_8012AFA0();
-            arg0->f09 = (u8)(arg0->f09 + 1);
+            arg0->f09 = arg0->f09 + 1;
         }
         break;
     case 7:
     case 15:
         if (func_8003A13C() == 0) {
             func_80042314((u8 *)pl);
-            pl->f00 = (u8)(pl->f00 | 2);
+            pl->f00 = pl->f00 | 2;
             func_80031A4C((u8 *)arg0);
             func_8001DCD0(0x670);
         }
@@ -993,9 +991,6 @@ void func_8012AB24(StgRec *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012AB24", func_8012AB24);
-#endif
 
 void func_8001E390(u32 which);
 void func_8001E3F0(s32 which);
