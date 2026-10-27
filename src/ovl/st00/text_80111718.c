@@ -2100,7 +2100,7 @@ extern s16 D_800B5206[];
 
 void func_801148F4(StgRec *arg0, u8 *arg1) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
-        u8 *pl = D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2110,7 +2110,7 @@ void func_801148F4(StgRec *arg0, u8 *arg1) {
                 } else {
                     func_80053A08(0, (s8)arg1[1] + 1);
                 }
-                pl[0xBD] |= 0x40;
+                pl->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
                 arg0->f00 |= 1;
             }
@@ -2171,8 +2171,8 @@ void func_80114AAC(StgRec *arg0, u8 *arg1) {
                 t = D_8009F108;
                 for (; i < 16; i++) {
                     if (t[0] & 1) {
-                        u32 dx = ((s32)((u16)((StgRec *)t)->pos.x << 16) >> 25) - ((StgBoxEnt *)arg1)->ox;
-                        u32 dy = ((s32)((u16)((StgRec *)t)->pos.z << 16) >> 25) - ((StgBoxEnt *)arg1)->oy;
+                        u32 dx = ((s32)((u32)(u16)((StgRec *)t)->pos.x << 16) >> 25) - ((StgBoxEnt *)arg1)->ox;
+                        u32 dy = ((s32)((u32)(u16)((StgRec *)t)->pos.z << 16) >> 25) - ((StgBoxEnt *)arg1)->oy;
                         if (dx < ((StgBoxEnt *)arg1)->w && dy < ((StgBoxEnt *)arg1)->h) {
                             break;
                         }
@@ -2362,7 +2362,7 @@ void func_80115210(StgRec *arg0, u8 *arg1) {
 
 void func_80115330(StgRec *arg0, u8 *arg1) {
     if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
-        u8 *pl = D_800B51B0;
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
@@ -2372,7 +2372,7 @@ void func_80115330(StgRec *arg0, u8 *arg1) {
                 } else {
                     func_80053A08(0, (s8)arg1[1] + 1);
                 }
-                pl[0xBD] |= 0x40;
+                pl->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
                 arg0->f00 |= 1;
             }
