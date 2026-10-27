@@ -1189,6 +1189,8 @@ void func_801114D0(StgRec *arg0) {
 
 void func_80051BAC(u8 *rec);
 
+/* Projectile step: moves by the velocity (<< 8), updates the position copy, applies the acceleration and caps f46 at 0x3200. Counts
+ * f0B down; at 0 it calls func_801118B4 and releases the record (func_800318D8), otherwise sets state 3 and calls func_80051BAC. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a limit parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80111680(StgRec *rec) {
@@ -1660,6 +1662,8 @@ s32 func_8011239C(StgRec *arg0) {
     return ret;
 }
 
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
+ * f1C/f20/f24 and stores pos back to itself. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_80112638(StgRec *rec) {

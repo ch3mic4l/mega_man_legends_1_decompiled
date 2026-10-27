@@ -785,6 +785,8 @@ void func_8010754C(StgRec *arg0) {
 
 extern u8 D_8010CA9C[];
 
+/* Branch pick: compares (the u16 at +0x34A & 0xF) against the row of a three-entry weight table (row index at +0x384). Case 0 sets
+ * f09 to 3; cases 1 and 2 set f09 to 5 and set or clear bit 0x40 of the sub-record's flags. Returns 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_801076F0(StgRec *rec) {

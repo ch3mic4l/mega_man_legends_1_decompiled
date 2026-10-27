@@ -1146,6 +1146,9 @@ void func_801032E8(StgFx *fx) {
 }
 
 s32 func_80048D08(s32 arg0, s16 *arg1);
+/* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls func_8002F9C4 with &f03, sets f08 = 1,
+ * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then swaps an IDX node (func_80048D08, func_8003AC9C) at one of two fixed
+ * positions, chosen by f0C. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010335C(StgFx *h) {
@@ -1304,6 +1307,8 @@ void func_801037E8(u8 *arg0) {
 
 void func_80103808(StgRec *arg0) {}
 
+/* Picks the scene flag from f05 (0 gives 0x605, 1 gives 0x606, 2 gives 0x604): if it was clear, plays sound 0x11E at f38; then
+ * sets it. Sets f2C to 0x10, f09 to 2 and f0B to 0x80. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103810(StgRec *rec) {
@@ -1437,6 +1442,8 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_obj_init_child);
 #endif
 
 void func_80053A30(void);
+/* Initialises a stage object: matrix diagonals, flags, scale/colour set-up; allocates a child record at a per-stage position and stores
+ * its address at +0x48; then runs the next state function. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103B10(u8 *h) {
@@ -1601,6 +1608,9 @@ void func_80103DA4(ObjHdr *h) {
     }
 }
 
+/* Spawns the objects of a stage's row list: walks the rows at address `table` for the stage record `rec` (whose words +0x2C, +0x30 and +0x34
+ * are the scene flag numbers the rows are gated by) and makes the pool object each row describes. The walk itself is Stg_row_spawn_walk
+ * (include/ovl/stgrowspawn.h). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st13_func_80108090.c, which runs this copy and its two siblings: st0e func_8010C968, st13 func_80108090, st14
  * func_80104058; identical asm under masking of the relocations, 700 bytes). The honest form measures 708 bytes against 700 (docs/hard-m7-families4.md; the register split of the skip flag and the

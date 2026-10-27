@@ -246,6 +246,8 @@ void func_801086C8(StgRec *obj, s32 *arg1) { /* a StgFn2 handler: the second arg
 extern u32 D_8008CE74;
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
+/* State machine on f09 with the player hook pl->f184: calls two stage helpers and func_800322A8, runs
+ * func_8005382C(4, D_8008CE74, -1) and plays sound 0x103. Ends by setting f08 to 1, f09 to 0 and the state to 0x2D. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801087E0(StgRec *r) {
@@ -534,6 +536,8 @@ void func_80108E68(ObjHdr *hdr) {
 extern u8 D_80115B28[];
 void func_801091D8(u8 *);
 void func_8003354C(u8 *);
+/* Spawn set-up of an actor record: clears it, sets scale words, takes the per-kind table bytes into the f6E/fB0/fB2 fields, picks f44 and
+ * fAC from f03, sets the animation from fAC (func_800322A8) and runs the next state function. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_80109040(u8 *obj) {
@@ -1447,6 +1451,8 @@ void func_8010B29C(StgRec *obj) {
     }
 }
 
+/* Starts a state-1 animation chosen by bit 0 of the halfword at f1DA: set gives fAC = 0xD, animation 0xD, f0E = 0; clear gives
+ * fAC = 0xE, animation 0xE, f0E = 1. Copies f56 into f380, sets the state to 1, the byte at +0x387 to 1 and the bytes at +0x64..0x66 to 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B39C(StgRec *rec) {
@@ -1713,6 +1719,9 @@ void func_8010BC50(StgRec *r) {
 
 s32 func_8004B414(u8 *rec);
 
+/* Ground check: builds a flag word at +0x35C (bit 0 when func_8004B414 returns a bit in 0xF00). If f74 is 0, compares the
+ * ground height from func_80048E6C with the halfword at +0x2E: equal snaps pos.y and fix.y to it; unequal with pad75[0] == 0
+ * restores pos/fix from pos2/fix2 and sets bit 2. Sets bit 1 of the flag word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BCD8(StgRec *r) {
@@ -2025,6 +2034,9 @@ void func_8010C5B4(StgRec *h) {
 s32 func_8010DDD0(StgRec *r);
 extern u32 D_80115C1C[];
 
+/* Per-frame step: saves fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets f15E to 0x4210 and f32E to rand(), and runs the
+ * state handler indexed by f08. Starts animation fAC if it changed, else steps it (func_80032488) when bit 4 of f32C is set,
+ * else restarts fAD with fA4. Calls func_8010DDD0 when bit 3 of f32C is set. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010C5D4(ObjHdr *hdr) {

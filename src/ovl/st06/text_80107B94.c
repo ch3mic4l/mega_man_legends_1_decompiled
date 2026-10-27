@@ -582,6 +582,10 @@ void func_80108BF8(StgRec *arg0) {
     arg0->f15E = 0x190C;
 }
 
+/* Chase step: on the first call sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation 9. Each call turns f56 toward the player with
+ * func_80031BEC, moves forward by f44 (func_8002FEA4), reads the hit mask (func_8004B414) and the ground height (func_80048E6C) for pos.y. A wall
+ * hit, or a height change of more than 0x10 from the saved position, restores pos and fix from the saved copies and turns the heading by 0x800.
+ * When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and f0B. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108F6C(StgRec *rec) {
@@ -1875,6 +1879,8 @@ void func_8010C090(StgRec *arg0) {
 
 extern u8 D_80125158[];
 
+/* Enemy initialisation: sets the saved position, fixed-point and rotation copies, f158 to 0x02000200 and the colour to 0x4210, starts
+ * the animation selected by f0E (func_800322A8) and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010C0F4(StgRec *rec) {

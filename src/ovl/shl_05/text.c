@@ -191,6 +191,9 @@ void func_800D8B90(StgRec *arg0) {
     *((u8 *)arg0 + 0x97) = D_800D95BC[arg0->f09 * 2 + 1]; /* PS1-layout */
 }
 
+/* Sets up a sprite effect: sets the packed words f88 and f8C, copies the high halves of the fixed-point x/y/z (+0x1C) into the position
+ * and the copy at +0x90, sets bytes +0x94/+0x95 to 0xD8 and f98 to 0x20, allocates a pool record (func_80031618) and initialises it with
+ * func_800D9450. Then clears f00 and releases the record (func_80031930). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d81a1e0de is the equivalence proof (no functest). */
 void func_800D8D60(StgRec *rec) {
@@ -393,6 +396,8 @@ s32 func_800D90B0(StgRec *arg0) {
     return ret;
 }
 
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
+ * f1C/f20/f24 and stores pos back to itself. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_800D935C(StgRec *rec) {

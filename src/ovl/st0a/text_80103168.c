@@ -1317,6 +1317,8 @@ void func_801056BC(StgRec *arg0) {
 
 extern u8 D_80116038[][16];
 extern u8 D_80116028[];
+/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
+ * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801056F0(StgRec *rec) {

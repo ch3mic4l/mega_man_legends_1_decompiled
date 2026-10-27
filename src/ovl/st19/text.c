@@ -716,6 +716,8 @@ void func_80101B18(StgRec *arg0) {
 
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
+/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
+ * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101B4C(StgRec *rec) {
@@ -1752,6 +1754,9 @@ void func_801044B4(u8 *arg0) {
     }
 }
 
+/* Follows another record (a table handler): looks up the record with id f0C (func_80036294), copies its position into the
+ * block at +0x324/+0x314 and moves it 0xC00 along the target's heading (func_8002FFC4). Turns f56 toward that point
+ * (func_80031BEC, limit 0x20); when no turn is left and the target's f09 is not 5 it clears f0D, the state and two flag bytes. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d905c2bfd is the equivalence proof (no functest). */
 void func_80104548(u8 *h) {
@@ -1816,6 +1821,9 @@ typedef struct {
 } StgSt19Sub;
 PS1_LAYOUT(StgSt19Sub, 0x88);
 
+/* Follows a target record: looks it up by f0C (func_80036294), copies its position into the block at +0x324/+0x314, moves that point
+ * (func_8002FFC4), turns f56 toward it and, when aligned and the target's f09 is not 5, clears the flags, f0D and state; otherwise adds the
+ * turn to f56. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit a400745dc is the equivalence proof (no functest). */
 void func_801046A0(St19Rec344 *h) {
@@ -1977,6 +1985,8 @@ void func_80104D38(u8 *h) {
     func_8003346C((u8 *)arg0);
 }
 
+/* Handler transition: sets fAC to 1, starts animation 1, advances f09, plays sound 0x1B4 at the record's position and, when
+ * bit 0 of the sub-record's byte 5 is set, releases the record whose address is in f310 to its pool (func_800318D8). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit f026a3f7e is the equivalence proof (no functest). */
 void func_80104E94(StgRec *rec) {

@@ -1631,6 +1631,9 @@ void func_8011FCE0(StgRec *arg0) {
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
+/* Particle step: counts f0B down and releases the record (func_800318D8), cycles the sprite through two byte tables and moves by the
+ * velocity. Every second frame (f0E) it spawns a trail effect (kind 1). A hit (func_80049C24, f9C bit 0x2000000) sets f08 to 4;
+ * otherwise it queues the shadow primitive (func_800341BC). */
 #ifdef NON_MATCHING
 
 void func_8011FFAC(StgRec *rec) {

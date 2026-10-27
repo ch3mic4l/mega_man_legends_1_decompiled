@@ -578,6 +578,9 @@ void func_801118E0(StgRec *obj) {
     }
 }
 
+/* Per-frame step of a stage object that turns away: rebuilds the matrix at +0x18 (0x1000 on the three diagonal words, f1C and f24 cleared,
+ * the first element f0B << 8, then a rotation about Y by f0C << 10) and counts f0B down. When it reaches 0 the sound 0x10 plays, f08 advances,
+ * bit 1 of f00 is cleared and the tile node the object had retargeted (index f44) is restored from f30. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111AF0.c); not matched, 1 differing line (docs/hard-m7-sweep74.md). The tick of a tile-spawned object (class 0x35, state 3 of func_80111D78's objects): the matrix at +0x18 is the identity scaled to 0x1000 with its first halfword replaced by f0B << 8, then turned
  * about Y by the turn f0C; f0B counts down, and at 0 the sound 0x10 plays, the state advances, bit 1 of f00 is cleared and the tile node the object had retargeted (f2C, from f44) is put back as f30. */

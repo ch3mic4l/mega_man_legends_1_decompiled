@@ -686,6 +686,11 @@ void func_8010BDC0(StgRec *arg0) {
 extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 
+/* Per-frame step of a hit-reacting object: saves pos, fix and rot. When bit 0x20000000 of the word at +0xBC is set it plays the sound 0x160 at the
+ * object (func_8001A050), counts D_800C4C58 and makes an effect object from func_80031418 on every fifth hit and from func_80031518 otherwise,
+ * clears D_800C4C53, takes the bearing to the player (func_80031198) and sets the velocity f44/f46/f48 from it (rsin, rcos, f46 = -0x10), and advances
+ * f08. Without the bit, moves pos.x down by 0x14 (and f58 by 0x100) while it is above 0, then holds it at 0. Finally sets the fixed-point position
+ * from pos, runs func_8010BCBC and func_8010BD3C and draws the object (func_8002C8CC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BECC(StgRec *rec) {
@@ -2254,6 +2259,8 @@ void func_8010F274(StgRec *arg0) {
 
 void func_8010F324(StgRec *arg0) {}
 
+/* Unpacks the word table at +0x14 of the record into the byte array D_80118588: one byte per entry (count taken from
+ * D_801141BC[f03]), four bytes per word, lowest byte first. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a narrow counter without asm evidence (D9) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F32C(StgRec *rec) {

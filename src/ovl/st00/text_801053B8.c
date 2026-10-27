@@ -633,6 +633,9 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
+/* Damage reaction handler. Reads the hit word at +0x35C (low 24 bits are the damage, 0x38000000 the hit modes), subtracts the damage from
+ * the health f6E and keeps the previous health in fB2. Plays sound 0xA0, 0xA2 or 0xA3 and, when the health runs out, sets the death flags
+ * and turns to face the hit source (func_80031198), f09 = 4, f15E = 0x7FFF. Returns 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010606C(StgRec *rec) {

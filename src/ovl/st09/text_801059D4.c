@@ -572,6 +572,8 @@ void func_80106AFC(StgRec *arg0) {
     arg0->sub.flags |= 1;
 }
 
+/* Turns the record toward the player: state 0 sets state 1, fAC = 1 and clears f350; state 1 steps the facing f56 toward the
+ * player with func_80031BEC (limit 0x20) and sets bit 0 of the sub-record's flags once the step is under 0x20. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106B78(StgRec *rec) {

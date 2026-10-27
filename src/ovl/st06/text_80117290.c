@@ -155,6 +155,9 @@ void func_801177A4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801177D0);
 
+/* Four-state handler: state 0 starts the sequence and plays a sound, state 1 turns f56 toward the player and, once aligned and fA7 is
+ * negative, allocates a child record (func_80031418) and stores its address at +0x4C4, state 2 waits for the child's f0C to be set, state 3
+ * sets a timer halfword at +0x44C and a flag bit in f440 when fA7 is negative. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80117BF0(StgRec *rec) {
@@ -1083,6 +1086,8 @@ void func_80119EC0(ObjHdr *h) {
     PS1_FN(StgFn, D_80125A5C[arg0->f08])(arg0);
 }
 
+/* Chooses a variant f03 from Game_stage and D_800C1B62 (0xFF when none matches); for 0xFF releases the record (func_80031A4C), otherwise
+ * spawns the variant's records (func_80031518), stores their pool indices in bytes +0x14.. and addresses in D_8012BAC8, and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the Game_work address `gw` is formed in the prologue and held in a register only for the byte at +0x51 after the stage switch (devicelint). Formed at its use the function is 532 B against 536 B (25 differing lines), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st08 func_8010F024). */
 void func_80119EFC(StgRec *rec) {
@@ -2308,6 +2313,8 @@ s32 func_8011DC0C(StgRec *arg0) {
     return ret;
 }
 
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
+ * f1C/f20/f24 and stores pos back to itself. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_8011DEA8(StgRec *rec) {

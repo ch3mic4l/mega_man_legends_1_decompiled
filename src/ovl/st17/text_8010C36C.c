@@ -2594,6 +2594,9 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
+/* Spawn set-up of a shot or debris record: builds a rotation from f66 (or func_80039B80) plus random jitter whose range depends on a
+ * player setting, builds the matrix at +0x8C, turns the vector (0, 0, -0x1000) into the velocity words f44/f46/f48, derives the position
+ * from the fixed-point words, sets the colour, registers the record with the near-object list, plays a sound and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801128C4(StgRec *r) {
@@ -2961,6 +2964,8 @@ extern u8 D_8011C271[];
 extern u16 D_8011C2A4[];
 extern u16 D_8011C2A6[];
 
+/* Effect initialisation: reads a node record (func_80036294(f0C)), transforms a table offset by a matrix (ApplyMatrix) and adds the
+ * position, sets the colour words 0x2E404040 and 0x3D080029 and takes f22 and f23 from a table. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113894(StgRec *rec)
@@ -3648,6 +3653,8 @@ void func_80115034(StgRec *arg0) {
     }
 }
 
+/* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800), bits 0-1 of f00,
+ * pos2/fix2/rot2, f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_80115274(StgRec *rec) {
@@ -3679,6 +3686,8 @@ void func_80115274(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80115274);
 #endif
 
+/* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800), bits 0-1 of f00,
+ * pos2/fix2/rot2, f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_801153D0(StgRec *rec) {

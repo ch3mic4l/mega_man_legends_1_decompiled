@@ -994,6 +994,9 @@ typedef struct {
 } StgBurstDB;
 PS1_LAYOUT(StgBurstDB, 0x7C);
 
+/* Draws one textured sprite quad (POLY_FT4, code 0x2E, grey 0x20, clut 0x3C48) from the scratchpad primitive pointer at SCRATCHPAD(0x70).
+ * It is centred on the record's x/y, sized h by w, with u taken from tag << 5, and is linked into the ordering table of
+ * D_80098934[0]. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010592C(StgBurst *arg0) {

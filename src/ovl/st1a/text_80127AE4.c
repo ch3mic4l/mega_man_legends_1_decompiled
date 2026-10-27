@@ -1115,6 +1115,9 @@ void func_8012A964(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A984);
 
+/* State machine of a fading effect record (f08): 0 sets bit 1 of kind and advances; 1 counts f0D down (ending at 0), lowers f1C
+ * by 2 when the record in f2C has f18 set, rebuilds the colour word f18 from f0D (f0D * 0x10101 plus 0x2E000000) and adds f0F to
+ * f24 and f28 to f1E; 2 releases the record (func_80031988). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012ABE0(StgFx *arg0) {

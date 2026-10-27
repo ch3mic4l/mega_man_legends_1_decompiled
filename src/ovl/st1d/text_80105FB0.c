@@ -1160,6 +1160,8 @@ extern u32 D_80098844;
 extern u8 D_80114CA4[];
 void func_80108808(StgRec *);
 void func_8003354C(u8 *);
+/* Spawn set-up of an actor record: clears it, sets scale words, takes the per-kind table bytes into the f6E/fB0/fB2 fields, picks f44 and
+ * fAC from f03, sets the animation from fAC (func_800322A8) and runs the next state function. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108670(StgRec *actor) {
@@ -1628,6 +1630,9 @@ void func_801095C0(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
+/* Chases the player: turns f56 toward the vector at D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2 and
+ * the middle bytes of the word at +0x08 are 0x0600 it does so for up to 0xB4 frames (counter in padCB[0]); then it resets the
+ * counter and the state, sets f09 to 1 and clears bit 7 of fCA. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010965C(StgRec *rec) {

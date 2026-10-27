@@ -857,6 +857,9 @@ void func_80102070(StgRec *r) {
 spawn_done:
     cfg->f50 = 0;
 }
+/* Waits for the halfword at +0x430 to count up to 0x3C. Then, if the byte at +0x43A is 0xFF, sets fAC to 7, starts animation 7
+ * and sets bit 1 of f0C; if it equals f0E or f0D, looks that record up (func_80036294) and updates its byte +0xE. Clears the
+ * counter and advances the state. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010253C(StgRec *rec) {

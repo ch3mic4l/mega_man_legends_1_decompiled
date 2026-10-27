@@ -371,6 +371,9 @@ void func_801208EC(StgRec *arg0) {
     MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
+/* Child record tick: the parent's address is in fB8. When parent f2C8.f14 >> 1 equals f03 and bit 0 is set it resets the
+ * scale words f8C..f9C and multiplies the matrix at +0x8C by a rotation built from the SVECTOR at +0x54. Releases the record
+ * (func_800318D8) when bit f03 of the parent's f2C8.f10 is clear. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80120968(StgRec *rec) {

@@ -720,6 +720,8 @@ void func_80103838(StgRec *arg0) {
 
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
+/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
+ * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010386C(StgRec *rec) {
@@ -1718,6 +1720,9 @@ extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 s32 func_8001A050(s32 id, StgPos *pos);
 
+/* Hit reaction. Saves pos2/fix2/rot2. If hit bit 0x20000000 is set it plays sound 0x160, counts D_800C4C58 up, allocates a spark record
+ * (func_80031518), sets D_800C4C53 and knocks back away from the player (rsin/rcos of the bearing). Otherwise it slides pos.x down by 0x14
+ * (not below 0). Then refreshes fix, runs its helpers, steps the animation (func_80032488) and draws (func_8002C8CC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105D54(StgRec *rec) {
@@ -1797,6 +1802,8 @@ void func_80106218(StgRec *arg0) {
     PS1_FN(StgFn, D_80113AB4[arg0->f09])(arg0);
 }
 
+/* Initialises a record on a random side (rand() & 1): sets x, f44 and f56 from the side, y and z, recomputes the fixed-point positions,
+ * sets the scale, allocates a companion record (func_80031734) pointing back at +0x44, and advances f09. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106254(StgRec *rec) {

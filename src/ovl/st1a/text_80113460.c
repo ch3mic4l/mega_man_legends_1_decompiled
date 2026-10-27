@@ -300,6 +300,9 @@ void func_801144C8(u8 *rec, void *cur) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
 
+/* Per-tick handler of an actor driven by the scene record: saves the previous position, fix, rotation and animation, then steps the state f08
+ * (0..7) on the scene record's byte +9 (0x1B or 0x1D) and word +0x10, picking table entries with func_80114B20 / func_80114B48 and
+ * advancing f08 on some values. Then func_80114B70 and a new animation (func_800322A8) when fAC changed, else the animation step. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801146D8(ObjHdr *h) {
@@ -1394,6 +1397,9 @@ void func_80116B78(StgRec *arg0) {
     }
 }
 
+/* Ground-contact step: clears the flag word at +0x4F4, sets bit 1 when the hit mask (func_8004B414) has any of the 0xF00 bits, and
+ * when byte +0x74 is 0 takes the ground height (func_80048E6C). A height that differs from the s16 at +0x2E (with byte +0x75 clear) restores
+ * pos/fix from the saved copies and sets bit 4; otherwise the height becomes pos.y and the fixed-point y. Finally sets bit 2. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116C10(StgRec *r) {
@@ -1699,6 +1705,7 @@ void func_80117548(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
+/* If fA7 is nonzero, starts animation 0xD and advances the byte at +0x0A; otherwise steps the current animation with func_80032488. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80117658(StgRec *rec) {

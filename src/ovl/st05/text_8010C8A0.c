@@ -465,6 +465,9 @@ void func_8010CA98(StgRec *arg0) {
     }
 }
 
+/* Steering step. State 0 sets f44 = 0xC0, f66 = 0x18 and fAC = 9. Turns toward the player (func_80031BEC), moves (func_8002FEA4) and
+ * snaps to the ground (func_80048E6C). On a wall hit or a height step of 0x11 or more it reverts to the saved position and turns half a
+ * circle. Plays sound 0xD7 when fA4 is 0 or 8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CE38(StgRec *rec) {
@@ -1018,6 +1021,8 @@ void func_8010E0A4(StgRec *arg0) {
 
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
+/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
+ * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E0D8(StgRec *rec) {
@@ -1060,6 +1065,9 @@ void func_8010E0D8(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E0D8);
 #endif
 
+/* Picks the object's next move at random: D_80131220 maps a 4-bit random number to one of three moves. Each move sets the animation fAC, advances
+ * the state by 1 to 4 (move 0 by 1 or 2 depending on f35E; move 2 also sets the heading f364 to f56 + 0x800), and move 0 also stores a
+ * value from func_8010FD18 in f44. A random entry of the move's row in D_80131230 is stored in the sub-record's f8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E244(StgRec *rec) {

@@ -1226,6 +1226,9 @@ void func_80112D14(StgRec *arg0) {
     arg0->f40 = 0x02808080;
 }
 
+/* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor D_800C4C6C[0]
+ * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two corner
+ * positions of that actor (+0x1A0 and +0x1B8) and f40 to 0x02808080. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E80(StgRec *rec) {
@@ -1947,6 +1950,8 @@ PS1_LAYOUT(StgRow, 0x10);
 
 extern u32 D_8011CC9C[];
 
+/* Resets the record to f08 = 1 with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every
+ * non-null entry points to rows ending in tag -1, and each row's f8 field is cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a halfword view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114460(StgRec *rec) {

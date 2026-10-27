@@ -26,6 +26,9 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } Shl02P16; /* four words copied as one unit */
 PS1_LAYOUT(Shl02P16, 16);
 
+/* Spawn set-up of a shot or debris record: builds a rotation from f66 (or func_80039B80) plus random jitter whose range depends on a
+ * player setting, builds the matrix at +0x8C, turns the vector (0, 0, -0x1000) into the velocity words f44/f46/f48, derives the position
+ * from the fixed-point words, sets the colour, registers the record with the near-object list, plays a sound and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a store order (the table address last) that only fixes the register allocation (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8854(StgRec *r) {

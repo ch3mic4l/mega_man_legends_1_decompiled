@@ -1124,6 +1124,8 @@ typedef struct {
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
+/* Per-frame step of a cursor/effect group: moves (func_8002FEA4) and, every f04 frames, spawns three effect records (kind 5,
+ * func_80031618) at random points. Updates the positions of four linked effect records from a point table. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. Its byte identity at commit dc834c6fe is the equivalence proof (no functest). */
 void func_8010B7A4(u8 *a0) {

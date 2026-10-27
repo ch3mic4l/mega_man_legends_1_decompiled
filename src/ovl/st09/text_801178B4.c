@@ -813,6 +813,9 @@ void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the p
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
+/* Three-state effect handler: state 0 sets the colour, calls func_80052528 and spawns an effect record (func_80031618); state 1 counts
+ * down f0C; state 2 darkens the colour and scales the matrix at +0x18 each tick, then at f0C == 5 releases the record (func_80031A4C) and
+ * calls func_80047228, setting a scene flag depending on f03 and the halfword at +0x2E. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80118DC0(StgRec *rec) {

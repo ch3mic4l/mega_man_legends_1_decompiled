@@ -444,6 +444,8 @@ void func_80106760(StgRec *unused, s32 *spark) {
 }
 
 u32 *func_8002D464(void);
+/* Fills a GPU packet for a spark particle: allocates it with func_8002D464 and writes the colour (arg1 minus step * 0x10101),
+ * the position words from fA/fC/fE/f8 and fixed words for the rest. The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106848(void *h, s32 arg1) {

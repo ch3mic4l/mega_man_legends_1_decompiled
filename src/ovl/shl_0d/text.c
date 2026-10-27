@@ -66,6 +66,9 @@ void func_800D8840(StgRec *arg0) {
     func_8001A050(0x136, &arg0->pos);
 }
 
+/* Per-frame step: ramps the byte at +0xBD up to 0x40 by 8 and plays sound 0x137. Releases the record (func_80031930) when func_800D8A6C
+ * reports done or when the timer at PL_WORK+0x562 is 0; otherwise counts the timer down (unless it is 0x7FFF) and runs
+ * func_800D8AB8 and func_800D8D08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 16 B shorter and 19 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8988(StgRec *rec) {

@@ -911,6 +911,8 @@ void func_80101C18(StgRec *arg0) {
 
 extern u8 D_80106004[][16];
 extern u8 D_80105FF4[];
+/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
+ * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101C4C(StgRec *rec) {
@@ -1723,6 +1725,9 @@ s32 func_80103CD8(StgRec *);
 void func_80103C28(StgRec *);
 s32 func_80103E08(void);
 
+/* Boss/NPC state machine on f09: set-up (func_80103C28), a wait (func_80103CD8), a turn toward the player (func_80031BEC, limit f64),
+ * then a wait for func_8003A13C to return 0. Then runs func_80063BC8 with func_80103E08 and animation 8, restores the camera
+ * (Camera_move_end_scene_restore) and returns the player to normal (pl->fBD &= 0xBF, pl->f00 |= 2). Always ends with func_80051B68. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103A74(StgRec *rec) {

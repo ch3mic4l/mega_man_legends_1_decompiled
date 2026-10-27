@@ -345,6 +345,8 @@ void func_80105DA0(StgRec *arg0) {
     }
 }
 
+/* One-shot (f10 == 0): sets D_800B55F8 to 0x30 and D_800BBB38 to 3, clears bit 1 of the player's f00 and of the byte at the
+ * address held at +0x54, sets bit 1 of the byte at the address in f28 and calls func_80106F38 with 0xD. Every call runs func_80107110(3). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105DD8(StgRec *rec) {
@@ -623,6 +625,8 @@ void func_80106628(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 
+/* One-shot (f10 == 0): clears bit 1 of the player's f00 and of the byte at the address in f24, sets bit 1 of the bytes at the
+ * addresses in f28 and f2C, and calls func_80106F38 with 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010693C(StgRec *rec) {

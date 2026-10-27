@@ -701,6 +701,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+/* Allocates a record (func_80031418) for arg1 in {0, 1, 3} and sets up its row table at +0x88 from arg1 and arg2; any other arg1 releases
+ * the record (func_80031824) and returns NULL. Returns the record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80108478(StgRec *actor, s8 arg1, s32 arg2) {

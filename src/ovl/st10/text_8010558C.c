@@ -802,6 +802,9 @@ void func_80106BB0(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 
+/* While f32E is nonzero: counts f330 down (at 0 plays sound 0xDB at the position and reloads 0x30), moves the record f44 along
+ * f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and counts
+ * the halfword at +0x32E down. When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106FF4(StgRec *rec) {

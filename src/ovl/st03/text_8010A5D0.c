@@ -421,6 +421,8 @@ s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
 
+/* Scripted state machine driven by scene flag 0x609 (test func_8001DA58, clear func_8001DCD0): starts animations 0x14, 0x15, 0x11 and 1,
+ * then turns toward D_8011709C and sets scene flag 0x607 (func_8001DA8C). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AB8C(StgRec *rec) {

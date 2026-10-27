@@ -589,6 +589,8 @@ void func_80116104(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80116104);
 #endif
 
+/* Hit reaction: if f09 is not 6 and the hit bits (fF8 & 0x38000000) are set, turns toward the hit bearing, sets the
+ * knock-back f44 = 0x80, f46 = -0x300, f4E = 0x80 and moves. Then sets f09 to 6, the state to 0 and f74 to 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801161E0(StgRec *rec) {

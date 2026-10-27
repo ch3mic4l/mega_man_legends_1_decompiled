@@ -566,6 +566,8 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
+/* Enemy initialisation: clears the motion, sets pos2/fix2/rot2, two byte tables, starts an animation (func_800322A8), sets f10 from a
+ * table and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108040(StgRec *rec) {
@@ -957,6 +959,9 @@ void func_80108C68(StgRec *arg0) {
     }
 }
 
+/* Scripted-sequence state machine on f09: waits on func_8003A13C() and the D_80098A58 mask bit 0x08000000, calls func_80053A08, moves the
+ * camera back (Camera_move_end_scene_restore) and finally restores the player flags, sets a scene flag and releases the record
+ * (func_80031824). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108D18(StgRec *rec) {

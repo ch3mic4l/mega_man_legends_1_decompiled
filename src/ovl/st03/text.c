@@ -268,6 +268,9 @@ adv:
 
 extern u32 D_800C4C6C[];
 
+/* State machine of a scene controller on ctl->state: state 0 tests scene flags in priority order, starts the matching sequence
+ * (func_80103AB0) and goes to state 2 or 0xFF; state 2 and 3 wait for a scene flag; states 4 and 5 save the first actor slot
+ * (D_800C4C6C), release the record it points to when it is in use and set scene flags 0x60A or 0x46; state 0xFF does nothing. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the title controller's state handler of stage 3 (a switch on the state byte ctl->state: 0 picks the next screen from the flag queries, 2 and 3 wait for a
  * flag, 4 and 5 save D_800C4C6C's first slot across a call and free the record it points to). The C is 696 B against the original's 724 B: the compare tree, the registers

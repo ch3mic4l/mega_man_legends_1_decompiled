@@ -453,6 +453,9 @@ void func_80100FA4(StgRec *arg0) {
     }
 }
 
+/* Ground-contact step: clears the flag word at +0x4F4, sets bit 1 when the hit mask (func_8004B414) has any of the 0xF00 bits, and
+ * when byte +0x74 is 0 takes the ground height (func_80048E6C). A height that differs from the s16 at +0x2E (with byte +0x75 clear) restores
+ * pos/fix from the saved copies and sets bit 4; otherwise the height becomes pos.y and the fixed-point y. Finally sets bit 2. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010103C(StgRec *r) {
@@ -780,6 +783,7 @@ void func_80101974(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
+/* If fA7 is nonzero, starts animation 0xD and advances the byte at +0x0A; otherwise steps the current animation with func_80032488. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101A84(StgRec *rec) {
@@ -1035,6 +1039,9 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
 void func_80102C7C(StgRec *arg0);
 
+/* Per-tick handler: a hit word with bit 0x20000000 launches the record from the player's yaw; other hit bits (or f03 bit 0 clear with f7C
+ * set) spawn an effect (func_80031618) and release the record (func_800318D8); otherwise copies position, sets colour and table bytes
+ * by f0F, calls func_80102C7C and func_80030150, ends the state on func_801029E0 or age 0x96, and writes the shadow position at +0x90. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102280(StgRec *rec) {
@@ -1150,6 +1157,9 @@ void func_801024F4(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
+/* Per-tick handler of a thrown or launched record: a hit word with bit 0x20000000 launches it away from the player's yaw (velocity words,
+ * state 1); any other hit bits, or an age of 0x1E ticks, spawn an effect record, clear f00 and release the record (func_800318D8).
+ * Otherwise it moves, writes its position (y - 0x10) to +0x90..+0x94 and flashes the colour word during the first ticks. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102600(StgRec *rec) {
@@ -1334,6 +1344,8 @@ s32 func_801029E0(StgRec *arg0) {
     return ret;
 }
 
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
+ * f1C/f20/f24 and stores pos back to itself. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_80102C7C(StgRec *rec) {
@@ -1781,6 +1793,8 @@ void func_80103B44(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80103B44);
 #endif
 
+/* Hit reaction: if f09 is not 6 and the hit bits (fF8 & 0x38000000) are set, turns toward the hit bearing, sets the
+ * knock-back f44 = 0x80, f46 = -0x300, f4E = 0x80 and moves. Then sets f09 to 6, the state to 0 and f74 to 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103C20(StgRec *rec) {

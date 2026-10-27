@@ -1565,6 +1565,8 @@ void func_8011BF0C(StgRec *arg0) {
 
 void func_8011CE1C(StgRec *);
 
+/* State machine: sets fAC to 0x43 once. State 0 waits for fA4 = 0x10. State 1 counts the halfword at +0x444 up and calls func_8011CE1C
+ * every fourth frame; from 0x3D it sets bit 1 of f440. Then calls func_8011D0E8(rec, 2, 0x10 or 4), depending on bit 0x400 of f440. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011C09C(StgRec *rec) {
@@ -1957,6 +1959,8 @@ void func_8011C9B0(StgRec *arg0) {
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
+/* Spawns an effect record (kind 7) in front of the object (rsin/rcos of f56 + 0x800, times state + 4) and tests it against the player and
+ * the target (func_80049C54, func_80037BB4, func_80037738, func_80048EA4). On a hit or at a distance cut-off it clears bit 0x40 of f440. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011CC64(StgRec *rec) {
@@ -2900,6 +2904,8 @@ void func_8011E92C(ObjHdr *h) {
 
 void func_8011EBAC(StgRec *arg0);
 
+/* Initialises a record: clears f54, f58 and the words at +0x64 and +0x504..0x510, sets the halfwords at +0x500/+0x502 to 1 and
+ * bit 1 of f00, calls func_8002F9C4, writes the f158/f15C constants, starts animation 0, advances f08 and calls func_8011EBAC. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011EB14(StgRec *rec) {
@@ -4407,6 +4413,8 @@ s32 func_801224C8(StgRec *arg0) {
     return ret;
 }
 
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
+ * f1C/f20/f24 and stores pos back to itself. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_80122764(StgRec *rec) {
@@ -7406,6 +7414,9 @@ void func_80128DE8(StgRec *arg0) {
 
 extern u16 D_801376C0[];
 
+/* Five-state handler. State 0 plays a sound at the record position (unless f0D is 1) and picks the target step f0F; states 1-2 rebuild the
+ * matrix at +0x18 one step at a time (Z rotation from a table, Y rotation from f0B) until f0B reaches f0F; state 3 calls func_80063BC8 when
+ * f0D is 1 and f0E is not -1; state 4 clears the record once the D_80098A58 mask bit 0x08000000 is clear. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80128FC8(StgRec *rec) {

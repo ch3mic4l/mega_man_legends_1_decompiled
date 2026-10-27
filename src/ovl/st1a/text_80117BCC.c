@@ -731,6 +731,9 @@ PS1_LAYOUT(StgFoeEff, 0xE);
 
 void func_80119714(StgRec *arg0);
 
+/* Per-tick handler of an actor: runs the state handler picked by f08 from a table; while the halfword counter at +0x4BA is below 2, a player
+ * value of 0 or less (D_800B521E) with flags 0x10200 of the word at +0x440 clear sets the counter to 2, the halfword +0x4B8 to 0x3C and plays
+ * sound 0x1E9 at its position, and flag 0x200 of f440 follows that value (set at 0 or less, else cleared). The word at +0x458 is cleared last. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit ae389b996 is the equivalence proof (no functest). */
 void func_80119320(StgRec *rec) {
@@ -841,6 +844,9 @@ void func_80119320(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
 #endif
 
+/* Per-tick handler of an actor: runs the state handler picked by f08 from a table; while the halfword counter at +0x4BA is below 2, a player
+ * value of 0 or less (D_800B521E) with flags 0x10200 of the word at +0x440 clear sets the counter to 2, the halfword +0x4B8 to 0x3C and plays
+ * sound 0x1E9 at its position, and flag 0x200 of f440 follows that value (set at 0 or less, else cleared). The word at +0x458 is cleared last. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a62e26494 is the equivalence proof (no functest). */
 void func_80119714(StgRec *rec) {
@@ -1807,6 +1813,8 @@ void func_8011B4B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
 
+/* Allocates a record from a pool (func_80031498) and initialises it (f02 = 0x13, f04 = 2, constants in f20/f24, f00 = 1,
+ * f0F = 1, f03/f1C/f56 = 0, position from its fixed-point value via func_80030150, bit 5 of f06). Returns 0, or 1 if the pool is empty. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011BC80(void) {
@@ -1841,6 +1849,10 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
 
+/* Per-tick update of a foe record: saves the previous position and animation, sets the brightness halfwords of the 16 vectors from 0x180,
+ * draws a random halfword, runs the handler selected by f09 from a table, takes the hit mask when f78 is set, reacts to flag 1 of the
+ * block at +0x440 (changes f09, or to 7 when the life f6E is used up), counts two timers down, steps or restarts the animation, derives
+ * the velocity words f44/f46/f48 from the position change, draws the model and the shadow primitive. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011C260(StgRec *rec) {

@@ -418,6 +418,8 @@ void func_80032488(void *);
 void func_8010E5DC(void *, void *);
 extern u32 D_80115C58[];
 
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler indexed by f09, steps
+ * the animation with func_80032488 when f0D is 0, then calls the stage's block helper on the block at +0x500. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E03C(ObjHdr *h) {
@@ -1107,6 +1109,9 @@ void func_8010F6C8(StgRec *arg0) {
 extern s16 D_80115E20[];
 extern u16 D_80115E28[];
 
+/* Timer that spawns effects: when f568 reaches 0 and the count f56A is nonzero, f56A is decremented, func_800398F8 is called
+ * (0x1E, 0x64, a table value, the position) and f568 is reloaded from a table; otherwise f568 counts down. Calls func_8010F888
+ * when the byte at the address held at sub+0x94 is 0 and fA7 is nonzero. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F7BC(StgRec *rec) {
@@ -1617,6 +1622,8 @@ s32 func_80110510(StgRec *arg0) {
     return ret;
 }
 
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
+ * f1C/f20/f24 and stores pos back to itself. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
 void func_801107AC(StgRec *rec) {

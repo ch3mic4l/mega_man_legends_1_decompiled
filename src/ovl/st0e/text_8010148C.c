@@ -573,6 +573,8 @@ extern u32 D_80098844;
 extern u8 D_801102EC[];
 void func_801028BC(StgRec *);
 void func_8003354C(u8 *);
+/* Spawn set-up of an actor record: clears it, sets scale words, takes the per-kind table bytes into the f6E/fB0/fB2 fields, picks f44 and
+ * fAC from f03, sets the animation from fAC (func_800322A8) and runs the next state function. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102724(StgRec *actor) {
@@ -635,6 +637,9 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102724);
 extern u32 D_80110308[];
 void func_80104D34(StgRec *arg0);
 
+/* Initialiser of an actor: clears the motion words, sets the flag 2, the brightness 0x4210 and the hit points (f6E / fB0 / fB2 from byte 8 << 4
+ * of the stage descriptor of f02, whose bytes 0xA / 0xB fill +0x73 / +0xC8). With f03 = 0 it starts state 1, speed 0x50, animation 1; otherwise
+ * state 3, speed 0x1E0, animation 0. Starts the animation and finishes with a follow-up init call. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801028BC(StgRec *rec) {
@@ -1029,6 +1034,9 @@ void func_80103674(StgRec *r) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
+/* Chases the player: turns f56 toward the vector at D_800B51C4 (func_80031BEC) and moves with func_8002FEA4. When f03 is 2 and
+ * the middle bytes of the word at +0x08 are 0x0600 it does so for up to 0xB4 frames (counter in padCB[0]); then it resets the
+ * counter and the state, sets f09 to 1 and clears bit 7 of fCA. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103710(StgRec *rec) {
@@ -1456,6 +1464,8 @@ void func_80104980(StgRec *arg0) {
     }
 }
 
+/* Starts a state-1 animation chosen by bit 0 of the halfword at f1DA: set gives fAC = 0xD, animation 0xD, f0E = 0; clear gives
+ * fAC = 0xE, animation 0xE, f0E = 1. Copies f56 into f380, sets the state to 1, the byte at +0x387 to 1 and the bytes at +0x64..0x66 to 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104A80(StgRec *rec) {
@@ -1653,6 +1663,9 @@ void func_801051B0(StgRec *arg0) {
                   *(u32 *)((u8 *)arg0 + 0x370) /* PS1-layout */ | 0x04000000, 0, 0);
 }
 
+/* Attack set-up. When the word at +0x358 is nonzero and f09 is 1 it starts a hit (fAC = 1, knock-back f44 = 0x180, f46 = -0xF0,
+ * f4E = 0, sound 0x158, state 0); otherwise it sets f44 = 0x180, f46 = f4E = 0, reads a byte of the model-table entry
+ * (D_80098844) into +0x370 and sets the state to 1. Both paths set the halfword at +0x378 to 0x3C and f09 to 3. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105228(StgRec *rec) {
@@ -2207,6 +2220,8 @@ void func_80106338(StgRec *arg0) {
     }
 }
 
+/* When f09 is not 6 and fF8 has any of the bits 0x38000000: turns f56 with func_80031F84 against the bearing record at +0x100,
+ * sets f44/f46/f4E, f74 = 1, calls func_8002FEA4 and enters f09 = 6 with the state cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106380(StgRec *rec) {
@@ -2236,6 +2251,8 @@ void func_80106380(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106380);
 #endif
 
+/* Hit reaction: if f09 is not 6 and the hit bits (fF8 & 0x38000000) are set, turns toward the hit bearing, sets the
+ * knock-back f44 = 0x80, f46 = -0x300, f4E = 0x80 and moves. Then sets f09 to 6, the state to 0 and f74 to 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010645C(StgRec *rec) {
@@ -3000,6 +3017,9 @@ void func_80108084(StgRec *h) {
 
 void func_801080A4(StgRec *arg0) {}
 
+/* Spin-down step: lowers the rotation f54 by 0xA a frame (through f4C). Once f54 is below 0xC00 it resets f54 and f09, sets f03 to 8
+ * (func_8002F9C4), clears the byte at 0xFB, plays sound 0x107 (func_8001A050) and swaps an IDX node (func_80048D08 / func_8003AC9C), with
+ * a different node when f56 is 0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
 void func_801080AC(StgRec *rec) {

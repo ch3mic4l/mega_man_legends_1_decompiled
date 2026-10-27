@@ -150,6 +150,8 @@ void func_8010031C(StgRec *arg0) {
     }
 }
 
+/* Per-frame step of a compound object. While f10 is 0 it calls func_801002B8(0) and clears or sets bit 2 of f00 on the child records
+ * (f24 through f38) and positions the f24 child; at f10 = 0x96 it sets the f24 child to f09 = 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a bit constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801003A0(StgRec *rec) {
@@ -965,6 +967,8 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
+/* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, starts animation 0, sets the pad of the six f180
+ * entries to 0x4210 (bit 15 on entry 3), clears f0E/f0F and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a80697a6f is the equivalence proof (no functest). */
 void func_80101DF8(StgRec *rec) {

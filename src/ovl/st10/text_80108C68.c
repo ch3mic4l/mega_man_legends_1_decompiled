@@ -318,6 +318,9 @@ void func_80108FC4(StgRec *arg0) {
     }
 }
 
+/* Scripted-sequence state machine on f09: waits on func_8003A13C() and the D_80098A58 mask bit 0x08000000, calls func_80053A08, moves the
+ * camera back (Camera_move_end_scene_restore) and finally restores the player flags, sets a scene flag and releases the record
+ * (func_80031824). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109074(StgRec *rec) {

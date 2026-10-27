@@ -198,6 +198,9 @@ PS1_LAYOUT(Tri3, 3);
 extern Tri3 D_801002D0;
 extern Tri3 D_801002D4;
 
+/* Initialiser of an effect record, selected by its f3 (cases 0-4): sets the kind bits, the two size bytes f22/f23, the step f08, the
+ * colour word f18 and the timers; case 1 picks the colour from f0C (0, 1 or 2), case 3 picks f24 and f0C from two small tables by the old
+ * f0C. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010EB64(StgRec *r) {
