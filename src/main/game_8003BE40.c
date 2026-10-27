@@ -2906,39 +2906,39 @@ void func_80040E9C(u8 *rec, s16 sel);
 /* Matching; the native test src/pc/functest/func_80040B68.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
  * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
  * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
- * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (s4, s3 their first bytes),
- * s1 = the halfword +0x11C, arg1 the request. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & s1, or the low two bits of +0x176 = 2)
- * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, arg1, s3) answering nonzero accepts; with +0x177 = 2 and (+0x13C & s1, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and func_80037440()
- * nonzero, func_80040E00(rec, 2, arg1, s4) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & s1 or +0x176 & 3 = 2)
- * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, arg1, s3); (+0x13C & s1 or +0x176 & 3 = 1) with the halfword
- * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, arg1, s4). Otherwise clears +0x176 and answers 0. */
-s32 func_80040B68(u8 *rec, s32 arg1) {
+ * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
+ * held = the halfword +0x11C (the bit set func_80041044 also tests against +0x13A / +0x13C), req the request narrowed to a halfword. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & held, or the low two bits of +0x176 = 2)
+ * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and func_80037440()
+ * nonzero, func_80040E00(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
+ * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, request, kind_b); (+0x13C & held or +0x176 & 3 = 1) with the halfword
+ * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
+s32 func_80040B68(u8 *rec, s32 request) {
     /* PS1-layout: the record's raw byte offsets */
-    s32 s4 = D_80089A88[*(s8 *)(rec + 0x170)].b0;
-    s32 s3 = D_80089A88[*(s8 *)(rec + 0x171)].b0;
-    u32 s1 = *(u16 *)(rec + 0x11C);
-    s16 req = arg1; /* NEEDED: s16 (as s32: 13 differing lines, 660 B) */
+    s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
+    s32 kind_b = D_80089A88[*(s8 *)(rec + 0x171)].b0;
+    u32 held = *(u16 *)(rec + 0x11C);
+    s16 req = request; /* NEEDED: s16 (as s32: 13 differing lines, 660 B) */
 
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
-        if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & s1) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 &&
-             func_80040E00(rec, 0, req, s3) != 0) ||
-            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & s1) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && func_80037440() != 0 &&
-             func_80040E00(rec, 2, req, s4) != 0)) {
+        if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 &&
+             func_80040E00(rec, 0, req, kind_b) != 0) ||
+            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && func_80037440() != 0 &&
+             func_80040E00(rec, 2, req, kind_a) != 0)) {
             *(s16 *)(rec + 0x178) = 1;
             rec[0x177] = 0;
             rec[0x176] = 0;
             return 1;
         }
-        if ((*(u16 *)(rec + 0x13A) & s1) != 0 || (rec[0x176] & 3) == 2) {
+        if ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) {
             if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x171) << 3) + 0x4FA) > 0 && (rec[0x175] & 5) == 5) { /* PS1-layout */
                 rec[0x176] = 0;
-                return func_80040E00(rec, 4, req, s3);
+                return func_80040E00(rec, 4, req, kind_b);
             }
         }
-        if ((*(u16 *)(rec + 0x13C) & s1) != 0 || (rec[0x176] & 3) == 1) {
+        if ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) {
             if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) { /* PS1-layout */
                 rec[0x176] = 0;
-                return func_80040E00(rec, 6, req, s4);
+                return func_80040E00(rec, 6, req, kind_a);
             }
         }
     }

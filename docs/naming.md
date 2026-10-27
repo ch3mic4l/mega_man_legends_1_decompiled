@@ -1955,3 +1955,11 @@ Its parameter `p` became `env` (the 0x28-byte environment record: far colour, fo
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x800371A0` | same | func | kept: installs a stage's environment record (copies to D_800BC7F8, D_8009A350, D_800C0DC0, far colour, fog start); what the three copies and the 8 blocks at D_800BADB0 serve is not known, so a name would guess |
+
+`func_80040B68` became MATCHING (the 12-byte row struct for D_80089A88 and an s16 request local). Its locals `s4`, `s3` and `s1` became
+`kind_a`, `kind_b` (the first bytes of the rows that +0x170 / +0x171 pick) and `held` (the halfword +0x11C, as in `func_80041044`); the
+parameter `arg1` became `request`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x80040B68` | same | func | kept: picks one of four func_80040E00 requests (0 / 2 accept and set +0x178, 4 / 6 hand on) from the held bits +0x11C against +0x13A / +0x13C and the state bytes +0x175..+0x177; what the requests do in game is not known, so a name would guess |
