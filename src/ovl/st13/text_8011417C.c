@@ -604,6 +604,8 @@ extern u8 D_80098788;
 
 void func_80114D2C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 px;
+    s16 pz;
 
     if (((u16)pl->pos.y > 0xFFD7U) && !(pl->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
         func_8001A008(0x32, 0, 0);
@@ -612,12 +614,14 @@ void func_80114D2C(StgRec *arg0) {
         pl->kind = 3;
         pl->f09 = 1;
         pl->fBD |= 0x10;
-        pl->savedPos.x = pl->pos.x;
+        px = pl->pos.x;
+        pl->savedPos.x = px;
         pl->savedPos.y = pl->pos.y;
-        pl->savedPos.z = pl->pos.z;
-        pl->savedFix.x = (u32)(u16)pl->pos.x << 0x10;
+        pz = pl->pos.z;
+        pl->savedPos.z = pz;
+        pl->savedFix.x = (u32)(u16)px << 0x10;
         pl->savedFix.y = (u32)(u16)pl->pos.y << 0x10;
-        pl->savedFix.z = (u32)(u16)pl->pos.z << 0x10;
+        pl->savedFix.z = (u32)(u16)pz << 0x10;
         pl->f448 = 0;
         pl->savedRot.x = pl->rot.x;
         pl->savedRot.y = pl->rot.y;

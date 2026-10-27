@@ -147,6 +147,8 @@ void func_801047D4(StgRec *arg0);
 void func_80104A14(StgRec *, s32);
 /* The same function as st05's func_80110D38 (identical asm: tools/families.py). */
 void func_801041A4(StgRec *arg0, s32 arg1) {
+    u32 a4;
+    s32 py;
     u32 sp10;
     u8 *sub;
     PL_WORK *pl;
@@ -208,7 +210,8 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         func_801047D4(arg0);
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 4:
-        if (arg0->fA4 == 0 || arg0->fA4 == 8) {
+        a4 = arg0->fA4;
+        if (a4 == 0 || a4 == 8) {
             func_8001A050(0x109, &arg0->pos);
             func_800322A8((u8 *)arg0, 4, 0);
             func_801048BC((u8 *)arg0, 1);
@@ -248,9 +251,10 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
     case 6:
         arg0->f56 = ((u16)arg0->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
         sp10 = (s16)func_80048E6C((u8 *)arg0) - 0x258;
-        if (sp10 < (u32)arg0->pos.y) {
+        py = arg0->pos.y;
+        if (sp10 < (u32)py) {
             arg0->f46 = -0x100;
-        } else if ((u32)arg0->pos.y < sp10) {
+        } else if ((u32)py < sp10) {
             arg0->f46 = 0x40;
         } else {
             arg0->f46 = 0;
