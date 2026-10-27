@@ -1302,7 +1302,7 @@ s32 func_8002FE74(u32 arg0) {
     return var_a0;
 }
 
-s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+s32 *func_80030058(s32 *out, s32 ang, s16 a2, s16 a3, s16 d);
 
 /* Moves the actor record by a rotated offset: func_80030058 turns (x, y, z) by the angle at +0x56 into a 4-word vector (the fourth
  * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; func_80030150 then refreshes the
@@ -1342,45 +1342,35 @@ void func_8002FFC4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
     func_80030150(fix, pos);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 31 differing lines (s-register order of the arguments; the permuter reached 675 of 1277 in 5 min). */
+/* MATCHING (m7-swfix20) */
 /* Turns the offset (d, a3, -a2), each in 20.12 fixed point from a halfword, by the angle `ang` about Y into the four words at `out`
  * (func_8002FEA4's offset: the pad word is the fourth). The angle and offsets are narrowed to halfwords inside. A negative a2 flips a2 and d and adds half a turn (0x800) to the angle first. Returns out. */
-s32 *func_80030058(s32 *out, s32 ang_in, s32 a2_in, s32 a3_in, s32 d) {
-    s16 ang = ang_in; /* the offsets and the angle are halfwords: callers may pass wider values (st05:func_80119BE0 passes yaw + 0x80) */
-    s16 a2 = a2_in;
-    s16 a3 = a3_in;
+s32 *func_80030058(s32 *out, s32 ang_in, s16 a2_in, s16 a3_in, s16 d) {
     VECTOR v, r;
     MATRIX m;
-    s32 *w = (s32 *)&m; /* PS1-layout: the identity, a word at a time */
-    s32 z = a2;
-    s32 x = d;
 
-    if (a2 < 0) {
-        z = -a2;
-        x = -d;
-        ang += 0x800;
+    if (a2_in < 0) {
+        a2_in = -a2_in;
+        d = -d;
+        ang_in += 0x800;
     }
-    w[0] = 0x1000;
-    w[1] = 0;
-    w[2] = 0x1000;
-    w[3] = 0;
-    w[4] = 0x1000;
-    w[5] = 0;
-    w[6] = 0;
-    w[7] = 0;
-    RotMatrixY(ang, &m);
-    v.vx = (x << 16) >> 4;
-    v.vy = (a3 << 16) >> 4;
-    v.vz = -((z << 16) >> 4);
+    /* PS1-layout: the identity, a word at a time */
+    ((s32 *)&m)[0] = 0x1000;
+    ((s32 *)&m)[1] = 0;
+    ((s32 *)&m)[2] = 0x1000;
+    ((s32 *)&m)[3] = 0;
+    ((s32 *)&m)[4] = 0x1000;
+    ((s32 *)&m)[5] = 0;
+    ((s32 *)&m)[6] = 0;
+    ((s32 *)&m)[7] = 0;
+    RotMatrixY(ang_in, &m);
+    v.vx = (d << 16) >> 4;
+    v.vy = (a3_in << 16) >> 4;
+    v.vz = -((a2_in << 16) >> 4);
     ApplyMatrixLV(&m, &v, &r);
     *(VECTOR *)out = r;
     return out;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030058);
-#endif
 
 void func_80030150(s32 *arg0, s16 *arg1) {
     s32 v;

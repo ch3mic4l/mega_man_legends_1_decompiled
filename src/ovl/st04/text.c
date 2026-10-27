@@ -2074,7 +2074,7 @@ s16 func_80104A74(StgRec *arg0, s32 arg1) {
     return D_8010C6C0[arg0->f02];
 }
 
-s32 *func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
+s32 *func_80030058(s32 *out, s32 ang, s16 a2, s16 a3, s16 d);
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (pos) displaced by about `ahead` position units along its heading f56
  * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player, plus `margin`, are both below twice `margin` (unsigned
