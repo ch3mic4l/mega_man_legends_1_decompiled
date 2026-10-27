@@ -205,10 +205,11 @@ void func_80100F58(StgRec *arg0) {
 
 void func_80100FA4(StgRec *arg0) {}
 
-void func_80100FAC(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010CB40 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100FAC(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010CB40);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -1301,11 +1302,12 @@ void func_8010342C(StgRec *arg0) {
     }
 }
 
-void func_80103510(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_80103510(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1; /* PS1-layout */
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 
@@ -1536,11 +1538,12 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_80103E00(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_80103E00(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1; /* PS1-layout */
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 
@@ -1725,11 +1728,12 @@ void func_8010421C(StgRec *arg0) {
     }
 }
 
-void func_801043BC(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_801043BC(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1; /* PS1-layout */
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 

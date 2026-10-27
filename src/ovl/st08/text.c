@@ -285,10 +285,11 @@ void func_80100984(StgRec *r) {
 
 extern u8 D_80112F90[];
 
-void func_80100A48(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F90 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100A48(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_80112F90);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -316,10 +317,11 @@ void func_80100A94(StgRec *arg0) {
 
 extern u8 D_80112F70[];
 
-void func_80100B48(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F70 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100B48(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_80112F70);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 

@@ -124,11 +124,12 @@ void func_80100354(s32 *arg0) {}
 
 extern u8 D_80105848[];
 
-void func_8010035C(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105848 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_8010035C(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_80105848);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -160,11 +161,12 @@ void func_80100458(s32 *arg0) {}
 
 extern u8 D_80105850[];
 
-void func_80100460(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105850 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100460(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_80105850);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -196,11 +198,12 @@ void func_8010052C(s32 *arg0) {}
 
 extern u8 D_80105858[];
 
-void func_80100534(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105858 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100534(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_80105858);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -229,11 +232,12 @@ void func_801005D8(s32 *h) {
 
 void func_80100630(s32 *arg0) {}
 
-void func_80100638(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105858 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100638(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_80105858);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -263,11 +267,12 @@ void func_80100734(s32 *arg0) {}
 
 extern u8 D_80105890[];
 
-void func_8010073C(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105890 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_8010073C(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_80105890);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -296,11 +301,12 @@ void func_801007E0(s32 *h) {
 
 void func_80100838(s32 *arg0) {}
 
-void func_80100840(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105890 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100840(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_80105890);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -329,11 +335,12 @@ void func_801008E4(s32 *h) {
 
 extern u8 D_80105898[];
 
-void func_8010093C(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105898 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_8010093C(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_80105898);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -360,11 +367,12 @@ void func_801009E0(s32 *h) {
     }
 }
 
-void func_80100A38(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80105898 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100A38(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_80105898);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -393,11 +401,12 @@ void func_80100ADC(s32 *h) {
 
 extern u8 D_801058C8[];
 
-void func_80100B34(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801058C8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100B34(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_801058C8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -427,11 +436,12 @@ void func_80100BD8(s32 *h) {
 
 extern u8 D_801058D0[];
 
-void func_80100C30(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801058D0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100C30(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_801058D0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -462,11 +472,12 @@ void func_80100CD4(s32 *h) {
 
 extern u8 D_801058D8[];
 
-void func_80100D2C(s32 *h) {
-    StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801058D8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100D2C(s32 *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    if (obj->f04 == 0) {
         func_8001DF10(D_801058D8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -798,11 +809,12 @@ void func_801016E8(StgRec *arg0) {
     }
 }
 
-void func_801017CC(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_801017CC(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1;
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1;
     }
 }
 
@@ -1054,11 +1066,12 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_801020BC(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_801020BC(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1;
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1;
     }
 }
 
@@ -1250,11 +1263,12 @@ void func_801024D8(StgRec *arg0) {
     }
 }
 
-void func_80102678(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_80102678(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1;
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1;
     }
 }
 

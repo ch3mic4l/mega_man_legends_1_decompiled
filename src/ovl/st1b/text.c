@@ -386,24 +386,27 @@ void func_80100D68(StgRec *arg0) {}
 
 void func_80100D70(StgRec *arg0) {}
 
-void func_80100D78(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100D78(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8C0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80100DC4(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100DC4(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8E0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80100E10(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D900 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100E10(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D900);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -421,54 +424,61 @@ void func_80100E64(StgRec *arg0) {
     }
 }
 
-void func_80100EE8(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100EE8(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D928);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
 void func_80100F34(StgRec *arg0) {}
 
-void func_80100F3C(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100F3C(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8C8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80100F88(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100F88(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8E8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80100FD4(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D908 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100FD4(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D908);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80101020(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80101020(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8D0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_8010106C(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_8010106C(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8F0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_801010B8(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D910 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_801010B8(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D910);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
@@ -478,31 +488,35 @@ void func_80101104(StgRec *arg0) {
     }
 }
 
-void func_80101120(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D928 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80101120(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D928);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_8010116C(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8D8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_8010116C(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8D8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_801011B8(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_801011B8(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D8F8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
-void func_80101204(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D918 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80101204(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_8010D918);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 

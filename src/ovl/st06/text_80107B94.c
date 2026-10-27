@@ -932,9 +932,10 @@ void func_80109ABC(StgRec *arg0) {
     }
 }
 
-void func_80109BA0(StgRec *arg0) {
-    if (--arg0->f350 == 0) {
-        arg0->state = 1;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_80109BA0(StgRec *obj) {
+    if (--obj->f350 == 0) {
+        obj->state = 1;
     }
 }
 
@@ -1165,9 +1166,10 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_8010A490(StgRec *arg0) {
-    if (--arg0->f350 == 0) {
-        arg0->state = 1;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_8010A490(StgRec *obj) {
+    if (--obj->f350 == 0) {
+        obj->state = 1;
     }
 }
 
@@ -1352,9 +1354,10 @@ void func_8010A8AC(StgRec *arg0) {
     }
 }
 
-void func_8010AA4C(StgRec *arg0) {
-    if (--arg0->f350 == 0) {
-        arg0->state = 1;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_8010AA4C(StgRec *obj) {
+    if (--obj->f350 == 0) {
+        obj->state = 1;
     }
 }
 
