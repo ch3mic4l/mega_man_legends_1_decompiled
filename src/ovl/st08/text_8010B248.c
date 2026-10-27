@@ -2172,12 +2172,11 @@ extern StgCountEnt D_801141BC[];
 extern u32 D_80118548[];
 extern u8 D_8009CF88[];
 /* The device `gw = &Game_work` (formed in the prologue and held in a register to the byte at +0x51) is needed for the bytes: with the address at its use the function is 532 B against 536 B (the payload is 4 B short), so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
-#ifdef NON_MATCHING
-/* The same function as st05's func_80129ACC (identical asm: tools/families.py). */
+/* The same function as st06's func_80119EFC (identical asm: tools/families.py). */
 void func_8010F024(StgRec *arg0) {
-    s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` sign-extends the counter (s1) before each use as an index; widening it to s32 changes 51 lines and shrinks the function from 536 to 508 bytes */
-    StgRec *p;
-    u8 *gw = PS1_P(u8, PS1_A(&D_800C1B10)); /* PS1-layout: the original holds the Game_work address in a register from the start, for the byte at +0x51 */
+    s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
+    StgRec *slot;
+    s8 *gw = PS1_P(s8, PS1_A(&D_800C1B10)); /* PS1-layout: Game_work as bytes; local base pointer kept for the match: reading D_800C1B10 + 0x51 directly builds 4 bytes short (25 differing lines), the original loads the address into a0 first */
 
     switch (*(s8 *)&Game_stage) {
     case 5:
@@ -2216,7 +2215,7 @@ void func_8010F024(StgRec *arg0) {
         arg0->f03 = 0xFF;
         break;
     }
-    if (*(s8 *)(gw + 0x51) != 0) { /* PS1-layout: Game_work +0x51 */
+    if (gw[0x51] /* PS1-layout: Game_work entry point */ != 0) {
         arg0->f03 = 0xFF;
     }
     if (arg0->f03 == 0xFF) {
@@ -2224,21 +2223,19 @@ void func_8010F024(StgRec *arg0) {
         return;
     }
     for (i = 0; i < D_801141BC[arg0->f03].count; i++) {
-        p = (StgRec *)func_80031518();
-        if (p != NULL) {
-            p->f00 = 5;
-            p->f02 = 4;
-            p->f0C = arg0->f03;
-            p->f0D = i;
-            *((u8 *)arg0 + 0x14 + i) = (u32)((u8 *)p - D_8009CF88) / 0x10C; /* PS1-layout */
-            D_80118548[i] = PS1_A(p);
+        slot = (StgRec *)func_80031518();
+        if (slot == NULL) {
+            continue;
         }
+        slot->f00 = 5;
+        slot->f02 = 4;
+        slot->f0C = arg0->f03;
+        slot->f0D = i;
+        *((u8 *)arg0 + 0x14 + i) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        D_80118548[i] = PS1_A(slot);
     }
-    arg0->f08 = arg0->f08 + 1;
+    arg0->f08++;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F024);
-#endif
 
 void func_8010F32C(StgRec *);
 void func_8010F3DC(StgRec *);
