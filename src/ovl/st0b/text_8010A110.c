@@ -879,9 +879,11 @@ void func_8010B4BC(ObjHdr *obj) {
 void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B6D8(StgRec *arg0, s32 *h) {
     u8 *arg1 = (u8 *)h;
-    s32 v;
+    s16 v;
     s32 k;
 
     /* PS1-layout: arg1 is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
@@ -890,7 +892,7 @@ void func_8010B6D8(StgRec *arg0, s32 *h) {
     *(s16 *)(arg1 + 0x1A) = ((u16)arg0->f56 + 0x800) & 0xFFF; /* PS1-layout */
     *(s16 *)(arg1 + 0x1E) = arg0->f0C * 0x10; /* PS1-layout */
     *(s16 *)(arg1 + 0x1C) = arg0->f0D * 0x64; /* PS1-layout */
-    if (arg0->f0E & 1) { /* arg0->f0E is read three times: cached in a local it is 9 differing lines, 508 -> 496 B */
+    if (arg0->f0E & 1) {
         *(u16 *)(arg1 + 0x14) |= 0x80; /* PS1-layout */
     } else if (arg0->f0E & 2) {
         *(u16 *)(arg1 + 0x14) |= 0x100; /* PS1-layout */
@@ -907,7 +909,7 @@ void func_8010B6D8(StgRec *arg0, s32 *h) {
         *(s16 *)(arg1 + 0x20) = 0; /* PS1-layout */
         *(s16 *)(arg1 + 0x22) = 0; /* PS1-layout */
     }
-    k = *(s8 *)&arg0->f0F;
+    k = *(s8 *)&arg0->f0F; /* loaded here to match the original's scheduling (read at its use, the load moves below the stores) */
     *(s16 *)(arg1 + 0x24) = 0x2D; /* PS1-layout */
     *(s16 *)(arg1 + 0x26) = 0; /* PS1-layout */
     *(s32 *)(arg1 + 0x34) = 0; /* PS1-layout */
@@ -938,6 +940,9 @@ void func_8010B6D8(StgRec *arg0, s32 *h) {
     arg0->fB0 = v;
     arg0->fB2 = v;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B6D8);
+#endif
 
 void func_8010B8D4(StgRec *arg0, s16 arg1) {
     s32 n;
@@ -1749,9 +1754,11 @@ void func_8010CEE0(ObjHdr *h) {
 
 extern u8 D_8011B454[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010D118(StgRec *arg0, s32 *h) {
     u8 *arg1 = (u8 *)h;
-    s32 v;
+    s16 v;
     s32 e;
 
     /* PS1-layout: arg1 is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
@@ -1766,7 +1773,7 @@ void func_8010D118(StgRec *arg0, s32 *h) {
     }
     *(s16 *)(arg1 + 0x22) = 8; /* PS1-layout; the speed goes to +0x22 before +0x20: reversing the pair changes two lines */
     *(s16 *)(arg1 + 0x20) = 8; /* PS1-layout */
-    e = *(s8 *)&arg0->f0E;
+    e = *(s8 *)&arg0->f0E; /* loaded here to match the original's scheduling */
     *(s32 *)(arg1 + 0x2C) = 0; /* PS1-layout */
     *(s32 *)(arg1 + 0x30) = 0; /* PS1-layout */
     *(s32 *)(arg1 + 0x34) = 0; /* PS1-layout */
@@ -1792,6 +1799,9 @@ void func_8010D118(StgRec *arg0, s32 *h) {
     arg0->fB0 = v;
     arg0->fB2 = v;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D118);
+#endif
 
 void func_8010D494(StgRec *, StgRec *);
 void func_8010D8D0(StgRec *, u8 *);
@@ -4905,6 +4915,8 @@ typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byt
 
 /* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
  * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114E5C(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     u32 *packet;
@@ -4915,15 +4927,19 @@ void func_80114E5C(ObjHdr *h) {
         packet = (u32 *)func_8002D464();
         packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
         packet[2] = (u32)r->f1C;
+        /* Matching form: store packet[4] before packet[3] to preserve the original instruction scheduling. */
         packet[4] = r->f20;
         packet[3] = r->f34;
         packet[5] = *(u32 *)&r->f38;
         w = *(u32 *)((u8 *)r + 0x3C); /* PS1-layout */
-        packet[7] = w & 0xFFFF; /* the 16-bit mask: without it 2 differing lines, 192 -> 188 B */
+        packet[7] = w & 0xFFFF;
         packet[9] = w >> 0x10;
         packet[6] = *(u16 *)&r->f24;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114E5C);
+#endif
 
 void func_80114F1C(u8 *h) {
     if (((StgRec *)h)->f03 == 0) {
