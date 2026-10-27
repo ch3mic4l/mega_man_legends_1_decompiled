@@ -541,6 +541,7 @@ void func_80110BA0(ObjHdr *hdr) {
 
 extern u32 D_801143A0[];
 
+/* Calls the handler D_801143A0[f08] with the record, then clears the word at +0x48 (f48 and the 2 pad bytes after it). */
 void func_80110BDC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801143A0[arg0->f08])(arg0);
@@ -572,6 +573,7 @@ typedef struct {
 } St08Rec;
 PS1_LAYOUT(St08Rec, 0x50);
 
+/* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six halfwords m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
 void func_80110C28(StgRec *arg0) {
     St08Rec *o = (St08Rec *)arg0;
     /* unused frame slot shared with the sibling functions func_8010E064, func_8010EC30 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -598,6 +600,7 @@ void func_80110C28(StgRec *arg0) {
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_800B5334;
 
+/* Calls func_80051B68(rec, 7, 0, 0), clears D_800B5334 when it holds this record, then calls func_800341BC on the area at +0x38 (size 0x28, flags 0x8000, f01, source +0x48, 0x04000000, 0, 0x80). */
 void func_80110CC0(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 7, 0, 0);
     if (D_800B5334 == PS1_A(arg0)) {
@@ -609,6 +612,7 @@ void func_80110CC0(StgRec *arg0) {
 extern u32 D_80118054[];
 extern u32 D_80118064[];
 
+/* Dispatches on f0D and f03: D_80118054[f03] when f0D == 0, else D_80118064[f03]; the handler gets the record. */
 void func_80110D44(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u32 fn;
@@ -753,6 +757,7 @@ void func_80111108(StgRec *rec) {
     }
 }
 
+/* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks func_80031618 for a new effect record (kind 3) and fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Then f09 += rand() & 3. */
 void func_80111248(StgRec *r) {
     StgFx *arg0 = (StgFx *)r;
     StgFx *fx;
@@ -795,6 +800,7 @@ typedef struct {
     u16 f24;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
+/* While `life` is positive: f1C and f20 each drop by rand() & 7, f1E drops by 0xA plus rand() & 7, life is decremented, f24 += 2, f18 += 0xFFFEFEFF. When life is 0 or less the record is released with func_80031988. */
 void func_80111370(StgRec *h) {
     Stg114Debris *arg0 = (Stg114Debris *)h; /* PS1-layout */
 
@@ -841,6 +847,7 @@ void func_80111420(StgRec *arg0) {
     func_80031988((u8 *)arg0);
 }
 
+/* Like func_80111370 with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
 void func_8011154C(StgRec *arg0) {
     if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
         ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
@@ -891,6 +898,7 @@ void Stg_anim_start(StgRec *obj) {
 }
 
 void Stg_anim_palette_step(StgRec *);
+/* Increments f0D; when f0C is below the signed f0D and func_8011193C(rec) returns non-zero, frees the record with func_800319F4. Then calls Stg_anim_palette_step(rec). */
 void func_801116E0(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -983,6 +991,7 @@ extern u8 D_801183B9[];
 extern u8 D_801183F3[];
 extern u8 D_8011842D[];
 
+/* Init: func_8003AC24(0x40100) is stored at +0x20; a 0 result frees the record with func_800319F4 and returns. Otherwise clears bytes +0x14..+0x18, sets +0x19 = D_80118345 and +0x1A..+0x1D from the tables D_8011837F, D_801183B9, D_801183F3, D_8011842D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void func_80111A2C(StgRec *h) {
     s32 temp_v0;
     u8 temp_v1;
@@ -1061,6 +1070,7 @@ extern u8 D_801184F9[];
 extern u8 D_80118533[];
 extern u8 D_8011856D[];
 
+/* Same shape as func_80111A2C: func_8003AC24(0x30100) is stored at +0x1C (0 frees the record). Clears bytes +0x14..+0x18, sets +0x16 = D_80118485 and +0x17..+0x1A from the tables D_801184BF, D_801184F9, D_80118533, D_8011856D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void func_80111D60(StgRec *h) {
     s32 temp_v0;
     u8 temp_v1;
