@@ -1546,6 +1546,7 @@ void func_8010D248(u8 *h) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D248);
 #endif
 
+/* func_8010BCC8(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
 void func_8010D2FC(u8 *arg0) {
     func_8010BCC8((StgRec *)arg0);
     /* PS1-layout: bytes at +0x387 and +0x64..0x66 of an unidentified record */
@@ -1823,6 +1824,7 @@ void func_8010DB84(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010DB84);
 #endif
 
+/* When the word at +0x358 is nonzero: fAC = 1, f44 = 0x20, f46 = 0, f4E = 0, f09 = 3, state = 0. */
 void func_8010DC7C(StgRec *arg0) {
     if (*(u32 *)((u8 *)arg0 + 0x358) /* PS1-layout */ != 0) {
         arg0->fAC = 1;
@@ -1949,6 +1951,12 @@ void func_8010DF14(StgRec *arg0) {
 
 #include "distbyte.h"
 
+/* Sets a local flag when mask 0x01 of the word at +0x35C is set (plus func_800398F8(0x1E, 0x3E8,
+ * 0x1388, record + 0x14) when mask 0x80 of f06 is set), when mask 0x04 of that word is set, or
+ * when the halfword at +0x380, decremented every call, reaches 0. Calls func_8001A050(0x196, pos)
+ * when the byte at +0xA4 is 0 or 4. With the flag: fAC = 0, +0x380 = 0x30, the word at +0x378 =
+ * byte 0xB of entry f02 of the table at D_80098844 | 0x01000000, the byte at +0xA += 1. Without
+ * it, func_8002FEA4(record, f44, f46, f48). */
 void func_8010DFF4(StgRec *arg0) {
     s32 var_a0;
     s32 var_s1;
