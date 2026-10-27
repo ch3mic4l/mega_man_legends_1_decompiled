@@ -338,7 +338,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010528C | st04 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | a5bf55e96 |
 | func_801076F0 | st04 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains | 9589522a1 |
 | func_80101420 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: an interior pointer of the record (`p`, base at `p - 9`) and a stack-residue word | bfc3a191e |
-| func_80106564 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | ff692f61c |
+| func_80106564 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; m7-repromote2: plain ascending address order (3560..3571) 25 lines differ (score 830) | ff692f61c |
 | func_8010BE64 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
 | func_8010BFF8 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
 | func_8010E244 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a repeated read or expression kept written out (caching it changes the code) | 44f29fdd5 |
@@ -417,7 +417,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010EFD4 | st13 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 50337306f |
 | func_8010F310 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 50337306f |
 | func_8011043C | st13 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 5573f144c |
-| func_8010335C | st14 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 03ea7629b |
+| func_8010335C | st14 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; m7-repromote2: plain ascending field order (f08, f09, f0D, f0E, f40) 6 lines differ (score 280) | 03ea7629b |
 | func_80103B10 | st14 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 03ea7629b; m7-repromote2: same Stg_obj_init_child body, direct f2C store 12 lines off, 296 vs 308 B |
 | func_80110E98 | st14 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | cdf388080 |
 | func_801110B0 | st14 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | cdf388080 |
