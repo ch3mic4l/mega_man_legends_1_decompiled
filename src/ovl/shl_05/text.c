@@ -191,30 +191,33 @@ void func_800D8B90(StgRec *arg0) {
     *((u8 *)arg0 + 0x97) = D_800D95BC[arg0->f09 * 2 + 1]; /* PS1-layout */
 }
 
+/* Ends the record's flight: sets up its display (words 0x88/0x8C, size pair 0xD8/0xD8 at 0x96/0x97, 0x20 at 0x98) with the position and the display
+ * position at 0x90 both taken from the high halves of the fixed-point position at 0x1C, hands an effect record from the pool (func_80031618), if one is
+ * free, to func_800D9450, then clears the record and releases it (func_80031930). */
 void func_800D8D60(StgRec *arg0) {
-    s32 temp_a0;
-    s32 temp_a1;
-    s32 temp_v1;
-    u8 *temp_v0;
+    s32 x;
+    s32 y;
+    s32 z;
+    u8 *fx;
     StgPosUV *p90 = (StgPosUV *)((u8 *)arg0 + 0x90); /* PS1-layout */
 
     arg0->f88 = 0x3D48000E;
-    temp_v1 = ((u16 *)((u8 *)arg0 + 0x1C))[1]; /* PS1-layout: high halves of fix x, y, z */
-    temp_a0 = ((u16 *)((u8 *)arg0 + 0x1C))[3];
-    temp_a1 = ((u16 *)((u8 *)arg0 + 0x1C))[5];
+    x = ((u16 *)((u8 *)arg0 + 0x1C))[1]; /* PS1-layout: high halves of fix x, y, z */
+    y = ((u16 *)((u8 *)arg0 + 0x1C))[3];
+    z = ((u16 *)((u8 *)arg0 + 0x1C))[5];
     arg0->f8C = 0x2C808080;
     p90->u = 0xD8;
     p90->v = 0xD8;
     *(u16 *)&arg0->f98 = 0x20; /* PS1-layout */
-    arg0->pos.x = temp_v1;
-    p90->x = temp_v1;
-    arg0->pos.y = temp_a0;
-    p90->y = temp_a0;
-    arg0->pos.z = temp_a1;
-    p90->z = temp_a1;
-    temp_v0 = func_80031618();
-    if (temp_v0 != NULL) {
-        func_800D9450(arg0, (StgRec *)temp_v0);
+    arg0->pos.x = x;
+    p90->x = x;
+    arg0->pos.y = y;
+    p90->y = y;
+    arg0->pos.z = z;
+    p90->z = z;
+    fx = func_80031618();
+    if (fx != NULL) {
+        func_800D9450(arg0, (StgRec *)fx);
     }
     arg0->f00 = 0;
     func_80031930((u8 *)arg0);

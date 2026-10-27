@@ -1879,3 +1879,11 @@ Seven functions of `src/main/game_80031618.c` were made MATCHING by m7-g0unit1 (
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `support 0x801DB800` | same | func | kept: the hand-over from the SUPPORT screen to the picked stage (writes the stage request bytes, runs the stage's first steps, sets the screen result to -1); the helpers it calls are unread |
+
+Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size bytes at +0x96/+0x97) and got their comments and readable locals: `shl_05 0x800D8D60` (locals `x`, `y`, `z`, `fx`), `shl_05 0x800D8FEC` and `shl_06 0x800D8E44` (parameters kept). **None is renamed**: what the thrown object is (the stage overlays' shared record family) is not shown by these functions.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_05 0x800D8D60` | same | func | kept: end of the record's flight, display set up from the fixed-point position, an effect record handed to func_800D9450, the record released |
+| `shl_05 0x800D8FEC` | same | func | kept: sets the record up for its next placement (display words, position refresh, size bytes, bit 1 of the flags) |
+| `shl_06 0x800D8E44` | same | func | kept: throws the record off at a random heading/speed from the player's value, sets display and size bytes, goes on to func_800D8CB8/func_800D8D28 |
