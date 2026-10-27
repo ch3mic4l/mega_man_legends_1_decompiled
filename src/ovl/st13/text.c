@@ -463,7 +463,7 @@ void func_8010103C(StgRec *r) {
     u8 *sub_rec;
     s32 ground_y;
 
-    sub_rec = (u8 *)r + 0x4E0;
+    sub_rec = (u8 *)r + 0x4E0; /* PS1-layout */
     *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ = 0;
     if (func_8004B414((u8 *)r) & 0xF00) {
         *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 1;

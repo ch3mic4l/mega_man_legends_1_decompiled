@@ -1494,10 +1494,10 @@ void func_8010D248(u8 *h) {
         *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     }
     actor->state = 1;
-    sub[0x3F] = 1;
-    p64[0] = 0x10;
-    p64[1] = 0x10;
-    p64[2] = 0x10;
+    sub[0x3F] = 1; /* PS1-layout */
+    p64[0] = 0x10; /* PS1-layout */
+    p64[1] = 0x10; /* PS1-layout */
+    p64[2] = 0x10; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D248);
