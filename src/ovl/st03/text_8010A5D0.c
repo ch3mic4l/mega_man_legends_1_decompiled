@@ -423,39 +423,39 @@ extern s16 D_801170A8;
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010AB8C(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+void func_8010AB8C(StgRec *rec) {
+    StgSub *sub = &rec->sub;
     s32 temp_v0;
     s32 temp_v0_2;
     s32 temp_v1;
     u8 temp_a0;
 
-    temp_a0 = arg0->state;
+    temp_a0 = rec->state;
     temp_v1 = temp_a0 & 0xFF;
     switch (temp_v1) {
     case 0:
-        arg0->state = (u8) (temp_a0 + 1);
+        rec->state = (u8) (temp_a0 + 1);
         /* fallthrough */
     case 1:
         if (func_8001DA58(0x609U) != 0) {
             func_8001DCD0(0x609);
-            arg0->fAC = 2;
-            arg0->state = (u8) (arg0->state + 1);
+            rec->fAC = 2;
+            rec->state = (u8) (rec->state + 1);
             sub->f4 = 0x5A;
             return;
         }
         return;
     case 2:
-        arg0->f56 = (s16) (((u16) arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &D_801170A4, arg0->f56, 0x50)) & 0xFFF);
-        func_8002FEA4((u8 *)arg0, 0x140, 0, 0);
-        func_8004B414((u8 *)arg0);
-        temp_v0 = arg0->pos.x - D_801170A4.vx;
-        temp_v0_2 = arg0->pos.z - D_801170A8;
+        rec->f56 = (s16) (((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50)) & 0xFFF);
+        func_8002FEA4((u8 *)rec, 0x140, 0, 0);
+        func_8004B414((u8 *)rec);
+        temp_v0 = rec->pos.x - D_801170A4.vx;
+        temp_v0_2 = rec->pos.z - D_801170A8;
         if (((temp_v0 * temp_v0) + (temp_v0_2 * temp_v0_2)) < 0x800) {
             func_8001DA8C(0x607U);
-            arg0->state = (u8) (arg0->state + 1);
+            rec->state = (u8) (rec->state + 1);
         }
-        if (arg0->fA6 == 1) {
+        if (rec->fA6 == 1) {
             func_8001A008(0x10B, 0, 0);
         }
         break;

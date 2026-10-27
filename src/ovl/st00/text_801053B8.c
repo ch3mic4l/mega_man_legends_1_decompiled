@@ -554,41 +554,41 @@ s32 func_80105D10(StgRec *arg0) {
  * Without group flag 8 the counter is only tested for the sound (0xA0, or 0xA2 at or above the length). Then +0x15E = 0x7FFF. The twin of func_801041B0 for the group at +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-s32 func_80105DEC(StgRec *arg0) {
+s32 func_80105DEC(StgRec *rec) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
-    StgTail348 *grp = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u32 *hit_word = (u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
+    StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
     s32 damage = *hit_word & 0xFFFFFF;
     /* bearing stays s16: with s32 the narrowing and scheduling around the call change (18 differing lines, 576 -> 560 B) */
     s16 bearing;
 
     if (damage != 0) {
         if (*hit_word & 0x38000000) {
-            arg0->fB2 = arg0->f6E;
-            if ((arg0->f6E -= damage) <= 0) {
+            rec->fB2 = rec->f6E;
+            if ((rec->f6E -= damage) <= 0) {
                 grp->flags = (grp->flags & 0xFFFD) | 0x88;
-                damage = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9];
+                damage = PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9];
             }
             if (grp->flags & 8) {
-                arg0->f352 += damage;
-                if ((*hit_word & 0x20000000) == 0 && (s16)arg0->f352 < PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9]) {
-                    func_8001A050(0xA0, &arg0->pos);
+                rec->f352 += damage;
+                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) {
+                    func_8001A050(0xA0, &rec->pos);
                 } else {
-                    func_8001A050(0xA2, &arg0->pos);
-                    if (arg0->f36A & 1) {
-                        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
-                        if ((((arg0->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
-                            arg0->f56 = bearing;
+                    func_8001A050(0xA2, &rec->pos);
+                    if (rec->f36A & 1) {
+                        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        if ((((rec->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
+                            rec->f56 = bearing;
                         } else {
-                            arg0->f56 = (bearing + 0x800) & 0xFFF;
+                            rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = func_80031198(to_origin, (SVECTOR *)((u8 *)arg0 + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
-                        arg0->f56 = bearing;
+                        bearing = func_80031198(to_origin, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        rec->f56 = bearing;
                     }
-                    arg0->f09 = 4;
-                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+                    rec->f09 = 4;
+                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
                     grp->fA = 0;
                 }
             } else {
@@ -596,15 +596,15 @@ s32 func_80105DEC(StgRec *arg0) {
 
                 if ((*hit_word & 0x20000000) == 0) {
                     sound = 0xA0;
-                    if ((s16)arg0->f352 >= PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[9]) {
+                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844[0])[rec->f02])[9]) {
                         sound = 0xA2;
                     }
                 }
-                func_8001A050(sound, &arg0->pos);
+                func_8001A050(sound, &rec->pos);
             }
-            arg0->f15E = 0x7FFF;
+            rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &arg0->pos);
+            func_8001A050(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -635,37 +635,37 @@ void func_80030150(s32 *, s16 *);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010606C(StgRec *arg0) {
-    s16 *scale = (s16 *)((u8 *)arg0 + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
-    s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
+void func_8010606C(StgRec *rec) {
+    s16 *scale = (s16 *)((u8 *)rec + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale, +0x15E colour */
+    s16 *wave = (s16 *)((u8 *)rec + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
     /* period stays u16: keeps the unsigned halfword load and the narrowing/scheduling around the signed division; s32 changes 22 lines (428 -> 416 bytes) */
     u16 period;
 
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f1C = (u32)D_8011BF60[arg0->f03].x << 16;
-    arg0->f20 = (u32)D_8011BF60[arg0->f03].y << 16;
-    arg0->f24 = (u32)D_8011BF60[arg0->f03].z << 16;
-    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout: three words from 0x1C */
-    arg0->f44 = D_8011BF60[arg0->f03].f44;
-    arg0->f46 = 0;
-    arg0->f48 = 0;
-    arg0->f56 = D_8011BF60[arg0->f03].yaw;
-    arg0->fAC = 0;
-    func_800322A8((u8 *)arg0, 0, 0);
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f1C = (u32)D_8011BF60[rec->f03].x << 16;
+    rec->f20 = (u32)D_8011BF60[rec->f03].y << 16;
+    rec->f24 = (u32)D_8011BF60[rec->f03].z << 16;
+    func_80030150((s32 *)((u8 *)rec + 0x1C), (s16 *)&rec->pos); /* PS1-layout: three words from 0x1C */
+    rec->f44 = D_8011BF60[rec->f03].f44;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->f56 = D_8011BF60[rec->f03].yaw;
+    rec->fAC = 0;
+    func_800322A8((u8 *)rec, 0, 0);
     /* scale stores kept in z/y/x order as in the original; x/y/z order swaps two stores */
     scale[2] = 0x200;
     scale[1] = 0x200;
     scale[0] = 0x200;
     scale[3] = 0x4210;
     wave[0] = 0;
-    period = D_8011BF60[arg0->f03].period;
+    period = D_8011BF60[rec->f03].period;
     wave[1] = period;
     wave[2] = 0x1000 / (s16)period;
-    wave[3] = D_8011BF60[arg0->f03].amp;
-    arg0->f1D8 = D_8011BF60[arg0->f03].f1D8;
-    arg0->f1DA = D_8011BF60[arg0->f03].y;
-    arg0->f08++;
+    wave[3] = D_8011BF60[rec->f03].amp;
+    rec->f1D8 = D_8011BF60[rec->f03].f1D8;
+    rec->f1DA = D_8011BF60[rec->f03].y;
+    rec->f08++;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);

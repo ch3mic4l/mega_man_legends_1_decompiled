@@ -461,9 +461,9 @@ void func_8001DA8C(u32);
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_80111810(StgRec *arg0) {
+void func_80111810(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, e);
     u8 *s0, *s1;
@@ -529,7 +529,7 @@ void func_80111810(StgRec *arg0) {
                         } while (s0[0] != 0xFF);
                     }
                     w[1] = e;
-                    arg0->f08 = 2;
+                    rec->f08 = 2;
                 }
             } else if (D_801224ED[0] != 0xFF) {
                 s1 = D_801224EC;
@@ -909,7 +909,7 @@ typedef struct {
 } Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
 STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 
-void func_80112568(StgRec *arg0) {
+void func_80112568(StgRec *rec) {
     /* PS1-layout: the word at 0x44 of the record */
     s16 v[0x1C];
     Fx28 *p;
@@ -917,14 +917,14 @@ void func_80112568(StgRec *arg0) {
     u32 x;
     if (func_8001DA58(0x7B1U) != 0) {
         s32 tile = func_80048C60((s16 *)D_800B51C4);
-        if (((s32 *)arg0)[17] == tile && func_8001DA58(arg0->f0D + 0x7E0) == 0) {
-            arg0->f08 = 2;
-            arg0->f0B = 0x10;
+        if (((s32 *)rec)[17] == tile && func_8001DA58(rec->f0D + 0x7E0) == 0) {
+            rec->f08 = 2;
+            rec->f0B = 0x10;
             func_8001DA8C(0x7B2U);
-            func_8001A050(0x105, &arg0->f38);
+            func_8001A050(0x105, &rec->f38);
         }
     }
-    if (arg0->f0D == 4 && arg0->f03 != 0 && func_8001DA58(0x7E1U) != 0) {
+    if (rec->f0D == 4 && rec->f03 != 0 && func_8001DA58(0x7E1U) != 0) {
         u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
         s32 n = D_800988FC[0];
         u32 a = *prim_ptr;
@@ -933,9 +933,9 @@ void func_80112568(StgRec *arg0) {
         *prim_ptr = a + 0x28;
         D_800988FC[0] = n + 1;
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
-        t = arg0->f09;
+        t = rec->f09;
         x = D_8011C918[t];
-        arg0->f09 = (t + 1) & 0xF;
+        rec->f09 = (t + 1) & 0xF;
         p->w4 = x | 0x2E000000;
         v[0] = 0x4F80;
         v[1] = -0x216;
@@ -1228,7 +1228,7 @@ void func_80112D14(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80112E80(StgRec *arg0) {
+void func_80112E80(StgRec *rec) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
     u8 *act;
     VECTOR sc;
@@ -1243,16 +1243,16 @@ void func_80112E80(StgRec *arg0) {
     ang.vy = 0;
     ang.vz = 0;
     RotMatrix(&ang, &rot);
-    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, (MATRIX *)((u8 *)arg0 + 0x18));
+    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, (MATRIX *)((u8 *)rec + 0x18));
     sc.vz = 0x8000;
     sc.vy = 0x8000;
     sc.vx = 0x8000;
-    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), &sc);
-    arg0->f38.x = (*(s16 *)(act + 0x1A0) + *(s16 *)(act + 0x1B8)) / 2;
-    arg0->f38.y = (*(s16 *)(act + 0x1A2) + *(s16 *)(act + 0x1BA)) / 2;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), &sc);
+    rec->f38.x = (*(s16 *)(act + 0x1A0) + *(s16 *)(act + 0x1B8)) / 2;
+    rec->f38.y = (*(s16 *)(act + 0x1A2) + *(s16 *)(act + 0x1BA)) / 2;
     z = (*(s16 *)(act + 0x1A4) + *(s16 *)(act + 0x1BC)) / 2;
-    arg0->f40 = 0x02808080;
-    arg0->f38.z = z;
+    rec->f40 = 0x02808080;
+    rec->f38.z = z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112E80);
@@ -1262,9 +1262,9 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112E80);
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80112F70(StgRec *arg0) {
+void func_80112F70(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
-    s32 *w = (s32 *)arg0;
+    s32 *w = (s32 *)rec;
     u8 *act = PS1_P(u8, D_800C4C6C[0]);
     s32 pad0[4]; /* unused locals: 0x10 bytes below ang and 0x48 above it in the original frame */
     SVECTOR ang;
@@ -1281,10 +1281,10 @@ void func_80112F70(StgRec *arg0) {
     ang.vy = 0;
     ang.vz = 0;
     RotMatrix(&ang, (MATRIX *)&w[6]);
-    arg0->f38.x = *(u16 *)(act + 0x180) - 0x14;
-    arg0->f38.y = *(u16 *)(act + 0x182);
-    arg0->f38.z = *(u16 *)(act + 0x184);
-    arg0->f40 = 0x02808080;
+    rec->f38.x = *(u16 *)(act + 0x180) - 0x14;
+    rec->f38.y = *(u16 *)(act + 0x182);
+    rec->f38.z = *(u16 *)(act + 0x184);
+    rec->f40 = 0x02808080;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112F70);
@@ -1949,13 +1949,13 @@ extern u32 D_8011CC9C[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a halfword view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80114460(StgRec *arg0) {
+void func_80114460(StgRec *rec) {
     s16 i; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
     StgRow *p;
 
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    *(s16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
+    rec->f08 = 1;
+    rec->f09 = 0;
+    *(s16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
     for (i = 0; D_8011CC9C[i] != -1; i++) {
         if (D_8011CC9C[i] != 0) {
             p = PS1_P(StgRow, D_8011CC9C[i]);

@@ -1321,38 +1321,38 @@ extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80102E34(StgRec *arg0) {
+void func_80102E34(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8010C884[0];
     u8 sel = D_8010C874[rand() & 0xF];
 
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)&rec->sub;
     switch (sel) {
     case 0:
-        if (arg0->f35E == 0) {
-            arg0->state++;
+        if (rec->f35E == 0) {
+            rec->state++;
         } else {
-            arg0->state += 2;
+            rec->state += 2;
         }
-        if ((u8)arg0->f0D & 8) {
-            arg0->f44 = func_80104A74(arg0, 2);
-            arg0->fAC = 2;
+        if ((u8)rec->f0D & 8) {
+            rec->f44 = func_80104A74(rec, 2);
+            rec->fAC = 2;
         } else {
-            arg0->f44 = func_80104A74(arg0, 1);
-            arg0->fAC = func_80104A34(arg0->f02);
+            rec->f44 = func_80104A74(rec, 1);
+            rec->fAC = func_80104A34(rec->f02);
         }
         row = D_8010C884[0];
         break;
     case 1:
-        arg0->fAC = func_80104A24(arg0->f02);
+        rec->fAC = func_80104A24(rec->f02);
         row = D_8010C884[1];
-        arg0->state += 3;
+        rec->state += 3;
         break;
     case 2:
-        arg0->fAC = func_80104A34(arg0->f02);
+        rec->fAC = func_80104A34(rec->f02);
         row = D_8010C884[2];
-        arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
-        arg0->state += 4;
+        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        rec->state += 4;
         break;
     }
     t->f8 = row[rand() & 0xF];

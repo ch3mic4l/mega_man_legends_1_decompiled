@@ -460,10 +460,10 @@ void func_8010D3C4(StgRec *arg0) {
  * slot, which the original shares with func_8010D400: the asm's first word (D400) is that `nop`, so the original function is 28 bytes and the next symbol starts on the delay
  * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_func_8010D3E4.c.
  * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
-void func_8010D3E4(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->state++;
-        arg0->fAC = 0;
+void func_8010D3E4(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->state++;
+        rec->fAC = 0;
     }
 }
 #else

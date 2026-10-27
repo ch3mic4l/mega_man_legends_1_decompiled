@@ -1133,8 +1133,8 @@ void func_80036478(u8 *, u8, u32);
  * flagged cases state byte 1); a flag-clear 1 hides the record (state 4, byte +0xA = 0xFF, flag bit 1 off, group flags +0x40 set and 2, 4 off). The
  * table word D_80098844 is read where the asm reads it (the first time after the stores of +0x348, +0x34C and +0x350, before those of +0x35C and
  * +0x360; again after the stores of +0x1A, +0x37C and +0x37E), the descriptor bytes after the stores before them. */
-void func_80104A08(StgRec *arg0) {
-    u8 *r = (u8 *)arg0;
+void func_80104A08(StgRec *rec) {
+    u8 *r = (u8 *)rec;
     u32 tab;
     u16 w;
     s32 v;
@@ -1143,64 +1143,64 @@ void func_80104A08(StgRec *arg0) {
     *(u16 *)(r + 0x54) = 0;
     *(u16 *)(r + 0x58) = 0;
     *(u32 *)(r + 0x64) = 0;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, 0);
-    arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
-    arg0->sub.flags = 0xE;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    *(u32 *)&rec->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    rec->sub.flags = 0xE;
     *(u32 *)(r + 0x34C) = 0;
     *(u32 *)(r + 0x350) = 0;
     PS1_ORDER();
     tab = D_80098844[0];
     *(u32 *)(r + 0x35C) = 0;
     *(u32 *)(r + 0x360) = 0;
-    func_80036478(r + 0x36C, PS1_P(u8, PS1_P(u32, tab)[arg0->f02])[0xF], -0x60);
+    func_80036478(r + 0x36C, PS1_P(u8, PS1_P(u32, tab)[rec->f02])[0xF], -0x60);
     w = *(u16 *)(r + 0x1A);
     *(u16 *)(r + 0x37E) = 4;
     *(u16 *)(r + 0x1A) = 0;
     *(u16 *)(r + 0x37C) = w;
     PS1_ORDER();
     tab = D_80098844[0];
-    v = PS1_P(u8, PS1_P(u32, tab)[arg0->f02])[8];
-    arg0->f78 = PS1_A(D_8011BF50);
-    arg0->f10 = 0;
+    v = PS1_P(u8, PS1_P(u32, tab)[rec->f02])[8];
+    rec->f78 = PS1_A(D_8011BF50);
+    rec->f10 = 0;
     *(u16 *)(r + 0x6E) = v;
     *(u16 *)(r + 0xB0) = v;
     *(u16 *)(r + 0xB2) = v;
-    switch (arg0->f03) {
+    switch (rec->f03) {
     case 0:
         y = func_80048E6C(r);
-        ((StgMove *)arg0)->pos.y = y;
-        ((StgMove *)arg0)->fix.y = y << 16;
-        arg0->f08 = 1;
-        arg0->f09 = 0;
-        *(u16 *)&arg0->state = 0; /* PS1-layout: the halfword over state and f0B */
-        func_800322A8((u8 *)arg0, 0, 0);
+        ((StgMove *)rec)->pos.y = y;
+        ((StgMove *)rec)->fix.y = y << 16;
+        rec->f08 = 1;
+        rec->f09 = 0;
+        *(u16 *)&rec->state = 0; /* PS1-layout: the halfword over state and f0B */
+        func_800322A8((u8 *)rec, 0, 0);
         break;
     case 1:
         if (func_8001DA58(*(u16 *)(r + 0x37C)) == 0) {
-            arg0->f08 = 1;
-            arg0->f09 = 4;
-            arg0->state = 0xFF;
-            arg0->f0B = 0;
-            arg0->f00 &= 0xFD;
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->sub.flags = (arg0->sub.flags | 0x40) & 0xFFF9;
+            rec->f08 = 1;
+            rec->f09 = 4;
+            rec->state = 0xFF;
+            rec->f0B = 0;
+            rec->f00 &= 0xFD;
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->sub.flags = (rec->sub.flags | 0x40) & 0xFFF9;
             break;
         }
         /* fall through */
     default:
         y = func_80048E6C(r);
-        ((StgMove *)arg0)->pos.y = y;
-        ((StgMove *)arg0)->fix.y = y << 16;
-        arg0->f08 = 1;
-        arg0->f09 = 1;
-        *(u16 *)&arg0->state = 0;
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->f66 = 0;
+        ((StgMove *)rec)->pos.y = y;
+        ((StgMove *)rec)->fix.y = y << 16;
+        rec->f08 = 1;
+        rec->f09 = 1;
+        *(u16 *)&rec->state = 0;
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f66 = 0;
         break;
     }
-    arg0->f15E = 0x4210;
+    rec->f15E = 0x4210;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80102C9C", func_80104A08);

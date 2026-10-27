@@ -232,7 +232,7 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801061D8(StgRec *arg0) {
+void func_801061D8(StgRec *rec) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *c4;
@@ -240,24 +240,24 @@ void func_801061D8(StgRec *arg0) {
     u8 next; /* the incremented step is read ahead of the stores in case 27 (the in-place increment schedules its load after them) */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (codegen: frame size) */
 
-    if (arg0->f08 >= 0x15U && func_8001DE84() != 0) {
+    if (rec->f08 >= 0x15U && func_8001DE84() != 0) {
         func_8001DA8C(0x618U);
         func_8001DA8C(0x20U);
         func_80053AA4(0);
-        arg0->f08 = 0x1D;
+        rec->f08 = 0x1D;
     }
-    switch (arg0->f08) {
+    switch (rec->f08) {
     case 0:
-        func_80106568(arg0);
-        arg0->f08 = arg0->f08 + 1;
+        func_80106568(rec);
+        rec->f08 = rec->f08 + 1;
         break;
     case 1:
         if (func_8001DA58(0x60FU) != 0) {
-            c4 = (StgPos *)((u8 *)arg0 + 0xC4); /* PS1-layout */
+            c4 = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
             c4->x = -0xCB8;
             c4->y = -1;
             c4->z = 0x111D;
-            arg0->f08 = 0x14;
+            rec->f08 = 0x14;
         }
         break;
     case 20:
@@ -268,75 +268,75 @@ void func_801061D8(StgRec *arg0) {
         *(s32 *)(obj + 0x44) = 0x01800000; /* PS1-layout */
         *(s32 *)(obj + 0x40) = 0; /* PS1-layout */
         *(s32 *)(obj + 0x48) = 0x02000000; /* PS1-layout */
-        turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, pl->rot.y, 0x800);
+        turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, pl->rot.y, 0x800);
         pl->f448 = 0x30;
         pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
-        arg0->f08 = arg0->f08 + 1;
+        rec->f08 = rec->f08 + 1;
         break;
     case 21:
         if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x48);
-            func_800322A8((u8 *)arg0, 8, 0);
-            arg0->f09 = 1;
-            arg0->f08 = arg0->f08 + 1;
+            func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0x48);
+            func_800322A8((u8 *)rec, 8, 0);
+            rec->f09 = 1;
+            rec->f08 = rec->f08 + 1;
         }
         break;
     case 22:
         if (D_800987B0[0] == 0) {
             func_8001DA8C(0x611U);
-            arg0->f08 = arg0->f08 + 1;
+            rec->f08 = rec->f08 + 1;
         }
         break;
     case 23:
         if (func_8001DA58(0x615U) != 0) {
-            func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x4D);
-            func_800322A8((u8 *)arg0, 8, 0);
-            arg0->f09 = 1;
-            arg0->f08 = arg0->f08 + 1;
+            func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0x4D);
+            func_800322A8((u8 *)rec, 8, 0);
+            rec->f09 = 1;
+            rec->f08 = rec->f08 + 1;
         }
         break;
     case 24:
         if (D_800987B0[0] == 0) {
-            arg0->f08 = arg0->f08 + 1;
+            rec->f08 = rec->f08 + 1;
         }
         break;
     case 25:
-        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4), arg0->f56, arg0->f64); /* PS1-layout */
-        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
+        rec->f56 = (rec->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
-            arg0->f44 = 0x140;
-            arg0->state = 0x14;
-            arg0->f08 = arg0->f08 + 1;
+            rec->f44 = 0x140;
+            rec->state = 0x14;
+            rec->f08 = rec->f08 + 1;
             func_8001DA8C(0x20U);
         }
         break;
     case 26:
-        arg0->state = arg0->state - 1;
-        if (arg0->state == 0) {
-            func_800322A8((u8 *)arg0, 2, 0);
-            arg0->f09 = 0;
-            arg0->state = 0x3C;
-            arg0->f08 = arg0->f08 + 1;
+        rec->state = rec->state - 1;
+        if (rec->state == 0) {
+            func_800322A8((u8 *)rec, 2, 0);
+            rec->f09 = 0;
+            rec->state = 0x3C;
+            rec->f08 = rec->f08 + 1;
         }
         break;
     case 27:
-        arg0->state = arg0->state - 1;
-        if (arg0->state == 0) {
-            next = arg0->f08 + 1;
-            arg0->state = 0x1E;
-            arg0->f00 &= 0xFD;
-            arg0->f08 = next;
+        rec->state = rec->state - 1;
+        if (rec->state == 0) {
+            next = rec->f08 + 1;
+            rec->state = 0x1E;
+            rec->f00 &= 0xFD;
+            rec->f08 = next;
             break;
         }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (arg0->fA4 == 3 || arg0->fA4 == 0xA) {
-            func_8001A050(0x10C, &arg0->pos);
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        if (rec->fA4 == 3 || rec->fA4 == 0xA) {
+            func_8001A050(0x10C, &rec->pos);
         }
         break;
     case 28:
-        arg0->state = arg0->state - 1;
-        if (arg0->state == 0) {
-            arg0->f08 = arg0->f08 + 1;
+        rec->state = rec->state - 1;
+        if (rec->state == 0) {
+            rec->f08 = rec->f08 + 1;
         }
         break;
     case 29:
@@ -345,7 +345,7 @@ void func_801061D8(StgRec *arg0) {
             func_80039820();
             func_80042314((u8 *)pl);
             pl->f00 |= 2;
-            func_80031824((u8 *)arg0);
+            func_80031824((u8 *)rec);
         }
         break;
     }
@@ -787,32 +787,32 @@ extern u8 D_8010CA9C[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 func_801076F0(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+s32 func_801076F0(StgRec *rec) {
+    StgSub *sub = &rec->sub;
     s16 sum = 0;
     s16 i; /* asm: `sll v0,a1,16; sra v0,v0,16` narrows the counter (a1/v0) that an addiu steps */
     u8 *row;
     u8 *tab = D_8010CA9C; /* a local for the table base: it fixes the register and the order of the loads */
-    u16 idx = *(u16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
+    u16 idx = *(u16 *)((u8 *)rec + 0x384); /* PS1-layout */
 
     row = tab + idx * 3;
 
     for (i = 0; i < 3; i++) {
         sum += row[i];
-        if ((*(u16 *)((u8 *)arg0 + 0x34A) & 0xF) < sum) { /* PS1-layout */
+        if ((*(u16 *)((u8 *)rec + 0x34A) & 0xF) < sum) { /* PS1-layout */
             break;
         }
     }
     switch (i) {
     case 0:
-        arg0->f09 = 3;
+        rec->f09 = 3;
         break;
     case 1:
-        arg0->f09 = 5;
+        rec->f09 = 5;
         sub->flags |= 0x40;
         break;
     case 2:
-        arg0->f09 = 5;
+        rec->f09 = 5;
         sub->flags &= 0xFFBF;
         break;
     }
