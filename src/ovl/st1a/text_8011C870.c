@@ -1,3 +1,4 @@
+/* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm. */
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
@@ -19,6 +20,7 @@
 #include "stgqueue.h"
 #include "movecheck.h"
 #include "ovl/st1a_decls.h"
+u8 *func_80031618(void);
 
 void func_8011C870(StgRec *arg0) {
     s32 n;
@@ -1631,58 +1633,64 @@ void func_8011FCE0(StgRec *arg0) {
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
-#ifdef NON_MATCHING
 
 void func_8011FFAC(StgRec *arg0) {
     StgFx *fx;
-    u8 timer;
-    u8 cur;
+    s8 cnt; /* narrow, as the original (lb, then sll 24 for the test): an s32 changes 14 lines and shrinks the function from 604 to 592 bytes */
+    s32 s;
+    s32 t;
 
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    timer = arg0->f0B - 1;
-    arg0->f0B = timer;
-    if (timer == 0) {
+    arg0->f0B = arg0->f0B - 1; /* stored, then tested from the register: a cached local changes 11 lines and shrinks the function from 604 to 596 bytes */
+    if (arg0->f0B == 0) {
         func_800318D8((u8 *)arg0);
     } else {
-        cur = arg0->state;
-        arg0->state = (cur == 6) ? 0 : cur + 2;
-        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = D_801330A4[arg0->state];
-        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = D_801330A5[arg0->state];
-        *(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ + 8) & 0x3F;
-        arg0->f1C += (u32)(arg0->f44 + arg0->f4C) << 16;
-        arg0->f20 += (u32)arg0->f46 << 16;
-        arg0->f24 += (u32)(arg0->f48 + arg0->f50) << 16;
+        t = arg0->state;
+        if (t == 6) {
+            s = 0;
+        } else {
+            s = t + 2;
+        }
+        arg0->state = s;
+        *((u8 *)arg0 + 0x96) = D_801330A4[s & 0xFF]; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = D_801330A5[arg0->state]; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x9A) = (*(u16 *)((u8 *)arg0 + 0x9A) + 8) & 0x3F; /* PS1-layout */
+        ((StgMove *)arg0)->fix.x += (u32)(s32)(arg0->f44 + arg0->f4C) << 16;
+        ((StgMove *)arg0)->fix.y += (u32)(s32)arg0->f46 << 16;
+        ((StgMove *)arg0)->fix.z += (u32)(s32)(arg0->f48 + arg0->f50) << 16;
         func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
-        if ((s8)arg0->f0E == 0 || (arg0->f0E = (s8)arg0->f0E - 1, (s8)arg0->f0E == 0)) {
+        cnt = arg0->f0E;
+        if (cnt != 0) {
+            cnt = cnt - 1;
+            arg0->f0E = cnt;
+        }
+        if (cnt == 0) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)&arg0->f90;
-                fx->f1E = *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */;
-                fx->f20 = *(u16 *)&arg0->f94;
+                fx->f1C = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
+                fx->f1E = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
+                fx->f20 = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
                 arg0->f0E = 2;
             }
         }
-        *(u16 *)&arg0->f90 = (u16)arg0->pos.x;
-        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = (u16)arg0->pos.y;
-        *(u16 *)&arg0->f94 = (u16)arg0->pos.z;
+        *(u16 *)((u8 *)arg0 + 0x90) = ((StgMove *)arg0)->pos.x; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x92) = ((StgMove *)arg0)->pos.y; /* PS1-layout */
+        *(u16 *)((u8 *)arg0 + 0x94) = ((StgMove *)arg0)->pos.z; /* PS1-layout */
     }
     if (func_80049C24((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
         arg0->f08 = 4;
-        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = 0x40;
+        *((u8 *)arg0 + 0x96) = 0; /* PS1-layout */
+        *((u8 *)arg0 + 0x97) = 0x40; /* PS1-layout */
     } else if (arg0->f00 & 1) {
-        func_800341BC((u8 *)&arg0->pos, *(u16 *)&arg0->f98 + 0x10, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, arg0->f0D | 0x08000000, 0, 0x80);
+        func_800341BC((u8 *)&((StgMove *)arg0)->pos, *(u16 *)((u8 *)arg0 + 0x98) /* PS1-layout */ + 0x10, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C, arg0->f0D | 0x08000000, 0, 0x80); /* PS1-layout */
     }
     arg0->f9C = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FFAC);
-#endif
 
 /* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
 void func_80120208(StgRec *arg0) {
@@ -2048,7 +2056,68 @@ void func_801210B8(StgRec *arg0) {
     func_80121418(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121164);
+void func_80121164(StgRec *arg0) {
+    StgMove *m = (StgMove *)arg0;
+    MATRIX *mat = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    u8 *obj;
+    MATRIX base;
+    VECTOR vec;
+    SVECTOR rot;
+    StgPos opos;
+    s32 hx;
+    s32 hy;
+    s32 hz;
+
+    obj = func_80036294(arg0->f0C);
+    base = *(MATRIX *)(obj + 0x8C); /* PS1-layout */
+    opos = *(StgPos *)(obj + 0x14); /* PS1-layout */
+    *(s32 *)&mat->m[0][0] = 0x1000; /* a word over m[0][0] and m[0][1] (the plain field store f8C is scheduled 3 instructions later, 2 lines differ) */
+    arg0->f90 = 0;
+    arg0->f94 = 0x1000;
+    arg0->f98 = 0;
+    arg0->f9C = 0x1000;
+    mat->t[0] = 0;
+    mat->t[1] = 0;
+    mat->t[2] = 0;
+    rot.vx = 0x400;
+    rot.vy = 0;
+    rot.vz = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0xF) << 8;
+    RotMatrixYXZ(&rot, mat);
+    vec.vz = 0x1000;
+    vec.vy = 0x1000;
+    vec.vx = 0x1000;
+    ScaleMatrix(mat, &vec);
+    MulMatrix2(&base, mat);
+    rot.vx = 0;
+    rot.vy = 0;
+    rot.vz = -0x1000;
+    ApplyMatrix(mat, &rot, &vec);
+    arg0->f44 = vec.vx * 15;
+    arg0->f46 = vec.vy * 15;
+    arg0->f48 = vec.vz * 15;
+    m->fix.x = ((u32)(s32)opos.x << 16) + ((u32)(s32)arg0->f44 << 8);
+    m->fix.y = ((u32)(s32)opos.y << 16) + ((u32)(s32)arg0->f46 << 8);
+    m->fix.z = ((u32)(s32)opos.z << 16) + ((u32)(s32)arg0->f48 << 8);
+    hx = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    hy = *(u16 *)((u8 *)arg0 + 0x22); /* PS1-layout */
+    hz = *(u16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+    m->pos.x = hx;
+    *(u16 *)((u8 *)arg0 + 0xAC) = hx; /* PS1-layout */
+    m->pos.y = hy;
+    arg0->fAE = hy;
+    m->pos.z = hz;
+    arg0->fB0 = hz;
+    m->fix2 = m->fix;
+    m->pos2 = m->pos;
+    /* vec is read again here, not cached in a local: caching vec.vx/vy/vz changes 10 to 16 lines and shrinks the function from 692 to 680-684 bytes */
+    arg0->f44 = (u32)(vec.vx * 0x2F) >> 1;
+    arg0->f46 = (u32)(vec.vy * 0x2F) >> 1;
+    arg0->f48 = (u32)(vec.vz * 0x2F) >> 1; /* vec.vz read again: a cached local changes 16 lines, 692 -> 680 bytes */
+    vec.vy = 0x1400;
+    vec.vx = 0x1400;
+    vec.vz = (u32)(s32)*(s8 *)&arg0->f0F << 6; /* a signed byte (lb) of the unsigned field */
+    ScaleMatrix(mat, &vec);
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
 
@@ -2180,13 +2249,23 @@ void func_8012222C(ObjHdr *h) {
     PS1_FN(StgFn, D_80133134[arg0->f08])(arg0);
 }
 
+/* The 8-byte record func_80036B00 (src/main/game_800358F0.c) fills: four halfwords, the same type as its definition. */
+typedef struct {
+    s16 w0;
+    s16 w2;
+    s16 w4;
+    u16 w6;
+} CopyRec;
+void func_80036B00(CopyRec *arg0);
+extern u8 D_8013311C[];
+void func_80122CC8(StgRec *arg0);
+
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122268);
 
 extern u16 D_80133128;
 /* The dlabel is 4 bytes (two halfwords); element 0 is read. Declared as one s16, cc1 moves its read above the f48 store
  * (6 differing lines). */
 extern s16 D_8013312C[2];
-void func_80122CC8(StgRec *arg0);
 
 /* The step of an object that rides on the record at fD4: saves the motion block (fix2 = fix, pos2 = pos), counts `state` (fB2 grows by 0x10
  * while it is below 0x1E) and f0B up, takes its position from the carrier's point at +0x1F8 (also to fAC..fB0 and, as 16.16, to fix).
@@ -2255,8 +2334,12 @@ void func_801226D0(StgRec *h) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
     arg0[8]++;
 }
+extern s16 D_80133130;
+void func_80122BC8(StgRec *arg0);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
+
+extern s16 D_80133160[5];
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
 
@@ -2575,4 +2658,48 @@ void func_801236A4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80123A64);
+void func_80123A64(StgRec *arg0) {
+    StgSubBC *s1 = (StgSubBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    u32 y;
+    s32 idx; /* the row offset is a local so the pointer and the offset load into the original's registers */
+    s32 floor;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        floor = func_80048E6C((u8 *)PS1_P(StgRec, arg0->fF0)) + 0x20; /* the +0x20 is added before the subtraction; the u8 * is the callee's record argument, not a layout view (PS1-layout) */
+        /* fF0 is read from the record at each use: caching it in a local shrinks the function from 412 to 408 bytes and changes 38 lines */
+        arg0->f4E = (PS1_P(StgRec, arg0->fF0)->pos.y - floor) / 8;
+        *(s16 *)&arg0->fC0 = 8;
+        /* fallthrough */
+    case 1:
+        if ((s16)s1->f4 != 0) {
+            arg0->pos.y -= arg0->f4E;
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            s1->f4 = s1->f4 - 1;
+            return;
+        }
+        if (*(s8 *)&PS1_P(StgRec, s1->f34)->f0F & 0x80) {
+            arg0->state++;
+            s1->f4 = 8;
+            return;
+        }
+        return;
+    case 2:
+        if (*(s16 *)&arg0->fC0 != 0) {
+            /* f4E is read again here (a local would shrink the function from 412 to 404 bytes and change 11 lines) */
+            arg0->pos.y += arg0->f4E;
+            arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+            /* decremented in place: a cached local would grow the function from 412 to 420 bytes and change 24 lines */
+            (*(s16 *)&arg0->fC0)--;
+            return;
+        }
+        idx = arg0->f0D * 8;
+        y = *(u16 *)((u8 *)PS1_P(StgRec, arg0->fF0) + idx + 0x182); /* PS1-layout */
+        arg0->pos.y = y;
+        arg0->fBC = arg0->fBC | 0x11;
+        arg0->f20 = y << 16;
+        PS1_P(StgRec, arg0->fF0)->f0F = PS1_P(StgRec, arg0->fF0)->f0F | 0x10;
+        break;
+    }
+}

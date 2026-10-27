@@ -597,9 +597,13 @@ void func_80100EE4(StgHdlRec *h) {
 
 void func_80100F80(StgHdlRec *arg0) {}
 
+extern s8 D_800BBBE0;
+extern s32 D_800BBBE4;
+extern s32 D_800BBBE8;
+extern s16 D_800BBC02;
+
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100F88);
 
-extern s16 D_800BBC02;
 
 void func_801010D4(StgHdlRec *h) {
     StgRec *rec;
@@ -618,8 +622,6 @@ void func_801010D4(StgHdlRec *h) {
     }
 }
 
-extern s32 D_800BBBE4;
-extern s32 D_800BBBE8;
 extern u16 D_800BBC00;
 
 void func_80101154(StgHdlRec *h) {
@@ -743,7 +745,6 @@ extern s32 D_800BBC90;
 extern s16 D_800BBCAA;
 extern s8 D_800BBC50;
 extern s8 D_800BBC88;
-extern s8 D_800BBBE0;
 extern u8 D_8010A5E0;
 
 /* Camera/light setup step: on the first frame (f10 == 0) it writes three of the 0x38-byte records at D_800BBB70
@@ -812,7 +813,7 @@ void func_801015B0(StgHdlRec *h) {
         obj->f09 = 4;
         obj->state = 0;
         obj->f00 |= 2;
-        obj = PS1_P(StgRec, ((StgRec *)h)->f24);
+        obj = PS1_P(StgRec, ((u32 *)h)[9]); /* PS1-layout */
         obj->f00 &= mask;
         obj = PS1_P(StgRec, ((StgRec *)h)->f28);
         obj->f00 &= mask;

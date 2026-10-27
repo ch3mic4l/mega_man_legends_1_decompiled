@@ -331,6 +331,7 @@ void func_8010967C(StgRec *arg0) {
     }
 }
 
+
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
 void func_80109754(StgRec *arg0) {
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */

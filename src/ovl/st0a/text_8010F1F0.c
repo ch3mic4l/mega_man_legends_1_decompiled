@@ -1275,6 +1275,7 @@ void func_8011191C(ObjHdr *h) {
     u16 sp28[4]; /* the fourth halfword stands for the original's unwritten stack padding: func_800341BC reads eight bytes */
 
     PS1_FN(StgFn, D_80116530[arg0->f08])(arg0);
+    /* NEEDED: caching `arg0->f03` in a local gives 9 differing lines, size 296 -> 276 B (formlint). */
     if (!(arg0->f03 & 1)) {
         arg0->f0F++;
     }

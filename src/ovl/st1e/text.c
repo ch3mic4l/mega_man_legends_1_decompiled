@@ -536,9 +536,9 @@ void func_80100C9C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
-
 void func_8010033C(s32);
+
+INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
 
 void func_80100E60(StgRec *arg0) {
     StgRec *temp_v1;

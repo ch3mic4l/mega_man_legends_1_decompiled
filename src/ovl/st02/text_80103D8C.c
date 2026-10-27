@@ -484,10 +484,27 @@ void func_80104550(StgRec *arg0) {
     arg0->f08 += 1;
 }
 
+/* One of the ten 8-byte glow entries at D_8010A628 (PS1-layout). */
+typedef struct {
+    u8 on;
+    u8 tile;
+    s16 scale;
+    u8 size;
+    u8 r, g, b;
+} StgGlowEnt;
+void func_8010469C(StgRec *);
+
+extern u32 D_80098934[];
+
+/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table entry at 0x78. */
+typedef struct {
+    u8 pad0[0x78];
+    u32 ot;
+} StgBurstDB;
+
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010469C);
 
 void func_80104550(StgRec *);
-void func_8010469C(StgRec *);
 
 void func_80104870(ObjHdr *h) {
     if (((StgRec *)h)->f0D != 0) {
@@ -984,14 +1001,6 @@ StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3) {
     }
     return fx;
 }
-
-extern u32 D_80098934[];
-
-/* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table entry at 0x78. */
-typedef struct {
-    u8 pad0[0x78];
-    u32 ot;
-} StgBurstDB;
 PS1_LAYOUT(StgBurstDB, 0x7C);
 
 #ifdef NON_MATCHING

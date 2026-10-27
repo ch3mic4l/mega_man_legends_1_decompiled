@@ -1227,7 +1227,26 @@ void func_8010B7A0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
+extern u32 D_8011068C[];
+
+void func_8010B810(StgFx *arg0) {
+    SVECTOR rot;
+    VECTOR scale;
+    MATRIX *m;
+
+    m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: the matrix over f18..f34 */
+    PS1_FN(StgFn, D_8011068C[arg0->f08])((StgRec *)arg0);
+    rot.vx = 0;
+    rot.vy = 0x400;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, m);
+    scale.vx = 0x1000;
+    scale.vy = arg0->f2C;
+    scale.vz = 0x1000;
+    ScaleMatrix(m, &scale);
+}
+
+u8 *Model_table_entry(u32, u32);
 
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
@@ -1478,13 +1497,52 @@ void func_8010BF78(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801106C4[arg0->f08])(arg0);
 }
-
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BFB4);
+extern s32 D_80110698;
+extern StgPos D_80110CF4[4][16];
 
 void Model_table_entry_set(u32 model, s32 idx, u8 *colour);
+extern u16 D_80110F42[][25];
+
+void func_8010BFB4(StgRec *arg0) {
+    StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
+    u32 i;
+    u16 *vtx;
+    u8 *model;
+
+    arg0->f30 = 0x400;
+    arg0->f34 = 0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    arg0->f40 = 0x02808080;
+    if (Sce_flag_test(0x62D) != 0) {
+        for (i = 0; i < 0x10; i++) {
+            col = D_80110CF4[arg0->f03][i];
+            Model_table_entry_set(*(u32 *)&arg0->pos, i | 0x10000, (u8 *)&col);
+        }
+    }
+    if (arg0->f03 == 3) {
+        func_8001DA8C(0x62D);
+    }
+    for (i = 0; i < 0x10; i++) {
+        D_80110CF4[arg0->f03][i] = *(StgPos *)Model_table_entry(*(u32 *)&arg0->pos, i | 0x10000);
+    }
+    model = PS1_P(u8, *(u32 *)&arg0->pos);
+    model = PS1_P(u8, *(u32 *)(model + 0x70) /* PS1-layout */);
+    vtx = PS1_P(u16, *(u32 *)(model + 0x24) /* PS1-layout */);
+    for (i = 0; i < 0x19; i++) {
+        D_80110F42[arg0->f03][i] = vtx[1];
+        vtx += 4;
+    }
+    arg0->state = (arg0->f03 - 1) * 0x10;
+    *(s32 *)((u8 *)arg0 + 0x44) /* PS1-layout */ = Map_cell_tile((s16 *)&arg0->f38);
+    *(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[*(s32 *)((u8 *)arg0 + 0x44) /* PS1-layout */].node;
+    arg0->f2C = func_8003AC24(D_80110698);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->f0B = 0;
+}
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
-extern u16 D_80110F42[][25];
 
 void func_8010C1C0(StgRec *arg0) {
     SVECTOR sp10;
@@ -2287,6 +2345,10 @@ void func_8010E880(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_800319F4(arg0);
 }
+extern u32 D_80110C78[];
+extern u32 D_80110CA8[];
+
+typedef s32 St0eCondFn(StgRec *);
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E8A0);
 
@@ -2362,7 +2424,21 @@ void func_8010EB78(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ECB0);
+s32 func_8010ECB0(void *arg0, void *arg1) {
+    /* PS1-layout: arg1 is a 4-byte entry of the box table D_80110C90 (x, z, width, height) */
+    StgRec *r = (StgRec *)arg0;
+    u8 *box = (u8 *)arg1;
+    u16 dx = (s8)r->pos.x - (s8)box[0]; /* u16 locals: a wider local changes 13 lines and shrinks the function from 100 to 84 B (the (s8) of a load folds into lb) */
+    u16 dz; /* u16 as dx: u32/s32 changes 10 lines, 100 -> 80 B */
+
+    if (dx < box[2]) { /* PS1-layout */
+        dz = (s8)r->pos.z - (s8)box[1]; /* PS1-layout */
+        if (dz < box[3]) { /* PS1-layout */
+            return 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_8010ED14(void) {
     if (Sce_flag_test(0x604U) != 0) {
@@ -2375,7 +2451,7 @@ s32 func_8010ED14(void) {
     return 1;
 }
 
-s32 func_8010ED60(void) {
+s32 func_8010ED60(StgRec *arg0) {
     return 1;
 }
 

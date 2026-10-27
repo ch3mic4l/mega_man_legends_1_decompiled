@@ -663,6 +663,7 @@ void func_80106A34(StgRec *arg0) {
         *(u8 *)&arg0->fF0 = 1;
     }
     if (sub->f25 != 0) {
+        /* NEEDED: caching `pl->f71` in a local gives 11 differing lines, size 456 -> 444 B (formlint). */
         if (pl->f71 >= 0) {
             sub->f25 = 0;
         }
