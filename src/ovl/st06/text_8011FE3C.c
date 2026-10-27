@@ -363,7 +363,7 @@ void func_801208B0(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8012B910[obj->f08])(obj);
 }
 
-/* f00 |= 6, func_8002F9C4(r, NULL); f8C, f94 = 0x200; f9C = 0x200 then its low halfword = 0x400; f90, f98 = 0; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
+/* f00 |= 6, func_8002F9C4(r, NULL); f8C, f94 = 0x200; f9C = 0x200; f90, f98 = 0; then f9C's low halfword = 0x400; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
 void func_801208EC(StgRec *arg0) {
     MATRIX sp10;
 
@@ -435,7 +435,7 @@ void func_80120A2C(StgFx *arg0, s16 arg1) {
 extern s16 D_8012B91C[];
 extern s16 D_8012B91E[];
 
-/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; func_80120A2C(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; then, when D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, func_80120A2C(r, 0x200). */
+/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; func_80120A2C(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; when f0D is then 8: if D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, func_80120A2C(r, 0x200). */
 void func_80120AAC(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
 

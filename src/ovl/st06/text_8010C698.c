@@ -377,7 +377,7 @@ void func_8010D0EC(StgRec *arg0) {
     func_8001A050(0x109, &arg0->pos);
 }
 
-/* When pos.y is below func_80048E6C(record) - 0x7D0 calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
+/* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
  * func_8010CF7C(record, &sp10) returns non-zero, calls func_80032488(record). */
 void func_8010D180(StgRec *r) {
     u32 sp10;

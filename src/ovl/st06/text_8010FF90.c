@@ -185,8 +185,8 @@ void func_80110498(StgRec *arg0) {
     arg0->f44 = f44;
 }
 
-/* Switch on f0B (+0x0B). 0: fAC = 2, f330 = 5, f46 = 0, ORs 8 into f32C, next f0B. 1: fAC = 2; counts f330 down, then f46 += 0x30;
- * func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: pos.y = it, f20 = pos.y << 16, fAC = 3,
+/* Switch on f0B (+0x0B). 0: fAC = 2, f330 = 5, f46 = 0, ORs 8 into f32C, next f0B. 1: fAC = 2; counts f330 down while it is non-zero, else f46 += 0x30;
+ * then always func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: pos.y = it, f20 = pos.y << 16, fAC = 3,
  * f46 = f44 = 0, next f0B, func_800398F8(0x10, 0x400, 0x2000, &pos) and func_8001A050(0xEF, &pos). 2: fAC = 3; when fA7 is -1:
  * f08 = 3 if mask 0x10 of f0C is set (f330 untouched), else f08 = 1 and f330 = 0xF; f09 = 0; the halfword over state and f0B = 0. */
 void func_80110514(StgRec *arg0) {
@@ -276,9 +276,10 @@ void func_80110734(StgPos *arg0) {
 /* Chooses the next mode f09 from the flags in f04 of the group at +0x328: f330 = 0, then a switch on f09. From 3: mask 0x400
  * (cleared) gives f09 = 4 with state and f0B = 0. From 0, 1, 4, 5, 6 (and 3 when 0x400 is clear): mask 0x200 (cleared) gives f09 = 3;
  * mask 0x1000 (cleared, 0x100 ORed in) gives f09 = 5, f03 = 0, group f3D = -1, group f08 = f06 % 0x70 + 0x10; otherwise, when f03
- * is 0, masks 0x800 and 0x40 give f09 = 1 with group f08 = 0x78, else f09 = 2 with group f08 = f06 % 0x3F + 0x10; when f03 is non-zero
- * f09 becomes 6 (from f09 == 0) or 1. From 2: state = byte of f06 % 6, f09 = 1, group f08 = 0x78. The group's f3D is set to
- * 1, -1 or 0 from the bits of state or f06 in each arm. */
+ * is 0, mask 0x800 (cleared with 0x100) or, after state = (byte of f06) & 7, state below 6 and mask 0x40 (0x100 cleared) give f09 = 1 with
+ * group f08 = 0x78, else 0x100 is ORed in and f09 = 2 with group f08 = f06 % 0x3F + 0x10; when f03 is non-zero f09 becomes 6 (from
+ * f09 == 0, 0x100 ORed in) or 1 (group f08 = 0x4000, 0x100 cleared), state and f0B = 0 in both. From 2: state = byte of f06 % 6, 0x100 cleared,
+ * f09 = 1, group f08 = 0x78. The group's f3D is set to 1, -1 or 0 from the masks of state in each arm. */
 void func_801107A0(void *h) {
     StgRec *arg0 = (StgRec *)h;
     StgSub328 *sub;
@@ -500,7 +501,7 @@ void func_80111BE0(StgPos *);
 
 /* Switch on f09. 0: f330 = 3, func_80111BE0(&f180[0]), next f09. 1: f330 -= 1, func_80111BE0 on f180[3 - f330] and on f180[6 - f330]; at
  * f330 == 0 next f09. 2: when func_80031418() returns a record d: f00 = 1, f02 = 0, f03 = 1, f04 = 1, f08..f0F = 0, pos = f180[0] with
- * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; then func_80047148(record, f180[0] with y - 0x80) and ORs 1
+ * y - 0xC0, f1C/f20/f24 = f180[0] << 16, rot copied from this record; regardless of the result: func_80047148(record, f180[0] with y - 0x80) and ORs 1
  * into f0C. */
 void func_80110F18(StgRec *arg0) {
     StgPos sp10;
@@ -603,7 +604,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
 /* Switch on f0B. 0: when fAC (read unsigned) is not 5: fAC = 5, func_8001A050(0xE9, &pos), return; when fA7 is -1: fAC = 0xA, f0B = 1.
  * 1: copies 8 bytes from +0x180 to +0xC4 and Player_work pos to its fC4, then func_80030418(record, Player_work, {2, 9, 4}, out);
- * when mask 0x01 of the result is set f56 -= 0x10 and 4 * (signed byte f0D), else when mask 0x02 is clear f56 += 0x10 and the same term;
+ * when mask 0x01 of the result is set f56 -= 0x10 + 4 * (signed byte f0D), else when mask 0x02 is clear f56 += 0x10 + 4 * (signed byte f0D);
  * f44 = 0x200, f56 &= 0xFFF, func_8002FEA4(record, 0x200, 0, 0). Group at +0x328: counts f08 down, else f08 = (f06 & 0xF) + 0x18 and
  * func_80111C4C(record) when the word at group +0x38 is below 0x400, state is 0 and *D_800C4C48 is 0. When mask 0x100 of the group's
  * f04 is set ORs 1 into it. */

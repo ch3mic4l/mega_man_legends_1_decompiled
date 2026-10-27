@@ -205,7 +205,7 @@ void func_80102A34(StgRec *arg0) {
 
 /* Runs once func_80042238(Player_work) is non-zero. If Sce_flag_test(0x626): f0B = 4 and f04 = 4. Otherwise, if flag 0x622
  * is set and 0x62A is not, it calls func_8001DA8C(0x62A) and sets f0B = 0; else f0B is set to 1, 2 or 3 for the flags
- * 0x623, 0x624 and 0x625 (a later flag wins); then f04 = 1. Ends with f05 = 0 in both cases. */
+ * 0x623, 0x624 and 0x625 (a later flag wins); f04 = 1 follows either of these. Ends with f05 = 0 in both cases. */
 void func_80102A70(StgRec *r) {
     if (func_80042238(D_800B51B0) != 0) {
         if (Sce_flag_test(0x626U) != 0) {
@@ -267,7 +267,7 @@ void func_80102B3C(StgRec *arg0) {
     }
 }
 
-/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and bit
+/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and mask
  * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
 void func_80102C5C(StgRec *arg0) {
     if (func_8001DE84() != 0) {
@@ -298,7 +298,7 @@ extern u8 D_801234AC[];
 
 /* Sets up the next scene step: func_8002EE90(0x1A, 0x80), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801238CC[f0B] and fA4 =
  * D_801238E0[f0B], clears the word at +0x0C (f0C..f0F), sets the Player_work fields kind = 3, f09 = 1, the saved position
- * to (0x200, -1, 0) with its 16.16 copy, the saved rotation to (0, 0x800, 0), f448 = 0, clears mask 0x02 of f00 and sets bit
+ * to (0x200, -1, 0) with its 16.16 copy, the saved rotation to (0, 0x800, 0), f448 = 0, clears mask 0x02 of f00 and sets mask
  * 0x10 of fBD. Then func_8001EAE8(D_801234AC), state (+0x0A) = 0x80, func_8001F580(0x60, 0, 1), f05 = 0, f04 steps,
  * func_8001EC0C() and func_8001F070(). */
 void func_80102D54(StgRec *arg0) {

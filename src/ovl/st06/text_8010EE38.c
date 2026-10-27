@@ -170,11 +170,11 @@ void func_8010F154(ObjHdr *h) {
 
 extern u8 D_80125240[];
 
-/* Initialises the record: f54, f58, the word at +0x64, +0x330, +0x334, f340, f344, f354, f362 and f360 = 0, ORs 2 into f00,
- * func_8002F9C4(record, &f03), f158 = 0x02000200, the word at +0x15C = 0x200, f32C = 0x5E, f15E = 0x4210. f6E = byte 8 of the
+/* Initialises the record: f54, f58, the word at +0x64, +0x330, +0x334, f340, f344, the word at f354, f362 and f360 = 0, ORs 2 into f00,
+ * func_8002F9C4(record, &f03), f158 = 0x02000200, the word at +0x15C = 0x200, f32C = 0x5E. f6E = byte 8 of the
  * entry D_80098844[f02] shifted left by 4 when f03 is 0, else by 3; fB0 and fB2 = f6E; f78 = &D_80125240. The mode f08 is
  * 4 when mask 0x02 of f0C is set, else 3 when mask 0x10 is set, else 1; f09 = 0 and the halfword over state and f0B = 0.
- * Ends with func_800322A8(record, 0, 0). */
+ * Then func_800322A8(record, 0, 0) and last f15E = 0x4210. */
 void func_8010F35C(StgRec *arg0) {
     u16 type_size; /* halfword copy of f6E: s32/u32 here changes 1 line (formlint) */
     u8 flags; /* byte copy of f0C: s32/u32 here changes 1 line (formlint) */
@@ -346,8 +346,8 @@ void func_8010F7E8(StgRec *arg0) {
     arg0->f340 = 0;
 }
 
-/* fAC = 0. While f330 is non-zero decrements it; then pos.y = func_80048E6C(record), f20 (+0x20) = pos.y << 16 and ORs 0x81
- * into f32C. */
+/* fAC = 0. While f330 is non-zero decrements it and returns; once it is zero: pos.y = func_80048E6C(record), f20 (+0x20) = pos.y << 16
+ * and ORs 0x81 into f32C. */
 void func_8010F850(StgRec *arg0) {
     s32 temp_v0;
 
@@ -456,8 +456,8 @@ void func_8010F8B0(StgRec *arg0) {
     }
 }
 
-/* fAC = 0. While f330 is non-zero: decrements it, f44 = 0 and f56 (+0x56) += the signed byte at +0x365 * 0x10 (mask 0xFFF);
- * then ORs 0x41 into f32C. */
+/* fAC = 0. While f330 is non-zero: decrements it, f44 = 0 and f56 (+0x56) += the signed byte at +0x365 * 0x10 (mask 0xFFF),
+ * then returns; once it is zero ORs 0x41 into f32C. */
 void func_8010FCB4(StgRec *arg0) {
 
     arg0->fAC = 0;

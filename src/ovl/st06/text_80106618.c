@@ -61,8 +61,8 @@ void func_80106618(StgRec *arg0) {
 
 extern u32 D_801245AC[];
 
-/* Calls the function D_801245AC[f0C] (f0C at +0x0C) with the record, then func_80030150 on the record's words at +0x428 and
- * +0x438 and on its fix and pos fields. */
+/* Calls the function D_801245AC[f0C] (f0C at +0x0C) with the record, then func_80030150 with the address of the record's
+ * s32 at +0x428 and of its s16 at +0x438, and again with the addresses of its fix and pos fields. */
 void func_80106720(u8 *h) {
     PS1_FN(StgFn, D_801245AC[((StgRec *)h)->f0C])((StgRec *)h);
     func_80030150((s32 *)(h + 0x428) /* PS1-layout */, (s16 *)(h + 0x438) /* PS1-layout */);
@@ -168,9 +168,9 @@ extern u8 D_8009F108[];
 extern s8 D_800C1B88;
 
 /* When func_80042238(Player_work) is non-zero: scans the 16 slots of D_8009F108 (0x3C0 bytes each) for the first with a
- * non-zero first byte and byte 2 == 5 and stores the slot's address in f24 (+0x24). Then D_800C1B88 = 1, D_800C1B89[0] = 6,
- * D_800C1B8A[0] = 0, ORs 0x20 into D_800B526D and clears 0x40, calls func_8001DA8C with 0x318, 0x319 and 0x31A, sets
- * D_8012BA00 = 0, clears f05, f06 and f07 and steps f04. */
+ * non-zero first byte and byte 2 == 5 and stores the slot's address in f24 (+0x24) (the address past the 16th slot if none
+ * matches). Then D_800C1B88 = 1, D_800C1B89[0] = 6, D_800C1B8A[0] = 0, ORs 0x20 into D_800B526D and clears 0x40, calls
+ * func_8001DA8C with 0x318, 0x319 and 0x31A, sets D_8012BA00 = 0, clears f05, f06 and f07 and steps f04. */
 void func_80106AAC(StgRec *arg0) {
     s32 i;
     u8 *slot;
@@ -574,7 +574,7 @@ void func_801077EC(StgHdlRec *h) {
     }
 }
 
-/* At f10 (+0x10) == 1: if func_80107DB0() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
+/* At f10 (+0x10) == 1: if (s8)func_80107DB0() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
  * pointer is word f06 of the table at +0x24; otherwise func_80017C30(9), state byte (+0x0A) = 0 and f04 = 4. At any other
  * f10, once mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state byte = 0 and func_8001F158(). */
 void func_80107834(StgHdlRec *h) {

@@ -100,9 +100,10 @@ skip_reset:
     func_8001F070();
 }
 
-/* Does nothing while D_80098A72 is non-zero. Step 0 (f05, +0x05): Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
- * func_8003697C(), D_800A395C = 1, func_80039820(), func_80103ED0(2), D_800C356C = 2, then step 1: ORs 3 into
- * D_800BBA90[0] and sets arg0->f00 = 0. When state (+0x0A) is non-zero calls func_8001EC0C() and func_8001F070(). */
+/* While D_80098A72 is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
+ * func_8003697C(), D_800A395C = 1, func_80039820(), func_80103ED0(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
+ * D_800BBA90[0] and sets arg0->f00 = 0. Regardless of D_80098A72, when state (+0x0A) is non-zero calls func_8001EC0C()
+ * and func_8001F070(). */
 void func_80103998(StgRec *arg0) {
     u8 temp_v1;
 
@@ -518,9 +519,10 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104344);
 void func_801043F4(StgHdlRec *arg0) {}
 
 /* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
- * and f448 = 0x30; calls func_8001EAE8 on D_80123EFC and on the three 0x14-byte records after it; sets up the record at
- * f24 (+0x24) (f03 = 0, position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0) and sets
- * f56 and f44 on the records at f28, f2C (both 0) and f30 (f56 = 0x800, f44 = 0). */
+ * and f448 = 0x30; calls func_8001EAE8(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
+ * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls func_8001EAE8 on the
+ * three 0x14-byte records after D_80123EFC; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
+ * (f56 = 0x800, f44 = 0). */
 void func_801043FC(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -852,7 +854,7 @@ void func_80104FE8(StgHdlRec *h) {
     }
 }
 
-/* Timed script on f10 (+0x10): at 0x1F sets D_800B55F8 = 0x32 and calls func_80053A08(0, 9); from 0x33 on, once bit
+/* Timed script on f10 (+0x10): at 0x1F sets D_800B55F8 = 0x32 and calls func_80053A08(0, 9); from 0x33 on, once mask
  * 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_80105070(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -929,9 +931,10 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105234);
 void func_801052E8(StgHdlRec *arg0) {}
 
 /* At f10 (+0x10) == 0: sets the Player_work saved position to (-0x4E, -1, -0x51) with its 16.16 copy, saved rot.y = 0x800
- * and f448 = 0x30; calls func_8001EAE8 on D_80123EFC and on the three 0x14-byte records after it; sets up the record at
- * f24 (+0x24) (f03 = 0, position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0) and sets
- * f56 and f44 on the records at f28, f2C (both 0) and f30 (f56 = 0x800, f44 = 0). */
+ * and f448 = 0x30; calls func_8001EAE8(D_80123EFC); sets up the record at f24 (+0x24) (f03 = 0,
+ * position (0x51, -1, -0x51) with its 16.16 copies, f56 = 0x800, f0E = 0, f0D = 1, f44 = 0); calls func_8001EAE8 on the
+ * three 0x14-byte records after D_80123EFC; then sets f56 and f44 on the records at f28, f2C (both 0) and f30
+ * (f56 = 0x800, f44 = 0). */
 void func_801052F0(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
