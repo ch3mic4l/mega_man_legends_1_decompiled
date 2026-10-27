@@ -1058,10 +1058,11 @@ void func_80102298(StgRec *arg0) {
 
 extern u8 D_8010A304[][16];
 extern u8 D_8010A2F4[];
-/* sel = D_8010A2F4[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state, sets f44 with func_80103F0C (arg 2 when bit 3 of f0D
- * is set, else 1) and fAC (2, or func_80103ECC(f02)); case 1 sets fAC = func_80103EBC(f02) and adds 3 to the state; case 2 sets
- * fAC = func_80103ECC(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state. Cases 0, 1 and 2 use row 0, 1 and 2 of D_8010A304; the
- * byte at a random index (rand() & 0xF) of that row is stored in f8 of the tail at +0x348. */
+/* sel = D_8010A2F4[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state; when bit 3 of f0D is set it sets f44 =
+ * func_80103F0C(rec, 2) and fAC = 2, otherwise f44 = func_80103F0C(rec, 1) and fAC = func_80103ECC(f02). Case 1 sets fAC =
+ * func_80103EBC(f02) and adds 3 to the state. Case 2 sets fAC = func_80103ECC(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state.
+ * Cases 0, 1 and 2 use row 0, 1 and 2 of D_8010A304 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
+ * in f8 of the tail at +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801022CC(StgRec *rec) {

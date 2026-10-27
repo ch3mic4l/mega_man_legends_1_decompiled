@@ -1048,8 +1048,8 @@ void func_80102C7C(StgRec *arg0);
  * while bit 0 of f03 is clear (with bit 0 set, f7C is cleared instead). A hit calls func_80031618, passes its result (if any) to
  * func_80102D70, sets f00 = 0 and releases the record with func_800318D8. With no hit it copies fix and pos to fix2 and pos2, sets
  * f8C = 0x2C808080, stores bytes at +0x96 and +0x97 from tables indexed by f0F (which pair depends on bit 7 of f03), calls func_80102C7C
- * and func_80030150 (on both copies), and sets f08 = 3 and f0D = 0 when func_801029E0 returns non-zero or f0C has reached 0x96 (else adds 1
- * to f0C). It stores pos.x, pos.y - 0x10 and pos.z at +0x90, +0x92 and +0x94. */
+ * and func_80030150 (on both copies), and sets f08 = 3 and f0D = 0 when func_801029E0 returns non-zero. Separately, when f0C has reached 0x96 it
+ * sets f08 = 3 and f0D = 0 too, otherwise it adds 1 to f0C. It stores pos.x, pos.y - 0x10 and pos.z at +0x90, +0x92 and +0x94. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102280(StgRec *rec) {
@@ -1168,10 +1168,10 @@ void func_801024F4(StgRec *arg0) {
 /* Reads and clears the hit word f9C. With bit 0x20000000 set it takes f44/f46/f48 from the player's yaw (rsin/rcos, f46 = -0x1000), sets
  * state = 1, f08 = 1, f4C = 0, f4E = 0x200 and f50 = 0. A hit is any of bits 0x1C000000 (state non-zero) or 0x1A000000 (state 0), or f0D
  * having reached 0x1E; it calls func_80031618, passes its result (if any) to func_80102D70, sets f00 = 0 and releases the record with
- * func_800318D8. Otherwise, when f44/f46 or f48 is non-zero it stores bytes at +0x96 and +0x97 from tables indexed by f0F (which pair
+ * func_800318D8. Otherwise, when the word at +0x44 (f44, f46) or f48 is non-zero it stores bytes at +0x96 and +0x97 from tables indexed by f0F (which pair
  * depends on bit 7 of f03); it copies fix and pos to fix2 and pos2, calls func_80102C7C, func_80030150 (on both copies) and func_801029E0,
  * stores pos.x, pos.y - 0x10 and pos.z at +0x90, +0x92 and +0x94, and while f0D is below 0x1E toggles f8C between 0x2C808080 and 0x2CFFFFFF
- * (on every tick from tick 0xF, on odd ticks before that) and adds 1 to f0D. */
+ * (for every value of f0D from 0xF, for odd values before that) and adds 1 to f0D. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102600(StgRec *rec) {

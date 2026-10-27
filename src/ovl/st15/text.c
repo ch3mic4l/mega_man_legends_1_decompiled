@@ -968,7 +968,7 @@ void func_80101DB4(ObjHdr *h) {
     func_80101D4C((StgRec *)h);
 }
 
-/* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, starts animation 0, sets the pad of the six f180
+/* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, calls func_800322A8(rec, 0, 0), sets the pad of the six f180
  * entries to 0x4210 (bit 15 on entry 3), clears f0E/f0F and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a80697a6f is the equivalence proof (no functest). */

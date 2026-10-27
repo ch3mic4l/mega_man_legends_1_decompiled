@@ -744,10 +744,10 @@ void func_80101B18(StgRec *arg0) {
 
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
-/* Picks sel = D_801178CC[rand() & 0xF]. Case 0 advances the state by 1 (by 2 when f35E is nonzero) and sets f44 (func_8010378C) and fAC
- * (2 when bit 3 of f0D is set, else func_8010374C(f02)); case 1 sets fAC from func_8010373C(f02) and advances the state by 3; case 2 sets fAC
- * from func_8010374C(f02), f364 = (f56 + 0x800) & 0xFFF and advances the state by 4. Each case takes a row of D_801178DC; the sub-record's f8
- * is set to a random entry of that row. */
+/* Picks sel = D_801178CC[rand() & 0xF]. Case 0: state += 1 (2 when f35E is nonzero); when bit 3 of f0D is set f44 = func_8010378C(rec, 2)
+ * and fAC = 2, else f44 = func_8010378C(rec, 1) and fAC = func_8010374C(f02); uses row 0 of D_801178DC. Case 1: fAC = func_8010373C(f02),
+ * state += 3, row 1. Case 2: fAC = func_8010374C(f02), f364 = (f56 + 0x800) & 0xFFF, state += 4, row 2. Then stores row[rand() & 0xF] in
+ * the tail field f8 (record +0x350). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101B4C(StgRec *rec) {
@@ -1915,11 +1915,11 @@ typedef struct {
 } StgSt19Sub;
 PS1_LAYOUT(StgSt19Sub, 0x88);
 
-/* Row = the byte at +0x34F, minus 6 when it is 6 or more (a row of D_80117A14). When the counter f7C of the sub-record at +0x2C8 is 0
- * it queues func_8001A050(0x1B3, &pos) and, for i = 1 down to 0 with hp[i] > 0, takes a record from func_80031518 (f00 = 3, f02 = 1, f04 = 0,
+/* Row = the byte at +0x34F, minus 6 when it is 6 or more (a row of D_80117A14). When the counter f7C of the sub-record at +0x2C8 is 0 it
+ * calls func_8001A050(0x1B3, &pos) and, for i = 1 down to 0 with hp[i] > 0, takes a record from func_80031518 (f00 = 3, f02 = 1, f04 = 0,
  * f0F = 4, f64 = f56 plus the row's angle, mirrored for i = 1), puts it at f180[3] (f180[1] for i = 0) moved by the row's offset
- * (func_8002FFC4), and sets f44/f48 from func_80030058 and func_80030150 with offset 0x600 along f64. It then sets f7C = 6 and counts f87 up.
- * Every call it decrements f7C; at f87 == 0xC it sets f7C = 0xB4 and clears f83. */
+ * (func_8002FFC4; z negated for i = 1), and sets f44/f48 from func_80030058 and func_80030150 with offset 0x600 along f64. It then sets f7C
+ * = 6 and counts f87 up. Every call it decrements f7C; at f87 == 0xC it sets f7C = 0xB4 and clears f83. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit a400745dc is the equivalence proof (no functest). */
 void func_801046A0(St19Rec344 *h) {
@@ -2081,8 +2081,8 @@ void func_80104D38(u8 *h) {
     func_8003346C((u8 *)arg0);
 }
 
-/* Handler transition: sets fAC to 1, starts animation 1, advances f09, queues func_8001A050(0x1B4, &pos) and, when
- * bit 0 of the sub-record's byte 5 is set, releases the record whose address is in f310 to its pool (func_800318D8). */
+/* Handler transition: sets fAC to 1, calls func_800322A8(rec, 1, 0), advances f09, calls func_8001A050(0x1B4, &pos) and, when bit 0 of byte
+ * 5 of the sub-record (record +0x30D) is set, calls func_800318D8 on the record whose address is in f310. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit f026a3f7e is the equivalence proof (no functest). */
 void func_80104E94(StgRec *rec) {

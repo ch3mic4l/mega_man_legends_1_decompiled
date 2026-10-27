@@ -673,7 +673,7 @@ void func_801133E0(StgRec *arg0) {
     func_801139E4(arg0, (St19Rec14 *)var_a1, var_a2);
 }
 
-/* In state 0 starts animation 6, clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
+/* In state 0 calls func_800322A8(rec, 6, 0), clears f0D and advances the state. Then, while D_800C4C58 is 0xA or 0x1E, calls func_801139E4
  * (argument 0xF) on the block at +0x4E0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -819,8 +819,9 @@ void func_80113874(StgRec *arg0) {
     }
 }
 
-/* First call (state 0): places the record at (0x3C, 0, 0x96) facing 0, starts animation 1, sets f114 to 7, calls func_801139E4
- * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from pos.z. */
+/* First call (state 0): sets pos to (0x3C, 0, 0x96) and f56 to 0, calls func_800322A8(rec, 1, 0), sets f114 to 7, calls func_801139E4
+ * (argument 0x1F) on the block at +0x4E0, clears f0D and advances f0E and the state. Afterwards, while f0E is nonzero, subtracts 8 from
+ * pos.z. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113930(StgRec *rec) {

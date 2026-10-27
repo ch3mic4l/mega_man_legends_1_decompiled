@@ -418,7 +418,7 @@ void func_80032488(void *);
 void func_8010E5DC(void *, void *);
 extern u32 D_80115C58[];
 
-/* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 (the actor animation step) when the signed
+/* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
  * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
