@@ -828,12 +828,11 @@ typedef struct {
  * apiece). */
 void func_80118FF4(StgRec *rec) {
     StgAnim *a = (StgAnim *)rec; /* the slot viewed as an animation record */
-    u8 *obj = (u8 *)a; /* a second copy of the record pointer for the delete call: with (u8 *)a there the registers differ (the original keeps it apart) */
     u32 i = 0;
     for (; i < 3; i++) {
         s32 addr = func_8003AC24(D_8011CE7C[i]);
         if (addr == 0) {
-            func_800319F4(obj);
+            func_800319F4((u8 *)rec);
             return;
         }
         *(u32 *)((u8 *)a + 0x18 + i * 4) = (u32)addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
