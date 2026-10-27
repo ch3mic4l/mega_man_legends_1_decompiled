@@ -2255,7 +2255,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
  * four coordinates also go to the scratchpad (0xF0, 0xF8, 0xF4, 0xFC). `type` (the part's type, D_8008AA24's argument) is not read. */
 s32 func_8004E304(s16 *box, s32 type) {
     s32 x0, x1, y0, y1;
-    s16 px, py;
+    s32 px, py;
     s32 sides;
     s16 *sp = MEMMAP_PTR(SCRATCHPAD(0)); /* the head reads through one base, as the asm schedules them */
 

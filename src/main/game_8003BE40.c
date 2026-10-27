@@ -477,7 +477,7 @@ void func_80051BAC(u8 *rec);
 void func_8003C88C(u8 *rec) {
     s32 hurt_state;
     s32 result;
-    u8 blink;
+    s32 blink;
     u32 mode_bits;
 
     *(SVECTOR *)(rec + 0x2C) = *(SVECTOR *)(rec + 0x14);
@@ -492,7 +492,7 @@ void func_8003C88C(u8 *rec) {
     if (result != 0) {
         rec[9] = 0xA;
         rec[0xA] = 0;
-        rec[0xB] = (u8)result;
+        rec[0xB] = result;
     } else if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0xA00) {
         rec[0xA] = 1;
     }
@@ -2929,7 +2929,7 @@ s32 func_80040B68(u8 *rec, s32 arg1) {
             }
         }
         if ((*(u16 *)(rec + 0x13C) & s1) != 0 || (rec[0x176] & 3) == 1) {
-            if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) {
+            if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) { /* PS1-layout */
                 rec[0x176] = 0;
                 return func_80040E00(rec, 6, req, s4);
             }
@@ -3025,8 +3025,9 @@ s32 func_80040FA8(u8 *rec) {
     return 0;
 }
 
+/* PS1-layout: the actor record's +0x11C, +0x13A, +0x13C, +0x170, +0x171 */
 s32 func_80041044(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+    u16 held = *(u16 *)(rec + 0x11C); /* u16: as s32 the two tests reorder (2 differing lines) */
 
     if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170)].b0 == 0) ||
         ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171)].b0 == 0)) {
