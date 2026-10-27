@@ -662,7 +662,7 @@ void func_801082F0(StgRec *arg0) {
     u8 *b = (u8 *)arg0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *slot;
-    s32 pos[3];
+    s32 pos[4];
     s32 keep = ~2; /* bit-2 mask held in a register for both clears: the plain `&= ~2` / `& -3` forms use andi 0xFD (3 differing lines) */
 
     switch (arg0->state) {
@@ -671,6 +671,7 @@ void func_801082F0(StgRec *arg0) {
         pos[0] = *(s16 *)(slot + 0x14) + 0x20; /* PS1-layout */
         pos[1] = *(s16 *)(slot + 0x16) - 0x79; /* PS1-layout */
         pos[2] = *(s16 *)(slot + 0x18) + 0x18; /* PS1-layout */
+        PS1_RESIDUE(pos[3]); /* Camera_move_start_scene_hold's helper copies four words; the fourth is stack residue on the PS1 */
         Camera_move_start_scene_hold(pos, 0x107, *(s16 *)(slot + 0x56) - 0x800, 0x12); /* PS1-layout */
         pl->f00 &= keep;
         arg0->f00 &= keep;
