@@ -126,7 +126,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80119814[];
 extern u8 D_800989F8[];
 void func_80100598(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80119814[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_80119814[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 s32 func_8001DA58(u32 arg0);

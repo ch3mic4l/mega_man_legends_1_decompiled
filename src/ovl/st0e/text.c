@@ -76,7 +76,7 @@ void func_8010030C(void) {
 }
 
 void func_8010031C(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8010FF04[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_8010FF04[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_8001E460(s32 a, s32 b, s32 c);
@@ -363,6 +363,8 @@ void func_80100B38(ObjHdr *h) {
     func_801010D8((StgRec *)h, p);
 }
 
+/* The device `sub = (...)rec + 0x500` (taken at entry and held across two calls for one use) is needed for the bytes: the plain form (address at its use) is 236 B against 252 B, so this copy stays FUNCTIONAL (the devicelint ruling, keeping the device C). */
+#ifdef NON_MATCHING
 /* Title-controller init: sets the flag bits and the facing (f56: 0xC00 or 0x800 by f03), loads the words at +0x158/+0x15C, writes the 0x4210 brightness halfword into each of the 0x18 entries from +0x186
  * (stride 8), sets bit 15 of the halfword at +0x22E, clears the bytes at +0x10B and +0x117, sets the four slot bytes to -1 (+0x143, +0x147, +0x14B, +0x14F) and steps to the next state. */
 void func_80100BAC(StgRec *rec) {
@@ -396,6 +398,9 @@ void func_80100BAC(StgRec *rec) {
     rec->state = 0;
     rec->f0D++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100BAC);
+#endif
 
 void func_80100CA8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;

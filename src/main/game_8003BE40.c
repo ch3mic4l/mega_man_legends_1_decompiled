@@ -266,7 +266,7 @@ typedef void ActFn(ActRec *r);
 extern u32 D_80089F94[]; /* per mode: PS1 code address of the handler; unsized, so not gp-relative */
 void func_8003234C(u8 *, u8);
 void func_800323FC(void *, s32, s32);
-s32 func_8004324C(void *rec);
+s32 func_8004324C(s8 *rec);
 
 /* Runs the record's mode handler, then the animation bookkeeping: with func_8004324C returning 0 the wanted animation (fAC) and phase
  * (fA4) replace the current ones (f104, f100); a changed f104 starts it (Actor_anim_select) and is remembered in f105, else the running one is
@@ -275,7 +275,7 @@ void func_8003C418(void *rec) {
     ActRec *r = rec;
 
     PS1_FN(ActFn, D_80089F94[r->mode])(r);
-    if (func_8004324C(r) == 0) {
+    if (func_8004324C((s8 *)r) == 0) {
         r->f104 = r->fAC;
         r->f100 = r->fA4;
     }
@@ -3673,7 +3673,7 @@ s32 func_80042208(void) {
     return 0;
 }
 
-s32 func_8004324C(void *rec);
+s32 func_8004324C(s8 *rec);
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with D_800C1B93 declared [] (a scalar outside the gp
  * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/func_80042238.c

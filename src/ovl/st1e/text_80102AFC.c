@@ -256,6 +256,24 @@ void func_80102FA4(StgRec *arg0) {
     ((u16 *)&arg0->f2C)[1] = 0;
 }
 
+typedef struct {
+    u8 u0;
+    u8 v0;
+    u8 u1;
+    u8 tpage;
+} St1eSprite;
+PS1_LAYOUT(St1eSprite, 4);
+
+/* The data at 0x80105330: the sprite table (195 entries) and, right behind it, the scroll list func_80102FD8 walks (168 rows of 4 bytes up to
+ * the next symbol, 0x801058DC; the scroll reaches rows 0..0xA4). One object. */
+typedef struct {
+    St1eSprite sprites[195];
+    u8 list[168][4];
+} St1eSpriteData;
+extern St1eSpriteData D_80105330;
+
+void func_8010320C(u8 mode, u8 idx, s16 y);
+
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102FD8);
 
 void func_80031988(u8 *arg0);
@@ -278,15 +296,6 @@ typedef struct {
 PS1_LAYOUT(St1eDB, 0x7C);
 extern u32 D_80098934[];
 /* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
-typedef struct {
-    u8 u0;
-    u8 v0;
-    u8 u1;
-    u8 tpage;
-} St1eSprite;
-PS1_LAYOUT(St1eSprite, 4);
-extern St1eSprite D_80105330[];
-
 /* Draws sprite idx of D_80105330 as a 16-pixel-high textured quad at row y: mode 0 right-aligns it at x 0x90, mode 1 spans x 0x20..0x11F, other
  * modes x 0xB0..0x12F. */
 void func_8010320C(u8 mode, u8 idx, s16 y) {
@@ -300,16 +309,16 @@ void func_8010320C(u8 mode, u8 idx, s16 y) {
 
     if (idx != 0) {
         prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        u0 = D_80105330[idx].u0;
-        v0 = D_80105330[idx].v0;
-        u1 = D_80105330[idx].u1;
+        u0 = D_80105330.sprites[idx].u0;
+        v0 = D_80105330.sprites[idx].v0;
+        u1 = D_80105330.sprites[idx].u1;
         cur = *prim_ptr;
         *prim_ptr = cur + sizeof(POLY_FT4);
         p = PS1_P(POLY_FT4, cur); /* order kept: taking p before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
         *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
         *(u32 *)((u8 *)p + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
         p->clut = 0x7C00;
-        p->tpage = D_80105330[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
+        p->tpage = D_80105330.sprites[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
         p->u0 = u0;
         p->v0 = v0;
         p->u1 = u1;
@@ -385,7 +394,7 @@ void func_801033B4(StgRec *obj) {
     }
     ((StgAnim *)obj)->f08 = 1;
 }
-void func_801034B8(StgRec *);
+void func_801034B8(StgAnim *);
 void func_80103450(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -393,10 +402,46 @@ void func_80103450(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_801034B8(arg0);
+    func_801034B8((StgAnim *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801034B8);
+extern u16 D_80105B0C[];
+extern u16 D_80105B10[];
+extern u16 D_80105B0E[];
+/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+ * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
+ * colours once (count / 16 words).
+ * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
+void func_801034B8(StgAnim *a) {
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
+     * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
+     * is 0x10 bytes larger than the live locals need (kept for the match) */
+    s32 pad[4];
+    s32 base = D_80105B0C[a->script_id * 3];
+    s32 fade = D_80105B10[a->script_id * 3];
+    s32 n = D_80105B0E[a->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 39 differing lines (500 -> 496 B) */
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->entry_ticks;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
+        }
+        return;
+    }
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+    }
+}
 
 s32 func_801036AC(StgAnim *a) {
     StgAnimCmd *c;
@@ -530,9 +575,79 @@ void func_801039C4(StgRec *rec) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103AA4);
+extern u8 D_80105C09[];
+/* Texture animation of a stage object (the sibling of func_8010628C/func_8010636C for tile 6): counts f0C against the frame time
+ * D_80105C09[2 * f0D] and steps the frame f0D (9 frames), then writes the frame's UV box (0x30 * D_80105BE0[f0D][0], width 0x2F)
+ * into the object's tile.
+ * The same function as st02's func_8010644C (identical asm: tools/families.py). */
+void func_80103AA4(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    u8 temp_v0; /* Widening to s32/u32 changes one listing line, with unchanged size. */
+    u8 temp_v0_2; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103B84);
+    func_8002DC84(sp18, arg0->f1C, 0, 6);
+    func_8002DD1C(sp10, sp18[2], 0);
+    temp_v0 = arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80105C09[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 9) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_v0_2 = D_80105BE0[arg0->f0D][0] * 0x30;
+    sp10[0] = temp_v0_2;
+    sp10[2] = temp_v0_2 + 0x2F;
+    sp10[4] = temp_v0_2;
+    sp10[6] = temp_v0_2 + 0x2F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+}
+
+extern u8 D_80105C1D[];
+extern u8 D_80105C1C[];
+/* The same function as st02's func_8010652C (identical asm: tools/families.py). */
+void func_80103B84(StgRec *arg0) {
+    s32 sp10[4];
+    u8 sp20[8];
+    s32 temp_v0;
+    s32 temp_s0;
+    s32 temp_s1;
+
+    temp_v0 = (u8)arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80105C1D[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 0xC) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_s0 = (D_80105C1C[arg0->f0D * 2] % 6) * 0x28;
+    temp_s1 = (D_80105C1C[arg0->f0D * 2] / 6) * 0x28;
+    func_8002DC84(sp10, arg0->f1C, 0, 7);
+    func_8002DD1C(sp20, sp10[2], 0);
+    sp20[0] = temp_s0 + 0x23;
+    sp20[2] = temp_s0 + 0x26;
+    sp20[4] = temp_s0 + 4;
+    sp20[6] = temp_s0 + 1;
+    sp20[1] = temp_s1 + 0x54;
+    sp20[3] = temp_s1 + 0x67;
+    sp20[5] = temp_s1 + 0x54;
+    sp20[7] = temp_s1 + 0x67;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)sp20);
+    func_8002DD1C(sp20, sp10[2], 1);
+    sp20[0] = temp_s0 + 0x20;
+    sp20[2] = temp_s0 + 0x23;
+    sp20[4] = temp_s0 + 7;
+    sp20[6] = temp_s0 + 4;
+    sp20[1] = temp_s1 + 0x41;
+    sp20[3] = temp_s1 + 0x54;
+    sp20[5] = temp_s1 + 0x41;
+    sp20[7] = temp_s1 + 0x54;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 1, (s32 *)sp20);
+}
 
 void func_80103D34(void) {}
 

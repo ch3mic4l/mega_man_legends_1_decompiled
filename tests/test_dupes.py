@@ -84,11 +84,49 @@ def test_j_target_is_masked():
     assert masked == word & 0xFC000000
 
 
-def test_lui_immediate_is_masked_unconditionally():
+def test_lui_immediate_without_a_lo_use_is_kept():
+    """A lone `lui` is a plain numeric immediate until a lo access proves it a relocated hi half."""
     word = encode_i(LUI_OP, ZERO, T0, 0x8010)
     (masked,) = masked_of([word])
-    assert masked == word & 0xFFFF0000
-    assert masked != word
+    assert masked == word
+
+
+def test_lui_paired_with_a_load_is_masked():
+    """`lui; lw` is a hi/lo address pair: the lui's immediate is relocated, so two copies at other addresses hash alike."""
+    lui = encode_i(LUI_OP, ZERO, AT, 0x8010)
+    lw = encode_i(LW_OP, AT, T0, 0x1234)
+    masked = masked_of([lui, lw])
+    assert masked[0] == lui & 0xFFFF0000
+    assert masked_of([encode_i(LUI_OP, ZERO, AT, 0x8011), lw]) == masked
+
+
+def test_lui_paired_with_an_addiu_is_masked():
+    lui = encode_i(LUI_OP, ZERO, T0, 0x8010)
+    addiu = encode_i(ADDIU_OP, T0, T0, 0x1234)
+    assert masked_of([lui, addiu])[0] == lui & 0xFFFF0000
+
+
+def test_lui_feeding_an_ori_keeps_its_immediate():
+    """`lui; ori` builds a plain 32-bit constant (`li $t0,0x12345678`): two constants differing in the hi half must not hash alike."""
+    ori = encode_i(ORI_OP, T0, T0, 0x5678)
+    one = masked_of([encode_i(LUI_OP, ZERO, T0, 0x1234), ori])
+    other = masked_of([encode_i(LUI_OP, ZERO, T0, 0x4321), ori])
+    assert one[0] == encode_i(LUI_OP, ZERO, T0, 0x1234)
+    assert one != other
+
+
+def test_ori_low_half_of_a_lui_ori_pair_is_kept():
+    """`lui; ori` constants with equal hi halves and different lo halves are different numbers: the `ori` immediate is not masked."""
+    lui = encode_i(LUI_OP, ZERO, T0, 0x1234)
+    one = masked_of([lui, encode_i(ORI_OP, T0, T0, 0x5678)])
+    other = masked_of([lui, encode_i(ORI_OP, T0, T0, 0x9ABC)])
+    assert one[1] == encode_i(ORI_OP, T0, T0, 0x5678)
+    assert one != other
+
+
+def test_lui_with_a_different_numeric_value_does_not_hash_alike():
+    """Two functions differing only in a lone `lui` constant (a bit mask, say) are not duplicates."""
+    assert masked_of([encode_i(LUI_OP, ZERO, T0, 0x0001)]) != masked_of([encode_i(LUI_OP, ZERO, T0, 0x0002)])
 
 
 # --- mask_function: hi/lo pairing ---------------------------------------------------------------

@@ -276,7 +276,7 @@ void func_8010BB70(StgRec *);
 void func_8010BC6C(StgRec *arg0);
 void func_8010CBB4(StgRec *arg0);
 void func_8010E584(StgRec *arg0);
-extern s16 D_800B5206;
+extern s16 D_800B5206[];
 extern s8 D_800B5226;
 extern s32 D_800B5270;
 typedef struct {
@@ -323,7 +323,96 @@ void func_80113A68(StgRec *arg0);
 void func_80113BEC(ObjHdr *h);
 extern u32 D_80116580[];
 void func_80113D54(ObjHdr *arg0);
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80113D90", func_80113D90);
+/* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
+ * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
+ * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
+ * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
+typedef struct {
+    s8 b[3];
+} Bytes3;
+extern Bytes3 D_801002B8;
+extern Bytes3 D_801002BC;
+/* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+void func_80113D90(StgRec *h) {
+    StgFx *obj = (StgFx *)h;
+    Bytes3 sp0;
+    Bytes3 sp8;
+
+    obj->kind |= 2;
+    switch (obj->f3) {
+    case 0:
+        obj->f14 = 0x3D48000E;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        obj->f24 = 0x30;
+        obj->f08 = 1;
+        obj->f18 = 0x2E808080;
+        obj->f0B = 3;
+        break;
+    case 1:
+        obj->f24 = 1;
+        obj->f14 = 0x3D48000E;
+        obj->f08 = 2;
+        obj->f09 = 1;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        switch ((s8)obj->f0C) {
+        case 0:
+            obj->f18 = 0x2E000080;
+            obj->f26 = 8;
+            break;
+        case 1:
+            obj->f18 = 0x2E008000;
+            obj->f26 = 0x800;
+            break;
+        case 2:
+            obj->f18 = 0x2E008080;
+            obj->f26 = 0x808;
+            break;
+        }
+        break;
+    case 2:
+        obj->f14 = 0x3D48000E;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        obj->f08 = 3;
+        obj->f18 = 0x2E000080;
+        obj->f26 = 0x10;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f24 = 0x28;
+        obj->f09 = obj->f3; /* re-reads f3 after the stores: a local copy of the kind changes the code (12 differing lines) */
+        break;
+    case 3:
+        obj->f14 = 0x3D48002E;
+        obj->f22 = 0xE0;
+        obj->f23 = 0x60;
+        obj->f08 = 4;
+        obj->f09 = 0xC;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f18 = 0x2E808080;
+        obj->f26 = 0;
+        sp0 = D_801002B8;
+        sp8 = D_801002BC;
+        obj->f24 = *((u8 *)&sp0 + (s8)obj->f0C);
+        obj->f0C = *((u8 *)&sp8 + (s8)obj->f0C);
+        obj->kind |= 0x20;
+        break;
+    case 4:
+        obj->f14 = 0x3D08000E;
+        obj->f22 = 0xE0;
+        obj->f23 = 0x20;
+        obj->f08 = 3;
+        obj->f18 = 0x2E000080;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f26 = 0;
+        obj->f24 = 0x28;
+        obj->kind |= 0x20;
+        break;
+    }
+}
 
 void func_80114020(StgRec *arg0) {
     arg0->f0B--;

@@ -360,7 +360,80 @@ void func_80106868(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80106968);
+/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA, the group's +0x0 flags, +0x4 counter), the twin of func_8010388C with
+ * the step table D_80114C4C (byte 0 the first counter, byte +0xB + 1 the delta). Phase 0 sets +0xAC = 7, +0x44 = -0x10 and the counter to the table's first byte, clears group flag 8 (and 4
+ * when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2 counts it down, sets +0x46 = (table byte - counter) * 8 and moves the record by
+ * (+0x44 * 16, +0x46 * 16, 0) (func_8002FEA4); func_8004B414's result goes to the group's +0x48: 0 ends the step, bits 0xF00 clear +0x44, bit 0x1000 plays sound 0xDE and steps +0xB by 2:
+ * below 0xA the phase goes back to 1 (+0xAC + 1, +0x44 = -0x10, counter = the next table byte, group flag 8), else group flag 1 when +0x6E is not positive or phase 3 (+0xAC = 0x11,
+ * counter 0x12). Phase 3 counts down (group flags 9 when it goes negative) and turns +0x56 by func_80031BEC's angle toward the player. Reached on the play path with TRIANGLE held after
+ * UP (the st00-TRIANGLE variant). What the actor is stays unknown, so the name stays.
+ * The same function as st00's func_80103654 (identical asm: tools/families.py). */
+void func_80106968(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 step;
+    s32 hit;
+    s32 count;
+    s32 flags;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 7;
+        rec->f44 = -0x10;
+        *(s16 *)(grp + 4) = D_80114C4C[0]; /* PS1-layout */
+        flags = *(u16 *)grp;
+        *(s16 *)(grp + 8) = 0; /* PS1-layout */
+        *(u16 *)grp = flags & 0xFFF7;
+        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+            *(u16 *)grp = flags & 0xFFF3;
+        }
+    case 1:
+        if (*(s16 *)(grp + 4) < 0) { /* PS1-layout */
+            rec->state = 2;
+        }
+    case 2:
+        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
+        *(s16 *)(grp + 4) = count; /* PS1-layout */
+        step = D_80114C4D[rec->f0B] - count;
+        rec->f46 = step * 8;
+        func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
+        hit = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = hit; /* PS1-layout */
+        if (hit == 0) {
+            return;
+        }
+        if (hit & 0xF00) {
+            rec->f44 = 0;
+        }
+        if (*(s32 *)(grp + 0x48) & 0x1000) { /* PS1-layout */
+            func_8001A050(0xDE, &rec->pos);
+            rec->f0B += 2;
+            if (rec->f0B < 0xA) {
+                rec->state = 1;
+                rec->f44 = -0x10;
+                rec->fAC += 1;
+                *(s16 *)(grp + 4) = D_80114C4C[rec->f0B]; /* PS1-layout */
+                *(u16 *)grp |= 8;
+            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+                *(u16 *)grp |= 1;
+            } else {
+                rec->state = 3;
+                rec->fAC = 0x11;
+                *(s16 *)(grp + 4) = 0x12; /* PS1-layout */
+            }
+        }
+        break;
+    case 3:
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+            *(u16 *)grp |= 9;
+            return;
+        }
+        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80); /* PS1-layout */
+        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF; /* PS1-layout */
+        break;
+    }
+}
 
 void func_80106BA0(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -547,7 +620,38 @@ void func_80107110(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_801072C0);
+/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_80114C70 (6, 4, 4, 2);
+ * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1.
+ * The same function as st00's func_80103FAC (identical asm: tools/families.py). */
+s32 func_801072C0(StgRec *rec) {
+    s16 sum = 0; /* a halfword: the asm sign-extends the sum after each add (shift-left / shift-right-arithmetic by 16); formlint: s32 gives 9 differing lines, 204 -> 192 B */
+    s16 i = 0; /* a halfword, the same sign-extensions after each step and before each index (formlint: s32 gives 18 differing lines, 204 -> 176 B) */
+    s32 nib = rec->f32A & 0xF;
+
+    for (; i < 4; i++) {
+        sum += D_80114C70[i];
+        if (nib < sum) {
+            break;
+        }
+    }
+    rec->f09 = 2;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    switch (i) {
+    case 0:
+        rec->f66 = 0;
+        break;
+    case 1:
+        rec->f66 = 0x10;
+        break;
+    case 2:
+        rec->f66 = -0x10;
+        break;
+    default:
+        rec->f09 = 0;
+        break;
+    }
+    return 1;
+}
 
 void func_8010738C(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -1549,7 +1653,54 @@ void func_8010965C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010965C);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109768);
+/* An object-loop step: runs the record's per-state handler D_80114D00[state], then, for a record with f03 == 2, steps its tint: while the countdown f387 is
+ * zero it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into the halfword f15E with the top bit set, raises the +0x66 channel by one and,
+ * once that reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is 0x10); while f387 is non-zero it
+ * counts it down and resets the tint to the bare top bit with the three channels cleared. What f15E colours is not read.
+ * The same function as st13's Stg_state_tint_step (identical asm: tools/families.py). */
+void func_80109768(StgRec *obj) {
+    u8 *ramp;
+    s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
+    s32 tint;
+    u8 n; /* u32 or s32: 17 differing lines */
+
+    PS1_FN(StgFn, D_80114D00[obj->state])(obj);
+    /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
+    ramp = (u8 *)obj + 0x64;
+    if (obj->f03 == 2) {
+        hold = *(s8 *)&obj->f387;
+        if (hold == 0) {
+            /* PS1-layout: the three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
+             * as u32/s32: b0 12, b1 13, b2 4 differing lines; with the masks inline instead of locals: 13 to 16 lines. */
+            u8 b0 = ramp[0] & 0x1F;
+            u8 b1 = ramp[1] & 0x1F;
+            u8 b2 = ramp[2] & 0x1F; /* u8: see above */
+            obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+            /* PS1-layout: the +0x66 channel steps up */
+            n = ramp[2] + 1;
+            ramp[2] = n;
+            tint = obj->f15E | (-0x8000);
+            obj->f15E = tint;
+            /* PS1-layout: the ramp bytes again */
+            if ((s8)ramp[2] >= 0x10) {
+                obj->f15E = tint & 0x7FFF;
+                ramp[2] = 0x10; /* PS1-layout */
+                /* PS1-layout: channels +0x64, +0x65 */
+                if ((s8)ramp[0] != 0x10) {
+                    ramp[0] = ramp[0] + 4; /* PS1-layout */
+                    ramp[1] = ramp[1] + 4; /* PS1-layout */
+                }
+            }
+        } else {
+            obj->f387 = hold - 1;
+            *(s16 *)&obj->f15E = -0x8000;
+            /* PS1-layout: the three channels cleared */
+            ramp[2] = 0;
+            ramp[1] = 0;
+            ramp[0] = 0;
+        }
+    }
+}
 
 void func_80109878(StgRec *arg0) {
     arg0->fAC = 0;
@@ -1761,7 +1912,65 @@ void func_8010A12C(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010A238);
+/* The same function as st09's func_8010CAB4 (identical asm: tools/families.py). */
+void func_8010A238(StgRec *arg0) {
+    s32 temp_s1;
+    u8 *blk;
+    s8 temp_v0; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
+    s32 temp_v0_2;
+
+    blk = (u8 *)arg0 + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
+    PS1_FN(StgFn, D_80114D30[arg0->state])(arg0);
+    if (arg0->f03 == 2) {
+        temp_v0 = *(s8 *)((u8 *)arg0 + 0x66); /* PS1-layout: byte 0x66 (the low byte of f66) */
+        if (temp_v0 == 0) {
+            *(s16 *)((u8 *)arg0 + 0x15E) = -0x8000; /* PS1-layout */
+            *((u8 *)arg0 + 0x66) = 0; /* PS1-layout */
+            *((u8 *)arg0 + 0x65) = 0; /* PS1-layout */
+            *((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+        } else {
+            arg0->f15E = (*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA); /* PS1-layout */
+            *((u8 *)arg0 + 0x64) = *((u8 *)arg0 + 0x64) - 4; /* PS1-layout */
+            *((u8 *)arg0 + 0x65) = *((u8 *)arg0 + 0x65) - 4; /* PS1-layout */
+            if (*(s8 *)((u8 *)arg0 + 0x64) < 0) { /* PS1-layout */
+                *((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+                *((u8 *)arg0 + 0x65) = 0; /* PS1-layout */
+                arg0->f15E = arg0->f15E | 0x8000;
+            }
+            if ((s16)arg0->f15E & 0x8000) { /* kept as a reread: a cached local changes 26 lines (484 -> 480 bytes) */
+                temp_v0_2 = *((u8 *)arg0 + 0x66) - 1; /* PS1-layout */
+                *((u8 *)arg0 + 0x66) = temp_v0_2; /* PS1-layout */
+                if ((s8)temp_v0_2 < 0) {
+                    *((u8 *)arg0 + 0x66) = 0; /* PS1-layout */
+                }
+            }
+        }
+    }
+    func_80032488(arg0);
+    *(s32 *)blk = func_8004B414((u8 *)arg0);
+    temp_s1 = func_80048E6C((u8 *)arg0);
+    if (!(blk[6] & 0x40)) { /* PS1-layout */
+        if ((temp_s1 - *(s16 *)((u8 *)arg0 + 0x2E)) >= 0x10) { /* PS1-layout: halfword at 0x2E */
+            if (arg0->f09 != 5) {
+                arg0->f09 = 5;
+                arg0->state = 0;
+                arg0->fAC = 6;
+                func_800322A8((u8 *)arg0, 6, 0);
+            }
+        } else {
+            if (arg0->f09 == 5) {
+                if (arg0->state != 2) {
+                    arg0->state = 2;
+                    arg0->fAC = 7;
+                    func_800322A8((u8 *)arg0, 7, 0);
+                    arg0->f74 = 0;
+                }
+            }
+            arg0->pos.y = temp_s1;
+            arg0->f20 = (s32)((u32)temp_s1 << 0x10);
+        }
+    }
+}
 
 void func_8010A41C(StgRec *arg0) {
     if (arg0->fA6 == 1) {

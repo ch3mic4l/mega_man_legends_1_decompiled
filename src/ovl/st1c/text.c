@@ -88,7 +88,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80103C84[];
 extern u8 D_800989F8[];
 void func_801001E0(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80103C84[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_80103C84[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_8001DF10(void *);
@@ -228,7 +228,59 @@ void func_80100424(StgRec *arg0) {
     func_801005E4(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801005E4);
+extern u32 D_80103CCC[][3];
+u8 func_80102D50(StgRec *, s32, s32);
+void func_80102BA8(StgRec *arg0);
+extern u32 D_80104234[];
+void func_80032488(void *rec);
+void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_80051B68(u8 *, s32, s32, u32);
+/* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; func_80102198 runs it once at the end of its set-up): only when the player
+ * is inside the box of half-width f368 around the actor (func_80102D50 with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
+ * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_80102BA8 when the sub-record's flag 2 is set, runs the
+ * mode handler D_80104234[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_80103CCC[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
+ * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B.
+ * The same function as st04's Stg_near_actor_step (identical asm: tools/families.py). */
+void func_801005E4(StgRec *actor) {
+    u32 *shape;
+    StgSub *sub = &actor->sub;
+    u8 anim; /* u32 or s32: 2 differing lines */
+    s32 ground_y;
+
+    shape = D_80103CCC[actor->f02];
+    if (func_80102D50(actor, 0, actor->f368)) {
+        actor->fAD = actor->fAC;
+        ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+        ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+        ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+        actor->f15E = 0x4210;
+        if (sub->flags & 2) {
+            func_80102BA8(actor);
+        }
+        PS1_FN(StgFn, D_80104234[actor->f09])(actor);
+        if (!(actor->f0D & 0x20)) {
+            ground_y = func_80048E6C((u8 *)actor);
+            *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
+            actor->f20 = (u32)ground_y << 0x10;
+        }
+        anim = actor->fAC;
+        if (actor->fAD != anim) {
+            func_800322A8((u8 *)actor, anim, 0);
+        } else {
+            func_80032488(actor);
+        }
+        if (actor->f00 & 2) {
+            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)actor, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)actor, 3, -1, 0);
+        }
+    }
+}
 
 void func_801007A0(StgRec *h) {
     u8 *arg0 = (u8 *)h;
@@ -341,7 +393,6 @@ void func_801009F8(StgRec *arg0) {
     }
 }
 
-u8 func_80102D50(StgRec *, s32, s32);
 void func_80100B5C(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (--arg0->f35E == 0) {
@@ -1328,7 +1379,6 @@ void func_80102E3C(StgRec *arg0) {
 
 extern u32 D_800B5334;
 extern u8 D_800B526D;
-void func_80051B68(u8 *, s32, s32, u32);
 
 void func_80102F50(StgRec *arg0) {
     StgRec *obj;
@@ -1347,7 +1397,6 @@ void func_80102F50(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-void func_80032488(void *rec);
 /* Four-state cutscene step of a stage object: 0 holds the camera 0x92 above it and clears bit 1 of the player flags;
  * 1 waits for func_8003A13C, posts the object (func_80063BC8) and calls func_800322A8 with 8; 2 waits for
  * D_800987B0[0] to clear, restores the camera and sets the player bit again; 3 waits again, clears bit 6 of
@@ -1489,7 +1538,6 @@ void func_8010343C(StgRec *h) {
 }
 
 extern u32 D_80104478[];
-void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 void func_8010345C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;

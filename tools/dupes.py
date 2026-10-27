@@ -113,9 +113,11 @@ implemented directly against `psyq_detect`'s already-reviewed primitives instead
 can change, word by word, and keeps everything else:
 
 - a `j`/`jal` target (26-bit index) is always relocatable -- masked unconditionally.
-- a `lui` immediate is always relocatable (it is always either address-hi or a to-be-completed
-  32-bit constant) -- masked unconditionally.
-- an `addiu`/`ori`/load/store immediate is masked only when it *consumes* a still-live `lui` result
+- a `lui` immediate is masked only when a lo access (`addiu`, a load/store, not `ori`) consumes its
+  register: then it is the relocated hi half of a symbol. A `lui` that no such access consumes, or
+  that feeds an `ori` (`li`, a plain 32-bit constant), keeps its immediate: it is a numeric constant
+  (a bit mask, a fixed RAM address such as a table base) and two copies that differ in it differ.
+- an `addiu`/load/store immediate (never an `ori`: a `lui; ori` pair is a plain constant, both halves kept) is masked only when it *consumes* a still-live `lui` result
   in its base register (a genuine hi/lo pair, tracked per register across the function -- see
   below), **or** when its base register is `$gp` (gp-relative: main is `-G8`, overlays are `-G0`, so
   the same source compiled either way never shares one gp value). An immediate that is neither is
@@ -168,10 +170,11 @@ coincidental collision (see "Known weaknesses" for what this does **not** catch)
   unmeasured blind spot, not something `loose_hash` happens to catch: if this pattern is common, it
   would need a sequence-alignment comparison (`tools/psyq_detect.py`'s own `slide_search`/
   `compare_code` do something similar for library objects), which this tool does not attempt.
-- **A masked `lui` can hide a genuine difference.** `lui` is masked unconditionally (point 3 above),
-  including the rare case where it loads a plain 32-bit bitmask/constant rather than an address --
-  two functions differing only in such a constant would still hash equal under both `exact_hash` and
-  `loose_hash`. Not measured separately; expected to be rare next to real address-hi uses.
+- **A real hi half can stay unmasked.** A `lui` is masked only once a paired lo access consumes it in
+  the same straight-line run (joins and delay slots drop the pending state, as for the lo halves). A
+  symbol's hi half whose lo access lies across a join keeps its immediate, so two copies at other
+  link addresses may then hash apart. Not measured separately; it can only split a family, never
+  merge two different ones.
 - **Padding/alignment words** at a region's start or right after a `jr $ra` are their own
   zero-length-adjacent "function" pieces from `split_functions`; these are all-zero and always
   trivial, so they fall out of every table below on their own without special-casing.
@@ -451,7 +454,8 @@ def mask_function(entries: list) -> list:
     module docstring's "Normalization" section for what is masked and why."""
     joins = psyq_detect._direct_transfer_targets([(v, i) for v, i, _ in entries])
     masked = [w for _, _, w in entries]
-    pending_hi = {}  # reg -> True: holds a `lui` result not yet consumed by a paired lo access
+    pending_hi = {}  # reg -> index of the `lui` whose result the register holds, not yet consumed by a paired lo access
+    relocated = set()  # indices of the `lui`s that a lo access consumed: their immediate is a relocated hi half
     pending_clear = False
     for idx, (vaddr, instr, word) in enumerate(entries):
         if vaddr in joins:
@@ -467,17 +471,17 @@ def mask_function(entries: list) -> list:
 
         if op in ("j", "jal"):
             masked[idx] = word & 0xFC000000
-        elif op == "lui":
-            masked[idx] = word & 0xFFFF0000
         elif rs == GP_REG and (op == "addiu" or op in MEMORY_OPS):
             masked[idx] = word & 0xFFFF0000
-        elif is_lo_use and rs is not None and rs in pending_hi:
+        elif is_lo_use and rs is not None and rs in pending_hi and op != "ori":
+            # `lui; ori` builds a plain 32-bit constant (`li`), never a symbol: both halves stay ordinary immediates
             masked[idx] = word & 0xFFFF0000
+            relocated.add(pending_hi[rs])
 
         if op == "lui":
             rt = psyq_detect._reg(instr, "rt")
             if rt is not None:
-                pending_hi[rt] = True
+                pending_hi[rt] = idx
         elif op in ("addu", "add") and _index_add_keeps_hi(instr, pending_hi):
             pass  # `lui $at,hi; addu $at,$at,$idx; lbu lo($at)`: the hi half is still pending, the lo access below it is a relocation
         else:
@@ -489,6 +493,8 @@ def mask_function(entries: list) -> list:
             pending_clear = False
         if instr.hasDelaySlot():
             pending_clear = True
+    for idx in relocated:
+        masked[idx] = entries[idx][2] & 0xFFFF0000
     return masked
 
 
