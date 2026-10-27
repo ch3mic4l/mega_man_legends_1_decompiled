@@ -2930,13 +2930,13 @@ s32 func_80040B68(u8 *rec, s32 request) {
             return 1;
         }
         if ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) { /* PS1-layout */
-            if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x171) << 3) + 0x4FA) > 0 && (rec[0x175] & 5) == 5) { /* PS1-layout */
+            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x171) << 3) + 0x4FA) > 0 && (rec[0x175] & 5) == 5) { /* PS1-layout */
                 rec[0x176] = 0;
                 return func_80040E00(rec, 4, req, kind_b);
             }
         }
         if ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) { /* PS1-layout */
-            if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) { /* PS1-layout */
+            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) { /* PS1-layout */
                 rec[0x176] = 0;
                 return func_80040E00(rec, 6, req, kind_a);
             }
