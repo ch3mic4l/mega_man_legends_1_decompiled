@@ -2114,6 +2114,8 @@ drop_target:
 }
 
 extern u8 D_8011E0E4[];
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E7BC(StgRec *arg0) {
     s32 m;
     s32 h;
@@ -2152,7 +2154,7 @@ void func_8010E7BC(StgRec *arg0) {
     arg0->sub.f6 = 0;
     arg0->sub.flags |= 1;
     arg0->f354.z = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC];
+    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* read before the zero stores, as the original schedules it */
     arg0->f354.w = 0;
     arg0->f35E = 0;
     *(u32 *)((u8 *)arg0 + 0x368) = 0; /* PS1-layout */
@@ -2163,6 +2165,9 @@ void func_8010E7BC(StgRec *arg0) {
     arg0->f35C = t;
     *(StgPos *)((u8 *)arg0 + 0x398) = arg0->pos; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E7BC);
+#endif
 
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8010F8E8(StgRec *);
