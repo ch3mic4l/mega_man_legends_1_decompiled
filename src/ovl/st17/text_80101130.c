@@ -449,6 +449,7 @@ u8 *func_80101B58(StgRec *actor, s8 kind, u8 *entry_val) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101130", func_80101B58);
 #endif
 
+/* Stores arg1 & 0x3F in the byte at +0x89. */
 void func_80101D04(StgRec89 *arg0, s32 arg1) {
     arg0->f89 = arg1 & 0x3F;
 }
