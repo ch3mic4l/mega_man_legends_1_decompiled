@@ -392,6 +392,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Stg_entry_setup | st0c | c FUNCTIONAL | kept at r2, the code holds a device: `rect_off` reused for the entry word once the corners are read (one local for two values) | 91119c980 |
 | func_80103AFC | st0c | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 91119c980 |
 | func_80105FA8 | st0c | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 666ebcc1a |
+| func_8010B064 | st0c | c FUNCTIONAL | kept at r2, the code holds a device: an unused local that only sizes the frame and a store order nothing in the logic explains; m7-repromote2 r2: plain form (two separate Tri3 locals, selected triple read directly): 11 differing lines (664 vs 656 B) | a00e45d93 |
 | func_80106210 | st0d | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5e2194b25 |
 | func_801085AC | st0d | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 5e2194b25; m7-repromote2: natural store order (rec[2], rec[3], rec[4], then rec[0]) is 13 lines off, rec[0] first with rec[3] before rec[4] is 7 lines off (arg1 lands in s1 instead of a copy in s2) |
 | func_80109324 | st0d | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; plain form (m7-repromote1): 19 lines differ (score 1040); store-order search: see "Spark packet family: store-order search" below | 5e2194b25 |
@@ -403,6 +404,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010317C | st10 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 2eb474f14 |
 | func_80105CCC | st10 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | bd1bd6ec3 |
 | func_80108AC8 | st10 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains; m7-repromote2 r2: plain form (no tail local, sub-record addressed at its store, shade lookup beside its first store): 14 differing lines | bd1bd6ec3 |
+| func_8010EB64 | st10 | c FUNCTIONAL | kept at r2, the code holds a device: an unused local that only sizes the frame and a store order nothing in the logic explains; m7-repromote2 r2: plain form (two separate Tri3 locals, selected triple read directly): 11 differing lines (664 vs 656 B) | 60056427b |
 | func_80102438 | st11 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e181aaad8 |
 | func_801048E4 | st11 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dd1cf2036 |
 | func_8010294C | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | a56a4223d |
