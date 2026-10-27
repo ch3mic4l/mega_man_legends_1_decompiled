@@ -6865,7 +6865,7 @@ s32 func_80058788(MojiSlot *slot) {
 void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
     s16 old;
     u32 held;
-    u16 edge;
+    u32 edge;
 
     PS1_P(u8, slot->draw)[5] = 0xED;
     slot->shade = 0;
