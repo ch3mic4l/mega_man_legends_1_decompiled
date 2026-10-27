@@ -397,9 +397,9 @@ void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     RotMatrixYXZ(&D_800A3A10[0], rot);
     TransposeMatrix(rot, inv);
     dist = (u32)cam_dist << sh;
-    p[0] = ((u32)-vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
-    p[1] = ((u32)-vec[1] << sh) + MUL12(dist, rsin(pitch));
-    p[2] = ((u32)-vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
+    p[0] = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p[1] = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
+    p[2] = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
     ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
     for (i = 0; i < 8; i++) {
         cp[i] = ip[i];
