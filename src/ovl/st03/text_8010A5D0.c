@@ -273,8 +273,8 @@ extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* Per-frame update of a stage record: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot (previous-frame copies); f15E = 0x4210; the halfword at +0x34A = rand();
- * then calls the handler that the table D_8011706C holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and state are cleared and the
- * bit is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0).
+ * then calls the handler that the table D_8011706C holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B) are cleared and
+ * mask 0x01 is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0).
  * Ends with func_80051B68(rec, 1, -1, 0). */
 void func_8010A788(StgRec *arg0) {
     u8 temp_a1;

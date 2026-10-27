@@ -377,7 +377,7 @@ s32 func_8010C24C(u8 *);
 
 /* State machine on f08, then func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010BA38(rec), f08++. 1: f08++ once func_8010C24C(rec) returns non-zero.
  * 2: turns f56 toward the player's position (func_80031BEC on the vectors at +0x14 of the record and of the player, with f56 and f64; f56 is advanced
- * by the result, & 0xFFF); when that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
+ * by the result, & 0xFFF); when the low halfword of that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  * 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears mask 0x40 of the player's fBD,
  * sets mask 0x02 of the player's f00 and goes back to f08 = 1. */
 void func_8010BF4C(StgRec *arg0, s32 arg1) {
@@ -685,8 +685,8 @@ extern u32 D_801170EC[];
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* Per-frame update like func_8010A788, with the handler table D_801170EC and the final call func_80051B68(rec, 3, -1, 0): fAD = fAC; pos2/fix2/rot2 = pos/fix/rot;
- * f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_801170EC holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and state are
- * cleared and the bit is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set:
+ * f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_801170EC holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B)
+ * are cleared and mask 0x01 is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set:
  * func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8010C7E8(StgRec *arg0) {
     u8 temp_a1;
@@ -805,8 +805,8 @@ void func_8010CAB8(StgRec *r) {
 s32 func_8001A050(s32 id, StgPos *pos);
 
 /* Switch on f08. 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210; f78, f10, f44, f46, f48, f4C, f4E, f50 = 0;
- * func_800322A8(rec, (s8)f0E, 0); f0D = 0; f08++. 1: when f44 != 0, every 8th frame func_8001A050(0x10B, &pos) and func_8002FEA4(rec, f44, 0, 0); then with f0D == 0
- * func_80032488(rec), otherwise func_800322A8(rec, (s8)f0E, 0) and f0D = 0; then func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * func_800322A8(rec, (s8)f0E, 0); f0D = 0; f08++. 1: when f44 != 0: func_8001A050(0x10B, &pos) only when mask 0x7 of the scratchpad halfword at +0x2 is clear, and func_8002FEA4(rec, f44, 0, 0) each time;
+ * then with f0D == 0 func_80032488(rec), otherwise func_800322A8(rec, (s8)f0E, 0) and f0D = 0; then always func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8010CB4C(ObjHdr *arg0) {
     switch (((StgRec *)arg0)->f08) {
     case 0:

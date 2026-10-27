@@ -511,7 +511,7 @@ void func_80042314(u8 *);
 extern s16 D_80098A72;
 
 /* Switch on f09 with pl = the player record. 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC (f0C, f0D, two pad bytes) cleared, f09++.
- * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when D_80098A72 == 0: func_80063BC8 on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the StgSub word f4 (at +0x34C) = 0xB4,
+ * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when D_80098A72 == 0: func_80063BC8 on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the StgSub halfword f4 (at +0x34C) = 0xB4,
  * pos/pos2/the vector at +0x36C and fix/fix2 are set from the player's pos and fix, pos.y -= 0x32, f09++. 3: f4--, f09++ when it reaches 0, falls into 4.
  * 4: func_8002FEA4(rec, f44, 0, 0), func_8010F7EC(rec, func_8004B414(rec)); when D_800987B0[0] == 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
 void func_8010F474(StgRec *arg0) {
@@ -611,7 +611,7 @@ s32 func_8010F734(StgRec *arg0) {
     return 0;
 }
 
-/* h = func_80048E6C(rec). When mask 0x1000 of arg1 is clear: f46 += 4 and pos.y += f46; if pos.y is then above h it snaps to h and f46 = 0. When the bit is set: pos.y = h and f46 = 0.
+/* h = func_80048E6C(rec). When mask 0x1000 of arg1 is clear: f46 += 4 and pos.y += f46; if pos.y is then greater than h it snaps to h and f46 = 0. When that mask is set: pos.y = h and f46 = 0.
  * Always f20 = pos.y << 16. */
 void func_8010F7EC(StgRec *arg0, u32 arg1) {
     s32 h = func_80048E6C((u8 *)arg0);
@@ -634,7 +634,7 @@ reset:
     arg0->f20 = arg0->pos.y * 0x10000;
 }
 
-/* When arg1 != 0: the StgSub flags halfword at +0x348 counts up; at 0x3D it is reset to 0, f09 = 0x14 and the halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
+/* When arg1 != 0: the StgSub flags halfword at +0x348 counts up; at 0x3D or more it is reset to 0, f09 = 0x14 and the halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_8010F878(StgRec *arg0, s32 arg1) {
     u16 n;
     s32 r;
@@ -660,7 +660,7 @@ extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the 
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 without effect when the word at +0x350 is 0x64 or more. Otherwise copies the vector at +0x180 to +0xC4 and D_800B51C4's vector to D_800B5274, and calls
  * func_80030418(rec, player, {2, 9, 4}, sp10); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, a 16-byte block from +0x34 to +0x1C, and if fAC != 0:
- * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and at 0x3D func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0. */
+ * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 func_8010F8E8(StgRec *r) {
     s32 sp10[4];
     s16 sp20[3];
@@ -1154,7 +1154,7 @@ PS1_LAYOUT(St03Cnt, 0xA);
  * State 1: t = entry [counter] of D_801172A4 (f0F mask 0x40) or D_80117274; D_8011CB18 = (t->x, 0, t->z); turn = func_80031BEC(pos, D_8011CB18, f56, 0x20), f48 = turn * 4,
  * f58 = (turn << 19) >> 20, f56 = (f56 + turn) & 0xFFF, func_8002FEA4(rec, f44, 0, f48). When pos lies inside the rectangle of t (offset from t->x - w/2, t->z - h/2 below w and h):
  * if the counter equals D_8011CB28 the flag mask 0x01 at +0xBC is set and f44, f46, f48, f54, f58 = 0; the counter then increments. The x/z difference to the old target is
- * stored back into D_8011CB18; when its squared length is 0x4001 or more f44 grows by f4C up to 0x320, otherwise it shrinks by f4C down to 0x161.
+ * stored back into D_8011CB18; when its squared length is 0x4001 or more f44 grows by f4C while f44 < 0x320, otherwise it shrinks by f4C while f44 >= 0x161.
  * After the switch, when the scratchpad halfword at +0x2 has its low two bits clear, up to 4 objects from func_80031618() are filled (byte 0 = 1, byte 2 = 0x83, byte 3 = 1,
  * halfwords 0x1C..0x20 = a point from func_8002FFC4(pos, fix, f56, three halfwords of D_801172CC at i * 8 + (halfword at +0xBE & 3) * 32)); the loop ends early when
  * func_80031618 returns NULL. */
@@ -1441,9 +1441,9 @@ void func_801111A4(StgRec *arg0) {
 }
 
 void func_80111A50(StgMove *arg0);
-/* While f44 differs from the halfword at +0xEA it grows by f4C. Calls func_8002FEA4(rec, f44, 0, 0) and func_80111A50(rec), moves the word at +0xDC to +0xE0 and stores
- * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: at 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
- * otherwise f09 = 2, the halfword at +0xE4 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
+/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and func_80111A50(rec), moves the word at +0xDC to +0xE0 and stores
+ * func_800302E4(pos, D_80117388 + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
+ * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = func_80031198(pos, D_80117388 + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
  * and the halfword at +0xE8 = half of the one at +0xE6. */
 void func_8011121C(StgRec *arg0) {
     s32 temp_v0_3;

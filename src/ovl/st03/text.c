@@ -150,8 +150,8 @@ extern s32 D_800989FC;
 void func_8001DEE4(void);
 void func_80101B2C(void);
 
-/* func_8001DEE4(); func_8001E4C4(D_801152E4, entry D_800C1B62[0] of D_801152EC, 8 bytes each). When D_800C1B62[0] is 0, the entry used instead is 14 when Sce_flag_test(2),
- * else 13 when Sce_flag_test(0xE), else 12 when Sce_flag_test(0). Then D_800989FC = 0; when D_801152E0 is 1, func_80101B2C(); D_801152E0 = 0. */
+/* func_8001DEE4(); func_8001E4C4(D_801152E4, entry D_800C1B62[0] of D_801152EC, 8 bytes each). When D_800C1B62[0] is 0, one more call follows with entry 14 when Sce_flag_test(2),
+ * else 13 when Sce_flag_test(0xE), else 12 when Sce_flag_test(0). Then D_800989FC = 0; when D_801152E0 is 1, func_80101B2C(); D_801152E0 = 0 regardless. */
 void func_801007B4(void) {
     func_8001DEE4();
     func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
@@ -1988,8 +1988,8 @@ extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 void func_80053AA4(s32);
 
 /* Title-flow step: c = the control record (sub, state, obj), pl = the player record, obj = D_800BC730. Sub 0: func_80053A08(0, 0x6D), sub++. Sub 1, once D_80098A58 has no
- * 0x08000000: the c->obj record gets f44 = 0x320, f0D = 1, f0E = 2; D_800C0F96[0] = pl->f12A when pl rot.y is below 0x800, else pl->f128; sub++. Sub 2: obj f44 = 0 while its
- * pos.z is below 0x4588; D_800C0F96[0] is cleared when its overlap with pl->f128 changes side of rot.y 0x800 (<= 0x800 / >= 0x800); when it is 0 and obj f44 is 0: obj f0D = 1,
+ * 0x08000000: the c->obj record gets f44 = 0x320, f0D = 1, f0E = 2; D_800C0F96[0] = pl->f12A when pl rot.y is below 0x800, else pl->f128; sub++. Sub 2: obj f44 = 0 when its
+ * pos.z is below 0x4588; D_800C0F96[0] is cleared when D_800C0F96[0] & pl->f128 is non-zero and rot.y <= 0x800, or when that AND is zero and rot.y >= 0x800; when D_800C0F96[0] is then 0 and obj f44 is 0: obj f0D = 1,
  * f0E = 0, sub++. Sub 3: pl saved pos (0x1884, -1, 0x407E), saved fix = pos << 16, saved rot.y 0x800, rot.x and rot.z 0, kind = 3, f09 = 1, f448 = 0x30, fBD |= 0x10; obj f0D = 1,
  * f0E = 8, pos.z = 0x413C, f24 = 0x413C0000; func_8001E6C0(0, 0, 0); six constant words at +0x10, +0x14, +0x18, +0x40, +0x44, +0x48 of D_800BC730's record; func_80053A08(0, 0x68),
  * sub++ and falls into sub 4. Sub 4, once D_80098A58 has no 0x08000000: sub = 0, state++. After the switch, when func_8001DE84() is non-zero and state is 1: func_80053AA4(0),
