@@ -26,3 +26,4 @@ the device is what the swarm's version needed to match.
 | `func_801254E8` | st1a/text_80124060 | 20 lines (score 895) with the packet words stored in index order | the packet words stored in a fixed non-index order (2,4,7,9,3,5,6,8) to match the schedule |
 | `func_8010CF78` | st1d/text_8010A570 | plain locals: 9 lines differ, 260 vs 268 B (frame 0x18 vs 0x20, no spills; one or two locals alike) | local `StgRec *objs[2]` only to shape the stack frame and spills (review r1b P2 1) |
 | `func_80111B1C` | st19/text_801106C4 | direct consecutive stores, tab[arg0].w at the last store: 21 lines differ (score 975) | D3 do-while(0) wrappers against load hoisting, early address `w_ptr = &tab[arg0].w` |
+| `func_8010A7E4` | st17/text_80109334 | mask inlined (goto loop kept): 15 lines differ (score 720; loop counter and mask swap registers) | D4 constant parked in local `mask = (1u << 24) - 1` to keep it in a0 |
