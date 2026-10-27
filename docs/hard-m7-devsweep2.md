@@ -308,7 +308,6 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010E278 | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 04f2aad92 |
 | func_8010F5DC | st1d | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 0014188ca |
 | func_80012C80 | main | c FUNCTIONAL | kept at r2, the code holds a device: a goto-shaped slot loop with a narrowing `(s16)` cast on a counter that only reproduces the original flow | c6fc53547 |
-| Cd_enqueue_4_id | main | c FUNCTIONAL | kept at r2, the code holds a device: word accesses to the request node instead of its fields, with the index, selector and flag computed into locals ahead of the stores | 9c82f0984 |
 | func_80018850 | main | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `s8` counter and extra pointer locals (`init`, `db2`) that only steer the allocation | 9c82f0984 |
 | func_80019D18 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9c82f0984 |
 | func_8001E6C0 | main | c FUNCTIONAL | kept at r2, the code holds a device: three values read into locals (`x`, `y`, `a`) ahead of a run of stores they are used after | 226662797 |

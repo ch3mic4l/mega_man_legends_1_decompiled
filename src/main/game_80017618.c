@@ -3096,10 +3096,7 @@ extern u32 D_800989BC;
 extern u32 D_800989C0;
 
 /* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id in D_800989B8 and the range of the current request in D_800989BC / D_800989C0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Cd_enqueue_4_id(u32 id) {
-    /* word accesses, not CdRequest fields: with fields cc1 schedules the D_800989B8/BC/C0 stores differently */
     u32 *node = (u32 *)CD_TAIL();
     u32 sel = (id >> 28) & 3;
     u32 idx = (id << 4) >> 20;
@@ -3122,9 +3119,6 @@ void Cd_enqueue_4_id(u32 id) {
     Cd_request_tail = PS1_A(node + 4);
     D_800989C0 = current_range_end;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_4_id);
-#endif
 
 
 void Cd_enqueue_7(s32 arg0);
