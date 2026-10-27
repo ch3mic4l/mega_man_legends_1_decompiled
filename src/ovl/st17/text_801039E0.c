@@ -532,7 +532,7 @@ void func_80104900(void *arg0, void *arg1) {
     StgRec *o;
 
     made = 0;
-    func_80030058(fix, ((StgRec *)arg0)->f56, 0x600, 0, 0);
+    Offset_rotate_y(fix, ((StgRec *)arg0)->f56, 0x600, 0, 0);
     func_80030150(fix, (s16 *)pos);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
@@ -540,7 +540,7 @@ void func_80104900(void *arg0, void *arg1) {
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 0x34;
-        func_80030058((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, 0x440);
+        Offset_rotate_y((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, 0x440);
         *(VECTOR *)((u8 *)o + 0x1C) = off; /* PS1-layout: the four words at 0x1C, copied whole */
         o->f1C += ((StgRec *)arg0)->f1C;
         o->f20 += ((StgRec *)arg0)->f20;
@@ -563,7 +563,7 @@ void func_80104900(void *arg0, void *arg1) {
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 0x34;
-        func_80030058((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, -0x440);
+        Offset_rotate_y((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, -0x440);
         *(VECTOR *)((u8 *)o + 0x1C) = off; /* PS1-layout: the four words at 0x1C, copied whole */
         o->f1C += ((StgRec *)arg0)->f1C;
         o->f20 += ((StgRec *)arg0)->f20;

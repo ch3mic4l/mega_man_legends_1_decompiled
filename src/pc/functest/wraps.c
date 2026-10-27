@@ -1179,20 +1179,24 @@ u32 func_8002466C(void) {
     return ret;
 }
 
-/* func_80030058 as st03's func_8010A4EC (a cross-object call) reaches it: the hook when a test sets one, else the production function */
-FtTurnVec *ft_hook_func_80030058;
-s32 *__real_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
-FtTurnObsPre *ft_obs_pre_func_80030058;
-FtTurnObsPost *ft_obs_post_func_80030058;
-s32 *__wrap_func_80030058(s32 *out, s32 ang, s32 a2, s32 a3, s32 d) {
+/* Offset_rotate_y as st03's func_8010A4EC (a cross-object call) reaches it: the hook when a test sets one, else the production function */
+FtTurnVec *ft_hook_Offset_rotate_y;
+s32 *__real_Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d);
+FtTurnObsPre *ft_obs_pre_Offset_rotate_y;
+FtTurnObsPost *ft_obs_post_Offset_rotate_y;
+/* The production signature (three s16 offsets, include/stgmove.h). The recording hook and the observers keep word parameters: the halfwords are widened into locals for them and narrowed again for the real call. */
+s32 *__wrap_Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d) {
     s32 *ret;
+    s32 w2 = a2;
+    s32 w3 = a3;
+    s32 wd = d;
 
-    if (ft_obs_pre_func_80030058 != NULL) {
-        ft_obs_pre_func_80030058(&out, &ang, &a2, &a3, &d);
+    if (ft_obs_pre_Offset_rotate_y != NULL) {
+        ft_obs_pre_Offset_rotate_y(&out, &ang, &w2, &w3, &wd);
     }
-    ret = ft_hook_func_80030058 != NULL ? ft_hook_func_80030058(out, ang, a2, a3, d) : __real_func_80030058(out, ang, a2, a3, d);
-    if (ft_obs_post_func_80030058 != NULL) {
-        ft_obs_post_func_80030058();
+    ret = ft_hook_Offset_rotate_y != NULL ? ft_hook_Offset_rotate_y(out, ang, w2, w3, wd) : __real_Offset_rotate_y(out, ang, (s16)w2, (s16)w3, (s16)wd);
+    if (ft_obs_post_Offset_rotate_y != NULL) {
+        ft_obs_post_Offset_rotate_y();
     }
     return ret;
 }

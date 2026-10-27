@@ -1216,9 +1216,9 @@ void func_8010BA40(StgRec *arg0, s32 arg1, s32 arg2) {
 
     /* the call is written in each arm: a shared angle local compiles to a shorter sequence */
     if (arg1 == 0) {
-        func_80030058((s32 *)&sp18, (arg0->f56 - D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y((s32 *)&sp18, (arg0->f56 - D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
     } else {
-        func_80030058((s32 *)&sp18, (arg0->f56 + D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y((s32 *)&sp18, (arg0->f56 + D_8011BD64[arg2]) & 0xFFF, 0x400, 0, 0);
     }
     func_80030150((s32 *)&sp18, (s16 *)&sp28);
     o = (StgRec *)func_80031518();
@@ -1272,7 +1272,7 @@ void func_8010BC84(StgRec *r, s32 v) {
     u16 sp28[4]; /* the fourth halfword is the pad of the 8-byte position pair; it fills the frame */
     StgRec *o;
 
-    func_80030058(sp18, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
+    Offset_rotate_y(sp18, (r->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
     func_80030150(sp18, (s16 *)sp28);
     o = (StgRec *)func_80031518();
     if (o != NULL) {

@@ -1481,19 +1481,19 @@ s16 func_8010378C(StgRec *arg0, s32 arg1) {
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
- * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * (the `<< 4` only adapts the scale of Offset_rotate_y, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
  * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
 u8 func_801037DC(StgRec *obj, s32 ahead, s32 margin) {
-    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* matching: u16 (a wider local gives 164 B) */
     s32 dz;
     s32 offset_x;
     s32 offset_z;
 
-    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    Offset_rotate_y(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
     offset_x = ((s16 *)offset)[1];
     offset_z = ((s16 *)offset)[5];
     dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);
@@ -1819,7 +1819,7 @@ PS1_LAYOUT(StgSt19Sub, 0x88);
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit a400745dc is the equivalence proof (no functest). */
 void func_801046A0(St19Rec344 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
-    VECTOR sp18; /* func_80030058 writes all four words */
+    VECTOR sp18; /* Offset_rotate_y writes all four words */
     StgSt19Sub *sub = (StgSt19Sub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
     StgRec *p;
     u8 v = *((u8 *)&arg0->sub.f6 + 1); /* PS1-layout: the high byte of f6, 0x34F */
@@ -1866,7 +1866,7 @@ void func_801046A0(St19Rec344 *h) {
                     } else {
                         func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
                     }
-                    func_80030058((s32 *)&sp18, p->f64, 0x600, 0, 0);
+                    Offset_rotate_y((s32 *)&sp18, p->f64, 0x600, 0, 0);
                     sub->vec = sp18;
                     func_80030150((s32 *)&sub->vec, sub->pos);
                     p->f44 = (u32)(u16)sub->pos[0] << 8;
