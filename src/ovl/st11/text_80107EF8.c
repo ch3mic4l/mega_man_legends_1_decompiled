@@ -236,6 +236,7 @@ void func_80107EF8(StgRec *h) {
     }
 }
 
+/* f0B--; when it reaches 0: func_80031988(arg0) and return. Otherwise the word at 0x18 += 0xFFDFDFE0 and the halfword at 0x24 += 8. */
 void func_80108188(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {
@@ -246,6 +247,7 @@ void func_80108188(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
+/* Switch on f09 (signed). 0: f09 = 1; by the byte f0C: 0: f18 = 0x2E000080, f26 = 8; 1: f18 = 0x2E008000, f26 = 0x800; 2: f18 = 0x2E008080, f26 = 0x808; then, as for 1: when f24 >= 0x20: f09 = 2, f24 = 0, return; otherwise f24 += 6 and f18 += f26. 2 and above: return. */
 void func_801081EC(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by 12 bytes) */
@@ -285,6 +287,7 @@ void func_801081EC(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
+/* When f24 <= 0: func_80031988(h) and return. Otherwise f24 -= 8 and f18 -= f26. */
 void func_801082D0(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
@@ -294,6 +297,7 @@ void func_801082D0(StgRec *h) {
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
+/* When f09 is 0: func_80031988(arg0) and return. Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--. */
 void func_80108324(StgRec *arg0) {
     if (arg0->f09 == 0) {
         func_80031988((u8 *)arg0);
@@ -332,6 +336,7 @@ PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 void func_8002F9C4(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
+/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, matrix); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then, by f03 (0..3), eight constant words at 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 (a different set for each f03). */
 void func_801083D0(StgRec *arg0) {
     St05Cube *o = (St05Cube *)arg0;
 
@@ -392,6 +397,7 @@ void func_801083D0(StgRec *arg0) {
 
 s32 Map_cell_tile(s16 *);
 s32 Sce_flag_test(u32 arg0);
+/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18; f08++. */
 void func_80108688(StgRec *arg0) {
     s32 a = Map_cell_tile((s16 *)&arg0->f38);
     s32 b = Map_cell_tile(D_800B51C4);
@@ -443,6 +449,7 @@ void func_801086F4(StgRec *arg0) {
     }
 }
 
+/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0; f08++. */
 void func_8010881C(StgRec *arg0) {
     s32 temp_s0;
 
@@ -498,6 +505,7 @@ void func_801089B4(StgRec *arg0) {}
 
 extern u32 D_8010E178[];
 
+/* Calls D_8010E178[f08](rec), then the word at 0x48 = 0. */
 void func_801089BC(ObjHdr *arg0) {
     StgRec *r = (StgRec *)arg0;
     PS1_FN(StgFn, D_8010E178[r->f08])(r);
@@ -521,6 +529,9 @@ PS1_LAYOUT(StgFxRow, 8);
 extern StgFxRow D_8010E1F0[];
 extern u8 D_8010E210[][4];
 
+/* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the words at 0x18, 0x20, 0x28 = 0x1000 and at 0x1C, 0x24, 0x2C, 0x30, 0x34 = 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
+ * Otherwise: idx = the first entry of D_8010E1F0 whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, func_80031A4C(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = D_8010E210[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that D_8010E1F0 entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
+ * In both cases: f10 = the address of D_8010E184; the words at 0x48, 0x4C = 0; f08++. */
 void func_80108A08(StgRec *arg0) {
     VECTOR sc;
     u32 flags;
@@ -581,6 +592,7 @@ void func_80108A08(StgRec *arg0) {
 }
 
 void func_80109034(StgFx *fx);
+/* When D_800B5334 is arg0: f08++. When f3 is 0: sp = f38; otherwise sp = (f1C, f1E, f20, 0) and, when f3 is not 3, func_80109034(arg0). Then func_800341BC(&sp, 0x28, 0, 0x8000, pad1, arg0 + 0x48, 0x04000000, 0, 0x80). */
 void func_80108CB8(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     StgPos sp;
