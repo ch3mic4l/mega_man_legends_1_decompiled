@@ -329,7 +329,7 @@ void func_8010178C(StgRec *arg0) {
                 case 0x20: {
                     u8 *o = func_80031418();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -342,7 +342,7 @@ void func_8010178C(StgRec *arg0) {
                 case 0x40: {
                     u8 *o = func_80031498();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -355,7 +355,7 @@ void func_8010178C(StgRec *arg0) {
                 case 0x60: {
                     u8 *o = func_80031518();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -367,7 +367,7 @@ void func_8010178C(StgRec *arg0) {
                 case 0xE0: {
                     u8 *o = func_80031734();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         u16 h;
 
                         SPAWN_B0(o);
@@ -1828,14 +1828,14 @@ void func_80104940(StgRec *r) {
             *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
             r->f20 = 0x1000;
             r->f28 = 0x1000;
-            n = (u8)(r->f08 + 1);
+            n = (r->f08 + 1);
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
             *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-            r->f00 = (u8)(r->f00 | 2);
+            r->f00 = (r->f00 | 2);
             func_8001DA8C(0x7B2U);
             func_8001A050(0x106, &r->f38);
         }
@@ -1847,14 +1847,14 @@ void func_80104940(StgRec *r) {
         *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
         r->f20 = 0x1000;
         r->f28 = 0x1000;
-        n = (u8)(r->f08 + 1);
+        n = (r->f08 + 1);
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
         *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-        r->f00 = (u8)(r->f00 | 2);
+        r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
         func_8001DCD0(0x7B1U);
@@ -2432,7 +2432,7 @@ s32 Sce_flag_test(u32 n);
 
 void func_80106438(StgRec *arg0) {
     s32 var_v0;
-    u16 temp_v0;
+    u32 temp_v0;
     u16 *temp_a0;
 
     temp_a0 = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout */
@@ -2445,7 +2445,7 @@ void func_80106438(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f32C = 0x1E;
         arg0->f330 = 0;
-        arg0->f03 = (u8)(arg0->f03 & 0x7F);
+        arg0->f03 = (arg0->f03 & 0x7F);
         /* fallthrough */
     case 1:
         temp_v0 = temp_a0[2] - 1;
