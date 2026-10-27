@@ -248,6 +248,14 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_801109A4);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
+/* Walks the spawn list whose header address is the word at +0x18 (entries at hdr->list), from
+ * the first entry to the one with id -1. For each entry whose scene flag is clear
+ * (Sce_flag_test(e->flag) == 0), the class e->cls 0x20, 0x40, 0x60 or 0xE0 takes an object from
+ * func_80031418, func_80031498, func_80031518 or func_80031734; when that is nonzero it is
+ * filled from the entry (id, b2, b3, w8, the position, and b4, b5 for 0x20 and 0x40) and the
+ * pair (entry index i, the object's byte 1) is appended to D_8011A6D8. Other classes are
+ * skipped; i counts every entry. After the loop the pair list is ended with -1, 0xFF, the record
+ * bytes at +0x1C and +0x1D are set from hdr->h2 and hdr->h0, and f08 = 1. */
 void func_80110E64(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -609,6 +617,7 @@ void func_80111AF0(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111AF0);
 #endif
 
+/* Adds 1 to f08 when Sce_flag_test(0x5F) is nonzero. */
 void func_80111BA8(StgRec *arg0) {
     if (Sce_flag_test(0x5F) != 0) {
         arg0->f08 =  (arg0->f08 + 1);
@@ -1008,6 +1017,11 @@ void Stg_anim_palette_step(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", Stg_anim_palette_step);
 #endif
 
+/* Steps the animation script of a. prev_image = cur_image. With the control byte ctl of the
+ * current entry: ctl >= 0 moves the entry on by 4; ctl == -1 returns -1 when entry_ticks equals
+ * ticks_shown (else the same entry is reloaded); any other negative ctl sets the entry to script
+ * + (ctl & 0x7F) * 4. Then entry_ticks = the entry's dur byte, ticks_shown = 0, cur_image =
+ * D_800AD168 + (lo + (hi << 8)) * 2, and it returns 0. */
 s32 func_80112A64(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
