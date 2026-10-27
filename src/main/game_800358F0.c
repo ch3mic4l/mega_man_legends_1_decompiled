@@ -13,16 +13,13 @@
 #include "plwork.h"
 #include "nearobj.h"
 
-extern s32 D_800988E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u8 D_80097D00[], D_8009A300[];
+extern s32 D_800988E0[]; /* [] as the asm reaches it by lui (outside the gp window) */
+extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
 s32 func_80036D40(u8 *blk);
 void func_80036C50(u32 id, u32 addr);
 
 /* Picks the record of the near-object table closest to the actor's position (the SVECTOR at pl +0x14): first runs func_80036D40 on the four
- * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D00[2 + (pl[1] != 0)] shifted by
+ * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D03 if pl[1] is set, else D_80097D02, shifted by
  * the class) and whose object (the word at +4 of its address, bit 7 clear) and id (< 0x80) are usable. A record whose flags have bits 9 or 10
  * takes its position as the mean of itself and the next record and consumes the next one. Only records within 2000 on every axis and 4,000,000
  * in squared distance count; one whose object word has none of the bits of (pl[1] + 1) set goes to func_80036C50 at once, the others compete
@@ -32,31 +29,37 @@ u32 func_800358F0(u8 *pl) {
     u32 i, n;
     s32 best;
     u32 bestd;
-    u32 mask;
+    u8 mask; /* NEEDED: a byte (as u32 or s32: 36 differing lines, 924 B) */
     u32 s5;
-    SVECTOR pos, loc;
+    SVECTOR loc, pos;
+    NearRec *rec;
+    u16 *fl;
     u8 *p;
-    s32 k, id;
-    u32 link, a3, d2;
+    u32 id;
+    u32 a3, d2;
     s32 dx, dy, dz;
 
-    p = D_8009A300;
-    for (k = 0; k < 4; k++, p += 0x14) {
+    for (i = 0, p = D_8009A300; i < 4; i++, p += 0x14) {
         func_80036D40(p);
     }
     bestd = 0x3D0900;
     s5 = pl[1];
     n = D_800988E0[0];
     best = -1;
-    mask = s5 != 0 ? D_80097D00[3] : D_80097D00[2];
+    if (s5 != 0) {
+        mask = D_80097D03;
+    } else {
+        mask = D_80097D02;
+    }
     pos = *(SVECTOR *)(pl + 0x14); /* PS1-layout */
     for (i = 0; i < n; i++) {
-        if (((mask << (D_800A2F48[i].flags >> 13)) & 0x80) == 0) {
+        fl = &D_800A2F48[i].flags;
+        if (((mask << (*fl >> 13)) & 0x80) == 0) {
             continue;
         }
-        link = D_800A2F48[i].link;
-        a3 = *(u32 *)(PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE) + 4);
-        id = link >> 24;
+        id = D_800A2F48[i].link;
+        a3 = PS1_KUSEG_P(u32, id & 0x7FFFFF)[1];
+        id >>= 24;
         if ((a3 & 0x80) != 0 || id >= 0x80) {
             continue;
         }
@@ -66,12 +69,19 @@ u32 func_800358F0(u8 *pl) {
             loc.vz = (D_800A2F48[i].z + D_800A2F48[i + 1].z) >> 1;
             i++;
         } else {
-            loc = *(SVECTOR *)&D_800A2F48[i];
+            rec = &D_800A2F48[i];
+            loc = *(SVECTOR *)rec;
         }
         dx = pos.vx - loc.vx;
+        if ((u32)(dx + 0x7D0) > 0xFA0) {
+            continue;
+        }
         dy = pos.vy - loc.vy;
+        if ((u32)(dy + 0x7D0) > 0xFA0) {
+            continue;
+        }
         dz = pos.vz - loc.vz;
-        if ((u32)(dx + 0x7D0) > 0xFA0 || (u32)(dy + 0x7D0) > 0xFA0 || (u32)(dz + 0x7D0) > 0xFA0) {
+        if ((u32)(dz + 0x7D0) > 0xFA0) {
             continue;
         }
         d2 = dx * dx + dy * dy + dz * dz;
@@ -90,27 +100,22 @@ u32 func_800358F0(u8 *pl) {
     if (D_80098568 != 0) {
         D_80098568--;
     }
-    if (best < 0) {
-        return 0;
-    }
-    id = D_800A2F48[best].link >> 24;
-    if (id >= 0x80) {
-        return 0;
-    }
-    if (D_80098568 == 0) {
-        if (id != D_80098564) {
+    if (best >= 0) {
+        id = D_800A2F48[best].link >> 24;
+        if (id >= 0x80) {
+            return 0;
+        }
+        if (D_80098568 == 0 && id != D_80098564) {
             D_80098568 = 0x18;
             D_80098564 = id;
+        } else if (id != D_80098564) {
+            return 0;
         }
-    } else if (id != D_80098564) {
-        return 0;
+        p = func_80036294(id);
+        return p != 0 ? PS1_A(p) : 0; /* the original's a0 is the id here, so it is passed on */
     }
-    p = func_80036294(id);
-    return p != 0 ? PS1_A(p) : 0; /* the original's a0 is the id here, so it is passed on */
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800358F0);
-#endif
 
 extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0x5A4 (PS1-layout) */
 
