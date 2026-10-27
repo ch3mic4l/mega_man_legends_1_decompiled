@@ -1,14 +1,12 @@
 # m7-smallasm1 r1: overlay asm functions under 300 B (coder2, 2026-10-27)
 
-Three of the 78 listed functions became MATCHING (`func_80100ACC` st17, `func_80101DFC` st1d, `func_8011C790` st1a). The other 71 were triaged
+Two of the 78 listed functions became MATCHING (`func_80100ACC` st17, `func_8011C790` st1a); `func_80101DFC` st1d matched only with a D7 device and went back to ASM (r3, see below). The other 72 were triaged
 against their recorded blockers in `docs/hard*.md` and the swarm logs; each is below with the reason it was not retried (a retry needs a
 pointer/struct-shape blocker that D7 or a real type now allows, or no figure at all). Entries "left for" another lane were skipped on purpose.
 
 ## Forms that matched
 
 - **Typed pointer to a record member** (`func_80100ACC`): `u16 *grp = &obj->f328;` reaches two fields through one named pointer.
-- **cfg pointer plus a byte store before the call** (`func_80101DFC`): `(StgSpawnCfg *)((u8 *)rec + 0x3E0) /* PS1-layout */`; the `0x43A` store goes
-  ahead of the call, otherwise cc1 folds the store and the re-read of `fAC` into `li a1,5`.
 - **Typed sub-record pointer taken after a call** (`func_8011C790`): `sub = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */` assigned after the
   dispatch call and used for four fields (`f98/f9A/f9B/f9C`). cc1 then hoists `addiu s1,s0,0x440` into the `blez` delay slot as the target does;
   taken before the call it is parked in a saved register and the frame differs. `StgSub440` gained `f9C`.
@@ -61,3 +59,9 @@ pointer/struct-shape blocker that D7 or a real type now allows, or no figure at 
 | `func_8010D984`, `func_8010D9F8` | `D9F8` is the tail fragment of the previous function; merged, m2c fails |
 | `func_80110090`, `func_8010B988`, `func_8010EA34` | the name exists in two units; left alone |
 | `func_80118270`, `func_801129D4` | left for coder3 |
+
+## Back to ASM after review (r3)
+
+| Function | Unit | Figure | Why it stays ASM |
+|---|---|---|---|
+| `func_80101DFC` | st1d | `cfg = rec + 0x3E0` computed after `func_800322A8` in the else arm, 0xFF store as a direct `0x43A` byte store: 14 lines differ, 248 vs 268 B | the target holds the config address in s1 across the call. Matching needs `cfg` before the call: one field (`f5A`) is stored through it on three paths, so it is the D7 early-address device (2+ distinct fields are not reached) |
