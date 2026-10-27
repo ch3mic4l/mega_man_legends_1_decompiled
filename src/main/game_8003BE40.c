@@ -2885,55 +2885,59 @@ s32 func_80040B34(u8 *rec) {
     return 0;
 }
 
-extern u8 D_80089A88[]; /* rows of 12 bytes, indexed by the signed bytes +0x170 / +0x171 of an actor record; the first byte of a row is used */
+/* One 12-byte row of the table D_80089A88, indexed by the signed bytes +0x170 / +0x171 of an actor record; only the first byte is read here
+ * (D_80089A84 / D_80089A89 / D_80089A8A below reach bytes of the same rows). */
+typedef struct {
+    u8 b0;
+    u8 pad[11];
+} ActRow12;
+PS1_LAYOUT(ActRow12, 12);
+extern ActRow12 D_80089A88[];
 s32 func_80037440(void);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
 void func_80040E9C(u8 *rec, s16 sel);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80040B68.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain).
- * Not matched (664 bytes): the nearest build has the same code with the accept block (the shared +0x178 / +0x177 / +0x176 stores) in place, 29 differing lines, 660 against 664
- * bytes: the frame is 0x30 against 0x28, the argument is copied a1 -> a2 -> s2 in the asm and kept in s2 here, and the two row loads (v0 / v1 against a0 / v1) swap their registers;
- * a permuter run of 25 minutes (-j2) did not close it either: its best candidate (15 differing lines, frame still 0x30, a dummy assignment inside a condition) is not adopted. Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (s4, s3 their first bytes),
+/* Matching; the native test src/pc/functest/func_80040B68.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
+ * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
+ * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
+ * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (s4, s3 their first bytes),
  * s1 = the halfword +0x11C, arg1 the request. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & s1, or the low two bits of +0x176 = 2)
  * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, arg1, s3) answering nonzero accepts; with +0x177 = 2 and (+0x13C & s1, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and func_80037440()
  * nonzero, func_80040E00(rec, 2, arg1, s4) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & s1 or +0x176 & 3 = 2)
  * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, arg1, s3); (+0x13C & s1 or +0x176 & 3 = 1) with the halfword
  * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, arg1, s4). Otherwise clears +0x176 and answers 0. */
 s32 func_80040B68(u8 *rec, s32 arg1) {
-    s32 s4 = D_80089A88[*(s8 *)(rec + 0x170) * 12];
-    s32 s3 = D_80089A88[*(s8 *)(rec + 0x171) * 12];
+    s32 s4 = D_80089A88[*(s8 *)(rec + 0x170)].b0;
+    s32 s3 = D_80089A88[*(s8 *)(rec + 0x171)].b0;
     u32 s1 = *(u16 *)(rec + 0x11C);
+    s16 req = arg1;
 
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
         if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & s1) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 &&
-             func_80040E00(rec, 0, (s16)arg1, s3) != 0) ||
+             func_80040E00(rec, 0, req, s3) != 0) ||
             (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & s1) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && func_80037440() != 0 &&
-             func_80040E00(rec, 2, (s16)arg1, s4) != 0)) {
+             func_80040E00(rec, 2, req, s4) != 0)) {
             *(s16 *)(rec + 0x178) = 1;
             rec[0x177] = 0;
             rec[0x176] = 0;
             return 1;
         }
         if ((*(u16 *)(rec + 0x13A) & s1) != 0 || (rec[0x176] & 3) == 2) {
-            if (*(s16 *)(rec + *(s8 *)(rec + 0x171) * 8 + 0x4FA) > 0 && (rec[0x175] & 5) == 5) {
+            if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x171) << 3) + 0x4FA) > 0 && (rec[0x175] & 5) == 5) {
                 rec[0x176] = 0;
-                return func_80040E00(rec, 4, (s16)arg1, s3);
+                return func_80040E00(rec, 4, req, s3);
             }
         }
         if ((*(u16 *)(rec + 0x13C) & s1) != 0 || (rec[0x176] & 3) == 1) {
-            if (*(s16 *)(rec + *(s8 *)(rec + 0x170) * 8 + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) {
+            if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) {
                 rec[0x176] = 0;
-                return func_80040E00(rec, 6, (s16)arg1, s4);
+                return func_80040E00(rec, 6, req, s4);
             }
         }
     }
     rec[0x176] = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040B68);
-#endif
 
 /* Matching; the native test src/pc/functest/func_80040E00.c (pc_functest) pins it too. The request a2
  * (a halfword) picks: 0 calls func_80040E9C(rec, a1 + 1) and answers 1; 1 calls func_80040E9C(rec, a1) and answers 1 when the low halfword of a3 is not 0, else sets the mode
@@ -3024,8 +3028,8 @@ s32 func_80040FA8(u8 *rec) {
 s32 func_80041044(u8 *rec) {
     u16 held = *(u16 *)(rec + 0x11C);
 
-    if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170) * 12] == 0) ||
-        ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171) * 12] == 0)) {
+    if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170)].b0 == 0) ||
+        ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171)].b0 == 0)) {
         return 1;
     }
     return 0;
