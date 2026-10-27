@@ -292,7 +292,7 @@ void func_80108C68(StgRec *obj) {
     }
 }
 
-/* d = func_80030254(Player_work, arg0), stored in the word at 0x350. Switch on f09: case 0, when d < 0x12C: func_800322A8(arg0, 4, 0), f0B = 0, f09++. Case 1, when the signed byte fA7 is negative: func_800322A8(arg0, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
+/* d = func_80030254(Player_work, arg0), stored in the word at 0x350. Switch on f09: case 0, when d (unsigned) < 0x12C: func_800322A8(arg0, 4, 0), f0B = 0, f09++. Case 1, when the signed byte fA7 is negative: func_800322A8(arg0, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
 void func_80108FC4(StgRec *arg0) {
     u32 temp_v0;
     u32 temp_v1;
@@ -486,7 +486,7 @@ void func_80109488(StgRec *arg0) {
     }
 }
 
-/* When arg1 is 0: f66 = ((rand() * halfword at scratchpad 0x2) & 0xF) - 8) * 4. Otherwise: f66 = 0x10 when arg1 has mask 0x500, then f66 = -f66 when arg1 has mask 0xA00 (f66 is otherwise unchanged). */
+/* When arg1 is 0: f66 = (((rand() * halfword at scratchpad 0x2) & 0xF) - 8) * 4. Otherwise: f66 = 0x10 when arg1 has mask 0x500, then f66 = -f66 when arg1 has mask 0xA00 (f66 is otherwise unchanged). */
 void func_801096CC(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
     u16 var_v1;
@@ -573,7 +573,7 @@ PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
-/* When the word at 0x350 is below 0x64: the position at 0xC4 = the position at 0x180; D_800B5274 = *D_800B51C4; builds sp20 = {2, 9, 4}; r = func_80030418(r, Player_work, sp20, sp10). When r has mask 0x10 the function returns 1; otherwise pos = pos2, the 16 bytes at 0x1C = the 16 bytes at 0x34, and then: when the byte at 0xAC is nonzero, func_800322A8(r, 0, 0) and f0B = 0; otherwise f0B++ and, when it reaches 0x3D, func_800322A8(r, 1, 0), f09 = 0x14, the halfword at 0x34A = (f56 + 0x800) & 0xFFF. Returns 0 on that path. Returns 1 when the word at 0x350 is 0x64 or more. */
+/* When the word at 0x350 is (unsigned) below 0x64: the position at 0xC4 = the position at 0x180; D_800B5274 = *D_800B51C4; builds sp20 = {2, 9, 4}; calls func_80030418(r, Player_work, sp20, sp10). When its result has mask 0x10 the function returns 1; otherwise pos = pos2, the 16 bytes at 0x1C = the 16 bytes at 0x34, and then: when the byte at 0xAC is nonzero, func_800322A8(r, 0, 0) and f0B = 0; otherwise f0B++ and, when it reaches 0x3D, func_800322A8(r, 1, 0), f09 = 0x14, the halfword at 0x34A = (f56 + 0x800) & 0xFFF. Returns 0 on that path. Returns 1 when the word at 0x350 is (unsigned) 0x64 or more. */
 s32 func_801098FC(StgRec *r) {
     s32 sp10[4];
     s16 sp20[3];
@@ -1110,7 +1110,7 @@ void func_8010AD74(StgRec *arg0, u32 arg1, u32 arg2) {
     *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
 }
 
-/* When f0C is 0: fx = func_80031618(); when it is non-null: fx->kind = 1, f2 = 0xB, f3 = 3, f0C = 0, f0D = 0, f0E = 0x14, f0F = 8, f1C = pos.x, f1E = pos.y - 0x50, f20 = pos.z - 0x28, fx->f09 = 4, and arg0->f0C = 8. Otherwise f0C--. */
+/* When f0C is 0: fx = func_80031618(); when it is non-null: fx->kind = 1, f2 = 0xB, f3 = 3, f0C = 0, f0D = 0, f0E = 0x14, f0F = 8, f1C = pos.x, f1E = pos.y - 0x50, f20 = pos.z - 0x28, fx->f09 = 4, and arg0->f0C = 8. When f0C is not 0: f0C--. */
 void func_8010AE98(StgRec *arg0) {
     s8 temp_v0;
     StgFx *temp_v0_2;

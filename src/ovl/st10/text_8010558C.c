@@ -911,7 +911,7 @@ void func_801070C8(StgRec *arg0) {
 
 void func_80047148(u8 *, void *, u8 *);
 void func_80052528(s32 arg0);
-/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), func_80047148(arg0, &f180, fx). Then func_80052528(arg0); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(arg0, -0x300, -0x400, 0); rot = rot. */
+/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, fx->f38 = f180[1] (three halfwords), func_80047148(arg0, &f180, fx). Then, whether or not fx was null, func_80052528(arg0); f00 = 1, f02 = 0, f03 = 1, f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz << 16; func_8002FEA4(arg0, -0x300, -0x400, 0); rot = rot. */
 void func_80107254(StgRec *arg0) {
     StgFx *fx;
 
@@ -1287,7 +1287,7 @@ void func_801085DC(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-/* f56 = (f56 + f66) & 0xFFF; sub.f4--, and when it reaches 0: f08 = 3, f09 = 0. Then func_80108834(arg0). */
+/* f56 = (f56 + f66) & 0xFFF; sub.f4--, and when it reaches 0: f08 = 3, f09 = 0. Then, always, func_80108834(arg0). */
 void func_801086DC(StgRec *arg0) {
     arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
     if (--arg0->sub.f4 == 0) {
@@ -1299,7 +1299,7 @@ void func_801086DC(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_80108910(StgRec *arg0);
-/* d = func_800302E4(&pos, position at 0x364) >> 7, stored in the word at 0x350. Switch on f09: case 0 sets f09 = 1 when d >= f0D and f0D is not 0, otherwise resets; case 1 does f56 = (f56 + func_80031BEC(&pos, position at 0x364, f56, f64)) & 0xFFF and resets when d is below 2. A reset is func_80108910(arg0), f08 = 1, f09 = 0. func_80108834(arg0) runs last. */
+/* d = func_800302E4(&pos, position at 0x364) >> 7, stored in the word at 0x350. Switch on f09: case 0 sets f09 = 1 when d >= f0D (both compared unsigned) and f0D is not 0, otherwise resets; case 1 does f56 = (f56 + func_80031BEC(&pos, position at 0x364, f56, f64)) & 0xFFF and resets when d is (unsigned) below 2. A reset is func_80108910(arg0), f08 = 1, f09 = 0. func_80108834(arg0) runs last. */
 void func_80108734(StgRec *arg0) {
     s32 temp_v0;
     s8 temp_v1_2;
@@ -1381,7 +1381,7 @@ void func_80108910(StgRec *arg0) {
 
 extern u32 D_80114708[];
 
-/* Copies pos, fix, rot into pos2, fix2, rot2; fAD = fAC; calls D_80114708[f08](arg0). Then f0B nonzero gives func_80032488(arg0), otherwise f0B++. When f00 has mask 2: func_8002C8CC(arg0, 0x30, 0x200, 0). When f08 is not 7: func_80051B68(arg0, 2, -1, 0). When f08 is 1: the position at 0x35C = pos and the halfword at 0x35E -= 0x1E. The word at 0x354 = 0. */
+/* Copies pos, fix, rot into pos2, fix2, rot2; fAD = fAC; calls D_80114708[f08](arg0). Then f0B nonzero gives func_80032488(arg0), otherwise f0B++. When f00 has mask 2: func_8002C8CC(arg0, 0x30, 0x200, 0). When f08 is not 7: func_80051B68(arg0, 2, -1, 0). When f08 is 1: the position at 0x35C = pos and the halfword at 0x35E -= 0x1E. Last, always, the word at 0x354 = 0. */
 void func_80108964(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgSubTail *sub;
