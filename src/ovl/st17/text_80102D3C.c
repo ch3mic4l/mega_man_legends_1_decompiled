@@ -38,6 +38,14 @@ void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032304(u8 *, s32, s32);
 extern u16 D_8011AF58[104];
 
+/* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC, then switches on f08. Case 0: f03 = 1, f00 |= 2,
+ * func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, fAD = 0xFF, f78 = 0,
+ * fAC = 0, f0C = 0, f0D = 1, f0E = 0x38, f0F = 0, f08 += 1, falls into case 1. Case 1: f58 = D_8011AF58[(s8)f0E] - 0x222,
+ * f0E += 1; with (s8)f0F < 2, f0E reaching 0x44 resets it to 0 and adds 1 to f0F; otherwise f0E reaching 0x67 adds 1 to
+ * f08. Case 2: fAC = 8, f0C = 0, f0D = 0, f08 += 1. Case 3: when fA4 == 8: f03 = 0, func_8002F9C4 and the f158/f15C/f15E
+ * stores as in case 0, f78 = 0, fAC = 8, fAD = 0xFF, f0C = 8, f08 += 1. Case 4 does nothing. Then with mode = fAC: if
+ * mode != fAD, f0D == 0 calls func_800322A8(rec, mode, f0C), else func_80032304(rec, mode, f0C) and func_800334C4(rec);
+ * if mode == fAD, f0D == 0 calls func_80032488(rec), else func_80032538(rec) and func_800334C4(rec). */
 void func_80102D3C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 mode;
@@ -129,6 +137,7 @@ void func_80102FD8(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011B028[obj->f09])(obj);
 }
 
+/* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
 void func_80103014(StgRec *arg0) {
     arg0->f158 = 0x02000200;
     *(u32 *)&arg0->f15C = 0x42100200;
@@ -140,6 +149,8 @@ void func_80103014(StgRec *arg0) {
 
 extern s32 D_800C4C58;
 
+/* When D_800C4C58 is 0x14 or 0x50: func_800322A8(rec, 2, 0); when it is 0x64: func_800322A8(rec, 3, 0). Then, in every
+ * case, func_80032488(rec). */
 void func_80103084(StgRec *arg0) {
     switch (D_800C4C58) {
     case 0x14:
@@ -156,6 +167,15 @@ void func_80103084(StgRec *arg0) {
 extern u32 D_8011B030[];
 extern u16 D_8011B060[36];
 
+/* Copies pos, fix and rot to pos2, fix2 and rot2, fAD = fAC, f15E = 0x4210, f30E = rand(), then calls D_8011B030[f08](rec,
+ * sub) with sub = rec + 0x308. When (u8)fAC == 0: with f44 == 0 and the halfword f314 == -1, f58 is moved 8 toward 0
+ * (when nonzero) and, if it is then 0 (or was), the halfword sub+0xC is set to ((sub halfword +6 >> 4) & 3) when mask 0x01
+ * of f0D is clear, else ((sub halfword +6 >> 6) & 3) + 0x12; with f314 other than -1, f58 = D_8011B060[f314 % 36] and f314
+ * = (f314 + 1) & 0x7FFF. With f44 nonzero, f58 steps by -8 (f44 < 0, while f58 >= -0x5F) or +8 (f44 > 0, while
+ * f58 < 0x60) and the halfword sub+0xC = -1. Then func_80032304(rec, fAC, 0) if fAD != fAC, else func_80032538(rec), and
+ * func_800334C4(rec). When fAC is nonzero: func_800322A8(rec, fAC, 0) if fAD != fAC, else func_80032488(rec). At the end,
+ * always, func_800341BC(rec + 0x180, 0xDC, 0, 0x8000, f01, sub + 0x28, (sub halfword +8) | 0x05880000, 0x800000,
+ * ((sub halfword +4) * 8) & 0x80) and the word sub[0xA] = 0. */
 void func_80103108(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 *sub;
@@ -262,6 +282,11 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
 void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];
 
+/* With sub a record of halfword flags at +4: mask 0x02 of them calls func_8010483C(rec, sub). Switch on (u8)fAC. Case 0:
+ * mask 0x20 sets fAC = 2, else mask 0x04 sets fAC = 1. Case 1: mask 0x10 clears mask 0x04 of the flags and sets fAC = 0;
+ * else mask 0x20 sets fAC = 2; else when fA7 == -1: mask 0x04 gives fAC = 1 and fAD = 0xFF, otherwise fAC = 0. Case 2: when
+ * fA7 == -1, fAC = 3. Then D_8011B03C[f09](rec, sub); when mask 0x01 of the flags is set: f09 0 sets f09 = 1, f09 1 sets
+ * f08 = 2 and f09 = 0, and every case zeroes the halfword at +0xA; mask 0x01 is then cleared. */
 void func_80103520(StgRec *arg0, s32 *arg1) {
     u32 flags;
     u32 flags0; /* a separate local for case 0: one shared local takes v1 instead of a0 in case 1 */
@@ -323,6 +348,7 @@ void func_80103520(StgRec *arg0, s32 *arg1) {
 
 void func_80031824(u8 *arg0);
 
+/* Sets bit (1 << f0C) of f0C of the record whose address is the word *sub, then func_80031824(rec). */
 void func_801036B4(StgRec *arg0, s32 *arg1) {
     StgRec *temp_a2;
     s32 temp_a1;
@@ -337,6 +363,9 @@ s32 func_8003648C(void *arg0, u8 *arg1);
 void func_80104900(void *, void *);
 extern u32 D_8011B044[];
 
+/* func_8003648C(sub + 0x30, rec), then D_8011B044[state](rec, sub). When (u8)fAC == 1 mask 0x08 of the halfword flags at
+ * sub+4 is cleared. When mask 0x08 is set: func_80104900(rec, sub) if the halfword at sub+0xA has mask 0x03 clear, then
+ * that halfword is incremented; otherwise it is set to 0. */
 void func_801036EC(StgRec *arg0, s32 *arg1) {
     func_8003648C((u8 *)arg1 + 0x30 /* PS1-layout */, (u8 *)arg0);
     PS1_FN(StgFn2, D_8011B044[arg0->state])(arg0, arg1);
@@ -356,6 +385,13 @@ void func_801036EC(StgRec *arg0, s32 *arg1) {
 void func_8002FEA4(u8 *, s32, s32, s32);
 u8 *func_80031618(void);
 
+/* Switch on state. Case 0: a record from func_80031618, if any, gets kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos;
+ * the halfword sub+0xE = 0; when pos.z < 0x400: f44 = -0x100 (pos.x < 0) or 0x100, f46 = 0, f48 = -0x80, state =
+ * 1; otherwise sets mask 0x20 of the halfword at sub+4, f46 = 0x80, f48 = -0x200, f44 = 0, state = 2. Case 1:
+ * func_8002FEA4(rec, f48, 0, f44); when |pos.x| >= 0x601 or pos.z >= 0x400: the same spawned record as in case 0,
+ * then the mask 0x20 / f46 / f48 / f44 / state = 2 stores. Case 2: f46 += 4; f48 = -0x400 when the halfword
+ * sub+0xE is 0x3C (tested before it is incremented); func_8002FEA4(rec, f48, f46, 0); when pos.y >= -0x7F sets
+ * mask 0x01 of the halfword at sub+4. */
 void func_801037B4(StgRec *arg0, s32 *arg1) {
     StgFx *fx;
     s32 dx; /* s32: an s16 local adds a sign extension and a larger frame */
