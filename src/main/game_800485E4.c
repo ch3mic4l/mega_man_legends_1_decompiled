@@ -3493,7 +3493,7 @@ u16 func_80050C2C(u8 *rec) {
         }
         break;
     case 0x10:
-        if (*(s8 *)(rec + 0x74) == 0 && Sce_flag_test(0x60F) != 0) {
+        if (*(s8 *)(rec + 0x74) == 0 && Sce_flag_test(0x60F) != 0) { /* PS1-layout */
             *(u16 *)(rec + 0x14) += 8;
             *(s32 *)(rec + 0x1C) += 0x80000;
         }
