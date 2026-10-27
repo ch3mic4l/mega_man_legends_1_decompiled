@@ -1367,9 +1367,9 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side) {
     ((s32 *)&turn)[6] = 0;
     ((s32 *)&turn)[7] = 0;
     RotMatrixY(yaw, &turn);
-    local.vx = (side << 16) >> 4;
-    local.vy = (up << 16) >> 4;
-    local.vz = -((forward << 16) >> 4);
+    local.vx = (s32)((u32)(s32)side << 16) >> 4;
+    local.vy = (s32)((u32)(s32)up << 16) >> 4;
+    local.vz = -((s32)((u32)(s32)forward << 16) >> 4);
     ApplyMatrixLV(&turn, &local, &rotated);
     *(VECTOR *)out = rotated;
     return out;
