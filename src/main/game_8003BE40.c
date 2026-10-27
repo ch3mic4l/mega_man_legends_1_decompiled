@@ -2923,7 +2923,7 @@ s32 func_80040B68(u8 *rec, s32 arg1) {
             return 1;
         }
         if ((*(u16 *)(rec + 0x13A) & s1) != 0 || (rec[0x176] & 3) == 2) {
-            if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x171) << 3) + 0x4FA) > 0 && (rec[0x175] & 5) == 5) {
+            if (*(s16 *)(rec + (s32)(*(s8 *)(rec + 0x171) << 3) + 0x4FA) > 0 && (rec[0x175] & 5) == 5) { /* PS1-layout */
                 rec[0x176] = 0;
                 return func_80040E00(rec, 4, req, s3);
             }
@@ -3025,12 +3025,11 @@ s32 func_80040FA8(u8 *rec) {
     return 0;
 }
 
-/* PS1-layout: the actor record's +0x11C, +0x13A, +0x13C, +0x170, +0x171 */
 s32 func_80041044(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C); /* u16: as s32 the two tests reorder (2 differing lines) */
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout; u16: as s32 the two tests reorder (2 differing lines) */
 
-    if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170)].b0 == 0) ||
-        ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171)].b0 == 0)) {
+    if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170)].b0 == 0) || /* PS1-layout */
+        ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171)].b0 == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;
