@@ -736,33 +736,7 @@ void func_80101904(StgRec *h) {
     }
 }
 
-void func_80101DFC(StgRec *rec) {
-    u8 *arg0 = (u8 *)rec; /* the slot as raw bytes */
-    u8 *sub;
-    u8 *e;
-
-    sub = arg0 + 0x3E0; /* PS1-layout */
-    if (((s8 *)arg0)[0xD] < 0 && ((s8 *)arg0)[0xE] < 0) { /* PS1-layout */
-        arg0[0xAC] = 5; /* PS1-layout */
-        arg0[0x43A] = 0xFF; /* PS1-layout */
-        func_800322A8(arg0, arg0[0xAC], 0); /* PS1-layout */
-    } else {
-        arg0[0xAC] = 0; /* PS1-layout */
-        func_800322A8(arg0, 0, 0);
-        if (((s8 *)arg0)[0xE] > 0) { /* PS1-layout */
-            sub[0x5A] = ((s8 *)arg0)[0xE]; /* PS1-layout */
-            e = func_80036294(((s8 *)arg0)[0xE]); /* PS1-layout */
-            e[0xE] |= 8; /* PS1-layout */
-            e = func_80036294(((s8 *)arg0)[0xD]); /* PS1-layout */
-            e[0xE] |= 4; /* PS1-layout */
-        } else {
-            sub[0x5A] = arg0[0xD]; /* PS1-layout */
-            e = func_80036294(((s8 *)arg0)[0xD]); /* PS1-layout */
-            e[0xE] |= 8; /* PS1-layout */
-        }
-    }
-    arg0[0xA] = arg0[0xA] + 1; /* PS1-layout */
-}
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
