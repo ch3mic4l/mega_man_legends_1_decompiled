@@ -114,7 +114,7 @@ void func_80100270(TitleCtl *c) {
     }
 }
 
-/* While c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
+/* When c->state == 0: func_8001DDE4(0x24 if D_800C1B62[0] == 6, else 0x16); state++. */
 void func_801002CC(TitleCtl *c) {
     s32 var_a0;
 
@@ -731,7 +731,7 @@ typedef struct {
     u8 f110;  /* 0x110 */
 } StgObjX;
 
-/* f10 == 0: f110 = 0xA on the record at +0x38; on the one at +0x44, f0C = 1, f09 = 6, f0A = 0; on the one at +0x48, f38 = (0x180, -0xC8, 0), f09 = 0.
+/* f10 == 0: f110 = 0xA on the record at +0x3C; on the one at +0x44, f0C = 1, f09 = 6, f0A = 0; on the one at +0x48, f38 = (0x180, -0xC8, 0), f09 = 0.
    f10 == 0x1E: on the +0x48 record f38 = (-0x80, -0xC8, 0), f09 = 1, f0A = 0. f10 == 0x28: on the +0x44 record f110 = 9, f0C = 0.
    f10 == 0x3C: on the +0x38 record f09 = 2, f0A = 0. */
 void func_801012A0(StgHdlRec *h) {
@@ -806,8 +806,8 @@ void func_80042314(u8 *);
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when func_8001D878() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 func_80017C30(2), state++. 3: func_8010136C(c), state++, falls to 4.
    4: when D_80098A72 == 0 and (the byte at c->cb is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), state++; falls to 5.
-   5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is still 5 and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
-   (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if func_8003B2D4(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3570 = 2),
+   5: func_801013F0(c), func_8001EC0C(), func_8001F070(); then, if state is 5 by then and D_80098A72 == 0, the D_800C3560..D_800C3571 block is set
+   (D_800C356C = 2, D_800C356E = 6, D_800C356F = 1 if func_8003B2D4(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
    c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
 void func_80101430(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -893,7 +893,7 @@ void func_80101678(s32 arg0) {
 }
 
 /* Same shape as func_80100D9C: when f10 == 0, func_80101678(7); f00 |= 0x02 on the f24 record; f09 = 1, state = 0 on the records at f34, +0x38, +0x3C, f40 and +0x44;
-   the same title-record writes (+0x20 of record 0 = -0x80, four words = -0x168, byte 0 of records 0, 2, 4, 5, 6 |= 3). */
+   the same title-record writes (+0x20 of record 0 = -0x80, four halfwords (D_800BBB20, D_800BBB90, D_800BBBC8, D_800BBC00) = -0x168, byte 0 of records 0, 2, 4, 5, 6 |= 3). */
 void func_801016DC(StgHdlRec *h) {
     StgRec *a;
     u8 *rec0;
@@ -1773,7 +1773,7 @@ typedef struct {
     u16 f4;
 } SceneEnt;
 
-/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with func_801031F0(arg0). */
+/* Walks two lists of 6-byte entries (D_80108C20, D_80108C24) of {u16 f0, u16 f2, u16 f4}. An entry (low byte of f0 != 0xFF) whose f0 equals the halfword at +8 of the scene record D_800C4C48 and whose f2 equals the word at +0x1C of it selects D_80106720[f4] (into D_80108C10, then func_80103138) / D_801067F4[f4] (into D_80108C18, then func_80103194), and the list pointer advances by 6. Ends with func_801031F0(arg0). */
 void func_80103318(StgRec *arg0) {
     u8 *scene;
     SceneEnt *e;
@@ -2092,7 +2092,7 @@ void func_80103C6C(StgRec *);
 extern u32 D_80106A38[], D_80106AC8[];
 extern u32 D_80108C38, D_80108C3C;
 
-/* Same walk as func_80103318 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with func_80103C6C(arg0). */
+/* Same walk as func_80103318 over the 6-byte entry lists D_80108C38 (selects D_80106A38[f4] into D_80108C28, then func_80103BB4) and D_80108C3C (selects D_80106AC8[f4] into D_80108C30, then func_80103C10); the entry matches when the low byte of f0 is not 0xFF and f0 equals the halfword at +8 of D_800C4C48 and f2 equals the word at +0x1C. Ends with func_80103C6C(arg0). */
 void func_80103D94(StgRec *arg0) {
     u8 *scene;
     SceneEnt *e;
@@ -2558,7 +2558,7 @@ void func_80104CF4(StgRec *r) {
     r->f08++;
 }
 
-/* f0D counts down; at 0 a new record from func_80031618() (when not NULL) gets kind = 1, f2 = 0xD, f3 = 1, f0C = 0xD, f28 = this record, mask 0x20 ORed into f06, f2C/f30/f34 = this record's f1C/f1E/f20 << 16; f0D is then reloaded with (rand() & 7) + 0x1E. */
+/* f0D counts down; at 0 a new record from func_80031618() (when not NULL) gets kind = 1, f2 = 0xD, f3 = 1, f0C = 0xD, f28 = this record, mask 0x20 ORed into f06, f2C/f30/f34 = this record's f1C/f1E/f20 << 16; f0D is then reloaded with (rand() & 7) + 0x1E, whether or not a record was returned. */
 void func_80104D34(StgRec *h) {
     StgFx *fx;
     u8 n;
