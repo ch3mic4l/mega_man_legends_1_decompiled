@@ -1083,7 +1083,7 @@ void func_80107DB0(StgRec *h) {
 
 extern u32 D_8010CAB8[];
 
-/* f00 |= 2 when Sce_flag_test(4); calls D_8010CAB8[f09]; copies 8 bytes from +0x14 to +0xAC; when bit 0 of the halfword at +0xBC is set: f09 = 0, state halfword 0, bit cleared. */
+/* f00 |= 2 when Sce_flag_test(4); calls D_8010CAB8[f09]; copies 8 bytes from +0x14 to +0xAC; when mask 0x01 of the halfword at +0xBC is set: f09 = 0, state halfword 0, bit cleared. */
 void func_80107EB0(StgRec *arg0) {
     if (Sce_flag_test(4) != 0) {
         arg0->f00 = arg0->f00 | 2;
@@ -1102,7 +1102,7 @@ void func_80107F60(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-/* State 0: state = 1, halfword at +0xC4 = 0x1E, f44 = f46 = f48 = 0. State 1: count the halfword at +0xC4 down; set bit 0 of the halfword at +0xBC when it goes negative. */
+/* State 0: state = 1, halfword at +0xC4 = 0x1E, f44 = f46 = f48 = 0. State 1: count the halfword at +0xC4 down; set mask 0x01 of the halfword at +0xBC when it goes negative. */
 void func_80107F80(StgRec *r) {
     u16 *p = (u16 *)((u8 *)r + 0xBC); /* PS1-layout */
     u16 n;
@@ -1158,7 +1158,7 @@ extern u8 D_80111D88;
 
 /* Uses St04Blk at +0xBC and the St04Box tables D_8010CACC (6 entries) or D_8010CAFC (5 entries), chosen by f0F & 0x40. State 0: halfword at +0xC0 = 0x1E, f00 |= 2, f44 = 0 or 0x240 with
  * D_80111D88 = 4 or 5, f4C = 0x16, blk f08 = 1. State 1: head toward the box centre (func_80031BEC, step 0x20), func_8002FEA4; on entering the box blk f08 advances, and at blk f08 == D_80111D88
- * bit 0 of blk f00 is set and the speeds are zeroed; f44 rises to 0x320 or falls to 0x161 by the squared distance against 0x4001. Then, when the scratchpad halfword at 0x2 & 3 is 0, up to 4 records
+ * mask 0x01 of blk f00 is set and the speeds are zeroed; f44 rises to 0x320 or falls to 0x161 by the squared distance against 0x4001. Then, when the scratchpad halfword at 0x2 & 3 is 0, up to 4 records
  * from func_80031618 (type 1, 0x83, 1) are placed at the D_8010CB24[variant][i] sparkle positions with func_8002FFC4. */
 void func_80107FF4(StgRec *r) {
     St04Blk *blk = (St04Blk *)((u8 *)r + 0xBC); /* PS1-layout */
