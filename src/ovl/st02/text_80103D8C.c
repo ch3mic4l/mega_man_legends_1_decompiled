@@ -250,7 +250,7 @@ void func_80103D8C(StgRec *arg0) {
     }
 }
 
-/* Starts the record's animation and sets its scale words: f158 = 0x200/0x200, f15C = 0x200 with f15E = 0x4210 (the brightness). */
+/* Starts the record's animation and sets its scale words: f158 = 0x200/0x200, f15C = 0x200 with f15E = 0x4210. */
 void func_80103F08(StgRec *arg0) {
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a three-parameter type);
      * the PC build makes the compatible two-argument call through the hook. */
@@ -995,7 +995,7 @@ typedef struct {
 PS1_LAYOUT(StgBurstDB, 0x7C);
 
 /* Draws one textured sprite quad (POLY_FT4, code 0x2E, grey 0x20, clut 0x3C48) from the scratchpad primitive pointer at SCRATCHPAD(0x70).
- * It is centred on the record's x/y, sized h by w, with u taken from tag << 5, and is linked into the ordering table of
+ * It is centred on the record's x/y, h wide and w high, with u taken from tag << 5, and is linked into the ordering table of
  * D_80098934[0]. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */

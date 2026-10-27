@@ -1227,8 +1227,8 @@ void func_80112D14(StgRec *arg0) {
 }
 
 /* Builds the record's matrix: a rotation about x by 0x400 (RotMatrix), multiplied by the matrix at +0x2A0 of the actor D_800C4C6C[0]
- * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two corner
- * positions of that actor (+0x1A0 and +0x1B8) and f40 to 0x02808080. */
+ * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
+ * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E80(StgRec *rec) {

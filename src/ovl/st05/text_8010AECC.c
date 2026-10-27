@@ -439,10 +439,11 @@ void func_8010B0C4(StgRec *arg0) {
     arg0->f15E = 0x190C;
 }
 
-/* Chase step: on the first call sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation 9. Each call turns f56 toward the player with
- * func_80031BEC, moves forward by f44 (func_8002FEA4), reads the hit mask (func_8004B414) and the ground height (func_80048E6C) for pos.y. A wall
- * hit, or a height change of more than 0x10 from the saved position, restores pos and fix from the saved copies and turns the heading by 0x800.
- * When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and f0B. */
+/* Chase step: on state 0 sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation fAC = 9, then falls into the state 1 body (any
+ * other state returns). Each call sets f56 to (f56 + func_80031BEC(player pos, own pos, f56, 0x18)) & 0xFFF, moves by f44 with func_8002FEA4,
+ * reads the hit mask (func_8004B414) and the ground height (func_80048E6C), which it stores in pos.y and in f20 (shifted left 16). If any of
+ * the hit mask bits 0xF00 is set, or pos.y differs from the saved pos2.y by more than 0x10, it copies the saved pos2 and fix2 back over pos and
+ * fix and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and f0B. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B438(StgRec *rec) {

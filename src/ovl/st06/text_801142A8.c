@@ -206,8 +206,10 @@ void func_8011494C(ObjHdr *h) {
 
 extern u8 D_800B5558[];
 
-/* Initialisation: turns and pitches toward D_800B5558 (func_80031BEC, func_80031CA4), copies the position to f2C8, starts an animation and
- * builds a normalised direction at +0x44 (ApplyMatrix on (0, 0, -0x1000) with the matrix at f160, then VectorNormalS). Advances f08. */
+/* Initialisation: sets bits 1 and 2 (mask 0x6) of f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at +0x15C = 0x42100200 and zeroes
+ * f78, f10 and f58. It adds func_80031BEC(pos, D_800B5558, f56, 0x200) to f56 and func_80031CA4(pos, D_800B5558, 0xC00, 0x400) to f54 (both masked
+ * with 0xFFF first), copies pos to f2C8.pos, zeroes f2C8.f08/f0C/f10/f14 and f0B, adds 1 to f08 and calls func_80032304(rec, 0, 0) and func_800334C4(rec).
+ * Finally the vector (0, 0, -0x1000) goes through ApplyMatrix with the matrix at f160 and VectorNormalS stores the result at +0x44. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114988(StgRec *rec) {
@@ -314,9 +316,9 @@ void func_80114CFC(StgRec *r) {
     func_80114F48(r);
 }
 
-/* Slides a record along a direction: while fA7 is negative it saves the position, calls func_8011505C with f0B / 2, counts f0B
- * down and places the record at the saved base f2C8.pos plus f44/f46/f48 times f0B * 0x32 (12-bit fixed point), advancing f08
- * at 0. Always stores f0B in f2C8.f14 and steps with func_80032538 and func_800334C4. */
+/* While fA7 is negative: copies pos to pos2, calls func_8011505C(rec, f0B >> 1), decrements f0B and sets pos to f2C8.pos plus f44/f46/f48 each
+ * multiplied by (new f0B * 0x32) and shifted right 12; when f0B reaches 0 it adds 1 to f08. Whatever fA7 is, it then stores f0B in f2C8.f14 and
+ * calls func_80032538(rec) and func_800334C4(rec). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114DC4(StgRec *rec) {
@@ -359,8 +361,8 @@ s32 func_80114F10(StgRec *arg0) {
     return 1;
 }
 
-/* Sets up the record's table at f180 through func_800341BC (0x20 entries, the record's kind f01, a pointer into the saved
- * block at f2C8) and clears that block's f08. What func_800341BC builds is not known. */
+/* Calls func_800341BC with &f180[4], 0x20, 0, 0xA000, f01, the address 8 bytes into f2C8, 0x64000010, 0 and 0, then clears f2C8.f08. What
+ * func_800341BC builds is not known. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer into a field (devicelint D8; the callee touches the 8 bytes f08/f0C, which no field names: &f2C8.f08 is a 4-byte object, extentlint); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
 void func_80114F48(StgRec *rec) {
@@ -393,9 +395,8 @@ void func_8011505C(StgRec *arg0, s32 arg1) {
 extern u32 D_80125538[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter schedules the a0 save differently (5 differing lines). */
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): when f00 bit 1 is set it calls func_8002C8CC
- * with 0x30 and 0x100, runs the state handler D_80125538[f08], then counts the byte f0E up to 3; at 3 it clears f0E and
- * advances fFC, which cycles 1 to 4 (a frame index that changes every third frame). */
+/* An ObjCall handler: when bit 1 of f00 is set it calls func_8002C8CC(obj, 0x30, 0x100, 0), runs the state handler D_80125538[f08], then adds
+ * 1 to f0E; once f0E reaches 3 it clears f0E and adds 1 to fFC, which wraps from 5 back to 1. */
 void func_80115078(ObjHdr *obj) {
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x100, 0);
@@ -842,8 +843,7 @@ void func_80115EE0(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler indexed by f09, steps
- * the animation with func_80032488 when f0D is 0, then calls the stage's block helper on the block at +0x4E0. */
+/* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls func_80116AD4(rec, &f4E0). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the sub-record address `h + 0x4E0` is taken before the dispatcher call and held across it and the optional func_80032488 call, only to land in a saved register (D7). Formed at its final use the function is 108 B against 116 B (`addiu a1,a0,0x4e0` in the delay slot, no s1), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st17 func_8010787C). */
 void func_80115F34(ObjHdr *h) {

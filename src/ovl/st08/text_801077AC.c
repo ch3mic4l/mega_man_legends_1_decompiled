@@ -566,8 +566,10 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
-/* Enemy initialisation: clears the motion, sets pos2/fix2/rot2, two byte tables, starts an animation (func_800322A8), sets f10 from a
- * table and advances f08. */
+/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), zeroes f44, f48, f54, f58, f5C, f60, f64, f70, f78, the word at +0x74
+ * and the sub-record word, sets f158 = 0x02000200 and the word at +0x15C = 0x42100200, copies rot and pos to rot2 and pos2 and sets fix and fix2 to
+ * pos shifted left 16. The byte at +0x35A is 0, the byte at +0x358 is D_80113B1C[0] and the byte at +0x359 is D_80113B1D[byte(+0x35A) * 2];
+ * it calls func_800322A8(rec, byte(+0x358), 0), sets f10 to the address of D_80113B24 and adds 1 to f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108040(StgRec *rec) {
@@ -959,9 +961,12 @@ void func_80108C68(StgRec *arg0) {
     }
 }
 
-/* Scripted-sequence state machine on f09: waits on func_8003A13C() and the D_80098A58 mask bit 0x08000000, calls func_80053A08, moves the
- * camera back (Camera_move_end_scene_restore) and finally restores the player flags, sets a scene flag and releases the record
- * (func_80031824). */
+/* State machine on f09. Case 0: if fAC is not 3 it calls func_800322A8(rec, 0, 0), clears f0B and adds 1 to f09, then falls into case 1: if
+ * func_8003A13C() is 0 it calls func_80053A08(0, f0C) and adds 1 to f09 (the f56 update adds 0). Case 2: when mask 0x08000000 of D_80098A58 is
+ * clear it sets f09 = 0x14 if Game_stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else adds 1 to f09. Cases 3 and 21: call
+ * Camera_move_end_scene_restore and add 1 to f09. Case 4: when func_8003A13C() is 0 it clears bit 6 of PL_WORK's fBD, sets bit 1 of its f00 and,
+ * if fAC is not 3, sets f08 = 1 and f09 = 0. Case 20: clears bit 1 of f00 and adds 1 to f09. Case 22: when func_8003A13C() is 0 it clears bit 6
+ * of fBD, sets scene flag 0x238 (func_8001DA8C), sets bit 1 of PL_WORK's f00 and releases the record (func_80031824). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108D18(StgRec *rec) {

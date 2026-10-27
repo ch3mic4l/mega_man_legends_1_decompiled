@@ -226,7 +226,8 @@ extern s16 D_800BBCE2;
 extern s8 D_800BBCF0;
 
 /* One-shot (f10 == 0): clears D_8010A5E4, D_800BBAC8 and D_800BBA90, sets D_800BBC3A to 0x80, D_800BBCE2 to 0x100, D_800BBC18
- * and D_800BBCC0 to 3 and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30. */
+ * and D_800BBCC0 to 3 and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30 and the
+ * constants 0x3E8, 0 and -0x1F4. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80100694(StgHdlRec *h) {

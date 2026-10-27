@@ -268,9 +268,13 @@ adv:
 
 extern u32 D_800C4C6C[];
 
-/* State machine of a scene controller on ctl->state: state 0 tests scene flags in priority order, starts the matching sequence
- * (func_80103AB0) and goes to state 2 or 0xFF; state 2 and 3 wait for a scene flag; states 4 and 5 save the first actor slot
- * (D_800C4C6C), release the record it points to when it is in use and set scene flags 0x60A or 0x46; state 0xFF does nothing. */
+/* State machine of a scene controller on ctl->state. State 0 tests scene flags (func_8001DA58) in a fixed order and calls func_80103AB0
+ * with a number chosen by the first flag that is set (the flags 1 and 2 branch calls func_8001DDE4(8) and sets SCENE_STATE_BYTE to 3 instead; the flag 0xC branch may also call func_80103CC4(0) and func_8001EAE8), then sets
+ * the state to 2 or 0xFF (the last three branches set scene flag 0x60A first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
+ * calls func_8001DDE4(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, func_80103BA0, func_80103AB0(0xA), state
+ * 0xFF). State 4 keeps D_800C4C6C[0] across func_8001DDE4(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
+ * record that slot points to when its first byte is nonzero, calls func_8001DDE4(0x61), sets scene flag 0x46 and goes to state 0xFF.
+ * State 0xFF does nothing. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the title controller's state handler of stage 3 (a switch on the state byte ctl->state: 0 picks the next screen from the flag queries, 2 and 3 wait for a
  * flag, 4 and 5 save D_800C4C6C's first slot across a call and free the record it points to). The C is 696 B against the original's 724 B: the compare tree, the registers

@@ -465,9 +465,12 @@ void func_8010CA98(StgRec *arg0) {
     }
 }
 
-/* Steering step. State 0 sets f44 = 0xC0, f66 = 0x18 and fAC = 9. Turns toward the player (func_80031BEC), moves (func_8002FEA4) and
- * snaps to the ground (func_80048E6C). On a wall hit or a height step of 0x11 or more it reverts to the saved position and turns half a
- * circle. Plays sound 0xD7 when fA4 is 0 or 8. */
+/* Steering step. State 0 sets state 1, f44 = 0xC0, f66 = 0x18 and fAC = 9, then runs the state 1 body (other states skip it). That body
+ * sets f56 to (f56 + func_80031BEC(player pos, own pos, f56, 0x18)) & 0xFFF, moves by f44 (func_8002FEA4), reads the hit mask
+ * (func_8004B414) and the ground height (func_80048E6C), stored in pos.y and f20 (shifted left 16). If any of the hit bits 0xF00 is set, or
+ * pos.y is 0x11 or more above the saved pos2.y (signed difference, a drop does not count), it copies pos2 and fix2 back over pos and fix
+ * and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and f0B.
+ * On every call, whatever the state, it plays sound 0xD7 at pos when the byte fA4 is 0 or 8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CE38(StgRec *rec) {
@@ -1033,8 +1036,11 @@ void func_8010E0A4(StgRec *arg0) {
 
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
-/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
- * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
+/* Random pick: sel = D_80131220[rand() & 0xF]. Case 0 advances the state by 1 (2 when f35E is not 0); with bit 3 of f0D set it sets f44 from
+ * func_8010FD18(rec, 2) and fAC = 2, otherwise f44 from func_8010FD18(rec, 1) and fAC from func_8010FCD8(f02); it uses row 0 of D_80131230.
+ * Case 1 sets fAC from func_8010FCC8(f02), uses row 1 and advances the state by 3. Case 2 sets fAC from func_8010FCD8(f02),
+ * f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by 4. Any other sel leaves row 0 and the state. Then it stores a byte
+ * of the row (index rand() & 0xF) in the sub-record's f8. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E0D8(StgRec *rec) {
@@ -1077,9 +1083,12 @@ void func_8010E0D8(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E0D8);
 #endif
 
-/* Picks the object's next move at random: D_80131220 maps a 4-bit random number to one of three moves. Each move sets the animation fAC, advances
- * the state by 1 to 4 (move 0 by 1 or 2 depending on f35E; move 2 also sets the heading f364 to f56 + 0x800), and move 0 also stores a
- * value from func_8010FD18 in f44. A random entry of the move's row in D_80131230 is stored in the sub-record's f8. */
+/* Step with a countdown. If f362 is 0 and f35C is 0 and f360 equals f366 it copies f352 into f56 and f354 into pos; if f362 is 0 otherwise
+ * it skips ahead to the move. Else, when the tail word f14 (+0x348 block) is 0 and f18 is 1, it sets f56 to (tail fA + 0x800) & 0xFFF and
+ * copies the position triple at tail +0xC into pos. In the two copy cases f1C/f20/f24 are set to the pos words shifted left 16. Then it moves
+ * with func_8002FEA4(rec, f44, 0, 0) and decrements tail f18. At 0 it sets f64 = (f56 + 0x800) & 0xFFF, flips tail f16 (1 - f16) and sets
+ * state 1. Otherwise it decrements tail f8: at 0 it sets state 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero (low
+ * byte) it sets fAC from func_8010FCC8(f02), reloads f8 with 0x3C and sets state 6. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E244(StgRec *rec) {

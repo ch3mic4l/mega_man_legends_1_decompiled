@@ -772,9 +772,9 @@ void func_80112C60(StgRec *arg0) {
 
 extern u8 D_801253F8[];
 
-/* Spawn set-up of a stage object: sets bit 1 of f00, sets the colour halfwords (f158, f15C, f15E = 0x4210), clears the rotation x and z, the
- * velocity words f44..f50, f78 and f09, sets f64 to 0x80, makes the fixed-point position from pos << 16 and copies pos, fix and rot to the saved
- * copies. Starts the animation f0E (func_800322A8), clears f0D and advances f08. */
+/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of D_801253F8, f158 = 0x02000200, the word
+ * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E, f50 and f09. fix is pos shifted left 16 and the saved
+ * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112C9C(StgRec *rec) {
@@ -856,8 +856,10 @@ void func_80112ED0(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
-/* Enemy initialisation: sets the saved position, fixed-point and rotation copies, f158 to 0x02000200 and the colour to 0x4210, starts
- * the animation selected by f0E (func_800322A8) and advances f08. */
+/* Initialisation: as func_80112C9C but f09 is not cleared. Sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of
+ * D_801253F8, f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is
+ * pos shifted left 16 and pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and
+ * adds 1 to f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112F34(StgRec *rec) {

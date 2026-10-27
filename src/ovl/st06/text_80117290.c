@@ -155,9 +155,11 @@ void func_801177A4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801177D0);
 
-/* Four-state handler: state 0 starts the sequence and plays a sound, state 1 turns f56 toward the player and, once aligned and fA7 is
- * negative, allocates a child record (func_80031418) and stores its address at +0x4C4, state 2 waits for the child's f0C to be set, state 3
- * sets a timer halfword at +0x44C and a flag bit in f440 when fA7 is negative. */
+/* Four-state handler on state. State 0: sets fAC = 4, sets bit 5 (mask 0x20) of f440, adds 1 to the halfword at +0x4C8, plays sound 0x141 and
+ * advances state. State 1: plays sound 0x154 if fA6 is not 0, turns f56 toward PL_WORK's position (func_80031BEC, limit 0x40); when the turn is
+ * smaller than 0x40 in magnitude and fA7 is negative it calls func_80031418 and, if that returns a record, stores its address at +0x4C4 and fills
+ * it (f00 = 1, f02 = 0x2E, f04 = 0, pos from f180[1], rot from rot, f0C = 0); then sets fAC = 5 and advances state. State 2: when the child's f0C
+ * is not 0 sets fAC = 6 and advances state. State 3: when fA7 is negative sets the halfword at +0x44C to 0x3C and bit 0 (mask 0x1) of f440. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80117BF0(StgRec *rec) {
@@ -1086,8 +1088,10 @@ void func_80119EC0(ObjHdr *h) {
     PS1_FN(StgFn, D_80125A5C[arg0->f08])(arg0);
 }
 
-/* Chooses a variant f03 from Game_stage and D_800C1B62 (0xFF when none matches); for 0xFF releases the record (func_80031A4C), otherwise
- * spawns the variant's records (func_80031518), stores their pool indices in bytes +0x14.. and addresses in D_8012BAC8, and advances f08. */
+/* Sets f03 from Game_stage and D_800C1B62[0] (stage 5: 0 to 3; stage 6: 4 to 7; stage 8: 8 or 9; stage 0x19: 0xA; otherwise 0xFF), and to 0xFF
+ * whenever the byte at +0x51 of Game_work is not 0. For 0xFF it calls func_80031A4C(rec) and returns. Otherwise, for each of D_80125A04[f03].count
+ * slots it calls func_80031518 and, if that returns a record, sets its f00 = 5, f02 = 4, f0C = f03 and f0D = i, stores its index (address minus
+ * D_8009CF88, divided by 0x10C) at byte +0x14 + i of rec and its address in D_8012BAC8[i]. Then it adds 1 to f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the Game_work address `gw` is formed in the prologue and held in a register only for the byte at +0x51 after the stage switch (devicelint). Formed at its use the function is 532 B against 536 B (25 differing lines), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st08 func_8010F024). */
 void func_80119EFC(StgRec *rec) {
