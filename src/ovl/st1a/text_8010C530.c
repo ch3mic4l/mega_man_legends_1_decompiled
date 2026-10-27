@@ -770,7 +770,8 @@ void func_8010D914(StgRec *rec) {
  * func_80031618() record (kind 5, f2 0x80, f3 0, f38 = pos), calls func_80047148, sets f08 = 2,
  * f09 = 0, state = 0; else f386 += dmg and, if mask 0x20000000 of the word is set or f386 >= 16
  * times the limit (byte 9 of the type record), fAC = 5, func_8010DC90(rec), f09 = 8, state = 0.
- * For other f09, fB2 += dmg and the same two tests set fAC = 3, fB2 = f386 = 0, the word at
+ * For other f09, fB2 += dmg and the same two tests (the size test on fB2 in place of f386) set fAC = 3, fB2 = f386 =
+ * 0, the word at
  * +0x378 = byte 0xB of the type record | 0x01000000, func_8010DC90(rec), f09 = 6, state = 0;
  * otherwise func_8001A050(0xA3, &pos). */
 void func_8010DA60(StgRec *r) {

@@ -440,8 +440,8 @@ void func_80108720(StgRec *rec) {
  * f44 = 0x10); it clears mask 0x0004 of s->f00 when f6E <= 0. Case 1 sets state = 2 when s->f04 <
  * 0, then falls through. Case 2 moves (func_8002FEA4) and stores func_8004B414 in s->f48,
  * returning early when that is 0; mask 0xF00 sets f44 = 0, and mask 0x1000 plays sound 0xDE and
- * f0B += 2. Then f0B < 0xA returns to state 1 for the next table step, else s->f00 |= 1 when f6E
- * <= 0, else state = 3, fAC = 0x11. Case 3 counts f32C down; below 0 it sets s->f00 |= 9 and
+ * f0B += 2; within that mask only, f0B < 0xA returns to state 1 for the next table step, else
+ * s->f00 |= 1 when f6E <= 0, else state = 3, fAC = 0x11. Case 3 counts f32C down; below 0 it sets s->f00 |= 9 and
  * returns, else it turns toward the player. */
 void func_80108958(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
