@@ -733,7 +733,6 @@ void func_801024B8(StgFx *arg0) {
     SVECTOR out;
     StgRec *src;
     u16 yaw; /* narrow: widening it to u32/s32 changes 7 lines and shrinks the function from 532 to 528 bytes (the yaw is read, passed as s16 and stored as a halfword) */
-    s32 cnt;
     s32 rx;
     s16 rz; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
 
@@ -763,10 +762,9 @@ void func_801024B8(StgFx *arg0) {
     arg0->f26 = (arg0->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
     arg0->f24 = (s32)arg0->f34 >> 16;
     arg0->f22 = D_80103C70[arg0->f26 * 4];
-    cnt = arg0->f0E + 1; /* the incremented count is kept in a local and f23 is stored before it: matches the original's load order */
     arg0->f23 = D_80103C71[arg0->f26 * 4];
-    arg0->f0E = cnt;
-    if ((s8)cnt == 4) {
+    arg0->f0E++;
+    if ((s8)arg0->f0E == 4) {
         StgFx *fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
