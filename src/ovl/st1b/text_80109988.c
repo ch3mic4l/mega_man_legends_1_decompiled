@@ -17,6 +17,11 @@
 #include "ovl/st1b_decls.h"
 #include "stgreq_ids.h"
 
+/* Switch on state. Case 0 calls func_800322A8(rec, 7, 0), sets f0C = 0x50 and state++. Case 2
+ * adds 0x3AEE to f1C and 0x39DCC to f20, decrements f0C and does state++ when it reaches 0. Case
+ * 3 calls func_800322A8(rec, 8, 0), f56 -= 0x400, state++. Case 4, when the record at f98 has
+ * f00 == 0x11, sets f0C = 0x16 and state++. Case 5 decrements f0C, does state++ at 0, and in
+ * either case adds 0xFFFCE000 to f24. */
 void func_80109988(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
