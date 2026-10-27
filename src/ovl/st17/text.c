@@ -220,7 +220,8 @@ typedef void St17Hdl(StgRec *, u8 *);
  * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
  * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
  * original does. What the object is on screen was not seen. */
-void func_80100ACC(StgRec *obj) {
+void func_80100ACC(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
     u16 *grp; /* the 0x328 group: its first halfword f328 is the handler's second argument, grp[3] is f32E */
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
