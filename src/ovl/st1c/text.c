@@ -112,6 +112,7 @@ u8 *func_80031734(void);
 extern u8 D_80103C5C[];
 
 void func_801002B0(StgRec *arg0) {
+    /* `& 0xFF` kept: without it 2 differing lines (176 -> 172 B) (formlint) */
     s32 idx = func_80100360() & 0xFF;
     s32 i;
 
@@ -1338,6 +1339,7 @@ s32 func_80102DF8(void) {
 
     for (i = 0; i < 8; i++) {
         if (Sce_flag_test(i + 0x54B) != 0) {
+            /* `& 0xFF` kept: without it 1 differing line (formlint) */
             return i & 0xFF;
         }
     }
