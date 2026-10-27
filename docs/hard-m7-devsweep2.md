@@ -32,21 +32,21 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 
 | function | unit | outcome | why | commit |
 |---|---|---|---|---|
-| func_80014394 | main | c FUNCTIONAL | devicelint D4, a zero parked in a local read eight times | 93f954d9e |
-| func_80111718 | st00 | c FUNCTIONAL | devicelint D4, -1 parked in a local | 3a3f60a8d |
-| func_80100694 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals | b8ba5c4bf |
-| func_801018DC | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals | b8ba5c4bf |
-| func_80101CC0 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals | b8ba5c4bf |
-| func_801047E0 | st07 | c FUNCTIONAL | devicelint D4, 1 parked in a local | bd0bce93c |
-| func_80108D18 | st08 | c FUNCTIONAL | devicelint D4/D10, a zero in an s16 local added and tested | 237f9c932 |
-| func_80111680 | st0a | c FUNCTIONAL | devicelint D4, a limit parked in a local | 5a2de1e02 |
-| func_80109074 | st10 | c FUNCTIONAL | devicelint D4/D10, the walkstops1 review's zero-in-an-s16-local form | c8dbe6977 |
+| func_80014394 | main | c FUNCTIONAL | devicelint D4, a zero parked in a local read eight times; m7-repromote3: plain form 27 differing lines, 480 vs 472 B (score 798) | 93f954d9e |
+| func_80111718 | st00 | c FUNCTIONAL | devicelint D4, -1 parked in a local; m7-repromote3: plain form (0xFF constants in place of `none`): 43 differing lines, 244 vs 248 B | 3a3f60a8d |
+| func_80100694 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 12 differing lines (score 275) | b8ba5c4bf |
+| func_801018DC | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 14 differing lines (score 70), 4 B longer | b8ba5c4bf |
+| func_80101CC0 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form (literal 2, one arm): 4 differing lines (score 220) | b8ba5c4bf |
+| func_801047E0 | st07 | c FUNCTIONAL | devicelint D4, 1 parked in a local; m7-repromote3: plain form 27 differing lines (score 1010) | bd0bce93c |
+| func_80108D18 | st08 | c FUNCTIONAL | devicelint D4/D10, a zero in an s16 local added and tested; m7-repromote3: plain form 46 differing lines, 440 vs 472 B (score 1053) | 237f9c932 |
+| func_80111680 | st0a | c FUNCTIONAL | devicelint D4, a limit parked in a local; m7-repromote3: plain form 24 differing lines (score 1820) | 5a2de1e02 |
+| func_80109074 | st10 | c FUNCTIONAL | devicelint D4/D10, the walkstops1 review's zero-in-an-s16-local form; m7-repromote3: plain form 46 differing lines, 440 vs 472 B (score 1053) | c8dbe6977 |
 | func_801003A0 | st15 | c FUNCTIONAL | devicelint D4, a bit constant parked in a local; m7-repromote2: the literal `~2`/`2` form is 17 differing lines (andi 0xFD instead of the register mask) | c2ac9df38 |
 | func_801003D8 | st16 | c FUNCTIONAL | devicelint D4, -3 parked in a local; m7-repromote2: the literal `~2` form is 9 differing lines, 68 vs 76 B (andi 0xFD instead of the register mask) | 49dcac35c |
-| func_80113894 | st17 | c FUNCTIONAL | devicelint D4, the stride 2 parked in a local | 5b89cd8f0 |
-| func_80105DD8 | st1a | c FUNCTIONAL | devicelint D4, constants parked in locals | 23b2e3b77 |
+| func_80113894 | st17 | c FUNCTIONAL | devicelint D4, the stride 2 parked in a local; m7-repromote3: plain form (literal 2): 7 differing lines, 468 vs 476 B (score 235) | 5b89cd8f0 |
+| func_80105DD8 | st1a | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 12 differing lines, 148 vs 152 B (score 740) | 23b2e3b77 |
 | func_8010693C | st1a | c FUNCTIONAL | devicelint D4, constants parked in locals; plain form (m7-repromote1): 9 lines differ, 140 vs 144 B (score 725) | 23b2e3b77 |
-| func_8011BC80 | st1a | c FUNCTIONAL | devicelint D4, constants parked in locals | 23b2e3b77 |
+| func_8011BC80 | st1a | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 9 differing lines (score 625) | 23b2e3b77 |
 | func_801022D4 | st1b | a MATCHING (plain form) | D4: the device dropped | 56ad297f6 |
 | func_8010C3EC | st1b | a MATCHING (plain form) | D4: the device dropped | 56ad297f6 |
 | Moji_draw_96_choice_cursor | main | a MATCHING (plain form) | D5: the device dropped | f3b0ec3d7 |
