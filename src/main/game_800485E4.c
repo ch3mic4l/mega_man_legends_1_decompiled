@@ -1755,7 +1755,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B6AC);
  * the asm (a zero divisor or INT_MIN / -1 breaks) is a plain C division here; a product is the low 32 bits. The loads and stores keep the asm's order where one
  * address is stored and read again (S+0xF4, S+0xFC, S+0xF0, S+0xF8 in the slope tails), everything else commutes (different addresses; the callees run in the asm's order). */
 s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2);
-s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2);
+s32 func_8004F8BC(s16 *pos, s16 *dst, s32 edge_sel);
 s32 func_8004FBE8(s16 *pos, s16 *dst, s32 edge_sel);
 s32 func_8004FF14(s16 *arg0, s32 arg1);
 s32 func_800501E8(s16 *arg0, s32 arg1);
@@ -2752,50 +2752,51 @@ s32 func_80050BF4(s16 *arg0);
 s32 func_80050A24(s16 *arg0);
 void func_80050B74(s16 *arg0);
 
-/* Moves a position (halfwords x y z at arg0; arg1 a second record of the same layout, moved alike when no wall is touched) along z or y against the contact edges the
- * scratchpad holds. The distances: e[2] = the edge S+0xF4 (arg2 == 0) or S+0xFC minus the working z S+0xC4, e[1] = S+0xF2 (S+0xD2 not negative) or S+0xFA minus the
- * working y S+0xC2 (16 bits); the wall probes func_80050A90 (z) and func_80050AFC (y) get e. When either reports a wall: with the y probe set and |e[1]| < |e[2]|,
- * arg0[1] += e[1], S+0x102 = -e[1] and func_80050BF4(e) is the result; else arg0[2] += e[2], S+0x104 = -e[2], func_80050BB4(e), 0. With neither, each distance is
- * redone from the nearer of its two edges (S+0xF2 against S+0xFA for y, S+0xF4 against S+0xFC for z: the first when its distance from the working point is
- * less than the signed distance to the second) and the same choice of axis moves both records arg0 and arg1 (y: func_80050BF4's result; z: func_80050BB4, 0). */
-s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2) {
-    s16 e[3];
-    s32 a, b;
+/* Moves the working point `pos` (S+0xC0, halfwords x y z) out of a wall along z or y; `dst` (S+0xC8, the step's target, same layout) moves alike when no wall is
+ * touched. The pushes: push[2] = the edge S+0xF4 (`edge_sel` == 0) or S+0xFC minus the working z S+0xC4, push[1] = S+0xF2 (motion S+0xD2 not negative) or S+0xFA
+ * minus the working y S+0xC2 (16 bits); the wall probes func_80050A90 (z) and func_80050AFC (y) get them. When either reports a wall: with the y probe set and
+ * |push[1]| < |push[2]|, pos[1] += push[1], S+0x102 = -push[1] and func_80050BF4(push) is the result; else pos[2] += push[2], S+0x104 = -push[2],
+ * func_80050BB4(push), 0. With neither, each push is redone from the nearer of its two edges (S+0xF2 against S+0xFA for y, then S+0xF4 against S+0xFC for z) and
+ * the same choice of axis moves both `pos` and `dst`. */
+s32 func_8004F8BC(s16 *pos, s16 *dst, s32 edge_sel) {
+    s16 push[3];
+    s32 wall_z, wall_y;
 
-    if (arg2 == 0) {
-        e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    if (edge_sel == 0) {
+        push[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     } else {
-        e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        push[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) >= 0) {
-        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        push[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
-        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+        push[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    a = func_80050A90(e);
-    b = func_80050AFC(e);
-    if (a != 0 || b != 0) {
-        if (b != 0) {
-            if ((e[1] < 0 ? -e[1] : e[1]) < (e[2] < 0 ? -e[2] : e[2])) {
-                arg0[1] += e[1];
-                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
-                return func_80050BF4(e);
+    wall_z = func_80050A90(push);
+    wall_y = func_80050AFC(push);
+    if (wall_z != 0 || wall_y != 0) {
+        if (wall_y != 0) {
+            if ((push[1] < 0 ? -push[1] : push[1]) < (push[2] < 0 ? -push[2] : push[2])) {
+                pos[1] += push[1];
+                *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)push[1];
+                return func_80050BF4(push);
             }
         }
-        arg0[2] += e[2];
-        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)e[2];
-        func_80050BB4(e);
+        pos[2] += push[2];
+        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)push[2];
+        func_80050BB4(push);
         return 0;
     } else {
+        /* the nearer edge: |edge - working| compared in 32 bits, the push then taken in 16 */
         if ((*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < 0
             ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2))
             : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2))) <
             (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < 0
                 ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA))
                 : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)))) {
-            e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+            push[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
         } else {
-            e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+            push[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
         }
         if ((*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < 0
             ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4))
@@ -2803,18 +2804,18 @@ s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2) {
             (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < 0
                 ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC))
                 : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)))) {
-            e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+            push[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
         } else {
-            e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+            push[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
         }
-        if ((e[1] < 0 ? -e[1] : e[1]) < (e[2] < 0 ? -e[2] : e[2])) {
-            arg0[1] += e[1];
-            arg1[1] += e[1];
-            return func_80050BF4(e);
+        if ((push[1] < 0 ? -push[1] : push[1]) < (push[2] < 0 ? -push[2] : push[2])) {
+            pos[1] += push[1];
+            dst[1] += push[1];
+            return func_80050BF4(push);
         }
-        arg0[2] += e[2];
-        arg1[2] += e[2];
-        func_80050BB4(e);
+        pos[2] += push[2];
+        dst[2] += push[2];
+        func_80050BB4(push);
         return 0;
     }
 }
