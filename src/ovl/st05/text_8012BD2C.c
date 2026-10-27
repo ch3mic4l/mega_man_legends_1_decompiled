@@ -953,6 +953,12 @@ typedef struct {
 PS1_LAYOUT(St05Limits, 0x34);
 extern St05Limits D_801379EC[];
 
+/* When f0D (signed byte) is 0 adds 1 to the word at +0x48; otherwise (when it is a multiple of 7: func_8001A050(0x169, player pos)) subtracts 1
+ * from it. Then switches on func_8012B788(record). Result 1: state = 0, f09 += 1. Result 2: func_8001A050(0x16A, player pos),
+ * D_80138018 = func_8012BA14(record), f09 += 1, and state = 3 if D_80138018 is nonzero and D_800C1BA0[f0F].count is 3 and
+ * Sce_flag_test(f0F + 0x201) is 0 (else 2); with D_80138018 0 the same test gives 5 (else 4). Result 3: func_8001A050(0x167, ...), then as 0.
+ * Result 0: when the word at +0x48 is at least D_801379EC[f0F].limit[D_800C1BA0[f0F].count], state = 1 and f09 += 1. Last, when f09 is 2:
+ * func_80053AA4(2), func_80053AA4(3), func_8001D854(0x40). */
 void func_8012BF74(StgRec *arg0) {
     s32 idx;
     s8 count; /* stays s8 like the field f0D: widening it to s32 changes 23 lines */
@@ -1013,6 +1019,8 @@ void func_8012BF74(StgRec *arg0) {
  * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
 s32 func_8001A0A8(s32 idx);
 
+/* Switch on f0B: 0: when func_80042238(player) is nonzero, func_80053A08(0, 0x32) and f0B += 1; 1: when mask 0x08000000 of D_80098A58 is
+ * clear and func_8001A0A8(0) is 0, calls func_8012B8FC(record). */
 void func_8012C1F4(StgRec *arg0) {
     switch (arg0->f0B) {
     case 0:
@@ -1099,6 +1107,11 @@ void func_8012C344(StgRec *rec) {
     }
 }
 
+/* Switch on f0B (index = f0F as a signed byte). 0: when func_80042238(player) is nonzero, calls func_8001DA8C(index + 0x201),
+ * func_8005C218(D_80137A0C[index * 0x34]), func_8001E3F0(7), func_80053A08(0, 0x36) and f0B += 1. 1: when D_80138018 is below 3 and
+ * mask 0x08000000 of D_80098A58 is clear: func_8005C24C(index * 3 + D_80138018), func_80053A08(0, 2), f0B += 1; when it is 3 or more, f0B = 3.
+ * 2: when that mask is clear, func_80053A08(0, index + 3) and f0B += 1. 3: when the mask is clear and func_8001A0A8(0) is 0,
+ * calls func_8001DA8C(index + 0x201) and func_8012B8FC(record). */
 void func_8012C4F4(StgRec *arg0) {
     switch (arg0->f0B) {
     case 0:
@@ -1224,6 +1237,7 @@ void func_8012C9B0(StgRec *obj) {
 void func_8005C230(s32);
 extern u32 D_80137A98[];
 
+/* Calls the function in D_80137A98 at index f09 with the record, then func_8005C230 with the word at f48. */
 void func_8012C9EC(StgRec *arg0) {
     PS1_FN(StgFn, D_80137A98[arg0->f09])(arg0);
     func_8005C230(*(s32 *)&arg0->f48); /* PS1-layout */
@@ -1277,6 +1291,7 @@ typedef struct {
 
 extern u32 D_80137AA4[];
 
+/* Calls the function in D_80137AA4 at index f08 with the record, then copies 8 bytes from D_800B51DC to offset 0x14 of the record. */
 void func_8012CBA8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80137AA4[arg0->f08])(arg0);
@@ -1286,6 +1301,7 @@ void func_8012CBA8(ObjHdr *h) {
 extern u32 D_80137AB0[];
 extern u32 D_80137AC0[];
 
+/* Calls the function at index f03 of D_80137AB0 when f0D is 0, otherwise of D_80137AC0, with the record. */
 void func_8012CC18(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_80137AB0[((StgRec *)h)->f03])((StgRec *)h);
@@ -1552,6 +1568,8 @@ void Stg_anim_start(StgRec *arg0) {
 }
 
 void func_8012D61C(StgRec *);
+/* Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls func_8012D810 on the record and, if it returns nonzero,
+ * func_800319F4(record). func_8012D61C(record) is called in every case. */
 void func_8012D5B4(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -1607,6 +1625,9 @@ void func_8012D61C(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012D61C);
 #endif
 
+/* Steps the animation entry: prev_image = cur_image, then by the control byte of the current entry: -1 returns -1 when entry_ticks equals
+ * ticks_shown (nothing else is changed); another negative value sets entry to script + (ctl & 0x7F) * 4; a value >= 0 adds 4 to entry. Otherwise
+ * it loads entry_ticks from the new entry's duration, clears ticks_shown, sets cur_image from the entry's frame index and returns 0. */
 s32 func_8012D810(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
