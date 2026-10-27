@@ -1917,3 +1917,10 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | `st17 0x8010C1C4` | same | func | kept: step table on `f09`, step 3 waits on `target->f10 < 0x97`, ends with `func_8002FEA4`; the object is unknown. Parameters `obj`, `target` |
 | `st17 0x8011A2FC` | same | func | kept: sets `D_800BC7F0` to the address of `D_80122768` and the word at +0xA4 to the address of `D_801227C4`; the purpose is unknown. Locals `pl`, `saved_mode` |
 | `st09 0x80115BF0` | same | func | kept: per-frame pacing of an object that moves back and forth (`f0A` negated at each turn), states 0/1/2 and the `f0C` angle advance; the object is unknown. Local `sw` |
+
+### m7-farmhits25 (2026-10-27)
+`st0c 0x8010B064` became MATCHING (farm permuter hit: plain `Tri3` locals, `(char)` on the `f24` store). Its comment already said what it does; the two table copies got role names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |

@@ -654,8 +654,8 @@ INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E8);
  * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit. */
 void func_8010B064(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
-    Tri3 tabA;
-    Tri3 tabB;
+    Tri3 lifetimes; /* lifetime for each f0C 0..2 */
+    Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */
 
     fx->kind |= 2;
     switch (fx->f3) {
@@ -712,10 +712,10 @@ void func_8010B064(StgRec *rec) {
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        tabA = D_801000E4;
-        tabB = D_801000E8;
-        fx->f24 = (char)tabA.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
-        fx->f0C = tabB.b[(s8)fx->f0C];
+        lifetimes = D_801000E4;
+        next_f0C = D_801000E8;
+        fx->f24 = (char)lifetimes.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
+        fx->f0C = next_f0C.b[(s8)fx->f0C];
         fx->kind |= 0x20;
         return;
     case 4:
