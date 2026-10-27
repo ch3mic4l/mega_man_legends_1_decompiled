@@ -104,7 +104,7 @@ void func_80100448(StgRec *arg0) {
     switch (*state) {
     case 0:
         D_800C1CA4[0] = 0;
-        *state = (u8)(*state + 1);
+        *state = (*state + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
@@ -132,7 +132,7 @@ void func_80100514(StgRec *arg0) {
     switch (*state) {
     case 0:
         D_800C1CA4[0] = 0;
-        *state = (u8)(*state + 1);
+        *state = (*state + 1);
         break;
     case 1:
         if (Sce_flag_test(0x7B0) != 0) {
