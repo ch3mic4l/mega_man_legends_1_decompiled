@@ -685,7 +685,7 @@ Jev call.
 | `hp` | halfword `D_800B521E` (`Player_work+0x6E`) | func_80050C2C's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
 | `gmode` | byte `Game_work+0` | **guess**: 3 until the death, 9 from the pass the death starts (the game-over countdown); used only as a second "dead" signal |
 | `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
-| `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`D_800BB6B8 + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
+| `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`Moji_work + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
 | `ask` | bit i set when slot i is shown and bit `0x800` of its flags is set | measured on the play path's first tutorial window (watched every 2 passes, "First real run" below): the flags are `0x...8000` for text and `0x87008800` in the 13x3 question window, where `RIGHT` changed the byte at slot+0x71 and `CROSS` then closed the window (**guess** beyond this one question) |
 | `sel` | signed byte at `MojiSlot[i].+0x71` of the first question slot (0 without a question) | the byte `RIGHT` changed from 0 to 1 in that window; `func_80053B40` ors it into `D_80098B2C` (the answer word), so 0 = the first answer, 1 = the second |
 | `txt` | RAM offset of the parse position (`+0x6C`) of the first shown slot | measured: it moves while the text types (a glyph every 5-29 passes), stops while the window waits, and jumps back when the text starts again |
@@ -843,7 +843,7 @@ line (reason `abort`, the pass of the last top, the state at the stop) and lets 
 | `gmode`, `mode` | `D_800C1B10[0]` as an unsigned byte; `D_800B5320[0]` as a signed byte |
 | `stage` | `Game_stage` (signed byte) |
 | `win` | the word at `PS1_STAGE_WINDOW`, printed unsigned |
-| `msg`, `ask`, `sel`, `txt` | the five `MojiSlot`s of `D_800BB6B8` (`include/mojislot.h`): bit 31 of `flags` = shown (`msg` bit i; `txt` = `w6C & PS1_RAM_MASK` of the first), bit `0x800` = a question (`ask` bit i; `sel` = `b71` of the first) |
+| `msg`, `ask`, `sel`, `txt` | the five `MojiSlot`s of `Moji_work` (`include/mojislot.h`): bit 31 of `flags` = shown (`msg` bit i; `txt` = `w6C & PS1_RAM_MASK` of the first), bit `0x800` = a question (`ask` bit i; `sel` = `b71` of the first) |
 
 `jev_pcrun.run_pc` is `run_probe` for this program: it writes the preamble to a press file (`--press-file`, no 32 cap, no environment string), makes the
 two FIFOs in the private scratch directory (`build/pc/jev-work/`) in `live` mode and answers them with `jev_run.PipeService` on a thread, and runs the

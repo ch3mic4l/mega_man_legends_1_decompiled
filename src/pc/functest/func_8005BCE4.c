@@ -6,7 +6,7 @@
  * controls for both go through the same detection function and must return the exact offset); the rows add a collateral-store control inside the slot, inside the
  * primitives and in the scratchpad (exact offsets), the sweep one in the scratchpad every 64th case. Flawed models must be rejected by the literal rows and by the
  * sweep.
- * Fixture bounds (what is NOT varied): the slot is always one of the five at D_800BB6B8; the primitive buffer is one 0x300-byte window (the write pointer starts
+ * Fixture bounds (what is NOT varied): the slot is always one of the five at Moji_work; the primitive buffer is one 0x300-byte window (the write pointer starts
  * at 4-aligned offsets 0..0x40 of it, KSEG0 or KSEG1 form) and does not overlap the slot or the tables; the table window holds random bytes (entry numbers up to
  * 255, so the colour entries run over the gradient table, which is only read); everything else in RAM and the scratchpad is random data it must not touch. */
 #include "mojiprim.h"

@@ -12,7 +12,7 @@
  * model is checked against every row; the C against both. ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff, with its stray-byte
  * controls); the rows add collateral-store controls inside the slot and in the scratchpad. 16 flawed models (one change each) must each be rejected by the literal
  * rows and by the seeded sweep.
- * Fixture bounds: the slot is one of the five at D_800BB6B8; the parse position points into a 0x40-byte script window at 0x130000, into the slot itself (any byte
+ * Fixture bounds: the slot is one of the five at Moji_work; the parse position points into a 0x40-byte script window at 0x130000, into the slot itself (any byte
  * the function writes or reads) or into another slot; the neighbours are random data it must not touch. */
 #include "functest.h"
 #include "screenfix.h"

@@ -4582,7 +4582,7 @@ void func_800536B0(u32 obj, s32 *a, s32 *b, s32 arg) {
     b[2] = *(s32 *)(o + 0x3C) + (a[2] - *(s32 *)(o + 0x24));
 }
 
-extern MojiSlot D_800BB6B8[]; /* unsized: absolute addressing */
+extern MojiSlot Moji_work[]; /* unsized: absolute addressing */
 extern s32 D_80098960, D_80098B2C;
 void Cd_enqueue_6(s32 arg0);
 void Cd_wait_idle(void);
@@ -4599,11 +4599,11 @@ void Moji_work_reset(void) {
     Cd_wait_idle();
     win_no = 0;
     do {
-        win = &D_800BB6B8[win_no];
-        D_800BB6B8[win_no].flags = 0;
+        win = &Moji_work[win_no];
+        Moji_work[win_no].flags = 0;
         win->w6C = 0;
-        D_800BB6B8[win_no].idx = win_no;
-        D_800BB6B8[win_no].w48 = 0;
+        Moji_work[win_no].idx = win_no;
+        Moji_work[win_no].w48 = 0;
         win_no++;
     } while (win_no < 5);
     D_80098B2C = 0;
@@ -4613,7 +4613,7 @@ void Moji_work_reset(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8005382C.c (pc_functest). 11 differing lines (m7-swfix23), all one swap: the
- * asm keeps `slot` in s3 and the hoisted 0x40000 in s2, cc1 the other way round. Slot 4's flags and halfword +0xC2 written as D_800BB6B8[4]'s fields
+ * asm keeps `slot` in s3 and the hoisted 0x40000 in s2, cc1 the other way round. Slot 4's flags and halfword +0xC2 written as Moji_work[4]'s fields
  * (cc1 then builds their address at each access, as the asm does; as the symbols D_800BB9C8 / D_800BBA8A it keeps the address in a saved
  * register), `(u8)entry` for +0xC2 (with `entry & 0xFF` cc1 shares the mask with entry_byte) and `text +` first in the entry's address: 31 lines
  * (score 1,096) before, 31 (score 703) with the fields, 12 with the cast, 11 with the order. */
@@ -4632,16 +4632,16 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry) {
     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
         return 0;
     }
-    record = &D_800BB6B8[slot];
+    record = &Moji_work[slot];
     if (record->flags & 0x40000) {
         Cd_enqueue_2(0, 1, 0);
     }
     if (slot != 4) {
-        if (D_800BB6B8[4].flags & 0x40000) {
+        if (Moji_work[4].flags & 0x40000) {
             Cd_enqueue_2(0, 1, 0);
         }
-        D_800BB6B8[4].flags = 0;
-        D_800BB6B8[4].sC2 = 0xFF;
+        Moji_work[4].flags = 0;
+        Moji_work[4].sC2 = 0xFF;
     }
     record->flags = 1u << 31;
     record->speed = 1;
@@ -4699,7 +4699,7 @@ void Moji_work_stop_all(void) {
     MojiSlot *win;
     u32 acc = 0;
 
-    for (win = D_800BB6B8; win < D_800BB6B8 + 5; win++) {
+    for (win = Moji_work; win < Moji_work + 5; win++) {
         u32 old_flags = win->flags;
         win->flags = 0;
         win->sC2 = 0xFF;
@@ -4715,7 +4715,7 @@ void Moji_work_stop_all(void) {
  * the CD side is stopped with Cd_enqueue_2(0, 1, 0); the flags are cleared, the halfword +0xC2 set to 0xFF, and the window's bit 0x08000000 >> slot and the bits 17..22 and 30
  * (the mask 0xBFC1FFFF) of D_80098A58 are cleared. */
 void func_80053AA4(s32 slot) {
-    MojiSlot *win = &D_800BB6B8[(u8)slot];
+    MojiSlot *win = &Moji_work[(u8)slot];
     u32 v;
 
     if (win->flags & 0x40000) {
@@ -4771,10 +4771,10 @@ void func_80053B40(void) {
     }
     D_80098A58 &= 0x3043FFFF;
     D_80098B2C = 0;
-    for (r = D_800BB6B8; r < D_800BB6B8 + 5; r++) {
+    for (r = Moji_work; r < Moji_work + 5; r++) {
         if ((s32)r->flags < 0) {
             D_80098A58 |= 1u << 31;
-            D_80098A58 |= 0x8000000 >> (r - D_800BB6B8);
+            D_80098A58 |= 0x8000000 >> (r - Moji_work);
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
                 r->hB8 = D_800C0C26[0];
                 r->hBA = D_800C0C2A[0];
@@ -4872,8 +4872,8 @@ void func_80053B40(void) {
         } else {
             D_80098A58 &= ~(0x10000 >> r->idx);
         }
-        if (r != &D_800BB6B8[4]) {
-            D_80098B2C |= (u32)(s32)r->b71 << ((r - D_800BB6B8) * 8);
+        if (r != &Moji_work[4]) {
+            D_80098B2C |= (u32)(s32)r->b71 << ((r - Moji_work) * 8);
         }
         r->flags &= 0xAF7FFFFF;
     }
@@ -5100,7 +5100,7 @@ s32 Moji_cmd_8D_wait_window(MojiSlot *slot) {
     u32 other_flags;
 
     slot->flags |= 0x10000000;
-    other_flags = D_800BB6B8[PS1_P(u8, parse_pos)[1]].flags;
+    other_flags = Moji_work[PS1_P(u8, parse_pos)[1]].flags;
     if ((s32)other_flags >= 0 || (other_flags & 0x20000) != 0) {
         slot->w6C = parse_pos + 2;
         return 1;
@@ -6853,7 +6853,7 @@ s32 func_80058788(MojiSlot *slot) {
     slot->hBC = 0;
     slot->b72++;
     slot->w6C += 5;
-    D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
+    D_80098B30 &= ~(0x20000u << (slot - Moji_work));
     return 1;
 }
 
@@ -6870,9 +6870,9 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
     PS1_P(u8, slot->draw)[5] = 0xED;
     slot->shade = 0;
     if (slot->b71 == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
-        D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
+        D_80098B30 &= ~(0x20000u << (slot - Moji_work));
         old = slot->b71;
-        if ((s32)D_800BB6B8->flags >= 0) {
+        if ((s32)Moji_work->flags >= 0) {
             edge = slot->hBA;
             if (!(edge & 0x4000)) {
                 if (edge & 0x10) {
@@ -6931,7 +6931,7 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
         slot->flags |= 0x800000;
         if (old != slot->b71) {
             func_8001A008(0x81, 1, 0);
-            D_80098B30 |= 0x20000u << (slot - D_800BB6B8);
+            D_80098B30 |= 0x20000u << (slot - Moji_work);
         }
     }
     slot->shade += 0x50;
@@ -7074,7 +7074,7 @@ s32 func_80058EA0(MojiSlot *slot) {
     slot->b72++;
     slot->w6C += 5;
     D_80098851 = 0xFF;
-    D_80098B30 &= ~(0x20000u << (slot - D_800BB6B8));
+    D_80098B30 &= ~(0x20000u << (slot - Moji_work));
     return 1;
 }
 
@@ -7102,7 +7102,7 @@ void func_80058F18(MojiSlot *slot) {
         slot->shade = 0;
     }
     if (slot->b71 == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
-        bit = 0x20000u << (slot - D_800BB6B8);
+        bit = 0x20000u << (slot - Moji_work);
         D_80098B30 &= ~bit;
         cur = slot->b71;
         edge = slot->hBA;
@@ -7172,7 +7172,7 @@ void func_80058F18(MojiSlot *slot) {
         slot->flags |= 0x800000;
         if (old != slot->b71) {
             func_8001A008(0x81, 1, 0);
-            D_80098B30 |= 0x20000u << (slot - D_800BB6B8);
+            D_80098B30 |= 0x20000u << (slot - Moji_work);
         }
     }
     slot->shade += 0x50;
@@ -7342,7 +7342,7 @@ s32 func_80059728(MojiSlot *slot) {
     return 0;
 }
 
-extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, D_800BB6B8 + 2 * 0xC4 + 0x71) */
+extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, Moji_work + 2 * 0xC4 + 0x71) */
 
 /* A MojiCmdFn of a two-way answer with the swap of two list entries (the sibling of func_80059728, which command it is: not identified; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
  * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word D_80098B30 to D_800B5600[D_800BB7ED[0]] | D_800B5604[D_8009899C + D_800BB8B1[0]] << 8. While the

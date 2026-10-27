@@ -212,7 +212,7 @@ static __attribute__((unused)) u32 sf_diff_img(SfImg *a, SfImg *b) {
 }
 
 /* ---- the offsets every screen test shares ---- */
-#define SF_REC 0x000BB6B8u /* D_800BB6B8: the five 0xC4-byte text slots */
+#define SF_REC 0x000BB6B8u /* Moji_work: the five 0xC4-byte text slots */
 #define SF_RECLEN 0xC4u
 #define SF_REC4 0x000BB9C8u
 #define SF_H_BBA8A 0x000BBA8Au

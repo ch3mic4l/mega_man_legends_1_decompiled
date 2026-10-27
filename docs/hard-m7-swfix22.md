@@ -43,7 +43,7 @@ with the same shape (`s32 i = 0x80;`, the mask's constant in the loop counter), 
 swfix20's 11-line form needed `D_80098824` declared `[]` in this file, which master now has. Applied in scratch: 19 lines (score 103).
 What is left is only `slot` against the hoisted `0x40000`, which sit in `s2` and `s3` swapped against the original. Each tried in
 scratch:
-- `D_800BB6B8 + slot` for the record: 19.
+- `Moji_work + slot` for the record: 19.
 - The early test split in two: 19.
 - The record taken before the early return: 37.
 - The bit store as `D_80098A58 = D_80098A58 | (0x08000000 >> slot) | (1u << 31)`: 30.
