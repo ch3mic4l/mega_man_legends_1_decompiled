@@ -36,6 +36,9 @@ void func_800D9608(s16 *arg0, s32 arg1);
 extern u8 D_800D96F8[];
 extern u8 D_800B5578[];
 
+/* Sets the word f78 to the address of D_800D96F8, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
+ * calls Nearobj_mask_clear(f0D) and func_800D9570, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
+ * (record, record + 3), func_800D8F50 and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
 void func_800D8884(StgRec *arg0) {
     arg0->f78 = (s32)PS1_A(D_800D96F8);
     *(u32 *)&arg0->fBC = 0;
@@ -62,6 +65,9 @@ void func_800D942C(ShlSrc *arg0);
 void func_800D947C(ShlSrc *arg0);
 extern s8 D_800B56EE;
 
+/* Per frame: subtracts 1 from the byte f0F. At 0 it calls func_80031930(record) and returns. At 9 it calls func_800D942C when the
+ * byte D_800B56EE is nonzero, then func_800D947C. Otherwise (and after the 9 case) it copies fix to fix2 and pos to pos2, calls
+ * func_800D9570 and func_800D8F50, and calls func_800D922C when f0F is 8, 9 or 10. */
 void func_800D896C(StgRec *arg0) {
     s8 temp_v0;
 
@@ -389,6 +395,9 @@ typedef struct {
 
 extern ShlVecRaw D_800B5558;
 
+/* Copies 8 bytes from D_800B5558, calls func_800D9608(out, 0x64) and adds each of its 3 results << 8 to the matching source
+ * halfword << 16. If func_80031598 returns a record: sets its kind = 1, f3 = 2, f2 = b2 and f0C = b1 of the caller's record, and
+ * stores the upper halfword of each of the 3 sums at +0x90, +0x92 and +0x94. */
 void func_800D947C(ShlSrc *arg0) {
     s16 out[3];
     union {
@@ -425,6 +434,8 @@ void func_800D947C(ShlSrc *arg0) {
 }
 
 
+/* Reads the 3-coordinate position at D_800B5578: sets fix to each coordinate << 16, pos to the coordinates, and stores the same
+ * three halfwords at +0xAC, +0xAE and +0xB0. */
 void func_800D9570(StgRec *arg0) {
     StgPos p;
     u16 h;
@@ -446,6 +457,8 @@ void func_800D9570(StgRec *arg0) {
 
 extern s16 D_800B5206[];
 
+/* Builds a rotation (x = func_80039B80(), y = D_800B5206[0], z = 0) with RotMatrixYXZ, scales it by 0x1000 on each axis, applies
+ * it to the vector (0, 0, -0x1000) and stores (component * arg1) >> 4 for x, y and z in arg0[0..2]. */
 void func_800D9608(s16 *arg0, s32 arg1) {
     MATRIX m;
     SVECTOR sv;
