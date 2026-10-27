@@ -4262,12 +4262,14 @@ void func_80122858(StgRec *arg0, StgFx *arg1);
 void func_80122764(StgRec *arg0);
 
 /* Reads the hit flags f9C. With the mask 0x20000000 it sets f44 and f48 from the player's heading
- * (-rsin and -rcos times 0x20, shifted down by 4), f46 to -0x1000 and the state to 1. Otherwise a hit mask (0x1C000000 in state 1,
+ * (-rsin and -rcos times 0x20, shifted down by 4), f46 to -0x1000 and the state to 1 (then it goes on to the f7C test
+ * below). Otherwise a hit mask (0x1C000000 in state 1,
  * 0x1A000000 in state 0) ends the record: f9C is cleared, an effect record from func_80031618 is filled by func_80122858 when there
  * is one, f00 is cleared and func_800318D8 is called; so does a nonzero f7C when the mask 1 of f03 is clear (with the mask set f7C is
  * cleared instead). Otherwise it copies fix and pos to fix2 and pos2, sets f8C to 0x2C808080, takes the shape bytes +0x96 and +0x97
  * from D_80132158/5A (the mask 0x80 of f03 set) or D_80132140/42 at (s8)f0F * 2, calls func_80122764, func_80030150 on both pairs and
- * func_801224C8; a nonzero (s16) result, or f0C at 0x96 or more, sets f08 to 3 and clears f0D, else f0C moves up by 1. Last the
+ * func_801224C8; a nonzero (s16) result sets f08 to 3 and clears f0D; then f0C at 0x96 or more does the same, else f0C
+ * moves up by 1. Last the
  * halfwords +0x90..+0x94 get the position (+0x92 less 0x10) and the byte +0x76 is cleared. */
 void func_80121D68(StgRec *arg0) {
     u32 flags;
@@ -5126,7 +5128,8 @@ extern u8 D_801321E8[];
 
 /* Runs on the byte +0xEC (the table index) of the record; the byte +0xEE holds contact masks. Case 2 by state: 0 plays func_80053A08(0, 0x17)
  * and clears f44, 1 waits for the mask 1 of +0xEE to clear and calls func_8001D648(0x140006), 2 plays func_80053A08(0, 0x16), 3 sets f09 0,
- * plays sound 0x17C, clears f44, calls func_801236A0 and sets state 0 (states 0 and 3 only with the mask 0x08000000 of D_80098A58 clear).
+ * plays sound 0x17C, clears f44, calls func_801236A0 and sets state 0 (states 0, 1 and 3 only with the mask 0x08000000
+ * of D_80098A58 clear; states 0 to 2 move the state up by 1).
  * Cases 5, 7 and 10 test the mask 2, 4 and 8 of +0xEE: when it is clear the state goes up by 1, else sound 0x17D plays once (guard +0xEF)
  * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls func_801236A0, sets state 0
  * (case 10 then calls func_8001D648(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on D_801321E8
