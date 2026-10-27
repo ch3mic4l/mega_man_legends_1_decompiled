@@ -692,3 +692,11 @@ The grep for the same pattern (two consecutive stores to one lvalue, the second 
 - **func_800177CC** (main, 20 B): best 30-min figure score 10 (about 1 line; the loop-tail `addiu` placement), 326k iterations; not matched.
 - **func_8001782C** (main, 52 B): best score 55 (register allocation only; 7 lines before), 273k iterations; not matched.
 - Not run (orchestrator: no new permuter runs): func_8011661C, func_80106898, func_8010405C, the D7 group A rows (st09 func_8010BED8 and 5 siblings).
+
+## m7-farmhits21 r1: farm permuter on the D7 group A rows (30 min each, plain form, 4 jobs together)
+
+Plain forms (the `sub` pointer inlined) measured first with `tools/diff.py --nonmatching`: 2 differing lines for func_8011661C, func_80106898, func_8010405C; 4 lines, 264 vs 268 B for st09 func_8010BED8. (`diff.py` without `--nonmatching` says MATCH there: it compares the INCLUDE_ASM build.) One `tools/permute_farm.py FUNC --unit U --time 30m` each (jobs qkjqly2d, qkjqmmh1, qkjqkp9p, qkjqkolw; 8 cores each). No score 0 on any row; all four stay FUNCTIONAL, C unchanged.
+
+- **func_8011661C** (st09, 140k iterations), **func_80106898** (st0e, 210k), **func_8010405C** (st13, 306k): best permuter score 10 each, the same form: a new pointer local `s16 *p = (s16 *)((u8 *)arg0 + 0xD6)` read twice. Applied to func_80106898: `tools/diff.py --nonmatching` says 2 differing lines (score 10); the register shape is right and only the load offset differs (`lh v0,0(a1)` against the expected `lh v0,0xA(a1)`): the target keeps the +0xCC sub-record pointer in `a1`, used once after the call, which is the D7 device itself. No plain form reaches it.
+- **func_8010BED8** (st09, 299k iterations): best score 10, but the form adds two locals (`s16 *new_var2 = &arg0->f382` and a `StgRec *new_var = arg0` copy only to shape `padCB[0]++`): a pad local and a pointer kept for scheduling, devices under lane-rules. Not applied or measured with `diff.py`. The 5 siblings were not run (same shape; no hit on the representative).
+- Verdict: group A at 2 and 4 lines does not close with a plain form; the rows stay D7 devices (FUNCTIONAL, keeping the device C).
