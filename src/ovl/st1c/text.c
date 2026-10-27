@@ -1397,7 +1397,6 @@ void func_80102F50(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-void func_80032488(void *rec);
 /* Four-state cutscene step of a stage object: 0 holds the camera 0x92 above it and clears bit 1 of the player flags;
  * 1 waits for func_8003A13C, posts the object (func_80063BC8) and calls func_800322A8 with 8; 2 waits for
  * D_800987B0[0] to clear, restores the camera and sets the player bit again; 3 waits again, clears bit 6 of
