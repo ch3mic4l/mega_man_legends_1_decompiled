@@ -85,6 +85,14 @@ s32 func_800D8E8C(StgRec *);
 
 s32 func_800D8D28(void);
 
+/* When func_800D8D28() is nonzero (low byte): func_8001A050(0x135, &pos) and func_80031930(rec).
+ * Otherwise sets fB4 = 0x02808080, then when fC4 & 0x0C000000 fB4 = 0x02E0E0E0 and byte +0x44C
+ * of the player work |= 3, else when func_800D8E8C(rec) is nonzero that byte |= 1; then on the
+ * halfword at player +0x55A: 0 does the same func_8001A050/func_80031930 pair, else it counts
+ * down unless 0x7FFF, builds the matrix at +0x8C (RotMatrixYXZ of func_80039B80() and the
+ * player's rot.y, ScaleMatrix by D_800D908C[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
+ * = (5 * result) >> 1 per axis, sets fix and pos from the player's f3C8 position plus
+ * f44/f46/f48 << 10, copies them to fix2/pos2 and calls func_800D8D74(rec). */
 void func_800D8A88(StgRec *arg0) {
     MATRIX *mtx;
     u8 *sub;
@@ -177,6 +185,9 @@ typedef struct {
 } StgSubWords;
 STATIC_ASSERT(sizeof(StgSubWords) == 0xCC, stgsubwords_size);
 
+/* pos = (fix + (f44/f46/f48 << 10)) >> 16 per axis; calls func_800341BC with it and
+ * D_800D90AC[f0F] twice (output block +0xC4 with 0x02000001, then +0xBC with 0x28000001 and
+ * 0x4000); then zeroes the four words at +0xBC..+0xC8. */
 void func_800D8D74(StgRec *arg0) {
     StgPos pos;
     StgMove *mv = (StgMove *)arg0;
