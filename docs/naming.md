@@ -1936,3 +1936,9 @@ scratchpad 0x180), `out` (the vectors at scratchpad 0x120), `root`, `pass`.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x800358F0` | same | func | kept: picks the nearest usable record of the near-object table (D_800A2F48) and hands its id to func_80036294 behind a 0x18-frame countdown; what the objects are is not known |
+`func_8004E304` became MATCHING (the head's four reads through one scratchpad base pointer `sp`, which gives the asm's order). Its parameter
+`arg1` became `type` (the part type the box-test table passes; not read) and the result local `sides`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x8004E304` | same | func | kept: the box test in D_8008AA24's slots 0 and 1 (point in box, then which side of the two interpolated edges); which collision shapes the slots stand for is not attested |

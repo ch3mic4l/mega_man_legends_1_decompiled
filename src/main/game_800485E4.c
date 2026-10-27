@@ -2252,12 +2252,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004BDC8);
 /* Clips the box box[0..1] (x range), box[2..3] (y range) after moving it by the scratchpad offsets (0x126, 0x124, 0x12A, 0x128, subtracted in
  * place) against the point (scratchpad halfwords 0xC0, 0xC4): 0 when the point is outside, else 1 + 2 * (the point is right of the box's left
  * edge's line at its height) + (the same for the right edge), the two edge x positions found by interpolating over the point's height; the
- * four coordinates also go to the scratchpad (0xF0, 0xF8, 0xF4, 0xFC). */
-s32 func_8004E304(s16 *box, s32 arg1) {
+ * four coordinates also go to the scratchpad (0xF0, 0xF8, 0xF4, 0xFC). `type` (the part's type, D_8008AA24's argument) is not read. */
+s32 func_8004E304(s16 *box, s32 type) {
     s32 x0, x1, y0, y1;
     s16 px, py;
-    s32 r;
-    s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
+    s32 sides;
+    s16 *sp = MEMMAP_PTR(SCRATCHPAD(0)); /* the head reads through one base, as the asm schedules them */
 
     x0 = box[0] -= sp[0x126 / 2];
     x1 = box[1] -= sp[0x124 / 2];
@@ -2271,11 +2271,11 @@ s32 func_8004E304(s16 *box, s32 arg1) {
             sp[0xF8 / 2] = x1;
             sp[0xF4 / 2] = y0;
             sp[0xFC / 2] = y1;
-            r = (px < x0 + ((py - y0) * (x1 - x0)) / (y1 - y0)) * 2;
+            sides = (px < x0 + ((py - y0) * (x1 - x0)) / (y1 - y0)) * 2;
             if (px < x0 + ((y1 - py) * (x1 - x0)) / (y1 - y0)) {
-                r |= 1;
+                sides |= 1;
             }
-            return r + 1;
+            return sides + 1;
         }
     }
     return 0;
