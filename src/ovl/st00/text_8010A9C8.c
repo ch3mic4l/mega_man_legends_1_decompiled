@@ -1644,9 +1644,9 @@ void func_8010DAE0(StgRec *a) {
 }
 
 extern u32 D_8011C630[], D_8011C684[];
-/* Init step of a stage object (run while f08 is 0): sets bit 1 (mask 0x2) of f00, resets the animation (fAC = 0), sets the three scale halfwords to
- * 0x200, points the trigger cursors D_80122488 / D_8012248C at the lists D_8011C630 / D_8011C684, clears f78 and advances f08.
- * Caller is not visible in C (handler table). */
+/* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), sets fAC = 0 and calls func_800322A8(obj, 0, 0),
+ * sets the three scale halfwords to 0x200 and f15E to 0x2108, points D_80122488 / D_8012248C at D_8011C630 / D_8011C684, clears f78 and
+ * advances f08. */
 void func_8010DBF0(StgRec *obj) {
     s16 *scale = (s16 *)((u8 *)obj + 0x158); /* PS1-layout: halfwords +0x158, +0x15A, +0x15C scale */
 
@@ -1983,9 +1983,8 @@ void func_8010E818(StgRec *a) {
 }
 
 extern u32 D_8011C798[], D_8011C7B0[];
-/* Init step of a stage object (run while f08 is 0): sets bit 1 (mask 0x2) of f00, clears f78, sets the scale words, resets the animation to 0,
- * points the trigger cursors D_801224A0 / D_801224A4 at the lists D_8011C798 / D_8011C7B0 and advances f08.
- * Caller is not visible in C (handler table). */
+/* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at
+ * +0x15C = 0x42100200, calls func_800322A8(obj, 0, 0), points D_801224A0 / D_801224A4 at D_8011C798 / D_8011C7B0 and advances f08. */
 void func_8010E928(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);
@@ -2190,8 +2189,8 @@ void func_8010F074(ObjHdr *h) {
     func_8010ECF0((StgRec *)h);
 }
 
-/* Init step of a stage object (run while f08 is 0): sets bit 1 (mask 0x2) of f00, clears f78, sets the scale words, sets a few bytes in the
- * padding area, resets the animation to 0 and advances f08. Run by func_8010F314. */
+/* Init step of a stage object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(obj, 0), clears f78, sets f158 = 0x02000200 and the word at
+ * +0x15C = 0x42100200, stores -1 at +0x10B and +0x107, 0 at +0x103 and 0xD at +0x128, calls func_800322A8(obj, 0, 0) and advances f08. */
 void func_8010F0B4(StgRec *obj) {
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, 0);

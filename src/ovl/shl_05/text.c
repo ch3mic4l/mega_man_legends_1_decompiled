@@ -191,9 +191,9 @@ void func_800D8B90(StgRec *arg0) {
     *((u8 *)arg0 + 0x97) = D_800D95BC[arg0->f09 * 2 + 1]; /* PS1-layout */
 }
 
-/* Sets up a sprite effect: sets the packed words f88 and f8C, copies the high halves of the fixed-point x/y/z (+0x1C) into the position
- * and the copy at +0x90, sets bytes +0x96/+0x97 to 0xD8 and f98 to 0x20, allocates a pool record (func_80031618) and initialises it with
- * func_800D9450. Then clears f00 and releases the record (func_80031930). */
+/* Sets up a sprite effect: sets the packed words f88 and f8C, copies the high halves of the fixed-point x/y/z (+0x1C) into pos and the copy
+ * at +0x90, sets bytes +0x96/+0x97 to 0xD8 and f98 to 0x20, then allocates a pool record (func_80031618) and, if one is returned,
+ * initialises it with func_800D9450(rec, new). Then clears f00 and releases rec (func_80031930). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d81a1e0de is the equivalence proof (no functest). */
 void func_800D8D60(StgRec *rec) {

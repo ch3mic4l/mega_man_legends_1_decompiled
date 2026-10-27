@@ -422,9 +422,10 @@ s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
 
-/* Scripted walk driven by scene flag 0x609. State 0/1 wait for the flag (func_8001DA58) and clear it (func_8001DCD0), then set fAC = 2 and
- * sub.f4 = 0x5A. State 2 turns toward D_801170A4 (func_80031BEC, step 0x50), moves 0x140 (func_8002FEA4, func_8004B414) and, once the squared
- * x/z distance to it is under 0x800, sets scene flag 0x607 (func_8001DA8C) and advances the state. Plays sound 0x10B while fA6 == 1. */
+/* Scripted walk on scene flag 0x609. State 0 advances to 1; state 1 waits for the flag (func_8001DA58), clears it (func_8001DCD0), sets fAC
+ * = 2, advances the state and sets sub.f4 = 0x5A. State 2 adds the step from func_80031BEC(own pos, D_801170A4, f56, 0x50) to f56, moves by
+ * 0x140 (func_8002FEA4), calls func_8004B414 and, once the squared x/z distance to D_801170A4 is under 0x800, sets scene flag 0x607
+ * (func_8001DA8C) and advances the state; it also plays sound 0x10B when fA6 is 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AB8C(StgRec *rec) {

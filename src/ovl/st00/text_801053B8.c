@@ -633,9 +633,10 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
-/* Init step of a placed object: sets flag 2 in f00, starts animation 0 (func_800322A8) and loads from the row D_8011BF60[f03] its start
- * position (x, y, z as 16.16 words at +0x1C, converted into pos by func_80030150), f44, yaw (f56), the spin f1D8, f1DA = y and the bobbing
- * wave (period, a step of 0x1000 / period, amplitude). Sets the scale to 0x200 and the colour to 0x4210, then advances f08 to the next step. */
+/* Init step of a placed object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(rec, 0), sets fAC = 0 and calls func_800322A8(rec, 0, 0).
+ * From the row D_8011BF60[f03] it loads x, y, z as 16.16 words into f1C/f20/f24 (converted into pos by func_80030150), f44, f56, f1D8, f1DA
+ * (the row's y) and the halfwords at +0x1E2 (period), +0x1E4 (0x1000 / period) and +0x1E6; +0x1E0 is cleared. Sets the three scale
+ * halfwords to 0x200, the halfword at +0x15E to 0x4210, and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010606C(StgRec *rec) {

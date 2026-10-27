@@ -250,7 +250,7 @@ void func_80103D8C(StgRec *arg0) {
     }
 }
 
-/* Starts the record's animation and sets its scale words: f158 = 0x200/0x200, f15C = 0x200 with f15E = 0x4210. */
+/* Registers the record (func_8002F9C4), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200 and advances f08. */
 void func_80103F08(StgRec *arg0) {
     /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a three-parameter type);
      * the PC build makes the compatible two-argument call through the hook. */

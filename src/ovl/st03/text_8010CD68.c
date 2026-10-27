@@ -457,7 +457,7 @@ void func_8010D3C4(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* First-call set-up of a handler: when the state byte (+0x0A) is 0 it becomes 1 and the byte at +0xAC is cleared. Nothing happens otherwise. */
+/* When the state byte (+0x0A) is 0 it becomes 1 and the byte at +0xAC is cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C compiles to the asm's seven instructions (`lbu`, `nop`, `bnez` with `addiu v0,v0,1` in its delay slot, the two `sb`, `jr`) plus the `nop` of the `jr` delay
  * slot, which the original shares with func_8010D400: the asm's first word (D400) is that `nop`, so the original function is 28 bytes and the next symbol starts on the delay

@@ -67,10 +67,10 @@ void func_800D8840(StgRec *arg0) {
     func_8001A050(0x136, &arg0->pos);
 }
 
-/* Per-frame step: raises the byte at +0xBD by 8, up to 0x40. When func_800D8A6C returns nonzero (low byte) it plays sound 0x137 at the
- * position and releases the record (func_80031930). Otherwise it stores a nonzero func_800D9010 result in the byte +0xBD
- * (sub[1] of +0xBC), stores 0x02808080 in fB4 when func_800D91FC is nonzero, and tests the halfword at PL_WORK+0x562: when it is 0 it
- * plays sound 0x137 and releases the record; else it counts it down (unless it is 0x7FFF) and calls func_800D8AB8 and func_800D8D08. */
+/* Per-frame step: sets the byte at +0xBD to n + 8 when n < 0x40, else to 0x40. When func_800D8A6C returns nonzero (low byte) it plays sound
+ * 0x137 at pos and releases the record (func_80031930). Otherwise it replaces the byte +0xBD with a nonzero func_800D9010 result, stores
+ * 0x02808080 in fB4 when func_800D91FC is nonzero, and tests the halfword at PL_WORK+0x562: when it is 0 it plays sound 0x137 and releases
+ * the record; else it decrements it (unless it is 0x7FFF) and calls func_800D8AB8 and func_800D8D08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 16 B shorter and 19 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8988(StgRec *rec) {
