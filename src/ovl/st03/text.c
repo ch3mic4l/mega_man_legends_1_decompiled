@@ -1871,7 +1871,7 @@ extern StgEnt8 D_80116578[];
 extern u32 D_8011536C;
 
 /* D_8011536C = 0. With e = D_80116578[(s8)arg0]: for i in 0..e->f0 - 1, p = the byte record at e->f4 + i * 20 (PS1 address), idx = *p; func_8001EAE8(p);
- * D_8011CB30[idx] = D_800C4C6C[idx]; bit 5 of byte 6 of that record is cleared; D_8011536C |= 0x80000000 >> idx. */
+ * D_8011CB30[idx] = D_800C4C6C[idx]; mask 0x20 of byte 6 of that record is cleared; D_8011536C |= 0x80000000 >> idx. */
 void func_80103AB0(s32 arg0) {
     StgEnt8 *e = &D_80116578[(s8)arg0];
     s16 i; /* asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
@@ -2192,7 +2192,7 @@ void func_80104364(StgRec *arg0) {
 
 /* Title-flow step: c = the control record, pl = the player record. Sub 0: func_80053A08(0, 0x70); c->obj f0D = 1, f0E = 8; pl saved pos (-0xB12, -1, -0x5289), saved fix
  * (0xF4EE0000, 0xFFFF0000, 0xAD770000), saved rot.x 0, fBD |= 0x10, saved rot.y = func_80031198(saved pos, obj pos), rot.z 0; func_8001E6C0(0, 0, 0); six constant words at
- * D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778; pl->f00 bit 1 cleared; sub++. Sub 1, once D_80098A58 has no 0x08000000: pl->f00 |= 2, obj f0D = 1,
+ * D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778; pl->f00 mask 0x02 cleared; sub++. Sub 1, once D_80098A58 has no 0x08000000: pl->f00 |= 2, obj f0D = 1,
  * f0E = 2, f44 = 0x320, D_800A395C = 1, func_80039820(), sub++. Sub 2: when obj f56 is 0x800: fBD |= 0x10, rot.y = func_80031198(pl pos, obj pos), and f56 = 0xC00 once obj pos.z
  * is -0x3B23 or more; else when obj pos.x is 0x12D or more, func_80031824(obj). When the object's f00 byte is 0: sub = 0, state++. After the switch, when func_8001DE84() is
  * non-zero and state is 1: D_8011CA90 = 1, func_80053AA4(0), sub = 0, state++. */

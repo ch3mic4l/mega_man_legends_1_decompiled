@@ -378,8 +378,8 @@ s32 func_8010C24C(u8 *);
 /* State machine on f08, then func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010BA38(rec), f08++. 1: f08++ once func_8010C24C(rec) returns non-zero.
  * 2: turns f56 toward the player's position (func_80031BEC on the vectors at +0x14 of the record and of the player, with f56 and f64; f56 is advanced
  * by the result, & 0xFFF); when that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
- * 3: when bit 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears bit 0x40 of the player's fBD,
- * sets bit 1 of the player's f00 and goes back to f08 = 1. */
+ * 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears mask 0x40 of the player's fBD,
+ * sets mask 0x02 of the player's f00 and goes back to f08 = 1. */
 void func_8010BF4C(StgRec *arg0, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0;
@@ -424,7 +424,7 @@ void func_8010BF4C(StgRec *arg0, s32 arg1) {
 }
 
 /* Sets three halfwords of the StgSub view at +0x348 (+0x18 = 0, +0x1A = v, +0x1C = 0). v starts as f362. With arg1 == 0 it becomes
- * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = arg1 >> 12: bit 0 of t sets v = 0x10, then bit 1 of t negates v. */
+ * (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise, with t = arg1 >> 12: mask 0x01 of t sets v = 0x10, then mask 0x02 of t negates v. */
 void func_8010C0B4(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
@@ -685,8 +685,8 @@ extern u32 D_801170EC[];
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* Per-frame update like func_8010A788, with the handler table D_801170EC and the final call func_80051B68(rec, 3, -1, 0): fAD = fAC; pos2/fix2/rot2 = pos/fix/rot;
- * f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_801170EC holds at f09. When bit 0 of the StgSub flags at +0x348 is set, f09 and state are
- * cleared and the bit is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 bit 1 set:
+ * f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_801170EC holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and state are
+ * cleared and the bit is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set:
  * func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8010C7E8(StgRec *arg0) {
     u8 temp_a1;
@@ -776,7 +776,7 @@ void func_8010C974(StgRec *r) {
     }
 }
 
-/* State machine on state, the same as func_8010A914. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has bit 0x200000 set, fAC = 8 and state++
+/* State machine on state, the same as func_8010A914. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++
  * (it returns either way). 2: when fA7 is negative, state goes back to 1 and fAC = 0. */
 void func_8010CAB8(StgRec *r) {
     u8 st;
@@ -847,7 +847,7 @@ void func_8010CB4C(ObjHdr *arg0) {
 
 void func_8010CD68(u8 *);
 /* Per-frame update like func_8010AEEC with func_8010CD68(rec) as the step: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C,
- * calls func_8010CD68(rec), with f00 bit 1 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++, afterwards func_80032488(rec). */
+ * calls func_8010CD68(rec), with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++, afterwards func_80032488(rec). */
 void func_8010CC94(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
 

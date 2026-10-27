@@ -258,9 +258,9 @@ void func_8010E300(StgRec *arg0);
 s32 func_8010E3A8(StgRec *);
 
 /* State machine on f09; func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010E300(rec), f09++. 1: f09++ once func_8010E3A8(rec) returns non-zero.
- * 2: when func_8003A13C() == 0: func_80063BC8 on the vector at +0x14 with (5, 0, f0C), f09++. 3: when bit 0x08000000 of D_80098A58 is clear:
+ * 2: when func_8003A13C() == 0: func_80063BC8 on the vector at +0x14 with (5, 0, f0C), f09++. 3: when mask 0x08000000 of D_80098A58 is clear:
  * Camera_move_end_scene_restore(), f09++. 4: when func_8003A13C() == 0: if the low byte of D_80098A58 is 0, f09++, D_800989F8.state = 0 and func_8001DCD0(0x1FF);
- * otherwise the player's fBD loses bit 0x40 and f09 = 0; either way the player's f00 |= 2. */
+ * otherwise the player's fBD loses mask 0x40 and f09 = 0; either way the player's f00 |= 2. */
 void func_8010E198(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

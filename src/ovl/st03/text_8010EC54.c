@@ -567,8 +567,8 @@ void func_8010F474(StgRec *arg0) {
     }
 }
 
-/* Sets f66 = v. v starts as f66. With arg1 == 0 it becomes (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise bits 0x500 of arg1 set v = 0x10,
- * then bits 0xA00 negate v. */
+/* Sets f66 = v. v starts as f66. With arg1 == 0 it becomes (((rand() * scratchpad halfword at +0x2) & 0xF) - 8) * 4; otherwise mask 0x500 of arg1 set v = 0x10,
+ * then mask 0xA00 negate v. */
 void func_8010F6B8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
     s32 var_v1;
@@ -589,7 +589,7 @@ void func_8010F6B8(StgRec *arg0, u32 arg1) {
 }
 
 extern s32 D_8011CAF8[4];
-/* When D_800B5334 equals this record's PS1 address (sel): clears bit 1 of the player's f00, sets bit 0x40 of its fBD, D_800B5334 = 0, fills D_8011CAF8 with the
+/* When D_800B5334 equals this record's PS1 address (sel): clears mask 0x02 of the player's f00, sets mask 0x40 of its fBD, D_800B5334 = 0, fills D_8011CAF8 with the
  * halfwords at +0x180, +0x182 (minus 0x20) and +0x184 of the record, calls Camera_move_start_scene_hold(D_8011CAF8, 0x100, func_80031198(player pos, sel pos) + 0x800, D_800A396C)
  * and returns 1; otherwise returns 0. */
 s32 func_8010F734(StgRec *arg0) {
@@ -611,7 +611,7 @@ s32 func_8010F734(StgRec *arg0) {
     return 0;
 }
 
-/* h = func_80048E6C(rec). When bit 0x1000 of arg1 is clear: f46 += 4 and pos.y += f46; if pos.y is then above h it snaps to h and f46 = 0. When the bit is set: pos.y = h and f46 = 0.
+/* h = func_80048E6C(rec). When mask 0x1000 of arg1 is clear: f46 += 4 and pos.y += f46; if pos.y is then above h it snaps to h and f46 = 0. When the bit is set: pos.y = h and f46 = 0.
  * Always f20 = pos.y << 16. */
 void func_8010F7EC(StgRec *arg0, u32 arg1) {
     s32 h = func_80048E6C((u8 *)arg0);
@@ -659,7 +659,7 @@ extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own sy
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 without effect when the word at +0x350 is 0x64 or more. Otherwise copies the vector at +0x180 to +0xC4 and D_800B51C4's vector to D_800B5274, and calls
- * func_80030418(rec, player, {2, 9, 4}, sp10); when bit 0x10 of its result is set, returns 1. Else: pos = pos2, a 16-byte block from +0x34 to +0x1C, and if fAC != 0:
+ * func_80030418(rec, player, {2, 9, 4}, sp10); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, a 16-byte block from +0x34 to +0x1C, and if fAC != 0:
  * func_800322A8(rec, 0, 0), f0B = 0; otherwise f0B++ and at 0x3D func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 func_8010F8E8(StgRec *r) {
     s32 sp10[4];
@@ -710,7 +710,7 @@ void func_8010FA58(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
 }
 
-/* Sets bit 1 of f00, f08++, then calls func_8010FA58(rec). */
+/* Sets mask 0x02 of f00, f08++, then calls func_8010FA58(rec). */
 void func_8010FAE4(StgRec *arg0) {
     arg0->f00 |= 2;
     arg0->f08++;
@@ -1084,7 +1084,7 @@ void func_801105B8(StgRec *arg0) {
 
 extern u32 D_80117260[];
 
-/* When Sce_flag_test(4) is non-zero, sets bit 1 of f00. Calls the handler D_80117260[f09], copies pos to +0xAC, and when bit 0 of the halfword at fBC is set clears f09,
+/* When Sce_flag_test(4) is non-zero, sets mask 0x02 of f00. Calls the handler D_80117260[f09], copies pos to +0xAC, and when mask 0x01 of the halfword at fBC is set clears f09,
  * the state/f0B halfword and that bit. */
 void func_801106B8(StgRec *arg0) {
     if (Sce_flag_test(4) != 0) {
@@ -1104,7 +1104,7 @@ void func_80110768(StgRec *arg0) { /* D_80117254 entry: called through StgFn */
 }
 
 /* State 0: state = 1, the halfword at +0xC0 = 0x1E, f44 = f46 = f48 = 0, falls into state 1. State 1: the halfword at +0xC0 is decremented; once it is negative,
- * bit 0 of the halfword at +0xBC is set. */
+ * mask 0x01 of the halfword at +0xBC is set. */
 void func_80110788(StgRec *arg0) {
     u16 *p = (u16 *)((u8 *)arg0 + 0xBC); /* PS1-layout: the halfword at +0xBC (flags) and the one at +0xC0 (the counter), p[2] */
     switch (arg0->state) {
@@ -1149,11 +1149,11 @@ typedef struct {
 } St03Cnt;
 PS1_LAYOUT(St03Cnt, 0xA);
 
-/* State 0: state = 1, the halfword at +0xC0 = 0x1E, f00 |= 2; when f0F has bit 0x40: f44 = 0, D_8011CB28 = 4, else f44 = 0x240, D_8011CB28 = 5; f4C = 0x16, f48 = 0,
+/* State 0: state = 1, the halfword at +0xC0 = 0x1E, f00 |= 2; when f0F has mask 0x40: f44 = 0, D_8011CB28 = 4, else f44 = 0x240, D_8011CB28 = 5; f4C = 0x16, f48 = 0,
  * the counter at +0xC4 = 1; falls into state 1.
- * State 1: t = entry [counter] of D_801172A4 (f0F bit 0x40) or D_80117274; D_8011CB18 = (t->x, 0, t->z); turn = func_80031BEC(pos, D_8011CB18, f56, 0x20), f48 = turn * 4,
+ * State 1: t = entry [counter] of D_801172A4 (f0F mask 0x40) or D_80117274; D_8011CB18 = (t->x, 0, t->z); turn = func_80031BEC(pos, D_8011CB18, f56, 0x20), f48 = turn * 4,
  * f58 = (turn << 19) >> 20, f56 = (f56 + turn) & 0xFFF, func_8002FEA4(rec, f44, 0, f48). When pos lies inside the rectangle of t (offset from t->x - w/2, t->z - h/2 below w and h):
- * if the counter equals D_8011CB28 the flag bit 0 at +0xBC is set and f44, f46, f48, f54, f58 = 0; the counter then increments. The x/z difference to the old target is
+ * if the counter equals D_8011CB28 the flag mask 0x01 at +0xBC is set and f44, f46, f48, f54, f58 = 0; the counter then increments. The x/z difference to the old target is
  * stored back into D_8011CB18; when its squared length is 0x4001 or more f44 grows by f4C up to 0x320, otherwise it shrinks by f4C down to 0x161.
  * After the switch, when the scratchpad halfword at +0x2 has its low two bits clear, up to 4 objects from func_80031618() are filled (byte 0 = 1, byte 2 = 0x83, byte 3 = 1,
  * halfwords 0x1C..0x20 = a point from func_8002FFC4(pos, fix, f56, three halfwords of D_801172CC at i * 8 + (halfword at +0xBE & 3) * 32)); the loop ends early when

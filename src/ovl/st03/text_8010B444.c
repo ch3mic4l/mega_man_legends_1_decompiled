@@ -419,7 +419,7 @@ typedef void StgFnV1(StgRec *, s32);
 extern u32 D_801170C4[];
 
 /* Per-frame update: copies 8 bytes from +0x14 to +0x2C, fix to fix2 (all four words) and 8 bytes from +0x54 to +0x5C, calls the handler that the table
- * D_801170C4 holds at f03 (second argument fix.w), and with f00 bit 1 set func_8002C8CC(rec, 0xC, 0x200, 0). */
+ * D_801170C4 holds at f03 (second argument fix.w), and with f00 mask 0x02 set func_8002C8CC(rec, 0xC, 0x200, 0). */
 void func_8010B96C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;

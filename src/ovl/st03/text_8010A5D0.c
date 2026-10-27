@@ -273,8 +273,8 @@ extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* Per-frame update of a stage record: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot (previous-frame copies); f15E = 0x4210; the halfword at +0x34A = rand();
- * then calls the handler that the table D_8011706C holds at f09. When bit 0 of the StgSub flags at +0x348 is set, f09 and state are cleared and the
- * bit is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 bit 1 set: func_8002C8CC(rec, 0x30, 0x200, 0).
+ * then calls the handler that the table D_8011706C holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and state are cleared and the
+ * bit is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0).
  * Ends with func_80051B68(rec, 1, -1, 0). */
 void func_8010A788(StgRec *arg0) {
     u8 temp_a1;
@@ -316,7 +316,7 @@ void func_8010A8F4(StgRec *arg0) {
     }
 }
 
-/* State machine on state. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has bit 0x200000 set, fAC = 8 and state++ (it returns either way).
+/* State machine on state. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++ (it returns either way).
  * 2: when fA7 is negative, state goes back to 1 and fAC = 0. */
 void func_8010A914(StgRec *r) {
     u8 st;
@@ -548,7 +548,7 @@ void func_8010ACFC(StgRec *r) {
 
 void func_8010AFC0(StgRec *);
 /* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls func_8010AFC0(rec), and with f00
- * bit 1 set func_8002C8CC(rec, 0x30, 0x200, 0). On the first pass (f09 == 0) it only does f09++, afterwards it calls func_80032488(rec). */
+ * mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0). On the first pass (f09 == 0) it only does f09++, afterwards it calls func_80032488(rec). */
 void func_8010AEEC(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
 
@@ -726,7 +726,7 @@ void func_8010B2CC(StgRec *arg0) {
 
 void func_8010B444(u8 *);
 /* Per-frame update like func_8010AEEC, but it calls func_8010B444(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
- * +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, with f00 bit 1 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++,
+ * +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++,
  * afterwards it calls func_80032488(rec). */
 void func_8010B370(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;

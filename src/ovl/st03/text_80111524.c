@@ -282,10 +282,10 @@ extern u8 D_80117380[];
 s32 func_800302E4(u8 *, u8 *);
 
 /* Switch on the byte at +0xEC (sub[0x20] of the sub-record at +0xCC); the other sub bytes are +0xED (sub[0x21]), +0xEE (sub[0x22], flag bits) and +0xEF (sub[0x23]).
- * Case 2: state 0, once D_80098A58 has no 0x08000000: func_80053A08(0, 0x17), f44 = 0, state++. State 1, when bit 0 of the +0xEE byte is clear and the D_80098A58 bit is clear:
+ * Case 2: state 0, once D_80098A58 has no 0x08000000: func_80053A08(0, 0x17), f44 = 0, state++. State 1, when mask 0x01 of the +0xEE byte is clear and the D_80098A58 bit is clear:
  * state = 2, func_8001D648(0x140006). State 2: func_80053A08(0, 0x16), state++. State 3, once the D_80098A58 bit is clear: f09 = 0, func_8001A050(0x17C, pos), f44 = 0,
  * func_801111A4(rec), state = 0.
- * Cases 5, 7 and 10 test bit 1, 2 and 3 of the +0xEE byte (masks 2, 4, 8): clear -> state++; set -> func_8001A050(0x17D, pos) once (the +0xEF byte becomes 1) and f44 = 0.
+ * Cases 5, 7 and 10 test masks 0x02, 0x04 and 0x08 of the +0xEE byte: clear -> state++; set -> func_8001A050(0x17D, pos) once (the +0xEF byte becomes 1) and f44 = 0.
  * When state is then non-zero: f09 = 0, func_8001A050(0x17C, pos) if f44 is 0, the +0xEF byte = 0, func_801111A4(rec), state = 0; case 10 also calls func_8001D648(0x140009).
  * Case 12: state 0: func_8001A050(0x17D, pos) once, then once the D_80098A58 bit is clear state++, func_80053A08(0, 0x18), the words at +0xDC and +0xE0 = func_800302E4 of two
  * entries of D_80117380 (index byte +0xEC, 8 bytes each, the second 0x10 further), f44 = 0. State 1: once the bit is clear f09 = 4, func_8001A050(0x17B, pos), state++.
@@ -508,8 +508,8 @@ void func_80111ABC(StgRec *arg0) {
 extern u32 D_80117378[];
 
 /* Per-frame update: copies the 8 bytes at +0x14 to +0x2C, fix to fix2, f28 to f40 and the 8 bytes at +0x54 to +0x5C, calls the handler D_80117378[f08] with the record,
- * then RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, copies the 8 bytes at +0x14 to +0xAC; when bit 0 of f00 is set calls
- * func_80051B68(rec, 1, -1, 0x20000008), when bit 1 is set func_8002C8CC(rec, 0x104, 0x200, 1). */
+ * then RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of f00 is set calls
+ * func_80051B68(rec, 1, -1, 0x20000008), when mask 0x02 is set func_8002C8CC(rec, 0x104, 0x200, 1). */
 void func_80111B64(StgFx *arg0) {
     VECTOR scale;
     MATRIX *temp_s0;
@@ -718,7 +718,7 @@ void func_80112098(StgRec *obj) {
 
 extern u32 D_80117420[];
 
-/* Calls the handler D_80117420[f09] with the record, copies the 8 bytes at +0x14 to +0xAC; when bit 0 of the halfword at fBC is set, f09 = 0, the state halfword = 0 and that bit is cleared. */
+/* Calls the handler D_80117420[f09] with the record, copies the 8 bytes at +0x14 to +0xAC; when mask 0x01 of the halfword at fBC is set, f09 = 0, the state halfword = 0 and that bit is cleared. */
 void func_80112190(StgRec *arg0) {
     PS1_FN(StgFn, D_80117420[arg0->f09])(arg0);
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
@@ -904,7 +904,7 @@ void func_801128FC(StgRec *r) {
 s32 func_8001E83C(s32, s32, s32, s32);
 extern u32 D_80117448[];
 
-/* When fE8 is non-zero: with bit 0x20000000, f0C = 1, f09 = 2, f66 = func_8001E83C(0, 0, fF0, fF4); with bit 0x02000000, f09 = 2; with bit 0x08000000 and any of the
+/* When fE8 is non-zero: with mask 0x20000000, f0C = 1, f09 = 2, f66 = func_8001E83C(0, 0, fF0, fF4); with mask 0x02000000, f09 = 2; with mask 0x08000000 and any of the
  * low 24 bits, f09 = 2. Then calls the handler D_80117448[f09], func_800341BC(pos, 0x20, 0, 0x8000, f01, rec + 0xE8, 0x04080000, 0x800000, 0) and clears the word at +0xE8. */
 void func_801129E8(StgRec *arg0) {
     u8 *sub;
@@ -940,7 +940,7 @@ extern u32 D_80117454[];
 
 /* Per-frame update: pos, fix and rot are copied to pos2, fix2, rot2, the handler D_80117454[f08] is called, pos is copied to +0xAC. With scale = the halfword at +0xE6,
  * the matrix at +0x8C is set to the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and the VECTOR at +0xF8 to (scale, scale, scale); ScaleMatrix(+0x8C, +0xF8). A second
- * matrix of the same words is rotated with RotMatrix(rot) and multiplied into the first with MulMatrix. When bit 1 of f00 is set: func_8002CA10(rec + 0xAC, 0x30, 0x200, f56). */
+ * matrix of the same words is rotated with RotMatrix(rot) and multiplied into the first with MulMatrix. When mask 0x02 of f00 is set: func_8002CA10(rec + 0xAC, 0x30, 0x200, f56). */
 void func_80112B18(ObjHdr *obj) {
     StgRec *arg0 = (StgRec *)obj;
     /* PS1-layout: the words at 0x8C..0xA8 of the record hold a MATRIX (rotation words), the VECTOR scale at 0xF8 */

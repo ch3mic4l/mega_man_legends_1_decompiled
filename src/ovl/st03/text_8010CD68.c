@@ -247,7 +247,7 @@ extern u8 D_800C4C51;
 
 /* State machine on f08; func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010D020(rec), func_800322A8(rec, 1, 0), f09 = 0, state = 0x46, f08++.
  * 1: func_8002FEA4(rec, 0x50, 0, 0), func_8010D0B4(rec), state--; at 0: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB1), f09 = 0, f08++.
- * 2: when bit 0x08000000 of D_80098A58 is clear: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB2), f09 = 0, f08++.
+ * 2: when mask 0x08000000 of D_80098A58 is clear: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB2), f09 = 0, f08++.
  * 3 and 5: when that bit is clear: func_8001F158(), f08++. 4: when D_800C4C51 == 2: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB4), f09 = 0, f08++.
  * 6: the same with D_800C4C51 == 4 and sound 0xB6. 7: when the bit is clear: func_800322A8(rec, 1, 0), f09 = 0, state = 0x3C, f08++.
  * 8: turns f56 toward 0x834 (func_80031D5C with f56 and f64; f56 is advanced by the result, & 0xFFF), f08++ when that result is 0, and falls into 9.
@@ -595,7 +595,7 @@ void func_8010D5EC(StgRec *arg0) {
     }
 }
 
-/* State machine on state, the same as func_8010A914. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has bit 0x200000 set, fAC = 8 and state++
+/* State machine on state, the same as func_8010A914. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++
  * (it returns either way). 2: when fA7 is negative, state goes back to 1 and fAC = 0. */
 void func_8010D730(StgRec *r) {
     u8 st;
@@ -722,8 +722,8 @@ extern u32 D_8011714C[];
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* Per-frame update: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_8011714C holds at f09.
- * When bit 0 of the StgSub flags at +0x348 is set, f09 and state are cleared and the bit is dropped. Then, if fAC changed since the copy:
- * func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 bit 1 set: func_8002C8CC(rec, 0x30, 0x200, 0). Last: func_80051B68(rec, 3, -1, 0). */
+ * When mask 0x01 of the StgSub flags at +0x348 is set, f09 and state are cleared and the bit is dropped. Then, if fAC changed since the copy:
+ * func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). Last: func_80051B68(rec, 3, -1, 0). */
 void func_8010DAE8(StgRec *arg0) {
     u8 temp_a1;
 
@@ -767,7 +767,7 @@ void func_8010DC54(StgRec *arg0) {
 /* State machine on state. 0: state++, fAC = 1, f44 = 0x3C, f64 = 0x20, f354 = (-0xBBB, -1, 0x53B), falls into 1.
  * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
  * func_8001A008(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
- * func_8001DA8C(0x606). 2: when bit 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
+ * func_8001DA8C(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
 void func_8010DC74(StgRec *arg0) {
     s32 temp_v0;
     s32 temp_v0_2;
