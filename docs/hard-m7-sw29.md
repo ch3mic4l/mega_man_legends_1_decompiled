@@ -1,0 +1,27 @@
+# Hard log: swarm wave 29 functions that needed a scheduling device (m7-sw29int)
+Wave 29 (`sw29`, one function per commit) was integrated by `m7-sw29int1`. `tools/devicelint.py` flagged these functions: each had its
+honest form tried (no device) and did not match, so each went back to `INCLUDE_ASM`. The figure is the best honest form's `tools/diff.py` result;
+the device is what the swarm's version needed to match.
+| Function | Unit | Best honest figure | Device it needed |
+|---|---|---|---|
+| `func_80105DA0` | st12/text_80105994 | 50 lines differ, 440 vs 472 B | D4 zero halfword local |
+| `func_80110E1C` | st13/text_80110A10 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B | D4 zero halfword local |
+| `func_80107DCC` | st1b/text_801079C0 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B; plus D10 scheduler comment | D4 zero halfword local |
+| `func_80100E5C` | st17/text | constant inlined (author's measure): 12 lines differ, 172 vs 180 B | D4 constant 0x02000000 in a local, D9 s8 loop index (s32: 32 lines, 176 B) |
+| `func_8010B68C` | st17/text_80109334 | constant -8 inline: 2 lines differ (same size) | D4 constant -8 in a local; also a cursor view and an in-test increment |
+| `func_8012B948` | st05/text_8012B314 | pad removed: 4 lines differ (frame 8 B smaller) | D5 unused frame-pad local s32 pad[2] |
+| `func_80122268` | st1a/text_8011C870 | pad removed: 6 lines differ (frame 0x18 vs 0x40) | D5 unused frame-pad local s32 pad[10] |
+| `func_80122A24` | st1a/text_8011C870 | pad removed: 16 lines differ (frame 0x10 smaller) | D5 unused frame-pad local s32 pad[4] |
+| `func_80107060` | st00/text_80106B10 | address inlined at its use: 21 lines differ, 344 vs 352 B | D7 early-address pointer grp = obj + 0x308 formed before a call |
+| `func_80100ACC` | st17/text | address inlined at the call: 5 lines differ (store of f32E moves after the table load) | D7 early-address pointer sub = arg0 + 0x328 |
+| `func_8010720C` | st19/text | address inlined at its use: 20 lines differ, 424 vs 440 B | D7 early-address pointer sub = arg0 + 0x2E8 |
+| `func_8011C790` | st1a/text_80117BCC | address inlined at its use: 2 lines differ (lh 0x4dc(s1) instead of 0x9c(s1) through the saved pointer) | D7 early-address pointer tail = r + 0x440 |
+| `func_8010B77C` | st1d/text_8010A570 | address inlined at its use: 15 lines differ, 332 vs 340 B | D7 early-address pointer cntp = arg0 + 0x308 |
+| `func_80113788` | st1d/text_80113238 | address inlined at its use: 20 lines differ, 344 vs 352 B | D7 early-address pointer grp = arg0 + 0x308 |
+| `func_80100F88` | st02/text | 8 lines (score 190), plain f1C/f20/f24 field stores | raw word stores via an offset view to order stores |
+| `func_801091F0` | st0a/text_80108794 | 20 lines, 168 vs 164 B with p->fE read in place | a halfword read hoisted into a local to schedule ahead of the stores |
+| `func_80108040` | st0d/text_80104C9C | 32 lines with a plain entry pointer a[4] | the entry address re-read through a word view before each field, to keep the loads behind the stores |
+| `func_801006A8` | st16/text | 20 lines (score 1075) with the stores in plain address order | the constant 2 stored first, out of order, to hold it in a register |
+| `func_80107724` | st19/text | 28 lines, 360 vs 372 B with the sub348 pointer taken at its first use | the pointer taken before the first call, to land in a saved register |
+| `func_80111458` | st19/text_801106C4 | 11 lines, 12 B short with a plain rec->f10 read | the f10 read through a word view at +0x10 to keep it behind the D_800BC7D4 store |
+| `func_801254E8` | st1a/text_80124060 | 20 lines (score 895) with the packet words stored in index order | the packet words stored in a fixed non-index order (2,4,7,9,3,5,6,8) to match the schedule |
