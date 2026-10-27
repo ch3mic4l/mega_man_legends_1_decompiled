@@ -55,7 +55,6 @@ void func_8001F070(void);
 void func_8002EE90(s32 a, s32 b);
 
 void func_80100D00(StgRec *arg0) {
-    u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
     switch (arg0->f05) {
     case 0:
@@ -100,11 +99,10 @@ void func_80100D00(StgRec *arg0) {
         if (D_80098A72[0] == 0) {
             func_8001F1DC();
             D_800BC7F0 = PS1_A(D_801152B4);
-            step = arg0->f04 + 1;
             *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_801153F4); /* PS1-layout */
             arg0->f05 = 0;
             arg0->state = arg0->state & 1;
-            arg0->f04 = step;
+            arg0->f04++;
         }
         func_8001EC0C();
         func_8001F070();
