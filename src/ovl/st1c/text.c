@@ -1382,7 +1382,7 @@ extern u8 D_800B526D;
 
 void func_80102F50(StgRec *arg0) {
     StgRec *obj;
-    u8 var_v0;
+    u32 var_v0;
 
     obj = PS1_P(StgRec, D_800B5334);
     if (obj == arg0) {
