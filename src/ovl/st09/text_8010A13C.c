@@ -223,13 +223,14 @@ typedef void StgU8Fn(u8 *);
 
 void func_8010A574(StgRec *arg0, s32 arg1) {
     u8 *temp_s1;
-    u16 var_v0;
+    s32 var_v0;
 
     arg0->fAD = arg0->fAC;
     temp_s1 = (u8 *)arg0 + 0x308;
     arg0->f15E = 0x4210;
     if (arg0->f08 != 0) {
         if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) {
+            /* f308 is read in each arm: cached in a local the function differs (23 differing lines, 280 -> 272 B) */
             var_v0 = arg0->f308 | 1;
         } else {
             var_v0 = arg0->f308 & 0xFFFE;
@@ -2848,7 +2849,7 @@ void func_8010FBB8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
     StgTabLink *t;
-    u8 temp_a1;
+    u8 temp_a1; /* u8: widened to s32/u32 the function differs (2 differing lines) */
 
     arg0->fAD = arg0->fAC;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
@@ -2983,7 +2984,7 @@ extern s8 Game_stage;
 
 void func_80110018(StgRec *arg0) {
     u16 *fl = (u16 *)arg0->f4E0;
-    u16 fv;
+    s32 fv;
 
     if (func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0) {
         fl[0] |= 0x20;
