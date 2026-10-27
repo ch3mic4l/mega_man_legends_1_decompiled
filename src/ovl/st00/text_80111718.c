@@ -25,6 +25,7 @@
 #include "sndseq.h"
 #include "actorhelpers.h"
 #include "plwork.h"
+#include "cdqueue.h"
 #include "stgreq_ids.h"
 #include "stgmodel.h"
 #include "gamehelpers.h"
@@ -2486,7 +2487,61 @@ void func_801156C8(StgRec *obj, u8 *entry) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80115848);
+extern u32 D_8011CCC0[];
+extern u32 D_8011CCE0;
+
+/* Script step with five states in entry[8], run only while scene flag 0x608 is clear. State 0 sets the 0x40 bit of the player's flags and falls into
+ * state 1, which counts D_8011CCE0 up to 0x3D frames and then waits for func_801159F8 to accept the record. State 2 waits for D_80098A72 to clear,
+ * starts func_80053A08 and the 0x2FF hold; state 3 (once the 0x08000000 bit of D_80098A58 is clear) queues the CD request picked from the table
+ * D_8011CCC0 by the low byte of D_80098A58 + 1 (kept in player->f170), waits for the queue and holds again; state 4 clears the flag bit and scene flag 0x608. */
+void func_80115848(StgRec *rec, u8 *entry) {
+    PL_WORK *player;
+    s32 track;
+
+    if (func_8001DA58(0x608) == 0) {
+        player = (PL_WORK *)D_800B51B0;
+        switch ((s8)entry[8]) { /* PS1-layout */
+        case 0:
+            entry[8] = 1; /* PS1-layout */
+            player->fBD |= 0x40;
+            /* fall through */
+        case 1:
+            if (D_8011CCE0 >= 0x3D) {
+                if (func_801159F8(rec, entry) != 0) {
+                    entry[8] = 2; /* PS1-layout */
+                    func_80017C30(0xA);
+                }
+            } else {
+                D_8011CCE0 += 1;
+            }
+            break;
+        case 2:
+            if (D_80098A72 == 0) {
+                entry[8] = 3; /* PS1-layout */
+                func_80053A08(0, (s8)entry[1]); /* PS1-layout */
+                func_8002EE90(0x2FF, 5);
+            }
+            break;
+        case 3:
+            if (!(D_80098A58 & 0x08000000)) {
+                entry[8] = 4; /* PS1-layout */
+                track = D_80098A58 + 1;
+                Cd_enqueue_6(*(u32 *)((u8 *)D_8011CCC0 + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
+                Cd_wait_idle();
+                player->f170 = track;
+                func_8002EE90(0x2FF, 0xA);
+                func_80017C30(2);
+            }
+            break;
+        case 4:
+            if (D_80098A72 == 0) {
+                player->fBD &= 0xBF;
+                func_8001DA8C(0x608);
+            }
+            break;
+        }
+    }
+}
 
 /* Is the player's point (the record's position +0x38) inside the entry's box? The entry's signed offsets ox/oy from that point, then the extents w/h, each
  * difference taken as a 16-bit number and compared unsigned: 1 inside, 0 outside. Written as two nested ifs with `return 1`: cc1 turns the inner test into
@@ -2978,7 +3033,21 @@ void func_80116750(StgRec *obj) {
 }
 #undef W
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80116A08);
+/* Per-frame step of a stage object that counts down: writes its counter f0B into the three 8-bit fields at bits 3, 11 and
+ * 19 of the word f40 (the middle one with bit 25 set, 0x02000000), then decrements f0B and, when it reaches 0, sets the
+ * state f08 to 9. Argument: obj, the stage object record. No return value. What f40 drives is not known (the fields look like
+ * a colour fade), so the name stays func_. */
+void func_80116A08(StgRec *obj) {
+    u32 level = obj->f0B;
+    u32 low_field = level << 3;
+    u32 high_field = level << 0x13;
+    u32 mid_field = (level << 0xB) | 0x02000000;
+
+    obj->f40 = high_field | mid_field | low_field;
+    if (--obj->f0B == 0) {
+        obj->f08 = 9;
+    }
+}
 
 void func_80116A54(StgRec *obj) {
     obj->f08++;
@@ -3580,7 +3649,48 @@ void func_80117FF8(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118050);
+/* One frame of the 4-entry sprite table (4 bytes each, PS1-layout): two bytes and a halfword. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u16 f2;
+} StgFxFrame;
+extern StgFxFrame D_8011CE20[4];
+/* Places the effect at its parent's position offset by pos2 rotated about the parent's heading, then steps its 4-frame animation cycle.
+ * The same function as st02's func_80104D88 (identical asm: tools/families.py). */
+void func_80118050(StgRec *arg0) {
+    s32 mtx[8]; /* the MATRIX, built by word stores: matching (see func_80104FF8) */
+    SVECTOR in;
+    SVECTOR out;
+    StgMove *parent;
+    s32 ang;
+
+    parent = PS1_P(StgMove, ((StgFx *)arg0)->f28);
+    ang = *(u16 *)&parent->rot.y; /* read as a halfword (lhu) and narrowed again at the call */
+    in.vx = ((StgMove *)arg0)->pos2.x;
+    in.vy = ((StgMove *)arg0)->pos2.y;
+    mtx[0] = 0x1000;
+    in.vz = ((StgMove *)arg0)->pos2.z;
+    mtx[1] = 0;
+    mtx[2] = 0x1000;
+    mtx[3] = 0;
+    mtx[4] = 0x1000;
+    mtx[5] = 0;
+    mtx[6] = 0;
+    mtx[7] = 0;
+    RotMatrixY((s16)ang, (MATRIX *)mtx);
+    ApplyMatrixSV((MATRIX *)mtx, &in, &out);
+    ((StgFx *)arg0)->f1C = out.vx + (parent->fix.x >> 16);
+    ((StgFx *)arg0)->f1E = out.vy + (parent->fix.y >> 16);
+    ((StgFx *)arg0)->f20 = out.vz + (parent->fix.z >> 16);
+    ((StgFx *)arg0)->f26++;
+    if (((StgFx *)arg0)->f26 == 4) {
+        ((StgFx *)arg0)->f26 = 0;
+    }
+    ((StgFx *)arg0)->f22 = D_8011CE20[((StgFx *)arg0)->f26].f0;
+    ((StgFx *)arg0)->f23 = D_8011CE20[((StgFx *)arg0)->f26].f1;
+    ((StgFx *)arg0)->f24 = D_8011CE20[((StgFx *)arg0)->f26].f2;
+}
 
 void func_80118050(StgRec *);
 /* The same function as st02's func_80104EC8 (identical asm: tools/families.py). */

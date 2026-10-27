@@ -7,6 +7,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgcount.h"
 #include "stgqueue.h"
 #include "psyq/libc.h"
 #include "actoranim.h"
@@ -165,7 +166,7 @@ extern u16 D_800C0F96[];
 extern s8 D_800C1B10;
 extern s8 D_800C1B11;
 extern s8 D_800C1B61[];
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s8 D_800C1B91;
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -365,7 +366,7 @@ extern u32 D_8012BE98;
 extern u32 D_8012BEC8;
 extern u32 D_8012BECC;
 extern s8 Game_stage[];
-extern s16 D_80125A04[][4];
+extern StgCountEnt D_80125A04[];
 extern u8 D_80124F38[][16];
 extern u8 D_80124FE4[][16];
 extern u8 D_80125040[][16];

@@ -84,7 +84,7 @@ extern s32 D_800A396C;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s8 D_800B5320;
 extern u32 D_800B5334;
@@ -93,7 +93,7 @@ extern u32 D_800C1B1C;
 extern u32 D_800C1B24;
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s8 D_800C1B6B;
 extern u16 D_800C1B72[];
 extern s8 D_800C1B88;
@@ -528,5 +528,13 @@ extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern s16 D_80098A72;
 void func_80042314(u8 *);
+typedef struct {
+    u8 frame;
+    u8 time;
+} AnimStep;
+extern AnimStep D_80113D00[][29];
+extern u8 D_80113E40[];
+extern u8 D_80113E38[];
+extern u8 D_80113E24[][4];
 
 #endif

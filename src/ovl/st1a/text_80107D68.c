@@ -115,7 +115,88 @@ void func_80107D68(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010808C);
+/* A five-step handler of the stage record (state 0 starts, 1 and 3 slide the record by an offset that follows the countdown at +0x32C and snap it back to the saved position when the ground drops by more than 0x20, 2 waits, 4 slides by 0xE0 and then sets bit 0 and the table byte). State 2 ends by calling func_80109144. */
+void func_8010808C(StgRec *arg0) {
+    StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    s32 ground_y;
+    s32 dy;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x15;
+        s->f04 = 0xD;
+        s->f08 = 0;
+        func_8001A050(0xB1, &arg0->pos);
+    case 1:
+        s->f04 -= 1;
+        if ((s16)(u16)s->f04 < 0) {
+            arg0->state = 2;
+            if (s->f06 != 0) {
+                s->f04 = 0;
+            } else {
+                s->f04 = 0x10;
+            }
+        } else {
+            func_8002FEA4((u8 *)arg0, -0x70, 0, 0);
+            func_8004B414((u8 *)arg0);
+            ground_y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ground_y;
+            arg0->f20 = (u32)ground_y << 16;
+            dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                arg0->pos = ((StgMove *)arg0)->pos2;
+                *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
+            }
+            break;
+        }
+    case 2:
+        s->f04 -= 1;
+        if ((s16)(u16)s->f04 <= 0) {
+            arg0->state = 3;
+            arg0->fAC += 1;
+            s->f04 = 0xB;
+            func_80109144(arg0);
+        }
+        break;
+    case 3:
+        s->f04 -= 1;
+        if ((s16)(u16)s->f04 < 0) {
+            arg0->state = 4;
+            s->f04 = 6;
+        } else {
+            func_8002FEA4((u8 *)arg0, -(s16)s->f04 * 0x20, 0, 0);
+            func_8004B414((u8 *)arg0);
+            ground_y = func_80048E6C((u8 *)arg0);
+            arg0->pos.y = ground_y;
+            arg0->f20 = (u32)ground_y << 16;
+            dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+            if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+                arg0->pos = ((StgMove *)arg0)->pos2;
+                *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
+            }
+            break;
+        }
+    case 4:
+        s->f04 -= 1;
+        if ((s16)(u16)s->f04 < 0) {
+            s->f34 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[s->f06 * 16 + 0xC];
+            *(u16 *)(u8 *)s |= 1;
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, 0xE0, 0, 0);
+        func_8004B414((u8 *)arg0);
+        ground_y = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = ground_y;
+        arg0->f20 = (u32)ground_y << 16;
+        dy = arg0->pos.y - ((StgMove *)arg0)->pos2.y;
+        if (dy >= 0 ? dy >= 0x21 : ((StgMove *)arg0)->pos2.y - arg0->pos.y >= 0x21) {
+            arg0->pos = ((StgMove *)arg0)->pos2;
+            *(StgPos32 *)((u8 *)arg0 + 0x1C) = *(StgPos32 *)((u8 *)arg0 + 0x34); /* PS1-layout */
+        }
+        break;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st00_func_8010324C.c (pc_functest). A match attempt stays 17 differing lines short
@@ -266,7 +347,80 @@ void func_80108620(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80108720);
+/* A state handler of an actor slot of the first stage whose group sits at +0x328 (PS1-layout; the state byte +0xA, the group's +0x0 flags, +0x4 counter), the twin of func_8010388C with
+ * the step table D_80131604 (byte 0 the first counter, byte +0xB + 1 the delta). Phase 0 sets +0xAC = 7, +0x44 = -0x10 and the counter to the table's first byte, clears group flag 8 (and 4
+ * when +0x6E is not positive) and falls into phase 1, which goes to 2 when the counter is negative. Phase 2 counts it down, sets +0x46 = (table byte - counter) * 8 and moves the record by
+ * (+0x44 * 16, +0x46 * 16, 0) (func_8002FEA4); func_8004B414's result goes to the group's +0x48: 0 ends the step, bits 0xF00 clear +0x44, bit 0x1000 plays sound 0xDE and steps +0xB by 2:
+ * below 0xA the phase goes back to 1 (+0xAC + 1, +0x44 = -0x10, counter = the next table byte, group flag 8), else group flag 1 when +0x6E is not positive or phase 3 (+0xAC = 0x11,
+ * counter 0x12). Phase 3 counts down (group flags 9 when it goes negative) and turns +0x56 by func_80031BEC's angle toward the player. Reached on the play path with TRIANGLE held after
+ * UP (the st00-TRIANGLE variant). What the actor is stays unknown, so the name stays.
+ * The same function as st00's func_80103654 (identical asm: tools/families.py). */
+void func_80108720(StgRec *rec) {
+    u8 *grp = (u8 *)rec + 0x328; /* PS1-layout */
+    s32 step;
+    s32 hit;
+    s32 count;
+    u16 flags;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 7;
+        rec->f44 = -0x10;
+        *(s16 *)(grp + 4) = D_80131604[0]; /* PS1-layout */
+        flags = *(u16 *)grp;
+        *(s16 *)(grp + 8) = 0; /* PS1-layout */
+        *(u16 *)grp = flags & 0xFFF7;
+        if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+            *(u16 *)grp = flags & 0xFFF3;
+        }
+    case 1:
+        if (*(s16 *)(grp + 4) < 0) { /* PS1-layout */
+            rec->state = 2;
+        }
+    case 2:
+        count = *(u16 *)(grp + 4) - 1; /* PS1-layout */
+        *(s16 *)(grp + 4) = count; /* PS1-layout */
+        step = D_80131605[rec->f0B] - count;
+        rec->f46 = step * 8;
+        func_8002FEA4((u8 *)rec, rec->f44 * 16, rec->f46 * 16, 0);
+        hit = func_8004B414((u8 *)rec);
+        *(s32 *)(grp + 0x48) = hit; /* PS1-layout */
+        if (hit == 0) {
+            return;
+        }
+        if (hit & 0xF00) {
+            rec->f44 = 0;
+        }
+        if (*(s32 *)(grp + 0x48) & 0x1000) { /* PS1-layout */
+            func_8001A050(0xDE, &rec->pos);
+            rec->f0B += 2;
+            if (rec->f0B < 0xA) {
+                rec->state = 1;
+                rec->f44 = -0x10;
+                rec->fAC += 1;
+                *(s16 *)(grp + 4) = D_80131604[rec->f0B]; /* PS1-layout */
+                *(u16 *)grp |= 8;
+            } else if (*(s16 *)((u8 *)rec + 0x6E) <= 0) { /* PS1-layout */
+                *(u16 *)grp |= 1;
+            } else {
+                rec->state = 3;
+                rec->fAC = 0x11;
+                *(s16 *)(grp + 4) = 0x12; /* PS1-layout */
+            }
+        }
+        break;
+    case 3:
+        *(u16 *)(grp + 4) -= 1; /* PS1-layout */
+        if ((s16)*(u16 *)(grp + 4) < 0) { /* PS1-layout */
+            *(u16 *)grp |= 9;
+            return;
+        }
+        *(s16 *)(grp + 0x44) = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80); /* PS1-layout */
+        rec->f56 = (rec->f56 + *(s16 *)(grp + 0x44)) & 0xFFF; /* PS1-layout */
+        break;
+    }
+}
 
 void func_80108958(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -453,7 +607,38 @@ void func_80108EC8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_80109078);
+/* The turn pick of an actor slot (group at +0x328): the low nibble of the group halfword +0x32A is looked up in the running sum of the four byte limits D_80131628 (6, 4, 4, 2);
+ * the index of the first sum it does not exceed (4 if none) sets the heading step +0x66 (0, +0x10, -0x10 for 0, 1, 2) with f09 = 2, or f09 = 0 for 3 and 4; clears +0xA. Returns 1.
+ * The same function as st00's func_80103FAC (identical asm: tools/families.py). */
+s32 func_80109078(StgRec *rec) {
+    s16 sum = 0; /* a halfword: the asm sign-extends the sum after each add (shift-left / shift-right-arithmetic by 16); formlint: s32 gives 9 differing lines, 204 -> 192 B */
+    s16 i = 0; /* a halfword, the same sign-extensions after each step and before each index (formlint: s32 gives 18 differing lines, 204 -> 176 B) */
+    s32 nib = rec->f32A & 0xF;
+
+    for (; i < 4; i++) {
+        sum += D_80131628[i];
+        if (nib < sum) {
+            break;
+        }
+    }
+    rec->f09 = 2;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    switch (i) {
+    case 0:
+        rec->f66 = 0;
+        break;
+    case 1:
+        rec->f66 = 0x10;
+        break;
+    case 2:
+        rec->f66 = -0x10;
+        break;
+    default:
+        rec->f09 = 0;
+        break;
+    }
+    return 1;
+}
 
 void func_80109144(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -612,7 +797,52 @@ void func_8010957C(StgRec *arg0) {
     func_8010973C(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80107D68", func_8010973C);
+/* An actor's per-frame step while the player is near (state 1 of the table D_8010C73C; func_80102198 runs it once at the end of its set-up): only when the player
+ * is inside the box of half-width f368 around the actor (func_8010BEA8 with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
+ * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_8010BD00 when the sub-record's flag 2 is set, runs the
+ * mode handler D_80131B9C[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_80131634[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
+ * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B.
+ * The same function as st04's Stg_near_actor_step (identical asm: tools/families.py). */
+void func_8010973C(StgRec *actor) {
+    u32 *shape;
+    StgSub *sub = &actor->sub;
+    u8 anim; /* u32 or s32: 2 differing lines */
+    s32 ground_y;
+
+    shape = D_80131634[actor->f02];
+    if (func_8010BEA8(actor, 0, actor->f368)) {
+        actor->fAD = actor->fAC;
+        ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+        ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+        ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+        actor->f15E = 0x4210;
+        if (sub->flags & 2) {
+            func_8010BD00(actor);
+        }
+        PS1_FN(StgFn, D_80131B9C[actor->f09])(actor);
+        if (!(actor->f0D & 0x20)) {
+            ground_y = func_80048E6C((u8 *)actor);
+            *(s16 *)((u8 *)actor + 0x16) = ground_y; /* PS1-layout */
+            actor->f20 = (u32)ground_y << 0x10;
+        }
+        anim = actor->fAC;
+        if (actor->fAD != anim) {
+            func_800322A8((u8 *)actor, anim, 0);
+        } else {
+            func_80032488(actor);
+        }
+        if (actor->f00 & 2) {
+            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+        }
+        if (sub->flags & 2) {
+            func_80051B68((u8 *)actor, 1, -1, 0);
+        } else {
+            func_80051B68((u8 *)actor, 3, -1, 0);
+        }
+    }
+}
 
 void func_801098F8(StgRec *h) {
     u8 *arg0 = (u8 *)h;

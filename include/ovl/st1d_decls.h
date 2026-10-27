@@ -248,6 +248,7 @@ extern u32 D_80115584[];
 extern u32 D_8011558C[];
 extern s16 D_80115598[];
 extern u32 D_801155A0[];
+extern u32 D_801155AC[];
 extern u32 D_801155B8[];
 extern u32 D_801155CC[];
 extern u8 D_801155E0[];
@@ -258,6 +259,7 @@ extern s8 Game_stage[];
 void func_8001D854(u8 arg0);
 s32 func_8001DA58(u32 n);
 void func_8001DA8C(u32);
+void func_8001D974(void);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_8002CA10(void *, s32, s32, s32);
@@ -323,7 +325,7 @@ void func_80102E10(u8 *arg0);
 void func_80102EC0(u8 *arg0);
 s32 func_80105318(StgRec *arg0);
 void func_80105B78(StgRec *arg0);
-void func_801072C0(StgRec *);
+s32 func_801072C0(StgRec *);
 void func_8010738C(StgRec *arg0);
 s32 func_801074C4(StgRec *arg0);
 void func_80107EB8(StgRec *arg0);
@@ -394,5 +396,11 @@ s32 rcos(s32);
 s32 rsin(s32);
 extern u8 D_80113FC0[];
 extern u8 D_80114C94[];
+extern u8 D_80114C4C[];
+extern u8 D_80114C4D[]; /* the asm reaches the second byte of the table through its own symbol */
+extern u32 D_80114D30[];
+extern u32 D_8008CE74;
+extern u8 D_80114C70[];
+extern u32 D_80114D00[];
 
 #endif

@@ -1081,6 +1081,9 @@ Written up in `docs/hard-m7-farmperm4.md`.
 ## m7-farmhits5 (farmhits lane, r1)
 Written up in `docs/hard-m7-farmhits5.md`.
 
+## m7-farmhits6 (farmhits lane, r1)
+Written up in `docs/hard-m7-farmhits6.md`.
+
 ## m7-lane6big1 (lane 6, r1), m7-lane6big2 (r1) and later lane 6 rounds (to m7-lane6big7)
 
 Written up in `docs/hard-m7-lane6.md`.
@@ -1092,6 +1095,12 @@ Written up in `docs/hard-m7-lane4g.md`.
 ## m7-lane4h (lane 4, r1)
 
 Written up in `docs/hard-m7-lane4h.md`.
+
+## m7-farmhits7 (farmhits lane, r1)
+Written up in `docs/hard-m7-farmhits7.md`.
+
+## m7-farmhits8 (farmhits lane, r1)
+Written up in `docs/hard-m7-farmhits8.md`.
 
 ## m7-lane4i (lane 4, r1)
 

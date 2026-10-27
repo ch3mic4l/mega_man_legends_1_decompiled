@@ -40,7 +40,7 @@ void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 func_8001DA58(u32 arg0);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 void func_80100578(void);
@@ -105,7 +105,7 @@ extern s16 D_80098A72;
 void func_80102328(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern u8 D_800B526D;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
@@ -1714,7 +1714,7 @@ void func_80105C2C(StgRec *arg0) {
     arg0->f09 += 1;
 }
 
-extern s8 D_800C4C53;
+extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 s32 func_8001A050(s32 id, StgPos *pos);
 
@@ -1871,7 +1871,73 @@ void func_80106254(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106428);
+extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
+extern s32 D_800C4C54;
+
+/*
+ * Per-frame step of a stage object that slides along X in scene state 5 and is held still (angles copied from the flag record)
+ * in any other state. Each frame it saves the previous position, fix-point position and angles; in state 5 it picks the colour
+ * halfword (f15E) from bit 2 of the scene flags (D_800C4C54), moves the object by its speed (f44) and frees it
+ * (func_80031824) once it passes +-0x2BC, rebuilds the fixed-point position from the 16-bit position, takes the angles from the
+ * flag record at +0x348 and, while the wobble counter (f0D) runs, swings the yaw by +-0x100 plus a per-frame term. When the
+ * record's flag word (+0x350) has bit 27 set it advances the scene's byte counter (D_800C4C52 += 2 + D_800C4C53) and restarts
+ * the wobble (f0D = 0x10). Then it registers a hit box at the position (func_800341BC, flag word as the out-flags), clears the
+ * flag word and calls the two draw steps func_80032488 and func_8002C8CC. What the object is on screen was not seen, so no name.
+ */
+void func_80106428(StgRec *obj) {
+    StgPos hit_pos;
+    u16 yaw; /* the halfword is computed into a narrow local first, then stored */
+    u8 *flag_rec = (u8 *)obj + 0x348; /* PS1-layout: the flag/counter sub-record at 0x348, its flag word at +8 */
+
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    if (SCENE_STATE_BYTE == 5) {
+        if (D_800C4C54 & 4) {
+            obj->f15E = 0x4210;
+        } else {
+            obj->f15E = 0x7FFF;
+        }
+        ((StgMove *)obj)->pos.x += obj->f44; /* obj->f44 is read twice: a local for it differs in 15 lines (692 B vs 688 B) */
+        if (obj->f44 < 0) {
+            if (((StgMove *)obj)->pos.x < -0x2BB) {
+                func_80031824((u8 *)obj);
+                return;
+            }
+        } else if (((StgMove *)obj)->pos.x >= 0x2BC) {
+            func_80031824((u8 *)obj);
+            return;
+        }
+        ((StgMove *)obj)->fix.x = (u32)(s32)((StgMove *)obj)->pos.x << 0x10;
+        ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 0x10;
+        ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 0x10;
+        ((StgMove *)obj)->rot = *(StgPos *)flag_rec;
+        if (obj->f0D != 0) {
+            obj->f0D--;
+            if (obj->f0D & 1) {
+                yaw = ((StgMove *)obj)->rot.y + 0x100 + ((obj->f03 ^ 1) * 0x30); /* obj->f03 is read twice: a local for it differs in 12 lines (684 B vs 688 B) */
+            } else {
+                yaw = ((StgMove *)obj)->rot.y - 0x100 - ((obj->f03 ^ 1) * 0x30);
+            }
+            ((StgMove *)obj)->rot.y = yaw;
+        }
+        if (*(u32 *)(flag_rec + 8) & 0x08000000) /* PS1-layout: the flag word at 0x350 */ {
+            u8 *p = D_800C4C52;
+            yaw = *p + 2;
+            *p = D_800C4C53 + yaw;
+            obj->f0D = 0x10;
+        }
+    } else {
+        obj->f0D = 0;
+        ((StgMove *)obj)->rot = *(StgPos *)flag_rec;
+    }
+    hit_pos = ((StgMove *)obj)->pos;
+    hit_pos.y -= 0x14;
+    func_800341BC((u8 *)&hit_pos, 0x4B, 0, 0x8000, obj->f01, flag_rec + 8, 0x04800000, 0, 0x80); /* PS1-layout: flag_rec + 8 is the flag word at 0x350 */
+    *(u32 *)(flag_rec + 8) = 0; /* PS1-layout */
+    func_80032488(obj);
+    func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
+}
 
 extern u32 D_80113AC4[];
 

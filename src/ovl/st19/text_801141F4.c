@@ -22,7 +22,7 @@ void func_80111EFC();
 extern s32 D_800C4C58;
 void func_8001DEE4(void);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
@@ -755,7 +755,29 @@ void func_80114BDC(ObjHdr *h) {
     func_80114BA0((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114CC0);
+extern u32 D_80119D68[];
+void func_80115008(void *arg0, void *arg1);
+/* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): runs the state handler D_80119D68[f09], saves
+ * the previous position, fixed-point position and rotation, then steps the animation with func_80032488 when f0D is 0 and with
+ * func_80033A28 and func_8003346C otherwise, and calls func_80115008 for the object and the block at +0x4E0.
+ * The same function as st19's func_80113048 (identical asm: tools/families.py). */
+void func_80114CC0(ObjHdr *h) {
+    StgRec *obj = (StgRec *)h;
+    u8 *blk;
+
+    blk = (u8 *)obj + 0x4E0; /* PS1-layout */
+    PS1_FN(StgFn, D_80119D68[obj->f09])(obj);
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    if (obj->f0D == 0) {
+        func_80032488((u8 *)obj);
+    } else {
+        func_80033A28((u8 *)obj);
+        func_8003346C((u8 *)obj);
+    }
+    func_80115008(obj, blk);
+}
 
 typedef struct {
     s16 f00;

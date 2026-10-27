@@ -10,9 +10,10 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "objhdr.h"
+#include "mojislot.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_80109BB4;
 extern StgEnt8 D_80109BBC[];
 extern u8 D_80109BAC[];
@@ -147,7 +148,105 @@ extern u32 D_8010E14C[];
 void func_80108394(ObjHdr *arg0);
 void func_801089AC(StgRec *arg0);
 void func_801089B4(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80108DA4", func_80108DA4);
+extern u32 D_8010E1E0[];
+extern u32 D_8010E220[];
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_80031A4C(u8 *);
+#define W18(r, off) (*(u32 *)((u8 *)(r) + (off))) /* PS1-layout: the matrix words at 0x18..0x34 */
+/*
+ * Step table (f09) of a stage event that takes hold of the player: step 0 waits until the player can be taken over
+ * (func_80042238), sets the player's kind to 3 and clears its state bytes; 1 starts the player's pose 0x34 (f448); 2 waits 0x10
+ * frames; 3 waits for the pose to end (fA7 < 0), plays a sound (func_8005C150) and, for the main instance (f03 == 0), shows a
+ * marker 0xC8 above the player; 4 spins the marker's matrix (scaled 0x400, yaw from the frame counter) while the button bit
+ * 27 of D_80098A58 is held, then starts the player's pose 0x35; 5 waits for that pose to end; 10 plays a sound
+ * (func_8001DA8C), gives the player back (func_80042314, f184 = 0) and frees the event. What the event is in the stage was not seen.
+ */
+void func_80108DA4(StgRec *evt) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    MATRIX *m;
+    VECTOR scale;
+
+    switch (evt->f09) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word store over f0C/f0D and the next two bytes */
+            evt->f09 = evt->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x34;
+        evt->state = 0;
+        evt->f09 = evt->f09 + 1;
+        break;
+    case 2:
+        if (evt->state > 0x10) {
+            evt->f00 &= 0xFD;
+            evt->state = 0;
+            evt->f09++;
+        } else {
+            evt->state = evt->state + 1;
+        }
+        break;
+    case 3:
+        if (pl->fA7 < 0) {
+            func_8005C150(2, 0, D_8010E220[evt->f03], 0);
+            if (evt->f03 == 0) {
+                evt->f00 |= 2;
+                evt->f38.x = pl->pos.x;
+                evt->f38.y = pl->pos.y - 0xC8;
+                evt->f38.z = pl->pos.z;
+            }
+            evt->f09 = evt->f09 + 1;
+        }
+        break;
+    case 4:
+        if (D_80098A58 & 0x08000000) {
+            if (evt->f03 == 0) {
+                m = (MATRIX *)((u8 *)evt + 0x18); /* PS1-layout */
+                W18(evt, 0x18) = 0x1000;
+                W18(evt, 0x20) = 0x1000;
+                W18(evt, 0x28) = 0x1000;
+                W18(evt, 0x1C) = 0;
+                W18(evt, 0x24) = 0;
+                W18(evt, 0x2C) = 0;
+                W18(evt, 0x30) = 0;
+                W18(evt, 0x34) = 0;
+                scale.vz = 0x400;
+                scale.vy = 0x400;
+                scale.vx = 0x400;
+                ScaleMatrix(m, &scale);
+                RotMatrixZ(0, m);
+                RotMatrixY(evt->state << 4, m);
+                RotMatrixX(0, m);
+            }
+            evt->state = evt->state + 0xA;
+        } else {
+            if (evt->f03 == 0) {
+                pl->f448 = 0x35;
+                evt->f09 = evt->f09 + 1;
+            } else {
+                evt->f09 = 0xA;
+            }
+            evt->f00 &= 0xFD;
+        }
+        break;
+    case 5:
+        if (pl->fA7 < 0) {
+            evt->f09 = 0xA;
+        }
+        break;
+    case 10:
+        func_8001DA8C(D_8010E1E0[evt->f03]);
+        func_80042314((u8 *)pl);
+        pl->f184 = 0;
+        pl->f00 |= 2;
+        func_80031A4C((u8 *)evt);
+        break;
+    }
+}
 
 void func_80109034(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
