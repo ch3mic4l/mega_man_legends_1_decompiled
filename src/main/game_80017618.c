@@ -1777,8 +1777,6 @@ void func_8001A968(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A968);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AA8C);
-
 /* One 8-byte slot of the sequence players at D_80098AF8 (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
  * else a sequence of a SEP), the priority it was started with, the sequence number, a played flag and the command id that started it. */
 typedef struct {
@@ -1799,6 +1797,55 @@ void SsSepClose(s16 access_num);
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 extern u8 D_800AD140[];
+
+/* Starts the sequence of the sound command arg0: func_8001AC58's twin for a plain SEQ (SsSeqOpen on the same table, no sequence number). */
+void func_8001AA8C(u8 *arg0) {
+    u8 *cmd = D_8008241C + *(s16 *)(arg0 + 2) * 4; /* PS1-layout */
+    s32 bank;
+    s32 sep;
+    SepSlot *sl;
+    s32 off;
+    u8 *snd;
+
+    bank = func_8001A1FC(cmd[0] & 0x3F);
+    if (bank == -1) {
+        return;
+    }
+    sep = func_8001A238(cmd[1] & 0x7F);
+    if (sep == -1) {
+        return;
+    }
+    sl = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
+    if (*(s32 *)(arg0 + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(arg0 + 2)) {
+        return;
+    }
+    if ((cmd[2] & 0xF) < sl->prio) {
+        return;
+    }
+    if (sl->acc != -1 && sl->mode != -1) {
+        if (sl->mode == 0) {
+            func_80070114(sl->acc);
+            SsSeqClose(sl->acc);
+        } else {
+            _SsSndPlay_8007013c(sl->acc, sl->seq);
+            SsSepClose(sl->acc);
+        }
+    }
+    off = sep * 8;
+    sl->acc = SsSeqOpen(*(u32 *)(D_80098AD4 + off), D_800C1CC8[bank].v);
+    sl->prio = cmd[2] & 0xF;
+    sl->mode = 0;
+    if (sl->acc != -1) {
+        snd = D_800AD140;
+        if (cmd[1] != 0) {
+            SsSeqPlay(sl->acc, 1, 0);
+        } else {
+            SsSeqPlay(sl->acc, 1, 1);
+        }
+        *(s16 *)(snd + 0x12) = 0x7F;
+        sl->cmd = *(u16 *)(arg0 + 2);
+    }
+}
 
 /* Starts the SEP of the sound command arg0 (D_8008241C[halfword at +2]): the record names the bank slot (func_8001A1FC of byte 0), the
  * SEP (func_8001A238 of byte 1) and in bytes 2..3 the player slot and its priority, and the sequence number. A command with no argument

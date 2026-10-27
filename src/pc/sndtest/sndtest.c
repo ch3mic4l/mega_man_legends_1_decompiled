@@ -327,7 +327,7 @@ static void test_names(void) {
     for (i = 0; i < PC_SND_COUNT; i++) {
         EQ(pc_snd_find(pc_snd_name((PcSndFn)i)), i);
     }
-    EQ(PC_SND_COUNT, 34);
+    EQ(PC_SND_COUNT, 36);
     EQ(pc_snd_find("SsUtGetVagAddr"), PC_SND_SsUtGetVagAddr);
     EQ(pc_snd_find("SsSepOpen"), PC_SND_SsSepOpen);
     EQ(pc_snd_find("_SsSndPlay_8007013c"), PC_SND__SsSndPlay_8007013c);
@@ -497,6 +497,36 @@ static void test_sep_play_stop_eos(void) {
 }
 
 /* the volume calls and the mono switch: recorded, nothing else */
+static void test_seq_open_play(void) {
+    pc_snd_reset();
+    SsSetTableSize(NULL, 2, 4);
+    EQ(SsSeqOpen(SEP_AT(0), 4), 0);                     /* [A] the same table and rules as SsSepOpen */
+    EQ(SsSepOpen(SEP_AT(0x100), 0, 1), 1);
+    EQ(SsSeqOpen(SEP_AT(0x200), 1), -1);                /* full */
+    EQ(SsSeqOpen(SEP_AT(0x200), 16), -1);               /* bank outside 0..15 */
+    EQ(pc_snd_record(PC_SND_SsSeqOpen)->calls, 3);
+    EQ(pc_snd_record(PC_SND_SsSeqOpen)->arg[0], (s32)SEP_AT(0x200));
+    EQ(pc_snd_record(PC_SND_SsSeqOpen)->arg[1], 16);
+    EQ(SsIsEos(0, 0), 0);
+    SsSeqPlay(0, 1, 0);                                 /* [R] func_8001AA8C: (acc, 1, 0) looped, (acc, 1, 1) once */
+    EQ(SsIsEos(0, 0), 1);
+    EQ(pc_snd_record(PC_SND_SsSeqPlay)->arg[1], 1);
+    EQ(pc_snd_record(PC_SND_SsSeqPlay)->arg[2], 0);
+    SsSeqPlay(0, 2, 1);                                 /* an unknown mode changes nothing */
+    EQ(SsIsEos(0, 0), 1);
+    SsSeqPlay(0, 0, 1);                                 /* pause */
+    EQ(SsIsEos(0, 0), 0);
+    SsSeqPlay(5, 1, 1);                                 /* an access number that is not open is ignored */
+    SsSeqPlay(-1, 1, 1);
+    EQ(SsIsEos(5, 0), 0);
+    EQ(pc_snd_record(PC_SND_SsSeqPlay)->calls, 5);
+    SsSeqPlay(0, 1, 1);
+    SsSeqClose(0);
+    EQ(SsIsEos(0, 0), 0);
+    EQ(SsSeqOpen(SEP_AT(0x300), 2), 0);                 /* the freed number is reused, not playing */
+    EQ(SsIsEos(0, 0), 0);
+}
+
 static void test_sep_volumes(void) {
     pc_snd_reset();
     SsSetTableSize(NULL, 4, 4);
@@ -634,6 +664,8 @@ static int replay(const char *in_path, const char *out_path) {
             case PC_SND_SsSepOpen: ret = SsSepOpen(a[0], (s16)a[1], (s16)a[2]); break;
             case PC_SND_SsIsEos: ret = SsIsEos((s16)a[0], (s16)a[1]); break;
             case PC_SND_SsSepPlay: SsSepPlay((s16)a[0], (s16)a[1], (s8)a[2], (s16)a[3]); has = 0; break;
+            case PC_SND_SsSeqOpen: ret = SsSeqOpen(a[0], (s16)a[1]); break;
+            case PC_SND_SsSeqPlay: SsSeqPlay((s16)a[0], (s8)a[1], (s16)a[2]); has = 0; break;
             case PC_SND_SsSepClose: SsSepClose((s16)a[0]); has = 0; break;
             case PC_SND_SsSeqClose: SsSeqClose((s16)a[0]); has = 0; break;
             case PC_SND_func_80070114: func_80070114((s32)a[0]); has = 0; break;
@@ -696,6 +728,7 @@ int main(int argc, char **argv) {
     test_sep_access_numbers();
     test_sep_rejects();
     test_sep_play_stop_eos();
+    test_seq_open_play();
     test_sep_volumes();
     test_head_outside_ram();
     if (n_failed) {
