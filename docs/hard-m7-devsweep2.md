@@ -261,7 +261,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80107C94 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 4848e66e1 |
 | func_8010A2A4 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1cafef43 |
 | func_8010B6D0 | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1cafef43 |
-| Stg_obj_init_child | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1cafef43 |
+| Stg_obj_init_child | st0e | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | c1cafef43; m7-repromote2: storing f2C directly instead of through the word_2c pointer is 12 lines off, 296 vs 308 B |
 | func_80101C4C | st0f | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 7438cd9cd |
 | func_80103A74 | st0f | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 7438cd9cd |
 | func_80101F5C | st10 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | d7970e7b0 |
@@ -283,10 +283,10 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010C93C | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | a370636fc |
 | func_8010EC98 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 836717c58 |
 | func_8010F4A0 | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 836717c58 |
-| Stg_obj_init_child | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 836717c58 |
+| Stg_obj_init_child | st13 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 836717c58; m7-repromote2: storing f2C directly instead of through the word_2c pointer is 12 lines off, 296 vs 308 B |
 | func_801023E4 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | aeb2e5d75 |
 | func_80103810 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | aeb2e5d75 |
-| Stg_obj_init_child | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | aeb2e5d75 |
+| Stg_obj_init_child | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | aeb2e5d75; m7-repromote2: storing f2C directly instead of through the word_2c pointer is 12 lines off, 296 vs 308 B |
 | func_801087E0 | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6a3138dbd |
 | func_8010A02C | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6a3138dbd |
 | func_8010B39C | st14 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7) | 6a3138dbd |
@@ -418,13 +418,13 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80104DF8 | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e65b7c788 |
 | func_80105218 | st12 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e65b7c788 |
 | func_80106E8C | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; twin of st0e func_8010B21C: plain colour-word-first 6 lines differ (score 85) (m7-repromote1) | 50337306f |
-| func_80107640 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 50337306f |
+| func_80107640 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 50337306f; m7-repromote2: same Stg_obj_init_child body, direct f2C store 12 lines off, 296 vs 308 B |
 | func_80109D58 | st13 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 50337306f |
 | func_8010EFD4 | st13 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 50337306f |
 | func_8010F310 | st13 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 50337306f |
 | func_8011043C | st13 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | 5573f144c |
 | func_8010335C | st14 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 03ea7629b |
-| func_80103B10 | st14 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 03ea7629b |
+| func_80103B10 | st14 | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 03ea7629b; m7-repromote2: same Stg_obj_init_child body, direct f2C store 12 lines off, 296 vs 308 B |
 | func_80110E98 | st14 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | cdf388080 |
 | func_801110B0 | st14 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | cdf388080 |
 | func_80101B58 | st17 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 53e5cb4cd |
