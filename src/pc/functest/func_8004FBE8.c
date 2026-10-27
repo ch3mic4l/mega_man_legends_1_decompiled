@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of func_8004FBE8 (FUNCTIONAL C in src/main/game_800485E4.c; asm src: asm/us/main/nonmatchings/game_800485E4/func_8004FBE8.s): the x-axis twin of
+/* Equivalence test of func_8004FBE8 (src/main/game_800485E4.c; FUNCTIONAL until m7-lane6big16, MATCHING since; asm src: asm/us/main/nonmatchings/game_800485E4/func_8004FBE8.s): the x-axis twin of
  * func_8004F8BC: moves the position arg0 (and, when no wall is touched, arg1) along x or y against the contact edges of the scratchpad. The harness is wmtest.h (literal
  * images, the model, the collateral-store control, sweeps, the model-only control); the callees run for real (func_80050A24, func_80050AFC, func_80050B74/BF4 are C): the
  * function does not reach the asm functions func_8004F44C or func_80050400, so no path is uncovered for that reason. Paths the random cases must reach (model path id):

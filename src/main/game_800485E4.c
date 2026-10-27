@@ -2835,39 +2835,30 @@ s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F8BC);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004FBE8.c); no match attempt of its own (func_8004F8BC's shape on x and y). A callee of
- * func_8004F44C.
+/* MATCHING since m7-lane6big16 (pc_functest func_8004FBE8.c still checks it against the asm's model). A callee of func_8004F44C.
  * func_8004F8BC for the x axis: e[0] = the edge S+0xF8 (arg2 == 0) or S+0xF0 minus the working x S+0xC0, e[1] as there; the probes are func_80050A24 (x) and
  * func_80050AFC (y); a wall with the y probe set and |e[1]| < |e[0]| gives arg0[1] += e[1], S+0x102 = -e[1], func_80050BF4(e); else arg0[0] += e[0], S+0x100 = -e[0],
  * func_80050B74(e), 0. With no wall the distances are redone from the nearer edge, x first (S+0xF0 against S+0xF8 from S+0xC0), then y (S+0xF2 against S+0xFA from
  * S+0xC2), and the choice of axis moves both records arg0 and arg1. */
 s32 func_8004FBE8(s16 *arg0, s16 *arg1, s32 arg2) {
     s16 e[3];
-    s32 a, b, ax, d1, d2;
-    u16 v;
+    s32 a, b;
 
     if (arg2 != 0) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+        e[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
+        e[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     }
-    e[0] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) >= 0) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     a = func_80050A24(e);
     b = func_80050AFC(e);
     if (a != 0 || b != 0) {
         if (b != 0) {
-            ax = e[1];
-            if (ax < 0) {
-                ax = -ax;
-            }
-            if (e[0] >= 0 ? ax < e[0] : ax < -e[0]) {
+            if ((e[1] < 0 ? -e[1] : e[1]) < (e[0] < 0 ? -e[0] : e[0])) {
                 arg0[1] += e[1];
                 *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
                 return func_80050BF4(e);
@@ -2875,47 +2866,32 @@ s32 func_8004FBE8(s16 *arg0, s16 *arg1, s32 arg2) {
         }
         arg0[0] += e[0];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)e[0];
+        func_80050B74(e);
+        return 0;
     } else {
-        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-        if (d1 < 0) {
-            d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
-        }
-        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-        if (d2 >= 0 ? d1 < d2 : d1 < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8))) {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+        if ((*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < 0 ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) <
+            (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) < 0 ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
+            e[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
         } else {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
+            e[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
         }
-        e[0] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
-        if (d1 < 0) {
-            d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
-        }
-        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
-        if (d2 >= 0 ? d1 < d2 : d1 < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA))) {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        if ((*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < 0 ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2))) <
+            (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < 0 ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)))) {
+            e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
         } else {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+            e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
         }
-        e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
-        ax = e[1];
-        if (ax < 0) {
-            ax = -ax;
-        }
-        if (e[0] >= 0 ? ax < e[0] : ax < -e[0]) {
+        if ((e[1] < 0 ? -e[1] : e[1]) < (e[0] < 0 ? -e[0] : e[0])) {
             arg0[1] += e[1];
             arg1[1] += e[1];
             return func_80050BF4(e);
         }
         arg0[0] += e[0];
         arg1[0] += e[0];
+        func_80050B74(e);
+        return 0;
     }
-    func_80050B74(e);
-    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FBE8);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004FF14.c); no match attempt (division by a sum of products: a shape of its own). A callee
