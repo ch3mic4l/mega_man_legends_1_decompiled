@@ -131,7 +131,8 @@ REREAD = """    s32 x;
 def test_reread_chain_with_prefix_counts_as_read():
     s = src_of(REREAD, head="s32 f(Cx *c)")
     v = formlint.rereads(s)
-    assert [x.desc for x in v] == ["reread `c->obj` x3 cached in a local", "reread `c->obj->a` x2 cached in a local"]
+    assert [x.desc for x in v] == ["reread `c->obj` x3 cached in a new local of the field's own type",
+                                  "reread `c->obj->a` x2 cached in a new local of the field's own type"]
     text = formlint.apply_edits(s.text, v[0].edits)
     assert "__typeof__(c->obj) _fl0;" in text and "_fl0 = c->obj; x = _fl0->a;" in text and "_fl0->b = x;" in text
 
@@ -601,3 +602,50 @@ def test_a_variant_that_changes_data_outside_the_function_is_never_a_plain_match
 def test_a_variant_that_leaves_every_section_alone_is_still_a_plain_match(data_root, capsys):
     rc, out, _ = run(data_root, capsys, "plain")
     assert rc == 1 and "PLAIN MATCHES" in out, out
+
+
+# --- variants that match alone but not together (m7-formlintfp1) -------------------------------------------
+
+def test_edits_clash_only_for_overlapping_text():
+    assert formlint.edits_clash([(5, 8, "x")], [(7, 9, "y")])
+    assert formlint.edits_clash([(5, 8, "x")], [(6, 6, "y")])                      # an insertion inside a replaced range
+    assert not formlint.edits_clash([(5, 8, "x")], [(8, 9, "y")])
+    assert not formlint.edits_clash([(5, 5, "x")], [(5, 5, "y")])                  # two insertions at one point
+
+
+def test_combine_drops_the_variants_that_fail_together(monkeypatch):
+    """Each of three edits matches alone; `b` and `c` together change the code (the st1a func_80126914 shape)."""
+    seen = []
+
+    def fake_work(args):
+        text = args[4]
+        seen.append(text)
+        return {"status": "match" if not ("B" in text and "C" in text) else "needed"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")])]
+    args = (None, None, None, "f", "0.2.4", None, "n", cands, None, None, None, None, None)
+    assert formlint._combine(args) == {0: True, 1: True, 2: False}
+    assert seen[0] == "A.B.C"                                                      # all together first
+
+
+def test_combine_tries_an_alternative_against_the_members_it_does_not_clash_with(monkeypatch):
+    seen = []
+
+    def fake_work(args):
+        seen.append(args[4])
+        return {"status": "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(0, 1, "a")]), (2, [(2, 3, "B")])]
+    args = (None, None, None, "f", "0.2", None, "n", cands, None, None, None, None, None)
+    assert formlint._combine(args) == {0: True, 1: True, 2: True}
+    assert seen == ["A.B", "a.B"]
+
+
+def test_render_names_a_variant_that_matches_alone_only():
+    s = src_of("    s32 x;\n    x = a;\n    return x;")
+    v = formlint.Variant("mask", "mask `& 0xFF` removed", s.text.index("x = a"), [(0, 0, "")], True)
+    job = formlint.Job.__new__(formlint.Job)
+    job.func, job.unit, job.note, job.src, job.variants = "f", {"name": "u", "source": "u.c"}, None, s, [v]
+    job.results = [(v, {"status": "alone"})]
+    lines, bad = formlint.render(job, False)
+    assert bad == 0 and "ALONE ONLY" in lines[1] and "0 PLAIN MATCHES" in lines[0]

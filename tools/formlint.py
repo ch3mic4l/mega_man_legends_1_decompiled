@@ -542,7 +542,7 @@ def rereads(src):
         var, top = f"{HOIST_PREFIX}{n}", _declarations_end(src)
         # the assignment goes first in the list: at one index the later insertion lands in front (see `apply_edits`)
         edits = [(at, at, f"{var} = {name}; "), (top, top, f" __typeof__({name}) {var};")] + [(s, e, var) for s, e in reads]
-        out.append(Variant("reread", f"reread `{name}` x{len(reads)} cached in a local", reads[0][0], edits, True, lines))
+        out.append(Variant("reread", f"reread `{name}` x{len(reads)} cached in a new local of the field's own type", reads[0][0], edits, True, lines))
     return out
 
 
@@ -768,6 +768,50 @@ def _work(args):
     return _judge((root, func, obj, target, elf, original, base_bytes, base_obj))
 
 
+def edits_clash(a, b):
+    """True if two variants' edit lists touch the same text (overlapping ranges, or an insertion inside a replaced range)."""
+    return any(s1 < e2 and s2 < e1 for s1, e1, _ in a for s2, e2, _ in b)
+
+
+def _combine(args):
+    """A pool worker: which of a function's individually matching variants still match applied together. `cands` are
+    [(index, edits)] in priority order. Returns {index: True if it holds with the others, else the 1-based indexes it
+    failed with}. The compatible set grows greedily (each member was verified on top of the ones before it); a variant that
+    clashes with a member is tried with the members it does not clash with."""
+    root, unit, comp, func, text, work, name, cands, target, elf, original, base_bytes, base_obj = args
+    verdict, members, count = {}, [], 0
+
+    def holds(edit_lists):
+        nonlocal count
+        count += 1
+        res = _work((root, unit, comp, func, apply_edits(text, [e for el in edit_lists for e in el]), work,
+                     f"{name}_{count}", target, elf, original, base_bytes, base_obj))
+        return res["status"] == "match"
+    chosen = []
+    for i, edits in cands:
+        if not any(edits_clash(edits, m) for _, m in chosen):
+            chosen.append((i, edits))
+    if len(chosen) > 1 and holds([e for _, e in chosen]):
+        members = chosen
+        verdict.update({i: True for i, _ in chosen})
+    elif len(chosen) > 1:
+        members = []
+        for i, edits in chosen:
+            if holds([e for _, e in members] + [edits]):
+                members.append((i, edits))
+                verdict[i] = True
+            else:
+                verdict[i] = False
+    else:
+        members = chosen
+        verdict.update({i: True for i, _ in chosen})
+    for i, edits in cands:
+        if i in verdict:
+            continue                           # an alternative to a member: it must hold with the members it leaves alone
+        verdict[i] = holds([e for _, e in members if not edits_clash(edits, e)] + [edits])
+    return verdict
+
+
 def run_jobs(root, jobs_list, nproc, elf_override=None):
     """Compile and compare every variant of every job in a pool of `nproc` processes (fork: no module is re-imported);
     fills `job.results`. The file's own text is compiled first and the function in it must match. `elf_override` is a
@@ -827,6 +871,31 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
                              f"`tools/diff.py {job.func}` first{hint}")
             else:
                 job.results.append((v, res))
+        # every variant that matches alone is also tried together with the others of its function: a few that each
+        # match change the register allocation or the frame once applied together (review: lane4's st1a func_80126914)
+        combos = []
+        for n, job in enumerate(todo):
+            if job.error:
+                continue
+            target, elf, original = ctxs[job.unit["name"]]
+            cands = [(k, v.edits) for k, (v, res) in enumerate(job.results) if res["status"] == "match" and v.edits]
+            cands.sort(key=lambda c: (not job.results[c[0]][0].gate, job.results[c[0]][0].pos))
+            if len(cands) > 1:
+                args = (root, job.unit, job.comp, job.func, job.src.text, work, f"c{n}", cands, target, elf, original,
+                        base_bytes[job.unit["source"]], base[job.unit["source"]])
+                combos.append((job, pool.submit(_combine, args)))
+        for job, fut in combos:
+            try:
+                verdict = fut.result()
+            except Exception as e:  # noqa: BLE001
+                verdict = {}
+                job.note = None
+                job.results = [(v, res) if res["status"] != "match" else
+                               (v, {"status": "error", "message": f"the combined compile failed: {type(e).__name__}: {e}"[:200]})
+                               for v, res in job.results]
+            for k, ok in verdict.items():
+                if not ok:
+                    job.results[k] = (job.results[k][0], {"status": "alone"})
     return jobs_list
 
 
@@ -853,7 +922,8 @@ def render(job, all_contexts):
             plain += need
             tag = "PLAIN MATCHES" + ("" if need else " (expression)")
             out.append(f"  {tag:<14} {where}  {v.desc}: " + ("apply it" if need else "optional")
-                       + (" (check that nothing stores to it between the reads)" if v.kind == "reread" else ""))
+                       + (" (check that nothing stores to it between the reads; the local must be NEW and have exactly the field's type: "
+                          "a u8 or s32 local for an s8 field, or reusing a local, can change the code)" if v.kind == "reread" else ""))
         elif st == "needed":
             commented = job.src.comment_near(lines)
             detail = f"{res['lines']} differing line{'s' if res['lines'] != 1 else ''}"
@@ -867,6 +937,9 @@ def render(job, all_contexts):
             tag = "NEEDED" + ("" if need else " (expression)")
             out.append(f"  {tag:<14} {where}  {v.desc}: {detail}; comment: "
                        + ("yes" if commented else ("NO" if need else "no, none required")))
+        elif st == "alone":
+            out.append(f"  ALONE ONLY     {where}  {v.desc}: matches on its own, not together with the other matching "
+                       f"variants of the function (register allocation or frame changes): not a PLAIN claim")
         elif st == "skip":
             out.append(f"  NOT GENERATED  {where}  {v.desc}: {res['message']}")
         else:
