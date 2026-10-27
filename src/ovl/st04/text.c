@@ -2924,6 +2924,7 @@ void func_80106048(StgRec *arg0);
  * toward a point (fixed, or the one at +0xC4) and once the turn is 0 and func_8003A13C() == 0 advance (10 also
  * sets savedPos/savedFix, 12 returns to f08 = 1); case 11 waits on mask 0x08000000 of D_80098A58 to clear; cases
  * 20 to 23 wait on flags 0x612 and 0x614 or D_800987B0[0] == 0 and set flags 0x613 and 0x615; case 24 (flag 0x20)
+ * turns f56 toward the point at +0xC4 and, once the turn is 0,
  * sets state 0x28 and f44 = 0x140, case 25 counts state down while stepping the animation, and case 26 calls
  * func_80031824(arg0). */
 void func_80105C08(StgRec *arg0) {
