@@ -192,6 +192,9 @@ extern s16 D_801079E4[];
 extern s16 D_80107A26[];
 extern s16 D_80107A6C[];
 
+/* On the record at D_800C4C7C (obj): obj.f0C = 1, then by the byte arg0.fAC, with i = the byte at the address in arg0.f98: 0 does nothing; 1, 2 and 3 set
+ * obj.f58 = -D_801079E4[i]; 4 sets -D_80107A26[i]; 5 sets 0x13E; 6 sets -0x3F; 7 sets -D_80107A6C[i] when i < 0x1F, else obj.f0C = 0 and obj.f58 -= 0x11C;
+ * 8 sets -0x13E; 9 sets -0x13E and, when i >= 0x12, obj.f0C = 0. Any other value does nothing more. */
 void func_80103D8C(StgRec *arg0) {
     StgRec *obj = PS1_P(StgRec, D_800C4C7C);
     u32 idx;
@@ -375,6 +378,10 @@ void func_80104264(StgRec *obj) {
     PS1_FN(StgFn, D_80107AB8[obj->f08])(obj);
 }
 
+/* f0B++; when it reaches 8: takes a record from func_80031618 and, when there is one, fills it: bytes 0 and 3 = 1, byte 6 = f06, byte 0xC = 0, byte 0xD = (rand() & 7) * 2 + 0x40,
+ * the halfword at 0x1C = f1C's halfword + (rand() & 0xF), the one at 0x1E = f1E's, the one at 0x20 = f20's + (rand() & 0xF), the word at 0x14 = 0x3D48004E,
+ * byte 0x22 = (rand() & 3) * 0x20 + 0x20, byte 0x23 = 0, the halfword at 0x24 = (s8)f0E, byte 0xF = f0F, the word at 0x28 = f28, the word at 0x2C = the PS1 address of arg0.
+ * Then func_80104264 runs on the new record once per count in the halfword at 0x26 of arg0, that halfword is cleared and f0B = rand() & 3. */
 void func_801042A0(StgRec *arg0) {
     u8 *p;
     s32 i;
@@ -469,6 +476,7 @@ extern u32 D_8010A65C;
 extern u32 D_8010A660;
 extern u32 D_8010A664;
 
+/* Clears every 8th byte (offsets 0x48 down to 0) of D_8010A628, then stores the 16 constant words D_8010A628 = 0x500201, D_8010A62C..D_8010A664, and f08++. */
 void func_80104550(StgRec *arg0) {
     s32 i;
 
@@ -810,6 +818,9 @@ StgFx *func_801052F4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
     return NULL;
 }
 
+/* Effect handler: on its first pass (f08 == 0) sets f14 = 0x3D08002E, f22 = 0x40, f23 = 0, f24 = 0x40, kind |= 2, f1E = 0 and f26 = ((rand() & 0xF) + 0x30) << 8.
+ * Every pass lowers f26 by 0x80; at 0 it frees the record with func_80031988 and returns, otherwise f18 = (f26 >> 8) * 0x10101 | 0x2E000000
+ * (a grey that fades with f26), f1E--, f24 += 6. */
 void func_80105380(StgFx *arg0) {
     s16 timer; /* narrow on purpose: widening it changes 6 lines and shrinks the function from 228 to 220 bytes */
 
@@ -835,6 +846,9 @@ void func_80105380(StgFx *arg0) {
     arg0->f24 += 6;
 }
 
+/* Effect handler like func_80105380: on its first pass (f08 == 0) sets f14 = 0x3D48004E, kind |= 2, f22 = ((rand() & 3) << 5) + 0x20, f23 = 0,
+ * f24 = 0x10 and f26 = ((rand() & 0xF) + 0x20) << 8. Every pass f24 += 8 and f1E -= 8, and f26 is lowered by 0x80; at 0 it frees the record with
+ * func_80031988, otherwise f18 = (f26 >> 8) * 0x10101 | 0x2E000000. */
 void func_80105464(StgFx *arg0) {
     s16 timer; /* narrow on purpose: widening it changes 14 lines and shrinks the function from 232 to 224 bytes */
 
@@ -897,6 +911,8 @@ PS1_LAYOUT(StgBurst, 0xC);
 void func_8010592C(StgBurst *);
 extern StgBurst D_80107B14[4];
 
+/* Effect handler: f1E--; when it is <= 0 the record is freed with func_80031988. Otherwise, for each of the 4 entries of the table D_80107B14, it
+ * builds a copy with x = f1C + entry x and y = f1E + entry y (tag, w and h copied) and passes it to func_8010592C. */
 void func_80105618(StgFx *arg0) {
     StgBurst sp10;
     StgBurst *t;
@@ -980,6 +996,8 @@ StgFx *func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4) {
     return NULL;
 }
 
+/* Takes a record from func_80031618; when there is one: kind = 1, f2 = 7, f3 = 2, f06 |= 0x20, f0C = 7, f28 = arg0, f2C = arg1, f30 = arg2,
+ * f34 = arg3. Returns the record (NULL when none was free). */
 StgFx *func_80105884(s32 arg0, s16 arg1, s16 arg2, s16 arg3) {
     StgFx *fx;
 
@@ -1046,6 +1064,7 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010592C);
 
 u8 *func_80031618(void);
 
+/* Takes a record from func_80031618; when there is one: kind = 1, f2 = 7, f3 = 3, f0C = 7, f1C = arg0, f1E = arg1, f26 = arg2. */
 void func_80105A48(s16 arg0, s16 arg1, s16 arg2) {
     StgFx *temp_v0;
 
@@ -1114,6 +1133,8 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80105AB8);
 
 u8 *func_80031734(void);
 
+/* Takes a record from func_80031734; when there is one: kind = 1, f2 = 0xD. The offset (arg1, arg2, arg3) is rotated about Y by the angle f56 of
+ * arg0 (RotMatrixY, ApplyMatrixSV) into the record's vector at f38, to which the high halves of arg0's fixed-point position are added; f40 = 0x808080. */
 void func_80105C28(StgRec *arg0, s32 arg1, s32 arg2, s32 arg3) {
     StgFx *fx;
     s32 mtx[8]; /* declared before in: the matrix sits below the vector in the frame */
