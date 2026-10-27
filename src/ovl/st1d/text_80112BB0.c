@@ -29,7 +29,7 @@ void func_80112BB0(StgFx *h) {
         if (D_800B51C8[0] < D_80115598[D_800C1B61[0]]) {
             func_80053A08(4, 1);
             func_8001DA8C(0x64U);
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
             return;
         }
         break;
@@ -37,18 +37,18 @@ void func_80112BB0(StgFx *h) {
         if (D_80098A58 & 0x800000) {
             return;
         }
-        ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+        ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
         return;
     case 3:
         if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) != 0) {
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
             return;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x800000)) {
             func_80053A08(4, 3);
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
             return;
         }
         break;
@@ -120,7 +120,7 @@ void func_80112ED0(StgFx *h) {
     if (((StgRec *)h)->f09 == 0) {
         if (Sce_flag_test(D_801155B8[*(s8 *)&D_800C1B61]) != 0) {
             func_8001D854(0x10);
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
         }
     } else if (D_80098788 == 0) {
         ((StgRec *)h)->f08 = 1;
