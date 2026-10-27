@@ -423,13 +423,13 @@ extern u32 D_80115C58[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E03C(ObjHdr *h) {
-    u8 *arg1 = (u8 *)h + 0x500; /* PS1-layout */
+    u8 *sub_rec = (u8 *)h + 0x500; /* PS1-layout */
 
     PS1_FN(StgFn, D_80115C58[((u8 *)h)[9]])((StgRec *)h);
     if (*(s8 *)&((u8 *)h)[0xD] == 0) {
         func_80032488(h);
     }
-    func_8010E5DC(h, arg1);
+    func_8010E5DC(h, sub_rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E03C);

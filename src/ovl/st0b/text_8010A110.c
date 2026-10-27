@@ -576,13 +576,13 @@ u32 *func_8002D464(void);
  * the position words from fA/fC/fE/f8 and fixed words for the rest. The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010AB6C(s32 arg0, s32 arg1) {
-    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+void func_8010AB6C(s32 spark_ref, s32 color) {
+    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
     u32 *packet;
     s32 drift;
 
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
+    packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
     packet[7] = 0x1F40;
@@ -603,8 +603,8 @@ extern u8 D_8011B3D8[];
  * a table indexed by the spark's life >> 2 (the second is that plus 0x1F). The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010AC10(s32 arg0, s32 arg1) {
-    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+void func_8010AC10(s32 spark_ref, s32 color) {
+    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
     u32 base;
     u32 *packet;
     u32 end;
@@ -612,7 +612,7 @@ void func_8010AC10(s32 arg0, s32 arg1) {
 
     base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
+    packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
     end = base + 0x1F;
@@ -632,8 +632,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AC10);
  * only while its phase is below 2; the first coordinate word comes from a table indexed by life >> 2. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010ACE0(s32 arg0, s32 arg1) {
-    StgSpark *p = PS1_P(StgSpark, (u32)arg0);
+void func_8010ACE0(s32 spark_ref, s32 color) {
+    StgSpark *p = PS1_P(StgSpark, (u32)spark_ref);
     u32 base;
     u32 *packet;
     u32 end;
@@ -642,7 +642,7 @@ void func_8010ACE0(s32 arg0, s32 arg1) {
     if (p->phase < 2) {
         base = D_8011B3D8[(s32)((u32)(u16)p->life << 16) >> 18];
         packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-        packet[1] = arg1 - p->step * 0x10101;
+        packet[1] = color - p->step * 0x10101;
         packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
         drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
         end = base + 0x1F;
@@ -890,41 +890,41 @@ extern u32 D_80098844;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B6D8(StgRec *rec, s32 *h) {
-    u8 *arg1 = (u8 *)h;
+    u8 *grp = (u8 *)h;
     s16 v;
     s32 k;
 
-    /* PS1-layout: arg1 is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
-    *(u16 *)(arg1 + 0x14) = 0; /* PS1-layout */
-    *(s16 *)(arg1 + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(arg1 + 0x1A) = ((u16)rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
-    *(s16 *)(arg1 + 0x1E) = rec->f0C * 0x10; /* PS1-layout */
-    *(s16 *)(arg1 + 0x1C) = rec->f0D * 0x64; /* PS1-layout */
+    /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
+    *(u16 *)(grp + 0x14) = 0; /* PS1-layout */
+    *(s16 *)(grp + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(grp + 0x1A) = ((u16)rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
+    *(s16 *)(grp + 0x1E) = rec->f0C * 0x10; /* PS1-layout */
+    *(s16 *)(grp + 0x1C) = rec->f0D * 0x64; /* PS1-layout */
     if (rec->f0E & 1) {
-        *(u16 *)(arg1 + 0x14) |= 0x80; /* PS1-layout */
+        *(u16 *)(grp + 0x14) |= 0x80; /* PS1-layout */
     } else if (rec->f0E & 2) {
-        *(u16 *)(arg1 + 0x14) |= 0x100; /* PS1-layout */
+        *(u16 *)(grp + 0x14) |= 0x100; /* PS1-layout */
     }
-    if (*(u16 *)(arg1 + 0x14) & 0x180) { /* PS1-layout */
+    if (*(u16 *)(grp + 0x14) & 0x180) { /* PS1-layout */
         if (rec->f0E & 4) {
-            *(s16 *)(arg1 + 0x20) = 1; /* PS1-layout */
-            *(s16 *)(arg1 + 0x22) = 0x200; /* PS1-layout */
+            *(s16 *)(grp + 0x20) = 1; /* PS1-layout */
+            *(s16 *)(grp + 0x22) = 0x200; /* PS1-layout */
         } else {
-            *(s16 *)(arg1 + 0x20) = 2; /* PS1-layout */
-            *(s16 *)(arg1 + 0x22) = 0x100; /* PS1-layout */
+            *(s16 *)(grp + 0x20) = 2; /* PS1-layout */
+            *(s16 *)(grp + 0x22) = 0x100; /* PS1-layout */
         }
     } else {
-        *(s16 *)(arg1 + 0x20) = 0; /* PS1-layout */
-        *(s16 *)(arg1 + 0x22) = 0; /* PS1-layout */
+        *(s16 *)(grp + 0x20) = 0; /* PS1-layout */
+        *(s16 *)(grp + 0x22) = 0; /* PS1-layout */
     }
     k = *(s8 *)&rec->f0F; /* loaded here to match the original's scheduling (read at its use, the load moves below the stores) */
-    *(s16 *)(arg1 + 0x24) = 0x2D; /* PS1-layout */
-    *(s16 *)(arg1 + 0x26) = 0; /* PS1-layout */
-    *(s32 *)(arg1 + 0x34) = 0; /* PS1-layout */
-    *(s32 *)(arg1 + 0x38) = 0; /* PS1-layout */
-    *(s16 *)(arg1 + 0x28) = k * 0x14; /* PS1-layout */
-    *(u16 *)(arg1 + 0x14) |= 8; /* PS1-layout */
-    func_80036478(arg1 + 0x3C, 0xA, 0); /* PS1-layout */
+    *(s16 *)(grp + 0x24) = 0x2D; /* PS1-layout */
+    *(s16 *)(grp + 0x26) = 0; /* PS1-layout */
+    *(s32 *)(grp + 0x34) = 0; /* PS1-layout */
+    *(s32 *)(grp + 0x38) = 0; /* PS1-layout */
+    *(s16 *)(grp + 0x28) = k * 0x14; /* PS1-layout */
+    *(u16 *)(grp + 0x14) |= 8; /* PS1-layout */
+    func_80036478(grp + 0x3C, 0xA, 0); /* PS1-layout */
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     rec->f158 = 0x02000200;
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word over f15C/f15E */
@@ -1767,31 +1767,31 @@ extern u8 D_8011B454[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010D118(StgRec *rec, s32 *h) {
-    u8 *arg1 = (u8 *)h;
+    u8 *grp = (u8 *)h;
     s16 v;
     s32 e;
 
-    /* PS1-layout: arg1 is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
-    *(s16 *)(arg1 + 0x14) = 2; /* PS1-layout */
-    *(s16 *)(arg1 + 0x18) = 0; /* PS1-layout */
-    *(s16 *)(arg1 + 0x1A) = 0; /* PS1-layout */
-    *(s16 *)(arg1 + 0x1E) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: the +0x1E store, and the model record's byte +0xA */
+    /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
+    *(s16 *)(grp + 0x14) = 2; /* PS1-layout */
+    *(s16 *)(grp + 0x18) = 0; /* PS1-layout */
+    *(s16 *)(grp + 0x1A) = 0; /* PS1-layout */
+    *(s16 *)(grp + 0x1E) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: the +0x1E store, and the model record's byte +0xA */
     if (rec->f0C == 1) {
-        *(s16 *)(arg1 + 0x26) = rec->f0D * 0x200; /* PS1-layout */
+        *(s16 *)(grp + 0x26) = rec->f0D * 0x200; /* PS1-layout */
     } else {
-        *(s16 *)(arg1 + 0x26) = 0; /* PS1-layout */
+        *(s16 *)(grp + 0x26) = 0; /* PS1-layout */
     }
-    *(s16 *)(arg1 + 0x22) = 8; /* PS1-layout; the speed goes to +0x22 before +0x20: reversing the pair changes two lines */
-    *(s16 *)(arg1 + 0x20) = 8; /* PS1-layout */
+    *(s16 *)(grp + 0x22) = 8; /* PS1-layout; the speed goes to +0x22 before +0x20: reversing the pair changes two lines */
+    *(s16 *)(grp + 0x20) = 8; /* PS1-layout */
     e = *(s8 *)&rec->f0E; /* loaded here to match the original's scheduling */
-    *(s32 *)(arg1 + 0x2C) = 0; /* PS1-layout */
-    *(s32 *)(arg1 + 0x30) = 0; /* PS1-layout */
-    *(s32 *)(arg1 + 0x34) = 0; /* PS1-layout */
-    *(s16 *)(arg1 + 0x2A) = -1; /* PS1-layout */
-    *(s32 *)(arg1 + 0x38) = 0; /* PS1-layout */
-    *(s32 *)(arg1 + 0x3C) = 0; /* PS1-layout */
-    *(s16 *)(arg1 + 0x28) = e * 0xC8 - 0x6A4; /* PS1-layout */
-    func_80036478(arg1 + 0x40, 0xB, 0); /* PS1-layout */
+    *(s32 *)(grp + 0x2C) = 0; /* PS1-layout */
+    *(s32 *)(grp + 0x30) = 0; /* PS1-layout */
+    *(s32 *)(grp + 0x34) = 0; /* PS1-layout */
+    *(s16 *)(grp + 0x2A) = -1; /* PS1-layout */
+    *(s32 *)(grp + 0x38) = 0; /* PS1-layout */
+    *(s32 *)(grp + 0x3C) = 0; /* PS1-layout */
+    *(s16 *)(grp + 0x28) = e * 0xC8 - 0x6A4; /* PS1-layout */
+    func_80036478(grp + 0x40, 0xB, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;

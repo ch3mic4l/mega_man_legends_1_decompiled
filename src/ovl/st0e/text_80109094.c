@@ -1299,14 +1299,14 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B9D0(StgRec *rec) {
-    StgPos sp28;
+    StgPos anchor;
     u32 flag;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 *timer = &rec->f2C; /* codegen: the pointer kept in a saved register, as the original does */
 
-    sp28 = rec->f38;
-    sp28.y -= 0x96;
-    func_800341BC((u8 *)&sp28, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
+    anchor = rec->f38;
+    anchor.y -= 0x96;
+    func_800341BC((u8 *)&anchor, 0x96, 0, 0x8000, rec->f01, (u8 *)rec + 0x30 /* PS1-layout */, 0x04000001, 0, 0x80);
     if (rec->state == 0) {
         flag = 0x605;
         if (Game_stage[0] == 0xE) {

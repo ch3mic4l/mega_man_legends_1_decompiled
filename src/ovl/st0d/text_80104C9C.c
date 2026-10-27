@@ -1694,7 +1694,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
  * the record (func_80031824) and returns NULL. Returns the record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-u8 *func_801085AC(StgRec *actor, s8 arg1, s32 arg2) {
+u8 *func_801085AC(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
     u8 *row_ptr;
@@ -1710,9 +1710,9 @@ u8 *func_801085AC(StgRec *actor, s8 arg1, s32 arg2) {
     rec[0] = 1; /* PS1-layout; stored first only to put the constant 1 in a1 before 0x12 (register order of the original) */
     rec[2] = 0x12; /* PS1-layout */
     rec[4] = 0; /* PS1-layout */
-    rec[3] = arg1; /* PS1-layout */
+    rec[3] = kind; /* PS1-layout */
     *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
-    switch (arg1) {
+    switch (kind) {
     case 0:
         rec[0x88] = 0; /* PS1-layout */
         rec[0x8B] = 3; /* PS1-layout */
@@ -1748,13 +1748,13 @@ u8 *func_801085AC(StgRec *actor, s8 arg1, s32 arg2) {
             do {
                 entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
                 entry_idx += 1;
-                *(s32 *)entry = arg2;
+                *(s32 *)entry = entry_val;
                 entry[4] = 0; /* PS1-layout */
                 entry[5] = 0; /* PS1-layout */
                 *(s16 *)(entry + 6) = 0; /* PS1-layout */
             } while ((entry_idx & 0xFF) < 8);
             row_idx += 1;
-            arg2 += 8;
+            entry_val += 8;
         } while ((row_idx & 0xFF) < table[3]); /* PS1-layout */
     }
     return rec;
@@ -2136,13 +2136,13 @@ u32 *func_8002D464(void);
  * the position words from fA/fC/fE/f8 and fixed words for the rest. The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80109324(StgPos *h, s32 arg1) {
+void func_80109324(StgPos *h, s32 color) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
     s32 drift;
 
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
+    packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
     packet[7] = 0x1F40;

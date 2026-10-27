@@ -460,17 +460,17 @@ void func_80100FA4(StgRec *arg0) {
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010103C(StgRec *r) {
     StgMove *m;
-    u8 *temp_s1;
-    s32 temp_v0;
+    u8 *sub_rec;
+    s32 ground_y;
 
-    temp_s1 = (u8 *)r + 0x4E0;
+    sub_rec = (u8 *)r + 0x4E0;
     *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ = 0;
     if (func_8004B414((u8 *)r) & 0xF00) {
         *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 1;
     }
     if (*(s8 *)((u8 *)r + 0x74) /* PS1-layout */ == 0) {
-        temp_v0 = func_80048E6C((u8 *)r);
-        if (temp_v0 != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
+        ground_y = func_80048E6C((u8 *)r);
+        if (ground_y != *(s16 *)((u8 *)r + 0x2E) /* PS1-layout */) {
             if (*(s8 *)((u8 *)r + 0x75) /* PS1-layout */ == 0) {
                 m = (StgMove *)r;
                 m->pos = m->pos2;
@@ -478,10 +478,10 @@ void func_8010103C(StgRec *r) {
                 *(u32 *)((u8 *)r + 0x4F4) /* PS1-layout */ |= 4;
             }
         } else {
-            r->pos.y = (s16)temp_v0;
-            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)temp_v0 << 0x10;
+            r->pos.y = (s16)ground_y;
+            *(u32 *)((u8 *)r + 0x38) /* PS1-layout */ = (u32)ground_y << 0x10;
         }
-        *(u32 *)(temp_s1 + 0x14) /* PS1-layout */ |= 2;
+        *(u32 *)(sub_rec + 0x14) /* PS1-layout */ |= 2;
     }
 }
 #else
@@ -1049,7 +1049,7 @@ void func_80102280(StgRec *rec) {
     s16 *yaw;
     u32 flags;
     u8 life; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
-    s32 sp10[6]; /* unused: the original frame is larger (matching form) */
+    s32 frame_pad[6]; /* unused: the original frame is larger (matching form) */
 
     flags = rec->f9C;
     if (flags & 0x20000000) {
@@ -1169,7 +1169,7 @@ void func_80102600(StgRec *rec) {
     s32 life;
     s16 mask; /* halfword mask: the original sign-extends it (sll/sra 16) before the AND (matching form) */
     s32 hitmask;
-    s32 sp10[4]; /* unused: the original frame is 16 bytes larger (matching form) */
+    s32 frame_pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
 
     flags = rec->f9C;
     if (flags & 0x20000000) {

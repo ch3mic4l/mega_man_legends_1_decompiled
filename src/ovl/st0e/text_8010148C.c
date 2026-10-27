@@ -648,8 +648,8 @@ void func_801028BC(StgRec *rec) {
     u8 *s1 = (u8 *)rec + 0x1D8; /* PS1-layout */
     s8 *p64 = (s8 *)rec + 0x64; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 sp28[4];
-    VECTOR sp30;
+    s16 offset[4];
+    VECTOR rotated;
     u32 dmg;
     s32 ang;
     u8 st;
@@ -829,18 +829,18 @@ void func_801028BC(StgRec *rec) {
         func_800341BC(s5, 0x50, 0, 0x8000, rec->f01, s5 + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0x800000, 0); /* PS1-layout */
     }
     if (s6[6] & 2) { /* PS1-layout */
-        sp28[1] = 0x4D0;
-        sp28[0] = 0;
-        sp28[2] = -0x20;
-        ApplyMatrix((MATRIX *)((u8 *)rec + 0x228), (SVECTOR *)sp28, &sp30); /* PS1-layout */
-        *(s16 *)s5 = rec->f180[2].vx + sp30.vx; /* PS1-layout */
-        *(s16 *)(s5 + 2) = rec->f180[2].vy + sp30.vy; /* PS1-layout */
-        *(s16 *)(s5 + 4) = rec->f180[2].vz + sp30.vz; /* PS1-layout */
+        offset[1] = 0x4D0;
+        offset[0] = 0;
+        offset[2] = -0x20;
+        ApplyMatrix((MATRIX *)((u8 *)rec + 0x228), (SVECTOR *)offset, &rotated); /* PS1-layout */
+        *(s16 *)s5 = rec->f180[2].vx + rotated.vx; /* PS1-layout */
+        *(s16 *)(s5 + 2) = rec->f180[2].vy + rotated.vy; /* PS1-layout */
+        *(s16 *)(s5 + 4) = rec->f180[2].vz + rotated.vz; /* PS1-layout */
         func_800341BC(s5, 0x28, 0, 0x8000, rec->f01, s5 + 0x18 /* PS1-layout */, *(u16 *)(s6 + 4) | 0x05080000, 0, 0x80); /* PS1-layout */
-        ApplyMatrix((MATRIX *)((u8 *)rec + 0x268), (SVECTOR *)sp28, &sp30); /* PS1-layout */
-        *(s16 *)s5 = rec->f180[4].vx + sp30.vx; /* PS1-layout */
-        *(s16 *)(s5 + 2) = rec->f180[4].vy + sp30.vy; /* PS1-layout */
-        *(s16 *)(s5 + 4) = rec->f180[4].vz + sp30.vz; /* PS1-layout */
+        ApplyMatrix((MATRIX *)((u8 *)rec + 0x268), (SVECTOR *)offset, &rotated); /* PS1-layout */
+        *(s16 *)s5 = rec->f180[4].vx + rotated.vx; /* PS1-layout */
+        *(s16 *)(s5 + 2) = rec->f180[4].vy + rotated.vy; /* PS1-layout */
+        *(s16 *)(s5 + 4) = rec->f180[4].vz + rotated.vz; /* PS1-layout */
         func_800341BC(s5, 0x28, 0, 0x8000, rec->f01, s5 + 0x18 /* PS1-layout */, *(u16 *)(s6 + 4) | 0x05080000, 0, 0x80); /* PS1-layout */
     }
     if (rec->f03 != 2 && (rec->f00 & 2)) {
@@ -2891,8 +2891,8 @@ void func_80107C58(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80107C94(StgRec *rec) {
-    s32 sp10[3];
-    s16 sp20[3];
+    s32 scale[3];
+    s16 spawn_pos[3];
     MATRIX *mtx;
     u8 *sub;
 
@@ -2908,10 +2908,10 @@ void func_80107C94(StgRec *rec) {
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mtx); /* PS1-layout */
-    sp10[0] = 0x1000;
-    sp10[1] = 0x1000;
-    sp10[2] = 0x1000;
-    ScaleMatrix(mtx, (VECTOR *)sp10);
+    scale[0] = 0x1000;
+    scale[1] = 0x1000;
+    scale[2] = 0x1000;
+    ScaleMatrix(mtx, (VECTOR *)scale);
     rec->fB4 = 0x808080;
     rec->f08 = 1;
     rec->f6E = 1;
@@ -2919,15 +2919,15 @@ void func_80107C94(StgRec *rec) {
     *((u8 *)rec + 0xFB) = 1; /* PS1-layout */
     sub = (u8 *)rec + 0xCC; /* PS1-layout: the sub-record at +0xCC */
     if (rec->f56 == 0) {
-        sp20[0] = -0xB00;
-        sp20[1] = -0x181;
-        sp20[2] = -0xD00;
-        func_8003AC9C(func_80048D08(1, sp20), 0x31802);
+        spawn_pos[0] = -0xB00;
+        spawn_pos[1] = -0x181;
+        spawn_pos[2] = -0xD00;
+        func_8003AC9C(func_80048D08(1, spawn_pos), 0x31802);
     } else {
-        sp20[0] = -0x1B00;
-        sp20[1] = -0x181;
-        sp20[2] = -0x1100;
-        func_8003AC9C(func_80048D08(1, sp20), 0x31702);
+        spawn_pos[0] = -0x1B00;
+        spawn_pos[1] = -0x181;
+        spawn_pos[2] = -0x1100;
+        func_8003AC9C(func_80048D08(1, spawn_pos), 0x31702);
     }
     *(u32 *)(sub + 8) = 0; /* PS1-layout: fD4 */
 }
@@ -3023,13 +3023,13 @@ void func_801080A4(StgRec *arg0) {}
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
 void func_801080AC(StgRec *rec) {
-    s16 sp10[3];
-    u16 temp_v0;
+    s16 spawn_pos[3];
+    u16 spin;
 
     if (rec->f54 != 0xC00) {
-        temp_v0 = (u16) rec->f4C - 0xA;
-        rec->f4C = temp_v0;
-        rec->f54 = (s16) (((u16) rec->f54 + temp_v0) & 0xFFF);
+        spin = (u16) rec->f4C - 0xA;
+        rec->f4C = spin;
+        rec->f54 = (s16) (((u16) rec->f54 + spin) & 0xFFF);
     }
     if (rec->f54 < 0xC00) {
         rec->f54 = 0;
@@ -3039,15 +3039,15 @@ void func_801080AC(StgRec *rec) {
         *((u8 *) &rec->fF8 + 3) = 0; /* PS1-layout: byte 0xFB inside fF8 */
         func_8001A050(0x107, &((StgMove *) rec)->pos);
         if (rec->f56 == 0) {
-            sp10[0] = -0xB00;
-            sp10[1] = -0x181;
-            sp10[2] = -0xD00;
-            func_8003AC9C(func_80048D08(1, sp10), 0x30802);
+            spawn_pos[0] = -0xB00;
+            spawn_pos[1] = -0x181;
+            spawn_pos[2] = -0xD00;
+            func_8003AC9C(func_80048D08(1, spawn_pos), 0x30802);
         } else {
-            sp10[0] = -0x1B00;
-            sp10[1] = -0x181;
-            sp10[2] = -0x1100;
-            func_8003AC9C(func_80048D08(1, sp10), 0x30702);
+            spawn_pos[0] = -0x1B00;
+            spawn_pos[1] = -0x181;
+            spawn_pos[2] = -0x1100;
+            func_8003AC9C(func_80048D08(1, spawn_pos), 0x30702);
         }
     }
 }

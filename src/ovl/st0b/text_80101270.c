@@ -284,27 +284,27 @@ extern s16 D_8011A2C8[4];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010179C(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
+    StgRec *rec = (StgRec *)h;
     StgRec *e;
 
-    switch (arg0->f10) {
+    switch (rec->f10) {
     case 0:
-        arg0->f06 = 0;
+        rec->f06 = 0;
         D_800BC7D4 = 0;
-        e = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x24)); /* PS1-layout: the plain arg0->f24 lets the scheduler hoist this load above the two stores (14 lines differ, 196 B not 200 B) */
+        e = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x24)); /* PS1-layout: the plain rec->f24 lets the scheduler hoist this load above the two stores (14 lines differ, 196 B not 200 B) */
         e->f09 = 2;
         e->state = 0;
         e->f0D = 0;
         break;
     case 0xB4:
-        arg0->f06++;
+        rec->f06++;
         break;
     case 0xFA:
-        arg0->f06 = 0;
+        rec->f06 = 0;
         D_800BC7D4 = 0;
         break;
     }
-    if (arg0->f06) {
+    if (rec->f06) {
         D_800BC7D4 = (u32)(s32)D_8011A2C8[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] << 16;
     }
 }
@@ -850,22 +850,22 @@ void func_801028E8(ObjHdr *h) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a word view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010295C(StgRec *rec) {
-    u8 *temp_s1;
+    u8 *sub_rec;
 
     rec->f158 = 0x02000200;
     *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
-    temp_s1 = rec->f4E0;
+    sub_rec = rec->f4E0;
     switch (D_800C4C50) {
     case 0:
         func_800322A8((u8 *)rec, 8, 0);
-        func_80102D90((u8 *)rec, temp_s1, 3);
+        func_80102D90((u8 *)rec, sub_rec, 3);
         rec->f09 = 1;
         break;
     case 3:
         func_800322A8((u8 *)rec, 0xA, 0);
-        func_80102D90((u8 *)rec, temp_s1, 4);
+        func_80102D90((u8 *)rec, sub_rec, 4);
         ((StgMove *)rec)->pos.x = 0x104;
         ((StgMove *)rec)->pos.y = 0x14;
         ((StgMove *)rec)->pos.z = 0xD2;
@@ -873,7 +873,7 @@ void func_8010295C(StgRec *rec) {
         break;
     case 5:
         func_800322A8((u8 *)rec, 0xB, 0);
-        func_80102D90((u8 *)rec, temp_s1, 7);
+        func_80102D90((u8 *)rec, sub_rec, 7);
         ((StgMove *)rec)->pos.x = 0x104;
         ((StgMove *)rec)->pos.y = 0x14;
         ((StgMove *)rec)->pos.z = 0xD2;
@@ -2506,25 +2506,25 @@ void func_80106C90(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106E4C(StgRec *rec) {
-    StgFx *temp_v0;
+    StgFx *fx;
     u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
 
     if (*(s16 *)((u8 *)rec + 0x45C) == 0) { /* PS1-layout */
-        temp_v0 = (StgFx *)func_80031618();
-        if (temp_v0 != NULL) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
             *(StgPos *)((u8 *)rec + 0x3C8) = ((StgMove *)rec)->pos; /* PS1-layout */
             *(StgPos32 *)((u8 *)rec + 0x3D0) = ((StgMove *)rec)->fix; /* PS1-layout */
             func_8002FFC4((s16 *)((u8 *)rec + 0x3C8) /* PS1-layout */, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, rec->f56, 0x1000, 0, 0);
-            temp_v0->kind = 5;
-            temp_v0->f2 = 0x10;
-            temp_v0->f3 = 1;
+            fx->kind = 5;
+            fx->f2 = 0x10;
+            fx->f3 = 1;
             if (*(s16 *)((u8 *)rec + 0x45A) != -1) { /* PS1-layout */
-                temp_v0->f0C = 1;
+                fx->f0C = 1;
             } else {
-                temp_v0->f0C = 2;
+                fx->f0C = 2;
             }
-            temp_v0->f38 = ((StgMove *)rec)->pos;
-            temp_v0->f38.y = -1;
+            fx->f38 = ((StgMove *)rec)->pos;
+            fx->f38.y = -1;
         }
     }
     *(u16 *)(sub + 0xDC) = (*(u16 *)(sub + 0xDC) + 1) & 0xF; /* PS1-layout: 0x45C */
@@ -3831,7 +3831,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
  * the record (func_80031824) and returns NULL. Returns the record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-u8 *func_80109DF4(StgRec *actor, s8 arg1, s32 arg2) {
+u8 *func_80109DF4(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
     u8 *row_ptr;
@@ -3847,9 +3847,9 @@ u8 *func_80109DF4(StgRec *actor, s8 arg1, s32 arg2) {
     rec[0] = 1; /* PS1-layout; stored first only to put the constant 1 in a1 before 0x12 (register order of the original) */
     rec[2] = 0x12; /* PS1-layout */
     rec[4] = 0; /* PS1-layout */
-    rec[3] = arg1; /* PS1-layout */
+    rec[3] = kind; /* PS1-layout */
     *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
-    switch (arg1) {
+    switch (kind) {
     case 0:
         rec[0x88] = 0; /* PS1-layout */
         rec[0x8B] = 3; /* PS1-layout */
@@ -3885,13 +3885,13 @@ u8 *func_80109DF4(StgRec *actor, s8 arg1, s32 arg2) {
             do {
                 entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
                 entry_idx += 1;
-                *(s32 *)entry = arg2;
+                *(s32 *)entry = entry_val;
                 entry[4] = 0; /* PS1-layout */
                 entry[5] = 0; /* PS1-layout */
                 *(s16 *)(entry + 6) = 0; /* PS1-layout */
             } while ((entry_idx & 0xFF) < 8);
             row_idx += 1;
-            arg2 += 8;
+            entry_val += 8;
         } while ((row_idx & 0xFF) < table[3]); /* PS1-layout */
     }
     return rec;

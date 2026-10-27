@@ -543,12 +543,12 @@ u32 *func_8002D464(void);
  * the position words from fA/fC/fE/f8 and fixed words for the rest. The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801091F0(StgSpark *p, s32 arg1) {
+void func_801091F0(StgSpark *p, s32 color) {
     u32 *packet;
     s32 drift;
 
     packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
+    packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
     packet[7] = 0x1F40;
@@ -569,7 +569,7 @@ extern u8 D_80116174[];
  * a table indexed by the spark's life >> 2 (the second is that plus 0x1F). The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80109294(StgSpark *p, s32 arg1) {
+void func_80109294(StgSpark *p, s32 color) {
     u32 base;
     u32 *packet;
     u32 end;
@@ -577,7 +577,7 @@ void func_80109294(StgSpark *p, s32 arg1) {
 
     base = D_80116174[(s32)((u32)(u16)p->life << 16) >> 18];
     packet = func_8002D464();
-    packet[1] = arg1 - p->step * 0x10101;
+    packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
     end = base + 0x1F;
@@ -2742,15 +2742,15 @@ extern s32 D_800B5270;
  * record's position and the player's fixed-point position; otherwise sets bit 7 and turns f482 by half a circle (+0x800). Returns 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 func_8010E8A0(StgRecF440 *arg0) {
-    u16 *p = &arg0->f440;
+s32 func_8010E8A0(StgRecF440 *actor) {
+    u16 *p = &actor->f440;
     u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
 
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(arg0))) || (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f484, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, D_800B5206[0], 0x800) != 0)) {
+    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f484, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, D_800B5206[0], 0x800) != 0)) {
         *p = (u16)(*p & 0xFF7F);
     } else {
-        arg0->f440 = (u16)(arg0->f440 | 0x80);
-        arg0->f482 = (u16)((arg0->f482 + 0x800) & 0xFFF);
+        actor->f440 = (u16)(actor->f440 | 0x80);
+        actor->f482 = (u16)((actor->f482 + 0x800) & 0xFFF);
     }
     return 1;
 }
