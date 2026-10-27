@@ -168,13 +168,11 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80113120 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 41c749dba |
 | func_80116228 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 41c749dba |
 | func_801185D4 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 71689a730 |
-| func_8010B6D8 | st0c | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | dc44f5d37 |
 | Stg_anim_palette_step | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
 | func_8010A010 | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
 | func_8010ABDC | st0d | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | c3d0cff38 |
 | func_80106E9C | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | fd20955a3 |
 | func_80109DEC | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a0bf00d53 |
-| func_8010D118 | st0e | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a0bf00d53 |
 | func_8010BAC0 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
 | func_8010BC54 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
 | func_8010BE48 | st10 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f709e00a5 |
@@ -384,10 +382,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_801080E4 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | bebfab981 |
 | func_80109DF4 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | bebfab981; m7-repromote2: natural store order (rec[2], rec[3], rec[4], then rec[0]) is 13 lines off, rec[0] first with rec[3] before rec[4] is 7 lines off (arg1 lands in s1 instead of a copy in s2) |
 | func_8010AE94 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e1412c979 |
-| func_8010B6D8 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) | e1412c979 |
-| func_8010D118 | st0b | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a repeated read or expression kept written out (caching it changes the code) | 764f08e10 |
 | func_8010FC18 | st0b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 764f08e10 |
-| func_80114E5C | st0b | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; plain packet[3]-then-[4] (m7-repromote1): 4 lines differ (score 20) | 764f08e10 |
 | Stg_entry_setup | st0c | c FUNCTIONAL | kept at r2, the code holds a device: `rect_off` reused for the entry word once the corners are read (one local for two values) | 91119c980 |
 | func_80103AFC | st0c | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 91119c980 |
 | func_80105FA8 | st0c | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 666ebcc1a |
