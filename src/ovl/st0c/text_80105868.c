@@ -531,10 +531,10 @@ typedef struct {
 PS1_LAYOUT(StgSub2E8, 0x50);
 
 /* Per-frame update with damage intake. The flag byte at 0x332: mask 0x10 set or cleared by func_8003648C(the record at 0x300, arg0) being non-zero or zero. The sub-record at 0x2E8: f40 counts down while non-zero.
- * dmg = the low 24 bits of f8. When dmg is non-zero: fB2 = f6E, f6E -= dmg; when f6E is then 0 or below, f4A &= 0xF7 and f09 = 6. Otherwise (hit = the player's f76 is non-zero and fC0 is this record): when hit is 0 and mask 4 of f4A is clear,
- * f40 += dmg, and once f40 reaches byte 9 of the descriptor D_80098844[f02], f4A gets mask 4, f40 = 0, f4C = f09, f09 = 5, and r = func_80031F84(&pos, the sub-record at 0x10, f56, 1) >> 16 selects: 0 or 1: state = r, f4B = 8, f44 = 0x8C;
- * 2: state = 2, fAC = 3; 3: state = 2, fAC = 2; the sound id is then 0xA2 (otherwise 0xA0), func_8001A050(id, &pos), f15E = 0x7FFF.
- * Then, when the scene byte D_800C4C48[0] is 0: D_8010D680[f09](arg0); func_80032538; the halfword at scratchpad offset 0x132 = f44 of the sub-record; func_8003346C. When mask 8 of f4A is set: func_80051B68(arg0, 1, -1, 0x01000008);
+ * dmg = the low 24 bits of f8. When dmg is non-zero: fB2 = f6E, f6E -= dmg; when f6E is then 0 or below, f4A &= 0xF7 and f09 = 6. Otherwise (hit = the player's f76 is non-zero and fC0 is this record): when hit is 0,
+ * f40 is stored as f40 + dmg (narrowed to a halfword) whether or not mask 4 of f4A is set; only when mask 4 of f4A is also clear and f40 has reached byte 9 of the descriptor D_80098844[f02] f4A gets mask 4, f40 = 0, f4C = f09, f09 = 5, and r = func_80031F84(&pos, the sub-record at 0x10, f56, 1) >> 16 selects: 0 or 1: state = r, f4B = 8, f44 = 0x8C;
+ * 2: state = 2, fAC = 3; 3: state = 2, fAC = 2; the sound id is then 0xA2 (otherwise, including when hit is non-zero or mask 4 was set, 0xA0), func_8001A050(id, &pos), f15E = 0x7FFF (these two run for every damage event that leaves f6E above 0).
+ * Then, only when the scene byte D_800C4C48[0] is 0: D_8010D680[f09](arg0). Regardless of that byte: func_80032538; the halfword at scratchpad offset 0x132 = f44 of the sub-record; func_8003346C. When mask 8 of f4A is set: func_80051B68(arg0, 1, -1, 0x01000008);
  * when mask 2 of f00 is set: func_8002C8CC(arg0, 0xA0, 0x200, 0); when mask 8 of f4A is set: the sub-record's f0, f2, f4 = f180[0] with y - 0x8C, then func_800341BC(the sub-record, 0x118, 0, 0x8000, f01, ..., f42 | 0x04080000, 0x800000, 0). */
 void func_801065E4(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
