@@ -1044,7 +1044,7 @@ void func_8012ABE0(StgFx *arg0) {
             arg0->f0D = 0;
             arg0->f08++;
         }
-        arg0->f18 = (s32)(*(s8 *)&arg0->f0D + (*(s8 *)&arg0->f0D << 8) + (*(s8 *)&arg0->f0D << 16) + 0x2E000000);
+        arg0->f18 = (s32)(*(s8 *)&arg0->f0D + ((u32)(s32)*(s8 *)&arg0->f0D << 8) + ((u32)(s32)*(s8 *)&arg0->f0D << 16) + 0x2E000000);
         arg0->f24 += arg0->f0F;
         arg0->f1E += arg0->f28;
         return;

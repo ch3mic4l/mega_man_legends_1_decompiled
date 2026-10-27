@@ -1215,9 +1215,9 @@ void func_801139EC(StgRec *obj) {
         PS1_P(StgRec, sub->comp)->f03 = obj->f03;
         *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
         *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0xC) = *(u32 *)((u8 *)obj + 0xC); /* PS1-layout: the bytes f0C..f0F */
-        PS1_P(StgRec, sub->comp)->f1C = obj->f180[0].vx << 16;
-        PS1_P(StgRec, sub->comp)->f20 = obj->f180[0].vy << 16;
-        PS1_P(StgRec, sub->comp)->f24 = obj->f180[0].vz << 16;
+        PS1_P(StgRec, sub->comp)->f1C = (u32)(s32)obj->f180[0].vx << 16;
+        PS1_P(StgRec, sub->comp)->f20 = (u32)(s32)obj->f180[0].vy << 16;
+        PS1_P(StgRec, sub->comp)->f24 = (u32)(s32)obj->f180[0].vz << 16;
         comp_rec = PS1_P(StgRec, sub->comp);
         *(P8 *)((u8 *)comp_rec + 0x14) = *(P8 *)&obj->f180[0]; /* PS1-layout */
         PS1_P(StgRec, sub->comp)->f0D = obj->f01;
@@ -1229,7 +1229,7 @@ void func_801139EC(StgRec *obj) {
     obj->f58 = 0;
     *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     obj->f00 |= 2;
-    obj->f56 = (obj->f0C << 9) & 0xE00;
+    obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     obj->f03 = obj->f03 & 0x1F;
     obj_bytes = (u8 *)obj;
     if (!(sub->flags & 0x200)) {
@@ -1249,7 +1249,7 @@ void func_801139EC(StgRec *obj) {
     {
         s32 ground = func_80048E6C((u8 *)obj);
         obj->pos.y = ground;
-        obj->f20 = ground << 16;
+        obj->f20 = (u32)ground << 16;
     }
     obj->f15E = 0x4210;
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
