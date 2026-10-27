@@ -377,7 +377,7 @@ case3:
 
 /* Returns 1 when the record has any of the top two bits of its byte 0x174 set or a non-zero byte 0x177, else 0. */
 s32 func_8004324C(s8 *rec) {
-    if ((rec[0x174] & 0xC0) || rec[0x177]) {
+    if ((rec[0x174] & 0xC0) || rec[0x177]) { /* PS1-layout: byte view of a player record */
         return 1;
     }
     return 0;

@@ -57,22 +57,22 @@ void func_80037594(void) {
 
 /* Halfword 0 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` selects the entry of the slot's table D_80089EAC). */
 s32 func_800375D4(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (slot_no << 3) + 0x4F4) * 4];
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + ((u32)slot_no << 3) + 0x4F4) * 4];
 }
 
 /* Halfword 1 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` selects the entry of the slot's table D_80089EAC). */
 s32 func_80037604(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (slot_no << 3) + 0x4F5) * 4 + 1];
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + ((u32)slot_no << 3) + 0x4F5) * 4 + 1];
 }
 
 /* Halfword 2 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` selects the entry of the slot's table D_80089EAC). */
 s32 func_80037634(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (slot_no << 3) + 0x4F6) * 4 + 2];
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + ((u32)slot_no << 3) + 0x4F6) * 4 + 2];
 }
 
 /* Halfword 3 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` selects the entry of the slot's table D_80089EAC). */
 s32 func_80037664(u8 *player, s32 slot_no) {
-    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + (slot_no << 3) + 0x4F7) * 4 + 3];
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + ((u32)slot_no << 3) + 0x4F7) * 4 + 3];
 }
 
 void Stage_idx_damage(u16 rec_no, s32 damage);
@@ -396,10 +396,10 @@ void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     D_800A3A10[0].vz = 0;
     RotMatrixYXZ(&D_800A3A10[0], rot);
     TransposeMatrix(rot, inv);
-    dist = cam_dist << sh;
-    p[0] = (-vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
-    p[1] = (-vec[1] << sh) + MUL12(dist, rsin(pitch));
-    p[2] = (-vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
+    dist = (u32)cam_dist << sh;
+    p[0] = ((u32)-vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p[1] = ((u32)-vec[1] << sh) + MUL12(dist, rsin(pitch));
+    p[2] = ((u32)-vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
     ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
     for (i = 0; i < 8; i++) {
         cp[i] = ip[i];
@@ -2025,7 +2025,7 @@ s32 func_8003B420(s32 rec_no) {
     if (grp < 0) {
         return -1;
     }
-    q = (u32 *)((u8 *)D_800BD3B8 + (grp << 9)); /* PS1-layout: a group is 0x200 bytes */
+    q = (u32 *)((u8 *)D_800BD3B8 + ((u32)grp << 9)); /* PS1-layout: a group is 0x200 bytes */
     w = q[rec_no >> 4];
     v = (w >> ((rec_no & 0xF) * 2)) & 3;
     switch (v) {
