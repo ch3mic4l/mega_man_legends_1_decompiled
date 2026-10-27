@@ -46,7 +46,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -646,7 +646,7 @@ void func_80106E38(TitleCtl *c) {
     }
     return;
 s0:
-    func_8003AC9C(func_80048C60(D_80130A3C), 0xB0E00);
+    func_8003AC9C(Map_cell_tile(D_80130A3C), 0xB0E00);
     if (Sce_flag_test(0x59) != 0) {
         c->state = 5;
     } else if (Sce_flag_test(9) != 0) {
@@ -1110,7 +1110,7 @@ s32 func_8003AC9C(s32 slot, s32 key);
 void func_80107DB4(void) {
     StgPos tmp = D_801002E0;
 
-    func_8003AC9C(func_80048C60((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
+    func_8003AC9C(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
 }
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */

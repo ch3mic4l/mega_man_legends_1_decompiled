@@ -46,7 +46,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -894,12 +894,12 @@ void func_8012AB24(StgRec *arg0) {
             fx->f38.y = arg0->f38.y - 0x32;
             func_8001A008(0xA4, 0, 0);
             if (arg0->f03 == 0) {
-                func_80037738(func_80048C60((s16 *)&arg0->f38) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile((s16 *)&arg0->f38) | 0xF0000, 0x2710);
             } else if (arg0->f03 == 1) {
-                func_80037738(func_80048C60((s16 *)&arg0->f38) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile((s16 *)&arg0->f38) | 0xF0000, 0x2710);
                 func_8001DA8C(0x671);
             } else if (arg0->f03 == 2) {
-                func_80037738(func_80048C60(D_80137820 + (s8)arg0->f0E * 4) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile(D_80137820 + (s8)arg0->f0E * 4) | 0xF0000, 0x2710);
                 func_8001DA8C(0x672);
             }
             func_8012AFA0();

@@ -713,8 +713,8 @@ void func_80118EEC(StgRec *arg0) {
 }
 
 void func_801191A4(StgRec *arg0) {
-    s32 a = func_80048C60((s16 *)&arg0->f38);
-    s32 b = func_80048C60(D_800B51C4);
+    s32 a = Map_cell_tile((s16 *)&arg0->f38);
+    s32 b = Map_cell_tile(D_800B51C4);
 
     if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
@@ -760,8 +760,8 @@ void func_80119210(StgRec *arg0) {
 void func_80119338(StgRec *arg0) {
     s32 temp_s0;
 
-    temp_s0 = func_80048C60((s16 *)&arg0->f38);
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
+    temp_s0 = Map_cell_tile((s16 *)&arg0->f38);
+    if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
         arg0->f08 = (u8) (arg0->f08 + 1);
     }
@@ -1466,7 +1466,7 @@ void func_8011B00C(StgRec *arg0) {
         dist = D_8012BB3C;
         pos = D_80125A80;
         do {
-            *dist = func_80037C14(func_80048C60(pos));
+            *dist = func_80037C14(Map_cell_tile(pos));
             dist++;
             i++;
             pos += 4;
@@ -1549,7 +1549,7 @@ s32 func_8011B444(void) {
     s16 *pos = D_80125A80;
 
     do {
-        d = func_80037C14(func_80048C60(pos));
+        d = func_80037C14(Map_cell_tile(pos));
         if ((d < *last) && (d < best)) {
             best = d;
         }

@@ -117,7 +117,7 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
 /* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and func_80107DB4): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
 FtStore54 *ft_hook_func_80022FD4;
-FtCell *ft_hook_func_80048C60;
+FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_func_8003AC9C;
 FtSpawn *ft_hook_func_8002EA50;
 FtEnv *ft_hook_func_800371A0;
@@ -127,7 +127,7 @@ FtNone *ft_hook_st05__func_80107DB4;
 
 s32 __real_Sce_flag_test(u32 n);
 void __real_func_80022FD4(u32 *tab);
-s32 __real_func_80048C60(s16 *p);
+s32 __real_Map_cell_tile(s16 *p);
 s32 __real_func_8003AC9C(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
 void __real_func_800371A0(u8 *src, u8 *p);
@@ -147,8 +147,8 @@ void __wrap_func_80022FD4(u32 *tab) {
     }
 }
 
-s32 __wrap_func_80048C60(s16 *p) {
-    return ft_hook_func_80048C60 != NULL ? ft_hook_func_80048C60(p) : __real_func_80048C60(p);
+s32 __wrap_Map_cell_tile(s16 *p) {
+    return ft_hook_Map_cell_tile != NULL ? ft_hook_Map_cell_tile(p) : __real_Map_cell_tile(p);
 }
 
 s32 __wrap_func_8003AC9C(s32 slot, s32 key) {
@@ -883,8 +883,8 @@ _Static_assert(FT_SAME_TYPE(__real_Sce_flag_test, Sce_flag_test), "__real_Sce_fl
 _Static_assert(FT_SAME_TYPE(__wrap_Sce_flag_test, Sce_flag_test), "__wrap_Sce_flag_test vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80022FD4, func_80022FD4), "__real_func_80022FD4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80022FD4, func_80022FD4), "__wrap_func_80022FD4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80048C60, func_80048C60), "__real_func_80048C60 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80048C60, func_80048C60), "__wrap_func_80048C60 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Map_cell_tile, Map_cell_tile), "__real_Map_cell_tile vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Map_cell_tile, Map_cell_tile), "__wrap_Map_cell_tile vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003AC9C, func_8003AC9C), "__real_func_8003AC9C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003AC9C, func_8003AC9C), "__wrap_func_8003AC9C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8002EA50 vs its declaration");

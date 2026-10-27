@@ -2,7 +2,7 @@
  * stage-object state handler (the caller is func_8011216C). The expectation comes from the original asm, read instruction by instruction
  * (func_80112568.s of the matching build's split):
  *
- *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `func_80048C60(D_800B51C4)` (the map tile of the player's point, see tile_model); then the
+ *   (1) scene flag 0x7B1 (byte 0xF6 of Sce_flag, mask 0x40) set: `Map_cell_tile(D_800B51C4)` (the map tile of the player's point, see tile_model); then the
  *       signed word at record+0x44 is loaded (after the call) and must equal it; then the scene flag 0x7E0 + (signed byte record+0xD) must be clear. If all
  *       hold, in this order: byte +8 = 2, byte +0xB = 0x10, `func_8001DA8C(0x7B2)` (sets the bit 0x20 of byte 0xF6: 0x7B2 is outside every range the function
  *       follows), `func_8001A050(0x105, record + 0x38)` (the queue write: unless the write pointer D_80098938 is the sentinel D_800BE6D8, byte 1 at the
@@ -16,7 +16,7 @@
  *       unused).
  *
  * (1) Hand-derived rows (14): each is the initial image with only the listed stores applied (expected values written out), compared with the whole of ps1ram and
- * of the scratchpad after the real C ran (the callees are the production C: Sce_flag_test, func_8001DA8C, func_8001A050, func_80048C60); they include the record
+ * of the scratchpad after the real C ran (the callees are the production C: Sce_flag_test, func_8001DA8C, func_8001A050, Map_cell_tile); they include the record
  * whose +9 is byte 1 of the count word (the count store changes the byte that is loaded next) and the counts 0x7FFF and 0x50649 (the last list word of ps1ram).
  * (2) `model()`, the asm's steps over copies of ps1ram and the scratchpad, for 8,000 seeded cases (every gate on both sides, the tile inside and outside the map,
  * queue slots on the bytes +3, +8, +9, +0xB and +0xD of the record, the list store on the count word and on the record's word +8, the effect record on the
@@ -102,7 +102,7 @@ static int flagset(const u8 *img, u32 n) {
     return (img[FLAGS + (n >> 3)] & (0x80u >> (n & 7))) != 0;
 }
 
-/* func_80048C60 from its asm (func_80048C60.s): the player's x and z halfwords (D_800B51C4 and +4) in 512-unit cells after +0x8000, less the origin bytes of the
+/* Map_cell_tile from its asm (Map_cell_tile.s): the player's x and z halfwords (D_800B51C4 and +4) in 512-unit cells after +0x8000, less the origin bytes of the
  * scratchpad (0x40, 0x41), must be below the map size (halfwords 0x44, 0x46); the result is the signed halfword at the table (the word at scratchpad 0x48) +
  * 2 * (x + z * width), or 0 outside the map */
 static s32 tile_model(const u8 *img, const u8 *sp) {

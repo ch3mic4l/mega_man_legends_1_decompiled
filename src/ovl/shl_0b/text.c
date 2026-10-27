@@ -153,7 +153,7 @@ void func_800D8854(u8 *arg0) {
     r->f08 = 1;
 }
 
-s32 func_80048C60(s16 *arg0);
+s32 Map_cell_tile(s16 *arg0);
 s32 func_8004B414(u8 *rec);
 
 void func_800D8EF4(u8 *rec);
@@ -165,7 +165,7 @@ void func_800D8AAC(u8 *arg0) {
     u16 temp_v0;
     u16 temp_v1;
 
-    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (func_80048C60((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
+    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
         func_800D8EF4((u8 *)r);
         func_80031930((u8 *)r);
         return;

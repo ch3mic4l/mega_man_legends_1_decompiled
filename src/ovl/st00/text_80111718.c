@@ -868,11 +868,11 @@ void func_8011216C(ObjHdr *h) {
 }
 
 s32 func_8003AC24(s32);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 
 /* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
  * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
- * the record's point (func_80048C60) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
+ * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
  * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
 void func_801124B0(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
@@ -885,7 +885,7 @@ void func_801124B0(StgRec *arg0) {
     w[9] = 0;
     w[10] = 0x1000;
     RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
-    w[17] = func_80048C60((s16 *)&arg0->f38);
+    w[17] = Map_cell_tile((s16 *)&arg0->f38);
     arg0->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
@@ -898,12 +898,12 @@ extern u8 D_8011C918[];
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80112568.c). The C is 376 bytes against the asm's 372, 31 differing
  * lines (docs/hard-ptrorder.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
  * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard-ptrorder.md). */
-/* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (func_80048C60) equal to the word +0x44 and the flag
+/* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
  * queued in D_800BE6D8 (count D_800988FC, drawn by func_8002D50C): its word +4 is D_8011C918[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
  * vector (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The asm's order of
- * memory accesses is kept: the tile word +0x44 is read after func_80048C60 returns, the count before the list store, the table byte before the store of +9. */
+ * memory accesses is kept: the tile word +0x44 is read after Map_cell_tile returns, the count before the list store, the table byte before the store of +9. */
 typedef struct {
     u32 w0, w4, w8, wC, w10, w14, w18, w1C, w20, w24;
 } Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
@@ -916,7 +916,7 @@ void func_80112568(StgRec *arg0) {
     u8 t;
     u32 x;
     if (Sce_flag_test(0x7B1U) != 0) {
-        s32 tile = func_80048C60((s16 *)D_800B51C4);
+        s32 tile = Map_cell_tile((s16 *)D_800B51C4);
         if (((s32 *)arg0)[17] == tile && Sce_flag_test(arg0->f0D + 0x7E0) == 0) {
             arg0->f08 = 2;
             arg0->f0B = 0x10;
@@ -1006,7 +1006,7 @@ void func_801127A0(StgRec *door) {
             func_8001DA8C(0x7B2);
             func_8001A050(0x106, &door->f38);
         }
-    } else if (record_words[17] != func_80048C60((s16 *)D_800B51C4)) {
+    } else if (record_words[17] != Map_cell_tile((s16 *)D_800B51C4)) {
         door->f0B = 0x10;
         record_words[6] = 0x1000;
         record_words[8] = 0x1000;
@@ -2580,7 +2580,7 @@ void func_80115A88(StgRec *arg0) {
     } else {
         arg0->f08 = 1;
         *(s16 *)&w[8] = 0;
-        v = func_80048C60((s16 *)&arg0->f38);
+        v = Map_cell_tile((s16 *)&arg0->f38);
         w[17] = v;
         w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
         w[12] = func_8003AC24(0x40500);
@@ -2791,7 +2791,7 @@ void func_80115EAC(StgRec *obj) {
         obj->state = 0;
         obj->f00 |= 0x40;
         if (obj->f03 & 0x4F) {
-            W(17) = func_80048C60((s16 *)&obj->f38);
+            W(17) = Map_cell_tile((s16 *)&obj->f38);
             W(3) = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node;
             W(11) = func_8003AC24(D_8011CD0C[obj->f03 & 0xF]);
         }

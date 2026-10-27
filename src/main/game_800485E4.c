@@ -298,7 +298,7 @@ inside:
 
 /* The tile (halfword) of the map cell of the point (halfwords x at 0 and z at 4, as Map_cell_index takes them) from the table whose address is
  * stored at scratchpad 0x48, indexed by the cell number x + z * width; 0 when the point lies outside the map. */
-s32 func_80048C60(s16 *point) {
+s32 Map_cell_tile(s16 *point) {
     u32 cell_x = ((point[0] + 0x8000) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
     u32 cell_z;
 
@@ -356,10 +356,10 @@ inside:
     return 0;
 }
 
-/* The low 12 bits of the halfword at +6 of the record of the point's map cell (the table at scratchpad 0x4C, 0xC bytes a tile, indexed by the tile func_80048C60 reads for the point;
+/* The low 12 bits of the halfword at +6 of the record of the point's map cell (the table at scratchpad 0x4C, 0xC bytes a tile, indexed by the tile Map_cell_tile reads for the point;
  * the halfword func_8004920C tests for its chain-block choice); 0 when the tile is 0 or below. */
 s32 func_80048E18(s16 *point) {
-    s32 tile = func_80048C60(point);
+    s32 tile = Map_cell_tile(point);
 
     if (tile > 0) {
         return *(u16 *)(PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC + 6) & 0xFFF; /* PS1-layout: the record's halfword at +6 */
@@ -487,7 +487,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80048EA4);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8004920C.c. */
-/* The ground height under a point (8 bytes at arg0, copied to scratchpad 0xC0): the tile of its map cell (func_80048C60); at or below 0 it is a flat floor
+/* The ground height under a point (8 bytes at arg0, copied to scratchpad 0xC0): the tile of its map cell (Map_cell_tile); at or below 0 it is a flat floor
  * and the result is ~((tile & 0x1F00) >> 1). A tile above 0 selects a record of the table at scratchpad 0x4C (the origin in its first three halfwords, the
  * box list of the chain block its word at +8 names, at +4 when the halfword at +6 has a bit in 0xFFF, else at +8): the scratchpad words 0x124, 0x128, 0x12C
  * are cleared, and each box (0x10 bytes: x0 x1 z0 z1, the part list at +8, the count at +0xC) whose test (D_8008AA24 by the high nibble of the first
@@ -503,7 +503,7 @@ s32 func_8004920C(s16 *arg0) {
     u8 *lst;
     u32 p0, p4;
 
-    tile = func_80048C60(arg0);
+    tile = Map_cell_tile(arg0);
     if (tile <= 0) {
         return ~((tile & 0x1F00) >> 1);
     }
@@ -806,7 +806,7 @@ s32 func_80049C24(u8 *rec) {
 
 /* The move probe, the sibling of func_800497CC and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
- * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (func_80048C60) is 0.
+ * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
  * Else the cells func_8004B1E0 lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class of arg3, whose flip is 0x8000 for class 0) are
  * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
  * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
@@ -833,7 +833,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
             return (s32)(1u << 31); /* bit 31: the step crosses the world's wrap */
         }
     }
-    if (func_80048C60((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) == 0) {
+    if (Map_cell_tile((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) == 0) {
         return 0x40000000;
     }
     n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 1);

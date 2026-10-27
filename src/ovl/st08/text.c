@@ -63,7 +63,7 @@ void func_80100578(void);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st08's copy of the family in the st0b..st1e overlays): the list func_80022FD4 gets from D_80112434, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. Entry 0 sets scene flag 0x31B, clears D_800B55FE and,
- * from scene D_800C1B62 = 5 on, hands func_8003AC9C the slot func_80048C60 makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
+ * from scene D_800C1B62 = 5 on, hands func_8003AC9C the slot Map_cell_tile makes of D_80112974 with the key 0x93300; entry 4 sets D_800B5321 to 1, D_800B5320 to 0 and D_800B55FE to -1; any other entry
  * clears the player's byte f44E. Then the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the controller's next step func_80100578. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
@@ -93,7 +93,7 @@ void Stg_entry_setup(void) {
         func_8001DA8C(0x31B);
         D_800B55FE[0] = 0;
         if (D_800C1B62[0] >= 5) {
-            func_8003AC9C(func_80048C60(D_80112974), 0x93300);
+            func_8003AC9C(Map_cell_tile(D_80112974), 0x93300);
         }
         break;
     case 4:
@@ -596,13 +596,13 @@ s32 func_80101404(StgRec *arg0) {
 }
 
 s32 func_8003AC9C(s32 slot, s32 key);
-s32 func_80048C60(s16 *arg0);
+s32 Map_cell_tile(s16 *arg0);
 extern StgPos D_80100004;
 
 void func_80101424(void) {
     StgPos tmp = D_80100004;
 
-    func_8003AC9C(func_80048C60((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
+    func_8003AC9C(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
 }
 
 extern s8 D_800B51B8;

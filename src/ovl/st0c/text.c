@@ -191,7 +191,7 @@ void func_80100ED4(StgRec *arg0) {
         sp10[0] = 0xB00;
         sp10[1] = 0;
         sp10[2] = 0x900;
-        func_8003AC9C(func_80048C60(sp10), 0xE0100);
+        func_8003AC9C(Map_cell_tile(sp10), 0xE0100);
         arg0->f04 = 0xFF;
     }
 }

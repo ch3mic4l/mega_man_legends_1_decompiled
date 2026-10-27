@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_80049C54` (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
  * func_80036D40 and func_80037534). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
- * func_80048C60, func_8004B1E0, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
+ * Map_cell_tile, func_8004B1E0, func_8004B3C0, func_8002FE74, Map_tile_by_index, Map_cell_index, func_8004A060 and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
  * counters). S is the scratchpad, R the record table at S+0x4C:
@@ -9,9 +9,9 @@
  *   - the 8 bytes at pos go to S+0xC0 (both words loaded before either store: lwl/lwr x4, swl/swr x4), then the 8 bytes at pos2 to S+0xC8 (loaded after the first two stores,
  *     both words before either of the next two: pos2 can lie on S+0xBC..0xCB, or be pos itself);
  *   - the x gate: the halfwords S+0xC0 and S+0xC8 differ in the sign bit and |(s16) S+0xC0| >= 0x4001: result 0x80000000 (nothing else stored). The z gate the same with S+0xC4 and
- *     S+0xCC. func_80048C60(S+0xC0) == 0 (the point is outside the grid or its cell holds the tile 0): result 0x40000000;
+ *     S+0xCC. Map_cell_tile(S+0xC0) == 0 (the point is outside the grid or its cell holds the tile 0): result 0x40000000;
  *   - n = func_8004B1E0(S+0xC0, 1) (mode 1: every corner cell is listed, the tile 0 ones too, except a positive tile equal to one already listed); func_8004B3C0(vec) (the three
- *     words S+0x124, 0x128, 0x12C, zeros for NULL); flip = 0x8000 when func_8002FE74(arg3) is 0. n == 0 is unreachable (the first corner is the point's own cell, which func_80048C60
+ *     words S+0x124, 0x128, 0x12C, zeros for NULL); flip = 0x8000 when func_8002FE74(arg3) is 0. n == 0 is unreachable (the first corner is the point's own cell, which Map_cell_tile
  *     found inside the grid). The cells are walked from the last listed to the first;
  *   - a cell with tile = Map_tile_by_index(cell) <= 0 (a floor): when cell == Map_cell_index(S+0xC0) (the point's own cell), base = -((tile & 0x1F00) >> 1): the result is tile & 0xFFFF
  *     when base - 1 - [S+0x12E] < [S+0xC2] (halfwords, signed), or, when tile & 0x6000 is non-zero, [S+0xC2] < base - 0x180 * ((tile & 0x6000) >> 13) + 1 - [S+0x12C]; else on to
@@ -55,7 +55,7 @@
 #include <string.h>
 #include "movecheck.h"
 
-s32 func_80048C60(s16 *arg0);
+s32 Map_cell_tile(s16 *arg0);
 s32 func_8004B1E0(SVECTOR *, s32);
 s32 Map_tile_by_index(s32 arg0);
 s32 Map_cell_index(s16 *arg0);
@@ -340,7 +340,7 @@ static s32 model(const u8 *p, const u8 *q, const s32 *vec, u32 arg3, Stat *st) {
             return RET_JUMP;
         }
     }
-    if (model_wrong != 6 && func_80048C60((s16 *)(sc + 0xC0)) == 0) {
+    if (model_wrong != 6 && Map_cell_tile((s16 *)(sc + 0xC0)) == 0) {
         st->nocell++;
         return RET_NOCELL;
     }
@@ -573,7 +573,7 @@ static const Fx fixtures[] = {
         .ret = RET_JUMP, .fe = 0xA6),
     ROW("pos at S+0xBC and pos2 the same pointer: the copy of pos: normal walk, nothing found: 0", .pos = {0, 0, 0}, .src = 2, .src2 = 4, T1, C4, .rec = {REMPTY}, .ret = 0, .fe = 0xA6),
     ROW("pos at an odd address, pos2 odd too: normal walk, nothing found: 0", .pos = {0, 0, 0}, .src = 1, .src2 = 1, T1, C4, .rec = {REMPTY}, .ret = 0, .fe = 0xA6),
-    /* the tile at the point's cell, func_80048C60 */
+    /* the tile at the point's cell, Map_cell_tile */
     ROW("the point's cell holds the tile 0 (the neighbours hold records): 0x40000000", .pos = {0, 0, 0}, .tile = {0, 1, 1, 1}, .ret = RET_NOCELL, .fe = 0xA6),
     ROW("the point lies left of the grid: 0x40000000", .pos = {-0x3000, 0, 0}, T1, .ret = RET_NOCELL, .fe = 0xA6),
     ROW("the point lies behind the grid (z): 0x40000000", .pos = {0, 0, 0x3000}, T1, .ret = RET_NOCELL, .fe = 0xA6),

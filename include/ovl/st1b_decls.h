@@ -262,7 +262,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 u32 func_8003A13C(void);
 s32 func_8003B2D4(s32 arg0, s32 arg1);
 s32 func_80042238(u8 *);
-s32 func_80048C60(s16 *arg0);
+s32 Map_cell_tile(s16 *arg0);
 s32 func_80048DAC(StgPos *);
 s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *);

@@ -379,7 +379,7 @@ void func_80100BA4(s32 arg0) {
         }
         break;
     }
-    func_8003AC9C(func_80048C60((s16 *)&pos), key);
+    func_8003AC9C(Map_cell_tile((s16 *)&pos), key);
 }
 
 extern s16 D_800C3560;

@@ -434,7 +434,7 @@ void func_8003A264(void);
 s32 func_80042208(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 s32 func_80048DAC(StgPos *);
 s32 func_80048E18(void *);
 s32 func_80048E6C(u8 *arg0);

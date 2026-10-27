@@ -132,7 +132,7 @@ void func_80100A80(StgRec *arg0) {
     switch (arg0->f04) {
     case 0:
         if (Sce_flag_test(0x35U) != 0) {
-            func_8003AC9C(func_80048C60((s16 *)&pt), 0x31500);
+            func_8003AC9C(Map_cell_tile((s16 *)&pt), 0x31500);
             arg0->f04 = 0xFF;
         } else {
             arg0->f04 = 1;
@@ -245,7 +245,7 @@ void func_80100DC0(StgRec *arg0) {
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_80100DFC.c). The best plain form is 1 differing line (score 10, docs/hard-m7-sweep82.md): the index add
  * `addu at,v1,at` against the target's `addu at,at,v1`.
  *
- * The three-state intro step of the stage (the state byte is f05): state 0 waits for func_80042238 on the player, then queues the pool flags, picks the tile of the start point by func_80048C60 on
+ * The three-state intro step of the stage (the state byte is f05): state 0 waits for func_80042238 on the player, then queues the pool flags, picks the tile of the start point by Map_cell_tile on
  * D_8012F708 (its low halfword to D_801396F4, the tile's y from the stage index table to D_801396F8) and sets the player's kind to 3 / 0; state 1 starts the effect func_8001F580(0xBC, 1, 1) and
  * falls into state 2, which clears the effects, sets the tables, puts the player into kind 3 / 1 with the saved fix / position / rotation reset, raises bit 0x10 of its fBD, spawns D_8012E958 and
  * returns the record to state (4, 5, 6, 7) = (1, 0, 0, 0). */
@@ -266,7 +266,7 @@ void func_80100DFC(StgRec *arg0) {
         }
         func_8002EE90(0x15E, 0x80);
         arg0->state = 0x80;
-        tile = func_80048C60((s16 *)D_8012F708);
+        tile = Map_cell_tile((s16 *)D_8012F708);
         D_801396F4 = (s16)tile;
         D_801396F8 = IDX_TILE_Y(12 * (s16)tile);
         pl->kind = 3;

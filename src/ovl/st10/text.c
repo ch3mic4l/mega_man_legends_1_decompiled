@@ -79,7 +79,7 @@ void func_801006B0(void);
  * the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the next step func_801006B0. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
  * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes D_8010F604 (else D_8010F5EC) are copied to D_8010F5D4
- * and func_8003AC9C gets func_80048C60(D_8010F90C) with 0x180300 (else 0x180200). */
+ * and func_8003AC9C gets Map_cell_tile(D_8010F90C) with 0x180300 (else 0x180200). */
 void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
@@ -112,10 +112,10 @@ void Stg_entry_setup(void) {
     if (D_800C1B61[0] == 0) {
         if (Sce_flag_test(0x21B) != 0) {
             D_8010F5D4 = D_8010F604;
-            func_8003AC9C(func_80048C60(D_8010F90C), 0x180300);
+            func_8003AC9C(Map_cell_tile(D_8010F90C), 0x180300);
         } else if (Sce_flag_test(0x218) != 0) {
             D_8010F5D4 = D_8010F5EC;
-            func_8003AC9C(func_80048C60(D_8010F90C), 0x180200);
+            func_8003AC9C(Map_cell_tile(D_8010F90C), 0x180200);
         }
         pl->f44E = 1;
     } else {

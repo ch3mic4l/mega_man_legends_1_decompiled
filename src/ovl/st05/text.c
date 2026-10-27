@@ -73,7 +73,7 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 
 /* Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000
  * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and func_80106B28. Matching: the
@@ -113,8 +113,8 @@ void Stg_entry_setup(void) {
             D_800B55FE[0] = 0;
         }
         if (Sce_flag_test(0x214) != 0 && Sce_flag_test(0x24A) == 0) {
-            func_8003AC9C(func_80048C60(D_8012E44C), 0xF0000);
-            func_8003AC9C(func_80048C60(D_8012E44C + 4), 0xF0100);
+            func_8003AC9C(Map_cell_tile(D_8012E44C), 0xF0000);
+            func_8003AC9C(Map_cell_tile(D_8012E44C + 4), 0xF0100);
         }
         break;
     case 1:

@@ -66,8 +66,8 @@ void func_80127AE4(StgFx *arg0) {
         h->f0E = cnt;
         if (cnt == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(func_80048C60((s16 *)D_801336A8), 0x10060400);
-            func_8003AC9C(func_80048C60((s16 *)(D_801336A8 + 8)), 0x10060500);
+            func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x10060400);
+            func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x10060500);
             h->f0F = 0;
             if (pl->rot.y < 0x800) {
                 h->f09 = 6;
@@ -125,8 +125,8 @@ void func_80127AE4(StgFx *arg0) {
         h->f0F = h->f0F + 1;
         if ((s8)h->f0F == 0xF) {
             h->f0E = 0x20;
-            func_8003AC9C(func_80048C60((s16 *)D_801336A8), 0x60400);
-            func_8003AC9C(func_80048C60((s16 *)(D_801336A8 + 8)), 0x60500);
+            func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x60400);
+            func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x60500);
             h->f09 = h->f09 + 1;
             return;
         }

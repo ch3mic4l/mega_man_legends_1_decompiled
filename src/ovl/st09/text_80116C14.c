@@ -389,7 +389,7 @@ void func_80117248(StgRec *arg0) {
     u32 i;
 
     for (i = 0; i < 3; i++) {
-        ((u16 *)arg0)[6 + i] = func_80048C60((s16 *)&D_8011E3C8[i]); /* PS1-layout */
+        ((u16 *)arg0)[6 + i] = Map_cell_tile((s16 *)&D_8011E3C8[i]); /* PS1-layout */
         ((u16 *)arg0)[10 + i] = 0x80; /* PS1-layout */
         /* base first: `((u8 *)arg0)[5 + i]` gives `addu v1,s1,s3` (1 line) */
         ((u8 *)arg0 + i)[5] = i << 6; /* PS1-layout */
@@ -400,12 +400,12 @@ void func_80117248(StgRec *arg0) {
     arg0->f04++;
 }
 
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 
 void func_80117300(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (func_80048C60((s16 *)&pl->pos) == *(u16 *)((u8 *)arg0 + 0xC) /* PS1-layout */) {
+    if (Map_cell_tile((s16 *)&pl->pos) == *(u16 *)((u8 *)arg0 + 0xC) /* PS1-layout */) {
         arg0->f04 += 1;
     }
 }

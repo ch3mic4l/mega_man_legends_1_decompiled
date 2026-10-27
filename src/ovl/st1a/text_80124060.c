@@ -819,7 +819,7 @@ void func_80125B50(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         arg0->f08 = 2;
         arg0->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -869,7 +869,7 @@ void func_80125C88(StgRec *r) {
             func_8001DA8C(0x7B2U);
             func_8001A050(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != func_80048C60(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
         u8 n;
         s32 rot;
 
@@ -1108,8 +1108,8 @@ void func_80126514(StgRec *h) {
 void func_80126550(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
     if (Sce_flag_test(0x5AU) != 0) {
-        func_8003AC9C(func_80048C60((s16 *)D_8013361C), 0x10060200);
-        func_8003AC9C(func_80048C60((s16 *)(D_8013361C + 0x28)), 0x10060300);
+        func_8003AC9C(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
+        func_8003AC9C(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1123,8 +1123,8 @@ void func_80126550(StgFx *h) {
 void func_801265F4(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
     if (Sce_flag_test(0x5BU) != 0) {
-        func_8003AC9C(func_80048C60((s16 *)D_80133624), 0x10060200);
-        func_8003AC9C(func_80048C60((s16 *)(D_80133624 + 0x28)), 0x10060300);
+        func_8003AC9C(Map_cell_tile((s16 *)D_80133624), 0x10060200);
+        func_8003AC9C(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1138,8 +1138,8 @@ void func_801265F4(StgFx *h) {
 void func_80126698(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
     if (Sce_flag_test(0x5CU) != 0) {
-        func_8003AC9C(func_80048C60((s16 *)D_8013362C), 0x10060200);
-        func_8003AC9C(func_80048C60((s16 *)(D_8013362C + 0x28)), 0x10060300);
+        func_8003AC9C(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
+        func_8003AC9C(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
         ((StgRec *)h)->f08 = 2;
         return;
     }
@@ -1162,8 +1162,8 @@ void func_8012673C(StgFx *h) {
 void func_80126780(StgFx *arg0) {
     *(u32 *)((u8 *)((StgRec *)arg0) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
     if (Sce_flag_test(0x56U) != 0) {
-        func_8003AC9C(func_80048C60((s16 *)D_8013363C), 0x10060100);
-        func_8003AC9C(func_80048C60((s16 *)(D_8013363C + 0x28)), 0x10060102);
+        func_8003AC9C(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
+        func_8003AC9C(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
         ((StgRec *)arg0)->f08 = 2;
         return;
     }
@@ -1244,8 +1244,8 @@ void func_80126914(StgFx *arg0) {
         ((StgRec *)arg0)->f0E = temp_v0;
         if (((u32)temp_v0 << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(func_80048C60((s16 *)D_8013361C), 0x10060200);
-            func_8003AC9C(func_80048C60((s16 *)(D_8013361C + 0x28)), 0x10060300);
+            func_8003AC9C(Map_cell_tile((s16 *)D_8013361C), 0x10060200);
+            func_8003AC9C(Map_cell_tile((s16 *)(D_8013361C + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)arg0)->f08 = 2;
         }
@@ -1295,8 +1295,8 @@ void func_80126AF0(StgFx *arg0) {
         ((StgRec *)arg0)->f0E = temp_v0;
         if (((u32)temp_v0 << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(func_80048C60((s16 *)D_80133624), 0x10060200);
-            func_8003AC9C(func_80048C60((s16 *)(D_80133624 + 0x28)), 0x10060300);
+            func_8003AC9C(Map_cell_tile((s16 *)D_80133624), 0x10060200);
+            func_8003AC9C(Map_cell_tile((s16 *)(D_80133624 + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)arg0)->f08 = 2;
         }
@@ -1346,8 +1346,8 @@ void func_80126CCC(StgFx *arg0) {
         ((StgRec *)arg0)->f0E = temp_v0;
         if (((u32)temp_v0 << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(func_80048C60((s16 *)D_8013362C), 0x10060200);
-            func_8003AC9C(func_80048C60((s16 *)(D_8013362C + 0x28)), 0x10060300);
+            func_8003AC9C(Map_cell_tile((s16 *)D_8013362C), 0x10060200);
+            func_8003AC9C(Map_cell_tile((s16 *)(D_8013362C + 0x28)), 0x10060300);
             D_800B526D[0] &= 0xBF;
             ((StgRec *)arg0)->f08 = 2;
         }
@@ -1373,16 +1373,16 @@ void func_80126EA8(StgFx *fx) {
         arg0->f0E--;
         if ((s8)arg0->f0E == 0) { /* (s8) kept: plain u8 form changes 2 lines */
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(func_80048C60((s16 *)D_80133634), 0x10060200);
-            func_8003AC9C(func_80048C60((s16 *)(D_80133634 + 0x28)), 0x10060300);
+            func_8003AC9C(Map_cell_tile((s16 *)D_80133634), 0x10060200);
+            func_8003AC9C(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x10060300);
             arg0->f09++;
         }
         break;
     case 2:
         dz = D_800B51C8[0] - 0x500;
         if (dz >= 0 ? dz >= 0x201 : 0x500 - D_800B51C8[0] >= 0x201) {
-            func_8003AC9C(func_80048C60((s16 *)D_80133634), 0x63200);
-            func_8003AC9C(func_80048C60((s16 *)(D_80133634 + 0x28)), 0x63300);
+            func_8003AC9C(Map_cell_tile((s16 *)D_80133634), 0x63200);
+            func_8003AC9C(Map_cell_tile((s16 *)(D_80133634 + 0x28)), 0x63300);
             arg0->f09++;
         }
         break;
@@ -1446,8 +1446,8 @@ void func_801270D4(StgFx *arg0) {
         ((StgRec *)arg0)->f0E = temp_v0;
         if (((u32)temp_v0 << 0x18) == 0) {
             func_8001A008(0x185, 0, 0);
-            func_8003AC9C(func_80048C60((s16 *)D_8013363C), 0x10060100);
-            func_8003AC9C(func_80048C60((s16 *)(D_8013363C + 0x28)), 0x10060102);
+            func_8003AC9C(Map_cell_tile((s16 *)D_8013363C), 0x10060100);
+            func_8003AC9C(Map_cell_tile((s16 *)(D_8013363C + 0x28)), 0x10060102);
             ((StgRec *)arg0)->f08 = 2;
         }
         break;
