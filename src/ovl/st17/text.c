@@ -214,24 +214,7 @@ extern u32 D_8011AEE8[];
 
 typedef void St17Hdl(StgRec *, u8 *);
 
-void func_80100ACC(ObjHdr *obj) {
-    StgRec *arg0 = (StgRec *)obj;
-    StgMove *m = (StgMove *)arg0;
-    u8 *sub = (u8 *)arg0 + 0x328; /* PS1-layout: the group at +0x328 handed to the handler; as a local it keeps the store of f32E before the table load */
-
-    m->pos2 = m->pos;
-    m->fix2 = m->fix;
-    m->rot2 = m->rot;
-    arg0->f32E = rand();
-    PS1_FN(St17Hdl, D_8011AEE8[arg0->f08])(arg0, sub);
-    if (*(u8 *)&arg0->fAC != arg0->fAD /* fAC is an s8 field, read here with lbu */) {
-        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, arg0->f0C);
-    } else {
-        func_80032488(arg0);
-    }
-    func_80051B68((u8 *)arg0, 1, -1, 0);
-    arg0->fAD = arg0->fAC;
-}
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100ACC);
 
 void func_8002F9EC(u8 *rec, u8 *key);
 u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2);

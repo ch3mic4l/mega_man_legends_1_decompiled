@@ -2880,47 +2880,7 @@ extern u8 D_80117B84[];
 extern u8 D_80117B86[];
 s32 func_80042208(void);
 
-void func_8010720C(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout */
-    StgFx *fx;
-    u32 slot;
-    u8 i; /* narrow: widening it changes 13 lines and shrinks the function from 440 to 428 bytes (the table index is computed once) */
-    s16 timer; /* narrow: widening it changes 20 lines and shrinks the function from 440 to 436 bytes */
-
-    if (arg0->fA7 == -1) {
-        if (*(u8 *)&arg0->f36A == 0) {
-            func_8001A050(0x1B5, &arg0->pos);
-            *(u8 *)&arg0->f36A = 1;
-        }
-        timer = arg0->f35E;
-        if (timer != 0) {
-            if ((timer & 3) == 0) {
-                i = *(u8 *)&arg0->f360 & 7;
-                slot = D_80117B84[i * 10];
-                *(StgPos *)((u8 *)arg0 + 0x30C) = *(StgPos *)(D_80117B86 + (*(u8 *)&arg0->f360 & 7) * 10); /* PS1-layout; the index is re-read from f360, not taken from `i`: with `i` the compiler shares the multiply by 10 and the function is 12 bytes shorter */
-                fx = (StgFx *)func_80031618();
-                if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
-                    fx->f3 = 0x40;
-                    fx->f0D = arg0->f360 & 3;
-                    fx->f38.x = arg0->f180[slot].vx + (u16)arg0->f30C;
-                    fx->f38.y = arg0->f180[slot].vy + (u16)arg0->f30E;
-                    fx->f38.z = arg0->f180[slot].vz + (u16)arg0->f310;
-                }
-            }
-            *(u16 *)(sub + 0x76) = *(u16 *)(sub + 0x76) - 1; /* PS1-layout: the halfword at 0x35E through the pointer to 0x2E8 */
-            return;
-        }
-        if (func_80042208() != 0) {
-            func_8001DA8C(0x52);
-            func_8001A050(0xA4, &arg0->pos);
-            arg0->f09++;
-            return;
-        }
-        arg0->f35E = 0x78;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010720C);
 
 void func_801073C4(StgRec *arg0) {}
 

@@ -2141,22 +2141,4 @@ void func_8011EAFC(StgRec *, s32);
 void func_8011ED6C(StgRec *);
 extern u32 D_80132EF0[];
 
-void func_8011C790(StgRec *arg0) {
-    u8 *r = (u8 *)arg0;
-    s32 pending;
-    u8 *tail;
-
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    func_8011ED6C(arg0);
-    PS1_FN(StgFn, D_80132EF0[arg0->f09])(arg0);
-    tail = r + 0x440; /* PS1-layout; matching: the original forms r + 0x440 here, before the pending test, and reads the halfword at +0x9C through it */
-    pending = *(s16 *)(r + 0x4D8); /* PS1-layout */
-    if (pending > 0) {
-        *(s16 *)(r + 0x4D8) = 0; /* PS1-layout */
-        func_800322A8(r, *(s8 *)(r + 0x4DA) /* PS1-layout */, *(s8 *)(r + 0x4DB) /* PS1-layout */);
-    } else if (pending == 0) {
-        func_80032488(r);
-    }
-    func_8011EAFC(arg0, *(s16 *)(tail + 0x9C)); /* PS1-layout */
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C790);
