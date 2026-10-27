@@ -34,7 +34,7 @@ void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -51,7 +51,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -609,11 +609,11 @@ extern s16 D_8013192C[36];
  * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
 void func_80119A90(u8 *rec, u16 *s);
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
-/* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): func_80030058 turns the offset (0, 0x300 with bits 0x60,
+/* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
  * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
- * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; func_80030058 narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
+ * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; Offset_rotate_y narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
 void func_80119BE0(u8 *rec, u16 *s);
 #undef SW
@@ -653,7 +653,7 @@ void func_8011A194(u8 *rec, u16 *s) {
         s[11] = 8;
         s[5] = 0;
         s[0] |= 4;
-        func_80030058(off, SW->f56, 0x3C00, 0, 0);
+        Offset_rotate_y(off, SW->f56, 0x3C00, 0, 0);
         off[0] += SW->f1C;
         off[2] += SW->f24;
         func_80030150(off, pos);
@@ -662,7 +662,7 @@ void func_8011A194(u8 *rec, u16 *s) {
     case 1:
         SW->f56 = (SW->f56 + 0x20) & 0xFFF;
         func_8002FEA4(rec, 0xC0, 0, 0);
-        func_80030058(off, SW->f56, 0x3C00, 0, 0);
+        Offset_rotate_y(off, SW->f56, 0x3C00, 0, 0);
         off[0] += SW->f1C;
         off[2] += SW->f24;
         func_80030150(off, pos);
@@ -679,7 +679,7 @@ void func_8011A194(u8 *rec, u16 *s) {
         break;
     case 2:
         func_8002FEA4(rec, 0x100, 0, 0);
-        func_80030058(off, SW->f56, 0x3C00, 0, 0);
+        Offset_rotate_y(off, SW->f56, 0x3C00, 0, 0);
         off[0] += SW->f1C;
         off[2] += SW->f24;
         func_80030150(off, pos);
@@ -6465,12 +6465,12 @@ void func_801272EC(StgRec *arg0) {
     }
 }
 
-/* When the stage object's sector (func_80048C60 of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08. */
+/* When the stage object's sector (Map_cell_tile of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08. */
 void func_801275A4(StgRec *arg0) {
-    s32 a = func_80048C60((s16 *)&arg0->f38);
-    s32 b = func_80048C60(D_800B51C4);
+    s32 a = Map_cell_tile((s16 *)&arg0->f38);
+    s32 b = Map_cell_tile(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -6515,10 +6515,10 @@ void func_80127610(StgRec *arg0) {
 void func_80127738(StgRec *arg0) {
     s32 temp_s0;
 
-    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    temp_s0 = Map_cell_tile((s16 *)&arg0->f38); /* PS1-layout */
+    if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
@@ -6771,17 +6771,17 @@ void func_80127D08(StgRec *arg0) {
     ORB->f08 = ORB->f08 + 1;
     if (Game_stage == 0x105) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
-        if (func_8001DA58(t + 0x681) != 0) {
+        if (Sce_flag_test(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);
             return;
         }
-        if (func_8001DA58(t + 0x682) != 0) {
+        if (Sce_flag_test(t + 0x682) != 0) {
             ORB->f0C |= 2;
             ORB->f03 += 4;
             func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
             return;
         }
-        if (func_8001DA58(t + 0x683) != 0) {
+        if (Sce_flag_test(t + 0x683) != 0) {
             ORB->f0C |= 1;
         }
     }
@@ -6852,7 +6852,7 @@ void func_80127F58(StgRec *arg0) {
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
-        func_80053A30();
+        Moji_work_stop_all();
         pl->f184 = 0;
         arg0->f08 = 1;
         arg0->f09 = 0;
@@ -6976,7 +6976,7 @@ void func_801280A8(StgRec *arg0) {
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
-        func_80053A30();
+        Moji_work_stop_all();
         pl->f184 = 0;
         arg0->f08 = 1;
         arg0->f09 = 0;
@@ -7177,7 +7177,7 @@ void func_801283B0(StgRec *arg0) {
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
-        func_80053A30();
+        Moji_work_stop_all();
         pl->f184 = 0;
         pl->fBD &= 0xBF;
         arg0->f08 = 1;
@@ -7223,14 +7223,14 @@ s32 Stg_selected_react(StgRec *obj) {
 void func_8001E390(u32 arg0);
 
 void func_801289E4(void) {
-    if (func_8001DA58(0x220U) != 0 && func_8001DA58(0x221U) != 0) {
+    if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);
         func_8001E390(0x2E0);
         return;
     }
-    if (func_8001DA58(0x220U) != 0 || func_8001DA58(0x221U) == 0) {
-        if (func_8001DA58(0x220U) != 0 && func_8001DA58(0x221U) == 0) {
+    if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
+        if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) == 0) {
             func_8001DCD0(0x220U);
             func_8001DA8C(0x221U);
             return;
@@ -7581,14 +7581,14 @@ void func_801292D0(StgRec *arg0) {
     }
 }
 
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 s32 func_801294C8(StgRec *arg0) {
     u32 temp_v0;
 
     temp_v0 = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
     if ((*(u32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
-        if (temp_v0 == 0 || func_8001DA58(temp_v0) != 0) {
-            if (func_8001DA58((s8)arg0->f0C + 0x400) == 0) {
+        if (temp_v0 == 0 || Sce_flag_test(temp_v0) != 0) {
+            if (Sce_flag_test((s8)arg0->f0C + 0x400) == 0) {
                 if ((s8)arg0->f0E != -1) {
                     return 1;
                 }
@@ -7743,8 +7743,8 @@ void func_801299A8(StgRec *arg0) {
 s32 func_80129A24(StgRec *arg0) {
     u32 temp_a0 = *(u32 *)((u8 *)arg0 + 0x44); /* PS1-layout */
 
-    if (temp_a0 == 0 || func_8001DA58(temp_a0) != 0) {
-        if (func_8001DA58(arg0->f0C + 0x400) == 0) {
+    if (temp_a0 == 0 || Sce_flag_test(temp_a0) != 0) {
+        if (Sce_flag_test(arg0->f0C + 0x400) == 0) {
             if (*(s8 *)&arg0->f0E != -1) {
                 return 1;
             }
@@ -8126,9 +8126,9 @@ void func_8012A96C(StgRec *arg0) {
 
 
 void func_8012AA30(StgRec *arg0) {
-    u8 *pl = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (func_8001DA58(0x670) == 0) {
+    if (Sce_flag_test(0x670) == 0) {
         if (arg0->f0D != 0) {
             arg0->f0D = arg0->f0D - 1;
         } else if (arg0->f0C == 0) {
@@ -8141,7 +8141,7 @@ void func_8012AA30(StgRec *arg0) {
             arg0->f0D = 0x3C;
         }
     }
-    if (PS1_P(StgRec, *(u32 *)&pl[0x184]) == arg0) {
+    if (PS1_P(StgRec, pl->f184) == arg0) {
         arg0->f09 = 0xA;
         arg0->f08 += 1;
         func_8001DA8C(0x670);

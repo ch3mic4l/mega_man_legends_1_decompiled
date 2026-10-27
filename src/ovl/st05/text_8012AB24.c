@@ -29,7 +29,7 @@ void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -46,7 +46,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -601,11 +601,11 @@ extern s16 D_8013192C[36];
  * lean settles to 0 by 8, then the counter is the rest frame; else the lean follows the table D_8013192C[counter % 36] and the counter runs up (mod 0x8000). */
 void func_80119A90(u8 *rec, u16 *s);
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
-/* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): func_80030058 turns the offset (0, 0x300 with bits 0x60,
+/* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
  * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
- * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; func_80030058 narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
+ * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; Offset_rotate_y narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
 void func_80119BE0(u8 *rec, u16 *s);
 #undef SW
@@ -894,12 +894,12 @@ void func_8012AB24(StgRec *arg0) {
             fx->f38.y = arg0->f38.y - 0x32;
             func_8001A008(0xA4, 0, 0);
             if (arg0->f03 == 0) {
-                func_80037738(func_80048C60((s16 *)&arg0->f38) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile((s16 *)&arg0->f38) | 0xF0000, 0x2710);
             } else if (arg0->f03 == 1) {
-                func_80037738(func_80048C60((s16 *)&arg0->f38) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile((s16 *)&arg0->f38) | 0xF0000, 0x2710);
                 func_8001DA8C(0x671);
             } else if (arg0->f03 == 2) {
-                func_80037738(func_80048C60(D_80137820 + (s8)arg0->f0E * 4) | 0xF0000, 0x2710);
+                func_80037738(Map_cell_tile(D_80137820 + (s8)arg0->f0E * 4) | 0xF0000, 0x2710);
                 func_8001DA8C(0x672);
             }
             func_8012AFA0();
@@ -947,7 +947,7 @@ void func_8012AB24(StgRec *arg0) {
         }
         break;
     case 13:
-        if (func_8001DA58(0x671) != 0 || func_8001DA58(0x672) != 0) {
+        if (Sce_flag_test(0x671) != 0 || Sce_flag_test(0x672) != 0) {
             a3_2 = 0x40;
         } else {
             a3_2 = 0x3F;
@@ -995,15 +995,15 @@ extern s8 D_800C1B88;
  * and 0x2E5, else scene 4 (one of them set) or 5 (neither) with flag 0x205 and 0x2E6), clears the flags 0x7E0 and 0x236, sets 0x206 and the byte D_800C1B88, and returns 1;
  * returns 0 while a flag of the pair is still clear. What the scene numbers mean on screen was not seen. */
 s32 func_8012AFA0(void) {
-    if (func_8001DA58(0x671) == 0) {
+    if (Sce_flag_test(0x671) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x672) == 0) {
+    if (Sce_flag_test(0x672) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x575) == 0 || func_8001DA58(0x576) == 0) {
+    if (Sce_flag_test(0x575) == 0 || Sce_flag_test(0x576) == 0) {
         /* one call per arm (cc1 cross-jumps them): an argument local would live across the flag tests in s0 */
-        if (func_8001DA58(0x575) == 0 && func_8001DA58(0x576) == 0) {
+        if (Sce_flag_test(0x575) == 0 && Sce_flag_test(0x576) == 0) {
             func_8001E3F0(5);
         } else {
             func_8001E3F0(4);

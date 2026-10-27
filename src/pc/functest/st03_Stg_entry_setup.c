@@ -2,7 +2,7 @@
 /* Equivalence test of `Stg_entry_setup` (MATCHING since m7-farmhits7) of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__Stg_entry_setup; m7-card-t9i).
  * It sets up the draw parameters of the title controller's entry D_800C1B61 selects (the sibling of st05's `Stg_entry_setup` (was `func_801008F4`), whose test is st05_Stg_entry_setup_dbl.c).
  * All six callees are replaced by **recording doubles** (test doubles of pc_functest, not the production functions; the hooks are NULL outside this test):
- *   func_80022FD4 (the table), func_8001DA58 (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), func_8005DC10 (mode) and the asm
+ *   func_80022FD4 (the table), Sce_flag_test (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), func_8005DC10 (mode) and the asm
  *   func_801007B4 (C since the commit after this one's, but in the same translation unit, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens it and wraps.c defines
  *   the strong st03__func_801007B4: the generic hook, FTG_ST03_7B4).
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to), a snapshot of the state the asm's stores depend on (scratchpad
@@ -69,7 +69,7 @@ void st03__Stg_entry_setup(void);
 #define O_STAGE 0x000C1B60u /* Game_stage; func_8002EA50 reads the halfword (the entry byte D_800C1B61 is its high byte) */
 #define O_356C 0x000C356Cu  /* func_80022FD4 reads this byte (-1: look at the scene record's first byte) */
 #define O_4C48 0x000C4C48u  /* the scene record; func_80022FD4 reads its first byte */
-#define O_SCEF 0x000BE378u  /* Sce_flag: func_8001DA58 reads the byte (flag >> 3) */
+#define O_SCEF 0x000BE378u  /* Sce_flag: Sce_flag_test reads the byte (flag >> 3) */
 #define O_88 0x000C1B88u    /* the word func_8002EA50 compares with the stage for a kind 0x60 entry of selector 0x11 */
 #define O_PLACED 0x0009888Cu /* D_8009888C: read and written for a kind 0 entry */
 #define O_7E0 0x001152E0u   /* st03 D_801152E0 (func_801007B4 compares it with 1) */
@@ -181,7 +181,7 @@ static void snap(u8 *dst, u32 from, u32 len) {
 static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
 
 /* The complete inputs of the production callee the double stands for, taken at its entry (audited from the C of the callees, src/main; the helpers they call included):
- *   func_8001DA58(n)      the flag number and the byte (n >> 3) of Sce_flag;
+ *   Sce_flag_test(n)      the flag number and the byte (n >> 3) of Sce_flag;
  *   func_80022FD4(tab)    D_800C356C, the scene record's first byte, the eleven table words (44 bytes) and, for each word that is not null, the 22 bytes (eleven
  *                         halfwords) of the record it points to;
  *   func_8002EA50(l, p)   place, every 20-byte record of the list up to and including the one whose flag byte is -1 (a list without one: the first LSTMAX records), the word D_800C1B88,
@@ -344,7 +344,7 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
 }
 
 static void install(void) {
-    ft_hook_func_8001DA58 = h_q;
+    ft_hook_Sce_flag_test = h_q;
     ft_hook_func_80022FD4 = h_22;
     ft_hook_func_8002EA50 = h_ea;
     ft_hook_func_800371A0 = h_71;
@@ -353,7 +353,7 @@ static void install(void) {
 }
 
 static void uninstall(void) {
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     ft_hook_func_80022FD4 = NULL;
     ft_hook_func_8002EA50 = NULL;
     ft_hook_func_800371A0 = NULL;

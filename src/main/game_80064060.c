@@ -121,7 +121,7 @@ extern s8 D_800B531C[]; /* mode 12's byte */
 /* The screen-effect handler for the item grid (kind 1 of D_8008DD64, the sibling of func_800640F0; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
  * sprite packet (code 0x64, grey) per kept entry behind a draw-mode packet 0xE100000C, from the scratchpad's primitive pointer (the packets are 0x28 bytes apart), and links the chain into the ordering
  * table slot (the record's mode byte) of the display buffer. The entry's cell number puts the sprite on a grid of 6 columns (0x2C apart, from x 0x22) and rows (0x28 apart, from y 0x3C) plus the entry's
- * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (func_8001DA58, three queries per entry) and the entry's mode choose
+ * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (Sce_flag_test, three queries per entry) and the entry's mode choose
  * the texture word or drop the sprite (a dropped one is overwritten by the next): 0 and 13 the flag f (0: the fallback word 0x3C484080 without it, 13: dropped); 1 the three flags together (the
  * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
@@ -153,8 +153,8 @@ void func_8006430C(EffectRec *rec) {
         prim[1] = 0x64808080;
         prim[2] = (u32)(cell % 6 * 0x2C + (ent->dx + 0x22)) | ((u32)(cell / 6 * 0x28 + (ent->dy + 0x3C)) << 16);
         prim[4] = ent->size;
-        first = func_8001DA58(flag);
-        sum = first + func_8001DA58(flag + 1) + func_8001DA58(flag + 2);
+        first = Sce_flag_test(flag);
+        sum = first + Sce_flag_test(flag + 1) + Sce_flag_test(flag + 2);
         switch (mode) {
         case 0:
         case 13:
@@ -1094,7 +1094,7 @@ extern s32 D_80098A58[];
 s32 Card_choose_card(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
             func_8005382C(1, D_8008CAF0[0], -1);
@@ -1152,7 +1152,7 @@ s32 Card_load_slots(ScreenWork *w) {
 
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {
@@ -1256,7 +1256,7 @@ s32 Card_load_slots(ScreenWork *w) {
 s32 func_80066D60(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {
@@ -1269,7 +1269,7 @@ s32 func_80066D60(ScreenWork *w) {
     case 1:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
         break;
     }
@@ -1282,7 +1282,7 @@ s32 func_80066D60(ScreenWork *w) {
 s32 func_80066E48(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
             func_8005382C(2, D_8008CB08[0], -1);
@@ -1296,7 +1296,7 @@ s32 func_80066E48(ScreenWork *w) {
     case 1:
         if (D_80098A58[0] & 0x80000) {
             w->sub = 0;
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
         break;
     }
@@ -1314,7 +1314,7 @@ extern s16 D_80098728;
 s32 func_80066F40(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         func_8005382C(1, D_8008CAF8[D_80098A48], -1);
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
@@ -1329,6 +1329,7 @@ s32 func_80066F40(ScreenWork *w) {
         break;
     case 1:
         if (D_80098A58[0] & 0x40000000) {
+            /* `& 0xFF` kept: without it 3 differing lines (formlint) */
             s32 choice = D_80098A58[0] & 0xFF;
 
             D_80098728 = choice;
@@ -1338,7 +1339,7 @@ s32 func_80066F40(ScreenWork *w) {
                 w->step++;
             } else {
                 w->sub = 0;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
             }
         } else if (w->wait != 0) {
             w->wait--;
@@ -1346,7 +1347,7 @@ s32 func_80066F40(ScreenWork *w) {
             w->wait = 0x1E;
             if (Card_probe(D_80098A48) == 0) {
                 w->sub = 2;
-                *(s16 *)&w->step = 0; /* PS1-layout */
+                *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
             }
         }
         break;
@@ -1373,7 +1374,7 @@ s32 func_80066F40(ScreenWork *w) {
             } else {
                 w->sub = 0;
             }
-            *(s16 *)&w->step = 0; /* PS1-layout */
+            *(s16 *)((u8 *)w + 6) = 0; /* PS1-layout: step and flag7 */
         }
         break;
     }
@@ -1405,7 +1406,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
 
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {
@@ -1574,7 +1575,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
 s32 func_8006779C(ScreenWork *w) {
     switch (w->step) {
     case 0:
-        func_80053A30();
+        Moji_work_stop_all();
         if (w->state == 1) {
             func_8005382C(0, D_8008CAEC[0], -1);
         } else {

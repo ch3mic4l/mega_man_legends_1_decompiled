@@ -74,7 +74,7 @@ void func_801005F4(void);
  * rectangle table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50,
  * then the spawn list (func_8002EA50, with the place D_800C356D), the block and record (func_800371A0) and func_8005DC10 with the entry's word.
  * Entry-specific: entries 0 and 1 set a byte (D_8011D4B2, D_8011D542) to 0x1B when the scene D_800C1B62 is 7 or later, else 3; entry 2 sets
- * D_8011D67B to 1 when scene flag 6 is set and flag 0x2C is not (func_8001DA58), else 0; the player's f44E becomes 1. This copy does not
+ * D_8011D67B to 1 when scene flag 6 is set and flag 0x2C is not (Sce_flag_test), else 0; the player's f44E becomes 1. This copy does not
  * call func_80022FD4 first, unlike most of the family. */
 void Stg_entry_setup(void) {
     s32 rect_off;
@@ -114,7 +114,7 @@ void Stg_entry_setup(void) {
         }
         break;
     case 2:
-        if (func_8001DA58(6) != 0 && func_8001DA58(0x2C) == 0) {
+        if (Sce_flag_test(6) != 0 && Sce_flag_test(0x2C) == 0) {
             D_8011D67B = 1;
         } else {
             D_8011D67B = 0;
@@ -148,7 +148,7 @@ void func_80100B20(s8 arg0);
 void func_80100670(StgRec *arg0) {
     s32 s;
 
-    if (func_8001DA58(0x7B0U) != 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
         func_8001DDE4(0);
         return;
     }
@@ -160,13 +160,13 @@ void func_80100670(StgRec *arg0) {
         if (s != 0) {
             return;
         }
-        if (func_8001DA58(0xCU) == 0) {
+        if (Sce_flag_test(0xCU) == 0) {
             func_80100B20(0);
             arg0->f04 = 1;
         } else {
             arg0->f04 = 0xFF;
         }
-    } else if (func_8001DA58(0x60CU) != 0) {
+    } else if (Sce_flag_test(0x60CU) != 0) {
         func_8001DDE4(0x17);
         SCENE_STATE_BYTE = 0;
         arg0->f04 = 0xFF;
@@ -174,7 +174,7 @@ void func_80100670(StgRec *arg0) {
 }
 
 void func_8010071C(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
@@ -192,7 +192,7 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2);
 void func_8001F1DC(void);
 void func_80100BF0(void);
 void func_80063BA8(void);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 void func_80030150(s32 *fix, s16 *pos);
 void func_8002EE90(s32 a, s32 b);
 s32 func_80042238(u8 *);
@@ -264,7 +264,7 @@ void func_80100788(StgRec *h) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x60D) != 0) {
+        if (Sce_flag_test(0x60D) != 0) {
             if (arg0->fC == 0x24) {
                 pl->f448 = 0xD;
             }
@@ -277,7 +277,7 @@ void func_80100788(StgRec *h) {
         }
         /* fallthrough */
     case 3:
-        if (func_8001DA58(0xC) != 0) {
+        if (Sce_flag_test(0xC) != 0) {
             func_80042314((u8 *)pl);
             arg0->f00 = 0;
             D_800A395C = 1;
@@ -297,7 +297,7 @@ void func_80100788(StgRec *h) {
         }
         if (arg0->f06 != 0 && arg0->f06 < 3 && func_8001DE84() != 0) {
             func_80100BF0();
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
@@ -1893,10 +1893,10 @@ void func_80103A48(u8 *arg0) {
     func_80031824(arg0);
 }
 
-s32 func_8001DA58(u32 n);
+s32 Sce_flag_test(u32 n);
 void func_80103A68(StgRec *arg0) {
     s32 var_v0;
-    u16 temp_v0;
+    u32 temp_v0;
     u16 *temp_a0;
 
     temp_a0 = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout */
@@ -1909,7 +1909,7 @@ void func_80103A68(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f32C = 0x1E;
         arg0->f330 = 0;
-        arg0->f03 = (u8)(arg0->f03 & 0x7F);
+        arg0->f03 = (arg0->f03 & 0x7F);
         /* fallthrough */
     case 1:
         temp_v0 = temp_a0[2] - 1;
@@ -1922,7 +1922,7 @@ void func_80103A68(StgRec *arg0) {
     case 2:
         arg0->f328 |= 0x20;
         if (arg0->f03 & 0x20) {
-            var_v0 = func_8001DA58((u32)(u16)arg0->f362);
+            var_v0 = Sce_flag_test((u32)(u16)arg0->f362);
             goto block_15;
         }
         if ((u32)arg0->f80 > 0x31FFFFU) {

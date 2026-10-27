@@ -18,7 +18,7 @@
 void func_8010D718(StgRec *arg0);
 void func_80031988(u8 *arg0);
 s16 func_8010B82C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80101B84(void *arg0);
@@ -328,12 +328,13 @@ void func_801142D4(StgRec *arg0) {
 }
 
 s32 func_8011459C(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
 void func_801144F4(void) {
+    /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (func_8011459C() & 0xFF) {
-        if (func_8001DA58(0x235U) == 0) {
+        if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
             func_8001DA8C(0x7E6U);
@@ -355,13 +356,13 @@ s32 func_8011459C(void) {
     if (Game_stage[0] == 0x13) {
         goto ret_zero;
     }
-    if (func_8001DA58(0x214U) != 0) {
+    if (Sce_flag_test(0x214U) != 0) {
         return 0;
     }
-    if (func_8001DA58(0x52U) == 0) {
+    if (Sce_flag_test(0x52U) == 0) {
         return 0;
     }
-    if (func_8001DA58(0x522U) == 0) {
+    if (Sce_flag_test(0x522U) == 0) {
         goto ret_zero;
     }
     if (func_8003B2D4(6, 0xFC) == 3) {
@@ -467,7 +468,7 @@ void func_8011499C(StgRec *arg0) {
 }
 
 void func_801149A8(StgRec *arg0) {
-    if (func_8001DA58(0x60CU) != 0) {
+    if (Sce_flag_test(0x60CU) != 0) {
         arg0->f08 = 2;
         arg0->f09 = 0;
     }
@@ -640,7 +641,7 @@ void func_801150F4(ObjHdr *h) {
 
     switch (arg0->f08) {
     case 0:
-        if (func_8001DA58(D_80118C80[arg0->f03]) != 0) {
+        if (Sce_flag_test(D_80118C80[arg0->f03]) != 0) {
             /* the flag byte through a pointer: cc1 shares its address between the load and the store; PL_WORK->fBD |= 0x40 forms it twice */
             flags = &((PL_WORK *)D_800B51B0)->fBD;
             *flags |= 0x40;

@@ -193,21 +193,21 @@ void func_80102A34(StgRec *arg0) {
 
 void func_80102A70(StgRec *r) {
     if (func_80042238(D_800B51B0) != 0) {
-        if (func_8001DA58(0x626U) != 0) {
+        if (Sce_flag_test(0x626U) != 0) {
             r->f0B = 4;
             r->f04 = 4;
         } else {
-            if ((func_8001DA58(0x622U) != 0) && (func_8001DA58(0x62AU) == 0)) {
+            if ((Sce_flag_test(0x622U) != 0) && (Sce_flag_test(0x62AU) == 0)) {
                 func_8001DA8C(0x62AU);
                 r->f0B = 0;
             } else {
-                if (func_8001DA58(0x623U) != 0) {
+                if (Sce_flag_test(0x623U) != 0) {
                     r->f0B = 1;
                 }
-                if (func_8001DA58(0x624U) != 0) {
+                if (Sce_flag_test(0x624U) != 0) {
                     r->f0B = 2;
                 }
-                if (func_8001DA58(0x625U) != 0) {
+                if (Sce_flag_test(0x625U) != 0) {
                     r->f0B = 3;
                 }
             }

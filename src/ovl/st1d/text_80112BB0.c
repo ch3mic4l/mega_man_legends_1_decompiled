@@ -15,11 +15,11 @@
 void func_80112BB0(StgFx *h) {
     switch (((StgRec *)h)->f09) {
     case 0:
-        if (func_8001DA58(0x64U) == 0) {
+        if (Sce_flag_test(0x64U) == 0) {
             ((StgRec *)h)->f09 = 1U;
             return;
         }
-        if (func_8001DA58(D_801155A0[D_800C1B61[0]]) == 0) {
+        if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) == 0) {
             ((StgRec *)h)->f09 = 3U;
             return;
         }
@@ -29,7 +29,7 @@ void func_80112BB0(StgFx *h) {
         if (D_800B51C8[0] < D_80115598[D_800C1B61[0]]) {
             func_80053A08(4, 1);
             func_8001DA8C(0x64U);
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
             return;
         }
         break;
@@ -37,18 +37,18 @@ void func_80112BB0(StgFx *h) {
         if (D_80098A58 & 0x800000) {
             return;
         }
-        ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+        ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
         return;
     case 3:
-        if (func_8001DA58(D_801155A0[D_800C1B61[0]]) != 0) {
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+        if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) != 0) {
+            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
             return;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x800000)) {
             func_80053A08(4, 3);
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
             return;
         }
         break;
@@ -63,7 +63,7 @@ void func_80112BB0(StgFx *h) {
 
 /* Step handler (a state machine on the byte f09 of the record, f08 = 1 ends it) of a stage object that waits on scene flags
  * and the pad/button word D_80098A58, with the table D_801155A0 picking a flag by the byte D_800C1B61[0]. State 0: while that
- * flag (func_8001DA58) is clear go to state 1, else finish. State 1: wait for the flag to be set. State 2: wait until bit
+ * flag (Sce_flag_test) is clear go to state 1, else finish. State 1: wait for the flag to be set. State 2: wait until bit
  * 0x08000000 of D_80098A58 clears. State 3: count how many of the three flags in D_801155AC are set, call func_80053A08 with
  * 4 and that count + 3, and when all three are set set scene flag 0x2B (func_8001DA8C) and call func_8001D974; then state 4:
  * wait until bit 0x800000 of D_80098A58 clears and finish. What the flags and the object stand for has not been read, so the
@@ -74,14 +74,14 @@ void func_80112D3C(StgFx *fx) {
 
     switch (((StgRec *)fx)->f09) {
     case 0:
-        if (func_8001DA58(D_801155A0[D_800C1B61[0]]) == 0) {
+        if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) == 0) {
             ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
             return;
         }
         ((StgRec *)fx)->f08 = 1;
         return;
     case 1:
-        if (func_8001DA58(D_801155A0[D_800C1B61[0]]) != 0) {
+        if (Sce_flag_test(D_801155A0[D_800C1B61[0]]) != 0) {
             ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
             return;
         }
@@ -96,7 +96,7 @@ void func_80112D3C(StgFx *fx) {
         i = 0;
         found = 0;
         for (; i < 3; i++) {
-            if (func_8001DA58(D_801155AC[i]) != 0) {
+            if (Sce_flag_test(D_801155AC[i]) != 0) {
                 found++;
             }
         }
@@ -118,9 +118,9 @@ void func_80112D3C(StgFx *fx) {
 
 void func_80112ED0(StgFx *h) {
     if (((StgRec *)h)->f09 == 0) {
-        if (func_8001DA58(D_801155B8[*(s8 *)&D_800C1B61]) != 0) {
+        if (Sce_flag_test(D_801155B8[*(s8 *)&D_800C1B61]) != 0) {
             func_8001D854(0x10);
-            ((StgRec *)h)->f09 = (u8)(((StgRec *)h)->f09 + 1);
+            ((StgRec *)h)->f09 = (((StgRec *)h)->f09 + 1);
         }
     } else if (D_80098788 == 0) {
         ((StgRec *)h)->f08 = 1;

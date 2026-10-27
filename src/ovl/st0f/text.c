@@ -22,7 +22,7 @@ extern StgEnt8 D_80105900[];
 
 s16 func_8010388C(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -90,7 +90,7 @@ void func_80100210(void) {
     D_800989FC = 0;
 }
 
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 typedef void StgArgFn(s32 *);
 /* The handlers of D_80104E24 return 0 (the dispatcher drops it), so that table is called through a value-returning type. */
 typedef s32 StgArgFnR(s32 *);
@@ -99,10 +99,10 @@ extern u32 D_80104DE4[];
 extern u32 D_80104E24[];
 
 void func_8010025C(void) {
-    if (func_8001DA58(0x1FF) == 0) {
+    if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(StgArgFnR, D_80104E24[D_800C1B61[0]])(&D_800989F8);
     }
-    if (func_8001DA58(0x1FF) != 0) {
+    if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(StgArgFn, PS1_P(u32, D_80104DE4[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
     }
 }
@@ -487,7 +487,7 @@ u8 *func_8001EB98(u8 *);
 extern u8 D_80106104[];
 
 s32 func_80100DD0(s32 *h) {
-    if ((*(u8 *)&D_800989FC == 0) && (func_8001DA58(0x27) != 0) && (func_8001DA58(0x207) != 0) && (func_8001DA58(0x545) == 0)) {
+    if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x27) != 0) && (Sce_flag_test(0x207) != 0) && (Sce_flag_test(0x545) == 0)) {
         func_8001EB98(D_80106104);
     }
     func_8001DA8C(0x1FF);
@@ -512,12 +512,12 @@ s32 func_80100E3C(s32 *h) {
         }
         obj = func_8001EB98(D_80106144);
         arg0->f04++;
-        if (func_8001DA58(0x212) != 0 && func_8001DA58(0x214) == 0) {
+        if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x214) == 0) {
             flags = &((PL_WORK *)D_800B51B0)->fBD;
             *flags |= 0x40;
             obj[3] = 2; /* PS1-layout */
             return 1;
-        } else if (func_8001DA58(0x209) != 0 && func_8001DA58(0x211) == 0 && func_8001DA58(0x545) != 0) {
+        } else if (Sce_flag_test(0x209) != 0 && Sce_flag_test(0x211) == 0 && Sce_flag_test(0x545) != 0) {
             func_8001EB98(D_80106118);
         }
     }
@@ -1541,7 +1541,7 @@ void func_8010330C(StgRec *arg0) {
 
 void func_801033C4(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }
@@ -1676,19 +1676,19 @@ s16 func_8010388C(StgRec *arg0, s32 arg1) {
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
- * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * (the `<< 4` only adapts the scale of Offset_rotate_y, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
  * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
 u8 func_801038DC(StgRec *obj, s32 ahead, s32 margin) {
-    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* matching: u16 (a wider local gives 164 B) */
     s32 dz;
     s32 offset_x;
     s32 offset_z;
 
-    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    Offset_rotate_y(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
     offset_x = ((s16 *)offset)[1];
     offset_z = ((s16 *)offset)[5];
     dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);
@@ -1836,11 +1836,11 @@ s32 func_80103CD8(StgRec *arg0) {
 s32 func_80103E08(void) {
     s32 ret;
 
-    if (func_8001DA58(0x211U) != 0) {
+    if (Sce_flag_test(0x211U) != 0) {
         ret = 10;
-    } else if (func_8001DA58(0x545U) != 0) {
+    } else if (Sce_flag_test(0x545U) != 0) {
         ret = 8;
-    } else if (func_8001DA58(0x209U) != 0) {
+    } else if (Sce_flag_test(0x209U) != 0) {
         ret = 7;
         func_8001DA8C(0x20AU);
     } else {

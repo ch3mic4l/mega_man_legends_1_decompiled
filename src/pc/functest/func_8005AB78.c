@@ -14,7 +14,7 @@
  * way unnoticed), and the C against both. ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff, whose stray-byte controls for RAM and for
  * the scratchpad go through the same detection function and must return the exact offset); the rows add a collateral-store control inside the slot and in the scratchpad (each must return the exact offset), the sweep one in the scratchpad every 64th case. Flawed models must be
  * rejected by the literal rows and by the sweep.
- * Fixture bounds (what is NOT varied): the slot is always one of the five at D_800BB6B8 (the function takes any address; the game calls it with those); the parse
+ * Fixture bounds (what is NOT varied): the slot is always one of the five at Moji_work (the function takes any address; the game calls it with those); the parse
  * position always points into one 0x40-byte script window at 0x130000 (offsets 0..0x2F, the margin byte at +2 of it), the neighbours of the slot and of
  * D_80098A58 are random data it must not touch; the scratchpad holds random bytes the function must not touch. */
 #include "functest.h"

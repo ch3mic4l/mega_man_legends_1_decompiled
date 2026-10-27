@@ -21,8 +21,8 @@ void func_800426F8(u8 *rec) {
 extern u32 D_8008A0C4[]; /* per signed record byte +0x171, PS1 code address of its handler */
 
 /* Runs the handler D_8008A0C4[+0x171] (a signed byte) on the record. */
-void func_80042734(u8 *arg0) {
-    PS1_FN(ObjFn, D_8008A0C4[*(s8 *)(arg0 + 0x171)])(arg0); /* PS1-layout: byte 0x171 of the record */
+void func_80042734(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A0C4[*(s8 *)(rec + 0x171)])(rec); /* PS1-layout: byte 0x171 of the record */
 }
 
 extern u8 D_80089A84[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
@@ -375,16 +375,18 @@ case3:
 }
 
 
-s32 func_8004324C(s8 *arg0) {
-    if ((arg0[0x174] & 0xC0) || arg0[0x177]) {
+/* Returns 1 when the record has any of the top two bits of its byte 0x174 set or a non-zero byte 0x177, else 0. */
+s32 func_8004324C(s8 *rec) {
+    if ((rec[0x174] & 0xC0) || rec[0x177]) { /* PS1-layout: byte view of a player record */
         return 1;
     }
     return 0;
 }
 
 extern u32 D_800C1B2C[]; /* inside Game_work (+0x1C) */ /* extent unknown; incomplete array preserves absolute addressing */
-s32 func_8004327C(s32 arg0) {
-    return -(D_800C1B2C[0] < (u32)-arg0);
+/* Returns -1 when the Zenny (Game_work + 0x1C) are fewer than the amount -`delta` (`delta` is a negative change), else 0: whether that payment cannot be made. */
+s32 func_8004327C(s32 delta) {
+    return -(D_800C1B2C[0] < (u32)-delta);
 }
 
 extern s32 D_800C1B30[], D_800C1B34[]; /* inside Game_work (+0x20, +0x24) */
@@ -432,8 +434,9 @@ void func_80043340(s32 amount, s32 mode) {
 
 extern u32 D_8008A0CC[]; /* per record byte, PS1 code address of its handler */
 
-void func_800433C0(u8 *arg0) {
-    PS1_FN(ObjFn, D_8008A0CC[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
+/* Runs the handler D_8008A0CC[byte 8] on the record. */
+void func_800433C0(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A0CC[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
 }
 
 /* The first state (record byte +8 = 0, one of the handlers of D_8008A0CC, run by func_800433C0) of a stage effect record, PS1-layout: the byte +0xE takes the low byte of the halfword
@@ -547,9 +550,10 @@ void func_80043740(u8 *rec) {
 extern u32 D_8008A0D8[]; /* per record byte 8, PS1 code address of its handler */
 void func_80051BAC(u8 *rec);
 
-void func_800437A8(u8 *arg0) {
-    PS1_FN(ObjFn, D_8008A0D8[arg0[8]])(arg0); /* PS1-layout: byte 8 of the record */
-    func_80051BAC(arg0);
+/* Runs the handler D_8008A0D8[byte 8] on the record, then func_80051BAC on it. */
+void func_800437A8(u8 *rec) {
+    PS1_FN(ObjFn, D_8008A0D8[rec[8]])(rec); /* PS1-layout: byte 8 of the record */
+    func_80051BAC(rec);
 }
 
 extern u8 D_80097DCC[], D_80097DD4[];

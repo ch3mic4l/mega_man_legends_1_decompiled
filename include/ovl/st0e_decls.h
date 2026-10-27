@@ -208,7 +208,7 @@ u16 func_80050C2C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_80052528(s32);
 s32 func_80053A08(s32, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 void func_8010010C(void);
 void func_8010030C(void);
 void func_8010031C(void);

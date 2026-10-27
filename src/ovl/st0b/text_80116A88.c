@@ -25,7 +25,7 @@ void func_80102D90(void *, u8 *, s32);
 void func_80103BC8(void *, u8 *, s32);
 void func_80104404();
 s16 func_80109BB8(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
@@ -51,7 +51,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80119814[];
 extern u8 D_800989F8[];
 void func_80100598(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_801005EC(StgRec *arg0);
 void func_8010069C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -719,8 +719,8 @@ void func_80117300(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
         if (func_80117DFC() != 0) {
-            pl->fBD = (u8)(pl->fBD | 0x40);
-            arg0->state = (u8)(arg0->state + 1);
+            pl->fBD = (pl->fBD | 0x40);
+            arg0->state = (arg0->state + 1);
             return;
         }
         arg0->f09 = 5;
@@ -736,14 +736,14 @@ void func_80117300(StgRec *arg0) {
             func_80053A08(0, 4);
             func_8001A008(0x101, 0, 0);
             arg0->f1C = 0;
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = (arg0->state + 1);
             return;
         }
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             func_8002EE90(0x7F, 2);
-            if (func_8001DA58(0x604U) != 0) {
+            if (Sce_flag_test(0x604U) != 0) {
                 func_80053A08(4, 5);
                 arg0->state = 4;
                 return;
@@ -756,7 +756,7 @@ void func_80117300(StgRec *arg0) {
         break;
     case 3:
         *(s16 *)D_800C1C84 = 0; /* PS1-layout */
-        pl->fBD = (u8)(pl->fBD & 0xBF);
+        pl->fBD = (pl->fBD & 0xBF);
         arg0->f09 = 4;
         arg0->state = 0;
         return;
@@ -764,14 +764,14 @@ void func_80117300(StgRec *arg0) {
         if (!(D_80098A58 & 0x800000)) {
             func_8001D854(0x10U);
             func_80017C30(0xAU);
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = (arg0->state + 1);
             return;
         }
         break;
     case 5:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             func_8005D87C();
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = (arg0->state + 1);
             return;
         }
         break;
@@ -779,7 +779,7 @@ void func_80117300(StgRec *arg0) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = (arg0->state + 1);
             return;
         }
         break;
