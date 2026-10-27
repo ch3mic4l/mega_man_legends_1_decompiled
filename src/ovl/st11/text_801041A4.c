@@ -151,6 +151,8 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
     u8 *sub;
     PL_WORK *pl;
     s32 y;
+    u8 fa4;
+    s16 py;
 
     sub = (u8 *)arg0 + 0x348; /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
@@ -194,9 +196,10 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         arg0->f09++;
         break;
     case 3:
+        /* the (s16) is kept: without it 40 lines change (1088 -> 1080 bytes) */
         sp10 = (s16)func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos, arg0->f56, arg0->f64);
         arg0->f56 = ((u16)arg0->f56 + sp10) & 0xFFF;
-        if (func_80104A88(arg0, &sp10) & 0xFF) {
+        if (func_80104A88(arg0, &sp10) & 0xFF) { /* 38 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
         }
         y = func_80048E6C((u8 *)arg0);
@@ -208,7 +211,8 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         func_801047D4(arg0);
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 4:
-        if (arg0->fA4 == 0 || arg0->fA4 == 8) {
+        fa4 = arg0->fA4;
+        if (fa4 == 0 || fa4 == 8) {
             func_8001A050(0x109, &arg0->pos);
             func_800322A8((u8 *)arg0, 4, 0);
             func_801048BC((u8 *)arg0, 1);
@@ -219,7 +223,7 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         } else {
             func_80032488(arg0);
         }
-        if (func_80104A88(arg0, &sp10) & 0xFF) {
+        if (func_80104A88(arg0, &sp10) & 0xFF) { /* 36 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
         }
         y = func_80048E6C((u8 *)arg0);
@@ -238,7 +242,7 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         } else {
             func_80032488(arg0);
         }
-        if (func_80104A88(arg0, &sp10) & 0xFF) {
+        if (func_80104A88(arg0, &sp10) & 0xFF) { /* 34 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
         }
         if (sp10 != 0) {
@@ -247,15 +251,17 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
         break;
     case 6:
         arg0->f56 = ((u16)arg0->f56 + *(u16 *)(sub + 0x1A)) & 0xFFF; /* PS1-layout */
+        /* the (s16) is kept: without it 33 lines change (1088 -> 1080 bytes) */
         sp10 = (s16)func_80048E6C((u8 *)arg0) - 0x258;
-        if (sp10 < (u32)arg0->pos.y) {
+        py = arg0->pos.y;
+        if (sp10 < (u32)py) {
             arg0->f46 = -0x100;
-        } else if ((u32)arg0->pos.y < sp10) {
+        } else if ((u32)py < sp10) {
             arg0->f46 = 0x40;
         } else {
             arg0->f46 = 0;
         }
-        if (func_80104A88(arg0, &sp10) & 0xFF) {
+        if (func_80104A88(arg0, &sp10) & 0xFF) { /* 30 lines change without the & 0xFF (1088 -> 1084 bytes) */
             return;
         }
         if (sp10 != 0 || !(arg0->f09 & 0x3F)) {

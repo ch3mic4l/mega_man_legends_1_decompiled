@@ -2857,7 +2857,7 @@ void func_8010FBB8(ObjHdr *h) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     *(u16 *)((u8 *)arg0 + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
     t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
-    t->f02 = (s16)rand();
+    t->f02 = rand();
     PS1_FN(StgFn, D_8011E154[arg0->f08])(arg0);
     if (t->f00 & 0x10) {
         temp_a1 = arg0->fAC;
