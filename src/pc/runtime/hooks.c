@@ -71,6 +71,14 @@ void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w) 
     return PS1_FN(Marker_make_fn, ST19_MARKER_MAKE_FN)((u16 *)pos, (u8)a, (u8)b, (s16)n, (u32)w, 0);
 }
 
+/* func_80118708 of the stage-6 overlay, through the R4 lookup (the callers are the overlay's own). Its definition takes the stage record alone; the PS1 callers in func_801180F8 pass a
+ * second argument (the player record) that it never reads, so the typed call here has one parameter and nothing is lost. */
+typedef s32 St06_ray_hit_fn(u8 *rec);
+
+int pc_hook_st06_ray_hit(void *rec) {
+    return PS1_FN(St06_ray_hit_fn, ST06_RAY_HIT_FN)((u8 *)rec);
+}
+
 /* func_80101D94 of the stage-18 overlay, through the R4 lookup. */
 typedef void St18_pool_slot_make_fn(void);
 

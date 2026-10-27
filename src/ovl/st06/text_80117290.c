@@ -397,6 +397,14 @@ void func_80117F4C(StgRec *arg0) {
     }
 }
 
+/* The two calls below pass the player record as a second argument that func_80118708 ignores (it takes the stage record alone; the other callers pass one argument). The PS1 build keeps
+ * the original two-argument call through the unprototyped declaration (st06_decls.h) for the match; the PC build makes the typed one-argument call through the hook. */
+#ifdef VERSION_PC
+#define RAY_HIT(rec, pl) PC_HOOK(st06_ray_hit, (rec))
+#else
+#define RAY_HIT(rec, pl) func_80118708((rec), (u8 *)(pl))
+#endif
+
 void func_801180F8(StgRec *arg0) {
     StgTail440 *t = (StgTail440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -416,7 +424,7 @@ void func_801180F8(StgRec *arg0) {
             return;
         }
         if (arg0->fA6 != 0) {
-            if ((t->f00 & 0x800) || func_80118708(arg0, (u8 *)pl) == 0) {
+            if ((t->f00 & 0x800) || RAY_HIT(arg0, pl) == 0) {
                 arg0->fAC = 0xA;
                 arg0->state = arg0->state + 2;
                 return;
@@ -428,7 +436,7 @@ void func_801180F8(StgRec *arg0) {
         return;
     case 2:
         if (arg0->fA6 != 0) {
-            if ((t->f00 & 0x800) || func_80118708(arg0, (u8 *)pl) == 0) {
+            if ((t->f00 & 0x800) || RAY_HIT(arg0, pl) == 0) {
                 arg0->fAC = 0xA;
                 arg0->state = arg0->state + 1;
                 t->f04 = 0x10;
