@@ -1660,7 +1660,7 @@ void func_80102FD0(StgRec *obj) {
 void func_8001E3F0(s32);
 
 /* Per-frame state machine on state. 0 starts a camera move with Camera_move_start_scene_hold
- * from a point 0x92 below pos, clears mask 0x02 of the player's f00 and advances. 1, once
+ * from pos with 0x92 subtracted from y, clears mask 0x02 of the player's f00 and advances. 1, once
  * func_8003A13C() is 0, goes to state 3 with f0C = 1 when func_80102DF8() finds nothing, else
  * calls func_800322A8 with 0xB, sets f0C = 0x1E and advances. 2 and 3 count f0C down, call
  * func_800322A8 (0xC, then 8) at 0, and 3 also calls func_80063BC8 with an index from
