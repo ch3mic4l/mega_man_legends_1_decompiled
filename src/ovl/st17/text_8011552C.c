@@ -1486,8 +1486,8 @@ extern u8 D_80121F08[];
 
 /* Switch on f05 over a handler (word 1 of the table at fA4). Case 0 calls func_8001EC0C and, only
  * if func_8001D878() is nonzero, loads D_800BC7F0 and fA4 (D_80121B18, D_80121F08), calls
- * func_80017C30(1) and sets f05 = 1. Case 1, once D_80098A72 is 0, clears mask 0x80 of state and
- * does f05++, then falls through. Case 2 calls the handler; with mask 0x80 of state clear and mask
+ * func_80017C30(1) and sets f05 = 1. Case 1 clears mask 0x80 of state and does f05++ only once
+ * D_80098A72 is 0, and always falls through. Case 2 calls the handler; with mask 0x80 of state clear and mask
  * 0x01 set it sets state |= 2, calls func_80017C30(8), f05 = 0 and f04++; func_8001EC0C follows.
  * Case 3 calls only the handler and func_8001EC0C. Case 4 does the case 2 advance without state |=
  * 2 when f08 != 0xFF, or just f05 = 0 and f04++ when f08 == 0xFF, then func_8001EC0C. Afterwards
