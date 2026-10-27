@@ -29,3 +29,4 @@ the device is what the swarm's version needed to match.
 | `func_80101CE8` | st18/text | `s32 sp10[4]` (the callee's real Word4): 6 lines differ, frame 0x28 vs 0x30 | D5 two padding words `sp10[6]` to size the frame |
 | `func_8010160C` | st1a/text | `&= ~2` literals: 5 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
 | `func_8010441C` | st1a/text_80103CB8 | `&= ~2` literals: 7 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
+| `func_80100AE8` | st18/text | `0x4210` literal in the loop store: 4 lines differ | D4 constant `bright = 0x4210` in a local |
