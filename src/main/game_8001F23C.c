@@ -363,7 +363,7 @@ void func_8001F8DC(void) {
 
 extern s16 D_800981E2;
 void func_8001F9AC(void) {
-    s16 v;
+    s32 v;
 
     if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
         v = 0x4F;
