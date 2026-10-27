@@ -1319,8 +1319,8 @@ extern u32 D_8011E07C[];
 void func_8010CAB4(StgRec *arg0) {
     s32 temp_s1;
     u8 *blk;
-    s8 temp_v0;
-    u8 temp_v0_2;
+    s8 temp_v0; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
+    s32 temp_v0_2;
 
     blk = (u8 *)arg0 + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
     PS1_FN(StgFn, D_8011E07C[arg0->state])(arg0);
@@ -1332,16 +1332,16 @@ void func_8010CAB4(StgRec *arg0) {
             *((u8 *)arg0 + 0x65) = 0;
             *((u8 *)arg0 + 0x64) = 0;
         } else {
-            arg0->f15E = (u16)((*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA));
-            *((u8 *)arg0 + 0x64) = (u8)(*((u8 *)arg0 + 0x64) - 4);
-            *((u8 *)arg0 + 0x65) = (u8)(*((u8 *)arg0 + 0x65) - 4);
+            arg0->f15E = (*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA);
+            *((u8 *)arg0 + 0x64) = *((u8 *)arg0 + 0x64) - 4;
+            *((u8 *)arg0 + 0x65) = *((u8 *)arg0 + 0x65) - 4;
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) {
                 *((u8 *)arg0 + 0x64) = 0;
                 *((u8 *)arg0 + 0x65) = 0;
-                arg0->f15E = (u16)(arg0->f15E | 0x8000);
+                arg0->f15E = arg0->f15E | 0x8000;
             }
-            if ((s16)arg0->f15E & 0x8000) {
-                temp_v0_2 = (u8)*((u8 *)arg0 + 0x66) - 1;
+            if ((s16)arg0->f15E & 0x8000) { /* kept as a reread: a cached local changes 26 lines (484 -> 480 bytes) */
+                temp_v0_2 = *((u8 *)arg0 + 0x66) - 1;
                 *((u8 *)arg0 + 0x66) = temp_v0_2;
                 if ((s8)temp_v0_2 < 0) {
                     *((u8 *)arg0 + 0x66) = 0;
