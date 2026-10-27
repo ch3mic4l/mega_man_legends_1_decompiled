@@ -4210,7 +4210,7 @@ extern s32 D_8011BC2C[5];
 
 /* Steps on f09, with a1 = D_8011BBCC[f0D], s1 = D_8011BBE0[f0D], a0 = D_8011BC2C[f0D]
  * (0x7FFFFFFF means none). 0: when Player_work.f184 is this record, f184 = 0, mask 0x40 set in
- * its fBD, f09++. 1: func_80053A08(0, a1) when a1 is set; f09++. 2: when a1 is set, waits while
+ * the player's fBD, f09++. 1: func_80053A08(0, a1) when a1 is set; f09++. 2: when a1 is set, waits while
  * D_80098A58 has mask 0x08000000; then when a0 is set, Sce_flag_test(a0) nonzero gives
  * func_80017C30(0xA), f09 = 3, otherwise f0E = 0, f09 = 4; with a0 not set, f09 = 4 (the a1 not
  * set case does the same test with a0 != a1). 3: waits while D_80098A72 != 0, then f09++. 4:

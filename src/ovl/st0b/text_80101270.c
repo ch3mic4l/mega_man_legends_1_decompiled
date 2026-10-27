@@ -422,7 +422,7 @@ void func_800318D8(u8 *rec);
  * Cd_enqueue_6(0x80) and increments f05. Case 1, when Cd_is_busy() is 0 and D_80098A72 is 0, calls
  * Cd_enqueue_4_id(0x20000010), clears f10 and increments f05. Case 2, when func_8001D878() is
  * nonzero, waits for f10 to be 0x14, then calls func_8001EAE8 on four 0x14-byte entries of
- * D_80119D64 and two entries of D_80119D3C, masks state with 1 and increments f05; when it is 0 it
+ * D_80119D64 and two entries of D_80119D3C, masks state with 1 and increments f05; when it is 0 instead, it
  * clears f10. Case 3, when f10 is 0x1F4, clears f05, calls func_8001F158, calls func_80031824 on
  * the records at f24..f30 and at +0x3C, func_800318D8 on the record at +0x38 and
  * func_8001EAE8(D_80119D14), then func_80101E2C(1). After the switch it sets mask 0x01 of state
@@ -2216,9 +2216,10 @@ void func_80105404(StgRec *arg0) {
 
 void func_80106C90(StgRec *);
 
-/* Switch on state. State 0 sets mask 0x600 of f380 and falls into state 1, which sets fAC from the
+/* Switch on state. State 0 increments state, sets mask 0x600 of f380 and falls into state 1, which sets fAC from the
  * masks 0xC/4 of f380 (both set: byte 0x38F + 1, and that byte is toggled by 1; mask 4: 1; else 2)
- * and increments state. State 2: when the high nibble of fA6 is nonzero, fills an effect from
+ * and increments state again (state 0 thus ends at 2). State 2: when the high nibble of fA6 is nonzero, fills an
+ * effect from
  * func_80031618 (kind 9, f2 0xF, f3 3, f0C 0, f1C/f1E/f20 from the halfwords at +0x180/2/4 of the
  * 8-byte entry that nibble selects, when non-NULL), calls func_80106C90, increments state and
  * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if func_80031EF0 (pos,
