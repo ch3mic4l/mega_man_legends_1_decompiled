@@ -33,6 +33,11 @@ void func_80124158(StgRec *);
 typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
+/* Init: f00 = 1, the bytes at +0x1C and +0x1D = -1, the word at +0x14 = the word at index
+ * D_800C1B61[0] of the table D_801331B4[Game_stage byte] (an address, followed with PS1_P), the
+ * word at +0x18 = 0, D_8013975C = -1 (as s8), D_8013975D = 0xFF. Then a switch on the Game_stage
+ * byte calls func_8001DCD0 with 0x630 (0), 0x610 (9 and 14), 0x620 (19), 0x609 (20), 0x605 (26) or
+ * 0x604 (29); other stages call nothing. Last: f08 = 1, func_80124158(rec). */
 void func_80124060(StgRec *arg0) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
     arg0->f00 = 1;
@@ -253,6 +258,13 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80124158);
     pair += 2
 #define OW(o, off) (*(u32 *)((o) + (off)))
 #define OH(o, off) (*(u16 *)((o) + (off)))
+/* Spawns objects from the list the word at +0x18 points to (hdr = that address, entries from
+ * hdr->list, until an entry with id == -1). For each entry with Sce_flag_test(flag) == 0, by cls:
+ * 0x20 allocates with func_80031418, 0x40 with func_80031498, 0x60 with func_80031518, 0xE0 with
+ * func_80031734; other classes are skipped. A non-NULL object is filled from the entry (which
+ * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
+ * D_8013975C. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
+ * (u8)hdr->h2, the byte at +0x1D = (u8)hdr->h0, f08 = 1. */
 void func_80124618(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -343,6 +355,7 @@ void func_80124618(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
+/* Calls D_80133234[f08](rec, D_800C4C48, rec + 0x48), then func_80125438(rec, rec + 0x48). */
 void func_80124AB4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     void *temp_s1;
@@ -352,6 +365,8 @@ void func_80124AB4(ObjHdr *h) {
     func_80125438(arg0, temp_s1);
 }
 
+/* f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; the halfwords of arg2 = 0, 0x1000, 0,
+ * D_80133264[f03]; f09 = 0; f08 += 1. */
 void func_80124B18(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f00 |= 6;
     func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
@@ -364,6 +379,7 @@ void func_80124B18(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f08 = arg0->f08 + 1;
 }
 
+/* Calls D_8013323C[f3](fx, arg1, arg2). */
 void func_80124BA8(StgRec *h, void *arg1, void *arg2) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFnArgs, D_8013323C[arg0->f3])(arg0, arg1, arg2);
@@ -600,6 +616,10 @@ void func_80125144(StgFx *fx, void *partner_h, void *sub_h) {
     }
 }
 
+/* Switch on fx f09 (arg2 is a s16 array). Case 0: when the partner's f09 == 6 and its f10 == 8:
+ * func_801255CC(fx) and f09++. Case 1: arg2[1] -= 0x400; when it == 0x800: f09++. Case 2: when the
+ * partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: arg2[1] -= 0x80; when it == 0: f09++.
+ * Case 4: nothing. */
 void func_80125240(StgFx *arg0, void *h1, void *h2) {
     StgRec *arg1 = (StgRec *)h1;
     s16 *arg2 = (s16 *)h2;
@@ -633,6 +653,10 @@ void func_80125240(StgFx *arg0, void *h1, void *h2) {
     }
 }
 
+/* Same as func_80125240 except that case 0 waits for the partner's f09 == 4 (not 6) with f10
+ * == 8: switch on fx f09 (arg2 is a s16 array). Case 1: arg2[1] -= 0x400; when it == 0x800: f09++.
+ * Case 2: when the partner's f09 == 6 and its f10 == 0x1E: f09++. Case 3: arg2[1] -= 0x80; when
+ * it == 0: f09++. Case 4: nothing. */
 void func_8012533C(StgFx *arg0, void *h1, void *h2) {
     StgRec *arg1 = (StgRec *)h1;
     s16 *arg2 = (s16 *)h2;
@@ -666,6 +690,9 @@ void func_8012533C(StgFx *arg0, void *h1, void *h2) {
     }
 }
 
+/* Sets the words at +0x18, +0x20, +0x28 to 0x1000 and +0x1C, +0x24, +0x2C, +0x30, +0x34 to 0;
+ * scale (0x11A0, 0x11A0, 0x11A0) when f03 == 2, else (0x1000, arg1[1], 0x1000); then ScaleMatrix
+ * on the matrix at +0x18, RotMatrixY(arg1[2]) and RotMatrixZ(arg1[3]) on it. */
 void func_80125438(StgRec *arg0, s16 *arg1) {
     VECTOR sp10;
     MATRIX *temp_s0;
@@ -698,6 +725,8 @@ u32 *func_8002D464(void);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
 
+/* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
+ * f03. */
 void func_801255CC(StgRec *arg0) {
     StgFx *temp_v0;
 
@@ -813,11 +842,14 @@ void func_80125840(ObjHdr *h) {
 }
 
 
+/* f00 |= 2; f08++. */
 void func_80125B34(StgRec *arg0) {
     arg0->f00 |= 2;
     arg0->f08++;
 }
 
+/* When Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile(player pos): f08 = 2,
+ * f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
 void func_80125B50(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st0e:func_8010D118 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -830,6 +862,10 @@ void func_80125B50(StgRec *arg0) {
     }
 }
 
+/* Sets the matrix words at +0x18, +0x20, +0x28 to 0x1000 and +0x1C, +0x24 to 0, then the halfword
+ * at +0x18 = (u32)f0B << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18, and f0B -= 1. When
+ * f0B is then 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and the
+ * node of the STAGE_IDX record indexed by the word at +0x44 is set to the word at +0x30. */
 void func_80125BC4(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -851,6 +887,11 @@ void func_80125BC4(StgRec *door) {
     }
 }
 
+/* When Sce_flag_test(0x7B0) != 0: only if Sce_flag_test(0x7B1) == 0 does the setup run. Otherwise
+ * (0x7B0 clear): the setup runs when the word at +0x44 != Map_cell_tile(D_800B51C4), followed by
+ * func_8001DCD0(0x7B1). Setup: f0B = 0x10; the matrix words at +0x18, +0x20, +0x28 = 0x1000, +0x1C
+ * and +0x24 = 0, then the halfword at +0x18 = 0; f08 = (u8)(f08 + 1); RotMatrixY((s32)f0C << 10)
+ * on the matrix at +0x18; f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). */
 void func_80125C88(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -896,6 +937,9 @@ void func_80125C88(StgRec *r) {
     }
 }
 
+/* f0B -= 1; when it is 0: f08++, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Always
+ * after that: the matrix words at +0x18, +0x20, +0x28 = 0x1000 and +0x1C, +0x24 = 0, the halfword at
+ * +0x18 = (u32)(0x10 - f0B) << 8, RotMatrixY((s32)f0C << 10) on the matrix at +0x18. */
 void func_80125DB4(StgRec *arg0) {
     arg0->f0B = arg0->f0B - 1;
     if (arg0->f0B == 0) {
@@ -913,6 +957,8 @@ void func_80125DB4(StgRec *arg0) {
     RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
+/* The node of the STAGE_IDX record indexed by the word at +0x44 is set to the word at +0x2C; f08 =
+ * 0. */
 void func_80125E54(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -1002,6 +1048,7 @@ void func_80125E80(void) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125E80);
 #endif
 
+/* Calls D_801335C0[f08](rec, D_800C4C48, &f48), then func_8012642C(rec, &f48). */
 void func_80126224(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     void *temp_s1;
@@ -1011,6 +1058,8 @@ void func_80126224(ObjHdr *h) {
     func_8012642C(arg0, temp_s1);
 }
 
+/* f00 |= 6; func_8002F9C4(rec, NULL); f40 = 0x808080; when f03 == 0: f38.y = 0x100; f09 = 0; f08 =
+ * (u8)(f08 + 1). */
 void func_80126288(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f00 |= 6;
     func_8002F9C4((u8 *)arg0, NULL);
@@ -1022,6 +1071,7 @@ void func_80126288(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f08 = (u8) (arg0->f08 + 1);
 }
 
+/* Calls D_801335C8[f3](fx, arg1, arg2). */
 void func_801262EC(StgRec *h, void *arg1, void *arg2) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFnArgs, D_801335C8[arg0->f3])(arg0, arg1, arg2);
@@ -1096,6 +1146,7 @@ void func_8012642C(void *h, void *unused) {
     RotMatrixY((u32)(s32)(s8)rec->f0C << 6, m);
 }
 
+/* Calls D_801335D0[f08](rec), then func_801273A0(rec); when (s8)f0F != 0: func_8012751C(rec). */
 void func_801264AC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801335D0[arg0->f08])(arg0);
@@ -1105,11 +1156,15 @@ void func_801264AC(ObjHdr *h) {
     }
 }
 
+/* Calls D_801335DC[f3](fx). */
 void func_80126514(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335DC[arg0->f3])(arg0);
 }
 
+/* The word at +0x44 = 0. When Sce_flag_test(0x5A) != 0: func_8003AC9C(Map_cell_tile(D_8013361C),
+ * 0x10060200) and the same with D_8013361C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
+ * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
 void func_80126550(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
     if (Sce_flag_test(0x5AU) != 0) {
@@ -1125,6 +1180,9 @@ void func_80126550(StgFx *h) {
     func_8012748C((StgRec *)h);
 }
 
+/* The word at +0x44 = 0. When Sce_flag_test(0x5B) != 0: func_8003AC9C(Map_cell_tile(D_80133624),
+ * 0x10060200) and the same with D_80133624 + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
+ * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
 void func_801265F4(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
     if (Sce_flag_test(0x5BU) != 0) {
@@ -1140,6 +1198,9 @@ void func_801265F4(StgFx *h) {
     func_8012748C((StgRec *)h);
 }
 
+/* The word at +0x44 = 0. When Sce_flag_test(0x5C) != 0: func_8003AC9C(Map_cell_tile(D_8013362C),
+ * 0x10060200) and the same with D_8013362C + 0x28 and 0x10060300, f08 = 2, return. Otherwise:
+ * func_8012742C(rec), f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
 void func_80126698(StgFx *h) {
     *(u32 *)((u8 *)((StgRec *)h) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
     if (Sce_flag_test(0x5CU) != 0) {
@@ -1155,6 +1216,7 @@ void func_80126698(StgFx *h) {
     func_8012748C((StgRec *)h);
 }
 
+/* The word at +0x44 = 0; func_8012742C(rec); f0C = 0, f0D = 0, f0F = 1; func_8012748C(rec). */
 void func_8012673C(StgFx *h) {
     *(u32 *)((u8 *)h + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
     func_8012742C(((StgRec *)h));
@@ -1164,6 +1226,9 @@ void func_8012673C(StgFx *h) {
     func_8012748C(((StgRec *)h));
 }
 
+/* The word at +0x44 = 0. When Sce_flag_test(0x56) != 0: func_8003AC9C(Map_cell_tile(D_8013363C),
+ * 0x10060100) and, with D_8013363C + 0x28, 0x10060102; f08 = 2; return. Otherwise: f02 = 0x2F,
+ * func_8012742C(rec), f02 = 0x36, f0C = 0, f0D = 0, f0F = 1, func_8012748C(rec). */
 void func_80126780(StgFx *arg0) {
     *(u32 *)((u8 *)((StgRec *)arg0) + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
     if (Sce_flag_test(0x56U) != 0) {
@@ -1181,6 +1246,8 @@ void func_80126780(StgFx *arg0) {
     func_8012748C((StgRec *)arg0);
 }
 
+/* When f03 of the record whose address is the word at +0x44 is 4: f02 = 0x2F. Then, always:
+ * func_8012742C(rec), f02 = 0x36, f0C = 1, f0D = 1, f0F = 0. */
 void func_80126830(StgFx *arg0) {
     if (PS1_P(StgRec, *(u32 *)((u8 *)((StgRec *)arg0) + 0x44))->f03 == 4) { /* PS1-layout: the stored address is a word over f44 and f46 */
         ((StgRec *)arg0)->f02 = 0x2F;
@@ -1192,6 +1259,7 @@ void func_80126830(StgFx *arg0) {
     ((StgRec *)arg0)->f0F = 0;
 }
 
+/* The word at +0x44 = 0; func_8012742C(rec); f0C = 2; f0F = 0; f0D = (f03 != 6). */
 void func_80126890(StgFx *arg0) {
     StgRec *r = (StgRec *)arg0;
 
@@ -1202,11 +1270,19 @@ void func_80126890(StgFx *arg0) {
     r->f0D = r->f03 != 6;
 }
 
+/* Calls D_801335FC[f3](fx). */
 void func_801268D8(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_801335FC[arg0->f3])(arg0);
 }
 
+/* Switch on f09. Case 0: when the word D_800C1C84[0] has mask 0x1: f09++. Case 1: when D_80098A58
+ * has no mask 0x08000000: func_80053A08(0, 0xB), clear mask 0x1 in D_800C1C84[0], set mask 0x40 in
+ * D_800B526D[0], f09++. Case 2: when D_80098A58 has no mask 0x08000000: if Sce_flag_test(0x5A) !=
+ * 0, f09++; otherwise clear mask 0x40 in D_800B526D[0] and f09 = 0. Case 3: when (s8)f0E == 0x20:
+ * func_8001A008(0x105, 0, 0); then f0E -= 1 (stored as s8), and when it is 0: func_8001A008(0x185,
+ * 0, 0), func_8003AC9C(Map_cell_tile(D_8013361C), 0x10060200), the same with D_8013361C + 0x28 and
+ * 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
 void func_80126914(StgFx *arg0) {
     s32 temp_v1;
     s8 temp_v0;
@@ -1258,6 +1334,13 @@ void func_80126914(StgFx *arg0) {
     }
 }
 
+/* Switch on f09. Case 0: when the word D_800C1C84[0] has mask 0x2: f09++. Case 1: when D_80098A58
+ * has no mask 0x08000000: func_80053A08(0, 0xF), clear mask 0x2 in D_800C1C84[0], set mask 0x40 in
+ * D_800B526D[0], f09++. Case 2: when D_80098A58 has no mask 0x08000000: if Sce_flag_test(0x5B) !=
+ * 0, f09++; otherwise clear mask 0x40 in D_800B526D[0] and f09 = 0. Case 3: when (s8)f0E == 0x20:
+ * func_8001A008(0x105, 0, 0); then f0E -= 1 (stored as s8), and when it is 0: func_8001A008(0x185,
+ * 0, 0), func_8003AC9C(Map_cell_tile(D_80133624), 0x10060200), the same with D_80133624 + 0x28 and
+ * 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
 void func_80126AF0(StgFx *arg0) {
     s32 temp_v1;
     s8 temp_v0;
@@ -1309,6 +1392,13 @@ void func_80126AF0(StgFx *arg0) {
     }
 }
 
+/* Switch on f09. Case 0: when the word D_800C1C84[0] has mask 0x4: f09++. Case 1: when
+ * D_80098A58 has no mask 0x08000000: func_80053A08(0, 0x11), clear mask 0x4 in D_800C1C84[0],
+ * set mask 0x40 in D_800B526D[0], f09++. Case 2: when D_80098A58 has no mask 0x08000000: if
+ * Sce_flag_test(0x5C) != 0, f09++; otherwise clear mask 0x40 in D_800B526D[0] and f09 = 0.
+ * Case 3: when (s8)f0E == 0x20: func_8001A008(0x105, 0, 0); then f0E -= 1 (stored as s8), and when it
+ * is 0: func_8001A008(0x185, 0, 0), func_8003AC9C(Map_cell_tile(D_8013362C), 0x10060200), the
+ * same with D_8013362C + 0x28 and 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
 void func_80126CCC(StgFx *arg0) {
     s32 temp_v1;
     s8 temp_v0;
@@ -1361,6 +1451,14 @@ void func_80126CCC(StgFx *arg0) {
 }
 
 extern u8 D_80133634[];
+/* Switch on f09. Case 0: when the word D_800C1C84[0] has mask 0x8: f09++. Case 1: when (s8)f0E
+ * == 0x20: func_8001A008(0x105, 0, 0); then f0E--, and when (s8)f0E == 0: func_8001A008(0x185,
+ * 0, 0), func_8003AC9C(Map_cell_tile(D_80133634), 0x10060200), the same with D_80133634 + 0x28
+ * and 0x10060300, f09++. Case 2: when the s16 D_800B51C8[0] differs from 0x500 by more
+ * than 0x200: func_8003AC9C(Map_cell_tile(D_80133634), 0x63200), the same with D_80133634 + 0x28 and
+ * 0x63300, f09++. Case 3: when (s8)f0E == 0: func_8001A008(0x106, 0, 0); then f0E++, and when
+ * (s8)f0E == 0x20: func_8001A008(0x186, 0, 0), f09 = 0. After the switch, always: when (s8)f0E
+ * == 0, f00 &= 0xFD, otherwise f00 |= 2; then clear mask 0x8 in D_800C1C84[0]. */
 void func_80126EA8(StgFx *fx) {
     StgRec *arg0 = (StgRec *)fx;
     s32 dz;
@@ -1410,6 +1508,14 @@ void func_80126EA8(StgFx *fx) {
     D_800C1C84[0] &= ~8;
 }
 
+/* Switch on f09. Case 0: when the halfword D_800C1C8C[0] == 1: D_800C1C8C[0] = 0, f09 = 3;
+ * otherwise when the word D_800C1C84[0] has mask 0x10: f09 = 1. Case 1: when D_80098A58 has no
+ * mask 0x08000000: func_80053A08(0, 0x13), clear mask 0x10 in D_800C1C84[0], set mask 0x40 in
+ * D_800B526D[0], f09++. Case 2: when D_80098A58 has no mask 0x08000000: clear mask 0x40 in
+ * D_800B526D[0], f09 = 0. Case 3: when (s8)f0E == 0x20: func_8001A008(0x105, 0, 0); then f0E -= 1
+ * (stored as s8), and when it is 0: func_8001A008(0x185, 0, 0),
+ * func_8003AC9C(Map_cell_tile(D_8013363C), 0x10060100), the same with D_8013363C + 0x28 and
+ * 0x10060102, f08 = 2. */
 void func_801270D4(StgFx *arg0) {
     s8 temp_v0;
     /* u8 kept: widening `temp_v1` to u32 gives 21 differing lines (464 -> 444 B) (formlint) */
@@ -1460,6 +1566,8 @@ void func_801270D4(StgFx *arg0) {
     }
 }
 
+/* Copies f08, f0E and f40 from the record whose address is the word at +0x44; then when (s8)f0E ==
+ * 0, f00 &= 0xFD, otherwise f00 |= 2. */
 void func_801272A4(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -1527,6 +1635,8 @@ void func_801273A0(StgRec *arg0) {
     RotMatrixY((arg0->f0D != 0) << 11, mat);
 }
 
+/* f00 |= 6; func_8002F9C4(rec, NULL); f40 = 0x808080; f0E = 0x20; f08 = 1; f09 = 0; state = 0; f0B
+ * = 0. */
 void func_8012742C(StgRec *arg0) {
     arg0->f00 |= 6;
     func_8002F9C4((u8 *)arg0, NULL);
@@ -1648,17 +1758,20 @@ void func_8012751C(StgRec *arg0) {
     arg0->f40 = 0x808080;
 }
 
+/* Calls D_8013366C[f08](rec), then func_80127F3C(rec). */
 void func_801277C4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8013366C[arg0->f08])(arg0);
     func_80127F3C(arg0);
 }
 
+/* Calls D_80133678[f3](fx). */
 void func_80127814(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80133678[arg0->f3])(arg0);
 }
 
+/* The word at +0x44 = 0; func_8012800C(rec); f0C = 0; f0D = 0; func_8012806C(rec). */
 void func_80127850(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
@@ -1668,6 +1781,7 @@ void func_80127850(StgFx *h) {
     func_8012806C(arg0);
 }
 
+/* func_8012800C(rec); f0C = 1; f0D = 1. */
 void func_8012788C(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     func_8012800C(arg0);
@@ -1675,6 +1789,11 @@ void func_8012788C(StgFx *h) {
     arg0->f0D = 1;
 }
 
+/* When Sce_flag_test(0x57), Sce_flag_test(0x58) or Sce_flag_test(0x6C) is nonzero: f08 = 2 and
+ * return. Otherwise: the word at +0x44 = 0; f02 = 0x16, f03 = 0, f00 |= 6; func_8002F9C4(rec,
+ * &f03); f02 = 0x37, f03 = 2, f40 = 0x2808080; func_801280DC(rec); then 12 times: fx =
+ * func_80031618() and, when it is non-NULL, fx->kind = 1, fx->f2 = 0x18, fx->f3 = 1, fx->f0C = f01
+ * of rec. Finally the word at +0x48 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0. */
 void func_801278C0(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     s8 i; /* narrow counter: the original sign-extends it each pass; an s32 changes 8 lines and shrinks the function from 296 to 284 bytes */
@@ -1711,6 +1830,8 @@ void func_801278C0(StgFx *h) {
     arg0->f0B = 0;
 }
 
+/* f02 = 0x16, f03 = 1, f00 |= 6; func_8002F9C4(rec, &f03); f02 = 0x37, f03 = 3, f40 = 0x2C808080;
+ * the word at +0x48 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0. */
 void func_801279E8(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     arg0->f02 = 0x16;
@@ -1727,6 +1848,7 @@ void func_801279E8(StgFx *h) {
     arg0->f0B = 0;
 }
 
+/* func_8012800C(rec); f0C = 2; f0D = (f03 != 4). */
 void func_80127A68(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     func_8012800C(arg0);
@@ -1734,6 +1856,7 @@ void func_80127A68(StgFx *h) {
     arg0->f0D = arg0->f03 != 4;
 }
 
+/* Calls D_80133690[f3](fx). */
 void func_80127AA8(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80133690[arg0->f3])(arg0);
