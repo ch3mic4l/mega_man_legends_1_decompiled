@@ -32,3 +32,14 @@ the device is what the swarm's version needed to match.
 | `func_80104740` | st0a/text_80103168 | tgt->f56 read at the f56 store: 15 lines differ (score 895) | the target yaw read into a u16 local before the f110/f328/f32C stores |
 | `func_80114BC8` | st13/text_8011417C | table halfword read at the pos.x store: 14 lines differ, 300 vs 296 B | the halfword hoisted into a local above the pos.y = -1 store |
 | `func_8010CB98` | st14/text_8010CB98 | g->f6 & 0xF taken after the f44 store: 15 lines differ, 540 vs 536 B (inline per test: 18 lines) | the f6 & 0xF read held in a local before the f44 store |
+| `func_801022DC` | st1a/text | flat `D_8012F710[arg1 * 7 + (rand() & 7)]` (either operand order): 6-7 lines differ, 344 vs 348 B (base address formed before the index add) | the out-of-bounds 2-D index `[arg1][rand() & 7]` (column 7 reads the next row) |
+| `func_80100D84` | st1e/text | unused `StgPos pos` and its three stores removed: 10 lines differ, 204 vs 220 B | D5 write-only frame-pad local `StgPos pos` |
+| `func_80101CE8` | st18/text | `s32 sp10[4]` (the callee's real Word4): 6 lines differ, frame 0x28 vs 0x30 | D5 two padding words `sp10[6]` to size the frame |
+| `func_8010160C` | st1a/text | `&= ~2` literals: 5 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
+| `func_8010441C` | st1a/text_80103CB8 | `&= ~2` literals: 7 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
+| `func_80100AE8` | st18/text | `0x4210` literal in the loop store: 4 lines differ | D4 constant `bright = 0x4210` in a local |
+| `func_80125628` | st1a/text_80124060 | `else if (sub == 1 || sub == 2)` one body: 9 lines differ, 532 vs 536 B | identical arms for sub 1 and 2 kept apart to stop range folding |
+| `func_801226E4` | st1a/text_8011C870 | one `if (t < 0x3C)` with an inner `if (t < 0xA)` and a common position tail: 15 lines differ, 824 vs 832 B | the position-update tail written in both arms to keep `t` out of a saved register |
+| `func_8012A118` | st1a/text_80127AE4 | `if (t >= 7 || t < 4)` one body, no goto: 7 lines differ, 340 vs 344 B; with the table/f03 reads also moved to their uses: 28 lines, 336 vs 344 B | D8 goto into the second range test to stop folding; early reads of e46 and f03 held across the matrix init |
+| `func_8011BA74` | st1a/text_80117BCC | `(D_800BBCF8[s->f04] >> 8) + y`: 6 lines differ, 528 vs 524 B (lhu, sll, sra instead of lh, sra) | the cancelling `* 0x100 >> 16` to select lh |
+| `func_80103CB8` | st1a/text_80103CB8 | `arg0->f24` translated inside the successful-allocation arm: 5 lines differ | the source address translated before the allocator call and held across it |

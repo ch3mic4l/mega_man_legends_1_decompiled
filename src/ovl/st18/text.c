@@ -384,26 +384,7 @@ void func_801009A0(StgRec *arg0) {
 extern u8 D_801023C8[];
 extern u8 D_80102418[];
 
-void func_80100AE8(StgRec *arg0) {
-    s32 bright;
-    s32 i;
-    u8 *p;
-
-    func_8002F9C4((u8 *)arg0, NULL);
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C/f15E */
-    D_801078C4 = PS1_A(D_801023C8);
-    D_801078C8 = PS1_A(D_80102418);
-    bright = 0x4210;
-    i = 0x17;
-    p = (u8 *)arg0 + 0xB8; /* PS1-layout: walks the 24 vectors from the end */
-    for (; i >= 0; i--) {
-        *(u16 *)(p + 0x186) = bright; /* PS1-layout: the brightness halfword of 24 vectors from 0x186 (f180 holds 11) */
-        p -= 8;
-    }
-    *(u16 *)((u8 *)arg0 + 0xE) = 0; /* PS1-layout: halfword over f0E/f0F */
-    arg0->f08++;
-}
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
 
 void func_80100B74(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -898,34 +879,8 @@ void func_80101C08(ObjHdr *obj) {
     MulMatrix((MATRIX *)((u8 *)obj + 0x18), (MATRIX *)sp10);
 }
 
-s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-extern s32 D_801027F4[];
 
-void func_800319F4(u8 *);
-
-/* An object-loop handler (D_80101E78): main calls it through ObjCall; the slot is viewed as a StgRec. */
-void func_80101CE8(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    s32 sp10[6]; /* the callee fills a 24-byte record; the frame is 8 bytes larger than the C gives otherwise */
-    s32 tick;
-    s32 row;
-
-    /* tick/row cache the stored counters: rereading arg0->f0C / f0D after the stores changes 4 differing lines */
-    arg0->f0C = arg0->f0C + 1;
-    tick = arg0->f0C;
-    if (tick == 4) {
-        arg0->f0C = 0;
-        arg0->f0D = arg0->f0D + 1;
-        row = arg0->f0D;
-        if (row == tick) {
-            func_800319F4((u8 *)arg0);
-            return;
-        }
-    }
-    func_8002DC84(sp10, arg0->f1C, 0, 5);
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)(D_801027F4 + arg0->f0D * 2));
-}
+INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);

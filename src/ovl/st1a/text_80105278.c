@@ -822,51 +822,38 @@ void func_80106F38(s8 arg0) {
 void func_80106FBC(s32 arg0) {
     u32 *p = &D_801314EC[arg0];
 
-    D_8013972E = 0;
-    D_8013972D = 0;
-    D_8013972C = 0;
-    D_80139724 = *p;
+    D_80139724.f0A = 0;
+    D_80139724.f09 = 0;
+    D_80139724.f08 = 0;
+    D_80139724.data0 = *p;
 }
 
 void func_80106FF4(s32 arg0) {
     u32 *p = &D_8013154C[arg0];
 
-    D_80139731 = 0;
-    D_80139730 = 0;
-    D_8013972F = 0;
-    D_80139728 = *p;
+    D_80139724.f0D = 0;
+    D_80139724.f0C = 0;
+    D_80139724.f0B = 0;
+    D_80139724.data1 = *p;
 }
 
 extern s8 D_800B5318;
 extern s8 D_800B5319;
 
-/* PS1-layout: two sequence cursors at D_80139724 / D_80139728, each: the data address, bytes 8..D */
-typedef struct {
-    u32 data0;  /* 0x00 */
-    u32 data1;  /* 0x04 */
-    u8 f08;
-    u8 f09;
-    s8 f0A;
-    u8 f0B;
-    u8 f0C;
-    s8 f0D;
-} SeqPair;
-
 void func_8010702C(void) {
-    SeqPair *q = (SeqPair *)&D_80139724; /* PS1-layout */
+    SeqPair *q = &D_80139724;
     s8 b; /* narrow: an s32 local changes 20 lines and shrinks the function from 228 to 224 bytes */
     s32 v;
 
     /* q->data0 is read twice, as the original does: caching it in a local changes 8 lines and shrinks the function from 228 to 224 bytes */
-    b = *PS1_P(s8, (s8)D_8013972E + q->data0 + 1);
+    b = *PS1_P(s8, q->f0A + q->data0 + 1);
     if (b != 0x7E) {
         if (b == 0x7F) {
-            D_8013972E = 0;
+            q->f0A = 0;
         } else {
-            D_8013972E = D_8013972E + 1;
+            q->f0A = q->f0A + 1;
         }
     }
-    /* chained store of the one loaded byte (two separate stores of a local differ in 5 lines) */
     q->f09 = q->f08 = *PS1_P(u8, q->data0 + q->f0A);
     /* q->data1 read twice, as the original does: caching it changes 7 lines and shrinks the function from 228 to 224 bytes */
     b = *PS1_P(s8, q->f0D + q->data1 + 1);
