@@ -206,3 +206,27 @@ def test_plan_copy_warns_when_the_copys_file_defines_a_used_type_below_the_copy(
     p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
     assert [n for n, _ in p["types"]] == ["Box"]
     assert any(w.startswith("TYPE Box: the unit defines it below the copy") for w in p["warns"])
+
+
+def test_plan_copy_replaces_a_whole_functional_block(tmp_path):
+    src, tgt = make_tree(tmp_path)
+    tgt["state"] = "FUNCTIONAL"
+    (tmp_path / "src/ovl/st91/text.c").write_text(
+        '#include "common.h"\nextern s32 D_80200008;\n\n#ifdef NON_MATCHING\n/* FUNCTIONAL: old. */\nvoid func_80200010(void) {\n}\n#else\n'
+        'INCLUDE_ASM("asm/us/ovl/st91/nonmatchings/text", func_80200010);\n#endif\n\nvoid after(void) {\n}\n')
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert p["warns"] == [] or all(w.startswith("NODECL") for w in p["warns"])
+    fa.write_copy(p)
+    out = (tmp_path / "src/ovl/st91/text.c").read_text()
+    assert "NON_MATCHING" not in out and "#endif" not in out and "INCLUDE_ASM" not in out and "FUNCTIONAL" not in out
+    assert "s32 func_80200010(s32 a) {" in out and out.rstrip().endswith("void after(void) {\n}")
+
+
+def test_plan_copy_warns_when_a_functional_block_defines_another_function(tmp_path):
+    src, tgt = make_tree(tmp_path)
+    tgt["state"] = "FUNCTIONAL"
+    (tmp_path / "src/ovl/st91/text.c").write_text(
+        '#include "common.h"\n\n#ifdef NON_MATCHING\nstatic s32 helper(s32 x) {\n    return x;\n}\nvoid func_80200010(void) {\n}\n#else\n'
+        'INCLUDE_ASM("asm/us/ovl/st91/nonmatchings/text", func_80200010);\n#endif\n')
+    p = fa.plan_copy(src, tgt, "st90", root=tmp_path)
+    assert any(w.startswith("BLOCK helper") for w in p["warns"])
