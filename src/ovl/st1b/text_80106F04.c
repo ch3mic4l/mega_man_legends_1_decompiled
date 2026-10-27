@@ -18,6 +18,11 @@
 
 s32 func_80107114(StgRec *);
 
+/* Switch on f09. 0: func_8010706C(rec), f09++. 1: if func_80107114(rec) != 0: f09++.
+ 2: if func_8003A13C() == 0: func_80063BC8(rec pos, 5, 0, f0C), f09++.
+ 3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f09++.
+ 4: if func_8003A13C() == 0: if the low byte of D_80098A58 == 0: f09++, a byte of D_800989FC = 0, func_8001DCD0(0x1FF); else player fBD &= 0xBF, f09 = 0; then player f00 |= 2.
+ After the switch: func_80051B68(rec, 1, -1, 0). */
 void func_80106F04(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -60,6 +65,7 @@ void func_80106F04(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
+/* Init: f54, f58 = 0; f64 = 0x80; f00 |= 2; func_8002F9C4(rec, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(rec), f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = D_8010E7B4; func_800322A8(rec, 3, 0); state = 0. */
 void func_8010706C(StgRec *arg0) {
     s16 temp_v0;
 
@@ -107,6 +113,7 @@ s32 func_80107114(StgRec *arg0) {
     return 0;
 }
 
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7C0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0xC, 0x200, 0). If f0B != 0: func_80032488(rec); else f0B++. */
 void func_80107244(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -122,6 +129,7 @@ void func_80107244(ObjHdr *h) {
     }
 }
 
+/* Init: f54, f56, f58 = 0; f64 = 0x80; f00 |= 2; f66 = (rand() & 0xF) - 8; func_8002F9C4(rec, NULL); f158 = 0x01800180, the word at +0x15C = 0x180, f15E = 0x4210; f78 = 0; pos.y = func_80048E6C(rec) - 0x64, f20 = pos.y << 16; pos is copied to +0x364; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0; the halfword at +0x34C = (rand() & 0x7F) | 1; func_800322A8(rec, 0, 0); f08 = 1; f0B = 0. */
 void func_80107334(StgRec *arg0) {
     s16 temp_v0;
 
@@ -152,6 +160,7 @@ void func_80107334(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
+/* f56 = (f56 + f66) & 0xFFF; if --sub.f4 == 0: f08 = 3, f09 = 0. Then func_8010758C(rec). */
 void func_80107434(StgRec *arg0) {
     arg0->f56 = ((u16)arg0->f56 + (u16)arg0->f66) & 0xFFF;
     if (--arg0->sub.f4 == 0) {
@@ -161,6 +170,10 @@ void func_80107434(StgRec *arg0) {
     func_8010758C(arg0);
 }
 
+/* d = func_800302E4(rec pos, the point at +0x364) >> 7, stored in the word at +0x350. Switch on f09.
+ 0: if d >= f0D (unsigned compare) and f0D != 0: f09++; otherwise reset.
+ 1: f56 = (f56 + func_80031BEC(rec pos, the point at +0x364, f56, f64)) & 0xFFF; if d >= 2 (unsigned) stay; otherwise reset.
+ Reset: func_80107668(rec), f08 = 1, f09 = 0. Then func_8010758C(rec). */
 void func_8010748C(StgRec *arg0) {
     s32 temp_v0;
     s8 temp_v1_2;
@@ -233,12 +246,14 @@ void func_8010758C(StgRec *arg0) {
     arg0->pos.y = y + jit;
 }
 
+/* sub.f4 = (rand() & 0x7F) | 1; f46 = (rand() & 0xF) + 8; f66 = (rand() & 0xF) - 8. */
 void func_80107668(StgRec *arg0) {
     arg0->sub.f4 = (rand() & 0x7F) | 1;
     arg0->f46 = (rand() & 0xF) + 8;
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
+/* Copies pos, fix and rot to pos2, fix2 and rot2; fAD = fAC; calls D_8010E7E0[f08](rec). If f0B != 0: func_80032488(rec); else f0B++. If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If f08 != 7: func_80051B68(rec, 2, -1, 0). If f08 == 1: pos is copied to +0x35C and the halfword at +0x35E -= 0x1E. Finally the word at +0x354 = 0. */
 void func_801076BC(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgSubTail *t;
@@ -267,6 +282,8 @@ void func_801076BC(ObjHdr *h) {
     *(u32 *)((u8 *)t + 0xC) = 0; /* PS1-layout */
 }
 
+/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = D_8010E818[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
+ Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1. */
 void func_80107820(StgRec *arg0) {
     u16 temp_v1;
 
