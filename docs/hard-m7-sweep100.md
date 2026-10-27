@@ -7,6 +7,9 @@ Nothing on the list is in `.team/m7-farmhits24-list.txt` or changed on the farmh
 
 - `func_80110AF0` (st06): MATCHING (`87fa5666d`). The old row `docs/hard-m7-sweep86.md:28` ("FUNCTIONAL only") is disproved: it takes the record, both callers pass it, same code.
 - `func_80118708` (st06): MATCHING (`63af6aaf8`). The old "unset registers" claim was a decompiler artifact; the declaration is unprototyped because two callers pass an ignored second argument.
+  r2 review finding P2-1 (the unprototyped `()` is called with 2 args at `src/ovl/st06/text_80117290.c:419,431`, UB on PC): giving it the second parameter changes the code. `(StgRec *rec, u8 *unused)` with `0` added at the
+  one-argument callers matches the callee but grows `func_801177D0` 1056 -> 1060 B and leaves `func_8011837C` 20 lines off (the ST06 payload outgrows its chunk, 0x2c004 B, and the pack fails); `(StgRec *rec, ...)` changes the
+  prologue (220 vs 204 B, 4 lines, score 400). No device added; left unprototyped, for the orchestrator.
 
 ## Attempted, not matched
 
@@ -30,28 +33,40 @@ m7-nearmiss2 r1: one farm permuter run (45 min, job r06gxled) from the 7-line fo
 
 | Functions | Size | Row | Figure |
 |---|---|---|---|
-| `func_80106FCC`, `func_80107024`, `func_801086E8` | 88 B | `hard-families8` section 2 | 84 vs 88 B, 8 lines, score 140 |
-| `func_80105D28`, `func_8010E2D4`, `func_801292AC` | 248 B | `hard-families2:28` | 256 vs 248 B, 42 lines, score 3228 |
-| `func_801110E8` | 304 B | `hard-families3:56` | 2 lines, score 20 |
-| `func_8011CEB4`, `func_80121770` | 308 B | `hard-families3:51`, `hard-walkstops1:32-34` | see rows |
-| `func_8010C4A4`, `func_80103CDC`, `func_8010DEF4`, `func_8010A5F8`, `func_80109C28` | 340 B | `hard-families3:46` | 25 lines |
-| `func_80121314`, `func_8011CA58`, `func_80109FBC` | 396 B | `hard-families3:41` | 20 lines |
-| `func_80123878`, `func_8011FC94`, `func_8010B0A0`, `func_80109974`, `func_80106F28`, `func_8010B64C` (and the rest of the 424 B family) | 424 B | `hard-families3:36-38` | 61 lines, permuter best 2005 |
-| `func_8010B548`, `func_801084C8`, `func_801081EC`, `func_80106E04` | 456 B | `hard-families3:68` | 61 lines |
+| `func_80106FCC`, `func_80107024`, `func_801086E8` | 88 B | `hard-m7-families8` section 2 | 84 vs 88 B, 8 lines, score 140 |
+| `func_80105D28`, `func_8010E2D4`, `func_801292AC` | 248 B | `hard-m7-families2:28` | 256 vs 248 B, 42 lines, score 3228 |
+| `func_801110E8` | 304 B | `hard-m7-families3:56` | 2 lines, score 20 |
+| `func_8011CEB4`, `func_80121770` | 308 B | `hard-m7-families3:51`, `hard-m7-walkstops1:32-34` | 292 vs 308 B, 19 lines, score 665; farm permuter best 760 of 1570 |
+| `func_8010C4A4`, `func_80103CDC`, `func_8010DEF4`, `func_8010A5F8`, `func_80109C28` | 340 B | `hard-m7-families3:46` | 25 lines |
+| `func_80121314`, `func_8011CA58`, `func_80109FBC` | 396 B | `hard-m7-families3:41` | 20 lines |
+| `func_80123878`, `func_8011FC94`, `func_8010B0A0`, `func_80109974`, `func_80106F28`, `func_8010B64C` (and the rest of the 424 B family) | 424 B | `hard-m7-families3:36-38` | 61 lines, permuter best 2005 |
+| `func_8010B548`, `func_801084C8`, `func_801081EC`, `func_80106E04` | 456 B | `hard-m7-families3:68` | 61 lines |
 | `func_8011C890` | | `hard-m7-sweep95:6` | 26 lines, score 930 |
 | `func_8011C080` | 476 B | `hard-m7-sweep95:10` | 476 vs 480 B, score 525 |
 | `func_80114060` | | `hard-m7-sweep96:7` | 55 lines |
 | `func_8010601C` | | `hard-m7-sweep96:12` | 36 lines |
-| `func_8011917C` | | `hard-m7-sweep96:17` | see row |
-| `func_80120F50` (x3) | | `hard-families10:71-73` | 38 lines, score 975 |
-| `func_80105F88`, `func_80108F00`, `func_8010925C` | 556 B | `hard-families4:22`, `hard-families10:51` | see rows |
-| `func_8010F6C4`, `func_8011A59C` | 572 B | `hard-families12:29` | see row |
-| `func_8010A148`, `func_8011CBE4`, `func_801214A0` | 720 B | `hard-families9:42` | see row |
-| `func_8010714C`, `func_801115E0`, `func_80120950`, `func_8012478C` | 772 B | `hard-families4:17` | see row |
-| `func_80117D80`, `func_80101F80` | | `hard-farmhits6:29`, `:24` | permuter hits used devices |
-| `func_8011EEBC` | | `hard-ptrorder:838` | see row |
-| `func_80121418`, `func_80116728`, `func_801188C0` | | `hard-m7-sweep97:6, 13, 25` | see rows |
-| `func_8010CDB0` | | `hard-ovlbig1:36` | see row |
-| `func_80106964` | | `hard-families7:33`, `hard-families5:51` | see rows |
-| `func_80115430`, `func_801157E4` | 948 B | `hard-families9:54`, `hard-families10:78` | seven gotos |
-| `func_80105298`, `func_80113E6C` | big | `hard-m7-sweep99:18-19`, `hard-m7-sweep98`, `hard-ovlbig1` | hard-logged |
+| `func_8011917C` | 540 B | `hard-m7-sweep96:17` | plain form differs in the outer loop (counter strength-reduced); farm permuter best 740, no match |
+| `func_80120F50` (x3) | 508 B | `hard-m7-families10:71-73` | 38 lines, 496 vs 508 B, score 975; permuter best 400 |
+| `func_80105F88`, `func_80108F00`, `func_8010925C` | 556 B | `hard-m7-families10:51` | 25 lines, 564 vs 556 B, score 934; permuter best 255 by throwaway temporaries (`hard-m7-families4:22` is only "not attempted beyond reading") |
+| `func_8010F6C4`, `func_8011A59C` | 572 B | `hard-m7-families12:29` | 572 B, 34 lines, score 405 |
+| `func_8010A148`, `func_8011CBE4`, `func_801214A0` | 720 B | `hard-m7-families9:42` | 119 lines, 700 vs 720 B, score 3060; permuter best 2295 |
+| `func_8010714C`, `func_801115E0`, `func_80120950`, `func_8012478C` | 772 B | `hard-m7-families4:17`; m7-sweep100 r2 (see "r2 attempts" below) | plain C 75 lines, 716 vs 772 B, score 4176; with the dead `SVECTOR` the target stores: 59 lines, 740 vs 772 B, score 3582 |
+| `func_80117D80`, `func_80101F80` | 532 B, 644 B | `hard-m7-farmhits6:29`, `:24`; m7-sweep100 r2 | `func_80117D80`: 45 lines, 528 vs 532 B, score 2225. `func_80101F80`: 7 lines, 640 vs 644 B, score 285; farm permuter (10 min, 8 cores) best 240 by a store reorder, none at 0 |
+| `func_8011EEBC` | 760 B | `hard-ptrorder:838` | 20 lines, 740 vs 760 B (frame 0x40 vs 0x48) |
+| `func_80121418`, `func_80116728`, `func_801188C0` | 760, 772, 784 B | `hard-m7-sweep97:6, 13, 25` | 2 lines / score 10; 5 lines / score 95; 36 lines / score 1885 |
+| `func_8010CDB0` | 1,076 B | `hard-m7-ovlbig1:36` | 91 lines, score 1435 |
+| `func_80106964` (st11; the st0a `func_8010B0A8` family, also `func_80108028`, `func_80107D4C`; same 179 instructions and prologue) | 716 B | `hard-m7-families7:33`, `hard-m7-families5:51` (both measured on `func_8010B0A8`) | 29 lines, 720 vs 716 B, score 1380; permuter best 565 (duplicated tail, devices) or 1045 |
+| `func_80115430`, `func_801157E4` | 948 B | m7-sweep100 r2 (`hard-m7-families9:54`, `hard-m7-families10:78` only say "gotos") | 184 lines, 944 vs 948 B, score 9993 (frame 0x30 vs 0x28, the `-1` hoisted before the switch, case 0 order) |
+| `func_80105298`, `func_80113E6C` | 1,328 B, 1,388 B | `hard-m7-sweep99:18-19`, `hard-m7-sweep98`, `hard-m7-ovlbig1`; m7-sweep100 r2 | `func_80105298` (x4 with st0a `func_801099DC`): 150 lines, 1,260 vs 1,328 B, score 6571. `func_80113E6C`: 142 lines, 1,356 vs 1,388 B, score 7495 (and its jump table lands at LM91 instead of LM95) |
+
+## r2 attempts (rows that had no compiled figure)
+
+Each was drafted from the m2c output (`tools/decompile.py`), 30 min or less, built with `tools/diff.py`, then restored (`git checkout`); none reached MATCH, so the functions stay `INCLUDE_ASM`. Scores are `tools/diff.py` figures.
+
+- **772 B family** (`func_8010714C` in `src/ovl/st0e/text_8010148C.c`; copies st05 `func_8012478C`, st14 `func_801115E0`, st1a `func_80120950`): plain C is 75 lines off, 716 vs 772 B, score 4176. A dead `SVECTOR v` local, which the target
+  stores to, brings it to 59 lines, 740 vs 772 B, score 3582, and is a device, so it does not count. The frame and the order of the two vector copies differ.
+- **948 B pair** (`func_80115430`, `func_801157E4`, `src/ovl/st05/text_80113E6C.c`): 184 lines, 944 vs 948 B, score 9993. The frame is 0x30 against the original's 0x28, the `-1` is hoisted before the `switch`, and case 0 is ordered differently.
+- **`func_80117D80`** (532 B, `src/ovl/st00/text_80111718.c`): 45 lines, 528 vs 532 B, score 2225.
+- **`func_80105298`** (1,328 B, `src/ovl/st11/text_801041A4.c`; x4 with st0a `func_801099DC`): 150 lines, 1,260 vs 1,328 B, score 6571.
+- **`func_80113E6C`** (1,388 B, `src/ovl/st05/text_80113E6C.c`): 142 lines, 1,356 vs 1,388 B, score 7495; the `switch` jump table `jtbl_801004B8` (9 entries) is built at LM91 where the original has it at LM95.
+- **`func_80101F80`** (644 B, `src/ovl/st0a/text.c`): 7 lines, 640 vs 644 B, score 285. One farm permuter run (job r2l5wqla, 10 min, 8 cores) reached 240 only by moving the `p->y -= 0x28` store after the next statement (a device; `func_80108520` shows the same reorder), 280 otherwise; none at 0.
