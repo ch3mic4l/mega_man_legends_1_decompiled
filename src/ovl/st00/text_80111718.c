@@ -726,6 +726,7 @@ void func_80111CD0(StgRec *arg0) {
                     u8 *o = func_80031734();
                     if (o != 0) {
                         u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
@@ -2013,6 +2014,7 @@ s32 func_801159F8(StgRec *, u8 *);
 void func_8001D648(u32);
 
 void func_801145F4(StgRec *arg0, u8 *arg1) {
+    /* s8 kept: widening `st` to s32 gives 1 differing line (formlint) */
     s8 st;
 
     if (Sce_flag_test(0x610) == 0) {
@@ -2126,6 +2128,7 @@ void func_801148F4(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80114A34(StgRec *arg0, u8 *arg1) {
+    /* s8 kept: widening `st` to s32 gives 1 differing line (formlint) */
     s8 st;
 
     if (Sce_flag_test(0x615) == 0) {
@@ -2249,6 +2252,7 @@ void func_80114E98(StgRec *arg0, u8 *arg1) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0 && D_800B51C6[0] == -0xC1) {
+                /* s16 kept: widening `t` to s32 gives 19 differing lines (328 -> 324 B) (formlint) */
                 s16 t = *(s16 *)(arg1 + 0xC);
                 if (t >= 0x5A) {
                     arg1[8] = 1;
