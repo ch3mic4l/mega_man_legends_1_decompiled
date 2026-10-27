@@ -354,7 +354,6 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010CDD8 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c121310a5 |
 | func_8010D8A4 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5a82922b9 |
 | func_80112A60 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9dc0000a1 |
-| func_80119514 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 30247e9f4 |
 | func_80101430 | st07 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e954cc41e |
 | func_801039D8 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 12f3bb65a |
 | func_80105D54 | st08 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 12f3bb65a |

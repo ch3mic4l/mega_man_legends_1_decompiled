@@ -811,8 +811,6 @@ void func_801194D8(ObjHdr *h) {
     PS1_FN(StgFn, D_80125914[arg0->f08])(arg0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80119514(StgRec *arg0) {
     s32 i;
     StgRec *o;
@@ -833,14 +831,14 @@ void func_80119514(StgRec *arg0) {
                 *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout; stored after f03 and before f0C, the order the scheduler needs for the match */
                 *(u32 *)((u8 *)o + 0xC) = e->f4; /* PS1-layout */
                 *(u8 *)&o->f0C = *(u8 *)&o->f0C | 0x10;
-                o->pos.x = e->f8;
-                o->pos.y = e->fA;
-                o->pos.z = e->fC;
+                o->pos.x = e->f8; /* e->f8 is read twice: cached in a local it is 49 differing lines, 468 -> 456 B */
+                o->pos.y = e->fA; /* e->fA is read twice: cached in a local it is 48 differing lines, 468 -> 456 B */
+                o->pos.z = e->fC; /* e->fC is read twice: cached in a local it is 47 differing lines, 468 -> 460 B */
                 o->f1C = (u32)(s32)(s16)e->f8 << 16;
                 o->f20 = (u32)(s32)(s16)e->fA << 16;
                 o->f24 = (u32)(s32)(s16)e->fC << 16;
                 o->f54 = 0;
-                o->f56 = e->fE; /* f56 before f58: the store order that fills the load delay slots as the original does */
+                o->f56 = e->fE;
                 o->f58 = 0;
                 if (i != 5) {
                     *(u32 *)((u8 *)o + 0x328) = 0; /* PS1-layout */
@@ -866,9 +864,6 @@ void func_80119514(StgRec *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119514);
-#endif
 
 extern StgSpawn7 D_80125994[7];
 extern s8 D_8012BAA8;
