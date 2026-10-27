@@ -241,6 +241,19 @@ typedef struct {
 } StgSub4E0;
 PS1_LAYOUT(StgSub4E0, 0x3E);
 
+/* Per frame, on the flags halfword of the sub-record at +0x4E0. Mask 0x10 is set when mask 0x20
+ * is set and func_8003648C(rec + 0x504, rec) is nonzero, else cleared. With mask 0x02 set and
+ * (f03 & 0x80, or Sce_flag_test(f3C) nonzero), calls func_801134E4(rec). With Game_stage[0] ==
+ * 0, mask 0x40 clear, f6E > 0 and pos x/z at least D_8011861C/D_8011861E away (unsigned
+ * differences from D_80118618/D_8011861A) on either axis, sets f09 = 0xB, clears the state/f0B
+ * halfword and sets mask 0x40. Then calls D_801185DC[f09](rec). With mask 0x01 set, switches on
+ * the new f09 and sets it to 0xA (from 4 with mask 0x10 clear), 1 (from 0xB), 0 (from 0 or 0xA
+ * with mask 0x10 clear) or 5 (from 4, 0 or 0xA with mask 0x10 set), and clears the state/f0B
+ * halfword; f09 5 sets 3, and the default sets 3 with mask 0x10 set or else calls
+ * func_8011341C(rec), both clearing state/f0B; f09 6 to 8 set 5 with f6E > 0, otherwise take an
+ * effect record from func_80031618 (kind 5, f2 0x80, f3 0x40, f38 = pos when non-null), call
+ * func_8003187C, func_80047228(rec, &pos, f0D), func_8001A050(0xA1, &pos) and clear state/f0B;
+ * then clears mask 0x01. Finally decrements f0A, f34 and f36 of the sub-record while nonzero. */
 void func_80111B50(StgRec *arg0) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     StgFx *fx;
@@ -391,6 +404,15 @@ typedef struct {
 } StgLiftSub;
 PS1_LAYOUT(StgLiftSub, 0x40);
 
+/* State machine on the sub-record at +0x4E0. State 0 sets state 1, fAC = 1, shift = halfword
+ * +0x4E2 & 1, countdown and reload (+0x4E4, +0x4E6) = (8 >> shift) + (2 >> shift), the halfword
+ * at +0x51A = (+0x200, or -0x200 when mask 0x02 of +0x4E2 is clear) << shift, f08 = 0, and
+ * continues into state 1. State 1 decrements the timer; at <= 0 it sets state 2, f0B++ and timer
+ * = 8; f38 = (f38 + f3A) & 0xFFF. State 2 decrements the countdown at +0x4E4; when negative:
+ * with f0B >= 4 and (f03 & 0x80, or Sce_flag_test(f3C) nonzero) sets mask 0x01 of the flags,
+ * then state 1 and timer = f06. After the switch, when (f03 & 0x80 or Sce_flag_test(f3C)
+ * nonzero) and (f80 <= 0x1FFFF or the low 24 bits of the word at f14 are nonzero) it sets f09 =
+ * 4, clears the state/f0B halfword, fAC = fAD and clears mask 0x01 of the flags. */
 void func_80111F88(StgRec *arg0) {
     StgLiftSub *sub;
     s32 shift;
@@ -439,6 +461,13 @@ void func_80111F88(StgRec *arg0) {
     }
 }
 
+/* State 0 sets state 1, fAC = 3, timer = 0x5A, f08 = 0 and continues into state 1. State 1 first
+ * checks f80 <= 0x1FFFF or the low 24 bits of the word at f14 nonzero; if so sets f09 = 4,
+ * clears the state/f0B halfword, fAC = fAD and returns. Otherwise timer--, sets mask 0x01 of the
+ * flags at timer <= 0, f56 = (f56 + f66) & 0xFFF, func_8002FEA4(rec, 0x70, 0, 0), and adds 0x800
+ * to f56 (& 0xFFF) when func_8004B414(rec) & 0xF00. When pos.y differs from pos2.y by at least
+ * 0x21, copies pos2 to pos and fix2 to fix and adds 0x800 to f56 again. With fA6 nonzero,
+ * func_8001A050(0xD5, &pos). */
 void func_80112180(StgRec *arg0) {
     StgLiftSub *sub;
     u8 state;
@@ -637,6 +666,16 @@ void func_80112638(StgRec *obj) {
 
 s32 func_80049448(u8 *);
 
+/* State 0 sets state 1, fAC = 0xA, f46 = f4E = -0x100, countdown (+0x4E4) = 0xA, +0x4E8 = 0, the
+ * halfword at +0x51E = func_80049448(rec) and continues into state 1. State 1 decrements the
+ * countdown; at <= 0 it sets state 2, fAC = 0xB, subtracts 0x15E from pos.y and f180[0].vy, f20
+ * = pos.y << 16, func_8001A050(0xD1, &pos); returns. State 2 calls func_8002FEA4(rec, 0, f46,
+ * 0), sets pos.y = f180[0].vy - (f46 >> 4), f20 = pos.y << 16, f46 += f4E; when
+ * func_8004B414(rec) & 0x2000 or the halfword at +0x51E >= the old pos.y it sets state 3, fAC =
+ * 0xC, countdown = 0x2D, pos.y = that halfword, f20 = pos.y << 16, func_8001A050(0xD2, &pos) and
+ * continues; otherwise restores the old pos.y and f20 and returns. State 3 calls
+ * func_8001A050(0xD4, &pos) when fA6 is nonzero, decrements the countdown and sets mask 0x01 of
+ * the halfword at +0x4E0 when it is negative. */
 void func_80112850(StgRec *arg0) {
     StgTabRec *tab = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
     s32 oldY;
@@ -695,6 +734,12 @@ void func_80112850(StgRec *arg0) {
     }
 }
 
+/* State 0 sets state 1, fAC = 0xE, timer = 3, f08 = 0, clears mask 0x04 of the flags and
+ * continues into state 1. Each state decrements the timer and acts when it goes negative. State
+ * 1 then sets state 2, fAC = 0x10, timer = 0x11 and runs state 2's code in the same call. State
+ * 2 sets state 3, fAC = 0x13, timer = 0x13 when f6E > 0, then (either way) runs state 3's code
+ * in the same call. State 3 decrements the timer and sets mask 0x05 of the flags when it is
+ * negative. */
 void func_80112A54(StgRec *arg0) {
     StgLiftSub *sub;
 
@@ -736,6 +781,16 @@ s32 func_80048E6C(u8 *);
 s32 func_8004B414(u8 *);
 
 
+/* State 0 sets state 1, fAC = 0xF, f46 = f4E = 0x100, timer = 3, f08 = 0, clears mask 0x04 of
+ * the flags, ground = func_80048E6C(rec) and continues into state 1. State 1 decrements the
+ * timer and returns while it is >= 0; then state 2, fAC = 0x11, adds 0xC8 to pos.y and
+ * f180[0].vy, f20 = pos.y << 16. State 2 calls func_8002FEA4(rec, 0, f46, 0), sets pos.y =
+ * f180[0].vy + (f46 >> 4), f20 = pos.y << 16, f46 += f4E; when func_8004B414(rec) & 0x1000 or
+ * the old pos.y >= ground it sets pos.y = ground and f20 to match, and with f6E <= 0 sets mask
+ * 0x05 of the flags, func_8001A050(0xD3, &pos) and returns; otherwise state 3, fAC = 0x10, timer
+ * = 0x11. Without the hit it restores the old pos.y and f20 and returns. State 3 counts the
+ * timer down (return while >= 0) into state 4, fAC = 0x13, timer = 0x13; state 4 counts down and
+ * sets mask 0x05 of the flags. */
 void func_80112B64(StgRec *arg0) {
     StgLiftSub *sub;
     s32 y; /* a word local: with s16 the compare reloads the halfword zero-extended and sign-extends it again */
@@ -810,6 +865,15 @@ void func_80112B64(StgRec *arg0) {
     }
 }
 
+/* State 0 sets state 1, fAC = 0x12, timer = 9, f08 = 0, clears mask 0x04 of the flags, ground =
+ * func_80048E6C(rec) and continues into state 1. State 1 decrements the timer; while it is >= 0
+ * it sets f46 = 4 - timer, calls func_8002FEA4(rec, 0, f46 << 7, 0) and returns unless
+ * func_8004B414(rec) & 0x2000. Then state 2, fAC = 0x11, f46 = f4E = 0x100. State 2 calls
+ * func_8002FEA4(rec, 0, f46, 0), f46 += f4E, and returns unless func_8004B414(rec) & 0x1000 or
+ * pos.y >= ground; it then sets pos.y = ground and f20 = ground << 16. With f6E <= 0 it sets
+ * f180[0].vy = pos.y, flags |= 5, func_8001A050(0xD3, &pos) and returns; otherwise state 3, fAC
+ * = 0x10, timer = 0x11. State 3 and state 4 (fAC = 0x13, timer = 0x13) each count the timer down
+ * and return while it is >= 0; state 4 then sets flags |= 5. */
 void func_80112D7C(StgRec *arg0) {
     StgLiftSub *sub;
     s32 hit;
@@ -879,6 +943,10 @@ void func_80112D7C(StgRec *arg0) {
     }
 }
 
+/* State 0 sets state 1, fAC = 4, f66 = func_80031BEC(&pos, &player pos, f56, 0x800) >> 4, timer
+ * = 0x10, f08 = 0 and continues into state 1; other states do nothing. State 1 decrements the
+ * timer, sets mask 0x01 of the flags when it is <= 0, f56 = (f56 + f66) & 0xFFF, and calls
+ * func_8001A050(0xD5, &pos) when fA6 is nonzero. */
 void func_80112F78(StgRec *arg0) {
     StgLiftSub *sub;
     PL_WORK *pl;
@@ -908,6 +976,13 @@ void func_80112F78(StgRec *arg0) {
     }
 }
 
+/* State 0 sets state 1, fAC = 7, f66 = func_80031BEC(&pos, &player pos, f56, 0x800) >> 4, f46 =
+ * -0x200, f4E = 0x40, timer = 0x10, f08 = 0, calls func_8001A050(0xD1, &pos), stores
+ * func_80048E6C(rec) in the ground halfword at +0x51E and continues into state 1. State 1 does
+ * f56 = (f56 + f66) & 0xFFF, func_8002FEA4(rec, 0, f46, 0), f46 += f4E; when func_8004B414(rec)
+ * & 0x1000 or pos.y >= ground it sets state 2, fAC = 8, pos.y = ground, f20 = ground << 16,
+ * timer = 0xD, func_8001A050(0xD3, &pos) and continues, otherwise it returns. State 2 decrements
+ * the timer and sets mask 0x01 of the flags when it is negative. */
 void func_8011305C(StgRec *arg0) {
     StgLiftSub *sub;
     PL_WORK *pl;
@@ -958,6 +1033,14 @@ extern s16 D_80118620[];
 extern s16 D_80118624[];
 extern SVECTOR D_80118D2C[];
 
+/* State 0 sets state 1, fAC = 4, D_80118D2C[0] = (vx = D_80118620[0] + D_80118624[0] / 2, vy =
+ * 0, vz = D_80118620[1] + D_80118624[1] / 2), timer (+0x04) = 0x10, f08 = 0 and clears mask 0x04
+ * of f00. State 1 decrements the timer; while it is >= 0, f56 = (f56 + func_80031BEC(&pos,
+ * D_80118D2C, f56, 0x80)) & 0xFFF and returns; else state 2, fAC = 3, f08 = 0, timer = 0x12C.
+ * State 2 does the same f56 update with limit 0x20, calls func_8002FEA4(rec, 0x70, 0, 0) and
+ * func_8004B414(rec), calls func_8001A050(0xD5, &pos) when fA6 is nonzero, decrements the timer,
+ * and when it is negative or (pos.x - D_80118620[0]) < D_80118624[0] and (pos.z - D_80118620[1])
+ * < D_80118624[1] (unsigned compares) sets mask 0x05 and clears mask 0x40 of f00. */
 void func_801131F8(StgRec *arg0) {
     StgTabRec *tab = (StgTabRec *)((u8 *)arg0 + 0x4E0) /* PS1-layout */;
     s32 dx;
@@ -1004,6 +1087,9 @@ void func_801131F8(StgRec *arg0) {
 
 extern u8 D_80118628[4];
 
+/* Sums the bytes of D_80118628 (up to 4) until the running sum exceeds the low nibble of the
+ * halfword at +0x4E2; i is the index where it stopped. Sets f09 = 2, then with i == 0 f66 = 0, i
+ * == 1 f66 = 6, i == 2 f66 = -6, and for i == 3 or 4 (no break) f09 = 1 instead. Returns 1. */
 s32 func_8011341C(StgRec *arg0) {
     u8 *p;
     s16 sum; /* matching: s16 sum and s16 i (widening either changes 19 listing lines and shrinks the function) */
@@ -1037,6 +1123,17 @@ s32 func_8011341C(StgRec *arg0) {
     return 1;
 }
 
+/* Damage check. dmg = the low 24 bits of the word at +0x4F4; nothing happens when it is 0. When
+ * any of mask 0x38000000 of that word is set: fB2 = f6E, f6E -= dmg (as s16); when f6E <= 0 it
+ * clears mask 0x02 and sets mask 0x04 of the flags and sets dmg = 16 * (the byte at index f0D *
+ * 16 + 9 of the D_8009884C[f02] entry). With mask 0x04 set: f0A += dmg, and when f0A reaches
+ * that byte * 16 it calls func_8001A050(0xA2, &pos), switches on f09 (0 gives 6; 1, 2, 3, 9, 11
+ * give 7; 4, 5, 10 give 6 when pos.y == func_80048E6C(rec), 7 when it equals func_80049448(rec),
+ * else it starts an effect record via func_80031618 (kind 5, f2 0x80, f3 0x40, f38 = pos) and
+ * calls func_8003187C, func_80047228(rec, &pos, f0D), func_8001A050(0xA1, &pos)), then clears
+ * state/f0B and f0A; below the threshold it calls func_8001A050(0xA0, &pos). With mask 0x04
+ * clear it plays 0xA2 when f0A is at the threshold, else 0xA0. Either way f15E = 0x7FFF. Without
+ * those mask bits it calls func_8001A050(0xA3, &pos). Returns 1. */
 s32 func_801134E4(StgRec *arg0) {
     StgSub4E0 *sub = (StgSub4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
     u32 hitword = *(u32 *)((u8 *)arg0 + 0x4F4); /* PS1-layout */
@@ -1118,6 +1215,7 @@ extern u8 D_80118D40;
 extern s8 D_80118D41;
 extern u32 D_801186E0[];
 extern u32 D_80118D38;
+/* Sets D_80118D42 = 0, D_80118D40 = 0, D_80118D41 = -1 and D_80118D38 = D_801186E0[arg0]. */
 void func_80113758(s32 arg0) {
     u32 *p = &D_801186E0[arg0];
 
@@ -1132,6 +1230,7 @@ extern u8 D_80118D43;
 extern s8 D_80118D44;
 extern u32 D_801186F0[];
 extern u32 D_80118D3C;
+/* Sets D_80118D45 = 0, D_80118D43 = 0, D_80118D44 = -1 and D_80118D3C = D_801186F0[arg0]. */
 void func_80113794(s32 arg0) {
     u32 *p = &D_801186F0[arg0];
 
@@ -1155,6 +1254,11 @@ typedef struct StgByteCur {
 } StgByteCur;
 PS1_LAYOUT(StgByteCur, 0x14);
 extern StgByteCur D_80118D34[];
+/* Advances two byte-string cursors. The first reads the s8 at D_80118D38[D_80118D42 + 1]: 0x7E
+ * leaves D_80118D42 alone, 0x7F resets it to 0, anything else increments it. For the cursor
+ * record D_80118D34: fC = fD = the byte at f4[fE]; then the s8 at f8[f11 + 1] moves f11 the same
+ * way (0x7E stays, 0x7F resets to 0, else +1); fF = f10 = the byte at f8[f11]. Finally pl->f168
+ * = fC and pl->f169 = fF. */
 void func_801137D0(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_80118D34;
@@ -1190,6 +1294,8 @@ void func_801138B8(void) {}
 extern u8 D_80118D48;
 extern u8 D_80118D4C;
 
+/* When f10 == 1: saves pl->f170 in D_80118D48 and pl->f171 in D_80118D4C, sets pl->f448 = 0x81
+ * and clears pl->f171 and pl->f170. */
 void func_801138C0(StgHdlRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 temp_v0;
@@ -1208,6 +1314,8 @@ void func_801138C0(StgHdlRec *arg0) {
 
 void func_801137D0(void);
 
+/* When f10 == 1: pl->f448 = 0x82, func_80113758(0), func_80113794(0). Always then calls
+ * func_801137D0(). */
 void func_80113910(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
 
@@ -1224,12 +1332,16 @@ extern u32 D_800BC7F0;
 extern u8 D_8011862C[];
 extern u8 D_801186F4[];
 
+/* Calls func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the PS1 address D_8011862C and fA4 to the PS1
+ * address D_801186F4. */
 void func_80113958(StgHdlRec *arg0) {
     func_8001E6C0(0, 0, 0);
     D_800BC7F0 = PS1_A(D_8011862C);
     arg0->fA4 = PS1_A(D_801186F4);
 }
 
+/* When f08 != 0xFF, calls the function whose address is the second word (index 1) of the table
+ * at fA4, with the record. */
 void func_801139A8(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
@@ -1262,6 +1374,17 @@ typedef struct {
 } StgGateRec;
 PS1_LAYOUT(StgGateRec, 0xA8);
 
+/* Step machine. Step 0: when func_80042238(player) is nonzero, sets pl->kind = 3, f09 = 1,
+ * savedFix = (0x01040000, 0xFF9F0000, 0x00F00000), fBD |= 0x10, func_80030150(savedFix,
+ * savedPos), savedRot = (0, -0x800, 0), step 1. Step 1: Cd_enqueue_4_id(0x20010020), step 2.
+ * Step 2: when func_8001D878() is nonzero, wait = 5, step 3. Step 3: wait--, step 4 when it
+ * reaches 0. Step 4: func_80017C30(3), func_80113958(rec), step 5 and falls through. Step 5:
+ * when D_80098A72 == 0 and (the first byte at fA4 is 0xFF or func_8001DE84() is nonzero):
+ * func_80017C30(0xA), func_8001DA8C(0x21), step 0xA; falls through. Steps 5 and 10 then call
+ * func_801139A8, func_8001EC0C, func_8001F070; with step 0xA and D_80098A72 == 0 it sets
+ * D_800C356C = 2, D_800C356E = 0x12, clears D_800C356F, D_800C3560/62/64/6A[0] and
+ * D_800C356D[0], f00 = 0, D_800C3571 and D_800C3570 bytes = 0xFF, restores pl->f170/f171 from
+ * D_80118D48/D_80118D4C, Cd_enqueue_2(0, 1, 0), func_80042314(player) and step 0. */
 void func_801139E8(StgGateRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1366,6 +1489,8 @@ void func_80113C94(StgRec *obj) {
 }
 
 void func_80113D98(StgAnim *);
+/* Increments f0D; when f0C < (s8)f0D, calls func_80113F8C(rec) and, if it is nonzero,
+ * func_800319F4(rec). Always then calls func_80113D98(rec). */
 void func_80113D30(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -1414,6 +1539,11 @@ void func_80113D98(StgAnim *a) {
     }
 }
 
+/* Anim step. prev_image = cur_image. With the current command's ctl byte (s8) negative: -1
+ * returns -1 when entry_ticks == ticks_shown (else the entry is kept); any other negative value
+ * sets entry = script + (ctl & 0x7F) * 4. Non-negative ctl advances entry by 4. Then, unless it
+ * returned, reloads from the entry: entry_ticks = dur, ticks_shown = 0, cur_image = D_800AD168 +
+ * (lo + (hi << 8)) * 2, and returns 0. */
 s32 func_80113F8C(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
@@ -1440,6 +1570,8 @@ s32 func_80113F8C(StgAnim *a) {
 
 extern u32 D_80118ABC[];
 
+/* Calls the function whose address is word f08 of the table D_80118ABC[f03] (a PS1 address),
+ * with the record. */
 void func_80114040(ObjHdr *o) {
     StgRec *r = (StgRec *)o;
 
@@ -1473,6 +1605,7 @@ void func_80114088(StgRec *obj) {
     obj->f08++;
 }
 
+/* When Sce_flag_test(0x60D) is nonzero: sets f09 = 0 and increments f08. */
 void func_80114138(StgRec *arg0) {
     if (Sce_flag_test(0x60DU) != 0) {
         arg0->f09 = 0;
