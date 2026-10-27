@@ -26,6 +26,9 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
     variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (sign-extension pairs), with that evidence
     in the comment; an unused frame slot that sibling functions' frames share (a dead local in the original source), with the siblings named in
     the comment (a pad local only one function has is still a device).
+  - A named, typed pointer to a sub-record used for two or more field accesses (`StgSub *sub = &obj->sub; ... call(); sub->x = ...`), also
+    across a call (user 2026-10-26, D7 study). A raw `(u8 *)obj + K` pointer must first become a typed sub-record; a pointer used once, only
+    to survive a call, is still the D7 device.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. Big path stops
