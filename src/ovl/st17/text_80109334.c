@@ -1403,7 +1403,46 @@ void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C1C4);
+void func_8010C1C4(StgRec *arg0, StgRec *arg1) {
+    switch (arg0->f09) {
+    case 0:
+        if (arg0->f0C < 0x20) {
+            arg0->f0C++;
+        } else {
+            arg0->f0C = 0;
+            arg0->f09++;
+        }
+        break;
+    case 1:
+        if (arg0->f0C >= 0x11) {
+            arg0->fAC = 5;
+        }
+        if (arg0->f0C < 0x40) {
+            arg0->f44 -= 0xC;
+            arg0->f46 -= 0xC;
+            arg0->f0C++;
+        } else {
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        arg0->fAC = 4;
+        arg0->f0C = 0;
+        arg0->f0D = 0;
+        arg0->f09++;
+        return;
+    case 3:
+        if (arg1->f10 < 0x97) {
+            arg0->f46 = 0;
+        } else {
+            arg0->f46 = -0x400;
+        }
+        break;
+    default:
+        return;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+}
 
 void func_8010C30C(StgRec *arg0, u8 *arg1) {
     s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
