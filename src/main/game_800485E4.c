@@ -2744,9 +2744,7 @@ both: /* both walls */
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F44C);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004F8BC.c). Match attempt 2026-10-06 (~17 min, five C shapes, best 80 differing lines):
- * the compiler pools the 0x1F8000C2 address across the branches, the original loads it per use. A callee of func_8004F44C. */
+/* MATCHING since m7-lane6big16 (pc_functest func_8004F8BC.c still checks it against the asm's model). A callee of func_8004F44C; the z-axis twin of func_8004FBE8. */
 s32 func_80050A90(s16 *arg0);
 s32 func_80050AFC(s16 *arg0);
 void func_80050BB4(s16 *arg0);
@@ -2762,30 +2760,23 @@ void func_80050B74(s16 *arg0);
  * less than the signed distance to the second) and the same choice of axis moves both records arg0 and arg1 (y: func_80050BF4's result; z: func_80050BB4, 0). */
 s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2) {
     s16 e[3];
-    s32 a, b, ax, d1, d2;
-    u16 v;
+    s32 a, b;
 
     if (arg2 == 0) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     }
-    e[2] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) >= 0) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     a = func_80050A90(e);
     b = func_80050AFC(e);
     if (a != 0 || b != 0) {
         if (b != 0) {
-            ax = e[1];
-            if (ax < 0) {
-                ax = -ax;
-            }
-            if (e[2] >= 0 ? ax < e[2] : ax < -e[2]) {
+            if ((e[1] < 0 ? -e[1] : e[1]) < (e[2] < 0 ? -e[2] : e[2])) {
                 arg0[1] += e[1];
                 *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
                 return func_80050BF4(e);
@@ -2793,47 +2784,40 @@ s32 func_8004F8BC(s16 *arg0, s16 *arg1, s32 arg2) {
         }
         arg0[2] += e[2];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x104)) = -(u16)e[2];
+        func_80050BB4(e);
+        return 0;
     } else {
-        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
-        if (d1 < 0) {
-            d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
-        }
-        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
-        if (d2 >= 0 ? d1 < d2 : d1 < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA))) {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        if ((*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < 0
+            ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2))
+            : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2))) <
+            (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) < 0
+                ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA))
+                : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)))) {
+            e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
         } else {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+            e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
         }
-        e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
-        d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        if (d1 < 0) {
-            d1 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
-        }
-        d2 = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        if (d2 >= 0 ? d1 < d2 : d1 < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC))) {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        if ((*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < 0
+            ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4))
+            : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4))) <
+            (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) < 0
+                ? *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC))
+                : *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4)))) {
+            e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
         } else {
-            v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+            e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
         }
-        e[2] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        ax = e[1];
-        if (ax < 0) {
-            ax = -ax;
-        }
-        if (e[2] >= 0 ? ax < e[2] : ax < -e[2]) {
+        if ((e[1] < 0 ? -e[1] : e[1]) < (e[2] < 0 ? -e[2] : e[2])) {
             arg0[1] += e[1];
             arg1[1] += e[1];
             return func_80050BF4(e);
         }
         arg0[2] += e[2];
         arg1[2] += e[2];
+        func_80050BB4(e);
+        return 0;
     }
-    func_80050BB4(e);
-    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F8BC);
-#endif
 
 /* MATCHING since m7-lane6big16 (pc_functest func_8004FBE8.c still checks it against the asm's model). A callee of func_8004F44C; the x-axis twin of func_8004F8BC.
  * Moves the working point `pos` (S+0xC0, halfwords x y z) out of a wall along x or y; `dst` (S+0xC8, the step's target, same layout) moves alike when no wall is
