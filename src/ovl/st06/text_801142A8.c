@@ -17,6 +17,11 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
+/* Switch on the byte f09, then func_8002FEA4(record, f44, 0, 0) in every case. 0: f09 += 1 when
+ * D_80098A72 == 0. 1: when mask 0x08000000 of D_80098A58 is clear: f44 = 0x200, f0C = -0x60, f09
+ * += 1. 2: counts the byte f0C down; when it reaches 0: f0C = 3, f44 = 0, f09 += 1. 3: when
+ * D_800C4C51 == 2: pos = (0x1EA, -1, -0x130D), f44 = 0x140, f0C = -0x22, f56 = 0, f1C, f20 and f24
+ * = pos x, y and z << 16, f09 += 1. 4: counts f0C down; when it reaches 0: f08 = 2, f09 = 0. */
 void func_801142A8(StgRec *r, s32 arg1) {
     u32 t; /* the timer minus one, tested as a byte: the plain (u8)r->f0C == 0 compiles to an andi instead of the original's sll 24 */
 
@@ -274,6 +279,7 @@ void func_80114988(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114988);
 #endif
 
+/* f08 += 1. */
 void func_80114AE8(StgRec *arg0) {
     arg0->f08++;
 }
@@ -379,6 +385,7 @@ void func_80114DC4(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114DC4);
 #endif
 
+/* f0C = 1, func_80031824(record), func_8001B2F0(0x12). */
 void func_80114EE4(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     h->f0C = 1;
@@ -406,6 +413,10 @@ void func_80114F48(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114F48);
 #endif
 
+/* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)arg1, fB8 = this
+ * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
+ * from this record to c, sets fB4 = 0x808080, and sets the mask (1 << arg1) in the word f10 of
+ * this record's f2C8 record. */
 void func_80114FA8(StgRec *arg0, s32 arg1) {
     StgRec *c = (StgRec *)func_80031518();
 
@@ -937,6 +948,9 @@ void func_80115F34(ObjHdr *h) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);
 #endif
 
+/* f54 = 0, f58 = 0, the halfword at +0x18 = -0x32, mask 0x02 of f00 set, func_8002F9C4(record,
+ * NULL), func_800322A8(record, 1, 0), func_80116A8C(record, record + 0x4E0, 0), the word f158 =
+ * 0x02000200, the word at +0x15C = 0x42100200, f09 = 1, f0D += 1, state += 1. */
 void func_80115FA8(StgRec *arg0) {
     arg0->f54 = 0;
     arg0->f58 = 0;
