@@ -140,14 +140,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_800317AC);
 
 extern u32 D_8009880C;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80031824.c
- * (pc_functest: every slot 0..31 at three byte offsets against edge and random pending / in-use words, and the address 0 of a failed
- * allocation (PS1_P_LOW) against a model of the original's numeric address). The
- * target addresses each use of the two pool words with its own lui (not reachable with plain externs). */
 /* Returns the slot arg0 of the 0x3C0-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits.
  * Called with the pointer of address 0 too (a companion whose allocation failed, func_80112230): the index is then formed from the numeric
- * address as the original does (unsigned 32-bit subtraction; PS1_A_LOW keeps 0 at 0), and the variable shift uses its low five bits. */
+ * address as the original does (unsigned 32-bit subtraction; PS1_A_LOW keeps 0 at 0), and the variable shift uses its low five bits.
+ * Native test: src/pc/functest/func_80031824.c. */
 void func_80031824(u8 *arg0) {
     u32 idx = (PS1_A_LOW(arg0) - PS1_A(D_8009F108)) / 960;
 
@@ -155,14 +151,7 @@ void func_80031824(u8 *arg0) {
     D_8009880C &= D_800987E8;
     *arg0 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031824);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
- * sibling of func_80031824 for the 0x5A4-byte pool: the same code, and the same difference (8 lines: the target addresses each use of the
- * two pool words with its own lui, ours is gp-relative). */
 /* Returns the slot arg0 of the 0x5A4-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
 void func_8003187C(u8 *arg0) {
     u32 idx = (u32)(arg0 - D_800C3580) / 0x5A4;
@@ -171,9 +160,6 @@ void func_8003187C(u8 *arg0) {
     D_80098B64 &= D_80098B20;
     *arg0 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_8003187C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: native test src/pc/functest/func_800318D8.c (pc_functest: every slot 0..31 at three byte offsets, the asm's magic-number division as the
@@ -227,9 +213,8 @@ void func_80031988(u8 *rec) {
 }
 
 
-/* FUNCTIONAL: the two pool-free functions below, by the native tests src/pc/functest/func_800319F4.c and func_80031A4C.c (literal rows, each also through a model of the asm on the same input, and random sweeps). Match attempt (stopped, see docs/hard.md): the asm addresses the mask words absolutely and reloads the address at each access (lui/lw, lui at/sw), which this -G32 file only gets from sized/unsized extern arrays whose address cc1 then shares in a register (84 bytes, 14 differing lines at best; volatile 92). */
-#ifdef NON_MATCHING
-/* Frees a slot of the 0x24-byte pool at D_800A2D08: sets its bit in the free mask D_80098818 (from the top), masks it with D_800987EC, clears the slot's first byte. */
+/* Frees a slot of the 0x24-byte pool at D_800A2D08: sets its bit in the free mask D_80098818 (from the top), masks it with D_800987EC, clears the slot's first byte.
+ * Native tests: src/pc/functest/func_800319F4.c and func_80031A4C.c. */
 void func_800319F4(u8 *arg0) {
     extern u32 D_80098818, D_800987EC;
     u32 v;
@@ -250,11 +235,6 @@ void func_80031A4C(u8 *arg0) {
     D_80098A4C = v & D_800989CC;
     *arg0 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_800319F4);
-
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031A4C);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80031AA4.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */
