@@ -589,7 +589,7 @@ void func_8010F6B8(StgRec *arg0, u32 arg1) {
 }
 
 extern s32 D_8011CAF8[4];
-/* When D_800B5334 equals this record's PS1 address (sel): clears bit 2 of the player's f00, sets bit 0x40 of its fBD, D_800B5334 = 0, fills D_8011CAF8 with the
+/* When D_800B5334 equals this record's PS1 address (sel): clears bit 1 of the player's f00, sets bit 0x40 of its fBD, D_800B5334 = 0, fills D_8011CAF8 with the
  * halfwords at +0x180, +0x182 (minus 0x20) and +0x184 of the record, calls Camera_move_start_scene_hold(D_8011CAF8, 0x100, func_80031198(player pos, sel pos) + 0x800, D_800A396C)
  * and returns 1; otherwise returns 0. */
 s32 func_8010F734(StgRec *arg0) {
@@ -710,7 +710,7 @@ void func_8010FA58(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
 }
 
-/* Sets bit 2 of f00, f08++, then calls func_8010FA58(rec). */
+/* Sets bit 1 of f00, f08++, then calls func_8010FA58(rec). */
 void func_8010FAE4(StgRec *arg0) {
     arg0->f00 |= 2;
     arg0->f08++;
@@ -1084,7 +1084,7 @@ void func_801105B8(StgRec *arg0) {
 
 extern u32 D_80117260[];
 
-/* When Sce_flag_test(4) is non-zero, sets bit 2 of f00. Calls the handler D_80117260[f09], copies pos to +0xAC, and when bit 0 of the halfword at fBC is set clears f09,
+/* When Sce_flag_test(4) is non-zero, sets bit 1 of f00. Calls the handler D_80117260[f09], copies pos to +0xAC, and when bit 0 of the halfword at fBC is set clears f09,
  * the state/f0B halfword and that bit. */
 void func_801106B8(StgRec *arg0) {
     if (Sce_flag_test(4) != 0) {

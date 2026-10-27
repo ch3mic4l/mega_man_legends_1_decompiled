@@ -379,7 +379,7 @@ s32 func_8010C24C(u8 *);
  * 2: turns f56 toward the player's position (func_80031BEC on the vectors at +0x14 of the record and of the player, with f56 and f64; f56 is advanced
  * by the result, & 0xFFF); when that result is 0 and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  * 3: when bit 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore(), f08++. 4: when func_8003A13C() == 0: clears bit 0x40 of the player's fBD,
- * sets bit 2 of the player's f00 and goes back to f08 = 1. */
+ * sets bit 1 of the player's f00 and goes back to f08 = 1. */
 void func_8010BF4C(StgRec *arg0, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 temp_v0;

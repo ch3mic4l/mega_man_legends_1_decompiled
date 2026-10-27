@@ -178,7 +178,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45E;
 extern s8 D_8012E45F;
 
-/* Handler step on f10. At 0x1E: Player_work saved rot.y = 0x800, toggles bit 2 of f00, f448 = 0x30, and puts the record at
+/* Handler step on f10. At 0x1E: Player_work saved rot.y = 0x800, toggles bit 1 of f00, f448 = 0x30, and puts the record at
    obj into mode f08 = 2 (f0D = 9, f0E = 0xF). At 0xAC: two func_8002D320 calls on that record's f88 (ranges 0x10000F and
    0x120011) with func_8002D404 results built from D_8012E45E and D_8012E45F (0x33, 0x37, 5). */
 void func_80100C9C(TitleCtl *arg0) {
@@ -198,7 +198,7 @@ void func_80100C9C(TitleCtl *arg0) {
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 
-/* Handler step on f10. At 0: subtracts 0x40 from the halfword at +0x18 of the record at f24 and sets bit 2 of the first
+/* Handler step on f10. At 0: subtracts 0x40 from the halfword at +0x18 of the record at f24 and sets bit 1 of the first
    byte of the D_80137DA0 record. Every call: when that f24 record's fA6 == 1, func_8001A050(0x111, &pos). */
 void func_80100D90(TitleCtl *hdr) {
     StgRec *temp_a1;
@@ -785,7 +785,7 @@ void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 
-/* Handler step; only at f10 == 0: D_800B51B8 = 3, clears bit 2 of Player_work f00, Pool_free_below_entry_area(Player_work)
+/* Handler step; only at f10 == 0: D_800B51B8 = 3, clears bit 1 of Player_work f00, Pool_free_below_entry_area(Player_work)
    and Cd_enqueue_6(0x55). */
 void func_80101ED0(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
@@ -939,7 +939,7 @@ void func_8010216C(TitleCtl *hdr) {
     }
 }
 
-/* Handler step; only at f10 == 0: clears bit 2 of the first byte of the record at f2C, the record at f24 gets f09 = 1
+/* Handler step; only at f10 == 0: clears bit 1 of the first byte of the record at f2C, the record at f24 gets f09 = 1
    and halfword at +0x0A = 0, then func_801028D0(1). */
 void func_80102188(TitleCtl *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
@@ -979,7 +979,7 @@ extern s8 D_800B5319;
 
 /* Handler step on f10. At 0: the record at f24 gets f09 = 0; D_800B55E8/EA/EC halfwords = (0x400, -1, 0x1F00) with the
    matching words D_800B55D8/DC/E0 = (0x04000000, -0x10000, 0x1F000000); D_800B55F2 = 0xC00, D_800B55F8 = 0x80,
-   D_800B55F0 and D_800B55F4 = 0; D_80137DBC = 1; the bytes D_80137DC4..6 and D_80137DD4..6 = 8; sets bit 2 of Player_work
+   D_800B55F0 and D_800B55F4 = 0; D_80137DBC = 1; the bytes D_80137DC4..6 and D_80137DD4..6 = 8; sets bit 1 of Player_work
    f00. For f10 below 0x1A (other than 0), those six bytes grow by 3 per call. Every call: D_800B5318 and D_800B5319 = 0
    while f10 < 0x41, else 0xC. */
 void func_801021F4(TitleCtl *h) {
@@ -1104,7 +1104,7 @@ extern s32 D_800B55E0;
 extern s16 D_800B55EC;
 extern u8 D_800B55F8;
 
-/* Handler step on f10. At 0: D_800B55F8 = 0, clears bit 2 of Player_work f00, D_800B55E0 = D_800B55EC << 16 and the halfword
+/* Handler step on f10. At 0: D_800B55F8 = 0, clears bit 1 of Player_work f00, D_800B55E0 = D_800B55EC << 16 and the halfword
    at +0x06 = 0. At 0x46: the record at f24 gets f09 = 7. */
 void func_8010249C(TitleCtl *hdr) {
     PL_WORK *temp_a1;
@@ -1689,7 +1689,7 @@ void func_801032A0(StgRec *arg0) {
 void func_80103558(TitleCtl *arg0) {}
 
 
-/* Handler step on f10. At 0: D_800B55F8 = 0x88, sets bit 2 of Player_work f00, func_80103768(1). At f10 0x14, 0x32, 0x50
+/* Handler step on f10. At 0: D_800B55F8 = 0x88, sets bit 1 of Player_work f00, func_80103768(1). At f10 0x14, 0x32, 0x50
    func_80103768(2); at 0x28, 0x46, 0x64 func_80103768(1). Every call: func_801037CC(Player_work). */
 void func_80103560(TitleCtl *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
@@ -1710,7 +1710,7 @@ void func_80103560(TitleCtl *hdr) {
 
 void func_80103744(StgRec *rec);
 
-/* Handler step; only at f10 == 0: D_800B5318 and D_800B5319 = 0, clears bit 2 of Player_work f00, func_80103744 on this
+/* Handler step; only at f10 == 0: D_800B5318 and D_800B5319 = 0, clears bit 1 of Player_work f00, func_80103744 on this
    record. */
 void func_80103610(TitleCtl *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
@@ -2636,9 +2636,9 @@ void func_80104BD0(StgHdlRec *h) {
 /* Per-frame function, switch on f2 (advanced by one per step). Acts on the D_8013803C record cb: each step waits for
    Sce_flag_test(0x60C) (steps 1, 3, 4, 6) or for bit 0x08000000 of D_80098A58 to clear (2, 5, 7) and sets cb f09 and clears
    cb f0A/f0B. 1: f09 = 1, func_8001DCD0(0x60C), func_80053A08(0, 7). 2: f09 = 0, func_8001DA8C(0x60B). 3: f09 = 2, f0C halfword
-   = 0x20, bit 2 of f0F cleared, func_8001DCD0(0x60C). 4: f09 = 2, f0C halfword = 0x800, bit 2 of f0F set, func_8001DCD0(0x60C),
-   func_80053A08(0, 0xC). 5: f09 = 0, func_8001DA8C(0x60A). 6: f09 = 2, f0C halfword = 0x20, bit 2 of f0F set,
-   func_8001DCD0(0x60C), func_80053A08(0, 0xE). 7: f09 = 2, f0C halfword = 0x20, bit 2 of f0F cleared, func_8001DA8C(0x61D).
+   = 0x20, bit 1 of f0F cleared, func_8001DCD0(0x60C). 4: f09 = 2, f0C halfword = 0x800, bit 1 of f0F set, func_8001DCD0(0x60C),
+   func_80053A08(0, 0xC). 5: f09 = 0, func_8001DA8C(0x60A). 6: f09 = 2, f0C halfword = 0x20, bit 1 of f0F set,
+   func_8001DCD0(0x60C), func_80053A08(0, 0xE). 7: f09 = 2, f0C halfword = 0x20, bit 1 of f0F cleared, func_8001DA8C(0x61D).
    0 and 8: only step 0 advances. */
 void func_80104E08(StgHdlRec *h) {
     StgFx *arg0 = (StgFx *)h; /* PS1-layout */
@@ -2722,12 +2722,12 @@ void func_80104E08(StgHdlRec *h) {
 
 
 /* Per-frame function, switch on f02 (advanced by one per step). Acts on the D_80138040 record (bytes +9 f09, +0xA halfword
-   cleared each time, +0xC halfword, +0xF flags). 0: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, bit 2 of +0xF set,
+   cleared each time, +0xC halfword, +0xF flags). 0: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, bit 1 of +0xF set,
    func_8001DCD0 of 0x60D and 0x619. 1: func_80053A08(0, 9) and falls into 2. 2: once bit 0x08000000 of D_80098A58 is clear,
-   f09 = 0, func_8001DA8C(0x60A). 3: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x800, bit 2 of +0xF set,
-   func_8001DCD0(0x60D), func_80053A08(0, 0xA). 4: like 2. 5: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, bit 2
+   f09 = 0, func_8001DA8C(0x60A). 3: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x800, bit 1 of +0xF set,
+   func_8001DCD0(0x60D), func_80053A08(0, 0xA). 4: like 2. 5: when Sce_flag_test(0x60D) is set, f09 = 2, +0xC = 0x20, bit 1
    of +0xF cleared, func_8001DCD0(0x60C). 6: once the D_80098A58 bit is clear and Sce_flag_test(0x61D) is set, f09 = 2,
-   +0xC = 0x20, bit 2 of +0xF set, func_8001DCD0(0x61D), func_80053A08(0, 0xF). 7: once the bit is clear, f09 = 0,
+   +0xC = 0x20, bit 1 of +0xF set, func_8001DCD0(0x61D), func_80053A08(0, 0xF). 7: once the bit is clear, f09 = 0,
    func_8001DA8C(0x60F) (f02 stays 7). */
 void func_80104FFC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h; /* PS1-layout */

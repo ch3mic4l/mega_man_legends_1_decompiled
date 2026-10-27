@@ -1282,7 +1282,7 @@ void func_80104DC8(StgRec *rec) {
 }
 
 /* State 0: sets state = 1, fAC = 0, sub.f4 = 0x3C, f350 = 0 and clears bit 0x20 of sub.flags, then continues as state 1: decrements sub.f4 and
- * sets bit 1 of sub.flags once it is negative. */
+ * sets bit 0 of sub.flags once it is negative. */
 void func_80104DE8(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
 

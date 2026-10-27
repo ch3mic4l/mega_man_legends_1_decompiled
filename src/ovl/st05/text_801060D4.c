@@ -1407,7 +1407,7 @@ void func_80047148(void *, void *);
 /* State machine (states 0-3). State 0: sets the sub group (+0x348) f4 and f4E to 0x40, sub f6 = 0, f0C = 0, fAC = 0, f4C = 0x30, clears bit 1 of the sub flags; creates up to 6 effect records with func_80031618(), each kind 3,
  * f2 = 0x83 and f1C..f20 copied from the vector f180[i]; sets bytes 0xFB, 0x103, 0x107, 0x10B, 0x10F to 0xFF; func_80047148(arg0, f180); falls into state 1. State 1: decrements sub f4; at <= 0 state = 2, else f46 = (f4C - f4) * 2;
  * falls into state 2. State 2: sets bit 1 of f00; steps sub f6 through 0..3 (bit 1 of f00 is cleared when f6E <= 0 and f6 wraps to 0); func_8002FEA4 with f46 * 0x10; moves pos.y up by 0x34 around func_8004B414; when its result has bit 0x1000: f0B++,
- * at 3 sub f4 = 0x16 and state 3, else state = 1 with f4C and f4E halved and sub f4 = f4E; restores pos.y. State 3: toggles bit 1 of f00; decrements sub f4; below 0 sets bit 1 of the sub flags. */
+ * at 3 sub f4 = 0x16 and state 3, else state = 1 with f4C and f4E halved and sub f4 = f4E; restores pos.y. State 3: toggles bit 1 of f00; decrements sub f4; below 0 sets bit 0 of the sub flags. */
 void func_801085CC(StgRec *arg0) {
     StgSub *sub = (StgSub *)((u8 *)arg0 + 0x348); /* PS1-layout: the StgSub tail of the record */
     StgFx *fx;
@@ -1497,7 +1497,7 @@ void func_801085CC(StgRec *arg0) {
     }
 }
 
-/* State 0: sub (+0x348) f4 = 0x78, state = 1, fAC = 0. State 1: decrements sub f4; below 0 sets bit 1 of the sub flags. */
+/* State 0: sub (+0x348) f4 = 0x78, state = 1, fAC = 0. State 1: decrements sub f4; below 0 sets bit 0 of the sub flags. */
 void func_80108888(StgRec *arg0) {
     StgSub *sub;
     s16 temp_v0;
@@ -1562,7 +1562,7 @@ void func_801088F4(StgRec *arg0) {
     }
 }
 
-/* State 0: state = 1, fAC = 0xA, sub (+0x348) f4 = 0xF. State 1: decrements sub f4; below 0 sets bit 1 of the sub flags and returns; otherwise func_8002FEA4(rec, 0x80, 0, 0), func_8004B414, pos.y = func_80048E6C(rec);
+/* State 0: state = 1, fAC = 0xA, sub (+0x348) f4 = 0xF. State 1: decrements sub f4; below 0 sets bit 0 of the sub flags and returns; otherwise func_8002FEA4(rec, 0x80, 0, 0), func_8004B414, pos.y = func_80048E6C(rec);
  * when pos.y is more than 0x10 above pos2.y (difference >= 0x11): f09 = 0xC, state and f0B = 0, pos and fix restored from pos2 and fix2; else, when the func_8004B414 result has bits 0xF00, f56 += 0x800 (mod 0x1000). */
 void func_80108A54(StgRec *arg0) {
     StgSub *sub;
@@ -1673,7 +1673,7 @@ void func_80108BA4(StgRec *arg0) {
     }
 }
 
-/* State 0: state = 1, f44 = 0xC, f66 = 0x18, fAC = 9, word at +0x37C = 0x80000 when f0C != 0 else 0x8000; falls into state 1. State 1: when bit 0x10 of the sub flags is clear, sets bit 1 and returns;
+/* State 0: state = 1, f44 = 0xC, f66 = 0x18, fAC = 9, word at +0x37C = 0x80000 when f0C != 0 else 0x8000; falls into state 1. State 1: when bit 0x10 of the sub flags is clear, sets bit 0 and returns;
  * turn = |func_80031BEC(pos, Player_work pos, f56, f66)|; when turn < 0x10 and f80 < the word at sub +0x34: f09 = 7 (f0C == 0) or 6, fAC = fAD, state and f0B = 0, return. Otherwise f56 += func_80031BEC(player pos, pos, f56, f66) (mod 0x1000),
  * func_8002FEA4(rec, f44 * 0x10, 0, 0), hit = func_8004B414, pos.y = func_80048E6C; more than 0x10 above pos2.y: f09 = 0xC, state and f0B = 0, pos and fix restored from pos2/fix2, return; hit has bits 0xF00: f56 += 0x800, return;
  * when the sub halfword f2 & 0x1FF is 0: f09 = 0xA, state and f0B = 0. */
@@ -1742,7 +1742,7 @@ void func_80108DFC(StgRec *arg0) {
     }
 }
 
-/* State 0: state = 1, fAC = 1, f350 = 0. State 1: decrements sub f4; below 0 sets bit 1 of the sub flags and returns; otherwise f56 = (f56 + f66) & 0xFFF. */
+/* State 0: state = 1, fAC = 1, f350 = 0. State 1: decrements sub f4; below 0 sets bit 0 of the sub flags and returns; otherwise f56 = (f56 + f66) & 0xFFF. */
 void func_80109028(StgRec *arg0) {
     StgSub *sub;
     u16 cnt;
@@ -1837,7 +1837,7 @@ void func_80109198(StgRec *arg0) {
 /* When the word at +0x35C has bit 0x02000000, f350 = 0. State 0: sub (+0x348) f4 = 0xF, fAC = 0x15, state = 1. State 1: counts sub f4 down; below 0: state = 2, fAC = 0x18, f44 = 0xF, sub f4 = 0xF, sub f8 = byte 0xA of the record
  * D_80098844[f02] points to. State 2: counts f4 down; f44 = 0 when the word at sub +0x14 has bit 0x02000000; f46 = (8 - f4) * 4; func_8002FEA4(rec, f44 * 0x10, ((8 - f4) << 18) >> 12, 0); func_8004B414: nonzero with bits 0xF00 sets f44 = 0;
  * with bit 0x1000: sub f4 = 0xF, sub f8 = 0, fAC = 0x17, state = 3. State 3: counts f4 down; below 0: state = 4, f4 = 0x12, fAC = 0x23, else f44 decrements while nonzero; func_8002FEA4(rec, f44 * 0x10, 0, 0), func_8004B414,
- * pos.y = func_80048E6C(rec); when pos.y is more than 0x10 above pos2.y: pos and fix restored from pos2/fix2. State 4: counts f4 down; below 0 sets bit 1 of the sub flags. */
+ * pos.y = func_80048E6C(rec); when pos.y is more than 0x10 above pos2.y: pos and fix restored from pos2/fix2. State 4: counts f4 down; below 0 sets bit 0 of the sub flags. */
 void func_80109288(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 t;
@@ -1915,8 +1915,8 @@ void func_80109288(StgRec *arg0) {
     }
 }
 
-/* State 0: sub (+0x348) f4 = 0xA, state = 1, fAC = 0x20, f350 = 0, f110 = 7, clears bit 8 of the sub flags; falls into state 1. State 1: decrements sub f4; below 0: f4 = 0xA, fAC = 8, f110 = 6; falls into state 2.
- * State 2: decrements sub f4; below 0 sets bits 1 and 8 of the sub flags. */
+/* State 0: sub (+0x348) f4 = 0xA, state = 1, fAC = 0x20, f350 = 0, f110 = 7, clears bit 3 of the sub flags; falls into state 1. State 1: decrements sub f4; below 0: f4 = 0xA, fAC = 8, f110 = 6; falls into state 2.
+ * State 2: decrements sub f4; below 0 sets bits 0 and 3 of the sub flags. */
 void func_80109510(StgRec *arg0) {
     StgSub *sub;
     s16 temp_v0;
@@ -2026,10 +2026,10 @@ void func_801095E0(StgRec *obj) {
     }
 }
 
-/* State 0: sub (+0x348) f4 = 4, f6 = 0, f8 = 0, clears bit 8 of the sub flags; state = 1, fAC = 0x25, f44 = -0xB, f46 = -0x18, f110 = 7, f56 &= 0xFFF; when f0C != 0 the linked record (sub link pointer) gets f08 = 0,
+/* State 0: sub (+0x348) f4 = 4, f6 = 0, f8 = 0, clears bit 3 of the sub flags; state = 1, fAC = 0x25, f44 = -0xB, f46 = -0x18, f110 = 7, f56 &= 0xFFF; when f0C != 0 the linked record (sub link pointer) gets f08 = 0,
  * f64 = (f56 + 0x800) & 0xFFF, f9C = 0x20, fA0 = 0x10 and f0C = 0. State 1: decrements sub f4; while >= 0 and < 2 calls func_8002FEA4(rec, f44, f46, 0) and func_8004B414; below 0: f4 = 0xB, state = 2, fAC = 0x26.
  * State 2: f4 counts down, f46 = (8 - f4) * 8, func_8002FEA4(rec, f44 * 0x10, ((8 - f4) << 19) >> 12, 0), hit = func_8004B414; hit with bits 0xF00 sets f44 = 0; hit with bit 0x1000 and f4 <= 0: f4 = 0x26, state = 3, fAC = 0x27.
- * State 3: counts f4 down; below 0: f4 = 0x11, state = 4, fAC = 0x28. State 4: counts f4 down; below 0 sets bits 1 and 8 of the sub flags and f110 = 6. After the switch: sets bit 1 of f00, steps sub f6 through 0..3, and clears bit 1 of f00 when f6E <= 0 and f6 is 0. */
+ * State 3: counts f4 down; below 0: f4 = 0x11, state = 4, fAC = 0x28. State 4: counts f4 down; below 0 sets bits 0 and 3 of the sub flags and f110 = 6. After the switch: sets bit 1 of f00, steps sub f6 through 0..3, and clears bit 1 of f00 when f6E <= 0 and f6 is 0. */
 void func_8010984C(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     u16 t; /* narrow: case 1 stores the counter and tests the halfword of the register (sll/sra), where an s32 stores from another register */
@@ -2122,7 +2122,7 @@ void func_8010984C(StgRec *arg0) {
 /* State 0: sub (+0x348) f4 = 5, f8 = 0, state = 1, fAC = 0x10, f44 = 8, f46 = -0xE. State 1: counts f4 down; below 0: f4 = 0xE, state = 2, fAC = 0x11. State 2: counts f4 down; below 0: state = 3, f44 = 0, else f46 = (7 - f4) * 2.
  * State 3 (also entered from 2): f4 counts down again and f46 = (7 - f4) * 2; func_8002FEA4(rec, f44 * 0x10, f46 * 0x10, 0); hit = func_8004B414 (zero: return; bits 0xF00: f44 = 0; needs bit 0x1000 to go on). When sub halfword f2 & 0xF is 0:
  * f4 = 0xE, state = 4, fAC += 3, the linked record (sub link pointer) gets f08 = 0, f64 = (f56 + 0x800) & 0xFFF, f9C = 0x20, fA0 = 0x10 and f0C = 0 (when f0C != 0), f110 = 7; else f4 = 7, state = 5, fAC += 2.
- * State 4: counts f4 down; below 0: f110 = 6, f4 = 0x26, state = 5, fAC = 0x28. State 5: counts f4 down; below 0 sets bit 1 of the sub flags. */
+ * State 4: counts f4 down; below 0: f110 = 6, f4 = 0x26, state = 5, fAC = 0x28. State 5: counts f4 down; below 0 sets bit 0 of the sub flags. */
 void func_80109AE4(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     s32 hit;
@@ -2216,7 +2216,7 @@ void func_80109AE4(StgRec *arg0) {
 }
 
 /* State 0: sub (+0x348) f4 = 0xE, state = 1, f350 = 0, fAC = 0xC. State 1: counts f4 down; below 0: f4 = (sub halfword at +2 & 0x1F) + 8, state = 2, fAC = 0xD. State 2: counts f4 down; below 0: f4 = 7, state = 3, fAC = 0xE.
- * State 3: counts f4 down; below 0 sets bit 1 of the sub flags. Each state runs on into the next one's test only when its own count has expired. Afterwards, when bit 0x10 of the sub flags is set: f0D = 0 and bit 1 is set. */
+ * State 3: counts f4 down; below 0 sets bit 0 of the sub flags. Each state runs on into the next one's test only when its own count has expired. Afterwards, when bit 0x10 of the sub flags is set: f0D = 0 and bit 0 is set. */
 void func_80109D44(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
 
@@ -2514,9 +2514,9 @@ s32 func_8010A508(StgRec *arg0) {
 }
 
 extern SVECTOR D_80100384;
-/* Returns 1. Works only when the low 24 bits of the word at +0x35C are nonzero and its bits 0x38000000 are set. Then: with f6E <= 0, clears bit 4 and sets bit 8 of the sub flags and takes the step from byte 9 of the record D_80098844[f02]
+/* Returns 1. Works only when the low 24 bits of the word at +0x35C are nonzero and its bits 0x38000000 are set. Then: with f6E <= 0, clears bit 4 and sets bit 3 of the sub flags and takes the step from byte 9 of the record D_80098844[f02]
  * points to; with sub flags bit 8 set, f352 += step; when bit 0x20000000 of the word at +0x35C is set, or f352 >= that byte, or pos.y != func_80048E6C(rec): turns toward the point at tail +0x1C, using func_80031198 from pos
- * (if bit 1 of the halfword at tail +0x22 is set) or from the vector D_80100384, giving f09 = 0xA or 0xB with f56 set from the bearing (+0x800 on the opposite side), and tail fA = 0; otherwise f09 = 9. Then state/f0B = 0. Finally f15E = 0x7FFF. */
+ * (if bit 0 of the halfword at tail +0x22 is set) or from the vector D_80100384, giving f09 = 0xA or 0xB with f56 set from the bearing (+0x800 on the opposite side), and tail fA = 0; otherwise f09 = 9. Then state/f0B = 0. Finally f15E = 0x7FFF. */
 s32 func_8010A608(StgRec *arg0) {
     SVECTOR sp10 = D_80100384;
     u32 flags = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: a word over f35C and f35E */
