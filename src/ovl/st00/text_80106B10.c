@@ -524,6 +524,7 @@ void func_8010730C(u8 *h) {
     }
 }
 
+/* Calls func_80031824(arg0). */
 void func_80107384(u8 *arg0) {
     func_80031824(arg0);
 }
@@ -1299,6 +1300,10 @@ near_box:
     }
 }
 
+/* Switch on state. State 0: sets state to 1, fAC to 3, the halfword at +0x4E4 to 0x10 and the one
+ * at +0x4E8 to 0, then falls into state 1. State 1: f56 = (f56 + 0x80) & 0xFFF; when mask 0x01 of
+ * fA4 is set, func_8001A050(0xC8, &pos); then the halfword at +0x4E4 is decremented and, when it is
+ * <= 0 (signed), mask 0x01 is set in the halfword at +0x4E0. */
 void func_80108F80(StgRec *arg0) {
     StgTabLink *t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it */
 
