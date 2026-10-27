@@ -223,13 +223,14 @@ typedef void StgU8Fn(u8 *);
 
 void func_8010A574(StgRec *arg0, s32 arg1) {
     u8 *temp_s1;
-    u16 var_v0;
+    s32 var_v0;
 
     arg0->fAD = arg0->fAC;
     temp_s1 = (u8 *)arg0 + 0x308;
     arg0->f15E = 0x4210;
     if (arg0->f08 != 0) {
         if (func_8003648C((u8 *)arg0 + 0x328, (u8 *)arg0) != 0) {
+            /* f308 is read in each arm: cached in a local the function differs (23 differing lines, 280 -> 272 B) */
             var_v0 = arg0->f308 | 1;
         } else {
             var_v0 = arg0->f308 & 0xFFFE;
@@ -1318,8 +1319,8 @@ extern u32 D_8011E07C[];
 void func_8010CAB4(StgRec *arg0) {
     s32 temp_s1;
     u8 *blk;
-    s8 temp_v0;
-    u8 temp_v0_2;
+    s8 temp_v0; /* kept s8: s32 changes 23 lines (484 -> 480 bytes) */
+    s32 temp_v0_2;
 
     blk = (u8 *)arg0 + 0xC4; /* PS1-layout: the block at 0xC4 (word, then flags at +6) */
     PS1_FN(StgFn, D_8011E07C[arg0->state])(arg0);
@@ -1331,16 +1332,16 @@ void func_8010CAB4(StgRec *arg0) {
             *((u8 *)arg0 + 0x65) = 0;
             *((u8 *)arg0 + 0x64) = 0;
         } else {
-            arg0->f15E = (u16)((*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA));
-            *((u8 *)arg0 + 0x64) = (u8)(*((u8 *)arg0 + 0x64) - 4);
-            *((u8 *)arg0 + 0x65) = (u8)(*((u8 *)arg0 + 0x65) - 4);
+            arg0->f15E = (*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA); /* PS1-layout */
+            *((u8 *)arg0 + 0x64) = *((u8 *)arg0 + 0x64) - 4; /* PS1-layout */
+            *((u8 *)arg0 + 0x65) = *((u8 *)arg0 + 0x65) - 4; /* PS1-layout */
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) {
                 *((u8 *)arg0 + 0x64) = 0;
                 *((u8 *)arg0 + 0x65) = 0;
-                arg0->f15E = (u16)(arg0->f15E | 0x8000);
+                arg0->f15E = arg0->f15E | 0x8000;
             }
-            if ((s16)arg0->f15E & 0x8000) {
-                temp_v0_2 = (u8)*((u8 *)arg0 + 0x66) - 1;
+            if ((s16)arg0->f15E & 0x8000) { /* kept as a reread: a cached local changes 26 lines (484 -> 480 bytes) */
+                temp_v0_2 = *((u8 *)arg0 + 0x66) - 1; /* PS1-layout */
                 *((u8 *)arg0 + 0x66) = temp_v0_2;
                 if ((s8)temp_v0_2 < 0) {
                     *((u8 *)arg0 + 0x66) = 0;
@@ -2848,7 +2849,7 @@ void func_8010FBB8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
     StgTabLink *t;
-    u8 temp_a1;
+    u8 temp_a1; /* u8: widened to s32/u32 the function differs (2 differing lines) */
 
     arg0->fAD = arg0->fAC;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
@@ -2856,7 +2857,7 @@ void func_8010FBB8(ObjHdr *h) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     *(u16 *)((u8 *)arg0 + 0x15E) = 0x4210; /* PS1-layout: halfword over the upper half of f15C */
     t = (StgTabLink *)((u8 *)arg0 + 0x4E0); /* PS1-layout: the sub-record and the words after it (0x4EC position, 0x4F4 flags/link) */
-    t->f02 = (s16)rand();
+    t->f02 = rand();
     PS1_FN(StgFn, D_8011E154[arg0->f08])(arg0);
     if (t->f00 & 0x10) {
         temp_a1 = arg0->fAC;
@@ -2983,7 +2984,7 @@ extern s8 Game_stage;
 
 void func_80110018(StgRec *arg0) {
     u16 *fl = (u16 *)arg0->f4E0;
-    u16 fv;
+    s32 fv;
 
     if (func_8003648C((u8 *)arg0 + 0x504, (u8 *)arg0) != 0) {
         fl[0] |= 0x20;
@@ -3028,7 +3029,7 @@ void func_80110018(StgRec *arg0) {
                 break;
             }
         }
-        *(u16 *)&arg0->state = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
         fl[0] &= 0xFFFE;
     }
     if (((StgTabRec *)fl)->f0A != 0) {

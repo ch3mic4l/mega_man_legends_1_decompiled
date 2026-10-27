@@ -1290,7 +1290,7 @@ void func_8011191C(ObjHdr *h) {
     sp28[0] = *(u16 *)((u8 *)arg0 + 0x90); /* PS1-layout */
     sp28[1] = *(u16 *)((u8 *)arg0 + 0x92); /* PS1-layout */
     sp28[2] = *(u16 *)((u8 *)arg0 + 0x94); /* PS1-layout */
-    if (!(arg0->f03 & 1)) {
+    if (!(arg0->f03 & 1)) { /* kept as a reread: a cached local changes 9 lines (296 -> 276 bytes) */
         if (arg0->state != 0) {
             func_800341BC((u8 *)sp28, 0x20, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0x9C, 0x08000000, 0, 0x80); /* PS1-layout */
         } else {
