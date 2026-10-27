@@ -151,6 +151,7 @@ void func_801005F0(void) {
 
 void func_80100690(StgRec *arg0) {
     s32 temp_v1;
+    /* u8 kept: widening `next` to u32/s32 gives 5 differing lines (formlint) */
     u8 next;
 
     temp_v1 = arg0->f04;
