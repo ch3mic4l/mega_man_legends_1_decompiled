@@ -1,14 +1,14 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record fields and values derived by hand from the asm. */
-/* Equivalence test of `func_80037818` (src/main/game_80037534.c; m7-card-t9zr; FUNCTIONAL when the test was written, MATCHING since func_80037890's third argument was found, the test stays as the PC-side
+/* Equivalence test of `func_80037818` (src/main/game_80037534.c; m7-card-t9zr; FUNCTIONAL when the test was written, MATCHING since Stage_idx_debris's third argument was found, the test stays as the PC-side
  * check of the plain C): kills IDX record `rec`, `void func_80037818(s32 rec)`. The expectation comes from the original asm
  * (func_80037818.s of the matching build's split), read instruction by instruction:
  *
  *   - a0 is masked to 16 bits (andi), the record is 12 * a0 bytes after 0x8015C006 (sll 1, addu a0, sll 2: 32-bit), h = the halfword (lhu) at the record's +6;
  *   - the halfword is cleared (sh $zero) before anything else is looked at;
- *   - func_80037890 is called with a1 = 4, a2 = the masked record number and a0 = 4 when h >> 12 (srl 12: the top four bits, the shift of the damage) is not 0, else a0 = 0. Nothing is returned.
+ *   - Stage_idx_debris is called with a1 = 4, a2 = the masked record number and a0 = 4 when h >> 12 (srl 12: the top four bits, the shift of the damage) is not 0, else a0 = 0. Nothing is returned.
  *
  * Two independent expectations: (1) literal cases (worked out by hand); (2) `model()`, the asm's steps over a copy of the **whole** RAM, so any stray byte anywhere is a difference, for a grid
- * (records, halfwords with every shift value and hit points) and a seeded random sweep. The callee func_80037890 (asm in the same unit) is a recording double (the generic hook of wraps.c:
+ * (records, halfwords with every shift value and hit points) and a seeded random sweep. The callee Stage_idx_debris (same unit) is a recording double (the generic hook of wraps.c:
  * FTG_37890): it records its three arguments and the record's halfword at the moment of the call (already cleared). Flawed models (the halfword not cleared, cleared after the call, the shift
  * test on the hit points, on `h >> 8`, on the whole halfword, the first two arguments swapped, the arguments 4/0 swapped, the record not passed on, the record stride 8, the halfword +4, a stray store, the record number not
  * masked, a second argument of 0) run on the same cases and **must each be rejected** at least once. Records 0..0x7FF only (the table's size; a larger u16 wraps the 2 MiB RAM on the PS1 and is
@@ -87,7 +87,7 @@ typedef enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "halfword kept", "cleared late", "test on the hit points", "test on h >> 8", "test on the whole halfword", "arguments swapped",
                                                "4 and 0 swapped", "stride 8", "halfword +4", "stray store", "record number not masked", "second argument 0", "record not passed on"};
 
-/* the asm over `img` (the whole RAM), logging the call to func_80037890; `slot` is the record number */
+/* the asm over `img` (the whole RAM), logging the call to Stage_idx_debris; `slot` is the record number */
 static void model(u8 *img, u32 slot, Log *lg, Flaw f) {
     u32 off, h, test, a0;
 
@@ -196,7 +196,7 @@ void functest_func_80037818(void) {
     memset(rejected, 0, sizeof rejected);
     ncases = nzero = nshift = 0;
 
-    /* 1. literal cases. h = 0x3008 (shift 3, 8 hit points) at record 2: func_80037890(4, 4, 2) and the halfword is 0; h = 0x0FFF (no shift) at record 5: func_80037890(0, 4, 5) */
+    /* 1. literal cases. h = 0x3008 (shift 3, 8 hit points) at record 2: Stage_idx_debris(4, 4, 2) and the halfword is 0; h = 0x0FFF (no shift) at record 5: Stage_idx_debris(0, 4, 5) */
     fill_image(1);
     put16(base + H6 + 2 * 12, 0x3008);
     memcpy(ps1ram, base, PS1_RAM_SIZE);

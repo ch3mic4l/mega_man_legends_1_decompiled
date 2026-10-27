@@ -645,8 +645,8 @@ FTG_V(FTG_39820, func_80039820, (void), (), 0, 0, 0)
 FTG_D(FTG_37818, func_80037818, (s32 rec), (rec), rec, 0, 0)
 FTG_D(FTG_37C50, func_80037C50, (u16 rec), (rec), rec, 0, 0)
 /* func_80037818.c: the routine it hands the shift to (C in its own unit since m7-card-t9zr: FTG_D) */
-FTG_D(FTG_37890, func_80037890, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
-/* func_80037890.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of func_80046B34 and the st05 handlers set that one and run the real
+FTG_D(FTG_37890, Stage_idx_debris, (s32 arg0, s32 arg1, s32 rec), (arg0, arg1, rec), arg0, arg1, rec)
+/* Stage_idx_debris.c: the callees of the debris spawner, a hook of their own (ft_hook_debris, not the generic one: the tests of func_80046B34 and the st05 handlers set that one and run the real
  * pool allocator and angle functions). The pool allocator returns a pointer; func_800398F8 has four arguments: the hook gets the position it points at as a (host pointer), then the first argument,
  * then the other two packed (b << 32 | c) */
 FtGenHook *ft_hook_debris;

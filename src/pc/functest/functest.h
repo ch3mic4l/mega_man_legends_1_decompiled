@@ -28,7 +28,7 @@ void functest_func_80048A40(void);
 void functest_Stage_idx_damage(void);
 void functest_func_80037818(void);
 void functest_st05_func_8010301C(void);
-void functest_func_80037890(void);
+void functest_Stage_idx_debris(void);
 void functest_Camera_yaw_distance(void);
 void functest_func_80031824(void);
 void functest_func_8001A6DC(void);

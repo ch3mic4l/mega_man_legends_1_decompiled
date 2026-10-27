@@ -129,9 +129,9 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
     }
 }
 
-void func_80037890(s32 arg0, s32 arg1, s32 rec);
+void Stage_idx_debris(s32 arg0, s32 arg1, s32 rec);
 
-/* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to func_80037890 with the record: 4 when the shift is not 0, else 0, then 4. */
+/* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to Stage_idx_debris with the record: 4 when the shift is not 0, else 0, then 4. */
 void func_80037818(s32 rec) {
     u16 *p;
     u16 h;
@@ -141,9 +141,9 @@ void func_80037818(s32 rec) {
     h = *p;
     *p = 0;
     if ((h >> 12) == 0) {
-        func_80037890(0, 4, idx);
+        Stage_idx_debris(0, 4, idx);
     } else {
-        func_80037890(4, 4, idx);
+        Stage_idx_debris(4, 4, idx);
     }
 }
 
@@ -159,7 +159,7 @@ void func_8003786C(u16 rec) {
  * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. func_80037818 calls it with bits 0 or 4 and 4.
  * Each angle is the piece's index times the burst's step (the original's loop keeps the step product in a register it adds to: `i * step`, not a separate angle variable);
  * the shift counts go through PS1_SHIFT_COUNT (bits 0 gives a count of -1: the PS1 uses its low five bits, the host masks it, nothing changes in the PS1 build).
- * The functest (src/pc/functest/func_80037890.c) still checks it against the model of the asm. */
+ * The functest (src/pc/functest/Stage_idx_debris.c) still checks it against the model of the asm. */
 typedef struct {
     u16 x, y, z, w;
 } Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
@@ -168,7 +168,7 @@ PS1_LAYOUT(Pos16, 8);
 #include "distbyte.h"
 u8 *func_80031618(void);
 
-void func_80037890(s32 bits1, s32 bits2, s32 rec) {
+void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     Pos16 pos, shift;
     u8 *hed;
     u32 scatter, radius, i, count2, rnd, count1;
