@@ -5,3 +5,5 @@ Stg_obj_init_child = 0x8010750C; // type:func
 Stg_push_step = 0x8010FE28; // type:func
 Stg_entry_setup = 0x80100350; // type:func
 Stg_state_tint_step = 0x8010DA34; // type:func
+Stg_near_actor_init = 0x80108F50; // type:func
+Stg_near_actor_step = 0x80109110; // type:func

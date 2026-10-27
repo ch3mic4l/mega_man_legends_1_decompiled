@@ -12,3 +12,5 @@ Stg_turn_shoot_substate = 0x801126CC; // type:func
 Stg_entry_setup = 0x801008F4; // type:func
 Stg_obj_phase1_step = 0x80119EE8; // type:func
 Stg_obj_phase2_step = 0x8011A094; // type:func
+Stg_near_actor_init = 0x8010D43C; // type:func
+Stg_near_actor_step = 0x8010D5FC; // type:func

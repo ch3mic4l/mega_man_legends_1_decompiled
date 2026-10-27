@@ -18,7 +18,7 @@ void func_8010CCC8(StgRec *arg0);
 void func_8010CF08(StgRec *arg0, s32 arg1);
 void func_8010CC40(StgRec *arg0, s32 arg1);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 turn toward the player, 4 and 5 play
+/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
 void func_8010C698(StgRec *actor, s32 arg1) {
@@ -157,6 +157,11 @@ void func_8010C698(StgRec *actor, s32 arg1) {
 
 s32 func_8010CDD8(StgRec *);
 
+/* Switch on the mode f08 (+0x08), then func_80051B68(record, 1, -1, 0). 0: func_8010C5C4 and next mode. 1: next mode once
+ * func_8010CDD8 is non-zero. 2: turns f56 (+0x56) towards Player_work's pos by func_80031BEC(..., f56, f64) and, when
+ * the turn is 0 and func_8003A13C() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
+ * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
+ * func_8003A13C() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1. */
 void func_8010CAD8(StgRec *arg0, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -200,6 +205,9 @@ void func_8010CAD8(StgRec *arg0, s32 arg1) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
+/* Sets the sub-record at +0x348 (StgSubTail): f18 = 0, the halfword at +0x1A = a turn value and the halfword at +0x1C = 0.
+ * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if mask 0x1000 of
+ * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362. */
 void func_8010CC40(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
@@ -226,6 +234,9 @@ void func_8010CC40(StgRec *arg0, s32 arg1) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
+/* Picks the mode f08 (+0x08) from the distance func_80030254(Player_work, record). Under 0x190: mode 4. From 0x190 to
+ * under 0x258: mode 3, entered once with func_800322A8(record, 2, 0), func_8010CDB0(record, 0) and func_8010CD90(record, 1).
+ * 0x258 or more: mode 1 unless already 1 or 2, entered once with func_800322A8(record, 1, 0) and the same two calls. */
 void func_8010CCC8(StgRec *arg0) {
     u32 dist;
 
@@ -250,6 +261,7 @@ void func_8010CCC8(StgRec *arg0) {
     }
 }
 
+/* Writes the byte at +0x107 of the record: 0 when arg1 is non-zero, else -1. */
 void func_8010CD90(StgRec *arg0, u8 arg1) {
     if (arg1) {
         *((s8 *)arg0 + 0x107) = 0; /* PS1-layout: a flag byte in pad101, 0 or -1 */
@@ -258,6 +270,7 @@ void func_8010CD90(StgRec *arg0, u8 arg1) {
     }
 }
 
+/* Writes the bytes at +0xFF and +0x103 of the record: both 0 when arg1 is non-zero, else both -1. */
 void func_8010CDB0(StgRec *arg0, u8 arg1) {
     if (arg1) {
         *((s8 *)arg0 + 0xFF) = 0; /* PS1-layout: flag bytes in padFD and pad101, 0 or -1 */
@@ -292,6 +305,8 @@ s32 func_8010CDD8(StgRec *arg0) {
     return 0;
 }
 
+/* When arg1 is non-zero, increments f0C (+0x0C); once it reaches 0x3D, clears it, sets the mode f08 (+0x08) = 8 and
+ * f66 (+0x66) = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_8010CF08(StgRec *arg0, s32 arg1) {
     s32 r;
 
@@ -306,6 +321,8 @@ void func_8010CF08(StgRec *arg0, s32 arg1) {
     }
 }
 
+/* func_8002FEA4(record, f44, f46, 0). When func_80048DAC(&pos) is non-zero calls func_80031824(record) and returns 1;
+ * otherwise stores func_8004B414(record) in *arg1 and returns 0. */
 s32 func_8010CF7C(StgRec *arg0, u32 *arg1) {
     func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, 0);
     if (func_80048DAC(&arg0->pos) != 0) {
@@ -316,6 +333,7 @@ s32 func_8010CF7C(StgRec *arg0, u32 *arg1) {
     return 0;
 }
 
+/* Adds 0x20 to f54 (+0x54), capped at 0x400, and 4 to f46 (+0x46), then func_80032538(record) and func_800334C4(record). */
 void func_8010CFEC(StgRec *arg0) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = arg0->f46 + 4;
@@ -330,6 +348,7 @@ void func_8010CFEC(StgRec *arg0) {
     func_800334C4((u8 *)arg0);
 }
 
+/* Copies pos, fix and rot to pos2, fix2 and rot2, then calls the handler D_80125170[f08] (f08 at +0x08) with the record. */
 void func_8010D050(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -337,6 +356,9 @@ void func_8010D050(StgRec *arg0) {
     PS1_FN(StgFn, D_80125170[arg0->f08])(arg0);
 }
 
+/* func_8010C5C4(record); func_800322A8(record, 3, rand() & 3); func_8010CDB0(record, 1); func_8010CD90(record, 0);
+ * f46 (+0x46) = -0x10, f74 (+0x74) = 1, pos.y -= 0x50 with f20 (+0x20) = pos.y << 16, next mode f08, then
+ * func_8001A050(0x109, &pos). */
 void func_8010D0EC(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
@@ -355,6 +377,8 @@ void func_8010D0EC(StgRec *arg0) {
     func_8001A050(0x109, &arg0->pos);
 }
 
+/* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
+ * func_8010CF7C(record, &sp10) returns non-zero, calls func_80032488(record). */
 void func_8010D180(StgRec *r) {
     u32 sp10;
     u32 temp_v0;
@@ -370,6 +394,9 @@ void func_8010D180(StgRec *r) {
     }
 }
 
+/* Copies pos, fix, rot and f28 (+0x28, into fix2.w) to the pos2/fix2/rot2 fields, calls the handler D_80125184[f03] (f03 at
+ * +0x03) with the record and f28, and when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0). A non-zero f09
+ * (+0x09) calls func_80032488(record); otherwise f09 becomes 1. */
 void func_8010D1F8(ObjHdr *h) {
     s32 temp_a1;
     u8 temp_v0;

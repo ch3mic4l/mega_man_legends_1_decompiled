@@ -437,10 +437,12 @@ void func_80104EC8(StgRec *rec) {
     }
 }
 
-void func_80105200(StgRec *arg0) {
-    PS1_FN(StgFn, D_80130508[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80130508 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80105200(StgRec *obj) {
+    PS1_FN(StgFn, D_80130508[obj->f04])(obj);
 }
 
-void func_8010523C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80130514[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80130514 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_8010523C(StgRec *obj) {
+    PS1_FN(StgFn, D_80130514[obj->f04])(obj);
 }

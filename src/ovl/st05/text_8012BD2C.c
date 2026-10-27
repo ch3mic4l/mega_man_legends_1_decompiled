@@ -1216,8 +1216,9 @@ void func_8012C830(StgRec *arg0) {
 
 extern u32 D_80137A80[];
 
-void func_8012C9B0(StgRec *arg0) {
-    PS1_FN(StgFn, D_80137A80[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80137A80 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_8012C9B0(StgRec *obj) {
+    PS1_FN(StgFn, D_80137A80[obj->state])(obj);
 }
 
 void func_8005C230(s32);
@@ -1516,9 +1517,10 @@ void func_8012D420(StgRec *arg0) {
 
 extern u32 D_80137D98[];
 
-void func_8012D4DC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80137D98[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80137D98 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8012D4DC(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80137D98[obj->f08])(obj);
 }
 
 extern u32 D_80137C88[];
@@ -1571,8 +1573,8 @@ extern u16 D_80137CF8[];
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
  * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). */
 #ifdef NON_MATCHING
-void func_8012D61C(StgRec *arg0) {
-    StgAnim *a = (StgAnim *)arg0;
+void func_8012D61C(StgRec *rec) {
+    StgAnim *a = (StgAnim *)rec;
     s32 start, count, i;
     s32 to, from;
     s32 script;

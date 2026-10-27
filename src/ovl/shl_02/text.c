@@ -26,6 +26,11 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } Shl02P16; /* four words copied as one unit */
 PS1_LAYOUT(Shl02P16, 16);
 
+/* Spawn set-up of a record: rotation from f66 (f03 bit 6 set) or func_80039B80 (after Nearobj_mask_clear), y angle f64 & 0xFFF, plus rand
+ * jitter whose range depends on f03 bit 6 and the byte PL_WORK+0x508. Builds the matrix at +0x8C and turns (0, 0, -0x1000) into the
+ * velocity words f44/f46/f48 (scale chosen by f03 bit 6 and the byte PL_WORK+0x507). Sets pos from the high halfwords of the words at
+ * +0x1C, stores 0x02808080 in fB4, sets f0B from func_80037634, advances f08, calls func_800D8F08(r, 0), registers the record with the
+ * near-object list and plays sound 0x120 at pos. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a store order (the table address last) that only fixes the register allocation (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_800D8854(StgRec *r) {

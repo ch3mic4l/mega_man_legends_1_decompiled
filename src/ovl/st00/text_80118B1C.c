@@ -781,6 +781,7 @@ void func_80118E10(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
+/* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26. */
 void func_80118EF4(StgRec *rec) { /* a D_8011CE60 handler, called through StgFn; the slot is an effect (StgFx) */
     if (((StgFx *)rec)->f24 <= 0) {
         func_80031988((u8 *)rec);
@@ -857,6 +858,8 @@ void func_80119398(ObjHdr *h) {
     PS1_FN(StgAnimFn, D_8011CF48[((StgAnim *)h)->f08])((StgAnim *)h);
 }
 
+/* Sets script and entry to D_8011CF28[script_id], entry_ticks to the entry's dur, ticks_shown to 0 and cur_image to D_800AD168 + 2 * (lo + (hi << 8))
+ * of the first command; calls func_8011974C(a) and, when it is not 0, func_80031988(slot); sets f08 = 1. */
 void func_801193D4(StgAnim *a) {
     StgAnimCmd *c;
 
@@ -871,6 +874,8 @@ void func_801193D4(StgAnim *a) {
     a->f08 = 1;
 }
 
+/* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls func_80031988(slot). With script_id 1 and the command's lo byte 0x70
+ * (the command read before the step) it sets f08 = 2 and entry and script to D_8011CF2C. Ends with func_80119580(a). */
 void func_80119470(StgAnim *a) {
     StgAnimCmd *c = PS1_P(StgAnimCmd, a->entry);
     a->ticks_shown++;
@@ -886,6 +891,7 @@ void func_80119470(StgAnim *a) {
     func_80119580(a);
 }
 
+/* ticks_shown += 1; when entry_ticks < ticks_shown and func_8011974C(a) is not 0 it calls func_80031988(slot); then func_80119580(a). */
 void func_80119518(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && func_8011974C(a) != 0) {
@@ -951,6 +957,7 @@ s32 func_8011974C(StgAnim *a) {
     return 0;
 }
 
+/* Runs the handler D_8011D21C[f08] on the slot viewed as a StgAnim. */
 void func_80119800(ObjHdr *h) {
     StgAnim *a = (StgAnim *)h;
     PS1_FN(StgAnimFn, D_8011D21C[a->f08])(a);

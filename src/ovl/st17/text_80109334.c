@@ -629,9 +629,10 @@ void func_8010A3A8(void *arg0, void *arg1) {
 
 extern u32 D_8011BCD4[];
 
-void func_8010A4F4(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011BCD4[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011BCD4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010A4F4(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011BCD4[obj->f08])(obj);
 }
 
 void func_8005D4D4(void);
@@ -781,8 +782,9 @@ void func_8010A9CC(StgRec *arg0) {
 
 extern u32 D_8011BD08[];
 
-void func_8010AB3C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BD08[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011BD08 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_8010AB3C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011BD08[obj->state])(obj);
 }
 
 /* The sub-record at 0x4E0 as func_8010AC6C / func_8010AF08 walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
@@ -930,8 +932,9 @@ void func_8010B094(StgRec *arg0) {
 
 extern u32 D_8011BD1C[];
 
-void func_8010B0F4(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BD1C[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011BD1C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_8010B0F4(StgRec *obj) {
+    PS1_FN(StgFn, D_8011BD1C[obj->state])(obj);
 }
 
 void func_8010B130(StgRec *arg0) {
@@ -1127,17 +1130,21 @@ typedef struct {
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
+/* Per-frame step of a cursor effect group: calls func_8002FEA4 with f44/f46/f48; when the countdown f04 of the block at +0x4E0 is 0 it is
+ * reloaded from D_8011BD48[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
+ * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
+ * whose addresses are held at +0x504.. from the point table entry D_8011BCC8[2i], with y lowered by D_8011BCC9[2i]. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. Its byte identity at commit dc834c6fe is the equivalence proof (no functest). */
 void func_8010B7A4(u8 *a0) {
-    StgRec *arg0 = (StgRec *)a0;
-    StgCursorFx *c = (StgCursorFx *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    StgRec *rec = (StgRec *)a0;
+    StgCursorFx *c = (StgCursorFx *)((u8 *)rec + 0x4E0); /* PS1-layout */
     StgPos pos;
     u8 *slot;
     u32 i;
     u32 j;
 
-    func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+    func_8002FEA4((u8 *)rec, rec->f44, rec->f46, rec->f48);
     if (c->f04 == 0) {
         /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
         c->f04 = (s8)D_8011BD48[rand() & 7];
@@ -1148,7 +1155,7 @@ void func_8010B7A4(u8 *a0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 2;
-                fx->f38 = *(StgPos *)&((StgEffectPoints *)arg0)->points[idx];
+                fx->f38 = *(StgPos *)&((StgEffectPoints *)rec)->points[idx];
                 fx->f0D = 2;
             }
         }
@@ -1159,7 +1166,7 @@ void func_8010B7A4(u8 *a0) {
     slot = (u8 *)c;
     j = 0;
     do {
-        pos = *(StgPos *)&((StgEffectPoints *)arg0)->points[D_8011BCC8[j]];
+        pos = *(StgPos *)&((StgEffectPoints *)rec)->points[D_8011BCC8[j]];
         pos.y = pos.y - D_8011BCC9[j];
         i++;
         PS1_P(StgFx, *(u32 *)(slot + 0x24))->f1C = pos.x; /* PS1-layout */
