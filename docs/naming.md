@@ -1906,3 +1906,4 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 |---|---|---|---|
 | `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |
 | `0x80110AF0` | `func_80110AF0` | func | kept (no honest name yet): applies the hit word at f340 to f6E (see the comment). MATCHING. Locals `group`, `hit`, `damage` |
+| `0x80118708` | `func_80118708` | func | kept (no honest name yet): ray step from the record to func_80049C54 / func_80037BB4 (see the comment). MATCHING. Parameter `rec`, local `hit` |

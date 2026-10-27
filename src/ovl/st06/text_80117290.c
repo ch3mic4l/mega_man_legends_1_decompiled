@@ -580,17 +580,20 @@ typedef struct {
 } StgRecRay;
 PS1_LAYOUT(StgRecRay, 0x4C4);
 
-s32 func_80118708(StgRec *arg0) {
+/* Unless the halfword at 0x4C2 is set: copy the record's position and fixed-point pair into the ray block at 0x478/0x480, step it by 0x800 along
+ * hand them to func_8002FFC4 with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
+ * func_80037BB4 of it is positive, else 0. */
+s32 func_80118708(StgRec *rec) {
     s32 hit;
 
-    if (((StgRecRay *)arg0)->f4C2 != 0) { /* PS1-layout */
+    if (((StgRecRay *)rec)->f4C2 != 0) { /* PS1-layout */
         return 0;
     }
-    ((StgRecRay *)arg0)->f478 = ((StgMove *)arg0)->pos; /* PS1-layout */
-    ((StgRecRay *)arg0)->f480 = ((StgMove *)arg0)->fix; /* PS1-layout */
-    func_8002FFC4((s16 *)&((StgRecRay *)arg0)->f478, (s32 *)&((StgRecRay *)arg0)->f480, arg0->f56, 0x800, 0, 0);
-    hit = func_80049C54((u8 *)&((StgRecRay *)arg0)->f478, (u8 *)&arg0->pos, PS1_P(s32, (u32)arg0->f78), arg0->f01);
-    ((StgRecRay *)arg0)->f4BC = hit;
+    ((StgRecRay *)rec)->f478 = ((StgMove *)rec)->pos; /* PS1-layout */
+    ((StgRecRay *)rec)->f480 = ((StgMove *)rec)->fix; /* PS1-layout */
+    func_8002FFC4((s16 *)&((StgRecRay *)rec)->f478, (s32 *)&((StgRecRay *)rec)->f480, rec->f56, 0x800, 0, 0);
+    hit = func_80049C54((u8 *)&((StgRecRay *)rec)->f478, (u8 *)&rec->pos, PS1_P(s32, (u32)rec->f78), rec->f01);
+    ((StgRecRay *)rec)->f4BC = hit;
     if (hit != 0 && func_80037BB4(hit) > 0) {
         return 1;
     }
