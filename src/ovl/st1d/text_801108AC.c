@@ -302,6 +302,7 @@ void func_80110E64(StgRec *arg0) {
                     u8 *o = func_80031734();
                     if (o != 0) {
                         u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
