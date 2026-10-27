@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of `Actor_seek_target` (src/main/game_8003BE40.c; FUNCTIONAL until m7-lane6big16, MATCHING since): the choice of the nearest object in front of an actor record `rec` among four object
+/* Equivalence test of `Actor_seek_target` (src/main/game_8003BE40.c; FUNCTIONAL): the choice of the nearest object in front of an actor record `rec` among four object
  * pools. The asm is Actor_seek_target.s of the matching build's split. In words (best starts at 0x7FFF, found at 0):
  *
  *   - func_8003A13C() != 0 (the byte D_800A3962 is >= 0), or the signed byte rec[0x174] & 0xC0 != 0, or the signed byte rec[0x177] != 0: return 0, nothing stored.

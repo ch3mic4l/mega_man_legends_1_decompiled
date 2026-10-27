@@ -3084,9 +3084,12 @@ PS1_LAYOUT(PoolHead, 0x5C); /* 0x5A of fields, padded to the word */
 
 /* Picks the nearest live record of the four actor pools to the record's reach test (func_800414F0 answers a distance, 0 = out of reach) and
  * stores its distance (+0x182) and address (+0x184); answers 1 when one is within 0xD0, else clears +0x184 and answers 0.
- * MATCHING since m7-lane6big16 (was FUNCTIONAL, 23 differing lines with a parked 3 and a reused counter): one counter for the four loops, and the
- * fourth pool walked by two cursors, a byte cursor for the live bits and the record pointer for the rest (the asm steps two registers by 0x50).
- * The native test src/pc/functest/Actor_seek_target.c stays. */
+ * FUNCTIONAL (m7-lane6big16-r2): the one-cursor form below is 44 differing lines as plain C (score 260; 56 under diff.py --nonmatching), all register
+ * allocation: the asm keeps the counter in s1, best in s2 and parks the 3 of the first three loops in s3, which loop 4 reuses for its byte cursor.
+ * The two 0x50-stepped registers of loop 4 are gcc's strength reduction of the one record pointer, not a second C stream. A byte cursor beside the
+ * record pointer matched, but it is a register-steering device (review of m7-lane6big16). Earlier best: 23 lines with a parked 3 and a reused counter.
+ * equiv: src/pc/functest/Actor_seek_target.c */
+#ifdef NON_MATCHING
 s32 Actor_seek_target(u8 *arg) {
     SeekRec *rec = (SeekRec *)arg;
     u16 pos[3];
@@ -3098,7 +3101,6 @@ s32 Actor_seek_target(u8 *arg) {
     s32 i;
     u16 held; /* u16 like the field: u32 or s32 is 2 differing lines */
     u32 flags;
-    u8 *flags_at;
 
     found = NULL;
     if (func_8003A13C() != 0 || (rec->b174 & 0xC0) != 0 || rec->b177 != 0) {
@@ -3142,10 +3144,9 @@ s32 Actor_seek_target(u8 *arg) {
                 }
             }
         }
-        flags_at = D_800BF118;
-        obj = (PoolHead *)flags_at;
-        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x50), flags_at += 0x50) {
-            flags = *flags_at;
+        obj = (PoolHead *)D_800BF118;
+        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x50)) {
+            flags = obj->flag;
             if ((flags & 3) == 3 && obj->owner != 0) {
                 if (flags & 4) {
                     pos[0] = obj->pos_b[0];
@@ -3172,6 +3173,9 @@ s32 Actor_seek_target(u8 *arg) {
     rec->target = 0;
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_seek_target);
+#endif
 
 #ifdef NON_MATCHING
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
