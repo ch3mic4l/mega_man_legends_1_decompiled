@@ -322,8 +322,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020A4C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: the original never writes the stack vector's vy, which Map_cell_cull reads (lwc2), so its form reads an unset local; 120 differing
- * lines, 1712 vs 1700 bytes, score 2,151 (m7-lane6big2; 136, 1720 B, 3,836 before), docs/hard-m7-lane6.md. */
+ * Not MATCHING: 120 differing lines, 1712 vs 1700 bytes, score 2,151 (m7-lane6big2; 136, 1720 B, 3,836 before), docs/hard-m7-lane6.md. The
+ * original never writes the stack vector's vy, but that is not an unset-local read: Map_cell_cull sets vy from the tile before its lwc2 (so the
+ * `pos.vy = 0` below can go; m7-lane6big16 matched the sibling func_80021258 that way). */
 extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
@@ -473,27 +474,27 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
  * unset: Map_cell_cull writes it from the tile before it reads it).
  * MATCHING (m7-lane6big16): the vy store dropped and the tile indexed column first, then row. */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
-    s32 d3, d4, a, cy, x, y, p5, p6, lo, hi, inwin, ci, ro;
+    s32 step_hi, step_lo, dx, cy, x, y, acc_lo, acc_hi, lo, hi, inwin, cell, row;
     SVECTOR pos;
 
     if ((D_800A3A12[0] - 0x200) & 0x800) {
-        d4 = SP_S16(0x108);
-        d3 = SP_S16(0x10A);
-        a = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x41;
+        step_lo = SP_S16(0x108);
+        step_hi = SP_S16(0x10A);
+        dx = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x41;
     } else {
-        d4 = SP_S16(0x10A);
-        d3 = SP_S16(0x108);
-        a = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x3E;
+        step_lo = SP_S16(0x10A);
+        step_hi = SP_S16(0x108);
+        dx = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x3E;
     }
     cy = (SP_S16(0x2C) + 0x100) / 512;
     pos.pad = 0x190;
     x = x0;
     if (x < x1) {
-        p6 = a * d3;
-        p5 = a * d4;
+        acc_hi = dx * step_hi;
+        acc_lo = dx * step_lo;
         do {
-            lo = cy + p5 / 4096 + 0x3D;
-            hi = cy + p6 / 4096 + 0x42;
+            lo = cy + acc_lo / 4096 + 0x3D;
+            hi = cy + acc_hi / 4096 + 0x42;
             if (lo < y0) {
                 lo = y0;
             } else if (y1 < lo) {
@@ -510,26 +511,26 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
             }
             y = lo;
             pos.vx = ((u32)x << 9) - 0x7F00;
-            ci = x - SP_U8(0x40);
-            ro = (y - SP_U8(0x41)) * SP_U16(0x44);
+            cell = x - SP_U8(0x40);
+            row = (y - SP_U8(0x41)) * SP_U16(0x44);
             if (y < hi) {
                 do {
                     if (inwin == 0 || y < SP_S16(0x102) || !(y < SP_S16(0x106))) {
                         s32 tile;
 
                         pos.vz = ((u32)y << 9) - 0x7F00;
-                        tile = *(PS1_P(s16, SP_U32(0x48)) + ci + ro);
+                        tile = *(PS1_P(s16, SP_U32(0x48)) + cell + row);
                         if (tile != 0) {
                             Map_cell_cull(x, y, tile, &pos);
                         }
                     }
                     y++;
-                    ci += SP_U16(0x44);
+                    cell += SP_U16(0x44);
                 } while (y < hi);
             }
             x++;
-            p6 -= d3;
-            p5 -= d4;
+            acc_hi -= step_hi;
+            acc_lo -= step_lo;
         } while (x < x1);
     }
 }
