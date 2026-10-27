@@ -248,6 +248,7 @@ void func_8012C03C(StgFx *arg0) {
     }
 }
 
+/* Sets f08 of arg0 to 1. */
 void func_8012C1B4(StgFx *arg0) {
     arg0->f08 = 1;
 }
@@ -268,6 +269,10 @@ s32 func_8012C1C0(StgRec *rec, StgBlob4 *rect) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8012B97C", func_8012C1C0);
 #endif
 
+/* Switch on arg0->state. State 0: calls func_800398F8(4, 0x200, 0x400, D_800B51C4) and increments
+ * state. State 1: only when D_800A395F is 0, sets the result to 1 if f1C (compared unsigned) is >=
+ * 0x5A, otherwise resets state to 0. After the switch f1C is always incremented; returns the
+ * result (0 unless set above). */
 s32 func_8012C228(StgRec *arg0) {
     s32 var_s1;
     u8 temp_v1;
@@ -293,6 +298,8 @@ s32 func_8012C228(StgRec *arg0) {
     return var_s1;
 }
 
+/* Walks i from 0x1F down to 0 calling func_800317AC(i); for the first non-NULL result sets its
+ * flag to 1 and kind to 0 and stops. Then (always) calls func_800319F4(arg0). */
 void func_8012C2EC(ObjHdr *arg0) {
     s32 i = 0x1F;
     u8 *p;
