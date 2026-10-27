@@ -31,3 +31,4 @@ the device is what the swarm's version needed to match.
 | `func_8010441C` | st1a/text_80103CB8 | `&= ~2` literals: 7 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
 | `func_80100AE8` | st18/text | `0x4210` literal in the loop store: 4 lines differ | D4 constant `bright = 0x4210` in a local |
 | `func_80125628` | st1a/text_80124060 | `else if (sub == 1 || sub == 2)` one body: 9 lines differ, 532 vs 536 B | identical arms for sub 1 and 2 kept apart to stop range folding |
+| `func_801226E4` | st1a/text_8011C870 | one `if (t < 0x3C)` with an inner `if (t < 0xA)` and a common position tail: 15 lines differ, 824 vs 832 B | the position-update tail written in both arms to keep `t` out of a saved register |
