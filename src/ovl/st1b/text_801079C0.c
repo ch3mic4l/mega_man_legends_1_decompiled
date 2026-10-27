@@ -632,6 +632,7 @@ void func_80109358(StgRec *arg0) {
     s32 temp_v0;
     u32 temp_a0;
     u32 flags;
+    /* u16 kept: widening `pos` to u32/s32 gives 1 differing line (formlint) */
     u16 pos;
 
     temp_v0 = func_80031D5C(*(s16 *)&arg0->f4E0[4] /* PS1-layout */, arg0->f56, *(s16 *)&arg0->f4E0[6] /* PS1-layout */);
