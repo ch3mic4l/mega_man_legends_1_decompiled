@@ -317,7 +317,7 @@ u8 *func_80031518(void);
 u8 *func_80031734(void);
 /* Walks the entry list of the header pointed to by the word at +0x18, until an entry with id == -1.
  * For each entry whose Sce_flag_test(flag) == 0, switch on its cls: 0x20 takes a slot from func_80031418, 0x40 from func_80031498, 0x60 from func_80031518, 0xE0 from func_80031734; when the slot is not NULL it is filled from the entry (the SPAWN_ macros, plus the halfwords at +0x1C, +0x1E, +0x20 for 0xE0).
- * Afterwards D_80116260[0] = -1, D_80116260[1] = 0xFF, the bytes at +0x1C and +0x1D = the header halfword fields h2 and h0, f08 = 1. */
+ * Afterwards the next free pair of D_80116260 (past the pairs written) = -1, 0xFF, the bytes at +0x1C and +0x1D = the header halfword fields h2 and h0, f08 = 1. */
 void func_8010178C(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -471,7 +471,7 @@ void func_80101C64(StgRec *arg0) {
 
 extern VECTOR D_801154A0[];
 
-/* fix.x, fix.z, pos2.x, pos2.z, fix2.x = 0; ang.z += 0x20; pos.z = 0x1000; fix.y = fix.w = 0x1000; RotMatrixY(ang.z, matrix at +0x18); ScaleMatrix(matrix, D_801154A0). */
+/* fix.x, fix.z = 0; the words at pos2.x and pos2.z (halfwords x, y and z, w) = 0; fix2.x = 0; ang.z += 0x20; the word at pos.z = 0x1000 (z = 0x1000, w = 0); fix.y = fix.w = 0x1000; RotMatrixY(ang.z, matrix at +0x18); ScaleMatrix(matrix, D_801154A0). */
 void func_80101DCC(StgRec *h) {
     StgMove *r = (StgMove *)h;
     MATRIX *temp_s0;
@@ -1077,7 +1077,7 @@ void func_80102EE4(StgRec *arg0) {
 void func_8010D9F8(s32, s32, s32, void *);
 void func_80052528(s32 arg0);
 /* If f0D != 0: f0D--, func_80051B68(rec, 5, -1, 0), return.
- * Otherwise 16 calls of func_8010D9F8(0, kind, 1, &p) with p starting at f38 (y - 0x301): four diagonal runs from f38, each stepping x and z by 0x3E (the first two corners -x/-z, then +x/+z, -x/+z, +x/-z; the third and fourth step of a run move only x). Kinds per run: 4,5,6,6 / 6,5,4,6 / 5,6,6,4 / 6,4,5,4.
+ * Otherwise 16 calls of func_8010D9F8(0, kind, 1, &p) with p starting at f38 (y - 0x301): four diagonal runs from f38, each stepping x and z by 0x3E (the first two steps of each run move x and z: -x/-z, then +x/+z, -x/+z, +x/-z for the four runs; the third and fourth step of a run move only x). Kinds per run: 4,5,6,6 / 6,5,4,6 / 5,6,6,4 / 6,4,5,4.
  * Then func_80052528(rec); if f05 != 0 func_8001DA8C(0x60C); f08 = 2; func_8001A050(0x114, &f38). */
 void func_80102F6C(StgRec *arg0) {
     StgPos p;
@@ -2440,7 +2440,7 @@ extern u32 D_80115A8C[];
 
 /* State block b = halfword at +0x328. If f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) != 0: b |= 0x10, else b &= ~0x10. If b has mask 2: func_80107D64(rec). Calls D_80115A8C[f09](rec).
  * If b has mask 1: f09 = f0E when f09 == 1; when f09 == 6 and the halfword at +0x6E < 0x33, f09 = 5; otherwise (including 6 above that) f09 = 9 if b has mask 0x10, else func_80107B60(rec). Then the halfword at +0xA = 0, f03 &= 0xBF, b &= ~1.
- * The halfwords at +0x35C, +0x35E and +0x332 are each decremented when not 0. If b has mask 0x40: the halfword at +0x360 -= 1; when it goes below 0: func_80031618() slot stored in the word at +0x368; a non-NULL slot gets kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then func_80031824(rec), func_80047228(rec, rec + 0x180, the halfword at +0x32E), func_8001A050(0xA1, rec + 0x180). */
+ * The halfwords at +0x35C, +0x35E and +0x332 are each decremented when not 0. If b has mask 0x40: the halfword at +0x360 -= 1; when it goes below 0: func_80031618() slot stored in the word at +0x368; a non-NULL slot gets kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then, NULL or not, func_80031824(rec), func_80047228(rec, rec + 0x180, the halfword at +0x32E), func_8001A050(0xA1, rec + 0x180). */
 void func_801061B4(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* PS1-layout */
     u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
