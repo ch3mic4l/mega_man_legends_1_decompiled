@@ -12,6 +12,7 @@
 void func_80051BAC(u8 *rec);
 extern u32 D_800D9014[];
 
+/* Calls the handler at D_800D9014[f08] with the record, then func_80051BAC(rec). */
 void func_800D8804(StgRec *arg0) {
     PS1_FN(StgFn, D_800D9014[arg0->f08])(arg0);
     func_80051BAC((u8 *)arg0);
@@ -128,6 +129,12 @@ INCLUDE_ASM("asm/us/ovl/shl_02/nonmatchings/text", func_800D8854);
 #endif
 
 void func_800318D8(u8 *arg0);
+/* When func_80037694(r, 0) is nonzero or the halfword f7C is nonzero: func_800318D8(r) if f03 &
+ * 0x40 else func_80031930(r), then func_800D8F08(r, 1) and return. Otherwise saves f1C, f20,
+ * f24, f28 and pos into the words at +0x34, +0x38, +0x3C, +0x40 and the copy at +0x2C; if the
+ * byte f0B (post-decremented) was nonzero, adds f44/f46/f48 << 8 to f1C/f20/f24, stores their
+ * high halfwords into pos and the copies at +0xAC, fAE, fB0, and calls Stg_near_obj_register(r);
+ * if f0B was 0, calls func_800318D8 (f03 & 0x40) or func_80031930 and returns. */
 void func_800D8C4C(StgRec *r) {
     u16 x;
     u16 y;
