@@ -24,6 +24,9 @@ extern u8 D_80103490[];
 extern u8 D_801034AC[];
 extern u8 D_801034C0[];
 extern s8 D_800B5320;
+/* Stores the addresses of D_801033D0, D_80103470, D_8010348C, D_80103490, D_801034AC and
+ * D_801034C0, in that order, in the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and
+ * +0x6C; then D_800B5320 = 0 (byte). */
 void func_8010009C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801033D0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80103470);
@@ -81,6 +84,7 @@ void Stg_entry_setup(void) {
 
 extern s32 D_800989FC;
 
+/* Sets the word D_800989FC to 0. */
 void func_80100270(void) {
     D_800989FC = 0;
 }
@@ -88,12 +92,15 @@ void func_80100270(void) {
 extern s8 D_800C1B62[];
 extern u32 D_801036BC[];
 extern u8 D_800989F8[];
+/* Calls the handler whose address is the word at index (s8)D_800C1B61[0] of the table at address
+ * D_801036BC[(s8)D_800C1B62[0]], with D_800989F8 as the record. */
 void func_80100280(void) {
     PS1_FN(StgFn, PS1_P(u32, D_801036BC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_8001DDE4(s32 arg0);
 
+/* When f04 == 0: func_8001DDE4(0x31) and f04++. */
 void func_801002D4(StgRec *arg0) {
     if (arg0->f04 == 0) {
         func_8001DDE4(0x31);
@@ -103,6 +110,7 @@ void func_801002D4(StgRec *arg0) {
 
 void func_80100320(StgRec *arg0) {}
 
+/* When f04 == 0: func_8001DDE4(0x32) and f04++. */
 void func_80100328(StgRec *arg0) {
     if (arg0->f04 == 0) {
         func_8001DDE4(0x32);
@@ -113,6 +121,9 @@ void func_80100328(StgRec *arg0) {
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern u8 D_800C3570, D_800C3571;
 
+/* Sets the request globals: D_800C356C = -1 (s8), D_800C356E = 0x10 (u8), D_800C356F = arg0 (u8);
+ * the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0; D_800C356D = 0 (s8); the
+ * bytes D_800C3571 and D_800C3570 = 0xFF. */
 void func_80100374(s8 arg0) {
     D_800C356C = -1;
     D_800C356E = 0x10;
@@ -151,6 +162,8 @@ void func_801003D8(StgHdlRec *h) {
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801003D8);
 #endif
 
+/* When f10 == 0: func_80100374(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
+ * f28 gets f09 = 1, state = 1 and f00 |= 2. */
 void func_80100424(StgHdlRec *h) {
     StgRec *temp_v1;
     StgRec *temp_v0;
@@ -166,6 +179,7 @@ void func_80100424(StgHdlRec *h) {
     }
 }
 
+/* When f10 == 8: the record at f28 gets f09 = 2, state = 1 and f00 |= 2. */
 void func_80100498(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_a0;
@@ -178,6 +192,8 @@ void func_80100498(StgHdlRec *h) {
     }
 }
 
+/* When f10 == 0: func_80100374(0); the byte at the address in f28 &= 0xFC; the byte at the address
+ * in f2C &= 0xFD; on the record at f24 the bytes +8, +9 and +0xA = 2, 1 and 2, and byte 0 |= 3. */
 void func_801004D0(StgHdlRec *h) {
     u8 *temp_a1;
     u8 *temp_v1;
@@ -199,6 +215,8 @@ void func_801004D0(StgHdlRec *h) {
 void func_80017C30(u32);
 extern s16 D_80098A72[];
 
+/* When f05 == 0 and D_80098A72[0] == 0: func_80017C30(3), func_80100374(2); the record at f24 gets
+ * f08 = 2, f09 = 1 and byte +0xA = 5; then f05++. */
 void func_80100560(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -220,6 +238,9 @@ extern u8 D_801036FC[];
 extern u8 D_80103738[];
 extern u8 D_801038C8[];
 
+/* func_8001E6C0(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
+ * D_801038C8; then three times func_8001EAE8(rec) with rec starting at D_801036FC and advancing by
+ * 0x14 each time. */
 void func_801005E4(StgHdlRec *h) {
     s32 i;
     u8 *rec;
@@ -236,6 +257,8 @@ void func_801005E4(StgHdlRec *h) {
     } while (i < 3);
 }
 
+/* When f08 != 0xFF: calls the handler whose address is word 1 of the table at the address in fA4,
+ * with the record. */
 void func_80100668(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
@@ -258,6 +281,9 @@ extern s16 D_8010E050;
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
 
+/* Sets the request globals as func_80100374 does, but with D_800C356E = 0xA: D_800C356C = -1,
+ * D_800C356F = arg0, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,
+ * D_800C356D = 0, and the bytes D_800C3571 and D_800C3570 = 0xFF. */
 void func_80100970(s8 arg0) {
     D_800C356C = -1;
     D_800C356E = 0xA;
@@ -271,6 +297,7 @@ void func_80100970(s8 arg0) {
     D_800C3570 = 0xFF;
 }
 
+/* When f10 == 0: the record at f24 gets f09 = 1, state = 0 and f00 |= 3. */
 void func_801009D4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v0;
@@ -283,6 +310,8 @@ void func_801009D4(StgHdlRec *h) {
     }
 }
 
+/* When f10 == 0: func_80100970(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
+ * f28 gets f00 |= 2. */
 void func_80100A08(StgHdlRec *h) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
@@ -302,6 +331,10 @@ INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
 
 s32 Sce_flag_test(u32 n);
 
+/* Only when f05 == 0. If D_800C1B62[0] == 7 and Sce_flag_test(0x21) is nonzero: the byte at the
+ * address in fA4 = 0xFF and return (f05 is not incremented). Otherwise, when D_80098A72[0] == 0:
+ * func_80017C30(3), func_80100970(0); the record at f24 gets f09 = 3, state = 0 and f00 |= 3;
+ * f05++. */
 void func_80100B24(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
@@ -327,6 +360,8 @@ extern u8 D_801038F8[];
 extern u8 D_80103934[];
 extern u8 D_80103AD4[];
 
+/* D_800BC7F0 = the address of D_80103934 and fA4 = the address of D_80103AD4; then three times
+ * func_8001EAE8(p) with p starting at D_801038F8 and advancing by 0x14 each time. */
 void func_80100BDC(StgHdlRec *arg0) {
     s32 i;
     u8 *p;
@@ -342,6 +377,8 @@ void func_80100BDC(StgHdlRec *arg0) {
     } while (i < 3);
 }
 
+/* When f08 != 0xFF: calls the handler whose address is word 1 of the table at the address in fA4,
+ * with the record. */
 void func_80100C44(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
