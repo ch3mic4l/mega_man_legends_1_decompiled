@@ -1801,6 +1801,12 @@ void func_801090AC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_801090AC);
 #endif
 
+/* Switch on state, with fallthrough. 0: sub f4 = 0xF (sub = the block at +0x348), fAC = 0x30,
+ * state = 1, f350 = 0, and falls into 1 in the same call. 1: f4 -= 1; while (s16)f4 >= 0 it
+ * stops; once negative, on the linked object whose address is at +0x38 of the block: f08 = 0,
+ * f64 = arg0->f56, word at +0x9C = 0x20, word at +0xA0 = 0x10; then arg0 f0C = 0, f4 = 8,
+ * state = 2, and falls into 2. 2: f4 -= 1; when (s16)f4 < 0, flags |= 1 (halfword at the start
+ * of the block). */
 void func_80109198(StgRec *arg0) {
     StgTail348 *sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     StgRec *obj;
