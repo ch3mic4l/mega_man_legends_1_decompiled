@@ -450,11 +450,38 @@ void func_80119A78(void) {
 }
 
 void func_80119BD4(StgRec *arg0) {}
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_80119BDC);
+extern u8 D_801226F0[];
+extern u8 D_80122A04[0x18];
 
 u8 * func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 void func_80119A78(void);
+
+void func_80119BDC(StgRec *arg0) {
+    u8 *obj;
+
+    switch (arg0->f10) {
+    case 0:
+        func_80119A14(0);
+        obj = PS1_P(u8, arg0->f24);
+        obj[0] &= 0xFD; /* PS1-layout */
+        obj = PS1_P(u8, arg0->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
+        obj[8] += 1; /* PS1-layout */
+        func_8001EAE8(D_801226F0);
+        func_8002EE90(0x60, 0x80);
+        break;
+    case 1:
+        func_80105530((u16 *)D_80122A04, 4, 1, 0x14, -3, 0);
+        func_80105530((u16 *)(D_80122A04 + 8), 5, 2, 0x14, -4, 0);
+        func_80105530((u16 *)(D_80122A04 + 0x10), 0xA, 3, 0x14, -6, 0);
+        break;
+    case 21:
+    case 31:
+        obj = PS1_P(u8, arg0->f28);
+        obj[8] += 1; /* PS1-layout */
+        break;
+    }
+    func_80119A78();
+}
 extern u8 D_80122704[];
 extern u16 D_80122A1C[];
 
@@ -700,7 +727,42 @@ void func_8011A2FC(StgRec *obj) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A44C);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+void func_8001F1DC(void);
+extern u32 D_800BC7F0;
+extern u8 D_801227D4[];
+extern u32 D_80122A34[];
+
+void func_8011A44C(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        func_8001EC0C();
+        if (func_8001D878() != 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_801227D4);
+            ((StgHdlRec *)arg0)->fA4 = PS1_A(D_80122A34); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 1:
+        if (arg0->f08 != 0xFF) {
+            if (func_8001DE84() != 0 && !(D_80122B98 & 0x80)) {
+                D_80122B98 = 1;
+                arg0->f05 = 0;
+                arg0->f04 = arg0->f04 + 1;
+            }
+            PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0);
+        } else {
+            arg0->f05 = 0;
+            arg0->f04 = arg0->f04 + 1;
+        }
+        func_8001EC0C();
+        break;
+    }
+    func_8001F070();
+}
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001D974(void);

@@ -4,6 +4,8 @@
 #include "memmap.h"
 #include "plwork.h"
 #include "stgreq_ids.h"
+#include "plwork.h"
+#include "psyq/libc.h"
 #include "ovl/stgrect.h"
 
 void func_80102C50(StgRec *);
@@ -237,6 +239,20 @@ void func_80100668(StgHdlRec *arg0) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
     }
 }
+
+void Cd_enqueue_2(s32, s32, s32);
+void Cd_enqueue_4_id(u32 id);
+void func_8001B33C(void);
+s32 func_8001D878(void);
+s32 func_8001DE84(void);
+void func_8001EC0C(void);
+void func_8001F070(void);
+s32 func_80042238(u8 *);
+void func_80042314(u8 *);
+void func_8001DA8C(u32 n);
+extern s8 D_800C1B8B;
+extern u8 D_800C4C48[]; /* main's scene record */
+extern s16 D_8010E050;
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
 

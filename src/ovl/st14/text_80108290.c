@@ -2153,7 +2153,31 @@ void func_8010C830(StgRec *arg0) {
     *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C9CC);
+void func_8010D890(StgPos *);
+
+void func_8010C9CC(StgRec *r) {
+    switch (r->f0B) {
+    case 0:
+        r->f44 = 0;
+        r->f46 = 0;
+        r->f48 = 0;
+        r->fAC = 4;
+        r->f0B = r->f0B + 1;
+        break;
+    case 1:
+        r->f46 = r->f46 + 0x40;
+        func_8002FEA4((u8 *)r, 0, r->f46, 0);
+        if (r->pos.y >= -1) {
+            func_8010D890((StgPos *)r->f180); /* SVECTOR and StgPos are both four halfwords */
+            func_8010D890((StgPos *)&r->f180[1]);
+            func_8010D890((StgPos *)&r->f180[7]);
+            func_8010D890((StgPos *)&r->f180[8]);
+            func_80047148(r, r->f180);
+            func_80031824((u8 *)r);
+        }
+        break;
+    }
+}
 
 void func_8010CAA4(StgRec *r) {
     r->fAC = 0;

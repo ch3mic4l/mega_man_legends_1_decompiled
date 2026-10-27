@@ -1011,6 +1011,16 @@ void func_8012B8FC(StgRec *arg0) {
     arg0->f0E = arg0->f0F + 1;
 }
 
+/* The 0x34-byte entry of the table that starts at D_801379F8. */
+typedef struct {
+    s32 f00;
+    s32 f04[3];
+    s32 f10;
+    u8 f14[0x20];
+} St05Row;
+PS1_LAYOUT(St05Row, 0x34);
+extern St05Row D_801379F8[];
+
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
