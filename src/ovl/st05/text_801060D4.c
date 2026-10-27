@@ -857,6 +857,7 @@ void func_80107570(TitleCtl *h) {
 void func_801075B4(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
+        /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         if (!(func_80107D68() & 0xFF)) {
             func_80105C18(0xF);
             if (func_80048E18(&D_80130984) == 0x100) {
@@ -890,6 +891,7 @@ void func_801076A4(TitleCtl *h) {
 void func_801076E8(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
+        /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         if (!(func_80107D68() & 0xFF)) {
             func_80105C18(0x11);
             if (func_80048E18(&D_80130984) == 0x100) {
@@ -923,6 +925,7 @@ void func_801077D8(TitleCtl *h) {
 void func_8010781C(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
+        /* `& 0xFF` kept: without it 2 differing lines (172 -> 168 B) (formlint) */
         if (!(func_80107D68() & 0xFF)) {
             func_80105C18(0x13);
             if (func_80048E18(&D_80130984) == 0x100) {
