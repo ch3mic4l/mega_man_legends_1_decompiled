@@ -108,7 +108,7 @@ void Title_draw_backdrop(void) {
     AddPrim(&db->ot[6], g);
     p++; /* the packets are 0x28 bytes apart whatever their size */
 
-    SetDrawMode(p, 0, 0, GetTPage(1, 2, 0, 0) & 0xFFFF, 0);
+    SetDrawMode(p, 0, 0, GetTPage(1, 2, 0, 0), 0);
     db = PS1_P(GameDB, D_80098934);
     AddPrim(&db->ot[6], p);
     p++;
