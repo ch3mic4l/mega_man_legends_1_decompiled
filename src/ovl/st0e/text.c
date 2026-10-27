@@ -179,7 +179,7 @@ extern u8 D_8010FFC8[];
 extern u32 D_80110118[];
 extern u32 D_80110128[];
 
-/* State machine on f05; every case but 1 ends by calling func_8001EC0C and func_8001F070 (cases 0 and 1 skip them).
+/* State machine on f05; cases 2, 3 and 4 always end by calling func_8001EC0C and func_8001F070 (case 1 calls them only inside its when, case 0 never).
  * case 0: when func_80042238(player) is non-zero: func_8001D854(0x10), f05++.
  * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of D_8010FF78; fA4 = the address of D_80110118;
  * func_8001EAE8(D_8010FF50) and func_8001EAE8(D_8010FF50 + 0x14); func_8001EC0C(); func_8001F070(); f05++.
@@ -281,7 +281,7 @@ void func_801007A8(StgRec *ctl) {
  * case 0: func_8003187C(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(player); the player's f00 |= 3; f05++.
  * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); func_8001E3F0(0xD); func_8001D974(); func_8001D854(0x20); f00 = 0; func_80017C30(2).
- * Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
+ * Then, whether or not D_80098A72 was 0, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100870(StgRec *arg0) {
     u8 temp_v1;
 
@@ -386,7 +386,7 @@ void func_80100AE8(StgRec *arg0) {
     }
 }
 
-/* Calls D_80110150[f09](arg0); when f0D is 0: func_80032488(arg0); then func_801010D8(arg0, the record at 0x500). */
+/* Calls D_80110150[f09](arg0); when f0D is 0: func_80032488(arg0); then, always, func_801010D8(arg0, the record at 0x500). */
 void func_80100B38(ObjHdr *h) {
     u8 *p = (u8 *)(StgRec *)h + 0x500; /* PS1-layout: the sub-record at 0x500, past the named fields of StgRec */
 
@@ -572,7 +572,7 @@ void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 /* Steps two s16 sequences of the record arg1, one pointed to by fC (index f4, current value f0, previous f2) and one by f10 (index fA, current f6, previous f8).
  * For each: unless the next entry is 0x3FFF, the index is reset to 0 when the next entry is 0x7FFF and increments otherwise; the current value is the entry at the index.
- * When the current value differs from the previous one: func_8002D320(the word at arg0 + 0x88, 0x110010 (first sequence) or 0x130012 (second), func_8002D404(value, 0x2A, 0x33, 6)). The previous value is then set to the current one. */
+ * When the current value differs from the previous one: func_8002D320(the word at arg0 + 0x88, 0x110010 (first sequence) or 0x130012 (second), func_8002D404(value, 0x2A, 0x33, 6)). The previous value is then set to the current one, whether or not they differed. */
 void func_801010D8(void *arg0, void *arg1) {
     StgSelPair *r = arg1;
 

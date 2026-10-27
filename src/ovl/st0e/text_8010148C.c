@@ -459,7 +459,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
  * Otherwise, when the scene flag 0x60C is set: if f09 is 0, func_8002FEA4(arg0, f44, f46, 0), f46 += f4E, func_8004B414(arg0); when func_80048E6C(arg0) minus the s16 at 0x2E is below 0x10: pos.y = that height, f20 = it << 16, f74 = 0, f09 = 1, func_8001A050(0x187, &pos);
  * if f09 is not 0, func_8002FEA4(arg0, f44, f46, 0) and func_8004B414(arg0).
  * Then func_80032488(arg0); f78 = the address of D_801102D4; func_80050C2C(arg0); f78 = the address of D_801102C8; func_80051B68(arg0, 1, 0, 0).
- * When f09 is not 0: f46 += 0xC while func_80048E6C(arg0) differs from the s16 at 0x2E; else, if f46 is non-zero, func_8001A050(0x187, &pos) and f46 = 0.
+ * When f09 is not 0: when func_80048E6C(arg0) differs from the s16 at 0x2E, f46 += 0xC (once per call, not a loop); else, if f46 is non-zero, func_8001A050(0x187, &pos) and f46 = 0.
  * Switch on state, with pl = the player (D_800B51B0):
  * 0: when pl f184 is arg0: pl f184 = 0, state = 2.
  * 1: when func_80042238(pl) is non-zero: pl kind = 3, pl f09 = 0, state++.
@@ -919,7 +919,7 @@ void func_801031F0(StgRec *arg0) {
     }
 }
 
-/* Calls D_8011032C[state](arg0). When f03 is 2: f15E is built from the three bytes at 0x64..0x66 (each masked with 0x1F; the first in bits 0-4, the second 5-9, the third 10-14);
+/* Calls D_8011032C[state](arg0). When f03 is 2: f15E is built from the three bytes at 0x64..0x66 (each masked with 0x1F; the first shifted left by 0, the second by 5, the third by 10);
  * the first two bytes then drop by 4 each, and when the first goes negative both are set to 0 and f15E gets mask 0x8000. When f15E has mask 0x8000 the third byte decrements, stopping at 0. */
 void func_801032AC(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
@@ -949,7 +949,7 @@ void func_801032AC(StgRec *arg0) {
 
 /* When fC4 has any of mask 0xF00: f380 = (f56 + 0x800) & 0xFFF; state = 5; fAC = 0xE when f56 is above f380, else 0xD; func_800322A8(arg0, fAC, 0); func_80103674(arg0); returns.
  * Otherwise func_8002FEA4(arg0, f44, 0, 0), then the byte f385 is a timer: when non-zero it decrements. When it is 0 and fA6 is 1: when f1DA mask 0x01 is clear, the byte at 0x384 is incremented if f0F is 0, and when it is not 1, f385 = 0x78, f0F = 0 and the function returns.
- * Then state = 3; f0D = -0x80; f0E = 0; f0F = 3; the position at 0x378 = pos; f385 = 0xA; the byte at 0x384 = 0; f380 = f56. */
+ * Then, when fA6 is 1 and the function did not return: state = 3; f0D = -0x80; f0E = 0; f0F = 3; the position at 0x378 = pos; f385 = 0xA; the byte at 0x384 = 0; f380 = f56. */
 void func_80103398(StgRec *arg0) {
     s8 timer;
     s32 grp;
@@ -1088,7 +1088,7 @@ void func_80103674(StgRec *r) {
 
 /* Turns f56 toward the vector at D_800B51C4 (func_80031BEC) and moves by f44 (func_8002FEA4). When f03 is 2 and f09 is 0 and the state is 6
  * (the word at +0x08 masked with 0xFFFF00 is 0x60000) it does so only while the counter padCB[0] is below 0xB4, incrementing it; after that
- * it clears the counter and the state, sets f09 to 1 and clears bit 7 of fCA. */
+ * it clears the counter and the state, sets f09 to 1 and clears mask 0x80 of fCA. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103710(StgRec *rec) {
@@ -1201,7 +1201,7 @@ void func_8010397C(StgRec *arg0) {
 /* When func_80031DCC(the position at 0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) is 0 or f1DE is 0:
  * if f03 is 2 and f1DE is 0: f09 = 5, state = 0, fAC = 6, func_800322A8(arg0, 6, 0), fCA |= 0x40; returns.
  * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, func_80103BB4(arg0); returns.
- * Else f1DE decrements; when f80 is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(arg0, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, func_80103CDC(arg0).
+ * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(arg0, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, func_80103CDC(arg0).
  * Otherwise func_80103710(arg0). */
 void func_80103A44(StgRec *arg0) {
     /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
@@ -1326,7 +1326,7 @@ void func_80103F58(StgRec *arg0) {
 }
 
 /* When fA7 is -1: the byte at 0x386 = 0x3C; if f03 is not 2: f09 = 0, state = 6; else f09 = 8, state = 0.
- * When the byte at 0xCA has mask 0x80: the byte at 0xCB = 0 and the byte at 0xCA |= 0x80. The s16 at 0x382 = 0x10; fAC = 1; func_800322A8(arg0, 1, 0). */
+ * When the byte at 0xCA has mask 0x80: the byte at 0xCB = 0 and the byte at 0xCA |= 0x80. Then, whether or not that mask was set (still when fA7 is -1): the s16 at 0x382 = 0x10; fAC = 1; func_800322A8(arg0, 1, 0). */
 void func_80103F90(StgRec *arg0) {
     u8 *grp = (u8 *)arg0 + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)arg0 + 0xC4; /* PS1-layout */
@@ -1355,7 +1355,7 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010402C);
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801040F4);
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1, state = 0.
- * When f03 is 2: f15E is built from the bytes at 0x64, 0x65 and 0x66 (each masked with 0x1F, in bits 0-4, 5-9 and 10-14); the first two drop by 4 each, and when the first goes negative both = 0 and f15E |= 0x8000;
+ * When f03 is 2: f15E is built from the bytes at 0x64, 0x65 and 0x66 (each masked with 0x1F, shifted left by 0, 5 and 10); the first two drop by 4 each, and when the first goes negative both = 0 and f15E |= 0x8000;
  * when f15E has mask 0x8000 the byte at 0x66 decrements, stopping at 0. */
 void func_801041E0(StgRec *r) {
     u8 *c0;
@@ -1395,7 +1395,7 @@ void func_801041E0(StgRec *r) {
 }
 
 /* Calls D_80110378[state](arg0). When f03 is 2: if the byte at 0x66 is 0, f15E = -0x8000 and the bytes at 0x66, 0x65 and 0x64 = 0;
- * otherwise f15E is built from the bytes at 0x64..0x66 (bits 0-4, 5-9, 10-14), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
+ * otherwise f15E is built from the bytes at 0x64..0x66 (shifted left by 0, 5 and 10), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
  * Then func_80032488(arg0); the word at 0xC4 = func_8004B414(arg0); h = func_80048E6C(arg0). When the byte at 0xCA lacks mask 0x40:
  * if h minus the s16 at 0x2E is at least 0x10 and f09 is not 5: f09 = 5, state = 0, fAC = 6, func_800322A8(arg0, 6, 0);
  * otherwise (below 0x10): when f09 is 5 and state is not 2: state = 2, fAC = 7, func_800322A8(arg0, 7, 0), f74 = 0; then pos.y = h and f20 = h << 16. */
@@ -1469,7 +1469,7 @@ void func_801044D0(StgRec *arg0) {
     }
 }
 
-/* func_8002FEA4(arg0, f44, f46, 0); f46 += f4E. When f46 is then at least 0: if f1DC is 2, f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x10)) & 0xFFF; fCA &= 0xBF. */
+/* func_8002FEA4(arg0, f44, f46, 0); f46 += f4E. When f46 is then at least 0: if f1DC is 2, f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, 0x10)) & 0xFFF; then, whatever f1DC is, fCA &= 0xBF. */
 void func_80104518(StgRec *arg0) {
     s16 temp_v0;
 
@@ -1501,7 +1501,7 @@ void func_801045B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104624);
 
-/* A record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f38 = the 8 bytes at f180[0]; func_80047148(arg0, &f180[0]). Then f08 = 2 and f00 &= 0xFD. */
+/* When func_80031618() returns a record, it gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f38 = the 8 bytes at f180[0], and func_80047148(arg0, &f180[0]) is called (inside that test). Then, always, f08 = 2 and f00 &= 0xFD. */
 void func_801048F8(StgRec *arg0) {
     StgFx *temp_v0;
 
@@ -1517,7 +1517,7 @@ void func_801048F8(StgRec *arg0) {
     arg0->f00 &= 0xFD;
 }
 
-/* Calls D_80110384[state](arg0). When the byte f387 is 0: f15E is built from the bytes at 0x64..0x66 (bits 0-4, 5-9, 10-14), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
+/* Calls D_80110384[state](arg0). When the byte f387 is 0: f15E is built from the bytes at 0x64..0x66 (shifted left by 0, 5 and 10), the first two drop by 4 (both = 0 and f15E |= 0x8000 when the first goes negative), and the byte at 0x66 decrements, stopping at 0, while f15E has mask 0x8000.
  * Otherwise f387 decrements and f15E = 0x4210. */
 void func_80104980(StgRec *arg0) {
     u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
@@ -1548,7 +1548,7 @@ void func_80104980(StgRec *arg0) {
     }
 }
 
-/* Bit 0 of the halfword f1DA chooses: set gives fAC = 0xD, func_800322A8(rec, 0xD, 0) and f0E = 0; clear gives fAC = 0xE,
+/* Mask 0x01 of the halfword f1DA chooses: set gives fAC = 0xD, func_800322A8(rec, 0xD, 0) and f0E = 0; clear gives fAC = 0xE,
  * func_800322A8(rec, 0xE, 0) and f0E = 1. Both copy the halfword f56 into f380, then set the state to 1, the byte at +0x387 to 1 and the
  * bytes at +0x64..0x66 to 0x10. */
 #ifdef NON_MATCHING
@@ -1602,7 +1602,7 @@ void func_80104B74(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0x66) = 0x10; /* PS1-layout */
 }
 
-/* When fC4 has any of mask 0xF00 or f80 is above 0x200000: f380 = (f56 + 0x800) & 0xFFF; fAC = 0xE when f380 is below f56, else 0xD; func_800322A8(arg0, fAC, 0); state = 4; the s16 at 0x380 = (f56 + 0x800) & 0xFFF again.
+/* When fC4 has any of mask 0xF00 or f80, compared unsigned, is above 0x200000: f380 = (f56 + 0x800) & 0xFFF; fAC = 0xE when f380 is below f56, else 0xD; func_800322A8(arg0, fAC, 0); state = 4; the s16 at 0x380 = (f56 + 0x800) & 0xFFF again.
  * Otherwise func_8002FEA4(arg0, f44, 0, 0). */
 void func_80104BDC(StgRec *arg0) {
     StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -1908,7 +1908,7 @@ void func_80105580(StgRec *arg0) {
     }
 }
 
-/* When the word at 0x35C is non-zero: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0 and the 8 bytes at f38 = the 8 bytes at pos; func_80047148(arg0, &pos); f08 = 2; f09 = 0; state = 0.
+/* When the word at 0x35C is non-zero: a record from func_80031618() (if any) gets flag = 5, kind = 0x80, f3 = 0 and the 8 bytes at f38 = the 8 bytes at pos; then, record or not, func_80047148(arg0, &pos); f08 = 2; f09 = 0; state = 0.
  * Otherwise func_8002FEA4(arg0, f44, f46, f48) and f46 += f4E. */
 void func_801055F8(StgRec *arg0) {
     StgFx *temp_v0;
@@ -2245,7 +2245,7 @@ void func_80105FF4(ObjHdr *hdr) {
     PS1_FN(StgFn, D_801103FC[obj->f08])(obj);
 }
 
-/* Init: the words at f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(arg0, 0); func_80036478(arg0 + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
+/* Init: the halfwords f54, f58, f48, f46, f44, f50, f4E and f4C = 0; f00 |= 6; func_8002F9C4(arg0, 0); func_80036478(arg0 + 0xD8, 9, -0x60); f78 = the address of D_80110408; f74 = 0;
  * the byte at 0xCC, fE8, fEC, fF8, the word at 0xFC and the halfword at 0x108 = 0; f08 = 1; f09 = 0; state = 0; f0B = 0; then func_80106288(arg0). */
 void func_80106030(StgRec *arg0) {
     arg0->f54 = 0;
@@ -3424,7 +3424,7 @@ void func_80108820(StgRec *arg0) {
     }
 }
 
-/* When f80 is at most 0x22550F and D_80110504 is below 8: if the halfword at fF0 is 0, it becomes D_80110514[rand() & 7], then func_8001A050(0x157, &pos), func_80108A44(arg0), func_80108AE4(arg0) and D_80110504 += 1;
+/* When f80, compared unsigned, is at most 0x22550F and D_80110504 is below 8: if the halfword at fF0 is 0, it becomes D_80110514[rand() & 7], then func_8001A050(0x157, &pos), func_80108A44(arg0), func_80108AE4(arg0) and D_80110504 += 1;
  * otherwise that halfword decrements. */
 void func_80108980(StgRec *arg0) {
     u16 temp_v0;
