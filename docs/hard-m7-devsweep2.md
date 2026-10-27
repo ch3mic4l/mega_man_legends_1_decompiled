@@ -333,7 +333,6 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80104B80 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 263899c23 |
 | func_801089C8 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 263899c23 |
 | func_80108EC0 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a narrow `u16` copy of the z term and a signed `s16` depth kept for the compare | 263899c23 |
-| func_8010B6D0 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a pointer to `f2C` taken before the switch and used only in the tail | 2dec130f2 |
 | func_8010E4D8 | st03 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | ca77521dd |
 | func_80113DB8 | st03 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; plain `arg0[0x8]++` early or first (m7-repromote1): 22 lines differ, 244 vs 236 B (score 850) | 405f9a0f8 |
 | func_8010528C | st04 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | a5bf55e96 |
