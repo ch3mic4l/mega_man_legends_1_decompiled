@@ -1142,7 +1142,8 @@ void func_80013F8C(u8 *obj) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * attempted for a match (a long run of primitive field stores). */
+ * matchable at -G32: the asm reads D_80098934 by an absolute lui/lw before each of its five AddPrims, cc1 keeps the [] extern's address in
+ * a saved register (the -G32 extern gap, docs/hard-m7-lane6.md, func_8005ACA8); 36 lines, all from that register (docs/hard-m7-lane6big16.md). */
 /* Fills in the backdrop of the title scene from the primitive buffer (scratchpad 0x70): three textured quads and a semi-transparent gradient
  * strip, a draw-mode packet and a second gradient strip. The first quad (a 0x100-wide texture shown 0x20..0x11F by 8..0xA8) goes into the
  * big ordering table of the current buffer, the others into slots 7 and 6 of the display buffer's small table; the texture pages are
@@ -1229,18 +1230,19 @@ void func_80013FB8(void) {
     setSemiTrans(g, 1);
     db = PS1_P(GameDB, D_80098934[0]);
     AddPrim(&db->ot[6], g);
-    g = (POLY_G4 *)((u8 *)g + 0x28); /* the packets are 0x28 bytes apart whatever their size */
+    p++; /* the packets are 0x28 bytes apart whatever their size */
 
-    SetDrawMode(g, 0, 0, GetTPage(1, 2, 0, 0) & 0xFFFF, 0);
+    SetDrawMode(p, 0, 0, GetTPage(1, 2, 0, 0) & 0xFFFF, 0);
     db = PS1_P(GameDB, D_80098934[0]);
-    AddPrim(&db->ot[6], g);
-    g = (POLY_G4 *)((u8 *)g + 0x28);
+    AddPrim(&db->ot[6], p);
+    p++;
+    g = (POLY_G4 *)p;
 
     g->y0 = 0xA2;
     g->y1 = 0xA2;
+    setcode(g, 0x38);
     g->y2 = 0xF0;
     g->y3 = 0xF0;
-    setcode(g, 0x38);
     setlen(g, 8);
     g->x0 = 0;
     g->x1 = 0x140;
@@ -1253,9 +1255,9 @@ void func_80013FB8(void) {
     setSemiTrans(g, 0);
     db = PS1_P(GameDB, D_80098934[0]);
     AddPrim(&db->ot[7], g);
-    g = (POLY_G4 *)((u8 *)g + 0x28);
+    p++;
 
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(g);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
     func_800137D4();
 }
 #else
