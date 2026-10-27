@@ -2552,19 +2552,19 @@ void func_80111F2C(StgRec *arg0, StgDrift *arg1_slot) {
     u32 t;
     s32 temp_v1;
 
-    pos[0] = (u16)(pos[0] + ang[0]);
-    pos[1] = (u16)(pos[1] + ang[1]);
-    pos[2] = (u16)(pos[2] + ang[2]);
+    pos[0] = (pos[0] + ang[0]);
+    pos[1] = (pos[1] + ang[1]);
+    pos[2] = (pos[2] + ang[2]);
     t = (u8)arg1->pad1 >> 1;
     temp_v1 = ((t - (t / 6) * 6) & 0xFF) * 2;
     *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C210[temp_v1];
     *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C211[temp_v1];
-    arg1->pad1 = (u8)(arg1->pad1 + 1);
+    arg1->pad1 = (arg1->pad1 + 1);
 }
 
 void func_80111FCC(StgRec *arg0, StgDrift *arg1_slot) {
     StgFx *arg1 = (StgFx *)arg1_slot; /* the table's record viewed as an effect slot */
-    s16 temp_v1_2;
+    s32 temp_v1_2;
     s32 temp_v1;
     u32 t;
     u8 state = arg0->f09;
@@ -2610,7 +2610,7 @@ void func_80111FCC(StgRec *arg0, StgDrift *arg1_slot) {
     temp_v1 = ((t - (t / 6) * 6) & 0xFF) * 2;
     *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C210[temp_v1];
     *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C211[temp_v1];
-    arg1->pad1 = (u8)(arg1->pad1 + 1);
+    arg1->pad1 = (arg1->pad1 + 1);
 }
 
 extern u8 D_8011C21C[];

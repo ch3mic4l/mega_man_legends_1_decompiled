@@ -1431,7 +1431,7 @@ extern u8 D_80107E89[];
 void func_8010652C(StgRec *arg0) {
     s32 sp10[4];
     u8 sp20[8];
-    u8 temp_v0;
+    u32 temp_v0;
     s32 temp_s0;
     s32 temp_s1;
 

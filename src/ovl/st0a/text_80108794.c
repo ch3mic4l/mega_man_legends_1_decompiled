@@ -2511,16 +2511,16 @@ void func_8010E164(StgRec *arg0) {
         arg0->state++;
         if (func_80031DCC((VECTOR *)&((StgMove *)arg0)->fix, (arg0->f56 + 0x400) & 0xFFF, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0) {
             arg0->fAC = 6;
-            arg0->f440 = (u16)((arg0->f440 | 0x40) & 0xFFDF);
+            arg0->f440 = ((arg0->f440 | 0x40) & 0xFFDF);
         } else {
             arg0->fAC = 7;
-            arg0->f440 = (u16)((arg0->f440 | 0x20) & 0xFFBF);
+            arg0->f440 = ((arg0->f440 | 0x20) & 0xFFBF);
         }
         func_8001A050(0xFC, &arg0->pos);
         return;
     case 1:
         if (arg0->fA7 < 0) {
-            arg0->f440 = (u16)((arg0->f440 | 1) & 0xFE9F);
+            arg0->f440 = ((arg0->f440 | 1) & 0xFE9F);
         }
         return;
     }
