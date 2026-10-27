@@ -319,7 +319,6 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8005C8A4 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 167278d7a |
 | func_80063EF0 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 24029eb19 |
 | func_80065AA8 | main | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 24308da5c |
-| func_800D8D14 | shl | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 99ce1dc34 |
 | func_8010038C | st00 | c FUNCTIONAL | kept at r2, the code holds a device: the rectangle fields read into locals (`x`, `y`, `w`, `h`) in an order that interleaves them with the scratchpad stores | f76f639f7 |
 | func_801010C4 | st00 | c FUNCTIONAL | kept at r2, the code holds a device: state 7 stores `D_800C356C` first, an order nothing in the logic explains | ba3cd1321 |
 | func_8010606C | st00 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 627f1f2d1 |
