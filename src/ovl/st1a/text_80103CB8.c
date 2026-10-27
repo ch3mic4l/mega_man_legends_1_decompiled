@@ -140,59 +140,7 @@ void func_80104378(StgRec *arg0) {
     }
 }
 
-void func_8010441C(StgRec *obj) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 y;
-    u8 flags; /* narrow u8: widening it changes 16 lines (formlint) */
-    s32 mask = ~2;
-
-    switch (obj->f06) {
-    case 0:
-        *PS1_P(u8, obj->f28) &= mask; /* the shared int mask makes cc1 keep -3 in a register (and v0,v0,a0) as the original does, not andi 0xFD */
-        *PS1_P(u8, obj->f24) &= mask;
-        PS1_P(StgRec, obj->f24)->f46 = 0;
-        func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
-        D_800B51B8 = 3;
-        D_800B51B9 = 1;
-        D_800B55EA = -0xC1;
-        D_800B55EC = 0x780;
-        D_800B55DC = 0xFF3F0000;
-        D_800B55E0 = 0x07800000;
-        D_800B55F2 = 0x800;
-        D_800B55E8 = 0;
-        D_800B55D8 = 0;
-        D_800B55F0 = 0;
-        D_800B55F4 = 0;
-        D_800B55F8 = 0x81;
-        D_800B5226 = 0;
-        D_800B5224 = 0;
-        pl->f00 |= 3;
-        ((PL_WORK *)D_800B51B0)->fBD |= 0x10;
-        func_80103A14(2);
-        func_801039DC(2);
-        obj->f06 = obj->f06 + 1;
-        break;
-    case 1:
-        flags = ((PL_WORK *)D_800B51B0)->fBD | 0x10; /* read first and stored after the D_800B55EC store, in the original's order; a plain |= stores it before the sh */
-        y = D_800B55EC + 0xA;
-        D_800B55EC = y;
-        ((PL_WORK *)D_800B51B0)->fBD = flags;
-        D_800B55E0 = (u32)y << 0x10;
-        /* obj->f10 is read again in each compare, as in the original: caching it in a local changes 16 lines and shrinks the function from 532 to 524 bytes */
-        if (obj->f10 == 0x10) {
-            D_800B55F8 = 0x82;
-        } else if (obj->f10 == 0x1C) {
-            obj->f06 = obj->f06 + 1;
-        }
-        break;
-    case 2:
-        if (obj->f10 == 0x28) {
-            func_801039DC(5);
-        }
-        break;
-    }
-    func_80103A4C();
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010441C);
 
 void func_80104630(StgRec *arg0) {
     StgMove *temp_s0;
