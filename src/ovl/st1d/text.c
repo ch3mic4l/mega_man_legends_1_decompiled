@@ -748,9 +748,14 @@ typedef struct {
 } StgSpawnCfg;
 PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
+/* Entry step of an st1d stage record (rec) that carries a partner: f0D / f0E hold the ids of up to two objects. With neither id set (both negative) it
+ * starts animation 5 and marks the +0x43A byte (the object func_80101F08 waits on) as none (0xFF). Otherwise it plays animation 0, records the
+ * first positive id (f0E, else f0D) in the byte at +0x5A of the 0x3E0 spawn config, sets 0x8 in the flag byte at +0xE of the object it names
+ * (func_80036294 looks it up) and, when f0E was the positive one, 0x4 in the one f0D names. The state then advances. Which objects
+ * these are was not read. */
 void func_80101DFC(StgRec *rec) {
-    StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout */
-    u8 *o;
+    StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout: the spawn config, f5A is the byte at +0x43A that func_80101F08 reads */
+    u8 *partner; /* the near object an id names */
 
     if (rec->f0D < 0 && (s8)rec->f0E < 0) {
         rec->fAC = 5;
@@ -761,14 +766,14 @@ void func_80101DFC(StgRec *rec) {
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
             cfg->f5A = rec->f0E;
-            o = func_80036294((s8)rec->f0E);
-            o[0xE] |= 8;
-            o = func_80036294(rec->f0D);
-            o[0xE] |= 4;
+            partner = func_80036294((s8)rec->f0E);
+            partner[0xE] |= 8;
+            partner = func_80036294(rec->f0D);
+            partner[0xE] |= 4;
         } else {
             cfg->f5A = rec->f0D;
-            o = func_80036294(rec->f0D);
-            o[0xE] |= 8;
+            partner = func_80036294(rec->f0D);
+            partner[0xE] |= 8;
         }
     }
     rec->state = rec->state + 1;
