@@ -158,6 +158,7 @@ typedef void StgTextFnB(u8 *, s32);
 extern u32 D_8011AF24[];
 extern u32 D_8011AF38[];
 
+/* Calls D_8011AF24[arg0 byte 0](arg0, entry), entry = arg0 + 0x14 + (arg1 & 0xFF) * 0x80 + (arg2 & 0xFF) * 0x10. If arg0 byte 1 has the mask (1 << (arg1 & 0xFF)) set, also calls D_8011AF38[arg0 byte +0xB](entry, word at arg0 + 0x10). */
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2) {
     s32 temp_s0;
     u8 *temp_s2;
@@ -170,6 +171,8 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2) {
     }
 }
 
+/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0x40 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x1F.
+ * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE += 0x10 + 0..7; life 0 sets phase back to 0. */
 void func_80102368(u8 *arg0, u8 *arg1) {
     s32 r;
     s32 t;
@@ -196,6 +199,8 @@ void func_80102368(u8 *arg0, u8 *arg1) {
     }
 }
 
+/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0xC4 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x3F.
+ * Otherwise: step++, life--, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC + 0..7, fE += 0x10 + 0..7; life 0 sets phase back to 0. */
 void func_80102470(u8 *arg0, u8 *arg1) {
     s32 r;
 
@@ -253,6 +258,8 @@ void func_80102598(u8 *arg0, u8 *arg1) {
     }
 }
 
+/* Spark update (arg1 = spark entry, one rand() per call); the same phase 0 as func_80102368 (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
+ * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE unchanged; life 0 sets phase back to 0. */
 void func_801026C0(u8 *arg0, u8 *arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
@@ -279,6 +286,8 @@ void func_801026C0(u8 *arg0, u8 *arg1) {
     }
 }
 
+/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 3), f8 = 7 - 0..1, step = 0, fA, fC, fE = source pos x, y, z, each lowered by 0..3.
+ * Phase 1: step++, life--, fC--; when life reaches 0, phase = 2 if the word at arg0 + 0xC is >= 0x12D, else 0. */
 void func_801027B0(u8 *a, u8 *h) {
     StgRec *arg0 = (StgRec *)a;
     StgSpark *arg1 = (StgSpark *)h;
@@ -337,6 +346,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801028D0);
 
 extern u8 D_8011AF44[];
 
+/* Fills a packet from func_8002D464(): word 1 = arg1 - step * 0x10101, 2 = fA | fC << 16, 3 = id | 0x3D480000, 4 = fE, 5 = (id + 0x1F) | 0x4E0000, 6 = f8, 7 = id | 0x1F00, 8 = 8, 9 = (id + 0x1F) | 0x1F00; id = D_8011AF44[life >> 2]. */
 void func_80102974(u8 *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
@@ -359,6 +369,7 @@ void func_80102974(u8 *h, s32 arg1) {
     packet[6] = w;
 }
 
+/* As func_80102974 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
 void func_80102A44(u8 *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
@@ -387,6 +398,11 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80032304(u8 *, s32, s32);
 extern u8 D_800C4C48[];
 
+/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD, then switches on f08 (scene byte +7 is tested).
+ * 0: f03 = 1, f00 |= 2, func_8002F9C4(rec, rec + 3), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAD = 0xFF, f78 = 0, fAC = 0, f58 = -0x13F, f08++.
+ * 1: scene byte +7 == 1: f08++. 2: f58 += 0x3F; byte == 2: f08++. 3: f58 = 0x1F4; byte == 3: f08++. 4: f58 -= 0xAB; byte == 4: f08++.
+ * 5: f03 = 0, func_8002F9C4(rec, rec + 3), f158/f15C/f15E as in 0, f78 = 0, fAC = 0, fAD = 0xFF, f08++, then falls into 6: f58 -= 0xAB.
+ * Finally if fAC != fAD, func_80032304(rec, fAC, 0), else func_80032538(rec); then func_800334C4(rec). */
 void func_80102B28(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *sc;
