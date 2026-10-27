@@ -617,7 +617,7 @@ void func_800437F8(u8 *rec) {
     *(StgPos *)(rec + 0x2C) = *(StgPos *)(rec + 0x14);
     rec[0x96] = 0xC0;
     rec[0x97] = 0x60;
-    *(s16 *)(rec + 0x98) = D_80097DCC[((PL_WORK *)D_800B51B0)->f4F4.f4FC];
+    *(s16 *)(rec + 0x98) = D_80097DCC[((PL_WORK *)D_800B51B0)->f4F4.f4FC]; /* PS1-layout: halfword 0x98 of the record */
     *(s16 *)(rec + 0x7C) = 0;
     rec[0xB] = 0;
     func_80043DF8(rec, &m);
