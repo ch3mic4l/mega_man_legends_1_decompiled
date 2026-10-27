@@ -673,6 +673,8 @@ def check_tier(root, unit, func, comp):
 class Job:
     """One function to lint: its unit, source text and the variants found."""
 
+    whole_error = None                                # the message of a compile error in the first, whole-set probe
+
     def __init__(self, root, unit, func):
         self.root, self.unit, self.func = root, unit, func
         self.comp = m2ctx.unit_compiler(unit["name"], source=unit["source"])
@@ -783,7 +785,9 @@ def _combine(args):
     alternative to it), the rest are added greedily, each kept only if the whole set so far still compiles and matches; the
     final set was compiled as a whole by its last addition, and it is the only thing claimed. Returns {index: True if it is
     in that set, False if it matches alone only (it changes the code together with the set), "alternative" if it clashes with
-    a variant that came first, or the `error` result of a combined compile or comparison that failed}."""
+    a variant that came first, or the `error` result of a combined compile or comparison that failed}. A compile or
+    comparison error of the first, whole-set probe is kept under the key `None` whatever the greedy pass finds after it: the
+    greedy probes are other sets, and an earlier candidate dropped for changing the code may hide the error from them."""
     root, unit, comp, func, text, work, name, cands, target, elf, original, base_bytes, base_obj = args
     verdict, count = {}, 0
 
@@ -802,7 +806,9 @@ def _combine(args):
     if res["status"] == "match":
         verdict.update({i: True for i, _ in chosen})
         return verdict
-    members = []                                   # (a compile error here is met again, per variant, below)
+    if res["status"] == "error":
+        verdict[None] = res
+    members = []
     for i, edits in chosen:
         res = probe([e for _, e in members] + [edits])
         if res["status"] == "match":
@@ -894,6 +900,9 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
                 job.results = [(v, res) if res["status"] != "match" else
                                (v, {"status": "error", "message": f"the combined compile failed: {type(e).__name__}: {e}"[:200]})
                                for v, res in job.results]
+            whole = verdict.pop(None, None)
+            if whole:                                                  # the whole set did not compile: exit 2 whatever follows
+                job.error, job.whole_error = True, whole["message"]
             for k, ok in verdict.items():
                 if ok is True:
                     continue
@@ -955,6 +964,8 @@ def render(job, all_contexts):
             out.append(f"  NOT GENERATED  {where}  {v.desc}: {res['message']}")
         else:
             out.append(f"  NOT TESTED     {where}  {v.desc}: {res['message']}")
+    if job.whole_error:
+        out.append(f"  NOT TESTED     (all the matching variants together): {job.whole_error}")
     head = (f"formlint: {job.func} ({uname}): {len(job.variants)} variants, {plain} PLAIN MATCHES, "
             f"{needed_nocomment} NEEDED without a comment")
     return [head] + out, plain + needed_nocomment
@@ -962,6 +973,8 @@ def render(job, all_contexts):
 
 def json_job(job, all_contexts):
     out = {"function": job.func, "unit": job.unit["name"], "note": job.note, "variants": []}
+    if job.whole_error:
+        out["whole_set_error"] = job.whole_error
     if job.src:
         for v, res in sorted(job.results, key=lambda r: r[0].pos):
             line = job.src.line_of(v.pos)

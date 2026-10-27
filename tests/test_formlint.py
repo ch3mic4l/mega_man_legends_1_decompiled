@@ -698,7 +698,8 @@ def test_combine_keeps_a_compile_error_as_an_error(monkeypatch):
         return {"status": "error", "message": "compile failed"} if "B" in args[4] else {"status": "match"}
     monkeypatch.setattr(formlint, "_work", fake_work)
     cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")])]
-    assert formlint._combine(_combine_args("0.2", cands)) == {0: True, 1: {"status": "error", "message": "compile failed"}}
+    assert formlint._combine(_combine_args("0.2", cands)) == {None: {"status": "error", "message": "compile failed"}, 0: True,
+                                                              1: {"status": "error", "message": "compile failed"}}
 
 
 def test_combine_keeps_an_error_found_only_in_a_combined_compile(monkeypatch):
@@ -708,7 +709,41 @@ def test_combine_keeps_an_error_found_only_in_a_combined_compile(monkeypatch):
     monkeypatch.setattr(formlint, "_work", fake_work)
     cands = [(0, [(0, 1, "A")]), (1, [(4, 5, "C")]), (2, [(6, 7, "e")])]
     verdict = formlint._combine(_combine_args("0.2.4.6", cands))
-    assert verdict == {0: True, 1: True, 2: {"status": "error", "message": "compile failed"}}
+    assert verdict == {None: {"status": "error", "message": "compile failed"}, 0: True, 1: True,
+                       2: {"status": "error", "message": "compile failed"}}
+
+
+def test_combine_keeps_the_error_of_the_whole_set_whatever_the_greedy_pass_finds(monkeypatch):
+    """Review r4 probe: three disjoint candidates; `A.B.C` fails to compile, `A.B.4` changes the code, the rest match. The
+    greedy pass never compiles `A.B.C` again, so the first error is kept on its own under `None`."""
+    seen = []
+
+    def fake_work(args):
+        seen.append(args[4])
+        text = args[4]
+        if text == "A.B.C":
+            return {"status": "error", "message": "compile failed"}
+        return {"status": "needed" if text == "A.B.4" else "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")])]
+    verdict = formlint._combine(_combine_args("0.2.4", cands))
+    assert seen == ["A.B.C", "A.2.4", "A.B.4", "A.2.C"]
+    assert verdict == {None: {"status": "error", "message": "compile failed"}, 0: True, 1: False, 2: True}
+
+
+@needs_pipeline
+def test_an_error_of_the_whole_set_probe_is_exit_2_even_when_the_greedy_pass_matches(monkeypatch, data_root, capsys):
+    """The reviewer's A/B/C shape through `run_jobs`: the verdict has a whole-set error and only True/False entries."""
+    real = formlint._combine
+
+    def fake_combine(args):
+        verdict = real(args)
+        verdict[None] = {"status": "error", "message": "whole set failed"}
+        return verdict
+    fake_combine.__module__, fake_combine.__qualname__, fake_combine.__name__ = "formlint", "_combine", "_combine"
+    monkeypatch.setattr(formlint, "_combine", fake_combine)
+    rc, out, _ = run(data_root, capsys, "two_plain")
+    assert rc == 2 and "whole set failed" in out and "NOT TESTED" in out, out
 
 
 @needs_pipeline
