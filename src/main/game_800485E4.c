@@ -109,6 +109,7 @@ void func_8001F070(void);
 void func_80048704(u8 *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     Stg_req *req = D_800C3558;
+    /* s16 kept: widening `c` to s32 gives 26 differing lines (formlint) */
     s16 c;
 
     switch (rec[5]) {  /* PS1-layout: the step byte +5 */
@@ -5494,6 +5495,7 @@ s32 Moji_cmd_9B_sce_flag_clear(MojiSlot *slot) {
 s32 Moji_cmd_9C_sce_flag_branch(MojiSlot *slot) {
     u8 sel;
     u32 text;
+    /* (u16) kept: without it 1 differing line (formlint) */
     if (Sce_flag_test((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1))) != 0) {
         sel = PS1_P(u8, slot->w6C)[3];
     } else {
@@ -6867,6 +6869,7 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
     u32 held;
     u32 edge;
 
+    /* `slot->draw` is read 12 times: cached in a local it gives 52 differing lines (756 -> 672 B) (formlint) */
     PS1_P(u8, slot->draw)[5] = 0xED;
     slot->shade = 0;
     if (slot->b71 == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
@@ -6999,7 +7002,9 @@ extern u32 D_8008CE58[]; /* [0]: the text taken when the flag is not set (unsize
  * entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. Returns 1. Runs from the message engine; the draw-side twin is Moji_draw_DA_call_if_flag. The flag number is read from the two bytes twice, as the original does. */
 s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 3;
+    /* `& 0xFFFF` kept: without it 1 differing line (formlint) */
     if (Sce_flag_test(Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF) != 0) {
+        /* `& 0xFFFF` kept: without it 4 differing lines (160 -> 156 B) (formlint) */
         slot->w6C = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->w6C + 1)) & 0xFFFF];
     } else {
         slot->w6C = D_8008CE58[0];
@@ -7011,7 +7016,9 @@ s32 Moji_cmd_DA_call_if_flag(MojiSlot *slot) {
  * bytes name is set (Sce_flag_test) to the entry of the table D_8008BAA4 that the flag number picks, else to the text D_8008CE58. */
 void Moji_draw_DA_call_if_flag(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 3;
+    /* `& 0xFFFF` kept: without it 1 differing line (formlint) */
     if (Sce_flag_test(Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF) != 0) {
+        /* `& 0xFFFF` kept: without it 4 differing lines (156 -> 152 B) (formlint) */
         slot->draw = D_8008BAA4[Moji_read_u16(PS1_P(u8, slot->draw + 1)) & 0xFFFF];
     } else {
         slot->draw = D_8008CE58[0];
