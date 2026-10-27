@@ -845,6 +845,7 @@ void func_8010702C(void) {
     s8 b; /* narrow: an s32 local changes 20 lines and shrinks the function from 228 to 224 bytes */
     s32 v;
 
+    /* q->data0 is read twice, as the original does: caching it in a local changes 8 lines and shrinks the function from 228 to 224 bytes */
     b = *PS1_P(s8, q->f0A + q->data0 + 1);
     if (b != 0x7E) {
         if (b == 0x7F) {
@@ -854,6 +855,7 @@ void func_8010702C(void) {
         }
     }
     q->f09 = q->f08 = *PS1_P(u8, q->data0 + q->f0A);
+    /* q->data1 read twice, as the original does: caching it changes 7 lines and shrinks the function from 228 to 224 bytes */
     b = *PS1_P(s8, q->f0D + q->data1 + 1);
     if (b != 0x7E) {
         if (b == 0x7F) {
