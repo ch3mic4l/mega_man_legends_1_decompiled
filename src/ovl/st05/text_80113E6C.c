@@ -1436,6 +1436,8 @@ extern u32 D_80131814[];
  * codegen: the lookup is an if/else of two calls (one call with `?:`: 32 differing lines, 324 -> 296 B); the record is addressed through `obj` only (a `u8 *` copy of it: 13 lines, 332 B); the two positions
  * are struct copies (word by word: 17 lines, 336 B; halfword by halfword: 12 lines, 336 B); `sub` is a local (folded into each use: 29
  * lines, 304 B). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116A2C(StgRec *obj) {
     u8 *sub = (u8 *)obj + 0x348; /* PS1-layout: the sub-record (flag halfword, word, a position at +0xC) */
 
@@ -1451,7 +1453,7 @@ void func_80116A2C(StgRec *obj) {
     *(u16 *)sub = 0;
     *(u32 *)(sub + 4) = 0;
     *(StgPos32 *)D_80137F58 = *(StgPos32 *)&obj->f1C; /* PS1-layout: the fixed-point position */
-    PS1_ORDER();
+    PS1_ORDER(); /* the original reads pos after those stores (they reach it when the record sits just below D_80137F58) */
     *(StgPos *)(sub + 0xC) = obj->pos; /* PS1-layout */
     func_8002FFC4((s16 *)(sub + 0xC) /* PS1-layout */, D_80137F58, obj->f56, 0x100, 0, 0);
     *(u16 *)(sub + 0xA) = 0;
@@ -1470,6 +1472,9 @@ void func_80116A2C(StgRec *obj) {
     func_800322A8((u8 *)obj, 0, 0);
     func_80116B70(obj);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80116A2C);
+#endif
 
 extern u32 D_80131808[];
 
