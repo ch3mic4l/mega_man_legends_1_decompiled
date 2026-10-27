@@ -1927,7 +1927,7 @@ void func_801046A0(St19Rec344 *h) {
     VECTOR sp18; /* Offset_rotate_y writes all four words */
     StgSt19Sub *sub = (StgSt19Sub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
     StgRec *p;
-    u8 v = *((u8 *)&rec->sub.f6 + 1); /* PS1-layout: the high byte of f6, 0x34F */
+    u8 v = *((u8 *)&arg0->sub.f6 + 1); /* PS1-layout: the high byte of f6, 0x34F */
     s8 row; /* narrow like the original: the table index is scaled by (row << 24) >> 21 */
     s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
     s32 k;
@@ -1940,7 +1940,7 @@ void func_801046A0(St19Rec344 *h) {
     }
     if (sub->f7C == 0) {
         i = 1;
-        func_8001A050(0x1B3, &rec->pos);
+        func_8001A050(0x1B3, &arg0->pos);
         do {
             if (sub->hp[i] > 0) {
                 p = (StgRec *)func_80031518();
@@ -1954,22 +1954,22 @@ void func_801046A0(St19Rec344 *h) {
                     } else {
                         ang = (0xFFF - D_80117A14[row].ang) & 0xFFF;
                     }
-                    p->f64 = (rec->f56 + ang) & 0xFFF;
+                    p->f64 = (arg0->f56 + ang) & 0xFFF;
                     k = 3;
                     if (i == 0) {
                         k = 1;
                     }
                     /* the store order is kept for the match (x, z, y, then the three fixed-point words) */
-                    p->pos.x = rec->f180[k].vx;
-                    p->pos.z = rec->f180[k].vz;
-                    p->pos.y = rec->f180[k].vy;
+                    p->pos.x = arg0->f180[k].vx;
+                    p->pos.z = arg0->f180[k].vz;
+                    p->pos.y = arg0->f180[k].vy;
                     ((StgMove *)p)->fix.x = (u32)(s32)p->pos.x << 16;
                     ((StgMove *)p)->fix.y = (u32)(s32)p->pos.y << 16;
                     ((StgMove *)p)->fix.z = (u32)(s32)p->pos.z << 16;
                     if (i == 0) { /* the call is repeated in both arms: the last argument is negated in one */
-                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
+                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
                     } else {
-                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
+                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
                     }
                     Offset_rotate_y((s32 *)&sp18, p->f64, 0x600, 0, 0);
                     sub->vec = sp18;
