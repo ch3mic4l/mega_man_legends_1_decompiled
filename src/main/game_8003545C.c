@@ -183,5 +183,6 @@ void func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003545C", func_80035724);
 #endif
 
+/* Empty function: does nothing. */
 void func_800358E8(void) {
 }
