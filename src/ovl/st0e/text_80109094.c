@@ -917,8 +917,9 @@ void func_8010ACB0(StgRec *r) {
     func_8010AD48(r);
 }
 
-void func_8010AD48(StgRec *arg0) {
-    PS1_FN(StgFn, D_80110654[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80110654 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_8010AD48(StgRec *obj) {
+    PS1_FN(StgFn, D_80110654[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
@@ -1063,8 +1064,9 @@ void func_8010B21C(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B21C);
 #endif
 
-void func_8010B2FC(StgRec *arg0) {
-    PS1_FN(StgFn, D_80110668[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80110668 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_8010B2FC(StgRec *obj) {
+    PS1_FN(StgFn, D_80110668[obj->f09])(obj);
 }
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's

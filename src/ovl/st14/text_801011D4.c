@@ -1028,8 +1028,9 @@ void func_80102DF0(StgRec *r) {
 
 extern u32 D_80115530[];
 
-void func_80102E88(StgRec *arg0) {
-    PS1_FN(StgFn, D_80115530[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80115530 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_80102E88(StgRec *obj) {
+    PS1_FN(StgFn, D_80115530[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
@@ -1187,9 +1188,10 @@ INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_8010335C);
 
 extern u32 D_80115544[];
 
-void func_8010343C(StgFx *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80115544[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80115544 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_8010343C(StgFx *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80115544[obj->f09])(obj);
 }
 
 s32 func_800302E4(u8 *, u8 *);

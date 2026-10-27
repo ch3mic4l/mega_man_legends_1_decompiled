@@ -310,8 +310,9 @@ void func_80104070(StgRec *arg0) {
 
 extern u32 D_80107AAC[];
 
-void func_801040D8(StgRec *arg0) {
-    PS1_FN(StgFn, D_80107AAC[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80107AAC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_801040D8(StgRec *obj) {
+    PS1_FN(StgFn, D_80107AAC[obj->f09])(obj);
 }
 
 void func_80103F08(StgRec *arg0);

@@ -678,8 +678,9 @@ void func_8010132C(StgRec *rec) {
 
 extern u32 D_80105EEC[];
 
-void func_8010134C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80105EEC[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80105EEC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_8010134C(StgRec *obj) {
+    PS1_FN(StgFn, D_80105EEC[obj->state])(obj);
 }
 
 extern u8 D_80105EFC[][16];
@@ -728,8 +729,9 @@ void func_801014D4(StgRec *arg0) {
 
 extern u32 D_80105F3C[];
 
-void func_801014F0(StgRec *arg0) {
-    PS1_FN(StgFn, D_80105F3C[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80105F3C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_801014F0(StgRec *obj) {
+    PS1_FN(StgFn, D_80105F3C[obj->state])(obj);
 }
 
 s16 func_8010388C(StgRec *, s32);
@@ -906,8 +908,9 @@ void func_80101B98(StgRec *arg0) {
 
 extern u32 D_80105FD8[];
 
-void func_80101BDC(StgRec *arg0) {
-    PS1_FN(StgFn, D_80105FD8[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80105FD8 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_80101BDC(StgRec *obj) {
+    PS1_FN(StgFn, D_80105FD8[obj->state])(obj);
 }
 
 void func_80101C18(StgRec *arg0) {
@@ -1088,8 +1091,9 @@ void func_8010218C(StgRec *arg0) {
 
 extern u32 D_80106034[];
 
-void func_80102218(StgRec *arg0) {
-    PS1_FN(StgFn, D_80106034[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80106034 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_80102218(StgRec *obj) {
+    PS1_FN(StgFn, D_80106034[obj->state])(obj);
 }
 
 void func_80102254(StgRec *arg0) {
@@ -1290,8 +1294,9 @@ void func_801027AC(StgRec *arg0) {
 
 extern u32 D_801060A0[];
 
-void func_801027FC(StgRec *arg0) {
-    PS1_FN(StgFn, D_801060A0[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801060A0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_801027FC(StgRec *obj) {
+    PS1_FN(StgFn, D_801060A0[obj->sub.cnt])(obj);
 }
 
 void func_80063BC8(s32, s32, s32, s32);
@@ -1417,8 +1422,9 @@ void func_80102B20(StgRec *obj) {
 
 extern u32 D_801060B0[];
 
-void func_80102BE4(StgRec *arg0) {
-    PS1_FN(StgFn, D_801060B0[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801060B0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_80102BE4(StgRec *obj) {
+    PS1_FN(StgFn, D_801060B0[obj->sub.cnt])(obj);
 }
 
 /*
@@ -1494,8 +1500,9 @@ void func_80102DE0(StgRec *obj) {
 
 extern u32 D_801060BC[];
 
-void func_80102EA4(StgRec *arg0) {
-    PS1_FN(StgFn, D_801060BC[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801060BC holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_80102EA4(StgRec *obj) {
+    PS1_FN(StgFn, D_801060BC[obj->sub.cnt])(obj);
 }
 
 void func_80102EE0(StgRec *arg0) {
@@ -1554,8 +1561,9 @@ void func_80103084(StgRec *arg0) {
 
 extern u32 D_801060D4[];
 
-void func_801030E8(StgRec *arg0) {
-    PS1_FN(StgFn, D_801060D4[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801060D4 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_801030E8(StgRec *obj) {
+    PS1_FN(StgFn, D_801060D4[obj->sub.cnt])(obj);
 }
 
 extern u8 D_800B51B9;
@@ -1642,8 +1650,9 @@ void func_8010341C(StgRec *arg0) {
 
 extern u32 D_801060E8[];
 
-void func_801034F0(StgRec *arg0) {
-    PS1_FN(StgFn, D_801060E8[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801060E8 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_801034F0(StgRec *obj) {
+    PS1_FN(StgFn, D_801060E8[obj->sub.cnt])(obj);
 }
 
 void func_8010352C(StgRec *arg0) {

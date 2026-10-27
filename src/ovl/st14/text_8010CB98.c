@@ -1047,8 +1047,9 @@ void func_8010F4F4(StgRec *arg0) {
 
 extern u32 D_80115E10[];
 
-void func_8010F5AC(StgRec *arg0) {
-    PS1_FN(StgFn, D_80115E10[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80115E10 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_8010F5AC(StgRec *obj) {
+    PS1_FN(StgFn, D_80115E10[obj->state])(obj);
 }
 
 void func_8010F9AC(StgRec *r);
@@ -2537,8 +2538,9 @@ void func_80112C3C(StgRec *r) {
 
 extern u32 D_80116200[];
 
-void func_80112D70(StgRec *arg0) {
-    PS1_FN(StgFn, D_80116200[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80116200 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_80112D70(StgRec *obj) {
+    PS1_FN(StgFn, D_80116200[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which sets its slot free and clears its first byte. */

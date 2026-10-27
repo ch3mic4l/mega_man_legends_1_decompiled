@@ -689,8 +689,9 @@ void func_801084C0(StgRec *arg0) {
 
 extern u32 D_80113B30[];
 
-void func_80108540(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113B30[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113B30 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_80108540(StgRec *obj) {
+    PS1_FN(StgFn, D_80113B30[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */

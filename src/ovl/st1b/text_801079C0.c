@@ -543,8 +543,9 @@ void func_80109028(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
-void func_80109048(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010E910[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8010E910 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_80109048(StgRec *obj) {
+    PS1_FN(StgFn, D_8010E910[obj->state])(obj);
 }
 
 void func_80109084(StgRec *arg0) {

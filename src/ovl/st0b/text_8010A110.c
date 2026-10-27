@@ -5428,8 +5428,9 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116728);
 
 extern u32 D_8011C178[];
 
-void func_80116A2C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011C178[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011C178 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_80116A2C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011C178[obj->f09])(obj);
 }
 
 /* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which sets its slot free and clears its first byte. */

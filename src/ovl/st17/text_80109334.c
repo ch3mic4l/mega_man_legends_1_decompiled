@@ -781,8 +781,9 @@ void func_8010A9CC(StgRec *arg0) {
 
 extern u32 D_8011BD08[];
 
-void func_8010AB3C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BD08[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011BD08 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_8010AB3C(StgRec *obj) {
+    PS1_FN(StgFn, D_8011BD08[obj->state])(obj);
 }
 
 /* The sub-record at 0x4E0 as func_8010AC6C / func_8010AF08 walk it (PS1-layout: offsets in the comments): a countdown at 0x02, a word-sized field at 0x04, a position pair at 0x1A and the yaw at 0x22. */
@@ -930,8 +931,9 @@ void func_8010B094(StgRec *arg0) {
 
 extern u32 D_8011BD1C[];
 
-void func_8010B0F4(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011BD1C[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011BD1C holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_8010B0F4(StgRec *obj) {
+    PS1_FN(StgFn, D_8011BD1C[obj->state])(obj);
 }
 
 void func_8010B130(StgRec *arg0) {
