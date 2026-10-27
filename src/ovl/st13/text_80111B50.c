@@ -770,7 +770,7 @@ void func_80112B64(StgRec *arg0) {
         hit = func_8004B414((u8 *)arg0);
         arg0->f46 += arg0->f4E;
         if ((hit & 0x1000) || y >= sub->ground) {
-            ground = sub->ground;
+            ground = sub->ground; /* kept as a reread: a cached local changes 9 lines */
             arg0->pos.y = ground;
             arg0->f20 = (u32)ground << 0x10;
             if (arg0->f6E <= 0) {

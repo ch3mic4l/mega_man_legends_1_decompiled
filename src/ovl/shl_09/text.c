@@ -460,7 +460,7 @@ void func_800D9608(s16 *arg0, s32 arg1) {
     sv.vy = 0;
     sv.vz = -0x1000;
     ApplyMatrix(&m, &sv, &v);
-    arg0[0] = (s16) ((s32) (v.vx * arg1) >> 4);
-    arg0[1] = (s16) ((s32) (v.vy * arg1) >> 4);
-    arg0[2] = (s16) ((s32) (v.vz * arg1) >> 4);
+    arg0[0] = (s32) (v.vx * arg1) >> 4;
+    arg0[1] = (s32) (v.vy * arg1) >> 4;
+    arg0[2] = (s32) (v.vz * arg1) >> 4;
 }

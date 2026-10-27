@@ -587,14 +587,19 @@ void func_80128B28(StgRec *h) {
     StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)arg0 + 0x28 /* PS1-layout */);
     StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
     s32 ang;
+    s32 f2E;
+    s32 f18;
+    s16 gy; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
     if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80138CEC, arg0->f01) == 0 && !(arg0->f30 & 0x02000000)) {
-        if (arg0->f2E >= 6) {
+        f2E = arg0->f2E;
+        if (f2E >= 6) {
             arg0->f40 = 0x80;
         } else {
-            arg0->f40 = arg0->f2E * 0x10;
+            arg0->f40 = f2E * 0x10;
         }
-        arg0->f18 = 0x2E000000 | ((u32)t->f18 << 16) | ((u32)t->f18 << 8) | t->f18;
+        f18 = t->f18;
+        arg0->f18 = 0x2E000000 | ((u32)f18 << 16) | ((u32)f18 << 8) | f18;
         t->f19 = t->f19 + 1;
         if (t->f19 >= 7) {
             t->f19 = 0;
@@ -613,13 +618,14 @@ void func_80128B28(StgRec *h) {
         sp.z = arg0->f20;
         PS1_RESIDUE(sp.w);
         sp.y = func_80048EA4((u8 *)&sp, D_80138CEC, 0, arg0->f01);
-        if (sp.y < (s16)arg0->f1E) {
-            arg0->f1E = sp.y;
+        gy = sp.y;
+        if (gy < (s16)arg0->f1E) {
+            arg0->f1E = gy;
         }
         func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f24, 0, 0xA000, arg0->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
         t->f8 = 0;
         t->f6 = t->f6 - 1;
-        if (t->f6 == 0) {
+        if (t->f6 == 0) { /* kept as a reread: a cached local changes 6 lines (628 -> 620 bytes) */
             arg0->f08 = arg0->f08 + 1;
         }
     } else {

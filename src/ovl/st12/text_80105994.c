@@ -667,7 +667,7 @@ void func_80106A34(StgRec *arg0) {
             sub->f25 = 0;
         }
     }
-    if (pl->f71 < 0) {
+    if (pl->f71 < 0) { /* kept as a reread: a cached local changes 11 lines (456 -> 444 bytes) */
         if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, D_801094A0[sub->f26]);
             sub->f25 = 1;
