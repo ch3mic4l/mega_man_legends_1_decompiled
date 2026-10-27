@@ -480,6 +480,7 @@ void func_80117E6C(StgRec *arg0) {
                     u8 *o = func_80031734();
                     if (o != 0) {
                         u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
@@ -668,6 +669,7 @@ void func_80118878(StgRec *door) {
 void func_8011893C(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -687,6 +689,7 @@ void func_8011893C(StgRec *r) {
             func_8001A050(0x106, &r->f38);
         }
     } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
@@ -1040,6 +1043,7 @@ void func_80119404(StgRec *door) {
 void func_801194C8(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -1059,6 +1063,7 @@ void func_801194C8(StgRec *r) {
             func_8001A050(0x106, &r->f38);
         }
     } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
@@ -1321,6 +1326,7 @@ void func_80119DE0(StgRec *door) {
 void func_80119EA4(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -1340,6 +1346,7 @@ void func_80119EA4(StgRec *r) {
             func_8001A050(0x106, &r->f38);
         }
     } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
