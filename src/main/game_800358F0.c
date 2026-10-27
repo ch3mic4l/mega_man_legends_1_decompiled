@@ -18,90 +18,91 @@ extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_8009
 s32 func_80036D40(u8 *blk);
 void func_80036C50(u32 id, u32 addr);
 
-/* Picks the record of the near-object table closest to the actor's position (the SVECTOR at pl +0x14): first runs func_80036D40 on the four
- * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D03 if pl[1] is set, else D_80097D02, shifted by
+/* Picks the record of the near-object table closest to the actor's position (the SVECTOR at actor +0x14): first runs func_80036D40 on the four
+ * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D03 if actor[1] is set, else D_80097D02, shifted by
  * the class) and whose object (the word at +4 of its address, bit 7 clear) and id (< 0x80) are usable. A record whose flags have bits 9 or 10
  * takes its position as the mean of itself and the next record and consumes the next one. Only records within 2000 on every axis and 4,000,000
- * in squared distance count; one whose object word has none of the bits of (pl[1] + 1) set goes to func_80036C50 at once, the others compete
+ * in squared distance count; one whose object word has none of the bits of (actor[1] + 1) set goes to func_80036C50 at once, the others compete
  * for the nearest. Counts down D_80098568; the nearest record (id < 0x80) is then handed to func_80036294 when the countdown is zero (restarting
- * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns the address of func_80036294's object for that id (the original passes it on in v0), else 0. */
-u32 func_800358F0(u8 *pl) {
-    u32 i, n;
-    s32 best;
-    u32 bestd;
+ * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns the address of func_80036294's object for that id (the original passes it on in v0), else 0.
+ * The name stays func_: what the near objects are in the game (doors, pickups, talk targets) and what the mask bytes select is not known. */
+u32 func_800358F0(u8 *actor) {
+    u32 i, count;
+    s32 nearest;
+    u32 nearest_d2;
     u8 mask; /* NEEDED: a byte (as u32 or s32: 36 differing lines, 924 B) */
-    u32 s5;
-    SVECTOR loc, pos;
+    u32 byte1;
+    SVECTOR at, here;
     NearRec *rec;
     u16 *fl;
     u8 *p;
     u32 id;
-    u32 a3, d2;
+    u32 obj_word, dist2;
     s32 dx, dy, dz;
 
     for (i = 0, p = D_8009A300; i < 4; i++, p += 0x14) {
         func_80036D40(p);
     }
-    bestd = 0x3D0900;
-    s5 = pl[1];
-    n = D_800988E0[0];
-    best = -1;
-    if (s5 != 0) {
+    nearest_d2 = 0x3D0900;
+    byte1 = actor[1];
+    count = D_800988E0[0];
+    nearest = -1;
+    if (byte1 != 0) {
         mask = D_80097D03;
     } else {
         mask = D_80097D02;
     }
-    pos = *(SVECTOR *)(pl + 0x14); /* PS1-layout */
-    for (i = 0; i < n; i++) {
+    here = *(SVECTOR *)(actor + 0x14); /* PS1-layout */
+    for (i = 0; i < count; i++) {
         fl = &D_800A2F48[i].flags;
         if (((mask << (*fl >> 13)) & 0x80) == 0) {
             continue;
         }
         id = D_800A2F48[i].link;
-        a3 = PS1_KUSEG_P(u32, id & 0x7FFFFF)[1];
+        obj_word = PS1_KUSEG_P(u32, id & 0x7FFFFF)[1];
         id >>= 24;
-        if ((a3 & 0x80) != 0 || id >= 0x80) {
+        if ((obj_word & 0x80) != 0 || id >= 0x80) {
             continue;
         }
         if ((D_800A2F48[i].flags & 0x600) != 0) {
-            loc.vx = (D_800A2F48[i].x + D_800A2F48[i + 1].x) >> 1;
-            loc.vy = (D_800A2F48[i].y + D_800A2F48[i + 1].y) >> 1;
-            loc.vz = (D_800A2F48[i].z + D_800A2F48[i + 1].z) >> 1;
+            at.vx = (D_800A2F48[i].x + D_800A2F48[i + 1].x) >> 1;
+            at.vy = (D_800A2F48[i].y + D_800A2F48[i + 1].y) >> 1;
+            at.vz = (D_800A2F48[i].z + D_800A2F48[i + 1].z) >> 1;
             i++;
         } else {
             rec = &D_800A2F48[i];
-            loc = *(SVECTOR *)rec;
+            at = *(SVECTOR *)rec;
         }
-        dx = pos.vx - loc.vx;
+        dx = here.vx - at.vx;
         if ((u32)(dx + 0x7D0) > 0xFA0) {
             continue;
         }
-        dy = pos.vy - loc.vy;
+        dy = here.vy - at.vy;
         if ((u32)(dy + 0x7D0) > 0xFA0) {
             continue;
         }
-        dz = pos.vz - loc.vz;
+        dz = here.vz - at.vz;
         if ((u32)(dz + 0x7D0) > 0xFA0) {
             continue;
         }
-        d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > 0x3D0900) {
+        dist2 = dx * dx + dy * dy + dz * dz;
+        if (dist2 > 0x3D0900) {
             continue;
         }
-        if ((a3 & (s5 + 1)) == 0) {
+        if ((obj_word & (byte1 + 1)) == 0) {
             func_80036C50(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
             continue;
         }
-        if (d2 < bestd) {
-            best = i;
-            bestd = d2;
+        if (dist2 < nearest_d2) {
+            nearest = i;
+            nearest_d2 = dist2;
         }
     }
     if (D_80098568 != 0) {
         D_80098568--;
     }
-    if (best >= 0) {
-        id = D_800A2F48[best].link >> 24;
+    if (nearest >= 0) {
+        id = D_800A2F48[nearest].link >> 24;
         if (id >= 0x80) {
             return 0;
         }

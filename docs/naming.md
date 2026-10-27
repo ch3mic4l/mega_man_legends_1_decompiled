@@ -1922,3 +1922,10 @@ the collision probe `func_80049C54` takes them for its cell list, but what they 
 |---|---|---|---|
 | `0x800364B0` | same | func | kept: steps a 0x10-byte record that leaves an actor and chases the player (states 0..2, the move probed twice by func_80049C54, func_8005EBD4 on arrival); what the record stands for is not known |
 | `0x80036D40` | same | func | kept: steps a 0x14-byte near-object record that leaves the player and chases the object (states 0..1), setting bit 0 of a stored word on arrival; what the record and the bit stand for are not known |
+`func_800358F0` became MATCHING (the `&&` / `else if` tail, byte masks). Its locals got the names `actor`, `count`, `nearest`, `nearest_d2`, `byte1`
+(the actor's byte +1, which picks the mask and the object bits), `obj_word`, `dist2`, `at`, `here`; the function keeps `func_`: what the near objects
+are in the game and what the mask bytes select is not known.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x800358F0` | same | func | kept: picks the nearest usable record of the near-object table (D_800A2F48) and hands its id to func_80036294 behind a 0x18-frame countdown; what the objects are is not known |
