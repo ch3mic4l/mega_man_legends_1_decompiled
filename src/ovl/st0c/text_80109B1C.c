@@ -675,7 +675,7 @@ void func_8010B064(StgRec *rec) {
         fx->f22 = 0x40;
         fx->f23 = 0x20;
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        fx->f14 = 0x3D48000E; /* stored after the others: cc1 schedules the f0C load right after it, as the original */
+        fx->f14 = 0x3D48000E; /* stored last, just before the f0C switch, as in the original */
         switch ((s8)fx->f0C) {
         case 0:
             fx->f18 = 0x2E000080;
@@ -692,7 +692,7 @@ void func_8010B064(StgRec *rec) {
         }
         break;
     case 2:
-        /* the stores sit in this order (f14 first, f18 in the middle) so cc1 schedules them as the original does */
+        /* the stores are in the original's order (f14 first, f18 in the middle) */
         fx->f14 = 0x3D48000E;
         fx->f09 = fx->f3;
         fx->f22 = 0x40;
@@ -714,7 +714,7 @@ void func_8010B064(StgRec *rec) {
         fx->f26 = 0;
         tabA = D_801000E4;
         tabB = D_801000E8;
-        fx->f24 = (char)tabA.b[(s8)fx->f0C];
+        fx->f24 = (char)tabA.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
         fx->f0C = tabB.b[(s8)fx->f0C];
         fx->kind |= 0x20;
         return;
