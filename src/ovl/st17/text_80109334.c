@@ -1128,36 +1128,7 @@ u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 extern u8 D_8011BCC8[8];
 extern u8 D_8011BCC9[7]; /* the second byte of each pair of D_8011BCC8 (the same table, read at its element 1 on: the asm names it) */
 
-void func_8010B68C(StgRec *arg0) {
-    StgPos pos;
-    StgSpawnCur *c = (StgSpawnCur *)((u8 *)arg0 + 0x4E0); /* PS1-layout; the view also makes the loop cursor start from a copy of the address, as the original does (without it the cursor is set up with one instruction less, 4 bytes) */
-    u32 *slot;
-    u32 i;
-    u32 j;
-    u32 w;
-
-    func_800322A8((u8 *)arg0, 9, 0);
-    c->f02 = 0x96;
-    arg0->f44 = 0x280;
-    c->f04 = 0;
-    arg0->f46 = 1;
-    func_8001B2F0(0x11);
-    func_8001B2F0(0x13);
-    i = 0;
-    w = -8; /* the constant -8 in a local: with it inline the compiler loads it after the cursor (2 lines off) */
-    slot = (u32 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
-    j = 0;
-    do {
-        pos = *(StgPos *)((u8 *)arg0 + 0x180 + D_8011BCC8[j] * 8); /* PS1-layout */
-        pos.y = pos.y - D_8011BCC9[j];
-        j += 2;
-        /* the original passes five arguments (no flag byte): an unprototyped call keeps its instruction stream; the comma keeps the PC build's non-compatible-call check from seeing a direct cast of a function with narrow parameters */
-        slot[9] = PS1_A(((u8 *(*)())(0, func_80105530))(&pos, 0x80, 1, 0x10, w)); /* PS1-layout: word 9 of the cursor, the effect pointer at 0x504 + 4 * i */
-        slot++;
-    } while (++i < 4); /* the increment inside the test: as a statement the counter is updated at the loop head (8 lines off) */
-    arg0->f09 = 3;
-    arg0->state = 0;
-}
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
 extern u8 D_8011BD48[8];
 extern u8 D_8011BD50[16];
 u8 *func_80031618(void);

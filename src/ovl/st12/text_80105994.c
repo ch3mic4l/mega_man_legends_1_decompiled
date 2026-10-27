@@ -299,69 +299,7 @@ u32 func_8003A13C(void);
 s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 void func_8001DA8C(u32 arg0);
 
-void func_80105DA0(StgRec *arg0) {
-    PL_WORK *pl;
-    s16 k = 0; /* the original keeps a zero halfword in s2 and adds it to f56 / tests it (the angle step of a rotation this overlay never sets); s32 changes 35 lines (472 -> 460 bytes) */
-    u8 n; /* the next state is read before f00 is cleared; u32/s32 changes 4 lines */
-    s32 sel = arg0->f09;
-
-    pl = (PL_WORK *)D_800B51B0;
-
-    switch (sel) {
-    case 0:
-        if ((u8)arg0->fAC != 3) {
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->f0B = 0;
-            arg0->f09 = arg0->f09 + 1;
-        }
-        /* fallthrough */
-    case 1:
-        arg0->f56 = (arg0->f56 + k) & 0xFFF;
-        if (k == 0 && func_8003A13C() == 0) {
-            func_80053A08(0, arg0->f0C);
-            arg0->f09 = arg0->f09 + 1;
-        }
-        break;
-    case 2:
-        if (!(D_80098A58 & 0x08000000)) {
-            /* f0C is read twice, as the original does: caching it in a local changes 56 lines */
-        if (Game_stage[0] == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) {
-                arg0->f09 = 0x14;
-                return;
-            }
-            arg0->f09 = arg0->f09 + 1;
-        }
-        break;
-    case 4:
-        if (func_8003A13C() == 0) {
-            pl->fBD &= 0xBF;
-            pl->f00 |= 2;
-            if ((u8)arg0->fAC != 3) {
-                arg0->f08 = 1;
-                arg0->f09 = 0;
-            }
-        }
-        break;
-    case 20:
-        n = arg0->f09 + 1;
-        arg0->f00 &= 0xFD;
-        arg0->f09 = n;
-        break;
-    case 3:
-    case 21:
-        Camera_move_end_scene_restore();
-        arg0->f09 = arg0->f09 + 1;
-        break;
-    case 22:
-        if (func_8003A13C() == 0) {
-            pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
-            pl->f00 |= 2;
-            func_80031824((u8 *)arg0);
-        }
-        break;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105DA0);
 
 void func_80105F78(StgRec *arg0) {
     arg0->f08 = 1;

@@ -318,17 +318,4 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
 
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-void func_80100E5C(s32 arg0, s32 arg1) {
-    s8 i; /* narrow loop index: widening it to s32 changes 32 lines and shrinks the function from 180 to 176 bytes */
-    s32 off;
-    s32 g; /* a local for the constant: written inline, cc1 reloads 0x02000000 inside the loop (172 bytes, 12 lines differ) */
-
-    i = 0;
-    do {
-        off = (s32)((u32)(s32)i << 0x18) >> 0x15;
-        g = 0x02000000;
-        func_800341BC(PS1_P(u8, arg1) + (off + 0x24), 0x140, 0, 0, PS1_P(StgRec, arg0)->f01, PS1_P(u8, arg1) + (off + 0x3C), g, 0, 0x80);
-        i = i + 1;
-        *(u32 *)(PS1_P(u8, arg1) + off + 0x3C) = 0; /* PS1-layout */
-    } while (i < 3);
-}
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100E5C);
