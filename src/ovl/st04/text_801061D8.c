@@ -1053,8 +1053,8 @@ void func_80107EB0(StgRec *arg0) {
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
     if (*(u16 *)((u8 *)arg0 + 0xBC) & 1) {
         arg0->f09 = 0;
-        *(s16 *)&arg0->state = 0;
-        *(u16 *)((u8 *)arg0 + 0xBC) = (*(u16 *)((u8 *)arg0 + 0xBC) & 0xFFFE);
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        *(u16 *)((u8 *)arg0 + 0xBC) = (*(u16 *)((u8 *)arg0 + 0xBC) & 0xFFFE); /* PS1-layout */
     }
 }
 
