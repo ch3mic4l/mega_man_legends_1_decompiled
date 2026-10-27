@@ -1381,12 +1381,10 @@ extern u16 D_80114740[];
  * D_80114740[f0E], puts the record on the floor at its position (+0x16 from func_80048E6C, with the fixed-point copy at +0x20), keeps the position in +0x36C, sets the
  * word at +0x350 to 0x7FFFFFFF and the handler rows D_80114728 / D_80114734, then starts an animation and the state with it: kind 1 animation 3 state 3, kind 2 animation 2
  * state 7 (and bit 1 of f00 cleared), otherwise animation 1 state 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108AC8(StgRec *obj) {
-    s16 *tail; /* the pointer to +0x348 is taken early: the scheduling of the +0x350 store and the load of f03 depends on it (permuter) */
-    s16 floor_y;
-    u16 shade;
+    s16 *tail;
+    s32 floor_y;
+    u32 shade;
 
     obj->f54 = 0;
     obj->f56 = 0;
@@ -1424,7 +1422,7 @@ void func_80108AC8(StgRec *obj) {
     *(u32 *)((u8 *)obj + 0x354) = 0; /* PS1-layout */
     *(u32 *)((u8 *)obj + 0x358) = 0; /* PS1-layout */
     switch (obj->f03) {
-    case 0: /* the label is only there for the compare tree (slti before the test of 2) */
+    case 0:
     default:
         func_800322A8((u8 *)obj, 1, 0);
         obj->f08 = 1;
@@ -1440,9 +1438,6 @@ void func_80108AC8(StgRec *obj) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108AC8);
-#endif
 
 void func_80108C48(StgRec *arg0) {
     func_80031824((u8 *)arg0);

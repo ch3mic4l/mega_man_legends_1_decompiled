@@ -393,7 +393,6 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80104490 | st0f | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9363e59e6 |
 | func_8010317C | st10 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 2eb474f14 |
 | func_80105CCC | st10 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | bd1bd6ec3 |
-| func_80108AC8 | st10 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a store order nothing in the logic explains | bd1bd6ec3 |
 | func_8010EB64 | st10 | c FUNCTIONAL | kept at r2, the code holds a device: an unused local that only sizes the frame and a store order nothing in the logic explains | 60056427b |
 | func_80102438 | st11 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e181aaad8 |
 | func_801048E4 | st11 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dd1cf2036 |
