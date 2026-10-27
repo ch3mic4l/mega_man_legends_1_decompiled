@@ -509,7 +509,7 @@ void func_801074F0(StgRec *obj) {
     PS1_FN(StgFn, D_801245F0[obj->f04])(obj);
 }
 
-/* At f10 (+0x10) == 0: func_8001DCD0(f06 + 0x243) and func_80053A08(0, 0x49). Once bit 0x08000000 of D_80098A58 is clear:
+/* At f10 (+0x10) == 0: func_8001DCD0(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
  * func_80017C30(9), clears the state byte (+0x0A) and calls func_8001F158(). */
 void func_8010752C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
@@ -566,7 +566,7 @@ void func_8010775C(StgHdlRec *h) {
     }
 }
 
-/* From f10 (+0x10) >= 0xB6 on, once bit 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+/* From f10 (+0x10) >= 0xB6 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
 void func_801077EC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (arg0->f10 >= 0xB6)) {
@@ -576,7 +576,7 @@ void func_801077EC(StgHdlRec *h) {
 
 /* At f10 (+0x10) == 1: if func_80107DB0() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
  * pointer is word f06 of the table at +0x24; otherwise func_80017C30(9), state byte (+0x0A) = 0 and f04 = 4. At any other
- * f10, once bit 0x08000000 of D_80098A58 is clear: func_80017C30(9), state byte = 0 and func_8001F158(). */
+ * f10, once mask 0x08000000 of D_80098A58 is clear: func_80017C30(9), state byte = 0 and func_8001F158(). */
 void func_80107834(StgHdlRec *h) {
     u8 *rec;
 

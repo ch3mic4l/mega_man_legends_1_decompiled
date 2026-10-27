@@ -160,7 +160,7 @@ s32 func_8010CDD8(StgRec *);
 /* Switch on the mode f08 (+0x08), then func_80051B68(record, 1, -1, 0). 0: func_8010C5C4 and next mode. 1: next mode once
  * func_8010CDD8 is non-zero. 2: turns f56 (+0x56) towards Player_work's pos by func_80031BEC(..., f56, f64) and, when
  * the turn is 0 and func_8003A13C() is 0, plays func_80053A08(0, 0x2A), func_800322A8(record, 8, 0), clears f09 and goes to
- * the next mode. 3: once bit 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
+ * the next mode. 3: once mask 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when
  * func_8003A13C() is 0 clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1. */
 void func_8010CAD8(StgRec *arg0, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -206,8 +206,8 @@ void func_8010CAD8(StgRec *arg0, s32 arg1) {
 }
 
 /* Sets the sub-record at +0x348 (StgSubTail): f18 = 0, the halfword at +0x1A = a turn value and the halfword at +0x1C = 0.
- * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if bit 12 of
- * arg1 is set, and negated if bit 13 is set; with neither bit it keeps the halfword at +0x362. */
+ * The turn value is ((rand() * halfword at scratchpad 0x2) & 0xF) - 8, times 4, when arg1 is 0; otherwise 0x10 if mask 0x1000 of
+ * arg1 is set, and negated if mask 0x2000 is set; with neither mask it keeps the halfword at +0x362. */
 void func_8010CC40(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;

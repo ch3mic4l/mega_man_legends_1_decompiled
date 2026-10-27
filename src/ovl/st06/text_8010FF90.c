@@ -603,7 +603,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 
 /* Switch on f0B. 0: when fAC (read unsigned) is not 5: fAC = 5, func_8001A050(0xE9, &pos), return; when fA7 is -1: fAC = 0xA, f0B = 1.
  * 1: copies 8 bytes from +0x180 to +0xC4 and Player_work pos to its fC4, then func_80030418(record, Player_work, {2, 9, 4}, out);
- * when bit 0 of the result is set f56 -= 0x10 and 4 * (signed byte f0D), else when bit 1 is clear f56 += 0x10 and the same term;
+ * when mask 0x01 of the result is set f56 -= 0x10 and 4 * (signed byte f0D), else when mask 0x02 is clear f56 += 0x10 and the same term;
  * f44 = 0x200, f56 &= 0xFFF, func_8002FEA4(record, 0x200, 0, 0). Group at +0x328: counts f08 down, else f08 = (f06 & 0xF) + 0x18 and
  * func_80111C4C(record) when the word at group +0x38 is below 0x400, state is 0 and *D_800C4C48 is 0. When mask 0x100 of the group's
  * f04 is set ORs 1 into it. */

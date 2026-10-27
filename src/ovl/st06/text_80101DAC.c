@@ -76,7 +76,7 @@ void func_80101DAC(StgRec *arg0) {
  * steps 1..3 each wait for Sce_flag_test(0x608) and then clear that flag (func_8001DCD0) and set the record's f09 (+0x09),
  * zero its state halfword (+0x0A..0x0B) and move to the next step (step 1 also calls func_8001DA8C(0x607) and sets f0D = 0,
  * step 2 clears 0x607 and sets f0D = 1, f56 = 0, step 3 sets f09 = 1 and calls func_80053A08(0, 0xB));
- * step 4 waits until bit 0x08000000 of D_80098A58 is clear, calls func_8001DA8C(0x604) and advances. */
+ * step 4 waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001DA8C(0x604) and advances. */
 void func_80101F1C(StgRec *arg0) {
     StgRec *s = PS1_P(StgRec, D_8012BE94);
 

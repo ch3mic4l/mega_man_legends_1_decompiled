@@ -92,9 +92,9 @@ void func_8010263C(StgRec *arg0) {
 
 /* Five-step sequence on arg0->f05 (+0x05). Step 0: func_8003697C(), then sets the Player_work fields kind = 3, f09 = 1, the
  * saved position to (-0x72D, -0x301, 0x9D) with its 16.16 copy, the saved rotation to (0, 0xA08, 0), f448 = 0 and sets
- * bit 0x10 of fBD. Step 1: Cd_enqueue_2(0, 1, 0), func_80031824(f24), func_80042314(Player_work) and, when state (+0x0A)
+ * mask 0x10 of fBD. Step 1: Cd_enqueue_2(0, 1, 0), func_80031824(f24), func_80042314(Player_work) and, when state (+0x0A)
  * is non-zero, D_800A395C = 1 and func_80039820(). Step 2: waits for D_80098788 == 0, calls func_80053A08(0, 0xB).
- * Step 3: waits until bit 0x08000000 of D_80098A58 is clear, calls func_8001A008(9, 0, 0). Step 4: f00 = 0. */
+ * Step 3: waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001A008(9, 0, 0). Step 4: f00 = 0. */
 void func_801026CC(StgRec *arg0) {
     switch (arg0->f05) {
     case 0:
@@ -267,7 +267,7 @@ void func_80102B3C(StgRec *arg0) {
     }
 }
 
-/* When func_8001DE84() is non-zero sets bit 0 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has bit 0 set and bit
+/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). When f08 (+0x08) is 0xFF, or state has mask 0x01 set and bit
  * 0x80 clear: f05 = 0 and f04 steps. Always calls func_8001EC0C() and func_8001F070(). */
 void func_80102C5C(StgRec *arg0) {
     if (func_8001DE84() != 0) {
@@ -298,7 +298,7 @@ extern u8 D_801234AC[];
 
 /* Sets up the next scene step: func_8002EE90(0x1A, 0x80), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_801238CC[f0B] and fA4 =
  * D_801238E0[f0B], clears the word at +0x0C (f0C..f0F), sets the Player_work fields kind = 3, f09 = 1, the saved position
- * to (0x200, -1, 0) with its 16.16 copy, the saved rotation to (0, 0x800, 0), f448 = 0, clears bit 1 of f00 and sets bit
+ * to (0x200, -1, 0) with its 16.16 copy, the saved rotation to (0, 0x800, 0), f448 = 0, clears mask 0x02 of f00 and sets bit
  * 0x10 of fBD. Then func_8001EAE8(D_801234AC), state (+0x0A) = 0x80, func_8001F580(0x60, 0, 1), f05 = 0, f04 steps,
  * func_8001EC0C() and func_8001F070(). */
 void func_80102D54(StgRec *arg0) {
@@ -333,8 +333,8 @@ void func_80102D54(StgRec *arg0) {
     func_8001F070();
 }
 
-/* When func_8001DE84() is non-zero sets bit 0 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
- * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has bit 0 set and bit 0x80 clear, f05 = 0 and
+/* When func_8001DE84() is non-zero sets mask 0x01 of state (+0x0A). If f08 (+0x08) is 0xFF: f05 = 0 and f04 steps. Otherwise
+ * calls the handler at word 1 of the table at fA4 (+0xA4) and, when state has mask 0x01 set and mask 0x80 clear, f05 = 0 and
  * f04 steps. Ends with func_8001EC0C() and func_8001F070(). */
 void func_80102EB8(StgRec *arg0) {
     if (func_8001DE84() != 0) {
@@ -354,7 +354,7 @@ void func_80102EB8(StgRec *arg0) {
     func_8001F070();
 }
 
-/* Cd_enqueue_2(0, 1, 0), func_8003697C(), D_800A395C = 1. With bit 0 of state (+0x0A) set: sets bit 1 of Player_work f00,
+/* Cd_enqueue_2(0, 1, 0), func_8003697C(), D_800A395C = 1. With mask 0x01 of state (+0x0A) set: sets mask 0x02 of Player_work f00,
  * puts the record at f24 (+0x24) at position (0x200, -0x4B0, 0x800) with f56 = 0 and its 16.16 copies, and calls
  * func_80039820(); without it calls func_8003A264(). Then func_80042314(Player_work), clears flag 0x621, calls func_801188E4
  * and func_8003187C on the f24 record and sets arg0->f00 = 0. */
@@ -413,7 +413,7 @@ void func_8010305C(StgRec *arg0) {
     }
 }
 
-/* Clears bit 0x80 of state (+0x0A) when f10 (+0x10) is 2. */
+/* Clears mask 0x80 of state (+0x0A) when f10 (+0x10) is 2. */
 void func_8010313C(StgRec *arg0) {
     if (arg0->f10 == 2) {
         arg0->state = (u8) (arg0->state & 0x7F);
@@ -437,7 +437,7 @@ void func_80103164(StgRec *arg0) {
     }
 }
 
-/* When f10 (+0x10) is 0, sets bit 1 of Player_work f00 and puts the record at f24 (+0x24) at position (0x200, -0x708,
+/* When f10 (+0x10) is 0, sets mask 0x02 of Player_work f00 and puts the record at f24 (+0x24) at position (0x200, -0x708,
  * 0x800) with rot.y = 0 and the 16.16 copies of the position. */
 void func_801031C4(StgRec *arg0) {
     StgMove *c;
