@@ -419,7 +419,7 @@ void func_801115A8(StgRec *, s32);
 s32 func_8011161C(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: func_8011161C(rec, &hit) returns nonzero (low byte) -> return;
  * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) func_801112E0(rec, hit) when hit != 0. 0: func_80110C64, func_800322A8(rec, 1, 0), func_80111450(rec, 0),
- * func_80111430(rec, 1), f08 = 1. 1: func_80111368, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: func_801112E0(rec, 0), f08 = 1, f09 = rand() & 0x3F; func_80111368, f09++.
+ * func_80111430(rec, 1), f08 = 1. 1: func_80111368, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: func_801112E0(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case func_80111368, f09++.
  * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), func_80111368, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), func_80111450(rec, 1),
  * func_80111430(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), func_80111450(rec, 1), func_80111430(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; func_801112E0 when hit != 0 or (f09 & 0x3F) == 0; func_801115A8(rec, hit), f09++, func_80032488.

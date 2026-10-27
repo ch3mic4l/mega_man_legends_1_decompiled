@@ -1046,7 +1046,7 @@ void func_8010B838(StgRec *arg0) {
     arg0->f08++;
 }
 
-/* When D_800B5334 is this record, f08++. Builds a position sp: f38 when f3 is 0, else (the halfwords at 0x1C, 0x1E, 0x20, 0), and, once sp is built, for f3 other than 3 calls func_8010BE64(arg0).
+/* When D_800B5334 is this record, f08++. Builds a position sp: f38 when f3 is 0, else (the halfwords at 0x1C, 0x1E, 0x20, 0) and, in that else branch only (f3 not 0), for f3 other than 3 calls func_8010BE64(arg0) after sp is built (f3 of 0 and 3 do not call it).
  * Then, always, func_800341BC(&sp, 0x28, 0, 0x8000, pad1, the record at 0x48, 0x04000000, 0, 0x80). */
 void func_8010BAE8(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;

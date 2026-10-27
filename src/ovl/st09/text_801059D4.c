@@ -388,7 +388,7 @@ u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-/* State 0: state = 1, fAC = 3, f44 = 0x100, the halfwords at +0x34C = 0xC and +0x350 = 0, sub flags = (flags & 0xFF3D) | 0x200, f56 &= 0xFFF. State 1: count = (u16)f4 - 1 (the counter is read unsigned) is stored back to f4, f46 = (s16)((5 - count) << 6), func_8002FEA4 with f44 and that value; on a non-zero func_8004B414 result func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and sub flags |= 9 in any case. */
+/* State 0: state = 1, fAC = 3, f44 = 0x100, the halfwords at +0x34C = 0xC and +0x350 = 0, sub flags = (flags & 0xFF3D) | 0x200, f56 &= 0xFFF. State 1: count = (u16)f4 - 1 (the counter is read unsigned) is stored back to f4, f46 = (s16)((5 - count) << 6), func_8002FEA4 with f44 and that value; on a non-zero func_8004B414 result func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and sub flags |= 9 whether or not it got one. */
 void func_80106424(StgRec *arg0) {
     StgSub *temp_s1;
     s32 temp_a2;
@@ -426,7 +426,7 @@ void func_80106424(StgRec *arg0) {
     }
 }
 
-/* State 0: state = 1, fAC = 1, countdown 0x3C, f350 = 0, sub flags |= 0x200. State 1: func_8005D4C0, sound 0xBD when fA6 is 1, f56 turned toward the player with func_80031BEC (step 0x20), func_8002FEA4 with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C; when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. The countdown running out (or sub f14 mask 0x2000000) leads to state 2: fAC = 4, countdown 0xA; state 2 counts down; when the countdown is negative func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180), sub flags |= 9 in any case, and the frame ends; otherwise sound 0xBE (fA6 is 1), func_8002FEA4 with 0/0x200 and func_8004B414 run each frame. */
+/* State 0: state = 1, fAC = 1, countdown 0x3C, f350 = 0, sub flags |= 0x200. State 1: func_8005D4C0, sound 0xBD when fA6 is 1, f56 turned toward the player with func_80031BEC (step 0x20), func_8002FEA4 with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C; when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. The countdown running out (or sub f14 mask 0x2000000) leads to state 2: fAC = 4, countdown 0xA; state 2 counts down; when the countdown is negative func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180), sub flags |= 9 whether or not it got one, and the frame ends; otherwise sound 0xBE (fA6 is 1), func_8002FEA4 with 0/0x200 and func_8004B414 run each frame. */
 void func_80106550(StgRec *arg0) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)arg0 + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
@@ -646,7 +646,7 @@ s32 func_80106C44(StgRec *arg0) {
 s32 func_80031198(SVECTOR *, SVECTOR *);
 extern StgPos D_8010014C;
 extern u32 D_80098844;
-/* Damage handler; returns 1. Does nothing unless the word at +0x35C & PSX_TAG_ADDR_MASK (call it a) is nonzero. With sub flags mask 0x400 clear and that word's mask 0x38000000 set: fB2 = f6E, f6E -= a; when f6E <= 0, sub flags = (flags & 0xFFFD) | 8 and a = byte +9 of the per-kind record D_80098844[f02]. With flags mask 8 set: f352 += a; if flags mask 0x200 is clear, the word's mask 0x20000000 is clear and (s16)f352 < that byte, sound 0xA0, and f09 = 3 with state and f0B = 0 unless f09 is 3 already; otherwise sound 0xA2, f56 is turned with func_80031198 against the point at sub +0x1C (from pos when the halfword at sub +0x22 has mask 1, else from a local copy of D_8010014C), f09 = 4, state and f0B = 0, the halfword at sub +0xA = 0. With flags mask 8 clear only the sound is played (0xA0 under the same conditions on f352, else 0xA2). Then f15E = 0x7FFF, f108 = 6. In the other case sound 0xA3. */
+/* Damage handler; returns 1. Does nothing unless the word at +0x35C & PSX_TAG_ADDR_MASK (call it a) is nonzero. With sub flags mask 0x400 clear and that word's mask 0x38000000 set: fB2 = f6E, f6E -= a; when f6E <= 0, sub flags = (flags & 0xFFFD) | 8 and a = byte +9 of the per-kind record D_80098844[f02]. With flags mask 8 set: f352 += a; if flags mask 0x200 is clear, the word's mask 0x20000000 is clear and (s16)f352 < that byte, sound 0xA0, and f09 = 3 with state and f0B = 0 unless f09 is 3 already; otherwise sound 0xA2, f56 is turned with func_80031198 against the point at sub +0x1C (from pos when the halfword at sub +0x22 has mask 1, else from a local copy of D_8010014C), f09 = 4, state and f0B = 0, the halfword at sub +0xA = 0. With flags mask 8 clear only the sound is played (0xA0 under the same conditions on f352, else 0xA2). Then f15E = 0x7FFF, f108 = 6. When a is nonzero but the 0x400 / 0x38000000 test fails, only sound 0xA3 is played. */
 s32 func_80106D1C(StgRec *arg0) {
     StgPos sp10 = D_8010014C;
     u32 w = *(u32 *)((u8 *)arg0 + 0x35C) /* PS1-layout */;
@@ -946,7 +946,7 @@ void func_80107828(StgRec *arg0) {
     arg0->f20 = (u32) temp_v0 << 0x10;
 }
 
-/* f330 = 0. State 0: the halfword at +0x36E += 0x40 (masked 0xFFF); when (f56 + that) & 0x3FF is 0, state 1 and f32C = 0xF. State 1: sub f04 - 1; when negative, two records are requested with func_80031518 (each one it returns gets f00 = 1, f02 = 9, f03 = 1, pos and fix copied from this record, f64 = (f56 + the halfword at +0x36E [+ 0x800 for the second]) & 0xFFF, func_8002FFC4 with f64, 0x600, -0x7C0, 0), and the state returns to 0 in any case. Every call ends with pos.y = func_80048E6C, f20 rebuilt. */
+/* f330 = 0. State 0: the halfword at +0x36E += 0x40 (masked 0xFFF); when (f56 + that) & 0x3FF is 0, state 1 and f32C = 0xF. State 1: sub f04 - 1; when negative, two records are requested with func_80031518 (each one it returns gets f00 = 1, f02 = 9, f03 = 1, pos and fix copied from this record, f64 = (f56 + the halfword at +0x36E [+ 0x800 for the second]) & 0xFFF, func_8002FFC4 with f64, 0x600, -0x7C0, 0), and the state returns to 0 whether or not a record came back. Every call ends with pos.y = func_80048E6C, f20 rebuilt. */
 void func_80107870(StgRec *arg0) {
     StgGrp328 *grp;
     s16 i; /* matching: an s16 loop index (an s32 i changes six listing lines and shrinks the function by 12 bytes); asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */

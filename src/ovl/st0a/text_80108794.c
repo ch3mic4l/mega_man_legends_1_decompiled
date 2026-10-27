@@ -1681,7 +1681,7 @@ PS1_LAYOUT(StgRecC0A0, 0xFC);
  * func_8010E8A0 and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then func_80032304(rec, fAC, 0) if
  * fAD differs from fAC, else func_80032538(rec); scratchpad halfword 0x182 = v->f42; func_8003346C; func_8010ED90(rec, 3) when v->f80 is set and
  * (rec, 8) when v->f84 is set. Mask 1 of v->fF2 plays sound 0xF3 on its first frame and 0xF4 each time fF0 (counted up from 1) reaches 0x1F, i.e. every 0x1E frames, else fF0 = 0; the mask is
- * cleared in any case. f44, f46 and f48 are the position change since pos2, times 16. Unless mask 0x200 of v->f0 is set: func_8002C8CC and func_80051B68 (with f00 mask 2);
+ * cleared in any case. f44, f46 and f48 are the position change since pos2, times 16. Unless mask 0x200 of v->f0 is set (it is tested again after those two calls): func_8002C8CC and func_80051B68 (with f00 mask 2);
  * with f00 mask 1, calls to func_800341BC for v->f0 masks 0x02, 0x800 (six points from the table D_80116260; for the first two, with mask 0x1000 clear: when mask 0x8000 is set it is cleared and an effect record of kind 5 is asked from func_80031618
  * (filled when it gets one), and the point goes to the record v->fE8[i]), 0x20 and 0x40; and, with or without f00 mask 1, when D_80098A58 is not negative, six checks of fB0 / f46 against fF8 / fF4 (a half, a quarter, any change) that set masks
  * of v->fF2 and call func_80053A08(4, n) once each. */
@@ -3064,7 +3064,7 @@ extern StgSlotDef D_801161F8[2];
 /* Damage intake (the group at 0x440 is read as s2): sums the low 24 bits of the 6 words at 0x4D0 + 0x10 * k and ORs their mask 0x38000000. When the sum is not 0 and that
  * mask is set, the halfword at 0x486 loses the sum; at 0 or less, with mask 0x2000 of f440 set it becomes 1, else it becomes 0 with f440 = (f440 | 0x8000) & 0xEFFF,
  * f64 halved, two slots at 0x528 filled from func_80113C4C(rec + 0x1D8, D_801161F8[i]...), f09 = 0xA, the halfword at 0x0A = 0, func_80053A08(4, 7), mask 0xE of the halfword
- * at 0x532 set and mask 0x4000 of f440 set. Whenever the mask is set (also when the halfword at 0x486 stayed above 0), sound 0xA2 plays and the halfword at 0x1DE = 0x7FFF. Without the mask 0x38000000, sound 0xA3. Returns 1. */
+ * at 0x532 set and mask 0x4000 of f440 set. With a nonzero sum and the mask set (also when the halfword at 0x486 stayed above 0), sound 0xA2 plays and the halfword at 0x1DE = 0x7FFF. With a nonzero sum and without the mask 0x38000000, sound 0xA3. A zero sum does nothing. Returns 1. */
 s32 func_8010EF3C(StgRec *arg0) {
     u8 *s2 = (u8 *)arg0 + 0x440; /* PS1-layout: the 6 records of 0x10 bytes from 0x4D0, the counters at 0x486 and the slots at 0x528 */
     s32 mask = 0;

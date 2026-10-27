@@ -463,7 +463,7 @@ void func_80101D10(ObjHdr *h) {
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
-/* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (arg1 byte i + 4) >> 3, func_801022BC(arg1, i, j) for j below n, then that byte is incremented if it is below 0x40. */
+/* With m = (s16)D_800C1B6E, count = 3 if D_800C1B6C <= m / 4, 2 if <= m / 2, 1 if <= m / 4 * 3, else 0. For each i below count: n = (the byte at arg1 + 4 + i) >> 3, func_801022BC(arg1, i, j) for j below n, then that byte is incremented if it is below 0x40. */
 void func_80101D4C(StgRec *arg0, s32 *arg1) {
     s32 m;
     s32 q;

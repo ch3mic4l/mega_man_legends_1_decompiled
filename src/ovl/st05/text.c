@@ -548,11 +548,11 @@ extern s32 D_800BC7D4;
 
 /* Per-frame function of the record, a switch on f04.
    0: waits for func_80042238(D_800B51B0), then func_801019DC and f04 = 1.
-   1: when f08 == 0xFF, f04 = 2 (f05 += 1); otherwise, if func_8001DE84() is nonzero, f04 = 6 (f05 = 0, halfword at f06 = 0); then, either way,
-      runs func_80101BE4, func_8001EC0C, func_8001F070.
+   1: when f08 == 0xFF, f04 = 2 and f05 += 1 and nothing else runs; otherwise, if func_8001DE84() is nonzero, f04 = 6 (f05 = 0, halfword at f06 = 0);
+      then, in either case, runs func_80101BE4, func_8001EC0C, func_8001F070.
    2: waits until Cd_is_busy() is 0.   3: Cd_enqueue_4_id(0x20000000).
    4: waits for func_8001D878(), then func_8003187C on the record at f28, func_80101A70, f04 = 5 and falls into 5.
-   5: like 1 (f08 == 0xFF -> f04 = 6; func_8001DE84() -> f04 = 6, halfword at f06 = 0; the rest runs either way), plus func_80102944 when the byte D_80137DBC is
+   5: like 1 (f08 == 0xFF -> f04 = 6 and nothing else runs; otherwise func_8001DE84() -> f04 = 6, halfword at f06 = 0, and the rest runs either way), plus func_80102944 when the byte D_80137DBC is
       nonzero; D_80137DF8 selects D_800BC7D4: 0 -> 0, 1 -> D_8012EF00[scratchpad halfword at +2, & 3] << 16.
    6: func_80101C24. */
 void func_801017C4(StgRec *arg0) {
@@ -1388,7 +1388,7 @@ void func_8005D7C0(void);
 /* Phase handler of the intro scene (record phase f04, sub-phase f05): 0 steps the player record's phase, 1 resets the scene state and sets mask 0x20 of the player's fBD,
  * 2 runs the script step (func_8010301C) and the move step (func_801032A0) every call and goes on once the scene's f06 is 1, 3 waits for func_8001D878() to be nonzero, then stands the player and the part
  * at their start positions (the player at (-0x200, -1, 0x1900) facing 0x940, the part at (-0x1C0, -1, 0x1978)), 4 calls the function at
- * +4 of the block at +0xA4 with the scene and goes on once its f06 is 1 (at once when f08 is 0xFF). A nonzero func_8001DE84() sets f06 = 1 at entry, which the step functions read. */
+ * +4 of the block at +0xA4 with the scene, only when f08 is not 0xFF, and goes on once its f06 is 1 (when f08 is 0xFF it skips the call and goes on at once). A nonzero func_8001DE84() sets f06 = 1 at entry, which the step functions read. */
 void func_80102BDC(StgRec *scene) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     PL_WORK *pl2; /* a second name for the player record (permuter): it moves the load of f00 above the f448 store */
