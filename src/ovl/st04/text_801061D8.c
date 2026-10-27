@@ -952,8 +952,12 @@ void func_80107990(StgRec *arg0) {
             break;
         }
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (arg0->fA4 == 3 || arg0->fA4 == 0xA) {
-            func_8001A050(0x10C, &arg0->pos);
+        {
+            s32 a4 = arg0->fA4;
+
+            if (a4 == 3 || a4 == 0xA) {
+                func_8001A050(0x10C, &arg0->pos);
+            }
         }
         break;
     case 26:
