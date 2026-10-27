@@ -3029,7 +3029,7 @@ void func_80110018(StgRec *arg0) {
                 break;
             }
         }
-        *(u16 *)&arg0->state = 0;
+        ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
         fl[0] &= 0xFFFE;
     }
     if (((StgTabRec *)fl)->f0A != 0) {
