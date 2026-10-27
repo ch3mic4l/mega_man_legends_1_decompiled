@@ -1098,6 +1098,21 @@ def test_collect_all_is_exit_2_when_cd_into_the_runs_directory_fails(env, capsys
     assert "failed (exit 3)" in err and "no permuter run" not in err
 
 
+def test_collect_all_is_exit_2_when_an_ancestor_of_the_runs_directory_is_not_searchable(env, capsys):
+    if os.geteuid() == 0:
+        pytest.skip("root reads every directory")
+    parent = env.tmp / "locked"
+    (parent / "runs").mkdir(parents=True)
+    parent.chmod(0o000)
+    try:
+        env.runs = parent / "runs"
+        assert collect(env, "--collect-all", "--since", "2000-01-01") == 2
+    finally:
+        parent.chmod(0o755)
+    err = capsys.readouterr().err
+    assert "failed (exit 4)" in err and "Permission denied" in err and "no permuter run" not in err
+
+
 def test_collect_all_with_an_unreadable_run_folder_is_exit_2(env, capsys):
     if os.geteuid() == 0:
         pytest.skip("root reads every directory")

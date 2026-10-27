@@ -758,9 +758,11 @@ class Collector:
         names = {}
         stamp = since.strftime("%Y-%m-%d %H:%M:%S")
         for side, rem, runs in self.sides():
-            # an absent runs directory is a clean empty result (exit 0); a `cd` that fails on an existing one is exit 3; `find` keeps its own status
+            # only a lookup that fails with "No such file or directory" is a clean empty result (exit 0); any other lookup failure (an ancestor not
+            # searchable, an I/O error) prints its message and is exit 4; a `cd` that fails on an existing path is exit 3; `find` keeps its own status
             # (1 on a permission or I/O error, the partial list still printed): nothing is masked
-            cmd = f"[ -d {ff.q(runs)} ] || exit 0; cd {ff.q(runs)} || exit 3; find . -maxdepth 3 -path './pf-*/pkg/job.txt' -newermt {ff.q(stamp)}"
+            cmd = (f"if ! o=$(LC_ALL=C stat -- {ff.q(runs)} 2>&1); then case $o in *'No such file or directory'*) exit 0;; esac; echo \"$o\" >&2; exit 4; fi; "
+                   f"cd {ff.q(runs)} || exit 3; find . -maxdepth 3 -path './pf-*/pkg/job.txt' -newermt {ff.q(stamp)}")
             try:
                 rc, out, err = rem.text(cmd, timeout=120)
             except ff.FarmError as e:
