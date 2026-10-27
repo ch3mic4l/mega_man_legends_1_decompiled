@@ -757,7 +757,7 @@ void func_80105214(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* When f03 has no mask 0xF0 bits: when the byte at 0x332 has mask 0x10, f09 = 1. Otherwise, when that mask is set: f09 = 2; f32E = f0D * 0x3C. */
+/* When f03 has no mask 0xF0 bits: when the byte at 0x332 has mask 0x10, f09 = 1. Otherwise (f03 has mask 0xF0 bits), when that mask is set: f09 = 2; f32E = f0D * 0x3C. */
 void func_80105234(StgRec *arg0) {
     if (!(arg0->f03 & 0xF0)) {
         if (*((u8 *)arg0 + 0x332) & 0x10) { /* PS1-layout */

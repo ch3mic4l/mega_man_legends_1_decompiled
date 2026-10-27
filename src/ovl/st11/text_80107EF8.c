@@ -336,7 +336,7 @@ PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 void func_8002F9C4(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
-/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, matrix); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then, by f03 (0..3), eight constant words at 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 (a different set for each f03). */
+/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, matrix); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then, by f03 (0..3), eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of that entry at f44 (a different set for each f03). */
 void func_801083D0(StgRec *arg0) {
     St05Cube *o = (St05Cube *)arg0;
 
@@ -531,7 +531,7 @@ extern u8 D_8010E210[][4];
 
 /* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the words at 0x18, 0x20, 0x28 = 0x1000 and at 0x1C, 0x24, 0x2C, 0x30, 0x34 = 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
  * Otherwise: idx = the first entry of D_8010E1F0 whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, func_80031A4C(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = D_8010E210[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that D_8010E1F0 entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
- * In both cases: f10 = the address of D_8010E184; the words at 0x48, 0x4C = 0; f08++. */
+ * In both cases (unless it returned above): f10 = the address of D_8010E184; the words at 0x48, 0x4C = 0; f08++. */
 void func_80108A08(StgRec *arg0) {
     VECTOR sc;
     u32 flags;
@@ -592,7 +592,7 @@ void func_80108A08(StgRec *arg0) {
 }
 
 void func_80109034(StgFx *fx);
-/* When D_800B5334 is arg0: f08++. When f3 is 0: sp = f38; otherwise sp = (f1C, f1E, f20, 0) and, when f3 is not 3, func_80109034(arg0). Then func_800341BC(&sp, 0x28, 0, 0x8000, pad1, arg0 + 0x48, 0x04000000, 0, 0x80). */
+/* When D_800B5334 is arg0: f08++. When f3 is 0: sp = f38; otherwise sp = (f1C, f1E, f20, 0) and, when f3 is not 3, func_80109034(arg0). Then, always, func_800341BC(&sp, 0x28, 0, 0x8000, pad1, arg0 + 0x48, 0x04000000, 0, 0x80). */
 void func_80108CB8(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     StgPos sp;
