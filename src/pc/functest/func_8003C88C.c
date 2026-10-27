@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, flag bits and expected bytes derived by hand. */
-/* Equivalence test of the FUNCTIONAL `func_8003C88C` (src/main/game_8003BE40.c): the per-frame step of an actor record (stage rung of
+/* Equivalence test of `func_8003C88C` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the per-frame step of an actor record (stage rung of
  * `build/pc/fncov/default.json`). The asm is read from func_8003C88C.s of the matching build's split. R is the record at a fixed address in `ps1ram`:
  *
  *   - R+0x2C..0x43 = R+0x14..0x2B (8 bytes, then 4 words) and R+0x5C..0x63 = R+0x54..0x5B; then loaded together: R+0xAC, halfword R+0x6E, R+0x74, R+0xBD,

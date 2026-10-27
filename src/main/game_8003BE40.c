@@ -459,8 +459,6 @@ void func_8003C7B0(void *rec) {
     Actor_anim_select(r, 0, 5, 0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003C88C.c. */
 typedef void RecFn(u8 *rec);
 extern u32 D_80089FA4[], D_80089FF8[]; /* per action byte (+9): PS1 code address of the handler run before / after the collision update */
 s32 func_8004AF28(SVECTOR *pos);
@@ -473,7 +471,8 @@ void func_80051BAC(u8 *rec);
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
  * +0x174 bits 6 and 7 select func_80042734 (0x80) or func_800426F8; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
  * D_80089FA4[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
- * (func_80041DDC) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets. */
+ * (func_80041DDC) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets: the position
+ * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
 /* PS1-layout */
 void func_8003C88C(u8 *rec) {
     s32 r;
@@ -481,26 +480,20 @@ void func_8003C88C(u8 *rec) {
     u8 t;
     u32 a;
 
-    memcpy(rec + 0x2C, rec + 0x14, 0x18);
-    memcpy(rec + 0x5C, rec + 0x54, 8);
-    {
-        u16 h6e = *(u16 *)(rec + 0x6E);
-        u8 b74 = rec[0x74];
-        u8 b76 = rec[0x76];
-        u8 bd = rec[0xBD] & 0xF7;
-
-        rec[0xAD] = rec[0xAC];
-        *(u16 *)(rec + 0xB2) = h6e;
-        rec[0x75] = b74;
-        rec[0x77] = b76;
-        rec[0xBD] = bd;
-        res = func_8004AF28((SVECTOR *)(rec + 0x14));
-    }
+    *(SVECTOR *)(rec + 0x2C) = *(SVECTOR *)(rec + 0x14);
+    *(VECTOR *)(rec + 0x34) = *(VECTOR *)(rec + 0x1C);
+    *(SVECTOR *)(rec + 0x5C) = *(SVECTOR *)(rec + 0x54);
+    rec[0xAD] = rec[0xAC];
+    *(u16 *)(rec + 0xB2) = *(u16 *)(rec + 0x6E);
+    rec[0x75] = rec[0x74];
+    rec[0x77] = rec[0x76];
+    rec[0xBD] &= 0xF7;
+    res = func_8004AF28((SVECTOR *)(rec + 0x14));
     if (res != 0) {
         rec[9] = 0xA;
         rec[0xA] = 0;
         rec[0xB] = (u8)res;
-    } else if (rec[9] == 0xA && rec[0xA] == 0) {
+    } else if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0xA00) {
         rec[0xA] = 1;
     }
     if (*(s8 *)(rec + 0x449) == 0) {
@@ -548,9 +541,6 @@ void func_8003C88C(u8 *rec) {
     }
     func_80051BAC(rec);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C88C);
-#endif
 
 
 /* Starts the idle animation of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1, clears the halfwords +0x44 and +0x48, drops the low two bits of
