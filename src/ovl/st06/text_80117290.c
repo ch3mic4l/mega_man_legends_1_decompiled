@@ -828,7 +828,7 @@ void func_80119514(StgRec *arg0) {
                 o->f02 = e->f1;
                 o->f04 = e->f2;
                 o->f03 = e->f3;
-                *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout; stored after f03 and before f0C, the order the scheduler needs for the match */
+                *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout */
                 *(u32 *)((u8 *)o + 0xC) = e->f4; /* PS1-layout */
                 *(u8 *)&o->f0C = *(u8 *)&o->f0C | 0x10;
                 o->pos.x = e->f8; /* e->f8 is read twice: cached in a local it is 49 differing lines, 468 -> 456 B */
