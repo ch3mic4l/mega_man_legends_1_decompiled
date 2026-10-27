@@ -115,9 +115,9 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
 }
 
 /* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and func_80107DB4): same rule, a NULL hook calls the production function */
-FtFlagQuery *ft_hook_func_8001DA58;
+FtFlagQuery *ft_hook_Sce_flag_test;
 FtStore54 *ft_hook_func_80022FD4;
-FtCell *ft_hook_func_80048C60;
+FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_func_8003AC9C;
 FtSpawn *ft_hook_func_8002EA50;
 FtEnv *ft_hook_func_800371A0;
@@ -125,9 +125,9 @@ FtMode *ft_hook_func_8005DC10;
 FtRow *ft_hook_func_8001E4C4;
 FtNone *ft_hook_st05__func_80107DB4;
 
-s32 __real_func_8001DA58(u32 n);
+s32 __real_Sce_flag_test(u32 n);
 void __real_func_80022FD4(u32 *tab);
-s32 __real_func_80048C60(s16 *p);
+s32 __real_Map_cell_tile(s16 *p);
 s32 __real_func_8003AC9C(s32 slot, s32 key);
 void __real_func_8002EA50(u8 *list, s32 place);
 void __real_func_800371A0(u8 *src, u8 *p);
@@ -135,8 +135,8 @@ void __real_func_8005DC10(s32 arg);
 void __real_func_8001E4C4(u8 *a, u8 *b);
 void __real_st05__func_80107DB4(void);
 
-s32 __wrap_func_8001DA58(u32 n) {
-    return ft_hook_func_8001DA58 != NULL ? ft_hook_func_8001DA58(n) : __real_func_8001DA58(n);
+s32 __wrap_Sce_flag_test(u32 n) {
+    return ft_hook_Sce_flag_test != NULL ? ft_hook_Sce_flag_test(n) : __real_Sce_flag_test(n);
 }
 
 void __wrap_func_80022FD4(u32 *tab) {
@@ -147,8 +147,8 @@ void __wrap_func_80022FD4(u32 *tab) {
     }
 }
 
-s32 __wrap_func_80048C60(s16 *p) {
-    return ft_hook_func_80048C60 != NULL ? ft_hook_func_80048C60(p) : __real_func_80048C60(p);
+s32 __wrap_Map_cell_tile(s16 *p) {
+    return ft_hook_Map_cell_tile != NULL ? ft_hook_Map_cell_tile(p) : __real_Map_cell_tile(p);
 }
 
 s32 __wrap_func_8003AC9C(s32 slot, s32 key) {
@@ -459,7 +459,7 @@ FTG_V(FTG_63BA8, func_80063BA8, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
 FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
-FTG_V(FTG_53A30, func_80053A30, (void), (), 0, 0, 0)
+FTG_V(FTG_53A30, Moji_work_stop_all, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
@@ -879,12 +879,12 @@ _Static_assert(FT_SAME_TYPE(__real_func_80030628, func_80030628), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80030628, func_80030628), "__wrap_func_80030628 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80047228, func_80047228), "__real_func_80047228 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80047228, func_80047228), "__wrap_func_80047228 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8001DA58, func_8001DA58), "__real_func_8001DA58 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8001DA58, func_8001DA58), "__wrap_func_8001DA58 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Sce_flag_test, Sce_flag_test), "__real_Sce_flag_test vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Sce_flag_test, Sce_flag_test), "__wrap_Sce_flag_test vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80022FD4, func_80022FD4), "__real_func_80022FD4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80022FD4, func_80022FD4), "__wrap_func_80022FD4 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80048C60, func_80048C60), "__real_func_80048C60 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80048C60, func_80048C60), "__wrap_func_80048C60 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Map_cell_tile, Map_cell_tile), "__real_Map_cell_tile vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Map_cell_tile, Map_cell_tile), "__wrap_Map_cell_tile vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8003AC9C, func_8003AC9C), "__real_func_8003AC9C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8003AC9C, func_8003AC9C), "__wrap_func_8003AC9C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8002EA50, func_8002EA50), "__real_func_8002EA50 vs its declaration");

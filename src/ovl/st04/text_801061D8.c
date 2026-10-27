@@ -19,7 +19,7 @@ void func_80101E68(s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s16 func_80104A74(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -31,7 +31,7 @@ extern u8 D_8010A7A8[];
 extern u8 D_8010A7AC[];
 extern u8 D_8010A808[];
 void func_80100200(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
@@ -252,7 +252,7 @@ void func_801061D8(StgRec *arg0) {
         arg0->f08 = arg0->f08 + 1;
         break;
     case 1:
-        if (func_8001DA58(0x60FU) != 0) {
+        if (Sce_flag_test(0x60FU) != 0) {
             c4 = (StgPos *)((u8 *)arg0 + 0xC4); /* PS1-layout */
             c4->x = -0xCB8;
             c4->y = -1;
@@ -288,7 +288,7 @@ void func_801061D8(StgRec *arg0) {
         }
         break;
     case 23:
-        if (func_8001DA58(0x615U) != 0) {
+        if (Sce_flag_test(0x615U) != 0) {
             func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x4D);
             func_800322A8((u8 *)arg0, 8, 0);
             arg0->f09 = 1;
@@ -878,7 +878,7 @@ void func_80107990(StgRec *arg0) {
     StgPos *c4;
     s32 turn;
 
-    if (func_8001DA58(0x618U) != 0) {
+    if (Sce_flag_test(0x618U) != 0) {
         arg0->f08 = 0x1A;
     }
     switch (arg0->f08) {
@@ -887,7 +887,7 @@ void func_80107990(StgRec *arg0) {
         arg0->f08 = arg0->f08 + 1;
         break;
     case 1:
-        if (func_8001DA58(0x60FU) != 0) {
+        if (Sce_flag_test(0x60FU) != 0) {
             /* the halfword position is stored first, then read back for the 16.16 copy (the original store/reload order) */
             pl->savedPos.x = -0xE10;
             pl->savedPos.y = -1;
@@ -904,7 +904,7 @@ void func_80107990(StgRec *arg0) {
         }
         break;
     case 20:
-        if (func_8001DA58(0x611U) != 0) {
+        if (Sce_flag_test(0x611U) != 0) {
             func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x49);
             func_800322A8((u8 *)arg0, 8, 0);
             arg0->f09 = 1;
@@ -918,7 +918,7 @@ void func_80107990(StgRec *arg0) {
         }
         break;
     case 22:
-        if (func_8001DA58(0x613U) != 0) {
+        if (Sce_flag_test(0x613U) != 0) {
             func_80063BC8((s32)PS1_A(&arg0->pos), 2, 0, 0x4B);
             func_800322A8((u8 *)arg0, 8, 0);
             arg0->f09 = 1;
@@ -932,7 +932,7 @@ void func_80107990(StgRec *arg0) {
         }
         break;
     case 24:
-        if (func_8001DA58(0x20U) != 0) {
+        if (Sce_flag_test(0x20U) != 0) {
             turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4), arg0->f56, arg0->f64); /* PS1-layout */
             arg0->f56 = (arg0->f56 + turn) & 0xFFF;
             if ((s16)turn == 0) {
@@ -945,14 +945,19 @@ void func_80107990(StgRec *arg0) {
         }
         break;
     case 25:
+        /* `arg0->state` is read 2 times: cached in a local it gives 36 differing lines (660 -> 656 B) (formlint) */
         arg0->state = arg0->state - 1;
         if (arg0->state == 0) {
             arg0->f08 = arg0->f08 + 1;
             break;
         }
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (arg0->fA4 == 3 || arg0->fA4 == 0xA) {
-            func_8001A050(0x10C, &arg0->pos);
+        {
+            s32 a4 = arg0->fA4;
+
+            if (a4 == 3 || a4 == 0xA) {
+                func_8001A050(0x10C, &arg0->pos);
+            }
         }
         break;
     case 26:
@@ -1045,15 +1050,15 @@ void func_80107DB0(StgRec *h) {
 extern u32 D_8010CAB8[];
 
 void func_80107EB0(StgRec *arg0) {
-    if (func_8001DA58(4) != 0) {
+    if (Sce_flag_test(4) != 0) {
         arg0->f00 = arg0->f00 | 2;
     }
     PS1_FN(StgFn, D_8010CAB8[arg0->f09])(arg0);
     *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14);
     if (*(u16 *)((u8 *)arg0 + 0xBC) & 1) {
         arg0->f09 = 0;
-        *(s16 *)&arg0->state = 0;
-        *(u16 *)((u8 *)arg0 + 0xBC) = (u16)(*(u16 *)((u8 *)arg0 + 0xBC) & 0xFFFE);
+        ((StgStateHw *)arg0)->state_f0B = 0;
+        *(u16 *)((u8 *)arg0 + 0xBC) = (*(u16 *)((u8 *)arg0 + 0xBC) & 0xFFFE); /* PS1-layout */
     }
 }
 
@@ -1470,12 +1475,12 @@ void func_801089F4(StgRec *arg0) {
     }
 }
 
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void func_80108CAC(StgRec *arg0) {
-    s32 a = func_80048C60((s16 *)&arg0->f38);
-    s32 b = func_80048C60(D_800B51C4);
+    s32 a = Map_cell_tile((s16 *)&arg0->f38);
+    s32 b = Map_cell_tile(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -1523,14 +1528,13 @@ void func_80108D18(StgRec *arg0) {
     }
 }
 
-s32 func_80048C60(s16 *arg0);
 void func_80108E40(StgRec *arg0) {
     s32 temp_s0;
 
-    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    temp_s0 = Map_cell_tile((s16 *)&arg0->f38); /* PS1-layout */
+    if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 

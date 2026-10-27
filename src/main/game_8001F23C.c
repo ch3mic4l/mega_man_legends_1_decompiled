@@ -291,7 +291,7 @@ extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* four consecutive h
 void func_8001F828(void) {
     switch (D_800C1B62[0]) {
     case 0:
-        if (func_8001DA58(0xC) != 0) {
+        if (Sce_flag_test(0xC) != 0) {
             D_800981BC = 0x32;
         } else {
             D_800981BC = 0x31;
@@ -330,7 +330,7 @@ extern s16 D_800981D0, D_800981D2;
 void func_8001F8DC(void) {
     switch (D_800C1B62[0]) {
     case 0:
-        if (func_8001DA58(6) != 0 && func_8001DA58(0x59) == 0) {
+        if (Sce_flag_test(6) != 0 && Sce_flag_test(0x59) == 0) {
             D_800981D0 = 0x3D;
         } else {
             D_800981D0 = 0x3C;
@@ -363,18 +363,18 @@ void func_8001F8DC(void) {
 
 extern s16 D_800981E2;
 void func_8001F9AC(void) {
-    s16 v;
+    s32 v;
 
-    if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+    if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
         v = 0x4F;
-    } else if (func_8001DA58(0x212) != 0 && func_8001DA58(0x213) == 0) {
+    } else if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
         v = 0x4E;
-    } else if (func_8001DA58(0x200) != 0) {
+    } else if (Sce_flag_test(0x200) != 0) {
         v = 0x4C;
     } else {
         switch (D_800C1B62[0]) {
         case 0:
-            if (func_8001DA58(2) != 0 && func_8001DA58(1) == 0) {
+            if (Sce_flag_test(2) != 0 && Sce_flag_test(1) == 0) {
                 v = 0x4B;
             } else {
                 v = 0x4A;
@@ -411,7 +411,7 @@ void func_8001FA94(void) {
     switch (D_800C1B62[0]) {
     case 0:
         D_800981EE = 0x59;
-        if (func_8001DA58(0x630) != 0) {
+        if (Sce_flag_test(0x630) != 0) {
             D_800981F2 = 0x61;
         } else {
             D_800981F2 = 0x5F;
@@ -506,13 +506,13 @@ void func_8001FBC4(void) {
     s32 table_value;
 
     if (D_800C1B62[0] == 5) {
-        if (func_8001DA58(0x1C) != 0) {
+        if (Sce_flag_test(0x1C) != 0) {
             D_8009823A = 0x7A;
             D_8009823E = 0x7C;
             D_80098240 = -1;
             return;
         }
-        if (func_8001DA58(0x1B) != 0) {
+        if (Sce_flag_test(0x1B) != 0) {
             D_80098240 = -1;
             D_8009823E = -1;
             D_8009823A = -1;
@@ -536,7 +536,7 @@ void func_8001FC50(ObjHdr *unused) {
     /* The expanded tests keep the original branch shape: `c > 0` for the outer test gives 3 differing lines (80 B against 84), `c > 0 && c < 4` flattened gives 7 lines (76 B). */
     if (c != 0 && c >= 0) {
         if (c < 4) {
-            value = func_8001DA58(0x30);
+            value = Sce_flag_test(0x30);
             if (value == 0) {
                 value = 0x82;
             } else {

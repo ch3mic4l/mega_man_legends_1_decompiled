@@ -3,7 +3,7 @@
  * handler of stage 3's title-style controller (a switch on the state byte at +4: 0 picks the next screen from the scene-flag queries, 2 and 3 wait for a flag, 4 saves the
  * first slot of the actor table D_800C4C6C across a scene change and 5 frees the record the slot names).
  *
- * **Callees.** The scene-flag query func_8001DA58 (ft_hook_func_8001DA58), func_80053A08, func_8001DA8C and func_8001DCD0 (the generic hook ft_gen_hook), func_80031824 (its own
+ * **Callees.** The scene-flag query Sce_flag_test (ft_hook_Sce_flag_test), func_80053A08, func_8001DA8C and func_8001DCD0 (the generic hook ft_gen_hook), func_80031824 (its own
  * hook) and the asm routine func_80103CC4 of the overlay (a strong definition here: the stub is weak) are **recording doubles** (test doubles of pc_functest, not the production
  * functions; the hooks are NULL outside this test), and so are the overlay's C functions func_80103AB0 (queues and spawns the entry's objects) and func_80103BA0 (runs the queued
  * objects' handlers): both are in the same translation unit as func_80100BF8, so tools/pc/configure_pc.py FUNCTEST_OVL_DOUBLES weakens them and wraps.c defines the strong
@@ -186,14 +186,14 @@ void st03__func_80103CC4(s32 arg0) {
 }
 
 static void install(void) {
-    ft_hook_func_8001DA58 = h_q;
+    ft_hook_Sce_flag_test = h_q;
     ft_hook_func_80031824 = h_free;
     ft_gen_hook = h_gen;
     active = 1;
 }
 static void uninstall(void) {
     active = 0;
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     ft_hook_func_80031824 = NULL;
     ft_gen_hook = NULL;
 }

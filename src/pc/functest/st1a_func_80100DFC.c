@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80100DFC` of the st1a overlay (src/ovl/st1a/text.c; the C symbol of the PC build is st1a__func_80100DFC): the intro step of the stage, a three-state
  * machine on the byte at +5 of its record (s2) with the player record s1 = D_800B51B0. The asm (456 bytes), in order:
- *   state 0: func_80042238(s1) == 0 returns; func_8002EE90(0x15E, 0x80); byte +0xA = 0x80 (stored before func_80048C60 runs: the delay slot of its jal); v = func_80048C60(D_8012F708);
+ *   state 0: func_80042238(s1) == 0 returns; func_8002EE90(0x15E, 0x80); byte +0xA = 0x80 (stored before Map_cell_tile runs: the delay slot of its jal); v = Map_cell_tile(D_8012F708);
  *     halfword D_801396F4 = v; i = (s16)v; halfword D_801396F8 = the halfword at D_8015C002 + 12 * i; byte D_800B51B8 (= s1 + 8) = 3; byte D_800B51B9 (= s1 + 9) = 0; byte +5 += 1; return.
  *   state 1: func_8001F580(0xBC, 1, 1); byte +5 += 1; falls into state 2.   state 2: continues.   states 3.. (any other value): return.
  *   state 2 (common): func_8001E6C0(0, 0, 0); word D_800BC7F0 = &D_8012EB4C; word +0xA4 = &D_8012F580; word +0xC = 0; s1[8] = 3; halfword s1+0x43A = -1; word s1+0x42C = 0xFFFF0000;
@@ -9,12 +9,12 @@
  *     func_8001EAE8 runs: the delay slot of its jal); func_8001EAE8(D_8012E958); bytes +4 = 1, +5 = 0, +6 = 0; byte +7 = 0 (before func_8001EC0C runs: the delay slot of its jal);
  *     func_8001EC0C(); func_8001F070().
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` and, for func_80048C60,
- * `ft_hook_func_80048C60`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record and the player at the call) and
- * the scripted results (func_80042238: 0, 1, 0x100 or a word with only the top bit; func_80048C60: a word whose low halfword is the tile index, negative or not, the upper one noise). The C's call log, and the
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` and, for Map_cell_tile,
+ * `ft_hook_Map_cell_tile`; test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record and the player at the call) and
+ * the scripted results (func_80042238: 0, 1, 0x100 or a word with only the top bit; Map_cell_tile: a word whose low halfword is the tile index, negative or not, the upper one noise). The C's call log, and the
  * whole of ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model): the fields of a finished state 2, of a finished state 0 and the
  * untouched image for the other states. Model-only controls (each must differ from the asm model on at least three cases): fBD |= 0x20, state 1 not falling into state 2, state 0 adding 2,
- * the byte +0xA stored after func_80048C60, the tile index not sign-extended, D_801396F4 narrowed to a byte, byte +7 stored after func_8001EC0C, fBD stored after func_8001EAE8, func_8001F580's
+ * the byte +0xA stored after Map_cell_tile, the tile index not sign-extended, D_801396F4 narrowed to a byte, byte +7 stored after func_8001EC0C, fBD stored after func_8001EAE8, func_8001F580's
  * last argument 0, func_8002EE90's arguments swapped, the func_80042238 test narrowed to a byte, func_8001EAE8's argument moved by 4, the final state byte +5 = 1, the index stride 8, the state
  * 3 and above run as state 2. */
 #include "functest.h"
@@ -47,7 +47,7 @@ void st1a__func_80100DFC(StgRec *arg0);
 #define G_96F8 0x001396F8u
 #define NFLAW 15
 #define MAXCALL 10
-#define K_48C60 190 /* the log kind of func_80048C60 (own hook) */
+#define K_48C60 190 /* the log kind of Map_cell_tile (own hook) */
 
 typedef struct {
     int kind;
@@ -232,11 +232,11 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     cur_ram = ps1ram;
     ft_gen_hook = gen;
     ft_st1a_wrap = 1;
-    ft_hook_func_80048C60 = hook48C60;
+    ft_hook_Map_cell_tile = hook48C60;
     st1a__func_80100DFC((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
     ft_st1a_wrap = 0;
-    ft_hook_func_80048C60 = NULL;
+    ft_hook_Map_cell_tile = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "st1a func_80100DFC (%s, seed %u): the call log differs (%d calls, model %d)\n", what, seed, clog.n, mlog.n);

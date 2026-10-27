@@ -58,7 +58,7 @@ extern u16 D_800C0C2A;
 
 /* Nonzero when the flag D_800C1B6A is set or the event D_800C4C49 + 0x380 is, and bit 3 of the pad word D_800C0C2A is held. */
 s32 func_8001DE84(void) {
-    if (D_800C1B6A != 0 || func_8001DA58(D_800C4C49 + 0x380) != 0) {
+    if (D_800C1B6A != 0 || Sce_flag_test(D_800C4C49 + 0x380) != 0) {
         if (D_800C0C2A & 8) {
             return 1;
         }

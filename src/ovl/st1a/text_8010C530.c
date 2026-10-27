@@ -503,7 +503,7 @@ void func_8010D448(StgRec *arg0) {
 }
 
 s32 func_8010D468(StgRec *obj) {
-    if (func_8001DA58(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+    if (Sce_flag_test(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
     if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
@@ -1437,15 +1437,12 @@ void func_8010F11C(StgRec *r) {
 }
 
 /* Stepped forward drift: the scale follows the sub step count; the mode is chosen from the facing flag when the animation ends. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F148(StgRec *r) {
-    s32 sp;
-    s16 n;
-    s16 m;
+    s16 sp; /* s16: as s32 22 lines differ */
+    s16 n; /* s16: as s32 10 lines differ, 256 vs 248 B */
 
     if (!((s32)((u32)func_8010FB10(r) << 0x18) < 0)) {
-        n = (u16)r->sub.f4 + 1;
+        n = r->sub.f4 + 1;
         sp = -(n < 0x1B) & 3;
         r->sub.f4 = n;
         if (n < 0x15) {
@@ -1460,9 +1457,8 @@ void func_8010F148(StgRec *r) {
         if (n < 4) {
             sp = 0;
         }
-        m = sp; /* halfword copy of the scale: using it directly changes the register allocation */
-        r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * m) >> 0xC);
-        r->pos.z = (u16)r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * m) >> 0xC);
+        r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * sp) >> 0xC);
+        r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * sp) >> 0xC);
         if (r->fA7 < 0) {
             if (r->f03 == 0) {
                 r->f08 = 2;
@@ -1476,9 +1472,6 @@ void func_8010F148(StgRec *r) {
         r->f09 = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F148);
-#endif
 
 void func_8010F248(StgRec *arg0) {
     PS1_FN(StgFn, D_80131EDC[arg0->f09])(arg0);
@@ -1499,15 +1492,13 @@ void func_8010F284(StgRec *arg0) {
 }
 
 /* Stepped drift and rise: forward scale and height step follow the two sub counters; the mode comes from the flags. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F2CC(StgRec *r) {
-    s32 sc;
+    s16 sc; /* s16: as s32 26 lines differ */
     s32 dy;
-    s16 a;
-    s16 b;
+    s16 a; /* s16: as s32 17 lines differ */
+    s32 b;
     s32 lo;
-    u16 n; /* counter kept in a u16 temporary: folding it into the store changes the scheduling */
+    u16 n; /* u16: as u32 5 lines differ */
 
     a = r->sub.f4;
     dy = 0;
@@ -1515,7 +1506,7 @@ void func_8010F2CC(StgRec *r) {
     if (a < 5) {
         sc = 0x38;
     }
-    b = r->sub.f6;
+    b = r->sub.f6; /* read once: rereading f6 at each use is 27 lines off, 280 vs 276 B */
     if (b < 9) {
         dy = 0x15;
     }
@@ -1523,13 +1514,12 @@ void func_8010F2CC(StgRec *r) {
         dy = -0x15;
     }
     r->sub.f4 = a + 1;
-    b = sc; /* halfword copy of the scale: using it directly changes the register allocation */
-    n = (u16)r->sub.f6 + 1;
+    n = r->sub.f6 + 1;
     r->sub.f6 = n;
-    r->pos.x = (u16)r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * b) >> 0xC);
-    lo = rcos(*(s32 *)&r->f354 + 0x800) * b;
-    r->pos.y = (u16)r->pos.y + dy;
-    r->pos.z = (u16)r->pos.z + (lo >> 0xC);
+    r->pos.x = r->pos.x + ((rsin(*(s32 *)&r->f354 + 0x800) * sc) >> 0xC);
+    lo = rcos(*(s32 *)&r->f354 + 0x800) * sc;
+    r->pos.y = r->pos.y + dy;
+    r->pos.z = r->pos.z + (lo >> 0xC);
     if (r->fA7 < 0) {
         if (!(r->sub.flags & 8)) {
             r->fAC = 0xB;
@@ -1540,9 +1530,6 @@ void func_8010F2CC(StgRec *r) {
         r->f09++;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010F2CC);
-#endif
 
 /* Forward drift that spawns an effect or sets the mode when the animation ends. */
 void func_8010F3E0(StgRec *r) {

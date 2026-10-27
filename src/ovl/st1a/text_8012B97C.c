@@ -24,7 +24,7 @@ extern u8 D_800B526D[]; /* an array here (one shared address register); text_801
 void func_8012B97C(StgFx *arg0) {
     switch (((StgRec *)arg0)->f09) {
     case 0:
-        if (func_8001DA58(0x56) != 0) {
+        if (Sce_flag_test(0x56) != 0) {
             ((StgRec *)arg0)->f08 = 1;
         } else {
             ((StgRec *)arg0)->f09 += 1;
@@ -45,7 +45,7 @@ void func_8012B97C(StgFx *arg0) {
         return;
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
-            if (func_8001DA58(0x56) != 0) {
+            if (Sce_flag_test(0x56) != 0) {
                 func_8001A008(0x208, 0, 0);
                 ((StgRec *)arg0)->state = 0;
                 ((StgRec *)arg0)->f1C = 0;
@@ -87,7 +87,7 @@ s32 func_8012C1C0(StgRec *arg0, StgBlob4 *arg1);
 void func_8012BB54(StgFx *arg0) {
     StgBlob4 sp10 = D_801006E4;
 
-    if (func_8001DA58(0x35) == 0) {
+    if (Sce_flag_test(0x35) == 0) {
         if (func_8012C1C0((StgRec *)arg0, &sp10) == 0) {
             return;
         }

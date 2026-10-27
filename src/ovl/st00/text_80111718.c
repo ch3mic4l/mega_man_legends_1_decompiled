@@ -682,12 +682,12 @@ void func_80111CD0(StgRec *arg0) {
 
     if (e->id != -1) {
         do {
-            if (func_8001DA58(e->flag) == 0) {
+            if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
                     u8 *o = func_80031418();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -700,7 +700,7 @@ void func_80111CD0(StgRec *arg0) {
                 case 0x40: {
                     u8 *o = func_80031498();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -713,7 +713,7 @@ void func_80111CD0(StgRec *arg0) {
                 case 0x60: {
                     u8 *o = func_80031518();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -725,7 +725,8 @@ void func_80111CD0(StgRec *arg0) {
                 case 0xE0: {
                     u8 *o = func_80031734();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
@@ -761,124 +762,118 @@ void func_80111CD0(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/st00_func_8011216C.c (pc_functest); the stage-rung RAM compare (M7) is pending.
- * Matching stopped at 59 differing lines (856 vs 836 bytes; the permuter was not run: what differs is not an ordering of C): the original's GTE code is handwritten (the eight control-register loads go through t4..t6 with
- * one lui/ori base, a nop pair before each command and the load delay's), which the gte.h macros do not reproduce, and the final colour is a shared
- * ori with the lui in the branch delay slots. The state-table handler runs first, then: kind 0xA clears bit 1 of flags and stores the word at 0x30
- * as the node of the IDX entry the word at 0x44 names; with the event 0x606 set and kind 0x17 bit 1 is cleared; unless the event 0x7B0 is set, the
- * rotated offset (0x100, 0, 0) of the angle (f0C << 10) + (f03 << 11) + 0x800 is added to the record's point at 0x38 (the second point), the
- * three points (the player's D_800B51C4, the second one, the record's) go through the camera (scratchpad 0x08..0x27) as MAC (the rotated
- * point, before the projection) and SXY2 (RTPS), and the colour at 0x40 is 0x2404040 when the projected x of the player lies strictly between
- * the other two and the line through the two points' MACs, interpolated at the player's MAC x, lies in front of the player's MAC z, else 0x808080. */
-#define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
+/*
+ * Per-frame step of an st00 stage object, the sibling of func_80118308 (st09) with the state table D_8011C928 (indexed by the byte at +0x08).
+ * After the state handler: when the kind byte (+0x0D) is 0xA the object clears bit 1 of its flags and hands the word at +0x30 to the
+ * stage entry table as the node of the entry that the word at +0x44 names; when scene flag 0x606 is set and the kind is 0x17, bit 1 of
+ * the flags is cleared too. Unless scene flag 0x7B0 is set it then projects the player's point, an edge point (0x100, 0, 0) turned by
+ * the angles at +0x0C and +0x03 and moved to the position at +0x38, and that position itself, and stores 0x2404040 at +0x40 when the
+ * player's projection lies between the other two on screen and its depth is in front of the line through them, else 0x808080.
+ */
 extern u32 D_8011C928[];
 
 void func_8011216C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    SVECTOR sx1, sx2, sx3, sv;
-    VECTOR out, m1, m2, m3;
-    MATRIX m;
-    u32 *w = (u32 *)arg0; /* PS1-layout: the words at 0x30 and 0x44 of the record */
-    s32 v;
-    u32 color;
+    StgRec *obj = (StgRec *)h;
+    SVECTOR scr_a, scr_b, scr_c, edge;
+    VECTOR edge_off, view_a, view_b, view_c;
+    MATRIX rot;
+    s32 scr_b_x;
+    s32 scr_a_x;
+    s32 view_c_x;
+    s32 view_b_x;
+    s32 num;
+    s32 den;
+    s32 turn;
+    s32 ang;
+    /* PS1-layout: the words at 0x30 (the entry's new node) and 0x44 (the entry index) of the record */
+    u32 *w = (u32 *)obj;
 
-    PS1_FN(StgFn, D_8011C928[arg0->f08])(arg0);
-    if (arg0->f0D == 0xA) {
-        arg0->f00 &= 0xFD;
+    PS1_FN(StgFn, D_8011C928[obj->f08])(obj);
+    if (obj->f0D == 0xA) {
+        obj->f00 &= 0xFD;
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
     }
-    if (func_8001DA58(0x606) != 0 && arg0->f0D == 0x17) {
-        arg0->f00 &= 0xFD;
+    if (Sce_flag_test(0x606) != 0 && obj->f0D == 0x17) {
+        obj->f00 &= 0xFD;
     }
-    if (func_8001DA58(0x7B0) == 0) {
-        sv.vx = 0x100;
-        sv.vy = 0;
-        sv.vz = 0;
-        ((s32 *)&m)[0] = 0x1000;
-        ((s32 *)&m)[1] = 0;
-        ((s32 *)&m)[2] = 0x1000;
-        ((s32 *)&m)[3] = 0;
-        ((s32 *)&m)[4] = 0x1000;
-        RotMatrixY(arg0->f0C * 0x400 + ((arg0->f03 << 11) + 0x800), &m);
-        ApplyMatrix(&m, &sv, &out);
-        out.vx += arg0->f38.x;
-        sv.vx = out.vx;
-        out.vy += arg0->f38.y;
-        sv.vy = out.vy;
-        out.vz += arg0->f38.z;
-        sv.vz = out.vz;
-        gte_ctc2(0, SP_U32(0x08));
-        gte_ctc2(1, SP_U32(0x0C));
-        gte_ctc2(2, SP_U32(0x10));
-        gte_ctc2(3, SP_U32(0x14));
-        gte_ctc2(4, SP_U32(0x18));
-        gte_ctc2(5, SP_U32(0x1C));
-        gte_ctc2(6, SP_U32(0x20));
-        gte_ctc2(7, SP_U32(0x24));
+    if (Sce_flag_test(0x7B0) == 0) {
+        edge.vx = 0x100;
+        edge.vy = 0;
+        edge.vz = 0;
+        ((s32 *)&rot)[0] = 0x1000;
+        ((s32 *)&rot)[1] = 0;
+        ((s32 *)&rot)[2] = 0x1000;
+        ((s32 *)&rot)[3] = 0;
+        ((s32 *)&rot)[4] = 0x1000;
+        turn = obj->f0C * 0x400;
+        ang = obj->f03 * 0x800 + 0x800;
+        RotMatrixY(turn + ang, &rot);
+        ApplyMatrix(&rot, &edge, &edge_off);
+        edge_off.vx += obj->f38.x;
+        edge.vx = edge_off.vx;
+        edge_off.vy += obj->f38.y;
+        edge.vy = edge_off.vy;
+        edge_off.vz += obj->f38.z;
+        edge.vz = edge_off.vz;
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
         gte_lwc2(0, D_800B51C4, 0);
         gte_lwc2(1, D_800B51C4, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2(25, &m1, 0);
-        gte_swc2(26, &m1, 4);
-        gte_swc2(27, &m1, 8);
+        gte_swc2(25, &view_a, 0);
+        gte_swc2(26, &view_a, 4);
+        gte_swc2(27, &view_a, 8);
+        gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, &sx1, 0);
-        gte_lwc2(0, &sv, 0);
-        gte_lwc2(1, &sv, 4);
+        gte_swc2(14, &scr_a, 0);
+        gte_lwc2(0, &edge, 0);
+        gte_lwc2(1, &edge, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2(25, &m2, 0);
-        gte_swc2(26, &m2, 4);
-        gte_swc2(27, &m2, 8);
+        gte_swc2(25, &view_b, 0);
+        gte_swc2(26, &view_b, 4);
+        gte_swc2(27, &view_b, 8);
+        gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, &sx2, 0);
-        gte_lwc2(0, &arg0->f38, 0);
-        gte_lwc2(1, &arg0->f38, 4);
+        gte_swc2(14, &scr_b, 0);
+        gte_lwc2(0, &obj->f38, 0);
+        gte_lwc2(1, &obj->f38, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        gte_swc2(25, &m3, 0);
-        gte_swc2(26, &m3, 4);
-        gte_swc2(27, &m3, 8);
+        gte_swc2(25, &view_c, 0);
+        gte_swc2(26, &view_c, 4);
+        gte_swc2(27, &view_c, 8);
+        gte_ld_wait();
         gte_rtps();
-        gte_swc2(14, &sx3, 0);
-        /* the differences, the product and the sum wrap as the asm's do (u32); the division of 0x80000000 by -1 is the asm's `break 6` */
-        if (m3.vx != m2.vx) {
-            s32 num = (s32)(((u32)m3.vz - (u32)m2.vz) * ((u32)m1.vx - (u32)m2.vx));
-            s32 den = (s32)((u32)m3.vx - (u32)m2.vx);
+        gte_swc2(14, &scr_c, 0);
+        view_c_x = view_c.vx;
+        view_b_x = view_b.vx;
+        if (view_c_x != view_b_x) {
+            /* matching form: view_b.vz is read twice, not cached; caching it in a local changes 2 listing lines */
+            num = (s32)(((u32)view_c.vz - (u32)view_b.vz) * ((u32)view_a.vx - (u32)view_b_x));
+            den = (s32)((u32)view_c_x - (u32)view_b_x);
 
-            if ((s32)((u32)(num / den) + (u32)m2.vz) < m1.vz) {
-                if (sx1.vx < sx2.vx) {
-                    if (sx3.vx < sx1.vx) {
-                        goto dark;
-                    }
-                } else if (sx2.vx < sx1.vx) {
-                    if (sx1.vx < sx3.vx) {
-                        goto dark;
-                    }
+            if ((s32)((u32)(num / den) + (u32)view_b.vz) < view_a.vz) {
+                scr_a_x = scr_a.vx;
+                scr_b_x = scr_b.vx;
+                /* matching form: scr_c.vx is read twice, not cached; caching it in a local changes 10 listing lines (836 -> 828 B) */
+                if ((scr_a_x < scr_b_x && scr_c.vx < scr_a_x) || (scr_b_x < scr_a_x && scr_a_x < scr_c.vx)) {
+                    obj->f40 = 0x2404040;
+                    return;
                 }
             }
         }
     }
-    color = 0x808080;
-    goto done;
-dark:
-    color = 0x2404040;
-done:
-    arg0->f40 = color;
+    obj->f40 = 0x808080;
 }
-#undef SP_U32
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_8011216C);
-#endif
 
 s32 func_8003AC24(s32);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 
 /* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
  * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
- * the record's point (func_80048C60) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
+ * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
  * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
 void func_801124B0(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
@@ -891,7 +886,7 @@ void func_801124B0(StgRec *arg0) {
     w[9] = 0;
     w[10] = 0x1000;
     RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
-    w[17] = func_80048C60((s16 *)&arg0->f38);
+    w[17] = Map_cell_tile((s16 *)&arg0->f38);
     arg0->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
@@ -904,12 +899,12 @@ extern u8 D_8011C918[];
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st00_func_80112568.c). The C is 376 bytes against the asm's 372, 31 differing
  * lines (docs/hard-ptrorder.md): a variant that reads the count again after the list store and compares the tile inline is 12 lines off, but its order of loads is not the asm's.
  * The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue in the original; here it is 0 (docs/hard-ptrorder.md). */
-/* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (func_80048C60) equal to the word +0x44 and the flag
+/* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
  * queued in D_800BE6D8 (count D_800988FC, drawn by func_8002D50C): its word +4 is D_8011C918[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
  * vector (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The asm's order of
- * memory accesses is kept: the tile word +0x44 is read after func_80048C60 returns, the count before the list store, the table byte before the store of +9. */
+ * memory accesses is kept: the tile word +0x44 is read after Map_cell_tile returns, the count before the list store, the table byte before the store of +9. */
 typedef struct {
     u32 w0, w4, w8, wC, w10, w14, w18, w1C, w20, w24;
 } Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
@@ -921,16 +916,16 @@ void func_80112568(StgRec *arg0) {
     Fx28 *p;
     u8 t;
     u32 x;
-    if (func_8001DA58(0x7B1U) != 0) {
-        s32 tile = func_80048C60((s16 *)D_800B51C4);
-        if (((s32 *)arg0)[17] == tile && func_8001DA58(arg0->f0D + 0x7E0) == 0) {
+    if (Sce_flag_test(0x7B1U) != 0) {
+        s32 tile = Map_cell_tile((s16 *)D_800B51C4);
+        if (((s32 *)arg0)[17] == tile && Sce_flag_test(arg0->f0D + 0x7E0) == 0) {
             arg0->f08 = 2;
             arg0->f0B = 0x10;
             func_8001DA8C(0x7B2U);
             func_8001A050(0x105, &arg0->f38);
         }
     }
-    if (arg0->f0D == 4 && arg0->f03 != 0 && func_8001DA58(0x7E1U) != 0) {
+    if (arg0->f0D == 4 && arg0->f03 != 0 && Sce_flag_test(0x7E1U) != 0) {
         u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
         s32 n = D_800988FC[0];
         u32 a = *prim_ptr;
@@ -993,8 +988,8 @@ void func_801127A0(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the word at 0x44 of the record */
     s32 *record_words = (s32 *)door;
 
-    if (func_8001DA58(0x7B0) != 0) {
-        if (func_8001DA58(0x7B1) == 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
+        if (Sce_flag_test(0x7B1) == 0) {
             door->f0B = 0x10;
             record_words[6] = 0x1000;
             record_words[8] = 0x1000;
@@ -1012,7 +1007,7 @@ void func_801127A0(StgRec *door) {
             func_8001DA8C(0x7B2);
             func_8001A050(0x106, &door->f38);
         }
-    } else if (record_words[17] != func_80048C60((s16 *)D_800B51C4)) {
+    } else if (record_words[17] != Map_cell_tile((s16 *)D_800B51C4)) {
         door->f0B = 0x10;
         record_words[6] = 0x1000;
         record_words[8] = 0x1000;
@@ -2019,9 +2014,10 @@ s32 func_801159F8(StgRec *, u8 *);
 void func_8001D648(u32);
 
 void func_801145F4(StgRec *arg0, u8 *arg1) {
+    /* s8 kept: widening `st` to s32 gives 1 differing line (formlint) */
     s8 st;
 
-    if (func_8001DA58(0x610) == 0) {
+    if (Sce_flag_test(0x610) == 0) {
         st = arg1[8];
         if (st < 2) {
             if (st >= 0) {
@@ -2039,7 +2035,7 @@ extern u32 D_80098A58;
 extern u8 D_800B526D;
 
 void func_8011466C(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x610) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x610) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2064,7 +2060,7 @@ void func_8011466C(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80114774(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x612) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x612) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2083,7 +2079,7 @@ void func_80114774(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80114838(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x613) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x613) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2103,8 +2099,8 @@ void func_80114838(StgRec *arg0, u8 *arg1) {
 extern s16 D_800B5206[];
 
 void func_801148F4(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x614) == 0) {
-        u8 *pl = D_800B51B0;
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x614) == 0) {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2114,7 +2110,7 @@ void func_801148F4(StgRec *arg0, u8 *arg1) {
                 } else {
                     func_80053A08(0, (s8)arg1[1] + 1);
                 }
-                pl[0xBD] |= 0x40;
+                pl->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
                 arg0->f00 |= 1;
             }
@@ -2132,9 +2128,10 @@ void func_801148F4(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80114A34(StgRec *arg0, u8 *arg1) {
+    /* s8 kept: widening `st` to s32 gives 1 differing line (formlint) */
     s8 st;
 
-    if (func_8001DA58(0x615) == 0) {
+    if (Sce_flag_test(0x615) == 0) {
         st = arg1[8];
         if (st < 2) {
             if (st >= 0) {
@@ -2153,29 +2150,29 @@ void func_80114AAC(StgRec *arg0, u8 *arg1) {
     s32 i;
     u8 *t;
 
-    if (func_8001DA58(0x60A) == 0) {
+    if (Sce_flag_test(0x60A) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
-                if (func_8001DA58(0x607) != 0) {
+                if (Sce_flag_test(0x607) != 0) {
                     arg1[8] = 1;
                     *(u16 *)(arg1 + 0xC) = 0;
                     func_8001DA8C(0x615);
-                    if (func_8001DA58(0x622) == 0) {
+                    if (Sce_flag_test(0x622) == 0) {
                         func_80053A08(0, (s8)arg1[1]);
                     }
                 }
             }
             break;
         case 1:
-            if (!(D_80098A58 & 0x08000000) || func_8001DA58(0x622) != 0) {
+            if (!(D_80098A58 & 0x08000000) || Sce_flag_test(0x622) != 0) {
                 /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, the flags in byte 0 and the position at +0x14 */
                 i = 0;
                 t = D_8009F108;
                 for (; i < 16; i++) {
                     if (t[0] & 1) {
-                        u32 dx = ((s32)((u16)((StgRec *)t)->pos.x << 16) >> 25) - ((StgBoxEnt *)arg1)->ox;
-                        u32 dy = ((s32)((u16)((StgRec *)t)->pos.z << 16) >> 25) - ((StgBoxEnt *)arg1)->oy;
+                        u32 dx = ((s32)((u32)(u16)((StgRec *)t)->pos.x << 16) >> 25) - ((StgBoxEnt *)arg1)->ox;
+                        u32 dy = ((s32)((u32)(u16)((StgRec *)t)->pos.z << 16) >> 25) - ((StgBoxEnt *)arg1)->oy;
                         if (dx < ((StgBoxEnt *)arg1)->w && dy < ((StgBoxEnt *)arg1)->h) {
                             break;
                         }
@@ -2184,7 +2181,7 @@ void func_80114AAC(StgRec *arg0, u8 *arg1) {
                 }
                 if (i == 16) {
                     arg1[8] = 2;
-                    if (func_8001DA58(0x622) == 0) {
+                    if (Sce_flag_test(0x622) == 0) {
                         func_80053A08(0, (s8)arg1[1] + 1);
                     }
                     func_8001DA8C(0x61F);
@@ -2192,7 +2189,7 @@ void func_80114AAC(StgRec *arg0, u8 *arg1) {
             }
             break;
         case 2:
-            if (!(D_80098A58 & 0x08000000) || func_8001DA58(0x622) != 0) {
+            if (!(D_80098A58 & 0x08000000) || Sce_flag_test(0x622) != 0) {
                 arg1[8] = 3;
             }
             break;
@@ -2201,7 +2198,7 @@ void func_80114AAC(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80114C88(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x616) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x616) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2226,7 +2223,7 @@ void func_80114C88(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80114D90(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x617) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x617) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2251,10 +2248,11 @@ void func_80114D90(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80114E98(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x618) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x618) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0 && D_800B51C6[0] == -0xC1) {
+                /* s16 kept: widening `t` to s32 gives 19 differing lines (328 -> 324 B) (formlint) */
                 s16 t = *(s16 *)(arg1 + 0xC);
                 if (t >= 0x5A) {
                     arg1[8] = 1;
@@ -2285,7 +2283,7 @@ void func_80114E98(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80114FE0(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x619) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x619) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2309,7 +2307,7 @@ void func_80114FE0(StgRec *arg0, u8 *arg1) {
 s32 func_80048E6C(u8 *);
 
 void func_801150CC(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61A) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61A) == 0) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2339,7 +2337,7 @@ void func_801150CC(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80115210(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61B) == 0 && (func_8001DA58(0x608) == 0 || func_8001DA58(0x609) == 0)) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61B) == 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
         switch ((s8)arg1[8]) {
         case 0:
             if (func_801159F8(arg0, arg1) != 0) {
@@ -2363,18 +2361,18 @@ void func_80115210(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80115330(StgRec *arg0, u8 *arg1) {
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61C) == 0) {
-        u8 *pl = D_800B51B0;
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61C) == 0) {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
         switch ((s8)arg1[8]) {
         case 0:
-            if (func_801159F8(arg0, arg1) != 0 && (func_8001DA58(0x608) == 0 || func_8001DA58(0x609) == 0)) {
+            if (func_801159F8(arg0, arg1) != 0 && (Sce_flag_test(0x608) == 0 || Sce_flag_test(0x609) == 0)) {
                 arg1[8] = 1;
-                if (func_8001DA58(0x61B) != 0) {
+                if (Sce_flag_test(0x61B) != 0) {
                     func_80053A08(0, (s8)arg1[1]);
                 } else {
                     func_80053A08(0, (s8)arg1[1] + 1);
                 }
-                pl[0xBD] |= 0x40;
+                pl->fBD |= 0x40;
                 func_8002EE90(0x27E, 1);
                 arg0->f00 |= 1;
             }
@@ -2395,10 +2393,10 @@ void func_80115330(StgRec *arg0, u8 *arg1) {
  * of the entry's byte +1, sets the 0x40 bit of D_800B526D and clears 0x60E; state 1 waits for the message window to answer (bit 27 of D_80098A58 clear), then sets 0x61D. */
 void func_80115480(StgRec *obj, u8 *entry) {
     /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61D) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61D) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
-            if (func_8001DA58(0x60E) != 0) {
+            if (Sce_flag_test(0x60E) != 0) {
                 entry[8] = 1; /* PS1-layout */
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout */
                 D_800B526D |= 0x40;
@@ -2423,7 +2421,7 @@ void func_80115480(StgRec *obj, u8 *entry) {
  * state 1 waits for the answer, then sets 0x61E and 0x622. */
 void func_801155A4(StgRec *obj, u8 *entry) {
     /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state) */
-    if (func_8001DA58(0x622) == 0 && func_8001DA58(0x61E) == 0) {
+    if (Sce_flag_test(0x622) == 0 && Sce_flag_test(0x61E) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
             if (func_801159F8(obj, entry) != 0) {
@@ -2453,11 +2451,11 @@ void func_801156C8(StgRec *obj, u8 *entry) {
     /* PS1-layout: the table entry's bytes +1 (the message) and +8 (the state), the halfword counter at +0xC */
     u16 *count = (u16 *)(entry + 0xC);
 
-    if (func_8001DA58(0x621) == 0) {
+    if (Sce_flag_test(0x621) == 0) {
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
             if (func_801159F8(obj, entry) != 0) {
-                if (func_8001DA58(0x620) != 0) {
+                if (Sce_flag_test(0x620) != 0) {
                     entry[8] = 1; /* PS1-layout */
                     D_800B526D |= 0x40;
                     func_8002EE90(0x256, 1);
@@ -2498,7 +2496,7 @@ void func_80115848(StgRec *rec, u8 *entry) {
     PL_WORK *player;
     s32 track;
 
-    if (func_8001DA58(0x608) == 0) {
+    if (Sce_flag_test(0x608) == 0) {
         player = (PL_WORK *)D_800B51B0;
         switch ((s8)entry[8]) { /* PS1-layout */
         case 0:
@@ -2568,7 +2566,7 @@ void func_80115A88(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w;
     s32 v;
-    if (func_8001DA58(0x607U) != 0) {
+    if (Sce_flag_test(0x607U) != 0) {
         func_80031A4C((u8 *)arg0);
         return;
     }
@@ -2586,7 +2584,7 @@ void func_80115A88(StgRec *arg0) {
     } else {
         arg0->f08 = 1;
         *(s16 *)&w[8] = 0;
-        v = func_80048C60((s16 *)&arg0->f38);
+        v = Map_cell_tile((s16 *)&arg0->f38);
         w[17] = v;
         w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[v].node;
         w[12] = func_8003AC24(0x40500);
@@ -2600,7 +2598,7 @@ void func_80115A88(StgRec *arg0) {
 void func_80115B64(StgRec *obj) {
     /* PS1-layout: the words at 0x30 and 0x44 of the record */
     s32 *words;
-    if (func_8001DA58(0x607U) != 0) {
+    if (Sce_flag_test(0x607U) != 0) {
         obj->f0B = 8;
         obj->f08++;
         func_8001A050(0x119, &obj->f38);
@@ -2627,7 +2625,7 @@ void func_80115BD8(StgRec *arg0) {
 /* A waiting step of an st00 actor: once the scene flag 0x61F is set, loads the countdown byte +0x0B with 0x40, advances the step byte +0x08, sets the scene flag 0x60A and starts the
  * sound or effect 0x119 at the position +0x38 (func_8001A050). What the actor is is not identified, so the name stays. */
 void func_80115C4C(StgRec *arg0) {
-    if (func_8001DA58(0x61FU) != 0) {
+    if (Sce_flag_test(0x61FU) != 0) {
         arg0->f0B = 0x40;
         arg0->f08++;
         func_8001DA8C(0x60A);
@@ -2736,7 +2734,7 @@ void func_80115EAC(StgRec *obj) {
 
     obj->f00 |= 6;
     if (obj->f03 >= 0x80) {
-        if (func_8001DA58(0x608) != 0 && func_8001DA58(0x609) != 0) {
+        if (Sce_flag_test(0x608) != 0 && Sce_flag_test(0x609) != 0) {
             func_80031A4C((u8 *)obj);
             return;
         }
@@ -2749,7 +2747,7 @@ void func_80115EAC(StgRec *obj) {
         if (obj->f03 & 0x1F) {
             event = 0x609;
         }
-        if (func_8001DA58(event) != 0) {
+        if (Sce_flag_test(event) != 0) {
             func_80031A4C((u8 *)obj);
             return;
         }
@@ -2797,7 +2795,7 @@ void func_80115EAC(StgRec *obj) {
         obj->state = 0;
         obj->f00 |= 0x40;
         if (obj->f03 & 0x4F) {
-            W(17) = func_80048C60((s16 *)&obj->f38);
+            W(17) = Map_cell_tile((s16 *)&obj->f38);
             W(3) = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node;
             W(11) = func_8003AC24(D_8011CD0C[obj->f03 & 0xF]);
         }
@@ -2839,7 +2837,7 @@ void func_801161D4(StgRec *obj) {
         *sel = 0;
         obj->f10 = 0;
     }
-    if (func_8001DA58(0x61D) != 0) {
+    if (Sce_flag_test(0x61D) != 0) {
         *sel = 0;
         obj->f10 = 0;
     }
@@ -3008,8 +3006,8 @@ void func_80116750(StgRec *obj) {
         } while (key < 0x19);
     }
     W(18)++;
-    if (func_8001DA58(0x608) != 0 || func_8001DA58(0x609) != 0) {
-        if (func_8001DA58(0x608) != 0 && func_8001DA58(0x609) != 0) {
+    if (Sce_flag_test(0x608) != 0 || Sce_flag_test(0x609) != 0) {
+        if (Sce_flag_test(0x608) != 0 && Sce_flag_test(0x609) != 0) {
             if (obj->f03 & 0x4F) {
                 ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node = W(11);
             }

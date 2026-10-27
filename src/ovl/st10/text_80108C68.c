@@ -31,7 +31,7 @@ void func_8001DF10(void *);
 extern u8 D_8011005C[];
 void func_80031988(u8 *arg0);
 s16 func_80104C50(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010A518(void *arg0);
@@ -1421,13 +1421,13 @@ void func_8010B79C(StgRec *arg0) {
     }
 }
 
-s32 func_80048C60(s16 *);
-s32 func_8001DA58(u32 arg0);
+s32 Map_cell_tile(s16 *);
+s32 Sce_flag_test(u32 arg0);
 void func_8010BA54(StgRec *arg0) {
-    s32 a = func_80048C60((s16 *)&arg0->f38);
-    s32 b = func_80048C60(D_800B51C4);
+    s32 a = Map_cell_tile((s16 *)&arg0->f38);
+    s32 b = Map_cell_tile(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -1475,15 +1475,13 @@ void func_8010BAC0(StgRec *arg0) {
     arg0->f08++;
 }
 
-s32 func_80048C60(s16 *arg0);
-s32 func_8001DA58(u32 arg0);
 void func_8010BBE8(StgRec *arg0) {
     s32 temp_s0;
 
-    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    temp_s0 = Map_cell_tile((s16 *)&arg0->f38); /* PS1-layout */
+    if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
@@ -1598,17 +1596,17 @@ void func_8010BE48(StgRec *arg0) {
     ORB->f08 = ORB->f08 + 1;
     if (Game_stage == 0x105) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
-        if (func_8001DA58(t + 0x681) != 0) {
+        if (Sce_flag_test(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);
             return;
         }
-        if (func_8001DA58(t + 0x682) != 0) {
+        if (Sce_flag_test(t + 0x682) != 0) {
             ORB->f0C |= 2;
             ORB->f03 += 4;
             func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
             return;
         }
-        if (func_8001DA58(t + 0x683) != 0) {
+        if (Sce_flag_test(t + 0x683) != 0) {
             ORB->f0C |= 1;
         }
     }
@@ -1675,7 +1673,7 @@ void func_8010C098(StgRec *arg0) {
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
-        func_80053A30();
+        Moji_work_stop_all();
         pl->f184 = 0;
         arg0->f08 = 1;
         arg0->f09 = 0;

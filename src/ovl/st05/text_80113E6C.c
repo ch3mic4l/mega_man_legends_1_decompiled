@@ -28,7 +28,7 @@ void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -45,7 +45,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -1242,7 +1242,7 @@ s32 func_80116380(StgRec *obj) {
             if (left <= 0 && !(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
                 func_8001A050(0xA2, &obj->pos);
                 func_8001DA8C(0x605);
-                if (func_8001DA58(0x610) == 0) {
+                if (Sce_flag_test(0x610) == 0) {
                     func_80053A08(4, 5);
                     func_8001DA8C(0x610);
                     D_80138078 = 0;
@@ -1258,7 +1258,7 @@ s32 func_80116380(StgRec *obj) {
             func_8001A050(0xA3, &obj->pos);
         }
     }
-    if (func_8001DA58(0x605) != 0) {
+    if (Sce_flag_test(0x605) != 0) {
         s32 kind;
 
         obj->f08 = 1;
@@ -1433,8 +1433,7 @@ extern u32 D_80131814[];
  * +3 as the key, or 0 when that byte is 0), stores the words 0x158 and 0x15C and the halfword 0x15E, clears the sub-record at +0x348, copies the fixed-point position (+0x1C..+0x2B) to the
  * scratch position D_80137F58 and the 16-bit position (+0x14) into the sub-record at +0xC, rounds them with func_8002FFC4 (angle: the halfword at +0x56, offsets 0x100, 0, 0), clears the
  * work words, moves the record to step 1 (+8 = 1, +9 = 0), starts animation 0 (func_800322A8) and runs one frame of it (func_80116B70). Name: unknown (which object it drives was not seen on screen).
- * codegen: the lookup is an if/else of two calls (one call with `?:`: 32 differing lines, 324 -> 296 B; it is what lets the sub-record
- * address stay in a saved register); the record is addressed through `obj` only (a `u8 *` copy of it: 13 lines, 332 B); the two positions
+ * codegen: the lookup is an if/else of two calls (one call with `?:`: 32 differing lines, 324 -> 296 B); the record is addressed through `obj` only (a `u8 *` copy of it: 13 lines, 332 B); the two positions
  * are struct copies (word by word: 17 lines, 336 B; halfword by halfword: 12 lines, 336 B); `sub` is a local (folded into each use: 29
  * lines, 304 B). */
 #ifdef NON_MATCHING

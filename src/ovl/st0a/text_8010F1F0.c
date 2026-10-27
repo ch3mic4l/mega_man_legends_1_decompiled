@@ -21,7 +21,7 @@ void func_80113AA4(StgRec *arg0);
 void func_80113988(StgRec *);
 void func_8010BB90(StgRec *);
 s16 func_80107330(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
@@ -48,7 +48,7 @@ extern u8 D_800989F8[];
 void func_80100530(void);
 void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_800316BC(void);
 extern u8 D_80114EB8[];
@@ -1092,20 +1092,17 @@ void func_80111118(StgRec *rec) {
     func_8001A050(0xF9, &rec->pos);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801112C0(StgRec *arg0) {
     s32 tx;
     s32 ty;
     s32 tz;
-    u8 cnt; /* u8: a u32/s32 local changes 26 lines and shrinks the function from 268 to 264 bytes */
+    u8 cnt; /* a u32/s32 local is 26 differing lines, 268 -> 264 B */
 
     arg0->f1C += (u32)(s32)arg0->f44 << 8;
     arg0->f20 += (u32)(s32)arg0->f46 << 8;
     arg0->f24 += (u32)(s32)arg0->f48 << 8;
     cnt = arg0->f0B - 1;
     arg0->f0B = cnt;
-    /* the position stores come before the velocity updates: the order that schedules like the original */
     tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
     ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
     tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
@@ -1127,9 +1124,6 @@ void func_801112C0(StgRec *arg0) {
         arg0->state = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801112C0);
-#endif
 
 void func_801113CC(StgRec *arg0) {
     SVECTOR *pos;

@@ -2436,7 +2436,7 @@ rejected through the fixture runner; 27 checks. `func_801159F8` (84 bytes): 21 h
 m7-userpath6/7/8: twelve box-entry state handlers of `st00` matched (`func_80114774` ... `func_80115330`), `func_801137A4` matched, and `func_80112568`
 (372 bytes, a stage-object state handler: the tile gate and the effect record queued in `D_800BE6D8`) FUNCTIONAL (`docs/hard-ptrorder.md`): 14 hand-derived rows against
 complete literal images (incl. the record whose +9 is on the count word, the counts 0x7FFF and 0x50649), a model in the asm's order (incl. the tile lookup of
-`func_80048C60`), a collateral-store control, 25 flawed-model controls, a seeded sweep of 8,000 cases with 24 path counters (queue slot, list store and effect
+`Map_cell_tile`), a collateral-store control, 25 flawed-model controls, a seeded sweep of 8,000 cases with 24 path counters (queue slot, list store and effect
 record over the record's bytes, the count word and the table, the record's +9 on the count word, counts up to the last list word of ps1ram); 48 checks. 26 of 27
 mutants of the C rejected (the survivor re-reads the count after the list store, which the host compiler moves back before it; rejected once a barrier forces
 it). The effect record's bytes +0x12/+0x13 are normalized to 0 (stack residue in the original; the consumer `func_8002D50C` reads the word into VZ0, low halfword
@@ -2470,7 +2470,7 @@ of C against 128 of asm): complete literal images, the collateral-store control,
 counters; 7,011 checks, 13 of 13 mutants rejected. `func_801062EC`, `func_8010648C`, `func_80104864` matched (no test). Both paths now stop at
 `st00:func_80104A08` (476 bytes of asm, four lines from a match: `docs/hard-ptrorder.md`).
 m7-userpath10: `st00:func_80104A08` FUNCTIONAL after one more 20-minute permuter run (`docs/hard-ptrorder.md`): its five callees (`func_8002F9C4`, `func_80036478`,
-`func_80048E6C`, `func_800322A8`, `func_8001DA58`) run for real on a synthetic record, descriptor, animation and frame chain with a sine table; 16 literal rows with
+`func_80048E6C`, `func_800322A8`, `Sce_flag_test`) run for real on a synthetic record, descriptor, animation and frame chain with a sine table; 16 literal rows with
 the complete image of every window the fixture writes plus every other byte of `ps1ram` (2 MiB) and the scratchpad compared with the starting state (15
 outside-window stray-store controls, the restoration checked), the twelve translation bytes +0x174..+0x17F masked (the caller leaves the matrix translation
 uninitialised); 17 flawed models; 30,000 seeded cases with path counters; 61 mutants of the C, 55 rejected, 6 equivalent (two of them the `PS1_ORDER()` host barriers:

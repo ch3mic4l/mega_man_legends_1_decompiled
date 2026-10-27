@@ -10,6 +10,8 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
+#include "stgreq_ids.h"
+#include "sndseq.h"
 #include "psyq/libgpu.h"
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -97,7 +99,7 @@ void func_801D82DC(void) {
     u8 *step = &D_801DC209;
 
     if (*step == 0) {
-        if (func_8001DA58(0x24) != 0) {
+        if (Sce_flag_test(0x24) != 0) {
             *(s32 *)D_801DC208 = 5; /* PS1-layout: the index and the step bytes as one word */
             func_8001DCD0(0x24);
             goto end;
@@ -641,7 +643,7 @@ void func_801D9388(void) {
         rec->b1 = 0xE0;
         rec->b2 = 0x11;
         rec->b3 = D_801DBF4E[i][0];
-        if ((u32)(i - 13) < 13u && func_8001DA58(D_801DC0AE[i] + 0x4C0) == 0) {
+        if ((u32)(i - 13) < 13u && Sce_flag_test(D_801DC0AE[i] + 0x4C0) == 0) {
             rec->b3 = 5;
         } else {
             rec->b3 = D_801DBF4E[i][0];
@@ -705,7 +707,7 @@ void func_801D952C(void) {
         if ((s32)D_801DC268 < 0) {
             D_801DC268 = 12;
         }
-        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+        if (Sce_flag_test(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
             D_801DC212[0] = D_801DC212[0x44] * 16;
         } else {
             if (D_801DC212[0x44] != 0) {
@@ -733,7 +735,7 @@ void func_801D952C(void) {
                 func_80037594();
                 if (D_800B55FE > 0) {
                     func_8002EE90(8, 0x80);
-                    D_800B5320 = (u8)D_800B5322[0];
+                    D_800B5320 = D_800B5322[0];
                     if ((s8)D_800B5320 > 0) {
                         D_800B55FF = 1;
                     } else {
@@ -776,7 +778,7 @@ void func_801D9794(void) {
         if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) < 0) {
             *(u32 *)((u8 *)D_801DC212 + 0x56) = 12;
         }
-        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+        if (Sce_flag_test(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
             D_801DC212[0] = D_801DC212[0x44] * 16;
         } else {
             if (D_801DC212[0x44] != 0) {
@@ -1102,7 +1104,7 @@ void func_801D9C74(void) {
         db = sup_ld32(&D_80098934[0]);
         sup_link(p, tagw, SUP_OT(db));
     }
-    if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+    if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
         u16 *row = &D_801DC0C8[sel];
         u32 k, s;
         s16 x, y;
@@ -1252,7 +1254,7 @@ void func_801D9C74(void) {
     rec = work;
     for (i = 0; i < 13; i++, rec++) {
         if (i == sel && SUPSCR->x >= 0) {
-            if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+            if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
                 if (SUPSCR->f0A != 0) {
                     a = SUPSCR->f0A;
                     if (a < 0) {
@@ -1729,7 +1731,7 @@ typedef struct {
 PS1_LAYOUT(SupFlagRec, 8);
 extern SupFlagRec D_801DBE90[];
 
-/* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (func_8001DA58) has them
+/* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (Sce_flag_test) has them
  * cleared (func_8001DCD0, last flag first) and hands its second word + 0x2F4 to func_8001DA8C (which sets the scene flag of that number). Then requests the sound 0x8A when any record fired, else 0x8B,
  * and returns whether one did. Called by step 3 of func_801DB2AC ("OK" of the Item Development choice). Name: unknown. */
 s32 func_801DB43C(void) {
@@ -1740,20 +1742,20 @@ s32 func_801DB43C(void) {
     for (i = 0, *(u32 *)flag = D_801DBE90[0].word; flag[0] != 0xFF; i += 1, *(u32 *)flag = D_801DBE90[i].word) {
         if (flag[2] == 0xFF) {
             if (flag[1] == 0xFF) {
-                if (func_8001DA58(flag[0] | 0x500)) {
+                if (Sce_flag_test(flag[0] | 0x500)) {
                     goto clear0;
                 }
                 continue;
             }
-            if (func_8001DA58(flag[0] | 0x500) == 0) {
+            if (Sce_flag_test(flag[0] | 0x500) == 0) {
                 continue;
             }
-            if (func_8001DA58(flag[1] | 0x500)) {
+            if (Sce_flag_test(flag[1] | 0x500)) {
                 goto clear1;
             }
             continue;
         }
-        if (func_8001DA58(flag[0] | 0x500) == 0 || func_8001DA58(flag[1] | 0x500) == 0 || func_8001DA58(flag[2] | 0x500) == 0) {
+        if (Sce_flag_test(flag[0] | 0x500) == 0 || Sce_flag_test(flag[1] | 0x500) == 0 || Sce_flag_test(flag[2] | 0x500) == 0) {
             continue;
         }
         func_8001DCD0(flag[2] | 0x500);
@@ -1794,6 +1796,7 @@ void Support_roll_car_menu(void) {
     case 1:
         if (D_80098A58 >= 0) {
             func_8001DA8C(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+            /* (u8) kept: without it 1 differing line (formlint) */
             D_801DC268 = (u8) D_80098A58;
             if (D_801DC268 == 8) {
                 *sub_step = 3;
@@ -1806,7 +1809,7 @@ void Support_roll_car_menu(void) {
     case 2:
         switch (D_801DC268) {
         case 0:
-            if (func_8001DA58(0x55) != 0) {
+            if (Sce_flag_test(0x55) != 0) {
                 *(u8 *)&Game_stage = 0x1B; /* PS1-layout: the stage byte of Game_stage */
             } else {
                 *(u8 *)&Game_stage = 3; /* PS1-layout */
@@ -1852,7 +1855,41 @@ void Support_roll_car_menu(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
+void func_80016D64(void);
+void func_80019C20(void);
+extern u32 D_80098958;
+
+/* The hand-over from the SUPPORT screen to the stage Roll's "Support Car" menu picked (the caller, Support_roll_car_menu sub-step 2, has just copied the stage and
+ * entry bytes into D_800C1B89 / D_800C1B8A). Two steps on the byte D_801DC20B (any other value does nothing). Step 0 calls func_80017C30 with 0x17 and func_8001D854 with 0x10
+ * (their effect is not read: assumed the fade-out / sound set-up) and moves to step 1. Step 1 calls func_80016D64, func_8001B33C and func_8001B314, sets bit 0x800 in the
+ * flag word D_80098958, writes the current stage byte (Game_stage's low byte) and the entry byte D_800C1B61 into the request bytes D_800C356E / D_800C356F, runs
+ * func_80019C20, Stage_main_step and func_8001F3C8, sets up the player's start values for the stage (func_801DBC5C, given the signed byte of the table D_801DC138 at the
+ * stage byte) and sets the screen's result D_801DC210 to -1 (leave the SUPPORT screen). No arguments, no result.
+ * Name kept: what the calls of step 0, func_80016D64 and func_80019C20 do is not read, so an honest `Subsys_verb_noun` is not available. */
+void func_801DB800(void) {
+    u8 *step = &D_801DC20B;
+
+    switch (*step) {
+    case 0:
+        func_80017C30(0x17);
+        func_8001D854(0x10);
+        (*step)++;
+        break;
+    case 1:
+        func_80016D64();
+        func_8001B33C();
+        func_8001B314();
+        D_80098958 |= 0x800;
+        D_800C356E = *(u8 *)&Game_stage; /* PS1-layout */
+        D_800C356F = *(u8 *)D_800C1B61;
+        func_80019C20();
+        Stage_main_step();
+        func_8001F3C8();
+        func_801DBC5C(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout */
+        D_801DC210 = -1;
+        break;
+    }
+}
 
 extern s16 D_801EE014;
 extern s16 D_801EE018;
@@ -1933,7 +1970,7 @@ void Support_data_talk_step(void) {
     func_801D8490();
 }
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_800665FC(s32 mode);
 
 void func_801DBBE0(void) {
@@ -1945,7 +1982,7 @@ void func_801DBBE0(void) {
         *state += func_800665FC(1);
         return;
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         D_801DC209 = 2;
         *state = 0;
         return;

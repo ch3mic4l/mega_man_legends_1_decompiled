@@ -35,7 +35,7 @@ void func_8010E7B8(StgRec *);
 void func_8010E7F4(StgRec *arg0);
 void func_8010E6D8(StgRec *arg0);
 s16 func_8010378C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_801099CC(void *arg0);
@@ -57,11 +57,10 @@ extern u8 D_800989F8[];
 void func_801007CC(void);
 void func_80017C30(u32 a);
 void func_8001D854(u8 a);
-s32 func_8001DA58(u32 a);
+s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
 void func_80100820(StgRec *arg0);
-s32 func_8001DA58(u32 arg0);
 void func_801008F0(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -708,12 +707,12 @@ void func_8010C2A4(StgRec *arg0) {
     }
 }
 
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void func_8010C55C(StgRec *arg0) {
-    s32 a = func_80048C60((s16 *)&arg0->f38);
-    s32 b = func_80048C60(D_800B51C4);
+    s32 a = Map_cell_tile((s16 *)&arg0->f38);
+    s32 b = Map_cell_tile(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -760,14 +759,13 @@ void func_8010C5C8(StgRec *arg0) {
     }
 }
 
-s32 func_80048C60(s16 *arg0);
 void func_8010C6F0(StgRec *arg0) {
     s32 temp_s0;
 
-    temp_s0 = func_80048C60((s16 *)&arg0->f38); /* PS1-layout */
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    temp_s0 = Map_cell_tile((s16 *)&arg0->f38); /* PS1-layout */
+    if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
@@ -883,17 +881,17 @@ void func_8010C950(StgRec *arg0) {
     ORB->f08 = ORB->f08 + 1;
     if (Game_stage == 0x105) {
         t = (s32)((u32)(s32)ORB->f0D << 2); /* the signed byte sign-extended, shifted unsigned (no left shift of a negative value) */
-        if (func_8001DA58(t + 0x681) != 0) {
+        if (Sce_flag_test(t + 0x681) != 0) {
             func_80031A4C((u8 *)ORB);
             return;
         }
-        if (func_8001DA58(t + 0x682) != 0) {
+        if (Sce_flag_test(t + 0x682) != 0) {
             ORB->f0C |= 2;
             ORB->f03 += 4;
             func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
             return;
         }
-        if (func_8001DA58(t + 0x683) != 0) {
+        if (Sce_flag_test(t + 0x683) != 0) {
             ORB->f0C |= 1;
         }
     }
@@ -960,7 +958,7 @@ void func_8010CBA0(StgRec *arg0) {
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
-        func_80053A30();
+        Moji_work_stop_all();
         pl->f184 = 0;
         arg0->f08 = 1;
         arg0->f09 = 0;
@@ -1084,7 +1082,7 @@ void func_8010CCF0(StgRec *r) {
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
-        func_80053A30();
+        Moji_work_stop_all();
         pl->f184 = 0;
         r->f08 = 1;
         r->f09 = 0;
@@ -1098,8 +1096,6 @@ void func_8010D62C(void);
 extern s32 D_8008CE0C;
 extern u16 D_80118280[8];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CFF8(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
@@ -1117,7 +1113,7 @@ void func_8010CFF8(StgRec *r) {
         if (r->f0C & 2) {
             r->state = 0x1E;
         } else if (rand() & 1) {
-            func_8010D6D8(*(u8 *)&r->f0D, 1); /* f0D is s8; the call takes the byte unsigned */
+            func_8010D6D8(*(u8 *)&r->f0D, 1);
             r->state = 0x14;
             r->f0C |= 2;
         } else {
@@ -1126,7 +1122,6 @@ void func_8010CFF8(StgRec *r) {
         }
         break;
     case 10:
-        /* the asm loads f0E as a signed byte (lb); the plain u8 form compiles differently */
         if (*(s8 *)&r->f0E == 0) {
             func_8001A050(0x13E, &r->f38);
             r->f0E = 0x10;
@@ -1193,7 +1188,6 @@ void func_8010CFF8(StgRec *r) {
 
         r->f03 += 4;
         func_8002F9C4((u8 *)r, &r->f03);
-        /* matching form: the matrix is set through its words; named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
         o->m[0] = 0x1000;
         o->m[1] = 0;
         o->m[2] = 0x1000;
@@ -1221,7 +1215,7 @@ void func_8010CFF8(StgRec *r) {
             fx->f1C = r->f38.x + D_80118280[(r->f03 & 3) * 2];
             fx->f1E = r->f38.y - 0xC8;
             fx->f20 = r->f38.z;
-            fx->f09 = 4; /* stored after f20 in the source: the other order schedules the constant earlier */
+            fx->f09 = 4;
             r->f0E = 2;
             r->state++;
         }
@@ -1261,13 +1255,12 @@ void func_8010CFF8(StgRec *r) {
             }
             func_8001E3F0(1);
             r->f0C |= 4;
-            func_8010D6D8(*(u8 *)&r->f0D, 0); /* f0D is s8; the call takes the byte unsigned */
+            func_8010D6D8(*(u8 *)&r->f0D, 0);
             r->state++;
         }
         break;
     case 31:
         fx = PS1_P(StgFx, ((St05Orb *)r)->f44);
-        /* the asm loads the kind byte signed (lb); the plain u8 form loads it unsigned */
         if (*(s8 *)&fx->kind == 0) {
             r->state = 0x28;
         }
@@ -1293,7 +1286,7 @@ void func_8010CFF8(StgRec *r) {
         break;
     }
     if ((u32)(pl->f09 - 0xB) < 2U) {
-        func_80053A30();
+        Moji_work_stop_all();
         pl->f184 = 0;
         pl->fBD &= 0xBF;
         r->f08 = 1;
@@ -1304,9 +1297,6 @@ void func_8010CFF8(StgRec *r) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010CFF8);
-#endif
 
 u8 func_8010D578(StgRec *arg0, StgRec *pl) {
     return func_80031EF0((SVECTOR *)&arg0->f38, ((arg0->f03 << 10) - 0x400) & 0xC00, 0x1FF, (SVECTOR *)&pl->pos, pl->f56, 0x1FF);
@@ -1341,14 +1331,14 @@ s32 Stg_selected_react(StgRec *obj) {
 void func_8001DCD0(u32 n);
 void func_8001E390(u32 arg0);
 void func_8010D62C(void) {
-    if (func_8001DA58(0x220U) != 0 && func_8001DA58(0x221U) != 0) {
+    if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) != 0) {
         func_8001DCD0(0x220U);
         func_8001DCD0(0x221U);
         func_8001E390(0x2E0);
         return;
     }
-    if (func_8001DA58(0x220U) != 0 || func_8001DA58(0x221U) == 0) {
-        if (func_8001DA58(0x220U) != 0 && func_8001DA58(0x221U) == 0) {
+    if (Sce_flag_test(0x220U) != 0 || Sce_flag_test(0x221U) == 0) {
+        if (Sce_flag_test(0x220U) != 0 && Sce_flag_test(0x221U) == 0) {
             func_8001DCD0(0x220U);
             func_8001DA8C(0x221U);
             return;
@@ -1699,8 +1689,8 @@ s32 func_8010E110(StgRec *arg0) {
 
     temp_v0 = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
     if ((*(u32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
-        if (temp_v0 == 0 || func_8001DA58(temp_v0) != 0) {
-            if (func_8001DA58((s8)arg0->f0C + 0x400) == 0) {
+        if (temp_v0 == 0 || Sce_flag_test(temp_v0) != 0) {
+            if (Sce_flag_test((s8)arg0->f0C + 0x400) == 0) {
                 if ((s8)arg0->f0E != -1) {
                     return 1;
                 }
@@ -1861,8 +1851,8 @@ s32 func_8010E66C(StgRec *arg0) {
     u32 flag;
 
     flag = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
-    if (flag == 0 || func_8001DA58(flag) != 0) {
-        if (func_8001DA58(arg0->f0C + 0x400) == 0) {
+    if (flag == 0 || Sce_flag_test(flag) != 0) {
+        if (Sce_flag_test(arg0->f0C + 0x400) == 0) {
             if ((s8)arg0->f0E != -1) {
                 return 1;
             }

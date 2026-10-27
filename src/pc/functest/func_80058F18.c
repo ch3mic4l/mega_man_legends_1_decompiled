@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_80058F18` (src/main/game_800485E4.c, 996 bytes, the draw handler of opcode 0xDD: the answer-list cursor with list scrolling, START-CROSS, m7-userpath41). The
- * asm is func_80058F18.s of the matching build's split. With s = the slot (an address in the Moji_work array D_800BB6B8, 0xC4 bytes per slot), d = the word s+0x14 (the draw position, an address of
+ * asm is func_80058F18.s of the matching build's split. With s = the slot (an address in the Moji_work array Moji_work, 0xC4 bytes per slot), d = the word s+0x14 (the draw position, an address of
  * the five-byte record [code, up, down, left, right]; the byte d+5 is the colour), sh = the byte s+0x78, c = the byte s+0x71 (SIGNED when compared), n = the byte s+0x73 (signed in the first compare), G =
- * D_8009899C (unsigned byte, the scroll offset), M = D_80098851, i = (s - D_800BB6B8) / 0xC4 (the asm: the multiplication by 0x1A1F58D1 and an arithmetic shift of 2), bit = 0x20000 << (i & 31):
+ * D_8009899C (unsigned byte, the scroll offset), M = D_80098851, i = (s - Moji_work) / 0xC4 (the asm: the multiplication by 0x1A1F58D1 and an arithmetic shift of 2), bit = 0x20000 << (i & 31):
  *
  *   1. if M == (s8)n + G (M and G unsigned bytes, the sum an int) and D_80098960 & 1: d[5] = 0x60, sh = 0x10; else d[5] = 0xED, sh = 0.
  *   2. if (s8)c != (s8)n or s.flags & 0xC00000: go to 6. Else D_80098B30 &= ~bit; old = (s8)c; edge = the halfword s+0xBA, held = the word s+0xB8 (the halfwords +0xB8 and +0xBA).

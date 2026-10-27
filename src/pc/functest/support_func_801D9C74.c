@@ -6,13 +6,13 @@
  *   - D_801DC20A == 3 and D_801DC20B - 5 < 5 (unsigned): the cursor primitive (a POLY_FT4 from the scratchpad pool at 0x1F800070, 0x28 bytes): colour 0x2E000000 | c * 0x010101 with c = the signed
  *     halfword D_800BBCF8[(the scratchpad halfword at +2 & 0xF) * 2] >> 5; x0 = x2 = X + 0x11, x1 = x3 = X + 0x31 (X = D_801DC26C), y0 = y1 = 12 * col + 0x60 + Y, y2 = y3 = 12 * col + 0x68 + Y (Y =
  *     D_801DC26E, col = the signed halfword D_801DC29E), u1 = u3 = 8, v0 = v1 = 0xF8, v2 = v3 = 0xFF, clut 0x3D09, u0 = u2 = 0, tpage 0xC; linked into ot[2] of the buffer at D_80098934 (+0x78).
- *   - func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) != 0: five calls func_801DA7DC(D_8008D7E8[S * 20 + 4k + (signed byte D_800B56A4[D_801DC0C8[S] * 8 + k])], 12k, 0) for k = 0..4, each reading the table
+ *   - Sce_flag_test(D_801DC0C8[D_801DC268] + 0x4C0) != 0: five calls func_801DA7DC(D_8008D7E8[S * 20 + 4k + (signed byte D_800B56A4[D_801DC0C8[S] * 8 + k])], 12k, 0) for k = 0..4, each reading the table
  *     entry and the byte afresh; then a primitive: colour 0x2C000000 | v * 8 * 0x010101 (v = F + 0x10 for F < 0, else 0x10 - F), x0 = x2 = X + 0x1A, x1 = x3 = X + 0x62, y0 = y1 = Y + 0x51, y2 = y3 =
  *     Y + 0x58, u0 = u2 = D_801DC158[2 * D_801DC268], u1 = u3 = that + 0x48, v0 = v1 = D_801DC159[2 * D_801DC268], v2 = v3 = that + 7, clut 0x3D08, tpage 0xC; linked the same way.
  *   - D_801DC20A == 3 and D_801DC20B - 5 < 3: the byte B = D_8008D7E9[(col + 5 * S) * 4 + D_800B56A4[D_801DC0C8[S] * 8 + col]] (unsigned bytes); B != 0: func_801DA7DC(B, 12 * col, 1).
  *   - Three primitives, colour 0x2C808080: (x, y; 0x80 wide, 0x5D high, u 0..0x80, v 0..0x5D), (x + 0x80, y + 0x18; to x + 0xC8, y + 0x50; u 0x80..0xC8, v 0x18..0x50), (x + 8, y + 0x5D; to x + 0x3A,
  *     y + 0x9C; u 8..0x3A, v 0x5D..0x9C), clut 0x3D09, tpage 0xC; linked into ot[2].
- *   - The records (0x50 bytes each, from 0x801EF000), three loops: i = 0..12, "group C" = record 26 + i: for i == S and X >= 0 (signed): func_8001DA58 again (same argument), when != 0: the word at +0x40
+ *   - The records (0x50 bytes each, from 0x801EF000), three loops: i = 0..12, "group C" = record 26 + i: for i == S and X >= 0 (signed): Sce_flag_test again (same argument), when != 0: the word at +0x40
  *     = 0x808080 (F = 0) or (16 - |F|) * 0x080808; the byte at +0 = 7; RotMatrix(&D_801DC290, record + 0x18); ScaleMatrix(record + 0x18, &D_801DC280); D_801DC292 += 0x30; else: the byte at +0 = 0.
  *     Then i = 0..12 again: a = i, i - S >= 7: a = i - 13, a - S < -6: a = i + 13 (signed); the five words at +0x18 of the record = 0x200, 0, 0x200, 0, 0x200; the halfword at +0x3A of the record AND
  *     of record i + 13 = 2 * F - 0x97 - ((S - a) << 5); RotMatrixY(F << 8, record + 0x18); the five words at +0x18 of record i + 13; RotMatrixY(F << 8, record i + 13 + 0x18); the word at +0x40 of record
@@ -732,13 +732,13 @@ static long first_diff(const u8 *a, const u8 *b, size_t n) {
 
 static void run_hooked(void) {
     ft_gen_hook = hook;
-    ft_hook_func_8001DA58 = hook_flag;
+    ft_hook_Sce_flag_test = hook_flag;
     ft_hook_RotMatrix = hook_rot;
     ft_hook_RotMatrixY = hook_roty;
     ft_hook_ScaleMatrix = hook_scale;
     support__func_801D9C74();
     ft_gen_hook = NULL;
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     ft_hook_RotMatrix = NULL;
     ft_hook_RotMatrixY = NULL;
     ft_hook_ScaleMatrix = NULL;

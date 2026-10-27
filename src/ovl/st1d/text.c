@@ -81,7 +81,7 @@ void func_80100470(void) {
 void func_801004C4(StgRec *h) {
     switch (h->f04) {
     case 0:
-        if (func_8001DA58(0x66U) == 0) {
+        if (Sce_flag_test(0x66U) == 0) {
             func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
@@ -89,7 +89,7 @@ void func_801004C4(StgRec *h) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x616U) != 0) {
+        if (Sce_flag_test(0x616U) != 0) {
             func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
@@ -101,7 +101,7 @@ void func_801004C4(StgRec *h) {
 void func_80100554(StgRec *h) {
     switch (h->f04) {
     case 0:
-        if (func_8001DA58(0x67U) == 0) {
+        if (Sce_flag_test(0x67U) == 0) {
             func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
@@ -109,7 +109,7 @@ void func_80100554(StgRec *h) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x617U) != 0) {
+        if (Sce_flag_test(0x617U) != 0) {
             func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }
@@ -121,7 +121,7 @@ void func_80100554(StgRec *h) {
 void func_801005E4(StgRec *h) {
     switch (h->f04) {
     case 0:
-        if (func_8001DA58(0x68U) == 0) {
+        if (Sce_flag_test(0x68U) == 0) {
             func_8001E460(0, 1, 0);
             h->f04 = h->f04 + 1;
         } else {
@@ -129,7 +129,7 @@ void func_801005E4(StgRec *h) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x618U) != 0) {
+        if (Sce_flag_test(0x618U) != 0) {
             func_8001E460(0, 0, 0);
             h->f04 = 0xFF;
         }

@@ -3,7 +3,7 @@
  * negative signed bytes: the owner byte +0xD (`func_80127D08`: `t = (s8)+0xD << 2`, the flag numbers `t + 0x681..0x683` asked of the stage-0x105 flags) and the angle byte +0xF
  * (`func_80128B0C`: `RotMatrixY((s8)+0xF << 6, m)`). A left shift of a negative `int` is undefined (the PC build's `-fwrapv` defines it, so `make pc-san-test` cannot see it; a build without `-fwrapv` under UBSan stops on `-1 << 2`); the C shifts the sign-extended value as an unsigned one. The test pins the results for
  * the negative bytes (and the extremes 0x80, 0x7F), so a spelling that changed them would fail here.
- * The flag query is a recording double (wraps.h `ft_hook_func_8001DA58`) that answers 0 and keeps the numbers asked; the bank wrapper `func_8002F9C4` is the generic hook's no-op. Expected values
+ * The flag query is a recording double (wraps.h `ft_hook_Sce_flag_test`) that answers 0 and keeps the numbers asked; the bank wrapper `func_8002F9C4` is the generic hook's no-op. Expected values
  * come from the asm's arithmetic, not from the C: the three flag numbers are `(s8)b * 4 + 0x681 + {0,1,2}` and the rotation is the library's `RotMatrixY((s8)b * 64)` on a scratch MATRIX. */
 #include "functest.h"
 #include "wraps.h"
@@ -76,7 +76,7 @@ void functest_st05_orb_shift(void) {
     memcpy(&keep_stage, ps1ram + STAGE, 2);
     memcpy(ps1ram + STAGE, &stage, 2);
     ft_gen_hook = gen;
-    ft_hook_func_8001DA58 = h_q;
+    ft_hook_Sce_flag_test = h_q;
     for (i = 0; i < sizeof(B); i++) {
         s32 t = (s32)(s8)B[i] * 4;
         MATRIX m;
@@ -102,7 +102,7 @@ void functest_st05_orb_shift(void) {
         FT_CHECK(memcmp(ps1ram + REC + 0x18, &m, 18) == 0);
     }
     ft_gen_hook = NULL;
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     memcpy(ps1ram + REC, keep, sizeof(keep));
     memcpy(ps1ram + SINTAB, keep_tab, sizeof(keep_tab));
     memcpy(ps1ram + STAGE, &keep_stage, 2);

@@ -254,7 +254,7 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     AnimEntry *e;
     u32 first;
     u32 ent;
-    /* unused frame slot shared with the sibling functions func_80012988, func_8001DA58, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
+    /* unused frame slot shared with the sibling functions func_80012988, Sce_flag_test, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8];
 
     ent = r->entry;

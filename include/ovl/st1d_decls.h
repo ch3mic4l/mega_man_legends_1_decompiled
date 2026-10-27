@@ -257,7 +257,7 @@ extern StgPos D_8011A698;
 extern StgPos32 D_8011A6A0;
 extern s8 Game_stage[];
 void func_8001D854(u8 arg0);
-s32 func_8001DA58(u32 n);
+s32 Sce_flag_test(u32 n);
 void func_8001DA8C(u32);
 void func_8001D974(void);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);

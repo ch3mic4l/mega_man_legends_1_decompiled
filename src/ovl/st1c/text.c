@@ -15,9 +15,9 @@
 #include "playerpos.h"
 
 s16 func_80102D00(StgRec *, s32);
-s32 func_8001DA58(u32);
+s32 Sce_flag_test(u32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -112,6 +112,7 @@ u8 *func_80031734(void);
 extern u8 D_80103C5C[];
 
 void func_801002B0(StgRec *arg0) {
+    /* `& 0xFF` kept: without it 2 differing lines (176 -> 172 B) (formlint) */
     s32 idx = func_80100360() & 0xFF;
     s32 i;
 
@@ -119,7 +120,7 @@ void func_801002B0(StgRec *arg0) {
         func_8001DF10(D_80103C5C + idx * 8);
         i = 0;
         do {
-            if (func_8001DA58(i + 0x38) != 0) {
+            if (Sce_flag_test(i + 0x38) != 0) {
                 u8 *o = func_80031734();
                 if (o != NULL) {
                     o[2] = 0x22;   /* PS1-layout */
@@ -140,7 +141,7 @@ s32 func_80100360(void) {
     s32 i = 0x38;
 
     do {
-        if (func_8001DA58(i) != 0) {
+        if (Sce_flag_test(i) != 0) {
             sum += D_80103C8C[i];
         }
         i++;
@@ -1171,7 +1172,7 @@ void func_80102780(StgRec *arg0) {
 
 void func_80102838(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }
@@ -1337,7 +1338,8 @@ s32 func_80102DF8(void) {
     s32 i;
 
     for (i = 0; i < 8; i++) {
-        if (func_8001DA58(i + 0x54B) != 0) {
+        if (Sce_flag_test(i + 0x54B) != 0) {
+            /* `& 0xFF` kept: without it 1 differing line (formlint) */
             return i & 0xFF;
         }
     }
@@ -1382,12 +1384,12 @@ extern u8 D_800B526D;
 
 void func_80102F50(StgRec *arg0) {
     StgRec *obj;
-    u8 var_v0;
+    u32 var_v0;
 
     obj = PS1_P(StgRec, D_800B5334);
     if (obj == arg0) {
         D_800B526D |= 0x40;
-        if (func_8001DA58(0x40) == 0) {
+        if (Sce_flag_test(0x40) == 0) {
             var_v0 = arg0->f09 + 1;
         } else {
             var_v0 = 2;

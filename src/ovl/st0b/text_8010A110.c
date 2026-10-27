@@ -28,7 +28,7 @@ void func_80102D90(void *, u8 *, s32);
 void func_80103BC8(void *, u8 *, s32);
 void func_80104404();
 s16 func_80109BB8(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010F34C(void *arg0);
@@ -54,7 +54,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80119814[];
 extern u8 D_800989F8[];
 void func_80100598(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_801005EC(StgRec *arg0);
 void func_8010069C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -3900,7 +3900,7 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
                 return;
             }
             if (a0 != 0x7FFFFFFF) {
-                if (func_8001DA58(a0) != 0) {
+                if (Sce_flag_test(a0) != 0) {
                     func_80017C30(0xA);
                     arg0->f09 = 3;
                     return;
@@ -3913,7 +3913,7 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
             return;
         }
         if (a0 != a1) {
-            if (func_8001DA58(a0) != 0) {
+            if (Sce_flag_test(a0) != 0) {
                 func_80017C30(0xA);
                 arg0->f09 = 3;
                 return;
@@ -3935,7 +3935,7 @@ void func_8011285C(StgRec *arg0, s16 *arg1) {
         arg0->f09++;
         return;
     case 5:
-        if ((s1 != 0x7FFFFFFF) && ((a0 == 0x7FFFFFFF) || (func_8001DA58(a0) != 0))) {
+        if ((s1 != 0x7FFFFFFF) && ((a0 == 0x7FFFFFFF) || (Sce_flag_test(a0) != 0))) {
             func_8001DA8C(s1);
         }
         if (*(s8 *)&arg0->f0E == 1) {
@@ -5237,29 +5237,22 @@ extern u8 D_8011BE84[];
 extern u8 D_8011BE8C[];
 
 /* The table passes the slot as a StgRec; this handler starts an effect record, so every access casts to StgFx (PS1-layout). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116170(StgRec *r) {
-    s32 c = *(s8 *)&((StgFx *)r)->f0C; /* read first, as the original does: read at the test the load schedules after the stores and the diff grows */
-
     ((StgFx *)r)->f14 = 0x3DC8000A;
     ((StgFx *)r)->f18 = 0x2E808080;
     ((StgFx *)r)->kind = ((StgFx *)r)->kind | 2;
     ((StgFx *)r)->f22 = *D_8011BE78;
     ((StgFx *)r)->f23 = *D_8011BE79;
     ((StgFx *)r)->f24 = *D_8011BE8C;
-    ((StgFx *)r)->f0B = *D_8011BE84; /* stored before the clears: kept for the original's load order */
+    ((StgFx *)r)->f0B = *D_8011BE84;
     ((StgFx *)r)->f0A = 0;
     ((StgFx *)r)->f09 = 0;
     ((StgFx *)r)->f08 = ((StgFx *)r)->f08 + 1;
-    if (c != 0) {
+    if (*(s8 *)&((StgFx *)r)->f0C != 0) {
         func_8001A050(0x9B, (StgPos *)((u8 *)r + 0x1C)); /* PS1-layout */
     }
     ((StgFx *)r)->f0D = ((StgFx *)r)->f1E;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116170);
-#endif
 
 /* The table passes the slot as a StgRec; this handler ages an effect record, so every access casts to StgFx (PS1-layout). */
 void func_80116228(StgRec *r) {

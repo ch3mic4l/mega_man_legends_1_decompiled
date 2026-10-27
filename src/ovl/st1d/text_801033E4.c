@@ -905,7 +905,9 @@ snap_back:
         if (func_8004B414((u8 *)arg0) & 0x1000) {
             func_8001A050(0xB8, &arg0->pos);
             if (g->flags & 0x200) {
-                if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (arg0->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&PS1_P(PL_WORK, g->f58)->fix /* PS1-layout: the saved address is the player's record */, PS1_P(PL_WORK, g->f58)->rot.y, 0x300) != 0) {
+                PL_WORK *pl = PS1_P(PL_WORK, g->f58);
+
+                if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (arg0->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)&pl->fix /* PS1-layout: the saved address is the player's record */, pl->rot.y, 0x300) != 0) {
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {
@@ -942,11 +944,11 @@ snap_back:
             g->flags |= 1;
             if (g->flags & 0x40) {
                 if (g->flags & 8) {
-                    arg0->f56 = (u16)arg0->f56 + 0x400;
+                    arg0->f56 = arg0->f56 + 0x400;
                 } else {
-                    arg0->f56 = (u16)arg0->f56 - 0x400;
+                    arg0->f56 = arg0->f56 - 0x400;
                 }
-                arg0->f56 = (u16)arg0->f56 & 0xFFF;
+                arg0->f56 = arg0->f56 & 0xFFF;
             }
             g->flags &= 0xFFBF;
         }
@@ -1281,6 +1283,7 @@ void func_80105B78(StgRec *h) {
 
 void func_80105B98(StgRec *arg0) {
     s32 var_v0;
+    /* u16 kept: widening `temp_v0` to u32/s32 gives 1 differing line (formlint) */
     u16 temp_v0;
     StgGrp328 *temp_a0;
 
@@ -1294,7 +1297,7 @@ void func_80105B98(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f32C = 0x1E;
         arg0->f330 = 0;
-        arg0->f03 = (u8)(arg0->f03 & 0x7F);
+        arg0->f03 = (arg0->f03 & 0x7F);
         /* fallthrough */
     case 1:
         temp_v0 = temp_a0->f04 - 1;
@@ -1307,7 +1310,7 @@ void func_80105B98(StgRec *arg0) {
     case 2:
         arg0->f328 |= 0x20;
         if (arg0->f03 & 0x20) {
-            var_v0 = func_8001DA58((u32)(u16)arg0->f362);
+            var_v0 = Sce_flag_test((u32)(u16)arg0->f362);
             goto block_15;
         }
         if ((u32)arg0->f80 > 0x31FFFFU) {

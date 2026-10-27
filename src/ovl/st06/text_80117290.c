@@ -713,10 +713,10 @@ void func_80118EEC(StgRec *arg0) {
 }
 
 void func_801191A4(StgRec *arg0) {
-    s32 a = func_80048C60((s16 *)&arg0->f38);
-    s32 b = func_80048C60(D_800B51C4);
+    s32 a = Map_cell_tile((s16 *)&arg0->f38);
+    s32 b = Map_cell_tile(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -760,10 +760,10 @@ void func_80119210(StgRec *arg0) {
 void func_80119338(StgRec *arg0) {
     s32 temp_s0;
 
-    temp_s0 = func_80048C60((s16 *)&arg0->f38);
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    temp_s0 = Map_cell_tile((s16 *)&arg0->f38);
+    if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
@@ -811,8 +811,6 @@ void func_801194D8(ObjHdr *h) {
     PS1_FN(StgFn, D_80125914[arg0->f08])(arg0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80119514(StgRec *arg0) {
     s32 i;
     StgRec *o;
@@ -830,17 +828,17 @@ void func_80119514(StgRec *arg0) {
                 o->f02 = e->f1;
                 o->f04 = e->f2;
                 o->f03 = e->f3;
-                *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout; stored after f03 and before f0C, the order the scheduler needs for the match */
+                *(u32 *)((u8 *)o + 0x8) = 0; /* PS1-layout */
                 *(u32 *)((u8 *)o + 0xC) = e->f4; /* PS1-layout */
                 *(u8 *)&o->f0C = *(u8 *)&o->f0C | 0x10;
-                o->pos.x = e->f8;
-                o->pos.y = e->fA;
-                o->pos.z = e->fC;
+                o->pos.x = e->f8; /* e->f8 is read twice: cached in a local it is 49 differing lines, 468 -> 456 B */
+                o->pos.y = e->fA; /* e->fA is read twice: cached in a local it is 48 differing lines, 468 -> 456 B */
+                o->pos.z = e->fC; /* e->fC is read twice: cached in a local it is 47 differing lines, 468 -> 460 B */
                 o->f1C = (u32)(s32)(s16)e->f8 << 16;
                 o->f20 = (u32)(s32)(s16)e->fA << 16;
                 o->f24 = (u32)(s32)(s16)e->fC << 16;
                 o->f54 = 0;
-                o->f56 = e->fE; /* f56 before f58: the store order that fills the load delay slots as the original does */
+                o->f56 = e->fE;
                 o->f58 = 0;
                 if (i != 5) {
                     *(u32 *)((u8 *)o + 0x328) = 0; /* PS1-layout */
@@ -866,9 +864,6 @@ void func_80119514(StgRec *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119514);
-#endif
 
 extern StgSpawn7 D_80125994[7];
 extern s8 D_8012BAA8;
@@ -942,7 +937,7 @@ void func_801197D0(StgRec *rec) {
                     hold = 0;
                     if ((u32)(grp[0x43] - 2) < 4) { /* PS1-layout */
                         if (*(u16 *)(grp + 6) & 3) { /* PS1-layout */
-                            hold = func_8001DA58(0x625) == 0;
+                            hold = Sce_flag_test(0x625) == 0;
                         }
                     }
                     for (j = 3; j < 7; j++) {
@@ -1088,6 +1083,8 @@ void func_80119EC0(ObjHdr *h) {
     PS1_FN(StgFn, D_80125A5C[arg0->f08])(arg0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the Game_work address `gw` is formed in the prologue and held in a register only for the byte at +0x51 after the stage switch (devicelint). Formed at its use the function is 532 B against 536 B (25 differing lines), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st08 func_8010F024). */
 void func_80119EFC(StgRec *arg0) {
     s16 i; /* halfword loop index: widening it to s32 changes 49 lines and shrinks the function from 536 to 508 bytes; asm: `sll v0,s1,16; sra v0,v0,16` narrows the counter (s1/v0) that an addiu steps */
     StgRec *slot;
@@ -1151,6 +1148,9 @@ void func_80119EFC(StgRec *arg0) {
     }
     arg0->f08++;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119EFC);
+#endif
 
 void func_8011A114(StgRec *arg0) {
     func_8011A204(arg0);
@@ -1424,9 +1424,9 @@ void func_8011B00C(StgRec *arg0) {
     s32 i;
     s32 *dist;
     s16 *pos;
-    u8 next;
+    u32 next;
 
-    if (func_8001DA58(0x640) == 0) {
+    if (Sce_flag_test(0x640) == 0) {
         rec = func_80031734();
         if (rec != NULL) {
             /* PS1-layout: rec[0], rec[2..4] and the word at 0xC of the pool record */
@@ -1466,7 +1466,7 @@ void func_8011B00C(StgRec *arg0) {
         dist = D_8012BB3C;
         pos = D_80125A80;
         do {
-            *dist = func_80037C14(func_80048C60(pos));
+            *dist = func_80037C14(Map_cell_tile(pos));
             dist++;
             i++;
             pos += 4;
@@ -1486,38 +1486,38 @@ void func_8011B164(StgRec *arg0) {
     func_8011B4E0(temp_v0);
     if (arg0->f09 == 0) {
         if (*D_800C4C48 == 0) {
-            if (func_8001DA58(0x627) != 0 && func_8001DA58(0x622) == 0 && func_80042208() != 0) {
+            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x622);
                 return;
             }
-            if (temp_v0 < 0x7E && func_8001DA58(0x623) == 0 && func_8001DA58(0x624) == 0 && func_8001DA58(0x625) == 0 && func_80042208() != 0) {
+            if (temp_v0 < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x623);
                 return;
             }
-            if (temp_v0 < 0x3F && func_8001DA58(0x623) != 0 && func_8001DA58(0x624) == 0 && func_8001DA58(0x625) == 0 && func_80042208() != 0) {
+            if (temp_v0 < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x624);
                 return;
             }
-            if (temp_v0 == 0 && func_8001DA58(0x623) != 0 && func_8001DA58(0x624) != 0 && func_8001DA58(0x625) == 0 && func_80042208() != 0) {
+            if (temp_v0 == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x625);
-                if (func_8001DA58(0x629) == 0) {
+                if (Sce_flag_test(0x629) == 0) {
                     func_8001DA8C(0x629);
                 }
-            } else if (func_8001DA58(0x628) != 0 && func_8001DA58(0x626) == 0 && func_80042208() != 0) {
+            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x626);
                 arg0->f09 = arg0->f09 + 1;
             }
         }
     } else {
-        if (func_8001DA58(0x629) == 0 && temp_v0 == 0) {
+        if (Sce_flag_test(0x629) == 0 && temp_v0 == 0) {
             func_8001DA8C(0x629);
         }
-        if (func_8001DA58(0x640) != 0) {
+        if (Sce_flag_test(0x640) != 0) {
             func_8001D854(0x10);
             arg0->f09 = 0;
             arg0->f08 = arg0->f08 + 1;
@@ -1549,7 +1549,7 @@ s32 func_8011B444(void) {
     s16 *pos = D_80125A80;
 
     do {
-        d = func_80037C14(func_80048C60(pos));
+        d = func_80037C14(Map_cell_tile(pos));
         if ((d < *last) && (d < best)) {
             best = d;
         }
@@ -2413,7 +2413,7 @@ void func_8011E128(StgRec *h) {
 }
 
 void func_8011E228(StgRec *r) {
-    if (func_8001DA58(4U) != 0) {
+    if (Sce_flag_test(4U) != 0) {
         r->f00 |= 2;
     }
     PS1_FN(StgFn, D_8012B6E0[r->f09])(r);

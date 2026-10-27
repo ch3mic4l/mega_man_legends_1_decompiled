@@ -16,7 +16,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s16 func_80104A74(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -28,7 +28,7 @@ extern u8 D_8010A7A8[];
 extern u8 D_8010A7AC[];
 extern u8 D_8010A808[];
 void func_80100200(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
@@ -332,14 +332,7 @@ void func_8010967C(StgRec *arg0) {
 }
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109754(StgRec *arg0) {
-    MATRIX *m;
-    s32 idx;
-
-    idx = arg0->f0B & 7; /* read before the matrix stores, as the original schedules it */
-    m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x1C) = 0; /* PS1-layout */
@@ -349,12 +342,9 @@ void func_80109754(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x2C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x30) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x34) = 0; /* PS1-layout */
-    RotMatrixZ(D_80111CB4[idx] >> 2, m);
-    RotMatrixY((u32)arg0->f0B << 6, m);
+    RotMatrixZ(D_80111CB4[arg0->f0B & 7] >> 2, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
+    RotMatrixY((u32)arg0->f0B << 6, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_80109754);
-#endif
 
 void func_80109A60(StgRec *arg0);
 
@@ -428,8 +418,8 @@ s32 func_801099D8(StgRec *arg0) {
 
     temp_v0 = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
     if ((*(u32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
-        if (temp_v0 == 0 || func_8001DA58(temp_v0) != 0) {
-            if (func_8001DA58((s8)arg0->f0C + 0x400) == 0) {
+        if (temp_v0 == 0 || Sce_flag_test(temp_v0) != 0) {
+            if (Sce_flag_test((s8)arg0->f0C + 0x400) == 0) {
                 if ((s8)arg0->f0E != -1) {
                     return 1;
                 }
@@ -598,8 +588,8 @@ s32 func_80109F34(StgRec *arg0) {
     u32 flag;
 
     flag = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
-    if (flag == 0 || func_8001DA58(flag) != 0) {
-        if (func_8001DA58(arg0->f0C + 0x400) == 0) {
+    if (flag == 0 || Sce_flag_test(flag) != 0) {
+        if (Sce_flag_test(arg0->f0C + 0x400) == 0) {
             if ((s8)arg0->f0E != -1) {
                 return 1;
             }

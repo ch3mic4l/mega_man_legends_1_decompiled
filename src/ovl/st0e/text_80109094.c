@@ -262,12 +262,12 @@ void func_8010964C(StgRec *arg0) {
 
     if (e->id != -1) {
         do {
-            if (func_8001DA58(e->flag) == 0) {
+            if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
                     u8 *o = func_80031418();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -280,7 +280,7 @@ void func_8010964C(StgRec *arg0) {
                 case 0x40: {
                     u8 *o = func_80031498();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -293,7 +293,7 @@ void func_8010964C(StgRec *arg0) {
                 case 0x60: {
                     u8 *o = func_80031518();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -305,7 +305,8 @@ void func_8010964C(StgRec *arg0) {
                 case 0xE0: {
                     u8 *o = func_80031734();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
@@ -618,8 +619,8 @@ void func_8010A2A4(StgRec *obj) {
     s32 dir;
     s32 fix_x;
 
-    if (Game_stage[0] != 0x13 || func_8001DA58(0x64B) == 0) {
-        if (obj->state == 1 || func_8001DA58(0x49) == 0) {
+    if (Game_stage[0] != 0x13 || Sce_flag_test(0x64B) == 0) {
+        if (obj->state == 1 || Sce_flag_test(0x49) == 0) {
             msg_flags = D_80098A58;
         } else {
             msg_flags = 0;
@@ -638,7 +639,7 @@ void func_8010A2A4(StgRec *obj) {
                     func_80053A08(0, 0x17);
                     return;
                 }
-                if (func_8001DA58(0x49) == 0) {
+                if (Sce_flag_test(0x49) == 0) {
                     func_80053A08(0, 6);
                 }
             }
@@ -655,7 +656,7 @@ void func_8010A2A4(StgRec *obj) {
                     func_8001A050(0x178, &obj->f38);
                     return;
                 }
-                if (func_8001DA58(0x49) != 0) {
+                if (Sce_flag_test(0x49) != 0) {
                     heading_sfx = 0x178;
                     if ((obj->f05 & 0xF) == 2) {
                         func_80042238((u8 *)pl);
@@ -676,7 +677,7 @@ void func_8010A2A4(StgRec *obj) {
                         pl->savedFix.z = (s32)((u32)(s32)pl->savedPos.z << 0x10);
                         heading_sfx = 0x176;
                         if ((obj->f05 & 0xF0) != 0) {
-                            if (func_8001DA58(0x6B) != 0) {
+                            if (Sce_flag_test(0x6B) != 0) {
                                 obj->f0E = 4;
                                 obj->f09 = 2;
                                 pl->savedRot.y = 0x7FF;
@@ -712,7 +713,63 @@ void func_8010A2A4(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010A2A4);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010A5D8);
+/*
+ * A per-frame step of a stage object that slides vertically (st13): the object's y (the halfword at +0x3A of f38) moves by the signed step f0E each frame.
+ * Stages 0xE, 0x14 and 0x13 run a fixed number of frames (the counter f0D counts down to 0x30) and then play the sound 0xA and switch the object to
+ * phase 3. Every other stage moves toward the limit in f2C: when the distance reaches 0x2E0 (first phase, f05 high nibble clear) or the limit is crossed
+ * (later phases), the y is clamped back, the player's 0x40 flag in D_800B526D is cleared, the state clears and the sound 0x179 plays at the object.
+ * The first-phase end also stores the y in D_800C1CA6 or D_800C1CA8 (by f0B); the later-phase end clears D_800C1CAA. The owner object is not known, so the name stays.
+ * Argument: the object record. No return value.
+ * The same function as st13's func_80106248 (identical asm: tools/families.py). */
+void func_8010A5D8(StgRec *obj) {
+    s32 dist;
+    s32 new_y;
+    s16 step; /* s16: the signed step is loaded as lbu + sll/sra 24 only through a halfword temp */
+
+    /* PS1-layout: the object's y (f38.y) is read and written as the unsigned halfword at +0x3A, as in func_80106408 */
+    if (Game_stage[0] == 0xE || Game_stage[0] == 0x14 || *(u16 *)Game_stage /* PS1-layout: the original reads this test as a halfword */ == 0x13) {
+        if (obj->f0D != 0x30) {
+            /* kept as written: cast `(s8)` removed changes 23 lines (448 -> 440 B) */
+            *(u16 *)((u8 *)obj + 0x3A) += (s8)obj->f0E; /* PS1-layout */
+            obj->f0D--;
+            return;
+        }
+        func_80017C30(0xA);
+        obj->f09 = 3;
+        return;
+    }
+    step = obj->f0E;
+    step = (s8)step; /* kept as written: cast `(s8)` removed changes 29 lines (448 -> 440 B) */
+    new_y = *(u16 *)((u8 *)obj + 0x3A) + step; /* PS1-layout */
+    *(u16 *)((u8 *)obj + 0x3A) = new_y; /* PS1-layout */
+    if (!(obj->f05 & 0xF0)) {
+        dist = (s16)new_y; /* kept as written: cast `(s16)` removed changes 10 lines (448 -> 444 B) */
+        dist = dist - (s32)obj->f2C;
+        if ((dist < 0 ? -dist : dist) >= 0x2E0) {
+            *(u16 *)((u8 *)obj + 0x3A) = obj->f2C - 0x2E0; /* PS1-layout */
+            obj->f09 = 0;
+            D_800B526D &= 0xBF;
+            obj->state = 0;
+            func_8001A050(0x179, &obj->f38);
+            obj->f05 = (obj->f05 & 0xF0) | 2;
+            if (obj->f0B == 0) {
+                D_800C1CA6 = *(u16 *)((u8 *)obj + 0x3A); /* PS1-layout */
+                return;
+            }
+            D_800C1CA8 = *(u16 *)((u8 *)obj + 0x3A); /* PS1-layout */
+        }
+    } else {
+        if ((s32)obj->f2C >= (s16)new_y) {
+            *(u16 *)((u8 *)obj + 0x3A) = (new_y + 0x10) + (new_y - (s32)obj->f2C); /* PS1-layout */
+            obj->f09 = 0;
+            D_800B526D &= 0xBF;
+            obj->state = 0;
+            func_8001A050(0x179, &obj->f38);
+            obj->f05 = (obj->f05 & 0xF0) | 2;
+            D_800C1CAA = 0;
+        }
+    }
+}
 
 /*
  * A ramp step of a stage object (st13; the same code as st0e's func_8010A798 and st14's func_801028D8): the position's y (f38.y) moves by the signed step f0E each frame
@@ -1128,17 +1185,17 @@ void func_8010B6D0(StgRec *arg0) {
     u8 k = arg0->f05;
 
     if (k == 0) {
-        if (func_8001DA58(0x605) == 0) {
+        if (Sce_flag_test(0x605) == 0) {
             func_8001A050(0x11E, &arg0->f38);
         }
         func_8001DA8C(0x605);
     } else if (k == 1) {
-        if (func_8001DA58(0x606) == 0) {
+        if (Sce_flag_test(0x606) == 0) {
             func_8001A050(0x11E, &arg0->f38);
         }
         func_8001DA8C(0x606);
     } else if (k == 2) {
-        if (func_8001DA58(0x604) == 0) {
+        if (Sce_flag_test(0x604) == 0) {
             func_8001A050(0x11E, &arg0->f38);
         }
         func_8001DA8C(0x604);
@@ -1249,8 +1306,8 @@ void func_8010B9D0(StgRec *arg0) {
         if (Game_stage[0] == 0xE) {
             flag = 0x608;
         }
-        if (func_8001DA58(flag) != 0) {
-            func_80053A30();
+        if (Sce_flag_test(flag) != 0) {
+            Moji_work_stop_all();
             func_80053A08(0, 9);
             arg0->state = 1;
             D_800B526D |= 0x40;
@@ -1261,7 +1318,7 @@ void func_8010B9D0(StgRec *arg0) {
         flag = 0x60B;
     }
     if (arg0->state == 1 && (s32)D_80098A58 >= 0) {
-        if (func_8001DA58(flag) != 0) {
+        if (Sce_flag_test(flag) != 0) {
             if ((u8)D_80098A58 == 0) {
                 if (arg0->f0B == 0) {
                     func_8001A050(0x17A, &arg0->f38);
@@ -1374,7 +1431,7 @@ void func_8010BE04(StgRec *h) {
 }
 
 void func_8010BE24(StgRec *arg0) {
-    if (func_8001DA58(*(u16 *)((u8 *)arg0 + 0x34) /* PS1-layout */) == 0) {
+    if (Sce_flag_test(*(u16 *)((u8 *)arg0 + 0x34) /* PS1-layout */) == 0) {
         if (arg0->state != 0) {
             if (arg0->f0B == 0) {
                 arg0->f40 = 0x2C808080;
@@ -1410,7 +1467,7 @@ void func_8010BE24(StgRec *arg0) {
 }
 
 void func_8010BF34(StgRec *arg0) {
-    if (func_8001DA58(*(u16 *)&arg0->f34) == 0) {
+    if (Sce_flag_test(*(u16 *)&arg0->f34) == 0) {
         arg0->f09 = 0;
         arg0->state = 0;
         arg0->f0B = 0;
@@ -1444,7 +1501,7 @@ void func_8010C1C0(StgRec *arg0) {
     u16 *vtx;
 
     if (arg0->f03 == 1) {
-        if (func_8001DA58(0x604) != 0) {
+        if (Sce_flag_test(0x604) != 0) {
             done = 1;
             arg0->f0B = 0;
         } else {
@@ -1456,14 +1513,14 @@ void func_8010C1C0(StgRec *arg0) {
             }
         }
     } else if (arg0->f03 == 2) { /* the three arms repeat the same flag test and timer step, one per arm as in the original */
-        if ((func_8001DA58(0x604) == 0 || func_8001DA58(0x605) == 0 || func_8001DA58(0x606) == 0) && arg0->f34 != 0) {
+        if ((Sce_flag_test(0x604) == 0 || Sce_flag_test(0x605) == 0 || Sce_flag_test(0x606) == 0) && arg0->f34 != 0) {
             sp10.vx = -0x2100;
             sp10.vy = -0xC81;
             sp10.vz = 0x1500;
             func_8003AC9C(func_80048D08(0, (s16 *)&sp10), 0x71202);
             arg0->f34 = 0;
         }
-        if (func_8001DA58(0x606) != 0) {
+        if (Sce_flag_test(0x606) != 0) {
             done = 1;
             arg0->f0B = 0;
         } else {
@@ -1475,7 +1532,7 @@ void func_8010C1C0(StgRec *arg0) {
             }
         }
     } else {
-        if (func_8001DA58(0x605) != 0) {
+        if (Sce_flag_test(0x605) != 0) {
             done = 1;
             arg0->f0B = 0;
         } else {
@@ -1517,7 +1574,7 @@ void func_8010C1C0(StgRec *arg0) {
     } else {
         t = arg0->f03; /* matching form: the type is kept in a register and compared again after the calls */
         arg0->f40 = 0x02000000;
-        if (t == 2 && func_8001DA58(0x604) != 0 && func_8001DA58(0x605) != 0 && func_8001DA58(0x606) != 0 && arg0->f03 == t && arg0->f34 == 0) {
+        if (t == 2 && Sce_flag_test(0x604) != 0 && Sce_flag_test(0x605) != 0 && Sce_flag_test(0x606) != 0 && arg0->f03 == t && arg0->f34 == 0) {
             arg0->f34 = 1;
             sp10.vx = -0x2100;
             sp10.vy = -0xC81;
@@ -1581,20 +1638,20 @@ void func_8010C6B4(ObjHdr *h) {
             ((StgRec *)h)->f34 = 0x536;
         }
     }
-    if (func_8001DA58(var_a0) == 0) {
-        if (func_8001DA58(temp_s4[0]) != 0) {
+    if (Sce_flag_test(var_a0) == 0) {
+        if (Sce_flag_test(temp_s4[0]) != 0) {
             var_s1 += 1;
         }
-        if (func_8001DA58(temp_s4[1]) != 0) {
+        if (Sce_flag_test(temp_s4[1]) != 0) {
             var_s1 += 1;
         }
-        if (func_8001DA58(temp_s4[2]) != 0) {
+        if (Sce_flag_test(temp_s4[2]) != 0) {
             var_s1 += 1;
         }
         if (var_s1 == 1) {
             func_8001DA8C(var_s2);
             if (Game_stage[0] == 0x13) {
-                if ((func_8001DA58(0x4BU) == 0) && !(D_80098A58 & 0x800000)) {
+                if ((Sce_flag_test(0x4BU) == 0) && !(D_80098A58 & 0x800000)) {
                     func_8001DA8C(0x4BU);
                     func_80053A08(4, 0xE);
                     ((StgRec *)h)->f08 = ((StgRec *)h)->f08 + 1;
@@ -1721,7 +1778,7 @@ void func_8010CE08(ObjHdr *h) {
         return;
     }
     PS1_FN(StgFn, D_80110B24[obj->f08])(obj);
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
         edge.vz = 0;
@@ -1801,7 +1858,7 @@ void func_8010D118(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions st09:func_80119390, st09:func_80119D6C, st13:func_80108840 (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         arg0->f08 = 2;
         arg0->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -1831,8 +1888,9 @@ void func_8010D18C(StgRec *door) {
 }
 
 void func_8010D250(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -1840,18 +1898,19 @@ void func_8010D250(StgRec *r) {
             *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
             r->f20 = 0x1000;
             r->f28 = 0x1000;
-            n = (u8)(r->f08 + 1);
+            n = (r->f08 + 1);
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
             *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-            r->f00 = (u8)(r->f00 | 2);
+            r->f00 = (r->f00 | 2);
             func_8001DA8C(0x7B2U);
             func_8001A050(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != func_80048C60(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
@@ -1859,14 +1918,14 @@ void func_8010D250(StgRec *r) {
         *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
         r->f20 = 0x1000;
         r->f28 = 0x1000;
-        n = (u8)(r->f08 + 1);
+        n = (r->f08 + 1);
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
         *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-        r->f00 = (u8)(r->f00 | 2);
+        r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
         func_8001DCD0(0x7B1U);
@@ -2306,9 +2365,9 @@ void func_8010EB78(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ECB0);
 
 s32 func_8010ED14(void) {
-    if (func_8001DA58(0x604U) != 0) {
-        if (func_8001DA58(0x605U) != 0) {
-            if (func_8001DA58(0x606U) != 0) {
+    if (Sce_flag_test(0x604U) != 0) {
+        if (Sce_flag_test(0x605U) != 0) {
+            if (Sce_flag_test(0x606U) != 0) {
                 return 0;
             }
         }

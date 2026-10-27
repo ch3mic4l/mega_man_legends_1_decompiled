@@ -25,7 +25,7 @@ void func_8010BB90(StgRec *);
 
 s16 func_80107330(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -121,7 +121,7 @@ void func_80100530(void) {
 void func_80100584(StgRec *arg0) {}
 
 void func_8001DF10(void *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_800316BC(void);
 extern u8 D_80114EB8[];
@@ -131,7 +131,7 @@ void func_8010058C(StgRec *arg0) {
 
     switch (arg0->f04) {
     case 0:
-        if (func_8001DA58(0x26) == 0) {
+        if (Sce_flag_test(0x26) == 0) {
             func_8001DF10(D_80114EB8);
             rec = func_800316BC();
             if (rec != NULL) {
@@ -146,14 +146,14 @@ void func_8010058C(StgRec *arg0) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x26) != 0) {
+        if (Sce_flag_test(0x26) != 0) {
             func_8001DDE4(0x14);
             func_8001E460(1, 1, 1);
             arg0->f04 = 2;
         }
         break;
     case 2:
-        if (func_8001DA58(0x10) != 0) {
+        if (Sce_flag_test(0x10) != 0) {
             func_8001DDE4(0x15);
             func_8001E460(1, 0, 0);
             arg0->f04 = 3;
@@ -539,8 +539,6 @@ extern u8 D_801155A4[];
 extern s16 D_8011B5FC;
 extern s16 D_8011B600;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801011B4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -565,9 +563,8 @@ void func_801011B4(StgRec *arg0) {
             pl->savedPos.x = -0x1280;
             pl->savedPos.y = -1;
             pl->savedPos.z = 0x1E80;
-            /* the store order below is kept for the match: it fixes where cc1 schedules the f00 and fBD loads */
-            pl->savedRot.y = 0x400;
             pl->savedRot.x = 0;
+            pl->savedRot.y = 0x400;
             pl->savedRot.z = 0;
             pl->f00 &= 0xFD;
             pl->f448 = 0x30;
@@ -594,9 +591,6 @@ void func_801011B4(StgRec *arg0) {
     func_8001EC0C();
     func_8001F070();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_801011B4);
-#endif
 
 void func_8005D7C0(void);
 extern u8 D_801155B4[];
