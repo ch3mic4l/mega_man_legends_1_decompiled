@@ -361,12 +361,13 @@ PS1_LAYOUT(St1dFx308, 0x4C);
  * +0x328 nonzero, subtracts that word from f6E on this record and on o1, sets o1.f0F to 1 (f03 ==
  * 0) or 2, then on f6E < 0 sets f09 = 2 (and f0D or f0E = -1 on o1 and o2), else adds the halfword
  * to the tail counter f42 and plays sound 0xA2 (counter reset, o1.f0C |= 0x40) or 0xA0; f15E =
- * 0x7FFF. With a zero hit word, the words at f320, +0x330 and f338 (mask 0x00FFFFFF) each play
+ * 0x7FFF. With that halfword zero, the words at f320, +0x330 and f338 (mask 0x00FFFFFF) each play
  * sound 0xA3; with mask 0x02 set the same applies once o1.f0F is 0 (otherwise f15E = 0x7FFF and
- * o1.f0F -= 1), including +0x328. Then f09 = 0 or 1 by mask 0x40 of f0E. Always
- * D_80114D5C[f09](arg0), func_80032538, an f160 matrix copy from o2 and Actor_joint_pose_build;
- * when f09 != 2 also four func_8002FFC4 and func_800341BC effect spawns (0xC8 from f180[0], 0x46
- * three times from f180[7]) and returns. */
+ * o1.f0F -= 1), including +0x328. Then, unless f09 is 2, f09 = 0 or 1 by mask 0x40 of f0E. Always
+ * D_80114D5C[f09](arg0), func_80032538 and Actor_joint_pose_build; when f09 != 2 the pose build
+ * follows an f160 matrix copy from o2 (done twice when mask 0x80 of o1.f0C is set) and four
+ * func_8002FFC4 and func_800341BC effect spawns (0xC8 from f180[0], 0x46 three times from f180[7])
+ * follow it, then it returns; when f09 == 2 the pose is built from f160 as it is. */
 void func_8010AF10(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     St1dFx308 *s4 = (St1dFx308 *)((u8 *)arg0 + 0x308); /* PS1-layout */

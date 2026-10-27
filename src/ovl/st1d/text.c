@@ -163,8 +163,8 @@ void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern u32 D_8009884C;
 
 /* Initialises record h. f54 = f58 = 0, f00 |= 2, func_8002F9C4(h, NULL), f158 = 0x02000200,
- * the word over f15C/f15E = 0x200 and then f15E = 0x4210, f08 = 1, fAC = 0, func_800322A8(h,
- * 0, 0), f78 = 0. m = (byte 8 of the descriptor at word f02 of the table D_8009884C) << 6,
+ * the word over f15C/f15E = 0x200, f08 = 1, fAC = 0, func_800322A8(h, 0, 0), then
+ * f15E = 0x4210 and f78 = 0. m = (byte 8 of the descriptor at word f02 of the table D_8009884C) << 6,
  * plus (byte 8 of the descriptor at word 0x48 of D_80098844) << 7, goes to f6E, fB0 and fB2;
  * byte +0x73 = byte 0xA of the first descriptor. Then f0C |= 2, f0D = f0E = -1, halfword
  * +0x42E = 0x3C, byte +0x43A = 0xFF, byte +0x43C = 7, f44 = 0xC, halfwords +0x42C and +0x422 =
