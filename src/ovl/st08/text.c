@@ -404,8 +404,8 @@ void func_80100E48(StgRec *arg0) {
 extern u8 D_80112F88[];
 
 void func_80100E94(StgRec *arg0) {
-    u8 temp_v1;
-    u8 next;
+    u32 temp_v1;
+    u32 next;
 
     temp_v1 = arg0->f04;
     switch (temp_v1) {
@@ -431,8 +431,8 @@ void func_80100E94(StgRec *arg0) {
 }
 
 void func_80100F48(StgRec *arg0) {
-    u8 temp_v1;
-    u8 next;
+    u32 temp_v1;
+    u32 next;
 
     temp_v1 = arg0->f04;
     switch (temp_v1) {
@@ -459,8 +459,8 @@ void func_80100F48(StgRec *arg0) {
 
 extern u8 D_80112F98[];
 void func_80100FFC(StgRec *arg0) {
-    u8 temp_v1;
-    u8 next;
+    u32 temp_v1;
+    u32 next;
 
     temp_v1 = arg0->f04;
     switch (temp_v1) {
@@ -489,7 +489,7 @@ void func_80101424(void);
 extern u8 D_80112FA0[];
 
 void func_801010B0(StgRec *arg0) {
-    u8 temp_v1;
+    u32 temp_v1;
 
     temp_v1 = arg0->f04;
     switch (temp_v1) {
@@ -513,7 +513,7 @@ void func_801010B0(StgRec *arg0) {
 
 extern u8 D_80112FA8[];
 void func_8010116C(StgRec *arg0) {
-    u8 temp_v1;
+    u32 temp_v1;
 
     temp_v1 = arg0->f04;
     switch (temp_v1) {
