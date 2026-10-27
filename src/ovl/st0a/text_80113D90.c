@@ -425,7 +425,7 @@ void func_80114020(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
-/* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the word at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the value at +0x26. States 2 and above do nothing. */
+/* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing. */
 void func_80114084(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -465,7 +465,7 @@ void func_80114084(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-/* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the value at +0x26. */
+/* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26. */
 void func_80114168(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
         func_80031988((u8 *)h);
