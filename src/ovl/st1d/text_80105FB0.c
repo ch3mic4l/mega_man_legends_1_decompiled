@@ -373,7 +373,7 @@ void func_80106968(StgRec *rec) {
     s32 step;
     s32 hit;
     s32 count;
-    u16 flags;
+    s32 flags;
 
     switch (rec->state) {
     case 0:
