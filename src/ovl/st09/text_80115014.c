@@ -436,7 +436,52 @@ void func_80115BD0(StgRec *h) {
     func_800318D8((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80115BF0);
+typedef struct {
+    u8 pad0[6];
+    s16 f06;
+    s16 f08;
+    s16 f0A;
+    s16 f0C;
+} StgSub6;
+
+void func_80115BF0(StgRec *arg0) {
+    StgSub6 *s = (StgSub6 *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+
+    arg0->f56 = *(u16 *)((u8 *)arg0 + 0xDA); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        *(s16 *)((u8 *)arg0 + 0xD0) -= 1; /* PS1-layout */
+        if (*(s16 *)((u8 *)arg0 + 0xD0) >= 0) { /* PS1-layout */
+            break;
+        }
+        arg0->state = 1;
+        /* fallthrough */
+    case 1:
+        if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x04000000) { /* PS1-layout */
+            s->f0A = -s->f0A;
+            s->f06 = (arg0->f0D - s->f06 < 0) ? (s->f06 - arg0->f0D) : (arg0->f0D - s->f06);
+        }
+        s->f06 -= 1;
+        if (s->f06 >= 0) {
+            func_8002FEA4((u8 *)arg0, s->f0A << 4, 0, 0);
+            break;
+        }
+        arg0->state = 2;
+        /* fallthrough */
+    case 2:
+        s->f08 -= 1;
+        if (s->f08 >= 0) {
+            break;
+        }
+        arg0->state = 1;
+        s->f06 = (s8)arg0->f0D;
+        s->f08 = (s8)arg0->f0E;
+        s->f0A = -s->f0A;
+        break;
+    }
+    arg0->f56 = s->f0C;
+    s->f0C = (s->f0C + ((arg0->f03 & 0x7F) * 0x10)) & 0xFFF;
+}
 
 extern u32 D_8011E314[];
 
