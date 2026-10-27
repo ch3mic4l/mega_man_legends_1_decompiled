@@ -2960,9 +2960,9 @@ s32 func_8010EB40(void) {
 s32 func_80042208(void);
 
 /* Damage intake (the group at 0x440 is read as s2): s1 is the low 24 bits of the word at 0x454. When s1 is not 0 and mask 0x20000000 of that word is clear: with mask
- * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and s1 is taken off f6E; at 0 or less, f6E becomes 1 unless func_80042208() is not 0, in which case
+ * 0x18000000 set, mask 0x100 of f440 is set (0x4400 cleared), fB2 = f6E and s1 is taken off f6E; when the halfword f6E is then 0 or less (signed), f6E becomes 1 unless func_80042208() is not 0, in which case
  * f440 &= 0xFFF3, f6E = 0, f09 = 8, the halfword at 0x0A = 0 and s1 = byte 9 of the entry D_8009884C[f02]. Then, with mask 8 of f440 set, s1 is added to the halfword at
- * 0x44A and, when the mask 0x20000000 is set or the sum reaches byte 9 of that entry, it is reset to 0 and sound 0xA2 plays; without the mask 8, sound 0xA0. The 15
+ * 0x44A and, when the mask 0x20000000 is set or the sum (as a signed halfword) reaches byte 9 of that entry, it is reset to 0 and sound 0xA2 plays; without the mask 8, sound 0xA0. The 15
  * halfwords at 0x186 + 8 * k are set to 0x7FFF and the halfword at 0x538 = f6E. Without the mask 0x18000000, sound 0xA3. Returns 1. */
 s32 func_8010EBE8(StgRec *arg0) {
     u8 *s2 = (u8 *)arg0 + 0x440; /* PS1-layout */

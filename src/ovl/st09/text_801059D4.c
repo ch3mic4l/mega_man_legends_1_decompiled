@@ -388,7 +388,7 @@ u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 
-/* State 0: state = 1, fAC = 3, f44 = 0x100, the halfwords at +0x34C = 0xC and +0x350 = 0, sub flags = (flags & 0xFF3D) | 0x200, f56 &= 0xFFF. State 1: counts down, f46 = (5 - count) << 6, func_8002FEA4 with f44 and that value; on a func_8004B414 hit an effect record is created (kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and sub flags |= 9. */
+/* State 0: state = 1, fAC = 3, f44 = 0x100, the halfwords at +0x34C = 0xC and +0x350 = 0, sub flags = (flags & 0xFF3D) | 0x200, f56 &= 0xFFF. State 1: count = (u16)f4 - 1 (the counter is read unsigned) is stored back to f4, f46 = (s16)((5 - count) << 6), func_8002FEA4 with f44 and that value; on a func_8004B414 hit an effect record is created (kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and sub flags |= 9. */
 void func_80106424(StgRec *arg0) {
     StgSub *temp_s1;
     s32 temp_a2;
@@ -486,7 +486,7 @@ void func_80106550(StgRec *arg0) {
     }
 }
 
-/* State 0: state = 1, fAC = 6, f44 = 0x100, countdown 0xC, f350 = 0, sub flags mask 8 cleared. State 1: counts down, f46 = (7 - count) << 6, func_8002FEA4 with f44 and f46; when func_8004B414 gives a mask with 0x1000, state 2, fAC = 7, countdown 5. State 2: counts down; when negative sub flags |= 9. */
+/* State 0: state = 1, fAC = 6, f44 = 0x100, countdown 0xC, f350 = 0, sub flags mask 8 cleared. State 1: count = (u16)f4 - 1 (the counter is read unsigned) is stored back to f4, f46 = (s16)((7 - count) << 6), func_8002FEA4 with f44 and f46; when func_8004B414 gives a mask with 0x1000, state 2, fAC = 7, countdown 5. State 2: counts down; when negative sub flags |= 9. */
 void func_801067E4(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s32 left;
