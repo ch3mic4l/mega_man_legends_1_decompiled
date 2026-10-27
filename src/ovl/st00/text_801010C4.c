@@ -386,6 +386,8 @@ void func_801015C8(TitleCtl *c) {
 
 void func_80101618(TitleCtl *arg0) {}
 
+/* When the word f10 is 0: sets f09 to 8, the state byte to 0 and the word at +0x24 to 0xFC200000
+ * on the object at obj, and f09 and the state byte to 0 on the object at f28. */
 void func_80101620(TitleCtl *c) {
     StgRec *obj;
 
@@ -400,18 +402,22 @@ void func_80101620(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_80101660(TitleCtl *c) {
 
 }
 
+/* Empty body; does nothing. */
 void func_80101668(TitleCtl *c) {
 
 }
 
+/* Empty body; does nothing. */
 void func_80101670(TitleCtl *c) {
 
 }
 
+/* Empty body; does nothing. */
 void func_80101678(void) {
 
 }
@@ -471,6 +477,7 @@ void func_80101764(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_8010178C(TitleCtl *c) {
 
 }
@@ -505,6 +512,7 @@ void func_8010180C(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_8010183C(TitleCtl *c) {
 
 }
@@ -518,6 +526,7 @@ void func_80101844(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_80101880(TitleCtl *c) {
 
 }
@@ -546,6 +555,8 @@ void func_80101888(TitleCtl *c) {
 }
 
 
+/* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
+ * record at cb, passing the controller. */
 void func_8010190C(TitleCtl *c) {
     if (c->f08 != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
@@ -553,6 +564,15 @@ void func_8010190C(TitleCtl *c) {
     }
 }
 
+/* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once D_80098A72
+ * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
+ * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
+ * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
+ * and steps; 5 calls func_80101888 and steps. State 6 steps once D_80098A72 == 0 and
+ * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
+ * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is still 7 and
+ * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
+ * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
 void func_8010194C(TitleCtl *arg0) {
     switch (arg0->state) {
     case 0:
@@ -685,6 +705,7 @@ void func_80101B9C(TitleCtl *ctl) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_80101D80(TitleCtl *c) {
 
 }
@@ -706,6 +727,7 @@ void func_80101DAC(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_80101DDC(TitleCtl *c) {
 
 }
@@ -767,6 +789,7 @@ void func_80101F44(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_80101F74(TitleCtl *c) {
 
 }
@@ -797,6 +820,8 @@ void func_80101F7C(TitleCtl *c) {
 }
 
 
+/* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
+ * record at cb, passing the controller. */
 void func_80102018(TitleCtl *c) {
     if (c->f08 != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
@@ -807,6 +832,15 @@ void func_80102018(TitleCtl *c) {
 void func_8005D7C0(void);
 void func_8005D9EC(void);
 
+/* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
+ * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
+ * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
+ * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
+ * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
+ * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
+ * func_8001F070; if the state is still 6 and D_80098A72 == 0 it calls func_8005D9EC, sets the
+ * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
+ * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
 void func_80102058(TitleCtl *arg0) {
     switch (arg0->state) {
     case 0:
@@ -1052,6 +1086,7 @@ void func_80102600(StgRec *arg0) {
     }
 }
 
+/* Calls func_80031824 with the record pointer. */
 void func_80102864(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
