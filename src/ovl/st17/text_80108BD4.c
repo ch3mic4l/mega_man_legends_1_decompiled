@@ -68,6 +68,20 @@ typedef struct {
     u8 pad4[0x10];
 } StgMsgCur;
 PS1_LAYOUT(StgMsgCur, 0x14);
+/* Sequencer on f09, driven by the scene record (arg1: its f09 and f10 are tested) and the cursor record (arg2). A = func_8010919C(rec, cursor, n), B = func_801091C4(rec, cursor, n); step = f09++.
+ * 0: fA4 == 0xE: fAD = 0xFF, cursor f02 = 0xE, step.
+ * 1: fAD = 0xFF; scene f09 == 0, scene f10: 0x14 B(1); 0x28 B(0xB); 0x5F B(0); 0x78 A(1) B(0xA); 0x8C B(1); 0x96 B(0xA); 0xC8 B(1); 0xDC A(3) B(2) step.
+ * 2: scene f09 == 1, f10 == 1: fAC = 0xA, f02 = 0, A(2), B(6), step.
+ * 3: fA7 == -1: cursor f00 counts up to 0x1E, then f00 = 0 and step.
+ * 4: fAC = 0xB, f02 = 0, A(0), B(0xB), step.
+ * 5: scene f09 == 2, f10: 10 A(8) B(4); 25 B(0xB); 48 B(4). Scene f09 == 4, f10 == 1: fAC = 0xC, f02 = 0, A(2), B(0xC), step.
+ * 6: fAD = 0xFF; f00 counts up to 0xA, then A(4), f00 = 0, step.
+ * 7: scene f09 == 4, f10: 0x19 B(1); 0x37 B(0xC); 0x55 A(2) B(5); 0x7D B(0xC); 0xC3 B(1). Scene f09 == 5, f10 == 1: fAC = 0xD, f02 = 0, A(5), B(7), step.
+ * 8: fA4 == 0xE: fAD = 0xFF, f02 = 0xE, A(7), B(0xD), step.
+ * 9: fAD = 0xFF; scene f10: 0x32 A(5) B(7); 0x3C B(0xD); 0x64 B(7); 0x78 A(7) B(0xD) step.
+ * 10: fA4 == 0x20: fAD = 0xFF, f02 = 0x20, step.
+ * 11: fAD = 0xFF; scene f10 0xAA: A(5) B(7); 0xC8: A(7) B(0xD) step.
+ * 12: scene f10 == 0xF3: A(5), B(8). */
 void func_80108BD4(StgRec *arg0, void *scene, void *cur) {
     StgRec *arg1 = (StgRec *)scene; /* main's scene record, read through the record view */
     StgMsgCur *arg2 = (StgMsgCur *)cur;
@@ -267,6 +281,7 @@ step:
 }
 
 extern u32 D_8011B954[];
+/* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = D_8011B954[arg2]. */
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -275,6 +290,7 @@ void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2) {
 }
 
 extern u32 D_8011B978[];
+/* Resets the second script cursor: f11 = 0, fF = 0, f10 = -1, f08 = D_8011B978[arg2]. */
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -295,6 +311,8 @@ typedef struct {
     s8 f11;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
+/* Steps the two byte scripts (f04 indexed by fE, f08 indexed by f11): the next byte 0x7E holds the index, 0x7F wraps it to 0, anything else advances it.
+ * The byte at the index goes to fC (fF); when it differs from fD (f10), func_8002D320(rec f88, 0x110010 (0x130012), func_8002D404(byte, 0x2A, 0x40, 6)) is called. fD (f10) then takes the byte. */
 void func_801091EC(StgRec *arg0, void *cur) {
     StgScriptCur *arg1 = (StgScriptCur *)cur;
     s8 idx; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
