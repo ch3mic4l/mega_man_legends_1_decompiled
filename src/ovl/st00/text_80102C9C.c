@@ -1005,6 +1005,7 @@ void func_80104524(StgRec *arg0) { /* a D_8011BF24 handler (called through StgFn
 
 }
 
+/* Sets the halfword at offset 0xC (over f0C/f0D) to 0x1F4 and increments state. */
 void func_8010452C(StgRec *arg0) {
     *(s16 *)((u8 *)arg0 + 0xC) = 0x1F4; /* PS1-layout: halfword over f0C/f0D */
     arg0->state++;
@@ -1014,6 +1015,8 @@ StgFx *func_801185BC(u32, s16, s16, s16, u8);
 extern u32 D_80122450;
 extern u32 D_80122454;
 
+/* Decrements the halfword at offset 0xC; when it reaches 0 it is set to 0x80, the results of func_801185BC(record, +-0x14A, 0xA, 0x244, 0)
+ * are stored (as addresses) in D_80122450 and D_80122454, and state is incremented. Every call adds 0xFFFCF8B0 to f20. */
 void func_80104544(StgRec *arg0) {
     s32 t;
 
@@ -1028,6 +1031,9 @@ void func_80104544(StgRec *arg0) {
     arg0->f20 += 0xFFFCF8B0;
 }
 
+/* Decrements the halfword at offset 0xC. At 0x1C the records at D_80122450 and D_80122454 get f08 = 2 and the results of
+ * func_801185BC(record, +-0x14A, 0xA, 0x244, 1) replace them; at 4 it calls func_801185BC(record, +-0x14A, 0xA, 0x208, 2) twice; at 0 the records
+ * at D_80122450 and D_80122454 get f08 = 2 and state is incremented. Every call adds 0xFFFEF8B0 to f20 and 3 to f56. */
 void func_801045EC(StgRec *arg0) {
     s32 t;
 
@@ -1052,6 +1058,7 @@ void func_801045EC(StgRec *arg0) {
     arg0->f56 += 3;
 }
 
+/* Adds 0xC to f56, then calls func_8002FEA4(record, 0x900, -0xFA, 0). */
 void func_80104730(StgRec *arg0) {
     arg0->f56 = arg0->f56 + 0xC;
     func_8002FEA4((u8 *)arg0, 0x900, -0xFA, 0);
@@ -1271,6 +1278,8 @@ void func_80104DC8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
+/* State 0: sets state = 1, fAC = 0, sub.f4 = 0x3C, f350 = 0 and clears bit 0x20 of sub.flags, then continues as state 1: decrements sub.f4 and
+ * sets bit 1 of sub.flags once it is negative. */
 void func_80104DE8(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
 

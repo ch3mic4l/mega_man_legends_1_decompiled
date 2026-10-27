@@ -596,6 +596,8 @@ s32 func_801073A4(StgRec *obj) {
  * word group at +0xC4, then asks func_80030418 whether the player is blocked toward the record (the probe {2, 9, 4}): returns 1 (go on) when bit 0x10 of its answer is clear,
  * else 0 (the caller releases the player). */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+/* Copies the position block at +0x180 of obj to +0xC4 of obj and the pos of D_800B51B0 to its fC4, calls func_80030418(obj, D_800B51B0, {2, 9, 4},
+ * buffer); returns 0 when the result has bit 0x10 set, else 1. */
 s32 func_801073F0(u8 *obj) {
     s32 sp10[4];
     s16 sp20[3];

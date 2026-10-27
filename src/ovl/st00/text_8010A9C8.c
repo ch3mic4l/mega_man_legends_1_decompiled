@@ -1177,6 +1177,8 @@ void func_8010C820(StgRec *a) {
     func_8010C6B8(a);
 }
 
+/* f00 |= 2, calls func_8002F9C4(rec, 0), sets the three halfwords from 0x158 to 0x200, fAC = f78 = 0, f56 = 0x8A5, calls
+ * func_800322A8(rec, 0, 0), sets D_80122470 = D_8011C338 and D_80122474 = D_8011C3A4 (addresses), f08++. */
 void func_8010C930(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
@@ -1193,6 +1195,7 @@ void func_8010C930(StgRec *arg0) {
     arg0->f08++;
 }
 
+/* When state is 0: fAC = 0, func_800322A8(rec, 0, 0), state++. */
 void func_8010C9C8(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->fAC = 0;
@@ -1201,6 +1204,7 @@ void func_8010C9C8(StgRec *arg0) {
     }
 }
 
+/* fAC = 0x10, f0E = 0, func_800322A8(rec, 0x10, 0), state++. */
 void func_8010CA18(StgRec *arg0) {
     arg0->fAC = 0x10;
     arg0->f0E = 0;
@@ -1210,6 +1214,7 @@ void func_8010CA18(StgRec *arg0) {
 
 extern u32 D_800C4C78; /* the address of a stage-object record (PS1_P), 0x10 below D_800C4C88 */
 
+/* With *f98 (the byte at the address in f98) == 0x32 the record at D_800C4C78 gets f09 = 1 and state = 0; with *f98 == 0x3D, state++. */
 void func_8010CA64(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x32) {
         PS1_P(StgRec, D_800C4C78)->f09 = 1;
@@ -1220,12 +1225,14 @@ void func_8010CA64(StgRec *arg0) {
     }
 }
 
+/* When *f98 (the byte at the address in f98) == 0x3D: state++. */
 void func_8010CACC(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x3D) {
         arg0->state++;
     }
 }
 
+/* fAC = 0x11, f0E = 1, func_800322A8(rec, 0x11, 0), state++. */
 void func_8010CAFC(StgRec *arg0) {
     arg0->fAC = 0x11;
     arg0->f0E = 1;
@@ -1233,6 +1240,7 @@ void func_8010CAFC(StgRec *arg0) {
     arg0->state++;
 }
 
+/* When *f98 (the byte at the address in f98) == 0x17: f0C = 0x1E, state++. */
 void func_8010CB4C(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x17) {
         arg0->f0C = 0x1E;
@@ -1240,12 +1248,14 @@ void func_8010CB4C(StgRec *arg0) {
     }
 }
 
+/* f0C -= 1; at 0 state++. */
 void func_8010CB7C(StgRec *arg0) {
     if (--arg0->f0C == 0) {
         arg0->state++;
     }
 }
 
+/* fix.z += 0x15D17; when *f98 (the byte at the address in f98) == 0x2C: state++. */
 void func_8010CBB0(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z += 0x15D17;
     if (*PS1_P(u8, arg0->f98) == 0x2C) {
@@ -1253,6 +1263,7 @@ void func_8010CBB0(StgRec *arg0) {
     }
 }
 
+/* When *f98 (the byte at the address in f98) == 0x3D: fAC = 0x12, f0E = 2, func_800322A8(rec, 0x12, 0), state++. */
 void func_8010CBF4(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x3D) {
         arg0->fAC = 0x12;
@@ -1262,6 +1273,7 @@ void func_8010CBF4(StgRec *arg0) {
     }
 }
 
+/* When *f98 (the byte at the address in f98) == 0x20: f0D = 0x1E, state++. */
 void func_8010CC58(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x20) {
         arg0->f0D = 0x1E;
@@ -1269,6 +1281,7 @@ void func_8010CC58(StgRec *arg0) {
     }
 }
 
+/* f0D -= 1; at 0 the record at D_800C4C78 gets f09 = 0 and state = 0, then fAC = 0x13, func_800322A8(rec, 0x13, 0), state++. */
 void func_8010CC88(StgRec *arg0) {
     if (--arg0->f0D == 0) {
         PS1_P(StgRec, D_800C4C78)->f09 = 0;
@@ -1279,6 +1292,7 @@ void func_8010CC88(StgRec *arg0) {
     }
 }
 
+/* When *f98 (the byte at the address in f98) == 0x2D: fAC = 0x14, func_800322A8(rec, 0x14, 0), state++. */
 void func_8010CD04(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x2D) {
         arg0->fAC = 0x14;
@@ -1287,6 +1301,7 @@ void func_8010CD04(StgRec *arg0) {
     }
 }
 
+/* fix.z += 0x30000; when *f98 (the byte at the address in f98) == 0x3B: state++. */
 void func_8010CD60(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z += 0x30000;
     if (*PS1_P(u8, arg0->f98) == 0x3B) {
@@ -1304,12 +1319,14 @@ void func_8010CDA8(StgRec *obj) {
     PS1_FN(StgFn, D_8011C440[obj->state])(obj);
 }
 
+/* fAC = 0x15, func_800322A8(rec, 0x15, 0), state++. */
 void func_8010CDE4(StgRec *arg0) {
     arg0->fAC = 0x15;
     func_800322A8((u8 *)arg0, 0x15, 0);
     arg0->state++;
 }
 
+/* fix.z += 0x50000. */
 void func_8010CE2C(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z += 0x50000;
 }
@@ -1317,6 +1334,7 @@ void func_8010CE2C(StgRec *arg0) {
 extern u32 D_8011C474[];
 void func_8001A008(u16, s32, s32);
 
+/* Calls the handler D_8011C474[state]; then, when *f98 (the byte at the address in f98) is 2 or 0x16, func_8001A008(0x90, 0, 0x64). */
 void func_8010CE40(StgRec *arg0) {
     u8 phase;
 
@@ -1327,6 +1345,7 @@ void func_8010CE40(StgRec *arg0) {
     }
 }
 
+/* When state is 0: fAC = 0x16, func_800322A8(rec, 0x16, 0), state++. */
 void func_8010CEB8(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->fAC = 0x16;
@@ -1335,6 +1354,7 @@ void func_8010CEB8(StgRec *arg0) {
     }
 }
 
+/* fAC = 0x17, func_800322A8(rec, 0x17, 0), f108 = 0x14, f114 = 0x15, state++. */
 void func_8010CF0C(StgRec *arg0) {
     arg0->fAC = 0x17;
     func_800322A8((u8 *)arg0, 0x17, 0);
@@ -1347,6 +1367,8 @@ extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one hand
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 
+/* With *f98 (the byte at the address in f98) == 0x78: the records at D_800C4C70 and D_800C4CA8 get f09 = 1 and func_80031988 is called on D_800C4CAC.
+ * With *f98 == 0x7F: fAC = 0x18, func_800322A8(rec, 0x18, 0). */
 void func_8010CF60(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x78) {
         PS1_P(StgRec, D_800C4C70)->f09 = 1;
@@ -1362,6 +1384,7 @@ void func_8010CF60(StgRec *arg0) {
 void func_8010CF0C(StgRec *);
 void func_8010CF60(StgRec *);
 
+/* State 0 calls func_8010CF0C(rec), any other state func_8010CF60(rec). */
 void func_8010CFF8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_8010CF0C(arg0);
@@ -1370,6 +1393,7 @@ void func_8010CFF8(StgRec *arg0) {
     }
 }
 
+/* When state is 0: fAC = 0x19, func_800322A8(rec, 0x19, 0), the record at D_800C4C70 gets f09 = 2, state++. */
 void func_8010D038(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->fAC = 0x19;
@@ -1379,12 +1403,14 @@ void func_8010D038(StgRec *arg0) {
     }
 }
 
+/* fAC = 0x30, func_800322A8(rec, 0x30, 0), state++. */
 void func_8010D09C(StgRec *arg0) {
     arg0->fAC = 0x30;
     func_800322A8((u8 *)arg0, 0x30, 0);
     arg0->state++;
 }
 
+/* When *f98 (the byte at the address in f98) == 0x26: fAC = 0x22, func_800322A8(rec, 0x22, 0), f0D = 0x2F, state++. */
 void func_8010D0E4(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x26) {
         arg0->fAC = 0x22;
@@ -1394,6 +1420,7 @@ void func_8010D0E4(StgRec *arg0) {
     }
 }
 
+/* f0D -= 1; at 0 state++; fix.x += -0x1B3BE in either case. */
 void func_8010D144(StgRec *arg0) {
     if (--arg0->f0D == 0) {
         arg0->state++;
@@ -1409,12 +1436,14 @@ void func_8010D18C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C47C[obj->state])(obj);
 }
 
+/* fAC = 0x1A, func_800322A8(rec, 0x1A, 0), state++. */
 void func_8010D1C8(StgRec *arg0) {
     arg0->fAC = 0x1A;
     func_800322A8((u8 *)arg0, 0x1A, 0);
     arg0->state++;
 }
 
+/* fix.z -= 0x72492; when *f98 (the byte at the address in f98) == 0x15: state++. */
 void func_8010D210(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z -= 0x72492; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, arg0->f98) == 0x15) {
@@ -1430,6 +1459,7 @@ void func_8010D25C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C48C[obj->state])(obj);
 }
 
+/* When state is 0: fAC = 0x1B, func_800322A8(rec, 0x1B, 0), state++. */
 void func_8010D298(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->fAC = 0x1B;
@@ -1438,12 +1468,14 @@ void func_8010D298(StgRec *arg0) {
     }
 }
 
+/* fAC = 0x1C, func_800322A8(rec, 0x1C, 0), state++. */
 void func_8010D2EC(StgRec *arg0) {
     arg0->fAC = 0x1C;
     func_800322A8((u8 *)arg0, 0x1C, 0);
     arg0->state++;
 }
 
+/* When the record at f98 has f00 == 9: state++. */
 void func_8010D334(StgRec *arg0) {
     if (PS1_P(StgRec, arg0->f98)->f00 == 9) {
         arg0->state++;
@@ -1470,18 +1502,21 @@ void func_8010D3AC(StgRec *obj) {
     PS1_FN(StgFn, D_8011C498[obj->state])(obj);
 }
 
+/* fAC = 0x1D, func_800322A8(rec, 0x1D, 0), state++. */
 void func_8010D3E8(StgRec *arg0) {
     arg0->fAC = 0x1D;
     func_800322A8((u8 *)arg0, 0x1D, 0);
     arg0->state++;
 }
 
+/* When the record at f98 has f00 == 8: state++. */
 void func_8010D430(StgRec *arg0) {
     if (PS1_P(StgRec, arg0->f98)->f00 == 8) {
         arg0->state++;
     }
 }
 
+/* fix.z -= 0x90000; when the record at f98 has f00 == 0xD: state++. */
 void func_8010D460(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z -= 0x90000;
     if (PS1_P(StgRec, arg0->f98)->f00 == 0xD) {
@@ -1489,6 +1524,7 @@ void func_8010D460(StgRec *arg0) {
     }
 }
 
+/* fix.z -= 0x90000 and fix.y += 0x73333; when the record at f98 has f00 == 0x26: state++. */
 void func_8010D4A0(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z -= 0x90000;
     ((StgMove *)arg0)->fix.y += 0x73333;
@@ -1515,6 +1551,7 @@ void func_8010D538(StgRec *arg0) {
     PS1_P(StgRec, D_800C4C70)->f09 = 3;
 }
 
+/* fix.z -= 0x200000. */
 void func_8010D590(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z -= 0x200000;
 }
@@ -1531,12 +1568,14 @@ void func_8010D5A4(StgRec *arg0) {
     }
 }
 
+/* fAC = 0x1F, func_800322A8(rec, 0x1F, 0), state++. */
 void func_8010D61C(StgRec *arg0) {
     arg0->fAC = 0x1F;
     func_800322A8((u8 *)arg0, 0x1F, 0);
     arg0->state++;
 }
 
+/* fix.z -= 0x208000; when *f98 (the byte at the address in f98) == 0x28: state++. */
 void func_8010D664(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z -= 0x208000; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, arg0->f98) == 0x28) {
@@ -1544,6 +1583,7 @@ void func_8010D664(StgRec *arg0) {
     }
 }
 
+/* fix.z -= 0x140000; when *f98 (the byte at the address in f98) == 0x3C: state++. */
 void func_8010D6A8(StgRec *arg0) {
     ((StgMove *)arg0)->fix.z -= 0x140000; /* PS1-layout: the motion block's fix.z at 0x24 */
     if (*PS1_P(u8, arg0->f98) == 0x3C) {
@@ -1551,12 +1591,14 @@ void func_8010D6A8(StgRec *arg0) {
     }
 }
 
+/* When *f98 (the byte at the address in f98) == 0x3F: state++. */
 void func_8010D6E8(StgRec *arg0) {
     if (*PS1_P(u8, arg0->f98) == 0x3F) {
         arg0->state++;
     }
 }
 
+/* fAC = 0x20, func_800322A8(rec, 0x20, 0), state++. */
 void func_8010D718(StgRec *arg0) {
     arg0->fAC = 0x20;
     func_800322A8((u8 *)arg0, 0x20, 0);
@@ -1573,6 +1615,8 @@ void func_8010D768(StgRec *obj) {
     PS1_FN(StgFn, D_8011C4C4[obj->state])(obj);
 }
 
+/* Calls the handler D_8011C4DC[f09]; then func_80030150(the three words from 0x1C, the three halfwords at 0x14); when f0C is 0, func_80032488(rec);
+ * ends with func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_8010D7A4(StgRec *arg0) {
     PS1_FN(StgFn, D_8011C4DC[arg0->f09])(arg0);
     func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
@@ -1743,6 +1787,7 @@ void func_8010DEEC(StgRec *obj) {
     }
 }
 
+/* Empty: the body does nothing. */
 void func_8010DF54(StgRec *arg0) {}
 
 extern u32 D_8011C700[];
@@ -1997,6 +2042,7 @@ void func_8010E928(StgRec *obj) {
     obj->f08++;
 }
 
+/* Empty: the body does nothing. */
 void func_8010E9BC(StgRec *arg0) {}
 
 /* The same function as func_8010EDD4 (identical asm: tools/families.py). */
