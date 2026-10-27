@@ -151,7 +151,7 @@ void func_80100B5C(TitleCtl *h) {
 
 extern u32 D_80137DA0;
 
-/* Handler step on f10. At 0: func_80031824 on the record at f28, sets bit 0x20 of f0A, and writes the Player_work
+/* Handler step on f10. At 0: func_80031824 on the record at f28, sets mask 0x20 of f0A, and writes the Player_work
    saved fix/pos to (0x072C, -1, 0x137B) (fix is the pos shifted up 16 bits), saved rot.y = 0xC00, f448 = 0x30.
    At 0xF: f448 = 0x80 and func_80053A08(0, 7). */
 void func_80100BDC(TitleCtl *arg0) {
@@ -178,7 +178,7 @@ s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45E;
 extern s8 D_8012E45F;
 
-/* Handler step on f10. At 0x1E: Player_work saved rot.y = 0x800, toggles bit 1 of f00, f448 = 0x30, and puts the record at
+/* Handler step on f10. At 0x1E: Player_work saved rot.y = 0x800, toggles mask 0x02 of f00, f448 = 0x30, and puts the record at
    obj into mode f08 = 2 (f0D = 9, f0E = 0xF). At 0xAC: two func_8002D320 calls on that record's f88 (ranges 0x10000F and
    0x120011) with func_8002D404 results built from D_8012E45E and D_8012E45F (0x33, 0x37, 5). */
 void func_80100C9C(TitleCtl *arg0) {
@@ -198,7 +198,7 @@ void func_80100C9C(TitleCtl *arg0) {
 
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 
-/* Handler step on f10. At 0: subtracts 0x40 from the halfword at +0x18 of the record at f24 and sets bit 1 of the first
+/* Handler step on f10. At 0: subtracts 0x40 from the halfword at +0x18 of the record at f24 and sets mask 0x02 of the first
    byte of the D_80137DA0 record. Every call: when that f24 record's fA6 == 1, func_8001A050(0x111, &pos). */
 void func_80100D90(TitleCtl *hdr) {
     StgRec *temp_a1;
@@ -294,7 +294,7 @@ void func_8010105C(TitleCtl *arg0) {
 
 void func_8003187C(u8 *rec);
 
-/* Handler step; only at f10 == 0: byte +0x448 of the D_80137DA0 record = 0x81, func_80053A08(0, 5), and when bit 0 of the
+/* Handler step; only at f10 == 0: byte +0x448 of the D_80137DA0 record = 0x81, func_80053A08(0, 5), and when mask 0x01 of the
    first byte of the record at f24 is set, func_8003187C on it and sets bit 0x10 of this record's state. */
 void func_801011A0(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
@@ -785,7 +785,7 @@ void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
 
-/* Handler step; only at f10 == 0: D_800B51B8 = 3, clears bit 1 of Player_work f00, Pool_free_below_entry_area(Player_work)
+/* Handler step; only at f10 == 0: D_800B51B8 = 3, clears mask 0x02 of Player_work f00, Pool_free_below_entry_area(Player_work)
    and Cd_enqueue_6(0x55). */
 void func_80101ED0(TitleCtl *hdr) {
     StgHdlRec *h = (StgHdlRec *)hdr;
@@ -939,7 +939,7 @@ void func_8010216C(TitleCtl *hdr) {
     }
 }
 
-/* Handler step; only at f10 == 0: clears bit 1 of the first byte of the record at f2C, the record at f24 gets f09 = 1
+/* Handler step; only at f10 == 0: clears mask 0x02 of the first byte of the record at f2C, the record at f24 gets f09 = 1
    and halfword at +0x0A = 0, then func_801028D0(1). */
 void func_80102188(TitleCtl *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
@@ -1104,7 +1104,7 @@ extern s32 D_800B55E0;
 extern s16 D_800B55EC;
 extern u8 D_800B55F8;
 
-/* Handler step on f10. At 0: D_800B55F8 = 0, clears bit 1 of Player_work f00, D_800B55E0 = D_800B55EC << 16 and the halfword
+/* Handler step on f10. At 0: D_800B55F8 = 0, clears mask 0x02 of Player_work f00, D_800B55E0 = D_800B55EC << 16 and the halfword
    at +0x06 = 0. At 0x46: the record at f24 gets f09 = 7. */
 void func_8010249C(TitleCtl *hdr) {
     PL_WORK *temp_a1;
@@ -1689,7 +1689,7 @@ void func_801032A0(StgRec *arg0) {
 void func_80103558(TitleCtl *arg0) {}
 
 
-/* Handler step on f10. At 0: D_800B55F8 = 0x88, sets bit 1 of Player_work f00, func_80103768(1). At f10 0x14, 0x32, 0x50
+/* Handler step on f10. At 0: D_800B55F8 = 0x88, sets mask 0x02 of Player_work f00, func_80103768(1). At f10 0x14, 0x32, 0x50
    func_80103768(2); at 0x28, 0x46, 0x64 func_80103768(1). Every call: func_801037CC(Player_work). */
 void func_80103560(TitleCtl *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
@@ -1710,7 +1710,7 @@ void func_80103560(TitleCtl *hdr) {
 
 void func_80103744(StgRec *rec);
 
-/* Handler step; only at f10 == 0: D_800B5318 and D_800B5319 = 0, clears bit 1 of Player_work f00, func_80103744 on this
+/* Handler step; only at f10 == 0: D_800B5318 and D_800B5319 = 0, clears mask 0x02 of Player_work f00, func_80103744 on this
    record. */
 void func_80103610(TitleCtl *hdr) {
     StgRec *arg0 = (StgRec *)hdr;

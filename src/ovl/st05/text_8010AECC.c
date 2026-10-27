@@ -346,7 +346,7 @@ void func_8010AECC(StgRec *obj) {
     }
 }
 
-/* Switch on state, with t = the group at +0x348. State 4: when the word at +0x35C has no bit 0x20000000: if t f4 (+0x34C) == D_80130AD8[f0B] and the halfword at +0x37C is < 3, up to 4 records
+/* Switch on state, with t = the group at +0x348. State 4: when the word at +0x35C has no mask 0x20000000: if t f4 (+0x34C) == D_80130AD8[f0B] and the halfword at +0x37C is < 3, up to 4 records
  * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[D_80130ADC[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3; t f4 = (t f4 + 1) & 0x3F. With the bit set:
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
  * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos). States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
