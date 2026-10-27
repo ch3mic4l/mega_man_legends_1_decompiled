@@ -1949,3 +1949,9 @@ countdown +0x111, whose bit 1 toggles the draw flag) and `mode_bits` (bits 6 and
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x8003C88C` | same | func | kept: the per-frame step of a player-type record (position save, collision test, hurt blink, the two action-table handlers); which records it runs for besides the player is not known |
+`func_800371A0` became MATCHING (the 0x28-byte record copies through a byte-aligned struct, which gives the asm's run-time alignment test).
+Its parameter `p` became `env` (the 0x28-byte environment record: far colour, fog start, the scratchpad byte); `src` stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x800371A0` | same | func | kept: installs a stage's environment record (copies to D_800BC7F8, D_8009A350, D_800C0DC0, far colour, fog start); what the three copies and the 8 blocks at D_800BADB0 serve is not known, so a name would guess |

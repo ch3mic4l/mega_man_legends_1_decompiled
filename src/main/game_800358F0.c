@@ -638,17 +638,17 @@ typedef struct {
 } Blk28; /* 0x28 bytes, copied whole; byte-aligned, so cc1 tests the alignment at run time */
 PS1_LAYOUT(Blk28, 0x28);
 
-/* Installs a scene's environment: copies 8 blocks of 32 bytes from src to D_800BADB0, the 0x28-byte record p to D_800BC7F8 (and from there
- * to D_8009A350) and to D_800C0DC0, sets the far colour from p's bytes +0x20..+0x22 and the fog start from its halfword +0x24 (projection
+/* Installs a scene's environment: copies 8 blocks of 32 bytes from src to D_800BADB0, the 0x28-byte record env to D_800BC7F8 (and from there
+ * to D_8009A350) and to D_800C0DC0, sets the far colour from env's bytes +0x20..+0x22 and the fog start from its halfword +0x24 (projection
  * distance 0x180), and puts byte +0x23 at scratchpad 0x78. */
-void func_800371A0(u8 *src, u8 *p) {
+void func_800371A0(u8 *src, u8 *env) {
     func_800176DC(src, D_800BADB0, 8);
-    *(Blk28 *)D_800BC7F8 = *(Blk28 *)p;
+    *(Blk28 *)D_800BC7F8 = *(Blk28 *)env;
     *(Blk28 *)D_8009A350 = *(Blk28 *)D_800BC7F8;
-    SetFarColor(p[0x20], p[0x21], p[0x22]);
-    SetFogNear(*(u16 *)(p + 0x24), 0x180); /* PS1-layout */
-    *(Blk28 *)D_800C0DC0 = *(Blk28 *)p;
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = p[0x23];
+    SetFarColor(env[0x20], env[0x21], env[0x22]);
+    SetFogNear(*(u16 *)(env + 0x24), 0x180); /* PS1-layout */
+    *(Blk28 *)D_800C0DC0 = *(Blk28 *)env;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = env[0x23];
 }
 
 #ifdef NON_MATCHING
