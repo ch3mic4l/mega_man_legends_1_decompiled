@@ -1011,15 +1011,6 @@ void func_8012B8FC(StgRec *arg0) {
     arg0->f0E = arg0->f0F + 1;
 }
 
-void func_8005C224(s32 value);
-/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
-typedef struct {
-    u32 count;
-    u8 f04[0x2C];
-} StgCountRec;
-PS1_LAYOUT(StgCountRec, 0x30);
-extern StgCountRec D_800C1BA0[];
-
 /* The 0x34-byte entry of the table that starts at D_801379F8. */
 typedef struct {
     s32 f00;

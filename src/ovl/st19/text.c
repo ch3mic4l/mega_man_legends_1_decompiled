@@ -2343,13 +2343,13 @@ void func_80105818(u8 *h) {
 
     func_80106CF4(arg0);
     if (arg0->f08 != 3) {
-        if (*((u8 *)&arg0->f362 + 1) & 4) { /* PS1-layout: 0x363 */
+        if (*((u8 *)arg0 + 0x363) & 4) { /* PS1-layout: 0x363 */
             func_80107040((StgMove *)arg0);
         }
         func_8003648C((u8 *)arg0 + 0x334, (u8 *)arg0); /* PS1-layout: the record at 0x334 */
         PS1_FN(StgFn, D_80117B50[arg0->f09])(arg0);
-        if (*(s8 *)&arg0->f366 != -1 && (*((u8 *)&arg0->f362 + 1) & 4)) { /* PS1-layout: 0x363 */
-            PS1_FN(StgFn, D_80117B48[*((u8 *)&arg0->f364 + 1)])(arg0); /* PS1-layout: the byte 0x365 */
+        if (*(s8 *)&arg0->f366 != -1 && (*((u8 *)arg0 + 0x363) & 4)) { /* PS1-layout: 0x363 */
+            PS1_FN(StgFn, D_80117B48[*((u8 *)arg0 + 0x365)])(arg0); /* PS1-layout: the byte 0x365 */
         }
         func_80032538(arg0);
         *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x14A)) = sub->f68;
