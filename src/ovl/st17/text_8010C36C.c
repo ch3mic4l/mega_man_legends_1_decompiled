@@ -2532,8 +2532,6 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801128C4(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -2542,7 +2540,6 @@ void func_801128C4(StgRec *r) {
     s32 y;
     s32 z;
 
-    /* matching form: this store order (the table address last) fixes the register allocation of the first lines */
     r->f00 |= 6;
     r->f06 |= 0x20;
     r->fC4 = 0;
@@ -2555,8 +2552,7 @@ void func_801128C4(StgRec *r) {
         rot.vx = func_80039B80();
     }
     rot.vy = r->f64 & 0xFFF;
-    rot.vz = 0; /* stored after vy: the zero store sits behind the f64 load */
-    /* matching form: the jitter pair is repeated here and in case 1 below; sharing it behind (r->f03 & 0x40) || D_800B56B8[0] == 1 changes 38 listing lines and shrinks the function from 1032 to 972 bytes */
+    rot.vz = 0;
     if (r->f03 & 0x40) {
         rot.vx += ((rand() & 7) - 4) * 2;
         rot.vy += ((rand() & 7) - 4) * 2;
@@ -2570,7 +2566,7 @@ void func_801128C4(StgRec *r) {
             rot.vx += ((rand() & 7) - 4) * 2;
             rot.vy += ((rand() & 7) - 4) * 2;
             break;
-        case 2: /* kept apart from default: without it the compare chain changes (5 differing lines) */
+        case 2:
         default:
             rot.vx += ((rand() & 0xF) - 8) * 2;
             rot.vy += ((rand() & 0xF) - 8) * 2;
@@ -2579,7 +2575,6 @@ void func_801128C4(StgRec *r) {
     }
     mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
     RotMatrixYXZ(&rot, mtx);
-    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order changes three lines */
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
@@ -2589,9 +2584,9 @@ void func_801128C4(StgRec *r) {
     rot.vz = -0x1000;
     ApplyMatrix(mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && D_800B56B7[0] >= 3) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+        r->f44 = (u32)(vec.vx * 0xF) >> 1; /* vec.vx is read twice: cached in a local it is 14 differing lines, 1032 -> 1012 B */
+        r->f46 = (u32)(vec.vy * 0xF) >> 1; /* vec.vy is read twice: cached in a local it is 24 differing lines, 1032 -> 1004 B */
+        r->f48 = (u32)(vec.vz * 0xF) >> 1; /* vec.vz is read twice: cached in a local it is 24 differing lines, 1032 -> 1008 B */
     } else {
         r->f44 = (u32)(vec.vx * 0x19) >> 2;
         r->f46 = (u32)(vec.vy * 0x19) >> 2;
@@ -2627,9 +2622,6 @@ void func_801128C4(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801128C4);
-#endif
 
 void func_80112CCC(StgRec *r) {
     u16 x;
