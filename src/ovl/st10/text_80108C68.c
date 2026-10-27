@@ -318,9 +318,12 @@ void func_80108FC4(StgRec *arg0) {
     }
 }
 
-/* Scripted-sequence state machine on f09: waits on func_8003A13C() and the D_80098A58 mask bit 0x08000000, calls func_80053A08, moves the
- * camera back (Camera_move_end_scene_restore) and finally restores the player flags, sets a scene flag and releases the record
- * (func_80031824). */
+/* Switch on f09. 0 (falls into 1): when the byte fAC is not 3, calls func_800322A8(rec, 0, 0), clears f0B and does f09++. 0 and 1: once
+ * func_8003A13C() returns 0, calls func_80053A08(0, f0C) and does f09++. 2: when bit 0x08000000 of D_80098A58 is clear, sets f09 = 0x14 if the
+ * stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else does f09++. 3 and 0x15: calls Camera_move_end_scene_restore and does f09++.
+ * 4: once func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and, when fAC is not 3, sets f08 = 1 and f09 = 0.
+ * 0x14: clears bit 1 of f00 and does f09++. 0x16: once func_8003A13C() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
+ * of the player's f00 and calls func_80031824(rec). Other values do nothing. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109074(StgRec *rec) {

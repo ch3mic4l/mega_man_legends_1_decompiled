@@ -927,8 +927,10 @@ void func_80101C18(StgRec *arg0) {
 
 extern u8 D_80106004[][16];
 extern u8 D_80105FF4[];
-/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
- * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
+/* sel = D_80105FF4[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state, sets f44 with func_8010388C (arg 2 when bit 3 of f0D
+ * is set, else 1) and fAC (2, or func_8010384C(f02)); case 1 sets fAC = func_8010383C(f02) and adds 3 to the state; case 2 sets
+ * fAC = func_8010384C(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state. Cases 0, 1 and 2 use row 0, 1 and 2 of D_80106004; the
+ * byte at a random index (rand() & 0xF) of that row is stored in f8 of the tail at +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101C4C(StgRec *rec) {
@@ -1795,9 +1797,11 @@ s32 func_80103CD8(StgRec *);
 void func_80103C28(StgRec *);
 s32 func_80103E08(void);
 
-/* Boss/NPC state machine on f09: set-up (func_80103C28), a wait (func_80103CD8), a turn toward the player (func_80031BEC, limit f64),
- * then a wait for func_8003A13C to return 0. Then runs func_80063BC8 with func_80103E08 and animation 8, restores the camera
- * (Camera_move_end_scene_restore) and returns the player to normal (pl->fBD &= 0xBF, pl->f00 |= 2). Always ends with func_80051B68. */
+/* Switch on f09. 0: func_80103C28(rec), then f09++. 1: f09++ once func_80103CD8(rec) is non-zero. 2: f56 is stepped by func_80031BEC(&pos, &player pos,
+ * f56, f64); when that step is 0 and func_8003A13C() returns 0, calls func_80063BC8(&pos, 3, 0, func_80103E08()) and func_800322A8(rec, 8, 0),
+ * sets state = 0 and f09++. 3: once D_800987B0[0] is 0, calls Camera_move_end_scene_restore and f09++. 4: f56 is stepped by func_80031D5C(sub flags,
+ * f56, f64); when that step is 0 and func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and sets f09 = 1.
+ * Every call ends with func_80051B68(rec, 1, -1, 0). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103A74(StgRec *rec) {

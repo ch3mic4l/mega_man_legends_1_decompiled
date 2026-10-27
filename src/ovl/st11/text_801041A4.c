@@ -792,7 +792,7 @@ void func_801057C8(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801058E8);
 
 /* While f32E is nonzero: counts f330 down (at 0 plays sound 0xDB at the position and reloads 0x30), moves the record f44 along
- * f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and counts
+ * f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns any of the bits 0x3000, and counts
  * the halfword at +0x32E down. When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1381,9 +1381,13 @@ extern s8 D_800B56B7;
 extern s8 D_800B56B8;
 extern u8 D_8010A484[];
 
-/* Spawn set-up of a shot or debris record: builds a rotation from f66 (or func_80039B80) plus random jitter whose range depends on a
- * player setting, builds the matrix at +0x8C, turns the vector (0, 0, -0x1000) into the velocity words f44/f46/f48, derives the position
- * from the fixed-point words, sets the colour, registers the record with the near-object list, plays a sound and advances f08. */
+/* Sets fC4 and +0xC8 to 0, ORs 6 into f00 and 0x20 into f06 and stores D_8010A484 in f78. The rotation vx is f66 when bit 6 of f03 is set, else
+ * func_80039B80() after Nearobj_mask_clear(f0D); vy is f64 & 0xFFF. Random jitter is added to vx and vy: (rand() & 7) - 4 doubled when bit 6 of
+ * f03 is set, otherwise by D_800B56B8 (0: rand() & 3 less 2, 1: rand() & 7 less 4, else rand() & 0xF less 8, each doubled). RotMatrixYXZ and
+ * ScaleMatrix(0x1000) build the matrix at +0x8C, and ApplyMatrix turns (0, 0, -0x1000) into f44/f46/f48 (times 15 / 2, or times 25 / 4 when bit 6
+ * is set or D_800B56B7 < 3). When bit 6 is set, f1C/f20/f24 also advance by those words times 0x1C0. The position words >> 16 go to pos, fAC..fB0;
+ * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from func_80037634, adds 1 to f08, calls func_80107DBC,
+ * Stg_near_obj_register, and plays sound 0x120 at the position. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801076F8(StgRec *rec) {

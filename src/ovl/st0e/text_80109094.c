@@ -1026,8 +1026,8 @@ void func_8010B1A8(StgFx *h) {
 }
 
 /* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls func_8002F9C4 with &f03, sets f08 = 1,
- * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then swaps an IDX node (func_80048D08, func_8003AC9C) at one of two fixed
- * positions, chosen by f0C. */
+ * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls func_8003AC9C(func_80048D08(2, pos), key) with a fixed position and
+ * key chosen by f0C (0: key 0x61302, otherwise 0x61402). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B21C(StgRec *rec) {
@@ -1294,8 +1294,12 @@ void Stg_obj_init_child(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
 #endif
 
-/* Initialises a stage object: matrix diagonals, flags, scale/colour set-up; allocates a child record at a per-stage position and stores
- * its address at +0x48; then runs the next state function. */
+/* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605
+ * (0x608 in stage 0xE) is set, calls func_80053A30 and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1 (while the
+ * signed D_80098A58 is >= 0), when scene flag 0x608 (0x60B in stage 0xE) is set and the low byte of D_80098A58 is 0: plays sound 0x17A once (f0B),
+ * counts f2C down by 0x40 and returns while it is non-zero, then sets f08 = 2, clears bit 6 of Player_work fBD, sets scene flag 0x1E (stage 0xE)
+ * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8) and returns. In every other state-1 case it clears bit 6 of
+ * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B9D0(StgRec *rec) {
@@ -2155,8 +2159,9 @@ STATIC_ASSERT(sizeof(StgSparkRowB) == 0x14, stgsparkrowb_size);
 extern StgSparkRowA D_80110B3C[];
 extern StgSparkRowB D_80110BDC[];
 
-/* Spawns `count` spark effects (func_80031618) around `pos`, spread evenly in angle with random jitter, with the speed taken from a table
- * row through rsin/rcos. Kind 0 uses one table, any other kind a second one. */
+/* Spawns `count` effect records (func_80031618) at the position `pos`, from a random start angle advanced by 0x1000 / count plus a small random
+ * amount per record; the angle and the first halfword of a table row (idx) give two halfwords of the record through rsin/rcos. Kind 0 reads the
+ * row from one table (D_80110B3C), any other kind from a second one (D_80110BDC). */
 #ifdef NON_MATCHING
 void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
     s16 *origin = pos;

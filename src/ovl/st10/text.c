@@ -889,10 +889,11 @@ enter_fall:
     arg0->f15E = 0x190C;
 }
 
-/* Chase step: on the first call sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation 9. Each call turns f56 toward the player with
- * func_80031BEC, moves forward by f44 (func_8002FEA4), reads the hit mask (func_8004B414) and the ground height (func_80048E6C) for pos.y. A wall
- * hit, or a height change of more than 0x10 from the saved position, restores pos and fix from the saved copies and turns the heading by 0x800.
- * When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and f0B. */
+/* State 0 sets state = 1, f44 = 0xC0, f66 = 0x18 and fAC = 9, then falls into the step; state 1 runs the step; any other state returns. The step
+ * sets f56 = (f56 + func_80031BEC(&player pos, &pos, f56, 0x18)) & 0xFFF, calls func_8002FEA4(rec, f44, 0, 0), reads func_8004B414 (hit mask) and
+ * stores func_80048E6C (a height) in pos.y and f20 (<< 16). When (hit & 0xF00) is non-zero, or pos.y differs from the saved pos2.y by more than
+ * 0x10, pos and fix are restored from pos2 and fix2 and 0x800 is added to f56. Then, when the low nine bits of the halfword at sub-record +2 are 0,
+ * it sets f09 = 1 and clears the halfword at +0x0A (state and f0B). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101F5C(StgRec *rec) {
@@ -1402,8 +1403,10 @@ void func_80102FDC(StgRec *arg0) {
 
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
-/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
- * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
+/* sel = D_8011455C[rand() & 0xF]. Case 0 adds 1 (or 2 when f35E is non-zero) to the state, sets f44 with func_80104C50 (arg 2 when bit 3 of f0D
+ * is set, else 1) and fAC (2, or func_80104C10(f02)); case 1 sets fAC = func_80104C00(f02) and adds 3 to the state; case 2 sets
+ * fAC = func_80104C10(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state. Cases 0, 1 and 2 use row 0, 1 and 2 of D_8011456C; the
+ * byte at a random index (rand() & 0xF) of that row is stored in f8 of the tail at +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103010(StgRec *rec) {
