@@ -806,7 +806,7 @@ void func_80104974(StgRec *arg0) {
     }
 }
 
-/* Switch on state. 0: state = 1; fAC = 0x13; f32C = 0xD; f330 = 0; falls into 1. 1: the halfword at +0x32C is decremented. If it is then negative: state = 2, fAC = 0, the halfword at +0x32C = 6, and it falls into 2. Otherwise: func_8002FEA4(rec, -0xF0, 0, 0); func_8004B414(rec) (result unused); pos.y = func_80048E6C(rec); fix.y = pos.y << 16; if pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the state and f0B bytes = 0, pos.y = pos2.y, fix.y = fix2.y; then returns. 2: the halfword at +0x32C is decremented; if it is then negative, the halfword at +0x328 gets the mask 1 ORed in. */
+/* Switch on state. 0: state = 1; fAC = 0x13; f32C = 0xD; f330 = 0; falls into 1. 1: the halfword at +0x32C is decremented. If it is then negative: state = 2, fAC = 0, the halfword at +0x32C = 6, and it falls into 2. Otherwise: func_8002FEA4(rec, -0xF0, 0, 0); func_8004B414(rec) (result unused); pos.y = func_80048E6C(rec); fix.y = pos.y << 16; if pos.y and pos2.y differ by 0x21 or more: f09 = 0xA, the state and f0B bytes = 0, pos.y = pos2.y, fix.y = fix2.y; then, whether or not that ran, returns. 2: the halfword at +0x32C is decremented; if it is then negative, the halfword at +0x328 gets the mask 1 ORed in. */
 void func_80104B20(StgRec *arg0) {
     u16 *g = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 as halfwords */
     s32 dy;
@@ -1219,7 +1219,7 @@ void func_80105724(StgRec *arg0) {
     arg0->f15E = 0x4210;
 }
 
-/* Per-frame update. Flags are the halfword at +0x328. When f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) is nonzero, sets flags mask 0x10, else clears it. Flags mask 2: calls func_801074C4(rec). Calls D_80114C14[f09](rec). Flags mask 1: switch on f09. 1: f09 = f0E. 6: f09 = 5 when f6E < 0x33, else 9 when flags mask 0x10 is set, else func_801072C0(rec). Others: f09 = 9 when mask 0x10 is set, else func_801072C0(rec). Then clears the state/f0B halfword, mask 0x40 of f03 and flags mask 1. Decrements f34, f36 and f0A (group at +0x328) when nonzero. Flags mask 0x40: decrements f38, and once it is negative gets a node from func_80031618 into f40; when non-null sets its kind 5, f2 0x80, f3 0x41 and f38 = the position of rec; then func_80031824(rec), func_80047228(rec, f180, f06) and sound 0xA1 at f180. */
+/* Per-frame update. Flags are the halfword at +0x328. When f03 lacks mask 0x20 and func_8003648C(+0x34C, rec) is nonzero, sets flags mask 0x10, else clears it. Flags mask 2: calls func_801074C4(rec). Calls D_80114C14[f09](rec). Flags mask 1: switch on f09. 1: f09 = f0E. 6: f09 = 5 when f6E < 0x33, else 9 when flags mask 0x10 is set, else func_801072C0(rec). Others: f09 = 9 when mask 0x10 is set, else func_801072C0(rec). Then clears the state/f0B halfword, mask 0x40 of f03 and flags mask 1. Decrements f34, f36 and f0A (group at +0x328) when nonzero. Flags mask 0x40: decrements f38, and once it is negative gets a node from func_80031618 into f40; when non-null sets its kind 5, f2 0x80, f3 0x41 and f38 = the position of rec; then, whether or not it was non-null, func_80031824(rec), func_80047228(rec, f180, f06) and sound 0xA1 at f180. */
 void func_80105914(StgRec *arg0) {
     Stg1dGrp328D *s = (Stg1dGrp328D *)((u8 *)arg0 + 0x328); /* PS1-layout */
     StgFx *fx;
