@@ -1925,6 +1925,13 @@ the collision probe `func_80049C54` takes them for its cell list, but what they 
 `func_800358F0` became MATCHING (the `&&` / `else if` tail, byte masks). Its locals got the names `actor`, `count`, `nearest`, `nearest_d2`, `byte1`
 (the actor's byte +1, which picks the mask and the object bits), `obj_word`, `dist2`, `at`, `here`; the function keeps `func_`: what the near objects
 are in the game and what the mask bytes select is not known.
+`func_80033A28` became MATCHING (the original's unrolled unpack: three passes of nine words, then the 25th vector, then the root's sign
+extension through an `SVECTOR` pointer). Its locals got the names `sets` (the table of frame tables), `frames`, `packed` (the frame copy at
+scratchpad 0x180), `out` (the vectors at scratchpad 0x120), `root`, `pass`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x80033A28` | same | func | kept: unpacks one animation frame (25 vectors of 12-bit fields) to the scratchpad for the actor's skeleton; the record type at its argument is not typed yet, so a subsystem name would guess at its owner |
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
