@@ -199,7 +199,7 @@ void functest_func_8003545C(void);
 void functest_func_80031598(void);
 void functest_Player_hit_react(void);
 void functest_func_8005D8C4(void);
-void functest_func_800411DC(void);
+void functest_Actor_seek_target(void);
 void functest_func_800414F0(void);
 void functest_func_8003B140(void);
 void functest_func_8003AD14(void);

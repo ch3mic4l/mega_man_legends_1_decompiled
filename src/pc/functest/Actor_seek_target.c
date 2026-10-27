@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of `func_800411DC` (src/main/game_8003BE40.c; FUNCTIONAL until m7-lane6big16, MATCHING since): the choice of the nearest object in front of an actor record `rec` among four object
- * pools. The asm is func_800411DC.s of the matching build's split. In words (best starts at 0x7FFF, found at 0):
+/* Equivalence test of `Actor_seek_target` (src/main/game_8003BE40.c; FUNCTIONAL until m7-lane6big16, MATCHING since): the choice of the nearest object in front of an actor record `rec` among four object
+ * pools. The asm is Actor_seek_target.s of the matching build's split. In words (best starts at 0x7FFF, found at 0):
  *
  *   - func_8003A13C() != 0 (the byte D_800A3962 is >= 0), or the signed byte rec[0x174] & 0xC0 != 0, or the signed byte rec[0x177] != 0: return 0, nothing stored.
  *   - the scratchpad halfwords 0x100 / 0x102 get rsin / rcos of the signed halfword rec[0x56] (the sine and the cosine of the facing, read by func_800414F0).
@@ -37,7 +37,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 func_800411DC(u8 *rec);
+s32 Actor_seek_target(u8 *rec);
 u32 func_8003A13C(void);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
@@ -78,7 +78,7 @@ static u8 *ip(Img *m, u32 phys, u32 len) {
             return m->b + off + (phys - seg[s].base);
         off += seg[s].len;
     }
-    fprintf(stderr, "func_800411DC test: 0x%X..+%u is outside the windows\n", phys, len);
+    fprintf(stderr, "Actor_seek_target test: 0x%X..+%u is outside the windows\n", phys, len);
     functest_check(0, "address inside the windows", __FILE__, __LINE__);
     return m->b;
 }
@@ -474,7 +474,7 @@ static void run_both(s32 *rm, s32 *rc) {
     take(&img_m);
     put(&init_img);
     pc_gte_set_regs(gte_init);
-    *rc = func_800411DC(at(REC));
+    *rc = Actor_seek_target(at(REC));
     pc_gte_get_regs(gte_c);
     take(&img_c);
 }
@@ -687,7 +687,7 @@ static void random_scene(void) {
         }
 }
 
-void functest_func_800411DC(void) {
+void functest_Actor_seek_target(void) {
     static Img saved;
     static s16 saved_tab[1025];
     int i, w;
@@ -775,7 +775,7 @@ void functest_func_800411DC(void) {
         if (cov[i] > 150)
             seen++;
         else
-            fprintf(stderr, "func_800411DC test: path %s reached only %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "Actor_seek_target test: path %s reached only %u times\n", cov_name[i], cov[i]);
     }
     FT_CHECK(seen == NCOV);
     memcpy(D_80092348, saved_tab, sizeof(saved_tab));

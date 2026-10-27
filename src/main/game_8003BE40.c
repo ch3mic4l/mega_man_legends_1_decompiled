@@ -2066,7 +2066,7 @@ void func_8003F588(u8 *rec) {
 
 s32 func_80040AEC(u8 *rec);
 s32 func_80040B68(u8 *rec, s32 arg1);
-s32 func_800411DC(u8 *rec);
+s32 Actor_seek_target(u8 *rec);
 s32 func_800410D4(u8 *rec);
 s32 func_800406A8(u8 *rec);
 s32 func_80040FA8(u8 *rec);
@@ -2086,7 +2086,7 @@ void func_8003F5D8(u8 *rec) {
     u16 held = *(u16 *)(rec + 0x11C);
     u16 edge = *(u16 *)(rec + 0x11E);
 
-    if (func_80040AEC(rec) != 0 || func_800411DC(rec) != 0) {
+    if (func_80040AEC(rec) != 0 || Actor_seek_target(rec) != 0) {
         rec[0x44A] = 0;
         return;
     }
@@ -2145,7 +2145,7 @@ typedef struct {
 } ActStand;
 PS1_LAYOUT(ActStand, 0x178);
 
-/* The action chooser of an actor record while it stands (the second one next to func_8003F5D8): unless func_800411DC answers, a pad word +0x11C that shares a bit with the masks
+/* The action chooser of an actor record while it stands (the second one next to func_8003F5D8): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
  * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs func_80040B68(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
  * then (byte +0x174 & 0xC0 and byte +0x177 clear) func_800402C4 and func_8004030C(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
  * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
@@ -2153,7 +2153,7 @@ void func_8003F7F0(u8 *rec) {
     ActStand *a = (ActStand *)rec;
     u16 held = a->f11C;
 
-    if (func_800411DC(rec) == 0) {
+    if (Actor_seek_target(rec) == 0) {
         if ((held & (a->f138 | ((a->f124 | a->f126) | (a->f12C | a->f12E)) | (a->f13A | a->f13C))) &&
             func_80040B68(rec, 0) == 0) {
             if (func_800406A8(rec) == 0 && func_80040380(rec) == 0 && func_800404FC(rec, 0) == 0) {
@@ -3084,80 +3084,80 @@ PS1_LAYOUT(PoolHead, 0x5C); /* 0x5A of fields, padded to the word */
  * stores its distance (+0x182) and address (+0x184); answers 1 when one is within 0xD0, else clears +0x184 and answers 0.
  * MATCHING since m7-lane6big16 (was FUNCTIONAL, 23 differing lines with a parked 3 and a reused counter): one counter for the four loops, and the
  * fourth pool walked by two cursors, a byte cursor for the live bits and the record pointer for the rest (the asm steps two registers by 0x50).
- * The native test src/pc/functest/func_800411DC.c stays. */
-s32 func_800411DC(u8 *arg) {
+ * The native test src/pc/functest/Actor_seek_target.c stays. */
+s32 Actor_seek_target(u8 *arg) {
     SeekRec *rec = (SeekRec *)arg;
-    u16 sp10[3];
-    s16 sp18[3];
+    u16 pos[3];
+    s16 no_ang[3];
     u32 best;
     PoolHead *found;
-    u32 d;
-    PoolHead *p;
+    u32 dist;
+    PoolHead *obj;
     s32 i;
     u16 held; /* u16 like the field: u32 or s32 is 2 differing lines */
-    u32 f;
-    u8 *fp;
+    u32 flags;
+    u8 *flags_at;
 
     found = NULL;
     if (func_8003A13C() != 0 || (rec->b174 & 0xC0) != 0 || rec->b177 != 0) {
         return 0;
     }
     held = rec->held;
-    sp18[2] = 0;
-    sp18[1] = 0;
-    sp18[0] = 0;
+    no_ang[2] = 0;
+    no_ang[1] = 0;
+    no_ang[0] = 0;
     best = 0x7FFF;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = rsin(rec->yaw);
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = rcos(rec->yaw);
     if ((held & rec->mask) != 0 && rec->mode == 0) {
-        p = (PoolHead *)D_8009F108;
-        for (i = 0; i < 0x10; i++, p = (PoolHead *)((u8 *)p + 0x3C0)) {
-            if ((p->flag & 3) == 3 && p->owner != 0) {
-                d = func_800414F0(rec, p->pos, p->ang, p->owner);
-                if (d != 0 && d < best) {
-                    best = d;
-                    found = p;
+        obj = (PoolHead *)D_8009F108;
+        for (i = 0; i < 0x10; i++, obj = (PoolHead *)((u8 *)obj + 0x3C0)) {
+            if ((obj->flag & 3) == 3 && obj->owner != 0) {
+                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
+                if (dist != 0 && dist < best) {
+                    best = dist;
+                    found = obj;
                 }
             }
         }
-        p = (PoolHead *)D_800C3580;
-        for (i = 0; i < 4; i++, p = (PoolHead *)((u8 *)p + 0x5A4)) {
-            if ((p->flag & 3) == 3 && p->owner != 0) {
-                d = func_800414F0(rec, p->pos, p->ang, p->owner);
-                if (d != 0 && d < best) {
-                    best = d;
-                    found = p;
+        obj = (PoolHead *)D_800C3580;
+        for (i = 0; i < 4; i++, obj = (PoolHead *)((u8 *)obj + 0x5A4)) {
+            if ((obj->flag & 3) == 3 && obj->owner != 0) {
+                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
+                if (dist != 0 && dist < best) {
+                    best = dist;
+                    found = obj;
                 }
             }
         }
-        p = (PoolHead *)D_8009CF88;
-        for (i = 0; i < 0x20; i++, p = (PoolHead *)((u8 *)p + 0x10C)) {
-            if ((p->flag & 3) == 3 && p->kind < 0x80 && p->owner != 0) {
-                d = func_800414F0(rec, p->pos, p->ang, p->owner);
-                if (d != 0 && d < best) {
-                    best = d;
-                    found = p;
+        obj = (PoolHead *)D_8009CF88;
+        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x10C)) {
+            if ((obj->flag & 3) == 3 && obj->kind < 0x80 && obj->owner != 0) {
+                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
+                if (dist != 0 && dist < best) {
+                    best = dist;
+                    found = obj;
                 }
             }
         }
-        fp = D_800BF118;
-        p = (PoolHead *)fp;
-        for (i = 0; i < 0x20; i++, p = (PoolHead *)((u8 *)p + 0x50), fp += 0x50) {
-            f = *fp;
-            if ((f & 3) == 3 && p->owner != 0) {
-                if (f & 4) {
-                    sp10[0] = p->pos_b[0];
-                    sp10[1] = p->pos_b[1];
-                    sp10[2] = p->pos_b[2];
+        flags_at = D_800BF118;
+        obj = (PoolHead *)flags_at;
+        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x50), flags_at += 0x50) {
+            flags = *flags_at;
+            if ((flags & 3) == 3 && obj->owner != 0) {
+                if (flags & 4) {
+                    pos[0] = obj->pos_b[0];
+                    pos[1] = obj->pos_b[1];
+                    pos[2] = obj->pos_b[2];
                 } else {
-                    sp10[0] = p->pos_a[0];
-                    sp10[1] = p->pos_a[1];
-                    sp10[2] = p->pos_a[2];
+                    pos[0] = obj->pos_a[0];
+                    pos[1] = obj->pos_a[1];
+                    pos[2] = obj->pos_a[2];
                 }
-                d = func_800414F0(rec, sp10, sp18, p->owner);
-                if (d != 0 && d < best) {
-                    best = d;
-                    found = p;
+                dist = func_800414F0(rec, pos, no_ang, obj->owner);
+                if (dist != 0 && dist < best) {
+                    best = dist;
+                    found = obj;
                 }
             }
         }

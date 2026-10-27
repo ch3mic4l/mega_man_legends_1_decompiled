@@ -222,3 +222,4 @@ Model_draw_jointed = 0x80028F90; // type:func
 Model_draw_jointed_st17 = 0x8002831C; // type:func
 Map_cell_cull = 0x80021834; // type:func
 Stage_idx_debris = 0x80037890; // type:func
+Actor_seek_target = 0x800411DC; // type:func

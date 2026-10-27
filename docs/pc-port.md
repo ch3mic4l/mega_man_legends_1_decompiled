@@ -2365,22 +2365,22 @@ multiplier unsigned; the final `rec[0x71]` read after the angle block but before
 arguments swapped), each failed by rows; 130 hand mutants of the C, 125 caught and 5 equivalent (the sign of two halfwords under `& 0xFFF`, the order of two pure callee
 tests, `flags` for `flags & 0x41000000` into `func_80041A44`, `<= 0` for `< 0` where 0 is stored back as 0). `catan` is a stand-in of the test (the library function has no
 HLE: `psyq_catan` aborts if reached; not covered: the real `catan`, the BIOS `rand` sequence beyond the formula seeds, the compile-order differences). `func_8003F5D8`,
-`func_80040AEC`, `func_80031198`, `func_80041A44` and the four `D_800BBD8x` helpers are matching C and need no test. `func_800411DC` (788 B; 111,037 checks),
+`func_80040AEC`, `func_80031198`, `func_80041A44` and the four `D_800BBD8x` helpers are matching C and need no test. `Actor_seek_target` (788 B; 111,037 checks),
 `func_800414F0` (604 B; 309,739), `func_8003B140` (312 B; 20,196), `func_800317AC` (120 B; 66,426) and `func_8005CCF4` (520 B; 101,464): literal rows with complete expected
 images and a collateral-store control (a flipped untouched byte in every compared window of copies of both results; for `func_800414F0` both windows), an asm model equal to
 the literal rows and the C, flawed-model controls, seeded sweeps with path-coverage asserts, and mutation runs of the C (r1: 41 run, 40 caught and 1 equivalent for
-`func_800411DC`; `func_800414F0` three equivalent survivors; `func_8003B140` 43 of 43; `func_800317AC` 30, 28 caught, one equivalent and one for a negative argument no caller
+`Actor_seek_target`; `func_800414F0` three equivalent survivors; `func_8003B140` 43 of 43; `func_800317AC` 30, 28 caught, one equivalent and one for a negative argument no caller
 passes; `func_8005CCF4` 67, 60 caught, 7 survivors argued equivalent or uncovered). `func_8005CCF4` runs the production `func_8005D298` and compares its primitives; its
 model executes the asm's steps in order on one image (the flag store and every draw applied at once, later loads reading the updated image), with 27 literal rows, 11 of
 them overlap rows derived by an independent byte-memory simulation (not the C), nine flawed models (four that only the overlap rows reject), and half of the 20,000 seeded
 scenes overlapping; since r3 every row and scene asserts that the object and the table's `s16` array are halfword aligned and the primitives word aligned (the PS1 faults
-otherwise), and the byte-field aliases (offsets 0xD, 0xE) now take the parity of their field. `func_800414F0` and `func_800411DC` seed all 64 GTE registers (`gtefix.h`),
+otherwise), and the byte-field aliases (offsets 0xD, 0xE) now take the parity of their field. `func_800414F0` and `Actor_seek_target` seed all 64 GTE registers (`gtefix.h`),
 restore the same state before the model and the C, and compare the complete register state against an independently built expectation (RT, IR, MAC, FLAG and LZCS / LZCR as
 the callees `ApplyMatrixLV` and `SquareRoot0` leave them, every other register as seeded), with register-corruption controls (each of the 64 registers flipped in copies of both
 results) and GTE-only flawed models. `func_800317AC` has two more flawed models for stray stores, and its model takes the `srlv` amount mod 32 as the asm does (UBSan found the
 shift by 32 in a flawed model). `func_8003234C` and `func_800414F0` have one prototype in every file (`include/seekrec.h`). Not covered: stages 5 and 6 of `func_8003B140`
 (`func_8003BC44` calls asm functions there) and a stored address outside RAM; a negative argument of `func_800317AC`; a player index outside 0..3 for `func_8005CCF4`; a record
-or an owner box that is not word aligned for `func_800411DC` and `func_800414F0` (the asm's `lw` would fault).
+or an owner box that is not word aligned for `Actor_seek_target` and `func_800414F0` (the asm's `lw` would fault).
 
 **Big stops (m7-bigstops, r1, r2).** `func_800318D8` and `func_80031930` (the pool-free callees of `func_8002EE90`, with `poolfree.h`'s shared pool model; 3,814 checks each;
 10 and 8 mutations, one equivalent survivor each: the `& 31` removal), `func_8002EE90` (1,304 B, already C: frees the pool records of a 10-bit flag word through the pool
