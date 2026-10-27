@@ -589,7 +589,7 @@ void func_80128B28(StgRec *h) {
     s32 ang;
     s32 f2E;
     s32 f18;
-    s16 gy;
+    s16 gy; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
     if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80138CEC, arg0->f01) == 0 && !(arg0->f30 & 0x02000000)) {
         f2E = arg0->f2E;
