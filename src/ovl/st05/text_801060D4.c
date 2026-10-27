@@ -2514,9 +2514,9 @@ s32 func_8010A508(StgRec *arg0) {
 }
 
 extern SVECTOR D_80100384;
-/* Returns 1. Works only when the low 24 bits of the word at +0x35C are nonzero and its bits 0x38000000 are set. Then: with f6E <= 0, clears bit 4 and sets bit 3 of the sub flags and takes the step from byte 9 of the record D_80098844[f02]
- * points to; with sub flags bit 8 set, f352 += step; when bit 0x20000000 of the word at +0x35C is set, or f352 >= that byte, or pos.y != func_80048E6C(rec): turns toward the point at tail +0x1C, using func_80031198 from pos
- * (if bit 0 of the halfword at tail +0x22 is set) or from the vector D_80100384, giving f09 = 0xA or 0xB with f56 set from the bearing (+0x800 on the opposite side), and tail fA = 0; otherwise f09 = 9. Then state/f0B = 0. Finally f15E = 0x7FFF. */
+/* Returns 1. Works only when the low 24 bits of the word at +0x35C are nonzero and its bits 0x38000000 are set. Then: with f6E <= 0, clears mask 0x04 and sets mask 0x08 of the sub flags and takes the step from byte 9 of the record D_80098844[f02]
+ * points to; with mask 0x08 of the sub flags set, f352 += step; when bit 0x20000000 of the word at +0x35C is set, or f352 >= that byte, or pos.y != func_80048E6C(rec): turns toward the point at tail +0x1C, using func_80031198 from pos
+ * (if mask 0x0001 of the halfword at tail +0x22 is set) or from the vector D_80100384, giving f09 = 0xA or 0xB with f56 set from the bearing (+0x800 on the opposite side), and tail fA = 0; otherwise f09 = 9. Then state/f0B = 0. Finally f15E = 0x7FFF. */
 s32 func_8010A608(StgRec *arg0) {
     SVECTOR sp10 = D_80100384;
     u32 flags = *(u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: a word over f35C and f35E */
