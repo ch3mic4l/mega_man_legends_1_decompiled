@@ -2236,19 +2236,17 @@ extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
  * outside, the action becomes 0xFF), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
  * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read. */
 /* matching form: dx is built in two steps and the compare of the z term goes through a u16 copy (found by the permuter); both change only the order cc1 schedules the loads in */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108EC0(StgRec *obj) {
     StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 *pick;
     u8 *calm;
     u8 *wait;
-    u8 action; /* the table byte: u8 is what the lbu/andi 0xFF and the 0xFF test of the failed box need */
+    u8 action; /* the byte: as u32 it is 37 differing lines, 552 -> 528 B; as s32 36 lines, 552 -> 544 B */
     s32 dx;
     s32 dz;
-    u16 dz16; /* the z term as a halfword: a word here compares the full sum and the code shrinks by 4 bytes */
+    u16 dz16; /* the halfword: as u32 or s32 it is 22 differing lines, 552 -> 548 B */
     s32 w;
-    s16 h; /* the box depth is a signed halfword: as a word the sign extension is not emitted and 8 lines differ */
+    s16 h; /* the halfword: as s32 it is 8 differing lines */
 
     if (obj->f02 == 0x2A) {
         pick = D_80116FCC;
@@ -2280,7 +2278,7 @@ void func_80108EC0(StgRec *obj) {
         h = t->f16;
         dz = (u16)obj->pos.z - *(u16 *)((u8 *)t + 0x10) + (h >> 1); /* PS1-layout */
         dz16 = dz;
-        if ((u16)dx < w && dz16 < h) { /* the compare is of the low halfword of dx: without the cast cc1 compares the full word and the code shrinks by 4 bytes */
+        if ((u16)dx < w && dz16 < h) {
             obj->f44 = func_8010A49C(obj, 1);
             obj->fAC = 2;
         } else {
@@ -2298,9 +2296,6 @@ void func_80108EC0(StgRec *obj) {
         obj->state += action + 1;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_80108EC0);
-#endif
 
 void func_801090E8(StgRec *arg0) {
     StgSubTail *t = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
