@@ -1858,6 +1858,13 @@ void func_80016D64(void);
 void func_80019C20(void);
 extern u32 D_80098958;
 
+/* The hand-over from the SUPPORT screen to the stage Roll's "Support Car" menu picked (the caller, Support_roll_car_menu sub-step 2, has just copied the stage and
+ * entry bytes into D_800C1B89 / D_800C1B8A). Two steps on the byte D_801DC20B (any other value does nothing). Step 0 calls func_80017C30 with 0x17 and func_8001D854 with 0x10
+ * (their effect is not read: assumed the fade-out / sound set-up) and moves to step 1. Step 1 calls func_80016D64, func_8001B33C and func_8001B314, sets bit 0x800 in the
+ * flag word D_80098958, writes the current stage byte (Game_stage's low byte) and the entry byte D_800C1B61 into the request bytes D_800C356E / D_800C356F, runs
+ * func_80019C20, Stage_main_step and func_8001F3C8, sets up the player's start values for the stage (func_801DBC5C, given the signed byte of the table D_801DC138 at the
+ * stage byte) and sets the screen's result D_801DC210 to -1 (leave the SUPPORT screen). No arguments, no result.
+ * Name kept: what the calls of step 0, func_80016D64 and func_80019C20 do is not read, so an honest `Subsys_verb_noun` is not available. */
 void func_801DB800(void) {
     u8 *step = &D_801DC20B;
 
