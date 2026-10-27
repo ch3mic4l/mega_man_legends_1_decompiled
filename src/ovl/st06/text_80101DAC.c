@@ -125,6 +125,7 @@ void func_8010205C(StgRec *arg0) {
     StgRec *d;
 
     d = PS1_P(StgRec, D_8012BE98);
+    /* (s8) kept: without it 1 differing line (formlint) */
     temp_v1 = (s8)arg0->f02;
     switch (temp_v1) {
     case 0:
