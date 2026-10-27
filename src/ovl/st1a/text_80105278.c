@@ -126,7 +126,44 @@ void func_80105488(StgRec *h) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105598);
+extern s8 D_800B525C;
+extern s8 D_800B5318;
+extern s8 D_800B5319;
+extern s16 D_800AD144;
+
+void func_80105598(StgRec *arg0) {
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            func_8002EE90(0x156, 0x80);
+            func_80042314(D_800B51B0);
+            D_800B525C = 0;
+            D_800B5318 = 0;
+            D_800B5319 = 0;
+            func_8003697C();
+            D_800A395C = 1;
+            func_80039820();
+            Cd_enqueue_2(0, 1, 0);
+            D_800AD144 = 0x7F;
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 1:
+        D_800C356C = 2;
+        D_800C356E = 0x1B;
+        D_800C356F = 1;
+        D_800C3560 = 0;
+        D_800C3562 = 0;
+        D_800C3564 = 0;
+        D_800C356A = 0;
+        D_800C356D = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 0xFF;
+        func_8001D974();
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 /* Stage-object handler (table caller not visible in C), two-step sequence on f06:
  * step 0 waits for D_80098A72 to be 0, then clears bit 7 of state and goes to step 1;
