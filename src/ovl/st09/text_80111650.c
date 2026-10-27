@@ -1191,6 +1191,8 @@ void func_80113878(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80113878);
 #endif
 
+/* Fills an effect record: kind = 5, f2 = 0x80, f3 = 0x42 when the stage record's state is 0 and
+ * 2 otherwise, and f38 = the stage record's pos. */
 void func_8011396C(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 5;
     arg1->f2 = 0x80;
