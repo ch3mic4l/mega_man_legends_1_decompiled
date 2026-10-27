@@ -719,8 +719,8 @@ void func_80117300(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
         if (func_80117DFC() != 0) {
-            pl->fBD = (u8)(pl->fBD | 0x40);
-            arg0->state = (u8)(arg0->state + 1);
+            pl->fBD = (pl->fBD | 0x40);
+            arg0->state = (arg0->state + 1);
             return;
         }
         arg0->f09 = 5;
@@ -736,7 +736,7 @@ void func_80117300(StgRec *arg0) {
             func_80053A08(0, 4);
             func_8001A008(0x101, 0, 0);
             arg0->f1C = 0;
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = (arg0->state + 1);
             return;
         }
         break;
@@ -756,7 +756,7 @@ void func_80117300(StgRec *arg0) {
         break;
     case 3:
         *(s16 *)D_800C1C84 = 0; /* PS1-layout */
-        pl->fBD = (u8)(pl->fBD & 0xBF);
+        pl->fBD = (pl->fBD & 0xBF);
         arg0->f09 = 4;
         arg0->state = 0;
         return;
@@ -764,14 +764,14 @@ void func_80117300(StgRec *arg0) {
         if (!(D_80098A58 & 0x800000)) {
             func_8001D854(0x10U);
             func_80017C30(0xAU);
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = (arg0->state + 1);
             return;
         }
         break;
     case 5:
         if ((D_80098A72 == 0) && (D_80098788 == 0)) {
             func_8005D87C();
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = (arg0->state + 1);
             return;
         }
         break;
@@ -779,7 +779,7 @@ void func_80117300(StgRec *arg0) {
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            arg0->state = (u8)(arg0->state + 1);
+            arg0->state = (arg0->state + 1);
             return;
         }
         break;
