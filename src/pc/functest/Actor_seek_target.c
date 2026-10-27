@@ -191,11 +191,11 @@ static s32 model(void) {
         cov[C_GATE]++;
         return 0;
     }
-    if (((s32)(s8)r[0x174] & 0xC0) != 0) {
+    if (((s32)(s8)r[0x174] & 0xC0) != 0) { /* PS1-layout */
         cov[C_STOP174]++;
         return 0;
     }
-    if ((s8)r[0x177] != 0) {
+    if ((s8)r[0x177] != 0) { /* PS1-layout */
         cov[C_STOP177]++;
         return 0;
     }
@@ -207,7 +207,7 @@ static s32 model(void) {
         cov[C_MASK0]++;
         goto none;
     }
-    if ((s8)r[0x74] != 0) {
+    if ((s8)r[0x74] != 0) { /* PS1-layout */
         cov[C_MODE]++;
         goto none;
     }
@@ -394,9 +394,9 @@ static void put_entry(const Ent *e, s16 rx, s16 ry, s16 rz) {
     u8 *p = at(pl->base + (u32)e->idx * pl->stride);
     u32 owner = e->box < 0 ? 0 : K(BOXES + (u32)e->box * BOXSZ);
 
-    p[0] = e->flag;
-    p[2] = e->kind;
-    memcpy(p + 0x10, &owner, 4);
+    p[0] = e->flag; /* PS1-layout */
+    p[2] = e->kind; /* PS1-layout */
+    memcpy(p + 0x10, &owner, 4); /* PS1-layout */
     if (e->pool < 3) {
         wr16(p, 0x14, rx + e->px);
         wr16(p, 0x16, ry + e->py);
@@ -488,9 +488,9 @@ static int row_run(const Row *x, int idx) {
     fill_scene();
     r = at(REC);
     *at(GATE) = x->gate;
-    r[0x174] = x->r174;
-    r[0x177] = x->r177;
-    r[0x74] = x->r74;
+    r[0x174] = x->r174; /* PS1-layout */
+    r[0x177] = x->r177; /* PS1-layout */
+    r[0x74] = x->r74; /* PS1-layout */
     wr16(r, 0x11C, x->held);
     wr16(r, 0x136, x->mask);
     wr16(r, 0x56, x->yaw);
@@ -633,9 +633,9 @@ static void random_scene(void) {
     }
     r = at(REC);
     *at(GATE) = rng() % 8 ? 0x80 + (rng() & 0x7F) : (u8)(rng() & 0x7F);
-    r[0x174] = rng() % 12 ? (u8)(rng() & 0x3F) : (u8)rng();
-    r[0x177] = rng() % 12 ? 0 : (u8)rng();
-    r[0x74] = rng() % 8 ? 0 : (u8)rng();
+    r[0x174] = rng() % 12 ? (u8)(rng() & 0x3F) : (u8)rng(); /* PS1-layout */
+    r[0x177] = rng() % 12 ? 0 : (u8)rng(); /* PS1-layout */
+    r[0x74] = rng() % 8 ? 0 : (u8)rng(); /* PS1-layout */
     wr16(r, 0x11C, rng() % 5 ? 0x10 | (rng() & 0xFF00) : (s32)(rng() & 0xFFFF));
     wr16(r, 0x136, rng() % 5 ? 0x10 | (rng() & 0xFF) : (s32)(rng() & 0xFFFF));
     wr16(r, 0x56, (s32)(rng() & 0xFFFF));
@@ -648,20 +648,20 @@ static void random_scene(void) {
             u32 owner;
 
             if (rng() % 5 != 0) { /* not taking part: flag & 3 != 3 */
-                p[0] = (u8)((rng() & 0xFC) | rnd(0, 2));
+                p[0] = (u8)((rng() & 0xFC) | rnd(0, 2)); /* PS1-layout */
                 continue;
             }
-            p[0] = (u8)(rng() | 3);
-            p[2] = rng() % 3 ? (u8)rnd(0, 0xFF) : (u8)rnd(0x7E, 0x81);
+            p[0] = (u8)(rng() | 3); /* PS1-layout */
+            p[2] = rng() % 3 ? (u8)rnd(0, 0xFF) : (u8)rnd(0x7E, 0x81); /* PS1-layout */
             owner = rng() % 8 == 0 ? 0 : K(BOXES + (u32)rnd(0, NBOX - 1) * BOXSZ);
-            memcpy(p + 0x10, &owner, 4);
+            memcpy(p + 0x10, &owner, 4); /* PS1-layout */
             if (have_last && rng() % 4 == 0) { /* the same geometry as the previous taking part: an equal distance */
-                memcpy(p + 0x10, last_owner, 4);
-                memcpy(p + 0x14, last_pos, 6);
-                memcpy(p + 0x1C, last_a, 6);
-                memcpy(p + 0x38, last_b, 6);
+                memcpy(p + 0x10, last_owner, 4); /* PS1-layout */
+                memcpy(p + 0x14, last_pos, 6); /* PS1-layout */
+                memcpy(p + 0x1C, last_a, 6); /* PS1-layout */
+                memcpy(p + 0x38, last_b, 6); /* PS1-layout */
                 if (pi < 3)
-                    memcpy(p + 0x54, last_ang, 6);
+                    memcpy(p + 0x54, last_ang, 6); /* PS1-layout */
                 continue;
             }
             for (k = 0; k < 3; k++) {
@@ -678,11 +678,11 @@ static void random_scene(void) {
             if (pi == 3)
                 memset(last_ang, 0, 6);
             else
-                memcpy(last_ang, p + 0x54, 6);
-            memcpy(last_owner, p + 0x10, 4);
-            memcpy(last_pos, p + 0x14, 6);
-            memcpy(last_a, p + 0x1C, 6);
-            memcpy(last_b, p + 0x38, 6);
+                memcpy(last_ang, p + 0x54, 6); /* PS1-layout */
+            memcpy(last_owner, p + 0x10, 4); /* PS1-layout */
+            memcpy(last_pos, p + 0x14, 6); /* PS1-layout */
+            memcpy(last_a, p + 0x1C, 6); /* PS1-layout */
+            memcpy(last_b, p + 0x38, 6); /* PS1-layout */
             have_last = 1;
         }
 }

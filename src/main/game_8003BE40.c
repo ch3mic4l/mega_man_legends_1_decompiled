@@ -2083,8 +2083,8 @@ s32 func_80040574(u8 *rec);
 /* The per-frame action chooser of an actor record: the pad words +0x11C/+0x11E against the button masks at +0x124..+0x13C pick one of the action
  * starters in turn (the first to answer non-zero ends it); with no button, and +0x176 & 3 clear, only func_80040574 runs. */
 void func_8003F5D8(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
-    u16 edge = *(u16 *)(rec + 0x11E);
+    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    u32 edge = *(u16 *)(rec + 0x11E); /* PS1-layout */
 
     if (func_80040AEC(rec) != 0 || Actor_seek_target(rec) != 0) {
         rec[0x44A] = 0;
@@ -2151,7 +2151,7 @@ PS1_LAYOUT(ActStand, 0x178);
  * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
 void func_8003F7F0(u8 *rec) {
     ActStand *a = (ActStand *)rec;
-    u16 held = a->f11C;
+    u16 held = a->f11C; /* u16 like the field: u32 or s32 is 4 differing lines */
 
     if (Actor_seek_target(rec) == 0) {
         if ((held & (a->f138 | ((a->f124 | a->f126) | (a->f12C | a->f12E)) | (a->f13A | a->f13C))) &&

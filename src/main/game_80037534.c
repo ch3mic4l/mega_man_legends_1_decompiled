@@ -134,8 +134,8 @@ void Stage_idx_debris(s32 arg0, s32 arg1, s32 rec);
 /* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to Stage_idx_debris with the record: 4 when the shift is not 0, else 0, then 4. */
 void func_80037818(s32 rec) {
     u16 *p;
-    u16 h;
-    u32 idx = rec & 0xFFFF;
+    u32 h; /* s32 is 1 differing line */
+    u32 idx = rec & 0xFFFF; /* NEEDED: the halfword record index; without the mask 12 differing lines, 84 -> 104 B */
 
     p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + idx * 12); /* PS1-layout */
     h = *p;
@@ -180,7 +180,7 @@ void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     shift = *(Pos16 *)(hed + 0xC); /* PS1-layout */
     radius = *(u32 *)(hed + 0x14); /* PS1-layout */
     pos = *(Pos16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + (u16)rec * 12);
-    scatter = radius & 0xFFFF;
+    scatter = radius & 0xFFFF; /* NEEDED: the low halfword; without the mask 1 differing line */
     radius >>= 17;
     pos.x += shift.x;
     pos.y += (s16)shift.y >> 1;
