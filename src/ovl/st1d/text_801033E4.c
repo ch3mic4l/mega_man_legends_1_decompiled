@@ -1283,6 +1283,7 @@ void func_80105B78(StgRec *h) {
 
 void func_80105B98(StgRec *arg0) {
     s32 var_v0;
+    /* u16 kept: widening `temp_v0` to u32/s32 gives 1 differing line (formlint) */
     u16 temp_v0;
     StgGrp328 *temp_a0;
 
