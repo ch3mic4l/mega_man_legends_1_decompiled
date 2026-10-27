@@ -534,6 +534,8 @@ void func_800435F8(u8 *rec) {
 
 u8 *func_80031618(void);
 
+/* Takes a record p from func_80031618; when there is one: sets p[0] to 1, p[2] to 0x84, p[3] to 0
+ * and copies the three halfwords at +0x14, +0x16, +0x18 of rec to +0x1C, +0x1E, +0x20 of p. */
 void func_80043740(u8 *rec) {
     u8 *p = func_80031618();
 
@@ -641,6 +643,15 @@ void func_800437F8(u8 *rec) {
 extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
 void func_80043E00(u8 *rec, s32 flag);
 
+/* Per frame. r = func_80037694(rec, 0). When r is nonzero or the halfword at +0x7C is nonzero:
+ * func_80043E00(rec, 0) if r is 0x7FFF, else func_80043E00(rec, 1); then func_80031930(rec),
+ * Nearobj_mask_clear(s8 at +0xD) if the byte at +3 is >= 0x80, and return. Otherwise copies +0x1C to
+ * +0x34 and +0x14 to +0x2C. When the byte at +0xB (post-incremented) was < func_80037634(D_800B51B0, 1):
+ * if the byte at +3 is >= 0x80 and the words +0xBC, +0xC0 are not both zero, sets the halfwords
+ * +0x44..+0x48 from VectorNormalS of (+0xBC..+0xC0 minus +0x14..+0x18) via func_80033F04, and with
+ * both words zero clears the mask and zeroes the byte at +3; then adds 256 times those halfwords to the words +0x1C..+0x24, copies the
+ * halfwords +0x1E/+0x22/+0x26 to +0x14..+0x18 and +0x90..+0x94, adds 5 to the halfword +0x9A and calls
+ * func_80043E78(rec). Otherwise func_80031930(rec), the same mask clear, and return. */
 void func_80043A8C(u8 *rec) {
     SVECTOR a;
     SVECTOR b;
@@ -711,6 +722,7 @@ void func_80043A8C(u8 *rec) {
     func_80043E78(rec);
 }
 
+/* Empty body: takes (rec, m) and does nothing. */
 void func_80043DF8(u8 *rec, MATRIX *m) {
 }
 
