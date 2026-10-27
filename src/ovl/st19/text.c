@@ -2890,7 +2890,8 @@ void func_801067D0(StgRec *arg0) {
  * func_80036294(f0C) to 4 when mask 0x08 of fA6; steps the digit bytes at +0x369 and +0x368 (+= 8,
  * / 10 + 0xC, % 10); then on fA7 == -1 either (turn 0) f09 += 1 and byte 0x363 = (b | 8) & 0xEF,
  * or (turn nonzero) clears mask 0x10 of byte 0x363, calls func_80032304 and resets the two digit
- * bytes (and returns); on mask 0x40 of fA6 it also resets them and sets mask 0x10. */
+ * bytes (and returns). With turn nonzero and fA7 not -1, mask 0x40 of fA6 resets them and sets
+ * mask 0x10. */
 void func_80106860(StgRec *arg0) {
     u8 *sub = (u8 *)arg0 + 0x2E8; /* PS1-layout: st19's sub-record; its base is kept in a register for the match */
     s32 turn;

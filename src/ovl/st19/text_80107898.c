@@ -855,7 +855,7 @@ void func_80109874(StgRec *arg0);
 /* Sets up a record from per-type tables of 0x2C-byte rows indexed by f03 (D_80117EF8 and the
  * arrays after it). Clears the words at +0xBC and +0xC8 and fC0 and fC4, ORs 6 into f00 and sets
  * f78 to the address of the D_80117F08 row. Rotates (0, 0, -0x1000) by the matrix at +0x8C
- * (ApplyMatrix, VectorNormal) and keeps the result at +0xCC. Two row values (the second is also
+ * (ApplyMatrix, VectorNormal) and keeps the result at +0xCC. Two row values (the first is also
  * stored in f6E) scale that vector >> 4 into f44/f46/f48 and f4C/f4E/f50. Then calls
  * func_8002F9C4, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
  * and pos2, fills the trail slots at +0xD4..+0xEC (each from the one before), sets fB4 to
