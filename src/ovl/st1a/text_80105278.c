@@ -837,8 +837,8 @@ void func_80106FF4(s32 arg0) {
     D_80139728 = *p;
 }
 
-extern u8 D_800B5318;
-extern u8 D_800B5319;
+extern s8 D_800B5318;
+extern s8 D_800B5319;
 
 /* PS1-layout: two sequence cursors at D_80139724 / D_80139728, each: the data address, bytes 8..D */
 typedef struct {

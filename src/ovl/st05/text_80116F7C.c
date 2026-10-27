@@ -884,9 +884,7 @@ void func_80117CFC(StgRec *arg0) {
     }
 }
 
-void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A3964;
-extern s32 D_800A396C;
 extern s32 D_800A3988;
 extern u8 D_80138034;
 extern u8 D_80138084;

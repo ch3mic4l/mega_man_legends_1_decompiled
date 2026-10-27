@@ -298,7 +298,6 @@ extern s8 Game_stage[];
 u32 func_8003A13C(void);
 s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 void func_8001DA8C(u32 arg0);
-void func_8001DA8C(u32 arg0);
 
 void func_80105DA0(StgRec *arg0) {
     PL_WORK *pl;

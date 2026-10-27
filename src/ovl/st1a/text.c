@@ -247,7 +247,6 @@ extern u8 D_8012F580[];
 extern s16 D_8012F708[4];
 extern u16 D_801396F8;
 
-extern u16 D_801396F8;
 
 void func_80100DFC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

@@ -3017,12 +3017,12 @@ void func_801076E8(ObjHdr *h) {
     PS1_FN(StgFn, D_80117EBC[arg0->f08])(arg0);
 }
 
-void func_80107DD4(void *);
+void func_80107DD4(StgRec *);
 extern s8 D_800C1B88[]; /* an array: its address stays in a register for the byte and the word read */
 extern u8 D_80117BF6[];
 extern u8 D_80117C94[];
 extern u8 D_80117EB0[];
-extern s8 D_8011F494;
+extern u8 D_8011F494;
 
 void func_80107724(StgRec *arg0) {
     StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout; taken before the first call, as the original keeps it in a saved register */
