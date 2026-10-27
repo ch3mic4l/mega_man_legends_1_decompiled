@@ -6,13 +6,13 @@
  *     func_80036478(R + 0x36C, type[0xF], -0x60); then v = the halfword +0x1A, +0x37E = 4, R[2] is read AGAIN, +0x1A = 0, +0x37C = v, D_80098844 is read again, h = type'[8], R[3] is read
  *     (a0), +0x78 = (PS1_KSEG0_BASE | 0x11DFACu), +0x10 = 0, the halfwords +0x6E, +0xB0, +0xB2 = h (the last in the delay slot of the branch on R[3]);
  *   - R[3] == 0: y = func_80048E6C(R); the halfword +0x16 = y, the word +0x20 = y << 16, +8 = 1, +9 = 0, the halfword +0xA = 0 (delay slot), func_800322A8(R, 0, 0);
- *   - R[3] == 1: q = func_8001DA58(the halfword +0x37C); q != 0 takes the third path; q == 0: f00 is read AGAIN (after the call), +8 = 1, +9 = 4, +0xA = 0xFF, +0xB = 0, f00 & 0xFD (delay slot),
+ *   - R[3] == 1: q = Sce_flag_test(the halfword +0x37C); q != 0 takes the third path; q == 0: f00 is read AGAIN (after the call), +8 = 1, +9 = 4, +0xA = 0xFF, +0xB = 0, f00 & 0xFD (delay slot),
  *     func_800322A8(R, 0, 0), then the halfword +0x348 is read AGAIN: ((v | 0x40) & 0xFFF9);
  *   - otherwise (and q != 0): y = func_80048E6C(R), +0x16, +0x20 as above, +8 = 1, +9 = 1, +0xA = 0 (delay slot), func_800322A8(R, 0, 0), the halfword +0x66 = 0;
  *   - last, in every path: the halfword +0x15E = 0x4210.
  *
- * The five callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook` and `ft_hook_func_8001DA58`; test doubles of pc_functest only): one log record per call (callee, arguments as RAM
- * offsets, a snapshot of the record), then the case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"); func_80048E6C and func_8001DA58
+ * The five callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook` and `ft_hook_Sce_flag_test`; test doubles of pc_functest only): one log record per call (callee, arguments as RAM
+ * offsets, a snapshot of the record), then the case's scripted effect (a byte stored into RAM after the n-th call of a callee: "the callee changed this byte"); func_80048E6C and Sce_flag_test
  * return the case's values. The expectation is `model()`, the asm in its order (the reads that come again are separate reads). The call log (count, order, arguments, snapshots) and the final 2 MiB
  * image must equal the C run's. Independent of the model: (1) **literal rows**, one per path: the call list and the stores as numbers, the expected complete image = the initial image plus those stores,
  * compared byte for byte with the C's result and the unflawed model's (a shared stray store must be rejected); (2) every byte outside the written ranges is unchanged. Flawed models run on the
@@ -38,7 +38,7 @@ void st09__func_801088B0(u8 *obj);
 #define RR 0x001B0000u   /* the type records, 16 of 0x10 bytes; PT[i] = (PS1_KSEG0_BASE | 0x1B0000U) + (i & 15) * 0x10 */
 #define SZ_R 0x390u
 #define MAXCALL 6
-#define K_DA58 FTG_N /* the log kind of func_8001DA58 (its own hook, not the generic one) */
+#define K_DA58 FTG_N /* the log kind of Sce_flag_test (its own hook, not the generic one) */
 
 typedef unsigned long long U64;
 
@@ -66,7 +66,7 @@ typedef struct {
     u8 c0;     /* +0 */
     u8 h8, hF; /* the type record's bytes +8 and +0xF */
     s32 ret;   /* what func_80048E6C returns */
-    s32 q;     /* what func_8001DA58 returns */
+    s32 q;     /* what Sce_flag_test returns */
     Mut mut[3];
     u32 nmut;
 } Case;
@@ -91,7 +91,7 @@ enum {
     F_66_KEPT, F_66_EARLY, F_20_Y0, F_78_WRONG, F_Y_31, F_22A8_ARG, F_15E_EARLY, F_K1_AS_DEFAULT, F_PATH4_09, F_STRAY, F_NFLAW
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "f00 | 2 stored after the callee", "stale +2 for the height", "stale D_80098844 for the height", "+0x37C = 0", "+0x1A not cleared", "+0x37E = 3",
-                                               "+0x348 = 0x8", "path 0 stores +9 = 1", "func_8001DA58's result inverted", "func_8001DA58 gets the word +0x37C", "f00 & 0xFD not applied", "f00 read before func_8001DA58",
+                                               "+0x348 = 0x8", "path 0 stores +9 = 1", "Sce_flag_test's result inverted", "Sce_flag_test gets the word +0x37C", "f00 & 0xFD not applied", "f00 read before Sce_flag_test",
                                                "+0x348 read before func_800322A8", "+0xA = 0xFE", "+0xB not cleared", "+0x66 not cleared", "+0x66 cleared before the call", "word +0x20 = 0", "+0x78 wrong", "y = ret + 1",
                                                "func_800322A8(rec, 1, 0)", "+0x15E stored before the last call", "byte +3 == 1 takes the default path unasked", "path 4 stores +9 = 4", "stray RAM store"};
 
@@ -183,11 +183,11 @@ static s32 h_da58(u32 n) {
 }
 static void install(void) {
     ft_gen_hook = gen;
-    ft_hook_func_8001DA58 = h_da58;
+    ft_hook_Sce_flag_test = h_da58;
 }
 static void uninstall(void) {
     ft_gen_hook = NULL;
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
 }
 
 /* the type record of byte `t` in the table at PS1 address `tp`: PT[t] is a PS1 address (both read now) */
@@ -327,7 +327,7 @@ static void setup(const Case *cs) {
     wb(o + 2, cs->t);
     wb(o + 3, cs->k);
     wr16(o + 0x1A, cs->pw);
-    wr16(o + 0x37C, cs->w37c); /* the halfword func_8001DA58 gets is the one the function stored from +0x1A */
+    wr16(o + 0x37C, cs->w37c); /* the halfword Sce_flag_test gets is the one the function stored from +0x1A */
 }
 
 static int logs_equal(const Log *a, const Log *b) {
@@ -510,7 +510,7 @@ static void ex(Lit *l, int kind, long long a, long long b, long long c) {
     e->v[1] = b;
     e->v[2] = c;
 }
-/* a row on the 0xA5 image: all the stores of the function as numbers; f00 is the first byte of the image, the +0x37C halfword of the image is the case's w37c (the argument of func_8001DA58 is the one stored from +0x1A) */
+/* a row on the 0xA5 image: all the stores of the function as numbers; f00 is the first byte of the image, the +0x37C halfword of the image is the case's w37c (the argument of Sce_flag_test is the one stored from +0x1A) */
 static void row(Lit *l, const char *name, u32 rec, u8 k, u16 pw, s32 q, u8 t, u8 h8, u8 hF, s32 ret) {
     u32 y = (u16)ret;
     int path4 = k == 1 && q == 0;
@@ -683,7 +683,7 @@ void functest_st09_func_801088B0(void) {
     }
     sweep(3000);
     FT_CHECK(ft_gen_hook == NULL);
-    FT_CHECK(ft_hook_func_8001DA58 == NULL);
+    FT_CHECK(ft_hook_Sce_flag_test == NULL);
     printf("func_801088B0: %d cases (%d literal rows); %d stray-byte controls; flawed models rejected:", ncases, nlit, ncontrols);
     for (i = F_F00_AFTER; i < F_NFLAW; i++) {
         printf(" %d", rejected[i]);

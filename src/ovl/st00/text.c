@@ -227,7 +227,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010038C);
 void func_80100598(void) {
     Ent4 *p = D_8011ADF8;
     while (p->flag != 0xFFFF) {
-        if (func_8001DA58(p->flag) != 0) {
+        if (Sce_flag_test(p->flag) != 0) {
             func_8001DDE4(p->val);
             return;
         }

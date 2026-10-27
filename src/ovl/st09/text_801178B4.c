@@ -436,12 +436,12 @@ void func_80117E6C(StgRec *arg0) {
 
     if (e->id != -1) {
         do {
-            if (func_8001DA58(e->flag) == 0) {
+            if (Sce_flag_test(e->flag) == 0) {
                 switch (e->cls) {
                 case 0x20: {
                     u8 *o = func_80031418();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -454,7 +454,7 @@ void func_80117E6C(StgRec *arg0) {
                 case 0x40: {
                     u8 *o = func_80031498();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -467,7 +467,7 @@ void func_80117E6C(StgRec *arg0) {
                 case 0x60: {
                     u8 *o = func_80031518();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
                         s32 t;
 
                         SPAWN_B0(o);
@@ -479,7 +479,8 @@ void func_80117E6C(StgRec *arg0) {
                 case 0xE0: {
                     u8 *o = func_80031734();
                     if (o != 0) {
-                        u8 code;
+                        u32 code;
+                        /* u16 kept: widening `h` to u32/s32 gives 1 differing line (formlint) */
                         u16 h;
 
                         SPAWN_B0(o);
@@ -547,10 +548,10 @@ void func_80118308(ObjHdr *h) {
         obj->f00 &= 0xFD;
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node = w[12];
     }
-    if (func_8001DA58(0x606) != 0 && obj->f0D == 0x17) {
+    if (Sce_flag_test(0x606) != 0 && obj->f0D == 0x17) {
         obj->f00 &= 0xFD;
     }
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = 0x100;
         edge.vy = 0;
         edge.vz = 0;
@@ -623,7 +624,7 @@ void func_80118308(ObjHdr *h) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 s32 func_8003AC24(s32);
 void func_8011864C(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
@@ -636,7 +637,7 @@ void func_8011864C(StgRec *arg0) {
     w[9] = 0;
     w[10] = 0x1000;
     RotMatrixY((s32)((u32)(s32)arg0->f0C << 10), (MATRIX *)&w[6]);
-    w[17] = func_80048C60((s16 *)&arg0->f38);
+    w[17] = Map_cell_tile((s16 *)&arg0->f38);
     arg0->f08 += 1;
     w[11] = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[w[17]].node;
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
@@ -666,8 +667,9 @@ void func_80118878(StgRec *door) {
 }
 
 void func_8011893C(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -675,18 +677,19 @@ void func_8011893C(StgRec *r) {
             *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
             r->f20 = 0x1000;
             r->f28 = 0x1000;
-            n = (u8)(r->f08 + 1);
+            n = (r->f08 + 1);
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
             *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-            r->f00 = (u8)(r->f00 | 2);
+            r->f00 = (r->f00 | 2);
             func_8001DA8C(0x7B2U);
             func_8001A050(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != func_80048C60(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
@@ -694,14 +697,14 @@ void func_8011893C(StgRec *r) {
         *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
         r->f20 = 0x1000;
         r->f28 = 0x1000;
-        n = (u8)(r->f08 + 1);
+        n = (r->f08 + 1);
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
         *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-        r->f00 = (u8)(r->f00 | 2);
+        r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
         func_8001DCD0(0x7B1U);
@@ -927,7 +930,7 @@ void func_80119074(ObjHdr *h) {
         return;
     }
     PS1_FN(StgFn, D_8011E5CC[obj->f08])(obj);
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = 0x100;
         edge.vy = 0;
         edge.vz = 0;
@@ -1008,7 +1011,7 @@ void func_80119390(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80119D6C (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         arg0->f08 = 2;
         arg0->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -1038,8 +1041,9 @@ void func_80119404(StgRec *door) {
 }
 
 void func_801194C8(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -1047,18 +1051,19 @@ void func_801194C8(StgRec *r) {
             *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
             r->f20 = 0x1000;
             r->f28 = 0x1000;
-            n = (u8)(r->f08 + 1);
+            n = (r->f08 + 1);
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
             *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-            r->f00 = (u8)(r->f00 | 2);
+            r->f00 = (r->f00 | 2);
             func_8001DA8C(0x7B2U);
             func_8001A050(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != func_80048C60(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
@@ -1066,14 +1071,14 @@ void func_801194C8(StgRec *r) {
         *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
         r->f20 = 0x1000;
         r->f28 = 0x1000;
-        n = (u8)(r->f08 + 1);
+        n = (r->f08 + 1);
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
         *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-        r->f00 = (u8)(r->f00 | 2);
+        r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
         func_8001DCD0(0x7B1U);
@@ -1208,7 +1213,7 @@ void func_80119A5C(ObjHdr *h) {
         return;
     }
     PS1_FN(StgFn, D_8011E914[obj->f08])(obj);
-    if (func_8001DA58(0x7B0) == 0) {
+    if (Sce_flag_test(0x7B0) == 0) {
         edge.vx = -0x200;
         edge.vy = 0;
         edge.vz = 0;
@@ -1289,7 +1294,7 @@ void func_80119D6C(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80119390 (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((func_8001DA58(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == func_80048C60((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)arg0 + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         arg0->f08 = 2;
         arg0->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -1319,8 +1324,9 @@ void func_80119DE0(StgRec *door) {
 }
 
 void func_80119EA4(StgRec *r) {
-    if (func_8001DA58(0x7B0U) != 0) {
-        if (func_8001DA58(0x7B1U) == 0) {
+    if (Sce_flag_test(0x7B0U) != 0) {
+        if (Sce_flag_test(0x7B1U) == 0) {
+            /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
             u8 n;
             s32 rot;
 
@@ -1328,18 +1334,19 @@ void func_80119EA4(StgRec *r) {
             *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
             r->f20 = 0x1000;
             r->f28 = 0x1000;
-            n = (u8)(r->f08 + 1);
+            n = (r->f08 + 1);
             rot = r->f0C;
             r->f1C = 0;
             r->f24 = 0;
             *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-            r->f00 = (u8)(r->f00 | 2);
+            r->f00 = (r->f00 | 2);
             func_8001DA8C(0x7B2U);
             func_8001A050(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != func_80048C60(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+        /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
 
@@ -1347,14 +1354,14 @@ void func_80119EA4(StgRec *r) {
         *(s32 *)((u8 *)r + 0x18) /* PS1-layout */ = 0x1000;
         r->f20 = 0x1000;
         r->f28 = 0x1000;
-        n = (u8)(r->f08 + 1);
+        n = (r->f08 + 1);
         rot = r->f0C;
         r->f1C = 0;
         r->f24 = 0;
         *(s16 *)((u8 *)r + 0x18) /* PS1-layout */ = 0;
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
-        r->f00 = (u8)(r->f00 | 2);
+        r->f00 = (r->f00 | 2);
         func_8001DA8C(0x7B2U);
         func_8001A050(0x106, &r->f38);
         func_8001DCD0(0x7B1U);

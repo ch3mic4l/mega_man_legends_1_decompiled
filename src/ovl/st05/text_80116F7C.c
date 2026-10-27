@@ -29,7 +29,7 @@ void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -46,7 +46,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -547,8 +547,8 @@ s32 func_801171D0(StgRec *arg0) {
 s32 func_80117300(void) {
     s32 var_v1;
 
-    if (func_8001DA58(0x679) == 0) {
-        if (func_8001DA58(0x546) != 0) {
+    if (Sce_flag_test(0x679) == 0) {
+        if (Sce_flag_test(0x546) != 0) {
             var_v1 = 0x48;
         } else {
             var_v1 = 0x46;
@@ -1764,7 +1764,7 @@ extern s16 D_800BBCF8[];
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
 void func_80119E3C(u8 *rec, u16 *s) {
-    if (func_8001DA58(0x610) == 0) {
+    if (Sce_flag_test(0x610) == 0) {
         ((StgRec *)rec)->pos.y = ((D_800BBCF8[s[2] & 0x3F] * 3) >> 9) - 0x400;
         s[2] = s[2] + 1;
     } else {

@@ -142,7 +142,7 @@ void Stg_entry_setup(void) {
     pl = (PL_WORK *)D_800B51B0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     if (D_800C1B62[0] == 0) {
-        if (func_8001DA58(0x1A) == 0) {
+        if (Sce_flag_test(0x1A) == 0) {
             D_800B55FE[0] = 0;
         } else {
             D_800B55FE[0] = 1;
@@ -173,10 +173,10 @@ void func_80100DE8(void) {
 }
 
 void func_80100E34(void) {
-    if (func_8001DA58(0x1FF) == 0) {
+    if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(StgFnR, D_8010C888[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
-    if (func_8001DA58(0x1FF) != 0) {
+    if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(StgFn, PS1_P(u32, D_8010C848[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
@@ -191,7 +191,7 @@ void func_80100ED4(StgRec *arg0) {
         sp10[0] = 0xB00;
         sp10[1] = 0;
         sp10[2] = 0x900;
-        func_8003AC9C(func_80048C60(sp10), 0xE0100);
+        func_8003AC9C(Map_cell_tile(sp10), 0xE0100);
         arg0->f04 = 0xFF;
     }
 }
@@ -225,7 +225,7 @@ void func_80101000(StgRec *arg0) {
         if (s != 0) {
             return;
         }
-        if (func_8001DA58(0x30) == 0) {
+        if (Sce_flag_test(0x30) == 0) {
             func_8001DDE4(0x1E);
             arg0->f04 = arg0->f04 + 1;
         } else {
@@ -233,7 +233,7 @@ void func_80101000(StgRec *arg0) {
             arg0->f04 = arg0->f04 + 1;
         }
     } else {
-        if (func_8001DA58(0x30) != 0) {
+        if (Sce_flag_test(0x30) != 0) {
             func_8003786C(0x19D);
             func_8001E4C4(D_8010CB98, D_8010CBC0);
             arg0->f04 = 0xFF;
@@ -242,7 +242,7 @@ void func_80101000(StgRec *arg0) {
 }
 
 void func_801010AC(StgRec *arg0) {
-    if (func_8001DA58(0x28) != 0) {
+    if (Sce_flag_test(0x28) != 0) {
         func_8001DDE4(0x18);
     }
 }
@@ -299,7 +299,7 @@ void func_8001EB98(u8 *);
 extern u8 D_8010D874[];
 
 s32 func_801012D4(StgRec *h) {
-    if ((*(u8 *)&D_800989FC == 0) && (func_8001DA58(0x21B) != 0) && (func_8001DA58(0x22A) == 0)) {
+    if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21B) != 0) && (Sce_flag_test(0x22A) == 0)) {
         func_8001EB98(D_8010D874);
     }
     func_8001DA8C(0x1FF);
@@ -1988,7 +1988,7 @@ void func_80105050(StgRec *arg0) {
 
 void func_80105108(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }

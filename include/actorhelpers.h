@@ -11,7 +11,7 @@ s32 func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 SVECTOR *func_80033F04(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
 void func_80047228(void *rec, void *pos, s32 arg);
 void func_80022FD4(u32 *tab);
-s32 func_80048C60(s16 *p);
+s32 Map_cell_tile(s16 *p);
 s32 func_8003AC9C(s32 slot, s32 key);
 void func_8002EA50(u8 *list, s32 place);
 void func_800371A0(u8 *src, u8 *p);

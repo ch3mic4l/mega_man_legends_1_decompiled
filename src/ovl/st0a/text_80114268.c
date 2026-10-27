@@ -17,7 +17,7 @@ void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
 void func_8010BB90(StgRec *);
 s16 func_80107330(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
@@ -44,7 +44,7 @@ extern u8 D_800989F8[];
 void func_80100530(void);
 void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_800316BC(void);
 extern u8 D_80114EB8[];
@@ -364,9 +364,9 @@ void func_80114268(StgFx *fx) {
         }
         return;
     case 2:
-        if (func_8001DA58(0x604) != 0) {
+        if (Sce_flag_test(0x604) != 0) {
             pl->fBD |= 0x40;
-            func_80053A30();
+            Moji_work_stop_all();
             arg0->f08++;
         }
         return;

@@ -501,7 +501,7 @@ void Load_screen_quads_init(void);
 
 /* Entry 0 of the loading task's step table D_800821BC, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
- * and flags, calls func_80053A30, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
+ * and flags, calls Moji_work_stop_all, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
  * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
 void Load_screen_begin_step0(void) {
     switch (D_80098A6B) {
@@ -517,7 +517,7 @@ void Load_screen_begin_step0(void) {
             D_800C0CDA = 0;
             D_800C0D04 = 0;
             D_800C0D03 = 0;
-            func_80053A30();
+            Moji_work_stop_all();
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
@@ -533,7 +533,7 @@ void Load_screen_begin_step0(void) {
 }
 
 /* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
- * non-zero, then clears the drawing offsets and clip flags of the two display records, calls func_80053A30 (closes the message windows), sets the three busy flags D_80098810,
+ * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags D_80098810,
  * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
  * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
@@ -553,7 +553,7 @@ void Load_screen_begin_step(void) {
             D_800C0CDA = 0;
             D_800C0D04 = 0;
             D_800C0D03 = 0;
-            func_80053A30();
+            Moji_work_stop_all();
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
@@ -1072,7 +1072,7 @@ void func_800198C0(s32 unused) {
     u32 cursor;
     s32 left;
 
-    if (func_8001DA58(6) != 0 && func_8001DA58(0x2C) == 0) {
+    if (Sce_flag_test(6) != 0 && Sce_flag_test(0x2C) == 0) {
         value = 2;
     } else {
         value = 7;
@@ -1090,12 +1090,12 @@ extern s16 D_8008222C;
 
 /* Picks the value stored at D_8008222C from four story flags: 0x39 when flag 0x204 is set and 0x206 is not, else 0x39 when flag 0x212 is set and 0x213 is not, else 7. */
 void func_80019918(void) {
-    s16 v;
+    s32 v;
 
-    if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+    if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
         v = 0x39;
     } else {
-        if (func_8001DA58(0x212) == 0 || func_8001DA58(0x213) != 0) {
+        if (Sce_flag_test(0x212) == 0 || Sce_flag_test(0x213) != 0) {
             v = 7;
         } else {
             v = 0x39;
@@ -1133,7 +1133,7 @@ void func_800199A4(s32 unused) {
 
     if (mode < 4) {
         if (mode > 0) {
-            if (func_8001DA58(0x30) == 0) {
+            if (Sce_flag_test(0x30) == 0) {
                 value = 0x16;
             } else {
                 mode = 0x108; /* permuter: the constant goes through mode to value (the register of the result) */
@@ -1194,7 +1194,7 @@ extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute 
 
 /* Stage hook (the argument is unused; the D_800823A0 table is called through StageHook). Sets the halfword D_800822D6 to 0x25, or to 0x30 while scene flag 0x1E1 is clear (the flag test is kept in the variable first, as in func_80019AA4). */
 void func_80019A70(s32 unused) {
-    s32 val = func_8001DA58(0x1E1) == 0;
+    s32 val = Sce_flag_test(0x1E1) == 0;
 
     if (val) {
         val = 0x30;
@@ -1209,7 +1209,7 @@ extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays pres
 /* Sets the halfwords D_800822F2 and D_800822F4 to 0x2D, or to 0xFFFF while scene flag 0x35 is clear. The flag test is kept in the variable first (`val` = "flag is clear", then the
  * value): a ternary or an if/else on the call gives the value another register. */
 void func_80019AA4(s32 unused) {
-    s32 val = func_8001DA58(0x35) == 0;
+    s32 val = Sce_flag_test(0x35) == 0;
 
     if (val) {
         val = 0xFFFF;
@@ -1224,7 +1224,7 @@ extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute 
 
 /* The twin of func_80019A70 for the halfword D_80082218. */
 void func_80019AE0(s32 unused) {
-    s32 val = func_8001DA58(0x1E1) == 0;
+    s32 val = Sce_flag_test(0x1E1) == 0;
 
     if (val) {
         val = 0x30;
@@ -1255,13 +1255,13 @@ void func_80019B14(s32 use_request) {
     phase = (s8)(entry % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
     switch (phase) {
     case 0:
-        D_80082314[entry] = func_8001DA58(0x616) != 0 ? 0xFFFF : 0x3A;
+        D_80082314[entry] = Sce_flag_test(0x616) != 0 ? 0xFFFF : 0x3A;
         break;
     case 1:
-        D_80082314[entry] = func_8001DA58(0x617) != 0 ? 0xFFFF : 0x3B;
+        D_80082314[entry] = Sce_flag_test(0x617) != 0 ? 0xFFFF : 0x3B;
         break;
     case 2:
-        D_80082314[entry] = func_8001DA58(0x68) != 0 ? 0xFFFF : 0x3C;
+        D_80082314[entry] = Sce_flag_test(0x68) != 0 ? 0xFFFF : 0x3C;
         break;
     }
 }
@@ -3291,7 +3291,7 @@ void func_8001D990(void) {
 }
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
-s32 func_8001DA58(u32 flag) {
+s32 Sce_flag_test(u32 flag) {
     /* unused frame slot shared with the sibling functions func_800323FC, func_80012988, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = flag & 7;
@@ -3327,7 +3327,7 @@ void func_8001DA8C(u32 n) {
     }
     sum = D_800B531C;
     if (*sum != 0 && (n - 0x53A) < 3) {
-        *sum = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
+        *sum = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
     }
     v = n - 0x500;
     if (v < 0x80) {

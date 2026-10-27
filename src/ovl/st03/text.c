@@ -34,7 +34,7 @@ void func_8010E820(StgRec *);
 
 s16 func_8010A49C(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -65,7 +65,7 @@ extern s8 D_800C1B62[];
 extern s8 D_800C356D[], D_800B55FE[];
 extern u32 D_801146C4[], D_80114918[], D_80114B7C[], D_80114F08[];
 extern u32 D_80114BA0[], D_80114D08[]; /* 40-byte and 8-byte records, passed on by address */
-s32 func_8001DA58(u32);
+s32 Sce_flag_test(u32);
 void func_801007B4(void);
 
 /* Draw set-up of the title entry D_800C1B61 selects (the st03 copy of the Stg_entry_setup family, docs/naming.md; it ends in func_801007B4, the controller's next step; the rectangle table is addressed as the constant it is, include/ovl/stgrect.h: the
@@ -98,19 +98,19 @@ void Stg_entry_setup(void) {
         switch (D_800C1B61[0]) {
         case 0:
         case 2:
-            if (func_8001DA58(0x1A) == 0) {
+            if (Sce_flag_test(0x1A) == 0) {
                 pl->f44E = 0;
             } else {
                 pl->f44E = 1;
             }
             break;
         case 1:
-            if (func_8001DA58(0x1A) != 0) {
+            if (Sce_flag_test(0x1A) != 0) {
                 D_800C1B89[0] = 3;
                 D_800C1B8A[0] = 1;
                 D_800C1B8B[0] = 0;
                 D_800B55FE[0] = 1;
-            } else if (func_8001DA58(3) == 0) {
+            } else if (Sce_flag_test(3) == 0) {
                 D_800B55FE[0] = 0;
                 pl->f00 |= 3;
             }
@@ -153,11 +153,11 @@ void func_801007B4(void) {
     func_8001DEE4();
     func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[D_800C1B62[0]]);
     if (D_800C1B62[0] == 0) {
-        if (func_8001DA58(2) != 0) {
+        if (Sce_flag_test(2) != 0) {
             func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[14]);
-        } else if (func_8001DA58(0xE) != 0) {
+        } else if (Sce_flag_test(0xE) != 0) {
             func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[13]);
-        } else if (func_8001DA58(0) != 0) {
+        } else if (Sce_flag_test(0) != 0) {
             func_8001E4C4((u8 *)&D_801152E4, (u8 *)&D_801152EC[12]);
         }
     }
@@ -177,19 +177,18 @@ extern u32 D_80115124[];
 typedef s32 TitleFnR(TitleCtl *);
 
 void func_8010089C(void) {
-    if (func_8001DA58(0x1FF) == 0) {
+    if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(TitleFnR, D_80115124[D_800C1B61[0]])(&D_800989F8);
     }
-    if (func_8001DA58(0x1FF) != 0) {
+    if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(TitleFn, PS1_P(u32, D_801150E4[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
     }
 }
 
-s32 func_8001DA58(u32);
 
 void func_8010093C(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0 && func_8001DA58(2) == 0) {
+    if (arg0->f04 == 0 && Sce_flag_test(2) == 0) {
         func_80103AB0(0x11);
         arg0->f04 = 0xFF;
     }
@@ -203,26 +202,26 @@ void func_80101918(s32);
 void func_80100990(TitleCtl *c) {
     switch (c->state) {
     case 0:
-        if (func_8001DA58(0xC) != 0) {
+        if (Sce_flag_test(0xC) != 0) {
             func_80103AB0(5);
             c->state = 0xFF;
-        } else if (func_8001DA58(0xE) != 0) {
+        } else if (Sce_flag_test(0xE) != 0) {
             func_80103AB0(4);
             c->state = 0xFF;
             func_80101918(1);
-        } else if (func_8001DA58(0xD) != 0) {
+        } else if (Sce_flag_test(0xD) != 0) {
             func_80103AB0(3);
             c->state = 0xFF;
             func_80101918(1);
-        } else if (func_8001DA58(0) != 0) {
+        } else if (Sce_flag_test(0) != 0) {
             func_80103AB0(2);
             c->state = 0xFF;
             func_80101918(0);
-        } else if (func_8001DA58(4) != 0) {
+        } else if (Sce_flag_test(4) != 0) {
             func_80103AB0(1);
             c->state = 2;
             func_80101918(0);
-        } else if (func_8001DA58(3) != 0) {
+        } else if (Sce_flag_test(3) != 0) {
             func_80103AB0(0);
             c->state = 1;
             func_80101918(0);
@@ -235,11 +234,11 @@ void func_80100990(TitleCtl *c) {
         }
         break;
     case 1:
-        if (func_8001DA58(3) != 0) {
-            if (func_8001DA58(4) != 0) {
+        if (Sce_flag_test(3) != 0) {
+            if (Sce_flag_test(4) != 0) {
                 goto adv;
             }
-            if (func_8001DA58(0x605) == 0) {
+            if (Sce_flag_test(0x605) == 0) {
                 s32 x = ((s16) * (u16 *)D_800B51C4 >> 9) - D_80114F2C;
                 s32 y = ((s16) * (u16 *)D_800B51C8 >> 9) - D_80114F2D;
                 if ((u32)x < D_80114F2E && (u32)y < D_80114F2F) {
@@ -251,10 +250,10 @@ void func_80100990(TitleCtl *c) {
         }
         break;
     case 2:
-        if (func_8001DA58(0) != 0) {
+        if (Sce_flag_test(0) != 0) {
             goto adv;
         }
-        if (func_8001DA58(0x604) != 0) {
+        if (Sce_flag_test(0x604) != 0) {
             func_8001DCD0(0x604);
             func_8001DDE4(8);
             SCENE_STATE_BYTE = 2;
@@ -284,37 +283,37 @@ void func_80100BF8(TitleCtl *ctl) {
 
     switch (ctl->state) {
     case 0:
-        if (func_8001DA58(6) != 0) {
+        if (Sce_flag_test(6) != 0) {
             func_80103AB0(0x10);
             ctl->state = 0xFF;
-        } else if (func_8001DA58(0x17) != 0) {
+        } else if (Sce_flag_test(0x17) != 0) {
             func_80103AB0(0xC);
             ctl->state = 2;
-        } else if (func_8001DA58(1) != 0 && func_8001DA58(2) != 0) {
+        } else if (Sce_flag_test(1) != 0 && Sce_flag_test(2) != 0) {
             ctl->state = 2;
             func_8001DDE4(8);
             SCENE_STATE_BYTE = 3;
-        } else if (func_8001DA58(0x1A) != 0) {
+        } else if (Sce_flag_test(0x1A) != 0) {
             func_80103AB0(0xA);
             ctl->state = 0xFF;
-        } else if (func_8001DA58(0xC) != 0) {
+        } else if (Sce_flag_test(0xC) != 0) {
             func_80103AB0(9);
-            if (func_8001DA58(0x22) != 0 && func_8001DA58(0x45) == 0) {
+            if (Sce_flag_test(0x22) != 0 && Sce_flag_test(0x45) == 0) {
                 func_80103CC4(0);
                 spawned = func_8001EAE8(D_80116754);
                 spawned[6] &= 0xDF; /* PS1-layout */
             }
             ctl->state = 0xFF;
-        } else if (func_8001DA58(0xE) != 0) {
+        } else if (Sce_flag_test(0xE) != 0) {
             func_80103AB0(8);
             ctl->state = 0xFF;
         } else {
-            if (func_8001DA58(0xD) != 0) {
+            if (Sce_flag_test(0xD) != 0) {
                 func_80103AB0(7);
                 val = 0x60A;
                 goto call;
             }
-            if (func_8001DA58(4) != 0) {
+            if (Sce_flag_test(4) != 0) {
                 func_80103AB0(6);
                 val = 0x60A;
                 goto call;
@@ -325,16 +324,16 @@ void func_80100BF8(TitleCtl *ctl) {
         }
         break;
     case 2:
-        if (func_8001DA58(6) != 0) {
+        if (Sce_flag_test(6) != 0) {
             ctl->state = 0xFF;
-        } else if (func_8001DA58(0x604) != 0) {
+        } else if (Sce_flag_test(0x604) != 0) {
             func_8001DCD0(0x604);
             func_8001DDE4(8);
             SCENE_STATE_BYTE = 4;
         }
         break;
     case 3:
-        if (func_8001DA58(0x1A) != 0) {
+        if (Sce_flag_test(0x1A) != 0) {
             func_80053A08(0, 0x67);
             func_80103BA0();
             func_80103AB0(0xA);
@@ -348,7 +347,7 @@ void func_80100BF8(TitleCtl *ctl) {
         ctl->state = 5;
         break;
     case 5:
-        if (func_8001DA58(0x45) != 0) {
+        if (Sce_flag_test(0x45) != 0) {
             if (*PS1_P(s8, D_800C4C6C[0]) != 0) {
                 func_80031824(PS1_P(u8, D_800C4C6C[0]));
             }
@@ -408,7 +407,7 @@ void func_80100F54(TitleCtl *h) {
         func_80103AB0(0x14);
         ((StgRec *)h)->f04 = 1;
     }
-    if (func_8001DA58(0x2C) != 0 && func_8001DA58(0x2D) == 0 && func_8001DA58(0x26) == 0 && func_8001DA58(0x2E) == 0) {
+    if (Sce_flag_test(0x2C) != 0 && Sce_flag_test(0x2D) == 0 && Sce_flag_test(0x26) == 0 && Sce_flag_test(0x2E) == 0) {
         /* the halfwords read unsigned and sign-extended by the shift (lhu; sll 16; sra 24): a plain s16 read becomes lh; sra 8 */
         dx = ((s32)((u32)*(u16 *)&pl->pos.x << 16) >> 24) - D_80114F30;
         dz = ((s32)((u32)*(u16 *)&pl->pos.z << 16) >> 24) - D_80114F31;
@@ -630,7 +629,7 @@ s32 func_80101704(TitleCtl *h) {
 
     switch (arg0->f04) {
     case 0:
-        if (func_8001DA58(0x235U) != 0) {
+        if (Sce_flag_test(0x235U) != 0) {
             func_8001DA8C(0x7E2U);
             func_8001DA8C(0x7E3U);
             func_8001DA8C(0x7E4U);
@@ -646,7 +645,7 @@ s32 func_80101704(TitleCtl *h) {
 
 s32 func_80101778(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0 && func_8001DA58(0x235) != 0) {
+    if (arg0->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
         func_8001DA8C(0x7E3);
         func_8001DA8C(0x7E4);
@@ -658,7 +657,7 @@ s32 func_80101778(TitleCtl *h) {
 
 s32 func_801017D8(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
-    if (arg0->f04 == 0 && func_8001DA58(0x235) != 0) {
+    if (arg0->f04 == 0 && Sce_flag_test(0x235) != 0) {
         func_8001DA8C(0x7E2);
         func_8001DA8C(0x7E3);
         func_8001DA8C(0x7E4);
@@ -672,8 +671,8 @@ void func_80101B70(void);
 void func_8001EB98(u8 *);
 extern u8 D_801151DC[];
 s32 func_80101838(TitleCtl *h) {
-    if ((((StgRec *)h)->f04 == 0) && (func_8001DA58(0x238) != 0)) {
-        if (func_8001DA58(0x239) != 0) {
+    if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x238) != 0)) {
+        if (Sce_flag_test(0x239) != 0) {
             func_80101B70();
         } else {
             func_8001DA8C(0x239);
@@ -685,7 +684,7 @@ s32 func_80101838(TitleCtl *h) {
 }
 
 s32 func_801018B0(TitleCtl *h) {
-    if ((((StgRec *)h)->f04 == 0) && (func_8001DA58(0x239) != 0)) {
+    if ((((StgRec *)h)->f04 == 0) && (Sce_flag_test(0x239) != 0)) {
         func_80101B70();
     }
     func_8001DA8C(0x1FF);
@@ -776,8 +775,8 @@ void func_80101B70(void) {
     s32 base;
     u32 i;
 
-    flag_hi = func_8001DA58(0x23BU);
-    sel = (flag_hi * 2) | func_8001DA58(0x23AU);
+    flag_hi = Sce_flag_test(0x23BU);
+    sel = (flag_hi * 2) | Sce_flag_test(0x23AU);
     /* matching form: each arm takes its own pointer to the timer and the reset tail is written in each arm (one shared pointer or a goto tail moves the registers) */
     switch (sel & 0xFF) {
     case 0: {
@@ -988,7 +987,7 @@ void func_80101D54(StgRec *arg0) {
         PS1_FN(TitleFn, PS1_P(u32, c->cb)[1])(c);
     }
     if ((u8)(c->f06 - 3) < 8 && func_8001DE84() != 0) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063BA8();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
@@ -1111,7 +1110,7 @@ void func_80102224(StgRec *ctl) {
         PS1_FN(StgHdlFn, PS1_P(u32, c->cb)[1])((StgHdlRec *)c);
     }
     if ((u32)(c->f06 - 2) < 4 && func_8001DE84() != 0) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063BA8();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
@@ -1225,7 +1224,7 @@ void func_8010263C(StgRec *ctl) {
         actor[0xC] = PS1_P(u8, D_8011CB3C[0])[1]; /* PS1-layout */
         break;
     case 4:
-        if (func_8001DA58(0x606) == 0) {
+        if (Sce_flag_test(0x606) == 0) {
             break;
         }
         func_8001DCD0(0x606);
@@ -1345,7 +1344,7 @@ void func_8010263C(StgRec *ctl) {
         func_80103CC4(4);
         func_80103CC4(1);
         func_80103CC4(5);
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063BA8();
         Cd_enqueue_2(0, 1, 0);
         func_8001B314();
@@ -1375,7 +1374,7 @@ extern u8 D_801162EC[], D_8011630C[], D_8011639C[];
 
 /* A title controller's state handler (the same record as func_80101D54: f06 is the state, f0C a counter, cb the callback record whose byte 0 is 0xFF
  * when it is finished and whose word at 4 is its per-frame code): a sequence of 8 states (0 to 7, most fall into the next) that sets the player record's
- * draw vector for the stage's variant (func_8001DA58(0x16)) and turns the player to the first object; the callback runs after it in states 1 to 4, and a
+ * draw vector for the stage's variant (Sce_flag_test(0x16)) and turns the player to the first object; the callback runs after it in states 1 to 4, and a
  * finished CD read (func_8001DE84) in states 1 to 6 jumps to state 7 with the draw vector set again. */
 void func_80103578(StgRec *arg0) {
     TitleCtl *c = (TitleCtl *)arg0;
@@ -1392,7 +1391,7 @@ void func_80103578(StgRec *arg0) {
         func_80103AB0(0xB);
         func_8001F1DC();
         func_8001E6C0(0, 0, 0);
-        if (func_8001DA58(0x16) != 0) {
+        if (Sce_flag_test(0x16) != 0) {
             D_800BC7F0 = PS1_A(D_8011639C);
         } else {
             D_800BC7F0 = PS1_A(D_8011630C);
@@ -1404,7 +1403,7 @@ void func_80103578(StgRec *arg0) {
         pl->kind = 3;
         pl->f09 = 1;
         pl->fBD |= 0x10;
-        if (func_8001DA58(0x16) != 0) {
+        if (Sce_flag_test(0x16) != 0) {
             pl->savedFix.x = 0x1CDC0000;
             pl->savedFix.y = 0xFFFF0000;
             pl->savedFix.z = 0x50400000;
@@ -1452,13 +1451,13 @@ void func_80103578(StgRec *arg0) {
             func_80103BA0();
             func_80103AB0(0xC);
             r = PS1_P(StgRec, D_8011CB30[0]);
-            if (func_8001DA58(0x16) != 0) {
+            if (Sce_flag_test(0x16) != 0) {
                 r->f56 = 0xBB8;
             } else {
                 r->f56 = 0x767;
             }
             r = PS1_P(StgRec, D_8011CB30[1]);
-            if (func_8001DA58(0x16) != 0) {
+            if (Sce_flag_test(0x16) != 0) {
                 r->f56 = 0x800;
             } else {
                 r->f56 = 0x727;
@@ -1500,7 +1499,7 @@ void func_80103578(StgRec *arg0) {
             if (c->f06 < 5) {
                 D_800A395C = 1;
             }
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
@@ -1510,7 +1509,7 @@ void func_80103578(StgRec *arg0) {
             pl->kind = 3;
             pl->f09 = 1;
             pl->fBD |= 0x10;
-            if (func_8001DA58(0x16) != 0) {
+            if (Sce_flag_test(0x16) != 0) {
                 pl->savedFix.x = 0x1BDA0000;
                 pl->savedFix.y = 0xFFFF0000;
                 pl->savedFix.z = 0x50FD0000;
@@ -1528,13 +1527,13 @@ void func_80103578(StgRec *arg0) {
             func_80103BA0();
             func_80103AB0(0xC);
             r = PS1_P(StgRec, D_8011CB30[0]);
-            if (func_8001DA58(0x16) != 0) {
+            if (Sce_flag_test(0x16) != 0) {
                 r->f56 = 0xBB8;
             } else {
                 r->f56 = 0x767;
             }
             r = PS1_P(StgRec, D_8011CB30[1]);
-            if (func_8001DA58(0x16) != 0) {
+            if (Sce_flag_test(0x16) != 0) {
                 r->f56 = 0x800;
             } else {
                 r->f56 = 0x727;

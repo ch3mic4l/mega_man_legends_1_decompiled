@@ -9,7 +9,7 @@ Converted (MATCHING, 12 functions): `func_80012F24` (`game.c`), `func_8001E390`,
 
 What made the matches:
 
-- **The result variable takes the call's answer first** (`func_80019AA4`, `func_80019A70`, `func_80019AE0`, `func_8001FC50`): `s32 val = func_8001DA58(0x35) == 0; if (val) { val = 0xFFFF; } else { val = 0x2D; }`.
+- **The result variable takes the call's answer first** (`func_80019AA4`, `func_80019A70`, `func_80019AE0`, `func_8001FC50`): `s32 val = Sce_flag_test(0x35) == 0; if (val) { val = 0xFFFF; } else { val = 0x2D; }`.
   The ternary, a plain `if`/`else` on the call and a separate temporary all give the value `v1` (or `s0` across the call) where the original keeps it in `v0`, the register of the call's result. The permuter found this
   form for both `func_80019AA4` and `func_8001FC50` (score 0 in a few minutes); it is the same blocker the swfix8 notes list for `func_8001997C` and the FUNCTIONAL `func_8001FB24`, but the cure there is not the same
   (see below).

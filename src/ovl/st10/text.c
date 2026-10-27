@@ -38,7 +38,7 @@ void func_80031988(u8 *arg0);
 
 s16 func_80104C50(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -79,7 +79,7 @@ void func_801006B0(void);
  * the spawn list (func_8002EA50), the block and record (func_800371A0), func_8005DC10(0) and the next step func_801006B0. The entry-specific part:
  * scene flags 0x21B and 0x218 are set once the earlier flag 0x21A / 0x217 is set and the scene D_800C1B72 is 0xB or later; in entry 0 the player's
  * f44E becomes 1 (other entries 0) and, when flag 0x21B (else 0x218) is set, the 24 bytes D_8010F604 (else D_8010F5EC) are copied to D_8010F5D4
- * and func_8003AC9C gets func_80048C60(D_8010F90C) with 0x180300 (else 0x180200). */
+ * and func_8003AC9C gets Map_cell_tile(D_8010F90C) with 0x180300 (else 0x180200). */
 void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
@@ -103,19 +103,19 @@ void Stg_entry_setup(void) {
     pl = (PL_WORK *)D_800B51B0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
-    if (func_8001DA58(0x21B) == 0 && func_8001DA58(0x21A) != 0 && D_800C1B72 >= 0xB) {
+    if (Sce_flag_test(0x21B) == 0 && Sce_flag_test(0x21A) != 0 && D_800C1B72 >= 0xB) {
         func_8001DA8C(0x21B);
     }
-    if (func_8001DA58(0x218) == 0 && func_8001DA58(0x217) != 0 && D_800C1B72 >= 0xB) {
+    if (Sce_flag_test(0x218) == 0 && Sce_flag_test(0x217) != 0 && D_800C1B72 >= 0xB) {
         func_8001DA8C(0x218);
     }
     if (D_800C1B61[0] == 0) {
-        if (func_8001DA58(0x21B) != 0) {
+        if (Sce_flag_test(0x21B) != 0) {
             D_8010F5D4 = D_8010F604;
-            func_8003AC9C(func_80048C60(D_8010F90C), 0x180300);
-        } else if (func_8001DA58(0x218) != 0) {
+            func_8003AC9C(Map_cell_tile(D_8010F90C), 0x180300);
+        } else if (Sce_flag_test(0x218) != 0) {
             D_8010F5D4 = D_8010F5EC;
-            func_8003AC9C(func_80048C60(D_8010F90C), 0x180200);
+            func_8003AC9C(Map_cell_tile(D_8010F90C), 0x180200);
         }
         pl->f44E = 1;
     } else {
@@ -149,10 +149,10 @@ typedef s32 TitleFnR(TitleCtl *); /* the handlers of D_8010FA44 return a value (
 /* The title-style screen dispatch (the family of st03 func_8010089C): when the scene flag 0x1FF is clear, the handler D_8010FA44[stage] runs on the title controller;
  * when it is set, the handler at index stage of the row D_8010FA04[sub-stage] does. */
 void func_801006FC(void) {
-    if (func_8001DA58(0x1FF) == 0) {
+    if (Sce_flag_test(0x1FF) == 0) {
         PS1_FN(TitleFnR, D_8010FA44[D_800C1B61[0]])(D_800989F8);
     }
-    if (func_8001DA58(0x1FF) != 0) {
+    if (Sce_flag_test(0x1FF) != 0) {
         PS1_FN(TitleFn, PS1_P(u32, D_8010FA04[D_800C1B62[0]])[D_800C1B61[0]])(D_800989F8);
     }
 }
@@ -167,7 +167,7 @@ void func_8010079C(TitleCtl *h) {
 
     if (arg0->f04 == 0) {
         func_8001DF10(D_8011004C);
-        if (func_8001DA58(0x48U) == 0) {
+        if (Sce_flag_test(0x48U) == 0) {
             func_8001DDE4(0x63);
             func_8001DA8C(0x48U);
         } else {
@@ -268,7 +268,7 @@ void func_8001EB98(u8 *);
 extern u8 D_801149C0[];
 
 s32 func_80100ADC(TitleCtl *h) {
-    if ((*(u8 *)&D_800989FC == 0) && (func_8001DA58(0x21BU) != 0) && (func_8001DA58(0x229U) == 0)) {
+    if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x229U) == 0)) {
         func_8001EB98(D_801149C0);
     }
     func_8001DA8C(0x1FFU);
@@ -278,7 +278,7 @@ s32 func_80100ADC(TitleCtl *h) {
 extern u8 D_801100FC[];
 
 s32 func_80100B38(TitleCtl *h) {
-    if (func_8001DA58(0x1EU) != 0) {
+    if (Sce_flag_test(0x1EU) != 0) {
         func_8001EB98(D_801100FC);
         func_8001EB98(D_801100FC + 0x14);
         func_8001EB98(D_801100FC + 0x28);
@@ -2010,7 +2010,7 @@ void func_801046D0(StgRec *arg0) {
 
 void func_80104788(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }

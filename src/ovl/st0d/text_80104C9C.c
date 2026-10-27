@@ -23,13 +23,13 @@ extern s8 D_800C1B62[];
 extern s32 D_8010C7D8;
 extern StgEnt8 D_8010C7E0[];
 s16 func_80107CE4(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80017C30(u32);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32);
 void func_8001E390(s32);
 extern u8 D_8010BC98[];
@@ -225,7 +225,7 @@ void func_80104C9C(StgRec *arg0, s32 *arg1) {
             if (!(D_80098A58 & 0x08000000)) {
                 if (a0 == 0x7FFFFFFF) {
                     arg0->f09 = 4;
-                } else if (func_8001DA58(a0) != 0) {
+                } else if (Sce_flag_test(a0) != 0) {
                     func_80017C30(0xA);
                     arg0->f09 = 3;
                 } else {
@@ -235,7 +235,7 @@ void func_80104C9C(StgRec *arg0, s32 *arg1) {
             }
         } else {
             if (a0 != a1) {
-                if (func_8001DA58(a0) != 0) {
+                if (Sce_flag_test(a0) != 0) {
                     func_80017C30(0xA);
                     arg0->f09 = 3;
                 } else {
@@ -257,7 +257,7 @@ void func_80104C9C(StgRec *arg0, s32 *arg1) {
         arg0->f09 = arg0->f09 + 1;
         break;
     case 5:
-        if ((s1 != 0x7FFFFFFF) && ((a0 == 0x7FFFFFFF) || (func_8001DA58(a0) != 0))) {
+        if ((s1 != 0x7FFFFFFF) && ((a0 == 0x7FFFFFFF) || (Sce_flag_test(a0) != 0))) {
             func_8001DA8C(s1);
         }
         if ((s8)arg0->f0E == 1) {
@@ -1391,7 +1391,7 @@ void func_80107764(StgRec *arg0) {
 
 void func_8010781C(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }
@@ -2806,8 +2806,8 @@ s32 func_8010A9CC(StgRec *arg0) {
 
     temp_v0 = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
     if ((*(u32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
-        if (temp_v0 == 0 || func_8001DA58(temp_v0) != 0) {
-            if (func_8001DA58((s8)arg0->f0C + 0x400) == 0) {
+        if (temp_v0 == 0 || Sce_flag_test(temp_v0) != 0) {
+            if (Sce_flag_test((s8)arg0->f0C + 0x400) == 0) {
                 if ((s8)arg0->f0E != -1) {
                     return 1;
                 }
@@ -2968,8 +2968,8 @@ s32 func_8010AF28(StgRec *arg0) {
     u32 flag;
 
     flag = *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */;
-    if (flag == 0 || func_8001DA58(flag) != 0) {
-        if (func_8001DA58(arg0->f0C + 0x400) == 0) {
+    if (flag == 0 || Sce_flag_test(flag) != 0) {
+        if (Sce_flag_test(arg0->f0C + 0x400) == 0) {
             if ((s8)arg0->f0E != -1) {
                 return 1;
             }

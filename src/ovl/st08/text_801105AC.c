@@ -23,7 +23,7 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 extern u16 Game_stage;
 void func_80107EC8(StgRec *);
 s16 func_801054AC(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_801018CC(void *arg0);
@@ -40,7 +40,7 @@ void func_8001DCD0(u32);
 void func_8001DEE4(void);
 void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 D_80113128;
@@ -382,6 +382,7 @@ void func_801105AC(StgRec *obj) {
         }
         break;
     case 2:
+        /* `& 0xFF` kept: without it 39 differing lines (1192 -> 1188 B) (formlint) */
         if ((func_80110434(obj) & 0xFF) == 0) {
             *(u32 *)((u8 *)obj + 0x48) = *(u32 *)((u8 *)obj + 0x48) + 1; /* PS1-layout */
         } else {
@@ -413,7 +414,7 @@ void func_801105AC(StgRec *obj) {
                 D_80118598 = 0xFF;
             } else {
                 func_8001E3F0(7);
-                if (func_8001DA58(0x315) == 0) {
+                if (Sce_flag_test(0x315) == 0) {
                     if (*round_ptr == 3) {
                         func_8005C218(0x5C);
                         func_80053A08(0, 0x12);
