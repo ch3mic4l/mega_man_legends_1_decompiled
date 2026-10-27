@@ -39,7 +39,7 @@ void func_8004B5CC(StgPos *dst, StgPos *src, s32 arg2, u8 *arg3);
  * distance is below r * r. For an entry that passes: dir = the normalised (near - f38)
  * (VectorNormalS); with speed > 0, f38.x and f38.z move by (dir * speed) >> 12 and f38 is then run
  * through func_8004B5CC(&cur, &old, 1, D_8008A310 + f0A * 0xC); with speed <= 0, f38 is set to
- * near with a random x/z offset ((rand() & 0x1F) - 0x10 times dir, >> 12) and y = near.y - 0x8C,
+ * near minus ((rand() & 0x1F) - 0x10) times dir >> 12 on x and z, y = near.y - 0x8C,
  * and the loop stops. After the loop: when obj->f170 == 7, the halfword at obj+0x532 is tested; if
  * it is 0, func_8001A008(0x12C, 0, 0) and then falls to func_80031930(arg0); otherwise it is
  * decremented unless it is 0x7FFF and, if the byte at obj+0x100 is above D_80089ADA,

@@ -91,8 +91,8 @@ s32 func_800D8D28(void);
  * halfword at player +0x55A: 0 does the same func_8001A050/func_80031930 pair, else it counts
  * down unless 0x7FFF, builds the matrix at +0x8C (RotMatrixYXZ of func_80039B80() and the
  * player's rot.y, ScaleMatrix by D_800D908C[f0F]), applies it to (0, 0, -0x1000) for f44/f46/f48
- * = (5 * result) >> 1 per axis, sets fix and pos from the player's f3C8 position plus
- * f44/f46/f48 << 10, copies them to fix2/pos2 and calls func_800D8D74(rec). */
+ * = (5 * result) >> 1 per axis, sets fix = (the player's f3C8 position << 16) + (f44/f46/f48 << 10) and pos = the
+ * upper halves of fix (also stored at +0xAC..+0xB0), copies fix/pos to fix2/pos2 and calls func_800D8D74(rec). */
 void func_800D8A88(StgRec *arg0) {
     MATRIX *mtx;
     u8 *sub;
