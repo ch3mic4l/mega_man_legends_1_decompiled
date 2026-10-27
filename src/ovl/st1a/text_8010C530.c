@@ -232,16 +232,14 @@ void func_8010CA38(StgRec *arg0) {
  * for the scene flag, 6 and 9 run an animation to its end (fA7 negative), 7 leaves through the door selected by f0D (0: a map jump with the byte f0E,
  * 1: a jump with 0, bit 0x80: a timed leave of ((f0D & 0x7F) << 8 | f0E) frames, else a leave to the place f0E unless it is -1, after the sound 0x400 + f0C), and 10
  * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010CBD4(StgRec *arg0) {
     PL_WORK *pl;
     u16 *flags;
     s32 delay;
-    s8 dest; /* matching form: a signed byte (s32 gives 36 differing lines, 1076 B), passed on as (u8) */
+    s8 dest; /* a signed byte: s32 is 36 differing lines, 1076 B */
     s32 kind;
 
-    u32 mode = arg0->f08; /* read before the two address set-ups below: that is the order the original schedules them in */
+    u32 mode = arg0->f08;
 
     flags = (u16 *)((u8 *)arg0 + 0x308); /* PS1-layout: f308, the start of the sub-record whose word at +0x18 is cleared at the end */
     pl = (PL_WORK *)D_800B51B0;
@@ -251,7 +249,7 @@ void func_8010CBD4(StgRec *arg0) {
         arg0->f08++;
         /* fallthrough */
     case 1:
-        if (func_8010D468(arg0) & 0xFF) { /* matching form: the mask tests the byte result (without it the test is on the full word) */
+        if (func_8010D468(arg0) & 0xFF) { /* the byte result: without the mask 30 differing lines, 1080 -> 1076 B */
             func_800322A8((u8 *)arg0, 0, 0);
         } else {
             func_800322A8((u8 *)arg0, 2, 0x10);
@@ -261,7 +259,7 @@ void func_8010CBD4(StgRec *arg0) {
         /* fallthrough */
     case 2:
         if (pl->f184 == PS1_A(arg0)) {
-            if (func_8010D4B4(arg0) & 0xFF) { /* matching form: as above */
+            if (func_8010D4B4(arg0) & 0xFF) { /* as above: 28 differing lines */
                 arg0->f08++;
             } else {
                 pl->f184 = 0;
@@ -293,13 +291,13 @@ void func_8010CBD4(StgRec *arg0) {
         arg0->f08++;
         break;
     case 7:
-        if (func_8010D468(arg0) & 0xFF) { /* matching form: as above */
+        if (func_8010D468(arg0) & 0xFF) { /* as above: 23 differing lines */
             if (arg0->f0D == 0) {
-                func_80063BC8(PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E);
+                func_80063BC8(PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E); /* without the cast 1 differing line */
             } else if (arg0->f0D == 1) {
                 func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0);
             } else if (arg0->f0D & 0x80) {
-                delay = (((arg0->f0D & 0x7F) << 8) | arg0->f0E) * 0xA; /* the product is kept unfolded: cc1 would reduce `x * 0xA / 10` to x in one expression */
+                delay = (((arg0->f0D & 0x7F) << 8) | arg0->f0E) * 0xA;
                 func_8005C150(2, 1, delay / 10, 0);
                 func_8001DA8C(arg0->f0C + 0x400);
             } else {
@@ -309,7 +307,7 @@ void func_8010CBD4(StgRec *arg0) {
                     if (kind == 0x40 || kind == 0x42) {
                         func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0xC);
                     } else {
-                        func_8005C150(2, 0, (u8)dest, 0);
+                        func_8005C150(2, 0, (u8)dest, 0); /* without the cast 36 differing lines, 1080 -> 1076 B */
                     }
                     func_8001DA8C(arg0->f0C + 0x400);
                     pl->f448 = 0x35;
@@ -353,9 +351,6 @@ void func_8010CBD4(StgRec *arg0) {
     func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, (u8 *)flags + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
     *(s32 *)((u8 *)flags + 0x18) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010CBD4);
-#endif
 
 void func_8010D00C(StgRec *arg0) {
     u8 *temp_s1;
@@ -1142,8 +1137,6 @@ void func_8010E6A8(ObjHdr *h) {
     g->f30 = 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E9E4(StgRec *arg0) {
     s32 m;
     s32 h;
@@ -1182,7 +1175,7 @@ void func_8010E9E4(StgRec *arg0) {
     arg0->sub.f6 = 0;
     arg0->sub.flags |= 1;
     arg0->f354.z = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* read before the zero stores, as the original schedules it */
+    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC];
     arg0->f354.w = 0;
     arg0->f35E = 0;
     *(u32 *)((u8 *)arg0 + 0x368) = 0; /* PS1-layout */
@@ -1193,9 +1186,6 @@ void func_8010E9E4(StgRec *arg0) {
     arg0->f35C = t;
     *(StgPos *)((u8 *)arg0 + 0x398) = arg0->pos; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E9E4);
-#endif
 
 s32 func_800302E4(u8 *, u8 *);
 #ifdef NON_MATCHING
