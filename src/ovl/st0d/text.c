@@ -135,7 +135,7 @@ void func_80100454(StgRec *arg0) {
         if (Sce_flag_test(0x32U) == 0) {
             func_8001DA8C(0x7E3U);
         }
-        arg0->f05 = (u8) (arg0->f05 + 1);
+        arg0->f05 =  (arg0->f05 + 1);
     }
 }
 
@@ -156,7 +156,7 @@ void func_80100534(StgRec *arg0) {
         if (Sce_flag_test(0x32U) == 0) {
             func_8001DA8C(0x7E3U);
         }
-        arg0->f05 = (u8) (arg0->f05 + 1);
+        arg0->f05 =  (arg0->f05 + 1);
     }
 }
 
@@ -191,7 +191,7 @@ void func_80100668(StgRec *arg0) {
         if (Sce_flag_test(0x32U) == 0) {
             func_8001DA8C(0x7E3U);
         }
-        arg0->f05 = (u8) (arg0->f05 + 1);
+        arg0->f05 =  (arg0->f05 + 1);
     }
 }
 
@@ -231,7 +231,7 @@ void func_801007B0(StgRec *arg0) {
         if (Sce_flag_test(0x32U) == 0) {
             func_8001DA8C(0x7E3U);
         }
-        arg0->f05 = (u8) (arg0->f05 + 1);
+        arg0->f05 =  (arg0->f05 + 1);
     }
 }
 
