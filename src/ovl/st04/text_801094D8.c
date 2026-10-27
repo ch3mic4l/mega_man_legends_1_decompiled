@@ -337,7 +337,7 @@ void func_80109754(StgRec *arg0) {
     MATRIX *m;
     s32 idx;
 
-    idx = arg0->f0B & 7; /* read before the matrix stores, as the original schedules it */
+    idx = arg0->f0B & 7; /* the table index of the roll below */
     m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     *(u32 *)((u8 *)arg0 + 0x18) = 0x1000; /* PS1-layout */

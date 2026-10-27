@@ -521,7 +521,7 @@ void func_8010469C(StgRec *arg0) {
         do {
             if (e->on != 0) {
                 sc = e->scale;
-                /* The two scaled offsets are computed before the primitive is fetched (the original schedules the multiplies ahead of the scratchpad read); the +0xA0 / +0x78 stays with the quotient. */
+                /* The two scaled offsets are computed first; the +0xA0 / +0x78 stays with the quotient. */
                 mx = ((*(s16 *)((u8 *)arg0 + 0x1C) - 0xA0) * sc) / 100 + 0xA0; /* PS1-layout */
                 my = (*(s16 *)((u8 *)arg0 + 0x1E) - 0x78) * sc / 100 + 0x78; /* PS1-layout */
                 prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));

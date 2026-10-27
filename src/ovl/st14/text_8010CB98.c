@@ -157,7 +157,6 @@ void func_8010CB98(StgRec *arg0) {
         }
         break;
     case 4:
-        /* store order kept for the match (cc1 schedules the constants differently otherwise) */
         arg0->f0B = 1;
         arg0->f44 = 0x180;
         arg0->f56 -= 0x800;

@@ -3858,10 +3858,10 @@ void func_80118648(s16 *arg0, s16 arg1, s16 arg2, s32 arg3, u8 arg4) {
 
     e = (StgFx *)func_80031618();
     if (e != NULL) {
-        e->kind = 1; /* init order kept for the register allocation (1, 9, 0x1E) */
+        e->kind = 1;
         e->f2 = 9;
-        e->f0C = 9;
         e->f3 = arg4;
+        e->f0C = 9;
         e->f0D = 1;
         e->f0E = 0x1E;
         e->f14 = 0x3D48002E;

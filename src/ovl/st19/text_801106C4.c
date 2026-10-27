@@ -828,31 +828,7 @@ void func_801113C4(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
-void func_80111458(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-
-    switch (rec->f10) {
-    case 0:
-        D_800B55F8 = 0x89;
-        func_80111C08(0x16);
-        func_80111B1C(1, 1);
-        break;
-    case 10:
-        func_80111C08(0x17);
-        break;
-    case 50:
-        D_800B55F8 = 0x88;
-        break;
-    }
-    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 0x10);
-    /* PS1-layout: a plain rec->f10 read is a struct-field load the scheduler hoists above the D_800BC7D4 store (11 lines differ, 12 bytes shorter); the original reads it after the store */
-    if (*(s32 *)((u8 *)rec + 0x10) >= 0x33) {
-        pl->savedPos.z += 3;
-        pl->savedFix.z = (u32)(s32)pl->savedPos.x << 16;
-    }
-    func_80111C6C((u8 *)pl);
-}
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
 
 void func_80111564(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {

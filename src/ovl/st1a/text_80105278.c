@@ -866,7 +866,7 @@ void func_8010702C(void) {
             D_8013972E = D_8013972E + 1;
         }
     }
-    /* chained store: with two separate stores of a local the scheduler hoists the next loads above them (5 lines) */
+    /* chained store of the one loaded byte (two separate stores of a local differ in 5 lines) */
     q->f09 = q->f08 = *PS1_P(u8, q->data0 + q->f0A);
     /* q->data1 read twice, as the original does: caching it changes 7 lines and shrinks the function from 228 to 224 bytes */
     b = *PS1_P(s8, q->f0D + q->data1 + 1);

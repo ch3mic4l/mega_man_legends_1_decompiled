@@ -1359,8 +1359,6 @@ void func_80117CEC(StgRec *rec) {
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
-            /* Codegen: the order of these player stores is fixed (kept for the match): the scheduler places the flag updates and
-             * the f448 store by it, and any other order moves them. */
             pl->kind = 3;
             pl->f09 = 1;
             pl->f76 = 1;

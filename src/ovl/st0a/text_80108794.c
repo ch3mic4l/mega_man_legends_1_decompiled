@@ -555,22 +555,7 @@ void func_801090D0(StgRec *arg0, StgSpark *arg1) {
 }
 
 u32 *func_8002D464(void);
-void func_801091F0(StgSpark *p, s32 arg1) {
-    u32 *packet;
-    s32 drift;
-
-    packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
-    packet[7] = 0x1F40;
-    packet[3] = 0x3D480040;
-    packet[5] = 0x4E005F;
-    packet[9] = 0x1F5F;
-    packet[4] = drift;
-    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
-    packet[8] = 8;
-}
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
 
 extern u8 D_80116174[];
 

@@ -2383,8 +2383,7 @@ void func_801226E4(StgRec *arg0) {
         spd = arg0->f6E; /* one local for the speed and the stepped speed: it takes the register the original uses */
         arg0->f44 = (sp18.vx * spd) >> 4;
         arg0->f46 = (sp18.vy * spd) >> 4;
-        /* PS1-layout: a plain halfword store, not the struct member: with the member cc1 schedules the two D_ loads above this store */
-        *(s16 *)((u8 *)arg0 + 0x48) = (sp18.vz * spd) >> 4;
+        arg0->f48 = (sp18.vz * spd) >> 4;
         spd = arg0->f6E; /* read again after the stores (the original reloads it) */
         spd += D_8013312C[0];
         if (spd >= D_80133130) {

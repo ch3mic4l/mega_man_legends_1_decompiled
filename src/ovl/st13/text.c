@@ -2351,13 +2351,13 @@ void func_80104B68(StgRec *h) {
     arg0->f38 = arg0->f1C;
     arg0->f3A = arg0->f1E;
     arg0->f3C = arg0->f20;
-    arg0->f14 = 0x3D08002E; /* stored after the f38..f3C copies: this order keeps the register assignment of the original */
     shade = arg0->f40;
+    arg0->f14 = 0x3D08002E;
     arg0->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     /* f41 is read again for f23 (not cached in a local): caching it changes 8 lines and shrinks the function from 308 to 300 bytes */
     arg0->f22 = D_80117644[arg0->f41 * 2];
     arg0->f23 = D_80117645[arg0->f41 * 2];
-    arg0->f24 = 0x20; /* stored after f23: this order matches the original's scheduling */
+    arg0->f24 = 0x20;
     func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
 }
 
