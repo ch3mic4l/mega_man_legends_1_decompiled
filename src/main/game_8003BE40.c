@@ -466,7 +466,7 @@ void Player_hit_react(u8 *rec);
 void func_80051BAC(u8 *rec);
 
 /* The per-frame step of a player record: saves the position (+0x14..+0x2B to +0x2C..+0x43) and the pair +0x54 to +0x5C, copies +0xAC to +0xAD, +0x6E to
- * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears bit 8 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
+ * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
  * +0x174 bits 6 and 7 select func_80042734 (0x80) or func_800426F8; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
@@ -475,10 +475,10 @@ void func_80051BAC(u8 *rec);
  * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
 /* PS1-layout */
 void func_8003C88C(u8 *rec) {
-    s32 r;
-    s32 res;
-    u8 t;
-    u32 a;
+    s32 hurt_state;
+    s32 result;
+    u8 blink;
+    u32 mode_bits;
 
     *(SVECTOR *)(rec + 0x2C) = *(SVECTOR *)(rec + 0x14);
     *(VECTOR *)(rec + 0x34) = *(VECTOR *)(rec + 0x1C);
@@ -488,27 +488,27 @@ void func_8003C88C(u8 *rec) {
     rec[0x75] = rec[0x74];
     rec[0x77] = rec[0x76];
     rec[0xBD] &= 0xF7;
-    res = func_8004AF28((SVECTOR *)(rec + 0x14));
-    if (res != 0) {
+    result = func_8004AF28((SVECTOR *)(rec + 0x14));
+    if (result != 0) {
         rec[9] = 0xA;
         rec[0xA] = 0;
-        rec[0xB] = (u8)res;
+        rec[0xB] = (u8)result;
     } else if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0xA00) {
         rec[0xA] = 1;
     }
     if (*(s8 *)(rec + 0x449) == 0) {
-        r = *(s8 *)(rec + 0x110);
-        if (r == 0) {
+        hurt_state = *(s8 *)(rec + 0x110);
+        if (hurt_state == 0) {
             rec[6] |= 3;
             Player_hit_react(rec);
-        } else if (r > 0) {
-            t = rec[0x111] - 1;
-            rec[0x111] = t;
-            if ((s8)t < 0) {
+        } else if (hurt_state > 0) {
+            blink = rec[0x111] - 1;
+            rec[0x111] = blink;
+            if ((s8)blink < 0) {
                 rec[0x71] = 0;
                 rec[0x110] = 0;
                 rec[6] |= 3;
-            } else if (t & 2) {
+            } else if (blink & 2) {
                 rec[6] &= 0xFD;
             } else {
                 rec[6] |= 3;
@@ -519,10 +519,10 @@ void func_8003C88C(u8 *rec) {
     } else {
         rec[6] |= 3;
     }
-    a = *(s8 *)(rec + 0x174) & 0xC0;
+    mode_bits = *(s8 *)(rec + 0x174) & 0xC0;
     *(s32 *)(rec + 0x188) = 0;
-    if (a != 0) {
-        if (a == 0x80) {
+    if (mode_bits != 0) {
+        if (mode_bits == 0x80) {
             func_80042734(rec);
         } else {
             func_800426F8(rec);
@@ -532,8 +532,8 @@ void func_8003C88C(u8 *rec) {
         PS1_FN(RecFn, D_80089FF8[rec[9]])(rec);
         PS1_FN(RecFn, D_80089FA4[rec[9]])(rec);
     }
-    res = func_8004B414(rec);
-    if (*(s8 *)(rec + 0x74) == 1 && (res & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
+    result = func_8004B414(rec);
+    if (*(s8 *)(rec + 0x74) == 1 && (result & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
         func_80041DDC(rec, 0x15, 0, 1);
         rec[0xA] = 4;
         *(s16 *)(rec + 0x46) = 0;

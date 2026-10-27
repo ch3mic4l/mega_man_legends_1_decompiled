@@ -1942,3 +1942,10 @@ scratchpad 0x180), `out` (the vectors at scratchpad 0x120), `root`, `pass`.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x8004E304` | same | func | kept: the box test in D_8008AA24's slots 0 and 1 (point in box, then which side of the two interpolated edges); which collision shapes the slots stand for is not attested |
+`func_8003C88C` became MATCHING (the position copies as `SVECTOR` / `VECTOR` struct assignments, the byte pair at +9 tested as one masked word).
+Its locals got the names `result` (the collision result, then func_8004B414's flags), `hurt_state` (the signed byte +0x110), `blink` (the
+countdown +0x111, whose bit 1 toggles the draw flag) and `mode_bits` (bits 6 and 7 of +0x174).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x8003C88C` | same | func | kept: the per-frame step of a player-type record (position save, collision test, hurt blink, the two action-table handlers); which records it runs for besides the player is not known |
