@@ -977,6 +977,7 @@ call_a0:
 void func_801044B4(StgRec *arg0);
 void func_80104808(StgRec *arg0);
 
+/* Calls func_80104808(rec) when f08 is non-zero, else func_801044B4(rec). */
 void func_80104474(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80104808((StgRec *)h);
@@ -1064,6 +1065,7 @@ void func_80104730(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, 0x900, -0xFA, 0);
 }
 
+/* Calls func_80030150(the address of +0x1C, the address of +0x14). */
 void func_80104764(StgRec *arg0) {
     /* the callee reads three words from +0x1C and writes three halfwords from +0x14 */
     func_80030150((s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x14) /* PS1-layout */);
@@ -1217,6 +1219,7 @@ extern u32 D_8011BF38[];
 s32 func_8003648C(void *, u8 *);
 void func_80047148(void *, void *);
 
+/* Per-frame update; s is the group at +0x348. When s->flags has mask 0x20: func_8003648C(the address of +0x36C, rec) non-zero sets mask 0x10 of s->flags, zero clears it. Mask 2: func_80105DEC(rec). Then calls D_8011BF38[f09](rec). Mask 1: switch on f09: 4 and 5 set f09 = 3; 3 with mask 0x10 set sets f09 = 2; 3 without it and any other value call func_80105D10(rec); then the halfword over state and f0B = 0 and mask 1 is cleared. The halfword at s+0xA, when non-zero, is decremented. Mask 0x80: decrements the halfword at s+0x36; below 0, func_80031618() gives fx and, when non-null, kind = 5, f2 = 0x80, f3 = 0x41, f38 = pos; then func_80031824(rec), func_80047148(rec, rec+0x180) and func_8001A050(0xA1, rec+0x180). */
 void func_80104BE4(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
     StgFx *fx;
@@ -1300,6 +1303,7 @@ void func_80104DE8(StgRec *arg0) {
     }
 }
 
+/* Switch on state. 0: state = 1, fAC = 1, f44 = 0x30, f4C = 4, sub.f4 = 0x32, the halfword at +0x34E = 0x19, f350 = 0 and clears mask 0x20 of sub.flags; falls into 1. 1: decrements sub.f6; below 0 it is reset to 0x19 and f44 to 0x30. f56 = (f56 + f66) & 0xFFF. func_8002FEA4(rec, f44, 0, 0), f44 += f4C, hit = func_8004B414(rec), pos.y = func_80048E6C(rec), f20 = pos.y << 16. Mask 0xF00 of hit turns f56 by 0x800 and restores pos and fix from pos2 and fix2. With d = pos.y - pos2.y: d at or above 0x21 restores pos and fix, sets f09 = 4, clears the halfword at +0x0A and returns; otherwise pos2.y - pos.y at or above 0x21 turns f56 by 0x800 and restores pos and fix. Then decrements sub.f4 and sets mask 1 of sub.flags once it is below 0. */
 void func_80104E64(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
     s32 hit;
