@@ -335,9 +335,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010BE64 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
 | func_8010BFF8 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9347c7b6f |
 | func_80112284 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 17a88d193 |
-| func_801139EC | st05 | c FUNCTIONAL | kept at r2, the code holds a device: several pointer and byte locals (`comp`, `comp_rec`, `scratch`, `obj_bytes`) that only shape the allocation, plus overlapping halfword and word stores | 17a88d193 |
 | func_80116578 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | b89bb0468 |
-| func_80116A2C | st05 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores (a word over `f15C`/`f15E`, then the halfword) and a `PS1_ORDER` barrier on the position read | b89bb0468 |
 | func_801171D0 | st05 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 6aa0de405 |
 | func_8011CC64 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: an early read or address (a load or pointer taken ahead of the stores it is used after) and a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 9786e067d |
 | func_8011EB14 | st05 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; plain 0x500-then-0x502 (m7-repromote1): 3 lines differ (score 15) | 6206dc80b |

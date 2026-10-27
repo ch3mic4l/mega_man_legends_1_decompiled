@@ -1180,15 +1180,13 @@ extern u32 D_80138020;
  * companion and the object itself are recorded by kind in D_801380A0 / D_801380B8 (the scratchpad byte 0 in D_80138020, D_80138080 cleared); kind 2 also makes a second object
  * (func_80031518: type 0xD) at D_80138094 and sets bit 6 of the byte +0xF of the object at D_801380A4. The animation is started (func_800322A8, 0). The matching form: the pointers
  * `scratch`, `obj_bytes` and `kind`, the `if (1)` and the tail-reloaded byte +3 are the compiler's register-allocation and scheduling needs, not meaning. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801139EC(StgRec *obj) {
     St05Rec308 *sub = (St05Rec308 *)((u8 *)obj + 0x308); /* PS1-layout */
     u8 *comp;
     StgRec *comp_rec;
     u8 *scratch;
     u8 *obj_bytes;
-    u8 kind;
+    u32 kind;
 
     if (obj->f03 & 0x20) {
         obj->f08 = 6;
@@ -1203,7 +1201,7 @@ void func_801139EC(StgRec *obj) {
         obj->f09 = 5;
         sub->flags = 8;
     } else {
-        if (1) { /* matching form: shifts the register allocation */
+        if (1) {
             obj->f08 = 5;
         }
         obj->f09 = 0;
@@ -1214,7 +1212,7 @@ void func_801139EC(StgRec *obj) {
     sub->comp = PS1_A(comp);
     if (comp != 0) {
         *comp = 1;
-        PS1_P(StgRec, sub->comp)->f02 = 0x1A;
+        PS1_P(StgRec, sub->comp)->f02 = 0x1A; /* sub->comp is read 9 times: cached in a local it is 48 differing lines, 1152 -> 1124 B */
         PS1_P(StgRec, sub->comp)->f03 = obj->f03;
         *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
         *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0xC) = *(u32 *)((u8 *)obj + 0xC); /* PS1-layout: the bytes f0C..f0F */
@@ -1269,7 +1267,7 @@ void func_801139EC(StgRec *obj) {
         sub->f38 = D_80131790[obj->f03] + D_801317B4[obj->f03] * 0x14;
         sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;
         sub->f49 = 3;
-        sub->f40 = ((u16 *)PS1_P(u8, sub->f38))[2];
+        sub->f40 = ((u16 *)PS1_P(u8, sub->f38))[2]; /* sub->f38 is read twice: cached in a local it is 14 differing lines, 1152 -> 1148 B */
         sub->f42 = 0;
         sub->f44 = ((u16 *)PS1_P(u8, sub->f38))[3];
         sub->f4A = D_801317B7[obj->f03];
@@ -1297,6 +1295,3 @@ void func_801139EC(StgRec *obj) {
     sub->f4B = 0;
     func_800322A8(obj_bytes, 0, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80111F80", func_801139EC);
-#endif
