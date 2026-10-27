@@ -262,10 +262,25 @@ typedef struct {
     u16 step;
 } StgScroll;
 
-extern u8 D_8010563C[][4];
+typedef struct {
+    u8 u0;
+    u8 v0;
+    u8 u1;
+    u8 tpage;
+} St1eSprite;
+PS1_LAYOUT(St1eSprite, 4);
+
+/* The data at 0x80105330: the sprite table (195 entries) and, right behind it, the scroll list func_80102FD8 walks. One object, so the byte
+ * before the list (the last sprite's tpage) is an in-bounds read when the list is indexed from row - 1 at row 0. */
+typedef struct {
+    St1eSprite sprites[195];
+    u8 list[1][4];
+} St1eSpriteData;
+extern St1eSpriteData D_80105330;
+
 void func_8010320C(u8 mode, u8 idx, s16 y);
 
-/* Step of a vertically scrolling list that is drawn 18 px per line, three cells per row (D_8010563C: cell ids
+/* Step of a vertically scrolling list that is drawn 18 px per line, three cells per row (D_80105330.list: cell ids
  * 0..2 and a repeat count 3). Each call draws the rows up from the current one while they are on screen, then
  * advances the tick; every 18th tick it moves to the next row (after `count` extra steps) and finishes the
  * record with state 2 at row 0xA5. */
@@ -279,19 +294,19 @@ void func_80102FD8(StgRec *rec) {
 
     while (row >= 0 && y >= -0x11) {
         y = y - (s16)step * 18;
-        func_8010320C(0, D_8010563C[row][0], y);
-        func_8010320C(1, D_8010563C[row][1], y);
-        func_8010320C(2, D_8010563C[row][2], y);
-        step = D_8010563C[row - 1][3];
+        func_8010320C(0, D_80105330.list[row][0], y);
+        func_8010320C(1, D_80105330.list[row][1], y);
+        func_8010320C(2, D_80105330.list[row][2], y);
+        step = D_80105330.list[row - 1][3];
         row--;
         y -= 0x12;
     }
     tick = ++scroll->tick;
     if (tick == tick / 18 * 18) {
-        if (D_8010563C[scroll->row][3] == 0) {
+        if (D_80105330.list[scroll->row][3] == 0) {
             scroll->row++;
             scroll->step = 0;
-        } else if ((s16)++scroll->step == D_8010563C[scroll->row][3] + 1) {
+        } else if ((s16)++scroll->step == D_80105330.list[scroll->row][3] + 1) {
             scroll->row++;
             scroll->step = 0;
         }
@@ -319,15 +334,6 @@ typedef struct {
 PS1_LAYOUT(St1eDB, 0x7C);
 extern u32 D_80098934[];
 /* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
-typedef struct {
-    u8 u0;
-    u8 v0;
-    u8 u1;
-    u8 tpage;
-} St1eSprite;
-PS1_LAYOUT(St1eSprite, 4);
-extern St1eSprite D_80105330[];
-
 /* Draws sprite idx of D_80105330 as a 16-pixel-high textured quad at row y: mode 0 right-aligns it at x 0x90, mode 1 spans x 0x20..0x11F, other
  * modes x 0xB0..0x12F. */
 void func_8010320C(u8 mode, u8 idx, s16 y) {
@@ -341,16 +347,16 @@ void func_8010320C(u8 mode, u8 idx, s16 y) {
 
     if (idx != 0) {
         prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        u0 = D_80105330[idx].u0;
-        v0 = D_80105330[idx].v0;
-        u1 = D_80105330[idx].u1;
+        u0 = D_80105330.sprites[idx].u0;
+        v0 = D_80105330.sprites[idx].v0;
+        u1 = D_80105330.sprites[idx].u1;
         cur = *prim_ptr;
         *prim_ptr = cur + sizeof(POLY_FT4);
         p = PS1_P(POLY_FT4, cur); /* order kept: taking p before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
         *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
         *(u32 *)((u8 *)p + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
         p->clut = 0x7C00;
-        p->tpage = D_80105330[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
+        p->tpage = D_80105330.sprites[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
         p->u0 = u0;
         p->v0 = v0;
         p->u1 = u1;
