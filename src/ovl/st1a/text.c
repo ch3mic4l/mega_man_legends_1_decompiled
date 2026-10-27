@@ -500,52 +500,7 @@ void func_801015FC(StgRec *arg0) {}
 
 void func_80101604(StgRec *arg0) {}
 
-
-void func_8010160C(StgRec *arg0) {
-    StgMove *m;
-    s32 mask;
-    s32 idx;
-
-    if (arg0->f10 == 0) { /* f10 is read again in each case: caching it in a local changes 18 lines and shrinks the function from 488 to 476 B */
-        m = (StgMove *)PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x50)); /* PS1-layout: a word over f50 and pad52 */
-        m->pos.y = -1;
-        m->pos.z = -0xC0;
-        m->fix.y = 0xFFFF0000;
-        m->pos.x = 0;
-        m->fix.x = 0;
-        m->fix.z = 0xFF400000;
-        m->rot.z = 0;
-        m->rot.x = 0;
-        m->rot.y = 0;
-        arg0->f06 = 0;
-    }
-    switch (arg0->f06) {
-    case 0:
-        if (arg0->f10 == 0x96) {
-            arg0->f06++;
-        }
-        break;
-    case 1:
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b += 4; /* PS1-layout */
-        PS1_P(StgRec, arg0->f28)->f38.y += 4; /* f28 is read again in case 2: caching it in a local changes 14 lines (488 -> 480 B) */
-        PS1_P(StgRec, arg0->f2C)->f38.y += 4; /* same for f2C: 23 lines (488 -> 480 B) */
-        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x4C))->f38.y += 4; /* PS1-layout: a word over f4C and f4E */
-        if (arg0->f10 == 0x116) {
-            arg0->f06++;
-        }
-        break;
-    case 2:
-        mask = ~2; /* the original keeps -3 in a register for the three ANDs; the literal ~2 gives andi 0xFD */
-        PS1_P(StgRec, arg0->f28)->f00 &= mask;
-        PS1_P(StgRec, arg0->f2C)->f00 &= mask;
-        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x4C))->f00 &= mask; /* PS1-layout: a word over f4C and f4E */
-        idx = D_801396F4; /* read once: the call argument reuses the register of the index */
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].b = D_801396F8; /* PS1-layout */
-        func_8003AC9C(idx, 0x31500);
-        arg0->f06++;
-        break;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010160C);
 
 void func_801017F4(StgRec *arg0) {}
 

@@ -27,3 +27,4 @@ the device is what the swarm's version needed to match.
 | `func_801022DC` | st1a/text | flat `D_8012F710[arg1 * 7 + (rand() & 7)]` (either operand order): 6-7 lines differ, 344 vs 348 B (base address formed before the index add) | the out-of-bounds 2-D index `[arg1][rand() & 7]` (column 7 reads the next row) |
 | `func_80100D84` | st1e/text | unused `StgPos pos` and its three stores removed: 10 lines differ, 204 vs 220 B | D5 write-only frame-pad local `StgPos pos` |
 | `func_80101CE8` | st18/text | `s32 sp10[4]` (the callee's real Word4): 6 lines differ, frame 0x28 vs 0x30 | D5 two padding words `sp10[6]` to size the frame |
+| `func_8010160C` | st1a/text | `&= ~2` literals: 5 lines differ (andi 0xFD instead of -3 in a register) | D4 constant `mask = ~2` parked in a local |
