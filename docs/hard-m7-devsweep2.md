@@ -356,14 +356,9 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80104344 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; plain asm-order stores (m7-repromote1): 10 lines differ (score 250), the original hoists the `li 1` | 0b58a8f61 |
 | func_80105234 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; twin of func_80104344, same device (m7-repromote1) | 0b58a8f61 |
 | func_8010A18C | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 61554db7b |
-| func_8010C0F4 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 61554db7b |
 | func_8010CDD8 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c121310a5 |
 | func_8010D8A4 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5a82922b9 |
-| func_8010DD70 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 5a82922b9 |
-| func_8010E234 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 5a82922b9 |
 | func_80112A60 | st06 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9dc0000a1 |
-| func_80112C9C | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 9dc0000a1 |
-| func_80112F34 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: overlapping stores to the same bytes (a word, then the halfword it overlaps) and a store order nothing in the logic explains | 9dc0000a1 |
 | func_80119514 | st06 | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains | 30247e9f4 |
 | func_80101430 | st07 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | e954cc41e |
 | func_801039D8 | st08 | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 12f3bb65a |
