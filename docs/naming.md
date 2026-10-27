@@ -1944,3 +1944,15 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |
+
+### The farmhits24 conversions (m7-farmhits24 r1, 2026-10-27): names kept
+Six overlay functions became MATCHING and got their comment, role names for locals and parameters, and (for `func_801189B4`) an `s32` return type. All names are kept: the comments say what each function does to its record, but what the records are in the game (effect, event, object kind) was not seen, so a name would claim more than the code shows.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st06 0x801215CC` | same | func | kept: fills 16 points of `D_8012BB88[f0E]` from `D_8012B954[f0E]` with random and per-point drops; the effect's identity is unknown. Locals `fx`, `point` |
+| `st06 0x801189B4` | same | func | kept: spawns six objects round the owner (positions from `f180`, rotations from `f54`/`f56`, `RotMatrixYXZ` plus scale 0x200), returns 0; what the objects are is unknown. Locals `fxrot`, `piece`, `n` |
+| `st1a 0x80105598` | same | func | kept: two-step event (steps 0/1); what the event is in the stage was not seen. Parameter `event` |
+| `st17 0x8010C1C4` | same | func | kept: step table on `f09`, step 3 waits on `target->f10 < 0x97`, ends with `func_8002FEA4`; the object is unknown. Parameters `obj`, `target` |
+| `st17 0x8011A2FC` | same | func | kept: sets `D_800BC7F0` to the address of `D_80122768` and the word at +0xA4 to the address of `D_801227C4`; the purpose is unknown. Locals `pl`, `saved_mode` |
+| `st09 0x80115BF0` | same | func | kept: per-frame pacing of an object that moves back and forth (`f0A` negated at each turn), states 0/1/2 and the `f0C` angle advance; the object is unknown. Local `sw` |
