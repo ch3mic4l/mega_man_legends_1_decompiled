@@ -1649,7 +1649,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         arg0->f78 = 0;
         arg0->fAD = 0xFF;
         func_80103C90(arg0, arg2, 0);
-        arg0->f08 = (u8)(arg0->f08 + 1);
+        arg0->f08 = arg0->f08 + 1;
         break;
     case 1:
         func_8002FEA4((u8 *)arg0, 0x2E, 0, 0);
@@ -1658,7 +1658,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         }
         if (*(s32 *)(PS1_P(u8, arg1) + 0x10) == 0x20) { /* PS1-layout */
             arg0->fAC = 2;
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 2:
@@ -1678,7 +1678,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
             }
             if (sel == 0xB4) {
                 arg0->fAC = 3;
-                arg0->f08 = (u8)(arg0->f08 + 1);
+                arg0->f08 = arg0->f08 + 1;
             }
         }
         break;
@@ -1689,7 +1689,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
             func_80103C90(arg0, arg2, 3);
         }
         if (*(u16 *)(PS1_P(u8, arg1) + 8) == 1) { /* PS1-layout */
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 4:
@@ -1701,7 +1701,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
                 func_80103C90(arg0, arg2, 4);
                 return;
             case 0x118:
-                arg0->f08 = (u8)(arg0->f08 + 1);
+                arg0->f08 = arg0->f08 + 1;
                 break;
             }
         }
@@ -1710,7 +1710,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
         if ((PS1_P(u8, arg1)[9] == 2) && (*(s32 *)(PS1_P(u8, arg1) + 0x10) == 1)) { /* PS1-layout */
             arg0->fAC = 6;
             *(s16 *)((u8 *)arg2 + 2) = 0; /* PS1-layout */
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 6:
@@ -1722,7 +1722,7 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
                 return;
             }
             if (sel == 0x96) {
-                arg0->f08 = (u8)(arg0->f08 + 1);
+                arg0->f08 = arg0->f08 + 1;
             }
         }
         break;
@@ -1731,17 +1731,17 @@ void func_8010390C(StgRec *arg0, s32 arg1, StgInitA *arg2) {
             arg0->fAC = 4;
             *(s16 *)((u8 *)arg2 + 2) = 0; /* PS1-layout */
             func_80103C90(arg0, arg2, 5);
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 8:
         if (arg0->fA7 == -1) {
-            arg0->f08 = (u8)(arg0->f08 + 1);
+            arg0->f08 = arg0->f08 + 1;
         }
         break;
     case 9:
         func_80103C90(arg0, arg2, 5);
-        arg0->f08 = (u8)(arg0->f08 + 1);
+        arg0->f08 = arg0->f08 + 1;
         break;
     case 10:
         break;

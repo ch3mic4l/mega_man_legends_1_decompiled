@@ -2314,7 +2314,7 @@ void func_8010DEF4(StgRec *arg0, u8 *arg1) {
             fx->f09 = sub->f16 & 0xF;
         }
     }
-    sub->f1C = (s16)((u16)sub->f1C + 1);
+    sub->f1C = sub->f1C + 1;
 }
 
 void func_8010E34C(StgRec *arg0, s32 *arg1) {
