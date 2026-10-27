@@ -2187,7 +2187,7 @@ void func_80111E10(StgRec *h) {
         if (Sce_flag_test(0x635) == 0) {
             func_8001DA8C(0x635);
             arg0[9] = 0;
-            arg0[8] = (u8)(arg0[8] + 1);
+            arg0[8] = (arg0[8] + 1);
         }
     }
     func_80051B68(arg0, 1, -1, 0);
