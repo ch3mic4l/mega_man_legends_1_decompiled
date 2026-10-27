@@ -1887,3 +1887,9 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | `shl_05 0x800D8D60` | same | func | kept: end of the record's flight, display set up from the fixed-point position, an effect record handed to func_800D9450, the record released |
 | `shl_05 0x800D8FEC` | same | func | kept: sets the record up for its next placement (display words, position refresh, size bytes, bit 1 of the flags) |
 | `shl_06 0x800D8E44` | same | func | kept: throws the record off at a random heading/speed from the player's value, sets display and size bytes, goes on to func_800D8CB8/func_800D8D28 |
+
+`shl_0d 0x800D8988` became MATCHING (`dce787774`, the byte pair at +0xBC typed as a sub-record, D7 ruling 2026-10-26) and got its comment, the field `level` and the locals `level`, `new_level`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_0d 0x800D8988` | same | func | kept: per-frame step of a lit effect (level ramp, end by func_800D8A6C or the player's timer, sound 0x137); the helpers it calls are unread |
