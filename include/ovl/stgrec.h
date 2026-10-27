@@ -41,7 +41,7 @@ typedef struct {
 } StgSub;
 STATIC_ASSERT(sizeof(StgSub) == 8, stgsub_size);
 
-/* The group at 0x328 of the record (PS1-layout, 0x50 bytes seen; st09, st1a and st1d): a halfword pair at the start (f02 holds a mask in its low nibble),
+/* The group at 0x328 of the record (PS1-layout, 0x60 bytes seen; st09, st1a and st1d): a halfword pair at the start (f02 holds a mask in its low nibble),
  * the halfwords the st1a/st1d handlers count and index with (f04, f06, f08, f0A, f22, f34..f3A, f44, f46), three words (f14, f18, f40), a heading word at
  * 0x3C, a signed word at 0x48 and a table index at 0x4C (st09 func_80103170 and its st1d twin walk a byte table with it). Reach it with a cast of
  * (u8 *)rec + 0x328 tagged PS1-layout; a word over two of the halfwords (+4, +8, +0x44) is still read as `*(u32 *)((u8 *)s + N)`. */
@@ -68,8 +68,10 @@ typedef struct {
     s16 f46;
     s32 f48;
     s32 f4C;
+    u8 pad50[0xC];
+    s32 f5C;        /* 0x5C, the hit mask func_8004B414 returns (st1d func_80104180 and its mirror store it) */
 } StgGrp328;
-PS1_LAYOUT(StgGrp328, 0x50);
+PS1_LAYOUT(StgGrp328, 0x60);
 
 /* st06's record at 0x2C8 of the stage record (PS1-layout: offsets from 0x2C8 in the comments, with the StgRec offsets): the position saved from 0x14 and
  * four words. The handlers keep its address in a register next to the record's own. */

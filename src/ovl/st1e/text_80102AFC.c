@@ -256,6 +256,24 @@ void func_80102FA4(StgRec *arg0) {
     ((u16 *)&arg0->f2C)[1] = 0;
 }
 
+typedef struct {
+    u8 u0;
+    u8 v0;
+    u8 u1;
+    u8 tpage;
+} St1eSprite;
+PS1_LAYOUT(St1eSprite, 4);
+
+/* The data at 0x80105330: the sprite table (195 entries) and, right behind it, the scroll list func_80102FD8 walks (168 rows of 4 bytes up to
+ * the next symbol, 0x801058DC; the scroll reaches rows 0..0xA4). One object. */
+typedef struct {
+    St1eSprite sprites[195];
+    u8 list[168][4];
+} St1eSpriteData;
+extern St1eSpriteData D_80105330;
+
+void func_8010320C(u8 mode, u8 idx, s16 y);
+
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102FD8);
 
 void func_80031988(u8 *arg0);
@@ -278,15 +296,6 @@ typedef struct {
 PS1_LAYOUT(St1eDB, 0x7C);
 extern u32 D_80098934[];
 /* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
-typedef struct {
-    u8 u0;
-    u8 v0;
-    u8 u1;
-    u8 tpage;
-} St1eSprite;
-PS1_LAYOUT(St1eSprite, 4);
-extern St1eSprite D_80105330[];
-
 /* Draws sprite idx of D_80105330 as a 16-pixel-high textured quad at row y: mode 0 right-aligns it at x 0x90, mode 1 spans x 0x20..0x11F, other
  * modes x 0xB0..0x12F. */
 void func_8010320C(u8 mode, u8 idx, s16 y) {
@@ -300,16 +309,16 @@ void func_8010320C(u8 mode, u8 idx, s16 y) {
 
     if (idx != 0) {
         prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        u0 = D_80105330[idx].u0;
-        v0 = D_80105330[idx].v0;
-        u1 = D_80105330[idx].u1;
+        u0 = D_80105330.sprites[idx].u0;
+        v0 = D_80105330.sprites[idx].v0;
+        u1 = D_80105330.sprites[idx].u1;
         cur = *prim_ptr;
         *prim_ptr = cur + sizeof(POLY_FT4);
         p = PS1_P(POLY_FT4, cur); /* order kept: taking p before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
         *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
         *(u32 *)((u8 *)p + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
         p->clut = 0x7C00;
-        p->tpage = D_80105330[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
+        p->tpage = D_80105330.sprites[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
         p->u0 = u0;
         p->v0 = v0;
         p->u1 = u1;
