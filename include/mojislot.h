@@ -38,7 +38,10 @@ typedef struct {
     u8 endIdx;
     u8 b7D;
     u8 wcells, hcells;
-    u8 pad80[8];
+    u32 saved80; /* 0x80: flag bit 27 as it was when an open/close animation began (func_8005A874, Moji_sub_01_frame_anim) */
+    u8 b84;
+    u8 step85; /* 0x85: the open/close step of func_8005A874 */
+    u8 b86, b87;
     s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up. Signed: func_8005A874's asm compares +0x8A and +0x92 with lh (slt);
                   * the other loads are lhu but only feed halfword stores (func_8005ACA8, func_8005A874's updates), where the signedness does not show */
     u32 prim[7]; /* 0x98: the primitives of func_8005BCE4 (two flat, then four gradient), the last word is unused here */

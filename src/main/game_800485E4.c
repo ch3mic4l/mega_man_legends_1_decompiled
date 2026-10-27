@@ -7589,18 +7589,14 @@ void Moji_draw_ED_advance12(MojiSlot *slot) {
 /* The message window's open/close animation step (b7D = the phase 0..2): phase 0 saves bit 27 of the flags at +0x80, sets the step (+0x85) to 8 and the frame
  * (quad) to a strip of height 6 * hcells whose half-width is the margin byte at +2 of the parse position; phase 1 moves the strip's top and bottom edges apart
  * by the step until the top reaches the margin (then D_80098A58 |= 0x200000, the frame is the whole window, the saved bit is restored and the parse position
- * moves on 3); phase 2 closes them again (flags 0x10000000, 0x06000000 cleared when the edges cross). FUNCTIONAL: the best C is 2,080 permuter points from the
- * asm (a different register allocation and load order); docs/hard-ptrorder.md. */
-#ifdef NON_MATCHING
+ * moves on 3); phase 2 closes them again (flags 0x10000000, 0x06000000 cleared when the edges cross). MATCHING once the byte at +0x80 is typed as the saved word
+ * (saved80) and +0x85 as the step, with the phase advance last in phase 1's open branch. */
 void func_8005A874(MojiSlot *m) {
-    u8 *step = &m->pad80[5];                   /* PS1-layout: the byte at +0x85 */
-    u32 *saved = (u32 *)m->pad80;              /* PS1-layout: the word at +0x80 */
-
     switch (m->b7D) {
     case 0:
-        *step = 8;
+        m->step85 = 8;
         m->flags |= 0x14000000;
-        *saved = m->flags & 0x08000000;
+        m->saved80 = m->flags & 0x08000000;
         m->flags |= 0x08000000;
         {
             u16 v = PS1_P(u8, m->w6C)[2];
@@ -7620,41 +7616,38 @@ void func_8005A874(MojiSlot *m) {
         break;
     case 1:
         m->flags |= 0x10000000;
-        m->quad[1] -= *step;
-        m->quad[3] -= *step;
-        m->quad[5] += *step;
-        m->quad[7] += *step;
-        if ((s16)m->y - m->hB6 >= (s16)m->y + m->quad[1]) {
+        m->quad[1] -= m->step85;
+        m->quad[3] -= m->step85;
+        m->quad[5] += m->step85;
+        m->quad[7] += m->step85;
+        if ((s16)m->y + m->quad[1] <= (s16)m->y - m->hB6) {
             D_80098A58 |= 0x200000;
             m->quad[0] = -m->hB4;
             m->quad[1] = -m->hB6;
-            m->b7D++;
             m->quad[3] = -m->hB6;
             m->quad[4] = -m->hB4;
             m->flags |= 0x12000000;
-            m->flags = (m->flags & 0xF7FFFFFF) | *saved;
+            m->flags = (m->flags & 0xF7FFFFFF) | m->saved80;
             m->w6C += 3;
             m->quad[2] = m->hB4 + m->wcells * 12;
             m->quad[5] = m->hB6 + m->hcells * 12;
             m->quad[6] = m->hB4 + m->wcells * 12;
             m->quad[7] = m->hB6 + m->hcells * 12;
+            m->b7D++;
         }
         break;
     case 2:
         m->flags |= 0x10000000;
-        m->quad[1] += *step;
-        m->quad[3] += *step;
-        m->quad[5] -= *step;
-        m->quad[7] -= *step;
-        if (m->quad[5] < m->quad[1]) {
+        m->quad[1] += m->step85;
+        m->quad[3] += m->step85;
+        m->quad[5] -= m->step85;
+        m->quad[7] -= m->step85;
+        if (m->quad[1] > m->quad[5]) {
             m->flags &= 0xF9FFFFFF;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005A874);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (docs/hard-ptrorder.md): the target loads the byte +0x7D twice and the parse position twice, which the compiler
@@ -7791,8 +7784,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005ACA8);
  * first reaches 0x80 (then flags 0x02000000 is set, bit 27 is restored from the saved word and the parse position moves on 3); phase 2 shrinks them by 8 and clears the flags
  * 0x06000000 when the first is zero. */
 void Moji_sub_01_frame_anim(MojiSlot *m) {
-    u32 *saved = (u32 *)m->pad80; /* PS1-layout: the word at +0x80 */
-
     switch (m->b7D) {
     case 0:
         m->quad[2] = 0x140;
@@ -7807,7 +7798,7 @@ void Moji_sub_01_frame_anim(MojiSlot *m) {
         m->quad[3] = 0;
         m->quad[4] = 0;
         m->flags |= 0x14000000;
-        *saved = m->flags & 0x08000000;
+        m->saved80 = m->flags & 0x08000000;
         m->b7D++;
         m->flags |= 0x08000000;
         break;
@@ -7818,7 +7809,7 @@ void Moji_sub_01_frame_anim(MojiSlot *m) {
         ((u8 *)m->prim)[0x1A] += 8;
         if (((u8 *)m->prim)[0x18] == 0x80) {
             m->flags |= 0x12000000;
-            m->flags = (m->flags & 0xF7FFFFFF) | *saved;
+            m->flags = (m->flags & 0xF7FFFFFF) | m->saved80;
             m->b7D++;
             m->w6C += 3;
         }
@@ -7956,15 +7947,64 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
 #endif
 
 /* A second copy of func_8005A874 (the message window's open/close animation step): its asm is the same instruction for instruction (the same 772 bytes, only the labels differ), so it is
- * the same C. It is one more entry of the draw-handler table of the window frames, which the START list's choice 12 reaches (DOWN, DOWN, LEFT, CROSS in START-L2-CROSS, with the scene flag 0x53D set).
- * FUNCTIONAL like func_8005A874: the call is the C of the original's twin, tested in src/pc/functest/func_8005A874.c, which runs every case through both entries. */
-#ifdef NON_MATCHING
-void func_8005B98C(MojiSlot *slot) {
-    func_8005A874(slot);
+ * the same C. It is one more entry of the draw-handler table of the window frames, which the START list's choice 12 reaches (DOWN, DOWN, LEFT, CROSS in START-L2-CROSS, with the scene flag 0x53D set). */
+void func_8005B98C(MojiSlot *m) {
+    switch (m->b7D) {
+    case 0:
+        m->step85 = 8;
+        m->flags |= 0x14000000;
+        m->saved80 = m->flags & 0x08000000;
+        m->flags |= 0x08000000;
+        {
+            u16 v = PS1_P(u8, m->w6C)[2];
+
+            m->b7D++;
+            m->quad[1] = m->hcells * 6;
+            m->hB4 = v;
+            m->quad[3] = m->hcells * 6;
+            m->quad[5] = m->hcells * 6;
+            m->quad[7] = m->hcells * 6;
+            m->quad[0] = -m->hB4;
+            m->hB6 = v;
+            m->quad[2] = m->hB4 + m->wcells * 12;
+            m->quad[4] = -m->hB4;
+            m->quad[6] = m->hB4 + m->wcells * 12;
+        }
+        break;
+    case 1:
+        m->flags |= 0x10000000;
+        m->quad[1] -= m->step85;
+        m->quad[3] -= m->step85;
+        m->quad[5] += m->step85;
+        m->quad[7] += m->step85;
+        if ((s16)m->y + m->quad[1] <= (s16)m->y - m->hB6) {
+            D_80098A58 |= 0x200000;
+            m->quad[0] = -m->hB4;
+            m->quad[1] = -m->hB6;
+            m->quad[3] = -m->hB6;
+            m->quad[4] = -m->hB4;
+            m->flags |= 0x12000000;
+            m->flags = (m->flags & 0xF7FFFFFF) | m->saved80;
+            m->w6C += 3;
+            m->quad[2] = m->hB4 + m->wcells * 12;
+            m->quad[5] = m->hB6 + m->hcells * 12;
+            m->quad[6] = m->hB4 + m->wcells * 12;
+            m->quad[7] = m->hB6 + m->hcells * 12;
+            m->b7D++;
+        }
+        break;
+    case 2:
+        m->flags |= 0x10000000;
+        m->quad[1] += m->step85;
+        m->quad[3] += m->step85;
+        m->quad[5] -= m->step85;
+        m->quad[7] -= m->step85;
+        if (m->quad[1] > m->quad[5]) {
+            m->flags &= 0xF9FFFFFF;
+        }
+        break;
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B98C);
-#endif
 
 extern u16 D_80098912[]; /* the card screens' mode word (func_800665FC's argument); [] for absolute addressing */
 

@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_8005A874` (src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_8005A874.s of the matching build's
+/* Equivalence test of `func_8005A874` (MATCHING since m7-lane6big16; src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_8005A874.s of the matching build's
  * split): the message window's open/close animation step, in three states of the byte +0x7D of the text slot (the play path's tutorial window, m7-userpath14).
  * The expectation comes from the asm, read instruction by instruction (R = the slot, B4 = the halfword +0xB4, B6 = +0xB6, step = the byte +0x85, Q0..Q7 = the
  * halfwords +0x88..+0x96, saved = the word +0x80):
@@ -17,7 +17,7 @@
  * scratchpad are compared after every call (sf_diff, whose stray-byte controls go through the same detection function and must return the exact offset); the rows
  * add a collateral-store control inside the slot and in the scratchpad. 29 flawed models (one change each: a constant, a sign, a comparison, an order, a state)
  * must each be rejected by the literal rows and by the sweep.
- * `func_8005B98C` is a second copy of the same asm (src/main/game_800485E4.c, a FUNCTIONAL that calls func_8005A874): every row and every sweep case runs through each of the two entries.
+ * `func_8005B98C` is a second copy of the same asm (src/main/game_800485E4.c, the same C, MATCHING too): every row and every sweep case runs through each of the two entries.
  * Fixture bounds (what is NOT varied): the slot is always one of the five at D_800BB6B8; the parse position points into a 0x40-byte script window at 0x130000
  * (the margin at +2 of it), or into the slot itself (any byte: the function's own earlier stores are what the margin read sees), or into another slot; the
  * neighbours of the slot and of D_80098A58 are random data it must not touch; the scratchpad holds random bytes it must not touch. */
