@@ -778,8 +778,10 @@ void func_80106070(StgRec *arg0) {
 
 extern u8 D_8010E32C[][16];
 extern u8 D_8010E31C[];
-/* Random behaviour picker: sel = table[rand() & 0xF]; cases 0, 1 and 2 choose how far the state advances, the animation (through three
- * helpers) and a row of a second table, and store a random entry of that row in the sub-record's f8. */
+/* sel = D_8010E31C[rand() & 0xF]. Case 0 adds 1 to the state (2 when f35E is nonzero), sets f44 = func_80107CE4(rec, 2) and fAC = 2 when bit 3
+ * of f0D is set, else f44 = func_80107CE4(rec, 1) and fAC = func_80107CA4(f02); case 1 sets fAC = func_80107C94(f02) and adds 3 to the state;
+ * case 2 sets fAC = func_80107CA4(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state. Cases 0..2 pick row 0..2 of D_8010E32C; the
+ * function ends by storing row[rand() & 0xF] in the tail's f8 (f350). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801060A4(StgRec *rec) {
@@ -1760,8 +1762,10 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (func_80031418) for arg1 in {0, 1, 3} and sets up its row table at +0x88 from arg1 and arg2; any other arg1 releases
- * the record (func_80031824) and returns NULL. Returns the record. */
+/* Allocates a record (func_80031418; NULL if none) and, for kind 0, 1 or 3, stores kind in rec[3] and fills the table at +0x88 as Stg_rowtab_create
+ * does: byte +0x88 is 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or
+ * 0x2E404040; +0x89 is 0x3F, +0x8A is actor->f01, and the rows and entries are written with first words counting up from entry_val. Any other
+ * kind releases the record (func_80031824) and returns NULL. Returns the record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_801085AC(StgRec *actor, s8 kind, s32 entry_val) {
@@ -2202,8 +2206,9 @@ void func_80109204(StgRec *arg0, StgPos *arg1) {
 }
 
 u32 *func_8002D464(void);
-/* Fills a GPU packet for a spark particle: allocates it with func_8002D464 and writes the colour (arg1 minus step * 0x10101),
- * the position words from fA/fC/fE/f8 and fixed words for the rest. The primitive type is not identified. */
+/* Fills a packet allocated with func_8002D464 from the spark whose address is the first argument: word 1 is the second argument minus
+ * step * 0x10101, word 2 is fA in the low halfword and fC in the high one, word 4 is fE, word 6 is f8 and words 3, 5, 7, 8 and 9 are the
+ * constants 0x3D480040, 0x4E005F, 0x1F40, 8 and 0x1F5F. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109324(StgPos *h, s32 color) {

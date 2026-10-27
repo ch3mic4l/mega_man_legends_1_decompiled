@@ -684,8 +684,9 @@ void func_80104FE0(StgRec *arg0) {
 
 extern u8 D_8011DEA4[];
 
-/* Branch pick: compares (f32A & 0xF) against a four-entry weight table and sets f66 to 0, 0x10 or -0x10 or clears f09 for the
- * last entry; otherwise sets f09 to 2. Returns 1. */
+/* Branch pick: walks the running sum of the four bytes D_8011DEA4[0..3] until (f32A & 0xF) is below it, giving an index i (4 when it never is).
+ * Sets f09 = 2 and clears the halfword at 0x0A (state and f0B); i = 0, 1, 2 then set f66 to 0, 0x10, -0x10, any other i sets f09 = 0.
+ * Returns 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a halfword view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_80105190(StgRec *rec) {

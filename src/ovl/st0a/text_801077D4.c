@@ -701,8 +701,10 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (func_80031418) for arg1 in {0, 1, 3} and sets up its row table at +0x88 from arg1 and arg2; any other arg1 releases
- * the record (func_80031824) and returns NULL. Returns the record. */
+/* Allocates a record (func_80031418) and fills it in for kind (arg1) 0, 1 or 3; any other kind releases the record (func_80031824) and returns NULL.
+ * The kind sets the bytes +0x88, +0x8B (the row count, 3 or 6) and +0x93 and the word +0x98; the actor's f01 goes to +0x8A. Each row of the table
+ * then gets a byte 7 and 8 entries of 16 bytes holding entry_val (arg2, plus 8 per row) with the other fields cleared. Returns the record, or
+ * NULL when the allocation fails. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80108478(StgRec *actor, s8 kind, s32 entry_val) {

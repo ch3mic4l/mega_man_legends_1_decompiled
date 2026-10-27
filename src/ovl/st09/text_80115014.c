@@ -560,6 +560,9 @@ void func_801160BC(StgRec *arg0) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 /* The same function as st0e's func_80106380 (identical asm: tools/families.py). */
+/* Hit reaction: when f09 is not 6 and the hit bits (fF8 & 0x38000000) are set: clears the halfword at 0x108, sets f56 from func_80031F84 (a result
+ * with high bits set is adjusted by +0x800 and masked to 0xFFF), sets f44 = 0x80, f46 = -0x300, f4E = 0x80, the halfword at 0xD4 = 8 and f74 = 1,
+ * calls func_8002FEA4 with f44/f46/f48, then sets f09 = 6, the state to 0 and adds f4E to f46. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80116104(StgRec *rec) {
@@ -589,8 +592,9 @@ void func_80116104(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80115014", func_80116104);
 #endif
 
-/* Hit reaction: if f09 is not 6 and the hit bits (fF8 & 0x38000000) are set, turns toward the hit bearing, sets the
- * knock-back f44 = 0x80, f46 = -0x300, f4E = 0x80 and moves. Then sets f09 to 6, the state to 0 and f74 to 1. */
+/* Ground check: clears f54 (restored on exit) and the flag word at +0xEC, setting its bit 0 when func_8004B414 returns a bit in 0xF00. If f74 is 0,
+ * compares the ground height from func_80048E6C with the halfword at +0x2E: equal snaps pos.y and the word at +0x38 to it; unequal with the byte at
+ * +0x75 == 0 restores pos/fix from pos2/fix2 and sets bit 2 of the flag word. In the f74 == 0 case it also sets bit 1 of the flag word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801161E0(StgRec *rec) {

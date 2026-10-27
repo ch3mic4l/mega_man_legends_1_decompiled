@@ -572,8 +572,9 @@ void func_8010AA4C(StgRec *arg0, s32 arg1) {
 
 u32 *func_8002D464(void);
 
-/* Fills a GPU packet for a spark particle: allocates it with func_8002D464 and writes the colour (arg1 minus step * 0x10101),
- * the position words from fA/fC/fE/f8 and fixed words for the rest. The primitive type is not identified. */
+/* Fills a packet allocated with func_8002D464 from the spark whose address is the first argument: word 1 is the second argument minus
+ * step * 0x10101, word 2 is built from fA and fC, words 4 and 6 are fE and f8 and the other words are constants. The primitive type is
+ * not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AB6C(s32 spark_ref, s32 color) {
@@ -599,8 +600,8 @@ INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AB6C);
 
 extern u8 D_8011B3D8[];
 
-/* Fills a GPU packet for a spark particle: allocates it with func_8002D464 and takes the first of its two coordinate words from
- * a table indexed by the spark's life >> 2 (the second is that plus 0x1F). The primitive type is not identified. */
+/* Fills a packet allocated with func_8002D464 like func_8010AB6C, but words 3, 5, 7 and 9 carry base = D_8011B3D8[life >> 2] (words 3 and 7)
+ * and base + 0x1F (words 5 and 9) in their low bits. The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AC10(s32 spark_ref, s32 color) {
@@ -628,8 +629,7 @@ void func_8010AC10(s32 spark_ref, s32 color) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AC10);
 #endif
 
-/* Fills a GPU packet for a spark particle (allocated with func_8002D464) for the spark whose address is the first argument,
- * only while its phase is below 2; the first coordinate word comes from a table indexed by life >> 2. */
+/* The same as func_8010AC10, but only while the spark's phase is below 2, and word 5 has 0x2E in its top byte where func_8010AC10 has 0x4E. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010ACE0(s32 spark_ref, s32 color) {
@@ -886,7 +886,8 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
- * sub-record at h+0x3C (func_80036478), sets the scale, raises pos.y by 0x100 and sets f6E/fB0/fB2 from the per-kind byte times 4. */
+ * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
+ * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B6D8(StgRec *rec, s32 *h) {
@@ -1762,8 +1763,8 @@ void func_8010CEE0(ObjHdr *h) {
 
 extern u8 D_8011B454[];
 
-/* Initialisation: sets up the 0x40-byte group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Sets f158 to f15E and
- * the health from byte 0xB of the model table, times 16. */
+/* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
+ * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010D118(StgRec *rec, s32 *h) {
@@ -3420,7 +3421,7 @@ s32 func_801112BC(StgRec *arg0) {
     return ret;
 }
 
-/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the words
  * f1C/f20/f24 and stores pos back to itself. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
@@ -4034,8 +4035,9 @@ extern u8 D_8011BC40[0xC];
 extern u8 D_8011BC4C;
 extern u8 D_8011BC4D;
 
-/* Effect/shot initialisation: sets the f78 table and the words f88 and f8C, fills the five-entry position trail (+0xCC to +0xEC), sets
- * the velocity from -rsin/-rcos of f56 times 5 >> 1 and f0B to 0xB4, advances f08 and calls func_801131F0. */
+/* Initialisation: sets f78 and the words f88 and f8C, sets bit 1 of f00, copies pos into the five-entry position trail (+0xCC to +0xEC),
+ * sets f44 and f48 from -rsin/-rcos of f56 times 5 >> 1 (f46 and f4C..f50 to 0), the state to 0 and f0B to 0xB4, increments f08 and calls
+ * func_801131F0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 6a9511a68 is the equivalence proof (no functest). */
 void func_80112D10(StgRec *rec) {

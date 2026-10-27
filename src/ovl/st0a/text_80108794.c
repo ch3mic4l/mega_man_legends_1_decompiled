@@ -565,8 +565,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
 
 extern u8 D_80116174[];
 
-/* Fills a GPU packet for a spark particle: allocates it with func_8002D464 and takes the first of its two coordinate words from
- * a table indexed by the spark's life >> 2 (the second is that plus 0x1F). The primitive type is not identified. */
+/* Fills a GPU packet for a spark particle like the one above, but takes the byte base from D_80116174[life >> 2] and writes base and
+ * base + 0x1F into the low bytes of packet words 3, 5, 7 and 9 (the constants of the one above). The primitive type is not identified. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80109294(StgSpark *p, s32 color) {
@@ -886,9 +886,9 @@ void func_80109F0C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A02C);
 
-/* While f32E is nonzero: counts f330 down (at 0 plays sound 0xDB at the position and reloads 0x30), moves the record f44 along
- * f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and counts
- * the halfword at +0x32E down. When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
+/* While f32E is nonzero: counts the byte f330 down (at 0 calls func_8001A050 with sound id 0xDB and pos, and reloads 0x30), moves by f44 along the
+ * heading f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
+ * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A350(StgRec *rec) {
@@ -1496,8 +1496,11 @@ void func_8010BE60(ObjHdr *h) {
 void func_8010C0A0(StgRec *);
 extern u32 D_8009884C;
 
-/* Initialises a multi-part record: flags, scale, 15 brightness halfwords, the second block at +0x440 (func_80036478), halfwords from the
- * per-kind table bytes and f6E/fB0/fB2, animation 0, then runs func_8010C0A0. */
+/* Initialises a multi-part record: sets bits 0x42 of f00, runs func_8002F9C4, sets the halfwords f158..f15C to 0x280, f15E to 0 and 15
+ * halfwords at stride 8 (+0x186..+0x1F6) to 0x4210, sets f64 = 0xC, f66 = 0x400, f56 = 0xC00 and clears most of the block at +0x440
+ * (calling func_80036478 on +0x464 with 0 and -0x320). Halfwords of that block take byte 0xE << 5 of the per-kind table entry, and
+ * f6E/fB0/fB2 take its byte 8 << 5. Then f08 = 1, f09 = 0, the state is cleared, animation 0 is started (func_800322A8) and func_8010C0A0
+ * runs. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 5c57d11b0 is the equivalence proof (no functest). */
 void func_8010BECC(StgRec *rec) {
@@ -1856,8 +1859,8 @@ void func_8010C0A0(StgRec *arg0) {
     }
 }
 
-/* Teardown: sets byte +0xA of the two linked records (pointers at +0x528 and +0x52C) to 2, releases the two pooled records at +0x4C0
- * and +0x4C4 (func_800318D8) and calls func_8003187C. */
+/* Teardown: for each nonzero pointer at +0x528 and +0x52C, sets byte +0xA of the record it points to to 2; calls func_800318D8 on each nonzero
+ * pointer at +0x4C0 and +0x4C4; then calls func_8003187C on the record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit cbbb5246b is the equivalence proof (no functest). */
 void func_8010CB1C(StgRec *actor) {
@@ -2739,7 +2742,7 @@ extern s8 D_800B5226;
 extern s32 D_800B5270;
 
 /* Clears bit 7 of f440 when D_800B5226 is set and D_800B5270 is this record, or when func_80031DCC returns nonzero for the
- * record's position and the player's fixed-point position; otherwise sets bit 7 and turns f482 by half a circle (+0x800). Returns 1. */
+ * vector at +0x1C and the player's fix; otherwise sets bit 7 and turns f482 by half a circle (+0x800). Returns 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8010E8A0(StgRecF440 *actor) {
