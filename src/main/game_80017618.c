@@ -1816,12 +1816,13 @@ void func_8001AA8C(u8 *req) {
         return;
     }
     sl = (SepSlot *)D_80098AF8 + (cmd[2] >> 4);
-    if (*(s32 *)(req + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(req + 2)) {
+    if (*(s32 *)(req + 4) == 0 && sl->played != 0 && sl->cmd == *(s16 *)(req + 2)) { /* PS1-layout */
         return;
     }
     if ((cmd[2] & 0xF) < sl->prio) {
         return;
     }
+    /* sl->mode is reread, not cached in a local (a local gives 11 differing lines, 456 B against 460 B; formlint m7-mainasm2) */
     if (sl->acc != -1 && sl->mode != -1) {
         if (sl->mode == 0) {
             func_80070114(sl->acc);
@@ -1843,7 +1844,7 @@ void func_8001AA8C(u8 *req) {
             SsSeqPlay(sl->acc, 1, 1);
         }
         *(s16 *)(snd + 0x12) = 0x7F;
-        sl->cmd = *(u16 *)(req + 2);
+        sl->cmd = *(u16 *)(req + 2); /* PS1-layout */
     }
 }
 
