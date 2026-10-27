@@ -365,7 +365,25 @@ s32 func_80110A54(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110AF0);
+s32 func_80110AF0(StgRec *arg0) {
+    StgGrp328 *grp = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
+    u32 flags = arg0->f340;
+    u32 amount = flags & ((1u << 24) - 1); /* the low 24 bits (the otmask lint forbids the literal) */
+
+    arg0->fB2 = arg0->f6E;
+    if (amount != 0 && (flags & 0x18000000)) {
+        arg0->f15E = 0x7FFF;
+        arg0->f6E -= amount;
+        func_8001A050(0xA0, &arg0->pos);
+    }
+    if (arg0->f6E <= 0) {
+        grp->f04 = (grp->f04 & 0xFFFD) | 4;
+        arg0->f08 = 2;
+        arg0->f09 = 1;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+    }
+    return 1;
+}
 
 void func_80110BA4(ObjHdr *h) {
     StgGrp328 *temp_s1;

@@ -207,7 +207,7 @@ void func_8010F490(StgRec *arg0) {
     u16 flags;
 
     if ((arg0->f32C & 2) != 0) {
-        func_80110AF0();
+        func_80110AF0(arg0);
     }
     PS1_FN(StgFn, D_80125218[arg0->f09])(arg0);
     if ((arg0->f32C & 1) != 0) {
@@ -310,7 +310,7 @@ void func_8010F618(StgRec *arg0) {
 
 void func_8010F7E8(StgRec *arg0) {
     if (arg0->f32C & 2) {
-        func_80110AF0();
+        func_80110AF0(arg0);
     }
     PS1_FN(StgFn, D_80125234[arg0->f09])(arg0);
     arg0->f340 = 0;
