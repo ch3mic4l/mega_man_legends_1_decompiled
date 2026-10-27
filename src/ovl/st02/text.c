@@ -103,6 +103,7 @@ extern u8 D_80106C28[];
 
 void func_80100238(void) {
     u8 *p;
+    /* u16 kept: widening `v` to u32/s32 gives 3 differing lines (144 -> 140 B) (formlint) */
     u16 v;
 
     if (D_800989FC == 0) {
