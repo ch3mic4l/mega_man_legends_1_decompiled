@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* Five 0xC4-byte slot records at D_800BB6B8 (the Moji_work area), the message windows: flags word at +0, delay counter at +4,
+/* Five 0xC4-byte slot records at Moji_work, the message windows: flags word at +0, delay counter at +4,
  * index at +6, window origin x/y at +8/+0xA, glyph cursor at +0x10/+0x12 and the draw position at +0x14 (an address in the
  * text), line height at +0x38, layer at +0x3D, colour at +0x3E, speed at +0x3F, the text start at +0x48 and the parse
  * position at +0x6C (both addresses), window size in 12-pixel cells at +0x7E/+0x7F, a halfword at +0xC2. */

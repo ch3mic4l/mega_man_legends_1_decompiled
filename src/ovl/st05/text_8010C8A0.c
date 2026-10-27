@@ -28,7 +28,7 @@ void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -45,7 +45,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -1647,7 +1647,7 @@ void func_8010F798(StgRec *arg0) {
 
 void func_8010F850(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }
@@ -1782,18 +1782,18 @@ s16 func_8010FD18(StgRec *arg0, s32 arg1) {
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
- * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * (the `<< 4` only adapts the scale of Offset_rotate_y, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness). */
 u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
-    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* matching: u16 (a wider local gives 164 B) */
     s32 dz;
     s32 offset_x;
     s32 offset_z;
 
-    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    Offset_rotate_y(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
     offset_x = ((s16 *)offset)[1];
     offset_z = ((s16 *)offset)[5];
     dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);

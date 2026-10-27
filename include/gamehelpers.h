@@ -44,9 +44,9 @@ void func_80062490(u8 *player);
 void Map_view_reset(void);
 void Map_view_update(void);
 
-/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; func_80053A30 is C in the first, func_80061E0C asm in the second, Screen_fx_start C in the third, func_8005382C asm in the first): func_80053A30 closes the message windows, func_8005382C (declared where it is defined) starts the text
+/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; Moji_work_stop_all is C in the first, func_80061E0C asm in the second, Screen_fx_start C in the third, func_8005382C asm in the first): Moji_work_stop_all closes the message windows, func_8005382C (declared where it is defined) starts the text
  * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), func_80061E0C with nothing */
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
 void func_80060F84(u8 *unused); /* the siblings of func_80061224 sorting by the row byte +4, +5, +6 (game_8005ECE0.c; the argument is not used) */
 void func_80061064(u8 *unused);

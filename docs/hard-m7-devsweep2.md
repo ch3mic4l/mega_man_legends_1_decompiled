@@ -77,7 +77,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_800323FC | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
 | func_80032538 | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5ee529a2 |
 | func_800331A0 | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | e5ee529a2 |
-| func_8001DA58 | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a3dac45ba |
+| Sce_flag_test | main | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | a3dac45ba |
 | func_80037CD8 | main | c FUNCTIONAL | kept at r2: `12 * rec` formed as a local inside the loop (a value parked in a local) besides the pad | b621e071e |
 | func_80038370 | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | b621e071e |
 | func_800433FC | main | c FUNCTIONAL | kept at r2: no other function in the unit or overlay family has this frame size and unused local area | a2ea3cce9 |
@@ -446,7 +446,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8011D240 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
 | func_80122BC8 | st1a | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | dca4bbf1d |
 | func_8012ABE0 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: `d * 0x10101` written as shifts and adds; m7-repromote2 r2: plain signed byte * 0x10101 + command: 2 differing lines (score 25) | 773e6fbdf |
-| func_8012AD08 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains; m7-repromote2 r3: plain form (`fx->f0D = r0 * 2 + 0x40 - arg0->f0D`, no `d`): 3 differing lines (score 75); with the `f14` store also moved before the position stores: 10 differing lines (score 870) | 773e6fbdf |
+| func_8012AD08 | st1a | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) and a store order nothing in the logic explains; m7-repromote2 r3: plain form (`fx->f0D = r0 * 2 + 0x40 - arg0->f0D`, no `d`): 3 differing lines (score 75); with the `f14` store also moved before the position stores: 10 differing lines (score 870); (m7-farmhits20 r2: the permuter's `heading` temp form also keeps `f14` after the position stores; with `f14` right after the heading store it is 6 lines off, score 180; back to FUNCTIONAL) | 773e6fbdf |
 | func_80103328 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 688b6b84e |
 | func_80105C1C | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 312f5d378 |
 | func_80107114 | st1b | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | c30e8da8d |
@@ -638,7 +638,7 @@ the `shl_*` shells or the `st*` stages. The formlint findings of the restored fu
 ### Restored from D5 (119)
 
 - logo: Logo_scene_movie, Logo_scene_wait
-- main: func_8001DA58, func_8003234C, func_800323FC, func_80032538, func_80044BA0, func_80045170
+- main: Sce_flag_test, func_8003234C, func_800323FC, func_80032538, func_80044BA0, func_80045170
 - shl: func_800D8840, func_800D8A88
 - st00: func_80101364, func_80101F7C, func_80106218, func_8010F47C, func_8010F674, func_8010F9F4, func_80113354, func_80116750
 - st02: func_80101B2C, func_80105E60
@@ -678,3 +678,20 @@ D10: 92 (device named in each table row above). D5: 22, of which 17 have no sibl
 and then reads it back and ORs the blue in (the original has one `sh`): an intermediate store. The one-store forms (`red | green | blue` as one expression, in the four operand orders tried)
 leave 19-23 lines differing (st03 measured), so all five went back to FUNCTIONAL (`NON_MATCHING` + `INCLUDE_ASM`; `make check` byte-identical, no new census sites).
 The grep for the same pattern (two consecutive stores to one lvalue, the second reading it) over `src/` finds only these five; the r2 restores with a one-store form (st00, st0d, st14, st15, st16, st1a copies) keep their frame-slot rows. Their sibling comments still name the five, whose asm has the same frame.
+
+## m7-farmhits20 r1: farm permuter from the plain form (30 min each, big-box/dl360)
+
+- **func_8012AD08** (st1a): score 0, hand-reduced to one temp (d31ebc738, promoted to MATCHING). m7-farmhits20 r2: the review found that form still keeps `f14` after the three position stores (a store-order device); with `f14` moved right after the heading store it is 6 differing lines (score 180), so the function is FUNCTIONAL again (the old wrapper restored).
+- **func_80101CC0** (st02): the plain form (constants stored directly, no `two` local, no identical arms) is 5 lines off (permuter score 225). The permuter reaches score 0 with the plain form plus one unused `int new_var;` at the top of the function, i.e. a pad local that only this function has (frame +8): a device, so it stays FUNCTIONAL (committed form unchanged). Open question: whether a sibling in st02 shares that dead frame slot (that would allow it under lane-rules).
+- **func_80113894** (st17): the plain form (literal `* 2`, no `stride`) is 7 lines off (score 235, 468 vs 476 B). Score 0 again with the plain form plus one unused `int new_var;` (frame +8): the same pad-local device, so it stays FUNCTIONAL. Same open question for st17 siblings.
+- **func_800177CC** (main, 20 B): best 30-min figure score 10 (about 1 line; the loop-tail `addiu` placement), 326k iterations; not matched.
+- **func_8001782C** (main, 52 B): best score 55 (register allocation only; 7 lines before), 273k iterations; not matched.
+- Not run (orchestrator: no new permuter runs): func_8011661C, func_80106898, func_8010405C, the D7 group A rows (st09 func_8010BED8 and 5 siblings).
+
+## m7-farmhits21 r1: farm permuter on the D7 group A rows (30 min each, plain form, 4 jobs together)
+
+Plain forms (the `sub` pointer inlined) measured first with `tools/diff.py --nonmatching`: 2 differing lines for func_8011661C, func_80106898, func_8010405C; 4 lines, 264 vs 268 B for st09 func_8010BED8. (`diff.py` without `--nonmatching` says MATCH there: it compares the INCLUDE_ASM build.) One `tools/permute_farm.py FUNC --unit U --time 30m` each (jobs qkjqly2d, qkjqmmh1, qkjqkp9p, qkjqkolw; 8 cores each). No score 0 on any row; all four stay FUNCTIONAL, C unchanged.
+
+- **func_8011661C** (st09, 140k iterations), **func_80106898** (st0e, 210k), **func_8010405C** (st13, 306k): best permuter score 10 each, the same form: a new pointer local `s16 *p = (s16 *)((u8 *)arg0 + 0xD6)` read twice. Applied to func_80106898: `tools/diff.py --nonmatching` says 2 differing lines (score 10); the register shape is right and only the load offset differs (`lh v0,0(a1)` against the expected `lh v0,0xA(a1)`): the target keeps the +0xCC sub-record pointer in `a1`, used once after the call, which is the D7 device itself. No plain form reaches it.
+- **func_8010BED8** (st09, 299k iterations): best score 10, but the form adds two locals (`s16 *new_var2 = &arg0->f382` and a `StgRec *new_var = arg0` copy only to shape `padCB[0]++`): a pad local and a pointer kept for scheduling, devices under lane-rules. Not applied or measured with `diff.py`. The 5 siblings were not run (same shape; no hit on the representative).
+- Verdict: group A at 2 and 4 lines does not close with a plain form; the rows stay D7 devices (FUNCTIONAL, keeping the device C).

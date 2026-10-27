@@ -57,7 +57,7 @@ void Stg_entry_setup(void) {
     D_800B55FE[0] = 1;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     if (D_800C1B88 != 0) {
-        if (func_8001DA58(0x1E) == 0) {
+        if (Sce_flag_test(0x1E) == 0) {
             D_800C1B89[0] = 0xC;
             D_800C1B8A[0] = 0;
         }
@@ -83,7 +83,7 @@ void func_8001E460(s32 a, s32 b, s32 c);
 extern s16 D_800C1CA4[];
 
 void func_80100370(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
         return;
     }
@@ -93,7 +93,7 @@ void func_80100370(StgRec *arg0) {
         arg0->f04 = 1;
         break;
     case 1:
-        if (func_8001DA58(0x43) == 0) {
+        if (Sce_flag_test(0x43) == 0) {
             func_8001E460(3, 1, 0);
             arg0->f04 = 2;
         } else {
@@ -101,13 +101,13 @@ void func_80100370(StgRec *arg0) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x43) != 0) {
+        if (Sce_flag_test(0x43) != 0) {
             func_8001E460(3, 0, 0);
             arg0->f04 = 3;
         }
         break;
     case 3:
-        if (func_8001DA58(0x1E) != 0) {
+        if (Sce_flag_test(0x1E) != 0) {
             func_8001DDE4(0x19);
             arg0->f04 = 0xFF;
         }
@@ -118,31 +118,31 @@ void func_80100370(StgRec *arg0) {
 }
 
 void func_80100474(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
 void func_801004A4(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
 void func_801004D4(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
 void func_80100504(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
 void func_80100534(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }

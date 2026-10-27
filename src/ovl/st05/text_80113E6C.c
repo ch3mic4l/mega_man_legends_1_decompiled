@@ -28,7 +28,7 @@ void func_8001F070(void);
 void func_801168C0(StgRec *);
 void func_801267B0(StgRec *, s32);
 s16 func_8010FD18(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 void func_80031A4C(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -45,7 +45,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
@@ -1242,7 +1242,7 @@ s32 func_80116380(StgRec *obj) {
             if (left <= 0 && !(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
                 func_8001A050(0xA2, &obj->pos);
                 func_8001DA8C(0x605);
-                if (func_8001DA58(0x610) == 0) {
+                if (Sce_flag_test(0x610) == 0) {
                     func_80053A08(4, 5);
                     func_8001DA8C(0x610);
                     D_80138078 = 0;
@@ -1258,7 +1258,7 @@ s32 func_80116380(StgRec *obj) {
             func_8001A050(0xA3, &obj->pos);
         }
     }
-    if (func_8001DA58(0x605) != 0) {
+    if (Sce_flag_test(0x605) != 0) {
         s32 kind;
 
         obj->f08 = 1;

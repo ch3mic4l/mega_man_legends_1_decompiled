@@ -4,10 +4,10 @@ Figures are in-place measurements unless marked otherwise: a temporary edit of t
 body swapped), `ninja`, `tools/diff.py FUNC`, then the source restored. The pool and its `--nonmatching` gaps: `build/swfix20-notes/gaps.txt`
 (local, not committed).
 
-### `func_80030058` (`game_8002D004.c`, 248 B): MATCH with `s16` offset parameters, not applied (one overlay line)
+### `Offset_rotate_y` (`game_8002D004.c`, 248 B): MATCH with `s16` offset parameters, not applied (one overlay line)
 
 swfix19 left it at 12 lines by hand and 1 line with a permuter form. The offsets are halfwords at the source level: with the prototype
-`s32 *func_80030058(s32 *out, s32 ang, s16 a2, s16 a3, s16 d)` and the arguments modified in place (`if (a2 < 0) { a2 = -a2; d = -d;
+`s32 *Offset_rotate_y(s32 *out, s32 ang, s16 a2, s16 a3, s16 d)` and the arguments modified in place (`if (a2 < 0) { a2 = -a2; d = -d;
 ang += 0x800; }`, then the three shifts of the parameters) the function **matches**, and `make check` with the prototype changed in
 `include/stgmove.h` and `game_8002D004.c` is byte-identical for all 251 files (every caller already narrows its arguments; with the angle
 an `s16` too the score is 270: the angle is re-narrowed after `+= 0x800`). It needs one line outside this task's bounds:
@@ -16,7 +16,7 @@ an `s16` too the score is 270: the angle is re-narrowed after `+= 0x800`). It ne
 ### `func_8005382C` (`game_800485E4.c`, 476 B): 34 -> 11 differing lines in place, one register swap left
 
 `D_800BB9C8` and `D_800BBA8A` are slot 4's flags word and its halfword `+0xC2` (`0x800BB6B8 + 4 * 0xC4`): written as
-`D_800BB6B8[4].flags` / `D_800BB6B8[4].sC2` the C reloads the flags word with `lui`/`lw` at each use, as the original does (the old note's
+`Moji_work[4].flags` / `Moji_work[4].sC2` the C reloads the flags word with `lui`/`lw` at each use, as the original does (the old note's
 obstacle), and the frame is the original's 0x28. With the entry byte written `(u8)entry` at each use (no `entry_byte` local: the original
 masks it twice), `text + PS1_P(u16, text)[(u8)entry]` in that operand order, and `D_80098824` declared `extern s32 D_80098824[]` (the
 original reads it absolutely; the file's other reader, the FUNCTIONAL `func_80053B40`, reads it absolutely too, and `game.c` /
@@ -89,7 +89,7 @@ best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 108
 Two forms matched this round where earlier notes had stopped, and may apply to other blocks:
 
 - **A global written through a neighbour's symbol.** `Contact_probe_floor`'s `D_80098AC4` is the `+4` word of the vector
-  `D_80098AC0`, and `func_8005382C`'s `D_800BB9C8` / `D_800BBA8A` are fields of `D_800BB6B8[4]`: written as fields of the containing
+  `D_80098AC0`, and `func_8005382C`'s `D_800BB9C8` / `D_800BBA8A` are fields of `Moji_work[4]`: written as fields of the containing
   object, cc1 addresses them as the original does (`lui` at each use, or one address register with a `-4` for the other). Splat names
   every address the asm reads, so a symbol a few bytes past another may be a field of it.
 - **Hand-kept offsets that are an index.** `Load_screen_quads_init`'s FUNCTIONAL C stepped two offsets (0x28, 0x190) by hand; the

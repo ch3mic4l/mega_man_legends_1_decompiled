@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
 /* Equivalence test of `func_80058EA0` (MATCHING since m7-swfix21; src/main/game_800485E4.c, 120 bytes, a message command (a MojiCmdFn) of the START-CROSS path, m7-userpath39). The asm is func_80058EA0.s of the
- * matching build's split. With slot = the argument, an address in the Moji_work array D_800BB6B8 (0xC4 bytes per slot):
+ * matching build's split. With slot = the argument, an address in the Moji_work array Moji_work (0xC4 bytes per slot):
  *
- *   - i = (slot - D_800BB6B8) / 0xC4 (the asm: the exact division by the multiplicative inverse 0x1A1F58D1 and an arithmetic shift of 2); b72 = the byte slot +0x72, flags = the word slot +0, w6C = the word slot +0x6C;
+ *   - i = (slot - Moji_work) / 0xC4 (the asm: the exact division by the multiplicative inverse 0x1A1F58D1 and an arithmetic shift of 2); b72 = the byte slot +0x72, flags = the word slot +0, w6C = the word slot +0x6C;
  *   - the halfword slot +0xBC = 0; slot +0 = flags | 0x402800; slot +0x6C = w6C + 5; slot +0x72 = b72 + 1 (the byte wraps); the byte D_80098851 = 0xFF;
  *   - the word D_80098B30 &= ~(0x20000 << (i & 31)); the result is 1.
  *

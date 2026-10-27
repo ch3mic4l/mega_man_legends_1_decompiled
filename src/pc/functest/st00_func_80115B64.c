@@ -2,7 +2,7 @@
  * st00__func_80115B64): a stage-object state handler (an entry of the handler table at D_8011CCE8). The expectation comes from the original asm, read instruction by instruction
  * (func_80115B64.s of the matching build's split):
  *
- *   - `func_8001DA58(0x607)` (the scene flag 0x607: byte 0xC0 of Sce_flag, mask 0x80 >> 7 = 1) is zero: nothing at all happens;
+ *   - `Sce_flag_test(0x607)` (the scene flag 0x607: byte 0xC0 of Sce_flag, mask 0x80 >> 7 = 1) is zero: nothing at all happens;
  *   - otherwise: byte +0x0B = 8; byte +0x08 += 1 (wraps at 0x100); `func_8001A050(0x119, record + 0x38)`, which, unless the write pointer D_80098938
  *     is the sentinel D_800BE6D8, stores byte 1 at the pointer, the halfword 0x119 at +2, the words at record+0x38 and record+0x3C at +4 and +8, and
  *     advances the pointer by 0x14; then the word at record+0x30 is stored in the IDX table at 0x8015C008 + 12 * (the signed word at record+0x44)
@@ -11,7 +11,7 @@
  *     queue slot lying on either word changes what the table receives.
  *
  * (1) Hand-derived rows: each is the initial image with only the listed stores applied (expected values written out), compared with the whole of
- * ps1ram after the real C ran (the callees are the production C: func_8001DA58, func_8001A050). (2) `model()`, the asm's steps over a copy of ps1ram,
+ * ps1ram after the real C ran (the callees are the production C: Sce_flag_test, func_8001A050). (2) `model()`, the asm's steps over a copy of ps1ram,
  * for 6,000 seeded cases (flag clear 1 in 6, the sentinel, slots of the queue, the queue slot over the table slot and the record's own pair, the wrap,
  * negative and large indices), the paths counted; the model-only controls (`g_wrong` 1..13: a store left out, a wrong id, offset, stride, order, test, the index or the source word loaded before the queue write) are each
  * rejected by the rows or the first 300 sweep cases, and a stray store in the expectation is rejected by the comparison. Synthetic data only. */

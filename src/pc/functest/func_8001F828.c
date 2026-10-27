@@ -3,7 +3,7 @@
  * matching build's split):
  *
  *   - `lb` the byte (signed); equal to 1: `D_800981BC` = 0x32, `D_800981C2`, `D_800981C0` and `D_800981BE` = 0x36 (the three stores in that order);
- *   - `slti 2` taken (the byte is 0 or negative): 0 calls `func_8001DA58(0xC)` (bit 0x08 of the second byte of the scenario-flag array `Sce_flag`):
+ *   - `slti 2` taken (the byte is 0 or negative): 0 calls `Sce_flag_test(0xC)` (bit 0x08 of the second byte of the scenario-flag array `Sce_flag`):
  *     set stores 0x32, clear 0x31 in `D_800981BC` and returns with nothing else written; a negative byte goes on as "any other" below;
  *   - 2..5 (`slti 6`): `D_800981BC` = 0x32, the three = 0x34; 6 and up and the negative bytes: `D_800981BC` = 0x32, the three = 0x35.
  *
@@ -11,7 +11,7 @@
  * branch tree over an image of the whole RAM and scratchpad (fullmem.h: the entry image is patterned, so a stray store of a constant shows), swept
  * over every value of the byte with the flag byte at 0x00, 0xFF, 0x08 and 0xF7 and, for the byte 0, over every value of the flag byte and the
  * neighbouring flag bytes at 0x00/0xFF. The C is compared with the literal image: the entry image plus exactly the model's stores. Neither calls the
- * C. The flag test is the real `func_8001DA58`. Controls: flawed models rejected by the rows, change-then-restore controls on the flag bits, far
+ * C. The flag test is the real `Sce_flag_test`. Controls: flawed models rejected by the rows, change-then-restore controls on the flag bits, far
  * stray-store controls of the whole-image comparison. */
 #include "functest.h"
 #include "fullmem.h"

@@ -35,7 +35,7 @@ void func_80031988(u8 *arg0);
 
 s16 func_80103F0C(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
@@ -109,14 +109,14 @@ void func_80100284(void) {
 extern TitleCtl D_800989F8[];
 extern u32 D_80109904[], D_80109944[];
 
-/* Calls the handler of the title controller D_800989F8 for the current screen: when func_8001DA58(0x1FF) is zero the handler
+/* Calls the handler of the title controller D_800989F8 for the current screen: when Sce_flag_test(0x1FF) is zero the handler
  * D_80109944[D_800C1B61[0]], otherwise the one in the table D_80109904[D_800C1B62] at the index D_800C1B61[0]. What the flag
  * test checks is not read yet. */
 void func_801002D0(void) {
-    if (func_8001DA58(0x1FFU) == 0) {
+    if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(StgFn, D_80109944[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
-    if (func_8001DA58(0x1FFU) != 0) {
+    if (Sce_flag_test(0x1FFU) != 0) {
         PS1_FN(StgFn, PS1_P(u32, D_80109904[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
@@ -173,10 +173,10 @@ extern u8 D_8010E1CC[];
 
 s32 func_80100578(StgRec *h) {
     if (*(u8 *)&D_800989FC == 0) {
-        if ((func_8001DA58(0x21BU) != 0) && (func_8001DA58(0x22BU) == 0)) {
+        if ((Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x22BU) == 0)) {
             func_8001EB98(D_8010E1B8);
         }
-        if (func_8001DA58(0x23CU) == 0) {
+        if (Sce_flag_test(0x23CU) == 0) {
             func_8001EB98(D_8010E1CC);
         }
     }
@@ -1661,7 +1661,7 @@ void func_8010398C(StgRec *arg0) {
 
 void func_80103A44(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }
@@ -1796,19 +1796,19 @@ s16 func_80103F0C(StgRec *arg0, s32 arg1) {
 }
 
 /* Whether the player is within a box in front of the object: the centre is the object's x and z (+0x14, +0x18) displaced by about `ahead` position units along its heading f56
- * (the `<< 4` only adapts the scale of func_80030058, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
+ * (the `<< 4` only adapts the scale of Offset_rotate_y, which takes the offset as a fixed-point value and turns it by the heading; the two offset halfwords used here are the upper halves of
  * its x and z words), and the box reaches `margin` either side: the 16-bit distances to the player (D_800B51C4, D_800B51C8), plus `margin`, are both below twice `margin` (unsigned
  * halfwords). The two offset halfwords are read into s32 temporaries first (matching: reading them inside the sums changes the load order and the signedness).
  * The same function as st05's Stg_player_in_front_box (identical asm: tools/families.py). */
 u8 func_80103F5C(StgRec *obj, s32 ahead, s32 margin) {
-    s32 offset[4]; /* a VECTOR: func_80030058 writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
+    s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words; the halfwords at +2 and +10 are read (PS1-layout) */
     s32 lim;
     u16 dx; /* matching: u16 (a wider local gives 164 B) */
     s32 dz;
     s32 offset_x;
     s32 offset_z;
 
-    func_80030058(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
+    Offset_rotate_y(offset, obj->f56, (s16)((u32)ahead << 4), 0, 0);
     offset_x = ((s16 *)offset)[1];
     offset_z = ((s16 *)offset)[5];
     dx = margin + (obj->pos.x + offset_x - D_800B51C4[0]);

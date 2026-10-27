@@ -2184,10 +2184,10 @@ void func_80111E10(StgRec *h) {
     u8 *arg0 = (u8 *)h;
 
     if (D_800B5334 == PS1_A(arg0)) {
-        if (func_8001DA58(0x635) == 0) {
+        if (Sce_flag_test(0x635) == 0) {
             func_8001DA8C(0x635);
             arg0[9] = 0;
-            arg0[8] = (u8)(arg0[8] + 1);
+            arg0[8] = (arg0[8] + 1); /* PS1-layout */
         }
     }
     func_80051B68(arg0, 1, -1, 0);
@@ -2494,17 +2494,17 @@ void func_80112C00(ObjHdr *h) {
 
 extern u32 D_800C1C84[];
 void func_80112C3C(StgRec *r) {
-    if (func_8001DA58(0x5E) == 0) {
-        if ((func_8001DA58(0x531) != 0) || (func_8001DA58(0x532) != 0) || (func_8001DA58(0x533) != 0)) {
+    if (Sce_flag_test(0x5E) == 0) {
+        if ((Sce_flag_test(0x531) != 0) || (Sce_flag_test(0x532) != 0) || (Sce_flag_test(0x533) != 0)) {
             *(u16 *)D_800C1C84 /* PS1-layout */ |= 3;
         }
-        if (func_8001DA58(0x5D) != 0) {
+        if (Sce_flag_test(0x5D) != 0) {
             *(u16 *)D_800C1C84 /* PS1-layout */ |= 0x18;
         }
-        if (func_8001DA58(0x6E) != 0) {
+        if (Sce_flag_test(0x6E) != 0) {
             *(u16 *)D_800C1C84 /* PS1-layout */ |= 4;
         }
-        if (func_8001DA58(0x41) != 0) {
+        if (Sce_flag_test(0x41) != 0) {
             *(u16 *)D_800C1C84 /* PS1-layout */ |= 0x40;
         }
     } else {
@@ -2640,7 +2640,7 @@ s32 func_80113110(StgRec *arg0) {
 
 s32 func_80113148(StgRec *arg0) {
     if (func_80113084(arg0, &D_80116224[arg0->f0C * 5]) != 0) {
-        if (func_8001DA58(0x41) != 0) {
+        if (Sce_flag_test(0x41) != 0) {
             func_8001DA8C(0x5E);
             return 1;
         }
@@ -2676,7 +2676,7 @@ s32 func_801131F0(StgRec *arg0) {
 
 s32 func_8011323C(StgRec *arg0) {
     if (func_80113084(arg0, &D_80116224[arg0->f0C * 5]) != 0) {
-        if (func_8001DA58(0x521) == 0) {
+        if (Sce_flag_test(0x521) == 0) {
             return 1;
         }
     }
@@ -2684,7 +2684,7 @@ s32 func_8011323C(StgRec *arg0) {
 }
 
 s32 func_80113290(StgRec *arg0) {
-    if ((func_8001DA58(0x531U) != 0) || (func_8001DA58(0x532U) != 0) || (func_8001DA58(0x533U) != 0)) {
+    if ((Sce_flag_test(0x531U) != 0) || (Sce_flag_test(0x532U) != 0) || (Sce_flag_test(0x533U) != 0)) {
         arg0->f0D = 1;
         return 1;
     }
@@ -2697,7 +2697,7 @@ s32 func_80113290(StgRec *arg0) {
  * (The tables call it with the record, which it ignores.) Whether scene flag 0x529 is set and the scene record's first byte is 0 (the result is 1 only then, else 0). */
 #ifdef NON_MATCHING
 s32 func_801132F4(StgRec *arg0) {
-    if (func_8001DA58(0x529) != 0) {
+    if (Sce_flag_test(0x529) != 0) {
         return D_800C4C48[0] == 0;
     }
     return 0;

@@ -713,10 +713,10 @@ void func_80118EEC(StgRec *arg0) {
 }
 
 void func_801191A4(StgRec *arg0) {
-    s32 a = func_80048C60((s16 *)&arg0->f38);
-    s32 b = func_80048C60(D_800B51C4);
+    s32 a = Map_cell_tile((s16 *)&arg0->f38);
+    s32 b = Map_cell_tile(D_800B51C4);
 
-    if (a == b && func_8001DA58(0x7B1) != 0) {
+    if (a == b && Sce_flag_test(0x7B1) != 0) {
         arg0->f0B = 0x18;
         arg0->f08 = arg0->f08 + 1;
     }
@@ -760,10 +760,10 @@ void func_80119210(StgRec *arg0) {
 void func_80119338(StgRec *arg0) {
     s32 temp_s0;
 
-    temp_s0 = func_80048C60((s16 *)&arg0->f38);
-    if ((temp_s0 == func_80048C60(D_800B51C4)) && (func_8001DA58(0x7B1U) == 0)) {
+    temp_s0 = Map_cell_tile((s16 *)&arg0->f38);
+    if ((temp_s0 == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
         arg0->f0B = 0;
-        arg0->f08 = (u8) (arg0->f08 + 1);
+        arg0->f08 =  (arg0->f08 + 1);
     }
 }
 
@@ -937,7 +937,7 @@ void func_801197D0(StgRec *rec) {
                     hold = 0;
                     if ((u32)(grp[0x43] - 2) < 4) { /* PS1-layout */
                         if (*(u16 *)(grp + 6) & 3) { /* PS1-layout */
-                            hold = func_8001DA58(0x625) == 0;
+                            hold = Sce_flag_test(0x625) == 0;
                         }
                     }
                     for (j = 3; j < 7; j++) {
@@ -1424,9 +1424,9 @@ void func_8011B00C(StgRec *arg0) {
     s32 i;
     s32 *dist;
     s16 *pos;
-    u8 next;
+    u32 next;
 
-    if (func_8001DA58(0x640) == 0) {
+    if (Sce_flag_test(0x640) == 0) {
         rec = func_80031734();
         if (rec != NULL) {
             /* PS1-layout: rec[0], rec[2..4] and the word at 0xC of the pool record */
@@ -1466,7 +1466,7 @@ void func_8011B00C(StgRec *arg0) {
         dist = D_8012BB3C;
         pos = D_80125A80;
         do {
-            *dist = func_80037C14(func_80048C60(pos));
+            *dist = func_80037C14(Map_cell_tile(pos));
             dist++;
             i++;
             pos += 4;
@@ -1486,38 +1486,38 @@ void func_8011B164(StgRec *arg0) {
     func_8011B4E0(temp_v0);
     if (arg0->f09 == 0) {
         if (*D_800C4C48 == 0) {
-            if (func_8001DA58(0x627) != 0 && func_8001DA58(0x622) == 0 && func_80042208() != 0) {
+            if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x622);
                 return;
             }
-            if (temp_v0 < 0x7E && func_8001DA58(0x623) == 0 && func_8001DA58(0x624) == 0 && func_8001DA58(0x625) == 0 && func_80042208() != 0) {
+            if (temp_v0 < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x623);
                 return;
             }
-            if (temp_v0 < 0x3F && func_8001DA58(0x623) != 0 && func_8001DA58(0x624) == 0 && func_8001DA58(0x625) == 0 && func_80042208() != 0) {
+            if (temp_v0 < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x624);
                 return;
             }
-            if (temp_v0 == 0 && func_8001DA58(0x623) != 0 && func_8001DA58(0x624) != 0 && func_8001DA58(0x625) == 0 && func_80042208() != 0) {
+            if (temp_v0 == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x625);
-                if (func_8001DA58(0x629) == 0) {
+                if (Sce_flag_test(0x629) == 0) {
                     func_8001DA8C(0x629);
                 }
-            } else if (func_8001DA58(0x628) != 0 && func_8001DA58(0x626) == 0 && func_80042208() != 0) {
+            } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && func_80042208() != 0) {
                 func_8001DA8C(0x621);
                 func_8001DA8C(0x626);
                 arg0->f09 = arg0->f09 + 1;
             }
         }
     } else {
-        if (func_8001DA58(0x629) == 0 && temp_v0 == 0) {
+        if (Sce_flag_test(0x629) == 0 && temp_v0 == 0) {
             func_8001DA8C(0x629);
         }
-        if (func_8001DA58(0x640) != 0) {
+        if (Sce_flag_test(0x640) != 0) {
             func_8001D854(0x10);
             arg0->f09 = 0;
             arg0->f08 = arg0->f08 + 1;
@@ -1549,7 +1549,7 @@ s32 func_8011B444(void) {
     s16 *pos = D_80125A80;
 
     do {
-        d = func_80037C14(func_80048C60(pos));
+        d = func_80037C14(Map_cell_tile(pos));
         if ((d < *last) && (d < best)) {
             best = d;
         }
@@ -2413,7 +2413,7 @@ void func_8011E128(StgRec *h) {
 }
 
 void func_8011E228(StgRec *r) {
-    if (func_8001DA58(4U) != 0) {
+    if (Sce_flag_test(4U) != 0) {
         r->f00 |= 2;
     }
     PS1_FN(StgFn, D_8012B6E0[r->f09])(r);

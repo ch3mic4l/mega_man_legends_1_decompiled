@@ -42,7 +42,7 @@ void func_801267B0(StgRec *, s32);
 
 s16 func_8010FD18(StgRec *, s32);
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 extern s8 D_800C1B10;
 
 
@@ -73,7 +73,7 @@ extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 void func_8005DC10(s32);
 void func_80106B28(void);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 
 /* Sets up the draw parameters for the entry D_800C1B61 selects: a rectangle in scratchpad 0x40..0x47, its table word at 0x48, 0x8015C000
  * at 0x4C and the table word at 0x50, the stage-specific flags for entries 0 and 1, then the draw and func_80106B28. Matching: the
@@ -101,24 +101,24 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = word;
     switch (D_800C1B61[0]) {
     case 0:
-        if (func_8001DA58(0x208) != 0) {
+        if (Sce_flag_test(0x208) != 0) {
             D_800B5320[0] = 4;
             D_800B5321[0] = 0;
             D_800B55FE[0] = -1;
-        } else if (func_8001DA58(0x235) != 0) {
+        } else if (Sce_flag_test(0x235) != 0) {
             D_800B5321[0] = 1;
             D_800B5320[0] = 0;
             D_800B55FE[0] = -1;
         } else {
             D_800B55FE[0] = 0;
         }
-        if (func_8001DA58(0x214) != 0 && func_8001DA58(0x24A) == 0) {
-            func_8003AC9C(func_80048C60(D_8012E44C), 0xF0000);
-            func_8003AC9C(func_80048C60(D_8012E44C + 4), 0xF0100);
+        if (Sce_flag_test(0x214) != 0 && Sce_flag_test(0x24A) == 0) {
+            func_8003AC9C(Map_cell_tile(D_8012E44C), 0xF0000);
+            func_8003AC9C(Map_cell_tile(D_8012E44C + 4), 0xF0100);
         }
         break;
     case 1:
-        if (func_8001DA58(9) == 0) {
+        if (Sce_flag_test(9) == 0) {
             D_800B55FE[0] = 1;
         }
         break;
@@ -339,7 +339,7 @@ void func_80101330(StgRec *arg0) {
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger than the C needs */
 
     func_8001E6C0(0, 0, 0);
-    if (func_8001DA58(0x641) != 0) {
+    if (Sce_flag_test(0x641) != 0) {
         D_800BC7F0 = PS1_A(D_8012E4DC);
         ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012E740);
     } else {
@@ -1860,7 +1860,7 @@ void func_80103B10(TitleCtl *ctl) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x60F) != 0) {
+        if (Sce_flag_test(0x60F) != 0) {
             func_8001A008(3, 0, 0);
             func_80106074(0);
             func_80106074(1);
@@ -1881,7 +1881,7 @@ void func_80103B10(TitleCtl *ctl) {
         }
         break;
     case 4:
-        if (func_8001DA58(0x60F) != 0) {
+        if (Sce_flag_test(0x60F) != 0) {
             func_8001DCD0(0x60F);
             ctl->f0C = 0x1E;
             ctl->f06++;
@@ -1925,7 +1925,7 @@ void func_80103B10(TitleCtl *ctl) {
     if ((u8)(ctl->f06 - 2) < 3) {
         if (func_8001DE84() != 0) {
             func_8001DCD0(0x60F);
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
@@ -2031,7 +2031,7 @@ void func_80104000(StgHdlRec *h) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             PS1_P(StgRec, D_8013804C)->f0F |= 0x10;
             arg0->timer = 0x10;
@@ -2071,7 +2071,7 @@ void func_80104000(StgHdlRec *h) {
         }
         break;
     case 6:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             PS1_P(StgRec, D_80138038[0])->state = 4;
             PS1_P(StgRec, D_8013804C)->f0F |= 0x10;
             func_80106074(1);
@@ -2117,7 +2117,7 @@ void func_80104250(StgHdlRec *h) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x608) != 0) {
+        if (Sce_flag_test(0x608) != 0) {
             func_8001DCD0(0x608);
             PS1_P(StgRec, D_80138044)->f0F |= 0x10;
             arg0->timer = 0x10;
@@ -2157,7 +2157,7 @@ void func_80104250(StgHdlRec *h) {
         }
         break;
     case 7:
-        if (func_8001DA58(0x608) != 0) {
+        if (Sce_flag_test(0x608) != 0) {
             arg0->timer = 0xA;
             arg0->step = arg0->step + 1;
         }
@@ -2187,7 +2187,7 @@ void func_801044F4(StgHdlRec *h) {
         arg0->step++;
         break;
     case 1:
-        if (func_8001DA58(0x609) != 0) {
+        if (Sce_flag_test(0x609) != 0) {
             func_8001DCD0(0x609);
             PS1_P(StgRec, D_80138048)->f0F |= 0x10;
             arg0->timer = 0x10;
@@ -2235,7 +2235,7 @@ void func_801044F4(StgHdlRec *h) {
         }
         break;
     case 6:
-        if (func_8001DA58(0x609) != 0) {
+        if (Sce_flag_test(0x609) != 0) {
             arg0->timer = 0xF;
             arg0->step++;
         }
@@ -2283,7 +2283,7 @@ void func_80104774(StgHdlRec *h) {
         rec->state += 1;
         return;
     case 2:
-        if (func_8001DA58(0x60A) != 0) {
+        if (Sce_flag_test(0x60A) != 0) {
             func_8001DCD0(0x60A);
             pl->f448 = 0xC;
             rec->timer = 0xC;
@@ -2319,7 +2319,7 @@ void func_80104774(StgHdlRec *h) {
         rec->state += 1;
         return;
     case 6:
-        if (func_8001DA58(0x60A) != 0) {
+        if (Sce_flag_test(0x60A) != 0) {
             func_8001DCD0(0x60A);
             func_80053A08(0, 0xB);
             rec->state += 1;
@@ -2335,7 +2335,7 @@ void func_80104774(StgHdlRec *h) {
         }
         return;
     case 8:
-        if (func_8001DA58(0x60A) != 0) {
+        if (Sce_flag_test(0x60A) != 0) {
             func_8001DCD0(0x60A);
             func_80053A08(0, 0xD);
             rec->state += 1;
@@ -2351,7 +2351,7 @@ void func_80104774(StgHdlRec *h) {
         }
         return;
     case 10:
-        if (func_8001DA58(0x60A) != 0) {
+        if (Sce_flag_test(0x60A) != 0) {
             func_8001DCD0(0x60A);
             func_80053A08(0, 0x17);
             rec->state += 1;
@@ -2367,7 +2367,7 @@ void func_80104774(StgHdlRec *h) {
         }
         return;
     case 12:
-        if (func_8001DA58(0x60A) != 0) {
+        if (Sce_flag_test(0x60A) != 0) {
             pl->f448 = 0xD;
             rec->timer = 0xC;
             func_8001DCD0(0x60A);
@@ -2418,7 +2418,7 @@ void func_80104BD0(StgHdlRec *h) {
 
     switch ((s8)arg0->f02) {
     case 0:
-        if (func_8001DA58(0x60B) != 0) {
+        if (Sce_flag_test(0x60B) != 0) {
             s0->f09 = 1;
             *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
             func_8001DCD0(0x60B);
@@ -2437,14 +2437,14 @@ void func_80104BD0(StgHdlRec *h) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x60B) != 0) {
+        if (Sce_flag_test(0x60B) != 0) {
             s0->f56 = 0xE08;
             func_8001DCD0(0x60B);
             arg0->f02++;
         }
         break;
     case 3:
-        if (func_8001DA58(0x60B) != 0) {
+        if (Sce_flag_test(0x60B) != 0) {
             s0->f09 = 4;
             *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
             func_8001DCD0(0x60B);
@@ -2461,7 +2461,7 @@ void func_80104BD0(StgHdlRec *h) {
         }
         break;
     case 5:
-        if (func_8001DA58(0x60B) != 0) {
+        if (Sce_flag_test(0x60B) != 0) {
             s0->f09 = 2;
             *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
             func_8001DCD0(0x60B);
@@ -2472,7 +2472,7 @@ void func_80104BD0(StgHdlRec *h) {
         }
         break;
     case 6:
-        if (!(D_80098A58 & 0x08000000) && func_8001DA58(0x61F) != 0) {
+        if (!(D_80098A58 & 0x08000000) && Sce_flag_test(0x61F) != 0) {
             s0->f09 = 3;
             *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
             func_80053A08(0, 0x19);
@@ -2488,7 +2488,7 @@ void func_80104BD0(StgHdlRec *h) {
         }
         break;
     case 8:
-        if (func_8001DA58(0x60B) != 0) {
+        if (Sce_flag_test(0x60B) != 0) {
             s0->f09 = 5;
             *(u16 *)((u8 *)s0 + 0xA) = 0; /* PS1-layout: the pair state/f0B */
             arg0->f02++;
@@ -2508,7 +2508,7 @@ void func_80104E08(StgHdlRec *h) {
         arg0->f2++;
         break;
     case 1:
-        if (func_8001DA58(0x60C) != 0) {
+        if (Sce_flag_test(0x60C) != 0) {
             cb->f09 = 1;
             *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
             func_8001DCD0(0x60C);
@@ -2525,7 +2525,7 @@ void func_80104E08(StgHdlRec *h) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x60C) != 0) {
+        if (Sce_flag_test(0x60C) != 0) {
             cb->f09 = 2;
             *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
             *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
@@ -2535,7 +2535,7 @@ void func_80104E08(StgHdlRec *h) {
         }
         break;
     case 4:
-        if (func_8001DA58(0x60C) != 0) {
+        if (Sce_flag_test(0x60C) != 0) {
             cb->f09 = 2;
             *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
             *(u16 *)((u8 *)cb + 0xC) = 0x800; /* PS1-layout: halfword view of f0C */
@@ -2554,7 +2554,7 @@ void func_80104E08(StgHdlRec *h) {
         }
         break;
     case 6:
-        if (func_8001DA58(0x60C) != 0) {
+        if (Sce_flag_test(0x60C) != 0) {
             cb->f09 = 2;
             *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
             *(u16 *)((u8 *)cb + 0xC) = 0x20; /* PS1-layout: halfword view of f0C */
@@ -2589,7 +2589,7 @@ void func_80104FFC(StgHdlRec *h) {
     temp_s0 = PS1_P(u8, D_80138040);
     switch (temp_v1) {
     case 0:
-        if (func_8001DA58(0x60D) != 0) {
+        if (Sce_flag_test(0x60D) != 0) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
@@ -2614,7 +2614,7 @@ void func_80104FFC(StgHdlRec *h) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x60D) != 0) {
+        if (Sce_flag_test(0x60D) != 0) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x800;
@@ -2635,7 +2635,7 @@ void func_80104FFC(StgHdlRec *h) {
         }
         break;
     case 5:
-        if (func_8001DA58(0x60D) != 0) {
+        if (Sce_flag_test(0x60D) != 0) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
@@ -2646,7 +2646,7 @@ void func_80104FFC(StgHdlRec *h) {
         }
         break;
     case 6:
-        if (!(D_80098A58 & 0x08000000) && (func_8001DA58(0x61D) != 0)) {
+        if (!(D_80098A58 & 0x08000000) && (Sce_flag_test(0x61D) != 0)) {
             *(temp_s0 + 9) = 2;
             *(u16 *)(temp_s0 + 0xA) = 0;
             *(u16 *)(temp_s0 + 0xC) = 0x20;
@@ -2819,7 +2819,7 @@ void func_801052D8(TitleCtl *c) {
     }
     if (c->f06 >= 3) {
         if (func_8001DE84() != 0) {
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063BA8();
             Cd_enqueue_2(0, 1, 0);
             func_8001B314();
@@ -2836,28 +2836,28 @@ void func_8010573C(StgHdlRec *h) {
 
     switch ((s8)arg0->f02) {
     case 0:
-        if (func_8001DA58(0x606) != 0) {
+        if (Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
             s0->f09 = 1;
             goto done;
         }
         break;
     case 1:
-        if (func_8001DA58(0x606) != 0) {
+        if (Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
             s0->f09 = 0;
             goto done;
         }
         break;
     case 2:
-        if (func_8001DA58(0x606) != 0) {
+        if (Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
             s0->f09 = 2;
             goto done;
         }
         break;
     case 3:
-        if (func_8001DA58(0x606) != 0) {
+        if (Sce_flag_test(0x606) != 0) {
             func_8001DCD0(0x606);
             s0->f09 = 3;
         done:
@@ -2877,7 +2877,7 @@ void func_8010582C(StgHdlRec *h) {
     switch ((s8)arg0->f2) {
     /* Matching form: cases 0 and 1 keep separate identical bodies; sharing one body changes codegen (35 listing lines). */
     case 0:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             cb->f09 = 1;
             *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
@@ -2885,7 +2885,7 @@ void func_8010582C(StgHdlRec *h) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             cb->f09 = 1;
             *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
@@ -2893,7 +2893,7 @@ void func_8010582C(StgHdlRec *h) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             cb->f09 = 2;
             *(u16 *)((u8 *)cb + 0xA) = 0; /* PS1-layout: the pair f0A/f0B */
@@ -2901,7 +2901,7 @@ void func_8010582C(StgHdlRec *h) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x61A) != 0) {
+        if (Sce_flag_test(0x61A) != 0) {
             func_80105E2C(1);
             func_80106074(1);
             func_8001DA8C(0x61D);
@@ -2917,7 +2917,7 @@ void func_80105944(StgHdlRec *h) {
 
     switch (arg0->step) {
     case 0: /* identical to case 1: the original has two separate arms (matching form) */
-        if (func_8001DA58(0x608) != 0) {
+        if (Sce_flag_test(0x608) != 0) {
             func_8001DCD0(0x608);
             sub->f09 = 1;
             ((StgHalfA *)sub)->fA = 0;
@@ -2925,7 +2925,7 @@ void func_80105944(StgHdlRec *h) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x608) != 0) {
+        if (Sce_flag_test(0x608) != 0) {
             func_8001DCD0(0x608);
             sub->f09 = 1;
             ((StgHalfA *)sub)->fA = 0;
@@ -2933,7 +2933,7 @@ void func_80105944(StgHdlRec *h) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x608) != 0) {
+        if (Sce_flag_test(0x608) != 0) {
             func_8001DCD0(0x608);
             arg0->timer = 0x3C;
             arg0->step = arg0->step + 1;
@@ -2956,12 +2956,12 @@ void func_80105944(StgHdlRec *h) {
             sub->f09 = 3;
             ((StgHalfA *)sub)->fA = 0;
             arg0->step = arg0->step + 1;
-        } else if (func_8001DA58(0x60E) != 0) {
+        } else if (Sce_flag_test(0x60E) != 0) {
             arg0->step = arg0->step + 1;
         }
         break;
     case 5:
-        if (func_8001DA58(0x61B) != 0) {
+        if (Sce_flag_test(0x61B) != 0) {
             sub->f09 = 0;
             ((StgHalfA *)sub)->fA = 0;
             arg0->step = arg0->step + 1;
@@ -2979,7 +2979,7 @@ void func_80105AA8(StgHdlRec *h) {
 
     switch (arg0->step) {
     case 0: /* identical to case 1: the original has two separate arms (matching form) */
-        if (func_8001DA58(0x609) != 0) {
+        if (Sce_flag_test(0x609) != 0) {
             func_8001DCD0(0x609);
             sub->f09 = 1;
             ((StgHalfA *)sub)->fA = 0;
@@ -2987,7 +2987,7 @@ void func_80105AA8(StgHdlRec *h) {
         }
         break;
     case 1:
-        if (func_8001DA58(0x609) != 0) {
+        if (Sce_flag_test(0x609) != 0) {
             func_8001DCD0(0x609);
             sub->f09 = 1;
             ((StgHalfA *)sub)->fA = 0;
@@ -2995,7 +2995,7 @@ void func_80105AA8(StgHdlRec *h) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x609) != 0) {
+        if (Sce_flag_test(0x609) != 0) {
             func_8001DCD0(0x609);
             arg0->timer = 0x1E;
             arg0->step = arg0->step + 1;
@@ -3011,7 +3011,7 @@ void func_80105AA8(StgHdlRec *h) {
         }
         /* fallthrough */
     case 4:
-        if (func_8001DA58(0x61C) != 0) {
+        if (Sce_flag_test(0x61C) != 0) {
             func_80105E2C(3);
             func_80106074(3);
             func_8001DA8C(0x61E);

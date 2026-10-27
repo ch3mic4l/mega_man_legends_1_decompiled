@@ -1055,7 +1055,7 @@ void func_80105C34(void) {}
 
 void func_80105C3C(StgRec *arg0) {
     func_8001E6C0(0, 0, 0);
-    if (func_8001DA58(0x629U) != 0) {
+    if (Sce_flag_test(0x629U) != 0) {
         D_800BC7F0 = PS1_A(&D_8012411C);
         ((StgHdlRec *)arg0)->fA4 = PS1_A(&D_80124374);
         func_8001E390(0x2E1);

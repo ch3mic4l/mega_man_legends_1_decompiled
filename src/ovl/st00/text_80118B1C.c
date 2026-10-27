@@ -465,10 +465,10 @@ PS1_LAYOUT(StgSpawnHdr, 12);
 void func_80111CD0(StgRec *arg0);
 void func_8011216C(ObjHdr *arg0);
 s32 func_8003AC24(s32);
-s32 func_80048C60(s16 *);
+s32 Map_cell_tile(s16 *);
 /* The initial state handler of a stage-object record: byte 0 |= 6, the entry lookup of the record in the stage's entry table (func_8002F9C4 with the key
  * at +3), the rotation matrix of the record turned about Y by (signed byte +0xC) * 0x400 (words 0x18..0x28 start as the identity), the map tile of
- * the record's point (func_80048C60) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
+ * the record's point (Map_cell_tile) into the word +0x44, byte +8 counted up, the IDX entry of that tile: its node word into +0x2C, and +0x30 = the
  * HED node func_8003AC24 gives for the first word of the node (read through its low 24 bits, KUSEG) with bit 0x1000 cleared. */
 void func_801124B0(StgRec *arg0);
 extern u32 D_800BE6D8[];

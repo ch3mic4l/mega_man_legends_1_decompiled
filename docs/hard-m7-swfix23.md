@@ -47,7 +47,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   find (job `mtp1px39`, 155k iterations).
 
 Improved, still FUNCTIONAL:
-- `func_8005382C` (`game_800485E4.c`), 31 -> 11 lines. Slot 4 is now written as `D_800BB6B8[4]`'s fields, `(u8)entry` is stored at +0xC2,
+- `func_8005382C` (`game_800485E4.c`), 31 -> 11 lines. Slot 4 is now written as `Moji_work[4]`'s fields, `(u8)entry` is stored at +0xC2,
   and the entry address is `text +` first. Left: one register swap (slot against the hoisted 0x40000, s3 / s2). The 20-min farm permuter
   run (job `mt4g0s6h`, 188k iterations) reached permuter score 30, but only through two devices: a `do { } while (0)` and an if/else whose
   two arms are the same stores. That is not a source form. Narrower scopes (slot 4's record through a block-local pointer, the entry byte in

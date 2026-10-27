@@ -353,6 +353,10 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80012298` | `Pads_update` | func | behaviour: `Pad_update` on both pad records; `Logo_pads_update` is the same code |
 | `0x800122D0` | `Pad_double_tap_update` | func | behaviour: runs `Pad_double_tap_button` for the masks 0x10, 0x40, 0x80, 0x20, 0x400, 0x800 as slots 0..5 |
 | `0x80012350` | `Pad_double_tap_button` | func | behaviour: first press starts a frame count, a second press within 6 frames sets the button's bit in `held` for a frame (state 0 / 1 / 2) |
+| `0x8001DA58` | `Sce_flag_test` | func | name: TCRF's published source excerpts (the name the project already used in `CLAUDE.md`); behaviour: returns whether scene flag `n` is set (bit `0x80 >> (n & 7)` of `Sce_flag[n >> 3]`); renamed with every consumer by `tools/rename.py` (m7-names3) |
+| `0x80053A30` | `Moji_work_stop_all` | func | name: Capcom-style `Subsys_verb_noun` on the `Moji_work` table (key-facts, 0x800BB6B8), the all-windows twin of the one-window `func_80053AA4`; behaviour: for each of the five message windows clears the flags and sets halfword +0xC2 to 0xFF, stops the CD side with `Cd_enqueue_2(0, 1, 0)` if any window had flag 0x40000, then clears `D_80098A58`; renamed with every consumer by `tools/rename.py` (m7-names3) |
+| `0x80048C60` | `Map_cell_tile` | func | name: Capcom-style `Subsys_verb_noun`, beside the project's `Map_cell_index` (the cell number of the same point); behaviour: returns the halfword tile of the map cell of the point (x at +0, z at +4) from the table whose address is stored at scratchpad 0x48, indexed by x + z * width, 0 outside the map; renamed with every consumer by `tools/rename.py` (m7-names3) |
+| `0x800BB6B8` | `Moji_work` | data | name: the project's own key-facts name (`docs/key-facts.md`, `CLAUDE.md`), matching `Moji_work_reset`/`Moji_work_stop_all`; the array of five 0xC4-byte `MojiSlot` message-window records (`include/mojislot.h`); the aliases `D_800BB6BE`/`D_800BB700` named in the brief do not occur anywhere in src, include, config or docs (the slot fields are reached as `Moji_work[n].field`), so there was nothing to fold in; renamed with every consumer by `tools/rename.py` (m7-names3) |
 | `0x800BE378` | `Sce_flag` | data | behaviour: the 0x100-byte scene flag area (the 64 words `func_8001D8C0` clears; the bit n is `0x80 >> (n & 7)` of byte `n >> 3`, tested by `func_8001DA58`, set by `func_8001DA8C`); CLAUDE.md lists the name as a key fact |
 
 ### The memory-card layer and the save image (m7-names2, 2026-10-13)
@@ -1371,6 +1375,7 @@ Locals and parameters (no type or order change; `make check` byte-identical): `C
 | `st09 0x801196C0`, `st13 0x80108B70`, `st14 0x80104B38`, `st1d 0x801113A4` | `func_...` (kept), proposed `Stg_spawn_pass` | func | proposed, behaviour: the stage spawn pass (`include/ovl/stgspawnpass.h`; the same asm in st13, st14 and st1d; st09's differs in the objects it makes: class 0x21, `f03` the object index k, `f0C` the whole kind byte of the row, the offset table read at `4 * f03 + 8 * (s8)f0C`, and its running count is in `fp`): the stage table (`D_8011E55C` etc.) entry for (`Game_stage`, entry byte) names a list of 16-byte spawn rows; for each scratchpad tile-window cell (`TILEWIN_*`) with a tile index > 0 and each row whose key matches the tile node, two objects (class 0x2F; st1d: 0x34; st09: 0x21) are made at the tile position plus the row's offsets and the turn's offset pair; `D_800C1B8E` is bumped once per row. FUNCTIONAL, one C body in three units and st09's own C (`src/pc/functest/stg_spawn_pass.c`, m7-sweep72, st09 corrected in m7-sweep73); the family copies st0e `func_8010D448`, st1a `func_80125E80` are coder3's |
 | `st10 0x801006FC` | `func_801006FC` (kept) | func | the screen dispatch of the title-style family (`st03 0x8010089C`): scene flag 0x1FF clear runs `D_8010FA44[stage]` on the title controller `D_800989F8`; set runs `D_8010FA04[sub-stage][stage]`. MATCHING (m7-sweep70) |
 | `st1a 0x8012BB54` | `func_8012BB54` (kept) | func | a state step that waits on scene flag 0x35: with the flag clear `func_8012C1C0` (given a copy of the 4 rodata bytes `D_801006E4`) decides; a nonzero answer sets scene flag 0x604; then bit 1 of the halfword `D_800C1C8A` is set and the state byte +8 becomes 1 (flag set: straight to that). MATCHING (m7-sweep70) |
+| `st1a 0x8012AD08` | `func_8012AD08` (kept) | func | the per-frame step of a particle emitter: the tick counter (+0x0B) counts to 8, then one particle (class 1, kind 0x21) is made at the emitter's position with random 0..15 offsets on x and z, a heading mirrored about 0x40 plus a random 0..14, a random byte at +0x22 and the emitter as owner (+0x2C); the particle step `func_8012ABE0` runs once per pending step (+0x26), which is cleared, and the counter restarts at a random 0..3. FUNCTIONAL (m7-farmhits20 r2: the permuter's `heading` form kept the f14 store after the position stores, and with it moved up the match is lost; the old wrapper is back); locals `fx`, `i`, `jitter`, `base`, `zjitter`, parameter `emitter` |
 | `st1a 0x8012C1C0` | `func_8012C1C0`, proposed `Stg_player_in_box` | func | proposed, behaviour: whether the player's cell (`D_800B51C4` x, `D_800B51C8` z, each halfword >> 9) lies in the box of a 4-byte blob: the cell minus the signed low corner (`b[0]` x, `b[1]` z), as 16 bits, is below the extent (`b[2]`, `b[3]`); z only when x passes; 1 or 0; `arg0` unused. FUNCTIONAL (`src/pc/functest/st1a_func_8012C1C0.c`, m7-sweep72): 15 differing lines on register choices |
 
 ### The T9zz4 conversions (m7-card-t9zz4 r1, 2026-10-23)
@@ -1868,6 +1873,7 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 | `st19 0x80107DD4` | same | func | kept: the per-frame update of a stage record while it is within 0x1F40 of the player (snapshot pos/fix/rot, state handler from D_80117ECC[f09], animation restart on a new fAC, effect, status word at +0x360); param `actor`, local `tail` (the +0x348 group, local type StgTail107DD4); the record's role was not seen on screen, so no function name |
 | `st0b 0x8010BBA0` | same | func | kept: the five-state dash step of the stage record func_8010B914 handles (speed ramp to a limit, fixed-speed turn, slow-down; spawns two kind-1 effects while flag 0x1000 is set); params `obj`, `grp` (new StgDash view of the sub-record at +0x308: flags 0x14, distance 0x1C, limit 0x1E, mode 0x20, turn counter 0x22); the caller now passes grp (it relied on a leftover $a1); what the dash looks like in play was not seen, so no function name |
 
+
 ### m7-farmhits17 (2026-10-26): names kept
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
@@ -1878,3 +1884,31 @@ The overlay functions converted by m7-sweep95 (st13 `func_80106248`: a vertical 
 | `st05 0x80126160` | same | func | kept: per-frame step of a stage object that bursts (two pattern copies, a marker, a third copy at its linked record) when its energy f44 runs out or func_8004B414 reports a hit; what it is was not seen. Parameter `obj`, locals `spawn`, `mark`, `fx` |
 
 Seven functions of `src/main/game_80031618.c` were made MATCHING by m7-g0unit1 (the unit compiled at `-G0`, D1 amendment 2026-10-26) and got their comments and readable parameters and locals ("The naming pass" above): `func_80031824`, `func_8003187C`, `func_800318D8`, `func_80031930`, `func_800319F4`, `func_80031A4C` (parameter `rec`, the record handed back to its pool; `bits` in the last two) and `func_800317AC` (parameter `no`, the slot number; `rec`). **None is renamed**: all seven are slot operations of the actor pools (a pending-bit word plus an in-use word per pool, `Actor_pools_each` and `Pool_free_below_entry_area` walk the same pools), but what each pool holds (companions, effects, debris, ...) is not shown by these functions, and the 20-odd callers in the overlays would only get a guessed name. MATCH kept, `make check` identical.
+
+### The farmhits22 conversion (m7-farmhits22 r1, 2026-10-27): name kept
+`support 0x801DB800` became C (MATCHING) and got its comment (the naming pass, "The naming pass" above). **It is not renamed**: the effect of its step-0 calls (`func_80017C30(0x17)`, `func_8001D854(0x10)`) and of `func_80016D64` / `func_80019C20` is not read, so a `Subsys_verb_noun` would be a guess. Its step byte `D_801DC20B` and the table `D_801DC138` keep their names (shared with the other Roll-menu steps).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `support 0x801DB800` | same | func | kept: the hand-over from the SUPPORT screen to the picked stage (writes the stage request bytes, runs the stage's first steps, sets the screen result to -1); the helpers it calls are unread |
+
+Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size bytes at +0x96/+0x97) and got their comments and readable locals: `shl_05 0x800D8D60` (locals `x`, `y`, `z`, `fx`), `shl_05 0x800D8FEC` and `shl_06 0x800D8E44` (parameters kept). **None is renamed**: what the thrown object is (the stage overlays' shared record family) is not shown by these functions.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_05 0x800D8D60` | same | func | kept: end of the record's flight, display set up from the fixed-point position, an effect record handed to func_800D9450, the record released |
+| `shl_05 0x800D8FEC` | same | func | kept: sets the record up for its next placement (display words, position refresh, size bytes, bit 1 of the flags) |
+| `shl_06 0x800D8E44` | same | func | kept: throws the record off at a random heading/speed from the player's value, sets display and size bytes, goes on to func_800D8CB8/func_800D8D28 |
+
+`shl_0d 0x800D8988` stays FUNCTIONAL (its MATCHING promotion `dce787774` was reverted in r2: the typed byte-pair sub-record reaches one distinct field, so the D7 ruling is not met). It got its comment and the locals `level`, `new_level`; the byte identity at `423a9d9c3` remains the only equivalence proof (no functest).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `shl_0d 0x800D8988` | same | func | kept (FUNCTIONAL): per-frame step of a lit effect (level ramp, end by func_800D8A6C or the player's timer, sound 0x137); the helpers it calls are unread |
+
+### m7-nearmiss1 (2026-10-26)
+`func_80030058` became MATCHING (halfword offset parameters, the swfix20 lead). Named from its behaviour: it builds the identity, turns it about Y by the heading (`RotMatrixY`), applies it to the offset (`side`, `up`, `-forward`, each shifted from a halfword to 16.4) and stores the four-word vector; its callers (`func_8002FEA4`, the player and actor movement steps) name the arguments forward, up and side.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |

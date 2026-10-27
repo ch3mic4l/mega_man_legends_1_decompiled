@@ -23,7 +23,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8010E820(StgRec *);
 s16 func_8010A49C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -36,7 +36,7 @@ extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
 void func_801004BC(void);
-s32 func_8001DA58(u32);
+s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
@@ -2745,7 +2745,7 @@ void func_80109F1C(StgRec *arg0) {
 
 void func_80109FD4(StgRec *arg0) {
     if (D_800C1B10 == 3) {
-        func_80053A30();
+        Moji_work_stop_all();
         func_80053A08(0, 0xDC);
         arg0->sub.cnt--;
     }
@@ -2882,18 +2882,18 @@ s16 func_8010A49C(StgRec *arg0, s32 arg1) {
 
 
 /* Whether the record lies within `range` of the player on both ground axes: the player's position (D_800B51C4, D_800B51C8) against the record's moved
- * by the vector func_80030058 makes from (dist << 4, 0) and the record's angle, each distance plus `range` as an unsigned halfword below twice range's
+ * by the vector Offset_rotate_y makes from (dist << 4, 0) and the record's angle, each distance plus `range` as an unsigned halfword below twice range's
  * low halfword. Returns 1 or 0. The callers in this file pass (0x40, 0x64) mostly, also (0, the record's f368) and (0xFA, 0xC8).
  * The two tests are nested ifs returning 1, then 0: the `&&` gives the result in a2 and a move into v0 (21 differing lines, docs/hard-m7-swfix13.md). */
 u8 func_8010A4EC(StgRec *rec, s32 dist, s32 range) {
-    s32 off[4]; /* a VECTOR: func_80030058 writes all four words */
+    s32 off[4]; /* a VECTOR: Offset_rotate_y writes all four words */
     s32 ox;
     s32 oz;
     s32 dx;
     s32 dz;
     s32 lim;
 
-    func_80030058(off, rec->f56, (s16)(dist * 0x10), 0, 0);
+    Offset_rotate_y(off, rec->f56, (s16)(dist * 0x10), 0, 0);
     ox = ((s16 *)off)[1];
     oz = ((s16 *)off)[5];
     dx = range + ((u16)rec->pos.x + ox - (u16)D_800B51C4[0]);
