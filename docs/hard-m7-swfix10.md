@@ -27,7 +27,7 @@ The ones that stay `INCLUDE_ASM`:
 - **`func_8001EB98`** (`game_8001DDE4.c`, 116 B: spawns a record like `func_8001EAE8`, clears bit 0x20 of the actor's byte +6, puts the table word `D_800C4C6C[rec[0]]` back): best **3 differing lines, score 20**: the second read of
   `rec[0]` goes to `v0` (the actor pointer is dead by then), the original uses `v1`. `act[6] &= 0xDF`, `act[6] = act[6] & 0xDF`, a loaded byte in a temporary, `func_8001EAE8(rec)[6]` without a variable, `*rec` for the index,
   a `s32 *` view of the table and a pointer to the slot all give the same code. Two permuter runs (6 min at `-j 8`, 10 min at `-j 4`, about 40,000 iterations): nothing below 20.
-- **`func_8006888C`** (`game_envelope.c`, 48 B): `if (rec->word10 == 0xA) func_80101D94();`, a call of the **st18 overlay function** at its fixed address from main. Main's C has no way to call an overlay function by address
+- **`func_8006888C`** (`game_envelope.c`, 48 B): `if (rec->word10 == 0xA) func_80101D94();`, a call of the **st18 overlay function** at its fixed address from main. Main's C has no way to call an overlay function by address (Done in m7-farmhits10: MATCHING behind `PC_HOOK(st18_pool_slot_make)`.)
   (`PC_HOOK`s in `src/pc/runtime/hooks.c` exist for the SUPPORT entries only); not attempted, not this lane's (`src/pc/`).
 - **`func_8001F580`** (`game_8001F23C.c`, 100 B): the asm passes its first argument (a halfword id) on to `Pool_free_below_entry_area`, which ignores it (`void Pool_free_below_entry_area(u8 *unused)`); matching it needs `(u8 *)id`, an
   integer-to-pointer cast the 64-bit PC build rejects. Not attempted.

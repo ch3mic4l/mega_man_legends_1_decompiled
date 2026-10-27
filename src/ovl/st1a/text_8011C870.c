@@ -17,6 +17,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "stgqueue.h"
+#include "movecheck.h"
 #include "ovl/st1a_decls.h"
 
 void func_8011C870(StgRec *arg0) {
@@ -1920,7 +1921,7 @@ void func_80121028(StgRec *arg0) {
     for (i = 15; i >= 0; i--) {
         *(u32 *)((u8 *)arg0 + 0xCC + 4 * i) = 0; /* PS1-layout */
     }
-    *(u32 *)&arg0->f78 = PS1_A(&D_801330D0);
+    *(u32 *)&arg0->f78 = PS1_A(D_801330D0);
     func_80121418(arg0);
 }
 
@@ -1951,7 +1952,42 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121164);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121710);
+/* Sweeps the record along its velocity (f44, f46, f48, 8 fractional bits per axis) in f0F one-step segments from its position (f1C, f20, f24, 16.16),
+ * asking func_80049C54 whether the segment is blocked; on the first blocked one it spawns an effect record (kind 1) at the segment's start and returns the
+ * number of steps that are free plus one, else 0. The caller (func_801210B8) clamps the speed byte f0F to that count. */
+s32 func_80121710(StgRec *arg0) {
+    s32 step[3];
+    s16 end[4]; /* func_80049C54 copies 8 bytes from each position: a fourth halfword keeps the copy inside the object */
+    u16 start[4];
+    StgFx *fx; /* the effect spawned where the sweep is blocked */
+    u8 i; /* narrow counter: the asm masks it (andi 0xFF) at the compare and at each use, a wider i changes 34+ lines */
+
+    step[0] = (s32)((u32)(s32)arg0->f44 << 8);
+    step[1] = (s32)((u32)(s32)arg0->f46 << 8);
+    step[2] = (s32)((u32)(s32)arg0->f48 << 8);
+    for (i = 0; i < (s8)arg0->f0F; i++) {
+        /* the position words are reloaded for the end and the start of the segment, as in the asm */
+        end[0] = (s32)((u32)arg0->f1C + (u32)step[0] * (u8)(i + 1)) >> 16; /* the X sum wraps like the PS1's addu: summed in u32 */
+        end[1] = (s32)(arg0->f20 + step[1] * (u8)(i + 1)) >> 16;
+        end[2] = (s32)(arg0->f24 + step[2] * (u8)(i + 1)) >> 16; /* f24 is read again for the start below, as in the asm */
+        start[0] = (s32)((u32)arg0->f1C + (u32)step[0] * i) >> 16;
+        start[1] = (s32)(arg0->f20 + step[1] * i) >> 16;
+        start[2] = (s32)(arg0->f24 + step[2] * i) >> 16;
+        if (func_80049C54((u8 *)end, (u8 *)start, D_801330D0, 0xFFFF) != 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x1E;
+                fx->f3 = 1;
+                fx->f1C = start[0];
+                fx->f1E = start[1];
+                fx->f20 = start[2];
+            }
+            return i + 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_801218D0(StgRec *arg0) {
     s8 n = arg0->f0F;

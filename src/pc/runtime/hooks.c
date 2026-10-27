@@ -71,6 +71,13 @@ void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w) 
     return PS1_FN(Marker_make_fn, ST19_MARKER_MAKE_FN)((u16 *)pos, (u8)a, (u8)b, (s16)n, (u32)w, 0);
 }
 
+/* func_80101D94 of the stage-18 overlay, through the R4 lookup. */
+typedef void St18_pool_slot_make_fn(void);
+
+void pc_hook_st18_pool_slot_make(void) {
+    PS1_FN(St18_pool_slot_make_fn, ST18_POOL_SLOT_MAKE_FN)();
+}
+
 /* func_80051B68 of main (game_800485E4.c), weak like func_8001A008 above: libpcrt.a is linked by programs without the game. Same signature as the definition. */
 extern void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val) __attribute__((weak));
 

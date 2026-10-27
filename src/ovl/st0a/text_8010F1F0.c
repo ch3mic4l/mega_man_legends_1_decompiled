@@ -1041,7 +1041,56 @@ void func_8011105C(ObjHdr *h) {
     func_8002CA10(&tmp, 0x20, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111118);
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
+
+extern u8 D_801164E0[];
+
+/* Init of a stage record: state 0, the four words at 0xCC filled by func_8002F9C4 (index in f03), the 0xAC/0xB4 block
+ * seeded from pos, a rotation and a 0x200-scaled matrix, a velocity from the facing f56, two random timers, sound 0xF9. */
+void func_80111118(StgRec *rec) {
+    VECTOR vec;
+    u8 i;
+    u8 *blk;
+
+    blk = (u8 *)rec + 0x88; /* PS1-layout: the base the target keeps in s1 for the 0x88 word, the matrix and the copy */
+    rec->f00 |= 6;
+    rec->fC4 = 0;
+    *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    rec->f78 = PS1_A(D_801164E0);
+    i = 0;
+    do {
+        rec->f03 = i;
+        func_8002F9C4((u8 *)rec, &i);
+        *(s32 *)((u8 *)rec + i * 4 + 0xCC) = *(s32 *)blk; /* PS1-layout: the word at 0xCC + 4 * i */
+        i++;
+    } while (i < 4);
+    rec->pos.w = 0;
+    rec->f1C = (u32)(s32)rec->pos.x << 16;
+    rec->f20 = (u32)(s32)rec->pos.y << 16;
+    rec->f24 = (u32)(s32)rec->pos.z << 16;
+    *(Bytes8 *)(blk + 0x24) = *(Bytes8 *)&rec->pos; /* PS1-layout */
+    *(s32 *)(blk + 0x2C) = 0x808080; /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, (MATRIX *)(blk + 4) /* PS1-layout */);
+    vec.vz = 0x200;
+    vec.vy = 0x200;
+    vec.vx = 0x200;
+    ScaleMatrix((MATRIX *)((u8 *)rec + 0x8C), &vec); /* PS1-layout */
+    rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 2;
+    rec->f46 = 0;
+    rec->f48 = (u32)(-rcos(rec->f56) * 5) >> 2;
+    rec->f4C = 0;
+    rec->f4E = -0x180;
+    rec->f50 = 0;
+    rec->state = 0;
+    rec->f08++;
+    rec->f0B = (rand() & 7) + 0x14;
+    rec->f0C = (rand() & 0x1F) + 0xA;
+    rec->f7C = 0;
+    func_80111864(rec);
+    func_8001A050(0xF9, &rec->pos);
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1210,10 +1259,6 @@ void func_80111788(StgMove *arg0) {
 void func_80111864(StgRec *arg0) {
     func_800341BC((u8 *)arg0 + 0x14, 0x20, 0, 0x8000, arg0->f01, (u8 *)arg0 + 0xC4, 0x04000005, 0, 0);
 }
-
-typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
 
 void func_801118B4(StgRec *arg0) {
     StgFx *temp_v0;

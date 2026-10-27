@@ -681,7 +681,7 @@ void func_8010BDC0(StgRec *arg0) {
     arg0->f08 += 1;
 }
 
-extern s8 D_800C4C53;
+extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 
 #ifdef NON_MATCHING
