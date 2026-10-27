@@ -961,10 +961,11 @@ void func_80102568(StgRec *obj) {
     obj->f15E = 0x190C;
 }
 
-/* Step: in state 0 sets the state to 1, f44 = 0xC0, f66 = 0x18 and fAC = 9; states 0 and 1 then turn f56 toward the player's position with
- * func_80031BEC, move the record by f44 (func_8002FEA4), read the hit mask (func_8004B414) and the ground height (func_80048E6C) into pos.y and
- * f20. A hit (mask & 0xF00), or a pos.y more than 0x10 away from the saved pos2.y, restores pos and fix from pos2 and fix2 and adds 0x800 to
- * f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and f0B. */
+/* Step: in state 0 sets the state to 1, f44 = 0xC0, f66 = 0x18 and fAC = 9; states 0 and 1 then set f56 to (f56 + func_80031BEC(player pos,
+ * own pos, f56, 0x18)) & 0xFFF, move the record by f44 (func_8002FEA4), read the hit mask (func_8004B414) and set pos.y and f20 from the
+ * ground height (func_80048E6C). A hit (mask & 0xF00), or a pos.y more than 0x10 away from the saved pos2.y, restores pos and fix from pos2
+ * and fix2 and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and
+ * f0B. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801028DC(StgRec *rec) {

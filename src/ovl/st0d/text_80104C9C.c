@@ -1775,10 +1775,10 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (func_80031418; NULL if none) and, for kind 0, 1 or 3, stores kind in rec[3] and fills the table at +0x88 as Stg_rowtab_create
- * does: byte +0x88 is 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or
- * 0x2E404040; +0x89 is 0x3F, +0x8A is actor->f01, and the rows and entries are written with first words counting up from entry_val. Any other
- * kind releases the record (func_80031824) and returns NULL. Returns the record. */
+/* Allocates a record (func_80031418; NULL if none), stores kind in rec[3] and, for kind 0, 1 or 3, fills the table at +0x88: byte +0x88 is
+ * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
+ * 0x3F and +0x8A is actor->f01. Each row has 8 entries whose first word is entry_val, plus 8 for each further row. Any other kind releases
+ * the record (func_80031824) and returns NULL. Returns the record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_801085AC(StgRec *actor, s8 kind, s32 entry_val) {

@@ -1170,10 +1170,11 @@ void func_80102658(StgRec *arg0) {
     arg0->f15E = 0x190C;
 }
 
-/* Chase step: on the first call sets state 1, speed f44 = 0xC0, turn limit f66 = 0x18 and animation 9. Each call turns f56 toward the player with
- * func_80031BEC, moves by f44 (func_8002FEA4), reads the hit mask (func_8004B414) and the ground height (func_80048E6C) for pos.y. A hit (mask
- * & 0xF00), or a height change of more than 0x10 from the saved position, restores pos and fix from the saved copies and turns the heading by 0x800.
- * When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and f0B. */
+/* Steering step: on the first call sets state 1, f44 = 0xC0, f66 = 0x18 and fAC = 9. Each call adds func_80031BEC(player pos, own pos, f56,
+ * 0x18) to f56, moves by f44 (func_8002FEA4), reads the hit mask (func_8004B414) and sets pos.y and f20 from the ground height
+ * (func_80048E6C). A hit (mask & 0xF00), or a difference of more than 0x10 between pos.y and the saved pos2.y, restores pos and fix from
+ * the saved copies and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and zeroes the
+ * halfword over state and f0B. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801029CC(StgRec *rec) {

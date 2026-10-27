@@ -1187,8 +1187,8 @@ void func_8010B6A8(u8 *rec) {
 
 void func_8010B6C8(StgRec *arg0) {}
 
-/* Picks the scene flag from f05 (0 gives 0x605, 1 gives 0x606, 2 gives 0x604): if it was clear, plays sound 0x11E at f38; then
- * sets it. Sets f2C to 0x10, f09 to 2 and f0B to 0x80. */
+/* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
+ * 0x10, f09 to 2 and f0B to 0x80. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B6D0(StgRec *rec) {
@@ -1301,12 +1301,13 @@ void Stg_obj_init_child(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
 #endif
 
-/* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag 0x605
- * (0x608 in stage 0xE) is set, calls func_80053A30 and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1 (while the
- * signed D_80098A58 is >= 0), when scene flag 0x608 (0x60B in stage 0xE) is set and the low byte of D_80098A58 is 0: plays sound 0x17A once (f0B),
- * counts f2C down by 0x40 and returns while it is non-zero, then sets f08 = 2, clears bit 6 of Player_work fBD, sets scene flag 0x1E (stage 0xE)
- * or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8) and returns. In every other state-1 case it clears bit 6 of
- * fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage 0x14). */
+/* State step of a record: calls func_800341BC with the position f38 lowered by 0x96 and the address of +0x30. In state 0, when scene flag
+ * 0x605 (0x608 in stage 0xE) is set, calls func_80053A30 and func_80053A08(0, 9), sets state = 1 and sets bit 6 of D_800B526D. In state 1
+ * (while the signed D_80098A58 is >= 0), when scene flag 0x608 (0x60B in stage 0xE) is set and the low byte of D_80098A58 is 0: plays sound
+ * 0x17A once (f0B), then, while f2C is non-zero, subtracts 0x40 from it and returns; once it is zero sets f08 = 2, clears bit 6 of
+ * Player_work fBD, sets scene flag 0x1E (stage 0xE) or 0x27, sets f08 = 2 on the object whose address is at +0x48, calls func_80017C30(8)
+ * and returns. In every other state-1 case it clears bit 6 of fBD, sets state = 0 and clears scene flag 0x608 (stage 0xE) or 0x605 (stage
+ * 0x14). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B9D0(StgRec *rec) {
@@ -1706,9 +1707,8 @@ call_last:
     }
 }
 
-/* Spawns the objects of a stage's row list: walks the rows at address `table` for the stage record `rec` (whose words +0x2C, +0x30 and +0x34
- * are the scene flag numbers the rows are gated by) and makes the pool object each row describes. The walk itself is Stg_row_spawn_walk
- * (include/ovl/stgrowspawn.h). */
+/* Calls Stg_row_spawn_walk(rec, table) (include/ovl/stgrowspawn.h): it walks the row list at address `table` and makes an object for each row of
+ * kind 0x20, 0x60 or 0xE0; some rows are skipped on the scene flags numbered by f2C, f30 and f34 of `rec`. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st13_func_80108090.c, which runs this copy and its two siblings: st0e func_8010C968, st13 func_80108090, st14
  * func_80104058; identical asm under masking of the relocations, 700 bytes). The honest form measures 708 bytes against 700 (docs/hard-m7-families4.md; the register split of the skip flag and the

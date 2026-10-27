@@ -1040,7 +1040,7 @@ void func_80103674(StgRec *r) {
 }
 
 /* Turns f56 toward the vector at D_800B51C4 (func_80031BEC) and moves by f44 (func_8002FEA4). When f03 is 2 and f09 is 0 and the state is 6
- * (the word at +0x08 masked with 0xFFFFFF00 is 0x60000) it does so only while the counter padCB[0] is below 0xB4, incrementing it; after that
+ * (the word at +0x08 masked with 0xFFFF00 is 0x60000) it does so only while the counter padCB[0] is below 0xB4, incrementing it; after that
  * it clears the counter and the state, sets f09 to 1 and clears bit 7 of fCA. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -3031,9 +3031,9 @@ void func_80108084(StgRec *rec) {
 void func_801080A4(StgRec *arg0) {}
 
 /* Step: while f54 is not 0xC00, subtracts 0xA from f4C and adds f4C to f54 (masked with 0xFFF). Once f54 is below 0xC00 it sets f54 and f09
- * to 0, f03 to 8 (func_8002F9C4), clears the byte at 0xFB and calls func_8001A050(0x107, &pos). It then calls
- * func_8003AC9C(func_80048D08(1, p), flags) with p = (-0xB00, -0x181, -0xD00) and flags 0x30802 when f56 is 0, otherwise
- * p = (-0x1B00, -0x181, -0x1100) and flags 0x30702. */
+ * to 0, sets f03 to 8 and calls func_8002F9C4, clears the byte at +0xFB and calls func_8001A050(0x107, &pos). It then calls
+ * func_8003AC9C(func_80048D08(1, p), flags) with p = (-0xB00, -0x181, -0xD00) and flags 0x30802 when f56 is 0, otherwise p = (-0x1B00,
+ * -0x181, -0x1100) and flags 0x30702. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
 void func_801080AC(StgRec *rec) {

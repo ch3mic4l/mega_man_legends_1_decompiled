@@ -1730,11 +1730,11 @@ typedef struct {
 } StgSub380;
 PS1_LAYOUT(StgSub380, 0xEC);
 
-/* Initialiser: sets bit 1 of f00 and 0x20 in f06, fills the halfwords f180[0..8] with 0x4210, clears f54, f58 and the words at +0x44, +0x48
- * and +0x64, fills the sub-block at +0x380 and two 0x14-byte entries of it, whose halfwords come from bytes 0xA and 0xB of the descriptor
- * D_8009884C[f02] shifted left 5; f6E, fB0 and fB2 are set to byte 8 of it shifted left 5. By f03: 0 sets f08 = 3 and f09 = 1 and starts
- * animation 0; 1 sets f08 = 1 and f09 = 0 and starts the animation fAC. Takes a record from func_80031418 that gets the actor's position, fix
- * and rotation; with none it calls func_8003187C on the actor. Ends with func_801048FC. */
+/* Initialiser: sets bit 1 of f00 and 0x20 in f06, sets the pad halfword of f180[0..8] to 0x4210, clears f54, f58 and the words at +0x44,
+ * +0x48 and +0x64, fills the sub-block at +0x380 and two 0x14-byte entries of it, whose halfwords come from bytes 0xA and 0xB of the
+ * descriptor D_8009884C[f02] shifted left 5; f6E, fB0 and fB2 are set to byte 8 of it shifted left 5. By f03: 0 sets f08 = 3 and f09 = 1
+ * and starts animation 0; 1 sets f08 = 1 and f09 = 0 and starts the animation fAC. Takes a record from func_80031418 that gets the actor's
+ * position, fix and rotation; with none it calls func_8003187C on the actor. Ends with func_801048FC. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 0768a385f is the equivalence proof (no functest). */
 void func_801045F8(StgRec *actor) {
@@ -1860,13 +1860,14 @@ extern s16 D_800BBCF8[];
 extern u32 D_8011AB08[];
 extern u32 D_8011AB38[];
 
-/* Per-tick update (flags = the halfword at +0x380): copies fAC to fAD and pos, fix and rot to their second copies, fills f180[0..8] with
- * 0x4210 (or sets f15E to it when flag bit 14 is clear) and sets f15E of the record at +0x450 likewise, stores rand() in the halfword at
- * +0x382, calls func_8005D4C0, and sets pos.y (and fix.y = pos.y << 16) from the halfword at +0x45A plus the signed high byte of the
- * D_800BBCF8 entry indexed by the counter at +0x44C, which it then increments modulo 0x40. Calls D_8011AB08[f09] and, when flag bit 10 is
- * set, D_8011AB38[byte +0x434]. When flag bit 0 is set it changes f09 (1 to 3; 3 to f08 = 0 and f03 = 1), clears the state and f0B and
- * clears the bit. Counts the halfwords at +0x38C and +0x38A down to 0. With flag bit 9 set it calls func_80032304 when fAC differs from
- * fAD, else func_80032538; otherwise func_80033A28. Ends with func_8003346C, func_80051B68 and func_80106E4C. */
+/* Per-tick update (flags = the halfword at +0x380): copies fAC to fAD and pos, fix and rot to their second copies; with flag bit 14 set it
+ * sets the pad halfword of f180[0..8] to 0x4210, else it sets f15E to it. Sets f15E of the record addressed by the word at +0x450 to 0x4210
+ * likewise, stores rand() in the halfword at +0x382, calls func_8005D4C0, and sets pos.y (and fix.y = pos.y << 16) from the halfword at
+ * +0x45A plus the signed high byte of the D_800BBCF8 entry indexed by the counter at +0x44C, which it then increments modulo 0x40. Calls
+ * D_8011AB08[f09] and, when flag bit 10 is set, D_8011AB38[byte +0x434]. When flag bit 0 is set it changes f09 (1 to 3; 3 to f08 = 0 and
+ * f03 = 1), clears the state and f0B and clears the bit. Counts the halfwords at +0x38C and +0x38A down to 0. With flag bit 9 set it calls
+ * func_80032304 when fAC differs from fAD, else func_80032538; otherwise func_80033A28. Ends with func_8003346C, func_80051B68 and
+ * func_80106E4C. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 0259597c1 is the equivalence proof (no functest). */
 void func_80105118(StgRec *rec) {
@@ -2507,9 +2508,9 @@ void func_80106C90(StgRec *arg0) {
     func_80115068(1, 0, 8, pos);
 }
 
-/* When the halfword at +0x45C is 0, allocates a record (func_80031618), copies pos/fix into the work area at
- * +0x3C8/+0x3D0, moves that 0x1000 along heading f56 (func_8002FFC4) and fills the new record (kind 5, f2 = 0x10, f3 = 1,
- * f0C = 1 or 2 by the halfword at +0x45A, f38 = pos with y = -1). Always advances the +0x45C counter modulo 0x10. */
+/* When the halfword at +0x45C is 0, allocates a record (func_80031618) and, if that succeeds, copies pos/fix into the work area at
+ * +0x3C8/+0x3D0, moves that 0x1000 along heading f56 (func_8002FFC4) and fills the new record (kind 5, f2 = 0x10, f3 = 1, f0C = 1 unless
+ * the halfword at +0x45A is -1, then 2, f38 = pos with y = -1). Always advances the +0x45C counter modulo 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106E4C(StgRec *rec) {
@@ -3919,8 +3920,9 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (func_80031418) for arg1 in {0, 1, 3} and sets up its row table at +0x88 from arg1 and arg2; any other arg1 releases
- * the record (func_80031824) and returns NULL. Returns the record. */
+/* Allocates a record with func_80031418 (NULL if that fails). For kind 0, 1 or 3 it sets up a row table at +0x88: constants by kind, the
+ * actor's f01, and 8 entries per row whose first word is entry_val, plus 8 for each further row; any other kind releases the record with
+ * func_80031824 and returns NULL. Returns the record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80109DF4(StgRec *actor, s8 kind, s32 entry_val) {

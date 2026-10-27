@@ -629,7 +629,7 @@ void func_8010AC10(s32 spark_ref, s32 color) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010AC10);
 #endif
 
-/* The same as func_8010AC10, but only while the spark's phase is below 2, and word 5 has 0x2E in its top byte where func_8010AC10 has 0x4E. */
+/* The same as func_8010AC10, but only while the spark's phase is below 2, and word 5 has 0x2E0000 ORed in where func_8010AC10 has 0x4E0000. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010ACE0(s32 spark_ref, s32 color) {
