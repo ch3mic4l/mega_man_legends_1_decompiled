@@ -290,6 +290,7 @@ void Stg_facing_check(StgRec *obj) {
             }
         } else {
             if (!(D_80098A58 & 0x08000000)) {
+                /* the mask is needed: without `& 0xFF` the function differs (1 differing line) */
                 flags_lo = D_80098A58 & 0xFF;
                 if (flags_lo == 0) {
                     D_800C1B91 = 1;
