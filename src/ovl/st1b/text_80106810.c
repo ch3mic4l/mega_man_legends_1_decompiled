@@ -19,6 +19,11 @@
 void func_80042314(u8 *);
 extern s16 D_80098A72;
 
+/* Switch on state. 0: if func_80042238(player) != 0: player kind = 3, player f09 = 0, the word at player+0x0C = 0, state++.
+ 1: if D_80098A72 == 0: player f448 = 0x30; builds a point from f180[0] (vx, vy - 0x20, vz); calls Camera_move_start_scene_hold(point, 0x100, func_80031198(player pos, rec pos) + 0x800, D_800A396C); player f00 &= 0xFD; state++.
+ 2: t1 = func_80031BEC(rec pos, player pos, f56, f64); t0 = func_80031BEC(player pos, rec pos, player rot.y, f64); f56 = (f56 + t1) & 0xFFF; the halfword at player+0x442 = (itself + t0) & 0xFFF; if (s16)t1 + (s16)t0 == 0 and func_8003A13C() == 0: func_80053A08(0, 0x35), func_800322A8(rec, 8, 0), f09 = 0, state++.
+ 3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), state++.
+ 4: if func_8003A13C() == 0: func_80042314(player), player f00 |= 2; f0B, state, f09, f08, f0C, f0F, f0E, f0D = 0; f04 = 1. */
 void func_80106810(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -101,6 +106,7 @@ void func_80106A54(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
+/* If state == 0: func_800322A8(rec, 0x14, 0), state++. */
 void func_80106AB0(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x14, 0);
@@ -108,6 +114,7 @@ void func_80106AB0(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 0x15, 0), state++. */
 void func_80106AFC(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x15, 0);
@@ -115,6 +122,7 @@ void func_80106AFC(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 0x16, 0), state++. */
 void func_80106B48(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x16, 0);
@@ -122,6 +130,7 @@ void func_80106B48(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 0x17, 0), state++. */
 void func_80106B94(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x17, 0);
@@ -129,6 +138,7 @@ void func_80106B94(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 0x1A, 0), state++. */
 void func_80106BE0(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x1a, 0);
@@ -136,6 +146,9 @@ void func_80106BE0(StgRec *arg0) {
     }
 }
 
+/* Switch on state. 0: func_800322A8(rec, 0x18, 0), state++.
+ 1: reads the byte at the address in f98; if it is >= 0x31: func_8002FEA4(rec, -0x40, 0, 0); if it == 0x45: func_800322A8(rec, 0x19, 0), state++.
+ 2: func_8002FEA4(rec, -0x40, 0, 0). */
 void func_80106C2C(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -157,6 +170,7 @@ void func_80106C2C(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 0x19, 0), state++. */
 void func_80106D08(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x19, 0);
@@ -164,6 +178,7 @@ void func_80106D08(StgRec *arg0) {
     }
 }
 
+/* Calls D_8010E794[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). */
 void func_80106D54(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E794[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
@@ -172,6 +187,7 @@ void func_80106D54(StgRec *arg0) {
     }
 }
 
+/* If f08 == 0: func_80106A54(rec). Then func_80106D54(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80106DBC(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_80106A54((StgRec *)h);
@@ -180,6 +196,7 @@ void func_80106DBC(ObjHdr *h) {
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls D_8010E7B0[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
 void func_80106E14(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2 = ((StgMove *)((StgRec *)h))->fix;
