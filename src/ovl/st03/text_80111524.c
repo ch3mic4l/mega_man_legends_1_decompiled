@@ -1394,6 +1394,7 @@ s32 func_80113CF8(void);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
 void func_80113C50(void) {
+    /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (func_80113CF8() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             func_80063BC8(0, 2, 0, 1);
