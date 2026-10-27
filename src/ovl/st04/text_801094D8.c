@@ -12,6 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 void func_80101E68(s32);
+s32 func_8001A050(s32 id, StgPos *pos);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s16 func_80104A74(StgRec *, s32);
@@ -137,7 +138,7 @@ extern u8 D_8010C848[];
 void func_8010276C(StgRec *arg0);
 u8 func_80104AC4(StgRec *, s32, s32);
 void func_801028D0(StgRec *arg0);
-void func_801029B4(u8 *arg0);
+void func_801029B4(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801029DC(StgRec *arg0);
 void func_80102A58(StgRec *arg0);
@@ -152,13 +153,13 @@ void func_80102E00(StgRec *arg0);
 extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
 void func_80102E34(StgRec *arg0);
-void func_801032A4(u8 *arg0);
+void func_801032A4(StgRec *arg0);
 void func_801032CC(StgRec *arg0);
 void func_80103374(StgRec *arg0);
 extern u32 D_8010C8B4[];
 void func_80103400(StgRec *arg0);
 void func_8010343C(StgRec *arg0);
-void func_80103860(u8 *arg0);
+void func_80103860(StgRec *arg0);
 void func_80103888(StgRec *arg0);
 void func_80103930(StgRec *arg0);
 void func_80103994(StgRec *arg0);
@@ -231,18 +232,71 @@ extern u32 D_8010CAB8[];
 void func_80107EB0(StgRec *arg0);
 void func_80107F60(StgRec *arg0);
 extern u32 D_8010CBB8[];
-void func_801089B8(StgRec *arg0);
-void func_80108FD0(void);
-void func_80108FD8(void);
+void func_801089B8(ObjHdr *arg0);
+void func_80108FD0(StgRec *arg0);
+void func_80108FD8(StgRec *arg0);
 extern u32 D_80111C84[];
-void func_80108FE0(StgRec *arg0);
+void func_80108FE0(ObjHdr *arg0);
 extern u32 D_80111C90[];
 void func_801090CC(StgRec *arg0);
 void func_80031A4C(u8 *);
 void func_8010919C(StgRec *arg0);
 extern u32 D_80111C9C[];
 void func_80109218(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801094D8", func_801094D8);
+extern s16 D_80111CB4[8];
+
+/* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object: state 0 starts
+ * the sound 0x13C at its position unless f0D is 1, and sets the target heading f0F to f0B + 0x10 (one eighth of a turn, 6 bits);
+ * state 1 does nothing but step on; state 2 turns f0B a step at a time (rebuilding the matrix at 0x18 as func_80109754 does)
+ * until it reaches f0F, then steps on after one more pass; state 3 posts f0E through func_80063BC8 when f0D is 1 and f0E is
+ * not -1; state 4 waits for bit 27 of D_80098A58 to clear, then resets f09, the state and the word at 0x48. */
+void func_801094D8(StgRec *obj) {
+    MATRIX *rot;
+    s32 idx;
+
+    switch (obj->state) {
+    case 0:
+        if (obj->f0D != 1) {
+            func_8001A050(0x13C, &obj->f38);
+        }
+        obj->f0F = (obj->f0B + 0x10) & 0x3F;
+        obj->state++;
+    case 1:
+        obj->state = obj->state + 1;
+    case 2:
+        if ((s8)obj->f0F != obj->f0B) {
+            *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            idx = obj->f0B & 7;
+            rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
+            RotMatrixZ(D_80111CB4[idx] >> 2, rot);
+            RotMatrixY((u32)obj->f0B << 6, rot);
+            obj->f0B = (obj->f0B + 1) & 0x3F;
+        } else if (obj->state == 2) {
+            obj->state = obj->state + 1;
+        }
+        break;
+    case 3:
+        if (obj->f0D == 1 && (s8)obj->f0E != -1) {
+            func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+        }
+        obj->state = obj->state + 1;
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            obj->f09 = 0;
+            obj->state = 0;
+            *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
@@ -276,8 +330,6 @@ void func_8010967C(StgRec *arg0) {
         arg0->f09 = 0;
     }
 }
-
-extern s16 D_80111CB4[8];
 
 /* Rebuilds the object's matrix at 0x18: identity, rolled by the table angle of f0B & 7 (quarter units), then turned by f0B * 64 around Y. */
 #ifdef NON_MATCHING
@@ -558,7 +610,8 @@ s32 func_80109F34(StgRec *arg0) {
 
 extern u32 D_80111D14[];
 
-void func_80109FA0(StgRec *arg0) {
+void func_80109FA0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80111D14[arg0->f08])(arg0);
 }
 

@@ -278,7 +278,7 @@ void func_80100A08(StgHdlRec *h) {
     }
 }
 
-void func_80100A74(void) {}
+void func_80100A74(StgHdlRec *arg0) {}
 
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
 

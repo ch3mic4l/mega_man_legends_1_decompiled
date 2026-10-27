@@ -387,11 +387,12 @@ void func_801050E8(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-void func_801053C4(void) {}
+void func_801053C4(ObjHdr *arg0) {}
 
 extern u32 D_8010E1E4[];
 
-void func_801053CC(StgRec *arg0) {
+void func_801053CC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010E1E4[arg0->f08])(arg0);
 }
 
@@ -504,7 +505,8 @@ void func_801055C8(StgRec *arg0) {
     }
 }
 
-void func_80105784(u8 *arg0) {
+void func_80105784(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -628,7 +630,8 @@ void func_80105B40(StgRec *arg0) {
     }
 }
 
-void func_80105C24(u8 *arg0) {
+void func_80105C24(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -878,7 +881,8 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_80106514(u8 *arg0) {
+void func_80106514(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1072,7 +1076,8 @@ void func_80106930(StgRec *arg0) {
     }
 }
 
-void func_80106AD0(u8 *arg0) {
+void func_80106AD0(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
     if (--*(s16 *)(arg0 + 0x350) == 0) {
         arg0[0xA] = 1;
@@ -1759,7 +1764,8 @@ void func_80108758(StgRec89 *arg0, s32 arg1) {
 }
 
 extern u32 D_8010E490[];
-void func_80108764(StgRec *arg0) {
+void func_80108764(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn2, D_8010E490[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
 }
 
@@ -2009,29 +2015,29 @@ void func_80108DBC(StgRec *arg0, StgPos *arg1) {
 }
 
 /* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_80108EC4(u8 *arg0, u8 *arg1) {
+void func_80108EC4(StgRec *h0, StgPos *h1) {
     s32 r;
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x - (((s16)r >> 2) & 0x3F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 4) & 0x3F);
+    if (((StgSpark *)h1)->phase == 0) {
+        ((StgSpark *)h1)->phase++;
+        ((StgSpark *)h1)->life = 0x40 - (r & 7);
+        ((StgSpark *)h1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
+        ((StgSpark *)h1)->step = 0;
+        ((StgSpark *)h1)->fA = PS1_P(StgPos, ((StgSpark *)h1)->src)->x - (((s16)r >> 2) & 0x3F);
+        ((StgSpark *)h1)->fC = PS1_P(StgPos, ((StgSpark *)h1)->src)->y;
+        ((StgSpark *)h1)->fE = PS1_P(StgPos, ((StgSpark *)h1)->src)->z - (((s16)r >> 4) & 0x3F);
         return;
     }
-    ((StgSpark *)arg1)->step += 1;
-    ((StgSpark *)arg1)->life -= 1;
-    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
-    ((StgSpark *)arg1)->f8 += 3;
-    ((StgSpark *)arg1)->fA -= 0xC + (r & 7);
-    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    ((StgSpark *)h1)->step += 1;
+    ((StgSpark *)h1)->life -= 1;
+    ((StgSpark *)h1)->life = ((StgSpark *)h1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    ((StgSpark *)h1)->f8 += 3;
+    ((StgSpark *)h1)->fA -= 0xC + (r & 7);
+    ((StgSpark *)h1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)h1)->life == 0) {
+        ((StgSpark *)h1)->phase = 0;
     }
 }
 
@@ -2039,31 +2045,31 @@ void func_80108EC4(u8 *arg0, u8 *arg1) {
  * size 0xC4 minus a random 0..7, and a position near its source (x + 0..0x3F, y, z - 0..0x3F, from the bits of rand); later calls count the step byte up, the life down, grow
  * the size by 3 and drift the position (x + 0xC.., y - 0xC.., z + 0x10..) until the life reaches 0, which sets the phase back to 0.
  * The same function as st17's func_80102598 (identical asm: tools/families.py). */
-void func_80108FEC(u8 *arg0, u8 *arg1) {
+void func_80108FEC(StgRec *h0, StgPos *h1) {
     s32 r;
     s16 life; /* the decremented life is held across the step increment, as in the original; an s32 local changes 1 line */
 
     r = rand();
-    if (((StgSpark *)arg1)->phase == 0) {
-        ((StgSpark *)arg1)->phase++;
-        ((StgSpark *)arg1)->life = 0x40 - (r & 7);
-        ((StgSpark *)arg1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
-        ((StgSpark *)arg1)->step = 0;
-        ((StgSpark *)arg1)->fA = PS1_P(StgPos, ((StgSpark *)arg1)->src)->x + (((s16)r >> 4) & 0x3F);
-        ((StgSpark *)arg1)->fC = PS1_P(StgPos, ((StgSpark *)arg1)->src)->y;
-        ((StgSpark *)arg1)->fE = PS1_P(StgPos, ((StgSpark *)arg1)->src)->z - (((s16)r >> 6) & 0x3F);
+    if (((StgSpark *)h1)->phase == 0) {
+        ((StgSpark *)h1)->phase++;
+        ((StgSpark *)h1)->life = 0x40 - (r & 7);
+        ((StgSpark *)h1)->f8 = 0xC4 - (((s16)r >> 2) & 7);
+        ((StgSpark *)h1)->step = 0;
+        ((StgSpark *)h1)->fA = PS1_P(StgPos, ((StgSpark *)h1)->src)->x + (((s16)r >> 4) & 0x3F);
+        ((StgSpark *)h1)->fC = PS1_P(StgPos, ((StgSpark *)h1)->src)->y;
+        ((StgSpark *)h1)->fE = PS1_P(StgPos, ((StgSpark *)h1)->src)->z - (((s16)r >> 6) & 0x3F);
         return;
     }
-    ((StgSpark *)arg1)->step += 1;
-    life = ((StgSpark *)arg1)->life;
+    ((StgSpark *)h1)->step += 1;
+    life = ((StgSpark *)h1)->life;
     life -= 1;
-    ((StgSpark *)arg1)->life = life;
-    ((StgSpark *)arg1)->f8 += 3;
-    ((StgSpark *)arg1)->fA += 0xC + (r & 7);
-    ((StgSpark *)arg1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    ((StgSpark *)arg1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (((StgSpark *)arg1)->life == 0) {
-        ((StgSpark *)arg1)->phase = 0;
+    ((StgSpark *)h1)->life = life;
+    ((StgSpark *)h1)->f8 += 3;
+    ((StgSpark *)h1)->fA += 0xC + (r & 7);
+    ((StgSpark *)h1)->fC -= 0xC + (((s16)r >> 2) & 7);
+    ((StgSpark *)h1)->fE += 0x10 + (((s16)r >> 4) & 7);
+    if (((StgSpark *)h1)->life == 0) {
+        ((StgSpark *)h1)->phase = 0;
     }
 }
 
@@ -2343,14 +2349,14 @@ void func_80109A38(StgRec *arg0) {
 
 extern u32 D_8010E4D4[];
 
-void func_80109BB0(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010E4D4[arg0->f08])(arg0);
+void func_80109BB0(ObjHdr *h) {
+    PS1_FN(StgFn, D_8010E4D4[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 extern u32 D_8010E7A4[];
 
-void func_80109BEC(StgRec *arg0) {
-    PS1_FN(StgFn, D_8010E7A4[arg0->f08])(arg0);
+void func_80109BEC(ObjHdr *h) {
+    PS1_FN(StgFn, D_8010E7A4[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 extern u32 D_8010E694[];
@@ -2446,8 +2452,8 @@ s32 func_80109F20(StgAnim *a) {
 
 extern u32 D_8011244C[];
 
-void func_80109FD4(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011244C[arg0->f08])(arg0);
+void func_80109FD4(ObjHdr *h) {
+    PS1_FN(StgFn, D_8011244C[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
 /* The record func_80127D08 and func_80128B0C set up (PS1-layout, offsets in the comments): +0x18 is a MATRIX (rotation part 0x18..0x2C, translation 0x2C..0x34 zeroed here). */
@@ -3071,7 +3077,8 @@ void func_8010B08C(StgRec *arg0) {
     } while (i < 6U);
 }
 
-void func_8010B27C(u8 *arg0) {
+void func_8010B27C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 

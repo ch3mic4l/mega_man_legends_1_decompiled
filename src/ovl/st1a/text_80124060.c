@@ -1150,13 +1150,13 @@ void func_80126698(StgFx *h) {
     func_8012748C((StgRec *)h);
 }
 
-void func_8012673C(StgRec *arg0) {
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
-    func_8012742C(arg0);
-    arg0->f0C = 0;
-    arg0->f0D = 0;
-    arg0->f0F = 1;
-    func_8012748C(arg0);
+void func_8012673C(StgFx *h) {
+    *(u32 *)((u8 *)h + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
+    func_8012742C(((StgRec *)h));
+    ((StgRec *)h)->f0C = 0;
+    ((StgRec *)h)->f0D = 0;
+    ((StgRec *)h)->f0F = 1;
+    func_8012748C(((StgRec *)h));
 }
 
 void func_80126780(StgFx *arg0) {
@@ -1475,17 +1475,17 @@ void func_801272A4(StgFx *h) {
 /* State handler of a stage object (indexed by f09 through a table; caller not visible
  * in C): state 0 waits for D_800C4C51 == 0x21 and D_800C4C58 == 0, then advances f09;
  * state 1 counts the signed byte f0E down and advances f09 when it hits 0; state 2 idles. */
-void func_801272F8(StgRec *rec) {
-    switch (rec->f09) {
+void func_801272F8(StgFx *h) {
+    switch (((StgRec *)h)->f09) {
     case 0:
         if (D_800C4C51 == 0x21 && D_800C4C58 == 0) {
-            rec->f09++;
+            ((StgRec *)h)->f09++;
         }
         break;
     case 1:
-        rec->f0E--;
-        if (*(s8 *)&rec->f0E == 0) { /* sll 24: f0E is read as a signed byte here */
-            rec->f09++;
+        ((StgRec *)h)->f0E--;
+        if (*(s8 *)&((StgRec *)h)->f0E == 0) { /* sll 24: f0E is read as a signed byte here */
+            ((StgRec *)h)->f09++;
         }
         break;
     case 2:
@@ -1653,7 +1653,8 @@ void func_80127814(StgRec *h) {
     PS1_FN(StgFxFn, D_80133678[arg0->f3])(arg0);
 }
 
-void func_80127850(StgRec *arg0) {
+void func_80127850(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over f44 and f46, one store */
     func_8012800C(arg0);
     arg0->f0C = 0;
@@ -1661,7 +1662,8 @@ void func_80127850(StgRec *arg0) {
     func_8012806C(arg0);
 }
 
-void func_8012788C(StgRec *arg0) {
+void func_8012788C(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     func_8012800C(arg0);
     arg0->f0C = 1;
     arg0->f0D = 1;
@@ -1669,7 +1671,8 @@ void func_8012788C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801278C0);
 
-void func_801279E8(StgRec *arg0) {
+void func_801279E8(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     arg0->f02 = 0x16;
     arg0->f03 = 1;
     arg0->f00 |= 6;
@@ -1684,10 +1687,11 @@ void func_801279E8(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-void func_80127A68(StgRec *arg0) {
+void func_80127A68(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
     func_8012800C(arg0);
     arg0->f0C = 2;
-    arg0->f0D = (s8) (arg0->f03 != 4);
+    arg0->f0D = arg0->f03 != 4;
 }
 
 void func_80127AA8(StgRec *h) {

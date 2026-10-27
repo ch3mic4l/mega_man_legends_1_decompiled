@@ -48,21 +48,21 @@ void func_8005DC10(s32);
 void func_80106B28(void);
 s32 func_80048C60(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(StgHdlRec *arg0);
+void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(StgHdlRec *h);
+void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(StgHdlRec *h);
-void func_80101220(void);
-void func_80101228(StgHdlRec *h);
+void func_801011A0(TitleCtl *h);
+void func_80101220(TitleCtl *arg0);
+void func_80101228(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(StgHdlRec *h);
+void func_8010127C(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
-void func_801016E8(void);
+void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
@@ -82,27 +82,27 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(StgHdlRec *h);
+void func_80101ED0(TitleCtl *h);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(StgHdlRec *h);
+void func_80101FC0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(StgHdlRec *h);
+void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(StgHdlRec *h);
-void func_80102130(StgHdlRec *h);
-void func_80102150(StgHdlRec *h);
-void func_8010216C(StgHdlRec *h);
-void func_80102188(StgHdlRec *h);
+void func_801020B4(TitleCtl *h);
+void func_80102130(TitleCtl *h);
+void func_80102150(TitleCtl *h);
+void func_8010216C(TitleCtl *h);
+void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
@@ -115,14 +115,14 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(StgHdlRec *arg0);
-void func_80102374(StgHdlRec *h);
+void func_801021F4(TitleCtl *arg0);
+void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(StgHdlRec *h);
-void func_8010249C(StgHdlRec *h);
-void func_80102854(StgHdlRec *h);
-void func_801028B8(StgHdlRec *arg0);
+void func_801023AC(TitleCtl *h);
+void func_8010249C(TitleCtl *h);
+void func_80102854(TitleCtl *h);
+void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -137,20 +137,20 @@ extern u8 D_80137DE0[];
 void func_80102944(void);
 extern u32 D_8012EF08[];
 void func_80102A6C(StgRec *arg0);
-void func_80103558(StgHdlRec *arg0);
+void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(StgHdlRec *h);
+void func_80103560(TitleCtl *h);
 void func_80103744(StgRec *rec);
-void func_80103610(StgHdlRec *h);
+void func_80103610(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(StgHdlRec *arg0);
+void func_80103660(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(StgHdlRec *h);
-void func_80103734(void);
-void func_8010373C(void);
+void func_801036C8(TitleCtl *h);
+void func_80103734(TitleCtl *arg0);
+void func_8010373C(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global D_80137E02 */
@@ -237,28 +237,28 @@ void func_80107CEC(void);
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
 void func_80106E38(TitleCtl *c);
-void func_80107010(StgRec *arg0);
+void func_80107010(TitleCtl *arg0);
 s32 func_80048E18();
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
 void func_801070D0(TitleCtl *h);
-void func_80107198(StgRec *arg0);
-void func_80107258(StgRec *arg0);
-void func_8010729C(void);
-void func_80107320(StgRec *arg0);
+void func_80107198(TitleCtl *arg0);
+void func_80107258(TitleCtl *arg0);
+void func_8010729C(TitleCtl *arg0);
+void func_80107320(TitleCtl *arg0);
 void func_801073E0(TitleCtl *arg0);
 void func_801074A8(TitleCtl *arg0);
-void func_80107570(StgRec *arg0);
+void func_80107570(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
-void func_80107660(StgRec *arg0);
-void func_801076A4(StgRec *arg0);
+void func_80107660(TitleCtl *arg0);
+void func_801076A4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
-void func_80107794(StgRec *arg0);
-void func_801077D8(StgRec *arg0);
+void func_80107794(TitleCtl *arg0);
+void func_801077D8(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
-void func_801078C8(StgRec *arg0);
-void func_8010790C(StgRec *arg0);
+void func_801078C8(TitleCtl *arg0);
+void func_8010790C(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
@@ -269,18 +269,18 @@ extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
 void func_8010AC70(StgRec *h);
 extern u32 D_80130AF0[];
-void func_8010B814(StgRec *arg0);
+void func_8010B814(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8010BAD0(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(StgRec *arg0);
+void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80032488(void *rec);
 void func_8010BD0C(StgRec *arg0);
-void func_8010BE44(u8 *arg0);
+void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
@@ -292,8 +292,8 @@ void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
 extern u32 D_801310E8[];
-void func_8010D400(StgRec *arg0);
-void func_8010D7B8(u8 *arg0);
+void func_8010D400(ObjHdr *arg0);
+void func_8010D7B8(StgRec *arg0);
 extern u32 D_80131118[];
 void func_8010D7D8(StgRec *arg0);
 extern u8 D_80131128[][16];
@@ -313,7 +313,7 @@ extern u8 D_801311F4[];
 void func_8010DA10(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0);
-void func_8010DC58(u8 *arg0);
+void func_8010DC58(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_8010DC80(StgRec *arg0);
 void func_8010DCFC(StgRec *arg0);
@@ -328,13 +328,13 @@ void func_8010E0A4(StgRec *arg0);
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
 void func_8010E0D8(StgRec *arg0);
-void func_8010E548(u8 *arg0);
+void func_8010E548(StgRec *arg0);
 void func_8010E570(StgRec *arg0);
 void func_8010E618(StgRec *arg0);
 extern u32 D_80131260[];
 void func_8010E6A4(StgRec *arg0);
 void func_8010E6E0(StgRec *arg0);
-void func_8010EB04(u8 *arg0);
+void func_8010EB04(StgRec *arg0);
 void func_8010EB2C(StgRec *arg0);
 void func_8010EBD4(StgRec *arg0);
 void func_8010EC38(StgRec *arg0);
@@ -380,14 +380,14 @@ s32 func_8010FCD8(u8 arg0);
 extern u8 D_8013106C[];
 s16 func_8010FD18(StgRec *arg0, s32 arg1);
 extern u32 D_80131320[];
-void func_8010FE10(StgRec *arg0);
+void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
-void func_801100BC(u8 *arg0);
+void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
@@ -433,20 +433,20 @@ void func_80116768(StgRec *arg0);
 void func_801168A0(StgRec *arg0);
 void func_8011699C(StgRec *arg0);
 extern u32 D_801317FC[];
-void func_801169F0(StgRec *arg0);
+void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void func_80116B70(StgRec *arg0);
-void func_80116CD0(u8 *arg0);
+void func_80116CD0(StgRec *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void func_80117130(StgRec *arg0);
 s32 func_80117300(void);
 extern u32 D_80131830[];
-void func_80117344(StgRec *arg0);
+void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void func_80117490(StgRec *arg0);
-void func_801175C8(u8 *arg0);
+void func_801175C8(StgRec *arg0);
 void func_801175E8(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
 void func_80118640(StgRec *arg0);
@@ -652,21 +652,21 @@ extern u8 D_80131CB4[];
 extern u8 D_80131CBC[];
 void func_80120348(StgRec *arg0);
 extern u32 D_80131CDC[];
-void func_801204C4(StgRec *arg0);
+void func_801204C4(ObjHdr *arg0);
 void func_801209F8(StgRec *arg0, StgFx *arg1);
 void func_80120A38(StgRec *arg0, StgFx *arg1);
 extern u32 D_80132124[];
-void func_80120A68(StgRec *arg0);
-void func_80120E74(u8 *arg0);
-void func_80120E94(void);
+void func_80120A68(ObjHdr *arg0);
+void func_80120E74(StgRec *arg0);
+void func_80120E94(StgRec *arg0);
 void func_80122858(StgRec *arg0, StgFx *arg1);
 void func_801228B0(StgRec *arg0, StgFx *arg1);
 extern u32 D_80132190[];
 void func_80122E60(StgRec *arg0);
 extern u32 D_801321B4[];
-void func_801230E8(StgFx *arg0);
+void func_801230E8(ObjHdr *arg0);
 void func_8012354C(StgRec *arg0);
-void func_80124474(u8 *arg0);
+void func_80124474(StgRec *arg0);
 s32 func_80124494(u8 *arg0);
 s32 func_801244B8(u8 *arg0);
 s32 func_8001E83C(s32, s32, s32, s32);
@@ -678,10 +678,10 @@ void func_80124E88(StgRec *arg0);
 void func_801251FC(StgRec *arg0);
 extern u32 D_801322A0[];
 void func_80125354(StgRec *arg0);
-void func_80125390(u8 *arg0);
+void func_80125390(StgRec *arg0);
 extern u32 D_801322A8[];
 void func_801253B0(StgRec *arg0);
-void func_801253EC(u8 *arg0);
+void func_801253EC(StgRec *arg0);
 extern u32 D_801322B8[];
 void func_80125600(StgRec *arg0);
 extern u32 D_801322C4[];
@@ -714,9 +714,9 @@ void func_80051BAC(u8 *rec);
 extern u32 D_80132400[];
 void func_80126940(ObjHdr *h);
 extern u32 D_80132408[];
-void func_80127154(StgRec *arg0);
-void func_801272A0(void);
-void func_801272A8(void);
+void func_80127154(ObjHdr *arg0);
+void func_801272A0(StgRec *arg0);
+void func_801272A8(StgRec *arg0);
 extern u32 D_80137618[];
 void func_801272B0(ObjHdr *h);
 /* The record func_801272EC sets up (PS1-layout, offsets in the comments): +0x18 is a MATRIX whose rotation part is five words, +0x44 the PS1 address of a
@@ -746,14 +746,14 @@ void func_801275A4(StgRec *arg0);
 void func_801278C8(StgRec *arg0);
 void func_801278D0(StgRec *arg0);
 extern u32 D_80137644[];
-void func_801278D8(StgRec *arg0);
+void func_801278D8(ObjHdr *arg0);
 void func_801279A8(StgRec *arg0);
 extern u32 D_8013764C[];
-void func_801279D0(StgRec *arg0);
+void func_801279D0(ObjHdr *arg0);
 extern u8 D_80137FA0[];
 extern u16 D_80137FB0;
 void func_80127AD0(StgRec *arg0);
-void func_80127C28(u8 *arg0);
+void func_80127C28(StgRec *arg0);
 /* The effect record func_80127C48 starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
  * func_800341BC writes its handle into. */
 typedef struct {
@@ -814,7 +814,7 @@ void func_80127F1C(StgRec *arg0);
 u8 func_80128930(StgRec *arg0, StgRec *pl);
 void func_80128A90(u8 arg0, u8 arg1);
 extern u32 D_80137690[];
-void func_80128AD0(StgRec *arg0);
+void func_80128AD0(ObjHdr *arg0);
 extern u8 D_801376B4[];
 /* Sets up the record like func_80127D08 (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
@@ -834,13 +834,13 @@ void func_8012916C(StgRec *);
 void func_80128D44(StgRec *arg0);
 void func_801299A8(StgRec *arg0);
 extern u32 D_80137744[];
-void func_80129A90(StgRec *arg0);
-void func_80129DCC(void);
+void func_80129A90(ObjHdr *arg0);
+void func_80129DCC(StgRec *arg0);
 extern u32 D_80137754[];
 void func_8012A920(ObjHdr *h);
 void func_8012AA30(StgRec *arg0);
 extern u32 D_801378A0[];
-void func_8012B078(StgRec *arg0);
+void func_8012B078(ObjHdr *arg0);
 void func_8012B298(StgRec *arg0);
 void func_8012B44C(StgRec *arg0);
 extern u8 D_80137A10[];
@@ -857,7 +857,81 @@ extern s16 D_800AD146;
 void func_8012BBF8(StgRec *arg0);
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BD2C);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012BF74);
+/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
+typedef struct {
+    u32 count;
+    u8 f04[0x2C];
+} StgCountRec;
+PS1_LAYOUT(StgCountRec, 0x30);
+extern StgCountRec D_800C1BA0[];
+extern u8 D_80138018;
+void func_80053AA4(s32 slot);
+u8 func_8012B788(StgRec *r);
+s32 func_8012BA14(StgRec *r);
+/* A 0x34-byte entry of the table D_801379EC, indexed by the entry index f0F: the timer limits per count (D_800C1BA0[index].count) in its first words; the
+ * byte at +0x20 is the one the other handlers read as D_80137A0C[index * 0x34]. */
+typedef struct {
+    u32 limit[4];
+    u8 f10[0x24];
+} St05Limits;
+PS1_LAYOUT(St05Limits, 0x34);
+extern St05Limits D_801379EC[];
+
+void func_8012BF74(StgRec *arg0) {
+    s32 idx;
+    s8 count; /* stays s8 like the field f0D: widening it to s32 changes 23 lines */
+
+    count = arg0->f0D;
+    if (count == 0) {
+        *(u32 *)((u8 *)arg0 + 0x48) += 1; /* PS1-layout */
+    } else {
+        if (count % 7 == 0) {
+            func_8001A050(0x169, &((PL_WORK *)D_800B51B0)->pos);
+        }
+        arg0->f0D -= 1;
+    }
+    switch (func_8012B788(arg0)) {
+    case 1:
+        arg0->state = 0;
+        arg0->f09 += 1;
+        break;
+    case 2:
+        func_8001A050(0x16A, &((PL_WORK *)D_800B51B0)->pos);
+        D_80138018 = func_8012BA14(arg0);
+        arg0->f09 += 1;
+        if (D_80138018 != 0) {
+            idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            if (D_800C1BA0[idx].count == 3 && func_8001DA58(idx + 0x201) == 0) {
+                arg0->state = 3;
+            } else {
+                arg0->state = 2;
+            }
+        } else {
+            idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+            if (D_800C1BA0[idx].count == 3 && func_8001DA58(idx + 0x201) == 0) {
+                arg0->state = 5;
+            } else {
+                arg0->state = 4;
+            }
+        }
+        break;
+    case 3:
+        func_8001A050(0x167, &((PL_WORK *)D_800B51B0)->pos);
+        /* fall through */
+    case 0:
+        idx = (s8)arg0->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
+        if (*(u32 *)((u8 *)arg0 + 0x48) >= D_801379EC[idx].limit[D_800C1BA0[idx].count]) { /* PS1-layout */
+            arg0->state = 1;
+            arg0->f09 += 1;
+        }
+        break;
+    }
+    if (arg0->f09 == 2) {
+        func_80053AA4(2);
+        func_80053AA4(3);
+        func_8001D854(0x40);
+    }
+}
 
 /* Sequence step of the st05 record (state byte f0B): state 0 waits for the player check func_80042238, requests message 0x32 and advances; state 1 waits for
  * the message window (D_80098A58 bit 0x08000000) and sound slot 0 to finish, then func_8012B8FC resets the record. */
@@ -896,13 +970,58 @@ void func_8012C29C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012C344);
 
 void func_8001E3F0(s32 which);
 void func_8005C218(s32 value);
 void func_8005C24C(s32 value);
 extern u8 D_80137A0C[];
-extern u8 D_80138018;
+
+void func_8012B948(StgRec *);
+
+/* Sequence step of the st05 record like func_8012C6A0 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
+ * record up (func_8012B948), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when D_80138018 is 3 or more, otherwise (and once
+ * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after func_8005C24C(index * 3 + D_80138018); state 2 requests message index + 3;
+ * state 3 waits for the window and sound slot 0, then func_8012B8FC resets the record. */
+void func_8012C344(StgRec *rec) {
+    u32 count;
+
+    switch (rec->f0B) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8012B948(rec);
+            func_8001E3F0(7);
+            func_80053A08(0, 0x35);
+            count = D_800C1BA0[(s8)rec->f0F].count;
+            if (count < 3) {
+                D_800C1BA0[(s8)rec->f0F].count = count + 1;
+            }
+            rec->f0B += 1;
+        }
+        break;
+    case 1:
+        if (D_80138018 < 3U) {
+            if (!(D_80098A58 & 0x08000000)) {
+                func_8005C24C((s8)rec->f0F * 3 + D_80138018);
+                func_80053A08(0, 2);
+                rec->f0B += 1;
+            }
+        } else {
+            rec->f0B = 3;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, (s8)rec->f0F + 3);
+            rec->f0B += 1;
+        }
+        break;
+    case 3:
+        if (!(D_80098A58 & 0x08000000) && (func_8001A0A8(0) == 0)) {
+            func_8012B8FC(rec);
+        }
+        break;
+    }
+}
 
 void func_8012C4F4(StgRec *arg0) {
     switch (arg0->f0B) {
@@ -940,15 +1059,6 @@ void func_8012C4F4(StgRec *arg0) {
         break;
     }
 }
-
-void func_8012B948(StgRec *);
-/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
-typedef struct {
-    u32 count;
-    u8 f04[0x2C];
-} StgCountRec;
-PS1_LAYOUT(StgCountRec, 0x30);
-extern StgCountRec D_800C1BA0[];
 
 /* Sequence step of the st05 record like func_8012C830 (state f0B, entry index f0F as a signed byte): state 0 waits for func_80042238, sets the record up
  * (func_8012B948), starts sound 7 and message 0x37 and counts D_800C1BA0[index].count up to 3; states 1 and 2 request message 2 (after func_8005C24C(index * 3 + D_80138018))
@@ -1042,7 +1152,47 @@ void func_8012C9EC(StgRec *arg0) {
     func_8005C230(*(s32 *)&arg0->f48); /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", func_8012CA40);
+extern s8 D_800C1B88;
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+
+/* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
+ * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
+ * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls func_80042314 on the player and func_80031A4C on the record. */
+void func_8012CA40(StgRec *arg0) {
+    switch (arg0->f09) {
+    case 0:
+        func_80053A08(0, 0x38);
+        arg0->f09 += 1;
+        return;
+    case 1:
+        if (!(D_80098A58 & 0x08000000)) {
+            D_800C356C = 1; /* the request block in the order func_80106524 (st05) fills it too */
+            D_800C356E = 8;
+            D_800C356F = 2;
+            D_800C3560 = 0x35F;
+            D_800C3562 = -0x41;
+            D_800C3564 = 0x160;
+            D_800C356A = 0xC00;
+            D_800C356D[0] = 0;
+            D_800C3571 = 0xA;
+            D_800C3570 = 2;
+            arg0->f09 += 1;
+        }
+        return;
+    case 2:
+        if (D_800C356C == 2) {
+            D_800C356C++;
+            D_800AD146 = 0x7F;
+            func_8001DCD0(0x7E0);
+            func_8001DCD0(0x200);
+            D_800C1B88 = 1;
+            func_80042314(D_800B51B0);
+            func_80031A4C((u8 *)arg0);
+        }
+        break;
+    }
+}
 
 typedef struct {
     u8 b[8];
@@ -1290,7 +1440,8 @@ void func_8012D420(StgRec *arg0) {
 
 extern u32 D_80137D98[];
 
-void func_8012D4DC(StgRec *arg0) {
+void func_8012D4DC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80137D98[arg0->f08])(arg0);
 }
 

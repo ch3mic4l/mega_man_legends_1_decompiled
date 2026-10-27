@@ -1136,6 +1136,7 @@ void func_8010397C(StgRec *arg0) {
 }
 
 void func_80103A44(StgRec *arg0) {
+    /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
@@ -1171,7 +1172,7 @@ void func_80103BB4(StgRec *arg0) {
         arg0->f44 = 0x50;
         arg0->state = 5;
         arg0->f09 = 0;
-        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF; /* NEEDED: arg0->f56 is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
         if (arg0->f380 < arg0->f56) {
             arg0->fAC = 0xE;
         } else {
@@ -1561,7 +1562,8 @@ void func_80104D34(StgRec *arg0) {
     arg0->f20 = (u32)y << 16;
 }
 
-void func_80104DBC(StgRec *arg0) {
+void func_80104DBC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80110398[arg0->f08])(arg0);
 }
 
@@ -2096,7 +2098,8 @@ void func_80105FA0(StgRec *arg0) {
     }
 }
 
-void func_80105FF4(StgRec *arg0) {
+void func_80105FF4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801103FC[arg0->f08])(arg0);
 }
 
@@ -2536,7 +2539,8 @@ void func_80106D34(StgRec *r) {
     r->f46 = (u16)r->f46 + r->f4E;
 }
 
-void func_80106E34(u8 *arg0) {
+void func_80106E34(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
@@ -2989,7 +2993,8 @@ void func_80107DE0(StgRec *obj) {
     *(s32 *)(marker + 8) = 0; /* PS1-layout */
 }
 
-void func_80108084(u8 *arg0) {
+void func_80108084(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
@@ -3115,7 +3120,8 @@ void func_801085B4(StgRec *arg0) {
     func_80107C58(arg0);
 }
 
-void func_801085D4(StgRec *arg0) {
+void func_801085D4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80110508[arg0->f08])(arg0);
 }
 
@@ -3262,7 +3268,8 @@ void func_80108AE4(StgRec *arg0) {
     } while (var_s1 < 3U);
 }
 
-void func_80108C94(u8 *arg0) {
+void func_80108C94(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
@@ -3375,6 +3382,7 @@ void func_80109038(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
 }
 
-void func_80109058(StgRec *arg0) {
+void func_80109058(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80110538[arg0->f08])(arg0);
 }

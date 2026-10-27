@@ -53,21 +53,21 @@ void func_8005DC10(s32);
 void func_80106B28(void);
 s32 func_80048C60(s16 *);
 void Stg_entry_setup(void);
-void func_80100B5C(StgHdlRec *arg0);
+void func_80100B5C(TitleCtl *arg0);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
 extern u32 D_80137DA0;
-void func_80100D90(StgHdlRec *h);
+void func_80100D90(TitleCtl *h);
 void func_8003187C(u8 *rec);
-void func_801011A0(StgHdlRec *h);
-void func_80101220(void);
-void func_80101228(StgHdlRec *h);
+void func_801011A0(TitleCtl *h);
+void func_80101220(TitleCtl *arg0);
+void func_80101228(TitleCtl *h);
 void func_8002D320(u32, u32, s32);
 s32 func_8002D404(u32, s32, s32, u32);
 extern s8 D_8012E45C;
 extern s8 D_8012E45D;
-void func_8010127C(StgHdlRec *h);
+void func_8010127C(TitleCtl *h);
 void func_801013E0(StgHdlRec *arg0);
-void func_801016E8(void);
+void func_801016E8(TitleCtl *arg0);
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void func_80030150(s32 *, s16 *);
@@ -87,27 +87,27 @@ void func_80101BE4(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
 extern s16 D_800B51B8;
-void func_80101ED0(StgHdlRec *h);
+void func_80101ED0(TitleCtl *h);
 typedef struct {
     u8 pad0[0xA];
     s16 fA;         /* 0x0A */
 } StgHalfA;
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void func_801028D0(s32);
-void func_80101FC0(StgHdlRec *h);
+void func_80101FC0(TitleCtl *h);
 extern s8 D_80137DC4;
 extern s8 D_80137DC5;
 extern s8 D_80137DC6;
 extern s8 D_80137DD4;
 extern s8 D_80137DD5;
 extern s8 D_80137DD6;
-void func_80102008(StgHdlRec *h);
+void func_80102008(TitleCtl *h);
 void func_801028D0(s32 arg0);
-void func_801020B4(StgHdlRec *h);
-void func_80102130(StgHdlRec *h);
-void func_80102150(StgHdlRec *h);
-void func_8010216C(StgHdlRec *h);
-void func_80102188(StgHdlRec *h);
+void func_801020B4(TitleCtl *h);
+void func_80102130(TitleCtl *h);
+void func_80102150(TitleCtl *h);
+void func_8010216C(TitleCtl *h);
+void func_80102188(TitleCtl *h);
 extern u16 D_800B55E8;
 extern s16 D_800B55EA;
 extern s16 D_800B55EC;
@@ -120,14 +120,14 @@ extern s16 D_800B55F4;
 extern u8 D_800B55F8;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-void func_801021F4(StgHdlRec *arg0);
-void func_80102374(StgHdlRec *h);
+void func_801021F4(TitleCtl *arg0);
+void func_80102374(TitleCtl *h);
 extern s8 D_800B5224[];
 extern s16 D_80137DA8;
-void func_801023AC(StgHdlRec *h);
-void func_8010249C(StgHdlRec *h);
-void func_80102854(StgHdlRec *h);
-void func_801028B8(StgHdlRec *arg0);
+void func_801023AC(TitleCtl *h);
+void func_8010249C(TitleCtl *h);
+void func_80102854(TitleCtl *h);
+void func_801028B8(TitleCtl *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
 extern s16 D_800C3564;
@@ -142,20 +142,20 @@ extern u8 D_80137DE0[];
 void func_80102944(void);
 extern u32 D_8012EF08[];
 void func_80102A6C(StgRec *arg0);
-void func_80103558(StgHdlRec *arg0);
+void func_80103558(TitleCtl *arg0);
 void func_80103768(s32);
 void func_801037CC(u8 *);
-void func_80103560(StgHdlRec *h);
+void func_80103560(TitleCtl *h);
 void func_80103744(StgRec *rec);
-void func_80103610(StgHdlRec *h);
+void func_80103610(TitleCtl *h);
 void func_80031988(u8 *arg0);
 extern u8 D_800A3B40[];
 extern u8 D_8012EF28[0x14];
-void func_80103660(StgHdlRec *arg0);
+void func_80103660(TitleCtl *arg0);
 extern u8 D_8012EF3C[];
-void func_801036C8(StgHdlRec *h);
-void func_80103734(void);
-void func_8010373C(void);
+void func_801036C8(TitleCtl *h);
+void func_80103734(TitleCtl *arg0);
+void func_8010373C(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
     u16 prev;       /* 0x02, also the global D_80137E02 */
@@ -242,28 +242,28 @@ void func_80107CEC(void);
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
  * one for a six-way switch), only the balanced compare tree 3, 1, <2, 0, 5, <5, so the dispatch is written out with gotos. */
 void func_80106E38(TitleCtl *c);
-void func_80107010(StgRec *arg0);
+void func_80107010(TitleCtl *arg0);
 s32 func_80048E18();
 s32 func_80107D68(void);
 extern s32 D_80130984;
 void func_80107054(TitleCtl *h);
 void func_801070D0(TitleCtl *h);
-void func_80107198(StgRec *arg0);
-void func_80107258(StgRec *arg0);
-void func_8010729C(void);
-void func_80107320(StgRec *arg0);
+void func_80107198(TitleCtl *arg0);
+void func_80107258(TitleCtl *arg0);
+void func_8010729C(TitleCtl *arg0);
+void func_80107320(TitleCtl *arg0);
 void func_801073E0(TitleCtl *arg0);
 void func_801074A8(TitleCtl *arg0);
-void func_80107570(StgRec *arg0);
+void func_80107570(TitleCtl *arg0);
 void func_801075B4(TitleCtl *h);
-void func_80107660(StgRec *arg0);
-void func_801076A4(StgRec *arg0);
+void func_80107660(TitleCtl *arg0);
+void func_801076A4(TitleCtl *arg0);
 void func_801076E8(TitleCtl *h);
-void func_80107794(StgRec *arg0);
-void func_801077D8(StgRec *arg0);
+void func_80107794(TitleCtl *arg0);
+void func_801077D8(TitleCtl *arg0);
 void func_8010781C(TitleCtl *h);
-void func_801078C8(StgRec *arg0);
-void func_8010790C(StgRec *arg0);
+void func_801078C8(TitleCtl *arg0);
+void func_8010790C(TitleCtl *arg0);
 void func_80107950(TitleCtl *h);
 s32 func_80107CC8(TitleCtl *c);
 /* Creates two objects of the pool func_80031418 hands out: byte +0 = 1, +2 = 0x32, +3 and +4 = 0, +0xC = the index 0 or 1.
@@ -274,18 +274,18 @@ extern u32 D_80130AAC[];
 void func_8010A814(ObjHdr *h);
 void func_8010AC70(StgRec *h);
 extern u32 D_80130AF0[];
-void func_8010B814(StgRec *arg0);
+void func_8010B814(ObjHdr *arg0);
 extern u8 D_800C4C4F;
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void func_8010BAD0(StgRec *arg0);
 extern u32 D_80130AFC[];
-void func_8010BBC0(StgRec *arg0);
+void func_8010BBC0(ObjHdr *arg0);
 extern u32 D_80130B08[];
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80032488(void *rec);
 void func_8010BD0C(StgRec *arg0);
-void func_8010BE44(u8 *arg0);
+void func_8010BE44(StgRec *arg0);
 void func_8010BFA4(StgRec *arg0);
 extern u32 D_80130B3C[];
 void func_8010C1A8(ObjHdr *h);
@@ -298,8 +298,8 @@ void func_8010C1F4(StgRec *arg0);
 void func_8010C644(StgRec *h);
 void func_8010CE38(StgRec *arg0);
 extern u32 D_801310E8[];
-void func_8010D400(StgRec *arg0);
-void func_8010D7B8(u8 *arg0);
+void func_8010D400(ObjHdr *arg0);
+void func_8010D7B8(StgRec *arg0);
 extern u32 D_80131118[];
 void func_8010D7D8(StgRec *arg0);
 extern u8 D_80131128[][16];
@@ -319,7 +319,7 @@ extern u8 D_801311F4[];
 void func_8010DA10(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010DB74(StgRec *arg0);
-void func_8010DC58(u8 *arg0);
+void func_8010DC58(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_8010DC80(StgRec *arg0);
 void func_8010DCFC(StgRec *arg0);
@@ -334,13 +334,13 @@ void func_8010E0A4(StgRec *arg0);
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
 void func_8010E0D8(StgRec *arg0);
-void func_8010E548(u8 *arg0);
+void func_8010E548(StgRec *arg0);
 void func_8010E570(StgRec *arg0);
 void func_8010E618(StgRec *arg0);
 extern u32 D_80131260[];
 void func_8010E6A4(StgRec *arg0);
 void func_8010E6E0(StgRec *arg0);
-void func_8010EB04(u8 *arg0);
+void func_8010EB04(StgRec *arg0);
 void func_8010EB2C(StgRec *arg0);
 void func_8010EBD4(StgRec *arg0);
 void func_8010EC38(StgRec *arg0);
@@ -386,14 +386,14 @@ s32 func_8010FCD8(u8 arg0);
 extern u8 D_8013106C[];
 s16 func_8010FD18(StgRec *arg0, s32 arg1);
 extern u32 D_80131320[];
-void func_8010FE10(StgRec *arg0);
+void func_8010FE10(ObjHdr *arg0);
 extern u32 D_8013132C[];
 void func_80031824(u8 *);
 void func_80032304(u8 *, s32, s32);
 void func_8003346C(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
 void func_8010FF58(StgRec *arg0);
-void func_801100BC(u8 *arg0);
+void func_801100BC(StgRec *arg0);
 void func_801100DC(StgRec *arg0);
 void func_801100FC(StgRec *arg0);
 extern u32 D_80131344[];
@@ -439,20 +439,20 @@ void func_80116768(StgRec *arg0);
 void func_801168A0(StgRec *arg0);
 void func_8011699C(StgRec *arg0);
 extern u32 D_801317FC[];
-void func_801169F0(StgRec *arg0);
+void func_801169F0(ObjHdr *arg0);
 extern u32 D_80131808[];
 void func_80116B70(StgRec *arg0);
-void func_80116CD0(u8 *arg0);
+void func_80116CD0(StgRec *arg0);
 void func_80116CF0(StgRec *arg0);
 extern u32 D_80131820[];
 extern s32 D_80131824[3];
 void func_80117130(StgRec *arg0);
 s32 func_80117300(void);
 extern u32 D_80131830[];
-void func_80117344(StgRec *arg0);
+void func_80117344(ObjHdr *arg0);
 extern u32 D_8013183C[];
 void func_80117490(StgRec *arg0);
-void func_801175C8(u8 *arg0);
+void func_801175C8(StgRec *arg0);
 void func_801175E8(StgRec *arg0);
 void func_801183FC(StgRec *arg0);
 void func_80118640(StgRec *arg0);
@@ -622,7 +622,169 @@ extern s16 D_800BBCF8[];
  * sine table D_800BBCF8 (a 2-byte stride, the counter's low six bits) times 3 / 0x200 below -0x400 and the counter runs up; when it is set the height is -0x400, the counter 0 and
  * the sub-block's bit 0 is set. +0x20 = height << 16. */
 void func_80119E3C(u8 *rec, u16 *s);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011A194);
+u8 *func_80031618(void);
+void func_80047148(void *rec, void *pos);
+/* A stage object's phase handler with its own state byte (rec +0xA; PS1-layout: s the flag halfword of the sub-block, +4 a halfword countdown, +0xA a frame counter, +0x16 the
+ * height step, the words +0x18 / +0x1C two hit fields). State 0 starts the effect 0xA1 (a kind-5 record 0x41 at the position), arms the countdown (0x78), sets flag bit 2 and picks
+ * state 1 or 2 by func_8011953C at the point 0x3C00 ahead (the facing in quarters). State 1 turns by 0x20 and moves 0xC0; with the point inside, the countdown is re-armed, flag
+ * bit 3 set and the state moves on. State 2 moves 0x100; with the point inside and the floor probe func_80048EA4 at or above -0x27F, flag 0x400 and the next state; with the point
+ * outside it turns and moves 0xC0. In states 1 and 2 the countdown runs down and at zero the state is 4. State 3 adds the step to the height (8, 0xC at frame 30, 0x10 at 50),
+ * moving while the frame counter is below 0x3C, until the height reaches -0xBF or a hit field fires. State 4 keeps adding it, spawns a companion record (func_80031418) and calls
+ * func_80047148 at count 4, the effect 0xA1 (a kind-5 record 0x42 at a random point near the position) every fourth count, and moves on after count 9. State 5 sets flag
+ * bit 0. Below state 4 an effect record (kind 1, 0xB) is spawned at the position each frame. */
+#define SW ((StgRec *)rec)
+void func_8011A194(u8 *rec, u16 *s) {
+    s32 off[4];
+    s16 pos[4];
+    StgFx *fx;
+    StgRec *n;
+
+    switch (SW->state) {
+    case 0:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f38 = SW->pos;
+        }
+        func_8001A050(0xA1, &SW->pos);
+        s[2] = 0x78;
+        s[11] = 8;
+        s[5] = 0;
+        s[0] |= 4;
+        func_80030058(off, SW->f56, 0x3C00, 0, 0);
+        off[0] += SW->f1C;
+        off[2] += SW->f24;
+        func_80030150(off, pos);
+        SW->state = func_8011953C(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) ? 1 : 2;
+        break;
+    case 1:
+        SW->f56 = (SW->f56 + 0x20) & 0xFFF;
+        func_8002FEA4(rec, 0xC0, 0, 0);
+        func_80030058(off, SW->f56, 0x3C00, 0, 0);
+        off[0] += SW->f1C;
+        off[2] += SW->f24;
+        func_80030150(off, pos);
+        if (func_8011953C(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) == 0) {
+            s[2] = 0x78;
+            s[0] |= 8;
+            SW->state++;
+        } else if ((s16)s[2] <= 0) {
+            s[2] = 0;
+            SW->state = 4;
+        } else {
+            s[2]--;
+        }
+        break;
+    case 2:
+        func_8002FEA4(rec, 0x100, 0, 0);
+        func_80030058(off, SW->f56, 0x3C00, 0, 0);
+        off[0] += SW->f1C;
+        off[2] += SW->f24;
+        func_80030150(off, pos);
+        if (func_8011953C(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) == 0) {
+            if (func_80048EA4((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF) >= -0x27F) {
+                s[5] = 0;
+                s[0] |= 0x400;
+                SW->state++;
+                break;
+            }
+        } else {
+            SW->f56 = (SW->f56 + 0x20) & 0xFFF;
+            func_8002FEA4(rec, 0xC0, 0, 0);
+        }
+        if ((s16)s[2] <= 0) {
+            s[2] = 0;
+            SW->state = 4;
+        } else {
+            s[2]--;
+        }
+        break;
+    case 3:
+        if ((s16)s[5] == 10) {
+            s[11] = 8;
+        }
+        if ((s16)s[5] == 30) {
+            s[11] = 0xC;
+        } else if ((s16)s[5] == 50) {
+            s[11] = 0x10;
+        }
+        if ((s16)s[5] < 0x3C) {
+            func_8002FEA4(rec, 0x100, 0, 0);
+        }
+        SW->pos.y += s[11];
+        SW->f20 = (u32)(s32)SW->pos.y << 16;
+        if (SW->pos.y >= -0xBF || (*(u32 *)&s[12] & 0x1000) || *(s32 *)&s[14] == 1) { /* PS1-layout: the words +0x18 and +0x1C */
+            s[2] = 0;
+            SW->state++;
+        }
+        break;
+    case 4:
+        SW->pos.y += s[11];
+        SW->f20 = (u32)(s32)SW->pos.y << 16;
+        if ((s16)s[2] == 4) {
+            SW->f00 &= 0xFD;
+            n = (StgRec *)func_80031418();
+            if (n != NULL) {
+                n->f00 = 1;
+                n->f02 = 0;
+                n->f04 = 1;
+                n->f03 = 1;
+                *(u32 *)((u8 *)n + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
+                *(u32 *)((u8 *)n + 0xC) = 0; /* PS1-layout */
+                n->pos = SW->pos;
+                n->f20 -= 0xC8; /* the original adjusts the word and overwrites it below */
+                n->f1C = (u32)(s32)n->pos.x << 16;
+                n->f20 = (u32)(s32)n->pos.y << 16;
+                n->f24 = (u32)(s32)n->pos.z << 16;
+                ((StgMove *)n)->rot = ((StgMove *)rec)->rot;
+                func_8002FEA4((u8 *)n, -0x300, -0x400, 0);
+            }
+            func_80047148(rec, &SW->pos);
+        }
+        if (!(s[2] & 3)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x42;
+                fx->f38.x = SW->pos.x + (rand() & 0x3F);
+                fx->f38.y = SW->pos.y + (rand() & 0x3F);
+                fx->f38.z = SW->pos.z + (rand() & 0x3F);
+            }
+            /* the original calls this unconditionally: with no effect allocated fx is 0 and the position read is low RAM at +0x38, which the PC maps explicitly */
+            func_8001A050(0xA1, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
+        }
+        if ((s16)s[2] == 9) {
+            SW->state++;
+        } else {
+            s[2]++;
+        }
+        break;
+    case 5:
+        s[0] |= 1;
+        break;
+    }
+    if (SW->state < 4) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0xB;
+            fx->f3 = 3;
+            fx->f0E = 0x14;
+            fx->f0C = 0;
+            fx->f0D = 0;
+            fx->f0F = 8;
+            fx->f1C = SW->pos.x;
+            fx->f1E = SW->pos.y;
+            fx->f20 = SW->pos.z;
+            fx->f09 = s[1] & 0xF;
+        }
+    }
+    s[5]++;
+}
+#undef SW
 
 void func_8011A7C8(u8 *arg0, u8 *sub) {
     func_80031824(arg0);
@@ -1792,7 +1954,6 @@ void func_8011C9B0(StgRec *arg0) {
     }
 }
 
-u8 *func_80031618(void);
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
@@ -3553,7 +3714,8 @@ void func_80120434(StgRec *arg0) {
 }
 
 extern u32 D_80131CDC[];
-void func_801204C4(StgRec *arg0) {
+void func_801204C4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -3721,7 +3883,8 @@ void func_80120A38(StgRec *arg0, StgFx *arg1) {
 
 extern u32 D_80132124[];
 
-void func_80120A68(StgRec *arg0) {
+void func_80120A68(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80132124[arg0->f08])(arg0);
 }
 
@@ -3816,11 +3979,12 @@ void func_80120D34(StgRec *rec) {
     func_80051B68((u8 *)rec, 1, -1, 0x01000008);
 }
 
-void func_80120E74(u8 *arg0) {
+void func_80120E74(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
-void func_80120E94(void) {}
+void func_80120E94(StgRec *arg0) {}
 
 void func_801218A4(void);
 
@@ -4546,7 +4710,8 @@ void func_80123094(StgRec *arg0) {
 
 extern u32 D_801321B4[];
 
-void func_801230E8(StgFx *arg0) {
+void func_801230E8(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_801321B4[arg0->f3])(arg0);
 }
 
@@ -5075,8 +5240,8 @@ void func_801243B8(StgRec *arg0) {
     }
 }
 
-void func_80124474(u8 *arg0) {
-    func_800318D8(arg0);
+void func_80124474(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 s32 func_80124494(u8 *arg0) {
@@ -5179,7 +5344,6 @@ void func_801245DC(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012478C);
 
-void func_80047148(void *rec, void *pos);
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
  * spawned at r's position, r's mode f08 becomes 2 and func_80047148 is told of r and its position. func_8004B414 runs on r every frame.
@@ -5409,7 +5573,8 @@ void func_80125354(StgRec *arg0) {
     PS1_FN(StgFn, D_801322A0[arg0->f09])(arg0);
 }
 
-void func_80125390(u8 *arg0) {
+void func_80125390(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
@@ -5419,7 +5584,8 @@ void func_801253B0(StgRec *arg0) {
     PS1_FN(StgFn, D_801322A8[arg0->f08])(arg0);
 }
 
-void func_801253EC(u8 *arg0) {
+void func_801253EC(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     /* PS1-layout: byte counter at +8 of an unidentified record */
     arg0[8]++;
 }
@@ -5541,6 +5707,7 @@ void func_80125724(StgRec *arg0) {
     arg0->state = 0;
     arg0->f0B = 0;
 }
+
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125880);
 
@@ -5672,7 +5839,61 @@ void func_801260D0(StgRec *arg0) {
     func_801267B0(arg0, 1);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80126160);
+extern u8 D_80132354[];
+u8 *func_8001EB98(u8 *);
+
+/*
+ * Per-frame step of a stage object that bursts when its energy (f44) is used up or func_8004B414 reports a hit: until then it only
+ * turns (f56 += 0x40) and drains f44 by 0x20. On the burst it spawns two copies of the pattern at D_80132354 (position, the 0x1C
+ * and 0x54 blocks copied from the object, f56 moved by +- the scratchpad word & 0x1FF, f46 = -0xC0), a marker (+0x14 pattern, taking
+ * the object's position and f56 >> 6 as f0F), and a third copy at the position of the record it points to (fB8), which it
+ * hands to func_8002FEA4. Then it asks for one more record (func_80031618), types it (f00 = 5, f03 = 0x41), puts it 0x64 above the
+ * object, links it as fB8 and moves itself to the next step (f0B + 1). Always ends with func_801267B0(obj, 1). What it is was not seen.
+ */
+void func_80126160(StgRec *obj) {
+    StgRec *spawn;
+    StgRec *mark;
+    StgRec *fx;
+
+    if (obj->f44 < 0x20 || func_8004B414((u8 *)obj) != 0) {
+        spawn = (StgRec *)func_8001EB98(D_80132354);
+        spawn->pos = obj->pos;
+        *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
+        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+        spawn->f56 = spawn->f56 + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
+        spawn->f46 = -0xC0;
+        spawn = (StgRec *)func_8001EB98(D_80132354);
+        spawn->pos = obj->pos;
+        *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&obj->f1C; /* PS1-layout */
+        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)obj + 0x54); /* PS1-layout */
+        spawn->f56 = spawn->f56 - (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x1FF);
+        spawn->f46 = -0xC0;
+        mark = (StgRec *)func_8001EB98(D_80132354 + 0x14);
+        mark->f38 = obj->pos;
+        mark->f0F = (u8)obj->f56 >> 6;
+        spawn = (StgRec *)func_8001EB98(D_80132354 + 0x28);
+        spawn->pos = PS1_P(StgRec, obj->fB8)->pos; /* obj->fB8 is read three times: a local for it differs in 57 lines (728 B vs 736 B) */
+        *(StgPos32 *)&spawn->f1C = *(StgPos32 *)&PS1_P(StgRec, obj->fB8)->f1C; /* PS1-layout */
+        *(StgPos *)((u8 *)spawn + 0x54) = *(StgPos *)((u8 *)PS1_P(StgRec, obj->fB8) + 0x54); /* PS1-layout */
+        func_8002FEA4((u8 *)spawn, 0, 0, -0xC80);
+        fx = (StgRec *)func_80031618();
+        if (fx != NULL) {
+            fx->f00 = 5;
+            fx->f02 = 0x80;
+            fx->f03 = 0x41;
+            fx->f38 = obj->pos;
+            fx->f38.y = obj->pos.y - 0x64;
+            obj->fB8 = PS1_A(fx);
+            obj->f44 = 0;
+            obj->f00 &= 0xFD;
+            obj->f0B++;
+        }
+    } else {
+        obj->f56 = (obj->f56 + 0x40) & 0xFFF;
+        obj->f44 = obj->f44 - 0x20;
+    }
+    func_801267B0(obj, 1);
+}
 
 void func_80039820(void);
 
@@ -5711,7 +5932,75 @@ void func_80126508(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012656C);
+s32 func_80030604(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b);
+extern u16 D_800C0F96[];
+extern s16 D_800C0F9A;
+
+/* A scripted player sequence stepped by the player's f0C: clears the pad rows D_800C0F9A / D_800C0F96, then 0 and 1 advance, 2 picks the pad mask (f128 or f12A,
+ * or-ed with f138) by the side func_80030604 reports and jumps to 10 or 20, which keep feeding it; f0D counts, and above 10 the sequence ends and arg0's f0C advances. */
+void func_8012656C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR v;
+    VECTOR out;
+
+    D_800C0F9A = 0;
+    D_800C0F96[0] = 0;
+    switch ((s8)pl->f0C) {
+    case 0:
+        pl->f09++;
+        pl->f0C++;
+        break;
+    case 1:
+        pl->fBD |= 0x20;
+        pl->f0C++;
+        break;
+    case 2:
+        v.vx = 2;
+        v.vy = 9;
+        v.vz = 2;
+        if (func_80030604((u8 *)arg0, (u8 *)pl, &v, &out) & 1) {
+            /* f128 and f138 read again in each case: caching f128 in a local changes 54 lines (388 -> 404 B), f138 45 lines */
+            s32 held = pl->f128 | pl->f138;
+
+            pl->f0C = 10;
+            D_800C0F9A = held;
+            D_800C0F96[0] = held;
+        } else {
+            s32 held = pl->f12A | pl->f138;
+
+            pl->f0C = 20;
+            D_800C0F9A = held;
+            D_800C0F96[0] = held;
+        }
+        break;
+    case 10: {
+        u16 held = pl->f128 | pl->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
+
+        D_800C0F9A = held;
+        D_800C0F96[0] = held;
+        pl->f0C++;
+    }
+        /* fall through */
+    case 11:
+        pl->f0D++;
+        break;
+    case 20: {
+        u16 held = pl->f12A | pl->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
+
+        D_800C0F9A = held;
+        D_800C0F96[0] = held;
+        pl->f0C++;
+    }
+        /* fall through */
+    case 21:
+        pl->f0D++;
+        break;
+    }
+    if ((s8)pl->f0D >= 11) {
+        *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: f0C, f0D and pad0E[0..1] cleared as one word */
+        arg0->f0C++;
+    }
+}
 
 extern s32 D_800BC740[];
 extern s32 D_800BC744[];
@@ -6020,7 +6309,8 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
 
 extern u32 D_80132408[];
 
-void func_80127154(StgRec *arg0) {
+void func_80127154(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80132408[arg0->f08])(arg0);
 }
 
@@ -6079,9 +6369,9 @@ void func_80127224(StgRec *arg0) {
     } while (i < 2);
 }
 
-void func_801272A0(void) {}
+void func_801272A0(StgRec *arg0) {}
 
-void func_801272A8(void) {}
+void func_801272A8(StgRec *arg0) {}
 
 extern u32 D_80137618[];
 
@@ -6267,7 +6557,8 @@ void func_801278D0(StgRec *arg0) {}
 
 extern u32 D_80137644[];
 
-void func_801278D8(StgRec *arg0) {
+void func_801278D8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80137644[arg0->f08])(arg0);
 }
 
@@ -6300,7 +6591,8 @@ void func_801279A8(StgRec *arg0) {
 
 extern u32 D_8013764C[];
 
-void func_801279D0(StgRec *arg0) {
+void func_801279D0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8013764C[arg0->f08])(arg0);
 }
 
@@ -6382,7 +6674,8 @@ void func_80127AD0(StgRec *arg0) {
     ScaleMatrix(temp_s0, (VECTOR *)D_80137FA0);
 }
 
-void func_80127C28(u8 *arg0) {
+void func_80127C28(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
@@ -6955,7 +7248,8 @@ void func_80128A90(u8 arg0, u8 arg1) {
 
 extern u32 D_80137690[];
 
-void func_80128AD0(StgRec *arg0) {
+void func_80128AD0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80137690[arg0->f08])(arg0);
 }
 
@@ -7460,7 +7754,8 @@ s32 func_80129A24(StgRec *arg0) {
 
 extern u32 D_80137744[];
 
-void func_80129A90(StgRec *arg0) {
+void func_80129A90(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80137744[arg0->f08])(arg0);
 }
 
@@ -7556,7 +7851,7 @@ void func_80129D1C(StgRec *arg0) {
     func_80031A4C((u8 *)arg0);
 }
 
-void func_80129DCC(void) {}
+void func_80129DCC(StgRec *arg0) {}
 
 extern u8 D_80138008[];
 

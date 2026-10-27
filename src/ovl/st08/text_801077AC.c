@@ -127,8 +127,8 @@ void func_801023A4(StgRec *arg0);
 extern u32 D_8011330C[];
 void func_80102B58(StgRec *arg0);
 extern u32 D_80113874[];
-void func_80102B94(StgRec *arg0);
-void func_80102F4C(u8 *arg0);
+void func_80102B94(ObjHdr *arg0);
+void func_80102F4C(StgRec *arg0);
 extern u32 D_801138A4[];
 void func_80102F6C(StgRec *arg0);
 extern u8 D_801138B4[][16];
@@ -148,7 +148,7 @@ extern u8 D_80113980[];
 void func_801031A4(StgRec *arg0);
 u8 func_801054FC(StgRec *, s32, s32);
 void func_80103308(StgRec *arg0);
-void func_801033EC(u8 *arg0);
+void func_801033EC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80103414(StgRec *arg0);
 void func_80103490(StgRec *arg0);
@@ -163,13 +163,13 @@ void func_80103838(StgRec *arg0);
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
 void func_8010386C(StgRec *arg0);
-void func_80103CDC(u8 *arg0);
+void func_80103CDC(StgRec *arg0);
 void func_80103D04(StgRec *arg0);
 void func_80103DAC(StgRec *arg0);
 extern u32 D_801139EC[];
 void func_80103E38(StgRec *arg0);
 void func_80103E74(StgRec *arg0);
-void func_80104298(u8 *arg0);
+void func_80104298(StgRec *arg0);
 void func_801042C0(StgRec *arg0);
 void func_80104368(StgRec *arg0);
 void func_801043CC(StgRec *arg0);
@@ -1209,7 +1209,8 @@ s32 func_801095A0(StgRec *r) {
 
 extern u32 D_80113FC4[];
 
-void func_80109710(StgRec *arg0) {
+void func_80109710(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80113FC4[arg0->f08])(arg0);
 }
 
@@ -1306,11 +1307,12 @@ void func_801099DC(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0x01000008U);
 }
 
-void func_80109B1C(u8 *arg0) {
+void func_80109B1C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
-void func_80109B3C(void) {}
+void func_80109B3C(StgRec *arg0) {}
 
 void func_8010A54C(void);
 void func_80109B44(StgRec *arg0, u32 arg1) {
@@ -1427,7 +1429,8 @@ void func_8010A8F0(StgRec *h, u32 arg1) {
 
 extern u32 D_80113FF8[];
 
-void func_8010A910(StgFx *arg0) {
+void func_8010A910(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80113FF8[arg0->f3])(arg0);
 }
 

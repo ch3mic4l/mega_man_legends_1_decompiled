@@ -32,12 +32,12 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(StgRec *arg0);
+void func_80102FD8(ObjHdr *arg0);
 /* The object a swaying part watches (PS1-layout: the byte at 0x09 is its phase, the signed byte at 0x0E a request; only the fields seen). */
 typedef struct {
     u8 pad0[0x9];
@@ -780,7 +780,8 @@ void func_801052F8(StgRec *arg0) {
     func_8010526C(arg0);
 }
 
-void func_8010532C(u8 *arg0) {
+void func_8010532C(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 

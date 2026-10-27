@@ -74,7 +74,8 @@ void func_80114430(StgRec *arg0, s32 arg1) {
     func_80031824((u8 *)arg0);
 }
 
-void func_80114450(StgFx *arg0) {
+void func_80114450(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8012547C[arg0->f3])(arg0);
 }
 
@@ -198,7 +199,8 @@ void func_80114880(StgRec *arg0) {
     arg0->f0F = 0;
 }
 
-void func_8011494C(StgRec *arg0) {
+void func_8011494C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8012551C[arg0->f08])(arg0);
 }
 
@@ -463,7 +465,25 @@ void func_801152B0(StgRec *arg0) {
     func_80032488((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115330);
+/* Sets a stage object to the position words f1C and f24 of the record D_800C4C6C[0] points at, toggles its flag f0F (bit 0)
+ * and moves f1C by -0x80000 when the bit is now set, +0x80000 when clear (so the object alternates on either side of that
+ * position, 8 units in the 16.16 position word), then calls func_80030150 with the words at +0x1C and the halfwords at +0x14
+ * and finishes with func_80032488(obj). Argument: obj, the stage object record. No return value. What the record at
+ * D_800C4C6C[0] is and what the two callees do is not read here, so the name stays func_. */
+void func_80115330(StgRec *obj) {
+    StgRec *src = PS1_P(StgRec, D_800C4C6C[0]);
+
+    obj->f1C = src->f1C;
+    obj->f24 = src->f24;
+    obj->f0F = obj->f0F ^ 1; /* f0F is read again by the test below: caching it in a local is 16 differing lines, size 128 -> 132 B (formlint) */
+    if (obj->f0F & 1) {
+        obj->f1C = obj->f1C + 0xFFF80000;
+    } else {
+        obj->f1C = obj->f1C + 0x80000;
+    }
+    func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14)); /* PS1-layout */
+    func_80032488((u8 *)obj);
+}
 
 void func_801153B0(StgRec *r) {
     u8 step; /* narrow: widening it to u32/s32 changes 8 lines and shrinks the function from 308 to 300 bytes */
@@ -579,7 +599,8 @@ void func_8011569C(StgRec *r) {
     func_80030150((s32 *)&o->fix, (s16 *)&o->pos);
 }
 
-void func_80115764(StgFx *arg0) {
+void func_80115764(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80125568[arg0->f3])(arg0);
 }
 

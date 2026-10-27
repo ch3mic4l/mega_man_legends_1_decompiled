@@ -2,3 +2,4 @@
 Stg_turn_step = 0x80108B9C; // type:func
 Stg_facing_check = 0x80111D64; // type:func
 Stg_anim_start = 0x801133F0; // type:func
+Stg_entry_setup = 0x80100524; // type:func

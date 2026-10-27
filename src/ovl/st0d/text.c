@@ -15,6 +15,7 @@
 #include "plwork.h"
 #include "actorhelpers.h"
 #include "stgreq_ids.h"
+#include "cdqueue.h"
 
 void func_8001DEE4(void);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
@@ -319,7 +320,67 @@ void func_80100B50(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", func_80100BA4);
+extern StgPos D_80100004;
+
+void func_80100BA4(s32 arg0) {
+    StgPos pos;
+    s32 key;
+    StgRec *r;
+
+    key = 0x1100;
+    pos = D_80100004;
+    switch (arg0) {
+    case 0:
+        break;
+    case 1:
+        break;
+    case 2:
+        key = 0x1200;
+        r = (StgRec *)func_80031518();
+        if (r != NULL) {
+            r->f00 = 1;
+            r->f02 = 0x12;
+            r->f03 = 3;
+            r->pos.x = 0x700;
+            r->pos.y = -1;
+            r->pos.z = -0x4AA;
+            r->f58 = 0;
+            r->f54 = 0;
+            r->f0C = 0;
+            r->f1C = (u32)(s32)r->pos.x << 16;
+            r->f20 = (u32)(s32)r->pos.y << 16;
+            r->f24 = (u32)(s32)r->pos.z << 16;
+            if (func_8001DA58(0x12U) != 0) {
+                r->f0D = 0;
+            } else {
+                r->f0D = 1;
+            }
+            r->f56 = 0;
+        }
+        break;
+    case 3:
+        key = 0x1200;
+        r = (StgRec *)func_80031518();
+        if (r != NULL) {
+            r->f00 = 1;
+            r->f02 = 0x12;
+            r->f03 = 3;
+            r->pos.x = 0x700;
+            r->pos.y = -1;
+            r->pos.z = -0x4AA;
+            r->f58 = 0;
+            r->f54 = 0;
+            r->f56 = 0;
+            r->f0C = 0;
+            r->f0D = 2;
+            r->f1C = (u32)(s32)r->pos.x << 16;
+            r->f20 = (u32)(s32)r->pos.y << 16;
+            r->f24 = (u32)(s32)r->pos.z << 16;
+        }
+        break;
+    }
+    func_8003AC9C(func_80048C60((s16 *)&pos), key);
+}
 
 extern s16 D_800C3560;
 extern s16 D_800C3562;

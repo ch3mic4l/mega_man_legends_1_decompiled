@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, flag numbers, scratchpad offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80100524` of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__func_80100524; m7-card-t9i).
+/* Equivalence test of `Stg_entry_setup` (MATCHING since m7-farmhits7) of the st03 overlay (src/ovl/st03/text.c; the C symbol of the PC build is st03__Stg_entry_setup; m7-card-t9i).
  * It sets up the draw parameters of the title controller's entry D_800C1B61 selects (the sibling of st05's `Stg_entry_setup` (was `func_801008F4`), whose test is st05_Stg_entry_setup_dbl.c).
  * All six callees are replaced by **recording doubles** (test doubles of pc_functest, not the production functions; the hooks are NULL outside this test):
  *   func_80022FD4 (the table), func_8001DA58 (flag query), func_8002EA50 (spawn list), func_800371A0 (block and record), func_8005DC10 (mode) and the asm
@@ -28,7 +28,7 @@
  * and its entries, the Sce_flag bytes of the flags a + 0x7C0 and a + 0x7E0 of every active entry of D_801152E4, and the four D_8011CA70 words when D_801152E0 is 1) is changed at the entry of its real compiled call and put back before the call returns, so the final image is untouched; the log of that run must differ from the
  * unchanged run's (a snapshot that did not take the byte lets it survive) and the image must equal it (the change was undone). Every one must be rejected.
  *
- * The expectation is `model()`, the asm of func_80100524 step by step in its order (func_80100524.s of the matching build's split) on a copy of the start image, with its
+ * The expectation is `model()`, the asm of Stg_entry_setup step by step in its order (Stg_entry_setup.s of the matching build's split) on a copy of the start image, with its
  * registers: **the entry byte is loaded into t0 after func_80022FD4 and the branch tests use t0**; the tables after the branch read it again (the flag queries may have
  * changed it), and the block and record indices read it again after func_8002EA50. D_800C1B62 is loaded once, signed, after the draw parameters. It makes the same calls through
  * the same record function, so the call log (count, order, arguments, snapshots) and the final 2 MiB image and scratchpad must equal the C run's.
@@ -51,7 +51,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st03__func_80100524(void);
+void st03__Stg_entry_setup(void);
 
 #define O_IDX 0x000C1B61u
 #define O_B62 0x000C1B62u
@@ -361,7 +361,7 @@ static void uninstall(void) {
     ft_gen_hook = NULL;
 }
 
-/* func_80100524.s: the asm in its order, registers named as the asm names them */
+/* Stg_entry_setup.s: the asm in its order, registers named as the asm names them */
 static void model(void) {
     s32 t0, a0, a1, a2, v0, v1, b62, place, idx;
     u32 ea_a, rec;
@@ -710,7 +710,7 @@ static void report_img(const char *what, const u8 *got, const u8 *want, u32 len,
 
     for (i = 0; i < len; i++) {
         if (got[i] != want[i]) {
-            fprintf(stderr, "st03 func_80100524: %s: %s differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, what, i, got[i], want[i]);
+            fprintf(stderr, "st03 Stg_entry_setup: %s: %s differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, what, i, got[i], want[i]);
             return;
         }
     }
@@ -848,13 +848,13 @@ static void run_controls(const Case *k, const Log *base, const u8 *base_ram, con
         pert.mask = tgt[i].mask;
         pert_hit = 0;
         install();
-        st03__func_80100524();
+        st03__Stg_entry_setup();
         uninstall();
         pert.on = 0;
         ncontrols++;
         differs = !logs_equal(base, &p_log, &r);
         if (!differs) {
-            fprintf(stderr, "st03 func_80100524: %s: control survived: kind %u, byte 0x%X (mask 0x%02X) changed at its entry and restored: the call log did not see it\n", k->name, tgt[i].kind,
+            fprintf(stderr, "st03 Stg_entry_setup: %s: control survived: kind %u, byte 0x%X (mask 0x%02X) changed at its entry and restored: the call log did not see it\n", k->name, tgt[i].kind,
                     tgt[i].off, tgt[i].mask);
         } else {
             nctl_rejected++;
@@ -875,7 +875,7 @@ static void run_case(const Case *k, int with_flaws, int with_controls) {
     build_image(k);
     if (!k->stress) {
         if (!fixture_ok(k)) {
-            fprintf(stderr, "st03 func_80100524: %s: the fixture is not valid: %s\n", k->name, dom_why);
+            fprintf(stderr, "st03 Stg_entry_setup: %s: the fixture is not valid: %s\n", k->name, dom_why);
         }
         FT_CHECK(fixture_ok(k)); /* after every setup store, for the start values and each scripted value */
     }
@@ -888,7 +888,7 @@ static void run_case(const Case *k, int with_flaws, int with_controls) {
     memset(nth_of, 0, sizeof(nth_of));
     domain_bad = 0;
     install();
-    st03__func_80100524();
+    st03__Stg_entry_setup();
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -919,7 +919,7 @@ static void run_case(const Case *k, int with_flaws, int with_controls) {
         ok_scr = memcmp(c_scr, g_scratch, PS1_SCRATCH_SIZE) == 0;
         if (f == F_NONE) {
             if (!ok_log) {
-                fprintf(stderr, "st03 func_80100524: %s: call log differs at call %u (C %u calls, model %u): C kind %u a 0x%X b 0x%X, model kind %u a 0x%X b 0x%X\n", k->name, first,
+                fprintf(stderr, "st03 Stg_entry_setup: %s: call log differs at call %u (C %u calls, model %u): C kind %u a 0x%X b 0x%X, model kind %u a 0x%X b 0x%X\n", k->name, first,
                         c_log.n, m_log.n, first < MAXCALL ? c_log.c[first].kind : 0, first < MAXCALL ? c_log.c[first].a : 0, first < MAXCALL ? c_log.c[first].b : 0,
                         first < MAXCALL ? m_log.c[first].kind : 0, first < MAXCALL ? m_log.c[first].a : 0, first < MAXCALL ? m_log.c[first].b : 0);
                 if (first < MAXCALL && c_log.n == m_log.n) {
@@ -932,7 +932,7 @@ static void run_case(const Case *k, int with_flaws, int with_controls) {
 
                 for (i = 0; i < PS1_RAM_SIZE; i++) {
                     if (c_ram[i] != ps1ram[i]) {
-                        fprintf(stderr, "st03 func_80100524: %s: ps1ram differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, i, c_ram[i], ps1ram[i]);
+                        fprintf(stderr, "st03 Stg_entry_setup: %s: ps1ram differs at 0x%X: C 0x%02X, model 0x%02X\n", k->name, i, c_ram[i], ps1ram[i]);
                         break;
                     }
                 }
@@ -1048,19 +1048,19 @@ static const Row ROWS[] = {
 };
 
 static void rect(u8 *s, u32 e, u32 e50) {
-    s[0] = (u8)(2 + e);
-    s[1] = (u8)(4 + e);
-    s[2] = (u8)(8 + 2 * e);
-    s[3] = (u8)(12 + 2 * e);
-    s[4] = (u8)(6 + e);
-    s[6] = (u8)(8 + e);
-    s[8] = s[9] = s[10] = s[11] = (u8)(e + 1);
-    s[12] = 0x00; /* STAGE_CLEAR_FIRST */
-    s[13] = 0xC0;
-    s[14] = 0x15;
-    s[15] = 0x80;
-    s[16] = (u8)(0x11 * e50);
-    s[17] = 0xE1;
+    s[0] = (u8)(2 + e); /* PS1-layout */
+    s[1] = (u8)(4 + e); /* PS1-layout */
+    s[2] = (u8)(8 + 2 * e); /* PS1-layout */
+    s[3] = (u8)(12 + 2 * e); /* PS1-layout */
+    s[4] = (u8)(6 + e); /* PS1-layout */
+    s[6] = (u8)(8 + e); /* PS1-layout */
+    s[8] = s[9] = s[10] = s[11] = (u8)(e + 1); /* PS1-layout */
+    s[12] = 0x00; /* STAGE_CLEAR_FIRST */ /* PS1-layout */
+    s[13] = 0xC0; /* PS1-layout */
+    s[14] = 0x15; /* PS1-layout */
+    s[15] = 0x80; /* PS1-layout */
+    s[16] = (u8)(0x11 * e50); /* PS1-layout */
+    s[17] = 0xE1; /* PS1-layout */
 }
 
 static void run_literal(const Row *r) {
@@ -1072,7 +1072,7 @@ static void run_literal(const Row *r) {
     literal_image(&r->c);
     if (!r->c.stress) {
         if (!fixture_ok(&r->c)) {
-            fprintf(stderr, "st03 func_80100524: %s: the fixture is not valid: %s\n", r->c.name, dom_why);
+            fprintf(stderr, "st03 Stg_entry_setup: %s: the fixture is not valid: %s\n", r->c.name, dom_why);
         }
         FT_CHECK(fixture_ok(&r->c));
     }
@@ -1083,7 +1083,7 @@ static void run_literal(const Row *r) {
     memset(nth_of, 0, sizeof(nth_of));
     domain_bad = 0;
     install();
-    st03__func_80100524();
+    st03__Stg_entry_setup();
     uninstall();
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
@@ -1099,12 +1099,12 @@ static void run_literal(const Row *r) {
         }
     }
     if (c_log.n != r->n) {
-        fprintf(stderr, "st03 func_80100524: %s: %u calls, want %u\n", r->c.name, c_log.n, r->n);
+        fprintf(stderr, "st03 Stg_entry_setup: %s: %u calls, want %u\n", r->c.name, c_log.n, r->n);
         ok = 0;
     }
     for (i = 0; ok && i < r->n && i < MAXCALL; i++) {
         if (c_log.c[i].kind != r->e[i].kind || c_log.c[i].a != r->e[i].a || c_log.c[i].b != r->e[i].b) {
-            fprintf(stderr, "st03 func_80100524: %s: call %u is kind %u a 0x%X b 0x%X, want kind %u a 0x%X b 0x%X\n", r->c.name, i, c_log.c[i].kind, c_log.c[i].a, c_log.c[i].b,
+            fprintf(stderr, "st03 Stg_entry_setup: %s: call %u is kind %u a 0x%X b 0x%X, want kind %u a 0x%X b 0x%X\n", r->c.name, i, c_log.c[i].kind, c_log.c[i].a, c_log.c[i].b,
                     r->e[i].kind, r->e[i].a, r->e[i].b);
             ok = 0;
         }
@@ -1124,7 +1124,7 @@ static void run_literal(const Row *r) {
     if (memcmp(ps1ram, init_ram, PS1_RAM_SIZE) != 0) {
         for (i = 0; i < PS1_RAM_SIZE; i++) {
             if (ps1ram[i] != init_ram[i]) {
-                fprintf(stderr, "st03 func_80100524: %s: ps1ram at 0x%X is 0x%02X, want 0x%02X\n", r->c.name, i, ps1ram[i], init_ram[i]);
+                fprintf(stderr, "st03 Stg_entry_setup: %s: ps1ram at 0x%X is 0x%02X, want 0x%02X\n", r->c.name, i, ps1ram[i], init_ram[i]);
                 break;
             }
         }
@@ -1133,7 +1133,7 @@ static void run_literal(const Row *r) {
     if (memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) != 0) {
         for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
             if (g_scratch[i] != init_scr[i]) {
-                fprintf(stderr, "st03 func_80100524: %s: scratchpad at 0x%X is 0x%02X, want 0x%02X\n", r->c.name, i, g_scratch[i], init_scr[i]);
+                fprintf(stderr, "st03 Stg_entry_setup: %s: scratchpad at 0x%X is 0x%02X, want 0x%02X\n", r->c.name, i, g_scratch[i], init_scr[i]);
                 break;
             }
         }
@@ -1184,7 +1184,7 @@ static void random_case(Case *k, u32 i, int stress) {
     }
 }
 
-void functest_st03_func_80100524(void) {
+void functest_st03_Stg_entry_setup(void) {
     u32 i, bi, ii, pi, qi, q3, ni;
     /* entry bytes and D_800C1B62 values inside the game's domain and outside it (raw-byte stress: negative values reach the table rows before the first) */
     static const u8 IDXV[] = {0, 1, 2, 3, 4};
@@ -1246,7 +1246,7 @@ void functest_st03_func_80100524(void) {
         run_case(&k, 1, 0);
     }
     if (getenv("FT_VERBOSE")) {
-        fprintf(stderr, "st03 func_80100524: %d cases (%d stress; domain with D_801152E0 0: %d, 1: %d), %d controls (%d rejected; %d on the flag bytes, %d on D_8011CA70)\n", ncases, nstress, nsel_dom[0],
+        fprintf(stderr, "st03 Stg_entry_setup: %d cases (%d stress; domain with D_801152E0 0: %d, 1: %d), %d controls (%d rejected; %d on the flag bytes, %d on D_8011CA70)\n", ncases, nstress, nsel_dom[0],
                 nsel_dom[1], ncontrols, nctl_rejected, nctl_flag, nctl_dest);
     }
     FT_CHECK(ncases > 5500);
@@ -1261,7 +1261,7 @@ void functest_st03_func_80100524(void) {
     FT_CHECK(nsel_dom[0] > 1000 && nsel_dom[1] > 1000); /* the domain cases have D_801152E0 0 and 1 */
     for (f = F_CACHE_IDX; f < F_NFLAW; f++) {
         if (!rejected[f]) {
-            fprintf(stderr, "st03 func_80100524: the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
+            fprintf(stderr, "st03 Stg_entry_setup: the flawed model \"%s\" was never rejected\n", FLAW_NAME[f]);
         }
         FT_CHECK(rejected[f] > 0);
     }

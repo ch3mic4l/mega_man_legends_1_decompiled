@@ -27,5 +27,5 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80100F10", func_80100F10);

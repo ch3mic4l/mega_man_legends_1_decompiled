@@ -209,6 +209,73 @@ def test_d7_a_base_pointer_used_through_the_function_is_clean():
     assert "D7" not in rules(fn(body))
 
 
+def test_d7_base_is_a_pointer_local_and_the_use_sits_in_one_case():
+    """families16 review P2 (st09 func_8010A68C): `s2 = (u8 *)arg0 + 0x308` with `arg0` a local copy of the parameter, used only in case 5."""
+    head = "void f(u8 *h)"
+    body = ("    StgRec *arg0 = (StgRec *)h;\n    u8 *s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;\n\n    switch (arg0->f09) {\n"
+            "    case 0:\n        func_80109FA0(arg0);\n        break;\n    case 5:\n        *(u32 *)(s2 + 4) = 1;\n        break;\n    }")
+    assert "D7" in rules(fn(body, head))
+    assert "D7" in rules(fn(body.replace("u8 *s2 = (u8 *)arg0 + 0x308 /* PS1-layout */;", "u8 *s2;\n    s2 = (u8 *)arg0 + 0x308;"), head))      # the assignment form
+
+
+def test_d7_pointer_local_base_near_misses_stay_clean():
+    head = "void f(u8 *h)"
+    pre = "    StgRec *arg0 = (StgRec *)h;\n"
+    # the address is used in two cases: a base held for several uses is not the device
+    assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    switch (arg0->f09) {\n    case 0:\n        func_80109FA0(arg0);\n        *(u32 *)(s2 + 4) = 1;\n"
+                                "        break;\n    case 5:\n        *(u32 *)(s2 + 8) = 1;\n        break;\n    }", head))
+    # used before any call
+    assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0 + 0x308;\n    *(u32 *)(s2 + 4) = 1;\n    func_80109FA0(arg0);", head))
+    # a value loaded through the base is not an address
+    assert "D7" not in rules(fn(pre + "    u8 *s2 = (u8 *)arg0->p + 0x308;\n    func_80109FA0(arg0);\n    *(u32 *)(s2 + 4) = 1;", head))
+    # a plain integer base is not an address
+    assert "D7" not in rules(fn(pre + "    s32 n = arg0->f04;\n    s32 m = n + 8;\n    func_80109FA0(arg0);\n    arg0->f08 = m;", head))
+
+
+def test_d7_a_base_changed_between_the_address_and_its_use_is_a_snapshot():
+    """m7-devicelint2 review P2: `saved = base + 8` held across a call, then `base` is reassigned or moved: `base + 8` at the use would be another address."""
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    use = "    saved[0] = 1;"
+    assert "D7" in rules(fn(pre + "    base[0] = 2;\n" + use))                                      # the base only read: still the device
+    assert "D7" not in rules(fn(pre + "    base = a->q;\n    base[0] = 2;\n" + use))                  # reassigned
+    assert "D7" not in rules(fn(pre + "    base += 4;\n    base[0] = 2;\n" + use))                    # compound-modified
+    assert "D7" not in rules(fn(pre + "    base++;\n    base[0] = 2;\n" + use))                       # incremented
+    assert "D7" not in rules(fn(pre + "    func_8002F9C5(&base);\n" + use))                          # address taken and passed
+    assert "D7" in rules(fn(pre + "    func_8002F9C5(&base->f08);\n" + use))                    # the address of a member leaves the base as it was
+    # the same with the base a parameter and the address an assignment
+    head = "void f(u8 *p)"
+    assert "D7" in rules(fn("    u8 *s;\n    s = p + 8;\n    func_8002F9C4(p);\n    s[0] = 1;", head))
+    assert "D7" not in rules(fn("    u8 *s;\n    s = p + 8;\n    func_8002F9C4(p);\n    p = (u8 *)a;\n    s[0] = 1;", head))
+
+
+def test_d7_a_write_on_a_path_that_cannot_reach_the_use_is_not_a_change():
+    """m7-devicelint2-r2 review P2 1: `base = a->q;` in a block that returns before the use: every path to the use keeps the original base."""
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    use = "    saved[0] = 1;"
+    assert "D7" in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        return;\n    }\n" + use))
+    # m7-devicelint2-r3 review P2: only `return` ends the path; a `break` or `goto` may reach the use with the changed base (a snapshot, so no D7)
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        goto out;\n    }\n" + use + "\nout:\n    return;"))
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        goto use;\n    }\nuse:\n" + use))
+    assert "D7" not in rules(fn(pre + "    while (a->n--) {\n        if (a->flag) {\n            base += 4;\n            break;\n        }\n    }\n" + use))
+    # near misses: the block falls through, or the use sits inside the block, or the write is not in a block that ends
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n    }\n" + use))
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        func_8002F9C5(a);\n        saved[0] = 1;\n        return;\n    }\n    saved[1] = 2;"))
+    assert "D7" not in rules(fn(pre + "    base = a->q;\n" + use))
+    assert "D7" not in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        return;\n    }\n    base = a->r;\n" + use))
+
+
+def test_d7_an_inner_variable_of_the_same_name_is_not_the_base():
+    """m7-devicelint2-r2 review P2 2: `{ u8 *base = a->q; base[0] = 2; }` declares another `base`: the outer one never changes."""
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    use = "    saved[0] = 1;"
+    assert "D7" in rules(fn(pre + "    {\n        u8 *base = a->q;\n        base[0] = 2;\n    }\n" + use))
+    assert "D7" in rules(fn(pre + "    {\n        u8 *base = a->q;\n        base += 4;\n        base[0] = 2;\n    }\n" + use))
+    # near misses: the inner variable's scope has ended, so a write after the block is the outer base again
+    assert "D7" not in rules(fn(pre + "    {\n        u8 *base = a->q;\n        base[0] = 2;\n    }\n    base = a->r;\n" + use))
+    # a variable of another name declared in the block does not hide a write to the outer base
+    assert "D7" not in rules(fn(pre + "    {\n        u8 *other = a->q;\n        base = other;\n    }\n" + use))
+
+
 def test_d7_a_pointer_loaded_from_memory_is_not_an_address():
     body = "    u8 *g = a->p;\n    func_8002F9C4(a);\n    g[0] = 1;"
     assert "D7" not in rules(fn(body))

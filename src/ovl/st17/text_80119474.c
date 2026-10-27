@@ -32,19 +32,19 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(StgRec *arg0);
+void func_80102FD8(ObjHdr *arg0);
 void func_801052F8(StgRec *arg0);
-void func_8010532C(u8 *arg0);
+void func_8010532C(StgRec *arg0);
 extern u32 D_8011B0AC[];
 void func_8010534C(StgRec *arg0);
 void func_801054D0(ObjHdr *h);
 extern u32 D_8011B4FC[];
-void func_80105D04(StgRec *arg0);
+void func_80105D04(ObjHdr *arg0);
 extern u32 D_8011B5A4[];
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011B5B4[];
@@ -70,16 +70,16 @@ void func_8010971C(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 D_8011BA90[];
 void func_80109744(void *arg0, StgInitB *arg1, s32 arg2);
 extern u32 D_8011BCD4[];
-void func_8010A4F4(StgRec *arg0);
+void func_8010A4F4(ObjHdr *arg0);
 extern u32 D_8011BD08[];
 void func_8010AB3C(StgRec *arg0);
 extern u32 D_8011BD1C[];
 void func_8010B0F4(StgRec *arg0);
-void func_8010BEF0(u8 *arg0);
+void func_8010BEF0(StgRec *arg0);
 void func_8010F5D0(StgRec *h, s32 *arg1);
 extern u32 D_8011C0E0[];
-void func_8010FAE0(StgRec *arg0);
-void func_8011033C(void);
+void func_8010FAE0(ObjHdr *arg0);
+void func_8011033C(StgRec *arg0);
 void func_80110344(StgRec *arg0);
 void func_80110368(StgRec *arg0);
 void func_80110398(StgRec *arg0);
@@ -87,33 +87,33 @@ void func_801103A0(StgRec *arg0);
 void func_801103F4(StgRec *arg0);
 void func_80110414(StgRec *arg0);
 extern u32 D_8011C104[];
-void func_801106D8(StgRec *arg0);
+void func_801106D8(ObjHdr *arg0);
 void func_80110C0C(StgRec *arg0, StgFx *arg1);
 void func_80110C4C(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011C128[];
-void func_80110C7C(StgRec *arg0);
+void func_80110C7C(ObjHdr *arg0);
 extern u32 D_8011C250[];
-void func_80113088(StgFx *arg0);
+void func_80113088(ObjHdr *arg0);
 extern u32 D_8011C288[];
-void func_8011381C(StgFx *arg0);
+void func_8011381C(ObjHdr *arg0);
 extern u32 D_8011C290[];
-void func_80113858(StgRec *arg0);
+void func_80113858(StgFx *arg0);
 void func_80113A70(StgRec *arg0);
 extern u32 D_8011C2B0[];
-void func_80113BE0(StgRec *arg0);
+void func_80113BE0(StgFx *arg0);
 extern u32 D_8011C588[];
-void func_80114374(StgRec *arg0);
+void func_80114374(ObjHdr *arg0);
 s32 func_801146A8(StgAnim *a);
 void Stg_anim_palette_step(StgRec *);
 void func_8011444C(StgRec *arg0);
 void func_80114D30(void);
 extern u32 D_8011C620[];
-void func_80114D94(StgRec *arg0);
+void func_80114D94(ObjHdr *arg0);
 extern u32 D_8011C63C[];
-void func_80114EC4(StgFx *arg0);
-void func_80115014(u8 *arg0);
+void func_80114EC4(StgRec *arg0);
+void func_80115014(StgRec *arg0);
 extern u32 D_8011C648[];
-void func_80116930(StgFx *arg0);
+void func_80116930(ObjHdr *arg0);
 extern u32 D_80121230[];
 void func_80116AC8(StgRec *arg0);
 u8 *func_8001EAE8(u8 *arg0);
@@ -546,7 +546,68 @@ void func_80119EB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80119474", func_8011A030);
+u8 *func_80031618(void);
+
+/* Start-up of the stage-17 object. Step 0 places the player (kind 3, the saved position, angle and fixed-point position), sets its
+ * flags, binds it to the object at f28, runs func_801198BC/func_801198F4 with 0 and spawns ten effects (kind 1: one of type 0x12, then
+ * nine of type 0x16 numbered 0..8 in f0C), then advances; step 1 waits until D_80098A72 is 0, clears bit 0x80 of D_80122B98 and
+ * advances; step 2 does nothing. Every step ends in func_8011992C. Argument: the object record. No return value. */
+void func_8011A030(StgRec *arg0) {
+    StgFx *fx;
+    s32 i;
+
+    switch (arg0->f06) {
+    case 0: {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+        pl->kind = 3;
+        pl->f09 = 1; /* stored here, not where the asm stores it (after savedRot.y): that order changes 10 lines (the 1 loads after 0x800) */
+        pl->savedPos.x = 0xA40;
+        pl->savedPos.y = -0x186B;
+        pl->savedPos.z = -0xB3C;
+        pl->savedFix.x = 0x0A400000;
+        pl->savedFix.y = 0xE7950000;
+        pl->savedFix.z = 0xF4C40000;
+        pl->savedRot.y = 0x800;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x84;
+        pl->f76 = 1;
+        pl->f74 = 0;
+        pl->f00 |= 3;
+        pl->fBD |= 0x10;
+        /* fixed store order: f170 first changes 7 lines (its store moves above the f00 read) */
+        pl->fC0 = arg0->f28;
+        pl->f170 = 0;
+        func_801198BC(0);
+        func_801198F4(0);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x12;
+        }
+        for (i = 0; i < 9; i++) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x16;
+                fx->f0C = i;
+            }
+        }
+        arg0->f06++;
+        break;
+    }
+    case 1:
+        if (D_80098A72 == 0) {
+            D_80122B98 &= ~0x80;
+            arg0->f06++;
+        }
+        break;
+    case 2: /* kept: without it the compare tree takes case 0 as its root (22 lines) */
+        break;
+    }
+    func_8011992C();
+}
 
 void func_8011992C(void);
 extern u8 D_800B55F8;

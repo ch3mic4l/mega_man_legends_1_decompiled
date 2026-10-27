@@ -542,6 +542,8 @@ void func_8010AD14(ObjHdr *h) {
 extern u8 D_8011DFF0[];
 void func_8010B084(u8 *);
 void func_8003354C(u8 *);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010AEEC(u8 *hdr) {
     StgRec *arg0 = (StgRec *)hdr;
     u8 *rec;
@@ -596,10 +598,15 @@ void func_8010AEEC(u8 *hdr) {
     *(s32 *)(rec + 8) = 0; /* PS1-layout */
     func_8010B084((u8 *)arg0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010AEEC);
+#endif
 
 void func_8010D4FC(StgRec *arg0);
 extern u32 D_8011E00C[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010B084(u8 *h) {
     StgRec *arg0 = (StgRec *)h;
     s16 sp28[4];
@@ -811,6 +818,9 @@ void func_8010B084(u8 *h) {
         func_8002C8CC((u8 *)arg0, 0xA0, 0x200, 0);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010B084);
+#endif
 
 void func_8010B998(u8 *arg0) {
     func_80031824(arg0);
@@ -1122,6 +1132,7 @@ extern s16 D_800B5206[];
 void func_8010C37C(StgRec *arg0);
 void func_8010C4A4(u8 *);
 void func_8010C20C(StgRec *arg0) {
+    /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
         if ((arg0->f03 == 2) && (arg0->f1DE == 0)) {
             arg0->f09 = 5;
@@ -1157,7 +1168,7 @@ void func_8010C37C(StgRec *arg0) {
         arg0->f44 = 0x50;
         arg0->state = 5;
         arg0->f09 = 0;
-        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
+        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF; /* NEEDED: arg0->f56 is read twice; cached in a local it is 11 differing lines, 244 -> 248 B */
         if (arg0->f380 < arg0->f56) {
             arg0->fAC = 0xE;
         } else {
@@ -1451,6 +1462,8 @@ void func_8010D148(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010D248(u8 *h) {
     StgRec *arg0 = (StgRec *)h; /* the table passes the record as u8 * */
     u8 *temp_s1;
@@ -1475,6 +1488,9 @@ void func_8010D248(u8 *h) {
     temp_s1[1] = 0x10;
     temp_s1[2] = 0x10;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D248);
+#endif
 
 void func_8010D2FC(u8 *arg0) {
     func_8010BCC8((StgRec *)arg0);
@@ -1499,7 +1515,8 @@ void func_8010D33C(u8 *h) {
 }
 
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py). */
-void func_8010D3A4(StgRec *arg0) {
+void func_8010D3A4(u8 *hdr) {
+    StgRec *arg0 = (StgRec *)hdr;
     StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
 
     if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x200000U) {
@@ -2015,7 +2032,8 @@ void func_8010E430(StgRec *arg0) {
     arg0->state = 0;
 }
 
-void func_8010E460(u8 *arg0) {
+void func_8010E460(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 

@@ -429,7 +429,46 @@ void func_80100A14(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100A90);
+/* Scene-script step (like func_8010043C): at f10 == 0 calls func_8010033C(1), clears the flag 2 of the nine objects at f34, f38, f3C, f40, f48, f4C, f44, f50 and f24
+ * and puts the objects at f28, f2C and obj2 into modes f09 = 3, 1 and 2 (state 0, flag 2 set; the one at f28 also gets the fixed
+ * words 0xFFA10000 and 0xFFA40000 at f1C and f20). At f10 == 0x78 the object at f28 goes to state 3. */
+void func_80100A90(TitleCtl *ctl) {
+    StgRec *obj;
+    StgRec *last;
+
+    if (ctl->f10 == 0) {
+        func_8010033C(1);
+        /* the flag bytes are viewed as s8, as in func_801003A0 */
+        *PS1_P(s8, ctl->f34) &= ~2;
+        *PS1_P(s8, ctl->f38) &= ~2;
+        *PS1_P(s8, ctl->f3C) &= ~2;
+        *PS1_P(s8, ctl->f40) &= ~2;
+        *PS1_P(s8, ctl->f48) &= ~2;
+        *PS1_P(s8, ctl->f4C) &= ~2;
+        *PS1_P(s8, ctl->f44) &= ~2;
+        *PS1_P(s8, ctl->f50) &= ~2;
+        *PS1_P(s8, ctl->obj) &= ~2;
+        /* matching form: ctl->f28 is read again here and below, not cached in a local (a cached pointer changes the registers) */
+        obj = PS1_P(StgRec, ctl->f28);
+        obj->f09 = 3;
+        obj->state = 0;
+        obj->f1C = 0xFFA10000;
+        obj->f00 |= 2;
+        obj->f20 = 0xFFA40000;
+        obj = PS1_P(StgRec, ctl->f2C);
+        obj->f09 = 1;
+        obj->state = 0;
+        obj->f00 |= 2;
+        last = PS1_P(StgRec, ctl->obj2);
+        last->f09 = 2;
+        last->state = 0;
+        last->f00 |= 2;
+    }
+    if (ctl->f10 == 0x78) {
+        obj = PS1_P(StgRec, ctl->f28);
+        obj->state = 3;
+    }
+}
 
 void func_80100C2C(StgRec *arg0) {
     StgRec *temp_v1;

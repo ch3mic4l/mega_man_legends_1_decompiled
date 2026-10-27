@@ -89,8 +89,8 @@ void func_80100DDC(StgRec *arg0);
 extern u8 D_801171A0[];
 void func_80100E28(StgRec *arg0);
 extern u32 D_80117794[];
-void func_80100E74(StgRec *arg0);
-void func_8010122C(u8 *arg0);
+void func_80100E74(ObjHdr *arg0);
+void func_8010122C(StgRec *arg0);
 extern u32 D_801177C4[];
 void func_8010124C(StgRec *arg0);
 extern u8 D_801177D4[][16];
@@ -110,7 +110,7 @@ extern u8 D_801178A0[];
 void func_80101484(StgRec *arg0);
 u8 func_801037DC(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0);
-void func_801016CC(u8 *arg0);
+void func_801016CC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801016F4(StgRec *arg0);
 void func_80101770(StgRec *arg0);
@@ -125,13 +125,13 @@ void func_80101B18(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
 void func_80101B4C(StgRec *arg0);
-void func_80101FBC(u8 *arg0);
+void func_80101FBC(StgRec *arg0);
 void func_80101FE4(StgRec *arg0);
 void func_8010208C(StgRec *arg0);
 extern u32 D_8011790C[];
 void func_80102118(StgRec *arg0);
 void func_80102154(StgRec *arg0);
-void func_80102578(u8 *arg0);
+void func_80102578(StgRec *arg0);
 void func_801025A0(StgRec *arg0);
 void func_80102648(StgRec *arg0);
 void func_801026AC(StgRec *arg0);
@@ -227,16 +227,16 @@ void func_80107560(StgRec *arg0);
 void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
-void func_801076E8(StgRec *arg0);
-void func_80108018(u8 *arg0);
+void func_801076E8(ObjHdr *arg0);
+void func_80108018(StgRec *arg0);
 void func_80108038(StgRec *arg0);
 void func_80108044(StgRec *arg0);
 void func_80108D18();
 void func_8010806C(StgRec *arg0);
 void func_801086F0(StgRec *arg0);
 extern u32 D_8011804C[];
-void func_80108F20(StgRec *arg0);
-void func_8010977C(void);
+void func_80108F20(ObjHdr *arg0);
+void func_8010977C(StgRec *arg0);
 void func_80109784(StgRec *arg0);
 void func_801097A8(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
@@ -247,13 +247,13 @@ extern u8 D_80117F17[];
 extern u8 D_80117F19[];
 void func_80109874(StgRec *arg0);
 extern u32 D_80118070[];
-void func_80109B18(StgRec *arg0);
+void func_80109B18(ObjHdr *arg0);
 void func_8010A04C(StgRec *arg0, StgFx *arg1);
 void func_8010A08C(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
-void func_8010A0BC(StgRec *arg0);
+void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
-void func_8010AEBC(StgFx *arg0);
+void func_8010AEBC(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
 void func_8001D648(u32);
 void func_8010B474(StgRec *);
@@ -618,13 +618,14 @@ void func_8010C18C(StgRec *arg0) {
     }
 }
 
-void func_8010C248(u8 *arg0) {
-    func_800318D8(arg0);
+void func_8010C248(StgRec *arg0) {
+    func_800318D8((u8 *)arg0);
 }
 
 extern u32 D_8011822C[];
 
-void func_8010C268(StgRec *arg0) {
+void func_8010C268(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011822C[arg0->f08])(arg0);
 }
 
@@ -808,9 +809,9 @@ void func_8010C75C(StgRec *arg0) {
     }
 }
 
-void func_8010C880(void) {}
+void func_8010C880(StgRec *arg0) {}
 
-void func_8010C888(void) {}
+void func_8010C888(StgRec *arg0) {}
 
 extern u32 D_80118258[];
 
@@ -1365,7 +1366,8 @@ void func_8010D6D8(u8 arg0, u8 arg1) {
 
 extern u32 D_80118290[];
 
-void func_8010D718(StgRec *arg0) {
+void func_8010D718(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80118290[arg0->f08])(arg0);
 }
 
@@ -1517,7 +1519,61 @@ void func_8010DA30(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010B7F4", func_8010DC10);
+extern s16 D_801182C0[];
+
+/* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object, the same
+ * form as st04's func_801094D8: state 0 starts the sound 0x13C at its position unless f0D is 1, and sets the target heading
+ * f0F to f0B + 0x10 (one eighth of a turn, 6 bits); state 1 does nothing but step on; state 2 turns f0B a step at a time
+ * (rebuilding the matrix at 0x18) until it reaches f0F, then steps on after one more pass; state 3 posts f0E through
+ * func_80063BC8 when f0D is 1 and f0E is not -1; state 4 waits for bit 27 of D_80098A58 to clear, then resets f09, the state
+ * and the word at 0x48. */
+void func_8010DC10(StgRec *obj) {
+    MATRIX *rot;
+    s32 idx;
+
+    switch (obj->state) {
+    case 0:
+        if (obj->f0D != 1) {
+            func_8001A050(0x13C, &obj->f38);
+        }
+        obj->f0F = (obj->f0B + 0x10) & 0x3F;
+        obj->state++;
+    case 1:
+        obj->state = obj->state + 1;
+    case 2:
+        if ((s8)obj->f0F != obj->f0B) {
+            *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            idx = obj->f0B & 7;
+            rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
+            RotMatrixZ((s32)((u32)(u16)D_801182C0[idx] << 16) >> 18, rot);
+            RotMatrixY((u32)obj->f0B << 6, rot);
+            obj->f0B = (obj->f0B + 1) & 0x3F;
+        } else if (obj->state == 2) {
+            obj->state = obj->state + 1;
+        }
+        break;
+    case 3:
+        if (obj->f0D == 1 && (s8)obj->f0E != -1) {
+            func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+        }
+        obj->state = obj->state + 1;
+        break;
+    case 4:
+        if (!(D_80098A58 & 0x08000000)) {
+            obj->f09 = 0;
+            obj->state = 0;
+            *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
+        }
+        break;
+    }
+}
 
 u8 *func_80031734(void);
 void func_8010DDB4(StgRec *arg0) {
@@ -1551,7 +1607,6 @@ void func_8010DDB4(StgRec *arg0) {
     }
 }
 
-extern s16 D_801182C0[];
 /* Object handler (table caller not visible in C): builds the object's rotation
  * matrix at +0x18 as identity, then rotates it about Z by D_801182C0[f0B & 7] >> 2
  * and about Y by f0B << 6. No return value. */
@@ -1836,7 +1891,8 @@ void func_8010E764(StgRec *arg0) {
     func_8010E6D8(arg0);
 }
 
-void func_8010E798(u8 *arg0) {
+void func_8010E798(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
@@ -2245,7 +2301,8 @@ void func_8010F530(StgRec *arg0) {
 
 extern u32 D_80118348[];
 
-void func_8010F5EC(StgRec *arg0) {
+void func_8010F5EC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80118348[arg0->f08])(arg0);
 }
 

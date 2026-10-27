@@ -498,7 +498,21 @@ s32 func_801187D4(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80118884);
+extern s16 D_801258C0;
+extern s16 D_801258C2;
+extern s16 D_801258C4;
+extern s16 D_801258C6;
+
+/* Is the object outside the window D_801258C0..C6 (x and z of its position in 512-unit cells, unsigned distance from the window's corner against its size)? 1 outside, 0 inside. */
+s32 func_80118884(StgRec *arg0) {
+    u32 dx = (arg0->pos.x >> 9) - D_801258C0;
+    u32 dz = (arg0->pos.z >> 9) - D_801258C2;
+
+    if (dx < (u32)D_801258C4 && dz < (u32)D_801258C6) {
+        return 0;
+    }
+    return 1;
+}
 
 s32 func_801188E4(StgRec *arg0) {
     StgRec *temp_v0;
@@ -578,7 +592,8 @@ s32 func_80118B2C(StgRec *arg0) {
     return 1;
 }
 
-void func_80118CE4(StgRec *arg0) {
+void func_80118CE4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801258DC[arg0->f08])(arg0);
 }
 
@@ -628,11 +643,13 @@ void func_80118D9C(StgRec *arg0) {
     } while (i < 0x20);
 }
 
-void func_80118E90(u8 *arg0) {
+void func_80118E90(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031A4C(arg0);
 }
 
-void func_80118EB0(StgRec *arg0) {
+void func_80118EB0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801258E8[arg0->f08])(arg0);
 }
 
@@ -785,11 +802,12 @@ void func_801193A4(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-void func_801194C8(void) {}
+void func_801194C8(StgRec *arg0) {}
 
-void func_801194D0(void) {}
+void func_801194D0(StgRec *arg0) {}
 
-void func_801194D8(StgRec *arg0) {
+void func_801194D8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80125914[arg0->f08])(arg0);
 }
 
@@ -1065,7 +1083,8 @@ s32 func_80119C8C(StgRec *r) {
     return D_8012BAA4 >= 0x12;
 }
 
-void func_80119EC0(StgRec *arg0) {
+void func_80119EC0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80125A5C[arg0->f08])(arg0);
 }
 
@@ -1148,7 +1167,7 @@ void func_8011A14C(StgRec *r) {
     func_80031A4C((u8 *)r);
 }
 
-void func_8011A1FC(void) {}
+void func_8011A1FC(StgRec *arg0) {}
 
 void func_8011A204(StgRec *r) {
     s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
@@ -1376,7 +1395,8 @@ void func_8011AC6C(StgRec *arg0) {
     }
 }
 
-void func_8011AD50(StgRec *arg0) {
+void func_8011AD50(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80125A6C[arg0->f08])(arg0);
 }
 
@@ -1393,7 +1413,8 @@ void func_8011AD8C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011ADD0);
 
-void func_8011AFD0(StgRec *arg0) {
+void func_8011AFD0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80125A74[arg0->f08])(arg0);
 }
 
@@ -1566,7 +1587,8 @@ void func_8011B4E0(s32 arg0) {
     }
 }
 
-void func_8011B5B4(StgRec *arg0) {
+void func_8011B5B4(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8012B22C[arg0->f08])(arg0);
 }
 
@@ -1718,7 +1740,7 @@ done:
     PS1_FN(StgFn, D_8012B214[D_8012B0F4[proj->f03 * 0x2C]])(proj);
 }
 
-void func_8011BE10(void) {}
+void func_8011BE10(StgRec *arg0) {}
 
 void func_8011BE18(StgRec *arg0) {
     func_8001A050(0x144, &arg0->pos);
@@ -1789,7 +1811,8 @@ void func_8011C060(void *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C0CC);
 
-void func_8011C1AC(StgRec *arg0) {
+void func_8011C1AC(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8012B674[arg0->f08])(arg0);
 }
 
@@ -1884,11 +1907,12 @@ void func_8011C478(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0x01000008U);
 }
 
-void func_8011C5B8(u8 *arg0) {
+void func_8011C5B8(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_800318D8(arg0);
 }
 
-void func_8011C5D8(void) {}
+void func_8011C5D8(StgRec *arg0) {}
 
 void func_8011C5E0(StgRec *arg0, u32 arg1) {
     func_8011CFE8();
@@ -2662,7 +2686,8 @@ void func_8011F1B4(StgRec *arg0) {
     RotMatrixZ(arg0->f58, temp_s0);
 }
 
-void func_8011F2B0(StgRec *arg0) {
+void func_8011F2B0(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8012B82C[arg0->f08])(arg0);
 }
 
@@ -2717,7 +2742,8 @@ void func_8011F454(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0xAC) /* PS1-layout */ = v;
 }
 
-void func_8011F504(StgFx *arg0) {
+void func_8011F504(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFn, D_8012B848[arg0->f3])((StgRec *)arg0); /* the same record seen as an effect (its kind byte) */
 }
 

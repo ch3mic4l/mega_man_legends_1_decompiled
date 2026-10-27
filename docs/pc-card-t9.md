@@ -158,7 +158,7 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 
 **Left for the rest of T9:** inputs that go past the scripted presses (a controller walk in stage 5 reaches `func_800534E0`, `func_80052B04` and the object states with the asm callees above), `st05:func_8012897C` (104 B), then Redux's stage-load functions; the save branch of the save screen and the other branches of the load screen.
 
-### T9i: the load screen's other branches (m7-card-t9i: `func_8001F828`, `st03:func_80100524`, `func_801007B4`, `func_80101778`, `func_80100990`, `func_80103AB0`)
+### T9i: the load screen's other branches (m7-card-t9i: `func_8001F828`, `st03:Stg_entry_setup`, `func_801007B4`, `func_80101778`, `func_80100990`, `func_80103AB0`)
 
 **The cards** (made by the PC itself, never committed; `build/pc/cards/` is gitignored). `pc_game --save-at MOMENT INDEX` may now be given up to five times (one save file each, `--save-stage N` once for all or once per save), with one `--save-card NAME`; the game's own save code writes every byte. `tests/test_pc_card_host.py` covers the multi-save card.
 - **Two saves** (`t9i_two.mcd`): `game_run.py --press cd:9+400 START --press cd:9+700 CROSS --frames 10000 --save-at pass:8000 0 --save-at pass:8200 1 --save-card t9i_two.mcd --save-stage 5 --save-stage 3` (slot 1 stage 5 "Downtown", slot 2 stage 3 "Cardon Forest"; `mcd_inspect.py inspect`: directory entries `BASLUS-00603-DASH00` and `DASH01`, 2 blocks used).
@@ -171,7 +171,7 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 | function | size | tier | evidence |
 |---|---|---|---|
 | `func_8001F828` | 180 B | FUNCTIONAL | the load screen's second slot; `src/pc/functest/func_8001F828.c` |
-| `st03:func_80100524` | 656 B | FUNCTIONAL | slot 2's load in the stage 3 overlay (the case bodies match in the asm's order with the `PL_WORK` view; the permuter found nothing under score 50; `docs/hard-ptrorder.md`); `src/pc/functest/st03_func_80100524.c` (r3 of the review: 282,070 checks): asm model, 14 literal rows, 16 flawed models; the doubles snapshot the callees' **complete inputs**; 12,392 change-and-restore controls across the real compiled calls (the flag bytes of the table entries and the `D_8011CA70` words included), all rejected; fixtures seeded structurally valid (`D_801152E0` 0 and 1, the four destination records) and asserted, the raw-byte cases apart (the limits: `docs/hard-ptrorder.md`); mutants (2 GiB, `ulimit -t 150`, one at a time, source restored): 44 of the function's C killed, 25 of 30 of the test's own capture/control/fixture code killed, 18 of 19 added in r3 killed (the 3 survivors and 2 build failures: `docs/hard-ptrorder.md`) |
+| `st03:Stg_entry_setup` | 656 B | MATCHING (m7-farmhits7) | slot 2's load in the stage 3 overlay; `src/pc/functest/st03_Stg_entry_setup.c` (r3 of the review: 282,070 checks): asm model, 14 literal rows, 16 flawed models; the doubles snapshot the callees' **complete inputs**; 12,392 change-and-restore controls across the real compiled calls (the flag bytes of the table entries and the `D_8011CA70` words included), all rejected; fixtures seeded structurally valid (`D_801152E0` 0 and 1, the four destination records) and asserted, the raw-byte cases apart (the limits: `docs/hard-ptrorder.md`); mutants (2 GiB, `ulimit -t 150`, one at a time, source restored): 44 of the function's C killed, 25 of 30 of the test's own capture/control/fixture code killed, 18 of 19 added in r3 killed (the 3 survivors and 2 build failures: `docs/hard-ptrorder.md`) |
 | `st03:func_801007B4` | 232 B | MATCHING | `StgEnt8 D_801152EC[]` entries 12-14 (offsets 0x60, 0x68, 0x70); its test double moves to `FUNCTEST_OVL_DOUBLES` (same translation unit as `func_80100524`, so `--wrap` cannot reach the call) |
 | `st03:func_80101778` | 96 B | MATCHING | `TitleCtl *` |
 | `st03:func_80100990` | 616 B | MATCHING | a switch with the `x`/`y` locals and a shared `adv` tail |
@@ -179,7 +179,7 @@ The overlap sweep of `func_80118FF8`'s test found a real C difference: the asm l
 
 `tools/tablecheck.py --unit st03 --funcs <each>` is clean. `make check` was green after every commit.
 
-**The stops after each commit** (card case: Continue with the two-save card, slot 2): `func_8001F828` -> `st03:func_80100524` -> `st03:func_801007B4` -> `st03:func_80101778` -> `st03:func_80100990` -> `st03:func_80103AB0` -> `st03:func_80101918` (532 B asm, the stop now).
+**The stops after each commit** (card case: Continue with the two-save card, slot 2): `func_8001F828` -> `st03:Stg_entry_setup` -> `st03:func_801007B4` -> `st03:func_80101778` -> `st03:func_80100990` -> `st03:func_80103AB0` -> `st03:func_80101918` (532 B asm, the stop now).
 
 **The cases at the final tip** (frames of the game's loop; card a scratch copy):
 

@@ -9,6 +9,7 @@
 #include "scene.h"
 #include "playerpos.h"
 #include "plwork.h"
+#include "objhdr.h"
 #include "mojislot.h"
 void func_8001DEE4(void);
 extern s32 D_800989FC;
@@ -42,8 +43,8 @@ void func_801004D0(StgRec *arg0);
 void func_80100524(StgRec *arg0);
 void func_80100A50(u8 *arg0);
 extern u32 D_8010A1BC[];
-void func_801015F4(StgRec *arg0);
-void func_801019AC(u8 *arg0);
+void func_801015F4(ObjHdr *arg0);
+void func_801019AC(StgRec *arg0);
 extern u32 D_8010A1EC[];
 void func_801019CC(StgRec *arg0);
 extern u8 D_8010A1FC[][16];
@@ -63,7 +64,7 @@ extern u8 D_8010A2C8[];
 void func_80101C04(StgRec *arg0);
 u8 func_80103F5C(StgRec *, s32, s32);
 void func_80101D68(StgRec *arg0);
-void func_80101E4C(u8 *arg0);
+void func_80101E4C(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80101E74(StgRec *arg0);
 void func_80101EF0(StgRec *arg0);
@@ -78,13 +79,13 @@ void func_80102298(StgRec *arg0);
 extern u8 D_8010A304[][16];
 extern u8 D_8010A2F4[];
 void func_801022CC(StgRec *arg0);
-void func_8010273C(u8 *arg0);
+void func_8010273C(StgRec *arg0);
 void func_80102764(StgRec *arg0);
 void func_8010280C(StgRec *arg0);
 extern u32 D_8010A334[];
 void func_80102898(StgRec *arg0);
 void func_801028D4(StgRec *arg0);
-void func_80102CF8(u8 *arg0);
+void func_80102CF8(StgRec *arg0);
 void func_80102D20(StgRec *arg0);
 void func_80102DC8(StgRec *arg0);
 void func_80102E2C(StgRec *arg0);
@@ -134,118 +135,115 @@ void func_8010489C(u8 *arg0, u8 arg1);
 void func_801048BC(u8 *arg0, u8 arg1);
 extern u32 D_8010A3FC[];
 void func_80104B5C(StgRec *arg0);
-void func_80105214(u8 *arg0);
+void func_80105214(StgRec *arg0);
 void func_801067A0(u8 *arg0);
 extern u32 D_8010A478[];
-void func_80107104(StgRec *arg0);
+void func_80107104(ObjHdr *arg0);
 void func_80107638(StgRec *arg0, StgFx *arg1);
 void func_80107678(StgRec *arg0, StgFx *arg1);
 extern u32 D_8010E138[];
-void func_80107EBC(StgRec *arg0);
-void func_801082D0(StgFx *arg0);
+void func_80107EBC(ObjHdr *arg0);
+void func_801082D0(StgRec *arg0);
 extern u32 D_8010E14C[];
-void func_80108394(StgRec *arg0);
-void func_801089AC(void);
-void func_801089B4(void);
-s32 func_80042238(u8 *);
-extern u32 D_8010E220[];
+void func_80108394(ObjHdr *arg0);
+void func_801089AC(StgRec *arg0);
+void func_801089B4(StgRec *arg0);
 extern u32 D_8010E1E0[];
+extern u32 D_8010E220[];
+s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80031A4C(u8 *);
-/* The step of a scene object that takes the player over for a short sequence (the same function as st10 func_8010DFB8; which scene it belongs to was not seen), on the
- * step byte f09 and the counter f0A (state); f03 is the variant, 0 the full one. 0 waits until func_80042238 lets the player be set (player kind 3, step 0), 1 gives the
- * player animation 0x34 and clears the counter, 2 counts 17 frames and clears bit 1 of f00, 3 waits for the player's animation byte fA7 to go negative (animation end), starts the
- * variant's effect (func_8005C150 with the entry of D_8010E220) and, for the full variant, marks the record live (bit 1) and takes the player's position with y - 0xC8 as f38,
- * 4 turns the record's matrix about Y by 16 times the counter (reset to a 0x400-scaled identity first in the full variant) for as long as bit 27 of D_80098A58 is set and
- * adds 10 to the counter, else gives the player animation 0x35 and goes to 5 (full variant) or straight to 10, 5 waits for the animation end and goes to 10, which plays the
- * variant's entry of D_8010E1E0 (func_8001DA8C), releases the player (func_80042314, f184 cleared, kind bit 1 set) and removes the record (func_80031A4C).
- * The same function as st0c's func_8010BBD4 (identical asm: tools/families.py). */
-void func_80108DA4(StgRec *obj) {
+#define W18(r, off) (*(u32 *)((u8 *)(r) + (off))) /* PS1-layout: the matrix words at 0x18..0x34 */
+/*
+ * Step table (f09) of a stage event that takes hold of the player: step 0 waits until the player can be taken over
+ * (func_80042238), sets the player's kind to 3 and clears its state bytes; 1 starts the player's pose 0x34 (f448); 2 waits 0x10
+ * frames; 3 waits for the pose to end (fA7 < 0), plays a sound (func_8005C150) and, for the main instance (f03 == 0), shows a
+ * marker 0xC8 above the player; 4 spins the marker's matrix (scaled 0x400, yaw from the frame counter) while the button bit
+ * 27 of D_80098A58 is held, then starts the player's pose 0x35; 5 waits for that pose to end; 10 plays a sound
+ * (func_8001DA8C), gives the player back (func_80042314, f184 = 0) and frees the event. What the event is in the stage was not seen.
+ */
+void func_80108DA4(StgRec *evt) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    VECTOR sc;
-    u32 *m;
+    MATRIX *m;
+    VECTOR scale;
 
-    switch (obj->f09) {
+    switch (evt->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
             pl->kind = 3;
             pl->f09 = 0;
-            *(u32 *)((u8 *)pl + 0xC) = 0 /* PS1-layout */;
-            obj->f09 = obj->f09 + 1;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: word store over f0C/f0D and the next two bytes */
+            evt->f09 = evt->f09 + 1;
         }
         break;
     case 1:
         pl->f448 = 0x34;
-        obj->state = 0;
-        obj->f09 = obj->f09 + 1;
+        evt->state = 0;
+        evt->f09 = evt->f09 + 1;
         break;
     case 2:
-        if (obj->state >= 0x11U) {
-            /* f09 and f00 are read into locals first so the loads come in the original's order (f09, then f00) */
-            u8 n = obj->f09 + 1;
-            u8 fl = obj->f00;
-            obj->state = 0;
-            obj->f00 = fl & 0xFD;
-            obj->f09 = n;
+        if (evt->state > 0x10) {
+            evt->f00 &= 0xFD;
+            evt->state = 0;
+            evt->f09++;
         } else {
-            obj->state = obj->state + 1;
+            evt->state = evt->state + 1;
         }
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_8005C150(2, 0, D_8010E220[obj->f03], 0);
-            if (obj->f03 == 0) {
-                obj->f00 |= 2;
-                obj->f38.x = pl->pos.x;
-                obj->f38.y = pl->pos.y - 0xC8;
-                obj->f38.z = pl->pos.z;
+            func_8005C150(2, 0, D_8010E220[evt->f03], 0);
+            if (evt->f03 == 0) {
+                evt->f00 |= 2;
+                evt->f38.x = pl->pos.x;
+                evt->f38.y = pl->pos.y - 0xC8;
+                evt->f38.z = pl->pos.z;
             }
-            obj->f09 = obj->f09 + 1;
+            evt->f09 = evt->f09 + 1;
         }
         break;
     case 4:
         if (D_80098A58 & 0x08000000) {
-            if (obj->f03 == 0) {
-                m = (u32 *)((u8 *)obj + 0x18) /* PS1-layout */;
-                /* the matrix is cleared as eight words in this order (0, 2, 4, 1, 3, 5, 6, 7): typed MATRIX halfword stores change 24 listing lines and shrink the function by 16 bytes */
-                m[0] = 0x1000;
-                m[2] = 0x1000;
-                m[4] = 0x1000;
-                m[1] = 0;
-                m[3] = 0;
-                m[5] = 0;
-                m[6] = 0;
-                m[7] = 0;
-                sc.vz = 0x400;
-                sc.vy = 0x400;
-                sc.vx = 0x400;
-                ScaleMatrix((MATRIX *)m, &sc);
-                RotMatrixZ(0, (MATRIX *)m);
-                RotMatrixY((u32)obj->state << 4, (MATRIX *)m);
-                RotMatrixX(0, (MATRIX *)m);
+            if (evt->f03 == 0) {
+                m = (MATRIX *)((u8 *)evt + 0x18); /* PS1-layout */
+                W18(evt, 0x18) = 0x1000;
+                W18(evt, 0x20) = 0x1000;
+                W18(evt, 0x28) = 0x1000;
+                W18(evt, 0x1C) = 0;
+                W18(evt, 0x24) = 0;
+                W18(evt, 0x2C) = 0;
+                W18(evt, 0x30) = 0;
+                W18(evt, 0x34) = 0;
+                scale.vz = 0x400;
+                scale.vy = 0x400;
+                scale.vx = 0x400;
+                ScaleMatrix(m, &scale);
+                RotMatrixZ(0, m);
+                RotMatrixY(evt->state << 4, m);
+                RotMatrixX(0, m);
             }
-            obj->state = obj->state + 0xA;
+            evt->state = evt->state + 0xA;
         } else {
-            if (obj->f03 == 0) {
+            if (evt->f03 == 0) {
                 pl->f448 = 0x35;
-                obj->f09 = obj->f09 + 1;
+                evt->f09 = evt->f09 + 1;
             } else {
-                obj->f09 = 0xA;
+                evt->f09 = 0xA;
             }
-            obj->f00 &= 0xFD;
+            evt->f00 &= 0xFD;
         }
         break;
     case 5:
         if (pl->fA7 < 0) {
-            obj->f09 = 0xA;
+            evt->f09 = 0xA;
         }
         break;
     case 10:
-        func_8001DA8C(D_8010E1E0[obj->f03]);
+        func_8001DA8C(D_8010E1E0[evt->f03]);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
-        func_80031A4C((u8 *)obj);
+        func_80031A4C((u8 *)evt);
         break;
     }
 }
@@ -258,7 +256,8 @@ void func_80109034(StgFx *fx) {
 
 extern u32 D_8010E26C[];
 
-void func_80109050(StgRec *arg0) {
+void func_80109050(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010E26C[arg0->f08])(arg0);
 }
 

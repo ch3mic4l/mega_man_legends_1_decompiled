@@ -1177,7 +1177,8 @@ void func_80108BEC(StgRec *arg0) {
     arg0->f66 = (rand() & 0xF) - 8;
 }
 
-void func_80108C40(StgRec *arg0) {
+void func_80108C40(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
     ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
@@ -1335,7 +1336,8 @@ void func_801091B4(StgRec *arg0, StgFx *arg1) {
     arg1->f20 = arg0->pos.z;
 }
 
-void func_801091E4(StgFx *arg0) {
+void func_801091E4(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_8010D6FC[arg0->f3])(arg0);
 }
 

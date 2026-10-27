@@ -26,7 +26,7 @@ extern u8 D_800C3570, D_800C3571;
 void func_80100374(s8 arg0);
 void func_80100668(StgHdlRec *arg0);
 void func_80100970(s8 arg0);
-void func_80100A74(void);
+void func_80100A74(StgHdlRec *arg0);
 void func_80100C44(StgHdlRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
