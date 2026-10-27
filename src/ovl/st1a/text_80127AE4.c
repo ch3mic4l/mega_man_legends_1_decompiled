@@ -69,6 +69,7 @@ void func_80127AE4(StgFx *arg0) {
             func_8003AC9C(Map_cell_tile((s16 *)D_801336A8), 0x10060400);
             func_8003AC9C(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x10060500);
             h->f0F = 0;
+            /* `pl->rot.y` is read 4 times: cached in a local it gives 97 differing lines (960 -> 952 B) (formlint) */
             if (pl->rot.y < 0x800) {
                 h->f09 = 6;
             } else if (pl->rot.y < 0x801) {
@@ -80,11 +81,14 @@ void func_80127AE4(StgFx *arg0) {
         }
         return;
     case 6:
+        /* (u16) kept: without it 1 differing line (formlint) */
         ang = (u16)pl->rot.y;
         if ((ang & 0xFFF) >= 0x801) {
             D_800C0F96[0] = 0;
             pl->fBD |= 0x10;
+            /* `pl->pos` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
             pl->savedPos = pl->pos;
+            /* `pl->fix` is read 2 times: cached in a local it gives 62 differing lines (960 -> 988 B) (formlint) */
             pl->savedFix = pl->fix;
             pl->savedRot.y = 0x800;
             pl->savedRot.x = 0;
@@ -95,6 +99,7 @@ void func_80127AE4(StgFx *arg0) {
         D_800C0F96[0] = pl->f12A;
         return;
     case 7:
+        /* (u16) kept: without it 1 differing line (formlint) */
         ang = (u16)pl->rot.y;
         if ((ang & 0xFFF) < 0x800) {
             D_800C0F96[0] = 0;
@@ -122,6 +127,7 @@ void func_80127AE4(StgFx *arg0) {
         return;
     case 10:
         D_800C0F96[0] = 0;
+        /* `h->f0F` is read 2 times: cached in a local it gives 20 differing lines (960 -> 964 B) (formlint) */
         h->f0F = h->f0F + 1;
         if ((s8)h->f0F == 0xF) {
             h->f0E = 0x20;
