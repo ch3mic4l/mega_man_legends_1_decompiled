@@ -230,7 +230,7 @@ extern u8 D_8009F108[]; /* 16 slots of 0x3C0 bytes (pool_alloc.c) */
 
 void func_80100E58(StgRec *h) {
     u8 *sub = (u8 *)h + 0x3E0; /* PS1-layout */
-    s8 c37 = 0; /* matching form: byte counters and a byte index, as in func_80102070 (widening c37, c3 or i changes 15-24 lines and shrinks the function from 392 to 384/384/364 bytes) */
+    s8 c37 = 0; /* s8 counters and index, as in func_80102070: the asm sign-extends each with an sll/sra 0x18 pair (widening c37, c3 or i shrinks 392 -> 384/384/364 B) */
     s8 c3 = 0;
     s8 i = 0;
 

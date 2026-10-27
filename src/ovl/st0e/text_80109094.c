@@ -2287,7 +2287,7 @@ extern u32 D_80110CA8[];
 typedef s32 St0eCondFn(StgRec *);
 
 void func_8010E8A0(StgRec *arg0) {
-    s8 i; /* narrow loop index: s32 changes 39 lines and shrinks 372 -> 356 B (formlint) */
+    s8 i; /* s8: the asm sign-extends the index with an sll/sra 0x18 pair at the loop test and before the shift (an s32 would shrink 372 -> 356 B) */
     s32 k;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

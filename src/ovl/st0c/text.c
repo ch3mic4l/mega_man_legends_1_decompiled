@@ -67,7 +67,7 @@ void func_80100168(StgRec *arg0) {
     StgRec *obj;
     StgRec *c;
     u32 *slot;
-    s8 i; /* a narrow s8 counter as the original has it: widening it to s32 changes 149 lines and shrinks the function from 1940 to 1912 bytes */
+    s8 i; /* s8: the asm sign-extends the counter with an sll/sra 0x18 pair before indexing (an s32 would shrink 1940 -> 1912 B) */
 
     switch (arg0->f05) {
     case 0:

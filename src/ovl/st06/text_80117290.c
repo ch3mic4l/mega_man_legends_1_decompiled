@@ -1509,8 +1509,8 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_8011ADD0(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[3];
-    s16 i; /* s16: an s32 counter changes 41 lines and shrinks the function from 512 to 456 bytes */
-    s16 shifted; /* s16: an s32 flag changes 7 lines and shrinks the function from 512 to 504 bytes */
+    s16 i; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
+    s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
 
     shifted = 0;
     D_8012BB18 += 1;
