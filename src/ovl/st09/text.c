@@ -1485,7 +1485,9 @@ snap_back:
         if (func_8004B414((u8 *)arg0) & 0x1000) {
             func_8001A050(0xB8, &arg0->pos);
             if (g->flags & 0x200) {
-                if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (arg0->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)(PS1_P(u8, g->f58) + 0x1C /* PS1-layout */), PS1_P(StgRec, g->f58)->f56, 0x300) != 0) {
+                StgRec *target = PS1_P(StgRec, g->f58);
+
+                if (func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), (arg0->f56 + g->f3C) & 0xFFF, 0x18, (VECTOR *)((u8 *)target + 0x1C /* PS1-layout */), target->f56, 0x300) != 0) {
                     g->flags &= 0xFDFF;
                     g->f54 = PS1_A(func_80031518());
                     if (g->f54 != 0) {
@@ -1522,11 +1524,11 @@ snap_back:
             g->flags |= 1;
             if (g->flags & 0x40) {
                 if (g->flags & 8) {
-                    arg0->f56 = (u16)arg0->f56 + 0x400;
+                    arg0->f56 = arg0->f56 + 0x400;
                 } else {
-                    arg0->f56 = (u16)arg0->f56 - 0x400;
+                    arg0->f56 = arg0->f56 - 0x400;
                 }
-                arg0->f56 = (u16)arg0->f56 & 0xFFF;
+                arg0->f56 = arg0->f56 & 0xFFF;
             }
             g->flags &= 0xFFBF;
         }
@@ -1830,6 +1832,7 @@ void func_801037E4(u8 *h) {
     if (g->flags & 2) {
         func_80105394(arg0);
     }
+    /* NEEDED: arg0->f09 is re-read for the switch; cached in a local it is 22 differing lines (formlint) */
     PS1_FN(StgFn, D_8011DE48[arg0->f09])(arg0);
     if (g->flags & 1) {
         switch (arg0->f09) {
@@ -1873,6 +1876,7 @@ void func_801037E4(u8 *h) {
             g->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
+                /* NEEDED: g->f40 is re-read at each store; cached in a local it is 8 differing lines, size 612 -> 604 B (formlint) */
                 PS1_P(StgFx, g->f40)->f2 = 0x80;
                 PS1_P(StgFx, g->f40)->f3 = 0x41;
                 PS1_P(StgFx, g->f40)->f38 = arg0->pos;
