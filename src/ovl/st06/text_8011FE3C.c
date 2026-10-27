@@ -723,15 +723,18 @@ extern StgPos D_8012B954[6];
 extern s16 D_8012B984[6];
 extern StgPos D_8012BB88[6][16];
 
-void func_801215CC(StgRec *arg0) {
-    StgFx *fx = (StgFx *)arg0;
-    u8 i;
+/* Fills the point table the handler below draws from: when f0F is 1, the 16 points of D_8012BB88[f0E] are taken from the effect's
+ * base point D_8012B954[f0E] (x and z each lowered by rand() & 0x7F, y lowered by 0x28 per point), then f0D is set to 1. Argument: the
+ * effect record (read as StgFx). Does nothing while f0F is not 1. The caller is not visible in C. */
+void func_801215CC(StgRec *effect) {
+    StgFx *fx = (StgFx *)effect;
+    u8 point;
 
     if (fx->f0F == 1) {
-        for (i = 0; i < 16; i++) {
-            D_8012BB88[*(s8 *)&fx->f0E][i].x = D_8012B954[*(s8 *)&fx->f0E].x - (rand() & 0x7F);
-            D_8012BB88[*(s8 *)&fx->f0E][i].y = D_8012B954[*(s8 *)&fx->f0E].y - i * 0x28;
-            D_8012BB88[*(s8 *)&fx->f0E][i].z = D_8012B954[*(s8 *)&fx->f0E].z - (rand() & 0x7F);
+        for (point = 0; point < 16; point++) {
+            D_8012BB88[*(s8 *)&fx->f0E][point].x = D_8012B954[*(s8 *)&fx->f0E].x - (rand() & 0x7F);
+            D_8012BB88[*(s8 *)&fx->f0E][point].y = D_8012B954[*(s8 *)&fx->f0E].y - point * 0x28;
+            D_8012BB88[*(s8 *)&fx->f0E][point].z = D_8012B954[*(s8 *)&fx->f0E].z - (rand() & 0x7F);
         }
         fx->f0D = 1;
     }

@@ -131,8 +131,13 @@ extern s8 D_800B5318;
 extern s8 D_800B5319;
 extern s16 D_800AD144;
 
-void func_80105598(StgRec *arg0) {
-    switch (arg0->f05) {
+/* Two-step handler on f05. Step 0 waits for D_80098A72 to be 0, then takes hold of the player (func_80042314 on D_800B51B0), clears the
+ * bytes D_800B525C, D_800B5318 and D_800B5319, sets D_800A395C to 1 and D_800AD144 to 0x7F, calls func_8002EE90(0x156, 0x80),
+ * func_8003697C, func_80039820 and Cd_enqueue_2(0, 1, 0), and goes to step 1. Step 1 stores values into the D_800C3560..D_800C3571 bytes
+ * (D_800C356C = 2, D_800C356E = 0x1B, D_800C356F = 1, D_800C3570 and D_800C3571 = 0xFF, the others 0), calls func_8001D974 and
+ * clears f00. What those D_800C35xx bytes hold, and what the event is in the stage, was not seen. */
+void func_80105598(StgRec *event) {
+    switch (event->f05) {
     case 0:
         if (D_80098A72 == 0) {
             func_8002EE90(0x156, 0x80);
@@ -145,7 +150,7 @@ void func_80105598(StgRec *arg0) {
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
             D_800AD144 = 0x7F;
-            arg0->f05 = arg0->f05 + 1;
+            event->f05 = event->f05 + 1;
         }
         break;
     case 1:
@@ -160,7 +165,7 @@ void func_80105598(StgRec *arg0) {
         D_800C3571 = 0xFF;
         D_800C3570 = 0xFF;
         func_8001D974();
-        arg0->f00 = 0;
+        event->f00 = 0;
         break;
     }
 }

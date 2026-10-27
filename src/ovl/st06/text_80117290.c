@@ -551,34 +551,40 @@ typedef struct {
     VECTOR scale;  /* 0x40 */
 } Stg440;
 
-s32 func_801189B4(StgRec *arg0) {
-    Stg440 *s = (Stg440 *)&arg0->f440; /* PS1-layout */
-    StgRec *c;
-    s32 i;
-    for (i = 0; i < 6; i++) {
-        c = (StgRec *)func_80031518();
-        if (c != NULL) {
-            c->f00 = 1;
-            c->f03 = 3;
-            c->f02 = 0;
-            c->fB8 = PS1_A(D_800B5558);
-            *(u16 *)((u8 *)c + 0x14) = arg0->f180[D_801258D4[i]].vx; /* PS1-layout */
-            *(u16 *)((u8 *)c + 0x16) = arg0->f180[D_801258D4[i]].vy; /* PS1-layout */
-            *(u16 *)((u8 *)c + 0x18) = arg0->f180[D_801258D4[i]].vz; /* PS1-layout */
-            *(s32 *)&s->ang = 0; /* PS1-layout */
-            *((s32 *)&s->ang + 1) = 0; /* PS1-layout */
-            s->ang.vx = (arg0->f54 + D_801258C8[i]) & 0xFFF;
-            if (i < 3) {
-                s->ang.vy = (arg0->f56 + 0x400) & 0xFFF;
+/* Spawns six small objects (func_80031518; any that cannot be allocated are skipped) around the owner. Each gets f00 = 1, f03 = 3,
+ * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index D_801258D4[n].
+ * Its rotation is X from the owner's f54 plus D_801258C8[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
+ * last three (both masked with 0xFFF), Z 0; it is turned into a matrix with RotMatrixYXZ and scaled by 0x200 in each axis. Argument:
+ * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position); what the objects
+ * look like was not seen. */
+s32 func_801189B4(StgRec *owner) {
+    Stg440 *fxrot = (Stg440 *)&owner->f440; /* PS1-layout */
+    StgRec *piece;
+    s32 n;
+    for (n = 0; n < 6; n++) {
+        piece = (StgRec *)func_80031518();
+        if (piece != NULL) {
+            piece->f00 = 1;
+            piece->f03 = 3;
+            piece->f02 = 0;
+            piece->fB8 = PS1_A(D_800B5558);
+            *(u16 *)((u8 *)piece + 0x14) = owner->f180[D_801258D4[n]].vx; /* PS1-layout */
+            *(u16 *)((u8 *)piece + 0x16) = owner->f180[D_801258D4[n]].vy; /* PS1-layout */
+            *(u16 *)((u8 *)piece + 0x18) = owner->f180[D_801258D4[n]].vz; /* PS1-layout */
+            *(s32 *)&fxrot->ang = 0; /* PS1-layout */
+            *((s32 *)&fxrot->ang + 1) = 0; /* PS1-layout */
+            fxrot->ang.vx = (owner->f54 + D_801258C8[n]) & 0xFFF;
+            if (n < 3) {
+                fxrot->ang.vy = (owner->f56 + 0x400) & 0xFFF;
             } else {
-                s->ang.vy = (arg0->f56 - 0x400) & 0xFFF;
+                fxrot->ang.vy = (owner->f56 - 0x400) & 0xFFF;
             }
-            RotMatrixYXZ(&s->ang, (MATRIX *)((u8 *)c + 0x8C)); /* PS1-layout */
-            s->scale.vx = 0x200;
-            s->scale.vy = 0x200;
-            s->scale.vz = 0x200;
-            s->scale.pad = 0;
-            ScaleMatrix((MATRIX *)((u8 *)c + 0x8C), &s->scale); /* PS1-layout */
+            RotMatrixYXZ(&fxrot->ang, (MATRIX *)((u8 *)piece + 0x8C)); /* PS1-layout */
+            fxrot->scale.vx = 0x200;
+            fxrot->scale.vy = 0x200;
+            fxrot->scale.vz = 0x200;
+            fxrot->scale.pad = 0;
+            ScaleMatrix((MATRIX *)((u8 *)piece + 0x8C), &fxrot->scale); /* PS1-layout */
         }
     }
     return 0;

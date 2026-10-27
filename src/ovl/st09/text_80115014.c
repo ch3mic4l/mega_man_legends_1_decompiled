@@ -444,43 +444,48 @@ typedef struct {
     s16 f0C;
 } StgSub6;
 
-void func_80115BF0(StgRec *arg0) {
-    StgSub6 *s = (StgSub6 *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+/* Per-frame pacing of an object that moves back and forth (f0A is negated at each turn). Reads and writes a block at +0xCC (halfwords f06, f08, f0A, f0C). State 0 counts the halfword
+ * at +0xD0 down, then falls into state 1; state 1 moves the object with func_8002FEA4(obj, f0A << 4, 0, 0) until f06 has counted below 0
+ * (when bit 0x04000000 of the word at +0xBC is set it first negates f0A and refills f06 from the difference with f0D), then falls into state 2;
+ * state 2 counts f08 down, then reloads f06 from f0D and f08 from f0E, negates f0A and goes back to state 1. Every frame it sets f56 from
+ * f0C and then advances f0C by (f03 & 0x7F) * 0x10, masked to 0xFFF, so f0C is a turning angle. What the object is in the stage was not seen. */
+void func_80115BF0(StgRec *obj) {
+    StgSub6 *sw = (StgSub6 *)((u8 *)obj + 0xCC); /* PS1-layout */
 
-    arg0->f56 = *(u16 *)((u8 *)arg0 + 0xDA); /* PS1-layout */
-    switch (arg0->state) {
+    obj->f56 = *(u16 *)((u8 *)obj + 0xDA); /* PS1-layout */
+    switch (obj->state) {
     case 0:
-        *(s16 *)((u8 *)arg0 + 0xD0) -= 1; /* PS1-layout */
-        if (*(s16 *)((u8 *)arg0 + 0xD0) >= 0) { /* PS1-layout */
+        *(s16 *)((u8 *)obj + 0xD0) -= 1; /* PS1-layout */
+        if (*(s16 *)((u8 *)obj + 0xD0) >= 0) { /* PS1-layout */
             break;
         }
-        arg0->state = 1;
+        obj->state = 1;
         /* fallthrough */
     case 1:
-        if (*(u32 *)((u8 *)arg0 + 0xBC) & 0x04000000) { /* PS1-layout */
-            s->f0A = -s->f0A;
-            s->f06 = (arg0->f0D - s->f06 < 0) ? (s->f06 - arg0->f0D) : (arg0->f0D - s->f06);
+        if (*(u32 *)((u8 *)obj + 0xBC) & 0x04000000) { /* PS1-layout */
+            sw->f0A = -sw->f0A;
+            sw->f06 = (obj->f0D - sw->f06 < 0) ? (sw->f06 - obj->f0D) : (obj->f0D - sw->f06);
         }
-        s->f06 -= 1;
-        if (s->f06 >= 0) {
-            func_8002FEA4((u8 *)arg0, s->f0A << 4, 0, 0);
+        sw->f06 -= 1;
+        if (sw->f06 >= 0) {
+            func_8002FEA4((u8 *)obj, sw->f0A << 4, 0, 0);
             break;
         }
-        arg0->state = 2;
+        obj->state = 2;
         /* fallthrough */
     case 2:
-        s->f08 -= 1;
-        if (s->f08 >= 0) {
+        sw->f08 -= 1;
+        if (sw->f08 >= 0) {
             break;
         }
-        arg0->state = 1;
-        s->f06 = (s8)arg0->f0D;
-        s->f08 = (s8)arg0->f0E;
-        s->f0A = -s->f0A;
+        obj->state = 1;
+        sw->f06 = (s8)obj->f0D;
+        sw->f08 = (s8)obj->f0E;
+        sw->f0A = -sw->f0A;
         break;
     }
-    arg0->f56 = s->f0C;
-    s->f0C = (s->f0C + ((arg0->f03 & 0x7F) * 0x10)) & 0xFFF;
+    obj->f56 = sw->f0C;
+    sw->f0C = (sw->f0C + ((obj->f03 & 0x7F) * 0x10)) & 0xFFF;
 }
 
 extern u32 D_8011E314[];

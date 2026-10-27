@@ -655,38 +655,44 @@ void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 
-void func_8011A2FC(StgRec *arg0) {
+/* Stage step on f05 that takes hold of the player (D_800B51B0): step 0 clears bit 1 of the player's f00, moves D_800B5320 into
+ * D_80122B9C and clears it, calls func_8002EE90(0x7E, 0x80) and func_8001E6C0(0, 0, 0), sets D_800BC7F0 to the address of D_80122768 and the word at +0xA4 of
+ * the record to the address of D_801227C4, clears the word at +0xC, calls func_8001EAE8(D_801226DC) and goes to step 1; step 1 waits
+ * for func_80042238 on the player, calls func_80017C30(1) and goes to step 2; step 2 waits for D_80098A72 to be 0, clears D_80122B98,
+ * queues Cd_enqueue_4_id(0x20010005), resets f05, f06 and f07 and moves f04 on. Every call ends with func_8001EC0C and func_8001F070.
+ * What the tables and the stage are was not seen. */
+void func_8011A2FC(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 mode;
+    u8 saved_mode;
 
-    switch (arg0->f05) {
+    switch (obj->f05) {
     case 0:
         pl->f00 &= 0xFD;
-        mode = D_800B5320;
+        saved_mode = D_800B5320;
         D_800B5320 = 0;
-        D_80122B9C = mode;
+        D_80122B9C = saved_mode;
         func_8002EE90(0x7E, 0x80);
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_80122768);
-        *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_801227C4); /* PS1-layout */
-        *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)obj + 0xA4) = PS1_A(D_801227C4); /* PS1-layout */
+        *(s32 *)((u8 *)obj + 0xC) = 0; /* PS1-layout */
         func_8001EAE8(D_801226DC);
-        arg0->f05 = arg0->f05 + 1;
+        obj->f05 = obj->f05 + 1;
         break;
     case 1:
         if (func_80042238((u8 *)pl) != 0) {
             func_80017C30(1);
-            arg0->f05 = arg0->f05 + 1;
+            obj->f05 = obj->f05 + 1;
         }
         break;
     case 2:
         if (D_80098A72 == 0) {
             D_80122B98 = 0;
             Cd_enqueue_4_id(0x20010005);
-            arg0->f05 = 0;
-            arg0->f06 = 0;
-            arg0->f07 = 0;
-            arg0->f04 = arg0->f04 + 1;
+            obj->f05 = 0;
+            obj->f06 = 0;
+            obj->f07 = 0;
+            obj->f04 = obj->f04 + 1;
         }
         break;
     }
