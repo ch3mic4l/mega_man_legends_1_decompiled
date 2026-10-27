@@ -2114,4 +2114,19 @@ void func_8011EAFC(StgRec *, s32);
 void func_8011ED6C(StgRec *);
 extern u32 D_80132EF0[];
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C790);
+void func_8011C790(StgRec *rec) {
+    StgSub440 *s;
+
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    func_8011ED6C(rec);
+    PS1_FN(StgFn, D_80132EF0[rec->f09])(rec);
+    s = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    if (s->f98 > 0) {
+        s->f98 = 0;
+        func_800322A8((u8 *)rec, *(s8 *)&s->f9A, *(s8 *)&s->f9B);
+    } else if (s->f98 == 0) {
+        func_80032488(rec);
+    }
+    func_8011EAFC(rec, s->f9C);
+}
