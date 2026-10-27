@@ -156,6 +156,12 @@ store:
 
 s32 func_8010D8A4(StgRec *);
 
+/* Same mode switch as func_8010CAD8 (f08 at +0x08): 0: func_8010D7E8 and next mode. 1: next mode once func_8010D8A4 is
+ * non-zero. 2: turns f56 (+0x56) towards Player_work's pos with func_80031BEC(..., f56, f64) and, when the turn is 0 and
+ * func_8003A13C() is 0, plays func_80053A08(0, 0x48), func_800322A8(record, 8, 0), clears f09 and goes to the next mode. 3:
+ * once bit 0x08000000 of D_80098A58 is clear, Camera_move_end_scene_restore() and next mode. 4: when func_8003A13C() is 0
+ * clears mask 0x40 of the player's byte +0xBD, ORs 2 into its f00 and returns to mode 1. Ends with
+ * func_80051B68(record, 1, -1, 0). */
 void func_8010D680(StgRec *r, s32 arg1) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 n;
@@ -197,6 +203,9 @@ void func_8010D680(StgRec *r, s32 arg1) {
     func_80051B68((u8 *)r, 1, -1, 0);
 }
 
+/* Initialises the record: f56 (+0x56) = -0xC8, f54, f58, f48, f46, f44, f78, f6E, fB0, fB2 = 0, f64 = 0x80, ORs 2 into f00,
+ * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, pos.y = func_80048E6C(record)
+ * with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &D_8012518C, func_800322A8(record, 0, 0) and f09 = 0. */
 void func_8010D7E8(StgRec *r) {
     s32 t;
 
@@ -250,6 +259,9 @@ s32 func_8010D8A4(StgRec *arg0) {
 
 extern u32 D_801251B8[];
 
+/* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+ * D_801251B8[f03] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f09 (+0x09) is non-zero, else
+ * func_80051B68(record, 1, -1, 0). */
 void func_8010D9D4(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
@@ -274,6 +286,9 @@ void func_8010DAA4(StgRec *obj) {
     PS1_FN(StgFn, D_801251A4[obj->f08])(obj);
 }
 
+/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
+ * f15E = 0x4210, rot.x = rot.z = 0, fix = pos << 16 per axis, f78, f10, f44, f46, f48, f4C, f4E, f50 and f09 = 0, f64 = 0x80,
+ * pos2/rot2/fix2 = pos/rot/fix, func_800322A8(record, f0E, 0), f0D = 0 and next mode f08 (+0x08). */
 void func_8010DAE0(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 
@@ -311,6 +326,11 @@ void func_8010DAE0(StgRec *arg0) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
+/* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
+ * calls Camera_move_start_scene_hold(v, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
+ * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores func_80031198(pos, Player_work pos) in D_8012BA30 and
+ * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
+ * and clears f0D. */
 void func_8010DBF4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
@@ -340,6 +360,8 @@ void func_8010DBF4(StgRec *arg0) {
     arg0->f0D = 0;
 }
 
+/* func_8002FEA4(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
+ * f0D = 0. */
 void func_8010DD0C(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     if (arg0->f0D == 0) {
@@ -410,6 +432,8 @@ void func_8010DE88(StgRec *r) {
     func_80032488(r);
 }
 
+/* When D_800987B0[0] is 0: Camera_move_end_scene_restore(), func_800322A8(record, 1, 0) and next mode f08 (+0x08);
+ * otherwise func_80032488(record). */
 void func_8010DF30(StgRec *arg0) {
     if (D_800987B0[0] == 0) {
         Camera_move_end_scene_restore();
@@ -420,6 +444,9 @@ void func_8010DF30(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
+ * func_800322A8(record, 0, 0), f09 = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00 and sets f08 = 1;
+ * otherwise func_80032488(record). */
 void func_8010DF94(StgRec *arg0) {
     s16 temp_v0;
     PL_WORK *pl;
@@ -440,6 +467,9 @@ void func_8010DF94(StgRec *arg0) {
 
 extern u32 D_801251E0[];
 
+/* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+ * D_801251E0[f03 & 0xF] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f0B (+0x0B) is non-zero, else
+ * func_80051B68(record, 1, -1, 0). */
 void func_8010E048(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
@@ -459,6 +489,11 @@ void func_8010E0E0(StgRec *obj) {
     PS1_FN(StgFn, D_801251CC[obj->f08])(obj);
 }
 
+/* When D_800B5334 equals the record's address: clears D_800B5334, clears mask 0x02 of the player's f00, ORs 0x80 into its byte +0xBD,
+ * calls Camera_move_start_scene_hold(v, 0x100, func_80031198(Player_work pos, pos) + 0x800, D_800A396C) with v = (f180[0].vx,
+ * f180[0].vy - 0x20, f180[0].vz), func_800322A8(record, 1, 0), stores func_80031198(pos, Player_work pos) in D_8012BA38 and
+ * sets the mode f08 (+0x08) = 2. Otherwise calls func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0)
+ * and clears f0D. */
 void func_8010E11C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
@@ -535,6 +570,12 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010D2E8", func_8010E234);
 
 s32 func_8010EB68(void);
 
+/* Turns f56 (+0x56) by func_80031D5C(D_8012BA38, f56, f64) (mask 0xFFF); while the turn is non-zero or func_8003A13C() is
+ * non-zero calls func_80032488(record). Otherwise picks by bit 0x80 of f03 and by func_8010EB68() (narrowed to s16): bit set,
+ * non-zero: func_80053A08(0, 0x48), f09 = 0xA; bit set, zero: func_80053A08(0, 0x7C), f09 = 0xFF; bit clear, non-zero:
+ * func_80053A08(0, 0x66) when Sce_flag_test(0x232) is set and Sce_flag_test(0x233) is not, else 0x65, f09 = 0; bit clear,
+ * zero: the same test with 0x61 / 0x60, f09 = 8. Then func_800322A8(record, 8, 0), f0E = 8, f0D = 1, f0B = 1 and next mode
+ * f08 (+0x08). */
 void func_8010E34C(StgRec *r) {
     s32 n;
 

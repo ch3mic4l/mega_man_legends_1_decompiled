@@ -16,6 +16,9 @@
 #include "ovl/st06_decls.h"
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010E4C4", func_8010E4C4);
 
+/* Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
+ * func_800322A8(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, func_8001DCD0 with 0x23D
+ * to 0x242 and f08 = 1; otherwise func_80032488(record). */
 void func_8010EA84(StgRec *r) {
     PL_WORK *pl;
     s16 temp_v0;
@@ -45,6 +48,10 @@ extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
 extern u8 D_800C1B76;
 extern u8 D_800C1B77;
 
+/* Returns 1 when any of six checks fails, else 0. Each check that fails calls func_8001DA8C with its id: func_8003B2D4(6, 0x205)
+ * != 3 and D_800C1B38[0] != 0x1F4 (0x23D); func_8003B2D4(6, 0xFC) != 3 and D_800C1B3C[0] != 0xC8 (0x23E);
+ * func_8003B2D4(6, 0x120) != 3 and D_800C1B40[0] != 0xFA (0x23F); func_8003B2D4(5, 0x26) != 3 and D_800C1B44[0] != 0xC8
+ * (0x240); D_800C1B4C[0] != D_800C1B77 * 0xB4 (0x241); D_800C1B48[0] != D_800C1B76 * 0x96 (0x242). */
 s32 func_8010EB68(void) {
     s32 bad = 0;
 
@@ -105,6 +112,7 @@ void func_8010ECE8(ObjHdr *h) {
     arg0->fAD = arg0->fAC;
 }
 
+/* At mode f08 (+0x08) == 0: func_8010EF94(record) and next mode. */
 void func_8010EDEC(StgRec *arg0) {
     if (arg0->f08 == 0) {
         func_8010EF94(arg0);
