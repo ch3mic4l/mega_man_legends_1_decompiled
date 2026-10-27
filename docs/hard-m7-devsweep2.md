@@ -403,7 +403,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80106210 | st0d | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 5e2194b25 |
 | func_801085AC | st0d | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains and a repeated read or expression kept written out (caching it changes the code) | 5e2194b25 |
 | func_8010B21C | st0e | c FUNCTIONAL | kept at r2, the code holds a device: a store order nothing in the logic explains; plain colour-word-first (m7-repromote1): 6 lines differ (score 85); other orders 10 | 9e49eabd6 |
-| func_8010B9D0 | st0e | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 9e49eabd6 |
+| func_8010B9D0 | st0e | c FUNCTIONAL | kept at r2, the code holds a device: a local kept only to steer register allocation (a copy, a second pointer, a value held in a saved register) | 9e49eabd6; m7-repromote2: reading arg0->f2C directly instead of the timer pointer is 34 lines off, 616 vs 628 B; merging the duplicated tail arm with && is 35 lines off, 588 vs 628 B |
 | func_80101DB8 | st0f | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 37ce5870c |
 | func_80103CD8 | st0f | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 37ce5870c |
 | func_80104490 | st0f | a MATCHING (r2: D10 re-triage) | plain C once the comment is reworded | 9363e59e6 |
