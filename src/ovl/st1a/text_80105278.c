@@ -928,7 +928,7 @@ void func_80107950(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f32C = 0x1E;
         arg0->f330 = 0;
-        arg0->f03 = (u8)(arg0->f03 & 0x7F);
+        arg0->f03 = (arg0->f03 & 0x7F);
         /* fallthrough */
     case 1:
         temp_v0 = temp_a0->f04 - 1;
