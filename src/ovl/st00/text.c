@@ -149,6 +149,7 @@ void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 
+/* Stores the addresses of D_8011A4D0, D_8011A5B0, D_8011A5D4, D_8011A604, D_8011A644 and D_8011A6CC into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C. */
 void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011A5B0);
@@ -308,9 +309,11 @@ void func_8010086C(TitleCtl *c) {
     }
 }
 
+/* Empty. */
 void func_8010089C(TitleCtl *c) {
 }
 
+/* When c->f10 is 0: sets f09 and state of the record c->obj to 0. */
 void func_801008A4(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 0;
@@ -539,6 +542,7 @@ void func_80100D6C(TitleCtl *c) {
     }
 }
 
+/* Same as func_801008A4: when c->f10 is 0, sets f09 and state of the record c->obj to 0. */
 void func_80100E9C(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 0;
