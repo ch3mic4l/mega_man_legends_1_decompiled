@@ -690,6 +690,7 @@ void Save_image_build(void) {
     SV(u8, 0x1DE) = PW(u8, 0x44E);
     SV(u8, 0x1DF) = PW(u8, 0x44F);
     SV(u32, 0x208) = PW(u32, 0x450);
+    /* PS1-layout: the copy targets are offsets of the save image in the ring (sv + 0x20C, 0x1C80, 0x22C, 0x380, 0x480, 0x1280, 0x1D40) */
     func_800176DC(((PL_WORK *)pw)->f454, sv + 0x20C, 1);
     func_800176DC(((PL_WORK *)pw)->f474, sv + 0x1C80, 4);
     func_800176DC(((PL_WORK *)pw)->f4F4, sv + 0x22C, 8);
