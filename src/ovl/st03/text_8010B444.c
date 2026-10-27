@@ -297,6 +297,8 @@ void func_8010B444(u8 *rec) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
+/* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
+ * and f20 = that value << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_8010B63C(StgRec *arg0) {
     s16 temp_v0;
 
@@ -322,35 +324,35 @@ void func_8010B63C(StgRec *arg0) {
  * runs the frame setup, selects animation 0 and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010B6D0(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
+void func_8010B6D0(StgRec *rec) {
+    StgMove *m = (StgMove *)rec;
 
-    arg0->f03 = 1;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    rec->f03 = 1;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
     /* Required for matching: the two rotation word stores (four assignments to m->rot.x/y/z/w change four listing lines and grow the function from 268 to 276 bytes). */
     *(u32 *)&m->rot.x = 0;
     *(u32 *)&m->rot.z = 0;
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: f64 cleared again, as the original does */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: f64 cleared again, as the original does */
+    rec->f70 = 0;
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     m->rot.y = 0x800;
-    arg0->f00 |= 2;
+    rec->f00 |= 2;
     m->rot2 = m->rot;
     m->pos.x = -0x9C0;
     m->pos.y = -1;
     m->pos.z = -0x5277;
-    arg0->f15E = 0x4210;
+    rec->f15E = 0x4210;
     m->fix.x = m->fix2.x = (u32)m->pos.x << 0x10;
     /* z written before y: the original schedules the z load ahead of the y stores (the x, y, z order swaps the two loads, 6 lines) */
     m->fix.z = m->fix2.z = (u32)m->pos.z << 0x10;
     m->fix.y = m->fix2.y = (u32)m->pos.y << 0x10;
-    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
-    func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f08 = arg0->f08 + 1;
+    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
+    func_800322A8((u8 *)rec, 0, 0);
+    rec->f08 = rec->f08 + 1;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B6D0);
@@ -360,6 +362,8 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 
+/* When D_800B51C8[0] is below -0x5153: func_8001DDE4(0x1F) and f08++. Every pass then calls func_80032488(rec), func_8002C8CC(rec, 0x30, 0x200, 0) and
+ * func_80051B68(rec, 1, -1, 0). */
 void func_8010B7DC(StgRec *arg0) {
     if (D_800B51C8[0] < -0x5153) {
         func_8001DDE4(0x1F);
@@ -372,6 +376,9 @@ void func_8010B7DC(StgRec *arg0) {
 
 s32 func_8001A050(s32, StgPos *);
 
+/* When f44 != 0: every 8th frame (scratchpad halfword at +0x2, low three bits clear) func_8001A050(0x10D, &pos); then func_8002FEA4(rec, f44, 0, 0), and
+ * pos.y = func_80048E6C(rec) with f20 = pos.y << 16. When f44 == 0: func_80051B68(rec, 1, -1, 0). Then, with f0D == 0, func_80032488(rec); otherwise
+ * func_800322A8(rec, (s8)f0E, 0) and f0D = 0. Always ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_8010B858(StgRec *arg0) {
     s32 temp;
 
@@ -397,9 +404,10 @@ void func_8010B858(StgRec *arg0) {
 
 extern u32 D_801170B8[];
 
-void func_8010B930(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801170B8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801170B8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010B930(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801170B8[obj->f08])(obj);
 }
 
 typedef struct {
@@ -410,6 +418,8 @@ typedef void StgFnV1(StgRec *, s32);
 
 extern u32 D_801170C4[];
 
+/* Per-frame update: copies 8 bytes from +0x14 to +0x2C, fix to fix2 (all four words) and 8 bytes from +0x54 to +0x5C, calls the handler that the table
+ * D_801170C4 holds at f03 (second argument fix.w), and with f00 mask 0x02 set func_8002C8CC(rec, 0xC, 0x200, 0). */
 void func_8010B96C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgMove *m = (StgMove *)arg0;
@@ -429,6 +439,9 @@ void func_8010B96C(ObjHdr *h) {
 }
 
 extern u8 D_801170D4[];
+/* Set-up: f54 = f58 = 0, f64 = 0x40, f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = the address of D_801170D4.
+ * pos.y = func_80048E6C(rec) and f20 = that value << 16. f360 = 0xA, f44 = 0x80, the word at f354 = 0x80; f6E, fB0, fB2, f10, f362, f364, f74, the two words of sub,
+ * f46, f48 and the word at +0x350 are cleared, f09 = 0, f0C = 0. */
 void func_8010BA38(u8 *rec) {
     StgRec *arg0 = (StgRec *)rec;
     s32 h;

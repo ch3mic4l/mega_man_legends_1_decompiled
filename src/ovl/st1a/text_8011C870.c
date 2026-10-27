@@ -1465,9 +1465,10 @@ void func_8011FA50(StgRec *arg0, StgFx *arg1) {
     arg1->f20 = arg0->pos.z;
 }
 
-void func_8011FA80(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80133084[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80133084 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8011FA80(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80133084[obj->f08])(obj);
 }
 
 void func_8011FABC(StgRec *arg0) {
@@ -1531,9 +1532,10 @@ void func_8011FC74(StgRec *arg0) {
     }
 }
 
-void func_8011FCA4(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80133090[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80133090 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8011FCA4(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80133090[obj->f08])(obj);
 }
 
 void func_8011FCE0(StgRec *arg0) {
@@ -1629,7 +1631,7 @@ void func_8011FCE0(StgRec *arg0) {
  * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (func_800318D8) when it reaches 0.
  * Otherwise the animation state advances 0, 2, 4, 6, 0 ...; it indexes the byte tables D_801330A4 / D_801330A5 for the bytes +0x96 / +0x97, the phase +0x9A advances by 8 (mod 64), the velocity
  * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and func_80030150 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (func_80031618: kind 1,
- * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0, and is then 2; the previous position becomes pos. Always last: a hit (func_80049C24
+ * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0 and the allocation succeeds (f0E is then 2; on failure it stays 0); the previous position becomes pos. Always last: a hit (func_80049C24
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
@@ -1796,9 +1798,9 @@ void func_80120420(StgRec *arg0) {
     arg0->f9C = 0;
 }
 
-void func_80120638(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80120638(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 s32 func_80120658(u8 *arg0) {
@@ -1954,8 +1956,9 @@ void func_80120D40(StgRec *arg0) {
     temp_s1->f1C = 0;
 }
 
-void func_80120E50(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80120E50(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 void func_80120E70(ObjHdr *h) {
@@ -2009,9 +2012,10 @@ void func_80120E70(ObjHdr *h) {
     }
 }
 
-void func_80120FEC(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_801330DC[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801330DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80120FEC(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801330DC[obj->f08])(obj);
 }
 
 void func_80121028(StgRec *arg0) {
@@ -2170,9 +2174,10 @@ s32 func_801218D0(StgRec *arg0) {
     return 0;
 }
 
-void func_8012192C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8013310C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8013310C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8012192C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8013310C[obj->f08])(obj);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
@@ -2559,8 +2564,9 @@ void func_80123260(StgRec *part) {
     }
 }
 
-void func_8012367C(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8012367C(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 void func_8012369C(StgRec *arg0) {}

@@ -299,6 +299,7 @@ void func_801070D0(StgRec *obj) {
 
 void func_801075FC(StgMove *arg0);
 extern u8 D_80109438[];
+/* When f44 is not 0x140: f44 += f4C (unsigned halfword). When f56 is not 0x800: f56 -= 10, clamped to at least 0x800. Then func_8002FFC4(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and func_801075FC(rec); the word at 0xDC = func_800302E4(&pos, D_80109438 + byte 0xEC * 8). When that is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, D_80109438 + byte 0xEC * 8 - 8); f09 = 3; byte 0xED = 0x3C; the halfword at 0xEA = 0x400; f44 = 0. */
 void func_801074DC(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -330,6 +331,7 @@ void func_801074DC(StgRec *r) {
 
 void func_80037738(s32 a, s32 b);
 void func_8001DA8C(u32 n);
+/* temp = func_80049C24(arg0); when non-zero: func_80037BB4(arg0), func_80037738(temp, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &arg0->pos). */
 void func_801075FC(StgMove *arg0) {
     s32 temp_v0;
 
@@ -345,6 +347,7 @@ void func_801075FC(StgMove *arg0) {
     }
 }
 
+/* For each of the pointers at 0xCC, 0xD0, 0xD4, 0xD8 (in that order): when byte 2 of what it points to is not 0x33, clear the mask 0x01, 0x02, 0x04, 0x08 respectively in the byte at 0xEE. */
 void func_80107668(StgRec *arg0) {
     if (PS1_P(u8, *(u32 *)((u8 *)arg0 + 0xCC))[2] != 0x33) { /* PS1-layout */
         *((u8 *)arg0 + 0xEE) &= 0xFE; /* PS1-layout */
@@ -473,6 +476,7 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
+/* Switch on state. 0: state++; the words at 0x44, 0x48 = 0; falls into 1. 1: when D_800B51B0 (Player_work) f184 is arg0: func_80063BC8(&pos, 0, 0, f0C), state++. 2: when D_800987B0[0] is 0: state = 1. */
 void func_80107A68(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 temp_a0 = arg0->state;
@@ -498,8 +502,9 @@ void func_80107A68(StgRec *arg0) {
     }
 }
 
-void func_80107B24(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80107B24(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 void func_8002F9EC(u8 *, u8 *);

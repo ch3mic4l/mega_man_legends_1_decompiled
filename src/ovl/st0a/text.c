@@ -183,44 +183,49 @@ void func_801006EC(StgRec *arg0) {}
 void func_8001DF10(void *);
 extern u8 D_80114EC8[];
 
-void func_801006F4(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EC8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_801006F4(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_80114EC8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114ED0[];
 
-void func_80100740(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_80100740(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_80114ED0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114ED8[];
 
-void func_8010078C(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114ED8 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_8010078C(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_80114ED8);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
 extern u8 D_80114EE0[];
 
-void func_801007D8(StgRec *arg0) {
-    if (arg0->f04 == 0) {
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80114EE0 with func_8001DF10, then sets f04 to 0xFF so it does not run again. */
+void func_801007D8(StgRec *obj) {
+    if (obj->f04 == 0) {
         func_8001DF10(D_80114EE0);
-        arg0->f04 = 0xFF;
+        obj->f04 = 0xFF;
     }
 }
 
 extern u32 D_80114F50[];
 
-void func_80100824(StgRec *arg0) {
-    PS1_FN(StgFn, D_80114F50[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80114F50 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80100824(StgRec *obj) {
+    PS1_FN(StgFn, D_80114F50[obj->f04])(obj);
 }
 
 void func_8001EC0C(void);
@@ -528,8 +533,9 @@ void func_80100EF0(StgRec *arg0) {
 
 extern u32 D_801154C0[];
 
-void func_80101178(StgRec *arg0) {
-    PS1_FN(StgFn, D_801154C0[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_801154C0 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80101178(StgRec *obj) {
+    PS1_FN(StgFn, D_801154C0[obj->f04])(obj);
 }
 
 void func_80017C30(u32);
@@ -1067,8 +1073,9 @@ void func_80101DF4(u8 *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text", func_80101F80);
 
-void func_80102204(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80102204(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_80102224(StgRec *obj) {
@@ -1318,17 +1325,22 @@ void func_80102658(StgRec *arg0) {
     arg0->f15E = 0x190C;
 }
 
+/* Steering step: on the first call sets state 1, f44 = 0xC0, f66 = 0x18 and fAC = 9. Each call adds func_80031BEC(player pos, own pos, f56,
+ * 0x18) to f56, moves by f44 (func_8002FEA4), reads the hit mask (func_8004B414) and sets pos.y and f20 from the ground height
+ * (func_80048E6C). A hit (mask & 0xF00), or a difference of more than 0x10 between pos.y and the saved pos2.y, restores pos and fix from
+ * the saved copies and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and zeroes the
+ * halfword over state and f0B. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801029CC(StgRec *arg0) {
-    StgSub *s2 = &arg0->sub;
+void func_801029CC(StgRec *rec) {
+    StgSub *s2 = &rec->sub;
     s32 hit;
     s16 d;
     u8 st;
     PL_WORK *pl;
     StgPos *v;
 
-    st = arg0->state;
+    st = rec->state;
     pl = (PL_WORK *)D_800B51B0; /* read after st: matching order */
     if (st != 0) {
         if (st == 1) {
@@ -1336,35 +1348,35 @@ void func_801029CC(StgRec *arg0) {
         }
         return;
     }
-    arg0->state = 1;
-    arg0->f44 = 0xC0;
-    arg0->f66 = 0x18;
-    arg0->fAC = 9;
+    rec->state = 1;
+    rec->f44 = 0xC0;
+    rec->f66 = 0x18;
+    rec->fAC = 9;
 steer: /* shared tail of the first-call setup and state 1 */
     v = &pl->pos;
-    arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&arg0->pos, arg0->f56, 0x18)) & 0xFFF;
-    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-    hit = func_8004B414((u8 *)arg0);
-    d = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = d;
-    arg0->f20 = (u32)(s32)d << 16;
+    rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)v, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    hit = func_8004B414((u8 *)rec);
+    d = func_80048E6C((u8 *)rec);
+    rec->pos.y = d;
+    rec->f20 = (u32)(s32)d << 16;
     if ((hit & 0xF00) == 0) {
-        if ((s32)(arg0->pos.y - ((StgMove *)arg0)->pos2.y) >= 0) {
-            if ((s32)(arg0->pos.y - ((StgMove *)arg0)->pos2.y) >= 0x11) {
+        if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0) {
+            if ((s32)(rec->pos.y - ((StgMove *)rec)->pos2.y) >= 0x11) {
                 goto turn;
             }
-        } else if ((s32)(((StgMove *)arg0)->pos2.y - arg0->pos.y) >= 0x11) {
+        } else if ((s32)(((StgMove *)rec)->pos2.y - rec->pos.y) >= 0x11) {
             goto turn;
         }
     } else {
 turn: /* shared: snap back to the saved position and half-turn */
-        ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-        ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
-        arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+        ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
     if ((*(u16 *)((u8 *)s2 + 2) /* PS1-layout */ & 0x1FF) == 0) {
-        arg0->f09 = 1;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
+        rec->f09 = 1;
+        *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword store over state and f0B */
     }
 }
 #else

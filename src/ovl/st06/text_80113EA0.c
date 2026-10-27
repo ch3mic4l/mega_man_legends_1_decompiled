@@ -78,11 +78,14 @@ void func_80113EA0(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
 }
 
-void func_801140DC(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_801140DC(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
+/* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler D_80125464[f08](record, fix.w).
+ * When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
+ * else state = 1. */
 void func_801140FC(ObjHdr *obj) {
     s32 fx, fy, fz;
     s32 temp_a1;
@@ -110,6 +113,9 @@ void func_801140FC(ObjHdr *obj) {
     ((StgRec *)obj)->state = (u8)(temp_v0 + 1);
 }
 
+/* Initialises the record: f64 = 0x80, ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200,
+ * f15E = 0x4210, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f78 = &D_80125470, f6E, fB0, fB2, f10, f54, f58 and the words
+ * at +0x44 and +0x48 = 0, f08 = 1, f09 = 0, state and f0B = 0, func_800322A8(record, 2, 0). */
 void func_801141EC(StgRec *arg0, s32 arg1) {
     s32 h;
     /* unused frame slot shared with the sibling functions func_80113DE4, func_8011D2B4, func_8011D720 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */

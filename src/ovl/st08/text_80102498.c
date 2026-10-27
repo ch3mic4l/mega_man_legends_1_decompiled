@@ -341,15 +341,17 @@ void func_80102A24(StgRec *arg0) {
 
 extern u32 D_8011330C[];
 
-void func_80102B58(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011330C[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_8011330C holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80102B58(StgRec *obj) {
+    PS1_FN(StgFn, D_8011330C[obj->f04])(obj);
 }
 
 extern u32 D_80113874[];
 
-void func_80102B94(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80113874[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113874 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80102B94(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80113874[obj->f08])(obj);
 }
 
 /* The block at 0x348 of the record as this initialiser keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub, f350, f352,
@@ -367,56 +369,64 @@ STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_80113868[];
 void func_800322A8(u8 *, s32, s32);
-void func_80102D90(StgRec *);
-void func_80102BD0(StgRec *arg0) {
-    StgSub348 *sub = (StgSub348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u32 w;
+void Stg_near_actor_step(StgRec *);
+/* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
+ * objects carries a copy of this function and of Stg_near_actor_step; identical asm: tools/families.py). Sets bit 1 of the flag byte f00 and registers the record
+ * with func_8002F9C4 (passing the address of f03 when f03 is non-zero, else 0; what that does is not read). The kind f02 picks two 16-bit size words: f158 holds
+ * the pair and f15C the second one (kind 0x26: 0x1D7; 0x24, 0x30, 0x42, 0x53, 0x5C, 0x44: 0x21A; 0x5E: 0x1C0 and 0x180; any other kind: 0x200). Sets the tint
+ * f15E to 0x4210. Fills the block at 0x348 (StgSub348): flags = 2, f8 = 0, the half-width f368 of the near box (0x2710 when bit 4 of f0D is set, else 0x1388), a
+ * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
+ * of the table whose handler is Stg_near_actor_step), state = 0, f0B = 0 and f09 = f0D & 7 (the mode), starts animation 0 (func_800322A8) and runs
+ * Stg_near_actor_step once. Argument: the actor record. Returns nothing. */
+void Stg_near_actor_init(StgRec *actor) {
+    StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
+    u32 size_b;
 
-    arg0->f00 |= 2;
-    if (arg0->f03 != 0) {
-        func_8002F9C4((u8 *)arg0, &arg0->f03);
+    actor->f00 |= 2;
+    if (actor->f03 != 0) {
+        func_8002F9C4((u8 *)actor, &actor->f03);
     } else {
-        func_8002F9C4((u8 *)arg0, 0);
+        func_8002F9C4((u8 *)actor, 0);
     }
-    if (arg0->f02 == 0x26) {
-        arg0->f158 = 0x1D701D7;
-        w = 0x1D7;
-    } else if (arg0->f02 == 0x24 || arg0->f02 == 0x30 || arg0->f02 == 0x42 || arg0->f02 == 0x53 || arg0->f02 == 0x5C || arg0->f02 == 0x44) {
-        arg0->f158 = 0x21A021A;
-        w = 0x21A;
-    } else if (arg0->f02 == 0x5E) {
-        arg0->f158 = 0x20001C0;
-        w = 0x180;
+    if (actor->f02 == 0x26) {
+        actor->f158 = 0x1D701D7;
+        size_b = 0x1D7;
+    } else if (actor->f02 == 0x24 || actor->f02 == 0x30 || actor->f02 == 0x42 || actor->f02 == 0x53 || actor->f02 == 0x5C || actor->f02 == 0x44) {
+        actor->f158 = 0x21A021A;
+        size_b = 0x21A;
+    } else if (actor->f02 == 0x5E) {
+        actor->f158 = 0x20001C0;
+        size_b = 0x180;
     } else {
-        arg0->f158 = 0x2000200;
-        w = 0x200;
+        actor->f158 = 0x2000200;
+        size_b = 0x200;
     }
-    *(u32 *)((u8 *)arg0 + 0x15C) = w; /* PS1-layout */
-    arg0->f15E = 0x4210;
+    *(u32 *)((u8 *)actor + 0x15C) = size_b; /* PS1-layout */
+    actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
-    if (arg0->f0D & 0x10) {
+    if (actor->f0D & 0x10) {
         sub->f20 = 0x2710;
     } else {
         sub->f20 = 0x1388;
     }
-    sub->pos = arg0->pos;
-    sub->fA = arg0->f56;
-    arg0->f10 = PS1_A(D_80113868);
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f44 = 0;
-    arg0->f48 = 0;
-    arg0->f6E = 0;
-    arg0->fB0 = 0;
-    arg0->fB2 = 0;
-    arg0->f78 = 0;
-    arg0->f08 = 1;
-    arg0->state = 0;
-    arg0->f0B = 0;
-    arg0->f09 = arg0->f0D & 7;
-    func_800322A8((u8 *)arg0, 0, 0);
-    func_80102D90(arg0);
+    sub->pos = actor->pos;
+    sub->fA = actor->f56;
+    actor->f10 = PS1_A(D_80113868);
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f44 = 0;
+    actor->f48 = 0;
+    actor->f6E = 0;
+    actor->fB0 = 0;
+    actor->fB2 = 0;
+    actor->f78 = 0;
+    actor->f08 = 1;
+    actor->state = 0;
+    actor->f0B = 0;
+    actor->f09 = actor->f0D & 7;
+    func_800322A8((u8 *)actor, 0, 0);
+    Stg_near_actor_step(actor);
 }
 
 extern u32 D_80113318[];
@@ -425,53 +435,62 @@ u8 func_801054FC(StgRec *, s32, s32);
 void func_80105354(StgRec *arg0);
 void func_80051B68(u8 *, s32, s32, u32);
 
-void func_80102D90(StgRec *arg0) {
-    u32 *ent = D_80113318 + arg0->f02 * 3;
+/* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
+ * is inside the box of half-width f368 around the actor (func_801054FC with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
+ * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_80105354 when the sub-record's flag 2 is set, runs the
+ * mode handler D_80113880[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
+ * changed or else steps the current one (func_80032488), draws with the three words of the row D_80113318[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
+ * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
+ * for the kind changes 5 lines and the size (440 B vs 444 B). */
+void Stg_near_actor_step(StgRec *actor) {
+    u32 *shape = D_80113318 + actor->f02 * 3;
     StgSub *sub;
-    s32 hit = func_801054FC(arg0, 0, arg0->f368);
+    s32 hit = func_801054FC(actor, 0, actor->f368);
 
-    sub = &arg0->sub; /* set between the call and the test: with the pointer taken inside the block the compiler sinks it below the flag load (the plain form differs by 11 lines, 452 vs 444 bytes) */
+    sub = &actor->sub; /* set between the call and the test: with the pointer taken inside the block the compiler sinks it below the flag load (the plain form differs by 11 lines, 452 vs 444 bytes) */
     if (hit) {
-        arg0->fAD = *(u8 *)&arg0->fAC; /* fAC is a signed byte in StgRec; the original reads it with lbu (the plain read loads it with lb) */
-        ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-        ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-        ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-        arg0->f15E = 0x4210;
+        actor->fAD = *(u8 *)&actor->fAC; /* fAC is a signed byte in StgRec; the original reads it with lbu (the plain read loads it with lb) */
+        ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
+        ((StgMove *)actor)->fix2 = ((StgMove *)actor)->fix;
+        ((StgMove *)actor)->rot2 = ((StgMove *)actor)->rot;
+        actor->f15E = 0x4210;
         if (sub->flags & 2) {
-            func_80105354(arg0);
+            func_80105354(actor);
         }
-        PS1_FN(StgFn, D_80113880[arg0->f09])(arg0);
-        if (!(arg0->f0D & 0x20)) {
-            s32 y = func_80048E6C((u8 *)arg0);
+        PS1_FN(StgFn, D_80113880[actor->f09])(actor);
+        if (!(actor->f0D & 0x20)) {
+            s32 ground_y = func_80048E6C((u8 *)actor);
 
-            arg0->pos.y = y;
-            ((StgMove *)arg0)->fix.y = (u32)(s32)y << 0x10;
+            actor->pos.y = ground_y;
+            ((StgMove *)actor)->fix.y = (u32)(s32)ground_y << 0x10;
         }
-        if (arg0->fAD != *(u8 *)&arg0->fAC) {
-            func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, 0);
+        if (actor->fAD != *(u8 *)&actor->fAC) {
+            func_800322A8((u8 *)actor, *(u8 *)&actor->fAC, 0);
         } else {
-            func_80032488(arg0);
+            func_80032488(actor);
         }
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, ent[0], ent[1], ent[2]);
+        if (actor->f00 & 2) {
+            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
-            func_80051B68((u8 *)arg0, 1, -1, 0);
+            func_80051B68((u8 *)actor, 1, -1, 0);
         } else {
-            func_80051B68((u8 *)arg0, 3, -1, 0);
+            func_80051B68((u8 *)actor, 3, -1, 0);
         }
     }
 }
 
-void func_80102F4C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80102F4C(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 extern u32 D_801138A4[];
 
-void func_80102F6C(StgRec *arg0) {
-    PS1_FN(StgFn, D_801138A4[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801138A4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_80102F6C(StgRec *obj) {
+    PS1_FN(StgFn, D_801138A4[obj->state])(obj);
 }
 
 extern u8 D_801138B4[][16];
@@ -520,8 +539,9 @@ void func_801030F4(StgRec *arg0) {
 
 extern u32 D_801138F4[];
 
-void func_80103110(StgRec *arg0) {
-    PS1_FN(StgFn, D_801138F4[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801138F4 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_80103110(StgRec *obj) {
+    PS1_FN(StgFn, D_801138F4[obj->state])(obj);
 }
 
 s16 func_801054AC(StgRec *, s32);
@@ -588,11 +608,12 @@ void func_80103308(StgRec *arg0) {
     }
 }
 
-void func_801033EC(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_801033EC(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1;
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 
@@ -698,8 +719,9 @@ void func_801037B8(StgRec *arg0) {
 
 extern u32 D_80113990[];
 
-void func_801037FC(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113990[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113990 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_801037FC(StgRec *obj) {
+    PS1_FN(StgFn, D_80113990[obj->state])(obj);
 }
 
 void func_80103838(StgRec *arg0) {
@@ -720,40 +742,44 @@ void func_80103838(StgRec *arg0) {
 
 extern u8 D_801139BC[][16];
 extern u8 D_801139AC[];
+/* Random pick: sel = D_801139AC[rand() & 0xF]. Sel 0 adds 1 to state if f35E is 0 and 2 otherwise, sets f44 = func_801054AC(rec, 2) and fAC = 2 when
+ * bit 3 (mask 0x8) of f0D is set, else f44 = func_801054AC(rec, 1) and fAC = func_8010546C(f02), and uses row D_801139BC[0]. Sel 1 sets
+ * fAC = func_8010545C(f02), adds 3 to state and uses row [1]. Sel 2 sets fAC = func_8010546C(f02), f364 = (f56 + 0x800) & 0xFFF, adds 4 to state
+ * and uses row [2]. Any other sel changes nothing but still uses row [0]. Finally the byte at +0x350 (sub-record f8) = row[rand() & 0xF]. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010386C(StgRec *arg0) {
+void func_8010386C(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_801139BC[0];
     u8 sel = D_801139AC[rand() & 0xF];
 
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
-        if (arg0->f35E == 0) {
-            arg0->state++;
+        if (rec->f35E == 0) {
+            rec->state++;
         } else {
-            arg0->state += 2;
+            rec->state += 2;
         }
-        if ((u8)arg0->f0D & 8) {
-            arg0->f44 = func_801054AC(arg0, 2);
-            arg0->fAC = 2;
+        if ((u8)rec->f0D & 8) {
+            rec->f44 = func_801054AC(rec, 2);
+            rec->fAC = 2;
         } else {
-            arg0->f44 = func_801054AC(arg0, 1);
-            arg0->fAC = func_8010546C(arg0->f02);
+            rec->f44 = func_801054AC(rec, 1);
+            rec->fAC = func_8010546C(rec->f02);
         }
         row = D_801139BC[0];
         break;
     case 1:
-        arg0->fAC = func_8010545C(arg0->f02);
+        rec->fAC = func_8010545C(rec->f02);
         row = D_801139BC[1];
-        arg0->state += 3;
+        rec->state += 3;
         break;
     case 2:
-        arg0->fAC = func_8010546C(arg0->f02);
+        rec->fAC = func_8010546C(rec->f02);
         row = D_801139BC[2];
-        arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
-        arg0->state += 4;
+        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        rec->state += 4;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -839,11 +865,12 @@ void Stg_turn_step(StgRec *obj) {
     func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
 }
 
-void func_80103CDC(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_80103CDC(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1;
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 
@@ -876,8 +903,9 @@ void func_80103DAC(StgRec *arg0) {
 
 extern u32 D_801139EC[];
 
-void func_80103E38(StgRec *arg0) {
-    PS1_FN(StgFn, D_801139EC[arg0->state])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801139EC holds at the record's state byte state (offset 0x0A), with the record as its argument. */
+void func_80103E38(StgRec *obj) {
+    PS1_FN(StgFn, D_801139EC[obj->state])(obj);
 }
 
 void func_80103E74(StgRec *arg0) {
@@ -1034,11 +1062,12 @@ void func_801040F8(StgRec *arg0) {
     }
 }
 
-void func_80104298(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
+/* Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
+void func_80104298(StgRec *hdr) {
+    u8 *obj = (u8 *)hdr;
     /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
-    if (--*(s16 *)(arg0 + 0x350) == 0) {
-        arg0[0xA] = 1;
+    if (--*(s16 *)(obj + 0x350) == 0) {
+        obj[0xA] = 1; /* PS1-layout */
     }
 }
 
@@ -1078,40 +1107,61 @@ void func_801043CC(StgRec *arg0) {
 
 extern u32 D_80113A58[];
 
-void func_8010441C(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113A58[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113A58 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_8010441C(StgRec *obj) {
+    PS1_FN(StgFn, D_80113A58[obj->sub.cnt])(obj);
 }
 
 void func_80063BC8(s32, s32, s32, s32);
-void func_80104458(StgRec *arg0) {
+/*
+ * Sub-state 0 of a stage object's "turn to face the player" routine: a handler picked by the object's sub-state counter
+ * obj->sub.cnt (an entry of an overlay's handler table; which object it drives is not read). Every stage overlay that has
+ * the routine carries two identical copies, differing only in the stage-local animation helper they call.
+ *   - steps sub.cnt on, keeps the current heading f56 in sub.f4 and the animation byte fAC in sub.f2 (the last state puts
+ *     the animation back);
+ *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
+ *   - sets the turn limit sub.f6 to an eighth of the absolute angle from the heading to the player's position
+ *     (func_80031BEC with the limit 0x800, so the angle comes back unlimited);
+ *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
+ * Reads D_800B51C4 (the player's position). Returns nothing.
+ */
+void func_80104458(StgRec *obj) {
     StgSub *sub;
 
-    arg0->sub.cnt++;
-    arg0->sub.f4 = arg0->f56;
-    arg0->sub.f2 = arg0->fAC;
-    arg0->fAC = func_8010545C(arg0->f02);
-    sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
+    obj->sub.cnt++;
+    obj->sub.f4 = obj->f56;
+    obj->sub.f2 = obj->fAC;
+    obj->fAC = func_8010545C(obj->f02);
+    sub = &obj->sub;
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
+    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 extern s8 D_800987B0[];
-void func_80104544(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+/*
+ * Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical
+ * copies per stage overlay). Every frame, unless bit 6 of f0D is set, it turns the heading f56 toward the player's position
+ * by at most the turn limit sub.f6 (func_80031BEC, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
+ * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
+ * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
+ * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ */
+void func_80104544(StgRec *obj) {
+    StgSub *sub = &obj->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (!((u8)arg0->f0D & 0x40)) {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, sub->f6)) & 0xFFF;
+    if (!((u8)obj->f0D & 0x40)) {
+        obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            arg0->fAC = func_801053BC(arg0->f02);
+            obj->fAC = func_801053BC(obj->f02);
             sub->cnt++;
         }
     }
     if (D_800987B0[0] == 0) {
         sub->cnt = 3;
         sub->flags &= 0xFFFB;
-        arg0->fAC = func_8010545C(arg0->f02);
+        obj->fAC = func_8010545C(obj->f02);
     }
 }
 
@@ -1162,73 +1212,109 @@ u8 func_801046BC(StgRec *arg0) {
 }
 
 u8 func_801046BC(StgRec *arg0);
-void func_80104740(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
-    s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
+/*
+ * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
+ * overlay): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
+ * the limited signed turn). When that turn is 0, or bit 7 of f0D is set, or the stage's own predicate on the object (it
+ * looks at sub.f2 and the state byte) says so, the routine ends: fAC gets the animation byte saved in sub.f2, bit 1 of
+ * sub.flags is set and f09 = f0D & 7. Otherwise f56 is turned by the delta (modulo 0x1000). Returns nothing.
+ */
+void func_80104740(StgRec *obj) {
+    StgSub *sub = &obj->sub;
+    s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)arg0->f0D & 0x80) || func_801046BC(arg0)) {
-        arg0->fAC = sub->f2;
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_801046BC(obj)) {
+        obj->fAC = sub->f2;
         sub->flags |= 2;
-        arg0->f09 = (u8)arg0->f0D & 7;
+        obj->f09 = (u8)obj->f0D & 7;
     } else {
-        arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+        obj->f56 = (obj->f56 + delta) & 0xFFF;
     }
 }
 
 extern u32 D_80113A68[];
 
-void func_80104804(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113A68[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113A68 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_80104804(StgRec *obj) {
+    PS1_FN(StgFn, D_80113A68[obj->sub.cnt])(obj);
 }
 
-void func_80104840(StgRec *arg0) {
+/*
+ * Sub-state 0 of a stage object's "turn to face the player" routine: a handler picked by the object's sub-state counter
+ * obj->sub.cnt (an entry of an overlay's handler table; which object it drives is not read). Every stage overlay that has
+ * the routine carries two identical copies, differing only in the stage-local animation helper they call.
+ *   - steps sub.cnt on, keeps the current heading f56 in sub.f4 and the animation byte fAC in sub.f2 (the last state puts
+ *     the animation back);
+ *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
+ *   - sets the turn limit sub.f6 to an eighth of the absolute angle from the heading to the player's position
+ *     (func_80031BEC with the limit 0x800, so the angle comes back unlimited);
+ *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
+ * Reads D_800B51C4 (the player's position). Returns nothing.
+ */
+void func_80104840(StgRec *obj) {
     StgSub *sub;
 
-    arg0->sub.cnt++;
-    arg0->sub.f4 = arg0->f56;
-    arg0->sub.f2 = arg0->fAC;
-    arg0->fAC = func_8010545C(arg0->f02);
-    sub = &arg0->sub;
-    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3)
-                                                              : ((s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
+    obj->sub.cnt++;
+    obj->sub.f4 = obj->f56;
+    obj->sub.f2 = obj->fAC;
+    obj->fAC = func_8010545C(obj->f02);
+    sub = &obj->sub;
+    sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
+                                                              : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
+    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
-void func_8010492C(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+/*
+ * Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical
+ * copies per stage overlay). Every frame, unless bit 6 of f0D is set, it turns the heading f56 toward the player's position
+ * by at most the turn limit sub.f6 (func_80031BEC, result added modulo 0x1000). When bit 21 of the message window flags D_80098A58
+ * is set it switches fAC to the stage helper's second animation pick for the object's kind (f02) and steps sub.cnt on.
+ * Independently, when the byte D_800987B0[0] is 0 it aborts: sub.cnt = 3, clears bit 2 of sub.flags and sets fAC back to the
+ * first animation pick. Reads D_800B51B0 (the player record). Returns nothing.
+ */
+void func_8010492C(StgRec *obj) {
+    StgSub *sub = &obj->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (!((u8)arg0->f0D & 0x40)) {
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, sub->f6)) & 0xFFF;
+    if (!((u8)obj->f0D & 0x40)) {
+        obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
-            arg0->fAC = func_801053BC(arg0->f02);
+            obj->fAC = func_801053BC(obj->f02);
             sub->cnt++;
         }
     }
     if (D_800987B0[0] == 0) {
         sub->cnt = 3;
         sub->flags &= 0xFFFB;
-        arg0->fAC = func_8010545C(arg0->f02);
+        obj->fAC = func_8010545C(obj->f02);
     }
 }
 
-void func_80104A00(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
-    s16 delta = func_80031D5C(sub->f4, arg0->f56, sub->f6);
+/*
+ * Last sub-state (sub.cnt 3) of a stage object's "turn to face the player" routine (two identical copies per stage
+ * overlay): turns the heading f56 back toward the heading saved in sub.f4 by at most sub.f6 per call (func_80031D5C gives
+ * the limited signed turn). When that turn is 0, or bit 7 of f0D is set, or the stage's own predicate on the object (it
+ * looks at sub.f2 and the state byte) says so, the routine ends: fAC gets the animation byte saved in sub.f2, bit 1 of
+ * sub.flags is set and f09 = f0D & 7. Otherwise f56 is turned by the delta (modulo 0x1000). Returns nothing.
+ */
+void func_80104A00(StgRec *obj) {
+    StgSub *sub = &obj->sub;
+    s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
-    if (delta == 0 || ((u8)arg0->f0D & 0x80) || func_801046BC(arg0)) {
-        arg0->fAC = sub->f2;
+    if (delta == 0 || ((u8)obj->f0D & 0x80) || func_801046BC(obj)) {
+        obj->fAC = sub->f2;
         sub->flags |= 2;
-        arg0->f09 = (u8)arg0->f0D & 7;
+        obj->f09 = (u8)obj->f0D & 7;
     } else {
-        arg0->f56 = (arg0->f56 + delta) & 0xFFF;
+        obj->f56 = (obj->f56 + delta) & 0xFFF;
     }
 }
 
 extern u32 D_80113A74[];
 
-void func_80104AC4(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113A74[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113A74 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_80104AC4(StgRec *obj) {
+    PS1_FN(StgFn, D_80113A74[obj->sub.cnt])(obj);
 }
 
 void func_80104B00(StgRec *arg0) {
@@ -1287,8 +1373,9 @@ void func_80104CA4(StgRec *arg0) {
 
 extern u32 D_80113A8C[];
 
-void func_80104D08(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113A8C[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113A8C holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_80104D08(StgRec *obj) {
+    PS1_FN(StgFn, D_80113A8C[obj->sub.cnt])(obj);
 }
 
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
@@ -1374,8 +1461,9 @@ void func_8010503C(StgRec *arg0) {
 
 extern u32 D_80113AA0[];
 
-void func_80105110(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113AA0[arg0->sub.cnt])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113AA0 holds at the record's sub-state counter sub.cnt (offset 0x34B, in the sub-record at 0x348), with the record as its argument. */
+void func_80105110(StgRec *obj) {
+    PS1_FN(StgFn, D_80113AA0[obj->sub.cnt])(obj);
 }
 
 void func_8010514C(StgRec *arg0) {
@@ -1651,8 +1739,9 @@ void func_80105718(StgRec *arg0) {
 
 extern u32 D_80113AAC[];
 
-void func_80105B60(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113AAC[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113AAC holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_80105B60(StgRec *obj) {
+    PS1_FN(StgFn, D_80113AAC[obj->f09])(obj);
 }
 
 typedef struct {
@@ -1718,43 +1807,47 @@ extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 s32 func_8001A050(s32 id, StgPos *pos);
 
+/* Hit reaction. Saves pos2/fix2/rot2. If bit 0x20000000 of the word at +0x350 is set it plays sound 0x160, counts D_800C4C58 up, takes a pool
+ * record (func_80031518; when it gets one, sets its bytes 0 and 2), sets D_800C4C53, sets the velocity f44/f46/f48 from rsin/rcos of the bearing
+ * to the player (func_80031198) with f46 = -0x10, and advances f09. Otherwise, if pos.x > 0 it subtracts 0x14 from it, else it sets pos.x to 0.
+ * Then refreshes fix from pos, calls func_80105B9C, steps the animation (func_80032488) and draws (func_8002C8CC). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80105D54(StgRec *arg0) {
+void func_80105D54(StgRec *rec) {
     s32 ang;
     u8 *p;
-    StgRec *tail = (StgRec *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    StgRec *tail = (StgRec *)((u8 *)rec + 0x348); /* PS1-layout */
 
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    if (*(u32 *)((u8 *)arg0 + 0x350) & 0x20000000) { /* PS1-layout */
-        func_8001A050(0x160, &arg0->pos);
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    if (*(u32 *)((u8 *)rec + 0x350) & 0x20000000) { /* PS1-layout */
+        func_8001A050(0x160, &rec->pos);
         D_800C4C58[0] += 1;
         p = func_80031518();
         if (p != NULL) {
             p[0] = 1; /* PS1-layout */
             p[2] = 0x21; /* PS1-layout */
         }
-        ang = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+        ang = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
         D_800C4C53 = 1;
-        arg0->f44 = (u32)(rsin(ang) * 0x19) >> 0xB;
-        arg0->f46 = -0x10;
-        arg0->f48 = (u32)(rcos(ang) * 0xF) >> 9;
-        arg0->f09 += 1;
+        rec->f44 = (u32)(rsin(ang) * 0x19) >> 0xB;
+        rec->f46 = -0x10;
+        rec->f48 = (u32)(rcos(ang) * 0xF) >> 9;
+        rec->f09 += 1;
     } else {
-        if (arg0->pos.x > 0) {
-            arg0->pos.x = arg0->pos.x - 0x14;
+        if (rec->pos.x > 0) {
+            rec->pos.x = rec->pos.x - 0x14;
         } else {
-            arg0->pos.x = 0;
+            rec->pos.x = 0;
         }
     }
-    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 0x10;
-    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 0x10; /* z before y: the store order kept for the match (y, z in source order schedules the z store ahead of y) */
-    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 0x10;
-    func_80105B9C(arg0, tail);
-    func_80032488(arg0);
-    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+    ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
+    ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y: the store order kept for the match (y, z in source order schedules the z store ahead of y) */
+    ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
+    func_80105B9C(rec, tail);
+    func_80032488(rec);
+    func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
@@ -1793,79 +1886,86 @@ void func_801060C0(StgRec *arg0) {
 
 extern u32 D_80113AB4[];
 
-void func_80106218(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113AB4[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113AB4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_80106218(StgRec *obj) {
+    PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
+/* Initialisation: sets f03 = 0 and bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, &f03) and zeroes the words at +0x44, +0x48, +0x54,
+ * +0x58, +0x64 and +0x74 and f70. If rand() & 1 is set it puts pos.x at 0x2BC, f44 at -0x1E and f56 at 0x400, else pos.x at -0x2BC, f44 at
+ * 0x1E and f56 at 0xC00. pos.z is 0x258 and pos.y ends at -0x64; fix and fix2 are set to pos shifted left 16 (after pos.y is -1, and again
+ * after it is -0x64). f158 = 0x05000500, the word at +0x15C = 0x500 and f15E = 0x4210. It copies 8 bytes from +0x14 to +0x2C and from +0x54
+ * to +0x5C, calls func_800322A8(rec, 0, 0), allocates a record with func_80031734 and, if it gets one, sets its bytes 0, 2 and 3 to 1, 0x1F
+ * and 0 and stores this record's address at its +0x44. Then it adds 1 to f09. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80106254(StgRec *arg0) {
+void func_80106254(StgRec *rec) {
     u8 *tail;
     u8 *p;
     s32 fx, fy, fz, gx, gy, gz;
 
-    arg0->f03 = 0;
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, &arg0->f03);
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x54) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x58) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
-    arg0->f70 = 0;
-    *(u32 *)((u8 *)arg0 + 0x74) = 0; /* PS1-layout */
-    tail = (u8 *)arg0 + 0x348; /* PS1-layout */
+    rec->f03 = 0;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x54) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x58) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    rec->f70 = 0;
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    tail = (u8 *)rec + 0x348; /* PS1-layout */
     if (rand() & 1) {
-        arg0->pos.x = 0x2BC;
-        arg0->f44 = -0x1E;
-        arg0->f56 = 0x400;
+        rec->pos.x = 0x2BC;
+        rec->f44 = -0x1E;
+        rec->f56 = 0x400;
     } else {
-        arg0->pos.x = -0x2BC;
-        arg0->f44 = 0x1E;
-        arg0->f56 = 0xC00;
+        rec->pos.x = -0x2BC;
+        rec->f44 = 0x1E;
+        rec->f56 = 0xC00;
     }
-    arg0->pos.y = -1;
-    arg0->pos.z = 0x258;
+    rec->pos.y = -1;
+    rec->pos.z = 0x258;
     /* fix and fix2 take one local each, x then z then y: the nested stores or another order schedule the loads differently */
-    fx = (u32)(s32)arg0->pos.x << 0x10;
-    ((StgMove *)arg0)->fix2.x = fx;
-    ((StgMove *)arg0)->fix.x = fx;
-    fz = (u32)(s32)arg0->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
-    ((StgMove *)arg0)->fix2.z = fz;
-    ((StgMove *)arg0)->fix.z = fz;
-    fy = (u32)(s32)arg0->pos.y << 0x10;
-    ((StgMove *)arg0)->fix2.y = fy;
-    ((StgMove *)arg0)->fix.y = fy;
+    fx = (u32)(s32)rec->pos.x << 0x10;
+    ((StgMove *)rec)->fix2.x = fx;
+    ((StgMove *)rec)->fix.x = fx;
+    fz = (u32)(s32)rec->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
+    ((StgMove *)rec)->fix2.z = fz;
+    ((StgMove *)rec)->fix.z = fz;
+    fy = (u32)(s32)rec->pos.y << 0x10;
+    ((StgMove *)rec)->fix2.y = fy;
+    ((StgMove *)rec)->fix.y = fy;
     *(u16 *)tail = 0; /* PS1-layout */
-    *(u16 *)(tail + 2) = arg0->f56; /* PS1-layout: f2 and cnt as one halfword; stored before f4 to match the order of the loads */
+    *(u16 *)(tail + 2) = rec->f56; /* PS1-layout: f2 and cnt as one halfword; stored before f4 to match the order of the loads */
     *(u16 *)(tail + 4) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x500; /* PS1-layout */
-    *(u32 *)&arg0->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
-    arg0->pos.y = -0x64;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout */
+    *(u32 *)&rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
+    rec->pos.y = -0x64;
     /* the same fix/fix2 update again after y changed, with its own locals (reusing fx/fy/fz changes the register allocation) */
-    gx = (u32)(s32)arg0->pos.x << 0x10;
-    ((StgMove *)arg0)->fix2.x = gx;
-    ((StgMove *)arg0)->fix.x = gx;
-    gz = (u32)(s32)arg0->pos.z << 0x10;
-    ((StgMove *)arg0)->fix2.z = gz;
-    ((StgMove *)arg0)->fix.z = gz;
-    gy = (u32)(s32)arg0->pos.y << 0x10;
-    ((StgMove *)arg0)->fix2.y = gy;
-    ((StgMove *)arg0)->fix.y = gy;
-    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
-    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
-    arg0->f15E = 0x4210;
-    func_800322A8((u8 *)arg0, 0, 0);
+    gx = (u32)(s32)rec->pos.x << 0x10;
+    ((StgMove *)rec)->fix2.x = gx;
+    ((StgMove *)rec)->fix.x = gx;
+    gz = (u32)(s32)rec->pos.z << 0x10;
+    ((StgMove *)rec)->fix2.z = gz;
+    ((StgMove *)rec)->fix.z = gz;
+    gy = (u32)(s32)rec->pos.y << 0x10;
+    ((StgMove *)rec)->fix2.y = gy;
+    ((StgMove *)rec)->fix.y = gy;
+    *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
+    *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
+    rec->f15E = 0x4210;
+    func_800322A8((u8 *)rec, 0, 0);
     p = func_80031734();
     if (p != NULL) {
         p[0] = 1; /* PS1-layout */
         p[2] = 0x1F; /* PS1-layout */
-        *(u32 *)(p + 0x44) = PS1_A(arg0); /* PS1-layout */
+        *(u32 *)(p + 0x44) = PS1_A(rec); /* PS1-layout */
         p[3] = 0; /* PS1-layout */
     }
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
-    arg0->f09 += 1;
+    rec->f09 += 1;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
@@ -1941,8 +2041,9 @@ void func_80106428(StgRec *obj) {
 
 extern u32 D_80113AC4[];
 
-void func_801066D8(StgRec *arg0) {
-    PS1_FN(StgFn, D_80113AC4[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80113AC4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_801066D8(StgRec *obj) {
+    PS1_FN(StgFn, D_80113AC4[obj->f09])(obj);
 }
 
 extern u32 D_80113ACC[];
@@ -2018,7 +2119,7 @@ void func_80106EB8(StgRec *arg0, s32 arg1);
 void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 turn toward the player, 4 and 5 play
+/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
 void func_80106910(StgRec *actor, u32 arg1) {

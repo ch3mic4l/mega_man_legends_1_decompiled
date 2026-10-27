@@ -507,6 +507,7 @@ void func_80112230(StgRec *arg0) {
     func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)arg0 + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
 }
 
+/* Calls func_80112284(rec). */
 void func_80112264(StgRec *arg0) {
     func_80112284(arg0);
 }

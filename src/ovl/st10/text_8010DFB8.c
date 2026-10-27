@@ -194,6 +194,14 @@ void func_80042314(u8 *);
 extern u32 D_80114A10[];
 extern u32 D_80114A50[];
 
+/* Switch on f09 (pl is Player_work).
+ * Case 0: when func_80042238(pl) is nonzero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC = 0, f09++.
+ * Case 1: pl->f448 = 0x34, state = 0, f09++.
+ * Case 2: when state is 0x11 or more: state = 0, f00 &= 0xFD, f09++; otherwise state++.
+ * Case 3: when pl->fA7 is negative: func_8005C150(2, 0, D_80114A50[f03], 0); when f03 is 0: f00 |= 2 and f38 = (pl pos.x, pos.y - 0xC8, pos.z); then f09++.
+ * Case 4: when D_80098A58 has mask 0x08000000: when f03 is 0, the 8 words at 0x18 are set (words 0, 2, 4 = 0x1000, the other five 0) and ScaleMatrix(m, (0x400, 0x400, 0x400)), RotMatrixZ(0, m), RotMatrixY(state << 4, m), RotMatrixX(0, m) follow; then, whether or not f03 was 0, state += 0xA. Otherwise (mask clear): when f03 is 0, pl->f448 = 0x35 and f09++, otherwise f09 = 0xA; f00 &= 0xFD.
+ * Case 5: when pl->fA7 is negative: f09 = 0xA.
+ * Case 10: func_8001DA8C(D_80114A10[f03]); func_80042314(pl); pl->f184 = 0; pl->f00 |= 2; func_80031A4C(arg0). */
 void func_8010DFB8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     VECTOR sc;
@@ -284,6 +292,7 @@ void func_8010DFB8(StgRec *arg0) {
     }
 }
 
+/* f22 = (halfword at scratchpad 0x2 << 3) & 0x60. */
 void func_8010E248(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     t = t << 3;
@@ -293,6 +302,7 @@ void func_8010E248(StgFx *fx) {
 extern u32 D_80114A60[];
 extern u32 D_80114A70[];
 
+/* Calls D_80114A60[f03](arg0) when f0D is 0, otherwise D_80114A70[f03](arg0). */
 void func_8010E264(ObjHdr *arg0) {
     if (((StgRec *)arg0)->f0D == 0) {
         PS1_FN(StgFn, D_80114A60[((StgRec *)arg0)->f03])((StgRec *)arg0);
@@ -432,6 +442,7 @@ void func_8010E628(StgRec *rec) {
     }
 }
 
+/* Does nothing unless f0F is 1. Then, when f09 has none of the bits of mask 0x07 set: fx = func_80031618(); when it is non-null: fx->kind = 3; f2, f3, f0C, f0F copied from arg0; f0D = 1; f0E = 0x40 - (rand() & 0xF); f1C = arg0's f1C - (rand() & 0x7F); f20 likewise; f1E copied; f14 = 0x3D48004E; f18 = 0x2E404040; f22 = 0x20; f23 = 0; f24 = (rand() & 0x3F) + 0xDC. In either case f09 += rand() & 3. */
 void func_8010E768(StgRec *r) {
     StgFx *arg0 = (StgFx *)r;
     StgFx *fx;
@@ -474,6 +485,7 @@ typedef struct {
     u16 f24;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
+/* When life is above 0: f1C -= rand() & 7; f20 -= rand() & 7; f1E = f1E - 0xA - (rand() & 7); life--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(h). */
 void func_8010E890(StgRec *h) {
     Stg114Debris *arg0 = (Stg114Debris *)h; /* PS1-layout */
 
@@ -520,6 +532,7 @@ void func_8010E940(StgRec *arg0) {
     func_80031988((u8 *)arg0);
 }
 
+/* When the signed byte at f0E is above 0: f1C -= rand() & 3; f20 -= rand() & 3; f1E -= f0F + (rand() & 3); f0E--; f24 += 2; f18 += 0xFFFEFEFF. Otherwise func_80031988(arg0). */
 void func_8010EA6C(StgRec *arg0) {
     if (*(s8 *)&((StgFx *)arg0)->f0E > 0) {
         ((StgFx *)arg0)->f1C = ((StgFx *)arg0)->f1C - (rand() & 3);
@@ -535,9 +548,10 @@ void func_8010EA6C(StgRec *arg0) {
 
 extern u32 D_80114A80[];
 
-void func_8010EB28(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80114A80[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80114A80 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010EB28(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80114A80[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st10/nonmatchings/text_8010DFB8", D_801002D0);

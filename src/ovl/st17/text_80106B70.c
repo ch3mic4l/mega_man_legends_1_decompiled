@@ -50,6 +50,13 @@ void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80106EE4(u8 *rec, void *cur);
 extern u8 D_800C4C48[];
 
+/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD, then switches on f08 (scene = D_800C4C48; scene byte +9 and word +0x10 are tested).
+ * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 4, f78 = 0, fAD = 0xFF, the table at +0x4E0 gets f02 = 0, func_80106E94(.., 0) and func_80106EBC(.., 0), f08++.
+ * 1: fAD = 0xFF; on byte 3 / word 0xA, func_80106EBC(.., 2), f08++.
+ * 2: byte 3 / word 0x2D: func_80106E94(.., 2) and func_80106EBC(.., 0); byte 4 / word 1: func_80106E94(.., 1), func_80106EBC(.., 1), fAC = 5, f08++.
+ * 3: fAD = 0xFF; on byte 4 / word 0xA, f08++.
+ * 4: byte 5 / word 1: func_80106EBC(.., 3); byte 5 / word 0x1E: func_80106E94(.., 3). Then fA4 3, 0x11, 0x19, 0x20 sets scene byte +7 to 1, 2, 3, 4.
+ * Finally func_80106EE4(rec, table); if fAC != fAD, func_800322A8(rec, fAC, table f02), else func_80032488(rec). */
 void func_80106B70(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgTabRec *t;
@@ -137,6 +144,7 @@ void func_80106B70(ObjHdr *h) {
 }
 
 extern u32 D_8011B5A4[];
+/* Resets the first script cursor: fE = 0, fC = 0, fD = -1, f04 = D_8011B5A4[arg2]. */
 void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -145,6 +153,7 @@ void func_80106E94(void *arg0, StgInitA *arg1, s32 arg2) {
 }
 
 extern u32 D_8011B5B4[];
+/* Resets the second script cursor: f11 = 0, fF = 0, f10 = -1, f08 = D_8011B5B4[arg2]. */
 void func_80106EBC(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -165,6 +174,8 @@ typedef struct {
     s8 f11;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
+/* Steps the two byte scripts (f04 indexed by fE, f08 indexed by f11): the next byte 0x7E holds the index, 0x7F wraps it to 0, anything else advances it.
+ * The byte at the index goes to fC (fF); when it differs from fD (f10), func_8002D320(rec f88, 0x110010 (0x130012), func_8002D404(byte, 0x33, 0x37, 5)) is called. fD (f10) then takes the byte. */
 void func_80106EE4(u8 *rec, void *cur) {
     StgRec *arg0 = (StgRec *)rec;
     StgScriptCur *arg1 = (StgScriptCur *)cur;

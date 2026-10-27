@@ -179,6 +179,7 @@ extern u8 D_8011E9E1;
 typedef struct { s8 v; } Stage1;
 PS1_LAYOUT(Stage1, 1);
 
+/* Init: f00 = 1, bytes +0x1C and +0x1D = -1, pos word = D_8011E430[Game_stage.v] indexed by D_800C1B61[0], word +0x18 = 0, byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF. Then calls func_8001DCD0 by stage (0: 0x630, 9 and 14: 0x610, 19: 0x620, 20: 0x609, 26: 0x605, 29: 0x604; other stages none), sets f08 = 1 and calls func_801179AC. */
 void func_801178B4(StgRec *arg0) {
     /* PS1-layout: the word at 0x18 and the bytes 0x1C and 0x1D of the record; the -1 stores are s8 so that they stay apart from the 0xFF below (u8 shares one register) */
     arg0->f00 = 1;
@@ -230,9 +231,9 @@ extern u32 D_8011E9D0, D_8011E9D4, D_8011E9D8, D_8011E9DC;
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_801179AC(StgRec *arg0) {
+void func_801179AC(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, e);
     u8 *s0, *s1;
@@ -298,7 +299,7 @@ void func_801179AC(StgRec *arg0) {
                         } while (s0[0] != 0xFF);
                     }
                     w[1] = e;
-                    arg0->f08 = 2;
+                    rec->f08 = 2;
                 }
             } else if (D_8011E9E1 != 0xFF) {
                 s1 = D_8011E9E0;
@@ -426,6 +427,7 @@ u8 *func_80031418(void);
 u8 *func_80031498(void);
 u8 *func_80031518(void);
 u8 *func_80031734(void);
+/* Walks the entry list of the header whose pointer is the word at +0x18 (header list field) until an entry has id -1. Entries whose Sce_flag_test(flag) is 0 ask for a record from func_80031418 (cls 0x20), func_80031498 (0x40), func_80031518 (0x60) or func_80031734 (0xE0) and, when they get one, fill it in; other cls values are skipped. Afterwards the byte pair D_8011E9E0/D_8011E9E1 = -1/0xFF, bytes +0x1C and +0x1D = the header's h2 and h0, and f08 = 1. */
 void func_80117E6C(StgRec *arg0) {
     /* PS1-layout: the word +0x18 and the bytes 0x1C and 0x1D of the record */
     s32 i = 0;
@@ -626,6 +628,7 @@ void func_80118308(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 s32 Map_cell_tile(s16 *);
 s32 func_8003AC24(s32);
+/* Init: f00 |= 6, func_8002F9C4 on the record, identity matrix at +0x18, RotMatrixY with f0C << 10, word +0x44 = Map_cell_tile(&f38), f08 += 1, word +0x2C = STAGE_IDX[word +0x44].node, word +0x30 = func_8003AC24(*(node tag address) & ~0x1000). */
 void func_8011864C(StgRec *arg0) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w = (s32 *)arg0;
@@ -645,6 +648,7 @@ void func_8011864C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118704);
 
+/* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
 void func_80118878(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -666,6 +670,7 @@ void func_80118878(StgRec *door) {
     }
 }
 
+/* If Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
 void func_8011893C(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -711,6 +716,7 @@ void func_8011893C(StgRec *r) {
     }
 }
 
+/* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to (0x10 - f0B) << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). */
 void func_80118A68(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record */
     s32 *record_words = (s32 *)door;
@@ -730,6 +736,7 @@ void func_80118A68(StgRec *door) {
     }
 }
 
+/* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void func_80118B04(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -740,6 +747,7 @@ void func_80118B04(StgRec *door) {
 
 extern u32 D_8011E4D8[];
 
+/* Dispatches D_8011E4D8[f08] with the record, then clears f30. */
 void func_80118B30(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8011E4D8[arg0->f08])(arg0);
@@ -748,6 +756,7 @@ void func_80118B30(ObjHdr *h) {
 
 void func_80118C3C(StgRec *);
 
+/* Init: identity matrix at +0x18 with words +0x2C, +0x30 and +0x34 cleared, f00 |= 6, func_8002F9C4 on the record, f40 = 0x808080, halfword +0x2C = 0xE, f08 = 1, f09 = 0, state at +0x0B = 0, f44 = 0x22 if the high nibble of f03 is set, otherwise 0xA0, f46 = f38.w, words +0x30 and +0x34 = 0, then calls func_80118C3C. */
 void func_80118B7C(StgRec *arg0) {
     /* PS1-layout: the words at 0x30/0x34 through a pointer to 0x2C taken up front (a plain f30/f34 store takes another register) */
     u32 *tail = (u32 *)((u8 *)arg0 + 0x2C);
@@ -782,6 +791,7 @@ extern u32 D_8011E4E4[];
 extern s32 D_8011E4EC[];
 extern s32 D_8011E4F4[];
 
+/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls func_80118FC0. Dispatches D_8011E4E4[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
 void func_80118C3C(StgRec *arg0) {
     u16 *flags = (u16 *)((u8 *)arg0 + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
@@ -806,9 +816,9 @@ void func_80118C3C(StgRec *arg0) {
     }
 }
 
-void func_80118D98(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80118D98(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */
@@ -816,61 +826,66 @@ void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the p
 void func_80052528(s32 arg0);
 extern VECTOR D_8011E4FC[1];
 
+/* Three-state handler. State 0: sets f40 = 0x808080, clears bit 3 of the halfword f2C, calls func_80052528 and, when func_80031618 returns
+ * a record, fills it (kind 5, f2 = 0x80, f3 = 0x42, f38 = this f38 with y - 0x80), then falls into state 1: counts f0C down and at 0 goes
+ * to state 2 with f40 = 0x2E808080. State 2: counts f0C up. At 5 it calls func_80031A4C, then func_80047228 (third argument 2 when f03 &
+ * 0xF is 1, else bit 0 of the halfword at +0x2E) and, when f03 & 0xF is 1 or 2, sets scene flag f46 (func_8001DA8C), and ends. On the other
+ * ticks it subtracts 0x202020 from f40 and scales the matrix at +0x18 by D_8011E4FC, whose components are grown by f0C * 0x14. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80118DC0(StgRec *arg0) {
-    u8 *p2C = (u8 *)arg0 + 0x2C; /* PS1-layout */
+void func_80118DC0(StgRec *rec) {
+    u8 *p2C = (u8 *)rec + 0x2C; /* PS1-layout */
     u8 hit;
     StgFx *fx;
     s32 t;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->f0C = 1;
-        arg0->f40 = 0x808080;
-        *(u16 *)&arg0->f2C &= 0xFFF7;
-        func_80052528(PS1_A(arg0));
+        rec->state = 1;
+        rec->f0C = 1;
+        rec->f40 = 0x808080;
+        *(u16 *)&rec->f2C &= 0xFFF7;
+        func_80052528(PS1_A(rec));
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x42;
-            fx->f38 = arg0->f38;
+            fx->f38 = rec->f38;
             fx->f38.y -= 0x80;
         }
         /* fall through */
     case 1:
-        arg0->f0C -= 1;
-        if (arg0->f0C != 0) {
+        rec->f0C -= 1;
+        if (rec->f0C != 0) {
             return;
         }
-        arg0->state = 2;
-        arg0->f0C = 1;
-        arg0->f40 = 0x2E808080;
+        rec->state = 2;
+        rec->f0C = 1;
+        rec->f40 = 0x2E808080;
         /* fall through */
     case 2:
-        arg0->f0C += 1;
-        if (arg0->f0C == 5) {
-            func_80031A4C((u8 *)arg0);
-            hit = arg0->f03 & 0xF;
+        rec->f0C += 1;
+        if (rec->f0C == 5) {
+            func_80031A4C((u8 *)rec);
+            hit = rec->f03 & 0xF;
             if (hit == 1) {
-                func_80047228(arg0, &arg0->f38, 2);
-                func_8001DA8C(arg0->f46);
+                func_80047228(rec, &rec->f38, 2);
+                func_8001DA8C(rec->f46);
                 return;
             }
             if (hit == 2) {
-                func_8001DA8C(arg0->f46);
+                func_8001DA8C(rec->f46);
             }
-            func_80047228(arg0, &arg0->f38, *(u16 *)(p2C + 2) & 1); /* PS1-layout */
+            func_80047228(rec, &rec->f38, *(u16 *)(p2C + 2) & 1); /* PS1-layout */
             return;
         }
-        arg0->f40 += 0xFFDFDFE0;
-        t = D_8011E4FC[0].vx + arg0->f0C * 0x14;
+        rec->f40 += 0xFFDFDFE0;
+        t = D_8011E4FC[0].vx + rec->f0C * 0x14;
         D_8011E4FC[0].vx = t;
         D_8011E4FC[0].vz = t;
         D_8011E4FC[0].vy = t;
-        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), D_8011E4FC); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), D_8011E4FC); /* PS1-layout */
         break;
     }
 }
@@ -1002,11 +1017,13 @@ void func_80119074(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
+/* f00 |= 2; f08 += 1. */
 void func_80119374(StgRec *arg0) {
     arg0->f00 |= 2;
     arg0->f08++;
 }
 
+/* If Sce_flag_test(0x7B1) is set and word +0x44 equals Map_cell_tile of the player position: f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
 void func_80119390(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80119D6C (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -1019,6 +1036,7 @@ void func_80119390(StgRec *arg0) {
     }
 }
 
+/* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
 void func_80119404(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -1040,6 +1058,7 @@ void func_80119404(StgRec *door) {
     }
 }
 
+/* Same body as func_8011893C: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
 void func_801194C8(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1085,6 +1104,7 @@ void func_801194C8(StgRec *r) {
     }
 }
 
+/* Decrements f0B; at 0: f08 += 1, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Then the matrix at +0x18 gets the diagonal 0x1000, zeros, halfword +0x18 = (0x10 - f0B) << 8, and RotMatrixY with f0C << 10. */
 void func_801195F4(StgRec *arg0) {
     arg0->f0B = arg0->f0B - 1;
     if (arg0->f0B == 0) {
@@ -1102,6 +1122,7 @@ void func_801195F4(StgRec *arg0) {
     RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
+/* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void func_80119694(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -1195,6 +1216,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_801196C0);
 void func_8011A09C(void);
 extern u32 D_8011E914[];
 
+/* Per-frame. If f03 is 0xFF: calls func_8011A09C and frees the record with func_80031A4C. Otherwise dispatches D_8011E914[f08]. While Sce_flag_test(0x7B0) is clear it transforms three points through the GTE (the player position, a point at f38 offset by the matrix-rotated (-0x200, 0, 0) with RotMatrixY(f0C * 0x400 + 0x800), and f38), compares their view and screen coordinates, and sets f40 = 0x2404040 when both comparisons pass. Every other path sets f40 = 0x808080. */
 void func_80119A5C(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     SVECTOR scr_a, scr_b, scr_c, edge;
@@ -1285,11 +1307,13 @@ void func_80119A5C(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
+/* f00 |= 2; f08 += 1. */
 void func_80119D50(StgRec *arg0) {
     arg0->f00 |= 2;
     arg0->f08++;
 }
 
+/* If Sce_flag_test(0x7B1) is set and word +0x44 equals Map_cell_tile of the player position: f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
 void func_80119D6C(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_80119390 (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
@@ -1302,6 +1326,7 @@ void func_80119D6C(StgRec *arg0) {
     }
 }
 
+/* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
 void func_80119DE0(StgRec *door) {
     /* PS1-layout: the matrix words at 0x18..0x28 and the words at 0x30 and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -1323,6 +1348,7 @@ void func_80119DE0(StgRec *door) {
     }
 }
 
+/* Same body as func_8011893C: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, func_8001DA8C(0x7B2), func_8001A050(0x106, &f38). The second case also calls func_8001DCD0(0x7B1). */
 void func_80119EA4(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1368,6 +1394,7 @@ void func_80119EA4(StgRec *r) {
     }
 }
 
+/* Decrements f0B; at 0: f08 += 1, func_8001A008(0x186, 0, 0), func_8001DCD0(0x7B2). Then the matrix at +0x18 gets the diagonal 0x1000, zeros, halfword +0x18 = (0x10 - f0B) << 8, and RotMatrixY with f0C << 10. */
 void func_80119FD0(StgRec *arg0) {
     arg0->f0B = arg0->f0B - 1;
     if (arg0->f0B == 0) {
@@ -1385,6 +1412,7 @@ void func_80119FD0(StgRec *arg0) {
     RotMatrixY((u32)(s32)arg0->f0C << 0xA, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
+/* STAGE_IDX[word +0x44].node = word +0x2C; f08 = 0. */
 void func_8011A070(StgRec *door) {
     /* PS1-layout: the words at 0x2C and 0x44 of the record */
     s32 *record_words = (s32 *)door;
@@ -1474,6 +1502,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_8011A09C);
 
 u8 *func_800317AC(s32 arg0);
 void func_800319F4(u8 *arg0);
+/* Looks for the first non-null func_800317AC(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
 void func_8011A440(ObjHdr *arg0) {
     s32 i = 0x1F;
     u8 *p;

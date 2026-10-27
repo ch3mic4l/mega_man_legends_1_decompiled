@@ -178,9 +178,9 @@ void func_80127F00(StgFx *h) {
 
 void func_80127F14(StgFx *arg0) {}
 
-void func_80127F1C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80127F1C(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 void func_80127F3C(void *arg0) {
@@ -317,9 +317,8 @@ void func_801281F8(ObjHdr *obj) {
     RotMatrixY(0x800, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
-/* Init step of a stage object (table caller not visible in C): sets flags 6 in f00,
- * initialises the object via func_8002F9C4 (with &rec->f03), sets f02 = 0x3B and
- * f40 = 0x808080, clears f0C, f0E, f0F, f09 and state, sets f0D = 4 and advances f08. */
+/* Sets bits 1 and 2 of f00, calls func_8002F9C4(rec, &rec->f03), sets f02 = 0x3B and f40 = 0x808080, clears f0C, f0E, f0F, f09 and state,
+ * sets f0D = 4 and adds 1 to f08. */
 void func_80128310(StgRec *rec) {
     rec->f02 = 0x29;
     rec->f00 |= 6;
@@ -379,9 +378,10 @@ void func_80128420(StgRec *arg0, s32 *h) {
     }
 }
 
-void func_801284A4(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80138CC8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80138CC8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801284A4(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80138CC8[obj->f08])(obj);
 }
 
 INCLUDE_RODATA("asm/us/ovl/st1a/nonmatchings/text_80127AE4", D_8010069C);
@@ -545,8 +545,9 @@ void func_8012897C(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80138CF8[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-void func_801289B8(StgFx *h) {
-    PS1_FN(StgFn, D_80138CFC[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_80138CFC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801289B8(StgFx *hdr) {
+    PS1_FN(StgFn, D_80138CFC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801289F4);
@@ -646,8 +647,9 @@ void func_80128D9C(StgRec *arg0) {
     func_80031988((u8 *)arg0);
 }
 
-void func_80128DE0(ObjHdr *h) {
-    PS1_FN(StgFn, D_80138D18[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_80138D18 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80128DE0(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_80138D18[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void func_80128E1C(StgRec *arg0) {
@@ -674,9 +676,9 @@ void func_80128E1C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80128F2C);
 
-void func_8012928C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8012928C(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801292AC);
@@ -685,8 +687,9 @@ void func_801293A4(ObjHdr *h) {
     PS1_FN(StgFxFn, D_80138D74[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-void func_801293E0(StgFx *h) {
-    PS1_FN(StgFn, D_80138D88[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_80138D88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801293E0(StgFx *hdr) {
+    PS1_FN(StgFn, D_80138D88[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void func_8012941C(StgRec *h) {
@@ -722,13 +725,14 @@ void func_80129544(StgRec *h) {
     }
 }
 
-void func_801295A0(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_801295A0(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
-void func_801295C0(StgFx *h) {
-    PS1_FN(StgFn, D_80138D94[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_80138D94 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801295C0(StgFx *hdr) {
+    PS1_FN(StgFn, D_80138D94[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void func_801295FC(StgRec *arg0) {
@@ -767,15 +771,16 @@ void func_80129670(StgRec *h) {
     }
 }
 
-void func_801296F4(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_801296F4(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129714);
 
-void func_80129810(StgFx *h) {
-    PS1_FN(StgFn, D_80138DA4[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_80138DA4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80129810(StgFx *hdr) {
+    PS1_FN(StgFn, D_80138DA4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void func_8012984C(StgRec *h) {
@@ -812,13 +817,14 @@ void func_80129990(StgRec *h) {
     }
 }
 
-void func_80129A04(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80129A04(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
-void func_80129A24(StgFx *h) {
-    PS1_FN(StgFn, D_80138DB0[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_80138DB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80129A24(StgFx *hdr) {
+    PS1_FN(StgFn, D_80138DB0[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void func_80129A60(StgRec *h) {
@@ -865,8 +871,9 @@ void func_80129B7C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);
 
-void func_80129D28(StgFx *h) {
-    PS1_FN(StgFn, D_80138DBC[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80129D28(StgFx *hdr) {
+    PS1_FN(StgFn, D_80138DBC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void func_80129D64(StgRec *h) {
@@ -1059,13 +1066,14 @@ void func_8012A6C4(StgRec *arg0) {}
 
 void func_8012A6CC(StgRec *arg0) {}
 
-void func_8012A6D4(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8012A6D4(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
-void func_8012A6F4(ObjHdr *h) {
-    PS1_FN(StgFn, D_80138F3C[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_80138F3C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8012A6F4(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_80138F3C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void func_8012A730(StgRec *h) {
@@ -1198,30 +1206,33 @@ void func_8012A984(ObjHdr *h) {
     }
 }
 
+/* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
+ * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to f0D (signed byte) *
+ * 0x10101 + 0x2E000000, adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8012ABE0(StgFx *arg0) {
-    switch (arg0->f08) {
+void func_8012ABE0(StgFx *fx) {
+    switch (fx->f08) {
     case 0:
-        arg0->kind |= 2;
-        arg0->f08++;
+        fx->kind |= 2;
+        fx->f08++;
         /* fallthrough */
     case 1:
-        if (PS1_P(StgFx, arg0->f2C)->f18 != 0) {
-            arg0->f1C -= 2;
+        if (PS1_P(StgFx, fx->f2C)->f18 != 0) {
+            fx->f1C -= 2;
         }
-        arg0->f0D--;
-        if (*(s8 *)&arg0->f0D == 0 || arg0->f08 == 2) {
-            arg0->f0D = 0;
-            arg0->f08++;
+        fx->f0D--;
+        if (*(s8 *)&fx->f0D == 0 || fx->f08 == 2) {
+            fx->f0D = 0;
+            fx->f08++;
         }
         /* d * 0x10101 written as shifts and adds: the plain multiply schedules differently (kept for the match) */
-        arg0->f18 = (s32)(*(s8 *)&arg0->f0D + ((u32)(s32)*(s8 *)&arg0->f0D << 8) + ((u32)(s32)*(s8 *)&arg0->f0D << 16) + 0x2E000000);
-        arg0->f24 += arg0->f0F;
-        arg0->f1E += arg0->f28;
+        fx->f18 = (s32)(*(s8 *)&fx->f0D + ((u32)(s32)*(s8 *)&fx->f0D << 8) + ((u32)(s32)*(s8 *)&fx->f0D << 16) + 0x2E000000);
+        fx->f24 += fx->f0F;
+        fx->f1E += fx->f28;
         return;
     case 2:
-        func_80031988((u8 *)arg0);
+        func_80031988((u8 *)fx);
         return;
     }
 }
@@ -1409,8 +1420,9 @@ StgFx *func_8012B440(s16 arg0, s16 arg1, s8 arg2, s16 arg3, s32 arg4, s32 arg5) 
     return fx;
 }
 
-void func_8012B4FC(ObjHdr *h) {
-    PS1_FN(StgFn, D_801396BC[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_801396BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8012B4FC(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_801396BC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void Stg_anim_start(StgRec *arg0) {
@@ -1523,15 +1535,16 @@ s32 func_8012B830(StgAnim *a) {
     return 0;
 }
 
-void func_8012B8E4(ObjHdr *h) {
-    PS1_FN(StgFn, D_801396C4[((StgRec *)h)->f08])(((StgRec *)h));
+/* Runs the state handler of a stage record: calls the function that the table D_801396C4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8012B8E4(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_801396C4[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
 void func_8012B920(StgRec *h) {
     PS1_FN(StgFxFn, D_801396CC[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-void func_8012B95C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800319F4(arg0);
+/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8012B95C(StgRec *rec) {
+    func_800319F4((u8 *)rec);
 }

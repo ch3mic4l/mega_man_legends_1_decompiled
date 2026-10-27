@@ -1,3 +1,5 @@
 // Game symbols for overlay st0f. Format: name = 0x8XXXXXXX; // type:func size:0x..
 Stg_turn_step = 0x80101F8C; // type:func
 Stg_entry_setup = 0x801000CC; // type:func
+Stg_near_actor_init = 0x80100FB0; // type:func
+Stg_near_actor_step = 0x80101170; // type:func

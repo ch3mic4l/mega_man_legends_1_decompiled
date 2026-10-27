@@ -55,6 +55,11 @@ s32 func_8002D404(u32, s32, s32, u32);
 void func_80107330(u8 *rec, void *cur);
 extern s32 D_800C4C58;
 
+/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
+ * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, func_801072E0(rec, t, 0), func_80107308(rec, t, 0), f08++, then as 1.
+ * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
+ * Then t f00 += 1 and, by D_800C4C58: 0x1E, 0x37, 0x91: func_80107308(rec, t, 1); 0x87: func_801072E0(rec, t, 1) and func_80107308(rec, t, 0); 0x2D, 0xAF: func_80107308(rec, t, 0).
+ * Then func_80107330(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void func_8010702C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgTabRec *t;
@@ -133,6 +138,7 @@ void func_8010702C(ObjHdr *h) {
 }
 
 extern u32 D_8011B5F8[];
+/* Resets the first script cursor of arg1: fE = fC = 0, fD = -1, f04 = D_8011B5F8[arg2]. */
 void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -141,6 +147,7 @@ void func_801072E0(void *arg0, StgInitA *arg1, s32 arg2) {
 }
 
 extern u32 D_8011B600[];
+/* Resets the second script cursor of arg1: f11 = fF = 0, f10 = -1, f08 = D_8011B600[arg2]. */
 void func_80107308(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -161,6 +168,7 @@ typedef struct {
     s8 f11;         /* 0x11 */
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
+/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x110010, func_8002D404(byte, 0x33, 0x37, 5)) (0x130012 for the second). */
 void func_80107330(u8 *rec, void *cur) {
     StgRec *arg0 = (StgRec *)rec;
     StgScriptCur *arg1 = (StgScriptCur *)cur;
@@ -197,6 +205,7 @@ void func_80107330(u8 *rec, void *cur) {
 
 extern u32 D_8011B618[];
 
+/* Clears bytes +4 and +5 of arg0 and sets the word at +8 = D_8011B618[arg1]. */
 void func_80107478(u8 *arg0, s32 arg1) {
     u32 word;
 
@@ -208,6 +217,7 @@ void func_80107478(u8 *arg0, s32 arg1) {
 
 extern u32 D_8011B63C[];
 
+/* Clears bytes +6 and +7 of arg0 and sets the word at +0xC = D_8011B63C[arg1]. */
 void func_80107498(u8 *arg0, s32 arg1) {
     u32 word;
 
@@ -225,6 +235,7 @@ typedef struct {
 } StgTxtCur;
 PS1_LAYOUT(StgTxtCur, 0x10);
 
+/* Steps two text scripts of arg1 (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
 void func_801074B8(u8 *arg0, u8 *arg1) {
     StgTxtCur *t = (StgTxtCur *)arg1;
 
@@ -260,6 +271,10 @@ void func_8003346C(u8 *rec);
 void func_801074B8(u8 *, u8 *);
 extern u8 D_800C4C48[];
 
+/* State handler with t = rec + 0x4E0 and scene = D_800C4C48. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08.
+ * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_80107478(t, 0), func_80107498(t, 0), func_800322A8(rec, 1, 0), f08++.
+ * 2: f48 = 0x20, f08++, then as 3: func_8002FEA4(rec, f48, 0, 0), func_80032488(rec). 1 and 4: func_80033A28(rec), func_8003346C(rec).
+ * If scene byte +9 == 6: by the scene word at +0x10: 0x2D, 0xA0, 0xC8: func_80107478(t, 1); 0x35, 0xA8, 0xD0: func_80107478(t, 0); 0x41: func_80107498(t, 2); 0x96, 0xE6: func_80107498(t, 0); 0xDA: func_80107498(t, 1). Then func_801074B8(rec, t). */
 void func_8010761C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *t;
@@ -334,6 +349,8 @@ void func_8010761C(ObjHdr *h) {
 void func_80107AEC(void *arg0, void *arg1);
 extern u32 D_8011B648[];
 
+/* Per-frame step of a stage object: runs the handler D_8011B648[f09], calls func_80032488 when f0D is 0,
+ * then calls func_80107AEC with the record and the block at +0x4E0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010787C(ObjHdr *h) {
@@ -351,6 +368,7 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010702C", func_8010787C);
 
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2);
 
+/* Init: f158 = 0x02000200, word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), func_80107AA4(rec, rec + 0x4E0, 6), f0D = 0, f09++. */
 void func_801078F0(StgRec *arg0) {
     arg0->f158 = 0x02000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
@@ -362,6 +380,7 @@ void func_801078F0(StgRec *arg0) {
     arg0->f09 += 1;
 }
 
+/* By D_800C4C58 with t = rec + 0x4E0: 0x1E: func_800322A8(rec, 2, 0) and func_80107AA4(rec, t, 0); 0x2D: func_80107AA4(.., 1); 0x5F: 2; 0x64: 3; 0x78: func_800322A8(rec, 3, 0); 0x8C: func_80107AA4(.., 4); 0xBE: func_80107AA4(.., 5). */
 void func_80107970(StgRec *r) {
     u8 *arg0 = (u8 *)r;
     StgTabRec *t = (StgTabRec *)(arg0 + 0x4E0) /* PS1-layout */;
@@ -395,6 +414,7 @@ void func_80107970(StgRec *r) {
 extern u32 D_8011B700[];
 extern u32 D_8011B71C[];
 
+/* Resets the halfword scripts of t: f04 = f00 = f0A = f06 = 0, f08 = f02 = -1, f0C = D_8011B700[arg2], f10 = D_8011B71C[arg2]. */
 void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2) {
     t->f04 = 0;
     t->f00 = 0;
@@ -406,6 +426,7 @@ void func_80107AA4(StgRec *unused, StgTabRec *t, s32 arg2) {
     t->f10 = D_8011B71C[arg2];
 }
 
+/* Steps the two halfword scripts of t (first: pointer f0C, index f04; second: pointer f10, index f0A): next halfword 0x3FFF holds, 0x7FFF wraps to 0, else advances. The halfword read (f00, then f06) is compared with the previous one (f02, then f08); when it differs, calls func_8002D320(rec f88, 0x110010 (0x130012 for the second), func_8002D404(value, 0x33, 0x37, 5)). The previous value is then updated. */
 void func_80107AEC(void *arg0, void *arg1) {
     StgTabRec *t = (StgTabRec *)arg1;
     u16 val;
@@ -444,6 +465,11 @@ void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80107EF8(u8 *rec, void *cur);
 extern u8 D_800C4C51;
 
+/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
+ * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 1, f78 = 0, fAD = 0xFF, t f02 = 0, func_80107EA8(rec, t, 0), func_80107ED0(rec, t, 0), f08++.
+ * 1: fAD = 0xFF; if D_800C4C51 == 3 and D_800C4C58 == 0xA: func_80107EA8(rec, t, 2), f08++.
+ * 2: by D_800C4C58: 0x1E, 0x46: func_80107ED0(rec, t, 2); 0x32: func_80107EA8(rec, t, 2); 0x8C: func_80107EA8(rec, t, 2) and then as 0x3C: func_80107ED0(rec, t, 1).
+ * Then func_80107EF8(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void func_80107C38(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgTabRec *t;
@@ -506,6 +532,7 @@ void func_80107C38(ObjHdr *h) {
 }
 
 extern u32 D_8011B774[];
+/* Resets the first script cursor of arg1: fE = fC = 0, fD = -1, f04 = D_8011B774[arg2]. */
 void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -514,6 +541,7 @@ void func_80107EA8(void *arg0, StgInitA *arg1, s32 arg2) {
 }
 
 extern u32 D_8011B780[];
+/* Resets the second script cursor of arg1: f11 = fF = 0, f10 = -1, f08 = D_8011B780[arg2]. */
 void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -521,6 +549,7 @@ void func_80107ED0(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_8011B780[arg2];
 }
 
+/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x10000F, func_8002D404(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
 void func_80107EF8(u8 *rec, void *cur) {
     StgRec *arg0 = (StgRec *)rec;
     StgScriptCur *arg1 = (StgScriptCur *)cur;
@@ -559,6 +588,12 @@ void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_80108354(void *arg0, StgInitB *arg1, s32 arg2);
 void func_8010837C(u8 *rec, void *cur);
 
+/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0 and scene = D_800C4C48.
+ * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 1, f78 = 0, fAD = 0xFF, t f02 = 0, func_8010832C(rec, t, 1), func_80108354(rec, t, 0), f08++.
+ * 1: fAD = 0xFF; if D_800C4C51 == 3: D_800C4C58 == 0x37 gives func_8010832C(rec, t, 3); 0x41 gives func_80108354(rec, t, 2) and f08++.
+ * 2: if D_800C4C51 == 3 and D_800C4C58 == 0x73: func_80108354(rec, t, 0); else if scene byte +9 == 4 and scene word +0x10 == 1: fAC = 2, func_8010832C(rec, t, 1), func_80108354(rec, t, 1), f08++.
+ * 3: by D_800C4C58: 0x28, 0xA: func_80108354(rec, t, 3); 0x4B, 0x1E: func_80108354(rec, t, 1); 0x5A: func_8010832C(rec, t, 3).
+ * Then func_8010837C(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
 void func_80108040(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     StgTabRec *t;
@@ -635,6 +670,7 @@ void func_80108040(ObjHdr *h) {
 }
 
 extern u32 D_8011B7F4[];
+/* Resets the first script cursor of arg1: fE = fC = 0, fD = -1, f04 = D_8011B7F4[arg2]. */
 void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -643,6 +679,7 @@ void func_8010832C(void *arg0, StgInitA *arg1, s32 arg2) {
 }
 
 extern u32 D_8011B804[];
+/* Resets the second script cursor of arg1: f11 = fF = 0, f10 = -1, f08 = D_8011B804[arg2]. */
 void func_80108354(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -650,6 +687,7 @@ void func_80108354(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_8011B804[arg2];
 }
 
+/* Steps the two byte scripts of cur (first at f04 and fE, second at f08 and f11): next byte 0x7E holds, 0x7F wraps to 0, else advances. When the byte read (fC, then fF) differs from the previous one (fD, then f10), calls func_8002D320(rec f88, 0x10000F, func_8002D404(byte, 0x33, 0x37, 5)) (0x120011 for the second). */
 void func_8010837C(u8 *rec, void *cur) {
     StgRec *arg0 = (StgRec *)rec;
     StgScriptCur *arg1 = (StgScriptCur *)cur;
@@ -686,6 +724,7 @@ void func_8010837C(u8 *rec, void *cur) {
 
 extern u32 D_8011B820[];
 
+/* Clears bytes +4 and +5 of arg0 and sets the word at +8 = D_8011B820[arg1]. */
 void func_801084C4(u8 *arg0, s32 arg1) {
     u32 word;
 
@@ -697,6 +736,7 @@ void func_801084C4(u8 *arg0, s32 arg1) {
 
 extern u32 D_8011B83C[];
 
+/* Clears f06 and f07 of r and sets the word at f0C = D_8011B83C[arg1]. */
 void func_801084E4(StgRec *r, s32 arg1) {
     u32 word;
 
@@ -706,6 +746,7 @@ void func_801084E4(StgRec *r, s32 arg1) {
     *(u32 *)&r->f0C = word; /* PS1-layout */
 }
 
+/* Steps two text scripts of arg1 (first: pointer f8, index f4, wait f5; second: pointer fC, index f6, wait f7). When the wait byte is 0 and the byte at the index is not 0x7E: (a 0x7F byte first resets the index to 0) calls func_8002D320(rec f88, 0x10000F (0x120011 for the second), func_8002D404(byte, 0x33, 0x37, 5)), loads the wait from the next byte and advances the index by 2. A nonzero wait is decremented. */
 void func_80108504(u8 *arg0, u8 *arg1) {
     StgTxtCur *t = (StgTxtCur *)arg1;
 
@@ -738,6 +779,10 @@ void func_80108504(u8 *arg0, u8 *arg1) {
 
 void func_80108504(u8 *arg0, u8 *arg1);
 
+/* State handler with t = rec + 0x4E0 and scene = D_800C4C48. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08.
+ * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_801084C4(t, 0), func_801084E4(t, 0), func_800322A8(rec, 3, 0), f08++.
+ * 1 and 3: func_80032488(rec). 2: nothing.
+ * Then by the scene word at +0x10: 0xA, 0x69: func_801084E4(t, 1); 0x55: func_801084E4(t, 0) and func_801084C4(t, 1); 0x96: func_801084E4(t, 0); 0xA0, 0xAA: func_801084C4(t, 1). Then func_80108504(rec, t). */
 void func_80108668(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *t;
@@ -795,6 +840,7 @@ set_second:
     func_80108504((u8 *)arg0, t);
 }
 
+/* State handler. Copies pos, fix, rot to pos2, fix2, rot2, then switches on f08. 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, f78, f44, f46, f48, f0C, f0D = 0, func_800322A8(rec, 1, 0), f08++. 1: nothing. 2: func_80032488(rec). */
 void func_80108864(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
@@ -823,6 +869,7 @@ void func_80108864(ObjHdr *h) {
     }
 }
 
+/* If f08 == 0: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, word at f15C = 0x42100200, f78 = 0, func_800322A8(rec, 0, 0), f08++; else func_80032488(rec). */
 void func_80108998(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 0x2;
@@ -869,6 +916,7 @@ void func_80108A28(ObjHdr *h) {
 void func_8010919C(void *arg0, StgInitA *arg1, s32 arg2);
 void func_801091C4(void *arg0, StgInitB *arg1, s32 arg2);
 
+/* Init: f00 |= 2, func_8002F9C4(arg0, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 9, f78 = 0, fAD = 0xFF, the first two halfwords of arg2 = 0, func_8010919C(arg0, arg2, 6), func_801091C4(arg0, arg2, 9), f09 = 0, f08++. */
 void func_80108B28(StgRec *arg0, void *unused, void *arg2) {
     arg0->f00 |= 0x2;
     func_8002F9C4((u8 *)arg0, 0);

@@ -1836,9 +1836,10 @@ void func_8010FAA0(StgRec *arg0) {
 
 extern u32 D_8011C0E0[];
 
-void func_8010FAE0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011C0E0[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011C0E0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010FAE0(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011C0E0[obj->f08])(obj);
 }
 
 extern u8 D_8011BF9C[];
@@ -2247,9 +2248,10 @@ void func_80110C4C(StgRec *arg0, StgFx *arg1) {
 
 extern u32 D_8011C128[];
 
-void func_80110C7C(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011C128[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011C128 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80110C7C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011C128[obj->f08])(obj);
 }
 
 void func_80110CB8(StgRec *arg0) {
@@ -2787,6 +2789,11 @@ void Stg_near_obj_register(StgRec *obj);
 typedef struct { s32 a, b, c, d; } St17P16; /* four words copied as one unit */
 PS1_LAYOUT(St17P16, 16);
 
+/* Set-up step of a record: builds a rotation (vx from f66 when bit 6 of f03 is set, else from func_80039B80; vy from f64) plus random
+ * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
+ * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
+ * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
+ * func_80037634, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801128C4(StgRec *r) {
@@ -3144,9 +3151,10 @@ void func_8011381C(ObjHdr *h) {
 
 extern u32 D_8011C290[];
 
-void func_80113858(StgFx *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011C290[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011C290 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80113858(StgFx *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011C290[obj->f08])(obj);
 }
 
 extern u8 D_8011C270[];
@@ -3154,6 +3162,9 @@ extern u8 D_8011C271[];
 extern u16 D_8011C2A4[];
 extern u16 D_8011C2A6[];
 
+/* Effect initialisation: sets f08 = 1, f0E = 2, clears f09/f0A/f0B/f0F, sets f18 = 0x2E404040, f14 = 0x3D080029, f24 = 0x30, takes f22 and
+ * f23 from D_8011C270/D_8011C271 by f0F, then gets the entry func_80036294(f0C), transforms a table offset (D_8011C2A4/D_8011C2A6 by f0D)
+ * by that entry's matrix (ApplyMatrix), adds the entry's position and stores it in f1C/f1E/f20, and sets f28 = f0D * 10 + 0xA0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80113894(StgRec *rec)
@@ -3260,9 +3271,10 @@ void func_80113BA4(StgRec *arg0) {
 
 extern u32 D_8011C2B0[];
 
-void func_80113BE0(StgFx *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011C2B0[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011C2B0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80113BE0(StgFx *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011C2B0[obj->f08])(obj);
 }
 
 void func_80113C1C(StgRec *rec) {
@@ -3442,9 +3454,10 @@ void func_80114250(u8 shade) {
 
 extern u32 D_8011C588[];
 
-void func_80114374(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011C588[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011C588 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80114374(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011C588[obj->f08])(obj);
 }
 
 extern u32 D_8011C478[]; /* the animation script addresses */
@@ -3733,9 +3746,10 @@ void func_80114D38(ObjHdr *h) {
 
 extern u32 D_8011C620[];
 
-void func_80114D94(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_8011C620[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011C620 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80114D94(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011C620[obj->f08])(obj);
 }
 
 extern s32 D_800989FC;
@@ -3814,9 +3828,9 @@ void func_80114F00(StgRec *arg0) {
     }
 }
 
-void func_80115014(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800319F4(arg0);
+/* Hands the record `rec` back to the 0x24-byte actor pool at D_800A2D08: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80115014(StgRec *rec) {
+    func_800319F4((u8 *)rec);
 }
 
 s32 func_80042238(u8 *);
@@ -3871,12 +3885,14 @@ void func_80115034(StgRec *arg0) {
     }
 }
 
+/* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
+ * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-void func_80115274(StgRec *arg0) {
+void func_80115274(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    func_80115C24(arg0);
+    func_80115C24(rec);
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
     pl->fix.y = 0xFA3F0000;
@@ -3893,21 +3909,23 @@ void func_80115274(StgRec *arg0) {
     pl->f76 = 1;
     pl->f74 = 0;
     pl->fC0 = D_80122B48;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80115274);
 #endif
 
+/* Puts the player at a fixed spot: calls func_80115C24, sets the player's pos, fixed pos and rot (rot.y 0x800) and bits 0-1 of f00, copies
+ * them to pos2/fix2/rot2, sets f76 = 1, f74 = 0 and fC0 = D_80122B48. Resets the record to f08 = 1 with f09, state and f0B cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-void func_801153D0(StgRec *arg0) {
+void func_801153D0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    func_80115C24(arg0);
+    func_80115C24(rec);
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
     pl->fix.y = 0xFA3F0000;
@@ -3924,10 +3942,10 @@ void func_801153D0(StgRec *arg0) {
     pl->f76 = 1;
     pl->f74 = 0;
     pl->fC0 = D_80122B48;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801153D0);

@@ -122,6 +122,7 @@ extern u8 D_801258AC[];
 void func_80036478(u8 *arg0, u8 arg1, u32 arg2);
 void func_80117290(u8 *);
 
+/* Init of a StgRec: f00 |= 2, func_8002F9C4(r, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f54 = f58 = 0, the words at +0x44, +0x48 and +0x64 = 0. Fills the fields at +0x440..+0x4CC (f440 = 0x26, most of the rest zero, func_80036478(r + 0x468, 0, -0x60), the word at +0x4CC = Map_cell_tile(&D_801258B8)). h = byte +8 of the descriptor D_8009884C[f02] << 5; f78 = D_801258AC, f08 = 1, f10 = 0, f09 = 6, the halfword at +0xA = 0, f6E = fB0 = fB2 = h. Ends with func_800322A8(r, 0, f0C) and func_80117290(r). */
 void func_80117160(u8 *rec) {
     StgRec *arg0 = (StgRec *)rec;
     s32 h;
