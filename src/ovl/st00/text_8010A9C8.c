@@ -1709,7 +1709,7 @@ void func_8010DDFC(StgRec *obj) {
     func_80030150((s32 *)((u8 *)obj + 0x1C) /* PS1-layout */, (s16 *)((u8 *)obj + 0x14) /* PS1-layout */);
 }
 
-void func_8010DE60(StgRec *arg0) {}
+void func_8010DE60(StgRec *unused) {}
 
 extern u32 D_8011C6F4[];
 /* Object step: runs the state handler D_8011C6F4[state] on obj. */
@@ -2147,7 +2147,7 @@ void func_8010EF20(StgRec *obj) {
     }
 }
 
-void func_8010EF74(StgRec *arg0) {}
+void func_8010EF74(StgRec *unused) {}
 
 extern u32 D_8011C7F0[];
 /* Object step: runs the state handler D_8011C7F0[state] on obj. */

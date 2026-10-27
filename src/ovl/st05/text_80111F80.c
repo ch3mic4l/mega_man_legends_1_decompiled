@@ -1178,8 +1178,7 @@ extern u32 D_80138020;
  * object is put on the ground (func_80048E6C). The sub-record's flags get bits 1 and 2, func_80036478 takes the sub-record at +0x24 and the byte +0xF of the table entry. Unless bit 9 is set,
  * two 0x14-byte rows of the table D_80131790 (picked by D_801317B4 and D_801317BA per kind) are linked at +0x38 and +0x3C, their halfwords +4 and +6 copied to +0x40 and +0x44, and the
  * companion and the object itself are recorded by kind in D_801380A0 / D_801380B8 (the scratchpad byte 0 in D_80138020, D_80138080 cleared); kind 2 also makes a second object
- * (func_80031518: type 0xD) at D_80138094 and sets bit 6 of the byte +0xF of the object at D_801380A4. The animation is started (func_800322A8, 0). The matching form: the pointers
- * `scratch`, `obj_bytes` and `kind`, the `if (1)` and the tail-reloaded byte +3 are the compiler's register-allocation and scheduling needs, not meaning. */
+ * (func_80031518: type 0xD) at D_80138094 and sets bit 6 of the byte +0xF of the object at D_801380A4. The animation is started (func_800322A8, 0). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801139EC(StgRec *obj) {
@@ -1218,9 +1217,9 @@ void func_801139EC(StgRec *obj) {
         PS1_P(StgRec, sub->comp)->f03 = obj->f03;
         *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0x8) = 0; /* PS1-layout: a word over f08 and f09 and the halfword at +0xA */
         *(u32 *)((u8 *)PS1_P(StgRec, sub->comp) + 0xC) = *(u32 *)((u8 *)obj + 0xC); /* PS1-layout: the bytes f0C..f0F */
-        PS1_P(StgRec, sub->comp)->f1C = obj->f180[0].vx << 16;
-        PS1_P(StgRec, sub->comp)->f20 = obj->f180[0].vy << 16;
-        PS1_P(StgRec, sub->comp)->f24 = obj->f180[0].vz << 16;
+        PS1_P(StgRec, sub->comp)->f1C = (u32)(s32)obj->f180[0].vx << 16;
+        PS1_P(StgRec, sub->comp)->f20 = (u32)(s32)obj->f180[0].vy << 16;
+        PS1_P(StgRec, sub->comp)->f24 = (u32)(s32)obj->f180[0].vz << 16;
         comp_rec = PS1_P(StgRec, sub->comp);
         *(P8 *)((u8 *)comp_rec + 0x14) = *(P8 *)&obj->f180[0]; /* PS1-layout */
         PS1_P(StgRec, sub->comp)->f0D = obj->f01;
@@ -1232,7 +1231,7 @@ void func_801139EC(StgRec *obj) {
     obj->f58 = 0;
     *(u32 *)((u8 *)obj + 0x64) = 0; /* PS1-layout: a word over f64 and f66 */
     obj->f00 |= 2;
-    obj->f56 = (obj->f0C << 9) & 0xE00;
+    obj->f56 = ((u32)(s32)obj->f0C << 9) & 0xE00;
     obj->f03 = obj->f03 & 0x1F;
     obj_bytes = (u8 *)obj;
     if (!(sub->flags & 0x200)) {
@@ -1252,7 +1251,7 @@ void func_801139EC(StgRec *obj) {
     {
         s32 ground = func_80048E6C((u8 *)obj);
         obj->pos.y = ground;
-        obj->f20 = ground << 16;
+        obj->f20 = (u32)ground << 16;
     }
     obj->f15E = 0x4210;
     func_8002F9C4((u8 *)obj, (u8 *)obj + 3);
