@@ -139,8 +139,9 @@ void func_80117290(u8 *h) {
     t->f78 = func_8004B414((u8 *)arg0);
 }
 
-void func_80117784(u8 *arg0) {
-    func_8003187C(arg0);
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which sets its slot free and clears its first byte. */
+void func_80117784(u8 *rec) {
+    func_8003187C(rec);
 }
 
 void func_801177A4(StgRec *arg0) {
@@ -648,9 +649,9 @@ void func_80118D9C(StgRec *arg0) {
     } while (i < 0x20);
 }
 
-void func_80118E90(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
+void func_80118E90(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 void func_80118EB0(ObjHdr *h) {
@@ -1916,9 +1917,9 @@ void func_8011C478(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0x01000008U);
 }
 
-void func_8011C5B8(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_8011C5B8(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 void func_8011C5D8(StgRec *arg0) {}
@@ -2436,8 +2437,9 @@ void func_8011E228(StgRec *r) {
     }
 }
 
-void func_8011E2D8(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_8011E2D8(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 void func_8011E2F8(StgRec *r) {
@@ -2867,8 +2869,9 @@ void func_8011F7A0(StgRec *arg0) {
     }
 }
 
-void func_8011F968(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_8011F968(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */

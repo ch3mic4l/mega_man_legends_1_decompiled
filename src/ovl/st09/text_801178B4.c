@@ -803,9 +803,9 @@ void func_80118C3C(StgRec *arg0) {
     }
 }
 
-void func_80118D98(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
+void func_80118D98(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 void func_80118DB8(StgRec *arg0) {} /* called through D_8011E4E4 as StgFn; the parameter is unused */

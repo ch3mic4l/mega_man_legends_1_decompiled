@@ -619,8 +619,9 @@ void func_80111EBC(StgRec *arg0) {
     }
 }
 
-void func_80111F78(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80111F78(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 typedef struct {
@@ -703,8 +704,9 @@ void func_80112190(StgRec *arg0) {
     }
 }
 
-void func_80112220(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80112220(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 /* The three-state handler of an object that binds the player (the twin of func_80111EBC, which starts the same way): state 0 clears the halfword at +0xC0 and the words +0x44 and
@@ -897,8 +899,9 @@ void func_801129E8(StgRec *arg0) {
     *(u32 *)(sub + 0x1C) = 0; /* PS1-layout */
 }
 
-void func_80112AF8(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80112AF8(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 extern u32 D_80117454[];

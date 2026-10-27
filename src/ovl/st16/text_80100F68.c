@@ -259,8 +259,9 @@ void func_801016B0(u8 *h) {
     }
 }
 
-void func_80101770(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80101770(u8 *rec) {
+    func_80031824(rec);
 }
 
 typedef void U8Fn(u8 *);
@@ -525,8 +526,9 @@ void func_80102190(u8 *h) {
     }
 }
 
-void func_8010223C(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010223C(u8 *rec) {
+    func_80031824(rec);
 }
 
 extern u32 D_80103C64[];

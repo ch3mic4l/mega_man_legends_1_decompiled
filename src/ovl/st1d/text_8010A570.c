@@ -379,8 +379,9 @@ void func_8010AF10(u8 *h) {
     Actor_joint_pose_build((u8 *)arg0, &arg0->f160);
 }
 
-void func_8010B5B4(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010B5B4(u8 *rec) {
+    func_80031824(rec);
 }
 
 /* The store-and-compare tail is written out in each arm (the constant differs per arm); cc1 cross-jumps it back, and a shared temporary does not match. */
@@ -618,9 +619,9 @@ void func_8010BAEC(StgRec *arg0) {
     }
 }
 
-void func_8010BE74(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010BE74(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_8010BE94(StgRec *arg0) {
@@ -1163,8 +1164,9 @@ void func_8010CDE4(u8 *hdr) {
 
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
 
-void func_8010D084(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010D084(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_8010D0A4(ObjHdr *h) {
@@ -1483,8 +1485,9 @@ void func_8010D424(u8 *h) {
     }
 }
 
-void func_8010DD38(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010DD38(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_8010DD58(u8 *h) {

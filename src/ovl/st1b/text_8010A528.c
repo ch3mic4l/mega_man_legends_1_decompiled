@@ -336,8 +336,9 @@ void func_8010AEC0(StgRec *arg0) {
     }
 }
 
-void func_8010AF7C(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_8010AF7C(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 /* The circling state at 0xCC of the record: centre, turn speed, current angle and radius (PS1-layout: StgRec's fCC..fD4 are words there). */

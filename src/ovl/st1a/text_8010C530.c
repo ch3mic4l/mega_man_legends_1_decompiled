@@ -1093,9 +1093,9 @@ void func_8010E658(StgRec *arg0) {
     arg0->state = 0;
 }
 
-void func_8010E688(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010E688(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 /* The group at +0x348 of the record (PS1-layout, partial): the flags (bit 0: fire the effect, bit 1: a second effect, bit 5: the touch test of the group at +0x388),
@@ -2063,8 +2063,9 @@ void func_801101F4(u8 *h) {
     }
 }
 
-void func_8011057C(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8011057C(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_8011059C(StgRec *arg0) {

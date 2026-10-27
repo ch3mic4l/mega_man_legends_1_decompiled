@@ -852,9 +852,9 @@ void Stg_near_actor_step(StgRec *actor) {
     }
 }
 
-void func_801098F8(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_801098F8(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_80109918(StgRec *arg0) {

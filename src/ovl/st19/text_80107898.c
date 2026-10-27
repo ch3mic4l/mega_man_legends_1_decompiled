@@ -446,9 +446,9 @@ void func_80107DD4(StgRec *actor) {
     }
 }
 
-void func_80108018(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80108018(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_80108038(StgRec *arg0) {
@@ -1482,8 +1482,9 @@ void func_8010B158(u8 *h) {
     }
 }
 
-void func_8010B320(u8 *arg0) {
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_8010B320(u8 *rec) {
+    func_800318D8(rec);
 }
 
 extern s16 D_800C3560;

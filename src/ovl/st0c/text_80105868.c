@@ -595,8 +595,9 @@ void func_801065E4(u8 *h) {
     }
 }
 
-void func_801068D8(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_801068D8(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_801068F8(StgRec *arg0) {
@@ -939,8 +940,9 @@ void func_80107D58(StgRec *arg0) {
     PS1_FN(StgFn, D_8010D6A8[arg0->f09])(arg0);
 }
 
-void func_80107E64(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80107E64(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_801084C8(StgRec *);
@@ -1133,8 +1135,9 @@ reset_state:
     func_80108B10(arg0);
 }
 
-void func_80108AF0(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80108AF0(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 extern u16 D_8010D6C8[];
@@ -1440,8 +1443,9 @@ void func_80109480(StgRec *arg0) {
     }
 }
 
-void func_80109648(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80109648(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */

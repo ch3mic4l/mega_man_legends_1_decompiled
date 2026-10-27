@@ -1973,9 +1973,9 @@ void func_80112F3C(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x9C) = 0; /* PS1-layout */
 }
 
-void func_80113154(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80113154(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 extern u32 D_8011656C[];
@@ -2217,9 +2217,9 @@ void func_80113A14(StgRec *arg0) {
     func_80113988(arg0);
 }
 
-void func_80113A48(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which sets its slot free and clears its first byte. */
+void func_80113A48(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_80116574[];

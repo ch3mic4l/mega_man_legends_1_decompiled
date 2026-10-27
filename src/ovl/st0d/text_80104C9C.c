@@ -521,9 +521,9 @@ void Stg_near_actor_step(StgRec *actor) {
     }
 }
 
-void func_80105784(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80105784(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 extern u32 D_8010E214[];
@@ -3158,9 +3158,9 @@ void func_8010B08C(StgRec *arg0) {
     } while (i < 6U);
 }
 
-void func_8010B27C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which sets its slot free and clears its first byte. */
+void func_8010B27C(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B29C);

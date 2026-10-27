@@ -959,9 +959,9 @@ void func_80119714(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119714);
 #endif
 
-void func_80119AF8(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_8003187C(arg0);
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which sets its slot free and clears its first byte. */
+void func_80119AF8(StgRec *rec) {
+    func_8003187C((u8 *)rec);
 }
 
 /* The sub-record at 0x440 of the record as func_80119B18 uses it (PS1-layout: offsets from 0x440 in the comments). */

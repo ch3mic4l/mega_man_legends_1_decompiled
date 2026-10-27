@@ -366,8 +366,9 @@ void func_8010A9C8(StgRec *obj) {
     }
 }
 
-void func_8010ACE8(StgRec *arg0) {
-    func_8003187C((u8 *)arg0);
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which sets its slot free and clears its first byte. */
+void func_8010ACE8(StgRec *rec) {
+    func_8003187C((u8 *)rec);
 }
 
 /* A waiting state handler of the +0x4E0 actor slot (PS1-layout; byte +0xA is the phase, 0 falls into 1): phase 0 sets the animation 0, +0x4E8 = 0 and the counter +0x4E4 = 0xF.

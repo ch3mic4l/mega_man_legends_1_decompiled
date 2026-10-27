@@ -1493,9 +1493,9 @@ void func_801272F8(StgFx *h) {
     }
 }
 
-void func_80127380(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
+void func_80127380(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 /* The matrix at 0x18 of the record (PS1-layout): identity, scaled in x by the signed byte +0xE times 128 (y and z unscaled), turned about y by half a turn when the signed byte +0xD is not 0. */

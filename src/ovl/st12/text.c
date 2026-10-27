@@ -583,8 +583,9 @@ void func_801011C4(u8 *arg0) {
     }
 }
 
-void func_80101298(u8 *arg0) {
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which sets its slot free and clears its first byte. */
+void func_80101298(u8 *rec) {
+    func_80031988(rec);
 }
 
 extern u32 D_80108B68[];

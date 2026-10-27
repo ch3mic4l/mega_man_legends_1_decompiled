@@ -733,9 +733,9 @@ void func_8010BD0C(StgRec *arg0) {
     }
 }
 
-void func_8010BE44(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010BE44(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 /* A three-state timer handler (st05): state 0 arms it (anim 9, timer f36C 10 frames), state 1 counts f36C down and then goes to state 2 (anim 10, 5 frames),
@@ -985,9 +985,9 @@ void func_8010C37C(StgRec *obj) {
     }
 }
 
-void func_8010C644(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010C644(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 /* Per-frame step of a stage object (st05): state 0 arms it (state 1, fAC cleared) and falls into state 1, which sets sub flag bit 0 once flag bit 4 is set

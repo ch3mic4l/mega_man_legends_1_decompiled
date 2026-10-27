@@ -780,9 +780,9 @@ void func_801052F8(StgRec *arg0) {
     func_8010526C(arg0);
 }
 
-void func_8010532C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which sets its slot free and clears its first byte. */
+void func_8010532C(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_8011B0AC[];

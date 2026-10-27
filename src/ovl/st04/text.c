@@ -1071,8 +1071,9 @@ void Stg_near_actor_step(StgRec *actor) {
     }
 }
 
-void func_80102514(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80102514(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 extern u32 D_8010C76C[];
@@ -2247,8 +2248,9 @@ void func_80104CB8(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0x01000000);
 }
 
-void func_80104E08(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80104E08(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 /* A stage object that walks toward the point at +0x374/+0x378 of its sub-record (state 0 runs once: counts the state up, sets the animation number f44 to 0x1C0 and
@@ -2530,8 +2532,9 @@ void func_801055F0(StgRec *arg0) {
     }
 }
 
-void func_80105794(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80105794(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_801057B4(StgRec *arg0) {

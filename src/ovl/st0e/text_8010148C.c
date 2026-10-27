@@ -855,8 +855,9 @@ void func_801028BC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801028BC);
 #endif
 
-void func_801031D0(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_801031D0(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_801031F0(StgRec *arg0) {
@@ -1963,8 +1964,9 @@ void func_80105AB0(StgRec *arg0) {
     }
 }
 
-void func_80105B40(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80105B40(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 /* A mode handler of st05's D_80132190 (called by
@@ -2563,9 +2565,9 @@ void func_80106D34(StgRec *r) {
     r->f46 = (u16)r->f46 + r->f4E;
 }
 
-void func_80106E34(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80106E34(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 s32 func_80106E54(u8 *arg0) {
@@ -3017,9 +3019,9 @@ void func_80107DE0(StgRec *obj) {
     *(s32 *)(marker + 8) = 0; /* PS1-layout */
 }
 
-void func_80108084(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80108084(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_801080A4(StgRec *arg0) {}
@@ -3133,9 +3135,9 @@ void func_80108540(StgRec *arg0) {
 
 void func_80108574(StgRec *arg0) {}
 
-void func_8010857C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
+void func_8010857C(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 void func_8010859C(StgRec *unused) {}
@@ -3296,9 +3298,9 @@ void func_80108AE4(StgRec *arg0) {
     } while (var_s1 < 3U);
 }
 
-void func_80108C94(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80108C94(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 extern u32 D_8011052C[];

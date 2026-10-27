@@ -2700,9 +2700,9 @@ void func_80115E34(StgRec *h) {
 void func_80115E48(StgRec *arg0) {
 }
 
-void func_80115E50(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031A4C(arg0);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
+void func_80115E50(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 extern u32 D_8011CD2C[]; /* per state byte +8: the PS1 code address of the state's handler */
@@ -3056,8 +3056,9 @@ void func_80116A68(StgRec *obj) {
     obj->f08++;
 }
 
-void func_80116A7C(StgRec *obj) {
-    func_80031A4C((u8 *)obj);
+/* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which sets its slot free and clears its first byte. */
+void func_80116A7C(StgRec *rec) {
+    func_80031A4C((u8 *)rec);
 }
 
 /* The same function as st02's func_80104184 (identical asm: tools/families.py). */
@@ -3083,9 +3084,9 @@ void func_80116B28(StgRec *arg0) {
     func_80116A9C(arg0);
 }
 
-void func_80116B5C(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which sets its slot free and clears its first byte. */
+void func_80116B5C(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_8011CD54[];
@@ -3547,8 +3548,9 @@ void func_80117A94(u8 *arg0) {
     }
 }
 
-void func_80117B68(u8 *arg0) {
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which sets its slot free and clears its first byte. */
+void func_80117B68(u8 *rec) {
+    func_80031988(rec);
 }
 
 /* The same function as st02's func_801048C0 (identical asm: tools/families.py). */

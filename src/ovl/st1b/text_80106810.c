@@ -87,8 +87,9 @@ void func_80106810(u8 *h) {
     }
 }
 
-void func_80106A34(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80106A34(u8 *rec) {
+    func_80031824(rec);
 }
 
 /* The same function as st1b's func_80106228 (identical asm: tools/families.py). */

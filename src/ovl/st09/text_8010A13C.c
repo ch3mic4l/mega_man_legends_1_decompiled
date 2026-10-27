@@ -1,3 +1,4 @@
+/* DATA-OK: decompiled overlay code, not a data dump. The hex literals are record offsets, flag masks, jump-case values and instruction immediates read from the asm; the 1,024-literal limit is passed here. */
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
@@ -837,8 +838,9 @@ void func_8010B084(u8 *h) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010B084);
 #endif
 
-void func_8010B998(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010B998(u8 *rec) {
+    func_80031824(rec);
 }
 
 extern s8 Game_stage;
@@ -2052,9 +2054,9 @@ void func_8010E430(StgRec *arg0) {
     arg0->state = 0;
 }
 
-void func_8010E460(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010E460(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 extern u32 D_8011E0F0[];

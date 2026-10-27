@@ -697,8 +697,9 @@ void func_80101D04(u8 *h) {
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text", func_80101E90);
 
-void func_80102114(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80102114(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_80102134(StgRec *obj) {
@@ -1186,9 +1187,9 @@ void Stg_near_actor_step(StgRec *actor) {
     }
 }
 
-void func_80103070(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80103070(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_80103090(StgRec *arg0) {

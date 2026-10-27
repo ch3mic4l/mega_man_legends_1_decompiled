@@ -749,8 +749,9 @@ void func_80106308(u8 *h) { /* the type D_80116194 is called as */
     }
 }
 
-void func_801065FC(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_801065FC(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_8010661C(StgRec *arg0) {
@@ -1097,8 +1098,9 @@ void func_80107A7C(u8 *h) {
     PS1_FN(StgFn, D_801146D8[arg0->f09])(arg0);
 }
 
-void func_80107B88(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80107B88(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_801081EC(StgRec *);
@@ -1298,9 +1300,9 @@ reset_state:
     func_80108834(arg0);
 }
 
-void func_80108814(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80108814(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 extern u16 D_801146F8[];
@@ -1447,6 +1449,7 @@ void func_80108AC8(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108AC8);
 #endif
 
-void func_80108C48(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80108C48(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }

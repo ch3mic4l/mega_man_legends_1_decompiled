@@ -813,8 +813,9 @@ void func_801091D8(u8 *arg0) {
     }
 }
 
-void func_80109AEC(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80109AEC(u8 *rec) {
+    func_80031824(rec);
 }
 
 extern s8 Game_stage[];
@@ -2033,9 +2034,9 @@ void func_8010C584(StgRec *arg0) {
     arg0->state = 0;
 }
 
-void func_8010C5B4(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010C5B4(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 s32 func_8010DDD0(StgRec *r);

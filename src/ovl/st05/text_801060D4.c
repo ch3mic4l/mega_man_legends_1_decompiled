@@ -2613,9 +2613,9 @@ void func_8010A9EC(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_801060D4", func_8010A9EC);
 #endif
 
-void func_8010AC70(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_8010AC70(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 /* Mode 0 of D_80130AB8 (the mode handler table of func_8010A9EC, entry 0) of the object func_8010A860 sets up: it waits for a hit. State 0 becomes state 1 and clears the byte +0xAC; from then on, when bit 4 of the

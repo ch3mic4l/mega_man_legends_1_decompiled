@@ -737,9 +737,9 @@ void func_80104F20(StgRec *hdr) {
     }
 }
 
-void func_80105214(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_80105214(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
 void func_80105234(StgRec *arg0) {
@@ -1086,8 +1086,9 @@ void func_80106694(u8 *h) {
     PS1_FN(StgFn, D_8010A450[arg0->f09])(arg0);
 }
 
-void func_801067A0(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which sets its slot free and clears its first byte. */
+void func_801067A0(u8 *rec) {
+    func_80031824(rec);
 }
 
 void func_80106E04(StgRec *);

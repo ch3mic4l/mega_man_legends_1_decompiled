@@ -498,8 +498,9 @@ void func_80107A68(StgRec *arg0) {
     }
 }
 
-void func_80107B24(StgRec *arg0) {
-    func_800318D8((u8 *)arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which sets its slot free and clears its first byte. */
+void func_80107B24(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 void func_8002F9EC(u8 *, u8 *);
