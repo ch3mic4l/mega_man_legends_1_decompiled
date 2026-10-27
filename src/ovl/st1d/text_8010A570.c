@@ -65,24 +65,24 @@ void func_8010A8CC(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010A9CC(StgRec *arg0) {
+void func_8010A9CC(StgRec *rec) {
     u8 *temp_s1;
     u8 *temp_s2;
 
-    temp_s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
-    temp_s1 = (u8 *)arg0 + 0x64; /* PS1-layout */
-    if (*(u16 *)&arg0->f1DA & 1) {
-        arg0->fAC = 0xD;
-        func_800322A8((u8 *)arg0, 0xD, 0);
-        arg0->f0E = 0;
-        *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
+    temp_s2 = (u8 *)rec + 0x348; /* PS1-layout */
+    temp_s1 = (u8 *)rec + 0x64; /* PS1-layout */
+    if (*(u16 *)&rec->f1DA & 1) {
+        rec->fAC = 0xD;
+        func_800322A8((u8 *)rec, 0xD, 0);
+        rec->f0E = 0;
+        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
     } else {
-        arg0->fAC = 0xE;
-        func_800322A8((u8 *)arg0, 0xE, 0);
-        arg0->f0E = 1;
-        *(u16 *)&arg0->f380 = *(u16 *)&arg0->f56;
+        rec->fAC = 0xE;
+        func_800322A8((u8 *)rec, 0xE, 0);
+        rec->f0E = 1;
+        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
     }
-    arg0->state = 1;
+    rec->state = 1;
     temp_s2[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
     temp_s1[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
     temp_s1[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
@@ -1678,24 +1678,24 @@ void func_8010E1DC(StgRec *h) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010E278(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0x348; /* PS1-layout */
+void func_8010E278(StgRec *rec) {
+    u8 *sub = (u8 *)rec + 0x348; /* PS1-layout */
 
-    if (arg0->f03 == 2 && (*(u32 *)((u8 *)arg0 + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
-        if (arg0->padCB[0] < 0xB4U) {
-            arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, arg0->f382)) & 0xFFF);
-            func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
-            arg0->padCB[0]++;
+    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+        if (rec->padCB[0] < 0xB4U) {
+            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+            func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
+            rec->padCB[0]++;
             return;
         }
-        arg0->padCB[0] = 0;
-        arg0->f09 = 1;
-        arg0->state = 0;
-        arg0->fCA &= 0x7F;
+        rec->padCB[0] = 0;
+        rec->f09 = 1;
+        rec->state = 0;
+        rec->fCA &= 0x7F;
         return;
     }
-    arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
-    func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
+    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, ((StgTail348 *)sub)->u38.h.f382)) & 0xFFF);
+    func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
@@ -1708,40 +1708,40 @@ extern u32 D_80114E94[];
  * best, score 105, needs scratch locals). A colour fade step of a stage 29 actor: the handler of the state byte (+0xA) runs first; then, when byte +3 is 2: while the counter +0x387
  * is non-zero it counts down and the colour f15E is 0x8000 with the three colour bytes +0x64..+0x66 cleared; at zero the three bytes (5 bits each) are packed into f15E (bit 15 set),
  * the third byte counts up, and when it reaches 0x10 it stays there, bit 15 of f15E is cleared and, unless the first byte is 0x10, the first two bytes get 4 added. */
-void func_8010E384(StgRec *arg0) {
+void func_8010E384(StgRec *rec) {
     s8 v;
     s32 r, g, b;
     u8 n;
     s8 t;
     u8 c0;
 
-    PS1_FN(StgFn, D_80114E94[arg0->state])(arg0);
-    if (arg0->f03 == 2) {
-        v = *(s8 *)&arg0->f387;
+    PS1_FN(StgFn, D_80114E94[rec->state])(rec);
+    if (rec->f03 == 2) {
+        v = *(s8 *)&rec->f387;
         if (v == 0) {
-            r = ((u8 *)arg0)[0x64] & 0x1F; /* PS1-layout */
-            g = ((u8 *)arg0)[0x65] & 0x1F; /* PS1-layout */
-            b = ((u8 *)arg0)[0x66] & 0x1F; /* PS1-layout */
-            n = ((u8 *)arg0)[0x66] + 1; /* PS1-layout */
-            arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-            ((u8 *)arg0)[0x66] = n; /* PS1-layout */
-            *(s16 *)&arg0->f15E |= -0x8000;
-            t = (s8)((u8 *)arg0)[0x66]; /* PS1-layout */
+            r = ((u8 *)rec)[0x64] & 0x1F; /* PS1-layout */
+            g = ((u8 *)rec)[0x65] & 0x1F; /* PS1-layout */
+            b = ((u8 *)rec)[0x66] & 0x1F; /* PS1-layout */
+            n = ((u8 *)rec)[0x66] + 1; /* PS1-layout */
+            rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+            ((u8 *)rec)[0x66] = n; /* PS1-layout */
+            *(s16 *)&rec->f15E |= -0x8000;
+            t = (s8)((u8 *)rec)[0x66]; /* PS1-layout */
             if (t >= 0x10) {
-                arg0->f15E &= 0x7FFF;
-                ((u8 *)arg0)[0x66] = 0x10; /* PS1-layout */
-                c0 = ((u8 *)arg0)[0x64]; /* PS1-layout */
+                rec->f15E &= 0x7FFF;
+                ((u8 *)rec)[0x66] = 0x10; /* PS1-layout */
+                c0 = ((u8 *)rec)[0x64]; /* PS1-layout */
                 if ((s8)c0 != 0x10) {
-                    ((u8 *)arg0)[0x64] = c0 + 4; /* PS1-layout */
-                    ((u8 *)arg0)[0x65] = ((u8 *)arg0)[0x65] + 4; /* PS1-layout */
+                    ((u8 *)rec)[0x64] = c0 + 4; /* PS1-layout */
+                    ((u8 *)rec)[0x65] = ((u8 *)rec)[0x65] + 4; /* PS1-layout */
                 }
             }
         } else {
-            arg0->f387 = v - 1;
-            *(s16 *)&arg0->f15E = -0x8000;
-            ((u8 *)arg0)[0x66] = 0; /* PS1-layout */
-            ((u8 *)arg0)[0x65] = 0; /* PS1-layout */
-            ((u8 *)arg0)[0x64] = 0; /* PS1-layout */
+            rec->f387 = v - 1;
+            *(s16 *)&rec->f15E = -0x8000;
+            ((u8 *)rec)[0x66] = 0; /* PS1-layout */
+            ((u8 *)rec)[0x65] = 0; /* PS1-layout */
+            ((u8 *)rec)[0x64] = 0; /* PS1-layout */
         }
     }
 }

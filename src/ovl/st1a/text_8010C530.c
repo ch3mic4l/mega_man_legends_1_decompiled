@@ -234,35 +234,35 @@ void func_8010CA38(StgRec *arg0) {
  * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010CBD4(StgRec *arg0) {
+void func_8010CBD4(StgRec *rec) {
     PL_WORK *pl;
     u16 *flags;
     s32 delay;
     s8 dest; /* matching form: a signed byte (s32 gives 36 differing lines, 1076 B), passed on as (u8) */
     s32 kind;
 
-    u32 mode = arg0->f08; /* read before the two address set-ups below: that is the order the original schedules them in */
+    u32 mode = rec->f08; /* read before the two address set-ups below: that is the order the original schedules them in */
 
-    flags = (u16 *)((u8 *)arg0 + 0x308); /* PS1-layout: f308, the start of the sub-record whose word at +0x18 is cleared at the end */
+    flags = (u16 *)((u8 *)rec + 0x308); /* PS1-layout: f308, the start of the sub-record whose word at +0x18 is cleared at the end */
     pl = (PL_WORK *)D_800B51B0;
     switch (mode) {
     case 0:
-        func_8010CA38(arg0);
-        arg0->f08++;
+        func_8010CA38(rec);
+        rec->f08++;
         /* fallthrough */
     case 1:
-        if (func_8010D468(arg0) & 0xFF) { /* matching form: the mask tests the byte result (without it the test is on the full word) */
-            func_800322A8((u8 *)arg0, 0, 0);
+        if (func_8010D468(rec) & 0xFF) { /* matching form: the mask tests the byte result (without it the test is on the full word) */
+            func_800322A8((u8 *)rec, 0, 0);
         } else {
-            func_800322A8((u8 *)arg0, 2, 0x10);
+            func_800322A8((u8 *)rec, 2, 0x10);
             *flags |= 2;
         }
-        arg0->f08++;
+        rec->f08++;
         /* fallthrough */
     case 2:
-        if (pl->f184 == PS1_A(arg0)) {
-            if (func_8010D4B4(arg0) & 0xFF) { /* matching form: as above */
-                arg0->f08++;
+        if (pl->f184 == PS1_A(rec)) {
+            if (func_8010D4B4(rec) & 0xFF) { /* matching form: as above */
+                rec->f08++;
             } else {
                 pl->f184 = 0;
             }
@@ -275,43 +275,43 @@ void func_8010CBD4(StgRec *arg0) {
             pl->f448 = 0x30;
             *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word at f0C (f0C, f0D and the two bytes after them) */
             func_8002EE90(0x3FE, 1);
-            arg0->f00 |= 1;
-            arg0->f06 |= 1;
-            arg0->f08++;
+            rec->f00 |= 1;
+            rec->f06 |= 1;
+            rec->f08++;
         }
         break;
     case 4:
-        arg0->f08++;
+        rec->f08++;
         break;
     case 5:
         if (!(*flags & 2)) {
-            func_800322A8((u8 *)arg0, 1, 0);
-            func_8001A050(0x103, &arg0->pos);
+            func_800322A8((u8 *)rec, 1, 0);
+            func_8001A050(0x103, &rec->pos);
         } else {
-            arg0->f08++;
+            rec->f08++;
         }
-        arg0->f08++;
+        rec->f08++;
         break;
     case 7:
-        if (func_8010D468(arg0) & 0xFF) { /* matching form: as above */
-            if (arg0->f0D == 0) {
-                func_80063BC8(PS1_A(&arg0->pos), 2, 0, (s8)arg0->f0E);
-            } else if (arg0->f0D == 1) {
-                func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0);
-            } else if (arg0->f0D & 0x80) {
-                delay = (((arg0->f0D & 0x7F) << 8) | arg0->f0E) * 0xA; /* the product is kept unfolded: cc1 would reduce `x * 0xA / 10` to x in one expression */
+        if (func_8010D468(rec) & 0xFF) { /* matching form: as above */
+            if (rec->f0D == 0) {
+                func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
+            } else if (rec->f0D == 1) {
+                func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
+            } else if (rec->f0D & 0x80) {
+                delay = (((rec->f0D & 0x7F) << 8) | rec->f0E) * 0xA; /* the product is kept unfolded: cc1 would reduce `x * 0xA / 10` to x in one expression */
                 func_8005C150(2, 1, delay / 10, 0);
-                func_8001DA8C(arg0->f0C + 0x400);
+                func_8001DA8C(rec->f0C + 0x400);
             } else {
-                dest = arg0->f0E;
+                dest = rec->f0E;
                 if (dest != -1) {
-                    kind = arg0->f0C;
+                    kind = rec->f0C;
                     if (kind == 0x40 || kind == 0x42) {
-                        func_80063BC8(PS1_A(&arg0->pos), 2, 0, 0xC);
+                        func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
                     } else {
                         func_8005C150(2, 0, (u8)dest, 0);
                     }
-                    func_8001DA8C(arg0->f0C + 0x400);
+                    func_8001DA8C(rec->f0C + 0x400);
                     pl->f448 = 0x35;
                 } else {
                     func_8005C150(2, 2, 0, 0);
@@ -320,25 +320,25 @@ void func_8010CBD4(StgRec *arg0) {
         } else {
             func_8005C150(2, 2, 0, 0);
         }
-        arg0->f08++;
+        rec->f08++;
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
             if (!(*flags & 2)) {
-                func_800322A8((u8 *)arg0, 2, 0);
-                func_8001A050(0x104, &arg0->pos);
+                func_800322A8((u8 *)rec, 2, 0);
+                func_8001A050(0x104, &rec->pos);
             } else {
-                arg0->f08++;
+                rec->f08++;
             }
-            arg0->f08++;
+            rec->f08++;
         }
         break;
     case 6:
     case 9:
-        if (arg0->fA7 < 0) {
-            arg0->f08++;
+        if (rec->fA7 < 0) {
+            rec->f08++;
         }
-        func_80032488(arg0);
+        func_80032488(rec);
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
@@ -346,11 +346,11 @@ void func_8010CBD4(StgRec *arg0) {
         pl->f184 = 0;
         pl->f00 |= 2;
         *flags &= 0xFFFD;
-        arg0->f08 = 1;
+        rec->f08 = 1;
         break;
     }
-    func_80051B68((u8 *)arg0, 1, 0, 0);
-    func_800341BC((u8 *)&arg0->pos, 0x28, 0, 0x8000, arg0->f01, (u8 *)flags + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
+    func_80051B68((u8 *)rec, 1, 0, 0);
+    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)flags + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
     *(s32 *)((u8 *)flags + 0x18) = 0; /* PS1-layout */
 }
 #else
@@ -384,45 +384,45 @@ void func_8010D00C(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010D124(StgRec *arg0) {
+void func_8010D124(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *sub = (u8 *)arg0 + 0x308; /* PS1-layout: the sub-record, its address is formed before the switch as in the original */
+    u8 *sub = (u8 *)rec + 0x308; /* PS1-layout: the sub-record, its address is formed before the switch as in the original */
 
-    switch (arg0->f09) {
+    switch (rec->f09) {
     case 0:
-        func_8010CA38(arg0);
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->f09++;
+        func_8010CA38(rec);
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f09++;
         break;
     case 1:
-        if (pl->f184 == PS1_A(arg0)) {
-            if (func_8010D4B4(arg0) & 0xFF) { /* matching form: the mask tests the byte result (without it the test is on the full word) */
-                arg0->f09++;
+        if (pl->f184 == PS1_A(rec)) {
+            if (func_8010D4B4(rec) & 0xFF) { /* matching form: the mask tests the byte result (without it the test is on the full word) */
+                rec->f09++;
             } else {
                 pl->f184 = 0;
             }
         }
         break;
     case 2:
-        arg0->f09++;
+        rec->f09++;
         break;
     case 3:
         func_8005382C(4, D_8008CE74, -1);
-        func_800322A8((u8 *)arg0, 1, 0);
-        func_8001A050(0x103, &arg0->pos);
-        arg0->f09++;
+        func_800322A8((u8 *)rec, 1, 0);
+        func_8001A050(0x103, &rec->pos);
+        rec->f09++;
         /* fallthrough */
     case 4:
         pl->f184 = 0;
-        arg0->state = 1;
-        arg0->f09++;
+        rec->state = 1;
+        rec->f09++;
         break;
     case 5:
-        arg0->state--;
-        if (arg0->state == 0) {
-            arg0->f08 = 1;
-            arg0->f09 = 0;
-            arg0->state = 0x2D;
+        rec->state--;
+        if (rec->state == 0) {
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->state = 0x2D;
             *(u32 *)(sub + 4) = 0x048C0002; /* PS1-layout */
         }
         break;
@@ -1175,54 +1175,54 @@ void func_8010E6A8(ObjHdr *h) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010E9E4(StgRec *arg0) {
+void func_8010E9E4(StgRec *rec) {
     s32 m;
     s32 h;
     s32 t;
     u8 *tab;
 
-    arg0->f54 = 0;
-    arg0->f58 = 0;
-    arg0->f64 = 0;
-    arg0->f66 = 0;
-    arg0->f74 = 0;
-    *(u8 *)((u8 *)arg0 + 0x75) = 0; /* PS1-layout */
-    arg0->f00 |= 2;
-    arg0->f56 = ((u32)(s32)arg0->f0C << 9) & 0xE00;
-    func_8002F9C4((u8 *)arg0, 0);
-    *(u16 *)&arg0->f158 = 0x200;
-    *(u16 *)((u8 *)arg0 + 0x15A) = 0x200; /* PS1-layout */
-    arg0->f15C = 0x200;
-    func_80036478((u8 *)arg0 + 0x388 /* PS1-layout */, 3, -0xC8);
-    tab = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02]);
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0;
+    rec->f66 = 0;
+    rec->f74 = 0;
+    *(u8 *)((u8 *)rec + 0x75) = 0; /* PS1-layout */
+    rec->f00 |= 2;
+    rec->f56 = ((u32)(s32)rec->f0C << 9) & 0xE00;
+    func_8002F9C4((u8 *)rec, 0);
+    *(u16 *)&rec->f158 = 0x200;
+    *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
+    rec->f15C = 0x200;
+    func_80036478((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
+    tab = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02]);
     m = tab[8] << 4; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
-    arg0->f78 = (s32)PS1_A(D_80131E8C);
-    arg0->f6E = m;
-    arg0->fB0 = m;
-    arg0->fB2 = m;
-    h = func_80048E6C((u8 *)arg0);
-    arg0->pos.y = h;
-    arg0->f20 = (u32)h << 0x10;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
-    arg0->f15E = 0x4210;
-    func_800322A8((u8 *)arg0, 5, 0);
-    arg0->sub.f4 = 0xB4;
-    arg0->sub.f6 = 0;
-    arg0->sub.flags |= 1;
-    arg0->f354.z = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xB];
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* read before the zero stores, as the original schedules it */
-    arg0->f354.w = 0;
-    arg0->f35E = 0;
-    *(u32 *)((u8 *)arg0 + 0x368) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x36C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x378) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)arg0 + 0x37C) = 0; /* PS1-layout */
-    arg0->f350 = 0;
-    arg0->f35C = t;
-    *(StgPos *)((u8 *)arg0 + 0x398) = arg0->pos; /* PS1-layout */
+    rec->f78 = (s32)PS1_A(D_80131E8C);
+    rec->f6E = m;
+    rec->fB0 = m;
+    rec->fB2 = m;
+    h = func_80048E6C((u8 *)rec);
+    rec->pos.y = h;
+    rec->f20 = (u32)h << 0x10;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->f15E = 0x4210;
+    func_800322A8((u8 *)rec, 5, 0);
+    rec->sub.f4 = 0xB4;
+    rec->sub.f6 = 0;
+    rec->sub.flags |= 1;
+    rec->f354.z = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
+    t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC]; /* read before the zero stores, as the original schedules it */
+    rec->f354.w = 0;
+    rec->f35E = 0;
+    *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x36C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x378) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x37C) = 0; /* PS1-layout */
+    rec->f350 = 0;
+    rec->f35C = t;
+    *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E9E4);
@@ -1231,36 +1231,36 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E9E4);
 s32 func_800302E4(u8 *, u8 *);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010EB74(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+void func_8010EB74(StgRec *rec) {
+    StgSub *sub = &rec->sub;
     s8 res; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
     s32 next;
 
-    if (arg0->f03 != 0 && func_800302E4((u8 *)&arg0->pos, (u8 *)arg0 + 0x398 /* PS1-layout */) >= 0xB) {
+    if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
         next = 6;
         goto set_state;
     }
-    res = func_8010FB10(arg0);
+    res = func_8010FB10(rec);
     if (res != 0) {
         if (res < 0) {
             next = 5;
 set_state:
-            arg0->f08 = next;
-            arg0->f09 = 0;
+            rec->f08 = next;
+            rec->f09 = 0;
         } else {
-            arg0->f08 = 2;
-            arg0->f09 = 0;
-            arg0->fAC = 0;
+            rec->f08 = 2;
+            rec->f09 = 0;
+            rec->fAC = 0;
         }
         return;
     }
     if (sub->flags & 0x20) {
         PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-        arg0->f56 = (arg0->f56 + (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x34)) & 0xFFF;
-        if (arg0->fA7 < 0) {
-            arg0->fAC = 0;
-            arg0->f08 += 1;
+        rec->f56 = (rec->f56 + (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x34)) & 0xFFF;
+        if (rec->fA7 < 0) {
+            rec->fAC = 0;
+            rec->f08 += 1;
         }
     }
 }
@@ -1746,7 +1746,7 @@ void func_8010FADC(StgRec *arg0) {
 extern u32 D_80098844;
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 func_8010FB10(StgRec *arg0) {
+s32 func_8010FB10(StgRec *rec) {
     u8 *ext;
     u32 flags;
     u32 step;
@@ -1756,35 +1756,35 @@ s32 func_8010FB10(StgRec *arg0) {
     s8 ret;
 
     ret = 0;
-    ext = (u8 *)arg0 + 0x348 /* PS1-layout */; /* kept in a register from the start, the tail reads +0x354 through it */
-    flags = *(u32 *)((u8 *)arg0 + 0x368) /* PS1-layout */;
+    ext = (u8 *)rec + 0x348 /* PS1-layout */; /* kept in a register from the start, the tail reads +0x354 through it */
+    flags = *(u32 *)((u8 *)rec + 0x368) /* PS1-layout */;
     step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
-    lim = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
+    lim = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout: limit byte at descriptor +9 */
     if (step != 0 && (flags & 0x38000000)) {
         u32 left;
         /* store order kept for the match: the halfword copy fB2 = f6E has to be loaded separately from the one the subtraction reads */
-        arg0->f354.w = (u16)arg0->f354.w + step;
-        arg0->fB2 = (u16)arg0->f6E;
-        left = (u16)arg0->f6E - step;
-        arg0->f6E = left;
+        rec->f354.w = (u16)rec->f354.w + step;
+        rec->fB2 = (u16)rec->f6E;
+        left = (u16)rec->f6E - step;
+        rec->f6E = left;
         if ((s16)left < 0) {
-            arg0->f6E = 0;
+            rec->f6E = 0;
         }
-        hit = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x370 /* PS1-layout */, arg0->f56, 0);
-        *(u32 *)&arg0->f354 = hit;
-        arg0->f15E = 0x7FFF;
+        hit = func_80031F84(&rec->pos, (u8 *)rec + 0x370 /* PS1-layout */, rec->f56, 0);
+        *(u32 *)&rec->f354 = hit;
+        rec->f15E = 0x7FFF;
         /* assignment inside the short-circuit condition kept: a plain ret = 1 before the if changes the scheduling */
-        if (lim < (s32)(u16)arg0->f354.w || (ret = 1, arg0->f6E == 0)) {
+        if (lim < (s32)(u16)rec->f354.w || (ret = 1, rec->f6E == 0)) {
             ret = -1;
-            arg0->f354.w = 0;
-            func_8001A050(0xA2, &arg0->pos);
-            if (*(u32 *)&arg0->f354 & 0xFFFF0000) {
-                arg0->sub.flags |= 0x10;
+            rec->f354.w = 0;
+            func_8001A050(0xA2, &rec->pos);
+            if (*(u32 *)&rec->f354 & 0xFFFF0000) {
+                rec->sub.flags |= 0x10;
             } else {
-                arg0->sub.flags |= 8;
+                rec->sub.flags |= 8;
             }
         } else {
-            func_8001A050(0xA0, &arg0->pos);
+            func_8001A050(0xA0, &rec->pos);
         }
         hit = *(u32 *)(ext + 0xC) /* PS1-layout */;
         if (hit & 0xFFFF0000) {

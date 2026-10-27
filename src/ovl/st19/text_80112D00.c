@@ -675,16 +675,16 @@ void func_801133E0(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80113460(StgRec *arg0) {
-    u8 *var_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+void func_80113460(StgRec *rec) {
+    u8 *var_s1 = (u8 *)rec + 0x4E0; /* PS1-layout */
 
-    if (arg0->state == 0) {
-        func_800322A8((u8 *)arg0, 6, 0);
-        arg0->f0D = 0;
-        arg0->state++;
+    if (rec->state == 0) {
+        func_800322A8((u8 *)rec, 6, 0);
+        rec->f0D = 0;
+        rec->state++;
     }
     if (D_800C4C58 == 0xA || D_800C4C58 == 0x1E) {
-        func_801139E4(arg0, (St19Rec14 *)var_s1, 0xF);
+        func_801139E4(rec, (St19Rec14 *)var_s1, 0xF);
     }
 }
 #else
@@ -819,24 +819,24 @@ void func_80113874(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80113930(StgRec *arg0) {
+void func_80113930(StgRec *rec) {
     u8 *temp_s1;
 
-    temp_s1 = (u8 *)arg0 + 0x4E0; /* PS1-layout */
-    if (arg0->state == 0) {
-        arg0->pos.x = 0x3C;
-        arg0->pos.y = 0;
-        arg0->pos.z = 0x96;
-        arg0->f56 = 0;
-        func_800322A8((u8 *)arg0, 1, 0);
-        arg0->f114 = 7;
-        func_801139E4(arg0, (St19Rec14 *)temp_s1, 0x1F);
-        arg0->f0D = 0;
-        arg0->f0E = (u8) (arg0->f0E + 1);
-        arg0->state = (u8) (arg0->state + 1);
+    temp_s1 = (u8 *)rec + 0x4E0; /* PS1-layout */
+    if (rec->state == 0) {
+        rec->pos.x = 0x3C;
+        rec->pos.y = 0;
+        rec->pos.z = 0x96;
+        rec->f56 = 0;
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->f114 = 7;
+        func_801139E4(rec, (St19Rec14 *)temp_s1, 0x1F);
+        rec->f0D = 0;
+        rec->f0E = (u8) (rec->f0E + 1);
+        rec->state = (u8) (rec->state + 1);
     }
-    if ((s8) arg0->f0E != 0) {
-        arg0->pos.z = (s16) (arg0->pos.z - 8);
+    if ((s8) rec->f0E != 0) {
+        rec->pos.z = (s16) (rec->pos.z - 8);
     }
 }
 #else

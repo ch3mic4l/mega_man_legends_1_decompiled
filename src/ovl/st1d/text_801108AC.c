@@ -79,9 +79,9 @@ void func_8001DA8C(u32);
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_801109A4(StgRec *arg0) {
+void func_801109A4(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, e);
     u8 *s0, *s1;
@@ -147,7 +147,7 @@ void func_801109A4(StgRec *arg0) {
                         } while (s0[0] != 0xFF);
                     }
                     w[1] = e;
-                    arg0->f08 = 2;
+                    rec->f08 = 2;
                 }
             } else if (D_8011A6D9 != 0xFF) {
                 s1 = D_8011A6D8;

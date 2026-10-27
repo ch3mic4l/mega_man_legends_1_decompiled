@@ -118,9 +118,9 @@ extern u32 D_80116250, D_80116254, D_80116258, D_8011625C;
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_801012CC(StgRec *arg0) {
+void func_801012CC(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, e);
     u8 *s0, *s1;
@@ -186,7 +186,7 @@ void func_801012CC(StgRec *arg0) {
                         } while (s0[0] != 0xFF);
                     }
                     w[1] = e;
-                    arg0->f08 = 2;
+                    rec->f08 = 2;
                 }
             } else if (D_80116261 != 0xFF) {
                 s1 = D_80116260;
@@ -1306,29 +1306,29 @@ void func_80103808(StgRec *arg0) {}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80103810(StgRec *arg0) {
-    u32 *p = &arg0->f2C;
-    u8 k = arg0->f05;
+void func_80103810(StgRec *rec) {
+    u32 *p = &rec->f2C;
+    u8 k = rec->f05;
 
     if (k == 0) {
         if (func_8001DA58(0x605) == 0) {
-            func_8001A050(0x11E, &arg0->f38);
+            func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x605);
     } else if (k == 1) {
         if (func_8001DA58(0x606) == 0) {
-            func_8001A050(0x11E, &arg0->f38);
+            func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x606);
     } else if (k == 2) {
         if (func_8001DA58(0x604) == 0) {
-            func_8001A050(0x11E, &arg0->f38);
+            func_8001A050(0x11E, &rec->f38);
         }
         func_8001DA8C(0x604);
     }
     *p = 0x10;
-    arg0->f09 = 2;
-    arg0->f0B = 0x80;
+    rec->f09 = 2;
+    rec->f0B = 0x80;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80103810);

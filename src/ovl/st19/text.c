@@ -718,38 +718,38 @@ extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80101B4C(StgRec *arg0) {
+void func_80101B4C(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_801178DC[0];
     u8 sel = D_801178CC[rand() & 0xF];
 
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)&rec->sub;
     switch (sel) {
     case 0:
-        if (arg0->f35E == 0) {
-            arg0->state++;
+        if (rec->f35E == 0) {
+            rec->state++;
         } else {
-            arg0->state += 2;
+            rec->state += 2;
         }
-        if ((u8)arg0->f0D & 8) {
-            arg0->f44 = func_8010378C(arg0, 2);
-            arg0->fAC = 2;
+        if ((u8)rec->f0D & 8) {
+            rec->f44 = func_8010378C(rec, 2);
+            rec->fAC = 2;
         } else {
-            arg0->f44 = func_8010378C(arg0, 1);
-            arg0->fAC = func_8010374C(arg0->f02);
+            rec->f44 = func_8010378C(rec, 1);
+            rec->fAC = func_8010374C(rec->f02);
         }
         row = D_801178DC[0];
         break;
     case 1:
-        arg0->fAC = func_8010373C(arg0->f02);
+        rec->fAC = func_8010373C(rec->f02);
         row = D_801178DC[1];
-        arg0->state += 3;
+        rec->state += 3;
         break;
     case 2:
-        arg0->fAC = func_8010374C(arg0->f02);
+        rec->fAC = func_8010374C(rec->f02);
         row = D_801178DC[2];
-        arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
-        arg0->state += 4;
+        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        rec->state += 4;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -1979,13 +1979,13 @@ void func_80104D38(u8 *h) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit f026a3f7e is the equivalence proof (no functest). */
-void func_80104E94(StgRec *arg0) {
-    arg0->fAC = 1;
-    func_800322A8((u8 *)arg0, 1, 0);
-    arg0->f09++;
-    func_8001A050(0x1B4, &arg0->pos);
-    if (((u8 *)&arg0->sub)[5] & 1) {
-        func_800318D8(PS1_P(u8, *(u32 *)&arg0->f310)); /* PS1-layout */
+void func_80104E94(StgRec *rec) {
+    rec->fAC = 1;
+    func_800322A8((u8 *)rec, 1, 0);
+    rec->f09++;
+    func_8001A050(0x1B4, &rec->pos);
+    if (((u8 *)&rec->sub)[5] & 1) {
+        func_800318D8(PS1_P(u8, *(u32 *)&rec->f310)); /* PS1-layout */
     }
 }
 #else

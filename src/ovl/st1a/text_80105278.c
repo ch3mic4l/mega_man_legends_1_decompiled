@@ -347,17 +347,17 @@ void func_80105DA0(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80105DD8(StgRec *arg0) {
+void func_80105DD8(StgRec *rec) {
     PL_WORK *temp_v1;
     s32 mask;
 
-    if (arg0->f10 == 0) {
+    if (rec->f10 == 0) {
         temp_v1 = (PL_WORK *)D_800B51B0;
         D_800B55F8 = 0x30;
         mask = -3;
         temp_v1->f00 &= mask;
-        *PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x54)) &= mask; /* PS1-layout: a word over f54 and f56 */
-        *PS1_P(u8, arg0->f28) |= 2;
+        *PS1_P(u8, *(u32 *)((u8 *)rec + 0x54)) &= mask; /* PS1-layout: a word over f54 and f56 */
+        *PS1_P(u8, rec->f28) |= 2;
         D_800BBB38 = 3;
         func_80106F38(0xD);
     }
@@ -625,17 +625,17 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010693C(StgRec *arg0) {
+void func_8010693C(StgRec *rec) {
     PL_WORK *pl;
     s32 mask; /* the -3 held in a register: the plain `&= ~2` changes 11 lines (andi 0xFD) */
 
-    if (arg0->f10 == 0) {
+    if (rec->f10 == 0) {
         pl = (PL_WORK *)D_800B51B0;
         mask = -3;
         pl->f00 &= mask;
-        *PS1_P(u8, arg0->f24) &= mask;
-        *PS1_P(u8, arg0->f28) |= 2;
-        *PS1_P(u8, arg0->f2C) |= 2;
+        *PS1_P(u8, rec->f24) &= mask;
+        *PS1_P(u8, rec->f28) |= 2;
+        *PS1_P(u8, rec->f2C) |= 2;
         func_80106F38(0x10);
     }
 }

@@ -1633,52 +1633,52 @@ extern u8 D_801330A4[];
 extern u8 D_801330A5[];
 #ifdef NON_MATCHING
 
-void func_8011FFAC(StgRec *arg0) {
+void func_8011FFAC(StgRec *rec) {
     StgFx *fx;
     u8 timer;
     u8 cur;
 
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    timer = arg0->f0B - 1;
-    arg0->f0B = timer;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    timer = rec->f0B - 1;
+    rec->f0B = timer;
     if (timer == 0) {
-        func_800318D8((u8 *)arg0);
+        func_800318D8((u8 *)rec);
     } else {
-        cur = arg0->state;
-        arg0->state = (cur == 6) ? 0 : cur + 2;
-        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = D_801330A4[arg0->state];
-        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = D_801330A5[arg0->state];
-        *(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ + 8) & 0x3F;
-        arg0->f1C += (u32)(arg0->f44 + arg0->f4C) << 16;
-        arg0->f20 += (u32)arg0->f46 << 16;
-        arg0->f24 += (u32)(arg0->f48 + arg0->f50) << 16;
-        func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&((StgMove *)arg0)->pos);
-        if ((s8)arg0->f0E == 0 || (arg0->f0E = (s8)arg0->f0E - 1, (s8)arg0->f0E == 0)) {
+        cur = rec->state;
+        rec->state = (cur == 6) ? 0 : cur + 2;
+        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = D_801330A4[rec->state];
+        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = D_801330A5[rec->state];
+        *(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)rec + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        rec->f1C += (u32)(rec->f44 + rec->f4C) << 16;
+        rec->f20 += (u32)rec->f46 << 16;
+        rec->f24 += (u32)(rec->f48 + rec->f50) << 16;
+        func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
+        if ((s8)rec->f0E == 0 || (rec->f0E = (s8)rec->f0E - 1, (s8)rec->f0E == 0)) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0xF;
                 fx->f3 = 4;
                 fx->f0C = 0;
-                fx->f1C = *(u16 *)&arg0->f90;
-                fx->f1E = *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */;
-                fx->f20 = *(u16 *)&arg0->f94;
-                arg0->f0E = 2;
+                fx->f1C = *(u16 *)&rec->f90;
+                fx->f1E = *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */;
+                fx->f20 = *(u16 *)&rec->f94;
+                rec->f0E = 2;
             }
         }
-        *(u16 *)&arg0->f90 = (u16)arg0->pos.x;
-        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = (u16)arg0->pos.y;
-        *(u16 *)&arg0->f94 = (u16)arg0->pos.z;
+        *(u16 *)&rec->f90 = (u16)rec->pos.x;
+        *(u16 *)((u8 *)rec + 0x92) /* PS1-layout */ = (u16)rec->pos.y;
+        *(u16 *)&rec->f94 = (u16)rec->pos.z;
     }
-    if (func_80049C24((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
-        arg0->f08 = 4;
-        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = 0;
-        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = 0x40;
-    } else if (arg0->f00 & 1) {
-        func_800341BC((u8 *)&arg0->pos, *(u16 *)&arg0->f98 + 0x10, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, arg0->f0D | 0x08000000, 0, 0x80);
+    if (func_80049C24((u8 *)rec) != 0 || (rec->f9C & 0x02000000)) {
+        rec->f08 = 4;
+        *(u8 *)((u8 *)rec + 0x96) /* PS1-layout */ = 0;
+        *(u8 *)((u8 *)rec + 0x97) /* PS1-layout */ = 0x40;
+    } else if (rec->f00 & 1) {
+        func_800341BC((u8 *)&rec->pos, *(u16 *)&rec->f98 + 0x10, 0, 0xA000, rec->f01, (u8 *)rec + 0x9C /* PS1-layout */, rec->f0D | 0x08000000, 0, 0x80);
     }
-    arg0->f9C = 0;
+    rec->f9C = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FFAC);

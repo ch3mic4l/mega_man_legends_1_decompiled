@@ -1304,25 +1304,25 @@ void func_801169B0(StgRec *arg0);
 void func_80116B78(StgRec *arg0);
 void func_80116C10(StgRec *r);
 
-void func_80116874(StgRec *arg0) {
-    StgMove *m = (StgMove *)arg0;
+void func_80116874(StgRec *rec) {
+    StgMove *m = (StgMove *)rec;
     u8 *sub;
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
-    arg0->f15E = 0x4210;
-    arg0->fAD = arg0->fAC;
-    *((u8 *)arg0 + 0x75) /* PS1-layout */ = arg0->f74;
-    func_801169B0(arg0);
-    sub = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
-    *(s32 *)((u8 *)arg0 + 0x4F0) /* PS1-layout: the word at +0x10 of the sub-record */ = (arg0->f0C == 0) ? 1 : func_8003648C(sub, (u8 *)arg0);
-    PS1_FN(StgFn, D_80132AEC[arg0->f09])(arg0);
-    if (arg0->f08 != 2) {
-        func_80116C10(arg0);
-        func_80116B78(arg0);
-        if (arg0->f00 & 2) {
-            func_8002C8CC((u8 *)arg0, 0x118, 0x200, 0);
+    rec->f15E = 0x4210;
+    rec->fAD = rec->fAC;
+    *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
+    func_801169B0(rec);
+    sub = (u8 *)rec + 0x4E0; /* PS1-layout: the sub-record at +0x4E0 */
+    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout: the word at +0x10 of the sub-record */ = (rec->f0C == 0) ? 1 : func_8003648C(sub, (u8 *)rec);
+    PS1_FN(StgFn, D_80132AEC[rec->f09])(rec);
+    if (rec->f08 != 2) {
+        func_80116C10(rec);
+        func_80116B78(rec);
+        if (rec->f00 & 2) {
+            func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
         }
     }
 }
@@ -1701,15 +1701,15 @@ void func_80117548(StgRec *r) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80117658(StgRec *arg0) {
-    if (arg0->fA7 != 0) {
-        u8 *cnt = (u8 *)arg0 + 0x0A; /* PS1-layout */
+void func_80117658(StgRec *rec) {
+    if (rec->fA7 != 0) {
+        u8 *cnt = (u8 *)rec + 0x0A; /* PS1-layout */
 
-        func_800322A8((u8 *)arg0, 0xD, 0);
+        func_800322A8((u8 *)rec, 0xD, 0);
         *cnt = (u8) (*cnt + 1);
         return;
     }
-    func_80032488(arg0);
+    func_80032488(rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117658);

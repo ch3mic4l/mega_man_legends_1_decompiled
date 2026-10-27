@@ -255,32 +255,32 @@ extern u8 D_8012EB4C[];
 extern u8 D_8012F580[];
 extern u16 D_801396F8;
 
-void func_80100DFC(StgRec *arg0) {
+void func_80100DFC(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 tile;
 
-    switch (arg0->f05) {
+    switch (rec->f05) {
     case 0:
         if (func_80042238(D_800B51B0) == 0) {
             return;
         }
         func_8002EE90(0x15E, 0x80);
-        arg0->state = 0x80;
+        rec->state = 0x80;
         tile = func_80048C60((s16 *)D_8012F708);
         D_801396F4 = (s16)tile;
         D_801396F8 = IDX_TILE_Y(12 * (s16)tile);
         pl->kind = 3;
         pl->f09 = 0;
-        arg0->f05++;
+        rec->f05++;
         return;
     case 1:
         func_8001F580(0xBC, 1, 1);
-        arg0->f05++;
+        rec->f05++;
     case 2:
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8012EB4C);
-        *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_8012F580); /* PS1-layout: StgRec's byte fA4 is the low byte of this word */
-        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: the word at +0x0C (f0C..f0F) */
+        *(u32 *)((u8 *)rec + 0xA4) = PS1_A(D_8012F580); /* PS1-layout: StgRec's byte fA4 is the low byte of this word */
+        *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout: the word at +0x0C (f0C..f0F) */
         pl->kind = 3;
         pl->savedPos.y = -1;
         pl->savedFix.y = 0xFFFF0000;
@@ -295,10 +295,10 @@ void func_80100DFC(StgRec *arg0) {
         pl->f448 = 0x30;
         pl->fBD |= 0x10;
         func_8001EAE8(D_8012E958);
-        arg0->f04 = 1;
-        arg0->f05 = 0;
-        arg0->f06 = 0;
-        arg0->f07 = 0;
+        rec->f04 = 1;
+        rec->f05 = 0;
+        rec->f06 = 0;
+        rec->f07 = 0;
         func_8001EC0C();
         func_8001F070();
         break;

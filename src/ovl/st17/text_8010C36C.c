@@ -3650,10 +3650,10 @@ void func_80115034(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-void func_80115274(StgRec *arg0) {
+void func_80115274(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    func_80115C24(arg0);
+    func_80115C24(rec);
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
     pl->fix.y = 0xFA3F0000;
@@ -3670,10 +3670,10 @@ void func_80115274(StgRec *arg0) {
     pl->f76 = 1;
     pl->f74 = 0;
     pl->fC0 = D_80122B48;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80115274);
@@ -3681,10 +3681,10 @@ INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80115274);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the rotation stored z, x, y only for the scheduler (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-void func_801153D0(StgRec *arg0) {
+void func_801153D0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    func_80115C24(arg0);
+    func_80115C24(rec);
     pl->pos.y = -0x5C1;
     pl->pos.z = -0x100;
     pl->fix.y = 0xFA3F0000;
@@ -3701,10 +3701,10 @@ void func_801153D0(StgRec *arg0) {
     pl->f76 = 1;
     pl->f74 = 0;
     pl->fC0 = D_80122B48;
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801153D0);

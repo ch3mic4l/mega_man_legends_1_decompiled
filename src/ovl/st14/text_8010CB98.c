@@ -1109,22 +1109,22 @@ extern u16 D_80115E28[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010F7BC(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0x4E0; /* PS1-layout */
+void func_8010F7BC(StgRec *rec) {
+    u8 *sub = (u8 *)rec + 0x4E0; /* PS1-layout */
 
-    if ((u16)arg0->f568 == 0) {
-        u16 n = arg0->f56A; /* matching: a u16 countdown local (an s32 n changes six listing lines and shrinks the function by 4 bytes) */
+    if ((u16)rec->f568 == 0) {
+        u16 n = rec->f56A; /* matching: a u16 countdown local (an s32 n changes six listing lines and shrinks the function by 4 bytes) */
         if (n != 0) {
             n = n - 1;
-            arg0->f56A = n;
-            func_800398F8(0x1E, 0x64, D_80115E20[n], (s16 *)&arg0->pos);
+            rec->f56A = n;
+            func_800398F8(0x1E, 0x64, D_80115E20[n], (s16 *)&rec->pos);
         }
-        arg0->f568 = D_80115E28[(u16)arg0->f56A];
+        rec->f568 = D_80115E28[(u16)rec->f56A];
     } else {
-        arg0->f568 = arg0->f568 - 1;
+        rec->f568 = rec->f568 - 1;
     }
-    if (*PS1_P(s8, *(u32 *)(sub + 0x94)) /* PS1-layout */ == 0 && arg0->fA7 != 0) {
-        func_8010F888(arg0);
+    if (*PS1_P(s8, *(u32 *)(sub + 0x94)) /* PS1-layout */ == 0 && rec->fA7 != 0) {
+        func_8010F888(rec);
     }
 }
 #else
@@ -1619,31 +1619,31 @@ s32 func_80110510(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
-void func_801107AC(StgRec *arg0) {
-    arg0->f44 += arg0->f4C;
-    arg0->f46 += arg0->f4E;
-    arg0->f48 += arg0->f50;
-    if (arg0->f44 < -0x6000) {
-        arg0->f44 = -0x6000;
-    } else if (arg0->f44 > 0x6000) {
-        arg0->f44 = 0x6000;
+void func_801107AC(StgRec *rec) {
+    rec->f44 += rec->f4C;
+    rec->f46 += rec->f4E;
+    rec->f48 += rec->f50;
+    if (rec->f44 < -0x6000) {
+        rec->f44 = -0x6000;
+    } else if (rec->f44 > 0x6000) {
+        rec->f44 = 0x6000;
     }
-    if (arg0->f46 < -0x6000) {
-        arg0->f46 = -0x6000;
-    } else if (arg0->f46 > 0x6000) {
-        arg0->f46 = 0x6000;
+    if (rec->f46 < -0x6000) {
+        rec->f46 = -0x6000;
+    } else if (rec->f46 > 0x6000) {
+        rec->f46 = 0x6000;
     }
-    if (arg0->f48 < -0x6000) {
-        arg0->f48 = -0x6000;
-    } else if (arg0->f48 > 0x6000) {
-        arg0->f48 = 0x6000;
+    if (rec->f48 < -0x6000) {
+        rec->f48 = -0x6000;
+    } else if (rec->f48 > 0x6000) {
+        rec->f48 = 0x6000;
     }
-    arg0->f1C += (u32)arg0->f44 << 8;
-    arg0->f20 += (u32)arg0->f46 << 8;
-    arg0->f24 += (u32)arg0->f48 << 8;
-    arg0->pos.x = arg0->pos.x;
-    arg0->pos.y = arg0->pos.y;
-    arg0->pos.z = arg0->pos.z;
+    rec->f1C += (u32)rec->f44 << 8;
+    rec->f20 += (u32)rec->f46 << 8;
+    rec->f24 += (u32)rec->f48 << 8;
+    rec->pos.x = rec->pos.x;
+    rec->pos.y = rec->pos.y;
+    rec->pos.z = rec->pos.z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801107AC);
@@ -2696,7 +2696,7 @@ s32 func_80113290(StgRec *arg0) {
  *
  * (The tables call it with the record, which it ignores.) Whether scene flag 0x529 is set and the scene record's first byte is 0 (the result is 1 only then, else 0). */
 #ifdef NON_MATCHING
-s32 func_801132F4(StgRec *arg0) {
+s32 func_801132F4(StgRec *rec) {
     if (func_8001DA58(0x529) != 0) {
         return D_800C4C48[0] == 0;
     }
