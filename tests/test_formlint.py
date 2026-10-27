@@ -619,22 +619,24 @@ def test_edits_clash_only_for_overlapping_text():
     assert not formlint.edits_clash([(5, 5, "x")], [(5, 5, "y")])                  # two insertions at one point
 
 
+def _combine_args(text, cands):
+    return (None, None, None, "f", text, None, "n", cands, None, None, None, None, None)
+
+
 def test_combine_drops_the_variants_that_fail_together(monkeypatch):
     """Each of three edits matches alone; `b` and `c` together change the code (the st1a func_80126914 shape)."""
     seen = []
 
     def fake_work(args):
-        text = args[4]
-        seen.append(text)
-        return {"status": "match" if not ("B" in text and "C" in text) else "needed"}
+        seen.append(args[4])
+        return {"status": "match" if not ("B" in args[4] and "C" in args[4]) else "needed"}
     monkeypatch.setattr(formlint, "_work", fake_work)
     cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")])]
-    args = (None, None, None, "f", "0.2.4", None, "n", cands, None, None, None, None, None)
-    assert formlint._combine(args) == {0: True, 1: True, 2: False}
+    assert formlint._combine(_combine_args("0.2.4", cands)) == {0: True, 1: True, 2: False}
     assert seen[0] == "A.B.C"                                                      # all together first
 
 
-def test_combine_tries_an_alternative_against_the_members_it_does_not_clash_with(monkeypatch):
+def test_combine_a_clash_keeps_the_first_and_calls_the_other_an_alternative(monkeypatch):
     seen = []
 
     def fake_work(args):
@@ -642,79 +644,53 @@ def test_combine_tries_an_alternative_against_the_members_it_does_not_clash_with
         return {"status": "match"}
     monkeypatch.setattr(formlint, "_work", fake_work)
     cands = [(0, [(0, 1, "A")]), (1, [(0, 1, "a")]), (2, [(2, 3, "B")])]
-    args = (None, None, None, "f", "0.2", None, "n", cands, None, None, None, None, None)
-    assert formlint._combine(args) == {0: True, 1: True, 2: True}
-    assert seen == ["A.B", "a.B"]
+    assert formlint._combine(_combine_args("0.2", cands)) == {0: True, 1: "alternative", 2: True}
+    assert seen == ["A.B"]                                                         # the claimed set, compiled once
 
 
-def test_combine_verifies_the_alternatives_of_two_sites_together(monkeypatch):
-    """`A/a` and `B/b`: every combination matches but `a.b` (review r1 P2): both `a` and `b` are not claimed, one is."""
-    seen = []
-
-    def fake_work(args):
-        text = args[4]
-        seen.append(text)
-        return {"status": "needed" if text == "a.b" else "match"}
-    monkeypatch.setattr(formlint, "_work", fake_work)
-    cands = [(0, [(0, 1, "A")]), (1, [(0, 1, "a")]), (2, [(2, 3, "B")]), (3, [(2, 3, "b")])]
-    args = (None, None, None, "f", "0.2", None, "n", cands, None, None, None, None, None)
-    assert formlint._combine(args) == {0: True, 1: True, 2: True, 3: False}
-    assert "a.b" in seen                                                           # the combination was compiled, not assumed
-
-
-def test_combine_verifies_the_groups_of_a_component_that_is_not_a_clique(monkeypatch):
-    """Review r2 P2: `a` clashes with A and B, `b` with B and C, `a` and `b` with each other. `a.C` (with `e`) is the only
-    failing mixture: it is not all-members nor a single candidate, so it was never compiled."""
-    seen = []
+def test_combine_never_claims_a_set_it_did_not_compile(monkeypatch):
+    """Review r2/r3 probes: `A/a`, `B/b` with `a.b` failing, and a component that is not a clique (`a` over A+B, `b` over B+C,
+    `e` beside D). Whatever is claimed True must be exactly a set whose compile matched."""
+    compiled = {}
 
     def fake_work(args):
         text = args[4]
-        seen.append(text)
-        return {"status": "needed" if text == "a.2.C.e" else "match"}
+        res = {"status": "needed" if text in ("a.2.C.e", "a.b") else "match"}
+        compiled[text] = res["status"]
+        return res
     monkeypatch.setattr(formlint, "_work", fake_work)
     cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")]), (3, [(6, 7, "D")]),
              (4, [(0, 3, "a.2")]), (5, [(2, 5, "b.4")]), (6, [(6, 7, "e")])]
-    args = (None, None, None, "f", "0.2.4.6", None, "n", cands, None, None, None, None, None)
-    verdict = formlint._combine(args)
-    assert "a.2.C.e" in seen                                                       # the mixture was compiled, not assumed
-    assert verdict[6] is False and verdict[3] is True                              # e is not claimed; D (a member) is
-    assert verdict[4] is True and verdict[5] is True                               # a and b hold with the groups of their own sites
+    verdict = formlint._combine(_combine_args("0.2.4.6", cands))
+    claimed = formlint.apply_edits("0.2.4.6", [e for i, ed in cands if verdict[i] is True for e in ed])
+    assert compiled[claimed] == "match"                                            # the claimed set was compiled as a whole
+    assert [i for i in verdict if verdict[i] is True] == [0, 1, 2, 3]
+    assert verdict[4] == verdict[5] == verdict[6] == "alternative"
 
 
-def test_compatible_groups_are_the_maximal_independent_sets():
-    comp = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")]), (4, [(0, 3, "a")]), (5, [(2, 5, "b")])]
-    groups = formlint._compatible_groups(comp)
-    assert sorted(sorted(i for i, _ in g) for g in groups) == [[0, 1, 2], [0, 5], [2, 4]]
+def test_combine_claims_only_the_set_its_last_addition_compiled(monkeypatch):
+    """`A.B.C.D` fails as a whole; each addition is then compiled with the whole set so far, and the claim (A, B, C) is the
+    last set that matched: `A.B.C.6` was compiled."""
+    seen = []
+
+    def fake_work(args):
+        seen.append(args[4])
+        return {"status": "needed" if args[4] == "A.B.C.D" else "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")]), (3, [(6, 7, "D")])]
+    verdict = formlint._combine(_combine_args("0.2.4.6", cands))
+    assert seen == ["A.B.C.D", "A.2.4.6", "A.B.4.6", "A.B.C.6", "A.B.C.D"]
+    assert verdict == {0: True, 1: True, 2: True, 3: False}
 
 
-def test_compatible_groups_are_capped_while_they_are_generated():
-    """Eight independent two-way sites chained into one component of 2**8 groups: refused, quickly."""
-    comp = []
-    for k in range(8):                                                             # k-th pair: (2k, 2k+2) and (2k+1, 2k+3) style
-        comp.append((2 * k, [(10 * k, 10 * k + 6, "x")]))
-        comp.append((2 * k + 1, [(10 * k + 5, 10 * k + 11, "y")]))
-    assert formlint._compatible_groups(comp) is None
-    assert formlint._compatible_groups(comp[:6]) is not None                       # a smaller chain stays under the cap
-
-
-def test_combine_does_not_claim_an_alternative_whose_component_is_over_the_cap(monkeypatch):
-    monkeypatch.setattr(formlint, "_work", lambda args: {"status": "match"})
-    monkeypatch.setattr(formlint, "MAX_GROUPS", 1)
-    monkeypatch.setattr(formlint, "_compatible_groups", lambda comp, cap=1: None)
-    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(2, 3, "b")])]
-    args = (None, None, None, "f", "0.2", None, "n", cands, None, None, None, None, None)
-    verdict = formlint._combine(args)
-    assert verdict[2] == {"status": "unverified"} and verdict[0] is True and verdict[1] is True
-
-
-def test_render_names_a_variant_that_could_not_be_verified():
+def test_render_names_an_alternative_variant():
     s = src_of("    s32 x;\n    x = a;\n    return x;")
     v = formlint.Variant("mask", "mask `& 0xFF` removed", s.text.index("x = a"), [(0, 0, "")], True)
     job = formlint.Job.__new__(formlint.Job)
     job.func, job.unit, job.note, job.src, job.variants = "f", {"name": "u", "source": "u.c"}, None, s, [v]
-    job.results = [(v, {"status": "unverified"})]
+    job.results = [(v, {"status": "alternative"})]
     lines, bad = formlint.render(job, False)
-    assert bad == 0 and "NOT VERIFIED" in lines[1] and "0 PLAIN MATCHES" in lines[0]
+    assert bad == 0 and "ALTERNATIVE" in lines[1] and "0 PLAIN MATCHES" in lines[0]
 
 
 def test_combine_keeps_a_compile_error_as_an_error(monkeypatch):
@@ -722,8 +698,17 @@ def test_combine_keeps_a_compile_error_as_an_error(monkeypatch):
         return {"status": "error", "message": "compile failed"} if "B" in args[4] else {"status": "match"}
     monkeypatch.setattr(formlint, "_work", fake_work)
     cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")])]
-    args = (None, None, None, "f", "0.2", None, "n", cands, None, None, None, None, None)
-    assert formlint._combine(args) == {0: True, 1: {"status": "error", "message": "compile failed"}}
+    assert formlint._combine(_combine_args("0.2", cands)) == {0: True, 1: {"status": "error", "message": "compile failed"}}
+
+
+def test_combine_keeps_an_error_found_only_in_a_combined_compile(monkeypatch):
+    """Review r3 P2 probe: `a.2.4.e` fails to compile; no alternative enumeration may skip it (a and e are alternatives here)."""
+    def fake_work(args):
+        return {"status": "error", "message": "compile failed"} if args[4] == "A.2.C.e" else {"status": "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(4, 5, "C")]), (2, [(6, 7, "e")])]
+    verdict = formlint._combine(_combine_args("0.2.4.6", cands))
+    assert verdict == {0: True, 1: True, 2: {"status": "error", "message": "compile failed"}}
 
 
 @needs_pipeline

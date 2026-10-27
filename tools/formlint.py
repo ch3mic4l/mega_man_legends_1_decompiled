@@ -24,11 +24,15 @@ Variants (one change each, never combined):
   A site inside a conditional (`#if`) group of the function is skipped (the build may not compile it), a narrow parameter
   is not a local (its type is the prototype's) and a local whose address is taken (`&x`) is skipped.
 
-Verdict per variant:
+Verdict per variant: the variants that match alone are combined into one set (a clash keeps the earlier variant; the rest are
+added in order, each kept only if the whole set so far still compiles and matches); that final set, compiled as a whole, is
+what `PLAIN MATCHES` claims ("apply these together"):
   PLAIN MATCHES  the variant matches: apply it (the plain form is the rule); `PLAIN MATCHES (expression)`, for a cast or
                  mask inside a larger expression, is only shown (it counts with `--all-contexts`)
   NEEDED         it does not: `N differing lines`, `size A -> B B` (the expected function's size, then the variant's, when
                  they differ), and whether a comment (not a `PS1-layout` tag) sits within 2 lines of the site
+  ALONE ONLY     it matches alone, but changes the code once added to the set below (not a claim)
+  ALTERNATIVE    it matches alone, but edits the same text as an earlier matching variant (not a claim)
   NOT TESTED     the variant does not compile (the message is shown)
 A NEEDED site needs a comment when it narrows on an assignment, an initialiser or a return (a mask or cast that is the
 whole right-hand side), or is applied to a call's result (`f(x) & 0xFF`, `(u8)f(x)`: the return byte); a narrow local and a
@@ -59,7 +63,6 @@ variant or a NEEDED site without its comment, 2 an error (setup, a baseline that
 """
 import argparse
 import concurrent.futures
-import itertools
 import json
 import multiprocessing
 import os
@@ -774,75 +777,15 @@ def edits_clash(a, b):
     return any(s1 < e2 and s2 < e1 for s1, e1, _ in a for s2, e2, _ in b)
 
 
-MAX_GROUPS = 16                                # compatible groups per overlap component above which it is not verified
-MAX_COMBOS = 32                                # choices over all the other sites above which an alternative is not verified
-MAX_STEPS = 2000                               # search steps spent on one component (bounds the enumeration itself)
-
-
-def _components(cands):
-    """`cands` [(index, edits)] grouped into overlap components (candidates linked, directly or through others, by a clash)."""
-    comps = []
-    for c in cands:
-        linked = [s for s in comps if any(edits_clash(c[1], o[1]) for o in s)]
-        merged = [c] + [o for s in linked for o in s]
-        comps = [s for s in comps if s not in linked] + [merged]
-    return comps
-
-
-def _compatible_groups(comp, cap=MAX_GROUPS):
-    """The maximal sets of candidates of one overlap component that do not clash pairwise (every set of edits the file can
-    carry at that site at once, unless a set is a subset of another: the larger one changes the code at least as much).
-    Returns a list of groups (lists of candidates), or None once more than `cap` groups exist or the search outgrows its step
-    budget: the work stays bounded while the groups are generated."""
-    n = len(comp)
-    free = [{j for j in range(n) if j != i and not edits_clash(comp[i][1], comp[j][1])} for i in range(n)]
-    groups, steps = [], 0
-
-    def grow(chosen, cand, done):                  # Bron-Kerbosch on the "do not clash" graph, with a pivot
-        nonlocal steps
-        steps += 1
-        if steps > MAX_STEPS or len(groups) > cap:
-            return False
-        if not cand and not done:
-            groups.append(sorted(chosen))
-            return len(groups) <= cap
-        pivot = max(cand | done, key=lambda u: len(cand & free[u]))
-        for v in sorted(cand - free[pivot]):
-            if not grow(chosen | {v}, cand & free[v], done & free[v]):
-                return False
-            cand = cand - {v}
-            done = done | {v}
-        return True
-    if not grow(set(), set(range(n)), set()):
-        return None
-    return [[comp[i] for i in g] for g in sorted(groups)]
-
-
-def _other_sites(accepted, x):
-    """The choices at the sites `x` leaves alone: `accepted` [(index, edits)] without the ones clashing with `x`, grouped into
-    overlap components, each a list of compatible groups (lists of edit lists, see `_compatible_groups`), or None if a
-    component has too many groups to enumerate: an alternative to those is not verified. Returns the list of components."""
-    sites = []
-    for comp in _components([c for c in accepted if not edits_clash(x, c[1])]):
-        groups = _compatible_groups(comp)
-        if groups is None:
-            return None
-        sites.append([[e for _, e in g] for g in groups])
-    return sites
-
-
 def _combine(args):
-    """A pool worker: which of a function's individually matching variants still match applied together. `cands` are
-    [(index, edits)] in priority order. Returns {index: True if it holds with the others, False if it matches alone only,
-    {"status": "unverified"} if its combinations are too many to enumerate, or the `error` result of a combined compile or
-    comparison that failed}. The compatible set grows greedily (each member was verified on top of the ones before it); a
-    variant that clashes with a member is an alternative to it: it is kept only if it holds with every compatible group of
-    the candidates at each other overlap component (the maximal sets that do not clash pairwise: members, accepted
-    alternatives and mixtures of them), so that whatever the file applies at the other sites goes with it (review r1 P2:
-    `A/a` and `B/b` where only `a.b` fails; r2 P2: components that are not cliques, `a` over A+B, `b` over B+C)."""
+    """A pool worker: which of a function's individually matching variants can be applied together. `cands` are
+    [(index, edits)] in priority order. One set is built: the candidates that clash with an earlier one are left out (an
+    alternative to it), the rest are added greedily, each kept only if the whole set so far still compiles and matches; the
+    final set was compiled as a whole by its last addition, and it is the only thing claimed. Returns {index: True if it is
+    in that set, False if it matches alone only (it changes the code together with the set), "alternative" if it clashes with
+    a variant that came first, or the `error` result of a combined compile or comparison that failed}."""
     root, unit, comp, func, text, work, name, cands, target, elf, original, base_bytes, base_obj = args
     verdict, count = {}, 0
-    max_combos = MAX_COMBOS
 
     def probe(edit_lists):
         nonlocal count
@@ -851,37 +794,22 @@ def _combine(args):
                       f"{name}_{count}", target, elf, original, base_bytes, base_obj))
     chosen = []
     for i, edits in cands:
-        if not any(edits_clash(edits, m) for _, m in chosen):
+        if any(edits_clash(edits, m) for _, m in chosen):
+            verdict[i] = "alternative"
+        else:
             chosen.append((i, edits))
-    members = []
     res = probe([e for _, e in chosen]) if len(chosen) > 1 else {"status": "match"}
     if res["status"] == "match":
-        members = chosen
         verdict.update({i: True for i, _ in chosen})
-    else:                                          # (a compile error here is met again, per variant, below)
-        for i, edits in chosen:
-            res = probe([e for _, e in members] + [edits])
-            if res["status"] == "match":
-                members.append((i, edits))
-                verdict[i] = True
-            else:
-                verdict[i] = res if res["status"] == "error" else False
-    accepted = list(members)
-    for i, edits in cands:
-        if i in verdict:
-            continue
-        choices = _other_sites(accepted, edits)
-        if choices is None or len(list(itertools.islice(itertools.product(*choices), max_combos + 1))) > max_combos:
-            verdict[i] = {"status": "unverified"}  # (too many groups to enumerate: not a PLAIN claim, and the report says so)
-            continue
-        verdict[i] = True
-        for pick in itertools.product(*choices):
-            res = probe([el for g in pick for el in g] + [edits])
-            if res["status"] != "match":
-                verdict[i] = res if res["status"] == "error" else False
-                break
-        if verdict[i] is True:
-            accepted.append((i, edits))
+        return verdict
+    members = []                                   # (a compile error here is met again, per variant, below)
+    for i, edits in chosen:
+        res = probe([e for _, e in members] + [edits])
+        if res["status"] == "match":
+            members.append((i, edits))
+            verdict[i] = True
+        else:
+            verdict[i] = res if res["status"] == "error" else False
     return verdict
 
 
@@ -971,7 +899,9 @@ def run_jobs(root, jobs_list, nproc, elf_override=None):
                     continue
                 if isinstance(ok, dict):                               # a combined compile or comparison failed: not a verdict
                     job.results[k] = (job.results[k][0], ok)
-                    job.error = job.error or ok["status"] == "error"   # (`unverified` is a finding of its own, not an error)
+                    job.error = job.error or ok["status"] == "error"
+                elif ok == "alternative":
+                    job.results[k] = (job.results[k][0], {"status": "alternative"})
                 else:
                     job.results[k] = (job.results[k][0], {"status": "alone"})
     return jobs_list
@@ -1018,10 +948,9 @@ def render(job, all_contexts):
         elif st == "alone":
             out.append(f"  ALONE ONLY     {where}  {v.desc}: matches on its own, not together with the other matching "
                        f"variants of the function (register allocation or frame changes): not a PLAIN claim")
-        elif st == "unverified":
-            out.append(f"  NOT VERIFIED   {where}  {v.desc}: matches on its own, but the combinations with the other matching "
-                       f"variants of the function are too many to compile (over {MAX_GROUPS} compatible groups at one site, or "
-                       f"{MAX_COMBOS} choices in all): not a PLAIN claim")
+        elif st == "alternative":
+            out.append(f"  ALTERNATIVE    {where}  {v.desc}: matches on its own, but changes the same text as another matching "
+                       f"variant of the function that comes first: not a PLAIN claim")
         elif st == "skip":
             out.append(f"  NOT GENERATED  {where}  {v.desc}: {res['message']}")
         else:
