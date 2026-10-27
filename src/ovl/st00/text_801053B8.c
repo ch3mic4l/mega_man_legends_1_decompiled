@@ -678,7 +678,7 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801053B8", func_8010606C);
 #endif
 
 /* Calls func_8002FEA4(record, f44, 0, 0) and adds f1D8 to f56 (masked with 0xFFF). With the halfwords w[0..3] from offset 0x1E0 it sets
- * pos.y = f1DA + ((w[3] * rsin(w[2] * w[0])) >> 12), then w[0] = (w[0] + 1) % w[1]; ends with func_80032488(record). */
+ * pos.y = f1DA + ((w[3] * rsin(w[2] * w[0])) >> 12), then nx = (s16)(w[0] + 1) and w[0] = nx % w[1]; ends with func_80032488(record). */
 void func_80106218(StgRec *arg0) {
     s16 *wave = (s16 *)((u8 *)arg0 + 0x1E0); /* PS1-layout: halfwords +0x1E0 phase, +0x1E2 period, +0x1E4 speed, +0x1E6 amplitude */
     /* unused frame slot shared with the sibling functions func_801131D8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
@@ -777,10 +777,10 @@ void func_8010648C(StgRec *arg0) {
 extern u32 D_8011C00C[];
 s32 func_8003648C(void *, u8 *);
 
-/* With the group flags at +0x348: bit 0x10 is set when bit 0x40 is set and func_8003648C(record + 0x36C, record) is not 0, else cleared; with bit 2
+/* With the group flags at +0x348: mask 0x10 is set when mask 0x40 is set and func_8003648C(record + 0x36C, record) is not 0, else cleared; with mask 0x02
  * set it calls func_80106800(record). Then it calls the handler D_8011C00C[f09], and decrements the halfword at +0xA of the group when that is
- * not 0. With group flag bit 1: f09 0 -> f09 = 1 and the halfword at +0xA of the record cleared; f09 1 -> f02 = 3, f03 = 0x40, the word at +8
- * and the halfword at +0xA of the record cleared; any other f09 -> the halfword at +0xA cleared; then bit 1 of the group flags is cleared. */
+ * not 0. With group flag mask 0x01: f09 0 -> f09 = 1 and the halfword at +0xA of the record cleared; f09 1 -> f02 = 3, f03 = 0x40, the word at +8
+ * and the halfword at +0xA of the record cleared; any other f09 -> the halfword at +0xA cleared; then mask 0x01 of the group flags is cleared. */
 void func_80106584(StgRec *arg0) {
     StgTail348 *s = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
 
@@ -822,7 +822,7 @@ void func_801066B8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-/* State 0: sets state = 1, fAC = 0 and f350 = 0, then continues as state 1: sets bit 1 of sub.flags when the word at +0x80 is <= 0x4E200. */
+/* State 0: sets state = 1, fAC = 0 and f350 = 0, then continues as state 1: sets bit 0 of sub.flags when the word at +0x80 is <= 0x4E200. */
 void func_801066D8(StgRec *arg0) {
     StgSub *s = &arg0->sub;
 
