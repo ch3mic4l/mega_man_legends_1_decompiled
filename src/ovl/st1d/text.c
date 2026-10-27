@@ -754,12 +754,12 @@ PS1_LAYOUT(StgSpawnCfg, 0x5E);
  * (func_80036294 looks it up) and, when f0E was the positive one, 0x4 in the one f0D names. The state then advances. Which objects
  * these are was not read. */
 void func_80101DFC(StgRec *rec) {
-    StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout: the spawn config, f5A is the byte at +0x43A that func_80101F08 reads */
+    StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout: the spawn config, f5A is the byte at +0x43A that func_80101F08 reads; used on both arms, before the call (0xFF) and after it (the id) */
     u8 *partner; /* the near object an id names */
 
     if (rec->f0D < 0 && (s8)rec->f0E < 0) {
         rec->fAC = 5;
-        ((u8 *)rec)[0x43A] = 0xFF; /* PS1-layout */
+        cfg->f5A = 0xFF;
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
     } else {
         rec->fAC = 0;
