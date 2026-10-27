@@ -1896,7 +1896,7 @@ void func_80103A48(u8 *arg0) {
 s32 Sce_flag_test(u32 n);
 void func_80103A68(StgRec *arg0) {
     s32 var_v0;
-    u16 temp_v0;
+    u32 temp_v0;
     u16 *temp_a0;
 
     temp_a0 = (u16 *)((u8 *)arg0 + 0x328); /* PS1-layout */
@@ -1909,7 +1909,7 @@ void func_80103A68(StgRec *arg0) {
         arg0->fAC = 0;
         arg0->f32C = 0x1E;
         arg0->f330 = 0;
-        arg0->f03 = (u8)(arg0->f03 & 0x7F);
+        arg0->f03 = (arg0->f03 & 0x7F);
         /* fallthrough */
     case 1:
         temp_v0 = temp_a0[2] - 1;
