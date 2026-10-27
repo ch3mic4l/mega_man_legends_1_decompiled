@@ -45,7 +45,7 @@ void func_8001E460(s32, s32, s32);
 void func_8001E4C4(u8 *, u8 *);
 s32 func_8001DA58(u32 arg0);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_80113128;
 extern StgEnt8 D_80113130[];
 void func_80100578(void);
@@ -110,7 +110,7 @@ extern s16 D_80098A72;
 void func_80102328(StgRec *arg0);
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern u8 D_800B526D;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
@@ -742,73 +742,65 @@ void func_80108608(ObjHdr *obj) {
     *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
 }
 
-extern u8 D_80113B68[];
-extern u8 D_80113B74[];
 extern u16 D_80113B80[];
+extern u8 D_80113B74[];
+extern u8 D_80113B68[];
+/* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion words
+ * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
+ * D_80113B80 indexed by the signed byte +0xE, the table addresses D_80113B68 (f10) and D_80113B74 (f78), the height from the ground (func_80048E6C), the
+ * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
+ * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded, so the function keeps its address name.
+ * The same function as st12's func_801057F4 (identical asm: tools/families.py). */
+void func_8010876C(StgRec *rec) {
+    s32 size;
 
-/*
- * Initialiser of a stage object: clears its motion, state and sub-record fields and stores a colour from the
- * D_80113B80 halfword table (indexed by the signed byte f0E, read before f0E is cleared) in the colour
- * halfwords at 0x158..0x15E. pos.y is set to the height func_80048E6C returns for the object (f20 holds the
- * same value in 16.16), and pos is copied to 0x36C. Last it starts an animation through func_800322A8 by the
- * variant in f03: 1 for 0 (and any other value), 3 for 1, and 2 for 2, which also clears bit 1 of f00 again
- * and sets f08 to 7 (the others set f08 to the same 1 and 3).
- * Argument: obj, the stage object record. No return value. Its caller and the object kind are not read, so the
- * name stays func_.
- */
-void func_8010876C(StgRec *obj) {
-    u32 colour;
-    s32 ground_y;
-
-    obj->f54 = 0;
-    obj->f56 = 0;
-    obj->f58 = 0;
-    obj->f64 = 0x40;
-    obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
-    colour = D_80113B80[(s8)obj->f0E];
-    obj->f15E = 0x4210;
-    obj->f78 = (s32)PS1_A(D_80113B74);
-    obj->f15C = colour;
-    *(u16 *)((u8 *)obj + 0x15A) = colour; /* PS1-layout */
-    *(u16 *)&obj->f158 = colour;
-    ground_y = func_80048E6C((u8 *)obj);
-    obj->pos.y = ground_y;
-    obj->f20 = (u32)ground_y << 16;
-    *(StgPos *)((u8 *)obj + 0x36C) = obj->pos; /* PS1-layout */
-    obj->f10 = (s32)PS1_A(D_80113B68);
-    *(u32 *)((u8 *)obj + 0x350) = 0x7FFFFFFF; /* PS1-layout */
-    obj->f6E = 0;
-    obj->fB0 = 0;
-    obj->fB2 = 0;
-    obj->f44 = 0;
-    obj->f46 = 0;
-    obj->f48 = 0;
-    obj->f74 = 0;
-    obj->f0E = 0;
-    obj->f0F = 0;
-    obj->f08 = 0;
-    obj->f09 = 0;
-    obj->state = 0;
-    obj->f0B = 0;
-    obj->sub.flags = 0;
-    /* Word stores clear the two halves of f354 (as in the st13 twin). */
-    *(u32 *)&obj->f354 = 0;
-    *(u32 *)((u8 *)obj + 0x358) = 0; /* PS1-layout */
-    switch (obj->f03) {
-    case 0: /* a case label shared with default: the original tests t < 2 after t == 1 */
+    rec->f54 = 0;
+    rec->f56 = 0;
+    rec->f58 = 0;
+    rec->f64 = 0x40;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, NULL);
+    size = D_80113B80[*(s8 *)&rec->f0E];
+    rec->f15E = 0x4210;
+    rec->f78 = PS1_A(D_80113B74);
+    rec->f15C = size;
+    *(u16 *)((u8 *)rec + 0x15A) = size; /* PS1-layout */
+    *(u16 *)&rec->f158 = size;
+    rec->pos.y = func_80048E6C((u8 *)rec);
+    rec->f20 = (u32)(s32)rec->pos.y << 0x10;
+    *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
+    rec->f10 = PS1_A(D_80113B68);
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f44 = 0;
+    rec->f46 = 0;
+    rec->f48 = 0;
+    rec->f74 = 0;
+    rec->f0E = 0;
+    rec->f0F = 0;
+    rec->f08 = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->sub.flags = 0;
+    *(u32 *)&rec->f354.x = 0;
+    *(u32 *)&rec->f354.z = 0;
+    *(s32 *)((u8 *)rec + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    switch (rec->f03) {
+    case 0:
     default:
-        func_800322A8((u8 *)obj, 1, 0);
-        obj->f08 = 1;
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->f08 = 1;
         return;
     case 1:
-        func_800322A8((u8 *)obj, 3, 0);
-        obj->f08 = 3;
+        func_800322A8((u8 *)rec, 3, 0);
+        rec->f08 = 3;
         return;
     case 2:
-        func_800322A8((u8 *)obj, 2, 0);
-        obj->f08 = 7;
-        obj->f00 &= 0xFD;
+        func_800322A8((u8 *)rec, 2, 0);
+        rec->f08 = 7;
+        rec->f00 &= 0xFD;
         return;
     }
 }
@@ -1222,9 +1214,63 @@ void func_80109710(ObjHdr *h) {
     PS1_FN(StgFn, D_80113FC4[arg0->f08])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010974C);
-
+#define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
+extern u32 D_80113F40[];
+extern u32 D_80113F6C[];
+extern u32 D_80113F98[];
 void func_8010A418(StgRec *, s32);
+/* The same function as st06's func_8011C1E8 (identical asm: tools/families.py). */
+void func_8010974C(StgRec *arg0) {
+    VECTOR scale;
+    MATRIX *temp_s1;
+    u32 dir;
+
+    /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
+    arg0->fCC = D_80113F40[arg0->f0C];
+    arg0->fD0 = D_80113F6C[arg0->f0C];
+    arg0->fD4 = D_80113F98[arg0->f0C];
+    arg0->f00 |= 2;
+    ((StgMove *)arg0)->pos.x = (s32)((u32)(ST06_ENT(arg0)[0] - 0x40) << 9);
+    ((StgMove *)arg0)->pos.y = 0;
+    ((StgMove *)arg0)->pos.z = (s32)((u32)(ST06_ENT(arg0)[1] - 0x40) << 9);
+    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    arg0->f54 = 0; /* store order kept for the match: here, after fix.y, the halfword store lands where the asm has it */
+    ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->pos.x << 16);
+    ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->pos.z << 16);
+    arg0->f56 = (ST06_ENT(arg0)[3] & 0x30) << 6;
+    arg0->f58 = 0;
+    dir = (u32)(ST06_ENT(arg0)[3] & 0x30) >> 4;
+    arg0->padD8[1] = dir;
+    arg0->padD8[0] = dir;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    *(Bytes8 *)((u8 *)arg0 + 0x5C) = *(Bytes8 *)((u8 *)arg0 + 0x54); /* PS1-layout */
+    ((StgMove *)arg0)->ang.x = 0;
+    ((StgMove *)arg0)->ang.y = 0;
+    ((StgMove *)arg0)->ang.z = 0;
+    ((StgMove *)arg0)->ang.w = 0;
+    arg0->fDC = ST06_ENT(arg0)[2] << 4;
+    arg0->fDB = 0;
+    arg0->f78 = 0;
+    ((StgMove *)arg0)->pos.y = func_8004920C((s16 *)((u8 *)arg0 + 0x14)); /* PS1-layout */
+    func_8010A418(arg0, 0x100);
+    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
+    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->pos.y << 16);
+    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    RotMatrix((SVECTOR *)((u8 *)arg0 + 0x54), temp_s1); /* PS1-layout */
+    scale.vx = 0x200;
+    scale.vy = 0x200;
+    scale.vz = 0x200;
+    ScaleMatrix(temp_s1, &scale);
+    arg0->f03 = ST06_ENT(arg0)[4];
+    arg0->fB4 = 0x808080;
+    func_8002F9C4((u8 *)arg0, &arg0->f03);
+    *(u16 *)((u8 *)arg0 + 0xE8) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0xE6) = 0; /* PS1-layout */
+    arg0->f09 = 0;
+    arg0->f08++;
+}
+
 extern u32 D_80113FD4[];
 
 void func_801099DC(StgRec *arg0) {

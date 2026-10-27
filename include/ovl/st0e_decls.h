@@ -330,5 +330,15 @@ void func_8010D9F8(s32, s32, s32, void *);
 s32 func_8010ECB0(void *, void *);
 extern u16 D_800B55EA;
 extern s32 D_800B55DC;
+typedef struct {
+    u8 val;
+    u8 pad1;
+    u16 h2;
+    u16 h4;
+    u16 pad6;
+} Stg5A64Row;
+PS1_LAYOUT(Stg5A64Row, 8);
+extern Stg5A64Row D_80110C00[];
+extern u32 D_80110348[];
 
 #endif

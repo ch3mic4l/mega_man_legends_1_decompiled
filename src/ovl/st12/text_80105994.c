@@ -389,7 +389,69 @@ void func_80105F78(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105F88);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801061B4);
+s32 func_80042238(u8 *);
+extern s16 D_80098A72;
+void func_80042314(u8 *);
+/* The same function as st08's func_8010912C (identical asm: tools/families.py). */
+void func_801061B4(StgRec *arg0) {
+    PL_WORK *pl;
+    StgTail348 *sub;
+    s32 mode = arg0->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
+    s32 timer;
+    u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
+
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (mode) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x30;
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 2:
+        if (D_80098A72 == 0) {
+            func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x14) /* PS1-layout */, 2, 0, 5);
+            arg0->f44 = 0x200;
+            arg0->f56 = 0xA8C;
+            arg0->f00 |= 2;
+            sub->f4 = 0xB4;
+            ((StgMove *)arg0)->pos = pl->pos;
+            ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = pl->fix;
+            ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+            next = arg0->f09 + 1;
+            arg0->pos.y = arg0->pos.y - 0x32;
+            arg0->f09 = next;
+        }
+        break;
+    case 3:
+        timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
+        if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        /* fallthrough */
+    case 4:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_8010652C(arg0, func_8004B414((u8 *)arg0));
+        if (D_800987B0[0] == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            func_8001DA8C(0x239U);
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
 
 void func_801063F8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
@@ -515,12 +577,39 @@ void func_80106798(ObjHdr *h) {
     PS1_FN(StgFxFn, D_801093F4[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801067D4);
+extern u32 D_801093FC[];
+void func_80051B68(u8 *, s32, s32, u32);
+void func_8002C8CC(u8 *, s32, s32, s32);
+/* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801093FC[f08], rebuilds the
+ * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
+ * The same function as st05's func_80123124 (identical asm: tools/families.py). */
+void func_801067D4(StgFx *h) {
+    MATRIX *orient;
+    s32 scale_xyz[3];
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_801093FC[((StgRec *)h)->f08])((StgRec *)h);
+    orient = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), orient); /* PS1-layout */
+    scale_xyz[0] = 0x200;
+    scale_xyz[1] = 0x200;
+    scale_xyz[2] = 0x200;
+    ScaleMatrix(orient, (VECTOR *)scale_xyz);
+    *(StgPos *)((u8 *)h + 0xAC) /* PS1-layout */ = ((StgMove *)h)->pos;
+    if (((StgRec *)h)->f00 & 1) {
+        func_80051B68((u8 *)h, 1, -1, 0x01000008);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+    }
+}
 
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
-void func_80106A34(u8 *);
+void func_80106A34(StgRec *);
 void func_8010691C(StgRec *arg0) {
     s32 sp10[3];
 
@@ -553,10 +642,51 @@ void func_8010691C(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_80106A34((u8 *)arg0);
+    func_80106A34(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106A34);
+void func_80107668(StgRec *arg0);
+extern u32 D_8010940C[];
+extern u8 D_801094A0[];
+/* The same function as st05's func_80123384 (identical asm: tools/families.py). */
+void func_80106A34(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f0C != 0) {
+        return;
+    }
+    func_80107668(arg0);
+    PS1_FN(StgFn, D_8010940C[arg0->f09])(arg0);
+    if (*(u8 *)&arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
+        func_80053A08(0, 0x15);
+        *(u8 *)&arg0->fF0 = 1;
+    }
+    if (sub->f25 != 0) {
+        if (pl->f71 >= 0) {
+            sub->f25 = 0;
+        }
+    }
+    if (pl->f71 < 0) {
+        if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, D_801094A0[sub->f26]);
+            sub->f25 = 1;
+            if (sub->f26 != 2) {
+                sub->f26 = sub->f26 + 1;
+            }
+        }
+    }
+    if (pl->f184 == PS1_A(arg0)) {
+        pl->f184 = 0;
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->fBD = pl->fBD | 0x40;
+            func_80042238((u8 *)pl);
+            func_80053A08(0, 0x13);
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+    }
+}
 
 void func_80106BFC(StgRec *arg0) {
     func_800318D8((u8 *)arg0);
@@ -571,8 +701,6 @@ extern u8 D_800C3571[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern s8 D_800C3570[];
-extern s16 D_80098A72;
-void func_80042314(u8 *);
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */
 void func_80106C1C(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {

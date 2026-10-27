@@ -21,8 +21,6 @@
 #include "ovl/st1a_decls.h"
 extern u8 D_800B526D[]; /* an array here (one shared address register); text_80103CB8.c reads it as a byte */
 
-extern u8 D_800B526D[];
-
 void func_8012B97C(StgFx *arg0) {
     switch (((StgRec *)arg0)->f09) {
     case 0:

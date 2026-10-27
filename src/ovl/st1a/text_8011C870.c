@@ -1629,9 +1629,9 @@ void func_8011FCE0(StgRec *arg0) {
  * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and func_80030150 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (func_80031618: kind 1,
  * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0, and is then 2; the previous position becomes pos. Always last: a hit (func_80049C24
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
-#ifdef NON_MATCHING
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
+#ifdef NON_MATCHING
 
 void func_8011FFAC(StgRec *arg0) {
     StgFx *fx;
@@ -1684,9 +1684,109 @@ void func_8011FFAC(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011FFAC);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80120208);
+/* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
+void func_80120208(StgRec *arg0) {
+    StgFx *fx;
+    u32 v;
+    s32 n;
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80120420);
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->f0B = arg0->f0B - 1; /* reread, not cached in a local: a local is 11 differing lines, 536 -> 528 B (formlint) */
+    if (arg0->f0B == 0) {
+        func_800318D8((u8 *)arg0);
+    } else {
+        v = arg0->state;
+        /* Matching form: the else arm (assigning n = v + 2 first changes the registers). */
+        if (v == 6) {
+            n = 0;
+        } else {
+            n = v + 2;
+        }
+        arg0->state = n;
+        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = D_801330A4[arg0->state];
+        /* Matching form: the 0x97 store comes before the 0x9A update. */
+        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = D_801330A5[arg0->state];
+        *(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+        if (*(s8 *)&arg0->f0E == 0 || (arg0->f0E = *(s8 *)&arg0->f0E - 1, *(s8 *)&arg0->f0E == 0)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0xF;
+                fx->f3 = 4;
+                fx->f0C = 0;
+                fx->f1C = *(u16 *)&arg0->f90;
+                fx->f1E = *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */;
+                fx->f20 = *(u16 *)&arg0->f94;
+                arg0->f0E = 2;
+            }
+        }
+        *(u16 *)&arg0->f90 = arg0->pos.x;
+        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = arg0->pos.y;
+        *(u16 *)&arg0->f94 = arg0->pos.z;
+    }
+    if (func_80049C24((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
+        arg0->f08 = 4;
+        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = 0;
+        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = 0x40;
+    } else if (arg0->f00 & 1) {
+        func_800341BC((u8 *)&arg0->pos, *(u16 *)&arg0->f98 + 0x10, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, arg0->f0D | 0x08000000, 0, 0x80);
+    }
+    arg0->f9C = 0;
+}
+
+/* The same function as st09's func_80113F64 (identical asm: tools/families.py). */
+void func_80120420(StgRec *arg0) {
+    StgFx *fx;
+    u32 v;
+    s32 n;
+
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    arg0->f0B = arg0->f0B - 1; /* reread, not cached in a local: a local is 11 differing lines, 536 -> 528 B (formlint) */
+    if (arg0->f0B == 0) {
+        func_800318D8((u8 *)arg0);
+    } else {
+        v = arg0->state;
+        /* Matching form: the else arm (assigning n = v + 2 first changes the registers). */
+        if (v == 6) {
+            n = 0;
+        } else {
+            n = v + 2;
+        }
+        arg0->state = n;
+        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = D_801330A4[arg0->state];
+        /* Matching form: the 0x97 store comes before the 0x9A update. */
+        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = D_801330A5[arg0->state];
+        *(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ = (*(u16 *)((u8 *)arg0 + 0x9A) /* PS1-layout */ + 8) & 0x3F;
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
+        if (*(s8 *)&arg0->f0E == 0 || (arg0->f0E = *(s8 *)&arg0->f0E - 1, *(s8 *)&arg0->f0E == 0)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0xF;
+                fx->f3 = 4;
+                fx->f0C = 0;
+                fx->f1C = *(u16 *)&arg0->f90;
+                fx->f1E = *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */;
+                fx->f20 = *(u16 *)&arg0->f94;
+                arg0->f0E = 2;
+            }
+        }
+        *(u16 *)&arg0->f90 = arg0->pos.x;
+        *(u16 *)((u8 *)arg0 + 0x92) /* PS1-layout */ = arg0->pos.y;
+        *(u16 *)&arg0->f94 = arg0->pos.z;
+    }
+    if (func_80049C24((u8 *)arg0) != 0 || (arg0->f9C & 0x02000000)) {
+        arg0->f08 = 4;
+        *(u8 *)((u8 *)arg0 + 0x96) /* PS1-layout */ = 0;
+        *(u8 *)((u8 *)arg0 + 0x97) /* PS1-layout */ = 0x40;
+    } else if (arg0->f00 & 1) {
+        func_800341BC((u8 *)&arg0->pos, *(u16 *)&arg0->f98 + 0x10, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x9C /* PS1-layout */, arg0->f0D | 0x08000000, 0, 0x80);
+    }
+    arg0->f9C = 0;
+}
 
 void func_80120638(StgRec *h) {
     u8 *arg0 = (u8 *)h;

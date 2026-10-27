@@ -559,7 +559,78 @@ void func_80112348(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112638);
+/* A state handler of the +0x4E0 actor slot that drops the record onto the ground (PS1-layout; byte +0xA is the phase; 0 falls into 1, 2 into 3 and 3 into 4): phase 0 sets
+ * the animation 6, both +0x46 and +0x4E to 0x100, counter +0x4E4 = 0x14, +0x4E8 to the descriptor's byte +0xA (table D_8009884C by the type byte +2, row (s8)+0xD times 16) and
+ * +0x51E to func_80048E6C's result. Phase 1 counts the counter down; below 0 it lifts the height +0x16 and its copy +0x182 by 0xC8 and goes to phase 2 (animation 7). Phase 2
+ * moves the record down by +0x46 (func_8002FEA4), takes the height from the copy plus +0x46 / 16, speeds +0x46 up by +0x4E, and lands when func_8004B414 reports bit 0x1000 or
+ * the old height was at or past +0x51E: height = +0x51E, animation 8, counter 3, sound 0xD3, phase 3. Phase 3 counts to below 0, then phase 4 sets the counter 0x19 and counts down:
+ * below 0 it sets +0x516 = 0x78 and group flag 1.
+ * The same function as st00's func_8010B4B0 (identical asm: tools/families.py). */
+void func_80112638(StgRec *obj) {
+    u8 *g = (u8 *)obj + 0x4E0; /* PS1-layout */
+    s32 y;
+    s32 hit;
+    s32 count;
+    s32 top;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 6;
+        obj->f46 = 0x100;
+        obj->f4E = 0x100;
+        *(u16 *)(g + 4) = 0x14; /* PS1-layout */
+        *(u16 *)(g + 8) = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[(s8)obj->f0D * 16 + 0xA]; /* PS1-layout */
+        *(u16 *)(g + 0x3E) = func_80048E6C((u8 *)obj); /* PS1-layout */
+    case 1:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            obj->state = 2;
+            obj->fAC = 7;
+            obj->pos.y += 0xC8;
+            obj->f180[0].vy += 0xC8;
+            obj->f20 = (u32)(s32)obj->pos.y << 16;
+        }
+        break;
+    case 2:
+        func_8002FEA4((u8 *)obj, 0, obj->f46, 0);
+        y = obj->pos.y;
+        /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 83 differing lines, 536 -> 544 B) */
+        obj->pos.y = (u16)obj->f180[0].vy + (obj->f46 >> 4);
+        obj->f20 = (u32)(u16)obj->pos.y << 16;
+        hit = func_8004B414((u8 *)obj) & 0x1000;
+        obj->f46 += obj->f4E;
+        if (hit || y >= *(s16 *)(g + 0x3E)) { /* PS1-layout */
+            top = *(u16 *)(g + 0x3E); /* PS1-layout */
+            obj->state = 3;
+            obj->fAC = 8;
+            obj->pos.y = top;
+            obj->f20 = (u32)top << 16;
+            *(u16 *)(g + 4) = 3; /* PS1-layout */
+            func_8001A050(0xD3, &obj->pos);
+        } else {
+            obj->pos.y = y;
+            obj->f20 = (u32)(u16)y << 16;
+            break;
+        }
+    case 3:
+        count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+        *(u16 *)(g + 4) = count; /* PS1-layout */
+        if ((s16)count < 0) {
+            obj->state = 4;
+            *(u16 *)(g + 4) = 0x19; /* PS1-layout */
+    case 4:
+            count = *(u16 *)(g + 4) - 1; /* PS1-layout */
+            *(u16 *)(g + 4) = count; /* PS1-layout */
+            if ((s16)count < 0) {
+                *(u16 *)(g + 0x36) = 0x78; /* PS1-layout */
+                *(u16 *)g |= 1;
+            }
+        }
+        break;
+    }
+}
 
 s32 func_80049448(u8 *);
 
@@ -1148,7 +1219,7 @@ void func_80113C94(StgRec *obj) {
     ((StgAnim *)obj)->f08 = 1;
 }
 
-void func_80113D98(StgRec *);
+void func_80113D98(StgAnim *);
 void func_80113D30(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -1156,10 +1227,46 @@ void func_80113D30(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_80113D98(arg0);
+    func_80113D98((StgAnim *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80113D98);
+extern u16 D_80118930[];
+extern u16 D_80118934[];
+extern u16 D_80118932[];
+/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+ * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
+ * colours once (count / 16 words).
+ * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
+void func_80113D98(StgAnim *a) {
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
+     * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
+     * is 0x10 bytes larger than the live locals need (kept for the match) */
+    s32 pad[4];
+    s32 base = D_80118930[a->script_id * 3];
+    s32 fade = D_80118934[a->script_id * 3];
+    s32 n = D_80118932[a->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 39 differing lines (500 -> 496 B) */
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->entry_ticks;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
+        }
+        return;
+    }
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+    }
+}
 
 s32 func_80113F8C(StgAnim *a) {
     StgAnimCmd *c;

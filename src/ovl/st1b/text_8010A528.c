@@ -283,7 +283,7 @@ void Stg_facing_check(StgRec *obj) {
         if (obj->state == 0) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
-                if ((((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
+                if ((((((((u16)D_800B5206[0]) & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
                     func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
                     obj->state = 1;
                 }
@@ -304,7 +304,7 @@ void Stg_facing_check(StgRec *obj) {
         }
     } else if (D_800B5334 == PS1_A(obj)) {
         D_800B5334 = 0;
-        if (((((D_800B5206 & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) { /* PS1-layout */
+        if (((((((u16)D_800B5206[0]) & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) { /* PS1-layout */
             D_800C1B91 = 1;
         }
     }
@@ -761,7 +761,37 @@ void func_8010BEBC(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_8010A528", func_8010BFA8);
+/* The same function as st13's func_80114748 (identical asm: tools/families.py). */
+void func_8010BFA8(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    s16 n; /* asm: `sll v0,s3,16; sra s1,v0,16` narrows the counter (s3/s1) that an addiu steps */
+    s32 i;
+    u8 *b;
+
+    n = 0; /* narrow s16 counter n with a separate widened copy i, as the original keeps both registers */
+    do {
+        i = n;
+        b = (u8 *)arg0 + i; /* PS1-layout */
+        /* PS1-layout: b is the byte-strided animation state of sprite i: b[0xC] step index, b[0x11] frame countdown */
+        b[0x11] = b[0x11] - 1;
+        if (b[0x11] == 0) {
+            b[0xC] = b[0xC] + 1; /* PS1-layout */
+            if (D_80113D00[i][b[0xC]].frame == 0xFF) { /* PS1-layout */
+                b[0xC] = 0; /* PS1-layout */
+            }
+            b[0x11] = D_80113D00[i][b[0xC]].time; /* PS1-layout */
+            func_8002DC84(sp18, *(s32 *)((u8 *)arg0 + D_80113E40[i] * 4 + 0x1C) /* PS1-layout */, 0, 2);
+            func_8002DD1C(sp10, sp18[2], D_80113E38[i]);
+            sp10[0] = D_80113E24[i][0] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
+            sp10[2] = D_80113E24[i][1] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
+            sp10[4] = D_80113E24[i][2] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
+            sp10[6] = D_80113E24[i][3] + ((u32)D_80113D00[i][b[0xC]].frame << 6); /* PS1-layout */
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), D_80113E38[i], (s32 *)sp10);
+        }
+        n++;
+    } while (n < 5);
+}
 
 void func_8010C1C0(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;

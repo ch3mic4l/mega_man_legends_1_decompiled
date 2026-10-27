@@ -108,8 +108,8 @@ extern s32 D_800989FC;
 void func_8010044C(void) {
     StgEnt8 *var_a1;
 
-    func_8001E4C4((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[*(s8 *)&D_800C1B62]);
-    if (*(s8 *)&D_800C1B62 == 0) {
+    func_8001E4C4((u8 *)&D_8010AF44, (u8 *)&D_8010AF4C[D_800C1B62[0]]);
+    if (D_800C1B62[0] == 0) {
         if (func_8001DA58(2) != 0) {
             var_a1 = &D_8010AF4C[13];
             func_8001E4C4((u8 *)&D_8010AF44, (u8 *)var_a1);
@@ -135,7 +135,7 @@ void func_801004F4(void) {
         PS1_FN(StgFnR, D_8010AF2C[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
     }
     if (func_8001DA58(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_8010AEEC[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, D_8010AEEC[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
     }
 }
 
@@ -2339,7 +2339,7 @@ s32 func_801053BC(void) {
     s32 code;
 
     code = 0;
-    switch (*D_800C1B62) {
+    switch (D_800C1B62[0]) {
     case 0:
         if (func_8001DA58(0x20) == 0) {
             if (func_8001DA58(0x60E) != 0) {

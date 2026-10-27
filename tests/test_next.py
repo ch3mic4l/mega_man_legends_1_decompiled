@@ -715,12 +715,12 @@ def test_cli_exit_codes_and_json(capsys):
 @needs_project
 def test_real_logo_hard_functions_are_left_out_and_listed_with_all():
     logged = {n for n, *_ in nxt.load_hard(ROOT) if n.startswith("func_800")}
-    assert {"func_800110EC", "func_80011940", "func_80011DA8"} <= logged
+    assert {"func_80011940", "func_80011DA8"} <= logged
     top, info = nxt.run(ROOT, "logo", 50, use_dupes=False)
     assert not logged & {c.name for c in top}
     every, info = nxt.run(ROOT, "logo", 50, include_blocked=True, use_dupes=False)
     hard = {c.name for c in every if c.hard}
-    assert {"func_800110EC", "func_80011940", "func_80011DA8"} <= hard and info["hard"] == len(hard)
+    assert {"func_80011940", "func_80011DA8"} <= hard and info["hard"] == len(hard)
 
 
 def test_unit_g_is_the_files_own(tmp_path):

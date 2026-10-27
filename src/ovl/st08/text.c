@@ -55,7 +55,7 @@ void func_8010031C(void) {
 extern u32 D_80112434[], D_8011262C[], D_801127DC[], D_8011295C[];
 extern u8 D_801127F4[], D_801128E4[];
 extern s16 D_80112974[];
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s8 D_800C356D;
 extern s8 D_800B55FE[];
 extern u8 D_800B5320[], D_800B5321[];
@@ -92,7 +92,7 @@ void Stg_entry_setup(void) {
     case 0:
         func_8001DA8C(0x31B);
         D_800B55FE[0] = 0;
-        if (D_800C1B62 >= 5) {
+        if (D_800C1B62[0] >= 5) {
             func_8003AC9C(func_80048C60(D_80112974), 0x93300);
         }
         break;
@@ -126,7 +126,7 @@ void func_80100578(void) {
     func_8001DEE4();
     func_8001DCD0(0x604);
     func_8001DCD0(0x605);
-    func_8001E4C4((u8 *)&D_80113128, (u8 *)&D_80113130[D_800C1B62]);
+    func_8001E4C4((u8 *)&D_80113128, (u8 *)&D_80113130[D_800C1B62[0]]);
     if (func_8001DA58(0x37U) != 0) {
         func_8001E460(4, 0, 0);
     }
@@ -145,7 +145,7 @@ void func_801005F0(void) {
         PS1_FN(StgFnR, D_80113110[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (func_8001DA58(0x1FFU) != 0) {
-        PS1_FN(StgFn, PS1_P(u32, D_801130D0[D_800C1B62])[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFn, PS1_P(u32, D_801130D0[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
 }
 
@@ -551,7 +551,7 @@ void func_8001EB98(u8 *);
 
 s32 func_80101280(StgRec *arg0) {
     if (arg0->f04 == 0) {
-        if (D_800C1B62 < 8) {
+        if (D_800C1B62[0] < 8) {
             func_8001DCD0(0x22DU);
         }
         if ((func_8001DA58(0x22DU) != 0) && (func_8001DA58(0x22EU) == 0)) {
@@ -609,7 +609,7 @@ extern s8 D_800B51B8;
 extern s8 D_800B55F8;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 extern u8 D_800B526D;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
@@ -915,7 +915,7 @@ void func_801023A4(StgRec *arg0) {
         D_800B55D8 = (s32)((u32)*(u16 *)D_800B51C4 << 16);
         D_800B55DC = (s32)((u32)(u16)D_800B51C6[0] << 16);
         D_800B55E0 = (s32)((u32)(u16)D_800B51C8[0] << 16);
-        D_800B55F2 = D_800B5206;
+        D_800B55F2 = D_800B5206[0];
         arg0->f05 = 0;
         arg0->f06 = 0;
         arg0->f07 = 0;

@@ -107,7 +107,7 @@ extern s8 D_800C1B62[];
 void func_801004E4(void) {
     func_8001DEE4();
     D_800989FC = 0;
-    func_8001E4C4((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + *(s8 *)&D_800C1B62 * 8);
+    func_8001E4C4((u8 *)&D_80114EE8, (u8 *)&D_80114EF0 + D_800C1B62[0] * 8);
 }
 
 extern s8 D_800C1B62[];
@@ -115,7 +115,7 @@ extern s8 D_800C1B61[];
 extern u32 D_80114B08[];
 extern u8 D_800989F8[];
 void func_80100530(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80114B08[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_80114B08[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_80100584(StgRec *arg0) {}

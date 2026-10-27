@@ -441,7 +441,7 @@ void func_800D9570(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0xB0) = h; /* PS1-layout */
 }
 
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 
 void func_800D9608(s16 *arg0, s32 arg1) {
     MATRIX m;
@@ -450,7 +450,7 @@ void func_800D9608(s16 *arg0, s32 arg1) {
 
     sv.vx = func_80039B80();
     sv.vz = 0;
-    sv.vy = D_800B5206;
+    sv.vy = D_800B5206[0];
     RotMatrixYXZ(&sv, &m);
     v.vz = 0x1000;
     v.vy = 0x1000;

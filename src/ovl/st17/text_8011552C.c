@@ -1214,7 +1214,20 @@ extern s8 D_80122B6D;
 extern s32 D_80122B70;
 extern s32 D_80122B74;
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80117AA4);
+/* The same function as st19's func_80111C08 (identical asm: tools/families.py). */
+void func_80117AA4(s32 arg0) {
+    u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
+    D_80122B6A = 0;
+    D_80122B69 = 0;
+    D_80122B68 = 0;
+    /* byte-offset table reads: D_801219B0[arg0] lets cc1 hoist both loads to the top (14 lines differ) */
+    t = *(u32 *)((u8 *)D_801219B0 + arg0 * 4);
+    D_80122B6D = 0;
+    D_80122B6C = 0;
+    D_80122B6B = 0;
+    D_80122B70 = t;
+    D_80122B74 = *(u32 *)((u8 *)D_801219BC + arg0 * 4);
+}
 
 /* The two-channel script cursor at D_80122B68 (PS1-layout): f2/f8 and f5/fC are index and data address of each channel. */
 typedef struct {

@@ -1972,7 +1972,7 @@ extern u8 D_800B5224;
 extern u8 D_800B5227;
 extern u8 D_800B5226;
 extern u16 D_800B520E;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 
 void func_801DBC5C(s32 arg0) {
     s32 var_a0;
@@ -2013,7 +2013,7 @@ void func_801DBC5C(s32 arg0) {
     D_800B5227 = 0;
     D_800B5226 = 0;
     D_800B520E = v;
-    D_800B5206 = v;
+    D_800B5206[0] = v;
 }
 
 
