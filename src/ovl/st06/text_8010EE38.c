@@ -204,7 +204,7 @@ void func_8010F35C(StgRec *arg0) {
 }
 
 void func_8010F490(StgRec *arg0) {
-    u16 flags;
+    u32 flags;
 
     if ((arg0->f32C & 2) != 0) {
         func_80110AF0(arg0);
