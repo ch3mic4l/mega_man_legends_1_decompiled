@@ -11,6 +11,7 @@
 #include "ovl/stgrec.h"
 #include "playerpos.h"
 #include "stgreq_ids.h"
+#include "sndseq.h"
 #include "psyq/libgpu.h"
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
