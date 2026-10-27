@@ -693,10 +693,10 @@ void func_8010B064(StgRec *rec) {
         fx->f24 = 1;
         fx->f08 = 2;
         fx->f09 = 1;
+        fx->f14 = 0x3D48000E;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        fx->f14 = 0x3D48000E; /* stored last, just before the f0C switch, as in the original */
         switch ((s8)fx->f0C) {
         case 0:
             fx->f18 = 0x2E000080;
@@ -713,13 +713,12 @@ void func_8010B064(StgRec *rec) {
         }
         break;
     case 2:
-        /* the stores are in the original's order (f14 first, f18 in the middle) */
         fx->f14 = 0x3D48000E;
         fx->f09 = fx->f3;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
-        fx->f18 = 0x2E000080;
         fx->f08 = 3;
+        fx->f18 = 0x2E000080;
         fx->f26 = 0x10;
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
         fx->f24 = 0x28;
