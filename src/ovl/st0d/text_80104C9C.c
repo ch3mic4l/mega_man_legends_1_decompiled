@@ -202,9 +202,9 @@ extern s32 D_8010DC74[];
 /* Switches on f09 using a1 = D_8010DC14[f0D], s1 = D_8010DC28[f0D], a0 = D_8010DC74[f0D]
  * (0x7FFFFFFF means none). Case 0, when the player's f184 equals the record's address: f184 =
  * 0, sets mask 0x40 of fBD, f09++. Case 1: func_80053A08(0, a1) when a1 != 0x7FFFFFFF; f09++.
- * Case 2 picks f09 = 3 (after func_80017C30(0xA), when Sce_flag_test(a0) != 0) or f09 = 4
- * (with f0E = 0 when the flag is clear), waiting for mask 0x08000000 of D_80098A58 to be clear
- * when a1 != 0x7FFFFFFF. Case 3: f09++ when D_80098A72 == 0. Case 4: clears mask 0x40 of fBD,
+ * Case 2 (when a1 != 0x7FFFFFFF it first waits for mask 0x08000000 of D_80098A58 to be clear) sets f09 = 4
+ * when a0 == 0x7FFFFFFF, else f09 = 3 after func_80017C30(0xA) when Sce_flag_test(a0) != 0, else f0E = 0 and f09 = 4.
+ * Case 3: f09++ when D_80098A72 == 0. Case 4: clears mask 0x40 of fBD,
  * f09++. Case 5: func_8001DA8C(s1) when s1 != 0x7FFFFFFF and (a0 == 0x7FFFFFFF or the flag a0
  * is set); when (s8)f0E == 1 it copies the entry at D_8010DC60[f0D] (when not 0x7FFFFFFF) into
  * the D_800C356x camera words and calls func_80052528 and func_800318D8(arg0), else f0E = 1,
