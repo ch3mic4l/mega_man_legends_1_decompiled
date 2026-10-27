@@ -1332,16 +1332,16 @@ void func_8010CAB4(StgRec *arg0) {
             *((u8 *)arg0 + 0x65) = 0;
             *((u8 *)arg0 + 0x64) = 0;
         } else {
-            arg0->f15E = (*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA);
-            *((u8 *)arg0 + 0x64) = *((u8 *)arg0 + 0x64) - 4;
-            *((u8 *)arg0 + 0x65) = *((u8 *)arg0 + 0x65) - 4;
+            arg0->f15E = (*((u8 *)arg0 + 0x64) & 0x1F) | ((*((u8 *)arg0 + 0x65) & 0x1F) << 5) | ((temp_v0 & 0x1F) << 0xA); /* PS1-layout */
+            *((u8 *)arg0 + 0x64) = *((u8 *)arg0 + 0x64) - 4; /* PS1-layout */
+            *((u8 *)arg0 + 0x65) = *((u8 *)arg0 + 0x65) - 4; /* PS1-layout */
             if (*(s8 *)((u8 *)arg0 + 0x64) < 0) {
                 *((u8 *)arg0 + 0x64) = 0;
                 *((u8 *)arg0 + 0x65) = 0;
                 arg0->f15E = arg0->f15E | 0x8000;
             }
             if ((s16)arg0->f15E & 0x8000) { /* kept as a reread: a cached local changes 26 lines (484 -> 480 bytes) */
-                temp_v0_2 = *((u8 *)arg0 + 0x66) - 1;
+                temp_v0_2 = *((u8 *)arg0 + 0x66) - 1; /* PS1-layout */
                 *((u8 *)arg0 + 0x66) = temp_v0_2;
                 if ((s8)temp_v0_2 < 0) {
                     *((u8 *)arg0 + 0x66) = 0;
