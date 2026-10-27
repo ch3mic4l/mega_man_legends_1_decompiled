@@ -1904,3 +1904,9 @@ Left out on purpose: 4 `f09` dispatchers in `st16/text_80100F68.c` that `sw29int
 Two more overlay families. 54 copies decrement the halfword at offset 0x350 of a stage record and set its state byte (offset 0x0A) to 1 when it reaches zero (`obj`; the 48 copies that read the record as bytes keep their `PS1-layout` comment, `hdr` is the typed parameter); 44 copies run once per record: while the byte `f04` (offset 0x04) is 0 they spawn the objects of a spawn list with `func_8001DF10` (the spawn-list loop, `docs/hard-m7-sweep64.md`) and set `f04` to 0xFF. Both comments say what the stub does and which record fields it touches; no function got a name, because what the countdown waits for and what each list spawns is different in every copy, and `func_` stays.
 
 Left out on purpose: 5 once-only spawn stubs in `st0c/text.c` that `lane4` changes in the same hunk range and 1 `TitleCtl` variant in `st13/text.c` (it names the field `state`, a different record).
+
+### The names4 stage-record dispatch stubs on `f04` (m7-names4 r1, 2026-10-27): names kept
+
+One more dispatcher family, 27 copies in 19 overlay files: the handler comes from the per-overlay table at the stage record's byte `f04` (offset 0x04). Same comment and `obj` parameter as the `f08`, `state`, `sub.cnt` and `f09` dispatchers above; no function got a name, because the dispatcher has no honest shared name, and `func_` stays.
+
+Left out on purpose: 6 copies that `lane4` or `sw29int` change in the same hunk range (for example `func_80100DC0` in `st1a/text.c`), 4 that are not MATCHING yet, and 1 in `st07/text.c` that already carried a comment. The 3 copies in `src/main/game_800485E4.c` were commented by an earlier pass.
