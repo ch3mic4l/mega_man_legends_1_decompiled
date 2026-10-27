@@ -652,15 +652,10 @@ INCLUDE_RODATA("asm/us/ovl/st0c/nonmatchings/text_80109B1C", D_801000E8);
  * rgb), the two size bytes f22/f23, the lifetime/height f24, the colour step f26 and the state f08 (and f09 and the byte pair f0A/f0B): sub-type 0 and 1 make the plain
  * shapes (1 picks one of three colours by f0C: red, green, yellow), 2 the third shape, 3 the larger one: it reads a lifetime and a new f0C from the two byte triples
  * D_801000E4/D_801000E8 indexed by f0C and sets bit 5 of the kind byte, 4 the last, also with bit 5. Any other sub-type only sets the kind bit. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B064(StgRec *rec) {
     StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
-    struct {
-        Tri3 a;
-        s8 pad[5]; /* unused: gives the 16-byte frame and puts b at +8 */
-        Tri3 b;
-    } tables;
+    Tri3 tabA;
+    Tri3 tabB;
 
     fx->kind |= 2;
     switch (fx->f3) {
@@ -717,10 +712,10 @@ void func_8010B064(StgRec *rec) {
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        tables.a = D_801000E4;
-        tables.b = D_801000E8;
-        fx->f24 = ((u8 *)&tables)[(s8)fx->f0C];
-        fx->f0C = (((u8 *)&tables) + (s8)fx->f0C)[8]; /* index added to the base first, then the +8 offset, as the original */
+        tabA = D_801000E4;
+        tabB = D_801000E8;
+        fx->f24 = (char)tabA.b[(s8)fx->f0C];
+        fx->f0C = tabB.b[(s8)fx->f0C];
         fx->kind |= 0x20;
         return;
     case 4:
@@ -737,9 +732,6 @@ void func_8010B064(StgRec *rec) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80109B1C", func_8010B064);
-#endif
 
 void func_8010B2F4(StgRec *arg0) {
     arg0->f0B--;
