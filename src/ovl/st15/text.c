@@ -770,7 +770,7 @@ void func_801013DC(StgRec *rec) {
 
 extern u8 D_80102E04[];
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, f15C = 0x42100200; D_8010851C = D_80108520 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
+/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; D_8010851C = D_80108520 = the address of D_80102E04; func_800322A8(rec, 0, 0); f08++. */
 void func_80101524(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, (u8 *)0);
     arg0->f158 = 0x02000200;
@@ -910,7 +910,7 @@ void func_8010198C(ObjHdr *h) {
     func_8010191C((StgRec *)h);
 }
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, f15C = 0x42100200, f08++. */
+/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200, f08++. */
 void func_801019D0(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, (u8 *)0);
     arg0->f158 = 0x02000200;
@@ -978,7 +978,7 @@ void func_80101B94(ObjHdr *obj) {
     func_80032488(obj);
 }
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, f15C = 0x42100200, f08++. */
+/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200, f08++. */
 void func_80101C40(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, (u8 *)0);
     arg0->f158 = 0x02000200;
