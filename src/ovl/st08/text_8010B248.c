@@ -756,6 +756,12 @@ void func_8010BECC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010BECC);
 #endif
 
+/* Per frame: pos2, fix2 and rot2 take the old pos, fix and rot; pos += (f44, f46, f48); f54 -=
+ * 0x100; f1C, f20, f24 = pos x, y, z << 16. When pos.z >= 0x400 or the word at +0xBC has mask
+ * 0x04000000 set, calls func_8001A050(0x162 if that mask is set, else 0x161, &pos), sets f44 to
+ * -0x50 (if it was negative) or 0x50, f48 = 0, f46 = -0x3C and f08++; otherwise calls
+ * func_8010BD3C(rec). Always ends with func_8010BCBC(rec, 0x200) and func_8002C8CC(rec, 0x28,
+ * 0x200, 0). */
 void func_8010C0E4(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     s16 id;
@@ -1042,6 +1048,11 @@ extern u8 D_80114119[15];
 extern u8 D_8011411A[14];
 extern u8 D_8011411B[13];
 #define FADE ((St05Fade *)arg0)
+/* While f0B is nonzero it decrements f0B and rebuilds the matrix at +0x18 (m1, m3 = 0; m0, m2,
+ * m4 = 0x1000; low halfword of m2 = (f0B << 12) / 24), calls RotMatrixY(f0C << 10, matrix), then
+ * adds the column bytes D_80114118, D_80114119, D_8011411A and D_8011411B (stride 4) to bytes 1,
+ * 3, 5, 7 of each of the four 12-byte entries that f44 points to, and returns. When f0B is 0 it
+ * does f08++. */
 void func_8010CED8(StgRec *arg0) {
     /* unused frame slot shared with the sibling functions func_8010D06C (in this unit): the same 48 B frame, registers saved at sp+40/44, unused local area sp+16..39 */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
