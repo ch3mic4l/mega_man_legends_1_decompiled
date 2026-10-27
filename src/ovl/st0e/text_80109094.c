@@ -1170,7 +1170,26 @@ void func_8010B7A0(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
+extern u32 D_8011068C[];
+
+void func_8010B810(StgFx *arg0) {
+    SVECTOR rot;
+    VECTOR scale;
+    MATRIX *m;
+
+    m = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout: the matrix over f18..f34 */
+    PS1_FN(StgFnU8, D_8011068C[arg0->f08])((u8 *)arg0);
+    rot.vx = 0;
+    rot.vy = 0x400;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, m);
+    scale.vx = 0x1000;
+    scale.vy = arg0->f2C;
+    scale.vz = 0x1000;
+    ScaleMatrix(m, &scale);
+}
+
+u8 *Model_table_entry(u32, u32);
 
 /* Stg_obj_init_child: first-mode handler of a stage record (obj), reached through the overlay's handler table. Sets the words +0x18, +0x20 and +0x28 to 0x1000 and
  * +0x1C, +0x24, +0x30 and +0x34 to 0, and sets the word +0x2C to 0 and, later in the function, to 0x1000 through a saved pointer (the original
@@ -1179,9 +1198,8 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010B810);
  * and, if there is one, initialises it: f00 = 1, type f02 = 0x16, the bytes f03, f0C..f0F, the mode and sub-mode and the state set to 0 and the position f38 set to a point the stage chooses
  * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void Stg_obj_init_child(StgRec *obj) {
+void Stg_obj_init_child(u8 *obj_raw) {
+    StgRec *obj = (StgRec *)obj_raw;
     u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
     StgRec *child;
 
@@ -1229,9 +1247,6 @@ void Stg_obj_init_child(StgRec *obj) {
     }
     func_8010B9D0(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_obj_init_child);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1421,13 +1436,52 @@ void func_8010BF78(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_801106C4[arg0->f08])(arg0);
 }
-
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010BFB4);
+extern s32 D_80110698;
+extern StgPos D_80110CF4[4][16];
 
 void Model_table_entry_set(u32 model, s32 idx, u8 *colour);
+extern u16 D_80110F42[][25];
+
+void func_8010BFB4(StgRec *arg0) {
+    StgPos col; /* matching form: the original copies the table row to the stack and hands that copy over (8 bytes, lwl/lwr) */
+    u32 i;
+    u16 *vtx;
+    u8 *model;
+
+    arg0->f30 = 0x400;
+    arg0->f34 = 0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout */
+    arg0->f40 = 0x02808080;
+    if (func_8001DA58(0x62D) != 0) {
+        for (i = 0; i < 0x10; i++) {
+            col = D_80110CF4[arg0->f03][i];
+            Model_table_entry_set(*(u32 *)&arg0->pos, i | 0x10000, (u8 *)&col);
+        }
+    }
+    if (arg0->f03 == 3) {
+        func_8001DA8C(0x62D);
+    }
+    for (i = 0; i < 0x10; i++) {
+        D_80110CF4[arg0->f03][i] = *(StgPos *)Model_table_entry(*(u32 *)&arg0->pos, i | 0x10000);
+    }
+    model = PS1_P(u8, *(u32 *)&arg0->pos);
+    model = PS1_P(u8, *(u32 *)(model + 0x70) /* PS1-layout */);
+    vtx = PS1_P(u16, *(u32 *)(model + 0x24) /* PS1-layout */);
+    for (i = 0; i < 0x19; i++) {
+        D_80110F42[arg0->f03][i] = vtx[1];
+        vtx += 4;
+    }
+    arg0->state = (arg0->f03 - 1) * 0x10;
+    *(s32 *)((u8 *)arg0 + 0x44) /* PS1-layout */ = func_80048C60((s16 *)&arg0->f38);
+    *(s32 *)((u8 *)arg0 + 0xC) /* PS1-layout */ = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[*(s32 *)((u8 *)arg0 + 0x44) /* PS1-layout */].node;
+    arg0->f2C = func_8003AC24(D_80110698);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->f0B = 0;
+}
 extern u8 D_80110D74[3][16][8];
 extern StgPos D_80110EF4[16];
-extern u16 D_80110F42[][25];
 
 void func_8010C1C0(StgRec *arg0) {
     SVECTOR sp10;
@@ -2228,8 +2282,40 @@ void func_8010E880(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_800319F4(arg0);
 }
+extern u32 D_80110C78[];
+extern u32 D_80110CA8[];
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E8A0);
+typedef s32 St0eCondFn(StgRec *);
+
+void func_8010E8A0(StgRec *arg0) {
+    s8 i; /* narrow loop index: s32 changes 39 lines and shrinks 372 -> 356 B (formlint) */
+    s32 k;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    i = 0; /* matching form: the original clears the index before the entry test; without it the function is 368 B, not 372 */
+    if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
+        arg0->f08 = 2;
+        return;
+    }
+    arg0->f0C = -1;
+    arg0->pos.x = (s32)((u32)(u16)pl->pos.x << 0x10) >> 0x19;
+    arg0->pos.z = (s32)((u32)(u16)pl->pos.z << 0x10) >> 0x19;
+    for (i = 0; i < 6; i++) {
+        if (func_8010ECB0(arg0, &D_80110C90[i * 4]) != 0) {
+            arg0->f0C = i;
+            break;
+        }
+    }
+    k = arg0->f0C;
+    if (k != -1 && !((D_800C1C84 >> k) & 1) && PS1_FN(St0eCondFn, D_80110C78[k])(arg0) != 0 && func_8001DA58(D_80110CA8[arg0->f0C]) == 0) {
+        if ((3 >> arg0->f0C) & 1) {
+            arg0->f09 = 1;
+        } else {
+            arg0->f09 = 2;
+        }
+        arg0->state = 0;
+    }
+}
 
 void func_8010EA14(StgRec *arg0) {
     u8 temp_s1;
@@ -2303,7 +2389,21 @@ void func_8010EB78(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010ECB0);
+s32 func_8010ECB0(void *arg0, void *arg1) {
+    /* PS1-layout: arg1 is a 4-byte entry of the box table D_80110C90 (x, z, width, height) */
+    StgRec *r = (StgRec *)arg0;
+    u8 *box = (u8 *)arg1;
+    u16 dx = (s8)r->pos.x - (s8)box[0]; /* u16 locals: a wider local changes 13 lines and shrinks the function from 100 to 84 B (the (s8) of a load folds into lb) */
+    u16 dz; /* u16 as dx: u32/s32 changes 10 lines, 100 -> 80 B */
+
+    if (dx < box[2]) { /* PS1-layout */
+        dz = (s8)r->pos.z - (s8)box[1]; /* PS1-layout */
+        if (dz < box[3]) { /* PS1-layout */
+            return 1;
+        }
+    }
+    return 0;
+}
 
 s32 func_8010ED14(void) {
     if (func_8001DA58(0x604U) != 0) {

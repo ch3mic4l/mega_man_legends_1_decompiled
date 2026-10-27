@@ -693,7 +693,32 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
     RotMatrixZ(arg1[3], temp_s0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
+u32 *func_8002D464(void);
+
+void func_801254E8(StgRec *arg0, StgRec *arg1) {
+    u32 *packet;
+    u32 d = (arg1->f10 - 5) & 0xFF; /* mask kept: dropping it changes 4 lines and shrinks the function from 228 to 224 B (the original narrows to a byte) */
+    StgPos *pos = &arg0->f38;
+
+    packet = func_8002D464();
+    /* the code word is stored in each arm: a shared temporary stored once after the if chain schedules differently */
+    if (d < 0x10U) {
+        packet[1] = (d * 8) | 0x2E000000;
+    } else if (d >= 0x21U) {
+        packet[1] = ((0x30 - d) * 8) | 0x2E000000;
+    } else {
+        packet[1] = 0x2E000080;
+    }
+    /* store order fixed by the match (the original writes the words in this order) */
+    packet[2] = ((pos->x - 0x18) & 0xFFFF) | ((pos->y + 0x24) << 0x10);
+    packet[4] = pos->z - 0x10;
+    packet[7] = 0x7FA0;
+    packet[9] = 0x7FBF;
+    packet[3] = 0x3D4860A0;
+    packet[5] = 0x2E60BF;
+    packet[6] = 8;
+    packet[8] = 8;
+}
 
 void func_801255CC(StgRec *arg0) {
     StgFx *temp_v0;
@@ -708,7 +733,78 @@ void func_801255CC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125628);
+void func_80125628(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    VECTOR sp10;
+    SVECTOR sp20;
+    SVECTOR sp28;
+    StgRec *anchor;
+    s32 sub;
+
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 6;
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3 /* PS1-layout */);
+        arg0->f40 = 0x808080;
+        arg0->f08++;
+        /* fallthrough */
+    case 1:
+        sub = arg0->f09;
+        if (sub == 0) {
+            anchor = (StgRec *)func_80036294(*(u8 *)&arg0->f0C); /* unsigned load (lbu) of the s8 field */
+            *(MATRIX *)((u8 *)arg0 + 0x18) = *(MATRIX *)((u8 *)anchor + 0x1E8); /* PS1-layout */
+            sp20.vx = 0;
+            sp20.vy = ((StgMove *)arg0)->ang.y + 0x5DC;
+            sp20.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)anchor + 0x1E8) /* PS1-layout */, &sp20, &sp28);
+            arg0->f38.x = sp28.vx + anchor->f180[0].vx;
+            arg0->f38.y = sp28.vy + anchor->f180[0].vy;
+            arg0->f38.z = sp28.vz + anchor->f180[0].vz;
+        } else if (sub == 1) { /* arms 1 and 2 are identical, kept apart: 'sub == 1 || sub == 2' folds into one range test (addiu -1, sltiu) instead of the original's beq/bne pair */
+            sp20.vx = 0;
+            sp20.vy = 0;
+            sp20.vz = 0x200;
+            RotMatrixYXZ(&sp20, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+            sp10.vx = 0x200;
+            sp10.vy = 0x200;
+            sp10.vz = 0x200;
+            ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
+            sp20.vx = 0;
+            sp20.vy = ((StgMove *)arg0)->ang.y;
+            sp20.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp20, &sp28);
+            arg0->f38.x = sp28.vx;
+            arg0->f38.y = sp28.vy;
+            arg0->f38.z = sp28.vz;
+        } else if (sub == 2) {
+            sp20.vx = 0;
+            sp20.vy = 0;
+            sp20.vz = 0x200;
+            RotMatrixYXZ(&sp20, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+            sp10.vx = 0x200;
+            sp10.vy = 0x200;
+            sp10.vz = 0x200;
+            ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
+            sp20.vx = 0;
+            sp20.vy = ((StgMove *)arg0)->ang.y;
+            sp20.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp20, &sp28);
+            arg0->f38.x = sp28.vx;
+            arg0->f38.y = sp28.vy;
+            arg0->f38.z = sp28.vz;
+        } else if (sub == 3) {
+            sp20.vx = 0;
+            sp20.vy = 0;
+            sp20.vz = 0;
+            RotMatrixYXZ(&sp20, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+            sp10.vx = 0x800;
+            sp10.vy = 0x800;
+            sp10.vz = 0x800;
+            ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
+        }
+        break;
+    }
+}
 
 void func_80125E80(void);
 extern u32 D_801335A8[];
@@ -1669,7 +1765,41 @@ void func_8012788C(StgFx *h) {
     arg0->f0D = 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801278C0);
+void func_801278C0(StgFx *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s8 i; /* narrow counter: the original sign-extends it each pass; an s32 changes 8 lines and shrinks the function from 296 to 284 bytes */
+    StgFx *fx;
+
+    if (func_8001DA58(0x57) != 0 || func_8001DA58(0x58) != 0 || func_8001DA58(0x6C) != 0) {
+        arg0->f08 = 2;
+        return;
+    }
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: a word over f44 and f46 */
+    arg0->f02 = 0x16;
+    arg0->f03 = 0;
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3); /* PS1-layout: the address of f03 passed as a byte pointer */
+    arg0->f02 = 0x37;
+    arg0->f03 = 2;
+    arg0->f40 = 0x2808080;
+    func_801280DC(arg0);
+    i = 0;
+    do {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x18;
+            fx->f3 = 1;
+            fx->f0C = arg0->f01;
+        }
+        i++;
+    } while (i < 0xC);
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+}
 
 void func_801279E8(StgFx *h) {
     StgRec *arg0 = (StgRec *)h;

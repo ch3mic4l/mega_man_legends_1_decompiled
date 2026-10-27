@@ -406,7 +406,27 @@ void func_801D8B68(void) {
     D_801DC22C = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * temp_a0)) >> 4;
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
+extern u8 D_801DC1B4[], D_801DC1B6[], D_801DC1B8[], D_801DC1BA[], D_801DC1BC[], D_801DC1BE[];
+
+/* Starts a 16-frame camera move to row arg0 of the table of six halfwords at D_801DC1B4: the live words D_801DC214.. are copied to D_801DC230.. and D_801DC224.. to D_801DC240.., the row sets
+ * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three D_801DC224.. reads all go through the state block D_801DC208
+ * (the same object): with D_801DC224.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
+void func_801D8CC8(s32 arg0) {
+    Support_quad *src = (Support_quad *)(D_801DC208 + 0xC); /* PS1-layout: the four words from D_801DC214 */
+    Support_quad *dst = (Support_quad *)(D_801DC208 + 0x28); /* PS1-layout: D_801DC230 */
+
+    *dst = *src;
+    D_801DC240 = *(s32 *)(D_801DC208 + 0x1C); /* PS1-layout: D_801DC224 */
+    D_801DC244 = *(s32 *)(D_801DC208 + 0x20); /* PS1-layout: D_801DC228 */
+    D_801DC248 = *(s32 *)(D_801DC208 + 0x24); /* PS1-layout: D_801DC22C */
+    D_801DC24C = *(s16 *)(D_801DC1B4 + arg0 * 0xC);
+    D_801DC250 = *(s16 *)(D_801DC1B6 + arg0 * 0xC);
+    D_801DC254 = *(s16 *)(D_801DC1B8 + arg0 * 0xC);
+    D_801DC25C = *(s16 *)(D_801DC1BA + arg0 * 0xC);
+    D_801DC260 = *(s16 *)(D_801DC1BC + arg0 * 0xC);
+    D_801DC264 = *(s16 *)(D_801DC1BE + arg0 * 0xC);
+    D_801DC212[0] = 0x10;
+}
 
 extern u8 D_801DC20A;
 extern u8 D_801DC20B; /* the second sub-step byte of the Roll menu's choices (state block + 3): Change Weapon's and Item Development's */
@@ -1852,7 +1872,47 @@ void Support_roll_car_menu(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
+void func_80016D64(void);
+void func_80019C20(void);
+void func_8001B33C(void);
+void func_8001D854(u8 value);
+extern s32 D_80098958;
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+
+extern u16 Game_stage;
+
+/* Step of the SUPPORT screen's second sub-step byte D_801DC20B (assumed: it starts a stage change): sub-step 0 calls func_80017C30(0x17) and func_8001D854(0x10) and counts the byte up; sub-step 1 runs
+ * the stage start-up calls, sets bit 11 of D_80098958, copies the stage byte and the entry byte D_800C1B61 to D_800C356E / D_800C356F, calls func_80019C20 (no argument: the asm leaves the entry
+ * byte in a0 only because it was just loaded), func_8001F23C, func_8001F3C8, func_801DBC5C (given the table D_801DC138's signed byte at the stage) and sets D_801DC210 to -1. Matching form: the sub-step
+ * byte is reached through a pointer and the stage byte through a second pointer declared in the sub-step 1 arm (each its own register in the original). */
+void func_801DB800(void) {
+    u8 *sub_step = &D_801DC20B;
+
+    switch (*sub_step) {
+    case 0:
+        func_80017C30(0x17U);
+        func_8001D854(0x10);
+        *sub_step += 1;
+        return;
+    case 1: {
+        u8 *stage = (u8 *)&Game_stage; /* PS1-layout: the stage byte of Game_stage */
+
+        func_80016D64();
+        func_8001B33C();
+        func_8001B314();
+        D_80098958 |= 0x800;
+        D_800C356E = *stage;
+        D_800C356F = D_800C1B61[0];
+        func_80019C20();
+        Stage_main_step();
+        func_8001F3C8();
+        func_801DBC5C(D_801DC138[*(s8 *)stage]);
+        D_801DC210 = -1;
+        return;
+    }
+    }
+}
 
 extern s16 D_801EE014;
 extern s16 D_801EE018;
@@ -1951,8 +2011,6 @@ void func_801DBBE0(void) {
         return;
     }
 }
-
-extern u16 Game_stage;
 extern u8 D_801DC0E8[];
 extern u8 D_801DC0EA[];
 extern u8 D_801DC0EC[];

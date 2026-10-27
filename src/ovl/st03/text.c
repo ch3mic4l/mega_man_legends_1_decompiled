@@ -1369,7 +1369,268 @@ void func_8010263C(StgRec *ctl) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80102DBC);
+s32 func_8001A050(s32, StgPos *);
+extern u8 D_8011642C[], D_8011644C[], D_801164E4[];
+extern u32 D_8011CA80;
+extern s16 D_8011CA84;
+extern u32 D_8011CB38[];
+
+void func_80102DBC(StgRec *ctl) {
+    TitleCtl *c = (TitleCtl *)ctl;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 look[4]; /* Camera_move_start copies four words */
+    SVECTOR from;
+    u8 *src; /* the first actor D_8011CB30 (states 0 and 15); a separate local from actor, a shared one takes other registers (25 lines differ) */
+    u8 *actor;
+    s16 *ent;
+    s32 turn;
+
+    switch (c->f06) {
+    case 0:
+        src = PS1_P(u8, D_8011CB30[0]);
+        from = *(SVECTOR *)(src + 0x14); /* PS1-layout */
+        look[0] = *(s16 *)(src + 0x14); /* PS1-layout */
+        look[1] = *(s16 *)(src + 0x16) - 0x80; /* PS1-layout */
+        look[2] = *(s16 *)(src + 0x18); /* PS1-layout */
+        PS1_RESIDUE(look[3]); /* the fourth word is stack residue on the PS1; Camera_move_start copies it, so it is zero on the host */
+        Camera_move_start(look, 0x140, func_80031198(&from, (SVECTOR *)&pl->pos), D_800A396C - 0x30);
+        pl->fBD |= 0x40;
+        pl->f00 &= 0xFD;
+        c->f06++;
+        break;
+    case 1:
+        if (func_8003A13C() != 0) {
+            break;
+        }
+        c->f06++;
+        func_80053A08(0, 0x5F);
+        break;
+    case 2:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if (func_80042238((u8 *)pl) == 0) {
+            break;
+        }
+        func_80039E50();
+        func_8001F1DC();
+        func_8001E6C0(0, 0, 0);
+        D_800BC7F0 = PS1_A(D_8011644C);
+        c->cb = PS1_A(D_8011642C);
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedFix.x = 0x18BD0000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0x50290000;
+        pl->f00 |= 2;
+        pl->fBD |= 0x10;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.y = 0xDE8;
+        pl->savedRot.x = 0;
+        pl->savedRot.z = 0;
+        pl->f448 = 0x30;
+        func_80103BA0();
+        func_80103AB0(0xD);
+        c->f06++;
+        break;
+    case 3:
+        actor = PS1_P(u8, D_8011CB34[0]);
+        actor[9] = 2; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        func_8001A008(0x150, 0, 0);
+        c->f0C = 0x5A;
+        c->f06++;
+        /* fall through */
+    case 4:
+        if (--c->f0C >= 0) {
+            break;
+        }
+        func_8001A008(0x150, 0, 0);
+        c->f0C = 0x28;
+        c->f06++;
+        break;
+    case 5:
+        if (--c->f0C >= 0) {
+            break;
+        }
+        actor = PS1_P(u8, D_8011CB38[0]);
+        actor[9] = 2; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        func_8001DA8C(0x609);
+        c->f0C = 0x14;
+        c->f06++;
+        break;
+    case 6:
+        if (--c->f0C >= 0) {
+            break;
+        }
+        func_80053A08(0, 0x35);
+        c->f06++;
+        break;
+    case 7:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        pl->savedFix.x = 0x18220000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->savedFix.z = 0x4F7C0000;
+        pl->f00 &= 0xFD;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.y = 0x9B2;
+        func_8001F158();
+        func_8001A008(0x150, 0, 0);
+        func_8001A008(0x150, 0, 0);
+        func_80103BA0();
+        func_80103AB0(0xE);
+        c->f06++;
+        break;
+    case 8:
+        actor = PS1_P(u8, D_8011CB34[0]);
+        actor[9] = 2; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(u8, D_8011CB38[0]);
+        actor[9] = 2; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        actor = PS1_P(u8, D_8011CB3C[0]);
+        actor[9] = 2; /* PS1-layout */
+        *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
+        c->f0C = 0x14;
+        c->f06++;
+        break;
+    case 9:
+        if (--c->f0C >= 0) {
+            break;
+        }
+        func_8001DA8C(0x609);
+        c->f0C = 0x168;
+        c->f06++;
+        D_8011CA80 = PS1_A(D_801164E4);
+        break;
+    case 10:
+        if (c->f0C != 0) {
+            c->f0C--;
+            if (c->f0C != 0) {
+                ent = PS1_P(s16, D_8011CA80);
+                if (c->f0C == ent[0]) { /* PS1-layout: {s16 frame; s16 id} */
+                    func_8001A050(ent[1], &pl->pos);
+                    D_8011CA80 += 4;
+                }
+            }
+        }
+        if (c->f0C == 0x96) {
+            func_80053A08(0, 0x36);
+            func_8001DA8C(0x609);
+            func_8001A008(0x15, 0, 0);
+        }
+        if (c->f0C < 0x5B && !(D_80098A58 & 0x08000000)) {
+            c->f06++;
+            func_8001DA8C(0x609);
+        }
+        break;
+    case 11:
+        if (func_8001DA58(0x607) == 0) {
+            break;
+        }
+        func_8001DCD0(0x607);
+        func_80053A08(0, 0x37);
+        c->f06++;
+        break;
+    case 12:
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        func_8001F158();
+        func_80103BA0();
+        func_80103AB0(0xF);
+        c->f0C = 0x1E;
+        c->f06++;
+        pl->f00 |= 2;
+        break;
+    case 13:
+        if (--c->f0C >= 0) {
+            break;
+        }
+        func_8001DA8C(0x609);
+        c->f0C = 0x14;
+        c->f06++;
+        break;
+    case 14:
+        if (--c->f0C >= 0) {
+            break;
+        }
+        pl->f448 = 1;
+        c->f0C = 0xC;
+        c->f06++;
+        break;
+    case 15:
+        src = PS1_P(u8, D_8011CB30[0]);
+        turn = func_80031BEC((SVECTOR *)&pl->savedPos, (SVECTOR *)(src + 0x14), pl->savedRot.y, 0x50); /* PS1-layout */
+        D_8011CA84 = turn;
+        pl->savedRot.y = ((u16)pl->savedRot.y + turn) & 0xFFF;
+        func_8002FF34(pl, 0x200, 0, 0);
+        if (--c->f0C >= 0) {
+            break;
+        }
+        func_80053A08(0, 0x39);
+        pl->f448 = 0x32;
+        pl->savedRot.y = 0x800;
+        c->f06++;
+        break;
+    case 16:
+        if (func_8001DA58(0x607) == 0) {
+            break;
+        }
+        func_8001DCD0(0x607);
+        func_80042314((u8 *)pl);
+        c->f00 = 0;
+        D_800A395C = 1;
+        func_80039820();
+        func_80103BA0();
+        func_8001DA8C(6);
+        func_8001DA8C(0xB);
+        func_80103AB0(0x10);
+        break;
+    case 17:
+        if (func_8001DA58(0x607) == 0) {
+            break;
+        }
+        func_8001DCD0(0x607);
+        func_80039E50();
+        func_80042314((u8 *)pl);
+        c->f00 = 0;
+        func_80103BA0();
+        func_8001DA8C(6);
+        func_8001DA8C(0xB);
+        func_80103AB0(0x10);
+        break;
+    }
+    if ((u32)(c->f06 - 3) < 0xD && PS1_P(u8, c->cb)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 64 lines (1980 -> 1968 B) */
+        PS1_FN(StgHdlFn, PS1_P(u32, c->cb)[1])((StgHdlRec *)c);
+    }
+    if (c->f06 < 0x10 && func_8001DE84() != 0) {
+        func_8001DA8C(0x607);
+        func_80053A30();
+        func_80063BA8();
+        Cd_enqueue_2(0, 1, 0);
+        func_8001B314();
+        func_8001A008(0x108, 0, 0);
+        if (c->f06 < 2) {
+            c->f06 = 0x11;
+        } else {
+            c->f06 = 0x10;
+        }
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedFix.x = 0x18820000;
+        pl->savedFix.y = 0xFFFF0000;
+        pl->fBD |= 0x10;
+        pl->savedFix.z = 0x510A0000;
+        func_80030150(&pl->savedFix.x, &pl->savedPos.x);
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0x800;
+        pl->savedRot.z = 0;
+    }
+}
 
 extern u8 D_801162EC[], D_8011630C[], D_8011639C[];
 

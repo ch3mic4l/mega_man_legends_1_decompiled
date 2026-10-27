@@ -207,7 +207,31 @@ void func_80100978(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100ACC);
+#include "psyq/libc.h"
+
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_8011AEE8[];
+
+typedef void St17Hdl(s32, s32);
+
+void func_80100ACC(ObjHdr *obj) {
+    StgRec *arg0 = (StgRec *)obj;
+    StgMove *m = (StgMove *)arg0;
+    u8 *sub = (u8 *)arg0 + 0x328; /* PS1-layout: the group at +0x328 handed to the handler; as a local it keeps the store of f32E before the table load */
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    arg0->f32E = rand();
+    PS1_FN(St17Hdl, D_8011AEE8[arg0->f08])((s32)PS1_A(arg0), (s32)PS1_A(sub));
+    if (*(u8 *)&arg0->fAC != arg0->fAD /* fAC is an s8 field, read here with lbu */) {
+        func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC, arg0->f0C);
+    } else {
+        func_80032488(arg0);
+    }
+    func_80051B68((u8 *)arg0, 1, -1, 0);
+    arg0->fAD = arg0->fAC;
+}
 
 void func_8002F9EC(u8 *rec, u8 *key);
 u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2);
@@ -292,4 +316,19 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100E5C);
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+
+void func_80100E5C(s32 arg0, s32 arg1) {
+    s8 i; /* narrow loop index: widening it to s32 changes 32 lines and shrinks the function from 180 to 176 bytes */
+    s32 off;
+    s32 g; /* a local for the constant: written inline, cc1 reloads 0x02000000 inside the loop (172 bytes, 12 lines differ) */
+
+    i = 0;
+    do {
+        off = (s32)((u32)(s32)i << 0x18) >> 0x15;
+        g = 0x02000000;
+        func_800341BC(PS1_P(u8, arg1) + (off + 0x24), 0x140, 0, 0, PS1_P(StgRec, arg0)->f01, PS1_P(u8, arg1) + (off + 0x3C), g, 0, 0x80);
+        i = i + 1;
+        *(u32 *)(PS1_P(u8, arg1) + off + 0x3C) = 0; /* PS1-layout */
+    } while (i < 3);
+}

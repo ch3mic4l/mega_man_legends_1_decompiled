@@ -3853,7 +3853,33 @@ StgFx *func_801185BC(u32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
     return NULL;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118648);
+void func_80118648(s16 *arg0, s16 arg1, s16 arg2, s32 arg3, u8 arg4) {
+    StgFx *e;
+
+    e = (StgFx *)func_80031618();
+    if (e != NULL) {
+        e->kind = 1; /* init order kept for the register allocation (1, 9, 0x1E) */
+        e->f2 = 9;
+        e->f0C = 9;
+        e->f3 = arg4;
+        e->f0D = 1;
+        e->f0E = 0x1E;
+        e->f14 = 0x3D48002E;
+        e->f22 = ((rand() & 3) << 5) + 0x20;
+        e->f23 = 0;
+        e->f18 = 0x2E202020;
+        e->f24 = 6;
+        arg0[0] = (u16)arg0[0] + (rand() & 3);
+        arg0[1] = (u16)arg0[1] + (rand() & 3);
+        arg0[2] = (u16)arg0[2] + (rand() & 3);
+        e->f28 = (u32)(s32)arg0[0] << 0x10;
+        e->f2C = (u32)(s32)arg0[1] << 0x10;
+        e->f30 = (u32)(s32)arg0[2] << 0x10; /* stored before the f38 fields: the original's store order */
+        e->f38.x = arg1;
+        e->f38.y = arg2;
+        *(s32 *)&e->f38.z = arg3;
+    }
+}
 
 /* Spawns an effect record of kind 1 / type 9 (func_80031618; does nothing when the pool is full): its position f28/f2C/f30 is the position src
  * as 16.16 fixed point, f0C = 9, f0D = f0E = 0, and the two angle halfwords f38.x and f38.y (read by the stepper func_80118814) are ang_x and ang_y.
@@ -3935,7 +3961,42 @@ void func_80118814(StgRec *obj) {
     *(s16 *)((u8 *)obj + 0x20) = z; /* PS1-layout */
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80118960);
+void func_80118960(StgRec *arg0) {
+    StgFx *e = (StgFx *)arg0;
+    s16 pos[3];
+    s32 mode;
+    s32 fx, fy, fz; /* word temporaries: copying the halfwords straight narrows the loads from lh to lhu (3 lines differ) */
+
+    if (e->f08 == 0) {
+        e->f34 = 0x10000;
+        e->f08++;
+    }
+    fx = *(s16 *)((u8 *)e + 0x2A); /* PS1-layout */
+    pos[0] = fx;
+    fy = *(s16 *)((u8 *)e + 0x2E); /* PS1-layout */
+    pos[1] = fy;
+    fz = *(s16 *)((u8 *)e + 0x32); /* PS1-layout */
+    pos[2] = fz;
+    mode = e->f09;
+    switch (mode) {
+    case 0:
+        e->f0E++;
+        if ((s8)e->f0E == 0xF) {
+            e->f09++;
+        }
+        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), 0);
+        break;
+    case 1:
+        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), mode);
+        func_80118648(pos, e->f38.x, e->f38.y, (s32)PS1_A(e), mode);
+        e->f0E++;
+        e->f34 += 0x10000;
+        if ((s8)e->f0E == 0x1E) {
+            func_80031988((u8 *)e);
+        }
+        break;
+    }
+}
 
 /* An object-loop handler (D_8011A604[9], slot 0x64): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_80118AA0(ObjHdr *h) {

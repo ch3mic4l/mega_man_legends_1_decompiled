@@ -33,11 +33,87 @@ void func_80100748(StgRec *arg0);
 void func_80100C94(StgHdlRec *h);
 extern u32 D_80115244[];
 void func_80100CC4(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80100D00", func_80100D00);
+void Cd_enqueue_4_id(u32 id);
+void func_8001D854(u8);
+s32 func_8001D878(void);
+void func_8001E6C0(s32, s32, s32);
+u8 *func_8001EAE8(u8 *rec);
+void func_8001F1DC(void);
+s32 func_80042238(u8 *);
+extern u8 D_80098788;
+extern s16 D_80098A72[];
+extern u32 D_800BC7F0;
+extern u8 D_80115250[];
+extern u8 D_80115264[];
+extern u8 D_801152B4[];
+extern u8 D_801153E4[];
+extern u8 D_801153F4[];
 
 s32 func_8001DE84(void);
 void func_8001EC0C(void);
 void func_8001F070(void);
+void func_8002EE90(s32 a, s32 b);
+
+void func_80100D00(StgRec *arg0) {
+    u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
+
+    switch (arg0->f05) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            arg0->state = 0x80;
+            func_8001D854(0x10);
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 1:
+        if (D_80098788 == 0) {
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            func_8002EE90(0x10, 0x80);
+            func_8002EE90(0x56, 5);
+            func_8002EE90(0x28, 0x80);
+            func_8001E6C0(0, 0, 0);
+            *(s32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+            D_800BC7F0 = PS1_A(D_80115264);
+            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_801153E4); /* PS1-layout */
+            func_8001EAE8(D_80115250);
+            func_8001EC0C();
+            func_8001F070();
+            arg0->f05 = arg0->f05 + 1;
+        }
+        break;
+    case 2:
+        if (D_80098A72[0] == 0) {
+            Cd_enqueue_4_id(0x2000001B);
+            arg0->f05 = arg0->f05 + 1;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    case 3:
+        if (func_8001D878() != 0) {
+            arg0->f05 = arg0->f05 + 1;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    case 4:
+        if (D_80098A72[0] == 0) {
+            func_8001F1DC();
+            D_800BC7F0 = PS1_A(D_801152B4);
+            step = arg0->f04 + 1;
+            *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_801153F4); /* PS1-layout */
+            arg0->f05 = 0;
+            arg0->state = arg0->state & 1;
+            arg0->f04 = step;
+        }
+        func_8001EC0C();
+        func_8001F070();
+        break;
+    }
+    if (func_8001DE84() != 0) {
+        arg0->state = arg0->state | 1;
+    }
+}
 
 /* A phase of a title-style controller (f04 the phase, f05 the step, fA4 the callback record): with f08 0xFF it moves to the
  * next phase; otherwise it calls the callback (second word of the fA4 record) and moves on when func_8001DE84 reports an input
@@ -59,7 +135,6 @@ void func_80100EF0(StgRec *ctl) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void func_8001A008(u16, s32, s32);
-void func_8002EE90(s32 a, s32 b);
 void func_8003187C(u8 *);
 void func_8003697C(void);
 void func_80039820(void);

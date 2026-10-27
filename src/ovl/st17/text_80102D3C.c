@@ -225,7 +225,85 @@ anim_done:
     sub[0xA] = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
+void func_80036478(u8 *, u8, u32);
+extern u32 D_80098844[];
+extern u8 D_8011B054[];
+
+/* The sub-record at 0x308 of the stage record (PS1-layout), as func_801033E4 clears it. */
+typedef struct {
+    u8 pad00[0x4];
+    s16 f04;
+    u8 pad06[0x2];
+    s16 f08;
+    s16 f0A;
+    s16 f0C;
+    s16 f0E;
+    s16 f10;
+    s16 f12;
+    s16 f14;
+    s16 f16;
+    s16 f18;
+    s16 f1A;
+    s16 f1C;
+    s16 f1E;
+    s16 f20;
+    s16 f22;
+    s16 f24;
+    u8 pad26[0x2];
+    s32 f28;
+    s32 f2C;
+    u8 f30[0x4];
+} Stg17Sub308;
+PS1_LAYOUT(Stg17Sub308, 0x34);
+
+void func_801033E4(StgRec *arg0, s32 *arg1) {
+    Stg17Sub308 *s = (Stg17Sub308 *)arg1; /* PS1-layout */
+    u32 tbl;
+    s32 k;
+    s32 v;
+
+    s->f04 = 0;
+    s->f0E = 0;
+    s->f10 = 0;
+    s->f0A = 0;
+    s->f0C = -1;
+    s->f08 = PS1_P(u8, PS1_P(u32, D_80098844[0])[arg0->f02])[0xA];
+    s->f18 = 0;
+    s->f16 = 0;
+    s->f14 = 0;
+    s->f12 = 0;
+    s->f1A = 0;
+    s->f1C = 0;
+    s->f1E = 0;
+    s->f24 = 0;
+    s->f22 = 0;
+    s->f20 = 0;
+    s->f28 = 0;
+    s->f2C = 0;
+    func_80036478(s->f30, 0, 0);
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
+    arg0->fAD = 0xFF;
+    k = arg0->f02; /* read early into a local: with the index read inline, the lbu of f02 lands after the table load */
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word store over f64 and f66 */
+    arg0->fAC = 0;
+    /* the table word is read here, before the halfword stores below (a later read compiles after them) */
+    tbl = D_80098844[0];
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    v = PS1_P(u8, PS1_P(u32, tbl)[k])[0xC] << 4;
+    arg0->f78 = PS1_A(D_8011B054);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f6E = v;
+    arg0->fB0 = v;
+    arg0->fB2 = v;
+}
 
 void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];

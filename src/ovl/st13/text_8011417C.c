@@ -540,24 +540,102 @@ void func_80114B8C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80118C48[arg0->f08])(arg0);
 }
+u8 *func_80031498(void);
+/* one table of three (x, z) halfword pairs at D_80118C54, which the original reaches by two symbols: x through D_80118C54, z through D_80118C56 (= D_80118C54 + 2) */
+extern u16 D_80118C54[6];
+extern u16 D_80118C56[5];
+extern u32 D_80118D50[3];
+extern u32 D_80118D54;
+extern u32 D_80118D58;
+void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114BC8);
+void func_80114BC8(StgRec *arg0) {
+    u32 i;
+    s32 off;
+    s32 tx;
+    StgRec *o;
+
+    if (func_8001DA58(0x53U) != 0) {
+        arg0->f08 = 2;
+        return;
+    }
+    i = 0;
+    off = 0;
+    D_80118D50[0] = 0;
+    D_80118D54 = 0;
+    D_80118D58 = 0;
+    do {
+        o = (StgRec *)func_80031498();
+        if (o != NULL) {
+            ((ObjHdr *)o)->flag = 1;
+            ((ObjHdr *)o)->kind = 0x11;
+            o->f03 = i;
+            o->f0C = 0;
+            o->f0D = 0;
+            /* the table halfword is read into a local before the -1 store: the original loads it first (read in place, the load follows the store) */
+            tx = *(u16 *)((u8 *)D_80118C54 + off); /* PS1-layout */
+            o->pos.y = -1;
+            o->pos.x = tx;
+            o->pos.z = *(u16 *)((u8 *)D_80118C56 + off); /* PS1-layout */
+            o->f20 = (u32)o->pos.y << 16;
+            o->f54 = 0;
+            o->f56 = 0;
+            o->f58 = 0;
+            o->f1C = (u32)o->pos.x << 16;
+            o->f24 = (u32)o->pos.z << 16;
+            *(u32 *)((u8 *)D_80118D50 + off) = PS1_A(o); /* PS1-layout */
+        }
+        i++;
+        off += 4;
+    } while (i < 3);
+    func_8001E460(0xC, 1, 3);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+}
 
 extern u32 D_80118C60[];
 
 void func_80114CF0(StgRec *arg0) {
     PS1_FN(StgFn, D_80118C60[arg0->f09])(arg0);
 }
+void func_8005D4D4(void);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114D2C);
+extern u8 D_80098788;
+
+void func_80114D2C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 px, pz; /* u16: widening either local to u32/s32 leaves 1 line differing */
+
+    if (((u16)pl->pos.y > 0xFFD7U) && !(pl->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)pl) != 0)) {
+        func_8001A008(0x32, 0, 0);
+        func_8001DA8C(0x64BU);
+        func_8005D4D4();
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->fBD |= 0x10;
+        /* The stores are grouped savedPos then savedFix and pos.x/pos.z are cached in locals at their first read: this order
+         * is the one that schedules like the original (rereading pos.x, pos.z in each statement gives a different schedule). */
+        px = pl->pos.x;
+        pl->savedPos.x = px;
+        pl->savedPos.y = pl->pos.y;
+        pz = pl->pos.z;
+        pl->savedPos.z = pz;
+        pl->savedFix.x = (u32)px << 0x10;
+        pl->savedFix.y = (u32)(u16)pl->pos.y << 0x10;
+        pl->savedFix.z = (u32)pz << 0x10;
+        pl->f448 = 0;
+        pl->savedRot.x = pl->rot.x;
+        pl->savedRot.y = pl->rot.y;
+        pl->savedRot.z = pl->rot.z;
+        func_80053A08(0, 0x14);
+        arg0->f09++;
+    }
+}
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern s32 D_80118C74;
 extern s32 D_80118C78;
 extern s32 D_80118C7C;
-extern u32 D_80118D50[3];
-extern u32 D_80118D54;
-extern u32 D_80118D58;
 
 void func_80114E98(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
@@ -572,11 +650,8 @@ void func_80114E98(StgRec *arg0) {
         arg0->f09++;
     }
 }
-
-extern u8 D_80098788;
 void func_8001D854(u8 arg0);
 void func_8005D4E8(void);
-void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 void func_8005D7C0(void);
 
 void func_80114F98(StgRec *arg0) {

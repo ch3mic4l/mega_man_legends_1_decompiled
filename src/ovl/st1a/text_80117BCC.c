@@ -42,7 +42,33 @@ void func_80117BCC(StgRec *h, StgRec *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80117C8C);
+void func_80117C8C(StgRec *arg0, StgRec *arg1) {
+    switch (arg0->f09) {
+    case 0:
+        func_80117930(arg1, 1);
+        func_80117910(arg1, 1);
+        func_800322A8((u8 *)arg0, 0x12, 0);
+        arg0->f09++;
+        break;
+    case 1:
+    case 3:
+        func_80032488(arg0);
+        break;
+    case 2:
+        arg0->f56 = 0;
+        func_800322A8((u8 *)arg0, 0x13, 0);
+        arg0->f09++;
+        break;
+    }
+    switch (D_800C4C58) {
+    case 0x32:
+        func_80117930(arg1, 4);
+        break;
+    case 0x78:
+        func_80117930(arg1, 1);
+        break;
+    }
+}
 
 void func_80117D98(StgRec *arg0, StgRec *arg1) {
     switch (arg0->f09) {
@@ -1805,7 +1831,94 @@ void func_8011B4B4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
+typedef struct {
+    u16 f00;         /* 0x00 (0x440) */
+    u8 pad02[0x2];
+    s16 f04;         /* 0x04 */
+    u8 pad06[0x4A];
+    u16 f50;         /* 0x50 */
+    u8 pad52[0x6];
+    u32 f58;         /* 0x58, address of an effect object */
+    u32 f5C;         /* 0x5C, address of an effect object */
+    u32 f60;         /* 0x60, address of an effect object */
+    u32 f64;         /* 0x64, address of an effect object */
+    u32 f68;         /* 0x68, address of an effect object */
+    u32 f6C;         /* 0x6C, address of an effect object */
+} StgHalSub;
+
+/* The effect record func_80031518 returns, as func_8011BA74 fills it (PS1-layout: offsets in the comments). */
+typedef struct {
+    u8 kind;         /* 0x00 */
+    u8 pad1;
+    u8 f2;           /* 0x02 */
+    u8 f3;           /* 0x03 */
+    u8 pad4[0x6];
+    u8 fA;           /* 0x0A */
+    u8 fB;           /* 0x0B */
+    u8 pad0C[0x8];
+    StgPos pos;      /* 0x14 */
+    u8 pad1C[0x10];
+    s16 f2C;         /* 0x2C */
+    s16 f2E;         /* 0x2E */
+    s16 f30;         /* 0x30 */
+    s16 f32;         /* 0x32 */
+} StgHalFx;
+
+void func_8011BA74(StgRec *arg0) {
+    StgHalSub *s = (StgHalSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    StgHalFx *o;
+    s16 y; /* matching: the narrow local (the sll/sra 16 the original passes on; an s32 local changes 14 lines and shrinks the function from 524 to 516 bytes) */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = arg0->state + 1;
+        *(s16 *)((u8 *)arg0 + 0x490) = -0x60; /* PS1-layout */
+        arg0->fAC = 0;
+        *(s16 *)((u8 *)arg0 + 0x444) = 0; /* PS1-layout */
+        arg0->f440 |= 0x20;
+        *(s16 *)((u8 *)arg0 + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        *((u8 *)arg0 + 0x493) = 0; /* PS1-layout */
+        *((u8 *)arg0 + 0x492) = 0; /* PS1-layout */
+        o = (StgHalFx *)func_80031518();
+        if (o != 0) {
+            o->kind = 1;
+            o->f2 = 0x33;
+            o->f3 = 0xFD;
+            o->pos.x = 0xC8;
+            o->pos.y = 0xC8;
+            o->pos.z = 0xC8;
+            o->pos.w = 0x700;
+            o->f2E = 0x10;
+            o->f30 = 0x10;
+            o->f32 = 0x500;
+            o->f2C = 0;
+            o->fB = 0x3C;
+            o->fA = 0;
+        }
+        func_8001D854(0x10);
+        /* fallthrough */
+    case 1:
+        y = s->f50 + func_80048E6C((u8 *)arg0) - ((StgMove *)arg0)->pos.y;
+        arg0->f4E = y;
+        func_8002FEA4((u8 *)arg0, 0, (D_800BBCF8[s->f04] * 0x100 >> 16) + y, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        if (s->f04 == 0x3F) {
+            if (s->f00 & 0x80) {
+                PS1_P(u8, s->f68)[0xE] = 1;
+            }
+            if (s->f00 & 0x100) {
+                PS1_P(u8, s->f6C)[0xE] = 1;
+            }
+            s->f00 &= 0xFE7F;
+            func_8003187C((u8 *)arg0);
+            func_800318D8(PS1_P(u8, s->f58));
+            func_800318D8(PS1_P(u8, s->f5C));
+            func_800318D8(PS1_P(u8, s->f60));
+            func_800318D8(PS1_P(u8, s->f64));
+            func_8001DA8C(0x58);
+        }
+        s->f04 = (s->f04 + 1) & 0x3F;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1835,7 +1948,49 @@ s32 func_8011BC80(void) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BC80);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BD08);
+/* The effect slot func_80031518 hands out, as this function fills it (PS1-layout: offsets in the comments). */
+typedef struct {
+    u8 f00;         /* 0x00 */
+    u8 pad01;
+    u8 f02;         /* 0x02 */
+    u8 f03;         /* 0x03 */
+    u8 f04;         /* 0x04 */
+    u8 pad05[7];
+    u8 fC;          /* 0x0C */
+    u8 fD;          /* 0x0D */
+    u8 fE;          /* 0x0E */
+    u8 fF;          /* 0x0F */
+} StgEffSlot;
+/* The record seen up to its slot table (PS1-layout: StgRec has only pad bytes there): the table of 0x10C-byte entries at 0x4A0. */
+typedef struct {
+    u8 pad0[0x4A0];
+    u32 f4A0;       /* 0x4A0 */
+} StgRecSlots;
+/* The block from 0x440 (PS1-layout: offsets from 0x440 in the comments): the effect pointers of the entries, one word each, from 0x68 (0x4A8). */
+typedef struct {
+    u8 pad0[0x68];
+    u32 eff[14];    /* 0x68, up to the sub-record at 0x4E0 */
+} StgRecEffs;
+
+s32 func_8011BD08(StgRec *arg0, s32 arg1) {
+    StgRecEffs *slot = (StgRecEffs *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    u8 *eff;
+
+    eff = func_80031518();
+    slot->eff[arg1] = PS1_A(eff);
+    if (eff != NULL) {
+        *eff = 1;
+        PS1_P(StgEffSlot, slot->eff[arg1])->f02 = 0x30;
+        PS1_P(StgEffSlot, slot->eff[arg1])->f04 = 0;
+        PS1_P(StgEffSlot, slot->eff[arg1])->f03 = 0;
+        PS1_P(StgEffSlot, slot->eff[arg1])->fC = PS1_P(u8, ((StgRecSlots *)arg0)->f4A0)[arg1 * 0x10C + 1];
+        PS1_P(StgEffSlot, slot->eff[arg1])->fD = arg1;
+        PS1_P(StgEffSlot, slot->eff[arg1])->fE = 0;
+        PS1_P(StgEffSlot, slot->eff[arg1])->fF = 0;
+        return 1;
+    }
+    return 0;
+}
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
@@ -1934,6 +2089,74 @@ void func_8011C5C4(ObjHdr *h) {
     func_8002C8CC((u8 *)arg0, 0x100, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C620);
+void func_800177CC(void *, void *);
+typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
+void func_80033500(ActAnimColor *);
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C790);
+void func_8011C620(StgRec *arg0) {
+    StgSub440 *s = (StgSub440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+
+    arg0->f00 |= 0x42;
+    func_8002F9C4((u8 *)arg0, NULL);
+    func_80033500((ActAnimColor *)arg0);
+    func_800177CC(s, (u8 *)arg0 + 0x520 /* PS1-layout */);
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout; matching: the byte-based store (the plain arg0->f158 store is scheduled below the D_800C1B6B load: 11 differing lines, 364 vs 368 bytes) */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: word over f15C and f15E */
+    *(u32 *)((u8 *)arg0 + 0x51C) = 0; /* PS1-layout */
+    if (D_800C1B6B >= 2) {
+        *(u32 *)((u8 *)arg0 + 0x520) = 1; /* PS1-layout */
+    } else {
+        *(u32 *)((u8 *)arg0 + 0x520) = 0; /* PS1-layout */
+    }
+    ((StgMove *)arg0)->pos.y = -0x33;
+    ((StgMove *)arg0)->pos.x = 0;
+    ((StgMove *)arg0)->pos.z = 0x400;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix.y = 0xFFCD0000;
+    ((StgMove *)arg0)->fix.x = 0;
+    ((StgMove *)arg0)->fix.z = 0x04000000;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    arg0->f08 = 1;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
+    *(u32 *)((u8 *)arg0 + 0x44) = 0; /* PS1-layout: word over f44 and f46 */
+    *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: word over f48 and f4A */
+    arg0->f56 = 0;
+    arg0->f78 = 0;
+    arg0->f10 = 0;
+    arg0->f09 = 0;
+    s->f98 = 1;
+    s->f9A = 0;
+    s->f9B = 0;
+    if (s->f98 > 0) {
+        s->f98 = 0;
+        func_800322A8((u8 *)arg0, *(s8 *)&s->f9A, *(s8 *)&s->f9B);
+    } else if (s->f98 == 0) {
+        func_80032488(arg0);
+    }
+}
+
+void func_8011EAFC(u8 *, s16);
+void func_8011ED6C(u8 *);
+extern u32 D_80132EF0[];
+
+void func_8011C790(StgRec *arg0) {
+    u8 *r = (u8 *)arg0;
+    s32 pending;
+    u8 *tail;
+
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    func_8011ED6C(r);
+    PS1_FN(StgFn, D_80132EF0[arg0->f09])(arg0);
+    tail = r + 0x440; /* PS1-layout; matching: the original forms r + 0x440 here, before the pending test, and reads the halfword at +0x9C through it */
+    pending = *(s16 *)(r + 0x4D8); /* PS1-layout */
+    if (pending > 0) {
+        *(s16 *)(r + 0x4D8) = 0; /* PS1-layout */
+        func_800322A8(r, *(s8 *)(r + 0x4DA) /* PS1-layout */, *(s8 *)(r + 0x4DB) /* PS1-layout */);
+    } else if (pending == 0) {
+        func_80032488(r);
+    }
+    func_8011EAFC(r, *(s16 *)(tail + 0x9C)); /* PS1-layout */
+}

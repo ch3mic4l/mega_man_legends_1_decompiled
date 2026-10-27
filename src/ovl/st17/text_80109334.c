@@ -727,12 +727,38 @@ void func_8010A6D0(StgRec *arg0) {
         func_8010A884(arg0);
     }
 }
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
+void func_8010B68C(StgRec *);
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+
+void func_8010A7E4(StgRec *arg0) {
+    s32 i;
+    s32 dmg;
+    s32 mask;
+
+    if (arg0->f09 != 3) {
+        /* The 24-bit mask sits in a local so cc1 keeps it in a0 across the loop; the plain constant puts the loop counter there (2 lines off), and for/do-while forms add an s1 for 0x7FFF (26 lines off). */
+        mask = (1u << 24) - 1; /* the low 24 bits of the entry */
+        i = 0;
+next_entry: /* goto form: loop back while the entry is empty; the structured loops compile differently */
+        dmg = *(u32 *)(D_80122AC8 + i) & mask;
+        i += 8;
+        if (dmg == 0) {
+            if (i < 0x40) {
+                goto next_entry;
+            }
+        } else {
+            arg0->f6E = (u16)arg0->f6E - dmg;
+            func_8001A008(0xA0, 0, 0);
+            arg0->f15E = 0x7FFF;
+            if (arg0->f6E <= 0) {
+                func_8010B68C(arg0);
+            }
+        }
+    }
+}
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
 void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
@@ -1096,11 +1122,42 @@ void func_8010B5DC(StgRec *arg0) {
     arg0->f09 = 2;
     arg0->state = 0;
 }
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
+void func_8001B2F0(s16 arg0);
+u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 extern u8 D_8011BCC8[8];
 extern u8 D_8011BCC9[7]; /* the second byte of each pair of D_8011BCC8 (the same table, read at its element 1 on: the asm names it) */
+
+void func_8010B68C(StgRec *arg0) {
+    StgPos pos;
+    StgSpawnCur *c = (StgSpawnCur *)((u8 *)arg0 + 0x4E0); /* PS1-layout; the view also makes the loop cursor start from a copy of the address, as the original does (without it the cursor is set up with one instruction less, 4 bytes) */
+    u32 *slot;
+    u32 i;
+    u32 j;
+    u32 w;
+
+    func_800322A8((u8 *)arg0, 9, 0);
+    c->f02 = 0x96;
+    arg0->f44 = 0x280;
+    c->f04 = 0;
+    arg0->f46 = 1;
+    func_8001B2F0(0x11);
+    func_8001B2F0(0x13);
+    i = 0;
+    w = -8; /* the constant -8 in a local: with it inline the compiler loads it after the cursor (2 lines off) */
+    slot = (u32 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    j = 0;
+    do {
+        pos = *(StgPos *)((u8 *)arg0 + 0x180 + D_8011BCC8[j] * 8); /* PS1-layout */
+        pos.y = pos.y - D_8011BCC9[j];
+        j += 2;
+        /* the original passes five arguments (no flag byte): an unprototyped call keeps its instruction stream; the comma keeps the PC build's non-compatible-call check from seeing a direct cast of a function with narrow parameters */
+        slot[9] = PS1_A(((u8 *(*)())(0, func_80105530))(&pos, 0x80, 1, 0x10, w)); /* PS1-layout: word 9 of the cursor, the effect pointer at 0x504 + 4 * i */
+        slot++;
+    } while (++i < 4); /* the increment inside the test: as a statement the counter is updated at the loop head (8 lines off) */
+    arg0->f09 = 3;
+    arg0->state = 0;
+}
 extern u8 D_8011BD48[8];
 extern u8 D_8011BD50[16];
 u8 *func_80031618(void);

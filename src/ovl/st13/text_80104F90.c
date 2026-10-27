@@ -4625,7 +4625,98 @@ void func_8010E7CC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E83C);
+/* An object step with a tint ramp: for a record with f03 == 2 it packs the three 5-bit channels in the bytes +0x64, +0x65, +0x66 into f15E with the top bit
+ * set, raises the +0x66 channel by one and, once it reaches 0x10, clears the top bit, pins it at 0x10 and raises the other two by four (until the +0x64 one is
+ * 0x10). Then it runs the state: 0 and 1 advance the position along the heading (f56, or f56 + 0x800) and the pitch f46; 2 waits for fA7 == -1 and starts
+ * animation 0xC; 3 and 4 wait for fA7 == -1 and return to state 0 (animation 1, or mode 8 with the bit 0x10 of +0xCA), state 4 also turns f56 toward the player.
+ * Finally it bounces the record (func_8004B414 into +0xC4), and with the hit bits 0x300000 == 0x100000 at floor height it starts animation 9 or 0xB. */
+void func_8010E83C(StgRec *arg0) {
+    u8 *col = (u8 *)arg0 + 0x64;  /* PS1-layout: the three colour channels at +0x64..+0x66 */
+    u8 *tail = (u8 *)arg0 + 0x348; /* PS1-layout */
+    u8 *grp = (u8 *)arg0 + 0xC4;   /* PS1-layout */
+    s32 floor;
+
+    if (arg0->f03 == 2) {
+        /* u8 locals (u32/s32: b0 12, b1 13, b2 4 differing lines): the three channels are masked into narrow locals first, as the original does */
+        u8 b0 = col[0] & 0x1F; /* PS1-layout */
+        u8 b1 = col[1] & 0x1F; /* PS1-layout */
+        u8 b2 = col[2] & 0x1F; /* PS1-layout */
+        u8 n; /* u8 (u32/s32: 17 differing lines) */
+        s32 tint;
+
+        arg0->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+        n = col[2] + 1; /* PS1-layout */
+        col[2] = n; /* PS1-layout */
+        tint = arg0->f15E | (-0x8000);
+        arg0->f15E = tint;
+        if ((s8)col[2] >= 0x10) { /* PS1-layout; (s8): without the cast 15 differing lines */
+            arg0->f15E = tint & 0x7FFF;
+            col[2] = 0x10; /* PS1-layout */
+            if ((s8)col[0] != 0x10) { /* PS1-layout; (s8): without the cast 2 differing lines */
+                col[0] = col[0] + 4; /* PS1-layout */
+                col[1] = col[1] + 4; /* PS1-layout */
+            }
+        }
+    }
+    switch (arg0->state) {
+    case 0:
+        func_8002FFC4((s16 *)&arg0->pos, (s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: three fix words */, (arg0->f56 + 0x800) & 0xFFF, arg0->f44, arg0->f46, 0);
+        arg0->f46 = arg0->f46 + arg0->f4E;
+        break;
+
+    case 1:
+        func_8002FFC4((s16 *)&arg0->pos, (s32 *)((u8 *)arg0 + 0x1C) /* PS1-layout: three fix words */, arg0->f56 & 0xFFF, arg0->f44, arg0->f46, 0);
+        arg0->f46 = arg0->f46 + arg0->f4E;
+        break;
+
+    case 2:
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 0xC;
+            func_800322A8((u8 *)arg0, 0xC, 0);
+            arg0->state = 3;
+        }
+        break;
+
+    case 3:
+    case 4:
+        if (arg0->fA7 == -1) {
+            if ((arg0->f03 == 2) && (grp[6] & 0x10)) { /* PS1-layout */
+                arg0->f09 = 8;
+                arg0->state = 0;
+            } else {
+                arg0->fAC = 1;
+                func_800322A8((u8 *)arg0, 1, 0);
+                arg0->f09 = 0;
+                arg0->state = 0;
+            }
+            arg0->f44 = 0x50;
+            arg0->f0F = 0;
+            tail[0x3D] = 0x78; /* PS1-layout */
+            tail[0x3C] = 0;    /* PS1-layout */
+            grp[6] = 0;        /* PS1-layout */
+            arg0->f395 = 0x20;
+        }
+        if (arg0->state == 4) {
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80)) & 0xFFF;
+        }
+        break;
+    }
+
+    func_80032488(arg0);
+    *(s32 *)grp = func_8004B414((u8 *)arg0); /* PS1-layout */
+    floor = func_80048E6C((u8 *)arg0);
+    if (((*(u32 *)(grp + 4) & 0x300000) == 0x100000) && (floor == arg0->pos.y)) { /* PS1-layout */
+        if (arg0->state == 0) {
+            arg0->fAC = 9;
+            func_800322A8((u8 *)arg0, 9, 0);
+        } else {
+            arg0->fAC = 0xB;
+            func_800322A8((u8 *)arg0, 0xB, 0);
+        }
+        arg0->state = 2;
+        grp[6] = grp[6] | 0x20; /* PS1-layout */
+    }
+}
 
 typedef struct {
     u8 b[8];

@@ -901,7 +901,69 @@ void func_8012A0DC(ObjHdr *h) {
     PS1_FN(StgFn, D_80138EE8[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A118);
+extern u8 D_80138E10[];
+extern u8 D_80138E12[];
+
+void func_8012A118(StgRec *arg0) {
+    u32 sp10;
+    u32 t;
+    u32 row;
+    s32 rowoff;
+    u32 e46;
+    u32 a;
+
+    row = arg0->f03 & 0xF;
+    arg0->f00 = arg0->f00 | 2;
+    sp10 = row;
+    rowoff = row * 0x10;
+    arg0->f44 = *(u16 *)(D_80138E10 + arg0->f0D * 4 + rowoff);
+    e46 = *(u16 *)(D_80138E12 + arg0->f0D * 4 + rowoff);
+    /* f03 is read twice (here and above) and f0D twice (once per table): caching either in a local changes 23 / 14 lines (the second one shrinks the function from 344 to 332 bytes); e46 is read before the stores as in the original. */
+    a = arg0->f03;
+    arg0->f40 = 0x02808080;
+    arg0->state = 0;
+    arg0->f38.w = 0;
+    /* PS1-layout: the MATRIX at 0x18 of the record, set to a word-wise identity, then the diagonal halfwords cleared. */
+    *(u32 *)((u8 *)arg0 + 0x18) = 0x1000;
+    arg0->f1C = 0;
+    arg0->f20 = 0x1000;
+    arg0->f24 = 0;
+    arg0->f28 = 0x1000;
+    arg0->f2C = 0;
+    arg0->f30 = 0;
+    arg0->f34 = 0;
+    *(s16 *)((u8 *)arg0 + 0x28) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x20) = 0; /* PS1-layout */
+    *(s16 *)((u8 *)arg0 + 0x18) = 0; /* PS1-layout */
+    arg0->f46 = e46;
+    if (a & 0x80) {
+        sp10 = 4;
+    } else {
+        t = a & 0xF;
+        sp10 = t;
+        /* the two range tests (t >= 7, t < 4) share one body; written as one `||` condition cc1 merges them into a single (t - 4) < 3 test */
+        if (t >= 7) {
+            goto pick_state;
+        }
+        if (t < 4) {
+        pick_state:
+            if (~arg0->f38.y < 0x1E) {
+                sp10 = 4;
+            } else {
+                sp10 = 5;
+            }
+        }
+    }
+    if ((s8)arg0->f0E == 0) {
+        sp10 = sp10 + 2;
+    }
+    func_8002F9C4((u8 *)arg0, (u8 *)&sp10);
+    arg0->f0B = 0;
+    arg0->f08 = arg0->f08 + 1;
+    if (arg0->f0C != 0) {
+        func_8001A050(0xA1, &arg0->f38);
+    }
+}
 
 extern u8 D_80138EE0[8];
 extern u32 D_80138EF4[];
@@ -1107,7 +1169,80 @@ void func_8012A964(StgRec *h) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A984);
+u32 *func_8002D464(void);
+/* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
+typedef struct {
+    s16 p[4];
+    s16 d[4];
+    u8 col;
+    u8 shade;
+    u8 pad12[2];
+} St1aSpark;
+/* The burst table has two words per kind (PS1-layout): the address of the sparks, then their count. */
+extern u32 D_801393A0[];
+extern s32 D_801393A4[];
+extern u8 D_80138F48[];
+extern u8 D_80138F49[];
+extern u8 D_80138F4A[];
+extern u8 D_80138F4B[];
+
+void func_8012A984(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
+    St1aSpark *sp;
+    s32 i;
+    struct { /* the four stepped values live on the stack: the asm stores and reloads them around the call */
+        u16 x; /* narrow: widening it to int changes 28 lines */
+        s16 y; /* narrow: widening it changes 26 lines */
+        s16 z; /* narrow: widening it changes 24 lines */
+        s16 w; /* narrow: widening it changes 22 lines */
+    } q;
+    u32 *pk;
+    s32 r; /* an int: the asm masks it with 0xFF below and a u8 would make that mask vanish */
+    u8 g; /* a u8: the shift below is not preceded by a mask in the asm (widening it changes 4 lines) */
+    s32 r2;
+    s32 g2;
+    u32 gs;
+    u32 g2s;
+    u32 rm;
+    u32 r2m;
+    u32 col;
+
+    switch (arg0->f08) {
+    case 0:
+        arg0->f28 = 0;
+        arg0->f08++;
+        /* fallthrough */
+    case 1:
+        arg0->f28++;
+        sp = PS1_P(St1aSpark, D_801393A0[arg0->f3 * 2]);
+        for (i = 0; i < D_801393A4[arg0->f3 * 2]; i++, sp++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
+            q.x = (u32)(sp->p[0] + sp->d[0] * arg0->f28) >> 4; /* f28 is reread for each product: caching it changes 19 lines and shrinks the function from 604 to 592 bytes */
+            q.y = (u32)(sp->p[1] + sp->d[1] * arg0->f28) >> 4;
+            q.z = (u32)(sp->p[2] + sp->d[2] * arg0->f28) >> 4;
+            q.w = (u32)(sp->p[3] + sp->d[3] * arg0->f28) >> 4;
+            col = sp->col;
+            r = D_80138F48[col * 4];
+            g = D_80138F49[col * 4];
+            r2 = r + D_80138F4A[col * 4];
+            g2 = g + D_80138F4B[col * 4];
+            pk = func_8002D464();
+            gs = (u32)g << 8;
+            rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
+            r2m = r2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */
+            g2s = (u32)(g2 & 0xFF) << 8;
+            pk[1] = 0x2C808080 - sp->shade * 0x80808;
+            pk[2] = q.x | ((u32)q.y << 16);
+            pk[4] = q.z; /* stored before pk[3] and pk[6] last: the order the schedule needs (the m2c order differs in 29 lines) */
+            pk[3] = gs | rm | 0x3E400000;
+            pk[5] = gs | r2m | 0x70000;
+            pk[7] = g2s | rm;
+            pk[8] = 0;
+            pk[9] = g2s | r2m;
+            pk[6] = q.w;
+        }
+        break;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */

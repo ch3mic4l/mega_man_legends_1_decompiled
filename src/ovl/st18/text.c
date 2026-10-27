@@ -30,7 +30,7 @@ void func_80101B60(StgRec *);
 void func_80101644(StgRec *);
 void func_80101918(StgRec *);
 
-void func_80100AE8();
+void func_80100AE8(StgRec *);
 void func_801010FC(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
@@ -128,7 +128,7 @@ void func_80100288(StgRec *arg0) {}
 
 void func_80100290(StgRec *arg0) {}
 
-void func_801004C8(void *);
+void func_801004C8(StgRec *);
 
 void func_80100298(StgRec *arg0) {
     s32 temp_v0;
@@ -193,7 +193,36 @@ void func_80100318(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_801004C8);
+extern u32 D_80102128[]; /* a table of handler addresses (StgFn), indexed by f09 */
+extern u32 D_80102164[]; /* a table of byte-pair tables, indexed by f0F */
+extern u8 D_80102174[]; /* the frame count of each table, indexed by f0F */
+
+extern u32 D_80102178[]; /* a table of handler addresses (StgFn), indexed by f08 */
+extern u32 D_80102184[]; /* a table of handler addresses (StgFn), indexed by f08 */
+
+/* A StgFx handler (D_80102128 / D_80102178 / D_80102184 slots call it as a StgRec one). Every access casts h itself: a StgFx *arg0 = (StgFx *)h local
+ * gets its own register (an extra s1 and a 8-byte larger frame, 18 differing lines). */
+void func_801004C8(StgRec *h) {
+    s32 x, y, w; /* s32 temporaries: an s16 copy folds to lhu where the original has lh */
+    u8 *pair;
+
+    PS1_FN(StgFn, D_80102128[((StgFx *)h)->f09])(h);
+    x = ((StgMove *)h)->pos2.y; /* PS1-layout */
+    y = ((StgMove *)h)->pos2.w; /* PS1-layout */
+    w = *(s16 *)((u8 *)h + 0x36); /* PS1-layout */
+    ((StgFx *)h)->f1C = x;
+    ((StgFx *)h)->f1E = y;
+    ((StgFx *)h)->f20 = w;
+    ((StgFx *)h)->f26 = (s32)((u32)(u16)((StgFx *)h)->f38.z << 0x10) >> 0x18;
+    ((StgFx *)h)->f0E = ((StgFx *)h)->f0E + 1;
+    /* f0F is read again below, not cached in a local: caching it changes 14 lines and shrinks the function from 232 to 224 bytes */
+    if ((s8)((StgFx *)h)->f0E >= D_80102174[((StgFx *)h)->f0F]) {
+        ((StgFx *)h)->f0E = 0;
+    }
+    pair = PS1_P(u8, D_80102164[((StgFx *)h)->f0F]);
+    ((StgFx *)h)->f22 = pair[(s8)((StgFx *)h)->f0E * 2];
+    ((StgFx *)h)->f23 = pair[(s8)((StgFx *)h)->f0E * 2 + 1];
+}
 
 void func_801005B0(StgRec *h) {
     u8 *arg0 = (u8 *)h;
@@ -236,9 +265,6 @@ void func_801006A0(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
-
-extern u32 D_80102178[]; /* a table of handler addresses (StgFn), indexed by f08 */
-extern u32 D_80102184[]; /* a table of handler addresses (StgFn), indexed by f08 */
 
 void func_801006C0(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -355,7 +381,29 @@ void func_801009A0(StgRec *arg0) {
     func_80100878(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
+extern u8 D_801023C8[];
+extern u8 D_80102418[];
+
+void func_80100AE8(StgRec *arg0) {
+    s32 bright;
+    s32 i;
+    u8 *p;
+
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C/f15E */
+    D_801078C4 = PS1_A(D_801023C8);
+    D_801078C8 = PS1_A(D_80102418);
+    bright = 0x4210;
+    i = 0x17;
+    p = (u8 *)arg0 + 0xB8; /* PS1-layout: walks the 24 vectors from the end */
+    for (; i >= 0; i--) {
+        *(u16 *)(p + 0x186) = bright; /* PS1-layout: the brightness halfword of 24 vectors from 0x186 (f180 holds 11) */
+        p -= 8;
+    }
+    *(u16 *)((u8 *)arg0 + 0xE) = 0; /* PS1-layout: halfword over f0E/f0F */
+    arg0->f08++;
+}
 
 void func_80100B74(StgRec *arg0) {
     if (arg0->state == 0) {
@@ -575,7 +623,7 @@ void func_801010FC(StgRec *arg0) {
 /* An object-loop handler (D_80101E1C[5][0], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void func_801012D8(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_80100AE8();
+        func_80100AE8((StgRec *)h);
     }
     func_801010FC((StgRec *)h);
 }
@@ -756,7 +804,33 @@ void func_801019CC(StgRec *arg0) {
 
 void func_80101A38(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101A40);
+void func_80101A40(StgRec *arg0) {
+    s16 sp10[4];
+    s32 x;
+    s32 z;
+    u8 st; /* narrow byte local: a u32/s32 local changes 14 lines and shrinks the function from 164 to 156 bytes (the state is read once, st + 1 is stored back) */
+    s32 k;
+
+    st = arg0->state;
+    k = st;
+    switch (k) {
+    case 0:
+        arg0->state = st + 1;
+        x = *(s16 *)((u8 *)arg0 + 0x1E); /* PS1-layout; an s32 temp makes the load sign-extending (lh), the direct s16 copy gives lhu */
+        sp10[1] = 0;
+        sp10[0] = x;
+        z = *(s16 *)((u8 *)arg0 + 0x26); /* PS1-layout */
+        sp10[2] = z;
+        func_8010072C((u16 *)sp10, 0x1F4, 0);
+        break;
+    case 1:
+        arg0->f20 += 0xFFFF0000;
+        break;
+    case 2:
+        arg0->f20 += 0xFFFE0000;
+        break;
+    }
+}
 
 s32 rsin(s32);
 void func_80101AE4(StgRec *arg0) {
@@ -829,7 +903,29 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern s32 D_801027F4[];
 
 void func_800319F4(u8 *);
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
+
+/* An object-loop handler (D_80101E78): main calls it through ObjCall; the slot is viewed as a StgRec. */
+void func_80101CE8(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    s32 sp10[6]; /* the callee fills a 24-byte record; the frame is 8 bytes larger than the C gives otherwise */
+    s32 tick;
+    s32 row;
+
+    /* tick/row cache the stored counters: rereading arg0->f0C / f0D after the stores changes 4 differing lines */
+    arg0->f0C = arg0->f0C + 1;
+    tick = arg0->f0C;
+    if (tick == 4) {
+        arg0->f0C = 0;
+        arg0->f0D = arg0->f0D + 1;
+        row = arg0->f0D;
+        if (row == tick) {
+            func_800319F4((u8 *)arg0);
+            return;
+        }
+    }
+    func_8002DC84(sp10, arg0->f1C, 0, 5);
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)(D_801027F4 + arg0->f0D * 2));
+}
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);

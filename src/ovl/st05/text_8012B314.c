@@ -1011,7 +1011,43 @@ void func_8012B8FC(StgRec *arg0) {
     arg0->f0E = arg0->f0F + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
+void func_8005C224(s32 value);
+/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
+typedef struct {
+    u32 count;
+    u8 f04[0x2C];
+} StgCountRec;
+PS1_LAYOUT(StgCountRec, 0x30);
+extern StgCountRec D_800C1BA0[];
+
+/* The 0x34-byte entry of the table that starts at D_801379F8. */
+typedef struct {
+    s32 f00;
+    s32 f04[3];
+    s32 f10;
+    u8 f14[0x20];
+} St05Row;
+PS1_LAYOUT(St05Row, 0x34);
+extern St05Row D_801379F8[];
+
+void func_8012B948(StgRec *arg0) {
+    s32 idx;
+    s32 kind;
+    u32 steps;
+    s32 value;
+    s32 pad[2]; /* unused frame local: without it the frame is 8 bytes smaller (2 lines differ) */
+
+    idx = (s8)arg0->f0F;
+    kind = D_800C1BA0[idx].count;
+    if (kind == 3) {
+        steps = ((u32)D_801379F8[idx].f00 - ((u32)*(s32 *)((u8 *)arg0 + 0x48) /* PS1-layout */ & ~3)) / 15;
+        value = D_801379F8[idx].f10;
+        value += steps * steps;
+    } else {
+        value = D_801379F8[idx].f04[kind];
+    }
+    func_8005C224(value);
+}
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
 typedef struct {

@@ -156,7 +156,81 @@ void func_80107D1C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80107DCC);
+void func_80107DCC(StgRec *arg0) {
+    s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it; an s32 local changes 31 lines and shrinks the function from 472 to 460 B */
+    u32 st = arg0->f09; /* read before the Player_work address so cc1 schedules the load first */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (st) {
+    case 0:
+        if ((u8)arg0->fAC != 3) { /* unsigned byte load (lbu) */
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f0B = 0;
+            arg0->f09++;
+        }
+        /* fallthrough */
+    case 1:
+        arg0->f56 = (arg0->f56 + turn) & 0xFFF;
+        if (turn == 0 && func_8003A13C() == 0) {
+            func_80053A08(0, arg0->f0C);
+            arg0->f09++;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            /* f0C is read again here, not cached with the case 1 read: caching it in a local changes 53 differing lines */
+            if (*Game_stage == 0x12 && arg0->f0C == 0 && !(D_80098A58 & 0xFF)) {
+                arg0->f09 = 0x14;
+            } else {
+                arg0->f09++;
+            }
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            if ((u8)arg0->fAC != 3) {
+                arg0->f08 = 1;
+                arg0->f09 = 0;
+            }
+        }
+        break;
+    case 20:
+        arg0->f00 &= 0xFD;
+        arg0->f09++;
+        break;
+    case 3:
+    case 21:
+        Camera_move_end_scene_restore();
+        arg0->f09++;
+        break;
+    case 22:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            func_8001DA8C(0x238);
+            pl->f00 |= 2;
+            func_80031824((u8 *)arg0);
+        }
+        break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+        break;
+    }
+}
 
 void func_80107FA4(StgRec *arg0) {
     arg0->f08 = 1;

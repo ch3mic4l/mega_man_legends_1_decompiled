@@ -219,7 +219,7 @@ void func_80110FF4(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
 u8 *func_80031618(void);
 s32 func_8011341C(StgRec *);
-void func_801134E4(StgRec *);
+s32 func_801134E4(StgRec *);
 s32 func_8001DA58(u32 arg0);
 extern u32 D_801185DC[];
 extern s16 D_80118618;
@@ -806,7 +806,74 @@ void func_80112B64(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_80112D7C);
+void func_80112D7C(StgRec *arg0) {
+    StgLiftSub *sub;
+    s32 hit;
+    u16 ground; /* a halfword copy: widening it to u32 or s32 changes 1 line (the load reads the halfword the other way) */
+
+    sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 0x12;
+        sub->timer = 9;
+        sub->f08 = 0;
+        sub->flags = sub->flags & 0xFFFB;
+        sub->ground = func_80048E6C((u8 *)arg0);
+        /* fallthrough */
+    case 1:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            arg0->f46 = 4 - sub->timer;
+            func_8002FEA4((u8 *)arg0, 0, (u32)(s32)arg0->f46 << 7, 0);
+            if (!(func_8004B414((u8 *)arg0) & 0x2000)) {
+                return;
+            }
+        }
+        arg0->state = 2;
+        arg0->fAC = 0x11;
+        arg0->f46 = 0x100;
+        arg0->f4E = 0x100;
+        /* fallthrough */
+    case 2:
+        func_8002FEA4((u8 *)arg0, 0, arg0->f46, 0);
+        hit = func_8004B414((u8 *)arg0);
+        arg0->f46 += arg0->f4E;
+        if (!(hit & 0x1000) && arg0->pos.y < sub->ground) {
+            return;
+        }
+        /* sub->ground is read twice: caching it in a local first changes 12 lines */
+        ground = sub->ground;
+        arg0->pos.y = ground;
+        arg0->f20 = (u32)ground << 0x10;
+        if (arg0->f6E <= 0) {
+            arg0->f180[0].vy = arg0->pos.y;
+            sub->flags |= 5;
+            func_8001A050(0xD3, &arg0->pos);
+            return;
+        }
+        arg0->state = 3;
+        arg0->fAC = 0x10;
+        sub->timer = 0x11;
+        /* fallthrough */
+    case 3:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            return;
+        }
+        arg0->state = 4;
+        arg0->fAC = 0x13;
+        sub->timer = 0x13;
+        /* fallthrough */
+    case 4:
+        sub->timer--;
+        if (sub->timer >= 0) {
+            return;
+        }
+        sub->flags |= 5;
+        break;
+    }
+}
 
 void func_80112F78(StgRec *arg0) {
     StgLiftSub *sub;
@@ -966,7 +1033,81 @@ s32 func_8011341C(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80111B50", func_801134E4);
+s32 func_801134E4(StgRec *arg0) {
+    StgSub4E0 *sub = (StgSub4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    u32 hitword = *(u32 *)((u8 *)arg0 + 0x4F4); /* PS1-layout */
+    s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
+    StgFx *fx;
+    s32 id;
+
+    if (dmg != 0) {
+        if (hitword & 0x38000000) {
+            s16 left; /* a halfword: widening it to s32 changes 23 lines and shrinks the function from 628 to 624 B */
+
+            /* f6E is read twice, the copy to fB2 first: one cached read changes 30 lines and grows the function to 632 B */
+            arg0->fB2 = arg0->f6E;
+            left = arg0->f6E - dmg;
+            arg0->f6E = left;
+            if (left <= 0) {
+                sub->flags = (sub->flags & 0xFFFD) | 4;
+                dmg = PS1_P(u8, PS1_P(u32, D_8009884C)[arg0->f02])[arg0->f0D * 16 + 9] * 16; /* PS1-layout */
+            }
+            /* sub->flags is read again here: caching it from the update above changes 32 lines and shrinks the function to 616 B */
+            if (sub->flags & 4) {
+                sub->f0A += dmg;
+                if (sub->f0A >= PS1_P(u8, PS1_P(u32, D_8009884C)[arg0->f02])[arg0->f0D * 16 + 9] * 16) { /* PS1-layout */
+                    func_8001A050(0xA2, &arg0->pos);
+                    switch (arg0->f09) {
+                    case 0:
+                        arg0->f09 = 6;
+                        break;
+                    case 1:
+                    case 2:
+                    case 3:
+                    case 9:
+                    case 11:
+                        arg0->f09 = 7;
+                        break;
+                    case 4:
+                    case 5:
+                    case 10:
+                        if (arg0->pos.y == func_80048E6C((u8 *)arg0)) {
+                            arg0->f09 = 6;
+                        } else if (arg0->pos.y == func_80049448((u8 *)arg0)) {
+                            arg0->f09 = 7;
+                        } else {
+                            fx = (StgFx *)func_80031618();
+                            if (fx != NULL) {
+                                fx->kind = 5;
+                                fx->f2 = 0x80;
+                                fx->f3 = 0x40;
+                                fx->f38 = arg0->pos;
+                            }
+                            func_8003187C((u8 *)arg0);
+                            func_80047228(arg0, &arg0->pos, arg0->f0D);
+                            func_8001A050(0xA1, &arg0->pos);
+                        }
+                        break;
+                    }
+                    ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B */
+                    sub->f0A = 0;
+                } else {
+                    func_8001A050(0xA0, &arg0->pos);
+                }
+            } else {
+                id = 0xA0;
+                if (sub->f0A >= PS1_P(u8, PS1_P(u32, D_8009884C)[arg0->f02])[arg0->f0D * 16 + 9] * 16) { /* PS1-layout */
+                    id = 0xA2;
+                }
+                func_8001A050(id, &arg0->pos);
+            }
+            arg0->f15E = 0x7FFF;
+        } else {
+            func_8001A050(0xA3, &arg0->pos);
+        }
+    }
+    return 1;
+}
 
 extern u8 D_80118D42;
 extern u8 D_80118D40;

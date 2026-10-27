@@ -242,17 +242,11 @@ void func_80100DC0(StgRec *arg0) {
     PS1_FN(StgFn, D_8012E94C[arg0->f04])(arg0);
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_80100DFC.c). The best plain form is 1 differing line (score 10, docs/hard-m7-sweep82.md): the index add
- * `addu at,v1,at` against the target's `addu at,at,v1`.
- *
- * The three-state intro step of the stage (the state byte is f05): state 0 waits for func_80042238 on the player, then queues the pool flags, picks the tile of the start point by func_80048C60 on
- * D_8012F708 (its low halfword to D_801396F4, the tile's y from the stage index table to D_801396F8) and sets the player's kind to 3 / 0; state 1 starts the effect func_8001F580(0xBC, 1, 1) and
- * falls into state 2, which clears the effects, sets the tables, puts the player into kind 3 / 1 with the saved fix / position / rotation reset, raises bit 0x10 of its fBD, spawns D_8012E958 and
- * returns the record to state (4, 5, 6, 7) = (1, 0, 0, 0). */
-#ifdef NON_MATCHING
-extern u8 D_8012F708[];
 extern u8 D_8012EB4C[];
 extern u8 D_8012F580[];
+extern s16 D_8012F708[4];
+extern u16 D_801396F8;
+
 extern u16 D_801396F8;
 
 void func_80100DFC(StgRec *arg0) {
@@ -261,31 +255,34 @@ void func_80100DFC(StgRec *arg0) {
 
     switch (arg0->f05) {
     case 0:
-        if (func_80042238(D_800B51B0) == 0) {
-            return;
+        if (func_80042238(D_800B51B0) != 0) {
+            func_8002EE90(0x15E, 0x80);
+            arg0->state = 0x80;
+            tile = func_80048C60(D_8012F708);
+            D_801396F4 = tile;
+            /* The y halfword of the tile's 12-byte IDX row. Stored before the player's stores, which are written through the absolute
+             * address here, not through pl: the original has the load first and the two player stores filling its delay (the other
+             * order, or the stores through pl, schedule the load after them). */
+            D_801396F8 = *PS1_P(u16, STAGE_IDX + 2 + (s16)tile * 12);
+            ((PL_WORK *)D_800B51B0)->kind = 3;
+            ((PL_WORK *)D_800B51B0)->f09 = 0;
+            arg0->f05 = arg0->f05 + 1;
         }
-        func_8002EE90(0x15E, 0x80);
-        arg0->state = 0x80;
-        tile = func_80048C60((s16 *)D_8012F708);
-        D_801396F4 = (s16)tile;
-        D_801396F8 = IDX_TILE_Y(12 * (s16)tile);
-        pl->kind = 3;
-        pl->f09 = 0;
-        arg0->f05++;
-        return;
+        break;
     case 1:
         func_8001F580(0xBC, 1, 1);
-        arg0->f05++;
+        arg0->f05 = arg0->f05 + 1;
+        /* fallthrough */
     case 2:
         func_8001E6C0(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8012EB4C);
-        *(u32 *)((u8 *)arg0 + 0xA4) = PS1_A(D_8012F580); /* PS1-layout: StgRec's byte fA4 is the low byte of this word */
-        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: the word at +0x0C (f0C..f0F) */
+        ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012F580);
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout: a word over f0C..f0F */
         pl->kind = 3;
+        pl->f09 = 1; /* stored second: written after savedRot.y it is scheduled three stores later than the original has it */
         pl->savedPos.y = -1;
         pl->savedFix.y = 0xFFFF0000;
         pl->savedRot.y = 0x800;
-        pl->f09 = 1;
         pl->savedPos.x = 0;
         pl->savedPos.z = 0;
         pl->savedFix.x = 0;
@@ -304,9 +301,6 @@ void func_80100DFC(StgRec *arg0) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80100DFC);
-#endif
 
 /* The step of an object driven by its handler table (the address at +0xA4, handler 1): states 0 and 2 run the handler; state 1 runs it
  * and, when bit 0 of the state byte is set without bit 7, starts fade request 8 and moves to mode 2, state 0; state 3 runs it as state 1
@@ -351,7 +345,57 @@ void func_80100FC4(StgRec *arg0) {
     func_8001F070();
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801010E8);
+void func_801010E8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f05) {
+    case 0:
+        if (D_80098A72 == 0) {
+            func_8002EE90(0x156, 0x80);
+            pl->kind = 3;
+            pl->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
+            pl->savedPos.y = -1;
+            pl->savedPos.x = 0;
+            pl->savedPos.z = 0x800;
+            pl->savedFix.y = 0xFFFF0000;
+            pl->savedFix.x = 0;
+            pl->savedFix.z = 0x08000000;
+            pl->savedRot.z = 0;
+            pl->savedRot.x = 0;
+            pl->savedRot.y = 0x800;
+            pl->f448 = 0;
+            pl->f168 = 0;
+            pl->f169 = 0;
+            pl->f00 |= 2;
+            pl->fBD |= 0x10;
+            func_8003697C();
+            D_800A395C = 1;
+            func_80039820();
+            Cd_enqueue_2(0, 1, 0);
+            if (arg0->state & 1) {
+                ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b = D_801396F8; /* PS1-layout */
+                func_8003AC9C(D_801396F4, 0x31500);
+            }
+            func_80042314((u8 *)pl);
+            arg0->f05++;
+        }
+        break;
+    case 1:
+        D_800C356C = 2;
+        D_800C356E = 0x1A;
+        D_800C356F = 1; /* stored here, not in its asm position: it keeps the constant 1 loaded ahead of the other stores */
+        D_800C3562 = -1;
+        D_800C3564 = 0x800;
+        D_800C356A = 0x800;
+        D_800C3560 = 0;
+        D_800C356D = 0;
+        D_800C3571 = 0xFF;
+        D_800C3570 = 1;
+        func_8001A008(0x2D, 0, 0);
+        arg0->f00 = 0;
+        break;
+    }
+}
 
 void func_80101304(StgRec *arg0) {
     switch (arg0->f06) {
@@ -457,7 +501,52 @@ void func_801015FC(StgRec *arg0) {}
 
 void func_80101604(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010160C);
+
+void func_8010160C(StgRec *arg0) {
+    StgMove *m;
+    s32 mask;
+    s32 idx;
+
+    if (arg0->f10 == 0) { /* f10 is read again in each case: caching it in a local changes 18 lines and shrinks the function from 488 to 476 B */
+        m = (StgMove *)PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x50)); /* PS1-layout: a word over f50 and pad52 */
+        m->pos.y = -1;
+        m->pos.z = -0xC0;
+        m->fix.y = 0xFFFF0000;
+        m->pos.x = 0;
+        m->fix.x = 0;
+        m->fix.z = 0xFF400000;
+        m->rot.z = 0;
+        m->rot.x = 0;
+        m->rot.y = 0;
+        arg0->f06 = 0;
+    }
+    switch (arg0->f06) {
+    case 0:
+        if (arg0->f10 == 0x96) {
+            arg0->f06++;
+        }
+        break;
+    case 1:
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b += 4; /* PS1-layout */
+        PS1_P(StgRec, arg0->f28)->f38.y += 4; /* f28 is read again in case 2: caching it in a local changes 14 lines (488 -> 480 B) */
+        PS1_P(StgRec, arg0->f2C)->f38.y += 4; /* same for f2C: 23 lines (488 -> 480 B) */
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x4C))->f38.y += 4; /* PS1-layout: a word over f4C and f4E */
+        if (arg0->f10 == 0x116) {
+            arg0->f06++;
+        }
+        break;
+    case 2:
+        mask = ~2; /* the original keeps -3 in a register for the three ANDs; the literal ~2 gives andi 0xFD */
+        PS1_P(StgRec, arg0->f28)->f00 &= mask;
+        PS1_P(StgRec, arg0->f2C)->f00 &= mask;
+        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x4C))->f00 &= mask; /* PS1-layout: a word over f4C and f4E */
+        idx = D_801396F4; /* read once: the call argument reuses the register of the index */
+        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[idx].b = D_801396F8; /* PS1-layout */
+        func_8003AC9C(idx, 0x31500);
+        arg0->f06++;
+        break;
+    }
+}
 
 void func_801017F4(StgRec *arg0) {}
 
@@ -905,7 +994,40 @@ void func_80102290(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801022DC);
+extern u8 D_8012F710[][7];
+
+void func_801022DC(s32 arg0, s32 arg1) {
+    u32 sel;
+    u8 shade; /* narrow: widening shade to u32/s32 changes 16 lines */
+    u32 *prim_ptr;
+    TILE *t;
+    DR_MODE *dm;
+    StgDB *db;
+
+    /* rows are 7 bytes apart but the column is rand() & 7 (0..7), so a pick of 7 reads the next row's first byte: the original's indexing, kept */
+    sel = D_8012F710[arg1][rand() & 7];
+    if (sel != 0) {
+        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        shade = sel & 0x7F;
+        t = PS1_P(TILE, *prim_ptr);
+        setTile(t);
+        t->w = 0x140;
+        t->y0 = 0;
+        t->x0 = 0;
+        t->h = 0xF0;
+        t->b0 = shade;
+        t->g0 = shade;
+        t->r0 = shade;
+        setSemiTrans(t, 1);
+        dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
+        *prim_ptr = PS1_A(dm);
+        SetDrawMode(dm, 0, 0, (((sel >> 7) + 1) << 5) | 0xF, NULL);
+        *prim_ptr += 0x28;
+        db = PS1_P(StgDB, D_80098934[0]);
+        addPrim(&db->ot, t);
+        addPrim(&db->ot, dm);
+    }
+}
 
 void func_80102438(s32 arg0) {
     u32 *p = &D_8012F74C[arg0];

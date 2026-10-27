@@ -812,7 +812,41 @@ void func_80114DAC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114E60);
+void func_800322A8(u8 *, s32, s32);
+
+void func_800322A8(u8 *, s32, s32);
+
+void func_80114E60(StgRec *arg0) {
+    St19Ent *ent;
+
+    ent = (St19Ent *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    switch (D_800C4C58) {
+    case 0xBA:
+        func_800322A8((u8 *)arg0, 2, 0);
+        func_80114FC4((u8 *)arg0, ent, 4);
+        return;
+    case 0xEB:
+        func_80114FC4((u8 *)arg0, ent, 5);
+        return;
+    case 0x104:
+        func_800322A8((u8 *)arg0, 3, 0);
+        func_80114FC4((u8 *)arg0, ent, 6);
+        return;
+    case 0x17C:
+        func_80114FC4((u8 *)arg0, ent, 7);
+        return;
+    case 0x1F4:
+        func_800322A8((u8 *)arg0, 4, 0);
+        return;
+    case 0x168:
+    case 0x214:
+        func_80114FC4((u8 *)arg0, ent, 8);
+        return;
+    case 0x258:
+        func_800322A8((u8 *)arg0, 5, 0);
+        return;
+    }
+}
 
 extern s32 D_80119E68[];
 
@@ -877,8 +911,6 @@ void func_801151B8(StgRec *arg0) {
     }
     func_80032488(arg0);
 }
-
-void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 
 void func_8011520C(StgRec *arg0) {
@@ -888,8 +920,6 @@ void func_8011520C(StgRec *arg0) {
     }
     func_80032488(arg0);
 }
-
-void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 
 void func_80115260(StgRec *arg0) {

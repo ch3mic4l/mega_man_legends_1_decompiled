@@ -807,7 +807,47 @@ void func_80118FB8(ObjHdr *h) {
     PS1_FN(StgFn, D_8011CE74[((StgRec *)h)->f08])((StgRec *)h);
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80118FF4);
+extern u32 D_8011CE7C[];
+extern u8 D_80122640[];
+
+/* A record whose two words at +0x18 and +0x1C address records of the next level (PS1-layout, the animation set loaded for the object). */
+typedef struct {
+    u8 pad0[0x18];
+    u32 sub18; /* 0x18 */
+    u32 sub1C; /* 0x1C */
+} StgAnimSet;
+
+/* A record whose word at +8 addresses the data to copy (PS1-layout). */
+typedef struct {
+    u8 pad0[8];
+    u32 src; /* 0x08 */
+} StgAnimSrc;
+
+/* Look up the three image sets D_8011CE7C names (func_8003AC24 gives their addresses, none loaded: delete the object) and store them at +0x18, +0x1C
+ * and +0x20; then advance the state byte, clear the tick/entry fields, and copy the first words of each set's two sub-records to D_80122640 (32 bytes
+ * apiece). */
+void func_80118FF4(StgAnim *a) {
+    u8 *obj = (u8 *)a; /* a second copy of the record pointer for the delete call: with (u8 *)a there the registers differ (the original keeps it apart) */
+    u32 i = 0;
+    for (; i < 3; i++) {
+        s32 addr = func_8003AC24(D_8011CE7C[i]);
+        if (addr == 0) {
+            func_800319F4(obj);
+            return;
+        }
+        *(u32 *)((u8 *)a + 0x18 + i * 4) = (u32)addr & PSX_TAG_ADDR_MASK; /* PS1-layout */
+    }
+    a->f08++;
+    *(u32 *)((u8 *)a + 0xC) = 0; /* PS1-layout */
+    a->prev_image = 0;
+    *((u8 *)a + 0xB) = 0; /* PS1-layout */
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->cur_image)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->cur_image)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x20, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->script)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x40, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->script)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x60, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->entry)->sub18)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0x80, 1);
+    func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
+}
 
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_8011917C);
 

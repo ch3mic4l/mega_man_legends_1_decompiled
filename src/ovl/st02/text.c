@@ -596,9 +596,49 @@ void func_80100EE4(StgHdlRec *h) {
 
 void func_80100F80(StgHdlRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100F88);
-
+extern s8 D_800BBBE0;
+extern s32 D_800BBBE4;
+extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
+
+void func_80100F88(StgHdlRec *h) {
+    StgRec *obj;
+    s16 *p;
+    s32 mask = ~2; /* matching form: a local mask keeps -3 in one register for the four ANDs; the literal ~2 gives andi 0xFD (4 differing lines) */
+
+    if (((StgRec *)h)->f10 == 0) {
+        func_801002C8(0);
+        obj = PS1_P(StgRec, ((StgRec *)h)->f30);
+        obj->f09 = 1;
+        /* matching form: raw word stores (not the fields f1C/f20/f24) keep these three stores ahead of the byte and global stores; with the field stores the scheduler pushes them down to the raw f24 load */
+        *(s32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)obj + 0x20) = 0; /* PS1-layout */
+        *(s32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+        obj->state = 0;
+        D_800BBBE0 = 3;
+        D_800BBAC8 = 0;
+        D_800BBA90 = 0;
+        D_800BBBE8 = 0;
+        D_800BBBE4 = 0;
+        D_800BBC02 = -0x200;
+        obj = PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24)); /* PS1-layout */
+        obj->f00 &= mask;
+        obj = PS1_P(StgRec, ((StgRec *)h)->f28);
+        obj->f00 &= mask;
+        obj = PS1_P(StgRec, ((StgRec *)h)->f2C);
+        obj->f00 &= mask;
+        obj = PS1_P(StgRec, ((StgRec *)h)->f34);
+        obj->f00 &= mask;
+        obj = PS1_P(StgRec, ((StgRec *)h)->f30);
+        obj->f00 |= 2;
+    }
+    p = &D_800BBC02; /* matching form: the original keeps the address in a register for the read-modify-write */
+    *p -= 6;
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
+        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+    }
+}
+
 
 void func_801010D4(StgHdlRec *h) {
     StgRec *rec;
@@ -617,8 +657,6 @@ void func_801010D4(StgHdlRec *h) {
     }
 }
 
-extern s32 D_800BBBE4;
-extern s32 D_800BBBE8;
 extern u16 D_800BBC00;
 
 void func_80101154(StgHdlRec *h) {
@@ -742,7 +780,6 @@ extern s32 D_800BBC90;
 extern s16 D_800BBCAA;
 extern s8 D_800BBC50;
 extern s8 D_800BBC88;
-extern s8 D_800BBBE0;
 extern u8 D_8010A5E0;
 
 /* Camera/light setup step: on the first frame (f10 == 0) it writes three of the 0x38-byte records at D_800BBB70
@@ -811,7 +848,7 @@ void func_801015B0(StgHdlRec *h) {
         obj->f09 = 4;
         obj->state = 0;
         obj->f00 |= 2;
-        obj = PS1_P(StgRec, ((StgRec *)h)->f24);
+        obj = PS1_P(StgRec, ((u32 *)h)[9]); /* PS1-layout */
         obj->f00 &= mask;
         obj = PS1_P(StgRec, ((StgRec *)h)->f28);
         obj->f00 &= mask;
