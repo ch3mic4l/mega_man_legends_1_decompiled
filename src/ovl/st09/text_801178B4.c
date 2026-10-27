@@ -791,7 +791,7 @@ extern u32 D_8011E4E4[];
 extern s32 D_8011E4EC[];
 extern s32 D_8011E4F4[];
 
-/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand(). Flag 8 resets f40 to 0x808080; flag 2 calls func_80118FC0. Dispatches D_8011E4E4[f09]. If f00 bit 0 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when flag 4 is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
+/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand(). Flag 8 resets f40 to 0x808080; flag 2 calls func_80118FC0. Dispatches D_8011E4E4[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when flag 4 is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
 void func_80118C3C(StgRec *arg0) {
     u16 *flags = (u16 *)((u8 *)arg0 + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
