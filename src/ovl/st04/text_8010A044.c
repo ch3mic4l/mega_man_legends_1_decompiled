@@ -366,6 +366,7 @@ void func_8010A284(StgRec *arg0) {
 
 s32 func_8010A484(StgRec *arg0);
 
+/* With t = the record that f1C points to: when t's state is 0 and func_8010A484(t) returns non-zero in its low byte, f08 = 2, f09 = 0. */
 void func_8010A2D4(StgRec *arg0) {
     StgRec *temp_a0;
 
