@@ -459,8 +459,6 @@ void func_80020BB4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020BB4);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
 
@@ -471,7 +469,9 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
 
 /* The map's draw loop for the yaw quadrant func_80020BB4 selects with D_800A3A12 (the other quadrant is func_80021548): for each column x
  * of x0..x1 the visible rows y0..y1 are narrowed by the two row steps in scratchpad 0x108/0x10A (taken in the order the yaw's bit 11 picks)
- * and every nonzero tile outside the skip window 0x100..0x106 goes to Map_cell_cull with its screen position. */
+ * and every nonzero tile outside the skip window 0x100..0x106 goes to Map_cell_cull with its screen position (vy of the stack vector is left
+ * unset: Map_cell_cull writes it from the tile before it reads it).
+ * MATCHING (m7-lane6big16): the vy store dropped and the tile indexed column first, then row. */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
     s32 d3, d4, a, cy, x, y, p5, p6, lo, hi, inwin, ci, ro;
     SVECTOR pos;
@@ -487,7 +487,6 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
     }
     cy = (SP_S16(0x2C) + 0x100) / 512;
     pos.pad = 0x190;
-    pos.vy = 0; /* the original leaves this halfword of its stack vector unset */
     x = x0;
     if (x < x1) {
         p6 = a * d3;
@@ -519,7 +518,7 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
                         s32 tile;
 
                         pos.vz = ((u32)y << 9) - 0x7F00;
-                        tile = *(PS1_P(s16, SP_U32(0x48)) + ro + ci);
+                        tile = *(PS1_P(s16, SP_U32(0x48)) + ci + ro);
                         if (tile != 0) {
                             Map_cell_cull(x, y, tile, &pos);
                         }
@@ -539,9 +538,6 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U16
 #undef SP_U8
 #undef SP_U32
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021258);
-#endif
 
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 
