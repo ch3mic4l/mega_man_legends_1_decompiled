@@ -395,7 +395,23 @@ void func_80108B14(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
     arg1[3]++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80108BDC);
+extern u32 D_80116154[];
+extern u32 D_80116168[];
+
+typedef void StgSlotFn(StgRec *, StgSpark *);
+typedef void StgSlotArgFn(StgSpark *, s32);
+
+void func_80108BDC(void *arg0, s32 arg1, s32 arg2) {
+    u8 *r = (u8 *)arg0;
+    s32 bit = arg1 & 0xFF; /* mask kept: without it the andi is dropped (1 differing line) */
+    StgSpark *slot = (StgSpark *)(r + (((u32)bit << 7) + 0x14) + ((arg2 & 0xFF) << 4)); /* PS1-layout */
+
+    /* PS1-layout: record bytes 0, 1, 0xB and the word at 0x10 */
+    PS1_FN(StgSlotFn, D_80116154[(s8)r[0]])((StgRec *)r, slot);
+    if ((r[1] >> bit) & 1) {
+        PS1_FN(StgSlotArgFn, D_80116168[(s8)r[0xB] /* PS1-layout */])(slot, *(s32 *)(r + 0x10) /* PS1-layout */);
+    }
+}
 
 void func_80108C88(StgRec *arg0, StgSpark *p) {
     s32 r;
@@ -539,27 +555,7 @@ void func_801090D0(StgRec *arg0, StgSpark *arg1) {
 }
 
 u32 *func_8002D464(void);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801091F0(StgSpark *p, s32 arg1) {
-    u32 *packet;
-    s32 drift;
-
-    packet = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
-    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
-    packet[7] = 0x1F40;
-    packet[3] = 0x3D480040;
-    packet[5] = 0x4E005F;
-    packet[9] = 0x1F5F;
-    packet[4] = drift;
-    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
-    packet[8] = 8;
-}
-#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
-#endif
 
 extern u8 D_80116174[];
 

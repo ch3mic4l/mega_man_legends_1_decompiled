@@ -153,7 +153,98 @@ void func_801177A4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801177D0);
+s32 func_80030374(s16 *a, s16 *b);
+
+void func_801177D0(StgRec *arg0) {
+    StgTail440 *t = (StgTail440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 q;
+    s16 k; /* the clamped speed, a halfword: s32 changes 18 lines and shrinks the function from 1056 to 1052 bytes */
+    s16 y; /* narrow: the product and the store use the sign-extended halfword; s32 changes 25 lines and shrinks the function from 1056 to 1052 bytes */
+
+    switch (arg0->state) {
+    case 0:
+        arg0->fAC = 7;
+        arg0->state = arg0->state + 1;
+        t->f04 = 0x1E;
+        t->f00 = t->f00 | 0x20;
+        func_8001A050(0xFD, &arg0->pos);
+        t->f88 = 0;
+        /* fall through */
+    case 1:
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->state = arg0->state + 1;
+            t->f04 = 0x10;
+            t->f00 = t->f00 & 0xFFDF;
+        }
+        break;
+    case 2:
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x40)) & 0xFFF;
+        /* PS1-layout: the player's position copied to +0x38 of the tail, then its three fixed-point words to +0x40 */
+        *(StgPos *)((u8 *)t + 0x38) = pl->pos;
+        *(StgPos32 *)((u8 *)t + 0x40) = pl->fix;
+        func_8002FFC4((s16 *)((u8 *)t + 0x38), (s32 *)((u8 *)t + 0x40), func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) & 0xFFF, 0x1100, 0, 0);
+        q = func_80030374((s16 *)&arg0->pos, (s16 *)((u8 *)t + 0x38)) / (t->f04 + 1);
+        arg0->f4C = q;
+        k = q;
+        if ((s16)q >= 0x41) {
+            k = 0x40;
+        }
+        arg0->f4C = k;
+        y = (u16)pl->pos.y - ((u16)arg0->pos.y + 0x40);
+        arg0->f4E = y;
+        func_8002FEA4((u8 *)arg0, arg0->f4C * 0x10, (D_800BBCF8[t->f04] * y) >> 0xC, 0);
+        if (func_80118708(arg0) != 0) {
+            arg0->state = 5;
+            t->f00 = t->f00 | 0x20;
+            break;
+        }
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->state = arg0->state + 1;
+            t->f00 = t->f00 | 0x20;
+            t->f04 = 0x10;
+            t->f00 = t->f00 | 0xC0;
+        }
+        break;
+    case 3:
+        if (arg0->fA6 != 0) {
+            func_8001A050(0xFE, &arg0->pos);
+        }
+        if (arg0->fA7 < 0) {
+            arg0->fAC = 0;
+            arg0->state = arg0->state + 1;
+            t->f04 = 0x10;
+            t->f00 = t->f00 & 0xFF3F;
+        }
+        break;
+    case 4:
+        if (t->f00 & 0x400) {
+            t->f50 = D_801258B8;
+        } else {
+            t->f50 = pl->pos;
+        }
+        arg0->f56 = ((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&t->f50, arg0->f56, 0x20)) & 0xFFF;
+        y = ((u16)arg0->pos.y + 0x400) - func_80048E6C((u8 *)arg0);
+        arg0->f4E = y;
+        func_8002FEA4((u8 *)arg0, 0, (D_800BBD38[t->f04] * y) >> 0xC, 0);
+        t->f04 = t->f04 - 1;
+        if (t->f04 < 0) {
+            arg0->f0D = 6;
+            t->f0C = 0x1E;
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    case 5:
+        if (arg0->fA7 < 0) {
+            arg0->f0D = 5;
+            t->f0C = 0x1E;
+            t->f00 = t->f00 | 1;
+        }
+        break;
+    }
+}
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
@@ -1411,7 +1502,52 @@ void func_8011AD8C(StgRec *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011ADD0);
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+
+void func_8011ADD0(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[3];
+    s16 i; /* s16: the asm sign-extends the counter with an sll/sra 0x10 pair before each use (an s32 would shrink 512 -> 456 B) */
+    s16 shifted; /* s16: the asm sign-extends the flag with an sll/sra 0x10 pair (an s32 would shrink 512 -> 504 B) */
+
+    shifted = 0;
+    D_8012BB18 += 1;
+    func_8002DC84(sp18, arg0->f1C, 0, 2);
+    for (i = 0; i < 8; i++) {
+        func_8002DD1C(sp10, sp18[2], i);
+        if (shifted != 0 || (i == 0 && sp10[0] >= 0xA0)) {
+            shifted = 1;
+            sp10[0] -= 0x1F;
+            sp10[2] -= 0x1F;
+            sp10[4] -= 0x1F;
+            sp10[6] -= 0x1F;
+        } else {
+            sp10[0]++; /* ++ rather than += 1: the loads/adds are scheduled together only in this form */
+            sp10[2]++;
+            sp10[4]++;
+            sp10[6]++;
+        }
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+    }
+    func_8002DC84(sp18, arg0->f1C, 1, 2);
+    for (i = 0; i < 4; i++) {
+        func_8002DD1C(sp10, sp18[2], i);
+        if (shifted != 0) {
+            sp10[0] -= 0x1F;
+            sp10[2] -= 0x1F;
+            sp10[4] -= 0x1F;
+            sp10[6] -= 0x1F;
+        } else {
+            sp10[0]++;
+            sp10[2]++;
+            sp10[4]++;
+            sp10[6]++;
+        }
+        func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), i, (s32 *)sp10);
+    }
+}
 
 void func_8011AFD0(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
@@ -2634,9 +2770,68 @@ void func_8011E7E8(StgRec *r, s32 *arg1) {
     func_8002C8CC((u8 *)r, 0x12C, 0x200, 0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011EA08);
-
 void func_8011EEBC(StgRec *, void *);
+
+void func_8011EA08(StgRec *r, s32 *arg1) {
+    s16 *h = (s16 *)arg1;
+    u32 bob; /* the original loads the table entry as a signed halfword through this word (as in func_8011E7E8); a plain s16 expression gives lhu + sll/sra */
+
+    ((StgMove *)r)->pos2 = r->pos;
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+    func_8011EEBC(r, arg1);
+    switch (r->f09) {
+    case 0:
+        r->pos.y = -0xC00;
+        r->f09++;
+        break;
+    case 1:
+        r->pos.x -= 0xC;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->pos.x < 0) {
+            r->pos.x = 0;
+            h[1] = 0x800;
+            r->f09++;
+        }
+        break;
+    case 2:
+        h[1] = (h[1] + 2) & 0xFFF;
+        r->f56 = (r->f56 + 2) & 0xFFF;
+        r->pos.x = (u32)(rsin(h[1]) * 0xB) >> 4;
+        r->pos.z = ((rcos(h[1]) * 0xB00) >> 0xC) + 0x7D8;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->f56 == 0x800) {
+            r->f09++;
+        }
+        break;
+    case 3:
+        r->pos.z += 0xC;
+        bob = D_800BBCF8[h[2]];
+        r->pos.y = ((s16)bob >> 8) - 0xC00;
+        h[2] = (h[2] + 1) & 0x3F;
+        if (r->pos.z > 0x1000) {
+            r->pos.x = -0xB00;
+            r->pos.y = -0xC00;
+            r->pos.z = 0x1000;
+            r->f56 = 0x800;
+            r->f54 = 0;
+            r->f58 = 0;
+            h[1] = 0xC00;
+            r->f09 = 0;
+            r->f08 += 1;
+        }
+        break;
+    }
+    r->f1C = (u32)(s32)r->pos.x << 16;
+    r->f20 = (u32)(s32)r->pos.y << 16;
+    r->f24 = (u32)(s32)r->pos.z << 16;
+    func_8011F1B4(r);
+    *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
+}
 
 void func_8011ED24(StgRec *r, s32 *arg1) {
     s16 *h = (s16 *)arg1;

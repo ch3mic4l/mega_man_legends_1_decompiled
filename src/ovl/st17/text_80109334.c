@@ -727,12 +727,13 @@ void func_8010A6D0(StgRec *arg0) {
         func_8010A884(arg0);
     }
 }
+void func_8010B68C(StgRec *);
+
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
 
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
-
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
@@ -1096,11 +1097,13 @@ void func_8010B5DC(StgRec *arg0) {
     arg0->f09 = 2;
     arg0->state = 0;
 }
-
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
+void func_8001B2F0(s16 arg0);
+u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 extern u8 D_8011BCC8[8];
 extern u8 D_8011BCC9[7]; /* the second byte of each pair of D_8011BCC8 (the same table, read at its element 1 on: the asm names it) */
+
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
 extern u8 D_8011BD48[8];
 extern u8 D_8011BD50[16];
 u8 *func_80031618(void);

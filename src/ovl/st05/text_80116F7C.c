@@ -787,7 +787,77 @@ void func_801179D4(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117AD8);
+extern s32 D_80131890[];
+extern s32 D_80131898;
+extern s32 D_801318A0;
+
+void func_80117AD8(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 cnt = arg0->f0E;
+    s32 mode = arg0->f0D;
+
+    arg0->f0E = cnt + 1;
+    if ((s8)cnt == D_80131894[mode * 2]) {
+        switch (mode) {
+        case 0:
+            if ((rand() & 3) == 0) {
+                arg0->f0D = 1;
+                func_800322A8((u8 *)arg0, D_80131898, 0);
+                arg0->f0E = 0;
+                break;
+            }
+            if ((rand() & 3) == 0) {
+                arg0->f0D = 4;
+                arg0->f08 = 2;
+                func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+                arg0->f0E = 0;
+                break;
+            }
+            goto call_sound; /* case 0 without a roll shares the sound call at the end of case 3 (the original jumps into it) */
+        case 1:
+            arg0->f0D = 2;
+            func_800322A8((u8 *)arg0, D_801318A0, 0);
+            arg0->f0E = 0;
+            break;
+        case 2:
+            if ((rand() & 1) == 0) {
+                arg0->f0D = 3;
+            }
+            func_800322A8((u8 *)arg0, D_80131894[arg0->f0D * 2 - 1], 0);
+            arg0->f0E = 0;
+            break;
+        case 3:
+            arg0->f0D = 0;
+            func_800322A8((u8 *)arg0, D_80131890[0], 0);
+call_sound:
+            func_8001A050(0x16F, &arg0->pos);
+            arg0->f0E = 0;
+            break;
+        default:
+            arg0->f0E = 0;
+            break;
+        }
+    } else {
+        if ((*(u32 *)((u8 *)arg0 + 0xC) & 0xFFFF00) /* PS1-layout: the bytes f0D, f0E compared as one word */ == 0x80200) {
+            func_8001A050(0x171, &arg0->pos);
+        }
+        func_80032488(arg0);
+    }
+    if (pl->f184 == PS1_A(arg0)) {
+        pl->f184 = 0;
+        arg0->f0D = 0;
+        func_800322A8((u8 *)arg0, D_80131890[0], 0);
+        if (Sce_flag_test(0x640U) != 0) {
+            arg0->f08 = 4;
+            arg0->f0B = 0;
+        } else {
+            arg0->f08 = 3;
+            pl->f00 ^= 2;
+        }
+        arg0->f09 = 0;
+        pl->fBD |= 0x20;
+    }
+}
 
 void func_80117CFC(StgRec *arg0) {
     func_80032488(arg0);
@@ -814,7 +884,60 @@ void func_80117CFC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80117DFC);
+extern s32 D_800A3964;
+extern s32 D_800A3988;
+extern u8 D_80138034;
+extern u8 D_80138084;
+extern u8 D_800B526D;
+extern u8 D_800C4C48[];
+extern u8 D_800C4C49;
+
+void func_80117DFC(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
+    u8 step; /* the byte stays narrow: case 2 stores step + 1 from the early load; s32 changes 17 lines (456 -> 452 B), u32 29 lines (456 -> 436 B) */
+
+    func_80032488(arg0);
+    step = arg0->f09;
+    switch (step) {
+    case 0:
+        D_800C4C48[1] = 0xFF; /* PS1-layout: the byte after D_800C4C48 (D_800C4C49); written as the scalar the store is scheduled after the call setup */
+        *D_800C4C48 = 1;
+        pl->f00 &= 0xFD;
+        v[0] = arg0->f180[0].vx;
+        v[1] = arg0->f180[0].vy - 0x20;
+        v[2] = arg0->f180[0].vz;
+        PS1_RESIDUE(v[3]); /* the fourth word is stack residue on the PS1; the copy reads it, so it is zero on the host */
+        Camera_move_start_scene_hold(v, 0x100, 0x400, D_800A396C + 0x40);
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            func_80053A08(0, 0xB);
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->f09 = step + 1;
+            Camera_move_end_scene_restore();
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            D_800A395A = D_80138084;
+            D_800A395B = D_80138034;
+            D_800A3988 = D_800A3964;
+            D_800B526D &= 0xDF;
+            pl->f00 |= 2;
+            arg0->f08 = 1;
+            arg0->f0E = D_80131894[arg0->f0D * 2];
+            D_800C4C49 = 0;
+            *D_800C4C48 = 0;
+        }
+        break;
+    }
+}
 
 void func_8001D854(u8 arg0);
 extern u8 D_80098788;
@@ -848,7 +971,6 @@ void func_80117FC4(StgRec *r) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
 
-extern s32 D_80131890[];
 u32 func_80118D74(StgPos *arg0, StgPos *arg1);
 extern s32 D_80138098;
 extern s32 D_801380AC;
@@ -974,10 +1096,6 @@ void func_80118640(StgRec *arg0) {
         func_8001DA8C(0x641U);
     }
 }
-
-extern u8 D_800B526D;
-extern u8 D_800C4C48[];
-extern u8 D_800C4C49;
 
 void func_80118684(StgRec *arg0) {
     if (func_8003A13C() == 0) {
