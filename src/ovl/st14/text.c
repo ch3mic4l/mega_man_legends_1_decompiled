@@ -31,6 +31,7 @@ extern u8 D_80114694[];
 extern u8 D_80114754[];
 extern u8 D_801147D4[];
 extern u8 D_8011485C[];
+/* Scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C = PS1_A(D_801144F4), PS1_A(D_80114634), PS1_A(D_80114694), PS1_A(D_80114754), PS1_A(D_801147D4), PS1_A(D_8011485C). */
 void func_801001E8(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801144F4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80114634);
@@ -84,6 +85,7 @@ extern u8 D_80114FFC[];
 extern u8 D_80115004[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
+/* func_8001E4C4(D_80114FFC, D_80115004 + D_800C1B62[0] * 8); D_800989FC = 0. */
 void func_801003B0(void) {
     func_8001E4C4(D_80114FFC, D_80115004 + D_800C1B62[0] * 8);
     D_800989FC = 0;
@@ -92,12 +94,14 @@ void func_801003B0(void) {
 extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
+/* Calls the function in word (s8)D_800C1B61 of the table D_80114FB8[D_800C1B62[0]] with D_800989F8. */
 void func_801003F4(void) {
     PS1_FN(StgFn, PS1_P(u32, D_80114FB8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 extern s16 D_800C1CA4[];
 
+/* Switch on the byte at 4. 0: D_800C1CA4[0] = 0; the byte at 4 += 1. 1: when Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
 void func_80100448(StgRec *arg0) {
     u8 *state = (u8 *)arg0 + 4; /* PS1-layout */
 
@@ -114,18 +118,21 @@ void func_80100448(StgRec *arg0) {
     }
 }
 
+/* When Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
 void func_801004B4(StgRec *arg0) {
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
+/* When Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
 void func_801004E4(StgRec *arg0) {
     if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
+/* Switch on the byte at 4. 0: D_800C1CA4[0] = 0; the byte at 4 += 1. 1: when Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
 void func_80100514(StgRec *arg0) {
     u8 *state = (u8 *)arg0 + 4; /* PS1-layout */
 
@@ -242,6 +249,7 @@ extern u8 D_8011510C[];
 extern u8 D_80115214[];
 extern u8 D_80115224[];
 
+/* Switch on f05. 0: when func_80042238(Player_work) != 0: func_8001D854(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070(); f05++. 2: when D_80098A72[0] is 0: f05++; then func_8001EC0C(); func_8001F070(). 3: Cd_enqueue_4_id(0x2001000C); func_80017C30(1); func_8001EC0C(); func_8001F070(); f05++. 4: when func_8001D878() != 0 and D_80098A72[0] is 0: func_8001F1DC(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then func_8001EC0C(); func_8001F070(). After the switch: when func_8001DE84() != 0: state |= 1. */
 void func_80100784(StgRec *arg0) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
@@ -338,6 +346,7 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 
+/* When D_80098A72[0] is 0, switch on f05. 0: func_8003187C(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); func_8001E3F0(0xE); func_8001D854(0x20); f00 = 0; func_80017C30(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100A54(StgRec *arg0) {
     u8 temp_v1;
 
@@ -373,6 +382,7 @@ void func_80100A54(StgRec *arg0) {
     }
 }
 
+/* Switch on f10. 0x5: on the record at f24: f09 = 1, state = 0. 0x43: the same with f09 = 2. 0x8D: the same with f09 = 3. 0xCD: state &= 1; the record at f28: f08 = 2. 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &pos of the record at f24). */
 void func_80100B88(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *obj;
@@ -411,6 +421,7 @@ void func_80100B88(StgHdlRec *h) {
 
 void func_80100C94(StgHdlRec *h) {}
 
+/* When f10 is 0x1E: on the record at f24: f09 = 4, state = 0. */
 void func_80100C9C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *child;
