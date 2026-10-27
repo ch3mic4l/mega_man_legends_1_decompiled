@@ -856,6 +856,14 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106FF4);
 #endif
 
 
+/* Clears the byte at +0x330, then switches on state. States 0 and 1: when the byte at +0x333 is
+ * nonzero, decrements it, calls func_8002FFC4(&pos, &fix, f56 + 0x800 (state 0) or f56 (state
+ * 1), f44, 0, 0) and f44 -= 0xA; when it is zero, sets f09 = 1, clears the bytes at +0x336 and
+ * +0x33B and mask 0x04 of the byte at +0x332. State 2: when fAD differs from the byte fAC, calls
+ * func_80032304(rec, fAC, 0) and fAD = fAC; otherwise when fA7 is -1, sets f09 = 1, clears the
+ * bytes at +0x336 and +0x33B, sets fAC = 0, clears mask 0x04 of the byte at +0x332, calls
+ * func_80032304(rec, 0, 0) and sets fAD = fAC. After the switch, when func_8004B414(rec) &
+ * 0x3000 is 0: pos.y = (s16)func_80048E6C(rec) and f20 = that value << 16. */
 void func_801070C8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     s16 yy;
