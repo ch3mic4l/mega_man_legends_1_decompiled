@@ -766,7 +766,7 @@ restart:
             return;
         }
         if (*(s16 *)(s + 0x34) == 0 && *(u32 *)((u8 *)arg0 + 0x80) <= 0x11FFFF) {
-            s32 t = *(s16 *)(s + 0x44);
+            s32 t = *(s16 *)(s + 0x44); /* PS1-layout */
 
             if (t >= 0 ? t < 0x10 : -t < 0x10) {
                 if (((*(s16 *)(s + 0x46) + 0x400) & 0xFFF) < 0x800) {
@@ -790,7 +790,7 @@ restart:
  * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
 void func_80103DFC(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
-    s16 step;
+    s32 step;
     s32 h;
 
     switch (arg0->state) {
