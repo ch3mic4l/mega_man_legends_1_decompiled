@@ -1633,12 +1633,13 @@ void func_8011FCE0(StgRec *arg0) {
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
 extern u8 D_801330A4[];
 extern u8 D_801330A5[];
-/* Per-tick step of an effect record: saves the previous position, counts f0B down and at 0 frees the record (func_800318D8); otherwise
- * it advances state by 2 (0, 2, 4, 6, then back to 0), copies D_801330A4[state] and D_801330A5[state] to the bytes +0x96 and +0x97, adds 8
- * (mod 0x40) to the halfword at +0x9A and moves by the velocity (f44+f4C, f46, f48+f50). When f0E is 0 or counts down to 0 it takes a
- * record from func_80031618 (kind 1, f2 = 0xF, f3 = 4, f1C/f1E/f20 from the last position in f90/f92/f94) and sets f0E to 2, then stores
- * the position in f90/f92/f94. After that, if func_80049C24 returns nonzero or f9C has the bit 0x2000000, it sets f08 to 4 and the bytes
- * +0x96/+0x97 to 0/0x40; else, if bit 0 of f00 is set, it calls func_800341BC with the position. f9C is cleared last. */
+/* Per-tick step of an effect record: copies fix and pos to fix2 and pos2, decrements f0B and at 0 calls func_800318D8. Otherwise it
+ * advances state by 2 (0, 2, 4, 6, then back to 0), copies D_801330A4[state] and D_801330A5[state] to the bytes +0x96 and +0x97, adds 8
+ * (mod 0x40) to the halfword at +0x9A, adds (f44 + f4C, f46, f48 + f50) << 16 to f1C/f20/f24 and calls func_80030150 on fix and pos. Then,
+ * if f0E is 0 or becomes 0 after being decremented, it calls func_80031618 and, when that returns a record, sets its kind to 1, f2 = 0xF,
+ * f3 = 4, f1C/f1E/f20 from f90/f92/f94 and f0E to 2 (when it returns none, f0E stays 0 and the next tick tries again). It then stores the
+ * low halves of pos in f90/f92/f94. Whether or not the timer ran out, if func_80049C24 returns nonzero or f9C has the bit 0x2000000, it
+ * sets f08 to 4 and the bytes +0x96/+0x97 to 0/0x40; else, if bit 0 of f00 is set, it calls func_800341BC with pos. f9C is cleared last. */
 #ifdef NON_MATCHING
 
 void func_8011FFAC(StgRec *rec) {

@@ -1160,10 +1160,10 @@ extern u32 D_80098844;
 extern u8 D_80114CA4[];
 void func_80108808(StgRec *);
 void func_8003354C(u8 *);
-/* Sets up an actor record: calls func_8003354C, sets bit 1 of f00, registers the record (func_8002F9C4), sets the words f158/f15C and
- * f78 (address of D_80114CA4), takes the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted left 4 (bytes 0xA and 0xB of the
- * entry go to +0x73 and +0xC8). If f03 is 0 it sets f08 = 1, f44 = 0x50, fAC = 1; otherwise f08 = 3, f44 = 0x1E0, fAC = 0. It then starts
- * animation fAC (func_800322A8) and calls func_80108808. */
+/* Calls func_8003354C, sets bit 1 of f00, calls func_8002F9C4(actor, 0), sets the words f158/f15C and f78 (address of D_80114CA4), and sets
+ * the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted left 4 (bytes 0xA and 0xB of the entry go to +0x73 and +0xC8). If
+ * f03 is 0 it sets f08 = 1, f44 = 0x50, fAC = 1; otherwise f08 = 3, f44 = 0x1E0, fAC = 0. It then calls func_800322A8(actor, fAC, 0) and
+ * func_80108808(actor). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108670(StgRec *actor) {

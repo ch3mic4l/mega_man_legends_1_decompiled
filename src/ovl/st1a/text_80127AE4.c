@@ -311,9 +311,8 @@ void func_801281F8(ObjHdr *obj) {
     RotMatrixY(0x800, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
 }
 
-/* Init step of a stage object (table caller not visible in C): sets bits 1 and 2 (mask 0x6) of f00,
- * initialises the object via func_8002F9C4 (with &rec->f03), sets f02 = 0x3B and
- * f40 = 0x808080, clears f0C, f0E, f0F, f09 and state, sets f0D = 4 and advances f08. */
+/* Sets bits 1 and 2 of f00, calls func_8002F9C4(rec, &rec->f03), sets f02 = 0x3B and f40 = 0x808080, clears f0C, f0E, f0F, f09 and state,
+ * sets f0D = 4 and adds 1 to f08. */
 void func_80128310(StgRec *rec) {
     rec->f02 = 0x29;
     rec->f00 |= 6;
@@ -1124,9 +1123,9 @@ void func_8012A964(StgRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A984);
 
-/* State machine of an effect record (switch on f08): 0 sets bit 1 of kind, advances f08 and falls through to 1; 1 subtracts 2 from f1C when
- * f18 of the record whose address is in f2C is nonzero, counts f0D down (at 0 it is held at 0 and f08 advances to 2), sets the colour word
- * f18 to f0D * 0x10101 + 0x2E000000, adds f0F to f24 and f28 to f1E; 2 frees the record (func_80031988). */
+/* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
+ * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to f0D (signed byte) *
+ * 0x10101 + 0x2E000000, adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8012ABE0(StgFx *fx) {

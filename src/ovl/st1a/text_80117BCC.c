@@ -731,11 +731,12 @@ PS1_LAYOUT(StgFoeEff, 0xE);
 
 void func_80119714(StgRec *arg0);
 
-/* Initialises a foe record: sets bit 1 of f00, registers it (func_8002F9C4), sets the pad halfwords of the 16 vectors from 0x180 to 0x4210,
- * clears the movement words and the block at +0x440 (f00 = 0x26, f7A = -1), takes four records from the pool (func_80031518) into
- * f58/f5C/f60/f64 of the block (each: f02 = 0x34, fC = the record's f01, fD = 5/0xA/6/0xB, bit 5 of f06 set), takes the life f6E/fB0/fB2
- * from byte 8 of the entry D_8009884C[f02] shifted left 7, fills D_80139738 with f6E/10 times 9, 6, 4 and 1 followed by -1 and points f74 at it,
- * sets f08 = 1 and f09 = 0, starts animation 0, calls Hud_row_take(rec, 0, 0, 0x81, 0x805058) and then func_80119714. */
+/* Initialises a foe record: sets bit 1 of f00, calls func_8002F9C4, sets the pad halfwords of the 16 vectors from 0x180 to 0x4210 and
+ * clears fields of the record and of the block at +0x440 (f00 = 0x26, f7A = -1). Four times it calls func_80031518 and stores the result in
+ * f58/f5C/f60/f64 of the block; when it is non-null it sets *e = 1, f02 = 0x34, fC = the record's f01, fD = 5/0xA/6/0xB and bit 5 of f06.
+ * It sets f6E/fB0/fB2 to byte 8 of the entry D_8009884C[f02] shifted left 7, fills D_80139738 with f6E/10 times 9, 6, 4 and 1 followed by
+ * -1 and stores its address in the block's f74, sets f08 = 1 and f09 = 0, and calls func_800322A8(rec, 0, 0), Hud_row_take(rec, 0, 0, 0x81,
+ * 0x805058) and func_80119714. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit ae389b996 is the equivalence proof (no functest). */
 void func_80119320(StgRec *rec) {
@@ -846,14 +847,16 @@ void func_80119320(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
 #endif
 
-/* Per-tick update of a foe record: saves the previous animation (fAD) and position (pos2, fix2, rot2), sets the pad halfwords of the 16
- * vectors from 0x180 to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the
- * block's f00 is set, runs the handler D_80132DAC[f09], sets the record's f78 from D_80132DE4[block f53] (and the block's fC from
- * func_8004B414, or 0), reacts to bit 0 of the block's f00 (changes f09, or sets it to 7 when the life f6E is used up; clears the bit),
- * counts the block's fA and f78 down (f7A = -1 once f78 is 0), steps or restarts the animation (or calls func_80033A28 and func_8003346C
- * when bit 5 of the block's f00 is clear), derives the velocity words f44/f46/f48 from the position change, calls func_8002C8CC when
- * bit 1 of f00 is set and the first pad halfword is still 0x4210, and, when bit 0 of f00 and bit 1 of the block's f00 are set, rotates a
- * +-0x200 vector by the matrix at +0x240 and calls func_800341BC with the result. */
+/* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
+ * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
+ * runs the handler D_80132DAC[f09]. It then sets the record's f78 from D_80132DE4[block f53] and the block's fC to func_8004B414 when that
+ * f78 is nonzero, else to 0. When bit 0 of the block's f00 is set it updates f09 according to its current value (calling func_8011C080 or
+ * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
+ * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
+ * else func_80032488(rec); when the bit is clear it calls func_80033A28 and func_8003346C. It sets f44/f46/f48 to 16 times the change of
+ * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
+ * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
+ * plus the result. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a62e26494 is the equivalence proof (no functest). */
 void func_80119714(StgRec *rec) {
@@ -1820,8 +1823,8 @@ void func_8011B4B4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
 
-/* Allocates a record from a pool (func_80031498) and initialises it (f02 = 0x13, f04 = 2, constants in f20/f24, f00 = 1,
- * f0F = 1, f03/f1C/f56 = 0, position from its fixed-point value via func_80030150, bit 5 of f06). Returns 0, or 1 if the pool is empty. */
+/* Takes a record from func_80031498 and, when it is non-null, sets f02 = 0x13, f04 = 2, f20 and f24 to constants, f00 = 1, f0F = 1,
+ * f03/f1C/f56 = 0 and bit 5 of f06, and calls func_80030150 on its fix and pos. Returns 0, or 1 if there was no record. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011BC80(void) {
@@ -1856,14 +1859,15 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
 
-/* Hit reaction of a foe record: takes the damage from the low 24 bits of the word at +0x458 and, if it is nonzero and a bit of 0x38000000
- * is set, lowers the life f6E by it (the old value goes to fB2). A life of 0 or less becomes 1, unless func_80042208() is nonzero: then
- * bits 2 and 3 of the block's f00 (at +0x440) are cleared and f6E/fB2 set to 0. It then queues func_8001A050 with 0x1E1 when the life
- * falls below the next entry of the list at the block's f74, and with 0x1E5/0x1E6/0x1E7 when it falls below 70/50/20 percent of fB0
- * (once each, flagged by 0x800/0x1000/0x2000 of the block's f00). If bit 3 of the block's f00 is set it adds the damage to the block's fA
- * and, when fA reaches byte 9 of the D_8009884C entry or bit 29 of the block's f18 is set, queues 0xA2 and clears fA; if bit 3 is clear it
- * queues 0xA0 instead.
- * It sets the 16 pad halfwords from 0x180 to 0x7FFF and bit 1 of f0F. With no bit of the mask set it queues 0xA3 instead. Returns 1. */
+/* Hit reaction of a foe record. Takes the damage from the low 24 bits of the word at +0x458; when it is nonzero and a bit of 0x38000000 is
+ * set, copies the life f6E to fB2 and lowers f6E by the damage. A life of 0 or less becomes 1, unless func_80042208() is nonzero: then bits
+ * 2 and 3 of the block's f00 (at +0x440) are cleared, f6E and fB2 are set to 0 and the damage value becomes byte 9 of the D_8009884C[f02]
+ * entry. Next, depending on f7A, it calls func_8001A050 with 0x1E1 when the life is below the entry at the block's f74 (which then advances
+ * by 4), or with 0x1E5/0x1E6/0x1E7 when it is below 70/50/20 percent of fB0 (each once, flagged by 0x800/0x1000/0x2000 in the block's f00).
+ * If bit 3 of the block's f00 is set it adds the damage to the block's fA and, when bit 29 of the block's f18 is set or fA reaches byte 9
+ * of the entry, calls func_8001A050 with 0xA2 and clears fA; if bit 3 is clear it calls it with 0xA0. Then it sets the 16 pad halfwords
+ * from 0x180 to 0x7FFF and bit 1 of f0F. When the damage is nonzero but no bit of 0x38000000 is set, it only calls func_8001A050 with 0xA3.
+ * Returns 1. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011C260(StgRec *rec) {

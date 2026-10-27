@@ -21,7 +21,7 @@ void func_80105D4C(StgRec *arg0, s32 arg1);
 
 /* State handler of an actor that walks on the ground (state in f08): 0 sets the animation 1 and the two sub-animations; 1 turns by the rates at sub+0x18..0x1C, snaps
  * to the ground height (func_80048E6C) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
- * 3 turns toward the player (func_80031BEC, limit f64); 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
+ * 3 adds func_80031BEC(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
  * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what func_80105DC0 fills in and func_80105A84 consumes; its meaning is
  * not read. The first word of the block at +0x348 is cleared at the end. The actor is unidentified, so it keeps its address name. */

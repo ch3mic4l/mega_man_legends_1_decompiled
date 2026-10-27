@@ -63,8 +63,9 @@ void func_8010A8CC(StgRec *arg0) {
     }
 }
 
-/* Starts a state-1 animation chosen by bit 0 of the halfword at f1DA: set gives fAC = 0xD, animation 0xD, f0E = 0; clear gives
- * fAC = 0xE, animation 0xE, f0E = 1. Copies f56 into f380, sets the state to 1, the byte at +0x387 to 1 and the bytes at +0x64..0x66 to 0x10. */
+/* Chooses by bit 0 of the halfword at f1DA: set gives fAC = 0xD, calls func_800322A8(rec, 0xD, 0), f0E = 0; clear gives fAC = 0xE, calls
+ * func_800322A8(rec, 0xE, 0), f0E = 1. Copies f56 into f380, sets the state to 1, the byte at +0x387 to 1 and the bytes at +0x64..0x66 to
+ * 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A9CC(StgRec *rec) {
@@ -1210,10 +1211,10 @@ void func_8010D0A4(ObjHdr *h) {
     *(u32 *)(temp_s2 + 8) = 0; /* PS1-layout */
 }
 
-/* Sets up an actor record: calls func_8003354C, sets f02 to 0x37 and bit 1 of f00, registers the record (func_8002F9C4), then sets f02 to
- * 0x67, the words f158/f15C and f78 (address of D_80114E38), and takes the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted
- * left 4 (bytes 0xA and 0xB of the entry go to +0x73 and +0xC8). If f03 is 0 it sets f08 = 1, f44 = 0x80, fAC = 1; otherwise f08 = 3,
- * f44 = 0x2D0, fAC = 0. It then starts animation fAC (func_800322A8) and calls func_8010D424. */
+/* Calls func_8003354C, sets f02 to 0x37 and bit 1 of f00, calls func_8002F9C4(rec, 0), then sets f02 to 0x67, the words f158/f15C and f78
+ * (address of D_80114E38), and the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted left 4 (bytes 0xA and 0xB of the entry
+ * go to +0x73 and +0xC8). If f03 is 0 it sets f08 = 1, f44 = 0x80, fAC = 1; otherwise f08 = 3, f44 = 0x2D0, fAC = 0. It then calls
+ * func_800322A8(rec, fAC, 0) and func_8010D424(rec). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010D27C(u8 *h) {
@@ -1716,12 +1717,12 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
 
 extern u32 D_80114E94[];
 
-/* Runs the state handler D_80114E94[state], then (f03 == 2) steps the colour f15E; see the FUNCTIONAL note. */
+/* Calls the handler D_80114E94[state]; then, if f03 == 2, either counts f387 down or packs bytes 0x64..0x66 into f15E; see the FUNCTIONAL note. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_8010E384.c); not matched, 12 differing lines (docs/hard-m7-sweep80.md: the farm permuter's
- * best, score 105, needs scratch locals). A colour fade step of a stage 29 actor: the handler of the state byte (+0xA) runs first; then, when byte +3 is 2: while the counter +0x387
- * is non-zero it counts down and the colour f15E is 0x8000 with the three colour bytes +0x64..+0x66 cleared; at zero the three bytes (5 bits each) are packed into f15E (bit 15 set),
- * the third byte counts up, and when it reaches 0x10 it stays there, bit 15 of f15E is cleared and, unless the first byte is 0x10, the first two bytes get 4 added. */
+ * best, score 105, needs scratch locals). After the handler call, when byte +3 is 2: if the byte +0x387 is non-zero it is decremented, f15E is set to 0x8000 and bytes
+ * +0x64..+0x66 are cleared; otherwise f15E is set to bytes +0x64, +0x65, +0x66 (5 bits each) with bit 15 set and byte +0x66 is incremented; if it is then >= 0x10 it is set to 0x10,
+ * bit 15 of f15E is cleared and, unless byte +0x64 is 0x10, bytes +0x64 and +0x65 get 4 added. */
 void func_8010E384(StgRec *rec) {
     s8 v;
     s32 r, g, b;

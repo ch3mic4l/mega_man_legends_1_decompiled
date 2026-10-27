@@ -300,10 +300,11 @@ void func_801144C8(u8 *rec, void *cur) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80114610);
 
-/* Per-tick handler of an actor driven by the scene record: saves the previous position, fix, rotation and animation (fAD = fAC), then
- * switches on f08 (0..7). State 0 calls func_80114A7C; states 1 to 6 test the scene record's word +0x10 (and, in states 1 and 2, its byte +9
- * against 0x1B or 0x1D), call func_80114B20 / func_80114B48 with a small index, and advance f08 on some values; state 4 waits for fA4 == 0xF.
- * Then func_80114B70, and func_800322A8 when fAC differs from fAD, else the animation step func_80032488. */
+/* Per-tick handler of an actor driven by the scene record: copies pos, fix and rot to pos2/fix2/rot2 and fAC to fAD, then switches on f08
+ * (0..7). State 0 calls func_80114A7C. States 1, 2, 3, 5 and 6 test the scene record's word +0x10 (states 1 and 2 also its byte +9, against
+ * 0x1B or 0x1D), call func_80114B20 / func_80114B48 with a small index and advance f08 on some values; states 1 and 5 first set fAD = 0xFF.
+ * State 4 sets the sub-record's f02 to 0xF and advances f08 when fA4 == 0xF. State 7 does nothing. Then it calls func_80114B70 and, if fAC
+ * differs from fAD, func_800322A8(rec, fAC, sub-record f02), else func_80032488(rec). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801146D8(ObjHdr *h) {
@@ -1709,7 +1710,7 @@ void func_80117548(StgRec *r) {
     func_80032488((u8 *)r);
 }
 
-/* If fA7 is nonzero, starts animation 0xD and advances the byte at +0x0A; otherwise steps the current animation with func_80032488. */
+/* If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488(rec). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80117658(StgRec *rec) {
