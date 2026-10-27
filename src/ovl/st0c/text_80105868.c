@@ -451,7 +451,7 @@ void func_8002F9EC(u8 *, u8 *);
 extern u8 D_8010D668[];
 
 /* Init: f54 = f58 = 0, mask 2 of f00 set; func_8002F9EC(arg0, 0) when *Game_stage is 0xA, else func_8002F9C4(arg0, 0); f158 = 0x03000300 and the word at 0x15C = 0x300; fills the sub-record at 0x2E8
- * (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the rest 0); f44 = 0xA0 when f03 is 1; func_80036478(the sub-record at 0x18, 0xB, -0x60); height = byte 8 of the descriptor D_80098844[f02] times 0x10 into f6E, fB0, fB2;
+ * (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the rest 0); f44 = 0xA0 when f03 is 1; func_80036478(the record at 0x300, 0xB, -0x60); height = byte 8 of the descriptor D_80098844[f02] times 0x10 into f6E, fB0, fB2;
  * fAC = fAD = f09 = f74 = 0, f08 = 1, f15E = 0x4210, f78 = D_8010D668; func_80032304(arg0, fAC, 0); func_8003346C(arg0). */
 void func_80106478(u8 *h) {
     u32 kind; /* the kind byte f03, read once */
@@ -532,7 +532,7 @@ PS1_LAYOUT(StgSub2E8, 0x50);
 
 /* Per-frame update with damage intake. The flag byte at 0x332: mask 0x10 set or cleared by func_8003648C(the record at 0x300, arg0) being non-zero or zero. The sub-record at 0x2E8: f40 counts down while non-zero.
  * dmg = the low 24 bits of f8. When dmg is non-zero: fB2 = f6E, f6E -= dmg; when f6E is then 0 or below, f4A &= 0xF7 and f09 = 6. Otherwise (hit = the player's f76 is non-zero and fC0 is this record): when hit is 0,
- * f40 is stored as f40 + dmg (narrowed to a halfword) whether or not mask 4 of f4A is set; only when mask 4 of f4A is also clear and f40 has reached byte 9 of the descriptor D_80098844[f02] f4A gets mask 4, f40 = 0, f4C = f09, f09 = 5, and r = func_80031F84(&pos, the sub-record at 0x10, f56, 1) >> 16 selects: 0 or 1: state = r, f4B = 8, f44 = 0x8C;
+ * f40 is stored as f40 + dmg (narrowed to a halfword) whether or not mask 4 of f4A is set; only when mask 4 of f4A is also clear and f40 has reached byte 9 of the descriptor D_80098844[f02] f4A gets mask 4, f40 = 0, f4C = f09, f09 = 5, and r = func_80031F84(&pos, the record at 0x2F8, f56, 1) >> 16 selects: 0 or 1: state = r, f4B = 8, f44 = 0x8C;
  * 2: state = 2, fAC = 3; 3: state = 2, fAC = 2; the sound id is then 0xA2 (otherwise, including when hit is non-zero or mask 4 was set, 0xA0), func_8001A050(id, &pos), f15E = 0x7FFF (these two run for every damage event that leaves f6E above 0).
  * Then, only when the scene byte D_800C4C48[0] is 0: D_8010D680[f09](arg0). Regardless of that byte: func_80032538; the halfword at scratchpad offset 0x132 = f44 of the sub-record; func_8003346C. When mask 8 of f4A is set: func_80051B68(arg0, 1, -1, 0x01000008);
  * when mask 2 of f00 is set: func_8002C8CC(arg0, 0xA0, 0x200, 0); when mask 8 of f4A is set: the sub-record's f0, f2, f4 = f180[0] with y - 0x8C, then func_800341BC(the sub-record, 0x118, 0, 0x8000, f01, ..., f42 | 0x04080000, 0x800000, 0). */
@@ -1159,7 +1159,7 @@ void func_801089B8(StgRec *arg0) {
 
 /* d = func_800302E4(&pos, the position at 0x364) >> 7, stored in the word at 0x350. Switch on f09:
  * case 0: when d >= f0D and f0D is non-zero, f09 = 1; otherwise reset (func_80108BEC(arg0), f08 = 1, f09 = 0).
- * case 1: f56 = (f56 + func_80031BEC(&pos, the position at 0x364, f56, f64)) & 0xFFF; when d (the word at 0x350) is below 2, reset the same way.
+ * case 1: f56 = (f56 + func_80031BEC(&pos, the position at 0x364, f56, f64)) & 0xFFF; when d (the word at 0x350) is (unsigned) below 2, reset the same way. Case 0 compares d with f0D unsigned too.
  * Then func_80108B10(arg0). */
 void func_80108A10(StgRec *arg0) {
     s32 temp_v0;
@@ -1199,8 +1199,8 @@ void func_80108AF0(StgRec *rec) {
 extern u16 D_8010D6C8[];
 
 /* A stage object keeps near the ground height func_80048E6C returns for it: it moves by its own step (f44, f46), and when func_80048DAC says it has left
- * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g: more than 0x64 above it, y drops to the ground plus a jitter
- * (0..7 table entries from the scratchpad's random halfword) less 0x64 and the step f46 is -0x10; more than 0x190 below it, y rises to the ground plus the jitter
+ * (non-zero) the record is freed. Otherwise the height y at +0x16 is compared with the ground g (the halfword-narrowed result): when y > g - 0x64, y = the ground plus a jitter
+ * (a D_8010D6C8 entry indexed by the scratchpad halfword at 0x2, masked with 7) less 0x64 and the step f46 is -0x10; when y < g - 0x190, y = the ground plus the jitter
  * less 0x190 and f46 is 0x10; in between y only gets the jitter added. */
 void func_80108B10(StgRec *arg0) {
     s32 ground;
@@ -1249,7 +1249,7 @@ void func_80108C40(ObjHdr *h) {
     PS1_FN(StgFn, D_8010D6F0[arg0->f08])(arg0);
 }
 
-/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): mask 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of D_8010D6D8 (flag 8 clear) / D_8010D6E4 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when func_80049C24 returns nonzero, else to the next one.
  * The same function as st05's func_80120560 (identical asm: tools/families.py). */
@@ -1476,7 +1476,7 @@ void func_80109368(StgRec *arg0) {
     func_80109480(arg0);
 }
 
-/* When f0C is 0: func_8010A0B4(arg0); D_8010D714[f09](arg0). When the byte fF0 is 0, the player's halfword at 0x6E is below fB0 / 2 and mask 0x08000000 of D_80098A58 is clear: func_80053A08(0, 0x15), fF0 = 1.
+/* Everything below runs only when f0C is 0: func_8010A0B4(arg0); D_8010D714[f09](arg0). When the byte fF0 is 0, the player's halfword at 0x6E is below fB0 / 2 and mask 0x08000000 of D_80098A58 is clear: func_80053A08(0, 0x15), fF0 = 1.
  * With sub = the record at 0xCC: when sub f25 is non-zero and the player's f71 >= 0, sub f25 = 0. When the player's f71 < 0, sub f25 is 0 and the mask is clear: func_80053A08(0, D_8010D7A8[sub f26]), sub f25 = 1, sub f26++ unless it was 2.
  * When the player's f184 is this record: f184 = 0; and with the mask clear: the player's fBD |= 0x40, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0. */
 void func_80109480(StgRec *arg0) {
@@ -1568,7 +1568,7 @@ void func_8010979C(StgRec *arg0) {
     *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = temp_v0;
 }
 
-/* idx = the byte at 0xEC. While f44 differs from the halfword at 0xEA, f44 += f4C. func_8002FEA4(arg0, f44, 0, 0); func_8010A048(arg0). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, D_8010D738 + idx * 8).
+/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(arg0, f44, 0, 0); func_8010A048(arg0). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, D_8010D738 + idx * 8).
  * When the new word at 0xDC is larger than the word at 0xE0: idx++; at idx == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, the position at 0x14), return.
  * Otherwise f09 = 2; the halfword at 0xE4 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. */
 void func_80109814(StgRec *arg0) {

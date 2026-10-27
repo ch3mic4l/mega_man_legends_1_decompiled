@@ -589,7 +589,7 @@ void func_8010ADA4(ObjHdr *h) {
 
 /* When the low four bits of f0B are 0: n = func_80031618() (no NULL check), n->kind = 3, f2 and f0C = a->f0C, f3 = a->f3, f0D = 1, f0E, f1C, f1E and f20 copied from a,
  * f14 = 0x3D48000E if (s8)f0E is 7 else 0x3D48002E, f18 = 0x2E000000, f22 = 0xA0, f23 = 0x60, f24 = 0x10, f0B = 0x4E if f3 is 0 else 0xF0.
- * Then, when a->f0B is 0x10 or more, func_80031988(a); a->f0B++. */
+ * Then, whether or not that ran: when a->f0B is 0x10 or more, func_80031988(a); and always a->f0B++. */
 void func_8010AE10(StgRec *arg0) {
     StgFx *a = (StgFx *)arg0;
     StgFx *n;
@@ -627,7 +627,7 @@ void func_8010AE10(StgRec *arg0) {
 }
 
 /* By f3. 0: when f0B is below 0x3F and below 0x21, f18 -= D_8010D7E8[(s8)f0E] * 4; when f0B is 0x3F or more, f18 += D_8010D7E8[(s8)f0E] * 8.
- * 1: when f0B is 0xE1 or more, f18 += D_8010D7E8[(s8)f0E] * 8. Then f0B--, and f08++ when f0B reaches 0. */
+ * 1: when f0B is 0xE1 or more, f18 += D_8010D7E8[(s8)f0E] * 8. Then, for every f3, f0B--, and f08++ when f0B reaches 0. */
 void func_8010AF34(StgRec *arg0) {
     StgFx *fx = (StgFx *)arg0;
 
@@ -773,7 +773,7 @@ void func_8010B2F4(StgRec *arg0) {
 }
 
 /* When f09 is 0: f09 = 1 and, by the signed byte f0C, f18 and f26 are set (0: 0x2E000080 and 8; 1: 0x2E008000 and 0x800; 2: 0x2E008080 and 0x808).
- * A negative or other f09 below 1 returns; f09 of 2 or more returns. When f09 is 0 (just set up) or 1: when f24 is 0x20 or more, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26. */
+ * Any f09 of 2 or more returns (f09 is a byte, never negative). When f09 is 0 (just set up) or 1: when f24 is 0x20 or more, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26. */
 void func_8010B358(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -916,7 +916,7 @@ void func_8010B698(StgRec *r) {
     }
 }
 
-/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler D_8010D83C[f03](arg0),
+/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then, in every case, it calls the handler D_8010D83C[f03](arg0),
  * stores the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
 void func_8010B6D8(ObjHdr *arg0) {
@@ -1046,8 +1046,8 @@ void func_8010B838(StgRec *arg0) {
     arg0->f08++;
 }
 
-/* When D_800B5334 is this record, f08++. Builds a position sp: f38 when f3 is 0, else (the halfwords at 0x1C, 0x1E, 0x20, 0), and for f3 other than 3 first calls func_8010BE64(arg0).
- * Then func_800341BC(&sp, 0x28, 0, 0x8000, pad1, the record at 0x48, 0x04000000, 0, 0x80). */
+/* When D_800B5334 is this record, f08++. Builds a position sp: f38 when f3 is 0, else (the halfwords at 0x1C, 0x1E, 0x20, 0), and, once sp is built, for f3 other than 3 calls func_8010BE64(arg0).
+ * Then, always, func_800341BC(&sp, 0x28, 0, 0x8000, pad1, the record at 0x48, 0x04000000, 0, 0x80). */
 void func_8010BAE8(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     StgPos sp;
