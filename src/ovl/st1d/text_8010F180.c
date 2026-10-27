@@ -104,6 +104,7 @@ void func_8010F5DC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F5DC);
 #endif
 
+/* Calls func_8010E068(rec), then stores bytes: 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
 void func_8010F690(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_8010E068(h);
