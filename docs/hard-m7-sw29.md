@@ -4,7 +4,6 @@ honest form tried (no device) and did not match, so each went back to `INCLUDE_A
 the device is what the swarm's version needed to match.
 | Function | Unit | Best honest figure | Device it needed |
 |---|---|---|---|
-| `func_80105DA0` | st12/text_80105994 | 50 lines differ, 440 vs 472 B | D4 zero halfword local |
 | `func_80110E1C` | st13/text_80110A10 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B | D4 zero halfword local |
 | `func_80107DCC` | st1b/text_801079C0 | sibling of st12 func_80105DA0: constant inlined 50 lines differ, 440 vs 472 B; plus D10 scheduler comment | D4 zero halfword local |
 | `func_80100E5C` | st17/text | constant inlined (author's measure): 12 lines differ, 172 vs 180 B | D4 constant 0x02000000 in a local, D9 s8 loop index (s32: 32 lines, 176 B) |
