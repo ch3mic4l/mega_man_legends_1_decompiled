@@ -377,6 +377,11 @@ void func_80106E00(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80106850", func_80106E00);
 #endif
 
+/* Switch on state, with s the group at +0x328. State 0: sets state to 1, fAC to 6, f32C to 0xA and
+ * f330 to 0, then falls into state 1. State 1: decrements the halfword s+4; when it is negative
+ * (s16) state becomes 2, else f46 = 0xA - the new count; falls into state 2. State 2:
+ * func_8002FEA4(arg0, 0, f46 << 7, 0); when func_8004B414(arg0) has mask 0x1000 and the halfword
+ * s+4 is negative, mask 0x01 is set in the halfword at s+0. */
 void func_80107108(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
     u16 temp;
