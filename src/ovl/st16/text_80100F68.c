@@ -732,7 +732,6 @@ void func_801024B8(StgFx *arg0) {
     SVECTOR out;
     StgRec *src;
     u16 yaw; /* narrow: widening it to u32/s32 changes 7 lines and shrinks the function from 532 to 528 bytes (the yaw is read, passed as s16 and stored as a halfword) */
-    u8 *n;
     s32 cnt;
     s32 rx;
     s16 rz; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
