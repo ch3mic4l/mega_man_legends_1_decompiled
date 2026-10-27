@@ -300,8 +300,8 @@ void func_801094D8(StgRec *obj) {
 
 u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-/* func_80031734() gives a new record; if non-null: f03 = 2, f00 and f02 copied from arg0, f38 = arg0's f38 with y - 0x50, f09 = f0B = 0, word at +0x44 = PS1 address of arg0,
- * func_8002F9C4 on it. Then arg0: f03 = 1, func_8002F9C4, matrix at +0x18 = identity, RotMatrixY(f0F * 64), f09 = 0. */
+/* func_80031734() gives a new record; only if it is non-null (on failure arg0 is left unchanged and nothing below runs): f03 = 2, f00 and f02 copied from arg0, f38 = arg0's f38 with y - 0x50, f09 = f0B = 0, word at +0x44 = PS1 address of arg0,
+ * func_8002F9C4 on it. Then, also only on success, arg0: f03 = 1, func_8002F9C4, matrix at +0x18 = identity, RotMatrixY(f0F * 64), f09 = 0. */
 void func_8010967C(StgRec *arg0) {
     StgRec *temp_v0;
 
@@ -576,7 +576,7 @@ void func_80109CCC(StgRec *arg0) {
     }
 }
 
-/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28. Releases this record with func_80031A4C. */
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with func_80031A4C. When the allocation fails (null), nothing happens and this record stays in place. */
 void func_80109EB8(StgRec *arg0) {
     StgRec *p = (StgRec *)func_80031618();
 
