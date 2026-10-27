@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `func_80033A28` (src/main/actor_anim.c): the animation-frame unpacker. Title rung of
+/* Equivalence test of `func_80033A28` (MATCHING since m7-lane6gap1) (src/main/actor_anim.c): the animation-frame unpacker. Title rung of
  * `build/pc/fncov/default.json`. Its one callee, func_80017684 (a word copy), is C and runs for real. The expectation comes from the original asm,
  * read instruction by instruction (func_80033A28.s of the matching build's split):
  *

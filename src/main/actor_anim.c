@@ -806,8 +806,6 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
 }
 #undef SHIFT
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80033A28.c (pc_functest); the title-rung RAM compare (M7) is pending. */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 /* Unpacks the animation frame the record selects (the table of tables at +0xA0 indexed by its byte +0xAC, then the entry its byte at +0x98's
@@ -816,24 +814,75 @@ void func_80017684(s32 *src, s32 *dst, s32 count);
 void func_80033A28(u8 *rec) {
     u32 *tab = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
     u32 *frames = PS1_P(u32, tab[rec[0xAC]]);
-    u8 *packed = MEMMAP_PTR(SCRATCHPAD(0x180));
-    u16 *unpacked = MEMMAP_PTR(SCRATCHPAD(0x120));
-    s32 field;
+    u16 *dst;
+    u32 *src;
+    SVECTOR *root;
+    s32 i;
 
-    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), (s32 *)packed, 0x20);
-    for (field = 0; field < 75; field++) {
-        u32 bit = field * 12;
-        u32 bits = (packed[bit >> 3] | (packed[(bit >> 3) + 1] << 8)) >> (bit & 7);
-
-        unpacked[(field / 3) * 4 + field % 3] = bits & 0xFFF;
+    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
+    dst = MEMMAP_PTR(SCRATCHPAD(0x120));
+    src = MEMMAP_PTR(SCRATCHPAD(0x180));
+    /* each pass unpacks nine words (24 fields, eight vectors); the pattern repeats every three words */
+    for (i = 3; i != 0; i--) {
+        *dst++ = *src & 0xFFF;
+        *dst++ = (*src & 0xFFF000) >> 12;
+        *dst = ((*src & 0xFF000000) >> 24) | ((src[1] & 0xF) << 8);
+        src++;
+        dst += 2;
+        *dst++ = (*src & 0xFFF0) >> 4;
+        *dst++ = (*src & 0xFFF0000) >> 16;
+        *dst = ((*src & 0xF0000000) >> 28) | (((u8 *)src)[4] << 4);
+        src++;
+        dst += 2;
+        *dst++ = (*src & 0xFFF00) >> 8;
+        *dst = (*src & 0xFFF00000) >> 20;
+        src++;
+        dst++;
+        *dst = *src & 0xFFF;
+        dst += 2;
+        *dst++ = (*src & 0xFFF000) >> 12;
+        *dst = ((*src & 0xFF000000) >> 24) | ((src[1] & 0xF) << 8);
+        src++;
+        dst++;
+        *dst = (*src & 0xFFF0) >> 4;
+        dst += 2;
+        *dst++ = (*src & 0xFFF0000) >> 16;
+        *dst = ((*src & 0xF0000000) >> 28) | (((u8 *)src)[4] << 4);
+        src++;
+        dst++;
+        *dst = (*src & 0xFFF00) >> 8;
+        dst += 2;
+        *dst = (*src & 0xFFF00000) >> 20;
+        src++;
+        dst++;
+        *dst++ = *src & 0xFFF;
+        *dst = (*src & 0xFFF000) >> 12;
+        dst += 2;
+        *dst = ((*src & 0xFF000000) >> 24) | ((src[1] & 0xF) << 8);
+        src++;
+        dst++;
+        *dst++ = (*src & 0xFFF0) >> 4;
+        *dst = (*src & 0xFFF0000) >> 16;
+        dst += 2;
+        *dst = ((*src & 0xF0000000) >> 28) | (((u8 *)src)[4] << 4);
+        src++;
+        dst++;
+        *dst++ = (*src & 0xFFF00) >> 8;
+        *dst = (*src & 0xFFF00000) >> 20;
+        src++;
+        dst += 2;
     }
-    unpacked[0] = (s16)(unpacked[0] << 4) >> 4;
-    unpacked[1] = (s16)(unpacked[1] << 4) >> 4;
-    unpacked[2] = (s16)(unpacked[2] << 4) >> 4;
+    /* the 25th vector */
+    *dst = *src & 0xFFF;
+    dst++;
+    *dst = (*src << 8) >> 20;
+    dst[1] = ((u8 *)src)[3] | ((src[1] & 0xF) << 8);
+    root = MEMMAP_PTR(SCRATCHPAD(0x120));
+    /* the root vector's fields are 12-bit signed: sign-extend them; NEEDED: (u16) reads (alt: s16 reads, 3 differing lines, same size) */
+    root->vx = ((u16)root->vx << 20) >> 20;
+    root->vy = ((u16)root->vy << 20) >> 20;
+    root->vz = ((u16)root->vz << 20) >> 20;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033A28);
-#endif
 
 typedef struct {
     u32 w[8];
