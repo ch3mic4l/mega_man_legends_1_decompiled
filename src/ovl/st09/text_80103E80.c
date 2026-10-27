@@ -684,31 +684,39 @@ void func_80104FE0(StgRec *arg0) {
 
 extern u8 D_8011DEA4[];
 
-s32 func_80105190(StgRec *arg0) {
-    s16 sum;
-    s16 i; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
+/*
+ * Picks one of four outcomes from a weighted table and puts the object into phase 2 with a turn step.
+ * obj: the stage object; the low nibble of its byte +0x32A is the roll. D_8011DEA4 holds four weights: the pick is the first
+ * index whose running total is above the roll (4 when the roll is not below the total of all four).
+ * Picks 0, 1 and 2 set the step at +0x66 to 0, 0x10 and -0x10 and leave +9 at 2; any other pick sets +9 back to 0.
+ * Clears the halfword at +0xA. Always returns 1. Called by func_801037E4 when a phase is done and flag 0x10 is clear.
+ * The object kind and the meaning of +0x32A are not read here, so the name stays.
+ */
+s32 func_80105190(StgRec *obj) {
+    s16 total;
+    s16 pick; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 
-    sum = 0;
-    for (i = 0; i < 4; i++) {
-        sum += D_8011DEA4[i];
-        if ((arg0->f32A & 0xF) < sum) {
+    total = 0;
+    for (pick = 0; pick < 4; pick++) {
+        total += D_8011DEA4[pick];
+        if ((obj->f32A & 0xF) < total) {
             break;
         }
     }
-    arg0->f09 = 2;
-    ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: state and f0B */
-    switch (i) {
+    obj->f09 = 2;
+    ((StgStateHw *)obj)->state_f0B = 0; /* PS1-layout: state and f0B */
+    switch (pick) {
     case 0:
-        arg0->f66 = 0;
+        obj->f66 = 0;
         break;
     case 1:
-        arg0->f66 = 0x10;
+        obj->f66 = 0x10;
         break;
     case 2:
-        arg0->f66 = -0x10;
+        obj->f66 = -0x10;
         break;
     default:
-        arg0->f09 = 0;
+        obj->f09 = 0;
         break;
     }
     return 1;
