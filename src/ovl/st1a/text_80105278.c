@@ -129,7 +129,7 @@ void func_80105488(StgRec *h) {
 extern s8 D_800B525C;
 extern s8 D_800B5318;
 extern s8 D_800B5319;
-extern s16 D_800AD144;
+extern s16 D_800AD144[];
 
 /* Two-step handler on f05. Step 0 waits for D_80098A72 to be 0, then takes hold of the player (func_80042314 on D_800B51B0), clears the
  * bytes D_800B525C, D_800B5318 and D_800B5319, sets D_800A395C to 1 and D_800AD144 to 0x7F, calls func_8002EE90(0x156, 0x80),
@@ -149,7 +149,7 @@ void func_80105598(StgRec *event) {
             D_800A395C = 1;
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
-            D_800AD144 = 0x7F;
+            D_800AD144[0] = 0x7F;
             event->f05 = event->f05 + 1;
         }
         break;
@@ -813,7 +813,6 @@ void func_80106BC8(StgRec *obj) {
     }
 }
 
-extern s16 D_800AD144[];
 extern u16 D_801315A0[];
 
 void func_80106E1C(StgRec *arg0) {
