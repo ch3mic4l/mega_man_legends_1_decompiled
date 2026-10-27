@@ -736,33 +736,7 @@ void func_80101904(StgRec *h) {
     }
 }
 
-void func_80101DFC(StgRec *rec) {
-    u8 *arg0 = (u8 *)rec; /* the slot as raw bytes */
-    u8 *sub;
-    u8 *e;
-
-    sub = arg0 + 0x3E0; /* PS1-layout */
-    if (((s8 *)arg0)[0xD] < 0 && ((s8 *)arg0)[0xE] < 0) { /* PS1-layout */
-        arg0[0xAC] = 5; /* PS1-layout */
-        arg0[0x43A] = 0xFF; /* PS1-layout */
-        func_800322A8(arg0, arg0[0xAC], 0); /* PS1-layout */
-    } else {
-        arg0[0xAC] = 0; /* PS1-layout */
-        func_800322A8(arg0, 0, 0);
-        if (((s8 *)arg0)[0xE] > 0) { /* PS1-layout */
-            sub[0x5A] = ((s8 *)arg0)[0xE]; /* PS1-layout */
-            e = func_80036294(((s8 *)arg0)[0xE]); /* PS1-layout */
-            e[0xE] |= 8; /* PS1-layout */
-            e = func_80036294(((s8 *)arg0)[0xD]); /* PS1-layout */
-            e[0xE] |= 4; /* PS1-layout */
-        } else {
-            sub[0x5A] = arg0[0xD]; /* PS1-layout */
-            e = func_80036294(((s8 *)arg0)[0xD]); /* PS1-layout */
-            e[0xE] |= 8; /* PS1-layout */
-        }
-    }
-    arg0[0xA] = arg0[0xA] + 1; /* PS1-layout */
-}
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
@@ -1084,49 +1058,7 @@ void func_801027AC(StgRec *h) {
     h->f0B = h->f0B + 1;
 }
 
-void func_80102864(StgRec *h) {
-    u8 *arg0 = (u8 *)h; /* PS1-layout: byte view of the record for its unnamed bytes */
-    s32 side;
-    u8 *obj;
-
-    if (h->fA6 & 8) {
-        func_8001A050(0x1C5, &h->pos);
-    }
-    side = h->fA7;
-    if (side == -1) {
-        h->f0C = h->f0C & 0xFE;
-        if (((s8)h->f0E == arg0[0x43A]) || (h->f0D == arg0[0x43A])) { /* PS1-layout: record +0x43A: the unnamed bytes at 0x43A (pad3B4) */
-            obj = func_80036294(arg0[0x43A]); /* PS1-layout: record +0x43A (pad3B4) */
-            if (obj[0xA6] & 8) { /* PS1-layout: +0xA6 of the u8 * that func_80036294 returns: no record type */
-                func_8001A050(0x1C5, (StgPos *)(obj + 0x14)); /* PS1-layout: position of the near-object record */
-            }
-            if ((s8)obj[0xA7] == side) { /* PS1-layout: +0xA7 of the near-object record */
-                h->fAC = 3;
-                func_800322A8(arg0, 3, 0);
-                *(s16 *)&arg0[0x430] = 0; /* PS1-layout: record +0x430: the unnamed bytes at 0x430 (pad3B4) */
-                h->f44 = (u16)h->f44 * 2; /* unsigned read of the halfword, as the original */
-                *(u16 *)&arg0[0x426] = *(u16 *)&arg0[0x426] * 2; /* PS1-layout: record +0x426 (pad3B4) */
-                obj[0xE] = obj[0xE] & 0xBF; /* PS1-layout: +0xE of the near-object record */
-                h->f0B = h->f0B + 1;
-                h->f0C = h->f0C | 0x80;
-                if ((s8)h->f0E == arg0[0x43A]) { /* PS1-layout: record +0x43A (pad3B4) */
-                    obj = func_80036294(h->f0D);
-                    obj[0xE] = obj[0xE] & 0xFB; /* PS1-layout: +0xE of the near-object record */
-                }
-            }
-        } else {
-            u8 next_act; /* the incremented byte is computed before the stores; the plain h->f0B = h->f0B + 1 at the store (or a wider local) changes 13 lines */
-            h->fAC = 3;
-            func_800322A8(arg0, 3, 0);
-            next_act = h->f0B + 1;
-            *(s16 *)&arg0[0x430] = 0; /* PS1-layout: record +0x430 (pad3B4) */
-            h->f44 = (u16)h->f44 * 2; /* unsigned read of the halfword, as the original */
-            *(u16 *)&arg0[0x426] = *(u16 *)&arg0[0x426] * 2; /* PS1-layout: record +0x426 (pad3B4) */
-            h->f0B = next_act;
-            h->f0C = h->f0C | 0x80;
-        }
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
 
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
@@ -1192,58 +1124,7 @@ typedef struct {
 } St1dFxRow;
 extern St1dFxRow D_80114B50[8];
 
-void func_80102B54(StgRec *h) {
-    St1dFxGrp *sub = (St1dFxGrp *)((u8 *)h + 0x3E0); /* PS1-layout */
-    StgFx *fx;
-    u32 idx;
-    u8 k; /* matching form: a narrow local for the position copy's row index, the byte's own read is not; widening it changes 24 lines and shrinks the function from 520 to 508 bytes */
-
-    switch (h->state) {
-    case 0:
-        if (sub->f4C != 0) {
-            if (!(sub->f4C & 3)) {
-                idx = D_80114B50[sub->f52 & 7].idx;
-                k = sub->f52 & 7;
-                sub->f38 = D_80114B50[k].pos;
-                fx = (StgFx *)func_80031618();
-                if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
-                    fx->f3 = 0x40;
-                    fx->f0D = sub->f52 & 3;
-                    fx->f38.x = h->f180[idx].vx + sub->f38.x;
-                    fx->f38.y = h->f180[idx].vy + sub->f38.y;
-                    fx->f38.z = h->f180[idx].vz + sub->f38.z;
-                }
-            }
-        } else {
-            h->state = h->state + 1;
-        }
-        sub->f4C = (u16)sub->f4C - 1;
-        return;
-    case 1:
-        func_8005D6E8(h);
-        func_80017C30(0xE);
-        h->state = h->state + 1;
-        return;
-    case 2:
-        if (D_80098A72 == 0) {
-            u8 next = h->state + 1; /* matching form: the state is read and incremented before the flag byte is cleared; the plain order loads the flag byte first (4 lines); widening next to u32/s32 changes 4 lines */
-            h->f00 = h->f00 & 0xFD;
-            h->state = next;
-        }
-        return;
-    case 3:
-        func_80017C30(6);
-        h->state = h->state + 1;
-        return;
-    case 4:
-        if (D_80098A72 == 0) {
-            h->f08 = 2;
-        }
-        break;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102B54);
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */

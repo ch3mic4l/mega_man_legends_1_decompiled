@@ -966,27 +966,7 @@ void func_80111A78(StgHdlRec *h) {
     }
 }
 
-void func_80111B1C(s32 arg0, s32 arg1) {
-    StgPos tab[3] = {{0, 0, 0, 0}, {-340, 0, 200, 0x800}, {-3200, 0, -2200, 0x800}};
-    s16 *w_ptr; /* taken early: inlining tab[arg0].w at the final store changes ten listing lines */
-    D_800C356C = -1;
-    D_800C356E = 0x19;
-    D_800C356F = arg1;
-    D_800C356D[0] = 0;
-    D_800C3571 = 0xFF;
-    w_ptr = &tab[arg0].w;
-    /* do-while(0) kept for the match: it keeps cc1 from hoisting the halfword loads ahead of the stores */
-    do {
-        D_800C3570 = 0xFF;
-        D_800C3560 = tab[arg0].x;
-    } while (0);
-    D_800C3562 = tab[arg0].y;
-    /* do-while(0) kept for the match, same reason as above */
-    do {
-        D_800C3564 = tab[arg0].z;
-    } while (0);
-    D_800C356A = *w_ptr;
-}
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111B1C);
 
 extern u32 D_80118FCC[26];
 extern u32 D_80119034[26];
@@ -1717,3 +1697,5 @@ void func_80112CC0(StgHdlRec *arg0) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
     }
 }
+
+INCLUDE_RODATA("asm/us/ovl/st19/nonmatchings/text_801106C4", D_80100468);

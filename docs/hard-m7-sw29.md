@@ -43,3 +43,13 @@ the device is what the swarm's version needed to match.
 | `func_8012A118` | st1a/text_80127AE4 | `if (t >= 7 || t < 4)` one body, no goto: 7 lines differ, 340 vs 344 B; with the table/f03 reads also moved to their uses: 28 lines, 336 vs 344 B | D8 goto into the second range test to stop folding; early reads of e46 and f03 held across the matrix init |
 | `func_8011BA74` | st1a/text_80117BCC | `(D_800BBCF8[s->f04] >> 8) + y`: 6 lines differ, 528 vs 524 B (lhu, sll, sra instead of lh, sra) | the cancelling `* 0x100 >> 16` to select lh |
 | `func_80103CB8` | st1a/text_80103CB8 | `arg0->f24` translated inside the successful-allocation arm: 5 lines differ | the source address translated before the allocator call and held across it |
+| `func_8010CF78` | st1d/text_8010A570 | plain locals: 9 lines differ, 260 vs 268 B (frame 0x18 vs 0x20, no spills; one or two locals alike) | local `StgRec *objs[2]` only to shape the stack frame and spills (review r1b P2 1) |
+| `func_80111B1C` | st19/text_801106C4 | direct consecutive stores, tab[arg0].w at the last store: 21 lines differ (score 975) | D3 do-while(0) wrappers against load hoisting, early address `w_ptr = &tab[arg0].w` |
+| `func_8010A7E4` | st17/text_80109334 | mask inlined (goto loop kept): 15 lines differ (score 720; loop counter and mask swap registers) | D4 constant parked in local `mask = (1u << 24) - 1` to keep it in a0 |
+| `func_8011696C` | st17/text_8011552C | literal 0x200 and D_800C1C86[0] direct: 25 lines differ, 244 vs 248 B (score 645) | D4 constant parked in local `lim = 0x200`, pointer local `dec` for address formation |
+| `func_80118578` | st17/text_8011552C | literal ~2 at each clear: 10 lines differ, 208 vs 212 B (score 780) | D4 constant `mask = ~2` parked in a local to share one register |
+| `func_801033E4` | st17/text_80102D3C | table word and index read at the lookup: 5 lines differ (score 385) | statement order: `k = arg0->f02` and `tbl = D_80098844[0]` cached early before unrelated stores |
+| `func_80114E60` | st19/text_801141F4 | subrecord address `(u8 *)arg0 + 0x4E0` at each func_80114FC4 call: 27 lines differ, 344 vs 356 B (score 1394) | D7 early-address pointer `ent = arg0 + 0x4E0` held across func_800322A8 |
+| `func_80101DFC` | st1d/text | byte +0x43A written directly: 14 lines differ, 248 vs 268 B (score 989) | D7 early-address pointer `sub = arg0 + 0x3E0` before the animation calls |
+| `func_80102864` | st1d/text | `h->f0B = h->f0B + 1` at the store: 13 lines differ (score 965) | statement order: `next_act = h->f0B + 1` computed before unrelated stores |
+| `func_80102B54` | st1d/text | `h->state = h->state + 1` at the store: 12 lines differ (score 120) | statement order: `next = h->state + 1` computed before the flag-byte clear |

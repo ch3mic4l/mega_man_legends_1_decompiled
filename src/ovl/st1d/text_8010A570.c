@@ -1251,31 +1251,7 @@ void func_8010CDE4(u8 *hdr) {
     rec->f08 = 1;
 }
 
-void func_8010CF78(u8 *arg0) {
-    StgRec *o;
-    StgRec *objs[2]; /* artificial: the original spills both looked-up records to the stack (frame 0x20, sw at +0x10/+0x14); plain locals give a 0x18 frame and no spills */
-
-    o = (StgRec *)func_80036294(((StgRec *)arg0)->f0C);
-    if (o->f6E >= 0) {
-        if (!(*((u8 *)o + 0xC) & 1)) { /* PS1-layout */
-            func_80032488(arg0);
-        }
-        if (((StgRec *)arg0)->f0D > 0) {
-            objs[0] = (StgRec *)func_80036294(((StgRec *)arg0)->f0D);
-            if (objs[0]->f6E >= 0) {
-                objs[0]->pos = *(StgPos *)((u8 *)arg0 + 0x188); /* PS1-layout */
-            }
-        }
-        if ((s8)((StgRec *)arg0)->f0E > 0) {
-            objs[1] = (StgRec *)func_80036294((s8)((StgRec *)arg0)->f0E);
-            if (objs[1]->f6E >= 0) {
-                objs[1]->pos = *(StgPos *)((u8 *)arg0 + 0x190); /* PS1-layout */
-            }
-        }
-    } else {
-        ((StgRec *)arg0)->f08 = 2;
-    }
-}
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
 
 void func_8010D084(u8 *arg0) {
     func_80031824(arg0);
@@ -1819,43 +1795,51 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
 
 extern u32 D_80114E94[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_8010E384.c); not matched, 12 differing lines (docs/hard-m7-sweep80.md: the farm permuter's
+ * best, score 105, needs scratch locals). A colour fade step of a stage 29 actor: the handler of the state byte (+0xA) runs first; then, when byte +3 is 2: while the counter +0x387
+ * is non-zero it counts down and the colour f15E is 0x8000 with the three colour bytes +0x64..+0x66 cleared; at zero the three bytes (5 bits each) are packed into f15E (bit 15 set),
+ * the third byte counts up, and when it reaches 0x10 it stays there, bit 15 of f15E is cleared and, unless the first byte is 0x10, the first two bytes get 4 added. */
 void func_8010E384(StgRec *arg0) {
-    u8 *c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
-    s8 v; /* s8: s32 changes 10 lines and shrinks the function from 272 to 268 B */
-    u32 t;
+    s8 v;
+    s32 r, g, b;
+    u8 n;
+    s8 t;
+    u8 c0;
 
-    PS1_FN(StgFn, D_80114E94[*((u8 *)arg0 + 0xA)])(arg0); /* PS1-layout */
+    PS1_FN(StgFn, D_80114E94[arg0->state])(arg0);
     if (arg0->f03 == 2) {
         v = *(s8 *)&arg0->f387;
         if (v == 0) {
-            /* the three channels are read into u8 locals first (the original loads all three bytes before the masks); as u32/s32 locals b0 changes 12 lines and b1 13 lines (the loads are scheduled differently) */
-            u8 b0 = c[0] & 0x1F; /* PS1-layout */
-            u8 b1 = c[1] & 0x1F; /* PS1-layout */
-            u8 b2 = c[2] & 0x1F; /* PS1-layout: u8 (u32 or s32 changes 4 lines) */
-            u8 n; /* u8: u32 or s32 changes 17 lines */
-
-            arg0->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
-            n = c[2] + 1; /* PS1-layout */
-            c[2] = n; /* PS1-layout */
-            t = arg0->f15E | (-0x8000);
-            arg0->f15E = t;
-            if ((s8)c[2] >= 0x10) { /* PS1-layout */
-                arg0->f15E = t & 0x7FFF;
-                c[2] = 0x10; /* PS1-layout */
-                if ((s8)c[0] != 0x10) { /* PS1-layout */
-                    c[0] = c[0] + 4; /* PS1-layout */
-                    c[1] = c[1] + 4; /* PS1-layout */
+            r = ((u8 *)arg0)[0x64] & 0x1F; /* PS1-layout */
+            g = ((u8 *)arg0)[0x65] & 0x1F; /* PS1-layout */
+            b = ((u8 *)arg0)[0x66] & 0x1F; /* PS1-layout */
+            n = ((u8 *)arg0)[0x66] + 1; /* PS1-layout */
+            arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+            ((u8 *)arg0)[0x66] = n; /* PS1-layout */
+            *(s16 *)&arg0->f15E |= -0x8000;
+            t = (s8)((u8 *)arg0)[0x66]; /* PS1-layout */
+            if (t >= 0x10) {
+                arg0->f15E &= 0x7FFF;
+                ((u8 *)arg0)[0x66] = 0x10; /* PS1-layout */
+                c0 = ((u8 *)arg0)[0x64]; /* PS1-layout */
+                if ((s8)c0 != 0x10) {
+                    ((u8 *)arg0)[0x64] = c0 + 4; /* PS1-layout */
+                    ((u8 *)arg0)[0x65] = ((u8 *)arg0)[0x65] + 4; /* PS1-layout */
                 }
             }
         } else {
             arg0->f387 = v - 1;
             *(s16 *)&arg0->f15E = -0x8000;
-            c[2] = 0; /* PS1-layout */
-            c[1] = 0; /* PS1-layout */
-            c[0] = 0; /* PS1-layout */
+            ((u8 *)arg0)[0x66] = 0; /* PS1-layout */
+            ((u8 *)arg0)[0x65] = 0; /* PS1-layout */
+            ((u8 *)arg0)[0x64] = 0; /* PS1-layout */
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E384);
+#endif
 
 void func_8010E494(StgRec *arg0) {
     arg0->fAC = 0;
