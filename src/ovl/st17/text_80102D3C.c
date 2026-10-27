@@ -175,7 +175,7 @@ extern u16 D_8011B060[36];
  * f58 < 0x60) and the halfword sub+0xC = -1. Then func_80032304(rec, fAC, 0) if fAD != fAC, else func_80032538(rec), and
  * func_800334C4(rec). When fAC is nonzero: func_800322A8(rec, fAC, 0) if fAD != fAC, else func_80032488(rec). At the end,
  * always, func_800341BC(rec + 0x180, 0xDC, 0, 0x8000, f01, sub + 0x28, (sub halfword +8) | 0x05880000, 0x800000,
- * ((sub halfword +4) * 8) & 0x80) and the word sub[0xA] = 0. */
+ * ((sub halfword +4) * 8) & 0x80) and the word at sub + 0x28 = 0. */
 void func_80103108(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 *sub;

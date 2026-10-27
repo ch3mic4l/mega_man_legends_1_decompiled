@@ -708,7 +708,7 @@ void func_80104B34(s16 *arg0);
  * -0x440 (and 0xC80, 0xD00 before it), allocates a record with func_80031518(); when it is
  * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
  * +0x1C, arg0's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
- * its pos, f44 = pos[0] << 8, f46 = 0, f48 = pos[2] << 8, f4A, f50, f4E and f4C = 0, and
+ * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
  * func_80104B34(&pos). When either allocation succeeded, calls func_8001A050(0xD0, &o->pos) with o
  * the second allocation, which is NULL when that one failed. */
 void func_80104900(void *arg0, void *arg1) {
