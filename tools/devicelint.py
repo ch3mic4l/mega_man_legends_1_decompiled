@@ -665,8 +665,8 @@ def rule_d7(fn, out):
         if len(set(uses)) != 1:            # a base pointer used through the function is not the device; the device is an address held for one use
             continue
         i1 = min(uses)
-        if typed_subrecord(lc) and len(re.findall(r"(?<![\w.])" + re.escape(lc.name) + r"\s*->", fn.stmts[i1][2])) >= 2:
-            continue                        # a typed sub-record pointer with 2+ field accesses is a named sub-record, MATCHING (user ruling 2026-10-26, docs/d7-study.md)
+        if typed_subrecord(lc) and len({m.group(1) for st in fn.stmts[i0:] for m in re.finditer(r"(?<![\w.])" + re.escape(lc.name) + r"\s*->\s*(\w+)", st[2])}) >= 2:
+            continue                        # a typed sub-record pointer reaching 2+ distinct fields is a named sub-record, MATCHING (user ruling 2026-10-26, docs/d7-study.md); `sub->f04 = sub->f04 + 1` is one field
         mids = [j for j in range(i0 + 1, i1) if fn.stmts[j][2] not in ("{", "}") and j not in fn.decl_stmt]
         held = {w for w in re.findall(r"[A-Za-z_]\w*", first[1]) if w != lc.name and (w in fn.params or any(o.name == w for o in fn.locals))}
         if any(base_changes_before_use(fn, i0, j, i1, b) for j in range(i0 + 1, i1) for b in held):

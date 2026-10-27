@@ -208,6 +208,8 @@ def test_d7_typed_subrecord_pointer_with_two_field_accesses_is_clean():
 
 def test_d7_typed_pointer_used_once_and_raw_byte_pointers_stay_flagged():
     assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    func_8002F9C4(a);\n    sub->f04 = 1;"))                    # one access: the device
+    assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    func_8002F9C4(a);\n    sub->f04 = sub->f04 + 1;"))           # two accesses of one field (read-modify-write): still one field (m7-d7conv1-r1 review P2)
+    assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    func_8002F9C4(a);\n    sub->f04 += sub->f04;"))
     assert "D7" in rules(fn("    u8 *sub = (u8 *)a + 0x348;\n    func_8002F9C4(a);\n    sub[0] = sub[1];"))                  # raw byte pointer, two accesses
     assert "D7" in rules(fn("    u32 *sub = &a->f2C;\n    func_8002F9C4(a);\n    sub->f = sub->g;"))                    # scalar pointer
 

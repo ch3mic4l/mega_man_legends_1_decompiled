@@ -69,7 +69,7 @@ No plain form is byte-identical.
 
 User ruling: a named, typed pointer to a sub-record with 2+ field accesses is MATCHING, also across a call; a raw `(u8 *)obj + K`
 pointer must first become a typed sub-record; a pointer used once only to survive a call stays the D7 device. `tools/devicelint.py`
-D7 now exempts a struct-pointer local with 2+ `->` accesses in the statement. Measured over all 97 FUNCTIONAL D7 rows (107 pointer
+D7 now exempts a struct-pointer local reaching 2+ distinct fields across the function (`sub->f04 = sub->f04 + 1` is one field). Measured over all 97 FUNCTIONAL D7 rows (107 pointer
 locals): none qualifies. Every pointer reaches exactly one field (a typed `StgSub` / `StgSubTail` / `StgSaved06` / `StepWork`
 pointer has 0 or 1 `->` accesses, or is passed whole; a raw `u8 *` / `s8 *` / `u16 *` / `u32 *` pointer names one offset, a
 read-modify-write of one field counting once), so typing the sub-record would not give 2 accesses. Pointers that do reach several
