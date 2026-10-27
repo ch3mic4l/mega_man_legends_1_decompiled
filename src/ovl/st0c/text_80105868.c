@@ -717,6 +717,14 @@ void func_801072D0(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801072D0);
 #endif
 
+/* Per frame: stores a zero byte at f330. Switch on state. 0 and 1: while the counter s->f4B (s =
+ * the record at +0x2E8) is nonzero, it is decremented, func_8002FFC4(&pos, &fix, angle, f44, 0, 0)
+ * is called with angle = f56 + 0x800 in state 0 and f56 in state 1, and f44 -= 0xA; when it is 0:
+ * f09 = 1, a zero byte at f336 and at +0x33B, and s->f4A &= 0xFB. 2: when fAD differs from
+ * (u8)fAC, func_80032304(rec, (u8)fAC, 0) and fAD = fAC; else when fA7 == -1: f09 = 1, zero bytes
+ * at f336 and +0x33B, fAC = 0, s->f4A &= 0xFB, func_80032304(rec, 0, 0), fAD = fAC. Then, whatever
+ * the state: unless func_8004B414(rec) has mask 0x3000 set, pos.y = func_80048E6C(rec) and f20 =
+ * that value << 16. */
 void func_801073A4(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     s16 yy;
