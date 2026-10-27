@@ -13,6 +13,7 @@ typedef void ShlFn(u8 *);
 void func_80051BAC(u8 *rec);
 extern u32 D_800D8E34[];
 
+/* Calls D_800D8E34[rec[8]](rec), then func_80051BAC(rec). */
 void func_800D8804(u8 *rec) {
     PS1_FN(ShlFn, D_800D8E34[rec[8]])(rec);
     func_80051BAC(rec);
@@ -171,6 +172,8 @@ INCLUDE_ASM("asm/us/ovl/shl_03/nonmatchings/text", func_800D8A7C);
 
 extern u8 D_800D8E2C[];
 
+/* fx = func_80031618(); when it is not NULL: kind = 5, f2 = 0x80, f3 = 2, f0D =
+ * D_800D8E2C[D_800B56BC], f0E = 1, and 8 bytes at rec + 0x14 are copied to f38. */
 void func_800D8C6C(u8 *rec) {
     StgFx *fx;
     u8 b;
