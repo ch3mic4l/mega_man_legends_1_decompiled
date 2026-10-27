@@ -257,6 +257,10 @@ void func_8010DC74(StgRec *arg0);
 void func_8010E300(StgRec *arg0);
 s32 func_8010E3A8(StgRec *);
 
+/* State machine on f09; func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010E300(rec), f09++. 1: f09++ once func_8010E3A8(rec) returns non-zero.
+ * 2: when func_8003A13C() == 0: func_80063BC8 on the vector at +0x14 with (5, 0, f0C), f09++. 3: when bit 0x08000000 of D_80098A58 is clear:
+ * Camera_move_end_scene_restore(), f09++. 4: when func_8003A13C() == 0: if the low byte of D_80098A58 is 0, f09++, D_800989F8.state = 0 and func_8001DCD0(0x1FF);
+ * otherwise the player's fBD loses bit 0x40 and f09 = 0; either way the player's f00 |= 2. */
 void func_8010E198(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -300,6 +304,8 @@ void func_8010E198(StgRec *arg0) {
 }
 
 extern u8 D_8011716C[];
+/* Set-up: f54, f58 = 0, f64 = 0x80, f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0;
+ * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; f10 = the PS1 address of D_8011716C; func_800322A8(rec, 3, 0); state = 0. */
 void func_8010E300(StgRec *arg0) {
     s16 temp_v0;
 
@@ -377,6 +383,9 @@ void func_8010E4D8(ObjHdr *h) {
     }
 }
 
+/* Set-up: f54, f56, f58 = 0, f64 = 0x80, f00 |= 2, f66 = (rand() & 0xF) - 8, func_8002F9C4(rec, NULL), f158 = 0x01800180, the word at f15C = 0x180,
+ * f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) - 0x64 with f20 = pos.y << 16; the position is copied to +0x364; f6E, fB0, fB2 = 0; f44 = 0x10; f46, f48 = 0;
+ * the halfword at +0x34C = (rand() & 0x7F) | 1; func_800322A8(rec, 0, 0); f08 = 1; f0B = 0. */
 void func_8010E5C8(StgRec *arg0) {
     s32 temp_v0;
 
@@ -418,6 +427,8 @@ void func_8010E6C8(StgRec *arg0) {
 
 s32 func_800302E4(u8 *, u8 *);
 void func_8010E8FC(StgRec *arg0);
+/* d = func_800302E4(&pos, the vector at +0x364) >> 7, stored at +0x350. f09 0: when d >= f0D and f0D != 0, f09++; otherwise reset (below). f09 1: f56 is advanced by
+ * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: func_8010E8FC(rec), f08 = 1, f09 = 0. Always ends with func_8010E820(rec). */
 void func_8010E720(StgRec *arg0) {
     s32 temp_v0;
     s32 temp_v1_2;
