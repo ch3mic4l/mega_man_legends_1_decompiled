@@ -2917,7 +2917,7 @@ s32 func_80040B68(u8 *rec, s32 arg1) {
     s32 s4 = D_80089A88[*(s8 *)(rec + 0x170)].b0;
     s32 s3 = D_80089A88[*(s8 *)(rec + 0x171)].b0;
     u32 s1 = *(u16 *)(rec + 0x11C);
-    s16 req = arg1;
+    s16 req = arg1; /* NEEDED: s16 (as s32: 13 differing lines, 660 B) */
 
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
         if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & s1) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 &&
@@ -3033,7 +3033,8 @@ s32 func_80040FA8(u8 *rec) {
 }
 
 s32 func_80041044(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout; u16: as s32 the two tests reorder (2 differing lines) */
+    /* NEEDED: u16 (as s32 or u32 the two tests reorder: 2 differing lines) */
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
     if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170)].b0 == 0) || /* PS1-layout */
         ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171)].b0 == 0)) { /* PS1-layout */
