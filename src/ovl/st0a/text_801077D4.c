@@ -272,7 +272,7 @@ void func_80107D7C(StgRec *arg0, s32 arg1);
 void func_80107E04(StgRec *arg0);
 void func_80108044(StgRec *arg0, s32 arg1);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 turn toward the player, 4 and 5 play
+/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
 void func_801077D4(StgRec *actor) {
@@ -412,6 +412,7 @@ void func_801077D4(StgRec *actor) {
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80107F14(StgRec *);
 
+/* Per-frame update, state in f08. 0: func_80107700 (record), advance. 1: when func_80107F14 (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0). */
 void func_80107C14(StgRec *arg0) {
     PL_WORK *pl;
     s32 temp_v0;
@@ -456,6 +457,7 @@ void func_80107C14(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
+/* Writes the halfwords at +0x360, +0x362 and +0x364 (block at +0x348, offsets 0x18, 0x1A and 0x1C) as 0, v and 0. v starts as f362; with arg1 = 0 it is ((rand () * the halfword at scratchpad +2) & 0xF) - 8) * 4; otherwise t = arg1 >> 12: mask 1 sets v = 0x10, then mask 2 negates v. */
 void func_80107D7C(StgRec *arg0, s32 arg1) {
     s32 temp_a1;
     s32 temp_v0;
@@ -482,6 +484,7 @@ void func_80107D7C(StgRec *arg0, s32 arg1) {
 }
 
 s32 func_80030254(u8 *, StgRec *);
+/* Picks a state from func_80030254 (player, record), the distance. Below 0x190: f08 = 4. From 0x190 to 0x257: when f08 is not 3, f08 = 3, func_800322A8 (record, 2, 0), func_80107EEC (record, 0), func_80107ECC (record, 1). From 0x258: when f08 is not 1 or 2, f08 = 1, func_800322A8 (record, 1, 0), func_80107EEC (record, 0), func_80107ECC (record, 1). */
 void func_80107E04(StgRec *arg0) {
     u32 dist;
 
@@ -506,6 +509,7 @@ void func_80107E04(StgRec *arg0) {
     }
 }
 
+/* Sets the byte at +0x107 to 0 when arg1 is nonzero, else to -1. */
 void func_80107ECC(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag byte at +0x107 of an unidentified record, 0 or -1 */
     if (arg1) {
@@ -515,6 +519,7 @@ void func_80107ECC(u8 *arg0, u8 arg1) {
     }
 }
 
+/* Sets the bytes at +0xFF and +0x103 to 0 when arg1 is nonzero, else to -1. */
 void func_80107EEC(u8 *arg0, u8 arg1) {
     /* PS1-layout: flag bytes at +0xFF and +0x103 of an unidentified record, 0 or -1 */
     if (arg1) {
@@ -554,6 +559,7 @@ s32 func_80107F14(StgRec *arg0) {
     return 0;
 }
 
+/* When arg1 is nonzero: f0C counts up; once (s8) f0C reaches 0x3D, f0C = 0, f08 = 8 and f66 = (f56 + (rand () & 0x3F) + 0x7D0) & 0xFFF. */
 void func_80108044(StgRec *arg0, s32 arg1) {
     s32 r;
 
@@ -570,6 +576,7 @@ void func_80108044(StgRec *arg0, s32 arg1) {
 
 s32 func_80048DAC(StgPos *);
 s32 func_8004B414(u8 *);
+/* func_8002FEA4 (record, f44, f46, 0); when func_80048DAC (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *arg1 = func_8004B414 (record), returns 0. */
 s32 func_801080B8(StgRec *arg0, u32 *arg1) {
     func_8002FEA4(&arg0->f00, (s32) arg0->f44, (s32) arg0->f46, 0);
     if (func_80048DAC(&arg0->pos) != 0) {
@@ -581,6 +588,7 @@ s32 func_801080B8(StgRec *arg0, u32 *arg1) {
 }
 
 void func_800334C4(u8 *);
+/* f46 += 4; f54 += 0x20, capped at 0x400; func_80032538 (record) and func_800334C4 (record). */
 void func_80108128(StgRec *arg0) {
     /* both sums are read into locals first: the plain `f54 += 0x20` form reloads f54 and moves the f46 load after it */
     s16 step = arg0->f46 + 4;
@@ -596,6 +604,7 @@ void func_80108128(StgRec *arg0) {
 }
 
 extern u32 D_80116130[];
+/* Per-frame update. pos2, fix2 and rot2 = pos, fix and rot, then runs the handler D_80116130[f08]. */
 void func_8010818C(StgRec *arg0) {
     ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
     ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
@@ -603,6 +612,7 @@ void func_8010818C(StgRec *arg0) {
     PS1_FN(StgFn, D_80116130[arg0->f08])(arg0);
 }
 
+/* func_80107700 (record); func_800322A8 (record, 3, rand () & 3); func_80107EEC (record, 1); func_80107ECC (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos). */
 void func_80108228(StgRec *arg0) {
     u16 temp_v0;
     u8 temp_v1;
@@ -622,6 +632,7 @@ void func_80108228(StgRec *arg0) {
 }
 
 s32 func_80048E6C(u8 *arg0);
+/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When func_801080B8 (record, &local) returns 0: func_80032488 (record). */
 void func_801082BC(StgRec *r) {
     u32 sp10;
     u32 temp_v0;
@@ -701,9 +712,13 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
+/* Allocates a record (func_80031418) and fills it in for kind (arg1) 0, 1 or 3; any other kind releases the record (func_80031824) and returns NULL.
+ * The kind sets the bytes +0x88, +0x8B (the row count, 3 or 6) and +0x93 and the word +0x98; the actor's f01 goes to +0x8A. Each row of the table
+ * then gets a byte 7 and 8 entries of 16 bytes holding entry_val (arg2, plus 8 per row) with the other fields cleared. Returns the record, or
+ * NULL when the allocation fails. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-u8 *func_80108478(StgRec *arg0, s8 arg1, s32 arg2) {
+u8 *func_80108478(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
     u8 *row_ptr;
@@ -719,9 +734,9 @@ u8 *func_80108478(StgRec *arg0, s8 arg1, s32 arg2) {
     rec[0] = 1; /* PS1-layout; stored first only to put the constant 1 in a1 before 0x12 (register order of the original) */
     rec[2] = 0x12; /* PS1-layout */
     rec[4] = 0; /* PS1-layout */
-    rec[3] = arg1; /* PS1-layout */
+    rec[3] = kind; /* PS1-layout */
     *(u32 *)(rec + 0xC) = 0; /* PS1-layout */
-    switch (arg1) {
+    switch (kind) {
     case 0:
         rec[0x88] = 0; /* PS1-layout */
         rec[0x8B] = 3; /* PS1-layout */
@@ -745,7 +760,7 @@ u8 *func_80108478(StgRec *arg0, s8 arg1, s32 arg2) {
         return NULL;
     }
     table[1] = 0x3F; /* PS1-layout */
-    table[2] = arg0->f01; /* PS1-layout */
+    table[2] = actor->f01; /* PS1-layout */
     row_idx = 0;
     *(u32 *)(table + 0xC) = 0; /* PS1-layout; after the row_idx = 0, which is where the original schedules it */
     if (table[3] != 0) { /* PS1-layout */
@@ -757,13 +772,13 @@ u8 *func_80108478(StgRec *arg0, s8 arg1, s32 arg2) {
             do {
                 entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
                 entry_idx += 1;
-                *(s32 *)entry = arg2;
+                *(s32 *)entry = entry_val;
                 entry[4] = 0; /* PS1-layout */
                 entry[5] = 0; /* PS1-layout */
                 *(s16 *)(entry + 6) = 0; /* PS1-layout */
             } while ((entry_idx & 0xFF) < 8);
             row_idx += 1;
-            arg2 += 8;
+            entry_val += 8;
         } while ((row_idx & 0xFF) < table[3]); /* PS1-layout */
     }
     return rec;
@@ -777,6 +792,7 @@ void func_80108624(StgRec89 *arg0, s32 arg1) {
 }
 
 extern u32 D_80116144[];
+/* Calls the handler D_80116144[f03] with the record and the block at +0x88. */
 void func_80108630(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn2, D_80116144[arg0->f03])(arg0, (s32 *)((u8 *)arg0 + 0x88) /* PS1-layout: the row block past f88 */);
@@ -785,6 +801,7 @@ void func_80108630(ObjHdr *h) {
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 void func_80108BDC(void *, s32, s32);
+/* count = 3 when D_800C1B6E / 4 >= D_800C1B6C, else 2 when D_800C1B6E / 2 >= D_800C1B6C, else 1 when (D_800C1B6E / 4) * 3 >= D_800C1B6C, else 0. For each i below count: n = the byte at arg1 + 4 + i >> 3; func_80108BDC (arg1, i, j) for each j below n; then that byte counts up while below 0x40. */
 void func_8010866C(StgRec *arg0, s32 *arg1) {
     s32 m;
     s32 q;

@@ -300,6 +300,8 @@ void func_801094D8(StgRec *obj) {
 
 u8 *func_80031734(void);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
+/* func_80031734() gives a new record; only if it is non-null (on failure arg0 is left unchanged and nothing below runs): f03 = 2, f00 and f02 copied from arg0, f38 = arg0's f38 with y - 0x50, f09 = f0B = 0, word at +0x44 = PS1 address of arg0,
+ * func_8002F9C4 on it. Then, also only on success, arg0: f03 = 1, func_8002F9C4, matrix at +0x18 = identity, RotMatrixY(f0F * 64), f09 = 0. */
 void func_8010967C(StgRec *arg0) {
     StgRec *temp_v0;
 
@@ -414,6 +416,7 @@ void func_801097E0(StgRec *arg0) {
     }
 }
 
+/* Returns 1 when the word at +0xC & 0xFFFF00 is not 0x100100, the word at +0x44 is 0 or its Sce_flag_test is non-zero, Sce_flag_test(f0C + 0x400) is zero and f0E is not -1; else 0. */
 s32 func_801099D8(StgRec *arg0) {
     u32 temp_v0;
 
@@ -431,6 +434,7 @@ s32 func_801099D8(StgRec *arg0) {
 }
 
 u8 *func_80031418(void);
+/* Three times (i = 0..2): a record from func_80031418; if non-null: f00 = 1, f02 = 0x10, f04 = 1, pos = arg0's f38, f56 = i * 0x600, f1C/f20/f24 = pos.x/y/z << 16. */
 void func_80109A60(StgRec *arg0) {
     s32 var_s0;
     StgRec *temp_v0;
@@ -454,6 +458,7 @@ void func_80109A60(StgRec *arg0) {
 
 extern u32 D_80111CC4[];
 
+/* func_80051B68(rec, 7, 0, 0); calls D_80111CC4[f08]; copies 8 bytes from +0x38 with y -= 0x2D; func_800341BC(tmp, 0x32, 0, 0x8000, f01, rec + 0x48, 0x04000000, 0, 0x80); clears the word at +0x48. */
 void func_80109B28(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     union {
@@ -571,6 +576,7 @@ void func_80109CCC(StgRec *arg0) {
     }
 }
 
+/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with func_80031A4C. When the allocation fails (null), nothing happens and this record stays in place. */
 void func_80109EB8(StgRec *arg0) {
     StgRec *p = (StgRec *)func_80031618();
 
@@ -601,11 +607,13 @@ s32 func_80109F34(StgRec *arg0) {
 
 extern u32 D_80111D14[];
 
-void func_80109FA0(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80111D14[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80111D14 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80109FA0(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80111D14[obj->f08])(obj);
 }
 
+/* f08 = 1. */
 void func_80109FDC(StgRec *arg0) {
     arg0->f08 = 1;
 }
@@ -613,6 +621,7 @@ void func_80109FDC(StgRec *arg0) {
 extern u8 D_800987B5;
 extern u8 D_80111CE0[];
 
+/* When D_800987B0[0] != 0 and D_800987B5 < 0x10: f0C = D_80111CE0[D_800987B5]; if that is non-zero: f08 = 2, f09 = 0, f0F = 0. */
 void func_80109FE8(StgRec *arg0) {
     u8 temp_v0;
 

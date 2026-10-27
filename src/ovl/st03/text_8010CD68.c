@@ -245,6 +245,13 @@ void func_8010D020(StgRec *arg0);
 void func_8010D0B4(StgRec *arg0);
 extern u8 D_800C4C51;
 
+/* State machine on f08; func_80051B68(rec, 1, -1, 0) every pass. 0: func_8010D020(rec), func_800322A8(rec, 1, 0), f09 = 0, state = 0x46, f08++.
+ * 1: func_8002FEA4(rec, 0x50, 0, 0), func_8010D0B4(rec), state--; at 0: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB1), f09 = 0, f08++.
+ * 2: when mask 0x08000000 of D_80098A58 is clear: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB2), f09 = 0, f08++.
+ * 3 and 5: when that mask is clear: func_8001F158(), f08++. 4: when D_800C4C51 == 2: func_800322A8(rec, 8, 0), func_80053A08(0, 0xB4), f09 = 0, f08++.
+ * 6: the same with D_800C4C51 == 4 and sound 0xB6. 7: when that mask is clear: func_800322A8(rec, 1, 0), f09 = 0, state = 0x3C, f08++.
+ * 8: turns f56 toward 0x834 (func_80031D5C with f56 and f64; f56 is advanced by the result, & 0xFFF), f08++ when that result is 0, and falls into 9.
+ * 9: func_8002FEA4(rec, 0x50, 0, 0), func_8010D0B4(rec), state--; at 0: func_8001F158(), f08 = 0xA. 10: func_80031824(rec). */
 void func_8010CD68(u8 *arg0) {
     /* unused frame slot shared with the sibling functions func_8010B444 (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
@@ -342,6 +349,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 
+/* Set-up: f64 = 0x40, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
+ * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_8010D020(StgRec *arg0) {
     s16 temp_v0;
 
@@ -364,6 +373,7 @@ void func_8010D020(StgRec *arg0) {
 
 s32 func_8001A050(s32, StgPos *);
 
+/* When fA4 is 7 or 0x17: func_8001A050(0x10C, &pos). */
 void func_8010D0B4(StgRec *arg0) {
     u8 temp_v1 = arg0->fA4;
     if (temp_v1 == 7 || temp_v1 == 0x17) {
@@ -373,9 +383,10 @@ void func_8010D0B4(StgRec *arg0) {
 
 extern u32 D_80117104[];
 
-void func_8010D0F4(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80117104[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80117104 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010D0F4(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80117104[obj->f08])(obj);
 }
 
 typedef struct {
@@ -451,19 +462,21 @@ void func_8010D268(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 3, -1, 0);
 }
 
-void func_8010D3C4(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8010D3C4(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
+/* When the state byte (+0x0A) is 0 it becomes 1 and the byte at +0xAC is cleared. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the C compiles to the asm's seven instructions (`lbu`, `nop`, `bnez` with `addiu v0,v0,1` in its delay slot, the two `sb`, `jr`) plus the `nop` of the `jr` delay
  * slot, which the original shares with func_8010D400: the asm's first word (D400) is that `nop`, so the original function is 28 bytes and the next symbol starts on the delay
  * slot; the compiler's own function is 32 bytes and the file would grow by 4 (docs/hard-ptrorder.md). Equivalence: src/pc/functest/st03_func_8010D3E4.c.
  * A handler's first-call set-up (the state byte at +0x0A is 0): the byte becomes 1 (the incremented value) and the byte at +0xAC is cleared. */
-void func_8010D3E4(StgRec *arg0) {
-    if (arg0->state == 0) {
-        arg0->state++;
-        arg0->fAC = 0;
+void func_8010D3E4(StgRec *rec) {
+    if (rec->state == 0) {
+        rec->state++;
+        rec->fAC = 0;
     }
 }
 #else
@@ -582,6 +595,8 @@ void func_8010D5EC(StgRec *arg0) {
     }
 }
 
+/* State machine on state, the same as func_8010A914. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++
+ * (it returns either way). 2: when fA7 is negative, state goes back to 1 and fAC = 0. */
 void func_8010D730(StgRec *r) {
     u8 st;
 
@@ -656,9 +671,10 @@ void func_8010D7C4(StgRec *obj) {
 
 extern u32 D_80117140[];
 
-void func_8010D968(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80117140[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80117140 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010D968(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80117140[obj->f08])(obj);
 }
 
 extern s32 D_8011CAD8[];
@@ -705,6 +721,9 @@ void func_8010D9A4(StgRec *arg0) {
 extern u32 D_8011714C[];
 void func_80051B68(u8 *, s32, s32, u32);
 
+/* Per-frame update: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls the handler that D_8011714C holds at f09.
+ * When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B) are cleared and mask 0x01 is dropped. Then, if fAC changed since the copy:
+ * func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). Last: func_80051B68(rec, 3, -1, 0). */
 void func_8010DAE8(StgRec *arg0) {
     u8 temp_a1;
 
@@ -732,10 +751,12 @@ void func_8010DAE8(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 3, -1, 0);
 }
 
-void func_8010DC34(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8010DC34(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
+/* When state == 0: state++ and fAC = 0. */
 void func_8010DC54(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->state++;
@@ -743,6 +764,10 @@ void func_8010DC54(StgRec *arg0) {
     }
 }
 
+/* State machine on state. 0: state++, fAC = 1, f44 = 0x3C, f64 = 0x20, f354 = (-0xBBB, -1, 0x53B), falls into 1.
+ * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
+ * func_8001A008(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
+ * func_8001DA8C(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
 void func_8010DC74(StgRec *arg0) {
     s32 temp_v0;
     s32 temp_v0_2;

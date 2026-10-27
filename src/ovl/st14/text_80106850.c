@@ -77,6 +77,7 @@ void func_8010585C(ObjHdr *arg0);
 void func_80105D08(StgRec *arg0);
 void func_80106418(u8 *arg0);
 extern u32 D_80098844;
+/* Handler on state; the halfword at 0x32C is a countdown, the halfword at 0x328 a flag mask. First: when f33C & 0x02000000, f330 = 0. 0: state = 1, fAC = 2, f64 = 0, 0x32C = 5, 0x330 = byte 0xA of the 16-byte row (halfword 0x32E) of D_80098844[f02]; falls through. 1: 0x32C -= 1; while it is >= 0 stays; else state = 2, 0x32C = 5; falls through. 2: 0x32C -= 1; while it is > 0 stays; else state = 3, func_8001A050(0xB4, pos); when 0x328 has mask 0x20: 0x32C = f0D, clears mask 0x20, returns; else 0x32C = 0x2D, returns. 3: when 0x32C < 4: state = 4, f64 = 0x100; falls through. 4: 0x32C -= 1; when it is < 0: state = 5, fAC++, 0x32C = 0xA, 0x330 = 0; falls through. Otherwise: when the word at 0x33C has mask 0x02000000: f09 = 6, state_f0B = 0, returns. Else 0x36C = func_80031BEC(pos, player pos, f56, f64); f56 = (f56 + 0x36C) & 0xFFF; func_8002FEA4(arg0, 0x300, 0, 0); 0x370 = func_8004B414(arg0); pos.y = func_80048E6C(arg0), fix.y = pos.y << 16; when |pos.y - pos2.y| > 0x20: f09 = 8, state_f0B = 0, f03 |= 0x40, pos = pos2, fix = fix2, 0x32C = -1. When 0x370 has mask 0xF00: 0x32C = -1. 5: when f03 has mask 0x20: func_80031824(arg0); 0x32C -= 1; when it is < 0: 0x35C = 0x1E, 0x328 |= 1. */
 void func_80106850(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
     s32 r;
@@ -171,6 +172,7 @@ void func_80106850(StgRec *arg0) {
 
 void func_80107C2C(StgRec *arg0);
 
+/* Handler on state; 0x32C is a countdown, 0x328 flags. 0: state = 1, fAC = 0x15, 0x32C = 0xD, 0x330 = 0, func_8001A050(0xB1, pos); falls through. 1: 0x32C -= 1; when it is < 0: state = 2, 0x32C = 0 when the halfword at 0x32E is nonzero, else 0x10; falls through. Otherwise func_8002FEA4(arg0, -0x70, 0, 0), func_8004B414(arg0), pos.y = func_80048E6C(arg0), fix.y = pos.y << 16, and when |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2. 2: 0x32C -= 1; when it is <= 0: state = 3, fAC++, 0x32C = 0xB, func_80107C2C(arg0). 3: 0x32C -= 1; when it is < 0: state = 4, 0x32C = 6; falls through. Otherwise the same walk and ground snap as 1 with func_8002FEA4(arg0, -0x32C * 0x20, 0, 0). 4: 0x32C -= 1; when it is < 0: 0x35C = byte 0xC of the 16-byte row (halfword 0x32E) of D_80098844[f02], 0x328 |= 1, returns. Otherwise the same walk and ground snap with func_8002FEA4(arg0, 0xE0, 0, 0). */
 void func_80106B74(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
     s32 h;
@@ -406,6 +408,7 @@ void func_80107108(StgRec *arg0) {
 
 extern u8 D_80115AC4[];
 
+/* Handler on state; 0x32C is a countdown, 0x328 flags, 0x370 the result of func_8004B414. 0: state = 1, fAC = 7, f44 = -0x10, f32C = D_80115AC4[0], f330 = 0, clears mask 0x08 of f328, and clears mask 0x0C when f6E <= 0; falls through. 1: when the halfword 0x32C is < 0: state = 2; falls through. 2: 0x32C -= 1 (call it t); v = D_80115AC4[1 + f0B] - t; f46 = v * 8; func_8002FEA4(arg0, f44 * 16, (v << 19) >> 12, 0); 0x370 = func_8004B414(arg0). When it is nonzero: mask 0xF00 sets f44 = 0; mask 0x1000: func_8001A050(0xDE, pos), f0B += 2; when f0B < 0xA: state = 1, f44 = -0x10, fAC++, 0x32C = D_80115AC4[f0B], 0x328 |= 8, returns; else when f6E <= 0: 0x328 |= 1, returns; else state = 3, fAC = 0x11, 0x32C = 0x12. 3: f32C -= 1; when it is < 0: f328 |= 9, returns. Otherwise f36C = func_80031BEC(pos, player pos, f56, 0x80); f56 = (f56 + f36C) & 0xFFF. */
 void func_80107208(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
     s32 v;
@@ -479,6 +482,7 @@ void func_80107208(StgRec *arg0) {
 extern u8 D_80115ADC[];
 extern u8 D_80115AD0[];
 s32 func_8004B414(u8 *);
+/* Handler on state; like func_80107208 but with the table address kept in the word at 0x364. 0: state = 1, fAC = 0xC, 0x330 = 0, clears mask 0x08 of 0x328. When f03 has mask 0x40: f44 = 8, 0x364 = address of D_80115ADC, 0x32A = 7, 0x32C = D_80115ADC[0], 0x330 = byte 0xB of the 16-byte row (halfword 0x32E) of D_80098844[f02]. Else: f44 = 0x10, 0x364 = address of D_80115AD0, 0x32C = D_80115AD0[0]. When the halfword at 0x6E is <= 0: clears mask 0x04 of 0x328. Falls through. 1: when 0x32C < 0: state = 2; falls through. 2: 0x32C -= 1 (call it t); v = (byte table at 0x364)[f0B + 1] - t; f46 = v * 8; func_8002FEA4(arg0, f44 * 16, f46 * 16, 0); 0x370 = func_8004B414(arg0); returns when it is 0. Mask 0xF00 sets f44 = 0. Mask 0x1000: func_8001A050(0xDE, pos), f0B += 2; when f0B < 0xA: state = 1, fAC++, f44 = 8 (f03 has mask 0x40) or 0x10, 0x32C = (byte table)[f0B], 0x328 |= 8; else when the halfword at 0x6E is <= 0: 0x328 |= 1; else state = 3, fAC = 0x11, 0x32C = 0x12. 3: 0x32C -= 1; when it is < 0: 0x328 |= 9, returns. Otherwise 0x36C = func_80031BEC(pos, D_800B51C4, f56, 0x80); f56 = (f56 + 0x36C) & 0xFFF. */
 void func_80107440(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s32 v;
@@ -565,6 +569,7 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
 extern s16 D_800B5206[];
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);
+/* Always first: 0x36E = func_80031198(D_800B51C4, pos) - the halfword at D_800B5206. Handler on state. 0: state = 1, fAC = 1, 0x32C = 0x5A, 0x330 = 0; falls through. 1: when the word at 0x80 is > 0x480000 and 0x328 has mask 0x10: f09 = 3, the halfword at 0x0A = 0, returns. Else 0x36C = func_80031BEC(pos, D_800B51C4, f56, 0x20); f56 = (f56 + 0x36C) & 0xFFF; func_8002FEA4(arg0, 0x34, 0, 0); 0x370 = func_8004B414(arg0); when fA6 is 1: func_8001A050(0xB0, pos); pos.y = func_80048E6C(arg0), fix.y = pos.y << 16. When |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2 and the same exit as mask 0xF00 of 0x370: f09 = 1, the halfword at 0x0A = 0, f0E = 4, returns. When 0x35E is 0 and the word at 0x80 is <= 0x11FFF: f09 = 0xA, the halfword at 0x0A = 0, clears mask 0x01 of 0x328, returns. When 0x35C is 0 and the word at 0x80 is <= 0x11FFFF and |0x36C| < 0x10 and ((0x36E + 0x400) & 0xFFF) < 0x800: f09 = 4, the halfword at 0x0A = 0, returns. Otherwise when 0x328 has no mask 0x10: 0x328 |= 1. */
 void func_8010770C(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s16 step;
@@ -633,6 +638,7 @@ restart:
 }
 
 extern u32 D_80098844;
+/* Handler on state. 0: state = 1, fAC = 4, 0x32C = 0x2D, 0x330 = byte 0xA of the 16-byte row (halfword 0x32E) of D_80098844[f02]; falls through. 1: when fA6 is 1: func_8001A050(0xB5, pos). 0x32C -= 1; when it is <= 0: 0x35E = 0x2D, 0x328 |= 1. Then as in func_8010770C case 1: 0x36C = func_80031BEC(pos, D_800B51C4, f56, 0x20); f56 = (f56 + 0x36C) & 0xFFF; func_8002FEA4(arg0, 0x34, 0, 0); 0x370 = func_8004B414(arg0); pos.y = func_80048E6C(arg0), fix.y = pos.y << 16; when |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2. */
 void func_801079B0(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s16 step;
@@ -712,6 +718,7 @@ s32 func_80107B60(StgRec *obj) {
 }
 
 u8 *func_80031518(void);
+/* o = func_80031518(); the word at 0x374 = the address of o. When o is not 0: o byte 0 = 1. When the halfword at 0x32E is 0: o byte 2 = 6, byte 3 = 0, o word 0x20 = arg0 word 0x20 - 0x3C0000, o words 0x9C = 0x20 and 0xA0 = 0x10, func_8001A050(0xB2, pos). Else: o byte 2 = 9, byte 3 = 3, o word 0x20 = arg0 word 0x20 - 0x500000. Then o word 0x1C = arg0 word 0x1C, o word 0x24 = arg0 word 0x24, o halfword 0x64 = f56, func_80030150(o + 0x1C, o + 0x14), func_8002FFC4(o + 0x14, o + 0x1C, o halfword 0x64, 0x6E0, 0, 0). */
 void func_80107C2C(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     u8 *o = func_80031518();
@@ -741,6 +748,7 @@ void func_80107C2C(StgRec *arg0) {
 }
 
 extern StgPos D_80115AEC;
+/* Returns 1. w = the word at 0x33C; a = w & PSX_TAG_ADDR_MASK. When a is 0 nothing else happens. When w has none of mask 0x38000000: func_8001A050(0xA3, pos). Otherwise: halfword 0xB2 = halfword 0x6E; halfword 0x6E -= a; when it is <= 0: 0x328 = (0x328 & 0xFFFD) | 0x48 and a = byte 9 of the 16-byte row (halfword 0x32E) of D_80098844[f02]. When 0x328 has mask 0x08: 0x332 += a; when w has no mask 0x20000000 and 0x332 is below that row byte: when the halfword 0x32E is 0: the halfword at 0x0A = 0 when f09 is not 6, then f09 = 6; whether or not the halfword 0x32E is 0, then func_8001A050(0xA0, pos). Else when f09 is 5: func_8001A050(0xA0, pos). Else func_8001A050(0xA2, pos), then: when the halfword at 0x34A has mask 0x01: 0x36C = func_80031198(pos, 0x344); when ((f56 - 0x36C + 0x400) & 0xFFF) < 0x800: f09 = 7, f56 = 0x36C; else f09 = 8, f56 = (0x36C + 0x800) & 0xFFF. Else (mask 0x01 clear): 0x36C = func_80031198(D_80115AEC, 0x344); when ((0x36C - f56 + 0x400) & 0xFFF) < 0x800: f09 = 8, f56 = 0x36C; else f09 = 7, f56 = (0x36C + 0x800) & 0xFFF. Then the halfword at 0x0A = 0 and 0x332 = 0. When 0x328 has no mask 0x08: id = 0xA0 when w has no mask 0x20000000 and 0x332 is below the row byte; otherwise 0xA2, or 0xA0 when f09 is 5; func_8001A050(id, pos). In both cases then: f15E = 0x7FFF, f03 &= 0xBF. */
 s32 func_80107D64(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     u32 w = *(u32 *)(s + 0x14);
@@ -817,6 +825,7 @@ call_a0:
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 extern u32 D_80115AF4[];
 
+/* pos2 = pos; words 0x34, 0x38, 0x3C, 0x40 = words 0x1C, 0x20, 0x24, 0x28; rot2 = rot; calls D_80115AF4[f03](h, word 0x28); when f00 has mask 0x02: func_8002C8CC(h, 0xC, 0x200, 0). */
 void func_80108028(ObjHdr *h) {
     u32 temp_a1;
 
@@ -838,6 +847,7 @@ extern u8 D_80115B1C[];
 extern u8 D_80115B10[];
 void func_80036478(u8 *, u8, u32);
 void *func_80108C70(void *, s32, s16, s16, s32);
+/* Init: f54, f58 = 0; f64 = 0x40; f00 |= 6; func_8002F9C4(arg0, 0); f158 = 0x02000200; the word at 0x15C = 0x200; f15E = 0x4210; pos.y = func_80048E6C(arg0), f20 = pos.y << 16; f78 = address of D_80115B1C; f10 = address of D_80115B10; f44 = 0xA; f46, f48, f74, f308 = 0; copies pos to 0x310; halfword 0x318 = -0x30, 0x31A = -0x48; f31E = 0x48; f31C = 0; the word at 0x30C = 0x08880000; f30A = 0; func_80036478(arg0 + 0x328, 0, -0x60); func_80108C70(&sp18, f56, halfword 0x318, halfword 0x31A, f31C) and sp18 is stored at 0x310, then pos.x, pos.y, pos.z are added to the halfwords at 0x310, 0x312, 0x314. t = byte 8 of D_80098844[f02]; f09 = 0; f6E, fB0, fB2 = t. */
 void func_801080F4(StgRec *arg0) {
     StgPos sp18;
     s32 h;

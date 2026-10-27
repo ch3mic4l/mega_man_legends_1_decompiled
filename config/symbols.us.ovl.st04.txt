@@ -2,3 +2,4 @@
 Stg_turn_step = 0x80103174; // type:func
 Stg_entry_setup = 0x80100268; // type:func
 Stg_near_actor_step = 0x80102358; // type:func
+Stg_near_actor_init = 0x80102198; // type:func

@@ -315,8 +315,9 @@ void func_801016B0(u8 *h) {
     }
 }
 
-void func_80101770(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80101770(u8 *rec) {
+    func_80031824(rec);
 }
 
 typedef void U8Fn(u8 *);
@@ -639,8 +640,9 @@ void func_80102190(u8 *h) {
     }
 }
 
-void func_8010223C(u8 *arg0) {
-    func_80031824(arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8010223C(u8 *rec) {
+    func_80031824(rec);
 }
 
 extern u32 D_80103C64[];
@@ -1015,9 +1017,10 @@ StgFx *func_80102CF4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
 
 extern u32 D_80103F88[];
 
-void func_80102D80(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_80103F88[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80103F88 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80102D80(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80103F88[obj->f08])(obj);
 }
 
 s32 func_801030B4(StgAnim *a);

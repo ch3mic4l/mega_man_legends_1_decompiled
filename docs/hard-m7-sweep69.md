@@ -11,7 +11,7 @@ Six functions MATCHING (no FUNCTIONAL, no new functest), the first five on the f
 | `st13:func_80105F14` | 820 B | the use step of an openable object. Found by the permuter after the draft stood at 12 register-only lines: one local for the heading and the sound number (12 -> 6), then the x word of the saved fixed position computed before the heading copy (`fix_x`, 6 -> 0). The signed byte `f0E` is negated through a local (`t8`): a direct negate of the `s8` view loads it unsigned |
 | `st10:Stg_entry_setup` (was `func_80100354`) | 860 B | the family skeleton with two scene-flag rules and a 24-byte copy (`StgBlob24`, alignment 1, gives the `lwl/lwr/swl/swr` pairs); `D_8010F8F4` is a word table; the player pointer is taken before the 0x4C store |
 
-Item 3: `st04:func_80102198`'s formlint finding applied (`f02` cached in a `u32` local, the `f0D` NEEDED form commented with 16 lines / 448 -> 444 B);
+Item 3: `st04:Stg_near_actor_init`'s formlint finding applied (`f02` cached in a `u32` local, the `f0D` NEEDED form commented with 16 lines / 448 -> 444 B);
 `st05:func_801008F4` renamed `Stg_entry_setup`, the family's 26th copy. The brief's condition (identical masked asm) holds for no copy of the family:
 the 25 copies differ in their entry-specific parts, and the family is the skeleton (`docs/naming.md`, row of the family), so the rename follows that rule.
 Its two PC tests moved with the name (`src/pc/functest/st05_Stg_entry_setup.c`, `_dbl.c`).

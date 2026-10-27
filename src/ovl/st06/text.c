@@ -63,6 +63,7 @@ void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern u8 D_801226A4[];
 extern u8 D_801226AC[];
 
+/* func_8001DEE4(), func_8001E4C4(D_801226A4, *D_800C1B62 * 8 + D_801226AC). When *D_800C1B62 is 0: Sce_flag_test(1) calls func_8001E4C4(D_801226A4, D_801226AC + 0x68), else Sce_flag_test(2) calls it with D_801226AC + 0x60. D_800989FC = 0. */
 void func_801006B8(void) {
     u8 *keys = D_801226A4;  /* the original keeps the table and the byte's address in registers across the calls, the table first */
     s8 *sel = D_800C1B62;
@@ -79,6 +80,7 @@ void func_801006B8(void) {
     D_800989FC = 0;
 }
 
+/* When Sce_flag_test(0x1FF) is 0, calls D_80122650[D_800C1B61[0]](&D_800989F8). When it is nonzero, calls the handler D_80122610[D_800C1B62[0]][D_800C1B61[0]](&D_800989F8). */
 void func_80100764(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         PS1_FN(TitleFnR, D_80122650[D_800C1B61[0]])(&D_800989F8);
@@ -88,6 +90,7 @@ void func_80100764(void) {
     }
 }
 
+/* Switch on f04. Case 0: Sce_flag_test(0x47) set: func_8010214C(1), f04 = 0xFF; else Sce_flag_test(2) set: func_8001DDE4(0x62), func_8001DA8C(0x47), f04 = 0xFF; else func_8010214C(0), f04 = 1. Case 1: for the two records D_8012BE94 (f03 = 1) and D_8012BE98 (f03 = 0): f04 = 3 and the words at +0x8 and +0xC cleared; f04 = 2. Case 2: when Sce_flag_test(0x605) is set, func_8001DDE4(0xD), SCENE_STATE_BYTE = 0, f04 = 3. */
 void func_80100804(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *r;
@@ -129,6 +132,7 @@ void func_80100804(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0: if Sce_flag_test(0x2C) is clear, then with Sce_flag_test(2) set calls func_801010E4(D_8012271C), else func_8001DA8C(2) and func_8001DDE4(0xB). Then f04 = 0xFF. */
 void func_80100928(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -147,6 +151,7 @@ void func_80100928(TitleCtl *h) {
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_800316BC(void);
 
+/* Switch on f04. Case 0: when Sce_flag_test(0x641) is set, f04 = 2; else func_8001E460(5, 1, 0), func_8001E460(0, 1, 0), func_8001DA8C(0x620), func_8001DDE4(0xF), o = func_800316BC(), when o is not NULL then o->f00 = 1, o->f02 = 8; f04 = 1. Case 1: Sce_flag_test(0x621) set: func_8001DDE4(0x10); else when Sce_flag_test(0x640) is set: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x641) and func_8001DDE4(0x11); f04 = 2. Case 2: func_8001DDE4(0x13), f04 = 0xFF. */
 void func_801009AC(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *o;
@@ -188,6 +193,7 @@ void func_801009AC(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0: if Sce_flag_test(0x630) is clear, func_8001DA8C(0x630) and func_8001DDE4(0x12). Then f04 = 0xFF. */
 void func_80100ADC(TitleCtl *h) {
     if (((StgRec *)h)->f04 == 0) {
         if (Sce_flag_test(0x630) == 0) {
@@ -198,6 +204,7 @@ void func_80100ADC(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0: func_8010214C(2), f04 = 0xFF, func_80102288(3 if func_80048E18(&D_80122668) is 0x4B, else 2). */
 void func_80100B38(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -209,6 +216,7 @@ void func_80100B38(TitleCtl *h) {
 
 extern u8 D_80123F4C[];
 
+/* When f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
 void func_80100BA0(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -232,6 +240,7 @@ title_default:
     }
 }
 
+/* Same body as func_80100BA0: when f04 is 0: if Sce_flag_test(0x13) is clear: with Sce_flag_test(0x10) set, func_8001DA8C(0x13) and func_8001DDE4(0x1A); else with Sce_flag_test(0x2C) set, func_801010E4(D_80123F4C), else func_801010E4(D_8012271C). If Sce_flag_test(0x13) is set, func_801010E4(D_8012271C). Then f04 = 0xFF. */
 void func_80100C44(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -255,6 +264,7 @@ title_default:
     }
 }
 
+/* When f04 is 0: func_8010214C(3), func_80102288(3 if func_80048E18(&D_80122668) is 0x4B, else 2), then func_80102288(5) when func_80048E18(&D_80122678) is not 0x4B. f04 = 0xFF. */
 void func_80100CE8(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -271,6 +281,7 @@ void func_80100CE8(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0, f04 = 0xFF. */
 void func_80100D78(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -278,6 +289,7 @@ void func_80100D78(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0: func_8010214C(4), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
 void func_80100D94(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -294,6 +306,7 @@ void func_80100D94(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0: func_8010214C(5), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
 void func_80100E24(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -310,6 +323,7 @@ void func_80100E24(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0: func_8010214C(6), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
 void func_80100EB4(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -326,6 +340,7 @@ void func_80100EB4(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0: func_8010214C(7), then func_80102288(5 if func_80048E18(&D_80122668) is 0x4B, else 1), then func_80102288(3) when func_80048E18(&D_80122680) is not 0x4B. f04 = 0xFF. */
 void func_80100F44(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -342,6 +357,7 @@ void func_80100F44(TitleCtl *h) {
     }
 }
 
+/* When f04 is 0: if Sce_flag_test(0x236) is set, func_8001DA8C(0x7E1), (0x7E3), (0x7E4), (0x7E5); then when any of Sce_flag_test(0x245), (0x243), (0x244) is set and *D_800C1B62 < 0xB, func_8001DDE4(0x59). Always func_8001DA8C(0x1FF) and returns 0. */
 s32 func_80100FD4(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -359,6 +375,7 @@ s32 func_80100FD4(TitleCtl *h) {
     return 0;
 }
 
+/* When *D_800C1B62 >= 2, func_801011D8(&D_80122688). Always func_8001DA8C(0x1FF) and returns 0. */
 s32 func_80101084(TitleCtl *arg0) {
     if (D_800C1B62[0] >= 2) {
         func_801011D8(&D_80122688);
@@ -367,11 +384,13 @@ s32 func_80101084(TitleCtl *arg0) {
     return 0;
 }
 
+/* func_8001DA8C(0x1FF), returns 0. */
 s32 func_801010C4(TitleCtl *arg0) {
     func_8001DA8C(0x1FF);
     return 0;
 }
 
+/* Twice (source records 0x14 bytes apart starting at arg0): d = func_80031418(); when not NULL, stores d in slot i of the pair D_8012BEC8/D_8012BECC, then f00 = 1, f02 = src[1], f04 = src[2], f03 = 1, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the z of the StgPos at src+0xC, rot.y = its w, and fix.x/y/z = the StgPos x/y/z << 16. */
 void func_801010E4(u8 *arg0) {
     s32 i;
     u8 *src;
@@ -402,6 +421,7 @@ void func_801010E4(u8 *arg0) {
     }
 }
 
+/* Like one pass of func_801010E4 on the source record arg0, without the slot store: d = func_80031418(); when not NULL, f00 = 1, f02 = src f01, f04 = src f02, f03 = src f04, the word at d+0x14 = the word at src+0xC, the word at d+0xC = the word at src+0x8, pos.z = the u16 z of the StgPos at src+0xC, rot.y = its w, fix.x/y/z = the StgPos x/y/z << 16. */
 void func_801011D8(s32 *arg0) {
     StgRec *src;
     StgRec *d;
@@ -427,11 +447,13 @@ void func_801011D8(s32 *arg0) {
     }
 }
 
+/* func_80031824 on the records stored in D_8012BEC8 and D_8012BECC. */
 void func_80101294(void) {
     func_80031824(PS1_P(u8, D_8012BEC8));
     func_80031824(PS1_P(u8, D_8012BECC));
 }
 
+/* When f04 is 0, func_8010130C(r); otherwise func_80101470(r). */
 void func_801012CC(StgRec *arg0) {
     if (arg0->f04 == 0) {
         func_8010130C(arg0);
@@ -670,6 +692,7 @@ void func_80101470(TitleCtl *h) {
     }
 }
 
+/* func_8001EC0C(), func_8001F070(). arg0 is unused. */
 void func_80101A38(StgHdlRec *arg0) {
     func_8001EC0C();
     func_8001F070();
@@ -692,6 +715,7 @@ void func_80101A60(StgHdlRec *arg0) {
     }
 }
 
+/* Switch on f06 (pl = Player_work). Case 0: when func_80042238(pl) is nonzero: func_8001F1DC(), func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80123140, fA4 = D_80123130, func_80053A08(0, 0xA), func_8001DCD0 on 0x607, 0x608, 0x609 and 0x604, func_801023F4(), func_80102388(i, i) for i = 0..2, f06 += 1. Case 1: when D_80098A58 has no 0x08000000, func_8001DA8C(0x608), f06 += 1. Case 2: when Sce_flag_test(0x604) is set, func_8001DCD0(0x604), func_80017C30(0xA), f06 += 1. Case 3: when D_80098A72 is 0: func_801023D0(i) for i = 0..2, func_80102238(), sets D_800C356C = 2, D_800C356E = 6, D_800C356F = 1, clears D_800C3560/62/64/6A/6D, sets D_800C3571 = 0xFF, D_800C3570 = 2, D_800A395C = 1, func_80042314(pl), f00 = 0. While f06 is nonzero: when the byte at the descriptor fA4 is not 0xFF, calls the handler word at descriptor +4 with arg0; then when f06 is 1 or 2 and func_8001DE84() is nonzero: Moji_work_stop_all(), func_80063BA8(), Cd_enqueue_2(0, 1, 0), func_8001B314(), func_8001DA8C(0x604), f06 = 2. */
 void func_80101AF4(StgHdlRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 

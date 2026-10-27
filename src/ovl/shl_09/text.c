@@ -21,9 +21,10 @@ void func_800D8804(StgFx *arg0) {
 
 extern u32 D_800D973C[];
 
-void func_800D8848(StgFx *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_800D973C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_800D973C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_800D8848(StgFx *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_800D973C[obj->f08])(obj);
 }
 
 void func_800D9570(StgRec *arg0);
@@ -87,9 +88,10 @@ void func_800D896C(StgRec *arg0) {
 
 extern u32 D_800D9744[];
 
-void func_800D8A5C(StgFx *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_800D9744[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_800D9744 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_800D8A5C(StgFx *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_800D9744[obj->f08])(obj);
 }
 
 /* Spawns the record: the handler table D_800D96F8, the child words +0xC4/+0xC8 cleared, flags 6 and 0x20; its rotation (+0x54) is the facing of
@@ -210,9 +212,10 @@ void func_800D8D68(StgRec *arg0) {
 
 extern u32 D_800D9750[];
 
-void func_800D8E2C(StgFx *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PS1_FN(StgFn, D_800D9750[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_800D9750 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_800D8E2C(StgFx *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_800D9750[obj->f08])(obj);
 }
 
 extern u8 D_800D9724[];
