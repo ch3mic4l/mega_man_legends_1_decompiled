@@ -175,6 +175,7 @@ void func_800D8AAC(u8 *arg0) {
     r->f3C = r->f24;
     r->f40 = r->f28;
     *(B8 *)r->f2C = *(B8 *)((u8 *)r + 0x14); /* PS1-layout */
+    /* `r->f46` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
     r->f46 = (r->f46 + r->f4E);
     r->f1C = r->f1C + (s32)((u32)(s32)r->f44 << 8);
     r->f24 = r->f24 + (s32)((u32)(s32)r->f48 << 8);
