@@ -764,38 +764,38 @@ extern u8 D_8010E32C[][16];
 extern u8 D_8010E31C[];
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801060A4(StgRec *arg0) {
+void func_801060A4(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8010E32C[0];
     u8 sel = D_8010E31C[rand() & 0xF];
 
-    t = (StgSubTail *)&arg0->sub;
+    t = (StgSubTail *)&rec->sub;
     switch (sel) {
     case 0:
-        if (arg0->f35E == 0) {
-            arg0->state++;
+        if (rec->f35E == 0) {
+            rec->state++;
         } else {
-            arg0->state += 2;
+            rec->state += 2;
         }
-        if ((u8)arg0->f0D & 8) {
-            arg0->f44 = func_80107CE4(arg0, 2);
-            arg0->fAC = 2;
+        if ((u8)rec->f0D & 8) {
+            rec->f44 = func_80107CE4(rec, 2);
+            rec->fAC = 2;
         } else {
-            arg0->f44 = func_80107CE4(arg0, 1);
-            arg0->fAC = func_80107CA4(arg0->f02);
+            rec->f44 = func_80107CE4(rec, 1);
+            rec->fAC = func_80107CA4(rec->f02);
         }
         row = D_8010E32C[0];
         break;
     case 1:
-        arg0->fAC = func_80107C94(arg0->f02);
+        rec->fAC = func_80107C94(rec->f02);
         row = D_8010E32C[1];
-        arg0->state += 3;
+        rec->state += 3;
         break;
     case 2:
-        arg0->fAC = func_80107CA4(arg0->f02);
+        rec->fAC = func_80107CA4(rec->f02);
         row = D_8010E32C[2];
-        arg0->f364 = (arg0->f56 + 0x800) & 0xFFF;
-        arg0->state += 4;
+        rec->f364 = (rec->f56 + 0x800) & 0xFFF;
+        rec->state += 4;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -1690,7 +1690,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-u8 *func_801085AC(StgRec *arg0, s8 arg1, s32 arg2) {
+u8 *func_801085AC(StgRec *actor, s8 arg1, s32 arg2) {
     u8 *rec;
     u8 *table;
     u8 *row_ptr;
@@ -1732,7 +1732,7 @@ u8 *func_801085AC(StgRec *arg0, s8 arg1, s32 arg2) {
         return NULL;
     }
     table[1] = 0x3F; /* PS1-layout */
-    table[2] = arg0->f01; /* PS1-layout */
+    table[2] = actor->f01; /* PS1-layout */
     row_idx = 0;
     *(u32 *)(table + 0xC) = 0; /* PS1-layout; after the row_idx = 0, which is where the original schedules it */
     if (table[3] != 0) { /* PS1-layout */

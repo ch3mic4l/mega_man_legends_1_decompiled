@@ -1191,39 +1191,39 @@ void func_80051BAC(u8 *rec);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a limit parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80111680(StgRec *arg0) {
+void func_80111680(StgRec *rec) {
     s32 tx;
     s32 ty;
     s32 tz;
     s32 lim = 0x3200; /* the limit in a local: the plain `> 0x3200` compiles to slti and changes 24 lines */
 
-    arg0->f1C += (u32)(s32)arg0->f44 << 8;
-    arg0->f20 += (u32)(s32)arg0->f46 << 8;
-    arg0->f24 += (u32)(s32)arg0->f48 << 8;
+    rec->f1C += (u32)(s32)rec->f44 << 8;
+    rec->f20 += (u32)(s32)rec->f46 << 8;
+    rec->f24 += (u32)(s32)rec->f48 << 8;
     /* the position stores come before the velocity updates: the order that schedules like the original */
-    tx = *(u16 *)((u8 *)arg0 + 0x1E) /* PS1-layout */;
-    ty = *(u16 *)((u8 *)arg0 + 0x22) /* PS1-layout */;
-    tz = *(u16 *)((u8 *)arg0 + 0x26) /* PS1-layout */;
-    arg0->pos.x = tx;
-    *(u16 *)((u8 *)arg0 + 0xAC) = tx; /* PS1-layout */
-    arg0->pos.y = ty;
-    arg0->fAE = ty;
-    arg0->pos.z = tz;
-    arg0->fB0 = tz;
-    arg0->f44 = arg0->f44 + arg0->f4C;
-    arg0->f46 = arg0->f46 + arg0->f4E;
-    arg0->f48 = arg0->f48 + arg0->f50;
-    if (lim < arg0->f46) {
-        arg0->f46 = lim;
+    tx = *(u16 *)((u8 *)rec + 0x1E) /* PS1-layout */;
+    ty = *(u16 *)((u8 *)rec + 0x22) /* PS1-layout */;
+    tz = *(u16 *)((u8 *)rec + 0x26) /* PS1-layout */;
+    rec->pos.x = tx;
+    *(u16 *)((u8 *)rec + 0xAC) = tx; /* PS1-layout */
+    rec->pos.y = ty;
+    rec->fAE = ty;
+    rec->pos.z = tz;
+    rec->fB0 = tz;
+    rec->f44 = rec->f44 + rec->f4C;
+    rec->f46 = rec->f46 + rec->f4E;
+    rec->f48 = rec->f48 + rec->f50;
+    if (lim < rec->f46) {
+        rec->f46 = lim;
     }
-    arg0->f0B--;
-    if (arg0->f0B == 0) {
-        func_801118B4(arg0);
-        func_800318D8((u8 *)arg0);
+    rec->f0B--;
+    if (rec->f0B == 0) {
+        func_801118B4(rec);
+        func_800318D8((u8 *)rec);
         return;
     }
-    arg0->state = 3;
-    func_80051BAC((u8 *)arg0);
+    rec->state = 3;
+    func_80051BAC((u8 *)rec);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
@@ -1662,31 +1662,31 @@ s32 func_8011239C(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
-void func_80112638(StgRec *arg0) {
-    arg0->f44 += arg0->f4C;
-    arg0->f46 += arg0->f4E;
-    arg0->f48 += arg0->f50;
-    if (arg0->f44 < -0x6000) {
-        arg0->f44 = -0x6000;
-    } else if (arg0->f44 > 0x6000) {
-        arg0->f44 = 0x6000;
+void func_80112638(StgRec *rec) {
+    rec->f44 += rec->f4C;
+    rec->f46 += rec->f4E;
+    rec->f48 += rec->f50;
+    if (rec->f44 < -0x6000) {
+        rec->f44 = -0x6000;
+    } else if (rec->f44 > 0x6000) {
+        rec->f44 = 0x6000;
     }
-    if (arg0->f46 < -0x6000) {
-        arg0->f46 = -0x6000;
-    } else if (arg0->f46 > 0x6000) {
-        arg0->f46 = 0x6000;
+    if (rec->f46 < -0x6000) {
+        rec->f46 = -0x6000;
+    } else if (rec->f46 > 0x6000) {
+        rec->f46 = 0x6000;
     }
-    if (arg0->f48 < -0x6000) {
-        arg0->f48 = -0x6000;
-    } else if (arg0->f48 > 0x6000) {
-        arg0->f48 = 0x6000;
+    if (rec->f48 < -0x6000) {
+        rec->f48 = -0x6000;
+    } else if (rec->f48 > 0x6000) {
+        rec->f48 = 0x6000;
     }
-    arg0->f1C += (u32)arg0->f44 << 8;
-    arg0->f20 += (u32)arg0->f46 << 8;
-    arg0->f24 += (u32)arg0->f48 << 8;
-    arg0->pos.x = arg0->pos.x;
-    arg0->pos.y = arg0->pos.y;
-    arg0->pos.z = arg0->pos.z;
+    rec->f1C += (u32)rec->f44 << 8;
+    rec->f20 += (u32)rec->f46 << 8;
+    rec->f24 += (u32)rec->f48 << 8;
+    rec->pos.x = rec->pos.x;
+    rec->pos.y = rec->pos.y;
+    rec->pos.z = rec->pos.z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112638);

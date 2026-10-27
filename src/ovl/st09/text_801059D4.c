@@ -574,18 +574,18 @@ void func_80106AFC(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80106B78(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
+void func_80106B78(StgRec *rec) {
+    StgSub *sub = &rec->sub;
     s16 step; /* the result stays narrowed to a halfword like the original: a plain s32 changes four lines and shrinks the function */
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 1;
-        arg0->f350 = 0;
+        rec->state = 1;
+        rec->fAC = 1;
+        rec->f350 = 0;
     case 1:
-        step = (s16)func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, arg0->f56, 0x20);
-        arg0->f56 = (arg0->f56 + step) & 0xFFF;
+        step = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x20);
+        rec->f56 = (rec->f56 + step) & 0xFFF;
         if (step >= 0 ? step < 0x20 : -step < 0x20) {
             sub->flags |= 1;
         }
@@ -1963,41 +1963,41 @@ s32 func_80109BB8(StgRec *arg0) {
  * The same function as st00's func_80105DEC (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a pointer to a local, taken at the start only to keep &origin in a saved register (D7, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
-s32 func_80109C94(StgRec *arg0) {
+s32 func_80109C94(StgRec *rec) {
     SVECTOR origin = {0, 0, 0, 0};
     SVECTOR *to_origin = &origin; /* the pointer keeps &origin in a register (s2) from the start, as the original does; passing &origin directly rebuilds it at the call */
-    StgTail348 *grp = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u32 *hit_word = (u32 *)((u8 *)arg0 + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
+    StgTail348 *grp = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    u32 *hit_word = (u32 *)((u8 *)rec + 0x35C); /* PS1-layout: the word +0x35C, low 24 bits the damage, 0x38000000 the hit modes */
     s32 damage = *hit_word & 0xFFFFFF;
     /* bearing stays s16: with s32 the narrowing and scheduling around the call change (18 differing lines, 576 -> 560 B) */
     s16 bearing;
 
     if (damage != 0) {
         if (*hit_word & 0x38000000) {
-            arg0->fB2 = arg0->f6E;
-            if ((arg0->f6E -= damage) <= 0) {
+            rec->fB2 = rec->f6E;
+            if ((rec->f6E -= damage) <= 0) {
                 grp->flags = (grp->flags & 0xFFFD) | 0x88;
-                damage = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9];
+                damage = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9];
             }
             if (grp->flags & 8) {
-                arg0->f352 += damage;
-                if ((*hit_word & 0x20000000) == 0 && (s16)arg0->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]) {
-                    func_8001A050(0xA0, &arg0->pos);
+                rec->f352 += damage;
+                if ((*hit_word & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
+                    func_8001A050(0xA0, &rec->pos);
                 } else {
-                    func_8001A050(0xA2, &arg0->pos);
-                    if (arg0->f36A & 1) {
-                        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
-                        if ((((arg0->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
-                            arg0->f56 = bearing;
+                    func_8001A050(0xA2, &rec->pos);
+                    if (rec->f36A & 1) {
+                        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        if ((((rec->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
+                            rec->f56 = bearing;
                         } else {
-                            arg0->f56 = (bearing + 0x800) & 0xFFF;
+                            rec->f56 = (bearing + 0x800) & 0xFFF;
                         }
                     } else {
-                        bearing = func_80031198(to_origin, (SVECTOR *)((u8 *)arg0 + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
-                        arg0->f56 = bearing;
+                        bearing = func_80031198(to_origin, (SVECTOR *)((u8 *)rec + 0x364)); /* PS1-layout: the target vector, f364 is its first halfword */
+                        rec->f56 = bearing;
                     }
-                    arg0->f09 = 4;
-                    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: state and f0B */
+                    rec->f09 = 4;
+                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
                     grp->fA = 0;
                 }
             } else {
@@ -2005,15 +2005,15 @@ s32 func_80109C94(StgRec *arg0) {
 
                 if ((*hit_word & 0x20000000) == 0) {
                     sound = 0xA0;
-                    if ((s16)arg0->f352 >= PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[9]) {
+                    if ((s16)rec->f352 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) {
                         sound = 0xA2;
                     }
                 }
-                func_8001A050(sound, &arg0->pos);
+                func_8001A050(sound, &rec->pos);
             }
-            arg0->f15E = 0x7FFF;
+            rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &arg0->pos);
+            func_8001A050(0xA3, &rec->pos);
         }
     }
     return 1;

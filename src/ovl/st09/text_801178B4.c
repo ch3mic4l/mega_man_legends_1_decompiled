@@ -230,9 +230,9 @@ extern u32 D_8011E9D0, D_8011E9D4, D_8011E9D8, D_8011E9DC;
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
  *     0x58 / 0x5C (by the object's bytes +2 and +4), 0x60 and 0x6C (by +2) for the classes 0x20, 0x40, 0x60 and 0xE0.
  * At the end the four pad words are copied to their copies. */
-void func_801179AC(StgRec *arg0) {
+void func_801179AC(StgRec *rec) {
     /* PS1-layout: the words at 0x14 and 0x18 and the byte 0x1C of the record */
-    u32 *w = (u32 *)((u8 *)arg0 + 0x14);
+    u32 *w = (u32 *)((u8 *)rec + 0x14);
     u32 e = w[0]; /* the entry's address as stored (KSEG0 or KSEG1): w[1] gets the same form */
     StgWatch *ent = PS1_P(StgWatch, e);
     u8 *s0, *s1;
@@ -298,7 +298,7 @@ void func_801179AC(StgRec *arg0) {
                         } while (s0[0] != 0xFF);
                     }
                     w[1] = e;
-                    arg0->f08 = 2;
+                    rec->f08 = 2;
                 }
             } else if (D_8011E9E1 != 0xFF) {
                 s1 = D_8011E9E0;
@@ -815,59 +815,59 @@ extern VECTOR D_8011E4FC[1];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80118DC0(StgRec *arg0) {
-    u8 *p2C = (u8 *)arg0 + 0x2C; /* PS1-layout */
+void func_80118DC0(StgRec *rec) {
+    u8 *p2C = (u8 *)rec + 0x2C; /* PS1-layout */
     u8 hit;
     StgFx *fx;
     s32 t;
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        arg0->f0C = 1;
-        arg0->f40 = 0x808080;
-        *(u16 *)&arg0->f2C &= 0xFFF7;
-        func_80052528(PS1_A(arg0));
+        rec->state = 1;
+        rec->f0C = 1;
+        rec->f40 = 0x808080;
+        *(u16 *)&rec->f2C &= 0xFFF7;
+        func_80052528(PS1_A(rec));
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x42;
-            fx->f38 = arg0->f38;
+            fx->f38 = rec->f38;
             fx->f38.y -= 0x80;
         }
         /* fall through */
     case 1:
-        arg0->f0C -= 1;
-        if (arg0->f0C != 0) {
+        rec->f0C -= 1;
+        if (rec->f0C != 0) {
             return;
         }
-        arg0->state = 2;
-        arg0->f0C = 1;
-        arg0->f40 = 0x2E808080;
+        rec->state = 2;
+        rec->f0C = 1;
+        rec->f40 = 0x2E808080;
         /* fall through */
     case 2:
-        arg0->f0C += 1;
-        if (arg0->f0C == 5) {
-            func_80031A4C((u8 *)arg0);
-            hit = arg0->f03 & 0xF;
+        rec->f0C += 1;
+        if (rec->f0C == 5) {
+            func_80031A4C((u8 *)rec);
+            hit = rec->f03 & 0xF;
             if (hit == 1) {
-                func_80047228(arg0, &arg0->f38, 2);
-                func_8001DA8C(arg0->f46);
+                func_80047228(rec, &rec->f38, 2);
+                func_8001DA8C(rec->f46);
                 return;
             }
             if (hit == 2) {
-                func_8001DA8C(arg0->f46);
+                func_8001DA8C(rec->f46);
             }
-            func_80047228(arg0, &arg0->f38, *(u16 *)(p2C + 2) & 1); /* PS1-layout */
+            func_80047228(rec, &rec->f38, *(u16 *)(p2C + 2) & 1); /* PS1-layout */
             return;
         }
-        arg0->f40 += 0xFFDFDFE0;
-        t = D_8011E4FC[0].vx + arg0->f0C * 0x14;
+        rec->f40 += 0xFFDFDFE0;
+        t = D_8011E4FC[0].vx + rec->f0C * 0x14;
         D_8011E4FC[0].vx = t;
         D_8011E4FC[0].vz = t;
         D_8011E4FC[0].vy = t;
-        ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18), D_8011E4FC); /* PS1-layout */
+        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), D_8011E4FC); /* PS1-layout */
         break;
     }
 }

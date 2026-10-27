@@ -686,31 +686,31 @@ extern u8 D_8011DEA4[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a halfword view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-s32 func_80105190(StgRec *arg0) {
+s32 func_80105190(StgRec *rec) {
     s16 sum;
     s16 i; /* asm: `sll v0,v1,16; sra v0,v0,16` narrows the counter (v1/v0) that an addiu steps */
 
     sum = 0;
     for (i = 0; i < 4; i++) {
         sum += D_8011DEA4[i];
-        if ((arg0->f32A & 0xF) < sum) {
+        if ((rec->f32A & 0xF) < sum) {
             break;
         }
     }
-    arg0->f09 = 2;
-    *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword at 0x0A (state and f0B) */
+    rec->f09 = 2;
+    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: the halfword at 0x0A (state and f0B) */
     switch (i) {
     case 0:
-        arg0->f66 = 0;
+        rec->f66 = 0;
         break;
     case 1:
-        arg0->f66 = 0x10;
+        rec->f66 = 0x10;
         break;
     case 2:
-        arg0->f66 = -0x10;
+        rec->f66 = -0x10;
         break;
     default:
-        arg0->f09 = 0;
+        rec->f09 = 0;
         break;
     }
     return 1;

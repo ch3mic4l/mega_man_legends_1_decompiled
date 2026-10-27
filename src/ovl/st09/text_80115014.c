@@ -562,27 +562,27 @@ s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 /* The same function as st0e's func_80106380 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80116104(StgRec *arg0) {
+void func_80116104(StgRec *rec) {
     s32 temp_v0;
-    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
+    u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
 
-    if ((arg0->f09 != 6) && (arg0->fF8 & 0x38000000)) {
-        *(u16 *)((u8 *)arg0 + 0x108) = 0; /* PS1-layout */
-        temp_v0 = func_80031F84(&arg0->pos, (u8 *)arg0 + 0x100 /* PS1-layout: the bearing record the callee reads */, arg0->f56, 0);
+    if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
+        *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
+        temp_v0 = func_80031F84(&rec->pos, (u8 *)rec + 0x100 /* PS1-layout: the bearing record the callee reads */, rec->f56, 0);
         if (temp_v0 & 0xFFFF0000) {
-            arg0->f56 = (temp_v0 + 0x800) & 0xFFF;
+            rec->f56 = (temp_v0 + 0x800) & 0xFFF;
         } else {
-            arg0->f56 = temp_v0;
+            rec->f56 = temp_v0;
         }
-        arg0->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
-        arg0->f46 = -0x300;
-        arg0->f4E = 0x80;
+        rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
+        rec->f46 = -0x300;
+        rec->f4E = 0x80;
         *(s16 *)(sub + 8) = 8; /* PS1-layout */
-        arg0->f74 = 1;
-        func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
-        arg0->f09 = 6;
-        arg0->state = 0;
-        arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
+        rec->f74 = 1;
+        func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
+        rec->f09 = 6;
+        rec->state = 0;
+        rec->f46 = (u16) rec->f46 + (u16) rec->f4E;
     }
 }
 #else
