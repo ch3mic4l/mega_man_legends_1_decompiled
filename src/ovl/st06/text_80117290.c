@@ -632,7 +632,54 @@ s32 func_801188E4(StgRec *arg0) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_801189B4);
+extern u8 D_801258D4[];
+extern u16 D_801258C8[];
+extern u8 D_800B5558[];
+
+typedef struct {
+    u8 pad0[0x38];
+    SVECTOR ang;   /* 0x38 (0x478 in the record) */
+    VECTOR scale;  /* 0x40 */
+} Stg440;
+
+/* Spawns six small objects (func_80031518; any that cannot be allocated are skipped) around the owner. Each gets f00 = 1, f03 = 3,
+ * f02 = 0, fB8 set to the address of D_800B5558, and a position copied from the owner's joint table f180 at the index D_801258D4[n].
+ * Its rotation is X from the owner's f54 plus D_801258C8[n], Y from the owner's f56 plus 0x400 for the first three and minus 0x400 for the
+ * last three (both masked with 0xFFF), Z 0; it is turned into a matrix with RotMatrixYXZ and scaled by 0x200 in each axis. Argument:
+ * the owner record. Always returns 0. The work areas are named by their offsets (+0x8C matrix, +0x14 position); what the objects
+ * look like was not seen. */
+s32 func_801189B4(StgRec *owner) {
+    Stg440 *fxrot = (Stg440 *)((u8 *)owner + 0x440); /* PS1-layout */
+    StgRec *piece;
+    s32 n;
+    for (n = 0; n < 6; n++) {
+        piece = (StgRec *)func_80031518();
+        if (piece != NULL) {
+            piece->f00 = 1;
+            piece->f03 = 3;
+            piece->f02 = 0;
+            piece->fB8 = PS1_A(D_800B5558);
+            *(u16 *)((u8 *)piece + 0x14) = owner->f180[D_801258D4[n]].vx; /* PS1-layout */
+            *(u16 *)((u8 *)piece + 0x16) = owner->f180[D_801258D4[n]].vy; /* PS1-layout */
+            *(u16 *)((u8 *)piece + 0x18) = owner->f180[D_801258D4[n]].vz; /* PS1-layout */
+            *(s32 *)&fxrot->ang = 0; /* PS1-layout */
+            *((s32 *)&fxrot->ang + 1) = 0; /* PS1-layout */
+            fxrot->ang.vx = (owner->f54 + D_801258C8[n]) & 0xFFF;
+            if (n < 3) {
+                fxrot->ang.vy = (owner->f56 + 0x400) & 0xFFF; /* f56 is read again in the other arm, not cached: a local gives 8 differing lines (376 -> 360 B) */
+            } else {
+                fxrot->ang.vy = (owner->f56 - 0x400) & 0xFFF;
+            }
+            RotMatrixYXZ(&fxrot->ang, (MATRIX *)((u8 *)piece + 0x8C)); /* PS1-layout */
+            fxrot->scale.vx = 0x200;
+            fxrot->scale.vy = 0x200;
+            fxrot->scale.vz = 0x200;
+            fxrot->scale.pad = 0;
+            ScaleMatrix((MATRIX *)((u8 *)piece + 0x8C), &fxrot->scale); /* PS1-layout */
+        }
+    }
+    return 0;
+}
 
 s32 func_80118B2C(StgRec *arg0) {
     u8 *s2;

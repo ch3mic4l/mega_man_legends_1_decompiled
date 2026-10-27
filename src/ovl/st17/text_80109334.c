@@ -1406,7 +1406,51 @@ void func_8010C0C0(StgRec *arg0, StgRec *arg1, u32 *arg2) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010C1C4);
+/* Step table on f09 of a stage object, followed by a common move call: step 0 counts f0C up to 0x20, then clears it and goes to step 1;
+ * step 1 sets fAC to 5 once f0C reaches 0x11 and, for 0x40 frames (f0C), lowers f44 and f46 by 0xC each frame, then goes to step 2;
+ * step 2 sets fAC to 4, clears f0C and f0D, goes to step 3 and returns without moving; step 3 sets f46 to 0, or to -0x400 when
+ * target->f10 is 0x97 or more. Unless it returned early, it ends with func_8002FEA4(obj, f44, f46, 0). Arguments: the object, and a
+ * second record whose f10 is read (the table's third argument, the work area, is not used). What the objects are in the stage was not seen. */
+void func_8010C1C4(StgRec *obj, StgRec *target, u32 *work) {
+    switch (obj->f09) {
+    case 0:
+        if (obj->f0C < 0x20) {
+            obj->f0C++;
+        } else {
+            obj->f0C = 0;
+            obj->f09++;
+        }
+        break;
+    case 1:
+        if (obj->f0C >= 0x11) {
+            obj->fAC = 5;
+        }
+        if (obj->f0C < 0x40) {
+            obj->f44 -= 0xC;
+            obj->f46 -= 0xC;
+            obj->f0C++;
+        } else {
+            obj->f09++;
+        }
+        break;
+    case 2:
+        obj->fAC = 4;
+        obj->f0C = 0;
+        obj->f0D = 0;
+        obj->f09++;
+        return;
+    case 3:
+        if (target->f10 < 0x97) {
+            obj->f46 = 0;
+        } else {
+            obj->f46 = -0x400;
+        }
+        break;
+    default:
+        return;
+    }
+    func_8002FEA4((u8 *)obj, obj->f44, obj->f46, 0);
+}
 
 void func_8010C30C(StgRec *arg0, u8 *arg1) {
     s8 i; /* matching: a signed-byte loop index (an s32 i changes 22 lines and the size); asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
