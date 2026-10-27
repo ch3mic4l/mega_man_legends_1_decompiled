@@ -1977,7 +1977,7 @@ extern s16 D_800B5206[];
 void func_801DBC5C(s32 arg0) {
     s32 var_a0;
     s32 var_v1;
-    u16 v;
+    s32 v;
 
     var_a0 = arg0;
     if (Game_stage == 0xB13) {
