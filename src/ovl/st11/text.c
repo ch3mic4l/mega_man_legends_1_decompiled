@@ -650,7 +650,8 @@ extern u8 D_80109C5C[4];
  * the word at +0x14 of the group has mask 0x20000000 or fA >= that table byte, it calls
  * func_8001A050(0xA2, &pos), sets f56 = func_80031F84(&pos, group + 0x1C, f56, 0) + 0x800, f09 = 1
  * when the upper halfword of that result is non-zero and 2 otherwise, and sets fA = 0; the state
- * and f0B halfword is cleared in either case. When mask 0x0008 is clear it calls
+ * and f0B halfword is cleared whenever mask 0x0008 is set, whether or not that test passes. When mask 0x0008 is clear
+ * it calls
  * func_8001A050(0xA0, &pos) instead. In both cases f15E = 0x7FFF. When mask 0x38000000 is clear it
  * calls func_8001A050(0xA3, &pos). */
 s32 func_8010139C(StgRec *arg0) {
