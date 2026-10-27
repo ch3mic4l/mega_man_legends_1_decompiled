@@ -893,6 +893,10 @@ void func_80118DC0(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118DC0);
 #endif
 
+/* Returns 1. When f30 & 0x00FFFFFF (damage) is nonzero: with mask 0x1C000000 of f30 set, f44 -=
+ * damage; at f44 <= 0 sets f09 = 1, zeroes the halfword over state and f0B, clears mask 0x0002 of
+ * the halfword at f2C and calls func_8001A050(0xA2, &f38), else func_8001A050(0xA0, &f38); then
+ * f40 = 0x00FFFFFF in both cases. Without that mask: func_8001A050(0xA3, &f38). */
 s32 func_80118FC0(StgRec *arg0) {
     s32 hit = arg0->f30;
     s32 dmg = hit & 0x00FFFFFF;
