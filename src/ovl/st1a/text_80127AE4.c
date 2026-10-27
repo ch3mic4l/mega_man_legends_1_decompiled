@@ -1152,46 +1152,50 @@ void func_8012ABE0(StgFx *arg0) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012ABE0);
 #endif
 
+/* The per-frame step of a particle emitter (st1a): its tick counter (+0x0B) counts to 8, then it makes one particle (class 1, kind 0x21) at the
+ * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
+ * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
+ * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8012AD08(StgFx *arg0) {
-    StgFx *fx;
+/* FUNCTIONAL: a plain-C form with the compiler's store order does not match (the f14 store right after the heading store: 6 differing lines); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_8012AD08(StgFx *emitter) {
+    StgFx *fx; /* the new particle */
     s32 i;
-    s32 temp;
-    s32 r0;
-    s32 d;
+    s32 zjitter;
+    s32 jitter;
+    s32 base;
 
-    arg0->f0B++;
-    if (arg0->f0B == 8) {
+    emitter->f0B++; /* the emitter's tick counter */
+    if (emitter->f0B == 8) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0x21;
             fx->f3 = 1;
-            fx->f06 = arg0->f06;
+            fx->f06 = emitter->f06;
             fx->f0C = 0;
-            r0 = rand() & 7;
-            /* d and r0 are separate locals: folding the -0x40 into the sum (r0 * 2 + 0x40 - f0D) schedules differently (kept for the match) */
-            d = arg0->f0D - 0x40;
-            fx->f0D = r0 * 2 - d;
-            fx->f1C = arg0->f1C + (rand() & 0xF);
-            fx->f1E = arg0->f1E;
-            temp = rand() & 0xF;
+            jitter = rand() & 7;
+            /* base and jitter are separate locals: folding the -0x40 into the sum (jitter * 2 + 0x40 - f0D) schedules differently (kept for the match) */
+            base = emitter->f0D - 0x40;
+            fx->f0D = jitter * 2 - base;
+            fx->f1C = emitter->f1C + (rand() & 0xF);
+            fx->f1E = emitter->f1E;
+            zjitter = rand() & 0xF;
             /* the rand result is held in a local and f14 is stored after f20: the original's order (kept for the match) */
-            fx->f20 = arg0->f20 + temp;
+            fx->f20 = emitter->f20 + zjitter;
             fx->f14 = 0x3D48004E;
             fx->f22 = ((rand() & 3) << 5) + 0x20;
             fx->f23 = 0;
-            fx->f24 = (s8)arg0->f0E;
-            fx->f0F = arg0->f0F;
+            fx->f24 = (s8)emitter->f0E;
+            fx->f0F = emitter->f0F;
             /* f28 is copied before f2C: with the other order the f2C store moves up beside the f0F copy (kept for the match) */
-            fx->f28 = arg0->f28;
-            fx->f2C = PS1_A(arg0);
-            for (i = 0; i < (s32)arg0->f26; i++) {
+            fx->f28 = emitter->f28;
+            fx->f2C = PS1_A(emitter);
+            for (i = 0; i < (s32)emitter->f26; i++) {
                 func_8012ABE0(fx);
             }
-            arg0->f26 = 0;
-            arg0->f0B = rand() & 3;
+            emitter->f26 = 0;
+            emitter->f0B = rand() & 3;
         }
     }
 }
