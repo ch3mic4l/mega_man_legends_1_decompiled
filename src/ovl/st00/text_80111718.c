@@ -1246,7 +1246,7 @@ void func_80112E80(StgRec *rec) {
     ang.vy = 0;
     ang.vz = 0;
     RotMatrix(&ang, &rot);
-    MulMatrix0((MATRIX *)(act + 0x2A0), &rot, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
+    MulMatrix0((MATRIX *)(act + 0x2A0) /* PS1-layout */, &rot, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
     sc.vz = 0x8000;
     sc.vy = 0x8000;
     sc.vx = 0x8000;

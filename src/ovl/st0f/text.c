@@ -920,7 +920,7 @@ void func_80101C4C(StgRec *rec) {
     u8 *row = D_80106004[0];
     u8 sel = D_80105FF4[rand() & 0xF];
 
-    t = (StgSubTail *)&rec->sub;
+    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
         if (rec->f35E == 0) {

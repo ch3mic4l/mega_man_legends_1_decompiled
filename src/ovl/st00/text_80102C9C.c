@@ -1146,7 +1146,7 @@ void func_80104A08(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, 0);
     rec->f158 = 0x02000200;
-    *(u32 *)&rec->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, f15E is set below */
     rec->sub.flags = 0xE;
     *(u32 *)(r + 0x34C) = 0;
     *(u32 *)(r + 0x350) = 0;
@@ -1171,10 +1171,10 @@ void func_80104A08(StgRec *rec) {
     case 0:
         y = func_80048E6C(r);
         ((StgMove *)rec)->pos.y = y;
-        ((StgMove *)rec)->fix.y = y << 16;
+        ((StgMove *)rec)->fix.y = (s32)((u32)y << 16);
         rec->f08 = 1;
         rec->f09 = 0;
-        *(u16 *)&rec->state = 0; /* PS1-layout: the halfword over state and f0B */
+        *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout: the halfword over state and f0B */
         func_800322A8((u8 *)rec, 0, 0);
         break;
     case 1:
@@ -1192,10 +1192,10 @@ void func_80104A08(StgRec *rec) {
     default:
         y = func_80048E6C(r);
         ((StgMove *)rec)->pos.y = y;
-        ((StgMove *)rec)->fix.y = y << 16;
+        ((StgMove *)rec)->fix.y = (s32)((u32)y << 16);
         rec->f08 = 1;
         rec->f09 = 1;
-        *(u16 *)&rec->state = 0;
+        *(u16 *)((u8 *)rec + 0x0A) = 0; /* PS1-layout */
         func_800322A8((u8 *)rec, 0, 0);
         rec->f66 = 0;
         break;

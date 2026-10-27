@@ -725,7 +725,7 @@ void func_80101B4C(StgRec *rec) {
     u8 *row = D_801178DC[0];
     u8 sel = D_801178CC[rand() & 0xF];
 
-    t = (StgSubTail *)&rec->sub;
+    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
         if (rec->f35E == 0) {
@@ -1995,7 +1995,7 @@ void func_80104E94(StgRec *rec) {
     rec->f09++;
     func_8001A050(0x1B4, &rec->pos);
     if (((u8 *)&rec->sub)[5] & 1) {
-        func_800318D8(PS1_P(u8, *(u32 *)&rec->f310)); /* PS1-layout */
+        func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x310))); /* PS1-layout */
     }
 }
 #else

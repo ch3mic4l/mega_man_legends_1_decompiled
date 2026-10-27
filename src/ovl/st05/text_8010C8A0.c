@@ -474,7 +474,7 @@ void func_8010CE38(StgRec *rec) {
     s32 probe_flags;
     s32 t;
     StgSub *s2 = &rec->sub;
-    u8 *pl = D_800B51B0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->state) {
     case 0:
@@ -484,7 +484,7 @@ void func_8010CE38(StgRec *rec) {
         rec->fAC = 9;
         /* falls into the running state */
     case 1:
-        t = func_80031BEC((SVECTOR *)(pl + 0x14), (SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x18); /* PS1-layout */
+        t = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x18);
         *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + t) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
         probe_flags = func_8004B414((u8 *)rec);
@@ -496,7 +496,7 @@ void func_8010CE38(StgRec *rec) {
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + 0x800) & 0xFFF;
         }
-        if ((*(u16 *)&s2->f2 & 0x1FF) == 0) { /* PS1-layout */
+        if ((*(u16 *)((u8 *)s2 + 2) & 0x1FF) == 0) { /* PS1-layout */
             rec->f09 = 1;
             ((StgStateHw *)rec)->state_f0B = 0;
         }
@@ -1030,7 +1030,7 @@ void func_8010E0D8(StgRec *rec) {
     u8 *row = D_80131230[0];
     u8 sel = D_80131220[rand() & 0xF];
 
-    t = (StgSubTail *)&rec->sub;
+    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
         if (rec->f35E == 0) {
