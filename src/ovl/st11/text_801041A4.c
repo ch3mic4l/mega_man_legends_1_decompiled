@@ -151,8 +151,8 @@ void func_801041A4(StgRec *arg0, s32 arg1) {
     u8 *sub;
     PL_WORK *pl;
     s32 y;
-    u8 fa4;
-    s16 py;
+    s32 fa4;
+    s32 py;
 
     sub = (u8 *)arg0 + 0x348; /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
