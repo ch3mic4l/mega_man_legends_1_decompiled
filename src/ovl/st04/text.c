@@ -1334,10 +1334,10 @@ void func_80102E00(StgRec *arg0) {
 
 extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
-/* Random pick: sel = D_8010C874[rand() & 0xF]. Case 0 advances the state by 1 (2 when f35E is not 0), sets f44 from func_80104A74 and
- * fAC (2, or func_80104A34(f02) when bit 3 of f0D is clear) and uses row 0 of D_8010C884; case 1 sets fAC from func_80104A24(f02), uses
- * row 1 and advances the state by 3; case 2 sets fAC from func_80104A34(f02), f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the
- * state by 4 (any other sel leaves row 0 and the state). Then it stores a random byte of the row (index rand() & 0xF) in the sub-record's f8. */
+/* Random pick: sel = D_8010C874[rand() & 0xF]. Case 0 advances the state by 1 (2 when f35E is not 0), sets f44 from func_80104A74 and fAC
+ * (2, or func_80104A34(f02) when bit 3 of f0D is clear) and uses row 0 of D_8010C884; case 1 sets fAC from func_80104A24(f02), uses row 1
+ * and advances the state by 3; case 2 sets fAC from func_80104A34(f02), f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by
+ * 4 (any other sel leaves row 0 and the state). Then it stores row[rand() & 0xF] in f8 of the tail at record +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102E34(StgRec *rec) {

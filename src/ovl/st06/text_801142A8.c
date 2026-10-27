@@ -317,9 +317,9 @@ void func_80114CFC(StgRec *r) {
     func_80114F48(r);
 }
 
-/* While fA7 is negative: copies pos to pos2, calls func_8011505C(rec, f0B >> 1), decrements f0B and sets pos to f2C8.pos plus f44/f46/f48 each
- * multiplied by (new f0B * 0x32) and shifted right 12; when f0B reaches 0 it adds 1 to f08. Whatever fA7 is, it then stores f0B in f2C8.f14 and
- * calls func_80032538(rec) and func_800334C4(rec). */
+/* If fA7 is negative: copies pos to pos2, calls func_8011505C(rec, f0B >> 1), decrements f0B and sets pos to f2C8.pos plus f44/f46/f48 each
+ * multiplied by (new f0B * 0x32) and shifted right 12; when f0B reaches 0 it adds 1 to f08. Whatever fA7 is, it then stores f0B in f2C8.f14
+ * and calls func_80032538(rec) and func_800334C4(rec). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114DC4(StgRec *rec) {
@@ -396,8 +396,8 @@ void func_8011505C(StgRec *arg0, s32 arg1) {
 extern u32 D_80125538[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter schedules the a0 save differently (5 differing lines). */
-/* An ObjCall handler: when bit 1 of f00 is set it calls func_8002C8CC(obj, 0x30, 0x100, 0), runs the state handler D_80125538[f08], then adds
- * 1 to f0E; once f0E reaches 3 it clears f0E and adds 1 to fFC, which wraps from 5 back to 1. */
+/* An ObjCall handler: when bit 1 of f00 is set it calls func_8002C8CC(obj, 0x30, 0x100, 0), then runs the state handler D_80125538[f08] and
+ * adds 1 to f0E. Once f0E reaches 3 it clears f0E and adds 1 to fFC, which is set back to 1 when it reaches 5. */
 void func_80115078(ObjHdr *obj) {
     if (((StgRec *)obj)->f00 & 2) {
         func_8002C8CC((u8 *)obj, 0x30, 0x100, 0);

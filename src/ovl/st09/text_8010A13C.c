@@ -615,12 +615,11 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010AEEC);
 void func_8010D4FC(StgRec *arg0);
 extern u32 D_8011E00C[];
 
-/* Per-tick handler of an actor record (the function func_8010AEEC calls at its end): counts down f1DD and f1D8 and recomputes bit 3 of fCA from
- * func_8003648C. A hit word at +0x350 (low bits, PSX_TAG_ADDR_MASK) is taken off f6E and added to f1D8; f09 = 7 when f6E reaches 0 or less, otherwise
- * sound 0xA0 or 0xA2 and, depending on f1D8, f1DD and descriptor byte +9, f09 becomes 5 or 6 with an animation chosen by func_800322A8. Without a
- * hit it picks f09 and the state from the byte at +0x386, fCA bits 3 and 4 and the f80 / func_80031DCC tests. Then runs D_8011E00C[f09], plays
- * sound 0x159 / 0x15A for bit 2 / 3 of fA6, calls func_8010D4FC unless f09 is 5, 6 or 7, and appends near-object records with func_800341BC
- * (two more when bit 1 of fCA is set); a final func_8002C8CC call when f03 is not 2 and bit 1 of f00 is set. */
+/* Per-tick handler of an actor record: counts down f1DD and f1D8 and recomputes bit 3 of fCA from func_8003648C. A hit word at +0x350 (low bits, PSX_TAG_ADDR_MASK) is taken off f6E and added to f1D8; f09 = 7 when f6E reaches 0 or
+ * less, otherwise sound 0xA0 or 0xA2 and, depending on f1D8, f1DD and descriptor byte +9, f09 becomes 5 or 6 with an animation chosen by
+ * func_800322A8. Without a hit it picks f09 and the state from the byte at +0x386, fCA bits 3 and 4 and the f80 / func_80031DCC tests. Then
+ * runs D_8011E00C[f09], plays sound 0x159 / 0x15A for mask 4 / 8 of fA6, calls func_8010D4FC unless f09 is 5, 6 or 7, calls func_800341BC
+ * (two more times when bit 1 of fCA is set) and, when f03 is not 2 and bit 1 of f00 is set, func_8002C8CC. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010B084(u8 *h) {
@@ -1480,8 +1479,9 @@ void func_8010D148(StgRec *arg0) {
     }
 }
 
-/* Starts a state-1 animation chosen by bit 0 of the halfword at f1DA: set gives fAC = 0xD, animation 0xD, f0E = 0; clear gives
- * fAC = 0xE, animation 0xE, f0E = 1. Copies f56 into f380, sets the state to 1, the byte at +0x387 to 1 and the bytes at +0x64..0x66 to 0x10. */
+/* Chooses by bit 0 of the halfword at f1DA: set gives fAC = 0xD, func_800322A8(.., 0xD, 0) and f0E = 0; clear gives fAC = 0xE,
+ * func_800322A8(.., 0xE, 0) and f0E = 1. Copies f56 into f380, sets the state to 1, the byte at +0x387 to 1 and the bytes at +0x64..0x66 to
+ * 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010D248(u8 *h) {
@@ -2147,8 +2147,8 @@ extern u8 D_8011E0E4[];
 /* Spawn set-up of a ground object: clears f54, f58, f64, f66 and f74/f75, sets bit 1 of f00 and the heading f56 from f0C, runs
  * func_8002F9C4, and sets the halfwords f158, +0x15A, f15C to 0x200 and f15E to 0x4210. From the per-kind record D_80098844[f02] it takes
  * the byte 8 << 4 (into f6E, fB0, fB2) and the bytes 11 and 12 (into f354.z and f35C). Sets pos.y to the ground height (func_80048E6C),
- * starts animation 5 (func_800322A8), sets the sub-record f4 = 180 and its flag bit 0, clears f350, f354.w and four words up to +0x37C
- * and saves pos at +0x398. */
+ * starts animation 5 (func_800322A8), sets the sub-record f4 = 180 and its flag bit 0, clears f350, f354.w and the words at +0x368, +0x36C,
+ * +0x378 and +0x37C and saves pos at +0x398. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E7BC(StgRec *rec) {
@@ -2207,9 +2207,9 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E7BC);
 s32 func_800302E4(u8 *, u8 *);
 s32 func_8010F8E8(StgRec *);
 /* State step of a record: if f03 is nonzero and func_800302E4(&pos, +0x398) returns 0xB or more, sets f08 = 6 and f09 = 0. Otherwise calls
- * func_8010F8E8: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0 (and the function ends). With a result of 0
- * and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC (player's pos, limit 52) to the heading f56 and, when fA7 is
- * negative, sets fAC = 0 and advances f08. */
+ * func_8010F8E8: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0, and both return. With a result of
+ * 0 and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC(pos, player's pos, f56, 0x34) to the heading f56 and, when
+ * fA7 is negative, sets fAC = 0 and advances f08. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E94C(StgRec *rec) {

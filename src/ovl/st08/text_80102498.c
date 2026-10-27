@@ -1891,11 +1891,12 @@ void func_80106218(StgRec *obj) {
     PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
-/* Initialisation: sets f03 = 0 and bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, &f03) and zeroes f44, f48, f54, f58, f64, f70 and the word
- * at +0x74. If rand() & 1 is set it puts pos.x at 0x2BC, f44 at -0x1E and f56 at 0x400, else pos.x at -0x2BC, f44 at 0x1E and f56 at 0xC00. pos.z is
- * 0x258 and pos.y ends at -0x64. fix and fix2 are pos shifted left 16. f158 = 0x05000500, the word at +0x15C = 0x500 and f15E = 0x4210. It copies
- * 8 bytes from +0x14 to +0x2C and from +0x54 to +0x5C, calls func_800322A8(rec, 0, 0), allocates a record with func_80031734 and, if it gets one,
- * sets its bytes 0, 2 and 3 to 1, 0x1F and 0, and stores this record's address at its +0x44. Then it adds 1 to f09. */
+/* Initialisation: sets f03 = 0 and bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, &f03) and zeroes the words at +0x44, +0x48, +0x54,
+ * +0x58, +0x64 and +0x74 and f70. If rand() & 1 is set it puts pos.x at 0x2BC, f44 at -0x1E and f56 at 0x400, else pos.x at -0x2BC, f44 at
+ * 0x1E and f56 at 0xC00. pos.z is 0x258 and pos.y ends at -0x64; fix and fix2 are set to pos shifted left 16 (after pos.y is -1, and again
+ * after it is -0x64). f158 = 0x05000500, the word at +0x15C = 0x500 and f15E = 0x4210. It copies 8 bytes from +0x14 to +0x2C and from +0x54
+ * to +0x5C, calls func_800322A8(rec, 0, 0), allocates a record with func_80031734 and, if it gets one, sets its bytes 0, 2 and 3 to 1, 0x1F
+ * and 0 and stores this record's address at its +0x44. Then it adds 1 to f09. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106254(StgRec *rec) {
@@ -2118,7 +2119,7 @@ void func_80106EB8(StgRec *arg0, s32 arg1);
 void func_80107008(u8 *arg0, u8 arg1);
 void func_80107028(u8 *arg0, u8 arg1);
 
-/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 turn toward the player, 4 and 5 play
+/* The same body as st1b func_801054DC (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified, so it keeps its address name. */
 void func_80106910(StgRec *actor, u32 arg1) {

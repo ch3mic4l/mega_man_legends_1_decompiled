@@ -1961,11 +1961,11 @@ void func_8011C9B0(StgRec *arg0) {
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
-/* Spawns an effect record from func_80031618 (kind 7, bytes 2 and 3 = 0x80 and 0xFE) at pos.x + rsin(f56 + 0x800) * (state + 4) / 64 and
- * pos.z + rcos(f56 + 0x800) * (state + 4) / 64, with y = -1. It then clears bit 0x40 of f440 when the distance func_800302E4 returns from pos
- * to the effect's position copy exceeds the word at +0x520 plus 0x200 and state is 0x3D or more; and clears it again when func_80049C54 at that
- * copy returns a hit and either func_80037BB4(hit) is nonzero (func_80037738(hit, 0x190) is called too) or func_80048EA4 returns less than -0x80.
- * If no effect could be made, the position copy address used by those tests is 0x24 (the code does not skip them). */
+/* Spawns an effect record from func_80031618 (kind 7, bytes 2 and 3 = 0x80 and 0xFE) at pos.x + (rsin(f56 + 0x800) * (state + 4) >> 6) and
+ * pos.z + (rcos(f56 + 0x800) * (state + 4) >> 6), with y = -1. It then clears bit 0x40 of f440 when the distance func_800302E4 returns from
+ * pos to the effect's position copy exceeds the word at +0x520 plus 0x200 and state is 0x3D or more; and clears it again when func_80049C54
+ * at that copy returns a hit and either func_80037BB4(hit) is nonzero (func_80037738(hit, 0x190) is called too) or func_80048EA4 returns
+ * less than -0x80. If func_80031618 returns NULL these tests still run, with address 0x24 as the copy. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8011CC64(StgRec *rec) {

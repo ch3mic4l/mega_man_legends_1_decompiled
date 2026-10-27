@@ -557,8 +557,8 @@ animate:
 s32 func_80111478(StgRec *);
 
 /* A five-phase greeting: phase 0 sets the object up (func_80110C64), phase 1 waits for func_80111478, phase 2 turns the object
- * (f56) toward the player and, once it faces them and no text is open, starts message 0x2A of slot 0 and animation 8, phase 3 waits
- * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for the text to close, then clears bit 6 of the
+ * (f56) toward the player and, once the step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
+ * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for func_8003A13C to return 0, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
  * arg1 (the handler table D_80131364's second argument) is unused. */
 void func_80111178(StgRec *arg0, s32 *arg1) {

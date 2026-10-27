@@ -687,11 +687,12 @@ void func_8010BDC0(StgRec *arg0) {
 extern u8 D_800C4C53;
 extern s32 D_800C4C58[1];
 
-/* Per-frame step of a hit-reacting object: saves pos, fix and rot. When bit 0x20000000 of the word at +0xBC is set it plays the sound 0x160 at the
- * object (func_8001A050), counts D_800C4C58 and makes an effect object from func_80031418 on every fifth hit and from func_80031518 otherwise,
- * clears D_800C4C53, takes the bearing to the player (func_80031198) and sets the velocity f44/f46/f48 from it (rsin, rcos, f46 = -0x10), and advances
- * f08. Without the bit, moves pos.x down by 0x14 (and f58 by 0x100) while it is above 0, then holds it at 0. Finally sets the fixed-point position
- * from pos, runs func_8010BCBC and func_8010BD3C and draws the object (func_8002C8CC). */
+/* Per-frame step of a hit-reacting object: saves pos, fix and rot to pos2, fix2 and rot2. When bit 0x20000000 of the word at +0xBC is set
+ * it plays the sound 0x160 at pos (func_8001A050), adds 1 to the counter D_800C4C58 and, on every fifth count, calls func_80031418 and sets
+ * bytes 0, 2 and 8 of the record it returns to 1, 8 and 1; otherwise it calls func_80031518 and sets bytes 0 and 2 of its record to 1 and
+ * 0x21. It then clears D_800C4C53, takes the bearing from pos to the player's pos (func_80031198), sets f44/f46/f48 from it (rsin, rcos,
+ * f46 = -0x10) and adds 1 to f08. Without the bit: if pos.x > 0 it subtracts 0x14 from pos.x and 0x100 from f58, else it sets pos.x to 0.
+ * Finally it sets fix from pos shifted left 16, calls func_8010BCBC and func_8010BD3C and calls func_8002C8CC(obj, 0x28, 0x200, 0). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BECC(StgRec *rec) {

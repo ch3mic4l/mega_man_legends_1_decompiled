@@ -1041,11 +1041,11 @@ void func_8010E0A4(StgRec *arg0) {
 
 extern u8 D_80131230[][16];
 extern u8 D_80131220[];
-/* Random pick: sel = D_80131220[rand() & 0xF]. Case 0 advances the state by 1 (2 when f35E is not 0); with bit 3 of f0D set it sets f44 from
- * func_8010FD18(rec, 2) and fAC = 2, otherwise f44 from func_8010FD18(rec, 1) and fAC from func_8010FCD8(f02); it uses row 0 of D_80131230.
- * Case 1 sets fAC from func_8010FCC8(f02), uses row 1 and advances the state by 3. Case 2 sets fAC from func_8010FCD8(f02),
- * f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by 4. Any other sel leaves row 0 and the state. Then it stores a byte
- * of the row (index rand() & 0xF) in the sub-record's f8. */
+/* Random pick: sel = D_80131220[rand() & 0xF]. Case 0 advances the state by 1 (2 when f35E is not 0); with bit 3 of f0D set it sets f44
+ * from func_8010FD18(rec, 2) and fAC = 2, otherwise f44 from func_8010FD18(rec, 1) and fAC from func_8010FCD8(f02); it uses row 0 of
+ * D_80131230. Case 1 sets fAC from func_8010FCC8(f02), uses row 1 and advances the state by 3. Case 2 sets fAC from func_8010FCD8(f02),
+ * f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by 4. Any other sel leaves row 0 and the state. Then it stores row[rand()
+ * & 0xF] in f8 of the tail at record +0x348. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E0D8(StgRec *rec) {
@@ -1089,11 +1089,11 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E0D8);
 #endif
 
 /* Step with a countdown. If f362 is 0 and f35C is 0 and f360 equals f366 it copies f352 into f56 and f354 into pos; if f362 is 0 otherwise
- * it skips ahead to the move. Else, when the tail word f14 (+0x348 block) is 0 and f18 is 1, it sets f56 to (tail fA + 0x800) & 0xFFF and
- * copies the position triple at tail +0xC into pos. In the two copy cases f1C/f20/f24 are set to the pos words shifted left 16. Then it moves
- * with func_8002FEA4(rec, f44, 0, 0) and decrements tail f18. At 0 it sets f64 = (f56 + 0x800) & 0xFFF, flips tail f16 (1 - f16) and sets
- * state 1. Otherwise it decrements tail f8: at 0 it sets state 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero (low
- * byte) it sets fAC from func_8010FCC8(f02), reloads f8 with 0x3C and sets state 6. */
+ * it skips ahead to the move. Else, when tail f14 (the tail starts at record +0x348) is 0 and f18 is 1, it sets f56 to (tail fA + 0x800) &
+ * 0xFFF and copies the position triple at tail +0xC into pos. In the two copy cases f1C/f20/f24 are set to the pos words shifted left 16.
+ * Then it moves with func_8002FEA4(rec, f44, 0, 0) and decrements tail f18. At 0 it sets f64 = (f56 + 0x800) & 0xFFF, flips tail f16 (1 -
+ * f16) and sets state 1. Otherwise it decrements tail f8: at 0 it sets state 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is
+ * nonzero (low byte) it sets fAC from func_8010FCC8(f02), reloads f8 with 0x3C and sets state 6. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010E244(StgRec *rec) {

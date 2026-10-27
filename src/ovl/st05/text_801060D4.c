@@ -1707,8 +1707,9 @@ void func_80109028(StgRec *arg0) {
     }
 }
 
-/* Turn step: on state 0 sets fAC to 1, the state to 1 and clears f350. Then turns f56 toward (or, when f03 < 2 and f0C is 0, away
- * from) the player's position with func_80031BEC, limit f66. When the turn is finished it sets bit 0 (mask 0x1) of the sub-record's flags. */
+/* Turn step: on state 0 sets fAC to 1, the state to 1 and clears f350. Then adds the step from func_80031BEC (limit f66) to f56 (& 0xFFF):
+ * with arguments (own pos, player pos), or (player pos, own pos) when f03 < 2 and f0C is 0. When the step is 0 it sets bit 0 (mask 0x1) of
+ * the sub-record's flags instead. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801090AC(StgRec *rec) {
