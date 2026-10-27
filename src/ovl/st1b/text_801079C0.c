@@ -130,6 +130,9 @@ void func_801079C0(StgRec *obj) {
     }
 }
 
+/* d = func_80030254(player, rec); the word at +0x350 = d. Switch on f09.
+ 0: if d < 0x12C: func_800322A8(rec, 4, 0), f0B = 0, f09++.
+ 1: if fA7 < 0: func_800322A8(rec, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
 void func_80107D1C(StgRec *arg0) {
     u32 temp_v0;
     u32 temp_v1;
@@ -158,6 +161,7 @@ void func_80107D1C(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80107DCC);
 
+/* f08 = 1, f09 = 0. */
 void func_80107FA4(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f09 = 0;
@@ -168,6 +172,12 @@ INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80107FB4);
 void func_80042314(u8 *);
 extern s16 D_80098A72;
 
+/* Switch on f09; the player is D_800B51B0.
+ 0: if func_80042238(player) != 0: player kind = 3, player f09 = 0, the player word at +0xC = 0, f09++.
+ 1: player f448 = 0x30, f09++, then continues into 2.
+ 2: if D_80098A72 == 0: func_80063BC8(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
+ 3: the halfword at +0x34C -= 1; if it is 0: f09++; continues into 4.
+ 4: func_8002FEA4(rec, f44, 0, 0); func_80108558(rec, func_8004B414(rec)); if D_800987B0[0] == 0: func_80042314(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
 void func_801081E0(StgRec *arg0) {
     PL_WORK *pl;
     StgTail348 *sub;
@@ -230,6 +240,7 @@ void func_801081E0(StgRec *arg0) {
     }
 }
 
+/* v = f66. If arg1 == 0: v = (((rand() * the scratchpad halfword at +0x2) & 0xF) - 8) * 4. Otherwise: if arg1 mask 0x500 is set, v = 0x10; if arg1 mask 0xA00 is set, v = -(s16)v. f66 = v. */
 void func_80108424(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
     s32 var_v1;
@@ -251,6 +262,7 @@ void func_80108424(StgRec *arg0, u32 arg1) {
 
 extern s32 D_80113E84[4];
 
+/* If D_800B5334 == rec address (sel = the record it points to): player f00 &= 0xFD, player fBD |= 0x40, D_800B5334 = 0; D_80113E84 = { halfword at sel +0x180, halfword at sel +0x182 - 0x20, halfword at sel +0x184 }; Camera_move_start_scene_hold(D_80113E84, 0x100, func_80031198(player pos, sel pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
 s32 func_801084A0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
@@ -270,6 +282,7 @@ s32 func_801084A0(StgRec *arg0) {
     return 0;
 }
 
+/* h = func_80048E6C(rec). If arg1 mask 0x1000 is clear: f46 += 4, pos.y += f46; if pos.y > h, goes to the reset. Otherwise (mask set, or pos.y > h): pos.y = h, f46 = 0. Then f20 = pos.y << 16. */
 void func_80108558(StgRec *arg0, u32 arg1) {
     s32 h = func_80048E6C((u8 *)arg0);
     u16 d;
@@ -291,6 +304,7 @@ reset:
     arg0->f20 = arg0->pos.y * 0x10000;
 }
 
+/* If arg1 != 0: the halfword at +0x348 += 1; if it is >= 0x3D: it = 0, f09 = 0x14, the halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_801085E4(StgRec *arg0, s32 arg1) {
     u16 n;
     s32 r;
@@ -307,6 +321,7 @@ void func_801085E4(StgRec *arg0, s32 arg1) {
     }
 }
 
+/* If the word at +0x350 < 0x64: the 6 bytes at +0xC4 = the 6 bytes at +0x180; D_800B5274 = the 6 bytes at D_800B51C4; sp20 = {2, 9, 4}. If func_80030418(rec, player, sp20, sp10) mask 0x10 is clear: pos = pos2; the 16 bytes at +0x1C = the 16 bytes at +0x34; if the byte at +0xAC != 0: func_800322A8(rec, 0, 0), f0B = 0; else f0B++ and, if f0B >= 0x3D: func_800322A8(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0 in that case, otherwise 1 (also when the word at +0x350 >= 0x64). */
 s32 func_80108654(StgRec *r) {
     s32 sp10[4];
     s16 sp20[3];
@@ -340,11 +355,13 @@ s32 func_80108654(StgRec *r) {
     return 1;
 }
 
+/* D_80113E98 = 0; func_8002D320(f88, 0x110010, func_8002D404(the byte at the address in D_80113E94, 0x2A, 0x33, 6)). */
 void func_801087C4(StgRec *arg0) {
     D_80113E98 = 0;
     func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80113E94), 0x2A, 0x33, 6));
 }
 
+/* D_80113EA0 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113E9C, 0x2A, 0x33, 6)). */
 void func_80108820(StgRec *arg0) {
     D_80113EA0 = 0;
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113E9C), 0x2A, 0x33, 6));
@@ -395,6 +412,7 @@ void func_8010887C(void *h) {
     }
 }
 
+/* Two 6-byte entry lists, read through the addresses in D_80113EA4 and D_80113EA8; scene = D_800C4C48. For the entry e at D_80113EA4: if its first byte != 0xFF, its halfword f0 == the scene halfword at +8 and its f2 == D_800C4C64: D_80113E94 = D_8010E864[e f4], func_801087C4(rec), D_80113EA4 += 6. For the entry at D_80113EA8: the same test against the scene halfword at +8 and the scene word at +0x1C: D_80113E9C = D_8010E870[e f4], func_80108820(rec), D_80113EA8 += 6. Then func_8010887C(arg0). */
 void func_801089A4(void *arg0) {
     SceneEnt *e;
     u8 *scene;
@@ -421,6 +439,7 @@ extern u8 D_8010E89C[];
 extern u8 D_8010E8C0[];
 extern u8 D_8010E8CC[];
 
+/* f00 |= 2, func_8002F9C4(rec, 0). If D_800C4C49 == 0x48: D_80113EA4 = address of D_8010E87C, D_80113EA8 = address of D_8010E89C; otherwise D_8010E8C0 and D_8010E8CC. f158 = 0x02000200, the word at +0x15C = 0x42100200, f08++. */
 void func_80108AEC(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
@@ -436,6 +455,7 @@ void func_80108AEC(StgRec *arg0) {
     arg0->f08 += 1;
 }
 
+/* If state == 0: func_800322A8(rec, 0x10, 0), state++. */
 void func_80108B9C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x10, 0);
@@ -443,6 +463,7 @@ void func_80108B9C(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 0x11, 0), state++. */
 void func_80108BE8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x11, 0);
@@ -450,6 +471,7 @@ void func_80108BE8(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 0x12, 0), state++. */
 void func_80108C34(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x12, 0);
@@ -457,6 +479,7 @@ void func_80108C34(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 0x13, 0), state++. */
 void func_80108C80(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x13, 0);
@@ -464,6 +487,7 @@ void func_80108C80(StgRec *arg0) {
     }
 }
 
+/* Calls D_8010E8E0[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then func_801089A4(rec). */
 void func_80108CCC(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E8E0[arg0->f09])(arg0);
     if (arg0->f0D == 0) {
@@ -473,6 +497,7 @@ void func_80108CCC(StgRec *arg0) {
     func_801089A4(arg0);
 }
 
+/* If f08 == 0: func_80108AEC(rec). Then func_80108CCC(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80108D3C(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_80108AEC((StgRec *)h);
@@ -481,6 +506,7 @@ void func_80108D3C(ObjHdr *h) {
     func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
+/* Calls D_8010E8FC[f08](rec); then func_8002D320(f88, 0x110010, func_8002D404(0, 0x33, 0x37, 5)) and func_8002D320(f88, 0x130012, func_8002D404(0, 0x33, 0x37, 5)). */
 void func_80108D94(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_8010E8FC[arg0->f08])(arg0);
@@ -488,6 +514,7 @@ void func_80108D94(ObjHdr *h) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(0, 0x33, 0x37, 5));
 }
 
+/* Init: the halfword at +0x4E0 = 2; f10 = address of D_8010E8F0; f54, f58, f44, f48, f6E, fB0, fB2, f78, f09 = 0; f00 |= 2; the halfword at +0x4EA = f56; func_8002F9C4(rec, 0); f158 = 0x02000200; the word at +0x15C = 0x42100200; func_800322A8(rec, 0, 0); f08++. */
 void func_80108E2C(StgRec *arg0) {
     *(u16 *)&arg0->f4E0[0] = 2; /* PS1-layout */
     arg0->f10 = PS1_A(D_8010E8F0);
@@ -509,6 +536,7 @@ void func_80108E2C(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
+/* fAD = the byte at +0xAC. Copies pos, fix and rot to pos2, fix2 and rot2. If the halfword at +0x4E0 has mask 0x02: func_801093EC(rec). Calls D_8010E908[f09](rec). Then if fAD != the byte at +0xAC: func_800322A8(rec, the byte at +0xAC, 0); else func_80032488(rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x32, 0x2AB, 0). If the halfword at +0x4E0 has mask 0x04 clear: func_80051B68(rec, 1, -1, 0). */
 void func_80108EDC(StgRec *arg0) {
     StgMove *m;
     u8 temp_a1;
@@ -548,6 +576,7 @@ void func_80109048(StgRec *obj) {
     PS1_FN(StgFn, D_8010E910[obj->state])(obj);
 }
 
+/* fAC = 0; the halfword at +0x4E8 = D_8010E91C[rand() & 0xF]; state++. */
 void func_80109084(StgRec *arg0) {
     u8 idx;
     u8 st;
@@ -561,6 +590,7 @@ void func_80109084(StgRec *arg0) {
     arg0->state = st;
 }
 
+/* The halfword at +0x4E8 -= 1; if it is 0: fAC = 9, state++. */
 void func_801090D0(StgRec *arg0) {
     u16 temp_v0;
 
@@ -572,16 +602,19 @@ void func_801090D0(StgRec *arg0) {
     }
 }
 
+/* If fA7 < 0: state = 0. */
 void func_80109104(StgRec *arg0) {
     if (arg0->fA7 < 0) {
         arg0->state = 0;
     }
 }
 
+/* Calls D_8010E92C[the byte at +0x4E3](rec). */
 void func_80109120(StgRec *arg0) {
     PS1_FN(StgFn, D_8010E92C[arg0->f4E0[3]])(arg0);
 }
 
+/* The byte at +0x4E2 = fAC; fAC = 0; the byte at +0x4E3++; the halfword at +0x4E4 = f56; the halfword at +0x4E6 = |func_80031BEC(rec pos, D_800B51C4, f56, 0x800)| >> 3; func_80063BC8(rec pos, 0, 0, f0C). */
 void func_8010915C(StgRec *arg0) {
     StgTabRec *t = (StgTabRec *)arg0->f4E0;
     s32 var_v0;
@@ -602,6 +635,7 @@ void func_8010915C(StgRec *arg0) {
     func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)arg0->f0C);
 }
 
+/* f56 = (f56 + func_80031BEC(rec pos, D_800B51C4, f56, the halfword at +0x4E6)) & 0xFFF. If D_80098A58 mask 0x200000 is set: fAC = 9, the byte at +0x4E3++. If D_800987B0[0] == 0: the byte at +0x4E3 = 3, fAC = 0, the halfword at +0x4E0 &= 0xFFFB. */
 void func_80109228(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56,
                                                      *(s16 *)&arg0->f4E0[6] /* PS1-layout */)) & 0xFFF);
@@ -616,6 +650,7 @@ void func_80109228(StgRec *arg0) {
     }
 }
 
+/* f56 = (f56 + func_80031BEC(rec pos, D_800B51C4, f56, the halfword at +0x4E6)) & 0xFFF. If fA7 < 0: fAC = 0, the byte at +0x4E3 -= 1. If D_800987B0[0] == 0: the byte at +0x4E3 = 3, fAC = 0, the halfword at +0x4E0 &= 0xFFFB. */
 void func_801092C8(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, ((StgTabRec *)arg0->f4E0)->f06)) & 0xFFF);
     if (arg0->fA7 < 0) {
@@ -629,6 +664,7 @@ void func_801092C8(StgRec *arg0) {
     }
 }
 
+/* d = func_80031D5C(the halfword at +0x4E4, f56, the halfword at +0x4E6). If (d << 16) == 0 or Sce_flag_test(0x4E) != 0: f09 = 1, fAC = the byte at +0x4E2, the halfword at +0x4E0 |= 2, return. Else f56 = (f56 + d) & 0xFFF. */
 void func_80109358(StgRec *arg0) {
     s32 temp_v0;
     u32 temp_a0;
@@ -649,6 +685,7 @@ void func_80109358(StgRec *arg0) {
     arg0->f56 = ((pos + temp_v0) & 0xFFF);
 }
 
+/* If D_800B5334 == arg0: obj = the record at D_800B5334; obj f09 = 1, the byte at +0x4E3 = 0, the halfword at +0x4E0 = (it | 4) & 0xFFFD. */
 void func_801093EC(s32 arg0) {
     StgRec *obj;
 
@@ -660,11 +697,13 @@ void func_801093EC(s32 arg0) {
     }
 }
 
+/* D_80113EB0 = 0; func_8002D320(f88, 0x110010, func_8002D404(the byte at the address in D_80113EAC, 0x33, 0x37, 5)). */
 void func_80109420(StgRec *arg0) {
     D_80113EB0 = 0;
     func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80113EAC), 0x33, 0x37, 5));
 }
 
+/* D_80113EB8 = 0; func_8002D320(f88, 0x130012, func_8002D404(the byte at the address in D_80113EB4, 0x33, 0x37, 5)). */
 void func_8010947C(StgRec *arg0) {
     D_80113EB8 = 0;
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80113EB4), 0x33, 0x37, 5));
@@ -714,6 +753,7 @@ void func_801094D8(StgRec *arg0) {
     }
 }
 
+/* Two 6-byte entry lists, read through the addresses in D_80113EBC and D_80113EC0. For each: if the entry byte at +0 != 0xFF, its halfword at +0 == the halfword at +8 of D_800C4C48 and its halfword at +2 == D_800C4C64 (the word at +0x1C): D_80113EAC (list 1) or D_80113EB4 (list 2) = D_8010E990[f4] or D_8010E9A0[f4]; calls func_80109420(rec) (list 1) or func_8010947C(rec) (list 2); the list address += 6. Then func_801094D8(rec). */
 void func_80109600(StgRec *arg0) {
     SceneEnt *e;
     u8 *scene;
@@ -738,6 +778,7 @@ extern u8 D_8010E9B0[];
 extern u8 D_8010E9D0[];
 extern u8 D_8010EA14[];
 extern u8 D_8010EA28[];
+/* f00 |= 2; func_8002F9C4(rec, 0). If D_800C4C49 == 0x48: D_80113EBC = address of D_8010E9B0, D_80113EC0 = address of D_8010E9D0; else D_80113EBC = address of D_8010EA14, D_80113EC0 = address of D_8010EA28. f158 = 0x02000200; the word at +0x15C = 0x42100200; f08++. */
 void func_80109748(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
@@ -753,6 +794,7 @@ void func_80109748(StgRec *arg0) {
     arg0->f08 += 1;
 }
 
+/* If state == 0: func_800322A8(rec, 1, 0), state++. */
 void func_801097F8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 1, 0);
@@ -760,6 +802,7 @@ void func_801097F8(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 2, 0), state++. Then func_8002FEA4(rec, 0x3D, 0, 0). */
 void func_80109844(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 2, 0);
@@ -768,6 +811,7 @@ void func_80109844(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, 0x3D, 0, 0);
 }
 
+/* If state == 0: func_800322A8(rec, 3, 0), state++. */
 void func_801098A4(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 3, 0);
@@ -775,6 +819,7 @@ void func_801098A4(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 4, 0), state++. */
 void func_801098F0(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 4, 0);
@@ -782,6 +827,7 @@ void func_801098F0(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 5, 0), state++. */
 void func_8010993C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 5, 0);
