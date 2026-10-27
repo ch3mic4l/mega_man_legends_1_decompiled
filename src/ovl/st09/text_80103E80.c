@@ -75,6 +75,22 @@ PS1_LAYOUT(Stg09Grp48, 0x4C);
 
 void func_8010525C(StgRec *arg0);
 
+/* Per-frame state switch with fallthrough from state 0 through 5. Before it, f330 = 0 when mask
+ * 0x02000000 of the word at +0x33C is set. State 0 sets state 1, fAC = 2, f64 = 0, the counter at
+ * +0x32C = 5 and the halfword at +0x330 = byte 0xA of row (+0x32E)*16 of entry f02 of D_80098844.
+ * State 1 decrements the counter and returns while it is >= 0, then sets state 2 and counter 5.
+ * State 2 decrements it and returns while it is > 0, then sets state 3, calls func_8001A050(0xB4,
+ * pos) and sets the counter to f0D (clearing mask 0x20 of the flags halfword at +0x328) when that
+ * mask is set, else to 0x2D, and returns. State 3 goes to state 4 with f64 = 0x100 when the
+ * counter is below 4. State 4 decrements the counter; while it stays >= 0 it either (mask
+ * 0x02000000 of +0x33C) sets f09 = 6 and zeroes the halfword at +0xA, or turns f56 toward the
+ * player by func_80031BEC(f64), moves with func_8002FEA4(0x300, 0, 0), stores the func_8004B414
+ * result at +0x370, sets pos.y from func_80048E6C and, when it is more than 0x20 away from pos2.y,
+ * sets f09 = 8, zeroes the halfword at +0xA, sets mask 0x40 of f03, restores pos and fix from pos2
+ * and fix2 and sets the counter to -1 (also -1 when mask 0xF00 of the result is set). Once the
+ * counter is below 0 it sets state 5, fAC += 1, counter 0xA, +0x330 = 0 and runs state 5, which
+ * calls func_80031824 when mask 0x20 of f03 is set, decrements the counter and, below 0, sets the
+ * halfword at +0x35C = 0x1E and mask 0x01 of the flags. */
 void func_80103E80(StgRec *arg0) {
     Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)arg0 + 0x328); /* PS1-layout */
     PL_WORK *pl;
@@ -173,6 +189,17 @@ void func_80103E80(StgRec *arg0) {
     }
 }
 
+/* Per-frame state switch with fallthrough from state 0 through 4; the group is at +0x328. State 0
+ * sets state 1, fAC = 0x15, counter (+0x32C) = 0xD, +0x330 = 0 and calls func_8001A050(0xB1, pos).
+ * States 1, 3 and 4 decrement the counter and, while it stays >= 0, move with func_8002FEA4 (-0x70
+ * in state 1, -counter*0x20 in state 3, 0xE0 in state 4), call func_8004B414, set pos.y from
+ * func_80048E6C, f20 = pos.y << 16 and, when pos.y is more than 0x20 from pos2.y, restore pos and
+ * fix from pos2 and fix2, then return. State 1 below 0 sets state 2 and the counter to 0 when the
+ * halfword at +0x32E is nonzero, else 0x10, and falls into state 2. State 2 returns while the
+ * counter (decremented) is above 0, then sets state 3, fAC += 1, counter 0xB and calls
+ * func_8010525C. State 3 below 0 sets state 4 and counter 6. State 4 below 0 sets mask 0x01 of the
+ * flags halfword and the halfword at +0x35C = byte 0xC of row (+0x32E)*16 of entry f02 of
+ * D_80098844. */
 void func_801041A4(StgRec *arg0) {
     Stg09Grp48 *g = (Stg09Grp48 *)((u8 *)arg0 + 0x328); /* PS1-layout */
     u8 b;
@@ -385,6 +412,11 @@ void func_80104430(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80104430);
 #endif
 
+/* Per-frame state switch. State 0 sets state 1, fAC = 6, the halfword at +0x32C = 0xA, +0x330 = 0
+ * and falls into state 1, which decrements the halfword at +0x32C and sets state 2 when it is
+ * negative (as an s16), else f46 = 0xA minus the new value. State 2 calls func_8002FEA4(rec, 0,
+ * f46 << 7, 0) and sets mask 0x01 of the halfword at +0x328 when func_8004B414 returns mask 0x1000
+ * and the halfword at +0x32C is negative. */
 void func_80104738(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328; /* PS1-layout */
     u16 temp;
@@ -493,6 +525,19 @@ void func_80104838(StgRec *arg0) {
 extern u8 D_8011DE98[];
 extern u8 D_8011DE8C[];
 s32 func_8004B414(u8 *);
+/* Per-frame state switch. State 0 sets state 1, fAC = 0xC, +0x330 = 0, clears mask 0x08 of the
+ * flags halfword at +0x328 and, with mask 0x40 of f03, sets f44 = 8, the table pointer at +0x364 =
+ * D_8011DE98, the counter at +0x32C = its first byte, +0x32A = 7 and +0x330 = byte 0xB of row
+ * (+0x32E)*16 of entry f02 of D_80098844; without it f44 = 0x10, pointer D_8011DE8C and counter
+ * its first byte. It then clears mask 0x04 of the flags when the halfword at +0x6E is <= 0, and
+ * falls through. State 1 sets state 2 when the counter is negative (s16). State 2 decrements the
+ * counter, sets f46 = (table byte [f0B + 1] - counter) * 8, calls func_8002FEA4(f44 * 16, f46 *
+ * 16, 0) and stores func_8004B414's result at +0x370; it stops there when that is 0, clears f44 on
+ * mask 0xF00 and, on mask 0x1000, calls func_8001A050(0xDE, pos), f0B += 2 and then either (f0B <
+ * 0xA) state 1, fAC += 1, f44 = 8 or 0x10 by mask 0x40 of f03, counter = table byte [f0B] and
+ * flags |= 0x08, or (+0x6E <= 0) flags |= 0x01, or state 3, fAC = 0x11, counter 0x12. State 3
+ * decrements the counter; below 0 sets mask 0x09 of the flags and returns, else stores
+ * func_80031BEC(pos, D_800B51C4, f56, 0x80) at +0x36C and adds it to f56 (& 0xFFF). */
 void func_80104A70(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s32 v;
@@ -579,6 +624,19 @@ s32 func_80031198(SVECTOR *, SVECTOR *);
 extern s16 D_800B5206[];
 s32 func_8004B414(u8 *);
 s32 func_80048E6C(u8 *);
+/* Every call first sets the halfword at +0x36E = func_80031198(D_800B51C4, pos) minus the halfword
+ * at D_800B5206. State 0 sets state 1, fAC = 1, +0x32C = 0x5A, +0x330 = 0 and falls into state 1.
+ * State 1 returns with f09 = 3 and the state halfword zeroed when the word at +0x80 is above
+ * 0x480000 and mask 0x10 of the flags halfword (+0x328) is set. Otherwise it turns f56 toward
+ * D_800B51C4 by func_80031BEC(0x20) (step stored at +0x36C), calls func_8002FEA4(0x34, 0, 0),
+ * stores func_8004B414's result at +0x370, calls func_8001A050(0xB0, pos) when fA6 == 1, sets
+ * pos.y from func_80048E6C with fix.y = pos.y << 16, and, when pos.y is more than 0x20 from pos2.y
+ * (restoring pos and fix from pos2 and fix2) or when mask 0xF00 of the result is set, sets f09 =
+ * 1, zeroes the state halfword, f0E = 4 and returns. Next it sets f09 = 0xA, zeroes the state
+ * halfword, clears mask 0x01 of the flags and returns when the halfword at +0x35E is 0 and +0x80
+ * is <= 0x11FFF; or f09 = 4, zeroes the state halfword and returns when the halfword at +0x35C is
+ * 0, +0x80 is <= 0x11FFFF, the step is under 0x10 in magnitude and ((+0x36E + 0x400) & 0xFFF) <
+ * 0x800. If none returned and mask 0x10 of the flags is clear, it sets mask 0x01. */
 void func_80104D3C(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s16 step;
@@ -646,6 +704,14 @@ restart:
     }
 }
 
+/* Per-frame state switch. State 0 sets state 1, fAC = 4, +0x32C = 0x2D and +0x330 = byte 0xA of
+ * row (+0x32E)*16 of entry f02 of D_80098844, and falls into state 1. State 1 calls
+ * func_8001A050(0xB5, pos) when fA6 == 1, decrements the halfword at +0x32C and, when it is <= 0
+ * (s16), sets +0x35E = 0x2D and mask 0x01 of the flags halfword at +0x328 (no return). It then
+ * turns f56 toward D_800B51C4 by func_80031BEC(0x20) (step stored at +0x36C), calls
+ * func_8002FEA4(0x34, 0, 0), stores func_8004B414's result at +0x370, sets pos.y from
+ * func_80048E6C with fix.y = pos.y << 16 and restores pos and fix from pos2 and fix2 when pos.y is
+ * more than 0x20 from pos2.y. */
 void func_80104FE0(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s16 step;
@@ -723,6 +789,12 @@ s32 func_80105190(StgRec *obj) {
 }
 
 u8 *func_80031518(void);
+/* Stores the address func_80031518() returns at +0x374. When it is not NULL: byte 0 of that object
+ * = 1; with the halfword at +0x32E == 0, bytes 2 and 3 = 6 and 0, its word +0x20 = f20 +
+ * 0xFFC40000, +0x9C = 0x20, +0xA0 = 0x10 and func_8001A050(0xB2, pos); otherwise bytes 2 and 3 = 9
+ * and 3 and +0x20 = f20 + 0xFFB00000. Then copies the words at +0x1C and +0x24 and f56 (to the
+ * halfword at +0x64) into it and calls func_80030150(+0x1C, +0x14) and func_8002FFC4(+0x14, +0x1C,
+ * halfword +0x64, 0x6E0, 0, 0) on it. */
 void func_8010525C(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     u8 *o = func_80031518();
@@ -752,6 +824,19 @@ void func_8010525C(StgRec *arg0) {
 }
 
 extern StgPos D_8011DEA8;
+/* Always returns 1. Only when the low 24 bits a of the word at +0x33C are nonzero. With any of
+ * mask 0x38000000 set there, +0xB2 = +0x6E (halfwords), +0x6E -= a and, when +0x6E is <= 0 (s16),
+ * the flags halfword at +0x328 gets mask 0x02 cleared and 0x48 set and a becomes byte 9 of row
+ * (+0x32E)*16 of entry f02 of D_80098844. With mask 0x08 of the flags, +0x332 += a (u16) and then
+ * func_8001A050(0xA0, pos) is called alone when mask 0x20000000 of +0x33C is clear and +0x332 is
+ * below that table byte (also setting f09 = 6, and zeroing the state halfword if f09 was not 6,
+ * when +0x32E is 0), or when f09 == 5; otherwise func_8001A050(0xA2, pos), then takes the angle
+ * func_80031198 gives from pos (from D_8011DEA8 when mask 0x01 of the halfword at +0x34A is clear)
+ * to the point at +0x344, stores it at +0x36C, sets f09 = 7 or 8 and f56 = that angle (angle +
+ * 0x800, & 0xFFF, in the other direction case), and zeroes the state halfword and +0x332. With
+ * mask 0x08 clear, func_8001A050(0xA2, pos) is called when mask 0x20000000 is set or +0x332 >= the
+ * table byte, except 0xA0 when f09 == 5, else 0xA0. Then f15E = 0x7FFF and mask 0x40 of f03 is
+ * cleared. Without any of mask 0x38000000: func_8001A050(0xA3, pos). */
 s32 func_80105394(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     u32 w = *(u32 *)(s + 0x14);
