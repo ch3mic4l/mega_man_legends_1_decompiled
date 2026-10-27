@@ -450,6 +450,8 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
 /* Scene step of the st02 handler: on its first frame (f10 == 0) it enters mode 1, clears D_800BBCC0, sets flag bit 1 of the f2C record and clears
  * it on the f30 record, resets the five D_8010A5xx counters, starts the 0x40/0x80 effect and places two 0x18-byte records at fixed positions. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80100B6C(StgHdlRec *h) {
     s16 sp18[3];
     u8 *temp_v1;
@@ -460,11 +462,12 @@ void func_80100B6C(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_801002C8(1);
         D_800BBCC0 = 0;
+        /* matching form: the raw read of f2C (not the field) keeps the load after the global store */
         temp_v1 = PS1_P(u8, *(u32 *)((u8 *)h + 0x2C)); /* PS1-layout */
         *temp_v1 |= 2;
         temp_v1_2 = PS1_P(u8, ((StgRec *)h)->f30);
-        mask = ~2;
-        flags = *temp_v1_2 & mask;
+        mask = ~2; /* matching form: the original keeps -3 in a register (s0), shared by the clear below and the 5th argument of func_80104448 */
+        flags = *temp_v1_2 & mask; /* matching form: the clear through a word-wide local keeps the register and (a plain `*p &= mask` folds to andi 0xFD) */
         *temp_v1_2 = flags;
         D_8010A5E4 = 1;
         D_8010A5F0 = 0x20;
@@ -482,6 +485,9 @@ void func_80100B6C(StgHdlRec *h) {
         func_80104448(sp18, 0x18, 0, 0x1E, mask, 1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100B6C);
+#endif
 
 void func_80100C90(StgHdlRec *h) {
     u8 *temp_v1;
