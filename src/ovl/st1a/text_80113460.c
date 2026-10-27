@@ -18,6 +18,11 @@
 #include "stgqueue.h"
 #include "bearing.h"
 #include "ovl/st1a_decls.h"
+/* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then switches
+ * on f09 (0 to 16). Cases test byte +9 and the word at +0x10 of arg1, restart message scripts
+ * (func_80114478 / func_801144A0), sometimes set fAC and arg2's f02 = 0, and advance f09.
+ * Afterwards, always: func_801144C8, then func_800322A8(rec, fAC, f02) if fAC != fAD, else
+ * func_80032488, then func_8002C8CC(rec, 0x32, 0x200, 0) when byte +0x12 of arg2 is nonzero. */
 void func_80113460(StgRec *arg0, void *arg1, void *arg2_) {
     StgInitA *arg2 = (StgInitA *)arg2_;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8); widening it to u32 or s32 changes 1 line */
@@ -323,6 +328,10 @@ void func_80113E04(StgRec *arg0, void *arg1, void *arg2_) {
     func_800322A8((u8 *)arg0, *(u8 *)&arg0->fAC /* lbu: fAC is s8 */, arg2->f02);
 }
 
+/* Per-tick handler like func_80113460 (same motion copy, switch on f09 for 0 to 17, same message
+ * scripts). Cases 14, 15 and 16 call func_8002FEA4(rec, 0x200, 0, 0) every tick. Afterwards,
+ * always func_801144C8, the animation call as in func_80113460, and func_8002C8CC(rec, 0x32,
+ * 0x200, 0) when arg2's f12 is nonzero. */
 void func_80113EE8(StgRec *arg0, void *arg1, void *arg2_) {
     StgMsgCur *arg2 = (StgMsgCur *)arg2_;
     u8 anim; /* unsigned copy of fAC: the original loads it with lbu (the field is s8) */
@@ -501,6 +510,8 @@ void func_80113EE8(StgRec *arg0, void *arg1, void *arg2_) {
     }
 }
 
+/* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_8013258C[arg2].
+ * arg0 is unused. */
 void func_80114478(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -508,6 +519,8 @@ void func_80114478(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_8013258C[arg2];
 }
 
+/* Restarts the second script cursor of arg1: f11 = 0, fF = 0, f10 = -1 and f08 = D_801325DC[arg2].
+ * arg0 is unused. */
 void func_801144A0(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -529,6 +542,12 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x14);
 
+/* Steps two script cursors of cur. For each, the script byte after the current index is read as
+ * signed. When it is not 0x7E, the index becomes 0 if the byte is 0x7F, else it advances by one.
+ * The byte at the new index is stored (fC / fF), and when it differs from the previous one (fD /
+ * f10, compared as s8) func_8002D320(rec's f88, 0x110010 / 0x130012, func_8002D404(byte, 0x2A,
+ * 0x33, 6)) is called. The previous byte is then updated. The first cursor uses f04, fE, the
+ * second f08, f11. */
 void func_801144C8(u8 *rec, void *cur) {
     StgRec *arg0 = (StgRec *)rec;
     StgScriptCur *arg1 = (StgScriptCur *)cur;
@@ -563,6 +582,9 @@ void func_801144C8(u8 *rec, void *cur) {
     arg1->f10 = arg1->fF;
 }
 
+/* Steps the same two script cursors as func_801144C8 (stop at 0x7E, wrap to index 0 at 0x7F), but
+ * instead of calling func_8002D320 it copies each new byte to fC and fD (first cursor) or fF and
+ * f10 (second), and to the player record's f168 (first) or f169 (second), through D_800B51B0. */
 void func_80114610(u8 *arg0, void *arg1) {
     StgScriptCur *cur = (StgScriptCur *)arg1;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -736,6 +758,8 @@ void func_80114A7C(StgRec *rec, void *sub) {
     rec->f08++;
 }
 
+/* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_801326B4[arg2].
+ * arg0 is unused. */
 void func_80114B20(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -743,6 +767,8 @@ void func_80114B20(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_801326B4[arg2];
 }
 
+/* Restarts the second script cursor of arg1: f11 = 0, fF = 0, f10 = -1 and f08 = D_801326C8[arg2].
+ * arg0 is unused. */
 void func_80114B48(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -750,6 +776,9 @@ void func_80114B48(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_801326C8[arg2];
 }
 
+/* Steps the two script cursors of arg1 like func_801144C8, but the stop byte is 0x3F instead of
+ * 0x7E (0x7F still wraps to 0) and func_8002D404 gets (byte, 0x33, 0x37, 5). A changed byte calls
+ * func_8002D320(rec's f88, 0x110010 / 0x130012, ...). */
 void func_80114B70(StgRec *arg0, void *arg1) {
     s8 idx;
     s8 next;
@@ -793,6 +822,10 @@ void func_80114B70(StgRec *arg0, void *arg1) {
 extern u32 D_801326D8[];
 void func_80115828(u8 *rec, void *cur);
 
+/* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
+ * handler at D_801326D8[f08] with (rec, D_800C4C48, f4E0). Afterwards: func_80115828(rec, f4E0),
+ * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
+ * func_8002C8CC(rec, 0x30, 0x200, 0) when byte +0x12 of f4E0 is nonzero. */
 void func_80114CB8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -817,6 +850,10 @@ void func_80114CB8(ObjHdr *h) {
     }
 }
 
+/* Init step: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C
+ * and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF. Clears the halfwords at
+ * +0 and +2 and the byte at +0x12 of arg2, calls func_801157D8 and func_80115800 with index 0,
+ * clears f09, state and f0B, and increments f08. */
 void func_80114DD8(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
@@ -846,6 +883,11 @@ typedef struct {
 } StgMsgIn;
 PS1_LAYOUT(StgMsgIn, 0x14);
 
+/* Message-driven state handler: switches on f09 (0 to 21) and does nothing after the switch. Most
+ * cases test byte +9 and the word at +0x10 of arg1 and, on a match, restart the cursor scripts of
+ * arg2 (func_801157D8 / func_80115800), set fAC and arg2's f02 = 0 and advance f09; some set fAD =
+ * 0xFF first. Cases 7 to 9 add 0xA to pos.x (f1C = pos.x << 16); case 13 calls func_8002FEA4(rec,
+ * 0xA4, 0, 0) when its test fails. */
 void func_80114E90(StgRec *arg0, void *arg1_, void *arg2_) {
     StgMsgIn *arg1 = (StgMsgIn *)arg1_;
     StgMsgCur *arg2 = (StgMsgCur *)arg2_;
@@ -1129,6 +1171,8 @@ void func_80114E90(StgRec *arg0, void *arg1_, void *arg2_) {
     }
 }
 
+/* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_801327F8[arg2].
+ * arg0 is unused. */
 void func_801157D8(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -1136,6 +1180,8 @@ void func_801157D8(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_801327F8[arg2];
 }
 
+/* Restarts the second script cursor of arg1: f11 = 0, fF = 0, f10 = -1 and f08 = D_8013282C[arg2].
+ * arg0 is unused. */
 void func_80115800(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -1143,6 +1189,9 @@ void func_80115800(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_8013282C[arg2];
 }
 
+/* Steps the two script cursors of arg1 as func_801144C8 does (stop byte 0x7E, 0x7F wraps to index
+ * 0) with func_8002D404(byte, 0x33, 0x37, 5); a changed byte calls func_8002D320(rec's f88,
+ * 0x10000F / 0x120011, ...). */
 void func_80115828(u8 *rec, void *cur) {
     StgRec *arg0 = (StgRec *)rec;
     StgScriptCur *arg1 = (StgScriptCur *)cur;
@@ -1177,6 +1226,10 @@ void func_80115828(u8 *rec, void *cur) {
     arg1->f10 = arg1->fF;
 }
 
+/* Per-tick handler: copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD, then calls the
+ * handler at D_80132870[f08] with (rec, D_800C4C48, f4E0). Afterwards: func_801165FC(rec, f4E0),
+ * then func_800322A8(rec, fAC, f4E0's f02) if fAC != fAD, else func_80032488; and
+ * func_8002C8CC(rec, 0x40, 0x200, 0) when byte +0x12 of f4E0 is nonzero. */
 void func_80115970(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -1201,6 +1254,10 @@ void func_80115970(ObjHdr *h) {
     }
 }
 
+/* Init step as in func_80114DD8: f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200,
+ * the word over f15C and f15E = 0x200 and then f15E = 0x4210, fAC = 1, f78 = 0, fAD = 0xFF; clears
+ * the halfwords at +0 and +2 and the byte at +0x12 of arg2; calls func_801165AC and func_801165D4
+ * with index 0; clears f09, state and f0B; f08++. */
 void func_80115A90(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
@@ -1221,6 +1278,11 @@ void func_80115A90(StgRec *arg0, void *arg1, void *arg2) {
     arg0->f08 = (u8)(arg0->f08 + 1);
 }
 
+/* Message-driven state handler: switches on f09 (0 to 22), nothing runs after the switch. Most
+ * cases test byte +9 and the word at +0x10 of arg1 (or fA4 / fA7) and then restart the cursors of
+ * arg2 (func_801165AC / func_801165D4), set fAC and arg2's f02 = 0, and advance f09. Case 10 (fA4
+ * >= 0x25) moves pos.x/z and f1C/f24 by an Offset_rotate_y(0xC00, 0xA4, 0, 0) offset. Cases 11 and
+ * 12 add 0xA to pos.x; func_8002FEA4 runs in cases 13, 14, 15 and 18. */
 void func_80115B48(StgRec *arg0, void *arg1_, void *arg2_) {
     StgMsgIn *arg1 = (StgMsgIn *)arg1_;
     StgMsgCur *arg2 = (StgMsgCur *)arg2_;
@@ -1534,6 +1596,8 @@ void func_80115B48(StgRec *arg0, void *arg1_, void *arg2_) {
     }
 }
 
+/* Restarts the first script cursor of arg1: fE = 0, fC = 0, fD = -1 and f04 = D_80132A58[arg2].
+ * arg0 is unused. */
 void func_801165AC(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -1541,6 +1605,8 @@ void func_801165AC(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_80132A58[arg2];
 }
 
+/* Restarts the second script cursor of arg1: f11 = 0, fF = 0, f10 = -1 and f08 = D_80132A98[arg2].
+ * arg0 is unused. */
 void func_801165D4(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -1548,6 +1614,9 @@ void func_801165D4(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f08 = D_80132A98[arg2];
 }
 
+/* Steps the two script cursors of cur as func_801144C8 does (stop byte 0x7E, 0x7F wraps to index
+ * 0) with func_8002D404(byte, 0x2A, 0x40, 6); a changed byte calls func_8002D320(rec's f88,
+ * 0x110010 / 0x130012, ...). */
 void func_801165FC(StgRec *arg0, void *cur) {
     StgScriptCur *arg1 = (StgScriptCur *)cur;
     s8 idx;
@@ -1587,6 +1656,10 @@ void func_80116744(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80132AD4[obj->f08])(obj);
 }
 
+/* Init step: f15C = 0x200, f15E = 0x4210, f44, f46, f48, f4C, f4E, f50, f54 and f58 cleared, f00
+ * |= 2 (mask 0x02), func_8002F9C4, func_80036478(f4E0, 7, -0x60), f78 = the address D_80132AE0,
+ * fB0 = f6E = 0x10 * byte +8 of the f02 table record, fB2, f74 and several sub-record words
+ * cleared, func_800322A8(rec, 3, 0), f08 = 1, f09, state and f0B cleared. */
 void func_80116780(StgRec *arg0) {
     s16 temp_v0;
 
@@ -1660,6 +1733,13 @@ void func_80116874(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116874);
 #endif
 
+/* Does nothing when f0D == 0. Otherwise fB2 counts down (if nonzero) when the scratchpad halfword
+ * at +2 has none of mask 0x3 set. a2 is the low 24 bits of the word at +0x20 of f4E0. With a2 != 0
+ * and f09 == 6 only func_8001A050(0xA3, pos) runs. With a2 != 0 and f09 != 6: f6E -= a2, fB2 +=
+ * a2, func_8001A050(0xA0, pos), f15E = 0x7FFF; then when (s16)f6E <= 0 (f6E zeroed) or fB2 >= 0x10
+ * * byte +9 of the f02 table record: func_800322A8(rec, 0xB, 0), fB2 = 0, the word at +0x30 of
+ * f4E0 = 0, f56 from func_80031F84, f44 = -0x400, f46 = -0x100, f4E = 0x40, f74 = 1,
+ * func_8002FEA4(rec, f44, f46, f48), f09 = 6, state = 0, f46 += f4E. */
 void func_801169B0(StgRec *arg0) {
     s16 t;
     s32 r2;
@@ -1715,6 +1795,9 @@ void func_801169B0(StgRec *arg0) {
     }
 }
 
+/* When f0D != 0: clears the word at +0x500, copies pos to the StgPos at +0x4F8 with y - 0x80, and
+ * calls func_800341BC(rec + 0x4F8, 0x80, 0, 0x8000, f01, rec + 0x500, (word at +0x510) |
+ * 0x04080000, 0x800000, 0). */
 void func_80116B78(StgRec *arg0) {
     if (arg0->f0D != 0) {
         *(u32 *)((u8 *)arg0 + 0x500) = 0; /* PS1-layout */
@@ -1760,6 +1843,7 @@ void func_80116C10(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80116C10);
 #endif
 
+/* Calls func_80116D48 when state == 0, else func_80116DD0. */
 void func_80116D08(StgRec *arg0) {
     if (arg0->state == 0) {
         func_80116D48(arg0);
@@ -1768,6 +1852,9 @@ void func_80116D08(StgRec *arg0) {
     }
 }
 
+/* A flag starts as 0; with f0D != 0 it becomes (word at +0x10 of f4E0 != 0); it also becomes 1
+ * when f6E != fB0 (s16), regardless of f0D. With the flag: func_800322A8(rec, 4, 0) and state++;
+ * otherwise func_80032488. */
 void func_80116D48(StgRec *r) {
     s32 flag;
 
@@ -1786,6 +1873,7 @@ void func_80116D48(StgRec *r) {
     }
 }
 
+/* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
 void func_80116DD0(StgRec *arg0) {
     if (arg0->fA7 != 0) {
         func_801177AC((u8 *)arg0);
@@ -1794,6 +1882,7 @@ void func_80116DD0(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* Calls func_80116E50 when state == 0, else func_80116EBC. */
 void func_80116E10(StgRec *arg0) {
     if (arg0->state == 0) {
         func_80116E50(arg0);
@@ -1802,6 +1891,8 @@ void func_80116E10(StgRec *arg0) {
     }
 }
 
+/* When fA7 != 0: func_800322A8(rec, 2, 0) and state++, then return. Otherwise func_80032488(rec),
+ * then func_8002FEA4(rec, f44, f46, f48). */
 void func_80116E50(StgRec *arg0) {
     if (arg0->fA7 != 0) {
         func_800322A8((u8 *)arg0, 2, 0);
@@ -1812,6 +1903,14 @@ void func_80116E50(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, (s32) arg0->f44, (s32) arg0->f46, (s32) arg0->f48);
 }
 
+/* f56 = (f56 + func_80031BEC(pos, the player's pos, f56, 0x20)) & 0xFFF and func_80031DCC gives a
+ * test value t. The halfword at +0x38 of f4E0 counts up to 0x1E while f06 has mask 0x80, else it
+ * is cleared. A nonzero halfword +0x36 counts down; else with +0x38 >= 0x1E, f80 <= 0x9C400
+ * (unsigned) and t != 0, func_80117820 (when (rand() & 0xF) < 7) or func_80117868 runs and the
+ * function returns. Then +0x34 counts down; at 0 with a zero word at +0x10 it calls func_801177CC,
+ * func_8002FEA4 and returns, else +0x34 = 0x3C. Finally func_801176FC(rec, 2) when (s16)(f56 -
+ * f5E) is within 0x10 of 0, else 7 when f56 > f5E (signed), else 8; then func_8002FEA4, and
+ * func_8001A050(0x1B8, pos) when fA4 == 2. */
 void func_80116EBC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *e = (u8 *)arg0 + 0x4E0; /* PS1-layout: the sub-record at +0x4E0; the accesses via e continue past f4E0 (+0x34..+0x38) */
@@ -1877,6 +1976,10 @@ void func_80116EBC(StgRec *arg0) {
     }
 }
 
+/* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x10 of f4E0
+ * is nonzero and f06 has mask 0x80: func_80117820 and return if rand() & 1, else func_801177AC,
+ * func_8002FEA4(rec, f44, f46, f48) and return. Otherwise: func_80032488, func_8002FEA4(...), and
+ * func_8001A050(0x1B7, pos) when fA4 is 5 or 0x13. */
 void func_801170E0(StgRec *arg0) {
     s32 var_a0;
     u8 temp_v0;
@@ -1907,6 +2010,10 @@ void func_801171E0(StgRec *arg0) {} /* a table handler (D_80132AEC) that has not
 
 void func_801172D8(StgRec *arg0);
 void func_801173B0(StgRec *arg0);
+/* Switch on state. Case 0 calls func_801172D8. Case 1 takes func_80031518()'s record; when it is
+ * not NULL, sets its bytes 0 = 1, 2 = 5, 3 = 0, 0xF = f01 and its pos from the StgPos at +0x188
+ * with fix = pos << 16 per axis. Regardless of that, func_8001A050(0x1BA, pos) and state++. Case 2
+ * and any other value call func_801173B0. */
 void func_801171E8(StgRec *arg0) {
     u8 *temp_v0;
     StgMove *m;
@@ -1938,6 +2045,10 @@ void func_801171E8(StgRec *arg0) {
     }
 }
 
+/* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 != 0:
+ * func_800322A8(rec, 5, 0), state++ and return. Otherwise three independent tests set f44 = -0x600
+ * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then func_80032488 and func_8002FEA4(rec, f44,
+ * f46, f48). */
 void func_801172D8(StgRec *arg0) {
     arg0->f56 = (s16)(((u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80)) & 0xFFF);
     if (arg0->fA7 != 0) {
@@ -1958,6 +2069,7 @@ void func_801172D8(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, arg0->f48);
 }
 
+/* When fA7 != 0: func_801177AC(rec). Otherwise func_80032488(rec). */
 void func_801173B0(StgRec *arg0) {
     if (arg0->fA7 != 0) {
         func_801177AC((u8 *)arg0);
@@ -1966,6 +2078,7 @@ void func_801173B0(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* Calls func_80117430 when state == 0, else func_801174B8. */
 void func_801173F0(StgRec *arg0) {
     if (arg0->state == 0) {
         func_80117430(arg0);
@@ -1974,6 +2087,9 @@ void func_801173F0(StgRec *arg0) {
     }
 }
 
+/* When fA7 != 0: func_800322A8(rec, 0xA, 0), the word at +0x510 = 0, the halfword at +0x51A = 0x20
+ * if rand() & 1 else -0x20, state++, and return. Otherwise func_80032488, then func_8002FEA4(rec,
+ * f44, f46, f48). */
 void func_80117430(StgRec *arg0) {
     if (arg0->fA7 != 0) {
         func_800322A8((u8 *)arg0, 0xA, 0);
@@ -1991,6 +2107,8 @@ void func_80117430(StgRec *arg0) {
     func_8002FEA4((u8 *)arg0, (s32)arg0->f44, (s32)arg0->f46, (s32)arg0->f48);
 }
 
+/* When fA7 != 0: func_80117758(rec). Otherwise f56 = (f56 + the halfword at +0x51A) & 0xFFF and
+ * func_80032488(rec). */
 void func_801174B8(StgRec *r) {
     if (r->fA7 != 0) {
         func_80117758(r);
@@ -2005,6 +2123,10 @@ void func_8011750C(StgRec *obj) {
     PS1_FN(StgFn, D_80132B08[obj->state])(obj);
 }
 
+/* When (s8)f74 == 0: func_8001A050(0x1BC, pos). If f6E == 0, func_80031618()'s record, when not
+ * NULL, gets kind = 5, f2 = 0x80, f3 = 0 and f38 = pos; then func_80047148(rec, pos), f08 = 2, f09
+ * = 0, state = 0 and return. If f6E != 0, func_800322A8(rec, 0xC, 0), state++ and return. When f74
+ * is nonzero, f74 = 1, func_8002FEA4(rec, f44, f46, f48), f46 += f4E and func_80032488(rec). */
 void func_80117548(StgRec *r) {
     StgFx *fx;
 
@@ -2051,6 +2173,7 @@ void func_80117658(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117658);
 #endif
 
+/* When fA7 != 0: f56 -= 0x400 (s16), func_801177AC(rec), return. Otherwise func_80032488(rec). */
 void func_801176B0(StgRec *arg0) {
     if (arg0->fA7 != 0) {
         arg0->f56 = (s16) (arg0->f56 - 0x400);
@@ -2060,6 +2183,7 @@ void func_801176B0(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* When fAD != arg1: func_800322A8(rec, arg1, fA4) and state++. Otherwise func_80032488(rec). */
 void func_801176FC(StgRec *arg0, s32 arg1) {
     if (arg0->fAD != arg1) {
         func_800322A8((u8 *)arg0, arg1, arg0->fA4);
@@ -2069,6 +2193,8 @@ void func_801176FC(StgRec *arg0, s32 arg1) {
     func_80032488(arg0);
 }
 
+/* func_800322A8(rec, 0xF, 0); the halfword at +0x514 = 0x3C; f44 = 0x200; f46 = 0; f4E = 0; f09 =
+ * 1; state = 0. */
 void func_80117758(void *arg0) {
     StgRec *r = (StgRec *)arg0;
 
@@ -2081,12 +2207,15 @@ void func_80117758(void *arg0) {
     r->state = 0;
 }
 
+/* Clears the halfword at +0x516, then calls func_80117758. */
 void func_801177AC(u8 *arg0) {
     /* PS1-layout: halfword at +0x516 of an unidentified record */
     *(s16 *)(arg0 + 0x516) = 0;
     func_80117758(arg0);
 }
 
+/* func_800322A8(rec, 1, 0); the halfword at +0x514 = 0x78; f44 = 0x100; f46 = 0; f4E = 0; f09 = 2;
+ * state = 0. */
 void func_801177CC(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 1, 0);
     *(s16 *)((u8 *)arg0 + 0x514) /* PS1-layout */ = 0x78;
@@ -2097,6 +2226,7 @@ void func_801177CC(StgRec *arg0) {
     arg0->state = 0;
 }
 
+/* func_800322A8(rec, 6, 0); f44 = 0; f46 = 0; f4E = 0; f09 = 4; state = 0. */
 void func_80117820(StgRec *arg0) {
     func_800322A8((u8 *)arg0, 6, 0);
     arg0->f44 = 0;
@@ -2106,6 +2236,9 @@ void func_80117820(StgRec *arg0) {
     arg0->state = 0;
 }
 
+/* func_800322A8(rec, 9, 0); the halfword at +0x516 = 0x3C; f44 = 0x400; f46 = 0; f4E = 0; the word
+ * at +0x510 = byte +0xA of the f02 table record (D_8009884C) | 0x01000000; func_8001A050(0x1B9,
+ * pos); f09 = 5; state = 0. */
 void func_80117868(StgRec *r) {
     s32 flags;
 
@@ -2126,6 +2259,7 @@ void func_801178F0(StgRec *rec) {
     func_8003187C((u8 *)rec);
 }
 
+/* f08 = 0, f09 = 0 and the word at +0 = D_80132B2C[arg1]. */
 void func_80117910(StgRec *arg0, s32 arg1) {
     u32 v;
 
@@ -2137,6 +2271,7 @@ void func_80117910(StgRec *arg0, s32 arg1) {
 
 extern u32 D_80132BAC[];
 
+/* state = 0, f0B = 0 and the word at +4 = D_80132BAC[arg1]. */
 void func_80117930(void *arg0, s32 arg1) {
     StgRec *r = (StgRec *)arg0;
 
@@ -2159,6 +2294,12 @@ typedef struct {
 } StgScriptPair;
 PS1_LAYOUT(StgScriptPair, 0xC);
 
+/* Runs two script tracks of arg1 (script pointer, position, wait count). For each track, when its
+ * wait is 0 and the script byte at its position is not 0x7E: if the byte is 0x7F the position is
+ * reset to 0 first (the byte at the new position is not rechecked); then func_8002D320(rec's f88,
+ * 0xE000D for track 0 / 0x10000F for track 1, func_8002D404(byte, 0x3E, 0x3A, 4)) is called, the
+ * wait becomes the next script byte and the position advances by 2. When the wait is nonzero it is
+ * decremented instead. */
 void func_80117950(StgRec *arg0, s32 cur) {
     StgScriptPair *arg1 = PS1_P(StgScriptPair, cur);
 
@@ -2188,6 +2329,8 @@ void func_80117950(StgRec *arg0, s32 cur) {
     }
 }
 
+/* f00 |= 2 (mask 0x02), func_8002F9C4(rec, 0), f158 = 0x02000200, the word over f15C and f15E =
+ * 0x200 and then f15E = 0x4210, f78 = 0. */
 void func_80117AB4(StgRec *arg0) {
     arg0->f00 = (u8) (arg0->f00 | 2);
     func_8002F9C4((u8 *)arg0, 0);
@@ -2199,6 +2342,8 @@ void func_80117AB4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);
 
+/* When arg0's f09 == 0: func_80117910(arg1, 0), func_80117930(arg1, 0), func_800322A8(arg0, 0x11,
+ * 0) and arg0's f09++. */
 void func_80117B58(StgRec *arg0, StgRec *arg1) {
     if (arg0->f09 == 0) {
         func_80117910(arg1, 0);
