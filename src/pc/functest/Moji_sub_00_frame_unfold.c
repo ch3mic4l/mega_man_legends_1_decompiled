@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (scratchpad offsets and synthetic values only). */
-/* Equivalence test of `func_8005A874` (MATCHING since m7-lane6big16; src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/func_8005A874.s of the matching build's
+/* Equivalence test of `Moji_sub_00_frame_unfold` (MATCHING since m7-lane6big16; src/main/game_800485E4.c; asm: asm/us/main/nonmatchings/game_800485E4/Moji_sub_00_frame_unfold.s of the matching build's
  * split): the message window's open/close animation step, in three states of the byte +0x7D of the text slot (the play path's tutorial window, m7-userpath14).
  * The expectation comes from the asm, read instruction by instruction (R = the slot, B4 = the halfword +0xB4, B6 = +0xB6, step = the byte +0x85, Q0..Q7 = the
  * halfwords +0x88..+0x96, saved = the word +0x80):
@@ -17,7 +17,7 @@
  * scratchpad are compared after every call (sf_diff, whose stray-byte controls go through the same detection function and must return the exact offset); the rows
  * add a collateral-store control inside the slot and in the scratchpad. 29 flawed models (one change each: a constant, a sign, a comparison, an order, a state)
  * must each be rejected by the literal rows and by the sweep.
- * `func_8005B98C` is a second copy of the same asm (src/main/game_800485E4.c, the same C, MATCHING too): every row and every sweep case runs through each of the two entries.
+ * `Moji_sub_08_frame_unfold` is a second copy of the same asm (src/main/game_800485E4.c, the same C, MATCHING too): every row and every sweep case runs through each of the two entries.
  * Fixture bounds (what is NOT varied): the slot is always one of the five at D_800BB6B8; the parse position points into a 0x40-byte script window at 0x130000
  * (the margin at +2 of it), or into the slot itself (any byte: the function's own earlier stores are what the margin read sees), or into another slot; the
  * neighbours of the slot and of D_80098A58 are random data it must not touch; the scratchpad holds random bytes it must not touch. */
@@ -27,8 +27,8 @@
 
 #include <stdlib.h>
 
-void func_8005A874(MojiSlot *m);
-void func_8005B98C(MojiSlot *m); /* a second copy of the same asm (src/main/game_800485E4.c): every other call goes through it */
+void Moji_sub_00_frame_unfold(MojiSlot *m);
+void Moji_sub_08_frame_unfold(MojiSlot *m); /* a second copy of the same asm (src/main/game_800485E4.c): every other call goes through it */
 
 #define SCR 0x00130000u /* the script the parse position points into */
 #define SCR_LEN 0x40u
@@ -245,16 +245,16 @@ static void scratch_random(void) {
 }
 
 static void report(const char *what, u32 d) {
-    fprintf(stderr, "func_8005A874: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram",
+    fprintf(stderr, "Moji_sub_00_frame_unfold: %s: %s differs at 0x%X\n", what, d > PS1_RAM_SIZE ? "the scratchpad" : "ps1ram",
             d > PS1_RAM_SIZE ? d - 1 - PS1_RAM_SIZE : d - 1);
 }
 
-/* entry 0 is func_8005A874, entry 1 its twin func_8005B98C (the same asm) */
+/* entry 0 is Moji_sub_00_frame_unfold, entry 1 its twin Moji_sub_08_frame_unfold (the same asm) */
 static void call(u32 r, u32 entry) {
     if (entry != 0) {
-        func_8005B98C((MojiSlot *)(ps1ram + r));
+        Moji_sub_08_frame_unfold((MojiSlot *)(ps1ram + r));
     } else {
-        func_8005A874((MojiSlot *)(ps1ram + r));
+        Moji_sub_00_frame_unfold((MojiSlot *)(ps1ram + r));
     }
 }
 
@@ -431,10 +431,10 @@ static void literal_rows(void) {
         mi = pre;
         model(&mi, r, 0);
         if (sf_diff_img(&mi, &want) != 0) {
-            fprintf(stderr, "func_8005A874: model differs from literal row %u at 0x%X\n", i, sf_diff_img(&mi, &want) - 1u);
+            fprintf(stderr, "Moji_sub_00_frame_unfold: model differs from literal row %u at 0x%X\n", i, sf_diff_img(&mi, &want) - 1u);
         }
         FT_CHECK(sf_diff_img(&mi, &want) == 0);
-        for (k = 0; k < 2; k++) { /* each entry: func_8005A874, then its twin func_8005B98C */
+        for (k = 0; k < 2; k++) { /* each entry: Moji_sub_00_frame_unfold, then its twin Moji_sub_08_frame_unfold */
             sf_to_ram(&pre);
             call(r, k);
             d = sf_diff(&want);
@@ -607,7 +607,7 @@ static u32 sweep(u32 n, int fl) {
     return bad;
 }
 
-void functest_func_8005A874(void) {
+void functest_Moji_sub_00_frame_unfold(void) {
     static u8 ram_save[PS1_RAM_SIZE], sp_save[PS1_SCRATCH_SIZE];
     u32 fl, bad;
 
@@ -620,7 +620,7 @@ void functest_func_8005A874(void) {
     sf_snapshot();
     for (fl = 1; fl <= FLAW_MAX; fl++) {
         if (lit_detect[fl] == 0) {
-            fprintf(stderr, "func_8005A874: flawed model %u is not rejected by any literal row\n", fl);
+            fprintf(stderr, "Moji_sub_00_frame_unfold: flawed model %u is not rejected by any literal row\n", fl);
             FT_CHECK(0);
         }
     }
@@ -628,7 +628,7 @@ void functest_func_8005A874(void) {
     FT_CHECK(ncalls >= 6000);
     FT_CHECK(c_sp_ctl > 90 + 24);
     if (getenv("FT_COUNTS") != NULL) {
-        fprintf(stderr, "func_8005A874: s0 %u s1d %u s1n %u s2c %u s2n %u other %u own %u eq1 %u eq2 %u wrap %u\n", c_s0, c_s1d, c_s1n, c_s2c, c_s2n, c_other,
+        fprintf(stderr, "Moji_sub_00_frame_unfold: s0 %u s1d %u s1n %u s2c %u s2n %u other %u own %u eq1 %u eq2 %u wrap %u\n", c_s0, c_s1d, c_s1n, c_s2c, c_s2n, c_other,
                 c_own, c_eq1, c_eq2, c_wrap);
     }
     FT_CHECK(c_s0 > 1000 && c_s1d > 500 && c_s1n > 500 && c_s2c > 300 && c_s2n > 300 && c_other > 1500 && c_own > 500 && c_eq1 > 150 && c_eq2 > 200 && c_wrap > 250);
@@ -637,7 +637,7 @@ void functest_func_8005A874(void) {
         bad = sweep(600, (int)fl);
         sf_quiet = 0;
         if (bad == 0) {
-            fprintf(stderr, "func_8005A874: flaw %u not detected by the sweep\n", fl);
+            fprintf(stderr, "Moji_sub_00_frame_unfold: flaw %u not detected by the sweep\n", fl);
         }
         FT_CHECK(bad > 0);
     }

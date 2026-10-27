@@ -7591,7 +7591,7 @@ void Moji_draw_ED_advance12(MojiSlot *slot) {
  * by the step until the top reaches the margin (then D_80098A58 |= 0x200000, the frame is the whole window, the saved bit is restored and the parse position
  * moves on 3); phase 2 closes them again (flags 0x10000000, 0x06000000 cleared when the edges cross). MATCHING once the byte at +0x80 is typed as the saved word
  * (saved80) and +0x85 as the step, with the phase advance last in phase 1's open branch. */
-void func_8005A874(MojiSlot *m) {
+void Moji_sub_00_frame_unfold(MojiSlot *m) {
     switch (m->b7D) {
     case 0:
         m->step85 = 8;
@@ -7599,16 +7599,16 @@ void func_8005A874(MojiSlot *m) {
         m->saved80 = m->flags & 0x08000000;
         m->flags |= 0x08000000;
         {
-            u16 v = PS1_P(u8, m->w6C)[2];
+            u16 margin = PS1_P(u8, m->w6C)[2];
 
             m->b7D++;
             m->quad[1] = m->hcells * 6;
-            m->hB4 = v;
+            m->hB4 = margin;
             m->quad[3] = m->hcells * 6;
             m->quad[5] = m->hcells * 6;
             m->quad[7] = m->hcells * 6;
             m->quad[0] = -m->hB4;
-            m->hB6 = v;
+            m->hB6 = margin;
             m->quad[2] = m->hB4 + m->wcells * 12;
             m->quad[4] = -m->hB4;
             m->quad[6] = m->hB4 + m->wcells * 12;
@@ -7946,9 +7946,9 @@ void func_8005B85C(MojiSlot *slot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005B85C);
 #endif
 
-/* A second copy of func_8005A874 (the message window's open/close animation step): its asm is the same instruction for instruction (the same 772 bytes, only the labels differ), so it is
+/* A second copy of Moji_sub_00_frame_unfold (the message window's open/close animation step): its asm is the same instruction for instruction (the same 772 bytes, only the labels differ), so it is
  * the same C. It is one more entry of the draw-handler table of the window frames, which the START list's choice 12 reaches (DOWN, DOWN, LEFT, CROSS in START-L2-CROSS, with the scene flag 0x53D set). */
-void func_8005B98C(MojiSlot *m) {
+void Moji_sub_08_frame_unfold(MojiSlot *m) {
     switch (m->b7D) {
     case 0:
         m->step85 = 8;
@@ -7956,16 +7956,16 @@ void func_8005B98C(MojiSlot *m) {
         m->saved80 = m->flags & 0x08000000;
         m->flags |= 0x08000000;
         {
-            u16 v = PS1_P(u8, m->w6C)[2];
+            u16 margin = PS1_P(u8, m->w6C)[2];
 
             m->b7D++;
             m->quad[1] = m->hcells * 6;
-            m->hB4 = v;
+            m->hB4 = margin;
             m->quad[3] = m->hcells * 6;
             m->quad[5] = m->hcells * 6;
             m->quad[7] = m->hcells * 6;
             m->quad[0] = -m->hB4;
-            m->hB6 = v;
+            m->hB6 = margin;
             m->quad[2] = m->hB4 + m->wcells * 12;
             m->quad[4] = -m->hB4;
             m->quad[6] = m->hB4 + m->wcells * 12;

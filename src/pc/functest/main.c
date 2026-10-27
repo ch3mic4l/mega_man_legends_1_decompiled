@@ -277,7 +277,7 @@ static const struct {
     {"func_8003F97C", functest_func_8003F97C},
     {"func_80049C54", functest_func_80049C54},
     {"func_80049470", functest_func_80049470},
-    {"func_8005A874", functest_func_8005A874},
+    {"Moji_sub_00_frame_unfold", functest_Moji_sub_00_frame_unfold},
     {"Moji_cmd_A4_wait_frames", functest_Moji_cmd_A4_wait_frames},
     {"func_800545C8", functest_func_800545C8},
     {"func_80065AA8", functest_func_80065AA8},
