@@ -854,13 +854,16 @@ typedef struct {
 PS1_LAYOUT(St10Tail348b, 0x38);
 
 /* Switch on state, then f15E = 0x190C after every case. 4: while mask 0x20000000 of the sub
- * word at +0x14 is clear: sub f4 = (f4 + 1) & 0x3F, and when f4 == D_80113EB0[f0B] and f34 < 3
+ * word at +0x14 is clear: when sub f4 == D_80113EB0[f0B] and f34 < 3 it
  * spawns up to four StgFx (func_80031618) from f180 rows D_80113EB4[f0B] and f0B = (f0B + 1) &
- * 3; with that mask set it turns f56 by func_80031F84, clears state and f0B and enters case 0,
- * which falls into 1/2. 0: sets fAC = 4, f110 = 7, f44, f46, f4E, f0B = 0, state++, plays
- * func_8001A050(0xA2). 1/2: func_8002FEA4, func_8004B414; a hit mask 0xF00 adds 0x800 to f56; a
- * hit mask 0x1000 plays 0xDA, sets f44, f46, state++ (first time, sub flags mask 0x40 clear, it
- * sets that mask and may call func_80047228 when mask 0x80 was already set and f34 < 3, f34++).
+ * 3; then, compared or not, sub f4 = (f4 + 1) & 0x3F. With that mask set it turns f56 by func_80031F84, clears state
+ * and f0B and enters case 0,
+ * which falls into 1/2. 0: fAC = 4, f110 = 7, f0B = 0, state++, sub f8 and f4 = 0, sub flags = (flags | 0x20) &
+ * 0xFFB3, f44 = 0x100, f46 = -0x300, f4E = 0x80, plays
+ * func_8001A050(0xA2). 1/2: func_8002FEA4, f46 += f4E, func_8004B414; a hit mask 0xF00 adds 0x800 to f56; a
+ * hit mask 0x1000 plays 0xDA, sets f44 = 0x60, f46 = -0x200 and state++, and only when sub flags mask 0x40 is clear it
+ * also
+ * sets that mask and, when mask 0x80 was already set and f34 < 3, does f34++ and func_80047228, then sets mask 0x80.
  * Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++. */
 void func_80101BE8(StgRec *arg0) {
     St10Tail348b *t = (St10Tail348b *)((u8 *)arg0 + 0x348); /* PS1-layout */
@@ -1021,7 +1024,8 @@ extern u8 D_80113EC4[4];
  * &= 0xFFF3, up to four StgFx (func_80031618, kind 1) from f180 rows D_80113EC4, f09 = 3, state
  * and f0B cleared (s2 then holds a table byte); then with sub flags mask 0x08 set: fA += s2,
  * and on a hit of mask 0x20000000 or (s16) fA >= the table byte plays func_8001A050(0xA2),
- * turns f56 via func_80031F84, f09 = 1 or 2, fA = 0; state and f0B are cleared in that case,
+ * turns f56 via func_80031F84, f09 = 1 or 2, fA = 0; with mask 0x08 set the state and f0B are cleared whether or not
+ * that test passes,
  * and with the flag clear it plays 0xA0; then f15E = 0x7FFF. Without mask 0x38000000 it plays
  * 0xA3. */
 s32 func_801020E0(StgRec *arg0) {
