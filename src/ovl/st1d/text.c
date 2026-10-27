@@ -736,7 +736,43 @@ void func_80101904(StgRec *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
+typedef struct {
+    u8 pad00[0x50];
+    s16 f50;
+    u16 f52;
+    u8 pad54[0x6];
+    u8 f5A;
+    u8 pad5B[0x1];
+    u8 f5C;
+    u8 pad5D[0x1];
+} StgSpawnCfg;
+PS1_LAYOUT(StgSpawnCfg, 0x5E);
+
+void func_80101DFC(StgRec *rec) {
+    StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout */
+    u8 *o;
+
+    if (rec->f0D < 0 && (s8)rec->f0E < 0) {
+        rec->fAC = 5;
+        ((u8 *)rec)[0x43A] = 0xFF; /* PS1-layout */
+        func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+    } else {
+        rec->fAC = 0;
+        func_800322A8((u8 *)rec, 0, 0);
+        if ((s8)rec->f0E > 0) {
+            cfg->f5A = rec->f0E;
+            o = func_80036294((s8)rec->f0E);
+            o[0xE] |= 8;
+            o = func_80036294(rec->f0D);
+            o[0xE] |= 4;
+        } else {
+            cfg->f5A = rec->f0D;
+            o = func_80036294(rec->f0D);
+            o[0xE] |= 8;
+        }
+    }
+    rec->state = rec->state + 1;
+}
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
@@ -776,18 +812,6 @@ void func_80101F08(StgRec *rec) {
         rec->state = rec->state + 1;
     }
 }
-
-typedef struct {
-    u8 pad00[0x50];
-    s16 f50;
-    u16 f52;
-    u8 pad54[0x6];
-    u8 f5A;
-    u8 pad5B[0x1];
-    u8 f5C;
-    u8 pad5D[0x1];
-} StgSpawnCfg;
-PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
 void func_80102070(StgRec *r) {
     s8 c37 = 0; /* matching form: byte counters; widening either one shrinks the function from 1228 to 1220 bytes */
