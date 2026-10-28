@@ -935,46 +935,35 @@ void func_80019210(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 extern TILE D_80098178[];
 
-/* Stage-load step: sub-step 0 builds the two full-screen grey TILEs and their draw-mode packets and sets the frame counter (the low byte of
- * D_80098A6C) to 0x3F; sub-step 1 links the current buffer's pair into the table (layer 2), clears D_80098810 and counts the frames down,
- * and at 0 shows the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and sub-step and advances the step. */
+/* Stage-load step: sub-step 0 builds the two full-screen grey TILEs (with their draw modes) and sets the frame counter to 0x3F;
+ * sub-step 1 links the current buffer's pair into the table (layer 2) and counts down, then shows the fade overlay and advances the step. */
 void func_800194C4(void) {
     s32 i;
 
     switch (D_80098A6B) {
     case 0:
         for (i = 0; i < 2; i++) {
-            D_80098178[i].tag.addr = 0;
-            D_80098178[i].tag.len = 3;
-            D_80098178[i].r0 = 8;
-            D_80098178[i].g0 = 8;
-            D_80098178[i].b0 = 8;
-            D_80098178[i].code = 0x62;
-            D_80098178[i].x0 = 0;
-            D_80098178[i].y0 = 0;
-            D_80098178[i].w = 0x140;
-            D_80098178[i].h = 0xF0;
+            u32 *words = (u32 *)&D_80098178[i]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
+            words[0] = 0x03000000;
+            words[1] = 0x62080808;
+            words[2] = 0;
+            words[3] = 0x00F00140;
             SetDrawMode(&D_80098160[i], 1, 1, 0x140, NULL);
         }
-        *(u8 *)&D_80098A6C = 0x3F; /* the counter is one byte of the word the other routines clear */
-        D_80098A6B = (u8)D_80098A6B + 1;
+        D_80098A6C = 0x3F;
+        D_80098A6B = D_80098A6B + 1;
         break;
     case 1: {
-        u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        u32 buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         ShadeDB *db = PS1_P(ShadeDB, D_80098934[0]);
-        u8 left;
 
-        addPrim(&db->ot2, &D_80098178[buf]);
-        addPrim(&db->ot2, &D_80098160[buf]);
+        addPrim(&db->ot2, &D_80098178[buffer]);
+        addPrim(&db->ot2, &D_80098160[buffer]);
         D_80098810 = 0;
-        left = *(u8 *)&D_80098A6C - 1;
-        *(u8 *)&D_80098A6C = left;
-        if (left == 0) {
+        D_80098A6C = D_80098A68.b4 - 1;
+        if (D_80098A6C == 0) {
             D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
@@ -985,9 +974,6 @@ void func_800194C4(void) {
     }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
-#endif
 
 extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, their texture pages 0..4 twice */
 
@@ -3147,20 +3133,18 @@ void func_8001D648(u32 id) {
     Cd_enqueue_7(Cd_file_table[file].lba + (words[id * 2] & 0xFFFFFF));
 }
 
-/* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests queued behind the head, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a kind-7 request directly after another one stays queued. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit bcafdae7a (reached master as 74c820f6c) is the equivalence proof (no functest). */
+/* Queues a kind-7 CD request for `sector` at Cd_request_tail. First drops the kind-7 requests behind the head, each by shifting
+ * the later records down 0x10; the scan steps on without testing the record that moved into the slot, so two adjacent kind-7
+ * requests leave one queued. Called by Cd_enqueue_7_file and the file loaders. */
 void Cd_enqueue_7(s32 sector) {
     CdRequest *rec;
     CdRequest *dst;
     CdRequest *tail;
-    s32 zero;
 
     for (rec = &Cd_request_queue[1]; rec < CD_TAIL(); rec += 1) {
         if (rec->kind == 7) {
             for (dst = rec; dst + 1 < CD_TAIL(); dst += 1) {
-                zero = 0;
-                (&dst->kind)[zero] = dst[1].kind;
+                dst->kind = dst[1].kind;
                 dst->file = dst[1].file;
                 dst->arg8 = dst[1].arg8;
                 dst->argC = dst[1].argC;
@@ -3173,9 +3157,6 @@ void Cd_enqueue_7(s32 sector) {
     tail->arg8 = sector;
     Cd_request_tail = PS1_A(tail + 1);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_7);
-#endif
 
 /* Appends a kind-7 request for the first sector of file `file`. */
 void Cd_enqueue_7_file(s32 file) {

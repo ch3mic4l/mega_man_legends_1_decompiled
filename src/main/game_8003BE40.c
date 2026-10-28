@@ -45,7 +45,8 @@ typedef struct {
  * (D_800B51B0) is told apart by address. With arg1 == 0 the record starts from defaults; otherwise its fields come from the save image
  * staged in Cd_sector_ring. */
 typedef struct {
-    u8 b0, pad1, b2, b3;
+    u8 b0, pad1;
+    union { s16 h; u8 b[2]; } h2;
     s16 h4;
     u8 b6, pad7;
     u32 w8, wC;
@@ -90,7 +91,7 @@ typedef struct {
 PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied out), not the size of the staged save image */
 
 extern u8 Cd_sector_ring[];
-extern u32 D_8009888C;
+extern u32 D_8009888C[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
 extern s8 D_800C1B64[], D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
 void func_800177CC(void *first, void *last);
@@ -99,17 +100,17 @@ void func_80037534(u8 *arg0);
 
 void func_8003BE6C(void *actor, s32 arg1) {
     ActorInit *a = actor;
-    SaveStage *sv = (SaveStage *)Cd_sector_ring;
+    SaveStage *sv;
 
-    D_8009888C = 1u << 31; /* a flag word; bit 31 only */
+    D_8009888C[0] = 1u << 31; /* a flag word; bit 31 only */
+    sv = (SaveStage *)Cd_sector_ring;
     if (D_800C1B92[0] & 0x80) {
         a->b0 = 0;
         a->b6 = 0;
     } else {
         a->b0 = 3;
         a->b6 = 3;
-        a->b2 = 0;
-        a->b3 = 0;
+        a->h2.h = 0;
         a->h4 = 0;
         a->wC = 0;
         a->w8 = 0;
@@ -125,9 +126,9 @@ void func_8003BE6C(void *actor, s32 arg1) {
     a->b111 = 0;
     a->b449 = 0;
     if ((u8 *)a == D_800B51B0) {
-        a->b2 = 0;
+        a->h2.b[0] = 0;
     } else {
-        a->b2 = 1;
+        a->h2.b[0] = 1;
     }
     func_800425FC((CornerRec *)a, D_800C1B64[0]);
     if (arg1 == 0) {
@@ -147,8 +148,7 @@ void func_8003BE6C(void *actor, s32 arg1) {
         func_800177CC(&a->w474[0], &a->w474[15]); /* inclusive: the last word cleared is +0x4B0 */
         func_80037534((u8 *)a);
     } else {
-        a->hB0 = sv->h1CE;
-        a->h6E = sv->h1CE;
+        a->h6E = a->hB0 = sv->h1CE;
         a->b16A = sv->b1D4;
         a->b16B = sv->b1D5;
         a->b16C = sv->b1D6;
@@ -161,8 +161,8 @@ void func_8003BE6C(void *actor, s32 arg1) {
         a->b44F = sv->b1DF;
         a->w450 = sv->w208;
         func_800176DC(sv->src20C, a->w454, 1);
-        func_800176DC(Cd_sector_ring + 0x1C80, a->w474, 4); /* PS1-layout */
-        func_800176DC(Cd_sector_ring + 0x22C, a->w4F4, 8); /* PS1-layout */
+        func_800176DC((u8 *)sv + 0x1C80, a->w474, 4); /* PS1-layout */
+        func_800176DC((u8 *)sv + 0x22C, a->w4F4, 8); /* PS1-layout */
         func_80037594();
     }
 }
