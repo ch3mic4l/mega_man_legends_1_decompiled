@@ -1415,7 +1415,7 @@ void func_80102CB8(ObjHdr *hdr) {
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
-    u8 kind;
+    u32 kind;
 
     actor->f00 |= 2;
     if (actor->f03 != 0) {
