@@ -2452,6 +2452,7 @@ void func_80025874(u8 *block, s32 depth) {
     u32 first = (i & 0xFF) * 4 + 4; /* byte offset of the first entry */
 
     i = 0;
+    /* PS1-layout: the three words after the head word, at offsets 4, 8 and 0xC */
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC);
