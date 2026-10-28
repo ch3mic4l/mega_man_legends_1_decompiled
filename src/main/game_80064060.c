@@ -46,7 +46,6 @@ typedef struct {
 PS1_LAYOUT(FxDB, 0x90);
 extern u32 D_80098934[];
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 6 differing lines of the asm (size 540 B) after the time box: the register of the gauge value in the third mode (v1, the original takes a0); equiv: src/pc/functest/func_800640F0.c */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 
 /* The screen-effect handler for the START screen's strip (kind 0 of D_8008DD64; the record's word is a table of 16-byte FxStripEntry, negative mode ends the table): draws one sprite packet (code 0x64, grey)
@@ -59,25 +58,29 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 void func_800640F0(EffectRec *rec) {
     u32 *prim;
     u32 *start;
-    FxStripEntry *ent = PS1_P(FxStripEntry, rec->word);
+    FxStripEntry *ent;
     u32 buf;
+    u32 param;
 
+    ent = PS1_P(FxStripEntry, rec->word);
     prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    setaddr(prim, 0);
-    setlen(prim, 2);
-    prim[1] = 0xE1000000 | rec->param;
+    PSX_TAG_WORD(prim) = 2 << PSX_TAG_LEN_SHIFT;
+    param = rec->param;
+    catPrimLen(prim, prim + 5, 2);
+    prim[1] = 0xE1000000 | param;
     prim[2] = 0;
-    catPrim(prim, prim + 5);
     start = prim;
     prim += 5;
     do {
-        catPrim(prim, prim + 5);
-        setlen(prim, 4);
+        s32 mode;
+
+        catPrimLen(prim, prim + 5, 4);
         prim[1] = 0x64808080;
         prim[2] = ent->pos;
         prim[3] = ent->tex;
         prim[4] = ent->size;
-        switch (ent->mode) {
+        mode = (s16)ent->modehw >> 8;
+        switch (mode) {
         case 1:
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x10) goto skip;
             break;
@@ -88,10 +91,9 @@ void func_800640F0(EffectRec *rec) {
             s32 g = (s16)D_800B5260[0];
 
             if (g > 0x50) {
-                s32 d = ((g - 0x41) >> 4) * 5;
-
-                *(u8 *)&prim[3] -= d;
-                *(u16 *)&prim[4] += d;
+                g = ((g - 0x41) >> 4) * 5;
+                *(u8 *)&prim[3] -= g;
+                *(u16 *)&prim[4] += g;
             }
             break;
         }
@@ -99,7 +101,7 @@ void func_800640F0(EffectRec *rec) {
         prim += 5;
     skip:
         ent++;
-    } while (ent->mode >= 0);
+    } while ((s16)ent->modehw >= 0);
     buf = D_80098934[0];
     {
         FxDB *db = PS1_P(FxDB, buf);
@@ -109,9 +111,6 @@ void func_800640F0(EffectRec *rec) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
-#endif
 
 #ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/func_8006430C.c */
 extern s8 D_800B531A[]; /* mode 9's byte */

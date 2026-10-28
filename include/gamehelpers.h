@@ -70,11 +70,10 @@ PS1_LAYOUT(EffectRec, 12);
 /* The type of the screen-effect handlers (the table D_8008DD64, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
 typedef void KindFn(EffectRec *r);
 
-/* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table), then the sprite's
- * position, texture word and size */
+/* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table; the original reads the two as
+ * one halfword, the mode its signed high byte), then the sprite's position, texture word and size */
 typedef struct {
-    s8 free0;
-    s8 mode;
+    u16 modehw;
     s8 pad2[2];
     u32 pos;
     u32 tex;
