@@ -131,7 +131,8 @@ REREAD = """    s32 x;
 def test_reread_chain_with_prefix_counts_as_read():
     s = src_of(REREAD, head="s32 f(Cx *c)")
     v = formlint.rereads(s)
-    assert [x.desc for x in v] == ["reread `c->obj` x3 cached in a local", "reread `c->obj->a` x2 cached in a local"]
+    assert [x.desc for x in v] == ["reread `c->obj` x3 cached in a new local of the field's own type",
+                                  "reread `c->obj->a` x2 cached in a new local of the field's own type"]
     text = formlint.apply_edits(s.text, v[0].edits)
     assert "__typeof__(c->obj) _fl0;" in text and "_fl0 = c->obj; x = _fl0->a;" in text and "_fl0->b = x;" in text
 
@@ -580,6 +581,12 @@ s32 plain(u8 *p, s32 a) {
     *p = a & 0xFF;
     return 0;
 }
+
+s32 two_plain(u8 *p, u8 *q, s32 a) {
+    *p = a & 0xFF;
+    *q = (a >> 8) & 0xFF;
+    return 0;
+}
 """
 
 
@@ -601,3 +608,164 @@ def test_a_variant_that_changes_data_outside_the_function_is_never_a_plain_match
 def test_a_variant_that_leaves_every_section_alone_is_still_a_plain_match(data_root, capsys):
     rc, out, _ = run(data_root, capsys, "plain")
     assert rc == 1 and "PLAIN MATCHES" in out, out
+
+
+# --- variants that match alone but not together (m7-formlintfp1) -------------------------------------------
+
+def test_edits_clash_only_for_overlapping_text():
+    assert formlint.edits_clash([(5, 8, "x")], [(7, 9, "y")])
+    assert formlint.edits_clash([(5, 8, "x")], [(6, 6, "y")])                      # an insertion inside a replaced range
+    assert not formlint.edits_clash([(5, 8, "x")], [(8, 9, "y")])
+    assert not formlint.edits_clash([(5, 5, "x")], [(5, 5, "y")])                  # two insertions at one point
+
+
+def _combine_args(text, cands):
+    return (None, None, None, "f", text, None, "n", cands, None, None, None, None, None)
+
+
+def test_combine_drops_the_variants_that_fail_together(monkeypatch):
+    """Each of three edits matches alone; `b` and `c` together change the code (the st1a func_80126914 shape)."""
+    seen = []
+
+    def fake_work(args):
+        seen.append(args[4])
+        return {"status": "match" if not ("B" in args[4] and "C" in args[4]) else "needed"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")])]
+    assert formlint._combine(_combine_args("0.2.4", cands)) == {0: True, 1: True, 2: False}
+    assert seen[0] == "A.B.C"                                                      # all together first
+
+
+def test_combine_a_clash_keeps_the_first_and_calls_the_other_an_alternative(monkeypatch):
+    seen = []
+
+    def fake_work(args):
+        seen.append(args[4])
+        return {"status": "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(0, 1, "a")]), (2, [(2, 3, "B")])]
+    assert formlint._combine(_combine_args("0.2", cands)) == {0: True, 1: "alternative", 2: True}
+    assert seen == ["A.B"]                                                         # the claimed set, compiled once
+
+
+def test_combine_never_claims_a_set_it_did_not_compile(monkeypatch):
+    """Review r2/r3 probes: `A/a`, `B/b` with `a.b` failing, and a component that is not a clique (`a` over A+B, `b` over B+C,
+    `e` beside D). Whatever is claimed True must be exactly a set whose compile matched."""
+    compiled = {}
+
+    def fake_work(args):
+        text = args[4]
+        res = {"status": "needed" if text in ("a.2.C.e", "a.b") else "match"}
+        compiled[text] = res["status"]
+        return res
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")]), (3, [(6, 7, "D")]),
+             (4, [(0, 3, "a.2")]), (5, [(2, 5, "b.4")]), (6, [(6, 7, "e")])]
+    verdict = formlint._combine(_combine_args("0.2.4.6", cands))
+    claimed = formlint.apply_edits("0.2.4.6", [e for i, ed in cands if verdict[i] is True for e in ed])
+    assert compiled[claimed] == "match"                                            # the claimed set was compiled as a whole
+    assert [i for i in verdict if verdict[i] is True] == [0, 1, 2, 3]
+    assert verdict[4] == verdict[5] == verdict[6] == "alternative"
+
+
+def test_combine_claims_only_the_set_its_last_addition_compiled(monkeypatch):
+    """`A.B.C.D` fails as a whole; each addition is then compiled with the whole set so far, and the claim (A, B, C) is the
+    last set that matched: `A.B.C.6` was compiled."""
+    seen = []
+
+    def fake_work(args):
+        seen.append(args[4])
+        return {"status": "needed" if args[4] == "A.B.C.D" else "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")]), (3, [(6, 7, "D")])]
+    verdict = formlint._combine(_combine_args("0.2.4.6", cands))
+    assert seen == ["A.B.C.D", "A.2.4.6", "A.B.4.6", "A.B.C.6", "A.B.C.D"]
+    assert verdict == {0: True, 1: True, 2: True, 3: False}
+
+
+def test_render_names_an_alternative_variant():
+    s = src_of("    s32 x;\n    x = a;\n    return x;")
+    v = formlint.Variant("mask", "mask `& 0xFF` removed", s.text.index("x = a"), [(0, 0, "")], True)
+    job = formlint.Job.__new__(formlint.Job)
+    job.func, job.unit, job.note, job.src, job.variants = "f", {"name": "u", "source": "u.c"}, None, s, [v]
+    job.results = [(v, {"status": "alternative"})]
+    lines, bad = formlint.render(job, False)
+    assert bad == 0 and "ALTERNATIVE" in lines[1] and "0 PLAIN MATCHES" in lines[0]
+
+
+def test_combine_keeps_a_compile_error_as_an_error(monkeypatch):
+    def fake_work(args):
+        return {"status": "error", "message": "compile failed"} if "B" in args[4] else {"status": "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")])]
+    assert formlint._combine(_combine_args("0.2", cands)) == {None: {"status": "error", "message": "compile failed"}, 0: True,
+                                                              1: {"status": "error", "message": "compile failed"}}
+
+
+def test_combine_keeps_an_error_found_only_in_a_combined_compile(monkeypatch):
+    """Review r3 P2 probe: `a.2.4.e` fails to compile; no alternative enumeration may skip it (a and e are alternatives here)."""
+    def fake_work(args):
+        return {"status": "error", "message": "compile failed"} if args[4] == "A.2.C.e" else {"status": "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(4, 5, "C")]), (2, [(6, 7, "e")])]
+    verdict = formlint._combine(_combine_args("0.2.4.6", cands))
+    assert verdict == {None: {"status": "error", "message": "compile failed"}, 0: True, 1: True,
+                       2: {"status": "error", "message": "compile failed"}}
+
+
+def test_combine_keeps_the_error_of_the_whole_set_whatever_the_greedy_pass_finds(monkeypatch):
+    """Review r4 probe: three disjoint candidates; `A.B.C` fails to compile, `A.B.4` changes the code, the rest match. The
+    greedy pass never compiles `A.B.C` again, so the first error is kept on its own under `None`."""
+    seen = []
+
+    def fake_work(args):
+        seen.append(args[4])
+        text = args[4]
+        if text == "A.B.C":
+            return {"status": "error", "message": "compile failed"}
+        return {"status": "needed" if text == "A.B.4" else "match"}
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    cands = [(0, [(0, 1, "A")]), (1, [(2, 3, "B")]), (2, [(4, 5, "C")])]
+    verdict = formlint._combine(_combine_args("0.2.4", cands))
+    assert seen == ["A.B.C", "A.2.4", "A.B.4", "A.2.C"]
+    assert verdict == {None: {"status": "error", "message": "compile failed"}, 0: True, 1: False, 2: True}
+
+
+@needs_pipeline
+def test_an_error_of_the_whole_set_probe_is_exit_2_even_when_the_greedy_pass_matches(monkeypatch, data_root, capsys):
+    """The reviewer's A/B/C shape through `run_jobs`: the verdict has a whole-set error and only True/False entries."""
+    real = formlint._combine
+
+    def fake_combine(args):
+        verdict = real(args)
+        verdict[None] = {"status": "error", "message": "whole set failed"}
+        return verdict
+    fake_combine.__module__, fake_combine.__qualname__, fake_combine.__name__ = "formlint", "_combine", "_combine"
+    monkeypatch.setattr(formlint, "_combine", fake_combine)
+    rc, out, _ = run(data_root, capsys, "two_plain")
+    assert rc == 2 and "whole set failed" in out and "NOT TESTED" in out, out
+
+
+@needs_pipeline
+def test_a_combined_compile_error_is_not_tested_and_exit_2(monkeypatch, data_root, capsys):
+    """The `error` result of a combined compile reaches the report as NOT TESTED and the exit status as 2, never ALONE ONLY."""
+    real = formlint._work
+
+    def fake_work(args):
+        if args[6].startswith("c"):                                                # the combine phase's probes are named c<n>_<k>
+            return {"status": "error", "message": "compile failed"}
+        return real(args)
+    fake_work.__module__, fake_work.__qualname__, fake_work.__name__ = "formlint", "_work", "_work"   # (the pool pickles it by name)
+    monkeypatch.setattr(formlint, "_work", fake_work)
+    rc, out, _ = run(data_root, capsys, "two_plain")
+    assert rc == 2 and "NOT TESTED" in out and "compile failed" in out and "ALONE ONLY" not in out, out
+
+
+def test_render_names_a_variant_that_matches_alone_only():
+    s = src_of("    s32 x;\n    x = a;\n    return x;")
+    v = formlint.Variant("mask", "mask `& 0xFF` removed", s.text.index("x = a"), [(0, 0, "")], True)
+    job = formlint.Job.__new__(formlint.Job)
+    job.func, job.unit, job.note, job.src, job.variants = "f", {"name": "u", "source": "u.c"}, None, s, [v]
+    job.results = [(v, {"status": "alone"})]
+    lines, bad = formlint.render(job, False)
+    assert bad == 0 and "ALONE ONLY" in lines[1] and "0 PLAIN MATCHES" in lines[0]

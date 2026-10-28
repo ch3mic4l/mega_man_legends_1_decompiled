@@ -34,7 +34,8 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. Big path stops
   (over 1,000 B) go FUNCTIONAL first.
 - **Naming pass** after a function is done: a human comment, readable locals and parameters, and names for the function, its globals and its
-  fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row.
+  fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row. The comment is **short** (about 4 lines: what it reads,
+  writes and calls, and when it runs; no step-by-step narration; masks as `mask 0x08`; user 2026-10-27, `docs/naming.md`).
 - **Time box:** 45 min plus one permuter run, then FUNCTIONAL or a row in your hard doc. The farm permuter is `tools/permute_farm.py --where nfs`.
   The farm is shared and slow is fine: give it a generous deadline and do other work meanwhile.
 - **Before each commit:** `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`. A function the
