@@ -2,6 +2,8 @@
 #include "nearobj.h"
 #include "psyq/libgte.h"
 #include "ps1ptr.h"
+#include "plwork.h"
+#include "psyq/libc.h"
 
 typedef void ObjFn(u8 *rec);
 
@@ -110,11 +112,38 @@ void func_80047D9C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A724[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047DD8);
+/* Two parallel tables of eight u16 at byte 0x28 of the record: a[] angles, b[] slot numbers. */
+typedef struct {
+    u16 a[8];
+    u16 b[8];
+} SlotPair;
+PS1_LAYOUT(SlotPair, 0x20);
+
+s32 func_800482A8(u8 *rec);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
+
+void func_80047DD8(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SlotPair *sp = (SlotPair *)(rec + 0x28); /* PS1-layout */
+    u8 i; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
+
+    /* NEEDED (u8): the asm masks the call's result with andi 0xFF before the test */
+    if (!(u8)func_800482A8(rec)) {
+        rec[6] |= 0x20; /* PS1-layout */
+        for (i = 0; i < 8; i++) {
+            sp->b[i] = i;
+            if (rec[3] != 0) { /* PS1-layout */
+                sp->a[i] = ((u16)pl->rot.y + 0x80 + (rand() & 0xFF)) & 0xFFF;
+            } else {
+                sp->a[i] = (pl->rot.y + (-0x100 + (rand() & 0xFF))) & 0xFFF; /* NEEDED (& 0xFF): as above */
+            }
+        }
+        func_8001A008(0x8D, 0, 0);
+        rec[8] = 1; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047EC8);
-
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
 void func_80048268(u8 *rec) {
