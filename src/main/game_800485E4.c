@@ -6948,6 +6948,8 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
  * buttons (hBA) decide: 0x4000 stores the byte at +0x71 in the answer field of D_80098A58 (low byte) with bit 30 set, 0x1000 the byte at +0x72 less
  * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. */
 s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
+    u16 buttons;
+
     if (!(slot->flags & 0x1000000)) {
         slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
         slot->cnt = 5;
@@ -6959,10 +6961,11 @@ s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
         D_80098A58 &= 0xFFFDFFFF;
     }
     if (slot->cnt <= 0) {
-        if (slot->hBA & 0x4000) {
+        buttons = slot->hBA;
+        if (buttons & 0x4000) {
             D_80098A58 &= ~0xFF;
             D_80098A58 |= 0x40000000 | (u8)slot->b71;
-        } else if (slot->hBA & 0x1000) {
+        } else if (buttons & 0x1000) {
             D_80098A58 &= ~0xFF;
             D_80098A58 |= 0x20000000 | (((s8)slot->b72 - 1) & 0xFF);
         }
