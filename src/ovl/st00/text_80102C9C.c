@@ -721,7 +721,7 @@ void func_80103B58(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s32 step;
     s32 h;
-    s16 y;
+    s32 y;
     u32 f;
 
     *(s16 *)((u8 *)arg0 + 0x36E) = func_80031198((SVECTOR *)D_800B51C4, (SVECTOR *)&arg0->pos) - *(u16 *)D_800B5206;
@@ -794,7 +794,7 @@ void func_80103DFC(StgRec *arg0) {
     u8 *s = (u8 *)arg0 + 0x328;
     s32 step;
     s32 h;
-    s16 y;
+    s32 y;
 
     switch (arg0->state) {
     case 0:
