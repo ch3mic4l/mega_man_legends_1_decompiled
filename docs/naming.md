@@ -705,6 +705,8 @@ Six functions converted to C by m7-headers7 got their comments and readable loca
 
 `main:Moji_sub_01_frame_anim` (was `func_8005B454`; MATCHING, m7-card-t9zd; 388 B, `game_800485E4.c`) **renamed** with `tools/rename.py` (m7-card-t9zd r2): the draw handler `D_8008AAC0[1]` (0x8008AAC4), the handlers of this table are indexed from 1 by the sub-opcode byte that `Moji_cmd_93_sub` and `Moji_cmd_84_wait_stop` pass (`slot->endIdx`), hence `Moji_sub_NN_what`, NN the sub-opcode in hex; behaviour: the open/close animation of a window frame: phase `b7D` 0 sets the whole-screen frame and flags, phase 1 grows the three bytes at +0xB0 by 8 up to 0x80, phase 2 shrinks them. Parameter `m`.
 
+`main:Moji_sub_00_frame_unfold` and `main:Moji_sub_08_frame_unfold` (were `func_8005A874` and `func_8005B98C`; MATCHING, m7-lane6big16; 772 B each, `game_800485E4.c`) **renamed** with `tools/rename.py` (m7-lane6big16): the draw handlers `D_8008AAC0[0]` (0x8008AAC0) and `D_8008AAC0[8]` (0x8008AAE0) of the same table as `Moji_sub_01_frame_anim`, indexed by the sub-opcode `slot->endIdx`; the two are the same asm, so the same C. Behaviour: the open/close animation of a window frame as a strip: phase `b7D` 0 saves flag 0x08000000 in `saved80`, sets the step `step85` to 8 and the corners `quad[0..7]` to a zero-height strip with a margin read from the third byte of the command (`w6C`); phase 1 unfolds the strip vertically by the step until it reaches the full height, then restores the saved flag and sets the final corners; phase 2 folds it again and clears the visible flags when the edges cross. Parameter `m`, local `margin`. `MojiSlot` fields named in the same pass: `saved80`, `step85`.
+
 `main:func_8005B5D8` (FUNCTIONAL with test, m7-card-t9zd; 644 B, `game_800485E4.c`) keeps its name (**proposed** `Moji_sub_0A_frame_flash`: sub-opcode 10 of the same table, as `Moji_sub_01_frame_anim` is 1; the C keeps `func_` until it matches): the draw handler `D_8008AAC0[10]` (0x8008AAE8), the flash of a window frame: one semi-transparent flat quad from the colour bytes +0xB0..+0xB2 and the corners `quad[0..7]` between two DR_MODEs. Parameter `r`, locals `prim_ptr`, `q`, `p`, `mode`, `db`. The `MojiDB` type is the display buffer's ordering-table window as the message windows use it.
 
 ### Enhance Weapon's price steps and Leave's sub-states 7 and 8 (m7-card-t9ze r1, 2026-10-15)
@@ -1114,7 +1116,12 @@ Five functions of `game_80037534.c` converted by m7-card-t9zr got their comments
 | `main 0x80037C50` | same | func | kept: queues the cell (x and z in tiles, relative to the tile window) of an IDX record on the entry stack `D_8009A378` (count `D_80097D24`) |
 | `main 0x80037818` | same | func | kept: kills an IDX record (clears its count halfword) and starts the debris bursts of `func_80037890`, with the old shift deciding the first burst's size |
 | `main 0x80037CD8` | same | func | kept: one step of the flood fill over the tile window (`func_80037F60` repeatedly dispatches the current top of the entry stack to it; the step itself pops the entry, on its no-hit-points branch only, the other branch leaves the entry while it queues the neighbours and clears the record): a record with hit points spreads to its equal neighbours, an empty one to the neighbours of the same kind that still have hit points |
-| `main 0x80037890` | same (proposed: debris burst) | func | kept: FUNCTIONAL; the two debris bursts of a killed IDX record (pieces from the pool `func_80031618`, types 5 and 1) |
+| `main 0x80037890` | `Stage_idx_debris` (was `func_80037890`) | func | m7-lane6big16 naming pass: MATCHING since m7-lane6big16; the two debris bursts of a killed IDX record (pieces from the pool `func_80031618`, types 5 and 1) |
+| `main 0x800411DC` | `Actor_seek_target` (was `func_800411DC`) | func | m7-lane6big16 naming pass (FUNCTIONAL, test `src/pc/functest/Actor_seek_target.c`); picks the nearest live object of the four actor pools within reach of the record (reach test `func_800414F0`, kept: its distance model was not pinned down) and stores its distance and address (`SeekRec.dist`, `.target`), 1 when one is within 0xD0. Locals `pos`, `no_ang`, `dist`, `obj`, `flags` |
+| `main 0x8001A274` | `Sound_calc_volume` (was `func_8001A274`) | func | m7-lane6big16 naming pass: MATCHING since m7-lane6big16; works out a voice's left and right volumes from a 12-byte source record (`src`: kind 0 pans and attenuates by its two words, kind 1 pans by the cosine of the bearing from the player and fades by `dist` out of 5000), the larger of both in mono, then scales both by the two 7-bit master levels `D_800AD148`/`D_800AD150` (kept: which master each is was not seen). Called by `func_8001A744` before `SpuSetKeyOnWithAttr`. Parameters `src`, `vol`, `left`, `right`, `dist`; locals `ang`, `k` (the bearing masked to 0..0xFFF), `c` (the cosine on 0..0x80) |
+| `main 0x8004FBE8` | same | func | m7-lane6big16 naming pass: MATCHING since m7-lane6big16; kept: the x-axis twin of `func_8004F8BC` (unnamed) in the diagonal-wall step of `func_8004F44C`; pushes the working point `pos` (S+0xC0) out of a wall along x or y and moves `dst` (S+0xC8) alike when no wall is touched; locals `push` (the two pushes), `wall_x`/`wall_y` (the probes `func_80050A24`/`func_80050AFC`), parameter `edge_sel` (S+0xF0 against S+0xF8); the collision block is not understood enough for a function name |
+| `main 0x8004F8BC` | same | func | m7-lane6big16 naming pass: MATCHING since m7-lane6big16; kept: the z-axis twin of `func_8004FBE8` in the diagonal-wall step of `func_8004F44C`; pushes the working point `pos` (S+0xC0) out of a wall along z or y and moves `dst` (S+0xC8) alike when no wall is touched; locals `push` (the two pushes), `wall_z`/`wall_y` (the probes `func_80050A90`/`func_80050AFC`), parameter `edge_sel` (0: the edge S+0xF4, else S+0xFC); a name waits for the wall routines' family (`func_80050A24` .. `func_80050BF4`) |
+| `main 0x80021258` | same | func | m7-lane6big16 naming pass: MATCHING since m7-lane6big16; kept: the map's draw loop for one yaw quadrant (the sibling of `func_80021548`, picked by `func_80020BB4`); parameters `x0`/`x1` (columns), `y0`/`y1` (rows); locals `step_lo`/`step_hi` (the two row steps at scratchpad 0x108/0x10A in the order the yaw picks), `dx` (the view's column distance), `acc_lo`/`acc_hi` (the steps' running products), `lo`/`hi` (the clamped row span), `inwin` (the column lies in the skip window), `cell` (the tile offset, column plus one row width per row) and `row` (the first row's offset), `pos` (the screen position for `Map_cell_cull`); a name waits for the map drawer's family |
 | `main 0x800398F8` | same | func | kept: sets the byte `D_800A395F` (what `func_800398E0` sets from a plain argument) from the distance to the point at scratchpad 0x28; the byte's meaning is not read yet (a shake or rumble strength is the likely guess, not proven) |
 | `D_800A395F` | same | data | kept: written by `func_800398E0` and `func_800398F8`, tested against 0 by st1a `text_8012B97C.c`; its meaning is not read |
 
@@ -1952,6 +1959,67 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | `0x80118708` | `func_80118708` | func | kept (no honest name yet): ray step from the record to func_80049C54 / func_80037BB4 (see the comment). MATCHING. Parameter `rec`, local `hit` |
 
 
+### m7-mainasm2 (2026-10-27)
+`func_8005331C` (second-position sibling of `func_80053158`) became MATCHING (`func_8001AA8C`, the SEQ twin of `func_8001AC58`, went back to asm in r2: no device-free form). Function names kept (the siblings are still `func_`; a pair is renamed together once the family is named). Locals only: `func_8005331C` has `pos` (the copy of the fixed-point position at +0x428), `o_pos`, `o_pivot` (o's vectors at +0x1C and +0x34), `turn_back` (the negated angles at +0x5C) and `turn` (the angles at +0x54).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x8005331C` | same | func | kept (MATCHING): moves the player's second position along with the record `o` (see the comment) |
+| `0x8001AA8C` | same | func | kept (MATCHING): starts a plain SEQ for a sound request; twin of `func_8001AC58` (SEP) |
+| `0x80043F70` | same | func | kept (MATCHING): the init handler of the stage effect dispatcher `func_80043F34` (comment above it); locals, parameter and fields already named by the earlier pass |
+| `0x80065064` | `Save_image_build` | func | kept (MATCHING): packs the save image in `Cd_sector_ring` from Game_work and Player_work (comment above it); PL_WORK gained `f454`/`f474`/`f4F4` for the three copy sources (`f4F4` is the `PlTail` sub-record, 0x100 bytes, whose `words`/`f4FC`..`f4FF` replace the old 8-byte array, so the 256-byte copy reads inside one object; m7-mainmid1-r2); locals `pw`, `gw`, `sv`, `i` already named |
+
+### m7-lane6gap1 (2026-10-27)
+`func_800364B0` and `func_80036D40` became MATCHING once their vectors were declared with their real size (`s32 [3]`). Both got their comments and the
+locals `step`, `dir`, `target`, `delta` (and `state`, the parameter `check_arg` in `func_800364B0`). The two vectors `D_80097D0C` / `D_80097D18` keep `D_`:
+the collision probe `func_80049C54` takes them for its cell list, but what they select is not read.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x800364B0` | same | func | kept: steps a 0x10-byte record that leaves an actor and chases the player (states 0..2, the move probed twice by func_80049C54, func_8005EBD4 on arrival); what the record stands for is not known |
+| `0x80036D40` | same | func | kept: steps a 0x14-byte near-object record that leaves the player and chases the object (states 0..1), setting bit 0 of a stored word on arrival; what the record and the bit stand for are not known |
+`func_800358F0` became MATCHING (the `&&` / `else if` tail, byte masks). Its locals got the names `actor`, `count`, `nearest`, `nearest_d2`, `byte1`
+(the actor's byte +1, which picks the mask and the object bits), `obj_word`, `dist2`, `at`, `here`; the function keeps `func_`: what the near objects
+are in the game and what the mask bytes select is not known.
+`func_80033A28` became MATCHING (the original's unrolled unpack: three passes of nine words, then the 25th vector, then the root's sign
+extension through an `SVECTOR` pointer). Its locals got the names `sets` (the table of frame tables), `frames`, `packed` (the frame copy at
+scratchpad 0x180), `out` (the vectors at scratchpad 0x120), `root`, `pass`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x80033A28` | same | func | kept: unpacks one animation frame (25 vectors of 12-bit fields) to the scratchpad for the actor's skeleton; the record type at its argument is not typed yet, so a subsystem name would guess at its owner |
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x800358F0` | same | func | kept: picks the nearest usable record of the near-object table (D_800A2F48) and hands its id to func_80036294 behind a 0x18-frame countdown; what the objects are is not known |
+`func_8004E304` became MATCHING (the head's four reads through one scratchpad base pointer `sp`, which gives the asm's order). Its parameter
+`arg1` became `type` (the part type the box-test table passes; not read) and the result local `sides`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x8004E304` | same | func | kept: the box test in D_8008AA24's slots 0 and 1 (point in box, then which side of the two interpolated edges); which collision shapes the slots stand for is not attested |
+`func_8003C88C` became MATCHING (the position copies as `SVECTOR` / `VECTOR` struct assignments, the byte pair at +9 tested as one masked word).
+Its locals got the names `result` (the collision result, then func_8004B414's flags), `hurt_state` (the signed byte +0x110), `blink` (the
+countdown +0x111, whose bit 1 toggles the draw flag) and `mode_bits` (bits 6 and 7 of +0x174).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x8003C88C` | same | func | kept: the per-frame step of a player-type record (position save, collision test, hurt blink, the two action-table handlers); which records it runs for besides the player is not known |
+`func_800371A0` became MATCHING (the 0x28-byte record copies through a byte-aligned struct, which gives the asm's run-time alignment test).
+Its parameter `p` became `env` (the 0x28-byte environment record: far colour, fog start, the scratchpad byte); `src` stays.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x800371A0` | same | func | kept: installs a stage's environment record (copies to D_800BC7F8, D_8009A350, D_800C0DC0, far colour, fog start); what the three copies and the 8 blocks at D_800BADB0 serve is not known, so a name would guess |
+
+`func_80040B68` became MATCHING (the 12-byte row struct for D_80089A88 and an s16 request local). Its locals `s4`, `s3` and `s1` became
+`kind_a`, `kind_b` (the first bytes of the rows that +0x170 / +0x171 pick) and `held` (the halfword +0x11C, as in `func_80041044`); the
+parameter `arg1` became `request`.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x80040B68` | same | func | kept: picks one of four func_80040E00 requests (0 / 2 accept and set +0x178, 4 / 6 hand on) from the held bits +0x11C against +0x13A / +0x13C and the state bytes +0x175..+0x177; what the requests do in game is not known, so a name would guess |
+
 ### The farmhits24 conversions (m7-farmhits24 r1, 2026-10-27): names kept
 Six overlay functions became MATCHING and got their comment, role names for locals and parameters, and (for `func_801189B4`) an `s32` return type. All names are kept: the comments say what each function does to its record, but what the records are in the game (effect, event, object kind) was not seen, so a name would claim more than the code shows.
 
@@ -1966,6 +2034,10 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | `st17 0x80100ACC` | same | func | kept: per-frame step of a stage object with a mode handler `D_8011AEE8[f08]` (called with the object and its 0x328 group); copies pos/fix/rot to their second copies, stores a random halfword in f32E, starts the animation (`func_800322A8`) when fAC differs from fAD else steps it (`func_80032488`), queues the collision test (`func_80051B68`, kind 1); the object is unknown. Parameter `obj`, local `grp` (`&f328`, `grp[3]` is f32E). MATCHING (m7-smallasm1) |
 | `st1a 0x8011C790` | same | func | kept: per-frame step of a stage record: pos2 / fix2 refreshed, mode handler `D_80132EF0[f09]`, then the animation request count (f98) in the 0x440 sub-record starts the animation named by f9A / f9B, zero count calls `func_80032488`; the record is unknown. Local `s` -> `sub`; field f9C added to `StgSub440` |
 | `st0e 0x801028BC`, `st09 0x8010B084` | same | func | kept: per-tick update of a record that takes hits (hit word at +0x350 taken off f6E, f09 / state / animation chosen, mode handler, sounds 0x159 / 0x15A); the kind is unknown. Locals `tail`, `flags`, `cnt`, `bytes64` (the typed 3-byte view of +0x64, `StgBytes64`; m7-functd7) |
+| `main 0x8001F3C8` | same | func | kept: second kind of stage main step (see Stage_main_step; no frame counters); sound id queued from the stage table when changed, then the stage step `D_80089790[stage]` and the player flag tidy-up. Locals `stage`, `entry`, `w` (StepWork view of Game_work), `pl`, `snd` |
+| `main 0x80022FD4` | same | func | kept: fills the eleven 0x38-byte records at D_800BBA90 (`TitleRec`) from the halfword tables listed by its argument; a record whose byte at +1 is set also gets its x / y pair copied (`TitleXY`). Parameter `tables`, locals `rec`, `src`. MATCHING (m7-functd7 r2) |
+| `st1a 0x8011925C` | same | func | kept: per-frame handler of a foe-type stage object (state handler `D_80132DA0[f08]`, then the 0x200 flag of the 0x440 sub-record set or cleared by `D_800B521E`). Local `sub` (`StgFoeFlags`: `flags.w` = packed flags halfword +0x440 and random halfword +0x442; mask `0x10200` tests flag `0x200` plus the low bit of the random halfword; +0x18). MATCHING (m7-functd7 r2) |
+
 
 ### m7-farmhits25 (2026-10-27)
 `st0c 0x8010B064` became MATCHING (farm permuter hit: plain `Tri3` locals, `(char)` on the `f24` store; r1fix: the store orders of cases 1 and 2 are now plain groupings that match, no scheduling comment). Its comment already said what it does; the two table copies got role names.
@@ -1974,3 +2046,12 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 |---|---|---|---|
 | `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |
 | `st10 0x8010EB64` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st0c `func_8010B064`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801002D0`, read by `f0C`) and `next_f0C` (`D_801002D4`, read by `f0C`) |
+
+
+### The title backdrop (m7-lane6cut1 r1, 2026-10-27)
+`func_80013FB8` became MATCHING in its own `-G0` file (D1 amendment 2026-10-27, fourteenth). Its comment and locals (`p`, `g`, `db`,
+`bigOt`) came with the cut; the function got a name.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80013FB8` | `Title_draw_backdrop` (was `func_80013FB8`) | func | behaviour: queues the title scene's backdrop (three textured quads, two gradient strips and a draw-mode packet) into the big ordering table and slots 7 / 6 of the display buffer's table, then calls `func_800137D4`; its only callers are title code in `src/main/game.c` (`func_800136B8`, `Title_menu_step`, the Continue object `func_80013CA0` and `func_80013E0C`). MATCHING since m7-lane6cut1 |

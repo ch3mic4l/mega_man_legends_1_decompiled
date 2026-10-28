@@ -40,6 +40,8 @@ extern u8 D_80106864[];
 extern u8 D_80106868[];
 extern u8 D_8010688C[];
 extern u8 D_801068A8[];
+/* Stores the addresses of D_801067A4, D_80106844, D_80106864, D_80106868, D_8010688C and
+ * D_801068A8 in the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 void func_80100048(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801067A4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80106844);
@@ -88,6 +90,7 @@ void Stg_entry_setup(void) {
 void func_8001DA8C(u32 arg0);
 extern u8 D_800989FC;
 
+/* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
 void func_80100204(void) {
     u8 *p;
 
@@ -101,6 +104,9 @@ void func_8001DDE4(s32 arg0);
 void func_80100204(void);
 extern u8 D_80106C28[];
 
+/* When the byte D_800989FC is 0 calls func_80100204(); then walks the 4-byte entries of
+ * D_80106C28 (halfword at +0, byte at +2) until the halfword is 0xFFFF and, at the first one for
+ * which Sce_flag_test(halfword) is nonzero, calls func_8001DDE4(byte at +2) and returns. */
 void func_80100238(void) {
     u8 *p;
     /* u16 kept: widening `v` to u32/s32 gives 3 differing lines (144 -> 140 B) (formlint) */
@@ -152,6 +158,10 @@ typedef struct {
 } StgDB;
 PS1_LAYOUT(StgDB, 0x78);
 extern u32 D_80098934[];
+/* Screen-wide fill: a 0x140 x 0xF0 TILE at (0, 0) with colour (r, g, b), code 0x60 | 2, built at
+ * the primitive pointer in scratchpad 0x70, followed by a DR_MODE (SetDrawMode with (t << 5) |
+ * 0xF); the pointer advances by 0x50; the tile and then the DR_MODE are added to the ordering
+ * table (+0x74) of the buffer D_80098934[0] points at. */
 void func_8010032C(u8 r, u8 g, u8 b, u16 t) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     TILE *tile = PS1_P(TILE, *prim_ptr);
@@ -1094,6 +1104,8 @@ void func_80101B2C(StgHdlRec *arg0) {
     arg0->fA4 = PS1_A(D_8010738C);
 }
 
+/* When f08 is not 0xFF, calls the handler at word 1 of the table whose address is in fA4, with
+ * the record. */
 void func_80101C80(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
@@ -1543,6 +1555,8 @@ extern u32 D_801075F0[];
 extern volatile u32 D_8010A5F8; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A5FC;
 
+/* Sets D_8010A5F8 = D_801075F0[arg1] and D_8010A5FC = 0, then func_8002D320(f88, 0x110010,
+ * func_8002D404(the byte at the address in D_8010A5F8, 0x2A, 0x33, 6)). */
 void func_801029F4(StgRec *arg0, s32 arg1) {
     D_8010A5F8 = D_801075F0[arg1];
     D_8010A5FC = 0;
@@ -1553,6 +1567,8 @@ extern u32 D_80107614[];
 extern volatile u32 D_8010A600; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A604;
 
+/* Sets D_8010A600 = D_80107614[arg1] and D_8010A604 = 0, then func_8002D320(f88, 0x130012,
+ * func_8002D404(the byte at the address in D_8010A600, 0x2A, 0x33, 6)). */
 void func_80102A68(StgRec *arg0, s32 arg1) {
     D_8010A600 = D_80107614[arg1];
     D_8010A604 = 0;
@@ -1570,6 +1586,11 @@ void func_801029F4(StgRec *, s32);
 extern u32 D_8010A60C;
 void func_80102A68(StgRec *arg0, s32 arg1);
 void func_80102ADC(StgRec *);
+/* Two trigger tables of 6-byte entries (halfwords f0, f2, f4) with cursors D_8010A608 and
+ * D_8010A60C: when the entry's first byte is not 0xFF and its f0 equals the halfword at
+ * Scene_work +8 and its f2 equals the word at Scene_work +0x1C, calls func_801029F4(a, f4) for
+ * the first table or func_80102A68(a, f4) for the second and advances that cursor by 6. Always
+ * ends with func_80102ADC(a). */
 void func_80102C44(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_8010A608);
@@ -1650,6 +1671,7 @@ void func_80102F1C(StgRec *obj) {
     PS1_FN(StgFn, D_801076FC[obj->state])(obj);
 }
 
+/* When state is 0: func_800322A8(rec, 0x12, 0) and state += 1. */
 void func_80102F58(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x12, 0);
@@ -1657,6 +1679,7 @@ void func_80102F58(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
 void func_80102FA4(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x13, 0);
@@ -1664,6 +1687,7 @@ void func_80102FA4(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 0x14, 0) and state += 1. */
 void func_80102FF0(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x14, 0);
@@ -1671,6 +1695,7 @@ void func_80102FF0(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 0x15, 0) and state += 1. */
 void func_8010303C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x15, 0);
@@ -1678,6 +1703,7 @@ void func_8010303C(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 0x16, 0) and state += 1. */
 void func_80103088(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x16, 0);
@@ -1685,6 +1711,7 @@ void func_80103088(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 0x17, 0) and state += 1. */
 void func_801030D4(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x17, 0);
@@ -1692,6 +1719,7 @@ void func_801030D4(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 0x18, 0) and state += 1. */
 void func_80103120(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x18, 0);
@@ -1699,6 +1727,7 @@ void func_80103120(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 0x19, 0) and state += 1. */
 void func_8010316C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x19, 0);
@@ -1752,6 +1781,7 @@ void func_801032B8(StgRec *arg0) {
     }
 }
 
+/* Calls func_80102D54(rec) when f08 is 0, otherwise func_801032B8(rec). */
 void func_80103320(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_80102D54((StgRec *)h);
@@ -1776,6 +1806,8 @@ extern u32 D_8010781C[];
 extern volatile u32 D_8010A610; /* a stored address (u32 slot); matching: volatile keeps the original reload and scheduling (without it three functions change 12-13 lines each and shrink from 116 to 108 bytes) */
 extern u16 D_8010A614;
 
+/* Sets D_8010A610 = D_8010781C[arg1] and D_8010A614 = 0, then func_8002D320(f88, 0x110010,
+ * func_8002D404(the byte at the address in D_8010A610, 0x33, 0x37, 5)). */
 void func_801033A4(StgRec *arg0, s32 arg1) {
     D_8010A610 = D_8010781C[arg1];
     D_8010A614 = 0;
@@ -1786,6 +1818,8 @@ extern u32 D_80107844[];
 extern volatile u32 D_8010A618; /* a stored address (u32 slot); matching: volatile keeps the original reload, as for D_8010A610 above */
 extern u16 D_8010A61C;
 
+/* Sets D_8010A618 = D_80107844[arg1] and D_8010A61C = 0, then func_8002D320(f88, 0x130012,
+ * func_8002D404(the byte at the address in D_8010A618, 0x33, 0x37, 5)). */
 void func_80103418(StgRec *arg0, s32 arg1) {
     D_8010A618 = D_80107844[arg1];
     D_8010A61C = 0;
@@ -1799,6 +1833,10 @@ void func_801033A4(StgRec *, s32);
 extern u32 D_8010A624;
 void func_80103418(StgRec *arg0, s32 arg1);
 void func_8010348C(StgRec *);
+/* Same two-table trigger as func_80102C44 with cursors D_8010A620 (calls func_801033A4(a, f4))
+ * and D_8010A624 (calls func_80103418(a, f4)); each advances by 6 when its entry matches (first
+ * byte not 0xFF, f0 equals the halfword at Scene_work +8, f2 equals the word at Scene_work
+ * +0x1C). Always ends with func_8010348C(a). */
 void func_801035F4(StgRec *a) {
     u8 *w = D_800C4C48;
     StgTrig *t = PS1_P(StgTrig, D_8010A620);
@@ -1837,6 +1875,7 @@ void func_80103704(StgRec *h) {
     h->f08 += 1;
 }
 
+/* When state is 0: func_800322A8(rec, 1, 0) and state += 1. */
 void func_80103788(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 1, 0);
@@ -1875,6 +1914,7 @@ void func_80103850(StgRec *arg0) {
 /* Empty: the body does nothing. */
 void func_8010388C(StgRec *arg0) {}
 
+/* When state is 0: func_800322A8(rec, 7, 0) and state += 1. */
 void func_80103894(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 7, 0);
@@ -1932,6 +1972,7 @@ void func_80103A7C(StgRec *obj) {
     PS1_FN(StgFn, D_801079A0[obj->state])(obj);
 }
 
+/* When state is 0: func_800322A8(rec, 5, 0) and state += 1. */
 void func_80103AB8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 5, 0);
@@ -1939,6 +1980,7 @@ void func_80103AB8(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 6, 0) and state += 1. */
 void func_80103B04(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 6, 0);
@@ -1946,6 +1988,7 @@ void func_80103B04(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 7, 0) and state += 1. */
 void func_80103B50(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 7, 0);
@@ -1953,6 +1996,7 @@ void func_80103B50(StgRec *arg0) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 8, 0) and state += 1. */
 void func_80103B9C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 8, 0);

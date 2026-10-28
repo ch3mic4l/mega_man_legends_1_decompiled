@@ -115,7 +115,7 @@ queued and not run.
 ### Not tried
 
 - `func_800133D8`: its stores need non-$gp addressing, which waits for D1's file-boundary decision (its comment).
-- `Moji_draw_E5_short_list_text_request`, `func_800411DC`, `func_80046A0C`: register-allocation gaps that earlier tasks have already worked through with the permuter
+- `Moji_draw_E5_short_list_text_request`, `Actor_seek_target`, `func_80046A0C`: register-allocation gaps that earlier tasks have already worked through with the permuter
   (their comments); nothing new to try.
 - `func_8005382C`: its 11-line form needs `D_80098824` declared `[]`, which lane 4 is doing (m7-lane4f).
 - The `game_80031618.c` functions: the file's `-G0` question is not settled.

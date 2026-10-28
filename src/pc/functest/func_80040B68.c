@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80040B68` (src/main/game_8003BE40.c): the attack/action request of an actor record. The asm is read from func_80040B68.s of the
+/* Equivalence test of `func_80040B68` (MATCHING since m7-lane6gap1) (src/main/game_8003BE40.c): the attack/action request of an actor record. The asm is read from func_80040B68.s of the
  * matching build's split (664 bytes). With s4 = the first byte of the 12-byte row D_80089A88[(s8)rec[0x170]], s3 = the same for rec[0x171], s1 = the halfword +0x11C:
  *   while (s8)rec[0x174] & 0xC0 is 0:
  *    (a) (s8)rec[0x177] == 1, (the halfword +0x13A & s1 or (rec[0x176] & 3) == 2), (rec[0x175] & 5) == 5 and func_80040E00(rec, 0, (s16)arg1, s3) != 0: accept;

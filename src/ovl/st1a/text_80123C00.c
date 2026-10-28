@@ -19,6 +19,19 @@
 #include "stgqueue.h"
 #include "ovl/st1a_decls.h"
 
+/* State machine on state; s1 is the sub-record at +0xBC and its f34 is the parent record's
+ * address. State 0 sets fB4 = 0x808080 and f4C = 0x60, advances state, sets s1->f4 =
+ * func_80030374(parent pos, player pos) / (f4C + 0x10), calls func_8001A050(0x1DA, &pos) and falls
+ * into state 1. State 1 calls func_8002FFC4 with the position, the fixed-point words, the parent's
+ * f56 and f4C * 0x10, then decrements s1->f4; when (s16)s1->f4 < 0 it advances state, sets s1->f4
+ * = 4 and fB4 = 0x2E505050. State 2 does the same func_8002FFC4 call, adds 0xFFEFEFF0 to fB4 and
+ * decrements s1->f4; when negative it advances state, clears mask 0x02 of f00, increments the
+ * parent's f0C and calls func_8001A050(0x1DB, &pos). State 3 waits for mask 0x04 of the parent's
+ * f0E, then sets mask 0x02 of f00, advances state, copies an 8-byte position from the parent at
+ * +0x180 + f0D * 8, shifts f1C / f20 / f24 left by 16, sets s1->f4 = 4 and sets mask 0x40 in
+ * s1->f0. State 4 adds 0x101010 to fB4, repeats the position copy and shifts, decrements s1->f4
+ * and when negative resets fB4 to 0x808080, sets mask 0x10 in the parent's f0F and mask 0x11 in
+ * s1->f0. */
 void func_80123C00(StgRec *arg0) {
     StgSubBC *s1 = (StgSubBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
     StgRec *par;

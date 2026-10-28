@@ -324,6 +324,7 @@ void func_801040D8(StgRec *obj) {
 }
 
 void func_80103F08(StgRec *arg0);
+/* When f08 is 0 calls func_80103F08(h), otherwise func_801040D8(h). */
 void func_80104114(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         func_80103F08((StgRec *)h);
@@ -360,6 +361,7 @@ void func_80104184(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
 }
 
+/* Sets mask 0x02 in f00, f08 += 1, then calls func_80104184(arg0). */
 void func_80104210(StgRec *arg0) {
     arg0->f00 |= 2;
     arg0->f08++;
@@ -430,6 +432,10 @@ void func_801043E8(ObjHdr *h) {
 }
 
 u8 *func_80031618(void);
+/* Allocates a record p with func_80031618(); when it is non-NULL: bytes p[0] = 1, p[2] = 0, p[3] =
+ * 0, p[0xC] = 0, p[0xE] = a, p[0xF] = b; halfwords at +0x1C, +0x1E, +0x20 = pos[0], pos[1],
+ * pos[2]; halfword at +0x26 = n; mask 0x20 of byte p[6] is set when flag != 0, else cleared; word
+ * at +0x28 = w; then calls func_801042A0(p) n times. Returns p (NULL when the allocation failed). */
 u8 *func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
@@ -535,6 +541,11 @@ void func_80104870(ObjHdr *h) {
     }
 }
 
+/* Per frame: f34 += 0x8000; fix2.y -= 0x147A; pos2.y += fix2.y >> 16; pos2.x = (pos2.x + (fix2.x
+ * >> 16)) & 0xFFF. When pos2.y < 0 calls func_80031988(arg0) and returns. Otherwise builds in =
+ * (rcos(pos2.x) * pos2.y >> 12, rsin(pos2.x) * pos2.y >> 12, 0), rotates it by RotMatrixY(pos2.z)
+ * / ApplyMatrixSV, and sets the halfwords f1C, f1E, f20 to the same fields of the record whose
+ * address is in f28 plus the rotated x, y, z. */
 void func_801048C0(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     StgFx *fx = (StgFx *)arg0;
@@ -577,6 +588,7 @@ void func_801048C0(StgRec *arg0) {
     fx->f20 = PS1_P(StgFx, arg0->f28)->f20 + out.vz;
 }
 
+/* When f08 is 0: sets mask 0x02 in f00 and f08 += 1. Then always calls func_801048C0(arg0). */
 void func_80104A04(StgRec *arg0) {
     if (arg0->f08 == 0) {
         arg0->f00 |= 2;
@@ -587,6 +599,9 @@ void func_80104A04(StgRec *arg0) {
 
 extern s8 Game_stage;
 
+/* Initialises f0E = 0; kind |= 2; f14 = 0x3CC80027 when Game_stage is 0x16, else 0x3C880026; f18 =
+ * 0x2E808080; the word at +0x38 = 0xA0000; f26 = 0; f34 = 0; the word at +0x3C = 0xFFFF0000; f08
+ * += 1. */
 void func_80104A4C(StgFx *arg0) {
     arg0->f0E = 0;
     arg0->kind |= 2;
@@ -607,6 +622,8 @@ INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104AB8);
 
 void func_80104AB8(StgFx *);
 
+/* When f0D is 0: calls func_80104A4C(arg0) first if f08 is 0, then func_80104AB8(arg0) and
+ * returns. Otherwise calls func_80104A04(arg0). */
 void func_80104CCC(StgRec *arg0) {
     if (arg0->f0D == 0) {
         if (arg0->f08 == 0) {
@@ -618,6 +635,8 @@ void func_80104CCC(StgRec *arg0) {
     func_80104A04(arg0);
 }
 
+/* Initialises kind |= 2; f14 = 0x3CC80027 when Game_stage is 0x16, else 0x3C880026; f18 = 0x2E808080;
+ * f26 = 0; f08 += 1. */
 void func_80104D30(StgFx *arg0) {
     arg0->kind |= 2;
     if (Game_stage == 0x16) {
@@ -675,6 +694,8 @@ void func_80104D88(StgRec *arg0) {
 }
 
 
+/* Only when f0D is 0: calls func_80104D30(arg0) first if f08 is 0, then func_80104D88(arg0). Does
+ * nothing when f0D is nonzero. */
 void func_80104EC8(StgRec *arg0) {
     if (arg0->f0D == 0) {
         if (arg0->f08 == 0) {
@@ -703,6 +724,7 @@ void func_80104F1C(StgRec *arg0) {
     }
 }
 
+/* When f08 is 0: sets mask 0x02 in f00 and f08 += 1. Then always calls func_80104F1C(arg0). */
 void func_80104F9C(StgRec *arg0) {
     if (arg0->f08 == 0) {
         arg0->f00 |= 2;
@@ -711,11 +733,18 @@ void func_80104F9C(StgRec *arg0) {
     func_80104F1C(arg0);
 }
 
+/* Increments the byte at +8. */
 void func_80104FE4(u8 *arg0) {
     /* PS1-layout: byte counter at +8 of an unidentified record */
     arg0[8]++;
 }
 
+/* Takes in = pos2 (x, y, z) of this record, rotates it with RotMatrixY(halfword at rot.y of the
+ * record whose address is in f28) and ApplyMatrixSV. Then allocates two nodes with
+ * func_80031618(); each, when non-NULL, gets kind = 1, f2 = 6, f3 = 2, f0C = 6, f0D = 1, f0F = 0,
+ * f14 = 0x3CC80027 (Game_stage 0x16) or 0x3C880026, f22 = 0xA0, f23 = 0x20, f18 = 0x2E808080, and
+ * f1C, f1E, f20 = the rotated x, y, z plus the upper halves of that record's fix.x, fix.y, fix.z.
+ * The first node has f0E = 0 and f24 = 0x90, the second f0E = 1 and f24 = 0x24. */
 void func_80104FF8(StgRec *arg0) {
     s32 mtx[8]; /* the MATRIX, built by word stores: matching (a typed MATRIX with equivalent component stores changes 16 listing lines and grows the function by 20 bytes) */
     SVECTOR in;
@@ -785,6 +814,8 @@ void func_80104FF8(StgRec *arg0) {
     }
 }
 
+/* When f0D is 0: calls func_80104FE4(arg0) first if f08 is 0, then func_80104FF8(arg0) and
+ * returns. Otherwise calls func_80104F9C(arg0). */
 void func_801051EC(StgRec *arg0) {
     if (arg0->f0D == 0) {
         if (arg0->f08 == 0) {
@@ -798,6 +829,7 @@ void func_801051EC(StgRec *arg0) {
 
 void func_80105250(StgRec *arg0) {}
 
+/* When f0D is 0 calls func_80105250(arg0), otherwise func_80104F9C(arg0). */
 void func_80105258(StgRec *arg0) {
     if (arg0->f0D == 0) {
         func_80105250(arg0);
@@ -817,6 +849,9 @@ void func_80105298(ObjHdr *h) {
     PS1_FN(StgFn, D_80107B04[((StgRec *)h)->f03])((StgRec *)h);
 }
 
+/* Allocates a node with func_80031618(); when non-NULL: kind = 1, f2 = 6, f3 = arg4, f0D = 0, f28
+ * = arg0, the halfwords at +0x2C, +0x2E, +0x30 = arg1, arg2, arg3, and returns it. Returns NULL
+ * when the allocation failed. */
 StgFx *func_801052F4(s32 arg0, s16 arg1, s16 arg2, s16 arg3, u8 arg4) {
     StgFx *fx;
 
@@ -956,6 +991,7 @@ void func_80105618(StgFx *arg0) {
 
 extern u32 D_80107B44[];
 
+/* Calls D_80107B44[f3](h), a function-pointer table indexed by f3. */
 void func_801056E8(ObjHdr *h) {
     StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_80107B44[arg0->f3])(arg0);
@@ -1188,6 +1224,9 @@ extern u8 D_800AD168[]; /* main's image-word table */
 s32 func_80106054(StgAnim *a);
 void func_800319F4(u8 *);
 
+/* entry = D_80107D0C[script_id]; script = entry; entry_ticks = the dur of the command at entry;
+ * ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 for the command at script. When
+ * func_80106054(h) is nonzero calls func_800319F4(h). Then always f08 = 1. */
 void Stg_anim_start(StgRec *h) {
     StgAnimCmd *c;
 
@@ -1204,6 +1243,8 @@ void Stg_anim_start(StgRec *h) {
 }
 
 void func_80105E60(StgRec *);
+/* f0D += 1; when f0C < (s8)f0D, calls func_800319F4(arg0) if func_80106054(arg0) is nonzero. Then
+ * always calls func_80105E60(arg0). */
 void func_80105DF8(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -1251,6 +1292,11 @@ void func_80105E60(StgRec *arg0) {
     }
 }
 
+/* Animation step. prev_image = cur_image; reads the signed ctl byte of the command at entry. When
+ * ctl is negative: for -1, returns -1 if entry_ticks == ticks_shown (otherwise falls through to
+ * reload the same entry); for any other negative value entry = script + (ctl & 0x7F) * 4. When ctl
+ * is not negative entry += 4. Then entry_ticks = dur of the (new) entry, ticks_shown = 0,
+ * cur_image = D_800AD168 + (lo + (hi << 8)) * 2, and returns 0. */
 s32 func_80106054(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
@@ -1277,6 +1323,10 @@ s32 func_80106054(StgAnim *a) {
 
 extern u32 D_80107E24[];
 
+/* base = 5 when Game_stage is not 2, else 0. For i = 0..4: allocates a node with func_800316BC();
+ * when non-NULL: f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1, f1C =
+ * func_8003AC24(D_80107E24[i + base]), and when mask 0x20 of arg0's f06 is set the node's f06 gets
+ * mask 0x20 too. After the loop calls func_800319F4(arg0). */
 void func_80106108(StgRec *arg0) {
     StgFxNode *fx;
     s32 i;
@@ -1307,6 +1357,9 @@ s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
+/* func_8002DC84(sp18, f1C, 0, 4); func_8002DD1C(sp10, sp18[2], 0); f0C += 1; t = (f0C & 0x18) * 8;
+ * the bytes sp10[0], [2], [4], [6] = t + 6, t + 1, t + 0x3D, t + 0x3F; then func_8002DE04(the
+ * address sp18[2], 0, sp10). */
 void func_80106200(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
@@ -1328,6 +1381,10 @@ void func_80106200(StgRec *arg0) {
 extern u8 D_80107E4C[];
 extern u8 D_80107E4D[];
 
+/* func_8002DC84(sp18, f1C, 0, 4); func_8002DD1C(sp10, sp18[2], 0); f0C += 1; when (s8)f0C equals
+ * D_80107E4D[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on reaching 0xE. t = D_80107E4C[f0D *
+ * 2] * 0x30; the bytes sp10[0], [2], [4], [6] = t + 1, t + 0x2E, t + 1, t + 0x2E; then
+ * func_8002DE04(the address sp18[2], 0, sp10). */
 void func_8010628C(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
@@ -1355,6 +1412,10 @@ void func_8010628C(StgRec *arg0) {
 
 extern u8 D_80107E69[];
 
+/* func_8002DC84(sp18, f1C, 0, 5); func_8002DD1C(sp10, sp18[2], 0); f0C += 1; when (s8)f0C equals
+ * D_80107E69[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on reaching 5. t = D_80107E4C[f0D *
+ * 2] * 0x30; the bytes sp10[0], [2], [4], [6] = t + 0x2E, t + 0x2E, t + 1, t + 1; then
+ * func_8002DE04(the address sp18[2], 0, sp10). */
 void func_8010636C(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
@@ -1413,6 +1474,11 @@ void func_8010644C(StgRec *arg0) {
 extern u8 D_80107E88[];
 extern u8 D_80107E89[];
 
+/* f0C += 1; when (s8)f0C equals D_80107E89[f0D * 2]: f0D += 1, f0C = 0, and f0D wraps to 0 on
+ * reaching 0xC. With k = D_80107E88[f0D * 2]: s0 = (k % 6) * 0x28, s1 = (k / 6) * 0x28.
+ * func_8002DC84(sp10, f1C, 0, 7); then for slot 0 and slot 1 in turn: func_8002DD1C(sp20, sp10[2],
+ * slot), sets the eight bytes of sp20 from s0 (even bytes) and s1 (odd bytes) plus constants, and
+ * calls func_8002DE04(the address sp10[2], slot, sp20). */
 void func_8010652C(StgRec *arg0) {
     s32 sp10[4];
     u8 sp20[8];
@@ -1459,6 +1525,8 @@ void func_801066DC(void) {}
 void func_80106108(StgRec *arg0);
 extern u32 D_80107EA0[];
 
+/* When the signed byte at +0xF is 0 calls func_80106108(h); otherwise calls D_80107EA0[f03](h), a
+ * function-pointer table indexed by f03. */
 void func_801066E4(ObjHdr *h) {
     if (*(s8 *)((u8 *)(StgRec *)h + 0xF) == 0) {
         func_80106108((StgRec *)h);

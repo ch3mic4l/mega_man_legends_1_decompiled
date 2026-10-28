@@ -257,6 +257,9 @@ void func_80031AA4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031AA4);
 #endif
 
+/* Limited turn toward a bearing: d = (func_80031198(a, b) - base) & 0xFFF, step starts as
+ * (s16)lim. When d < 0x800 and d < 2 * (s16)lim step = d; when d >= 0x800 and 0x1000 - d < 2 *
+ * step, step = 0x1000 - d. Returns step when d < 0x801, else (s16)-step. */
 s32 func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     s16 step = lim;
     u32 d = (func_80031198(a, b) - base) & 0xFFF;

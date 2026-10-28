@@ -753,6 +753,8 @@ void func_8010B064(StgRec *rec) {
     }
 }
 
+/* Decrements the byte f0B; at 0 calls func_80031988(rec) and returns; otherwise adds 0xFFDFDFE0
+ * to the word at +0x18 and 8 to the halfword at +0x24. */
 void func_8010B2F4(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {

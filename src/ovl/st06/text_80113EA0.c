@@ -14,6 +14,15 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
+/* Switch on f09. 0: when D_80098A72 == 0: func_80053A08(0, 0x12), f09++, func_8001A008(0x16F,
+ * 0, 0). 1: when D_80098A58 mask 0x08000000 is clear: f44 = 0x200, f0C = -0x60, f09++. 2:
+ * f0C--; when f0C == 0: func_8001F158(), f0C = 3, f44 = 0, f09++; then, whether or not that
+ * fired, when fA6 != 0: func_8001A050(0x112, &pos) and, when (rand() & 3) == 0,
+ * func_8001A050(0x171, &pos); falls through to 3. 3: when D_800C4C51 == 2: func_80053A08(0,
+ * 0x14), pos = (0x1EA, -1, -0x1371), f44 = 0x140, f0C = -0x22, f56 = 0, f1C/f20/f24 = pos
+ * x/y/z << 16, f09++. 4: f0C--; when f0C == 0: f08 = 2, f09 = 0; then when fA6 != 0:
+ * func_8001A008(0x112, 0, 0) and, when (rand() & 3) == 0, func_8001A008(0x171, 0, 0). After
+ * the switch, always func_8002FEA4(arg0, f44, 0, 0). */
 void func_80113EA0(StgRec *arg0) {
     switch (arg0->f09) {
     case 0:

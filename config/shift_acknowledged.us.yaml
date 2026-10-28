@@ -28,7 +28,8 @@ units:
     asm/us/main/psyq_crt0.s.o: {jump.text: 1}
     asm/us/main/psyq_text.s.o: {abs-sym.bss: 366, abs-sym.data: 122}
     src/main/actor_anim.c.o: {abs-sym.bss: 14}
-    src/main/game.c.o: {abs-sym.bss: 96, abs-sym.data: 4}
+    src/main/game.c.o: {abs-sym.bss: 92, abs-sym.data: 4}
+    src/main/game_80014394.c.o: {abs-sym.bss: 4}
     src/main/game_80014AC0.c.o: {abs-sym.bss: 4}
     src/main/game_800155A4.c.o: {abs-sym.bss: 50, lui.bss: 2}
     src/main/game_80017618.c.o: {abs-sym.bss: 382, abs-sym.data: 12, abs-sym.sdata: 4, lui.bss: 4}

@@ -12,6 +12,10 @@
 #include "gte.h"
 #include "ovl/st1d_decls.h"
 
+/* State machine on the byte f09 (f08 = 1 ends it). State 0: if Sce_flag_test(0x64) is 0, f09 = 1; else if Sce_flag_test(D_801155A0[D_800C1B61[0]])
+ * is 0, f09 = 3; else f08 = 1. State 1: when D_800B51C8[0] < D_80115598[D_800C1B61[0]]: func_80053A08(4, 1), func_8001DA8C(0x64), f09 += 1.
+ * State 2: f09 += 1 once mask 0x800000 of D_80098A58 is clear. State 3: f09 += 1 once the flag D_801155A0[D_800C1B61[0]] is set.
+ * State 4: when mask 0x800000 of D_80098A58 is clear: func_80053A08(4, 3), f09 += 1. State 5: f08 = 1 once that mask is clear. */
 void func_80112BB0(StgFx *h) {
     switch (((StgRec *)h)->f09) {
     case 0:
