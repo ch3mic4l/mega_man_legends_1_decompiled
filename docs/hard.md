@@ -246,6 +246,11 @@ differing lines, 96 bytes against 88), so a single group of eight is not what cc
 local temporaries with indexed loads and stores gave 28 differing lines (116 bytes). The permuter was not run on this
 function (it would repeat the `func_800176A4` search). Keep as `INCLUDE_ASM`.
 
+m7-mainsecond3 (2026-10-28), no match: indexed `s[0..7]` loads and stores in a do-while, `s++` / `d++` steps, a 32-byte struct copy,
+a `while` loop and the placement of `blocks--` at the top or the bottom: best 22 differing lines, 96 against 88 bytes (the struct copy);
+the others 25 to 37. In every form cc1 strength-reduces the eight words into pointer copies (a second base `+0x1C` in `t2` / `t3`),
+which the original does not have. Stays FUNCTIONAL.
+
 ### func_8001B89C (`src/main/game_80017618.c`, 0x2B0 bytes)
 
 FUNCTIONAL since m7-cdseek-r1 (`NON_MATCHING` C: a `switch` on `Cd_state` with the fall-through 0..3 kept; the match state below stands).
