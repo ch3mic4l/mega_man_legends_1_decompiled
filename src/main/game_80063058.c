@@ -22,9 +22,7 @@
 #include "cornerrec.h"
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL (the original was built with -G0: its scalar externs are $gp-relative at the main unit's -G32): the four cursor-menu steps of the debug menu,
- * equiv: src/pc/functest/Dbg_menu_step.c */
+/* The cursor-menu steps of the debug menu; built at -G0 like the original (scalar externs get their own lui, not $gp). */
 extern u32 D_8008DCD4[][4]; /* extent: two rows; flags of row i at [i][0] (bit 0x40000: selected); [] keeps lui addressing */
 extern u8 D_8008DCD8[][16]; /* extent: two rows; format string of row i; [i][0] is the cursor mark */
 extern s8 D_800987D4;
@@ -93,6 +91,8 @@ s32 func_80063058(DbgMenuRec *rec) {
         return 0;
     }
 }
+#ifdef NON_MATCHING
+/* FUNCTIONAL (4 lines off at -G0, see docs/hard-m7-statefam1.md): equiv: src/pc/functest/Dbg_menu_step.c */
 extern u32 D_8008DCF4[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DCF8[][16]; /* extent: two rows, as D_8008DCD8 */
 extern s8 D_800B531A;
@@ -159,7 +159,9 @@ s32 func_80063334(DbgMenuRec *rec) {
         return 0;
     }
 }
-
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80063058", func_80063334);
+#endif
 
 extern u32 D_8008DD14[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
@@ -292,9 +294,3 @@ s32 func_800638D8(DbgMenuRec *rec) {
         return 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063058", func_80063058);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063058", func_80063334);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063058", func_80063604);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063058", func_800638D8);
-#endif
