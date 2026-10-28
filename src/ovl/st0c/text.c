@@ -1415,6 +1415,7 @@ void func_80102CB8(ObjHdr *hdr) {
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
+    u8 kind;
 
     actor->f00 |= 2;
     if (actor->f03 != 0) {
@@ -1422,13 +1423,14 @@ void Stg_near_actor_init(StgRec *actor) {
     } else {
         func_8002F9C4((u8 *)actor, 0);
     }
-    if (actor->f02 == 0x26) {
+    kind = actor->f02;
+    if (kind == 0x26) {
         actor->f158 = 0x1D701D7;
         size_b = 0x1D7;
-    } else if (actor->f02 == 0x24 || actor->f02 == 0x30 || actor->f02 == 0x42 || actor->f02 == 0x53 || actor->f02 == 0x5C || actor->f02 == 0x44) {
+    } else if (kind == 0x24 || kind == 0x30 || kind == 0x42 || kind == 0x53 || kind == 0x5C || kind == 0x44) {
         actor->f158 = 0x21A021A;
         size_b = 0x21A;
-    } else if (actor->f02 == 0x5E) {
+    } else if (kind == 0x5E) {
         actor->f158 = 0x20001C0;
         size_b = 0x180;
     } else {
@@ -2195,7 +2197,7 @@ void func_80104668(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!((u8)obj->f0D & 0x40)) {
-        obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             obj->fAC = func_801054E0(obj->f02);
             sub->cnt++;
@@ -2321,7 +2323,7 @@ void func_80104A50(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (!((u8)obj->f0D & 0x40)) {
-        obj->f56 = (obj->f56 + (s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
+        obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, sub->f6)) & 0xFFF;
         if (D_80098A58 & 0x200000) {
             obj->fAC = func_801054E0(obj->f02);
             sub->cnt++;
