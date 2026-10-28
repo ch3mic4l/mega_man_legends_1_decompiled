@@ -79,6 +79,7 @@ void func_800640F0(EffectRec *rec) {
         prim[2] = ent->pos;
         prim[3] = ent->tex;
         prim[4] = ent->size;
+        /* NEEDED: the asm reads the halfword (lh) and shifts; without (s16) 9 lines differ, caching it in a local 32 */
         mode = (s16)ent->modehw >> 8;
         switch (mode) {
         case 1:
@@ -88,6 +89,7 @@ void func_800640F0(EffectRec *rec) {
             if (((D_800C1B1C[0] / 15) % 60) & 1) goto skip;
             break;
         case 3: {
+            /* NEEDED: (s16) is the asm's lh; without it 1 line differs */
             s32 g = (s16)D_800B5260[0];
 
             if (g > 0x50) {
