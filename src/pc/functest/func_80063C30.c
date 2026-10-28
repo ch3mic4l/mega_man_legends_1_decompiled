@@ -112,10 +112,10 @@ static void model(Img *im, Log *lg) {
     u32 a, b;
 
     lg->n = 0;
-    if ((s8)s1[0] == 0) {
+    if ((s8)s1[0] == 0) { /* PS1-layout */
         return;
     }
-    a0 = (s8)s1[2];
+    a0 = (s8)s1[2]; /* PS1-layout */
     v1 = a0;
     if (a0 == 1) {
         goto L_p1;
@@ -136,42 +136,42 @@ static void model(Img *im, Log *lg) {
     return;
 
 L_p0:
-    a = s1[4];
-    b = s1[5];
-    s0[9] = 0x10;
-    s0[0xA] = 0;
-    memset(s0 + 0x184, 0, 4);
-    s0[0x44D] = 0;
-    s1[2] = (u8)v1;
+    a = s1[4]; /* PS1-layout */
+    b = s1[5]; /* PS1-layout */
+    s0[9] = 0x10; /* PS1-layout */
+    s0[0xA] = 0; /* PS1-layout */
+    memset(s0 + 0x184, 0, 4); /* PS1-layout */
+    s0[0x44D] = 0; /* PS1-layout */
+    s1[2] = (u8)v1; /* PS1-layout */
     mcall(lg, C_53A08, flaw == F_WRONG_ARG ? b : a, flaw == F_WRONG_ARG ? a : b);
-    if ((s1[1] & 0x10) != 0 || flaw == F_F449_ALWAYS) {
-        s0[0x449] = 1;
+    if ((s1[1] & 0x10) != 0 || flaw == F_F449_ALWAYS) { /* PS1-layout */
+        s0[0x449] = 1; /* PS1-layout */
     }
     return;
 
 L_p2:
-    a = s1[4];
-    b = s1[5];
+    a = s1[4]; /* PS1-layout */
+    b = s1[5]; /* PS1-layout */
     v0 = v1 + 1;
-    memset(s0 + 0x184, 0, 4);
-    s0[0x44D] = 0;
-    s1[2] = (u8)v0;
+    memset(s0 + 0x184, 0, 4); /* PS1-layout */
+    s0[0x44D] = 0; /* PS1-layout */
+    s1[2] = (u8)v0; /* PS1-layout */
     mcall(lg, C_53A08, a, b);
     return;
 
 L_p1:
 L_p3:
-    v0 = s1[1] & 1;
+    v0 = s1[1] & 1; /* PS1-layout */
     if (v0 != 0) {
-        v0 = s0[0] & 0xFD;
+        v0 = s0[0] & 0xFD; /* PS1-layout */
     } else {
-        v0 = s0[0] | 2;
+        v0 = s0[0] | 2; /* PS1-layout */
     }
-    s0[0] = (u8)v0;
-    v0 = s0[9];
+    s0[0] = (u8)v0; /* PS1-layout */
+    v0 = s0[9]; /* PS1-layout */
     v0 = (u32)(v0 - 0xB) < 2;
     if (flaw == F_STOP_B_ONLY) {
-        v0 = s0[9] == 0xB;
+        v0 = s0[9] == 0xB; /* PS1-layout */
     }
     if (v0 != 0) {
         mcall(lg, C_53A30, 0, 0);
@@ -179,7 +179,7 @@ L_p3:
     {
         u32 w, t;
 
-        v0 = s1[4];
+        v0 = s1[4]; /* PS1-layout */
         w = im->mask;
         t = im->tbl[v0];
         if ((w & t) != 0 && flaw != F_NOHOLD) {
@@ -187,24 +187,24 @@ L_p3:
         }
     }
     if (a0 == 3 && flaw != F_P3_AS_P1) {
-        v0 = s0[0];
+        v0 = s0[0]; /* PS1-layout */
         if (flaw != F_ACTIVE_KEPT) {
-            s1[0] = 0;
+            s1[0] = 0; /* PS1-layout */
         }
-        s0[0] = (u8)(v0 | 2);
+        s0[0] = (u8)(v0 | 2); /* PS1-layout */
         return;
     }
-    if ((s1[1] & 4) == 0) {
-        s0[0] = (u8)(s0[0] | 2);
+    if ((s1[1] & 4) == 0) { /* PS1-layout */
+        s0[0] = (u8)(s0[0] | 2); /* PS1-layout */
     }
-    if ((s1[1] & 8) == 0 && (s0[9] == 0x10 || flaw == F_NO_F09_CHECK)) {
-        s0[0xA] = (u8)(s0[0xA] + 1);
+    if ((s1[1] & 8) == 0 && (s0[9] == 0x10 || flaw == F_NO_F09_CHECK)) { /* PS1-layout */
+        s0[0xA] = (u8)(s0[0xA] + 1); /* PS1-layout */
     }
-    if ((s1[1] & 0x10) != 0) {
-        s0[0x449] = 0;
+    if ((s1[1] & 0x10) != 0) { /* PS1-layout */
+        s0[0x449] = 0; /* PS1-layout */
     }
     if (flaw != F_ACTIVE_KEPT) {
-        s1[0] = 0;
+        s1[0] = 0; /* PS1-layout */
     }
 }
 
