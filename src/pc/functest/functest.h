@@ -313,7 +313,6 @@ void functest_Island_map_step(void);
 void functest_Dbg_menu_step(void);
 void functest_func_80062880(void);
 void functest_func_80060618(void);
-void functest_func_80023728(void);
 void functest_func_8005C2B8(void);
 
 #endif

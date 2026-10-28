@@ -739,7 +739,7 @@ MATRIX *__wrap_RotMatrixY(s32 r, MATRIX *m) {
 /* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
 FTG_V(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
 
-/* func_80023728's model block (src/pc/functest/func_80023728.c): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
+/* func_80023728's model block (func_80023728 is MATCHING; its own test is dropped): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
 
 /* func_80062028 (the number drawer, a FUNCTEST_DOUBLES entry: C in the same unit as func_80061E0C) as that test replaces it (src/pc/functest/func_80061E0C.c); a NULL hook calls the production function */
