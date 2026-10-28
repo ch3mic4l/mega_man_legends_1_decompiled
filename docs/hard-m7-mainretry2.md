@@ -14,5 +14,24 @@ For a function in a file with FUNCTIONAL neighbours, make it plain C and diff th
 | `func_80017734` (`game_80017618.c`, -G0) | 152 / 120 B | 38 lines, score 4320 | The target saves only `ra`, uses t-registers and has the 8-word copy inlined: leaf-style hand asm that cc1 does not produce from any form tried. Not worth the time box. |
 | `func_80036C50` (`game_800358F0.c`) | 240 / 224-385 B | the committed device form: 8 lines, score 40 (`s8 one` parks the constant 1) | Device-free: ternary 25 lines / 224 B / score 735; if/else with literals 22 lines / 385 B; the plain literal-1 form is 4 lines off but is the same device. The permuter's score-0 form is the parked constant too. Stays FUNCTIONAL. |
 | `func_80062028` (`game_8005ECE0.c`, -G0) | 240 / 244-252 B | 58 lines / 244 B (score 4300); C form 60 lines / 252 B (3495) | Every `for`/`do`/`while` form hoists the five loop-body constants into registers and spends an `s0` frame; the target keeps only 0x66666667 and the two masks in registers. Only a `goto` loop reproduces it, and the asm's branch is a loop back edge that `goto` would defeat hoisting on: a device. |
-| `func_80037440` (`game_800358F0.c`) | 244 / 240 B | the committed form: 14 lines | The `u32[4]` words + `u8 *cnt` cast form is 40 lines / 224 B. The real blocker is `.sbss` ownership: the target does `$gp`-relative word stores to `D_8009856C`, and maspsx gives `%gp_rel` only for a symbol **defined in the unit**. A structural cut (D1-style: own the `.sbss` word in this file) is needed; asked in the report. |
+| `func_80037440` (`game_800358F0.c`) | 244 / 240 B | the committed form: 14 lines | The `u32[4]` words + `u8 *cnt` cast form is 40 lines / 224 B. The real blocker is `.sbss` ownership: the target does `$gp`-relative word stores to `D_8009856C`, and maspsx gives `%gp_rel` only for a symbol **defined in the unit**. A structural cut (D1-style: own the `.sbss` word in this file) was tried in m7-sbss856c-r1 and **failed**: see the section below. |
 | `func_800433FC` (`game_800426F8.c`) | 244 / 244 B only with `s32 pad[6]` | none | Matches only with `s32 pad[6]` (frame 0x38 = 0x10 args + 24 locals + s0/s1/ra), an unused-pad device. No device-free form found. |
+
+## m7-sbss856c-r1 (lane 3, 2026-10-28): `D_8009856C` defined in `game_800358F0.c` (user-approved D1 cut), measured and reverted
+
+Definition tried: `u8 D_8009856C[16];` in the `NON_MATCHING` block of the unit (`[]` kept, removed from the extern list). Effect: the four zeroing stores become `sw zero,%gp_rel(D_8009856C..)(gp)`, as the target has them,
+but nothing else closes. `tools/diff.py func_80037440 --nonmatching` on the unit (committed extern form for reference: 39 lines, 240 / 244 B):
+
+| Form (symbol defined) | Lines | Size |
+|---|---|---|
+| committed body (`u8 *p` walk) | 43 | 240 |
+| byte offset `D_800BFB20[off]`, `off += 0x10C` (i/off either declaration order) | 41 | 252 |
+| same + `lim = D_800899E0[..]; return cnt < lim` | 40 | 252 |
+| `p = D_800BFB20 + i * 0x10C` per iteration + `lim` | 42 | 240 |
+
+Remaining differences in every form: `i` and `off` land in a0/a1 swapped against the target; `a` sits in v1 where the target keeps it in a0; the target builds the `D_800899E0` base with `lui`+`addiu` first and loads the
+counter after the limit (`sltu v0,v0,v1`), ours the reverse; the counting accesses use `D_8009856C.sbss` `%hi/%lo`. Best is 40 lines, far above the 8-line bar for a farm permuter run, so none was started.
+
+Second blocker, independent of the C: `make nonmatching` stops in the shift link with `section .sbss (0x10 bytes) is not placed by splat's link script ... and the matching build's object does not have it`
+(`tools/shift.py` places RODATA/TEXT/DATA/SDATA/BSS only). A definition inside `NON_MATCHING` therefore breaks the non-matching tree until `config/splat.us.main.yaml` and `shift.py` learn an `.sbss`
+split at 0x8009856C, and the FUNCTIONAL fallback would no longer link. Cut reverted; `func_80037440` stays FUNCTIONAL on the extern form.
