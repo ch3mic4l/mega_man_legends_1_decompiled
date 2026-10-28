@@ -19,9 +19,8 @@ PS1_LAYOUT(GameDB, 0x90);
 extern u32 D_80098934; /* the address of the buffer being filled (a scalar: at -G0 each read is its own lui/lw) */
 extern u16 D_800C1B28[];
 
-/* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0x38..0x108, y 0xB0..0xC0
- * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
- * (0x140, 0x100) and the clut at (0, 0x1F1). Advances the primitive write pointer past both. */
+/* Title scene, state 3 (after Title_draw_backdrop): queues two grey, opaque textured quads of the (0x140, 0x100) page, clut (0, 0x1F1), in small-OT entry 2:
+ * one at x 0x38..0x108, y 0xB0..0xC0, one at x 0x20..0x120, y 0xD0..0xE8. What the picture shows is not known. Advances the primitive pointer at scratchpad 0x70. */
 void func_80014394(void) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);

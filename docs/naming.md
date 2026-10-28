@@ -2067,3 +2067,11 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80063058`, `0x80063334`, `0x80063604`, `0x800638D8` | same | func | kept: a cursor step of a two-row menu (state byte, cursor `cur`, last-selected row `prev`); the menu is unknown. Parameter `rec`, locals `sub`, `pl` (`PL_WORK`), `sel`, `i`; short comments added in r2 (the first describes the step, the others name their sub-record) |
+
+### The two-quad overlay (m7-cut80014394 r1, 2026-10-28)
+`func_80014394` became MATCHING in the -G0 file `game_80014394.c` (D1 amendment 2026-10-28, sixteenth). Its locals (`prim_ptr`, `p`, `db`) came
+with the cut; its comment now says where it is called from.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x80014394` | same | func | kept: the only caller is state 3 of the title object in `src/main/game.c`, right after `Title_draw_backdrop`; it queues two textured quads (y 0xB0..0xC0 and 0xD0..0xE8) of the menu page, but what they show is not known, so no name. MATCHING since m7-cut80014394 |
