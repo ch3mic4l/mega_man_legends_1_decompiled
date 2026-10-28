@@ -631,8 +631,6 @@ extern u32 D_8011E00C[];
  * func_800322A8. Without a hit it picks f09 and the state from the byte at +0x386, fCA bits 3 and 4 and the f80 / func_80031DCC tests. Then
  * runs D_8011E00C[f09], plays sound 0x159 / 0x15A for mask 4 / 8 of fA6, calls func_8010D4FC unless f09 is 5, 6 or 7, calls func_800341BC
  * (two more times when bit 1 of fCA is set) and, when f03 is not 2 and bit 1 of f00 is set, func_8002C8CC. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
 void func_8010B084(u8 *h) {
     StgRec *actor = (StgRec *)h;
     s16 local_off[4];
@@ -640,7 +638,7 @@ void func_8010B084(u8 *h) {
     u8 *sub = (u8 *)actor + 0x348; /* PS1-layout */
     u8 *c4 = (u8 *)actor + 0xC4; /* PS1-layout */
     u8 *s1 = (u8 *)actor + 0x1D8; /* PS1-layout */
-    s8 *p64 = (s8 *)actor + 0x64; /* PS1-layout */
+    StgBytes64 *p64 = (StgBytes64 *)((u8 *)actor + 0x64); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 dmg;
     s32 r;
@@ -737,9 +735,9 @@ void func_8010B084(u8 *h) {
                                 } else {
                                     actor->f09 = 3;
                                     actor->state = 5;
-                                    *((u8 *)actor + 0x66) = 0; /* PS1-layout */
-                                    *((u8 *)actor + 0x65) = 0; /* PS1-layout */
-                                    *((u8 *)actor + 0x64) = 0; /* PS1-layout */
+                                    p64->f2 = 0;
+                                    p64->f1 = 0;
+                                    p64->f0 = 0;
                                 }
                                 *(s16 *)(sub + 0x3A) = 0x80; /* PS1-layout: f382 */
                             } else {
@@ -774,9 +772,9 @@ void func_8010B084(u8 *h) {
                                 } else {
                                     actor->f09 = 3;
                                     actor->state = 5;
-                                    *((u8 *)actor + 0x66) = 0; /* PS1-layout */
-                                    *((u8 *)actor + 0x65) = 0; /* PS1-layout */
-                                    *((u8 *)actor + 0x64) = 0; /* PS1-layout */
+                                    p64->f2 = 0;
+                                    p64->f1 = 0;
+                                    p64->f0 = 0;
                                 }
                                 c4[6] &= 0x7F; /* PS1-layout */
                                 *(s16 *)(sub + 0x3A) = 0x80; /* PS1-layout: f382 */
@@ -811,7 +809,7 @@ void func_8010B084(u8 *h) {
         func_8010D4FC(actor);
     }
     if (actor->f03 == 2) {
-        if (((s16)actor->f15E & 0x8000) && p64[2] == 0) { /* PS1-layout */
+        if (((s16)actor->f15E & 0x8000) && p64->f2 == 0) { /* PS1-layout */
             actor->f00 &= 0xFD;
         }
         if (!(actor->f00 & 2)) { /* Matching form: the copy and the call are written in each arm (the arms differ in the last argument only) */
@@ -844,9 +842,6 @@ void func_8010B084(u8 *h) {
         func_8002C8CC((u8 *)actor, 0xA0, 0x200, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010B084);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010B998(u8 *rec) {

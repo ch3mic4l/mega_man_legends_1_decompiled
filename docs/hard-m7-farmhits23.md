@@ -25,7 +25,7 @@ Notes from this pass:
 | `func_801019DC` (st0e/text_8010148C) | FUNCTIONAL | D7: `sub` (+0x308) taken early for a saved register; the plain form (`arg0 + 0x30C` at its use) is 21 differing lines, 344 B against 352 B | (no row; found by this pass) |
 | `func_801023E4` (st14/text_801011D4) | FUNCTIONAL | 17 differing lines, score 85 | `docs/hard-m7-devsweep2.md` |
 | `func_80102724` (st0e/text_8010148C) | FUNCTIONAL | NON_MATCHING C is byte-identical; kept FUNCTIONAL for the device: D7: a pointer local held across a call only to land in a saved register (single use; the typed-sub-record line of 2026-10-26 needs 2+ distinct fields) | `docs/hard-m7-devsweep2.md` |
-| `func_801028BC` (st0e/text_8010148C) | FUNCTIONAL | NON_MATCHING C is byte-identical; kept FUNCTIONAL for the device: D7: a pointer local held across a call only to land in a saved register (single use; the typed-sub-record line of 2026-10-26 needs 2+ distinct fields) | `docs/hard-m7-devsweep2.md` |
+| `func_801028BC` (st0e/text_8010148C) | MATCHING (m7-functd7) | `p64` is now a `StgBytes64 *` reaching three fields (the +0x64/65/66 stores and the +0x66 test), a typed sub-record: byte-identical, no device left | `docs/hard-m7-devsweep2.md` |
 | `func_8010335C` (st14/text_801011D4) | FUNCTIONAL | 1 differing line, score 5 | `docs/hard-m7-devsweep2.md` |
 | `func_80103710` (st0e/text_8010148C) | FUNCTIONAL | NON_MATCHING C is byte-identical; kept FUNCTIONAL for the device: D7: a pointer local held across a call only to land in a saved register (single use; the typed-sub-record line of 2026-10-26 needs 2+ distinct fields) | `docs/hard-m7-devsweep2.md` |
 | `func_80103810` (st14/text_801011D4) | FUNCTIONAL | 2 differing lines, score 10 | `docs/hard-m7-devsweep2.md` |
@@ -51,7 +51,7 @@ Notes from this pass:
 | `func_8010A2A4` (st0e/text_80109094) | FUNCTIONAL | 17 differing lines, score 85 | `docs/hard-m7-devsweep2.md` |
 | `func_8010A68C` (st09/text_8010A13C) | FUNCTIONAL | D7, same asm as `func_801019DC`: `sub` (+0x308) taken early; plain form 21 lines, 344 B against 352 B | `docs/hard.md` |
 | `func_8010AEEC` (st09/text_8010A13C) | FUNCTIONAL | NON_MATCHING C is byte-identical; kept FUNCTIONAL for the device: D7: a pointer local held across a call only to land in a saved register (single use; the typed-sub-record line of 2026-10-26 needs 2+ distinct fields) | (no row; found by this pass) |
-| `func_8010B084` (st09/text_8010A13C) | FUNCTIONAL | NON_MATCHING C is byte-identical; kept FUNCTIONAL for the device: D7: a pointer local held across a call only to land in a saved register (single use; the typed-sub-record line of 2026-10-26 needs 2+ distinct fields) | (no row; found by this pass) |
+| `func_8010B084` (st09/text_8010A13C) | MATCHING (m7-functd7) | `p64` is now a `StgBytes64 *` reaching three fields (the +0x64/65/66 stores and the +0x66 test), a typed sub-record: byte-identical, no device left | (no row; found by this pass) |
 | `func_8010B21C` (st0e/text_80109094) | FUNCTIONAL | 1 differing line, score 5 | `docs/hard-m7-devsweep2.md` |
 | `func_8010B39C` (st14/text_80108290) | FUNCTIONAL | NON_MATCHING C is byte-identical; kept FUNCTIONAL for the device: D7: a pointer local held across a call only to land in a saved register (single use; the typed-sub-record line of 2026-10-26 needs 2+ distinct fields) | `docs/hard-m7-devsweep2.md` |
 | `func_8010B6D0` (st0e/text_80109094) | FUNCTIONAL | 2 differing lines, score 10 | `docs/hard-m7-devsweep2.md` |
