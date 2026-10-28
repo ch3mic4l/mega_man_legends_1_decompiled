@@ -280,46 +280,47 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     }
 }
 
-/* Animation tick of an actor record (PS1-layout; the twin of func_8003234C, same form): counts the delay byte +0xA5 down; at 0 reads the control byte (+3) of the
- * entry at +0x98 (-1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise the
- * entry 8 bytes on); the entry's first word becomes +0xA4. Then reloads the pose (func_80033A28) and calls func_8003346C. */
+/* Animation tick of an actor record (PS1-layout; twin of func_8003234C): counts the delay byte (+0xA5) down; at 0 reads the
+ * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
+ * (b & 0x7F) of the animation at +0x94, otherwise the next entry. The entry's first word becomes +0xA4. Then calls
+ * func_80033A28 (pose reload) and func_8003346C. Called every frame by the stage overlays. */
 void func_80032488(void *arg) {
     u8 *rec = arg;
     /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
     s32 entry = *(u32 *)(rec + 0x98);
     s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
     s32 control;
-    s32 scratch;
-    u32 next;
-    u8 *word_ptr;
+    s32 flag;
+    u32 next_entry;
+    u8 *pose_word;
     /* unused frame slot shared with the sibling functions func_8003234C, Moji_cmd_84_wait_stop, func_800545C8 (in this unit): the same 32 B frame, registers saved at sp+24/28 */
     u8 pad[8];
 
     /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
     delay = rec[0xA5] - 1;
     rec[0xA5] = delay;
-    scratch = delay;
-    scratch = scratch == 0;
-    if (scratch) {
+    flag = delay;
+    flag = flag == 0;
+    if (flag) {
         control = *(s8 *)PS1_P(u8, entry + 3);
-        scratch = control;
+        flag = control;
         /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-        word_ptr = rec + 0xA4;
+        pose_word = rec + 0xA4;
         if (control < 0) {
             if (control == -1) {
                 /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
                 rec[0xA5] = *PS1_P(u8, entry + 1);
             } else {
                 /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-                entry = *(u32 *)(rec + 0x94) + (scratch & 0x7F) * 8;
+                entry = *(u32 *)(rec + 0x94) + (flag & 0x7F) * 8;
                 *(u32 *)(rec + 0x98) = entry;
-                *(u32 *)word_ptr = *PS1_P(u32, entry);
+                *(u32 *)pose_word = *PS1_P(u32, entry);
             }
         } else {
             /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
-            next = *(u32 *)(rec + 0x98);
-            *(u32 *)(rec + 0x98) = next + 8;
-            *(u32 *)(rec + 0xA4) = *PS1_P(u32, next + 8);
+            next_entry = *(u32 *)(rec + 0x98);
+            *(u32 *)(rec + 0x98) = next_entry + 8;
+            *(u32 *)(rec + 0xA4) = *PS1_P(u32, next_entry + 8);
         }
     }
     func_80033A28(rec);
