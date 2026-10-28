@@ -362,7 +362,7 @@ void Card_flush_hw_events(void) {
 
 /* Card ready check for slot 0/1 (channel slot << 4). Returns 0 ready, 1 no card, 3 error/timeout, 4 new card; waits on the card events
  * and calls _card_info, _card_clear (a NEW card starts over unless it returns 1) and _card_load, then VSync(72). Called by the card file functions below.
- * The goto is the original's retry: a C loop makes cc1 keep slot << 4, 1 and 3 in saved registers (m7-mainsecond3). */
+ * The retry is a goto, as in the original: the asm recomputes slot << 4 at every call, which no C loop statement gives (m7-mainsecond3). */
 s32 func_80064A7C(s32 slot) {
     s32 r;
 
