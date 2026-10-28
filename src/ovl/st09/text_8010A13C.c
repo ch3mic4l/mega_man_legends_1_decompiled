@@ -395,7 +395,7 @@ void func_8010A9B0(u8 *arg0) {
 
 /* Returns 1 when Sce_flag_test of f0C + 0x400 is zero and f0E (as s8) is not -1; otherwise 0. */
 s32 func_8010A9D0(StgRec *obj) {
-    s8 f0c = obj->f0C;
+    s32 f0c = obj->f0C;
     if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
