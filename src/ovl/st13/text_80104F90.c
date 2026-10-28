@@ -2216,7 +2216,7 @@ void Stg_near_actor_step(StgRec *);
 void Stg_near_actor_init(StgRec *actor) {
     StgSub348 *sub = (StgSub348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u32 size_b;
-    u8 kind;
+    u32 kind;
 
     actor->f00 |= 2;
     if (actor->f03 != 0) {
@@ -3926,7 +3926,7 @@ void func_8010C400(StgRec *arg0) {
 
 /* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and (s8)f0E != -1; returns 0 otherwise. */
 s32 func_8010C420(StgRec *obj) {
-    s8 f0c = obj->f0C;
+    s32 f0c = obj->f0C;
     if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
