@@ -48,31 +48,27 @@ extern u32 D_80098934[];
 
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 
-/* The screen-effect handler for the START screen's strip (kind 0 of D_8008DD64; the record's word is a table of 16-byte FxStripEntry, negative mode ends the table): draws one sprite packet (code 0x64, grey)
- * per entry behind a draw-mode packet whose word is 0xE1000000 | the record's parameter byte, from the scratchpad's primitive pointer, and links the chain into the ordering table slot (the record's mode
- * byte) of the display buffer. The entry's three data words become the sprite's position, texture word and size. The entry's mode decides whether the sprite is kept: 1 unless the pad halfword in the
- * scratchpad has bit 0x10; 2 on every other quarter second ((counter / 15) % 60 even); 3 always, but a gauge value above 0x50 moves the texture's u back and widens the sprite by 5 for each 16 above 0x41;
- * any other mode always. A skipped sprite is overwritten by the next. The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the record's table word is read first, the
- * parameter byte after the head's first tag store, the entry's mode after the sprite's stores; the record's slot byte is read twice at the end (addPrims names the table slot in both of its accesses, so a chain that
- * overlaps the record sees the slot byte the first link store left). Proposed name: Fx_strip_draw. */
-void func_800640F0(EffectRec *rec) {
+/* START screen strip effect (kind 0 of D_8008DD64): draws one grey sprite (0x64) per kept 16-byte FxStripEntry behind a draw-mode packet (0xE1000000 | rec->param),
+ * built at the scratchpad primitive pointer and linked into ot[rec->mode]. Entry mode 1 is skipped while pad bit 0x10 is set, 2 on odd quarter seconds, 3 shifts the sprite by the
+ * gauge value above 0x41 (5 per 16); a skipped sprite is overwritten by the next. The record's slot byte is read twice at the end (addPrims names the slot in both accesses). */
+void Fx_strip_draw(EffectRec *rec) {
     u32 *prim;
-    u32 *start;
+    u32 *head;
     FxStripEntry *ent;
-    u32 buf;
-    u32 param;
+    u32 disp;
+    u32 draw_param;
 
     ent = PS1_P(FxStripEntry, rec->word);
     prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     PSX_TAG_WORD(prim) = 2 << PSX_TAG_LEN_SHIFT;
-    param = rec->param;
+    draw_param = rec->param;
     catPrimLen(prim, prim + 5, 2);
-    prim[1] = 0xE1000000 | param;
+    prim[1] = 0xE1000000 | draw_param;
     prim[2] = 0;
-    start = prim;
+    head = prim;
     prim += 5;
     do {
-        s32 mode;
+        s32 fx_mode;
 
         catPrimLen(prim, prim + 5, 4);
         prim[1] = 0x64808080;
@@ -80,8 +76,8 @@ void func_800640F0(EffectRec *rec) {
         prim[3] = ent->tex;
         prim[4] = ent->size;
         /* NEEDED: the asm reads the halfword (lh) and shifts; without (s16) 9 lines differ, caching it in a local 32 */
-        mode = (s16)ent->modehw >> 8;
-        switch (mode) {
+        fx_mode = (s16)ent->modehw >> 8;
+        switch (fx_mode) {
         case 1:
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x10) goto skip;
             break;
@@ -90,12 +86,12 @@ void func_800640F0(EffectRec *rec) {
             break;
         case 3: {
             /* NEEDED: (s16) is the asm's lh; without it 1 line differs */
-            s32 g = (s16)D_800B5260[0];
+            s32 gauge = (s16)D_800B5260[0];
 
-            if (g > 0x50) {
-                g = ((g - 0x41) >> 4) * 5;
-                *(u8 *)&prim[3] -= g;
-                *(u16 *)&prim[4] += g;
+            if (gauge > 0x50) {
+                gauge = ((gauge - 0x41) >> 4) * 5;
+                *(u8 *)&prim[3] -= gauge;
+                *(u16 *)&prim[4] += gauge;
             }
             break;
         }
@@ -104,12 +100,12 @@ void func_800640F0(EffectRec *rec) {
     skip:
         ent++;
     } while ((s16)ent->modehw >= 0);
-    buf = D_80098934[0];
+    disp = D_80098934[0];
     {
-        FxDB *db = PS1_P(FxDB, buf);
+        FxDB *db = PS1_P(FxDB, disp);
         u32 *last = prim - 5;
 
-        addPrims(&db->ot[rec->mode], start, last);
+        addPrims(&db->ot[rec->mode], head, last);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     }
 }
@@ -119,14 +115,14 @@ extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 
-/* The screen-effect handler for the item grid (kind 1 of D_8008DD64, the sibling of func_800640F0; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
+/* The screen-effect handler for the item grid (kind 1 of D_8008DD64, the sibling of Fx_strip_draw; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
  * sprite packet (code 0x64, grey) per kept entry behind a draw-mode packet 0xE100000C, from the scratchpad's primitive pointer (the packets are 0x28 bytes apart), and links the chain into the ordering
  * table slot (the record's mode byte) of the display buffer. The entry's cell number puts the sprite on a grid of 6 columns (0x2C apart, from x 0x22) and rows (0x28 apart, from y 0x3C) plus the entry's
  * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (Sce_flag_test, three queries per entry) and the entry's mode choose
  * the texture word or drop the sprite (a dropped one is overwritten by the next): 0 and 13 the flag f (0: the fallback word 0x3C484080 without it, 13: dropped); 1 the three flags together (the
  * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
- * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in func_800640F0). The original reads the cell and the mode as one halfword
+ * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
  * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count n from one entry to the next (a mode 9..12 that sets none would
  * test the one before; none does).
  * Proposed name: Fx_grid_draw. */

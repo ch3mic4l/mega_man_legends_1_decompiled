@@ -94,7 +94,7 @@ typedef struct {
 PS1_LAYOUT(FxItemEntry, 16);
 
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
-void func_800640F0(EffectRec *rec);
+void Fx_strip_draw(EffectRec *rec);
 /* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
 void func_8006430C(EffectRec *rec);
 void func_80061E0C(void);
