@@ -428,14 +428,14 @@ void func_80012C80(void) {
     D_801F8300[0] = THREAD_SLOTS;
     do {
         {
-            ThreadSlot *cur = PS1_P(ThreadSlot, D_801F8300[0]);
-            s16 left; /* the countdown is tested as a halfword: asm `sll 16; bnez` after `lhu; addiu -1; sh` (no `andi 0xffff`); as s32: 6 more differing lines, 392 vs 400 B */
+            ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
+            s16 frames_left; /* the countdown is tested as a halfword: asm `sll 16; bnez` after `lhu; addiu -1; sh` (no `andi 0xffff`); as s32: 6 more differing lines, 392 vs 400 B */
 
-            switch (cur->state) {
+            switch (slot->state) {
             case 1:
-                left = cur->val - 1;
-                cur->val = left;
-                if (left != 0) {
+                frames_left = slot->val - 1;
+                slot->val = frames_left;
+                if (frames_left != 0) {
                     goto next;
                 }
                 break;
@@ -451,10 +451,10 @@ void func_80012C80(void) {
             StopCallback();
         }
         {
-            ThreadSlot *cur = SLOT_NOW();
+            ThreadSlot *slot = SLOT_NOW();
 
-            cur->state = 0x7F;
-            ChangeTh(cur->handle);
+            slot->state = 0x7F;
+            ChangeTh(slot->handle);
         }
         if (SLOT_NOW()->restore != 0) {
             ResetCallback();
