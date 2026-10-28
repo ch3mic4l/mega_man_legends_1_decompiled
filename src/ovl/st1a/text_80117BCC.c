@@ -677,36 +677,42 @@ void func_80119114(StgRec *arg0, void *cursors) {
 
 extern u32 D_80132DA0[];
 extern s16 D_800B521E;
+/* The head of the sub-record at 0x440: the flag word (read whole, the low halfword written) and the word at +0x18 (PS1-layout). */
+typedef struct {
+    union {
+        u32 w;
+        u16 h;
+    } flags;         /* 0x00 */
+    u8 pad04[0x14];
+    u32 f18;         /* 0x18 */
+} StgFoeFlags;
+PS1_LAYOUT(StgFoeFlags, 0x1C);
+
 
 /* Per-frame handler of a foe-type stage object (table caller not visible in C): runs the
  * state handler D_80132DA0[f08], then while the halfword at +0x4BA is below 2 toggles
  * flag 0x200 of the +0x440 sub-record's flags: set if D_800B521E <= 0 (and, when no
  * 0x10200 flag is set yet, also sets +0x4BA = 2, +0x4B8 = 0x3C and plays sound
  * 0x1E9 at pos), cleared otherwise. Always clears the sub-record word at +0x18. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a pointer into the record taken before a call and used after it only to get a saved register (D7); the plain form is 8 B shorter and 12 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
 void func_8011925C(ObjHdr *h) {
-    u8 *sub; /* PS1-layout: the sub-record at 0x440, and halfwords at 0x4B8 / 0x4BA */
+    StgFoeFlags *sub;
 
     PS1_FN(StgFn, D_80132DA0[((StgRec *)h)->f08])((StgRec *)h);
-    sub = (u8 *)h + 0x440; /* PS1-layout */
+    sub = (StgFoeFlags *)((u8 *)h + 0x440); /* PS1-layout */
     if (*(s16 *)((u8 *)h + 0x4BA) < 2) { /* PS1-layout */
         if (D_800B521E <= 0) {
-            if (!(*(u32 *)((u8 *)h + 0x440) & 0x10200)) { /* PS1-layout */
+            if (!(sub->flags.w & 0x10200)) {
                 *(s16 *)((u8 *)h + 0x4BA) = 2; /* PS1-layout */
                 *(s16 *)((u8 *)h + 0x4B8) = 0x3C; /* PS1-layout */
                 func_8001A050(0x1E9, &((StgMove *)h)->pos);
             }
-            ((StgRec *)h)->f440 |= 0x200;
+            sub->flags.h |= 0x200;
         } else {
-            ((StgRec *)h)->f440 &= 0xFDFF;
+            sub->flags.h &= 0xFDFF;
         }
     }
-    *(u32 *)(sub + 0x18) = 0; /* PS1-layout */
+    sub->f18 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011925C);
-#endif
 
 extern s32 D_80139738[5];
 
