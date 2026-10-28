@@ -58,9 +58,13 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the active byte D_800987B0[0] is loaded by its own lui+lb in the original, while cc1 shares the register req holds for any defined read of it
+ * (req[0], D_800987B0[0], a record view; tools/diff.py: 11-12 differing lines, docs/hard-m7-mainseventh1.md). Only the read D_800987B1[-1], before the start of
+ * its array object (undefined C), matched. Equivalence test: src/pc/functest/func_80063C30.c. */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
 /* The message-window flags (bit 30: a window has an answer). An unsized array, not the scalar of include/startscr.h: the scalar is addressed
- * gp-relative, the code here loads it with lui+lw (tools/diff.py: 44 differing lines instead of 47 with the scalar). */
+ * gp-relative, the code here loads it with lui+lw. */
 extern s32 D_80098A58[];
 
 /* Steps the two-phase request that func_80063BC8 posts in D_800987B0, on the first player's record: phase 0 and 2 set the record's state bytes and
@@ -70,8 +74,7 @@ void func_80063C30(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *req = (u8 *)D_800987B0; /* PS1-layout */
 
-    /* the active byte read absolute, as in func_80063BC8: through req[0] cc1 shares the register req holds (tools/diff.py: 47 differing lines instead of 52) */
-    if ((s8)D_800987B1[-1] == 0) {
+    if ((s8)req[0] == 0) {
         return;
     }
     switch ((s8)req[2]) {
@@ -132,6 +135,9 @@ void func_80063C30(void) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", func_80063C30);
+#endif
 
 extern EffectRec Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */
 
