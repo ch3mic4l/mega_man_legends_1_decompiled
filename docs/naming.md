@@ -174,7 +174,7 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 | `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `Support_draw_models`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
 
 ### The SUPPORT screen's steps and the scene view (m7-card-t9r, 2026-10-13)
-`main:func_80023728` (FUNCTIONAL, proposed `Scene_view_draw`, name source: behaviour) takes the camera focus, distance, yaw and pitch (parameters renamed `focus`, `dist`, `yaw`, `pitch` after the roles
+`main:func_80023728` (MATCHING, renamed `Scene_view_draw`, name source: behaviour) takes the camera focus, distance, yaw and pitch (parameters renamed `focus`, `dist`, `yaw`, `pitch` after the roles
 `func_80037FB4` gives them; locals `words`, `block`, `pos`). The SUPPORT overlay's live camera words are `D_801DC214` (the focus: four words), `D_801DC224` (distance), `D_801DC228` (yaw), `D_801DC22C`
 (pitch), interpolated between `D_801DC230..` / `D_801DC240..` and the live words by `func_801D8B68` over `D_801DC212` frames (comment names only; no global renamed, the roles are read from the two callers).
 `support:func_801D8824` (FUNCTIONAL, 832 B) gets the proposed name `Support_roll_talk_step` (its steps: the camera move, the text start and wait, four asm step routines, the draw).
@@ -183,7 +183,7 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `0x80023728` | `Scene_view_draw` | func (proposed) | behaviour: aims the scene camera (focus, distance, yaw, pitch) and runs the scene's model block. FUNCTIONAL, `src/pc/functest/func_80023728.c` |
+| `0x80023728` | `Scene_view_draw` | func | behaviour: aims the scene camera (focus, distance, yaw, pitch) and runs the scene's model block. MATCHING (functest dropped) |
 | `0x801D8824` | `Support_roll_talk_step` (was `func_801D8824`) | func | measured: the "Talk to Roll" branch of the support car menu (the camera moves to Roll, her text starts at `SUPPORT_TEXT` entry 5, the menu returns when it ends: `pc_game --support-at` screenshots, docs/pc-card-t9.md T9r). MATCHING since m7-swfix15, renamed in m7-swfix16; test `src/pc/functest/support_Support_roll_talk_step.c` |
 | `0x801DB8F8` | `Support_data_talk_step` (was `func_801DB8F8`) | func | measured: the "Talk to Data" branch of the support car menu (the camera moves to Data, his menu "Energy Charge / Save / Tell me... / Nothing" shows, "Save" opens the card screens: `pc_game --support-at` screenshots, docs/pc-card-t9.md T9s). MATCHING since m7-swfix15, renamed in m7-swfix16; test `src/pc/functest/support_Support_data_talk_step.c` |
 | `0x801D8564` | `Support_draw_models` | func | behaviour: MATCHING; hands `func_80028F90` (a jointed model record drawer) each of the two command buffers (`SUPPORT_CMD_A`, `SUPPORT_CMD_B`) |

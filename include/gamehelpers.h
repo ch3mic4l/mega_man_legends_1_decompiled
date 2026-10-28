@@ -122,18 +122,18 @@ ModeFn func_80018BB8;
 ModeFn func_80019210;
 ModeFn Load_screen_end_step;
 
-/* The scene's view set-up (proposed name Scene_view_draw; src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80023728.c) that the SUPPORT screen's func_801D8524 calls every frame:
+/* The scene's view set-up (Scene_view_draw; src/main/game_800203A8.c, MATCHING) that the SUPPORT screen's func_801D8524 calls every frame:
  * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
-void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch);
+void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
 /* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80022A94.c): draws the quad that func_8002235C left in
  * scratchpad as a 3 x 3 grid (four quads, up to four triangles) and returns the fourth quad's address (a PS1 address, as the write pointer held it) */
 u32 func_80022A94(void);
 
-/* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; func_80023728 hands it its four arguments on) */
+/* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; Scene_view_draw hands it its four arguments on) */
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
-/* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): func_80023728 runs the one at SCENE_MODEL_BLOCK */
+/* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): Scene_view_draw runs the one at SCENE_MODEL_BLOCK */
 void func_80024E94(u8 *data, s32 depth);
 
 /* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */

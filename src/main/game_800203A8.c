@@ -1389,14 +1389,11 @@ extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-/* Proposed name Scene_view_draw (name source: behaviour; it renames when the function matches). Sets the scene's view up from a camera focus point (focus: x, y, z and a pad word),
- * a distance, a yaw and a pitch and runs the scene's model block; the SUPPORT screen runs it every frame (func_801D8524 hands it its live camera words). Unless D_80098824 is set it: copies the halfword
- * D_800C0DE6 to scratchpad byte 0x75 (the mode), aims the camera with func_80037FB4 (its four arguments are this function's), loads the GTE rotation matrix and
- * translation from the eight scratchpad words at 0x08..0x24, rotates the vector at D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's
- * word + 0x172 and the word at 0x7C (0x02000000, or 0 while the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to
- * 0x120, clears the words at 0x140 and 0x144 and runs the model block at SCENE_MODEL_BLOCK with the halfword at scratchpad 4 cleared (set to 1 afterwards). The first part
- * is func_800238B4's, without its timing. */
-void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
+/* Draws the scene from a camera focus point, distance, yaw and pitch: aims the camera (func_80037FB4),
+ * loads the GTE rotation/translation from scratchpad, copies the view blocks and runs the model block.
+ * Does nothing while D_80098824 is set. The SUPPORT screen runs it every frame (func_801D8524). The first
+ * part is func_800238B4's, without its timing. */
+void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     u32 *block = MEMMAP_PTR(SCRATCHPAD(0x100));
     SVECTOR pos;
 

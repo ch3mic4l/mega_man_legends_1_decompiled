@@ -3,9 +3,9 @@
  *
  *   - four calls in this order: Support_call_handler_a, Support_call_handler_b, func_801D8524, Support_draw_models. All four are C and run for real (Support_call_handler_a and Support_call_handler_b call the
  *     handler of the table D_801DC19C for the byte D_801EE008 and that of D_801DC1A8 for D_801EE808, the test's tables lead to four test handlers registered with the R4 table;
- *     func_801D8524 calls func_80023728 in main, C and tested on its own; Support_draw_models hands main's Model_draw_jointed the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
- *     func_80023728 and Model_draw_jointed by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
- *     so that reading an input too early is seen. The hook for func_80023728 also records its four arguments (the asm of func_801D8524 loads
+ *     func_801D8524 calls Scene_view_draw in main, C and tested on its own; Support_draw_models hands main's Model_draw_jointed the two command buffers, 0x801EE000 then 0x801EE800). The test replaces
+ *     Scene_view_draw and Model_draw_jointed by `ld --wrap` hooks (wraps.h) and the table handlers by registered test handlers; each of these five events records itself and moves the two inputs below,
+ *     so that reading an input too early is seen. The hook for Scene_view_draw also records its four arguments (the asm of func_801D8524 loads
  *     a0 = the address 0x801DC214 and a1, a2, a3 from the words at 0x801DC224, 0x801DC228, 0x801DC22C) and each case checks them against distinct fixture words;
  *   - then, after the last call: b = the byte at scratchpad +0 (unsigned), D = the word D_80098934 (the address of a display buffer), O = D_800A4D40 + (b << 14) (bytes),
  *     H = O + 0x3FFC; the word at O keeps its top byte and takes the low 24 bits of the word at D + 0x80 (v1 = [O], v0 = [D + 0x80], [O] = v1 & 0xFF000000 | v0 & 0xFFFFFF);
@@ -17,7 +17,7 @@
  * of ps1ram, also for the overlapping cases (the entry is O itself or H itself, the buffer pointer variable is the entry). Neither calls the C. The whole RAM image
  * and the scratchpad are compared. The stand-ins' effects: each one writes a different (valid) buffer number and display buffer address, the last one writes the
  * case's; the C must use those. 11 model-only controls (a wrong shift, a wrong offset, a lost top byte, a wrong entry, the input read before the last call, a wrong order, a wrong handler in either dispatch, and
- * func_80023728's arguments: the pointer from the wrong word, two scalars swapped, the last one zero)
+ * Scene_view_draw's arguments: the pointer from the wrong word, two scalars swapped, the last one zero)
  * are each rejected by the cases. */
 #include "functest.h"
 
@@ -51,7 +51,7 @@ _Static_assert(FT_SAME_TYPE(support__func_801D8490, Support_draw_fn), "Support_d
 #define OFF_TABB 0x001DC1A8u /* D_801DC1A8: the table Support_call_handler_b reads: 12 bytes after the first one, so the two overlap (entry j of this one is entry j + 3 of the first) */
 #define OFF_HSELB 0x001EE808u /* D_801EE808: its low byte selects the entry */
 #define NTAB 262
-#define OFF_VEC 0x001DC214u /* D_801DC214: the first of the three words func_801D8524 hands func_80023728 by address (D_801DC218, D_801DC21C follow) */
+#define OFF_VEC 0x001DC214u /* D_801DC214: the first of the three words func_801D8524 hands Scene_view_draw by address (D_801DC218, D_801DC21C follow) */
 #define OFF_A1 0x001DC224u  /* D_801DC224, D_801DC228, D_801DC22C: the three words it hands by value (the asm loads a1, a2, a3 from them) */
 #define OFF_A2 0x001DC228u
 #define OFF_A3 0x001DC22Cu
@@ -139,7 +139,7 @@ static const Ps1FnEntry r4_e[] = {
 };
 static const char *const r4_n[] = {"h0", "h1", "h2", "h3"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
-/* the callee of func_801D8524, which is C and runs for real (a main function, C since m7-card-t9r: its own test is src/pc/functest/func_80023728.c; here an `ld --wrap` hook, wraps.h, replaces it
+/* the callee of func_801D8524, which is C and runs for real (a main function, MATCHING C, no test of its own; here an `ld --wrap` hook, wraps.h, replaces it
  * so that the call's interface is what this test observes): it records its pointer and its three scalars */
 static struct {
     int n;
@@ -169,8 +169,8 @@ static long long gen_hook(int kind, long long a, long long b, long long c) {
     standin(3 + hook_n);
     return 0;
 }
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80023728, func_80023728), "the hook has the shared declaration of func_80023728");
-_Static_assert(FT_SAME_TYPE(stand_in_80023728, func_80023728), "the stand-in has the shared declaration of func_80023728");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Scene_view_draw, Scene_view_draw), "the hook has the shared declaration of Scene_view_draw");
+_Static_assert(FT_SAME_TYPE(stand_in_80023728, Scene_view_draw), "the stand-in has the shared declaration of Scene_view_draw");
 
 /* the asm after the calls, on the image */
 static void asm_model(u8 *img, const u8 *sc, u8 *scout, int early) {
@@ -232,7 +232,7 @@ static int run_case(const Case *c, int controls) {
         wr32(ps1ram, OFF_TAB + 4u * (u32)k, HADDR((u32)tabidx[k]));
     wr32(ps1ram, OFF_HSEL, 0xA5A5A500u | c->sel);
     wr32(ps1ram, OFF_HSELB, 0x5A5A5A00u | c->selb);
-    /* func_80023728's inputs: the words D_801DC214 ... D_801DC22C, all different from each other and from case to case. They lie inside the handler table (entries 30..36): add() keeps the
+    /* Scene_view_draw's inputs: the words D_801DC214 ... D_801DC22C, all different from each other and from case to case. They lie inside the handler table (entries 30..36): add() keeps the
      * selectors away from those entries, and these words are written after the table */
     for (k = 0; k < 7; k++)
         wr32(ps1ram, OFF_VEC + 4u * (u32)k, fixture(c, k));
@@ -272,7 +272,7 @@ static int run_case(const Case *c, int controls) {
     ft_gen_hook = NULL;
     if (log_n != 5 || hook_n != 2 || bad_arg != 0 || hid[0] != tabidx[c->sel + (g_wrong == 7 ? 1 : 0)] || hid[1] != tabidx[c->selb + 3 + (g_wrong == 8 ? 1 : 0)])
         ok = 0;
-    /* func_80023728's arguments, from the asm of func_801D8524: a0 = the address 0x801DC214, a1, a2, a3 = the words at 0x801DC224, 0x801DC228, 0x801DC22C (as the fixtures above set them).
+    /* Scene_view_draw's arguments, from the asm of func_801D8524: a0 = the address 0x801DC214, a1, a2, a3 = the words at 0x801DC224, 0x801DC228, 0x801DC22C (as the fixtures above set them).
      * The controls are expectations of the wrong shape: the pointer taken from D_801DC224, a1 and a2 swapped, a3 zero. */
     {
         u32 exp_a1 = fixture(c, g_wrong == 10 ? 5 : 4), exp_a2 = fixture(c, g_wrong == 10 ? 4 : 5), exp_a3 = g_wrong == 11 ? 0 : fixture(c, 6);
@@ -310,7 +310,7 @@ static void add(u8 buf, u32 db) {
     c->sel = (u8)rnd();
     c->selb = (u8)rnd();
     if (c->sel >= 30 && c->sel <= 36)
-        c->sel = (u8)(c->sel + 10); /* entries 30..36 of the table are func_80023728's input words */
+        c->sel = (u8)(c->sel + 10); /* entries 30..36 of the table are Scene_view_draw's input words */
     if (c->selb + 3 >= 30 && c->selb + 3 <= 36)
         c->selb = (u8)(c->selb + 10);
     if (((ncase + 1) & 7u) == 0 && c->sel >= 3)
@@ -328,7 +328,7 @@ void functest_support_func_801D8490(void) {
 
     memcpy(keep, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_sc, g_scratch, PS1_SCRATCH_SIZE);
-    ft_hook_func_80023728 = stand_in_80023728;
+    ft_hook_Scene_view_draw = stand_in_80023728;
     for (i = 0; i < PS1_RAM_SIZE; i++)
         base[i] = (u8)(rnd() >> 3);
     /* the real display buffers (0x800C0C48, and the second 0x90 after), the odd addresses, and a spread over the image */
@@ -374,7 +374,7 @@ void functest_support_func_801D8490(void) {
         if (overlap(cases[i].buf, cases[i].db))
             g_overlap++;
     pc_r4_install(NULL);
-    ft_hook_func_80023728 = NULL;
+    ft_hook_Scene_view_draw = NULL;
     memcpy(ps1ram, keep, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_sc, PS1_SCRATCH_SIZE);
     if (getenv("FT_COUNTS") != NULL)
