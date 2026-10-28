@@ -3147,7 +3147,9 @@ void func_8001D648(u32 id) {
     Cd_enqueue_7(Cd_file_table[file].lba + (words[id * 2] & 0xFFFFFF));
 }
 
-/* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests queued behind the head, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a kind-7 request directly after another one stays queued. */
+/* Queues a kind-7 CD request for `sector` at Cd_request_tail. First drops the kind-7 requests behind the head, each by shifting
+ * the later records down 0x10; the scan steps on without testing the record that moved into the slot, so two adjacent kind-7
+ * requests leave one queued. Called by Cd_enqueue_7_file and the file loaders. */
 void Cd_enqueue_7(s32 sector) {
     CdRequest *rec;
     CdRequest *dst;
