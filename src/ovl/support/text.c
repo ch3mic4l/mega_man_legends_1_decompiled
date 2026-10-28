@@ -174,10 +174,10 @@ void func_801D8490(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
 #endif
 
-/* Calls func_80023728 with the address of the state block + 0xC (the four words at D_801DC214) and
+/* Calls Scene_view_draw with the address of the state block + 0xC (the four words at D_801DC214) and
  * the words D_801DC224, D_801DC228 and D_801DC22C. */
 void func_801D8524(void) {
-    func_80023728((s32 *)(D_801DC208 + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
+    Scene_view_draw((s32 *)(D_801DC208 + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
                   D_801DC224, D_801DC228, D_801DC22C);
 }
 

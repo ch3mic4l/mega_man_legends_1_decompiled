@@ -32,7 +32,7 @@
  * Synthetic data in `ps1ram`: packets at several places (4-aligned, one near the end of RAM), the display buffer at several places, random sentinel bytes
  * everywhere, the entry's old link and length byte including the edge values, a at 0..4, the byte range and some full words, D_800C1B28 0 and several
  * nonzero halfwords (one with only the high byte set), b at 0, 1, 2 and the other values (negative ones too). Not covered: a packet overlapping the
- * display buffer or the globals, and a primitive pointer in the uncached view (KSEG1: as func_80014394.c's probe shows for that function, the asm stores
+ * display buffer or the globals, and a primitive pointer in the uncached view (KSEG1: the original stores
  * it back as it is, the C as the KSEG0 address; the default cases hold KSEG0 pointers). */
 #include "functest.h"
 

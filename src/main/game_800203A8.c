@@ -26,6 +26,8 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
+extern s32 D_80098824[];
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
  * matched (docs/hard-m7-lane6.md): 138 differing lines at 1,040 B against 1,104, score 4,065 (m7-lane6big3; 207 lines, score 8,590 before), most of
@@ -35,7 +37,6 @@
  * codes: 7 toggles the cycling colour, 8/9 move x by -8/+0x20, 0xA is CR+LF, 0xB LF, 0xC/0xD are skipped, 0x20 is a space. The pad bits
  * step a cursor, D_800987DC, through 0..0x1E with auto-repeat. */
 extern s32 D_80098A58[];
-extern s32 D_80098824[];
 extern s8 D_800987DC;
 extern u32 D_8009893C;
 extern s8 D_800BEAD8[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
@@ -284,7 +285,7 @@ void func_800221E0(void);
 
 /* The tile map's draw step for mode 1 (a handwritten function in the original), the short sibling of func_80020BB4: clears D_8009886C, loads the
  * GTE translation from the scratchpad words 0x30..0x38 and sends every nonzero tile of the map window (the origin bytes 0x40, 0x41 up to the
- * extent bytes 0x42, 0x43) to Map_cell_cull with its position; the tile is the halfword at row * width (0x44) + column in the map at the
+ * extent bytes 0x42, 0x43) to Map_cell_cull with its position; the tile is the halfword at column + row * width (0x44) in the map at the
  * scratchpad word 0x48. The work area STAGE_CLEAR_LOW_FIRST gets its bits cleared (func_8001782C) and func_800221E0 runs. */
 void func_80020A4C(void) {
     s32 x, y, x0, x1, y0, y1;
@@ -303,7 +304,7 @@ void func_80020A4C(void) {
             s32 tile;
 
             pos.vx = (x * 0x200) - 0x7F00;
-            tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
+            tile = *(PS1_P(s16, SP_U32(0x48)) + (x - SP_U8(0x40)) + (y - SP_U8(0x41)) * SP_U16(0x44));
             if (tile != 0) {
                 Map_cell_cull(x, y, tile, &pos);
             }
@@ -441,7 +442,7 @@ void func_80020BB4(void) {
             s32 tile;
 
             pos.vx = (x * 0x200) - 0x7F00;
-            tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
+            tile = *(PS1_P(s16, SP_U32(0x48)) + (x - SP_U8(0x40)) + (y - SP_U8(0x41)) * SP_U16(0x44));
             if (tile != 0) {
                 Map_cell_cull(x, y, tile, &pos);
             }
@@ -1388,20 +1389,12 @@ extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_80023728.c); the build keeps the asm. A handwritten function (GTE): the original loads
- * the matrix with t0/t4-t6 and a 0x28-byte frame, cc1 gives a different register use, a 0x20-byte frame and nops after every load (420 vs 396 bytes, 52 differing lines),
- * and the permuter cannot take GTE code (docs/hard-ptrorder.md). */
-/* Proposed name Scene_view_draw (name source: behaviour; it renames when the function matches). Sets the scene's view up from a camera focus point (focus: x, y, z and a pad word),
- * a distance, a yaw and a pitch and runs the scene's model block; the SUPPORT screen runs it every frame (func_801D8524 hands it its live camera words). Unless D_80098824 is set it: copies the halfword
- * D_800C0DE6 to scratchpad byte 0x75 (the mode), aims the camera with func_80037FB4 (its four arguments are this function's), loads the GTE rotation matrix and
- * translation from the eight scratchpad words at 0x08..0x24, rotates the vector at D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's
- * word + 0x172 and the word at 0x7C (0x02000000, or 0 while the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to
- * 0x120, clears the words at 0x140 and 0x144 and runs the model block at SCENE_MODEL_BLOCK with the halfword at scratchpad 4 cleared (set to 1 afterwards). The first part
- * is func_800238B4's, without its timing. */
-void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
-    u32 *words;
-    u32 *block;
+/* Draws the scene from a camera focus point, distance, yaw and pitch: aims the camera (func_80037FB4),
+ * loads the GTE rotation/translation from scratchpad, copies the view blocks and runs the model block.
+ * Does nothing while D_80098824 is set. The SUPPORT screen runs it every frame (func_801D8524). The first
+ * part is func_800238B4's, without its timing. */
+void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
+    u32 *block = MEMMAP_PTR(SCRATCHPAD(0x100));
     SVECTOR pos;
 
     if (D_80098824[0] != 0) {
@@ -1409,15 +1402,9 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     }
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = D_800C0DE6[0];
     func_80037FB4(focus, dist, yaw, pitch);
-    words = MEMMAP_PTR(SCRATCHPAD(8)); /* the camera's rotation and translation, eight words */
-    gte_ctc2(0, words[0]);
-    gte_ctc2(1, words[1]);
-    gte_ctc2(2, words[2]);
-    gte_ctc2(3, words[3]);
-    gte_ctc2(4, words[4]);
-    gte_ctc2(5, words[5]);
-    gte_ctc2(6, words[6]);
-    gte_ctc2(7, words[7]);
+    /* the camera's rotation and translation, eight words */
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     pos.vx = *(u16 *)D_800B51C4; /* the player's position */
     pos.vy = *(u16 *)D_800B51C6;
     pos.vz = *(u16 *)D_800B51C8;
@@ -1425,10 +1412,9 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     gte_lwc2(1, &pos, 4);
     gte_ld_wait();
     gte_mvmva(1, 0, 0, 0, 0);
-    words = MEMMAP_PTR(SCRATCHPAD(0x1B8));
-    gte_swc2(25, words, 0);
-    gte_swc2(26, words, 4);
-    gte_swc2(27, words, 8);
+    gte_swc2(25, MEMMAP_PTR(SCRATCHPAD(0x1B8)), 0);
+    gte_swc2(26, MEMMAP_PTR(SCRATCHPAD(0x1B8)), 4);
+    gte_swc2(27, MEMMAP_PTR(SCRATCHPAD(0x1B8)), 8);
     if (D_800C4C48[0] != 0) {
         SP_U32(0x7C) = 0;
     } else {
@@ -1438,7 +1424,6 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
     SP_U16(4) = 0;
-    block = MEMMAP_PTR(SCRATCHPAD(0x100));
     block[0x40 / 4] = 0;
     block[0x44 / 4] = 0;
     func_80024E94(MEMMAP_PTR(SCENE_MODEL_BLOCK), 0);
@@ -1447,9 +1432,6 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 
 #undef SP_U16
 #undef SP_U32
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023728);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
