@@ -2045,6 +2045,7 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |
+| `st10 0x8010EB64` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st0c `func_8010B064`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801002D0`, read by `f0C`) and `next_f0C` (`D_801002D4`, read by `f0C`) |
 
 ### The title backdrop (m7-lane6cut1 r1, 2026-10-27)
 `func_80013FB8` became MATCHING in its own `-G0` file (D1 amendment 2026-10-27, fourteenth). Its comment and locals (`p`, `g`, `db`,

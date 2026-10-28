@@ -198,21 +198,17 @@ PS1_LAYOUT(Tri3, 3);
 extern Tri3 D_801002D0;
 extern Tri3 D_801002D4;
 
-/* Switch on f3 (cases 0-4), after kind |= 2: each case stores f14, f22, f23, f08 and f18 (and, depending on the case, f09, f0A/f0B, f24, f26);
- * cases 3 and 4 also set bit 5 of kind. Case 1 picks f18 and f26 from f0C (0, 1 or 2; other values store nothing more); case 3 copies the tables
- * D_801002D0 and D_801002D4 to the stack and sets f24 and f0C from them, indexed by the old f0C. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010EB64(StgRec *r) {
-    StgFx *fx = (StgFx *)r; /* the table calls this handler with the record; this view is the effect layout it fills */
-    struct {
-        Tri3 a;
-        s8 pad[5]; /* unused: gives the 16-byte frame and puts b at +8 */
-        Tri3 b;
-    } sp;
+/* Set-up step of a short effect (the same function as st0c func_8010B064; the effect is not identified): always sets bit 1 of kind,
+ * then by sub-type f3 (0-4) fills the shape word f14, colour word f18, size bytes f22/f23, f24, f26 and state f08 (and f09, f0A/f0B).
+ * Sub-type 1 picks f18 and f26 by f0C (0-2). Sub-type 3 reads f24 and a new f0C from the byte triples D_801002D0/D_801002D4 indexed
+ * by f0C, and (like 4) sets bit 5 of kind. */
+void func_8010EB64(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
+    Tri3 lifetimes; /* f24 for each f0C 0..2 */
+    Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */
 
     fx->kind |= 2;
-    switch (fx->f3) {
+    switch (fx->f3) { /* NEEDED: case 2 rereads fx->f3; cached in a local it is 14 differing lines (formlint) */
     case 0:
         fx->f14 = 0x3D48000E;
         fx->f22 = 0x40;
@@ -226,10 +222,10 @@ void func_8010EB64(StgRec *r) {
         fx->f24 = 1;
         fx->f08 = 2;
         fx->f09 = 1;
+        fx->f14 = 0x3D48000E;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        fx->f14 = 0x3D48000E; /* stored after the others: cc1 schedules the f0C load right after it, as the original */
         switch ((s8)fx->f0C) {
         case 0:
             fx->f18 = 0x2E000080;
@@ -246,13 +242,12 @@ void func_8010EB64(StgRec *r) {
         }
         break;
     case 2:
-        /* the stores sit in this order (f14 first, f18 in the middle) so cc1 schedules them as the original does */
         fx->f14 = 0x3D48000E;
         fx->f09 = fx->f3;
         fx->f22 = 0x40;
         fx->f23 = 0x20;
-        fx->f18 = 0x2E000080;
         fx->f08 = 3;
+        fx->f18 = 0x2E000080;
         fx->f26 = 0x10;
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
         fx->f24 = 0x28;
@@ -266,10 +261,10 @@ void func_8010EB64(StgRec *r) {
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        sp.a = D_801002D0;
-        sp.b = D_801002D4;
-        fx->f24 = ((u8 *)&sp)[(s8)fx->f0C];
-        fx->f0C = (((u8 *)&sp) + (s8)fx->f0C)[8]; /* index added to the base first, then the +8 offset, as the original */
+        lifetimes = D_801002D0;
+        next_f0C = D_801002D4;
+        fx->f24 = (char)lifetimes.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
+        fx->f0C = next_f0C.b[(s8)fx->f0C];
         fx->kind |= 0x20;
         return;
     case 4:
@@ -277,18 +272,15 @@ void func_8010EB64(StgRec *r) {
         fx->f22 = 0xE0;
         fx->f23 = 0x20;
         fx->f08 = 3;
-        fx->f18 = 0x2E000080;
         fx->f09 = 0;
         *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        fx->f18 = 0x2E000080;
         fx->f26 = 0;
         fx->f24 = 0x28;
         fx->kind |= 0x20;
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010EB64", func_8010EB64);
-#endif
 
 /* f0B--; when it reaches 0: func_80031988(arg0) and return. Otherwise the word at +0x18 +=
  * 0xFFDFDFE0 (that is, minus 0x202020) and the halfword at +0x24 += 8. */
