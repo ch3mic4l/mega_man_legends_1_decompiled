@@ -2075,3 +2075,8 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8001E6C0` | same | func | kept: starts the scene camera's move to a target position (mode byte 3, rates cleared, current position and angles saved as the start); what the camera state's other words hold is open. Parameters `to_x`, `to_y`, `to_z` (the target position; `D_800A39A0..` is the camera position it copies as the start); short comment |
+
+### m7-maineleventh1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8005D8C4` | same | func | kept: starts or restarts the cursor state machine of D_800BBD85 (the menu is unknown). Parameter `restart` (was `force`), local `state`; comment shortened. |

@@ -9004,9 +9004,9 @@ extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute 
 extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s16 D_800BBD90[];
 
-/* Returns 0 while the halfword D_800BBD94 is positive and 1 when D_800BBD85 is neither 0 nor 3; else, with force clear, 0; otherwise runs func_8005D4F8,
- * clears D_800BBD82, D_800BBD83 and the halfword D_800BBD90, and returns 1. */
-s32 func_8005D8C4(s32 force) {
+/* Tries to (re)start the menu cursor state: 0 while D_800BBD94 is positive; 1 when the state D_800BBD85 is busy (not 0 or 3);
+ * idle (0 or 3): with `restart` set it runs func_8005D4F8, clears D_800BBD82, D_800BBD83, D_800BBD90 and returns 1, else 0. */
+s32 func_8005D8C4(s32 restart) {
     u8 state;
 
     if (D_800BBD94[0] > 0) {
@@ -9014,7 +9014,7 @@ s32 func_8005D8C4(s32 force) {
     }
     state = D_800BBD85[0];
     if (state == 0 || state == 3) {
-        if (force != 0) {
+        if (restart != 0) {
             func_8005D4F8();
             D_800BBD82[0] = 0;
             D_800BBD83[0] = 0;
