@@ -360,9 +360,6 @@ void Card_flush_hw_events(void) {
     TestEvent(D_80098724);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064A7C.c (pc_functest). Not matched (docs/hard-ptrorder.md): the C is 252 bytes
- * against 228, the constants 3 and 1 are held in saved registers across the loop where the asm loads 3 and 2 into v0 at each test. */
 /* "Ready" for slot 0/1 (channel slot << 4): flush, _card_info, software wait; TIMEOUT 1 (no card), ERROR 3; NEW takes the hardware flush,
  * _card_clear (a return other than 1 starts over), the hardware wait (nonzero is 3), then the load; IOE goes straight to the load: flush,
  * _card_load, VSync(72), software wait: IOE 0, NEW 4, TIMEOUT/ERROR 3. The returns of _card_info and _card_load are not read. */
@@ -370,27 +367,25 @@ s32 func_80064A7C(s32 slot) {
     s32 r;
 
     VSync(0);
-    do {
-        Card_flush_sw_events();
-        _card_info(slot << 4);
-        r = Card_wait_sw_event();
-        if (r == 3) {
+retry:
+    Card_flush_sw_events();
+    _card_info(slot << 4);
+    r = Card_wait_sw_event();
+    if (r == 3) {
+        return 3;
+    }
+    if (r == 1) {
+        return 1;
+    }
+    if (r == 2) {
+        Card_flush_hw_events();
+        if (_card_clear(slot << 4) != 1) {
+            goto retry;
+        }
+        if (Card_wait_hw_event() != 0) {
             return 3;
         }
-        if (r == 1) {
-            return 1;
-        }
-        if (r == 2) {
-            Card_flush_hw_events();
-            if (_card_clear(slot << 4) != 1) {
-                continue;
-            }
-            if (Card_wait_hw_event() != 0) {
-                return 3;
-            }
-        }
-        break;
-    } while (1);
+    }
     Card_flush_sw_events();
     _card_load(slot << 4);
     VSync(72);
@@ -400,9 +395,6 @@ s32 func_80064A7C(s32 slot) {
     }
     return -(r != 0) & 3;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A7C);
-#endif
 
 /* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
 s32 Card_probe(s32 slot) {
