@@ -1734,8 +1734,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062028);
 
 extern s16 D_800B56AA[];
 
-/* Draws the status strip's two numbers (a cell value and the value of func_80037604, when it is under 0x7FFF) as one primitive chain from the scratchpad pointer (+0x70) into the display buffer's table.
- * FUNCTIONAL: 57 lines off, 340 B against 356 (gcc merges the start and the first packet pointer and folds the sprite offsets; docs/hard-m7-mainasm3.md); equiv: src/pc/functest/func_80062118.c */
+/* START screen: draws a small framed pair of numbers (the cell halfword of D_800B56AA[n * 4] and func_80037604(Player_work, n)) as one
+ * primitive chain: tags and a sprite built from the scratchpad pointer (+0x70), two Number_draw-style calls, then linked into the display
+ * buffer's table. Draws nothing when the second value is 0x7FFF or more.
+ * FUNCTIONAL: 57 lines off, 340 B against 356 (docs/hard-m7-mainasm3.md); equiv: src/pc/functest/func_80062118.c */
 #ifdef NON_MATCHING
 void func_80062118(s32 n) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
