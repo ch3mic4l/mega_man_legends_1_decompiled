@@ -2084,3 +2084,8 @@ with the cut; its comment now says where it is called from.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x80014394` | same | func | kept: the only caller is state 3 of the title object in `src/main/game.c`, right after `Title_draw_backdrop`; it queues two textured quads (y 0xB0..0xC0 and 0xD0..0xE8) of the menu page, but what they show is not known, so no name. MATCHING since m7-cut80014394 |
+
+### m7-mainthirteenth1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80068388` | same | func | kept: steps the actor record's sub-record at +0x28 through five states keyed on the counter word at +0x10 (0, 0x3E, 0x52, 0x79, 0xD2); the halfwords it fills at +0x18E..+0x21E are 15-bit colours (0x2108, 0x2D6B) of what, not known, so the fields keep their offset names (`h18E`, ...). |
