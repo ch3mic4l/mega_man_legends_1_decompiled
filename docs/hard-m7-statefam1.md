@@ -37,3 +37,17 @@ Figures (`tools/diff.py FUNC --nonmatching`, differing lines), same C in all col
 | `func_80063334` | 26 | 45 |
 | `func_80063604` | 13 | 29 |
 | `func_800638D8` | 22 | 35 |
+
+With `[]` externs the cut gains nothing (the `-G0` compiler keeps one address register across the accesses). With the originals' scalar
+spellings in the `-G0` file (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`: each access gets its own `lui`, as in the original) it does:
+
+| Function | `-G0`, scalar externs | State |
+|---|---|---|
+| `func_80063058` | MATCH | MATCHING |
+| `func_80063334` | 4 lines, score 275 | FUNCTIONAL (farm permuter below) |
+| `func_80063604` | MATCH | MATCHING |
+| `func_800638D8` | MATCH | MATCHING |
+
+Declaration reconciliation (xdeclcheck `--range 7b85ab302 HEAD` clean): `D_800C1B64` is one `extern s8 D_800C1B64[];` in `include/scene.h`
+(local copies removed, `make check` byte-identical). `D_800987D4` and `D_800B531A/B`, `D_800B5321` stay scalar in the `-G0` files only
+(measured 18/45/29/35 lines with `[]`); `config/xdecl_exceptions.yaml` records each pair with that reason.
