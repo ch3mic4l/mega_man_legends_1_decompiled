@@ -933,6 +933,11 @@ void func_80119580(StgAnim *a) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80119580);
 #endif
 
+/* Steps the animation script of a: prev_image = cur_image. With ctl the signed control byte of the
+ * current entry: -1 returns -1 if entry_ticks == ticks_shown (otherwise the entry stays), another
+ * negative value sets entry = script + (ctl & 0x7F) * 4, a non-negative one advances entry by 4.
+ * Then entry_ticks = the entry's duration byte, ticks_shown = 0, cur_image = D_800AD168 + (lo +
+ * (hi << 8)) * 2 of the entry, and it returns 0. */
 s32 func_8011974C(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */

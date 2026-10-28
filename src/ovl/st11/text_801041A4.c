@@ -842,6 +842,14 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80105C0C);
 #endif
 
 
+/* Clears the byte at +0x330, then switch on state. Cases 0 and 1, while the sub-record byte f4B
+ * (sub-record at +0x2E8) is nonzero decrement it, call func_8002FFC4(&pos, &fix, f56 + 0x800 for
+ * case 0 or f56 for case 1, f44, 0, 0) and lower f44 by 0xA; once it is 0 set f09 = 1, clear the
+ * bytes at +0x336 and +0x33B and clear mask 0x04 of f4A. Case 2, if fAD differs from fAC, calls
+ * func_80032304(rec, fAC, 0) and copies fAC to fAD; else when fA7 == -1 it sets f09 = 1, clears
+ * the bytes at +0x336 and +0x33B and fAC, clears mask 0x04 of f4A, calls func_80032304(rec, 0,
+ * 0) and copies fAC to fAD. Afterwards, when func_8004B414(rec) & 0x3000 is clear, pos.y =
+ * func_80048E6C(rec) and f20 = that << 16. */
 void func_80105CE0(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     s16 yy;
@@ -1513,6 +1521,12 @@ void func_801076F8(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801076F8);
 #endif
 
+/* If func_80037694(rec, 0) is nonzero or f7C is nonzero, frees the record (func_800318D8 when
+ * f03 has mask 0x40, else func_80031930), calls func_80107DBC(rec, 1) and returns. Otherwise it
+ * saves f1C to f34, f20 and f24 to the words at +0x38 and +0x3C, f28 to f40 and pos to +0x2C. If
+ * f0B (post-decrement, so it drops even from 0) was nonzero, f1C, f20, f24 += (f44, f46, f48) <<
+ * 8, and pos x, y, z and the halfwords at +0xAC, fAE, fB0 take the high halfwords of f1C, f20,
+ * f24; then Stg_near_obj_register(rec). If f0B was 0 it frees the record as above and returns. */
 void func_80107B00(StgRec *r) {
     u16 x;
     u16 y;

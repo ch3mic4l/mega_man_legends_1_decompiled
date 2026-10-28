@@ -11,6 +11,7 @@
 void func_80051BAC(u8 *rec);
 extern u32 D_800D90CC[];
 
+/* Calls the handler whose address is D_800D90CC[f08] with the record, then func_80051BAC(rec). */
 void func_800D8804(StgHdlRec *arg0) {
     PS1_FN(StgHdlFn, D_800D90CC[arg0->f08])(arg0);
     func_80051BAC((u8 *)arg0);
@@ -151,6 +152,8 @@ INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
 
 extern s8 D_800B56D4;
 
+/* If func_80031618() returns a record fx: kind = 5, f2 = 0x80, f3 = 2, f0D = D_800B56D4 capped at
+ * 2 (a value >= 3 becomes 2), f0E = 1, f38 = the position of arg0. */
 void func_800D8C2C(StgRec *arg0) {
     StgFx *fx;
     s32 var_v1;
@@ -187,6 +190,9 @@ void func_800D8CC0(ShlSrc *arg0) {
     }
 }
 
+/* t = func_800375D4(D_800B51B0, 6). Calls func_8003430C(rec + 0x14, 0x20, rec + 0x2C, 0x20,
+ * 0x200, flag, f01, rec + 0xC4, t | 0x88000000, 0, 0x80), where flag is 0x6000 if the signed byte
+ * f0C is nonzero, else 0x4000. */
 void func_800D8D28(StgRec *obj) {
     s32 t = func_800375D4(D_800B51B0, 6);
 
@@ -197,6 +203,7 @@ void func_800D8D28(StgRec *obj) {
     }
 }
 
+/* Copies from arg0 to arg1: f02, f0C, pos, fix and f64; also sets arg1 f00 = 1. */
 void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1) {
     arg1->f00 = 1;
     arg1->f02 = arg0->f02;

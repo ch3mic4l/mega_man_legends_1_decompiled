@@ -445,6 +445,14 @@ extern u8 D_800987B5;
 void func_80117130(StgRec *arg0);
 s32 func_80117300(void);
 
+/* Switch on f08. Case 0: func_80117130(rec), f08++. Case 1: f08++ when func_801171D0(rec) is
+ * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
+ * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
+ * 0, func_80117300()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
+ * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also func_8001DCD0(0x546),
+ * func_8001DCD0(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
+ * func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
+ * func_80051B68(rec, 1, -1, 0). */
 void func_80116F7C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -496,6 +504,9 @@ void func_80116F7C(StgRec *arg0) {
 
 extern s32 D_80131824[3];
 
+/* Init: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, 0), f158 = 0x01D701D7, the word at +0x15C =
+ * 0x1D7 then f15E = 0x4210, f78 = 0; pos.y = func_80048E6C(rec) and f20 = that value << 16; f6E,
+ * fB0, fB2 = 0; f10 = the address of D_80131824; func_800322A8(rec, 0, 0); f09 = 0. */
 void func_80117130(StgRec *arg0) {
     s32 t;
 
@@ -544,6 +555,8 @@ s32 func_801171D0(StgRec *arg0) {
     return 0;
 }
 
+/* Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
+ * nonzero, else 0x46. */
 s32 func_80117300(void) {
     s32 var_v1;
 
@@ -570,6 +583,11 @@ void func_80117344(ObjHdr *hdr) {
 extern u8 D_8013184C[];
 void func_80117490(StgRec *arg0);
 
+/* Init: f00 |= 2, func_8002F9C4(rec, NULL), f158 = 0x02000200, the word at +0x15C = 0x200 then
+ * f15E = 0x4210, f368 = 0, the word at +0x36C = 0; copies pos to the StgPos at +0x374 and calls
+ * func_8002FFC4 on it with a local copy of fix, f56, 0x100, 0, 0; f6E, fB0, fB2 = 0x80; f78 =
+ * the address of D_8013184C; f10, f54, f58 and the words at +0x44 and +0x48 = 0; f08 = 1, f09 =
+ * 0, the halfword at +0xA = 0; func_800322A8(rec, 0, 0), then func_80117490(rec). */
 void func_80117380(StgRec *arg0) {
     StgPos32 fix;
 
@@ -601,6 +619,10 @@ void func_80117380(StgRec *arg0) {
 
 extern u32 D_8013183C[];
 
+/* Per frame: fAD = fAC; pos2, fix2, rot2 = pos, fix, rot; f15E = 0x4210; f36A = rand(); calls
+ * D_8013183C[f09](rec). When f368 has mask 0x0001 set: f09 = 0, the halfword at state (+0xA) =
+ * 0, mask 0x0001 of f368 cleared. Then func_800322A8(rec, fAC, 0) when fAD differs from fAC,
+ * otherwise func_80032488(rec); when f00 has mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). */
 void func_80117490(StgRec *arg0) {
     u8 temp_a1;
 
@@ -632,6 +654,7 @@ void func_801175C8(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
+/* When state is 0: state++ and fAC = 0. */
 void func_801175E8(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->state++;
@@ -699,6 +722,11 @@ void func_801176C0(StgRec *r) {
 extern SVECTOR D_80131860[1];
 extern s16 D_80131864;
 
+/* Switch on state. Case 0: state++, fAC = 0x12, f36C = 0x10. Case 1: f36C--; when (s16)f36C < 0:
+ * fAC = 1, f44 = 0x38, f64 = 0x20, state++. Case 2: when fA6 is nonzero func_8001A008(0x111, 0,
+ * 0); f56 = (f56 + func_80031BEC(&pos, D_80131860, f56, f64)) & 0xFFF; func_8002FEA4(rec, f44,
+ * f46, f48); when the squared x/z distance from D_80131860[0].vx and D_80131864 is below 0x800:
+ * fAC = 0, f44 = 0, state++. */
 void func_8011777C(StgRec *r) {
     s32 dx;
     s32 dz;
@@ -761,6 +789,11 @@ extern u8 D_801318CC[];
 extern u32 D_8013808C;
 extern s32 D_80131894[];
 
+/* Init: f00 |= 2, func_8002F9C4(rec, 0), f78 = the address of D_801318CC, f10 = the address of
+ * D_801318C0, pos.y = func_80048E6C(rec), f158 = 0x02000200, f56 = 0x400, the word at +0x15C =
+ * 0x200; clears f44, f46, f48, f4C, f4E, f50, f54, f58 and f0D; f1C, f20, f24 = pos.x, pos.y,
+ * pos.z << 16; f0E = D_80131894[0]; func_800322A8 with the word four bytes before D_80131894 as
+ * its second argument; D_8013808C = the address of rec; f08++. */
 void func_801179D4(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, 0);
@@ -792,6 +825,16 @@ extern s32 D_80131890[];
 extern s32 D_80131898;
 extern s32 D_801318A0;
 
+/* Per frame: cnt = f0E, mode = f0D, f0E = cnt + 1. When (s8)cnt equals D_80131894[mode * 2],
+ * switch on mode: mode 0 with (rand() & 3) == 0 sets f0D = 1 and func_800322A8(rec, D_80131898,
+ * 0), else with a second (rand() & 3) == 0 sets f0D = 4, f08 = 2 and calls func_800322A8 with
+ * D_80131894[f0D * 2 - 1], else func_8001A050(0x16F, &pos); mode 1: f0D = 2, func_800322A8(rec,
+ * D_801318A0, 0); mode 2: f0D = 3 when (rand() & 1) == 0, then func_800322A8 with D_80131894[f0D
+ * * 2 - 1]; mode 3: f0D = 0, func_800322A8(rec, D_80131890[0], 0), func_8001A050(0x16F, &pos);
+ * every case ends with f0E = 0. Otherwise: func_8001A050(0x171, &pos) when f0D is 2 and f0E is
+ * 8, then func_80032488(rec). Last: when pl->f184 is the address of rec: pl->f184 = 0, f0D = 0,
+ * func_800322A8(rec, D_80131890[0], 0); with Sce_flag_test(0x640) nonzero f08 = 4 and f0B = 0,
+ * else f08 = 3 and pl->f00 ^= 2; then f09 = 0 and pl->fBD |= 0x20. */
 void func_80117AD8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 cnt = arg0->f0E;
@@ -860,6 +903,10 @@ call_sound:
     }
 }
 
+/* func_80032488(rec); f0E++; f46 += f4E; pos.y += f46. When (s8)f0E is 8: func_8001A050(0x171,
+ * &pos). When (s8)f0E equals D_80131894[f0D * 2]: f0D = 0, f0E = 0, func_800322A8 with the word
+ * four bytes before D_80131894, f08--. Then when (s8)f0E is 3: f46 = -0x24, f4E = 8; else when
+ * it is 11: f46 = 0, f4E = 0, pos.y = func_80048E6C(rec). */
 void func_80117CFC(StgRec *arg0) {
     func_80032488(arg0);
     arg0->f0E = arg0->f0E + 1;
@@ -893,6 +940,13 @@ extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 D_800C4C49;
 
+/* func_80032488(rec), then switch on f09. Case 0: D_800C4C48[1] = 0xFF, D_800C4C48[0] = 1,
+ * pl->f00 &= 0xFD, Camera_move_start_scene_hold with the vector (f180[0].vx, f180[0].vy - 0x20,
+ * f180[0].vz), 0x100, 0x400, D_800A396C + 0x40; f09++. Case 1: when func_8003A13C() is 0:
+ * func_80053A08(0, 0xB), f09++. Case 2: when mask 0x08000000 of D_80098A58 is clear: f09++,
+ * Camera_move_end_scene_restore(). Case 3: when func_8003A13C() is 0: D_800A395A = D_80138084,
+ * D_800A395B = D_80138034, D_800A3988 = D_800A3964, D_800B526D &= 0xDF, pl->f00 |= 2, f08 = 1,
+ * f0E = D_80131894[f0D * 2], D_800C4C49 = 0, D_800C4C48[0] = 0. */
 void func_80117DFC(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4]; /* Camera_move_start_scene_hold passes it on to a copy of four words */
@@ -1014,6 +1068,7 @@ track:
     }
 }
 
+/* f0F++; when (s8)f0F is 8: func_80053A08(0, 4), f0C, f0E and f0F = 0, f09++. */
 void func_801183FC(StgRec *arg0) {
     u8 temp_v0;
 
@@ -1091,6 +1146,7 @@ void func_80118460(StgRec *r) {
     }
 }
 
+/* When mask 0x08000000 of D_80098A58 is clear: f09++ and func_8001DA8C(0x641). */
 void func_80118640(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
         arg0->f09 = (u8) (arg0->f09 + 1);
@@ -1098,6 +1154,8 @@ void func_80118640(StgRec *arg0) {
     }
 }
 
+/* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], D_800C4C49
+ * = 0, D_800C4C48[0] = 0. */
 void func_80118684(StgRec *arg0) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
@@ -1111,6 +1169,7 @@ void func_80118684(StgRec *arg0) {
 void func_80032488(void *rec);
 extern u32 D_801318D8[];
 
+/* func_80032488(rec), then calls D_801318D8[f09](rec). */
 void func_801186FC(StgRec *arg0) {
     func_80032488(arg0);
     PS1_FN(StgFn, D_801318D8[arg0->f09])(arg0);
@@ -1136,6 +1195,10 @@ void func_80118748(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), the halfword at +0xB4 = -0x80, f09++. Case
+ * 1: func_80032488(rec); the halfword f56 += the halfword at +0xB4; when the new f56 is <= 0 as
+ * an s16: f56 = 0, f48 = -0x719, f09++. Case 2: func_80032488(rec); f24 += f48 << 8;
+ * func_80030150(&f1C, &pos). */
 void func_801187DC(StgRec *arg0) {
     s32 temp_v0;
     u8 temp_v1;
@@ -1167,6 +1230,13 @@ void func_801187DC(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801188C0);
 
+/* When (s8)f0F is 0x46 the halfword at +0xB4 = 0x40; when f56 >= 0x401 that halfword is set to
+ * 0. Then, on the s8 value of f0F: when 0: f1C = 0x05430000, f20 = 0xFFFF0000, f24 = 0x11A00000,
+ * func_80030150 of that to the vector at +0x14, f56 = 0, the +0xB4 halfword = 0, f0F++;
+ * otherwise when >= 0xA: f56 += the +0xB4 halfword, func_8002FEA4(rec, 0x500, 0, 0), and when
+ * func_80031618() returns a record: kind = 1, f2 = 0x83, f3 = 0, f1C, f1E, f20 from the
+ * halfwords at +0x14, +0x16, +0x18 with rand() offsets. Always ends with func_80032488(rec) and
+ * f0F++. */
 void func_80118BD0(StgRec *arg0) {
     s8 temp_v0;
     StgFx *temp_v0_2;
@@ -1206,6 +1276,7 @@ void func_80118BD0(StgRec *arg0) {
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
+/* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
 void func_80118D1C(StgRec *arg0) {
     if (arg0->f09 == 0) {
         func_800322A8((u8 *)arg0, 0x11, 0);
@@ -1215,6 +1286,7 @@ void func_80118D1C(StgRec *arg0) {
     func_80032488(arg0);
 }
 
+/* Returns SquareRoot0(dx * dx + dy * dy + dz * dz) for the difference of the two positions. */
 u32 func_80118D74(StgPos *arg0, StgPos *arg1) {
     s32 dx;
     s32 dy;

@@ -1175,12 +1175,16 @@ s32 func_8010C35C(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010C35C);
 #endif
 
+/* D_80122460 = D_8011C2A8[arg1]; D_80122464 = 0; func_8002D320(f88, 0x110010, func_8002D404(the
+ * byte at the address D_80122460, 0x2A, 0x33, 6)). */
 void func_8010C5D0(StgRec *arg0, s32 arg1) {
     D_80122460 = D_8011C2A8[arg1];
     D_80122464 = 0;
     func_8002D320(arg0->f88, 0x110010, func_8002D404(*PS1_P(u8, D_80122460), 0x2A, 0x33, 6));
 }
 
+/* D_80122468 = D_8011C2E0[arg1]; D_8012246C = 0; func_8002D320(f88, 0x130012, func_8002D404(the
+ * byte at the address D_80122468, 0x2A, 0x33, 6)). */
 void func_8010C644(StgRec *arg0, s32 arg1) {
     D_80122468 = D_8011C2E0[arg1];
     D_8012246C = 0;
@@ -1386,6 +1390,7 @@ void func_8010CD60(StgRec *arg0) {
     }
 }
 
+/* Empty. */
 void func_8010CDA0(StgRec *arg0) {
 }
 
@@ -1505,6 +1510,7 @@ void func_8010D144(StgRec *arg0) {
     ((StgMove *)arg0)->fix.x += -0x1B3BE; /* 0xFFFE4C42 */
 }
 
+/* Empty. */
 void func_8010D184(StgRec *arg0) {
 }
 
@@ -1528,6 +1534,7 @@ void func_8010D210(StgRec *arg0) {
     }
 }
 
+/* Empty. */
 void func_8010D254(StgRec *arg0) {
 }
 
@@ -1569,6 +1576,7 @@ void func_8010D364(StgRec *arg0) {
     }
 }
 
+/* Empty. */
 void func_8010D3A4(StgRec *arg0) {
 }
 
@@ -1610,6 +1618,7 @@ void func_8010D4A0(StgRec *arg0) {
     }
 }
 
+/* Empty. */
 void func_8010D4F4(StgRec *arg0) {
 }
 
@@ -1682,6 +1691,7 @@ void func_8010D718(StgRec *arg0) {
     arg0->state++;
 }
 
+/* Empty. */
 void func_8010D760(StgRec *arg0) {
 }
 
@@ -2228,6 +2238,7 @@ void func_8010ECF0(StgRec *obj) {
     obj->f08++;
 }
 
+/* When state is 0: func_800322A8(rec, 0, 0) and state += 1. */
 void func_8010ED88(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0, 0);
@@ -2284,6 +2295,7 @@ void func_8010EF7C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C7F0[obj->state])(obj);
 }
 
+/* When state is 0: func_800322A8(rec, 0x13, 0) and state += 1. */
 void func_8010EFB8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0x13, 0);
@@ -2362,6 +2374,7 @@ void func_8010F200(StgRec *obj) {
     }
 }
 
+/* When state is 0: func_800322A8(rec, 0, 0) and state += 1. */
 void func_8010F260(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 0, 0);
@@ -2805,6 +2818,7 @@ void func_80110070(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_80110070);
 #endif
 
+/* Sets fx kind = 5 and f2 = 0x80; f3 = 0x42 when state is 0, else 2; f38 = the position of rec. */
 void func_80110164(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 5;
     arg1->f2 = 0x80;
@@ -2816,6 +2830,7 @@ void func_80110164(StgRec *arg0, StgFx *arg1) {
     arg1->f38 = arg0->pos;
 }
 
+/* Sets fx kind = 1, f2 = 0x19, f3 = 0; f38 = the position of rec. */
 void func_801101BC(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 1;
     arg1->f2 = 0x19;

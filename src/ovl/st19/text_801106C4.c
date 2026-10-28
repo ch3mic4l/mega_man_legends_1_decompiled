@@ -360,6 +360,13 @@ extern s8 D_800C356D[];
 extern u8 D_800C3571;
 extern u8 D_800C3570;
 
+/* Switch on f05. Case 0: when D_80098A72 is 0 calls Cd_enqueue_2(0, 1, 0) and func_8002EE90(0x7E,
+ * 0x80), f05++. Case 1: func_80042314(pl), pl->f76 = 0, pl->f00 |= 3, f05++. Case 2: when f0B is 0
+ * calls Cd_enqueue_6(0xB5); f05++ in either case. Case 3: waits while f0B is 0 and Cd_is_busy() is
+ * nonzero, else f05++. Case 4: func_8003697C, D_800A395C = 1, func_80039820, sets a block of
+ * D_800C356x globals, f05++. Case 5: func_8003786C for 0x1B, 0x1C, 0x1D, 0x25, 0x26, 0x27, then
+ * func_80111D50, func_8001A008(0x26, 0, 0), func_80017C30(2), f00 = 0. After the switch, when
+ * state is nonzero: func_8001EC0C and func_8001F070. */
 void func_801106C4(StgRec *h) {
     StgRec *arg0 = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -427,6 +434,9 @@ void func_801106C4(StgRec *h) {
 
 void func_80111C6C(u8 *);
 
+/* When f10 is 0xEB: sets the saved position and fixed position of the PL_WORK, f448 = 0x80, f00 |=
+ * 2. Then savedPos.x += 3 and savedFix.x = (s16 x) << 16. When f10 >= 0xEC and (f10 & 0xF) is 0
+ * calls func_8001A050(0x90, &savedPos). Finally func_80111C6C(pl). */
 void func_801108C8(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *rec = (StgRec *)h;
@@ -467,6 +477,10 @@ extern s16 D_800B55E8;
 extern s16 D_800B55E8;
 extern s32 D_800B55D8;
 
+/* Switch on f10: 0, 0x14, 0x46, 0x3C and 0x5A call func_80111C08 with 1, 2, 2, 3 and 4; case 0
+ * also sets D_800B55E8 = -0x352 and D_800B55D8 = -0x03520000. Then savedPos.x += 4 and savedFix.x
+ * = (s16 x) << 16; when (f10 & 0xF) is 0 calls func_8001A050(0x90, &D_800B55E8). Finally
+ * func_80111C6C(pl). */
 void func_801109C0(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -507,6 +521,10 @@ extern u8 D_800B55F8;
 extern u8 D_800B55F8;
 extern u8 D_800B55F8;
 
+/* Switch on f10. Case 0: D_800B55E8 = -0xC8, D_800B55D8 = -0xC80000, D_800B55F8 = 0x81,
+ * func_80111C08(5). Cases 2 and 8: func_8001A050(0x90, savedPos). Case 0xA: func_80111C08(6).
+ * Case 0x28: func_80111C08(7). Case 0x3A: func_80111C08(5). Case 0x6E: D_800B55F8 = 0x82,
+ * func_80111C08(8). Then func_80111C6C(D_800B51B0). */
 void func_80110AC0(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -541,6 +559,9 @@ void func_80110AC0(StgHdlRec *h) {
 u8 *func_8001EAE8(u8 *arg0);
 extern s32 D_8011851C;
 
+/* When f10 is 0: the records at f2C and f30 get f09 = 1 and state = 0, then func_80111C08(9). When
+ * f10 is 0x3A: func_8001EAE8(&D_8011851C), and the record at f24 gets f09 = 0 and state = 0. Then
+ * func_80111C6C. */
 void func_80110BD0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     switch (arg0->f10) {
@@ -560,6 +581,8 @@ void func_80110BD0(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
+/* When f10 is 0: sets savedPos.y = -5 and savedFix.y = 0xFFFB0000, and the record at f24 gets f09
+ * = 2 and state = 0. Does not call func_80111C6C. */
 void func_80110C88(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -572,6 +595,7 @@ void func_80110C88(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: D_800B55F8 = 0x83 and func_80111C08(0xA). Then func_80111C6C. */
 void func_80110CCC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -581,6 +605,8 @@ void func_80110CCC(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
+/* Switch on f10. Case 0: the record at f24 gets f09 = 3 and state = 0, func_80111C08(0xA).
+ * Case 10: D_800B55F8 = 0x84, func_80111C08(0xB). Case 0x14: func_80111C08(0xC). Then func_80111C6C. */
 void func_80110D14(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 v;
@@ -603,6 +629,8 @@ void func_80110D14(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
+/* When f10 is 0: sets savedPos.x = -0x12C and savedFix.x = 0xFED40000, and the record at f24 gets
+ * f09 = 4 and state = 0. */
 void func_80110DAC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -615,6 +643,8 @@ void func_80110DAC(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, func_80111C08(0xE). Then
+ * func_80111C6C. */
 void func_80110DF0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -628,6 +658,9 @@ void func_80110DF0(StgHdlRec *h) {
 extern s32 D_800B55DC;
 extern s16 D_800B55EA;
 
+/* Switch on f10. Case 5: D_800B55EA = -7, D_800B55DC = 0xFFF90000, D_800B55F8 = 0x85,
+ * func_80111C08(0xF), and the record at f24 gets f09 = 5 and state = 0. Case 0xA:
+ * func_80111C08(0x10). Case 0x5C: func_80111C08(0x11). Then func_80111C6C. */
 void func_80110E44(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     switch (arg0->f10) {
@@ -649,6 +682,8 @@ void func_80110E44(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
+/* When f10 is 0: sets savedPos.x = -0x12C and savedFix.x = 0xFED40000, and the record at f24 gets
+ * f09 = 6 and state = 0. */
 void func_80110F00(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -661,6 +696,9 @@ void func_80110F00(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: D_800B55E8 = -0xB4, D_800B55D8 = 0xFF4C0000, D_800B55F8 = 0x86,
+ * func_80111C08(0x11), and the record at f24 gets f09 = 7 and state = 0. When f10 is 0x14:
+ * func_80111C08(0x12). Then func_80111C6C. */
 void func_80110F44(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         D_800B55E8 = -0xB4;
@@ -676,6 +714,8 @@ void func_80110F44(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
+/* When f10 is 0: sets savedPos.x = -0x12C and savedFix.x = 0xFED40000, and the record at f24 gets
+ * f09 = 8 and state = 0. */
 void func_80110FE0(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -691,6 +731,9 @@ void func_80110FE0(StgHdlRec *h) {
 void func_8003187C(u8 *arg0);
 extern u8 D_80118530[0x14];
 
+/* When f10 is 0: savedPos.z = 0x12C, savedFix.z = 0x012C0000, f448 = 0x84, the record at f24 gets
+ * f09 = 9 and state = 0, func_8001EAE8(D_80118530). When f10 is 0x262: func_8003187C on the record
+ * at f28. */
 void func_80111024(StgHdlRec *h) {
     /* h is cast at each use: a StgRec * local makes cc1 keep the argument in a0 (7 lines differ). */
     if (((StgRec *)h)->f10 == 0) {
@@ -710,6 +753,9 @@ void func_80111024(StgHdlRec *h) {
 extern s16 D_800B55EC;
 extern s32 D_800B55E0;
 
+/* When f10 is 0: D_800B55E8 = -0xF0, D_800B55EC = 0x64, D_800B55D8 = -0xF00000, D_800B55E0 =
+ * 0x640000, func_80111C08(0), and the record at f24 gets f09 = 0xA and state = 0. Then
+ * func_80111C6C. */
 void func_801110B4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -724,6 +770,8 @@ void func_801110B4(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
+/* When f10 is 0: the record at f24 gets f09 = 0xB and state = 0. When f10 is 0x82: the record at
+ * f24 gets f09 = 0xC and state = 0. */
 void func_80111144(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 0xB;
@@ -735,6 +783,8 @@ void func_80111144(StgHdlRec *h) {
     }
 }
 
+/* Switch on f10. Case 0: D_800B55F8 = 0x87, func_80111C08(0x14). Case 0x18: func_80111C08(0x19).
+ * Cases 0x4A and 0x64: func_80111C08(0x15). Then func_80111C6C. */
 void func_8011119C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     s32 temp_v1;
@@ -756,6 +806,7 @@ void func_8011119C(StgHdlRec *h) {
     func_80111C6C(D_800B51B0);
 }
 
+/* When f10 is 0: the record at f24 gets f09 = 0xD and state = 0. */
 void func_8011122C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -768,6 +819,11 @@ u8 *func_80031618(void);
 extern s32 D_800BC7D4;
 extern s16 D_80118E88[];
 
+/* Switch on f10. Case 0: the records at f2C and f30 get f09 = 2 and state = 0. Case 0xA: fills two
+ * func_80031618 effect records (kind 1, f2 = 5, f0C = 5, f0E = 2, f1C = 0x1C2, f1E = -0x26E, f0D =
+ * 0, f20 = 0x1D for the first and -0x20 for the second), each only when non-NULL. Case 0x3C:
+ * f06++. After the switch, when f06 is nonzero: D_800BC7D4 = D_80118E88[(halfword at scratchpad
+ * 0x2) & 3] << 16. */
 void func_8011125C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgFx *fx;
@@ -816,6 +872,8 @@ void func_8011125C(StgHdlRec *h) {
 
 void func_80111B1C(s32, s32);
 
+/* When f10 is 0: clears mask 0x02 of the first byte of the records at f2C and f30 and calls
+ * func_80111B1C(0, 0). In every case: D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 17. */
 void func_801113C4(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0) {
@@ -829,6 +887,9 @@ void func_801113C4(StgHdlRec *h) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
 
+/* When f10 is 0: sets mask 0x02 in f00 of the records at f2C and f30, and gives both f09 = 1 and
+ * state = 0. When f10 is 0x3C: the record at f2C gets f09 = 3 and state = 0. In every case:
+ * D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 17. */
 void func_80111564(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         PS1_P(StgRec, ((StgRec *)h)->f2C)->f00 |= 2;
@@ -846,6 +907,11 @@ void func_80111564(StgHdlRec *h) {
 }
 
 
+/* Switch on f10. Case 0: func_80031824 on the records at f2C and f30, D_800B55EC = -0xD02,
+ * D_800B55F8 = 1, D_800B55E0 = D_800B55E8 << 16, func_80111B1C(2, 0). Case 0x50: D_800B55F8 =
+ * 0x30. Case 0x55: func_80017C30(0xE). Then D_800BC7D4 is set as in func_801113C4 (<< 17). When
+ * f10 > 0x50 and (rand() & 7) is 0: func_8001A008(0xA1, 0, 0). When f10 < 0x64: savedPos.z += 0x18
+ * and savedFix.z = savedPos.z << 16. */
 void func_80111634(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -878,6 +944,14 @@ void func_80111634(StgHdlRec *h) {
 void func_8001F158(void);
 void func_80111DE4(s32 arg0);
 
+/* Switch on f05. Case 0: when D_80098A72 is 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x5E, 0x80),
+ * state = 0x80, Cd_enqueue_6(0xB5), f05++. Case 1: when Cd_is_busy() is 0:
+ * Cd_enqueue_4_id(0x2000001C), f0B++, f05++. Case 2: when func_8001D878() is nonzero:
+ * func_8001EAE8 on D_80118544 and D_80118544 + 0x14, sets D_800B55F2, D_800B55E8, D_800B55EC,
+ * D_800B55D8, D_800B55E0, calls func_8003786C six times, func_80111DE4(0), func_80017C30(6),
+ * f05++. Case 3: when D_80098A72 is 0: f10 = 0, state &= 1, f05++. Case 4: when f10 is 0x8C:
+ * func_8001F158, func_8002EE90(0x60, 0x80), f05 = 0. Then D_800BC7D4 = (a table value) << 0x10;
+ * when func_8001DE84() is nonzero: state |= 1. */
 void func_801117A8(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -939,6 +1013,8 @@ void func_801117A8(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 1: func_80111DE4(1), and the records at f2C and f30 get f09 = 5 and state = 0. In
+ * every case: D_800BC7D4 is set from D_80118E88 as in func_801113C4 (<< 17). */
 void func_801119DC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 1) {
@@ -951,6 +1027,9 @@ void func_801119DC(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
+/* When f10 is 0: func_8002EE90(0x60, 0x80) and func_80111DE4(2). When f10 is 0x46: f06 = 0 and
+ * D_800BC7D4 = 0. When f06 is nonzero: D_800BC7D4 is set from D_80118E88 as in func_801113C4 but
+ * << 15. */
 void func_80111A78(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_8002EE90(0x60, 0x80);
@@ -978,6 +1057,8 @@ extern s8 D_8011F4BD;
 extern u32 D_8011F4C0;
 extern u32 D_8011F4C4;
 
+/* Clears D_8011F4BA, D_8011F4B9, D_8011F4B8, D_8011F4BD, D_8011F4BC and D_8011F4BB, then loads
+ * D_8011F4C0 from the word D_80118FCC[arg0] and D_8011F4C4 from the word D_80119034[arg0]. */
 void func_80111C08(s32 arg0) {
     u32 t; /* the first table read is kept in a local, taken between the stores as the original does */
     D_8011F4BA = 0;
@@ -1006,6 +1087,11 @@ typedef struct {
 } StgScriptCur;
 PS1_LAYOUT(StgScriptCur, 0x10);
 
+/* Advances the script cursor D_8011F4B8 (StgScriptCur). Reads the s8 code at table D_8011F4C0
+ * [D_8011F4BA + 1]; when it is not 0x7E, D_8011F4BA is set to 0 if the code is 0x7F and
+ * incremented otherwise. Sets cur->f1 and cur->f0 from the byte of the f8 table at f2; then does
+ * the same advance for cur->f5 over the fC table and sets cur->f4 and cur->f3 from the fC table
+ * byte. Finally pl->f168 = cur->f0 and pl->f169 = cur->f3. */
 void func_80111C6C(u8 *arg0) {
     s8 code;
     /* the asm forms the cursor address once in a1; direct field accesses re-form it each time (276 vs 228 bytes) */
@@ -1036,6 +1122,9 @@ void func_80111C6C(u8 *arg0) {
 
 u8 *func_80031418(void);
 
+/* Calls func_80031418; when it returns non-NULL, fills the record: byte 0 = 1, byte 2 = 0x41,
+ * halfwords at +0x14 = -0x3E8, +0x16 = -1, +0x18 = -0x99C, +0x56 = 0x400; clears bytes 4, 3 and
+ * 0xC to 0xF; sets the words at 0x1C, 0x20 and 0x24 from those three halfwords << 16. */
 void func_80111D50(void) {
     u8 *temp_v0;
 
@@ -1061,6 +1150,9 @@ void func_80111D50(void) {
 
 extern u32 D_8011F4A8[];
 
+/* For i = 0 and 1: calls func_80031618; when it returns non-NULL stores its address in
+ * D_8011F4A8[i] and sets f00 = 1, f02 = 0x1F, f03 = arg0, f0C = i, f0D = 0, f0E = 0, f0F = 1, f09
+ * = i, state = 0. */
 void func_80111DE4(s32 arg0) {
     s32 i;
     StgRec *rec;
@@ -1089,6 +1181,7 @@ extern u8 D_8011F4D4;
 extern s8 D_8011F4D5;
 extern u32 D_801196B0[];
 extern u32 D_8011F4CC;
+/* Sets D_8011F4D6 = 0, D_8011F4D4 = 0, D_8011F4D5 = -1 and D_8011F4CC = D_801196B0[arg0] (u32). */
 void func_80111E84(s32 arg0) {
     u32 *p = &D_801196B0[arg0];
 
@@ -1103,6 +1196,7 @@ extern u8 D_8011F4D7;
 extern s8 D_8011F4D8;
 extern u32 D_801197A8[];
 extern u32 D_8011F4D0;
+/* Sets D_8011F4D9 = 0, D_8011F4D7 = 0, D_8011F4D8 = -1 and D_8011F4D0 = D_801197A8[arg0]. */
 void func_80111EC0(s32 arg0) {
     u32 *p = &D_801197A8[arg0];
 
@@ -1128,6 +1222,9 @@ PS1_LAYOUT(StgByteCur, 0x14);
 
 extern StgByteCur D_8011F4C8[];
 
+/* Advances the byte cursor D_8011F4C8 (StgByteCur) the way func_80111C6C advances its cursor, but
+ * over the strings at f4 and f8 with the position bytes fE and f11 (D_8011F4D6 and D_8011F4CC
+ * reset by func_80111E84). Finally pl->f168 = cur->fC and pl->f169 = cur->fF. */
 void func_80111EFC(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgByteCur *cur = D_8011F4C8;
@@ -1158,6 +1255,8 @@ void func_80111EFC(void) {
     pl->f169 = cur->fF;
 }
 
+/* Sets D_800C356C = -1, D_800C356E = 7, D_800C356F = arg0, clears D_800C3564, D_800C3562,
+ * D_800C3560, D_800C356A and D_800C356D[0], and sets D_800C3571 and D_800C3570 to 0xFF. */
 void func_80111FE4(s32 arg0) {
     D_800C356C = -1;
     D_800C356E = 7;
@@ -1171,6 +1270,9 @@ void func_80111FE4(s32 arg0) {
     D_800C3570 = 0xFF;
 }
 
+/* When f10 is 0: the records at f28, f2C and f30 get f09 = 0 and mask 0x02 set in f00. At f10 =
+ * 0x28, 0x3C, 0x50, 0x64, 0x78, 0x8C, 0xA0, 0xB4, 0xC8, 0xDC, 0xF0 the record at f2C, and at 0x32,
+ * 0x46, 0x5A, 0x6E, 0x82, 0x96, 0xD2, 0xE6, 0xFA the record at f28, gets f09 = 1 and state = 0. */
 void func_80112048(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -1287,6 +1389,10 @@ void func_80112048(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: the record at f28 gets f09 = 1 and state = 0, mask 0x02 of the first byte of the
+ * records at f2C and f30 is cleared, savedFix.x = 0x01040000, func_80030150(&savedFix, &savedPos).
+ * When f10 is 0xA: the record at f28 gets f09 = 1 and state = 0. When f10 is 0x1E: it gets f09 = 2
+ * and state = 0. */
 void func_80112328(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *e; /* one pointer local reused for all the record loads: separate PS1_P reads change the registers and load f28 twice */
@@ -1314,6 +1420,7 @@ void func_80112328(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0 or 0x1E: func_80111E84(0) and func_80111EC0(0). In every case func_80111EFC. */
 void func_801123F8(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80111E84(0);
@@ -1326,6 +1433,9 @@ void func_801123F8(StgHdlRec *h) {
     func_80111EFC();
 }
 
+/* When f10 is 0: the record at f28 gets f09 = 3 and state = 0, pl->f448 = 0x81. When f10 < 0xC
+ * (signed): savedFix.x += 0xFFFD0000 and func_80030150(&savedFix, &savedPos). When f10 is 0xC:
+ * func_80111E84(1) and f448 = 0x82. In every case func_80111EFC. */
 void func_80112464(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     if (((StgRec *)h)->f10 == 0) {
@@ -1345,6 +1455,7 @@ void func_80112464(StgHdlRec *h) {
     func_80111EFC();
 }
 
+/* When f10 is 0: the record at f28 gets f09 = 4 and state = 0. */
 void func_8011251C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
@@ -1358,6 +1469,8 @@ void func_8011251C(StgHdlRec *h) {
 
 void func_80111EFC();
 
+/* When f10 is 0xA: func_80111E84(2). When f10 is 0x19: func_80111EC0(2) and D_800B55F8 = 0x83. In
+ * every case func_80111EFC. */
 void func_80112544(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f10 == 0xA) {
@@ -1373,6 +1486,10 @@ void func_80112544(StgHdlRec *h) {
 void func_80111E84(s32 a);
 void func_80111EC0(s32 a);
 
+/* When f10 is 0xA: func_80111E84(1) and func_80111EC0(0). On the record at f28: f10 = 0x19 gives
+ * f09 = 8 and state = 0; 0xAA gives f09 = 8 and state = 2; 0xB6 sets f10C = 0x14 and the byte at
+ * +0x118 = 0x15; 0xDC sets f10C = 5 and the byte at +0x118 = 8; 0x15E gives f09 = 8 and state = 3;
+ * 0x1B8 gives f09 = 8 and state = 4. In every case func_80111EFC. */
 void func_801125AC(StgHdlRec *h) {
     StgRec *e;
 
@@ -1413,6 +1530,8 @@ void func_801125AC(StgHdlRec *h) {
     func_80111EFC();
 }
 
+/* When f10 is 0: the record at f2C gets f09 = 2, state = 0 and mask 0x02 set in f00; the record at
+ * f28 gets f09 = 0xA and state = 0. When f10 is 5: the records at f28 and f2C get state = 2. */
 void func_801126CC(StgHdlRec *h) {
     StgRec *temp_a1;
 
@@ -1433,6 +1552,7 @@ void func_801126CC(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: the record at f28 gets f09 = 0xB and state = 0. When f10 is 0xA: it gets state = 2. */
 void func_80112738(StgHdlRec *h) {
     StgRec *temp_v1;
 
@@ -1446,6 +1566,11 @@ void func_80112738(StgHdlRec *h) {
     }
 }
 
+/* Switch on f10 acting on the records at f28, f2C, f30. Case 0: f28 f09 = 0xC, f2C f09 = 3, f30
+ * f09 = 1 and mask 0x02 in its f00 (each with state = 0). Case 8: f28 f10C = 0x14 and pad115[3] =
+ * 0x15. Case 0x50: f28 f09 = 0xD. Case 0x55: f2C f09 = 4, f30 state = 2. Case 0x58: f28 f10C = 5
+ * and pad115[3] = 8. Case 0x62: f2C f09 = 5. Case 0x6D: f28 f09 = 0xE. Case 0x82: f2C f09 = 6.
+ * Case 0x98: f30 f09 = 2. The f09 assignments also set state = 0. */
 void func_8011277C(StgHdlRec *h) {
     StgRec *c;
 
@@ -1505,6 +1630,9 @@ void func_8011277C(StgHdlRec *h) {
     }
 }
 
+/* Switch on f10. Case 0: D_800B55F8 = 0x80. Case 1: func_80111E84(3) and func_80111EC0(0).
+ * Case 0xA: func_80111E84(4). Case 0x28: func_80111EC0(4) and D_800B55F8 = 0x84. Case 0x190: the
+ * records at f28, f2C, f30 get f09 = 0xF, 7, 3, each with state = 0. In every case func_80111EFC. */
 void func_801128E8(StgHdlRec *h) {
     StgRec *r;
 
@@ -1536,6 +1664,7 @@ void func_801128E8(StgHdlRec *h) {
     func_80111EFC();
 }
 
+/* When f10 is 0: the records at f28, f2C, f30 get f09 = 0xF, 7, 3, each with state = 0. */
 void func_801129C8(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
@@ -1555,6 +1684,7 @@ void func_801129C8(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: the record at f2C gets f09 = 8 and state = 0. */
 void func_80112A10(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
@@ -1566,6 +1696,7 @@ void func_80112A10(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: the record at f28 gets f09 = 0x10 and state = 0. */
 void func_80112A38(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
@@ -1577,6 +1708,7 @@ void func_80112A38(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: the record at f2C gets f09 = 9 and state = 0. */
 void func_80112A60(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
@@ -1588,6 +1720,8 @@ void func_80112A60(StgHdlRec *h) {
     }
 }
 
+/* When f10 is 0: the record at f28 gets f09 = 0x11 and state = 0, the record at f30 gets f09 = 4
+ * and state = 0. When f10 is 0x6E: the record at f30 gets state = 2. */
 void func_80112A88(StgHdlRec *arg0) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
@@ -1605,6 +1739,7 @@ void func_80112A88(StgHdlRec *arg0) {
     }
 }
 
+/* When f10 is 0: the record at f2C gets f09 = 0xA and state = 0. */
 void func_80112ADC(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
@@ -1616,6 +1751,9 @@ void func_80112ADC(StgHdlRec *h) {
     }
 }
 
+/* Switch on f10. Case 0: the records at f28, f2C, f30 get f09 = 0x12, 0xB, 5, each with state = 0.
+ * Case 0xA0: f28 state = 1, f2C state = 3. Case 0xB9: f28 state = 2, f2C state = 1. Case 0xC8: f30
+ * state = 2. Case 0xE6: f30 f09 = 5 and state = 0. */
 void func_80112B04(StgHdlRec *h) {
     StgRec *r;
 
@@ -1653,6 +1791,9 @@ extern u8 D_801190D8[];
 extern u8 D_801197C0[];
 extern u8 D_8011909C[];
 
+/* Sets D_800BC7F0 = &D_801190D8 and arg0->fA4 = &D_801197C0. For i = 0..8 and then for i = 0..0xB:
+ * calls func_80031618 and, when non-NULL, sets f00 = 1, f02 = 0x1B, f03 = 0 (first loop) or 1
+ * (second loop), f0C = i. Then three func_8001EAE8 calls on D_8011909C with stride 0x14. */
 void func_80112BD8(StgHdlRec *arg0) {
     s32 i;
     StgRec *p;
@@ -1691,6 +1832,7 @@ void func_80112BD8(StgHdlRec *arg0) {
     } while (i < 3);
 }
 
+/* When f08 is not 0xFF: calls the handler PS1_FN(StgHdlFn, word 1 of the table at fA4)(arg0). */
 void func_80112CC0(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
         PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
