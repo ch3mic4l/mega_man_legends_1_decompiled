@@ -5,7 +5,7 @@
 ## m7-statefam1 (r1): four cursor-menu state machines in game_8006259C.c
 
 `func_80063058`, `func_80063334`, `func_80063604`, `func_800638D8` (720-732 B each) are one pattern: a record with a state byte, a cursor, a
-selected-row copy and two format-string rows. All four were FUNCTIONAL in r1 (all MATCHING since r2, see below) with one shared functest (`src/pc/functest/Dbg_menu_step.c`).
+selected-row copy and two format-string rows. All four were FUNCTIONAL in r1 (three MATCHING since r2; `func_80063334` FUNCTIONAL again since r3, see below) with one shared functest (`src/pc/functest/Dbg_menu_step.c`).
 
 Why not MATCHING: the original was built with `-G0`. At the main unit's `-G32` the scalar externs (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`)
 become `$gp`-relative, which does not link and does not match. Declaring them `[]` keeps `lui` addressing but leaves residue.
@@ -18,7 +18,7 @@ become `$gp`-relative, which does not link and does not match. Declaring them `[
 | `func_800638D8` | not measured | 8 lines, score 40 (shifts only) | FUNCTIONAL |
 
 Question for the user (D1 gate): approve a `-G0` cut for this block of `game_8006259C.c` (precedents: `game_80031618.c` 2026-10-26,
-`func_80013FB8` 2026-10-27, `game_8001F23C.c` blocks). Three of four are then expected to be MATCHING from the same C.
+`func_80013FB8` 2026-10-27, `game_8001F23C.c` blocks). Three of four are then expected to be MATCHING from the same C (`func_80063334` stays FUNCTIONAL, see r3 below).
 
 Cross-file declaration conflicts that predate this task (xdeclcheck, each global declared two ways in other units, so no choice here satisfies
 all): `D_800987D4` (scalar in `game_8001FE38.c` / `game_8002037C.c`, `s8[]` in `game_800485E4.c`), `D_800C1B64` (`u8[]` in `game.c` /
@@ -44,7 +44,7 @@ spellings in the `-G0` file (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`: each 
 | Function | `-G0`, scalar externs | State |
 |---|---|---|
 | `func_80063058` | MATCH | MATCHING |
-| `func_80063334` | 4 lines, score 275 | MATCHING after the farm permuter (below) |
+| `func_80063334` | 4 lines, score 275 | FUNCTIONAL (r2 matched it with the `(i = 2)` device; r3 reverted, below) |
 | `func_80063604` | MATCH | MATCHING |
 | `func_800638D8` | MATCH | MATCHING |
 
@@ -56,8 +56,11 @@ Farm permuter (`tools/permute_farm.py`, one run for the near-miss):
 
 | Function | Job | Result |
 |---|---|---|
-| `func_80063334` | `s8dbmsut`, 3651 iterations, 27 s | best score 0 (MATCH): the hold compare spelled `rec->hold == (i = 2)`; MATCHING, plain C |
+| `func_80063334` | `s8dbmsut`, 3651 iterations, 27 s (r2) | best score 0 (MATCH) only as `rec->hold == (i = 2)`, a dead store parking the constant 2 in a local: a scheduling device, so not MATCHING (review P2, r3) |
+| `func_80063334` | `sajes9p2`, 6478 iterations, 139 s, 8 cores (r3) | from the plain `rec->hold == 2` base: the only score-0 hit is `i = 2; if (rec->hold == i)`, the same device. Manual forms (`2 == rec->hold`, one-case `switch`, `hold - 2 == 0`) all stay at 4 lines, score 275 |
+
+r3 ruling: no device-free matching form found, so `func_80063334` is FUNCTIONAL (plain C under `#ifdef NON_MATCHING`, `INCLUDE_ASM` otherwise; the original loads the constant 2 before the hold read). Its Dbg_menu_step functest row stays and is the equivalence test.
 
 The three others matched without the permuter. formlint then asked for the `s8 sel;` local and the `(s8)` narrowings in all four (each site
-carries a `NEEDED` comment with its figures). The Dbg_menu_step functest stays: the four are MATCHING now, but the test still covers them on
-the PC build like the other MATCHING functions' tests (its callee wraps are shared with `func_8003BE6C`'s test).
+carries a `NEEDED` comment with its figures). The Dbg_menu_step functest stays: it is the equivalence test of the FUNCTIONAL `func_80063334` and also covers the three MATCHING ones
+on the PC build (its callee wraps are shared with `func_8003BE6C`'s test).
