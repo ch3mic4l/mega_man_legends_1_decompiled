@@ -1,4 +1,4 @@
-# m7-mainnear1 (lane 4, r1): farm permuter runs on four `src/main` near misses that never had one
+# m7-mainnear1 + m7-mainnear2: farm permuter runs on `src/main` near misses
 
 Scope: `src/main` FUNCTIONAL or `INCLUDE_ASM` functions whose newest figure in `docs/hard*.md` is <= 12 differing lines and that had no farm
 permuter run logged. Four qualified. Each got one `tools/permute_farm.py --time 45m --cores 8 --where nfs` run from the best plain C (the
@@ -19,5 +19,22 @@ Notes:
 - Not run: `func_80012BC4` (32 lines), `func_8002DE5C` (ASM, aspsx lui/ori, `hard-m7-lane6.md`), `func_80012A5C` (`.rodata` order, no C change
   can move it), and 22 functions that already have a permuter run logged.
 
-Borderline functions noted while listing (not run), worth a look if the orchestrator wants more permuter work:
-`func_8005382C`, `func_80046A0C`, `func_80037890`, `func_80031D5C`, `func_80031DCC`, `func_80031EF0`, `func_8005B5D8`, `func_8005A634`.
+## m7-mainnear2 (lane 4, r1): the borderline functions mainnear1 listed
+
+Each ran once with `tools/permute_farm.py --time 45m --cores 8 --where nfs` from the best plain C (the body of its `#ifdef NON_MATCHING`
+block). `func_80037890` was skipped: lane 6 already made it MATCHING (`bc2d6b136` on lane6, not merged here). No source changed.
+
+| Function | Unit | Base score | Permuter best (45 min) | Iterations | Result |
+|---|---|---|---|---|---|
+| `func_8005382C` | game_800485E4 | 85 | 30 | 357,125 | unchanged, no hit |
+| `func_80046A0C` | game_80043F34 | 470 | 90 | 149,742 | unchanged, no hit |
+| `func_80031D5C` | game_80031618 | 235 | 25 | 566,738 | unchanged: the result stays in a3 instead of v1 |
+| `func_80031DCC` | game_80031618 | 260 | 145 | 192,003 | unchanged, no hit (the twin of `func_80031E60`) |
+| `func_80031EF0` | game_80031618 | 260 | 145 | 477,697 | unchanged, no hit |
+| `func_8005B5D8` | game_800485E4 | 305 | 35 | 141,217 | unchanged, no hit |
+| `func_8005A634` | game_800485E4 | 20 | 0 (after 95k iterations, 761 s) | 94,979 | not taken: the score-0 output needs `int new_var = old + D_8009899C; do { D_80098851 = new_var; } while (0);` |
+
+`func_8005A634`: the `do { } while (0)` is a scheduling device (the permuter's wrapper), so the hit does not count. Tried in place: the
+same temp without the wrapper (`sum = old + D_8009899C; D_80098851 = sum;`, `sum` declared last) is 4 differing lines (score 30), the
+original's `lbu v0,0x71 / lbu v1,D_8009899C / addu v0,v0,v1` against `v1/a0/v1` here. With the wrapper it is MATCH. It stays FUNCTIONAL
+(3 lines); a device-free form that gives the wrapper's register split is still unknown.
