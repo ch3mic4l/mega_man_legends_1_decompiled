@@ -325,12 +325,12 @@ void func_80029608(void *head) {
     }
 }
 
-/* func_8002E3D0 is asm in its caller func_8002DEEC's unit (an undefined symbol there: a FUNCTEST_GEN_WRAPS entry): the recording hook of func_8002DEEC's test when it is set, else
- * the stub */
+/* func_8002E3D0 is C (FUNCTIONAL) in its caller func_8002DEEC's unit (a FUNCTEST_DOUBLES entry, as func_80029608 above): this strong definition is what the caller reaches, the recording
+ * hook of func_8002DEEC's test when it is set, else the production function (the equivalence test of src/pc/functest/func_8002E3D0.c) */
 FtModelBlock *ft_hook_func_8002E3D0;
 void __real_func_8002E3D0(void *head);
-void __wrap_func_8002E3D0(void *head);
-void __wrap_func_8002E3D0(void *head) {
+void func_8002E3D0(void *head);
+void func_8002E3D0(void *head) {
     if (ft_hook_func_8002E3D0 != NULL) {
         ft_hook_func_8002E3D0(head);
     } else {
@@ -683,7 +683,7 @@ FTG_V(FTG_61320, func_80061320, (void), (), 0, 0, 0) /* func_800598C8.c: the rou
 /* func_80062118's callees (its test, src/pc/functest/func_80062118.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
 u32 __real_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 u32 __wrap_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
-    return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((long long)value << 32) | (u32)flags) : __real_func_8006227C(prim, xy, value, flags);
+    return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((long long)(u32)value << 32) | (u32)flags) : __real_func_8006227C(prim, xy, value, flags);
 }
 FTG_R(FTG_37604, func_80037604, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
 FTG_V(FTG_5C218, func_8005C218, (s32 value), (value), value, 0, 0)

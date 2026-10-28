@@ -190,6 +190,7 @@ static const struct {
     {"func_80046A0C", functest_func_80046A0C},
     {"Model_draw_jointed", functest_Model_draw_jointed},
     {"func_8002DEEC", functest_func_8002DEEC},
+    {"func_8002E3D0", functest_func_8002E3D0},
     {"func_8002B2C8", functest_func_8002B2C8},
     {"func_8002B644", functest_func_8002B644},
     {"func_8002C0C4", functest_func_8002C0C4},
