@@ -614,11 +614,6 @@ void func_8003CBF8(u8 *rec) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003CD4C.c. m7-lane6big8 brought it from 138 differing
- * lines, 788 of 984 bytes, score 9,095 to 58 lines, 992 bytes, score 670 (tools/diff.py --nonmatching): phase 0 as the asm's two nested four-way switches
- * (the facing, then the facing it comes from; the call skipped by jumps), the turn's picks in the order whose copies the asm keeps, phase 2's call as two
- * calls. The residue: one pick copy the asm merges with phase 0's other ones (8 bytes) and the phase byte's register in phases 3 and 5. */
 void func_8003D124(u8 *rec, s16 idx);
 
 /* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
@@ -630,7 +625,6 @@ void func_8003D124(u8 *rec, s16 idx);
  * phase 6 ends the action when the signed byte +0xA6 is 1. Phases 0, 2 (the walk not started), 3, 4 and 5 finish with func_8003D124(rec, +0x112). */
 /* PS1-layout */
 void func_8003CD4C(u8 *rec) {
-    s32 d, ph;
     s32 pick = 0; /* the animation phase 0 picks from the turn */
 
     switch (rec[0xA]) {
@@ -686,14 +680,14 @@ void func_8003CD4C(u8 *rec) {
         case 3:
             *(s16 *)(rec + 0x116) = -0x400; /* PS1-layout */
             switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
-            case 2:
-                pick = 7;
+            case 1:
+                pick = 9;
                 break;
             case 0:
                 pick = 5;
                 break;
-            case 1:
-                pick = 9;
+            case 2:
+                pick = 7;
                 break;
             }
             break;
@@ -729,9 +723,8 @@ void func_8003CD4C(u8 *rec) {
         break;
     case 3:
         if (rec[0xA4] == 5) {
-            ph = rec[0xA];
             rec[0x44D] = 1;
-            rec[0xA] = ph + 1;
+            rec[0xA] += 1; /* PS1-layout */
         }
         /* fall through */
     case 4:
@@ -760,11 +753,9 @@ void func_8003CD4C(u8 *rec) {
             func_80041DDC(rec, 6, 0, 0);
             break;
         }
-        d = *(s8 *)(rec + 0x112);
-        ph = rec[0xA];
         *(s16 *)(rec + 0x4C) = 0x30;
-        rec[0xA] = ph + 1;
-        func_8003D124(rec, d);
+        rec[0xA]++; /* PS1-layout */
+        func_8003D124(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         break;
     case 6:
         if (*(s8 *)(rec + 0xA6) == 1) {
@@ -782,9 +773,6 @@ void func_8003CD4C(u8 *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
-#endif
 
 
 /* The turn-by-buttons step of an actor record: the row idx (8 bytes each from +0x148) holds a button mask and a select mask; when the held buttons (+0x11C) meet part of the mask

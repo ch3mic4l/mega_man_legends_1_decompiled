@@ -298,7 +298,6 @@ void functest_func_8005ACA8(void);
 void functest_Moji_cmd_97_choice_select(void);
 void functest_func_8001FE38(void);
 void functest_func_8003D124(void);
-void functest_func_8003CD4C(void);
 void functest_func_8003F97C(void);
 void functest_func_80049C54(void);
 void functest_func_80049470(void);
