@@ -1969,3 +1969,11 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | `main 0x8001F3C8` | same | func | kept: second kind of stage main step (see Stage_main_step; no frame counters); sound id queued from the stage table when changed, then the stage step `D_80089790[stage]` and the player flag tidy-up. Locals `stage`, `entry`, `w` (StepWork view of Game_work), `pl`, `snd` |
 | `main 0x80022FD4` | same | func | kept: fills the eleven 0x38-byte records at D_800BBA90 (`TitleRec`) from the halfword tables listed by its argument; a record whose byte at +1 is set also gets its x / y pair copied (`TitleXY`). Parameter `tables`, locals `rec`, `src`. MATCHING (m7-functd7 r2) |
 | `st1a 0x8011925C` | same | func | kept: per-frame handler of a foe-type stage object (state handler `D_80132DA0[f08]`, then the 0x200 flag of the 0x440 sub-record set or cleared by `D_800B521E`). Local `sub` (`StgFoeFlags`: `flags.w` = packed flags halfword +0x440 and random halfword +0x442; mask `0x10200` tests flag `0x200` plus the low bit of the random halfword; +0x18). MATCHING (m7-functd7 r2) |
+
+
+### m7-farmhits25 (2026-10-27)
+`st0c 0x8010B064` became MATCHING (farm permuter hit: plain `Tri3` locals, `(char)` on the `f24` store; r1fix: the store orders of cases 1 and 2 are now plain groupings that match, no scheduling comment). Its comment already said what it does; the two table copies got role names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |
