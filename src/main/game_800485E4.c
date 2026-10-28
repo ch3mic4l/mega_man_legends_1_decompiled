@@ -6948,7 +6948,7 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
  * buttons (hBA) decide: 0x4000 stores the byte at +0x71 in the answer field of D_80098A58 (low byte) with bit 30 set, 0x1000 the byte at +0x72 less
  * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. */
 s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
-    u16 buttons;
+    u32 buttons;
 
     if (!(slot->flags & 0x1000000)) {
         slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
@@ -7185,7 +7185,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
  * D_80098B30 and marks the slot (+0x78 = 0x80). Returns 0. */
 s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
     u32 answer_word;
-    u32 status_word; /* artificial local (as in Moji_cmd_D9_choice_answer): the constant is ORed into the answer word first */
+    u32 status_word; /* artificial local: the constant is ORed into the answer word first */
     u8 entry;
 
     if (!(slot->flags & 0x1000000)) {
