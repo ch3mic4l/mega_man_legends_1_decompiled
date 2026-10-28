@@ -1516,7 +1516,7 @@ void func_8003E4A8(u8 *rec) {
 
     switch (rec[0xA]) {
     case 0:
-        switch (rec[0xB]) {
+        switch (rec[0xB]) { /* PS1-layout */
         case 1:
             *(s32 *)(rec + 0x24) -= 0x180000; /* PS1-layout */
             *(s32 *)(rec + 0x20) += 0x200000; /* PS1-layout */
@@ -1558,7 +1558,7 @@ void func_8003E4A8(u8 *rec) {
         if (cmd != 0) {
             func_80042528((struct PosSrc *)rec, (struct PosDst *)cmd, 0);
         }
-        func_80030150((s32 *)(rec + 0x1C), (s16 *)(rec + 0x14)); /* PS1-layout */
+        func_80030150((s32 *)(rec + 0x1C) /* PS1-layout */, (s16 *)(rec + 0x14)); /* PS1-layout */
         func_80041DDC(rec, 0x12, 0, 0);
         *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
         *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
@@ -1566,12 +1566,12 @@ void func_8003E4A8(u8 *rec) {
         break;
     case 1:
         func_80041DDC(rec, 0x13, 0, 1);
-        rec[0xA]++;
+        rec[0xA]++; /* PS1-layout */
         break;
     case 2:
         if (*(s8 *)(rec + 0xA7) == -1) { /* PS1-layout */
-            rec[9] = 8;
-            rec[0xA] = 6;
+            rec[9] = 8; /* PS1-layout */
+            rec[0xA] = 6; /* PS1-layout */
         }
         break;
     }
