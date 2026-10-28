@@ -8917,7 +8917,30 @@ void func_8005D528(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D574);
+/* Takes a free row of rows 2..4 of the HUD block D_800BBD78 like Hud_row_take, but leaves the row's word +0x10 alone (the same checks and stores:
+ * nothing happens when D_80098AF0, the count of rows taken, is 3 or more or no row is free; otherwise the row's halfwords +0x18 / +0x1A become
+ * h18 / h1A, its word +0x20 the address of obj, its mode 3, its bytes +0xD 1 and +0xC bC). */
+void func_8005D574(u8 *obj, s32 h18, s32 h1A, s32 bC) {
+    u32 i;
+
+    if ((u32)D_80098AF0 >= 3) {
+        return;
+    }
+    for (i = 0; i < 3; i++) {
+        if (D_800BBD78[0].row[i + 2].mode == 0) {
+            goto found;
+        }
+    }
+    return;
+found:
+    D_800BBD78[0].row[i + 2].h18 = h18;
+    D_800BBD78[0].row[i + 2].h1A = h1A;
+    D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
+    D_80098AF0 += 1;
+    D_800BBD78[0].row[i + 2].mode = 3;
+    D_800BBD78[0].row[i + 2].bC = bC;
+    D_800BBD78[0].row[i + 2].bD = 1;
+}
 
 extern s32 D_800BBDC0[]; /* the words of rows 2..4 (func_8005D7C0 clears them) */
 
