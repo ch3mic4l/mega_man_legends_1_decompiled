@@ -361,31 +361,30 @@ extern DR_MODE D_80098A10[];
 void func_80012E10(s32 idx, void (*fn)(void));
 void func_80017E94(void);
 
-/* Starts a fade (when none is running: D_80098A72 is 0): request 0..15 are fades, mode 0 (0..3, 8..11) or mode 1 (5..7, 13..15), whose time
- * and rate come from the tables by request/8 and request&3 (4 and 12 are the default); 16..23 are mode 2 holds with a sub-mode D_80098A69
- * (16..18 give D_80098A6B the request minus 16); 19..23 select 1..5, anything else 0. Then builds the two full-screen TILEs and their draw
- * modes (semi-transparency rate 2 minus the mode's low bit) and starts the fade step func_80017E94 as task 2. */
-void func_80017C30(u32 arg0) {
-    u32 i;
-    TILE *t;
+/* Starts a fade when none is running (D_80098A72 == 0): `req` 0..15 pick the mode and, via D_80097A44/D_80097A48, the time and rate;
+ * 16..23 are mode 2 holds with sub-mode D_80098A69. Builds the two full-screen TILEs and their draw modes, then starts the step
+ * func_80017E94 as task 2. */
+void func_80017C30(u32 req) {
+    u32 buf;
+    TILE *tile;
 
     if (D_80098A72[0] != 0) {
         return;
     }
-    switch (arg0) {
+    switch (req) {
     case 0: case 1: case 2: case 3: case 8: case 9: case 10: case 11:
         D_80098A68.kind = 0;
-        D_80098A72[0] = D_80097A44[(s32)arg0 >> 3];
-        D_80098A74 = D_80097A48[arg0 & 3];
+        D_80098A72[0] = D_80097A44[(s32)req >> 3];
+        D_80098A74 = D_80097A48[req & 3];
         break;
     case 5: case 6: case 7: case 13: case 14: case 15:
         D_80098A68.kind = 1;
-        D_80098A72[0] = D_80097A44[(s32)arg0 >> 3];
-        D_80098A74 = D_80097A48[arg0 & 3];
+        D_80098A72[0] = D_80097A44[(s32)req >> 3];
+        D_80098A74 = D_80097A48[req & 3];
         break;
     case 16: case 17: case 18:
         D_80098A68.kind = 2;
-        D_80098A6B = arg0 - 0x10;
+        D_80098A6B = req - 0x10;
         D_80098A69 = 0;
         D_80098A6A = 0;
         *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
@@ -440,15 +439,15 @@ void func_80017C30(u32 arg0) {
         D_80098A72[0] = -1;
         break;
     }
-    for (i = 0; i < 2; i++) {
-        setlen(&D_80098A28[i], 3);
-        t = &D_80098A28[i];
-        setcode(t, 0x62);
-        t->w = 0x140;
-        t->x0 = 0;
-        t->y0 = 0;
-        t->h = 0xF0;
-        SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
+    for (buf = 0; buf < 2; buf++) {
+        setlen(&D_80098A28[buf], 3);
+        tile = &D_80098A28[buf];
+        setcode(tile, 0x62);
+        tile->w = 0x140;
+        tile->x0 = 0;
+        tile->y0 = 0;
+        tile->h = 0xF0;
+        SetDrawMode(&D_80098A10[buf], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
     }
     func_80012E10(2, func_80017E94);
 }
