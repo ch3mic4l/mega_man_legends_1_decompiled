@@ -1959,6 +1959,7 @@ void Stg_near_actor_init(StgRec *actor) {
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
+    /* f0D read twice: caching it in a local gives 16 differing lines (448 -> 444 B) (formlint) */
     if (actor->f0D & 0x10) {
         sub->f20 = 0x2710;
     } else {
@@ -2746,6 +2747,7 @@ void func_80109448(StgRec *obj) {
     obj->sub.f2 = obj->fAC;
     obj->fAC = func_8010A44C(obj->f02);
     sub = &obj->sub;
+    /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
@@ -2840,6 +2842,7 @@ u8 func_801096AC(StgRec *);
  */
 void func_80109730(StgRec *obj) {
     StgSub *sub = &obj->sub;
+    /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
     if (delta == 0 || ((u8)obj->f0D & 0x80) || func_801096AC(obj)) {
@@ -2878,6 +2881,7 @@ void func_80109830(StgRec *obj) {
     obj->sub.f2 = obj->fAC;
     obj->fAC = func_8010A44C(obj->f02);
     sub = &obj->sub;
+    /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
@@ -2918,6 +2922,7 @@ void func_8010991C(StgRec *obj) {
  */
 void func_801099F0(StgRec *obj) {
     StgSub *sub = &obj->sub;
+    /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
     if (delta == 0 || ((u8)obj->f0D & 0x80) || func_801096AC(obj)) {
