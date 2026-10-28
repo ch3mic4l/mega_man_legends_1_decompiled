@@ -23,6 +23,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
 
+/* On f10 == 0: f06 = 0, sets mask 0x01 of pl->f00, func_80103A14(4), func_801039DC(1). On f10 ==
+ * 15, func_80103A14(1). Every call ends with func_80103A4C(). */
 void func_80104238(StgRec *arg0) {
     switch (arg0->f10) {
     case 0:
@@ -38,6 +40,8 @@ void func_80104238(StgRec *arg0) {
     func_80103A4C();
 }
 
+/* On f10 == 0: func_80103B34(2, 0, 0, 0, 0), func_8001EAE8(D_8012FF78), return. Below 0x40: f0D +=
+ * 1 on the records at f9C and f98. On f10 == 0x40: func_80031988 on both records. */
 void func_801042B0(StgRec *arg0) {
     StgFx *temp_v1_2;
 
@@ -59,6 +63,9 @@ void func_801042B0(StgRec *arg0) {
 
 void func_80104370(StgRec *arg0) {}
 
+/* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00,
+ * func_8001EAE8(D_8012FF8C); on the record at f24 sets pos = (0, -0x64, -0xC8), f46 = -0x18 and
+ * fix = pos << 16. */
 void func_80104378(StgRec *arg0) {
     StgMove *temp_s0;
 
@@ -79,6 +86,10 @@ void func_80104378(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010441C);
 
+/* On f10 == 0: f06 = 0, func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00, sets mask
+ * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =
+ * -0x18, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 0x6E: f44 = -0x18 on the f24 record, then
+ * (fallthrough, as for 0x50) its f46 = 0. */
 void func_80104630(StgRec *arg0) {
     StgMove *temp_s0;
 
@@ -107,6 +118,8 @@ void func_80104630(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0, on the record at f24: pos = (0, -0x190, -0x50), the bytes at +0xFB, +0x103 and
+ * +0x107 = -1, f46 = 4, f44 = 0, f00 |= 2, fix = pos << 16. On f10 == 30: its f46 = 0. */
 void func_80104740(StgRec *arg0) {
     StgRec *c;
     StgMove *m;
@@ -136,6 +149,10 @@ void func_80104740(StgRec *arg0) {
 
 extern u8 D_8012FFA0[];
 
+/* Switch on f06. 0: func_80031A4C(record at f28), func_80031824(record at f24),
+ * func_8001EAE8(D_8012FFA0), f06 += 1. 1: while f10 < 0x96, the u16 a of the stage IDX record for
+ * the tile at (-0xF9, -1, -0x12) is reduced by 2 and that of (0xF9, -1, -0x12) is raised by 2;
+ * from f10 >= 0x96, f06 += 1. */
 void func_801047D0(StgRec *arg0) {
     s16 pos[3];
     s32 idx;
@@ -166,6 +183,7 @@ void func_801047D0(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: f06 = 0. On f10 == 0x96: on the record at f24, f44 = 0x50, f0C = 1, f0D = 0x15. */
 void func_801048F8(StgRec *arg0) {
     s32 sel = arg0->f10;
     StgRec *obj = PS1_P(StgRec, arg0->f24);
@@ -182,6 +200,11 @@ void func_801048F8(StgRec *arg0) {
     }
 }
 
+/* On f10 == 0: clears mask 0x02 of f00 of the record at f24, func_80103B34(2, 0, -0xC1, 0x898,
+ * 0x800), stores constants in D_800B51B8, D_800B51B9, D_800B55D8..D_800B55F8, D_800B5224 and
+ * D_800B5226, sets mask 0x03 of pl->f00 and mask 0x10 of pl->fBD, func_80103A14(3),
+ * func_801039DC(3). On f10 == 0x3C: func_801039DC(6). Every call ends with func_80103A4C() and
+ * func_80103B9C(0x50). */
 void func_8010493C(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -216,6 +239,9 @@ void func_8010493C(StgRec *obj) {
     func_80103B9C(0x50);
 }
 
+/* On f10 == 0: func_80103B34(0xB, 0, 0, 0, 0); on the record at f24 sets pos = (0, -1, -0x15E),
+ * f0C = 1, f0D = 0x14, f44 = 0, f00 |= 2, fix = pos << 16. Every call: the u16 a of the stage IDX
+ * record for the tile at (-0xF9, -1, -0x12) += 3 and that of (0xF9, -1, -0x12) -= 3. */
 void func_80104A80(StgRec *arg0) {
     s16 sp18[3];
     StgMove *temp_s0;
@@ -252,6 +278,11 @@ extern u8 D_8012FF64[];
 extern u8 D_8012FFB4[];
 extern u8 D_80130000[];
 
+/* Title controller step on sub. 0: D_800B5320 = 0, clears mask 0x02 of pl->f00,
+ * func_8002EE90(0x7E, 0x80), func_8001E6C0(0, 0, 0), func_80103B34(0xF, 0, 0, 0, 0), D_800BC7F0 =
+ * D_8012FFB4, cb = D_80130000, f0C = 0, func_8001EAE8(D_8012FF64), sub += 1. 1: sub += 1 when
+ * func_80042238(pl) is nonzero. 2: D_80139710 = 0, Cd_enqueue_4_id(0x20010021), sub = 0, f06 = 0,
+ * f07 = 0, state += 1. Every call ends with func_8001EC0C() and func_8001F070(). */
 void func_80104BAC(StgRec *h) {
     TitleCtl *arg0 = (TitleCtl *)h; /* PS1-layout: the title controller record */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

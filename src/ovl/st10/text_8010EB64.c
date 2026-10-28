@@ -290,6 +290,8 @@ void func_8010EB64(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010EB64", func_8010EB64);
 #endif
 
+/* f0B--; when it reaches 0: func_80031988(arg0) and return. Otherwise the word at +0x18 +=
+ * 0xFFDFDFE0 (that is, minus 0x202020) and the halfword at +0x24 += 8. */
 void func_8010EDF4(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {

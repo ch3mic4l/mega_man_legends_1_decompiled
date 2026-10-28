@@ -17,6 +17,9 @@
 #include "plwork.h"
 #include "nearobj.h"
 #include "ovl/st1a_decls.h"
+/* Switch on the byte at +9 (f09). Case 0: func_800322A8(rec, 0x11, 0) and f09++. Case 1:
+ * func_80032488(rec) and f09++. Case 3: func_80117930(arg1, 9), func_80117910(arg1, 5), f09++,
+ * then falls into case 4, which calls func_80032488(rec). Cases 2 and 5 do nothing. */
 void func_80117BCC(StgRec *h, StgRec *arg1) {
     u8 *arg0 = (u8 *)h;
     switch (arg0[9]) { /* PS1-layout: arg0 is a u8 * view of the record */
@@ -42,6 +45,10 @@ void func_80117BCC(StgRec *h, StgRec *arg1) {
     }
 }
 
+/* Switch on f09. Case 0: func_80117930(arg1, 1), func_80117910(arg1, 1), func_800322A8(rec,
+ * 0x12, 0), f09++. Cases 1 and 3: func_80032488(rec). Case 2: f56 = 0, func_800322A8(rec, 0x13,
+ * 0), f09++. Then, whatever f09 was, switches on D_800C4C58: 0x32 calls func_80117930(arg1, 4),
+ * 0x78 calls func_80117930(arg1, 1). */
 void func_80117C8C(StgRec *arg0, StgRec *arg1) {
     switch (arg0->f09) {
     case 0:
@@ -70,6 +77,9 @@ void func_80117C8C(StgRec *arg0, StgRec *arg1) {
     }
 }
 
+/* Switch on f09. Case 0: func_800322A8(rec, 0x14, 0), f09++. Cases 1 and 3: func_80032488(rec).
+ * Case 2: func_800322A8(rec, 0, 0), f09++. Then switches on D_800C4C58: 0 calls
+ * func_80117910(arg1, 2) and func_80117930(arg1, 5); 0x96 calls func_80117930(arg1, 2). */
 void func_80117D98(StgRec *arg0, StgRec *arg1) {
     switch (arg0->f09) {
     case 0:
@@ -96,6 +106,9 @@ void func_80117D98(StgRec *arg0, StgRec *arg1) {
     }
 }
 
+/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(arg1, 1) and
+ * func_80117930(arg1, 4); 0x82 calls func_80117930(arg1, 4); 0x78 and 0xBE call
+ * func_80117930(arg1, 1). */
 void func_80117E8C(StgRec *arg0, StgRec *arg1) {
     func_80032488(arg0);
     /* matching form: func_80117930 is called in each arm; one call after the switch (the argument chosen per arm) changes 15 lines and shrinks the function from 160 to 140 bytes */
@@ -114,6 +127,9 @@ void func_80117E8C(StgRec *arg0, StgRec *arg1) {
     }
 }
 
+/* Calls func_80032488(rec), then switches on D_800C4C58: 0 calls func_80117910(arg1, 1) and
+ * func_80117930(arg1, 1); 0x28, 0x78 and 0x104 call func_80117930(arg1, 4); 0x6E, 0xE6 and 0x17C
+ * call func_80117930(arg1, 1). */
 void func_80117F2C(StgRec *arg0, StgRec *arg1) {
     func_80032488(arg0);
     /* matching form: func_80117930 is called in each arm and the three identical arguments-4 arms stay apart; merged into one arm they change 20 lines and shrink the function from 240 to 212 bytes */
@@ -139,10 +155,15 @@ void func_80117F2C(StgRec *arg0, StgRec *arg1) {
     }
 }
 
+/* Calls func_80032488(arg0); arg1 is unused. */
 void func_8011801C(StgRec *arg0, StgRec *arg1) {
     func_80032488(arg0);
 }
 
+/* Byte f09: 0 calls func_800322A8(rec, 0x15, 0) and increments f09; 1 calls func_80032488(rec);
+ * other values do nothing. Then, whatever f09 was, switches on D_800C4C58: 0 calls
+ * func_80117910(arg1, 3) and func_80117930(arg1, 3); 0x14 and 0x3C call func_80117930(arg1, 6);
+ * 0x28 and 0x91 call func_80117930(arg1, 3). */
 void func_8011803C(StgRec *h, StgRec *arg1) {
     u8 *arg0 = (u8 *)h;
     s32 s = arg0[9]; /* PS1-layout: arg0 is a u8 * view of the record */
@@ -197,6 +218,7 @@ void func_80118138(void *h, void *arg1) {
     }
 }
 
+/* Calls the function at D_80132C18[f08] with (rec, &rec->f4E0); arg1 is unused. */
 void func_80118234(void *arg0, void *arg1) {
     StgRec *r = (StgRec *)arg0;
 
@@ -206,6 +228,9 @@ void func_80118234(void *arg0, void *arg1) {
 void func_80118270(void *rec, void *owner);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118270);
 
+/* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(arg1, 8);
+ * 0xAF and 0x64 call func_80117930(arg1, 7); 0xE6 increments D_800C4C4E. Always then calls
+ * func_80032488(arg0). */
 void func_801182DC(void *arg0, void *arg1) {
     if (SCENE_STATE_BYTE == 1) {
         switch (D_800C4C58) {
@@ -225,6 +250,8 @@ void func_801182DC(void *arg0, void *arg1) {
     func_80032488(arg0);
 }
 
+/* Calls the function at D_80132C20[f08] with (rec, &rec->f4E0), then func_80117950(rec, the PS1
+ * address of arg1). */
 void func_801183A4(void *h, void *arg1) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -232,12 +259,17 @@ void func_801183A4(void *h, void *arg1) {
     func_80117950(arg0, PS1_A(arg1));
 }
 
+/* Calls the function at D_80132C28[f03] with (rec, &rec->f4E0). */
 void func_80118404(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
 
     PS1_FN(StgFnSub, D_80132C28[arg0->f03])(arg0, &arg0->f4E0);
 }
 
+/* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
+ * D_80132C30[f08] with (rec, D_800C4C48, f4E0), then func_80119114(rec, f4E0). When fAC != fAD
+ * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
+ * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). */
 void func_80118440(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -303,6 +335,14 @@ typedef struct {
 } StgTab118;
 PS1_LAYOUT(StgTab118, 0x14);
 
+/* Table handler: switch on f09 (0 to 17), keyed on the other record arg1's f09 and f10. Most
+ * states wait for particular (arg1->f09, arg1->f10) values, then call func_801190C4 /
+ * func_801190EC on the 0x4E0 sub-record with a table index, and/or set fAC, sub f02 = 0 and
+ * f09++; states 0, 1, 2, 12, 14, 16 and 17 first set fAD = 0xFF. State 1 steps sub f00 and sets
+ * f15E = ((f00 >> 3) + 1) * 0x421 (as s16) until it equals 0x4210, then clears f00 and f09++.
+ * State 4 (arg1 f09 0xC, f10 1) sets sub f12 = 1 and subtracts 0x100 from pos.z and fix.z. State
+ * 15 waits for fA4 == 0x27; state 16 clears sub f12 on arg1 f09 0x21, f10 1; state 17 does
+ * nothing more. */
 void func_80118638(StgRec *arg0, void *p1, void *p2) {
     StgRec *arg1 = (StgRec *)p1; /* the table's type passes void *: the scene record and the 0x4E0 sub-record */
     StgTab118 *arg2 = (StgTab118 *)p2; /* PS1-layout: the 0x14-byte sub-record at 0x4E0 */
@@ -610,6 +650,7 @@ void func_80118638(StgRec *arg0, void *p1, void *p2) {
 
 void func_801190BC(StgRec *arg0, void *arg1, void *arg2) {}
 
+/* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[arg2] on the init record arg1. */
 void func_801190C4(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->fE = 0;
     arg1->fC = 0;
@@ -617,6 +658,7 @@ void func_801190C4(void *arg0, StgInitA *arg1, s32 arg2) {
     arg1->f04 = D_80132D38[arg2];
 }
 
+/* Sets f11 = 0, fF = 0, f10 = -1 and f08 = D_80132D64[arg2] on the init record arg1. */
 void func_801190EC(void *arg0, StgInitB *arg1, s32 arg2) {
     arg1->f11 = 0;
     arg1->fF = 0;
@@ -1029,6 +1071,11 @@ typedef struct {
 PS1_LAYOUT(StgBobEff, 0x34);
 extern s16 D_800BBCF8[];
 
+/* State switch on the sub-record at +0x440. State 0 sets up the sub-record (f50 = -0x60, f04 =
+ * 0, mask 0x20 into f00, f08 from byte +0xA of the D_8009884C entry for f02), takes a slot from
+ * func_80031518() and fills it when non-NULL, then falls into state 1: sets f4E from f50 +
+ * func_80048E6C(rec) - pos.y, calls func_8002FEA4 with the D_800BBCF8[f04] bob, sets mask 0x01
+ * in f00 when f04 is 0x3F, then f04 = (f04 + 1) & 0x3F. */
 void func_80119B18(StgRec *arg0) {
     StgBobSub *s = (StgBobSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
     StgBobEff *o;
@@ -1095,6 +1142,13 @@ typedef struct {
 } StgHopSub;
 PS1_LAYOUT(StgHopSub, 0x7C);
 
+/* State switch on the sub-record at +0x440. 0 sets fAC = 0xD and f08 from byte +0xB of the
+ * D_8009884C entry, and when f7A <= 0 and (f02 & 3) == 0 sets f7A and f78 and calls
+ * func_8001A050(0x1E4). 1 waits for fA7 < 0, then fAC = 0xE, f04 = 0x10. 2 turns f56 toward the
+ * player, bobs with D_800BBD38[f04] while f04 counts down, and on f04 < 0 sets fAC = 0xF, f54 =
+ * 0x78, mask 0x400 in f00. 3 bobs with D_800BBCF8, f04 += 2 (mod 0x40) and counts f54 down while
+ * (fC & 0xF00) == 0; once f54 < 0 or (fC & 0xF00) != 0 it sets fAC = 0x10, f08 from byte +0xA
+ * and func_8001A050(0x1D4). 4 bobs down; on f04 < 0 sets mask 0x01 and clears mask 0x400 in f00. */
 void func_80119CA0(StgRec *arg0) {
     StgHopSub *t = (StgHopSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
     s16 y; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it uses it */
@@ -1206,6 +1260,14 @@ typedef struct {
 } StgTail440B;
 PS1_LAYOUT(StgTail440B, 0x52);
 
+/* State switch with the sub-record at +0x440. 0 sets fAC = 0xD, f66 = func_80031BEC(...) toward
+ * the player, f64 and f66 = +-0x40 by its sign, and sub-record f490, f444, f448 and f493, then
+ * func_8001A050(0x1DC). 1 spins f56 by f66, bobs, writes 16 halfword colours at +0x186 (stride
+ * 8) from f04 & 0x1F, counts f04 down and on f04 < 0 goes to state 2 with f04 = 0xF. 2 counts
+ * f444 down; at < 0 it sets f480 and fAC = 0, calls func_80030150 and func_8002FFC4, copies
+ * f478/f480 to pos/fix, aims f56 at the player, plays func_8001A050(0x20B) and falls into state
+ * 3, which bobs, fades the colours by (0x10 - f04) & 0x1F, and on f04 < 0 sets mask 0x03 in the
+ * sub-record f00. */
 void func_8011A080(StgRec *arg0) {
     StgRecFade *r = (StgRecFade *)arg0; /* PS1-layout */
     StgTail440B *t = (StgTail440B *)((u8 *)arg0 + 0x440); /* PS1-layout */
@@ -1318,6 +1380,15 @@ typedef struct {
 } StgTail440C;
 PS1_LAYOUT(StgTail440C, 0x7C);
 
+/* State switch with the sub-record at +0x440. 0 sets fAC = 6, f50 = 0x60, f08 from byte +0xA of
+ * the D_8009884C entry, f72 = f73 = 0, plays func_8001A050(0x1D7), and when f7A <= 0 sets
+ * f7A/f78 and plays 0x1E3. 1 aims f56 at the player and bobs (f04 += 2 mod 0x40); on fA7 < 0 it
+ * sets fAC = 7, sets masks 0x80/0x100 of f00 by func_8011BD08(rec, 0/1), f64 = +-2 by f02 & 1
+ * and f0F mask 0x40; every pass of state 1 calls func_8011BDD8(rec, 0/1) and increments f72 and
+ * f73. 2 spins f56, runs func_8011BDD8 while the signed f72/f73 are nonzero (counting them
+ * down); on fA7 < 0 sets byte +0xE of the objects at f68/f6C to 1 for the masks set, and f0F =
+ * (f0F & 0xEF) | 0x80. 3 waits for f0F mask 0x10, then fAC = 8, f04 = 0x10, f50 = -0x180. 4 bobs
+ * down with D_800BBD38; on f04 < 0 sets mask 0x01 in f00. */
 void func_8011A488(StgRec *arg0) {
     StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
     s16 y; /* narrow on purpose: the original sign-extends the sum (sll/sra 16) before it uses it */
@@ -1417,6 +1488,16 @@ void func_8011A488(StgRec *arg0) {
     }
 }
 
+/* State switch with the sub-record at +0x440. 0 sets fAC = 0, f04 = 0x10, f50 = -0x180, f08 from
+ * byte +0xE of the D_8009884C entry. 1 bobs down with D_800BBD38; on f04 < 0 sets fAC = 0xD,
+ * f66/f64 = +-0x40 toward the player, f53 = 2, f50 = 0x60, plays 0x1DC. 2 spins f56, bobs,
+ * writes 16 halfword colours at +0x186 from f04 & 0x1F; on f04 < 0 sets f04 = 0x40, fix = (0,
+ * 0xFFBF0000, 0x04000000), calls func_80030150 and plays 0x1DD. 3 calls func_800398F8 every
+ * third f04, spawns a func_80031618 effect when f06 is even, and on f04 < 0 sets fAC = 0xB, f04
+ * = 0x10, f50 = -0x100, aims f56 at the player, f66/f64 = +-0x80 and >> 3, plays 0x20A and
+ * 0x1DE; state 4 is the rest of that branch (effects when (f06 & 3) == 0, spin, bob, fade
+ * colours, then state++ with sound 0x1DF). 5 waits for f0F mask 0x10, then fAC = 0xC (plays
+ * 0x1E8 when f7A <= 0). 6 sets mask 0x01 in f00 when fA7 < 0. */
 void func_8011A8A8(StgRec *arg0) {
     StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
     StgFx *fx;
@@ -1695,6 +1776,14 @@ void func_8011B000(StgRec *obj) {
     }
 }
 
+/* State switch with the sub-record at +0x440. 0 sets fAC = 0, f50 = -0x180, f04 = 0, f06 = 0x10,
+ * f08 from byte +0xD of the D_8009884C entry, f0C = 0, and plays 0x1E2 when f7A <= 0. 1 bobs
+ * (f04 += 2 mod 0x40) and counts f06 down; at < 0 sets fAC = 9, f04 = 0x15, f06 = 7, plays
+ * 0x1D9. 2 and 3 turn f56 toward the player (f66 ramps up to 0x80), run func_8011BDD8(rec, 0)
+ * with f72 counters; 3 on f04 < 0 sets f0E mask 0x02 and mask 0x80 of f00 by func_8011BD08(rec,
+ * 0). 4 waits for f0C == 2. 5 to 7 repeat that for slot 1 (func_8011BDD8(rec, 1), f73, f0E mask
+ * 0x01, mask 0x100 of f00, waits for f0C == 4, then fAC = 0, f0E mask 0x04). 8 counts f04 down;
+ * on < 0 clears f0F mask 0x10 and sets mask 0x01 in f00. */
 void func_8011B4B4(StgRec *arg0) {
     StgTail440C *t = (StgTail440C *)((u8 *)arg0 + 0x440); /* PS1-layout */
     s16 y; /* matching form: a halfword; widening it removes the halfword narrowing and shrinks the function from 1472 to 1464 bytes */
@@ -1936,6 +2025,9 @@ typedef struct {
     u32 eff[14];    /* 0x68, up to the sub-record at 0x4E0 */
 } StgRecEffs;
 
+/* Stores the func_80031518() slot's PS1 address in the sub-record's eff[arg1] (even when it is
+ * NULL). When non-NULL it sets byte 0 = 1, f02 = 0x30, f04 = f03 = 0, fC = byte +1 of entry arg1
+ * (stride 0x10C) of the f4A0 table, fD = arg1, fE = fF = 0 and returns 1; otherwise returns 0. */
 s32 func_8011BD08(StgRec *arg0, s32 arg1) {
     StgRecEffs *slot = (StgRecEffs *)((u8 *)arg0 + 0x440); /* PS1-layout */
     u8 *eff;
@@ -2056,6 +2148,8 @@ s32 func_8011C260(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C260);
 #endif
 
+/* Calls the function at D_80132EE4[f08] with the record, then func_8002C8CC(rec, 0x100, 0x200,
+ * 0). */
 void func_8011C5C4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80132EE4[arg0->f08])(arg0);
@@ -2066,6 +2160,12 @@ void func_800177CC(void *, void *);
 typedef struct ActAnimColor ActAnimColor; /* defined in src/main/actor_anim.c; only passed by pointer here */
 void func_80033500(ActAnimColor *);
 
+/* Init: sets mask 0x42 in f00, calls func_8002F9C4(rec, NULL), func_80033500 and func_800177CC
+ * (sub-record at +0x440, +0x520), then stores words at +0x158, +0x15C, +0x51C, and +0x520 (1
+ * when D_800C1B6B >= 2, else 0). Sets pos = (0, -0x33, 0x400) with pos2 copy, fix = (0xFFCD0000
+ * on y, 0, 0x04000000 on z) with fix2 copy, f08 = 1, clears f54, f58, f64/f66, f44 to f4A, f56,
+ * f78, f10, f09. Sets sub f98 = 1, f9A = f9B = 0, then (f98 > 0 always here) f98 = 0 and
+ * func_800322A8(rec, f9A, f9B); the func_80032488(rec) branch is dead. */
 void func_8011C620(StgRec *arg0) {
     StgSub440 *s = (StgSub440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
 

@@ -873,6 +873,12 @@ void func_80112C9C(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112C9C);
 #endif
 
+/* When D_800B5334 equals this record's address: clears D_800B5334, clears mask 0x02 of pl->f00,
+ * sets mask 0x80 of pl->fBD, calls Camera_move_start_scene_hold(v, 0x100, func_80031198(player
+ * pos, record pos) + 0x800, D_800A396C) with v = (f180[0].vx, f180[0].vy - 0x20, f180[0].vz), then
+ * func_800322A8(record, 1, 0), D_8012BA70 = func_80031198(record pos, player pos), f08 = 2.
+ * Otherwise func_80032488(record) when f0D is 0, else func_800322A8(record, (s8)f0E, 0) and f0D =
+ * 0. */
 void func_80112DB8(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 v[4];
@@ -958,6 +964,9 @@ void func_80112F34(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011146C", func_80112F34);
 #endif
 
+/* f56 = (f56 + func_80031D5C(D_8012BA70, f56, f64)) & 0xFFF. When that return value is 0 and
+ * func_8003A13C() is 0: func_80063BC8(record pos, 3, 0, f0C), func_800322A8(record, 8, 0), f09 =
+ * 1, f08 += 1. Otherwise func_80032488(record). */
 void func_8011304C(StgRec *r) {
     s16 temp_v0;
 

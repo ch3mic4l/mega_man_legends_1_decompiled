@@ -1247,6 +1247,9 @@ void func_80111680(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
 #endif
 
+/* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: func_801118B4(rec),
+ * func_800318D8(rec) and return. Otherwise fix2 = fix, pos2 = pos, and the matrix at rec + 0x8C =
+ * RotMatrixYXZ(rot) scaled by (0x200, 0x200, 0x200) with ScaleMatrix. */
 void func_80111788(StgMove *arg0) {
     VECTOR vec;
     MATRIX *mtx;
@@ -1717,6 +1720,8 @@ void func_80112638(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112638);
 #endif
 
+/* Fills the effect record arg1: kind = 5, f2 = 0x80, f3 = 0x42 if arg0 state == 0 else 2, f38 =
+ * the position of arg0. */
 void func_8011272C(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 5;
     arg1->f2 = 0x80;
@@ -2113,6 +2118,13 @@ void func_801131C4(StgRec *r) {
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_801131C4);
 #endif
+/* If func_80037694(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
+ * then func_80113888(r, 1) and return. Otherwise copies f1C, f20, f24, f28 to f34, +0x38, +0x3C,
+ * f40 and the position to +0x2C. Then, if the old f0B (u8, decremented either way) is nonzero:
+ * f1C, f20, f24 += f44, f46, f48 (sign-extended) << 8; the high halfwords of those three words
+ * (+0x1E, +0x22, +0x26) go to pos x, y, z, and to the halfword at +0xAC, fAE and fB0; then
+ * Stg_near_obj_register(r). If it was 0: func_800318D8(r) if f03 & 0x40 else func_80031930(r),
+ * with no register call. */
 void func_801135CC(StgRec *r) {
     u16 x;
     u16 y;

@@ -241,5 +241,6 @@ void func_8003BDC0(u8 *arg0, s32 arg1, u32 arg2) {
     }
 }
 
+/* Empty function. */
 void func_8003BE38(void) {
 }

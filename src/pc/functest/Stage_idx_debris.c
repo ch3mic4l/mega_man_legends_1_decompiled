@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record fields, constants and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80037890` (src/main/game_80037534.c; m7-card-t9zr): the debris bursts of a killed IDX record, `void func_80037890(s32 n, s32 m, s32 rec)`.
- * The expectation comes from the original asm (func_80037890.s of the matching build's split), read instruction by instruction:
+/* Equivalence test of `Stage_idx_debris` (src/main/game_80037534.c; m7-card-t9zr; MATCHING since m7-lane6big16): the debris bursts of a killed IDX record, `void Stage_idx_debris(s32 n, s32 m, s32 rec)`.
+ * The expectation comes from the original asm (func_80037890.s of the matching build's split, before m7-lane6big16), read instruction by instruction:
  *
  *   - the record's node is the word at IDX + 12 * (rec & 0xFFFF) + 8 (a RAM address); `off` is the node's eight bytes at +0xC (halfwords x, y, z, w), `w` the word at node + 0x14: fp = w & 0xFFFF
  *     (the height scatter), amp = w >> 17 (logical: the ring's radius). `pos` is the record's first eight bytes (x, y, z and w, the halfword at +6, as unsigned halfwords) with x += off.x, y += off.y >> 1
@@ -30,7 +30,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void __real_func_80037890(s32 n, s32 m, s32 rec); /* the production function: func_80037890 itself is the double of the other tests (FTG_D) */
+void __real_Stage_idx_debris(s32 n, s32 m, s32 rec); /* the production function: Stage_idx_debris itself is the double of the other tests (FTG_D) */
 
 #define IDX 0x0015C000u /* D_8015C000: IDX record 0 */
 #define NODES 0x00180000u /* the made-up node area (0x40 bytes each) */
@@ -356,13 +356,13 @@ static int one_case(const char *what, u32 slot, u32 wd, u32 n, u32 m, int pat, u
     cur_hi = hi;
     ft_gen_hook = hook;
     ft_hook_debris = hook;
-    __real_func_80037890((s32)n, (s32)m, (s32)(slot | hi)); /* hi: bits above the 16 the asm masks off */
+    __real_Stage_idx_debris((s32)n, (s32)m, (s32)(slot | hi)); /* hi: bits above the 16 the asm masks off */
     ft_gen_hook = NULL;
     ft_hook_debris = NULL;
     out_ok = outside_ok();
     ok = bad == 0 && out_ok && matches(n, m, slot, F_NONE);
     if (!ok) {
-        fprintf(stderr, "func_80037890(%s): slot %u word 0x%X n %u m %u pat %d hi 0x%X: bad %d, outside %d, events %d (model %d)\n", what, slot, wd, n, m, pat, hi, bad, out_ok, nev, nmev);
+        fprintf(stderr, "Stage_idx_debris(%s): slot %u word 0x%X n %u m %u pat %d hi 0x%X: bad %d, outside %d, events %d (model %d)\n", what, slot, wd, n, m, pat, hi, bad, out_ok, nev, nmev);
         for (k = 0; k < (u32)nev && k < (u32)nmev; k++) {
             if (evs[k].kind != mevs[k].kind || evs[k].a != mevs[k].a || evs[k].b != mevs[k].b || evs[k].c != mevs[k].c) {
                 fprintf(stderr, "  event %u: got kind %d a %llx b %llx c %llx, want kind %d a %llx b %llx c %llx\n", k, evs[k].kind, (unsigned long long)evs[k].a,
@@ -394,7 +394,7 @@ static int one_case(const char *what, u32 slot, u32 wd, u32 n, u32 m, int pat, u
     return ok;
 }
 
-void functest_func_80037890(void) {
+void functest_Stage_idx_debris(void) {
     static u8 saved[PS1_RAM_SIZE];
     static const u32 SLOTS[] = {0, 1, 0x123, 0x7FF};
     static const u32 WORDS[] = {0x00000000u, 0x00100064u, 0x0008002Au, 0x7FFFFFFFu, 0xFFFFFFFFu, 0x00060001u};
@@ -427,7 +427,7 @@ void functest_func_80037890(void) {
     cur_hi = 0;
     ft_gen_hook = hook;
     ft_hook_debris = hook;
-    __real_func_80037890(1, 0, 3);
+    __real_Stage_idx_debris(1, 0, 3);
     ft_gen_hook = NULL;
     ft_hook_debris = NULL;
     FT_CHECK(bad == 0 && nev == 5);
@@ -469,11 +469,11 @@ void functest_func_80037890(void) {
     /* 4. every flawed model must be rejected at least once */
     for (a = F_NONE + 1; a < F_NFLAW; a++) {
         if (rejected[a] == 0) {
-            fprintf(stderr, "func_80037890: the flawed model \"%s\" was never rejected\n", FLAW_NAME[a]);
+            fprintf(stderr, "Stage_idx_debris: the flawed model \"%s\" was never rejected\n", FLAW_NAME[a]);
         }
         FT_CHECK(rejected[a] > 0);
     }
     FT_CHECK(nsingle > 50 && nnone > 5 && nfull > 100 && hi_cases > 100);
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    fprintf(stderr, "func_80037890: %d cases (a single piece: %d, no bursts: %d, full pool: %d, %ld calls recorded)\n", ncases, nsingle, nnone, nfull, nevents);
+    fprintf(stderr, "Stage_idx_debris: %d cases (a single piece: %d, no bursts: %d, full pool: %d, %ld calls recorded)\n", ncases, nsingle, nnone, nfull, nevents);
 }

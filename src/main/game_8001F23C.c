@@ -252,6 +252,7 @@ extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing 
 extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
 void Stage_copy_halfwords(s32 stage);
 
+/* Stage_copy_halfwords(Game_stage[0]), then calls the routine D_8008980C[Game_stage[0]]. */
 void func_8001F740(void) {
     Stage_copy_halfwords(Game_stage[0]);
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
@@ -362,6 +363,11 @@ void func_8001F8DC(void) {
 }
 
 extern s16 D_800981E2;
+/* Sets the s16 D_800981E2 from the flags: 0x4F when Sce_flag_test(0x204) is set and
+ * Sce_flag_test(0x206) is clear; else 0x4E when 0x212 is set and 0x213 is clear; else 0x4C when
+ * 0x200 is set; else by the s8 D_800C1B62[0]: 0 gives 0x4B when flag 2 is set and flag 1 is clear,
+ * otherwise 0x4A; 1 gives 0x4D; 2 to 5 give 0x50; 6 and 7 give 0x51; 11 gives 0x53; any other
+ * value gives 0x52. */
 void func_8001F9AC(void) {
     s32 v;
 

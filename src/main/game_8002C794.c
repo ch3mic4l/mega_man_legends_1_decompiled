@@ -285,6 +285,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002C794", func_8002CBDC);
 #endif
 #undef SPAD
 
+/* Calls func_800177CC over the words from STAGE_CLEAR_LOW_FIRST to STAGE_CLEAR_LOW_LAST, then sets
+ * D_800987D8 to 0, the scratchpad byte 0x75 to 0, the scratchpad halfword 0x04 to 0, the halfword
+ * 0x06 to 0xE00, D_800988FC[0] to 0 and the scratchpad halfword 0x76 to 0xE00. */
 void func_8002CFA4(void) {
     func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
     D_800987D8 = 0;

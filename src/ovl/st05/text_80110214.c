@@ -437,6 +437,10 @@ void func_80110214(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_80110214);
 #endif
 
+/* Switch on state. Case 0 sets state to 1 and fAC (+0xAC) to 0, then falls into case 1. Case 1
+ * (also reached from 0) returns after setting fAC to 8 and incrementing state when D_80098A58 &
+ * 0x200000 is set. Case 2 sets state to 1 and fAC to 0 when the signed byte fA7 (+0xA7) is
+ * negative. */
 void func_80110344(StgRec *r) {
     u8 st;
 

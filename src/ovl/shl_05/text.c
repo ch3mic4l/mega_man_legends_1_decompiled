@@ -18,6 +18,10 @@ extern u8 D_80089C6C[];
 extern u32 D_800D95EC[];
 extern s8 D_800B56CC;
 
+/* Calls D_800D95EC[f08](arg0), copies the halfwords x, y, z of the position at +0x90 into a
+ * local, then calls func_800341BC(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, arg0 +
+ * 0xC4, the halfword at D_80089C6C + D_800B56CC * 8 | 0x08000000, 0, 0x80); finally
+ * func_8002C8CC(arg0, 0x18, 0x200, 0) and func_80051BAC(arg0), whichever branch ran. */
 void func_800D8804(StgRec *arg0) {
     u16 sp[4];
     StgPos *p90 = (StgPos *)((u8 *)arg0 + 0x90); /* PS1-layout */
@@ -317,6 +321,16 @@ typedef struct {
 } StgCopy34;
 PS1_LAYOUT(StgCopy34, 0x34);
 
+/* Returns ret (0 unless set below). Sets f74 = 1, calls func_800D94C0(arg0), mask =
+ * func_8004B414(arg0); nothing more happens when mask == 0. When mask & 0x1000 is set: if
+ * |f46| < 0x1001, ret = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
+ * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == 0xB and
+ * pos.y == -1: func_80031930(arg0), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
+ * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then func_800D9574(arg0, fx) (even
+ * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
+ * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When mask & 0x1000 is clear:
+ * func_8001A050(0x129, &pos) unless (Game_stage[0] == 0xB and pos.y == -1), then the same fx
+ * fill as above. When mask != 0, func_8004AC8C(arg0 + 0x44, mask) runs last. */
 s32 func_800D90B0(StgRec *arg0) {
     s32 ret;
     s32 mask;
@@ -438,6 +452,8 @@ void func_800D9450(StgRec *arg0, StgRec *arg1) {
     *(Bytes8 *)((u8 *)arg1 + 0x38) = *(Bytes8 *)((u8 *)arg0 + 0x14);
 }
 
+/* d = func_800D9508(D_800B51C4, &pos); D_800D9600 = 0x80 if d >= 0x1C00 (unsigned), else d >>
+ * 6. */
 void func_800D94C0(StgRec *arg0) {
     u32 temp_v0 = func_800D9508((StgPos *)D_800B51C4, &arg0->pos);
     u32 var_v0;
@@ -450,6 +466,8 @@ void func_800D94C0(StgRec *arg0) {
     D_800D9600 = var_v0;
 }
 
+/* Returns SquareRoot0 of the sum of the squared per-axis differences (x, y, z halfwords) of
+ * the two positions. */
 u32 func_800D9508(StgPos *arg0, StgPos *arg1) {
     s32 dx;
     s32 dy;
@@ -461,6 +479,7 @@ u32 func_800D9508(StgPos *arg0, StgPos *arg1) {
     return SquareRoot0((dx * dx) + (dy * dy) + (dz * dz));
 }
 
+/* Effect record arg1: kind = 1, f2 = 0x19, f3 = 0, f38 = arg0->pos. */
 void func_800D9574(StgRec *arg0, StgFx *arg1) {
     arg1->kind = 1;
     arg1->f2 = 0x19;
