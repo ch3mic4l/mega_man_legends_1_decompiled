@@ -2056,8 +2056,8 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | `0x80013FB8` | `Title_draw_backdrop` (was `func_80013FB8`) | func | behaviour: queues the title scene's backdrop (three textured quads, two gradient strips and a draw-mode packet) into the big ordering table and slots 7 / 6 of the display buffer's table, then calls `func_800137D4`; its only callers are title code in `src/main/game.c` (`func_800136B8`, `Title_menu_step`, the Continue object `func_80013CA0` and `func_80013E0C`). MATCHING since m7-lane6cut1 |
 
 ### m7-statefam1 (2026-10-28)
-Four FUNCTIONAL cursor-menu steps in `game_8006259C.c`; the menu's purpose is unconfirmed, so the functions keep their `func_` names. Types in `include/dbgmenu.h` (`DbgMenuRec`, `DbgMenuSub`) and `include/cornerrec.h` (`CornerRec`, shared with `func_800425FC`).
+Four cursor-menu steps (FUNCTIONAL, MATCHING since the -G0 cut and m7-statefam1 r2) in `game_80063058.c`; the menu's purpose is unconfirmed, so the functions keep their `func_` names. Types in `include/dbgmenu.h` (`DbgMenuRec`, `DbgMenuSub`) and `include/cornerrec.h` (`CornerRec`, shared with `func_800425FC`).
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `main 0x80063058`, `0x80063334`, `0x80063604`, `0x800638D8` | same | func | kept: a cursor step of a two-row menu (state byte, cursor `cur`, last-selected row `prev`); the menu is unknown. Parameter `rec`, locals `sub`, `pl` (`PL_WORK`), `i` |
+| `main 0x80063058`, `0x80063334`, `0x80063604`, `0x800638D8` | same | func | kept: a cursor step of a two-row menu (state byte, cursor `cur`, last-selected row `prev`); the menu is unknown. Parameter `rec`, locals `sub`, `pl` (`PL_WORK`), `sel`, `i`; short comments added in r2 (the first describes the step, the others name their sub-record) |

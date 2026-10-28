@@ -29,6 +29,11 @@ extern s8 D_800987D4;
 extern s8 D_800B5321;
 extern s8 D_800B5323;
 
+/*
+ * Cursor step of a two-row menu: sub-record 0 of the menu record (state 0 marks the row held in Player_work f171, 2 takes the
+ * cursor from rec->sel, 1 moves it with the pad and prints both rows, 3 writes the checked row back and resyncs the sound).
+ * The next three are the same step for sub-records 1..3 (their own tables, hold values 2..4 and synced bytes); the menu itself is not identified.
+ */
 s32 func_80063058(DbgMenuRec *rec) {
     s32 i;
     s8 sel; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 732 -> 728 B */
@@ -97,6 +102,7 @@ extern u32 D_8008DCF4[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DCF8[][16]; /* extent: two rows, as D_8008DCD8 */
 extern s8 D_800B531A;
 
+/* Sub-record 1 of the cursor step above (hold value 2, checked row synced with Player_work f16A). */
 s32 func_80063334(DbgMenuRec *rec) {
     s32 i;
     s8 sel; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 720 -> 716 B */
@@ -165,6 +171,7 @@ s32 func_80063334(DbgMenuRec *rec) {
 extern u32 D_8008DD14[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
 
+/* Sub-record 2 of the cursor step above (hold value 3; state 3 reloads the corner record through func_800425FC). */
 s32 func_80063604(DbgMenuRec *rec) {
     s32 i;
     s8 sel; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 724 -> 720 B */
@@ -233,6 +240,7 @@ extern u32 D_8008DD34[][4];
 extern u8 D_8008DD38[][16];
 extern u8 D_800B531B; /* read signed (lb) */
 
+/* Sub-record 3 of the cursor step above (hold value 4, checked row synced with Player_work f16B). */
 s32 func_800638D8(DbgMenuRec *rec) {
     s32 i;
     s8 sel; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 720 -> 716 B */
