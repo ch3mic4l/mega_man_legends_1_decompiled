@@ -2626,10 +2626,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004F44C.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
- * 219 differing lines, 860 of 1,136 bytes, score 14,099 to 92 lines, 1,136 bytes, score 1,998 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
- * they share, then both walls), |e| written out at each comparison. The residue: cc1 schedules each e[] store after the next test's load (the asm stores it first: the
- * same with v as s16, s32 or u32, worse with e[] as one expression each (1,953 at 1,148 bytes) or volatile reads (9,786)), and the first x move keeps its own tail where
- * the asm jumps into the second's (the store to 0x10C, func_80050B74, 0). */
+ * 219 differing lines to 92; m7-mainuntried3 to 57 lines, 1,156 of 1,136 bytes, score 933 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
+ * they share, then both walls), |e| written out at each comparison, and the three e[] differences computed first (z, x, y) as the asm does. The residue: arg0 and the first
+ * probe result sit in s2/s1 where the asm has them swapped, and the first x and z moves keep their own tails where the asm jumps into the shared ones (the stores to
+ * 0x10C and 0x110, func_80050B74 / func_80050BB4, 0). */
 s32 func_80050400(s16 *arg0, s16 *arg1, s32 arg2);
 s32 func_80050808(s16 *arg0);
 s32 func_800508BC(s16 *arg0);
@@ -2653,26 +2653,21 @@ s32 func_80050BF4(s16 *arg0);
 s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2) {
     s16 e[3];
     s32 s2, s0, w;
-    u16 v;
-
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD0)) >= 0) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0));
+        e[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8));
+        e[0] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     }
-    e[0] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD4)) >= 0) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4));
+        e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC));
+        e[2] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     }
-    e[2] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) >= 0 || (arg2 & 2)) {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2));
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
-        v = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA));
+        e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
-    e[1] = v - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     if (arg2 & 0x10) {
         s2 = func_80050A24(e);
     } else {
