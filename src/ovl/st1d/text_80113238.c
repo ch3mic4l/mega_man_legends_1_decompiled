@@ -261,10 +261,11 @@ void func_80113AAC(StgRec *arg0) {
 /* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and the signed byte f0E is not -1; otherwise
  * returns 0. */
 s32 func_80113ACC(StgRec *obj) {
-    if (Sce_flag_test(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+    s8 f0c = obj->f0C;
+    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
-    if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
+    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines, including nor/sltu generation and register use) */
         return 0;
     } else {
         return 0;
