@@ -74,7 +74,7 @@ extern FtDrawList *ft_hook_func_8002C0C4;
 /* the model block drawer func_80029608, called by Model_draw_jointed in its own unit (Model_draw_jointed.c); NULL outside that test */
 typedef void FtModelBlock(void *head);
 extern FtModelBlock *ft_hook_func_80029608;
-/* the model block drawer func_8002E3D0 (asm), called by func_8002DEEC in its own unit (func_8002DEEC.c); NULL outside that test */
+/* the model block drawer func_8002E3D0, called by func_8002DEEC in its own unit (func_8002DEEC.c; a FUNCTEST_DOUBLES entry); NULL outside that test */
 extern FtModelBlock *ft_hook_func_8002E3D0;
 
 /* func_8003AC24 (the HED lookup) is defined in the object of its caller func_8003AC9C: pc_functest links a -fno-inline, weakened copy of that object (FUNCTEST_DOUBLES) and wraps.c defines
@@ -200,6 +200,8 @@ enum {
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
     /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
     FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
+    /* func_80062118's callees */
+    FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync func_8001F5E4 and the player-record copy func_800425FC (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
     FTG_N

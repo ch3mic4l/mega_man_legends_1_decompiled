@@ -13,6 +13,7 @@
 rules:
   addr:
     src/main/game_80031618.c: {"0x80000000": 1}
+    src/pc/functest/func_80062118.c: {"0x80000000": 1, "0x80140028": 1, "0x80140050": 1, "0x8014008C": 1}  # the test's literal scene values (a pointer-sized constant, the two record addresses it expects)
   otmask:
     src/main/actor_anim.c: {"0xFF000000": 3}  # func_80033A28: the top byte of a word of a packed animation frame (12-bit fields), not an OT link
     src/main/game_80017618.c: {"0xFFFFFF": 3}
@@ -29,6 +30,8 @@ rules:
     src/ovl/st05/text_801060D4.c: {"0xFFFFFF": 1}  # func_8010AC90: the damage taken this frame (low 24 bits of the word at +0x35C of a stage record, nonzero tests it), not an OT link
     src/ovl/st05/text_8010AECC.c: {"0xFFFFFF": 1}  # func_8010B5BC: the damage taken this frame (low 24 bits of the word at +0x35C of a stage record), not an OT link
     src/ovl/st05/text_8011A194.c: {"0xFFFFFF": 1}  # HIT_DAMAGE_MASK (func_8011DA0C): the damage (low 24 bits) of each hit word of a stage record, not an OT link
+    src/pc/functest/func_80062118.c: {"0xFF000000": 2}  # the test model: the top byte of the words it masks (the asm's own masks), the model of the asm's link-word handling
+    src/pc/functest/func_8002E3D0.c: {"0xFFFFFF": 5}  # the test: the 24-bit primitive address of a link word and the colour mask, the model of the asm's own link
     src/pc/functest/st05_func_8011DA0C.c: {"0xFFFFFF": 1}  # the same damage mask in the test
     src/ovl/st19/text.c: {"0xFFFFFF": 2}  # func_80106CF4: the damage taken this frame (low 24 bits of the word at +0x314 and of each row timer), not an OT link
   extern-ptr: {}

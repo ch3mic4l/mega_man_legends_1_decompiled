@@ -7074,9 +7074,8 @@ s32 func_80058EA0(MojiSlot *slot) {
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80058F18); the boot-rung RAM compare (M7) is pending. Not matched: the best build is 940 bytes against 996 and 50 differing lines
- * (score 4140 before the permuter; 2545 after 20 minutes and about 25,000 iterations): the original keeps the sign-extended cursor byte in s1 across the calls and compares it at the end after a
- * sll/sra pair, and lays the six pad tests out in an order gcc does not reproduce from any of the forms tried. */
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (func_80058F18); the boot-rung RAM compare (M7) is pending. Not matched: the best build is 988 bytes against 996 and 21 differing lines (score 610; first form 940 B, 54 lines): the join before the cursor compare
+ * keeps its sll before the byte store in the original (the up/down scroll paths), and the six pad tests lay out slightly differently. The cursor byte is read as (s8)(u8) (lbu + sll/sra, as the asm) and the byte store comes before the repeat-counter store. */
 /* A MojiDrawFn of opcode 0xDD (the slot 0x8008AE38 of the draw table D_8008AAC4: (0x8008AE38 - 0x8008AAC4) / 4; proposed name Moji_draw_DD_list_cursor, kept as func_80058F18 for its test): the answer-list cursor of a menu script with five-byte records, the list-scrolling twin of Moji_draw_D7_choice_cursor (the draw twin of func_80058EA0's command). The record's draw byte +5 is 0x60 and the
  * shade 0x10 when the marked entry D_80098851 is the one at the cursor index plus the scroll offset D_8009899C and D_80098960 bit 0 is set, else 0xED and 0. When the cursor belongs to this record the
  * window's bit of D_80098B30 is cleared and the pad bits move the cursor byte +0x71 from the record's bytes +1..+4 (bits 0x10, 0x40, 0x80, 0x20) as in Moji_draw_D7_choice_cursor; a move up or down that leaves the cursor
@@ -7098,20 +7097,20 @@ void func_80058F18(MojiSlot *slot) {
     if (slot->b71 == (s8)slot->b73 && (slot->flags & 0xC00000) == 0) {
         bit = 0x20000u << (slot - Moji_work);
         D_80098B30 &= ~bit;
-        cur = slot->b71;
+        cur = (u8)slot->b71;
         edge = slot->hBA;
-        old = cur;
+        old = (s8)cur;
         if (!(edge & 0x4000)) {
             if (edge & 0x10) {
-                slot->hBC = 0;
                 slot->b71 = PS1_P(u8, slot->draw)[1];
+                slot->hBC = 0;
                 goto up;
             }
             held = *(u32 *)((u8 *)slot + 0xB8); /* PS1-layout: +0xB8 word */
             if ((held & 0x100010) == 0x10) {
                 if (slot->hBC >= 13) {
-                    slot->hBC = 12;
                     slot->b71 = PS1_P(u8, slot->draw)[1];
+                    slot->hBC = 12;
                 up:
                     if (old == slot->b71 && D_8009899C != 0) {
                         D_80098B30 |= bit;
@@ -7122,13 +7121,13 @@ void func_80058F18(MojiSlot *slot) {
                     slot->hBC++;
                 }
             } else if (edge & 0x40) {
-                slot->hBC = 0;
                 slot->b71 = PS1_P(u8, slot->draw)[2];
+                slot->hBC = 0;
                 goto down;
             } else if ((held & 0x400040) == 0x40) {
                 if (slot->hBC >= 13) {
-                    slot->hBC = 12;
                     slot->b71 = PS1_P(u8, slot->draw)[2];
+                    slot->hBC = 12;
                 down:
                     if (old == slot->b71 && D_8009899C < D_800989D4) {
                         D_80098B30 |= bit;
@@ -7139,22 +7138,22 @@ void func_80058F18(MojiSlot *slot) {
                     slot->hBC++;
                 }
             } else if (edge & 0x80) {
-                slot->hBC = 0;
                 slot->b71 = PS1_P(u8, slot->draw)[3];
+                slot->hBC = 0;
             } else if ((held & 0x800080) == 0x80) {
                 if (slot->hBC >= 13) {
-                    slot->hBC = 12;
                     slot->b71 = PS1_P(u8, slot->draw)[3];
+                    slot->hBC = 12;
                 } else {
                     slot->hBC++;
                 }
             } else if (edge & 0x20) {
-                slot->hBC = 0;
                 slot->b71 = PS1_P(u8, slot->draw)[4];
+                slot->hBC = 0;
             } else if ((held & 0x200020) == 0x20) {
                 if (slot->hBC >= 13) {
-                    slot->hBC = 12;
                     slot->b71 = PS1_P(u8, slot->draw)[4];
+                    slot->hBC = 12;
                 } else {
                     slot->hBC++;
                 }
@@ -7220,6 +7219,7 @@ s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
     }
     entry = D_800BE2F8[D_8009899C + slot->b71];
     if (entry != 0xFF) {
+        /* `& 0xFF` kept: without it 2 differing lines (464 -> 460 B) (formlint) */
         D_80098B30 = (entry + 0x40) & 0xFF;
     } else {
         D_80098B30 = entry;
