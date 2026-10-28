@@ -1952,6 +1952,16 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | `0x80118708` | `func_80118708` | func | kept (no honest name yet): ray step from the record to func_80049C54 / func_80037BB4 (see the comment). MATCHING. Parameter `rec`, local `hit` |
 
 
+### m7-mainasm2 (2026-10-27)
+`func_8005331C` (second-position sibling of `func_80053158`) became MATCHING (`func_8001AA8C`, the SEQ twin of `func_8001AC58`, went back to asm in r2: no device-free form). Function names kept (the siblings are still `func_`; a pair is renamed together once the family is named). Locals only: `func_8005331C` has `pos` (the copy of the fixed-point position at +0x428), `o_pos`, `o_pivot` (o's vectors at +0x1C and +0x34), `turn_back` (the negated angles at +0x5C) and `turn` (the angles at +0x54).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x8005331C` | same | func | kept (MATCHING): moves the player's second position along with the record `o` (see the comment) |
+| `0x8001AA8C` | same | func | kept (MATCHING): starts a plain SEQ for a sound request; twin of `func_8001AC58` (SEP) |
+| `0x80043F70` | same | func | kept (MATCHING): the init handler of the stage effect dispatcher `func_80043F34` (comment above it); locals, parameter and fields already named by the earlier pass |
+| `0x80065064` | `Save_image_build` | func | kept (MATCHING): packs the save image in `Cd_sector_ring` from Game_work and Player_work (comment above it); PL_WORK gained `f454`/`f474`/`f4F4` for the three copy sources (`f4F4` is the `PlTail` sub-record, 0x100 bytes, whose `words`/`f4FC`..`f4FF` replace the old 8-byte array, so the 256-byte copy reads inside one object; m7-mainmid1-r2); locals `pw`, `gw`, `sv`, `i` already named |
+
 ### The farmhits24 conversions (m7-farmhits24 r1, 2026-10-27): names kept
 Six overlay functions became MATCHING and got their comment, role names for locals and parameters, and (for `func_801189B4`) an `s32` return type. All names are kept: the comments say what each function does to its record, but what the records are in the game (effect, event, object kind) was not seen, so a name would claim more than the code shows.
 
