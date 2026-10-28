@@ -448,6 +448,15 @@ typedef struct {
 } StgTabRec;
 STATIC_ASSERT(sizeof(StgTabRec) == 0x14, stgtabrec_size);
 
+/* The three bytes at +0x64 of the record (the same bytes as StgRec's f64 and the low half of f66; PS1-layout), set or tested one at a time by the
+ * handlers that keep a pointer to them in a saved register. */
+typedef struct {
+    s8 f0;          /* 0x00 */
+    s8 f1;          /* 0x01 */
+    s8 f2;          /* 0x02 */
+} StgBytes64;
+PS1_LAYOUT(StgBytes64, 3);
+
 /* The tail of the record as the handlers that address it from +0x348 see it (PS1-layout: offsets from 0x348 in the comments; the same bytes as
  * StgRec's f350, f352, f35C, f35E, f360 and f366, which the compiler reaches through the sub pointer already in a register). */
 typedef struct {
