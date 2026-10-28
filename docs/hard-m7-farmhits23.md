@@ -13,7 +13,7 @@ only thing keeping it FUNCTIONAL is the named scheduling device (`docs/lane-rule
 
 Notes from this pass:
 - st09 `func_8010B084` (twin st0e `func_801028BC`): a typed view (`StgFoeTail` at the tail group, `StgFlagsC4`, `StgCnt1D8`, three small sub-records with 2+ distinct fields) makes the
-  function byte-identical **only with the single-use pointer `p64` kept**; inlining it costs 21-23 differing lines, so the D7 device stays and the function stays FUNCTIONAL.
+  function byte-identical only with `p64` kept; **superseded by m7-functd7 (2026-10-27): `p64` as a typed `StgBytes64 *` reaching three fields is MATCHING for both functions.**
 - st14 `func_8010335C` (row in `docs/hard-m7-devsweep2.md`): the farm permuter (30 min) reached score 0 only with the store order f08, f09, f0D, f40, f0E, the D10 order already logged.
   The plain ascending order is 6 differing lines (score 280), so it stays FUNCTIONAL.
 - st09 `func_80104430` (twin st14 `func_80106E00`, 764 B against 776 B, 14 differing lines): one farm permuter run, see the table. The twin has the same asm and the same C; the run was not repeated.
