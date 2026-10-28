@@ -2442,31 +2442,29 @@ void func_80025748(u8 *arg0, s32 arg1) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: copies its three words after the head
+ * into the scratchpad words 0x1C8..0x1D0, then calls func_80025900 for each 8-byte entry (bits 8..13 of the head word count them two
+ * per entry, bits 0..7 give the word offset of the first). The loop is tested after the call, so the first entry is drawn even for a count of 0. */
+void func_80025874(u8 *block, s32 depth) {
+    u8 *entry;
+    /* PS1-layout; `i` is the head word first, then (dead once count and first are read) the entry counter;
+     * NEEDED: one variable for both (a separate counter: 12 differing lines, score 215) */
+    u32 i = *(u32 *)block;
+    u32 count = (i & 0x3F00) >> 7;
+    u32 first = (i & 0xFF) * 4 + 4; /* byte offset of the first entry */
 
-/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: the head word gives the number of
- * entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head and the three words that follow it); copies
- * those three words into the scratchpad words 0x1C8..0x1D0 and calls func_80025900 once for each 8-byte entry (the loop is tested
- * after the call: the first entry is drawn even when the count is zero). */
-void func_80025874(u8 *arg0, s32 depth) {
-    u32 head = *(u32 *)arg0; /* PS1-layout */
-    u32 i = 0;
-    u32 count = (head & 0x3F00) >> 7; /* two per entry */
-    u8 *entry = arg0 + ((head & 0xFF) * 4 + 4);
-
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC);
+    i = 0;
+    /* PS1-layout: the three words after the head word, at offsets 4, 8 and 0xC */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC);
+    entry = block + first;
     do {
         func_80025900(entry);
         i += 2;
         entry += 8;
     } while (i < count);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the link-path test src/pc/functest/func_80025900.c (pc_functest);

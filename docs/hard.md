@@ -246,6 +246,11 @@ differing lines, 96 bytes against 88), so a single group of eight is not what cc
 local temporaries with indexed loads and stores gave 28 differing lines (116 bytes). The permuter was not run on this
 function (it would repeat the `func_800176A4` search). Keep as `INCLUDE_ASM`.
 
+m7-mainsecond3 (2026-10-28), no match: indexed `s[0..7]` loads and stores in a do-while, `s++` / `d++` steps, a 32-byte struct copy,
+a `while` loop and the placement of `blocks--` at the top or the bottom: best 22 differing lines, 96 against 88 bytes (the struct copy);
+the others 25 to 37. In every form cc1 strength-reduces the eight words into pointer copies (a second base `+0x1C` in `t2` / `t3`),
+which the original does not have. Stays FUNCTIONAL.
+
 ### func_8001B89C (`src/main/game_80017618.c`, 0x2B0 bytes)
 
 FUNCTIONAL since m7-cdseek-r1 (`NON_MATCHING` C: a `switch` on `Cd_state` with the fall-through 0..3 kept; the match state below stands).
@@ -349,6 +354,12 @@ Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the f
 address of `D_80098814` ahead of the file-table index arithmetic and cc1 places it after it, and the table load goes into
 the position conversion's argument register directly in the original where cc1 moves it in the call's delay slot. The
 permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
+
+m7-mainsecond3 r1 (2026-10-28), four more forms at the file's flags, none better: `D_80098814` held in a `pos` local before the table load
+(also after it), the two final calls passing `D_80098814` directly, the assignment folded into the call (`CdIntToPos(D_80098A7C = ...lba, ...)`) and
+a `CdFileEntry *ent` pointer (31 lines). The first three give 22 differing lines, 232 against 228 bytes (score 1248): cc1 keeps `D_80098814`,
+`D_80098A98` and `dest` in `s1`, `s0`, `s2`, where the original uses only `s0` (the table offset `file * 12`) and `s1` (`dest`), loads `D_80098814` into
+`a1` first of all and rebuilds both addresses before each later call. Left as `INCLUDE_ASM` (a functest would need the three CD calls mocked).
 
 ### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
 **MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `D_80098814` held in a local before the flag-clearing loop. The history follows.
@@ -466,6 +477,11 @@ the post-increment compare is copied into a second register first, which also pu
 `arg0 - 1 != arg1` (score 280, 32 bytes). The permuter (10 min, `-j3`, ~10,000 iterations) reached score 15 only with
 a read of an uninitialised local, which is not valid C; the next best was 105. Needs the copy elided, not a source
 reshuffle that has been found yet.
+
+m7-mainsecond3 r1: now FUNCTIONAL with a functest (`src/pc/functest/func_800177E0.c`, mutant killed). Four more device-free forms
+(`for (;;)` with a break, post-increment compare, end-pointer copy, `*p++` with `p - 1`) stay at 4 lines / 28 B. Farm permuter (8 cores,
+9,839 iterations, 96 s) reached score 0 only with a different program (one store, then a loop that only advances the pointer): not
+equivalent, so not usable.
 
 Second pass on `func_800123FC` (decomp batch 2, 30 min box): cc1 itself does not decide this. For a `volatile` scalar at `-G32`
 `return ++x;` already compiles to the target's shape in cc1's text (load, add, store, one reload); building the address
