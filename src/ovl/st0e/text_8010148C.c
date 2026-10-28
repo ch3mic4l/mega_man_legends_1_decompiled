@@ -687,7 +687,7 @@ void func_801028BC(StgRec *rec) {
     VECTOR rotated;
     u32 dmg;
     s32 ang;
-    u8 st;
+    u8 st; /* narrow: widening it to s32 or u32 changes 16 lines and shrinks the function from 2324 to 2316 bytes (formlint) */
 
     rec->fCA &= 0xF7;
     if (func_8003648C((u8 *)rec + 0x368, (u8 *)rec) != 0) { /* PS1-layout */
@@ -793,7 +793,7 @@ void func_801028BC(StgRec *rec) {
                                 rec->f09 = 4;
                                 rec->fAC = 5;
                                 flags[6] = (flags[6] | 3) & 0x7F; /* PS1-layout */
-                                func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+                                func_800322A8((u8 *)rec, (u8)rec->fAC, 0); /* fAC read back after its store, as the original does: caching it in a local changes 21 lines and shrinks the function from 2324 to 2320 bytes (formlint) */
                             }
                         }
                     }
