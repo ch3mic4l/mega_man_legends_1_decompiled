@@ -2070,3 +2070,8 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80063058`, `0x80063334`, `0x80063604`, `0x800638D8` | same | func | kept: a cursor step of a two-row menu (state byte, cursor `cur`, last-selected row `prev`); the menu is unknown. Parameter `rec`, locals `sub`, `pl` (`PL_WORK`), `sel`, `i`; short comments added in r2 (the first describes the step, the others name their sub-record) |
+
+### m7-mainretry2 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8001E6C0` | same | func | kept: starts the scene camera's move to a target position (mode byte 3, rates cleared, current position and angles saved as the start); what the camera state's other words hold is open. Parameters `to_x`, `to_y`, `to_z` (the target position; `D_800A39A0..` is the camera position it copies as the start); short comment |
