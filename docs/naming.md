@@ -2075,3 +2075,4 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8001E6C0` | same | func | kept: starts the scene camera's move to a target position (mode byte 3, rates cleared, current position and angles saved as the start); what the camera state's other words hold is open. Parameters `to_x`, `to_y`, `to_z` (the target position; `D_800A39A0..` is the camera position it copies as the start); short comment |
+| `main 0x80047DD8` | same | func | kept: once the step test `func_800482A8` is false, flags the record (flag 0x20), fills eight (slot, yaw) pairs with a random yaw near the player's and requests sound 0x8D; what the record is stays open. Parameter `rec` kept; `pl` -> `player`, `sp` -> `ys`; type `SlotPair` -> `YawSlots` (`a`/`b` -> `yaw`/`slot`, 0x20 bytes at record +0x28) |
