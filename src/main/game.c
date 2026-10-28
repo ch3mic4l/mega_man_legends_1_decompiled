@@ -8,6 +8,7 @@
 #include "psyq/libetc.h"
 #include "psyq/libpc.h"
 #include "psyq/libgte.h"
+#include "scene.h"
 #include "psyq/libgpu.h"
 
 /* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
@@ -630,7 +631,7 @@ extern TILE D_80098A28[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
-extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[];
+extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void func_800665E8(void);

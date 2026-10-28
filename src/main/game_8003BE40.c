@@ -12,6 +12,7 @@
 #include "actorhelpers.h"
 #include "actoranim.h"
 #include "gauge.h"
+#include "cornerrec.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
@@ -22,14 +23,7 @@ void func_8003BE40(s32 arg0) {
     func_8003BE6C(D_800B51B0, arg0);
 }
 
-/* The part of an actor record (PS1-layout) holding 16 halfwords copied from a 32-byte row, and 16 derived ones. */
-typedef struct {
-    u8 pad0[0x124];
-    u16 src[16];
-    u16 out[16];
-} CornerRec;
-PS1_LAYOUT(CornerRec, 0x164);
-void func_800425FC(CornerRec *rec, s32 row);
+
 
 typedef struct {
     u8 b[8];
@@ -93,7 +87,7 @@ PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied o
 extern u8 Cd_sector_ring[];
 extern u32 D_8009888C[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
-extern s8 D_800C1B64[], D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
+extern s8 D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
 void func_800177CC(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
 void func_80037534(u8 *arg0);
