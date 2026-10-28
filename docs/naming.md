@@ -2089,3 +2089,4 @@ with the cut; its comment now says where it is called from.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80068388` | same | func | kept: steps the actor record's sub-record at +0x28 through five states keyed on the counter word at +0x10 (0, 0x3E, 0x52, 0x79, 0xD2); the halfwords it fills at +0x18E..+0x21E are 15-bit colours (0x2108, 0x2D6B) of what, not known, so the fields keep their offset names (`h18E`, ...). |
+| `main 0x8003E4A8` | same | func | kept: the phase-0 direction (+0xB, 1..8) and what the pool record from `func_80031618` is for are not known; cmd/rec names follow the neighbours in game_8003BE40.c. |

@@ -1508,6 +1508,9 @@ void func_8003E224(u8 *rec) {
     func_80041E90(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
 }
 
+/* An actor record's step on the phase byte +0xA. Phase 0 shifts the fixed-point position (+0x1C, +0x20, +0x24) by the direction +0xB (1..8), sends a
+ * command built by func_80042528, rounds the position, starts animation 0x12 and clears the speeds +0x44..+0x48; 1 starts animation 0x13 and
+ * advances; 2 waits for +0xA7 = -1, then sets +0x9 = 8 and phase 6. */
 void func_8003E4A8(u8 *rec) {
     u8 *cmd;
 
