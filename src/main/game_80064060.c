@@ -360,16 +360,16 @@ void Card_flush_hw_events(void) {
     TestEvent(D_80098724);
 }
 
-/* "Ready" for slot 0/1 (channel slot << 4): flush, _card_info, software wait; TIMEOUT 1 (no card), ERROR 3; NEW takes the hardware flush,
- * _card_clear (a return other than 1 starts over), the hardware wait (nonzero is 3), then the load; IOE goes straight to the load: flush,
- * _card_load, VSync(72), software wait: IOE 0, NEW 4, TIMEOUT/ERROR 3. The returns of _card_info and _card_load are not read. */
+/* Card ready check for slot 0/1 (channel slot << 4). Returns 0 ready, 1 no card, 3 error/timeout, 4 new card; waits on the card events
+ * and calls _card_info, _card_clear (a NEW card starts over unless it returns 1) and _card_load, then VSync(72). Called by the card file functions below.
+ * The goto is the original's retry: a C loop makes cc1 keep slot << 4, 1 and 3 in saved registers (m7-mainsecond3). */
 s32 func_80064A7C(s32 slot) {
     s32 r;
 
     VSync(0);
 retry:
     Card_flush_sw_events();
-    _card_info(slot << 4);
+    _card_info((u32)slot << 4);
     r = Card_wait_sw_event();
     if (r == 3) {
         return 3;
@@ -379,7 +379,7 @@ retry:
     }
     if (r == 2) {
         Card_flush_hw_events();
-        if (_card_clear(slot << 4) != 1) {
+        if (_card_clear((u32)slot << 4) != 1) {
             goto retry;
         }
         if (Card_wait_hw_event() != 0) {
@@ -387,7 +387,7 @@ retry:
         }
     }
     Card_flush_sw_events();
-    _card_load(slot << 4);
+    _card_load((u32)slot << 4);
     VSync(72);
     r = Card_wait_sw_event();
     if (r == 2) {
