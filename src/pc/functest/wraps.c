@@ -20,6 +20,7 @@
 #include "scene.h"
 #include "islandmap.h"
 #include "hud.h"
+#include "cornerrec.h"
 #include "ps1ptr.h"
 #include "psyq/libcd.h"
 #include "psyq/libgpu.h"
@@ -499,9 +500,10 @@ FTG_V(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_8006259C.c), the generic hook again */
-void func_800425FC(void *rec, s32 row); /* the real one takes a CornerRec * (src/main/game_8003BE40.c), same layout of the call */
 FTG_V(FTG_1F5E4, func_8001F5E4, (void), (), 0, 0, 0)
-FTG_V(FTG_425FC, func_800425FC, (void *rec, s32 row), (rec, row), rec, row, 0)
+FTG_V(FTG_425FC, func_800425FC, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
+_Static_assert(FT_SAME_TYPE(__real_func_800425FC, func_800425FC), "__real_func_800425FC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800425FC, func_800425FC), "__wrap_func_800425FC vs its declaration");
 
 /* the thread's end, called by Load_screen_end_step (src/pc/functest/Load_screen_end_step.c): the generic hook again, so the test does not switch threads */
 FTG_V(FTG_12ECC, func_80012ECC, (void), (), 0, 0, 0)
