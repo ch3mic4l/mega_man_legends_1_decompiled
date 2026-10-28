@@ -1148,6 +1148,7 @@ void Stg_near_actor_init(StgRec *actor) {
     actor->f15E = 0x4210;
     sub->flags = 2;
     sub->f8 = 0;
+    /* f0D read twice: caching it in a local gives 16 differing lines (448 -> 444 B) (formlint) */
     if (actor->f0D & 0x10) {
         sub->f20 = 0x2710;
     } else {
@@ -1193,6 +1194,7 @@ void Stg_near_actor_step(StgRec *actor) {
     StgSub *sub = &actor->sub; /* taken before the call: the original computes it in the delay slot of the first test */
     u32 *shape;
     s32 ground_y;
+    /* u8 kept: widening `anim` to s32/u32 gives 2 differing lines (formlint) */
     u8 anim;
 
     shape = D_80113EC8 + actor->f02 * 3;
@@ -1940,6 +1942,7 @@ void func_80103BFC(StgRec *obj) {
     obj->sub.f2 = obj->fAC;
     obj->fAC = func_80104C00(obj->f02);
     sub = &obj->sub;
+    /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
@@ -2033,6 +2036,7 @@ u8 func_80103E60(StgRec *arg0);
  */
 void func_80103EE4(StgRec *obj) {
     StgSub *sub = &obj->sub;
+    /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
     if (delta == 0 || ((u8)obj->f0D & 0x80) || func_80103E60(obj)) {
@@ -2071,6 +2075,7 @@ void func_80103FE4(StgRec *obj) {
     obj->sub.f2 = obj->fAC;
     obj->fAC = func_80104C00(obj->f02);
     sub = &obj->sub;
+    /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
@@ -2111,6 +2116,7 @@ void func_801040D0(StgRec *obj) {
  */
 void func_801041A4(StgRec *obj) {
     StgSub *sub = &obj->sub;
+    /* s16 kept: widening `delta` to s32 gives 3 differing lines (196 -> 192 B) (formlint) */
     s16 delta = func_80031D5C(sub->f4, obj->f56, sub->f6);
 
     if (delta == 0 || ((u8)obj->f0D & 0x80) || func_80103E60(obj)) {
