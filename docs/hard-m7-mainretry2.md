@@ -1,0 +1,18 @@
+# m7-mainretry2 (lane 3, r1, 2026-10-28): seven small main FUNCTIONALs, device-free MATCHING retry
+
+Range base: the master merge `206a22c12`. Each function's earlier rows (`docs/hard*.md`) were read first. Result: **`func_8001E6C0` matched device-free** (MATCHING, `34d494271`); the other six stay
+FUNCTIONAL, one row each. Size cells are the symbol sizes of the expected object (`func_800176A4` 56, `func_80017734` 152, `func_80036C50` 240, `func_80062028` 240, `func_80037440` 244, `func_800433FC` 244).
+Superseded: the `func_8001E6C0` rows in `docs/hard-m7-mainsmall1.md` and `docs/hard-m7-devsweep2.md` (the parked x/y/a/ang2 reads are not needed; the natural source order matches).
+
+Tool note: `tools/diff.py --nonmatching` compiles the whole file with `NON_MATCHING` into a scratch object; FUNCTIONAL neighbours in the file shift the function's offset, `reloc_resolve.rewrite_dump` then keys the
+expected side's relocs to the wrong offsets and prints literal immediates where ours prints `%lo(sym)`. Those show as spurious `i` lines (a false negative: `func_8001E6C0` showed 7 lines and matched in the real build).
+For a function in a file with FUNCTIONAL neighbours, make it plain C and diff the real build before judging an `i`-only diff.
+
+| Function | Size (expected / ours) | Best device-free form | Notes |
+|---|---|---|---|
+| `func_800176A4` (`game_80017618.c`, -G0) | 56 / 80 B | 18 lines, score 930 | The committed form. Direct `u32 *` params: same; `*s++` temporaries 19 lines / 88 B; `for (;;)` + break 30 lines / 128 B; `while (count-- > 0)` 24 lines / 100 B; `u32 count` clashes with the declared type at -G0. The target is a bare two-pointer copy loop with the exit test folded into the delay slot; cc1 spends extra moves in every shape. |
+| `func_80017734` (`game_80017618.c`, -G0) | 152 / 120 B | 38 lines, score 4320 | The target saves only `ra`, uses t-registers and has the 8-word copy inlined: leaf-style hand asm that cc1 does not produce from any form tried. Not worth the time box. |
+| `func_80036C50` (`game_800358F0.c`) | 240 / 224-385 B | the committed device form: 8 lines, score 40 (`s8 one` parks the constant 1) | Device-free: ternary 25 lines / 224 B / score 735; if/else with literals 22 lines / 385 B; the plain literal-1 form is 4 lines off but is the same device. The permuter's score-0 form is the parked constant too. Stays FUNCTIONAL. |
+| `func_80062028` (`game_8005ECE0.c`, -G0) | 240 / 244-252 B | 58 lines / 244 B (score 4300); C form 60 lines / 252 B (3495) | Every `for`/`do`/`while` form hoists the five loop-body constants into registers and spends an `s0` frame; the target keeps only 0x66666667 and the two masks in registers. Only a `goto` loop reproduces it, and the asm's branch is a loop back edge that `goto` would defeat hoisting on: a device. |
+| `func_80037440` (`game_800358F0.c`) | 244 / 240 B | the committed form: 14 lines | The `u32[4]` words + `u8 *cnt` cast form is 40 lines / 224 B. The real blocker is `.sbss` ownership: the target does `$gp`-relative word stores to `D_8009856C`, and maspsx gives `%gp_rel` only for a symbol **defined in the unit**. A structural cut (D1-style: own the `.sbss` word in this file) is needed; asked in the report. |
+| `func_800433FC` (`game_800426F8.c`) | 244 / 244 B only with `s32 pad[6]` | none | Matches only with `s32 pad[6]` (frame 0x38 = 0x10 args + 24 locals + s0/s1/ra), an unused-pad device. No device-free form found. |
