@@ -12,6 +12,7 @@
 #include "actorhelpers.h"
 #include "actoranim.h"
 #include "gauge.h"
+#include "cornerrec.h"
 
 /* DATA-OK: code, not data. The hex literals here are field offsets, masks and addresses of actor records; the unit passed the hygiene check's 1024-literal limit as more of
  * its functions became C. */
@@ -22,14 +23,7 @@ void func_8003BE40(s32 arg0) {
     func_8003BE6C(D_800B51B0, arg0);
 }
 
-/* The part of an actor record (PS1-layout) holding 16 halfwords copied from a 32-byte row, and 16 derived ones. */
-typedef struct {
-    u8 pad0[0x124];
-    u16 src[16];
-    u16 out[16];
-} CornerRec;
-PS1_LAYOUT(CornerRec, 0x164);
-void func_800425FC(CornerRec *rec, s32 row);
+
 
 typedef struct {
     u8 b[8];

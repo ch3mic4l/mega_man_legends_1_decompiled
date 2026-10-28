@@ -19,6 +19,7 @@
 #include "islandmap.h"
 #include "cdqueue.h"
 #include "dbgmenu.h"
+#include "cornerrec.h"
 
 extern IslandMap D_800987F0;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
@@ -515,8 +516,7 @@ s32 func_80063334(DbgMenuRec *rec) {
 
 extern u32 D_8008DD14[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
-extern u8 D_800C1B64[];
-void func_800425FC(void *rec, s32 row);
+extern s8 D_800C1B64[]; /* inside Game_work: one byte */
 
 s32 func_80063604(DbgMenuRec *rec) {
     s32 i;
@@ -527,7 +527,7 @@ s32 func_80063604(DbgMenuRec *rec) {
         for (i = 0; i < 2; i++) {
             D_8008DD14[i][0] &= 0xFFFBFFFF;
         }
-        sub->prev = (s8)D_800C1B64[0];
+        sub->prev = D_800C1B64[0];
         D_8008DD14[(u16)sub->prev][0] |= 0x40000;
     case 2:
         if (rec->sel >= 2) {
@@ -569,8 +569,8 @@ s32 func_80063604(DbgMenuRec *rec) {
         }
         return 0;
     case 3:
-        if ((u16)sub->prev != (s8)D_800C1B64[0]) {
-            func_800425FC(D_800B51B0, (u16)sub->prev);
+        if ((u16)sub->prev != D_800C1B64[0]) {
+            func_800425FC((CornerRec *)D_800B51B0, (u16)sub->prev);
             D_800C1B64[0] = (u16)sub->prev;
         }
         return 0;
