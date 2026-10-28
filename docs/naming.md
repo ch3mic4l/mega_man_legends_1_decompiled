@@ -2083,3 +2083,9 @@ with the cut; its comment now says where it is called from.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x80014394` | same | func | kept: the only caller is state 3 of the title object in `src/main/game.c`, right after `Title_draw_backdrop`; it queues two textured quads (y 0xB0..0xC0 and 0xD0..0xE8) of the menu page, but what they show is not known, so no name. MATCHING since m7-cut80014394 |
+
+### m7-mainninth2, m7-mainseventh1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80063C30` | same | func | kept (FUNCTIONAL since m7-mainseventh1-r2: the read D_800987B1[-1] is undefined C): steps the two-phase request that `func_80063BC8` posts in `D_800987B0` (active byte, flags, phase 0..3, two arguments for `func_80053A08`) on the first player's record; what the request is for is not known, so no name. Local `st` renamed `req`, short comment added; the absolute read of the active byte and the `[]` extern `D_80098A58` carry their figures in the source. |
+| `main 0x80017C30` | same | func | kept (MATCHING, m7-mainninth2): starts a screen fade (mode, time and rate from `D_80097A44`/`D_80097A48` by request, or a mode-2 hold with sub-mode `D_80098A69`) and builds the two full-screen TILEs and draw modes; callers pass codes whose meaning is not settled, so no name. Parameter `req`, locals `buf`, `tile`; comment shortened to three lines |
