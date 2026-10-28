@@ -27,7 +27,8 @@ typedef struct {
 } StateRec;
 PS1_LAYOUT(StateRec, 0xA8);
 
-/* Prefix of a sub-record: a byte at +0, state bytes at +9, +0xA and +0xD, words at +0x1C, +0x20 and +0x24 and a halfword at +0x56 (PS1-layout). */
+/* Prefix of a sub-record: a byte at +0, state bytes at +9, +0xA and +0xD, words at +0x1C, +0x20 and +0x24, a halfword at +0x56 and, up to +0x21E,
+ * the bytes and 15-bit colour halfwords that func_80068388 sets (PS1-layout). */
 typedef struct {
     u8 b0;
     u8 pad1[8];
@@ -41,15 +42,39 @@ typedef struct {
     u8 pad28[0x56 - 0x28];
     s16 h56;
     u8 pad58[0x10B - 0x58];
-    u8 b10B;
+    s8 b10B;
     u8 pad10C[0x117 - 0x10C];
-    u8 b117;
+    s8 b117;
     u8 pad118[0x143 - 0x118];
     s8 b143;
     u8 pad144[0x147 - 0x144];
     s8 b147;
+    u8 pad148[0x14B - 0x148];
+    s8 b14B;
+    u8 pad14C[0x14F - 0x14C];
+    s8 b14F;
+    u8 pad150[0x18E - 0x150];
+    s16 h18E;
+    u8 pad190[0x19E - 0x190];
+    s16 h19E;
+    u8 pad1A0[0x1A6 - 0x1A0];
+    s16 h1A6;
+    u8 pad1A8[0x1B6 - 0x1A8];
+    s16 h1B6;
+    u8 pad1B8[0x1BE - 0x1B8];
+    s16 h1BE;
+    u8 pad1C0[0x1FE - 0x1C0];
+    s16 h1FE;
+    u8 pad200[0x206 - 0x200];
+    s16 h206;
+    u8 pad208[0x20E - 0x208];
+    s16 h20E;
+    u8 pad210[0x216 - 0x210];
+    s16 h216;
+    u8 pad218[0x21E - 0x218];
+    s16 h21E;
 } StateSub;
-PS1_LAYOUT(StateSub, 0x148);
+PS1_LAYOUT(StateSub, 0x220);
 
 extern s16 D_800C3560[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s16 D_800C3562[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -162,7 +187,56 @@ void func_80068344(StateRec *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_envelope", func_80068388);
+/* Steps the record's sub-record at +0x28 through five states keyed on the word at +0x10 (0, 0x3E, 0x52, 0x79, 0xD2): the first sets state 1 with
+ * words at +0x1C and +0x24; 0x3E and 0x79 set states 2 and 3; 0x52 changes the word at +0x24 and two bytes; 0xD2 sets state 4 and fills the colour halfwords. */
+void func_80068388(StateRec *rec) {
+    StateSub *sub;
+
+    if (rec->busy == 0) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 1;
+        sub->w1C = 0xFE5C0000;
+        sub->w24 = 0xFF380000;
+        sub->b0 |= 2;
+        sub->bA = 0;
+        sub->h56 = 0xC00;
+    }
+    if (rec->busy == 0x3E) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 2;
+        sub->bA = 0;
+    }
+    if (rec->busy == 0x52) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->w24 = 0xFF420000;
+        sub->b14B = -1;
+        sub->b14F = -1;
+    }
+    if (rec->busy == 0x79) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 3;
+        sub->bA = 0;
+    }
+    if (rec->busy == 0xD2) {
+        sub = PS1_P(StateSub, rec->sub28);
+        sub->b9 = 4;
+        sub->bA = 0;
+        sub->h18E = 0x2108;
+        sub->h19E = 0x2D6B;
+        sub->h1A6 = 0x2108;
+        sub->h1B6 = 0x2D6B;
+        sub->h1BE = 0x2108;
+        sub->h1FE = 0x2108;
+        sub->h206 = 0x2108;
+        sub->h20E = 0x2108;
+        sub->h216 = 0x2108;
+        sub->h21E = 0x2108;
+        sub->b10B = -1;
+        sub->b117 = -1;
+        sub->b143 = 0;
+        sub->b147 = 0;
+    }
+}
 
 /* While the word at +0xC is zero: calls func_800680BC(2) and clears the flag bit 1 of the sub-records at +0x28 and +0x2C (through an `s32` temporary, as func_8006890C does). */
 void func_8006849C(StateRec *rec) {
