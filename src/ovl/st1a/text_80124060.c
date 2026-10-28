@@ -1285,15 +1285,15 @@ void func_801268D8(StgRec *h) {
  * 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
 void func_80126914(StgFx *arg0) {
     s32 temp_v1;
-    s8 temp_v0;
-    u8 temp_a0;
+    s32 temp_v0;
+    u32 temp_a0;
 
     temp_a0 = ((StgRec *)arg0)->f09;
     temp_v1 = temp_a0 & 0xFF;
     switch (temp_v1) {
     case 0:
         if (D_800C1C84[0] & 1) {
-            ((StgRec *)arg0)->f09 = (u8)(temp_a0 + 1);
+            ((StgRec *)arg0)->f09 = (temp_a0 + 1);
             return;
         }
         return;
@@ -1343,15 +1343,15 @@ void func_80126914(StgFx *arg0) {
  * 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
 void func_80126AF0(StgFx *arg0) {
     s32 temp_v1;
-    s8 temp_v0;
-    u8 temp_a0;
+    s32 temp_v0;
+    u32 temp_a0;
 
     temp_a0 = ((StgRec *)arg0)->f09;
     temp_v1 = temp_a0 & 0xFF;
     switch (temp_v1) {
     case 0:
         if (D_800C1C84[0] & 2) {
-            ((StgRec *)arg0)->f09 = (u8)(temp_a0 + 1);
+            ((StgRec *)arg0)->f09 = (temp_a0 + 1);
             return;
         }
         return;
@@ -1401,15 +1401,15 @@ void func_80126AF0(StgFx *arg0) {
  * same with D_8013362C + 0x28 and 0x10060300, clear mask 0x40 in D_800B526D[0], f08 = 2. */
 void func_80126CCC(StgFx *arg0) {
     s32 temp_v1;
-    s8 temp_v0;
-    u8 temp_a0;
+    s32 temp_v0;
+    u32 temp_a0;
 
     temp_a0 = ((StgRec *)arg0)->f09;
     temp_v1 = temp_a0 & 0xFF;
     switch (temp_v1) {
     case 0:
         if (D_800C1C84[0] & 4) {
-            ((StgRec *)arg0)->f09 = (u8)(temp_a0 + 1);
+            ((StgRec *)arg0)->f09 = (temp_a0 + 1);
             return;
         }
         return;
@@ -1517,9 +1517,8 @@ void func_80126EA8(StgFx *fx) {
  * func_8003AC9C(Map_cell_tile(D_8013363C), 0x10060100), the same with D_8013363C + 0x28 and
  * 0x10060102, f08 = 2. */
 void func_801270D4(StgFx *arg0) {
-    s8 temp_v0;
-    /* u8 kept: widening `temp_v1` to u32 gives 21 differing lines (464 -> 444 B) (formlint) */
-    u8 temp_v1;
+    s32 temp_v0;
+    s32 temp_v1;
 
     temp_v1 = ((StgRec *)arg0)->f09;
     switch (temp_v1) {
