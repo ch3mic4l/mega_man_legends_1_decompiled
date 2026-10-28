@@ -847,6 +847,14 @@ extern s16 D_80137820[]; /* 8-byte entries */
  * indexed at +2 and +4 makes the compiler grow the frame by 16 bytes. */
 extern u8 D_80137840[], D_80137842[], D_80137844[];
 
+/* Per frame: a switch on f09 (cases 0 to 20), advancing f09 by 1 as each step finishes. Case 0
+ * waits for func_80042238(player) nonzero and func_8003A13C() == 0; case 1 stores the record's
+ * f38 position and a table entry (D_80137840/42/44, indexed by f0E and f03) as 16.16 values into
+ * the object at D_800BC730; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
+ * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
+ * func_80063BC8, func_8012AFA0 and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
+ * func_80042314(player), set mask 0x02 in the player's f00, then func_80031A4C(rec) and
+ * func_8001DCD0(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
 void func_8012AB24(StgRec *arg0) {
     u8 *obj = D_800BC730; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1114,6 +1122,9 @@ void func_8012B15C(StgRec *arg0) {
 }
 
 
+/* When D_800B5334 equals the record's own address: sets f09 = 0 and adds 1 to f08. In either
+ * case, then calls func_800341BC on the position at +0x38 and the word at +0x48 with fixed
+ * arguments, and sets the word at +0x48 to 0. */
 void func_8012B298(StgRec *arg0) {
     if (D_800B5334 == PS1_A(arg0)) {
         arg0->f09 = 0;

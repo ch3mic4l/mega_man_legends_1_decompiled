@@ -15,6 +15,8 @@
 #include "gte.h"
 #include "ovl/st0e_decls.h"
 
+/* Stores the addresses of D_8010F508, D_8010F608, D_8010F624, D_8010F6E4, D_8010F748,
+ * D_8010F7D0 as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C. */
 void func_8010010C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8010F508);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8010F608);
@@ -436,6 +438,8 @@ void func_80100BAC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text", func_80100BAC);
 #endif
 
+/* When state == 0: func_800322A8(arg0, 2, 0), f0D = 0, state++. Then in every call: pos.x += 3
+ * when f03 == 0, else pos.z += 3; then pos2 = pos, fix2 = fix, rot2 = rot. */
 void func_80100CA8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
 

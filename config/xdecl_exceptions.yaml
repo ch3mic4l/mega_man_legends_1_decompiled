@@ -57,3 +57,17 @@ exceptions:
       text_80103CB8.c stores -1 into it (`li v0,-1`; the u16 form builds 0xffff with ori); func_80106F38 in text_80105278.c copies it to an s16 with
       lhu, which matches only as u16 (the s16 form loads with lh); text.c keeps the u16 declaration st1a_decls.h gave it (func_801031C8 stores -1
       through an s16 view)
+  - globals: [D_80098934]
+    files:
+      - src/main/game_80013FB8.c
+      - src/main/game.c
+      - src/main/game_80014394.c
+      - src/main/game_800155A4.c
+      - src/main/game_80017618.c
+      - src/main/game_800203A8.c
+      - src/main/game_80064060.c
+      - src/main/game_envelope.c
+    reason: >-
+      the display-buffer pointer, declared `u32 D_80098934[]` in main (absolute lui addressing at -G32); the -G0 block game_80013FB8.c
+      (Title_draw_backdrop, D1 amendment 2026-10-27) needs the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
+      in a saved register: 36 lines differ)

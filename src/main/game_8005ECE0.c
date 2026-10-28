@@ -1278,33 +1278,33 @@ void func_80061320(void) {
     s32 count = Sce_flag_test(0x526) != 0 ? 3 : 2;
     s32 n;
 
-    ((PL_WORK *)D_800B51B0)->f4FC = 0;
-    ((PL_WORK *)D_800B51B0)->f4FD = 0;
-    ((PL_WORK *)D_800B51B0)->f4FE = 0;
-    ((PL_WORK *)D_800B51B0)->f4FF = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.f4FC = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.f4FD = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.f4FE = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.f4FF = 0;
     for (n = 0; n < count; n++) {
         s32 entry = ((u8 *)pl + n)[0x450]; /* PS1-layout: the picked entry of player n */
 
         if (entry != 0) {
             s32 ofs = (entry - 1) * 8;
 
-            pl->f4FC += ((u8 *)D_8008FE64)[ofs];
-            pl->f4FD += ((u8 *)D_8008FE65)[ofs];
-            pl->f4FE += ((u8 *)D_8008FE66)[ofs];
-            pl->f4FF += ((u8 *)D_8008FE67)[ofs];
+            pl->f4F4.f4FC += ((u8 *)D_8008FE64)[ofs];
+            pl->f4F4.f4FD += ((u8 *)D_8008FE65)[ofs];
+            pl->f4F4.f4FE += ((u8 *)D_8008FE66)[ofs];
+            pl->f4F4.f4FF += ((u8 *)D_8008FE67)[ofs];
         }
     }
-    if (pl->f4FC >= 8) {
-        pl->f4FC = 7;
+    if (pl->f4F4.f4FC >= 8) {
+        pl->f4F4.f4FC = 7;
     }
-    if (pl->f4FD >= 8) {
-        pl->f4FD = 7;
+    if (pl->f4F4.f4FD >= 8) {
+        pl->f4F4.f4FD = 7;
     }
-    if (pl->f4FE >= 8) {
-        pl->f4FE = 7;
+    if (pl->f4F4.f4FE >= 8) {
+        pl->f4F4.f4FE = 7;
     }
-    if (pl->f4FF >= 8) {
-        pl->f4FF = 7;
+    if (pl->f4F4.f4FF >= 8) {
+        pl->f4F4.f4FF = 7;
     }
 }
 

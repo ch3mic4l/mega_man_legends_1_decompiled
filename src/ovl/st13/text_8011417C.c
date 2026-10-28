@@ -293,6 +293,13 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 extern u8 D_80118AE8[];
 extern u8 D_801189E8[][8];
 
+/* Reads the byte pair at D_80118A98[f0C] + f0D * 2 (the table holds the script address). If its
+ * first byte is nonzero: func_8002DC84(sp18, f20, 0, D_80118AE8[f03]) and f0E is decremented; when
+ * (s8)f0E is then 0 the pair pointer moves on by 2 and f0D++, a first byte 0xFF there resets f0D
+ * to 0 and the pointer to the script start, a first byte 0 returns, and f0E is reloaded from the
+ * first byte of the script. Then func_8002DD1C(sp10, sp18[2], 0), the 8 bytes
+ * D_801189E8[(s8)second byte of the pair] are copied to sp10 and func_8002DE04(sp18[2], 0, sp10)
+ * is called. */
 void func_801142D4(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
@@ -331,6 +338,9 @@ s32 func_8011459C(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
+/* If func_8011459C() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, func_80063BC8(0, 2, 0,
+ * 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235 and 0x212, D_800C1B88 = 0 and return; when
+ * that flag is set, func_80063BC8(0, 2, 0, 2). If it is zero, func_80063BC8(0, 2, 0, 0x22). */
 void func_801144F4(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (func_8011459C() & 0xFF) {
@@ -352,6 +362,9 @@ void func_801144F4(void) {
 
 extern s8 Game_stage[];
 s32 func_8003B2D4(s32 arg0, s32 arg1);
+/* Returns 0 when Game_stage[0] == 0x13, when Sce_flag_test(0x214) is nonzero, when
+ * Sce_flag_test(0x52) is 0, when Sce_flag_test(0x522) is 0, or when func_8003B2D4(6, 0xFC) != 3;
+ * otherwise returns func_8003B2D4(6, 0x120) == 3. */
 s32 func_8011459C(void) {
     if (Game_stage[0] == 0x13) {
         goto ret_zero;
@@ -389,6 +402,9 @@ extern u8 D_80118B61[];
 extern u8 D_80118B9B[];
 extern u8 D_80118BD5[];
 
+/* f1C = func_8003AC24(0x130000); if that is 0, or f20 = func_8003AC24(0x130200) is 0,
+ * func_800319F4(rec) and return. Otherwise bytes 0x0C to 0x10 = 0, byte 0x11 = D_80118AED, bytes
+ * 0x12 to 0x15 = the first bytes of D_80118B27, D_80118B61, D_80118B9B and D_80118BD5, and f08++. */
 void func_8011465C(StgRec *arg0) {
     u8 *b;
     s32 temp_v0;
@@ -426,6 +442,12 @@ extern u8 D_80118C10[][4];
 extern u8 D_80118C24[];
 extern u8 D_80118C2C[];
 
+/* For i = 0 to 4 (byte i + 0x0C of the record is a step index, byte i + 0x11 a countdown):
+ * decrements the countdown; when it reaches 0: the step index++ (reset to 0 when
+ * D_80118AEC[i][index].frame == 0xFF), the countdown = that entry's time, func_8002DC84(sp18, the
+ * word at rec + D_80118C2C[i] * 4 + 0x1C, 0, 2), func_8002DD1C(sp10, sp18[2], D_80118C24[i]), the
+ * bytes 0, 2, 4, 6 of sp10 = D_80118C10[i][0..3] + (frame << 6), func_8002DE04(sp18[2],
+ * D_80118C24[i], sp10). */
 void func_80114748(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
@@ -465,10 +487,12 @@ void func_80114960(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80118C3C[obj->f08])(obj);
 }
 
+/* Sets f08 = 1. */
 void func_8011499C(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
+/* If Sce_flag_test(0x60C) != 0: f08 = 2, f09 = 0. */
 void func_801149A8(StgRec *arg0) {
     if (Sce_flag_test(0x60CU) != 0) {
         arg0->f08 = 2;
@@ -482,6 +506,13 @@ s32 func_8005382C(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
+/* Switch on f09 (pl = the player work D_800B51B0). 0: if func_80042238(pl) != 0: pl kind = 3, pl
+ * f09 = 0, the word at pl + 0xC = 0, f09++. 1: pl f448 = 0x30, f09++. 2: if D_80098A58 mask
+ * 0x08000000 is clear: pl f448 = 0x36, func_8005382C(0, D_8008CE04, -1), func_8001A008(0x13F, 0,
+ * 0), f09++. 3: if pl fA7 < 0: func_80043340(pl fB0, 0), f09++. 4: if the mask is clear:
+ * func_8005382C(0, D_8008CE3C, -1), pl f448 = 0x35, f09++. 5: if the mask is clear and pl fA7 < 0:
+ * f09++. 6: if func_8003A13C() == 0: func_80042314(pl), pl f184 = 0, pl f00 |= 2, f08 = 1, f09 =
+ * 0, func_8001DCD0(0x60C). */
 void func_801149E4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -539,6 +570,7 @@ void func_801149E4(StgRec *arg0) {
 
 extern u32 D_80118C48[];
 
+/* Calls the handler whose address is D_80118C48[f08] with the record. */
 void func_80114B8C(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     PS1_FN(StgFn, D_80118C48[arg0->f08])(arg0);
@@ -556,6 +588,7 @@ INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114BC8);
 
 extern u32 D_80118C60[];
 
+/* Calls the handler whose address is D_80118C60[f09] with the record. */
 void func_80114CF0(StgRec *arg0) {
     PS1_FN(StgFn, D_80118C60[arg0->f09])(arg0);
 }
@@ -563,6 +596,10 @@ void func_8005D4D4(void);
 
 extern u8 D_80098788;
 
+/* When the player's (u16)pos.y > 0xFFD7, player f06 mask 0x40 is clear, D_80098788 == 0 and
+ * func_80042238(player) != 0: func_8001A008(0x32, 0, 0), func_8001DA8C(0x64B), func_8005D4D4();
+ * player kind = 3, f09 = 1, fBD |= 0x10; savedPos = pos, savedFix = the unsigned halfwords of pos
+ * << 16, f448 = 0, savedRot = rot; func_80053A08(0, 0x14); f09++ of the record. */
 void func_80114D2C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* NEEDED: widening `px` from s16 to s32 gives 1 differing line (formlint). */
@@ -599,6 +636,9 @@ extern s32 D_80118C74;
 extern s32 D_80118C78;
 extern s32 D_80118C7C;
 
+/* If D_80098A58 mask 0x08000000 is clear: func_80042314(player), player fBD &= 0xBF, f0D = 1 on
+ * the three records at D_80118D50[0], D_80118D54 and D_80118D58, then Hud_row_take(rec, 0, y,
+ * 0x51, v) for them with (y, v) = (0, D_80118C74), (0x14, D_80118C78), (0x28, D_80118C7C); f09++. */
 void func_80114E98(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
         func_80042314(D_800B51B0);
@@ -616,6 +656,9 @@ void func_8001D854(u8 arg0);
 void func_8005D4E8(void);
 void func_8005D7C0(void);
 
+/* ORs the halfwords at +0x6E of the three records at D_80118D50[0..2]. If that value is 0 as a
+ * halfword and D_80098788 == 0: func_8001D854(0x10), func_8001DCD0(0x64B), func_8001DA8C(0x53),
+ * func_8005D4E8(), func_80053A08(0, 0x15), func_8001E460(0xC, 0, 3), func_8005D7C0(); f09++. */
 void func_80114F98(StgRec *arg0) {
     s32 temp_v1;
     u32 var_a2;
@@ -645,6 +688,7 @@ void func_80114F98(StgRec *arg0) {
     }
 }
 
+/* If D_80098788 == 0: func_8001A008(0x31, 0, 0), f09++. */
 void func_80115060(StgRec *arg0) {
     if (D_80098788 == 0) {
         func_8001A008(0x31, 0, 0);
@@ -653,6 +697,7 @@ void func_80115060(StgRec *arg0) {
 }
 
 
+/* If D_80098A58 mask 0x08000000 is clear: f08 = 2. */
 void func_801150B0(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
         arg0->f08 = 2;
@@ -671,6 +716,11 @@ extern s8 D_800C356C;
 extern s8 D_800C356D[], D_800C3570[], D_800C3571[];
 extern u32 D_80118C80[];
 
+/* Switch on f08. 0: if Sce_flag_test(D_80118C80[f03]) != 0: player fBD |= 0x40, f08++. 1: if
+ * D_80098A58 mask 0x08000000 is clear: func_80017C30(0xA), func_8001D854(0x10), f08++. 2: if
+ * D_80098A72 == 0 and D_80098788 == 0: D_800C356C = 2, D_800C356E = 0x16, D_800C356F = 2 if f03 ==
+ * 0 else 0, D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and
+ * D_800C3570 = 0xFF, func_800319F4(rec). */
 void func_801150F4(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *flags;
@@ -710,6 +760,8 @@ void func_801150F4(ObjHdr *h) {
 }
 
 u8 *func_800317AC(s32 arg0);
+/* Calls func_800317AC(i) for i = 0x1F down to 0, stopping at the first nonzero result p, where
+ * p[0] = 1 and p[2] = 0. Then, in every case, func_800319F4(arg0). */
 void func_80115268(ObjHdr *arg0) {
     s32 i = 0x1F;
     u8 *p;

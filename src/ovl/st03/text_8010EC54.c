@@ -499,6 +499,7 @@ void func_8010F060(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F060);
 #endif
 
+/* Sets f08 = 1 and f09 = 0. */
 void func_8010F238(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f09 = 0;

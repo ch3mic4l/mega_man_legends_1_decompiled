@@ -125,6 +125,7 @@ u8 *func_8002D2DC(u32 model, u32 index) {
     return PS1_P(u8, entries + (index & 0xFF) * 8);
 }
 
+/* Empty function: does nothing. */
 void func_8002D318(void) {
 }
 
@@ -397,6 +398,11 @@ typedef struct {
     u32 w[4];
 } Word4;
 
+/* Builds a Word4 at arg0 and returns arg0. The sublist record is the word pointer stored at arg1 +
+ * arg2 * 4 + 0x18; its head word's low byte (a word count) offsets to the pair arg3 (two words at
+ * index arg3 * 2 + 1 past that offset). Stores: the head word, the pair's second word >> 24, the
+ * pair's first word masked to an address with the KSEG0 base, and the second word likewise masked
+ * with the KSEG0 base. */
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     Word4 sp;
     u32 *rec = PS1_P(u32, *PS1_P(u32, (u32)arg1 + (u32)arg2 * 4 + 0x18)); /* PS1-layout: the sublist word of the node */
@@ -466,15 +472,18 @@ Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
     return dst;
 }
 
+/* Copies the two words at arg2 into row arg1 of arg0 (rows of two words). */
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2) {
     arg0[arg1][0] = arg2[0];
     arg0[arg1][1] = arg2[1];
 }
 
+/* Stores the word *arg2 into word 0 of row arg1 of arg0 (rows of four words). */
 void func_8002DE20(s32 (*arg0)[4], s32 arg1, s32 *arg2) {
     arg0[arg1][0] = *arg2;
 }
 
+/* Copies three words from arg2 into words 1 to 3 of row arg1 of arg0 (rows of four words). */
 void func_8002DE34(s32 (*arg0)[4], s32 arg1, s32 *arg2) {
     arg0[arg1][1] = arg2[0];
     arg0[arg1][2] = arg2[1];
@@ -1146,6 +1155,7 @@ void func_8002F998(u8 *rec, s16 *v) {
 
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
 
+/* One-call wrapper: calls func_8002FA38(arg0, ENTRY_TABLE_STAGE, arg1). */
 void func_8002F9C4(u8 *arg0, u8 *arg1) {
     func_8002FA38(arg0, ENTRY_TABLE_STAGE, arg1);
 }
@@ -1288,6 +1298,8 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     }
 }
 
+/* Returns arg0 & 0x10 when arg0 < 0x20; otherwise arg0 & 0xE0, except that a result of 0xA0
+ * becomes 0x80. */
 s32 func_8002FE74(u32 arg0) {
     s32 var_a0;
 
@@ -1375,6 +1387,8 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side) {
     return out;
 }
 
+/* For each of the three words of arg0, stores into the matching halfword of arg1 the word >> 16
+ * (arithmetic) plus 1 if the word has mask 0x8000 set (a rounded high halfword). */
 void func_80030150(s32 *arg0, s16 *arg1) {
     s32 v;
 
@@ -1770,6 +1784,9 @@ s32 func_800310CC(VECTOR *a, VECTOR *b) {
     return result;
 }
 
+/* From the differences of a and b (dz = (vz difference) << 4, dx = (vx difference) << 16): dz > 0
+ * returns catan(dx / dz) + 0x800; dz < 0 returns (0x1000 - catan(-dx / dz)) & 0xFFF; dz == 0
+ * returns 0xC00 if dx >= 0, else 0x400. */
 s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     s32 dz = (b->vz - a->vz) << 4;
     s32 dx = (b->vx - a->vx) << 16;
