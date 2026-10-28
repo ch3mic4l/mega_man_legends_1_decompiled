@@ -160,7 +160,8 @@ typedef struct {
     s16 f98;         /* 0x98 */
     u8 f9A;          /* 0x9A */
     u8 f9B;          /* 0x9B */
-    u8 pad9C[0x3C];
+    s16 f9C;         /* 0x9C */
+    u8 pad9E[0x3A];
     u32 fD8;         /* 0xD8, address of the effect object */
 } StgSub440;
 PS1_LAYOUT(StgSub440, 0xDC);

@@ -736,6 +736,18 @@ void func_80101904(StgRec *h) {
     }
 }
 
+typedef struct {
+    u8 pad00[0x50];
+    s16 f50;
+    u16 f52;
+    u8 pad54[0x6];
+    u8 f5A;
+    u8 pad5B[0x1];
+    u8 f5C;
+    u8 pad5D[0x1];
+} StgSpawnCfg;
+PS1_LAYOUT(StgSpawnCfg, 0x5E);
+
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
@@ -776,18 +788,6 @@ void func_80101F08(StgRec *rec) {
         rec->state = rec->state + 1;
     }
 }
-
-typedef struct {
-    u8 pad00[0x50];
-    s16 f50;
-    u16 f52;
-    u8 pad54[0x6];
-    u8 f5A;
-    u8 pad5B[0x1];
-    u8 f5C;
-    u8 pad5D[0x1];
-} StgSpawnCfg;
-PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
 void func_80102070(StgRec *r) {
     s8 c37 = 0; /* matching form: byte counters; widening either one shrinks the function from 1228 to 1220 bytes */
