@@ -1514,7 +1514,7 @@ void func_8003E224(u8 *rec) {
 void func_8003E4A8(u8 *rec) {
     u8 *cmd;
 
-    switch (rec[0xA]) {
+    switch (rec[0xA]) { /* PS1-layout */
     case 0:
         switch (rec[0xB]) { /* PS1-layout */
         case 1:

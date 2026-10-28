@@ -188,11 +188,11 @@ void func_80068344(StateRec *rec) {
 }
 
 /* Steps the record's sub-record at +0x28 through five states keyed on the word at +0x10 (a counter that the idle handlers test for 0; here 0, 0x3E, 0x52, 0x79, 0xD2): the first sets state 1 with
- * words at +0x1C and +0x24; 0x3E and 0x79 set states 2 and 3; 0x52 changes the word at +0x24 and two bytes; 0xD2 sets state 4 and fills the colour halfwords.
- * NEEDED: `rec->busy` and `rec->sub28` are reread at each test (the original does: caching either in a local gives 14 differing lines, 276 -> 260 B and 276 -> 268 B). */
+ * words at +0x1C and +0x24; 0x3E and 0x79 set states 2 and 3; 0x52 changes the word at +0x24 and two bytes; 0xD2 sets state 4 and fills the colour halfwords. */
 void func_80068388(StateRec *rec) {
     StateSub *sub;
 
+    /* rec->busy and rec->sub28 are reread at each test on purpose: a local caching either gives 14 differing lines (276 -> 260 B for busy, 276 -> 268 B for sub28). */
     if (rec->busy == 0) {
         sub = PS1_P(StateSub, rec->sub28);
         sub->b9 = 1;
