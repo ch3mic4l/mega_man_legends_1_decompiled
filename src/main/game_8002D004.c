@@ -591,6 +591,9 @@ void func_8002DEEC(u8 *obj) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DEEC);
 #endif
 
+/* Proposed name Model_block_draw. Draws one model block (a ModelHead) for func_8002DEEC: projects its vertices through the GTE into the
+ * scratchpad (screen xy at 0x100, depth at 0x300), then adds each front-facing triangle (code 0x24) and quad (code 0x2C) to the ordering table
+ * as a textured polygon in the primitive buffer, tinted by the head's colour word. Nothing is drawn when the block has no vertices. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 typedef struct {
@@ -601,104 +604,104 @@ typedef struct {
 void func_8002E3D0(ModelHead *blk) {
     u32 *sxy = SPAD(0x100);
     u16 *sz = SPAD(0x300);
-    u32 rgb = blk->w;
-    u32 i, n;
-    s32 z;
+    u32 tint = blk->w;
+    u32 i, nvert;
+    s32 depth;
     u32 *ot;
-    u32 *p;
-    ModelFace *f;
-    u32 *v;
-    u32 idx;
-    u32 w0, w1, w2, w3, w4, w5;
+    u32 *prim;
+    ModelFace *face;
+    u32 *vtx_in;
+    u32 corners;
+    u32 next0, next1, next2, next3, next4, next5;
 
-    n = blk->nvert;
-    if (n != 0) {
-        v = PS1_P(u32, blk->vtx);
-        gte_lwc2(0, v, 0);
-        gte_lwc2(1, v, 4);
-        gte_lwc2(2, v, 8);
-        gte_lwc2(3, v, 12);
-        gte_lwc2(4, v, 16);
-        gte_lwc2(5, v, 20);
-        for (i = 0; i < n; i += 3) {
+    nvert = blk->nvert;
+    if (nvert != 0) {
+        vtx_in = PS1_P(u32, blk->vtx);
+        gte_lwc2(0, vtx_in, 0);
+        gte_lwc2(1, vtx_in, 4);
+        gte_lwc2(2, vtx_in, 8);
+        gte_lwc2(3, vtx_in, 12);
+        gte_lwc2(4, vtx_in, 16);
+        gte_lwc2(5, vtx_in, 20);
+        for (i = 0; i < nvert; i += 3) {
             gte_rtpt();
-            v += 6;
-            w0 = v[0];
-            w1 = v[1];
-            w2 = v[2];
-            w3 = v[3];
-            w4 = v[4];
-            w5 = v[5];
+            vtx_in += 6;
+            next0 = vtx_in[0];
+            next1 = vtx_in[1];
+            next2 = vtx_in[2];
+            next3 = vtx_in[3];
+            next4 = vtx_in[4];
+            next5 = vtx_in[5];
             gte_swc2(12, sxy, 0);
             gte_swc2(13, sxy, 4);
             gte_swc2(14, sxy, 8);
             sz[0] = gte_mfc2_nd(17);
             sz[1] = gte_mfc2_nd(18);
             sz[2] = gte_mfc2_nd(19);
-            gte_mtc2(0, w0);
-            gte_mtc2(1, w1);
-            gte_mtc2(2, w2);
-            gte_mtc2(3, w3);
-            gte_mtc2(4, w4);
-            gte_mtc2(5, w5);
+            gte_mtc2(0, next0);
+            gte_mtc2(1, next1);
+            gte_mtc2(2, next2);
+            gte_mtc2(3, next3);
+            gte_mtc2(4, next4);
+            gte_mtc2(5, next5);
             sxy += 3;
             sz += 3;
         }
         sxy = SPAD(0x100);
         sz = SPAD(0x300);
-        f = PS1_P(ModelFace, blk->tri);
-        for (i = blk->ntri; i != 0; i--, f++) {
-            idx = f->idx;
-            gte_lwc2(12, &sxy[idx & 0xFF], 0);
-            gte_lwc2(14, &sxy[(idx >> 16) & 0xFF], 0);
-            gte_lwc2(13, &sxy[(idx >> 8) & 0xFF], 0);
+        face = PS1_P(ModelFace, blk->tri);
+        for (i = blk->ntri; i != 0; i--, face++) {
+            corners = face->idx;
+            gte_lwc2(12, &sxy[corners & 0xFF], 0);
+            gte_lwc2(14, &sxy[(corners >> 16) & 0xFF], 0);
+            gte_lwc2(13, &sxy[(corners >> 8) & 0xFF], 0);
             gte_nclip();
             if ((s32)gte_mfc2(24) > 0) {
-                p = PS1_P(u32, sxy[-0x24]);
+                prim = PS1_P(u32, sxy[-0x24]);
                 sxy[-0x24] += 0x20;
-                gte_swc2(12, p, 8);
-                gte_swc2(13, p, 0x10);
-                gte_swc2(14, p, 0x18);
-                gte_mtc2(17, sz[idx & 0xFF]);
-                gte_mtc2(18, sz[(idx >> 8) & 0xFF]);
-                gte_mtc2(19, sz[(idx >> 16) & 0xFF]);
+                gte_swc2(12, prim, 8);
+                gte_swc2(13, prim, 0x10);
+                gte_swc2(14, prim, 0x18);
+                gte_mtc2(17, sz[corners & 0xFF]);
+                gte_mtc2(18, sz[(corners >> 8) & 0xFF]);
+                gte_mtc2(19, sz[(corners >> 16) & 0xFF]);
                 gte_avsz3();
-                gte_swc2(7, &z, 0);
-                ot = PS1_P(u32, sxy[-0x31]) + (z >> 1);
-                addPrimLen(ot, p, 7);
-                p[1] = sxy[-7] | 0x24000000;
-                p[3] = (rgb & 0xFFFF0000) | f->uv0 | sxy[-8];
-                p[5] = (rgb << 16) | f->uv1 | 0x200000;
-                p[7] = f->uv2;
+                gte_swc2(7, &depth, 0);
+                ot = PS1_P(u32, sxy[-0x31]) + (depth >> 1);
+                addPrimLen(ot, prim, 7);
+                prim[1] = sxy[-7] | 0x24000000;
+                prim[3] = (tint & 0xFFFF0000) | face->uv0 | sxy[-8];
+                prim[5] = (tint << 16) | face->uv1 | 0x200000;
+                prim[7] = face->uv2;
             }
         }
-        f = PS1_P(ModelFace, blk->quad);
-        for (i = blk->nquad; i != 0; i--, f++) {
-            idx = f->idx;
-            gte_lwc2(12, &sxy[idx & 0xFF], 0);
-            gte_lwc2(14, &sxy[(idx >> 16) & 0xFF], 0);
-            gte_lwc2(13, &sxy[(idx >> 8) & 0xFF], 0);
+        face = PS1_P(ModelFace, blk->quad);
+        for (i = blk->nquad; i != 0; i--, face++) {
+            corners = face->idx;
+            gte_lwc2(12, &sxy[corners & 0xFF], 0);
+            gte_lwc2(14, &sxy[(corners >> 16) & 0xFF], 0);
+            gte_lwc2(13, &sxy[(corners >> 8) & 0xFF], 0);
             gte_nclip();
             if ((s32)gte_mfc2(24) > 0) {
-                p = PS1_P(u32, sxy[-0x24]);
+                prim = PS1_P(u32, sxy[-0x24]);
                 sxy[-0x24] += 0x28;
-                gte_swc2(12, p, 8);
-                gte_swc2(13, p, 0x10);
-                gte_swc2(14, p, 0x18);
-                p[8] = sxy[idx >> 24];
-                gte_mtc2(16, sz[idx & 0xFF]);
-                gte_mtc2(17, sz[(idx >> 8) & 0xFF]);
-                gte_mtc2(18, sz[(idx >> 16) & 0xFF]);
-                gte_mtc2(19, sz[idx >> 24]);
+                gte_swc2(12, prim, 8);
+                gte_swc2(13, prim, 0x10);
+                gte_swc2(14, prim, 0x18);
+                prim[8] = sxy[corners >> 24];
+                gte_mtc2(16, sz[corners & 0xFF]);
+                gte_mtc2(17, sz[(corners >> 8) & 0xFF]);
+                gte_mtc2(18, sz[(corners >> 16) & 0xFF]);
+                gte_mtc2(19, sz[corners >> 24]);
                 gte_avsz4();
-                gte_swc2(7, &z, 0);
-                ot = PS1_P(u32, sxy[-0x31]) + (z >> 1);
-                addPrimLen(ot, p, 9);
-                p[1] = sxy[-7] | 0x2C000000;
-                p[3] = (rgb & 0xFFFF0000) | f->uv0 | sxy[-8];
-                p[5] = (rgb << 16) | f->uv1 | 0x200000;
-                p[7] = f->uv2;
-                p[9] = f->uv3;
+                gte_swc2(7, &depth, 0);
+                ot = PS1_P(u32, sxy[-0x31]) + (depth >> 1);
+                addPrimLen(ot, prim, 9);
+                prim[1] = sxy[-7] | 0x2C000000;
+                prim[3] = (tint & 0xFFFF0000) | face->uv0 | sxy[-8];
+                prim[5] = (tint << 16) | face->uv1 | 0x200000;
+                prim[7] = face->uv2;
+                prim[9] = face->uv3;
             }
         }
     }
