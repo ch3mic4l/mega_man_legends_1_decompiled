@@ -102,10 +102,13 @@ extern u32 D_8008DCF4[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DCF8[][16]; /* extent: two rows, as D_8008DCD8 */
 extern s8 D_800B531A;
 
-/* Sub-record 1 of the cursor step above (hold value 2, checked row synced with Player_work f16A). */
+#ifdef NON_MATCHING
+/* Sub-record 1 of the cursor step above (hold value 2, checked row synced with Player_work f16A).
+ * FUNCTIONAL (4 lines off at -G0, score 275, see docs/hard-m7-statefam1.md): the original loads the constant 2 before the hold read;
+ * the only forms that match park it in a local (device). Equivalence: src/pc/functest/Dbg_menu_step.c. */
 s32 func_80063334(DbgMenuRec *rec) {
     s32 i;
-    s8 sel; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 720 -> 716 B */
+    s8 sel; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     DbgMenuSub *sub = &rec->sub[1];
 
@@ -114,7 +117,7 @@ s32 func_80063334(DbgMenuRec *rec) {
         for (i = 0; i < 2; i++) {
             D_8008DCF4[i][0] &= 0xFFFBFFFF;
         }
-        sub->prev = (s8)pl->f16A; /* NEEDED: the (s8) narrowing: without it 31 differing lines, 720 -> 708 B */
+        sub->prev = (s8)pl->f16A; /* the (s8) narrowing; without it 31 differing lines, 720 -> 708 B */
         D_8008DCF4[sub->prev][0] |= 0x40000;
     case 2:
         sel = rec->sel;
@@ -128,7 +131,7 @@ s32 func_80063334(DbgMenuRec *rec) {
         for (i = 1; i >= 0; i--) {
             D_8008DCF8[i][0] = 0x20;
         }
-        if (rec->hold == (i = 2)) {
+        if (rec->hold == 2) {
             switch (rec->buttons) {
             case 0x10:
                 sub->cur--;
@@ -145,7 +148,7 @@ s32 func_80063334(DbgMenuRec *rec) {
             case 0x2000:
                 D_8008DCF4[sub->prev][0] &= 0xFFFBFFFF;
                 D_8008DCF4[(s8)sub->cur][0] |= 0x40000;
-                sub->prev = (s8)sub->cur; /* NEEDED: the (s8) narrowing: without it 15 differing lines, 720 -> 712 B */
+                sub->prev = (s8)sub->cur; /* the (s8) narrowing; without it 15 differing lines, 720 -> 712 B */
                 break;
             }
             rec->sel = sub->cur;
@@ -167,6 +170,9 @@ s32 func_80063334(DbgMenuRec *rec) {
         return 0;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80063058", func_80063334);
+#endif
 
 extern u32 D_8008DD14[][4]; /* extent: two rows, as D_8008DCD4 */
 extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
@@ -174,7 +180,7 @@ extern u8 D_8008DD18[][16]; /* extent: two rows, as D_8008DCD8 */
 /* Sub-record 2 of the cursor step above (hold value 3; state 3 reloads the corner record through func_800425FC). */
 s32 func_80063604(DbgMenuRec *rec) {
     s32 i;
-    s8 sel; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 724 -> 720 B */
+    s8 sel; /* the field's type; s32 gives 33 differing lines, 724 -> 720 B */
     DbgMenuSub *sub = &rec->sub[2];
 
     switch (sub->state) {
@@ -213,7 +219,7 @@ s32 func_80063604(DbgMenuRec *rec) {
             case 0x2000:
                 D_8008DD14[(u16)sub->prev][0] &= 0xFFFBFFFF;
                 D_8008DD14[(s8)sub->cur][0] |= 0x40000;
-                sub->prev = (s8)sub->cur; /* NEEDED: the (s8) narrowing: without it 15 differing lines, 724 -> 716 B */
+                sub->prev = (s8)sub->cur; /* the (s8) narrowing; without it 15 differing lines, 724 -> 716 B */
                 break;
             }
             rec->sel = sub->cur;
@@ -243,7 +249,7 @@ extern u8 D_800B531B; /* read signed (lb) */
 /* Sub-record 3 of the cursor step above (hold value 4, checked row synced with Player_work f16B). */
 s32 func_800638D8(DbgMenuRec *rec) {
     s32 i;
-    s8 sel; /* NEEDED: an s8 (the field's type): s32 gives 33 differing lines, 720 -> 716 B */
+    s8 sel; /* the field's type; s32 gives 33 differing lines, 720 -> 716 B */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     DbgMenuSub *sub = &rec->sub[3];
 
@@ -283,7 +289,7 @@ s32 func_800638D8(DbgMenuRec *rec) {
             case 0x2000:
                 D_8008DD34[sub->prev][0] &= 0xFFFBFFFF;
                 D_8008DD34[(s8)sub->cur][0] |= 0x40000;
-                sub->prev = (s8)sub->cur; /* NEEDED: the (s8) narrowing: without it 15 differing lines, 720 -> 712 B */
+                sub->prev = (s8)sub->cur; /* the (s8) narrowing; without it 15 differing lines, 720 -> 712 B */
                 break;
             }
             rec->sel = sub->cur;
