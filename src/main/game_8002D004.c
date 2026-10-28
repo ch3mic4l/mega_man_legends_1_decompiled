@@ -600,6 +600,7 @@ typedef struct {
     u16 uv0, uv1, uv2, uv3; /* texture words of the corners (the quad uses all four) */
     u32 idx;                /* vertex indices: bytes 0..2 (and 3 for a quad) */
 } ModelFace;
+PS1_LAYOUT(ModelFace, 0x0C);
 
 void func_8002E3D0(ModelHead *blk) {
     u32 *sxy = SPAD(0x100);
