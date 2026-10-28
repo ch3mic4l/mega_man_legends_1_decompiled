@@ -360,39 +360,34 @@ void Card_flush_hw_events(void) {
     TestEvent(D_80098724);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064A7C.c (pc_functest). Not matched (docs/hard-ptrorder.md): the C is 252 bytes
- * against 228, the constants 3 and 1 are held in saved registers across the loop where the asm loads 3 and 2 into v0 at each test. */
-/* "Ready" for slot 0/1 (channel slot << 4): flush, _card_info, software wait; TIMEOUT 1 (no card), ERROR 3; NEW takes the hardware flush,
- * _card_clear (a return other than 1 starts over), the hardware wait (nonzero is 3), then the load; IOE goes straight to the load: flush,
- * _card_load, VSync(72), software wait: IOE 0, NEW 4, TIMEOUT/ERROR 3. The returns of _card_info and _card_load are not read. */
+/* Card ready check for slot 0/1 (channel slot << 4). Returns 0 ready, 1 no card, 3 error/timeout, 4 new card; waits on the card events
+ * and calls _card_info, _card_clear (a NEW card starts over unless it returns 1) and _card_load, then VSync(72). Called by the card file functions below.
+ * The retry is a goto, as in the original: the asm recomputes slot << 4 at every call, which no C loop statement gives (m7-mainsecond3). */
 s32 func_80064A7C(s32 slot) {
     s32 r;
 
     VSync(0);
-    do {
-        Card_flush_sw_events();
-        _card_info(slot << 4);
-        r = Card_wait_sw_event();
-        if (r == 3) {
+retry:
+    Card_flush_sw_events();
+    _card_info((u32)slot << 4);
+    r = Card_wait_sw_event();
+    if (r == 3) {
+        return 3;
+    }
+    if (r == 1) {
+        return 1;
+    }
+    if (r == 2) {
+        Card_flush_hw_events();
+        if (_card_clear((u32)slot << 4) != 1) {
+            goto retry;
+        }
+        if (Card_wait_hw_event() != 0) {
             return 3;
         }
-        if (r == 1) {
-            return 1;
-        }
-        if (r == 2) {
-            Card_flush_hw_events();
-            if (_card_clear(slot << 4) != 1) {
-                continue;
-            }
-            if (Card_wait_hw_event() != 0) {
-                return 3;
-            }
-        }
-        break;
-    } while (1);
+    }
     Card_flush_sw_events();
-    _card_load(slot << 4);
+    _card_load((u32)slot << 4);
     VSync(72);
     r = Card_wait_sw_event();
     if (r == 2) {
@@ -400,9 +395,6 @@ s32 func_80064A7C(s32 slot) {
     }
     return -(r != 0) & 3;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A7C);
-#endif
 
 /* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
 s32 Card_probe(s32 slot) {
@@ -784,7 +776,7 @@ extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[],
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
 extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
-extern u8 D_800C1B62[], D_800C1B63[], D_800C1B64[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
+extern u8 D_800C1B62[], D_800C1B63[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
 extern u8 D_800C1B88[];
 extern s8 D_800C356D[];
 

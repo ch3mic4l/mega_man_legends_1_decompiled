@@ -84,7 +84,7 @@ typedef struct {
     u8 pad142[0x26];
     u8 f168;        /* 0x168 */
     u8 f169;        /* 0x169 */
-    u8 pad16A[0x1];
+    u8 f16A;        /* 0x16A */
     u8 f16B;        /* 0x16B */
     u8 pad16C[0x4];
     s8 f170;        /* 0x170 */
@@ -164,6 +164,7 @@ STATIC_ASSERT(STG_OFF(PL_WORK, f13E) == 0x13E, plwork_off_f13E);
 STATIC_ASSERT(STG_OFF(PL_WORK, f140) == 0x140, plwork_off_f140);
 STATIC_ASSERT(STG_OFF(PL_WORK, f168) == 0x168, plwork_off_f168);
 STATIC_ASSERT(STG_OFF(PL_WORK, f169) == 0x169, plwork_off_f169);
+STATIC_ASSERT(STG_OFF(PL_WORK, f16A) == 0x16A, plwork_off_f16A);
 STATIC_ASSERT(STG_OFF(PL_WORK, f16B) == 0x16B, plwork_off_f16B);
 STATIC_ASSERT(STG_OFF(PL_WORK, f170) == 0x170, plwork_off_f170);
 STATIC_ASSERT(STG_OFF(PL_WORK, f171) == 0x171, plwork_off_f171);

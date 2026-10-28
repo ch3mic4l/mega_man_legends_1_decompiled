@@ -8,6 +8,7 @@
 #include "psyq/libetc.h"
 #include "psyq/libpc.h"
 #include "psyq/libgte.h"
+#include "scene.h"
 #include "psyq/libgpu.h"
 
 /* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
@@ -420,23 +421,22 @@ typedef void ThreadFn(void);
 #define CURRENT_SLOT_WORD (*(u32 *)MEMMAP_PTR(THREAD_CURRENT))
 #define SLOT_NOW() PS1_P(ThreadSlot, CURRENT_SLOT_WORD)
 
-/* One pass of the scheduler over the four slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
+/* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
  * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
- * MATCHING (m7-farmperm3, a farm permuter hit): the running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two; with the address held in
- * a local (the earlier form) or through D_801F8300 everywhere it is 28 differing lines. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
 void func_80012C80(void) {
     D_801F8300[0] = THREAD_SLOTS;
     do {
         {
-            ThreadSlot *cur = PS1_P(ThreadSlot, D_801F8300[0]);
+            ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
+            s16 frames_left; /* the countdown is tested as a halfword: asm `sll 16; bnez` after `lhu; addiu -1; sh` (no `andi 0xffff`); as s32: 6 more differing lines, 392 vs 400 B */
 
-            switch (cur->state) {
+            switch (slot->state) {
             case 1:
-                cur->val--;
-                if ((s16)cur->val != 0) {
+                frames_left = slot->val - 1;
+                slot->val = frames_left;
+                if (frames_left != 0) {
                     goto next;
                 }
                 break;
@@ -452,10 +452,10 @@ void func_80012C80(void) {
             StopCallback();
         }
         {
-            ThreadSlot *cur = SLOT_NOW();
+            ThreadSlot *slot = SLOT_NOW();
 
-            cur->state = 0x7F;
-            ChangeTh(cur->handle);
+            slot->state = 0x7F;
+            ChangeTh(slot->handle);
         }
         if (SLOT_NOW()->restore != 0) {
             ResetCallback();
@@ -473,9 +473,6 @@ void func_80012C80(void) {
         CURRENT_SLOT_WORD += sizeof(ThreadSlot);
     } while (CURRENT_SLOT_WORD <= THREAD_SLOTS_LAST_BYTE);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
-#endif
 #undef SLOT_NOW
 
 /* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready.
@@ -634,7 +631,7 @@ extern TILE D_80098A28[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
-extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[];
+extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void func_800665E8(void);

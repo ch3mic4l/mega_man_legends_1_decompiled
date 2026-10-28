@@ -1,0 +1,34 @@
+#ifndef DBGMENU_H
+#define DBGMENU_H
+
+#include "common.h"
+#include "ps1ptr.h"
+
+/* The cursor part of the debug menu record (PS1-layout, at +0x18): state, selected row, previous row. */
+typedef struct {
+    s8 state;
+    u8 pad01[3];
+    u8 cur;
+    u8 pad05;
+    s16 prev;
+} DbgMenuSub;
+PS1_LAYOUT(DbgMenuSub, 8);
+
+/* The record of the debug menu step (PS1-layout): pad buttons at +4, the byte at +0xC (nonzero: no input handling), the row copy at +0xD, then the cursor part. */
+typedef struct {
+    u8 pad00[4];
+    u16 buttons;
+    u8 pad06[6];
+    s8 hold;
+    s8 sel;
+    u8 pad0E[10];
+    DbgMenuSub sub[4];
+} DbgMenuRec;
+PS1_LAYOUT(DbgMenuRec, 0x38);
+
+s32 func_80063058(DbgMenuRec *rec);
+s32 func_80063334(DbgMenuRec *rec);
+s32 func_80063604(DbgMenuRec *rec);
+s32 func_800638D8(DbgMenuRec *rec);
+
+#endif

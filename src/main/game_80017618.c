@@ -137,7 +137,24 @@ void func_800177CC(void *first, void *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_800177E0.c
+ * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of func_800177CC); no match found, docs/hard.md. */
+void func_800177E0(void *first, void *last) {
+    s32 *p = first;
+    s32 *end = last;
+
+    for (;;) {
+        *p = -1;
+        if (p == end) {
+            break;
+        }
+        p++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
 
