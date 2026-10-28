@@ -689,13 +689,11 @@ typedef struct {
 PS1_LAYOUT(StgFoeFlags, 0x1C);
 
 
-/* Per-frame handler of a foe-type stage object (table caller not visible in C): runs the
- * state handler D_80132DA0[f08], then while the halfword at +0x4BA is below 2 toggles
- * flag 0x200 of the +0x440 sub-record's flags: set if D_800B521E <= 0 (and, when no
- * 0x10200 flag is set yet, also sets +0x4BA = 2, +0x4B8 = 0x3C and plays sound
- * 0x1E9 at pos), cleared otherwise. Always clears the sub-record word at +0x18. */
+/* Per-frame handler of a foe-type stage object: runs the state handler D_80132DA0[f08], then, while the
+ * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record (also arming +0x4BA/+0x4B8 and sound
+ * 0x1E9 when no 0x10200 flag is set) if D_800B521E <= 0, else clears it. Always clears sub word +0x18. */
 void func_8011925C(ObjHdr *h) {
-    StgFoeFlags *sub;
+    StgFoeFlags *sub; /* the 0x440 sub-record, taken after the state handler */
 
     PS1_FN(StgFn, D_80132DA0[((StgRec *)h)->f08])((StgRec *)h);
     sub = (StgFoeFlags *)((u8 *)h + 0x440); /* PS1-layout */
