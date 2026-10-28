@@ -314,10 +314,11 @@ void func_80101D00(StgRec *arg0) {
 
 /* Returns 1 when Sce_flag_test(f0C + 0x400) is 0 and f0E (as s8) is not -1; otherwise 0. */
 s32 func_80101D20(StgRec *obj) {
-    if (Sce_flag_test(obj->f0C + 0x400) == 0 && (s8)obj->f0E != -1) {
+    s8 f0c = obj->f0C;
+    if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
-    if (obj->f0C) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
+    if (f0c) { /* matching: the redundant test with identical zero-return arms stays (a single return 0 changes seven listing lines) */
         return 0;
     } else {
         return 0;
