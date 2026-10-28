@@ -1973,3 +1973,10 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |
+
+### m7-statefam1 (2026-10-28)
+Four FUNCTIONAL cursor-menu steps in `game_8006259C.c`; the menu's purpose is unconfirmed, so the functions keep their `func_` names. Types in `include/dbgmenu.h` (`DbgMenuRec`, `DbgMenuSub`) and `include/cornerrec.h` (`CornerRec`, shared with `func_800425FC`).
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80063058`, `0x80063334`, `0x80063604`, `0x800638D8` | same | func | kept: a cursor step of a two-row menu (state byte, cursor `cur`, last-selected row `prev`); the menu is unknown. Parameter `rec`, locals `sub`, `pl` (`PL_WORK`), `i` |
