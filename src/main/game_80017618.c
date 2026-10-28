@@ -352,9 +352,6 @@ extern s8 D_80098A6A, D_80098A6B;
 extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word func_80017C30 clears whole */
 extern s16 D_80098A72[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 extern u8 D_80098A69;
 extern u16 D_80098A74;
 extern s16 D_80097A44[]; /* the fade time for each group of eight requests */
@@ -364,41 +361,73 @@ extern DR_MODE D_80098A10[];
 void func_80012E10(s32 idx, void (*fn)(void));
 void func_80017E94(void);
 
-/* Starts a fade (when none is running: D_80098A72 is 0): request 0..15 are fades, mode 0 (0..3, 8..11) or mode 1 (5..7, 13..15), whose time
- * and rate come from the tables by request/8 and request&3 (4 and 12 are the default); 16..23 are mode 2 holds with a sub-mode D_80098A69
- * (16..18 give D_80098A6B the request minus 16); 19..23 select 1..5, anything else 0. Then builds the two full-screen TILEs and their draw
- * modes (semi-transparency rate 2 minus the mode's low bit) and starts the fade step func_80017E94 as task 2. */
-void func_80017C30(u32 arg0) {
-    s32 i;
+/* Starts a fade when none is running (D_80098A72 == 0): `req` 0..15 pick the mode and, via D_80097A44/D_80097A48, the time and rate;
+ * 16..23 are mode 2 holds with sub-mode D_80098A69. Builds the two full-screen TILEs and their draw modes, then starts the step
+ * func_80017E94 as task 2. */
+void func_80017C30(u32 req) {
+    u32 buf;
+    TILE *tile;
 
     if (D_80098A72[0] != 0) {
         return;
     }
-    switch (arg0) {
+    switch (req) {
     case 0: case 1: case 2: case 3: case 8: case 9: case 10: case 11:
         D_80098A68.kind = 0;
-        D_80098A72[0] = D_80097A44[arg0 >> 3];
-        D_80098A74 = D_80097A48[arg0 & 3];
+        D_80098A72[0] = D_80097A44[(s32)req >> 3];
+        D_80098A74 = D_80097A48[req & 3];
         break;
     case 5: case 6: case 7: case 13: case 14: case 15:
         D_80098A68.kind = 1;
-        D_80098A72[0] = D_80097A44[arg0 >> 3];
-        D_80098A74 = D_80097A48[arg0 & 3];
+        D_80098A72[0] = D_80097A44[(s32)req >> 3];
+        D_80098A74 = D_80097A48[req & 3];
         break;
     case 16: case 17: case 18:
         D_80098A68.kind = 2;
-        D_80098A6B = arg0 - 0x10;
+        D_80098A6B = req - 0x10;
         D_80098A69 = 0;
         D_80098A6A = 0;
         *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
         D_80098A72[0] = -1;
         break;
-    case 19: case 20: case 21: case 22: case 23:
+    case 19:
         D_80098A68.kind = 2;
-        D_80098A69 = arg0 - 18;
+        D_80098A69 = 1;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
+        *(s32 *)&D_80098A68.b4 = 0;
+        D_80098A72[0] = -1;
+        break;
+    case 20:
+        D_80098A68.kind = 2;
+        D_80098A69 = 2;
+        D_80098A6A = 0;
+        D_80098A6B = 0;
+        *(s32 *)&D_80098A68.b4 = 0;
+        D_80098A72[0] = -1;
+        break;
+    case 21:
+        D_80098A68.kind = 2;
+        D_80098A69 = 3;
+        D_80098A6A = 0;
+        D_80098A6B = 0;
+        *(s32 *)&D_80098A68.b4 = 0;
+        D_80098A72[0] = -1;
+        break;
+    case 22:
+        D_80098A68.kind = 2;
+        D_80098A69 = 4;
+        D_80098A6A = 0;
+        D_80098A6B = 0;
+        *(s32 *)&D_80098A68.b4 = 0;
+        D_80098A72[0] = -1;
+        break;
+    case 23:
+        D_80098A68.kind = 2;
+        D_80098A69 = 5;
+        D_80098A6A = 0;
+        D_80098A6B = 0;
+        *(s32 *)&D_80098A68.b4 = 0;
         D_80098A72[0] = -1;
         break;
     default:
@@ -406,24 +435,22 @@ void func_80017C30(u32 arg0) {
         D_80098A69 = 0;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
+        *(s32 *)&D_80098A68.b4 = 0;
         D_80098A72[0] = -1;
         break;
     }
-    for (i = 0; i < 2; i++) {
-        D_80098A28[i].tag.len = 3;
-        D_80098A28[i].code = 0x62;
-        D_80098A28[i].w = 0x140;
-        D_80098A28[i].x0 = 0;
-        D_80098A28[i].y0 = 0;
-        D_80098A28[i].h = 0xF0;
-        SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0) & 0xFFFF, NULL);
+    for (buf = 0; buf < 2; buf++) {
+        setlen(&D_80098A28[buf], 3);
+        tile = &D_80098A28[buf];
+        setcode(tile, 0x62);
+        tile->w = 0x140;
+        tile->x0 = 0;
+        tile->y0 = 0;
+        tile->h = 0xF0;
+        SetDrawMode(&D_80098A10[buf], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
     }
     func_80012E10(2, func_80017E94);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017C30);
-#endif
 
 extern u32 D_80082140[]; /* code addresses of the routines the mode D_80098A68 selects */
 
@@ -881,7 +908,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
  * D_80098A6C (0x3C frames). What the loading task's phase and step bytes (D_80098A69, D_80098A6A) mean outside this task is not traced, so those keep their D_ names.
  * Proposed name `Load_screen_bands_close` (behaviour: the two bands' edges move 3 rows per frame towards the middle for 60 frames); the rename waits for a match. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 27 differing lines at the best form (score 160; the permuter's best 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard-ptrorder.md). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 13 register-differing lines at the best form (the lower band's y2/x3/y3 stores now match; the permuter's best was 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard-ptrorder.md, docs/hard-m7-mainninth2.md). */
 /* Sub-state 0 sets up two POLY_G4 per buffer in the ring D_800991D8 (semi-transparent 0x3A, black above, grey 0x30 below) and both draw-mode packets and sets the counter
  * D_80098A6C to 0x3C. Sub-state 1 puts the upper band's lower edge (buf_or_edge: the buffer number in sub-state 0, the edge's y in sub-state 1) at 3 * (0x3C - counter) and
  * the lower band's upper edge at 240 minus that, links both and the mode packet into the third ordering-table entry, and counts the counter down; at 0 it turns the fade overlay
@@ -913,10 +940,10 @@ void func_80019210(void) {
         D_80098A6B = (u8)D_80098A6B + 1;
         break;
     case 1:
-        shade_db = PS1_P(ShadeDB, D_80098934[0]);
         disp_buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-        D_80098810 = 0;
         buf_or_edge = (0x3C - D_80098A6C) * 3;
+        shade_db = PS1_P(ShadeDB, D_80098934[0]);
+        D_80098810 = 0;
         band_lower = &D_800991D8[disp_buf][0];
         band = band_lower;
         band->x0 = 0;
@@ -933,8 +960,9 @@ void func_80019210(void) {
         band_lower->x0 = 0;
         band_lower->x1 = 0x140;
         band_lower->x2 = 0;
-        band_lower->y3 = band_lower->y2 = 0xF0;
+        band_lower->y2 = 0xF0;
         band_lower->x3 = 0x140;
+        band_lower->y3 = 0xF0;
         addPrim(&shade_db->ot2, band_lower);
         addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
         D_80098A6C = *(u8 *)&D_80098A6C - (disp_buf = 1);

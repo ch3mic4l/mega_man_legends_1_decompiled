@@ -3,8 +3,8 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c`, `src/main/game_80013FB8.c` and `src/main/game_8001DDE4.c` (the loader file's tail after the `-G32` block `src/main/game_8001DD88.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
-D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment), 2026-10-21 (the eleventh), 2026-10-25 (the twelfth), 2026-10-26 (the thirteenth), 2026-10-27 (the fourteenth) and 2026-10-28 (the fifteenth); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
+`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c`, `src/main/game_80013FB8.c`, `src/main/game_80063058.c`, `src/main/game_80014394.c` and `src/main/game_8001DDE4.c` (the loader file's tail after the `-G32` block `src/main/game_8001DD88.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment), 2026-10-21 (the eleventh), 2026-10-25 (the twelfth), 2026-10-26 (the thirteenth), 2026-10-27 (the fourteenth) and 2026-10-28 (the fifteenth and the sixteenth); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
@@ -391,6 +391,13 @@ main, unsigned char) and vary one axis.
     the original unit, `-G32`). `config/splat.us.main.yaml` has the code starts 0x53858 and 0x543a8. The shift census gives each of the three objects its own acknowledged `abs-sym` counts
     (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No MATCHING function moved into the -G0 file.
   - Mechanism: `units.main.files: {src/main/game_80063058.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
+- *D1 amendment, 2026-10-28 (sixteenth): `src/main/game_80014394.c` (`func_80014394`, the two-quad overlay, 120 B asm, and `func_8001456C`, the title menu's tab strip, still FUNCTIONAL; 0x80014394..0x80014AC0) is compiled at `-G0`.*
+  Approved by the user (2026-10-28), adopted in m7-cut80014394-r1. Evidence, measured on the binary and the C (`docs/hard-m7-mainuntried3.md`, `docs/hard-m7-devsweep2.md`):
+  - `func_80014394` reads the display-buffer pointer `D_80098934` by an absolute `lui`/`lw` before each of its two `AddPrim`s. At `-G32` every device-free form is 27 lines off (a scalar goes through `$gp`, a `[]`
+    extern keeps its address in a saved register); at `-G0` with a scalar extern it MATCHES (`tools/diff.py`).
+  - `func_8001456C` (FUNCTIONAL) is closer at `-G0` too: 25 differing lines, score 1115, against 51 lines, score 2550 at `-G32`; so the whole file moves, no split (the rest of the original unit after the
+    fourteenth amendment's `game_80013FB8.c`). The shift census needs no change (the file's 4 `abs-sym.bss` sites stay as acknowledged). `tests/test_expected.py` and `tests/test_compilers_config.py` follow.
+  - Mechanism: `units.main.files: {src/main/game_80014394.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
 ### -fno-expensive-optimizations, observed and not adopted
 
