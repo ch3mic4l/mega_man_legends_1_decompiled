@@ -417,8 +417,7 @@ void func_80111F88(StgRec *arg0) {
     StgLiftSub *sub;
     s32 shift;
     s32 reload;
-    /* u8 kept: widening `state` to u32 gives 8 differing lines (504 -> 484 B) (formlint) */
-    u8 state;
+    s32 state;
 
     state = arg0->state;
     sub = (StgLiftSub *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
