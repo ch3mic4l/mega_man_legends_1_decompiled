@@ -101,10 +101,10 @@ static void apply_mut(u8 *sp, int callno) {
     }
     switch (mut.kind) {
     case M_X0:
-        sp[0x40] = (u8)mut.val;
+        sp[0x40] = (u8)mut.val; /* PS1-layout: scratchpad record bytes */
         break;
     case M_Y0:
-        sp[0x41] = (u8)mut.val;
+        sp[0x41] = (u8)mut.val; /* PS1-layout: scratchpad record bytes */
         break;
     case M_WIDTH:
         put16(sp, 0x44, mut.val);
@@ -113,7 +113,7 @@ static void apply_mut(u8 *sp, int callno) {
         put32(sp, 0x48, A_(MAP_B + MAP_MID));
         break;
     case M_ALL4:
-        sp[0x40] = sp[0x41] = sp[0x42] = sp[0x43] = (u8)mut.val;
+        sp[0x40] = sp[0x41] = sp[0x42] = sp[0x43] = (u8)mut.val; /* PS1-layout: scratchpad record bytes */
         break;
     }
 }
@@ -149,9 +149,9 @@ static void model(void) {
 
     nwant = 0;
     for (y = y0; y < y1; y++) {
-        s16 vz = (s16)((y << 9) - 0x7F00);
+        s16 vz = (s16)(((u32)y << 9) - 0x7F00);
         for (x = x0; x < x1; x++) {
-            s16 vx = (s16)((x << 9) - 0x7F00);
+            s16 vx = (s16)(((u32)x << 9) - 0x7F00);
             u32 base = get32(spm, 0x48);
             u32 w = get16(spm, 0x44);
             s32 col = x - (s32)spm[0x40];
