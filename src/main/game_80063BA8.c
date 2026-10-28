@@ -36,15 +36,17 @@ extern s8 D_800C1B10[]; /* Game_work: the state byte */
 extern u8 D_800987B1[];
 extern s16 D_800987B2[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the original stores the active byte D_800987B0[0] with its own lui+sb, while cc1 stores every defined form (rec[0], D_800987B0[0] as a byte,
+ * after the other stores) through the register rec holds: 3 lines differ, built 100 B vs 104 B (tools/diff.py, docs/hard-m7-mainseventh1.md). Only the store
+ * D_800987B1[-1], before the start of its array object (undefined C), matched. No functest: kept as device C (device sweep rule). */
 /* Posts a request into the 12-byte record at D_800987B0 while the state byte of Game_work is 3: the flag byte at +1 is flags, bit 1 of it sets the
  * halfword at +2 to 2 (else 0), arg_a and arg_b go to the bytes at +4 and +5, value to the word at +8 (PS1-layout). */
 void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
     u8 *rec = (u8 *)D_800987B0;
 
     if (D_800C1B10[0] == 3) {
-        /* the byte at D_800987B0, written absolute as the original does: written as D_800987B0[0] cc1 reuses the register rec holds (a different object
-         * code); the object's relocation names D_800987B1-1 for it (tools/diff.py: 2 lines, relocation names only), the linked bytes are the original's */
-        D_800987B1[-1] = 1;
+        rec[0] = 1;
         D_800987B1[0] = flags;
         if (flags & 2) {
             D_800987B2[0] = 2;
@@ -57,6 +59,9 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
         *(s32 *)(rec + 8) = value;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", func_80063BC8);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the active byte D_800987B0[0] is loaded by its own lui+lb in the original, while cc1 shares the register req holds for any defined read of it
