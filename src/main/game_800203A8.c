@@ -1156,10 +1156,9 @@ u32 func_80022A94(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022A94);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80022FD4.c (pc_functest: the guard bytes, the zeroed words, all eleven records' fields, the flag-byte branch, KSEG1 sources). */
-/* Loads the title object's eleven 0x38-byte records from the halfword tables arg0 points to (a zero entry skips its record). */
-extern s8 D_800C356C[]; /* beyond the gp window: incomplete arrays only so the NON_MATCHING build links */
+/* Fills the eleven 0x38-byte records at D_800BBA90 from the halfword tables that `tables` lists (a zero entry skips its
+   record); a record whose byte at +1 is set also gets its two copies of the x / y pair. Native test: src/pc/functest/func_80022FD4.c. */
+extern s8 D_800C356C[]; /* beyond the gp window: these are incomplete arrays so each is reached through lui, not $gp */
 extern u8 D_800C4C48[], D_800BBA90[];
 extern s32 D_80098970[], D_80098A78[];
 
@@ -1178,8 +1177,8 @@ typedef struct {
     s16 x, y;
 } TitleXY;
 
-void func_80022FD4(u32 *arg0) {
-    TitleRec *rec = (TitleRec *)D_800BBA90;
+void func_80022FD4(u32 *tables) {
+    TitleRec *rec;
     s32 i;
 
     if (D_800C356C[0] == -1) {
@@ -1190,40 +1189,41 @@ void func_80022FD4(u32 *arg0) {
         D_80098970[0] = 0;
         D_80098A78[0] = 0;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(arg0);
+    rec = (TitleRec *)D_800BBA90;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(tables);
     for (i = 0; i < 11; i++, rec++) {
         u16 *src = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[i]);
-        u16 h30;
 
         if (src == NULL) {
             continue;
         }
-        rec->h0 = src[0];
-        rec->h24 = src[1];
-        rec->h26 = src[2];
-        rec->h2A = src[3];
-        rec->h28 = src[4];
+        rec->h0 = *src++;
+        rec->h24 = *src++;
+        rec->h26 = *src++;
+        rec->h2A = *src++;
+        rec->h28 = *src++;
+        rec->h20 = *src++;
         rec->h22 = 0;
-        rec->h20 = src[5];
-        rec->h1C = src[6];
-        rec->h1E = src[7];
-        rec->h2C = src[8];
-        rec->h2E = src[9];
-        h30 = src[10]; /* read before the store of p34, as the asm (the source can be the record: src + 0x14 is +0x34) */
-        rec->p34 = PS1_A(src + 0x10);
-        rec->h30 = h30;
-        if ((rec->h0 >> 8) != 0) {
-            rec->h18 = rec->h1C;
-            rec->h1A = rec->h1E;
-            rec->wC = rec->h1C | ((u32)rec->h1E << 16);
-            rec->w4 = rec->w10 = (u32)(s32)rec->h1C << 16;
-            rec->w8 = rec->w14 = (u32)(s32)rec->h1E << 16;
+        rec->h1C = *src++;
+        rec->h1E = *src++;
+        rec->h2C = *src++;
+        rec->h2E = *src++;
+        rec->h30 = *src;
+        src += 6;
+        rec->p34 = PS1_A(src);
+        if (((u8 *)rec)[1] != 0) { /* PS1-layout: the byte at +1 */
+            s32 x, y;
+
+            *(TitleXY *)&rec->h18 = *(TitleXY *)&rec->h1C;
+            *(TitleXY *)&rec->wC = *(TitleXY *)&rec->h18;
+            /* formlint: caching rec->h1C in a local differs in 10 lines (368 -> 384 B) */
+            x = (u32)(s32)(s16)rec->h1C << 16;
+            y = (u32)(s32)(s16)rec->h1E << 16;
+            rec->w4 = rec->w10 = x;
+            rec->w8 = rec->w14 = y;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022FD4);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_80023144.c (an asm model over the whole RAM, literal cases; it found the step halfwords
