@@ -3148,19 +3148,15 @@ void func_8001D648(u32 id) {
 }
 
 /* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests queued behind the head, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a kind-7 request directly after another one stays queued. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit bcafdae7a (reached master as 74c820f6c) is the equivalence proof (no functest). */
 void Cd_enqueue_7(s32 sector) {
     CdRequest *rec;
     CdRequest *dst;
     CdRequest *tail;
-    s32 zero;
 
     for (rec = &Cd_request_queue[1]; rec < CD_TAIL(); rec += 1) {
         if (rec->kind == 7) {
             for (dst = rec; dst + 1 < CD_TAIL(); dst += 1) {
-                zero = 0;
-                (&dst->kind)[zero] = dst[1].kind;
+                dst->kind = dst[1].kind;
                 dst->file = dst[1].file;
                 dst->arg8 = dst[1].arg8;
                 dst->argC = dst[1].argC;
@@ -3173,9 +3169,6 @@ void Cd_enqueue_7(s32 sector) {
     tail->arg8 = sector;
     Cd_request_tail = PS1_A(tail + 1);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_7);
-#endif
 
 /* Appends a kind-7 request for the first sector of file `file`. */
 void Cd_enqueue_7_file(s32 file) {
