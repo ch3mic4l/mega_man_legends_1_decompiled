@@ -86,7 +86,7 @@ PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied o
 extern u8 Cd_sector_ring[];
 extern u32 D_8009888C;
 extern u8 D_80097D90[];
-extern s8 D_800C1B64[], D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
+extern s8 D_800C1B92[]; /* inside Game_work; [] for the NON_MATCHING link only (outside the gp window) */
 void func_800177CC(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
 void func_80037534(u8 *arg0);

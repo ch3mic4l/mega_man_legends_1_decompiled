@@ -50,4 +50,8 @@ extern s32 D_800C1B48[], D_800C1B4C[], D_800C1B74[];
  * addresses it absolutely; the overlays and the other main units declare it themselves, the same type). */
 extern s8 D_800C1B61[];
 
+/* Game_work +0x54 (D_800C1B64): the row index sent to func_800425FC and written by the save loader and the new-game set-up; a signed byte, one declaration for every
+ * unit (an unsized array: outside the gp window, `[]` keeps absolute addressing at -G32; the -G0 unit game_80063058.c reads it signed with lb). */
+extern s8 D_800C1B64[];
+
 #endif

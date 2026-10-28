@@ -1006,7 +1006,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 #endif
 
 extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
-extern s8 D_800C1B64[]; /* inside Game_work: one byte */
 void func_800425FC(void *rec, s32 row);
 
 /* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
