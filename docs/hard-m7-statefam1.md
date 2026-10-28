@@ -23,3 +23,17 @@ Question for the user (D1 gate): approve a `-G0` cut for this block of `game_800
 Cross-file declaration conflicts that predate this task (xdeclcheck, each global declared two ways in other units, so no choice here satisfies
 all): `D_800987D4` (scalar in `game_8001FE38.c` / `game_8002037C.c`, `s8[]` in `game_800485E4.c`), `D_800C1B64` (`u8[]` in `game.c` /
 `game_80064060.c`, `s8[]` in `game_8003BE40.c` / `game_8005ECE0.c`). This task follows the majority and casts the signed reads.
+
+## m7-statefam1 (r2): the -G0 cut (D1 amendment 2026-10-28, fifteenth)
+
+`game_8006259C.c` is cut in three: `game_8006259C.c` (-G32, up to `func_80062CF0`), `game_80063058.c` (the four state machines, -G0) and
+`game_80063BA8.c` (the rest, -G32). Only the four FUNCTIONALs move to -G0, so no MATCHING function changes unit settings. `make check` byte-identical.
+
+Figures (`tools/diff.py FUNC --nonmatching`, differing lines), same C in all columns (`[]` externs as in r1):
+
+| Function | before the cut, `-G32` | after the cut, `-G0` |
+|---|---|---|
+| `func_80063058` | 19 | 18 |
+| `func_80063334` | 26 | 45 |
+| `func_80063604` | 13 | 29 |
+| `func_800638D8` | 22 | 35 |
