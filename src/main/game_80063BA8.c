@@ -164,7 +164,7 @@ void func_80063F28(s32 idx) {
         rec = (s8 *)Screen_fx_slot;
         i = 0;
         do {
-            i |= rec[1];
+            i |= rec[1]; /* PS1-layout */
             i++;
             rec += 12;
         } while (i < 4);
@@ -175,8 +175,8 @@ void func_80063F28(s32 idx) {
         return;
     }
     rec = (s8 *)Screen_fx_slot + idx * 12;
-    rec[0] = 0;
-    if (rec[1] != 0) {
+    rec[0] = 0; /* PS1-layout */
+    if (rec[1] != 0) { /* PS1-layout */
         func_8002EE90(0x3FF, 2);
     }
 }
