@@ -174,6 +174,7 @@ static const struct {
     {"Actor_turn_heading", functest_Actor_turn_heading},
     {"func_80042094", functest_func_80042094},
     {"func_80061E0C", functest_func_80061E0C},
+    {"func_80062118", functest_func_80062118},
     {"func_80061A2C", functest_func_80061A2C},
     {"func_80061C50", functest_func_80061C50},
     {"func_80058EA0", functest_func_80058EA0},

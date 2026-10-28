@@ -1732,7 +1732,41 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062028);
 #endif
 
+extern s16 D_800B56AA[];
+
+/* Draws the status strip's two numbers (a cell value and the value of func_80037604, when it is under 0x7FFF) as one primitive chain from the scratchpad pointer (+0x70) into the display buffer's table.
+ * FUNCTIONAL: 57 lines off, 340 B against 356 (gcc merges the start and the first packet pointer and folds the sprite offsets; docs/hard-m7-mainasm3.md); equiv: src/pc/functest/func_80062118.c */
+#ifdef NON_MATCHING
+void func_80062118(s32 n) {
+    u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *start = PS1_P(u32, *prim_slot);
+    u32 *prim = start;
+    s32 cell = D_800B56AA[n * 4];
+    s32 val = func_80037604(D_800B51B0, n);
+    u32 *spr;
+    u32 *disp;
+
+    if (val < 0x7FFF) {
+        prim[1] = 0xE100000C;
+        prim[0] = (u32)2 << PSX_TAG_LEN_SHIFT;
+        prim[0] = ((u32)2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(prim + 5);
+        prim[2] = 0;
+        prim += 5;
+        spr = prim;
+        spr[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(spr + 5);
+        spr[1] = 0x64808080;
+        spr[2] = 0x8C00D1;
+        spr[4] = 0x80006;
+        spr[3] = 0x3E82F040;
+        prim = PS1_P(u32, func_8006227C(func_8006227C(PS1_A(spr + 5), 0x8C00B4, cell, 4), 0x8C00D8, val, 4));
+        disp = D_80098934;
+        addPrims(&PS1_P(DispBuf, disp[0])->ot, start, prim - 5);
+        *prim_slot = PS1_A(prim);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062118);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8006227C);
 

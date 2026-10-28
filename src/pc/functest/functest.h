@@ -163,6 +163,7 @@ void functest_func_8003EEC0(void);
 void functest_Actor_turn_heading(void);
 void functest_func_80042094(void);
 void functest_func_80061E0C(void);
+void functest_func_80062118(void);
 void functest_func_80061A2C(void);
 void functest_func_80061C50(void);
 void functest_func_80058EA0(void);

@@ -190,6 +190,8 @@ enum {
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
     /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
     FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
+    /* func_80062118's callees */
+    FTG_6227C, FTG_37604,
     FTG_N
 };
 
