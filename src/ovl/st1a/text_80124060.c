@@ -1289,7 +1289,7 @@ void func_80126914(StgFx *arg0) {
     u32 temp_a0;
 
     temp_a0 = ((StgRec *)arg0)->f09;
-    temp_v1 = temp_a0 & 0xFF;
+    temp_v1 = temp_a0 & 0xFF; /* mask 0xFF kept: without it 19 differing lines, size 476 -> 472 B (formlint) */
     switch (temp_v1) {
     case 0:
         if (D_800C1C84[0] & 1) {
@@ -1347,7 +1347,7 @@ void func_80126AF0(StgFx *arg0) {
     u32 temp_a0;
 
     temp_a0 = ((StgRec *)arg0)->f09;
-    temp_v1 = temp_a0 & 0xFF;
+    temp_v1 = temp_a0 & 0xFF; /* mask 0xFF kept: without it 19 differing lines, size 476 -> 472 B (formlint) */
     switch (temp_v1) {
     case 0:
         if (D_800C1C84[0] & 2) {
@@ -1405,7 +1405,7 @@ void func_80126CCC(StgFx *arg0) {
     u32 temp_a0;
 
     temp_a0 = ((StgRec *)arg0)->f09;
-    temp_v1 = temp_a0 & 0xFF;
+    temp_v1 = temp_a0 & 0xFF; /* mask 0xFF kept: without it 19 differing lines, size 476 -> 472 B (formlint) */
     switch (temp_v1) {
     case 0:
         if (D_800C1C84[0] & 4) {
