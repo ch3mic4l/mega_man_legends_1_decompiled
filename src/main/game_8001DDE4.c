@@ -341,14 +341,14 @@ extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC75
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void func_800398E0(s32 arg0);
 
-/* Starts the scene's camera move to the target (arg0, arg1, arg2) (each a 16.16 value from a halfword): mode 3, clears the two three-word
- * rate groups and the flag, copies the current vector D_800A39A0.. and the three angles (low 12 bits) to the move's start values and calls
- * func_800398E0(0). */
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
-    D_800BC7D0 = (u32)arg0 << 16;
+/* Starts the scene camera's move to (to_x, to_y, to_z) (halfword values, stored 16.16): mode byte 3, three three-word rate groups and
+ * a flag cleared, the current position D_800A39A0.. and the three angles (low 12 bits) kept as the move's start; then func_800398E0(0).
+ * Called with (0, 0, 0) by the stage handlers at scene start. */
+void func_8001E6C0(s32 to_x, s32 to_y, s32 to_z) {
+    D_800BC7D0 = (u32)to_x << 16;
     D_800A395C[0] = 3;
-    D_800BC7D4 = (u32)arg1 << 16;
-    D_800BC7D8 = (u32)arg2 << 16;
+    D_800BC7D4 = (u32)to_y << 16;
+    D_800BC7D8 = (u32)to_z << 16;
     D_800BC758 = 0;
     D_800BC754 = 0;
     D_800BC750 = 0;
