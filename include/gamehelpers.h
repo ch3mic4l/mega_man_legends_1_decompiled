@@ -102,6 +102,8 @@ void func_80061E0C(void);
  * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200
  * also the last digit of a zero */
 u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
+/* The second digit drawer (src/main/game_8005ECE0.c, asm): same arguments and result as func_80062028; func_80062118 calls it for the two status numbers */
+u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; func_80013CA0 and func_8005EC34 call it */
 void func_80062368(void);
