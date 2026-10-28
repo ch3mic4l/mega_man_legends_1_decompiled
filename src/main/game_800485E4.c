@@ -7216,6 +7216,7 @@ s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
     }
     entry = D_800BE2F8[D_8009899C + slot->b71];
     if (entry != 0xFF) {
+        /* `& 0xFF` kept: without it 2 differing lines (464 -> 460 B) (formlint) */
         D_80098B30 = (entry + 0x40) & 0xFF;
     } else {
         D_80098B30 = entry;
