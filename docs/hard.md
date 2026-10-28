@@ -467,6 +467,11 @@ the post-increment compare is copied into a second register first, which also pu
 a read of an uninitialised local, which is not valid C; the next best was 105. Needs the copy elided, not a source
 reshuffle that has been found yet.
 
+m7-mainsecond3 r1: now FUNCTIONAL with a functest (`src/pc/functest/func_800177E0.c`, mutant killed). Four more device-free forms
+(`for (;;)` with a break, post-increment compare, end-pointer copy, `*p++` with `p - 1`) stay at 4 lines / 28 B. Farm permuter (8 cores,
+9,839 iterations, 96 s) reached score 0 only with a different program (one store, then a loop that only advances the pointer): not
+equivalent, so not usable.
+
 Second pass on `func_800123FC` (decomp batch 2, 30 min box): cc1 itself does not decide this. For a `volatile` scalar at `-G32`
 `return ++x;` already compiles to the target's shape in cc1's text (load, add, store, one reload); building the address
 afresh for each access comes from `as`. Our `-G32` link turns it gp-relative because cc1 emits `.extern x,4` and our maspsx patch

@@ -21,6 +21,7 @@ void functest_func_800179FC(void);
 void functest_Stage_copy_halfwords(void);
 void functest_func_800176A4(void);
 void functest_func_800177CC(void);
+void functest_func_800177E0(void);
 void functest_func_8002DD1C(void);
 void functest_func_8002D464(void);
 void functest_Hud_row_take(void);

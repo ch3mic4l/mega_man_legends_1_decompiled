@@ -31,6 +31,7 @@ static const struct {
     {"Stage_copy_halfwords", functest_Stage_copy_halfwords},
     {"func_800176A4", functest_func_800176A4},
     {"func_800177CC", functest_func_800177CC},
+    {"func_800177E0", functest_func_800177E0},
     {"func_8002DD1C", functest_func_8002DD1C},
     {"func_8002D464", functest_func_8002D464},
     {"Hud_row_take", functest_Hud_row_take},
