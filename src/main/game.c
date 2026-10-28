@@ -420,23 +420,22 @@ typedef void ThreadFn(void);
 #define CURRENT_SLOT_WORD (*(u32 *)MEMMAP_PTR(THREAD_CURRENT))
 #define SLOT_NOW() PS1_P(ThreadSlot, CURRENT_SLOT_WORD)
 
-/* One pass of the scheduler over the four slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
+/* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
  * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
- * MATCHING (m7-farmperm3, a farm permuter hit): the running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two; with the address held in
- * a local (the earlier form) or through D_801F8300 everywhere it is 28 differing lines. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
 void func_80012C80(void) {
     D_801F8300[0] = THREAD_SLOTS;
     do {
         {
             ThreadSlot *cur = PS1_P(ThreadSlot, D_801F8300[0]);
+            s16 left; /* the countdown is tested as a halfword: asm `sll 16; bnez` after `lhu; addiu -1; sh` (no `andi 0xffff`); as s32: 6 more differing lines, 392 vs 400 B */
 
             switch (cur->state) {
             case 1:
-                cur->val--;
-                if ((s16)cur->val != 0) {
+                left = cur->val - 1;
+                cur->val = left;
+                if (left != 0) {
                     goto next;
                 }
                 break;
@@ -473,9 +472,6 @@ void func_80012C80(void) {
         CURRENT_SLOT_WORD += sizeof(ThreadSlot);
     } while (CURRENT_SLOT_WORD <= THREAD_SLOTS_LAST_BYTE);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012C80);
-#endif
 #undef SLOT_NOW
 
 /* Open the thread of slot idx on routine fn (a critical section around the kernel call) and mark the slot ready.
