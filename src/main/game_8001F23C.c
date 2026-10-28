@@ -123,12 +123,9 @@ void Nearobj_state_clear(void);
 void func_800629E0(void);
 void func_800179FC(void);
 
-/* The stage main step of the second kind (as Stage_main_step, without the frame counters): unless D_800C356C is -1 it queues the stage's
- * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and
- * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
- * by the mode byte at +0x44E, runs the per-frame calls and returns 0. Game_work's +0x6A and +0x7E through a pointer to it
- * (as byte offsets into D_800C1B10 and with +0x44E / +0x44F read unsigned it was 46 differing lines). */
-/* MATCHING (m7-functd7 r2; was FUNCTIONAL): w is a typed StepWork sub-record reaching two fields (sound_entry, b7E) across the calls (D7). */
+/* Stage main step of the second kind (Stage_main_step without the frame counters): unless D_800C356C is -1 queues the stage's second sound id
+ * when it changed, runs the sound/pool upkeep, calls the stage's step, clears the player's flags and bytes +0x170/+0x171 by mode byte +0x44E,
+ * then the per-frame calls; returns 0. w is the typed StepWork view of Game_work (sound_entry, b7E). */
 s32 func_8001F3C8(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
