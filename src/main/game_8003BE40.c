@@ -614,24 +614,14 @@ void func_8003CBF8(u8 *rec) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8003CD4C.c. m7-lane6big8 brought it from 138 differing
- * lines, 788 of 984 bytes, score 9,095 to 58 lines, 992 bytes, score 670 (tools/diff.py --nonmatching): phase 0 as the asm's two nested four-way switches
- * (the facing, then the facing it comes from; the call skipped by jumps), the turn's picks in the order whose copies the asm keeps, phase 2's call as two
- * calls. The residue: one pick copy the asm merges with phase 0's other ones (8 bytes) and the phase byte's register in phases 3 and 5. */
 void func_8003D124(u8 *rec, s16 idx);
 
-/* The after-collision handler of action 2 of an actor record (entry 2 of D_80089FA4: the turn-in-place action) by its phase byte +0xA; the facing d is the signed byte +0x112 (0..3),
- * the signed byte +0x113 the facing it comes from. Phase 0 picks the animation from the turn r = (+0x113 - d) & 3 (4 for r = 0 when d = 0, 5, 9, 7 for r = 1, 2, 3; otherwise 0), sets the
- * halfword +0x116 (0 0x400 0x800 -0x400 by d; untouched for any other d), calls func_800423A0 first unless (d = 0 and r = 0) or (d = 0 and +0x113 out of 0..3), then +0x44 = 0x200,
- * +0x113 = 0, +0xA += 2, +0x174 |= 4 and func_80041DDC(rec, pick, 0, 1); phase 1 waits for +0xA4 == 1; phase 2 leaves for the walk when the signed byte +0xA7 is -1 (+0x44D = 1, +0xA += 2,
- * func_800423C8, animation 1 with the phase 9 for d = 1, else 0); phases 3 and 4 step func_80042044(rec, 0x28, 0x28) (phase 3 first moves to 4 when +0xA4 == 5, with +0x44D = 1) and play
- * sound 0x91 when bit 7 of +0xA6 is set; phase 5 by d (0: +9 = 0 and the halfword +0xA = 0; 1, 2, 3: func_800423A0 and animation 8, 0xA, 6; others nothing), then +0x4C = 0x30 and +0xA += 1;
- * phase 6 ends the action when the signed byte +0xA6 is 1. Phases 0, 2 (the walk not started), 3, 4 and 5 finish with func_8003D124(rec, +0x112). */
+/* Turn-in-place action of an actor record (entry 2 of D_80089FA4), a state machine on the phase byte +0xA. Phase 0 sets the angle +0x116 from the
+ * facing +0x112 (0..3) and picks the turn animation from the facing +0x113; phases 1..4 wait for animation flags (+0xA4, +0xA7, +0xA6); phase 5
+ * starts the closing animation, phase 6 clears the state when +0xA6 == 1. Calls func_8003D124(rec, +0x112) on most phases. */
 /* PS1-layout */
 void func_8003CD4C(u8 *rec) {
-    s32 d, ph;
-    s32 pick = 0; /* the animation phase 0 picks from the turn */
+    s32 anim = 0; /* the turn animation phase 0 picks */
 
     switch (rec[0xA]) {
     case 0:
@@ -640,16 +630,16 @@ void func_8003CD4C(u8 *rec) {
             *(s16 *)(rec + 0x116) = 0; /* PS1-layout */
             switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
             case 0:
-                pick = 4;
+                anim = 4;
                 goto turn_start;
             case 1:
-                pick = 5;
+                anim = 5;
                 break;
             case 2:
-                pick = 9;
+                anim = 9;
                 break;
             case 3:
-                pick = 7;
+                anim = 7;
                 break;
             default:
                 goto turn_start;
@@ -659,13 +649,13 @@ void func_8003CD4C(u8 *rec) {
             *(s16 *)(rec + 0x116) = 0x400; /* PS1-layout */
             switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
             case 3:
-                pick = 9;
+                anim = 9;
                 break;
             case 0:
-                pick = 7;
+                anim = 7;
                 break;
             case 2:
-                pick = 5;
+                anim = 5;
                 break;
             }
             break;
@@ -673,27 +663,27 @@ void func_8003CD4C(u8 *rec) {
             *(s16 *)(rec + 0x116) = 0x800; /* PS1-layout */
             switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
             case 3:
-                pick = 5;
+                anim = 5;
                 break;
             case 0:
-                pick = 9;
+                anim = 9;
                 break;
             case 1:
-                pick = 7;
+                anim = 7;
                 break;
             }
             break;
         case 3:
             *(s16 *)(rec + 0x116) = -0x400; /* PS1-layout */
             switch (*(s8 *)(rec + 0x113)) { /* PS1-layout */
-            case 2:
-                pick = 7;
+            case 1:
+                anim = 9;
                 break;
             case 0:
-                pick = 5;
+                anim = 5;
                 break;
-            case 1:
-                pick = 9;
+            case 2:
+                anim = 7;
                 break;
             }
             break;
@@ -706,7 +696,7 @@ void func_8003CD4C(u8 *rec) {
         rec[0x113] = 0;
         rec[0xA] += 2; /* PS1-layout */
         rec[0x174] |= 4; /* PS1-layout */
-        func_80041DDC(rec, pick, 0, 1);
+        func_80041DDC(rec, anim, 0, 1);
         func_8003D124(rec, *(s8 *)(rec + 0x112));
         break;
     case 1:
@@ -729,9 +719,8 @@ void func_8003CD4C(u8 *rec) {
         break;
     case 3:
         if (rec[0xA4] == 5) {
-            ph = rec[0xA];
             rec[0x44D] = 1;
-            rec[0xA] = ph + 1;
+            rec[0xA] += 1; /* PS1-layout */
         }
         /* fall through */
     case 4:
@@ -760,11 +749,9 @@ void func_8003CD4C(u8 *rec) {
             func_80041DDC(rec, 6, 0, 0);
             break;
         }
-        d = *(s8 *)(rec + 0x112);
-        ph = rec[0xA];
         *(s16 *)(rec + 0x4C) = 0x30;
-        rec[0xA] = ph + 1;
-        func_8003D124(rec, d);
+        rec[0xA]++; /* PS1-layout */
+        func_8003D124(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
         break;
     case 6:
         if (*(s8 *)(rec + 0xA6) == 1) {
@@ -782,9 +769,6 @@ void func_8003CD4C(u8 *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003CD4C);
-#endif
 
 
 /* The turn-by-buttons step of an actor record: the row idx (8 bytes each from +0x148) holds a button mask and a select mask; when the held buttons (+0x11C) meet part of the mask

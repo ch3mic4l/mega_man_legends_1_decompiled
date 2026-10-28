@@ -341,22 +341,14 @@ extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC75
 extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void func_800398E0(s32 arg0);
 
-/* Starts the scene's camera move to the target (arg0, arg1, arg2) (each a 16.16 value from a halfword): mode 3, clears the two three-word
- * rate groups and the flag, copies the current vector D_800A39A0.. and the three angles (low 12 bits) to the move's start values and calls
- * func_800398E0(0). Matching form (farm permuter, m7-farmperm4): the first target word is stored before the mode byte, and the third angle
- * is masked into `ang2` ahead of the last clear (the original schedules those loads and stores so); without the two moves it is 2 differing lines (23 in the first spelling). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
-    s32 x, y, a, ang2;
-
-    D_800BC7D0 = (u32)arg0 << 16;
+/* Starts the scene camera's move to (to_x, to_y, to_z) (halfword values, stored 16.16): mode byte 3, three three-word rate groups and
+ * a flag cleared, the current position D_800A39A0.. and the three angles (low 12 bits) kept as the move's start; then func_800398E0(0).
+ * Called with (0, 0, 0) by the stage handlers at scene start. */
+void func_8001E6C0(s32 to_x, s32 to_y, s32 to_z) {
+    D_800BC7D0 = (u32)to_x << 16;
     D_800A395C[0] = 3;
-    x = D_800A39A0;
-    y = D_800A39A4;
-    a = D_800A396C;
-    D_800BC7D4 = (u32)arg1 << 16;
-    D_800BC7D8 = (u32)arg2 << 16;
+    D_800BC7D4 = (u32)to_y << 16;
+    D_800BC7D8 = (u32)to_z << 16;
     D_800BC758 = 0;
     D_800BC754 = 0;
     D_800BC750 = 0;
@@ -365,20 +357,16 @@ void func_8001E6C0(s32 arg0, s32 arg1, s32 arg2) {
     D_800BC780 = 0;
     D_800BC7B8 = 0;
     D_800BC7B4 = 0;
-    ang2 = D_800A3964 & 0xFFF;
     D_800BC7B0 = 0;
     D_800BC738 = 0;
-    D_800BC740 = (u32)x << 16;
-    D_800BC744[0] = (u32)y << 16;
-    D_800BC748 = D_800A39A8 << 16;
+    D_800BC740 = (u32)D_800A39A0 << 16;
+    D_800BC744[0] = (u32)D_800A39A4 << 16;
+    D_800BC748 = (u32)D_800A39A8 << 16;
     D_800BC770 = (D_800A3968 & 0xFFF) << 16;
-    D_800BC774 = (a & 0xFFF) << 16;
-    D_800BC778 = (u32)ang2 << 16;
+    D_800BC774 = (D_800A396C & 0xFFF) << 16;
+    D_800BC778 = (D_800A3964 & 0xFFF) << 16;
     func_800398E0(0);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", func_8001E6C0);
-#endif
 
 extern s32 D_800BC740;
 extern s32 D_800BC748;

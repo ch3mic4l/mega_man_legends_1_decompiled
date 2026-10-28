@@ -148,7 +148,7 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
-FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "func_8002B644", "real"), ("src/main/game_800203A8.c", "func_8002C0C4", "real"), ("src/main/game_800203A8.c", "func_80029608", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"),
+FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "func_8002B644", "real"), ("src/main/game_800203A8.c", "func_8002C0C4", "real"), ("src/main/game_800203A8.c", "func_80029608", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "func_8002E3D0", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"),
                     ("src/main/actor_anim.c", "func_80033F04", "real"), ("src/main/game_8003545C.c", "func_80035724", "real"), ("src/main/game_8003545C.c", "func_8003545C", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "func_80037C50", "real"), ("src/main/game_80037534.c", "func_80037818", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "func_800398F8", "real"),
                     # the camera aim: func_80023728 (cross-object) and func_80038894 (its own unit; src/pc/functest/func_80038894.c) replace it through ft_hook_func_80037FB4
                     ("src/main/game_80037534.c", "func_80037FB4", "real"),
@@ -243,8 +243,6 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function Support_draw_models (C) calls
                       "Model_draw_jointed",
-                      # func_8002DEEC's test (src/pc/functest/func_8002DEEC.c): its block drawer, asm in its own unit
-                      "func_8002E3D0",
                       # Support_roll_change_weapon's test (src/pc/functest/support_Support_roll_change_weapon.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
@@ -289,6 +287,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_8001E550", "func_800392CC",
                       # func_8003AD14's test (src/pc/functest/func_8003AD14.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
                       "func_8003B5B4",
+                      # func_80062118's test (src/pc/functest/func_80062118.c): the digit-string drawer (asm in its own unit, undefined in the PC build) and the sprite-table value it calls (actorhelpers.h, cross-object)
+                      "func_8006227C", "func_80037604",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
