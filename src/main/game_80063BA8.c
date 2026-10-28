@@ -38,7 +38,8 @@ extern s16 D_800987B2[];
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the original stores the active byte D_800987B0[0] with its own lui+sb, while cc1 stores every defined form (rec[0], D_800987B0[0] as a byte,
- * after the other stores) through the register rec holds: 3 lines differ, built 100 B vs 104 B (tools/diff.py, docs/hard-m7-mainseventh1.md). Only the store
+ * after the other stores) through the register rec holds: this form 5 lines differ (score 125), built 100 B vs 104 B; the best defined variant 3 lines (score 115)
+ * (tools/diff.py --nonmatching, docs/hard-m7-mainseventh1.md). Only the store
  * D_800987B1[-1], before the start of its array object (undefined C), matched. No functest: kept as device C (device sweep rule). */
 /* Posts a request into the 12-byte record at D_800987B0 while the state byte of Game_work is 3: the flag byte at +1 is flags, bit 1 of it sets the
  * halfword at +2 to 2 (else 0), arg_a and arg_b go to the bytes at +4 and +5, value to the word at +8 (PS1-layout). */
@@ -65,7 +66,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", func_80063BC8);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the active byte D_800987B0[0] is loaded by its own lui+lb in the original, while cc1 shares the register req holds for any defined read of it
- * (req[0], D_800987B0[0], a record view; tools/diff.py: 11-12 differing lines, docs/hard-m7-mainseventh1.md). Only the read D_800987B1[-1], before the start of
+ * (req[0], D_800987B0[0], a record view; tools/diff.py --nonmatching: this form 31 differing lines, score 823, 704 B expected; the best defined variants 11-12 lines,
+ * scores 728-923; docs/hard-m7-mainseventh1.md). Only the read D_800987B1[-1], before the start of
  * its array object (undefined C), matched. Equivalence test: src/pc/functest/func_80063C30.c. */
 extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
 /* The message-window flags (bit 30: a window has an answer). An unsized array, not the scalar of include/startscr.h: the scalar is addressed
