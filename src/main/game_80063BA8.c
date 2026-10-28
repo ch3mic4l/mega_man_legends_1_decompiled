@@ -63,34 +63,31 @@ extern u32 D_8008DD54[]; /* per request: the D_80098A58 bits that hold it off */
  * gp-relative, the code here loads it with lui+lw (tools/diff.py: 44 differing lines instead of 47 with the scalar). */
 extern s32 D_80098A58[];
 
-/* Steps the two-phase request in the block D_800987B0 (PS1-layout bytes: +0 active, +1 flags, +2 phase 0..3, +4 and +5 the arguments for
- * func_80053A08), applied to the first player's record. Phases 0 and 2 start the request: phase 0 also sets the record's state bytes (+9 = 0x10,
- * +0xA = 0, +0x449 = 1 when flag 0x10), both clear the words +0x184 and +0x44D, call func_80053A08 and move on to phase 1 / 3. Phases 1 and 3 set
- * or clear bit 1 of the record's flag byte by flag 1 (calling Moji_work_stop_all when the record's +9 is 0xB or 0xC) and, unless D_80098A58
- * holds the request off, finish: phase 1 also sets bit 1 again unless flag 4, bumps +0xA when +9 is 0x10 unless flag 8 and clears +0x449 on
- * flag 0x10; phase 3 sets bit 1; both clear the active byte. */
+/* Steps the two-phase request that func_80063BC8 posts in D_800987B0, on the first player's record: phase 0 and 2 set the record's state bytes and
+ * call func_80053A08 with the request's two arguments, phase 1 and 3 hold bit 1 of the record's flag byte (set or cleared by request flag 1) until
+ * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
 void func_80063C30(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *st = (u8 *)D_800987B0; /* PS1-layout */
+    u8 *req = (u8 *)D_800987B0; /* PS1-layout */
 
-    /* the active byte read absolute, as in func_80063BC8: through st[0] cc1 shares the register st holds (tools/diff.py: 47 differing lines instead of 52) */
+    /* the active byte read absolute, as in func_80063BC8: through req[0] cc1 shares the register req holds (tools/diff.py: 47 differing lines instead of 52) */
     if ((s8)D_800987B1[-1] == 0) {
         return;
     }
-    switch ((s8)st[2]) {
+    switch ((s8)req[2]) {
     case 0:
         pl->f09 = 0x10;
         pl->f0A = 0;
         pl->f184 = 0;
         pl->f44D = 0;
-        st[2]++;
-        func_80053A08(st[4], st[5]);
-        if ((st[1] & 0x10) != 0) {
+        req[2]++;
+        func_80053A08(req[4], req[5]);
+        if ((req[1] & 0x10) != 0) {
             pl->f449 = 1;
         }
         break;
     case 1:
-        if ((st[1] & 1) != 0) {
+        if ((req[1] & 1) != 0) {
             pl->f00 &= 0xFD;
         } else {
             pl->f00 |= 2;
@@ -98,28 +95,28 @@ void func_80063C30(void) {
         if ((u8)(pl->f09 - 0xB) < 2) {
             Moji_work_stop_all();
         }
-        if ((D_80098A58[0] & D_8008DD54[st[4]]) != 0) {
+        if ((D_80098A58[0] & D_8008DD54[req[4]]) != 0) {
             break;
         }
-        if ((st[1] & 4) == 0) {
+        if ((req[1] & 4) == 0) {
             pl->f00 |= 2;
         }
-        if ((st[1] & 8) == 0 && pl->f09 == 0x10) {
+        if ((req[1] & 8) == 0 && pl->f09 == 0x10) {
             pl->f0A++;
         }
-        if ((st[1] & 0x10) != 0) {
+        if ((req[1] & 0x10) != 0) {
             pl->f449 = 0;
         }
-        st[0] = 0;
+        req[0] = 0;
         break;
     case 2:
         pl->f184 = 0;
         pl->f44D = 0;
-        st[2]++;
-        func_80053A08(st[4], st[5]);
+        req[2]++;
+        func_80053A08(req[4], req[5]);
         break;
     case 3:
-        if ((st[1] & 1) != 0) {
+        if ((req[1] & 1) != 0) {
             pl->f00 &= 0xFD;
         } else {
             pl->f00 |= 2;
@@ -127,11 +124,11 @@ void func_80063C30(void) {
         if ((u8)(pl->f09 - 0xB) < 2) {
             Moji_work_stop_all();
         }
-        if ((D_80098A58[0] & D_8008DD54[st[4]]) != 0) {
+        if ((D_80098A58[0] & D_8008DD54[req[4]]) != 0) {
             break;
         }
         pl->f00 |= 2;
-        st[0] = 0;
+        req[0] = 0;
         break;
     }
 }

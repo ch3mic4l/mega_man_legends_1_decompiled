@@ -2067,3 +2067,4 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80063058`, `0x80063334`, `0x80063604`, `0x800638D8` | same | func | kept: a cursor step of a two-row menu (state byte, cursor `cur`, last-selected row `prev`); the menu is unknown. Parameter `rec`, locals `sub`, `pl` (`PL_WORK`), `sel`, `i`; short comments added in r2 (the first describes the step, the others name their sub-record) |
+| `main 0x80063C30` | same | func | kept (MATCHING, m7-mainseventh1): steps the two-phase request that `func_80063BC8` posts in `D_800987B0` (active byte, flags, phase 0..3, two arguments for `func_80053A08`) on the first player's record; what the request is for is not known, so no name. Local `st` renamed `req`, short comment added; the absolute read of the active byte and the `[]` extern `D_80098A58` carry their figures in the source. |
