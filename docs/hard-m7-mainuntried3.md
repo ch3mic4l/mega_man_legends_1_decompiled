@@ -9,7 +9,7 @@ Improved and kept FUNCTIONAL: `func_8004F44C` (92 -> 57 lines), `func_80027F78` 
 
 | Function | Unit | Size | Best form | Lines | Score |
 |---|---|---|---|---|---|
-| `func_80014394` | game_80014394.c | 472 | device-free, `-G32` (a `-G0` form with a scalar extern matches) | 27 | not recorded |
+| `func_80014394` | game_80014394.c | 472 | MATCHING at `-G0` with a scalar extern (D1 amendment 2026-10-28, sixteenth); device-free at `-G32`: 27 lines | 0 | 0 |
 | `func_80037FB4` | game_80037534.c | 880 | scalar `Blk16` extern (does not link); linkable `CamBlk` form: 40 | 8 | 190 |
 | `func_80027F78` | game_800203A8.c | 932 | `gte_ctc2_rt` / `_tr`, `gte_ldv0`, `gte_mfc2_sz3q(&z)` (committed FUNCTIONAL) | 118 | 5205 |
 | `func_80050400` | game_800485E4.c | 1032 | variant C | 21 | 495 |
@@ -17,11 +17,12 @@ Improved and kept FUNCTIONAL: `func_8004F44C` (92 -> 57 lines), `func_80027F78` 
 | `func_80052B04` | game_800485E4.c | 1620 | committed FUNCTIONAL | 79 | 1126 |
 | `func_80065384` | game_80064060.c | 1828 | `i = 0;` before `hi <<= 16` (a dead-assignment device, not applied) | 19 | 145 |
 
-## `func_80014394` (`game_80014394.c`, 472 B): 27 lines, not applied; a `-G0` proposal
+## `func_80014394` (`game_80014394.c`, 472 B): MATCHING at `-G0` (D1 amendment 2026-10-28, sixteenth)
 
 The only form that matches is a `-G0` one: a scalar `extern u32 D_80098934;` addressed with `lui` / `addiu` and a plain literal 0. At the unit's
-`-G32` every device-free form addresses the scalar through `$gp`, giving 27 differing lines (480 B against 472). This is a D1 amendment (a `-G0`
-cut for this function) and is a proposal only: it needs the user's decision.
+`-G32` every device-free form addresses the scalar through `$gp`, giving 27 differing lines (480 B against 472). The user approved the `-G0` cut
+(m7-cut80014394-r1): the whole file moved to `-G0`, no split. `func_8001456C` (FUNCTIONAL, same file) is closer there too: 25 differing lines,
+score 1115 (1360 B against 1364), against 51 lines, score 2550 at `-G32`; a `[]` extern at `-G0` gave 38 lines, score 2485.
 
 ## `func_80037FB4` (`game_80037534.c`, 880 B): 148 -> 40 lines linkable, 8 lines not linkable, not applied
 
