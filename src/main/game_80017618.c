@@ -935,9 +935,6 @@ void func_80019210(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 extern TILE D_80098178[];
 
 /* Stage-load step: sub-step 0 builds the two full-screen grey TILEs and their draw-mode packets and sets the frame counter (the low byte of
@@ -949,32 +946,25 @@ void func_800194C4(void) {
     switch (D_80098A6B) {
     case 0:
         for (i = 0; i < 2; i++) {
-            D_80098178[i].tag.addr = 0;
-            D_80098178[i].tag.len = 3;
-            D_80098178[i].r0 = 8;
-            D_80098178[i].g0 = 8;
-            D_80098178[i].b0 = 8;
-            D_80098178[i].code = 0x62;
-            D_80098178[i].x0 = 0;
-            D_80098178[i].y0 = 0;
-            D_80098178[i].w = 0x140;
-            D_80098178[i].h = 0xF0;
+            u32 *w = (u32 *)&D_80098178[i]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
+            w[0] = 0x03000000;
+            w[1] = 0x62080808;
+            w[2] = 0;
+            w[3] = 0x00F00140;
             SetDrawMode(&D_80098160[i], 1, 1, 0x140, NULL);
         }
-        *(u8 *)&D_80098A6C = 0x3F; /* the counter is one byte of the word the other routines clear */
-        D_80098A6B = (u8)D_80098A6B + 1;
+        D_80098A6C = 0x3F;
+        D_80098A6B = D_80098A6B + 1;
         break;
     case 1: {
-        u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        u32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         ShadeDB *db = PS1_P(ShadeDB, D_80098934[0]);
-        u8 left;
 
         addPrim(&db->ot2, &D_80098178[buf]);
         addPrim(&db->ot2, &D_80098160[buf]);
         D_80098810 = 0;
-        left = *(u8 *)&D_80098A6C - 1;
-        *(u8 *)&D_80098A6C = left;
-        if (left == 0) {
+        D_80098A6C = D_80098A68.b4 - 1;
+        if (D_80098A6C == 0) {
             D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
@@ -985,9 +975,6 @@ void func_800194C4(void) {
     }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
-#endif
 
 extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, their texture pages 0..4 twice */
 
