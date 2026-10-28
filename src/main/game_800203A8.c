@@ -3151,8 +3151,9 @@ s16 func_8005EBC4(void);
  * When the scratchpad halfword +6 is below z the result is 0. Else hooks the small ordering table `ot` (0x200 words, linked ot[i] -> ot[i - 1]) into
  * the current buffer of the big table (scratchpad byte 0): for every second big slot from t1 = ((z - 0x100) & ~1) + 2 up to t2 = ((z + 0xFF) & ~1)
  * and one past it, ot[j - t0] takes the slot's link and the slot links to ot[j - t0 + 1] (the first slot to ot[t1 - t0 - 1], the last to the end of
- * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. Not matched (docs/hard.md): 174 differing lines, 896 bytes
- * against 932; the original is handwritten (named temporaries, the scratchpad base held across the whole body). */
+ * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. Not matched (docs/hard.md): 118 differing lines (m7-mainuntried3, from 176;
+ * the gte_ctc2_rt / _tr, gte_ldv0 and gte_mfc2_sz3q sequences fix the head), 864 bytes against 932; the original is handwritten (named temporaries,
+ * the scratchpad base held across the whole body, t0 spilled to the stack). */
 s32 func_80027F78(u8 *pl, u32 *ot) {
     u16 v[4];
     u32 *m = MEMMAP_PTR(SCRATCHPAD(0x08));
@@ -3164,19 +3165,12 @@ s32 func_80027F78(u8 *pl, u32 *ot) {
     v[2] = *(u16 *)(pl + 0x3AC);
     v[3] = 0;
     D_80098554 = 0;
-    gte_ctc2(0, m[0]);
-    gte_ctc2(1, m[1]);
-    gte_ctc2(2, m[2]);
-    gte_ctc2(3, m[3]);
-    gte_ctc2(4, m[4]);
-    gte_ctc2(5, m[5]);
-    gte_ctc2(6, m[6]);
-    gte_ctc2(7, m[7]);
-    gte_lwc2(0, v, 0);
-    gte_lwc2(1, v, 4);
+    gte_ctc2_rt(m);
+    gte_ctc2_tr(m);
+    gte_ldv0(v);
     gte_ld_wait();
     gte_rtps();
-    z = (s32)gte_mfc2(19) >> 2;
+    gte_mfc2_sz3q(&z);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = 0x24808080;
     if (D_800C4C48[0] == 0) {
         r0 = func_8005EBC4();
@@ -3184,7 +3178,7 @@ s32 func_80027F78(u8 *pl, u32 *ot) {
         if (!(r0 < 0x5A && r1 < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {
             if (r0 != 0) {
                 c = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;
-                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = (c << 8) | 0x24000000 | c | (c << 16);
+                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = ((u32)c << 8) | 0x24000000 | c | ((u32)c << 16);
             }
             if (r1 != 0) {
                 *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) |= 0x02000000;
