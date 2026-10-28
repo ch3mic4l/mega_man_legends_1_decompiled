@@ -157,10 +157,11 @@ void func_80100690(StgRec *arg0) {
     s32 temp_v1;
     /* u8 kept: widening `next` to u32/s32 gives 5 differing lines (formlint) */
     u8 next;
+    u8 f04 = arg0->f04;
 
-    temp_v1 = arg0->f04;
+    temp_v1 = f04;
     if (temp_v1 == 0) {
-        next = arg0->f04 + 1;
+        next = f04 + 1;
     } else if (temp_v1 == 1 && ((Sce_flag_test(0x225U) != 0) || (Sce_flag_test(0x37U) != 0))) {
         func_8001E460(4, 0, 0);
         next = 0xFF;
