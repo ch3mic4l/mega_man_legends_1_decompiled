@@ -676,7 +676,7 @@ void func_80104D34(StgRec *arg0);
 
 /* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
  * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and func_80031DCC, then runs
- * D_80110308[f09], plays sound 0x159 / 0x15A for fA6 bit 2 / 3 and emits the packets (func_800341BC, func_8002C8CC). */
+ * D_80110308[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC). */
 void func_801028BC(StgRec *rec) {
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
@@ -864,8 +864,8 @@ void func_801028BC(StgRec *rec) {
         func_800341BC(tail, 0x50, 0, 0x8000, rec->f01, tail + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0x800000, 0); /* PS1-layout */
     }
     if (flags[6] & 2) { /* PS1-layout */
-        offset[1] = 0x4D0;
         offset[0] = 0;
+        offset[1] = 0x4D0;
         offset[2] = -0x20;
         ApplyMatrix((MATRIX *)((u8 *)rec + 0x228), (SVECTOR *)offset, &rotated); /* PS1-layout */
         *(s16 *)tail = rec->f180[2].vx + rotated.vx; /* PS1-layout */

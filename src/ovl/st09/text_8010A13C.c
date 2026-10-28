@@ -628,7 +628,7 @@ extern u32 D_8011E00C[];
 
 /* Per-tick handler of a record that takes hits (the kind is unknown; twin of st0e func_801028BC): counts f1DD and f1D8 down, applies the damage in
  * the word at +0x350 to f6E (f09 = 7 at 0 or less, else hit sound and f09 / animation), otherwise picks f09 and the state, then runs
- * D_8011E00C[f09], plays sound 0x159 / 0x15A for fA6 bit 2 / 3 and emits the packets (func_800341BC, func_8002C8CC). */
+ * D_8011E00C[f09], plays sound 0x159 / 0x15A for fA6 mask 0x04 / 0x08 and emits the packets (func_800341BC, func_8002C8CC). */
 void func_8010B084(u8 *h) {
     StgRec *actor = (StgRec *)h;
     s16 local_off[4];
