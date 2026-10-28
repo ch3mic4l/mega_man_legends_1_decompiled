@@ -225,10 +225,10 @@ void func_8010F35C(StgRec *arg0) {
  * set calls func_801107A0(record), clears the halfword over state and f0B and clears mask 1 of f32C; then
  * func_80051B68(record, 1, 0, 0x01000008) and f340 = 0. */
 void func_8010F490(StgRec *arg0) {
-    u16 flags;
+    u32 flags;
 
     if ((arg0->f32C & 2) != 0) {
-        func_80110AF0();
+        func_80110AF0(arg0);
     }
     PS1_FN(StgFn, D_80125218[arg0->f09])(arg0);
     if ((arg0->f32C & 1) != 0) {
@@ -340,7 +340,7 @@ void func_8010F618(StgRec *arg0) {
 /* When mask 2 of f32C is set calls func_80110AF0(); calls the handler D_80125234[f09] (f09 at +0x09); f340 = 0. */
 void func_8010F7E8(StgRec *arg0) {
     if (arg0->f32C & 2) {
-        func_80110AF0();
+        func_80110AF0(arg0);
     }
     PS1_FN(StgFn, D_80125234[arg0->f09])(arg0);
     arg0->f340 = 0;
