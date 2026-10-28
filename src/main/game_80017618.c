@@ -937,31 +937,30 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
 
 extern TILE D_80098178[];
 
-/* Stage-load step: sub-step 0 builds the two full-screen grey TILEs and their draw-mode packets and sets the frame counter (the low byte of
- * D_80098A6C) to 0x3F; sub-step 1 links the current buffer's pair into the table (layer 2), clears D_80098810 and counts the frames down,
- * and at 0 shows the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and sub-step and advances the step. */
+/* Stage-load step: sub-step 0 builds the two full-screen grey TILEs (with their draw modes) and sets the frame counter to 0x3F;
+ * sub-step 1 links the current buffer's pair into the table (layer 2) and counts down, then shows the fade overlay and advances the step. */
 void func_800194C4(void) {
     s32 i;
 
     switch (D_80098A6B) {
     case 0:
         for (i = 0; i < 2; i++) {
-            u32 *w = (u32 *)&D_80098178[i]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
-            w[0] = 0x03000000;
-            w[1] = 0x62080808;
-            w[2] = 0;
-            w[3] = 0x00F00140;
+            u32 *words = (u32 *)&D_80098178[i]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
+            words[0] = 0x03000000;
+            words[1] = 0x62080808;
+            words[2] = 0;
+            words[3] = 0x00F00140;
             SetDrawMode(&D_80098160[i], 1, 1, 0x140, NULL);
         }
         D_80098A6C = 0x3F;
         D_80098A6B = D_80098A6B + 1;
         break;
     case 1: {
-        u32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        u32 buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         ShadeDB *db = PS1_P(ShadeDB, D_80098934[0]);
 
-        addPrim(&db->ot2, &D_80098178[buf]);
-        addPrim(&db->ot2, &D_80098160[buf]);
+        addPrim(&db->ot2, &D_80098178[buffer]);
+        addPrim(&db->ot2, &D_80098160[buffer]);
         D_80098810 = 0;
         D_80098A6C = D_80098A68.b4 - 1;
         if (D_80098A6C == 0) {
