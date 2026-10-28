@@ -355,6 +355,12 @@ address of `D_80098814` ahead of the file-table index arithmetic and cc1 places 
 the position conversion's argument register directly in the original where cc1 moves it in the call's delay slot. The
 permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
 
+m7-mainsecond3 r1 (2026-10-28), four more forms at the file's flags, none better: `D_80098814` held in a `pos` local before the table load
+(also after it), the two final calls passing `D_80098814` directly, the assignment folded into the call (`CdIntToPos(D_80098A7C = ...lba, ...)`) and
+a `CdFileEntry *ent` pointer (31 lines). The first three give 22 differing lines, 232 against 228 bytes (score 1248): cc1 keeps `D_80098814`,
+`D_80098A98` and `dest` in `s1`, `s0`, `s2`, where the original uses only `s0` (the table offset `file * 12`) and `s1` (`dest`), loads `D_80098814` into
+`a1` first of all and rebuilds both addresses before each later call. Left as `INCLUDE_ASM` (a functest would need the three CD calls mocked).
+
 ### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
 **MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `D_80098814` held in a local before the flag-clearing loop. The history follows.
 
