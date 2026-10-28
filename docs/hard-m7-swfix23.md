@@ -120,7 +120,7 @@ The honest version needs two things:
 - `func_800664BC`: 72 lines in place (296 against 300 B). Reaching the fields through `((ResetWork *)D_800C1B10)->` in place of the `w`
   pointer gives the same 72.
 - `func_80062880`: register allocation of the vertex sums, after 45 min and two permuter runs (hard-ptrorder.md); not retried.
-- `func_80046F38`, `func_8003450C`, `func_800238B4`, `func_80037890`, `func_800316BC` / `func_80031734` (the D1 `-G` boundary),
+- `func_80046F38`, `func_8003450C`, `func_800238B4`, `Stage_idx_debris`, `func_800316BC` / `func_80031734` (the D1 `-G` boundary),
   `func_800133D8` (D1): skipped; the reasons are in earlier notes and at their definitions.
 
 ## Note: `make nonmatching-check`

@@ -123,13 +123,9 @@ void Nearobj_state_clear(void);
 void func_800629E0(void);
 void func_800179FC(void);
 
-/* The stage main step of the second kind (as Stage_main_step, without the frame counters): unless D_800C356C is -1 it queues the stage's
- * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and
- * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
- * by the mode byte at +0x44E, runs the per-frame calls and returns 0. Game_work's +0x6A through the symbol and +0x7E through a pointer to it,
- * as the asm (with both as byte offsets into D_800C1B10, and +0x44E / +0x44F read unsigned: 46 differing lines). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Stage main step of the second kind (Stage_main_step without the frame counters): unless D_800C356C is -1 queues the stage's second sound id
+ * when it changed, runs the sound/pool upkeep, calls the stage's step, clears the player's flags and bytes +0x170/+0x171 by mode byte +0x44E,
+ * then the per-frame calls; returns 0. w is the typed StepWork view of Game_work (sound_entry, b7E). */
 s32 func_8001F3C8(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
@@ -140,9 +136,9 @@ s32 func_8001F3C8(void) {
     func_8001F740();
     if (D_800C356C[0] != -1) {
         snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
-        if (snd >= 0 && D_800C1B10.sound_entry != snd) {
+        if (snd >= 0 && w->sound_entry != snd) {
             Cd_enqueue_6(snd);
-            D_800C1B10.sound_entry = snd;
+            w->sound_entry = snd;
         }
         func_8001F5E4();
         func_8001D888(0);
@@ -157,7 +153,7 @@ s32 func_8001F3C8(void) {
             pl->fBD &= 0xBF;
         }
     }
-    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm */
+    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm; NEEDED: the plain reread changes 20 listing lines, 440 -> 452 B */
         if (*(s8 *)&pl->f44E != 0) {
             if (pl->f44F != 0) {
                 pl->f170 = pl->f172;
@@ -179,9 +175,6 @@ s32 func_8001F3C8(void) {
     func_8001DCD0(0x1FF);
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001F3C8);
-#endif
 
 /* Queues the sound/CD entry `id` with Cd_enqueue_6, first running the pools' clean-up when `free_pool` is set and remembering the id as Game_work's second id
  * (D_800C1B7A) when `remember` is set. `id` is a halfword (the asm narrows the register for the store and the call). */

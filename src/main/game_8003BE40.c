@@ -291,7 +291,7 @@ s32 func_80048E6C(u8 *arg0);
 s32 func_8004B414(u8 *rec);
 u16 func_80050C2C(u8 *rec);
 void func_80053158(u8 *rec, u8 *o);
-void func_8005331C(u8 *rec, s32 arg1);
+void func_8005331C(u8 *rec, u8 *o);
 void func_8002C794(u8 *rec, s32 a, s32 b, s32 c);
 void func_8002D004(s32 rec, u32 cell_a, u32 cell_b);
 void func_800329D4(void *rec);
@@ -320,7 +320,7 @@ void func_8003C4EC(u8 *rec) {
         func_80053158(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (rec[8] == 3 && *(s8 *)(rec + 0x76) != 0) {
-        func_8005331C(rec, *(s32 *)(rec + 0xC0));
+        func_8005331C(rec, PS1_P(u8, *(u32 *)(rec + 0xC0))); /* PS1-layout */
     }
     if (Sce_flag_test(0x200) == 0) {
         func_80050C2C(rec);
@@ -453,8 +453,6 @@ void func_8003C7B0(void *rec) {
     Actor_anim_select(r, 0, 5, 0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (see docs/hard.md); equivalence test: src/pc/functest/func_8003C88C.c. */
 typedef void RecFn(u8 *rec);
 extern u32 D_80089FA4[], D_80089FF8[]; /* per action byte (+9): PS1 code address of the handler run before / after the collision update */
 s32 func_8004AF28(SVECTOR *pos);
@@ -462,54 +460,53 @@ void Player_hit_react(u8 *rec);
 void func_80051BAC(u8 *rec);
 
 /* The per-frame step of a player record: saves the position (+0x14..+0x2B to +0x2C..+0x43) and the pair +0x54 to +0x5C, copies +0xAC to +0xAD, +0x6E to
- * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears bit 8 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
+ * +0xB2, +0x74 to +0x75 and +0x76 to +0x77 and clears the bit 0x08 of +0xBD, then runs the collision test func_8004AF28 on the position: a nonzero result starts
  * action 0xA with that value in +0xB; a zero result with +8 = 0xA00 (byte +9 = 0xA, byte +0xA = 0) sets phase 1. The flag byte +6 gets bits 0 and 1 (action 0 with
  * +0x449 zero and +0x110 zero: and Player_hit_react runs; a countdown +0x111 in +0x110 > 0 clears bit 1 while it has bit 1 set, and ends at 0 with +0x71 cleared).
  * +0x174 bits 6 and 7 select func_80042734 (0x80) or func_800426F8; +0x188 is cleared. Unless +0xBD has bit 7, the handlers D_80089FF8[+9] and then
  * D_80089FA4[+9] (the byte read again) run on the record; func_8004B414 with +0x74 = 1, its bit 0x2000 set, action 7 or 8 below phase 4 starts sound 0x15
- * (func_80041DDC) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets. */
+ * (func_80041DDC) and phase 4; func_80051BAC ends it. The record is accessed at raw byte offsets: the position
+ * copy is an SVECTOR then a VECTOR, which is what gives the asm its unaligned and aligned word moves. */
 /* PS1-layout */
 void func_8003C88C(u8 *rec) {
-    s32 r;
-    s32 res;
-    u8 t;
-    u32 a;
+    s32 hurt_state;
+    s32 result;
+    s32 blink;
+    u32 mode_bits;
 
-    memcpy(rec + 0x2C, rec + 0x14, 0x18);
-    memcpy(rec + 0x5C, rec + 0x54, 8);
-    {
-        u16 h6e = *(u16 *)(rec + 0x6E);
-        u8 b74 = rec[0x74];
-        u8 b76 = rec[0x76];
-        u8 bd = rec[0xBD] & 0xF7;
-
-        rec[0xAD] = rec[0xAC];
-        *(u16 *)(rec + 0xB2) = h6e;
-        rec[0x75] = b74;
-        rec[0x77] = b76;
-        rec[0xBD] = bd;
-        res = func_8004AF28((SVECTOR *)(rec + 0x14));
-    }
-    if (res != 0) {
+    /* PS1-layout: the record's raw byte offsets */
+    *(SVECTOR *)(rec + 0x2C) = *(SVECTOR *)(rec + 0x14);
+    *(VECTOR *)(rec + 0x34) = *(VECTOR *)(rec + 0x1C);
+    *(SVECTOR *)(rec + 0x5C) = *(SVECTOR *)(rec + 0x54);
+    rec[0xAD] = rec[0xAC];
+    *(u16 *)(rec + 0xB2) = *(u16 *)(rec + 0x6E);
+    rec[0x75] = rec[0x74];
+    rec[0x77] = rec[0x76];
+    rec[0xBD] &= 0xF7;
+    result = func_8004AF28((SVECTOR *)(rec + 0x14));
+    if (result != 0) {
+        /* PS1-layout: the record's raw byte offsets */
         rec[9] = 0xA;
         rec[0xA] = 0;
-        rec[0xB] = (u8)res;
-    } else if (rec[9] == 0xA && rec[0xA] == 0) {
+        rec[0xB] = result;
+    } else if ((*(u32 *)(rec + 8) & 0xFFFF00) == 0xA00) { /* PS1-layout */
         rec[0xA] = 1;
     }
     if (*(s8 *)(rec + 0x449) == 0) {
-        r = *(s8 *)(rec + 0x110);
-        if (r == 0) {
+        /* PS1-layout: the record's raw byte offsets */
+        hurt_state = *(s8 *)(rec + 0x110);
+        if (hurt_state == 0) {
             rec[6] |= 3;
             Player_hit_react(rec);
-        } else if (r > 0) {
-            t = rec[0x111] - 1;
-            rec[0x111] = t;
-            if ((s8)t < 0) {
+        } else if (hurt_state > 0) {
+            /* PS1-layout: the record's raw byte offsets */
+            blink = rec[0x111] - 1;
+            rec[0x111] = blink;
+            if ((s8)blink < 0) {
                 rec[0x71] = 0;
                 rec[0x110] = 0;
                 rec[6] |= 3;
-            } else if (t & 2) {
+            } else if (blink & 2) {
                 rec[6] &= 0xFD;
             } else {
                 rec[6] |= 3;
@@ -520,10 +517,11 @@ void func_8003C88C(u8 *rec) {
     } else {
         rec[6] |= 3;
     }
-    a = *(s8 *)(rec + 0x174) & 0xC0;
+    /* PS1-layout: the record's raw byte offsets */
+    mode_bits = *(s8 *)(rec + 0x174) & 0xC0;
     *(s32 *)(rec + 0x188) = 0;
-    if (a != 0) {
-        if (a == 0x80) {
+    if (mode_bits != 0) {
+        if (mode_bits == 0x80) {
             func_80042734(rec);
         } else {
             func_800426F8(rec);
@@ -533,8 +531,9 @@ void func_8003C88C(u8 *rec) {
         PS1_FN(RecFn, D_80089FF8[rec[9]])(rec);
         PS1_FN(RecFn, D_80089FA4[rec[9]])(rec);
     }
-    res = func_8004B414(rec);
-    if (*(s8 *)(rec + 0x74) == 1 && (res & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
+    /* PS1-layout: the record's raw byte offsets */
+    result = func_8004B414(rec);
+    if (*(s8 *)(rec + 0x74) == 1 && (result & 0x2000) && (u8)(rec[9] - 7) < 2 && rec[0xA] < 4) {
         func_80041DDC(rec, 0x15, 0, 1);
         rec[0xA] = 4;
         *(s16 *)(rec + 0x46) = 0;
@@ -542,9 +541,6 @@ void func_8003C88C(u8 *rec) {
     }
     func_80051BAC(rec);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_8003C88C);
-#endif
 
 
 /* Starts the idle animation of an actor record (PS1-layout): the first time (+0xA clear) sets +0xA = 1, clears the halfwords +0x44 and +0x48, drops the low two bits of
@@ -2060,7 +2056,7 @@ void func_8003F588(u8 *rec) {
 
 s32 func_80040AEC(u8 *rec);
 s32 func_80040B68(u8 *rec, s32 arg1);
-s32 func_800411DC(u8 *rec);
+s32 Actor_seek_target(u8 *rec);
 s32 func_800410D4(u8 *rec);
 s32 func_800406A8(u8 *rec);
 s32 func_80040FA8(u8 *rec);
@@ -2077,10 +2073,10 @@ s32 func_80040574(u8 *rec);
 /* The per-frame action chooser of an actor record: the pad words +0x11C/+0x11E against the button masks at +0x124..+0x13C pick one of the action
  * starters in turn (the first to answer non-zero ends it); with no button, and +0x176 & 3 clear, only func_80040574 runs. */
 void func_8003F5D8(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
-    u16 edge = *(u16 *)(rec + 0x11E);
+    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    u32 edge = *(u16 *)(rec + 0x11E); /* PS1-layout */
 
-    if (func_80040AEC(rec) != 0 || func_800411DC(rec) != 0) {
+    if (func_80040AEC(rec) != 0 || Actor_seek_target(rec) != 0) {
         rec[0x44A] = 0;
         return;
     }
@@ -2139,15 +2135,15 @@ typedef struct {
 } ActStand;
 PS1_LAYOUT(ActStand, 0x178);
 
-/* The action chooser of an actor record while it stands (the second one next to func_8003F5D8): unless func_800411DC answers, a pad word +0x11C that shares a bit with the masks
+/* The action chooser of an actor record while it stands (the second one next to func_8003F5D8): unless Actor_seek_target answers, a pad word +0x11C that shares a bit with the masks
  * +0x124/+0x126/+0x12C/+0x12E/+0x138/+0x13A/+0x13C runs func_80040B68(rec, 0) and the action starters func_800406A8, func_80040380, func_800404FC(rec, 0) (the first to answer non-zero ends it),
  * then (byte +0x174 & 0xC0 and byte +0x177 clear) func_800402C4 and func_8004030C(rec, 0). Any that leaves it standing sets the state: with byte +0xB set the mask +0x124, else +0x126, picks
  * the next step (byte +9 = 2, halfword +0xA = 0, byte +0x112 = 0 or 2) unless the mask +0x134 also matches; no matching mask (or no button at all) puts byte +9 and halfword +0xA to 0. */
 void func_8003F7F0(u8 *rec) {
     ActStand *a = (ActStand *)rec;
-    u16 held = a->f11C;
+    u16 held = a->f11C; /* u16 like the field: u32 or s32 is 4 differing lines */
 
-    if (func_800411DC(rec) == 0) {
+    if (Actor_seek_target(rec) == 0) {
         if ((held & (a->f138 | ((a->f124 | a->f126) | (a->f12C | a->f12E)) | (a->f13A | a->f13C))) &&
             func_80040B68(rec, 0) == 0) {
             if (func_800406A8(rec) == 0 && func_80040380(rec) == 0 && func_800404FC(rec, 0) == 0) {
@@ -2889,55 +2885,60 @@ s32 func_80040B34(u8 *rec) {
     return 0;
 }
 
-extern u8 D_80089A88[]; /* rows of 12 bytes, indexed by the signed bytes +0x170 / +0x171 of an actor record; the first byte of a row is used */
+/* One 12-byte row of the table D_80089A88, indexed by the signed bytes +0x170 / +0x171 of an actor record; only the first byte is read here
+ * (D_80089A84 / D_80089A89 / D_80089A8A below reach bytes of the same rows). */
+typedef struct {
+    u8 b0;
+    u8 pad[11];
+} ActRow12;
+PS1_LAYOUT(ActRow12, 12);
+extern ActRow12 D_80089A88[];
 s32 func_80037440(void);
 s32 func_80040E00(u8 *rec, s32 a1, s16 a2, s32 a3);
 void func_80040E9C(u8 *rec, s16 sel);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80040B68.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain).
- * Not matched (664 bytes): the nearest build has the same code with the accept block (the shared +0x178 / +0x177 / +0x176 stores) in place, 29 differing lines, 660 against 664
- * bytes: the frame is 0x30 against 0x28, the argument is copied a1 -> a2 -> s2 in the asm and kept in s2 here, and the two row loads (v0 / v1 against a0 / v1) swap their registers;
- * a permuter run of 25 minutes (-j2) did not close it either: its best candidate (15 differing lines, frame still 0x30, a dummy assignment inside a condition) is not adopted. Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (s4, s3 their first bytes),
- * s1 = the halfword +0x11C, arg1 the request. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & s1, or the low two bits of +0x176 = 2)
- * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, arg1, s3) answering nonzero accepts; with +0x177 = 2 and (+0x13C & s1, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and func_80037440()
- * nonzero, func_80040E00(rec, 2, arg1, s4) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & s1 or +0x176 & 3 = 2)
- * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, arg1, s3); (+0x13C & s1 or +0x176 & 3 = 1) with the halfword
- * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, arg1, s4). Otherwise clears +0x176 and answers 0. */
-s32 func_80040B68(u8 *rec, s32 arg1) {
-    s32 s4 = D_80089A88[*(s8 *)(rec + 0x170) * 12];
-    s32 s3 = D_80089A88[*(s8 *)(rec + 0x171) * 12];
-    u32 s1 = *(u16 *)(rec + 0x11C);
+/* Matching; the native test src/pc/functest/func_80040B68.c (pc_functest, over the real func_80040E00 / func_80040E9C / func_80037440 chain) pins it too.
+ * Two forms make it match: the table is an array of 12-byte rows (an unsized byte table indexed * 12 leaves an unused stack slot), and the
+ * request is narrowed once to an s16 local (the asm's a1 -> a2 -> s2 copies).
+ * Of an actor record (PS1-layout): the signed bytes +0x170 / +0x171 pick rows of D_80089A88 (kind_a, kind_b their first bytes),
+ * held = the halfword +0x11C (the bit set func_80041044 also tests against +0x13A / +0x13C), req the request narrowed to a halfword. While the byte +0x174 has neither bit 6 nor 7: with the signed byte +0x177 = 1 and (halfword +0x13A & held, or the low two bits of +0x176 = 2)
+ * and bits 0 and 2 of +0x175 set, func_80040E00(rec, 0, request, kind_b) answering nonzero accepts; with +0x177 = 2 and (+0x13C & held, or +0x176 & 3 = 1) and +0x175 & 3 = 3 and func_80037440()
+ * nonzero, func_80040E00(rec, 2, request, kind_a) nonzero accepts. An accept sets the halfword +0x178 to 1, the bytes +0x177 and +0x176 to 0 and answers 1. Else: (+0x13A & held or +0x176 & 3 = 2)
+ * with the halfword at rec + (+0x171) * 8 + 0x4FA above 0 and +0x175 & 5 = 5 clears +0x176 and answers func_80040E00(rec, 4, request, kind_b); (+0x13C & held or +0x176 & 3 = 1) with the halfword
+ * at rec + (+0x170) * 8 + 0x4FA above 0, +0x175 & 3 = 3 and func_80037440() nonzero clears +0x176 and answers func_80040E00(rec, 6, request, kind_a). Otherwise clears +0x176 and answers 0. */
+s32 func_80040B68(u8 *rec, s32 request) {
+    /* PS1-layout: the record's raw byte offsets */
+    s32 kind_a = D_80089A88[*(s8 *)(rec + 0x170)].b0;
+    s32 kind_b = D_80089A88[*(s8 *)(rec + 0x171)].b0;
+    u32 held = *(u16 *)(rec + 0x11C);
+    s16 req = request; /* NEEDED: s16 (as s32: 13 differing lines, 660 B) */
 
     if ((*(s8 *)(rec + 0x174) & 0xC0) == 0) {
-        if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & s1) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 &&
-             func_80040E00(rec, 0, (s16)arg1, s3) != 0) ||
-            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & s1) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && func_80037440() != 0 &&
-             func_80040E00(rec, 2, (s16)arg1, s4) != 0)) {
+        if ((*(s8 *)(rec + 0x177) == 1 && ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) && (rec[0x175] & 5) == 5 && /* PS1-layout */
+             func_80040E00(rec, 0, req, kind_b) != 0) ||
+            (*(s8 *)(rec + 0x177) == 2 && ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) && (rec[0x175] & 3) == 3 && func_80037440() != 0 && /* PS1-layout */
+             func_80040E00(rec, 2, req, kind_a) != 0)) {
             *(s16 *)(rec + 0x178) = 1;
             rec[0x177] = 0;
             rec[0x176] = 0;
             return 1;
         }
-        if ((*(u16 *)(rec + 0x13A) & s1) != 0 || (rec[0x176] & 3) == 2) {
-            if (*(s16 *)(rec + *(s8 *)(rec + 0x171) * 8 + 0x4FA) > 0 && (rec[0x175] & 5) == 5) {
+        if ((*(u16 *)(rec + 0x13A) & held) != 0 || (rec[0x176] & 3) == 2) { /* PS1-layout */
+            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x171) << 3) + 0x4FA) > 0 && (rec[0x175] & 5) == 5) { /* PS1-layout */
                 rec[0x176] = 0;
-                return func_80040E00(rec, 4, (s16)arg1, s3);
+                return func_80040E00(rec, 4, req, kind_b);
             }
         }
-        if ((*(u16 *)(rec + 0x13C) & s1) != 0 || (rec[0x176] & 3) == 1) {
-            if (*(s16 *)(rec + *(s8 *)(rec + 0x170) * 8 + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) {
+        if ((*(u16 *)(rec + 0x13C) & held) != 0 || (rec[0x176] & 3) == 1) { /* PS1-layout */
+            if (*(s16 *)(rec + (s32)((u32)*(s8 *)(rec + 0x170) << 3) + 0x4FA) > 0 && (rec[0x175] & 3) == 3 && func_80037440() != 0) { /* PS1-layout */
                 rec[0x176] = 0;
-                return func_80040E00(rec, 6, (s16)arg1, s4);
+                return func_80040E00(rec, 6, req, kind_a);
             }
         }
     }
     rec[0x176] = 0;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_80040B68);
-#endif
 
 /* Matching; the native test src/pc/functest/func_80040E00.c (pc_functest) pins it too. The request a2
  * (a halfword) picks: 0 calls func_80040E9C(rec, a1 + 1) and answers 1; 1 calls func_80040E9C(rec, a1) and answers 1 when the low halfword of a3 is not 0, else sets the mode
@@ -3026,10 +3027,11 @@ s32 func_80040FA8(u8 *rec) {
 }
 
 s32 func_80041044(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+    /* NEEDED: u16 (as s32 or u32 the two tests reorder: 2 differing lines) */
+    u16 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
 
-    if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170) * 12] == 0) ||
-        ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171) * 12] == 0)) {
+    if (((held & *(u16 *)(rec + 0x13C)) && D_80089A88[*(s8 *)(rec + 0x170)].b0 == 0) || /* PS1-layout */
+        ((held & *(u16 *)(rec + 0x13A)) && D_80089A88[*(s8 *)(rec + 0x171)].b0 == 0)) { /* PS1-layout */
         return 1;
     }
     return 0;
@@ -3055,7 +3057,6 @@ s32 func_80041158(u8 *rec) {
     return 0;
 }
 
-#ifdef NON_MATCHING
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], D_800BF118[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
 u32 func_8003A13C(void);
 
@@ -3075,87 +3076,85 @@ typedef struct {
 } PoolHead;
 PS1_LAYOUT(PoolHead, 0x5C); /* 0x5A of fields, padded to the word */
 
-
-
-
 /* Picks the nearest live record of the four actor pools to the record's reach test (func_800414F0 answers a distance, 0 = out of reach) and
  * stores its distance (+0x182) and address (+0x184); answers 1 when one is within 0xD0, else clears +0x184 and answers 0.
- * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800411DC.c (pc_functest: literal rows with the distances hand-derived, a model of the asm as a walk of
- * the four pools over the real callee chain, 20,000 seeded scenes with path counters, a collateral-store control, five flawed-model controls). Match attempt (about 2 h
- * with a 25 minute permuter run): 11 differing lines at 788 against 788 bytes, all register assignment (the constant 3 and the loop counter of the third loop, the flag,
- * its increment and the pointer of the fourth), not matched. */
-s32 func_800411DC(u8 *arg) {
+ * FUNCTIONAL (m7-lane6big16-r2): the one-cursor form below is 44 differing lines as plain C (score 260; 56 under diff.py --nonmatching), all register
+ * allocation: the asm keeps the counter in s1, best in s2 and parks the 3 of the first three loops in s3, which loop 4 reuses for its byte cursor.
+ * The two 0x50-stepped registers of loop 4 are gcc's strength reduction of the one record pointer, not a second C stream. A byte cursor beside the
+ * record pointer matched, but it is a register-steering device (review of m7-lane6big16). Earlier best: 23 lines with a parked 3 and a reused counter.
+ * equiv: src/pc/functest/Actor_seek_target.c */
+#ifdef NON_MATCHING
+s32 Actor_seek_target(u8 *arg) {
     SeekRec *rec = (SeekRec *)arg;
-    u16 sp10[3];
-    s16 sp18[3];
+    u16 pos[3];
+    s16 no_ang[3];
     u32 best;
     PoolHead *found;
-    u32 d;
-    PoolHead *p;
-    s32 i, j, k, l;
-    u16 held;
+    u32 dist;
+    PoolHead *obj;
+    s32 i;
+    u16 held; /* u16 like the field: u32 or s32 is 2 differing lines */
+    u32 flags;
 
     found = NULL;
     if (func_8003A13C() != 0 || (rec->b174 & 0xC0) != 0 || rec->b177 != 0) {
         return 0;
     }
     held = rec->held;
-    sp18[2] = 0;
-    sp18[1] = 0;
-    sp18[0] = 0;
+    no_ang[2] = 0;
+    no_ang[1] = 0;
+    no_ang[0] = 0;
     best = 0x7FFF;
-    l = rsin(rec->yaw);
-    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = l;
+    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = rsin(rec->yaw);
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = rcos(rec->yaw);
     if ((held & rec->mask) != 0 && rec->mode == 0) {
-        p = (PoolHead *)D_8009F108;
-        for (i = 0; i < 0x10; i++, p = (PoolHead *)((u8 *)p + 0x3C0)) {
-            if ((p->flag & 3) == 3 && p->owner != 0) {
-                d = func_800414F0(rec, p->pos, p->ang, p->owner);
-                if (d != 0 && d < best) {
-                    best = d;
-                    found = p;
+        obj = (PoolHead *)D_8009F108;
+        for (i = 0; i < 0x10; i++, obj = (PoolHead *)((u8 *)obj + 0x3C0)) {
+            if ((obj->flag & 3) == 3 && obj->owner != 0) {
+                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
+                if (dist != 0 && dist < best) {
+                    best = dist;
+                    found = obj;
                 }
             }
         }
-        p = (PoolHead *)D_800C3580;
-        for (j = 0; j < 4; j++, p = (PoolHead *)((u8 *)p + 0x5A4)) {
-            if ((p->flag & 3) == 3 && p->owner != 0) {
-                d = func_800414F0(rec, p->pos, p->ang, p->owner);
-                if (d != 0 && d < best) {
-                    best = d;
-                    found = p;
+        obj = (PoolHead *)D_800C3580;
+        for (i = 0; i < 4; i++, obj = (PoolHead *)((u8 *)obj + 0x5A4)) {
+            if ((obj->flag & 3) == 3 && obj->owner != 0) {
+                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
+                if (dist != 0 && dist < best) {
+                    best = dist;
+                    found = obj;
                 }
             }
         }
-        p = (PoolHead *)D_8009CF88;
-        for (k = 0; k < 0x20; k++, p = (PoolHead *)((u8 *)p + 0x10C)) {
-            i = 3;
-            if ((p->flag & 3) == i && p->kind < 0x80 && p->owner != 0) {
-                d = func_800414F0(rec, p->pos, p->ang, p->owner);
-                if (d != 0 && d < best) {
-                    best = d;
-                    found = p;
+        obj = (PoolHead *)D_8009CF88;
+        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x10C)) {
+            if ((obj->flag & 3) == 3 && obj->kind < 0x80 && obj->owner != 0) {
+                dist = func_800414F0(rec, obj->pos, obj->ang, obj->owner);
+                if (dist != 0 && dist < best) {
+                    best = dist;
+                    found = obj;
                 }
             }
         }
-        p = (PoolHead *)D_800BF118;
-        for (l = 0; l < 0x20; l++, p = (PoolHead *)((u8 *)p + 0x50)) {
-            u8 f = D_800BF118[l * 0x50];
-            if ((f & 3) == 3 && p->owner != 0) {
-                if (f & 4) {
-                    sp10[0] = p->pos_b[0];
-                    sp10[1] = p->pos_b[1];
-                    sp10[2] = p->pos_b[2];
+        obj = (PoolHead *)D_800BF118;
+        for (i = 0; i < 0x20; i++, obj = (PoolHead *)((u8 *)obj + 0x50)) {
+            flags = obj->flag;
+            if ((flags & 3) == 3 && obj->owner != 0) {
+                if (flags & 4) {
+                    pos[0] = obj->pos_b[0];
+                    pos[1] = obj->pos_b[1];
+                    pos[2] = obj->pos_b[2];
                 } else {
-                    sp10[0] = p->pos_a[0];
-                    sp10[1] = p->pos_a[1];
-                    sp10[2] = p->pos_a[2];
+                    pos[0] = obj->pos_a[0];
+                    pos[1] = obj->pos_a[1];
+                    pos[2] = obj->pos_a[2];
                 }
-                d = func_800414F0(rec, sp10, sp18, p->owner);
-                if (d != 0 && d < best) {
-                    best = d;
-                    found = p;
+                dist = func_800414F0(rec, pos, no_ang, obj->owner);
+                if (dist != 0 && dist < best) {
+                    best = dist;
+                    found = obj;
                 }
             }
         }
@@ -3168,7 +3167,11 @@ s32 func_800411DC(u8 *arg) {
     rec->target = 0;
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", Actor_seek_target);
+#endif
 
+#ifdef NON_MATCHING
 void func_800301A8(MATRIX *m, VECTOR *a, VECTOR *b);
 s32 func_80030374(s16 *a, s16 *b);
 
@@ -3240,8 +3243,6 @@ u32 func_800414F0(SeekRec *rec, u16 *pos, s16 *ang, u32 owner) {
 }
 
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800411DC);
-
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003BE40", func_800414F0);
 #endif
 
