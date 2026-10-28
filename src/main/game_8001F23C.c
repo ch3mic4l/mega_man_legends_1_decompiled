@@ -153,7 +153,7 @@ s32 func_8001F3C8(void) {
             pl->fBD &= 0xBF;
         }
     }
-    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm */
+    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm; NEEDED: the plain reread changes 20 listing lines, 440 -> 452 B */
         if (*(s8 *)&pl->f44E != 0) {
             if (pl->f44F != 0) {
                 pl->f170 = pl->f172;

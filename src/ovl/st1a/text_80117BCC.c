@@ -677,7 +677,8 @@ void func_80119114(StgRec *arg0, void *cursors) {
 
 extern u32 D_80132DA0[];
 extern s16 D_800B521E;
-/* The head of the sub-record at 0x440: the flag word (read whole, the low halfword written) and the word at +0x18 (PS1-layout). */
+/* The head of the sub-record at 0x440 (PS1-layout): `flags.w` is the packed view of the flags halfword (+0x440) and the random
+ * halfword (+0x442, `s->f02 = rand()` in func_80119714), read whole; `flags.h` is the flags halfword written alone. Word +0x18. */
 typedef struct {
     union {
         u32 w;
@@ -690,8 +691,9 @@ PS1_LAYOUT(StgFoeFlags, 0x1C);
 
 
 /* Per-frame handler of a foe-type stage object: runs the state handler D_80132DA0[f08], then, while the
- * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record (also arming +0x4BA/+0x4B8 and sound
- * 0x1E9 when no 0x10200 flag is set) if D_800B521E <= 0, else clears it. Always clears sub word +0x18. */
+ * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record if D_800B521E <= 0 (also arming +0x4BA/+0x4B8 and
+ * sound 0x1E9 when mask 0x10200 of the packed word is clear: flag 0x200 and the low bit of the random halfword), else clears
+ * it. Always clears sub word +0x18. */
 void func_8011925C(ObjHdr *h) {
     StgFoeFlags *sub; /* the 0x440 sub-record, taken after the state handler */
 
