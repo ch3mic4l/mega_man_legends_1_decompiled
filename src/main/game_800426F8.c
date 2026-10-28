@@ -575,7 +575,7 @@ void func_800437F8(u8 *rec) {
     MATRIX m;
     s32 k;
     u32 a;
-    u16 t22, t26, t1e;
+    u32 t22, t26, t1e;
 
     rec[0] |= 0x2A;
     rec[6] |= 0x20;

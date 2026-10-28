@@ -70,11 +70,10 @@ PS1_LAYOUT(EffectRec, 12);
 /* The type of the screen-effect handlers (the table D_8008DD64, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
 typedef void KindFn(EffectRec *r);
 
-/* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table), then the sprite's
- * position, texture word and size */
+/* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table; the original reads the two as
+ * one halfword, the mode its signed high byte), then the sprite's position, texture word and size */
 typedef struct {
-    s8 free0;
-    s8 mode;
+    u16 modehw;
     s8 pad2[2];
     u32 pos;
     u32 tex;
@@ -95,7 +94,7 @@ typedef struct {
 PS1_LAYOUT(FxItemEntry, 16);
 
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
-void func_800640F0(EffectRec *rec);
+void Fx_strip_draw(EffectRec *rec);
 /* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
 void func_8006430C(EffectRec *rec);
 void func_80061E0C(void);
