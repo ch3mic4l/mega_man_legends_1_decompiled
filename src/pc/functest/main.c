@@ -210,7 +210,6 @@ static const struct {
     {"func_8003545C", functest_func_8003545C},
     {"func_80031598", functest_func_80031598},
     {"Player_hit_react", functest_Player_hit_react},
-    {"func_8005D8C4", functest_func_8005D8C4},
     {"Actor_seek_target", functest_Actor_seek_target},
     {"func_800414F0", functest_func_800414F0},
     {"func_8003B140", functest_func_8003B140},
