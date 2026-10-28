@@ -6941,14 +6941,9 @@ void Moji_draw_D7_choice_cursor(MojiSlot *slot) {
 /* A MojiCmdFn (the choice with an answer): the first call sets flag 0x01000000 (clearing 0x8000) and loads the delay counter with 5; every call
  * clears flag 0x400000 and copies "a window is waiting for the answer" (D_80098A58 bit 27) to bit 17. Once the counter has run out, the slot's
  * buttons (hBA) decide: 0x4000 stores the byte at +0x71 in the answer field of D_80098A58 (low byte) with bit 30 set, 0x1000 the byte at +0x72 less
- * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. Matched with the permuter (the temporaries `status_word`, `choice_count` and the
- * split of `answer_word` are its result: they steer the register allocation, the original keeps the slot pointer in a1 and the answer in v0). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * one with bit 29 set. Marks the slot (+0x78 = 0x80) and returns 0. */
 s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
-    s8 choice_count;
-    int status_word;
-    s32 answer_word;
+    u32 buttons;
 
     if (!(slot->flags & 0x1000000)) {
         slot->flags = (slot->flags | 0x1000000) & 0xFFFF7FFF;
@@ -6961,18 +6956,13 @@ s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
         D_80098A58 &= 0xFFFDFFFF;
     }
     if (slot->cnt <= 0) {
-        if (slot->hBA & 0x4000) {
-            answer_word = D_80098A58 & ~0xFF;
-            D_80098A58 = answer_word;
-            answer_word = answer_word | 0x40000000;
-            D_80098A58 = answer_word | ((u8)slot->b71);
-        } else if (slot->hBA & 0x1000) {
-            status_word = D_80098A58 & ~0xFF;
-            answer_word = status_word;
-            D_80098A58 = answer_word;
-            choice_count = (s8)slot->b72;
-            status_word = answer_word | 0x20000000;
-            D_80098A58 = status_word | ((choice_count - 1) & 0xFF);
+        buttons = slot->hBA;
+        if (buttons & 0x4000) {
+            D_80098A58 &= ~0xFF;
+            D_80098A58 |= 0x40000000 | (u8)slot->b71;
+        } else if (buttons & 0x1000) {
+            D_80098A58 &= ~0xFF;
+            D_80098A58 |= 0x20000000 | (((s8)slot->b72 - 1) & 0xFF);
         }
     } else {
         slot->cnt--;
@@ -6980,9 +6970,6 @@ s32 Moji_cmd_D9_choice_answer(MojiSlot *slot) {
     slot->shade = 0x80;
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_D9_choice_answer);
-#endif
 
 /* A MojiCmdFn: takes the layer from the byte after the command and steps the parse position by 2. */
 s32 Moji_cmd_D8_layer(MojiSlot *slot) {
@@ -7193,7 +7180,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80058F18);
  * D_80098B30 and marks the slot (+0x78 = 0x80). Returns 0. */
 s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
     u32 answer_word;
-    u32 status_word; /* artificial local (as in Moji_cmd_D9_choice_answer): the constant is ORed into the answer word first */
+    u32 status_word; /* artificial local: the constant is ORed into the answer word first */
     u8 entry;
 
     if (!(slot->flags & 0x1000000)) {

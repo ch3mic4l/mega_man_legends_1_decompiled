@@ -338,7 +338,7 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80057708` | `Moji_draw_C1_call` | func | behaviour: MojiDrawFn of opcode 0xC1: pushes the draw position + 1 on the window's stack and jumps to the text D_8008CBA4 holds for D_80098830 |
 | `0x80057A94` | `Moji_draw_C7_call` | func | behaviour: MojiDrawFn of opcode 0xC7: the same code as Moji_draw_C1_call |
 | `0x80058C08` | `Moji_cmd_D8_layer` | func | behaviour: MojiCmdFn of opcode 0xD8: the window's layer is the byte after the opcode; parse position +2 |
-| `0x80058AEC` | `Moji_cmd_D9_choice_answer` | func | behaviour: MojiCmdFn of opcode 0xD9: the choice with an answer: after a counter of 5, the window's buttons (hBA) store the byte at +0x71 (0x4000) or the byte at +0x72 less one (0x1000) in the answer field of D_80098A58 |
+| `0x80058AEC` | `Moji_cmd_D9_choice_answer` | func | behaviour: MojiCmdFn of opcode 0xD9: the choice with an answer: after a counter of 5, the window's buttons (hBA) store the byte at +0x71 (0x4000) or the byte at +0x72 less one (0x1000) in the answer field of D_80098A58; MATCHING 2026-10-28 (m7-mainretry1: the answer ORed straight into D_80098A58, the +0x72 byte read signed and masked with & 0xFF; `buttons` caches hBA) |
 | `0x80058D64` | `Moji_draw_DB_glyph_pos` | func | behaviour: MojiDrawFn of opcode 0xDB: the glyph cursor (+0x10, +0x12) is the two halfwords after the opcode; draw position +5 |
 | `0x8005A858` | `Moji_draw_ED_advance12` | func | behaviour: MojiDrawFn of opcode 0xED: the glyph column advances by 12; draw position +1 |
 | `0x80053788` | `Moji_work_reset` | func | behaviour: waits for the CD queue, then clears the flags and parse position of the five windows of `Moji_work`, numbers them, and clears the request words |
