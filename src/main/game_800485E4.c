@@ -9007,7 +9007,7 @@ extern s16 D_800BBD90[];
 /* Tries to (re)start the menu cursor state: 0 while D_800BBD94 is positive; 1 when the state D_800BBD85 is busy (not 0 or 3);
  * idle (0 or 3): with `restart` set it runs func_8005D4F8, clears D_800BBD82, D_800BBD83, D_800BBD90 and returns 1, else 0. */
 s32 func_8005D8C4(s32 restart) {
-    u8 state;
+    u32 state;
 
     if (D_800BBD94[0] > 0) {
         return 0;
