@@ -98,15 +98,25 @@ extern FtSteer *ft_hook_func_80033F04;
 extern FtHitFx *ft_hook_func_80035724;
 extern FtFx47228 *ft_hook_func_80047228;
 
-/* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as func_80023728's test replaces it (src/pc/functest/func_80023728.c):
+/* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as func_80038894's test replaces it (src/pc/functest/func_80038894.c):
  * its own recording hook; NULL (every other test) calls the production function. */
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtCamAim *ft_hook_func_80037FB4;
 
-/* func_80023728 (the scene set-up, game_800203A8.c, FUNCTIONAL: its own test is src/pc/functest/func_80023728.c) as the SUPPORT draw's test replaces it (src/pc/functest/support_func_801D8490.c): a
- * recording stand-in with the same four arguments; NULL (every other test, and func_80023728's own) calls the production function. The caller is in the overlay's object, a different one. */
+/* The map walk func_80020BB4's and func_80020A4C's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as func_80020A4C's and func_80020BB4's tests replace them
+ * (src/pc/functest/func_80020A4C.c, func_80020BB4.c): recording hooks with the production types; NULL (every other test) calls the production function. */
+typedef void FtMapCull(s32 x, s32 y, s32 tile, SVECTOR *pos);
+typedef void FtMapQuad(s32 x0, s32 x1, s32 y0, s32 y1);
+typedef void FtMapDrain(void);
+extern FtMapCull *ft_hook_Map_cell_cull;
+extern FtMapQuad *ft_hook_func_80021258;
+extern FtMapQuad *ft_hook_func_80021548;
+extern FtMapDrain *ft_hook_func_800221E0;
+
+/* Scene_view_draw (the scene set-up, game_800203A8.c, MATCHING, no test of its own) as the SUPPORT draw's test replaces it (src/pc/functest/support_func_801D8490.c): a
+ * recording stand-in with the same four arguments; NULL (every other test) calls the production function. The caller is in the overlay's object, a different one. */
 typedef void FtSceneSetup(s32 *vec, s32 a1, s32 a2, s32 a3);
-extern FtSceneSetup *ft_hook_func_80023728;
+extern FtSceneSetup *ft_hook_Scene_view_draw;
 
 /* st05_func_80103B10.c: the callees of the title controller's state handler func_80103B10, all through ONE recording hook: `ft_gen_hook(kind, a, b, c)` gets the callee's FTG_ number and
  * up to three arguments (a pointer as the host pointer cast to intptr_t, a value sign-extended) and returns the value the callee is to return (void callees: ignored). NULL (every other
@@ -130,7 +140,7 @@ enum {
     FTG_63EF0, FTG_B33C, FTG_ENQ6, FTG_IDLE, FTG_17C30,
     /* Load_screen_end_step.c (a stage-load step that ends its thread): the thread's end */
     FTG_12ECC, FTG_BACKCOL, FTG_LIGHTM, FTG_COLORM, FTG_3A918,
-    /* func_80023728.c (the scene set-up): the model block it runs last (C in its own translation unit, a FUNCTEST_DOUBLES entry: FTG_D) */
+    /* Scene_view_draw.c (the scene set-up): the model block it runs last (C in its own translation unit, a FUNCTEST_DOUBLES entry: FTG_D) */
     FTG_24E94,
     /* support_func_801D8490.c: the SUPPORT draw's last routine (Support_draw_models, C) hands each command buffer to this one */
     FTG_28F90,

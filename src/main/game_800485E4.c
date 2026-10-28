@@ -2293,21 +2293,21 @@ int func_8004E488(void) {
  * 0xC0, 0xC4) and its top edge likewise, stores the trimmed box in 0xF0, 0xF8, 0xF4 and 0xFC, and returns 0 when the point (0xC0, 0xC4) is outside it,
  * 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in either axis and 2 otherwise. */
 s32 func_8004E490(s16 *box, s32 arg1) {
-    s16 x0, x1, y0, y1, px, py, qx, qy;
-    s32 dx, dy, xr, yt; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+    s32 x0, x1, y0, y1, px, py, qx, qy;
+    s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
+    s32 dx, dy, xr, yt, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
 
     if (arg1 != 0x25) {
-        box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-        box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-        box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-        y1 = box[3] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        x0 = box[0] += sp[0x126 / 2];
+        x1 = box[1] -= sp[0x124 / 2];
+        y0 = box[2] -= sp[0x12A / 2];
+        y1 = box[3] += sp[0x128 / 2];
     } else {
-        box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-        box[1] = x1 = box[1] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-        box[2] = y0 = box[2] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-        y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        x0 = box[0] -= sp[0x126 / 2];
+        x1 = box[1] += sp[0x124 / 2];
+        y0 = box[2] += sp[0x12A / 2];
+        y1 = box[3] -= sp[0x128 / 2];
     }
-    box[3] = y1;
     py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
@@ -2322,12 +2322,14 @@ s32 func_8004E490(s16 *box, s32 arg1) {
     }
     if (x0 < px && px < xr && yt < py && py < y1) {
         qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        ta = ((qy - y0) * dx) / dy;
         qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        tb = ((qx - x0) * dy) / dx;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
-        if (qx < x0 + ((qy - y0) * dx) / dy || y0 + ((qx - x0) * dy) / dx < qy) {
+        if (qx < x0 + ta || y0 + tb < qy) {
             return 1;
         }
         return 2;
@@ -2343,25 +2345,25 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004E490);
 /* The mirror image of func_8004E490 (the right-leaning wall; arg1 == 0x35 flips the sign of the offsets): the left and top edges are trimmed
  * instead, and the result is 0 outside, 1 beyond the slanted edge and 2 otherwise. */
 s32 func_8004E750(s16 *box, s32 arg1) {
-    s16 x0, x1, y0, y1, px, py, qx, qy;
-    s32 dx, dy, xl, yt; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+    s32 x0, x1, y0, y1, px, py, qx, qy;
+    s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
+    s32 dx, dy, xl, yt, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
 
     if (arg1 != 0x35) {
-        box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-        box[1] = x1 = box[1] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-        box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-        y1 = box[3] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        x0 = box[0] -= sp[0x126 / 2];
+        x1 = box[1] += sp[0x124 / 2];
+        y0 = box[2] -= sp[0x12A / 2];
+        y1 = box[3] += sp[0x128 / 2];
     } else {
-        box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-        box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-        box[2] = y0 = box[2] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-        y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        x0 = box[0] += sp[0x126 / 2];
+        x1 = box[1] -= sp[0x124 / 2];
+        y0 = box[2] += sp[0x12A / 2];
+        y1 = box[3] -= sp[0x128 / 2];
     }
-    box[3] = y1;
     py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
-    xl = (x1 - ((py - y0) * dx) / dy) - 4;
+    xl = x1 - ((py - y0) * dx) / dy - 4;
     if (xl < x0) {
         xl = x0;
     }
@@ -2372,12 +2374,14 @@ s32 func_8004E750(s16 *box, s32 arg1) {
     }
     if (xl < px && px < x1 && yt < py && py < y1) {
         qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        ta = ((qy - y0) * dx) / dy;
         qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
+        tb = ((qx - x0) * dy) / dx;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
-        if (x1 - ((qy - y0) * dx) / dy < qx || y1 - ((qx - x0) * dy) / dx < qy) {
+        if (x1 - ta < qx || y1 - tb < qy) {
             return 1;
         }
         return 2;
@@ -2449,21 +2453,21 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EA10);
  * trimmed box in 0xF0, 0xF8, 0xF4, 0xFC, and returns 0 when the point is outside it, 1 when the second point (0xC8, 0xCC) lies beyond the slanted edge in
  * either axis, else 2. */
 s32 func_8004ECD0(s16 *box, s32 arg1) {
-    s16 x0, x1, y0, y1, px, py, qx, qy;
-    s32 dx, dy, xl, yb, qa, qb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
+    s32 x0, x1, y0, y1, px, py, qx, qy;
+    s16 *sp = MEMMAP_PTR(SCRATCHPAD(0));
+    s32 dx, dy, xl, yb, ta, tb; /* the interpolated edges stay 32-bit until the stores to scratchpad */
 
     if (arg1 != 0x55) {
-        box[0] = x0 = box[0] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-        box[1] = x1 = box[1] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-        box[2] = y0 = box[2] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-        y1 = box[3] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        x0 = box[0] -= sp[0x126 / 2];
+        x1 = box[1] += sp[0x124 / 2];
+        y0 = box[2] += sp[0x12A / 2];
+        y1 = box[3] -= sp[0x128 / 2];
     } else {
-        box[0] = x0 = box[0] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-        box[1] = x1 = box[1] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-        box[2] = y0 = box[2] - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-        y1 = box[3] + *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+        x0 = box[0] += sp[0x126 / 2];
+        x1 = box[1] -= sp[0x124 / 2];
+        y0 = box[2] -= sp[0x12A / 2];
+        y1 = box[3] += sp[0x128 / 2];
     }
-    box[3] = y1;
     py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     dx = x1 - x0;
     dy = y1 - y0;
@@ -2478,14 +2482,14 @@ s32 func_8004ECD0(s16 *box, s32 arg1) {
     }
     if (xl < px && px < x1 && y0 < py && py < yb) {
         qy = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xCC));
+        ta = ((qy - y0) * dx) / dy;
         qx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC8));
-        qa = ((qy - y0) * dx) / dy;
-        qb = ((qx - x0) * dy) / dx;
+        tb = ((qx - x0) * dy) / dx;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
-        if (x0 + qa < qx || qy < y0 + qb) {
+        if (x0 + ta < qx || qy < y0 + tb) {
             return 1;
         }
         return 2;
