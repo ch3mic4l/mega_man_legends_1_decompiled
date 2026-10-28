@@ -1966,3 +1966,10 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | `st17 0x80100ACC` | same | func | kept: per-frame step of a stage object with a mode handler `D_8011AEE8[f08]` (called with the object and its 0x328 group); copies pos/fix/rot to their second copies, stores a random halfword in f32E, starts the animation (`func_800322A8`) when fAC differs from fAD else steps it (`func_80032488`), queues the collision test (`func_80051B68`, kind 1); the object is unknown. Parameter `obj`, local `grp` (`&f328`, `grp[3]` is f32E). MATCHING (m7-smallasm1) |
 | `st1a 0x8011C790` | same | func | kept: per-frame step of a stage record: pos2 / fix2 refreshed, mode handler `D_80132EF0[f09]`, then the animation request count (f98) in the 0x440 sub-record starts the animation named by f9A / f9B, zero count calls `func_80032488`; the record is unknown. Local `s` -> `sub`; field f9C added to `StgSub440` |
 | `st0e 0x801028BC`, `st09 0x8010B084` | same | func | kept: per-tick update of a record that takes hits (hit word at +0x350 taken off f6E, f09 / state / animation chosen, mode handler, sounds 0x159 / 0x15A); the kind is unknown. Locals `tail`, `flags`, `cnt`, `bytes64` (the typed 3-byte view of +0x64, `StgBytes64`; m7-functd7) |
+
+### m7-farmhits25 (2026-10-27)
+`st0c 0x8010B064` became MATCHING (farm permuter hit: plain `Tri3` locals, `(char)` on the `f24` store; r1fix: the store orders of cases 1 and 2 are now plain groupings that match, no scheduling comment). Its comment already said what it does; the two table copies got role names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |
