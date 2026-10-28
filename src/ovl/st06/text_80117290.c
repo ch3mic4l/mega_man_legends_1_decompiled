@@ -407,6 +407,14 @@ void func_80117F4C(StgRec *arg0) {
     }
 }
 
+/* The two calls below pass the player record as a second argument that func_80118708 ignores (it takes the stage record alone; the other callers pass one argument). The PS1 build keeps
+ * the original two-argument call through the unprototyped declaration (st06_decls.h) for the match; the PC build makes the typed one-argument call through the hook. */
+#ifdef VERSION_PC
+#define RAY_HIT(rec, pl) PC_HOOK(st06_ray_hit, (rec))
+#else
+#define RAY_HIT(rec, pl) func_80118708((rec), (u8 *)(pl))
+#endif
+
 /* Switch on state (t = tail record at +0x440, pl = Player_work). Case 0: fAC = 8, state += 1, t f00 |= 0x20. Case 1: when fA7 is negative, fAC = 9 and state += 1; otherwise when fA6 is nonzero: if t f00 has mask 0x800 or func_80118708(r, pl) is 0, fAC = 0xA and state += 2, else func_800398F8(0x10, 0x400, 0x2000, pos), func_80037738(t f7C, descriptor byte +0xB) and func_801187D4(r). Case 2: the same test on fA6, but the first branch sets fAC = 0xA, state += 1, t f04 = 0x10, t f00 |= 0xC0. Case 3: f56 turns toward pl pos via func_80031BEC (step 0x20, masked to 0xFFF); f4E = pos.y + 0x400 - func_80048E6C(r); func_8002FEA4(r, 0, D_800BBD38[t f04] * f4E >> 12, 0); t f04 counts down and state += 1 when negative. Case 4: f56 turns the same way; when fA7 is negative, t f00 |= 1 and the result masked with 0xF73F (0xF33F when t f0E is 0). */
 void func_801180F8(StgRec *arg0) {
     StgTail440 *t = (StgTail440 *)((u8 *)arg0 + 0x440); /* PS1-layout */
@@ -427,7 +435,7 @@ void func_801180F8(StgRec *arg0) {
             return;
         }
         if (arg0->fA6 != 0) {
-            if ((t->f00 & 0x800) || func_80118708(arg0, (u8 *)pl) == 0) {
+            if ((t->f00 & 0x800) || RAY_HIT(arg0, pl) == 0) {
                 arg0->fAC = 0xA;
                 arg0->state = arg0->state + 2;
                 return;
@@ -439,7 +447,7 @@ void func_801180F8(StgRec *arg0) {
         return;
     case 2:
         if (arg0->fA6 != 0) {
-            if ((t->f00 & 0x800) || func_80118708(arg0, (u8 *)pl) == 0) {
+            if ((t->f00 & 0x800) || RAY_HIT(arg0, pl) == 0) {
                 arg0->fAC = 0xA;
                 arg0->state = arg0->state + 1;
                 t->f04 = 0x10;
@@ -580,7 +588,37 @@ scale:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80118708);
+/* The record seen at its ray block (PS1-layout: StgRec has only pad bytes there): the position/fixed-point pair at 0x478/0x480, the hit word at 0x4BC, the halfword at 0x4C2. */
+typedef struct {
+    u8 pad0[0x478];
+    StgPos f478;    /* 0x478 */
+    StgPos32 f480;  /* 0x480 */
+    u8 pad490[0x2C];
+    s32 f4BC;       /* 0x4BC */
+    u8 pad4C0[2];
+    u16 f4C2;       /* 0x4C2 */
+} StgRecRay;
+PS1_LAYOUT(StgRecRay, 0x4C4);
+
+/* Unless the halfword at 0x4C2 is set: copy the record's position and fixed-point pair into the ray block at 0x478/0x480, step it by 0x800 along
+ * hand them to func_8002FFC4 with the angle at f56 and 0x800, then call func_80049C54 with the block and the record's position. The hit word goes to 0x4BC; returns 1 when
+ * func_80037BB4 of it is positive, else 0. */
+s32 func_80118708(StgRec *rec) {
+    s32 hit;
+
+    if (((StgRecRay *)rec)->f4C2 != 0) { /* PS1-layout */
+        return 0;
+    }
+    ((StgRecRay *)rec)->f478 = ((StgMove *)rec)->pos; /* PS1-layout */
+    ((StgRecRay *)rec)->f480 = ((StgMove *)rec)->fix; /* PS1-layout */
+    func_8002FFC4((s16 *)&((StgRecRay *)rec)->f478, (s32 *)&((StgRecRay *)rec)->f480, rec->f56, 0x800, 0, 0);
+    hit = func_80049C54((u8 *)&((StgRecRay *)rec)->f478, (u8 *)&rec->pos, PS1_P(s32, (u32)rec->f78), rec->f01);
+    ((StgRecRay *)rec)->f4BC = hit;
+    if (hit != 0 && func_80037BB4(hit) > 0) {
+        return 1;
+    }
+    return 0;
+}
 
 /* A record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x42, f0C = 1, f0D = 1 and f38 = the StgPos at f180[5] when fA6 is 1, else f180[10]. Returns 0 either way. */
 s32 func_801187D4(StgRec *arg0) {

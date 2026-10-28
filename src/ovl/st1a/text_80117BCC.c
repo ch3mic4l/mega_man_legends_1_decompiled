@@ -2214,4 +2214,23 @@ void func_8011EAFC(StgRec *, s32);
 void func_8011ED6C(StgRec *);
 extern u32 D_80132EF0[];
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C790);
+/* Per-frame step of a stage record (rec): keeps the second copies of its position and fixed-point position (pos2, fix2) current, runs the
+ * mode handler D_80132EF0[f09], then serves the animation request in the 0x440 sub-record (sub): a positive request count (f98) is cleared and
+ * starts the animation whose two signed bytes (f9A, f9B) it holds (func_800322A8); a zero count calls func_80032488, a negative one does nothing.
+ * Last the halfword at +0x9C of the sub-record goes to func_8011EAFC. What the record is was not read. */
+void func_8011C790(StgRec *rec) {
+    StgSub440 *sub; /* the 0x440 sub-record, taken after the handler call */
+
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    func_8011ED6C(rec);
+    PS1_FN(StgFn, D_80132EF0[rec->f09])(rec);
+    sub = (StgSub440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    if (sub->f98 > 0) {
+        sub->f98 = 0;
+        func_800322A8((u8 *)rec, *(s8 *)&sub->f9A, *(s8 *)&sub->f9B);
+    } else if (sub->f98 == 0) {
+        func_80032488(rec);
+    }
+    func_8011EAFC(rec, sub->f9C);
+}

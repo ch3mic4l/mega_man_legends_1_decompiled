@@ -387,7 +387,28 @@ s32 func_80110A54(StgRec *arg0) {
     return 1;
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8010FF90", func_80110AF0);
+/* Applies the hit word at f340 (low 24 bits: the amount, bits 0x18000000: the kinds that count) to the value at f6E, keeping the old value in fB2.
+ * A hit that lands sets f15E to 0x7FFF and plays sound 0xA0 at the record's position; once f6E is no longer positive the record clears the 0x2 flag and sets
+ * the 0x4 flag of the halfword at f32C, sets f08 to 2 and f09 to 1 and clears the halfword over state and f0B. Always returns 1. */
+s32 func_80110AF0(StgRec *arg0) {
+    StgGrp328 *group = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
+    u32 hit = arg0->f340;
+    u32 damage = hit & ((1u << 24) - 1); /* the low 24 bits (the otmask lint forbids the literal) */
+
+    arg0->fB2 = arg0->f6E;
+    if (damage != 0 && (hit & 0x18000000)) {
+        arg0->f15E = 0x7FFF;
+        arg0->f6E -= damage;
+        func_8001A050(0xA0, &arg0->pos);
+    }
+    if (arg0->f6E <= 0) {
+        group->f04 = (group->f04 & 0xFFFD) | 4;
+        arg0->f08 = 2;
+        arg0->f09 = 1;
+        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: a halfword over state and f0B */
+    }
+    return 1;
+}
 
 /* Per-frame handler. Copies fAC to fAD, 8 bytes from pos to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C;
  * f15E = 0x4210, f32E = rand(), the word at +0x360 = SquareRoot0(f80); calls the handler D_8012524C[f08] (f08 at +0x08). When fAC

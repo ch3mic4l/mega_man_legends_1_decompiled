@@ -215,7 +215,28 @@ extern u32 D_8011AEE8[];
 
 typedef void St17Hdl(StgRec *, u8 *);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100ACC);
+/* Per-frame step of a stage object with a mode handler: copies the position, fixed-point position and rotation to their second copies,
+ * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler D_8011AEE8[f08] on the
+ * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
+ * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
+ * original does. What the object is on screen was not seen. */
+void func_80100ACC(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    u16 *grp; /* the 0x328 group: its first halfword f328 is the handler's second argument, grp[3] is f32E */
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    grp = (u16 *)((u8 *)obj + 0x328); /* PS1-layout: the group starts at f328 */
+    grp[3] = rand();
+    PS1_FN(St17Hdl, D_8011AEE8[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
+    if ((u8)obj->fAC != obj->fAD) {
+        func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0C);
+    } else {
+        func_80032488(obj);
+    }
+    func_80051B68((u8 *)obj, 1, -1, 0);
+    obj->fAD = obj->fAC;
+}
 
 void func_8002F9EC(u8 *rec, u8 *key);
 u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2);

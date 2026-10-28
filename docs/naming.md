@@ -22,6 +22,10 @@ A function is **finished** when it is MATCHING, or FUNCTIONAL with its equivalen
   does in plain words, its arguments and return value, the globals and records it reads or changes, and when it runs (its caller,
   the path or state it belongs to) where that is known. Say what is not known rather than guess. It is separate from the codegen
   comments on matching forms and never quotes asm or game bytes (`docs/legal.md`).
+  **Short (user decision 2026-10-27):** about 4 lines or fewer: what the function reads, writes and calls, and when it runs. No
+  step-by-step narration of a state machine or a formula (long summaries were wrong about 1 in 5 times as first written: scope, order,
+  values, signedness). A case or state that needs saying gets one line naming its condition; masks as masks (`mask 0x08`), not bit
+  numbers. Existing long comments stay (they were swept); new work and edits follow this rule.
 - **A name**, under the rules above: only when the one-line behaviour is honest, otherwise `func_` stays and the comment says why.
   A MATCHING function is renamed now ("Renaming a symbol" below, all four steps: the PC harness keys on the name too). A
   FUNCTIONAL function is not renamed yet (its `INCLUDE_ASM` side and its PC test harness would both move): the comment and a row
@@ -1944,6 +1948,9 @@ Three more functions became MATCHING (`ba7aaf632`, typed `StgPosUV` for the size
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80030058` | `Offset_rotate_y` | func | behaviour: turns the offset (side, up, -forward) by a yaw about Y into the four words at `out`; a negative `forward` flips `forward` and `side` and adds half a turn first. MATCHING. Locals `local`, `rotated`, `turn`, parameters `yaw`, `forward`, `up`, `side` |
+| `0x80110AF0` | `func_80110AF0` | func | kept (no honest name yet): applies the hit word at f340 to f6E (see the comment). MATCHING. Locals `group`, `hit`, `damage` |
+| `0x80118708` | `func_80118708` | func | kept (no honest name yet): ray step from the record to func_80049C54 / func_80037BB4 (see the comment). MATCHING. Parameter `rec`, local `hit` |
+
 
 ### The farmhits24 conversions (m7-farmhits24 r1, 2026-10-27): names kept
 Six overlay functions became MATCHING and got their comment, role names for locals and parameters, and (for `func_801189B4`) an `s32` return type. All names are kept: the comments say what each function does to its record, but what the records are in the game (effect, event, object kind) was not seen, so a name would claim more than the code shows.
@@ -1956,3 +1963,13 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | `st17 0x8010C1C4` | same | func | kept: step table on `f09`, step 3 waits on `target->f10 < 0x97`, ends with `func_8002FEA4`; the object is unknown. Parameters `obj`, `target` |
 | `st17 0x8011A2FC` | same | func | kept: sets `D_800BC7F0` to the address of `D_80122768` and the word at +0xA4 to the address of `D_801227C4`; the purpose is unknown. Locals `pl`, `saved_mode` |
 | `st09 0x80115BF0` | same | func | kept: per-frame pacing of an object that moves back and forth (`f0A` negated at each turn), states 0/1/2 and the `f0C` angle advance; the object is unknown. Local `sw` |
+| `st17 0x80100ACC` | same | func | kept: per-frame step of a stage object with a mode handler `D_8011AEE8[f08]` (called with the object and its 0x328 group); copies pos/fix/rot to their second copies, stores a random halfword in f32E, starts the animation (`func_800322A8`) when fAC differs from fAD else steps it (`func_80032488`), queues the collision test (`func_80051B68`, kind 1); the object is unknown. Parameter `obj`, local `grp` (`&f328`, `grp[3]` is f32E). MATCHING (m7-smallasm1) |
+| `st1a 0x8011C790` | same | func | kept: per-frame step of a stage record: pos2 / fix2 refreshed, mode handler `D_80132EF0[f09]`, then the animation request count (f98) in the 0x440 sub-record starts the animation named by f9A / f9B, zero count calls `func_80032488`; the record is unknown. Local `s` -> `sub`; field f9C added to `StgSub440` |
+| `st0e 0x801028BC`, `st09 0x8010B084` | same | func | kept: per-tick update of a record that takes hits (hit word at +0x350 taken off f6E, f09 / state / animation chosen, mode handler, sounds 0x159 / 0x15A); the kind is unknown. Locals `tail`, `flags`, `cnt`, `bytes64` (the typed 3-byte view of +0x64, `StgBytes64`; m7-functd7) |
+
+### m7-farmhits25 (2026-10-27)
+`st0c 0x8010B064` became MATCHING (farm permuter hit: plain `Tri3` locals, `(char)` on the `f24` store; r1fix: the store orders of cases 1 and 2 are now plain groupings that match, no scheduling comment). Its comment already said what it does; the two table copies got role names.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010B064` | same | func | kept: set-up of a short effect by sub-type `f3` (the same function as st10 `func_8010EB64`); the effect is unknown. Parameter `rec`, local `fx`; table copies `lifetimes` (`D_801000E4`, read by `f0C`) and `next_f0C` (`D_801000E8`, read by `f0C`) |
