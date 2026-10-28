@@ -24,9 +24,9 @@
 extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], D_800A3B40[], D_800BF118[]; /* the pools, as bytes */
 extern u32 D_800987E8, D_80098B20, D_800989F0, D_800987CC, D_800989CC; /* each pool's in-use bits (bit 31 - n: slot n) */
 extern u32 D_80098A60, D_80098B64, D_80098808; /* pending bits */
-extern s32 D_80098838[]; /* the 64-record pool's two in-use words */
+extern s32 D_80098838; /* the 64-record pool's in-use word of bank 0; bank 1's is the next word, indexed as (&D_80098838)[bank] */
 
-/* Takes the first free record of the two banks of 32 records of 0x48 bytes at D_800A3B40 (in-use bits D_80098838[0] and [1]): marks it used,
+/* Takes the first free record of the two banks of 32 records of 0x48 bytes at D_800A3B40 (in-use words D_80098838 and the next word): marks it used,
  * clears its header fields and returns it (0 when all 64 are used).
  * MATCHING (m7-farmperm4, a farm permuter form); its pc_functest test stays as the equivalence test. codegen: the bank's in-use word is read once into `word` ahead of the
  * scan, and the record address is computed after the bit is set. */
@@ -35,12 +35,12 @@ u8 *func_80031618(void) {
     s32 bank, i;
 
     for (bank = 0; bank < 2; bank++) {
-        word = D_80098838[bank];
+        word = (&D_80098838)[bank];
         for (i = 0; i < 0x20; i++) {
             if ((s32)(word << i) >= 0) {
                 u8 *slot;
 
-                D_80098838[bank] |= (1u << 31) >> i;
+                (&D_80098838)[bank] |= (1u << 31) >> i;
                 slot = D_800A3B40 + (i + ((u32)bank << 5)) * 0x48;
                 *(s16 *)(slot + 2) = 0; /* PS1-layout */
                 *(u32 *)(slot + 4) = 0;
@@ -179,11 +179,10 @@ void func_80031930(u8 *rec) {
 }
 
 extern u8 D_800A3B40[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_800988C8[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern s32 D_80098838[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 D_800988C8; /* the pending word of bank 0; bank 1's is the next word, D_800988CC */
 
 /* Returns record `rec` of the 0x48-byte record pool at D_800A3B40 (the one func_80031618 hands out; two banks of 32): its bit goes into the
- * pending word of its bank (D_800988C8 + 4 * bank), which is then masked by the bank's in-use word (D_80098838 + 4 * bank), and the record's
+ * pending word of its bank (D_800988C8 / D_800988CC), which is then masked by the bank's in-use word (D_80098838 / D_8009883C), and the record's
  * first byte is cleared. */
 void func_80031988(u8 *rec) {
     s32 bank_off;
@@ -193,10 +192,10 @@ void func_80031988(u8 *rec) {
 
     index = (u32)(rec - D_800A3B40) / 72;
     bank_off = ((u32)(rec - D_800A3B40) / 2304) * 4;
-    pending = (s32 *)((u8 *)D_800988C8 + bank_off);
+    pending = (s32 *)((u8 *)&D_800988C8 + bank_off);
     bits = *pending | (0x80000000U >> (index & 0x1F));
     *pending = bits;
-    *pending = bits & *(s32 *)((u8 *)D_80098838 + bank_off);
+    *pending = bits & *(s32 *)((u8 *)&D_80098838 + bank_off);
     *rec = 0;
 }
 
@@ -224,23 +223,21 @@ void func_80031A4C(u8 *rec) {
     *rec = 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80031AA4.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */
-/* Matching stopped at 94 differing lines: every access of the target is a full address pair, nothing shared (docs/hard.md). */
-/* D_800988C8 and D_80098838 are the first words of two bit-set arrays (declared above). */
+/* codegen: D_800988C8 and D_80098838 are declared as the plain words they are here (bank 0's), so each access is a full address pair like the other six; as arrays
+ * ([0]) cc1 shares one address register: 38 differing lines (the pool functions above index them with (&X)[bank]). */
 extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_80098818, D_80098A4C; /* pending bits */
 extern u32 D_800989F0, D_800987E8, D_80098B20, D_800987CC, D_8009883C, D_800987EC, D_800989CC;  /* the words they are cleared from */
 
 /* Take the eight pending-bit words (clearing them) and clear those bits in the eight words they belong to. */
 void func_80031AA4(void) {
     u32 p0 = D_80098A60, p1 = D_8009880C, p2 = D_80098B64, p3 = D_80098808;
-    u32 p4 = D_800988C8[0], p5 = D_800988CC, p6 = D_80098818, p7 = D_80098A4C;
+    u32 p4 = D_800988C8, p5 = D_800988CC, p6 = D_80098818, p7 = D_80098A4C;
 
     D_80098A60 = 0;
     D_8009880C = 0;
     D_80098B64 = 0;
     D_80098808 = 0;
-    D_800988C8[0] = 0;
+    D_800988C8 = 0;
     D_800988CC = 0;
     D_80098818 = 0;
     D_80098A4C = 0;
@@ -248,14 +245,11 @@ void func_80031AA4(void) {
     D_800987E8 &= ~p1;
     D_80098B20 &= ~p2;
     D_800987CC &= ~p3;
-    D_80098838[0] &= ~p4;
+    D_80098838 &= ~p4;
     D_8009883C &= ~p5;
     D_800987EC &= ~p6;
     D_800989CC &= ~p7;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031AA4);
-#endif
 
 /* Limited turn toward a bearing: d = (func_80031198(a, b) - base) & 0xFFF, step starts as
  * (s16)lim. When d < 0x800 and d < 2 * (s16)lim step = d; when d >= 0x800 and 0x1000 - d < 2 *
