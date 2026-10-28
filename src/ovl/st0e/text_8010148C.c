@@ -674,16 +674,14 @@ INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102724);
 extern u32 D_80110308[];
 void func_80104D34(StgRec *arg0);
 
-/* Per-tick update. Clears bit 3 of fCA and sets it when func_8003648C(rec + 0x368, rec) is nonzero; counts f1DD and f1D8 down. When the low 24 bits
- * of the word at +0x350 are nonzero they are subtracted from f6E (the old value goes to fB2) and added to f1D8; f6E <= 0 sets f09 to 7, otherwise
- * f09, the state and the animation (func_800322A8) are chosen with sounds 0xA2 or 0xA0. Without such a hit, and unless f09 is 2..5 or 8 or bit 4
- * of fCA is set, f09 and the state are chosen from f80 and func_80031DCC. It then calls D_80110308[f09], plays sound 0x159 or 0x15A for bit 2 or
- * bit 3 of fA6, calls func_80104D34 unless f09 is 5, 6 or 7, and emits packets with func_800341BC and func_8002C8CC. */
+/* Per-tick update of a record that takes hits (the kind is unknown): counts f1DD and f1D8 down, applies the damage in the word at +0x350 to f6E
+ * (f09 = 7 at 0 or less, else hit sound and f09 / animation by f1D8), otherwise picks f09 and the state from f80 and func_80031DCC, then runs
+ * D_80110308[f09], plays sound 0x159 / 0x15A for fA6 bit 2 / 3 and emits the packets (func_800341BC, func_8002C8CC). */
 void func_801028BC(StgRec *rec) {
-    u8 *s5 = (u8 *)rec + 0x348; /* PS1-layout */
-    u8 *s6 = (u8 *)rec + 0xC4; /* PS1-layout */
-    u8 *s1 = (u8 *)rec + 0x1D8; /* PS1-layout */
-    StgBytes64 *p64 = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
+    u8 *tail = (u8 *)rec + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    u8 *cnt = (u8 *)rec + 0x1D8; /* PS1-layout */
+    StgBytes64 *bytes64 = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 offset[4];
     VECTOR rotated;
@@ -717,15 +715,15 @@ void func_801028BC(StgRec *rec) {
             if ((!(rec->fCA & 0x10) && (u16)rec->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) || (*(u32 *)((u8 *)rec + 0x350) /* PS1-layout: a word over f350 and f352 */ & 0x20000000)) {
                 if (rec->f09 != 5) {
                     func_8001A050(0xA2, &rec->pos);
-                    s6[6] = (s6[6] | 0x10) & 0xDF; /* PS1-layout */
-                    *(u16 *)s1 = 0;
-                    s1[4] = 0; /* PS1-layout */
-                    s1[5] = 0x1E; /* PS1-layout */
+                    flags[6] = (flags[6] | 0x10) & 0xDF; /* PS1-layout */
+                    *(u16 *)cnt = 0;
+                    cnt[4] = 0; /* PS1-layout */
+                    cnt[5] = 0x1E; /* PS1-layout */
                     rec->f09 = 6;
-                    ang = func_80031F84(&rec->pos, s5 + 0x10 /* PS1-layout */, rec->f56, 0);
+                    ang = func_80031F84(&rec->pos, tail + 0x10 /* PS1-layout */, rec->f56, 0);
                     rec->f44 = 0xC0;
                     rec->f46 = -0xC0;
-                    s6[6] &= 0xFD; /* PS1-layout */
+                    flags[6] &= 0xFD; /* PS1-layout */
                     rec->f56 = (ang + 0x800) & 0xFFF;
                     if (!(ang & 0xFFFF0000)) {
                         rec->state = 0;
@@ -778,23 +776,23 @@ void func_801028BC(StgRec *rec) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                p64->f2 = 0;
-                                p64->f1 = 0;
-                                p64->f0 = 0;
+                                bytes64->f2 = 0;
+                                bytes64->f1 = 0;
+                                bytes64->f0 = 0;
                             }
-                            *(s16 *)(s5 + 0x3A) = 0x80; /* PS1-layout */
+                            *(s16 *)(tail + 0x3A) = 0x80; /* PS1-layout */
                         } else {
                             rec->f09 = 0;
                             rec->state = 6;
-                            if (!(s6[6] & 0x80)) { /* PS1-layout */
-                                s6[7] = 0; /* PS1-layout */
-                                s6[6] = s6[6] | 0x80; /* PS1-layout */
+                            if (!(flags[6] & 0x80)) { /* PS1-layout */
+                                flags[7] = 0; /* PS1-layout */
+                                flags[6] = flags[6] | 0x80; /* PS1-layout */
                             }
-                            *(s16 *)(s5 + 0x3A) = 0x10; /* PS1-layout */
-                            if (rec->f03 != 2 && !(s6[6] & 1)) { /* PS1-layout */
+                            *(s16 *)(tail + 0x3A) = 0x10; /* PS1-layout */
+                            if (rec->f03 != 2 && !(flags[6] & 1)) { /* PS1-layout */
                                 rec->f09 = 4;
                                 rec->fAC = 5;
-                                s6[6] = (s6[6] | 3) & 0x7F; /* PS1-layout */
+                                flags[6] = (flags[6] | 3) & 0x7F; /* PS1-layout */
                                 func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
                             }
                         }
@@ -815,12 +813,12 @@ void func_801028BC(StgRec *rec) {
                             } else {
                                 rec->f09 = 3;
                                 rec->state = 5;
-                                p64->f2 = 0;
-                                p64->f1 = 0;
-                                p64->f0 = 0;
+                                bytes64->f2 = 0;
+                                bytes64->f1 = 0;
+                                bytes64->f0 = 0;
                             }
-                            s6[6] = s6[6] & 0x7F; /* PS1-layout */
-                            *(s16 *)(s5 + 0x3A) = 0x80; /* PS1-layout */
+                            flags[6] = flags[6] & 0x7F; /* PS1-layout */
+                            *(s16 *)(tail + 0x3A) = 0x80; /* PS1-layout */
                         }
                     }
                 }
@@ -851,34 +849,34 @@ void func_801028BC(StgRec *rec) {
         func_80104D34(rec);
     }
     if (rec->f03 == 2) {
-        if (((s16)rec->f15E & 0x8000) && p64->f2 == 0) { /* PS1-layout */
+        if (((s16)rec->f15E & 0x8000) && bytes64->f2 == 0) { /* PS1-layout */
             rec->f00 &= 0xFD;
         }
         if (!(rec->f00 & 2)) { /* Matching form: the copy and the call are written in each arm (the arms differ in the last argument only) */
-            *(StgPos *)s5 = *(StgPos *)&rec->f180[0]; /* PS1-layout */
-            func_800341BC(s5, 0x50, 0, 0x8000, rec->f01, s5 + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0x800000, 0x80); /* PS1-layout */
+            *(StgPos *)tail = *(StgPos *)&rec->f180[0]; /* PS1-layout */
+            func_800341BC(tail, 0x50, 0, 0x8000, rec->f01, tail + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0x800000, 0x80); /* PS1-layout */
         } else {
-            *(StgPos *)s5 = *(StgPos *)&rec->f180[0]; /* PS1-layout */
-            func_800341BC(s5, 0x50, 0, 0x8000, rec->f01, s5 + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0x800000, 0); /* PS1-layout */
+            *(StgPos *)tail = *(StgPos *)&rec->f180[0]; /* PS1-layout */
+            func_800341BC(tail, 0x50, 0, 0x8000, rec->f01, tail + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0x800000, 0); /* PS1-layout */
         }
     } else {
-        *(StgPos *)s5 = *(StgPos *)&rec->f180[0]; /* PS1-layout */
-        func_800341BC(s5, 0x50, 0, 0x8000, rec->f01, s5 + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0x800000, 0); /* PS1-layout */
+        *(StgPos *)tail = *(StgPos *)&rec->f180[0]; /* PS1-layout */
+        func_800341BC(tail, 0x50, 0, 0x8000, rec->f01, tail + 8 /* PS1-layout */, *(s8 *)((u8 *)rec + 0x73) | 0x04080000, 0x800000, 0); /* PS1-layout */
     }
-    if (s6[6] & 2) { /* PS1-layout */
+    if (flags[6] & 2) { /* PS1-layout */
         offset[1] = 0x4D0;
         offset[0] = 0;
         offset[2] = -0x20;
         ApplyMatrix((MATRIX *)((u8 *)rec + 0x228), (SVECTOR *)offset, &rotated); /* PS1-layout */
-        *(s16 *)s5 = rec->f180[2].vx + rotated.vx; /* PS1-layout */
-        *(s16 *)(s5 + 2) = rec->f180[2].vy + rotated.vy; /* PS1-layout */
-        *(s16 *)(s5 + 4) = rec->f180[2].vz + rotated.vz; /* PS1-layout */
-        func_800341BC(s5, 0x28, 0, 0x8000, rec->f01, s5 + 0x18 /* PS1-layout */, *(u16 *)(s6 + 4) | 0x05080000, 0, 0x80); /* PS1-layout */
+        *(s16 *)tail = rec->f180[2].vx + rotated.vx; /* PS1-layout */
+        *(s16 *)(tail + 2) = rec->f180[2].vy + rotated.vy; /* PS1-layout */
+        *(s16 *)(tail + 4) = rec->f180[2].vz + rotated.vz; /* PS1-layout */
+        func_800341BC(tail, 0x28, 0, 0x8000, rec->f01, tail + 0x18 /* PS1-layout */, *(u16 *)(flags + 4) | 0x05080000, 0, 0x80); /* PS1-layout */
         ApplyMatrix((MATRIX *)((u8 *)rec + 0x268), (SVECTOR *)offset, &rotated); /* PS1-layout */
-        *(s16 *)s5 = rec->f180[4].vx + rotated.vx; /* PS1-layout */
-        *(s16 *)(s5 + 2) = rec->f180[4].vy + rotated.vy; /* PS1-layout */
-        *(s16 *)(s5 + 4) = rec->f180[4].vz + rotated.vz; /* PS1-layout */
-        func_800341BC(s5, 0x28, 0, 0x8000, rec->f01, s5 + 0x18 /* PS1-layout */, *(u16 *)(s6 + 4) | 0x05080000, 0, 0x80); /* PS1-layout */
+        *(s16 *)tail = rec->f180[4].vx + rotated.vx; /* PS1-layout */
+        *(s16 *)(tail + 2) = rec->f180[4].vy + rotated.vy; /* PS1-layout */
+        *(s16 *)(tail + 4) = rec->f180[4].vz + rotated.vz; /* PS1-layout */
+        func_800341BC(tail, 0x28, 0, 0x8000, rec->f01, tail + 0x18 /* PS1-layout */, *(u16 *)(flags + 4) | 0x05080000, 0, 0x80); /* PS1-layout */
     }
     if (rec->f03 != 2 && (rec->f00 & 2)) {
         func_8002C8CC((u8 *)rec, 0xA0, 0x200, 0);
