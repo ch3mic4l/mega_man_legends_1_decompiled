@@ -2447,7 +2447,9 @@ void func_80025748(u8 *arg0, s32 arg1) {
  * per entry, bits 0..7 give the word offset of the first). The loop is tested after the call, so the first entry is drawn even for a count of 0. */
 void func_80025874(u8 *block, s32 depth) {
     u8 *entry;
-    u32 i = *(u32 *)block; /* PS1-layout; the head word first, then the entry counter */
+    /* PS1-layout; `i` is the head word first, then (dead once count and first are read) the entry counter;
+     * NEEDED: one variable for both (a separate counter: 12 differing lines, score 215) */
+    u32 i = *(u32 *)block;
     u32 count = (i & 0x3F00) >> 7;
     u32 first = (i & 0xFF) * 4 + 4; /* byte offset of the first entry */
 
