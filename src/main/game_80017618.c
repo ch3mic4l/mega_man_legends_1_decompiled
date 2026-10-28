@@ -908,7 +908,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
  * D_80098A6C (0x3C frames). What the loading task's phase and step bytes (D_80098A69, D_80098A6A) mean outside this task is not traced, so those keep their D_ names.
  * Proposed name `Load_screen_bands_close` (behaviour: the two bands' edges move 3 rows per frame towards the middle for 60 frames); the rename waits for a match. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 27 differing lines at the best form (score 160; the permuter's best 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard-ptrorder.md). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 13 register-differing lines at the best form (the lower band's y2/x3/y3 stores now match; the permuter's best was 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard-ptrorder.md, docs/hard-m7-mainninth2.md). */
 /* Sub-state 0 sets up two POLY_G4 per buffer in the ring D_800991D8 (semi-transparent 0x3A, black above, grey 0x30 below) and both draw-mode packets and sets the counter
  * D_80098A6C to 0x3C. Sub-state 1 puts the upper band's lower edge (buf_or_edge: the buffer number in sub-state 0, the edge's y in sub-state 1) at 3 * (0x3C - counter) and
  * the lower band's upper edge at 240 minus that, links both and the mode packet into the third ordering-table entry, and counts the counter down; at 0 it turns the fade overlay
@@ -940,10 +940,10 @@ void func_80019210(void) {
         D_80098A6B = (u8)D_80098A6B + 1;
         break;
     case 1:
-        shade_db = PS1_P(ShadeDB, D_80098934[0]);
         disp_buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-        D_80098810 = 0;
         buf_or_edge = (0x3C - D_80098A6C) * 3;
+        shade_db = PS1_P(ShadeDB, D_80098934[0]);
+        D_80098810 = 0;
         band_lower = &D_800991D8[disp_buf][0];
         band = band_lower;
         band->x0 = 0;
@@ -960,8 +960,9 @@ void func_80019210(void) {
         band_lower->x0 = 0;
         band_lower->x1 = 0x140;
         band_lower->x2 = 0;
-        band_lower->y3 = band_lower->y2 = 0xF0;
+        band_lower->y2 = 0xF0;
         band_lower->x3 = 0x140;
+        band_lower->y3 = 0xF0;
         addPrim(&shade_db->ot2, band_lower);
         addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
         D_80098A6C = *(u8 *)&D_80098A6C - (disp_buf = 1);
