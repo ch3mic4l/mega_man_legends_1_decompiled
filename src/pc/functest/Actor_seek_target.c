@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_800411DC` (src/main/game_8003BE40.c): the choice of the nearest object in front of an actor record `rec` among four object
- * pools. The asm is func_800411DC.s of the matching build's split. In words (best starts at 0x7FFF, found at 0):
+/* Equivalence test of `Actor_seek_target` (src/main/game_8003BE40.c; FUNCTIONAL): the choice of the nearest object in front of an actor record `rec` among four object
+ * pools. The asm is Actor_seek_target.s of the matching build's split. In words (best starts at 0x7FFF, found at 0):
  *
  *   - func_8003A13C() != 0 (the byte D_800A3962 is >= 0), or the signed byte rec[0x174] & 0xC0 != 0, or the signed byte rec[0x177] != 0: return 0, nothing stored.
  *   - the scratchpad halfwords 0x100 / 0x102 get rsin / rcos of the signed halfword rec[0x56] (the sine and the cosine of the facing, read by func_800414F0).
@@ -37,7 +37,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 func_800411DC(u8 *rec);
+s32 Actor_seek_target(u8 *rec);
 u32 func_8003A13C(void);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
@@ -78,7 +78,7 @@ static u8 *ip(Img *m, u32 phys, u32 len) {
             return m->b + off + (phys - seg[s].base);
         off += seg[s].len;
     }
-    fprintf(stderr, "func_800411DC test: 0x%X..+%u is outside the windows\n", phys, len);
+    fprintf(stderr, "Actor_seek_target test: 0x%X..+%u is outside the windows\n", phys, len);
     functest_check(0, "address inside the windows", __FILE__, __LINE__);
     return m->b;
 }
@@ -191,11 +191,11 @@ static s32 model(void) {
         cov[C_GATE]++;
         return 0;
     }
-    if (((s32)(s8)r[0x174] & 0xC0) != 0) {
+    if (((s32)(s8)r[0x174] & 0xC0) != 0) { /* PS1-layout */
         cov[C_STOP174]++;
         return 0;
     }
-    if ((s8)r[0x177] != 0) {
+    if ((s8)r[0x177] != 0) { /* PS1-layout */
         cov[C_STOP177]++;
         return 0;
     }
@@ -207,7 +207,7 @@ static s32 model(void) {
         cov[C_MASK0]++;
         goto none;
     }
-    if ((s8)r[0x74] != 0) {
+    if ((s8)r[0x74] != 0) { /* PS1-layout */
         cov[C_MODE]++;
         goto none;
     }
@@ -394,9 +394,9 @@ static void put_entry(const Ent *e, s16 rx, s16 ry, s16 rz) {
     u8 *p = at(pl->base + (u32)e->idx * pl->stride);
     u32 owner = e->box < 0 ? 0 : K(BOXES + (u32)e->box * BOXSZ);
 
-    p[0] = e->flag;
-    p[2] = e->kind;
-    memcpy(p + 0x10, &owner, 4);
+    p[0] = e->flag; /* PS1-layout */
+    p[2] = e->kind; /* PS1-layout */
+    memcpy(p + 0x10, &owner, 4); /* PS1-layout */
     if (e->pool < 3) {
         wr16(p, 0x14, rx + e->px);
         wr16(p, 0x16, ry + e->py);
@@ -474,7 +474,7 @@ static void run_both(s32 *rm, s32 *rc) {
     take(&img_m);
     put(&init_img);
     pc_gte_set_regs(gte_init);
-    *rc = func_800411DC(at(REC));
+    *rc = Actor_seek_target(at(REC));
     pc_gte_get_regs(gte_c);
     take(&img_c);
 }
@@ -488,9 +488,9 @@ static int row_run(const Row *x, int idx) {
     fill_scene();
     r = at(REC);
     *at(GATE) = x->gate;
-    r[0x174] = x->r174;
-    r[0x177] = x->r177;
-    r[0x74] = x->r74;
+    r[0x174] = x->r174; /* PS1-layout */
+    r[0x177] = x->r177; /* PS1-layout */
+    r[0x74] = x->r74; /* PS1-layout */
     wr16(r, 0x11C, x->held);
     wr16(r, 0x136, x->mask);
     wr16(r, 0x56, x->yaw);
@@ -633,9 +633,9 @@ static void random_scene(void) {
     }
     r = at(REC);
     *at(GATE) = rng() % 8 ? 0x80 + (rng() & 0x7F) : (u8)(rng() & 0x7F);
-    r[0x174] = rng() % 12 ? (u8)(rng() & 0x3F) : (u8)rng();
-    r[0x177] = rng() % 12 ? 0 : (u8)rng();
-    r[0x74] = rng() % 8 ? 0 : (u8)rng();
+    r[0x174] = rng() % 12 ? (u8)(rng() & 0x3F) : (u8)rng(); /* PS1-layout */
+    r[0x177] = rng() % 12 ? 0 : (u8)rng(); /* PS1-layout */
+    r[0x74] = rng() % 8 ? 0 : (u8)rng(); /* PS1-layout */
     wr16(r, 0x11C, rng() % 5 ? 0x10 | (rng() & 0xFF00) : (s32)(rng() & 0xFFFF));
     wr16(r, 0x136, rng() % 5 ? 0x10 | (rng() & 0xFF) : (s32)(rng() & 0xFFFF));
     wr16(r, 0x56, (s32)(rng() & 0xFFFF));
@@ -648,20 +648,20 @@ static void random_scene(void) {
             u32 owner;
 
             if (rng() % 5 != 0) { /* not taking part: flag & 3 != 3 */
-                p[0] = (u8)((rng() & 0xFC) | rnd(0, 2));
+                p[0] = (u8)((rng() & 0xFC) | rnd(0, 2)); /* PS1-layout */
                 continue;
             }
-            p[0] = (u8)(rng() | 3);
-            p[2] = rng() % 3 ? (u8)rnd(0, 0xFF) : (u8)rnd(0x7E, 0x81);
+            p[0] = (u8)(rng() | 3); /* PS1-layout */
+            p[2] = rng() % 3 ? (u8)rnd(0, 0xFF) : (u8)rnd(0x7E, 0x81); /* PS1-layout */
             owner = rng() % 8 == 0 ? 0 : K(BOXES + (u32)rnd(0, NBOX - 1) * BOXSZ);
-            memcpy(p + 0x10, &owner, 4);
+            memcpy(p + 0x10, &owner, 4); /* PS1-layout */
             if (have_last && rng() % 4 == 0) { /* the same geometry as the previous taking part: an equal distance */
-                memcpy(p + 0x10, last_owner, 4);
-                memcpy(p + 0x14, last_pos, 6);
-                memcpy(p + 0x1C, last_a, 6);
-                memcpy(p + 0x38, last_b, 6);
+                memcpy(p + 0x10, last_owner, 4); /* PS1-layout */
+                memcpy(p + 0x14, last_pos, 6); /* PS1-layout */
+                memcpy(p + 0x1C, last_a, 6); /* PS1-layout */
+                memcpy(p + 0x38, last_b, 6); /* PS1-layout */
                 if (pi < 3)
-                    memcpy(p + 0x54, last_ang, 6);
+                    memcpy(p + 0x54, last_ang, 6); /* PS1-layout */
                 continue;
             }
             for (k = 0; k < 3; k++) {
@@ -678,16 +678,16 @@ static void random_scene(void) {
             if (pi == 3)
                 memset(last_ang, 0, 6);
             else
-                memcpy(last_ang, p + 0x54, 6);
-            memcpy(last_owner, p + 0x10, 4);
-            memcpy(last_pos, p + 0x14, 6);
-            memcpy(last_a, p + 0x1C, 6);
-            memcpy(last_b, p + 0x38, 6);
+                memcpy(last_ang, p + 0x54, 6); /* PS1-layout */
+            memcpy(last_owner, p + 0x10, 4); /* PS1-layout */
+            memcpy(last_pos, p + 0x14, 6); /* PS1-layout */
+            memcpy(last_a, p + 0x1C, 6); /* PS1-layout */
+            memcpy(last_b, p + 0x38, 6); /* PS1-layout */
             have_last = 1;
         }
 }
 
-void functest_func_800411DC(void) {
+void functest_Actor_seek_target(void) {
     static Img saved;
     static s16 saved_tab[1025];
     int i, w;
@@ -775,7 +775,7 @@ void functest_func_800411DC(void) {
         if (cov[i] > 150)
             seen++;
         else
-            fprintf(stderr, "func_800411DC test: path %s reached only %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "Actor_seek_target test: path %s reached only %u times\n", cov_name[i], cov[i]);
     }
     FT_CHECK(seen == NCOV);
     memcpy(D_80092348, saved_tab, sizeof(saved_tab));

@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived packet offsets, coordinates and expected byte values (written from the asm's
  * description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the FUNCTIONAL `func_8001456C` (src/main/game.c): the title menu's tab strip, drawn from the primitive buffer into the second
+/* Equivalence test of the FUNCTIONAL `func_8001456C` (src/main/game_80014394.c): the title menu's tab strip, drawn from the primitive buffer into the second
  * small-OT entry of the display buffer being filled. The libgpu calls it makes (GetTPage, GetClut, AddPrim) run as the PC build's HLE. The expectation
  * comes from the original asm, read instruction by instruction (func_8001456C.s of the matching build's split), with the argument a (a full word: the
  * asm compares the register as it comes, its callers sign-extend a byte), the halfword D_800C1B28 (read with lhu: any of its 16 bits makes it nonzero)

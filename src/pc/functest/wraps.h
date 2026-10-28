@@ -114,7 +114,7 @@ extern FtSceneSetup *ft_hook_func_80023728;
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern int ft_st1a_wrap; /* set by the two st1a functests: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
-extern FtGenHook *ft_hook_debris; /* func_80037890.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
+extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
@@ -174,7 +174,7 @@ enum {
     FTG_49448,
     /* func_80037818.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
     FTG_37890,
-    /* func_80037890.c (the debris bursts): its callees (--wrap) */
+    /* Stage_idx_debris.c (the debris bursts): its callees (--wrap) */
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
     /* st05_func_8010301C.c (an intro step): the CD chunk request (main, C, called across objects from the overlay) */
     FTG_ENQ4ID,
