@@ -5,7 +5,7 @@
 ## m7-statefam1 (r1): four cursor-menu state machines in game_8006259C.c
 
 `func_80063058`, `func_80063334`, `func_80063604`, `func_800638D8` (720-732 B each) are one pattern: a record with a state byte, a cursor, a
-selected-row copy and two format-string rows. All four are FUNCTIONAL with one shared functest (`src/pc/functest/Dbg_menu_step.c`).
+selected-row copy and two format-string rows. All four were FUNCTIONAL in r1 (all MATCHING since r2, see below) with one shared functest (`src/pc/functest/Dbg_menu_step.c`).
 
 Why not MATCHING: the original was built with `-G0`. At the main unit's `-G32` the scalar externs (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`)
 become `$gp`-relative, which does not link and does not match. Declaring them `[]` keeps `lui` addressing but leaves residue.
@@ -44,10 +44,20 @@ spellings in the `-G0` file (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`: each 
 | Function | `-G0`, scalar externs | State |
 |---|---|---|
 | `func_80063058` | MATCH | MATCHING |
-| `func_80063334` | 4 lines, score 275 | FUNCTIONAL (farm permuter below) |
+| `func_80063334` | 4 lines, score 275 | MATCHING after the farm permuter (below) |
 | `func_80063604` | MATCH | MATCHING |
 | `func_800638D8` | MATCH | MATCHING |
 
 Declaration reconciliation (xdeclcheck `--range 7b85ab302 HEAD` clean): `D_800C1B64` is one `extern s8 D_800C1B64[];` in `include/scene.h`
 (local copies removed, `make check` byte-identical). `D_800987D4` and `D_800B531A/B`, `D_800B5321` stay scalar in the `-G0` files only
 (measured 18/45/29/35 lines with `[]`); `config/xdecl_exceptions.yaml` records each pair with that reason.
+
+Farm permuter (`tools/permute_farm.py`, one run for the near-miss):
+
+| Function | Job | Result |
+|---|---|---|
+| `func_80063334` | `s8dbmsut`, 3651 iterations, 27 s | best score 0 (MATCH): the hold compare spelled `rec->hold == (i = 2)`; MATCHING, plain C |
+
+The three others matched without the permuter. formlint then asked for the `s8 sel;` local and the `(s8)` narrowings in all four (each site
+carries a `NEEDED` comment with its figures). The Dbg_menu_step functest stays: the four are MATCHING now, but the test still covers them on
+the PC build like the other MATCHING functions' tests (its callee wraps are shared with `func_8003BE6C`'s test).
