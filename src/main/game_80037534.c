@@ -1602,8 +1602,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
  * source): the order the colour matrix's nine stores are scheduled in, and the registers of the loop's counter and pointer (docs/hard-ptrorder.md). */
 void func_8003A744(void) {
     MATRIX matrix;
-    u32 list_no;
-    u32 *list_word;
+    u32 list_no = 6;
+    u32 *list_word = MEMMAP_PTR(DRAW_LIST_FIRST);
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
     matrix.m[0][0] = (u16)D_80098870;
@@ -1617,17 +1617,16 @@ void func_8003A744(void) {
     matrix.m[2][2] = (u16)D_80098884[0];
     SetLightMatrix(&matrix);
     matrix.m[0][0] = (u8)D_80098858 << 4;
-    matrix.m[0][1] = (u8)D_8009885C[0] << 4;
-    matrix.m[0][2] = (u8)D_80098860[0] << 4;
     matrix.m[1][0] = (u8)D_80098859[0] << 4;
-    matrix.m[1][1] = (u8)D_8009885D[0] << 4;
-    matrix.m[1][2] = (u8)D_80098861[0] << 4;
     matrix.m[2][0] = (u8)D_8009885A[0] << 4;
+    matrix.m[0][1] = (u8)D_8009885C[0] << 4;
+    matrix.m[1][1] = (u8)D_8009885D[0] << 4;
     matrix.m[2][1] = (u8)D_8009885E[0] << 4;
+    matrix.m[0][2] = (u8)D_80098860[0] << 4;
+    matrix.m[1][2] = (u8)D_80098861[0] << 4;
     matrix.m[2][2] = (u8)D_80098862[0] << 4;
     SetColorMatrix(&matrix);
-    list_word = MEMMAP_PTR(DRAW_LIST_FIRST);
-    for (list_no = 6; list_no < 12; list_no++, list_word++) {
+    for (; list_no < 12; list_no++, list_word++) {
         u32 *header = PS1_KUSEG_P(u32, *list_word & PSX_TAG_ADDR_MASK);
         u32 header_word = header[0];
         u32 twice_count;
@@ -1635,7 +1634,7 @@ void func_8003A744(void) {
         u32 item_no;
 
         twice_count = (header_word & 0x3F00) >> 7;
-        item = (u8 *)header + ((header_word & 0xFF) * 4 + 4); /* PS1-layout: the header's size byte counts words, the items follow it */
+        item = (u8 *)header + 4 + (header_word & 0xFF) * 4; /* PS1-layout: the header's size byte counts words, the items follow it */
 
         for (item_no = 0; item_no < twice_count; item_no += 2, item += 8) { /* PS1-layout: eight-byte items */
             func_8003A918(item);
