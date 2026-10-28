@@ -138,11 +138,11 @@ void func_80063C30(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", func_80063C30);
 #endif
 
-extern s32 Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern EffectRec Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Clears the four 12-byte records at Screen_fx_slot. */
 void func_80063EF0(void) {
-    s32 *rec = Screen_fx_slot;
+    s32 *rec = (s32 *)Screen_fx_slot;
     s32 i = 0; /* the loop counts up before the stores */
 
     do {
@@ -188,7 +188,7 @@ extern u8 D_8008ECDC[], D_8008ECDE[], D_8008ECE0[];
  * With a non-negative `preset_mode` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `preset_mode` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
 /* PS1-layout: the preset row is addressed by its byte offset */
 void Screen_fx_start(s32 slot, s32 preset_mode) {
-    EffectRec *rec = (EffectRec *)Screen_fx_slot + slot;
+    EffectRec *rec = Screen_fx_slot + slot;
     u32 off = (preset_mode & 0xFF) * 8;
 
     rec->active = 1;
