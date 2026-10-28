@@ -103,6 +103,16 @@ extern FtFx47228 *ft_hook_func_80047228;
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtCamAim *ft_hook_func_80037FB4;
 
+/* The map walk func_80020BB4's and func_80020A4C's callees (game_800203A8.c, their own unit; FUNCTIONAL C, FUNCTEST_DOUBLES), as func_80020A4C's and func_80020BB4's tests replace them
+ * (src/pc/functest/func_80020A4C.c, func_80020BB4.c): recording hooks with the production types; NULL (every other test) calls the production function. */
+typedef void FtMapCull(s32 x, s32 y, s32 tile, SVECTOR *pos);
+typedef void FtMapQuad(s32 x0, s32 x1, s32 y0, s32 y1);
+typedef void FtMapDrain(void);
+extern FtMapCull *ft_hook_Map_cell_cull;
+extern FtMapQuad *ft_hook_func_80021258;
+extern FtMapQuad *ft_hook_func_80021548;
+extern FtMapDrain *ft_hook_func_800221E0;
+
 /* Scene_view_draw (the scene set-up, game_800203A8.c, MATCHING, no test of its own) as the SUPPORT draw's test replaces it (src/pc/functest/support_func_801D8490.c): a
  * recording stand-in with the same four arguments; NULL (every other test) calls the production function. The caller is in the overlay's object, a different one. */
 typedef void FtSceneSetup(s32 *vec, s32 a1, s32 a2, s32 a3);

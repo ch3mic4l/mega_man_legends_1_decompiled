@@ -27,6 +27,8 @@ static const struct {
     {"func_800176DC", functest_func_800176DC},
     {"func_80017734", functest_func_80017734},
     {"func_8001782C", functest_func_8001782C},
+    {"func_80020A4C", functest_func_80020A4C},
+    {"func_80020BB4", functest_func_80020BB4},
     {"func_800179FC", functest_func_800179FC},
     {"Stage_copy_halfwords", functest_Stage_copy_halfwords},
     {"func_800176A4", functest_func_800176A4},
