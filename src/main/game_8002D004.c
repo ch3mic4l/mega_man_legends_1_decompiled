@@ -593,7 +593,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DEEC);
 
 /* Proposed name Model_block_draw. Draws one model block (a ModelHead) for func_8002DEEC: projects its vertices through the GTE into the
  * scratchpad (screen xy at 0x100, depth at 0x300), then adds each front-facing triangle (code 0x24) and quad (code 0x2C) to the ordering table
- * as a textured polygon in the primitive buffer, tinted by the head's colour word. Nothing is drawn when the block has no vertices. */
+ * as a textured polygon in the primitive buffer. The polygon colour is the word at scratchpad 0xE4; the head's word w only carries texture state
+ * (its high half is or-ed into the CLUT field, its low half into the texture-page field). Nothing is drawn when the block has no vertices. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 typedef struct {
@@ -605,7 +606,7 @@ PS1_LAYOUT(ModelFace, 0x0C);
 void func_8002E3D0(ModelHead *blk) {
     u32 *sxy = SPAD(0x100);
     u16 *sz = SPAD(0x300);
-    u32 tint = blk->w;
+    u32 texture_state = blk->w;
     u32 i, nvert;
     s32 depth;
     u32 *ot;
@@ -671,8 +672,8 @@ void func_8002E3D0(ModelHead *blk) {
                 ot = PS1_P(u32, sxy[-0x31]) + (depth >> 1);
                 addPrimLen(ot, prim, 7);
                 prim[1] = sxy[-7] | 0x24000000;
-                prim[3] = (tint & 0xFFFF0000) | face->uv0 | sxy[-8];
-                prim[5] = (tint << 16) | face->uv1 | 0x200000;
+                prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | sxy[-8];
+                prim[5] = (texture_state << 16) | face->uv1 | 0x200000;
                 prim[7] = face->uv2;
             }
         }
@@ -699,8 +700,8 @@ void func_8002E3D0(ModelHead *blk) {
                 ot = PS1_P(u32, sxy[-0x31]) + (depth >> 1);
                 addPrimLen(ot, prim, 9);
                 prim[1] = sxy[-7] | 0x2C000000;
-                prim[3] = (tint & 0xFFFF0000) | face->uv0 | sxy[-8];
-                prim[5] = (tint << 16) | face->uv1 | 0x200000;
+                prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | sxy[-8];
+                prim[5] = (texture_state << 16) | face->uv1 | 0x200000;
                 prim[7] = face->uv2;
                 prim[9] = face->uv3;
             }
