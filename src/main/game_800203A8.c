@@ -1159,8 +1159,8 @@ u32 func_80022A94(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022A94);
 #endif
 
-/* MATCHING; native test src/pc/functest/func_80022FD4.c (pc_functest: the guard bytes, the zeroed words, all eleven records' fields, the flag-byte branch, KSEG1 sources). */
-/* Loads the title object's eleven 0x38-byte records from the halfword tables arg0 points to (a zero entry skips its record). */
+/* Fills the eleven 0x38-byte records at D_800BBA90 from the halfword tables that `tables` lists (a zero entry skips its
+   record); a record whose byte at +1 is set also gets its two copies of the x / y pair. Native test: src/pc/functest/func_80022FD4.c. */
 extern s8 D_800C356C[]; /* beyond the gp window: these are incomplete arrays so each is reached through lui, not $gp */
 extern u8 D_800C4C48[], D_800BBA90[];
 extern s32 D_80098970[], D_80098A78[];
@@ -1180,7 +1180,7 @@ typedef struct {
     s16 x, y;
 } TitleXY;
 
-void func_80022FD4(u32 *arg0) {
+void func_80022FD4(u32 *tables) {
     TitleRec *rec;
     s32 i;
 
@@ -1193,7 +1193,7 @@ void func_80022FD4(u32 *arg0) {
         D_80098A78[0] = 0;
     }
     rec = (TitleRec *)D_800BBA90;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(arg0);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(tables);
     for (i = 0; i < 11; i++, rec++) {
         u16 *src = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[i]);
 
