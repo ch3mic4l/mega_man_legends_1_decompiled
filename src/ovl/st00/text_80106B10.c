@@ -534,7 +534,7 @@ s32 Sce_flag_test(u32 n);
 /* The object's wait for its destination (states 1 and 7 of func_80106B10): 1 when the scene flag 0x400 + the signed byte +0xC is clear and the signed byte +0xE is not -1, else 0.
  * Matching form (found with the permuter): the two equal answers behind a test of the byte +0xC keep the compiler's block order; the test changes nothing. */
 s32 func_801073A4(StgRec *obj) {
-    s8 f0c = obj->f0C;
+    s32 f0c = obj->f0C;
     if (Sce_flag_test(f0c + 0x400) == 0 && (s8)obj->f0E != -1) {
         return 1;
     }
