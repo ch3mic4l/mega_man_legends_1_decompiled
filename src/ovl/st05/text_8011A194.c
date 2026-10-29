@@ -4170,46 +4170,47 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
-/* Steps the heading blend of the record: f09 = 1 at the end; while fDE stays under 0x400 it only adds to it and calls func_80121314. */
-void func_80120F50(StgRec *arg0) {
-    s8 sign;
-    StgSubCCCell *sub = (StgSubCCCell *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+/* Steps the record along the cell it is leaving: once fDE (the blend, f44 * 3 / 32 a frame) passes 0x400 it turns f56 a quarter,
+ * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls func_80121314. */
+void func_80120F50(StgRec *rec) {
+    s8 side;
+    StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
-    func_801214A0((u8 *)arg0);
-    arg0->fE0 = 0x7FFF;
-    arg0->fDE = (u16)(arg0->fDE + ((arg0->f44 * 3) >> 5));
-    if (arg0->fDE > 0x400) {
-        arg0->fDE = (u16)(arg0->fDE - 0x400);
-        if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
-            sign = -1;
-            arg0->f56 = ((arg0->padD8[0] << 10) + 0xC00) & 0xFFF;
+    func_801214A0((u8 *)rec);
+    rec->fE0 = 0x7FFF;
+    rec->fDE = (u16)(rec->fDE + ((rec->f44 * 3) >> 5));
+    if (rec->fDE > 0x400) {
+        rec->fDE = (u16)(rec->fDE - 0x400);
+        if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
+            side = -1;
+            rec->f56 = ((rec->padD8[0] << 10) + 0xC00) & 0xFFF;
         } else {
-            sign = 1;
-            arg0->f56 = ((arg0->padD8[0] << 10) + 0x400) & 0xFFF;
+            side = 1;
+            rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
         }
-        arg0->pos.x = sub->f16;
-        arg0->pos.z = sub->f18;
-        if (sub->dir == 0) {
-            arg0->pos.x -= sign * sub->f12;
-            arg0->pos.z -= 0x200;
-        } else if (sub->dir == 1) {
-            arg0->pos.x -= 0x200;
-            arg0->pos.z += sign * sub->f12;
-        } else if (sub->dir == 2) {
-            arg0->pos.x += sign * sub->f12;
-            arg0->pos.z += 0x200;
+        rec->pos.x = cell->f16;
+        rec->pos.z = cell->f18;
+        if (cell->dir == 0) {
+            rec->pos.x -= side * cell->f12;
+            rec->pos.z -= 0x200;
+        } else if (cell->dir == 1) {
+            rec->pos.x -= 0x200;
+            rec->pos.z += side * cell->f12;
+        } else if (cell->dir == 2) {
+            rec->pos.x += side * cell->f12;
+            rec->pos.z += 0x200;
         } else {
-            arg0->pos.x += 0x200;
-            arg0->pos.z -= sign * sub->f12;
+            rec->pos.x += 0x200;
+            rec->pos.z -= side * cell->f12;
         }
-        arg0->f1C = (u32)(s32)arg0->pos.x << 16;
-        arg0->f24 = (u32)(s32)arg0->pos.z << 16;
-        func_801218A4(arg0);
-        sub->flags &= 0xFE;
-        sub->f12 = 0;
-        arg0->f09 = 1;
+        rec->f1C = (u32)(s32)rec->pos.x << 16;
+        rec->f24 = (u32)(s32)rec->pos.z << 16;
+        func_801218A4(rec);
+        cell->flags &= 0xFE;
+        cell->f12 = 0;
+        rec->f09 = 1;
     } else {
-        func_80121314(arg0);
+        func_80121314(rec);
     }
 }
 
