@@ -245,7 +245,11 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     switch (t % 3u) {
     case 0: wr16(ps1ram + REC + 0x6E, 0); break;
     case 1: wr16(ps1ram + REC + 0x6E, (u32)(1 + RB() % 3) << 8); break;
-    default: wr16(ps1ram + REC + 0x6E, (u32)(1 + RB() % 5) | ((u32)RB() << 8)); break;
+    default: {
+        u32 lo = 1 + RB() % 5;
+        wr16(ps1ram + REC + 0x6E, lo | ((u32)RB() << 8));
+        break;
+    }
     }
     for (k = 0; k < 8; k++)
         wr32(ps1ram + TAB + 4 * k, HADDR(k % NH));
