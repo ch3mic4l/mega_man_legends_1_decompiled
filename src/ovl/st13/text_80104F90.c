@@ -4621,7 +4621,29 @@ void func_8010D88C(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the asm's tail (the 60 B symbol func_8010D9F8 below, a split-cut fragment, not a function) is the else path of this one. Both ways turn the
+ * heading f56 toward func_80031BEC's result and step the record; the f03 == 2 / f08 mask 0x60000 case counts f_CB up to 0xB4, then clears it. */
+void func_8010D928(StgRec *rec) {
+    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+        if (rec->padCB[0] < 0xB4U) {
+            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+            func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
+            rec->padCB[0]++;
+            return;
+        }
+        rec->padCB[0] = 0;
+        rec->f09 = 1;
+        rec->state = 0;
+        rec->fCA &= 0x7F;
+        return;
+    }
+    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+    func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D928);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
 

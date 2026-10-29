@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `func_8010DEF4` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_8010DEF4): an actor record's colour fade plus the exit.
  * The asm (func_8010DEF4.s of the matching build's split, 340 bytes), in order, s0 = the record:
- *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20, then func_8010D928(rec) (an INCLUDE_ASM callee of the overlay; this test replaces its weak closure stub by a recording double);
+ *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20, then func_8010D928(rec) (the FUNCTIONAL C of the overlay, modelled by st13_d928_model.h: its two callees are recording hooks);
  *   - when byte +3 is 2: b0, b1, b2 = bytes +0x64, +0x65, +0x66; halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10); the halfword is read back and or-ed with 0xFFFF8000 (bit 15 set);
  *     byte 0x66 = b2 + 1; when the signed byte at 0x66 is >= 0x10: halfword 0x15E = (or-ed halfword) & 0x7FFF, byte 0x66 = 0x10, and when the signed byte at 0x64 is not 0x10: byte 0x64 = it + 4, byte 0x65 = it + 4;
  *   - when the signed byte at +0xA7 is -1: byte +3 == 2: byte +9 = 8, byte +0xA = 0; else byte +0xCA &= 0xFD, halfword +0x44 = 0x50, byte +9 = 0, halfword +0x382 = 0x10, byte +0x386 = 0x3C, byte +0xCB = 0, byte +0xCA |= 0x80.
@@ -17,7 +17,9 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "wraps.h"
 #include "ovl/stgrec.h"
+#include "st13_d928_model.h"
 
 #include <stdint.h>
 #include <stdio.h>
@@ -26,64 +28,25 @@
 
 void st13__func_8010DEF4(StgRec *rec);
 
-#define REC 0x001F0000u /* the record */
-#define SZ_R 0x400u
+#define REC D9_REC /* the record */
+#define SZ_R D9_SZ_R
 #define NFLAW 21
-#define MAXCALL 4
 
-typedef struct {
-    long long v;
-    u8 rec[SZ_R];
-} Call;
-typedef struct {
-    int n;
-    Call c[MAXCALL];
-} Log;
-
-static Log mlog, clog;
+static D9Log mlog, clog;
 static u8 pat_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE], img[PS1_RAM_SIZE], alt[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE];
-static int active;
-
-static u32 rd16(const u8 *p) { u16 h; memcpy(&h, p, 2); return h; }
-static void wr16(u8 *p, u32 v) { u16 h = (u16)v; memcpy(p, &h, 2); }
-
-static u32 hoff(const void *p) {
-    const u8 *b = (const u8 *)p;
-
-    return (b >= ps1ram && b < ps1ram + PS1_RAM_SIZE) ? (u32)(b - ps1ram) : 0xFFFFFFFFu;
-}
-
-static void log_call(Log *l, const u8 *ram, long long a) {
-    if (l->n < MAXCALL) {
-        Call *r = &l->c[l->n];
-
-        memset(r, 0, sizeof *r);
-        r->v = a;
-        memcpy(r->rec, ram + REC, SZ_R);
-    }
-    l->n++;
-}
-
-/* the C's callee: a strong definition replaces the weak closure stub of the INCLUDE_ASM function (as st03_func_80100BF8.c does) */
-void st13__func_8010D928(StgRec *rec);
-void st13__func_8010D928(StgRec *rec) {
-    if (!active) {
-        fprintf(stderr, "st13 func_8010D928: called outside the func_8010DEF4 test\n");
-        abort();
-    }
-    log_call(&clog, ps1ram, hoff(rec));
-}
+#define rd16 d9_rd16
+#define wr16 d9_wr16
 
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls */
-static void model(u8 *im, Log *l, unsigned flaw) {
+static void model(u8 *im, D9Log *l, unsigned flaw) {
     u8 *r = im + REC;
     u32 b0, b1, b2, v1, packed, nb2;
 
     if (flaw == 1 ? ((s8)r[0xA6] != 0) : ((s8)r[0xA6] == 0)) { /* PS1-layout */
         if (flaw != 2)
             wr16(r + 0x382, 0x20); /* PS1-layout */
-        log_call(l, im, REC);
+        d9_model(im, l, 0);
     }
     if (flaw == 3 ? (r[3] != 2) : (r[3] == 2)) { /* PS1-layout */
         b0 = r[0x64]; /* PS1-layout */
@@ -164,11 +127,11 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
     FT_CHECK(memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0);
 
     clog.n = 0;
-    active = 1;
+    d9_hooks_on(&clog);
     st13__func_8010DEF4((StgRec *)(ps1ram + REC));
-    active = 0;
+    d9_hooks_off();
 
-    if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
+    if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(D9Call) * (size_t)(mlog.n < D9_MAXCALL ? mlog.n : D9_MAXCALL)) != 0) {
         fprintf(stderr, "st13 func_8010DEF4 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
@@ -187,12 +150,12 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
 
     if (seen)
         for (f = 1; f <= NFLAW; f++) {
-            Log al;
+            D9Log al;
 
             al.n = 0;
             memcpy(alt, keep_ram, PS1_RAM_SIZE);
             model(alt, &al, f);
-            if (memcmp(alt, img, PS1_RAM_SIZE) != 0 || al.n != mlog.n || memcmp(al.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0)
+            if (memcmp(alt, img, PS1_RAM_SIZE) != 0 || al.n != mlog.n || memcmp(al.c, mlog.c, sizeof(D9Call) * (size_t)(mlog.n < D9_MAXCALL ? mlog.n : D9_MAXCALL)) != 0)
                 seen[f]++;
         }
     return ok;
@@ -207,9 +170,9 @@ typedef struct {
 } Lit;
 
 static const Lit lits[] = {
-    /* A: +0xA6 == 0, state 1, +0xA7 = 0: +0x382 = 0x20 and the callee runs; nothing else changes */
+    /* A: +0xA6 == 0, state 1, +0xA7 = 0: +0x382 = 0x20 and func_8010D928 runs (state 1: its turn and move calls, no counter); nothing else changes */
     {{0, 0, 1, 9, 0x03, 0x55, 0x11, 0x3, 0x1234, 0x7777, 0x4321, 1, 2, 3},
-     1, 0x0020, 0x1234, 0x4321, 9, 0x03, 0x55, 0x11, 3, 1, 2, 3},
+     2, 0x0020, 0x1234, 0x4321, 9, 0x03, 0x55, 0x11, 3, 1, 2, 3},
     /* B: +0xA6 != 0 (negative as a signed byte), +0xA7 = 1: nothing is done */
     {{0x80, 1, 1, 9, 0x03, 0x55, 0x11, 3, 0x1234, 0x7777, 0x4321, 1, 2, 3},
      0, 0x7777, 0x1234, 0x4321, 9, 0x03, 0x55, 0x11, 3, 1, 2, 3},
@@ -228,9 +191,9 @@ static const Lit lits[] = {
     /* G: +0x66 + 1 = 0x80, negative as a signed byte: no limit, bit 15 stays */
     {{1, 0xFE, 2, 9, 0x03, 0x55, 0x11, 3, 0x1234, 0x7777, 0x4321, 5, 6, 0x7F},
      0, 0x7777, 0x1234, 0xFCC5, 9, 0x03, 0x55, 0x11, 3, 5, 6, 0x80},
-    /* H: +0xA6 == 0, +0xA7 = -1, state 1: the callee runs, then the exit arm sets +0x382 = 0x10 over the 0x20 */
+    /* H: +0xA6 == 0, +0xA7 = -1, state 1: func_8010D928 runs (two calls), then the exit arm sets +0x382 = 0x10 over the 0x20 */
     {{0, 0xFF, 1, 9, 0x03, 0x55, 0x11, 3, 0x1234, 0x7777, 0x4321, 1, 2, 3},
-     1, 0x0010, 0x0050, 0x4321, 0, 0x03, 0xD5, 0, 0x3C, 1, 2, 3},
+     2, 0x0010, 0x0050, 0x4321, 0, 0x03, 0xD5, 0, 0x3C, 1, 2, 3},
 };
 
 static u32 rnd_next(u32 *s) {
