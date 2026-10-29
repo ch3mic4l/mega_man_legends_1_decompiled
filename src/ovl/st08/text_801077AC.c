@@ -1106,7 +1106,65 @@ void func_80108EF0(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
+#ifdef NON_MATCHING
+void func_80108F00(StgRec *arg0) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u32 hit;
+    s32 spd;
+    s32 dec;
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->f44 = arg0->f46 = 0x200;
+        sub->f1C = 0x18;
+        arg0->f368 = 0;
+        arg0->f366 = 0;
+        arg0->f56 = D_800B5206[0];
+        func_800322A8((u8 *)arg0, 4, 0);
+        arg0->f0B = 0;
+        arg0->f09 += 1;
+        /* fallthrough */
+    case 1:
+        if (sub->fC & 0x2000000) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            if ((u8)arg0->fAC != 0) {
+                func_800322A8((u8 *)arg0, 0, 0);
+                arg0->f0B = 0;
+            }
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit != 0) {
+            func_8004AC8C((SVECTOR *)&arg0->f44, hit);
+        }
+        spd = arg0->f44;
+        dec = sub->f1C;
+        if ((spd >= 0 ? spd : -spd) <= (dec >= 0 ? dec : -dec)) {
+            sub->f1C = 0;
+            arg0->f44 = 0;
+        } else {
+            arg0->f44 = spd >= 0 ? spd - dec : spd + dec;
+        }
+        if (func_800302E4((u8 *)&arg0->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        func_801094A4(arg0, hit);
+        if (arg0->fA7 < 0) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f44 = arg0->f46 = arg0->f48 = 0;
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->f0B = 0;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108F00);
+#endif
 
 /* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
 void func_8010912C(StgRec *arg0) {
