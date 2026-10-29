@@ -29,7 +29,7 @@ then restored with `git checkout`). Nothing from these attempts is committed.
   three `((rand() & 7) + 6) * a4`, then a slot from `func_8002D4B8` filled in the order 0x00, 0x0C, 0x08, 0x04, 0x18, 0x10 (the same
   shape as shl_08's `ShlTrailLine`). The target leaves a0..a3 in their argument home slots (`sw a0..a3` at entry, `lw` at the use) and
   uses only s0-s2; every C form tried keeps the arguments in s1-s6 (frame 0x30 vs 0x20, 256 vs 248 B, 42 differing lines, score 3228) and
-  hoists `(a3 << 16)` ahead of the later `rand` calls. The permuter (8 min) best was 1460. Left as ASM.
+  hoists `(a3 << 16)` ahead of the later `rand` calls. The permuter (8 min) best was 1460. Per-function compiler settings measured 2026-10-29, none helps: `docs/hard-m7-d1frame1.md`. Left as ASM.
 - **252 B x 2, st0e `func_80100BAC` / st14 `func_8010E0B0`.** The record initialiser (flags, `f54`/`f56`/`f58`, a word at 0x158 and one at
   0x15C, 0x18 brightness halfwords every 8 bytes from 0x186, a bit in 0x22E, `func_8002F9C4`, `func_800322A8`, `func_80101090(rec, rec + 0x500, 0)`,
   six bytes in 0x10B..0x14F, `state = 0`, `f0D++`). With `StgRec *temp_s1 = (StgRec *)((u8 *)arg0 + 0x500)` at the top (the address lives in s1
