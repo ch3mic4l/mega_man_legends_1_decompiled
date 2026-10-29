@@ -1359,7 +1359,31 @@ void func_8010A8AC(StgRec *arg0) {
     }
 }
 
+/* Colour fade step: sets fAC = 5 (func_800322A8(rec, 5, 0)) and state = 6, packs the three bytes at +0x64..0x66 (5 bits each) into f15E with bit 15 set, and
+ * increments the byte at +0x66. At 0x10 or more it clears bit 15 again, holds +0x66 at 0x10 and, unless +0x64 is already 0x10, adds 4 to +0x64 and +0x65. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 16 lines off (196 of 200 bytes): the asm holds -0x8000 in a register for the OR and loads the three bytes before the state store; gcc folds the OR to an ori. */
+void func_8010A948(StgRec *rec) {
+    u8 *c = (u8 *)rec + 0x64; /* PS1-layout */
+
+    rec->fAC = 5;
+    func_800322A8((u8 *)rec, 5, 0);
+    rec->state = 6;
+    rec->f15E = (c[0] & 0x1F) | ((c[1] & 0x1F) << 5) | ((c[2] & 0x1F) << 10);
+    c[2]++;
+    rec->f15E = rec->f15E | -0x8000;
+    if ((s8)c[2] >= 0x10) {
+        rec->f15E &= 0x7FFF;
+        c[2] = 0x10;
+        if ((s8)c[0] != 0x10) {
+            c[0] = (s8)c[0] + 4;
+            c[1] += 4;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A948);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010AA10);
 
