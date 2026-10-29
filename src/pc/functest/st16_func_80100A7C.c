@@ -23,7 +23,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st16__func_80100A7C(StgHdlRec *h);
+void st16__func_80100A7C(StgStepHdl *h);
 
 #define HREC 0x001F0000u
 #define RA 0x001F1000u
@@ -102,7 +102,7 @@ static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
     memcpy(exp_ram, ps1ram, PS1_RAM_SIZE);
     model(exp_ram, 0);
-    st16__func_80100A7C((StgHdlRec *)(ps1ram + HREC));
+    st16__func_80100A7C((StgStepHdl *)(ps1ram + HREC));
     if (memcmp(exp_ram, ps1ram, PS1_RAM_SIZE) != 0) {
         u32 k;
 
@@ -148,7 +148,7 @@ static int lit_row(u32 f10, u8 a0, u8 b0, u8 c0, u8 pl) {
         want[0xC356A] = want[0xC356B] = 0;
         want[0xC3570] = want[0xC3571] = 0xFF;
     }
-    st16__func_80100A7C((StgHdlRec *)(ps1ram + HREC));
+    st16__func_80100A7C((StgStepHdl *)(ps1ram + HREC));
     if (memcmp(want, ps1ram, PS1_RAM_SIZE) != 0) {
         u32 k;
 
