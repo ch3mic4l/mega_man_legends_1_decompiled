@@ -395,7 +395,11 @@ static void model(u8 *im, Log *l, unsigned flaw) {
 
 typedef void Step8C784Fn(StgRec *, u8 *);
 
-static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 seed, unsigned t, unsigned seen[NFLAW + 1]) {
+#define BND_MIN ((u32)(-0x7FFFFFFF - 1))
+static unsigned ovf_pos, ovf_neg; /* boundary cases whose fixed-point sum left the s32 range upward / downward */
+
+/* bnd != 0: the words +0x1C/+0x20/+0x24 and the speeds are set directly to boundary values with flags 0 (the plain move path), so the sums reach and pass the s32 limits */
+static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 seed, unsigned t, unsigned bnd, unsigned seen[NFLAW + 1]) {
     u32 k, s = seed * 2654435761u + 977u;
     int ok = 1;
     unsigned f;
@@ -466,6 +470,25 @@ static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 see
         rseq[k] = (s >> 8) & 0x7FFF;
     }
     (void)t;
+    if (bnd != 0) {
+        static const u32 words[] = {0x7FFFF000u, 0x7FFFFFFFu, 0x7FFF8000u, BND_MIN, BND_MIN + 0xFFFu, BND_MIN + 0x1000u, 0x7FFFE000u, 0x00000000u};
+        static const s16 spd[] = {1, 0x7FFF, -1, -0x8000, 0x100, -0x100, 0, 0x7FF};
+
+        /* PS1-layout: byte offsets of the stage record */
+        p32(r + 0xBC, 0);
+        p16(r + 0x4E, 0);
+        for (k = 0; k < 3; k++) {
+            s = s * 1664525u + 1013904223u;
+            p32(r + 0x1C + 4 * k, words[(s >> 20) % (sizeof words / sizeof words[0])]);
+        }
+        s = s * 1664525u + 1013904223u;
+        p16(r + 0x44, (u32)(u16)spd[(s >> 20) % (sizeof spd / sizeof spd[0])]);
+        s = s * 1664525u + 1013904223u;
+        p16(r + 0x46, (u32)(u16)spd[(s >> 20) % (sizeof spd / sizeof spd[0])]);
+        s = s * 1664525u + 1013904223u;
+        p16(r + 0x48, (u32)(u16)spd[(s >> 20) % (sizeof spd / sizeof spd[0])]);
+        hitv = 0;
+    }
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
     {
@@ -548,6 +571,20 @@ static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 see
             if (hitv == 0)
                 good = good && (u32)g32(r + 0x1C) - (u32)g32(k0 + 0x1C) == (u32)(g16(r + 0x44) * 0x1000) && (u32)g32(r + 0x24) - (u32)g32(k0 + 0x24) == (u32)(g16(r + 0x48) * 0x1000) &&
                        (u32)g32(r + 0x20) - (u32)g32(k0 + 0x20) == (u32)(g16(r + 0x46) * 0x1000) && g16(r + 0x46) == (s16)(g16(k0 + 0x46) + g16(k0 + 0x4E));
+            if (bnd != 0 && hitv == 0) {
+                static const unsigned wo[3] = {0x1C, 0x24, 0x20}, so[3] = {0x44, 0x48, 0x46};
+                int a;
+
+                for (a = 0; a < 3; a++) {
+                    /* PS1-layout: byte offsets of the stage record */
+                    long long sum = (long long)g32(k0 + wo[a]) + (long long)g16(r + so[a]) * 0x1000;
+
+                    if (sum > 0x7FFFFFFFLL)
+                        ovf_pos++;
+                    if (sum < -0x7FFFFFFFLL - 1)
+                        ovf_neg++;
+                }
+            }
             /* PS1-layout: byte offsets of the stage record */
             if (path08)
                 good = good && (u32)g32(r + 0x78) == (u32)PS1_A(D_801140D0) + (u32)((s8)r[0xD] * 0xC);
@@ -601,8 +638,17 @@ void functest_st08_func_8010C784(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st08 func_8010C784", st08__func_8010C784, 0x9000u + i * 7u, i, seen));
+        FT_CHECK(run_case(name, "st08 func_8010C784", st08__func_8010C784, 0x9000u + i * 7u, i, 0, seen));
     }
+    for (i = 0; i < 400; i++) {
+        char name[32];
+
+        snprintf(name, sizeof name, "boundary case %u", i);
+        FT_CHECK(run_case(name, "st08 func_8010C784", st08__func_8010C784, 0xA000u + i * 13u, i, 1, NULL));
+    }
+    if (ovf_pos < 20 || ovf_neg < 20)
+        fprintf(stderr, "st08 func_8010C784: the boundary cases reach the positive limit %u times and the negative limit %u times\n", ovf_pos, ovf_neg);
+    FT_CHECK(ovf_pos >= 20 && ovf_neg >= 20);
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
             fprintf(stderr, "st08 func_8010C784: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);

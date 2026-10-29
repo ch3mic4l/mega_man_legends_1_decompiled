@@ -982,9 +982,9 @@ void func_8010C784(StgRec *arg0, u8 *arg1) {
 move:
     arg0->f56 = (arg0->f56 + 8) & 0xFFF;
     arg0->f46 += arg0->f4E;
-    ((StgMove *)arg0)->fix.x += arg0->f44 * 0x1000;
-    ((StgMove *)arg0)->fix.z += arg0->f48 * 0x1000;
-    ((StgMove *)arg0)->fix.y += arg0->f46 * 0x1000;
+    ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->fix.x + ((u32)(s32)arg0->f44 << 12));
+    ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->fix.z + ((u32)(s32)arg0->f48 << 12));
+    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->fix.y + ((u32)(s32)arg0->f46 << 12));
     func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
     hit = func_8004B414((u8 *)arg0);
     if (hit != 0) {
