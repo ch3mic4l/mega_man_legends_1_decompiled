@@ -289,6 +289,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_8001E550", "func_800392CC",
                       # func_8003AD14's test (src/pc/functest/func_8003AD14.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
                       "func_8003B5B4",
+                      # st1d func_80102B54's test (src/pc/functest/st1d_func_80102B54.c): the effect-set starter its state 1 calls (asm in game_800485E4.c)
+                      "func_8005D6E8",
                       # func_80062118's test (src/pc/functest/func_80062118.c): the digit-string drawer (asm in its own unit, undefined in the PC build) and the sprite-table value it calls (actorhelpers.h, cross-object)
                       "func_8006227C", "func_80037604",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)

@@ -194,6 +194,8 @@ enum {
     FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
     /* func_8003AD14.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
     FTG_B5B4,
+    /* st1d_func_80102B54.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
+    FTG_5D6E8,
     /* func_80038894.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (asm in its own unit; both --wrap) */
     FTG_1E550, FTG_392CC,
     /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */

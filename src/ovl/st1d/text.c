@@ -1167,7 +1167,61 @@ typedef struct {
 } St1dFxRow;
 extern St1dFxRow D_80114B50[8];
 
+#ifdef NON_MATCHING
+void func_80102B54(StgRec *h) {
+    St1dFxGrp *sub = (St1dFxGrp *)((u8 *)h + 0x3E0); /* PS1-layout */
+    u32 n;
+    s32 idx;
+    StgFx *fx;
+
+    switch (h->state) {
+    case 0:
+        if (sub->f4C != 0) {
+            if ((sub->f4C & 3) == 0) {
+                n = sub->f52 & 7;
+                idx = D_80114B50[n].idx;
+                sub->f38 = D_80114B50[n].pos;
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x40;
+                    fx->f0D = sub->f52 & 3;
+                    fx->f38.x = h->f180[idx].vx + sub->f38.x;
+                    fx->f38.y = h->f180[idx].vy + sub->f38.y;
+                    fx->f38.z = h->f180[idx].vz + sub->f38.z;
+                }
+            }
+        } else {
+            h->state = h->state + 1;
+        }
+        sub->f4C = (u16)sub->f4C - 1;
+        break;
+    case 1:
+        func_8005D6E8(h);
+        func_80017C30(0xE);
+        h->state = h->state + 1;
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            h->state = h->state + 1;
+            h->f00 = h->f00 & 0xFD;
+        }
+        break;
+    case 3:
+        func_80017C30(6);
+        h->state = h->state + 1;
+        break;
+    case 4:
+        if (D_80098A72 == 0) {
+            h->f08 = 2;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102B54);
+#endif
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */

@@ -315,6 +315,7 @@ void func_801027AC(StgRec *h);
 void func_801029F4(StgRec *h);
 void func_80102A84(StgRec *h);
 void func_80102B08(StgRec *arg0);
+void func_80102B54(StgRec *h);
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
 void func_80102D5C(u8 *arg0);
