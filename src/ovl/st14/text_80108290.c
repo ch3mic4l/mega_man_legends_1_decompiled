@@ -1800,13 +1800,11 @@ void func_8010B6D8(ObjHdr *hdr) {
     PS1_FN(StgFn, D_80115BD4[obj->f08])(obj);
 }
 
+/* Initialises an actor record (proposed name Stg_actor_init): sets its shield and motion fields, looks up its object-type record through D_80098844
+ * (life and gauge from byte +8, the word at +0x378 from byte +0xB), calls the bank wrapper func_8002F9C4, func_80036478 on the sub-block at +0x348 and
+ * func_800322A8, then leaves it in state 1. */
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_func_8010B714.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard-m7-families3.md): the four word stores at
- * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's func_8010D7E8 (they differ in the address stored at +0x78).
- *
- * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
- * func_8002F9C4, func_80036478 on the sub-block at +0x348 (4, -0x60), the table address D_80115BE0 at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
- * through D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record |
- * 0x01000000 (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
+ * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's func_8010D7E8 (they differ in the address stored at +0x78). */
 #ifdef NON_MATCHING
 extern u8 D_80115BE0[];
 
