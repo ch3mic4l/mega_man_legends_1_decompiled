@@ -868,7 +868,65 @@ void func_80112448(StgRec *r) {
     }
 }
 
+s32 func_8004AE88(u16 *angle, s32 flags);
+extern s32 D_800B51D0;
+#ifdef NON_MATCHING
+void func_801125F8(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h;
+    s16 d;
+    s32 hit;
+    s32 step;
+
+    if (func_80112324((u8 *)r) != 0) {
+        r->f09 = 0;
+    }
+    r->fDC += 0x22;
+    r->f20 = (u32)(r->fDE + r->fE0) << 16;
+    step = ((s32)((u32)D_800B51D0 - r->f20) >= 0) ? 5 : -5;
+    r->f46 = (u16)r->f46 + step;
+    if (r->f46 >= 0 ? r->f46 > 0xA0 : -r->f46 > 0xA0) {
+        r->f46 = (r->f46 > 0) ? 0xA0 : -0xA0;
+    }
+    ((s16 *)sub)[10] += r->f46 >> 4;
+    if (((s16 *)sub)[11] < ((s16 *)sub)[10]) {
+        ((s16 *)sub)[10] = ((s16 *)sub)[11];
+        r->f46 = 0;
+    }
+    r->f20 = ((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16);
+    r->f20 += (u32)(rsin(((s16 *)sub)[8]) * 0x190);
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f66, 0x20)) & 0xFFF;
+    r->f44 += 5;
+    if (r->f44 > 0xA0) {
+        r->f44 = 0xA0;
+    }
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    hit = func_8004B414((u8 *)r);
+    if (hit == 0) {
+        h = func_80048E6C((u8 *)r);
+        d = h - ((s16 *)sub)[9];
+        if ((s16)h != ((s16 *)sub)[9]) {
+            if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+                if (d >= 0) {
+                    ((s16 *)sub)[9] += 0xA;
+                } else {
+                    ((s16 *)sub)[9] -= 0xA;
+                }
+            } else {
+                ((s16 *)sub)[9] = h;
+            }
+            r->f20 = ((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16);
+            r->f20 += (u32)(rsin(((s16 *)sub)[8]) * 0x190);
+            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        }
+    } else {
+        func_8004AE88((u16 *)&r->f66, hit);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_801125F8);
+#endif
 
 void func_80047148(void *rec, void *pos);
 u8 *func_80031618(void);

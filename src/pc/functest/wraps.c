@@ -862,6 +862,11 @@ FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
 /* st19's func_8010B7F4 and func_8010BD20 (C, called by func_8010B64C in its own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_8010B64C.c) */
 FTG_D(FTG_ST19_B7F4, st19__func_8010B7F4, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
+FTG_DR(FTG_ST03_2324, st03__func_80112324, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST05_44B8, st05__func_801244B8, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST0E_6E78, st0e__func_80106E78, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST14_130C, st14__func_8011130C, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST1A_067C, st1a__func_8012067C, (u8 * a), (a), a, 0, 0)
 
 /* func_80049C24 (the hit probe of an actor record, game_800485E4.c: cross-object) as st1a's func_8011FFAC test replaces it (st1a_func_8011FFAC.c); NULL (every other test) calls the production function */
 s32 __wrap_func_80049C24(u8 *rec) {
