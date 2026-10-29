@@ -649,6 +649,7 @@ typedef struct {
     s16 f42;         /* 0x42 */
     u8 pad44[4];
 } StgFxSparkInit;
+PS1_LAYOUT(StgFxSparkInit, 0x48);
 /* Effect handler: resets a freshly made spark record (state 1, shade 0x80, random f41 0..3 picking the f22/f23
  * pair from the D_80138CDC table, f24 = 0x20), copies f1C/f1E/f20 to f38/f3A/f3C, and starts the 0x20-frame
  * motion via func_800341BC. Same asm as st13's func_80104B68 (tools/families.py). */
@@ -1119,6 +1120,7 @@ typedef struct {
     u16 f44;         /* 0x44 */
     u16 f46;         /* 0x46 */
 } StgFxA118;
+PS1_LAYOUT(StgFxA118, 0x48);
 
 /* Effect handler: initialises a fresh effect record (scale 0x1000, colour 0x02808080,
    texture words from D_80138E10/E12 by f03 and f0D), then calls func_8002F9C4
