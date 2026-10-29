@@ -420,7 +420,39 @@ void func_80100BAC(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100CA0);
+void func_80100DDC(StgRec *arg0);
+void func_8010103C(StgRec *r);
+void func_80100FA4(StgRec *arg0);
+extern u32 D_80117518[];
+
+void func_80100CA0(StgRec *rec) {
+    StgMove *m = (StgMove *)rec;
+    StgTabRec *tab = (StgTabRec *)((u8 *)rec + 0x4E0) /* PS1-layout */;
+    s32 r;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    rec->f15E = 0x4210;
+    rec->fAD = rec->fAC;
+    *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
+    func_80100DDC(rec);
+    if (rec->f0C == 0) {
+        r = 1;
+    } else {
+        r = func_8003648C(tab, (u8 *)rec);
+    }
+    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout */ = r;
+    r = rec->f09; /* NEEDED: the dead r holds the handler index */
+    PS1_FN(StgFn, D_80117518[r])(rec);
+    if (rec->f08 != 2) {
+        func_8010103C(rec);
+        func_80100FA4(rec);
+        if (rec->f00 & 2) {
+            func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
+        }
+    }
+}
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
