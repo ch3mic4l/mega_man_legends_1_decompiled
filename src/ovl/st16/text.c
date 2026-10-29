@@ -162,11 +162,11 @@ void func_80100424(StgStepHdl *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80100374(1);
         temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        temp_v1->f00 = (u8)(temp_v1->f00 & 0xFC);
+        temp_v1->f00 = temp_v1->f00 & 0xFC;
         temp_v0 = PS1_P(StgRec, ((StgRec *)h)->f28);
         temp_v0->f09 = 1;
         temp_v0->state = 1;
-        temp_v0->f00 = (u8)(temp_v0->f00 | 2);
+        temp_v0->f00 = temp_v0->f00 | 2;
     }
 }
 
@@ -179,7 +179,7 @@ void func_80100498(StgStepHdl *h) {
         temp_a0 = PS1_P(StgRec, arg0->f28);
         temp_a0->f09 = 2;
         temp_a0->state = 1;
-        temp_a0->f00 = (u8)(temp_a0->f00 | 2);
+        temp_a0->f00 = temp_a0->f00 | 2;
     }
 }
 
@@ -199,7 +199,7 @@ void func_801004D0(StgStepHdl *h) {
         temp_a1[0x8] = 2;
         temp_a1[0x9] = 1;
         temp_a1[0xA] = 2;
-        *temp_a1 = (u8)(*temp_a1 | 3);
+        *temp_a1 = *temp_a1 | 3;
     }
 }
 
@@ -218,7 +218,7 @@ void func_80100560(StgStepHdl *h) {
         temp_v1->f08 = 2;
         temp_v1->f09 = 1;
         *(u8 *)((u8 *)temp_v1 + 0xA) = 5; /* PS1-layout */
-        ((StgRec *)h)->f05 = (u8)(((StgRec *)h)->f05 + 1);
+        ((StgRec *)h)->f05 = ((StgRec *)h)->f05 + 1;
     }
 }
 
@@ -381,7 +381,7 @@ void func_801009D4(StgStepHdl *h) {
         temp_v0 = PS1_P(StgRec, arg0->f24);
         temp_v0->f09 = 1;
         temp_v0->state = 0;
-        temp_v0->f00 = (u8)(temp_v0->f00 | 3);
+        temp_v0->f00 = temp_v0->f00 | 3;
     }
 }
 
@@ -394,9 +394,9 @@ void func_80100A08(StgStepHdl *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80100970(1);
         temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        temp_v1->f00 = (u8)(temp_v1->f00 & 0xFC);
+        temp_v1->f00 = temp_v1->f00 & 0xFC;
         temp_v1_2 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1_2->f00 = (u8)(temp_v1_2->f00 | 2);
+        temp_v1_2->f00 = temp_v1_2->f00 | 2;
     }
 }
 

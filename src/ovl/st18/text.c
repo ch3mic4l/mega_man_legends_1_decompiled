@@ -1007,8 +1007,11 @@ PS1_LAYOUT(StgStepRec, 0x20);
 
 /* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
  * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
- * address of the func_8002DC84 buffer built from the record's key, to func_8002DE04. */
-void func_80101CE8(StgStepRec *rec) {
+ * address of the func_8002DC84 buffer built from the record's key, to func_8002DE04.
+ * The (s8) casts on tick/step are needed: without them the compares and the table index change
+ * (5, 4 and 1 differing lines; 172 -> 168 B). */
+void func_80101CE8(ObjHdr *h) {
+    StgStepRec *rec = (StgStepRec *)h;
     s32 words[4];
     u8 sp20[8]; /* unused here; shared frame slot of the sibling handlers st1e func_80103B84, st17 func_80114B80, st02 func_8010652C (they fill it); without it the frame is 0x28, not 0x30: 6 lines off */
 
