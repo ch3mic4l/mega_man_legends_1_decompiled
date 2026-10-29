@@ -97,7 +97,10 @@ static void sp_model(u8 *r, unsigned flaw) {
     }
 }
 
-static int run_case(const char *what, u32 seed, u32 k, u32 dir, int fresh_tab, unsigned seen[NFLAW + 1]) {
+/* a literal row: the base point (fE2, fE4), the angle and the sign of the table byte; the sums f1C/f24 cross a signed limit */
+typedef struct { s16 x, z; u16 ang; int neg; } BRow;
+
+static int run_case(const char *what, u32 seed, u32 k, u32 dir, int fresh_tab, const BRow *br, unsigned seen[NFLAW + 1]) {
     u32 j, s = seed * 2654435761u + 12345u, off = 0x001F4000u + k * 0x400u;
     u8 *r = ps1ram + off;
     int ok = 1;
@@ -115,6 +118,13 @@ static int run_case(const char *what, u32 seed, u32 k, u32 dir, int fresh_tab, u
         }
     wr32(r + 0xCC, PS1_KSEG0_BASE + TAB_OFF); /* PS1-layout */
     r[0xD8] = (u8)dir; /* PS1-layout */
+    if (br) {
+        r[0xDA] = 0; /* PS1-layout */
+        ps1ram[TAB_OFF + 2] = br->neg ? 0x10 : 0x00; /* the sign byte of entry 0 */
+        wr16(r + 0xE2, (u16)br->x); /* PS1-layout */
+        wr16(r + 0xE4, (u16)br->z); /* PS1-layout */
+        wr16(r + 0xDE, br->ang); /* PS1-layout */
+    }
     fm_save(&base_img);
     sp_model(r, 0);
     fm_save(&want_img);
@@ -172,7 +182,27 @@ void functest_st06_func_8011CA58(void) {
         dir = (NEXT() % 4u == 0) ? (NEXT() & 0xFFu) : (NEXT() % 4u); /* mostly 0..3, a quarter any byte */
 #undef NEXT
         snprintf(name, sizeof name, "random %u", i);
-        FT_CHECK(run_case(name, seed, k, dir, 1, seen));
+        FT_CHECK(run_case(name, seed, k, dir, 1, NULL, seen));
+    }
+    /* literal boundary rows: both signed limits, every dir, the four axis angles, both signs (the asm wraps, addu/subu) */
+    {
+        static const s16 lim[2] = {32767, -32768};
+        static const u16 angs[4] = {0, 0x400, 0x800, 0xC00};
+        unsigned d, l, a, n, row = 0;
+
+        for (d = 0; d < 4; d++)
+            for (l = 0; l < 2; l++)
+                for (a = 0; a < 4; a++)
+                    for (n = 0; n < 2; n++) {
+                        BRow br;
+                        char name[48];
+
+                        br.x = br.z = lim[l];
+                        br.ang = angs[a];
+                        br.neg = (int)n;
+                        snprintf(name, sizeof name, "limit %u (dir %u x=z=%d ang 0x%X neg %u)", row++, d, lim[l], angs[a], n);
+                        FT_CHECK(run_case(name, 0x1234u + row, row % 8u, d, 0, &br, seen));
+                    }
     }
     FT_CHECK(n_far_run > 0 && n_far_rejected == n_far_run);
     for (f = 1; f <= NFLAW; f++) {

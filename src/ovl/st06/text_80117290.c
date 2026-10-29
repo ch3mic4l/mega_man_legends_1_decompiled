@@ -2288,6 +2288,7 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C890);
 void func_8011CA58(u8 *arg0) {
     s8 sign = 1;
     s32 cosv, sinv;
+    u32 x, z, s, c; /* unsigned: the asm wraps (addu/subu) */
     u8 *r = arg0 + 0xCC; /* PS1-layout */
 
     if (PS1_P(u8, *(u32 *)r)[arg0[0xDA] * 8 + 2] & 0x10) { /* PS1-layout */
@@ -2295,21 +2296,25 @@ void func_8011CA58(u8 *arg0) {
     }
     cosv = rcos(*(s16 *)(r + 0x12)) * 0x2000; /* PS1-layout */
     sinv = rsin(*(s16 *)(r + 0x12)); /* PS1-layout */
-    *(s32 *)(arg0 + 0x1C) = *(s16 *)(arg0 + 0xE2) * 0x10000; /* PS1-layout */
-    *(s32 *)(arg0 + 0x24) = *(s16 *)(arg0 + 0xE4) * 0x10000; /* PS1-layout */
+    x = (u32)(*(s16 *)(arg0 + 0xE2) * 0x10000); /* PS1-layout */
+    z = (u32)(*(s16 *)(arg0 + 0xE4) * 0x10000); /* PS1-layout */
+    s = (u32)(sinv * 0x2000);
+    c = (u32)(sign * cosv);
     if (r[0xC] == 0) { /* PS1-layout */
-        *(s32 *)(arg0 + 0x24) -= sinv * 0x2000; /* PS1-layout */
-        *(s32 *)(arg0 + 0x1C) += sign * cosv; /* PS1-layout */
+        z -= s;
+        x += c;
     } else if (r[0xC] == 1) { /* PS1-layout */
-        *(s32 *)(arg0 + 0x1C) -= sinv * 0x2000; /* PS1-layout */
-        *(s32 *)(arg0 + 0x24) -= sign * cosv; /* PS1-layout */
+        x -= s;
+        z -= c;
     } else if (r[0xC] == 2) { /* PS1-layout */
-        *(s32 *)(arg0 + 0x24) += sinv * 0x2000; /* PS1-layout */
-        *(s32 *)(arg0 + 0x1C) -= sign * cosv; /* PS1-layout */
+        z += s;
+        x -= c;
     } else {
-        *(s32 *)(arg0 + 0x1C) += sinv * 0x2000; /* PS1-layout */
-        *(s32 *)(arg0 + 0x24) += sign * cosv; /* PS1-layout */
+        x += s;
+        z += c;
     }
+    *(u32 *)(arg0 + 0x1C) = x; /* PS1-layout */
+    *(u32 *)(arg0 + 0x24) = z; /* PS1-layout */
     func_80030150((s32 *)(arg0 + 0x1C /* PS1-layout */), (s16 *)(arg0 + 0x14 /* PS1-layout */));
     *(s16 *)(arg0 + 0x56) = (r[0xC] << 10) + sign * *(u16 *)(r + 0x12); /* PS1-layout */
 }
@@ -2324,7 +2329,7 @@ void func_8011CEB4(arg0, arg1)
 StgRec *arg0;
 s16 arg1;
 {
-    u16 sp[3];
+    u16 sp[4]; /* func_8004920C copies eight bytes of the probe */
     s16 bits;
     s32 h1, h2, t;
 
@@ -2333,6 +2338,7 @@ s16 arg1;
         sp[0] = arg0->pos.x;
         sp[1] = arg0->pos.y - 0x80;
         sp[2] = arg0->pos.z;
+        sp[3] = 0;
         if (bits & 1) {
             sp[0] -= arg1 >> 1;
             h1 = func_8004920C((s16 *)sp);
