@@ -371,7 +371,21 @@ void func_80012938(void) {
     ExitCriticalSection();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012988);
+void func_80012988(u32 *p) {
+    u32 old = *p;
+    u32 step = 1;
+    if (D_800C0D8E[0] & 0x8000) { step = 0x10; }
+    if (D_800C0D8E[0] & 0x4000) { step = 0x100; }
+    if (D_800C0D8E[0] & 0x2000) { step = 0x1000; }
+    if (D_800C0D8E[0] & 0x10) { *p = old - (step << 3); }
+    if (D_800C0D8E[0] & 0x40) { *p += step << 3; }
+    if (old >= PS1_KSEG0_BASE) {
+        if (*p >= PS1_KSEG0_BASE) { if (*p <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
+    } else {
+        if (*p >= PS1_SCRATCH_BASE) { if (*p <= PS1_SCRATCH_CURSOR_LIMIT) { return; } }
+    }
+    *p = old;
+}
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 
