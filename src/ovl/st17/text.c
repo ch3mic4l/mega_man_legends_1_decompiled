@@ -274,7 +274,7 @@ void func_80100BD0(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80100D2C(StgRec *arg0, u8 *arg1);
-void func_80100E5C(StgRec *arg0, u8 *arg1);
+void func_80100E5C(StgRec *rec, u8 *obj);
 
 void func_80100CEC(StgRec *arg0, u8 *arg1) {
     func_80100D2C(arg0, arg1);
@@ -323,13 +323,15 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
 
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-void func_80100E5C(StgRec *arg0, u8 *arg1) {
-    s8 i;
+/* Runs after func_80100D2C: for each of the three 8-byte hit entries at +0x3C, calls func_800341BC with the entry's
+ * +0x24 slot (arg f01 of rec) and then clears the hit word. */
+void func_80100E5C(StgRec *rec, u8 *obj) {
+    s8 i; /* narrow index: the asm sign-extends it each pass */
     s32 off;
 
     for (i = 0; i < 3; i++) {
         off = i * 8;
-        func_800341BC(arg1 + (off + 0x24), 0x140, 0, 0, arg0->f01, arg1 + (off + 0x3C), 0x02000000, 0, 0x80); /* PS1-layout */
-        *(u32 *)(arg1 + off + 0x3C) = 0; /* PS1-layout */
+        func_800341BC(obj + (off + 0x24), 0x140, 0, 0, rec->f01, obj + (off + 0x3C), 0x02000000, 0, 0x80); /* PS1-layout */
+        *(u32 *)(obj + off + 0x3C) = 0; /* PS1-layout */
     }
 }
