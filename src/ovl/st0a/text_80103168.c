@@ -1491,7 +1491,7 @@ extern u8 D_80116028[];
  * pick row 0, 1 or 2 of D_80116038 (any other sel uses row 0). Case 0 also sets f44 from func_80107330 and case 2 sets f364 = f56 + 0x800
  * (masked to 0xFFF). Finally stores a random entry (rand() & 0xF) of the chosen row in f8 of the tail record at +0x348. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st0a_func_801056F0 (models the asm). */
 void func_801056F0(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80116038[0];
