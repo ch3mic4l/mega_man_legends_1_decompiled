@@ -159,7 +159,90 @@ void func_80107D1C(StgRec *arg0) {
     }
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st12_func_80105DA0.c, which also runs st12 func_80105DA0, st03 func_8010F060 and st10 func_80109074, the same asm). The best plain form is 32 bytes short and
+ * 50 differing lines (440 B against 472 B): the asm keeps a register that is always 0 in s2, adds it to f56 and tests it (a constant parked in a local, which the lane rules do not accept as MATCHING);
+ * farm permuter 15 min x 8 cores: 121,985 iterations, best score 520, nothing at 0 (docs/hard-m7-walkstops1.md).
+ *
+ * A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once func_8003A13C is 0, call func_80053A08(0, f0C) and step; 2 waits for the
+ * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for func_8003A13C and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
+ * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing. */
+#ifdef NON_MATCHING
+void func_80107DCC(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->f09) {
+    case 0:
+        if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f0B = 0;
+            rec->f09++;
+        }
+        /* fallthrough */
+    case 1:
+        rec->f56 &= 0xFFF;
+        if (func_8003A13C() == 0) {
+            func_80053A08(0, rec->f0C); /* f0C is read again here and in state 2, each time from the record: a local copy changes the code (56 lines) */
+            rec->f09++;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (Game_stage[0] == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+                rec->f09 = 0x14;
+            } else {
+                rec->f09++;
+            }
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            if ((u8)rec->fAC != 3) {
+                rec->f08 = 1;
+                rec->f09 = 0;
+            }
+        }
+        break;
+    case 20:
+        rec->f00 &= 0xFD;
+        rec->f09++;
+        break;
+    case 3:
+    case 21:
+        Camera_move_end_scene_restore();
+        rec->f09++;
+        break;
+    case 22:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            func_8001DA8C(0x238);
+            pl->f00 |= 2;
+            func_80031824((u8 *)rec);
+        }
+        break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_801079C0", func_80107DCC);
+#endif
+
 
 /* f08 = 1, f09 = 0. */
 void func_80107FA4(StgRec *arg0) {
