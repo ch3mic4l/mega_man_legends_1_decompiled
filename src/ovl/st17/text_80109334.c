@@ -1191,28 +1191,31 @@ typedef struct {
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
+/* Start of the cursor effect group (called by func_8010A7E4 when the life runs out): resets the cursor block at +0x4E0, silences voices
+ * 0x11 and 0x13, then makes four records (func_80105530) at the effect points named by D_8011BCC8[2i], lowered by D_8011BCC9[2i], and keeps
+ * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
 #ifdef NON_MATCHING
-void func_8010B68C(StgRec *arg0) {
-    u16 sp18[4];
+void func_8010B68C(StgRec *obj) {
+    u16 point[4]; /* working copy of an effect point */
     u32 i;
     s32 j;
-    StgCursorFx *cur;
+    StgCursorFx *cursor;
 
-    func_800322A8((u8 *)arg0, 9, 0);
-    *(s16 *)((u8 *)arg0 + 0x4E2) /* PS1-layout */ = 0x96;
-    arg0->f44 = 0x280;
-    *(s16 *)((u8 *)arg0 + 0x4E4) /* PS1-layout */ = 0;
-    arg0->f46 = 1;
+    func_800322A8((u8 *)obj, 9, 0);
+    *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = 0x96;
+    obj->f44 = 0x280;
+    *(s16 *)((u8 *)obj + 0x4E4) /* PS1-layout */ = 0;
+    obj->f46 = 1;
     func_8001B2F0(0x11);
     func_8001B2F0(0x13);
-    cur = (StgCursorFx *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    cursor = (StgCursorFx *)((u8 *)obj + 0x4E0); /* PS1-layout */
     for (i = 0, j = 0; i < 4; i++, j += 2) {
-        *(SVECTOR *)sp18 = ((StgEffectPoints *)arg0)->points[D_8011BCC8[j]]; /* PS1-layout */
-        sp18[1] -= D_8011BCC9[j];
-        cur->fx[i] = PS1_A(func_80105530(sp18, 0x80, 1, 0x10, -8, 0));
+        *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[D_8011BCC8[j]]; /* PS1-layout */
+        point[1] -= D_8011BCC9[j];
+        cursor->fx[i] = PS1_A(func_80105530(point, 0x80, 1, 0x10, -8, 0));
     }
-    arg0->f09 = 3;
-    arg0->state = 0;
+    obj->f09 = 3;
+    obj->state = 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
