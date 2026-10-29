@@ -2099,3 +2099,8 @@ with the cut; its comment now says where it is called from.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80047DD8` | same | func | kept (m7-maintwentieth1, MATCHING): a handler of the `D_8008A724` table (entry 0), purpose not evidenced beyond what the body does (eight angles around the player's rot.y plus a random 0..255, then call func_8001A008(0x8D,0,0)), so no name is proposed. Locals `player`, `ang` (the angle slots at +0x28), `jitter`; comment added. |
+
+### m7-cut80012988 r1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80012988` | same | func | kept (MATCHING, no -G0 cut needed): a memory-viewer cursor step (second pad `D_800C0D8E`: subtract/add 8 * step, range-checked in RAM or the scratchpad); the viewer that calls it is not read, so a `Subsys_verb_noun` would be a guess. Parameter `cursor`, locals `saved`, `step`; the limits are `PS1_KSEG0_CURSOR_LIMIT` / `PS1_SCRATCH_CURSOR_LIMIT` in `memmap.h` |
