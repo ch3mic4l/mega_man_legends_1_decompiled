@@ -4210,9 +4210,9 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     gte_lwc2(6, &code, 0);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        i0 = idx[0];
-        i1 = idx[1];
-        i2 = idx[2];
+        i0 = idx[0]; /* PS1-layout: index byte +0 */
+        i1 = idx[1]; /* PS1-layout: index byte +1 */
+        i2 = idx[2]; /* PS1-layout: index byte +2 */
         sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
         sv[1] = *(SVECTOR *)(vtab + i1 * 8);
         sv[2] = *(SVECTOR *)(vtab + i2 * 8);
@@ -4253,10 +4253,10 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     gte_lwc2(6, &code, 0);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        i0 = idx[0];
-        i1 = idx[1];
-        i2 = idx[2];
-        i3 = idx[3];
+        i0 = idx[0]; /* PS1-layout: index byte +0 */
+        i1 = idx[1]; /* PS1-layout: index byte +1 */
+        i2 = idx[2]; /* PS1-layout: index byte +2 */
+        i3 = idx[3]; /* PS1-layout: index byte +3 */
         sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
         sv[1] = *(SVECTOR *)(vtab + i1 * 8);
         sv[2] = *(SVECTOR *)(vtab + i2 * 8);
@@ -4390,9 +4390,9 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     gte_mtc2(6, 0x36000000u);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        i0 = idx[0];
-        i1 = idx[1];
-        i2 = idx[2];
+        i0 = idx[0]; /* PS1-layout: index byte +0 */
+        i1 = idx[1]; /* PS1-layout: index byte +1 */
+        i2 = idx[2]; /* PS1-layout: index byte +2 */
         sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
         sv[1] = *(SVECTOR *)(vtab + i1 * 8); /* PS1-layout: as the line above */
         sv[2] = *(SVECTOR *)(vtab + i2 * 8); /* PS1-layout: as the line above */
@@ -4432,7 +4432,7 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     gte_mtc2(6, 0x3E000000u);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        i0 = idx[0];
+        i0 = idx[0]; /* PS1-layout: index byte +0 */
         i1 = idx[1]; /* PS1-layout: index byte +1 */
         i2 = idx[2]; /* PS1-layout: index byte +2 */
         i3 = idx[3]; /* PS1-layout: index byte +3 */
