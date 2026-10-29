@@ -181,8 +181,8 @@ void functest_st05_func_8012A16C(void) {
                 *p = (u8)(rnd() & 3);
             }
         }
-        a[9] = (rnd() % 4 == 0) ? (u8)rnd() : 2;
-        b[9] = (rnd() % 4 == 0) ? (u8)rnd() : 2;
+        a[9] = (rnd() % 4 == 0) ? (u8)rnd() : 2; /* PS1-layout */
+        b[9] = (rnd() % 4 == 0) ? (u8)rnd() : 2; /* PS1-layout */
         /* the positions: b near a on each axis */
         wr16(a, 0x14, (s16)rnd());
         wr16(a, 0x18, (s16)rnd());
