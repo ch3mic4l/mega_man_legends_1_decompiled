@@ -263,6 +263,10 @@ void functest_st19_func_8010720C(void) {
             s = s * 1664525u + 1013904223u;
             wr32(ps1ram + TAB + k, s);
         }
+        for (k = 0; k < 8; k++) { /* the slot bytes (entry byte 0, and byte 1 for flaw 8) index the 11 SVECTORs at rec + 0x180 */
+            ps1ram[TAB + 10 * k] %= 11;
+            ps1ram[TAB + 10 * k + 1] %= 11;
+        }
         s = s * 1664525u + 1013904223u;
         ps1ram[REC + 0xA7] = (u8)fa7s[(s >> 20) % 8u];
         if (c % 4 != 3) {
