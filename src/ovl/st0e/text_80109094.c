@@ -2519,7 +2519,42 @@ extern u32 D_80110CA8[];
 
 typedef s32 St0eCondFn(StgRec *);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E8A0);
+void func_8010E8A0(StgRec *arg0) {
+    /* s8: the asm sign-extends i (sll 24; sra 24); as s32 the function is 356 B, not 372, 39 lines off. */
+    s8 i = 0;
+
+    if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
+        arg0->f08 = 2;
+        return;
+    }
+    arg0->f0C = -1;
+    arg0->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 0x10) >> 0x19;
+    arg0->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 0x10) >> 0x19;
+    for (; i < 6; i++) {
+        if (func_8010ECB0(arg0, (i * 4) + D_80110C90) != 0) {
+            arg0->f0C = i;
+            break;
+        }
+    }
+    if (arg0->f0C == -1) {
+        return;
+    }
+    if ((D_800C1C84 >> arg0->f0C) & 1) {
+        return;
+    }
+    if (PS1_FN(St0eCondFn, D_80110C78[arg0->f0C])(arg0) == 0) {
+        return;
+    }
+    if (Sce_flag_test(D_80110CA8[arg0->f0C]) != 0) {
+        return;
+    }
+    if ((3 >> arg0->f0C) & 1) {
+        arg0->f09 = 1;
+    } else {
+        arg0->f09 = 2;
+    }
+    arg0->state = 0;
+}
 
 /* Switch on state. 0: unless mask 0x08000000 of D_80098A58 is set, pos.x and pos.z = the player's
  * D_800B51C4/D_800B51C8 halfword >> 9; when func_8010ECB0(rec, D_80110C90 + f0C * 4) != 0 state++, else f09 = 0
@@ -2618,7 +2653,7 @@ s32 func_8010ECB0(void *arg0, void *arg1) {
 }
 
 /* Returns 0 when Sce_flag_test of 0x604, 0x605 and 0x606 are all nonzero, else 1. */
-s32 func_8010ED14(void) {
+s32 func_8010ED14(StgRec *arg0) {
     if (Sce_flag_test(0x604U) != 0) {
         if (Sce_flag_test(0x605U) != 0) {
             if (Sce_flag_test(0x606U) != 0) {
