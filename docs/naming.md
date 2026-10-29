@@ -2120,3 +2120,8 @@ with the cut; its comment now says where it is called from.
 |---|---|---|---|
 | `st1a 0x801289F4` | `Stg_fx_spark_init` (proposed; also st13 `func_80104B68`) | func | behaviour: resets a new spark effect record (state 1, shade 0x80, random f41 0..3 picks the f22/f23 colour pair, copies f1C/f1E/f20 to f38/f3A/f3C) and starts the 0x20-frame motion via `func_800341BC`. MATCHING; the rename waits (it needs the four steps in both overlays, and the data table that points at it). Locals renamed (`fx`). No Capcom name attested. |
 | `st1a 0x8012A118` | `Stg_fx_init_sprite` (proposed) | func | behaviour: sets state bit 2, loads the two texture words from `D_80138E10/E12` (index f03 low nibble, f0D), colour `0x02808080`, sets f18/f20/f28 to 0x1000 and then clears their low halfwords (they end 0), picks a frame index for `func_8002F9C4` (low nibble of f03 kept when 4..6, else 4 or 5; +2 when f0E is 0, so 6 becomes 8), and calls `func_8001A050(0xA1, &f38)` when f0C is set. MATCHING; rename waits (symbols file and data-table steps). |
+
+### m7-stageasm7-r1 (2026-10-29)
+| Address | New name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x8010F180` | locals `ext`, `ctl`, `chan`, `color`, `red`, `green`, `blue`, `ground_y`; the function keeps its name | locals | behaviour: the +0x64..+0x66 bytes are 5-bit colour channels folded into f15E; `func_80048E6C` is compared with `pos.y`. Same function as st1d `func_8010A570` (f44 0x80 instead of 0x50). Function rename waits for a name the whole six-overlay family shares. |
