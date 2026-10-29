@@ -413,8 +413,8 @@ static int lit_row(void) {
     for (i = 0; i < 0x12; i++)
         if (i < 6 || i >= 0xA)
             want[O_BLK + i] = blk[i];
-    wr32(want, O_BC7F0, 0x80103738u);
-    wr32(want, REC + 0xA4, 0x801038C8u);
+    wr32(want, O_BC7F0, PS1_KSEG0_BASE | 0x103738u);
+    wr32(want, REC + 0xA4, PS1_KSEG0_BASE | 0x1038C8u);
     want[REC + 4] = 0xA;
     want[REC + 0] = 0;
     want[O_1B8B] = 1;
