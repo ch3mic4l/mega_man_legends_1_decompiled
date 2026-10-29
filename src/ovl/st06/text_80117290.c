@@ -1214,7 +1214,42 @@ void func_80119AF8(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80119B78(arg0, arg1, arg2)
+StgRec *arg0;
+s16 arg1;
+u8 arg2;
+{
+    StgRec *o;
+
+    o = (StgRec *)func_80031418();
+    if (o != NULL) {
+        D_8012BAAC[arg1] = PS1_A(o);
+        D_8012BAA0 |= 1 << arg1;
+        *(u32 *)((u8 *)o + 0x328) = PS1_A(arg0); /* PS1-layout */
+        o->f00 = 1;
+        o->f02 = 0x20;
+        o->f04 = 0;
+        o->f03 = arg2;
+        o->f0C = 2;
+        o->f0D = arg1 - 3;
+        o->f0E = 0;
+        o->f0F = 1;
+        *(u32 *)((u8 *)arg0 + 0x328) = PS1_A(o); /* PS1-layout */
+        o->pos.x = arg0->pos.x;
+        o->pos.y = arg0->pos.y;
+        o->pos.z = arg0->pos.z;
+        o->f1C = arg0->f1C;
+        o->f20 = arg0->f20;
+        o->f24 = arg0->f24;
+        o->f56 = arg0->f56;
+        o->f58 = 0;
+        o->f54 = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119B78);
+#endif
 
 /* f0F = 0. For i = 0..2 with bit i of D_8012BAA0 set, o = the record at D_8012BAAC[i]: when o f32C has mask 0x400, total and cnt += 1, f0F |= 1 << i, sp10[i] = 0; else any = 1 and sp10[i] = o f80. Absent entries give sp10[i] = 0. When cnt < 2: for i = 3..6 with bit i set, total += 1 when the halfword at the record's +8 is not 4. When total < 4: if total is 3, k = the index of the largest of sp10[0..2] and f0F |= 1 << k; otherwise k = the index of the smallest and f0F = (1 << k) ^ 7. Then func_8005D4D4() when any is set, else func_8005D4E8(). Returns D_8012BAA4 >= 0x12. */
 s32 func_80119C8C(StgRec *r) {
