@@ -1017,7 +1017,60 @@ void func_8012B680(StgRec *arg0) {
     D_800B55F2 = temp_v0;
 }
 
+/* Walks the Ent6 list of the stage entry r->f0F up to x == 0: the first entry whose band (n * 64 around the player's midpoint on the other axis) holds the player and
+ * whose edge lies between the player's two positions (a * b < 0 or a == 0) is the hit. The hit is the next one (f0C == i) -> f0C = i + 1 and 3 (a further entry) or 2 (the
+ * last), else 1. */
+#ifdef NON_MATCHING
+u8 func_8012B788(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    Ent6 *e = PS1_P(Ent6, D_801379E4[(s8)r->f0F * 13]);
+    s32 i = 0;
+    s16 xs;
+    u16 x;
+
+    for (;;) {
+        s32 n, a, b, mid;
+
+        xs = e->x;
+        if (xs == 0)
+            break;
+        x = xs;
+        n = e->sub + 1;
+        if (e->flat == 0) {
+            mid = (pl->pos.z + pl->pos2.z) >> 1;
+            if (e->z + (n << 6) >= mid && mid >= e->z - (n << 6)) {
+                a = x - (u16)pl->pos2.x;
+                b = x - (u16)r->pos.x;
+                if ((s16)a * (s16)b < 0 || (s16)a == 0) {
+                    if (i == r->f0C) {
+                        r->f0C = i + 1;
+                        return e[1].x != 0 ? 3 : 2;
+                    }
+                    return 1;
+                }
+            }
+        } else {
+            mid = (pl->pos.x + pl->pos2.x) >> 1;
+            if (xs + (n << 6) >= mid && mid >= xs - (n << 6)) {
+                a = e->z - (u16)pl->pos2.z;
+                b = e->z - (u16)r->pos.z;
+                if ((s16)a * (s16)b < 0 || (s16)a == 0) {
+                    if (i == r->f0C) {
+                        r->f0C = i + 1;
+                        return e[1].x != 0 ? 3 : 2;
+                    }
+                    return 1;
+                }
+            }
+        }
+        i++;
+        e++;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B788);
+#endif
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
