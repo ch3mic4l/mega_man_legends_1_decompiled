@@ -124,7 +124,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         r[0x74] = flaw == 18 ? 0 : 1;                                         /* PS1-layout */
     if (flaw == 4)
         wr16(r + 0x108, 0); /* PS1-layout */
-    log_call(l, im, 2, REC, (s16)rd16(r + 0x44), flaw == 19 ? (long long)(u16)rd16(r + 0x46) : (s16)rd16(r + 0x46), flaw == 20 ? (long long)(u16)rd16(r + 0x48) : (s16)rd16(r + 0x48)); /* PS1-layout */
+    log_call(l, im, 2, REC, (s16)rd16(r + 0x44 /* PS1-layout */), flaw == 19 ? (long long)(u16)rd16(r + 0x46 /* PS1-layout */) : (s16)rd16(r + 0x46 /* PS1-layout */), flaw == 20 ? (long long)(u16)rd16(r + 0x48 /* PS1-layout */) : (s16)rd16(r + 0x48 /* PS1-layout */));
     if (flaw == 5)
         wr16(r + 0x108, 0); /* PS1-layout */
     if (flaw == 25)
