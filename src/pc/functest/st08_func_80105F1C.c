@@ -188,13 +188,13 @@ static void model(const Case *cs, int q) {
 
     m_log.n = 0;
     if (q != F_NO_POS2) {
-        memcpy(r + 0x2C, r + 0x14, 8);
+        memcpy(r + 0x2C, r + 0x14, 8); /* PS1-layout */
     }
     if (q != F_NO_FIX2) {
-        memcpy(r + 0x34, r + 0x1C, 16);
+        memcpy(r + 0x34, r + 0x1C, 16); /* PS1-layout */
     }
     if (q != F_NO_ROT2) {
-        memcpy(r + 0x5C, r + 0x54, 8);
+        memcpy(r + 0x5C, r + 0x54, 8); /* PS1-layout */
     }
     if (q == F_FIX_OLD) {
         wrw(r, 0x1C, (u32)((s32)(s16)rdh(r, 0x14) * 65536));
@@ -238,7 +238,7 @@ static void model(const Case *cs, int q) {
             wrh(r, 0x44, plus ? 0x50 : 0xFFB0);
             wrh(r, 0x46, 0xFFC4);
             wrh(r, 0x48, 0);
-            wrh(r, 0x09, r[9] + 1);
+            wrh(r, 0x09, r[9] + 1); /* PS1-layout */
             mcall(K_SND, id, rec + 0x14, 0);
         } else {
             mcall(K_SND, id, q == F_SND_REC ? rec : rec + 0x14, 0);
@@ -253,7 +253,7 @@ static void model(const Case *cs, int q) {
                 wrh(r, 0x48, 0);
             }
             if (q != F_NO_F09) {
-                r[9] = (u8)(r[9] + (q == F_F09_2 ? 2 : 1));
+                r[9] = (u8)(r[9] + (q == F_F09_2 ? 2 : 1)); /* PS1-layout */
             }
         }
         if (q == F_BOUNCE_FIRST) {
@@ -288,7 +288,7 @@ static void model(const Case *cs, int q) {
     }
     mcall(FTG_C8CC, rec, q == F_ARG_28 ? 0x20 : 0x28, q == F_ARG_200 ? 0x100 : 0x200);
     if (q == F_STRAY) {
-        r[0x100] ^= 1;
+        r[0x100] ^= 1; /* PS1-layout */
     }
 }
 
@@ -317,7 +317,7 @@ static void load(const Case *cs) {
         g_scratch[i] = (u8)rng();
     }
     p += PRE;
-    memcpy(p + 0x54, cs->rot, 8);
+    memcpy(p + 0x54, cs->rot, 8); /* PS1-layout */
     wrh(p, 0x14, cs->x);
     wrh(p, 0x16, cs->y);
     wrh(p, 0x18, cs->z);
@@ -327,7 +327,7 @@ static void load(const Case *cs) {
     for (i = 0; i < 4; i++) {
         wrw(p, 0x1C + 4 * i, cs->fix[i]);
     }
-    p[9] = cs->f09;
+    p[9] = cs->f09; /* PS1-layout */
     wrh(p, 0x58, cs->f58);
     wrw(p, 0x350, cs->w350);
     wrh(g_scratch, SCRH, cs->scr);
@@ -419,7 +419,7 @@ static void literal_rows(void) {
     FT_CHECK(rdw(p, 0x1C) == 0x01100000u && rdw(p, 0x20) == 0x00100000u && rdw(p, 0x24) == 0x03FF0000u);
     FT_CHECK(rdh(p, 0x2C) == 0x0100 && rdh(p, 0x2E) == 0xFFF0 && rdh(p, 0x30) == 0x03F1);
     FT_CHECK(rdw(p, 0x34) == cs.fix[0] && rdw(p, 0x38) == cs.fix[1] && rdw(p, 0x3C) == cs.fix[2] && rdw(p, 0x40) == cs.fix[3]);
-    FT_CHECK(rdh(p, 0x44) == 0x0010 && rdh(p, 0x46) == 0x0020 && rdh(p, 0x48) == 0x000E && p[9] == 0xFF);
+    FT_CHECK(rdh(p, 0x44) == 0x0010 && rdh(p, 0x46) == 0x0020 && rdh(p, 0x48) == 0x000E && p[9] == 0xFF); /* PS1-layout */
     FT_CHECK(rdh(p, 0x58) == 0x0000 && rdh(c_scr, SCRH) == 0x0000);
     FT_CHECK(c_log.n == 5 && c_log.c[0].kind == FTG_ST08_5B9C && c_log.c[0].v[0] == 0x140000 && c_log.c[0].v[1] == 0x140348);
     FT_CHECK(c_log.c[1].kind == FTG_2538 && c_log.c[2].kind == FTG_33A28 && c_log.c[3].kind == FTG_346C && c_log.c[4].kind == FTG_C8CC);
@@ -434,7 +434,7 @@ static void literal_rows(void) {
     FT_CHECK(c_log.n == 5 && c_log.c[0].kind == K_SND && c_log.c[0].v[0] == 0x161 && c_log.c[0].v[1] == 0x140014);
     FT_CHECK(rdh(c_log.c[0].rec, 0x44) == 0x0010 && c_log.c[0].rec[9] == 0xFF); /* the sound runs before the bounce stores */
     FT_CHECK(rdh(p, 0x18) == 0x0400 && rdw(p, 0x24) == 0x04000000u);
-    FT_CHECK(rdh(p, 0x44) == 0x0050 && rdh(p, 0x46) == 0xFFC4 && rdh(p, 0x48) == 0x0000 && p[9] == 0x00);
+    FT_CHECK(rdh(p, 0x44) == 0x0050 && rdh(p, 0x46) == 0xFFC4 && rdh(p, 0x48) == 0x0000 && p[9] == 0x00); /* PS1-layout */
 
     /* C: height 0x3F2 + 0x0E - 0x1000 (below), flag set, +0x44 negative: sound 0x162, +0x44 = -0x50. */
     cs.z = 0xF3F2;
@@ -446,7 +446,7 @@ static void literal_rows(void) {
     run_c(&cs);
     p = c_reg + PRE;
     FT_CHECK(c_log.n == 5 && c_log.c[0].kind == K_SND && c_log.c[0].v[0] == 0x162 && c_log.c[0].v[1] == 0x140014);
-    FT_CHECK(rdh(p, 0x44) == 0xFFB0 && rdh(p, 0x46) == 0xFFC4 && rdh(p, 0x48) == 0x0000 && p[9] == 0x80);
+    FT_CHECK(rdh(p, 0x44) == 0xFFB0 && rdh(p, 0x46) == 0xFFC4 && rdh(p, 0x48) == 0x0000 && p[9] == 0x80); /* PS1-layout */
     FT_CHECK(rdw(p, 0x24) == 0xF4000000u && rdh(p, 0x18) == 0xF400);
 }
 
