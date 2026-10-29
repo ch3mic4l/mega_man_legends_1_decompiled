@@ -191,7 +191,8 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
     r = ps1ram + REC;
     {
         int good = clog.n == 3 && clog.c[0].kind == FTG_E6C0 && clog.c[1].v[0] == A_4434 && clog.c[2].v[0] == A_4434 + 0x14 && /* PS1-layout */
-                   rd32(ps1ram + G_BC7F0) == (PS1_KSEG0_BASE | A_4484) && rd32(r + 0xA4) == (PS1_KSEG0_BASE | A_45B0) && ps1ram[G_B51B8] == 3 &&
+                   rd32(ps1ram + G_BC7F0) == (PS1_KSEG0_BASE | A_4484) && rd32(r + 0xA4 /* PS1-layout */) == (PS1_KSEG0_BASE | A_45B0) &&
+                   ps1ram[G_B51B8] == 3 &&
                    ps1ram[G_B51B8 + 1] == 1 && rd32(ps1ram + G_B51B8 + 4) == 0 && ps1ram[G_B51B8 + 2] == keep_ram[G_B51B8 + 2] &&
                    (ps1ram[retoff[0] + 6] & 0x20) == 0 && (ps1ram[retoff[1] + 6] & 0x20) == 0 &&
                    ps1ram[retoff[1] + 6] == (keep_ram[retoff[1] + 6] & 0xDF); /* PS1-layout */
