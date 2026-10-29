@@ -2145,3 +2145,8 @@ with the cut; its comment now says where it is called from.
 | `st1a 0x8012A118` | `Stg_fx_init_sprite` (proposed) | func | behaviour: sets state bit 2, loads the two texture words from `D_80138E10/E12` (index f03 low nibble, f0D), colour `0x02808080`, sets f18/f20/f28 to 0x1000 and then clears their low halfwords (they end 0), picks a frame index for `func_8002F9C4` (low nibble of f03 kept when 4..6, else 4 or 5; +2 when f0E is 0, so 6 becomes 8), and calls `func_8001A050(0xA1, &f38)` when f0C is set. MATCHING; rename waits (symbols file and data-table steps). |
 | `st0e 0x8010E8A0` | (name kept) | func | comment + names: `arg0` -> `rec`, `i` -> `slot` (zone slot 0..5 whose D_80110C90 box accepts the player position); MATCHING. No rename: the owning subsystem (trigger zones, shared with st0e `func_8010EA14`) is not understood well enough. |
 | `st0e 0x80104624` | (name kept) | func | comment + names: `arg0` -> `rec`, `s1` -> `hit` (the +0xC4 bounce/hit block), `s2` -> `blk`, `c` -> `ch` (colour bytes +0x64..+0x66), `col` -> `tint`, `v` -> `floor_y`; MATCHING, same body as st1d `func_8010A570`, st13 `func_8010E83C`. No rename: the drifting-object family is shared by six overlays and not yet understood well enough. |
+
+### m7-stageasm16-r1 (2026-10-29)
+| Address | New name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x80104740` | (name kept) | func | comment + names: `arg0` -> `rec`; MATCHING (f110 stored before the f328 mask in state 0, no local needed). No rename: what the two partner objects at +0x364/+0x368 are is not read. |
