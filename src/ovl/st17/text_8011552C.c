@@ -1756,26 +1756,29 @@ void func_8011896C(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 
 #ifdef NON_MATCHING
-void func_80118578(StgRec *arg0) {
-    s32 v;
+/* Two-step handler, step in f10. Step 0 clears bit 1 of the flag byte of the player and of the f28 and f24 objects,
+ * resets D_800B55F8, and issues two func_8001EAE8 calls and a func_8011896C(D_800C3558, 1) request. Step 1 takes a
+ * pool slot and initialises its bytes +0, +2 and +0xF. */
+void func_80118578(StgRec *stg) {
+    s32 flags;
     u8 *obj;
-    PL_WORK *pl;
+    PL_WORK *player;
 
-    if (arg0->f10 == 0) {
+    if (stg->f10 == 0) {
         D_800B55F8 = 0;
-        pl = (PL_WORK *)D_800B51B0;
-        v = pl->f00;
-        pl->f00 = v & ~2;
-        obj = PS1_P(u8, arg0->f28);
-        v = obj[0]; /* PS1-layout */
-        obj[0] = v & ~2; /* PS1-layout */
-        obj = PS1_P(u8, arg0->f24);
-        v = obj[0]; /* PS1-layout */
-        obj[0] = v & ~2; /* PS1-layout */
+        player = (PL_WORK *)D_800B51B0;
+        flags = player->f00;
+        player->f00 = flags & ~2;
+        obj = PS1_P(u8, stg->f28);
+        flags = obj[0]; /* PS1-layout */
+        obj[0] = flags & ~2; /* PS1-layout */
+        obj = PS1_P(u8, stg->f24);
+        flags = obj[0]; /* PS1-layout */
+        obj[0] = flags & ~2; /* PS1-layout */
         func_8001EAE8(D_80121A6C);
         func_8001EAE8(D_80121A6C + 0x14);
         func_8011896C(D_800C3558, 1);
-    } else if (arg0->f10 == 1) {
+    } else if (stg->f10 == 1) {
         obj = func_800316BC();
         if (obj != NULL) {
             obj[0] = 1; /* PS1-layout */

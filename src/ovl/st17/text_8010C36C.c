@@ -928,6 +928,9 @@ void func_8010D6EC(StgRec *arg0, StgSubTail *arg1) {
     arg0->f20 = (u32)y << 0x10;
 }
 
+/* Sibling of func_8010D6EC on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
+ * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
+ * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
 void func_8010D908(StgRec *arg0, StgSubTail *arg1) {
     StgCounters *ctr = (StgCounters *)arg1; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
     s32 sel = -1;
