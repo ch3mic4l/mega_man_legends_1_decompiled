@@ -249,14 +249,14 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
         wr32(sp + 0x4C, flaw == 15 ? 0x8015C004u : 0x8015C000u);
     }
     if (!late48) {
-        wr32(sp + 0x48, wd);
+        wr32(sp + 0x48, wd); /* PS1-layout */
     }
     x50 = rd32(ps1ram + (flaw == 37 ? O_TABEA : O_TABX) + eX * 4);
     if (flaw == 14) {
         x50 = wd;
     }
     if (flaw != 13) {
-        wr32(sp + 0x50, x50);
+        wr32(sp + 0x50, x50); /* PS1-layout */
     }
 
     ww = rd32(ps1ram + (flaw == 35 ? O_TAB22 : O_TABEA) + eA * 4);
@@ -266,10 +266,10 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     }
     /* PS1-layout: sp+0x4C, 0x48 stored late by the flawed copies */
     if (late4c) {
-        wr32(sp + 0x4C, 0x8015C000u);
+        wr32(sp + 0x4C, 0x8015C000u); /* PS1-layout */
     }
     if (late48) {
-        wr32(sp + 0x48, wd);
+        wr32(sp + 0x48, wd); /* PS1-layout */
     }
     s->idx = c->idx2;
     e = flaw == 6 ? (s8)c->idx1 : (s8)s->idx;
