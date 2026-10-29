@@ -1135,7 +1135,32 @@ u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 extern u8 D_8011BCC8[8];
 extern u8 D_8011BCC9[7]; /* the second byte of each pair of D_8011BCC8 (the same table, read at its element 1 on: the asm names it) */
 
+#ifdef NON_MATCHING
+void func_8010B68C(StgRec *arg0) {
+    u16 sp18[4];
+    u32 i;
+    s32 j;
+    u8 *cur;
+
+    func_800322A8((u8 *)arg0, 9, 0);
+    *(s16 *)((u8 *)arg0 + 0x4E2) /* PS1-layout */ = 0x96;
+    arg0->f44 = 0x280;
+    *(s16 *)((u8 *)arg0 + 0x4E4) /* PS1-layout */ = 0;
+    arg0->f46 = 1;
+    func_8001B2F0(0x11);
+    func_8001B2F0(0x13);
+    for (i = 0, j = 0, cur = arg0->f4E0; i < 4; i++, j += 2) {
+        *(SVECTOR *)sp18 = arg0->f180[D_8011BCC8[j]];
+        sp18[1] -= D_8011BCC9[j];
+        *(u32 *)(cur + 0x24) /* PS1-layout */ = PS1_A(func_80105530(sp18, 0x80, 1, 0x10, -8, 0));
+        cur += 4;
+    }
+    arg0->f09 = 3;
+    arg0->state = 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
+#endif
 extern u8 D_8011BD48[8];
 extern u8 D_8011BD50[16];
 u8 *func_80031618(void);
