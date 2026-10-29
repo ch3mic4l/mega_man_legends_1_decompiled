@@ -1845,7 +1845,7 @@ void func_8010B64C(StgRec *arg0) {
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     func_8010BD20((StgMove *)arg0);
-    sub[0x18 / 2] = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)(D_801181A0 + *((u8 *)sub + 0x20) * 8)) & 0xFFF; /* PS1-layout */
+    sub[0x18 / 2] = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14 /* PS1-layout */), (SVECTOR *)(D_801181A0 + *((u8 *)sub + 0x20 /* PS1-layout */) * 8)) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010B64C);

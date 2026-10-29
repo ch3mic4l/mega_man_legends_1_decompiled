@@ -2832,9 +2832,9 @@ void func_8010601C(StgRec *arg0) {
         effect->f20 = piece->pos.z;
     }
     /* PS1-layout: bytes +0x7C..+0x7E of the sub-record */
-    *(u8 *)((u8 *)sub + 0x7C) = 0x14;
-    *(u8 *)((u8 *)sub + 0x7D) = 0;
-    *(u8 *)((u8 *)sub + 0x7E) ^= 1;
+    *(u8 *)((u8 *)sub + 0x7C) = 0x14; /* PS1-layout */
+    *(u8 *)((u8 *)sub + 0x7D) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)sub + 0x7E) ^= 1; /* PS1-layout */
     if (sub[0x38] <= 0 && sub[0x39] <= 0) {
         *(s8 *)((u8 *)sub + 0x7E) = -1; /* PS1-layout */
     }
@@ -2906,7 +2906,6 @@ void func_801064A0(StgRec *obj) {
     }
 }
 
-s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
 
