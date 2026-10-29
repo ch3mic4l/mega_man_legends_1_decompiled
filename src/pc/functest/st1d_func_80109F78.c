@@ -56,35 +56,35 @@ typedef struct {
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls. *callb is the call's second argument */
 static void model(u8 *im, const In *in, unsigned flaw, long long *callb) {
     u8 *o = im + OBJ0 + 0x200 * in->slot;
-    u32 r = o[0x64], g = o[0x65], b = o[0x66], mask = flaw == 12 ? 0xFFu : 0x1Fu;
+    u32 r = o[0x64], g = o[0x65], b = o[0x66], mask = flaw == 12 ? 0xFFu : 0x1Fu; /* PS1-layout */ 
     u32 pack, v, nb;
     int clamp;
 
     *callb = flaw == 14 ? 4 : 5;
-    o[0xAC] = flaw == 8 ? 6 : 5;
-    o[0xA] = flaw == 7 ? 5 : 6;
+    o[0xAC] = flaw == 8 ? 6 : 5; /* PS1-layout */
+    o[0xA] = flaw == 7 ? 5 : 6; /* PS1-layout */
     pack = (r & mask) | ((g & mask) << 5) | (((flaw == 11 ? b + 1 : b) & mask) << 10);
     pack &= 0xFFFFu;
     nb = (b + 1) & 0xFF;
-    o[0x66] = (u8)nb;
+    o[0x66] = (u8)nb; /* PS1-layout */
     v = flaw == 1 ? pack : (pack | 0x8000u);
     clamp = flaw == 10 ? nb >= 0x10 : (flaw == 13 ? (s8)nb >= 0x11 : (s8)nb >= 0x10);
     if (clamp) {
         if (flaw != 2)
             v &= 0x7FFFu;
         if (flaw != 3)
-            o[0x66] = 0x10;
+            o[0x66] = 0x10; /* PS1-layout */
         if ((flaw == 5 || (s8)r != 0x10)) {
             if (flaw != 6)
-                o[0x64] = (u8)(r + 4);
+                o[0x64] = (u8)(r + 4); /* PS1-layout */
             if (flaw != 4)
-                o[0x65] = (u8)(g + 4);
+                o[0x65] = (u8)(g + 4); /* PS1-layout */
         }
     }
-    o[0x15E] = (u8)v;
-    o[0x15F] = (u8)(v >> 8);
+    o[0x15E] = (u8)v; /* PS1-layout */
+    o[0x15F] = (u8)(v >> 8); /* PS1-layout */
     if (flaw == 9)
-        o[0x67] ^= 0x5A;
+        o[0x67] ^= 0x5A; /* PS1-layout */
 }
 
 static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
@@ -96,9 +96,9 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     u8 orig_state;
 
     memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
-    o[0x64] = in->r;
-    o[0x65] = in->g;
-    o[0x66] = in->b;
+    o[0x64] = in->r; /* PS1-layout */
+    o[0x65] = in->g; /* PS1-layout */
+    o[0x66] = in->b; /* PS1-layout */
     orig_state = o[0xA]; /* PS1-layout */
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
 
