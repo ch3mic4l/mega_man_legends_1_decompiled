@@ -16,8 +16,7 @@ rules:
     src/pc/functest/func_80062118.c: {"0x80000000": 1, "0x80140028": 1, "0x80140050": 1, "0x8014008C": 1}  # the test's literal scene values (a pointer-sized constant, the two record addresses it expects)
   otmask:
     src/main/actor_anim.c: {"0xFF000000": 3}  # func_80033A28: the top byte of a word of a packed animation frame (12-bit fields), not an OT link
-    src/main/game_80017618.c: {"0xFFFFFF": 2}
-    src/main/game_8001CAAC.c: {"0xFFFFFF": 1}  # func_8001D648: the low 24 bits of a record word added to a file LBA (a start sector), not an OT link
+    src/main/game_80017618.c: {"0xFFFFFF": 3}
     src/main/game_800485E4.c: {"0xFFFFFF": 1}  # func_8005D39C: the colour (low 24 bits) of the extra word of a HUD sprite, not an OT link
     src/main/game_80037534.c: {"0xFF000000": 1}  # func_80037694: the top byte of the word at +0xC4 of an actor record, not an OT link
     src/ovl/st00/text_801010C4.c: {"0xFFFFFF": 1}  # func_80102884: the low 24 bits of the word at +0x33C of an actor record (nonzero tests it), not an OT link

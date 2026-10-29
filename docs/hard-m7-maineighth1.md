@@ -20,7 +20,7 @@ and `docs/hard-m7-farmhits26.md:36` lists `func_80037CD8` as "already MATCHING";
 
 ## `func_8001C95C` (`src/main/game_80017618.c`): a MATCH through a device; lead for a ruling
 
-**Resolved 2026-10-28:** the user approved the flag as a single-function block (D1 amendment, seventeenth); `func_8001C95C` is MATCHING in `src/main/game_8001C95C.c`, no device.
+**2026-10-28 (r2 of m7-d1lane1):** the single-function block (D1 amendment, seventeenth) was measured, not adopted: it matched only with a scalar extern for the array object `D_80098A98` (UB, refused). `Cd_supervise` (was `func_8001C95C`) stays FUNCTIONAL-NM in `game_80017618.c`; figures in `docs/hard-m7-d1lane1.md`.
 Baseline 18 lines, 340 vs 336 B. The HEAD form also matches with `-fno-expensive-optimizations` (`docs/hard.md:275-330`,
 `docs/hard-m7-swfix19.md:97`), which is a compiler-flag question. **Lead:** two externs for one object through `__asm__` labels,
 

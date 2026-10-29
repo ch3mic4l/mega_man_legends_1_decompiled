@@ -2082,6 +2082,11 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 |---|---|---|---|
 | `main 0x8005D8C4` | same | func | kept: starts or restarts the cursor state machine of D_800BBD85 (the menu is unknown). Parameter `restart` (was `force`), local `state`; comment shortened. |
 
+### m7-maintenth1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80047DD8` | same | func | kept: once the step test `func_800482A8` is false, flags the record (flag 0x20), fills eight (slot, yaw) pairs with a random yaw near the player's and requests sound 0x8D; what the record is stays open. Parameter `rec` kept; `pl` -> `player`, `sp` -> `ys`; type `SlotPair` -> `YawSlots` (`a`/`b` -> `yaw`/`slot`, 0x20 bytes at record +0x28). m7-maintwentieth1 converted it in parallel (`s16 *ang` form); this typed form was kept at the lane3 merge |
+
 ### The two-quad overlay (m7-cut80014394 r1, 2026-10-28)
 `func_80014394` became MATCHING in the -G0 file `game_80014394.c` (D1 amendment 2026-10-28, sixteenth). Its locals (`prim_ptr`, `p`, `db`) came
 with the cut; its comment now says where it is called from.
@@ -2112,11 +2117,6 @@ with the cut; its comment now says where it is called from.
 |---|---|---|---|
 | `main 0x8005D574` | same | func | kept (m7-mainfourteenth1, MATCHING): the four-argument twin of `Hud_row_take` (same row search, same stores, but it leaves the row's word +0x10 alone). No caller was found in `src/`, so no name is proposed: its purpose is not evidenced. Comment and loop counter (`n`) named |
 
-### m7-maintwentieth1 (2026-10-28)
-| Address | Kept name | Kind | Source |
-|---|---|---|---|
-| `main 0x80047DD8` | same | func | kept (m7-maintwentieth1, MATCHING): a handler of the `D_8008A724` table (entry 0), purpose not evidenced beyond what the body does (eight angles around the player's rot.y plus a random 0..255, then call func_8001A008(0x8D,0,0)), so no name is proposed. Locals `player`, `ang` (the angle slots at +0x28), `jitter`; comment added. |
-
 ### m7-cut80012988 r1 (2026-10-28)
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
@@ -2126,3 +2126,9 @@ with the cut; its comment now says where it is called from.
 | Address | New name | Kind | Source |
 |---|---|---|---|
 | `main 0x8001C95C` | `Cd_supervise` | func | `Cd_` prefix of the loader's CD code (`Cd_state_seek`, `Cd_pause_drive`, ...); named for what the body does and where it is called: once per frame from `src/main/game.c`, it resets the drive after an error, polls the status while a ranged read runs, then runs the current request's state handler. No Capcom name attested. |
+
+### m7-stageasm1-r1 (2026-10-28)
+| Address | New name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x801289F4` | `Stg_fx_spark_init` (proposed; also st13 `func_80104B68`) | func | behaviour: resets a new spark effect record (state 1, shade 0x80, random f41 0..3 picks the f22/f23 colour pair, copies f1C/f1E/f20 to f38/f3A/f3C) and starts the 0x20-frame motion via `func_800341BC`. MATCHING; the rename waits (it needs the four steps in both overlays, and the data table that points at it). Locals renamed (`fx`). No Capcom name attested. |
+| `st1a 0x8012A118` | `Stg_fx_init_sprite` (proposed) | func | behaviour: sets state bit 2, loads the two texture words from `D_80138E10/E12` (index f03 low nibble, f0D), colour `0x02808080`, sets f18/f20/f28 to 0x1000 and then clears their low halfwords (they end 0), picks a frame index for `func_8002F9C4` (low nibble of f03 kept when 4..6, else 4 or 5; +2 when f0E is 0, so 6 becomes 8), and calls `func_8001A050(0xA1, &f38)` when f0C is set. MATCHING; rename waits (symbols file and data-table steps). |

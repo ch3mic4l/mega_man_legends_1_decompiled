@@ -9405,7 +9405,6 @@ extern RECT D_80098050[]; /* the two draw-area rectangles (8 bytes each), picked
 void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
     u32 mapw, maph;
     POLY_G4 *g;
-    POLY_FT4 *q;
     DR_AREA *area;
     RECT r;
     s32 scale, ang, ox, oy, i, j, idx, sp0, y3;
@@ -9471,6 +9470,7 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
             u32 cx;
             s32 cell, tile;
             u32 x0, x1, y0, y1;
+            POLY_FT4 *q;
 
             PS1_ORDER();
             cx = (s16)c->x + i;
@@ -9481,8 +9481,11 @@ void func_8005E144(RectU16 *a, RectU16 *b, RectU16 *c, RectU16 *d) {
             if ((s8)(PS1_P(u8, D_8009882C)[cell >> 3] << (cx & 7)) < 0) {
                 continue;
             }
-            q = PS1_P(POLY_FT4, *MOJI_PRIM_PTR);
-            *MOJI_PRIM_PTR = PS1_A(q + 1);
+            {
+                POLY_FT4 *np = PS1_P(POLY_FT4, *MOJI_PRIM_PTR);
+                *MOJI_PRIM_PTR = PS1_A(np + 1);
+                q = np;
+            }
             *(u32 *)q = 0x09000000;
             PS1_ORDER();
             scale = D_80098034;
