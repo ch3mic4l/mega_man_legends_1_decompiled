@@ -388,6 +388,11 @@ s32 func_80048E6C(u8 *rec) {
 
 void func_8004A060(s16 *box, u16 arg1);
 
+/* an 8-byte copy unit of byte alignment: its assignment is gcc's lwl / lwr, swl / swr block move */
+typedef struct {
+    u8 b[8];
+} Bytes8;
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 void func_8004B3C0(Vec3i *arg0);
@@ -404,24 +409,19 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
     s32 prev, n, k, flip;
-    u32 p0, p4;
 
-    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
-    memcpy(&p4, pos + 4, 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */
-    PS1_ORDER();
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos; /* PS1-layout */
     n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
     do {
         prev = best;
-        for (k = n - 1; n != 0 && k >= 0; k--) {
-            s16 cell = ((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k];
-            s32 tile = Map_tile_by_index(cell);
+        k = n;
+        while (k-- != 0) {
+            s32 tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]);
 
             if (tile <= 0) {
-                if (cell == Map_cell_index(MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
+                if (((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k] == Map_cell_index(MEMMAP_PTR(SCRATCHPAD(0xC0)))) {
                     s32 h = ~((tile & 0x1F00) >> 1) - *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
                     if (h < best) {
                         best = h;
@@ -441,22 +441,23 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
                 org[2] = *(u16 *)(rec + 4);
                 if (*(u32 *)(ent + 8) != 0) {
                     do {
-                        u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
-                        u16 type = *(u16 *)(part + 4);
+                        u8 *part;
+                        u32 type;
                         s32 cnt;
 
                         box[0] = org[0] + *(u16 *)(ent + 0);
                         box[1] = org[0] + *(u16 *)(ent + 2);
                         box[2] = org[2] + *(u16 *)(ent + 4);
                         box[3] = org[2] + *(u16 *)(ent + 6);
+                        part = PS1_P(u8, *(u32 *)(ent + 8));
+                        type = *(u16 *)(part + 4);
                         if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                            u8 *q = part + 4;
-
-                            for (cnt = *(s32 *)(ent + 0xC); cnt != 0; cnt--, q += 8, part += 8) {
-                                if (!(*(u16 *)(q + 2) & (flip ^ 0x8000))) {
+                            cnt = *(s32 *)(ent + 0xC);
+                            do {
+                                if (!(*(u16 *)(part + 6) & (flip ^ 0x8000))) {
                                     box[4] = org[1] + *(u16 *)(part + 0);
-                                    box[5] = org[1] + *(u16 *)(q - 2);
-                                    func_8004A060(box, *(u16 *)q);
+                                    box[5] = org[1] + *(u16 *)(part + 2);
+                                    func_8004A060(box, *(u16 *)(part + 4));
                                     if (arg2 >= 0) {
                                         if (box[4] < best) {
                                             s16 floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
@@ -472,7 +473,8 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
                                         best = box[4];
                                     }
                                 }
-                            }
+                                part += 8;
+                            } while (--cnt != 0);
                         }
                         ent += 0x10;
                     } while (*(u32 *)(ent + 8) != 0);
@@ -663,11 +665,6 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80049470);
 #endif
-
-/* an 8-byte copy unit of byte alignment: its assignment is gcc's lwl / lwr, swl / swr block move */
-typedef struct {
-    u8 b[8];
-} Bytes8;
 
 s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 
