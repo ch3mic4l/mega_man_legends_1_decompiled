@@ -222,6 +222,8 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "Sce_
                         # the thirteen library calls of the sound mixer func_8001AEF0 (stubs of src/pc/psyq/libsnd.c and libcd.c: other objects; src/pc/functest/func_8001AEF0.c, ft_hook_sndmix)
                         "SsSetMVol", "SsSetSerialVol", "CdMix", "SsSetMono", "SsSetStereo", "func_80070634", "func_80070694", "func_80070974", "SsSetReservedVoice",
                         "SsUtSetReverbType", "SsUtReverbOn", "SsUtSetReverbDepth", "SsSetRVol",
+                        # the two slot calls of func_8001B33C (src/pc/functest/func_8001B33C.c, the same ft_hook_sndmix)
+                        "func_80070114", "_SsSndPlay_8007013c",
                         # the five library calls of the loader's chunk dispatcher func_8001BB4C (src/pc/functest/func_8001BB4C.c, ft_hook_ldr)
                         "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
