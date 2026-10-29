@@ -169,7 +169,7 @@ void func_80011C90(void) {
         db = &D_800C0C48[buf];
         *sp0 = buf;
         D_80098934[0] = PS1_A(db);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
         ClearOTagR(D_800A4D40 + (*sp0 << 12), 0x1000);
         ClearOTagR(D_8009BF88 + (*sp0 << 9), 0x200);

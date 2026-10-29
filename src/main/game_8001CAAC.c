@@ -195,7 +195,6 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 /* Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file `file` and install Cd_ready_cb_ring.
  * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
 extern u8 D_80098814[]; /* the read position (CdlLOC) */
-extern s32 D_80098A7C;
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
 void func_8001CF98(s32 file) {

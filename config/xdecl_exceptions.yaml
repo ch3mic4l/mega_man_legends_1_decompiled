@@ -15,10 +15,14 @@ exceptions:
     files:
       - src/main/game_80017618.c
       - src/main/game_8001CAAC.c
+      - src/main/game_8002D004.c
+      - src/main/game_80037534.c
+      - src/main/game_8003B5B4.c
+      - src/main/game_8003B8B0.c
       - src/main/game_800485E4.c
       - src/main/game_80064060.c
     reason: >-
-      the stage number byte: the loader's mode dispatch indexes a table with it as the scalar `s8` (a signed byte load, `lb`); game_800485E4.c (`s8 Game_stage[]`) and game_80064060.c read and
+      the stage number byte: the loader's mode dispatch indexes a table with it as the scalar `s8` (a signed byte load, `lb`); the other files (`s8 Game_stage[]`; game_80064060.c as `u8`) read and
       write it as `u8 Game_stage[]`. The unsigned array form would change the load (`lbu`) in the loader's matching functions
   - globals: [D_800C356C]
     files:

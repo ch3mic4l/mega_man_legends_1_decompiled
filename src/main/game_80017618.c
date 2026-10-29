@@ -460,7 +460,7 @@ void func_80017E94(void) {
 }
 
 extern u8 D_80098A69;
-void func_80012E98(s32 arg0);
+void func_80012E98(s16 arg0);
 
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Fade_task` with the #ifdef dropped:
  * MATCH). */
