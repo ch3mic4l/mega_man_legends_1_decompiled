@@ -139,28 +139,19 @@ void func_80100374(s8 arg0) {
 
 /* One-shot (f10 == 0): clears bit 1 of the byte at the address in f28, then sets f09 to 1 and the state to 0 on the record
  * whose address is in f24. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801003D8(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *flag_ptr;
-    u8 flags;
-    s32 mask;
 
     if (rec->f10 == 0) {
-        mask = -3;
-        flag_ptr = PS1_P(u8, rec->f28);
-        flags = *flag_ptr & mask;
-        *flag_ptr = flags;
+        u8 *p = PS1_P(u8, rec->f28);
+        s32 v = *p & -3;
+        *p = v;
         rec = PS1_P(StgRec, rec->f24);
-        *flag_ptr = flags & mask;
+        *p = v & -3;
         rec->f09 = 1;
         rec->state = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801003D8);
-#endif
 
 /* When f10 == 0: func_80100374(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
  * f28 gets f09 = 1, state = 1 and f00 |= 2. */
