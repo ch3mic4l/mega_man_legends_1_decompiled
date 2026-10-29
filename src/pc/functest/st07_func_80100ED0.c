@@ -63,7 +63,7 @@ static void block(u8 *ram, u8 arg) {
 /* the asm on a copy of the image; flaw 0 is the asm */
 static void model(u8 *ram, u32 rec, unsigned flaw) {
     u32 target = rd32(ram, rec + 0x24) & 0x1FFFFFu;
-    u8 f24byte;
+    u8 f24byte = 0;
     u8 tmask = flaw == 3 ? 0xFE : 0xFC;
     u32 f10 = rd32(ram, rec + 0x10);
 
