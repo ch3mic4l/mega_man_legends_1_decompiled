@@ -60,7 +60,7 @@ static void wr16(u8 *img, u32 off, u16 v) {
     img[off + 1] = (u8)(v >> 8);
 }
 static u16 rd16(const u8 *img, u32 off) {
-    return (u16)(img[off] | (img[off + 1] << 8));
+    return (u16)(img[off] | ((u32)img[off + 1] << 8));
 }
 static void wr32(u8 *img, u32 off, u32 v) {
     wr16(img, off, (u16)v);
