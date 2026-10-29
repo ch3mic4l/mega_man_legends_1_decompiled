@@ -914,7 +914,90 @@ void func_8010C670(StgRec *arg0, u8 *unused_arg) { /* unused_arg is unused: the 
     arg0->f08 += 1;
 }
 
+/* Per-frame step of a thrown object. Saves pos, fix and rot to pos2, fix2 and rot2; on every fourth frame (SCRATCHPAD word & 3) while f0E is set it
+ * advances f03 by 1 and, past f0C * 4 + 3, resets it to f0C * 4 and clears f0E, then calls func_8002F9C4(rec, rec + 3). By the word at +0xBC:
+ * 0x20000000 sets fCC = (rand() & 3) * 10 + 300 and aims at D_800B51C4; 0x02000000 aims at D_800B51C4; 0x08000000 plays 0x16B or 0x16C (by f0C) and
+ * either ends (f0D == 2: bumps a field of arg1, frees the record) or steps f0D and spawns with func_8010C544; 0x04000000 aims at the point at +0xC4.
+ * Aiming sets f44/f48 from the bearing (rsin, rcos times fCC) and f0E = 1. Then f56 += 8, f46 += f4E, fix += (f44, f46, f48) << 12 and the
+ * collision (func_8004B414) sets f0E = 1 and bounces; func_8010C3D8, func_8010C4AC and func_8002C8CC(rec, 0x64 - f0D * 20, 0x200, 0) finish. */
+#ifdef NON_MATCHING
+void func_8010C784(StgRec *arg0, u8 *arg1) {
+    u32 flags;
+    SVECTOR *from;
+    SVECTOR *target;
+    s32 bearing;
+    s32 hit;
+
+    ((StgMove *)arg0)->pos2 = arg0->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    if ((s8)arg0->f0E != 0 && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3) == 0) {
+        arg0->f03 += 1;
+        if ((s32)(arg0->f0C * 4 + 3) < (s32)arg0->f03) {
+            arg0->f03 = arg0->f0C * 4;
+            arg0->f0E = 0;
+        }
+        func_8002F9C4((u8 *)arg0, &arg0->f03);
+    }
+    flags = *(u32 *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    if (flags & 0x20000000) {
+        arg0->fCC = (rand() & 3) * 10 + 300;
+        from = (SVECTOR *)&arg0->pos;
+        target = (SVECTOR *)D_800B51C4;
+    } else if (flags & 0x02000000) {
+        from = (SVECTOR *)&arg0->pos;
+        target = (SVECTOR *)D_800B51C4;
+    } else if (flags & 0x08000000) {
+        func_8001A050(arg0->f0C != 0 ? 0x16B : 0x16C, &arg0->pos);
+        if (arg0->f0D == 2) {
+            if (arg0->f0C != 0) {
+                arg1[0xC] += 1; /* PS1-layout */
+            } else {
+                *(s32 *)(arg1 + 0x48) += 0x1E; /* PS1-layout */
+                func_80053A08(4, 0x2C);
+            }
+            func_800318D8((u8 *)arg0);
+            return;
+        }
+        arg0->f0D += 1;
+        arg0->f0E = 1;
+        arg0->f78 = PS1_A(D_801140D0) + arg0->f0D * 0xC;
+        from = (SVECTOR *)&arg0->pos;
+        target = (SVECTOR *)D_800B51C4;
+        bearing = func_80031198(from, target);
+        arg0->f44 = (u32)(rsin(bearing + 0x400) * arg0->fCC) >> 12;
+        arg0->f48 = (u32)(rcos(bearing + 0x400) * arg0->fCC) >> 12;
+        func_8010C544(arg0, bearing);
+        goto move;
+    } else if (flags & 0x04000000) {
+        from = (SVECTOR *)&arg0->pos;
+        target = (SVECTOR *)((u8 *)arg0 + 0xC4); /* PS1-layout */
+    } else {
+        goto move;
+    }
+    bearing = func_80031198(from, target);
+    arg0->f44 = (u32)(rsin(bearing) * arg0->fCC) >> 12;
+    arg0->f48 = (u32)(rcos(bearing) * arg0->fCC) >> 12;
+    arg0->f0E = 1;
+move:
+    arg0->f56 = (arg0->f56 + 8) & 0xFFF;
+    arg0->f46 += arg0->f4E;
+    ((StgMove *)arg0)->fix.x += arg0->f44 * 0x1000;
+    ((StgMove *)arg0)->fix.z += arg0->f48 * 0x1000;
+    ((StgMove *)arg0)->fix.y += arg0->f46 * 0x1000;
+    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
+    hit = func_8004B414((u8 *)arg0);
+    if (hit != 0) {
+        arg0->f0E = 1;
+        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), hit);
+    }
+    func_8010C3D8(arg0);
+    func_8010C4AC(arg0);
+    func_8002C8CC((u8 *)arg0, 0x64 - arg0->f0D * 20, 0x200, 0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010C784);
+#endif
 
 extern u32 D_801140F4[];
 
