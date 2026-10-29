@@ -865,6 +865,8 @@ FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
 FTG_DR(FTG_ST03_2324, st03__func_80112324, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST05_44B8, st05__func_801244B8, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST0E_6E78, st0e__func_80106E78, (u8 * a), (a), a, 0, 0)
+/* st0e's func_801021D4 (C, the per-frame handler func_80102104 ends in; same translation unit: FUNCTEST_OVL_DOUBLES; st0e_func_80102104.c) */
+FTG_D(FTG_ST0E_21D4, st0e__func_801021D4, (StgRec * a, s32 b, s32 c), (a, b, c), a, 0, 0)
 FTG_DR(FTG_ST14_130C, st14__func_8011130C, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST1A_067C, st1a__func_8012067C, (u8 * a), (a), a, 0, 0)
 /* the 372 B family's loader and row-table maker (st0d_func_801042D0.c); the row-table maker returns a record pointer, so its double returns the hook's value as a pointer */

@@ -319,7 +319,7 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         ("st19", ["func_8010B7F4", "func_8010BD20"]),
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C"]),
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
-                        ("st0e", ["func_80106E78"]),
+                        ("st0e", ["func_80106E78", "func_801021D4"]),
                         # the 372 B family (src/pc/functest/st0d_func_801042D0.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
                         ("st0d", ["func_80104800", "Stg_rowtab_create"]),
                         ("st0b", ["func_801123C0", "Stg_rowtab_create"]),
