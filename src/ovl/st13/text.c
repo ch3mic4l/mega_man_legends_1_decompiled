@@ -2147,6 +2147,8 @@ void func_80103FAC(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x108) = st; /* PS1-layout */
 }
 
+/* Steers the angle f56 (12-bit) toward the target halfword at +0xD6 in steps of 0x40, and eases f54 back to 0 by
+ * 0x20 per call; when f56 equals the target it calls func_80103A4C(rec) instead. */
 void func_8010405C(StgRec *arg0) {
     StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
     s16 ang;
