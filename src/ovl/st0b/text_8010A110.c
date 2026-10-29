@@ -3963,8 +3963,6 @@ void func_80111D44(StgRec *arg0, s32 *arg1) {
     arg0->fC4 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111E90);
-
 /* The four halfwords an aim record copies from the table entry it points to (PS1-layout, entry offsets 2..0xB). */
 typedef struct {
     s16 f00;        /* 0x00 */
@@ -3995,6 +3993,63 @@ typedef struct {
     u32 f2C;        /* 0x2C */
 } StgAimRec;
 PS1_LAYOUT(StgAimRec, 0x30);
+
+void func_801123C0(StgRec *arg0, StgAimRec *arg1);
+#ifdef NON_MATCHING
+extern u8 D_8011B788[];
+extern u8 D_8011B9EC[];
+u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
+/* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
+ * the aim record (arg1) the start position f44/f48/f56 << 16 and the entry table that f03 picks (1: D_8011B788, else D_8011B9EC). func_801123C0 loads
+ * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
+ * on the position at +0x14. The state counter f08 advances. */
+void func_80111E90(StgRec *arg0, StgAimRec *arg1) {
+    StgFx *fx;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f44 = 0x100;
+    arg0->fB4 = 0x808080;
+    arg0->f10 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg1->f10 = arg0->f44 * 0x10000;
+    arg1->f14 = arg0->f48 * 0x10000;
+    arg1->f20 = arg0->f56 * 0x10000;
+    if (arg0->f03 == 1) {
+        arg1->f2C = PS1_A(D_8011B788);
+    } else {
+        arg1->f2C = PS1_A(D_8011B9EC);
+    }
+    func_801123C0(arg0, arg1);
+    *(u32 *)&arg0->fBC = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(u32 *)&arg0->padC8 = 0; /* PS1-layout */
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 0;
+        fx->f0D = 0;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->f2 = 0x15;
+        fx->kind = 1;
+        fx->f3 = 1;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+    }
+    arg1->f28 = PS1_A(Stg_rowtab_create(arg0, 2, PS1_A(&arg0->pos)));
+    arg0->f09 = 0;
+    arg0->f08++;
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111E90);
+#endif
 
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
 extern s16 D_800C1B6C;

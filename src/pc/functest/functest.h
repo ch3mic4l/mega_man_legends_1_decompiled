@@ -255,6 +255,7 @@ void functest_st12_func_80105DA0(void);
 void functest_st10_func_80106FF4(void);
 void functest_st03_func_8011137C(void);
 void functest_st03_func_801125F8(void);
+void functest_st0d_func_801042D0(void);
 void functest_st12_func_80106F28(void);
 void functest_st1b_func_8010A380(void);
 void functest_st05_func_80123878(void);
