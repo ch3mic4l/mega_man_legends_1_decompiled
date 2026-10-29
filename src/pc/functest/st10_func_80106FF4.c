@@ -91,6 +91,7 @@ static s32 h_ang(u8 *rec) { event(curlog, ps1ram, K_ANG, hoff(rec), 0, 0, 0, 0, 
 static void model(u8 *ram, Log *l, int flaw) {
     u8 *r = ram + REC;
     s32 t, v;
+    /* PS1-layout: rec +0x32E */
     u32 cnt = rd16(r + 0x32E);
 
     l->n = 0;
@@ -111,6 +112,7 @@ static void model(u8 *ram, Log *l, int flaw) {
     }
     r[0x330] = (u8)t; /* PS1-layout */
     {
+        /* PS1-layout: rec +0x56, +0x44 */
         s32 a56 = (s16)rd16(r + 0x56), a44 = (s16)rd16(r + 0x44);
 
         event(l, ram, K_MOVE, REC + 0x14, REC + 0x1C, flaw == 7 ? a56 : flaw == 12 ? a44 : a56 + 0x800, a44, 0, 0);
@@ -122,6 +124,7 @@ static void model(u8 *ram, Log *l, int flaw) {
         wr16(r + 0x16, (u32)v); /* PS1-layout */
         wr32(r + 0x20, flaw == 6 ? (u32)v : (u32)v << 16); /* PS1-layout */
     }
+    /* PS1-layout: rec +0x32E */
     wr16(r + 0x32E, rd16(r + 0x32E) - (flaw == 11 ? 2u : 1u)); /* PS1-layout */
 }
 
@@ -189,11 +192,13 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     /* (2) by construction, on the C's result (the initial image is keep_ram) */
     {
         const u8 *r = ps1ram + REC, *o = keep_ram + REC;
+        /* PS1-layout: rec +0x32E */
         u32 c0 = rd16(o + 0x32E);
         int good = 1;
 
         if (c0 == 0) {
             good = r[9] == 1 && r[0x336] == 0 && r[0x33B] == 0 && clog.n == 0 && /* PS1-layout */
+                   /* PS1-layout: rec +0, +10, +0x337, +0x33C */
                    memcmp(r, o, 9) == 0 && memcmp(r + 10, o + 10, 0x336 - 10) == 0 && memcmp(r + 0x337, o + 0x337, 4) == 0 && memcmp(r + 0x33C, o + 0x33C, SZ_R - 0x33C) == 0; /* PS1-layout */
         } else {
             int snd = (s8)o[0x330] == 0; /* PS1-layout */
@@ -201,6 +206,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
             int calls = 2 + snd + ang;
 
             good = rd16(r + 0x32E) == ((c0 - 1) & 0xFFFF) && r[0x330] == (u8)(snd ? 0x30 : o[0x330] - 1) && clog.n == calls && /* PS1-layout */
+                   /* PS1-layout: rec +0x56 */
                    clog.c[snd].kind == K_MOVE && clog.c[snd].v[2] == (s16)rd16(o + 0x56) + 0x800 &&
                    (!snd || (clog.c[0].kind == K_SND && clog.c[0].v[0] == 0xDB && clog.c[0].v[1] == REC + 0x14)) &&
                    (!ang || (rd16(r + 0x16) == ((u32)ret_ang & 0xFFFF) && rd32(r + 0x20) == (u32)ret_ang << 16)) && /* PS1-layout */

@@ -102,6 +102,7 @@ static void model(u8 *ram, int flaw) {
     case 2:
         r[0xAC] = (u8)c10(r); /* PS1-layout */
         row = 2;
+        /* PS1-layout: rec +0x56 and +0x364 */
         wr16(r + 0x364, flaw == 7 ? (u32)(s16)rd16(r + 0x56) & 0xFFF : flaw == 9 ? (u32)((s16)rd16(r + 0x56) + 0x800) : ((u32)(s16)rd16(r + 0x56) + 0x800) & 0xFFF); /* PS1-layout */
         st += flaw == 13 ? 3 : 4;
         break;
@@ -196,6 +197,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
         const u8 *r = ps1ram + REC, *o = keep_ram + REC;
         u32 sel = keep_ram[T_SEL + (qv[0] & 0xF)];
         u32 rw = sel == 1 ? 1 : sel == 2 ? 2 : 0;
+        /* PS1-layout: rec +0x35E */
         u32 dst = sel == 0 ? (rd16(o + 0x35E) ? 2u : 1u) : sel == 1 ? 3u : sel == 2 ? 4u : 0u;
         int good = rd16(r + 0x350) == keep_ram[T_ROW + rw * 16 + (qv[1] & 0xF)] && r[0xA] == (u8)(o[0xA] + dst); /* PS1-layout */
 
