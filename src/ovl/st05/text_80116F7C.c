@@ -1024,11 +1024,38 @@ void func_80117FC4(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
-
-u32 func_80118D74(StgPos *arg0, StgPos *arg1);
 extern s32 D_80138098;
 extern s32 D_801380AC;
+u32 func_80118D74(StgPos *arg0, StgPos *arg1);
+
+void func_80118090(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 v[4];
+    SVECTOR *pos = (SVECTOR *)&arg0->pos;
+    s32 brg;
+    s32 away;
+
+    D_800C4C48[1] = 0xFF;
+    *D_800C4C48 = 1;
+    v[0] = (arg0->f180[0].vx + D_800B51C4[0]) >> 1;
+    v[1] = ((arg0->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
+    v[2] = (arg0->f180[0].vz + D_800B51C8[0]) >> 1;
+    brg = func_80031198((SVECTOR *)&pl->pos, pos);
+    do {
+        away = func_80031198(pos, (SVECTOR *)&pl->pos);
+        Camera_move_start_scene_hold(v, 0x180, brg - 0x500, D_800A396C);
+    } while (0);
+    *(s16 *)&arg0->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x80); /* PS1-layout */
+    func_800322A8((u8 *)arg0, 0x14, 0);
+    if (func_80118D74(&pl->pos, (StgPos *)pos) < 0x80) {
+        *(u32 *)&arg0->sub = 1; /* PS1-layout */
+        D_801380AC = -(rcos(away) * 0xA8) >> 10;
+        D_80138098 = -(rsin(away) * 0xA8) >> 10;
+    } else {
+        *(u32 *)&arg0->sub = 0; /* PS1-layout */
+    }
+    arg0->f09++;
+}
 
 /* Stage object that tracks the player: while the player is more than 0x80 away it flags the object, starts animation D_80131890 and faces
  * away (heading + 0x800). Later, with the func_8003A13C condition, it keeps turning toward the player's bearing, or adds the step fB4 to the
