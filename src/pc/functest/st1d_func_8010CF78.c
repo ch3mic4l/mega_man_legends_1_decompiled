@@ -112,7 +112,7 @@ static void model(u8 *im, unsigned flaw, u32 *carg) {
     u8 *r = at(im, O_REC);
     u32 o0 = objof(r[0xC]), n; /* PS1-layout */
     s16 h;
-    int id1 = (s8)r[0xD], id2 = (s8)r[0xE]; /* PS1-layout */
+    int id1 = (s8)r[0xD] /* PS1-layout */, id2 = (s8)r[0xE]; /* PS1-layout */
     u8 b;
 
     *carg = 0;
