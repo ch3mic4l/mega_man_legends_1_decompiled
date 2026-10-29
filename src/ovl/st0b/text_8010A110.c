@@ -5885,7 +5885,55 @@ void func_80115760(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+extern s32 D_8011BE38[];
+
+#ifdef NON_MATCHING
+/* Fills one packet from func_8002D464 with the constant words 1, 3, 5, 7, 9, the point x | y << 16 in word 2, z in word 4 and
+ * D_8011BE38[f0D] - 2 * step in word 6 (word 8 is 0). The asm builds word 4 from the stack vector's word, so its high half is the
+ * never-written halfword at sp+0x16; this form stores 0 there. */
+static void Stg115780_fill(u32 *packet, u16 x, u16 y, u16 z, s32 w6) {
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0x000E409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    packet[2] = x | ((u32)y << 16);
+    packet[4] = z;
+    packet[8] = 0;
+    packet[6] = w6;
+}
+
+/* Draws two packets for slot `arg2` of the record, a = (arg1 + 16 * step + 0x400) & 0xFFF and k = 15 * step. The first is at
+ * (f1C + (rsin(a) * k >> 12), f1E - (step < 0x11 ? rsin((step << 7) & 0xFFF) * 40 >> 12 : 0), f20 + (rcos(a) * k >> 12));
+ * the second has the angle (a - 0x800 - 32 * step) & 0xFFF, k as a halfword and the same y. FUNCTIONAL, functest
+ * st0b_func_80115780. */
+void func_80115780(StgRec *arg0, s32 arg1, s8 arg2) {
+    s32 step = arg2;
+    s32 k = step * 15;
+    s32 a = (arg1 + step * 16 + 0x400) & 0xFFF;
+    s32 b;
+    u16 x, y, z;
+    u32 *packet;
+
+    x = *(u16 *)((u8 *)arg0 + 0x1C) + ((rsin(a) * k) >> 12); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(a) * k) >> 12); /* PS1-layout */
+    y = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    if (step < 0x11) {
+        y -= (rsin((step << 7) & 0xFFF) * 40) >> 12;
+    }
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg115780_fill(packet, x, y, z, D_8011BE38[arg0->f0D] - step * 2);
+
+    b = (a - 0x800 - step * 32) & 0xFFF;
+    k = (s16)k;
+    x = *(u16 *)((u8 *)arg0 + 0x1C) + ((rsin(b) * k) >> 12); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(b) * k) >> 12); /* PS1-layout */
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg115780_fill(packet, x, y, z, D_8011BE38[arg0->f0D] - step * 2);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115780);
+#endif
 
 extern u32 D_8011BE60[];
 
