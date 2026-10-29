@@ -1606,3 +1606,14 @@ s32 __wrap_Camera_move_end_scene_restore(void) {
     rv = __real_Camera_move_end_scene_restore();
     return rv;
 }
+
+/* st08 func_801082F0 (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start of main, a recording hook of its own; NULL outside that test. */
+FtCamHoldHook *ft_hook_camera_hold;
+void __real_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch);
+void __wrap_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
+    if (ft_hook_camera_hold != NULL) {
+        ft_hook_camera_hold(target, dist, yaw, pitch);
+        return;
+    }
+    __real_Camera_move_start_scene_hold(target, dist, yaw, pitch);
+}

@@ -65,6 +65,8 @@ extern FtFree *ft_hook_func_80031824;
 /* st12_func_80105DA0.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
 typedef void FtVoidHook(void);
 extern FtVoidHook *ft_hook_camera_end_restore;
+typedef void FtCamHoldHook(s32 *target, s32 dist, s32 yaw, s32 pitch);
+extern FtCamHoldHook *ft_hook_camera_hold;
 
 /* the list drawer func_8002B644 (asm), called by func_8002B2C8 in its own unit (func_8002B2C8.c); NULL outside that test */
 typedef void FtDrawList(u32 list, s32 w30, s32 w2C, s32 flags);
