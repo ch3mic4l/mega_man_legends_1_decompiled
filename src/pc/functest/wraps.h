@@ -123,7 +123,7 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
-extern int ft_st1a_wrap; /* set by the two st1a functests: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
+extern int ft_st1a_wrap; /* set by the two st1a functests and the st0e func_80104F10 one: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
@@ -198,12 +198,20 @@ enum {
     FTG_1E550, FTG_392CC,
     /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
+    /* st0e_func_80102104.c (a stage object's set-up): the object's per-frame handler it ends on, C in its own overlay (FTG_D) */
+    FTG_ST0E_21D4, FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
+    /* st19_func_8010B64C.c (a record's turn step): the overlay's two routines (C, FTG_D) */
+    FTG_ST19_B7F4, FTG_ST19_BD20,
     /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
     FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
     /* func_80062118's callees */
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync func_8001F5E4 and the player-record copy func_800425FC (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
+    /* st0a_func_8010B444.c (an effect record's hand-over): main's func_80047148 (--wrap) */
+    FTG_47148,
+    /* st0a_func_80111680.c (a projectile step): main's func_80051BAC (--wrap) */
+    FTG_51BAC,
     FTG_N
 };
 

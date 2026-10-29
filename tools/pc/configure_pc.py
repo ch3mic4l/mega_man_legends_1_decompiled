@@ -292,6 +292,10 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # func_80062118's test (src/pc/functest/func_80062118.c): the digit-string drawer (asm in its own unit, undefined in the PC build) and the sprite-table value it calls (actorhelpers.h, cross-object)
                       "func_8006227C", "func_80037604",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
+                      # st0a func_8010B444's test (src/pc/functest/st0a_func_8010B444.c): the effect hand-over
+                      "func_80047148",
+                      # st0a func_80111680's test (src/pc/functest/st0a_func_80111680.c): the list insert it ends in
+                      "func_80051BAC",
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
@@ -306,8 +310,12 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8"]), ("st03", ["func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
+                        # st0e func_80102104's test (src/pc/functest/st0e_func_80102104.c): the per-frame handler it tail-calls, in its own overlay; func_80104F10's test (st0e_func_80104F10.c): its three helper routines
+                        ("st0e", ["func_801021D4", "func_801050A0", "func_80105148", "func_801051B0"]),
                         # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): three routines of its overlay, called inside it
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10"]),
+                        # st19 func_8010B64C's test (src/pc/functest/st19_func_8010B64C.c): the two routines of its overlay it calls
+                        ("st19", ["func_8010B7F4", "func_8010BD20"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean

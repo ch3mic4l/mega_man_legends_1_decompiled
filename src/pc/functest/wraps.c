@@ -517,6 +517,10 @@ FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_21D4, st0e__func_801021D4, (StgRec * a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0E_50A0, st0e__func_801050A0, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_D6F8, st05__func_8011D6F8, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
@@ -548,6 +552,8 @@ FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
 FTG_V(FTG_1F5E4, func_8001F5E4, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, func_800425FC, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
+FTG_V(FTG_47148, func_80047148, (void *rec, void *pos), (rec, pos), rec, pos, 0)
+FTG_V(FTG_51BAC, func_80051BAC, (u8 * rec), (rec), rec, 0, 0)
 _Static_assert(FT_SAME_TYPE(__real_func_800425FC, func_800425FC), "__real_func_800425FC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800425FC, func_800425FC), "__wrap_func_800425FC vs its declaration");
 
@@ -1544,13 +1550,15 @@ _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransCompleted, SsVabTransCompleted), "_
 
 /* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
  * st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
- * The five --wrap routines of main (func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests): other tests (st03 func_80100BF8
+ * The five --wrap routines of main (func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st0e func_80104F10's): other tests (st03 func_80100BF8
  * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
 int ft_st1a_wrap;
 #define FTG_ST1A_ON (ft_gen_hook != NULL && ft_st1a_wrap)
 FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_B7F4, st19__func_8010B7F4, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
 s32 __real_func_8003648C(void *a, u8 *b);
 s32 __wrap_func_8003648C(void *a, u8 *b) {
     return FTG_ST1A_ON ? (s32)ft_gen_hook(FTG_3648C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8003648C(a, b);

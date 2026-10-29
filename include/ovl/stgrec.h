@@ -509,6 +509,30 @@ typedef struct {
 } StgTail348;
 PS1_LAYOUT(StgTail348, 0x3C);
 
+/* The record tail from +0x348 up to the two bytes at 0x3C and 0x3D (StgRec 0x384 and f385) that func_80104624 (st0e) clears and sets after
+ * its animation calls (PS1-layout: cast the record with (StgTail348B *)((u8 *)r + 0x348), tagged PS1-layout). */
+typedef struct {
+    u8 pad0[0x3C];
+    u8 f3C;         /* 0x3C (StgRec 0x384) */
+    u8 f3D;         /* 0x3D (StgRec f385) */
+} StgTail348B;
+PS1_LAYOUT(StgTail348B, 0x3E);
+
+/* The hit group at +0xC4 (StgRec fC4): the floor-hit result word, then the hit mask word at +4 (StgRec 0xC8) whose byte 2 (StgRec fCA) holds
+ * the flag bits (PS1-layout: cast the record with (StgHitC4 *)((u8 *)r + 0xC4), tagged PS1-layout). */
+typedef struct {
+    s32 f0;         /* 0x00 (StgRec fC4) */
+    union {
+        u32 w;      /* 0x04 (StgRec 0xC8), the mask word */
+        struct {
+            u8 pad0[0x2];
+            u8 flags;   /* 0x06 (StgRec fCA) */
+            u8 pad3[0x1];
+        } b;
+    } f4;
+} StgHitC4;
+PS1_LAYOUT(StgHitC4, 8);
+
 /* The sub-record at 0xCC as the handlers that keep its address in a register see it (PS1-layout: offsets from 0xCC in the comments, with the
  * StgRec offsets the same bytes have; cast the record with (StgSubCC *)((u8 *)r + 0xCC), tagged PS1-layout). The bytes at 0x25 and 0x26 (StgRec
  * 0xF1, 0xF2) are a counter pair the player-contact code of about 10 overlays keeps there. */

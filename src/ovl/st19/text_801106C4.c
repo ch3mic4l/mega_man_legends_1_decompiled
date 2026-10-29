@@ -885,7 +885,33 @@ void func_801113C4(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
+/* Switch on f10. Case 0: D_800B55F8 = 0x89, func_80111C08(0x16), func_80111B1C(1, 1). Case 0xA:
+ * func_80111C08(0x17). Case 0x32: D_800B55F8 = 0x88. Then D_800BC7D4 = (table value) << 16. When
+ * f10 >= 0x33: savedPos.z += 3 and savedFix.z = savedPos.x << 16. Ends by calling func_80111C6C. */
+void func_80111458(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (arg0->f10) {
+    case 0:
+        D_800B55F8 = 0x89;
+        func_80111C08(0x16);
+        func_80111B1C(1, 1);
+        break;
+    case 0xA:
+        func_80111C08(0x17);
+        break;
+    case 0x32:
+        D_800B55F8 = 0x88;
+        break;
+    }
+    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    /* PS1-layout: f10 read as a plain word, not a StgRec member: as a member cc1 hoists the load above the D_800BC7D4 store */
+    if (*(s32 *)((u8 *)arg0 + 0x10) >= 0x33) {
+        pl->savedPos.z += 3;
+        pl->savedFix.z = (s32)((u32)pl->savedPos.x << 16);
+    }
+    func_80111C6C((u8 *)pl);
+}
 
 /* When f10 is 0: sets mask 0x02 in f00 of the records at f2C and f30, and gives both f09 = 1 and
  * state = 0. When f10 is 0x3C: the record at f2C gets f09 = 3 and state = 0. In every case:
@@ -1044,7 +1070,41 @@ void func_80111A78(StgHdlRec *h) {
     }
 }
 
+typedef struct {
+    s16 v[4];
+} Stg3560Ent;
+
+typedef struct {
+    Stg3560Ent e[3];
+} Stg3560Tab;
+
+extern Stg3560Tab D_80100468;
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+
+/* Copies entry `idx` (four halfwords) of the table at D_80100468 to D_800C3560/3562/3564/356A and sets
+ * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = `flag`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
+ * Called by the f10 state handlers (func_80111458 and siblings). What the block is for is not read. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 20 lines off the asm (the scheduler hoists the four lhu and moves the sll/addu); the other forms tried gave 17 to 25 lines. */
+void func_80111B1C(s32 idx, s32 flag) {
+    Stg3560Tab tab = D_80100468;
+    s16 *e = tab.e[idx].v;
+
+    D_800C356C = -1;
+    D_800C356E = 0x19;
+    D_800C356F = flag;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+    D_800C3560 = e[0];
+    D_800C3562 = e[1];
+    D_800C3564 = e[2];
+    D_800C356A = e[3];
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111B1C);
+#endif
 
 extern u32 D_80118FCC[26];
 extern u32 D_80119034[26];
@@ -1832,10 +1892,10 @@ void func_80112BD8(StgHdlRec *arg0) {
     } while (i < 3);
 }
 
-/* When f08 is not 0xFF: calls the handler PS1_FN(StgHdlFn, word 1 of the table at fA4)(arg0). */
+/* When f08 is not 0xFF: calls the handler PS1_FN(StgFn, word 1 of the table at fA4)(arg0), the type func_80110630 calls the same table with. */
 void func_80112CC0(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+        PS1_FN(StgFn, PS1_P(u32, arg0->fA4)[1])((StgRec *)arg0);
     }
 }
 

@@ -572,7 +572,29 @@ void func_801090D0(StgRec *arg0, StgSpark *arg1) {
 }
 
 u32 *func_8002D464(void);
+
+/* Fills a GPU packet for a spark particle: [1] = color - step * 0x10101, [2] = fA (low halfword) | fC << 16, [3] = 0x3D480040, [4] = fE,
+ * [5] = 0x4E005F, [6] = f8 (as u16), [7] = 0x1F40, [8] = 8, [9] = 0x1F5F. The primitive type is not identified. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the device-free form (stores in word order) is not byte-identical: the target stores the constant words first and reads fE
+ * ahead of the stores (docs/hard-m7-stageasm12.md). Functest st0a_func_801091F0. The PS1 build is INCLUDE_ASM. */
+void func_801091F0(StgSpark *p, s32 color) {
+    u32 *packet;
+
+    packet = func_8002D464();
+    packet[1] = color - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    packet[3] = 0x3D480040;
+    packet[4] = p->fE;
+    packet[5] = 0x4E005F;
+    packet[6] = (u16)p->f8;
+    packet[7] = 0x1F40;
+    packet[8] = 8;
+    packet[9] = 0x1F5F;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
+#endif
 
 extern u8 D_80116174[];
 
@@ -580,26 +602,23 @@ extern u8 D_80116174[];
  * byte of packet words 3 and 7 and base + 0x1F in the low byte of words 5 and 9 (constants above them, as in the one above). The primitive
  * type is not identified. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form (stores in word order, no early reads) is not byte-identical: the target reads fE ahead of the stores and
+ * stores f8 before the constant 8 (docs/hard-m7-stageasm12.md). Functest st0a_func_80109294. The PS1 build is INCLUDE_ASM. */
 void func_80109294(StgSpark *p, s32 color) {
     u32 base;
     u32 *packet;
-    u32 end;
-    s32 drift;
 
     base = D_80116174[(s32)((u32)(u16)p->life << 16) >> 18];
     packet = func_8002D464();
     packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
-    end = base + 0x1F;
     packet[3] = base | 0x3D480000;
-    packet[5] = end | 0x4E0000;
+    packet[4] = p->fE;
+    packet[5] = (base + 0x1F) | 0x4E0000;
+    packet[6] = (u16)p->f8;
     packet[7] = base | 0x1F00;
-    packet[9] = end | 0x1F00;
-    packet[4] = drift;
-    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
+    packet[9] = (base + 0x1F) | 0x1F00;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109294);
@@ -911,16 +930,15 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A02C);
  * heading f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
  * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: device-free form is 200 B against 212 B and 13 lines off (the target keeps rec+0x2E8 in s1, which only an address held in a pointer local across the calls reproduces: a D7 device); covered by functest st0a_func_8010A350. The PS1 build is INCLUDE_ASM. */
 void func_8010A350(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x2E8; /* PS1-layout */
     s16 ang;
 
     if (*(s16 *)&rec->f32E != 0) {
         s8 timer = *(s8 *)&rec->f330;
         if (timer == 0) {
             func_8001A050(0xDB, &rec->pos);
-            *(s8 *)&rec->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
+            *(s8 *)&rec->f330 = 0x30;
         } else {
             *(s8 *)&rec->f330 = timer - 1;
         }
@@ -930,7 +948,7 @@ void func_8010A350(StgRec *rec) {
             rec->pos.y = ang;
             rec->f20 = (u32)(s32)ang << 0x10;
         }
-        *(u16 *)(sub + 0x46) = *(u16 *)(sub + 0x46) - 1; /* PS1-layout */
+        *(u16 *)&rec->f32E = *(u16 *)&rec->f32E - 1;
         return;
     }
     rec->f09 = 1;
@@ -1287,15 +1305,85 @@ void func_8010B374(StgRec *arg0) {
     sub[0x66] = sub[0x66] - 1; /* PS1-layout */
 }
 
+#ifdef NON_MATCHING
+/* Like func_8010A5B0 but from the third point f180[2] and without the func_80052528 call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
+ * from f180[2], handed to func_80047148 with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
+ * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
+/* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; a farm permuter run found nothing closer); covered by functest st0a_func_8010B444. The PS1 build is INCLUDE_ASM. */
+void func_8010B444(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x40;
+        fx->f38 = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
+        func_80047148((u8 *)arg0, &arg0->f180, (u8 *)fx);
+    }
+    if (arg0->f03 == 0) {
+        arg0->f00 = 1;
+        arg0->f02 = 0;
+        arg0->f03 = 1;
+        arg0->f04 = 1;
+        *(u32 *)((u8 *)arg0 + 0x8) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        arg0->pos = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
+        arg0->f1C = (u32)(s32)arg0->f180[2].vx << 0x10;
+        arg0->f20 = (u32)(s32)arg0->f180[2].vy << 0x10;
+        arg0->f24 = (u32)(s32)arg0->f180[2].vz << 0x10;
+        func_8002FEA4((u8 *)arg0, -0x300, -0x400, 0);
+    } else {
+        arg0->f08 = 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B444);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B548);
 
-void func_8010B710(StgRec *rec, s16 target, s16 cur);
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B710);
+#ifdef NON_MATCHING
+void func_8010B710(StgRec *rec, s16 target, s16 cur) {
+    s32 d = target - cur;
 
-void func_8010B768(StgRec *rec, s16 target, s16 cur);
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (cur < target) {
+            rec->f328 = cur - 0x20;
+        } else {
+            rec->f328 = cur + 0x20;
+        }
+    } else {
+        rec->f328 = target;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B710);
+#endif
+
+#ifdef NON_MATCHING
+void func_8010B768(StgRec *rec, s16 target, s16 cur) {
+    s32 d = target - cur;
+
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (cur < target) {
+            rec->f328 = cur + 0x20;
+        } else {
+            rec->f328 = cur - 0x20;
+        }
+    } else {
+        rec->f328 = target;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B768);
+#endif
 
 /* When the two angles arg1 and arg2 differ by 0x21 or more, f328 is set to arg1 + 0x20 if arg2 < arg1, else arg1 - 0x20 (mirror of func_8010B804). */
 void func_8010B7C0(StgRec *arg0, s16 arg1, s16 arg2) {
@@ -1934,10 +2022,9 @@ void func_8010C0A0(StgRec *arg0) {
 /* Teardown: for each nonzero pointer at +0x528 and +0x52C, sets byte +0xA of the record it points to to 2; calls func_800318D8 on each nonzero
  * pointer at +0x4C0 and +0x4C4; then calls func_8003187C on the record. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit cbbb5246b is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form (no constant parked in a local) is 2 lines off: the target loads `li a1,2` before the base pointer, this form after `move v1,s0`. Functest st0a_func_8010CB1C. The PS1 build is INCLUDE_ASM. */
 void func_8010CB1C(StgRec *actor) {
     s32 i;
-    s32 k; /* matching form: a local for the stored 2 makes cc1 load it before the base pointer */
     u8 *rec = (u8 *)actor;
     u8 *base;
     u8 *p;
@@ -1946,13 +2033,12 @@ void func_8010CB1C(StgRec *actor) {
     u32 x;
 
     i = 0;
-    k = 2;
     base = rec + 0x440; /* PS1-layout: words at +0x528, +0x4C0, +0x4C4 sit in StgRec padding */
     p = base;
     do {
         v = *(u32 *)(p + 0xE8); /* PS1-layout */
         if (v != 0) {
-            *PS1_P(u8, v + 0xA) = k;
+            *PS1_P(u8, v + 0xA) = 2;
         }
         i += 1;
         p += 4;
@@ -2864,13 +2950,10 @@ extern s32 D_800B5270;
 /* Clears bit 7 of f440 when D_800B5226 is set and D_800B5270 is this record, or when func_80031DCC returns nonzero for the
  * vector at +0x1C and the player's fix; otherwise sets bit 7 and turns f482 by half a circle (+0x800). Returns 1. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 172 B against 188 B and 22 lines off: the target keeps &f440 in a saved register across the call (docs/hard-m7-stageasm12.md). Functest st0a_func_8010E164. The PS1 build is INCLUDE_ASM. */
 s32 func_8010E8A0(StgRecF440 *actor) {
-    u16 *p = &actor->f440;
-    u8 *pl = D_800B51B0; /* Player_work (PS1-layout) */
-
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f484, 0x400, (VECTOR *)&((PL_WORK *)pl)->fix, D_800B5206[0], 0x800) != 0)) {
-        *p = (u16)(*p & 0xFF7F);
+    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f484, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, D_800B5206[0], 0x800) != 0)) {
+        actor->f440 = (u16)(actor->f440 & 0xFF7F);
     } else {
         actor->f440 = (u16)(actor->f440 | 0x80);
         actor->f482 = (u16)((actor->f482 + 0x800) & 0xFFF);
