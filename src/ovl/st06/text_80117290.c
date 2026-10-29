@@ -2284,7 +2284,38 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C694);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C890);
 
+#ifdef NON_MATCHING
+void func_8011CA58(u8 *arg0) {
+    s8 sign = 1;
+    s32 cosv, sinv;
+    u8 *r = arg0 + 0xCC; /* PS1-layout */
+
+    if (PS1_P(u8, *(u32 *)r)[arg0[0xDA] * 8 + 2] & 0x10) { /* PS1-layout */
+        sign = -1;
+    }
+    cosv = rcos(*(s16 *)(r + 0x12)) * 0x2000; /* PS1-layout */
+    sinv = rsin(*(s16 *)(r + 0x12)); /* PS1-layout */
+    *(s32 *)(arg0 + 0x1C) = *(s16 *)(arg0 + 0xE2) * 0x10000; /* PS1-layout */
+    *(s32 *)(arg0 + 0x24) = *(s16 *)(arg0 + 0xE4) * 0x10000; /* PS1-layout */
+    if (r[0xC] == 0) { /* PS1-layout */
+        *(s32 *)(arg0 + 0x24) -= sinv * 0x2000; /* PS1-layout */
+        *(s32 *)(arg0 + 0x1C) += sign * cosv; /* PS1-layout */
+    } else if (r[0xC] == 1) { /* PS1-layout */
+        *(s32 *)(arg0 + 0x1C) -= sinv * 0x2000; /* PS1-layout */
+        *(s32 *)(arg0 + 0x24) -= sign * cosv; /* PS1-layout */
+    } else if (r[0xC] == 2) { /* PS1-layout */
+        *(s32 *)(arg0 + 0x24) += sinv * 0x2000; /* PS1-layout */
+        *(s32 *)(arg0 + 0x1C) -= sign * cosv; /* PS1-layout */
+    } else {
+        *(s32 *)(arg0 + 0x1C) += sinv * 0x2000; /* PS1-layout */
+        *(s32 *)(arg0 + 0x24) += sign * cosv; /* PS1-layout */
+    }
+    func_80030150((s32 *)(arg0 + 0x1C /* PS1-layout */), (s16 *)(arg0 + 0x14 /* PS1-layout */));
+    *(s16 *)(arg0 + 0x56) = (r[0xC] << 10) + sign * *(u16 *)(r + 0x12); /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CA58);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CBE4);
 
