@@ -1041,7 +1041,31 @@ typedef struct {
 PS1_LAYOUT(St05Row, 0x34);
 extern St05Row D_801379F8[];
 
+/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
+typedef struct {
+    u32 count;
+    u8 f04[0x2C];
+} StgCountRec;
+PS1_LAYOUT(StgCountRec, 0x30);
+extern StgCountRec D_800C1BA0[];
+
+void func_8005C224(s32 value);
+
+#ifdef NON_MATCHING
+void func_8012B948(StgRec *obj) {
+    s32 idx = (s8)obj->f0F;
+    u32 n = D_800C1BA0[idx].count;
+    u32 q;
+    if (n == 3) {
+        q = ((u32)D_801379F8[idx].f00 - (*(u32 *)((u8 *)obj + 0x48) /* PS1-layout */ & ~3)) / 15;
+        func_8005C224(D_801379F8[idx].f10 + q * q);
+    } else {
+        func_8005C224(D_801379F8[idx].f04[n]);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
+#endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
 typedef struct {
