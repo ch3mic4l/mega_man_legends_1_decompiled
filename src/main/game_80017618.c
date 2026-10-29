@@ -723,12 +723,7 @@ extern SinCos D_80099AD8[]; /* cos at +0 */
  * (D_80098A6C) pixels, links the 32 quads and the draw-mode packet into the third ordering-table entry of the current buffer and counts the counter
  * up; at 0x40 it sets the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step
  * D_80098A6A.
- * Codegen: the counter is read as the record field D_80098A68.b4 and written as D_80098A6C. Both names are the same byte (FadeCtl above); with the
- * scalar name for both cc1 moves the read above the ordering-table store (63 differing lines, 864 B against 872 B, the original keeps it behind), with
- * the record for both it keeps the address in a register (60 lines). The init loop's pointer `init` and the second buffer pointer `db2` are separate
- * locals because one shared local each gives the other register assignment (25 lines, then 2). Name source: behaviour. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * Name source: behaviour. */
 void func_80018850(void) {
     s32 i;
     s32 j;
@@ -779,9 +774,8 @@ void func_80018850(void) {
         }
         db2 = PS1_P(ShadeDB, D_80098934[0]);
         addPrim(&db2->ot2, &D_80098160[buf]);
-        n = D_80098A68.b4 + 1;
-        D_80098A6C = n;
-        if (n >= 0x40) {
+        D_80098A6C = D_80098A68.b4 + 1;
+        if (D_80098A6C >= 0x40) {
             D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
@@ -791,9 +785,6 @@ void func_80018850(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
