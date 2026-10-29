@@ -142,12 +142,12 @@ static int lit_row(const char *name, void (*fn)(StgFx *), u32 rec, u8 flag, u8 n
     wr32(ps1ram, PEND, 0);
     wr32(ps1ram, USED, 0xFFFFFFFFu);
     memcpy(want, ps1ram, PS1_RAM_SIZE);
-    if (want_rec) { /* PS1-layout: want_rec holds the bytes +0, +0x0E, the halfword +0x1E, the byte +0x22 and the halfword +0x24 of the record */
-        want[rec] = want_rec[0];
-        want[rec + 0x0E] = want_rec[1];
-        wr16(want, rec + 0x1E, want_rec[2] | (u32)want_rec[3] << 8);
-        want[rec + 0x22] = want_rec[4];
-        wr16(want, rec + 0x24, want_rec[5] | (u32)want_rec[6] << 8);
+    if (want_rec) { /* want_rec: the bytes +0, +0x0E, the halfword +0x1E, the byte +0x22 and the halfword +0x24 of the record */
+        want[rec] = want_rec[0]; /* PS1-layout */
+        want[rec + 0x0E] = want_rec[1]; /* PS1-layout */
+        wr16(want, rec + 0x1E, want_rec[2] | (u32)want_rec[3] << 8); /* PS1-layout */
+        want[rec + 0x22] = want_rec[4]; /* PS1-layout */
+        wr16(want, rec + 0x24, want_rec[5] | (u32)want_rec[6] << 8); /* PS1-layout */
     }
     wr32(want, PEND, want_pend);
     fn((StgFx *)(ps1ram + rec));
