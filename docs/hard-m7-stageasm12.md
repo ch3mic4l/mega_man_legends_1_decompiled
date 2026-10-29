@@ -12,8 +12,8 @@ bytes against the expected symbol size. No function matched; the 3 h budget ende
 |---|---|---|---|
 | `func_8010B710`, `func_8010B768` (st0a) | FUNCTIONAL, functest `st0a_func_8010B710` | 84 B against 88 B, 8 lines off | shorter schedule of the pair |
 | `func_8010CB1C` (st0a) | FUNCTIONAL, functest `st0a_func_8010CB1C` | 152 B = 152 B, 2 lines off | placement of `li a1,2` |
-| `func_801091F0` (st0a) | FUNCTIONAL, functest `st0a_func_801091F0` | 164 B, 19 lines off | schedule of the packet stores |
-| `func_80109294` (st0a) | FUNCTIONAL, functest `st0a_func_801091F0` | 208 B, 31 lines off | schedule of the packet stores |
+| `func_801091F0` (st0a) | FUNCTIONAL, functest `st0a_func_801091F0` | 164 B against 164 B, 19 lines off | schedule of the packet stores |
+| `func_80109294` (st0a) | FUNCTIONAL, functest `st0a_func_801091F0` | 208 B against 208 B, 31 lines off | schedule of the packet stores |
 | `func_8010E8A0` (st0a) | FUNCTIONAL, functest `st0a_func_8010E164` | 172 B against 188 B, 22 lines off | shorter body, different register use |
 | `func_8010A350` (st0a) | FUNCTIONAL, functest `st0a_func_8010A350` | 200 B against 212 B, 13 lines off | shorter body, reload schedule |
 | `func_80112638` (st0a) | FUNCTIONAL, functest `st0a_func_80112638` | 220 B against 244 B, 38 lines off | shorter body, different branch layout |
