@@ -321,7 +321,8 @@ static int run_model_case(const Case *c) {
     memcpy(sexpect, slive, sizeof(sexpect));
     st09__func_80118704((StgRec *)(ps1ram + c->rec));
     model(expect, sexpect, c);
-    return images_same();
+    int ok = images_same();
+    return ok;
 }
 
 static void fail_case(const char *what, const Case *c) {
@@ -476,7 +477,8 @@ static int row_result(const Row *r, unsigned wrong) {
                 shown++;
             }
     }
-    return images_same();
+    int ok = images_same();
+    return ok;
 }
 
 /* ---- the seeded cases ---------------------------------------------------------------------------------------------------------------------------- */
