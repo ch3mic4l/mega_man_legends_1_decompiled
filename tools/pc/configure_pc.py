@@ -293,6 +293,8 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_8005D6E8",
                       # func_80062118's test (src/pc/functest/func_80062118.c): the digit-string drawer (asm in its own unit, undefined in the PC build) and the sprite-table value it calls (actorhelpers.h, cross-object)
                       "func_8006227C", "func_80037604",
+                      # st08 func_80105F1C's test (src/pc/functest/st08_func_80105F1C.c): the stage record's collision step (main, cross-object); its other callees are above or FUNCTEST_OVL_DOUBLES
+                      "func_80033A28",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
@@ -310,6 +312,8 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8"]), ("st03", ["func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
                         # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): three routines of its overlay, called inside it
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10"]),
+                        # st08 func_80105F1C's test (src/pc/functest/st08_func_80105F1C.c): the move step it calls, in its own overlay
+                        ("st08", ["func_80105B9C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
