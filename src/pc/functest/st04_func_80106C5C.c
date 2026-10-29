@@ -63,7 +63,7 @@ static Case cs;
 static Log *cur_log;
 
 static u16 r16(const u8 *ram, u32 o) {
-    return (u16)(ram[o] | ram[o + 1] << 8);
+    return (u16)(ram[o] | (u32)ram[o + 1] << 8);
 }
 
 static void w16(u8 *ram, u32 o, u16 v) {

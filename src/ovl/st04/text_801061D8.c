@@ -1,4 +1,5 @@
 #include "common.h"
+#include "bearing.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -648,7 +649,7 @@ void func_80106C5C(StgRec *arg0) {
         hit = func_8004B414((u8 *)arg0);
         yaw = func_80048E6C((u8 *)arg0);
         arg0->pos.y = yaw;
-        arg0->f20 = yaw << 16;
+        arg0->f20 = (u32)yaw << 16;
         dx = arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
         if ((dx < 0 ? -(arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E)) : dx) >= 0x21) { /* PS1-layout */
             arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
@@ -815,7 +816,97 @@ void func_80106F90(StgRec *arg0) {
     }
 }
 
+extern u8 D_800A395A;
+extern u8 D_800A395B;
+extern u8 D_80111D60;
+extern u8 D_80111D64;
+extern s32 D_800A3964;
+extern s32 D_800A3988;
+extern s32 D_800A398C;
+extern s32 D_800A3990;
+extern s32 D_800A39D0;
+extern s32 D_800A39D4;
+extern s32 D_800A39D8;
+extern s32 D_800A396C;
+extern u8 D_800B526D;
+
+#ifdef NON_MATCHING
+void func_80107264(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 v;
+    u8 a;
+    u8 b;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        v = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        if (v < 0) {
+            v = -func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        } else {
+            v = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        }
+        arg0->f64 = (u32)v >> 3;
+        ((StgSub64 *)((u8 *)arg0 + 0x348))->f3E = 0; /* PS1-layout */
+        a = D_800A395A;
+        D_800A395A = 0x10;
+        b = D_800A395B;
+        D_800A395B = 0xF0;
+        pl->f00 = pl->f00 & 0xFD;
+        D_800A39D0 = arg0->f180[0].vx;
+        D_80111D60 = a;
+        D_80111D64 = b;
+        D_800A39D4 = arg0->f180[0].vy;
+        D_800A3988 = 0x100;
+        D_800A39D8 = arg0->f180[0].vz;
+        D_800A398C = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800;
+        D_800A3990 = D_800A396C;
+        break;
+    case 1:
+        if (D_800A395A != 0) {
+            D_800A395A = D_800A395A - 1;
+        }
+        v = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
+        arg0->f56 = (u16)arg0->f56 + v;
+        arg0->f56 &= 0xFFF;
+        if ((s16)v == 0) {
+            if (D_800A395A == 1) {
+                arg0->state = 2;
+                arg0->fAC = 8;
+                func_80053A08(0, arg0->f0D);
+                arg0->sub.f4 = 0x78;
+            }
+        }
+        break;
+    case 2:
+        arg0->sub.f4 = arg0->sub.f4 - 1;
+        if (arg0->sub.f4 < 0) {
+            arg0->fAD = 0xFF;
+            arg0->sub.f4 = 0x78;
+        }
+        if (!(D_80098A58 & 0x08000000)) {
+            arg0->state = 3;
+        }
+        break;
+    case 3:
+        if (D_800A395A < 0x10) {
+            D_800A395A = D_800A395A + 1;
+        } else {
+            D_800B5334 = 0;
+            D_800A395A = D_80111D60;
+            D_800A395B = D_80111D64;
+            D_800A3988 = D_800A3964;
+            D_800B526D &= 0x7F;
+            pl->f00 |= 2;
+            arg0->sub.flags |= 0x11;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
+#endif
 
 
 /* State 0: f37E = 0; target f37C/f380 come from D_8010CA7C/7E/80/82 when f03 == 0, else pos.x and pos.z - 0x100; turn magnitude by func_80031BEC, f64 = |turn| >> 3, f4 = 8, the halfword at +0x350 = 0, then falls through into state 1.
