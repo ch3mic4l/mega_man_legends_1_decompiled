@@ -16,6 +16,8 @@
  * table choice by bit 0 of +3; the word +0xC8 kept; first effect kind 2; second effect f3 = 0; first effect +0xD kept; second effect +6 |= 0x40; first effect +0xC from byte +3; count 3;
  * byte +9 kept; byte +8 += 2; second effect skipped when the first is NULL; second effect +2 = 0x14; aim +0x28 kept for a NULL table; aim +0x14 from halfword +0x44. */
 #include "functest.h"
+
+#define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 #include "wraps.h"
 
 #include "common.h"
@@ -76,7 +78,7 @@ static void wr32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static void wr16(u8 *p, u32 v) { u16 h = (u16)v; memcpy(p, &h, 2); }
 
 /* an s32 argument seen as the long long the hook gets */
-static long long sx32(u32 v) { return v >= 0x80000000u ? (long long)v - 0x100000000LL : (long long)v; }
+static long long sx32(u32 v) { return v >= SIGN_BIT ? (long long)v - 0x100000000LL : (long long)v; }
 
 static u32 hoff(const void *p) {
     const u8 *b = (const u8 *)p;

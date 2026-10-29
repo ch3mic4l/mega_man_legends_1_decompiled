@@ -3994,6 +3994,7 @@ typedef struct {
 } StgAimRec;
 PS1_LAYOUT(StgAimRec, 0x30);
 
+void func_801123C0(StgRec *arg0, StgAimRec *arg1);
 #ifdef NON_MATCHING
 extern u8 D_8011B788[];
 extern u8 D_8011B9EC[];
@@ -4002,7 +4003,8 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
  * the aim record (aim) the start position f44/f48/f56 << 16 and the entry table that f03 picks (1: D_8011B788, else D_8011B9EC). func_801123C0 loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
-void func_80111E90(StgRec *rec, StgAimRec *aim) {
+void func_80111E90(StgRec *rec, s32 *arg1) {
+    StgAimRec *aim = (StgAimRec *)arg1; /* the table calls it with an s32 * */
     StgFx *fx;
 
     rec->f00 |= 6;
@@ -4059,7 +4061,6 @@ extern u16 D_8011BB50;
 extern u8 D_8011BBB8[];
 s32 func_80030374(s16 *, s16 *);
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
-void func_801123C0(StgRec *arg0, StgAimRec *arg1);
 
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
 /* One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_801123C0 sets

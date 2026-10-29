@@ -13,6 +13,8 @@
  * kind 1 with the word of kind 0, the row count of kind 1 at 5, +2 = 0x11, the release forgotten. */
 #include "functest.h"
 
+#define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
+
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
@@ -79,7 +81,7 @@ static int expect(Img *g, int mut, s8 kind, s32 entry_val) {
     static const u8 zw[] = {0x04, 0x08, 0x0C, 0x10, 0x74, 0x78};
 
     for (i = 0; i < 16; i++) {
-        if (!((w << i) & 0x80000000u)) {
+        if (!((w << i) & SIGN_BIT)) {
             s = i;
             break;
         }
@@ -87,7 +89,7 @@ static int expect(Img *g, int mut, s8 kind, s32 entry_val) {
     if (s < 0)
         return -1;
     slot = g->pool + (u32)s * SLOT;
-    st32(g->inuse, w | (0x80000000u >> s));
+    st32(g->inuse, w | (SIGN_BIT >> s));
     for (i = 0; i < (int)sizeof(zw); i++)
         memset(slot + zw[i], 0, 4);
     memset(slot + 2, 0, 2); /* PS1-layout */
@@ -123,7 +125,7 @@ static int expect(Img *g, int mut, s8 kind, s32 entry_val) {
         u32 p = ld32(g->pend);
 
         if (mut != 13) {
-            p |= 0x80000000u >> s;
+            p |= SIGN_BIT >> s;
             p &= ld32(g->inuse);
             st32(g->pend, p);
             slot[0] = 0; /* PS1-layout */
@@ -153,7 +155,7 @@ static int expect(Img *g, int mut, s8 kind, s32 entry_val) {
 
 void functest_st0d_func_801085AC(void) {
     static const s8 kinds[] = {0, 1, 3, 2, 4, -1, 5, 127, -128, 0x10};
-    static const s32 vals[] = {0, 1, 7, 8, -1, -8, 0x1234, 0x7FFFF000, (s32)0x80000000, (s32)0xFFFFFFF0};
+    static const s32 vals[] = {0, 1, 7, 8, -1, -8, 0x1234, 0x7FFFF000, (s32)SIGN_BIT, (s32)0xFFFFFFF0};
     Img keep, in, want, got, mutimg;
     int killed[NMUT] = {0}, i, j, m, n = 0, q;
 
@@ -167,7 +169,7 @@ void functest_st0d_func_801085AC(void) {
                 u8 *r;
 
                 /* in-use word: all free, one slot used, a random mix (the low half is not tested), a full pool, the slot 15 free only */
-                iu = m == 0 ? 0u : m == 1 ? 0x80000000u : m == 2 ? (rng() & 0xFFFF0000u) : m == 3 ? 0xFFFF0000u : 0u;
+                iu = m == 0 ? 0u : m == 1 ? SIGN_BIT : m == 2 ? (rng() & 0xFFFF0000u) : m == 3 ? 0xFFFF0000u : 0u;
                 iu |= rng() & 0xFFFFu;
                 if (m == 5)
                     iu = 0xFFFE0000u | (rng() & 0xFFFFu);

@@ -9,6 +9,8 @@
  * factor 0x10100 / 0x10001, color + step, the constants of words 3, 5, 7, 8, 9 swapped or off by one, word 0 written, words 4 and 6 swapped, the packet not queued. */
 #include "functest.h"
 
+#define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
+
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
@@ -122,7 +124,7 @@ void functest_st0d_func_80109324(void) {
     for (i = 0; i < (int)(sizeof(counts) / sizeof(counts[0])); i++) {
         for (m = 0; m < 24; m++, n++) {
             u32 cnt = counts[i];
-            s32 color = m < 4 ? (s32[]){0, -1, 0x7FFFFFFF, (s32)0x80000000}[m] : (s32)rng();
+            s32 color = m < 4 ? (s32[]){0, -1, 0x7FFFFFFF, (s32)SIGN_BIT}[m] : (s32)rng();
             u32 cursor = PS1_A(ps1ram + PRIM_OFF);
             u8 spk[0x10];
             int k;
