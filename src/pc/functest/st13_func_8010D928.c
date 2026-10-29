@@ -140,12 +140,17 @@ void functest_st13_func_8010D928(void) {
         char name[32];
         const u8 *r = ps1ram + D9_REC;
         const Lit *L = &lits[i];
+        u8 g9, gA, gCA, gCB;
 
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, 0x40u + i, &L->in, NULL));
-        if (clog.n != L->calls || r[9] != L->o9 || r[0xA] != L->oA || r[0xCA] != L->oCA || r[0xCB] != L->oCB) { /* PS1-layout */
-            fprintf(stderr, "st13 func_8010D928 (%s): by construction: calls %d/%d, +9 %02X/%02X, +A %02X/%02X, +CA %02X/%02X, +CB %02X/%02X (got/want)\n", name, clog.n, L->calls, /* PS1-layout */
-                    r[9], L->o9, r[0xA], L->oA, r[0xCA], L->oCA, r[0xCB], L->oCB); /* PS1-layout */
+        g9 = r[9];     /* PS1-layout */
+        gA = r[0xA];   /* PS1-layout */
+        gCA = r[0xCA]; /* PS1-layout */
+        gCB = r[0xCB]; /* PS1-layout */
+        if (clog.n != L->calls || g9 != L->o9 || gA != L->oA || gCA != L->oCA || gCB != L->oCB) {
+            fprintf(stderr, "st13 func_8010D928 (%s): by construction: calls %d/%d, +9 %02X/%02X, +A %02X/%02X, +CA %02X/%02X, +CB %02X/%02X (got/want)\n", name, clog.n, L->calls,
+                    g9, L->o9, gA, L->oA, gCA, L->oCA, gCB, L->oCB);
             FT_CHECK(0);
         }
     }
