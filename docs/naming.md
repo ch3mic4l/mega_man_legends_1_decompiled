@@ -2114,3 +2114,8 @@ with the cut; its comment now says where it is called from.
 | Address | New name | Kind | Source |
 |---|---|---|---|
 | `main 0x8001C95C` | `Cd_supervise` | func | `Cd_` prefix of the loader's CD code (`Cd_state_seek`, `Cd_pause_drive`, ...); named for what the body does and where it is called: once per frame from `src/main/game.c`, it resets the drive after an error, polls the status while a ranged read runs, then runs the current request's state handler. No Capcom name attested. |
+
+### m7-stageasm1-r1 (2026-10-28)
+| Address | New name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x801289F4` | `Stg_fx_spark_init` (proposed; also st13 `func_80104B68`) | func | behaviour: resets a new spark effect record (state 1, shade 0x80, random f41 0..3 picks the f22/f23 colour pair, copies f1C/f1E/f20 to f38/f3A/f3C) and starts the 0x20-frame motion via `func_800341BC`. MATCHING; the rename waits (it needs the four steps in both overlays, and the data table that points at it). Locals renamed (`fx`). No Capcom name attested. |

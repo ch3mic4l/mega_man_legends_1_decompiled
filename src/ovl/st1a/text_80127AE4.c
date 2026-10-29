@@ -649,38 +649,36 @@ typedef struct {
     s16 f42;         /* 0x42 */
     u8 pad44[4];
 } StgFxSparkInit;
-/* Sets f08 = 1, f40 = 0x80, f2E = 0x24, clears f09, f0A, f0B, f2C, f30 and f34, kind |= 2, f42 = f0D, f41 = rand()
- * & 3, f38/f3A/f3C = f1C/f1E/f20. f14 = 0x3D08002E, f18 = 0x2E000000 with f40 in each colour byte, f22/f23 from
- * D_80138CDC/D_80138CDD[f41 * 2], f24 = 0x20; calls func_800341BC(rec+0x1C, 0x20, 0, 0xA000, f01, rec+0x30,
- * 0x68000010, 0, 0x80).
- * The same function as st13's func_80104B68 (identical asm: tools/families.py). */
+/* Effect handler: resets a freshly made spark record (state 1, shade 0x80, random f41 0..3 picking the f22/f23
+ * pair from the D_80138CDC table, f24 = 0x20), copies f1C/f1E/f20 to f38/f3A/f3C, and starts the 0x20-frame
+ * motion via func_800341BC. Same asm as st13's func_80104B68 (tools/families.py). */
 void func_801289F4(StgRec *h) {
-    StgFxSparkInit *arg0 = (StgFxSparkInit *)h;
+    StgFxSparkInit *fx = (StgFxSparkInit *)h;
     u32 shade;
 
-    arg0->f08 = 1;
-    arg0->f40 = 0x80;
-    arg0->f2E = 0x24;
-    arg0->f09 = 0;
-    arg0->f0A = 0;
-    arg0->f0B = 0;
-    arg0->f2C = 0;
-    arg0->kind = arg0->kind | 2;
-    arg0->f42 = arg0->f0D;
-    arg0->f41 = rand() & 3;
-    arg0->f30 = 0;
-    arg0->f34 = 0;
-    arg0->f38 = arg0->f1C;
-    arg0->f3A = arg0->f1E;
-    arg0->f3C = arg0->f20;
-    shade = arg0->f40;
-    arg0->f14 = 0x3D08002E;
-    arg0->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+    fx->f08 = 1;
+    fx->f40 = 0x80;
+    fx->f2E = 0x24;
+    fx->f09 = 0;
+    fx->f0A = 0;
+    fx->f0B = 0;
+    fx->f2C = 0;
+    fx->kind = fx->kind | 2;
+    fx->f42 = fx->f0D;
+    fx->f41 = rand() & 3;
+    fx->f30 = 0;
+    fx->f34 = 0;
+    fx->f38 = fx->f1C;
+    fx->f3A = fx->f1E;
+    fx->f3C = fx->f20;
+    shade = fx->f40;
+    fx->f14 = 0x3D08002E;
+    fx->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     /* f41 is read again for f23 (not cached in a local): caching it changes 8 lines and shrinks the function from 308 to 300 bytes */
-    arg0->f22 = D_80138CDC[arg0->f41 * 2];
-    arg0->f23 = D_80138CDD[arg0->f41 * 2];
-    arg0->f24 = 0x20;
-    func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, arg0->f01, (u8 *)arg0 + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
+    fx->f22 = D_80138CDC[fx->f41 * 2];
+    fx->f23 = D_80138CDD[fx->f41 * 2];
+    fx->f24 = 0x20;
+    func_800341BC((u8 *)fx + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, fx->f01, (u8 *)fx + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
 }
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */
