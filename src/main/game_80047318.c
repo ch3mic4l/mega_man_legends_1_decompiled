@@ -2,8 +2,12 @@
 #include "nearobj.h"
 #include "psyq/libgte.h"
 #include "ps1ptr.h"
+#include "plwork.h"
+#include "psyq/libc.h"
 
 typedef void ObjFn(u8 *rec);
+s32 func_800482A8(u8 *rec);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
@@ -110,11 +114,32 @@ void func_80047D9C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A724[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047DD8);
+void func_80047DD8(u8 *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 *slots = (s16 *)(rec + 0x28); /* PS1-layout */
+    u8 i; /* NEEDED: u32/s32 i: 21 lines off, 216 B vs 240 (the asm masks i to a byte) */
+    s32 r;
+
+    if (!(u8)func_800482A8(rec)) { /* NEEDED: without (u8) 10 lines off (the asm tests the low byte) */
+        rec[6] |= 0x20; /* PS1-layout */
+        i = 0;
+        do {
+            slots[i + 8] = i;
+            if (rec[3] != 0) { /* PS1-layout */
+                r = rand() & 0xFF; /* NEEDED: mask removed = 3 lines off, 236 B vs 240 */
+                slots[i] = (pl->rot.y + 0x80 + r) & 0xFFF;
+            } else {
+                r = rand() & 0xFF; /* NEEDED: mask removed = 1 line off */
+                slots[i] = (pl->rot.y - 0x100 + r) & 0xFFF;
+            }
+            i++;
+        } while (i < 8);
+        func_8001A008(0x8D, 0, 0);
+        rec[8] = 1; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047EC8);
-
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
 void func_80048268(u8 *rec) {
