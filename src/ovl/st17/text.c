@@ -274,11 +274,11 @@ void func_80100BD0(StgRec *arg0, u8 *arg1) {
 }
 
 void func_80100D2C(StgRec *arg0, u8 *arg1);
-void func_80100E5C(s32 arg0, s32 arg1);
+void func_80100E5C(StgRec *arg0, u8 *arg1);
 
 void func_80100CEC(StgRec *arg0, u8 *arg1) {
     func_80100D2C(arg0, arg1);
-    func_80100E5C(PS1_A(arg0), PS1_A(arg1));
+    func_80100E5C(arg0, arg1);
 }
 
 #include "distbyte.h"
@@ -323,4 +323,13 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
 
 s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100E5C);
+void func_80100E5C(StgRec *arg0, u8 *arg1) {
+    s8 i;
+    s32 off;
+
+    for (i = 0; i < 3; i++) {
+        off = i * 8;
+        func_800341BC(arg1 + (off + 0x24), 0x140, 0, 0, arg0->f01, arg1 + (off + 0x3C), 0x02000000, 0, 0x80); /* PS1-layout */
+        *(u32 *)(arg1 + off + 0x3C) = 0; /* PS1-layout */
+    }
+}
