@@ -3378,31 +3378,34 @@ void func_8011047C(StgRec *obj) {
 extern s16 D_8011E1B4[4];
 extern s16 D_8011E1C0[4];
 extern s16 D_8011E22C[4];
+/* Per-frame step of a stage record (owner not seen on screen): state 1 tests the player against three
+ * rects (D_8011E1B4, D_8011E22C, D_8011E1C0) and picks the next f09/f0D, calls func_80031DCC for the
+ * player's angle, else steps the record (func_8002FEA4, func_80048E6C) and resets it outside its rect. */
 void func_801106F0(StgRec *obj) {
-    Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 h;
-    u32 dx;
-    u32 dz;
+    Stg4E0 *tail = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 ground_y;
+    u32 dist_x;
+    u32 dist_z;
 
     switch (obj->state) {
     case 0:
         obj->state = 1;
         obj->fAC = 1;
-        t->f8 = 0;
+        tail->f8 = 0;
         /* fall through */
     case 1:
-        dx = pl->pos.x - D_8011E1B4[0];
-        dz = pl->pos.z - D_8011E1B4[1];
-        if (dx < (u32)D_8011E1B4[2] && dz < (u32)D_8011E1B4[3]) {
+        dist_x = player->pos.x - D_8011E1B4[0];
+        dist_z = player->pos.z - D_8011E1B4[1];
+        if (dist_x < (u32)D_8011E1B4[2] && dist_z < (u32)D_8011E1B4[3]) {
             obj->f09 = 0xA;
             obj->f0D = 9;
             *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
             return;
         }
-        dx = D_800B51C4[0] - D_8011E22C[0];
-        dz = D_800B51C8[0] - D_8011E22C[1];
-        if ((u32)D_8011E22C[2] < dx || (u32)D_8011E22C[3] < dz) {
+        dist_x = D_800B51C4[0] - D_8011E22C[0];
+        dist_z = D_800B51C8[0] - D_8011E22C[1];
+        if ((u32)D_8011E22C[2] < dist_x || (u32)D_8011E22C[3] < dist_z) {
             obj->f09 = 0;
             *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
             /* NEEDED: fAD is read again below; caching it in a local gives 688 B, 21 lines off against 692 B, 0 off */
@@ -3411,7 +3414,7 @@ void func_801106F0(StgRec *obj) {
         }
         if ((u32)obj->f80 <= 0xC7FFF) {
             obj->fAC = obj->fAD;
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 obj->f09 = 0xD;
             } else {
                 obj->f09 = 3;
@@ -3420,8 +3423,8 @@ void func_801106F0(StgRec *obj) {
             *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
             return;
         }
-        if (t->f3C == 0 && (u32)obj->f80 > 0x200000) {
-            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+        if (tail->f3C == 0 && (u32)obj->f80 > 0x200000) {
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&player->fix, (s32)player->rot.y, 0x800) != 0) {
                 obj->f09 = 0xC;
             } else {
                 obj->f09 = 3;
@@ -3435,12 +3438,12 @@ void func_801106F0(StgRec *obj) {
         if ((obj->fA4 & 3) == 0) {
             func_8001A050(0xC8, &obj->pos);
         }
-        h = func_80048E6C((u8 *)obj);
-        obj->pos.y = h;
-        ((StgMove *)obj)->fix.y = (u32)(s32)h << 16;
-        dx = obj->pos.x - D_8011E1C0[0];
-        dz = obj->pos.z - D_8011E1C0[1];
-        if ((u32)D_8011E1C0[2] < dx || (u32)D_8011E1C0[3] < dz) {
+        ground_y = func_80048E6C((u8 *)obj);
+        obj->pos.y = ground_y;
+        ((StgMove *)obj)->fix.y = (u32)(s32)ground_y << 16;
+        dist_x = obj->pos.x - D_8011E1C0[0];
+        dist_z = obj->pos.z - D_8011E1C0[1];
+        if ((u32)D_8011E1C0[2] < dist_x || (u32)D_8011E1C0[3] < dist_z) {
             ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
             ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
             obj->f09 = 0xB;
