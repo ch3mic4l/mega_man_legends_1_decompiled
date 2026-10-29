@@ -4872,7 +4872,7 @@ void func_8010E1A8(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 void func_8010E244(StgRec *rec) {
-    StgBytes64 *b = (StgBytes64 *)&rec->f64;
+    StgBytes64 *b = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
 
     rec->fAC = 5;
     func_800322A8((u8 *)rec, 5, 0);
