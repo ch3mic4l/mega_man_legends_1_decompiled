@@ -649,8 +649,43 @@ extern s32 D_800BBBE4;
 extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100F88);
+#ifdef NON_MATCHING
+/* FUNCTIONAL (m7-stageasm19): equivalence checked against the asm by the native test src/pc/functest/st02_func_80100F88.c. Best device-free form: 328 B vs 332 B, 35 lines off (score 1690/1700):
+ * the target keeps the mask -3 in one register for the four `and`s and reuses one pointer register, which needs a mask local (the sibling func_80100A28 carries `s32 mask = ~2`) or raw word stores
+ * (docs/hard-m7-sweep88.md, docs/hard-m7-sw29.md, docs/hard-m7-stageasm19.md). Init when f10 == 0 (the record at f30 reset, the globals cleared, bit 1 cleared on four records and set on f30); every call: D_800BBC02 -= 6,
+ * and func_80105724(f30, 0x190, -0x64, 0x12C, 1) when the low three bits of the scratchpad halfword at 2 are all set. */
+void func_80100F88(StgHdlRec *h) {
+    StgRec *rec;
 
+    if (((StgRec *)h)->f10 == 0) {
+        func_801002C8(0);
+        rec = PS1_P(StgRec, ((StgRec *)h)->f30);
+        rec->f09 = 1;
+        rec->f1C = 0;
+        rec->f20 = 0;
+        rec->f24 = 0;
+        rec->state = 0;
+        D_800BBBE0 = 3;
+        D_800BBAC8 = 0;
+        D_800BBA90 = 0;
+        D_800BBBE8 = 0;
+        D_800BBBE4 = 0;
+        D_800BBC02 = -0x200;
+        *PS1_P(u8, ((StgRec *)h)->f24) &= 0xFD;
+        *PS1_P(u8, ((StgRec *)h)->f28) &= 0xFD;
+        *PS1_P(u8, ((StgRec *)h)->f2C) &= 0xFD;
+        *PS1_P(u8, ((StgRec *)h)->f34) &= 0xFD;
+        *PS1_P(u8, ((StgRec *)h)->f30) |= 2;
+    }
+    D_800BBC02 -= 6;
+    if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
+        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+    }
+}
+
+#else
+INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100F88);
+#endif
 
 /* When f10 == 0: the record at f30 gets f1C = f20 = f24 = 0, f09 = 3 and state = 0; D_800BBC02 = -0x80.
  * Whenever the low three bits of the halfword at scratchpad 0x2 are all set: func_80105724(f30, 0x190, -0x64, 0x12C, 1). */
