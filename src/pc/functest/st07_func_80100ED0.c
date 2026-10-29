@@ -36,7 +36,7 @@ void st07__func_80101810(StgHdlRec *h);
 static u8 pat_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], keep_scr[PS1_SCRATCH_SIZE];
 
 static u32 rd32(const u8 *ram, u32 off) {
-    return ram[off] | ram[off + 1] << 8 | ram[off + 2] << 16 | (u32)ram[off + 3] << 24;
+    return ram[off] | (u32)ram[off + 1] << 8 | (u32)ram[off + 2] << 16 | (u32)ram[off + 3] << 24;
 }
 
 static void wr32(u8 *ram, u32 off, u32 v) {
