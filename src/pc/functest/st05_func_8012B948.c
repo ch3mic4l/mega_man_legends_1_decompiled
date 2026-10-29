@@ -21,7 +21,7 @@ void st05__func_8012B948(StgRec *r);
 #define CNT 0x000C1BA0u /* D_800C1BA0 */
 #define TAB 0x001379F8u /* D_801379F8 */
 #define ROW 0x34u
-#define CNT_SPAN 0x80u
+#define CNT_SPAN 0xD0u
 
 static u32 got[4];
 static u32 ngot;
@@ -54,7 +54,8 @@ static u32 div15(u32 x) {
 }
 
 void functest_st05_func_8012B948(void) {
-    static const s8 I[] = {0, 1, 5, 14, -1};
+    /* the records are the 15 of D_800C1B94 (Rec16[15]), three per row: the row index is 0 to 4; a row past 4 (or -1) indexes it out of bounds (UB) */
+    static const s8 I[] = {0, 1, 2, 3, 4};
     /* the count is a slot count, 0 to 3; a count past 3 would index f04[3] out of bounds (UB), so it is outside the tested domain */
     static const u32 C[] = {3, 0, 1, 2};
     static const u32 F48[] = {0, 1, 2, 3, 4, 0x1237, 1u << 31, 0xFFFFFFFFu};
@@ -62,8 +63,8 @@ void functest_st05_func_8012B948(void) {
     static const u32 X[] = {0, 1, 14, 15, 105, 119, 15000, 15001};
     static u8 keep_rec[0x60], keep_cnt[CNT_SPAN + 0x40], keep_tab[15 * ROW + 2 * ROW];
     u32 ii, ci, fi, xi, k;
-    const u32 tab0 = TAB - ROW;     /* room for the row of i = -1 */
-    const u32 cnt0 = CNT - 0x40;    /* i = -1 reaches 48 bytes below D_800C1BA0 */
+    const u32 tab0 = TAB - ROW;     /* room below the first row */
+    const u32 cnt0 = CNT - 0x40;    /* margin below D_800C1BA0 */
 
     memcpy(keep_rec, ps1ram + REC, sizeof(keep_rec));
     memcpy(keep_cnt, ps1ram + cnt0, sizeof(keep_cnt));
