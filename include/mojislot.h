@@ -96,6 +96,8 @@ s32 func_8005A634(MojiSlot *slot);
 s32 func_80056D10(MojiSlot *slot);
 /* The name entry command, a MojiCmdFn (the table entry 0xCE; FUNCTIONAL, test src/pc/functest/func_80057FF8.c). */
 s32 func_80057FF8(MojiSlot *slot);
+/* The number entry command, a MojiCmdFn (FUNCTIONAL, test src/pc/functest/func_80059E74.c). */
+s32 func_80059E74(MojiSlot *slot);
 
 /* The text request of the stage overlays (src/main/game_800485E4.c): starts the entry (only its low byte is used, so the callers pass it unnarrowed, as the original does)
  * for the slot with the message data at STAGE_MSG_DATA. Shared by the definition, its callers and the functest wrapper (src/pc/functest/wraps.c). */
