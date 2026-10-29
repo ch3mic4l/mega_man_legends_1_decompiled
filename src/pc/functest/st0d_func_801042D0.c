@@ -22,6 +22,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
@@ -30,8 +31,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0d__func_801042D0(u8 *rec, u8 *aim);
-void st0b__func_80111E90(u8 *rec, u8 *aim);
+void st0d__func_801042D0(StgRec *rec, s32 *aim);
+void st0b__func_80111E90(StgRec *rec, s32 *aim);
 
 #define REC 0x001F0000u
 #define SZ_R 0x100u
@@ -60,7 +61,7 @@ typedef struct {
 
 typedef struct {
     const char *name;
-    void (*fn)(u8 *, u8 *);
+    void (*fn)(StgRec *, s32 *);
     int k_ldr, k_row;
     u32 tab_a, tab_b; /* RAM offsets of the two entry tables */
 } Member;
@@ -252,7 +253,7 @@ static int run_case(const char *what, const Member *m, u32 seed, unsigned t, uns
     cur_row = m->k_row;
     ft_gen_hook = h_gen;
     ft_hook_debris = h_deb;
-    m->fn(ps1ram + REC, ps1ram + AIM);
+    m->fn((StgRec *)(ps1ram + REC), (s32 *)(ps1ram + AIM));
     ft_gen_hook = NULL;
     ft_hook_debris = NULL;
 
