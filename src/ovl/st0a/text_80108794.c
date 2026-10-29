@@ -1291,11 +1291,47 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B444);
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B548);
 
-void func_8010B710(StgRec *rec, s16 target, s16 cur);
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B710);
+#ifdef NON_MATCHING
+void func_8010B710(StgRec *rec, s16 target, s16 cur) {
+    s32 d = target - cur;
 
-void func_8010B768(StgRec *rec, s16 target, s16 cur);
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (cur < target) {
+            rec->f328 = cur - 0x20;
+        } else {
+            rec->f328 = cur + 0x20;
+        }
+    } else {
+        rec->f328 = target;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B710);
+#endif
+
+#ifdef NON_MATCHING
+void func_8010B768(StgRec *rec, s16 target, s16 cur) {
+    s32 d = target - cur;
+
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (cur < target) {
+            rec->f328 = cur + 0x20;
+        } else {
+            rec->f328 = cur - 0x20;
+        }
+    } else {
+        rec->f328 = target;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B768);
+#endif
 
 /* When the two angles arg1 and arg2 differ by 0x21 or more, f328 is set to arg1 + 0x20 if arg2 < arg1, else arg1 - 0x20 (mirror of func_8010B804). */
 void func_8010B7C0(StgRec *arg0, s16 arg1, s16 arg2) {
