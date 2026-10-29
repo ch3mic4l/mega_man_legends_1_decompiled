@@ -3878,7 +3878,6 @@ void func_80117D80(StgFx *fx) {
 }
 
 void func_80117D14(StgFx *);
-void func_80117D80(StgFx *);
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
 void func_80117F94(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */
