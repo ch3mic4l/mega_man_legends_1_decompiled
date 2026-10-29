@@ -237,7 +237,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
     case 0: wr32(ps1ram + REC + 0x80, (u32)RB() * 0x1000u); break;
     case 1: wr32(ps1ram + REC + 0x80, 0x5F5E10u + RB()); break;
     case 2: wr32(ps1ram + REC + 0x80, 0x5F5E0Fu); break;
-    default: wr32(ps1ram + REC + 0x80, 0x80000000u | ((u32)RB() << 8)); break;
+    default: wr32(ps1ram + REC + 0x80, PS1_KSEG0_BASE | ((u32)RB() << 8)); break;
     }
     ps1ram[REC + 6] = (u8)((ps1ram[REC + 6] & 0x7Fu) | ((RB() & 1u) << 7));
     ps1ram[REC + 9] = (u8)(RB() & 7);
