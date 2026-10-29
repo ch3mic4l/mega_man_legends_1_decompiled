@@ -3346,6 +3346,8 @@ typedef struct {
     StgPos pos; /* 0x00 (StgRec sub and f350's neighbours: 0x348..0x34F) */
     u16 f8;     /* 0x08 (StgRec f350) */
 } St19Pos348;
+/* Init step of a stage record: sets the 0x158/0x35C/0x388 fields, copies its position (+0, f56) to the saved copy at 0x348, clears
+ * the state bytes, bumps f08 and chains to func_800322A8 and func_80107DD4. */
 void func_80107724(StgRec *rec) {
     St19Pos348 *sub = (St19Pos348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
