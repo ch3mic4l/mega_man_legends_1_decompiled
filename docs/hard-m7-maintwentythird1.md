@@ -1,0 +1,14 @@
+# m7-maintwentythird1 (lane 3, r1, 2026-10-28): four main FUNCTIONALs, 636-1568 B
+
+Second tries with the forms the rulings since 2026-10-23 allow. Range base: `d9e09e521`. "Lines" is the `tools/diff.py --nonmatching`
+differing-line count (it also counts relocation-name-only lines), "score" the diff score. None of the four became MATCHING; all four keep
+their committed FUNCTIONAL C and functest. Sizes are against the expected object's symbol size.
+
+| Function | Size | Best device-free form | Why it stops |
+|---|---|---|---|
+| func_8003EEC0 | 712 (ours 712) | the committed form: 6 lines (score 225), 1 real difference | the `jal func_8003F224` delay slot: the target puts `move a0,s0` there and `li a1,2` in the slot of the following `beqz v0`; ours fills the jal slot with `li a1,2`. Many statement orders and call-result forms tried; farm permuter (job t2q832e8, about 30 min) best 185 (a temp for the `func_80041044` result with the call hoisted out of the `if`, and a split `aim` assignment), which does not move the slot; the 175 variants of the earlier run need a second pointer local (device) |
+| func_800598C8 | 636 (ours 628) | the committed form: 38 lines (9 real, score 582) | the target frame is 0x38 with `s3` saved, ours 0x30; the target's `lw s3,0x44(s0)` is the first instruction of the shared tail. Tried: goto-free if / else-if tail (90 lines, 632 B), moving the `text = slot->w44` read (24, 24, 53 lines), alias views of `D_80098A58`, a one-element array symbol for the flags store (640 B, 49 lines), a helper for the tail (700 / 724 B), farm permuter (415,797 iterations, best 175, only with a second pointer `new_var = slot;`, a device). A `-G0` block is no use: the function reads four `$gp` globals |
+| func_8002F420 | 1124 (ours 1124) | the committed form: 99 lines (score 973) | register allocation: the target has id=s7, v=s4, bits=s5, bank=s6 and in the 64-record loops j=s0, i=s1, rec=s2, p=s3; ours has v=s3 and i=s0, rec=s1, p=s2, j=s4. Declaration-order permutations change nothing (99 / 973 each); block-scoped locals per `id` block 143 / 1473; j and bank scoped per 64-block 107 / 1113; only j scoped 109 / 1173 |
+| func_80051F08 | 1568 (ours 1568) | the committed form: 66 lines (score 939) | the target frame is `-0xF8` with 16 unused bytes at 0xC0..0xCF, ours `-0xF0` with 8, so every saved-register slot shifts by 8 and the prologue stores differ; the only way found to close the frame is an unused local or a `pad[]` (device). In the held-release tail (`lhu v1,0x46(s2)`) `a0` and `v1` are swapped and the two arms are laid out differently; swapping the operands of the `y` sum gives the same 66 / 939. Other hard rows read: hard-m7-lane6.md, hard-ptrorder.md, hard-m7-lane4e.md, hard-m7-mainsecond1.md; hard-m7-lane4g.md not tried |
+
+Not reached: none; each function had its time box.
