@@ -576,15 +576,52 @@ void func_80114B8C(ObjHdr *h) {
     PS1_FN(StgFn, D_80118C48[arg0->f08])(arg0);
 }
 u8 *func_80031498(void);
-/* one table of three (x, z) halfword pairs at D_80118C54, which the original reaches by two symbols: x through D_80118C54, z through D_80118C56 (= D_80118C54 + 2) */
-extern u16 D_80118C54[6];
-extern u16 D_80118C56[5];
+/* a table of three (x, z) halfword pairs */
+typedef struct {
+    u16 x;
+    u16 z;
+} HPair;
+extern HPair D_80118C54[3];
 extern u32 D_80118D50[3];
 extern u32 D_80118D54;
 extern u32 D_80118D58;
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114BC8);
+void func_80114BC8(StgRec *arg0) {
+    u32 i;
+
+    if (Sce_flag_test(0x53) != 0) {
+        arg0->f08 = 2;
+        return;
+    }
+    D_80118D50[0] = 0;
+    D_80118D54 = 0;
+    D_80118D58 = 0;
+    for (i = 0; i < 3; i++) {
+        StgRec *o = (StgRec *)func_80031498();
+
+        if (o != 0) {
+            o->f00 = 1;
+            o->f02 = 0x11;
+            o->f03 = i;
+            o->f0C = 0;
+            o->f0D = 0;
+            o->pos.x = D_80118C54[i].x;
+            o->pos.y = -1;
+            o->pos.z = D_80118C54[i].z;
+            o->f1C = o->pos.x * 65536;
+            o->f20 = o->pos.y * 65536;
+            o->f24 = o->pos.z * 65536;
+            o->f54 = 0;
+            o->f56 = 0;
+            o->f58 = 0;
+            D_80118D50[i] = PS1_A(o);
+        }
+    }
+    func_8001E460(0xC, 1, 3);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+}
 
 extern u32 D_80118C60[];
 
