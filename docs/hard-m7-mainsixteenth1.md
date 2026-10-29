@@ -1,0 +1,11 @@
+# m7-mainsixteenth1: five least-tried main FUNCTIONALs (84-1112 B)
+
+None reached a device-free MATCH. Bytes are ours against the expected object's symbol size. Lines are `tools/diff.py FUNC --nonmatching`.
+
+| Function | Before | After | Note |
+|---|---|---|---|
+| `func_8002D4B8` | 8 lines, 84 B | 8 lines, 84 B (score 245) | the target builds `D_800988FC` as `lui a1; lw a1,%lo(D_800988FC)(a1)` and the store as `lui at; sw`; ours shares one base register. Only a `-G0` block for this function with a scalar form gives 1 line, and the scalar form for an array object is refused (2026-10-28 ruling). **D1 question: may `func_8002D4B8` get a `-G0` cut?** (it needs the array-object ruling answered too) |
+| `func_80013578` | 10 lines, 100 B | 10 lines (score 365); 8 lines (score 210) with the last two stores swapped (`D_800C1B92[0] = -0x80;` before `D_800C1B61[0] = 0;`, kept out of the tree: it changes the store order) | the scheduler lifts `li -0x80` and the function address above the first store; only the `do { } while (0)` separator matches (m7-farmperm3), a device |
+| `func_8001B33C` | 9 lines, 168 B | 7 lines, 168 B | bottom-tested `do { } while (i < 4)` with two pointers (voice, sequence at -2). Left: the prologue store order. The farm permuter's score-0 forms need a copy of the slot pointer plus an empty `do { } while (0)` (m7-farmperm4) or the -1 parked in a local (m7-mainsixteenth1): devices (D1/D4) |
+| `func_80049C54` | 26 lines, 1,036 B | 15 lines, 1,028 B (score 320) | the `part` load placed first in the box loop (before the four box stores) gives the asm's s1/s2 roles. Left: the header's masked address in s4 where the asm uses the temp v1, the `lw s2,0(s1)` hoisted above the last box store, and the 8 B. Tried (21 lines or worse): the header temp as a local, a pointer to the box, the walk as a `while` |
+| `func_800497CC` | 88 lines, 1,120 B | 87 lines, 1,120 B vs 1,112 B (score 1,097) | register roles: the asm holds dir in s3, arg3 in s1 (reused later), best in s4, n in s7 and the `0x1F8000C0` pointer in s8 (shared by the case 1/3 result tests); ours has dir s1, arg3 s3, best s2, n s8 and the temp `v1` as s5. Tried: a scratchpad-pointer local (110 / 105 lines), `best`, `n`, `flip` declaration orders and call orders (87-95 lines) |
