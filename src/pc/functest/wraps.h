@@ -337,7 +337,8 @@ extern FtNumDraw *ft_hook_func_80062028;
  * The arguments as the callee receives them (16-bit ones sign-extended); CdMix gives its four bytes in a..d (the PS1 address of the record is ft_sndmix_atv). */
 typedef void FtSndMix(int kind, s32 a, s32 b, s32 c, s32 d);
 enum {
-    FTS_MVOL = 1, FTS_SERIALVOL, FTS_CDMIX, FTS_MONO, FTS_STEREO, FTS_70634, FTS_70694, FTS_70974, FTS_RESERVED, FTS_RVTYPE, FTS_RVON, FTS_RVDEPTH, FTS_RVOL
+    FTS_MVOL = 1, FTS_SERIALVOL, FTS_CDMIX, FTS_MONO, FTS_STEREO, FTS_70634, FTS_70694, FTS_70974, FTS_RESERVED, FTS_RVTYPE, FTS_RVON, FTS_RVDEPTH, FTS_RVOL,
+    FTS_70114, FTS_SNDPLAY /* func_8001B33C's two slot calls (func_8001B33C.c) */
 };
 extern FtSndMix *ft_hook_sndmix;
 extern u32 ft_sndmix_atv;

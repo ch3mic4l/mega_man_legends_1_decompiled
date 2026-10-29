@@ -274,6 +274,8 @@ delay slot remain.
 
 ### func_8001C95C (`src/main/game_80017618.c`, 0x150 bytes)
 
+**Resolved 2026-10-28:** MATCHING in `src/main/game_8001C95C.c` (`-G0` + `-fno-expensive-optimizations`, scalar `D_80098A98`; D1 amendment, seventeenth, `docs/compiler.md`). The text below is the history.
+
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C from `.team/ldr-b2-r1-noexp.c`, the state table called through `PS1_FN` on the `u32` entries; the match state below stands).
 
 The per-frame CD supervisor: on an error flag it resets the drive, in the "reading" state it polls the status and, when
