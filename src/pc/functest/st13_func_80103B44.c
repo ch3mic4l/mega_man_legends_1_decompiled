@@ -135,9 +135,9 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     if (flaw != 22)
         r[0xA] = 0; /* PS1-layout */
     if (flaw == 24)
-        wr16(r + 0x46, rd16(r + 0x46) - rd16(r + 0x4E)); /* PS1-layout */
+        wr16(r + 0x46 /* PS1-layout */, rd16(r + 0x46 /* PS1-layout */) - rd16(r + 0x4E /* PS1-layout */));
     else if (flaw != 23)
-        wr16(r + 0x46, rd16(r + 0x46) + rd16(r + 0x4E)); /* PS1-layout */
+        wr16(r + 0x46 /* PS1-layout */, rd16(r + 0x46 /* PS1-layout */) + rd16(r + 0x4E /* PS1-layout */));
 }
 
 typedef struct {
@@ -276,7 +276,7 @@ void functest_st13_func_80103B44(void) {
         if (clog.n != L->calls || rd16(r + 0x56) != L->o56 || rd16(r + 0x46) != L->o46 || rd16(r + 0x44) != w44 || rd16(r + 0x4E) != w4E || rd16(r + 0xD4) != L->oD4 || /* PS1-layout */
             rd16(r + 0x108) != L->o108 || r[9] != L->o09 || r[0xA] != w0A || r[0x74] != w74) {                                                                         /* PS1-layout */
             fprintf(stderr, "st13 func_80103B44 (%s): by construction: calls %d/%d, +56 %04X/%04X, +46 %04X/%04X, +D4 %04X/%04X, +9 %02X/%02X (got/want)\n", name, clog.n, L->calls,
-                    rd16(r + 0x56), L->o56, rd16(r + 0x46), L->o46, rd16(r + 0xD4), L->oD4, r[9], L->o09); /* PS1-layout */
+                    rd16(r + 0x56 /* PS1-layout */), L->o56, rd16(r + 0x46 /* PS1-layout */), L->o46, rd16(r + 0xD4 /* PS1-layout */), L->oD4, r[9] /* PS1-layout */, L->o09);
             FT_CHECK(0);
         }
     }
