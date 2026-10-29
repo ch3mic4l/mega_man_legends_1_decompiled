@@ -5929,7 +5929,67 @@ void func_801245DC(StgRec *r) {
     }
 }
 
+void func_8004AE88(u8 *, s32);
+/*
+ * A stage object's per-frame step (the 772-byte sibling of func_801245DC; same sub-record at +0xCC): the phase fDC advances by 0x22 and the y word f20 follows from
+ * fDE + fE0; f46 steps by 5 toward the player's y (capped at +-0xA0) and moves the sub-record's height halfword +0x14 down to its floor +0x16; f56 turns by 0x14, f66
+ * toward the player (func_80031BEC), f44 grows to 0xA0, func_8002FFC4 moves the object, and without a hit the height func_80048E6C returns pulls +0x12 by at most 0xA. */
+#ifdef NON_MATCHING
+void func_8012478C(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 step;
+    s32 hit;
+    s16 h;
+    s16 d;
+
+    if (func_801244B8((u8 *)r) != 0) {
+        r->f09 = 0;
+    }
+    r->fDC += 0x22;
+    r->f20 = (r->fDE + r->fE0) << 16;
+    step = ((s32)((u32)pl->fix.y - (u32)r->f20) >= 0) ? 5 : -5;
+    r->f46 += step;
+    if (r->f46 < 0 ? -r->f46 > 0xA0 : r->f46 > 0xA0) {
+        r->f46 = r->f46 > 0 ? 0xA0 : -0xA0;
+    }
+    ((s16 *)sub)[10] += (s32)((u32)(s32)r->f46 << 16) >> 20; /* PS1-layout: halfword 0x14 of the sub-record */
+    if (((s16 *)sub)[11] < ((s16 *)sub)[10]) { /* PS1-layout: halfword 0x16 */
+        ((s16 *)sub)[10] = ((s16 *)sub)[11];
+        r->f46 = 0;
+    }
+    r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
+    r->f44 += 5;
+    if (r->f44 > 0xA0) {
+        r->f44 = 0xA0;
+    }
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    hit = func_8004B414((u8 *)r);
+    if (hit != 0) {
+        func_8004AE88((u8 *)r + 0x66, hit);
+    } else {
+        h = func_80048E6C((u8 *)r);
+        if (h != ((s16 *)sub)[9]) {
+            d = h - ((s16 *)sub)[9];
+            if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+                if ((s32)((u32)(s32)d << 16) >= 0) {
+                    ((s16 *)sub)[9] += 0xA;
+                } else {
+                    ((s16 *)sub)[9] -= 0xA;
+                }
+            } else {
+                ((s16 *)sub)[9] = h;
+            }
+            r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012478C);
+#endif
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
