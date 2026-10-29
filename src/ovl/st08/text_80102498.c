@@ -2141,7 +2141,7 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80106254);
 #endif
 
 extern u8 D_800C4C52[]; /* the scene record's byte counter at +0x52 (the addend is D_800C4C53) */
-extern s32 D_800C4C54[];
+extern s32 D_800C4C54;
 
 /*
  * Per-frame step of a stage object that slides along X in scene state 5 and is held still (angles copied from the flag record)
@@ -2162,7 +2162,7 @@ void func_80106428(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     if (SCENE_STATE_BYTE == 5) {
-        if (D_800C4C54[0] & 4) {
+        if (D_800C4C54 & 4) {
             obj->f15E = 0x4210;
         } else {
             obj->f15E = 0x7FFF;

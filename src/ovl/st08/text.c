@@ -732,7 +732,7 @@ typedef struct {
     u8 f8;   /* 0x08 */
 } St08Obj;
 
-extern s32 D_800C4C54[];
+extern s32 D_800C4C54;
 extern u16 D_800C0C26;
 extern u16 D_800C0C2A[];
 
@@ -745,8 +745,8 @@ void func_80101604(StgRec *arg0) {
     St08Obj *obj;
     s32 cnt;
 
-    cnt = D_800C4C54[0] + 1;
-    D_800C4C54[0] = cnt;
+    cnt = D_800C4C54 + 1;
+    D_800C4C54 = cnt;
     if (cnt >= 900) {
         arg0->f04 = 6;
         return;
