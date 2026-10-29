@@ -4308,7 +4308,102 @@ void func_80121314(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);
 #endif
 
+#ifdef NON_MATCHING
+void func_801214A0(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
+    u8 fl = r->fDB;
+    s16 tgt = r->fDC;
+    s32 lim = 8;
+    u8 *row = PS1_P(u8, r->fCC) + r->fDA * 8;
+    s32 dx = ((row[0] - 0x40) << 9) - r->pos.x;
+    s32 dz = ((row[1] - 0x40) << 9) - r->pos.z;
+    s32 sum;
+    s32 thr;
+    u32 sel = row[2] & 0xE0;
+
+    if (dx < 0) {
+        dx = -dx;
+    }
+    if (dz < 0) {
+        dz = -dz;
+    }
+    sum = dx + dz;
+    r->fE0 = sum + 0x1FF;
+    if (fl & 4) {
+        lim = 0x20;
+    }
+    if ((fl & 0x11) == 0) {
+        if (sel != 0) {
+            s32 v = r->f44;
+
+            s32 base = (v * ((v >> 4) + 6)) >> 4;
+
+            thr = base + 0x180;
+            if (sel == 0x40) {
+                thr = base + 0x380;
+            } else if (sel == 0x60) {
+                thr = base + 0x580;
+            }
+            if (thr >= (s16)sum) {
+                sub->f0F |= 0x10;
+                r->f4C = 0;
+            }
+        } else {
+            s32 v = r->f44 - 0x140;
+
+            thr = ((v * v) >> 7) - v + 0x400;
+            if (thr >= (s16)sum) {
+                r->fDB = fl | 1;
+                if (r->f4C > 0) {
+                    r->f4C = 0;
+                }
+            }
+        }
+    }
+    if (r->f44 < tgt) {
+        if (r->f4C < 0) {
+            r->f4C = 0;
+        }
+        if (r->f44 < tgt - 0xD) {
+            if (r->f4C < lim) {
+                r->f4C++;
+            }
+        } else if (r->f4C >= 3) {
+            r->f4C -= 2;
+        } else {
+            r->f44 = tgt;
+            r->f4C = 0;
+        }
+        r->f44 += r->f4C;
+        if (r->f44 > tgt) {
+            r->f44 = tgt;
+            r->f4C = 0;
+        }
+    } else if (tgt < r->f44) {
+        if (r->f4C > 0) {
+            r->f4C = 0;
+        }
+        if (tgt + 0xD < r->f44) {
+            if (-lim < r->f4C) {
+                r->f4C--;
+            }
+        } else if (r->f4C < -2) {
+            r->f4C += 2;
+        } else {
+            r->f44 = tgt;
+            r->f4C = 0;
+        }
+        r->f44 += r->f4C;
+        if (r->f44 < tgt) {
+            r->f44 = tgt;
+            r->f4C = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
+#endif
 
 /* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
  * position and 0x80 above it, and adds three times the height difference, signed by f56 bit 11, to the pitch halfword f54. Then subtracts from f54 the
