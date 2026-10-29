@@ -53,23 +53,25 @@ static void sp_model(u8 *img, u32 off, unsigned flaw) {
             return;
         {
             u32 index = (off - POOL_OFF) / REC, bank_off = (off - POOL_OFF) / 2304u * 4u;
-            u32 bits = rd32(img + PEND_OFF + bank_off) | (0x80000000u >> (index & 0x1F));
+            u32 bits = rd32(img + PEND_OFF + bank_off) | ((1u << 31) >> (index & 0x1F));
 
             wr32(img + PEND_OFF + bank_off, flaw == 11 ? bits : (bits & rd32(img + BITS_OFF + bank_off)));
-            e[0] = 0;
+            e[0] = 0; /* PS1-layout */
         }
         if (flaw == 12)
-            wr32(e + 0x40, (a << 19) | (a << 11) | 0x02000000u | (a << 3));
+            wr32(e + 0x40, /* PS1-layout */ (a << 19) | (a << 11) | 0x02000000u | (a << 3));
         return;
     }
+    /* PS1-layout: e[3] kind, e[9] count, +0x18/+0x28 sizes, +0x40 word */
     if (flaw == 3 ? e[3] != 4 : e[3] == 4) {
         u32 size = ((u32)(flaw == 1 ? (u8)(e[9] - 1) : e[9]) + (flaw == 8 ? 0xDu : 0xCu)) << (flaw == 2 ? 5 : 6);
 
         if (flaw != 6)
-            wr16(e + 0x28, (u16)size);
+            wr16(e + 0x28, (u16)size); /* PS1-layout */
         if (flaw != 7)
-            wr16(e + 0x18, (u16)size);
+            wr16(e + 0x18, (u16)size); /* PS1-layout */
     }
+    /* PS1-layout: the record's word at +0x40 */
     wr32(e + 0x40, (a << (flaw == 9 ? 18 : 19)) | (a << 11) | (flaw == 5 ? 0u : 0x02000000u) | (a << 3));
 }
 
@@ -117,7 +119,7 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 f9, u8 fa, unsi
     }
 
     /* (1) by construction, on the C's result */
-    bit = 0x80000000u >> (k & 0x1F);
+    bit = (1u << 31) >> (k & 0x1F);
     pend = rd32(keep_ram + PEND_OFF + (k / 32) * 4);
     inuse = rd32(keep_ram + BITS_OFF + (k / 32) * 4);
     if (fa == 1) {
