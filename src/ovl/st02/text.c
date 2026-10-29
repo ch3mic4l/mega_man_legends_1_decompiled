@@ -1042,32 +1042,29 @@ void func_8010189C(StgHdlRec *h) {
 
 /* Setup step of a scene: on its first frame (f10 == 0) it clears bit 1 of the first byte of the object at f28 (three
  * times, as the original does), places two markers with func_80104448 and starts mode 3; on frame 0x3B it fades in.
- * Matching forms: the mask -3 is a local set before the `if` and passed on as the first call's fifth argument (the
- * original keeps one register, t0, for both; a literal ~2 folds the three masks to andi 0xFD and loads -3 again for
- * the call: 14 lines, 4 bytes longer), and the and is done on the word through the local `bits` (`*obj &= w` narrows
- * the and to a byte and loads a byte copy of the mask: 16 lines, 4 bytes longer). */
+ * Not matched without a device: the original keeps -3 in one register for the three masks and the first call's fifth
+ * argument; a literal ~2 folds the masks to andi 0xFD and loads -3 again for the call (a local holding -3 matches). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: device-free form, 14 lines off and 4 bytes longer (docs/hard-m7-stageasm19.md); the PS1 build is INCLUDE_ASM. Equivalence: src/pc/functest/st02_func_801018DC.c. */
 void func_801018DC(StgHdlRec *h) {
     s16 spawn_pos[3];
     u8 *obj;
     s32 bits;
-    s32 w = -3;
 
     if (((StgRec *)h)->f10 == 0) {
         obj = PS1_P(u8, ((StgRec *)h)->f28);
-        bits = *obj & w;
+        bits = *obj & ~2;
         *obj = bits;
         obj = PS1_P(u8, ((StgRec *)h)->f28);
-        bits = *obj & w;
+        bits = *obj & ~2;
         *obj = bits;
         obj = PS1_P(u8, ((StgRec *)h)->f28);
-        bits = *obj & w;
+        bits = *obj & ~2;
         *obj = bits;
         spawn_pos[0] = 0x12C;
         spawn_pos[1] = -0x1F4;
         spawn_pos[2] = 0x1900;
-        func_80104448(spawn_pos, 0x30, 1, 0x1E, w, 1);
+        func_80104448(spawn_pos, 0x30, 1, 0x1E, -3, 1);
         spawn_pos[0] = -0x12C;
         spawn_pos[1] = -0x190;
         spawn_pos[2] = 0x1900;
