@@ -119,6 +119,7 @@ static void model(u8 *ram, u32 sc, int flaw) {
         u8 *e = ram + REC + 0x4E0;
         u32 v = rd32(ram + TAB + 4 * (u32)st.idx);
 
+        /* PS1-layout: test-side byte view of the sub-record at REC + 0x4E0 */
         wr16(e + 8, 0xFFFF);
         wr16(e + 2, 0xFFFF);
         wr16(e + 4, 0);

@@ -130,7 +130,7 @@ static void load(u8 *img, const Case *c) {
         wr16(img + PLW + 0xC4 + 2 * (u32)i, (u32)c->plc4[i]);
     }
     for (i = 0; i < 3; i++) {
-        wr16(img + 0x14 + 2 * (u32)i, (u32)c->low[i]);
+        wr16(img + 0x14 + 2 * (u32)i, (u32)c->low[i]); /* PS1-layout */
     }
     memset(img + PIECE, 0x5A, SZ_PIECE);
     memset(img + FXREC, 0xA5, SZ_FX);
