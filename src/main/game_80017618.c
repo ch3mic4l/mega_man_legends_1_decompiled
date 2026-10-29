@@ -2051,17 +2051,20 @@ void func_8001B314(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 9 differing lines (the scheduler moves the two pointer steps; written as `seq += 8, i++, voice += 4` it is 13 -> 9). The farm permuter's form
- * (m7-farmperm4) needs a copy of the slot pointer and an empty `do { } while (0)` before the sequence call, a scheduling device that is not accepted as MATCHING C. */
+ * Matching stops at 7 differing lines (the bottom-tested do-while; only the prologue store order is left). The farm permuter's score-0 forms need a copy of the slot
+ * pointer plus an empty `do { } while (0)` (m7-farmperm4), or the -1 parked in a local (m7-mainsixteenth1): scheduling devices, not accepted as MATCHING C. */
 /* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
  * otherwise with its sequence number. */
 void func_8001B33C(void) {
     s32 i;
     s32 mode;
-    s16 *voice = D_80098AF8;
-    u8 *seq = D_80098AFC;
+    s16 *voice;
+    u8 *seq;
 
-    for (i = 0; i < 4; seq += 8, i++, voice += 4) { /* PS1-layout: 8 bytes per slot */
+    voice = D_80098AF8;
+    i = 0;
+    seq = D_80098AFC;
+    do {
         if (*voice != -1 && (mode = (s8)seq[-2]) != -1) {
             if (mode == 0) {
                 func_80070114(*voice);
@@ -2069,7 +2072,10 @@ void func_8001B33C(void) {
                 _SsSndPlay_8007013c(*voice, *seq);
             }
         }
-    }
+        seq += 8;
+        i++;
+        voice += 4;
+    } while (i < 4);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
