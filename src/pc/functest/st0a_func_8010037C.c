@@ -226,19 +226,19 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
 
     /* PS1-layout: the scratchpad words and bytes at sp+0x40..0x50 (the asm's own stores) */
     if (flaw == 27) {
-        sp[0x44] = wv;
+        sp[0x44] = wv; /* PS1-layout */
     } else {
-        wr16(sp + 0x44, flaw == 8 ? hv : wv);
+        wr16(sp + 0x44, flaw == 8 ? hv : wv); /* PS1-layout */
     }
     if (flaw == 28) {
-        sp[0x46] = hv;
+        sp[0x46] = hv; /* PS1-layout */
     } else {
-        wr16(sp + 0x46, flaw == 8 ? wv : hv);
+        wr16(sp + 0x46, flaw == 8 ? wv : hv); /* PS1-layout */
     }
-    sp[0x40] = (u8)(flaw == 26 ? x + 1 : x);
-    sp[0x42] = (u8)(flaw == 9 ? wv : flaw == 11 ? x + y : wv + x);
-    sp[0x41] = flaw == 12 ? x : y;
-    sp[0x43] = (u8)(flaw == 10 ? hv : hv + y);
+    sp[0x40] = (u8)(flaw == 26 ? x + 1 : x); /* PS1-layout */
+    sp[0x42] = (u8)(flaw == 9 ? wv : flaw == 11 ? x + y : wv + x); /* PS1-layout */
+    sp[0x41] = flaw == 12 ? x : y; /* PS1-layout */
+    sp[0x43] = (u8)(flaw == 10 ? hv : hv + y); /* PS1-layout */
     w = 0;
     (void)w;
     if (!late55 && flaw != 16) {
@@ -246,7 +246,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     }
     /* PS1-layout: sp+0x4C, 0x48, 0x50 */
     if (!late4c) {
-        wr32(sp + 0x4C, flaw == 15 ? 0x8015C004u : 0x8015C000u);
+        wr32(sp + 0x4C, flaw == 15 ? 0x8015C004u : 0x8015C000u); /* PS1-layout */
     }
     if (!late48) {
         wr32(sp + 0x48, wd); /* PS1-layout */
