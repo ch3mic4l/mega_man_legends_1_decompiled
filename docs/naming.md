@@ -2150,3 +2150,4 @@ with the cut; its comment now says where it is called from.
 | Address | New name | Kind | Source |
 |---|---|---|---|
 | `st0a 0x80104740` | (name kept) | func | comment + names: `arg0` -> `rec`; MATCHING (f110 stored before the f328 mask in state 0, no local needed). No rename: what the two partner objects at +0x364/+0x368 are is not read. |
+| `st0a 0x80108478` | (name kept) | func | comment + names: `row_ptr` -> `row`; params `actor`/`kind`/`entry_val` and locals `rec`/`table`/`entry` were already readable. No rename: the record's owner (what the table of 3/6 rows of 8 entries drives) is not read yet. |
