@@ -4711,9 +4711,9 @@ void func_8010DB94(StgRec *arg0) {
     arg0->f382 = 0x10;
 }
 
-void func_8010D928(u8 *);
+void func_8010D928(StgRec *);
 void func_8010DDCC(StgRec *);
-void func_8010DEF4(u8 *);
+void func_8010DEF4(StgRec *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
 void func_8010DC5C(StgRec *arg0) {
@@ -4742,10 +4742,10 @@ void func_8010DC5C(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_8010DEF4((u8 *)arg0);
+        func_8010DEF4(arg0);
         return;
     }
-    func_8010D928((u8 *)arg0);
+    func_8010D928(arg0);
 }
 
 /* When any of mask 0xF00 of fC4 is set: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) &
@@ -4790,7 +4790,48 @@ void func_8010DEC0(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
+#ifdef NON_MATCHING
+/* Actor update: the colour fade (state 2), and the 0xA7 == -1 exit (state 2: to 8, else back to the walk). 340 B vs 340 B, 15 lines off (load order of +0x64..+0x66; docs/hard-m7-stageasm18.md). */
+void func_8010DEF4(StgRec *rec) {
+    u8 *c = (u8 *)rec + 0x64;     /* PS1-layout */
+    u8 *grp = (u8 *)rec + 0x348;  /* PS1-layout */
+    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+
+    if (rec->fA6 == 0) {
+        rec->f382 = 0x20;
+        func_8010D928(rec);
+    }
+    if (rec->f03 == 2) {
+        rec->f15E = (c[0] & 0x1F) | ((c[1] & 0x1F) << 5) | ((c[2] & 0x1F) << 10); /* PS1-layout */
+        c[2]++; /* PS1-layout */
+        rec->f15E = (s16)rec->f15E | (s16)0x8000;
+        if ((s8)c[2] >= 0x10) { /* PS1-layout */
+            rec->f15E &= 0x7FFF;
+            c[2] = 0x10; /* PS1-layout */
+            if ((s8)c[0] != 0x10) { /* PS1-layout */
+                c[0] = (s8)c[0] + 4; /* PS1-layout */
+                c[1] += 4; /* PS1-layout */
+            }
+        }
+    }
+    if (rec->fA7 == -1) {
+        if (rec->f03 != 2) {
+            flags[6] &= 0xFD; /* PS1-layout */
+            rec->f44 = 0x50;
+            rec->f09 = 0;
+            *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
+            grp[0x3E] = 0x3C; /* PS1-layout */
+            flags[6] |= 0x80; /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
+        } else {
+            rec->f09 = 8;
+            rec->state = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DEF4);
+#endif
 
 extern u32 D_801184E4[];
 
