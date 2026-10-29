@@ -18,6 +18,7 @@
 
 void st17__func_80118578(StgRec *r);
 
+#define BIT31 (1u << 31)
 #define REC 0x00140000u
 #define PLW 0x000B51B0u /* D_800B51B0 */
 #define F55F8 0x000B55F8u /* D_800B55F8 */
@@ -57,7 +58,7 @@ static void wr32(u32 off, u32 v) {
 }
 
 void functest_st17_func_80118578(void) {
-    static const u32 W[] = {0, 1, 2, 3, 0xFFFFFFFFu, 0x80000000u, 0x100};
+    static const u32 W[] = {0, 1, 2, 3, 0xFFFFFFFFu, BIT31, 0x100};
     static const u8 B[] = {0x00, 0x02, 0xFD, 0xFF, 0x06, 0xA5};
     static u8 keep_rec[0x60], keep_obj[0x80], keep_plw[4], keep_f[4], keep_pool[0x24 * 2 + 0x40], keep_use[4], keep_req[REQ_LEN], keep_src[SRC_LEN];
     u32 wi, pi, qi, ri, ui, k;
@@ -77,17 +78,17 @@ void functest_st17_func_80118578(void) {
             for (qi = 0; qi < sizeof(B); qi++) {
                 for (ri = 0; ri < sizeof(B); ri++) {
                     for (ui = 0; ui < 3; ui++) {
-                        static const u32 USE[] = {0xFFFFFFFFu, 0, 0x80000000u};
+                        static const u32 USE[] = {0xFFFFFFFFu, 0, BIT31};
                         u8 want_plw = B[pi], want_o28 = B[qi], want_o24 = B[ri];
                         u8 want_f = 0x5A;
-                        int slot = (USE[ui] & 0x80000000u) == 0; /* slot 0 free */
+                        int slot = (USE[ui] & BIT31) == 0; /* slot 0 free */
 
                         memset(ps1ram + REC, 0xA5, 0x60);
                         memset(ps1ram + POOL - 0x20, 0xC7, sizeof(keep_pool));
                         memset(ps1ram + OBJ28, 0x77, 0x80);
                         wr32(REC + 0x10, W[wi]);
-                        wr32(REC + 0x28, 0x80000000u | OBJ28);
-                        wr32(REC + 0x24, 0x80000000u | OBJ24);
+                        wr32(REC + 0x28, (u32)PS1_KSEG0_BASE | OBJ28);
+                        wr32(REC + 0x24, (u32)PS1_KSEG0_BASE | OBJ24);
                         wr32(INUSE, USE[ui]);
                         ps1ram[PLW] = B[pi];
                         ps1ram[OBJ28] = B[qi];

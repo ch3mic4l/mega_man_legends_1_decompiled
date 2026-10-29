@@ -723,7 +723,7 @@ extern s16 D_800C1C86[];
 /* Scroll animation of the 12-byte records at STAGE_IDX + 0x10: the first call sets the counter
  * D_800C1C86[0] to -0x200 and shifts each record back by 0x200; later calls add 0x40 to the counter
  * and to each record, and at 0x200 the records jump back by 0x3C0 and the counter restarts at -0x200. */
-void func_8011696C(StgRec *st) {
+void func_8011696C(StgFx *st) {
     u32 rec;
 
     if (st->f08 == 0) {
@@ -741,7 +741,7 @@ void func_8011696C(StgRec *st) {
         return;
     }
     D_800C1C86[0] += 0x40;
-    rec = 0x10; /* matching form: an offset from STAGE_IDX; a full address here reorders the base setup (5 lines off) */
+    rec = 0x10; /* offset of the first record from STAGE_IDX (the loop above walks full addresses; the same form here is 5 lines off) */
     for (;;) {
         u32 node = *PS1_P(u32, STAGE_IDX + rec + 4);
         if (node == 0) { break; }
