@@ -175,7 +175,51 @@ void func_80113670(StgRec *h) {
 
 extern u32 D_8008CE74;
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
+void func_80113788(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group record at +0x308 */
+
+    /* PS1-layout: the byte at +0xA is the low half of the halfword f0A, used as a counter */
+    switch (arg0->f09) {
+    case 0:
+        func_8011309C(arg0);
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 1:
+        if (pl->f184 == PS1_A(arg0)) {
+            if (func_80113B18(arg0) & 0xFF) {
+                arg0->f09 = arg0->f09 + 1;
+            } else {
+                pl->f184 = 0;
+            }
+        }
+        break;
+    case 2:
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 3:
+        func_8005382C(4, D_8008CE74, -1);
+        func_800322A8((u8 *)arg0, 1, 0);
+        func_8001A050(0x103, &arg0->pos);
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 4:
+        pl->f184 = 0;
+        ((u8 *)arg0)[0xA] = 1;
+        arg0->f09 = arg0->f09 + 1;
+        break;
+    case 5:
+        ((u8 *)arg0)[0xA] = ((u8 *)arg0)[0xA] - 1;
+        if (((u8 *)arg0)[0xA] == 0) {
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            ((u8 *)arg0)[0xA] = 0x2D;
+            *(u32 *)(grp + 4) = 0x048C0002;
+        }
+        break;
+    }
+}
 
 void func_80113BB0(StgRec *);
 /* Switch on f09. Case 0: f09 += 1, then falls into case 1. Case 1: decrements the byte at +0xA and,
