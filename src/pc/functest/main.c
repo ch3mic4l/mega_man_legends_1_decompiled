@@ -46,6 +46,7 @@ static const struct {
     {"st19_func_80111B1C", functest_st19_func_80111B1C},
     {"st19_func_8010FCD4", functest_st19_func_8010FCD4},
     {"st19_func_80114E60", functest_st19_func_80114E60},
+    {"st18_func_80100AE8", functest_st18_func_80100AE8},
     {"st19_func_8010B64C", functest_st19_func_8010B64C},
     {"st19_func_8010720C", functest_st19_func_8010720C},
     {"Stage_idx_debris", functest_Stage_idx_debris},

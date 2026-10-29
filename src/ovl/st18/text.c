@@ -418,7 +418,26 @@ void func_801009A0(StgRec *arg0) {
 extern u8 D_801023C8[];
 extern u8 D_80102418[];
 
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08).
+ * FUNCTIONAL: this form is 2 lines off (the li of 0x4210 comes after the loop counter's li 0x17); the only 0-score form the permuter found parks 0x4210 in a local (D4). */
+#ifdef NON_MATCHING
+void func_80100AE8(StgRec *arg0) {
+    s32 i;
+
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
+    D_801078C4 = PS1_A(D_801023C8);
+    D_801078C8 = PS1_A(D_80102418);
+    for (i = 0x17; i >= 0; i--) {
+        *(u16 *)((u8 *)arg0 + 0x186 + i * 8) = 0x4210; /* PS1-layout */
+    }
+    *(u16 *)&arg0->f0E = 0; /* PS1-layout: a halfword over f0E and f0F */
+    arg0->f08++;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
+#endif
 
 /* When state is 0, calls func_800322A8(rec, 0x10, 0) and adds 1 to state. */
 void func_80100B74(StgRec *arg0) {
