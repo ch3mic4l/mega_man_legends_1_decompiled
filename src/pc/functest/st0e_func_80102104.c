@@ -205,7 +205,7 @@ static int run_case(const char *what, u32 seed, unsigned type_sel, int check_lit
     a2 = keep_ram[RR + (type_sel & 15u) * 0x10u + 8];
     /* PS1-layout: record offsets 0x00, 0x08, 0x10, 0x44..0x4E, 0x54, 0x58, 0x6E, 0x74, 0x78, 0xAC..0xB2, 0x158, 0x15C */
     if (r[0] != (u8)(keep_ram[REC] | 2) || rd16(r + 0x54) != 0 || rd16(r + 0x58) != 0 || rd32(r + 0x158) != 0x02000200u || rd32(r + 0x15C) != 0x42100200u /* PS1-layout: the word 0x200, then +0x15E */ ||
-        r[8] != 1 || r[0x74] != 1 || rd32(r + 0x78) != 0x801102C8u || rd32(r + 0x10) != 0x801102C8u || r[0xAC] != 0 || rd16(r + 0x6E) != a2 || rd16(r + 0xB0) != a2 ||
+        r[8] != 1 || r[0x74] != 1 || rd32(r + 0x78) != (D102C8 | PS1_KSEG0_BASE) || rd32(r + 0x10) != (D102C8 | PS1_KSEG0_BASE) || r[0xAC] != 0 || rd16(r + 0x6E) != a2 || rd16(r + 0xB0) != a2 ||
         rd16(r + 0xB2) != a2 || rd16(r + 0x46) != 0 || rd16(r + 0x44) != 0 || rd16(r + 0x48) != 0 || rd16(r + 0x4E) != 0x30) { /* PS1-layout */
         fprintf(stderr, "st0e func_80102104 (%s): by construction: a2 %02X, +0x15C %08X, +0x78 %08X\n", what, a2, rd32(r + 0x15C), rd32(r + 0x78) /* PS1-layout */);
         ok = 0;
