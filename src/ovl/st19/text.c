@@ -3342,4 +3342,46 @@ extern u8 D_80117C94[];
 extern u8 D_80117EB0[];
 extern u8 D_8011F494;
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107724);
+typedef struct {
+    StgPos pos; /* 0x00 (StgRec sub and f350's neighbours: 0x348..0x34F) */
+    u16 f8;     /* 0x08 (StgRec f350) */
+} St19Pos348;
+void func_80107724(StgRec *rec) {
+    St19Pos348 *sub = (St19Pos348 *)((u8 *)rec + 0x348); /* PS1-layout */
+
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x2000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    rec->f15E = 0x4210;
+    *(u8 *)&rec->f35C = 0;
+    rec->f35E = 0;
+    *(u32 *)&rec->f360 = 0; /* PS1-layout */
+    *((u8 *)rec + 0x35D) = 1;
+    *(u32 *)((u8 *)rec + 0x388) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x38C) = 0; /* PS1-layout */
+    *(u32 *)&rec->f37C = 0x4800000; /* PS1-layout: halfwords f37C and f37E */
+    *(u32 *)((u8 *)rec + 0x358) = PS1_A(D_80117BF6); /* PS1-layout */
+    *(u32 *)&rec->f354 = PS1_A(&D_80117C94[rec->f03 * 56]); /* PS1-layout */
+    if (D_800C1B88[0] != 0 && (*(u32 *)D_800C1B88 & 0xFFFF00) == 0x31900) {
+        D_8011F494 = 1;
+    }
+    sub->pos = rec->pos;
+    sub->f8 = rec->f56;
+    rec->f54 = 0;
+    rec->f58 = 0;
+    rec->f44 = 0;
+    rec->f48 = 0;
+    rec->f6E = 0;
+    rec->fB0 = 0;
+    rec->fB2 = 0;
+    rec->f78 = PS1_A(D_80117EB0);
+    rec->f10 = 0;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    rec->fAC = 0;
+    rec->f08++;
+    func_800322A8((u8 *)rec, 0, 0);
+    func_80107DD4(rec);
+}
