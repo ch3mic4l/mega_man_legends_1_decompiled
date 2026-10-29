@@ -1137,7 +1137,7 @@ void func_80108F00(StgRec *arg0) {
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         hit = func_8004B414((u8 *)arg0);
         if (hit != 0) {
-            func_8004AC8C((SVECTOR *)&arg0->f44, hit);
+            func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, hit);
         }
         spd = arg0->f44;
         dec = sub->f1C;
