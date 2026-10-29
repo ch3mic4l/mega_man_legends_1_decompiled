@@ -143,7 +143,9 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
         wr32(r + 0x20, flaw == 11 ? (u32)(u16)c->height : (u32)ang << (flaw == 10 ? 15 : 16)); /* PS1-layout */
     }
     if (flaw != 13) {
-        wr16(r + 0x32E, rdu16(r + 0x32E) - (flaw == 12 ? 2u : 1u)); /* PS1-layout */
+        u32 old = rdu16(r + 0x32E); /* PS1-layout */
+
+        wr16(r + 0x32E, old - (flaw == 12 ? 2u : 1u)); /* PS1-layout */
     }
 }
 
