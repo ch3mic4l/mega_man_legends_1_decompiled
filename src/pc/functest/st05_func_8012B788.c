@@ -155,7 +155,7 @@ static void set_case(u8 *ram, int idx, int f0c, const s16 *ent, int n_ent, const
     ram[O_REC + 0xF] = (u8)idx;
     ram[O_REC + 0xC] = (u8)f0c;
     row = O_TBL + (u32)(s8)idx * 0x34u;
-    w32(ram, row, 0x80000000u | O_LIST);
+    w32(ram, row, (1u << 31) | O_LIST);
     for (k = 0; k < n_ent; k++) {
         w16(ram, O_LIST + (u32)k * 6, (u32)ent[k * 4]);
         w16(ram, O_LIST + (u32)k * 6 + 2, (u32)ent[k * 4 + 1]);
