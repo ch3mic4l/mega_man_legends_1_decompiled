@@ -119,12 +119,12 @@ static long long gen(int kind, long long a, long long b, long long c) {
 }
 
 static s32 hook_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
-    event(K_TURN, hoff(a), hoff(b), ((long long)((u64)(u32)lim << 32)) | (u32)(s32)base);
+    event(K_TURN, hoff(a), hoff(b), ((long long)((unsigned long long)(u32)lim * 4294967296ull)) | (u32)(s32)base);
     return ret_turn;
 }
 
 static void hook_ffc4(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c) {
-    event(b == 0 && c == 0 ? K_FFC4 : K_BAD, hoff(pos), hoff(fix), ((long long)((u64)(u32)ang << 32)) | (u32)a);
+    event(b == 0 && c == 0 ? K_FFC4 : K_BAD, hoff(pos), hoff(fix), ((long long)((unsigned long long)(u32)ang * 4294967296ull)) | (u32)a);
 }
 
 /* rsin on the table of the image (libgte.c: the quarter-wave rule) */
@@ -223,7 +223,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         s32 a_ang = flaw == 23 ? s16at(r + 0x56) : flaw == 24 ? s16at(r + 0x44) : s16at(r + 0x66); /* PS1-layout */
         s32 a_a = flaw == 24 ? s16at(r + 0x66) : s16at(r + 0x44); /* PS1-layout */
 
-        event(K_FFC4, REC + 0x14, REC + 0x1C, ((long long)((u64)(u32)a_ang << 32)) | (u32)a_a);
+        event(K_FFC4, REC + 0x14, REC + 0x1C, ((long long)((unsigned long long)(u32)a_ang * 4294967296ull)) | (u32)a_a);
     }
     event(FTG_B414, REC, 0, 0);
     h = ret_b414;
