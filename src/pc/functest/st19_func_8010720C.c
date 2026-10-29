@@ -132,41 +132,41 @@ static u32 alloc(u8 *im) {
 static void model(u8 *im, unsigned flaw, Log *l) {
     u8 *r = im + REC;
     s32 f35e;
-    unsigned fa7 = r[0xA7];
+    unsigned fa7 = r[0xA7]; /* PS1-layout */
 
     l->n = 0;
     curlog = l;
     if (flaw == 21 ? fa7 != 1 : fa7 != 0xFF) {
         return;
     }
-    if (r[0x36A] == 0 || flaw == 1) {
+    if (r[0x36A] == 0 || flaw == 1) { /* PS1-layout */
         ev(K_SND, flaw == 2 ? 0x1B4 : 0x1B5, REC + (flaw == 24 ? 0x18u : 0x14u));
-        r[0x36A] = flaw == 3 ? 2 : 1;
+        r[0x36A] = flaw == 3 ? 2 : 1; /* PS1-layout */
     }
-    f35e = rds(r + 0x35E);
+    f35e = rds(r + 0x35E); /* PS1-layout */
     if (flaw == 23 ? (f35e & 0xFF) != 0 : f35e != 0) {
         if ((f35e & (flaw == 4 ? 7 : 3)) == 0) {
-            u32 i = ((u32)r[0x360] & (flaw == 5 ? 3u : 7u)) * (flaw == 6 ? 9u : 10u);
+            u32 i = ((u32)r[0x360] & (flaw == 5 ? 3u : 7u)) * (flaw == 6 ? 9u : 10u); /* PS1-layout */
             u32 slot = im[TAB + i + (flaw == 8 ? 1u : 0u)], fx;
             u32 n = flaw == 25 ? 6u : 8u;
 
-            memcpy(r + 0x30C, im + TAB + i + (flaw == 7 ? 3u : 2u), n);
+            memcpy(r + 0x30C, im + TAB + i + (flaw == 7 ? 3u : 2u), n); /* PS1-layout */
             fx = alloc(im);
             if (fx != 0) {
                 u8 *p = im + fx;
-                const u8 *v = r + 0x180 + 8 * slot;
+                const u8 *v = r + 0x180 + 8 * slot; /* PS1-layout */
 
-                p[0] = flaw == 9 ? 4 : 5;
-                p[2] = flaw == 10 ? 0x81 : 0x80;
-                p[3] = flaw == 11 ? 0x41 : 0x40;
-                p[0xD] = (u8)(r[0x360] & (flaw == 12 ? 7 : 3));
-                wr16(p + 0x38, rds(v) + rds(r + 0x30C));
-                wr16(p + 0x3A, rds(v + 2) + rds(r + (flaw == 13 ? 0x30Cu : 0x30Eu)));
-                wr16(p + 0x3C, rds(v + 4) + rds(r + (flaw == 26 ? 0x30Eu : 0x310u)));
+                p[0] = flaw == 9 ? 4 : 5; /* PS1-layout */
+                p[2] = flaw == 10 ? 0x81 : 0x80; /* PS1-layout */
+                p[3] = flaw == 11 ? 0x41 : 0x40; /* PS1-layout */
+                p[0xD] = (u8)(r[0x360] & (flaw == 12 ? 7 : 3)); /* PS1-layout */
+                wr16(p + 0x38, rds(v) + rds(r + 0x30C)); /* PS1-layout */
+                wr16(p + 0x3A, rds(v + 2) + rds(r + (flaw == 13 ? 0x30Cu : 0x30Eu))); /* PS1-layout */
+                wr16(p + 0x3C, rds(v + 4) + rds(r + (flaw == 26 ? 0x30Eu : 0x310u))); /* PS1-layout */
             }
         }
         if (flaw != 14 && (flaw != 15 || (f35e & 3) == 0)) {
-            wr16(r + 0x35E, f35e - 1);
+            wr16(r + 0x35E, f35e - 1); /* PS1-layout */
         }
     } else {
         s32 g = rds(im + GAUGE);
@@ -182,9 +182,9 @@ static void model(u8 *im, unsigned flaw, Log *l) {
                 ev(K_DA8C, flaw == 18 ? 0x53 : 0x52, 0);
                 ev(K_SND, flaw == 17 ? 0xA5 : 0xA4, REC + 0x14);
             }
-            r[9] = (u8)(r[9] + (flaw == 19 ? 2 : 1));
+            r[9] = (u8)(r[9] + (flaw == 19 ? 2 : 1)); /* PS1-layout */
         } else {
-            wr16(r + 0x35E, flaw == 20 ? 0x79 : 0x78);
+            wr16(r + 0x35E, flaw == 20 ? 0x79 : 0x78); /* PS1-layout */
         }
     }
 }

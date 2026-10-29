@@ -103,7 +103,7 @@ static s32 h_3119(SVECTOR *a, SVECTOR *b) {
 /* the asm on the image `im`; flaw 0 = the asm */
 static void model(u8 *im, unsigned flaw, Log *l) {
     u8 *r = im + REC;
-    s32 f56 = rds(r + 0x56), tgt = rds(r + 0xE4), d, done = 0, f44, f4c, nf44, step = flaw == 3 ? 0x15 : 0x14;
+    s32 f56 = rds(r + 0x56), tgt = rds(r + 0xE4), d, done = 0, f44, f4c, nf44, step = flaw == 3 ? 0x15 : 0x14; /* PS1-layout */
 
     l->n = 0;
     curlog = l;
@@ -134,20 +134,20 @@ static void model(u8 *im, unsigned flaw, Log *l) {
         f56 = MASK(f56 + (flaw == 2 ? -step : step));
         done = flaw == 8 ? f56 > tgt : f56 >= tgt;
     }
-    wr16(r + 0x56, f56);
+    wr16(r + 0x56, f56); /* PS1-layout */
     if (done) {
         if (flaw != 7) {
-            wr16(r + 0x56, tgt);
+            wr16(r + 0x56, tgt); /* PS1-layout */
         }
-        r[9] = flaw == 5 ? 2 : 3;
+        r[9] = flaw == 5 ? 2 : 3; /* PS1-layout */
         if (flaw != 15) {
-            ev(K_B7F4, REC, rds(r + 0x56), r[9]);
+            ev(K_B7F4, REC, rds(r + 0x56), r[9]); /* PS1-layout */
         }
     }
-    f44 = rds(r + 0x44);
-    f4c = rds(r + 0x4C);
+    f44 = rds(r + 0x44); /* PS1-layout */
+    f4c = rds(r + 0x4C); /* PS1-layout */
     {
-        s32 lo = rds(r + 0xE8), hi = rds(r + 0xE6);
+        s32 lo = rds(r + 0xE8), hi = rds(r + 0xE6); /* PS1-layout */
         s32 less = flaw == 10 ? hi < lo : lo < hi;
 
         if (flaw == 9) {
@@ -155,17 +155,17 @@ static void model(u8 *im, unsigned flaw, Log *l) {
         }
         nf44 = less ? f44 - f4c : f44 + f4c;
     }
-    wr16(r + 0x44, nf44);
+    wr16(r + 0x44, nf44); /* PS1-layout */
     if (flaw == 12) {
         ev(K_BD20, REC, 0, 0);
     }
-    ev(K_FEA4, REC, flaw == 11 ? f44 : rds(r + 0x44), 0);
+    ev(K_FEA4, REC, flaw == 11 ? f44 : rds(r + 0x44), 0); /* PS1-layout */
     if (flaw != 12) {
         ev(K_BD20, REC, 0, 0);
     }
-    ev(K_3119, REC + 0x14, TAB + r[0xEC] * (flaw == 14 ? 4u : 8u), 0);
+    ev(K_3119, REC + 0x14, TAB + r[0xEC] * (flaw == 14 ? 4u : 8u), 0); /* PS1-layout */
     if (flaw != 13) {
-        wr16(r + 0xE4, flaw == 16 ? (s32)ret3119 : (s32)(ret3119 & 0xFFF));
+        wr16(r + 0xE4, flaw == 16 ? (s32)ret3119 : (s32)(ret3119 & 0xFFF)); /* PS1-layout */
     }
 }
 

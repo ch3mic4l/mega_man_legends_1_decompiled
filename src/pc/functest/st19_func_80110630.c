@@ -109,7 +109,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         event(FTG_DE84, 0, 0, 0);
         {
             s32 q = retDE84;
-            u8 st = flaw == 9 ? early : r[0xA];
+            u8 st = flaw == 9 ? early : r[0xA]; /* PS1-layout */
 
             if (flaw == 4 ? 0 : (flaw == 10 ? (u8)q != 0 : q != 0))
                 block = 1;
@@ -198,14 +198,14 @@ static int run_case(const char *what, unsigned seed, unsigned t, unsigned seen[N
     r = ps1ram + REC;
     {
         const u8 *o = keep_ram + REC;
-        int skip = o[8] == 0xFF;
+        int skip = o[8] == 0xFF; /* PS1-layout */
         int blk = skip || retDE84 != 0 || hnd_state == 1;
         int good = clog.n == (skip ? 2 : 4) + (blk ? 1 : 0);
 
         if (blk)
-            good = good && r[5] == 0 && r[4] == (u8)(o[4] + 1);
+            good = good && r[5] == 0 && r[4] == (u8)(o[4] + 1); /* PS1-layout */
         else
-            good = good && r[5] == o[5] && r[4] == o[4];
+            good = good && r[5] == o[5] && r[4] == o[4]; /* PS1-layout */
         good = good && r[0xA] == (skip ? o[0xA] : hnd_state); /* PS1-layout */
         if (!good) {
             fprintf(stderr, "st19 func_80110630 (%s, seed %u): by construction: a field is wrong\n", what, seed);

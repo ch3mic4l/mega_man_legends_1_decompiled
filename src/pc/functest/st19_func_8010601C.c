@@ -135,7 +135,7 @@ static void load(u8 *img, const Case *c) {
 /* the asm on the image `img` (ps1ram offsets), flaw 0 = the asm */
 static void model(u8 *img, const Case *c, int flaw, Log *l) {
     u8 *r = img + REC, *p = img + PIECE, *e = img + FXREC, *pl = img + PLW;
-    int sel = (s8)r[0x366], v, k, i;
+    int sel = (s8)r[0x366], v, k, i; /* PS1-layout */
     u32 ang;
 
     l->n = 0;
@@ -144,67 +144,67 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
         sel = 1 - sel; /* the two rows swapped */
     }
     if (sel == 0) {
-        v = (int)rds16(r + 0x358);
+        v = (int)rds16(r + 0x358); /* PS1-layout */
     } else if (sel == 1) {
-        v = (int)rds16(r + 0x35A);
+        v = (int)rds16(r + 0x35A); /* PS1-layout */
     } else {
         return;
     }
     if (flaw == 1) {
-        sel = (s8)r[0x366];
+        sel = (s8)r[0x366]; /* PS1-layout */
     }
     if (flaw == 2 ? v < 0 : v <= 0) {
-        r[0x364] = flaw == 3 ? 0x15 : 0x14;
+        r[0x364] = flaw == 3 ? 0x15 : 0x14; /* PS1-layout */
         if (flaw != 5) {
-            r[0x365] = 0;
+            r[0x365] = 0; /* PS1-layout */
         }
         if (flaw != 4) {
-            r[0x366] ^= 1;
+            r[0x366] ^= 1; /* PS1-layout */
         }
         return;
     }
-    k = r[0x366] == 0 ? (flaw == 6 ? 5 : 4) : (flaw == 7 ? 6 : 7);
+    k = r[0x366] == 0 ? (flaw == 6 ? 5 : 4) : (flaw == 7 ? 6 : 7); /* PS1-layout */
     log_call(l, K_PIECE, 0, 0, 0, 0, 0, 0);
     if (c->piece) {
         log_call(l, K_SOUND, flaw == 8 ? 0x1B0 : 0x1B1, REC + 0x14, 0, 0, 0, 0);
-        p[0] = flaw == 9 ? 2 : 3;
-        p[2] = 1;
-        p[4] = 0;
-        p[0xF] = flaw == 10 ? 0 : 1;
-        wr16(p + 0x14, rdu16(r + 0x180 + 8 * (u32)k));
-        wr16(p + 0x16, rdu16(r + 0x182 + 8 * (u32)k) - (flaw == 11 ? 0x1F : 0x20));
-        wr16(p + 0x18, rdu16(r + (flaw == 12 ? 0x182u : 0x184u) + 8 * (u32)k));
+        p[0] = flaw == 9 ? 2 : 3; /* PS1-layout */
+        p[2] = 1; /* PS1-layout */
+        p[4] = 0; /* PS1-layout */
+        p[0xF] = flaw == 10 ? 0 : 1; /* PS1-layout */
+        wr16(p + 0x14, rdu16(r + 0x180 + 8 * (u32)k)); /* PS1-layout */
+        wr16(p + 0x16, rdu16(r + 0x182 + 8 * (u32)k) - (flaw == 11 ? 0x1F : 0x20)); /* PS1-layout */
+        wr16(p + 0x18, rdu16(r + (flaw == 12 ? 0x182u : 0x184u) + 8 * (u32)k)); /* PS1-layout */
         for (i = 0; i < 3; i++) {
-            wr32(p + 0x1C + 4 * (u32)i, (u32)rds16(p + 0x14 + 2 * (u32)i) << (flaw == 13 ? 15 : 16));
+            wr32(p + 0x1C + 4 * (u32)i, (u32)rds16(p + 0x14 + 2 * (u32)i) << (flaw == 13 ? 15 : 16)); /* PS1-layout */
         }
-        ang = (u32)(rds16(r + 0x56) + rds16(r + 0x350 + 2 * (u32)(flaw == 15 ? 1 - sel : sel)));
+        ang = (u32)(rds16(r + 0x56) + rds16(r + 0x350 + 2 * (u32)(flaw == 15 ? 1 - sel : sel))); /* PS1-layout */
         if (flaw != 14) {
             ang &= 0xFFF;
         }
         log_call(l, K_MOVE, PIECE + 0x14, PIECE + 0x1C, (s32)ang, flaw == 16 ? 0x771 : 0x770, 0, 0);
         for (i = 0; i < 3; i++) {
-            wr16(p + 0x14 + 2 * (u32)i, (u32)c->after[i]);
+            wr16(p + 0x14 + 2 * (u32)i, (u32)c->after[i]); /* PS1-layout */
         }
-        memcpy(pl + 0xC4, pl + 0x14, flaw == 17 ? 4 : 6);
-        func_80030EE8(p, (StgPos *)(pl + 0xC4), flaw == 18 ? 0x61 : 0x62);
+        memcpy(pl + 0xC4, pl + 0x14, flaw == 17 ? 4 : 6); /* PS1-layout */
+        func_80030EE8(p, (StgPos *)(pl + 0xC4), flaw == 18 ? 0x61 : 0x62); /* PS1-layout */
     }
     log_call(l, K_FX, 0, 0, 0, 0, 0, 0);
     if (c->fx) {
-        e[0] = 3;
-        e[2] = 0xF;
-        e[3] = flaw == 20 ? 2 : 3;
-        e[0xC] = flaw == 21 ? 0 : 1;
-        wr16(e + 0x1C, rdu16(p + 0x14));
-        wr16(e + 0x1E, rdu16(p + (flaw == 19 ? 0x14u : 0x16u)));
-        wr16(e + 0x20, rdu16(p + 0x18));
+        e[0] = 3; /* PS1-layout */
+        e[2] = 0xF; /* PS1-layout */
+        e[3] = flaw == 20 ? 2 : 3; /* PS1-layout */
+        e[0xC] = flaw == 21 ? 0 : 1; /* PS1-layout */
+        wr16(e + 0x1C, rdu16(p + 0x14)); /* PS1-layout */
+        wr16(e + 0x1E, rdu16(p + (flaw == 19 ? 0x14u : 0x16u))); /* PS1-layout */
+        wr16(e + 0x20, rdu16(p + 0x18)); /* PS1-layout */
     }
-    r[0x364] = 0x14;
-    r[0x365] = 0;
+    r[0x364] = 0x14; /* PS1-layout */
+    r[0x365] = 0; /* PS1-layout */
     if (flaw != 22) {
-        r[0x366] ^= 1;
+        r[0x366] ^= 1; /* PS1-layout */
     }
-    if (flaw == 23 ? (rds16(r + 0x358) <= 0 || rds16(r + 0x35A) <= 0) : (rds16(r + 0x358) <= 0 && rds16(r + 0x35A) <= 0)) {
-        r[0x366] = 0xFF;
+    if (flaw == 23 ? (rds16(r + 0x358) <= 0 || rds16(r + 0x35A) <= 0) : (rds16(r + 0x358) <= 0 && rds16(r + 0x35A) <= 0)) { /* PS1-layout */
+        r[0x366] = 0xFF; /* PS1-layout */
     }
 }
 
@@ -222,7 +222,7 @@ static void h_move(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 cc) {
 
     log_call(g_log, K_MOVE, (u8 *)pos - ps1ram, (u8 *)fix - ps1ram, ang, a, b, cc);
     for (i = 0; i < 3; i++) {
-        wr16((u8 *)pos + 2 * i, (u32)g_c->after[i]);
+        wr16((u8 *)pos + 2 * i, (u32)g_c->after[i]); /* PS1-layout */
     }
 }
 
