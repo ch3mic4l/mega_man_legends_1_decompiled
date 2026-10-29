@@ -1455,31 +1455,34 @@ void func_8010CD7C(StgRec *arg0) {
     }
 }
 
+/* Per-frame step of a stage record (same code as st0e func_80104624 and st1d func_8010A570). While f03 is 2 it pulses the three
+ * colour bytes at +0x64 into f15E; switch on state moves it with func_8002FFC4 or plays animations when fA7 is -1, state 4 turns f56 toward
+ * the player; then func_80032488, fC4 = func_8004B414 and, on the floor (func_80048E6C == pos.y), animation 9 or 0xB and state 2. */
 void func_8010CDEC(StgRec *arg0) {
-    u8 *s2;
-    u8 *s1;
-    u8 *c;
+    u8 *p348;
+    u8 *p0C4;
+    u8 *chan;
     s32 col;
     u8 r, g, b; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
     s32 v;
 
-    s2 = (u8 *)arg0 + 0x348; /* PS1-layout */
-    s1 = (u8 *)arg0 + 0xC4; /* PS1-layout */
+    p348 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    p0C4 = (u8 *)arg0 + 0xC4; /* PS1-layout */
     if (arg0->f03 == 2) {
-        c = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
-        r = c[0] & 0x1F; /* PS1-layout */
-        g = c[1] & 0x1F; /* PS1-layout */
-        b = c[2] & 0x1F; /* PS1-layout */
+        chan = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
+        r = chan[0] & 0x1F; /* PS1-layout */
+        g = chan[1] & 0x1F; /* PS1-layout */
+        b = chan[2] & 0x1F; /* PS1-layout */
         arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        c[2]++; /* PS1-layout */
+        chan[2]++; /* PS1-layout */
         col = arg0->f15E | ~0x7FFF;
         arg0->f15E = col;
-        if ((s8)c[2] >= 0x10) { /* PS1-layout */
+        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
             arg0->f15E = col & 0x7FFF;
-            c[2] = 0x10; /* PS1-layout */
-            if ((s8)c[0] != 0x10) { /* PS1-layout */
-                c[0] += 4; /* PS1-layout */
-                c[1] += 4; /* PS1-layout */
+            chan[2] = 0x10; /* PS1-layout */
+            if ((s8)chan[0] != 0x10) { /* PS1-layout */
+                chan[0] += 4; /* PS1-layout */
+                chan[1] += 4; /* PS1-layout */
             }
         }
     }
@@ -1502,7 +1505,7 @@ void func_8010CDEC(StgRec *arg0) {
     case 3:
     case 4:
         if (arg0->fA7 == -1) {
-            if (arg0->f03 == 2 && (s1[6] & 0x10)) { /* PS1-layout */
+            if (arg0->f03 == 2 && (p0C4[6] & 0x10)) { /* PS1-layout */
                 arg0->f09 = 8;
                 arg0->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -1513,9 +1516,9 @@ void func_8010CDEC(StgRec *arg0) {
             }
             arg0->f44 = 0x50;
             arg0->f0F = 0;
-            s2[0x3D] = 0x78; /* PS1-layout */
-            s2[0x3C] = 0; /* PS1-layout */
-            s1[6] = 0; /* PS1-layout */
+            p348[0x3D] = 0x78; /* PS1-layout */
+            p348[0x3C] = 0; /* PS1-layout */
+            p0C4[6] = 0; /* PS1-layout */
             arg0->f395 = 0x20;
         }
         if (arg0->state == 4) {
@@ -1525,9 +1528,9 @@ void func_8010CDEC(StgRec *arg0) {
         break;
     }
     func_80032488((u8 *)arg0);
-    *(s32 *)s1 = func_8004B414((u8 *)arg0); /* PS1-layout: fC4 through the s1 pointer, as the original does */
+    *(s32 *)p0C4 = func_8004B414((u8 *)arg0); /* PS1-layout: fC4 through the p0C4 pointer, as the original does */
     v = func_80048E6C((u8 *)arg0);
-    if ((*(u32 *)(s1 + 4) & 0x300000) == 0x100000 && v == arg0->pos.y) { /* PS1-layout */
+    if ((*(u32 *)(p0C4 + 4) & 0x300000) == 0x100000 && v == arg0->pos.y) { /* PS1-layout */
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (arg0->state == 0) {
             arg0->fAC = 9;
@@ -1537,7 +1540,7 @@ void func_8010CDEC(StgRec *arg0) {
             func_800322A8((u8 *)arg0, 0xB, 0);
         }
         arg0->state = 2;
-        s1[6] |= 0x20; /* PS1-layout */
+        p0C4[6] |= 0x20; /* PS1-layout */
     }
 }
 
