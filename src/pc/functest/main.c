@@ -188,7 +188,7 @@ static const struct {
     {"func_800598C8", functest_func_800598C8},
     {"Moji_cmd_B8_answer_list_build", functest_Moji_cmd_B8_answer_list_build},
     {"Moji_cmd_CE_name_entry", functest_Moji_cmd_CE_name_entry},
-    {"func_80059E74", functest_func_80059E74},
+    {"Moji_cmd_E9_number_entry", functest_Moji_cmd_E9_number_entry},
     {"func_8005A634", functest_func_8005A634},
     {"func_80046A0C", functest_func_80046A0C},
     {"Model_draw_jointed", functest_Model_draw_jointed},

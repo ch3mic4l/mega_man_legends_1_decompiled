@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM addresses, flag bits and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80059E74` (src/main/game_800485E4.c, 1828 bytes, the message command: the number entry, m7-mainbig2). The asm is func_80059E74.s of the matching
+/* Equivalence test of the FUNCTIONAL `Moji_cmd_E9_number_entry` (src/main/game_800485E4.c, 1828 bytes, the message command: the number entry, m7-mainbig2). The asm is Moji_cmd_E9_number_entry.s of the matching
  * build's split. With s = the slot (Moji_work, 0xC4 bytes per slot), W = the word s+0x6C (the command pointer; W[1] is the cell count), n = (s8) the byte s+0x72, the cell k = W - (n - k) * 3
  * (a three-byte record; [1] is the shade, [2] the character), D = D_8008D028 (the digits), E8 = D_800986E8 (the cursor shade), EC = D_800986EC (its step), E0 = D_800987E0 (the value),
  * h = the halfword s+0x86 (signed), cnt = the halfword s+4 (signed):
@@ -33,7 +33,7 @@
 #include "mojislot.h"
 #include "wraps.h"
 
-_Static_assert(FT_SAME_TYPE(func_80059E74, MojiCmdFn), "func_80059E74 vs MojiCmdFn");
+_Static_assert(FT_SAME_TYPE(Moji_cmd_E9_number_entry, MojiCmdFn), "Moji_cmd_E9_number_entry vs MojiCmdFn");
 
 #define SLOT0 0x000BB6B8u
 #define SLOTSZ 0xC4u
@@ -156,7 +156,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
         n_entry_checks++;
         if (n >= 3 || !fm_equal(&im_now, &im_call[n])) {
             if (entry_bad == 0 && !quiet && n < 3)
-                (void)fm_cmp("func_80059E74", "the image at the call", &im_call[n], &im_now);
+                (void)fm_cmp("Moji_cmd_E9_number_entry", "the image at the call", &im_call[n], &im_now);
             entry_bad++;
         }
     }
@@ -499,7 +499,7 @@ static int row_run(const Row *r) {
     memset(&lg, 0, sizeof(lg));
     ft_gen_hook = hook;
     snapmode = 2;
-    ret_c = func_80059E74(PS1_P(MojiSlot, PS1(c.idx * SLOTSZ + SLOT0)));
+    ret_c = Moji_cmd_E9_number_entry(PS1_P(MojiSlot, PS1(c.idx * SLOTSZ + SLOT0)));
     snapmode = 0;
     ft_gen_hook = NULL;
     fm_save(&im_c);
@@ -517,7 +517,7 @@ static int row_run(const Row *r) {
     ok = ok && same_log(&lg, &want) && same_log(&log_m, &want) && entry_bad == 0 && ret_c == r->ret && ret_m == r->ret;
     if (!ok) {
         fx_fail++;
-        fprintf(stderr, "func_80059E74: row (%s) failed: ret C %d model %d want %d; calls C %u model %u want %u; entry_bad %u\n", r->name, ret_c, ret_m, r->ret, lg.n, log_m.n, want.n,
+        fprintf(stderr, "Moji_cmd_E9_number_entry: row (%s) failed: ret C %d model %d want %d; calls C %u model %u want %u; entry_bad %u\n", r->name, ret_c, ret_m, r->ret, lg.n, log_m.n, want.n,
                 entry_bad);
     }
     FT_CHECK(ok);
@@ -608,7 +608,7 @@ static void run_case(void) {
     entry_bad = 0;
     ft_gen_hook = hook;
     snapmode = 2;
-    ret_c = func_80059E74(PS1_P(MojiSlot, PS1(c.idx * SLOTSZ + SLOT0)));
+    ret_c = Moji_cmd_E9_number_entry(PS1_P(MojiSlot, PS1(c.idx * SLOTSZ + SLOT0)));
     snapmode = 0;
     ft_gen_hook = NULL;
     fm_save(&im_c);
@@ -616,7 +616,7 @@ static void run_case(void) {
     ok = fm_equal(&im_c, &im_m) && same_log(&lg, &log_m) && entry_bad == 0 && ret_c == ret_m;
     if (!ok) {
         fprintf(stderr,
-                "func_80059E74: random case %u (slot %u, flags 0x%08X, n 0x%02X, c 0x%02X, h %d, cnt %d, hBA 0x%04X, hB8 0x%04X, hBC 0x%04X, E0 %d, price %d, zen %d, zret %d) differs: ret C %d "
+                "Moji_cmd_E9_number_entry: random case %u (slot %u, flags 0x%08X, n 0x%02X, c 0x%02X, h %d, cnt %d, hBA 0x%04X, hB8 0x%04X, hBC 0x%04X, E0 %d, price %d, zen %d, zret %d) differs: ret C %d "
                 "model %d, calls C %u model %u\n",
                 n_cases, c.idx, c.flags, c.b72, c.b71, c.h86, c.cnt, c.hba, c.hb8, c.hbc, c.e0val, c.price, c.zen, c.zret, ret_c, ret_m, lg.n, log_m.n);
         (void)fm_cmp("random case", "the C", &im_m, &im_c);
@@ -653,7 +653,7 @@ static void run_case(void) {
     n_cases++;
 }
 
-void functest_func_80059E74(void) {
+void functest_Moji_cmd_E9_number_entry(void) {
     static const char *const stname[NP] = {"init", "delay", "confirm", "refused", "cancel", "right", "right end", "left", "up edge", "repeat", "down", "wrap high", "wrap low", "clamp",
                                            "zenny", "turn"};
     static const u32 places[6] = {100000, 10000, 1000, 100, 10, 1};
@@ -679,22 +679,22 @@ void functest_func_80059E74(void) {
         run_case();
     if (getenv("FT_COUNTS") != NULL) {
         for (i = 0; i < NP; i++)
-            fprintf(stderr, "func_80059E74: %s %u\n", stname[i], st[i]);
-        fprintf(stderr, "func_80059E74: %u checks at the calls\n", n_entry_checks);
+            fprintf(stderr, "Moji_cmd_E9_number_entry: %s %u\n", stname[i], st[i]);
+        fprintf(stderr, "Moji_cmd_E9_number_entry: %u checks at the calls\n", n_entry_checks);
     }
     FT_CHECK(n_bad == 0 && n_entry_bad == 0);
     for (i = 0; i < NP; i++) {
         if (st[i] < 40)
-            fprintf(stderr, "func_80059E74: the path '%s' ran only %u times\n", stname[i], st[i]);
+            fprintf(stderr, "Moji_cmd_E9_number_entry: the path '%s' ran only %u times\n", stname[i], st[i]);
         FT_CHECK(st[i] >= 40);
     }
     FT_CHECK(n_far > 100 && n_far_ok == n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++) {
         if (rej[f] < 3)
-            fprintf(stderr, "func_80059E74: flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
+            fprintf(stderr, "Moji_cmd_E9_number_entry: flawed model %d was rejected only %u times in %u runs\n", f, rej[f], flawruns[f]);
         FT_CHECK(rej[f] >= 3);
     }
-    printf("func_80059E74: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
+    printf("Moji_cmd_E9_number_entry: %u rows + %u cases; %u far-store controls; flawed models rejected:", nrows, n_cases, n_far);
     for (f = F_NONE + 1; f < F_NFLAW; f++)
         printf(" %u/%u", rej[f], flawruns[f]);
     printf("\n");

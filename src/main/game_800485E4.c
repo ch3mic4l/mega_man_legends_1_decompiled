@@ -7711,10 +7711,11 @@ extern u8 D_800986E8;   /* the blinking colour of the current digit (0x60..0x90)
 extern u8 D_800986EC;   /* its step (+2 or -2) */
 extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
 
-/* A MojiCmdFn: the number entry. The command byte +1 is the cell count; the digits are the bytes +2 of the 3-byte cells before the parse position (the last cell is not a digit). Up/down cycle
- * the digit, left/right move; the value is capped at D_80098AF4 (or the Zenny D_800C1B2C when func_8004327C refuses that price). Returns 1 when confirmed (0x4000 with a nonzero value) or
- * cancelled (0x1000, value 0), else 0. */
-s32 func_80059E74(MojiSlot *slot) {
+/* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
+ * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
+ * D_800C1B2C when func_8004327C refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c. */
+s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     u16 i;
     s32 ret;
     s32 lim;
@@ -7833,7 +7834,7 @@ s32 func_80059E74(MojiSlot *slot) {
     return ret;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E74);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_E9_number_entry);
 #endif
 
 /* A MojiCmdFn, the jump on the fade level: [cmd, lo, hi, entry in range, entry out of range]. The entry is the byte at +3 when the fade level D_800C1B70 lies in lo..hi (the bytes at +1 and +2),
