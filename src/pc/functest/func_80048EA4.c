@@ -144,9 +144,9 @@ static s32 model(const u8 *argp, Vec3i *vec, s32 arg2, u32 arg3, Stat *st) {
     memcpy(&w0, argp, 4);
     if (flaw == F_SPLIT_COPY) {
         memcpy(g_scratch + 0xC0, &w0, 4);
-        memcpy(&w4, argp + 4, 4); /* the second word read after the first was stored */
+        memcpy(&w4, argp + 4, 4); /* the second word read after the first was stored */ /* PS1-layout */
     } else {
-        memcpy(&w4, argp + 4, 4);
+        memcpy(&w4, argp + 4, 4); /* PS1-layout */
         memcpy(g_scratch + 0xC0, &w0, 4);
     }
     memcpy(g_scratch + 0xC4, &w4, 4);
@@ -182,26 +182,26 @@ static s32 model(const u8 *argp, Vec3i *vec, s32 arg2, u32 arg3, Stat *st) {
                 continue;
             st->cells_rec++;
             rec = at(rd32(g_scratch + 0x4C)) + tile * 12;
-            chain = at(rd32(rec + 8) & ((1u << 24) - 1u));
+            chain = at(rd32(rec + 8) & ((1u << 24) - 1u)); /* PS1-layout */
             {
-                int four = (rd16u(rec + 6) & 0xFFF) != 0;
+                int four = (rd16u(rec + 6) & 0xFFF) != 0; /* PS1-layout */
 
                 if (flaw == F_SWAPLIST)
                     four = !four;
                 ent = at(rd32(chain + (four ? 4 : 8)));
             }
             org0 = rd16u(rec + 0);
-            org1 = rd16u(rec + 2);
-            org2 = rd16u(rec + 4);
-            for (; rd32(ent + 8) != 0; ent += 0x10) {
-                const u8 *part = at(rd32(ent + 8));
-                u32 type = rd16u(part + 4);
-                s32 cnt = (s32)rd32(ent + 0xC), j, run;
+            org1 = rd16u(rec + 2); /* PS1-layout */
+            org2 = rd16u(rec + 4); /* PS1-layout */
+            for (; rd32(ent + 8) != 0; ent += 0x10) { /* PS1-layout */
+                const u8 *part = at(rd32(ent + 8)); /* PS1-layout */
+                u32 type = rd16u(part + 4); /* PS1-layout */
+                s32 cnt = (s32)rd32(ent + 0xC), j, run; /* PS1-layout */
 
                 box[0] = (s16)(org0 + rd16u(ent + 0));
-                box[1] = (s16)(org0 + rd16u(ent + 2));
-                box[2] = (s16)(org2 + rd16u(ent + 4));
-                box[3] = (s16)(org2 + rd16u(ent + 6));
+                box[1] = (s16)(org0 + rd16u(ent + 2)); /* PS1-layout */
+                box[2] = (s16)(org2 + rd16u(ent + 4)); /* PS1-layout */
+                box[3] = (s16)(org2 + rd16u(ent + 6)); /* PS1-layout */
                 st->boxes_seen++;
                 if (type >= 0x100 && flaw != F_NOTYPESKIP) {
                     st->boxes_skip++;
@@ -216,17 +216,17 @@ static s32 model(const u8 *argp, Vec3i *vec, s32 arg2, u32 arg3, Stat *st) {
                 }
                 st->boxes_acc++;
                 for (j = 0; j < cnt; j++, part += 8) {
-                    u32 ptype = rd16u(part + 4);
+                    u32 ptype = rd16u(part + 4); /* PS1-layout */
 
                     st->parts_seen++;
-                    if (rd16u(part + 6) & (u32)mask) {
+                    if (rd16u(part + 6) & (u32)mask) { /* PS1-layout */
                         st->parts_masked++;
                     } else {
                         s32 neg = flaw == F_SIGN ? arg2 >= 0 : arg2 < 0, c2 = rd16s(g_scratch + 0xC2), cand;
 
                         st->parts_eval++;
                         box[4] = (s16)(org1 + rd16u(part + 0));
-                        box[5] = (s16)(org1 + rd16u(part + 2));
+                        box[5] = (s16)(org1 + rd16u(part + 2)); /* PS1-layout */
                         func_8004A060(box, (u16)(flaw == F_NOTYPESKIP ? (ptype & 0xFF) : ptype));
                         cand = 0;
                         if (!neg) {

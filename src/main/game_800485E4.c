@@ -413,7 +413,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
 
     /* both words of pos are read before either is stored: pos may overlap the destination (the asm's lwl/lwr pairs, then swl/swr) */
     memcpy(&w0, pos, 4);
-    memcpy(&w4, pos + 4, 4);
+    memcpy(&w4, pos + 4, 4); /* PS1-layout */
     memcpy(MEMMAP_PTR(SCRATCHPAD(0xC0)), &w0, 4);
     memcpy(MEMMAP_PTR(SCRATCHPAD(0xC4)), &w4, 4); /* PS1-layout */
     n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
