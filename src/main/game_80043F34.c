@@ -1102,7 +1102,7 @@ void func_80045BC8(u8 *rec) {
 }
 
 extern u16 D_80097E7A[]; /* angle step per count (4096 / count) */
-extern u8 D_8008A2B0[];  /* rows of 16 bytes: record types picked by rand() & 0xF */
+extern u8 D_8008A2B0[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
 extern s16 D_80097E9C[]; /* per type: the horizontal speed */
 extern u16 D_80097EA8[]; /* per type: the vertical speed */
 extern u32 D_8009A5A0[]; /* the five entries picked by the odds bytes */
@@ -1118,11 +1118,12 @@ void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
     u32 step;
     u32 angle;
     u32 i;
-    const u8 *types;
     u8 *rec;
     u32 r;
+    u32 pick;
     u32 t;
     u32 type;
+    u32 odds_v = odds;
 
     if (count > 0x10) {
         count = 0x10;
@@ -1132,7 +1133,6 @@ void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
     }
     step = D_80097E7A[count];
     angle = rand() & 0xFFF;
-    types = D_8008A2B0 + row * 16; /* PS1-layout: 16-byte type rows */
     for (i = 0; i < count; i++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -1141,18 +1141,18 @@ void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
         rec[0] = 5; /* PS1-layout */
         rec[3] = 0; /* PS1-layout */
         rec[2] = 0x86; /* PS1-layout */
-        r = rand() & 0xFF;
-        t = odds >> 24;
-        if (r < t) {
+        pick = rand() & 0xFF;
+        t = odds_v >> 24;
+        if (pick < t) {
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A5A0); /* PS1-layout */
             rec[9] = 0; /* PS1-layout */
-        } else if (r < (t += (odds >> 16) & 0xFF)) {
+        } else if (pick < (t += (odds_v >> 16) & 0xFF)) {
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A5D0); /* PS1-layout */
             rec[9] = 1; /* PS1-layout */
-        } else if (r < (t += (odds >> 8) & 0xFF)) {
+        } else if (pick < (t += (odds_v >> 8) & 0xFF)) {
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A600); /* PS1-layout */
             rec[9] = 2; /* PS1-layout */
-        } else if (r < t + (odds & 0xFF)) {
+        } else if (pick < (t += odds_v & 0xFF)) {
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A630); /* PS1-layout */
             rec[9] = 3; /* PS1-layout */
         } else {
@@ -1162,17 +1162,17 @@ void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
         }
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         r = rand();
-        type = types[r & 0xF];
+        type = D_8008A2B0[row][r & 0xF];
         rec[0xA] = type; /* PS1-layout */
+        *(u16 *)(rec + 0x3E) = D_80097E64[type]; /* PS1-layout */
         *(u16 *)(rec + 0xC) = r & 0xFFF; /* PS1-layout */
         *(u16 *)(rec + 0xE) = r >> 4; /* PS1-layout */
-        *(u16 *)(rec + 0x3E) = D_80097E64[type]; /* PS1-layout */
         *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3); /* PS1-layout */
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
         *(u16 *)(rec + 0x32) = 0; /* PS1-layout */
         *(u16 *)(rec + 0x36) = 0; /* PS1-layout */
         *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
-        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
         switch (rand() & 3) {
         case 0:
             *(u32 *)(rec + 0x40) = 0x606060; /* PS1-layout */
