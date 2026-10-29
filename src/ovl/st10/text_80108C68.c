@@ -326,7 +326,7 @@ void func_80108FC4(StgRec *arg0) {
  * 0x14: clears bit 1 of f00 and does f09++. 0x16: once func_8003A13C() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
  * of the player's f00 and calls func_80031824(rec). Other values do nothing. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: src/pc/functest/st12_func_80105DA0.c runs it against the asm model (identical asm in st12 func_80105DA0 and st03 func_8010F060). */
 void func_80109074(StgRec *rec) {
     s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */
     u32 st = rec->f09; /* read before the Player_work address so cc1 schedules the load first */
