@@ -2740,7 +2740,105 @@ INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003B0);
 
 INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003C0);
 
+extern u8 D_8011C210[];
+extern u8 D_8011C211[];
+extern u8 D_8011C21C[];
+extern u8 D_8011C21D[];
+
+/* The effect slot func_80111AB8 clears and fills (PS1-layout): bytes 0 and 1, halfwords at 4 and 6, a halfword at 0xA, one at 0xC and a byte at 0xE. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 pad2[2];
+    s16 f4;
+    s16 f6;
+    u8 pad8[2];
+    s16 fA;
+    s16 fC;
+    s8 fE;
+} StgSlotAB;
+
+#ifdef NON_MATCHING
+/* Best device-free form: 664 B against 668 B, 27 lines off. The original keeps rand() in a0 for the walk arm and in a1
+ * (a copy made before the switch) for the burst arm; gcc folds a second variable back into one register. */
+void func_80111AB8(StgRec *arg0, StgSlotAB *arg1) {
+    u32 r;
+
+    arg0->f00 |= 2;
+    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+    arg1->f0 = 0;
+    arg1->f1 = 0;
+    arg1->f4 = 0;
+    arg1->f6 = 0;
+    r = rand();
+    switch (arg0->f03) {
+    case 0:
+    case 1:
+        if (arg0->f0C == 0) {
+            arg1->fA = arg0->pos.x - ((r & 0xF) + 0x1900);
+            arg0->f44 = -0x50 - ((r >> 2) & 3);
+        } else {
+            arg1->fA = arg0->pos.x + ((r & 0xF) + 0x1900);
+            arg0->f44 = ((r >> 2) & 3) + 0x50;
+        }
+        arg0->f46 = 0;
+        arg0->f48 = 0;
+        arg0->f88 = 0x3D08000E;
+        arg0->f8C = 0x2C808080;
+        *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C210[0];
+        *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C211[0];
+        break;
+    case 2:
+        switch (arg0->f0C) {
+        case 0:
+        case 7:
+            arg0->f4C = -0x20 - (r & 0xF);
+            break;
+        case 1:
+        case 6:
+            arg0->f4C = -0x10 - (r & 7);
+            break;
+        case 2:
+        case 5:
+            arg0->f4C = (r & 7) + 0x10;
+            break;
+        case 3:
+        case 4:
+            arg0->f4C = (r & 0xF) + 0x20;
+            break;
+        }
+        if (!(arg0->f0C & 1)) {
+            arg0->f4E = -0x20 - ((r >> 3) & 0xF);
+            arg0->f50 = -0x10;
+        } else {
+            arg0->f4E = ((r >> 3) & 0xF) + 0x20;
+            arg0->f50 = -0x10;
+        }
+        arg1->fE = (r >> 6) & 0xF;
+        arg0->f88 = 0x3C48000E;
+        arg0->f8C = 0x2C808080;
+        *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C21C[0];
+        *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C21D[0];
+        break;
+    }
+    arg1->fC = (s8)arg0->f0F + arg0->f0D * 2;
+    *(u16 *)&arg0->f98 = 0x40;
+    ((s32 *)arg0)[0xC8 / 4] = 0; /* PS1-layout */
+    arg0->fC4 = 0;
+    arg0->fC0 = 0;
+    *(s32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    *(u16 *)&arg0->f90 = arg0->pos.x;
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
+    *(u16 *)&arg0->f94 = arg0->pos.z;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111AB8);
+#endif
 
 extern u32 D_8011C204[];
 void func_80112748(StgRec *, u8 *);
@@ -2815,8 +2913,6 @@ void func_80111E80(StgRec *r, s32 *unused) {
     }
 }
 
-extern u8 D_8011C210[];
-extern u8 D_8011C211[];
 
 /* Adds the halfwords at +0x44, +0x46 and +0x48 to those at +0x14, +0x16 and +0x18, then sets the
  * bytes at +0x96 and +0x97 to D_8011C210[i] and D_8011C211[i] with i = ((t % 6) & 0xFF) * 2 and t =
@@ -2898,8 +2994,6 @@ void func_80111FCC(StgRec *arg0, StgDrift *arg1_slot) {
     arg1->pad1 = (arg1->pad1 + 1);
 }
 
-extern u8 D_8011C21C[];
-extern u8 D_8011C21D[];
 
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* evaluates its operand twice, as the original does: the abs() builtin changes 8 lines in case 2 and 22 in case 3 */
 /* The drift toward the target point at fCC: case 0 eases the speed f4C..f50 out over 16 steps, case 1 bobs the y speed for 64 steps,
