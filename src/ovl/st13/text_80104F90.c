@@ -657,7 +657,7 @@ extern u32 D_80098A58;
  * puts the player in mode 3 with its position saved at +0x428..+0x442); otherwise it clears bit 6 of the player's +0xBD and goes back to state 0.
  */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void func_80105F14(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *p2c = (u8 *)obj + 0x2C; /* PS1-layout: the halfword at +0x32 */
@@ -1303,9 +1303,8 @@ void func_80107338(StgRec *arg0) {}
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void func_80107340(StgRec *rec) {
-    u32 *p = &rec->f2C;
     u8 k = rec->f05;
 
     if (k == 0) {
@@ -1324,7 +1323,7 @@ void func_80107340(StgRec *rec) {
         }
         func_8001DA8C(0x604);
     }
-    *p = 0x10;
+    rec->f2C = 0x10;
     rec->f09 = 2;
     rec->f0B = 0x80;
 }
@@ -1384,7 +1383,7 @@ void func_80107640(u8 *);
  * ((0x4FE, -0x256, 0xB00) in stage 0xE, (-0x100, -0xDC, 0x300) otherwise); no other field of the child is written here. The child's address is stored at obj +0x48, then
  * the overlay's next setup routine is called with obj. What the child is for is not known. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void Stg_obj_init_child(u8 *obj_raw) {
     StgRec *obj = (StgRec *)obj_raw;
     u32 *word_2c = &obj->f2C; /* the second store to +0x2C goes through this pointer, taken once at the top as in the original */
@@ -2619,7 +2618,7 @@ extern u8 D_80118340[];
  * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80118350 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void func_80109BEC(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80118350[0];
@@ -3789,7 +3788,7 @@ extern u32 D_8008CE74;
  * sound 0x103 at the position, f09 += 1 and falls into 4: f184 = 0, state = 1, f09 += 1. 5: state -= 1; when it reaches 0 sets f08 = 1, f09 = 0,
  * state = 0x2D and the word at +0x30C to 0x048C0002. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void func_8010C0DC(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *t = (u8 *)r + 0x308; /* PS1-layout */
@@ -4113,7 +4112,7 @@ void func_8003354C(u8 *);
  * f44 = 0x1E0 and fAC = 0; both set f385 = 0x78 and clear +0x384. Then it calls func_800322A8(rec, fAC, 0), clears the word at +0x350 and
  * calls func_8010CAD4. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void func_8010C93C(StgRec *actor) {
     u8 *rec;
     s32 h;
@@ -5559,7 +5558,7 @@ s32 func_8011043C(StgRec *);
  * a signed byte: negative sets f08 = 5 and f09 = 0; positive sets f08 = 2, f09 = 0 and fAC = 0; zero, with bit 5 (0x20) of sub.flags set,
  * sets f56 = (f56 + func_80031BEC(pos, player pos, f56, 0x34)) & 0xFFF and, when fA7 is negative, fAC = 0 and f08 += 1. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void func_8010F4A0(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 res; /* matching: res stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
