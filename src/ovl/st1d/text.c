@@ -1097,7 +1097,51 @@ void func_801027AC(StgRec *h) {
     h->f0B = h->f0B + 1;
 }
 
+#ifdef NON_MATCHING
+void func_80102864(StgRec *h) {
+    u8 *b = (u8 *)h;
+    u8 *other;
+    s8 mark;
+
+    if (h->fA6 & 8) {
+        func_8001A050(0x1C5, &h->pos);
+    }
+    mark = h->fA7;
+    if (mark == -1) {
+        h->f0C = h->f0C & 0xFE;
+        if ((s8)h->f0E == b[0x43A] || h->f0D == b[0x43A]) { /* PS1-layout */
+            other = func_80036294(b[0x43A]); /* PS1-layout */
+            if (other[0xA6] & 8) { /* PS1-layout */
+                func_8001A050(0x1C5, (StgPos *)(other + 0x14)); /* PS1-layout */
+            }
+            if ((s8)other[0xA7] == mark) { /* PS1-layout */
+                h->fAC = 3;
+                func_800322A8(h, 3, 0);
+                *(s16 *)&b[0x430] = 0; /* PS1-layout */
+                *(u16 *)&h->f44 = *(u16 *)&h->f44 * 2; /* PS1-layout */
+                *(u16 *)&b[0x426] = *(u16 *)&b[0x426] * 2; /* PS1-layout */
+                other[0xE] = other[0xE] & 0xBF; /* PS1-layout */
+                h->f0B = h->f0B + 1;
+                h->f0C = h->f0C | 0x80;
+                if ((s8)h->f0E == b[0x43A]) { /* PS1-layout */
+                    other = func_80036294(h->f0D);
+                    other[0xE] = other[0xE] & 0xFB; /* PS1-layout */
+                }
+            }
+        } else {
+            h->fAC = 3;
+            func_800322A8(h, 3, 0);
+            *(s16 *)&b[0x430] = 0; /* PS1-layout */
+            *(u16 *)&h->f44 = *(u16 *)&h->f44 * 2; /* PS1-layout */
+            h->f0B = h->f0B + 1;
+            h->f0C = h->f0C | 0x80;
+            *(u16 *)&b[0x426] = *(u16 *)&b[0x426] * 2; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
+#endif
 
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
