@@ -90,33 +90,33 @@ static int expect(Img *g, int mut, s8 kind, s32 entry_val) {
     st32(g->inuse, w | (0x80000000u >> s));
     for (i = 0; i < (int)sizeof(zw); i++)
         memset(slot + zw[i], 0, 4);
-    memset(slot + 2, 0, 2);
-    slot[6] = 3;
+    memset(slot + 2, 0, 2); /* PS1-layout */
+    slot[6] = 3; /* PS1-layout */
 
-    slot[0] = 1;
-    slot[2] = mut == 12 ? 0x11 : 0x12;
-    slot[4] = 0;
-    slot[3] = (u8)kind;
-    st32(slot + 0xC, 0);
-    t = slot + 0x88;
+    slot[0] = 1; /* PS1-layout */
+    slot[2] = mut == 12 ? 0x11 : 0x12; /* PS1-layout */
+    slot[4] = 0; /* PS1-layout */
+    slot[3] = (u8)kind; /* PS1-layout */
+    st32(slot + 0xC, 0); /* PS1-layout */
+    t = slot + 0x88; /* PS1-layout */
     switch (kind) {
     case 0:
-        t[0] = 0;
-        t[3] = 3;
-        slot[0x93] = 1;
-        st32(slot + 0x98, 0x2E808080u);
+        t[0] = 0; /* PS1-layout */
+        t[3] = 3; /* PS1-layout */
+        slot[0x93] = 1; /* PS1-layout */
+        st32(slot + 0x98, 0x2E808080u); /* PS1-layout */
         break;
     case 1:
-        t[0] = 1;
-        t[3] = mut == 11 ? 5 : 6;
-        slot[0x93] = 1;
-        st32(slot + 0x98, mut == 10 ? 0x2E808080u : 0x2E404040u);
+        t[0] = 1; /* PS1-layout */
+        t[3] = mut == 11 ? 5 : 6; /* PS1-layout */
+        slot[0x93] = 1; /* PS1-layout */
+        st32(slot + 0x98, mut == 10 ? 0x2E808080u : 0x2E404040u); /* PS1-layout */
         break;
     case 3:
-        t[0] = mut == 9 ? 1 : 4;
-        t[3] = 6;
-        slot[0x93] = mut == 8 ? 1 : 2;
-        st32(slot + 0x98, 0x2E404040u);
+        t[0] = mut == 9 ? 1 : 4; /* PS1-layout */
+        t[3] = 6; /* PS1-layout */
+        slot[0x93] = mut == 8 ? 1 : 2; /* PS1-layout */
+        st32(slot + 0x98, 0x2E404040u); /* PS1-layout */
         break;
     default: {
         /* func_80031824: the pending word gets the slot's bit, masked by the in-use bits; the slot's byte +0 is cleared */
@@ -126,26 +126,26 @@ static int expect(Img *g, int mut, s8 kind, s32 entry_val) {
             p |= 0x80000000u >> s;
             p &= ld32(g->inuse);
             st32(g->pend, p);
-            slot[0] = 0;
+            slot[0] = 0; /* PS1-layout */
         }
         return -1;
     }
     }
-    t[1] = mut == 6 ? 0x3E : 0x3F;
-    t[2] = g->act[mut == 5 ? 0 : 1];
-    st32(t + 0xC, 0);
-    rows = t[3];
+    t[1] = mut == 6 ? 0x3E : 0x3F; /* PS1-layout */
+    t[2] = g->act[mut == 5 ? 0 : 1]; /* PS1-layout */
+    st32(t + 0xC, 0); /* PS1-layout */
+    rows = t[3]; /* PS1-layout */
     for (r = 0; r < rows; r++) {
         t[4 + r] = mut == 4 ? 6 : 7;
         for (e = 0; e < (mut == 3 ? 7 : 8); e++) {
-            u8 *p = t + 0x14 + 0x80 * (u32)r + 16u * (u32)e;
+            u8 *p = t + 0x14 + 0x80 * (u32)r + 16u * (u32)e; /* PS1-layout */
             u32 step = mut == 1 ? 4u : mut == 2 ? 16u : 8u;
 
             st32(p, (u32)entry_val + step * (u32)r);
-            p[4] = 0;
-            p[5] = mut == 7 ? p[5] : 0;
-            p[6] = 0;
-            p[7] = 0;
+            p[4] = 0; /* PS1-layout */
+            p[5] = mut == 7 ? p[5] : 0; /* PS1-layout */
+            p[6] = 0; /* PS1-layout */
+            p[7] = 0; /* PS1-layout */
         }
     }
     return s;
