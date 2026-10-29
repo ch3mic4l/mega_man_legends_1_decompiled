@@ -4433,9 +4433,9 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
         i0 = idx[0];
-        i1 = idx[1];
-        i2 = idx[2];
-        i3 = idx[3];
+        i1 = idx[1]; /* PS1-layout: index byte +1 */
+        i2 = idx[2]; /* PS1-layout: index byte +2 */
+        i3 = idx[3]; /* PS1-layout: index byte +3 */
         sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
         sv[1] = *(SVECTOR *)(vtab + i1 * 8); /* PS1-layout: as the line above */
         sv[2] = *(SVECTOR *)(vtab + i2 * 8); /* PS1-layout: as the line above */
