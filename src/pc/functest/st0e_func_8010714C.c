@@ -181,45 +181,45 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     event(FTG_3648C, REC + 0xCC, REC, 0);
     if (flaw == 1 ? ret3648 != 0 : ret3648 == 0) {
         if (flaw != 2)
-            r[9] = 0;
+            r[9] = 0; /* PS1-layout */
     }
-    dc_old = s16at(r + 0xDC);
-    wr16(r + 0xDC, (u32)(dc_old + (flaw == 3 ? 0x23 : 0x22)));
-    y = (s32)((u32)(s16at(r + 0xDE) + (flaw == 4 ? 0 : s16at(r + 0xE0))) * 0x10000u);
-    wr32(r + 0x20, (u32)y);
+    dc_old = s16at(r + 0xDC); /* PS1-layout */
+    wr16(r + 0xDC, (u32)(dc_old + (flaw == 3 ? 0x23 : 0x22))); /* PS1-layout */
+    y = (s32)((u32)(s16at(r + 0xDE) + (flaw == 4 ? 0 : s16at(r + 0xE0))) * 0x10000u); /* PS1-layout */
+    wr32(r + 0x20, (u32)y); /* PS1-layout */
     ds = (s32)rd32(im + DSW);
     ge = flaw == 5 ? (s32)((u32)ds - (u32)y) > 0 : (s32)((u32)ds - (u32)y) >= 0;
     d = ge ? 5 : (flaw == 6 ? -4 : -5);
-    f46 = (s16)(s16at(r + 0x46) + d);
+    f46 = (s16)(s16at(r + 0x46) + d); /* PS1-layout */
     lim = flaw == 7 ? 0xA2 : 0xA1;
     mag = f46 < 0 ? -f46 : f46;
     if (mag >= lim) {
         step = flaw == 8 ? 0xA1 : 0xA0;
         f46 = f46 > 0 ? step : -step;
     }
-    wr16(r + 0x46, (u32)f46);
-    s10 = (s16)(s16at(r + 0xE0) + (f46 >> (flaw == 9 ? 3 : 4)));
-    s11 = s16at(r + 0xE2);
+    wr16(r + 0x46, (u32)f46); /* PS1-layout */
+    s10 = (s16)(s16at(r + 0xE0) + (f46 >> (flaw == 9 ? 3 : 4))); /* PS1-layout */
+    s11 = s16at(r + 0xE2); /* PS1-layout */
     if (flaw == 10 ? s11 <= s10 : s11 < s10) {
         s10 = s11;
         if (flaw != 11)
-            wr16(r + 0x46, 0);
+            wr16(r + 0x46, 0); /* PS1-layout */
     }
-    wr16(r + 0xE0, (u32)s10);
-    s9 = s16at(r + 0xDE);
-    ang = flaw == 13 ? dc_old : s16at(r + 0xDC);
-    wr32(r + 0x20, f20of(im, s9, s10, ang, flaw == 12 ? 0x180u : 0x190u));
-    wr16(r + 0x56, (u32)((s16at(r + 0x56) + (flaw == 14 ? 0x15 : 0x14)) & (flaw == 15 ? 0x7FF : 0xFFF)));
-    base = flaw == 16 ? s16at(r + 0x56) : s16at(r + 0x66);
+    wr16(r + 0xE0, (u32)s10); /* PS1-layout */
+    s9 = s16at(r + 0xDE); /* PS1-layout */
+    ang = flaw == 13 ? dc_old : s16at(r + 0xDC); /* PS1-layout */
+    wr32(r + 0x20, f20of(im, s9, s10, ang, flaw == 12 ? 0x180u : 0x190u)); /* PS1-layout */
+    wr16(r + 0x56, (u32)((s16at(r + 0x56) + (flaw == 14 ? 0x15 : 0x14)) & (flaw == 15 ? 0x7FF : 0xFFF))); /* PS1-layout */
+    base = flaw == 16 ? s16at(r + 0x56) : s16at(r + 0x66); /* PS1-layout */
     event(K_TURN, REC + 0x14, PLR + 0x14, ((long long)(flaw == 17 ? 0x21 : 0x20) << 32) | (u32)base);
-    wr16(r + 0x66, (u32)(((flaw == 18 ? 0 : s16at(r + 0x66)) + ret_turn) & (flaw == 19 ? 0x7FF : 0xFFF)));
-    f44 = (s16)(s16at(r + 0x44) + (flaw == 20 ? 6 : 5));
+    wr16(r + 0x66, (u32)(((flaw == 18 ? 0 : s16at(r + 0x66)) + ret_turn) & (flaw == 19 ? 0x7FF : 0xFFF))); /* PS1-layout */
+    f44 = (s16)(s16at(r + 0x44) + (flaw == 20 ? 6 : 5)); /* PS1-layout */
     if (f44 >= (flaw == 21 ? 0xA2 : 0xA1))
         f44 = flaw == 22 ? 0xA1 : 0xA0;
-    wr16(r + 0x44, (u32)f44);
+    wr16(r + 0x44, (u32)f44); /* PS1-layout */
     {
-        s32 a_ang = flaw == 23 ? s16at(r + 0x56) : flaw == 24 ? s16at(r + 0x44) : s16at(r + 0x66);
-        s32 a_a = flaw == 24 ? s16at(r + 0x66) : s16at(r + 0x44);
+        s32 a_ang = flaw == 23 ? s16at(r + 0x56) : flaw == 24 ? s16at(r + 0x44) : s16at(r + 0x66); /* PS1-layout */
+        s32 a_a = flaw == 24 ? s16at(r + 0x66) : s16at(r + 0x44); /* PS1-layout */
 
         event(K_FFC4, REC + 0x14, REC + 0x1C, ((long long)(u32)a_ang << 32) | (u32)a_a);
     }
@@ -227,7 +227,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     h = ret_b414;
     if (h != 0) {
         if (flaw != 25)
-            ae88(r + 0x66, flaw == 26 ? (h & 0xFF) : h);
+            ae88(r + 0x66, flaw == 26 ? (h & 0xFF) : h); /* PS1-layout */
         if (flaw == 34)
             event(FTG_8E6C, REC, 0, 0);
     } else {
@@ -235,7 +235,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
 
         event(FTG_8E6C, REC, 0, 0);
         hh = ret_8e6c;
-        s9 = s16at(r + 0xDE);
+        s9 = s16at(r + 0xDE); /* PS1-layout */
         if ((s16)hh != s9) {
             s32 dd = (s16)(hh - s9);
             s32 adn = dd < 0 ? -dd : dd;
@@ -249,9 +249,9 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             } else if (flaw != 30) {
                 s9 = (s16)hh;
             }
-            wr16(r + 0xDE, (u32)s9);
-            s10 = s16at(r + 0xE0);
-            wr32(r + 0x20, flaw == 31 ? (u32)((s9 + s10) * 0x10000) : f20of(im, s9, s10, s16at(r + 0xDC), 0x190u));
+            wr16(r + 0xDE, (u32)s9); /* PS1-layout */
+            s10 = s16at(r + 0xE0); /* PS1-layout */
+            wr32(r + 0x20, flaw == 31 ? (u32)((s9 + s10) * 0x10000) : f20of(im, s9, s10, s16at(r + 0xDC), 0x190u)); /* PS1-layout */
             if (flaw != 33) {
                 if (flaw == 32)
                     event(FTG_30150, REC + 0x14, REC + 0x1C, 0);
@@ -389,15 +389,15 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
         if (s16at(r + 0x46) > 0xA0 || s16at(r + 0x46) < -0xA0 || s16at(r + 0x44) > 0xA0)
             bad = 1;
         if (quiet) {
-            s32 e0 = s16at(r + 0xE0);
+            s32 e0 = s16at(r + 0xE0); /* PS1-layout */
 
-            if (e0 > s16at(r + 0xE2))
+            if (e0 > s16at(r + 0xE2)) /* PS1-layout */
                 bad = 1;
-            if (s16at(r + 0x56) != ((s16at(keep_ram + REC + 0x56) + 0x14) & 0xFFF))
+            if (s16at(r + 0x56) != ((s16at(keep_ram + REC + 0x56) + 0x14) & 0xFFF)) /* PS1-layout */
                 bad = 1;
-            if (ret_b414 == 0 && ((u32)((u32)s16at(keep_ram + REC + 0x66) + (u32)ret_turn) & 0xFFF) != (u32)s16at(r + 0x66))
+            if (ret_b414 == 0 && ((u32)((u32)s16at(keep_ram + REC + 0x66) + (u32)ret_turn) & 0xFFF) != (u32)s16at(r + 0x66)) /* PS1-layout */
                 bad = 1;
-            if (ret_b414 != 0 && rd32(r + 0x20) != f20of(ps1ram, s16at(r + 0xDE), e0, s16at(r + 0xDC), 0x190u))
+            if (ret_b414 != 0 && rd32(r + 0x20) != f20of(ps1ram, s16at(r + 0xDE), e0, s16at(r + 0xDC), 0x190u)) /* PS1-layout */
                 bad = 1;
         }
         if (bad) {
