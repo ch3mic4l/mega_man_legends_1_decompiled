@@ -1928,25 +1928,25 @@ void func_80109EDC(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 void func_80109F78(StgRec *obj) {
-    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout: the three colour bytes at 0x64..0x66 */
-    s32 red, green, blue, tint;
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout */
+    u32 red, green, blue, tint;
 
     obj->fAC = 5;
     func_800322A8((u8 *)obj, 5, 0);
     obj->state = 6;
-    red = chan[0] & 0x1F;
-    green = chan[1] & 0x1F;
-    blue = chan[2] & 0x1F;
+    red = chan[0] & 0x1F; /* PS1-layout */
+    green = chan[1] & 0x1F; /* PS1-layout */
+    blue = chan[2] & 0x1F; /* PS1-layout */
     obj->f15E = red | (green << 5) | (blue << 10);
-    chan[2]++;
+    chan[2]++; /* PS1-layout */
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
-    if ((s8)chan[2] >= 0x10) {
+    if ((s8)chan[2] >= 0x10) { /* PS1-layout */
         obj->f15E = tint & 0x7FFF;
-        chan[2] = 0x10;
-        if ((s8)chan[0] != 0x10) {
-            chan[0] += 4;
-            chan[1] += 4;
+        chan[2] = 0x10; /* PS1-layout */
+        if ((s8)chan[0] != 0x10) { /* PS1-layout */
+            chan[0] += 4; /* PS1-layout */
+            chan[1] += 4; /* PS1-layout */
         }
     }
 }
