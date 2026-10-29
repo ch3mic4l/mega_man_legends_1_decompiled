@@ -2984,7 +2984,69 @@ void func_80106F9C(StgRec *r) {
     }
 }
 
+#ifdef NON_MATCHING
+extern s32 D_800B51D0;
+s32 func_8004AE88(u16 *angle, s32 flags);
+
+void func_8010714C(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    s32 y;
+    s32 h;
+    s16 d;
+
+    if (func_80106E78((u8 *)r) != 0) {
+        r->f09 = 0;
+    }
+    r->fDC += 0x22;
+    y = (r->fDE + r->fE0) * 0x10000;
+    r->f20 = y;
+    if (D_800B51D0 - y >= 0) {
+        d = 5;
+    } else {
+        d = -5;
+    }
+    r->f46 += d;
+    if (r->f46 < 0 ? -r->f46 >= 0xA1 : r->f46 >= 0xA1) {
+        r->f46 = r->f46 > 0 ? 0xA0 : -0xA0;
+    }
+    ((s16 *)sub)[10] += r->f46 >> 4;
+    if (((s16 *)sub)[11] < ((s16 *)sub)[10]) {
+        ((s16 *)sub)[10] = ((s16 *)sub)[11];
+        r->f46 = 0;
+    }
+    r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) * 0x10000);
+    r->f20 += rsin(((s16 *)sub)[8]) * 0x190;
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f66, 0x20)) & 0xFFF;
+    r->f44 += 5;
+    if (r->f44 >= 0xA1) {
+        r->f44 = 0xA0;
+    }
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    h = func_8004B414((u8 *)r);
+    if (h == 0) {
+        h = func_80048E6C((u8 *)r);
+        if ((s16)h != ((s16 *)sub)[9]) {
+            d = h - ((s16 *)sub)[9];
+            if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+                if ((s32)((u32)(s32)d << 16) >= 0) {
+                    ((s16 *)sub)[9] += 0xA;
+                } else {
+                    ((s16 *)sub)[9] -= 0xA;
+                }
+            } else {
+                ((s16 *)sub)[9] = h;
+            }
+            r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) * 0x10000) + rsin(((s16 *)sub)[8]) * 0x190;
+            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        }
+    } else {
+        func_8004AE88((u16 *)&r->f66, h);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010714C);
+#endif
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
