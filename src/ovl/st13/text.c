@@ -425,10 +425,13 @@ void func_8010103C(StgRec *r);
 void func_80100FA4(StgRec *arg0);
 extern u32 D_80117518[];
 
+/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or
+ * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80117518[f09];
+ * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2. */
 void func_80100CA0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
     StgTabRec *tab = (StgTabRec *)((u8 *)rec + 0x4E0) /* PS1-layout */;
-    s32 r;
+    s32 res;
 
     m->pos2 = m->pos;
     m->fix2 = m->fix;
@@ -438,13 +441,13 @@ void func_80100CA0(StgRec *rec) {
     *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
     func_80100DDC(rec);
     if (rec->f0C == 0) {
-        r = 1;
+        res = 1;
     } else {
-        r = func_8003648C(tab, (u8 *)rec);
+        res = func_8003648C(tab, (u8 *)rec);
     }
-    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout */ = r;
-    r = rec->f09; /* NEEDED: the dead r holds the handler index */
-    PS1_FN(StgFn, D_80117518[r])(rec);
+    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout */ = res;
+    res = rec->f09; /* NEEDED: the dead res holds the handler index */
+    PS1_FN(StgFn, D_80117518[res])(rec);
     if (rec->f08 != 2) {
         func_8010103C(rec);
         func_80100FA4(rec);
