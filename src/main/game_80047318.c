@@ -114,23 +114,26 @@ void func_80047D9C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A724[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
+/* Table handler (D_8008A724): unless func_800482A8 says it is done, sets mask 0x20 in byte 6 and fills
+ * eight angle slots at +0x28 (player rot.y +0x80 / -0x100 by byte 3, plus rand() & 0xFF, mask 0xFFF)
+ * with their index in the eight at +0x38; then calls func_8001A008(0x8D, 0, 0) and sets byte 8 to 1. */
 void func_80047DD8(u8 *rec) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 *slots = (s16 *)(rec + 0x28); /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s16 *ang = (s16 *)(rec + 0x28); /* PS1-layout */
     u8 i; /* NEEDED: u32/s32 i: 21 lines off, 216 B vs 240 (the asm masks i to a byte) */
-    s32 r;
+    s32 jitter;
 
     if (!(u8)func_800482A8(rec)) { /* NEEDED: without (u8) 10 lines off (the asm tests the low byte) */
         rec[6] |= 0x20; /* PS1-layout */
         i = 0;
         do {
-            slots[i + 8] = i;
+            ang[i + 8] = i;
             if (rec[3] != 0) { /* PS1-layout */
-                r = rand() & 0xFF; /* NEEDED: mask removed = 3 lines off, 236 B vs 240 */
-                slots[i] = (pl->rot.y + 0x80 + r) & 0xFFF;
+                jitter = rand() & 0xFF; /* NEEDED: mask removed = 3 lines off, 236 B vs 240 */
+                ang[i] = (player->rot.y + 0x80 + jitter) & 0xFFF;
             } else {
-                r = rand() & 0xFF; /* NEEDED: mask removed = 1 line off */
-                slots[i] = (pl->rot.y - 0x100 + r) & 0xFFF;
+                jitter = rand() & 0xFF; /* NEEDED: mask removed = 1 line off */
+                ang[i] = (player->rot.y - 0x100 + jitter) & 0xFFF;
             }
             i++;
         } while (i < 8);
