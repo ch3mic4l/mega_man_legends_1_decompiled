@@ -721,7 +721,7 @@ u8 *func_80108478(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *table;
     u8 *row_ptr;
     u8 *entry;
-    u8 row_idx; /* narrow counters: as u32 they differ in 27 and 9 lines */
+    u8 row_idx; /* narrow counters: the asm masks both with andi 0xff at each use */
     u8 entry_idx;
 
     rec = func_80031418();
@@ -729,7 +729,7 @@ u8 *func_80108478(StgRec *actor, s8 kind, s32 entry_val) {
         return NULL;
     }
     table = rec + 0x88; /* PS1-layout */
-    rec[0] = 1; /* PS1-layout; stored first only to put the constant 1 in a1 before 0x12 (register order of the original) */
+    rec[0] = 1; /* PS1-layout */
     rec[2] = 0x12; /* PS1-layout */
     rec[4] = 0; /* PS1-layout */
     rec[3] = kind; /* PS1-layout */
@@ -760,7 +760,7 @@ u8 *func_80108478(StgRec *actor, s8 kind, s32 entry_val) {
     table[1] = 0x3F; /* PS1-layout */
     table[2] = actor->f01; /* PS1-layout */
     row_idx = 0;
-    *(u32 *)(table + 0xC) = 0; /* PS1-layout; after the row_idx = 0, which is where the original schedules it */
+    *(u32 *)(table + 0xC) = 0; /* PS1-layout */
     if (table[3] != 0) { /* PS1-layout */
         do {
             table[(long)(row_idx + 4)] = 7; /* PS1-layout; the (long) is permuter-found: without it the addu operands swap (1 line off) */
