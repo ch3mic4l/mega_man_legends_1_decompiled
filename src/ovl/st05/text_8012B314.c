@@ -1038,7 +1038,7 @@ u8 func_8012B788(StgRec *r) {
         n = e->sub + 1;
         if (e->flat == 0) {
             mid = (pl->pos.z + pl->pos2.z) >> 1;
-            if (e->z + (n << 6) >= mid && mid >= e->z - (n << 6)) {
+            if (e->z + n * 64 >= mid && mid >= e->z - n * 64) {
                 a = x - (u16)pl->pos2.x;
                 b = x - (u16)r->pos.x;
                 if ((s16)a * (s16)b < 0 || (s16)a == 0) {
@@ -1051,7 +1051,7 @@ u8 func_8012B788(StgRec *r) {
             }
         } else {
             mid = (pl->pos.x + pl->pos2.x) >> 1;
-            if (xs + (n << 6) >= mid && mid >= xs - (n << 6)) {
+            if (xs + n * 64 >= mid && mid >= xs - n * 64) {
                 a = e->z - (u16)pl->pos2.z;
                 b = e->z - (u16)r->pos.z;
                 if ((s16)a * (s16)b < 0 || (s16)a == 0) {
