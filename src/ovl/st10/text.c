@@ -1551,7 +1551,6 @@ void func_80103010(StgRec *rec) {
             rec->f44 = func_80104C50(rec, 1);
             rec->fAC = func_80104C10(rec->f02);
         }
-        row = D_8011456C[0];
         break;
     case 1:
         rec->fAC = func_80104C00(rec->f02);
