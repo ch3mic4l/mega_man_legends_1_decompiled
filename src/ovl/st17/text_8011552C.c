@@ -1759,12 +1759,13 @@ extern u8 D_800C3558[];
 void func_80118578(StgRec *arg0) {
     s32 v;
     u8 *obj;
+    PL_WORK *pl;
 
     if (arg0->f10 == 0) {
         D_800B55F8 = 0;
-        obj = D_800B51B0;
-        v = obj[0];
-        obj[0] = v & ~2;
+        pl = (PL_WORK *)D_800B51B0;
+        v = pl->f00;
+        pl->f00 = v & ~2;
         obj = PS1_P(u8, arg0->f28);
         v = obj[0]; /* PS1-layout */
         obj[0] = v & ~2; /* PS1-layout */
