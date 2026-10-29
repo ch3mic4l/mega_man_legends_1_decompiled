@@ -3,7 +3,7 @@
  * The model follows the asm: f00 |= 2; the 0x18 bytes at +0x14 copied to +0x2C (the first 8 unaligned, then 4 words); slot bytes 0 and 1 and halfwords 4 and 6
  * cleared; one draw r of the BIOS generator; switch on the byte f03: 0 and 1 (f0C signed byte == 0: slot+0xA = x - (0x1900 + (r & 15)), +0x44 = -0x50 - (r >> 2 & 3);
  * else x + 0x1900 + (r & 15), +0x50 + (r >> 2 & 3); +0x46 = +0x48 = 0; +0x88 = 0x3D08000E, +0x8C = 0x2C808080, bytes +0x96 +0x97 from D_8011C210 and D_8011C211), 2
- * (f0C signed, unsigned < 8 picks +0x4C: 0 and 7 -0x20 - (r & 15), 1 and 6 -0x10 - (r & 7), 2 and 5 0x10 + (r & 7), 3 and 4 0x20 + (r & 15); then on the low bit of
+ * (f0C signed, unsigned < 8 picks +0x4C, otherwise +0x4C is left alone: 0 and 7 -0x20 - (r & 15), 1 and 6 -0x10 - (r & 7), 2 and 5 0x10 + (r & 7), 3 and 4 0x20 + (r & 15); then on the low bit of
  * f0C: +0x4E = -0x20 - (r >> 3 & 15) or 0x20 + (r >> 3 & 15), +0x50 = -0x10; slot+0xE = r >> 6 & 15; +0x88 = 0x3C48000E, +0x8C = 0x2C808080, +0x96 +0x97 from
  * D_8011C21C and D_8011C21D), any other f03 touches none of that. Then slot+0xC = (s8)f0F + (s8)f0D * 2, +0x98 = 0x40, words +0xC8 +0xC4 +0xC0 +0xBC = 0, bytes
  * +8 = 1, +9 +0xA +0xB = 0, and the halfwords at +0x14, +0x16, +0x18 copied to +0x90, +0x92, +0x94. */
@@ -113,7 +113,8 @@ static void model(u8 *img, u8 *slot, u32 r, const u8 *tbl) {
 
 void functest_st17_func_80111AB8(void) {
     static const u8 F03[] = {0, 1, 2, 3, 4, 0xFF};
-    static const u8 F0C[] = {0, 1, 2, 3, 4, 5, 6, 7};
+    /* 8, 9, 0x80 and 0xFF are the walk arm's out-of-range path: +0x4C is kept, +0x4E and +0x50 still follow the low bit */
+    static const u8 F0C[] = {0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0x80, 0xFF};
     static const u8 F0D[] = {0, 1, 0x7F, 0x80, 0xFF, 0x30};
     static const u8 F0F[] = {0, 1, 0x7F, 0x80, 0xFF};
     static const u32 POS[] = {0, 0x1234, 0xFFFF, 0x8000, 0xE700, 0x0010};
@@ -148,6 +149,7 @@ void functest_st17_func_80111AB8(void) {
                         }
                         ps1ram[REC + 3] = F03[a];
                         ps1ram[REC + 0xC] = F0C[b];
+                        p16(ps1ram + REC, 0x4C, 0x7B21); /* a nonzero sentinel: kept when f0C is out of range */
                         ps1ram[REC + 0xD] = F0D[c];
                         ps1ram[REC + 0xF] = F0F[d];
                         p16(ps1ram + REC, 0x14, POS[e]);

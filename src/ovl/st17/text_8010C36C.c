@@ -2757,6 +2757,12 @@ typedef struct {
     s16 fC;
     s8 fE;
 } StgSlotAB;
+PS1_LAYOUT(StgSlotAB, 0x10);
+#ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h: the PC build cannot take this form of offsetof as a constant */
+STATIC_ASSERT(STG_OFF(StgSlotAB, fA) == 0xA, offset_StgSlotAB_fA);
+STATIC_ASSERT(STG_OFF(StgSlotAB, fC) == 0xC, offset_StgSlotAB_fC);
+STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
+#endif
 
 #ifdef NON_MATCHING
 /* Best device-free form: 664 B against 668 B, 27 lines off. The original keeps rand() in a0 for the walk arm and in a1
