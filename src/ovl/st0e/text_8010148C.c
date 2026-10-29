@@ -1529,15 +1529,15 @@ void func_801045B4(StgRec *arg0) {
  * moves along f56 in states 0/1, waits for the animation in states 2..4 (4 also turns toward the player), then
  * bounces (fC4) and, on a floor hit with mask 0x300000 == 0x100000, plays animation 9 or 0xB and enters state 2. */
 void func_80104624(StgRec *rec) {
-    u8 *blk;
-    u8 *hit;
+    StgTail348B *blk;
+    StgHitC4 *hit;
     u8 *ch;
     s32 tint;
     u8 r, g, b; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
     s32 floor_y;
 
-    blk = (u8 *)rec + 0x348; /* PS1-layout */
-    hit = (u8 *)rec + 0xC4; /* PS1-layout */
+    blk = (StgTail348B *)((u8 *)rec + 0x348); /* PS1-layout */
+    hit = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
     if (rec->f03 == 2) {
         ch = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
         r = ch[0] & 0x1F; /* PS1-layout */
@@ -1562,7 +1562,7 @@ void func_80104624(StgRec *rec) {
         rec->f46 += rec->f4E;
         break;
     case 1:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (u16)rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
         rec->f46 += rec->f4E;
         break;
     case 2:
@@ -1575,7 +1575,7 @@ void func_80104624(StgRec *rec) {
     case 3:
     case 4:
         if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (hit[6] & 0x10)) { /* PS1-layout */
+            if (rec->f03 == 2 && (hit->f4.b.flags & 0x10)) {
                 rec->f09 = 8;
                 rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
@@ -1586,21 +1586,21 @@ void func_80104624(StgRec *rec) {
             }
             rec->f44 = 0x50;
             rec->f0F = 0;
-            blk[0x3D] = 0x78; /* PS1-layout */
-            blk[0x3C] = 0; /* PS1-layout */
-            hit[6] = 0; /* PS1-layout */
+            blk->f3D = 0x78;
+            blk->f3C = 0;
+            hit->f4.b.flags = 0;
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
-            rec->f56 = (u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+            rec->f56 = rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
             rec->f56 &= 0xFFF;
         }
         break;
     }
     func_80032488((u8 *)rec);
-    *(s32 *)hit = func_8004B414((u8 *)rec); /* PS1-layout: fC4 through the hit pointer, as the original does */
+    hit->f0 = func_8004B414((u8 *)rec); /* fC4 through the hit pointer, as the original does */
     floor_y = func_80048E6C((u8 *)rec);
-    if ((*(u32 *)(hit + 4) & 0x300000) == 0x100000 && floor_y == rec->pos.y) { /* PS1-layout */
+    if ((hit->f4.w & 0x300000) == 0x100000 && floor_y == rec->pos.y) {
         /* the animation call is written in each arm: a shared one compiles to a different register use */
         if (rec->state == 0) {
             rec->fAC = 9;
@@ -1610,7 +1610,7 @@ void func_80104624(StgRec *rec) {
             func_800322A8((u8 *)rec, 0xB, 0);
         }
         rec->state = 2;
-        hit[6] |= 0x20; /* PS1-layout */
+        hit->f4.b.flags |= 0x20;
     }
 }
 
