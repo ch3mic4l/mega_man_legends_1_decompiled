@@ -1640,7 +1640,7 @@ s32 func_80031198(SVECTOR *a, SVECTOR *b);
  * C is the same size as the asm and differs in 3 lines, the order of two address set-ups in the prologue (docs/hard-m7-stageasm13.md). */
 extern StgPos D_8011E9A0;
 extern StgPos32 D_8011E9A8;
-extern s32 D_800B51CC[];
+extern u8 D_800B51CC[]; /* Player_work + 0x1C, see text_8010A13C.c */
 extern s16 D_800B5206[];
 
 void func_80114A18(StgRec *arg0) {
