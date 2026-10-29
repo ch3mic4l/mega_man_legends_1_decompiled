@@ -414,58 +414,61 @@ void func_8010924C(StgRec *arg0) {
 
 extern s16 D_800B5206[];
 
-void func_8010925C(StgRec *arg0) {
-    StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u32 hit;
-    /* NEEDED s16: the fields are s16 (lh); as s32 spd/dec cost 16 and 19 differing lines (556 -> 552 B) */
-    s16 spd;
-    s16 dec;
+/* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
+ * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_80109800. */
+void func_8010925C(StgRec *rec) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    u32 contact;
+    /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
+    s16 speed;
+    s16 decel;
 
-    switch (arg0->f09) {
+    switch (rec->f09) {
     case 0:
-        arg0->f56 = D_800B5206[0];
-        arg0->f44 = arg0->f46 = 0x200;
+        rec->f56 = D_800B5206[0];
+        rec->f44 = rec->f46 = 0x200;
         sub->f1C = 0x18;
-        arg0->f368 = 0;
-        arg0->f366 = 0;
-        func_800322A8((u8 *)arg0, 4, 0);
-        arg0->f0B = 0;
-        arg0->f09 += 1;
+        rec->f368 = 0;
+        rec->f366 = 0;
+        func_800322A8((u8 *)rec, 4, 0);
+        rec->f0B = 0;
+        rec->f09 += 1;
         /* fallthrough */
     case 1:
         if (sub->fC & 0x2000000) {
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
-            if ((u8)arg0->fAC != 0) {
-                func_800322A8((u8 *)arg0, 0, 0);
-                arg0->f0B = 0;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            if ((u8)rec->fAC != 0) {
+                func_800322A8((u8 *)rec, 0, 0);
+                rec->f0B = 0;
             }
             break;
         }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        hit = func_8004B414((u8 *)arg0);
-        if (hit != 0) {
-            func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, hit);
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        contact = func_8004B414((u8 *)rec);
+        if (contact != 0) {
+            func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
-        spd = arg0->f44;
-        dec = sub->f1C;
-        if ((spd >= 0 ? spd : -spd) <= (dec >= 0 ? dec : -dec)) {
+        speed = rec->f44;
+        decel = sub->f1C;
+        if ((speed >= 0 ? speed : -speed) <= (decel >= 0 ? decel : -decel)) {
             sub->f1C = 0;
-            arg0->f44 = 0;
+            rec->f44 = 0;
         } else {
-            arg0->f44 = spd >= 0 ? spd - dec : spd + dec;
+            rec->f44 = speed >= 0 ? speed - decel : speed + decel;
         }
-        if (func_800302E4((u8 *)&arg0->pos, (u8 *)&sub->target) > 0x1000) {
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        func_80109800(arg0, hit);
-        if (arg0->fA7 < 0) {
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->f44 = arg0->f46 = arg0->f48 = 0;
-            arg0->f08 = 1;
-            arg0->f09 = 0;
-            arg0->f0B = 0;
+        func_80109800(rec, contact);
+        if (rec->fA7 < 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f44 = rec->f46 = rec->f48 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->f0B = 0;
         }
         break;
     }
