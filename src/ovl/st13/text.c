@@ -2150,7 +2150,7 @@ void func_80103FAC(StgRec *arg0) {
  * 0x20 per call; when f56 equals the target it calls func_80103A4C(rec) instead. */
 void func_8010405C(StgRec *arg0) {
     StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
-    s16 ang;
+    s32 ang;
 
     if (arg0->f56 == sub->f0A) {
         func_80103A4C(arg0);
