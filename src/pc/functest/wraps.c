@@ -1412,6 +1412,8 @@ FTS_V(FTS_70974, func_80070974, (s32 a), (a), a, 0, 0, 0)
 FTS_V(FTS_RVON, SsUtReverbOn, (void), (), 0, 0, 0, 0)
 FTS_V(FTS_RVDEPTH, SsUtSetReverbDepth, (s16 l, s16 r), (l, r), l, r, 0, 0)
 FTS_V(FTS_RVOL, SsSetRVol, (s16 l, s16 r), (l, r), l, r, 0, 0)
+FTS_V(FTS_70114, func_80070114, (s32 voice), (voice), voice, 0, 0, 0)
+FTS_V(FTS_SNDPLAY, _SsSndPlay_8007013c, (s32 voice, s32 seq), (voice, seq), voice, seq, 0, 0)
 #undef FTS_V
 void __real_CdMix(CdlATV *vol);
 void __wrap_CdMix(CdlATV *vol) {
@@ -1454,6 +1456,8 @@ FTS_TYPES(SsUtSetReverbType)
 FTS_TYPES(SsUtReverbOn)
 FTS_TYPES(SsUtSetReverbDepth)
 FTS_TYPES(SsSetRVol)
+FTS_TYPES(func_80070114)
+FTS_TYPES(_SsSndPlay_8007013c)
 #undef FTS_TYPES
 
 /* func_8001BB4C, the loader's chunk dispatcher (src/pc/functest/func_8001BB4C.c): its four CD routines and func_8001B33C are C in its own unit (FUNCTEST_DOUBLES

@@ -118,7 +118,7 @@ void func_800131FC(void);
 void func_80012C80(void);
 void func_80017734(void);
 void func_8001A110(void);
-void func_8001C95C(void);
+void Cd_supervise(void);
 void func_800203A8(void);
 void func_80053B40(void);
 void func_80064060(void);
@@ -169,7 +169,7 @@ void func_80011C90(void) {
         db = &D_800C0C48[buf];
         *sp0 = buf;
         D_80098934[0] = PS1_A(db);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
         ClearOTagR(D_800A4D40 + (*sp0 << 12), 0x1000);
         ClearOTagR(D_8009BF88 + (*sp0 << 9), 0x200);
@@ -178,7 +178,7 @@ void func_80011C90(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*sp0];
         func_80012C80();
         func_8001A110();
-        func_8001C95C();
+        Cd_supervise();
         func_800203A8();
         func_80053B40();
         func_80064060();
@@ -371,7 +371,24 @@ void func_80012938(void) {
     ExitCriticalSection();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012988);
+/* Memory-viewer cursor: subtracts (mask 0x10) or adds (mask 0x40) 8 * step to the address *cursor, where the second pad's mask
+ * 0x8000/0x4000/0x2000 picks step 0x10/0x100/0x1000 (else 1). The new address is kept only if it stays inside RAM (KSEG0 up to
+ * PS1_KSEG0_CURSOR_LIMIT) or the scratchpad (up to PS1_SCRATCH_CURSOR_LIMIT), the region it started in; else *cursor is restored. */
+void func_80012988(u32 *cursor) {
+    u32 saved = *cursor;
+    u32 step = 1;
+    if (D_800C0D8E[0] & 0x8000) { step = 0x10; }
+    if (D_800C0D8E[0] & 0x4000) { step = 0x100; }
+    if (D_800C0D8E[0] & 0x2000) { step = 0x1000; }
+    if (D_800C0D8E[0] & 0x10) { *cursor = saved - (step << 3); }
+    if (D_800C0D8E[0] & 0x40) { *cursor += step << 3; }
+    if (saved >= PS1_KSEG0_BASE) {
+        if (*cursor >= PS1_KSEG0_BASE) { if (*cursor <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
+    } else {
+        if (*cursor >= PS1_SCRATCH_BASE) { if (*cursor <= PS1_SCRATCH_CURSOR_LIMIT) { return; } }
+    }
+    *cursor = saved;
+}
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 

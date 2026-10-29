@@ -2077,10 +2077,10 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 |---|---|---|---|
 | `main 0x8001E6C0` | same | func | kept: starts the scene camera's move to a target position (mode byte 3, rates cleared, current position and angles saved as the start); what the camera state's other words hold is open. Parameters `to_x`, `to_y`, `to_z` (the target position; `D_800A39A0..` is the camera position it copies as the start); short comment |
 
-### m7-maintenth1 (2026-10-28)
+### m7-maineleventh1 (2026-10-28)
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
-| `main 0x80047DD8` | same | func | kept: once the step test `func_800482A8` is false, flags the record (flag 0x20), fills eight (slot, yaw) pairs with a random yaw near the player's and requests sound 0x8D; what the record is stays open. Parameter `rec` kept; `pl` -> `player`, `sp` -> `ys`; type `SlotPair` -> `YawSlots` (`a`/`b` -> `yaw`/`slot`, 0x20 bytes at record +0x28) |
+| `main 0x8005D8C4` | same | func | kept: starts or restarts the cursor state machine of D_800BBD85 (the menu is unknown). Parameter `restart` (was `force`), local `state`; comment shortened. |
 
 ### The two-quad overlay (m7-cut80014394 r1, 2026-10-28)
 `func_80014394` became MATCHING in the -G0 file `game_80014394.c` (D1 amendment 2026-10-28, sixteenth). Its locals (`prim_ptr`, `p`, `db`) came
@@ -2106,3 +2106,23 @@ with the cut; its comment now says where it is called from.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80018850` | same | func | kept (MATCHING, m7-maintwentyfirst1): the stage-load ring step (a ModeFn; sub-state 0 builds the cos/sin table and both buffers' quads, sub-state 1 draws the growing ring and counts `D_80098A6C` to 0x40); which load step it belongs to is unread, so `func_` stays. Locals: `i`, `next`, `buf_idx`, `scale` (also the case-0 buffer counter), `quad`, `init_quad`, `ot_head`, `ot_end` |
+
+### m7-mainfourteenth1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8005D574` | same | func | kept (m7-mainfourteenth1, MATCHING): the four-argument twin of `Hud_row_take` (same row search, same stores, but it leaves the row's word +0x10 alone). No caller was found in `src/`, so no name is proposed: its purpose is not evidenced. Comment and loop counter (`n`) named |
+
+### m7-maintwentieth1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80047DD8` | same | func | kept (m7-maintwentieth1, MATCHING): a handler of the `D_8008A724` table (entry 0), purpose not evidenced beyond what the body does (eight angles around the player's rot.y plus a random 0..255, then call func_8001A008(0x8D,0,0)), so no name is proposed. Locals `player`, `ang` (the angle slots at +0x28), `jitter`; comment added. |
+
+### m7-cut80012988 r1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80012988` | same | func | kept (MATCHING, no -G0 cut needed): a memory-viewer cursor step (second pad `D_800C0D8E`: subtract/add 8 * step, range-checked in RAM or the scratchpad); the viewer that calls it is not read, so a `Subsys_verb_noun` would be a guess. Parameter `cursor`, locals `saved`, `step`; the limits are `PS1_KSEG0_CURSOR_LIMIT` / `PS1_SCRATCH_CURSOR_LIMIT` in `memmap.h` |
+
+### m7-d1lane1-r1 (2026-10-28)
+| Address | New name | Kind | Source |
+|---|---|---|---|
+| `main 0x8001C95C` | `Cd_supervise` | func | `Cd_` prefix of the loader's CD code (`Cd_state_seek`, `Cd_pause_drive`, ...); named for what the body does and where it is called: once per frame from `src/main/game.c`, it resets the drive after an error, polls the status while a ranged read runs, then runs the current request's state handler. No Capcom name attested. |

@@ -845,15 +845,14 @@ void func_800605DC(void) {
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
  * player bytes +0x44F and +0x170), no answer runs func_80060EC0; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
- * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 46 differing lines of the asm (1,260 B; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
+ * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 29 differing lines of the asm (1,256 B, the expected size; typed player fields, no second player pointer; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
 extern u8 D_80098B2D;
 
 s32 func_80060618(u32 *state_word) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 *player = (s8 *)pl; /* the bytes +0x172 and +0x44F are not named in plwork.h */
-    u16 pad = D_800C0C2A[0];
     u32 list_pos;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 pad = D_800C0C2A[0];
     s32 flags;
 
     switch ((s8)ST(1)) {
@@ -876,7 +875,7 @@ s32 func_80060618(u32 *state_word) {
         }
         if ((D_80098A58 & 0x04000000) == 0) {
             func_8005382C(1, START_TEXT, 0x2F);
-            if (player[0x172] == 0) { /* PS1-layout */
+            if ((s8)pl->f172 == 0) {
                 Screen_fx_start(0, 0x2001C);
             }
             Screen_fx_start(1, 0x20009);
@@ -897,20 +896,20 @@ s32 func_80060618(u32 *state_word) {
                 ST(1)++;
                 break;
             case 1: {
-                s32 slot = player[0x172]; /* PS1-layout */
+                s32 slot = (s8)pl->f172;
 
                 if (slot == 0) {
                     func_8005382C(0, START_TEXT, 0x61);
                 } else if ((s8)pl->f44E <= 0) {
                     func_8005382C(0, START_TEXT, 0x60);
-                } else if (player[0x44F] == 0) { /* PS1-layout */
+                } else if (pl->f44F == 0) {
                     func_8005C218(slot + 0x80);
                     func_8005382C(0, START_TEXT, 0x5E);
-                    player[0x44F] = 1; /* PS1-layout */
-                    pl->f170 = player[0x172]; /* PS1-layout */
+                    pl->f44F = 1;
+                    pl->f170 = pl->f172;
                 } else {
                     func_8005382C(0, START_TEXT, 0x5F);
-                    player[0x44F] = 0; /* PS1-layout */
+                    pl->f44F = 0;
                     pl->f170 = 0;
                 }
                 ST(1) += 3;
@@ -931,7 +930,7 @@ s32 func_80060618(u32 *state_word) {
         break;
     case 3:
         {
-            u8 choice = flags = D_80098B2D;
+            u8 choice = D_80098B2D;
 
             ST(4) = choice;
             ST(5) = choice;
@@ -942,7 +941,7 @@ s32 func_80060618(u32 *state_word) {
         list_pos = ST(5);
         if (ST(4) < 0xD && Sce_flag_test(list_pos + 0x4C0) != 0) {
             Screen_fx_start(1, ST(4) + 9 | 0x20000);
-            if (player[0x172] == list_pos) { /* PS1-layout */
+            if ((s8)pl->f172 == list_pos) {
                 Screen_fx_start(0, 0x2001C);
                 func_80061840(state_word, list_pos);
             } else {
