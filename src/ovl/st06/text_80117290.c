@@ -3450,6 +3450,71 @@ void func_8011FB34(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, func_8011FE3C.
+ * Then f44 -= or += f4C, func_8002FEA4, func_80120368, and the halfword at +0xE4 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
+void func_8011FC94(StgRec *arg0) {
+    u8 *r = (u8 *)arg0 + 0xCC /* PS1-layout */;
+    s16 f56 = arg0->f56;
+    s16 target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+    s32 diff = f56 - target;
+
+    if (diff < 0) {
+        diff = -diff;
+    }
+    if (diff >= 0x800) {
+        if (target < f56) {
+            arg0->f56 = (f56 + 0x14) & 0xFFF;
+            target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+            f56 = arg0->f56;
+            diff = f56 - target;
+            if (diff < 0) {
+                diff = -diff;
+            }
+            if (diff >= 0x800 || f56 < target) {
+                goto move;
+            }
+        } else {
+            arg0->f56 = (f56 - 0x14) & 0xFFF;
+            target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+            f56 = arg0->f56;
+            diff = f56 - target;
+            if (diff < 0) {
+                diff = -diff;
+            }
+            if (diff >= 0x800 || target < f56) {
+                goto move;
+            }
+        }
+    } else if (target < f56) {
+        arg0->f56 = (f56 - 0x14) & 0xFFF;
+        target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+        if (target < arg0->f56) {
+            goto move;
+        }
+    } else {
+        arg0->f56 = (f56 + 0x14) & 0xFFF;
+        target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+        if (arg0->f56 < target) {
+            goto move;
+        }
+    }
+    arg0->f56 = target;
+    arg0->f09 = 3;
+    func_8011FE3C(arg0);
+move:
+    if (*(s16 *)(r + 0x1C /* PS1-layout */) < *(s16 *)(r + 0x1A /* PS1-layout */)) {
+        arg0->f44 = arg0->f44 - arg0->f4C;
+    } else {
+        arg0->f44 = arg0->f44 + arg0->f4C;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    func_80120368((StgMove *)arg0);
+    *(s16 *)(r + 0x18 /* PS1-layout */) = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */,
+                                                          (SVECTOR *)(D_8012B884 + r[0x20] /* PS1-layout */ * 8)) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011FC94);
+#endif
 
 INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/text_80117290", D_80100474);
