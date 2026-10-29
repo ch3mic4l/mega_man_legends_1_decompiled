@@ -4171,8 +4171,8 @@ void func_80121314(StgRec *arg0) {
     }
     cosv = rcos(arg0->fDE) << 13;
     sinv = rsin(arg0->fDE) << 13;
-    arg0->f1C = *(s16 *)(r + 0xE2) << 16;
-    arg0->f24 = *(s16 *)(r + 0xE4) << 16;
+    arg0->f1C = *(s16 *)(r + 0xE2) << 16; /* PS1-layout */
+    arg0->f24 = *(s16 *)(r + 0xE4) << 16; /* PS1-layout */
     if (arg0->padD8[0] == 0) {
         arg0->f24 -= sinv;
         arg0->f1C += sign * cosv;
