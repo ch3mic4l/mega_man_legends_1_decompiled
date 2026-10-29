@@ -965,7 +965,49 @@ void func_801043F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104740);
+void func_80104740(StgRec *arg0) {
+    switch (arg0->state) {
+    case 0:
+        arg0->state++;
+        arg0->fAC = 0x25;
+        arg0->f56 = (PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x368))->f56 + 0x800) & 0xFFF; /* PS1-layout */
+        arg0->f110 = 7;
+        arg0->f328 &= ~8;
+        arg0->f32C = 4;
+        func_8001A050(0xDA, &arg0->pos);
+        break;
+    case 1:
+        arg0->f32C--;
+        if ((s16)arg0->f32C < 0) {
+            arg0->fAC = 0x26;
+            arg0->state++;
+            /* NEEDED: f328 is re-read here (a cached local: 464 B, 18 lines off) */
+            if (arg0->f328 & 0x20) {
+                PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x364))[8] = 0; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x364)) + 0x64) = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x368))->f56; /* PS1-layout */
+                *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x364)) + 0x9C) = 0x20; /* PS1-layout */
+                *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x364)) + 0xA0) = 4; /* PS1-layout */
+            }
+        }
+        break;
+    case 2:
+        arg0->f32E--;
+        if ((s16)arg0->f32E < 0) {
+            arg0->state++;
+            if (arg0->f328 & 0x20) {
+                func_800318D8(PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x364))); /* PS1-layout */
+                arg0->f328 &= 0xFFDF;
+                PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x368))[0xF] |= 4; /* PS1-layout */
+            }
+        }
+        func_8002FEA4((u8 *)arg0, -0xB0, 0, 0);
+        break;
+    case 3:
+        arg0->f328 |= 9;
+        PS1_P(u8, *(u32 *)((u8 *)arg0 + 0x368))[0xF] |= 2; /* PS1-layout */
+        break;
+    }
+}
 
 /* Reads the word f33C. When its low 24 bits (amt) are nonzero: if mask 0x38000000 is set and
  * f328 has mask 8, f332 += amt; then if f33C has mask 0x20000000 or f332 >= byte 0x29 of the
