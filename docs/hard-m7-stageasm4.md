@@ -1,6 +1,6 @@
 # m7-stageasm4: st19 `INCLUDE_ASM` give-ups, smallest first
 
-None reached a device-free MATCH. Size is `ours / expected` in bytes (the function's symbol size in the `--nonmatching` scratch object and in the expected object); Lines is the differing-line count (`tools/diff.py FUNC --unit UNIT --nonmatching`).
+The functions in this table did not reach a device-free MATCH (func_80111458, func_80114E60 and func_80107724 did and are not listed). Size is `ours / expected` in bytes (the function's symbol size in the `--nonmatching` scratch object and in the expected object); Lines is the differing-line count (`tools/diff.py FUNC --unit UNIT --nonmatching`).
 
 | Function | Size (ours / expected) | Lines | Note |
 |---|---|---|---|
