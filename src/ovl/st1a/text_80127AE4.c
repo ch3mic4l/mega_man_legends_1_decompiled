@@ -615,7 +615,72 @@ void func_801289B8(StgFx *hdr) {
     PS1_FN(StgFn, D_80138CFC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_801289F4);
+/* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as the spark initialiser fills it in. */
+typedef struct {
+    u8 kind;         /* 0x00 */
+    u8 f01;          /* 0x01 */
+    u8 pad2[6];
+    u8 f08;          /* 0x08 */
+    u8 f09;          /* 0x09 */
+    u8 f0A;          /* 0x0A */
+    u8 f0B;          /* 0x0B */
+    u8 pad0C;
+    s8 f0D;          /* 0x0D */
+    u8 pad0E[6];
+    u32 f14;         /* 0x14 */
+    u32 f18;         /* 0x18 */
+    u16 f1C;         /* 0x1C */
+    u16 f1E;         /* 0x1E */
+    u16 f20;         /* 0x20 */
+    u8 f22;          /* 0x22 */
+    u8 f23;          /* 0x23 */
+    u16 f24;         /* 0x24 */
+    u8 pad26[6];
+    u16 f2C;         /* 0x2C */
+    s16 f2E;         /* 0x2E */
+    u32 f30;         /* 0x30 */
+    u32 f34;         /* 0x34 */
+    u16 f38;         /* 0x38 */
+    u16 f3A;         /* 0x3A */
+    u16 f3C;         /* 0x3C */
+    u8 pad3E[2];
+    u8 f40;          /* 0x40 */
+    u8 f41;          /* 0x41 */
+    s16 f42;         /* 0x42 */
+    u8 pad44[4];
+} StgFxSparkInit;
+PS1_LAYOUT(StgFxSparkInit, 0x48);
+/* Effect handler: resets a freshly made spark record (state 1, shade 0x80, random f41 0..3 picking the f22/f23
+ * pair from the D_80138CDC table, f24 = 0x20), copies f1C/f1E/f20 to f38/f3A/f3C, and starts the 0x20-frame
+ * motion via func_800341BC. Same asm as st13's func_80104B68 (tools/families.py). */
+void func_801289F4(StgRec *h) {
+    StgFxSparkInit *fx = (StgFxSparkInit *)h;
+    u32 shade;
+
+    fx->f08 = 1;
+    fx->f40 = 0x80;
+    fx->f2E = 0x24;
+    fx->f09 = 0;
+    fx->f0A = 0;
+    fx->f0B = 0;
+    fx->f2C = 0;
+    fx->kind = fx->kind | 2;
+    fx->f42 = fx->f0D;
+    fx->f41 = rand() & 3;
+    fx->f30 = 0;
+    fx->f34 = 0;
+    fx->f38 = fx->f1C;
+    fx->f3A = fx->f1E;
+    fx->f3C = fx->f20;
+    shade = fx->f40;
+    fx->f14 = 0x3D08002E;
+    fx->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+    /* f41 is read again for f23 (not cached in a local): caching it changes 8 lines and shrinks the function from 308 to 300 bytes */
+    fx->f22 = D_80138CDC[fx->f41 * 2];
+    fx->f23 = D_80138CDD[fx->f41 * 2];
+    fx->f24 = 0x20;
+    func_800341BC((u8 *)fx + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, fx->f01, (u8 *)fx + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
+}
 
 /* PS1-layout: the effect record (the StgFx slot, 0x48 bytes) as this handler sees the part before 0x28 and the flags. */
 typedef struct {
@@ -1026,7 +1091,89 @@ void func_8012A0DC(ObjHdr *h) {
 extern u8 D_80138E10[];
 extern u8 D_80138E12[];
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A118);
+typedef struct {
+    u8 kind;         /* 0x00 */
+    u8 pad1[2];
+    u8 f03;          /* 0x03 */
+    u8 pad4[4];
+    u8 f08;          /* 0x08 */
+    u8 pad9;
+    u8 f0A;          /* 0x0A */
+    u8 f0B;          /* 0x0B */
+    s8 f0C;          /* 0x0C */
+    s8 f0D;          /* 0x0D */
+    s8 f0E;          /* 0x0E */
+    u8 pad0F[9];
+    s32 f18;         /* 0x18 */
+    s32 f1C;         /* 0x1C */
+    s32 f20;         /* 0x20 */
+    s32 f24;         /* 0x24 */
+    s32 f28;         /* 0x28 */
+    s32 f2C;         /* 0x2C */
+    s32 f30;         /* 0x30 */
+    s32 f34;         /* 0x34 */
+    s16 pad38;
+    s16 f3A;         /* 0x3A */
+    u16 padB;
+    s16 f3E;         /* 0x3E */
+    u32 f40;         /* 0x40 */
+    u16 f44;         /* 0x44 */
+    u16 f46;         /* 0x46 */
+} StgFxA118;
+PS1_LAYOUT(StgFxA118, 0x48);
+
+/* Effect handler: initialises a fresh effect record (colour 0x02808080, texture words from D_80138E10/E12 by f03 and
+   f0D; f18/f20/f28 are set to 0x1000 but their low halfwords are cleared, so they end 0), then calls func_8002F9C4
+   with a frame index (low nibble of f03 kept when 4..6, else 4 or 5; +2 when f0E is 0, so 6 becomes 8) and plays
+   sound 0xA1 if f0C is set. */
+void func_8012A118(StgRec *h) {
+    StgFxA118 *fx = (StgFxA118 *)h;
+    u32 t;
+
+    fx->kind |= 2;
+    /* f03 is read again below (not cached in a local): caching it changes 21 lines and shrinks the function from 344 to 336 bytes */
+    t = fx->f03 & 0xF;
+    /* f0D is read twice (not cached in a local): caching it changes 14 lines and shrinks the function from 344 to 332 bytes */
+    fx->f44 = *(u16 *)&D_80138E10[t * 16 + fx->f0D * 4];
+    fx->f46 = *(u16 *)&D_80138E12[t * 16 + fx->f0D * 4];
+    fx->f40 = 0x2808080;
+    fx->f0A = 0;
+    fx->f3E = 0;
+    fx->f18 = 0x1000;
+    fx->f1C = 0;
+    fx->f20 = 0x1000;
+    fx->f24 = 0;
+    fx->f28 = 0x1000;
+    fx->f2C = 0;
+    fx->f30 = 0;
+    fx->f34 = 0;
+    *(s16 *)&fx->f28 = 0;
+    *(s16 *)&fx->f20 = 0;
+    *(s16 *)&fx->f18 = 0;
+    if (fx->f03 & 0x80) {
+        t = 4;
+    } else {
+        t = fx->f03 & 0xF;
+        switch (t) {
+        case 4:
+        case 5:
+        case 6:
+            break;
+        default:
+            t = (~fx->f3A < 0x1E) ? 4 : 5;
+            break;
+        }
+    }
+    if (fx->f0E == 0) {
+        t += 2;
+    }
+    func_8002F9C4((u8 *)fx, (u8 *)&t);
+    fx->f0B = 0;
+    fx->f08++;
+    if (fx->f0C != 0) {
+        func_8001A050(0xA1, (StgPos *)((u8 *)fx + 0x38 /* PS1-layout */));
+    }
+}
 
 extern u8 D_80138EE0[8];
 extern u32 D_80138EF4[];
