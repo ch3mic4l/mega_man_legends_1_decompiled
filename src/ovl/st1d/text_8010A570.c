@@ -1355,7 +1355,35 @@ void func_8010CDE4(u8 *hdr) {
     rec->f08 = 1;
 }
 
+#ifdef NON_MATCHING
+void func_8010CF78(StgRec *rec) {
+    StgRec *main_slot = (StgRec *)func_80036294(rec->f0C);
+    StgRec *a;
+    StgRec *b;
+
+    if (main_slot->f6E >= 0) {
+        if (!(main_slot->f0C & 1)) {
+            func_80032488(rec);
+        }
+        if (rec->f0D > 0) {
+            a = (StgRec *)func_80036294(rec->f0D);
+            if (a->f6E >= 0) {
+                a->pos = *(StgPos *)&rec->f180[1];
+            }
+        }
+        if ((s8)rec->f0E > 0) {
+            b = (StgRec *)func_80036294((s8)rec->f0E);
+            if (b->f6E >= 0) {
+                b->pos = *(StgPos *)&rec->f180[2];
+            }
+        }
+    } else {
+        rec->f08 = 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010D084(u8 *rec) {
