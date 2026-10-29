@@ -1120,8 +1120,9 @@ typedef struct {
     u16 f46;         /* 0x46 */
 } StgFxA118;
 
-/* Effect handler: sets up a fresh spark record (scale 0x1000, colour, sprite from
-   the tables at D_80138E10/E12) and picks the frame index t for func_8002F9C4. */
+/* Effect handler: initialises a fresh effect record (scale 0x1000, colour 0x02808080,
+   texture words from D_80138E10/E12 by f03 and f0D), then calls func_8002F9C4
+   with a frame index (4/5, +2 when f0E is 0) and plays sound 0xA1 if f0C is set. */
 void func_8012A118(StgRec *h) {
     StgFxA118 *fx = (StgFxA118 *)h;
     u32 t;

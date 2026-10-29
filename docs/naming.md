@@ -2119,3 +2119,4 @@ with the cut; its comment now says where it is called from.
 | Address | New name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x801289F4` | `Stg_fx_spark_init` (proposed; also st13 `func_80104B68`) | func | behaviour: resets a new spark effect record (state 1, shade 0x80, random f41 0..3 picks the f22/f23 colour pair, copies f1C/f1E/f20 to f38/f3A/f3C) and starts the 0x20-frame motion via `func_800341BC`. MATCHING; the rename waits (it needs the four steps in both overlays, and the data table that points at it). Locals renamed (`fx`). No Capcom name attested. |
+| `st1a 0x8012A118` | `Stg_fx_init_sprite` (proposed) | func | behaviour: sets state bit 2, loads the two texture words from `D_80138E10/E12` (index f03 low nibble, f0D), scale 0x1000, colour `0x02808080`, picks a frame index (4/5, +2 when f0E is 0) for `func_8002F9C4`, and calls `func_8001A050(0xA1, &f38)` when f0C is set. MATCHING; rename waits (symbols file and data-table steps). |
