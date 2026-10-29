@@ -718,9 +718,41 @@ void func_80116930(ObjHdr *h) {
     PS1_FN(StgFxFn, D_8011C648[arg0->f3])(arg0);
 }
 
-extern u16 D_800C1C86[];
+extern s16 D_800C1C86[];
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_8011696C);
+void func_8011696C(StgRec *arg0) {
+    u32 rec;
+
+    if (arg0->f08 == 0) {
+        if (D_800C1C86[0] == 0) {
+            D_800C1C86[0] = -0x200;
+            rec = STAGE_IDX + 0x10;
+            for (;;) {
+                u32 node = *PS1_P(u32, rec + 4);
+                if (node == 0) { break; }
+                *PS1_P(u16, rec) -= 0x200;
+                rec += 0xC;
+            }
+        }
+        arg0->f08++;
+        return;
+    }
+    D_800C1C86[0] += 0x40;
+    rec = 0x10; /* matching form: an offset from STAGE_IDX; a full address here reorders the base setup (5 lines off) */
+    for (;;) {
+        u32 node = *PS1_P(u32, STAGE_IDX + rec + 4);
+        if (node == 0) { break; }
+        if (D_800C1C86[0] == 0x200) {
+            *PS1_P(u16, STAGE_IDX + rec) -= 0x3C0;
+        } else {
+            *PS1_P(u16, STAGE_IDX + rec) += 0x40;
+        }
+        rec += 0xC;
+    }
+    if (D_800C1C86[0] == 0x200) {
+        D_800C1C86[0] = -0x200;
+    }
+}
 
 /* Walks the 12-byte records from STAGE_IDX + 0x10 while the word at +4 is nonzero: the halfword at
  * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and func_800319F4(rec). */
