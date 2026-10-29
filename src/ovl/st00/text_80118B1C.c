@@ -850,7 +850,77 @@ void func_80118FF4(StgRec *rec) {
     func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
 }
 
+/* The animation slot as func_8011917C uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
+typedef struct {
+    u8 pad0[0xB];
+    u8 count; /* 0x0B */
+    s32 phase; /* 0x0C */
+    u8 pad10[8];
+    u32 sets[3]; /* 0x18 */
+} StgPalAnim;
+
+/* One image-list entry of D_8011CE88 (0x10 bytes). */
+typedef struct {
+    s32 key; /* 0x00 */
+    s32 sub; /* 0x04 */
+    s32 pair; /* 0x08 */
+    u32 count; /* 0x0C */
+} StgImgList;
+
+extern StgImgList D_8011CE88[4];
+void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+
+#ifdef NON_MATCHING
+void func_8011917C(StgPalAnim *a) {
+    s32 sp10[4];
+    u8 sp20[8];
+    s32 wrapped = 0;
+    s32 add;
+    u32 j;
+    u32 k;
+    u32 i;
+    s32 n;
+
+    a->phase += 0x1000;
+    if (a->phase > 0x3FFFF) {
+        a->phase -= 0x40000;
+        wrapped = 1;
+    }
+    add = (a->phase >> 12) & 0x3F;
+    a->count++;
+    if (a->count * 128 >= 0x800) {
+        a->count = 0;
+    }
+    for (k = 0; k < 3; k++) {
+        u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
+        for (j = 0; j < 8; j += 2) {
+            dst[j] = *(u32 *)(D_80122640 + k * 0x40 + j * 4) + (add | (add << 16));
+            dst[j + 1] = *(u32 *)(D_80122640 + 4 + j * 4 + k * 0x40) + (add | (add << 16));
+        }
+    }
+    for (n = 0; n < 4; n++) {
+        func_8002DC84(sp10, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
+        for (i = 0; i < D_8011CE88[n].count; i++) {
+            func_8002DD1C(sp20, sp10[2], i);
+            sp20[0] += 1;
+            sp20[2] += 1;
+            sp20[4] += 1;
+            sp20[6] += 1;
+            if (wrapped != 0) {
+                sp20[0] -= 0x40;
+                sp20[2] -= 0x40;
+                sp20[4] -= 0x40;
+                sp20[6] -= 0x40;
+            }
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), i, (s32 *)sp20);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_8011917C);
+#endif
 
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
  * at +8 selects from D_8011CF48 (StgAnimFn, on the slot viewed as a StgAnim). */
