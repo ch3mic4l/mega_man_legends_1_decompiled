@@ -53,7 +53,7 @@ static u32 getu16(const u8 *p, u32 off) { return (u16)gets16(p, off); }
 
 static void model(const u8 *ram, u32 cursor, u32 pkoff, s32 color, int fn, int flaw, Out *o) {
     const u8 *sp = ram + SPK;
-    u32 step = sp[5], t, w[11], end;
+    u32 step = sp[5], t, w[11], end; /* PS1-layout */
     s32 life = gets16(sp, 6);
     int i;
 
