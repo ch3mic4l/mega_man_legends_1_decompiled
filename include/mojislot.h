@@ -41,7 +41,7 @@ typedef struct {
     u32 saved80; /* 0x80: flag bit 27 as it was when an open/close animation began (Moji_sub_00_frame_unfold, Moji_sub_01_frame_anim) */
     u8 b84;
     u8 step85; /* 0x85: the open/close step of Moji_sub_00_frame_unfold */
-    u8 b86, b87;
+    s16 h86; /* 0x86: the character index of the name entry func_80057FF8 (0..0x24) */
     s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up. Signed: Moji_sub_00_frame_unfold's asm compares +0x8A and +0x92 with lh (slt);
                   * the other loads are lhu but only feed halfword stores (func_8005ACA8, Moji_sub_00_frame_unfold's updates), where the signedness does not show */
     u32 prim[7]; /* 0x98: the primitives of func_8005BCE4 (two flat, then four gradient), the last word is unused here */
@@ -94,6 +94,8 @@ s32 func_800598C8(MojiSlot *slot);
 s32 func_8005A634(MojiSlot *slot);
 /* The command that builds the answer list of the list D_80098850 from scene flags, a MojiCmdFn (FUNCTIONAL, test src/pc/functest/func_80056D10.c). */
 s32 func_80056D10(MojiSlot *slot);
+/* The name entry command, a MojiCmdFn (the table entry 0xCE; FUNCTIONAL, test src/pc/functest/func_80057FF8.c). */
+s32 func_80057FF8(MojiSlot *slot);
 
 /* The text request of the stage overlays (src/main/game_800485E4.c): starts the entry (only its low byte is used, so the callers pass it unnarrowed, as the original does)
  * for the slot with the message data at STAGE_MSG_DATA. Shared by the definition, its callers and the functest wrapper (src/pc/functest/wraps.c). */

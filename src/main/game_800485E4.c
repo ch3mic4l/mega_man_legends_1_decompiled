@@ -6840,7 +6840,116 @@ fill:
     slot->draw += 3;
 }
 
+#ifdef NON_MATCHING
+extern u8 D_8008D0AC[]; /* the 37 characters of the name entry ([]: lui addressing) */
+extern u8 D_800986E0;   /* the blinking colour of the current character (0x60..0x90) */
+extern u8 D_800986E4;   /* its step (+2 or -2) */
+
+/* A MojiCmdFn: the name entry. The command byte +1 is the name length; the name's characters are the bytes +2 of the 3-byte cells before the parse position. Returns 0 while editing, 1 when the
+ * name is committed (to the halfwords from +4 of the record D_800C1B94[D_800989D4]). */
+s32 func_80057FF8(MojiSlot *slot) {
+    u32 buttons;
+    u16 i;
+    s32 ret;
+    u8 cur;
+
+#define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
+    ret = 0;
+    if (!(slot->flags & 0x1000000)) {
+        u8 len;
+
+        slot->flags |= 0x1000000;
+        slot->hBC = 0;
+        slot->h86 = 0;
+        len = PS1_P(u8, slot->w6C)[1];
+        slot->b73 = 0;
+        slot->b71 = 0;
+        slot->b72 = len;
+        D_800986E0 = 0x60;
+        D_800986E4 = 2;
+        for (i = 0; i < (s8)slot->b72; i++)
+            NAME_CELL(i)[2] = D_8008D0AC[0];
+    }
+    cur = slot->b71;
+    buttons = slot->hB8 | ((u32)slot->hBA << 16);
+    slot->flags |= 0x10000000;
+    if (buttons & 0x40200000) {
+        slot->b71 = cur + 1;
+        if ((s8)slot->b71 >= (s8)slot->b72) {
+            u8 *rec;
+
+            slot->flags &= 0xFEFFFFFF;
+            rec = (u8 *)&D_800C1B94[D_800989D4];
+            for (i = 0; i < (s8)slot->b72; i++)
+                ((u16 *)(rec + 4))[i] = NAME_CELL(i)[2]; /* PS1-layout */
+            ret = 1;
+        } else {
+            cur = NAME_CELL((s8)slot->b71)[2];
+            for (i = 0; i < 0x25 && D_8008D0AC[i] != cur; i++)
+                ;
+            slot->h86 = i;
+        }
+        func_8001A008(0x82, 1, 0);
+    } else if (buttons & 0x10800000) {
+        if (cur != 0)
+            slot->b71 = cur - 1;
+        func_8001A008(0x83, 1, 0);
+        cur = NAME_CELL((s8)slot->b71)[2];
+        for (i = 0; i < 0x25 && D_8008D0AC[i] != cur; i++)
+            ;
+        slot->h86 = i;
+    } else if (slot->hBA & 0x10) {
+        slot->hBC = 0;
+        slot->h86++;
+        func_8001A008(0x81, 1, 0);
+    } else if ((buttons & 0x100010) == 0x10) {
+        if (slot->hBC >= 0xD) {
+            slot->hBC = 0xC;
+            slot->h86++;
+            func_8001A008(0x81, 1, 0);
+        } else {
+            slot->hBC++;
+        }
+    } else if (slot->hBA & 0x40) {
+        slot->hBC = 0;
+        slot->h86--;
+        func_8001A008(0x81, 1, 0);
+    } else if ((buttons & 0x400040) == 0x40) {
+        if (slot->hBC >= 0xD) {
+            slot->hBC = 0xC;
+            slot->h86--;
+            func_8001A008(0x81, 1, 0);
+        } else {
+            slot->hBC++;
+        }
+    }
+    if (slot->h86 >= 0x25)
+        slot->h86 = 0;
+    if (slot->h86 < 0)
+        slot->h86 = 0x24;
+    if ((u16)ret == 0) {
+        u8 step;
+
+        for (i = 0; i < (s8)slot->b72; i++)
+            NAME_CELL(i)[1] = 0x50;
+        NAME_CELL((s8)slot->b71)[2] = D_8008D0AC[slot->h86];
+        NAME_CELL((s8)slot->b71)[1] = D_800986E0;
+        step = D_800986E4;
+        D_800986E0 += step;
+        if (D_800986E0 == 0x90 || D_800986E0 == 0x60)
+            D_800986E4 = -step;
+    } else {
+        for (i = 0; i < (s8)slot->b72; i++)
+            NAME_CELL(i)[1] = 0x80;
+        slot->w6C += 2;
+    }
+#undef NAME_CELL
+    slot->flags |= 0x800000;
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057FF8);
+#endif
 
 extern u16 D_8008D8EC[];
 extern u8 D_8008D029[];
