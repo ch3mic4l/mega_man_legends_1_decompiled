@@ -179,7 +179,6 @@ void func_80113788(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group record at +0x308 */
 
-    /* PS1-layout: the byte at +0xA is the low half of the halfword f0A, used as a counter */
     switch (arg0->f09) {
     case 0:
         func_8011309C(arg0);
@@ -206,16 +205,16 @@ void func_80113788(StgRec *arg0) {
         /* fallthrough */
     case 4:
         pl->f184 = 0;
-        ((u8 *)arg0)[0xA] = 1;
+        ((u8 *)arg0)[0xA] = 1; /* PS1-layout: byte of f0A, a counter */
         arg0->f09 = arg0->f09 + 1;
         break;
     case 5:
-        ((u8 *)arg0)[0xA] = ((u8 *)arg0)[0xA] - 1;
-        if (((u8 *)arg0)[0xA] == 0) {
+        ((u8 *)arg0)[0xA] = ((u8 *)arg0)[0xA] - 1; /* PS1-layout: byte of f0A, a counter */
+        if (((u8 *)arg0)[0xA] == 0) { /* PS1-layout: byte of f0A, a counter */
             arg0->f08 = 1;
             arg0->f09 = 0;
-            ((u8 *)arg0)[0xA] = 0x2D;
-            *(u32 *)(grp + 4) = 0x048C0002;
+            ((u8 *)arg0)[0xA] = 0x2D; /* PS1-layout: byte of f0A, a counter */
+            *(u32 *)(grp + 4) = 0x048C0002; /* PS1-layout */
         }
         break;
     }
