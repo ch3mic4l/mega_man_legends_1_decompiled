@@ -153,15 +153,15 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     {
         int big = flaw == 4 ? (w80 > 0x5F5E0Fu && (int32_t)w80 > 0) : flaw == 6 ? w80 >= 0x5F5E0Fu : w80 > 0x5F5E0Fu;
 
-        if (big && !(r[6] & (flaw == 5 ? 0x40u : 0x80u))) {
-            r[8] = 2;
-            r[9] = 0;
+        if (big && !(r[6] & (flaw == 5 ? 0x40u : 0x80u))) { /* PS1-layout */
+            r[8] = 2; /* PS1-layout */
+            r[9] = 0; /* PS1-layout */
             return;
         }
     }
-    idx0 = r[9];
+    idx0 = r[9]; /* PS1-layout */
     event(FTG_ST0E_50A0, REC, 0, 0);
-    idx1 = r[9]; /* flaw 7 takes f09 before func_801050A0, flaw 8 before func_8003648C */
+    idx1 = r[9]; /* PS1-layout */ /* flaw 7 takes f09 before func_801050A0, flaw 8 before func_8003648C */
     if (flaw == 17)
         event(FTG_3648C, REC, REC + 0x348, 0);
     else
@@ -169,22 +169,22 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     v3648 = (u32)ret3648;
     if (flaw != 19)
         wr32(r + (flaw == 18 ? 0x35C : 0x358), v3648);
-    idx = flaw == 7 ? idx0 : flaw == 8 ? idx1 : r[9];
-    st = r[8];
-    fac0 = r[0xAC];
-    fad0 = r[0xAD];
+    idx = flaw == 7 ? idx0 : flaw == 8 ? idx1 : r[9]; /* PS1-layout */
+    st = r[8]; /* PS1-layout */
+    fac0 = r[0xAC]; /* PS1-layout */
+    fad0 = r[0xAD]; /* PS1-layout */
     {
         unsigned h = (rd32(im + TAB + 4u * idx) - HADDR(0)) / 0x100u;
 
         event(K_H + (int)h, REC, 0, 0);
     }
     if (flaw == 19)
-        wr32(r + 0x358, v3648);
+        wr32(r + 0x358, v3648); /* PS1-layout */
     if (flaw != 9)
-        st = r[8];
+        st = r[8]; /* PS1-layout */
     if (flaw != 10) {
-        fac0 = r[0xAC];
-        fad0 = r[0xAD];
+        fac0 = r[0xAC]; /* PS1-layout */
+        fad0 = r[0xAD]; /* PS1-layout */
     }
     if (st != 2) {
         a1 = fac0;
@@ -199,17 +199,17 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         } else {
             event(FTG_2488, REC, 0, 0);
         }
-        h6e = rd16(r + 0x6E);
-        f00a = r[0]; /* flaw 15 takes f00 before func_80105148, flaw 16 after it but before func_801051B0 */
+        h6e = rd16(r + 0x6E); /* PS1-layout */
+        f00a = r[0]; /* PS1-layout */ /* flaw 15 takes f00 before func_80105148, flaw 16 after it but before func_801051B0 */
         event(FTG_ST0E_5148, REC, 0, 0);
         if (flaw != 13)
-            h6e = rd16(r + 0x6E);
+            h6e = rd16(r + 0x6E); /* PS1-layout */
         if (flaw == 14)
             h6e &= 0xFFu;
-        f00b = r[0];
+        f00b = r[0]; /* PS1-layout */
         if (h6e != 0)
             event(FTG_ST0E_51B0, REC, 0, 0);
-        f00 = flaw == 15 ? f00a : flaw == 16 ? f00b : r[0];
+        f00 = flaw == 15 ? f00a : flaw == 16 ? f00b : r[0]; /* PS1-layout */
         if (f00 & (flaw == 21 ? 4u : 2u)) {
             if (flaw == 20)
                 event(FTG_C8CC, REC, 0x200, 0x40);
