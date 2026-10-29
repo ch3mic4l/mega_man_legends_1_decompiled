@@ -55,7 +55,7 @@ static void w32(u8 *ram, u32 o, u32 v) {
 }
 
 static u32 r32(const u8 *ram, u32 o) {
-    return ram[o] | ram[o + 1] << 8 | ram[o + 2] << 16 | (u32)ram[o + 3] << 24;
+    return (u32)ram[o] | (u32)ram[o + 1] << 8 | (u32)ram[o + 2] << 16 | (u32)ram[o + 3] << 24;
 }
 
 /* the asm on a ram copy; flaw 0 is the asm, 1.. the model-only controls */
