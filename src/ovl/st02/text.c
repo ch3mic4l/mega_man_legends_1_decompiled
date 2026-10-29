@@ -287,10 +287,9 @@ extern s8 D_800BBCF0;
  * and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30 and the constants 0x3E8, 0 and
  * -0x1F4. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: device-free plain form, 15 lines off (score 395): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
 void func_80100694(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
-    s32 mode = 3; /* matching form: one shared constant register, loaded before the branch */
     if (rec->f10 == 0) {
         D_8010A5E4 = 0;
         PS1_P(StgRec, D_8010A5D4)->f0D = 0;
@@ -298,11 +297,10 @@ void func_80100694(StgHdlRec *h) {
         D_800BBCE2 = 0x100;
         D_800BBAC8 = 0;
         D_800BBA90 = 0;
-        D_800BBC18 = mode;
-        D_800BBCC0 = mode;
+        D_800BBC18 = 3;
+        D_800BBCC0 = 3;
         D_800BBCF0 = 1;
-        /* matching form: the raw read of f30 (not the field) keeps the load after the stores */
-        func_80105884(*(s32 *)((u8 *)rec + 0x30) /* PS1-layout */, 0x3E8, 0, -0x1F4);
+        func_80105884((s32)rec->f30, 0x3E8, 0, -0x1F4);
     }
 }
 #else
