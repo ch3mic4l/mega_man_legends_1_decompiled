@@ -885,7 +885,34 @@ void func_801113C4(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111458);
+/* On f10 == 0: D_800B55F8 = 0x89, func_80111C08(0x16), func_80111B1C(1, 1); on 0xA: func_80111C08(0x17); on 0x32:
+ * D_800B55F8 = 0x88. Always sets D_800BC7D4 = D_80118E88[(u16 at scratchpad 0x2) & 3] << 16. From f10 0x33 on, the
+ * player's saved position z gains 3 and the saved fix z is saved position x << 16. */
+void func_80111458(StgHdlRec *h) {
+    StgRec *rec = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->f10) {
+    case 0:
+        D_800B55F8 = 0x89;
+        func_80111C08(0x16);
+        func_80111B1C(1, 1);
+        break;
+    case 0xA:
+        func_80111C08(0x17);
+        break;
+    case 0x32:
+        D_800B55F8 = 0x88;
+        break;
+    }
+    D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
+    /* PS1-layout: f10 read as a plain word, not a StgRec member: as a member cc1 reuses the switch's load (12 bytes fewer) */
+    if (*(s32 *)((u8 *)h + 0x10) >= 0x33) {
+        pl->savedPos.z += 3;
+        pl->savedFix.z = (u32)pl->savedPos.x << 16;
+    }
+    func_80111C6C((u8 *)pl);
+}
 
 /* When f10 is 0: sets mask 0x02 in f00 of the records at f2C and f30, and gives both f09 = 1 and
  * state = 0. When f10 is 0x3C: the record at f2C gets f09 = 3 and state = 0. In every case:
