@@ -4,12 +4,12 @@
  * scratchpad 0x70, the count D_800988FC, the list D_800BE6D8; with the queue full it returns the RAM address 0) and stores, in the asm's order:
  *   c = (0x40 - (nb >> 3 << 2)) & 0xFF;  r = (rsin((rec[0x0E] & 0x7F) << 5) * 0x3C >> 12) + 0x50;
  *   p[1] = 0x2E000000 | c << 16 | c << 8 | c;  p[2] = x | y << 16 with x = lhu rec+0x1C + (rsin(nb << 3) * r >> 12) and y = lhu rec+0x1E - (nb << 2) (both low halfwords);
- *   p[3] = 0x3D480040;  the halfword at p + 0x10 = lhu rec+0x20 (p[4]'s high half is stack garbage in the asm and the C alike: not checked);  p[5] = 0x2E005F;
+ *   p[3] = 0x3D480040;  p[4] = lhu rec+0x20 (its high half, p + 0x12, is stack residue on the PS1; the PC build zeroes it with PS1_RESIDUE, so the model expects 0 there);  p[5] = 0x2E005F;
  *   p[6] = (nb >> 1) + 0x14;  p[7] = 0x1F40;  p[8] = 0;  p[9] = 0x1F5F. p[0] is not written.
  *
  * Expectations. `model()` replays that on the synthetic image as a log of writes (the queue bookkeeping of func_8002D464 included: list[count] = cursor, count + 1, cursor + 0x28, unless
  * count >= 0x100 unsigned, then p = 0), calling the real rsin on a quarter-wave table the test fills with a ramp plus noise; the log is applied to a copy of ps1ram and the whole of ps1ram
- * and the scratchpad must equal the C's afterwards (except the unchecked halfword above). Model-only controls (each must differ from the asm model on at least three cases): the counter
+ * and the scratchpad must equal the C's afterwards, the residue half included. Model-only controls (each must differ from the asm model on at least three cases): the counter
  * threshold 0x81, the reset value 1, c from nb >> 2, c from 0x48, the first rsin angle << 4, 0x3D for 0x3C, 0x4F for 0x50, x shifted by 11, x from rsin(nb << 2), y from
  * nb << 3, 0x2D in p[1], p[6] + 0x15, p[6] from nb >> 2, fifteen iterations, the halfword from rec + 0x22, x and y swapped, 0x3D480041, 0x1F41, p[9] omitted, the counter not stored back,
  * p[8] = 1, 0x2E005E, x and y from the old counter. */
@@ -45,8 +45,6 @@ typedef struct {
 typedef struct {
     int n;
     Wr w[MAXLOG];
-    u32 hole[16]; /* the p + 0x12 offsets (the unchecked halves) */
-    int nholes;
 } Log;
 
 static u32 rd16(const u8 *p) {
@@ -77,7 +75,6 @@ static void model(const u8 *img, u32 rec, u32 cur, u32 count, int flaw, Log *l) 
     u32 cursor = cur, n = count;
 
     l->n = 0;
-    l->nholes = 0;
     for (i = 0; i < iters; i++) {
         u32 b = img[rec + 0x28 + 2 * (u32)i], nb, c, r, x, y, lo, s3, p;
         s32 a1 = (s32)(((u32)img[rec + 0x0E] & (flaw == 6 ? 0xFFu : 0x7Fu)) << (flaw == 5 ? 4 : 5));
@@ -110,10 +107,7 @@ static void model(const u8 *img, u32 rec, u32 cur, u32 count, int flaw, Log *l) 
         put(l, p + 4, 4, (flaw == 12 ? 0x2D000000u : 0x2E000000u) | c << 16 | c << 8 | c);
         put(l, p + 8, 4, x | y << 16);
         put(l, p + 12, 4, flaw == 18 ? 0x3D480041u : 0x3D480040u);
-        put(l, p + 16, 2, lo);
-        if (l->nholes < 16) {
-            l->hole[l->nholes++] = p + 18;
-        }
+        put(l, p + 16, 4, lo); /* the high half p + 0x12 is the native residue, 0 */
         put(l, p + 20, 4, flaw == 23 ? 0x2E005Eu : 0x2E005Fu);
         put(l, p + 24, 4, s3);
         put(l, p + 28, 4, flaw == 19 ? 0x1F41u : 0x1F40u);
@@ -198,9 +192,6 @@ void functest_st19_func_8010FCD4(void) {
         }
 
         st19__func_8010FCD4(ps1ram + REC);
-        for (k = 0; k < lg.nholes; k++) { /* the unchecked halfword: take the C's */
-            memcpy(exp + lg.hole[k], ps1ram + lg.hole[k], 2);
-        }
         FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
         FT_CHECK(memcmp(g_scratch, exp_scr, PS1_SCRATCH_SIZE) == 0);
         memcpy(ps1ram, saved, PS1_RAM_SIZE);

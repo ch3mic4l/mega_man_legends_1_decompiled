@@ -577,6 +577,7 @@ void func_8010FCD4(StgRec *arg0) {
         pkt[9] = 0x1F5F;
         pkt[6] = (u16)((b >> 1) + 0x14);
         pkt[8] = 0;
+        PS1_RESIDUE(v[3]); /* the word copy below takes v[3] too; the original leaves it as stack residue */
         pkt[2] = *(u32 *)&v[0]; /* PS1-layout */
         pkt[4] = *(u32 *)&v[2]; /* PS1-layout */
     }
