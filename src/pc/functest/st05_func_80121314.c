@@ -3,8 +3,8 @@
  * from the original asm, instruction by instruction. r = the stage record:
  *
  *   - sign = 1, or -1 when the byte (the word at r+0xCC, an address) + (byte r+0xDA) * 8 + 2 has bit 4;
- *   - c = rcos(s16 r+0xDE) << 13 and s = rsin(s16 r+0xDE) << 13 (32 bits, the product stays within 32);
- *   - r+0x1C = (s16 r+0xE2) << 16 and r+0x24 = (s16 r+0xE4) << 16 are stored, then the direction byte r+0xD8 picks the arm (compare with 0, with 1, with 2, else), each arm reloads the
+ *   - c = rcos(s16 r+0xDE) * 8192 and s = rsin(s16 r+0xDE) * 8192 (32 bits, the product stays within 32);
+ *   - r+0x1C = (s16 r+0xE2) * 65536 and r+0x24 = (s16 r+0xE4) * 65536 are stored, then the direction byte r+0xD8 picks the arm (compare with 0, with 1, with 2, else), each arm reloads the
  *     two words: 0: +0x24 -= s, +0x1C += sign * c;  1: +0x1C -= s, +0x24 -= sign * c;  2: +0x24 += s, +0x1C -= sign * c;  else: +0x1C += s, +0x24 += sign * c;
  *   - func_80030150(r + 0x1C, r + 0x14) (a recording double: the hook logs the arguments and the whole record, writes the halfwords +0x14 / +0x18 from the high halves of +0x1C / +0x24 and
  *     clobbers both words, so a store of them after the call shows);

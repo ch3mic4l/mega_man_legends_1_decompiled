@@ -4287,10 +4287,10 @@ void func_80121314(StgRec *arg0) {
     if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
         sign = -1;
     }
-    cosv = rcos(arg0->fDE) << 13;
-    sinv = rsin(arg0->fDE) << 13;
-    arg0->f1C = *(s16 *)(r + 0xE2) << 16; /* PS1-layout */
-    arg0->f24 = *(s16 *)(r + 0xE4) << 16; /* PS1-layout */
+    cosv = rcos(arg0->fDE) * 8192;
+    sinv = rsin(arg0->fDE) * 8192;
+    arg0->f1C = *(s16 *)(r + 0xE2) * 65536; /* PS1-layout */
+    arg0->f24 = *(s16 *)(r + 0xE4) * 65536; /* PS1-layout */
     if (arg0->padD8[0] == 0) {
         arg0->f24 -= sinv;
         arg0->f1C += sign * cosv;
@@ -4319,8 +4319,8 @@ void func_801214A0(u8 *arg0) {
     s16 tgt = r->fDC;
     s32 lim = 8;
     u8 *row = PS1_P(u8, r->fCC) + r->fDA * 8;
-    s32 dx = ((row[0] - 0x40) << 9) - r->pos.x; /* PS1-layout */
-    s32 dz = ((row[1] - 0x40) << 9) - r->pos.z; /* PS1-layout */
+    s32 dx = ((row[0] - 0x40) * 512) - r->pos.x; /* PS1-layout */
+    s32 dz = ((row[1] - 0x40) * 512) - r->pos.z; /* PS1-layout */
     s32 sum;
     s32 thr;
     u32 sel = row[2] & 0xE0; /* PS1-layout */
@@ -5950,7 +5950,7 @@ void func_8012478C(StgRec *r) {
         r->f09 = 0;
     }
     r->fDC += 0x22;
-    r->f20 = (r->fDE + r->fE0) << 16;
+    r->f20 = (s32)((u32)(r->fDE + r->fE0) << 16);
     step = ((s32)((u32)pl->fix.y - (u32)r->f20) >= 0) ? 5 : -5;
     r->f46 += step;
     if (r->f46 < 0 ? -r->f46 > 0xA0 : r->f46 > 0xA0) {
@@ -5961,7 +5961,7 @@ void func_8012478C(StgRec *r) {
         ((s16 *)sub)[10] = ((s16 *)sub)[11];
         r->f46 = 0;
     }
-    r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+    r->f20 = (s32)((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
     r->f56 = (r->f56 + 0x14) & 0xFFF;
     r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
     r->f44 += 5;
@@ -5985,7 +5985,7 @@ void func_8012478C(StgRec *r) {
             } else {
                 ((s16 *)sub)[9] = h;
             }
-            r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+            r->f20 = (s32)((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
             func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
         }
     }

@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_801214A0` of the st05 overlay (src/ovl/st05/text_8011A194.c; the C symbol of the PC build is st05__func_801214A0). The expectation is a model written
  * from the original asm. r = the stage record (a byte image), the word at r+0xCC is the address of a table of 8-byte rows, row = table + (byte r+0xDA) * 8:
  *
- *   - dx = ((row[0] - 0x40) << 9) - (s16 r+0x14), dz = ((row[1] - 0x40) << 9) - (s16 r+0x18), sum = |dx| + |dz|; r+0xE0 = sum + 0x1FF (low half);
+ *   - dx = ((row[0] - 0x40) * 512) - (s16 r+0x14), dz = ((row[1] - 0x40) * 512) - (s16 r+0x18), sum = |dx| + |dz|; r+0xE0 = sum + 0x1FF (low half);
  *   - lim = 8, or 0x20 when bit 4 of the flags (byte r+0xDB) is set;
  *   - when (flags & 0x11) == 0: sel = row[2] & 0xE0; sel != 0: base = (f44 * ((f44 >> 4) + 6)) >> 4 (f44 = s16 r+0x44), thr = base + 0x180, + 0x380 for sel 0x40, + 0x580 for 0x60;
  *     when thr >= (s16)sum bit 4 of r+0xDB is set and r+0x4C = 0; sel == 0: v = f44 - 0x140, thr = ((v * v) >> 7) - v + 0x400; when thr >= (s16)sum r+0xDB = flags | 1 and a positive r+0x4C is cleared;
@@ -72,8 +72,8 @@ static void model(u8 *m, u32 *arms) {
     const u8 *row = ps1ram + (tbl & 0x1FFFFFu) + (u32)m[0xDA] * 8u; /* PS1-layout */
     u8 fl = m[0xDB]; /* PS1-layout */
     s16 tgt = rd16(m, 0xDC);
-    s32 dx = (((s32)row[0] - 0x40) << 9) - rd16(m, 0x14); /* PS1-layout */
-    s32 dz = (((s32)row[1] - 0x40) << 9) - rd16(m, 0x18); /* PS1-layout */
+    s32 dx = (((s32)row[0] - 0x40) * 512) - rd16(m, 0x14); /* PS1-layout */
+    s32 dz = (((s32)row[1] - 0x40) * 512) - rd16(m, 0x18); /* PS1-layout */
     u32 sel = row[2] & 0xE0u; /* PS1-layout */
     s32 lim = 8, sum, thr, f44, f4C;
 
@@ -221,8 +221,8 @@ void functest_st05_func_801214A0(void) {
         if (rnd() % 8 != 0) {
             u32 k = rnd() % 4;
 
-            wr16(ps1ram + REC, 0x14, (((s32)ps1ram[DB + idx * 8u] - 0x40) << 9) + (s32)(rnd() % 0x1400) - 0xA00);
-            wr16(ps1ram + REC, 0x18, (((s32)ps1ram[DB + idx * 8u + 1] - 0x40) << 9) + (s32)(rnd() % 0x1400 >> k) - (0xA00 >> k));
+            wr16(ps1ram + REC, 0x14, (((s32)ps1ram[DB + idx * 8u] - 0x40) * 512) + (s32)(rnd() % 0x1400) - 0xA00);
+            wr16(ps1ram + REC, 0x18, (((s32)ps1ram[DB + idx * 8u + 1] - 0x40) * 512) + (s32)(rnd() % 0x1400 >> k) - (0xA00 >> k));
         }
         /* the flags: bits 0x11 clear half of the time, bit 4 a quarter */
         if (rnd() % 2) {
