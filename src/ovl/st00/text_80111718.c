@@ -2039,18 +2039,18 @@ extern u32 D_8011CC9C[];
 /* Resets the record to f08 = 1 with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every
  * non-null entry points to rows ending in tag -1, and each row's f8 field is cleared. */
 void func_80114460(StgRec *rec) {
-    s16 i; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
-    StgRow *p;
+    s16 slot; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
+    StgRow *row;
 
     rec->f08 = 1;
     rec->f09 = 0;
     ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
-    for (i = 0; D_8011CC9C[i] != -1; i++) {
-        if (D_8011CC9C[i] != 0) {
-            p = PS1_P(StgRow, D_8011CC9C[i]);
-            while (p->tag != -1) {
-                p->f8 = 0;
-                p++;
+    for (slot = 0; D_8011CC9C[slot] != -1; slot++) {
+        if (D_8011CC9C[slot] != 0) {
+            row = PS1_P(StgRow, D_8011CC9C[slot]);
+            while (row->tag != -1) {
+                row->f8 = 0;
+                row++;
             }
         }
     }
