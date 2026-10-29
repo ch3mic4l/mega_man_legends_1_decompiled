@@ -127,7 +127,7 @@ static void event(int kind, long long a, long long b, long long c) {
     evn(kind, 3, v);
 }
 
-static u32 rnd(void) {
+static u32 ft_next_rand(void) {
     event(FTG_RAND, 0, 0, 0);
     return rseq[ridx++ & 7];
 }
@@ -142,7 +142,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
         event(kind, a, b, 0);
         return 0;
     case FTG_RAND:
-        return rnd();
+        return ft_next_rand();
     case FTG_C8CC:
         event(kind, hoff(HP(a)), b, c);
         return 0;
@@ -198,21 +198,32 @@ static void m_c544(u8 *im, s32 b, unsigned flaw) {
     event(K_ALLOC, 0, 0, 0);
     if (!alloc_ok)
         return;
+    /* PS1-layout: byte offsets of the stage record */
     n[0] = 1;
+    /* PS1-layout: byte offsets of the stage record */
     n[2] = 0x26;
+    /* PS1-layout: byte offsets of the stage record */
     n[0xC] = r[0xC];
+    /* PS1-layout: byte offsets of the stage record */
     n[0xD] = r[0xD];
+    /* PS1-layout: byte offsets of the stage record */
     n[0xE] = FL(40) ? 0 : 1;
+    /* PS1-layout: byte offsets of the stage record */
     n[0xF] = r[0xF];
+    /* PS1-layout: byte offsets of the stage record */
     if (!FL(41))
         memcpy(n + 0x14, r + 0x14, 8);
+    /* PS1-layout: byte offsets of the stage record */
     if ((s8)n[0xC] != 0)
-        fcc = (s32)((rnd() & 3) * 10 + (FL(42) ? 50 : 100));
+        fcc = (s32)((ft_next_rand() & 3) * 10 + (FL(42) ? 50 : 100));
     else
-        fcc = (s32)((rnd() & 3) * 10 + (FL(42) ? 100 : 50));
+        fcc = (s32)((ft_next_rand() & 3) * 10 + (FL(42) ? 100 : 50));
+    /* PS1-layout: byte offsets of the stage record */
     p32(n + 0xCC, (u32)fcc);
     a = b - (FL(43) ? 0x3FF : 0x400);
+    /* PS1-layout: byte offsets of the stage record */
     p16(n + 0x44, mulq(rsin(a), fcc));
+    /* PS1-layout: byte offsets of the stage record */
     p16(n + 0x48, mulq(rcos(a), fcc));
 }
 
@@ -229,18 +240,27 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     curlog = l;
     cur_ram = im;
     ridx = 0;
+    /* PS1-layout: byte offsets of the stage record */
     if (!FL(1))
         memcpy(r + 0x2C, r + 0x14, 8);
+    /* PS1-layout: byte offsets of the stage record */
     if (!FL(2))
         memcpy(r + 0x34, r + 0x1C, 16);
+    /* PS1-layout: byte offsets of the stage record */
     if (!FL(3))
         memcpy(r + 0x5C, r + 0x54, 8);
+    /* PS1-layout: byte offsets of the stage record */
     f0c = (s8)r[0xC];
+    /* PS1-layout: byte offsets of the stage record */
     if (FL(4) ? (s8)r[0xE] == 0 : (s8)r[0xE] != 0) {
         if ((FL(5) ? (scr2 & 1) : (scr2 & 3)) == 0) {
+            /* PS1-layout: byte offsets of the stage record */
             r[3] = (u8)(r[3] + (FL(6) ? 2 : 1));
+            /* PS1-layout: byte offsets of the stage record */
             if (FL(7) ? (f0c * 4 + 3 <= (s32)r[3]) : (f0c * 4 + 3 < (s32)r[3])) {
+                /* PS1-layout: byte offsets of the stage record */
                 r[3] = (u8)(f0c * 4 + (FL(8) ? 1 : 0));
+                /* PS1-layout: byte offsets of the stage record */
                 if (!FL(9))
                     r[0xE] = 0;
             }
@@ -250,12 +270,14 @@ static void model(u8 *im, Log *l, unsigned flaw) {
                 event(FTG_F9C4, REC, REC + 3, 0);
         }
     }
+    /* PS1-layout: byte offsets of the stage record */
     flags = (u32)g32(r + 0xBC);
     sel20 = FL(11) ? ((flags & 0x02000000u) == 0 && (flags & 0x20000000u) != 0) : (flags & 0x20000000u) != 0;
     sel02 = !sel20 && (flags & 0x02000000u) != 0;
     if (sel20 || sel02) {
         if (sel20) {
-            fcc = (s32)((rnd() & (FL(12) ? 7 : 3)) * 10 + (FL(13) ? 301 : 300));
+            fcc = (s32)((ft_next_rand() & (FL(12) ? 7 : 3)) * 10 + (FL(13) ? 301 : 300));
+            /* PS1-layout: byte offsets of the stage record */
             p32(r + 0xCC, (u32)fcc);
         }
         tgt = (FL(14) && sel20) ? REC + 0xC4 : PLO + 0x14;
@@ -264,12 +286,15 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         int end;
 
         event(K_SOUND, FL(15) ? (f0c != 0 ? 0x16C : 0x16B) : (f0c != 0 ? 0x16B : 0x16C), REC + 0x14, 0);
+        /* PS1-layout: byte offsets of the stage record */
         f0d = (s8)r[0xD];
         end = FL(16) ? f0d >= 1 : f0d == 2;
         if (end) {
             if (FL(17) ? f0c == 0 : f0c != 0) {
+                /* PS1-layout: byte offsets of the stage record */
                 a1[0xC] = (u8)(a1[0xC] + 1);
             } else {
+                /* PS1-layout: byte offsets of the stage record */
                 p32(a1 + 0x48, (u32)g32(a1 + 0x48) + (FL(18) ? 0x1Fu : 0x1Eu));
                 event(FTG_53A08, 4, FL(19) ? 0x2D : 0x2C, 0);
             }
@@ -277,13 +302,19 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             if (!FL(20))
                 return;
         }
+        /* PS1-layout: byte offsets of the stage record */
         r[0xD] = (u8)(r[0xD] + 1);
+        /* PS1-layout: byte offsets of the stage record */
         r[0xE] = FL(21) ? 0 : 1;
+        /* PS1-layout: byte offsets of the stage record */
         p32(r + 0x78, 0x801140D0u + (u32)((FL(22) ? f0d : (s8)r[0xD]) * (FL(23) ? 0xB : 0xC)));
         event(K_BEAR, REC + 0x14, PLO + 0x14, 0);
         b = bear + (FL(24) ? 0x3FF : 0x400);
+        /* PS1-layout: byte offsets of the stage record */
         fcc = g32(r + 0xCC);
+        /* PS1-layout: byte offsets of the stage record */
         p16(r + 0x44, mulq(FL(25) ? rcos(b) : rsin(b), fcc));
+        /* PS1-layout: byte offsets of the stage record */
         p16(r + 0x48, mulq(FL(25) ? rsin(b) : rcos(b), fcc));
         m_c544(im, FL(26) ? bear + 1 : bear, flaw);
     } else if (flags & 0x04000000u) {
@@ -293,32 +324,46 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     if (aim) {
         event(K_BEAR, REC + 0x14, tgt, 0);
         b = bear;
+        /* PS1-layout: byte offsets of the stage record */
         fcc = g32(r + 0xCC);
+        /* PS1-layout: byte offsets of the stage record */
         p16(r + 0x44, mulq(FL(25) ? rcos(b) : rsin(b), fcc));
+        /* PS1-layout: byte offsets of the stage record */
         p16(r + 0x48, mulq(FL(25) ? rsin(b) : rcos(b), fcc));
+        /* PS1-layout: byte offsets of the stage record */
         if (!FL(28))
             r[0xE] = 1;
     }
+    /* PS1-layout: byte offsets of the stage record */
     p16(r + 0x56, (u32)(g16(r + 0x56) + 8) & (FL(29) ? 0x7FFu : 0xFFFu));
+    /* PS1-layout: byte offsets of the stage record */
     if (!FL(30))
         p16(r + 0x46, (u32)(g16(r + 0x46) + g16(r + 0x4E)));
+    /* PS1-layout: byte offsets of the stage record */
     p32(r + 0x1C, (u32)g32(r + 0x1C) + (u32)(g16(r + 0x44) * (FL(31) ? 0x800 : 0x1000)));
+    /* PS1-layout: byte offsets of the stage record */
     p32(r + 0x24, (u32)g32(r + 0x24) + (u32)(g16(r + 0x48) * 0x1000));
+    /* PS1-layout: byte offsets of the stage record */
     p32(r + 0x20, (u32)g32(r + 0x20) + (u32)((FL(32) ? g16(r + 0x44) : g16(r + 0x46)) * 0x1000));
     event(FTG_30150, REC + 0x1C, REC + 0x14, 0);
     event(K_PROBE, REC, 0, 0);
     hit = hitv;
     if (hit != 0) {
+        /* PS1-layout: byte offsets of the stage record */
         if (!FL(33))
             r[0xE] = 1;
+        /* PS1-layout: byte offsets of the stage record */
         func_8004AC8C((SVECTOR *)(r + 0x44), FL(34) ? (hit & ~0x1000) : hit);
     }
     /* func_8010C3D8 */
+    /* PS1-layout: byte offsets of the stage record */
     if (!FL(35))
         memcpy(r + 0xAC, r + 0x14, 8);
     {
+        /* PS1-layout: byte offsets of the stage record */
         s32 v = sc[(s8)r[0xD]] + (FL(36) ? 1 : 0);
 
+        /* PS1-layout: byte offsets of the stage record */
         event(K_ROT, REC + 0x54, REC + 0x8C, pk((u32)(u16)g16(r + 0x54) | ((u32)(u16)g16(r + 0x56) << 16), (u32)(u16)g16(r + 0x58)));
         event(K_SCALE, REC + 0x8C, v, pk((u32)v, (u32)v));
     }
@@ -326,26 +371,31 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     {
         long long v[9];
 
+        /* PS1-layout: byte offsets of the stage record */
         memcpy(&q, r + 0x14, 8);
         v[0] = q;
+        /* PS1-layout: byte offsets of the stage record */
         v[1] = 0x78 - (s8)r[0xD] * (FL(37) ? 0x1F : 0x1E);
         v[2] = 0;
         v[3] = 0x8000;
+        /* PS1-layout: byte offsets of the stage record */
         v[4] = r[1];
         v[5] = REC + 0xBC;
         v[6] = 0x04880000;
         v[7] = 0x800000;
         v[8] = 0x80;
         evn(K_41BC, 9, v);
+        /* PS1-layout: byte offsets of the stage record */
         if (!FL(38))
             p32(r + 0xBC, 0);
     }
+    /* PS1-layout: byte offsets of the stage record */
     event(FTG_C8CC, REC, (FL(39) ? 0x65 : 0x64) - (s8)r[0xD] * 20, 0x200);
 }
 
-typedef void StepFn(StgRec *, u8 *);
+typedef void Step8C784Fn(StgRec *, u8 *);
 
-static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, unsigned t, unsigned seen[NFLAW + 1]) {
+static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 seed, unsigned t, unsigned seen[NFLAW + 1]) {
     u32 k, s = seed * 2654435761u + 977u;
     int ok = 1;
     unsigned f;
@@ -371,21 +421,28 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     }
     r = ps1ram + REC;
     s = s * 1664525u + 1013904223u;
+    /* PS1-layout: byte offsets of the stage record */
     r[0xC] = (u8)((s >> 20) & 3);
     s = s * 1664525u + 1013904223u;
+    /* PS1-layout: byte offsets of the stage record */
     r[0xD] = (u8)f0ds[(s >> 20) % sizeof f0ds];
     s = s * 1664525u + 1013904223u;
+    /* PS1-layout: byte offsets of the stage record */
     r[0xE] = (u8)((s >> 20) & 1);
     {
         static const u8 f3[] = {1, 2, 3, 4, 0, 0xFE, 0xFF, 0x0F, 0, 2, 3, 5};
+        /* PS1-layout: byte offsets of the stage record */
         s32 base = (s32)(r[0xC] * 4);
 
         s = s * 1664525u + 1013904223u;
+        /* PS1-layout: byte offsets of the stage record */
         r[3] = (u8)((s >> 20) % 3 == 0 ? f3[(s >> 8) % sizeof f3] : base + (s32)((s >> 20) % 6));
     }
     s = s * 1664525u + 1013904223u;
+    /* PS1-layout: byte offsets of the stage record */
     p32(r + 0xBC, ftab[(s >> 20) % (sizeof ftab / sizeof ftab[0])]);
     s = s * 1664525u + 1013904223u;
+    /* PS1-layout: byte offsets of the stage record */
     p32(r + 0xCC, (s >> 20) % 5 == 0 ? 0 : (s >> 8) % 401u);
     for (k = 0x1C; k < 0x2C; k += 4) {
         s = s * 1664525u + 1013904223u;
@@ -471,24 +528,32 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     /* (2) by construction, on the C's result (the initial image is keep_ram) */
     {
         const u8 *k0 = keep_ram + REC;
+        /* PS1-layout: byte offsets of the stage record */
         u32 flags = (u32)g32(k0 + 0xBC);
+        /* PS1-layout: byte offsets of the stage record */
         int end = (flags & 0x22000000u) == 0 && (flags & 0x08000000u) != 0 && (s8)k0[0xD] == 2;
         int path08 = (flags & 0x22000000u) == 0 && (flags & 0x08000000u) != 0;
         int good = 1;
 
+        /* PS1-layout: byte offsets of the stage record */
         good = good && memcmp(r + 0x2C, k0 + 0x14, 8) == 0 && memcmp(r + 0x34, k0 + 0x1C, 16) == 0 && memcmp(r + 0x5C, k0 + 0x54, 8) == 0;
         if (end) {
+            /* PS1-layout: byte offsets of the stage record */
             good = good && clog.n >= 2 && clog.c[clog.n - 1].kind == K_POOL && clog.c[clog.n - 1].v[1] == REC && r[0xD] == k0[0xD] && g16(r + 0x56) == g16(k0 + 0x56);
         } else {
+            /* PS1-layout: byte offsets of the stage record */
             good = good && clog.n >= 1 && clog.c[clog.n - 1].kind == FTG_C8CC && clog.c[clog.n - 1].v[0] == REC && g16(r + 0x56) == ((g16(k0 + 0x56) + 8) & 0xFFF) && g32(r + 0xBC) == 0 &&
                    (s8)r[0xD] == (s8)k0[0xD] + (path08 ? 1 : 0) && clog.c[clog.n - 1].v[1] == 0x64 - (s8)r[0xD] * 20 && clog.c[clog.n - 1].v[2] == 0x200;
+            /* PS1-layout: byte offsets of the stage record */
             if (hitv == 0)
                 good = good && (u32)g32(r + 0x1C) - (u32)g32(k0 + 0x1C) == (u32)(g16(r + 0x44) * 0x1000) && (u32)g32(r + 0x24) - (u32)g32(k0 + 0x24) == (u32)(g16(r + 0x48) * 0x1000) &&
                        (u32)g32(r + 0x20) - (u32)g32(k0 + 0x20) == (u32)(g16(r + 0x46) * 0x1000) && g16(r + 0x46) == (s16)(g16(k0 + 0x46) + g16(k0 + 0x4E));
+            /* PS1-layout: byte offsets of the stage record */
             if (path08)
                 good = good && (u32)g32(r + 0x78) == 0x801140D0u + (u32)((s8)r[0xD] * 0xC);
         }
         if (!good) {
+            /* PS1-layout: byte offsets of the stage record */
             fprintf(stderr, "%s (%s, seed %u): by construction: a field is wrong (flags 0x%08X, f0D %d)\n", fn, what, seed, flags, (s8)k0[0xD]);
             ok = 0;
         }

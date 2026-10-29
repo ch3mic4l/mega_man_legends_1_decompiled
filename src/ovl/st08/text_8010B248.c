@@ -989,7 +989,7 @@ move:
     hit = func_8004B414((u8 *)arg0);
     if (hit != 0) {
         arg0->f0E = 1;
-        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), hit);
+        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), hit); /* PS1-layout */
     }
     func_8010C3D8(arg0);
     func_8010C4AC(arg0);
