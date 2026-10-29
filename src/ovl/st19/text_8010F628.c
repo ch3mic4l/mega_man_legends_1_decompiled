@@ -552,7 +552,7 @@ u32 *func_8002D464(void);
 void func_8010FCD4(StgRec *arg0) {
     u8 i;
     for (i = 0; i < 16; i++) {
-        u8 *p = (u8 *)arg0 + 0x28 + i * 2;
+        u8 *p = (u8 *)arg0 + 0x28 + i * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
         u32 *pkt;
         s32 c, r;
         s16 v[4];
@@ -571,7 +571,7 @@ void func_8010FCD4(StgRec *arg0) {
         pkt = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
         c &= 0xFF;
         pkt[3] = 0x3D480040;
-        pkt[1] = (c << 16) | (c << 8) | 0x2E000000 | c;
+        pkt[1] = ((u32)c << 16) | ((u32)c << 8) | 0x2E000000 | c;
         pkt[5] = 0x2E005F;
         pkt[7] = 0x1F40;
         pkt[9] = 0x1F5F;

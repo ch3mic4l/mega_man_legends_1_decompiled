@@ -2771,6 +2771,7 @@ void func_80105E30(StgRec *arg0) {
 }
 
 void func_80030EE8(u8 *, StgPos *, s32);
+s32 func_800302E4(u8 *, u8 *);
 
 /* Fires the record's shot: reads the row by the side byte, then spawns a piece at the muzzle (sound, aim, velocity) and an effect.
  * FUNCTIONAL: 28 lines off (544 B vs 540 B), see docs/hard-m7-stageasm4.md. With no piece, the asm reads RAM 0 for the effect's position; the C reads NULL (the test covers piece != NULL only). */
@@ -2797,7 +2798,7 @@ void func_8010601C(StgRec *arg0) {
         return;
     }
     k = 7;
-    if (*(s8 *)((u8 *)sub + 0x7E) == 0) {
+    if (*(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */ == 0) {
         k = 4;
     }
     piece = (StgRec *)func_80031518();
@@ -2813,7 +2814,7 @@ void func_8010601C(StgRec *arg0) {
         ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
         ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
         ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
-        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (arg0->f56 + sub[0x34 + *(s8 *)((u8 *)sub + 0x7E)]) & 0xFFF, 0x770, 0, 0);
+        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (arg0->f56 + sub[0x34 + *(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
         func_800302E4((u8 *)&pl->pos, (u8 *)&arg0->f180[k]);
         pl->fC4.x = pl->pos.x;
         pl->fC4.y = pl->pos.y;
@@ -2830,11 +2831,12 @@ void func_8010601C(StgRec *arg0) {
         effect->f1E = piece->pos.y;
         effect->f20 = piece->pos.z;
     }
+    /* PS1-layout: bytes +0x7C..+0x7E of the sub-record */
     *(u8 *)((u8 *)sub + 0x7C) = 0x14;
     *(u8 *)((u8 *)sub + 0x7D) = 0;
     *(u8 *)((u8 *)sub + 0x7E) ^= 1;
     if (sub[0x38] <= 0 && sub[0x39] <= 0) {
-        *(s8 *)((u8 *)sub + 0x7E) = -1;
+        *(s8 *)((u8 *)sub + 0x7E) = -1; /* PS1-layout */
     }
 }
 #else
@@ -3312,7 +3314,7 @@ void func_8010720C(StgRec *arg0) {
         if (arg0->f35E != 0) {
             if ((arg0->f35E & 3) == 0) {
                 slot = D_80117B84[(*(u8 *)&arg0->f360 & 7) * 10];
-                *(Bytes8 *)&arg0->f30C = *(Bytes8 *)&D_80117B86[(*(u8 *)&arg0->f360 & 7) * 10];
+                *(Bytes8 *)((u8 *)arg0 + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&arg0->f360 & 7) * 10];
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
@@ -3470,11 +3472,11 @@ void func_80107724(StgRec *rec) {
     rec->f15E = 0x4210;
     *(u8 *)&rec->f35C = 0;
     rec->f35E = 0;
-    *(u32 *)&rec->f360 = 0; /* PS1-layout */
-    *((u8 *)rec + 0x35D) = 1;
+    *(u32 *)((u8 *)rec + 0x360) = 0; /* PS1-layout */
+    *((u8 *)rec + 0x35D) = 1; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x388) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x38C) = 0; /* PS1-layout */
-    *(u32 *)&rec->f37C = 0x4800000; /* PS1-layout: halfwords f37C and f37E */
+    *(u32 *)((u8 *)rec + 0x37C) = 0x4800000; /* PS1-layout: halfwords f37C and f37E */
     *(u32 *)((u8 *)rec + 0x358) = PS1_A(D_80117BF6); /* PS1-layout */
     *(u32 *)&rec->f354 = PS1_A(&D_80117C94[rec->f03 * 56]); /* PS1-layout */
     if (D_800C1B88[0] != 0 && (*(u32 *)D_800C1B88 & 0xFFFF00) == 0x31900) {

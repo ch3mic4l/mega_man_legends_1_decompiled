@@ -1503,7 +1503,6 @@ StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1) {
     return arg0;
 }
 
-u32 *func_8002D464(void);
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */
@@ -1791,7 +1790,6 @@ void func_8010B4EC(StgRec *arg0) {
  * target is refreshed from the bearing to the table entry D_801181A0[+0xEC]. */
 #ifdef NON_MATCHING
 void func_8010B7F4(StgRec *);
-void func_8010BD20(StgMove *);
 
 void func_8010B64C(StgRec *arg0) {
     s16 *sub = (s16 *)((u8 *)arg0 + 0xCC); /* PS1-layout */
@@ -1847,7 +1845,7 @@ void func_8010B64C(StgRec *arg0) {
     }
     func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
     func_8010BD20((StgMove *)arg0);
-    sub[0x18 / 2] = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)(D_801181A0 + *((u8 *)sub + 0x20) * 8)) & 0xFFF;
+    sub[0x18 / 2] = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)(D_801181A0 + *((u8 *)sub + 0x20) * 8)) & 0xFFF; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010B64C);
