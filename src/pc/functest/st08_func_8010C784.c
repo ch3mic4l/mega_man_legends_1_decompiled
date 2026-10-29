@@ -142,7 +142,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
         event(kind, a, b, 0);
         return 0;
     case FTG_RAND:
-        return ft_next_rand();
+        return (long long)ft_next_rand();
     case FTG_C8CC:
         event(kind, hoff(HP(a)), b, c);
         return 0;
