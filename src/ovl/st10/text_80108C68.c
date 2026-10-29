@@ -417,6 +417,7 @@ extern s16 D_800B5206[];
 void func_8010925C(StgRec *arg0) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
     u32 hit;
+    /* NEEDED s16: the fields are s16 (lh); as s32 spd/dec cost 16 and 19 differing lines (556 -> 552 B) */
     s16 spd;
     s16 dec;
 
