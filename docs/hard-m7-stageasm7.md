@@ -2,7 +2,7 @@
 
 The st1d give-ups, smallest first. Lines off = `tools/diff.py --nonmatching` differing lines; size = our object vs the expected symbol size (equal when `diff.py` prints no size pair). Overlay build, -G0.
 
-Landed MATCHING (no row needed): `func_8010F180`, `func_80101DFC`, `func_80113788`. Not reached: `func_80100920` (1,304 B, a table call through `D_80114A74`, unaligned struct copies, repeated `func_8002FFC4` / `func_800341BC` runs; the time box ran out).
+Landed MATCHING (no row needed): `func_8010F180`, `func_80101DFC`, `func_80113788`. `func_80113788` keeps an early `grp = (u8 *)rec + 0x308` pointer (devicelint D7, ruling requested): without it 20 lines differ, 344 vs 352 B; demotion to FUNCTIONAL is the remedy if refused. Not reached: `func_80100920` (1,304 B, a table call through `D_80114A74`, unaligned struct copies, repeated `func_8002FFC4` / `func_800341BC` runs; the time box ran out).
 
 | Function | Unit | Size (ours / expected) | Lines off | Result |
 |---|---|---|---|---|
