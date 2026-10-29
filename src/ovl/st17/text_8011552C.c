@@ -386,7 +386,6 @@ extern s16 D_800C1B6C;
 extern u32 D_80098844;
 extern u32 D_80122B48;
 extern u32 D_80122B4C;
-extern u32 D_80122B50;
 
 #ifdef NON_MATCHING
 void func_80115C24(StgRec *arg0) {
