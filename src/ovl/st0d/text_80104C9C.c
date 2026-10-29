@@ -847,7 +847,7 @@ extern u8 D_8010E31C[];
  * case 2 sets fAC = func_80107CA4(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to the state. Cases 0..2 pick row 0..2 of D_8010E32C; the
  * function ends by storing row[rand() & 0xF] in the tail's f8 (f350). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence test: src/pc/functest/st0d_func_801060A4.c (the st10 row-family twin of it). */
 void func_801060A4(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_8010E32C[0];
