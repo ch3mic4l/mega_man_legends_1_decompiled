@@ -280,7 +280,8 @@ PS1_LAYOUT(Stg17Sub308, 0x34);
 /* Resets a freshly created st17 record and its Stg17Sub308 block: the block's counters go to 0 (f0C to -1), f08 takes
  * byte 0xA and the record's f6E/fB0/fB2 take byte 0xC << 4 from the D_80098844[rec->f02] entry; flag bit 2 is set and the
  * word fields get their start values. Runs when the record is set up (caller unknown). */
-void func_801033E4(StgRec *rec, Stg17Sub308 *sub) {
+void func_801033E4(StgRec *rec, s32 *blk) {
+    Stg17Sub308 *sub = (Stg17Sub308 *)blk;
     s32 scaled;
 
     sub->f04 = 0;
