@@ -3395,6 +3395,10 @@ typedef struct {
     u8 pad18[0x24];
     s16 f3C;
 } Stg4E0;
+PS1_LAYOUT(Stg4E0, 0x40);
+#ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h */
+STATIC_ASSERT(STG_OFF(Stg4E0, f3C) == 0x3C, stg4e0_off_f3c);
+#endif
 /* The same function as st00's func_80107FAC (identical asm: tools/families.py). */
 void func_8011047C(StgRec *obj) {
     Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
