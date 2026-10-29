@@ -3307,7 +3307,57 @@ void func_801080AC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801080AC);
 #endif
 
+void func_801081AC(StgRec *arg0);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: f0A = state, f54/f5C = angles, f4C = target step; toggles fFA and compares f4C with fF4 (|d| >= 3 stores it), else ends. */
+void func_801081AC(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
+    s32 d;
+
+    if (arg0->state == 0) {
+        if (arg0->f54 == 0) {
+            *((u8 *)arg0 + 0xFA) ^= 1; /* PS1-layout */
+            d = arg0->f4C - *(s16 *)&arg0->fF4;
+            if (d < 0) {
+                d = -d;
+            }
+            if (d < 3) {
+                arg0->f54 = 0;
+                arg0->f09 = 0;
+                return;
+            }
+            *(s16 *)&arg0->fF4 = arg0->f4C;
+        }
+    } else {
+        d = arg0->f5C - arg0->f54;
+        if (d < 0) {
+            d = -d;
+        }
+        if (d >= 0x801) {
+            *((u8 *)arg0 + 0xFA) ^= 1; /* PS1-layout */
+            d = arg0->f4C - *(s16 *)&arg0->fF4;
+            if (d < 0) {
+                d = -d;
+            }
+            if (d < 3) {
+                arg0->f54 = 0;
+                arg0->f09 = 0;
+                return;
+            }
+            *(s16 *)&arg0->fF4 = arg0->f4C;
+        }
+    }
+    if (*(u8 *)(sub + 0x2E)) { /* PS1-layout */
+        arg0->f4C = arg0->f4C - 1;
+    } else {
+        arg0->f4C = arg0->f4C + 1;
+    }
+    arg0->f5C = arg0->f54;
+    arg0->f54 = (arg0->f54 - arg0->f4C) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801081AC);
+#endif
 
 /* Calls D_801104EC[f08](arg0); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */
 void func_801082D8(StgRec *arg0) {
