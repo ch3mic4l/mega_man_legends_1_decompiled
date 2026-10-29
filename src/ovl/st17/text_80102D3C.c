@@ -247,7 +247,7 @@ anim_done:
 }
 
 void func_80036478(u8 *, u8, u32);
-extern u32 D_80098844[];
+extern u32 D_80098844;
 extern u8 D_8011B054[];
 
 /* The sub-record at 0x308 of the stage record (PS1-layout), as func_801033E4 clears it. */
@@ -277,7 +277,50 @@ typedef struct {
 } Stg17Sub308;
 PS1_LAYOUT(Stg17Sub308, 0x34);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
+void func_8002F9C4(u8 *, u8 *);
+
+void func_801033E4(StgRec *arg0, Stg17Sub308 *sub) {
+    s32 v;
+
+    sub->f04 = 0;
+    sub->f0E = 0;
+    sub->f10 = 0;
+    sub->f0A = 0;
+    sub->f0C = -1;
+    sub->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xA];
+    sub->f18 = 0;
+    sub->f16 = 0;
+    sub->f14 = 0;
+    sub->f12 = 0;
+    sub->f1A = 0;
+    sub->f1C = 0;
+    sub->f1E = 0;
+    sub->f24 = 0;
+    sub->f22 = 0;
+    sub->f20 = 0;
+    sub->f28 = 0;
+    sub->f2C = 0;
+    func_80036478(sub->f30, 0, 0);
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    arg0->fAD = 0xFF;
+    *(u32 *)((u8 *)arg0 + 0x64) = 0; /* PS1-layout */
+    arg0->fAC = 0;
+    arg0->f48 = 0;
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    v = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC] << 4;
+    arg0->f78 = PS1_A(D_8011B054);
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    *((u8 *)arg0 + 0xA) = 0; /* PS1-layout */
+    arg0->f0B = 0;
+    arg0->f6E = v;
+    arg0->fB0 = v;
+    arg0->fB2 = v;
+}
 
 void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];
