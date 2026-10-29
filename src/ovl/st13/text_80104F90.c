@@ -5298,17 +5298,14 @@ void func_8010EB98(StgRec *obj) {
     }
 }
 
-/* When bit 0 of the halfword at f1DA is set it sets fAC = 0xD, calls func_800322A8(rec, 0xD, 0) and sets f0E = 0; when clear, fAC = 0xE,
- * func_800322A8(rec, 0xE, 0) and f0E = 1. Either way it copies the halfword f56 to f380, sets state = 1, the byte at +0x387 to 1 and the
- * bytes at +0x64..0x66 to 0x10. */
+/* Starts animation 0xD (halfword f1DA bit 0 set; f0E = 0) or 0xE (clear; f0E = 1) via func_800322A8, copies f56 to f380, then sets
+ * state = 1, f387 = 1 and the three bytes at +0x64 to 0x10. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the target keeps the +0x348 address in a saved register (s2) across the call (D7 device), so the PS1 build stays INCLUDE_ASM; 168 B vs 180 B. Test: src/pc/functest/st13_func_8010EC98.c. */
 void func_8010EC98(StgRec *rec) {
-    u8 *blk64;
-    u8 *blk348;
+    StgBytes64 *b;
 
-    blk348 = (u8 *)rec + 0x348; /* PS1-layout */
-    blk64 = (u8 *)rec + 0x64; /* PS1-layout */
+    b = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     if (*(u16 *)&rec->f1DA & 1) {
         rec->fAC = 0xD;
         func_800322A8((u8 *)rec, 0xD, 0);
@@ -5321,10 +5318,10 @@ void func_8010EC98(StgRec *rec) {
         *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
     }
     rec->state = 1;
-    blk348[0x3F] = 1; /* PS1-layout */
-    blk64[0] = 0x10; /* PS1-layout */
-    blk64[1] = 0x10; /* PS1-layout */
-    blk64[2] = 0x10; /* PS1-layout */
+    rec->f387 = 1;
+    b->f0 = 0x10;
+    b->f1 = 0x10;
+    b->f2 = 0x10;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EC98);
