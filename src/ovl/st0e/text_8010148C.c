@@ -1737,7 +1737,48 @@ void func_80104DF8(StgRec *arg0) {
 }
 
 void func_80104F10(StgRec *arg0);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: device-free form of the fix->fix2 block copy; 20 lines off (register order of the f80 test). */
+void func_80104F10(StgRec *arg0) {
+    u8 temp_a1;
+    u8 *temp_s1;
+
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
+    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
+    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
+    arg0->f40 = arg0->f28;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    arg0->fAD = arg0->fAC;
+    arg0->f15E = 0x4210;
+    if (((u32)arg0->f80 > 0x5F5E0FU) && !(arg0->f06 & 0x80)) {
+        arg0->f08 = 2;
+        arg0->f09 = 0;
+        return;
+    }
+    func_801050A0(arg0);
+    *(s32 *)(temp_s1 + 0x10) = func_8003648C(temp_s1, (u8 *)arg0); /* PS1-layout */
+    PS1_FN(StgFn, D_801103B0[arg0->f09])(arg0);
+    if (arg0->f08 != 2) {
+        temp_a1 = arg0->fAC;
+        if (temp_a1 != arg0->fAD) {
+            func_800322A8((u8 *)arg0, temp_a1, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        func_80105148(arg0);
+        if (arg0->f6E != 0) {
+            func_801051B0(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104F10);
+#endif
 
 /* When f6E is non-zero and the word at 0x368 has any of mask 0x38000000 and its low 24 bits d are non-zero: f6E -= d; func_8001A050(0xA0, &pos); f15E = 0x7FFF.
  * When f6E is then 0 or below: f46 = -0x280, f4E = 0x40, fAC = 4, f6E = 0, f44 = 0, f74 = 1, f09 = 4, state = 0. */
