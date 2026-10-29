@@ -5644,15 +5644,6 @@ void func_80115048(u8 *rec) {
     func_80031988(rec);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115068);
-
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_func_80115270.c). The same function as st0e's func_8010D9F8, with the first angle and the
- * end angle passed in (the 5th and 6th arguments) instead of drawn and 0x1000; the typed-row C below is 74 differing lines, 540 B against 520 (frame 0x50 against 0x48); the 2-line form needs an `s32 pad[2]` frame pad (docs/hard-m7-swfix7.md), a device.
- *
- * A ring of `count` sparks around the position `pos` (three halfwords): the angle starts at `start` and each spark advances it by (end - start) / count plus rand() & 0x3F (drawn after a missing record too).
- * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
- * D_8011BD6C (word +8 to f14, bytes +C / +D to f22 / f23), any other kind the row of the 0x14-byte table D_8011BE0C (words +8, +C, +0x10 to +0x34, +0x38, +0x3C); both rows begin with a signed speed, three
- * halfwords: the speeds f28 / f2C are the row speed times rsin / rcos of the angle >> 12, f2A / f2E / f24 the row halfwords +2 / +4 / +6. count 0 divides by zero (the asm traps). */
 typedef struct {
     s16 speed;
     u16 f2;
@@ -5679,6 +5670,64 @@ STATIC_ASSERT(sizeof(StgSparkRowB) == 0x14, stgsparkrowb_size);
 extern StgSparkRowA D_8011BD6C[];
 extern StgSparkRowB D_8011BE0C[];
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_func_80115068.c). The ring of sparks of func_80115270 with the first angle drawn (rand() & 0xFFF) and
+ * the step 0x1000 / count, the same function as st0e's func_8010D9F8; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
+ * count 0 divides by zero (the asm traps). The typed-row C is 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-families10.md. */
+#ifdef NON_MATCHING
+void func_80115068(s32 kind, s32 idx, s32 count, StgPos *pos) {
+    s16 *origin = (s16 *)pos;
+    s32 angle = rand() & 0xFFF;
+    s32 step = 0x1000 / count;
+    s32 i;
+    StgFx *fx;
+    s16 *speed_row;
+
+    for (i = 0; i < count; i++) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x11;
+            fx->f3 = kind;
+            fx->f0C = idx;
+            fx->f18 = 0x2E808080;
+            fx->f1C = origin[0];
+            fx->f1E = origin[1];
+            fx->f20 = origin[2];
+            if (kind != 0) {
+                StgSparkRowB *b = &D_8011BE0C[idx];
+
+                fx->f34 = b->f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
+                speed_row = (s16 *)b;
+            } else {
+                StgSparkRowA *a = &D_8011BD6C[idx];
+
+                fx->f14 = a->f8;
+                fx->f22 = a->fC;
+                fx->f23 = a->fD;
+                speed_row = (s16 *)a;
+            }
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
+            fx->f24 = speed_row[3];
+        }
+        angle += step + (rand() & 0x3F);
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115068);
+#endif
+
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_func_80115270.c). The same function as st0e's func_8010D9F8, with the first angle and the
+ * end angle passed in (the 5th and 6th arguments) instead of drawn and 0x1000; the typed-row C below is 74 differing lines, 540 B against 520 (frame 0x50 against 0x48); the 2-line form needs an `s32 pad[2]` frame pad (docs/hard-m7-swfix7.md), a device.
+ *
+ * A ring of `count` sparks around the position `pos` (three halfwords): the angle starts at `start` and each spark advances it by (end - start) / count plus rand() & 0x3F (drawn after a missing record too).
+ * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
+ * D_8011BD6C (word +8 to f14, bytes +C / +D to f22 / f23), any other kind the row of the 0x14-byte table D_8011BE0C (words +8, +C, +0x10 to +0x34, +0x38, +0x3C); both rows begin with a signed speed, three
+ * halfwords: the speeds f28 / f2C are the row speed times rsin / rcos of the angle >> 12, f2A / f2E / f24 the row halfwords +2 / +4 / +6. count 0 divides by zero (the asm traps). */
 #ifdef NON_MATCHING
 void func_80115270(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) {
     s16 *origin = pos;
