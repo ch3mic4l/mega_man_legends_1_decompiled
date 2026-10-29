@@ -24,7 +24,7 @@
 #include <string.h>
 
 s32 st05__func_8012114C(u8 *);
-void st05__func_801218A4(void);
+void st05__func_801218A4(StgRec *);
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -61,7 +61,8 @@ static void wr16(u8 *m, u32 off, s32 v) {
 }
 
 /* the recording double of func_801218A4: logs the record */
-void st05__func_801218A4(void) {
+void st05__func_801218A4(StgRec *r) {
+    (void)r;
     g_calls++;
     memcpy(g_rec_at_call, ps1ram + REC, REC_LEN);
 }
@@ -93,19 +94,19 @@ static s32 model(u8 *m, unsigned *called) {
     *called = 0;
     if ((m[0xDB] & 0xE0) == 0x40) { /* PS1-layout: byte image of the record */
         *called = 1;
-        m[0xDB] &= 0xBF;
+        m[0xDB] &= 0xBF; /* PS1-layout */
         return 0;
     }
     cells(m, &x, &z, &d);
-    m[0xD8] = d;
+    m[0xD8] = d; /* PS1-layout */
     cell = ps1ram + (tbl & 0x1FFFFFu) + (u32)m[0xDA] * 8u; /* PS1-layout */
-    if ((s16)x != (s16)cell[0]) {
+    if ((s16)x != (s16)cell[0]) { /* PS1-layout */
         return 0;
     }
-    if ((s16)z != (s16)cell[1]) {
+    if ((s16)z != (s16)cell[1]) { /* PS1-layout */
         return 0;
     }
-    bit = (cell[2] & 0x10) >> 4;
+    bit = (cell[2] & 0x10) >> 4; /* PS1-layout */
     sum = ((u16)rd16(m, 0x14) & 0x1FF) + ((u16)rd16(m, 0x18) & 0x1FF);
     wr16(m, 0xDE, sum);
     dir = m[0xD8]; /* PS1-layout */

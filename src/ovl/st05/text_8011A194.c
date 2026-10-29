@@ -4129,11 +4129,11 @@ void func_80120E74(StgRec *rec) {
 
 void func_80120E94(StgRec *arg0) {}
 
-void func_801218A4(void);
+void func_801218A4(StgRec *);
 
 /* Calls func_801218A4() and adds 1 to f09. */
 void func_80120E9C(StgRec *arg0) {
-    func_801218A4();
+    func_801218A4(arg0);
     arg0->f09 = (u8) (arg0->f09 + 1);
 }
 
@@ -4154,8 +4154,6 @@ void func_80120ED4(StgRec *arg0) {
     func_80121314(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120F50);
-
 /* The sub-record at 0xCC as func_8012114C sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
 typedef struct {
     u32 tbl;        /* 0x00 (fCC), address of the cell table (PS1_P) */
@@ -4172,6 +4170,49 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
+/* Steps the heading blend of the record: f09 = 1 at the end; while fDE stays under 0x400 it only adds to it and calls func_80121314. */
+void func_80120F50(StgRec *arg0) {
+    s8 sign;
+    StgSubCCCell *sub = (StgSubCCCell *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+
+    func_801214A0((u8 *)arg0);
+    arg0->fE0 = 0x7FFF;
+    arg0->fDE = (u16)(arg0->fDE + ((arg0->f44 * 3) >> 5));
+    if (arg0->fDE > 0x400) {
+        arg0->fDE = (u16)(arg0->fDE - 0x400);
+        if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
+            sign = -1;
+            arg0->f56 = ((arg0->padD8[0] << 10) + 0xC00) & 0xFFF;
+        } else {
+            sign = 1;
+            arg0->f56 = ((arg0->padD8[0] << 10) + 0x400) & 0xFFF;
+        }
+        arg0->pos.x = sub->f16;
+        arg0->pos.z = sub->f18;
+        if (sub->dir == 0) {
+            arg0->pos.x -= sign * sub->f12;
+            arg0->pos.z -= 0x200;
+        } else if (sub->dir == 1) {
+            arg0->pos.x -= 0x200;
+            arg0->pos.z += sign * sub->f12;
+        } else if (sub->dir == 2) {
+            arg0->pos.x += sign * sub->f12;
+            arg0->pos.z += 0x200;
+        } else {
+            arg0->pos.x += 0x200;
+            arg0->pos.z -= sign * sub->f12;
+        }
+        arg0->f1C = (u32)(s32)arg0->pos.x << 16;
+        arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+        func_801218A4(arg0);
+        sub->flags &= 0xFE;
+        sub->f12 = 0;
+        arg0->f09 = 1;
+    } else {
+        func_80121314(arg0);
+    }
+}
+
 #ifdef NON_MATCHING
 s32 func_8012114C(u8 *arg0) {
     StgRec *r = (StgRec *)arg0;
@@ -4184,7 +4225,7 @@ s32 func_8012114C(u8 *arg0) {
     s32 ret;
 
     if ((sub->flags & 0xE0) == 0x40) {
-        func_801218A4();
+        func_801218A4(r);
         sub->flags &= 0xBF;
         return 0;
     }
@@ -4217,8 +4258,8 @@ s32 func_8012114C(u8 *arg0) {
     } else {
         sub->f16 = sub->f16 - 1 + (((bit + ((sub->dir >> 1) & 1)) & 1) * 2);
     }
-    sub->f16 = sub->f16 << 9;
-    sub->f18 = sub->f18 << 9;
+    sub->f16 = (u32)(s32)sub->f16 << 9;
+    sub->f18 = (u32)(s32)sub->f18 << 9;
     if (bit) {
         sub->turn = (sub->dir + 3) & 3;
     } else {
