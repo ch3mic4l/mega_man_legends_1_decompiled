@@ -986,7 +986,7 @@ void func_80104740(StgRec *rec) {
             /* NEEDED: f328 is re-read here (a cached local: 464 B, 18 lines off) */
             if (rec->f328 & 0x20) {
                 PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))[8] = 0; /* PS1-layout */
-                *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0x64) = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x368))->f56; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364 /* PS1-layout */)) + 0x64) = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x368))->f56; /* PS1-layout */
                 *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0x9C) = 0x20; /* PS1-layout */
                 *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0xA0) = 4; /* PS1-layout */
             }
