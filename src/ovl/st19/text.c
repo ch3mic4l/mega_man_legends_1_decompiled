@@ -3355,12 +3355,12 @@ void func_80107724(StgRec *arg0) {
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E */
     arg0->f15E = 0x4210;
     *(u8 *)&sub->f14 = 0;
     sub->f16 = 0;
-    *(u32 *)&sub->f18 = 0; /* PS1-layout: f18 and the halfword after it */
-    *((u8 *)&sub->f14 + 1) = 1;
+    *(u32 *)((u8 *)arg0 + 0x360) = 0; /* PS1-layout: f18 and the halfword after it */
+    *((u8 *)arg0 + 0x35D) = 1; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x37C) = 0x04800000; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x388) = 0; /* PS1-layout */
     *(u32 *)((u8 *)arg0 + 0x38C) = 0; /* PS1-layout */
