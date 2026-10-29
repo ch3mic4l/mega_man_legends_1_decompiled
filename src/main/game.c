@@ -118,7 +118,7 @@ void func_800131FC(void);
 void func_80012C80(void);
 void func_80017734(void);
 void func_8001A110(void);
-void func_8001C95C(void);
+void Cd_supervise(void);
 void func_800203A8(void);
 void func_80053B40(void);
 void func_80064060(void);
@@ -178,7 +178,7 @@ void func_80011C90(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*sp0];
         func_80012C80();
         func_8001A110();
-        func_8001C95C();
+        Cd_supervise();
         func_800203A8();
         func_80053B40();
         func_80064060();

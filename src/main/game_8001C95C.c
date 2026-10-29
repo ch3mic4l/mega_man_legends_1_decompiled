@@ -4,7 +4,7 @@
 #include "psyq/libcd.h"
 #include "cdqueue.h"
 
-/* func_8001C95C alone (0x8001C95C..0x8001CAAC): -G0 with -fno-expensive-optimizations, D1 amendment 2026-10-28 (seventeenth, user), docs/compiler.md.
+/* Cd_supervise alone (0x8001C95C..0x8001CAAC): -G0 with -fno-expensive-optimizations, D1 amendment 2026-10-28 (seventeenth, user), docs/compiler.md.
  * The loader's CD supervisor reaches the status byte D_80098A98 (a scalar of the gp window at -G32; in game_80017618.c it is the array of the result
  * buffer) by lui/%lo before each use and rebuilds its address before each call, which only -G0 with this flag produces. */
 
@@ -36,9 +36,9 @@ typedef void CdStateFn(void);
 void Cd_pause_drive(void);
 void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result);
 
-/* The per-frame CD supervisor: after an error reset the drive; while reading, poll the status and, once the position reaches the end of the
+/* The per-frame CD supervisor (0x8001C95C): after an error reset the drive; while reading, poll the status and, once the position reaches the end of the
  * request's range, queue the next chunk or pause; then run the state handler of the current request. */
-void func_8001C95C(void) {
+void Cd_supervise(void) {
     if (Cd_error_flags != 0) {
         D_80098964 = 0;
         Cd_mode = 0;
