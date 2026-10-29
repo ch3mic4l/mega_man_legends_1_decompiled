@@ -21,9 +21,9 @@
 #include <stdio.h>
 #include <string.h>
 
-void st02__func_80100F88(StgRec *h);
+void st02__func_80100F88(StgHdlRec *h);
 void st02__func_801002C8(s8 arg0);
-void *st02__func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
+StgFx *st02__func_80105724(u32 arg0, s32 arg1, s32 arg2, s32 arg3, u8 arg4);
 
 #define H 0x00170000u /* the object */
 #define PSMASK 0x1FFFFFu
@@ -151,7 +151,7 @@ static void run_case(void) {
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
 
     psyq_srand(SEED);
-    st02__func_80100F88((StgRec *)(ps1ram + H));
+    st02__func_80100F88((StgHdlRec *)(ps1ram + H));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
 

@@ -11,6 +11,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
@@ -18,7 +19,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st00__func_8011917C(void *a);
+void st00__func_8011917C(StgRec *rec);
 
 #define ANIM 0x00170000u
 #define SETS 0x00171000u /* three set records, 0x40 apart */
@@ -173,7 +174,7 @@ static void run_case(u32 phase, u32 cnt) {
     memcpy(init_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
 
-    st00__func_8011917C(ps1ram + ANIM);
+    st00__func_8011917C((StgRec *)(ps1ram + ANIM));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     FT_CHECK(memcmp(g_scratch, init_scr, PS1_SCRATCH_SIZE) == 0);
 
