@@ -1651,7 +1651,38 @@ void func_80102A68(StgRec *arg0, s32 arg1) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A600), 0x2A, 0x33, 6));
 }
 
+#ifdef NON_MATCHING
+/* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect. A cursor of 0 reads
+ * low RAM (PS1_P_LOW). FUNCTIONAL: best device-free form is 47 lines / 336 B off the 360 B original (docs/hard-m7-stageasm19.md). */
+typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
+PS1_LAYOUT(StgSeqEnt, 4);
+void func_80102ADC(StgRec *a) {
+    s32 n = PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks;
+    if (n <= 0) {
+        D_8010A5FC = 0;
+        D_8010A5F8 += n * 4;
+    }
+    D_8010A5FC++;
+    if ((s16)D_8010A5FC == PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks) {
+        D_8010A5F8 += 4;
+        D_8010A5FC = 0;
+        func_8002D320(a->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A5F8)->id, 0x2A, 0x33, 6));
+    }
+    n = PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks;
+    if (n <= 0) {
+        D_8010A604 = 0;
+        D_8010A600 += n * 4;
+    }
+    D_8010A604++;
+    if ((s16)D_8010A604 == PS1_P_LOW(StgSeqEnt, D_8010A600)->ticks) {
+        D_8010A600 += 4;
+        D_8010A604 = 0;
+        func_8002D320(a->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A600)->id, 0x2A, 0x33, 6));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80102ADC);
+#endif
 
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
 PS1_LAYOUT(StgTrig, 6);
