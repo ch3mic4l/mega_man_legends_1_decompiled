@@ -1200,8 +1200,8 @@ PS1_LAYOUT(StgBurstDB, 0x7C);
 void func_8010592C(StgBurst *burst) {
     u32 *prim_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     POLY_FT4 *prim = PS1_P(POLY_FT4, *prim_cursor);
-    s16 x;
-    s16 y;
+    s32 x;
+    s32 y;
     s32 u_base;
     u32 *ot;
     *prim_cursor = PS1_A(prim + 1);
@@ -1212,6 +1212,7 @@ void func_8010592C(StgBurst *burst) {
     x = burst->x - ((s16)burst->h >> 1);
     prim->x0 = prim->x2 = x;
     prim->x1 = prim->x3 = burst->h + x;
+    /* Caching burst->w in a local of its own type (s16) changes 61 lines and 284 -> 276 B; the field is read twice as the asm does. */
     y = burst->y - ((s16)burst->w >> 1);
     prim->y0 = prim->y1 = y;
     prim->y2 = prim->y3 = burst->w + y;
