@@ -1,0 +1,21 @@
+# hard.md continued: m7-stageasm16
+
+(`docs/hard.md` keeps later sections in `docs/hard-*.md` to stay under the 512 KB cap of `tools/check_hygiene.py`.)
+
+## m7-stageasm16 (the st0a remainder, smallest first; mml-coder, r1)
+
+Each function got the 45 min box toward a device-free MATCH. Figures: best device-free form, differing lines (`tools/diff.py`), bytes against
+the expected symbol size. The ones that did not match are FUNCTIONAL (`#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`) with a passing functest.
+
+| Function (unit) | State | Figure | What differs |
+|---|---|---|---|
+| `func_80104740` (st0a/text_80103168) | MATCHING | 460 B, 0 lines | farm permuter score 0 on the device-free form |
+| `func_80108478` (st0a/text_801077D4) | MATCHING (was FUNCTIONAL, device form) | 428 B, 0 lines | `u8` counters and the row-byte store `table[(long)(row_idx + 4)]`; the `(long)` is permuter-found (farm job, score 0, 6,449 iterations): without it the two `addu` operands swap (1 line off). `u32` counters were 27 and 9 lines off. devicelint is clean on it |
+| `func_8010BECC` (st0a/text_80108794) | FUNCTIONAL + functest | 468 B, 2 lines | the device-free loop form; the two lines are the loop-exit test order |
+| `func_8010037C` (st0a/text) | FUNCTIONAL + functest | 360 B; device-free forms 6 / 19 lines off | the device form is byte-identical (360 B); every device-free form leaves 6 or more lines (earlier forms 18-42) |
+| `func_801056F0` (st0a/text_801077D4) | FUNCTIONAL + functest | 352 B vs 364 B, 18 lines | the plain form; the pointer-local form matches but is a D7 single-use device |
+| `func_801029CC` (st0a/text) | FUNCTIONAL + functest | 376 B vs 388 B, 10 lines | the inlined form misses the `s2` saved register (same as its twin `func_801028DC` in st0c, `docs/hard-m7-devsweep2.md`) |
+
+Skipped by the overlap guard (an identical copy is still `INCLUDE_ASM` in an overlay another lane is converting; not converted here):
+`func_8010AC9C` (316 B), `func_8010B548` (456 B), `func_8010B0A8` (716 B), `func_8010A02C` (804 B). Their st10 copies are `func_80107940`,
+`func_801081EC`, `func_80106CD0`, `func_80107D4C`.
