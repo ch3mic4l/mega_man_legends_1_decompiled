@@ -1970,10 +1970,9 @@ void func_8010C0A0(StgRec *arg0) {
 /* Teardown: for each nonzero pointer at +0x528 and +0x52C, sets byte +0xA of the record it points to to 2; calls func_800318D8 on each nonzero
  * pointer at +0x4C0 and +0x4C4; then calls func_8003187C on the record. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit cbbb5246b is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form (no constant parked in a local) is 2 lines off: the target loads `li a1,2` before the base pointer, this form after `move v1,s0`. Functest st0a_func_8010CB1C. The PS1 build is INCLUDE_ASM. */
 void func_8010CB1C(StgRec *actor) {
     s32 i;
-    s32 k; /* matching form: a local for the stored 2 makes cc1 load it before the base pointer */
     u8 *rec = (u8 *)actor;
     u8 *base;
     u8 *p;
@@ -1982,13 +1981,12 @@ void func_8010CB1C(StgRec *actor) {
     u32 x;
 
     i = 0;
-    k = 2;
     base = rec + 0x440; /* PS1-layout: words at +0x528, +0x4C0, +0x4C4 sit in StgRec padding */
     p = base;
     do {
         v = *(u32 *)(p + 0xE8); /* PS1-layout */
         if (v != 0) {
-            *PS1_P(u8, v + 0xA) = k;
+            *PS1_P(u8, v + 0xA) = 2;
         }
         i += 1;
         p += 4;
