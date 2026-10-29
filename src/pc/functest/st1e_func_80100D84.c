@@ -110,7 +110,7 @@ typedef struct {
 
 /* written by hand */
 static const Lit lits[] = {
-    {0, 0}, {0, 1}, {1, 0}, {0x80000000u, 0}, {0xFFFFFFFFu, 1}, {0x100, 0},
+    {0, 0}, {0, 1}, {1, 0}, {1u << 31, 0}, {0xFFFFFFFFu, 1}, {0x100, 0},
 };
 
 static int sf_run(const char *what, u32 gate, int shared, unsigned seen[NFLAW + 1]) {

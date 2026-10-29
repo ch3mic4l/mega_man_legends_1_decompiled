@@ -104,8 +104,8 @@ static void sprite(u8 *ram, u8 *scr, unsigned mode, u8 idx, s16 y) {
     db = r32(ram, O_DBPTR) & 0x1FFFFFu;
     ot = r32(ram, db + 0x78);
     tag = r32(ram, p);
-    w32(ram, p, (tag & 0xFF000000u) | (ot & 0xFFFFFFu));
-    w32(ram, db + 0x78, (ot & 0xFF000000u) | (cur & 0xFFFFFFu));
+    w32(ram, p, (tag >> 24 << 24) | (ot & ((1u << 24) - 1)));
+    w32(ram, db + 0x78, (ot >> 24 << 24) | (cur & ((1u << 24) - 1)));
 }
 
 /* the asm on a ram and scratchpad copy; flaw 0 is the asm, 1.. the model-only controls */
