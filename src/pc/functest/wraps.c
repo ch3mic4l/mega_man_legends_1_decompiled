@@ -330,6 +330,14 @@ FtFree *ft_hook_func_80031824;
 s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void __real_func_80031824(u8 *rec);
 
+/* st13_func_80103B44.c: the bearing turn; the hook takes the same arguments */
+FtBearingTurn *ft_hook_func_80031F84;
+s32 __real_func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+
+s32 __wrap_func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag) {
+    return ft_hook_func_80031F84 != NULL ? ft_hook_func_80031F84(pos, sub, angle, flag) : __real_func_80031F84(pos, sub, angle, flag);
+}
+
 s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
 }
@@ -988,6 +996,7 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_func_80029608, func_80029608), "the block d
 _Static_assert(FT_SAME_TYPE(__real_func_8002C0C4, func_8002C0C4), "__real_func_8002C0C4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8002C0C4, func_8002C0C4), "the second list drawer's hook vs the declaration of func_8002C0C4");
 _Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031F84, __real_func_80031F84), "__wrap_func_80031F84 vs __real_func_80031F84");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");
 _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_80031518 vs its declaration");

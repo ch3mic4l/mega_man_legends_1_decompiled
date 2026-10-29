@@ -423,6 +423,8 @@ void func_80100BAC(StgRec *arg0) {
 void func_80100DDC(StgRec *arg0);
 void func_8010103C(StgRec *r);
 void func_80100FA4(StgRec *arg0);
+s32 func_8003648C(void *, u8 *);
+void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_80117518[];
 
 /* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or
@@ -1961,10 +1963,9 @@ void func_80103AFC(StgRec *arg0) {
 /* The same function as st0e's func_80106380 (identical asm: tools/families.py).
  * The same function as st09's func_80116104 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the MATCHING form kept a pointer to the +0xD4 field in a saved register across the call (D7, devicelint); this device-free form is the PC body, the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_func_80103B44.c. */
 void func_80103B44(StgRec *rec) {
     s32 facing;
-    u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
         *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
@@ -1977,7 +1978,7 @@ void func_80103B44(StgRec *rec) {
         rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         rec->f46 = -0x300;
         rec->f4E = 0x80;
-        *(s16 *)(sub + 8) = 8; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0xD4) = 8; /* PS1-layout */
         rec->f74 = 1;
         func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
         rec->f09 = 6;
