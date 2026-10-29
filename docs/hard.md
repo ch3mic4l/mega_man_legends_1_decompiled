@@ -274,7 +274,7 @@ delay slot remain.
 
 ### func_8001C95C (`src/main/game_80017618.c`, 0x150 bytes)
 
-**Resolved 2026-10-28:** MATCHING in `src/main/game_8001C95C.c` (`-G0` + `-fno-expensive-optimizations`, scalar `D_80098A98`; D1 amendment, seventeenth, `docs/compiler.md`). The text below is the history.
+**2026-10-28:** a MATCH in a one-function file (`-G0` + `-fno-expensive-optimizations`, scalar `D_80098A98`) was measured, not adopted: the scalar extern for an array object is UB (refused), and no array form matches (`docs/hard-m7-d1lane1.md`, `docs/compiler.md` seventeenth amendment). Still FUNCTIONAL-NM in `game_80017618.c` as `Cd_supervise`. The text below is the history.
 
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C from `.team/ldr-b2-r1-noexp.c`, the state table called through `PS1_FN` on the `u32` entries; the match state below stands).
 
