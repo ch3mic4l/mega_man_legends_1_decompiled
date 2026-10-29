@@ -3063,8 +3063,6 @@ void func_80110834(StgRec *arg0) { /* a D_8011C860 handler, called through StgFn
 
 void func_80110854(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
-
 /* The part of the record from 0xBC on that func_80114D5C works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * countdown, the byte at 0xC4, and the hit word at 0xD0. */
 typedef struct {
@@ -3077,6 +3075,78 @@ typedef struct {
     u32 f14;        /* 0x14 (0xD0), hit word */
 } StgTail114D5C;
 PS1_LAYOUT(StgTail114D5C, 0x18);
+/* Same function as st09's func_80114A18 (identical asm). FUNCTIONAL: 3 lines off, the order of two prologue addiu. The player is thrown aside by func_8002FEA4 and put
+ * back: phase 0 stores the heading both ways, the step toward the player /32; phase 1 flies the record up and across, phase 2 spawns a kind 7 effect. */
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+#ifdef NON_MATCHING
+extern StgPos D_801224C4;
+extern StgPos32 D_801224CC;
+extern s32 D_800B51CC[];
+void func_8011085C(StgRec *arg0) {
+    StgTail114D5C *tail = (StgTail114D5C *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    SVECTOR *plpos;
+    StgFx *mypos;
+    u16 rot;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 t;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        D_801224C4 = pl->pos;
+        D_801224CC = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
+        plpos = (SVECTOR *)&pl->pos;
+        mypos = (StgFx *)&arg0->pos;
+        rot = *(u16 *)(D_800B51B0 + 0x56); /* PS1-layout */
+        arg0->f54 = 0;
+        arg0->f58 = 0xC00;
+        D_800B5206[0] = func_80031198(plpos, (SVECTOR *)mypos);
+        if (arg0->f0E & 0x40) {
+            func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+        } else {
+            func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+        }
+        arg0->f56 = func_80031198((SVECTOR *)mypos, plpos);
+        arg0->f44 = (pl->pos.x - arg0->pos.x) / 32;
+        arg0->f48 = (pl->pos.z - arg0->pos.z) / 32;
+        pl->pos = D_801224C4;
+        pl->fix = D_801224CC;
+        pl->rot.y = rot;
+        tail->f04 = 0x15;
+        tail->f08 = 0;
+        tail->f00 = (tail->f00 & 0xFFEF) | 0x40;
+    case 1:
+        t = tail->f04 - 1;
+        tail->f04 = t;
+        arg0->f46 = (0x10 - t) * 2;
+        arg0->pos.x += arg0->f44;
+        arg0->pos.y += arg0->f46;
+        arg0->pos.z += arg0->f48;
+        arg0->f1C = (u32)(s32)arg0->pos.x << 16;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+        if ((func_8004B414((u8 *)arg0) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+            break;
+        }
+        arg0->state = 2;
+    case 2:
+        mypos = (StgFx *)func_80031618();
+        if (mypos != NULL) {
+            mypos->kind = 7;
+            mypos->f2 = 0x80;
+            mypos->f3 = 0;
+            func_8002FEA4((u8 *)arg0, 0x1000, 0, 0);
+            mypos->f38 = arg0->pos;
+        }
+        arg0->f00 &= 0xFD;
+        arg0->f0E |= 1;
+        tail->f00 = (tail->f00 | 1) & 0xFFA1;
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
+#endif
 /* The same function as st09's func_80114D5C (identical asm: tools/families.py). */
 void func_80110BA0(StgRec *arg0) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)arg0 + 0xBC); /* PS1-layout */
