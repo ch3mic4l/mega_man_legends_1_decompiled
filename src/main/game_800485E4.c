@@ -6235,14 +6235,12 @@ extern u16 D_80097F64[]; /* per list (D_80098850): the scene flag of the list's 
 extern u8 D_80097F68[];  /* per list: the number of entries */
 extern u16 D_8008FD3C[]; /* per index: a price */
 
-/* A MojiCmdFn: builds the answer list of the list D_80098850 in D_800BE2F8 (count D_800989A8, the offset D_8009899C = D_800988F4). Entry i is listed when scene flag 0x2EE is clear and its
- * "seen" bit (from flag D_80097F64[list]) is set while its "known" bit (0x80 flags below) is clear; when 0x2EE is set, when both bits are set. List 1 adds entry 3 while D_800B5260 is
- * not 0xA0 and entry 5 while D_800C1B8D is 1..0x62, and with 0x2EE set it drops the entries below 0x20, 0x24..0x37 and 0x4C..0x50. The prices 0x23 and 0x25 of D_8008FD3C get its
- * entries 0x84..0x85 and 0x82..0x93 for D_800B5260 and D_800C1B8D. An empty list takes the entry byte +2, 1..4 entries the byte +7 - count; 0xFF or 5 entries and more step the parse position by 7, else the
- * entry is selected as in Moji_cmd_B5_jump_2cond. Returns 1.
- * FUNCTIONAL: (src/pc/functest/func_80056D10.c). */
+/* A MojiCmdFn (opcodes 0xB8, 0xBE): lists the entries of list D_80098850 into D_800BE2F8 (count D_800989A8) by their scene-flag
+ * "seen"/"known" bits (both set when flag 0x2EE is set, else seen and not known), plus list 1's extra entries; then steps the parse
+ * position by the count as Moji_cmd_B5_jump_2cond does. Returns 1.
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_B8_answer_list_build.c. */
 #ifdef NON_MATCHING
-s32 func_80056D10(MojiSlot *slot) {
+s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     u32 first = D_80097F64[D_80098850];
     u8 *seen;
     u8 *known;
@@ -6349,7 +6347,7 @@ s32 func_80056D10(MojiSlot *slot) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056D10);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_B8_answer_list_build);
 #endif
 
 /* A MojiCmdFn, the conditional text request [cmd, choice, slot_no, entry]: when the choice byte of D_80098A58 (its low byte, the answer of a window) equals the byte after the command, starts the message

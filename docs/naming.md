@@ -2039,3 +2039,9 @@ Six overlay functions became MATCHING and got their comment, role names for loca
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x80013FB8` | `Title_draw_backdrop` (was `func_80013FB8`) | func | behaviour: queues the title scene's backdrop (three textured quads, two gradient strips and a draw-mode packet) into the big ordering table and slots 7 / 6 of the display buffer's table, then calls `func_800137D4`; its only callers are title code in `src/main/game.c` (`func_800136B8`, `Title_menu_step`, the Continue object `func_80013CA0` and `func_80013E0C`). MATCHING since m7-lane6cut1 |
+
+### The m7-mainbig2 conversions (lane 6)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80056D10` | `Moji_cmd_B8_answer_list_build` (was `func_80056D10`) | func | the scheme of the message script engine (`Moji_cmd_XX_what`, XX the opcode): the command table `D_8008A91C` holds it at opcodes 0xB8 and 0xBE (slots 0x8008ABFC and 0x8008AC14 of the data, read from the asm's `.data`); it fills the answer list `D_800BE2F8` (the list `Moji_cmd_DF_answer_list_clear` empties) with the entries of list `D_80098850` whose scene-flag bits say so. FUNCTIONAL; renamed with `tools/rename.py` (the functest moved with it). Its locals already had role names (`first`, `seen`, `known`, `entry`, `cnt`, `text_base`, `text_pos`) |

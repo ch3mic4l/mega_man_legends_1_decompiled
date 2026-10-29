@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table placements and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80056D10` (src/main/game_800485E4.c, 928 bytes, a message window's list command: it collects into D_800BE2F8 the entries of list
- * D_80098850 whose scene flags say so, then picks the window's next text by the count, a MojiCmdFn; m7-mainbig2). The asm is func_80056D10.s of the matching build's split, in the
+/* Equivalence test of the FUNCTIONAL `Moji_cmd_B8_answer_list_build` (src/main/game_800485E4.c, 928 bytes, a message window's list command: it collects into D_800BE2F8 the entries of list
+ * D_80098850 whose scene flags say so, then picks the window's next text by the count, a MojiCmdFn; m7-mainbig2). The asm is Moji_cmd_B8_answer_list_build.s of the matching build's split, in the
  * order of its accesses (b = the slot, MojiSlot of include/mojislot.h; L = the byte D_80098850, re-read at each use):
  *
  *   - the word D_800989A8 (the count) = 0; the byte D_8009899C = the byte D_800988F4; first = the halfword D_80097F64[L]; seen = Sce_flag + (first >> 3), known = Sce_flag +
@@ -28,7 +28,7 @@
 #include "ps1ptr.h"
 
 /* the function is a handler of the message command table: the one handler type MojiCmdFn */
-_Static_assert(FT_SAME_TYPE(func_80056D10, MojiCmdFn), "func_80056D10 vs MojiCmdFn");
+_Static_assert(FT_SAME_TYPE(Moji_cmd_B8_answer_list_build, MojiCmdFn), "Moji_cmd_B8_answer_list_build vs MojiCmdFn");
 
 #define O_CNT 0x000989A8u   /* D_800989A8, the count (word) */
 #define O_X 0x0009899Cu     /* D_8009899C */
@@ -329,7 +329,7 @@ static s32 run_c(void) {
     s32 ret;
 
     fm_load(&entry);
-    ret = func_80056D10(PS1_P(MojiSlot, PS1(ROW_SLOT)));
+    ret = Moji_cmd_B8_answer_list_build(PS1_P(MojiSlot, PS1(ROW_SLOT)));
     fm_save(&got);
     return ret;
 }
@@ -360,7 +360,7 @@ static u32 pick(const u32 *v, int n) {
     return v[rnd() % (u32)n];
 }
 
-void functest_func_80056D10(void) {
+void functest_Moji_cmd_B8_answer_list_build(void) {
     FmImg *saved = &orig;
     int r, flaw, t, j;
     int rejected[F_COUNT] = {0};
@@ -374,10 +374,10 @@ void functest_func_80056D10(void) {
         row_image(&ROWS[r], &lit);
         fm_copy(&want, &entry);
         FT_CHECK(model(want.ram, F_NONE) == 1);
-        if (fm_cmp("row vs model", "the model", &lit, &want) != 0) fprintf(stderr, "func_80056D10: row %d (model)\n", r);
+        if (fm_cmp("row vs model", "the model", &lit, &want) != 0) fprintf(stderr, "Moji_cmd_B8_answer_list_build: row %d (model)\n", r);
         FT_CHECK(fm_equal(&lit, &want));
         FT_CHECK(run_c() == 1);
-        if (fm_cmp("row", "the C", &lit, &got) != 0) fprintf(stderr, "func_80056D10: row %d (C)\n", r);
+        if (fm_cmp("row", "the C", &lit, &got) != 0) fprintf(stderr, "Moji_cmd_B8_answer_list_build: row %d (C)\n", r);
         FT_CHECK(fm_equal(&lit, &got));
         for (flaw = 1; flaw < F_COUNT; flaw++) {
             fm_copy(&tmp, &entry);
@@ -386,7 +386,7 @@ void functest_func_80056D10(void) {
         }
     }
     for (flaw = 1; flaw < F_COUNT; flaw++) {
-        if (!rejected[flaw]) fprintf(stderr, "func_80056D10: flawed model %d is not rejected by the rows\n", flaw);
+        if (!rejected[flaw]) fprintf(stderr, "Moji_cmd_B8_answer_list_build: flawed model %d is not rejected by the rows\n", flaw);
         FT_CHECK(rejected[flaw]);
     }
 

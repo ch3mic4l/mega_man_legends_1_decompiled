@@ -1,7 +1,7 @@
 # Hard functions of m7-lane4l (lane 4, r1, 2026-10-24)
 
 Main's plain `INCLUDE_ASM` functions of 850 B and more, smallest first, continuing m7-lane4k's list (`docs/hard-m7-lane4k.md`), MATCHING only, no devices (2026-10-23 ruling), 45 minutes each plus one farm permuter run on a near miss.
-Skipped: the functions of the card lanes' files and what another lane claims (`docs/claims.md`), and `func_80056D10` / `func_80062CF0` (lane 4k's rows).
+Skipped: the functions of the card lanes' files and what another lane claims (`docs/claims.md`), and `Moji_cmd_B8_answer_list_build` / `func_80062CF0` (lane 4k's rows).
 
 ## Converted
 - `func_8003D1E0` (`game_8003BE40.c`, 1,276 B, an actor record's step machine on the phase byte +0xA: starts animation 0x38, sends the pool command 0x89 for the buttons of +0x128 / +0x12A, waits for the move to end, picks the turn rate and the animation 0x39 / 0x3C / 0x3D from the held button groups, slows down and resets): MATCHING on the first draft's structure (the case labels of the m2c output nested in the else arms are plain fall-through cases). What the 14 -> 0 differing lines took, all of them register or operand order:
