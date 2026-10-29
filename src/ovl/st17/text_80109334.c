@@ -768,30 +768,32 @@ extern s8 D_8011BCF0[];
 extern s16 D_8011BCF8[];
 
 #ifdef NON_MATCHING
-void func_8010A884(StgRec *arg0) {
+/* Fills the eight 8-byte entries of D_80122AC8: each copies one of the object's vectors (selected by
+ * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8. */
+void func_8010A884(StgRec *obj) {
     u32 i;
-    u8 *p;
+    u8 *slot;
     u32 off;
-    u8 *q;
-    u8 *a;
-    u8 *b;
+    u8 *entry;
+    u8 *slot0;
+    u8 *entry0;
 
-    b = D_80122AC8;
-    q = b;
-    a = D_80122A88;
-    p = a;
+    entry0 = D_80122AC8;
+    entry = entry0;
+    slot0 = D_80122A88;
+    slot = slot0;
     off = 0;
     for (i = 0; i < 8; i++) {
         *(u32 *)(D_80122AC8 + off) = 0;
-        *(SVECTOR *)p = *(SVECTOR *)((u8 *)arg0 + 0x180 + D_8011BCF0[i] * 8);
+        *(SVECTOR *)slot = *(SVECTOR *)((u8 *)obj + 0x180 + D_8011BCF0[i] * 8);
         if (i == 0) {
-            func_800341BC(a, D_8011BCF8[0], 0, 0x8000, ((u8 *)arg0)[1], b, 0x04080000, 0, 0);
+            func_800341BC(slot0, D_8011BCF8[0], 0, 0x8000, ((u8 *)obj)[1], entry0, 0x04080000, 0, 0);
         } else {
             /* PS1-layout: the s16 table read at byte 2 * i (off is 8 * i); this index form is the closest to the asm */
-            func_800341BC(p, *(s16 *)((u8 *)D_8011BCF8 + (off >> 2)), 0, 0x8000, ((u8 *)arg0)[1], q, 0x04080000, 0, 0x80);
+            func_800341BC(slot, *(s16 *)((u8 *)D_8011BCF8 + (off >> 2)), 0, 0x8000, ((u8 *)obj)[1], entry, 0x04080000, 0, 0x80);
         }
-        p += 8;
-        q += 8;
+        slot += 8;
+        entry += 8;
         off += 8;
     }
 }
