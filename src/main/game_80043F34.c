@@ -1101,7 +1101,97 @@ void func_80045BC8(u8 *rec) {
     }
 }
 
+extern u16 D_80097E7A[]; /* angle step per count (4096 / count) */
+extern u8 D_8008A2B0[];  /* rows of 16 bytes: record types picked by rand() & 0xF */
+extern s16 D_80097E9C[]; /* per type: the horizontal speed */
+extern u16 D_80097EA8[]; /* per type: the vertical speed */
+extern u32 D_8009A5A0[]; /* the five entries picked by the odds bytes */
+extern u32 D_8009A5D0[];
+extern u32 D_8009A600[];
+extern u32 D_8009A630[];
+extern u32 D_8009A660[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80045CE8.c). Not matched
+ * (docs/hard-m7-mainbig2.md). */
+void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
+    u32 step;
+    u32 angle;
+    u32 i;
+    const u8 *types;
+    u8 *rec;
+    u32 r;
+    u32 t;
+    u32 type;
+
+    if (count > 0x10) {
+        count = 0x10;
+    }
+    if (row > 5) {
+        row = 5;
+    }
+    step = D_80097E7A[count];
+    angle = rand() & 0xFFF;
+    types = D_8008A2B0 + row * 16; /* PS1-layout: 16-byte type rows */
+    for (i = 0; i < count; i++, angle += step) {
+        rec = func_80031618();
+        if (rec == NULL) {
+            continue;
+        }
+        rec[0] = 5;
+        rec[3] = 0;
+        rec[2] = 0x86;
+        r = rand() & 0xFF;
+        t = odds >> 24;
+        if (r < t) {
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A5A0); /* PS1-layout */
+            rec[9] = 0;
+        } else if (r < (t += (odds >> 16) & 0xFF)) {
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A5D0); /* PS1-layout */
+            rec[9] = 1;
+        } else if (r < (t += (odds >> 8) & 0xFF)) {
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A600); /* PS1-layout */
+            rec[9] = 2;
+        } else if (r < t + (odds & 0xFF)) {
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A630); /* PS1-layout */
+            rec[9] = 3;
+        } else {
+            rec[3] = 1;
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A660); /* PS1-layout */
+            rec[9] = 4;
+        }
+        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
+        r = rand();
+        type = types[r & 0xF];
+        rec[0xA] = type;
+        *(u16 *)(rec + 0xC) = r & 0xFFF;
+        *(u16 *)(rec + 0xE) = r >> 4;
+        *(u16 *)(rec + 0x3E) = D_80097E64[type];
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097E9C[type] + (r & 3))) >> 12;
+        *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3);
+        *(u16 *)(rec + 0x32) = 0;
+        *(u16 *)(rec + 0x36) = 0;
+        *(u16 *)(rec + 0x34) = 5;
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        switch (rand() & 3) {
+        case 0:
+            *(u32 *)(rec + 0x40) = 0x606060;
+            break;
+        case 1:
+            *(u32 *)(rec + 0x40) = 0x8080;
+            break;
+        case 2:
+            *(u32 *)(rec + 0x40) = 0x20;
+            break;
+        case 3:
+            *(u32 *)(rec + 0x40) = 0x200000;
+            break;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045CE8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
 
