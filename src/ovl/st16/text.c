@@ -327,7 +327,37 @@ void func_80100A08(StgHdlRec *h) {
 
 void func_80100A74(StgHdlRec *arg0) {}
 
+/* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
+ * FUNCTIONAL: best device-free form is 14 lines off (register names only), docs/hard-m7-stageasm20.md. */
+#ifdef NON_MATCHING
+void func_80100A7C(StgHdlRec *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *a;
+    u32 t;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
+        func_80100970(2);
+        a = PS1_P(StgRec, arg0->f24);
+        a->f09 = 2;
+        a->state = 0;
+        t = a->f00;
+        t |= 3;
+        a->f00 = t;
+        a = PS1_P(StgRec, arg0->f28);
+        t = a->f00;
+        t &= ~2;
+        a->f00 = t;
+        a = PS1_P(StgRec, arg0->f2C);
+        t = a->f00;
+        t &= ~2;
+        a->f00 = t;
+        pl->f00 &= 0xFE;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
+#endif
 
 s32 Sce_flag_test(u32 n);
 

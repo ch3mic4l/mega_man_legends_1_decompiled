@@ -37,6 +37,7 @@ void functest_st19_func_80111B1C(void);
 void functest_st19_func_8010FCD4(void);
 void functest_st19_func_80114E60(void);
 void functest_st18_func_80100AE8(void);
+void functest_st16_func_80100A7C(void);
 void functest_st19_func_8010B64C(void);
 void functest_st19_func_8010720C(void);
 void functest_Stage_idx_debris(void);
