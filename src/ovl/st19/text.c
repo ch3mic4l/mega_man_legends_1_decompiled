@@ -3342,4 +3342,49 @@ extern u8 D_80117C94[];
 extern u8 D_80117EB0[];
 extern u8 D_8011F494;
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80107724);
+typedef struct {
+    u8 b[8];
+} Bytes8_07724; /* unaligned-capable 8-byte copy unit */
+
+/* Stage actor init: sets the flag, clears the work fields, points the
+ * tail record at its tables and runs the first update. The 8-byte copy
+ * moves the position into the tail record (unaligned-capable unit). */
+void func_80107724(StgRec *arg0) {
+    StgSubTail *sub = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)&arg0->f15C = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E */
+    arg0->f15E = 0x4210;
+    *(u8 *)&sub->f14 = 0;
+    sub->f16 = 0;
+    *(u32 *)&sub->f18 = 0; /* PS1-layout: f18 and the halfword after it */
+    *((u8 *)&sub->f14 + 1) = 1;
+    *(u32 *)((u8 *)arg0 + 0x37C) = 0x04800000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x388) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x38C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x358) = PS1_A(D_80117BF6); /* PS1-layout */
+    sub->fC = PS1_A(D_80117C94 + arg0->f03 * 0x38);
+    if (D_800C1B88[0] != 0 && (*(s32 *)D_800C1B88 & 0xFFFF00) == 0x31900) {
+        D_8011F494 = 1;
+    }
+    *(Bytes8_07724 *)sub = *(Bytes8_07724 *)&arg0->pos; /* PS1-layout */
+    sub->f8 = arg0->f56;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f44 = 0;
+    arg0->f48 = 0;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f78 = PS1_A(D_80117EB0);
+    arg0->f10 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->fAC = 0;
+    arg0->f08++;
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_80107DD4(arg0);
+}
