@@ -2125,3 +2125,4 @@ with the cut; its comment now says where it is called from.
 | Address | New name | Kind | Source |
 |---|---|---|---|
 | `st1d 0x8010F180` | locals `ext`, `ctl`, `chan`, `color`, `red`, `green`, `blue`, `ground_y`; the function keeps its name | locals | behaviour: the +0x64..+0x66 bytes are 5-bit colour channels folded into f15E; `func_80048E6C` is compared with `pos.y`. Same function as st1d `func_8010A570` (f44 0x80 instead of 0x50). Function rename waits for a name the whole six-overlay family shares. |
+| `st1d 0x80101DFC` | locals `grp`, `other`; the function keeps its name | locals | behaviour: `grp` is the group at +0x3E0 whose byte 0x5A holds the id; `other` is the object `func_80036294` finds; pairs with `func_80101F08`, which reads the id byte at +0x43A |

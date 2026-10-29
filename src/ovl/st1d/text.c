@@ -766,9 +766,12 @@ typedef struct {
 } StgSpawnCfg;
 PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
+/* Entry step for the object-waiting step func_80101F08. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
+ * Otherwise animation 0; the id (f0E when positive, else f0D) goes to byte 0x5A of the group at +0x3E0 and the named object gets mask 0x08
+ * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
 void func_80101DFC(StgRec *rec) {
-    u8 *cfg = (u8 *)rec + 0x3E0; /* PS1-layout */
-    StgRec *target;
+    u8 *grp = (u8 *)rec + 0x3E0; /* PS1-layout */
+    StgRec *other;
 
     if ((rec->f0D < 0) && ((s8)rec->f0E < 0)) {
         rec->fAC = 5;
@@ -778,15 +781,15 @@ void func_80101DFC(StgRec *rec) {
         rec->fAC = 0;
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
-            cfg[0x5A] = (s8)rec->f0E; /* PS1-layout */
-            target = (StgRec *)func_80036294((s8)rec->f0E);
-            target->f0E |= 8;
-            target = (StgRec *)func_80036294(rec->f0D);
-            target->f0E |= 4;
+            grp[0x5A] = (s8)rec->f0E; /* PS1-layout */
+            other = (StgRec *)func_80036294((s8)rec->f0E);
+            other->f0E |= 8;
+            other = (StgRec *)func_80036294(rec->f0D);
+            other->f0E |= 4;
         } else {
-            cfg[0x5A] = rec->f0D; /* PS1-layout */
-            target = (StgRec *)func_80036294(rec->f0D);
-            target->f0E |= 8;
+            grp[0x5A] = rec->f0D; /* PS1-layout */
+            other = (StgRec *)func_80036294(rec->f0D);
+            other->f0E |= 8;
         }
     }
     ((u8 *)rec)[0xA] += 1; /* PS1-layout: byte view of f0A */
