@@ -5988,7 +5988,39 @@ void func_80115A28(StgRec *arg0) {
     } while (i < 6);
 }
 
+#ifdef NON_MATCHING
+/* Draws two packets for slot `arg2` of the record at the angle arg1 (as a signed halfword), k = 30 * step: the first is at
+ * (f1C + (rsin(arg1) * k >> 12) + (rsin(a) * 100 >> 12), f1E + 4 * step, f20 + (rcos(arg1) * k >> 12) + (rcos(a) * 100 >> 12))
+ * with a = (arg1 + 0x400) & 0xFFF, the second has the angle (a - 0x800) & 0xFFF in place of a and the same y. Word 6 of both is
+ * 0x80 - 4 * step. Like func_80115780 the asm builds word 4 from the stack vector's word, whose high half (sp+0x16) is never
+ * written; this form stores 0 there. FUNCTIONAL, functest st0b_func_80115BCC. */
+void func_80115BCC(StgRec *arg0, s32 arg1, s8 arg2) {
+    s32 step = arg2;
+    s32 ang = (s16)arg1;
+    s32 a = (arg1 + 0x400) & 0xFFF;
+    s32 b;
+    u16 x, y, z;
+    u32 *packet;
+
+    x = *(u16 *)((u8 *)arg0 + 0x1C) + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    y = *(u16 *)((u8 *)arg0 + 0x1E) + step * 4; /* PS1-layout */
+    x += (rsin(a) * 100) >> 12;
+    z += (rcos(a) * 100) >> 12;
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
+
+    b = (a - 0x800) & 0xFFF;
+    x = *(u16 *)((u8 *)arg0 + 0x1C) + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    x += (rsin(b) * 100) >> 12;
+    z += (rcos(b) * 100) >> 12;
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115BCC);
+#endif
 
 extern u32 D_8011BE6C[];
 
