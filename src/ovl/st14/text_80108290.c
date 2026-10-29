@@ -1280,7 +1280,49 @@ void func_8010A5C4(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
+#ifdef NON_MATCHING
+/* Actor update: the colour fade (state 2), and the 0xA7 == -1 exit (state 2: to 8, else back to the walk). */
+void func_8010A5F8(u8 *arg0) {
+    StgRec *rec = (StgRec *)arg0;
+    u8 *c = (u8 *)rec + 0x64;     /* PS1-layout */
+    u8 *grp = (u8 *)rec + 0x348;  /* PS1-layout */
+    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+
+    if (rec->fA6 == 0) {
+        rec->f382 = 0x20;
+        func_8010A02C(rec);
+    }
+    if (rec->f03 == 2) {
+        rec->f15E = (c[0] & 0x1F) | ((c[1] & 0x1F) << 5) | ((c[2] & 0x1F) << 10);
+        c[2]++;
+        rec->f15E = (s16)rec->f15E | (s16)0x8000;
+        if ((s8)c[2] >= 0x10) {
+            rec->f15E &= 0x7FFF;
+            c[2] = 0x10;
+            if ((s8)c[0] != 0x10) {
+                c[0] = (s8)c[0] + 4;
+                c[1] += 4;
+            }
+        }
+    }
+    if (rec->fA7 == -1) {
+        if (rec->f03 == 2) {
+            rec->f09 = 8;
+            rec->state = 0;
+        } else {
+            flags[6] &= 0xFD;
+            rec->f44 = 0x50;
+            rec->f09 = 0;
+            *(s16 *)(grp + 0x3A) = 0x10;
+            grp[0x3E] = 0x3C;
+            flags[6] |= 0x80;
+            flags[7] = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A5F8);
+#endif
 
 extern u32 D_80115B98[];
 
