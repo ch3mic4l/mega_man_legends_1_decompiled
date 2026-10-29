@@ -94,9 +94,9 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
     u8 *r = img + REC;
     u8 *fx = img + FX;
     u8 *p = r + (flaw == 1 ? 0x188u : (flaw == 2 ? 0x198u : 0x190u)); /* PS1-layout */
-    s32 vx = (s16)(p[0] | (p[1] << 8));
-    s32 vy = (s16)(p[2] | (p[3] << 8));
-    s32 vz = (s16)(p[4] | (p[5] << 8));
+    s32 vx = (s16)(p[0] | (p[1] << 8)); /* PS1-layout */
+    s32 vy = (s16)(p[2] | (p[3] << 8)); /* PS1-layout */
+    s32 vz = (s16)(p[4] | (p[5] << 8)); /* PS1-layout */
     u8 *pt = r + 0x190; /* PS1-layout */
 
     l->n = 0;
@@ -109,7 +109,7 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
         memcpy(fx + 0x38, p, flaw == 6 ? 6 : 8); /* PS1-layout */
         log_call(l, K_HAND, REC, REC + (flaw == 7 ? 0x188u : 0x180u), 0, 0);
     }
-    if (flaw == 8 ? c->f03 != 0 : r[3] == 0) {
+    if (flaw == 8 ? c->f03 != 0 : r[3] == 0) { /* PS1-layout */
         r[0] = flaw == 9 ? 2 : 1; /* PS1-layout */
         r[2] = flaw == 10 ? 1 : 0; /* PS1-layout */
         r[3] = flaw == 11 ? 2 : 1; /* PS1-layout */
