@@ -292,7 +292,7 @@ typedef struct {
 
 /* A scrolling list: f28 is the frame counter, the halfword at 0x2C the row of the list at D_80105330 and the one at 0x2E
  * the line inside that row. Draws the rows from the current one upward (3 sprites a row, 18 pixels a line), advances every 18 frames, and sets f08 = 2
- * from row 0xA5. FUNCTIONAL: the asm loads list[row - 1][3] at row 0 (a dead value, the loop ends); the unguarded C is byte-equivalent but UB. */
+ * from row 0xA5. FUNCTIONAL: the asm loads list[row - 1][3] at row 0 (a dead value, the loop ends); the unguarded C is UB (and 12 B longer with this view; docs/hard-m7-stageasm21.md). */
 #ifdef NON_MATCHING
 void func_80102FD8(StgRec *obj) {
     St1eScroll *sc = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
