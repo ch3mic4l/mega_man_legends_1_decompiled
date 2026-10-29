@@ -552,9 +552,30 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011061C);
 
 /* A mode handler of D_80131344 (`scene` the scene record, `group` the counter group at +0x348), the counterpart of func_8011061C: while the signed halfword f08 is above 0 it falls by f0A, counted in f0C,
  * and every 4th count f0A grows by 0x14; at 0 or below it is set to 0. With the scene in its state 6 and f10 at 0x33 or more the group's f00 is cleared, its f04 set to 0x10000 and the object's mode f08
- * steps on. Then func_80032538 steps the object and f08 goes to the scratchpad halfword 0x130 for func_8003346C. INCLUDE_ASM since m7-dwaudit2 for the same reason as func_8011061C (8 differing lines without the device). */
-void func_8011070C(StgRec *obj, StgRec *scene, StgCnt *group);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", func_8011070C);
+ * steps on. Then func_80032538 steps the object and f08 goes to the scratchpad halfword 0x130 for func_8003346C. */
+void func_8011070C(StgRec *obj, StgRec *scene, StgCnt *group) {
+    s16 ang;
+    u32 c;
+    ang = group->f08;
+    if (ang > 0) {
+        group->f08 = ang - group->f0A;
+        c = group->f0C;
+        c = c + 1;
+        group->f0C = c;
+        if ((c & 3) == 0) { group->f0A += 0x14; }
+    } else {
+        group->f08 = 0;
+    }
+    if (scene->f09 == 6 && scene->f10 >= 0x33) {
+        group->f00 = 0;
+        group->f04 = 0x10000;
+        obj->f08 = obj->f08 + 1;
+    }
+    func_80032538(obj);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x130)) = group->f08;
+    func_8003346C((u8 *)obj);
+}
+
 
 void func_80032488(void *rec);
 
