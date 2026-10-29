@@ -1305,7 +1305,41 @@ void func_8010B374(StgRec *arg0) {
     sub[0x66] = sub[0x66] - 1; /* PS1-layout */
 }
 
+#ifdef NON_MATCHING
+/* Like func_8010A5B0 but from the third point f180[2] and without the func_80052528 call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
+ * from f180[2], handed to func_80047148 with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
+ * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
+/* FUNCTIONAL: device-free form is 260 B against 260 B and 7 lines off (the tail addresses the record through a0 instead of s0; a farm permuter run found nothing closer); covered by functest st0a_func_8010B444. The PS1 build is INCLUDE_ASM. */
+void func_8010B444(StgRec *arg0) {
+    StgFx *fx;
+
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x40;
+        fx->f38 = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
+        func_80047148((u8 *)arg0, &arg0->f180, (u8 *)fx);
+    }
+    if (arg0->f03 == 0) {
+        arg0->f00 = 1;
+        arg0->f02 = 0;
+        arg0->f03 = 1;
+        arg0->f04 = 1;
+        *(u32 *)((u8 *)arg0 + 0x8) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)arg0 + 0xC) = 0; /* PS1-layout */
+        arg0->pos = *(StgPos *)&arg0->f180[2]; /* PS1-layout */
+        arg0->f1C = (u32)(s32)arg0->f180[2].vx << 0x10;
+        arg0->f20 = (u32)(s32)arg0->f180[2].vy << 0x10;
+        arg0->f24 = (u32)(s32)arg0->f180[2].vz << 0x10;
+        func_8002FEA4((u8 *)arg0, -0x300, -0x400, 0);
+    } else {
+        arg0->f08 = 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B444);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B548);
 

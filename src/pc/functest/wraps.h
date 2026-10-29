@@ -208,6 +208,8 @@ enum {
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync func_8001F5E4 and the player-record copy func_800425FC (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
+    /* st0a_func_8010B444.c (an effect record's hand-over): main's func_80047148 (--wrap) */
+    FTG_47148,
     FTG_N
 };
 
