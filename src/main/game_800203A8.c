@@ -1669,7 +1669,8 @@ PS1_LAYOUT(SplitWork, 0x9C);
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_80023EA8.c). m7-lane6big7 brought it from 470 differing lines,
  * score 34,859, 2,016 B to 185 lines, score 6,796, 1,992 B against 1,988 (tools/diff.py --nonmatching) in func_80025900's form (see there): that body without
  * the back-face darkening and the tint, with func_80024F30's back face. m7-lane6big9: the six LWC2 before RTPT through gte_lwc2_m, as there (6,796 -> 6,694,
- * 188 lines, 1,980 B). The residue is func_80025900's, and the PC guard on a chained first face. */
+ * 188 lines, 1,980 B). m7-mainfifteenth1: `wk` declared first (185 lines, score 5,921, 1,980 B). The residue is func_80025900's, and the PC guard on a chained
+ * first face. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -1689,6 +1690,7 @@ u32 func_8002466C(void);
  * at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it: the asm would write through address 1, a chained face
  * first in an entry, which traps on the PS1). */
 void func_80023EA8(u8 *pair) {
+    QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
     u32 facew = ((u32 *)pair)[1];
     u32 colw = ((u32 *)pair)[0];
@@ -1703,7 +1705,6 @@ void func_80023EA8(u8 *pair) {
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
-    QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     u32 tag9;
 
     tag9 = 9 << PSX_TAG_LEN_SHIFT;
