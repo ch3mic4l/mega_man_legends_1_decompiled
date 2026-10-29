@@ -233,3 +233,4 @@ Moji_work = 0x800BB6B8;
 Offset_rotate_y = 0x80030058; // type:func
 Title_draw_backdrop = 0x80013FB8; // type:func
 Fx_strip_draw = 0x800640F0; // type:func
+Scene_view_draw = 0x80023728; // type:func

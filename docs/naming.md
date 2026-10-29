@@ -175,7 +175,7 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 | `0x801D8490` | `Support_draw_frame` | func (proposed) | behaviour: runs the four routines (the two above, `func_801D8524`, `Support_draw_models`), then links the big ordering table of the current buffer (scratchpad byte 0) into entry 4 of the display buffer's table. FUNCTIONAL, `src/pc/functest/support_func_801D8490.c` |
 
 ### The SUPPORT screen's steps and the scene view (m7-card-t9r, 2026-10-13)
-`main:func_80023728` (FUNCTIONAL, proposed `Scene_view_draw`, name source: behaviour) takes the camera focus, distance, yaw and pitch (parameters renamed `focus`, `dist`, `yaw`, `pitch` after the roles
+`main:func_80023728` (MATCHING, renamed `Scene_view_draw`, name source: behaviour) takes the camera focus, distance, yaw and pitch (parameters renamed `focus`, `dist`, `yaw`, `pitch` after the roles
 `func_80037FB4` gives them; locals `words`, `block`, `pos`). The SUPPORT overlay's live camera words are `D_801DC214` (the focus: four words), `D_801DC224` (distance), `D_801DC228` (yaw), `D_801DC22C`
 (pitch), interpolated between `D_801DC230..` / `D_801DC240..` and the live words by `func_801D8B68` over `D_801DC212` frames (comment names only; no global renamed, the roles are read from the two callers).
 `support:func_801D8824` (FUNCTIONAL, 832 B) gets the proposed name `Support_roll_talk_step` (its steps: the camera move, the text start and wait, four asm step routines, the draw).
@@ -184,7 +184,7 @@ the tables or the step of the screen they are is not identified); the two FUNCTI
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `0x80023728` | `Scene_view_draw` | func (proposed) | behaviour: aims the scene camera (focus, distance, yaw, pitch) and runs the scene's model block. FUNCTIONAL, `src/pc/functest/func_80023728.c` |
+| `0x80023728` | `Scene_view_draw` | func | behaviour: aims the scene camera (focus, distance, yaw, pitch) and runs the scene's model block. MATCHING (functest dropped) |
 | `0x801D8824` | `Support_roll_talk_step` (was `func_801D8824`) | func | measured: the "Talk to Roll" branch of the support car menu (the camera moves to Roll, her text starts at `SUPPORT_TEXT` entry 5, the menu returns when it ends: `pc_game --support-at` screenshots, docs/pc-card-t9.md T9r). MATCHING since m7-swfix15, renamed in m7-swfix16; test `src/pc/functest/support_Support_roll_talk_step.c` |
 | `0x801DB8F8` | `Support_data_talk_step` (was `func_801DB8F8`) | func | measured: the "Talk to Data" branch of the support car menu (the camera moves to Data, his menu "Energy Charge / Save / Tell me... / Nothing" shows, "Save" opens the card screens: `pc_game --support-at` screenshots, docs/pc-card-t9.md T9s). MATCHING since m7-swfix15, renamed in m7-swfix16; test `src/pc/functest/support_Support_data_talk_step.c` |
 | `0x801D8564` | `Support_draw_models` | func | behaviour: MATCHING; hands `func_80028F90` (a jointed model record drawer) each of the two command buffers (`SUPPORT_CMD_A`, `SUPPORT_CMD_B`) |
@@ -1621,7 +1621,6 @@ unnamed siblings `func_8001FA94` / `func_8001FBC4`).
 |---|---|---|---|
 | `main 0x800BBD78` | `HudRow` (the row view of `Hud`) | type | behaviour (m7-swfix24): the same 0x24-byte records as `HudRec`, the way `Hud_row_take` takes rows 2..4 and `func_8005D844` sets up row 5: `mode` (+0, 0 free, 3 taken), `bC` / `bD`, `w10`, `h18` / `h1A`, `obj` (+0x20, the PS1 address of the row's object). `Hud` is now a union of `rec[6]` and `row[6]`. Neutral field names: the bytes' and halfwords' meanings are not identified |
 | `main 0x8005D620` | `Hud_row_take` (was `func_8005D620`) | func | behaviour (m7-swfix24, MATCHING): takes the first free row of the three (2..4) while fewer than three are taken (`D_80098AF0`) and fills it from its five arguments; the parameters are named after the fields they set (`obj`, `h18`, `h1A`, `bC`, `w10`). Proposed in m7-swfix24, renamed in m7-swfix25 with `tools/rename.py` (the orchestrator's go-ahead named the st05 / st0a call sites; the symbol is also declared and called in st06, st0b, st13, st14, st19 and st1a, which the rename had to reach too: declarations and calls only; the functest moved with it) |
-| `main 0x8005D574` | same | func | kept (m7-mainfourteenth1, MATCHING): the four-argument twin of `Hud_row_take` (same row search, same stores, but it leaves the row's word +0x10 alone). No caller was found in `src/`, so no name is proposed: its purpose is not evidenced. Comment and loop counter (`n`) named |
 | `main 0x8002D004` | parameters `rec`, `cell_a`, `cell_b`; locals `row`, `col` | locals | behaviour (m7-swfix24, MATCHING): each cell (the actor's signed bytes +0x168 / +0x169 in `func_8003C4EC`) is a place in a six-column grid, its row giving 0x33 << 8 of the shift blocks' offset and its column 0x2A; `rec` is the caller's record, unused. The function keeps its name: the shift blocks are not identified (`include/memmap.h`) |
 
 ### The m7-swfix25 conversions (r1, 2026-10-24)
@@ -2071,10 +2070,22 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80063058`, `0x80063334`, `0x80063604`, `0x800638D8` | same | func | kept: a cursor step of a two-row menu (state byte, cursor `cur`, last-selected row `prev`); the menu is unknown. Parameter `rec`, locals `sub`, `pl` (`PL_WORK`), `sel`, `i`; short comments added in r2 (the first describes the step, the others name their sub-record) |
-| `main 0x80063C30` | same | func | kept (FUNCTIONAL since m7-mainseventh1-r2: the read D_800987B1[-1] is undefined C): steps the two-phase request that `func_80063BC8` posts in `D_800987B0` (active byte, flags, phase 0..3, two arguments for `func_80053A08`) on the first player's record; what the request is for is not known, so no name. Local `st` renamed `req`, short comment added; the absolute read of the active byte and the `[]` extern `D_80098A58` carry their figures in the source. |
-| `main 0x80017C30` | same | func | kept (MATCHING, m7-mainninth2): starts a screen fade (mode, time and rate from `D_80097A44`/`D_80097A48` by request, or a mode-2 hold with sub-mode `D_80098A69`) and builds the two full-screen TILEs and draw modes; callers pass codes whose meaning is not settled, so no name. Parameter `req`, locals `buf`, `tile`; comment shortened to three lines |
 
 ### m7-mainretry2 (2026-10-28)
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8001E6C0` | same | func | kept: starts the scene camera's move to a target position (mode byte 3, rates cleared, current position and angles saved as the start); what the camera state's other words hold is open. Parameters `to_x`, `to_y`, `to_z` (the target position; `D_800A39A0..` is the camera position it copies as the start); short comment |
+
+### The two-quad overlay (m7-cut80014394 r1, 2026-10-28)
+`func_80014394` became MATCHING in the -G0 file `game_80014394.c` (D1 amendment 2026-10-28, sixteenth). Its locals (`prim_ptr`, `p`, `db`) came
+with the cut; its comment now says where it is called from.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `0x80014394` | same | func | kept: the only caller is state 3 of the title object in `src/main/game.c`, right after `Title_draw_backdrop`; it queues two textured quads (y 0xB0..0xC0 and 0xD0..0xE8) of the menu page, but what they show is not known, so no name. MATCHING since m7-cut80014394 |
+
+### m7-mainninth2, m7-mainseventh1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80063C30` | same | func | kept (FUNCTIONAL since m7-mainseventh1-r2: the read D_800987B1[-1] is undefined C): steps the two-phase request that `func_80063BC8` posts in `D_800987B0` (active byte, flags, phase 0..3, two arguments for `func_80053A08`) on the first player's record; what the request is for is not known, so no name. Local `st` renamed `req`, short comment added; the absolute read of the active byte and the `[]` extern `D_80098A58` carry their figures in the source. |
+| `main 0x80017C30` | same | func | kept (MATCHING, m7-mainninth2): starts a screen fade (mode, time and rate from `D_80097A44`/`D_80097A48` by request, or a mode-2 hold with sub-mode `D_80098A69`) and builds the two full-screen TILEs and draw modes; callers pass codes whose meaning is not settled, so no name. Parameter `req`, locals `buf`, `tile`; comment shortened to three lines |

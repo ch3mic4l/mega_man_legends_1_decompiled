@@ -17,6 +17,8 @@ void functest_Model_table_entry(void);
 void functest_func_800176DC(void);
 void functest_func_80017734(void);
 void functest_func_8001782C(void);
+void functest_func_80020A4C(void);
+void functest_func_80020BB4(void);
 void functest_func_800179FC(void);
 void functest_Stage_copy_halfwords(void);
 void functest_func_800176A4(void);
@@ -86,7 +88,6 @@ void functest_func_8001F5E4(void);
 void functest_func_8002E7A8(void);
 void functest_func_80033A28(void);
 void functest_func_8002FA38(void);
-void functest_func_80014394(void);
 void functest_func_8001456C(void);
 void functest_func_800329D4(void);
 void functest_Actor_pose_build(void);
@@ -314,7 +315,6 @@ void functest_Island_map_step(void);
 void functest_Dbg_menu_step(void);
 void functest_func_80062880(void);
 void functest_func_80060618(void);
-void functest_func_80023728(void);
 void functest_func_8005C2B8(void);
 
 #endif

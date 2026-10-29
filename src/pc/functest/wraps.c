@@ -34,7 +34,11 @@ FtSteer *ft_hook_func_80033F04;
 FtHitFx *ft_hook_func_80035724;
 FtFx47228 *ft_hook_func_80047228;
 FtCamAim *ft_hook_func_80037FB4;
-FtSceneSetup *ft_hook_func_80023728;
+FtSceneSetup *ft_hook_Scene_view_draw;
+FtMapCull *ft_hook_Map_cell_cull;
+FtMapQuad *ft_hook_func_80021258;
+FtMapQuad *ft_hook_func_80021548;
+FtMapDrain *ft_hook_func_800221E0;
 
 s32 __real_func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
 s32 __real_func_80030628(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
@@ -43,22 +47,64 @@ void __real_func_80035724(SVECTOR *vec, s32 found, u8 *rec, s32 index, s32 side)
 void __real_func_80047228(void *rec, void *pos, s32 arg);
 void __real_func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
-void __real_func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3);
+void __real_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3);
 
-void __wrap_func_80023728(s32 *vec, s32 a1, s32 a2, s32 a3) {
-    if (ft_hook_func_80023728 != NULL) {
-        ft_hook_func_80023728(vec, a1, a2, a3);
+void __wrap_Scene_view_draw(s32 *vec, s32 a1, s32 a2, s32 a3) {
+    if (ft_hook_Scene_view_draw != NULL) {
+        ft_hook_Scene_view_draw(vec, a1, a2, a3);
     } else {
-        __real_func_80023728(vec, a1, a2, a3);
+        __real_Scene_view_draw(vec, a1, a2, a3);
     }
 }
 
-/* a FUNCTEST_DOUBLES double (its callers func_80023728 and func_80038894 are in another object and in its own) */
+/* a FUNCTEST_DOUBLES double (its callers Scene_view_draw and func_80038894 are in another object and in its own) */
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3) {
     if (ft_hook_func_80037FB4 != NULL) {
         ft_hook_func_80037FB4(vec, a1, a2, a3);
     } else {
         __real_func_80037FB4(vec, a1, a2, a3);
+    }
+}
+
+/* the map walk's callees (game_800203A8.c; declared there only): FUNCTEST_DOUBLES with the production types */
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
+void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1);
+void func_800221E0(void);
+void __real_Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
+void __real_func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
+void __real_func_80021548(s32 x0, s32 x1, s32 y0, s32 y1);
+void __real_func_800221E0(void);
+
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
+    if (ft_hook_Map_cell_cull != NULL) {
+        ft_hook_Map_cell_cull(x, y, tile, pos);
+    } else {
+        __real_Map_cell_cull(x, y, tile, pos);
+    }
+}
+
+void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
+    if (ft_hook_func_80021258 != NULL) {
+        ft_hook_func_80021258(x0, x1, y0, y1);
+    } else {
+        __real_func_80021258(x0, x1, y0, y1);
+    }
+}
+
+void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
+    if (ft_hook_func_80021548 != NULL) {
+        ft_hook_func_80021548(x0, x1, y0, y1);
+    } else {
+        __real_func_80021548(x0, x1, y0, y1);
+    }
+}
+
+void func_800221E0(void) {
+    if (ft_hook_func_800221E0 != NULL) {
+        ft_hook_func_800221E0();
+    } else {
+        __real_func_800221E0();
     }
 }
 
@@ -745,7 +791,7 @@ MATRIX *__wrap_RotMatrixY(s32 r, MATRIX *m) {
 /* Support_draw_models's callee (src/pc/functest/support_func_801D8490.c): the generic hook; the other callers are in main's own translation unit (not reached, and not observed) */
 FTG_V(FTG_28F90, Model_draw_jointed, (u8 * obj), (obj), obj, 0, 0)
 
-/* func_80023728's model block (src/pc/functest/func_80023728.c): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
+/* Scene_view_draw's model block (Scene_view_draw is MATCHING; its own test is dropped): C in the same translation unit as the caller (a FUNCTEST_DOUBLES entry: FTG_D) */
 FTG_D(FTG_24E94, func_80024E94, (u8 * data, s32 depth), (data, depth), data, depth, 0)
 
 /* func_80062028 (the number drawer, a FUNCTEST_DOUBLES entry: C in the same unit as func_80061E0C) as that test replaces it (src/pc/functest/func_80061E0C.c); a NULL hook calls the production function */
@@ -1021,14 +1067,22 @@ _Static_assert(FT_SAME_TYPE(__real_func_80061840, func_80061840), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80060248, func_80060248), "__real_func_80060248 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_wait_idle, Cd_wait_idle), "__real_Cd_wait_idle vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_wait_idle, Cd_wait_idle), "__wrap_Cd_wait_idle vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_80023728, func_80023728), "__real_func_80023728 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80023728, func_80023728), "__wrap_func_80023728 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Scene_view_draw, Scene_view_draw), "__real_Scene_view_draw vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Scene_view_draw, Scene_view_draw), "__wrap_Scene_view_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed, Model_draw_jointed), "__real_Model_draw_jointed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Model_draw_jointed, Model_draw_jointed), "__wrap_Model_draw_jointed vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80037FB4, func_80037FB4), "__real_func_80037FB4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80024E94, func_80024E94), "__real_func_80024E94 vs its declaration");
 _Static_assert(FT_SAME_TYPE(func_80024E94, __real_func_80024E94), "func_80024E94 (the double) vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80037FB4, func_80037FB4), "FtCamAim vs func_80037FB4");
+_Static_assert(FT_SAME_TYPE(__real_Map_cell_cull, Map_cell_cull), "__real_Map_cell_cull vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Map_cell_cull, Map_cell_cull), "FtMapCull vs Map_cell_cull");
+_Static_assert(FT_SAME_TYPE(__real_func_80021258, func_80021258), "__real_func_80021258 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80021258, func_80021258), "FtMapQuad vs func_80021258");
+_Static_assert(FT_SAME_TYPE(__real_func_80021548, func_80021548), "__real_func_80021548 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_80021548, func_80021548), "FtMapQuad vs func_80021548");
+_Static_assert(FT_SAME_TYPE(__real_func_800221E0, func_800221E0), "__real_func_800221E0 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_800221E0, func_800221E0), "FtMapDrain vs func_800221E0");
 _Static_assert(FT_SAME_TYPE(__real_func_80062880, func_80062880), "__real_func_80062880 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C868, func_8005C868), "__real_func_8005C868 vs its declaration");
