@@ -800,7 +800,8 @@ s32 func_80049C24(u8 *rec) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_80049C54.c (pc_functest); the title-rung RAM compare (M7) is pending.
  * Not matched (docs/hard-m7-lane6.md): 29 differing lines at the asm's 1,036 B, score 160 (m7-lane6big3; 179 lines, 1,100 B, score 8,225 at 5b03b98c); what is left is register allocation of the box walk (the asm holds the entry in s4, its +8 in s1, the part
- * in s2 and the flag halfword in s5; cc1 swaps each pair). The two 8-byte copies are plain struct copies: every caller passes main-RAM records, never scratchpad 0xC0..0xCF. */
+ * in s2 and the flag halfword in s5; cc1 swaps each pair). m7-mainsixteenth1: loading `part` before the box stores gives 15 differing lines, 1,028 B, score 320
+ * (docs/hard-m7-mainsixteenth1.md); left: the header's masked address in s4 instead of a temp, and the `part` load hoisted. The two 8-byte copies are plain struct copies: every caller passes main-RAM records, never scratchpad 0xC0..0xCF. */
 #define SP16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SPU16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -877,11 +878,11 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
                 u8 *part;
                 u32 type;
 
+                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
                 box[0] = org[0] + *(u16 *)(ent + 0); /* PS1-layout */
                 box[1] = org[0] + *(u16 *)(ent + 2); /* PS1-layout */
                 box[2] = org[2] + *(u16 *)(ent + 4); /* PS1-layout */
                 box[3] = org[2] + *(u16 *)(ent + 6); /* PS1-layout */
-                part = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
                 type = *(u16 *)(part + 4); /* PS1-layout */
                 if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
                     s32 cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
@@ -9031,34 +9032,27 @@ extern s16 D_800BBD94[]; /* extent unknown; incomplete array preserves absolute 
 extern u8 D_800BBD82[], D_800BBD83[]; /* extents unknown; incomplete arrays preserve absolute addressing */
 extern s16 D_800BBD90[];
 
-/* Returns 0 while the halfword D_800BBD94 is positive and 1 when D_800BBD85 is neither 0 nor 3; else, with force clear, 0; otherwise runs func_8005D4F8,
- * clears D_800BBD82, D_800BBD83 and the halfword D_800BBD90, and returns 1. */
-/* FUNCTIONAL (the native test src/pc/functest/func_8005D8C4.c; m7-dwaudit2: the matching form needed the two early tests inside a `do { } while (0)`, a scheduling
- * device; this plain body differs from the asm by 5 lines of block layout, the first return 0 and the tail swap places). */
-#ifdef NON_MATCHING
-s32 func_8005D8C4(s32 force) {
-    u8 state;
+/* Tries to (re)start the menu cursor state: 0 while D_800BBD94 is positive; 1 when the state D_800BBD85 is busy (not 0 or 3);
+ * idle (0 or 3): with `restart` set it runs func_8005D4F8, clears D_800BBD82, D_800BBD83, D_800BBD90 and returns 1, else 0. */
+s32 func_8005D8C4(s32 restart) {
+    u32 state;
 
     if (D_800BBD94[0] > 0) {
         return 0;
     }
     state = D_800BBD85[0];
-    if (state != 0 && state != 3) {
-        return 1;
-    }
-    if (force == 0) {
+    if (state == 0 || state == 3) {
+        if (restart != 0) {
+            func_8005D4F8();
+            D_800BBD82[0] = 0;
+            D_800BBD83[0] = 0;
+            D_800BBD90[0] = 0;
+            return 1;
+        }
         return 0;
     }
-    func_8005D4F8();
-    D_800BBD82[0] = 0;
-    D_800BBD83[0] = 0;
-    D_800BBD90[0] = 0;
     return 1;
 }
-#else
-s32 func_8005D8C4(s32 force);
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D8C4);
-#endif
 
 /* Returns 0 while the halfword D_800BBD94 is positive, else the byte D_800BBD87. */
 s32 func_8005D938(void) {

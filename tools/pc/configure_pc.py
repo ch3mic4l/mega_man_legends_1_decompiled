@@ -175,8 +175,8 @@ FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/ga
                     ("src/main/game_800203A8.c", "func_8002466C", "real"),
                     # the loader's chunk dispatcher func_8001BB4C (src/pc/functest/func_8001BB4C.c) records its four CD routines and func_8001B33C, all C in its own unit
                     # (ft_hook_ldr, wraps.c; func_8001B33C's other caller, func_80016798, reaches the generic hook through the same double)
-                    ("src/main/game_80017618.c", "Cd_pause_drive", "real"), ("src/main/game_80017618.c", "Cd_set_mode", "real"), ("src/main/game_80017618.c", "func_8001CF98", "real"),
-                    ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "func_8001B33C", "real"),
+                    ("src/main/game_8001CAAC.c", "Cd_pause_drive", "real"), ("src/main/game_8001CAAC.c", "Cd_set_mode", "real"), ("src/main/game_8001CAAC.c", "func_8001CF98", "real"),
+                    ("src/main/game_8001CAAC.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "func_8001B33C", "real"),
                     # func_80024E94 (the model block), called by Scene_view_draw in its own unit (its test records the call: wraps.c, FTG_24E94)
                     ("src/main/game_800203A8.c", "func_80024E94", "real"),
                     # func_80062028 (the number drawer, FUNCTIONAL, with its own test), called by func_80061E0C in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_func_80062028)
@@ -222,6 +222,8 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "Sce_
                         # the thirteen library calls of the sound mixer func_8001AEF0 (stubs of src/pc/psyq/libsnd.c and libcd.c: other objects; src/pc/functest/func_8001AEF0.c, ft_hook_sndmix)
                         "SsSetMVol", "SsSetSerialVol", "CdMix", "SsSetMono", "SsSetStereo", "func_80070634", "func_80070694", "func_80070974", "SsSetReservedVoice",
                         "SsUtSetReverbType", "SsUtReverbOn", "SsUtSetReverbDepth", "SsSetRVol",
+                        # the two slot calls of func_8001B33C (src/pc/functest/func_8001B33C.c, the same ft_hook_sndmix)
+                        "func_80070114", "_SsSndPlay_8007013c",
                         # the five library calls of the loader's chunk dispatcher func_8001BB4C (src/pc/functest/func_8001BB4C.c, ft_hook_ldr)
                         "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`

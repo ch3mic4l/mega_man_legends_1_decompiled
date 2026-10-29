@@ -7,6 +7,7 @@ Cd_state_read_buffer = 0x8001B4CC; // type:func
 Cd_state_dispatch = 0x8001B858; // type:func
 Cd_sync_cb_advance = 0x8001C7F0; // type:func
 Cd_state_seek = 0x8001C824; // type:func
+Cd_supervise = 0x8001C95C; // type:func
 Cd_request_finish = 0x8001CAAC; // type:func
 Cd_pause_plain = 0x8001CB30; // type:func
 Cd_pause_drive = 0x8001CB7C; // type:func

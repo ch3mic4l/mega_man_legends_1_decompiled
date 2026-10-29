@@ -2076,6 +2076,11 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 |---|---|---|---|
 | `main 0x8001E6C0` | same | func | kept: starts the scene camera's move to a target position (mode byte 3, rates cleared, current position and angles saved as the start); what the camera state's other words hold is open. Parameters `to_x`, `to_y`, `to_z` (the target position; `D_800A39A0..` is the camera position it copies as the start); short comment |
 
+### m7-maineleventh1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x8005D8C4` | same | func | kept: starts or restarts the cursor state machine of D_800BBD85 (the menu is unknown). Parameter `restart` (was `force`), local `state`; comment shortened. |
+
 ### The two-quad overlay (m7-cut80014394 r1, 2026-10-28)
 `func_80014394` became MATCHING in the -G0 file `game_80014394.c` (D1 amendment 2026-10-28, sixteenth). Its locals (`prim_ptr`, `p`, `db`) came
 with the cut; its comment now says where it is called from.
@@ -2104,3 +2109,8 @@ with the cut; its comment now says where it is called from.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x80012988` | same | func | kept (MATCHING, no -G0 cut needed): a memory-viewer cursor step (second pad `D_800C0D8E`: subtract/add 8 * step, range-checked in RAM or the scratchpad); the viewer that calls it is not read, so a `Subsys_verb_noun` would be a guess. Parameter `cursor`, locals `saved`, `step`; the limits are `PS1_KSEG0_CURSOR_LIMIT` / `PS1_SCRATCH_CURSOR_LIMIT` in `memmap.h` |
+
+### m7-d1lane1-r1 (2026-10-28)
+| Address | New name | Kind | Source |
+|---|---|---|---|
+| `main 0x8001C95C` | `Cd_supervise` | func | `Cd_` prefix of the loader's CD code (`Cd_state_seek`, `Cd_pause_drive`, ...); named for what the body does and where it is called: once per frame from `src/main/game.c`, it resets the drive after an error, polls the status while a ranged read runs, then runs the current request's state handler. No Capcom name attested. |
