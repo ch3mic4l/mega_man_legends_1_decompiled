@@ -4622,8 +4622,9 @@ void func_8010D88C(StgRec *h) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the asm's tail (the 60 B symbol func_8010D9F8 below, a split-cut fragment, not a function) is the else path of this one. Both ways turn the
- * heading f56 toward func_80031BEC's result and step the record; the f03 == 2 / f08 mask 0x60000 case counts f_CB up to 0xB4, then clears it. */
+/* Actor step: turns the heading (f56) toward func_80031BEC's result and moves by f44. In state 2 with the 0x60000 mode word
+ * it does so only while the counter (+0xCB) is below 0xB4, counting it up; at the limit it clears the counter and flags the
+ * actor done (f09 = 1). 264 B vs 208 B; the 60 B func_8010D9F8 below is this function's tail, cut off by the split. */
 void func_8010D928(StgRec *rec) {
     if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
         if (rec->padCB[0] < 0xB4U) {
