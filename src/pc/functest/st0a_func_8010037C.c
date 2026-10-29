@@ -166,7 +166,7 @@ static void uninstall(void) {
 }
 
 static u32 addr_word(u32 off, u32 mirror) {
-    return (mirror ? 0xA0000000u : 0x80000000u) | off;
+    return (mirror ? 0xA0000000u : (u32)PS1_KSEG0_BASE) | off;
 }
 
 static void write_fixture(u8 *img, const Case *c) {
@@ -246,7 +246,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     }
     /* PS1-layout: sp+0x4C, 0x48, 0x50 */
     if (!late4c) {
-        wr32(sp + 0x4C, flaw == 15 ? 0x8015C004u : 0x8015C000u); /* PS1-layout */
+        wr32(sp + 0x4C, flaw == 15 ? (PS1_KSEG0_BASE | 0x15C004u) : (PS1_KSEG0_BASE | 0x15C000u)); /* PS1-layout */
     }
     if (!late48) {
         wr32(sp + 0x48, wd); /* PS1-layout */
@@ -266,7 +266,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     }
     /* PS1-layout: sp+0x4C, 0x48 stored late by the flawed copies */
     if (late4c) {
-        wr32(sp + 0x4C, 0x8015C000u); /* PS1-layout */
+        wr32(sp + 0x4C, (PS1_KSEG0_BASE | 0x15C000u)); /* PS1-layout */
     }
     if (late48) {
         wr32(sp + 0x48, wd); /* PS1-layout */
@@ -405,7 +405,7 @@ void functest_st0a_func_8010037C(void) {
     cs->rect[1][5] = 0x33;
     cs->rect[1][6] = 0x22;
     cs->rect[1][7] = 0x11;
-    cs->t22[0] = 0x80100000u;
+    cs->t22[0] = (PS1_KSEG0_BASE | 0x100000u);
     cs->tea[1] = 0xA0100100u;
     cs->tx[1] = 0xCAFEF00Du;
     cs->tw[1] = 3;
@@ -425,7 +425,7 @@ void functest_st0a_func_8010037C(void) {
     FT_CHECK(cl->c[4].kind == K_E4);
     FT_CHECK(g_scratch[0x40] == 5 && g_scratch[0x41] == 7 && g_scratch[0x42] == 0xF5 && g_scratch[0x43] == 0x27);
     FT_CHECK(g_scratch[0x44] == 0xF0 && g_scratch[0x45] == 0 && g_scratch[0x46] == 0x20 && g_scratch[0x47] == 0);
-    FT_CHECK(rd32(g_scratch + 0x48) == 0x11223344u && rd32(g_scratch + 0x4C) == 0x8015C000u && rd32(g_scratch + 0x50) == 0xCAFEF00Du);
+    FT_CHECK(rd32(g_scratch + 0x48) == 0x11223344u && rd32(g_scratch + 0x4C) == (PS1_KSEG0_BASE | 0x15C000u) && rd32(g_scratch + 0x50) == 0xCAFEF00Du);
     FT_CHECK(ps1ram[O_55FE] == 1 && ps1ram[O_IDX] == 1 && ps1ram[O_PLACE] == 0xFE);
     FT_CHECK(g_scratch[0x3F] == 0xEE && g_scratch[0x54] == 0xEE);
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
