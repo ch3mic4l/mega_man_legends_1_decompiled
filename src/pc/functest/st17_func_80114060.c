@@ -91,12 +91,12 @@ void functest_st17_func_80114060(void) {
                         s16 h = (s16)(rcos(a) * radius >> 12);
                         u16 x = (u16)(cx + (rcos(b) * h >> 12));
                         u16 z = (u16)(cz + (rsin(b) * h >> 12));
-                        u16 y = (u16)(cy + sy);
+                        u32 y = (u16)(cy + sy);
                         u32 tex = (u32)((s8)F0D[di] + (SC[si] == 7 ? 0x82 : 0x50));
 
                         FT_CHECK(rd32(LIST + 4 * i) == PS1_A(ps1ram + p));
                         FT_CHECK(rd32(p + 4) == (c * 0x010101u | 0x2E000000u));
-                        FT_CHECK(rd32(p + 8) == (u32)(x | y << 16));
+                        FT_CHECK(rd32(p + 8) == (x | y << 16));
                         FT_CHECK(rd32(p + 0xC) == 0x3D480040u);
                         FT_CHECK(rd32(p + 0x10) == z);
                         FT_CHECK(rd32(p + 0x14) == 0x4E005Fu);
