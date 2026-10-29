@@ -1122,9 +1122,10 @@ typedef struct {
 } StgFxA118;
 PS1_LAYOUT(StgFxA118, 0x48);
 
-/* Effect handler: initialises a fresh effect record (scale 0x1000, colour 0x02808080,
-   texture words from D_80138E10/E12 by f03 and f0D), then calls func_8002F9C4
-   with a frame index (4/5, +2 when f0E is 0) and plays sound 0xA1 if f0C is set. */
+/* Effect handler: initialises a fresh effect record (colour 0x02808080, texture words from D_80138E10/E12 by f03 and
+   f0D; f18/f20/f28 are set to 0x1000 but their low halfwords are cleared, so they end 0), then calls func_8002F9C4
+   with a frame index (low nibble of f03 kept when 4..6, else 4 or 5; +2 when f0E is 0, so 6 becomes 8) and plays
+   sound 0xA1 if f0C is set. */
 void func_8012A118(StgRec *h) {
     StgFxA118 *fx = (StgFxA118 *)h;
     u32 t;
