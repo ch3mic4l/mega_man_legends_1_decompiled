@@ -1954,7 +1954,30 @@ void func_80109F78(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109F78);
 #endif
 
+#ifdef NON_MATCHING
+void func_8010A040(StgRec *obj) {
+    u8 *c = (u8 *)obj + 0x64; /* PS1-layout */
+    s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
+
+    obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    if (obj->fA7 == -1) {
+        obj->state = 0;
+    }
+    obj->f15E = ((c[1] & 0x1F) << 5) | (c[0] & 0x1F) | ((c[2] & 0x1F) << 10); /* PS1-layout */
+    c[2]++; /* PS1-layout */
+    obj->f15E = (s16)obj->f15E | (s16)0x8000;
+    if ((s8)c[2] >= 0x10) { /* PS1-layout */
+        obj->f15E &= 0x7FFF;
+        c[2] = 0x10; /* PS1-layout */
+        if ((s8)c[0] != 0x10) { /* PS1-layout */
+            c[0] = (s8)c[0] + 4; /* PS1-layout */
+            c[1] += 4; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010A040);
+#endif
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1 and state = 0. When f03 is 2: packs the low 5 bits of the bytes at +0x64, +0x65 and +0x66 into f15E (the +0x64 byte | the +0x65 byte << 5 | the +0x66 byte << 10), then the bytes at +0x64 and +0x65 -= 4; if the +0x64 byte went negative as a signed byte, both bytes = 0 and f15E gets mask 0x8000. While f15E (as a halfword) is negative, the byte at +0x66 -= 1, clamped to 0 when it goes negative. */
 void func_8010A12C(StgRec *r) {

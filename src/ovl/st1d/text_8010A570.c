@@ -2261,7 +2261,30 @@ void func_8010EB88(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010EB88);
 #endif
 
+#ifdef NON_MATCHING
+void func_8010EC50(StgRec *obj) {
+    u8 *c = (u8 *)obj + 0x64; /* PS1-layout */
+    s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
+
+    obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    if (obj->fA7 == -1) {
+        obj->state = 0;
+    }
+    obj->f15E = ((c[1] & 0x1F) << 5) | (c[0] & 0x1F) | ((c[2] & 0x1F) << 10); /* PS1-layout */
+    c[2]++; /* PS1-layout */
+    obj->f15E = (s16)obj->f15E | (s16)0x8000;
+    if ((s8)c[2] >= 0x10) { /* PS1-layout */
+        obj->f15E &= 0x7FFF;
+        c[2] = 0x10; /* PS1-layout */
+        if ((s8)c[0] != 0x10) { /* PS1-layout */
+            c[0] = (s8)c[0] + 4; /* PS1-layout */
+            c[1] += 4; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010EC50);
+#endif
 
 /* Turns f56 toward D_800B51C4 with func_80031BEC (limit f382), masked 0xFFF; when fA7 == -1 sets
  * f09 = 1 and state = 0. When f03 == 2, rebuilds f15E from the 5-bit fields of the bytes at
