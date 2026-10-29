@@ -95,3 +95,11 @@ exceptions:
       Game_work's base, viewed per unit as the struct (GameRec, StepWork) or a byte array (s8 for the signed state byte in game_80063BA8.c, u8 elsewhere);
       the lines in game_80063BA8.c moved unchanged from game_8006259C.c when the -G0 cut split it (D1 amendment 2026-10-28), their type is the one that
       matched there; one shared view across the old units is a separate struct task
+  - globals: [D_800C4C48]
+    files:
+      - src/main/game_80017618.c
+      - src/main/game_800155A4.c
+    reason: >-
+      Scene_work's first byte: the loader tail in game_80017618.c reaches it through the `u8 []` form its matching functions were written against,
+      game_800155A4.c tests it as the plain scalar; both declarations predate the loader cut and its undo (d1lane1 r2, 2026-10-28), which only moved
+      the pair back into one file
