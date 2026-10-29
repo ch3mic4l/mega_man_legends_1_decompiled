@@ -3820,7 +3820,56 @@ void func_80113FBC(StgRec *rec) {
     }
 }
 
+
+/* Emits 12 flat quads (one primitive each) around the effect's centre: the angle pairs of the table at +0x28 pick a point on a sphere of
+ * radius 0x64 + 2 * f0D, the colour is f0F * 6 in all three bytes, and the texture word depends on the scene byte D_800C4C50 (7: +0x82, else +0x50).
+ * FUNCTIONAL: 472 B against the 496 B of the original; the original holds a zero in a spare register and spills the table pointer. */
+#ifdef NON_MATCHING
+void func_80114060(StgFx *fx, s32 a1, s32 a2) {
+    u8 *ang;
+    u32 *packet;
+    StgPos pos;
+    u32 i;
+    u32 c;
+    s32 radius;
+    s32 sy;
+    s16 h;
+    u32 a;
+    u32 b;
+
+    PS1_RESIDUE(pos.w); /* never written: the primitive copies the whole word */
+    ang = (u8 *)fx + 0x28; /* PS1-layout: the 12 angle pairs of the record */
+    c = (u8)(fx->f0F * 6);
+    radius = (s8)fx->f0D * 2 + 0x64;
+    i = 0;
+    do {
+        a = ang[(i & 0xFF) * 2 + 1] << 7;
+        sy = rsin(a) * radius >> 12;
+        h = rcos(a) * radius >> 12;
+        b = ang[(i & 0xFF) * 2] << 7;
+        pos.x = fx->f1C + (rcos(b) * h >> 12);
+        pos.z = fx->f20 + (rsin(b) * h >> 12);
+        pos.y = fx->f1E + sy;
+        packet = func_8002D464();
+        packet[1] = (c << 16) | (c << 8 | 0x2E000000) | c;
+        packet[3] = 0x3D480040;
+        packet[5] = 0x4E005F;
+        packet[7] = 0x1F40;
+        packet[9] = 0x1F5F;
+        packet[2] = *(u32 *)&pos.x;     /* PS1-layout: x, y */
+        packet[4] = *(u32 *)&pos.z;     /* PS1-layout: z, w */
+        if (D_800C4C50 != 7) {
+            packet[6] = (s8)fx->f0D + 0x50;
+        } else {
+            packet[6] = (s8)fx->f0D + 0x82;
+        }
+        i++;
+        packet[8] = 0;
+    } while ((i & 0xFF) < 0xC);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80114060);
+#endif
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
 typedef struct {
