@@ -767,10 +767,10 @@ typedef struct {
 PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
 /* Entry step for the object-waiting step func_80101F08. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
- * Otherwise animation 0; the id (f0E when positive, else f0D) goes to byte 0x5A of the group at +0x3E0 and the named object gets mask 0x08
+ * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte at +0x43A and the named object gets mask 0x08
  * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
+#ifdef NON_MATCHING /* device-free body (14 lines differ, 248 B vs 268 B); the matching form needs an early pointer to +0x3E0 kept only for scheduling */
 void func_80101DFC(StgRec *rec) {
-    u8 *grp = (u8 *)rec + 0x3E0; /* PS1-layout */
     StgRec *other;
 
     if ((rec->f0D < 0) && ((s8)rec->f0E < 0)) {
@@ -781,19 +781,22 @@ void func_80101DFC(StgRec *rec) {
         rec->fAC = 0;
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
-            grp[0x5A] = rec->f0E; /* PS1-layout */
+            ((u8 *)rec)[0x43A] = rec->f0E; /* PS1-layout: past the end of StgRec */
             other = (StgRec *)func_80036294((s8)rec->f0E);
             other->f0E |= 8;
             other = (StgRec *)func_80036294(rec->f0D);
             other->f0E |= 4;
         } else {
-            grp[0x5A] = rec->f0D; /* PS1-layout */
+            ((u8 *)rec)[0x43A] = rec->f0D; /* PS1-layout: past the end of StgRec */
             other = (StgRec *)func_80036294(rec->f0D);
             other->f0E |= 8;
         }
     }
     ((u8 *)rec)[0xA] += 1; /* PS1-layout: byte view of f0A */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
+#endif
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6

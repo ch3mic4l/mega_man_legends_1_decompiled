@@ -298,6 +298,7 @@ static const struct {
     {"st1d_func_8010E384", functest_st1d_func_8010E384},
     {"st1d_func_80109F78", functest_st1d_func_80109F78},
     {"st1d_func_80113788", functest_st1d_func_80113788},
+    {"st1d_func_80101DFC", functest_st1d_func_80101DFC},
     {"st1d_func_80109C28", functest_st1d_func_80109C28},
     {"st1d_func_8010B77C", functest_st1d_func_8010B77C},
     {"st1d_func_8010EB88", functest_st1d_func_8010EB88},
