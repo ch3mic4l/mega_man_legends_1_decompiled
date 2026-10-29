@@ -213,11 +213,11 @@ void functest_st02_func_80100524(void) {
                 u32 d4 = rec_addr();
 
                 switch (k) {
-                case 1: /* the sh at 0x15E hits the +0x10 word of the object */
-                    f30 = KSEG | (H + 0x10 - 0x15E);
+                case 1: /* the sh at 0x15E hits the high half of the +0x10 word of the object (the record stays 4-byte aligned) */
+                    f30 = KSEG | (H + 0x12 - 0x15E);
                     break;
-                case 2: /* the sh through D_8010A5D4 changes the low half of +0x10 */
-                    d4 = KSEG | (H + 0x10 - 0x1E);
+                case 2: /* the sh through D_8010A5D4 changes the high half of +0x10 */
+                    d4 = KSEG | (H + 0x12 - 0x1E);
                     break;
                 case 3: /* the sb through D_8010A5D4 sets byte 1 of +0x10 */
                     d4 = KSEG | (H + 4);
