@@ -899,21 +899,14 @@ void func_80101974(StgRec *r) {
 }
 
 /* If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101A84(StgRec *rec) {
     if (rec->fA7 != 0) {
-        u8 *cnt = (u8 *)rec + 0x0A; /* PS1-layout */
-
         func_800322A8((u8 *)rec, 0xD, 0);
-        *cnt = (u8) (*cnt + 1);
+        *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;
         return;
     }
     func_80032488(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101A84);
-#endif
 
 /* When fA7 is nonzero: f56 -= 0x400, func_80101BD8(arg0) and return. Otherwise func_80032488(arg0). */
 void func_80101ADC(StgRec *arg0) {
