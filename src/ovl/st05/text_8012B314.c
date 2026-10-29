@@ -1042,21 +1042,21 @@ u8 func_8012B788(StgRec *r) {
 
     i = 0;
     e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F * 13]);
-    ez = (Ent6T *)&e->z;
+    ez = (Ent6T *)((u8 *)e + 2); /* PS1-layout */
     for (;;) {
         x = e->x;
         if (x == 0) return 0;
         n = ez->sub + 1;
         if (ez->flat == 0) {
             mid = (pl->pos.z + pl->pos2.z) >> 1;
-            if (ez->z + (n << 6) >= mid && mid >= ez->z - (n << 6)) {
+            if (ez->z + (n * 64) >= mid && mid >= ez->z - (n * 64)) {
                 r1 = x - (u16)pl->pos2.x;
                 r2 = x - (u16)rp->x;
                 goto test;
             }
         } else {
             mid = (pl->pos.x + pl->pos2.x) >> 1;
-            if (x + (n << 6) >= mid && mid >= x - (n << 6)) {
+            if (x + (n * 64) >= mid && mid >= x - (n * 64)) {
                 r1 = (u16)ez->z - (u16)pl->pos2.z;
                 r2 = (u16)ez->z - (u16)rp->z;
                 goto test;

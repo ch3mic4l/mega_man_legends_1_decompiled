@@ -78,8 +78,8 @@ static u8 model(u32 rec, s8 *f0c_out, int *seen) {
             s32 z = rd16(ent + 2);
 
             mid = (rd16(PLW + 0x18) + rd16(PLW + 0x30)) >> 1;
-            hi = z + (n << 6);
-            lo = z - (n << 6);
+            hi = z + (n * 64);
+            lo = z - (n * 64);
             if (hi < mid || mid < lo) {
                 continue;
             }
@@ -89,8 +89,8 @@ static u8 model(u32 rec, s8 *f0c_out, int *seen) {
             u16 z = (u16)rd16(ent + 2);
 
             mid = (rd16(PLW + 0x14) + rd16(PLW + 0x2C)) >> 1;
-            hi = x + (n << 6);
-            lo = x - (n << 6);
+            hi = x + (n * 64);
+            lo = x - (n * 64);
             if (hi < mid || mid < lo) {
                 continue;
             }
