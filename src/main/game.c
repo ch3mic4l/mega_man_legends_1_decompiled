@@ -371,20 +371,23 @@ void func_80012938(void) {
     ExitCriticalSection();
 }
 
-void func_80012988(u32 *p) {
-    u32 old = *p;
+/* Memory-viewer cursor: subtracts (mask 0x10) or adds (mask 0x40) 8 * step to the address *cursor, where the second pad's mask
+ * 0x8000/0x4000/0x2000 picks step 0x10/0x100/0x1000 (else 1). The new address is kept only if it stays inside RAM (KSEG0 up to
+ * PS1_KSEG0_CURSOR_LIMIT) or the scratchpad (up to PS1_SCRATCH_CURSOR_LIMIT), the region it started in; else *cursor is restored. */
+void func_80012988(u32 *cursor) {
+    u32 saved = *cursor;
     u32 step = 1;
     if (D_800C0D8E[0] & 0x8000) { step = 0x10; }
     if (D_800C0D8E[0] & 0x4000) { step = 0x100; }
     if (D_800C0D8E[0] & 0x2000) { step = 0x1000; }
-    if (D_800C0D8E[0] & 0x10) { *p = old - (step << 3); }
-    if (D_800C0D8E[0] & 0x40) { *p += step << 3; }
-    if (old >= PS1_KSEG0_BASE) {
-        if (*p >= PS1_KSEG0_BASE) { if (*p <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
+    if (D_800C0D8E[0] & 0x10) { *cursor = saved - (step << 3); }
+    if (D_800C0D8E[0] & 0x40) { *cursor += step << 3; }
+    if (saved >= PS1_KSEG0_BASE) {
+        if (*cursor >= PS1_KSEG0_BASE) { if (*cursor <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
     } else {
-        if (*p >= PS1_SCRATCH_BASE) { if (*p <= PS1_SCRATCH_CURSOR_LIMIT) { return; } }
+        if (*cursor >= PS1_SCRATCH_BASE) { if (*cursor <= PS1_SCRATCH_CURSOR_LIMIT) { return; } }
     }
-    *p = old;
+    *cursor = saved;
 }
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
