@@ -1044,7 +1044,38 @@ void func_80111A78(StgHdlRec *h) {
     }
 }
 
+typedef struct {
+    s16 v[4];
+} Stg3560Ent;
+
+typedef struct {
+    Stg3560Ent e[3];
+} Stg3560Tab;
+
+extern Stg3560Tab D_80100468;
+extern u8 D_800C356E;
+extern u8 D_800C356F;
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 20 lines off the asm (the scheduler hoists the four lhu and moves the sll/addu); the other forms tried gave 17 to 25 lines. */
+void func_80111B1C(s32 arg0, s32 arg1) {
+    Stg3560Tab tab = D_80100468;
+    s16 *e = tab.e[arg0].v;
+
+    D_800C356C = -1;
+    D_800C356E = 0x19;
+    D_800C356F = arg1;
+    D_800C356D[0] = 0;
+    D_800C3571 = 0xFF;
+    D_800C3570 = 0xFF;
+    D_800C3560 = e[0];
+    D_800C3562 = e[1];
+    D_800C3564 = e[2];
+    D_800C356A = e[3];
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801106C4", func_80111B1C);
+#endif
 
 extern u32 D_80118FCC[26];
 extern u32 D_80119034[26];
