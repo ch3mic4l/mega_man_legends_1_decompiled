@@ -59,16 +59,16 @@ static void sp_model(u8 *img, u8 *scr, u32 off, unsigned flaw) {
             w2 = w4;
             w4 = t;
         }
-        wr32(p + 4, flaw == 12 ? 0x2E808000u : 0x2E808080u);
-        wr32(p + 8, w2);
-        wr32(p + 0xC, flaw == 1 ? (0x3D480000u | v | (u << 8)) : (0x3D480000u | u | ((v << (flaw == 4 ? 16 : 8)))));
-        wr32(p + 0x10, w4);
-        wr32(p + 0x14, (v << 8) | ue | (flaw == 5 ? 0u : 0x2E0000u));
-        wr32(p + 0x18, flaw == 7 ? 0x15u : 0x14u);
-        wr32(p + 0x1C, flaw == 9 ? ((v << 8) | (u + 0x1F)) : ((ve << 8) | u));
-        wr32(p + 0x24, (ve << 8) | (u + 0x1F));
+        wr32(p + 4, flaw == 12 ? 0x2E808000u : 0x2E808080u); /* PS1-layout */
+        wr32(p + 8, w2); /* PS1-layout */
+        wr32(p + 0xC, flaw == 1 ? (0x3D480000u | v | (u << 8)) : (0x3D480000u | u | ((v << (flaw == 4 ? 16 : 8))))); /* PS1-layout */
+        wr32(p + 0x10, w4); /* PS1-layout */
+        wr32(p + 0x14, (v << 8) | ue | (flaw == 5 ? 0u : 0x2E0000u)); /* PS1-layout */
+        wr32(p + 0x18, flaw == 7 ? 0x15u : 0x14u); /* PS1-layout */
+        wr32(p + 0x1C, flaw == 9 ? ((v << 8) | (u + 0x1F)) : ((ve << 8) | u)); /* PS1-layout */
+        wr32(p + 0x24, (ve << 8) | (u + 0x1F)); /* PS1-layout */
         if (flaw == 3)
-            wr32(p + 0x20, 0);
+            wr32(p + 0x20, 0); /* PS1-layout */
         cur += PKT;
     }
     wr32(img + COUNT_OFF, flaw == 10 ? count : count + 4);
