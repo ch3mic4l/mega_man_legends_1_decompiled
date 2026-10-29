@@ -774,7 +774,6 @@ void func_80101604(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101604);
 #endif
 
-u8 *func_80031418(void);
 u8 *func_80031518(void);
 void func_80101478();
 
