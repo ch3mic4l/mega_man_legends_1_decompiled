@@ -4870,7 +4870,28 @@ void func_8010E1A8(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_8010E244(StgRec *rec) {
+    StgBytes64 *b = (StgBytes64 *)&rec->f64;
+
+    rec->fAC = 5;
+    func_800322A8((u8 *)rec, 5, 0);
+    rec->state = 6;
+    rec->f15E = ((u8)b->f0 & 0x1F) | (((u8)b->f1 & 0x1F) << 5) | (((u8)b->f2 & 0x1F) << 10);
+    b->f2++;
+    rec->f15E |= 0x8000;
+    if (b->f2 >= 0x10) {
+        rec->f15E &= 0x7FFF;
+        b->f2 = 0x10;
+        if (b->f0 != 0x10) {
+            b->f0 += 4;
+            b->f1 += 4;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E244);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E30C);
 
