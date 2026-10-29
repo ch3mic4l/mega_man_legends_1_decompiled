@@ -572,7 +572,29 @@ void func_801090D0(StgRec *arg0, StgSpark *arg1) {
 }
 
 u32 *func_8002D464(void);
+
+/* Fills a GPU packet for a spark particle: [1] = color - step * 0x10101, [2] = fA (low halfword) | fC << 16, [3] = 0x3D480040, [4] = fE,
+ * [5] = 0x4E005F, [6] = f8 (as u16), [7] = 0x1F40, [8] = 8, [9] = 0x1F5F. The primitive type is not identified. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the device-free form (stores in word order) is not byte-identical: the target stores the constant words first and reads fE
+ * ahead of the stores (docs/hard-m7-stageasm12.md). Functest st0a_func_801091F0. The PS1 build is INCLUDE_ASM. */
+void func_801091F0(StgSpark *p, s32 color) {
+    u32 *packet;
+
+    packet = func_8002D464();
+    packet[1] = color - p->step * 0x10101;
+    packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
+    packet[3] = 0x3D480040;
+    packet[4] = p->fE;
+    packet[5] = 0x4E005F;
+    packet[6] = (u16)p->f8;
+    packet[7] = 0x1F40;
+    packet[8] = 8;
+    packet[9] = 0x1F5F;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801091F0);
+#endif
 
 extern u8 D_80116174[];
 
@@ -580,26 +602,23 @@ extern u8 D_80116174[];
  * byte of packet words 3 and 7 and base + 0x1F in the low byte of words 5 and 9 (constants above them, as in the one above). The primitive
  * type is not identified. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form (stores in word order, no early reads) is not byte-identical: the target reads fE ahead of the stores and
+ * stores f8 before the constant 8 (docs/hard-m7-stageasm12.md). Functest st0a_func_80109294. The PS1 build is INCLUDE_ASM. */
 void func_80109294(StgSpark *p, s32 color) {
     u32 base;
     u32 *packet;
-    u32 end;
-    s32 drift;
 
     base = D_80116174[(s32)((u32)(u16)p->life << 16) >> 18];
     packet = func_8002D464();
     packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
-    drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
-    end = base + 0x1F;
     packet[3] = base | 0x3D480000;
-    packet[5] = end | 0x4E0000;
+    packet[4] = p->fE;
+    packet[5] = (base + 0x1F) | 0x4E0000;
+    packet[6] = (u16)p->f8;
     packet[7] = base | 0x1F00;
-    packet[9] = end | 0x1F00;
-    packet[4] = drift;
-    packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
+    packet[9] = (base + 0x1F) | 0x1F00;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_80109294);

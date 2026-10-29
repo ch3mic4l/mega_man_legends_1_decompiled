@@ -252,6 +252,7 @@ static const struct {
     {"st0a_func_8010E164", functest_st0a_func_8010E164},
     {"st0a_func_8010B710", functest_st0a_func_8010B710},
     {"st0a_func_8010CB1C", functest_st0a_func_8010CB1C},
+    {"st0a_func_801091F0", functest_st0a_func_801091F0},
     {"support_func_801D8490", functest_support_func_801D8490},
     {"st00_func_80112568", functest_st00_func_80112568},
     {"Card_free_blocks", functest_Card_free_blocks},
