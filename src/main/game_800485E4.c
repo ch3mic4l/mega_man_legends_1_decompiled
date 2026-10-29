@@ -445,6 +445,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
                         u32 type;
                         s32 cnt;
 
+                        /* PS1-layout: ent is the 16-byte entry (halfwords +0..+6, part pointer +8, count +0xC), part the 8-byte part (+0..+6) */
                         box[0] = org[0] + *(u16 *)(ent + 0);
                         box[1] = org[0] + *(u16 *)(ent + 2);
                         box[2] = org[2] + *(u16 *)(ent + 4);
@@ -452,12 +453,12 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
                         part = PS1_P(u8, *(u32 *)(ent + 8));
                         type = *(u16 *)(part + 4);
                         if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                            cnt = *(s32 *)(ent + 0xC);
+                            cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
                             do {
-                                if (!(*(u16 *)(part + 6) & (flip ^ 0x8000))) {
+                                if (!(*(u16 *)(part + 6) & (flip ^ 0x8000))) { /* PS1-layout */
                                     box[4] = org[1] + *(u16 *)(part + 0);
-                                    box[5] = org[1] + *(u16 *)(part + 2);
-                                    func_8004A060(box, *(u16 *)(part + 4));
+                                    box[5] = org[1] + *(u16 *)(part + 2); /* PS1-layout */
+                                    func_8004A060(box, *(u16 *)(part + 4)); /* PS1-layout */
                                     if (arg2 >= 0) {
                                         if (box[4] < best) {
                                             s16 floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));

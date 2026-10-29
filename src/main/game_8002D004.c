@@ -814,9 +814,9 @@ static inline void Spawn_head(u8 *s, SpawnRec *r) {
  * (twice, the second copy made from the first), the four counters cleared and the byte +7 scaled by 16 into both halves of the pair. */
 static inline void Spawn_pose(u8 *s, SpawnRec *r) {
     /* PS1-layout: +0x1C..+0x24 and +0x34..+0x3C the 16.16 words, +0x14 and +0x2C the vector, +0x54..+0x60 the halfwords */
-    *(s32 *)(s + 0x1C) = *(s32 *)(s + 0x34) = (s32)r->v.vx << 16;
-    *(s32 *)(s + 0x20) = *(s32 *)(s + 0x38) = (s32)r->v.vy << 16;
-    *(s32 *)(s + 0x24) = *(s32 *)(s + 0x3C) = (s32)r->v.vz << 16;
+    *(s32 *)(s + 0x1C) = *(s32 *)(s + 0x34) = (u32)r->v.vx << 16;
+    *(s32 *)(s + 0x20) = *(s32 *)(s + 0x38) = (u32)r->v.vy << 16;
+    *(s32 *)(s + 0x24) = *(s32 *)(s + 0x3C) = (u32)r->v.vz << 16;
     *(SVECTOR *)(s + 0x2C) = r->v;
     *(SVECTOR *)(s + 0x14) = *(SVECTOR *)(s + 0x2C);
     *(s16 *)(s + 0x5C) = 0;
@@ -842,19 +842,19 @@ void func_8002EA50(u8 *list, s32 place) {
         case 0x00:
             if (place != 0) {
                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
-                pl = D_800B51B0 + 0x5F4;
+                pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
                 if (r->h2.b[1] == 0) {
                     pl -= 0x5F4;
                 }
                 q = pl + 0x58; /* PS1-layout: the asm addresses the record from its +0x58 on */
-                pl[0] = r->flag;
+                pl[0] = r->flag; /* PS1-layout */
                 *(u16 *)(q - 0x56) = r->h2.h;
                 *(u16 *)(q - 0x54) = r->h4;
                 *(u32 *)(q - 0x50) = 0;
                 *(u32 *)(q - 0x4C) = r->w8;
-                *(s32 *)(q - 0x3C) = *(s32 *)(q - 0x24) = (s32)r->v.vx << 16;
-                *(s32 *)(q - 0x38) = *(s32 *)(q - 0x20) = (s32)r->v.vy << 16;
-                *(s32 *)(q - 0x34) = *(s32 *)(q - 0x1C) = (s32)r->v.vz << 16;
+                *(s32 *)(q - 0x3C) = *(s32 *)(q - 0x24) = (u32)r->v.vx << 16;
+                *(s32 *)(q - 0x38) = *(s32 *)(q - 0x20) = (u32)r->v.vy << 16;
+                *(s32 *)(q - 0x34) = *(s32 *)(q - 0x1C) = (u32)r->v.vz << 16;
                 *(SVECTOR *)(q - 0x2C) = r->v;
                 *(SVECTOR *)(q - 0x44) = *(SVECTOR *)(q - 0x2C);
                 *(s16 *)(q + 4) = 0;
