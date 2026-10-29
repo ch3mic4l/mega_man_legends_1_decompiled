@@ -206,6 +206,8 @@ enum {
     FTG_1F5E4, FTG_425FC,
     /* st05_func_80123878.c (the f56 turn step of a stage record): the two routines of its overlay it calls, func_80123A20 and func_80123F4C (C, FTG_D) */
     FTG_ST05_3A20, FTG_ST05_3F4C,
+    /* st1d_func_8010D27C.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
+    FTG_3354C, FTG_ST1D_D424,
     FTG_N
 };
 
