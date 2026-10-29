@@ -1198,32 +1198,32 @@ PS1_LAYOUT(StgBurstDB, 0x7C);
  * It is centred on the record's x/y, h wide and w high, with u taken from tag << 5, and is linked into the ordering table of
  * D_80098934[0]. */
 void func_8010592C(StgBurst *burst) {
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
+    u32 *prim_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    POLY_FT4 *prim = PS1_P(POLY_FT4, *prim_cursor);
     s16 x;
     s16 y;
-    s32 u;
+    s32 u_base;
     u32 *ot;
-    *prim_ptr = PS1_A(p + 1);
-    setlen(p, 9);
-    p->code = 0x2E;
+    *prim_cursor = PS1_A(prim + 1);
+    setlen(prim, 9);
+    prim->code = 0x2E;
     /* The paired corners are chained stores (one computed value, no reload of burst between the two stores). */
-    p->r0 = p->g0 = p->b0 = 0x20;
+    prim->r0 = prim->g0 = prim->b0 = 0x20;
     x = burst->x - ((s16)burst->h >> 1);
-    p->x0 = p->x2 = x;
-    p->x1 = p->x3 = burst->h + x;
+    prim->x0 = prim->x2 = x;
+    prim->x1 = prim->x3 = burst->h + x;
     y = burst->y - ((s16)burst->w >> 1);
-    p->y0 = p->y1 = y;
-    p->y2 = p->y3 = burst->w + y;
-    u = (u32)burst->tag << 5;
-    p->u0 = p->u2 = u + 0x20;
-    p->u1 = p->u3 = u + 0x3F;
-    p->v0 = p->v1 = 0;
-    p->v2 = p->v3 = 0x1F;
-    p->clut = 0x3C48;
-    p->tpage = 0x2E;
+    prim->y0 = prim->y1 = y;
+    prim->y2 = prim->y3 = burst->w + y;
+    u_base = (u32)burst->tag << 5;
+    prim->u0 = prim->u2 = u_base + 0x20;
+    prim->u1 = prim->u3 = u_base + 0x3F;
+    prim->v0 = prim->v1 = 0;
+    prim->v2 = prim->v3 = 0x1F;
+    prim->clut = 0x3C48;
+    prim->tpage = 0x2E;
     ot = &PS1_P(StgBurstDB, D_80098934[0])->ot;
-    addPrim(ot, p);
+    addPrim(ot, prim);
 }
 
 u8 *func_80031618(void);
