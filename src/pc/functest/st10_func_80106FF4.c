@@ -137,7 +137,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     static const u16 cnt[] = {0, 1, 2, 0x100, 0x8000, 0xFFFF, 5, 0x101};
     static const u8 tm[] = {0, 1, 0x30, 0x80, 0xFF, 0x7F, 5, 0};
     static const u32 pr[] = {0, 0x1000, 0x2000, 0x3000, 0x4000, 0x8000, 0xFFFF0000u, 0xFFFFCFFFu, 0};
-    static const u32 an[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345, 0xFFFFFFF0u, 0x10000, 0x80000000u};
+    static const u32 an[] = {0, 1, 0x7FFF, 0x8000, 0xFFFF, 0x12345, 0xFFFFFFF0u, 0x10000, 1u << 31};
 
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
     for (k = 0; k < SZ_R; k++) {
