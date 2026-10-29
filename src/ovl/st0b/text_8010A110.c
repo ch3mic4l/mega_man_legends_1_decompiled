@@ -4045,7 +4045,7 @@ extern u8 D_8011B9EC[];
  * (the 16.16 copies of the size, the angle and f56 and the table: D_8011B788 for a record of kind 1, else D_8011B9EC; func_801123C0 sets it up).
  * Two effect records follow (kind 1, index 0x15, their byte +0xC from the record's byte 1; the first with byte 3 clear and byte +0xD cleared, the
  * second with byte 3 set), then the row table of the aim record. The original passes Stg_rowtab_create two words more than it takes (UB), so no
- * device-free MATCH: the call here has its three arguments. */
+ * device-free MATCH: the call here has its three arguments (22 differing lines, 364 B against 372; docs/hard-m7-stageasm2.md). */
 #ifdef NON_MATCHING
 void func_80111E90(StgRec *arg0, s32 *aim) {
     StgFx *fx;
@@ -5526,7 +5526,7 @@ void func_80114C94(StgRec *arg0) {
 
 /* Effect handler: ages the record (f09 counts up, f0A counts down) and frees it when f0A reaches 0. A kind-4 record
  * (f3) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40 fades with the counter.
- * FUNCTIONAL: the best plain form is 4 bytes longer (148 B against 144 B, register allocation: the target keeps the copy
+ * FUNCTIONAL: the best plain form is 22 lines off and 4 bytes longer (148 B against 144 B, register allocation: the target keeps the copy
  * of the argument in a1 and the counter in a0; docs/hard-m7-stageasm2.md). */
 #ifdef NON_MATCHING
 void func_80114DAC(StgRec *rec) {
@@ -5675,7 +5675,7 @@ extern StgSparkRowB D_8011BE0C[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_func_80115068.c). The ring of sparks of func_80115270 with the first angle drawn (rand() & 0xFFF) and
  * the step 0x1000 / count, the same function as st0e's func_8010D9F8; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
- * count 0 divides by zero (the asm traps). The typed-row C is 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-families10.md. */
+ * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-stageasm2.md. */
 #ifdef NON_MATCHING
 void func_80115068(s32 kind, s32 idx, s32 count, StgPos *pos) {
     s16 *origin = (s16 *)pos;
@@ -5909,7 +5909,7 @@ static void Stg115780_fill(u32 *packet, u16 x, u16 y, u16 z, s32 w6) {
 /* Draws two packets for slot `arg2` of the record, a = (arg1 + 16 * step + 0x400) & 0xFFF and k = 15 * step. The first is at
  * (f1C + (rsin(a) * k >> 12), f1E - (step < 0x11 ? rsin((step << 7) & 0xFFF) * 40 >> 12 : 0), f20 + (rcos(a) * k >> 12));
  * the second has the angle (a - 0x800 - 32 * step) & 0xFFF, k as a halfword and the same y. FUNCTIONAL, functest
- * st0b_func_80115780. */
+ * st0b_func_80115780; 145 differing lines, 408 B against 620 (docs/hard-m7-stageasm2.md). */
 void func_80115780(StgRec *arg0, s32 arg1, s8 arg2) {
     s32 step = arg2;
     s32 k = step * 15;
@@ -5996,7 +5996,7 @@ void func_80115A28(StgRec *arg0) {
  * (f1C + (rsin(arg1) * k >> 12) + (rsin(a) * 100 >> 12), f1E + 4 * step, f20 + (rcos(arg1) * k >> 12) + (rcos(a) * 100 >> 12))
  * with a = (arg1 + 0x400) & 0xFFF, the second has the angle (a - 0x800) & 0xFFF in place of a and the same y. Word 6 of both is
  * 0x80 - 4 * step. Like func_80115780 the asm builds word 4 from the stack vector's word, whose high half (sp+0x16) is never
- * written; this form stores 0 there. FUNCTIONAL, functest st0b_func_80115BCC. */
+ * written; this form stores 0 there. FUNCTIONAL, functest st0b_func_80115BCC; 118 differing lines, 484 B against 660 (docs/hard-m7-stageasm2.md). */
 void func_80115BCC(StgRec *arg0, s32 arg1, s8 arg2) {
     s32 step = arg2;
     s32 ang = (s16)arg1;
