@@ -763,7 +763,41 @@ void func_8010A7E4(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
 #endif
 
+extern u8 D_80122A88[0x40];
+extern s8 D_8011BCF0[];
+extern s16 D_8011BCF8[];
+
+#ifdef NON_MATCHING
+void func_8010A884(StgRec *arg0) {
+    u32 i;
+    u8 *p;
+    u32 off;
+    u8 *q;
+    u8 *a;
+    u8 *b;
+
+    b = D_80122AC8;
+    q = b;
+    a = D_80122A88;
+    p = a;
+    off = 0;
+    for (i = 0; i < 8; i++) {
+        *(u32 *)(D_80122AC8 + off) = 0;
+        *(SVECTOR *)p = *(SVECTOR *)((u8 *)arg0 + 0x180 + D_8011BCF0[i] * 8);
+        if (i == 0) {
+            func_800341BC(a, D_8011BCF8[0], 0, 0x8000, ((u8 *)arg0)[1], b, 0x04080000, 0, 0);
+        } else {
+            /* PS1-layout: the s16 table read at byte 2 * i (off is 8 * i); this index form is the closest to the asm */
+            func_800341BC(p, *(s16 *)((u8 *)D_8011BCF8 + (off >> 2)), 0, 0x8000, ((u8 *)arg0)[1], q, 0x04080000, 0, 0x80);
+        }
+        p += 8;
+        q += 8;
+        off += 8;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
+#endif
 void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
