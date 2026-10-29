@@ -56,7 +56,7 @@ static void sp_model(u8 *img, u32 off, u32 arg1, u32 arg2, unsigned flaw) {
     wr32(o + 0x10, 0); /* PS1-layout */
     wr32(o + 0x78, 0); /* PS1-layout */
     if (flaw != 15)
-        wr32(img + INUSE_OFF, w | (0x80000000u >> i));
+        wr32(img + INUSE_OFF, w | ((u32)PS1_KSEG0_BASE >> i));
     wr16(o + 2, 0); /* PS1-layout */
     wr32(o + 4, 0); /* PS1-layout */
     wr32(o + 0xC, 0); /* PS1-layout */
@@ -115,7 +115,7 @@ static int run_case(const char *what, u32 seed, u32 free_at, u32 idx, u32 junk, 
         in_use |= 0xFFFF0000u;
     else {
         in_use |= 0xFFFF0000u << (16 - free_at); /* slots below free_at used */
-        in_use &= ~(0x80000000u >> free_at);     /* slot free_at free */
+        in_use &= ~((u32)PS1_KSEG0_BASE >> free_at);     /* slot free_at free */
     }
     wr32(ps1ram + INUSE_OFF, in_use);
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -142,7 +142,7 @@ static int run_case(const char *what, u32 seed, u32 free_at, u32 idx, u32 junk, 
     } else {
         u8 *o = ps1ram + POOL_OFF + free_at * SLOT, *a = ps1ram + off;
 
-        if (rd32(ps1ram + TAB_OFF + 4 * idx) != PS1_KSEG0_BASE + POOL_OFF + free_at * SLOT || (rd32(ps1ram + INUSE_OFF) & (0x80000000u >> free_at)) == 0 ||
+        if (rd32(ps1ram + TAB_OFF + 4 * idx) != PS1_KSEG0_BASE + POOL_OFF + free_at * SLOT || (rd32(ps1ram + INUSE_OFF) & ((u32)PS1_KSEG0_BASE >> free_at)) == 0 ||
             rd32(o + 0x328) != PS1_KSEG0_BASE + off || rd32(a + 0x328) != PS1_KSEG0_BASE + POOL_OFF + free_at * SLOT || o[0] != 1 || o[3] != (u8)arg2 || o[0xC] != 2) { /* PS1-layout */
             fprintf(stderr, "st06 func_80119B78 (%s): by construction: slot %u\n", what, free_at);
             ok = 0;
@@ -175,7 +175,7 @@ void functest_st06_func_80119B78(void) {
         free_at = NEXT() % 18u; /* 16 and 17: a full pool */
         idx = NEXT() % 7u;      /* the table has 7 entries */
         junk = (NEXT() % 3u == 0) ? (NEXT() & 0x7FFFu) : 0u; /* bits above the s16 argument */
-        arg2 = NEXT() & 0xFFFFFFu;
+        arg2 = NEXT() & ((1u << 24) - 1u);
         k = NEXT() % 8u;
 #undef NEXT
         snprintf(name, sizeof name, "random %u", i);
