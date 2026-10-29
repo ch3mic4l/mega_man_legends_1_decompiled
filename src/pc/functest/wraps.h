@@ -213,6 +213,8 @@ enum {
     /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
     FTG_ST1D_3B18,
+    /* st03_func_8011137C.c (a walker's heading step): the overlay's func_80111524 (the arrival handler) and func_80111A50 (the move probe), C in their own translation unit */
+    FTG_ST03_1524, FTG_ST03_1A50,
     FTG_N
 };
 
