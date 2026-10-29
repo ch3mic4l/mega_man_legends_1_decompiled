@@ -4791,10 +4791,13 @@ void func_8010DEC0(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
-/* Actor update: the colour fade (state 2), and the 0xA7 == -1 exit (state 2: to 8, else back to the walk). 340 B vs 340 B, 15 lines off (load order of +0x64..+0x66; docs/hard-m7-stageasm18.md). */
+/* Per-frame update: calls func_8010D928 while fA6 == 0; in state 2 packs the three 5-bit
+ * fade bytes (+0x64..0x66) into f15E and steps them (+0x66 held at 0x10, +0x64/+0x65 by 4
+ * once it is reached); when fA7 == -1 leaves: state 2 sets f09 = 8, else resets the walk.
+ * 340 B vs 340 B, 15 lines off (load order of +0x64..+0x66; docs/hard-m7-stageasm18.md). */
 void func_8010DEF4(StgRec *rec) {
-    u8 *c = (u8 *)rec + 0x64;     /* PS1-layout */
-    u8 *grp = (u8 *)rec + 0x348;  /* PS1-layout */
+    u8 *fade = (u8 *)rec + 0x64;   /* PS1-layout */
+    u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
 
     if (rec->fA6 == 0) {
@@ -4802,15 +4805,15 @@ void func_8010DEF4(StgRec *rec) {
         func_8010D928(rec);
     }
     if (rec->f03 == 2) {
-        rec->f15E = (c[0] & 0x1F) | ((c[1] & 0x1F) << 5) | ((c[2] & 0x1F) << 10); /* PS1-layout */
-        c[2]++; /* PS1-layout */
+        rec->f15E = (fade[0] & 0x1F) | ((fade[1] & 0x1F) << 5) | ((fade[2] & 0x1F) << 10); /* PS1-layout */
+        fade[2]++; /* PS1-layout */
         rec->f15E = (s16)rec->f15E | (s16)0x8000;
-        if ((s8)c[2] >= 0x10) { /* PS1-layout */
+        if ((s8)fade[2] >= 0x10) { /* PS1-layout */
             rec->f15E &= 0x7FFF;
-            c[2] = 0x10; /* PS1-layout */
-            if ((s8)c[0] != 0x10) { /* PS1-layout */
-                c[0] = (s8)c[0] + 4; /* PS1-layout */
-                c[1] += 4; /* PS1-layout */
+            fade[2] = 0x10; /* PS1-layout */
+            if ((s8)fade[0] != 0x10) { /* PS1-layout */
+                fade[0] = (s8)fade[0] + 4; /* PS1-layout */
+                fade[1] += 4; /* PS1-layout */
             }
         }
     }
@@ -4819,8 +4822,8 @@ void func_8010DEF4(StgRec *rec) {
             flags[6] &= 0xFD; /* PS1-layout */
             rec->f44 = 0x50;
             rec->f09 = 0;
-            *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
-            grp[0x3E] = 0x3C; /* PS1-layout */
+            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
+            group[0x3E] = 0x3C; /* PS1-layout */
             flags[6] |= 0x80; /* PS1-layout */
             flags[7] = 0; /* PS1-layout */
         } else {
