@@ -124,7 +124,7 @@ static void model(u8 *w, const u8 *img, int flaw, const u32 *q) {
             }
         }
         if (flaw == 22) {
-            wr16(w + 0x364, (rdu16(w + 0x56) + 0x800) & 0xFFF); /* PS1-layout */
+            wr16(w + 0x364 /* PS1-layout */, (rdu16(w + 0x56 /* PS1-layout */) + 0x800) & 0xFFF); /* PS1-layout */
         }
         row = flaw == 14 ? 1 : 0;
     } else if (sel == 1) {
@@ -135,7 +135,7 @@ static void model(u8 *w, const u8 *img, int flaw, const u32 *q) {
         row = flaw == 13 ? 2 : 1;
     } else if (sel == 2) {
         w[0xAC] = (u8)callee_f0(f02); /* PS1-layout */
-        wr16(w + 0x364, (rdu16(w + 0x56) + (flaw == 10 ? 0x400u : 0x800u)) & (flaw == 11 ? 0x7FFu : 0xFFFu)); /* PS1-layout */
+        wr16(w + 0x364 /* PS1-layout */, (rdu16(w + 0x56 /* PS1-layout */) + (flaw == 10 ? 0x400u : 0x800u)) & (flaw == 11 ? 0x7FFu : 0xFFFu)); /* PS1-layout */
         w[0xA] = (u8)(w[0xA] + (flaw == 4 ? 3 : 4)); /* PS1-layout */
         row = flaw == 12 ? 1 : 2;
     } else {
