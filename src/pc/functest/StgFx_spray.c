@@ -350,6 +350,7 @@ typedef struct {
 
 #define RECO(k) (POOL + (u32)(k) * STRIDE)
 #define ODDS 0x40404040u /* the sums 0x40, 0x80, 0xC0, 0x100 */
+#define ODDS_TOP (0xFFu << 24) /* odds 0xFF, 0, 0, 0 (not an OT mask) */
 static const Row rows[] = {
     /* 0: one record: angle 0x400 (cos 0, sin 0x1000); 0x10 < 0x40: bucket 0; r = 0x2131: row0[1] = 1, r & 3 = 1; colour 2 */
     {.name = "one record, bucket 0, type 1, angle 0x400", .sc = {1, ODDS, 0, 0, 0x7FFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 4, .r = {0x0400, 0x0010, 0x2131, 0x0002}, .row = 0},
@@ -360,8 +361,8 @@ static const Row rows[] = {
      .r = {0x0000, 0x0140, 0x0002, 0x0000, 0x0080, 0x0013, 0x0001, 0x00C0, 0x0104, 0x0003, 0x03F0, 0x0005, 0x0002},
      .row = 1},
     /* 2: row 6 is 5: row5[0] = 1 (row 6 would give 0); 0xFE < 0xFF: bucket 0; angle 0x800 */
-    {.name = "row 6 is 5", .sc = {1, 0xFF000000u, 6, 0, 0x7FFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 4, .r = {0x0800, 0x00FE, 0x0000, 0x0003}, .row = 2},
-    {.name = "row 0xFFFFFFFF is 5", .sc = {1, 0xFF000000u, 0xFFFFFFFFu, 0, 0x7FFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 4, .r = {0x0800, 0x00FE, 0x0000, 0x0003}, .row = 2},
+    {.name = "row 6 is 5", .sc = {1, ODDS_TOP, 6, 0, 0x7FFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 4, .r = {0x0800, 0x00FE, 0x0000, 0x0003}, .row = 2},
+    {.name = "row 0xFFFFFFFF is 5", .sc = {1, ODDS_TOP, 0xFFFFFFFFu, 0, 0x7FFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 4, .r = {0x0800, 0x00FE, 0x0000, 0x0003}, .row = 2},
     /* 4: nothing free: the angle is drawn, no record */
     {.name = "pool full", .sc = {3, ODDS, 0, 0, 0xFFFFFFFF, 0xFFFFFFFF, 0, 0}, .nr = 1, .r = {0x0123}, .row = 3},
     /* 5: one free record (bank 0, the last), count 2: the second pass finds none and calls no rand() */
