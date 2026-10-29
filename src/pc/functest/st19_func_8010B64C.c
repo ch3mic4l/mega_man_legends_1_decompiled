@@ -90,7 +90,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
 }
 
 static void h_fea4(u8 *rec, s32 a, s32 b, s32 c) {
-    ev(K_FEA4, hoff(rec), a, ((long long)b << 32) | (u32)c);
+    ev(K_FEA4, hoff(rec), a, (long long)(((unsigned long long)(u32)b << 32) | (u32)c));
 }
 
 static s32 h_3119(SVECTOR *a, SVECTOR *b) {
