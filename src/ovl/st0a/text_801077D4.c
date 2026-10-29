@@ -716,15 +716,13 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
  * The kind sets the bytes +0x88, +0x8B (the row count, 3 or 6) and +0x93 and the word +0x98; the actor's f01 goes to +0x8A. Each row of the table
  * then gets a byte 7 and 8 entries of 16 bytes holding entry_val (arg2, plus 8 per row) with the other fields cleared. Returns the record, or
  * NULL when the allocation fails. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 u8 *func_80108478(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
     u8 *row_ptr;
     u8 *entry;
-    u32 row_idx;
-    u32 entry_idx;
+    u8 row_idx; /* narrow counters: as u32 they differ in 27 and 9 lines */
+    u8 entry_idx;
 
     rec = func_80031418();
     if (rec == NULL) {
@@ -765,27 +763,23 @@ u8 *func_80108478(StgRec *actor, s8 kind, s32 entry_val) {
     *(u32 *)(table + 0xC) = 0; /* PS1-layout; after the row_idx = 0, which is where the original schedules it */
     if (table[3] != 0) { /* PS1-layout */
         do {
-            /* matching: row_idx and entry_idx are masked with & 0xFF at every use, including both loop tests (removing the row masks changes 27 listing lines, the entry masks nine) */
-            *(&table[row_idx & 0xFF] + 4) = 7; /* PS1-layout; the index added to the base first, as in Stg_rowtab_create */
+            table[(long)(row_idx + 4)] = 7; /* PS1-layout; the (long) is permuter-found: without it the addu operands swap (1 line off) */
             entry_idx = 0;
-            row_ptr = table + (((row_idx & 0xFF) << 7) + 0x14); /* PS1-layout */
+            row_ptr = table + ((row_idx << 7) + 0x14); /* PS1-layout */
             do {
-                entry = row_ptr + ((entry_idx & 0xFF) << 4); /* PS1-layout */
+                entry = row_ptr + (entry_idx << 4); /* PS1-layout */
                 entry_idx += 1;
                 *(s32 *)entry = entry_val;
                 entry[4] = 0; /* PS1-layout */
                 entry[5] = 0; /* PS1-layout */
                 *(s16 *)(entry + 6) = 0; /* PS1-layout */
-            } while ((entry_idx & 0xFF) < 8);
+            } while (entry_idx < 8);
             row_idx += 1;
             entry_val += 8;
-        } while ((row_idx & 0xFF) < table[3]); /* PS1-layout */
+        } while (row_idx < table[3]); /* PS1-layout */
     }
     return rec;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_801077D4", func_80108478);
-#endif
 
 /* f89 = arg1 & 0x3F. */
 void func_80108624(StgRec89 *arg0, s32 arg1) {
