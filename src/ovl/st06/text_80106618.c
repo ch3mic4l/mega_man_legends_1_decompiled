@@ -84,7 +84,29 @@ void func_801067BC(StgHdlRec *arg0) {}
 
 void func_801067C4(StgHdlRec *arg0) {}
 
+#ifdef NON_MATCHING
+extern u8 D_80124434[];
+extern u8 D_80124484[];
+extern u8 D_801245B0[];
+
+/* Handler for step 0 of the scene record: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80124484, fA4 = D_801245B0, then clears mask 0x20 of
+ * byte 6 of the two 0x14-byte records func_8001EAE8 makes from D_80124434; sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B51BC = 0. */
+void func_801067CC(StgHdlRec *arg0) {
+    s32 i;
+
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_80124484);
+    arg0->fA4 = PS1_A(D_801245B0);
+    for (i = 0; i < 2; i++) {
+        func_8001EAE8(D_80124434 + i * 0x14)[6] &= 0xDF;
+    }
+    D_800B51B8 = 3;
+    D_800B51B9 = 1;
+    D_800B51BC = 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_801067CC);
+#endif
 
 /* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. */
 void func_8010687C(StgHdlRec *arg0) {

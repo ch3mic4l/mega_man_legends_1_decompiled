@@ -259,7 +259,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_8002C8CC",
                       # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): main's block routine
                       "func_8003648C",
-                      # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c): main's effect starters
+                      # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c, also st06_func_801067CC.c for func_8001EAE8): main's effect starters
                       "func_8001F580", "func_8001EAE8", "func_8001EC0C", "func_8001F070",
                       # Dbg_menu_step's test (src/pc/functest/Dbg_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
                       "func_8001F5E4", "func_800425FC",
