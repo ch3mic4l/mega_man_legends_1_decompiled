@@ -544,7 +544,46 @@ void func_8010FC58(StgRec *arg0) {
     }
 }
 
+/* Sixteen pulsing sparks around the record: each steps its counter byte (0..0x80, then back to 0) and
+ * queues one primitive whose colour fades and whose position circles with the counter. */
+#ifdef NON_MATCHING
+extern s32 rsin(s32);
+u32 *func_8002D464(void);
+void func_8010FCD4(StgRec *arg0) {
+    u8 i;
+    for (i = 0; i < 16; i++) {
+        u8 *p = (u8 *)arg0 + 0x28 + i * 2;
+        u32 *pkt;
+        s32 c, r;
+        s16 v[4];
+        u32 b;
+        if (*p < 0x80) {
+            *p = *p + 1;
+        } else {
+            *p = 0;
+        }
+        c = 0x40 - ((*p >> 3) << 2);
+        r = ((rsin((arg0->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
+        b = *p;
+        v[0] = arg0->f1C + ((rsin(b << 3) * (u16)r) >> 12);
+        v[2] = *(u16 *)&arg0->f20; /* PS1-layout: the low halfword */
+        v[1] = *(u16 *)((u8 *)arg0 + 0x1E) - (*p << 2); /* PS1-layout */
+        pkt = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        c &= 0xFF;
+        pkt[3] = 0x3D480040;
+        pkt[1] = (c << 16) | (c << 8) | 0x2E000000 | c;
+        pkt[5] = 0x2E005F;
+        pkt[7] = 0x1F40;
+        pkt[9] = 0x1F5F;
+        pkt[6] = (u16)((b >> 1) + 0x14);
+        pkt[8] = 0;
+        pkt[2] = *(u32 *)&v[0]; /* PS1-layout */
+        pkt[4] = *(u32 *)&v[2]; /* PS1-layout */
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FCD4);
+#endif
 
 extern u32 D_80118494[];
 
