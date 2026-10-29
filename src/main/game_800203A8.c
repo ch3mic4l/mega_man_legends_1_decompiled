@@ -4184,9 +4184,8 @@ void func_8002B2C8(StgModelRec *rec, s32 flags) {
  * by a byte of w2C (bits 0..7, 8..15, 16..23) and shifted right by 7; the code byte of the first colour word is the top byte of w2C | 0x34, and of the quads the top byte of the last triangle's third
  * colour (0 when a triangle was drawn, as the colour has no top byte) or else of w2C, | 0x3C. The halfwords of the record go to +0xC (with the high half of the head's +0xC word, bits 5 and 6 cleared,
  * and the fog word at scratchpad 0xE0), +0x18 (with that word's low half in the top), +0x24 and, for a quad, +0x30. */
-static u32 stg_shade(u32 c, u32 rs, u32 gs, u32 bs) {
-    return (((c & 0xFF) * rs >> 7) & 0xFF) | ((((c & 0xFF00) * gs) >> 7) & 0xFF00) | ((((c & 0xFF0000) * bs) >> 7) & 0xFF0000);
-}
+#define stg_shade(c, rs, gs, bs) \
+    (((((c) & 0xFF) * (rs) >> 7) & 0xFF) | (((((c) & 0xFF00) * (gs)) >> 7) & 0xFF00) | (((((c) & 0xFF0000) * (bs)) >> 7) & 0xFF0000))
 
 void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     u8 *head = PS1_P(u8, list);
@@ -4204,13 +4203,19 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     u32 *slot;
     u32 *p;
     u8 *idx;
+    u32 i0, i1, i2, i3;
+    s32 mac0; /* in memory: swc2 stores it there */
+    u32 otz;  /* the same */
 
-    gte_mtc2(6, code);
+    gte_lwc2(6, &code, 0);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
+        i0 = idx[0];
+        i1 = idx[1];
+        i2 = idx[2];
+        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + i1 * 8);
+        sv[2] = *(SVECTOR *)(vtab + i2 * 8);
         gte_lwc2(0, sv, 0);
         gte_lwc2(1, sv, 4);
         gte_lwc2(2, sv, 8);
@@ -4220,6 +4225,7 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_ld_wait();
         gte_rtpt();
         gte_nclip();
+        gte_swc2(24, &mac0, 0);
         n--;
         p = PS1_P(u32, *(u32 *)SPAD(0x70));
         *(u32 *)SPAD(0x70) += 0x28;
@@ -4228,11 +4234,12 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_swc2(14, p, 0x20);
         gte_ld_wait();
         gte_avsz3();
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
         addPrimLen(slot, p, 9);
-        p[1] = code | stg_shade(ctab[idx[0]], rs, gs, bs);
-        p[4] = stg_shade(ctab[idx[1]], rs, gs, bs);
-        last = stg_shade(ctab[idx[2]], rs, gs, bs);
+        p[1] = code | stg_shade(ctab[i0], rs, gs, bs);
+        p[4] = stg_shade(ctab[i1], rs, gs, bs);
+        last = stg_shade(ctab[i2], rs, gs, bs);
         p[7] = last;
         p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
         p[6] = (w << 16) | rec[1];
@@ -4243,13 +4250,17 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     n = head[1];
     rec = PS1_P(u16, *(u32 *)(head + 8));
     code = (last >> 24 << 24) | 0x3C000000u;
-    gte_mtc2(6, code);
+    gte_lwc2(6, &code, 0);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
-        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
+        i0 = idx[0];
+        i1 = idx[1];
+        i2 = idx[2];
+        i3 = idx[3];
+        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + i1 * 8);
+        sv[2] = *(SVECTOR *)(vtab + i2 * 8);
+        sv[3] = *(SVECTOR *)(vtab + i3 * 8);
         gte_lwc2(0, sv, 0);
         gte_lwc2(1, sv, 4);
         gte_lwc2(2, sv, 8);
@@ -4259,6 +4270,7 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_ld_wait();
         gte_rtpt();
         gte_nclip();
+        gte_swc2(24, &mac0, 0);
         n--;
         p = PS1_P(u32, *(u32 *)SPAD(0x70));
         *(u32 *)SPAD(0x70) += 0x34;
@@ -4272,12 +4284,13 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_swc2(14, p, 0x2C);
         gte_ld_wait();
         gte_avsz4();
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
         addPrimLen(slot, p, 12);
-        p[1] = code | stg_shade(ctab[idx[0]], rs, gs, bs);
-        p[4] = stg_shade(ctab[idx[1]], rs, gs, bs);
-        p[7] = stg_shade(ctab[idx[2]], rs, gs, bs);
-        p[10] = stg_shade(ctab[idx[3]], rs, gs, bs);
+        p[1] = code | stg_shade(ctab[i0], rs, gs, bs);
+        p[4] = stg_shade(ctab[i1], rs, gs, bs);
+        p[7] = stg_shade(ctab[i2], rs, gs, bs);
+        p[10] = stg_shade(ctab[i3], rs, gs, bs);
         p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
         p[6] = (w << 16) | rec[1];
         p[9] = rec[2];
@@ -4370,13 +4383,19 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     u32 *slot;
     u32 *p;
     u8 *idx;
+    u32 i0, i1, i2, i3;
+    s32 mac0; /* in memory: swc2 stores it there */
+    u32 otz;  /* the same */
 
     gte_mtc2(6, 0x36000000u);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8); /* PS1-layout: as the line above */
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8); /* PS1-layout: as the line above */
+        i0 = idx[0];
+        i1 = idx[1];
+        i2 = idx[2];
+        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + i1 * 8); /* PS1-layout: as the line above */
+        sv[2] = *(SVECTOR *)(vtab + i2 * 8); /* PS1-layout: as the line above */
         gte_lwc2(0, sv, 0);
         gte_lwc2(1, sv, 4);
         gte_lwc2(2, sv, 8);
@@ -4386,6 +4405,7 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_ld_wait();
         gte_rtpt();
         gte_nclip();
+        gte_swc2(24, &mac0, 0);
         n--;
         p = PS1_P(u32, *(u32 *)SPAD(0x70));
         *(u32 *)SPAD(0x70) += 0x28;
@@ -4394,7 +4414,8 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_swc2(14, p, 0x20);
         gte_ld_wait();
         gte_avsz3();
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
         addPrimLen(slot, p, 9);
         p[1] = 0x36000000u | stg_shade(ctab[0], rs, gs, bs);
         p[4] = stg_shade(ctab[1], rs, gs, bs);
@@ -4411,10 +4432,14 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     gte_mtc2(6, 0x3E000000u);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8); /* PS1-layout: as the line above */
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8); /* PS1-layout: as the line above */
-        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8); /* PS1-layout: as the line above */
+        i0 = idx[0];
+        i1 = idx[1];
+        i2 = idx[2];
+        i3 = idx[3];
+        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + i1 * 8); /* PS1-layout: as the line above */
+        sv[2] = *(SVECTOR *)(vtab + i2 * 8); /* PS1-layout: as the line above */
+        sv[3] = *(SVECTOR *)(vtab + i3 * 8); /* PS1-layout: as the line above */
         gte_lwc2(0, sv, 0);
         gte_lwc2(1, sv, 4);
         gte_lwc2(2, sv, 8);
@@ -4424,6 +4449,7 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_ld_wait();
         gte_rtpt();
         gte_nclip();
+        gte_swc2(24, &mac0, 0);
         n--;
         p = PS1_P(u32, *(u32 *)SPAD(0x70));
         *(u32 *)SPAD(0x70) += 0x34;
@@ -4437,7 +4463,8 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_swc2(14, p, 0x2C);
         gte_ld_wait();
         gte_avsz4();
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
         addPrimLen(slot, p, 12);
         p[1] = 0x3E000000u | stg_shade(ctab[0], rs, gs, bs);
         p[4] = stg_shade(ctab[1], rs, gs, bs);
