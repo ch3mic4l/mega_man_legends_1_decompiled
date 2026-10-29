@@ -1748,7 +1748,49 @@ void func_8010D934(StgRec *obj, s32 idx) {
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010D9A8). Best device-free form: 70 differing lines, 392 B against
+ * the 312 B symbol (seq_at's cursor-0 guard for the PC adds code; a bare PS1_P read measured 35 lines / 316 B, and 28 lines with a
+ * `u16 *cnt = &counter` local, the early-address device: the original keeps each counter's address in a register across the cursor reads). */
+/* Steps the two sprite-id sequences of func_8010C6B8's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
+ * D_80122478 / D_80122480 stays on an entry for `ticks` calls (counter D_8012247C / D_80122484), then moves to the next entry
+ * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. The cursor is
+ * read through seq_at (address 0 on the PC) like func_8010C6B8's. */
+void func_8010D9A8(StgRec *obj) {
+    u32 cur;
+    s16 t;
+    u16 n;
+
+    n = D_8012247C + 1;
+    D_8012247C = n;
+    cur = D_80122478;
+    if ((s16)n == seq_at(cur)->ticks) {
+        cur += 4;
+        D_80122478 = cur;
+        t = seq_at(cur)->ticks;
+        if (t <= 0) {
+            D_80122478 = cur + t * 4;
+        }
+        D_8012247C = 0;
+        func_8002D320(obj->f88, 0x110010, func_8002D404(seq_at(D_80122478)->id, 0x2A, 0x33, 6));
+    }
+    n = D_80122484 + 1;
+    D_80122484 = n;
+    cur = D_80122480;
+    if ((s16)n == seq_at(cur)->ticks) {
+        cur += 4;
+        D_80122480 = cur;
+        t = seq_at(cur)->ticks;
+        if (t <= 0) {
+            D_80122480 = cur + t * 4;
+        }
+        D_80122484 = 0;
+        func_8002D320(obj->f88, 0x130012, func_8002D404(seq_at(D_80122480)->id, 0x2A, 0x33, 6));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D9A8);
+#endif
 
 extern u32 D_80122488;
 void func_8010D8C0(StgRec *, s32);

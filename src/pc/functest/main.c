@@ -225,6 +225,7 @@ static const struct {
     {"st00_func_80115B64", functest_st00_func_80115B64},
     {"st00_func_80115D38", functest_st00_func_80115D38},
     {"st00_func_801159F8", functest_st00_func_801159F8},
+    {"st00_func_8010D9A8", functest_st00_func_8010D9A8},
     {"support_func_801D81B0", functest_support_func_801D81B0},
     {"support_Support_roll_talk_step", functest_support_Support_roll_talk_step},
     {"support_Support_roll_change_weapon", functest_support_Support_roll_change_weapon},
