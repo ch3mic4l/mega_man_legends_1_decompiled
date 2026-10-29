@@ -2343,24 +2343,25 @@ PS1_LAYOUT(St14SparkLine, 0x20);
 
 u32 *func_8002D4B8(void);
 
-/* Queues one spark line from xy0 to xy1 (z0 and z1 packed in one word), coloured with three random brightnesses of 6..13 times arg4. */
-void func_80105D28(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
+/* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
+ * each colour channel a random 6..13 times `bright`. Proposed name Stg_fx_spark_line. */
+void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
     St14SparkLine *line;
-    u32 r, g, b;
+    u32 red, green, blue;
 
-    r = (rand() & 7) + 6;
-    r = r * arg4;
-    g = (rand() & 7) + 6;
-    g = g * arg4;
-    b = (rand() & 7) + 6;
-    b = b * arg4;
+    red = (rand() & 7) + 6;
+    red = red * bright;
+    green = (rand() & 7) + 6;
+    green = green * bright;
+    blue = (rand() & 7) + 6;
+    blue = blue * bright;
     line = (St14SparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
-    line->xy0 = arg2;
+    line->xy0 = start_xy;
     line->rgb1 = 0x10101;
-    line->xy1 = arg0;
-    line->rgb0 = ((r & 0xFF) << 16) | (((g & 0xFF) << 8) | 0x52000000) | (b & 0xFF);
+    line->xy1 = end_xy;
+    line->rgb0 = ((red & 0xFF) << 16) | (((green & 0xFF) << 8) | 0x52000000) | (blue & 0xFF);
     line->tpage = 0xE1000020;
-    line->z = ((u32)(s32)arg3 << 16) + arg1;
+    line->z = ((u32)(s32)start_z << 16) + end_z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105D28);
