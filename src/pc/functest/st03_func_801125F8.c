@@ -135,6 +135,7 @@ static void reflect(u8 *ram, u32 off, s32 flags) {
 }
 
 static u32 word20(const u8 *r, int flaw) {
+    /* PS1-layout: record halfword/word views below */
     s32 de = (s16)rd16(r + 0xDE), e0 = (s16)rd16(r + 0xE0); /* PS1-layout: rec +0xDE, +0xE0 */
     u32 w = (u32)(de + e0) << 16;
 
@@ -151,7 +152,9 @@ static void model(u8 *ram, Log *l, int flaw) {
     event(l, ram, K_CB, REC, 0, 0, 0, 0, 0);
     if (ret_cb != 0 && flaw != 13)
         r[9] = 0; /* PS1-layout */
+    /* PS1-layout: record halfword/word views below */
     wr16(r + 0xDC, rd16(r + 0xDC) + 0x22); /* PS1-layout */
+    /* PS1-layout: record halfword/word views below */
     wr32(r + 0x20, (u32)((s16)rd16(r + 0xDE) + (s16)rd16(r + 0xE0)) << 16); /* PS1-layout */
     diff = rd32(ram + PLR + 0x20) - rd32(r + 0x20); /* PS1-layout: D_800B51D0 */
     step = ((s32)diff >= 0) ? 5 : -5;
@@ -163,14 +166,18 @@ static void model(u8 *ram, Log *l, int flaw) {
     if (v46 >= 0 ? (v46 > (flaw == 2 ? 0xB0 : 0xA0)) : (flaw == 4 ? 0 : -v46 > (flaw == 2 ? 0xB0 : 0xA0)))
         v46 = (v46 > 0) ? (flaw == 2 ? 0xB0 : 0xA0) : -(flaw == 2 ? 0xB0 : 0xA0);
     wr16(r + 0x46, (u32)v46); /* PS1-layout */
+    /* PS1-layout: record halfword/word views below */
     wr16(r + 0xE0, rd16(r + 0xE0) + (u32)(v46 >> (flaw == 3 ? 3 : 4))); /* PS1-layout */
     if ((s16)rd16(r + 0xE2) < (s16)rd16(r + 0xE0)) { /* PS1-layout */
+        /* PS1-layout: record halfword/word views below */
         wr16(r + 0xE0, rd16(r + 0xE2)); /* PS1-layout */
         wr16(r + 0x46, 0); /* PS1-layout */
     }
     wr32(r + 0x20, word20(r, flaw)); /* PS1-layout */
+    /* PS1-layout: record halfword/word views below */
     wr16(r + 0x56, (rd16(r + 0x56) + (flaw == 6 ? 0x15u : 0x14u)) & 0xFFF); /* PS1-layout */
     event(l, ram, K_TURN, REC + 0x14, PLR + 0x14, (s16)rd16(r + 0x66), 0x20, 0, 0); /* PS1-layout */
+    /* PS1-layout: record halfword/word views below */
     wr16(r + 0x66, (rd16(r + 0x66) + (u32)ret_turn) & (flaw == 7 ? 0x7FFu : 0xFFFu)); /* PS1-layout */
     v44 = (s16)(rd16(r + 0x44) + (flaw == 8 ? 6u : 5u)); /* PS1-layout */
     if (v44 > 0xA0)
@@ -190,6 +197,7 @@ static void model(u8 *ram, Log *l, int flaw) {
         return;
     d = (s16)(h - (s16)rd16(r + 0xDE)); /* PS1-layout */
     if (d >= 0 ? d >= (flaw == 10 ? 0xC : 0xB) : -d >= (flaw == 10 ? 0xC : 0xB))
+        /* PS1-layout: record halfword/word views below */
         wr16(r + 0xDE, rd16(r + 0xDE) + (d >= 0 ? 0xAu : (u32)-0xA)); /* PS1-layout */
     else
         wr16(r + 0xDE, (u32)h); /* PS1-layout */
