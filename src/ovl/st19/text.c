@@ -3220,11 +3220,54 @@ void func_80107178(StgRec *arg0) {
     arg0->f35E = 0x78;
 }
 
+/* Idle step of a record with fA7 == -1: plays sound 0x1B5 once (byte 0x36A), then counts f35E down
+ * and every 4th tick drops a spark effect at one of eight offsets of the table at D_80117B84; at 0 it
+ * plays 0x52/0xA4 and bumps f09 if func_80042208() is set, else re-arms f35E = 0x78. */
+#ifdef NON_MATCHING
+typedef struct {
+    u8 b[8];
+} Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u8 D_80117B84[];
 extern u8 D_80117B86[];
 s32 func_80042208(void);
 
+void func_8010720C(StgRec *arg0) {
+    StgFx *fx;
+    u8 slot;
+
+    if (arg0->fA7 == -1) {
+        if (*(u8 *)&arg0->f36A == 0) {
+            func_8001A050(0x1B5, &arg0->pos);
+            *(u8 *)&arg0->f36A = 1;
+        }
+        if (arg0->f35E != 0) {
+            if ((arg0->f35E & 3) == 0) {
+                slot = D_80117B84[(*(u8 *)&arg0->f360 & 7) * 10];
+                *(Bytes8 *)&arg0->f30C = *(Bytes8 *)&D_80117B86[(*(u8 *)&arg0->f360 & 7) * 10];
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x40;
+                    fx->f0D = arg0->f360 & 3;
+                    fx->f38.x = arg0->f180[slot].vx + arg0->f30C;
+                    fx->f38.y = arg0->f180[slot].vy + arg0->f30E;
+                    fx->f38.z = arg0->f180[slot].vz + arg0->f310;
+                }
+            }
+            arg0->f35E--;
+        } else if (func_80042208() != 0) {
+            func_8001DA8C(0x52);
+            func_8001A050(0xA4, &arg0->pos);
+            arg0->f09++;
+        } else {
+            arg0->f35E = 0x78;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010720C);
+#endif
 
 void func_801073C4(StgRec *arg0) {}
 

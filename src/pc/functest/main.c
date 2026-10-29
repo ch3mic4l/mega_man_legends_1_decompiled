@@ -46,6 +46,7 @@ static const struct {
     {"st19_func_80111B1C", functest_st19_func_80111B1C},
     {"st19_func_8010FCD4", functest_st19_func_8010FCD4},
     {"st19_func_8010B64C", functest_st19_func_8010B64C},
+    {"st19_func_8010720C", functest_st19_func_8010720C},
     {"Stage_idx_debris", functest_Stage_idx_debris},
     {"Camera_yaw_distance", functest_Camera_yaw_distance},
     {"func_80031824", functest_func_80031824},

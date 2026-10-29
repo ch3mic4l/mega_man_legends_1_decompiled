@@ -36,6 +36,7 @@ void functest_st19_func_80110630(void);
 void functest_st19_func_80111B1C(void);
 void functest_st19_func_8010FCD4(void);
 void functest_st19_func_8010B64C(void);
+void functest_st19_func_8010720C(void);
 void functest_Stage_idx_debris(void);
 void functest_Camera_yaw_distance(void);
 void functest_func_80031824(void);
