@@ -4047,8 +4047,9 @@ extern u8 D_8011B9EC[];
  * second with byte 3 set), then the row table of the aim record. The original passes Stg_rowtab_create two words more than it takes (UB), so no
  * device-free MATCH: the call here has its three arguments. */
 #ifdef NON_MATCHING
-void func_80111E90(StgRec *arg0, StgAimRec *arg1) {
+void func_80111E90(StgRec *arg0, s32 *aim) {
     StgFx *fx;
+    StgAimRec *arg1 = (StgAimRec *)aim; /* the table D_8011BBA0 passes the aim record as s32 * */
 
     arg0->f00 |= 6;
     func_8002F9C4((u8 *)arg0, 0);
@@ -5370,7 +5371,8 @@ void func_80114838(StgRec *arg0) {
  * to +0x32, +0x34, +0x36, any other kind counts f0B down to 0 and sets the colour word f40 from it. A record whose +0x36 or +0x2C is negative is freed
  * (func_80031988); the others get a scale matrix at +0x18 (the halfwords +0x18 and +0x28 = +0x30, +0x20 = +0x36), f09++ and RotMatrixY(f09 << 7). */
 #ifdef NON_MATCHING
-void func_80114A14(StgFx *fx) {
+void func_80114A14(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
     u16 *h = (u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
     u32 cnt;
     u8 b;
@@ -5527,7 +5529,8 @@ void func_80114C94(StgRec *arg0) {
  * FUNCTIONAL: the best plain form is 4 bytes longer (148 B against 144 B, register allocation: the target keeps the copy
  * of the argument in a1 and the counter in a0; docs/hard-m7-stageasm2.md). */
 #ifdef NON_MATCHING
-void func_80114DAC(StgFx *fx) {
+void func_80114DAC(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
     u32 age;
     s32 size;
 
