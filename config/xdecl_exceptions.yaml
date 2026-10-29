@@ -15,6 +15,10 @@ exceptions:
     files:
       - src/main/game_80017618.c
       - src/main/game_8001CAAC.c
+      - src/main/game.c
+      - src/main/game_800155A4.c
+      - src/main/game_8001F23C.c
+      - src/main/game_800203A8.c
       - src/main/game_8002D004.c
       - src/main/game_80037534.c
       - src/main/game_8003B5B4.c
@@ -24,6 +28,15 @@ exceptions:
     reason: >-
       the stage number byte: the loader's mode dispatch indexes a table with it as the scalar `s8` (a signed byte load, `lb`); the other files (`s8 Game_stage[]`; game_80064060.c as `u8`) read and
       write it as `u8 Game_stage[]`. The unsigned array form would change the load (`lbu`) in the loader's matching functions
+  - globals: [Cd_sector_ring, D_800C1B63, D_800C4C48]
+    files:
+      - src/main/game_8001CAAC.c
+      - src/main/game.c
+      - src/main/game_800155A4.c
+      - src/main/game_8003BE40.c
+      - src/main/game_80064060.c
+    reason: >-
+      the loader tail (game_8001CAAC.c, split off game_80017618.c unchanged) declares these with the types its matching functions were written against (CdSector ring, u8 buffer, u8 array); the other files declare them as byte arrays or scalars for their own code. The declaration was already like this in game_80017618.c
   - globals: [D_800C356C]
     files:
       - src/ovl/st12/text.c
