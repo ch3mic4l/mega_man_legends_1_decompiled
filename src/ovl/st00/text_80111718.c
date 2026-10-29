@@ -1306,24 +1306,24 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112E80);
  * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
 void func_80112F70(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
-    s32 *w = (s32 *)rec;
-    u8 *act = PS1_P(u8, D_800C4C6C[0]);
+    s32 *mat = (s32 *)rec;
+    u8 *actor = PS1_P(u8, D_800C4C6C[0]);
     SVECTOR ang;
-    w[6] = 0x1000;
-    w[8] = 0x1000;
-    w[10] = 0x1000;
-    w[7] = 0;
-    w[9] = 0;
-    w[11] = 0;
-    w[12] = 0;
-    w[13] = 0;
+    mat[6] = 0x1000;
+    mat[8] = 0x1000;
+    mat[10] = 0x1000;
+    mat[7] = 0;
+    mat[9] = 0;
+    mat[11] = 0;
+    mat[12] = 0;
+    mat[13] = 0;
     ang.vx = 0x400;
     ang.vy = 0;
     ang.vz = 0;
-    RotMatrix(&ang, (MATRIX *)&w[6]);
-    rec->f38.x = *(u16 *)(act + 0x180) - 0x14;
-    rec->f38.y = *(u16 *)(act + 0x182);
-    rec->f38.z = *(u16 *)(act + 0x184);
+    RotMatrix(&ang, (MATRIX *)&mat[6]);
+    rec->f38.x = *(u16 *)(actor + 0x180) - 0x14;
+    rec->f38.y = *(u16 *)(actor + 0x182);
+    rec->f38.z = *(u16 *)(actor + 0x184);
     rec->f40 = 0x02808080;
 }
 #else
