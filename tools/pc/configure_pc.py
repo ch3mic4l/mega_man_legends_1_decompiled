@@ -316,6 +316,8 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10"]),
                         # st19 func_8010B64C's test (src/pc/functest/st19_func_8010B64C.c): the two routines of its overlay it calls
                         ("st19", ["func_8010B7F4", "func_8010BD20"]),
+                        # st0a func_8010BECC's test (src/pc/functest/st0a_func_8010BECC.c): the per-frame routine of its overlay it ends on
+                        ("st0a", ["func_8010C0A0"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean

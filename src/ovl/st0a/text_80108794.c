@@ -1649,24 +1649,21 @@ extern u32 D_8009884C;
  * D_8009884C[f02] points to, and f6E/fB0/fB2 take its byte 8 << 5. Then f08 = 1, f09 = 0, the halfword over state and f0B is cleared,
  * animation 0 is started (func_800322A8) and func_8010C0A0 runs. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 5c57d11b0 is the equivalence proof (no functest). */
+/* FUNCTIONAL (functest st0a_func_8010BECC): the device-free form is 2 lines off (the li of 0x4210 follows the li of the loop counter; same size, 468 B); the MATCHING form parks 0x4210 in a local (devicelint D4), see docs/hard-m7-stageasm16.md. */
 void func_8010BECC(StgRec *rec) {
     u8 *b = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *p;
-    u32 brightp; /* the brightness loop's cursor is a PS1 address: it ends 8 bytes before the record */
     s32 i;
     s16 v;
     u16 w;
-    u16 k;
 
     rec->f00 |= 0x42;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02800280;
     *(u32 *)((u8 *)rec + 0x15C) = 0x280; /* PS1-layout */
     rec->f15E = 0;
-    k = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
-    for (i = 0xE, brightp = PS1_A(rec) + 0x70; i >= 0; i--, brightp -= 8) {
-        *PS1_P(u16, brightp + 0x186) = k; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
+    for (i = 0xE; i >= 0; i--) {
+        *PS1_P(u16, PS1_A(rec) + 0x186 + i * 8) = 0x4210; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
     }
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout; matching form: the word clear is kept before the halfword store, as the original does */
     rec->f64 = 0xC;
