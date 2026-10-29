@@ -1138,40 +1138,40 @@ void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
         if (rec == NULL) {
             continue;
         }
-        rec[0] = 5;
-        rec[3] = 0;
-        rec[2] = 0x86;
+        rec[0] = 5; /* PS1-layout */
+        rec[3] = 0; /* PS1-layout */
+        rec[2] = 0x86; /* PS1-layout */
         r = rand() & 0xFF;
         t = odds >> 24;
         if (r < t) {
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A5A0); /* PS1-layout */
-            rec[9] = 0;
+            rec[9] = 0; /* PS1-layout */
         } else if (r < (t += (odds >> 16) & 0xFF)) {
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A5D0); /* PS1-layout */
-            rec[9] = 1;
+            rec[9] = 1; /* PS1-layout */
         } else if (r < (t += (odds >> 8) & 0xFF)) {
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A600); /* PS1-layout */
-            rec[9] = 2;
+            rec[9] = 2; /* PS1-layout */
         } else if (r < t + (odds & 0xFF)) {
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A630); /* PS1-layout */
-            rec[9] = 3;
+            rec[9] = 3; /* PS1-layout */
         } else {
-            rec[3] = 1;
+            rec[3] = 1; /* PS1-layout */
             *(u32 *)(rec + 0x44) = PS1_A(D_8009A660); /* PS1-layout */
-            rec[9] = 4;
+            rec[9] = 4; /* PS1-layout */
         }
         memcpy(rec + 0x38, pos, 8); /* PS1-layout */
         r = rand();
         type = types[r & 0xF];
-        rec[0xA] = type;
-        *(u16 *)(rec + 0xC) = r & 0xFFF;
-        *(u16 *)(rec + 0xE) = r >> 4;
-        *(u16 *)(rec + 0x3E) = D_80097E64[type];
-        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097E9C[type] + (r & 3))) >> 12;
-        *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3);
-        *(u16 *)(rec + 0x32) = 0;
-        *(u16 *)(rec + 0x36) = 0;
-        *(u16 *)(rec + 0x34) = 5;
+        rec[0xA] = type; /* PS1-layout */
+        *(u16 *)(rec + 0xC) = r & 0xFFF; /* PS1-layout */
+        *(u16 *)(rec + 0xE) = r >> 4; /* PS1-layout */
+        *(u16 *)(rec + 0x3E) = D_80097E64[type]; /* PS1-layout */
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3); /* PS1-layout */
+        *(u16 *)(rec + 0x32) = 0; /* PS1-layout */
+        *(u16 *)(rec + 0x36) = 0; /* PS1-layout */
+        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
         *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
         switch (rand() & 3) {
         case 0:
