@@ -261,7 +261,7 @@ void func_80100524(StgHdlRec *h) {
         D_800BBA98 += (s32)0xFFFEAAAB;
         D_800BBAD0 += (s32)0xFFFEAAAB;
         temp = D_8010A5DC + 0x15555;
-        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = temp >> 16;
+        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = temp >> 16; /* PS1-layout: the high half of f1C */
         D_8010A5DC = temp;
         D_8010A5E4 = 1;
         D_8010A5F4 = 1;
