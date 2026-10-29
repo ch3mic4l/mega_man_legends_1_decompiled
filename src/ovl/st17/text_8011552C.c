@@ -377,7 +377,136 @@ void func_80115A24(StgFx *h) {
     }
 }
 
+#ifdef NON_MATCHING
+u8 *func_80031418(void);
+u8 *func_80031498(void);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
+void func_8005D844(s32, s32, s32);
+extern u16 D_800C1B6E;
+extern s16 D_800C1B6C;
+extern u32 D_80098844;
+extern u32 D_80122B48;
+extern u32 D_80122B4C;
+extern u32 D_80122B50;
+
+void func_80115C24(StgRec *arg0) {
+    StgRec *r;
+    u16 *cur;
+    StgRec *cam;
+    StgRec *pod;
+
+    D_800C1B6E = PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[8] << 5;
+    r = (StgRec *)func_80031418();
+    if (r != NULL) {
+        r->f00 = 1;
+        r->f02 = 0xA;
+        r->f04 = 1;
+        r->pos.x = 0;
+        r->f03 = arg0->f03;
+        r->pos.y = -0x400;
+        r->pos.z = 0;
+        r->f58 = 0;
+        r->f56 = 0;
+        r->f54 = 0;
+        r->f48 = 0;
+        r->f46 = 0;
+        r->f44 = 0;
+        r->f1C = (u32)(s32)r->pos.x << 16;
+        r->f24 = (u32)(s32)r->pos.z << 16;
+        r->f20 = (u32)(s32)r->pos.y << 16;
+        ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+        ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
+        *(u32 *)((u8 *)r + 0x328) = PS1_A(arg0); /* PS1-layout */
+        if (r->f03 == 0) {
+            D_800C1B6C = D_800C1B6E;
+            r->fAC = 0;
+            r->fAD = 0xFF;
+            r->f0C = 0;
+        } else {
+            cur = &D_800C1B6C;
+            *cur = *cur + (PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xB] << 5);
+            if ((s16)*cur > (s16)D_800C1B6E) {
+                *cur = D_800C1B6E;
+            }
+            r->fAC = 1;
+            r->fAD = 0xFF;
+            r->f0C = 0x2E;
+        }
+        D_80122B48 = PS1_A(r);
+    }
+    func_8005D844(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
+    if (arg0->f03 == 0) {
+        cam = (StgRec *)func_80031418();
+        if (cam != NULL) {
+            cam->pos.x = 0;
+            cam->f00 = 1;
+            cam->f02 = 0x66;
+            cam->pos.y = -0xC00;
+            cam->pos.z = 0x3070;
+            cam->f03 = 0;
+            cam->f58 = 0;
+            cam->f56 = 0;
+            cam->f54 = 0;
+            cam->f48 = 0;
+            cam->f46 = 0;
+            cam->f44 = 0;
+            cam->f1C = (u32)(s32)cam->pos.x << 16;
+            cam->f20 = (u32)(s32)cam->pos.y << 16;
+            cam->f24 = (u32)(s32)cam->pos.z << 16;
+            ((StgMove *)cam)->pos2 = ((StgMove *)cam)->pos;
+            ((StgMove *)cam)->fix2 = ((StgMove *)cam)->fix;
+            ((StgMove *)cam)->rot2 = ((StgMove *)cam)->rot;
+            cam->f0C = 5;
+            D_80122B4C = PS1_A(cam);
+        }
+    } else {
+        pod = (StgRec *)func_80031498();
+        if (pod != NULL) {
+            pod->f00 = 1;
+            if (arg0->f03 == 1) {
+                pod->f02 = 0x12;
+                pod->pos.y = -0x1A00;
+                pod->f03 = 1;
+                pod->pos.x = 0;
+                pod->pos.z = 0x600;
+                pod->f56 = 0;
+                pod->fB0 = 0;
+                pod->f6E = 0;
+                Hud_row_take((u8 *)pod, 0, 0, 0x60, 0x2C004000);
+            } else {
+                pod->f02 = 0xF;
+                pod->pos.y = -0x800;
+                pod->pos.z = 0x800;
+                pod->f03 = 0;
+                pod->pos.x = 0;
+                pod->f56 = 0x400;
+                pod->fB0 = 0;
+                pod->f6E = 0;
+                Hud_row_take((u8 *)pod, 0, 0, 0x50, 0x2C004080);
+            }
+            pod->f04 = 0;
+            pod->f58 = 0;
+            pod->f54 = 0;
+            pod->f48 = 0;
+            pod->f46 = 0;
+            pod->f44 = 0;
+            pod->f1C = (u32)(s32)pod->pos.x << 16;
+            pod->f24 = (u32)(s32)pod->pos.z << 16;
+            pod->f20 = (u32)(s32)pod->pos.y << 16;
+            ((StgMove *)pod)->pos2 = ((StgMove *)pod)->pos;
+            ((StgMove *)pod)->fix2 = ((StgMove *)pod)->fix;
+            ((StgMove *)pod)->rot2 = ((StgMove *)pod)->rot;
+            if (pod->f02 == 0x12) {
+                *(u32 *)((u8 *)pod + 0x3C0) = PS1_A(arg0); /* PS1-layout */
+            }
+            D_80122B50 = PS1_A(pod);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115C24);
+#endif
 
 u8 *func_80031418(void);
 extern u32 D_80122B54[];
