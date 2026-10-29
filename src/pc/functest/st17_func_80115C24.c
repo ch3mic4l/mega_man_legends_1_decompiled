@@ -169,9 +169,9 @@ static void motion(u8 *r, int clr56) {
     p32(r, 0x1C, (u32)(s32)(s16)g16(r, 0x14) << 16);
     p32(r, 0x20, (u32)(s32)(s16)g16(r, 0x16) << 16);
     p32(r, 0x24, (u32)(s32)(s16)g16(r, 0x18) << 16);
-    memmove(r + 0x2C, r + 0x14, 8);
-    memmove(r + 0x34, r + 0x1C, 0x10);
-    memmove(r + 0x5C, r + 0x54, 8);
+    memmove(r + 0x2C, r + 0x14, 8); /* PS1-layout */
+    memmove(r + 0x34, r + 0x1C, 0x10); /* PS1-layout */
+    memmove(r + 0x5C, r + 0x54, 8); /* PS1-layout */
 }
 
 static void model(St *s, int flaw) {

@@ -377,11 +377,10 @@ void func_80115A24(StgFx *h) {
     }
 }
 
-#ifdef NON_MATCHING
 u8 *func_80031418(void);
 u8 *func_80031498(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-void func_8005D844(s32, s32, s32);
+void func_8005D844(s16, s16, s8);
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 extern u32 D_80098844;
@@ -389,6 +388,7 @@ extern u32 D_80122B48;
 extern u32 D_80122B4C;
 extern u32 D_80122B50;
 
+#ifdef NON_MATCHING
 void func_80115C24(StgRec *arg0) {
     StgRec *r;
     u16 *cur;
@@ -508,7 +508,6 @@ void func_80115C24(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115C24);
 #endif
 
-u8 *func_80031418(void);
 extern u32 D_80122B54[];
 
 /* Loops i over 0 to 4 (s8 counter). Each non-NULL result of func_80031418() is initialised (f00 =
@@ -569,7 +568,6 @@ void func_8011606C(StgRec *arg0) {
 
 void func_8001B2F0(s16 arg0);
 extern u16 D_800C0F96[];
-extern u32 D_80122B48;
 s32 func_8001DE84(void);
 void func_80042314(u8 *);
 
@@ -691,8 +689,6 @@ void func_801161C8(StgRec *arg0) {
     }
 }
 
-extern u16 D_800C1B6E;
-extern s16 D_800C1B6C;
 
 /* Reads cur = u16 D_800C1B6C and max = s16 D_800C1B6E. Switch on f0B. Case 0 picks f0B = 1, 2, 3
  * or 5 by comparing (s16)cur against max / 4 * 3, max / 2, max / 4 (greater than). Cases 1 to 3
@@ -748,7 +744,6 @@ void func_80116510(StgRec *r) {
     }
 }
 
-extern u32 D_80122B4C;
 
 /* cnt counts which of the masks 0x01, 0x02, 0x04, 0x08 and 0x10 are clear in the s8 f0C. Switch on cnt. Case 0 calls
  * func_8001A008(0x183, 0, 0), clears f0C of the D_80122B4C record and returns 1. Cases 1 and 2
