@@ -1,0 +1,10 @@
+# m7-stageasm9 r1: st17 `INCLUDE_ASM` functions (decomp lane, 2026-10-29)
+
+The st17 functions, smallest first. Lines off = `tools/diff.py` differing lines; size = our object vs the expected symbol size.
+
+| Function | Unit | Size (ours / expected) | Lines off | Result |
+|---|---|---|---|---|
+| `func_8010A7E4` | `text_80109334.c` | 160 / 160 | 2 | FUNCTIONAL + functest (`st17_func_8010A7E4`) |
+
+## func_8010A7E4
+Device-free form: a `do`/`while` over the eight 8-byte entries of `D_80122AC8` with the 24-bit hit mask, `goto found` on the first nonzero entry. Same size and instruction set as the target. The only difference is the placement of the `lui/ori` that loads the 0xFFFFFF mask: the target does it after the entry test and loads `a0`/`v1` in the `beq` delay slot, this form fills that slot with the loop counter. The permuter reached score 0 only with the mask parked in a new local (a constant in a local, a device), so no MATCHING form.
