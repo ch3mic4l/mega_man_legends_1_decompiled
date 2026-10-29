@@ -95,7 +95,7 @@ static u8 *at(u8 *im, u32 off) {
 static s16 f6e(u8 *im, u32 obj) {
     u8 *p = at(im, obj + 0x6Eu);
 
-    return (s16)(u16)(p[0] | ((u32)p[1] << 8));
+    return (s16)(u16)(p[0] | ((u32)p[1] << 8)); /* PS1-layout */
 }
 
 typedef struct {
@@ -110,16 +110,16 @@ typedef struct {
  * 13 call with the object, 14 third id as an unsigned byte, 15 call also on the state branch, 16 copy lands at +0x1C. *carg is the call's argument (offset) or 0 for no call. */
 static void model(u8 *im, unsigned flaw, u32 *carg) {
     u8 *r = at(im, O_REC);
-    u32 o0 = objof(r[0xC]), n;
+    u32 o0 = objof(r[0xC]), n; /* PS1-layout */
     s16 h;
-    int id1 = (s8)r[0xD], id2 = (s8)r[0xE];
+    int id1 = (s8)r[0xD], id2 = (s8)r[0xE]; /* PS1-layout */
     u8 b;
 
     *carg = 0;
     h = f6e(im, o0);
     if (flaw == 10 ? h <= 0 : (flaw == 11 ? (h & 0x80) != 0 : h < 0)) {
         if (flaw != 3)
-            r[8] = flaw == 2 ? 3 : 2;
+            r[8] = flaw == 2 ? 3 : 2; /* PS1-layout */
         if (flaw == 15)
             *carg = O_REC;
         return;
