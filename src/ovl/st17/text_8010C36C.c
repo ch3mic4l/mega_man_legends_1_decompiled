@@ -2761,7 +2761,8 @@ typedef struct {
 #ifdef NON_MATCHING
 /* Best device-free form: 664 B against 668 B, 27 lines off. The original keeps rand() in a0 for the walk arm and in a1
  * (a copy made before the switch) for the burst arm; gcc folds a second variable back into one register. */
-void func_80111AB8(StgRec *arg0, StgSlotAB *arg1) {
+void func_80111AB8(StgRec *arg0, s32 *slot) {
+    StgSlotAB *arg1 = (StgSlotAB *)slot;
     u32 r;
 
     arg0->f00 |= 2;
