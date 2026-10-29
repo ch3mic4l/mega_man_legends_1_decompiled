@@ -4316,11 +4316,11 @@ void func_801214A0(u8 *arg0) {
     s16 tgt = r->fDC;
     s32 lim = 8;
     u8 *row = PS1_P(u8, r->fCC) + r->fDA * 8;
-    s32 dx = ((row[0] - 0x40) << 9) - r->pos.x;
-    s32 dz = ((row[1] - 0x40) << 9) - r->pos.z;
+    s32 dx = ((row[0] - 0x40) << 9) - r->pos.x; /* PS1-layout */
+    s32 dz = ((row[1] - 0x40) << 9) - r->pos.z; /* PS1-layout */
     s32 sum;
     s32 thr;
-    u32 sel = row[2] & 0xE0;
+    u32 sel = row[2] & 0xE0; /* PS1-layout */
 
     if (dx < 0) {
         dx = -dx;
