@@ -1084,7 +1084,31 @@ extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
 /* The init of the scaling object (func_80112994 state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
  * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, the matrix words +0x18..+0x28 a plain scale of 0x1000 and
  * the words +0x2C..+0x34 cleared, f08 + 1. */
+#ifdef NON_MATCHING
+void func_801129D4(StgRec *obj) {
+    /* PS1-layout: the matrix words +0x18..+0x34 are written as whole words over the record's halfword fields */
+    s32 *record_words = (s32 *)obj;
+
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, &obj->f03);
+    obj->f38.x = D_8011C940[obj->f03 * 3];
+    obj->f38.y = D_8011C942[obj->f03 * 3];
+    obj->f38.z = D_8011C944[obj->f03 * 3];
+    obj->f0D = 100;
+    obj->f40 = 0x2C808080;
+    record_words[6] = 0x1000;
+    record_words[7] = 0;
+    record_words[8] = 0x1000;
+    record_words[9] = 0;
+    record_words[10] = 0x1000;
+    record_words[11] = 0;
+    record_words[12] = 0;
+    record_words[13] = 0;
+    obj->f08 += 1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801129D4);
+#endif
 
 /* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
 void func_80112AB4(StgRec *obj) {
