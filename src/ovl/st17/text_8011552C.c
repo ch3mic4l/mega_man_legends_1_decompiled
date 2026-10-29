@@ -387,55 +387,58 @@ extern u32 D_80098844;
 extern u32 D_80122B48;
 extern u32 D_80122B4C;
 
+/* Sets up the stage's effect records for the owner record: one pool record linked back to owner (its slot in D_80122B48,
+ * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
+ * kept in D_80122B4C / D_80122B50. */
 #ifdef NON_MATCHING
-void func_80115C24(StgRec *arg0) {
-    StgRec *r;
-    u16 *cur;
+void func_80115C24(StgRec *owner) {
+    StgRec *pool_rec;
+    u16 *level;
     StgRec *cam;
     StgRec *pod;
 
     D_800C1B6E = PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[8] << 5;
-    r = (StgRec *)func_80031418();
-    if (r != NULL) {
-        r->f00 = 1;
-        r->f02 = 0xA;
-        r->f04 = 1;
-        r->pos.x = 0;
-        r->f03 = arg0->f03;
-        r->pos.y = -0x400;
-        r->pos.z = 0;
-        r->f58 = 0;
-        r->f56 = 0;
-        r->f54 = 0;
-        r->f48 = 0;
-        r->f46 = 0;
-        r->f44 = 0;
-        r->f1C = (u32)(s32)r->pos.x << 16;
-        r->f24 = (u32)(s32)r->pos.z << 16;
-        r->f20 = (u32)(s32)r->pos.y << 16;
-        ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-        ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
-        *(u32 *)((u8 *)r + 0x328) = PS1_A(arg0); /* PS1-layout */
-        if (r->f03 == 0) {
+    pool_rec = (StgRec *)func_80031418();
+    if (pool_rec != NULL) {
+        pool_rec->f00 = 1;
+        pool_rec->f02 = 0xA;
+        pool_rec->f04 = 1;
+        pool_rec->pos.x = 0;
+        pool_rec->f03 = owner->f03;
+        pool_rec->pos.y = -0x400;
+        pool_rec->pos.z = 0;
+        pool_rec->f58 = 0;
+        pool_rec->f56 = 0;
+        pool_rec->f54 = 0;
+        pool_rec->f48 = 0;
+        pool_rec->f46 = 0;
+        pool_rec->f44 = 0;
+        pool_rec->f1C = (u32)(s32)pool_rec->pos.x << 16;
+        pool_rec->f24 = (u32)(s32)pool_rec->pos.z << 16;
+        pool_rec->f20 = (u32)(s32)pool_rec->pos.y << 16;
+        ((StgMove *)pool_rec)->pos2 = ((StgMove *)pool_rec)->pos;
+        ((StgMove *)pool_rec)->fix2 = ((StgMove *)pool_rec)->fix;
+        ((StgMove *)pool_rec)->rot2 = ((StgMove *)pool_rec)->rot;
+        *(u32 *)((u8 *)pool_rec + 0x328) = PS1_A(owner); /* PS1-layout */
+        if (pool_rec->f03 == 0) {
             D_800C1B6C = D_800C1B6E;
-            r->fAC = 0;
-            r->fAD = 0xFF;
-            r->f0C = 0;
+            pool_rec->fAC = 0;
+            pool_rec->fAD = 0xFF;
+            pool_rec->f0C = 0;
         } else {
-            cur = &D_800C1B6C;
-            *cur = *cur + (PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xB] << 5);
-            if ((s16)*cur > (s16)D_800C1B6E) {
-                *cur = D_800C1B6E;
+            level = &D_800C1B6C;
+            *level = *level + (PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xB] << 5);
+            if ((s16)*level > (s16)D_800C1B6E) {
+                *level = D_800C1B6E;
             }
-            r->fAC = 1;
-            r->fAD = 0xFF;
-            r->f0C = 0x2E;
+            pool_rec->fAC = 1;
+            pool_rec->fAD = 0xFF;
+            pool_rec->f0C = 0x2E;
         }
-        D_80122B48 = PS1_A(r);
+        D_80122B48 = PS1_A(pool_rec);
     }
     func_8005D844(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
-    if (arg0->f03 == 0) {
+    if (owner->f03 == 0) {
         cam = (StgRec *)func_80031418();
         if (cam != NULL) {
             cam->pos.x = 0;
@@ -463,7 +466,7 @@ void func_80115C24(StgRec *arg0) {
         pod = (StgRec *)func_80031498();
         if (pod != NULL) {
             pod->f00 = 1;
-            if (arg0->f03 == 1) {
+            if (owner->f03 == 1) {
                 pod->f02 = 0x12;
                 pod->pos.y = -0x1A00;
                 pod->f03 = 1;
@@ -497,7 +500,7 @@ void func_80115C24(StgRec *arg0) {
             ((StgMove *)pod)->fix2 = ((StgMove *)pod)->fix;
             ((StgMove *)pod)->rot2 = ((StgMove *)pod)->rot;
             if (pod->f02 == 0x12) {
-                *(u32 *)((u8 *)pod + 0x3C0) = PS1_A(arg0); /* PS1-layout */
+                *(u32 *)((u8 *)pod + 0x3C0) = PS1_A(owner); /* PS1-layout */
             }
             D_80122B50 = PS1_A(pod);
         }

@@ -2765,83 +2765,83 @@ STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
 #endif
 
 #ifdef NON_MATCHING
-/* Best device-free form: 664 B against 668 B, 27 lines off. The original keeps rand() in a0 for the walk arm and in a1
- * (a copy made before the switch) for the burst arm; gcc folds a second variable back into one register. */
-void func_80111AB8(StgRec *arg0, s32 *slot) {
-    StgSlotAB *arg1 = (StgSlotAB *)slot;
+/* Starts one effect: marks the record, copies its position block, clears the slot and seeds it and the record's velocity from one rand()
+ * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
+void func_80111AB8(StgRec *rec, s32 *slot_raw) {
+    StgSlotAB *slot = (StgSlotAB *)slot_raw;
     u32 r;
 
-    arg0->f00 |= 2;
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    arg1->f0 = 0;
-    arg1->f1 = 0;
-    arg1->f4 = 0;
-    arg1->f6 = 0;
+    rec->f00 |= 2;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    slot->f0 = 0;
+    slot->f1 = 0;
+    slot->f4 = 0;
+    slot->f6 = 0;
     r = rand();
-    switch (arg0->f03) {
+    switch (rec->f03) {
     case 0:
     case 1:
-        if (arg0->f0C == 0) {
-            arg1->fA = arg0->pos.x - ((r & 0xF) + 0x1900);
-            arg0->f44 = -0x50 - ((r >> 2) & 3);
+        if (rec->f0C == 0) {
+            slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
+            rec->f44 = -0x50 - ((r >> 2) & 3);
         } else {
-            arg1->fA = arg0->pos.x + ((r & 0xF) + 0x1900);
-            arg0->f44 = ((r >> 2) & 3) + 0x50;
+            slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
+            rec->f44 = ((r >> 2) & 3) + 0x50;
         }
-        arg0->f46 = 0;
-        arg0->f48 = 0;
-        arg0->f88 = 0x3D08000E;
-        arg0->f8C = 0x2C808080;
-        *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C210[0];
-        *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C211[0];
+        rec->f46 = 0;
+        rec->f48 = 0;
+        rec->f88 = 0x3D08000E;
+        rec->f8C = 0x2C808080;
+        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
+        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
         break;
     case 2:
-        switch (arg0->f0C) {
+        switch (rec->f0C) {
         case 0:
         case 7:
-            arg0->f4C = -0x20 - (r & 0xF);
+            rec->f4C = -0x20 - (r & 0xF);
             break;
         case 1:
         case 6:
-            arg0->f4C = -0x10 - (r & 7);
+            rec->f4C = -0x10 - (r & 7);
             break;
         case 2:
         case 5:
-            arg0->f4C = (r & 7) + 0x10;
+            rec->f4C = (r & 7) + 0x10;
             break;
         case 3:
         case 4:
-            arg0->f4C = (r & 0xF) + 0x20;
+            rec->f4C = (r & 0xF) + 0x20;
             break;
         }
-        if (!(arg0->f0C & 1)) {
-            arg0->f4E = -0x20 - ((r >> 3) & 0xF);
-            arg0->f50 = -0x10;
+        if (!(rec->f0C & 1)) {
+            rec->f4E = -0x20 - ((r >> 3) & 0xF);
+            rec->f50 = -0x10;
         } else {
-            arg0->f4E = ((r >> 3) & 0xF) + 0x20;
-            arg0->f50 = -0x10;
+            rec->f4E = ((r >> 3) & 0xF) + 0x20;
+            rec->f50 = -0x10;
         }
-        arg1->fE = (r >> 6) & 0xF;
-        arg0->f88 = 0x3C48000E;
-        arg0->f8C = 0x2C808080;
-        *((u8 *)arg0 + 0x96) /* PS1-layout */ = D_8011C21C[0];
-        *((u8 *)arg0 + 0x97) /* PS1-layout */ = D_8011C21D[0];
+        slot->fE = (r >> 6) & 0xF;
+        rec->f88 = 0x3C48000E;
+        rec->f8C = 0x2C808080;
+        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C21C[0];
+        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C21D[0];
         break;
     }
-    arg1->fC = (s8)arg0->f0F + arg0->f0D * 2;
-    *(u16 *)&arg0->f98 = 0x40;
-    ((s32 *)arg0)[0xC8 / 4] = 0; /* PS1-layout */
-    arg0->fC4 = 0;
-    arg0->fC0 = 0;
-    *(s32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
-    arg0->f08 = 1;
-    arg0->f09 = 0;
-    arg0->state = 0;
-    arg0->f0B = 0;
-    *(u16 *)&arg0->f90 = arg0->pos.x;
-    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y; /* PS1-layout */
-    *(u16 *)&arg0->f94 = arg0->pos.z;
+    slot->fC = (s8)rec->f0F + rec->f0D * 2;
+    *(u16 *)&rec->f98 = 0x40;
+    ((s32 *)rec)[0xC8 / 4] = 0; /* PS1-layout */
+    rec->fC4 = 0;
+    rec->fC0 = 0;
+    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    *(u16 *)&rec->f90 = rec->pos.x;
+    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+    *(u16 *)&rec->f94 = rec->pos.z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111AB8);
