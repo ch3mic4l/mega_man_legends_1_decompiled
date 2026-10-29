@@ -1385,7 +1385,8 @@ void func_8010CDE4(u8 *hdr) {
 }
 
 #ifdef NON_MATCHING
-void func_8010CF78(StgRec *rec) {
+void func_8010CF78(u8 *hdr) {
+    StgRec *rec = (StgRec *)hdr;
     StgRec *main_slot = (StgRec *)func_80036294(rec->f0C);
     StgRec *a;
     StgRec *b;
