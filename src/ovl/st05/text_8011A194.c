@@ -4156,7 +4156,80 @@ void func_80120ED4(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120F50);
 
+/* The sub-record at 0xCC as func_8012114C sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
+typedef struct {
+    u32 tbl;        /* 0x00 (fCC), address of the cell table (PS1_P) */
+    u8 pad04[0x8];
+    u8 dir;         /* 0x0C (0xD8) */
+    u8 turn;        /* 0x0D (0xD9) */
+    u8 idx;         /* 0x0E (0xDA) */
+    u8 flags;       /* 0x0F (0xDB) */
+    u8 pad10[0x2];
+    s16 f12;        /* 0x12 (0xDE) */
+    u8 pad14[0x2];
+    s16 f16;        /* 0x16 (0xE2) */
+    s16 f18;        /* 0x18 (0xE4) */
+} StgSubCCCell;
+PS1_LAYOUT(StgSubCCCell, 0x1C);
+
+#ifdef NON_MATCHING
+s32 func_8012114C(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    StgSubCCCell *sub = (StgSubCCCell *)(arg0 + 0xCC); /* PS1-layout */
+    u8 dir;
+    u8 bit;
+    s16 x;
+    s16 z;
+    s32 sum;
+    s32 ret;
+
+    if ((sub->flags & 0xE0) == 0x40) {
+        func_801218A4();
+        sub->flags &= 0xBF;
+        return 0;
+    }
+    ret = 0;
+    dir = r->f56 >> 10;
+    sub->dir = dir;
+    x = (r->pos.x >> 9) + 0x40;
+    z = (r->pos.z >> 9) + 0x40;
+    if (dir == 0) {
+        z += 1;
+    } else if (dir == 1) {
+        x += 1;
+    }
+    if (x != PS1_P(u8, sub->tbl)[sub->idx * 8]) {
+        return ret;
+    }
+    if (z != PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+        return ret;
+    }
+    bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+    sum = (r->pos.x & 0x1FF) + (r->pos.z & 0x1FF);
+    sub->f12 = sum;
+    if (sub->dir < 2) {
+        sub->f12 = 0x200 - sum;
+    }
+    sub->f16 = x - 0x40;
+    sub->f18 = z - 0x40;
+    if (sub->dir & 1) {
+        sub->f18 = z - 0x41 + (((bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2);
+    } else {
+        sub->f16 = sub->f16 - 1 + (((bit + ((sub->dir >> 1) & 1)) & 1) * 2);
+    }
+    sub->f16 = sub->f16 << 9;
+    sub->f18 = sub->f18 << 9;
+    if (bit) {
+        sub->turn = (sub->dir + 3) & 3;
+    } else {
+        sub->turn = (sub->dir + 1) & 3;
+    }
+    ret = 1;
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012114C);
+#endif
 
 /* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
 #ifdef NON_MATCHING
