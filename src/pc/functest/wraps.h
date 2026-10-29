@@ -204,6 +204,8 @@ enum {
     FTG_ST19_B7F4, FTG_ST19_BD20,
     /* st0a_func_8010BECC.c (a stage record's set-up): the overlay's per-frame routine it ends on (C, FTG_D) */
     FTG_ST0A_C0A0,
+    /* st0a_func_8010037C.c (the stage entry set-up): the overlay's tail routine it ends on (C, FTG_D) */
+    FTG_ST0A_04E4,
     /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
     FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
     /* func_80062118's callees */
