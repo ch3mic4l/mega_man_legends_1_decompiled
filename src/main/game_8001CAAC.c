@@ -133,7 +133,7 @@ extern s32 D_8009881C;
 extern u32 D_800987A4; /* the PS1 address the sector data goes to (u32: it keeps its 4 bytes on the PC) */
 
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001CC7C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001CAAC", func_8001CC7C);
 
 
 /* CdReady callback of the read into a buffer: each data-ready sector (interrupt 1) is checked against the expected position (error 0x40); whole 0x800-byte sectors go to the destination D_800987A4 (the first word of the first one is checked against the file table's first4, error 0x20), the last partial sector is copied byte by byte, and the drive is paused when the file is done. Any other interrupt is error 4; an error sets D_800988C0 to 0x80 and removes the callback. */
@@ -412,7 +412,7 @@ void Cd_enqueue_4_id(u32 id) {
     D_800989C0 = current_range_end;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_4_id);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001CAAC", Cd_enqueue_4_id);
 #endif
 
 
@@ -660,7 +660,7 @@ void func_8001DA8C(u32 n) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001DA8C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_8001CAAC", func_8001DA8C);
 #endif
 
 extern u8 D_800B5600[]; /* a 3-byte list of the scenario flags (minus 0x4FF) set at the moment */
