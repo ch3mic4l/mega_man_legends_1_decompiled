@@ -129,13 +129,13 @@ static void model(u8 *im, unsigned flaw, u32 *carg) {
         *carg = flaw == 13 ? o0 : O_REC;
     n = flaw == 12 ? 4u : 8u;
     if (flaw == 4 ? id1 >= 0 : id1 > 0) {
-        u32 s = objof(r[0xD]);
+        u32 s = objof(r[0xD]); /* PS1-layout */
 
         if (s != 0 && (flaw == 8 || f6e(im, s) >= 0))
             memmove(at(im, s + (flaw == 16 ? 0x1Cu : 0x14u)), at(im, O_REC + (flaw == 6 ? 0x190u : 0x188u)), n);
     }
-    if (flaw == 14 ? r[0xE] != 0 : (flaw == 5 ? id2 >= 0 : id2 > 0)) {
-        u32 s = objof(r[0xE]);
+    if (flaw == 14 ? r[0xE] != 0 : (flaw == 5 ? id2 >= 0 : id2 > 0)) { /* PS1-layout */
+        u32 s = objof(r[0xE]); /* PS1-layout */
 
         if (s != 0 && (flaw == 9 || f6e(im, s) >= 0))
             memmove(at(im, s + (flaw == 16 ? 0x1Cu : 0x14u)), at(im, O_REC + (flaw == 7 ? 0x188u : 0x190u)), n);
@@ -244,8 +244,8 @@ void functest_st1d_func_8010CF78(void) {
 
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, &l->in, NULL));
-        if ((o[8] == 2) != l->state || ncalls != l->called) {
-            fprintf(stderr, "st1d func_8010CF78 (%s): by construction: state %u (want 2: %d), calls %d (want %d)\n", name, o[8], l->state, ncalls, l->called);
+        if ((o[8] == 2) != l->state || ncalls != l->called) { /* PS1-layout */
+            fprintf(stderr, "st1d func_8010CF78 (%s): by construction: state %u (want 2: %d), calls %d (want %d)\n", name, o[8] /* PS1-layout */, l->state, ncalls, l->called); /* PS1-layout */
             FT_CHECK(0);
         }
         if (!l->state) {
