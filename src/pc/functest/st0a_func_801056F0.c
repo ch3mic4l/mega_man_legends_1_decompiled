@@ -172,7 +172,7 @@ void functest_st0a_func_801056F0(void) {
     for (c = 0; c < 500; c++) {
         static const u8 SPEC[] = {0x2A, 5, 0x39, 0x4C, 0x4D, 0x11, 0x12, 0x80};
         int i;
-        u32 k;
+        u32 k, ra, rb;
 
         memset(cs, 0, sizeof(*cs));
         cs->junk = (u8)rnd(&s);
@@ -192,8 +192,13 @@ void functest_st0a_func_801056F0(void) {
         k = rnd(&s) % 6u;
         cs->f35E = k < 2 ? 0 : k == 2 ? (u16)(0x100u * (1 + rnd(&s) % 255u)) : (u16)rnd(&s);
         cs->f56 = (u16)rnd(&s);
-        cs->r1 = rnd(&s) * 7u + (rnd(&s) << 12);
-        cs->r2 = rnd(&s) * 11u + (rnd(&s) << 12);
+        /* one draw per statement: the evaluation order of two calls in one expression is unspecified */
+        ra = rnd(&s);
+        rb = rnd(&s);
+        cs->r1 = ra * 7u + (rb << 12);
+        ra = rnd(&s);
+        rb = rnd(&s);
+        cs->r2 = ra * 11u + (rb << 12);
 
         qv[0] = cs->r1;
         qv[1] = cs->r2;

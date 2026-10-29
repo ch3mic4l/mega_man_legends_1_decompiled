@@ -322,6 +322,7 @@ static u32 rnd(u32 *s) {
 
 static void random_case(Case *c, u32 *s) {
     int i, j;
+    u32 a, b;
 
     memset(c, 0, sizeof(*c));
     c->idx0 = (u8)(rnd(s) % NROW);
@@ -334,9 +335,16 @@ static void random_case(Case *c, u32 *s) {
         for (j = 0; j < 8; j++) {
             c->rect[i][j] = (u8)rnd(s);
         }
-        c->t22[i] = addr_word(0x1F0000u + (rnd(s) % 0x1000u) * 16u, rnd(s) & 1u);
-        c->tea[i] = addr_word(0x1F0000u + (rnd(s) % 0x1000u) * 16u, rnd(s) & 1u);
-        c->tx[i] = rnd(s) * 977u + rnd(s);
+        /* one draw per statement: the evaluation order of two calls in one expression is unspecified */
+        a = rnd(s);
+        b = rnd(s);
+        c->t22[i] = addr_word(0x1F0000u + (a % 0x1000u) * 16u, b & 1u);
+        a = rnd(s);
+        b = rnd(s);
+        c->tea[i] = addr_word(0x1F0000u + (a % 0x1000u) * 16u, b & 1u);
+        a = rnd(s);
+        b = rnd(s);
+        c->tx[i] = a * 977u + b;
         c->tw[i] = rnd(s) % 31u;
     }
     for (i = 0; i < PS1_SCRATCH_SIZE; i++) {
