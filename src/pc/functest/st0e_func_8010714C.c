@@ -212,6 +212,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     wr16(r + 0x56, (u32)((s16at(r + 0x56) + (flaw == 14 ? 0x15 : 0x14)) & (flaw == 15 ? 0x7FF : 0xFFF))); /* PS1-layout */
     base = flaw == 16 ? s16at(r + 0x56) : s16at(r + 0x66); /* PS1-layout */
     event(K_TURN, REC + 0x14, PLR + 0x14, ((long long)(flaw == 17 ? 0x21 : 0x20) << 32) | (u32)base);
+    /* PS1-layout: +0x66 of the record */
     wr16(r + 0x66, (u32)(((flaw == 18 ? 0 : s16at(r + 0x66)) + ret_turn) & (flaw == 19 ? 0x7FF : 0xFFF))); /* PS1-layout */
     f44 = (s16)(s16at(r + 0x44) + (flaw == 20 ? 6 : 5)); /* PS1-layout */
     if (f44 >= (flaw == 21 ? 0xA2 : 0xA1))
@@ -251,6 +252,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             }
             wr16(r + 0xDE, (u32)s9); /* PS1-layout */
             s10 = s16at(r + 0xE0); /* PS1-layout */
+            /* PS1-layout: +0x20, +0xDC of the record */
             wr32(r + 0x20, flaw == 31 ? (u32)((s9 + s10) * 0x10000) : f20of(im, s9, s10, s16at(r + 0xDC), 0x190u)); /* PS1-layout */
             if (flaw != 33) {
                 if (flaw == 32)
@@ -397,6 +399,7 @@ static int run_case(const char *what, u32 seed, unsigned t, unsigned seen[NFLAW 
                 bad = 1;
             if (ret_b414 == 0 && ((u32)((u32)s16at(keep_ram + REC + 0x66) + (u32)ret_turn) & 0xFFF) != (u32)s16at(r + 0x66)) /* PS1-layout */
                 bad = 1;
+            /* PS1-layout: +0x20, +0xDE, +0xDC of the record */
             if (ret_b414 != 0 && rd32(r + 0x20) != f20of(ps1ram, s16at(r + 0xDE), e0, s16at(r + 0xDC), 0x190u)) /* PS1-layout */
                 bad = 1;
         }
