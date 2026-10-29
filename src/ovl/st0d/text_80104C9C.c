@@ -2393,7 +2393,7 @@ u32 *func_8002D464(void);
  * step * 0x10101, word 2 is fA in the low halfword and fC in the high one, word 4 is fE, word 6 is f8 and words 3, 5, 7, 8 and 9 are the
  * constants 0x3D480040, 0x4E005F, 0x1F40, 8 and 0x1F5F. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Test: src/pc/functest/st0d_func_801085AC.c. */
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Test: src/pc/functest/st0d_func_80109324.c. */
 void func_80109324(StgPos *h, s32 color) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
