@@ -116,7 +116,73 @@ typedef struct {
 s32 func_8010DCCC(StgRec *arg0);
 
 void func_8002FEA4(u8 *, s32, s32, s32);
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CB98);
+void func_8010CB98(StgRec *arg0) {
+    StgGrp14 *g = (StgGrp14 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
+    StgMove *m;
+
+    switch (arg0->f0B) {
+    case 0:
+        arg0->f0B = 1;
+        g->f8 = g->f6 % 60 + 0x1E;
+        break;
+    case 1:
+        g->f8--;
+        /* (s16): the asm tests the decremented halfword sign-extended (sll 16), not masked (andi 0xFFFF) */
+        if ((s16)g->f8 == 0) {
+            s32 sel;
+
+            sel = g->f6 & 0xF;
+            arg0->f44 = 0x180;
+            if (sel < 7) {
+                g->f3C = 0;
+                arg0->f0B = 0;
+            } else if (sel < 0xB) {
+                g->f3C = 0x20;
+                arg0->f0B = 0;
+            } else if (sel < 0xF) {
+                g->f3C = -0x20;
+                arg0->f0B = 0;
+            } else {
+                g->f3C = 0;
+                arg0->f44 = 0;
+                arg0->f0B = 2;
+            }
+        }
+        break;
+    case 2:
+        arg0->f0B = 3;
+        arg0->fAC = 2;
+        break;
+    case 3:
+        if (arg0->fA7 == -1) {
+            arg0->f0B = 4;
+        }
+        break;
+    case 4:
+        arg0->f56 -= 0x800;
+        arg0->f0B = 1;
+        arg0->f44 = 0x180;
+        arg0->fAC = 1;
+        g->f8 = 2;
+        break;
+    }
+    arg0->f56 = (arg0->f56 + (u16)g->f3C) & 0xFFF;
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    /* (s16): the asm tests the callee's result as a halfword (sll 16) */
+    if ((s16)func_8010DCCC(arg0)) {
+        m = (StgMove *)arg0; /* PS1-layout */
+        m->pos = m->pos2;
+        m->fix = m->fix2;
+        g->f3C = 0;
+        arg0->f44 = 0;
+        arg0->f0B = 2;
+    }
+    arg0->pos.y = -0x200;
+    arg0->f20 = 0xFE000000;
+    if (g->f4 & 0x20) {
+        g->f4 |= 1;
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
 
