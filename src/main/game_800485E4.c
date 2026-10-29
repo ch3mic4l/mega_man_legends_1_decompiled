@@ -637,7 +637,8 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
                         u8 *q = part + 2; /* PS1-layout */
                         s32 cnt = *(s32 *)(lst + 4); /* PS1-layout */
 
-                        do {
+                        inner:
+                        {
                             if (!(*(u16 *)(q + 4) & mask)) { /* PS1-layout */
                                 box[4] = org[1] + *(u16 *)(part + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
                                 box[5] = org[1] + *(u16 *)q - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
@@ -648,7 +649,8 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
                             q += 8;
                             part += 8;
                             cnt--;
-                        } while (cnt != 0);
+                        }
+                        if (cnt != 0) goto inner;
                     }
                     lst += 0x10;
                     ent += 0x10;
