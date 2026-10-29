@@ -268,7 +268,7 @@ static void model(St *s, int flaw) {
 
 /* the whole grid for one flaw of the model; returns the number of disagreements */
 static u32 run(int flaw, int report) {
-    static const u32 USEDA[] = {0, 0x80000000u, 0xFFFE0000u, 0xFFFF0000u, 0x7FFF0000u, 0xFFFC0000u, 0xAAAA5A5Au};
+    static const u32 USEDA[] = {0, 1u << 31, 0xFFFE0000u, 0xFFFF0000u, 0x7FFF0000u, 0xFFFC0000u, 0xAAAA5A5Au};
     static const u8 F03[] = {0, 1, 2, 0xFF};
     static const u8 QV[][3] = {{0, 0, 0}, {1, 2, 3}, {0xFF, 0x7F, 0x80}, {0x7F, 0xFF, 0xFF}, {0x40, 0x10, 0x20}};
     static const u32 CNT[] = {0, 1, 2, 3};
