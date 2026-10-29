@@ -66,6 +66,7 @@ static void sprite(u8 *ram, u8 *scr, unsigned mode, u8 idx, s16 y) {
     cur = r32(scr, 0x70);
     w32(scr, 0x70, cur + 40);
     p = cur & 0x1FFFFFu;
+    /* PS1-layout: sprite bytes u0 (0), v0 (1), u1 (2), tpage (3) */
     s = ram + O_SPR + 4u * idx;
     u0 = s[0];
     v0 = s[1];
