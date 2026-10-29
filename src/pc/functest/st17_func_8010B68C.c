@@ -66,10 +66,10 @@ static u16 rd16(u32 off) {
     return v;
 }
 void functest_st17_func_8010B68C(void) {
-    /* three table sets: plain, a repeated index, and offsets that push vy below zero (the halfword wraps) */
-    static const u8 IDX[3][8] = {{0, 0, 1, 0, 2, 0, 3, 0}, {5, 0, 5, 0, 5, 0, 5, 0}, {10, 0, 9, 0, 0, 0, 7, 0}};
-    static const u8 SUB[3][8] = {{0, 0x10, 0, 0x20, 0, 0x30, 0, 0x40}, {0, 1, 0, 2, 0, 3, 0, 4}, {0, 0xFF, 0, 0xF0, 0, 0x80, 0, 0x7F}};
-    static const s16 VY[3] = {0x100, 0x0001, 0x0040};
+    /* four table sets: plain, a repeated index, offsets that push vy below zero (the halfword wraps), and the st17 table (indices 1, 4, 8, 14: the last is the end of the 15 vectors) */
+    static const u8 IDX[4][8] = {{0, 0, 1, 0, 2, 0, 3, 0}, {5, 0, 5, 0, 5, 0, 5, 0}, {10, 0, 9, 0, 0, 0, 7, 0}, {1, 0, 4, 0, 8, 0, 14, 0}};
+    static const u8 SUB[4][8] = {{0, 0x10, 0, 0x20, 0, 0x30, 0, 0x40}, {0, 1, 0, 2, 0, 3, 0, 4}, {0, 0xFF, 0, 0xF0, 0, 0x80, 0, 0x7F}, {0, 0x08, 0, 0x18, 0, 0x28, 0, 0x38}};
+    static const s16 VY[4] = {0x100, 0x0001, 0x0040, 0x0200};
     static u8 keep_rec[RECLEN], keep_pool[4 * POOLSZ], keep_t[16];
     u32 set, i, k;
 
@@ -78,11 +78,11 @@ void functest_st17_func_8010B68C(void) {
     memcpy(keep_t, ps1ram + T8, sizeof(keep_t));
     ft_gen_hook = gen;
     ft_hook_debris = pool;
-    for (set = 0; set < 3; set++) {
-        u16 vec[11][4];
+    for (set = 0; set < 4; set++) {
+        u16 vec[15][4];
 
         memset(ps1ram + REC, 0xA5, RECLEN);
-        for (i = 0; i < 11; i++) {
+        for (i = 0; i < 15; i++) {
             vec[i][0] = (u16)(0x1000 + 0x111 * i);
             vec[i][1] = (u16)(VY[set] + i);
             vec[i][2] = (u16)(0x3000 + 0x77 * i);
@@ -126,11 +126,11 @@ void functest_st17_func_8010B68C(void) {
             FT_CHECK(p[0x10] == 0xCD && p[0x1B] == 0xCD && p[0x22] == 0xCD && p[0x25] == 0xCD && p[0x2C] == 0xCD && p[POOLSZ - 1] == 0xCD);
         }
         /* nothing else of the record changed: the vectors, the bytes around the written halfwords and words, the end of the window */
-        for (i = 0; i < 11; i++) {
+        for (i = 0; i < 15; i++) {
             FT_CHECK(memcmp(ps1ram + REC + 0x180 + 8 * i, vec[i], 8) == 0);
         }
         FT_CHECK(ps1ram[REC + 8] == 0xA5 && ps1ram[REC + 0xB] == 0xA5 && ps1ram[REC + 0x43] == 0xA5 && ps1ram[REC + 0x48] == 0xA5);
-        FT_CHECK(ps1ram[REC + 0x4E1] == 0xA5 && ps1ram[REC + 0x4E6] == 0xA5 && ps1ram[REC + 0x503] == 0xA5 && ps1ram[REC + 0x514] == 0xA5);
+        FT_CHECK(ps1ram[REC + 0x1F8] == 0xA5 && ps1ram[REC + 0x4E1] == 0xA5 && ps1ram[REC + 0x4E6] == 0xA5 && ps1ram[REC + 0x503] == 0xA5 && ps1ram[REC + 0x514] == 0xA5);
         FT_CHECK(ps1ram[REC + RECLEN - 1] == 0xA5);
     }
     ft_hook_debris = NULL;
