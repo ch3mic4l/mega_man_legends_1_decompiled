@@ -4,7 +4,7 @@
  *   1: the 8 bytes +0x14 to +0x2C, the 16 bytes +0x1C to +0x34, the 8 bytes +0x54 to +0x5C.
  *   2: if (s8)+0xE != 0 and the u16 at scratchpad +2 & 3 == 0: byte +3 += 1; if f0C * 4 + 3 < byte +3: byte +3 = f0C * 4, byte +0xE = 0; func_8002F9C4(rec, rec + 3).
  *   3: by the word at +0xBC: 0x20000000: +0xCC = (rand() & 3) * 10 + 300, aim at the player (D_800B51C4); 0x02000000: aim at the player; 0x08000000: func_8001A050(f0C ? 0x16B : 0x16C, rec + 0x14);
- *      if f0D == 2: (f0C ? s1[0xC] += 1 : (word s1 + 0x48 += 0x1E, func_80053A08(4, 0x2C))), func_800318D8(rec), return; else f0D += 1, +0xE = 1, +0x78 = 0x801140D0 + f0D * 0xC,
+ *      if f0D == 2: (f0C ? s1[0xC] += 1 : (word s1 + 0x48 += 0x1E, func_80053A08(4, 0x2C))), func_800318D8(rec), return; else f0D += 1, +0xE = 1, +0x78 = the D_801140D0 table + f0D * 0xC,
  *      bearing = func_80031198(rec + 0x14, player), +0x44 = rsin(bearing + 0x400) * fCC >> 12, +0x48 = rcos(..) likewise, func_8010C544(rec, bearing) (a new record from func_80031518);
  *      0x04000000: aim at rec + 0xC4; else no aim. Aim: bearing = func_80031198(rec + 0x14, target), +0x44 = rsin(bearing) * fCC >> 12, +0x48 = rcos(bearing) * fCC >> 12, +0xE = 1.
  *   4: +0x56 = (+0x56 + 8) & 0xFFF; +0x46 += +0x4E; the words +0x1C += +0x44 * 0x1000, +0x24 += +0x48 * 0x1000, +0x20 += +0x46 * 0x1000; func_80030150(rec + 0x1C, rec + 0x14);
@@ -307,7 +307,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         /* PS1-layout: byte offsets of the stage record */
         r[0xE] = FL(21) ? 0 : 1;
         /* PS1-layout: byte offsets of the stage record */
-        p32(r + 0x78, 0x801140D0u + (u32)((FL(22) ? f0d : (s8)r[0xD]) * (FL(23) ? 0xB : 0xC)));
+        p32(r + 0x78, (u32)PS1_A(D_801140D0) + (u32)((FL(22) ? f0d : (s8)r[0xD]) * (FL(23) ? 0xB : 0xC)));
         event(K_BEAR, REC + 0x14, PLO + 0x14, 0);
         b = bear + (FL(24) ? 0x3FF : 0x400);
         /* PS1-layout: byte offsets of the stage record */
@@ -550,7 +550,7 @@ static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 see
                        (u32)g32(r + 0x20) - (u32)g32(k0 + 0x20) == (u32)(g16(r + 0x46) * 0x1000) && g16(r + 0x46) == (s16)(g16(k0 + 0x46) + g16(k0 + 0x4E));
             /* PS1-layout: byte offsets of the stage record */
             if (path08)
-                good = good && (u32)g32(r + 0x78) == 0x801140D0u + (u32)((s8)r[0xD] * 0xC);
+                good = good && (u32)g32(r + 0x78) == (u32)PS1_A(D_801140D0) + (u32)((s8)r[0xD] * 0xC);
         }
         if (!good) {
             /* PS1-layout: byte offsets of the stage record */
