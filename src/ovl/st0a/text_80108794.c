@@ -930,7 +930,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A02C);
  * heading f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
  * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form is 172 B against 188 B and 22 lines off: the target keeps &f440 in a saved register across the call (docs/hard-m7-stageasm12.md). Functest st0a_func_8010E164. The PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010A350(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x2E8; /* PS1-layout */
     s16 ang;
@@ -2917,7 +2917,7 @@ extern s32 D_800B5270;
 /* Clears bit 7 of f440 when D_800B5226 is set and D_800B5270 is this record, or when func_80031DCC returns nonzero for the
  * vector at +0x1C and the player's fix; otherwise sets bit 7 and turns f482 by half a circle (+0x800). Returns 1. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 172 B against 188 B and 22 lines off: the target keeps &f440 in a saved register across the call (docs/hard-m7-stageasm12.md). Functest st0a_func_8010E164. The PS1 build is INCLUDE_ASM. */
 s32 func_8010E8A0(StgRecF440 *actor) {
     if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f484, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, D_800B5206[0], 0x800) != 0)) {
         actor->f440 = (u16)(actor->f440 & 0xFF7F);
