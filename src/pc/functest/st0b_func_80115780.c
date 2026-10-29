@@ -60,7 +60,7 @@ static void sp_model(u8 *img, u8 *scr, u32 off, s32 ang, s32 step_arg, unsigned 
     wr16(sp + 0x10, rd16(img + off + 0x1C) + ((rsin(a) * k) >> 12));
     wr16(sp + 0x14, rd16(img + off + 0x20) + (((flaw == 12 ? rsin(a) : rcos(a))) * k >> 12));
     if (step < (flaw == 2 ? 0x10 : 0x11) || flaw == 1) {
-        s32 ang_y = (step << (flaw == 14 ? 6 : 7)) & 0xFFF, t = rsin(ang_y) * 40;
+        s32 ang_y = ((u32)step << (flaw == 14 ? 6 : 7)) & 0xFFF, t = rsin(ang_y) * 40;
         s32 d = flaw == 5 ? (rcos(ang_y) * 40 >> 12) : (t >> 12);
 
         wr16(sp + 0x12, rd16(img + off + 0x1E) - d);

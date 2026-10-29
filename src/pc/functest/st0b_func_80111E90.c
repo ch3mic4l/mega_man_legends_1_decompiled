@@ -152,29 +152,30 @@ static void sp_model(u8 *img, Log *lg, unsigned flaw) {
         wr16(o + 0x46, 0); /* PS1-layout */
     if (flaw != 7)
         wr16(o + 0x48, 0); /* PS1-layout */
-    wr32(a + 0x10, flaw == 8 ? rd16(o + 0x44) : (u32)(rd16(o + 0x44) << 16)); /* PS1-layout */
-    wr32(a + 0x14, (u32)(rd16(o + 0x48) << 16)); /* PS1-layout */
-    wr32(a + 0x20, (u32)(rd16(o + (flaw == 9 ? 0x58 : 0x56)) << 16)); /* PS1-layout */
+    wr32(a + 0x10, /* PS1-layout */ flaw == 8 ? rd16(o + 0x44) : (u32)(rd16(o + 0x44) << 16));
+    wr32(a + 0x14, /* PS1-layout */ (u32)(rd16(o + 0x48) << 16));
+    wr32(a + 0x20, /* PS1-layout */ (u32)(rd16(o + (flaw == 9 ? 0x58 : 0x56)) << 16));
     tab = (o[3] == 1) != (flaw == 10) ? TAB1_OFF : TAB2_OFF;
-    wr32(a + 0x2C, PS1_KSEG0_BASE + tab); /* PS1-layout */
+    wr32(a + 0x2C, /* PS1-layout */ PS1_KSEG0_BASE + tab);
 
     /* func_801123C0 */
+    /* PS1-layout: record a at +0x04..+0x1C, record o at +0x44..+0x56, table src at +0..+0xA */
     src = img + tab;
-    wr16(a + 4, (u16)rd16(src + 8)); /* PS1-layout */
-    wr16(a + 6, (u16)rd16(src + 2)); /* PS1-layout */
-    wr16(a + 8, (u16)rd16(src + 4)); /* PS1-layout */
-    wr16(a + 0xA, (u16)rd16(src + 6)); /* PS1-layout */
-    wr16(a + 0xC, (u16)rd16(src + (flaw == 13 ? 8 : 0xA))); /* PS1-layout */
-    f04 = (s16)rd16(a + 4);
-    f06 = (s16)rd16(a + 6);
-    f08 = (s16)rd16(a + 8);
-    f0A = (s16)rd16(a + 0xA);
-    wr32(a + 0x18, (u32)((s32)((u32)(f06 - (s16)rd16(o + 0x44)) << (flaw == 11 ? 0 : 16)) / f04)); /* PS1-layout */
-    wr32(a + 0x1C, (u32)((s32)((u32)(f08 - (s16)rd16(o + 0x48)) << 16) / f04)); /* PS1-layout */
-    ang = flaw == 12 ? (s16)(f0A - (s16)rd16(o + 0x56)) : (f0A - (s16)rd16(o + 0x56)) & 0xFFF;
+    wr16(a + 4, /* PS1-layout */ (u16)rd16(src + 8));
+    wr16(a + 6, /* PS1-layout */ (u16)rd16(src + 2));
+    wr16(a + 8, /* PS1-layout */ (u16)rd16(src + 4));
+    wr16(a + 0xA, /* PS1-layout */ (u16)rd16(src + 6));
+    wr16(a + 0xC, /* PS1-layout */ (u16)rd16(src + (flaw == 13 ? 8 : 0xA)));
+    f04 = (s16)rd16(a + 4); /* PS1-layout */
+    f06 = (s16)rd16(a + 6); /* PS1-layout */
+    f08 = (s16)rd16(a + 8); /* PS1-layout */
+    f0A = (s16)rd16(a + 0xA); /* PS1-layout */
+    wr32(a + 0x18, /* PS1-layout */ (u32)((s32)((u32)(f06 - (s16)rd16(o + 0x44)) << (flaw == 11 ? 0 : 16)) / f04));
+    wr32(a + 0x1C, /* PS1-layout */ (u32)((s32)((u32)(f08 - (s16)rd16(o + 0x48)) << 16) / f04));
+    ang = flaw == 12 ? (s16)(f0A - (s16)rd16(o + 0x56)) : (f0A - (s16)rd16(o + 0x56)) & 0xFFF; /* PS1-layout */
     if (flaw != 12 && ang >= 0x801)
         ang -= 0x1000;
-    wr32(a + 0x24, (u32)((s32)((u32)ang << 16) / f04)); /* PS1-layout */
+    wr32(a + 0x24, /* PS1-layout */ (u32)((s32)((u32)ang << 16) / f04));
 
     wr32(o + 0xBC, 0); /* PS1-layout */
     wr32(o + 0xC0, 0); /* PS1-layout */

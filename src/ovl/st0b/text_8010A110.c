@@ -4066,7 +4066,7 @@ void func_80111E90(StgRec *arg0, StgAimRec *arg1) {
         arg1->f2C = PS1_A(D_8011B9EC);
     }
     func_801123C0(arg0, arg1);
-    *(u32 *)&arg0->fBC = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
     arg0->fC0 = 0;
     arg0->fC4 = 0;
     *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
@@ -5919,7 +5919,7 @@ void func_80115780(StgRec *arg0, s32 arg1, s8 arg2) {
     z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(a) * k) >> 12); /* PS1-layout */
     y = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
     if (step < 0x11) {
-        y -= (rsin((step << 7) & 0xFFF) * 40) >> 12;
+        y -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
     }
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
     Stg115780_fill(packet, x, y, z, D_8011BE38[arg0->f0D] - step * 2);
