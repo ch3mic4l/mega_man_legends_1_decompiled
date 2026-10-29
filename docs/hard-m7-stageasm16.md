@@ -10,7 +10,7 @@ the expected symbol size. The ones that did not match are FUNCTIONAL (`#ifdef NO
 | Function (unit) | State | Figure | What differs |
 |---|---|---|---|
 | `func_80104740` (st0a/text_80103168) | MATCHING | 460 B, 0 lines | farm permuter score 0 on the device-free form |
-| `func_80108478` (st0a/text_801077D4) | MATCHING (was FUNCTIONAL, device form) | 428 B, 0 lines | `u8` counters and the row-byte store `table[(long)(row_idx + 4)]`; the `(long)` is permuter-found (farm job, score 0, 6,449 iterations): without it the two `addu` operands swap (1 line off). `u32` counters were 27 and 9 lines off. devicelint is clean on it |
+| `func_80108478` (st0a/text_801077D4) | MATCHING (was FUNCTIONAL, device form) | 428 B, 0 lines | `u8` counters and the row-byte store written `*(table + row_idx + 4)`. r2 (review): the permuter-found `(long)` index cast is a device and is gone; the plain pointer-sum form matches without it (`table[row_idx + 4]` swaps the two `addu` operands, 1 line off; `u32` counters were 27 and 9 lines off). devicelint is clean on it |
 | `func_8010BECC` (st0a/text_80108794) | FUNCTIONAL + functest | 468 B, 2 lines | the brightness-fill loop family (`docs/hard-m7-devsweep1.md`, same shape as `func_80105118`): the constant is loaded after the counter |
 | `func_8010037C` (st0a/text) | FUNCTIONAL + functest | 360 B; device-free forms 6 / 19 lines off | the device form is byte-identical (360 B); every device-free form leaves 6 or more lines (earlier forms 18-42) |
 | `func_801056F0` (st0a/text_801077D4) | FUNCTIONAL + functest | 352 B vs 364 B, 18 lines | the plain form; the pointer-local form matches but is a D7 single-use device |

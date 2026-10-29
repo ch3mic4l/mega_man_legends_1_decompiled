@@ -763,7 +763,7 @@ u8 *func_80108478(StgRec *actor, s8 kind, s32 entry_val) {
     *(u32 *)(table + 0xC) = 0; /* PS1-layout */
     if (table[3] != 0) { /* PS1-layout */
         do {
-            table[(long)(row_idx + 4)] = 7; /* PS1-layout; the (long) is permuter-found: without it the addu operands swap (1 line off) */
+            *(table + row_idx + 4) = 7; /* PS1-layout; NEEDED form: table[row_idx + 4] swaps the addu operands (1 line off) */
             entry_idx = 0;
             row = table + ((row_idx << 7) + 0x14); /* PS1-layout */
             do {
