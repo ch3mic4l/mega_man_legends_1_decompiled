@@ -1653,7 +1653,8 @@ void func_80102A68(StgRec *arg0, s32 arg1) {
 
 #ifdef NON_MATCHING
 /* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect. A cursor of 0 reads
- * low RAM (PS1_P_LOW). FUNCTIONAL: best device-free form is 47 lines / 336 B off the 360 B original (docs/hard-m7-stageasm19.md). */
+ * low RAM (PS1_P_LOW). FUNCTIONAL: 65 lines / 396 B vs the 360 B original with the cursors volatile (47 lines / 336 B without, which shifts three
+ * siblings); docs/hard-m7-stageasm19.md. */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
 void func_80102ADC(StgRec *a) {
@@ -1933,7 +1934,36 @@ void func_80103418(StgRec *arg0, s32 arg1) {
     func_8002D320(arg0->f88, 0x130012, func_8002D404(*PS1_P(u8, D_8010A618), 0x33, 0x37, 5));
 }
 
+#ifdef NON_MATCHING
+/* The twin of func_80102ADC over cursors D_8010A610 and D_8010A618 (id call 0x33, 0x37, 5). FUNCTIONAL: 69 lines / 396 B vs the 360 B original with the
+ * cursors volatile (47 lines / 336 B without, which shifts three siblings); docs/hard-m7-stageasm19.md. */
+void func_8010348C(StgRec *a) {
+    s32 n = PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks;
+    if (n <= 0) {
+        D_8010A614 = 0;
+        D_8010A610 += n * 4;
+    }
+    D_8010A614++;
+    if ((s16)D_8010A614 == PS1_P_LOW(StgSeqEnt, D_8010A610)->ticks) {
+        D_8010A610 += 4;
+        D_8010A614 = 0;
+        func_8002D320(a->f88, 0x110010, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A610)->id, 0x33, 0x37, 5));
+    }
+    n = PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks;
+    if (n <= 0) {
+        D_8010A61C = 0;
+        D_8010A618 += n * 4;
+    }
+    D_8010A61C++;
+    if ((s16)D_8010A61C == PS1_P_LOW(StgSeqEnt, D_8010A618)->ticks) {
+        D_8010A618 += 4;
+        D_8010A61C = 0;
+        func_8002D320(a->f88, 0x130012, func_8002D404(PS1_P_LOW(StgSeqEnt, D_8010A618)->id, 0x33, 0x37, 5));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_8010348C);
+#endif
 
 extern u32 D_8010A620;
 void func_801033A4(StgRec *, s32);
