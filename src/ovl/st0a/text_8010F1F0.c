@@ -1687,9 +1687,9 @@ s32 func_8011239C(StgRec *arg0) {
 }
 
 /* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the words f1C/f20/f24
- * and stores pos back to itself. */
+ * (the original also stores pos back to itself). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
+/* FUNCTIONAL: device-free form is 220 B against 244 B and 38 lines off (the original loads the position halfwords early and stores them back between the shifts of f1C..f24; only a field stored back to itself reproduces that: devicelint D2, docs/hard-m7-devsweep1.md); covered by functest st0a_func_80112638. The PS1 build is INCLUDE_ASM. */
 void func_80112638(StgRec *rec) {
     rec->f44 += rec->f4C;
     rec->f46 += rec->f4E;
@@ -1712,9 +1712,6 @@ void func_80112638(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
-    rec->pos.x = rec->pos.x;
-    rec->pos.y = rec->pos.y;
-    rec->pos.z = rec->pos.z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80112638);
