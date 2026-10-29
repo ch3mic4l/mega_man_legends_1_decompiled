@@ -1621,8 +1621,6 @@ void func_801149F0(StgRec *rec) {
 
 void func_80114A10(StgRec *arg0) {} /* called through D_8011E2E4 as StgFn; the parameter is unused */
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80114A18);
-
 /* The part of the record from 0xBC on that func_80114D5C works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * countdown, the byte at 0xC4, and the hit word at 0xD0. */
 typedef struct {
@@ -1635,6 +1633,81 @@ typedef struct {
     u32 f14;        /* 0x14 (0xD0), hit word */
 } StgTail114D5C;
 PS1_LAYOUT(StgTail114D5C, 0x18);
+
+s32 func_80031198(SVECTOR *a, SVECTOR *b);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80114A18.c). Same function as st00 func_8011085C (docs/hard-m7-families13.md): the
+ * C is the same size as the asm and differs in 3 lines, the order of two address set-ups in the prologue (docs/hard-m7-stageasm13.md). */
+extern StgPos D_8011E9A0;
+extern StgPos32 D_8011E9A8;
+extern s32 D_800B51CC[];
+extern s16 D_800B5206[];
+
+void func_80114A18(StgRec *arg0) {
+    StgTail114D5C *tail = (StgTail114D5C *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    SVECTOR *plpos;
+    StgFx *mypos;
+    u16 rot;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 t;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        D_8011E9A0 = pl->pos;
+        D_8011E9A8 = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
+        plpos = (SVECTOR *)&pl->pos;
+        mypos = (StgFx *)&arg0->pos;
+        rot = *(u16 *)(D_800B51B0 + 0x56); /* PS1-layout */
+        arg0->f54 = 0;
+        arg0->f58 = 0xC00;
+        D_800B5206[0] = func_80031198(plpos, (SVECTOR *)mypos);
+        if (arg0->f0E & 0x40) {
+            func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+        } else {
+            func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+        }
+        arg0->f56 = func_80031198((SVECTOR *)mypos, plpos);
+        arg0->f44 = (pl->pos.x - arg0->pos.x) / 32;
+        arg0->f48 = (pl->pos.z - arg0->pos.z) / 32;
+        pl->pos = D_8011E9A0;
+        pl->fix = D_8011E9A8;
+        pl->rot.y = rot;
+        tail->f04 = 0x15;
+        tail->f08 = 0;
+        tail->f00 = (tail->f00 & 0xFFEF) | 0x40;
+    case 1:
+        t = tail->f04 - 1;
+        tail->f04 = t;
+        arg0->f46 = (0x10 - t) * 2;
+        arg0->pos.x += arg0->f44;
+        arg0->pos.y += arg0->f46;
+        arg0->pos.z += arg0->f48;
+        arg0->f1C = (u32)(s32)arg0->pos.x << 16;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+        if ((func_8004B414((u8 *)arg0) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+            break;
+        }
+        arg0->state = 2;
+    case 2:
+        mypos = (StgFx *)func_80031618();
+        if (mypos != NULL) {
+            mypos->kind = 7;
+            mypos->f2 = 0x80;
+            mypos->f3 = 0;
+            func_8002FEA4((u8 *)arg0, 0x1000, 0, 0);
+            mypos->f38 = arg0->pos;
+        }
+        arg0->f00 &= 0xFD;
+        arg0->f0E |= 1;
+        tail->f00 = (tail->f00 | 1) & 0xFFA1;
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80111650", func_80114A18);
+#endif
 
 /* States 0 to 2 on the sub-record at +0xBC (countdown in its f04). State 0: f48 = 0, f54 = 0, f56 = f56 of the record at fF0, f58 = 0xC00, count 0x20, sub f00 = (f00 & 0xFFEF) | 0x40. State 1: the count is decremented first; while it is not negative f46 = (0x20 - count) * 2 and pos.y += f46 (f20 rebuilt from it); stays in state 1 until func_8004B414 returns a mask in 0x3F00 or sub f14 mask 0x02000000 is set, or the count runs out. State 2: an effect record is asked for (when it gets one: kind 7, f2 = 0x80, f3 = 0, f38 = pos), then in any case f00 mask 2 cleared, f0E |= 1, sub f00 = (f00 | 1) & 0xFFA1. */
 void func_80114D5C(StgRec *arg0) {
