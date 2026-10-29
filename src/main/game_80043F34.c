@@ -1175,16 +1175,16 @@ void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
         *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
         switch (rand() & 3) {
         case 0:
-            *(u32 *)(rec + 0x40) = 0x606060;
+            *(u32 *)(rec + 0x40) = 0x606060; /* PS1-layout */
             break;
         case 1:
-            *(u32 *)(rec + 0x40) = 0x8080;
+            *(u32 *)(rec + 0x40) = 0x8080; /* PS1-layout */
             break;
         case 2:
-            *(u32 *)(rec + 0x40) = 0x20;
+            *(u32 *)(rec + 0x40) = 0x20; /* PS1-layout */
             break;
         case 3:
-            *(u32 *)(rec + 0x40) = 0x200000;
+            *(u32 *)(rec + 0x40) = 0x200000; /* PS1-layout */
             break;
         }
     }
