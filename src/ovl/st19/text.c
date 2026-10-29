@@ -2770,7 +2770,76 @@ void func_80105E30(StgRec *arg0) {
     }
 }
 
+void func_80030EE8(u8 *, StgPos *, s32);
+
+/* Fires the record's shot: reads the row by the side byte, then spawns a piece at the muzzle (sound, aim, velocity) and an effect.
+ * FUNCTIONAL: 28 lines off (544 B vs 540 B), see docs/hard-m7-stageasm4.md. With no piece, the asm reads RAM 0 for the effect's position; the C reads NULL (the test covers piece != NULL only). */
+#ifdef NON_MATCHING
+void func_8010601C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 *sub = (s16 *)((u8 *)arg0 + 0x2E8); /* PS1-layout: st19's sub-record, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
+    StgRec *piece;
+    StgFx *effect;
+    s32 k;
+    s32 v;
+
+    if (*(s8 *)&arg0->f366 == 0) {
+        v = sub[0x38];
+    } else if (*(s8 *)&arg0->f366 == 1) {
+        v = sub[0x39];
+    } else {
+        return;
+    }
+    if (v <= 0) {
+        *(u8 *)&arg0->f364 = 0x14;
+        *(u8 *)((u8 *)arg0 + 0x365) = 0; /* PS1-layout */
+        *(u8 *)&arg0->f366 ^= 1;
+        return;
+    }
+    k = 7;
+    if (*(s8 *)((u8 *)sub + 0x7E) == 0) {
+        k = 4;
+    }
+    piece = (StgRec *)func_80031518();
+    if (piece != NULL) {
+        func_8001A050(0x1B1, &arg0->pos);
+        piece->f00 = 3;
+        piece->f02 = 1;
+        piece->f04 = 0;
+        piece->f0F = 1;
+        piece->pos.x = arg0->f180[k].vx;
+        piece->pos.y = arg0->f180[k].vy - 0x20;
+        piece->pos.z = arg0->f180[k].vz;
+        ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
+        ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
+        ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
+        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (arg0->f56 + sub[0x34 + *(s8 *)((u8 *)sub + 0x7E)]) & 0xFFF, 0x770, 0, 0);
+        func_800302E4((u8 *)&pl->pos, (u8 *)&arg0->f180[k]);
+        pl->fC4.x = pl->pos.x;
+        pl->fC4.y = pl->pos.y;
+        pl->fC4.z = pl->pos.z;
+        func_80030EE8((u8 *)piece, &pl->fC4, 0x62);
+    }
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        effect->kind = 3;
+        effect->f2 = 0xF;
+        effect->f3 = 3;
+        effect->f0C = 1;
+        effect->f1C = piece->pos.x;
+        effect->f1E = piece->pos.y;
+        effect->f20 = piece->pos.z;
+    }
+    *(u8 *)((u8 *)sub + 0x7C) = 0x14;
+    *(u8 *)((u8 *)sub + 0x7D) = 0;
+    *(u8 *)((u8 *)sub + 0x7E) ^= 1;
+    if (sub[0x38] <= 0 && sub[0x39] <= 0) {
+        *(s8 *)((u8 *)sub + 0x7E) = -1;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010601C);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80106238);
 
