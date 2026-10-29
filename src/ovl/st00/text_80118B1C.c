@@ -868,8 +868,8 @@ typedef struct {
 } StgImgList;
 
 extern StgImgList D_8011CE88[4];
-void func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
-void func_8002DD1C(u8 *arg0, s32 arg1, s32 arg2);
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 #ifdef NON_MATCHING
@@ -877,7 +877,7 @@ void func_8011917C(StgPalAnim *a) {
     s32 sp10[4];
     u8 sp20[8];
     s32 wrapped = 0;
-    s32 add;
+    u32 add;
     u32 j;
     u32 k;
     u32 i;
@@ -903,7 +903,7 @@ void func_8011917C(StgPalAnim *a) {
     for (n = 0; n < 4; n++) {
         func_8002DC84(sp10, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
         for (i = 0; i < D_8011CE88[n].count; i++) {
-            func_8002DD1C(sp20, sp10[2], i);
+            func_8002DD1C(sp20, (u32)sp10[2], i);
             sp20[0] += 1;
             sp20[2] += 1;
             sp20[4] += 1;
