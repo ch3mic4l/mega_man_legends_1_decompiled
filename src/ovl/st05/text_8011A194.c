@@ -4164,30 +4164,30 @@ void func_80121314(StgRec *arg0) {
     s8 sign = 1;
     s32 cosv;
     s32 sinv;
-    u8 *sub = (u8 *)&arg0->fCC;
+    u8 *r = (u8 *)arg0; /* PS1-layout: byte view of the record for the halfwords at 0xE2 and 0xE4 and the call argument 0x1C */
 
     if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
         sign = -1;
     }
     cosv = rcos(arg0->fDE) << 13;
     sinv = rsin(arg0->fDE) << 13;
-    arg0->f1C = *(s16 *)((u8 *)arg0 + 0xE2) << 16;
-    arg0->f24 = *(s16 *)((u8 *)arg0 + 0xE4) << 16;
-    if (sub[0xC] == 0) {
+    arg0->f1C = *(s16 *)(r + 0xE2) << 16;
+    arg0->f24 = *(s16 *)(r + 0xE4) << 16;
+    if (arg0->padD8[0] == 0) {
         arg0->f24 -= sinv;
         arg0->f1C += sign * cosv;
-    } else if (sub[0xC] == 1) {
+    } else if (arg0->padD8[0] == 1) {
         arg0->f1C -= sinv;
         arg0->f24 -= sign * cosv;
-    } else if (sub[0xC] == 2) {
+    } else if (arg0->padD8[0] == 2) {
         arg0->f24 += sinv;
         arg0->f1C -= sign * cosv;
     } else {
         arg0->f1C += sinv;
         arg0->f24 += sign * cosv;
     }
-    func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
-    arg0->f56 = (sub[0xC] << 10) + sign * *(u16 *)(sub + 0x12);
+    func_80030150((s32 *)(r + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+    arg0->f56 = (arg0->padD8[0] << 10) + sign * (u16)arg0->fDE;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);

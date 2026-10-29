@@ -87,7 +87,7 @@ static long long h_gen(int kind, long long a, long long b, long long c) {
 /* the asm over an image m of the record; the descriptor byte comes from ps1ram, the event from the image at the call */
 static void model(u8 *m, u8 *ev_rec, s32 *ev_a, s32 *ev_b) {
     u32 cc = rd32(m, 0xCC);
-    u8 d = ps1ram[(cc & 0x1FFFFFu) + (u32)m[0xDA] * 8u + 2u];
+    u8 d = ps1ram[(cc & 0x1FFFFFu) + (u32)m[0xDA] * 8u + 2u]; /* PS1-layout */
     s32 sign = (d & 0x10) ? -1 : 1;
     s16 de = rd16(m, 0xDE);
     u32 c = (u32)rcos(de) << 13;
@@ -98,13 +98,13 @@ static void model(u8 *m, u8 *ev_rec, s32 *ev_a, s32 *ev_b) {
 
     wr32(m, 0x1C, f1c);
     wr32(m, 0x24, f24);
-    if (m[0xD8] == 0) {
+    if (m[0xD8] == 0) { /* PS1-layout: byte image of the record */
         f24 -= s;
         f1c += sc;
-    } else if (m[0xD8] == 1) {
+    } else if (m[0xD8] == 1) { /* PS1-layout: byte image of the record */
         f1c -= s;
         f24 -= sc;
-    } else if (m[0xD8] == 2) {
+    } else if (m[0xD8] == 2) { /* PS1-layout: byte image of the record */
         f24 += s;
         f1c -= sc;
     } else {
@@ -117,7 +117,7 @@ static void model(u8 *m, u8 *ev_rec, s32 *ev_a, s32 *ev_b) {
     *ev_a = 0x1C;
     *ev_b = 0x14;
     effect(m);
-    wr16(m, 0x56, (s32)(((u32)m[0xD8] << 10) + (u32)sign * (u16)de));
+    wr16(m, 0x56, (s32)(((u32)m[0xD8] << 10) + (u32)sign * (u16)de)); /* PS1-layout */
 }
 
 void functest_st05_func_80121314(void) {
