@@ -5252,7 +5252,48 @@ void func_80114838(StgRec *arg0) {
     arg0->f08++;
 }
 
+/* Effect handler (PS1-layout: halfwords at +0x2C..+0x36 are positions and speeds): +0x2C += +0x2E, +0x30 += +0x2C; a record of kind f3 == 0 does the same
+ * to +0x32, +0x34, +0x36, any other kind counts f0B down to 0 and sets the colour word f40 from it. A record whose +0x36 or +0x2C is negative is freed
+ * (func_80031988); the others get a scale matrix at +0x18 (the halfwords +0x18 and +0x28 = +0x30, +0x20 = +0x36), f09++ and RotMatrixY(f09 << 7). */
+#ifdef NON_MATCHING
+void func_80114A14(StgFx *fx) {
+    u16 *h = (u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
+    u32 cnt;
+    u8 b;
+    u32 sz;
+
+    h[0] += h[1];
+    h[2] += h[0];
+    if (fx->f3 == 0) {
+        h[3] += h[4];
+        h[5] += h[3];
+    } else {
+        b = fx->f0B;
+        if (b != 0)
+            fx->f0B = b - 1;
+        fx->f40 = (b << 18) | (b << 10) | (0x02000000 | (b << 2));
+    }
+    if ((s16)h[5] < 0 || (s16)h[0] < 0) {
+        func_80031988((u8 *)fx);
+        return;
+    }
+    fx->f18 = 0x1000;
+    *(s32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
+    fx->f28 = 0x1000;
+    *(s32 *)((u8 *)fx + 0x1C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)fx + 0x24) = 0; /* PS1-layout */
+    cnt = fx->f09 + 1;
+    sz = h[2];
+    *(u16 *)((u8 *)fx + 0x28) = sz; /* PS1-layout */
+    *(u16 *)((u8 *)fx + 0x18) = sz; /* PS1-layout */
+    sz = h[5];
+    fx->f09 = cnt;
+    *(u16 *)((u8 *)fx + 0x20) = sz; /* PS1-layout */
+    RotMatrixY((cnt & 0xFF) << 7, (MATRIX *)((u8 *)fx + 0x18)); /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114A14);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80114B24(StgRec *rec) {
