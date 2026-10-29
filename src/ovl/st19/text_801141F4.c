@@ -850,7 +850,37 @@ void func_800322A8(u8 *, s32, s32);
 
 void func_800322A8(u8 *, s32, s32);
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114E60);
+/* Switch on the scene word D_800C4C58: 0xBA, 0x104, 0x1F4, 0x258 call func_800322A8(rec, 2/3/4/5, 0); 0xBA, 0xEB,
+ * 0x104, 0x17C, 0x168, 0x214 call func_80114FC4 on the sub-record at +0x4E0 with index 4, 5, 6, 7, 8, 8. */
+void func_80114E60(StgRec *rec) {
+    St19Ent *ent = (St19Ent *)rec->f4E0;
+    switch (D_800C4C58) {
+    case 0xBA:
+        func_800322A8((u8 *)rec, 2, 0);
+        func_80114FC4((u8 *)rec, ent, 4);
+        break;
+    case 0xEB:
+        func_80114FC4((u8 *)rec, ent, 5);
+        break;
+    case 0x104:
+        func_800322A8((u8 *)rec, 3, 0);
+        func_80114FC4((u8 *)rec, ent, 6);
+        break;
+    case 0x17C:
+        func_80114FC4((u8 *)rec, ent, 7);
+        break;
+    case 0x1F4:
+        func_800322A8((u8 *)rec, 4, 0);
+        break;
+    case 0x168:
+    case 0x214:
+        func_80114FC4((u8 *)rec, ent, 8);
+        break;
+    case 0x258:
+        func_800322A8((u8 *)rec, 5, 0);
+        break;
+    }
+}
 
 extern s32 D_80119E68[];
 
