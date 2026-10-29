@@ -2436,7 +2436,41 @@ void func_8010E2B4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+#ifdef NON_MATCHING
+/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by arg4, the endpoints arg2 and arg0, z from arg3 and arg1. */
+typedef struct {
+    u32 xy0;  /*0x00*/
+    u32 rgb0; /*0x04, colour | code 0x52*/
+    u32 xy1;  /*0x08*/
+    u32 rgb1; /*0x0C*/
+    u32 z;    /*0x10*/
+    u32 f14;
+    u32 tpage; /*0x18*/
+    u32 f1C;
+} St0eSparkLine;
+PS1_LAYOUT(St0eSparkLine, 0x20);
+u32 *func_8002D4B8(void);
+void func_8010E2D4(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
+    St0eSparkLine *line;
+    u32 r, g, b;
+
+    r = (rand() & 7) + 6;
+    r = r * arg4;
+    g = (rand() & 7) + 6;
+    g = g * arg4;
+    b = (rand() & 7) + 6;
+    b = b * arg4;
+    line = (St0eSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
+    line->xy0 = arg2;
+    line->rgb1 = 0x10101;
+    line->xy1 = arg0;
+    line->rgb0 = ((r & 0xFF) << 16) | (((g & 0xFF) << 8) | 0x52000000) | (b & 0xFF);
+    line->tpage = 0xE1000020;
+    line->z = ((u32)(s32)arg3 << 16) + arg1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E2D4);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010E3CC(ObjHdr *hdr) {
