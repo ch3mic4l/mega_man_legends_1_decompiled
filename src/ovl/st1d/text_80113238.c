@@ -175,45 +175,48 @@ void func_80113670(StgRec *h) {
 
 extern u32 D_8008CE74;
 
-void func_80113788(StgRec *arg0) {
+/* A timed step handler (state byte +9). 0 runs func_8011309C and animation 0; 1 waits until the player is bound to the record and func_80113B18 answers nonzero (else releases him);
+ * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
+ * counter 0x2D and the group word 0x048C0002. */
+void func_80113788(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *grp = (u8 *)arg0 + 0x308; /* PS1-layout: the group record at +0x308 */
+    u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group record at +0x308 */
 
-    switch (arg0->f09) {
+    switch (rec->f09) {
     case 0:
-        func_8011309C(arg0);
-        func_800322A8((u8 *)arg0, 0, 0);
-        arg0->f09 = arg0->f09 + 1;
+        func_8011309C(rec);
+        func_800322A8((u8 *)rec, 0, 0);
+        rec->f09 = rec->f09 + 1;
         break;
     case 1:
-        if (pl->f184 == PS1_A(arg0)) {
-            if (func_80113B18(arg0) & 0xFF) {
-                arg0->f09 = arg0->f09 + 1;
+        if (pl->f184 == PS1_A(rec)) {
+            if (func_80113B18(rec) & 0xFF) {
+                rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
             }
         }
         break;
     case 2:
-        arg0->f09 = arg0->f09 + 1;
+        rec->f09 = rec->f09 + 1;
         break;
     case 3:
         func_8005382C(4, D_8008CE74, -1);
-        func_800322A8((u8 *)arg0, 1, 0);
-        func_8001A050(0x103, &arg0->pos);
-        arg0->f09 = arg0->f09 + 1;
+        func_800322A8((u8 *)rec, 1, 0);
+        func_8001A050(0x103, &rec->pos);
+        rec->f09 = rec->f09 + 1;
         /* fallthrough */
     case 4:
         pl->f184 = 0;
-        ((u8 *)arg0)[0xA] = 1; /* PS1-layout: byte of f0A, a counter */
-        arg0->f09 = arg0->f09 + 1;
+        ((u8 *)rec)[0xA] = 1; /* PS1-layout: byte of f0A, a counter */
+        rec->f09 = rec->f09 + 1;
         break;
     case 5:
-        ((u8 *)arg0)[0xA] = ((u8 *)arg0)[0xA] - 1; /* PS1-layout: byte of f0A, a counter */
-        if (((u8 *)arg0)[0xA] == 0) { /* PS1-layout: byte of f0A, a counter */
-            arg0->f08 = 1;
-            arg0->f09 = 0;
-            ((u8 *)arg0)[0xA] = 0x2D; /* PS1-layout: byte of f0A, a counter */
+        ((u8 *)rec)[0xA] = ((u8 *)rec)[0xA] - 1; /* PS1-layout: byte of f0A, a counter */
+        if (((u8 *)rec)[0xA] == 0) { /* PS1-layout: byte of f0A, a counter */
+            rec->f08 = 1;
+            rec->f09 = 0;
+            ((u8 *)rec)[0xA] = 0x2D; /* PS1-layout: byte of f0A, a counter */
             *(u32 *)(grp + 4) = 0x048C0002; /* PS1-layout */
         }
         break;
