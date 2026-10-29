@@ -295,7 +295,7 @@ typedef struct {
  * from row 0xA5. FUNCTIONAL: the asm loads list[row - 1][3] at row 0 (a dead value, the loop ends); the unguarded C is byte-equivalent but UB. */
 #ifdef NON_MATCHING
 void func_80102FD8(StgRec *obj) {
-    St1eScroll *sc = (St1eScroll *)&obj->f28;
+    St1eScroll *sc = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
     s16 row = sc->row;
     u16 h = sc->h;
     s32 y = 0x102 - sc->frame % 18;
