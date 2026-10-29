@@ -113,11 +113,11 @@ static void put16(u8 *im, u32 off, u16 v) {
 }
 
 /* the bytes the asm writes, as they stand now: R+0x0B, +0x0C, +0xAC, +0x430..31, +0x44..45, +0x426..27, and the byte +0x0E of the object the equal branch names (0 on the other branch) */
-/* PS1-layout: s[] is a plain 12-byte snapshot buffer (s[0..11]), not a record */
 static void snapshot(u8 *im, u8 *s) {
     u32 id = rd8(im, O_REC + 0x43Au);
     int eq = (s8)rd8(im, O_REC + 0xEu) == (int)id || (s8)rd8(im, O_REC + 0xDu) == (int)id;
 
+    /* PS1-layout: s[0..11] is a plain snapshot buffer, not a record */
     s[0] = rd8(im, O_REC + 0xBu);
     s[1] = rd8(im, O_REC + 0xCu);
     s[2] = rd8(im, O_REC + 0xACu);
