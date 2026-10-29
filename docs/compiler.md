@@ -4,7 +4,7 @@
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
 `src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c`, `src/main/game_80013FB8.c`, `src/main/game_80063058.c`, `src/main/game_80014394.c` and `src/main/game_8001DDE4.c` (the loader file's tail after the `-G32` block `src/main/game_8001DD88.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
-D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment), 2026-10-21 (the eleventh), 2026-10-25 (the twelfth), 2026-10-26 (the thirteenth), 2026-10-27 (the fourteenth) and 2026-10-28 (the fifteenth and the sixteenth); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
+D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment), 2026-10-21 (the eleventh), 2026-10-25 (the twelfth), 2026-10-26 (the thirteenth), 2026-10-27 (the fourteenth) and 2026-10-28 (the fifteenth, the sixteenth and the seventeenth); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
@@ -399,6 +399,13 @@ main, unsigned char) and vary one axis.
     fourteenth amendment's `game_80013FB8.c`). The shift census needs no change (the file's 4 `abs-sym.bss` sites stay as acknowledged). `tests/test_expected.py` and `tests/test_compilers_config.py` follow.
   - Mechanism: `units.main.files: {src/main/game_80014394.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
+- *D1 amendment, 2026-10-28 (seventeenth): `src/main/game_8001C95C.c` (`func_8001C95C` alone, the loader's CD supervisor, 0x8001C95C..0x8001CAAC) is compiled at `-G0` with `-O2 -fno-expensive-optimizations`; the rest of the old `game_80017618.c` tail moves to `src/main/game_8001CAAC.c` (`-G0`, unit `-O2`).*
+  Approved by the user (2026-10-28, "measure first, keep only on a gain"), adopted in m7-d1lane1-r1. Revisits the 2026-09-30 decision below (the flag on no file). Evidence, measured on the binary and the C:
+  - `func_8001C95C` at the file's `-O2`: 20 differing lines (340 B against 336 B) as a device-free body; with the flag on the whole file and the array extern `u8 D_80098A98[8]` still 16 lines (332/336 B). With the flag, `-G0` and a scalar `extern u8 D_80098A98` in its own file it is a device-free MATCH (`tools/diff.py`): the original reads the status byte by `lui`/`%lo` per use and rebuilds the address before each call. (FUNCTIONAL -> MATCHING; it was `INCLUDE_ASM`, so no functest to drop.)
+  - The flag cannot cover a wider range: over `game_80017618.c` it worsens `Cd_ready_cb_buffer` (64 lines, 576 B against 568 B), `Cd_state_seek` (16), `Cd_enqueue_2` (7), `Cd_pause_drive` (7), `Cd_request_finish` (4), `Cd_pause_plain` and `Cd_sync_cb` (3 each), `Cd_sync_cb_advance` (1) and more (`func_8001BB4C` 136, `func_80018BB8` 60, ...), and the other four candidates stay off even with it (`func_8001CC7C` 9 lines, `func_8001CF98` 20, `func_8001B89C` 82 with the body, `func_80018534` 39): rows in `docs/hard-m7-d1lane1.md`. So the cut is the one function.
+  - Split: `config/splat.us.main.yaml` gets `game_8001C95C` (0xd15c) and `game_8001CAAC` (0xd2ac); the tail has no rodata, so no `.rodata` moves. The shared externs stay in `game_80017618.c`; `D_80098A98` is a scalar in the cut and an array in the other two files (`config/xdecl_exceptions.yaml`). The shift census follows (`config/shift_acknowledged.us.yaml`: `game_80017618.c.o` 382/12/4 -> 344/10/0 abs-sym sites, plus 2 and 22 `abs-sym.bss` for the new objects); `tests/test_expected.py` and `tests/test_compilers_config.py` follow.
+  - Mechanism: `units.main.files: {src/main/game_8001C95C.c: {g: 0, opt: "-O2 -fno-expensive-optimizations"}, src/main/game_8001CAAC.c: {g: 0}}`; the `-G` tripwire lists both as "own -G, not probed".
+
 ### -fno-expensive-optimizations, observed and not adopted
 
 Observation for `src/main/game_80017618.c` (2026-09-30). **Not adopted**: the user decided (2026-09-30) to keep the
@@ -438,6 +445,7 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
   Confirmed 2026-09-30, user, when closing M4: the four functions stay `INCLUDE_ASM` as documented hard
   (`docs/hard.md`) and M4 closes without them (`docs/PLAN.md`, Part 3). Also revisit if functions in other files match
   only with the flag.
+  Revisited 2026-10-28 (seventeenth amendment, above): `C95C` alone, in a file of its own, now uses the flag and is MATCHING; the other four stay as documented.
 
 ### -G for overlays
 

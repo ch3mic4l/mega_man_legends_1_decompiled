@@ -118,7 +118,7 @@ void func_800131FC(void);
 void func_80012C80(void);
 void func_80017734(void);
 void func_8001A110(void);
-void func_8001C95C(void);
+void Cd_supervise(void);
 void func_800203A8(void);
 void func_80053B40(void);
 void func_80064060(void);
@@ -169,7 +169,7 @@ void func_80011C90(void) {
         db = &D_800C0C48[buf];
         *sp0 = buf;
         D_80098934[0] = PS1_A(db);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
         ClearOTagR(D_800A4D40 + (*sp0 << 12), 0x1000);
         ClearOTagR(D_8009BF88 + (*sp0 << 9), 0x200);
@@ -178,7 +178,7 @@ void func_80011C90(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*sp0];
         func_80012C80();
         func_8001A110();
-        func_8001C95C();
+        Cd_supervise();
         func_800203A8();
         func_80053B40();
         func_80064060();
