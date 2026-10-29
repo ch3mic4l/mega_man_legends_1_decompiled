@@ -107,7 +107,9 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
     u8 *r = img + REC;
     u8 *fx = img + FX;
     u32 w0, w1, w2, old14[2];
-    s32 v0 = (s16)rdu16(r + 0x44), v1 = (s16)rdu16(r + 0x46), v2 = (s16)rdu16(r + 0x48); /* PS1-layout */
+    s32 v0 = (s16)rdu16(r + 0x44); /* PS1-layout */
+    s32 v1 = (s16)rdu16(r + 0x46); /* PS1-layout */
+    s32 v2 = (s16)rdu16(r + 0x48); /* PS1-layout */
     s32 n0, n1, n2;
     u8 b;
     int zero;
@@ -161,7 +163,7 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
             fx[0] = flaw == 24 ? 4 : 5; /* PS1-layout */
             fx[2] = flaw == 23 ? 0x40 : 0x80; /* PS1-layout */
             fx[3] = flaw == 22 ? 0x40 : 0x42; /* PS1-layout */
-            memcpy(fx + 0x38, flaw == 26 ? (u8 *)old14 : r + 0x14, flaw == 25 ? 6 : 8); /* PS1-layout */
+            memcpy(fx + 0x38 /* PS1-layout */, flaw == 26 ? (u8 *)old14 : r + 0x14 /* PS1-layout */, flaw == 25 ? 6 : 8);
         }
         if (flaw != 27) {
             log_call(l, K_POOL, REC, 0);
