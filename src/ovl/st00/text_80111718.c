@@ -1267,7 +1267,8 @@ void func_80112D14(StgRec *arg0) {
  * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
  * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the original frame is 0x80 bytes with 0x48 unused above `ang` and 0x10 below; only unused locals (a D5 device) reproduce that, so this device-free form is kept as the PC body
+ * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
 void func_80112E80(StgRec *rec) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
     u8 *act;
@@ -1301,14 +1302,13 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112E80);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the original frame is 0x80 bytes with 0x48 unused above `ang` and 0x10 below; only unused locals (a D5 device) reproduce that, so this device-free form is kept as the PC body
+ * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
 void func_80112F70(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
     s32 *w = (s32 *)rec;
     u8 *act = PS1_P(u8, D_800C4C6C[0]);
-    s32 pad0[4]; /* unused locals: 0x10 bytes below ang and 0x48 above it in the original frame */
     SVECTOR ang;
-    s32 pad1[18];
     w[6] = 0x1000;
     w[8] = 0x1000;
     w[10] = 0x1000;
@@ -3057,7 +3057,8 @@ void func_801161D4(StgRec *obj) {
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the original frame is 0x80 bytes with 0x48 unused above `ang` and 0x10 below; only unused locals (a D5 device) reproduce that, so this device-free form is kept as the PC body
+ * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
 void func_801164A8(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
