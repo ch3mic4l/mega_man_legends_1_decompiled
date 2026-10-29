@@ -275,8 +275,18 @@ void functest_st09_func_801110E8(void) {
             in.st = pick < 3 ? 0 : pick < 6 ? 1 : pick == 6 ? 2 : (u8)NEXT();
         }
         in.fa4 = (u8)NEXT();
-        in.ret0 = (s32)(NEXT() << 4) >> (NEXT() % 24u);
-        in.ret1 = (s32)(NEXT() << 4) >> (NEXT() % 24u);
+        {
+            u32 val = NEXT() << 4;
+            u32 sh = NEXT() % 24u;
+
+            in.ret0 = (s32)val >> sh;
+        }
+        {
+            u32 val = NEXT() << 4;
+            u32 sh = NEXT() % 24u;
+
+            in.ret1 = (s32)val >> sh;
+        }
         in.scr = NEXT() % 3u == 0 ? (int)(NEXT() & 0xFFFFu) : NS;
         {
             u32 pick = NEXT() % 6u;

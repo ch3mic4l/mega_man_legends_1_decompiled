@@ -435,12 +435,31 @@ void functest_st09_func_80114A18(void) {
 
             in.f14 = pick == 0 ? 0 : pick == 1 ? 0x02000000u : pick == 2 ? (NEXT() << 8) & 0x06000000u : NEXT() << 8;
         }
-        in.b0 = (s32)(NEXT() << 4) >> (NEXT() % 24u);
-        in.b1 = (s32)(NEXT() << 4) >> (NEXT() % 24u);
+        {
+            u32 val = NEXT() << 4;
+            u32 sh = NEXT() % 24u;
+
+            in.b0 = (s32)val >> sh;
+        }
+        {
+            u32 val = NEXT() << 4;
+            u32 sh = NEXT() % 24u;
+
+            in.b1 = (s32)val >> sh;
+        }
         {
             u32 pick = NEXT() % 6u;
 
-            in.pr = pick < 3 ? 0 : pick < 5 ? (s32)((NEXT() << 8) & 0x3F00u) : (s32)(NEXT() << 4) >> (NEXT() % 24u);
+            if (pick < 3) {
+                in.pr = 0;
+            } else if (pick < 5) {
+                in.pr = (s32)((NEXT() << 8) & 0x3F00u);
+            } else {
+                u32 val = NEXT() << 4;
+                u32 sh = NEXT() % 24u;
+
+                in.pr = (s32)val >> sh;
+            }
         }
         in.scr = NEXT() % 3u == 0 ? (int)(NEXT() & 0xFFFFu) : NS;
         in.cw = NEXT() << 8;
