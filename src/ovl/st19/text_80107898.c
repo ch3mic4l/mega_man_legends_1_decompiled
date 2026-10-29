@@ -1786,4 +1786,69 @@ void func_8010B4EC(StgRec *arg0) {
     }
 }
 
+/* A record's turn step: f56 moves 0x14 toward the target at +0xE4 (the short way round, mod 0x1000),
+ * snaps to it and calls func_8010B7F4 on arrival; then the speed f44 grows or shrinks by f4C, and the
+ * target is refreshed from the bearing to the table entry D_801181A0[+0xEC]. */
+#ifdef NON_MATCHING
+void func_8010B7F4(StgRec *);
+void func_8010BD20(StgMove *);
+
+void func_8010B64C(StgRec *arg0) {
+    s16 *sub = (s16 *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    s32 tgt;
+    s32 d;
+
+    tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+    d = arg0->f56 - tgt;
+    if (d < 0) { d = -d; }
+    if (d >= 0x800) {
+        if (tgt < arg0->f56) {
+            arg0->f56 = (arg0->f56 + 0x14) & 0xFFF;
+            tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+            d = arg0->f56 - tgt;
+            if (d < 0) { d = -d; }
+            if (d < 0x800 && arg0->f56 >= tgt) {
+                arg0->f56 = tgt;
+                arg0->f09 = 3;
+                func_8010B7F4(arg0);
+            }
+        } else {
+            arg0->f56 = (arg0->f56 - 0x14) & 0xFFF;
+            tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+            d = arg0->f56 - tgt;
+            if (d < 0) { d = -d; }
+            if (d < 0x800 && tgt >= arg0->f56) {
+                arg0->f56 = tgt;
+                arg0->f09 = 3;
+                func_8010B7F4(arg0);
+            }
+        }
+    } else if (tgt < arg0->f56) {
+        arg0->f56 = (arg0->f56 - 0x14) & 0xFFF;
+        tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+        if (tgt >= arg0->f56) {
+            arg0->f56 = tgt;
+            arg0->f09 = 3;
+            func_8010B7F4(arg0);
+        }
+    } else {
+        arg0->f56 = (arg0->f56 + 0x14) & 0xFFF;
+        tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
+        if (arg0->f56 >= tgt) {
+            arg0->f56 = tgt;
+            arg0->f09 = 3;
+            func_8010B7F4(arg0);
+        }
+    }
+    if (sub[0x1C / 2] < sub[0x1A / 2]) {
+        arg0->f44 = arg0->f44 - arg0->f4C;
+    } else {
+        arg0->f44 = arg0->f44 + arg0->f4C;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    func_8010BD20((StgMove *)arg0);
+    sub[0x18 / 2] = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)(D_801181A0 + *((u8 *)sub + 0x20) * 8)) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010B64C);
+#endif
