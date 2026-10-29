@@ -2145,3 +2145,5 @@ with the cut; its comment now says where it is called from.
 | `st13 0x80103B44` | same | func | kept (FUNCTIONAL + functest): turn the actor toward its target bearing (`func_80031F84`) and start the move (`func_8002FEA4`); the name stays func_ until the bearing record at +0x100 is understood |
 | `st13 0x8010EC98` | same | func | kept (FUNCTIONAL + functest): start animation 0xD or 0xE by `f1DA` bit 0 and reset the actor's state fields; the name stays func_ until the animation numbers are understood |
 | `st13 0x80107340` | same | func | kept (FUNCTIONAL + functest): takes scene flag 0x605/0x606/0x604 by `f05`, plays sound 0x11E if it was clear, then resets f2C, f09, f0B; name stays func_ until the flags' meaning is known |
+
+`st05:func_8011061C` and `func_8011070C` (both MATCHING since m7-stageasm21): the two counter-driven mode handlers of `D_80131344` take `(obj, scene, group)` like their siblings (the object, the scene record, the counter group at +0x348); `func_8011061C`'s `arg0..arg2` became these, with `ang` for the halfword f08 and `c` for the count. Names of the functions themselves are kept: the roles are read off the field offsets only.
