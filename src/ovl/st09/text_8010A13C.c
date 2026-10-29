@@ -3305,6 +3305,8 @@ typedef struct {
     s16 f8;
     u8 padA[0xA];
     u32 f14;
+    u8 pad18[0x24];
+    s16 f3C;
 } Stg4E0;
 /* The same function as st00's func_80107FAC (identical asm: tools/families.py). */
 void func_8011047C(StgRec *obj) {
@@ -3373,7 +3375,80 @@ void func_8011047C(StgRec *obj) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801106F0);
+extern s16 D_8011E1B4[4];
+extern s16 D_8011E1C0[4];
+extern s16 D_8011E22C[4];
+void func_801106F0(StgRec *obj) {
+    Stg4E0 *t = (Stg4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 h;
+    u32 dx;
+    u32 dz;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 1;
+        t->f8 = 0;
+        /* fall through */
+    case 1:
+        dx = pl->pos.x - D_8011E1B4[0];
+        dz = pl->pos.z - D_8011E1B4[1];
+        if (dx < (u32)D_8011E1B4[2] && dz < (u32)D_8011E1B4[3]) {
+            obj->f09 = 0xA;
+            obj->f0D = 9;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            return;
+        }
+        dx = D_800B51C4[0] - D_8011E22C[0];
+        dz = D_800B51C8[0] - D_8011E22C[1];
+        if ((u32)D_8011E22C[2] < dx || (u32)D_8011E22C[3] < dz) {
+            obj->f09 = 0;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            /* NEEDED: fAD is read again below; caching it in a local gives 688 B, 21 lines off against 692 B, 0 off */
+            obj->fAC = obj->fAD;
+            return;
+        }
+        if ((u32)obj->f80 <= 0xC7FFF) {
+            obj->fAC = obj->fAD;
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x80, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                obj->f09 = 0xD;
+            } else {
+                obj->f09 = 3;
+                obj->f0D = 0xD;
+            }
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            return;
+        }
+        if (t->f3C == 0 && (u32)obj->f80 > 0x200000) {
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C /* PS1-layout */), obj->f56, 0x400, (VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800) != 0) {
+                obj->f09 = 0xC;
+            } else {
+                obj->f09 = 3;
+                obj->f0D = 0xC;
+            }
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+            return;
+        }
+        func_8002FEA4((u8 *)obj, 0x100, 0, 0);
+        func_8004B414((u8 *)obj);
+        if ((obj->fA4 & 3) == 0) {
+            func_8001A050(0xC8, &obj->pos);
+        }
+        h = func_80048E6C((u8 *)obj);
+        obj->pos.y = h;
+        ((StgMove *)obj)->fix.y = (u32)(s32)h << 16;
+        dx = obj->pos.x - D_8011E1C0[0];
+        dz = obj->pos.z - D_8011E1C0[1];
+        if ((u32)D_8011E1C0[2] < dx || (u32)D_8011E1C0[3] < dz) {
+            ((StgMove *)obj)->pos = ((StgMove *)obj)->pos2;
+            ((StgMove *)obj)->fix = ((StgMove *)obj)->fix2;
+            obj->f09 = 0xB;
+            *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: state and f0B together */
+        }
+        return;
+    }
+}
 
 s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern s16 D_8011E24C[3];
