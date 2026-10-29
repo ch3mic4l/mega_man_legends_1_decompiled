@@ -584,7 +584,36 @@ typedef struct {
 
 extern StgOfsEnt D_80114D70[8];
 
+#ifdef NON_MATCHING
+void func_8010B77C(StgRec *o) {
+    u8 *r = (u8 *)o;
+    StgOfsEnt *e;
+    u8 *fx;
+    u32 slot, k;
+
+    if ((s8)r[0x350] /* PS1-layout */ == 0) {
+        o->f08 = 2;
+    } else if (((s8)r[0x350] /* PS1-layout */ & 3) == 0) {
+        e = &D_80114D70[r[0x34E] /* PS1-layout */ & 7];
+        slot = e->idx;
+        *(Bytes8U *)&o->f340 = *(Bytes8U *)&e->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+        fx = func_80031618();
+        if (fx != NULL) {
+            fx[0] = 5;
+            fx[2] = 0x80; /* PS1-layout */
+            fx[3] = 0x40; /* PS1-layout */
+            fx[0xD] = r[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
+            k = slot;
+            ((StgFx *)fx)->f38.x = o->f180[k].vx + *(u16 *)&r[0x340]; /* PS1-layout */
+            ((StgFx *)fx)->f38.y = o->f180[k].vy + *(u16 *)&r[0x342]; /* PS1-layout */
+            ((StgFx *)fx)->f38.z = o->f180[k].vz + *(u16 *)&r[0x344]; /* PS1-layout */
+        }
+    }
+    r[0x350] = r[0x350] /* PS1-layout */ - 1; /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B77C);
+#endif
 
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and

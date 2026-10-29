@@ -347,6 +347,7 @@ void func_8010B5B4(u8 *arg0);
 void func_8010B6BC(StgRec *arg0);
 void func_8010B6F8(StgRec *arg0);
 void func_8010B75C(StgRec *arg0);
+void func_8010B77C(StgRec *o);
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */
