@@ -92,7 +92,7 @@ static void ec_model(u8 *im, EcLog *l, unsigned flaw) {
         ec_log(l, im, EC_REC, 0xE, 0);
         r[0xE] = 1; /* PS1-layout */
     }
-    ec_wr16(r + 0x380, flaw == 9 ? ec_rd16(r + 0x54) : ec_rd16(r + 0x56)); /* PS1-layout */
+    ec_wr16(r + 0x380 /* PS1-layout */, flaw == 9 ? ec_rd16(r + 0x54 /* PS1-layout */) : ec_rd16(r + 0x56 /* PS1-layout */));
     r[0xA] = 1;                                                            /* PS1-layout */
     r[0x387] = flaw == 10 ? 0 : 1;                                          /* PS1-layout */
     r[0x64] = 0x10;                                                         /* PS1-layout */
@@ -218,7 +218,7 @@ void functest_st13_func_8010EC98(void) {
             || ec_rd16(r + 0x380) != L->o380 || r[0xA] != 1 || r[0x387] != 1 || r[0x64] != 0x10 || r[0x65] != 0x10 || r[0x66] != 0x10 /* PS1-layout */
             || clog.c[0].rec[0xAC] != L->oAC) { /* the animation byte is stored before the call */
             fprintf(stderr, "st13 func_8010EC98 (%s): by construction: %d calls, anim %lld/%d, +AC %02X/%02X, +E %02X/%02X, +380 %04X/%04X\n", name, clog.n, clog.c[0].v[1], L->anim,
-                    r[0xAC], L->oAC, r[0xE], L->o0E, ec_rd16(r + 0x380), L->o380); /* PS1-layout */
+                    r[0xAC] /* PS1-layout */, L->oAC, r[0xE] /* PS1-layout */, L->o0E, ec_rd16(r + 0x380 /* PS1-layout */), L->o380);
             FT_CHECK(0);
         }
     }
