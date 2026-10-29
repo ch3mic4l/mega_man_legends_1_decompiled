@@ -19,6 +19,8 @@ below is `tools/diff.py FUNC --nonmatching` on a fresh `ninja` (`--nonmatching` 
 and `docs/hard-m7-farmhits26.md:36` lists `func_80037CD8` as "already MATCHING"; the first is stale, the second is wrong (see below).
 
 ## `func_8001C95C` (`src/main/game_80017618.c`): a MATCH through a device; lead for a ruling
+
+**Resolved 2026-10-28:** the user approved the flag as a single-function block (D1 amendment, seventeenth); `func_8001C95C` is MATCHING in `src/main/game_8001C95C.c`, no device.
 Baseline 18 lines, 340 vs 336 B. The HEAD form also matches with `-fno-expensive-optimizations` (`docs/hard.md:275-330`,
 `docs/hard-m7-swfix19.md:97`), which is a compiler-flag question. **Lead:** two externs for one object through `__asm__` labels,
 
