@@ -141,7 +141,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
     s32 pos;
     s32 bytes_left;
     u8 *src;
-    u8 flags;
+    u32 flags;
 
     D_80098828 = 0;
     if (intr == 1) {
@@ -196,7 +196,6 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
  * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
 extern u8 D_80098814[]; /* the read position (CdlLOC) */
 extern s32 D_80098A7C;
-extern s32 D_8009881C;
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
 void func_8001CF98(s32 file) {
@@ -225,7 +224,7 @@ void func_8001CF98(s32 file) {
 /* CdReady callback of the ring reader: stores each data-ready sector (checked against the expected position, error 0x40) in the next slot of Cd_sector_ring and marks it in Cd_ring_flags (a slot still full is error 1, another interrupt error 4); when the remaining size D_8009881C is used up, or on an error, it removes the callbacks and pauses the drive. */
 void Cd_ready_cb_ring(u8 intr, u8 *result) {
     s32 pos;
-    u8 flags;
+    u32 flags;
 
     D_80098828 = 0;
     if (intr == 1) {
@@ -464,7 +463,7 @@ void Cd_enqueue_7_file(s32 file) {
     Cd_enqueue_7(Cd_file_table[file].lba);
 }
 
-void func_80012E98(s32 arg0);
+void func_80012E98(s16 arg0);
 
 /* Waits, handing control to the main thread each frame, until the request queue is empty. */
 void Cd_wait_idle(void) {

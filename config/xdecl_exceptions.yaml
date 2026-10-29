@@ -11,6 +11,15 @@ exceptions:
     reason: >-
       the pools' in-use words: the -G0 unit (game_800485E4.c) matches only with the unsized-array form (absolute lui/lw addressing), the -G32
       units with scalar u32 ($gp-relative); docs/hard.md ("pool-free pair", func_8002FBF4) and docs/hard-ptrorder.md
+  - globals: [Game_stage]
+    files:
+      - src/main/game_80017618.c
+      - src/main/game_8001CAAC.c
+      - src/main/game_800485E4.c
+      - src/main/game_80064060.c
+    reason: >-
+      the stage number byte: the loader's mode dispatch indexes a table with it as the scalar `s8` (a signed byte load, `lb`); game_800485E4.c (`s8 Game_stage[]`) and game_80064060.c read and
+      write it as `u8 Game_stage[]`. The unsigned array form would change the load (`lbu`) in the loader's matching functions
   - globals: [D_800C356C]
     files:
       - src/ovl/st12/text.c
