@@ -596,10 +596,10 @@ void func_8010B77C(StgRec *o) {
     } else if (((s8)r[0x350] /* PS1-layout */ & 3) == 0) {
         e = &D_80114D70[r[0x34E] /* PS1-layout */ & 7];
         slot = e->idx;
-        *(Bytes8U *)&o->f340 = *(Bytes8U *)&e->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+        *(Bytes8U *)(r + 0x340) = *(Bytes8U *)&e->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
         fx = func_80031618();
         if (fx != NULL) {
-            fx[0] = 5;
+            fx[0] = 5; /* PS1-layout */
             fx[2] = 0x80; /* PS1-layout */
             fx[3] = 0x40; /* PS1-layout */
             fx[0xD] = r[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
