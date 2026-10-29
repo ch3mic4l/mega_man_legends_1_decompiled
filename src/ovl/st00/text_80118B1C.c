@@ -873,7 +873,8 @@ u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 
 #ifdef NON_MATCHING
-void func_8011917C(StgPalAnim *a) {
+void func_8011917C(StgRec *rec) {
+    StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 sp10[4];
     u8 sp20[8];
     s32 wrapped = 0;
