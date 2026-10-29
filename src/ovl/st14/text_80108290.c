@@ -1385,7 +1385,30 @@ void func_8010A948(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A948);
 #endif
 
+#ifdef NON_MATCHING
+void func_8010AA10(StgRec *rec) {
+    u8 *c = (u8 *)rec + 0x64; /* PS1-layout */
+    s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382);
+
+    rec->f56 = (s16)(((u16)rec->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    if (rec->fA7 == -1) {
+        rec->state = 0;
+    }
+    rec->f15E = (c[0] & 0x1F) | ((c[1] & 0x1F) << 5) | ((c[2] & 0x1F) << 10);
+    c[2]++;
+    rec->f15E = (s16)rec->f15E | (s16)0x8000;
+    if ((s8)c[2] >= 0x10) {
+        rec->f15E &= 0x7FFF;
+        c[2] = 0x10;
+        if ((s8)c[0] != 0x10) {
+            c[0] = (s8)c[0] + 4;
+            c[1] += 4;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010AA10);
+#endif
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, f382)) & 0xFFF. When the signed byte fA7
  * == -1: f09 = 1, state = 0. When f03 == 2: f15E = the low 5 bits (mask 0x1F) of bytes +0x64,
