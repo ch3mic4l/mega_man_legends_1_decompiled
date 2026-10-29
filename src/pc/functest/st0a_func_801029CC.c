@@ -71,6 +71,15 @@ static void wr16(u8 *p, u32 v) {
     memcpy(p, &h, 2);
 }
 
+/* xor a halfword of the window at a byte offset */
+static void bump16(u8 *w, u32 off, u32 x) {
+    wr16(w + off, rdu16(w + off) ^ x);
+}
+
+static void copyb(u8 *w, u32 dst, u32 src, u32 n) {
+    memmove(w + dst, w + src, n);
+}
+
 static void wr32(u8 *p, u32 v) {
     memcpy(p, &v, 4);
 }
@@ -106,12 +115,12 @@ static int log_eq(const Log *a, const Log *b) {
 
 /* what the doubles do to the window after their call (shared by the hooks and the model) */
 static void scr_turn(u8 *w, const Case *c) { /* only +0x44: C leaves the order of the +0x56 read and the call in one expression unspecified */
-    wr16(w + 0x44, rdu16(w + 0x44) ^ c->sc44); /* PS1-layout */
+    bump16(w, 0x44, c->sc44);
 }
 
 static void scr_height(u8 *w, const Case *c) {
-    wr16(w + 0x2E, rdu16(w + 0x2E) ^ c->sc2e);   /* PS1-layout */
-    wr16(w + 0x34A, rdu16(w + 0x34A) ^ c->sc34a); /* PS1-layout */
+    bump16(w, 0x2E, c->sc2e);
+    bump16(w, 0x34A, c->sc34a);
 }
 
 static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
@@ -205,8 +214,8 @@ static void model(u8 *w, const Case *c, Log *L, int fl) {
         }
     }
     if (turn) {
-        memcpy(w + 0x14, w + 0x2C, fl == 20 ? 4 : 8);  /* PS1-layout */
-        memcpy(w + 0x1C, w + 0x34, fl == 19 ? 12 : 16); /* PS1-layout */
+        copyb(w, 0x14, 0x2C, fl == 20 ? 4 : 8);
+        copyb(w, 0x1C, 0x34, fl == 19 ? 12 : 16);
         if (fl == 21) {
             wr16(w + 0x16, d);       /* PS1-layout */
             wr32(w + 0x20, d << 16); /* PS1-layout */
