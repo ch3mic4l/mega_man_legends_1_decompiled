@@ -188,13 +188,13 @@ static void model(const Case *cs, int q) {
 
     m_log.n = 0;
     if (q != F_NO_POS2) {
-        memcpy(r + 0x2C, r + 0x14, 8); /* PS1-layout */
+        memcpy(r + 0x2C /* PS1-layout */, r + 0x14 /* PS1-layout */, 8);
     }
     if (q != F_NO_FIX2) {
-        memcpy(r + 0x34, r + 0x1C, 16); /* PS1-layout */
+        memcpy(r + 0x34 /* PS1-layout */, r + 0x1C /* PS1-layout */, 16);
     }
     if (q != F_NO_ROT2) {
-        memcpy(r + 0x5C, r + 0x54, 8); /* PS1-layout */
+        memcpy(r + 0x5C /* PS1-layout */, r + 0x54 /* PS1-layout */, 8);
     }
     if (q == F_FIX_OLD) {
         wrw(r, 0x1C, (u32)((s32)(s16)rdh(r, 0x14) * 65536));
