@@ -1044,10 +1044,9 @@ void func_80118090(StgRec *obj) {
     look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
     look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
     bearing = func_80031198((SVECTOR *)&pl->pos, pos);
-    do {
-        away_ang = func_80031198(pos, (SVECTOR *)&pl->pos);
-        Camera_move_start_scene_hold(look_at, 0x180, bearing - 0x500, D_800A396C);
-    } while (0);
+    away_ang = func_80031198(pos, (SVECTOR *)&pl->pos);
+    bearing -= 0x500;
+    Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
     *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
     func_800322A8((u8 *)obj, 0x14, 0);
     if (func_80118D74(&pl->pos, (StgPos *)pos) < 0x80) {
