@@ -1041,7 +1041,23 @@ typedef struct {
 PS1_LAYOUT(St05Row, 0x34);
 extern St05Row D_801379F8[];
 
+#ifdef NON_MATCHING
+/* The sound/message value for the entry f0F: with the count at 3 it is the row's word +0x10 plus the square of (row word - (f48 & ~3)) / 15, else the row's word at +4 + count * 4. Frame 0x18, not 0x20 (docs/hard-m7-stageasm3.md). */
+void func_8012B948(StgRec *r) {
+    s32 idx = *(s8 *)&r->f0F;
+    s32 count = D_800C1B94[idx * 3].zero;
+    s32 q;
+
+    if (count == 3) {
+        q = (u32)(D_801379F8[idx].f00 - (*(u32 *)((u8 *)r + 0x48) /* PS1-layout */ & ~3)) / 15;
+        func_8005C224(D_801379F8[idx].f10 + q * q);
+    } else {
+        func_8005C224(D_801379F8[idx].f04[count]);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
+#endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
 typedef struct {
