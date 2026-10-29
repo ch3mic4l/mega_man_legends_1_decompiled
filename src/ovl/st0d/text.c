@@ -2433,10 +2433,10 @@ void func_801042D0(StgRec *arg0, StgAimRec *arg1) {
         arg1->f2C = PS1_A(D_8010DA34);
     }
     func_80104800(arg0, arg1);
-    *(u32 *)&arg0->fBC = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
     arg0->fC0 = 0;
     arg0->fC4 = 0;
-    *(u32 *)&arg0->padC8 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;

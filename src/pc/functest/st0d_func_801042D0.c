@@ -136,6 +136,7 @@ static void model(u8 *ram, Log *l, int flaw, const Member *m) {
 
     l->n = 0;
     alloc_i = 0;
+    /* PS1-layout: owner record byte 0 */
     r[0] |= (flaw == 1) ? 4 : 6;
     event(l, ram, K_EVT, REC, 0, 0);
     wr16(r + 0x44, flaw == 2 ? 0x101u : 0x100u); /* PS1-layout */
@@ -143,6 +144,7 @@ static void model(u8 *ram, Log *l, int flaw, const Member *m) {
     wr32(r + 0x10, 0); /* PS1-layout */
     wr16(r + 0x46, 0); /* PS1-layout */
     wr16(r + 0x48, 0); /* PS1-layout */
+    /* PS1-layout: owner record and aim record offsets */
     wr32(a + 0x10, (u32)(s32)(s16)rd16(r + 0x44) * 0x10000u); /* PS1-layout: aim +0x10 */
     wr32(a + 0x14, (u32)(s32)(s16)rd16(r + (flaw == 19 ? 0x44 : 0x48)) * 0x10000u); /* PS1-layout: aim +0x14 */
     v56 = (u32)(s32)(s16)rd16(r + 0x56); /* PS1-layout */
@@ -162,6 +164,7 @@ static void model(u8 *ram, Log *l, int flaw, const Member *m) {
     alloc_i = 1;
     if (fxoff[0] != 0) {
         f = ram + fxoff[0];
+        /* PS1-layout: effect record bytes */
         f[0] = (flaw == 8) ? 2 : 1;
         f[2] = 0x15;
         f[3] = 0;
@@ -174,6 +177,7 @@ static void model(u8 *ram, Log *l, int flaw, const Member *m) {
     alloc_i = 2;
     if (fxoff[1] != 0 && !(flaw == 16 && fxoff[0] == 0)) {
         f = ram + fxoff[1];
+        /* PS1-layout: effect record bytes */
         f[2] = (flaw == 17) ? 0x14 : 0x15;
         f[0] = 1;
         f[3] = (flaw == 9) ? 0 : 1;

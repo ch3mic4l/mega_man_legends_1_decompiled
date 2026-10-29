@@ -3994,7 +3994,6 @@ typedef struct {
 } StgAimRec;
 PS1_LAYOUT(StgAimRec, 0x30);
 
-void func_801123C0(StgRec *arg0, StgAimRec *arg1);
 #ifdef NON_MATCHING
 extern u8 D_8011B788[];
 extern u8 D_8011B9EC[];
@@ -4022,10 +4021,10 @@ void func_80111E90(StgRec *arg0, StgAimRec *arg1) {
         arg1->f2C = PS1_A(D_8011B9EC);
     }
     func_801123C0(arg0, arg1);
-    *(u32 *)&arg0->fBC = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xBC) = 0; /* PS1-layout */
     arg0->fC0 = 0;
     arg0->fC4 = 0;
-    *(u32 *)&arg0->padC8 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
         fx->kind = 1;
