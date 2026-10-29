@@ -101,13 +101,13 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     r[0x66] = (u8)nb2;
     wr16(r + 0x15E, v1);
     if (flaw == 6 ? ((nb2 & 0xFF) >= 0x10) : flaw == 5 ? ((s8)nb2 >= 0x11) : flaw == 3 ? ((nb2 & 0xFF) >= 0x10) : ((s8)nb2 >= 0x10)) {
-        wr16(r + 0x15E, flaw == 3 ? v1 : (v1 & 0x7FFF));
+        wr16(r + 0x15E, flaw == 3 ? v1 : (v1 & 0x7FFF)); /* PS1-layout */
         if (flaw != 7)
-            r[0x66] = 0x10;
-        if (flaw == 9 ? ((s8)r[0x64] == 0x10) : ((s8)r[0x64] != 0x10)) {
-            r[0x64] = (u8)((s8)r[0x64] + (flaw == 8 ? 5 : 4));
+            r[0x66] = 0x10; /* PS1-layout */
+        if (flaw == 9 ? ((s8)r[0x64] == 0x10) : ((s8)r[0x64] != 0x10)) { /* PS1-layout */
+            r[0x64] = (u8)((s8)r[0x64] + (flaw == 8 ? 5 : 4)); /* PS1-layout */
             if (flaw != 15)
-                r[0x65] = (u8)(b1 + 4);
+                r[0x65] = (u8)(b1 + 4); /* PS1-layout */
         }
     }
 }
@@ -156,6 +156,7 @@ static int run_case(const char *what, u32 seed, unsigned b0, unsigned b1, unsign
     (void)check_lit;
     r = ps1ram + REC;
     if (r[0xAC] != 5 || r[0xA] != 6) { /* PS1-layout */
+        /* PS1-layout: r[0xAC], r[0xA] */
         fprintf(stderr, "st14 func_8010A948 (%s): by construction: fAC %u state %u\n", what, r[0xAC], r[0xA]); /* PS1-layout */
         ok = 0;
     }
@@ -209,6 +210,7 @@ void functest_st14_func_8010A948(void) {
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, 0x40u + i, lits[i].b0, lits[i].b1, lits[i].b2, 1, NULL));
         if (rd16(r + 0x15E) != lits[i].f15e || r[0x64] != lits[i].o0 || r[0x65] != lits[i].o1 || r[0x66] != lits[i].o2) { /* PS1-layout */
+            /* PS1-layout: r +0x15E, 0x64..0x66 */
             fprintf(stderr, "st14 func_8010A948 (%s): by construction: f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, rd16(r + 0x15E), lits[i].f15e, r[0x64], r[0x65], r[0x66], /* PS1-layout */
                     lits[i].o0, lits[i].o1, lits[i].o2);
             FT_CHECK(0);

@@ -117,42 +117,42 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         call_callee(im, l);
     }
     if (flaw == 3 ? (r[3] != 2) : (r[3] == 2)) { /* PS1-layout */
-        b0 = r[0x64];
-        b1 = r[0x65];
-        b2 = r[0x66];
+        b0 = r[0x64]; /* PS1-layout */
+        b1 = r[0x65]; /* PS1-layout */
+        b2 = r[0x66]; /* PS1-layout */
         nb2 = (b2 + 1) & 0xFF;
         packed = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10);
         v1 = (packed | (flaw == 4 ? 0u : 0x8000u)) & 0xFFFF;
-        r[0x66] = (u8)nb2;
-        wr16(r + 0x15E, v1);
+        r[0x66] = (u8)nb2; /* PS1-layout */
+        wr16(r + 0x15E, v1); /* PS1-layout */
         if (flaw == 8 ? ((s8)nb2 >= 0x11) : ((s8)nb2 >= 0x10)) {
-            wr16(r + 0x15E, flaw == 5 ? v1 : (v1 & 0x7FFF));
+            wr16(r + 0x15E, flaw == 5 ? v1 : (v1 & 0x7FFF)); /* PS1-layout */
             if (flaw != 6)
-                r[0x66] = 0x10;
-            if ((s8)r[0x64] != 0x10) {
-                r[0x64] = (u8)((s8)r[0x64] + 4);
+                r[0x66] = 0x10; /* PS1-layout */
+            if ((s8)r[0x64] != 0x10) { /* PS1-layout */
+                r[0x64] = (u8)((s8)r[0x64] + 4); /* PS1-layout */
                 if (flaw != 7)
-                    r[0x65] = (u8)(b1 + 4);
+                    r[0x65] = (u8)(b1 + 4); /* PS1-layout */
             }
         }
     }
     if (flaw == 9 ? ((s8)r[0xA7] != -1) : ((s8)r[0xA7] == -1)) { /* PS1-layout */
-        if (r[3] == 2) {
-            r[9] = flaw == 10 ? 9 : 8;
+        if (r[3] == 2) { /* PS1-layout */
+            r[9] = flaw == 10 ? 9 : 8; /* PS1-layout */
             if (flaw != 11)
-                r[0xA] = 0;
+                r[0xA] = 0; /* PS1-layout */
         } else {
             if (flaw != 12)
-                r[0xCA] &= 0xFD;
-            wr16(r + 0x44, flaw == 13 ? 0x51 : 0x50);
+                r[0xCA] &= 0xFD; /* PS1-layout */
+            wr16(r + 0x44, flaw == 13 ? 0x51 : 0x50); /* PS1-layout */
             if (flaw != 14)
-                r[9] = 0;
-            wr16(r + 0x382, flaw == 15 ? 0x11 : 0x10);
-            r[0x386] = flaw == 16 ? 0x3D : 0x3C;
+                r[9] = 0; /* PS1-layout */
+            wr16(r + 0x382, flaw == 15 ? 0x11 : 0x10); /* PS1-layout */
+            r[0x386] = flaw == 16 ? 0x3D : 0x3C; /* PS1-layout */
             if (flaw != 17)
-                r[0xCA] |= 0x80;
+                r[0xCA] |= 0x80; /* PS1-layout */
             if (flaw != 18)
-                r[0xCB] = 0;
+                r[0xCB] = 0; /* PS1-layout */
         }
     }
 }
@@ -298,7 +298,8 @@ void functest_st14_func_8010A5F8(void) {
         FT_CHECK(run_case(name, 0x40u + i, &L->in, NULL));
         if (rd16(r + 0x56) != L->o56 || rd16(r + 0x382) != L->o382 || rd16(r + 0x44) != L->o44 || rd16(r + 0x15E) != L->o15e || r[9] != L->o9 || r[0xA] != L->oA || r[0xCA] != L->oCA || r[0xCB] != L->oCB || r[0x386] != L->o386 || r[0x64] != L->o0 || r[0x65] != L->o1 || r[0x66] != L->o2) { /* PS1-layout */
             fprintf(stderr, "st14 func_8010A5F8 (%s): by construction: f56 %04X/%04X, f382 %04X/%04X, f44 %04X/%04X, f15E %04X/%04X, +9 %02X/%02X, +A %02X/%02X, +CA %02X/%02X, +CB %02X/%02X, +386 %02X/%02X, bytes %02X %02X %02X / %02X %02X %02X (got/want)\n", name, /* PS1-layout */
-                    rd16(r + 0x56), L->o56, rd16(r + 0x382), L->o382, rd16(r + 0x44), L->o44, rd16(r + 0x15E), L->o15e, r[9], L->o9, r[0xA], L->oA, r[0xCA], L->oCA, r[0xCB], L->oCB, r[0x386], L->o386, r[0x64], r[0x65], r[0x66], L->o0, L->o1, L->o2);
+                    /* PS1-layout: r +0x56, 0x382, 0x44, 0x15E, 9, 0xA, 0xCA, 0xCB, 0x386, 0x64..0x66 */
+                    rd16(r + 0x56), L->o56, rd16(r + 0x382), L->o382, rd16(r + 0x44), L->o44, rd16(r + 0x15E), L->o15e, r[9], L->o9, r[0xA], L->oA, r[0xCA], L->oCA, r[0xCB], L->oCB, r[0x386], L->o386, r[0x64], r[0x65], r[0x66], L->o0, L->o1, L->o2); /* PS1-layout */
             FT_CHECK(0);
         }
     }

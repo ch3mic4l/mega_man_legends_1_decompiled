@@ -85,31 +85,33 @@ static s32 h_turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
 static void model(u8 *im, Log *l, unsigned flaw) {
     u8 *r = im + REC;
     u32 b0, b1, b2, v1, packed, nb2, f56pre;
+    /* PS1-layout: r +0x56, 0x382 */
     s32 base = (s16)rd16(r + 0x56), lim = (s16)rd16(r + 0x382); /* PS1-layout */
 
     f56pre = rd16(r + 0x56); /* PS1-layout */
     log_call(l, im, flaw == 16 ? REC + 0x10 : REC + 0x14, TURN_B, flaw == 14 ? (long long)(u16)base : base, flaw == 15 ? (long long)(u16)lim : lim);
     if (cur_scr >= 0)
         wr16(r + 0x56, (u32)cur_scr); /* PS1-layout */
+    /* PS1-layout: r +0x56 */
     wr16(r + 0x56, ((flaw == 12 ? f56pre : rd16(r + 0x56)) + (u32)cur_ret) & (flaw == 13 ? 0x7FFu : flaw == 17 ? 0xFFFFu : 0xFFFu)); /* PS1-layout */
     if (flaw == 11 ? ((s8)r[0xA7] != -1) : ((s8)r[0xA7] == -1)) /* PS1-layout */
         r[0xA] = 0; /* PS1-layout */
-    b0 = r[0x64];
-    b1 = r[0x65];
-    b2 = r[0x66];
+    b0 = r[0x64]; /* PS1-layout */
+    b1 = r[0x65]; /* PS1-layout */
+    b2 = r[0x66]; /* PS1-layout */
     nb2 = (b2 + 1) & 0xFF;
     packed = (b0 & (flaw == 18 ? 0x3Fu : 0x1Fu)) | ((b1 & 0x1F) << (flaw == 1 ? 4 : 5)) | (((flaw == 4 ? nb2 : b2) & 0x1F) << 10);
     v1 = (packed | (flaw == 2 ? 0u : 0x8000u)) & 0xFFFF;
-    r[0x66] = (u8)nb2;
-    wr16(r + 0x15E, v1);
+    r[0x66] = (u8)nb2; /* PS1-layout */
+    wr16(r + 0x15E, v1); /* PS1-layout */
     if (flaw == 6 ? ((nb2 & 0xFF) >= 0x10) : flaw == 5 ? ((s8)nb2 >= 0x11) : flaw == 3 ? ((nb2 & 0xFF) >= 0x10) : ((s8)nb2 >= 0x10)) {
-        wr16(r + 0x15E, flaw == 3 ? v1 : (v1 & 0x7FFF));
+        wr16(r + 0x15E, flaw == 3 ? v1 : (v1 & 0x7FFF)); /* PS1-layout */
         if (flaw != 7)
-            r[0x66] = 0x10;
-        if (flaw == 9 ? ((s8)r[0x64] == 0x10) : ((s8)r[0x64] != 0x10)) {
-            r[0x64] = (u8)((s8)r[0x64] + (flaw == 8 ? 5 : 4));
+            r[0x66] = 0x10; /* PS1-layout */
+        if (flaw == 9 ? ((s8)r[0x64] == 0x10) : ((s8)r[0x64] != 0x10)) { /* PS1-layout */
+            r[0x64] = (u8)((s8)r[0x64] + (flaw == 8 ? 5 : 4)); /* PS1-layout */
             if (flaw != 10)
-                r[0x65] = (u8)(b1 + 4);
+                r[0x65] = (u8)(b1 + 4); /* PS1-layout */
         }
     }
 }
@@ -228,7 +230,8 @@ void functest_st14_func_8010AA10(void) {
         FT_CHECK(run_case(name, 0x40u + i, &lits[i].in, NULL));
         if (rd16(r + 0x56) != lits[i].o56 || r[0xA] != lits[i].ost || rd16(r + 0x15E) != lits[i].f15e || r[0x64] != lits[i].o0 || r[0x65] != lits[i].o1 || r[0x66] != lits[i].o2) { /* PS1-layout */
             fprintf(stderr, "st14 func_8010AA10 (%s): by construction: f56 %04X want %04X, state %u want %u, f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, /* PS1-layout */
-                    rd16(r + 0x56), lits[i].o56, r[0xA], lits[i].ost, rd16(r + 0x15E), lits[i].f15e, r[0x64], r[0x65], r[0x66], lits[i].o0, lits[i].o1, lits[i].o2);
+                    /* PS1-layout: r +0x56, 0xA, 0x15E, 0x64..0x66 */
+                    rd16(r + 0x56), lits[i].o56, r[0xA], lits[i].ost, rd16(r + 0x15E), lits[i].f15e, r[0x64], r[0x65], r[0x66], lits[i].o0, lits[i].o1, lits[i].o2); /* PS1-layout */
             FT_CHECK(0);
         }
     }

@@ -76,15 +76,15 @@ static void model(u8 *im, u8 *sc, const In *in, unsigned flaw) {
             m[k] *= a4;
     }
     cnt = rd32(im + COUNT);
-    cursor = rd32(sc + 0x70);
+    cursor = rd32(sc + 0x70); /* PS1-layout */
     slot_off = cursor & 0x1FFFFFu;
     wr32(im + LIST + 4 * cnt, cursor); /* func_8002D4B8 */
     wr32(im + COUNT, cnt + 1);
-    wr32(sc + 0x70, cursor + 0x20);
+    wr32(sc + 0x70, cursor + 0x20); /* PS1-layout */
     s = im + slot_off;
     wr32(s + 0x00, a2);
-    wr32(s + 0x0C, flaw == 9 ? 0x10100u : 0x10101u);
-    wr32(s + 0x08, a0);
+    wr32(s + 0x0C, flaw == 9 ? 0x10100u : 0x10101u); /* PS1-layout */
+    wr32(s + 0x08, a0); /* PS1-layout */
     if (flaw == 3)
         rgb0 = ((m[0] & 0xFF) << 16) | ((m[2] & 0xFF) << 8) | 0x52000000u | (m[1] & 0xFF);
     else if (flaw == 6)
@@ -93,11 +93,11 @@ static void model(u8 *im, u8 *sc, const In *in, unsigned flaw) {
         rgb0 = (m[0] << 16) | ((m[1] << 8) | 0x52000000u) | m[2];
     else
         rgb0 = ((m[0] & 0xFF) << 16) | (((m[1] & 0xFF) << 8) | (flaw == 11 ? 0x50000000u : 0x52000000u)) | (m[2] & 0xFF);
-    wr32(s + 0x04, rgb0);
+    wr32(s + 0x04, rgb0); /* PS1-layout */
     if (flaw != 8)
-        wr32(s + 0x18, 0xE1000020u);
+        wr32(s + 0x18, 0xE1000020u); /* PS1-layout */
     z = ((u32)(s32)in->a3 << 16) + (flaw == 5 ? (u32)(s32)(s16)in->a1 : flaw == 4 ? 0u : (u32)in->a1);
-    wr32(s + 0x10, z);
+    wr32(s + 0x10, z); /* PS1-layout */
 }
 
 static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
@@ -187,6 +187,7 @@ void functest_st14_func_80105D28(void) {
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, &lits[i].in, NULL));
         if (rd32(sl + 4) != lits[i].rgb0 || rd32(sl + 0x10) != lits[i].z || rd32(sl) != lits[i].in.a2 || rd32(sl + 8) != lits[i].in.a0 || rd32(sl + 0xC) != 0x10101u || rd32(sl + 0x18) != 0xE1000020u) { /* PS1-layout */
+            /* PS1-layout: sl +4, +0x10, +0, +8, +0xC, +0x18 */
             fprintf(stderr, "st14 func_80105D28 (%s): by construction: rgb0 %08X want %08X, z %08X want %08X\n", name, rd32(sl + 4), lits[i].rgb0, rd32(sl + 0x10), lits[i].z); /* PS1-layout */
             FT_CHECK(0);
         }
