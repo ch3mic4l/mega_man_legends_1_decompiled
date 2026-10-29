@@ -1633,7 +1633,55 @@ void func_8010D584(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E09C[obj->f08])(obj);
 }
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_8010D5C0.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard-m7-families3.md): the four word stores at
+ * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st14's func_8010B714 and st1a's func_8010D7E8 (they differ in the address stored at +0x78).
+ *
+ * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
+ * func_8002F9C4, func_80036478 on the sub-block at +0x348 (4, -0x60), the table address D_8011E0A8 at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
+ * through D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record |
+ * 0x01000000 (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
+#ifdef NON_MATCHING
+extern u8 D_8011E0A8[];
+
+void func_8010D5C0(StgRec *r) {
+    u32 w;
+
+    r->f158 = 0x02000200;
+    r->f15C = 0x200;
+    r->f15E = 0x4210;
+    r->f54 = 0;
+    r->f58 = 0;
+    r->f48 = 0;
+    r->f46 = 0;
+    r->f44 = 0;
+    r->f50 = 0;
+    r->f4E = 0;
+    r->f4C = 0;
+    r->f00 |= 2;
+    func_8002F9C4((u8 *)r, 0);
+    func_80036478((u8 *)r + 0x348 /* PS1-layout */, 4, -0x60);
+    r->f78 = PS1_A(D_8011E0A8);
+    r->f74 = 0;
+    r->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] << 4;
+    r->f6E = r->fB0;
+    r->fB2 = 0;
+    *(u32 *)((u8 *)r + 0x358) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0x368) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)r + 0x36C) /* PS1-layout */ = 0;
+    w = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000;
+    r->f37C = 0x100;
+    r->f37E = 0x40;
+    *(u32 *)((u8 *)r + 0x378) /* PS1-layout: the word over f378 and f37A */ = w;
+    func_800322A8((u8 *)r, 0, 0);
+    r->f08 = 1;
+    r->f09 = 0;
+    r->state = 0;
+    r->f0B = 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D5C0);
+#endif
 
 extern u32 D_8011E0B4[];
 void func_8010D838(StgRec *r);
@@ -2038,9 +2086,34 @@ void func_8010E208(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E248);
-
 void func_8010E33C(StgRec *arg0);
+
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_8010E248.c). Every plain form is 124 B against 128 B and 7 differing lines (docs/hard-m7-stageasm13.md):
+ * cc1 loads the state byte above the store of f4E, the target loads it after it.
+ * After func_8010E33C, when the byte f74 is 0: the motion halfwords f44 = 0x40 and f46 = -0xE0 (f09 == 6) or -0xA0, f4E = 0x20, state += 1. Then func_8010E360. */
+#ifdef NON_MATCHING
+void func_8010E248(StgRec *arg0) {
+    s16 y;
+
+    func_8010E33C(arg0);
+    if ((s8) arg0->f74 == 0) {
+        if (arg0->f09 == 6) {
+            arg0->f44 = 0x40;
+            y = -0xE0;
+        } else {
+            arg0->f44 = 0x40;
+            y = -0xA0;
+        }
+        arg0->f46 = y;
+        arg0->f4E = 0x20;
+        arg0->state += 1;
+    }
+    func_8010E360(arg0);
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010E248);
+#endif
+
 /* func_8010E33C; when the byte f74 is 0: f09 == 6 gives fAC = 4, f09 = 7, state = 0, otherwise func_8010E3FC; when f74 is nonzero, func_8010E360. */
 void func_8010E2C8(StgRec *arg0) {
     func_8010E33C(arg0);

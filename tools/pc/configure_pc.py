@@ -306,6 +306,8 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
 FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8"]), ("st03", ["func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
+                        # st09 func_8010E248's test (src/pc/functest/st09_func_8010E248.c): its two callees, C in its own translation unit
+                        ("st09", ["func_8010E33C", "func_8010E360"]),
                         # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): three routines of its overlay, called inside it
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
