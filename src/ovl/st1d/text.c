@@ -781,7 +781,7 @@ void func_80101DFC(StgRec *rec) {
         rec->fAC = 0;
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
-            grp[0x5A] = (s8)rec->f0E; /* PS1-layout */
+            grp[0x5A] = rec->f0E; /* PS1-layout */
             other = (StgRec *)func_80036294((s8)rec->f0E);
             other->f0E |= 8;
             other = (StgRec *)func_80036294(rec->f0D);

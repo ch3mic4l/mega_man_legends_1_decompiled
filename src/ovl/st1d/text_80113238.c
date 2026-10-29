@@ -190,7 +190,7 @@ void func_80113788(StgRec *rec) {
         break;
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            if (func_80113B18(rec) & 0xFF) {
+            if (func_80113B18(rec) & 0xFF) { /* low-byte mask of the s32 answer (as above): without it 11 lines differ, 348 B vs 352 B */
                 rec->f09 = rec->f09 + 1;
             } else {
                 pl->f184 = 0;
