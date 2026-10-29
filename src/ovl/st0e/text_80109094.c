@@ -2382,7 +2382,55 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D9F8);
 #endif
 
+/* Same spark spawner as func_8010D9F8, but the angle range comes from the caller: the first angle is `start`, each spark advances it by (end - start) / count plus rand() & 0x3F.
+ * FUNCTIONAL (functest src/pc/functest/st0e_func_8010DC00.c): plain C stays far from the asm, cc1 hoists the table row addresses out of the loop where the target keeps only idx * 0x14 (docs/hard-m7-farmhits24.md). */
+#ifdef NON_MATCHING
+void func_8010DC00(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) {
+    s16 *origin = pos;
+    s32 angle = start;
+    s32 step = (end - start) / count;
+    s32 i;
+    StgFx *fx;
+    s16 *speed_row;
+
+    for (i = 0; i < count; i++) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x11;
+            fx->f3 = kind;
+            fx->f0C = idx;
+            fx->f18 = 0x2E808080;
+            fx->f1C = origin[0];
+            fx->f1E = origin[1];
+            fx->f20 = origin[2];
+            if (kind != 0) {
+                StgSparkRowB *b = &D_80110BDC[idx];
+
+                fx->f34 = b->f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
+                speed_row = (s16 *)b;
+            } else {
+                StgSparkRowA *a = &D_80110B3C[idx];
+
+                fx->f14 = a->f8;
+                fx->f22 = a->fC;
+                fx->f23 = a->fD;
+                speed_row = (s16 *)a;
+            }
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
+            fx->f24 = speed_row[3];
+        }
+        angle += step + (rand() & 0x3F);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DC00);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C10 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010DE08(ObjHdr *hdr) {
