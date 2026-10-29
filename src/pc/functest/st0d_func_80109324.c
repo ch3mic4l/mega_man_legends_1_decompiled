@@ -102,15 +102,15 @@ static void expect(Img *g, int mut, s32 color) {
     }
     if (mut == 11)
         st32(pk, 0xFFFFFFFFu);
-    st32(pk + 4, mut == 5 ? (u32)color - step * 0x10100u : mut == 6 ? (u32)color - step * 0x10001u : mut == 7 ? (u32)color + step : (u32)color - step * 0x10101u);
-    st32(pk + 8, (mut == 4 ? (u32)ldh(g->spk + 0xA) : ldhu(g->spk + 0xA)) | (((u32)ldh(g->spk + (mut == 3 ? 0xE : 0xC))) << 16));
-    st32(pk + 0xC, mut == 8 ? 0x3D480000u : 0x3D480040u);
-    st32(pk + 0x10, mut == 1 ? ldhu(g->spk + 0xE) : mut == 14 ? ldhu(g->spk + 8) : (u32)ldh(g->spk + 0xE));
-    st32(pk + 0x14, mut == 9 ? 0x4E0000u : 0x4E005Fu);
-    st32(pk + 0x18, mut == 2 ? (u32)ldh(g->spk + 8) : mut == 14 ? (u32)ldh(g->spk + 0xE) : ldhu(g->spk + 8));
-    st32(pk + 0x1C, mut == 10 ? 0x1F5Fu : 0x1F40u);
-    st32(pk + 0x20, mut == 12 ? 7u : 8u);
-    st32(pk + 0x24, mut == 13 ? 0x1F40u : 0x1F5Fu);
+    st32(pk + 4, mut == 5 ? (u32)color - step * 0x10100u : mut == 6 ? (u32)color - step * 0x10001u : mut == 7 ? (u32)color + step : (u32)color - step * 0x10101u); /* PS1-layout */
+    st32(pk + 8, (mut == 4 ? (u32)ldh(g->spk + 0xA) : ldhu(g->spk + 0xA)) | (((u32)ldh(g->spk + (mut == 3 ? 0xE : 0xC))) << 16)); /* PS1-layout */
+    st32(pk + 0xC, mut == 8 ? 0x3D480000u : 0x3D480040u); /* PS1-layout */
+    st32(pk + 0x10, mut == 1 ? ldhu(g->spk + 0xE) : mut == 14 ? ldhu(g->spk + 8) : (u32)ldh(g->spk + 0xE)); /* PS1-layout */
+    st32(pk + 0x14, mut == 9 ? 0x4E0000u : 0x4E005Fu); /* PS1-layout */
+    st32(pk + 0x18, mut == 2 ? (u32)ldh(g->spk + 8) : mut == 14 ? (u32)ldh(g->spk + 0xE) : ldhu(g->spk + 8)); /* PS1-layout */
+    st32(pk + 0x1C, mut == 10 ? 0x1F5Fu : 0x1F40u); /* PS1-layout */
+    st32(pk + 0x20, mut == 12 ? 7u : 8u); /* PS1-layout */
+    st32(pk + 0x24, mut == 13 ? 0x1F40u : 0x1F5Fu); /* PS1-layout */
 }
 
 void functest_st0d_func_80109324(void) {
