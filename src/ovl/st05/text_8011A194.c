@@ -4192,7 +4192,7 @@ void func_80121770(StgRec *rec, s32 step) {
         if (speed > 0) {
             rec->f54 -= speed >> 1;
         } else {
-            rec->f54 -= speed << 1;
+            rec->f54 -= (u32)speed << 1;
         }
     }
 }
