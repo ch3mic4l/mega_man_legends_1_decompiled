@@ -766,6 +766,9 @@ typedef struct {
 } StgSpawnCfg;
 PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
+/* Entry step of a stage object that may be linked to another object by f0D / f0E (negative: none). With neither, it starts animation 5 and marks
+ * the link byte at +0x43A as 0xFF (no link). Otherwise it starts animation 0, records the link and sets bit 3 on the f0E object (or the f0D object
+ * when f0E is not positive) and bit 2 on the f0D one in their flag byte at +0xE. Then it advances the state. What the link means is not read yet. */
 void func_80101DFC(StgRec *rec) {
     StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout */
     u8 *obj;
