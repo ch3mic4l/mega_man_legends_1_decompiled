@@ -1090,7 +1090,86 @@ void func_8012A0DC(ObjHdr *h) {
 extern u8 D_80138E10[];
 extern u8 D_80138E12[];
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012A118);
+typedef struct {
+    u8 kind;         /* 0x00 */
+    u8 pad1[2];
+    u8 f03;          /* 0x03 */
+    u8 pad4[4];
+    u8 f08;          /* 0x08 */
+    u8 pad9;
+    u8 f0A;          /* 0x0A */
+    u8 f0B;          /* 0x0B */
+    s8 f0C;          /* 0x0C */
+    s8 f0D;          /* 0x0D */
+    s8 f0E;          /* 0x0E */
+    u8 pad0F[9];
+    s32 f18;         /* 0x18 */
+    s32 f1C;         /* 0x1C */
+    s32 f20;         /* 0x20 */
+    s32 f24;         /* 0x24 */
+    s32 f28;         /* 0x28 */
+    s32 f2C;         /* 0x2C */
+    s32 f30;         /* 0x30 */
+    s32 f34;         /* 0x34 */
+    s16 pad38;
+    s16 f3A;         /* 0x3A */
+    u16 padB;
+    s16 f3E;         /* 0x3E */
+    u32 f40;         /* 0x40 */
+    u16 f44;         /* 0x44 */
+    u16 f46;         /* 0x46 */
+} StgFxA118;
+
+/* Effect handler: sets up a fresh spark record (scale 0x1000, colour, sprite from
+   the tables at D_80138E10/E12) and picks the frame index t for func_8002F9C4. */
+void func_8012A118(StgRec *h) {
+    StgFxA118 *fx = (StgFxA118 *)h;
+    u32 t;
+
+    fx->kind |= 2;
+    /* f03 is read again below (not cached in a local): caching it changes 21 lines and shrinks the function from 344 to 336 bytes */
+    t = fx->f03 & 0xF;
+    /* f0D is read twice (not cached in a local): caching it changes 14 lines and shrinks the function from 344 to 332 bytes */
+    fx->f44 = *(u16 *)&D_80138E10[t * 16 + fx->f0D * 4];
+    fx->f46 = *(u16 *)&D_80138E12[t * 16 + fx->f0D * 4];
+    fx->f40 = 0x2808080;
+    fx->f0A = 0;
+    fx->f3E = 0;
+    fx->f18 = 0x1000;
+    fx->f1C = 0;
+    fx->f20 = 0x1000;
+    fx->f24 = 0;
+    fx->f28 = 0x1000;
+    fx->f2C = 0;
+    fx->f30 = 0;
+    fx->f34 = 0;
+    *(s16 *)&fx->f28 = 0;
+    *(s16 *)&fx->f20 = 0;
+    *(s16 *)&fx->f18 = 0;
+    if (fx->f03 & 0x80) {
+        t = 4;
+    } else {
+        t = fx->f03 & 0xF;
+        switch (t) {
+        case 4:
+        case 5:
+        case 6:
+            break;
+        default:
+            t = (~fx->f3A < 0x1E) ? 4 : 5;
+            break;
+        }
+    }
+    if (fx->f0E == 0) {
+        t += 2;
+    }
+    func_8002F9C4((u8 *)fx, (u8 *)&t);
+    fx->f0B = 0;
+    fx->f08++;
+    if (fx->f0C != 0) {
+        func_8001A050(0xA1, (StgPos *)((u8 *)fx + 0x38 /* PS1-layout */));
+    }
+}
 
 extern u8 D_80138EE0[8];
 extern u32 D_80138EF4[];
