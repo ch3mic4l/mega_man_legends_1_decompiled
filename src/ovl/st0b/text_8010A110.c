@@ -3996,8 +3996,6 @@ void func_80111D44(StgRec *arg0, s32 *arg1) {
     arg0->fC4 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111E90);
-
 /* The four halfwords an aim record copies from the table entry it points to (PS1-layout, entry offsets 2..0xB). */
 typedef struct {
     s16 f00;        /* 0x00 */
@@ -4039,6 +4037,63 @@ extern u8 D_8011BBB8[];
 s32 func_80030374(s16 *, s16 *);
 void func_800398F8(s32 power, u32 near, u32 far, s16 *pos);
 void func_801123C0(StgRec *arg0, StgAimRec *arg1);
+u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
+extern u8 D_8011B788[];
+extern u8 D_8011B9EC[];
+
+/* Start of an aim record: arg0 is the stage record (flags 6 set, size 0x100, colour 0x808080, angles and deltas cleared), arg1 the aim record
+ * (the 16.16 copies of the size, the angle and f56 and the table: D_8011B788 for a record of kind 1, else D_8011B9EC; func_801123C0 sets it up).
+ * Two effect records follow (kind 1, index 0x15, their byte +0xC from the record's byte 1; the first with byte 3 clear and byte +0xD cleared, the
+ * second with byte 3 set), then the row table of the aim record. The original passes Stg_rowtab_create two words more than it takes (UB), so no
+ * device-free MATCH: the call here has its three arguments. */
+#ifdef NON_MATCHING
+void func_80111E90(StgRec *arg0, StgAimRec *arg1) {
+    StgFx *fx;
+
+    arg0->f00 |= 6;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f44 = 0x100;
+    arg0->fB4 = 0x808080;
+    arg0->f10 = 0;
+    arg0->f46 = 0;
+    arg0->f48 = 0;
+    arg1->f10 = (s32)((u32)arg0->f44 << 16);
+    arg1->f14 = (s32)((u32)arg0->f48 << 16);
+    arg1->f20 = (s32)((u32)arg0->f56 << 16);
+    if (arg0->f03 == 1) {
+        arg1->f2C = PS1_A(D_8011B788);
+    } else {
+        arg1->f2C = PS1_A(D_8011B9EC);
+    }
+    func_801123C0(arg0, arg1);
+    *(u32 *)&arg0->fBC = 0; /* PS1-layout */
+    arg0->fC0 = 0;
+    arg0->fC4 = 0;
+    *(u32 *)((u8 *)arg0 + 0xC8) = 0; /* PS1-layout */
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 0;
+        fx->f0D = 0;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->f2 = 0x15;
+        fx->kind = 1;
+        fx->f3 = 1;
+        fx->f0C = arg0->f01;
+        fx->f06 |= 0x20;
+    }
+    arg1->f28 = PS1_A(Stg_rowtab_create(arg0, 2, PS1_A(&arg0->pos)));
+    arg0->f09 = 0;
+    arg0->f08++;
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80111E90);
+#endif
 
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
 /* One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: func_801123C0 sets
