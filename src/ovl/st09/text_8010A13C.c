@@ -3587,7 +3587,50 @@ step_fall:
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the best device-free form is 2 lines off (300 B against 304 B): the original stores the countdown (+0x4E4) before +0x4E8, our scheduler the other way round. */
+/* The turn counter group of the record at +0x4E0: a flag halfword, the countdown at +4 and a halfword at +8. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[2];
+    s16 count;      /* 0x04 */
+    u8 pad6[2];
+    s16 f8;         /* 0x08 */
+} StgTurnSub;
+PS1_LAYOUT(StgTurnSub, 0xA);
+
+void func_801110E8(StgRec *arg0) {
+    StgTurnSub *sub = (StgTurnSub *)arg0->f4E0 /* PS1-layout */;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 3;
+        turn = (s16)(func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800) / 12);
+        sub->f8 = 0;
+        sub->count = 0xC;
+        if (turn < 0) {
+            turn = -turn;
+        }
+        arg0->f66 = turn;
+    case 1:
+        sub->count = sub->count - 1;
+        if (sub->count <= 0) {
+            sub->flags |= 1;
+        }
+        turn = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f66);
+        arg0->f56 = (s16)(((u16)arg0->f56 + turn) & 0xFFF);
+        if (arg0->fA4 & 1) {
+            func_8001A050(0xC8, (StgPos *)&arg0->pos);
+        }
+        return;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_801110E8);
+#endif
 
 extern u16 D_8011E1CC[4];
 extern u16 D_8011E1F0[4];

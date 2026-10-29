@@ -94,18 +94,18 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     if (flaw == 3)
         log_call(l, im, 2, REC);
     if (!skip) {
-        y = (r[9] == (flaw == 5 ? 5 : 6)) ? 0xFF20u : 0xFF60u;
+        y = (r[9] == (flaw == 5 ? 5 : 6)) ? 0xFF20u : 0xFF60u; /* PS1-layout */
         if (flaw == 6)
-            y = (r[9] == 6) ? 0xFF60u : 0xFF20u;
-        wr16(r + 0x44, flaw == 7 ? 0x41 : 0x40);
+            y = (r[9] == 6) ? 0xFF60u : 0xFF20u; /* PS1-layout */
+        wr16(r + 0x44, flaw == 7 ? 0x41 : 0x40); /* PS1-layout */
         if (flaw != 10)
-            wr16(r + 0x46, y);
+            wr16(r + 0x46, y); /* PS1-layout */
         if (flaw != 9)
-            wr16(r + 0x4E, flaw == 8 ? 0x21 : 0x20);
+            wr16(r + 0x4E, flaw == 8 ? 0x21 : 0x20); /* PS1-layout */
         if (flaw != 12)
-            r[0xA] = (u8)(r[0xA] + (flaw == 11 ? 2 : 1));
+            r[0xA] = (u8)(r[0xA] + (flaw == 11 ? 2 : 1)); /* PS1-layout */
     } else if (flaw == 13) {
-        r[0xA] = (u8)(r[0xA] + 1);
+        r[0xA] = (u8)(r[0xA] + 1); /* PS1-layout */
     }
     if (flaw == 2)
         log_call(l, im, 1, REC);
@@ -161,12 +161,12 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
     r = ps1ram + REC;
     {
         const u8 *o = keep_ram + REC;
-        int go = (s8)o[0x74] == 0;
-        u32 want46 = go ? (o[9] == 6 ? 0xFF20u : 0xFF60u) : rd16(o + 0x46);
+        int go = (s8)o[0x74] == 0; /* PS1-layout */
+        u32 want46 = go ? (o[9] == 6 ? 0xFF20u : 0xFF60u) : rd16(o + 0x46); /* PS1-layout */
 
-        if (rd16(r + 0x44) != (go ? 0x40u : rd16(o + 0x44)) || rd16(r + 0x46) != want46 || rd16(r + 0x4E) != (go ? 0x20u : rd16(o + 0x4E)) || r[0xA] != (u8)(o[0xA] + (go ? 1 : 0)) || clog.n != 2 ||
+        if (rd16(r + 0x44) != (go ? 0x40u : rd16(o + 0x44)) || rd16(r + 0x46) != want46 || rd16(r + 0x4E) != (go ? 0x20u : rd16(o + 0x4E)) || r[0xA] != (u8)(o[0xA] + (go ? 1 : 0)) || clog.n != 2 || /* PS1-layout */
             clog.c[0].kind != 1 || clog.c[1].kind != 2 || clog.c[0].off != REC || clog.c[1].off != REC || memcmp(clog.c[0].rec, o, SZ_R) != 0) {
-            fprintf(stderr, "st09 func_8010E248 (%s, seed %u): by construction: a field is wrong (+0x46 %04X want %04X, state %02X)\n", what, seed, rd16(r + 0x46), want46, r[0xA]);
+            fprintf(stderr, "st09 func_8010E248 (%s, seed %u): by construction: a field is wrong (+0x46 %04X want %04X, state %02X)\n", what, seed, rd16(r + 0x46), want46, r[0xA]); /* PS1-layout */
             ok = 0;
         }
     }
