@@ -2913,7 +2913,7 @@ void func_801071D0(StgRec *arg0, s32 *arg1) {
     s32 i;
 
     arg0->f158 = 0x02000200;
-    *(u32 *)&arg0->f15C = 0x42100200; /* PS1-layout: f15C and f15E as one word */
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: f15C and f15E as one word */
     arg0->f00 |= 2;
     func_8002F9C4((u8 *)arg0, &arg0->f03);
     func_800322A8((u8 *)arg0, 0, 0);

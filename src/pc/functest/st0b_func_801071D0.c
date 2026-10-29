@@ -110,9 +110,9 @@ static void sp_model(u8 *img, Log *lg, unsigned flaw) {
     lg->n = 0;
     /* PS1-layout: the stage record's words 0x158 / 0x15C, bytes 0, 1, 3, 9, 0xA, 0xD and 0x107 + 4 k */
     if (flaw != 14) {
-        wr32(o + 0x158, flaw == 1 ? 0x02000201u : 0x02000200u);
-        wr32(o + 0x15C, flaw == 2 ? 0x42100201u : 0x42100200u);
-        o[0] |= (flaw == 3 ? 1 : flaw == 4 ? 0 : 2);
+        wr32(o + 0x158, flaw == 1 ? 0x02000201u : 0x02000200u); /* PS1-layout */
+        wr32(o + 0x15C, flaw == 2 ? 0x42100201u : 0x42100200u); /* PS1-layout */
+        o[0] |= (flaw == 3 ? 1 : flaw == 4 ? 0 : 2); /* PS1-layout */
     }
     if (flaw == 17) {
         add_call(lg, img, FTG_22A8, OWNER_OFF, 0, 0);
@@ -122,17 +122,17 @@ static void sp_model(u8 *img, Log *lg, unsigned flaw) {
         add_call(lg, img, FTG_22A8, OWNER_OFF, 0, flaw == 6 ? 1 : 0);
     }
     if (flaw == 14) {
-        wr32(o + 0x158, 0x02000200u);
-        wr32(o + 0x15C, 0x42100200u);
-        o[0] |= 2;
+        wr32(o + 0x158, 0x02000200u); /* PS1-layout */
+        wr32(o + 0x15C, 0x42100200u); /* PS1-layout */
+        o[0] |= 2; /* PS1-layout */
     }
     for (k = 0; k < (flaw == 7 ? 5 : 6); k++)
         o[0x107 + k * (flaw == 8 ? 8 : 4)] = 0xFF;
-    o[9] = flaw == 9 ? 2 : 3;
+    o[9] = flaw == 9 ? 2 : 3; /* PS1-layout */
     if (flaw != 10)
-        o[0xA] = 0;
+        o[0xA] = 0; /* PS1-layout */
     if (flaw != 11)
-        o[0xD] = (u8)(o[0xD] + 1);
+        o[0xD] = (u8)(o[0xD] + 1); /* PS1-layout */
 
     /* func_80031418: the first slot whose bit 31 - i is clear */
     in_use = rd32(img + INUSE_OFF);
@@ -142,48 +142,48 @@ static void sp_model(u8 *img, Log *lg, unsigned flaw) {
             break;
     wr32(img + INUSE_OFF, in_use | ((1u << 31) >> a1));
     rec = img + slot_off;
-    wr32(rec + 0x10, 0);
-    wr32(rec + 0x78, 0);
-    wr32(rec + 4, 0);
-    wr32(rec + 0xC, 0);
-    wr32(rec + 8, 0);
-    wr32(rec + 0x74, 0);
-    wr16(rec + 2, 0);
-    rec[6] = 3;
+    wr32(rec + 0x10, 0); /* PS1-layout */
+    wr32(rec + 0x78, 0); /* PS1-layout */
+    wr32(rec + 4, 0); /* PS1-layout */
+    wr32(rec + 0xC, 0); /* PS1-layout */
+    wr32(rec + 8, 0); /* PS1-layout */
+    wr32(rec + 0x74, 0); /* PS1-layout */
+    wr16(rec + 2, 0); /* PS1-layout */
+    rec[6] = 3; /* PS1-layout */
 
     /* Stg_rowtab_create(owner, 3, first) */
     first = flaw == 13 ? FIRST_WORD - 4 : FIRST_WORD;
-    rec[0] = 1;
-    rec[2] = 0x12;
-    rec[3] = 2;
-    rec[0x88] = 3;
-    rec[4] = 0;
-    wr32(rec + 0xC, 0);
-    wr32(rec + 0x10, 0);
-    rec[0x89] = 0x3F;
-    rec[6] |= 0x20;
-    rec[0x8A] = o[1];
-    rec[0x8B] = 3;
-    rec[0x93] = 0;
-    wr32(rec + 0x98, 0x2E808080u);
-    wr32(rec + 0x94, 0);
+    rec[0] = 1; /* PS1-layout */
+    rec[2] = 0x12; /* PS1-layout */
+    rec[3] = 2; /* PS1-layout */
+    rec[0x88] = 3; /* PS1-layout */
+    rec[4] = 0; /* PS1-layout */
+    wr32(rec + 0xC, 0); /* PS1-layout */
+    wr32(rec + 0x10, 0); /* PS1-layout */
+    rec[0x89] = 0x3F; /* PS1-layout */
+    rec[6] |= 0x20; /* PS1-layout */
+    rec[0x8A] = o[1]; /* PS1-layout */
+    rec[0x8B] = 3; /* PS1-layout */
+    rec[0x93] = 0; /* PS1-layout */
+    wr32(rec + 0x98, 0x2E808080u); /* PS1-layout */
+    wr32(rec + 0x94, 0); /* PS1-layout */
     for (i = 0; i < (flaw == 12 ? 2u : 3u); i++) {
         u32 e;
 
         rec[0x88 + 4 + i] = 7;
         for (e = 0; e < 8; e++) {
-            u8 *ent = rec + 0x88 + 0x14 + 0x80 * i + 0x10 * e;
+            u8 *ent = rec + 0x88 + 0x14 + 0x80 * i + 0x10 * e; /* PS1-layout */
 
             wr32(ent, first + 8 * i);
-            ent[4] = 0;
-            ent[5] = 0;
-            wr16(ent + 6, 0);
+            ent[4] = 0; /* PS1-layout */
+            ent[5] = 0; /* PS1-layout */
+            wr16(ent + 6, 0); /* PS1-layout */
         }
     }
 
     if (flaw != 15)
         wr32(img + ARG1_OFF, PS1_KSEG0_BASE + slot_off);
-    rec[0xC] = flaw == 16 ? 6 : 7;
+    rec[0xC] = flaw == 16 ? 6 : 7; /* PS1-layout */
 }
 
 static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {

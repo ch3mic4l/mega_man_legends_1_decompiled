@@ -64,7 +64,7 @@ static void sp_model(u8 *img, u32 off, unsigned flaw) {
     }
     /* PS1-layout: e[3] kind, e[9] count, +0x18/+0x28 sizes, +0x40 word */
     if (flaw == 3 ? e[3] != 4 : e[3] == 4) {
-        u32 size = ((u32)(flaw == 1 ? (u8)(e[9] - 1) : e[9]) + (flaw == 8 ? 0xDu : 0xCu)) << (flaw == 2 ? 5 : 6);
+        u32 size = ((u32)(flaw == 1 ? (u8)(e[9] - 1) : e[9]) + (flaw == 8 ? 0xDu : 0xCu)) << (flaw == 2 ? 5 : 6); /* PS1-layout */
 
         if (flaw != 6)
             wr16(e + 0x28, (u16)size); /* PS1-layout */
