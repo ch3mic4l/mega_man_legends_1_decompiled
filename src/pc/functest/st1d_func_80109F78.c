@@ -56,7 +56,7 @@ typedef struct {
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls. *callb is the call's second argument */
 static void model(u8 *im, const In *in, unsigned flaw, long long *callb) {
     u8 *o = im + OBJ0 + 0x200 * in->slot;
-    u32 r = o[0x64], g = o[0x65], b = o[0x66], mask = flaw == 12 ? 0xFFu : 0x1Fu; /* PS1-layout */ 
+    u32 r = o[0x64] /* PS1-layout */, g = o[0x65] /* PS1-layout */, b = o[0x66] /* PS1-layout */, mask = flaw == 12 ? 0xFFu : 0x1Fu;
     u32 pack, v, nb;
     int clamp;
 
@@ -179,7 +179,7 @@ void functest_st1d_func_80109F78(void) {
 
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, &lits[i].in, NULL));
-        h = (u16)(o[0x15E] | (o[0x15F] << 8)); /* PS1-layout */
+        h = (u16)(o[0x15E] | ((u32)o[0x15F] << 8)); /* PS1-layout */
         if (h != lits[i].f15e || o[0x64] != lits[i].r || o[0x65] != lits[i].g || o[0x66] != lits[i].b || o[0xAC] != 5 || o[0xA] != 6) { /* PS1-layout */
             fprintf(stderr, "st1d func_80109F78 (%s): by construction: f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, h, lits[i].f15e, o[0x64] /* PS1-layout */, o[0x65] /* PS1-layout */, o[0x66] /* PS1-layout */, lits[i].r, lits[i].g, lits[i].b);
             FT_CHECK(0);
