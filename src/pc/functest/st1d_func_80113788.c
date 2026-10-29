@@ -122,15 +122,15 @@ static void model(u8 *im, const In *in, unsigned flaw, Ev *ev, int *n) {
         s = 5;
     switch (s) {
     case 0:
-        ev_push(ev, n, 'I', r, 0, 0, o[9], o[0xA]); /* PS1-layout */
-        ev_push(ev, n, 'A', r, 0, 0, o[9], o[0xA]); /* PS1-layout */
+        ev_push(ev, n, 'I', r, 0, 0, o[9] /* PS1-layout */, o[0xA] /* PS1-layout */);
+        ev_push(ev, n, 'A', r, 0, 0, o[9] /* PS1-layout */, o[0xA] /* PS1-layout */);
         o[9] = (u8)(o[9] + (flaw == 11 ? 2 : 1)); /* PS1-layout */
         break;
     case 1:
         if (flaw == 1 || rd32(im, pw) == rec_a) {
             s32 ans;
 
-            ev_push(ev, n, 'Q', r, 0, 0, o[9], o[0xA]); /* PS1-layout */
+            ev_push(ev, n, 'Q', r, 0, 0, o[9] /* PS1-layout */, o[0xA] /* PS1-layout */);
             ans = in->ret;
             if (flaw == 2 ? ans != 0 : (ans & 0xFF) != 0)
                 o[9] = (u8)(o[9] + 1); /* PS1-layout */
@@ -143,9 +143,9 @@ static void model(u8 *im, const In *in, unsigned flaw, Ev *ev, int *n) {
             o[9] = (u8)(o[9] + 1); /* PS1-layout */
         break;
     case 3:
-        ev_push(ev, n, 'T', 4, rd32(im, TEXTW), (u32)-1 * (flaw == 15 ? 0u : 1u), o[9], o[0xA]); /* PS1-layout */
-        ev_push(ev, n, 'A', r, 1, 0, o[9], o[0xA]); /* PS1-layout */
-        ev_push(ev, n, 'S', r + 0x14, flaw == 14 ? 0x102 : 0x103, 0, o[9], o[0xA]); /* PS1-layout */
+        ev_push(ev, n, 'T', 4, rd32(im, TEXTW), (u32)-1 * (flaw == 15 ? 0u : 1u), o[9] /* PS1-layout */, o[0xA] /* PS1-layout */);
+        ev_push(ev, n, 'A', r, 1, 0, o[9] /* PS1-layout */, o[0xA] /* PS1-layout */);
+        ev_push(ev, n, 'S', r + 0x14, flaw == 14 ? 0x102 : 0x103, 0, o[9] /* PS1-layout */, o[0xA] /* PS1-layout */);
         o[9] = (u8)(o[9] + 1); /* PS1-layout */
         if (flaw == 4)
             break;
@@ -307,7 +307,7 @@ void functest_st1d_func_80113788(void) {
         if (!evok || o[8] != lits[i].f08 || o[9] != lits[i].f09 || o[0xA] != lits[i].f0a /* PS1-layout */
             || (lits[i].released ? bound != rec_a && lits[i].in.bind == 1 : bound != 0 && !(lits[i].in.bind == 2))
             || (lits[i].grp != 0 && rd32(ps1ram, OBJ0 + STRIDE * lits[i].in.slot + 0x30C) != lits[i].grp)) {
-            fprintf(stderr, "st1d func_80113788 (%s): by construction: events %s want %s, bytes %02X %02X %02X want %02X %02X %02X, binding %X\n", name, got, lits[i].evs, o[8], o[9], o[0xA], /* PS1-layout */ lits[i].f08, lits[i].f09, lits[i].f0a, bound);
+            fprintf(stderr, "st1d func_80113788 (%s): by construction: events %s want %s, bytes %02X %02X %02X want %02X %02X %02X, binding %X\n", name, got, lits[i].evs, o[8] /* PS1-layout */, o[9] /* PS1-layout */, o[0xA] /* PS1-layout */, lits[i].f08, lits[i].f09, lits[i].f0a, bound);
             FT_CHECK(0);
         }
     }
