@@ -825,7 +825,7 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
  * f56 + 0x800 and f44, stores func_80048E6C's result in pos.y and f20 (<< 16) unless func_8004B414 & 0x3000 is non-zero, and counts f32E
  * down. When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence test: src/pc/functest/st10_func_80106FF4.c (also runs the st0c and st11 twins). Plain `f32E--` form: 200 vs 212 B, 13 lines differ, score 414. */
 void func_80106FF4(StgRec *rec) {
     u8 *sub = (u8 *)rec + 0x2E8; /* PS1-layout */
     s32 ang;
