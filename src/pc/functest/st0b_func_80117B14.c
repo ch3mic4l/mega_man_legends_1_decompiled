@@ -149,7 +149,8 @@ void functest_st0b_func_80117B14(void) {
 
 #define NEXT() (s = s * 1664525u + 1013904223u, s >> 8)
         seed = NEXT();
-        mode = (s32)(NEXT() % 4u) - (NEXT() % 8u == 0 ? 1 : 0);
+        mode = (s32)(NEXT() % 4u);
+        mode -= (NEXT() % 8u == 0) ? 1 : 0;
         idx = (NEXT() % 3u == 0) ? (u8)NEXT() : (u8)(NEXT() % 6u);
         switch (NEXT() % 6u) {
         case 0: kind = 0; break;
