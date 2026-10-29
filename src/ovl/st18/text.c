@@ -432,7 +432,7 @@ void func_80100AE8(StgRec *arg0) {
     for (i = 0x17; i >= 0; i--) {
         *(u16 *)((u8 *)arg0 + 0x186 + i * 8) = 0x4210; /* PS1-layout */
     }
-    *(u16 *)&arg0->f0E = 0; /* PS1-layout: a halfword over f0E and f0F */
+    *(u16 *)((u8 *)arg0 + 0xE) = 0; /* PS1-layout: a halfword over f0E and f0F */
     arg0->f08++;
 }
 #else
