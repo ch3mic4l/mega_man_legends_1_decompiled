@@ -1028,33 +1028,36 @@ extern s32 D_80138098;
 extern s32 D_801380AC;
 u32 func_80118D74(StgPos *arg0, StgPos *arg1);
 
-void func_80118090(StgRec *arg0) {
+/* Camera cut for a stage object: holds the camera on the midpoint of the object's first point (f180[0]) and the player, at the player's
+ * bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets sub = 1 and the step
+ * (D_80138098, D_801380AC) = 0xA8 along the object's bearing; otherwise sub = 0. Bumps f09. */
+void func_80118090(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 v[4];
-    SVECTOR *pos = (SVECTOR *)&arg0->pos;
-    s32 brg;
-    s32 away;
+    s32 look_at[4];
+    SVECTOR *pos = (SVECTOR *)&obj->pos;
+    s32 bearing;
+    s32 away_ang;
 
     D_800C4C48[1] = 0xFF;
     *D_800C4C48 = 1;
-    v[0] = (arg0->f180[0].vx + D_800B51C4[0]) >> 1;
-    v[1] = ((arg0->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
-    v[2] = (arg0->f180[0].vz + D_800B51C8[0]) >> 1;
-    brg = func_80031198((SVECTOR *)&pl->pos, pos);
+    look_at[0] = (obj->f180[0].vx + D_800B51C4[0]) >> 1;
+    look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
+    look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
+    bearing = func_80031198((SVECTOR *)&pl->pos, pos);
     do {
-        away = func_80031198(pos, (SVECTOR *)&pl->pos);
-        Camera_move_start_scene_hold(v, 0x180, brg - 0x500, D_800A396C);
+        away_ang = func_80031198(pos, (SVECTOR *)&pl->pos);
+        Camera_move_start_scene_hold(look_at, 0x180, bearing - 0x500, D_800A396C);
     } while (0);
-    *(s16 *)&arg0->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, arg0->f56, 0x80); /* PS1-layout */
-    func_800322A8((u8 *)arg0, 0x14, 0);
+    *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
+    func_800322A8((u8 *)obj, 0x14, 0);
     if (func_80118D74(&pl->pos, (StgPos *)pos) < 0x80) {
-        *(u32 *)&arg0->sub = 1; /* PS1-layout */
-        D_801380AC = -(rcos(away) * 0xA8) >> 10;
-        D_80138098 = -(rsin(away) * 0xA8) >> 10;
+        *(u32 *)&obj->sub = 1; /* PS1-layout */
+        D_801380AC = -(rcos(away_ang) * 0xA8) >> 10;
+        D_80138098 = -(rsin(away_ang) * 0xA8) >> 10;
     } else {
-        *(u32 *)&arg0->sub = 0; /* PS1-layout */
+        *(u32 *)&obj->sub = 0; /* PS1-layout */
     }
-    arg0->f09++;
+    obj->f09++;
 }
 
 /* Stage object that tracks the player: while the player is more than 0x80 away it flags the object, starts animation D_80131890 and faces
