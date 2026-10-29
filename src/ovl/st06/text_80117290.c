@@ -2288,7 +2288,38 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CA58);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CBE4);
 
+#ifdef NON_MATCHING
+void func_8011CEB4(arg0, arg1)
+StgRec *arg0;
+s16 arg1;
+{
+    u16 sp[3];
+    s16 bits;
+    s32 h1, h2, t;
+
+    if (arg1 != 0) {
+        bits = arg0->f56 >> 10;
+        sp[0] = arg0->pos.x;
+        sp[1] = arg0->pos.y - 0x80;
+        sp[2] = arg0->pos.z;
+        if (bits & 1) {
+            sp[0] -= arg1 >> 1;
+            h1 = func_8004920C((s16 *)sp);
+            sp[0] += arg1;
+        } else {
+            sp[2] -= arg1 >> 1;
+            h1 = func_8004920C((s16 *)sp);
+            sp[2] += arg1;
+        }
+        h2 = func_8004920C((s16 *)sp);
+        t = arg0->f54 + ((bits & 2) - 1) * ((s16)h2 - (s16)h1) * 3;
+        arg0->f54 = t;
+        arg0->f54 = t - ((arg0->f4C > 0) ? arg0->f4C >> 1 : arg0->f4C * 2);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CEB4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CFE8);
 
