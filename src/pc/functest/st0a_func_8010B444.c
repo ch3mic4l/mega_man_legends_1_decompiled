@@ -94,9 +94,9 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
     u8 *r = img + REC;
     u8 *fx = img + FX;
     u8 *p = r + (flaw == 1 ? 0x188u : (flaw == 2 ? 0x198u : 0x190u)); /* PS1-layout */
-    s32 vx = (s16)(p[0] | (p[1] << 8)); /* PS1-layout */
-    s32 vy = (s16)(p[2] | (p[3] << 8)); /* PS1-layout */
-    s32 vz = (s16)(p[4] | (p[5] << 8)); /* PS1-layout */
+    s32 vx = (s16)(p[0] | ((u32)p[1] << 8)); /* PS1-layout */
+    s32 vy = (s16)(p[2] | ((u32)p[3] << 8)); /* PS1-layout */
+    s32 vz = (s16)(p[4] | ((u32)p[5] << 8)); /* PS1-layout */
     u8 *pt = r + 0x190; /* PS1-layout */
 
     l->n = 0;
