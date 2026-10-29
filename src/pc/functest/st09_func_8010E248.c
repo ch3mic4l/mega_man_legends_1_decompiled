@@ -166,6 +166,7 @@ static int run_case(const char *what, u32 seed, unsigned f74, unsigned f09, unsi
 
         if (rd16(r + 0x44) != (go ? 0x40u : rd16(o + 0x44)) || rd16(r + 0x46) != want46 || rd16(r + 0x4E) != (go ? 0x20u : rd16(o + 0x4E)) || r[0xA] != (u8)(o[0xA] + (go ? 1 : 0)) || clog.n != 2 || /* PS1-layout */
             clog.c[0].kind != 1 || clog.c[1].kind != 2 || clog.c[0].off != REC || clog.c[1].off != REC || memcmp(clog.c[0].rec, o, SZ_R) != 0) {
+            /* PS1-layout: the record offset +0x46 of the next statement */
             fprintf(stderr, "st09 func_8010E248 (%s, seed %u): by construction: a field is wrong (+0x46 %04X want %04X, state %02X)\n", what, seed, rd16(r + 0x46), want46, r[0xA]); /* PS1-layout */
             ok = 0;
         }

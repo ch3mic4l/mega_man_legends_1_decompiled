@@ -125,6 +125,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     }
     v = (s32)(rd16(r + 0x4E4) - 1u) & 0xFFFF; /* PS1-layout */
     wr16(r + 0x4E4, (u32)v);                  /* PS1-layout */
+    /* PS1-layout: the actor record offsets +0x4E0, +0x56 and +0x66 of the next statements */
     if (flaw == 5 ? ((s16)v < 0) : flaw == 6 ? (v == 0) : ((s16)v <= 0))
         wr16(r + 0x4E0, rd16(r + 0x4E0) | (flaw == 15 ? 2u : 1u)); /* PS1-layout */
     f56pre = rd16(r + 0x56);                                       /* PS1-layout */
