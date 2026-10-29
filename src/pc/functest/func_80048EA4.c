@@ -43,6 +43,16 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
 
 typedef s32 BoxFn(s16 *box, s32 type);
 
+/* the table calls every entry as BoxFn; these two real handlers take one argument, so the test registers adapters */
+static s32 box_8004EF90(s16 *box, s32 type) {
+    (void)type;
+    return func_8004EF90(box);
+}
+static s32 box_8004F150(s16 *box, s32 type) {
+    (void)type;
+    return func_8004F150(box);
+}
+
 #define SP_LO 0x30u
 #define SP_LEN 0x110u /* the scratchpad window the function may write: 0x30..0x13F */
 #define ARGS 0x00123000u
@@ -58,8 +68,8 @@ static const Ps1FnEntry r4_e[] = {
     {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))func_8004E750},
     {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))func_8004EA10},
     {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))func_8004ECD0},
-    {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))func_8004EF90},
-    {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))func_8004F150},
+    {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))box_8004EF90},
+    {PS1_KSEG0_BASE + 0x4F150u, (void (*)(void))box_8004F150},
 };
 static const char *const r4_n[] = {"func_8004E304", "func_8004E490", "func_8004E750", "func_8004EA10", "func_8004ECD0", "func_8004EF90", "func_8004F150"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 7, NULL, 0};
@@ -71,8 +81,8 @@ static void set_table(TsScene *s) {
     s->table[3] = PS1_FN_ADDR(func_8004E750);
     s->table[4] = PS1_FN_ADDR(func_8004EA10);
     s->table[5] = PS1_FN_ADDR(func_8004ECD0);
-    s->table[6] = PS1_FN_ADDR(func_8004EF90);
-    s->table[7] = PS1_FN_ADDR(func_8004F150);
+    s->table[6] = PS1_FN_ADDR(box_8004EF90);
+    s->table[7] = PS1_FN_ADDR(box_8004F150);
 }
 
 static u32 rng_state = 0x48EA4u;
