@@ -855,7 +855,7 @@ Two functions got their comments and readable locals and parameters ("The naming
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x800310CC` | same | func | kept: the bearing (0..0xFFF) from `a` to `b`, both `VECTOR`s of 16.16 words (x +0, z +8): `catan(dx / (dz >> 12)) + 0x800`, the `dz == 0` case 0xC00 for `dx >= 0` else 0x400; the locals `dz`, `dx`, `result`; MATCHING |
-| `0x80031DCC` | same | func | kept: is the bearing from `a` to `b` (`func_800310CC`) inside two windows modulo 0x1000 (`((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1` and `((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2`); the shot / contact tests of many stages call it with the object's `+0x1C` and the player's `fix`; parameters `a`, `base1`, `w1`, `b`, `base2`, `w2` as in `func_80031EF0`, locals `ang`, `b2`, `d1`, `d2`; FUNCTIONAL |
+| `0x80031DCC` | same | func | kept: is the bearing from `a` to `b` (`func_800310CC`) inside two windows modulo 0x1000 (`((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1` and `((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2`); the shot / contact tests of many stages call it with the object's `+0x1C` and the player's `fix`; parameters `a`, `base1`, `w1`, `b`, `base2`, `w2` as in `func_80031EF0`, locals `ang`, `b2`, `d1`, `d2`; MATCHING (nested ifs, m7-mainseventeenth1) |
 
 ### The stops of m7-userpath47 (m7-userpath47 r1, 2026-10-16)
 Nine functions got their comments and readable locals; none is renamed (the stage window records, the START list and the actor slot's kind are not identified); `func_8003B5B4` and `func_8003B540` are FUNCTIONAL, so a name would only be a proposal and the evidence does not carry one.
@@ -1666,7 +1666,8 @@ Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `fun
 | Address | Proposed name | Kind | Source |
 |---|---|---|---|
 | `st09 0x80116C14` | `Stg09_fx_init` | func | proposed, behaviour: sets up an effect record (`StgFx`) by the kind in byte +3 (0..4; picture words +0x14 / +0x18, halfwords +0x24 / +0x26, state bytes); kind 3 reads the two three-byte tables `D_8010029C` / `D_801002A0` by the index in +0xC. FUNCTIONAL |
-| `0x80031E60` | `Bearing_in_windows_vec` | func | proposed, behaviour: `func_80031DCC`'s twin without the 0x800 in the second window (is the bearing from a to b inside two windows modulo 0x1000); the name rests on that sibling's meaning (`bearing.h`). FUNCTIONAL |
+| `0x80031E60` | `Bearing_in_windows_vec` | func | proposed, behaviour: `func_80031DCC`'s twin without the 0x800 in the second window (is the bearing from a to b inside two windows modulo 0x1000); the name rests on that sibling's meaning (`bearing.h`). MATCHING (nested ifs, m7-mainseventeenth1) |
+| `0x80031EF0` | same | func | kept: `func_80031DCC` on `SVECTOR`s (bearing `func_80031198`); parameters `a`, `base1`, `w1`, `b`, `base2`, `w2`, locals `ang`, `b2`, `d1`, `d2`; MATCHING (nested ifs, m7-mainseventeenth1) |
 | `0x80031F84` | `Bearing_turn_quadrant` | func | proposed, behaviour: the quadrant of the bearing between two positions against an angle, as a result word (the bearing, or the bearing turned by 0x400 / 0x800, with 0x10000 / 0x20000 / 0x30000 flags); `b->pad` bit 0 clear takes the static position `D_80097CF4`. FUNCTIONAL |
 
 ### st14 `func_801011D4` (m7-sweep82, 2026-10-24): name kept
@@ -2081,6 +2082,11 @@ Four cursor-menu steps (FUNCTIONAL in r1; three MATCHING since the -G0 cut and r
 |---|---|---|---|
 | `main 0x8005D8C4` | same | func | kept: starts or restarts the cursor state machine of D_800BBD85 (the menu is unknown). Parameter `restart` (was `force`), local `state`; comment shortened. |
 
+### m7-maintenth1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80047DD8` | same | func | kept: once the step test `func_800482A8` is false, flags the record (flag 0x20), fills eight (slot, yaw) pairs with a random yaw near the player's and requests sound 0x8D; what the record is stays open. Parameter `rec` kept; `pl` -> `player`, `sp` -> `ys`; type `SlotPair` -> `YawSlots` (`a`/`b` -> `yaw`/`slot`, 0x20 bytes at record +0x28). m7-maintwentieth1 converted it in parallel (`s16 *ang` form); this typed form was kept at the lane3 merge |
+
 ### The two-quad overlay (m7-cut80014394 r1, 2026-10-28)
 `func_80014394` became MATCHING in the -G0 file `game_80014394.c` (D1 amendment 2026-10-28, sixteenth). Its locals (`prim_ptr`, `p`, `db`) came
 with the cut; its comment now says where it is called from.
@@ -2088,6 +2094,12 @@ with the cut; its comment now says where it is called from.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `0x80014394` | same | func | kept: the only caller is state 3 of the title object in `src/main/game.c`, right after `Title_draw_backdrop`; it queues two textured quads (y 0xB0..0xC0 and 0xD0..0xE8) of the menu page, but what they show is not known, so no name. MATCHING since m7-cut80014394 |
+
+### m7-mainthirteenth1 (2026-10-28)
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `main 0x80068388` | same | func | kept: steps the actor record's sub-record at +0x28 through five states keyed on the counter word at +0x10 (0, 0x3E, 0x52, 0x79, 0xD2); the halfwords it fills at +0x18E..+0x21E are 15-bit colours (0x2108, 0x2D6B) of what, not known, so the fields keep their offset names (`h18E`, ...). |
+| `main 0x8003E4A8` | same | func | kept: the phase-0 direction (+0xB, 1..8) and what the pool record from `func_80031618` is for are not known; cmd/rec names follow the neighbours in game_8003BE40.c. |
 
 ### m7-mainninth2, m7-mainseventh1 (2026-10-28)
 | Address | Kept name | Kind | Source |
@@ -2099,11 +2111,6 @@ with the cut; its comment now says where it is called from.
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `main 0x8005D574` | same | func | kept (m7-mainfourteenth1, MATCHING): the four-argument twin of `Hud_row_take` (same row search, same stores, but it leaves the row's word +0x10 alone). No caller was found in `src/`, so no name is proposed: its purpose is not evidenced. Comment and loop counter (`n`) named |
-
-### m7-maintwentieth1 (2026-10-28)
-| Address | Kept name | Kind | Source |
-|---|---|---|---|
-| `main 0x80047DD8` | same | func | kept (m7-maintwentieth1, MATCHING): a handler of the `D_8008A724` table (entry 0), purpose not evidenced beyond what the body does (eight angles around the player's rot.y plus a random 0..255, then call func_8001A008(0x8D,0,0)), so no name is proposed. Locals `player`, `ang` (the angle slots at +0x28), `jitter`; comment added. |
 
 ### m7-cut80012988 r1 (2026-10-28)
 | Address | Kept name | Kind | Source |
