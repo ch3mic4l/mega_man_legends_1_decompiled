@@ -619,8 +619,64 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
+/* Gate-tour of the sentinel: state 0 centres f37C/f380 on the box in table entry [f384]; state 1 follows the heading, drops to the ground height (abs test against +0x2E: out of range turns round and returns), and when pos is inside the entry's box steps f384 (mod 4) and sets flags |= 1.
+ * FUNCTIONAL: the best device-free C is 4 B longer than the asm (24 lines off, docs/hard-m7-stageasm21.md), which breaks the overlay packing. */
+#ifdef NON_MATCHING
+void func_80106C5C(StgRec *arg0) {
+    StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u16 *idx;
+    s32 hit;
+    s32 yaw;
+    s32 dx;
+    s32 dz;
+    s32 px;
+    s32 pz;
 
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f44 = 0x31;
+        idx = (u16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
+        arg0->f37C = D_8010CA7C[*idx * 4] + ((s16)D_8010CA80[*idx * 4] >> 1);
+        arg0->f37E = 0;
+        arg0->f380 = D_8010CA7E[*idx * 4] + ((s16)D_8010CA82[*idx * 4] >> 1);
+        *(s16 *)((u8 *)t + 8) = 0; /* PS1-layout */
+    case 1:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)t + 0x34), arg0->f56, 8)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        yaw = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = yaw;
+        arg0->f20 = yaw << 16;
+        dx = arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+        if ((dx < 0 ? -(arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E)) : dx) >= 0x21) { /* PS1-layout */
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+            arg0->f20 = *(u32 *)((u8 *)arg0 + 0x38); /* PS1-layout */
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        idx = (u16 *)((u8 *)t + 0x3C); /* PS1-layout */
+        px = arg0->pos.x;
+        pz = arg0->pos.z;
+        dz = pz - (s16)D_8010CA7E[*idx * 4];
+        dx = px - (s16)D_8010CA7C[*idx * 4];
+        if ((u32)dx < (u32)(s16)D_8010CA80[*idx * 4] && (u32)dz < (u32)(s16)D_8010CA82[*idx * 4]) {
+            (*idx)++;
+            if (*idx >= 4) {
+                *idx = 0;
+            }
+            t->flags |= 1;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
+#endif
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
  * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
