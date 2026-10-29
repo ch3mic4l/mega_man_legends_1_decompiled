@@ -1267,8 +1267,8 @@ void func_80112D14(StgRec *arg0) {
  * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
  * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the original frame is 0x80 bytes with 0x48 unused above `ang` and 0x10 below; only unused locals (a D5 device) reproduce that, so this device-free form is kept as the PC body
- * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL: this C was MATCHING with the unused locals `res` and `mul`, which only shape the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
+ * Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E80(StgRec *rec) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
     u8 *act;
@@ -3057,8 +3057,8 @@ void func_801161D4(StgRec *obj) {
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the original frame is 0x80 bytes with 0x48 unused above `ang` and 0x10 below; only unused locals (a D5 device) reproduce that, so this device-free form is kept as the PC body
- * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
+/* FUNCTIONAL: this C was MATCHING with the unused `pad[8]`, which only shapes the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
+ * Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801164A8(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;

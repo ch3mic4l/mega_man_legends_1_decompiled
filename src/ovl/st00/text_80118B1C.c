@@ -858,6 +858,12 @@ typedef struct {
     u8 pad10[8];
     u32 sets[3]; /* 0x18 */
 } StgPalAnim;
+PS1_LAYOUT(StgPalAnim, 0x24);
+#ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h: the PC build cannot take this form of offsetof as a constant */
+STATIC_ASSERT(STG_OFF(StgPalAnim, count) == 0xB, offset_StgPalAnim_count);
+STATIC_ASSERT(STG_OFF(StgPalAnim, phase) == 0xC, offset_StgPalAnim_phase);
+STATIC_ASSERT(STG_OFF(StgPalAnim, sets) == 0x18, offset_StgPalAnim_sets);
+#endif
 
 /* One image-list entry of D_8011CE88 (0x10 bytes). */
 typedef struct {
@@ -866,6 +872,7 @@ typedef struct {
     s32 pair; /* 0x08 */
     u32 count; /* 0x0C */
 } StgImgList;
+PS1_LAYOUT(StgImgList, 0x10);
 
 extern StgImgList D_8011CE88[4];
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -876,7 +883,8 @@ void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_8011917C(StgRec *rec) {
     StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
     s32 sp10[4];
-    u8 sp20[8];
+    s32 sp20_words[2]; /* the word-aligned buffer func_8002DE04 reads as s32 */
+    u8 *sp20 = (u8 *)sp20_words;
     s32 wrapped = 0;
     u32 add;
     u32 j;
@@ -915,7 +923,7 @@ void func_8011917C(StgRec *rec) {
                 sp20[4] -= 0x40;
                 sp20[6] -= 0x40;
             }
-            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), i, (s32 *)sp20);
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), i, sp20_words);
         }
     }
 }
