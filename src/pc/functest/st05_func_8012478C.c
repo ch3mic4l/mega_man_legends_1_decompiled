@@ -151,7 +151,7 @@ static void w20(u8 *m) {
 static void model(u8 *m, const u8 *pl, u8 *rec, Log *l, u32 *hits) {
     s32 step, v, d, hit, h, sub12;
 
-    ev(l, K_36, PA(rec + 0xCC), PA(rec), 0, 0, 0, 0);
+    ev(l, K_36, PA(rec + 0xCC), PA(rec), 0, 0, 0, 0); /* PS1-layout */
     if (g_v36 == 0) { /* func_801244B8 returns (result == 0) */
         m[9] = 0;     /* PS1-layout: byte image of the record */
         hits[0]++;
@@ -176,13 +176,13 @@ static void model(u8 *m, const u8 *pl, u8 *rec, Log *l, u32 *hits) {
     }
     w20(m);
     wr16(m, 0x56, ((u16)rd16(m, 0x56) + 0x14) & 0xFFF);
-    ev(l, K_TURN, PA(rec + 0x14), PA(ps1ram + PL + 0x14), rd16(m, 0x66), 0x20, 0, 0);
+    ev(l, K_TURN, PA(rec + 0x14), PA(ps1ram + PL + 0x14), rd16(m, 0x66), 0x20, 0, 0); /* PS1-layout */
     wr16(m, 0x66, ((u16)rd16(m, 0x66) + g_turn) & 0xFFF);
     wr16(m, 0x44, (u16)rd16(m, 0x44) + 5);
     if (rd16(m, 0x44) >= 0xA1) {
         wr16(m, 0x44, 0xA0);
     }
-    ev(l, K_MOVE, PA(rec + 0x14), PA(rec + 0x1C), rd16(m, 0x66), rd16(m, 0x44), 0, 0);
+    ev(l, K_MOVE, PA(rec + 0x14), PA(rec + 0x1C), rd16(m, 0x66), rd16(m, 0x44), 0, 0); /* PS1-layout */
     ev(l, K_B414, PA(rec), 0, 0, 0, 0, 0);
     hit = g_hit;
     if (hit != 0) {
@@ -209,7 +209,7 @@ static void model(u8 *m, const u8 *pl, u8 *rec, Log *l, u32 *hits) {
         hits[12]++;
     }
     w20(m);
-    ev(l, K_30150, PA(rec + 0x1C), PA(rec + 0x14), 0, 0, 0, 0);
+    ev(l, K_30150, PA(rec + 0x1C), PA(rec + 0x14), 0, 0, 0, 0); /* PS1-layout */
 }
 
 void functest_st05_func_8012478C(void) {

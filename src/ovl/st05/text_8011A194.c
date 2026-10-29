@@ -5929,7 +5929,7 @@ void func_801245DC(StgRec *r) {
     }
 }
 
-void func_8004AE88(u8 *, s32);
+s32 func_8004AE88(u16 *, s32);
 /*
  * A stage object's per-frame step (the 772-byte sibling of func_801245DC; same sub-record at +0xCC): the phase fDC advances by 0x22 and the y word f20 follows from
  * fDE + fE0; f46 steps by 5 toward the player's y (capped at +-0xA0) and moves the sub-record's height halfword +0x14 down to its floor +0x16; f56 turns by 0x14, f66
@@ -5968,7 +5968,7 @@ void func_8012478C(StgRec *r) {
     func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     hit = func_8004B414((u8 *)r);
     if (hit != 0) {
-        func_8004AE88((u8 *)r + 0x66, hit);
+        func_8004AE88((u16 *)&r->f66, hit);
     } else {
         h = func_80048E6C((u8 *)r);
         if (h != ((s16 *)sub)[9]) {
