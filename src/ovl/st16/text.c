@@ -143,11 +143,11 @@ void func_801003D8(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
 
     if (rec->f10 == 0) {
-        u8 *p = PS1_P(u8, rec->f28);
-        s32 v = *p & -3;
-        *p = v;
+        u8 *flags = PS1_P(u8, rec->f28);
+        s32 cleared = *flags & -3;
+        *flags = cleared;
         rec = PS1_P(StgRec, rec->f24);
-        *p = v & -3;
+        *flags = cleared & -3;
         rec->f09 = 1;
         rec->state = 0;
     }
