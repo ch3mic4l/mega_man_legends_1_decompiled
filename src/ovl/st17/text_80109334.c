@@ -10,6 +10,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "scene.h"
+#include "nearobj.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
