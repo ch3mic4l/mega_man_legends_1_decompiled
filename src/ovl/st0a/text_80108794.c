@@ -930,16 +930,15 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A02C);
  * heading f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
  * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: device-free form is 200 B against 212 B and 13 lines off (the target keeps rec+0x2E8 in s1, which only an address held in a pointer local across the calls reproduces: a D7 device); covered by functest st0a_func_8010A350. The PS1 build is INCLUDE_ASM. */
 void func_8010A350(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x2E8; /* PS1-layout */
     s16 ang;
 
     if (*(s16 *)&rec->f32E != 0) {
         s8 timer = *(s8 *)&rec->f330;
         if (timer == 0) {
             func_8001A050(0xDB, &rec->pos);
-            *(s8 *)&rec->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
+            *(s8 *)&rec->f330 = 0x30;
         } else {
             *(s8 *)&rec->f330 = timer - 1;
         }
@@ -949,7 +948,7 @@ void func_8010A350(StgRec *rec) {
             rec->pos.y = ang;
             rec->f20 = (u32)(s32)ang << 0x10;
         }
-        *(u16 *)(sub + 0x46) = *(u16 *)(sub + 0x46) - 1; /* PS1-layout */
+        *(u16 *)&rec->f32E = *(u16 *)&rec->f32E - 1;
         return;
     }
     rec->f09 = 1;
