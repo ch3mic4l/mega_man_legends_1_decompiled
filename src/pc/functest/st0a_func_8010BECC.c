@@ -130,14 +130,14 @@ static void write_fixture(u8 *img, const Case *c) {
 
 static void load(u8 *w, const Case *c) {
     memset(w, c->junk, SZ_WIN);
-    w[0] = c->r0;
-    w[2] = c->r2;
+    w[0] = c->r0; /* PS1-layout */
+    w[2] = c->r2; /* PS1-layout */
 }
 
 /* the byte at `off` of the type record that entry r[2] of the table D_8009884C names, read from the image `world` */
 static u32 type_byte(const u8 *world, const u8 *r, u32 off, int flaw) {
     u32 tbl = rd32(world + DREF) & 0x1FFFFFu;
-    u32 idx = flaw == 49 ? r[2] * 2u : r[2];
+    u32 idx = flaw == 49 ? r[2] * 2u : r[2]; /* PS1-layout */
     u32 e = rd32(world + tbl + idx * 4) & 0x1FFFFFu;
 
     return world[e + off];
@@ -146,44 +146,44 @@ static u32 type_byte(const u8 *world, const u8 *r, u32 off, int flaw) {
 /* the asm on the record copy `w` (offset 0 = REC), the tables read from `world`; flaw 0 = the asm */
 static void model(u8 *w, const u8 *world, int flaw, Log *l) {
     u8 *r = w;
-    u8 *b = w + 0x440;
+    u8 *b = w + 0x440; /* PS1-layout */
     s32 i;
     s32 v, x;
 
     l->n = 0;
     memset(l->c, 0, sizeof(l->c));
     if (flaw != 44) {
-        r[0] |= flaw == 1 ? 0x40 : flaw == 2 ? 0x62 : 0x42;
+        r[0] |= flaw == 1 ? 0x40 : flaw == 2 ? 0x62 : 0x42; /* PS1-layout */
     }
     log_call(l, FTG_F9C4, REC, flaw == 3 ? 4 : 0, 0, w);
     if (flaw == 44) {
-        r[0] |= 0x42;
+        r[0] |= 0x42; /* PS1-layout */
     }
-    wr32(r + 0x158, flaw == 4 ? 0x02800208u : 0x02800280u);
-    wr32(r + 0x15C, flaw == 5 ? 0x28u : 0x280u);
-    wr16(r + 0x15E, flaw == 6 ? 1 : 0); /* the word store above already leaves this halfword 0 */
+    wr32(r + 0x158, flaw == 4 ? 0x02800208u : 0x02800280u); /* PS1-layout */
+    wr32(r + 0x15C, flaw == 5 ? 0x28u : 0x280u); /* PS1-layout */
+    wr16(r + 0x15E, flaw == 6 ? 1 : 0); /* the word store above already leaves this halfword 0 */ /* PS1-layout */
     for (i = flaw == 7 ? 13 : 14; i >= 0; i--) {
-        wr16(r + 0x186 + i * (flaw == 9 ? 6 : 8), flaw == 8 ? 0x4211u : 0x4210u);
+        wr16(r + 0x186 + i * (flaw == 9 ? 6 : 8), flaw == 8 ? 0x4211u : 0x4210u); /* PS1-layout */
     }
-    wr32(r + 0x64, 0);
-    wr16(r + 0x64, flaw == 10 ? 0xD : 0xC);
-    wr16(r + 0x66, flaw == 11 ? 0x401u : 0x400u);
-    wr16(r + 0x56, flaw == 12 ? 0xC01u : 0xC00u);
+    wr32(r + 0x64, 0); /* PS1-layout */
+    wr16(r + 0x64, flaw == 10 ? 0xD : 0xC); /* PS1-layout */
+    wr16(r + 0x66, flaw == 11 ? 0x401u : 0x400u); /* PS1-layout */
+    wr16(r + 0x56, flaw == 12 ? 0xC01u : 0xC00u); /* PS1-layout */
     if (flaw != 13) {
-        wr16(r + 0x54, 0);
+        wr16(r + 0x54, 0); /* PS1-layout */
     }
     if (flaw != 14) {
-        wr16(r + 0x58, 0);
+        wr16(r + 0x58, 0); /* PS1-layout */
     }
     if (flaw != 15) {
-        wr32(r + 0x44, 0);
+        wr32(r + 0x44, 0); /* PS1-layout */
     }
     if (flaw != 16) {
-        wr32(r + 0x48, 0);
+        wr32(r + 0x48, 0); /* PS1-layout */
     }
     wr16(b, flaw == 17 ? 0x180Du : 0x180Cu);
     if (flaw != 18) {
-        wr16(b + 0xF2, 0);
+        wr16(b + 0xF2, 0); /* PS1-layout */
     }
     {
         static const u32 words[] = {0x4, 0x8, 0x14, 0x18, 0x50, 0x54, 0x60, 0x64, 0x80, 0x84};
@@ -196,53 +196,53 @@ static void model(u8 *w, const u8 *world, int flaw, Log *l) {
         }
     }
     if (flaw != 20) {
-        wr16(b + 0x40, 0);
+        wr16(b + 0x40, 0); /* PS1-layout */
     }
     if (flaw != 21) {
-        wr16(b + 0xF6, 0);
+        wr16(b + 0xF6, 0); /* PS1-layout */
     }
-    wr32(b + 0xEC, 0);
+    wr32(b + 0xEC, 0); /* PS1-layout */
     if (flaw != 22) {
-        wr32(b + 0xE8, 0);
+        wr32(b + 0xE8, 0); /* PS1-layout */
     }
     for (i = 0; i < (flaw == 23 ? 5 : 6); i++) {
-        wr32(b + 0x90 + 0x10 * i, 0);
+        wr32(b + 0x90 + 0x10 * i, 0); /* PS1-layout */
         if (flaw != 24) {
-            wr32(b + 0x94 + 0x10 * i, 0);
+            wr32(b + 0x94 + 0x10 * i, 0); /* PS1-layout */
         }
     }
     log_call(l, FTG_6478, REC + 0x440 + (flaw == 25 ? 0x20u : 0x24u), 0, flaw == 26 ? (u32)-0x321 : (u32)-0x320, w);
-    wr16(b + 0x42, flaw == 27 ? 0xC01u : 0xC00u);
-    x = (s32)(rdu16(r + 0x56) + (flaw == 29 ? 0x800u : 0xC00u));
-    wr16(b + 0x44, (u32)x & (flaw == 28 ? 0xFFFFu : 0xFFFu));
+    wr16(b + 0x42, flaw == 27 ? 0xC01u : 0xC00u); /* PS1-layout */
+    x = (s32)(rdu16(r + 0x56) + (flaw == 29 ? 0x800u : 0xC00u)); /* PS1-layout */
+    wr16(b + 0x44, (u32)x & (flaw == 28 ? 0xFFFFu : 0xFFFu)); /* PS1-layout */
     v = (s32)(type_byte(world, r, flaw == 30 ? 8 : 0xE, flaw) * (flaw == 31 ? 16u : 32u));
-    wr16(b + 0xF0, 0);
+    wr16(b + 0xF0, 0); /* PS1-layout */
     if (flaw != 32) {
-        wr16(b + 0xF4, (u32)v);
+        wr16(b + 0xF4, (u32)v); /* PS1-layout */
     }
     if (flaw != 33) {
-        wr16(b + 0x46, (u32)v);
+        wr16(b + 0x46, (u32)v); /* PS1-layout */
     }
     x = (s32)(type_byte(world, r, flaw == 34 ? 0xE : 8, flaw) * (flaw == 35 ? 64u : 32u));
     if (flaw != 36) {
-        wr16(r + 0x6E, (u32)x);
+        wr16(r + 0x6E, (u32)x); /* PS1-layout */
     }
     if (flaw != 37) {
-        wr32(r + 0x78, 0);
+        wr32(r + 0x78, 0); /* PS1-layout */
     }
     if (flaw != 38) {
-        wr32(r + 0x10, 0);
+        wr32(r + 0x10, 0); /* PS1-layout */
     }
     if (flaw != 39) {
-        wr16(r + 0xB0, (u32)x);
+        wr16(r + 0xB0, (u32)x); /* PS1-layout */
     }
     if (flaw != 40) {
-        wr16(r + 0xB2, (u32)x);
+        wr16(r + 0xB2, (u32)x); /* PS1-layout */
     }
-    wr16(b + 0xF8, flaw == 41 ? (u32)v : rdu16(r + 0x6E));
-    r[8] = flaw == 42 ? 2 : 1;
-    r[9] = flaw == 43 ? 1 : 0;
-    wr16(r + 0xA, flaw == 45 ? 1 : 0);
+    wr16(b + 0xF8 /* PS1-layout */, flaw == 41 ? (u32)v : rdu16(r + 0x6E) /* PS1-layout */);
+    r[8] = flaw == 42 ? 2 : 1; /* PS1-layout */
+    r[9] = flaw == 43 ? 1 : 0; /* PS1-layout */
+    wr16(r + 0xA, flaw == 45 ? 1 : 0); /* PS1-layout */
     if (flaw == 46) {
         log_call(l, FTG_ST0A_C0A0, REC, 0, 0, w);
     }
