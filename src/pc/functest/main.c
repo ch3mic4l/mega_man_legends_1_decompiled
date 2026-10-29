@@ -41,6 +41,8 @@ static const struct {
     {"Stage_idx_damage", functest_Stage_idx_damage},
     {"func_80037818", functest_func_80037818},
     {"st05_func_8010301C", functest_st05_func_8010301C},
+    {"st19_func_80109A38", functest_st19_func_80109A38},
+    {"st19_func_80110630", functest_st19_func_80110630},
     {"Stage_idx_debris", functest_Stage_idx_debris},
     {"Camera_yaw_distance", functest_Camera_yaw_distance},
     {"func_80031824", functest_func_80031824},

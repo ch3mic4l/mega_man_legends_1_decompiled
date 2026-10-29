@@ -1099,7 +1099,41 @@ void func_801099CC(void *arg0) {
     }
 }
 
+u32 *func_8002D464(void);
+extern u8 D_80118044[];
+extern u8 D_80118045[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 31 lines off the asm (gcc biases the loop pointer; every device-free form gives the same code). */
+void func_80109A38(u8 *arg0) {
+    s32 i;
+    s32 j;
+    u32 *packet;
+    u32 *ent;
+    u32 x;
+    u32 y;
+
+    ent = PS1_P(u32, PS1_A(arg0));
+    j = 0;
+    for (i = 0; i < 4; i++) {
+        x = D_80118044[j];
+        y = D_80118045[j];
+        j += 2;
+        packet = func_8002D464();
+        packet[1] = 0x2E808080;
+        packet[2] = ent[0xD4 / 4]; /* PS1-layout: stride 8 */
+        packet[3] = x | (y << 8) | 0x3D480000;
+        packet[4] = ent[0xD8 / 4];
+        packet[5] = (x + 0x1F) | (y << 8) | 0x2E0000;
+        packet[6] = 0x14;
+        packet[7] = x | ((y + 0x1F) << 8);
+        packet[9] = (x + 0x1F) | ((y + 0x1F) << 8);
+        ent += 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80109A38);
+#endif
 
 extern u32 D_80118070[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler D_80118070[f08]

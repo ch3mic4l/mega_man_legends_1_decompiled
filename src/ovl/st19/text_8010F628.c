@@ -828,4 +828,17 @@ void func_801103DC(StgRec *arg0) {
     func_8001F070();
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: one line off the asm (the target fills the jalr delay slot with move a0,s0); the only permuter gain needs a never-assigned local. */
+void func_80110630(StgRec *arg0) {
+    if (arg0->f08 == 0xFF || (PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0), func_8001DE84() != 0) || arg0->state == 1) {
+        func_80017C30(0xA);
+        arg0->f05 = 0;
+        arg0->f04++;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_80110630);
+#endif
