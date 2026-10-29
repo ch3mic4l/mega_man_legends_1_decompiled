@@ -107,7 +107,7 @@ static void log_call(Log *l, int kind, long long a, long long b, const u8 *scr, 
         k->kind = kind;
         k->v[0] = a;
         k->v[1] = b;
-        memcpy(k->snap, scr + 0x40, WIN);
+        memcpy(k->snap, scr + 0x40, WIN); /* PS1-layout */
         k->snap[WIN] = b55;
         k->snap[WIN + 1] = idx;
         k->snap[WIN + 2] = place;
@@ -224,6 +224,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     hv = ps1ram[O_T4 + row + 3];
     wd = rd32(ps1ram + O_T4 + row + 4);
 
+    /* PS1-layout: the scratchpad words and bytes at sp+0x40..0x50 (the asm's own stores) */
     if (flaw == 27) {
         sp[0x44] = wv;
     } else {
@@ -243,6 +244,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     if (!late55 && flaw != 16) {
         s->b55 = flaw == 17 ? 2 : 1;
     }
+    /* PS1-layout: sp+0x4C, 0x48, 0x50 */
     if (!late4c) {
         wr32(sp + 0x4C, flaw == 15 ? 0x8015C004u : 0x8015C000u);
     }
@@ -262,6 +264,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
     if (late55) {
         s->b55 = 1;
     }
+    /* PS1-layout: sp+0x4C, 0x48 stored late by the flawed copies */
     if (late4c) {
         wr32(sp + 0x4C, 0x8015C000u);
     }
@@ -293,7 +296,7 @@ static void model(const Case *c, int flaw, St *s, Log *l) {
         log_call(l, K_E4, 0, 0, sp, s->b55, s->idx, s->place);
     }
     if (flaw == 32) {
-        sp[0x54] = 1;
+        sp[0x54] = 1; /* PS1-layout */
     }
     if (flaw == 33) {
         s->idx = 0;
