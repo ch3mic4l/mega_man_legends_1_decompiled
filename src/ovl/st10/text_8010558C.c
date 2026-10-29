@@ -1431,15 +1431,12 @@ PS1_LAYOUT(St10Init348, 0x14);
 extern u8 D_80114728[];
 extern u8 D_80114734[];
 extern u16 D_80114740[];
-/* The initial state of a stage object of three kinds (f03: 1 and 2 are the special kinds, anything else the default): clears the motion block (turn, speeds, the
- * halfwords at +0x6E, +0xB0 and +0xB2, the state bytes and the sub-record at +0x348), sets the colour word 0x4210 and the three halfwords at +0x158..+0x15C to the shade
- * D_80114740[f0E], puts the record on the floor at its position (+0x16 from func_80048E6C, with the fixed-point copy at +0x20), keeps the position in +0x36C, sets the
- * word at +0x350 to 0x7FFFFFFF and the handler rows D_80114728 / D_80114734, then starts an animation and the state with it: kind 1 animation 3 state 3, kind 2 animation 2
- * state 7 (and bit 1 of f00 cleared), otherwise animation 1 state 1. */
+/* Resets a stage object of kind f03 (0/other, 1, 2): clears motion and state, sets the shade D_80114740[f0E], puts it on the floor,
+ * sets the handler rows D_80114728 / D_80114734, then starts animation 1/3/2 and state 1/3/7 by kind. */
 void func_80108AC8(StgRec *obj) {
     St10Init348 *sub;
-    s16 floor_y;
-    u16 shade;
+    s32 floor_y;
+    u32 shade;
 
     obj->f54 = 0;
     obj->f56 = 0;
