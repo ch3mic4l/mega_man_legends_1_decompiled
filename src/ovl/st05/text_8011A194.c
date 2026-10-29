@@ -8551,7 +8551,72 @@ void func_80129E84(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_8012A16C(StgRec *a, StgRec *b) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
+    StgSubCC *subB = (StgSubCC *)((u8 *)b + 0xCC); /* PS1-layout */
+    u32 m;
+    u32 k;
+    s16 ca;
+    s16 cb;
+    s32 lim;
+    s32 t;
+    s32 d;
+    s16 e;
+
+    m = a->padD8[1] | (a->padD8[0] << 2) | (b->padD8[1] << 4) | (b->padD8[0] << 6);
+    k = m;
+    if (m & 1) {
+        ca = (a->pos.z >> 9) + 0x40;
+        cb = (b->pos.z >> 9) + 0x40;
+        if (a->f09 == 2 && (m & 0xC) == 8) {
+            ca += 1;
+        }
+        if (b->f09 == 2 && ((m & 0x30) == 0 || (m & 0xF3) == 0xB3 || (m & 0xF3) == 0x91)) {
+            cb += 1;
+        }
+    } else {
+        ca = (a->pos.x >> 9) + 0x40;
+        cb = (b->pos.x >> 9) + 0x40;
+        if (a->f09 == 2 && (m & 0xC) == 0xC) {
+            ca += 1;
+        }
+        if (b->f09 == 2 && ((m & 0x30) == 0x10 || (m & 0xF3) == 0xE2 || (m & 0xF3) == 0xC0)) {
+            cb += 1;
+        }
+    }
+    if ((s16)ca != (s16)cb) {
+        return;
+    }
+    d = a->f44 - b->f44;
+    lim = (d * ((d >> 4) + 6)) >> 4;
+    if (a->f44 < 0x101 && a->f44 != 0) {
+        lim += 0x400;
+    } else {
+        lim += 0x600;
+    }
+    if (k & 1) {
+        t = ((k & 3) - 2) * (b->pos.x - a->pos.x);
+    } else {
+        t = ((k & 3) - 1) * (b->pos.z - a->pos.z);
+    }
+    e = t;
+    if (e < 0 || e >= lim || e >= sub->f14) {
+        return;
+    }
+    if (subB->f10 < a->f44) {
+        sub->f10 = subB->f10;
+    }
+    sub->f0F |= 2;
+    if (e < 0x3C0) {
+        sub->f0F |= 4;
+        sub->f10 = 0;
+    }
+    sub->f14 = t;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A16C);
+#endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {
