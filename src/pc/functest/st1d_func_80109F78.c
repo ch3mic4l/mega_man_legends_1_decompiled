@@ -99,7 +99,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     o[0x64] = in->r;
     o[0x65] = in->g;
     o[0x66] = in->b;
-    orig_state = o[0xA];
+    orig_state = o[0xA]; /* PS1-layout */
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
 
     memcpy(img, keep_ram, PS1_RAM_SIZE);
@@ -179,9 +179,9 @@ void functest_st1d_func_80109F78(void) {
 
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, &lits[i].in, NULL));
-        h = (u16)(o[0x15E] | (o[0x15F] << 8));
+        h = (u16)(o[0x15E] | (o[0x15F] << 8)); /* PS1-layout */
         if (h != lits[i].f15e || o[0x64] != lits[i].r || o[0x65] != lits[i].g || o[0x66] != lits[i].b || o[0xAC] != 5 || o[0xA] != 6) { /* PS1-layout */
-            fprintf(stderr, "st1d func_80109F78 (%s): by construction: f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, h, lits[i].f15e, o[0x64], o[0x65], o[0x66], lits[i].r, lits[i].g, lits[i].b); /* PS1-layout */
+            fprintf(stderr, "st1d func_80109F78 (%s): by construction: f15E %04X want %04X, bytes %02X %02X %02X want %02X %02X %02X\n", name, h, lits[i].f15e, o[0x64] /* PS1-layout */, o[0x65] /* PS1-layout */, o[0x66] /* PS1-layout */, lits[i].r, lits[i].g, lits[i].b);
             FT_CHECK(0);
         }
     }
