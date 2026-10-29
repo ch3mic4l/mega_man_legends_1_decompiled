@@ -515,7 +515,9 @@ PS1_LAYOUT(StgTail348, 0x3C);
 typedef struct {
     s32 f00;        /* 0x00 (StgRec fCC) */
     s32 f04;        /* 0x04 (fD0) */
-    u8 pad08[0x6];
+    u8 pad08[0x2];
+    s16 f0A;        /* 0x0A (0xD6) */
+    u8 pad0C[0x2];
     u8 f0E;         /* 0x0E (0xDA) */
     u8 f0F;         /* 0x0F (0xDB), flag bits */
     s16 f10;        /* 0x10 (0xDC) */
