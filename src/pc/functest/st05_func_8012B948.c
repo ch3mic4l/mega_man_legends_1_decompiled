@@ -55,7 +55,8 @@ static u32 div15(u32 x) {
 
 void functest_st05_func_8012B948(void) {
     static const s8 I[] = {0, 1, 5, 14, -1};
-    static const u32 C[] = {3, 0, 1, 2, 4, 7, 0xFFFFFFFFu};
+    /* the count is a slot count, 0 to 3; a count past 3 would index f04[3] out of bounds (UB), so it is outside the tested domain */
+    static const u32 C[] = {3, 0, 1, 2};
     static const u32 F48[] = {0, 1, 2, 3, 4, 0x1237, 1u << 31, 0xFFFFFFFFu};
     /* x = row word - (+0x48 & ~3), set so that x / 15 sits on and next to a multiple of 15 (a +0x48 not masked would move it) */
     static const u32 X[] = {0, 1, 14, 15, 105, 119, 15000, 15001};
