@@ -453,7 +453,39 @@ void func_80102064(ObjHdr *h) {
     PS1_FN(StgFn3, D_801102E0[idx])(arg0, temp_a1, temp_a2);
 }
 
+void func_801021D4(StgRec *, s32, s32);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the asm calls func_801021D4 with only the record in a0 (a1/a2 are whatever the caller left; the handler ignores both), so a typed call
+ * has to pass two arguments and the bytes differ. arg1/arg2 are the table-call signature (StgFn3); this handler ignores them. */
+void func_80102104(StgRec *arg0, s32 arg1, s32 arg2) {
+    s16 h;
+
+    arg0->f00 |= 2;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    arg0->f08 = 1;
+    h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8]; /* PS1-layout */
+    arg0->f15E = 0x4210;
+    arg0->f74 = 1;
+    arg0->f78 = (s32)PS1_A(D_801102C8);
+    arg0->f10 = (s32)PS1_A(D_801102C8);
+    arg0->fAC = 0;
+    arg0->f6E = h;
+    arg0->fB0 = h;
+    arg0->fB2 = h;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f48 = 0;
+    arg0->f4E = 0x30;
+    func_801021D4(arg0, 0, 0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
+#endif
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; func_8010D9F8(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
