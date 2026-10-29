@@ -4141,13 +4141,12 @@ s32 func_8012114C(u8 *);
 void func_80121314(StgRec *);
 void func_801214A0(u8 *);
 
-/* formlint: caching f44 in a local: 24 differing lines, 124 -> 144 B.
- * Calls func_801214A0(rec). When the low halfword of func_8012114C(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
+/* Calls func_801214A0(rec). When the low halfword of func_8012114C(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
  * it sets the byte +9 to 2, adds (f44 * 3) >> 5 to the halfword +0xDE and calls func_80121314(rec). */
 void func_80120ED4(StgRec *arg0) {
     func_801214A0((u8 *)arg0);
     if (((u32)func_8012114C((u8 *)arg0) << 0x10) == 0) {
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
         return;
     }
     *((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
@@ -4172,11 +4171,10 @@ typedef struct {
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
 /* Steps the record along the cell it is leaving: once fDE (the blend, f44 * 3 / 32 a frame) passes 0x400 it turns f56 a quarter,
- * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls func_80121314.
- * formlint: caching f12 in a local: 46 differing lines, 508 -> 476 B. */
+ * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls func_80121314. */
 void func_80120F50(StgRec *rec) {
     s8 side;
-    u8 cdir;
+    u32 cdir;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
     func_801214A0((u8 *)rec);
@@ -4194,6 +4192,7 @@ void func_80120F50(StgRec *rec) {
         rec->pos.x = cell->f16;
         rec->pos.z = cell->f18;
         cdir = cell->dir;
+        /* f12 read in each arm: cached in a local it is 46 differing lines, 476 B against 508 */
         if (cdir == 0) {
             rec->pos.x -= side * cell->f12;
             rec->pos.z -= 0x200;
