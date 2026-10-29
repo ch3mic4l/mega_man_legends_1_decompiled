@@ -6233,18 +6233,17 @@ none_left:
 extern u8 Sce_flag[];
 extern u16 D_80097F64[]; /* per list (D_80098850): the scene flag of the list's first "seen" bit; its "known" bits start 0x80 flags below */
 extern u8 D_80097F68[];  /* per list: the number of entries */
-extern u16 D_8008FD82, D_8008FD86;
-extern u16 D_8008FE40[];
+extern u16 D_8008FD3C[]; /* per index: a price */
 
 /* A MojiCmdFn: builds the answer list of the list D_80098850 in D_800BE2F8 (count D_800989A8, the offset D_8009899C = D_800988F4). Entry i is listed when scene flag 0x2EE is clear and its
  * "seen" bit (from flag D_80097F64[list]) is set while its "known" bit (0x80 flags below) is clear; when 0x2EE is set, when both bits are set. List 1 adds entry 3 while D_800B5260 is
- * not 0xA0 and entry 5 while D_800C1B8D is 1..0x62, and with 0x2EE set it drops the entries below 0x20, 0x24..0x37 and 0x4C..0x50. D_8008FD82 / D_8008FD86 get the table D_8008FE40
- * values for D_800B5260 and D_800C1B8D. An empty list takes the entry byte +2, 1..4 entries the byte +7 - count; 0xFF or 5 entries and more step the parse position by 7, else the
+ * not 0xA0 and entry 5 while D_800C1B8D is 1..0x62, and with 0x2EE set it drops the entries below 0x20, 0x24..0x37 and 0x4C..0x50. The prices 0x23 and 0x25 of D_8008FD3C get its
+ * entries 0x84..0x85 and 0x82..0x93 for D_800B5260 and D_800C1B8D. An empty list takes the entry byte +2, 1..4 entries the byte +7 - count; 0xFF or 5 entries and more step the parse position by 7, else the
  * entry is selected as in Moji_cmd_B5_jump_2cond. Returns 1.
  * FUNCTIONAL: (src/pc/functest/func_80056D10.c). */
 #ifdef NON_MATCHING
 s32 func_80056D10(MojiSlot *slot) {
-    u16 first = D_80097F64[D_80098850];
+    u32 first = D_80097F64[D_80098850];
     u8 *seen;
     u8 *known;
     s16 h;
@@ -6254,6 +6253,7 @@ s32 func_80056D10(MojiSlot *slot) {
     s32 cnt;
     u8 entry;
     s32 text_base, text_pos;
+    s32 pos;
 
     D_800989A8 = 0;
     D_8009899C = D_800988F4;
@@ -6261,21 +6261,19 @@ s32 func_80056D10(MojiSlot *slot) {
     known = Sce_flag + ((s32)(first - 0x80) >> 3);
     h = (s16)D_800B5260[0];
     if (h >= 0xA0) {
-        D_8008FD82 = D_8008FE40[2];
+        D_8008FD3C[0x23] = D_8008FD3C[0x84];
     } else {
-        D_8008FD82 = D_8008FE40[3 - (0xA0 - h) / 16];
+        D_8008FD3C[0x23] = D_8008FD3C[0x85 - (0xA0 - h) / 16];
     }
     c = D_800C1B8D[0];
     if (c >= 0x12) {
-        D_8008FD86 = D_8008FE40[0x11];
+        D_8008FD3C[0x25] = D_8008FD3C[0x93];
     } else {
-        D_8008FD86 = D_8008FE40[c];
+        D_8008FD3C[0x25] = D_8008FD3C[0x82 + c];
     }
     for (i = 0; i < D_80097F68[D_80098850]; i++) {
-        u32 mask = 0x80 >> (i & 7);
-
         if (Sce_flag_test(0x2EE) == 0) {
-            if (((known[i >> 3] | ~seen[i >> 3]) & mask) != 0) {
+            if (((known[i >> 3] | ~seen[i >> 3]) & (0x80 >> (i & 7))) != 0) {
                 if (D_80098850 != 1) {
                     continue;
                 }
@@ -6288,7 +6286,7 @@ s32 func_80056D10(MojiSlot *slot) {
                 }
             }
         } else {
-            if ((known[i >> 3] & seen[i >> 3] & mask) == 0) {
+            if ((known[i >> 3] & seen[i >> 3] & (0x80 >> (i & 7))) == 0) {
                 continue;
             }
             if (D_80098850 == 1) {
@@ -6305,29 +6303,48 @@ s32 func_80056D10(MojiSlot *slot) {
         D_800989A8++;
     }
     cnt = D_800989A8;
-    if (cnt == 0) {
-        entry = PS1_P(u8, slot->w6C)[2];
-    } else if ((u32)cnt < 5) {
-        entry = PS1_P(u8, slot->w6C - cnt)[7];
-    } else {
-        slot->w6C += 7;
-        return 1;
-    }
-    if (entry == 0xFF) {
-        slot->w6C += 7;
-    } else {
-        text_base = slot->w44;
-        slot->sC2 = entry;
-        if (text_base != 0) {
-            text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+    if (cnt != 0) {
+        if ((u32)cnt < 5) {
+            pos = slot->w6C;
+            entry = PS1_P(u8, pos - cnt)[7];
+            if (entry == 0xFF) {
+                slot->w6C = pos + 7;
+            } else {
+                text_base = slot->w44;
+                slot->sC2 = entry;
+                if (text_base != 0) {
+                    text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+                } else {
+                    text_pos = D_8008CACC[entry];
+                }
+                slot->w48 = text_pos;
+                slot->w6C = text_pos;
+                slot->color = 0;
+                slot->colorSet = 0;
+                slot->b72 = 0;
+            }
         } else {
-            text_pos = D_8008CACC[entry];
+            slot->w6C += 7;
         }
-        slot->w48 = text_pos;
-        slot->w6C = text_pos;
-        slot->color = 0;
-        slot->colorSet = 0;
-        slot->b72 = 0;
+    } else {
+        pos = slot->w6C;
+        entry = PS1_P(u8, pos)[2];
+        if (entry == 0xFF) {
+            slot->w6C = pos + 7;
+        } else {
+            text_base = slot->w44;
+            slot->sC2 = entry;
+            if (text_base != 0) {
+                text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+            } else {
+                text_pos = D_8008CACC[entry];
+            }
+            slot->w48 = text_pos;
+            slot->w6C = text_pos;
+            slot->color = 0;
+            slot->colorSet = 0;
+            slot->b72 = 0;
+        }
     }
     return 1;
 }
@@ -6402,7 +6419,6 @@ s32 func_80057184(MojiSlot *slot) {
 }
 
 extern u8 D_80098930, D_80098B6C; /* in the $gp window */
-extern u16 D_8008FD3C[]; /* per index: a price */
 
 /* A MojiDrawFn (a script op of two bytes): looks up the entry D_800BE2F8[D_8009899C + slot->b71] plus the operand byte as an index D_80098930 into the price table D_8008FD3C, and
  * (when the flag 0x2EE is clear) tries to pay that price with func_8004327C; D_80098B6C is 1 when it paid, else 0. Steps the script two bytes. */
