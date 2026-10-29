@@ -4162,34 +4162,37 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
 
-void func_80121770(StgRec *r, s32 step) {
-    s16 sp[3];
-    s16 bits; /* s16: as s32, 17 differing lines (304 B against 308) */
-    s16 s2;   /* s16: as s32, 16 differing lines (300 B) */
-    s16 h;    /* s16: as s32, 17 differing lines (304 B) */
-    s32 v;
+/* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
+ * position and 0x80 above it, and adds three times the height difference, signed by f56 bit 11, to the pitch halfword f54. Then subtracts from f54 the
+ * speed-like halfword f4C halved (f4C > 0) or doubled. Called with step 0x100 by func_80120D34; step 0 does nothing. */
+void func_80121770(StgRec *rec, s32 step) {
+    s16 probe[3];
+    s16 dir_bits; /* s16: as s32, 17 differing lines (304 B against 308) */
+    s16 h_back;   /* s16: as s32, 16 differing lines (300 B) */
+    s16 h_fwd;    /* s16: as s32, 17 differing lines (304 B) */
+    s32 speed;
     if ((s16)step) {
-        bits = r->f56 >> 10;
-        sp[0] = r->pos.x;
-        sp[1] = r->pos.y - 0x80;
-        sp[2] = r->pos.z;
-        if (bits & 1) {
-            sp[0] = sp[0] - ((s16)step >> 1);
-            s2 = func_8004920C(sp);
-            sp[0] += step;
-            h = func_8004920C(sp);
+        dir_bits = rec->f56 >> 10;
+        probe[0] = rec->pos.x;
+        probe[1] = rec->pos.y - 0x80;
+        probe[2] = rec->pos.z;
+        if (dir_bits & 1) {
+            probe[0] = probe[0] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[0] += step;
+            h_fwd = func_8004920C(probe);
         } else {
-            sp[2] = sp[2] - ((s16)step >> 1);
-            s2 = func_8004920C(sp);
-            sp[2] += step;
-            h = func_8004920C(sp);
+            probe[2] = probe[2] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[2] += step;
+            h_fwd = func_8004920C(probe);
         }
-        r->f54 += ((bits & 2) - 1) * (h - s2) * 3;
-        v = r->f4C;
-        if (v > 0) {
-            r->f54 -= v >> 1;
+        rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
+        speed = rec->f4C;
+        if (speed > 0) {
+            rec->f54 -= speed >> 1;
         } else {
-            r->f54 -= v << 1;
+            rec->f54 -= speed << 1;
         }
     }
 }
