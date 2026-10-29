@@ -325,8 +325,9 @@ s32 func_80031D5C(s32 arg0, s32 arg1, s32 arg2) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", func_80031D5C);
 #endif
 
-/* Is the bearing from a to b (func_800310CC, 0..0xFFF, positions of 16.16 words) inside two windows modulo 0x1000? func_80031EF0's twin on word positions; the inequalities are the same
- * (bearing.h): ((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1 and ((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2. The sums are done on unsigned words (the original wraps). */
+/* Is the bearing from a to b (func_800310CC, 0..0xFFF) inside two windows modulo 0x1000?
+ * ((w1 + ang - base1) & 0xFFF) <= 2 * (s16)w1, and the same with base2 - 0x800 and w2 (bearing.h).
+ * Sums on unsigned words (the original wraps). Called by the shot / contact tests of many stages. */
 s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
     u32 ang = func_800310CC(a, b);
     u32 b2 = (u32)base2 - 0x800;
@@ -341,9 +342,9 @@ s32 func_80031DCC(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
     return 0;
 }
 
-/* Is the bearing from a to b (func_800310CC, 0..0xFFF, positions of 16.16 words) inside two windows modulo 0x1000? func_80031DCC's twin WITHOUT the 0x800 in the second window: the inequalities are
- * ((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1 and ((w2 + t - base2) & 0xFFF) <= 2 * (s16)w2 (bearing.h). Callers: the contact code of the stage 9 effects (reached by the seeded walks of m7-stops9; not traced further).
- * The sums are done on unsigned words (the original wraps). Proposed name: Bearing_in_windows_vec (docs/naming.md). */
+/* func_80031DCC's twin without the 0x800 in the second window: is the bearing from a to b
+ * (func_800310CC) inside two windows modulo 0x1000? Called by the stage 9 effects' contact code.
+ * Sums on unsigned words (the original wraps). Proposed name: Bearing_in_windows_vec. */
 s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
     u32 ang = func_800310CC(a, b);
     u32 d2 = ((u32)w2 + (ang - (u32)base2)) & 0xFFF;
@@ -357,9 +358,9 @@ s32 func_80031E60(VECTOR *a, s32 base1, s32 w1, VECTOR *b, s32 base2, s32 w2) {
     return 0;
 }
 
-/* Is the bearing from a to b (func_80031198, 0..0xFFF) inside two windows modulo 0x1000? The inequalities are in bearing.h: the first is
- * ((w1 + ang - base1) & 0xFFF) <= 2 * (s16)w1, the second ((w2 + ang - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2, so the first window's modular origin is base1 - w1 and the
- * second's base2 - 0x800 - w2 (not base1 and base2 - 0x800). The sums and the shifts are done on unsigned words (the original wraps; a signed overflow or left shift would be undefined). */
+/* func_80031DCC on SVECTORs: is the bearing from a to b (func_80031198, 0..0xFFF) inside two
+ * windows modulo 0x1000? The windows start at base1 - w1 and base2 - 0x800 - w2 (bearing.h).
+ * Sums and shifts on unsigned words (the original wraps). */
 s32 func_80031EF0(SVECTOR *a, s32 base1, s32 w1, SVECTOR *b, s32 base2, s32 w2) {
     u32 ang = func_80031198(a, b);
     u32 b2 = (u32)base2 - 0x800;

@@ -855,7 +855,7 @@ Two functions got their comments and readable locals and parameters ("The naming
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `0x800310CC` | same | func | kept: the bearing (0..0xFFF) from `a` to `b`, both `VECTOR`s of 16.16 words (x +0, z +8): `catan(dx / (dz >> 12)) + 0x800`, the `dz == 0` case 0xC00 for `dx >= 0` else 0x400; the locals `dz`, `dx`, `result`; MATCHING |
-| `0x80031DCC` | same | func | kept: is the bearing from `a` to `b` (`func_800310CC`) inside two windows modulo 0x1000 (`((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1` and `((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2`); the shot / contact tests of many stages call it with the object's `+0x1C` and the player's `fix`; parameters `a`, `base1`, `w1`, `b`, `base2`, `w2` as in `func_80031EF0`, locals `ang`, `b2`, `d1`, `d2`; FUNCTIONAL |
+| `0x80031DCC` | same | func | kept: is the bearing from `a` to `b` (`func_800310CC`) inside two windows modulo 0x1000 (`((w1 + t - base1) & 0xFFF) <= 2 * (s16)w1` and `((w2 + t - (base2 - 0x800)) & 0xFFF) <= 2 * (s16)w2`); the shot / contact tests of many stages call it with the object's `+0x1C` and the player's `fix`; parameters `a`, `base1`, `w1`, `b`, `base2`, `w2` as in `func_80031EF0`, locals `ang`, `b2`, `d1`, `d2`; MATCHING (nested ifs, m7-mainseventeenth1) |
 
 ### The stops of m7-userpath47 (m7-userpath47 r1, 2026-10-16)
 Nine functions got their comments and readable locals; none is renamed (the stage window records, the START list and the actor slot's kind are not identified); `func_8003B5B4` and `func_8003B540` are FUNCTIONAL, so a name would only be a proposal and the evidence does not carry one.
@@ -1666,7 +1666,8 @@ Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `fun
 | Address | Proposed name | Kind | Source |
 |---|---|---|---|
 | `st09 0x80116C14` | `Stg09_fx_init` | func | proposed, behaviour: sets up an effect record (`StgFx`) by the kind in byte +3 (0..4; picture words +0x14 / +0x18, halfwords +0x24 / +0x26, state bytes); kind 3 reads the two three-byte tables `D_8010029C` / `D_801002A0` by the index in +0xC. FUNCTIONAL |
-| `0x80031E60` | `Bearing_in_windows_vec` | func | proposed, behaviour: `func_80031DCC`'s twin without the 0x800 in the second window (is the bearing from a to b inside two windows modulo 0x1000); the name rests on that sibling's meaning (`bearing.h`). FUNCTIONAL |
+| `0x80031E60` | `Bearing_in_windows_vec` | func | proposed, behaviour: `func_80031DCC`'s twin without the 0x800 in the second window (is the bearing from a to b inside two windows modulo 0x1000); the name rests on that sibling's meaning (`bearing.h`). MATCHING (nested ifs, m7-mainseventeenth1) |
+| `0x80031EF0` | same | func | kept: `func_80031DCC` on `SVECTOR`s (bearing `func_80031198`); parameters `a`, `base1`, `w1`, `b`, `base2`, `w2`, locals `ang`, `b2`, `d1`, `d2`; MATCHING (nested ifs, m7-mainseventeenth1) |
 | `0x80031F84` | `Bearing_turn_quadrant` | func | proposed, behaviour: the quadrant of the bearing between two positions against an angle, as a result word (the bearing, or the bearing turned by 0x400 / 0x800, with 0x10000 / 0x20000 / 0x30000 flags); `b->pad` bit 0 clear takes the static position `D_80097CF4`. FUNCTIONAL |
 
 ### st14 `func_801011D4` (m7-sweep82, 2026-10-24): name kept
