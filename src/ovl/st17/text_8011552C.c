@@ -1755,7 +1755,37 @@ extern u8 D_80121A6C[];
 void func_8011896C(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 
+#ifdef NON_MATCHING
+void func_80118578(StgRec *arg0) {
+    s32 v;
+    u8 *obj;
+
+    if (arg0->f10 == 0) {
+        D_800B55F8 = 0;
+        obj = D_800B51B0;
+        v = obj[0];
+        obj[0] = v & ~2;
+        obj = PS1_P(u8, arg0->f28);
+        v = obj[0]; /* PS1-layout */
+        obj[0] = v & ~2; /* PS1-layout */
+        obj = PS1_P(u8, arg0->f24);
+        v = obj[0]; /* PS1-layout */
+        obj[0] = v & ~2; /* PS1-layout */
+        func_8001EAE8(D_80121A6C);
+        func_8001EAE8(D_80121A6C + 0x14);
+        func_8011896C(D_800C3558, 1);
+    } else if (arg0->f10 == 1) {
+        obj = func_800316BC();
+        if (obj != NULL) {
+            obj[0] = 1; /* PS1-layout */
+            obj[2] = 6; /* PS1-layout */
+            obj[0xF] = 0; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118578);
+#endif
 
 void func_8011864C(StgRec *arg0) {}
 
