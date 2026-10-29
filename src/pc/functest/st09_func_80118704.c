@@ -310,7 +310,7 @@ static void prepare(const Case *c) {
     memcpy(g_scratch, slive, sizeof(slive));
 }
 
-static int same(void) {
+static int images_same(void) {
     return memcmp(ps1ram, expect, sizeof(expect)) == 0 && memcmp(g_scratch, sexpect, sizeof(sexpect)) == 0;
 }
 
@@ -321,7 +321,7 @@ static int run_model_case(const Case *c) {
     memcpy(sexpect, slive, sizeof(sexpect));
     st09__func_80118704((StgRec *)(ps1ram + c->rec));
     model(expect, sexpect, c);
-    return same();
+    return images_same();
 }
 
 static void fail_case(const char *what, const Case *c) {
@@ -462,7 +462,7 @@ static int row_result(const Row *r, unsigned wrong) {
         model(expect, sexpect, &r->c);
     }
     g_wrong = 0;
-    if (wrong == 0 && !same()) {
+    if (wrong == 0 && !images_same()) {
         unsigned k, shown = 0;
 
         for (k = 0; k < sizeof(expect) && shown < 6; k++)
@@ -476,7 +476,7 @@ static int row_result(const Row *r, unsigned wrong) {
                 shown++;
             }
     }
-    return same();
+    return images_same();
 }
 
 /* ---- the seeded cases ---------------------------------------------------------------------------------------------------------------------------- */
@@ -642,13 +642,13 @@ void functest_st09_func_80118704(void) {
     memcpy(sexpect, slive, sizeof(sexpect));
     st09__func_80118704((StgRec *)(ps1ram + ROWS[5].c.rec));
     model(expect, sexpect, &ROWS[5].c);
-    FT_CHECK(same());
+    FT_CHECK(images_same());
     expect[0x123456] ^= 0x10;
-    FT_CHECK(!same());
+    FT_CHECK(!images_same());
     expect[0x123456] ^= 0x10;
-    FT_CHECK(same());
+    FT_CHECK(images_same());
     sexpect[0x100] ^= 0x01;
-    FT_CHECK(!same());
+    FT_CHECK(!images_same());
 
     /* the rows against the model (the faithful one) */
     for (i = 0; i < sizeof(ROWS) / sizeof(ROWS[0]); i++)
@@ -672,7 +672,7 @@ void functest_st09_func_80118704(void) {
             st09__func_80118704((StgRec *)(ps1ram + cases[i].rec));
             model(expect, sexpect, &cases[i]);
             g_wrong = 0;
-            if (!same())
+            if (!images_same())
                 rejected++;
         }
         if (rejected == 0)
@@ -694,7 +694,7 @@ void functest_st09_func_80118704(void) {
         counting = 1;
         model(expect, sexpect, &cases[i]);
         counting = 0;
-        if (!same()) {
+        if (!images_same()) {
             fail_case("the sweep case", &cases[i]);
             bad++;
         }
