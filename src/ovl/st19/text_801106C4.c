@@ -888,10 +888,10 @@ void func_801113C4(StgHdlRec *h) {
 /* Switch on f10. Case 0: D_800B55F8 = 0x89, func_80111C08(0x16), func_80111B1C(1, 1). Case 0xA:
  * func_80111C08(0x17). Case 0x32: D_800B55F8 = 0x88. Then D_800BC7D4 = (table value) << 16. When
  * f10 >= 0x33: savedPos.z += 3 and savedFix.z = savedPos.x << 16. Ends by calling func_80111C6C. */
-void func_80111458(StgHdlRec *h) {
+void func_80111458(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (((StgRec *)h)->f10) {
+    switch (arg0->f10) {
     case 0:
         D_800B55F8 = 0x89;
         func_80111C08(0x16);
@@ -906,7 +906,7 @@ void func_80111458(StgHdlRec *h) {
     }
     D_800BC7D4 = (s32)((u32)D_80118E88[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 16);
     /* PS1-layout: f10 read as a plain word, not a StgRec member: as a member cc1 hoists the load above the D_800BC7D4 store */
-    if (*(s32 *)((u8 *)h + 0x10) >= 0x33) {
+    if (*(s32 *)((u8 *)arg0 + 0x10) >= 0x33) {
         pl->savedPos.z += 3;
         pl->savedFix.z = (s32)((u32)pl->savedPos.x << 16);
     }
@@ -1892,10 +1892,10 @@ void func_80112BD8(StgHdlRec *arg0) {
     } while (i < 3);
 }
 
-/* When f08 is not 0xFF: calls the handler PS1_FN(StgHdlFn, word 1 of the table at fA4)(arg0). */
+/* When f08 is not 0xFF: calls the handler PS1_FN(StgFn, word 1 of the table at fA4)(arg0), the type func_80110630 calls the same table with. */
 void func_80112CC0(StgHdlRec *arg0) {
     if (arg0->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+        PS1_FN(StgFn, PS1_P(u32, arg0->fA4)[1])((StgRec *)arg0);
     }
 }
 
