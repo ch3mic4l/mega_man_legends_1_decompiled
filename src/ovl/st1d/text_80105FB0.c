@@ -1807,7 +1807,7 @@ void func_80109990(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_80109C28((u8 *)arg0);
+        func_80109C28(arg0);
         return;
     }
     func_8010965C(arg0);
@@ -1852,7 +1852,52 @@ void func_80109BF4(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
+#ifdef NON_MATCHING
+void func_80109C28(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64;    /* PS1-layout */
+    u8 *grp = (u8 *)obj + 0x348;    /* PS1-layout */
+    u8 *flags = (u8 *)obj + 0xC4;   /* PS1-layout */
+    u32 red, green, blue, tint;
+
+    if (obj->fA6 == 0) {
+        obj->f382 = 0x20;
+        func_8010965C(obj);
+    }
+    if (obj->f03 == 2) {
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | (green << 5) | (blue << 10);
+        chan[2]++; /* PS1-layout */
+        tint = obj->f15E | (-0x8000);
+        obj->f15E = tint;
+        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+            obj->f15E = tint & 0x7FFF;
+            chan[2] = 0x10; /* PS1-layout */
+            if ((s8)chan[0] != 0x10) { /* PS1-layout */
+                chan[0] += 4; /* PS1-layout */
+                chan[1] += 4; /* PS1-layout */
+            }
+        }
+    }
+    if (obj->fA7 == -1) {
+        if (obj->f03 != 2) {
+            flags[6] &= 0xFD; /* PS1-layout */
+            obj->f44 = 0x50;
+            obj->f09 = 0;
+            *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
+            grp[0x3E] = 0x3C; /* PS1-layout */
+            flags[6] |= 0x80; /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
+        } else {
+            obj->f09 = 8;
+            obj->state = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109C28);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114D14 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void func_80109D7C(StgRec *obj) {
