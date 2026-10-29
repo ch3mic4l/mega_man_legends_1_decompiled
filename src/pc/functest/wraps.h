@@ -210,6 +210,9 @@ enum {
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync func_8001F5E4 and the player-record copy func_800425FC (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
+    /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
+    FTG_ST1D_309C,
+    FTG_ST1D_3B18,
     FTG_N
 };
 

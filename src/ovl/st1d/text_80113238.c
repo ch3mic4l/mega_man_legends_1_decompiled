@@ -178,9 +178,9 @@ extern u32 D_8008CE74;
 /* A timed step handler (state byte +9). 0 runs func_8011309C and animation 0; 1 waits until the player is bound to the record and func_80113B18 answers nonzero (else releases him);
  * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
  * counter 0x2D and the group word 0x048C0002. */
+#ifdef NON_MATCHING /* device-free body: the group word is stored where it is used (21 lines differ, 344 B vs 352 B); the matching form needs an early pointer to +0x308 kept only for scheduling */
 void func_80113788(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group record at +0x308 */
 
     switch (rec->f09) {
     case 0:
@@ -217,11 +217,14 @@ void func_80113788(StgRec *rec) {
             rec->f08 = 1;
             rec->f09 = 0;
             ((u8 *)rec)[0xA] = 0x2D; /* PS1-layout: byte of f0A, a counter */
-            *(u32 *)(grp + 4) = 0x048C0002; /* PS1-layout */
+            *(u32 *)((u8 *)rec + 0x30C) = 0x048C0002; /* PS1-layout: the word over f30C and f30E */
         }
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80113238", func_80113788);
+#endif
 
 void func_80113BB0(StgRec *);
 /* Switch on f09. Case 0: f09 += 1, then falls into case 1. Case 1: decrements the byte at +0xA and,
