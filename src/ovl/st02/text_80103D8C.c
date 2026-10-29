@@ -526,7 +526,65 @@ typedef struct {
     u32 ot;
 } StgBurstDB;
 
+/* With f0D set, draws each active glow entry of D_8010A628 as a POLY_FT4 (code 0x2E, clut 0x7F48, tpage 0x3B) from the scratchpad
+ * primitive pointer at SCRATCHPAD(0x70): the quad is centred on the entry's scaled offset from the record's x/y about (0xA0,0x78), its
+ * half size is the entry size, u/v come from the tile and the colour from the entry. It is linked into the ordering table of D_80098934. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: device-free best form, 7 lines off (468 B, the symbol is 468 B); the original loads the D_80098934 pointer and the prim tag before the clut/tpage stores, which only an early-read local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_8010469C. */
+void func_8010469C(StgRec *a) {
+    StgFx *fx = (StgFx *)a;
+    s32 i;
+    StgGlowEnt *e;
+    u32 *prim_ptr;
+    POLY_FT4 *p;
+    s32 x;
+    s32 y;
+    s32 sc;
+    s32 mx;
+    s32 my;
+    s32 u;
+    u32 *ot;
+
+    if (a->f0D != 0) {
+        i = 0;
+        e = (StgGlowEnt *)D_8010A628; /* PS1-layout */
+        do {
+            if (e->on != 0) {
+                sc = e->scale;
+                mx = ((fx->f1C - 0xA0) * sc) / 100 + 0xA0;
+                my = (fx->f1E - 0x78) * sc / 100 + 0x78;
+                prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+                p = PS1_P(POLY_FT4, *prim_ptr);
+                *prim_ptr = PS1_A(p + 1);
+                setlen(p, 9);
+                p->code = 0x2E;
+                p->r0 = e->r;
+                p->g0 = e->g;
+                p->b0 = e->b;
+                x = mx - e->size;
+                p->x0 = p->x2 = x;
+                p->x1 = p->x3 = x + e->size * 2;
+                y = my - e->size;
+                p->y0 = p->y1 = y;
+                p->y2 = p->y3 = y + e->size * 2;
+                u = (u32)e->tile << 6;
+                p->u0 = p->u2 = u + 0x40;
+                p->u1 = p->u3 = u + 0x7F;
+                p->v0 = p->v1 = 0xC0;
+                p->v2 = p->v3 = 0xFF;
+                p->tpage = 0x3B;
+                p->clut = 0x7F48;
+                ot = &PS1_P(StgBurstDB, D_80098934[0])->ot;
+                addPrim(ot, p);
+            }
+            e++;
+            i++;
+        } while (i < 10);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010469C);
+#endif
 
 void func_80104550(StgRec *);
 
