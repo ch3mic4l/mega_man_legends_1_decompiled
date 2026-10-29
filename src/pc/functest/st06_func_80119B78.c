@@ -16,6 +16,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
@@ -23,7 +24,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__func_80119B78(u8 *arg0, s32 arg1, s32 arg2);
+void st06__func_80119B78(StgRec *arg0, s32 arg1, s32 arg2);
 
 #define POOL_OFF 0x0009F108u  /* D_8009F108: the allocator's pool */
 #define SLOT 0x3C0u
@@ -122,7 +123,7 @@ static int run_case(const char *what, u32 seed, u32 free_at, u32 idx, u32 junk, 
     memcpy(exp_ram, keep_ram, PS1_RAM_SIZE);
     sp_model(exp_ram, off, arg1, arg2, 0);
 
-    st06__func_80119B78(ps1ram + off, (s32)arg1, (s32)arg2);
+    st06__func_80119B78((StgRec *)(ps1ram + off), (s32)arg1, (s32)arg2);
 
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)

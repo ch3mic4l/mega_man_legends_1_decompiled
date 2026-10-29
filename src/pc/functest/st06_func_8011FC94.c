@@ -24,6 +24,7 @@
 #include "common.h"
 #include "fullmem.h"
 #include "memmap.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
 #include "runtime.h"
@@ -33,9 +34,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st06__func_8011FC94(u8 *arg0);
-void st06__func_8011FE3C(u8 *arg0);
-void st06__func_80120368(u8 *arg0);
+void st06__func_8011FC94(StgRec *arg0);
+void st06__func_8011FE3C(StgRec *arg0);
+void st06__func_80120368(StgMove *arg0);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 
@@ -85,7 +86,7 @@ static void sp_model(u8 *r, unsigned flaw) {
             wrh(r, 0x56, (u32)t);
         r[9] = flaw == 4 ? 4 : 3; /* PS1-layout */
         if (flaw != 10)
-            st06__func_8011FE3C(r);
+            st06__func_8011FE3C((StgRec *)r);
     }
     f44 = rdh(r, 0x44);
     {
@@ -101,7 +102,7 @@ static void sp_model(u8 *r, unsigned flaw) {
     wrh(r, 0x44, (u32)f44);
     func_8002FEA4(r, flaw == 11 ? 1 : f44, 0, 0);
     if (flaw != 12)
-        st06__func_80120368(r);
+        st06__func_80120368((StgMove *)r);
     {
         u32 idx = r[0xEC] /* PS1-layout */;
         s32 v = func_80031198((SVECTOR *)at(r, 0x14), (SVECTOR *)(ps1ram + TAB_OFF + idx * (flaw == 13 ? 4u : 8u)));
@@ -175,7 +176,7 @@ static int run_case(const char *what, u32 seed, u32 k, int mode_a, int aligned, 
     sp_model(r, 0);
     fm_save(&want_img);
     fm_load(&base_img);
-    st06__func_8011FC94(r);
+    st06__func_8011FC94((StgRec *)r);
     fm_save(&got_img);
 
     if (fm_cmp(what, "st06 func_8011FC94", &want_img, &got_img))
