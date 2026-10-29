@@ -2122,3 +2122,4 @@ with the cut; its comment now says where it is called from.
 | st19 `0x80110630` | same | func | kept (FUNCTIONAL, 1 line off): wait step that runs the fA4 table callback; param `rec`. No name: purpose not read |
 | st19 `0x80109A38` | same | func | kept (FUNCTIONAL, 31 lines off): fills four packet buffers from the record and a byte table; param `rec`. No name: what the packets are is not read |
 | st19 `0x80111B1C` | same | func | kept (FUNCTIONAL, 20 lines off): copies a four-halfword table entry into D_800C3560 and neighbours; params `idx`, `flag`. No name: purpose of the block not read |
+| st19 `0x80114E60` | same | func | kept (MATCHING): switch on the scene word `D_800C4C58` that calls `func_800322A8` and/or `func_80114FC4` with the sub-record at +0x4E0; param `rec`, local `ent`. No name: what the scene numbers stand for is not read |
