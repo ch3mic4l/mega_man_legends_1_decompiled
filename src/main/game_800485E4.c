@@ -6230,7 +6230,110 @@ none_left:
     }
 }
 
+extern u8 Sce_flag[];
+extern u16 D_80097F64[]; /* per list (D_80098850): the scene flag of the list's first "seen" bit; its "known" bits start 0x80 flags below */
+extern u8 D_80097F68[];  /* per list: the number of entries */
+extern u16 D_8008FD82, D_8008FD86;
+extern u16 D_8008FE40[];
+
+/* A MojiCmdFn: builds the answer list of the list D_80098850 in D_800BE2F8 (count D_800989A8, the offset D_8009899C = D_800988F4). Entry i is listed when scene flag 0x2EE is clear and its
+ * "seen" bit (from flag D_80097F64[list]) is set while its "known" bit (0x80 flags below) is clear; when 0x2EE is set, when both bits are set. List 1 adds entry 3 while D_800B5260 is
+ * not 0xA0 and entry 5 while D_800C1B8D is 1..0x62, and with 0x2EE set it drops the entries below 0x20, 0x24..0x37 and 0x4C..0x50. D_8008FD82 / D_8008FD86 get the table D_8008FE40
+ * values for D_800B5260 and D_800C1B8D. An empty list takes the entry byte +2, 1..4 entries the byte +7 - count; 0xFF or 5 entries and more step the parse position by 7, else the
+ * entry is selected as in Moji_cmd_B5_jump_2cond. Returns 1.
+ * FUNCTIONAL: (src/pc/functest/func_80056D10.c). */
+#ifdef NON_MATCHING
+s32 func_80056D10(MojiSlot *slot) {
+    u16 first = D_80097F64[D_80098850];
+    u8 *seen;
+    u8 *known;
+    s16 h;
+    u8 c;
+    s32 i;
+    s32 old;
+    s32 cnt;
+    u8 entry;
+    s32 text_base, text_pos;
+
+    D_800989A8 = 0;
+    D_8009899C = D_800988F4;
+    seen = Sce_flag + (first >> 3);
+    known = Sce_flag + ((s32)(first - 0x80) >> 3);
+    h = (s16)D_800B5260[0];
+    if (h >= 0xA0) {
+        D_8008FD82 = D_8008FE40[2];
+    } else {
+        D_8008FD82 = D_8008FE40[3 - (0xA0 - h) / 16];
+    }
+    c = D_800C1B8D[0];
+    if (c >= 0x12) {
+        D_8008FD86 = D_8008FE40[0x11];
+    } else {
+        D_8008FD86 = D_8008FE40[c];
+    }
+    for (i = 0; i < D_80097F68[D_80098850]; i++) {
+        u32 mask = 0x80 >> (i & 7);
+
+        if (Sce_flag_test(0x2EE) == 0) {
+            if (((known[i >> 3] | ~seen[i >> 3]) & mask) != 0) {
+                if (D_80098850 != 1) {
+                    continue;
+                }
+                if (i == 3) {
+                    if ((s16)D_800B5260[0] == 0xA0) {
+                        continue;
+                    }
+                } else if (i != 5 || D_800C1B8D[0] == 0 || D_800C1B8D[0] >= 0x63) {
+                    continue;
+                }
+            }
+        } else {
+            if ((known[i >> 3] & seen[i >> 3] & mask) == 0) {
+                continue;
+            }
+            if (D_80098850 == 1) {
+                D_800BE2F8[D_800989A8] = i;
+                old = D_800989A8;
+                D_800989A8 = old + 1;
+                if (i < 0x20 || (u32)(i - 0x24) < 0x14 || (u32)(i - 0x4C) < 5) {
+                    D_800989A8 = old;
+                }
+                continue;
+            }
+        }
+        D_800BE2F8[D_800989A8] = i;
+        D_800989A8++;
+    }
+    cnt = D_800989A8;
+    if (cnt == 0) {
+        entry = PS1_P(u8, slot->w6C)[2];
+    } else if ((u32)cnt < 5) {
+        entry = PS1_P(u8, slot->w6C - cnt)[7];
+    } else {
+        slot->w6C += 7;
+        return 1;
+    }
+    if (entry == 0xFF) {
+        slot->w6C += 7;
+    } else {
+        text_base = slot->w44;
+        slot->sC2 = entry;
+        if (text_base != 0) {
+            text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+        } else {
+            text_pos = D_8008CACC[entry];
+        }
+        slot->w48 = text_pos;
+        slot->w6C = text_pos;
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+    }
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056D10);
+#endif
 
 /* A MojiCmdFn, the conditional text request [cmd, choice, slot_no, entry]: when the choice byte of D_80098A58 (its low byte, the answer of a window) equals the byte after the command, starts the message
  * in slot_no (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 4. Returns 1. */

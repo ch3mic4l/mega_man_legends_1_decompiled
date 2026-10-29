@@ -185,6 +185,7 @@ static const struct {
     {"Moji_draw_D6_text_request", functest_Moji_draw_D6_text_request},
     {"Moji_draw_E5_short_list_text_request", functest_Moji_draw_E5_short_list_text_request},
     {"func_800598C8", functest_func_800598C8},
+    {"func_80056D10", functest_func_80056D10},
     {"func_8005A634", functest_func_8005A634},
     {"func_80046A0C", functest_func_80046A0C},
     {"Model_draw_jointed", functest_Model_draw_jointed},

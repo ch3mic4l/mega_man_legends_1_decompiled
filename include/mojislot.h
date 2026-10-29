@@ -92,6 +92,8 @@ void Moji_draw_E5_short_list_text_request(MojiSlot *slot);
 s32 func_800598C8(MojiSlot *slot);
 /* The answer command that marks an entry of the list D_800B5604 and swaps it with a second one, a MojiCmdFn (the sibling of func_800598C8; FUNCTIONAL, test src/pc/functest/func_8005A634.c). */
 s32 func_8005A634(MojiSlot *slot);
+/* The command that builds the answer list of the list D_80098850 from scene flags, a MojiCmdFn (FUNCTIONAL, test src/pc/functest/func_80056D10.c). */
+s32 func_80056D10(MojiSlot *slot);
 
 /* The text request of the stage overlays (src/main/game_800485E4.c): starts the entry (only its low byte is used, so the callers pass it unnarrowed, as the original does)
  * for the slot with the message data at STAGE_MSG_DATA. Shared by the definition, its callers and the functest wrapper (src/pc/functest/wraps.c). */
