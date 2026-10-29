@@ -106,37 +106,37 @@ static void model(u8 *w, const u8 *img, int flaw, const u32 *q) {
     u32 d1 = flaw == 16 ? q[1] : q[0], d2 = flaw == 16 ? q[0] : q[1];
     u32 sel = S[d1 & (flaw == 20 ? 7u : 0xFu)];
     u32 row = 0;
-    u32 f02 = flaw == 24 ? w[0xD] : w[2], i;
-    u8 st0 = w[0xA];
+    u32 f02 = flaw == 24 ? w[0xD] : w[2], i; /* PS1-layout */
+    u8 st0 = w[0xA]; /* PS1-layout */
 
     if (sel == 0) {
-        u32 z = flaw == 23 ? (w[0x35E] == 0) : (rdu16(w + 0x35E) == 0);
+        u32 z = flaw == 23 ? (w[0x35E] == 0) : (rdu16(w + 0x35E) == 0); /* PS1-layout */
         u32 inc = flaw == 1 ? (z ? 2u : 2u) : flaw == 2 ? (z ? 1u : 1u) : (z ? 1u : 2u);
 
-        w[0xA] = (u8)(w[0xA] + inc);
-        if (w[0xD] & (flaw == 5 ? 4 : 8)) {
-            wr16(w + 0x44, callee_h(btab, f02, flaw == 6 ? 1 : 2, flaw));
-            w[0xAC] = flaw == 7 ? 1 : 2;
+        w[0xA] = (u8)(w[0xA] + inc); /* PS1-layout */
+        if (w[0xD] & (flaw == 5 ? 4 : 8)) { /* PS1-layout */
+            wr16(w + 0x44, callee_h(btab, f02, flaw == 6 ? 1 : 2, flaw)); /* PS1-layout */
+            w[0xAC] = flaw == 7 ? 1 : 2; /* PS1-layout */
         } else {
-            wr16(w + 0x44, callee_h(btab, f02, 1, flaw));
+            wr16(w + 0x44, callee_h(btab, f02, 1, flaw)); /* PS1-layout */
             if (flaw != 8) {
-                w[0xAC] = (u8)callee_f0(f02);
+                w[0xAC] = (u8)callee_f0(f02); /* PS1-layout */
             }
         }
         if (flaw == 22) {
-            wr16(w + 0x364, (rdu16(w + 0x56) + 0x800) & 0xFFF);
+            wr16(w + 0x364, (rdu16(w + 0x56) + 0x800) & 0xFFF); /* PS1-layout */
         }
         row = flaw == 14 ? 1 : 0;
     } else if (sel == 1) {
-        w[0xAC] = (u8)(f02 == (flaw == 9 ? 0x12u : 0x11u));
+        w[0xAC] = (u8)(f02 == (flaw == 9 ? 0x12u : 0x11u)); /* PS1-layout */
         if (flaw != 25) {
-            w[0xA] = (u8)(w[0xA] + (flaw == 3 ? 2 : 3));
+            w[0xA] = (u8)(w[0xA] + (flaw == 3 ? 2 : 3)); /* PS1-layout */
         }
         row = flaw == 13 ? 2 : 1;
     } else if (sel == 2) {
-        w[0xAC] = (u8)callee_f0(f02);
-        wr16(w + 0x364, (rdu16(w + 0x56) + (flaw == 10 ? 0x400u : 0x800u)) & (flaw == 11 ? 0x7FFu : 0xFFFu));
-        w[0xA] = (u8)(w[0xA] + (flaw == 4 ? 3 : 4));
+        w[0xAC] = (u8)callee_f0(f02); /* PS1-layout */
+        wr16(w + 0x364, (rdu16(w + 0x56) + (flaw == 10 ? 0x400u : 0x800u)) & (flaw == 11 ? 0x7FFu : 0xFFFu)); /* PS1-layout */
+        w[0xA] = (u8)(w[0xA] + (flaw == 4 ? 3 : 4)); /* PS1-layout */
         row = flaw == 12 ? 1 : 2;
     } else {
         row = flaw == 15 ? 1 : 0;
@@ -146,8 +146,8 @@ static void model(u8 *w, const u8 *img, int flaw, const u32 *q) {
         i = (u32)(s32)(s8)i;
     }
     wr16(w + (flaw == 19 ? 0x352 : 0x350), i);
-    if (flaw == 26 && w[0xA] < st0) {
-        w[0xB]++; /* a carry out of r[0xA] into r[0xB] */
+    if (flaw == 26 && w[0xA] < st0) { /* PS1-layout */
+        w[0xB]++; /* a carry out of r[0xA] into r[0xB] */ /* PS1-layout */
     }
 }
 
