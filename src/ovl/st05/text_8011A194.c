@@ -6018,7 +6018,7 @@ void func_80125D5C(StgRec *arg0) {
     arg0->f09 = 1;
 }
 
-s32 func_80125F34(void *);
+s32 func_80125F34(StgRec *);
 extern u8 D_801322CC[];
 extern u8 D_801322CD[];
 extern u8 D_801322E4[];
@@ -6068,7 +6068,27 @@ void func_80125E58(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+s32 func_80125F34(StgRec *arg0) {
+    u8 *e;
+    s16 x;
+    s16 z;
+    s32 dx;
+    s32 dz;
+
+    e = D_801322E4 + arg0->state * 4;
+    z = (u32)D_801322CD[*e * 2] << 8;
+    x = (u32)D_801322CC[*e * 2] << 8;
+    dx = x - arg0->pos.x;
+    dz = z - arg0->pos.z;
+    if ((dx < 0 ? -dx : dx) < 0x200 && (dz < 0 ? -dz : dz) < 0x200) {
+        return 1;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125F34);
+#endif
 
 extern u32 D_801323CC[];
 
