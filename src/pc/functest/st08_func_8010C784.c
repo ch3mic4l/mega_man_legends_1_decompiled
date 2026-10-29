@@ -479,7 +479,7 @@ static int run_case(const char *what, const char *fn, Step8C784Fn *step, u32 see
         p16(r + 0x4E, 0);
         for (k = 0; k < 3; k++) {
             s = s * 1664525u + 1013904223u;
-            p32(r + 0x1C + 4 * k, words[(s >> 20) % (sizeof words / sizeof words[0])]);
+            p32(r + 0x1C + 4 * k, words[(s >> 20) % (sizeof words / sizeof words[0])]); /* PS1-layout */
         }
         s = s * 1664525u + 1013904223u;
         p16(r + 0x44, (u32)(u16)spd[(s >> 20) % (sizeof spd / sizeof spd[0])]); /* PS1-layout */
