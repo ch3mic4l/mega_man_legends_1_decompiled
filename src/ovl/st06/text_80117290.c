@@ -2086,7 +2086,41 @@ void func_8011C060(void *arg0) {
     }
 }
 
+extern u8 D_8012B224[];
+u32 *func_8002D464(void);
+
+/* Fills four packets taken from func_8002D464, one per entry i = 0..3: fixed word +0x04 0x2E808080 and +0x18 0x14, the words at obj + 0xD4 + 8*i and
+ * +0xD8 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8012B224[2*i], D_8012B224[2*i + 1]) packed as u/v and u+0x1F/v+0x1F into
+ * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
+#ifdef NON_MATCHING
+void func_8011C0CC(u8 *obj) {
+    u32 *packet;
+    s32 count;
+    u32 idx;
+    u32 u;
+    u32 v;
+    u32 entry;
+
+    idx = 0;
+    for (count = 0; count < 4; count++) {
+        u = D_8012B224[idx];
+        v = D_8012B224[idx + 1];
+        idx += 2;
+        packet = func_8002D464();
+        packet[1] = 0x2E808080;
+        entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
+        packet[2] = *PS1_P(u32, entry + 0xD4);
+        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[3] = 0x3D480000 | u | (v << 8);
+        packet[5] = (v << 8) | (u + 0x1F) | 0x2E0000;
+        packet[6] = 0x14;
+        packet[7] = ((v + 0x1F) << 8) | u;
+        packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C0CC);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012B674 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8011C1AC(ObjHdr *hdr) {
