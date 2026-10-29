@@ -4138,7 +4138,7 @@ void func_80120E9C(StgRec *arg0) {
 }
 
 s32 func_8012114C(u8 *);
-void func_80121314(u8 *);
+void func_80121314(StgRec *);
 void func_801214A0(u8 *);
 
 /* Calls func_801214A0(rec). When the low halfword of func_8012114C(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
@@ -4151,14 +4151,47 @@ void func_80120ED4(StgRec *arg0) {
     }
     *((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
     *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5));
-    func_80121314((u8 *)arg0);
+    func_80121314(arg0);
 }
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120F50);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012114C);
 
+/* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
+#ifdef NON_MATCHING
+void func_80121314(StgRec *arg0) {
+    s8 sign = 1;
+    s32 cosv;
+    s32 sinv;
+    u8 *sub = (u8 *)&arg0->fCC;
+
+    if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
+        sign = -1;
+    }
+    cosv = rcos(arg0->fDE) << 13;
+    sinv = rsin(arg0->fDE) << 13;
+    arg0->f1C = *(s16 *)((u8 *)arg0 + 0xE2) << 16;
+    arg0->f24 = *(s16 *)((u8 *)arg0 + 0xE4) << 16;
+    if (sub[0xC] == 0) {
+        arg0->f24 -= sinv;
+        arg0->f1C += sign * cosv;
+    } else if (sub[0xC] == 1) {
+        arg0->f1C -= sinv;
+        arg0->f24 -= sign * cosv;
+    } else if (sub[0xC] == 2) {
+        arg0->f24 += sinv;
+        arg0->f1C -= sign * cosv;
+    } else {
+        arg0->f1C += sinv;
+        arg0->f24 += sign * cosv;
+    }
+    func_80030150(&arg0->f1C, (s16 *)&arg0->pos);
+    arg0->f56 = (sub[0xC] << 10) + sign * *(u16 *)(sub + 0x12);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
 
