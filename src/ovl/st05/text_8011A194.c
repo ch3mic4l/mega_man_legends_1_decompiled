@@ -4162,7 +4162,37 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121770);
+void func_80121770(StgRec *r, s32 step) {
+    s16 sp[3];
+    s16 bits; /* s16: as s32, 17 differing lines (304 B against 308) */
+    s16 s2;   /* s16: as s32, 16 differing lines (300 B) */
+    s16 h;    /* s16: as s32, 17 differing lines (304 B) */
+    s32 v;
+    if ((s16)step) {
+        bits = r->f56 >> 10;
+        sp[0] = r->pos.x;
+        sp[1] = r->pos.y - 0x80;
+        sp[2] = r->pos.z;
+        if (bits & 1) {
+            sp[0] = sp[0] - ((s16)step >> 1);
+            s2 = func_8004920C(sp);
+            sp[0] += step;
+            h = func_8004920C(sp);
+        } else {
+            sp[2] = sp[2] - ((s16)step >> 1);
+            s2 = func_8004920C(sp);
+            sp[2] += step;
+            h = func_8004920C(sp);
+        }
+        r->f54 += ((bits & 2) - 1) * (h - s2) * 3;
+        v = r->f4C;
+        if (v > 0) {
+            r->f54 -= v >> 1;
+        } else {
+            r->f54 -= v << 1;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801218A4);
 
