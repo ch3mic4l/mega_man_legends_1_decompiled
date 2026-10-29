@@ -78,6 +78,12 @@ static u32 hoff(const void *p) {
     return (b >= ps1ram && b < ps1ram + PS1_RAM_SIZE) ? (u32)(b - ps1ram) : 0xFFFFFFFFu;
 }
 
+static long long pk(u32 lo, u32 hi) {
+    u64 h = hi;
+
+    return (long long)((u64)lo | (h << 32));
+}
+
 static void event(int kind, long long a, long long b, long long c) {
     if (curlog->n < MAXCALL) {
         Call *r = &curlog->c[curlog->n];
@@ -101,7 +107,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     return 0;
 }
 static void hookhold(s32 *w, s32 dist, s32 yaw, s32 pitch) {
-    event(K_HOLD, (long long)(u32)w[0] | ((long long)(u32)w[1] << 32), (long long)(u32)w[2] | ((long long)(u32)dist << 32), (long long)(u32)yaw | ((long long)(u32)pitch << 32));
+    event(K_HOLD, pk((u32)w[0], (u32)w[1]), pk((u32)w[2], (u32)dist), pk((u32)yaw, (u32)pitch));
 }
 static void hookcam(void) { event(K_CAMEND, 0, 0, 0); }
 
@@ -138,46 +144,45 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         y = (flaw == 23 ? (s32)rd16(im + t + 0x16) : (s16)rd16(im + t + 0x16)) - (flaw == 2 ? 0x78 : 0x79);
         z = (s16)rd16(im + t + 0x18) + (flaw == 3 ? 0x19 : 0x18);
         yaw = (s16)rd16(im + t + 0x56) - (flaw == 4 ? 0x801 : 0x800);
-        event(K_HOLD, (long long)(u32)x | ((long long)(u32)y << 32), (long long)(u32)z | ((long long)(flaw == 5 ? 0x108 : 0x107) << 32),
-              (long long)(u32)yaw | ((long long)(flaw == 6 ? 0x13 : 0x12) << 32));
-        p[0] = (u8)(p[0] & (flaw == 7 ? 0xFB : 0xFD));
+        event(K_HOLD, pk((u32)x, (u32)y), pk((u32)z, flaw == 5 ? 0x108 : 0x107), pk((u32)yaw, flaw == 6 ? 0x13 : 0x12));
+        p[0] = (u8)(p[0] & (flaw == 7 ? 0xFB : 0xFD)); /* PS1-layout */
         if (flaw != 8)
-            r[0] = (u8)(r[0] & 0xFD);
+            r[0] = (u8)(r[0] & 0xFD); /* PS1-layout */
         if (flaw != 9)
-            r[0xA] = (u8)(r[0xA] + 1);
+            r[0xA] = (u8)(r[0xA] + 1); /* PS1-layout */
         break;
     case 1:
         if (flaw == 10 ? !neg : neg) {
-            event(FTG_63BC8, REC + 0x14, flaw == 11 ? 2 : 1, 0x14LL << 32);
+            event(FTG_63BC8, REC + 0x14, flaw == 11 ? 2 : 1, pk(0, 0x14));
             if (flaw != 12)
-                r[0xA] = (u8)(r[0xA] + 1);
+                r[0xA] = (u8)(r[0xA] + 1); /* PS1-layout */
         }
         break;
     case 2:
         if (flaw == 13 ? (s8)im[A_87B0] != 0 : (s8)im[A_87B0] == 0) {
             event(K_CAMEND, 0, 0, 0);
-            p[0] = (u8)(p[0] | (flaw == 14 ? 4 : 2));
+            p[0] = (u8)(p[0] | (flaw == 14 ? 4 : 2)); /* PS1-layout */
             if (flaw != 15)
-                r[0] = (u8)(r[0] | 2);
-            r[0xA] = (u8)(r[0xA] + 1);
+                r[0] = (u8)(r[0] | 2); /* PS1-layout */
+            r[0xA] = (u8)(r[0xA] + 1); /* PS1-layout */
         }
         break;
     case 3:
         if (neg) {
             if (flaw != 16)
                 im[A_526D] = (u8)(im[A_526D] & 0xBF);
-            r[0x35A] = 0;
-            r[0x358] = im[A_3B1C];
-            r[0x359] = im[A_3B1D + (flaw == 17 ? 1u : 0u) + r[0x35A] * 2u];
-            event(FTG_22A8, REC, r[0x358], 0);
-            r[0xA] = flaw == 19 ? 1 : 0;
+            r[0x35A] = 0; /* PS1-layout */
+            r[0x358] = im[A_3B1C]; /* PS1-layout */
+            r[0x359] = im[A_3B1D + (flaw == 17 ? 1u : 0u) + r[0x35A] * 2u]; /* PS1-layout */
+            event(FTG_22A8, REC, r[0x358], 0); /* PS1-layout */
+            r[0xA] = flaw == 19 ? 1 : 0; /* PS1-layout */
             if (flaw != 18)
-                r[9] = (u8)(r[9] - 1);
+                r[9] = (u8)(r[9] - 1); /* PS1-layout */
         }
         break;
     case 4:
         if (flaw == 22)
-            r[0xA] = 5;
+            r[0xA] = 5; /* PS1-layout */
         break;
     default:
         break;
