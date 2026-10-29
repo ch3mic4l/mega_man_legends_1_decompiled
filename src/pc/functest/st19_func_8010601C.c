@@ -171,11 +171,14 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
         p[2] = 1; /* PS1-layout */
         p[4] = 0; /* PS1-layout */
         p[0xF] = flaw == 10 ? 0 : 1; /* PS1-layout */
-        wr16(p + 0x14, rdu16(r + 0x180 + 8 * (u32)k)); /* PS1-layout */
-        wr16(p + 0x16, rdu16(r + 0x182 + 8 * (u32)k) - (flaw == 11 ? 0x1F : 0x20)); /* PS1-layout */
+        /* PS1-layout: test-side byte views of the record */
+        wr16(p + 0x14, rdu16(r + 0x180 + 8 * (u32)k));
+        /* PS1-layout: test-side byte views of the record */
+        wr16(p + 0x16, rdu16(r + 0x182 + 8 * (u32)k) - (flaw == 11 ? 0x1F : 0x20));
         wr16(p + 0x18, rdu16(r + (flaw == 12 ? 0x182u : 0x184u) + 8 * (u32)k)); /* PS1-layout */
         for (i = 0; i < 3; i++) {
-            wr32(p + 0x1C + 4 * (u32)i, (u32)rds16(p + 0x14 + 2 * (u32)i) << (flaw == 13 ? 15 : 16)); /* PS1-layout */
+            /* PS1-layout: test-side byte views of the record */
+            wr32(p + 0x1C + 4 * (u32)i, (u32)rds16(p + 0x14 + 2 * (u32)i) << (flaw == 13 ? 15 : 16));
         }
         ang = (u32)(rds16(r + 0x56) + rds16(r + 0x350 + 2 * (u32)(flaw == 15 ? 1 - sel : sel))); /* PS1-layout */
         if (flaw != 14) {
@@ -185,7 +188,8 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
         for (i = 0; i < 3; i++) {
             wr16(p + 0x14 + 2 * (u32)i, (u32)c->after[i]); /* PS1-layout */
         }
-        memcpy(pl + 0xC4, pl + 0x14, flaw == 17 ? 4 : 6); /* PS1-layout */
+        /* PS1-layout: test-side byte views of the record */
+        memcpy(pl + 0xC4, pl + 0x14, flaw == 17 ? 4 : 6);
         func_80030EE8(p, (StgPos *)(pl + 0xC4), flaw == 18 ? 0x61 : 0x62); /* PS1-layout */
     }
     log_call(l, K_FX, 0, 0, 0, 0, 0, 0);
@@ -194,9 +198,11 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
         e[2] = 0xF; /* PS1-layout */
         e[3] = flaw == 20 ? 2 : 3; /* PS1-layout */
         e[0xC] = flaw == 21 ? 0 : 1; /* PS1-layout */
-        wr16(e + 0x1C, rdu16(p + 0x14)); /* PS1-layout */
+        /* PS1-layout: test-side byte views of the record */
+        wr16(e + 0x1C, rdu16(p + 0x14));
         wr16(e + 0x1E, rdu16(p + (flaw == 19 ? 0x14u : 0x16u))); /* PS1-layout */
-        wr16(e + 0x20, rdu16(p + 0x18)); /* PS1-layout */
+        /* PS1-layout: test-side byte views of the record */
+        wr16(e + 0x20, rdu16(p + 0x18));
     }
     r[0x364] = 0x14; /* PS1-layout */
     r[0x365] = 0; /* PS1-layout */

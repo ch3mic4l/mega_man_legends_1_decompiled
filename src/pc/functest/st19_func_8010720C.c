@@ -160,9 +160,12 @@ static void model(u8 *im, unsigned flaw, Log *l) {
                 p[2] = flaw == 10 ? 0x81 : 0x80; /* PS1-layout */
                 p[3] = flaw == 11 ? 0x41 : 0x40; /* PS1-layout */
                 p[0xD] = (u8)(r[0x360] & (flaw == 12 ? 7 : 3)); /* PS1-layout */
-                wr16(p + 0x38, rds(v) + rds(r + 0x30C)); /* PS1-layout */
-                wr16(p + 0x3A, rds(v + 2) + rds(r + (flaw == 13 ? 0x30Cu : 0x30Eu))); /* PS1-layout */
-                wr16(p + 0x3C, rds(v + 4) + rds(r + (flaw == 26 ? 0x30Eu : 0x310u))); /* PS1-layout */
+                /* PS1-layout: test-side byte views of the record */
+                wr16(p + 0x38, rds(v) + rds(r + 0x30C));
+                /* PS1-layout: test-side byte views of the record */
+                wr16(p + 0x3A, rds(v + 2) + rds(r + (flaw == 13 ? 0x30Cu : 0x30Eu)));
+                /* PS1-layout: test-side byte views of the record */
+                wr16(p + 0x3C, rds(v + 4) + rds(r + (flaw == 26 ? 0x30Eu : 0x310u)));
             }
         }
         if (flaw != 14 && (flaw != 15 || (f35e & 3) == 0)) {

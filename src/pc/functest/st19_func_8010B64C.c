@@ -103,7 +103,8 @@ static s32 h_3119(SVECTOR *a, SVECTOR *b) {
 /* the asm on the image `im`; flaw 0 = the asm */
 static void model(u8 *im, unsigned flaw, Log *l) {
     u8 *r = im + REC;
-    s32 f56 = rds(r + 0x56), tgt = rds(r + 0xE4), d, done = 0, f44, f4c, nf44, step = flaw == 3 ? 0x15 : 0x14; /* PS1-layout */
+    /* PS1-layout: test-side byte views of the record */
+    s32 f56 = rds(r + 0x56), tgt = rds(r + 0xE4), d, done = 0, f44, f4c, nf44, step = flaw == 3 ? 0x15 : 0x14;
 
     l->n = 0;
     curlog = l;
@@ -141,13 +142,15 @@ static void model(u8 *im, unsigned flaw, Log *l) {
         }
         r[9] = flaw == 5 ? 2 : 3; /* PS1-layout */
         if (flaw != 15) {
-            ev(K_B7F4, REC, rds(r + 0x56), r[9]); /* PS1-layout */
+            /* PS1-layout: test-side byte views of the record */
+            ev(K_B7F4, REC, rds(r + 0x56), r[9]);
         }
     }
     f44 = rds(r + 0x44); /* PS1-layout */
     f4c = rds(r + 0x4C); /* PS1-layout */
     {
-        s32 lo = rds(r + 0xE8), hi = rds(r + 0xE6); /* PS1-layout */
+        /* PS1-layout: test-side byte views of the record */
+        s32 lo = rds(r + 0xE8), hi = rds(r + 0xE6);
         s32 less = flaw == 10 ? hi < lo : lo < hi;
 
         if (flaw == 9) {
