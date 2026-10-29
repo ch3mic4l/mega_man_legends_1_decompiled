@@ -2135,7 +2135,7 @@ with the cut; its comment now says where it is called from.
 | st19 `0x80110630` | same | func | kept (FUNCTIONAL, 1 line off): wait step that runs the fA4 table callback; param `rec`. No name: purpose not read |
 | st19 `0x80109A38` | same | func | kept (FUNCTIONAL, 31 lines off): fills four packet buffers from the record and a byte table; param `rec`. No name: what the packets are is not read |
 | st19 `0x80111B1C` | same | func | kept (FUNCTIONAL, 20 lines off): copies a four-halfword table entry into D_800C3560 and neighbours; params `idx`, `flag`. No name: purpose of the block not read |
-| st19 `0x80114E60` | same | func | kept (MATCHING): switch on the scene word `D_800C4C58` that calls `func_800322A8` and/or `func_80114FC4` with the sub-record at +0x4E0; param `rec`, local `ent`. No name: what the scene numbers stand for is not read |
+| st19 `0x80114E60` | same | func | kept (FUNCTIONAL, functest `st19_func_80114E60`): switch on the scene word `D_800C4C58` that calls `func_800322A8` and/or `func_80114FC4` with the sub-record at +0x4E0; param `rec`. No name: what the scene numbers stand for is not read |
 | st19 `0x80107724` | same | func | kept (MATCHING; f37C word store placed after the 0x388/0x38C stores): init step of a stage record (copies position to the saved copy at 0x348, clears state bytes, bumps f08); param `rec`. No name: what the record is is not read |
 
 ### m7-stageasm1-r1 (2026-10-28)
