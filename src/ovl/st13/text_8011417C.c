@@ -587,40 +587,43 @@ extern u32 D_80118D54;
 extern u32 D_80118D58;
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
-void func_80114BC8(StgRec *arg0) {
-    u32 i;
+/* Init step: unless flag 0x53 is set, spawns three type-0x11 objects (slot 0..2) at the
+ * (x, z) pairs of D_80118C54 with y = -1, keeps their PS1 addresses in D_80118D50..58, calls
+ * func_8001E460(0xC, 1, 3) and moves on to state 1; with the flag set it goes to state 2. */
+void func_80114BC8(StgRec *stage) {
+    u32 slot;
 
     if (Sce_flag_test(0x53) != 0) {
-        arg0->f08 = 2;
+        stage->f08 = 2;
         return;
     }
     D_80118D50[0] = 0;
     D_80118D54 = 0;
     D_80118D58 = 0;
-    for (i = 0; i < 3; i++) {
-        StgRec *o = (StgRec *)func_80031498();
+    for (slot = 0; slot < 3; slot++) {
+        StgRec *obj = (StgRec *)func_80031498();
 
-        if (o != 0) {
-            o->f00 = 1;
-            o->f02 = 0x11;
-            o->f03 = i;
-            o->f0C = 0;
-            o->f0D = 0;
-            o->pos.x = D_80118C54[i].x;
-            o->pos.y = -1;
-            o->pos.z = D_80118C54[i].z;
-            o->f1C = o->pos.x * 65536;
-            o->f20 = o->pos.y * 65536;
-            o->f24 = o->pos.z * 65536;
-            o->f54 = 0;
-            o->f56 = 0;
-            o->f58 = 0;
-            D_80118D50[i] = PS1_A(o);
+        if (obj != 0) {
+            obj->f00 = 1;
+            obj->f02 = 0x11;
+            obj->f03 = slot;
+            obj->f0C = 0;
+            obj->f0D = 0;
+            obj->pos.x = D_80118C54[slot].x;
+            obj->pos.y = -1;
+            obj->pos.z = D_80118C54[slot].z;
+            obj->f1C = obj->pos.x * 65536;
+            obj->f20 = obj->pos.y * 65536;
+            obj->f24 = obj->pos.z * 65536;
+            obj->f54 = 0;
+            obj->f56 = 0;
+            obj->f58 = 0;
+            D_80118D50[slot] = PS1_A(obj);
         }
     }
     func_8001E460(0xC, 1, 3);
-    arg0->f08 = 1;
-    arg0->f09 = 0;
+    stage->f08 = 1;
+    stage->f09 = 0;
 }
 
 extern u32 D_80118C60[];
