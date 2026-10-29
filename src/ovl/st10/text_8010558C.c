@@ -1418,6 +1418,16 @@ void func_80108964(ObjHdr *h) {
     *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
 }
 
+/* The block at 0x348 of a stage record as its initialiser clears it (PS1-layout: offsets from 0x348, StgRec sub.flags, f350 and f354..f358). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0x6];
+    s32 f8;         /* 0x08 (StgRec f350) */
+    u32 fC;         /* 0x0C (StgRec f354) */
+    u32 f10;        /* 0x10 (StgRec f358) */
+} St10Init348;
+PS1_LAYOUT(St10Init348, 0x14);
+
 extern u8 D_80114728[];
 extern u8 D_80114734[];
 extern u16 D_80114740[];
@@ -1426,10 +1436,8 @@ extern u16 D_80114740[];
  * D_80114740[f0E], puts the record on the floor at its position (+0x16 from func_80048E6C, with the fixed-point copy at +0x20), keeps the position in +0x36C, sets the
  * word at +0x350 to 0x7FFFFFFF and the handler rows D_80114728 / D_80114734, then starts an animation and the state with it: kind 1 animation 3 state 3, kind 2 animation 2
  * state 7 (and bit 1 of f00 cleared), otherwise animation 1 state 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80108AC8(StgRec *obj) {
-    s16 *tail; /* the pointer to +0x348 is taken early: the scheduling of the +0x350 store and the load of f03 depends on it (permuter) */
+    St10Init348 *sub;
     s16 floor_y;
     u16 shade;
 
@@ -1449,9 +1457,9 @@ void func_80108AC8(StgRec *obj) {
     obj->pos.y = floor_y;
     obj->f20 = (u32)(s32)floor_y << 0x10;
     *(StgPos *)((u8 *)obj + 0x36C) = obj->pos; /* PS1-layout */
-    tail = (s16 *)((u8 *)obj + 0x348); /* PS1-layout */
+    sub = (St10Init348 *)((u8 *)obj + 0x348); /* PS1-layout */
     obj->f10 = PS1_A(D_80114728);
-    *(s32 *)((u8 *)obj + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    sub->f8 = 0x7FFFFFFF;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -1465,11 +1473,11 @@ void func_80108AC8(StgRec *obj) {
     obj->f09 = 0;
     obj->state = 0;
     obj->f0B = 0;
-    *tail = 0;
-    *(u32 *)((u8 *)obj + 0x354) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x358) = 0; /* PS1-layout */
+    sub->flags = 0;
+    sub->fC = 0;
+    sub->f10 = 0;
     switch (obj->f03) {
-    case 0: /* the label is only there for the compare tree (slti before the test of 2) */
+    case 0: /* kind 0 is the plain kind, same set-up as the unlisted kinds */
     default:
         func_800322A8((u8 *)obj, 1, 0);
         obj->f08 = 1;
@@ -1485,9 +1493,6 @@ void func_80108AC8(StgRec *obj) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108AC8);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80108C48(StgRec *rec) {
