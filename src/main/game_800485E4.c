@@ -6843,9 +6843,11 @@ extern u8 D_8008D0AC[]; /* the 37 characters of the name entry ([]: lui addressi
 extern u8 D_800986E0;   /* the blinking colour of the current character (0x60..0x90) */
 extern u8 D_800986E4;   /* its step (+2 or -2) */
 
-/* A MojiCmdFn: the name entry. The command byte +1 is the name length; the name's characters are the bytes +2 of the 3-byte cells before the parse position. Returns 0 while editing, 1 when the
- * name is committed (to the halfwords from +4 of the record D_800C1B94[D_800989D4]). */
-s32 func_80057FF8(MojiSlot *slot) {
+/* A MojiCmdFn (opcode 0xCE): the name entry. Byte +1 of the command is the name length; the characters are byte +2 of the 3-byte cells
+ * before the parse position, cycled through D_8008D0AC by the pad while the current one blinks (D_800986E0). Returns 0 while editing,
+ * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. */
+s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
     u16 i;
     s32 ret;
@@ -6946,7 +6948,7 @@ s32 func_80057FF8(MojiSlot *slot) {
     return ret;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057FF8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_CE_name_entry);
 #endif
 
 extern u16 D_8008D8EC[];

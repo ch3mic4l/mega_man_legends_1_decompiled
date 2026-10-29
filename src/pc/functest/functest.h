@@ -176,7 +176,7 @@ void functest_Moji_draw_D6_text_request(void);
 void functest_Moji_draw_E5_short_list_text_request(void);
 void functest_func_800598C8(void);
 void functest_Moji_cmd_B8_answer_list_build(void);
-void functest_func_80057FF8(void);
+void functest_Moji_cmd_CE_name_entry(void);
 void functest_func_80059E74(void);
 void functest_func_8005A634(void);
 void functest_func_80046A0C(void);
