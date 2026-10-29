@@ -2114,3 +2114,11 @@ with the cut; its comment now says where it is called from.
 | Address | New name | Kind | Source |
 |---|---|---|---|
 | `main 0x8001C95C` | `Cd_supervise` | func | `Cd_` prefix of the loader's CD code (`Cd_state_seek`, `Cd_pause_drive`, ...); named for what the body does and where it is called: once per frame from `src/main/game.c`, it resets the drive after an error, polls the status while a ranged read runs, then runs the current request's state handler. No Capcom name attested. |
+
+### m7-stageasm4 r1 (2026-10-28): st19, names kept
+| Unit addr | Name | Kind | Source |
+|---|---|---|---|
+| st19 `0x80111458` | same | func | kept (MATCHING; f10 read as a plain word view, `PS1-layout`): f10 state handler of a stage record (cases 0, 0xA, 0x32, then nudges `savedPos.z`); local `pl`, param `h`. No name: what the record is is not read |
+| st19 `0x80110630` | same | func | kept (FUNCTIONAL, 1 line off): wait step that runs the fA4 table callback; param `rec`. No name: purpose not read |
+| st19 `0x80109A38` | same | func | kept (FUNCTIONAL, 31 lines off): fills four packet buffers from the record and a byte table; param `rec`. No name: what the packets are is not read |
+| st19 `0x80111B1C` | same | func | kept (FUNCTIONAL, 20 lines off): copies a four-halfword table entry into D_800C3560 and neighbours; params `idx`, `flag`. No name: purpose of the block not read |

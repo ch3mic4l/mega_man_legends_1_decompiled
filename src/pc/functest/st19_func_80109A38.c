@@ -57,7 +57,7 @@ static void put(Log *l, u32 off, u32 val) {
     l->n++;
 }
 
-/* the asm on the image `img` (ps1ram offsets), flaw 0 = the asm; the cursor value `cur` is a PS1 address (0x80000000 + offset) */
+/* the asm on the image `img` (ps1ram offsets), flaw 0 = the asm; the cursor value `cur` is a PS1 address (KSEG0 base + offset) */
 static void model(const u8 *img, u32 rec, u32 cur, u32 count, int flaw, Log *l) {
     int i, iters = flaw == 11 ? 3 : 4;
     u32 cursor = cur, n = count;
@@ -74,7 +74,7 @@ static void model(const u8 *img, u32 rec, u32 cur, u32 count, int flaw, Log *l) 
             y = t;
         }
         if (n < 0x100u) {
-            p = cursor - 0x80000000u;
+            p = cursor - PS1_KSEG0_BASE;
             put(l, LIST + 4 * n, cursor);
             n++;
             cursor += 0x28;
@@ -103,14 +103,14 @@ static void model(const u8 *img, u32 rec, u32 cur, u32 count, int flaw, Log *l) 
         }
     }
     put(l, COUNT, n);
-    put(l, 0x1F800000u + CUR_OFF, cursor); /* scratchpad: applied below */
+    put(l, PS1_SCRATCH_BASE + CUR_OFF, cursor); /* scratchpad: applied below */
 }
 
 static void apply(u8 *img, u8 *scr, const Log *l) {
     int i;
     for (i = 0; i < l->n; i++) {
-        if (l->w[i].off >= 0x1F800000u) {
-            wr32(scr + (l->w[i].off - 0x1F800000u), l->w[i].val);
+        if (l->w[i].off >= PS1_SCRATCH_BASE) {
+            wr32(scr + (l->w[i].off - PS1_SCRATCH_BASE), l->w[i].val);
         } else {
             wr32(img + l->w[i].off, l->w[i].val);
         }
@@ -124,7 +124,7 @@ static int same_log(const Log *a, const Log *b) {
 void functest_st19_func_80109A38(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE);
     u8 saved_scr[PS1_SCRATCH_SIZE], exp_scr[PS1_SCRATCH_SIZE];
-    u32 s = 0x80109A38u;
+    u32 s = 0x109A38u;
     int diff[NFLAW] = {0};
     int c, f;
 
@@ -138,9 +138,9 @@ void functest_st19_func_80109A38(void) {
     memcpy(saved_scr, g_scratch, PS1_SCRATCH_SIZE);
 
     for (c = 0; c < 300; c++) {
-        static const u32 counts[] = {0, 1, 0x7F, 0xF0, 0xFC, 0xFD, 0xFE, 0xFF, 0x100, 0x101, 0x80000000u, 0xFFFFFFFFu};
+        static const u32 counts[] = {0, 1, 0x7F, 0xF0, 0xFC, 0xFD, 0xFE, 0xFF, 0x100, 0x101, 1u << 31, 0xFFFFFFFFu};
         u32 count = counts[(u32)c % 12u];
-        u32 cur = 0x80000000u + PRIM + 0x40u * (u32)(c % 7);
+        u32 cur = PS1_KSEG0_BASE + PRIM + 0x40u * (u32)(c % 7);
         Log lg, ml;
         int k;
 

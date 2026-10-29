@@ -136,7 +136,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
 static int run_case(const char *what, unsigned seed, unsigned t, unsigned seen[NFLAW + 1]) {
     static const u8 f8v[] = {0xFF, 0, 1, 0xFE, 0xFF, 0x7F, 0x80, 0};
     static const u8 hsv[] = {0, 1, 2, 1, 0x81, 0xFF, 1, 0};
-    static const s32 rv[] = {0, 1, 0x100, (s32)0x80000000u, -1, 0, 0, 0x7F00};
+    static const s32 rv[] = {0, 1, 0x100, (s32)(1u << 31), -1, 0, 0, 0x7F00};
     u32 s = seed, k;
     unsigned f;
     int ok = 1;

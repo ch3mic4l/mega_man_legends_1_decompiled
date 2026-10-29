@@ -105,7 +105,7 @@ static int same_log(const Log *a, const Log *b) {
 
 void functest_st19_func_80111B1C(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE);
-    u32 s = 0x80111B1Cu;
+    u32 s = 0x111B1Cu;
     int diff[NFLAW] = {0};
     int c, f;
 

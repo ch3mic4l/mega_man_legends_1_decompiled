@@ -1103,9 +1103,11 @@ u32 *func_8002D464(void);
 extern u8 D_80118044[];
 extern u8 D_80118045[];
 
+/* Four times: takes a packet buffer from func_8002D464 and fills words 1-9 from the two words at +0xD4/+0xD8 of
+ * the record (stride 8 per row) and the byte pair at D_80118044 + 2 * row. What the packets are is not read. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 31 lines off the asm (gcc biases the loop pointer; every device-free form gives the same code). */
-void func_80109A38(u8 *arg0) {
+void func_80109A38(u8 *rec) {
     s32 i;
     s32 j;
     u32 *packet;
@@ -1113,7 +1115,7 @@ void func_80109A38(u8 *arg0) {
     u32 x;
     u32 y;
 
-    ent = PS1_P(u32, PS1_A(arg0));
+    ent = PS1_P(u32, PS1_A(rec));
     j = 0;
     for (i = 0; i < 4; i++) {
         x = D_80118044[j];

@@ -1082,15 +1082,18 @@ extern Stg3560Tab D_80100468;
 extern u8 D_800C356E;
 extern u8 D_800C356F;
 
+/* Copies entry `idx` (four halfwords) of the table at D_80100468 to D_800C3560/3562/3564/356A and sets
+ * D_800C356C = -1, D_800C356E = 0x19, D_800C356F = `flag`; clears D_800C356D, sets D_800C3570/3571 to 0xFF.
+ * Called by the f10 state handlers (func_80111458 and siblings). What the block is for is not read. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 20 lines off the asm (the scheduler hoists the four lhu and moves the sll/addu); the other forms tried gave 17 to 25 lines. */
-void func_80111B1C(s32 arg0, s32 arg1) {
+void func_80111B1C(s32 idx, s32 flag) {
     Stg3560Tab tab = D_80100468;
-    s16 *e = tab.e[arg0].v;
+    s16 *e = tab.e[idx].v;
 
     D_800C356C = -1;
     D_800C356E = 0x19;
-    D_800C356F = arg1;
+    D_800C356F = flag;
     D_800C356D[0] = 0;
     D_800C3571 = 0xFF;
     D_800C3570 = 0xFF;

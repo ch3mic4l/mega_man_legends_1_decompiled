@@ -828,13 +828,16 @@ void func_801103DC(StgRec *arg0) {
     func_8001F070();
 }
 
+/* Wait step of a stage handler: runs the callback at word 1 of the table pointed to by fA4; when f08 is 0xFF, the
+ * callback is done (func_8001DE84 nonzero) or state is 1: func_80017C30(0xA), f05 = 0, f04++. Always ends with
+ * func_8001EC0C and func_8001F070. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: one line off the asm (the target fills the jalr delay slot with move a0,s0); the only permuter gain needs a never-assigned local. */
-void func_80110630(StgRec *arg0) {
-    if (arg0->f08 == 0xFF || (PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)arg0)->fA4)[1])(arg0), func_8001DE84() != 0) || arg0->state == 1) {
+void func_80110630(StgRec *rec) {
+    if (rec->f08 == 0xFF || (PS1_FN(StgFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])(rec), func_8001DE84() != 0) || rec->state == 1) {
         func_80017C30(0xA);
-        arg0->f05 = 0;
-        arg0->f04++;
+        rec->f05 = 0;
+        rec->f04++;
     }
     func_8001EC0C();
     func_8001F070();
