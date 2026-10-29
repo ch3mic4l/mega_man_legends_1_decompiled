@@ -278,6 +278,11 @@ static const Lit lits[] = {
      0x0100, 0x7777, 0x1234, 0x4321, 3, 9, 0x03, 0x55, 0x11, 1, 2, 3},
 };
 
+static u32 rnd_next(u32 *s) {
+    *s = *s * 1664525u + 1013904223u;
+    return *s >> 8;
+}
+
 void functest_st14_func_8010A5F8(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
@@ -308,7 +313,7 @@ void functest_st14_func_8010A5F8(void) {
         unsigned v[3];
         In in;
 
-#define NEXT() (s = s * 1664525u + 1013904223u, s >> 8)
+#define NEXT() rnd_next(&s)
         for (b = 0; b < 3; b++) {
             u32 pick = NEXT() % 6u;
 
