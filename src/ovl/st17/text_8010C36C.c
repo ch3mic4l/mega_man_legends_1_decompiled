@@ -3297,7 +3297,49 @@ void func_801130C4(StgFx *arg0) {
     func_80031988((u8 *)arg0);
 }
 
+#ifdef NON_MATCHING
+/* Effect handler like func_8011338C: every fifth frame spawns a record at the position stored at +0x44, jittered by one
+ * rand() word (x and z get a signed 9-bit offset, y is raised by 0x400 less a byte); after 41 frames calls func_80031988. */
+void func_80113234(StgFx *arg0) {
+    StgFx *fx;
+    StgPos *p;
+    u32 r;
+    s16 r2;
+    s32 dx;
+    s32 dz;
+
+    if ((s8)arg0->f0E % 5 == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f0D = 2;
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            p = &fx->f38;
+            r = rand();
+            r2 = r;
+            dx = (r2 >> 2) & 0x1FF;
+            if (!(r & 1)) {
+                dx = -dx;
+            }
+            dz = (r2 >> 6) & 0x1FF;
+            if (!((r2 >> 4) & 1)) {
+                dz = -dz;
+            }
+            p->x += dx;
+            p->y += 0x400 - ((r2 >> 8) & 0xFF);
+            p->z += dz;
+        }
+    }
+    arg0->f0E++;
+    if ((s8)arg0->f0E == 0x29) {
+        func_80031988((u8 *)arg0);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
+#endif
 
 /* Effect handler: when the byte f0E (as s8) is a multiple of 5, calls func_80031618(); when it
  * returns non-NULL, sets that record's kind = 5, f2 = 0x80, f3 = 0x41, f0D = 2, copies to its f38
