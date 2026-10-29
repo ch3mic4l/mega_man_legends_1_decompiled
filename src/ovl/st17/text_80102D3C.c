@@ -277,8 +277,6 @@ typedef struct {
 } Stg17Sub308;
 PS1_LAYOUT(Stg17Sub308, 0x34);
 
-void func_8002F9C4(u8 *, u8 *);
-
 void func_801033E4(StgRec *arg0, Stg17Sub308 *sub) {
     s32 v;
 

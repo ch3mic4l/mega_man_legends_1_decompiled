@@ -112,6 +112,7 @@ void functest_st17_func_8010B68C(void) {
             u8 vi = ps1ram[T8 + 2 * i];
             u16 want_vy = (u16)(vec[vi][1] - ps1ram[T9 + 2 * i]);
 
+            /* PS1-layout: the fake pool record p is read at the offsets func_80105530 writes (0..0x2C) */
             FT_CHECK(rd32(REC + 0x504 + 4 * i) == PS1_KSEG0_BASE + POOL + POOLSZ * i);
             FT_CHECK(p[0] == 1 && p[2] == 0 && p[3] == 0 && p[0xC] == 0 && p[0xE] == 0x80 && p[0xF] == 1);
             FT_CHECK(rd16(POOL + POOLSZ * i + 0x1C) == vec[vi][0]);
