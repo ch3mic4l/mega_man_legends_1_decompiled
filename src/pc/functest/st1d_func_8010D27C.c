@@ -85,49 +85,50 @@ static void model(u8 *m) {
     intptr_t host = (intptr_t)(ps1ram + REC); /* the call sees the live image, not the copy */
     u32 v;
 
+    /* PS1-layout: the record offsets r[2], r[3], r[8], r[9], r[0xA], r[0xF], r[0x67], r[0x73], r[0xAC], r[0xCA], r[0x1DC], r[0x1DD], r[0x384], r[0x385], r[0x386] are the asm's */
     shot(m, 0, host, 0, 0);
     wr16(m, REC + 0x54, 0);
     wr16(m, REC + 0x58, 0);
-    r[2] = 0x37;
-    r[0] |= 2;
+    r[2] = 0x37; /* PS1-layout */
+    r[0] |= 2; /* PS1-layout */
     shot(m, 1, host, 0, 0);
-    r[2] = 0x67;
+    r[2] = 0x67; /* PS1-layout */
     wr32(m, REC + 0x15C, 0x180);
     wr32(m, REC + 0x78, A_14E38);
     wr32(m, REC + 0x158, 0x01800180u);
     wr32(m, REC + 0x64, 0);
     wr32(m, REC + 0x70, 0);
     wr32(m, REC + 0x74, 0);
-    r[0x386] = 0;
-    r[0x73] = ebyte(m, r[2], 0xA);
-    r[0x1DC] = 0;
+    r[0x386] = 0; /* PS1-layout */
+    r[0x73] = ebyte(m, r[2], 0xA); /* PS1-layout */
+    r[0x1DC] = 0; /* PS1-layout */
     wr16(m, REC + 0x1D8, 0);
-    r[0x1DD] = 0x1E;
-    r[0x67] = 0;
-    r[0xCA] = 0;
-    wr16(m, REC + 0xC8, ebyte(m, r[2], 0xB));
+    r[0x1DD] = 0x1E; /* PS1-layout */
+    r[0x67] = 0; /* PS1-layout */
+    r[0xCA] = 0; /* PS1-layout */
+    wr16(m, REC + 0xC8, ebyte(m, r[2], 0xB)); /* PS1-layout */
     shot(m, 2, host + 0x368, 5, 0xFFFFFFA0u);
-    v = (u32)ebyte(m, r[2], 8) << 4;
+    v = (u32)ebyte(m, r[2], 8) << 4; /* PS1-layout */
     wr16(m, REC + 0x6E, v);
     wr16(m, REC + 0xB0, v);
     wr16(m, REC + 0xB2, v);
-    r[8] = 1;
-    if (r[3] == 0) {
+    r[8] = 1; /* PS1-layout */
+    if (r[3] == 0) { /* PS1-layout */
         wr16(m, REC + 0x44, 0x80);
-        r[9] = 0;
-        r[0xA] = 0;
-        r[0xF] = 0;
-        r[0xAC] = 1;
+        r[9] = 0; /* PS1-layout */
+        r[0xA] = 0; /* PS1-layout */
+        r[0xF] = 0; /* PS1-layout */
+        r[0xAC] = 1; /* PS1-layout */
     } else {
-        r[8] = 3;
+        r[8] = 3; /* PS1-layout */
         wr16(m, REC + 0x44, 0x2D0);
-        r[0xAC] = 0;
+        r[0xAC] = 0; /* PS1-layout */
     }
-    r[0x385] = 0x78;
-    r[0x384] = 0;
+    r[0x385] = 0x78; /* PS1-layout */
+    r[0x384] = 0; /* PS1-layout */
     wr16(m, REC + 0x15E, 0x4210);
     wr16(m, REC + 0x4E, 0x60);
-    shot(m, 3, host, r[0xAC], 0);
+    shot(m, 3, host, r[0xAC], 0); /* PS1-layout */
     wr32(m, REC + 0x350, 0);
     shot(m, 4, host, 0, 0);
 }
