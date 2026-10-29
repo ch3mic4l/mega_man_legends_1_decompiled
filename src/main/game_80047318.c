@@ -120,7 +120,7 @@ void func_80047D9C(u8 *rec) {
 void func_80047DD8(u8 *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s16 *ang = (s16 *)(rec + 0x28); /* PS1-layout */
-    u8 i; /* NEEDED: u32/s32 i: 21 lines off, 216 B vs 240 (the asm masks i to a byte) */
+    u8 i; /* NEEDED: the asm re-masks the counter with andi 0xFF before every index and the sltiu 8 test; u32/s32 i: 21 lines off, 216 B vs 240 */
     s32 jitter;
 
     if (!(u8)func_800482A8(rec)) { /* NEEDED: without (u8) 10 lines off (the asm tests the low byte) */
