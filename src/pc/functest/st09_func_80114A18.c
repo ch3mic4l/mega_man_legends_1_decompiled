@@ -49,6 +49,9 @@ void st09__func_80114A18(StgRec *rec);
 #define SZ_G 0x20u
 #define SZ_E 0x60u
 #define NFLAW 24
+/* field of the record view r / e (offsets are the PS1 record layout) */
+#define R(o) (r + (o))
+#define E(o) (e + (o))
 #define MAXCALL 8
 
 typedef struct {
@@ -143,7 +146,7 @@ static long long h_alloc(int kind, long long a, long long b, long long c) {
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls */
 static void model(u8 *im, Log *l, unsigned flaw) {
     u8 *r = im + REC;
-    unsigned st = r[0xA];  /* PS1-layout */
+    unsigned st = (*R(0xA));  /* PS1-layout */
     int bc = 0;
     u32 rot = 0;
     s32 pr;
@@ -154,12 +157,12 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     if (st == 0) {
         s32 dx, dz;
 
-        r[0xA] = 1;                                   /* PS1-layout */
+        (*R(0xA)) = 1;                                   /* PS1-layout */
         memcpy(im + G0, im + PLW + 0x14, 8);          /* PS1-layout */
         memcpy(im + G1, im + FIX, 16);                /* PS1-layout */
         rot = rd16(im + ROT);                         /* PS1-layout */
-        wr16(r + 0x54, 0);                            /* PS1-layout */
-        wr16(r + 0x58, flaw == 7 ? 0x800 : 0xC00);    /* PS1-layout */
+        wr16(R(0x54), 0);                            /* PS1-layout */
+        wr16(R(0x58), flaw == 7 ? 0x800 : 0xC00);    /* PS1-layout */
         if (flaw == 18)
             log_call(l, im, 1, REC + 0x14, PLW + 0x14, 0, 0);
         else
@@ -168,7 +171,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         if (flaw == 5)
             rot = rd16(im + ROT);                     /* PS1-layout */
         {
-            int neg = (r[0xE] & 0x40) != 0; /* PS1-layout */
+            int neg = ((*R(0xE)) & 0x40) != 0; /* PS1-layout */
 
             if (flaw == 17)
                 neg = !neg;
@@ -176,17 +179,17 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         }
         fx(im, 2);
         log_call(l, im, 1, REC + 0x14, PLW + 0x14, 0, 0);
-        wr16(r + 0x56, (u32)cur_ret[bc++ & 1]);       /* PS1-layout */
-        dx = (s16)rd16(im + PLW + 0x14) - (s16)rd16(r + 0x14); /* PS1-layout */
-        dz = (s16)rd16(im + PLW + 0x18) - (s16)rd16(r + 0x18); /* PS1-layout */
+        wr16(R(0x56), (u32)cur_ret[bc++ & 1]);       /* PS1-layout */
+        dx = (s16)rd16(im + PLW + 0x14) - (s16)rd16(R(0x14)); /* PS1-layout */
+        dz = (s16)rd16(im + PLW + 0x18) - (s16)rd16(R(0x18)); /* PS1-layout */
         if (flaw == 8)
             dz = dx;
         if (flaw == 4) {
-            wr16(r + 0x44, (u32)(dx >> 5)); /* PS1-layout */
-            wr16(r + 0x48, (u32)(dz >> 5)); /* PS1-layout */
+            wr16(R(0x44), (u32)(dx >> 5)); /* PS1-layout */
+            wr16(R(0x48), (u32)(dz >> 5)); /* PS1-layout */
         } else {
-            wr16(r + 0x44, (u32)(dx / (flaw == 3 ? 16 : 32))); /* PS1-layout */
-            wr16(r + 0x48, (u32)(dz / (flaw == 3 ? 16 : 32))); /* PS1-layout */
+            wr16(R(0x44), (u32)(dx / (flaw == 3 ? 16 : 32))); /* PS1-layout */
+            wr16(R(0x48), (u32)(dz / (flaw == 3 ? 16 : 32))); /* PS1-layout */
         }
         if (flaw != 2)
             memcpy(im + PLW + 0x14, im + G0, 8); /* PS1-layout */
@@ -194,24 +197,24 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             memcpy(im + FIX, im + G1, 16);       /* PS1-layout */
         if (flaw != 6)
             wr16(im + ROT, rot);                 /* PS1-layout */
-        wr16(r + 0xC0, flaw == 9 ? 0x14 : 0x15); /* PS1-layout */
-        r[0xC4] = 0;                             /* PS1-layout */
-        wr16(r + 0xBC, (rd16(r + 0xBC) & 0xFFEFu) | 0x40u); /* PS1-layout */
+        wr16(R(0xC0), flaw == 9 ? 0x14 : 0x15); /* PS1-layout */
+        (*R(0xC4)) = 0;                             /* PS1-layout */
+        wr16(R(0xBC), (rd16(R(0xBC)) & 0xFFEFu) | 0x40u); /* PS1-layout */
         if (flaw == 15)
             return;
     }
     if (st <= 1) {
-        s32 t = (s32)rd16(r + 0xC0) - 1; /* PS1-layout */
+        s32 t = (s32)rd16(R(0xC0)) - 1; /* PS1-layout */
 
-        wr16(r + 0xC0, (u32)t);                                          /* PS1-layout */
-        wr16(r + 0x46, (u32)(((flaw == 10 ? 0x11 : 0x10) - t) * 2));    /* PS1-layout */
-        wr16(r + 0x14, rd16(r + 0x14) + rd16(r + 0x44));                /* PS1-layout */
-        wr16(r + 0x16, rd16(r + 0x16) + rd16(r + 0x46));                /* PS1-layout */
-        wr16(r + 0x18, rd16(r + 0x18) + rd16(r + 0x48));                /* PS1-layout */
-        wr32(r + 0x1C, flaw == 11 ? (u32)(s32)(s16)rd16(r + 0x14) : (u32)(s32)(s16)rd16(r + 0x14) << 16); /* PS1-layout */
-        wr32(r + 0x20, flaw == 11 ? (u32)(s32)(s16)rd16(r + 0x16) : (u32)(s32)(s16)rd16(r + 0x16) << 16); /* PS1-layout */
-        wr32(r + 0x24, flaw == 11 ? (u32)(s32)(s16)rd16(r + 0x18) : (u32)(s32)(s16)rd16(r + 0x18) << 16); /* PS1-layout */
-        f14pre = rd32(r + 0xD0); /* PS1-layout */
+        wr16(R(0xC0), (u32)t);                                          /* PS1-layout */
+        wr16(R(0x46), (u32)(((flaw == 10 ? 0x11 : 0x10) - t) * 2));    /* PS1-layout */
+        wr16(R(0x14), rd16(R(0x14)) + rd16(R(0x44)));                /* PS1-layout */
+        wr16(R(0x16), rd16(R(0x16)) + rd16(R(0x46)));                /* PS1-layout */
+        wr16(R(0x18), rd16(R(0x18)) + rd16(R(0x48)));                /* PS1-layout */
+        wr32(R(0x1C), flaw == 11 ? (u32)(s32)(s16)rd16(R(0x14)) : (u32)(s32)(s16)rd16(R(0x14)) << 16); /* PS1-layout */
+        wr32(R(0x20), flaw == 11 ? (u32)(s32)(s16)rd16(R(0x16)) : (u32)(s32)(s16)rd16(R(0x16)) << 16); /* PS1-layout */
+        wr32(R(0x24), flaw == 11 ? (u32)(s32)(s16)rd16(R(0x18)) : (u32)(s32)(s16)rd16(R(0x18)) << 16); /* PS1-layout */
+        f14pre = rd32(R(0xD0)); /* PS1-layout */
         log_call(l, im, 3, REC, 0, 0, 0);
         pr = cur_ret[2];
         fx(im, 3);
@@ -219,12 +222,12 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             int hit = (pr & 0x3F00) != 0;
 
             if (!hit && flaw != 12)
-                hit = ((flaw == 14 ? f14pre : rd32(r + 0xD0)) & (flaw == 13 ? 0x04000000u : 0x02000000u)) != 0; /* PS1-layout */
+                hit = ((flaw == 14 ? f14pre : rd32(R(0xD0))) & (flaw == 13 ? 0x04000000u : 0x02000000u)) != 0; /* PS1-layout */
             if (!hit)
                 return;
         }
         if (flaw != 16)
-            r[0xA] = 2; /* PS1-layout */
+            (*R(0xA)) = 2; /* PS1-layout */
     }
     {
         u8 *e;
@@ -236,15 +239,15 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             e[2] = 0x80;                /* PS1-layout */
             e[3] = flaw == 20 ? 1 : 0;  /* PS1-layout */
             if (flaw == 24)
-                memcpy(e + 0x38, r + 0x14, 8); /* PS1-layout */
+                memcpy(E(0x38), R(0x14), 8); /* PS1-layout */
             log_call(l, im, 2, REC, 0x1000, 0, 0);
             fx(im, 2);
             if (flaw != 24)
-                memcpy(e + 0x38, r + 0x14, 8); /* PS1-layout */
+                memcpy(E(0x38), R(0x14), 8); /* PS1-layout */
         }
         r[0] &= flaw == 21 ? 0xFE : 0xFD;                          /* PS1-layout */
-        r[0xE] |= flaw == 22 ? 0 : 1;                              /* PS1-layout */
-        wr16(r + 0xBC, (rd16(r + 0xBC) | 1u) & (flaw == 23 ? 0xFFA3u : 0xFFA1u)); /* PS1-layout */
+        (*R(0xE)) |= flaw == 22 ? 0 : 1;                              /* PS1-layout */
+        wr16(R(0xBC), (rd16(R(0xBC)) | 1u) & (flaw == 23 ? 0xFFA3u : 0xFFA1u)); /* PS1-layout */
     }
 }
 
@@ -391,12 +394,12 @@ void functest_st09_func_80114A18(void) {
 
         snprintf(name, sizeof name, "row %u", i);
         FT_CHECK(run_case(name, 0x40u + i, &lits[i].in, NULL));
-        if (r[0xA] != lits[i].ost || r[0] != lits[i].orec0 || (s16)rd16(r + 0x44) != lits[i].of44 || (s16)rd16(r + 0x48) != lits[i].of48 || (s16)rd16(r + 0x46) != lits[i].of46 /* PS1-layout */
-            || (s16)rd16(r + 0x14) != lits[i].ox || rd16(r + 0xC0) != lits[i].of04 || rd16(r + 0xBC) != lits[i].otf00 /* PS1-layout */
+        if ((*R(0xA)) != lits[i].ost || r[0] != lits[i].orec0 || (s16)rd16(R(0x44)) != lits[i].of44 || (s16)rd16(R(0x48)) != lits[i].of48 || (s16)rd16(R(0x46)) != lits[i].of46 /* PS1-layout */
+            || (s16)rd16(R(0x14)) != lits[i].ox || rd16(R(0xC0)) != lits[i].of04 || rd16(R(0xBC)) != lits[i].otf00 /* PS1-layout */
             || (lits[i].ofx0 >= 0 && ps1ram[EFX] != (u8)lits[i].ofx0) || mlog.n != lits[i].ncalls) {
             fprintf(stderr, "st09 func_80114A18 (%s): by construction: state %u want %u, f44 %d want %d, f48 %d want %d, f46 %d want %d, x %d want %d, count %04X want %04X, tail %04X want %04X, calls %d want %d\n", name, /* PS1-layout */
-                    r[0xA], lits[i].ost, (s16)rd16(r + 0x44), lits[i].of44, (s16)rd16(r + 0x48), lits[i].of48, (s16)rd16(r + 0x46), lits[i].of46, (s16)rd16(r + 0x14), lits[i].ox, /* PS1-layout */
-                    rd16(r + 0xC0), lits[i].of04, rd16(r + 0xBC), lits[i].otf00, mlog.n, lits[i].ncalls); /* PS1-layout */
+                    (*R(0xA)), lits[i].ost, (s16)rd16(R(0x44)), lits[i].of44, (s16)rd16(R(0x48)), lits[i].of48, (s16)rd16(R(0x46)), lits[i].of46, (s16)rd16(R(0x14)), lits[i].ox, /* PS1-layout */
+                    rd16(R(0xC0)), lits[i].of04, rd16(R(0xBC)), lits[i].otf00, mlog.n, lits[i].ncalls); /* PS1-layout */
             FT_CHECK(0);
         }
     }

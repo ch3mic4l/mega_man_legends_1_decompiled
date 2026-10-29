@@ -1657,8 +1657,8 @@ void func_80114A18(StgRec *arg0) {
         D_8011E9A0 = pl->pos;
         D_8011E9A8 = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
-        mypos = (StgFx *)&arg0->pos;
-        rot = *(u16 *)(D_800B51B0 + 0x56); /* PS1-layout */
+        mypos = (StgFx *)((u8 *)arg0 + 0x14); /* PS1-layout: pos and the words after it */
+        rot = pl->rot.y;
         arg0->f54 = 0;
         arg0->f58 = 0xC00;
         D_800B5206[0] = func_80031198(plpos, (SVECTOR *)mypos);
