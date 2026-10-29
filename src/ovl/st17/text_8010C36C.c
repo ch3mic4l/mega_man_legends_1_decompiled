@@ -854,6 +854,7 @@ typedef struct {
 PS1_LAYOUT(StgCounters, 0x148);
 void func_8010ECD4(StgRec *arg0, StgCounters *arg1);
 void func_8010EE0C(StgRec *arg0, StgRec *arg1, s32 arg2);
+void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
 
 extern s16 D_800BBCF8[];
 
@@ -927,7 +928,45 @@ void func_8010D6EC(StgRec *arg0, StgSubTail *arg1) {
     arg0->f20 = (u32)y << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D908);
+void func_8010D908(StgRec *arg0, StgSubTail *arg1) {
+    StgCounters *ctr = (StgCounters *)arg1; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
+    s32 sel = -1;
+    s32 y;
+    s32 flags;
+    u16 base; /* narrow: the stores to +0x18 and +0x1C come after the loads of +0x16 and +0x14; widening it to u32 or s32 changes 1 line */
+
+    if (arg0->state == 0) {
+        base = arg0->pos.y;
+        ctr->f13E += 1;
+        flags = ctr->f14;
+        ctr->f18 = 0;
+        ctr->f1C = base;
+        if (flags & 0x40) {
+            ctr->f14 = flags | 1;
+            return;
+        }
+        arg0->state += 1;
+    }
+    if (ctr->f18 < 0x100) {
+        if (ctr->f18 < 0xC0 && ctr->f18 % 24 == 0) {
+            sel = ctr->f18 / 24;
+        }
+        ctr->f18 = ctr->f18 + 1;
+    } else {
+        ctr->f18 = 0;
+        func_8010ECD4(arg0, ctr);
+    }
+    if (sel != -1) {
+        func_8010EFC8(arg0, (StgRec *)ctr, sel);
+    }
+    if ((ctr->f14 & 0x40) && !(ctr->f18 & 0x3F)) {
+        ctr->f18 = 0;
+        ctr->f14 |= 1;
+    }
+    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in func_8010D6EC (lh, sra 6) */
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 0x10;
+}
 
 /* The effect-owner record: the two effect records it spawned (by address, at +4 and +8) and the sway counters (PS1-layout, 0x144 bytes viewed). */
 typedef struct {
