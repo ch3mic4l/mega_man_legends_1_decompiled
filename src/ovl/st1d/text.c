@@ -1143,7 +1143,7 @@ void func_80102864(StgRec *h) {
             }
             if ((s8)other[0xA7] == mark) { /* PS1-layout */
                 h->fAC = 3;
-                func_800322A8(h, 3, 0);
+                func_800322A8((u8 *)h, 3, 0);
                 *(s16 *)&b[0x430] = 0; /* PS1-layout */
                 *(u16 *)&h->f44 = *(u16 *)&h->f44 * 2; /* PS1-layout */
                 *(u16 *)&b[0x426] = *(u16 *)&b[0x426] * 2; /* PS1-layout */
@@ -1157,7 +1157,7 @@ void func_80102864(StgRec *h) {
             }
         } else {
             h->fAC = 3;
-            func_800322A8(h, 3, 0);
+            func_800322A8((u8 *)h, 3, 0);
             *(s16 *)&b[0x430] = 0; /* PS1-layout */
             *(u16 *)&h->f44 = *(u16 *)&h->f44 * 2; /* PS1-layout */
             h->f0B = h->f0B + 1;
