@@ -79,9 +79,9 @@ static u32 hoff(const void *p) {
 }
 
 static long long pk(u32 lo, u32 hi) {
-    u64 h = hi;
+    uint64_t h = hi;
 
-    return (long long)((u64)lo | (h << 32));
+    return (long long)((uint64_t)lo | (h << 32));
 }
 
 static void event(int kind, long long a, long long b, long long c) {
