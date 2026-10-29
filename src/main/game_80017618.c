@@ -717,23 +717,19 @@ PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-by
 extern SinCos D_80099AD8[]; /* cos at +0 */
 
 #define RING_WHITE (0xFFu * 0x010101u) /* the colour word of a white corner: r = g = b = 0xFF, the code byte 0 */
-/* MATCHING (m7-lane4i). Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8): a ring of 32 quads around the screen centre (0xA0,
- * 0x78), white at the outer edge, drawn growing. Sub-state 0 (D_80098A6B) fills the cos/sin table, sets up both buffers' quads (POLY_G4,
- * semi-transparent code 0x3A, white colour words) and draw-mode packets and goes on. Sub-state 1 puts the outer edge at four times the counter
- * (D_80098A6C) pixels, links the 32 quads and the draw-mode packet into the third ordering-table entry of the current buffer and counts the counter
- * up; at 0x40 it sets the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step
- * D_80098A6A.
- * Name source: behaviour. */
+/* Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8). Sub-state 0 (D_80098A6B) fills the cos/sin table D_80099AD8 and
+ * sets up both buffers' 32 white quads and draw-mode packets; sub-state 1 draws the ring with its outer edge at 4 * the counter D_80098A6C
+ * pixels around (0xA0, 0x78) into the current buffer's ordering table and counts up; at 0x40 it sets the fade overlay D_80098A70, clears
+ * the mode D_80098A68 and the sub-state and advances D_80098A6A. Name source: behaviour. */
 void func_80018850(void) {
     s32 i;
-    s32 j;
-    s32 buf;
-    s32 k;
-    s8 n; /* s8 on purpose: as an s32 the counter test is 8 differing lines, 872 -> 864 B (formlint) */
-    POLY_G4 *q;
-    POLY_G4 *init;
-    ShadeDB *db;
-    ShadeDB *db2;
+    s32 next;
+    s32 buf_idx;
+    s32 scale;
+    POLY_G4 *quad;
+    POLY_G4 *init_quad;
+    ShadeDB *ot_head;
+    ShadeDB *ot_end;
 
     switch (D_80098A6B) {
     case 0:
@@ -741,39 +737,39 @@ void func_80018850(void) {
             D_80099AD8[i].cos = rcos((u32)i << 7);
             D_80099AD8[i].sin = rsin((u32)i << 7);
         }
-        for (k = 0; k < 2; k++) {
+        for (scale = 0; scale < 2; scale++) {
             for (i = 0; i < 32; i++) {
-                init = &D_800991D8[k][i];
-                ((u32 *)init)[0] = 0x08000000;
-                ((u32 *)init)[1] = 0x3AFFFFFF;
-                ((u32 *)init)[3] = RING_WHITE;
-                ((u32 *)init)[5] = 0;
-                ((u32 *)init)[7] = 0;
+                init_quad = &D_800991D8[scale][i];
+                ((u32 *)init_quad)[0] = 0x08000000;
+                ((u32 *)init_quad)[1] = 0x3AFFFFFF;
+                ((u32 *)init_quad)[3] = RING_WHITE;
+                ((u32 *)init_quad)[5] = 0;
+                ((u32 *)init_quad)[7] = 0;
             }
-            SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
+            SetDrawMode(&D_80098160[scale], 1, 1, 0x140, NULL);
         }
         D_80098A6B = D_80098A6B + 1;
         break;
     case 1:
-        db = PS1_P(ShadeDB, D_80098934[0]);
-        k = D_80098A6C * 4;
+        ot_head = PS1_P(ShadeDB, D_80098934[0]);
+        scale = D_80098A6C * 4;
         D_80098810 = 0;
         for (i = 0; i < 32; i++) {
-            j = i + 1;
-            buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-            q = &D_800991D8[buf][i];
-            q->x0 = 0xA0;
-            q->y0 = 0x78;
-            q->x1 = 0xA0;
-            q->y1 = 0x78;
-            q->x2 = ((D_80099AD8[i].cos * k) >> 12) + 0xA0;
-            q->y2 = ((D_80099AD8[i].sin * k) >> 12) + 0x78;
-            q->x3 = ((D_80099AD8[j & 0x1F].cos * k) >> 12) + 0xA0;
-            q->y3 = ((D_80099AD8[j & 0x1F].sin * k) >> 12) + 0x78;
-            addPrim(&db->ot2, q);
+            next = i + 1;
+            buf_idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+            quad = &D_800991D8[buf_idx][i];
+            quad->x0 = 0xA0;
+            quad->y0 = 0x78;
+            quad->x1 = 0xA0;
+            quad->y1 = 0x78;
+            quad->x2 = ((D_80099AD8[i].cos * scale) >> 12) + 0xA0;
+            quad->y2 = ((D_80099AD8[i].sin * scale) >> 12) + 0x78;
+            quad->x3 = ((D_80099AD8[next & 0x1F].cos * scale) >> 12) + 0xA0;
+            quad->y3 = ((D_80099AD8[next & 0x1F].sin * scale) >> 12) + 0x78;
+            addPrim(&ot_head->ot2, quad);
         }
-        db2 = PS1_P(ShadeDB, D_80098934[0]);
-        addPrim(&db2->ot2, &D_80098160[buf]);
+        ot_end = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&ot_end->ot2, &D_80098160[buf_idx]);
         D_80098A6C = D_80098A68.b4 + 1;
         if (D_80098A6C >= 0x40) {
             D_80098A70[0] = 1;
