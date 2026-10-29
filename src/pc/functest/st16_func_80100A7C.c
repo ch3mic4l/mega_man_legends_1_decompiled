@@ -178,7 +178,7 @@ void functest_st16_func_80100A7C(void) {
     FT_CHECK(lit_row(0, 0x5C, 0xA3, 0x00, 0x00));
     FT_CHECK(lit_row(1, 0x00, 0xFF, 0x0F, 0xFF));
     FT_CHECK(lit_row(0x100, 0x00, 0xFF, 0x0F, 0xFF)); /* the low byte is 0, the word is not: the gate holds */
-    FT_CHECK(lit_row(0x80000000u, 0x10, 0x20, 0x30, 0x40));
+    FT_CHECK(lit_row(1u << 31, 0x10, 0x20, 0x30, 0x40));
     for (i = 0; i < NCASE; i++) {
         char name[32];
         u32 ra = RA, rb = RB, rc = RC, sel;
