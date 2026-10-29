@@ -295,6 +295,7 @@ void functest_st05_func_80111F80(void);
 void functest_st0a_func_8010E164(void);
 void functest_support_func_801D8490(void);
 void functest_st00_func_80112568(void);
+void functest_st09_func_80118704(void);
 void functest_Card_free_blocks(void);
 void functest_card_layer(void);
 void functest_card_pack(void);
