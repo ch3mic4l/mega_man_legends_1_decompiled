@@ -197,7 +197,7 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 fb, u8 f9, u32 
     } else {
         const u8 *r = ps1ram + off;
 
-        if (r[0] != keep_ram[off] || rd32(ps1ram + PEND_OFF) != rd32(keep_ram + PEND_OFF) || rd32(ps1ram + PEND_OFF + 4) != rd32(keep_ram + PEND_OFF + 4) || g_log.n != 1 ||
+        if (r[0] != keep_ram[off] /* PS1-layout */ || rd32(ps1ram + PEND_OFF) != rd32(keep_ram + PEND_OFF) || rd32(ps1ram + PEND_OFF + 4) != rd32(keep_ram + PEND_OFF + 4) || g_log.n != 1 ||
             g_log.angle != (s32)(((f9 + 1u) & 0xFFu) << 7) || g_log.mat_off != off + 0x18 || rd32(r + 0x18) != rd16(r + 0x30) || rd32(r + 0x28) != rd16(r + 0x30) || /* PS1-layout */
             rd32(r + 0x20) != rd16(r + 0x36) || rd32(r + 0x1C) != 0 || rd32(r + 0x24) != 0) { /* PS1-layout */
             fprintf(stderr, "st0b func_80114A14 (%s, seed %u): by construction: the matrix of rec %u or the call (%d calls, angle %d)\n", what, seed, k, g_log.n, g_log.angle);
