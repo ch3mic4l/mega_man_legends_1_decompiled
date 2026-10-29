@@ -6,15 +6,15 @@
  *   - k := (r+0x366 == 0) ? 4 : 7; p := func_80031518() (a piece record, NULL for none); for a non-NULL p: func_8001A050(0x1B1, r+0x14); p+0 := 3, p+2 := 1, p+4 := 0, p+0xF := 1; the
  *     halfwords p+0x14/0x16/0x18 := the vector r+0x180+8k (x, y - 0x20, z); the words p+0x1C/0x20/0x24 := those halfwords << 16; func_8002FFC4(p+0x14, p+0x1C, (h(0x56) + h(0x350 + 2 sel)) & 0xFFF,
  *     0x770, 0, 0); func_800302E4(player+0x14, r+0x180+8k) (its result is unused); the halfwords player+0xC4/0xC6/0xC8 := player+0x14/0x16/0x18; func_80030EE8(p, player+0xC4, 0x62);
- *   - e := func_80031618(); for a non-NULL e: e+0 := 3, e+2 := 0xF, e+3 := 3, e+0xC := 1, the halfwords e+0x1C/0x1E/0x20 := p+0x14/0x16/0x18;
+ *   - e := func_80031618(); for a non-NULL e: e+0 := 3, e+2 := 0xF, e+3 := 3, e+0xC := 1, the halfwords e+0x1C/0x1E/0x20 := q+0x14/0x16/0x18, where q = p, or address 0 (low RAM) when p is NULL;
  *   - r+0x364 := 0x14, r+0x365 := 0, r+0x366 ^= 1; when h(0x358) <= 0 and h(0x35A) <= 0 (both): r+0x366 := 0xFF.
  *
  * Expectations. `model()` replays that on a copy of the fixture image (the record, the piece, the effect record and the player record; the rest of ps1ram must stay as it was) and logs the callee
  * calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for func_80031518 (ft_hook_func_80031518), func_8001A050, func_8002FFC4 (this one also leaves
  * the case's position in p+0x14, so the later reads see a changed position) and func_80031618 (ft_hook_debris, FTG_31618); the call logs (kind and arguments, a pointer as its RAM offset) and the
  * whole image must be equal. func_80030EE8 runs for real in both (a pure aiming function with its own place in the main lib); func_800302E4 runs for real in the C only: its result is unused
- * and it writes nothing, so the test cannot see its arguments. The pool of func_80031618 never hands out a record when func_80031518 gave none in the cases (the asm would read RAM address 0 for
- * the effect's position then, which the C turns into a NULL dereference: not covered, and a flaw of the FUNCTIONAL form on an exhausted pool). Model-only controls: each flawed copy of the model must
+ * and it writes nothing, so the test cannot see its arguments. The two pools are independent: a case may hand out the effect with no piece, and then the effect's position is
+ * read from low RAM (the fixture puts distinct literals at 0x14/0x16/0x18). Model-only controls: each flawed copy of the model must
  * differ from the asm model on at least three cases (see FLAW below). */
 #include "functest.h"
 #include "wraps.h"
@@ -66,8 +66,9 @@ typedef struct {
     s16 plpos[3];
     s16 plc4[3];
     s16 after[3];  /* what func_8002FFC4 leaves in p+0x14 */
+    s16 low[3];    /* the halfwords at RAM 0x14/0x16/0x18, read when there is no piece */
     int piece;     /* the piece record is handed out */
-    int fx;        /* the effect record is handed out (only with a piece) */
+    int fx;        /* the effect record is handed out */
 } Case;
 
 static const Case *g_c;
@@ -128,6 +129,9 @@ static void load(u8 *img, const Case *c) {
         wr16(img + PLW + 0x14 + 2 * (u32)i, (u32)c->plpos[i]);
         wr16(img + PLW + 0xC4 + 2 * (u32)i, (u32)c->plc4[i]);
     }
+    for (i = 0; i < 3; i++) {
+        wr16(img + 0x14 + 2 * (u32)i, (u32)c->low[i]);
+    }
     memset(img + PIECE, 0x5A, SZ_PIECE);
     memset(img + FXREC, 0xA5, SZ_FX);
 }
@@ -135,6 +139,7 @@ static void load(u8 *img, const Case *c) {
 /* the asm on the image `img` (ps1ram offsets), flaw 0 = the asm */
 static void model(u8 *img, const Case *c, int flaw, Log *l) {
     u8 *r = img + REC, *p = img + PIECE, *e = img + FXREC, *pl = img + PLW;
+    u8 *q = c->piece ? p : img; /* where the effect's position is read: the piece, or RAM 0 */
     int sel = (s8)r[0x366], v, k, i; /* PS1-layout */
     u32 ang;
 
@@ -199,10 +204,10 @@ static void model(u8 *img, const Case *c, int flaw, Log *l) {
         e[3] = flaw == 20 ? 2 : 3; /* PS1-layout */
         e[0xC] = flaw == 21 ? 0 : 1; /* PS1-layout */
         /* PS1-layout: test-side byte views of the record */
-        wr16(e + 0x1C, rdu16(p + 0x14));
-        wr16(e + 0x1E, rdu16(p + (flaw == 19 ? 0x14u : 0x16u))); /* PS1-layout */
+        wr16(e + 0x1C, rdu16(q + 0x14));
+        wr16(e + 0x1E, rdu16(q + (flaw == 19 ? 0x14u : 0x16u))); /* PS1-layout */
         /* PS1-layout: test-side byte views of the record */
-        wr16(e + 0x20, rdu16(p + 0x18));
+        wr16(e + 0x20, rdu16(q + 0x18));
     }
     r[0x364] = 0x14; /* PS1-layout */
     r[0x365] = 0; /* PS1-layout */
@@ -295,10 +300,11 @@ void functest_st19_func_8010601C(void) {
             cs.plpos[i] = (s16)rnd_s16(&s);
             cs.plc4[i] = (s16)rnd_s16(&s);
             cs.after[i] = (s16)rnd_s16(&s);
+            cs.low[i] = (s16)(0x1100 + 0x111 * i + (int)((s >> 24) & 0xF)); /* distinct from the other fixture values' picks */
         }
         s = s * 1664525u + 1013904223u;
         cs.piece = ((s >> 16) & 7u) != 0;
-        cs.fx = cs.piece && ((s >> 20) & 3u) != 0;
+        cs.fx = ((s >> 20) & 3u) != 0;
 
         memcpy(exp, saved, PS1_RAM_SIZE);
         load(exp, &cs);

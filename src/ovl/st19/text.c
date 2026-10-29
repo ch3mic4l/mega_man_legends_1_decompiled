@@ -2774,12 +2774,13 @@ void func_80030EE8(u8 *, StgPos *, s32);
 s32 func_800302E4(u8 *, u8 *);
 
 /* Fires the record's shot: reads the row by the side byte, then spawns a piece at the muzzle (sound, aim, velocity) and an effect.
- * FUNCTIONAL: 28 lines off (544 B vs 540 B), see docs/hard-m7-stageasm4.md. With no piece, the asm reads RAM 0 for the effect's position; the C reads NULL (the test covers piece != NULL only). */
+ * FUNCTIONAL: 28 lines off (544 B vs 540 B), see docs/hard-m7-stageasm4.md. With no piece, the asm still reads the effect's position at address 0x14.. (low RAM); `from` is that view. */
 #ifdef NON_MATCHING
 void func_8010601C(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 *sub = (s16 *)((u8 *)arg0 + 0x2E8); /* PS1-layout: st19's sub-record, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
     StgRec *piece;
+    StgRec *from;
     StgFx *effect;
     s32 k;
     s32 v;
@@ -2821,15 +2822,16 @@ void func_8010601C(StgRec *arg0) {
         pl->fC4.z = pl->pos.z;
         func_80030EE8((u8 *)piece, &pl->fC4, 0x62);
     }
+    from = piece != NULL ? piece : PS1_P_LOW(StgRec, 0); /* the original reads the position through the piece address even when it is 0 */
     effect = (StgFx *)func_80031618();
     if (effect != NULL) {
         effect->kind = 3;
         effect->f2 = 0xF;
         effect->f3 = 3;
         effect->f0C = 1;
-        effect->f1C = piece->pos.x;
-        effect->f1E = piece->pos.y;
-        effect->f20 = piece->pos.z;
+        effect->f1C = from->pos.x;
+        effect->f1E = from->pos.y;
+        effect->f20 = from->pos.z;
     }
     /* PS1-layout: bytes +0x7C..+0x7E of the sub-record */
     *(u8 *)((u8 *)sub + 0x7C) = 0x14; /* PS1-layout */
