@@ -235,3 +235,4 @@ Title_draw_backdrop = 0x80013FB8; // type:func
 Moji_cmd_B8_answer_list_build = 0x80056D10; // type:func
 Moji_cmd_CE_name_entry = 0x80057FF8; // type:func
 Moji_cmd_E9_number_entry = 0x80059E74; // type:func
+StgFx_spray = 0x80045CE8; // type:func

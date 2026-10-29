@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool geometry, table contents made up for the test and expected values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80045CE8` (src/main/game_80043F34.c): the spray of spark records around a position. The asm is func_80045CE8.s of the matching
+/* Equivalence test of the FUNCTIONAL `StgFx_spray` (src/main/game_80043F34.c): the spray of spark records around a position. The asm is StgFx_spray.s of the matching
  * build's split. With pos (a0, 8 bytes read unaligned), count (a1), odds (a2) and row (a3): a count above 0x10 is 0x10 (sltiu 0x11), a row above 5 is 5 (sltiu 6). In words:
  *
  *   - step = the halfword D_80097E7A[count] (zero-extended), angle = rand() & 0xFFF (called even when count is 0), types = D_8008A2B0 + row * 16.
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void func_80045CE8(void *pos, u32 count, u32 odds, u32 row);
+void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 u8 *func_80031618(void);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
@@ -77,7 +77,7 @@ static u8 *ip(Img *m, u32 phys, u32 len) {
             return m->b + off + (phys - seg[s].base);
         off += seg[s].len;
     }
-    fprintf(stderr, "func_80045CE8 test: 0x%X..+%u is outside the windows\n", phys, len);
+    fprintf(stderr, "StgFx_spray test: 0x%X..+%u is outside the windows\n", phys, len);
     functest_check(0, "address inside the windows", __FILE__, __LINE__);
     return m->b;
 }
@@ -291,7 +291,7 @@ static void run_both(const Scene *sc, int *calls_m, int *calls_c, int *bad) {
     put(&init_img);
     qi = 0;
     ft_gen_hook = gen;
-    func_80045CE8(at(pos), sc->count, sc->odds, sc->row);
+    StgFx_spray(at(pos), sc->count, sc->odds, sc->row);
     ft_gen_hook = NULL;
     *calls_c = qi;
     take(&img_c);
@@ -606,7 +606,7 @@ static void random_tables(void) {
         st16(TAB_7A + i * 2, rng() % 2 ? (u32)(0x1000 / (i ? i : 1)) : (u32)(rng() & 0xFFFF));
 }
 
-void functest_func_80045CE8(void) {
+void functest_StgFx_spray(void) {
     static Img saved;
     static s16 saved_tab[1025];
     int i, w;
@@ -639,7 +639,7 @@ void functest_func_80045CE8(void) {
             fx_fail = fx_before;
         }
         if (rejected < 1)
-            fprintf(stderr, "func_80045CE8 test: the flawed model %d was rejected by no row\n", w);
+            fprintf(stderr, "StgFx_spray test: the flawed model %d was rejected by no row\n", w);
         FT_CHECK(rejected >= 1);
     }
     memset(cov, 0, sizeof(cov));
@@ -669,7 +669,7 @@ void functest_func_80045CE8(void) {
         if (cov[i] > 150)
             seen++;
         else
-            fprintf(stderr, "func_80045CE8 test: path %s reached only %u times\n", cov_name[i], cov[i]);
+            fprintf(stderr, "StgFx_spray test: path %s reached only %u times\n", cov_name[i], cov[i]);
     }
     FT_CHECK(seen == NCOV);
     FT_CHECK(ft_gen_hook == NULL);

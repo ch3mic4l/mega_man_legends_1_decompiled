@@ -1112,9 +1112,11 @@ extern u32 D_8009A630[];
 extern u32 D_8009A660[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80045CE8.c). Not matched
- * (docs/hard-m7-mainbig2.md). */
-void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
+/* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from D_80097E7A, the type from row `row`
+ * (max 5) of D_8008A2B0, speeds from rcos/rsin times D_80097E9C[type], a random colour. Each odds byte (top first) is the chance of one of
+ * the five entries D_8009A5A0..D_8009A660 at +0x44. func_80047354 calls it with count 3, odds 0x40404040, row 1.
+ * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard-m7-mainbig2.md). */
+void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     u32 step;
     u32 angle;
     u32 i;
@@ -1190,7 +1192,7 @@ void func_80045CE8(void *pos, u32 count, u32 odds, u32 row) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045CE8);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 #endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);

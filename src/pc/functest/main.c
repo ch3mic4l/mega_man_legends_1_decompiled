@@ -127,7 +127,7 @@ static const struct {
     {"func_8004920C", functest_func_8004920C},
     {"func_800441CC", functest_func_800441CC},
     {"func_8004441C", functest_func_8004441C},
-    {"func_80045CE8", functest_func_80045CE8},
+    {"StgFx_spray", functest_StgFx_spray},
     {"func_80046B34", functest_func_80046B34},
     {"func_8003C88C", functest_func_8003C88C},
     {"func_800319F4", functest_func_800319F4},
