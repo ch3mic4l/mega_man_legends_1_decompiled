@@ -736,11 +736,11 @@ void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 /* FUNCTIONAL: 2 lines off (docs/hard-m7-stageasm9.md): the target loads the 0xFFFFFF mask into a0 after the entry test, this form fills the delay slot with the loop counter; the only form that moves it is a constant parked in a local (a device). */
 /* Looks for the first of the eight 8-byte entries of D_80122AC8 whose low 24 bits are nonzero; that hit is taken off f6E, the hit
  * sound (0xA0) is requested and f15E set to 0x7FFF; an f6E of 0 or less then calls func_8010B68C. Nothing is done while f09 is 3. */
-void func_8010A7E4(StgRec *arg0) {
+void func_8010A7E4(StgRec *obj) {
     s32 i;
     u32 hit;
 
-    if (arg0->f09 != 3) {
+    if (obj->f09 != 3) {
         i = 0;
         do {
             hit = *(u32 *)(D_80122AC8 + i) & 0x00FFFFFF; /* PS1-layout: the entry's word, 8-byte stride */
@@ -751,11 +751,11 @@ void func_8010A7E4(StgRec *arg0) {
         } while (i < 0x40);
         return;
     found:
-        arg0->f6E -= hit;
+        obj->f6E -= hit;
         func_8001A008(0xA0, 0, 0);
-        arg0->f15E = 0x7FFF;
-        if (arg0->f6E <= 0) {
-            func_8010B68C(arg0);
+        obj->f15E = 0x7FFF;
+        if (obj->f6E <= 0) {
+            func_8010B68C(obj);
         }
     }
 }
