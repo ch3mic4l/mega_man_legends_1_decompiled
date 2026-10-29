@@ -720,10 +720,13 @@ void func_80116930(ObjHdr *h) {
 
 extern s16 D_800C1C86[];
 
-void func_8011696C(StgRec *arg0) {
+/* Scroll animation of the 12-byte records at STAGE_IDX + 0x10: the first call sets the counter
+ * D_800C1C86[0] to -0x200 and shifts each record back by 0x200; later calls add 0x40 to the counter
+ * and to each record, and at 0x200 the records jump back by 0x3C0 and the counter restarts at -0x200. */
+void func_8011696C(StgRec *st) {
     u32 rec;
 
-    if (arg0->f08 == 0) {
+    if (st->f08 == 0) {
         if (D_800C1C86[0] == 0) {
             D_800C1C86[0] = -0x200;
             rec = STAGE_IDX + 0x10;
@@ -734,7 +737,7 @@ void func_8011696C(StgRec *arg0) {
                 rec += 0xC;
             }
         }
-        arg0->f08++;
+        st->f08++;
         return;
     }
     D_800C1C86[0] += 0x40;
