@@ -229,7 +229,50 @@ void func_80100450(StgHdlRec *h) {
     }
 }
 
+extern s32 D_800BBA98;
+extern s32 D_800BBAD0;
+extern u32 D_8010A5D8;
+extern u32 D_8010A5DC;
+
+#ifdef NON_MATCHING
+void func_80100524(StgHdlRec *h) {
+    StgRec *rec;
+    u32 temp;
+
+    if (((StgRec *)h)->f10 == 0) {
+        D_800BBA90 = 3;
+        D_800BBAC8 = 3;
+        D_800BBB00 = 0;
+        D_800BBA98 = 0xF00000;
+        D_800BBAD0 = 0xF00000;
+        rec = PS1_P(StgRec, ((StgRec *)h)->f30);
+        D_8010A5D8 = 0x500000;
+        D_8010A5DC = 0xFF060000;
+        rec->f09 = 6;
+        rec->f1C = 0;
+        rec->f20 = 0;
+        rec->f24 = 0;
+        rec->state = 0;
+        rec->f15E = 0x4210;
+        PS1_P(StgRec, D_8010A5D4)->f0D = 1;
+        D_8010A5E4 = 1;
+    }
+    if (((StgRec *)h)->f10 < 0xB4) {
+        D_800BBA98 += (s32)0xFFFEAAAB;
+        D_800BBAD0 += (s32)0xFFFEAAAB;
+        temp = D_8010A5DC + 0x15555;
+        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = temp >> 16;
+        D_8010A5DC = temp;
+        D_8010A5E4 = 1;
+        D_8010A5F4 = 1;
+        D_8010A5F0 = ((StgRec *)h)->f10 * 96 / 180;
+        D_8010A5EC = D_8010A5F0;
+        D_8010A5E8 = D_8010A5F0;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100524);
+#endif
 
 void func_8010068C(void) {}
 
@@ -266,10 +309,8 @@ void func_80100694(StgHdlRec *h) {
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_80100694);
 #endif
 
-extern s32 D_800BBA98;
 extern s16 D_800BBAB0;
 void func_8002EE90(s32 a, s32 b);
-extern s32 D_800BBAD0;
 
 /* When f10 == 0: calls func_801002C8(1) and func_8002EE90(0x40, 0x80); mask 0x02 of the first byte of the records at f24, f28, f2C and f34 is set
  * and of the one at f30 cleared; D_800BBA90 = 3, D_800BBAD0 and D_800BBA98 cleared, D_800BBAB0 = -0x50, D_800BBAC8 = 3, D_800BBC18 and D_800BBCC0 cleared. */
