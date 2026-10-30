@@ -3,6 +3,7 @@
 #include "wraps.h"
 #include "runtime.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
@@ -76,7 +77,7 @@ static void model(void) {
 void functest_st1a_func_8010441C(void) {
     u8 saved[SIZE],saved_player[PLAYER]; unsigned phase,i,age,y;
     FtGenHook *old=ft_gen_hook;
-    static const u32 ages[]={0,15,16,17,27,28,29,39,40,41,0x80000000u,0xffffffffu};
+    static const u32 ages[]={0,15,16,17,27,28,29,39,40,41,((u32)INT32_MIN),0xffffffffu};
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_player,D_800B51B0,PLAYER);
     /* Every halfword accumulator, the branch boundaries, all states, and aliased children. */
     for(seed=0;seed<139264;seed++) {
@@ -85,8 +86,8 @@ void functest_st1a_func_8010441C(void) {
         for(i=0;i<SIZE;i++) initial[i]=(u8)(seed*29u+i*67u);
         for(i=0;i<PLAYER;i++) initial_player[i]=(u8)(seed*31u+i*47u);
         initial[REC+6]=(u8)phase; put32(initial+REC+0x10,age);
-        put32(initial+REC+0x24,0x80000000u+BASE+((seed&4)?REC:0x400));
-        put32(initial+REC+0x28,0x80000000u+BASE+((seed&8)?REC:0x600));
+        put32(initial+REC+0x24,PS1_KSEG0_BASE+BASE+((seed&4)?REC:0x400));
+        put32(initial+REC+0x28,PS1_KSEG0_BASE+BASE+((seed&8)?REC:0x600));
         put16(initial_player+0x43c,y);
         memcpy(expect,initial,SIZE); memcpy(expect_player,initial_player,PLAYER);
         memset(&wanted,0,sizeof wanted); actor=expect; player=expect_player; logp=&wanted; model();

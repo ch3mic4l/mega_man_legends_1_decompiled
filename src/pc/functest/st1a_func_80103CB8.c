@@ -26,7 +26,7 @@ static u16 *frame;
 static unsigned seed;
 static u32 word(unsigned o) { return image[o]|(u32)image[o+1]<<8|(u32)image[o+2]<<16|(u32)image[o+3]<<24; }
 static void put32(unsigned o,u32 v) { unsigned i; for(i=0;i<4;i++) image[o+i]=(u8)(v>>(i*8)); }
-static u32 address(unsigned o) { return 0x80000000u+BASE+o; }
+static u32 address(unsigned o) { return PS1_KSEG0_BASE+BASE+o; }
 static unsigned offset(u32 a) { return (a&0x1fffffu)-BASE; }
 static void boundary(unsigned kind,s32 a,s32 b,s32 c) {
     Event *event=&logp->events[logp->count++]; unsigned i;

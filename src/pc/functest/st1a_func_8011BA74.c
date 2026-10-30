@@ -3,6 +3,7 @@
 #include "wraps.h"
 #include "runtime.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
@@ -33,7 +34,7 @@ static u32 half(unsigned o) { return image[o]|(u32)image[o+1]<<8; }
 static s32 signed_half(unsigned o) { u32 v=half(o); return v<32768?(s32)v:(s32)v-65536; }
 static void put16(unsigned o,u32 v) { image[o]=(u8)v; image[o+1]=(u8)(v>>8); }
 static void put32(unsigned o,u32 v) { put16(o,v); put16(o+2,v>>16); }
-static u32 address(unsigned o) { return 0x80000000u+BASE+o; }
+static u32 address(unsigned o) { return PS1_KSEG0_BASE+BASE+o; }
 static unsigned offset(u32 a) { return (a&0x1fffffu)-BASE; }
 static unsigned pointer_offset(const void *p) { return (unsigned)((const u8 *)p-(ps1ram+BASE)); }
 

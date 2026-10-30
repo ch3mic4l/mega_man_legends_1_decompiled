@@ -4,6 +4,7 @@
 #include "runtime.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "psyq/libgpu.h"
 #include <string.h>
 void st1a__func_801022DC(s32, s32);
 extern u8 D_8012F710[];
@@ -19,8 +20,8 @@ static void put(u8 *p,u32 v) { unsigned i; for(i=0;i<4;i++) p[i]=(u8)(v>>(8*i));
 static void half(u8 *p,u16 v) { p[0]=(u8)v; p[1]=(u8)(v>>8); } /* PS1-layout: little-endian synthetic packet/record bytes. */
 /* Link stores are sequenced: the OT can alias either packet or its colour word. */
 static void link_packet(u8 *ram,unsigned ot,unsigned packet) {
-    put(ram+packet,(get(ram+packet)&0xff000000u)|(get(ram+ot)&0x00ffffffu));
-    put(ram+ot,(get(ram+ot)&0xff000000u)|(REC+packet));
+    put(ram+packet,(get(ram+packet)&~(u32)PSX_TAG_ADDR_MASK)|(get(ram+ot)&PSX_TAG_ADDR_MASK));
+    put(ram+ot,(get(ram+ot)&~(u32)PSX_TAG_ADDR_MASK)|(REC+packet));
 }
 static long long random_hook(int kind,long long a,long long b,long long c) {
     (void)a; (void)b; (void)c;

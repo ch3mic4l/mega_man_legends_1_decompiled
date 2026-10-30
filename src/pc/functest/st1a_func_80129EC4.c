@@ -3,6 +3,7 @@
 #include "wraps.h"
 #include "runtime.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include "psyq/libgte.h"
 #include <stdint.h>
 #include <string.h>
@@ -42,7 +43,7 @@ static long long trig(int kind,long long a,long long b,long long c) { (void)b;(v
 static u32 table(unsigned address,unsigned n) { return get(tables+address-TABLE,n); }
 static s32 displacement(s32 trigvalue,s32 scale) {
     u32 product=(u32)trigvalue*(u32)scale;
-    int64_t signed_product=product<0x80000000u?(int64_t)product:(int64_t)product-4294967296LL;
+    int64_t signed_product=product<((u32)INT32_MIN)?(int64_t)product:(int64_t)product-4294967296LL;
     return (s32)(signed_product>=0?signed_product/4096:-((-signed_product+4095)/4096));
 }
 static void model(void) {
@@ -71,7 +72,7 @@ void functest_st1a_func_80129EC4(void) {
         for(i=0;i<SIZE;i++) initial[i]=(u8)(seed*37u+i*83u);
         for(i=0;i<TSIZE;i++) tables[i]=(u8)(seed*17u+i*71u);
         initial[REC+12]=(u8)seed; initial[REC+13]=(u8)(seed/256); initial[REC+14]=(u8)seed; initial[REC+15]=(u8)(seed/256);
-        put(ps1ram+SCENE+8,scenes[(seed/32)%6],2); put(ps1ram+PLAYER_PTR,0x80000000u+BASE+player,4); memcpy(ps1ram+TABLE,tables,TSIZE);
+        put(ps1ram+SCENE+8,scenes[(seed/32)%6],2); put(ps1ram+PLAYER_PTR,PS1_KSEG0_BASE+BASE+player,4); memcpy(ps1ram+TABLE,tables,TSIZE);
         memcpy(expected,initial,SIZE); memset(&wanted,0,sizeof wanted); image=expected; logp=&wanted; model();
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual); image=ps1ram+BASE; logp=&actual;
         ft_hook_func_80036294=lookup; ft_hook_debris=trig; st1a__func_80129EC4(ps1ram+BASE+REC); ft_hook_debris=old_trig; ft_hook_func_80036294=old_lookup;

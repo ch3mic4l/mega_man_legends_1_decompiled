@@ -3,6 +3,7 @@
 #include "wraps.h"
 #include "runtime.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include "objhdr.h"
 #include <stdint.h>
 #include <string.h>
@@ -29,7 +30,7 @@ static void event(unsigned kind,unsigned offset,s32 x,s32 y,s32 z) {
     if(kind==LOOKUP && (seed&2)) put32(image+REC+0x48,0x7fffffffu);
     if(kind==ROTATE || kind==SCALE) {
         for(i=0;i<32;i++) image[offset+i]=(u8)(kind*73+i*31+(u32)x+(u32)y+(u32)z);
-        if(seed&4) put32(image+REC+0x48,0x80000001u);
+        if(seed&4) put32(image+REC+0x48,((u32)INT32_MIN+1u));
     }
     if(kind==APPLY && (seed&8)) {
         put16(image+anchor+0x180,0xffff); put16(image+anchor+0x182,0x8000); put16(image+anchor+0x184,0x7fff);
@@ -70,7 +71,7 @@ static void model(void) {
 }
 void functest_st1a_func_80125628(void) {
     static const int overlaps[]={-16,-4,0,4,16,128};
-    static const u32 angles[]={0,0x7fffffffu,0x80000000u,0xffffffffu,0x7fff,0x8000};
+    static const u32 angles[]={0,0x7fffffffu,((u32)INT32_MIN),0xffffffffu,0x7fff,0x8000};
     u8 saved[SIZE]; unsigned i,phase,sub; ObjCall *handler=st1a__func_80125628;
     FtGenHook *old_gen=ft_gen_hook; FtObjectLookup *old_lookup=ft_hook_func_80036294;
     FtRotYXZ *old_rotate=ft_hook_RotMatrixYXZ; FtScaleMat *old_scale=ft_hook_ScaleMatrix; FtApplySV *old_apply=ft_hook_ApplyMatrixSV;
