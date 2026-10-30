@@ -2147,6 +2147,19 @@ with the cut; its comment now says where it is called from.
 | `st00 func_80114460` | `func_80114460` kept (no honest name yet) | func | MATCHING (m7-stageasm19): `i` -> `slot`, `p` -> `row`; the state/f0B clear uses the `StgStateHw` view. Behaviour: sets f08 = 1, clears f09/state/f0B, clears f8 of every row in every table of `D_8011CC9C`. |
 | `st00 func_80112F70` | `func_80112F70` kept (no honest name yet) | func | FUNCTIONAL (m7-stageasm19): `w` -> `mat`, `act` -> `actor`. Behaviour: record matrix at 0x18 = RotMatrix of 0x400 about x, position from the slot-0 actor halfwords at 0x180..0x184 (x less 0x14), f40 = 0x02808080. |
 
+### Main model helpers (m7-mainbig3, 2026-10-29)
+
+FUNCTIONAL proposals; symbols stay unchanged. No global or field was renamed:
+these helpers use scratchpad state and existing typed views. Local names describe
+face/UV words, depth/clip results, grid corners and primitive links.
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `0x80026B04` | `Model_draw_entry_grid` | func (proposed) | behaviour: draws the packed face/UV entry passed by func_8002694C and func_80026A78; projects, culls and links textured quads, calling func_8002466C for subdivision. FUNCTIONAL; its own assembly-model test |
+| `0x8002626C` | `Model_emit_grid` | func (proposed) | behaviour: projects scratchpad quad subdivisions, emits textured quads/triangles, links the primitive chain into the scratchpad OT slot and returns the last quad's PS1 address. FUNCTIONAL; caller path unidentified |
+| `0x800289A0` | `Model_draw_block_bounded` | func (proposed) | behaviour: Model_draw_jointed_st17's ModelHead block renderer; projects vertices and links textured triangles/quads only when their depth slot is below 0x800, retaining reserved space and coordinate writes for rejected faces. FUNCTIONAL; boundary rows and assembly model |
+| `0x800477A0` | `Effect_step_scale_fade` | func (proposed) | behaviour: func_800476A4 dispatches this through D_8008A718; advances halfword velocity and scale, applies the low-nibble fade rule, updates state bytes and rebuilds the matrix before RotMatrixY. FUNCTIONAL; effect kind unknown. Locals: rec, mode, grey, speed, size, colour, matrix; globals and fields unchanged |
+
 ### The m7-mainbig2 conversions (lane 6)
 
 | Address | Name | Kind | Source |
