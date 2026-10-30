@@ -38,7 +38,7 @@ static void ev(int k,u32 a,u32 b,u32 c,u32 d,u32 e,u32 f,u32 g,u32 j,u32 l,u32 m
     if(mutate&&k==ALLOC){ram[REC+10]=7;sh(REC+20,h(REC+20)+1);sw(REC+0xB8,PS1_KSEG0_BASE+TARGET);}
     if(mutate&&k==NORMAL){ram[REC+10]=200;sh(REC+0x6E,0x7FFF);sh(0x13312C,1);sh(0x133130,0x7FFF);}
     if(mutate&&k==STEER){sh(REC+0x6E,h(REC+0x6E)^0xFFFF);sw(REC+0x1C,0xFFFFFF00);}
-    if(mutate&&k==FTG_ST1A_22CC8){ram[REC+11]=255;sw(REC+0x20,w(REC+0x20)+7);}
+    if(mutate&&k==FTG_ST1A_2CC8){ram[REC+11]=255;sw(REC+0x20,w(REC+0x20)+7);}
 }
 #define E(k,a,b) ev(k,a,b,0,0,0,0,0,0,0,0)
 static long long hook(int k,long long a,long long b,long long c){(void)c;E(k,off((void *)(intptr_t)a),(u32)b);return 0;}
@@ -71,7 +71,7 @@ static void model(void){
         for(j=0;j<3;j++)sw(REC+28+j*4,w(REC+28+j*4)+(u32)(s32)(s16)h(REC+0x44+j*2)*256u);
         for(j=0;j<3;j++){sh(REC+20+j*2,h(REC+30+j*4));sh(REC+0xAC+j*2,h(REC+30+j*4));}
     }else{ram[REC+9]=ram[REC+10]=ram[REC+11]=0;ram[REC+8]++;}
-    ram[REC+11]++;E(FTG_ST1A_22CC8,REC,0);E(FTG_ST1A_22BC8,REC,0);
+    ram[REC+11]++;E(FTG_ST1A_2CC8,REC,0);E(FTG_ST1A_22BC8,REC,0);
 }
 void functest_st1a_func_801226E4(void){
     static const u8 ages[]={0,1,7,8,9,10,58,59,60,127,254,255};

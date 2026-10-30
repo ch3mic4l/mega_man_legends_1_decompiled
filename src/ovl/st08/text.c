@@ -737,40 +737,42 @@ typedef struct {
     u8 f8;   /* 0x08 */
 } St08Obj;
 
-extern s32 D_800C4C54;
+extern s32 D_800C4C54[];
 extern u16 D_800C0C26;
 extern u16 D_800C0C2A[];
 
 u8 *func_80031418(void);
 
 #ifdef NON_MATCHING
-/* Counts D_800C4C54 up: at 900 the record's state byte (f04) becomes 6; every 300 counts spawns an object (f0 = 1, f2 = 8, f8 = 2). Meanwhile the pad words D_800C0C2A and D_800C0C26 are masked by the player's button words, and the stick position D_800B51C4 beyond +-200 clears the f12C or f12E bits. */
-void func_80101604(StgRec *arg0) {
+/* Frame counter D_800C4C54 (+1 per call): at 900 sets rec f04 = 6; every 300 frames allocates a pool slot (func_80031418) and
+ * marks it f0 = 1, f2 = 8, f8 = 2. Then narrows the two button masks D_800C0C26/2A to the player's pad bits (mask 0x09 kept)
+ * and drops the left/right bits when the stick Y is past +-0xC8. */
+void func_80101604(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    St08Obj *obj;
-    s32 cnt;
+    u8 *slot;
+    s32 frames;
 
-    cnt = D_800C4C54 + 1;
-    D_800C4C54 = cnt;
-    if (cnt >= 900) {
-        arg0->f04 = 6;
+    frames = (s32)((u32)D_800C4C54[0] + 1u);
+    D_800C4C54[0] = frames;
+    if (frames >= 0x384) {
+        rec->f04 = 6;
         return;
     }
-    if (cnt % 300 == 0) {
-        obj = (St08Obj *)func_80031418();
-        if (obj != NULL) {
-            obj->f0 = 1;
-            obj->f2 = 8;
-            obj->f8 = 2;
+    if (frames == (frames / 300) * 300) {
+        slot = func_80031418();
+        if (slot != NULL) {
+            slot[0] = 1; /* PS1-layout */
+            slot[2] = 8; /* PS1-layout */
+            slot[8] = 2; /* PS1-layout */
         }
     }
-    D_800C0C2A[0] &= ((pl->f12C | pl->f12E) | (pl->f13A | pl->f13C)) | 9;
-    D_800C0C26 &= (pl->f134 | ((pl->f12C | pl->f12E) | (pl->f13A | pl->f13C))) | 9;
-    if (D_800B51C4[0] < -200) {
+    D_800C0C2A[0] &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
+    D_800C0C26 &= pl->f134 | (pl->f12C | pl->f12E | (pl->f13A | pl->f13C)) | 9;
+    if (D_800B51C4[0] < -0xC8) {
         D_800C0C26 &= ~pl->f12C;
         D_800C0C2A[0] &= ~pl->f12C;
     }
-    if (D_800B51C4[0] > 200) {
+    if (D_800B51C4[0] >= 0xC9) {
         D_800C0C26 &= ~pl->f12E;
         D_800C0C2A[0] &= ~pl->f12E;
     }
@@ -904,7 +906,7 @@ void func_801018CC(void *record) {
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             func_8001A050(0x163, &player->pos); D_800AD146 = 0x1E;
             Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
-            D_800C4C58 = 0; D_800C4C54 = 0; func_80042314(D_800B51B0);
+            D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314(D_800B51B0);
             func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
             func_80053A08(3, (u32)D_800C1C30 + 0x2D); controller->f04 = 5;
         }
@@ -971,7 +973,7 @@ void func_801018CC(void *record) {
         }
         break;
     }
-    func_8005C230(D_800C4C54); func_8005C23C(D_800C4C52[0]);
+    func_8005C230(D_800C4C54[0]); func_8005C23C(D_800C4C52[0]);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_801018CC);

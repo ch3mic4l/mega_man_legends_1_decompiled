@@ -327,9 +327,11 @@ static void test_names(void) {
     for (i = 0; i < PC_SND_COUNT; i++) {
         EQ(pc_snd_find(pc_snd_name((PcSndFn)i)), i);
     }
-    EQ(PC_SND_COUNT, 34);
+    EQ(PC_SND_COUNT, 36);
     EQ(pc_snd_find("SsUtGetVagAddr"), PC_SND_SsUtGetVagAddr);
     EQ(pc_snd_find("SsSepOpen"), PC_SND_SsSepOpen);
+    EQ(pc_snd_find("SsSeqOpen"), PC_SND_SsSeqOpen);
+    EQ(pc_snd_find("SsSeqPlay"), PC_SND_SsSeqPlay);
     EQ(pc_snd_find("_SsSndPlay_8007013c"), PC_SND__SsSndPlay_8007013c);
     EQ(pc_snd_find("SsPlayBack"), -1);
     EQ(pc_snd_find(""), -1);

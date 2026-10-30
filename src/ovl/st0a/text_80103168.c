@@ -965,7 +965,51 @@ void func_801043F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80103168", func_80104740);
+/* Four-step state machine on a stage object (state byte at +0x0A): reads the partner objects at +0x364 and +0x368,
+ * plays sound 0xDA, counts down f32C / f32E, then sets bits in the partner's byte +0x0F (0x04, later 0x02) and in f328. */
+void func_80104740(StgRec *rec) {
+    switch (rec->state) {
+    case 0:
+        rec->state++;
+        rec->fAC = 0x25;
+        rec->f56 = (PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x368))->f56 + 0x800) & 0xFFF; /* PS1-layout */
+        rec->f110 = 7;
+        rec->f328 &= ~8;
+        rec->f32C = 4;
+        func_8001A050(0xDA, &rec->pos);
+        break;
+    case 1:
+        rec->f32C--;
+        if ((s16)rec->f32C < 0) {
+            rec->fAC = 0x26;
+            rec->state++;
+            /* NEEDED: f328 is re-read here (a cached local: 464 B, 18 lines off) */
+            if (rec->f328 & 0x20) {
+                PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))[8] = 0; /* PS1-layout */
+                *(u16 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364 /* PS1-layout */)) + 0x64) = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x368))->f56; /* PS1-layout */
+                *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0x9C) = 0x20; /* PS1-layout */
+                *(u32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364)) + 0xA0) = 4; /* PS1-layout */
+            }
+        }
+        break;
+    case 2:
+        rec->f32E--;
+        if ((s16)rec->f32E < 0) {
+            rec->state++;
+            if (rec->f328 & 0x20) {
+                func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x364))); /* PS1-layout */
+                rec->f328 &= 0xFFDF;
+                PS1_P(u8, *(u32 *)((u8 *)rec + 0x368))[0xF] |= 4; /* PS1-layout */
+            }
+        }
+        func_8002FEA4((u8 *)rec, -0xB0, 0, 0);
+        break;
+    case 3:
+        rec->f328 |= 9;
+        PS1_P(u8, *(u32 *)((u8 *)rec + 0x368))[0xF] |= 2; /* PS1-layout */
+        break;
+    }
+}
 
 /* Reads the word f33C. When its low 24 bits (amt) are nonzero: if mask 0x38000000 is set and
  * f328 has mask 8, f332 += amt; then if f33C has mask 0x20000000 or f332 >= byte 0x29 of the
@@ -1447,7 +1491,7 @@ extern u8 D_80116028[];
  * pick row 0, 1 or 2 of D_80116038 (any other sel uses row 0). Case 0 also sets f44 from func_80107330 and case 2 sets f364 = f56 + 0x800
  * (masked to 0xFFF). Finally stores a random entry (rand() & 0xF) of the chosen row in f8 of the tail record at +0x348. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st0a_func_801056F0 (models the asm). */
 void func_801056F0(StgRec *rec) {
     StgSubTail *t;
     u8 *row = D_80116038[0];

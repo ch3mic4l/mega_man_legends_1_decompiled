@@ -143,7 +143,110 @@ void func_8011CAB4(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* PS1-layout: decision mode and the four most recent choices at actor +0x440. */
+typedef struct {
+    u8 pad0[0x9E];
+    s16 mode;
+    u8 choice, previous, previous2, previous3;
+} StgChoiceHistory;
+PS1_LAYOUT(StgChoiceHistory,0xA4);
+/* Shifts the recent state history and draws from the mode probability table.
+ * Writes the chosen state and uses signed life versus half-life for next mode.
+ * Repeats matching history choices up to sixteen draws, calling the RNG
+ * each attempt; runs at the start of the next action. */
+void func_8011CB80(StgRec *record) {
+    StgChoiceHistory *history=(StgChoiceHistory *)((u8 *)record+0x440); /* PS1-layout: mode/history subrecord ends at +0x4E3. */
+    u32 attempts=0;
+    u32 choice;
+    history->previous3=history->previous2;
+    history->previous2=history->previous;
+    history->previous=history->choice;
+    switch(history->mode) {
+    case 0:
+        choice=rand()&15;
+        history->choice=choice<8?2:3; record->f09=history->choice;
+        record->state=0; record->f0B=0;
+        if(record->f6E<record->fB0/2) history->mode=2; else history->mode=1;
+        break;
+    case 1:
+        do {
+            choice=rand()&15;
+            if(choice<2) {
+                history->choice=2;
+                record->f09=2;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<3) {
+                history->choice=3;
+                record->f09=3;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<9) {
+                history->choice=4;
+                record->f09=4;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else {
+                history->choice=5;
+                record->f09=5;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            if(history->previous!=history->choice || history->previous2!=history->previous) break;
+            attempts++;
+        } while(attempts<16);
+        break;
+    case 2:
+        do {
+            choice=rand()&15;
+            if(choice<3) {
+                history->choice=2;
+                record->f09=2;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<8) {
+                history->choice=4;
+                record->f09=4;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else if(choice<10) {
+                history->choice=5;
+                record->f09=5;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else {
+                history->choice=6;
+                record->f09=6;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            if(history->previous!=history->choice || history->previous2!=history->previous) break;
+            attempts++;
+        } while(attempts<16);
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011CB80);
+#endif
 
 s32 func_8011E9E8(StgPos *);
 extern s8 D_80132F10[];
@@ -2325,7 +2428,55 @@ void func_80121164(StgRec *arg0) {
     ScaleMatrix(mat, &vec);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
+/* Registers eight-step endpoint pairs along the actor velocity, plus a remainder.
+ * Reads signed speed and fixed position, submits each pair to func_8003430C,
+ * then clears its two link words; speed and position are reloaded after calls. */
+void func_80121418(StgRec *rec) {
+    s32 step[3];
+    s16 end[4];
+    s16 start[4];
+    u8 i; /* NEEDED: asm andi at 2146c/215b0 masks iteration to 8 bits; widening: 88 lines, 760 -> 756 B. */
+    u8 distance; /* NEEDED: asm andi at 2148c/214bc/215e8 masks distance to 8 bits; widening: 94 lines, 760 -> 768 B. */
+
+    step[0] = rec->f44 * 256;
+    step[1] = rec->f46 * 256;
+    step[2] = rec->f48 * 256;
+    /* The callee copies eight bytes; only xyz are defined by this handler. */
+    PS1_RESIDUE(end[3]);
+    PS1_RESIDUE(start[3]);
+    /* NEEDED: asm masks iteration/distance to eight bits; reuse the distance
+     * after each endpoint. 760/760 B, 0 lines; separate distances change two registers. */
+    for (i = 0; i < (s8)rec->f0F / 8; i++) { /* NEEDED: signed speed; removing cast is 48 lines, 772/760 B. */
+        distance = (i * 8) | 6;
+        end[0] = (s32)((u32)rec->f1C + (u32)step[0] * distance) >> 16;
+        end[1] = (s32)((u32)rec->f20 + (u32)step[1] * distance) >> 16;
+        end[2] = (s32)((u32)rec->f24 + (u32)step[2] * distance) >> 16;
+        distance = (i * 8) | 1;
+        start[0] = (s32)((u32)rec->f1C + (u32)step[0] * distance) >> 16;
+        start[1] = (s32)((u32)rec->f20 + (u32)step[1] * distance) >> 16;
+        start[2] = (s32)((u32)rec->f24 + (u32)step[2] * distance) >> 16;
+        func_8003430C((u8 *)end, 0x48, (u8 *)start, 0x48, 0x200, 0xA000,
+            rec->f01, (u8 *)rec + 0xCC + i * 4, 0x09000030, 0, 0x80); /* PS1-layout */
+        /* PS1-layout: clear two words at +cc + i*8 after the callee. */
+        *(u32 *)((u8 *)rec + 0xCC + i * 8) = 0;
+        *(u32 *)((u8 *)rec + 0xD0 + i * 8) = 0; /* PS1-layout: second word of pair */
+    }
+    if ((rec->f0F & 7) && i < 8) {
+        distance = i * 8 + (s8)rec->f0F % 8; /* NEEDED: signed remainder; removing cast is 13 lines, 732/760 B. */
+        end[0] = (s32)((u32)rec->f1C + (u32)step[0] * distance) >> 16;
+        end[1] = (s32)((u32)rec->f20 + (u32)step[1] * distance) >> 16;
+        end[2] = (s32)((u32)rec->f24 + (u32)step[2] * distance) >> 16;
+        distance = i * 8;
+        start[0] = (s32)((u32)rec->f1C + (u32)step[0] * distance) >> 16;
+        start[1] = (s32)((u32)rec->f20 + (u32)step[1] * distance) >> 16;
+        start[2] = (s32)((u32)rec->f24 + (u32)step[2] * distance) >> 16;
+        func_8003430C((u8 *)end, 0x48, (u8 *)start, 0x48, 0x200, 0xA000,
+            rec->f01, (u8 *)rec + 0xCC + i * 4, 0x09000030, 0, 0x80); /* PS1-layout */
+        /* PS1-layout: partial segment uses the same pair at +cc + i*8. */
+        *(u32 *)((u8 *)rec + 0xCC + i * 8) = 0;
+        *(u32 *)((u8 *)rec + 0xD0 + i * 8) = 0; /* PS1-layout: second word of pair */
+    }
+}
 
 /* Sweeps the record along its velocity (f44, f46, f48, 8 fractional bits per axis) in f0F one-step segments from its position (f1C, f20, f24, 16.16),
  * asking func_80049C54 whether the segment is blocked; on the first blocked one it spawns an effect record (kind 1) at the segment's start and returns the
@@ -2384,11 +2535,148 @@ void func_8012192C(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8013310C[obj->f08])(obj);
 }
 
+#ifdef NON_MATCHING
+extern u8 D_801330E4[], D_80133108[];
+extern s16 D_801330F0[], D_801330F4[], D_801330F8[];
+/* Initializes motion from the kind and position, clearing saved velocities.
+ * Sets up the normal asset or its alternate launch velocity and scale.
+ * Randomizes rotation, then builds the matrix for the initial frame.
+ * Runs when the scaled-motion state begins. */
+void func_80121968(StgRec *record) {
+    StgMove *motion=(StgMove *)record;
+    VECTOR scale;
+    if (record->f03 < 2) {
+        record->f78=PS1_A(D_801330E4);
+        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout: two adjacent halfwords. */
+        record->fC0=0; record->fC4=0;
+        *(u32 *)((u8 *)record+0xC8)=0; /* PS1-layout: includes the following byte fields. */
+        record->f02=0x30; record->f00|=6;
+        func_8002F9C4((u8 *)record,D_80133108);
+        record->f02=0x32;
+        record->f6E=0; record->f44=0;
+        record->f46=*PS1_P(u16,PS1_A(D_801330F0)+record->f03*2);
+        record->f48=0; record->f4C=0;
+        record->f4E=*PS1_P(u16,PS1_A(D_801330F8)+record->f03*2);
+        motion->fix.x=(u32)(s32)motion->pos.x<<16;
+        *(s16 *)((u8 *)record+0xAC)=motion->pos.x; /* PS1-layout: saved x halfword. */
+        record->f50=0; record->fAE=motion->pos.y; record->fB0=motion->pos.z;
+        motion->fix.y=(u32)(s32)motion->pos.y<<16;
+        motion->fix.z=(u32)(s32)motion->pos.z<<16;
+        motion->fix2=motion->fix; motion->pos2=motion->pos;
+        record->fB4=0x02808080; record->f08++;
+        record->f09=rand()&15;
+        record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
+        RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
+        scale.vx=scale.vy=scale.vz=record->f6E;
+        ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
+        func_80122000(record);
+    } else {
+        record->f46=0;
+        record->f44=(s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
+        record->f78=PS1_A(D_801330E4);
+        motion->fix.x=(u32)(s32)motion->pos.x<<16;
+        record->f4C=0; record->f4E=0; record->f50=0;
+        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout */
+        record->fC0=0; record->fC4=0; *(u32 *)((u8 *)record+0xC8)=0; /* PS1-layout */
+        record->fAE=motion->pos.y; record->fB0=motion->pos.z;
+        *(s16 *)((u8 *)record+0xAC)=motion->pos.x; /* PS1-layout */
+        motion->fix.y=(u32)(s32)motion->pos.y<<16;
+        motion->fix.z=(u32)(s32)motion->pos.z<<16;
+        record->f48=(s32)((u32)(s32)record->f48*(u32)(s32)D_801330F4[0])>>8;
+        motion->fix2=motion->fix; motion->pos2=motion->pos;
+        record->f08=3;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
+#endif
 
+#ifdef NON_MATCHING
+extern s16 D_80133100[];
+/* Advances kind-dependent vertical motion, saving both position forms.
+ * Changes state at the height boundary and may allocate an impact effect.
+ * Clamps velocity and scale, follows the player during the opening frames,
+ * then rotates and scales the matrix before the common motion update. */
+void func_80121C14(StgRec *record) {
+    StgFx *effect;
+    VECTOR scale;
+    u32 follow_limit;
+    s32 limit, lower, upper;
+    if (record->f03 == 0) {
+        if (((StgMove *)record)->pos.y < -2001) { record->state=8; record->f08++; }
+    } else if (((StgMove *)record)->pos.y >= 0) {
+        func_8001A050(0x1F9,&((StgMove *)record)->pos);
+        record->state=8; record->f08++;
+        effect=(StgFx *)func_80031618();
+        if(effect != NULL) {
+            effect->kind=5; effect->f2=0x1D; effect->f0D=1; effect->f0E=1; effect->f3=2;
+            effect->f38.x=((StgMove *)record)->pos.x; effect->f38.y=((StgMove *)record)->pos.y; effect->f38.z=((StgMove *)record)->pos.z;
+        }
+    }
+    ((StgMove *)record)->fix2=((StgMove *)record)->fix; ((StgMove *)record)->pos2=((StgMove *)record)->pos;
+    record->f46=(u16)record->f46+(u16)record->f4E;
+    if(record->f03 == 0) { lower=record->f46; upper=limit=D_80133100[0]; }
+    else { lower=limit=*PS1_P(s16,PS1_A(D_80133100)+record->f03*2); upper=record->f46; }
+    if(lower<upper) record->f46=limit;
+    ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+(u32)(record->f46*1024);
+    ((StgMove *)record)->pos.y=(u32)((StgMove *)record)->fix.y>>16;
+    *(s16 *)((u8 *)record+0xAC)=((StgMove *)record)->pos.x=(u32)((StgMove *)record)->fix.x>>16; /* PS1-layout: saved coordinate halfword. */
+    record->fB0=((StgMove *)record)->pos.z=(u32)((StgMove *)record)->fix.z>>16;
+    record->fAE=((StgMove *)record)->pos.y;
+    record->f6E=(u16)record->f6E+0x100;
+    if(record->f6E<0) record->f6E=0;
+    if(record->f03 != 0) {
+        follow_limit=D_800C1B6B>=2 ? 0x900u:0x800u;
+        if((u32)record->f6E <= follow_limit) {
+            ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
+            ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
+            ((StgMove *)record)->fix.z=(u32)(s32)D_800B51C8[0]<<16;
+        }
+    }
+    record->f09++;
+    if(record->f6E>0x1000) record->f6E=0x1000;
+    record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
+    RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
+    scale.vx=scale.vy=scale.vz=record->f6E;
+    ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
+    func_80122000(record);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
+#endif
 
+#ifdef NON_MATCHING
+/* Releases the effect when its countdown expires, then rotates its matrix.
+ * Shrinks and clamps the signed size, updates depth for mode zero, and scales.
+ * Packs the size reloaded after the matrix calls into the draw color. */
+void func_80121ED4(StgRec *rec) {
+    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)rec + 0x88); /* PS1-layout */
+    VECTOR scale;
+    u32 shade;
+
+    if (--rec->state == 0) {
+        func_800318D8((u8 *)rec);
+    }
+    rec->f09++;
+    rec->f6E -= 0x200;
+    if (rec->f6E < 0) rec->f6E = 0;
+    else if (rec->f6E > 0x1000) rec->f6E = 0x1000;
+    draw->transform.words[0] = 0x200;
+    draw->transform.words[1] = 0;
+    draw->transform.words[2] = 0x200;
+    draw->transform.words[3] = 0;
+    draw->transform.words[4] = 0x200;
+    RotMatrixY(rec->f09 * 256, &draw->transform.matrix);
+    scale.vx = scale.vz = 0x1000;
+    scale.vy = rec->f6E;
+    if (rec->f03 == 0) draw->depth -= 0x80;
+    ScaleMatrix(&draw->transform.matrix, &scale);
+    shade = (s32)rec->f6E >> 5;
+    draw->color = 0x02000000 | shade | (shade << 8) | (shade << 16);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121ED4);
+#endif
 
 /* Calls func_800341BC(&pos, 0x40, 0, 0xA000, f01, the address 0xC4 in the record, 0x04000040, 0,
  * 0x80) and clears fC4. */
@@ -2479,7 +2767,61 @@ void func_80036B00(CopyRec *arg0);
 extern u8 D_8013311C[];
 void func_80122CC8(StgRec *arg0);
 
+#ifdef NON_MATCHING
+/* Handles four special entry kinds or attaches an actor to its carrier.
+ * The normal path saves direction and position, initializes fixed coordinates,
+ * advances phase/count, steps the actor, then emits sound 0x1F4. */
+void func_80122268(StgRec *rec) {
+    StgMove *motion;
+
+    if (rec->f03 == 0xFF) {
+        rec->f08 = 7;
+        rec->f0B = 0x80;
+        rec->fB4 = 0x02808080;
+        rec->f00 |= 0x26;
+    } else if (rec->f03 == 0xFE) {
+        rec->f08 = 8;
+        rec->state = 0;
+        rec->f0B = 0x10;
+    } else if (rec->f03 == 0xFD) {
+        rec->f08 = 9;
+    } else if (rec->f03 == 0xFC) {
+        func_80036B00((CopyRec *)((u8 *)rec + 0x2C)); /* PS1-layout */
+        rec->f08 = 0xA;
+    } else {
+        motion = (StgMove *)rec;
+        /* PS1-layout: word clears at +bc and +c8 span existing narrow fields. */
+        *(u32 *)((u8 *)rec + 0xBC) = 0;
+        rec->fC0 = 0;
+        rec->fC4 = 0;
+        *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout: full word +c8..cb */
+        rec->f78 = PS1_A(D_8013311C);
+        rec->f00 |= 6;
+        /* PS1-layout: save the complete direction block +44..4b at +cc..d3. */
+        *(StgPos *)((u8 *)rec + 0xCC) = *(StgPos *)((u8 *)rec + 0x44);
+        func_8002F9C4((u8 *)rec, &rec->f03);
+        /* Copy the carrier attachment point into the actor position. */
+        motion->pos = *PS1_P(StgPos, (u32)rec->fD4 + 0x1F8);
+        /* PS1-layout: the saved X halfword spans byte fields +ac and +ad. */
+        *(s16 *)((u8 *)rec + 0xAC) = motion->pos.x;
+        rec->fAE = motion->pos.y;
+        rec->fB0 = motion->pos.z;
+        motion->fix.x = motion->pos.x * 65536;
+        motion->fix.y = motion->pos.y * 65536;
+        motion->fix.z = motion->pos.z * 65536;
+        motion->fix2 = motion->fix;
+        motion->pos2 = motion->pos;
+        rec->fB4 = 0x02808080;
+        rec->fB2 = 0;
+        rec->f08++;
+        rec->f0B++;
+        func_80122CC8(rec);
+        func_8001A050(0x1F4, &motion->pos);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122268);
+#endif
 
 extern u16 D_80133128;
 /* The dlabel is 4 bytes (two halfwords); element 0 is read. Declared as one s16, cc1 moves its read above the f48 store
@@ -2645,7 +2987,46 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 
 extern s16 D_80133160[5];
 
+#ifdef NON_MATCHING
+/* Starts a 16-tick fade and, at height -30 or above, emits three or five
+ * direction effects toward the player. Later calls count down and free the
+ * actor at zero; the countdown also supplies the packed color channels. */
+void func_80122A24(StgRec *rec) {
+    s32 heading;
+    s32 count;
+    s32 i;
+    StgEffObj *effect;
+
+    if (rec->f09 == 0) {
+        rec->state = 0x10;
+        rec->f09++;
+        if (rec->pos.y >= -30) {
+            func_8001A050(0x1F6, &rec->pos);
+            count = 3;
+            heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
+            if (D_800C1B6B >= 2) count = 5;
+            for (i = 0; i < count; i++) {
+                effect = (StgEffObj *)func_80031518();
+                if (effect != NULL) {
+                    effect->f00 = 1;
+                    effect->f02 = 0x32;
+                    effect->f03 = 3;
+                    effect->dir.vx = rsin(heading + D_80133160[i]);
+                    effect->dir.vy = 0;
+                    effect->dir.vz = rcos(heading + D_80133160[i]);
+                    effect->pos = rec->pos;
+                }
+            }
+        }
+    } else {
+        rec->state--;
+        if (rec->state == 0) func_800318D8((u8 *)rec);
+    }
+    rec->fB4 = (rec->state * 8) | ((rec->state << 11) | 0x02000000) | (rec->state << 19);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
+#endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
@@ -2724,9 +3105,58 @@ void func_80122DA4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
+#ifdef NON_MATCHING
+/* The record func_80122DEC steps: a step counter and its end (0x0A, 0x0B), a start colour at 0x14 and an end colour at 0x2C, four halfwords each (PS1-layout: offsets in the comments). */
+typedef struct {
+    u8 pad00[0x0A];
+    u8 step;         /* 0x0A */
+    u8 steps;        /* 0x0B */
+    u8 pad0C[0x08];
+    StgPos from;     /* 0x14 */
+    u8 pad1C[0x10];
+    StgPos to;       /* 0x2C */
+} StgFade;
+PS1_LAYOUT(StgFade, 0x34);
 
+void func_80036A88(s32 r, s32 g, s32 b, s32 near);
+
+
+/* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+void func_80122DEC(StgRec *rec) {
+    StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
+    s32 left = arg0->steps - arg0->step;
+
+    if (arg0->steps == 0 ||
+        (func_80036A88((arg0->to.x * left + arg0->from.x * arg0->step) / arg0->steps,
+                       (arg0->to.y * left + arg0->from.y * arg0->step) / arg0->steps,
+                       (arg0->to.z * left + arg0->from.z * arg0->step) / arg0->steps,
+                       (arg0->to.w * left + arg0->from.w * arg0->step) / arg0->steps),
+         arg0->step = (u8)(arg0->step + 1), arg0->steps < arg0->step)) {
+        func_800318D8((u8 *)arg0);
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
+#endif
+
+#ifdef NON_MATCHING
+/* Identical to func_80122DEC (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+void func_80122FA0(StgRec *rec) {
+    StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
+    s32 left = arg0->steps - arg0->step;
+
+    if (arg0->steps == 0 ||
+        (func_80036A88((arg0->to.x * left + arg0->from.x * arg0->step) / arg0->steps,
+                       (arg0->to.y * left + arg0->from.y * arg0->step) / arg0->steps,
+                       (arg0->to.z * left + arg0->from.z * arg0->step) / arg0->steps,
+                       (arg0->to.w * left + arg0->from.w * arg0->step) / arg0->steps),
+         arg0->step = (u8)(arg0->step + 1), arg0->steps < arg0->step)) {
+        func_800318D8((u8 *)arg0);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122FA0);
+#endif
 
 extern u32 D_80133170[];
 

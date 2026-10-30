@@ -509,13 +509,39 @@ typedef struct {
 } StgTail348;
 PS1_LAYOUT(StgTail348, 0x3C);
 
+/* The record tail from +0x348 up to the two bytes at 0x3C and 0x3D (StgRec 0x384 and f385) that func_80104624 (st0e) clears and sets after
+ * its animation calls (PS1-layout: cast the record with (StgTail348B *)((u8 *)r + 0x348), tagged PS1-layout). */
+typedef struct {
+    u8 pad0[0x3C];
+    u8 f3C;         /* 0x3C (StgRec 0x384) */
+    u8 f3D;         /* 0x3D (StgRec f385) */
+} StgTail348B;
+PS1_LAYOUT(StgTail348B, 0x3E);
+
+/* The hit group at +0xC4 (StgRec fC4): the floor-hit result word, then the hit mask word at +4 (StgRec 0xC8) whose byte 2 (StgRec fCA) holds
+ * the flag bits (PS1-layout: cast the record with (StgHitC4 *)((u8 *)r + 0xC4), tagged PS1-layout). */
+typedef struct {
+    s32 f0;         /* 0x00 (StgRec fC4) */
+    union {
+        u32 w;      /* 0x04 (StgRec 0xC8), the mask word */
+        struct {
+            u8 pad0[0x2];
+            u8 flags;   /* 0x06 (StgRec fCA) */
+            u8 pad3[0x1];
+        } b;
+    } f4;
+} StgHitC4;
+PS1_LAYOUT(StgHitC4, 8);
+
 /* The sub-record at 0xCC as the handlers that keep its address in a register see it (PS1-layout: offsets from 0xCC in the comments, with the
  * StgRec offsets the same bytes have; cast the record with (StgSubCC *)((u8 *)r + 0xCC), tagged PS1-layout). The bytes at 0x25 and 0x26 (StgRec
  * 0xF1, 0xF2) are a counter pair the player-contact code of about 10 overlays keeps there. */
 typedef struct {
     s32 f00;        /* 0x00 (StgRec fCC) */
     s32 f04;        /* 0x04 (fD0) */
-    u8 pad08[0x6];
+    u8 pad08[0x2];
+    s16 f0A;        /* 0x0A (0xD6) */
+    u8 pad0C[0x2];
     u8 f0E;         /* 0x0E (0xDA) */
     u8 f0F;         /* 0x0F (0xDB), flag bits */
     s16 f10;        /* 0x10 (0xDC) */
@@ -544,6 +570,22 @@ typedef struct {
     u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
 } StgHdlRec;
 STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
+
+/* The same record seen by the st16 step handlers (also PS1-layout): the state byte at 0x04, the frame counter at 0x0C and the byte 0 they clear when the
+ * scene ends; its own type, as StgHdlRec's leading bytes are one array for the other overlays. */
+typedef struct {
+    u8 f00;         /* 0x00 */
+    u8 pad1[3];
+    u8 f04;         /* 0x04, step of the handler's state machine */
+    u8 pad5[3];
+    u8 f08;         /* 0x08 */
+    u8 pad9[3];
+    s32 f0C;        /* 0x0C, frame counter */
+    u8 pad10[0x94];
+    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
+} StgStepHdl;
+STATIC_ASSERT(sizeof(StgStepHdl) == 0xA8, stgstephdl_size);
+typedef void StgStepFn(StgStepHdl *);
 
 /* A handler called through StgHdlRec's table, with the record it was found in. */
 typedef void StgHdlFn(StgHdlRec *);

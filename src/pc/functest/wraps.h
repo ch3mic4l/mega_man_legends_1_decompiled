@@ -77,6 +77,9 @@ typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;
 extern FtFree *ft_hook_func_80031824;
+/* st13_func_80103B44.c: the bearing turn func_80031F84 (pos is the record's StgPos, sub the bearing record the callee reads); NULL outside that test */
+typedef s32 FtBearingTurn(void *pos, u8 *sub, s16 angle, s32 flag);
+extern FtBearingTurn *ft_hook_func_80031F84;
 
 /* st12_func_80105DA0.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
 typedef void FtVoidHook(void);
@@ -141,11 +144,11 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
-extern int ft_st1a_wrap; /* set by the two st1a functests: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
+extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
-    FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
+    FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158, FTG_D854, FTG_D878, FTG_D464,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
     /* st05_func_80118DE0.c (the stage object's step driver) */
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
@@ -163,23 +166,25 @@ enum {
     FTG_24E94,
     /* support_func_801D8490.c: the SUPPORT draw's last routine (Support_draw_models, C) hands each command buffer to this one */
     FTG_28F90,
-    /* support_Support_roll_talk_step.c (the SUPPORT screen's third step): the text starter, the two C functions of its own overlay (FTG_D) and the four asm step routines (strong stand-ins in wraps.c) */
+    /* support_Support_roll_talk_step.c (the SUPPORT screen's third step): the text starter, the two C functions of its own overlay () and the four asm step routines (strong stand-ins in wraps.c) */
     FTG_5382C, FTG_SUP_8490, FTG_SUP_8B68, FTG_SUP_8DC0, FTG_SUP_8E84, FTG_SUP_B1E0, FTG_SUP_B5B8,
-    /* support_Support_data_talk_step.c (the SUPPORT screen's "Talk to Data" step): the card-screen step, C in its own overlay (FTG_D) */
+    /* support_Support_data_talk_step.c (the SUPPORT screen's "Talk to Data" step): the card-screen step, C in its own overlay () */
     FTG_SUP_BBE0,
-    /* support_Support_roll_change_weapon.c ("Change Weapon"): the weapon list's set-up and rest routines (asm, wrapped), its per-frame routine (C, FTG_D) and the CD query */
+    /* support_Support_roll_change_weapon.c ("Change Weapon"): the weapon list's set-up and rest routines (asm, wrapped), its per-frame routine (C, ) and the CD query */
     FTG_SUP_9388, FTG_SUP_9504, FTG_SUP_952C, FTG_CDBUSY,
-    /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper func_801DB1C0 (C, FTG_D) and four main routines (wrapped) */
+    /* support_Support_roll_enhance_weapon.c ("Enhance Weapon"): two more asm routines of the overlay, its thin wrapper func_801DB1C0 (C, ) and four main routines (wrapped) */
     FTG_SUP_9794, FTG_SUP_99CC, FTG_SUP_B1C0, FTG_C24C, FTG_53AA4, FTG_43294, FTG_37594,
-    /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay (FTG_D) */
+    /* st05_func_8010FE4C.c (a stage object's init): the object's per-frame step func_8010FF58, C in its own overlay () */
     FTG_ST05_FF58,
     /* support_func_801D9C74.c (the weapon list's draw): the line draw (asm) and the model draw (main); the library's two matrix routines have their own hooks (below) */
     FTG_SUP_A7DC, FTG_2A160,
-    /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; func_80060248 is C in its own unit (FTG_D) */
+    /* func_80060618.c (the START-DOWN step): the callees that no test replaced before; func_80060248 is C in its own unit () */
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
-    /* st05_func_80116A2C.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
+    /* st05_func_80116A2C.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay () */
     FTG_ST05_6B70,
-    /* func_80046A0C.c (the pick-up test of a stage effect record): the second pick-up routine (the first is FTG_43294) */
+    /* st09_func_8010E248.c (a stage object's setup step): its two callees func_8010E33C and func_8010E360, C in its own overlay () */
+    FTG_ST09_E33C, FTG_ST09_E360,
+    /* func_80046A0C.c (the pick-up test of a stage effect record): the second pick-up routine (the first is ) */
     FTG_43340,
     /* support_Support_roll_enhance_choice.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
     FTG_5C224, FTG_4327C,
@@ -195,13 +200,13 @@ enum {
     FTG_ST00_6974, FTG_ST00_73A4, FTG_ST00_73F0, FTG_EE90, FTG_5C150, FTG_63BC8, FTG_51B68,
     /* func_80048A40.c (phase 2 of the door transition): the camera set-up func_80039820 (main, FUNCTIONAL, called across objects) */
     FTG_39820,
-    /* st05_func_8011D1E0.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: FTG_D) */
+    /* st05_func_8011D1E0.c (a stage object's next move): the turn-to-player step func_8011D6F8 (C, in its own overlay: ) */
     FTG_ST05_D6F8,
-    /* Stage_idx_damage.c (the damage to an IDX record): its two callees, C in its own unit (FTG_D) */
+    /* Stage_idx_damage.c (the damage to an IDX record): its two callees, C in its own unit () */
     FTG_37818, FTG_37C50,
     /* st00_func_8010A844.c (a stage object's set-up, group at +0x4E0): the height probe func_80049448 (main, asm, called across objects from the overlay) */
     FTG_49448,
-    /* func_80037818.c (kills an IDX record): its one callee, C in its own unit now (FTG_D) */
+    /* func_80037818.c (kills an IDX record): its one callee, C in its own unit now () */
     FTG_37890,
     /* Stage_idx_debris.c (the debris bursts): its callees (--wrap) */
     FTG_31618, FTG_398F8, FTG_RCOS, FTG_RSIN,
@@ -209,7 +214,7 @@ enum {
     FTG_ENQ4ID,
     /* func_800598C8.c (a message window's two-way answer with a list swap): the argument-less asm routine it calls after the swap (main, asm in game_8005ECE0.c, --wrap); its other callees have kinds above */
     FTG_61320,
-    /* func_8005C2B8.c (the HUD's per-frame step): the seven update and draw routines of its records, C in its own unit (FTG_D) */
+    /* func_8005C2B8.c (the HUD's per-frame step): the seven update and draw routines of its records, C in its own unit () */
     FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
     /* func_8003AD14.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
     FTG_B5B4,
@@ -217,17 +222,33 @@ enum {
     FTG_5D6E8,
     /* func_80038894.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (asm in its own unit; both --wrap) */
     FTG_1E550, FTG_392CC,
-    /* st08_func_80105F1C.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
+    /* st08_func_80105F1C.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, ) */
     FTG_33A28, FTG_ST08_5B9C,
-    /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
+    /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, ) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
+    /* st0e_func_80102104.c (a stage object's set-up): the object's per-frame handler it ends on, C in its own overlay () */
+    FTG_ST0E_21D4, FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0,
+    /* st19_func_8010B64C.c (a record's turn step): the overlay's two routines (C, ) */
+    FTG_ST19_B7F4, FTG_ST19_BD20,
+    /* st0a_func_8010BECC.c (a stage record's set-up): the overlay's per-frame routine it ends on (C, ) */
+    FTG_ST0A_C0A0,
+    /* st0a_func_8010037C.c (the stage entry set-up): the overlay's tail routine it ends on (C, ) */
+    FTG_ST0A_04E4,
+    FTG_ST1A_7AB4, FTG_ST1A_8138, FTG_ST1A_7910, FTG_ST1A_7930, FTG_ST1A_2CC8, FTG_ST1A_282C, FTG_ST1A_25F4,
+    FTG_ST1A_3B34, FTG_ST1A_3A14, FTG_ST1A_39DC, FTG_ST1A_3A4C, FTG_ST1A_6FBC, FTG_ST1A_6FF4, FTG_ST1A_6F38, FTG_ST1A_2000,
     /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
     FTG_F580, FTG_EAE8, FTG_EC0C, FTG_F070,
     /* func_80062118's callees */
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync func_8001F5E4 and the player-record copy func_800425FC (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
-    /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
+    /* st0a_func_8010B444.c (an effect record's hand-over): main's func_80047148 (--wrap) */
+    FTG_47148,
+    /* st0a_func_80111680.c (a projectile step): main's func_80051BAC (--wrap) */
+    FTG_51BAC,
+    /* st13_func_80100CA0.c (an actor record's per-frame step, st13): the overlay's three routines (C, ) */
+    FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
+    /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, ) */
     FTG_ST1D_309C,
     FTG_ST1D_3B18,
     /* st03_func_8011137C.c (a walker's heading step): the overlay's func_80111524 (the arrival handler) and func_80111A50 (the move probe), C in their own translation unit */
@@ -236,19 +257,20 @@ enum {
     FTG_ST12_70D0, FTG_ST12_75FC,
     FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
+    /* st1d_func_8010D27C.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, ) */
+    FTG_3354C, FTG_ST1D_D424,
     FTG_ST08_B248, FTG_ST08_B774,
-    FTG_ST19_B7F4, FTG_ST19_BD20,
     FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,
     FTG_ST03_2324, FTG_ST05_44B8, FTG_ST0E_6E78, FTG_ST14_130C, FTG_ST1A_067C,
     FTG_ST0D_4800, FTG_ST0D_ROWTAB, FTG_ST0B_23C0, FTG_ST0B_ROWTAB,
-    FTG_ST0E_21D4,
+
     FTG_ST05_6254, FTG_ST05_6528, FTG_31DCC,
     FTG_D4C0, FTG_ST0B_6550, FTG_ST0B_6E4C,
-    FTG_E3F0, FTG_D854, FTG_C230, FTG_C23C, FTG_A0A8, FTG_ST08_1508, FTG_ST08_159C, FTG_ST08_1604, FTG_ST08_1798, FTG_ST08_1858,
+    FTG_E3F0, FTG_C230, FTG_C23C, FTG_A0A8, FTG_ST08_1508, FTG_ST08_159C, FTG_ST08_1604, FTG_ST08_1798, FTG_ST08_1858,
     FTG_DIST303CC, FTG_ST0B_6C90, FTG_ST0B_6F6C,
     FTG_ST05_25FBC, FTG_ST05_25FF8, FTG_ST05_267B0,
-    FTG_ST1A_39DC, FTG_ST1A_3A14, FTG_ST1A_3A4C,
-    FTG_ST1A_22CC8, FTG_ST1A_22BC8,
+
+    FTG_ST1A_22BC8,
     FTG_N
 };
 
@@ -257,6 +279,13 @@ enum {
 typedef void FtPoolHook(int kind, long long a);
 extern FtPoolHook *ft_hook_pool;
 enum { FTP_REF = 1, FTP_187C, FTP_1930, FTP_18D8, FTP_1988, FTP_1A4C };
+
+/* st1a's colour fades: capture all four signed channels and allow callee writes. */
+typedef void FtFadeHook(s32 r, s32 g, s32 b, s32 near);
+extern FtFadeHook *ft_hook_fade;
+/* Only the st1a phase test replaces the CD-ready query. */
+typedef s32 FtCdReady(void);
+extern FtCdReady *ft_hook_cd_ready;
 
 /* st05's func_8011E92C (st05_func_8011E92C.c): the sound-effect starter func_8002D320 and the effect-id lookup func_8002D404 (main), through a hook of their own (not the generic one: that one has three
  * arguments and func_8002D404 has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is func_8002D404's (func_8002D320's is ignored). NULL (every other test) calls the production function. */
@@ -398,4 +427,19 @@ void Cd_set_mode(u8 mode);
 void func_8001CF98(s32 file);
 void Cd_request_finish(void);
 
+extern s32 (*ft_hook_terrain_probe)(s16 *);
+
+
+/* func_80047354: observe the four-argument spray call; NULL runs production. */
+typedef void FtSpray(void *pos, u32 count, u32 odds, u32 row);
+extern FtSpray *ft_hook_StgFx_spray;
+
+/* st1a segment-registration test: the complete eleven-argument call. */
+typedef s32 FtNearPair(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+extern FtNearPair *ft_hook_near_pair;
+/* st1a matrix-follow handler: preserve pointer returns on a 64-bit host. */
+typedef SVECTOR *FtApplySV(MATRIX *, SVECTOR *, SVECTOR *);
+typedef u8 *FtObjectLookup(s32);
+extern FtApplySV *ft_hook_ApplyMatrixSV;
+extern FtObjectLookup *ft_hook_func_80036294;
 #endif

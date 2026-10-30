@@ -461,7 +461,7 @@ void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
     switch (obj->f09) {
     case 0:
         if (partner->f09 == 3) {
-            if ((u32)(partner->f10 - 5) < 0x31) {
+            if (((u32)partner->f10 - 5u) < 0x31) {
                 func_801254E8((StgRec *)obj, partner);
             }
             if (partner->f10 == 0x3F) {
@@ -723,7 +723,35 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
 
 u32 *func_8002D464(void);
 
+#ifdef NON_MATCHING
+/* Reads the partner frame to choose a rising, held or falling red shade.
+ * Allocates one quad, then writes its position, depth and texture fields.
+ * Position loads retain their order when the record aliases the output packet. */
+void func_801254E8(StgRec *obj, StgRec *partner) {
+    u32 age = ((u32)partner->f10 - 5) & 255;
+    StgPos *position = &obj->f38;
+    u32 *packet = func_8002D464();
+
+    if (age < 16) {
+        packet[1] = 0x2E000000 | age * 8;
+    } else if (age > 32) {
+        packet[1] = 0x2E000000 | ((u32)(48 - age) * 8);
+    } else {
+        packet[1] = 0x2E000080;
+    }
+    /* XY coordinates precede the UV/texture state of the four vertices. */
+    packet[2] = ((position->x - 24) & 65535) | ((u32)(position->y + 36) << 16);
+    packet[4] = position->z - 16;
+    packet[6] = 8;
+    packet[8] = 8;
+    packet[3] = 0x3D4860A0;
+    packet[5] = 0x002E60BF;
+    packet[7] = 0x7FA0;
+    packet[9] = 0x7FBF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
+#endif
 
 /* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
@@ -740,7 +768,78 @@ void func_801255CC(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Build the staged object matrix and the derived attachment position.
+ * Substate zero copies the owner matrix in two load/store groups for overlap.
+ * The other substates rotate and scale the local matrix through GTE helpers.
+ * Preserve helper-visible writes and reload anchor coordinates after the call. */
+void func_80125628(ObjHdr *header) {
+    StgRec *record = (StgRec *)header;
+    VECTOR scale;
+    SVECTOR rotation;
+    SVECTOR position;
+    StgRec *anchor;
+    s32 substate;
+
+    switch (record->f08) {
+    case 0:
+        record->f00 |= 6;
+        func_8002F9C4((u8 *)record, (u8 *)record + 3 /* PS1-layout */);
+        record->f40 = 0x808080;
+        record->f08++;
+        /* fallthrough */
+    case 1:
+        substate = record->f09;
+        if (substate == 0) {
+            anchor = (StgRec *)func_80036294(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
+            /* PS1-layout: two 16-byte load/store groups, including partial overlap. */
+            {
+                u32 *from = PS1_P(u32, PS1_A(anchor) + 0x1E8);
+                u32 *to = PS1_P(u32, PS1_A(record) + 0x18);
+                u32 a = from[0], b = from[1], c = from[2], d = from[3];
+                to[0] = a; to[1] = b; to[2] = c; to[3] = d;
+                a = from[4]; b = from[5]; c = from[6]; d = from[7];
+                to[4] = a; to[5] = b; to[6] = c; to[7] = d;
+            }
+            rotation.vx = 0;
+            rotation.vy = (u32)((StgMove *)record)->ang.y + 0x5DCu;
+            rotation.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)anchor + 0x1E8) /* PS1-layout */, &rotation, &position);
+            record->f38.x = position.vx + anchor->f180[0].vx;
+            record->f38.y = position.vy + anchor->f180[0].vy;
+            record->f38.z = position.vz + anchor->f180[0].vz;
+        } else if (substate == 1 || substate == 2) {
+            rotation.vx = 0;
+            rotation.vy = 0;
+            rotation.vz = 0x200;
+            RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)record + 0x18) /* PS1-layout */);
+            scale.vx = 0x200;
+            scale.vy = 0x200;
+            scale.vz = 0x200;
+            ScaleMatrix((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, &scale);
+            rotation.vx = 0;
+            rotation.vy = ((StgMove *)record)->ang.y;
+            rotation.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, &rotation, &position);
+            record->f38.x = position.vx;
+            record->f38.y = position.vy;
+            record->f38.z = position.vz;
+        } else if (substate == 3) {
+            rotation.vx = 0;
+            rotation.vy = 0;
+            rotation.vz = 0;
+            RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)record + 0x18) /* PS1-layout */);
+            scale.vx = 0x800;
+            scale.vy = 0x800;
+            scale.vz = 0x800;
+            ScaleMatrix((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, &scale);
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125628);
+#endif
 
 void func_80125E80(void);
 extern u32 D_801335A8[];

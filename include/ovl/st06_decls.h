@@ -777,6 +777,7 @@ void func_8011F2B0(ObjHdr *arg0);
 void func_8011F504(ObjHdr *arg0);
 void func_8011F7A0(StgRec *);
 void func_8011F968(StgRec *);
+void func_8011FE3C(StgRec *r);
 void func_80120368(StgMove *arg0);
 void func_801203D4(StgRec *);
 extern u8 D_8012509C[];

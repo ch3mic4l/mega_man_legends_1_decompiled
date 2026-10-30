@@ -1,3 +1,4 @@
+/* DATA-OK: decompiled control flow, record offsets and packet constants; no game data. */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -225,8 +226,22 @@ void func_80118234(void *arg0, void *arg1) {
     PS1_FN(StgFnSub, D_80132C18[r->f08])(arg0, &r->f4E0);
 }
 
+#ifdef NON_MATCHING
+/* Initializes the actor and owner states (4 and 7), starts animation 0x16,
+ * then advances the actor phase after all callees have returned. */
+void func_80118270(void *record, void *owner) {
+    StgRec *rec = (StgRec *)record;
+
+    func_80117AB4(rec);
+    func_80117910(owner, 4);
+    func_80117930(owner, 7);
+    func_800322A8((u8 *)rec, 0x16, 0);
+    rec->f08++;
+}
+#else
 void func_80118270(void *rec, void *owner);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118270);
+#endif
 
 /* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(arg1, 8);
  * 0xAF and 0x64 call func_80117930(arg1, 7); 0xE6 increments D_800C4C4E. Always then calls
@@ -1956,6 +1971,7 @@ typedef struct {
     u32 f68;         /* 0x68, address of an effect object */
     u32 f6C;         /* 0x6C, address of an effect object */
 } StgHalSub;
+PS1_LAYOUT(StgHalSub, 0x70);
 
 /* The effect record func_80031518 returns, as func_8011BA74 fills it (PS1-layout: offsets in the comments). */
 typedef struct {
@@ -1974,8 +1990,73 @@ typedef struct {
     s16 f30;         /* 0x30 */
     s16 f32;         /* 0x32 */
 } StgHalFx;
+PS1_LAYOUT(StgHalFx, 0x34);
 
+#ifdef NON_MATCHING
+/* Initializes the actor's halo effect and steps its vertical motion.
+ * Reads the ground height and indexed sine offset before moving the actor.
+ * At the last angle, marks optional children, releases all four effects,
+ * and plays the completion sound; the angle wraps through 64 entries. */
+void func_8011BA74(StgRec *record) {
+    StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
+    StgHalFx *effect;
+    s16 height;
+    s32 ground;
+
+    switch (record->state) {
+    case 0:
+        record->state = record->state + 1;
+        *(s16 *)((u8 *)record + 0x490) = -0x60; /* PS1-layout */
+        record->fAC = 0;
+        *(s16 *)((u8 *)record + 0x444) = 0; /* PS1-layout */
+        record->f440 |= 0x20;
+        *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        *((u8 *)record + 0x493) = 0; /* PS1-layout */
+        *((u8 *)record + 0x492) = 0; /* PS1-layout */
+        effect = (StgHalFx *)func_80031518();
+        if (effect != 0) {
+            effect->kind = 1;
+            effect->f2 = 0x33;
+            effect->f3 = 0xFD;
+            effect->pos.x = 0xC8;
+            effect->pos.y = 0xC8;
+            effect->pos.z = 0xC8;
+            effect->pos.w = 0x700;
+            effect->f2E = 0x10;
+            effect->f30 = 0x10;
+            effect->f32 = 0x500;
+            effect->f2C = 0;
+            effect->fB = 0x3C;
+            effect->fA = 0;
+        }
+        func_8001D854(0x10);
+        /* fallthrough */
+    case 1:
+        ground = func_80048E6C((u8 *)record);
+        height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
+        record->f4E = height;
+        func_8002FEA4((u8 *)record, 0, (*PS1_P(s16, PS1_A(D_800BBCF8) + actor->f04 * 2) >> 8) + height, 0);
+        if (actor->f04 == 0x3F) {
+            if (actor->f00 & 0x80) {
+                PS1_P(u8, actor->f68)[0xE] = 1;
+            }
+            if (actor->f00 & 0x100) {
+                PS1_P(u8, actor->f6C)[0xE] = 1;
+            }
+            actor->f00 &= 0xFE7F;
+            func_8003187C((u8 *)record);
+            func_800318D8(PS1_P(u8, actor->f58));
+            func_800318D8(PS1_P(u8, actor->f5C));
+            func_800318D8(PS1_P(u8, actor->f60));
+            func_800318D8(PS1_P(u8, actor->f64));
+            func_8001DA8C(0x58);
+        }
+        actor->f04 = (actor->f04 + 1) & 0x3F;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
+#endif
 
 /* Takes a record from func_80031498 and, when it is non-null, sets f02 = 0x13, f04 = 2, f20 and f24 to constants, f00 = 1, f0F = 1,
  * f03/f1C/f56 = 0 and bit 5 of f06, and calls func_80030150 on its fix and pos. Returns 0, or 1 if there was no record. */
@@ -2025,6 +2106,7 @@ typedef struct {
     u8 pad0[0x4A0];
     u32 f4A0;       /* 0x4A0 */
 } StgRecSlots;
+PS1_LAYOUT(StgRecSlots, 0x4A4);
 /* The block from 0x440 (PS1-layout: offsets from 0x440 in the comments): the effect pointers of the entries, one word each, from 0x68 (0x4A8). */
 typedef struct {
     u8 pad0[0x68];
@@ -2054,9 +2136,120 @@ s32 func_8011BD08(StgRec *arg0, s32 arg1) {
     return 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
+#ifdef NON_MATCHING
+/* PS1-layout: the 24 radial-emission bands, eight bytes each. */
+typedef struct { s16 start, radius, angle, height; } StgRingBand;
+PS1_LAYOUT(StgRingBand, 8);
+extern StgRingBand D_80132DFC[];
+u32 *func_8002D464(void);
+/* Draws the active radial bands for one byte-selected actor slot.
+ * Reads the band table and age again after allocating each packet.
+ * Computes wrapped trig offsets, captures source coordinates, then fills the packet.
+ * The allocator is required to return the packet the original code dereferences. */
+void func_8011BDD8(StgRec *record, s32 index) {
+    u32 slot = (u8)index;
+    /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte.
+     * Wide counter: 120 lines, 624/680 B; byte counter: 112 lines, 632/680 B. */
+    u8 band;
+    u32 *packet;
+    s32 age, angle, offset;
+    s32 delta;
+    s16 radius, height;
+    StgPos position;
+    u32 shade;
 
+    for (band = 0; band < 24; band++) {
+        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
+        if (D_80132DFC[band].start < age && age < D_80132DFC[band].start + 16) {
+            packet = func_8002D464();
+            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
+            delta = age - (u16)D_80132DFC[band].start;
+            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
+            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
+            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
+            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
+            offset = (s32)((u32)rsin(angle) * (u32)radius) >> 12;
+            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
+            offset = (s32)((u32)rcos(angle) * (u32)radius) >> 12;
+            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
+            packet[2] = ((u32)(s32)position.y << 16) + (u32)(s32)position.x;
+            packet[7] = 0x3F40;
+            packet[9] = 0x3F5F;
+            packet[3] = 0x3D482040;
+            packet[5] = 0x002E205F;
+            packet[6] = (s16)delta + 8;
+            packet[8] = 0;
+            packet[4] = (s32)position.z;
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
+#endif
+
+#ifdef NON_MATCHING
+extern u8 D_80132EBC[];
+extern u8 D_80132EC4[];
+extern u8 D_80132ECC[];
+extern u8 D_80132ED4[];
+extern u8 D_80132EDC[];
+
+/* Alternates weight banks by flag/life, chooses the next state, and tracks repeats.
+ * The filtered weightSum bounds the roll, but selection deliberately uses the original weights. */
+s32 func_8011C080(StgRec *rec) {
+    St1aChoice *choice = (St1aChoice *)((u8 *)rec + 0x440); /* PS1-layout */
+    u8 *weights;
+    /* NEEDED: asm sign-extends loop indices and sums with sll/sra 16.
+     * s16: 480/480 bytes, 35 lines (score 300); s32 indices: 420/480, 85 (4800). */
+    s16 weightSum;
+    s16 prefixWeight;
+    s16 weightIndex;
+    s16 stateIndex;
+
+    if (!(choice->flags & 0x40)) {
+        choice->flags |= 0x40;
+        weights = D_80132EBC;
+    } else {
+        weights = D_80132ECC;
+        if (rec->f6E >= ((s16)rec->fB0 >> 1)) {
+            weights = D_80132EC4;
+        }
+        choice->flags &= ~0x40;
+    }
+    weightSum = 0;
+    for (weightIndex = 0; weightIndex < 5; weightIndex++) {
+        if (choice->previous == D_80132EDC[weightIndex] && choice->repeats >= 2) {
+            D_80132ED4[weightIndex] = 0;
+        } else {
+            weightSum += weights[weightIndex];
+            D_80132ED4[weightIndex] = weights[weightIndex];
+        }
+    }
+    prefixWeight = 0;
+    for (stateIndex = 0; stateIndex < 5; stateIndex++) {
+        prefixWeight += weights[stateIndex];
+        if ((s32)choice->random % weightSum < prefixWeight) { /* PS1-layout: random halfword */
+            break;
+        }
+    }
+    rec->f09 = D_80132EDC[stateIndex];
+    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
+    if (rec->f09 == 5) {
+        choice->movement = 1; /* PS1-layout: movement flag */
+    }
+    if (choice->previous == rec->f09) {
+        choice->repeats++;
+    } else {
+        choice->repeats = 0;
+    }
+    choice->previous = rec->f09;
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
+#endif
 
 /* Hit reaction of a foe record. Takes the damage from the low 24 bits of the word at +0x458; when it is nonzero and a bit of 0x38000000 is
  * set, copies the life f6E to fB2 and lowers f6E by the damage. A life of 0 or less becomes 1, unless func_80042208() is nonzero: then bits

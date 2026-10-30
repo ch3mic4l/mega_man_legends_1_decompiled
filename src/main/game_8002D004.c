@@ -386,7 +386,83 @@ void func_8002D50C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 #endif
 
+/* Effect_draw_queued_squares (proposed). Consumes and clears the queued square count, projecting each record.
+ * Applies depth culling and optional fog, then links visible packets
+ * through the scratchpad ordering table and writes their screen corners. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: projects queued square effects, with optional depth colour.
+ * Equivalence test: src/pc/functest/func_8002D9A0.c. */
+extern MATRIX D_80097CD4[];
+void func_8002D9A0(void) {
+    u32 count = (u32)D_800988FC[0], i;
+    D_800988FC[0] = 0;
+    for (i = 0; i < count; i++) {
+        u8 *rec;
+        s32 center[3], depth;
+        u32 radius, sxy0, sxy1, fog;
+        u32 *slot;
+        SVECTOR corners[3] = {0};
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+        rec = PS1_P(u8, D_800BE6D8[i]);
+        /* PS1-layout: centre XY +8, Z +10, radius +18, flags +20. */
+        gte_lwc2(0, rec + 8, 0);
+        gte_lwc2(1, rec + 0x10, 0);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2_mac(center);
+        depth = center[2];
+        if (depth > *(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) * 4 || depth < 0xC0) continue;
+        gte_ctc2_rt(D_80097CD4);
+        gte_ctc2_tr(D_80097CD4);
+        rec = PS1_P(u8, D_800BE6D8[i]);
+        radius = *(u32 *)(rec + 0x18);
+        /* VZ upper halves are ignored by the GTE; initialize their C storage. */
+        corners[0].vx = (u32)center[0] - radius;
+        corners[0].vy = (u32)center[1] - radius;
+        corners[0].vz = depth;
+        corners[1].vx = (u32)center[0] + radius;
+        corners[1].vy = (u32)center[1] + radius;
+        corners[1].vz = depth;
+        corners[2].vx = center[0];
+        corners[2].vy = center[1];
+        corners[2].vz = depth;
+        gte_lwc2(0, corners, 0);
+        gte_lwc2(1, corners, 4);
+        gte_lwc2(2, corners, 8);
+        gte_lwc2(3, corners, 12);
+        gte_lwc2(4, corners, 16);
+        gte_lwc2(5, corners, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (depth >> 3);
+        if (*(u32 *)(PS1_P(u8, D_800BE6D8[i]) + 0x20) & 8) {
+            *(u32 *)rec = *slot | 0x09000000;
+            *slot = PSX_LINK(rec);
+        } else {
+            fog = (u32)D_800C0DC0[(depth / 512) & 31] * 65536;
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = fog;
+            gte_lwc2(6, PS1_P(u8, D_800BE6D8[i]) + 4, 0);
+            gte_ld_wait();
+            gte_dpcs();
+            *(u32 *)rec = *slot | 0x09000000;
+            *slot = PSX_LINK(rec);
+            /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
+            gte_swc2(22, rec + 4, 0);
+            *(u32 *)(rec + 0xC) |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        }
+        /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
+        gte_swc2(12, rec + 8, 0);
+        sxy0 = gte_mfc2(12);
+        gte_swc2(13, rec + 0x20, 0);
+        sxy1 = gte_mfc2(13);
+        *(u32 *)(rec + 0x10) = (sxy0 & 0xFFFF0000) | (sxy1 & 0xFFFF);
+        *(u32 *)(rec + 0x18) = (sxy1 & 0xFFFF0000) | (sxy0 & 0xFFFF);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
+#endif
 
 /* Reads the pair `arg3` of the sublist `arg2` of a stage node (`arg1` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at
  * +0x18 + 4 * arg2; a sublist is a head word whose low byte is the count of header words that follow, then 8-byte pairs of packed pointers, tag in the top byte,
@@ -773,9 +849,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E7A8);
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002EA50.c). m7-lane6big7 brought func_8002EA50 from 230 differing
  * lines, score 19,489, 712 B to 92 lines, score 5,700, 964 B against 1,088 (tools/diff.py --nonmatching): the helpers inline (the asm has their bodies at each
  * use), each kind with its own fill (cc1 cross-jumps the identical ones, as in the asm), the selector and the player index read as the bytes +2 and +3.
- * Residue: the player's record, which the asm addresses from Player_work's second record (the first is 0x5F4 below) and with a base 0x58 on, and
- * keeps whole where this C's copy shares the pool kinds' tail. */
-extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
+ * m7-maintwentyfirst1: the 16.16 words as chained stores (one shift, two stores) and the player's record addressed from its +0x58 (D_800B51B0 + 0x5F4, less
+ * a record for player 0), 68 lines, score 2,245, 1,096 B. Residue: register choice around that base and the pool kinds' shared tail. */
 extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
 extern s8 Game_stage[]; /* read here as a halfword */
@@ -815,24 +890,20 @@ static inline void Spawn_head(u8 *s, SpawnRec *r) {
  * (twice, the second copy made from the first), the four counters cleared and the byte +7 scaled by 16 into both halves of the pair. */
 static inline void Spawn_pose(u8 *s, SpawnRec *r) {
     /* PS1-layout: +0x1C..+0x24 and +0x34..+0x3C the 16.16 words, +0x14 and +0x2C the vector, +0x54..+0x60 the halfwords */
-    *(s32 *)(s + 0x34) = (u32)(s32)r->v.vx << 16;
-    *(s32 *)(s + 0x1C) = (u32)(s32)r->v.vx << 16;
-    *(s32 *)(s + 0x38) = (u32)(s32)r->v.vy << 16;
-    *(s32 *)(s + 0x20) = (u32)(s32)r->v.vy << 16;
-    *(s32 *)(s + 0x3C) = (u32)(s32)r->v.vz << 16;
-    *(s32 *)(s + 0x24) = (u32)(s32)r->v.vz << 16;
+    *(s32 *)(s + 0x1C) = *(s32 *)(s + 0x34) = (u32)r->v.vx << 16;
+    *(s32 *)(s + 0x20) = *(s32 *)(s + 0x38) = (u32)r->v.vy << 16;
+    *(s32 *)(s + 0x24) = *(s32 *)(s + 0x3C) = (u32)r->v.vz << 16;
     *(SVECTOR *)(s + 0x2C) = r->v;
     *(SVECTOR *)(s + 0x14) = *(SVECTOR *)(s + 0x2C);
     *(s16 *)(s + 0x5C) = 0;
     *(s16 *)(s + 0x54) = 0;
     *(s16 *)(s + 0x60) = 0;
     *(s16 *)(s + 0x58) = 0;
-    *(s16 *)(s + 0x5E) = r->b7 << 4;
-    *(s16 *)(s + 0x56) = r->b7 << 4;
+    *(s16 *)(s + 0x56) = *(s16 *)(s + 0x5E) = r->b7 << 4;
 }
 
 /* Walks the spawn list `list` (entries until a flag byte of -1) and creates each entry's record: kind 0x00 (only when `place` is set) fills the
- * player's record (D_800B51B0, or D_800B57A4 for player index 1), clears its word +8 and sets the player's bit in D_8009888C; kinds 0x20, 0x40
+ * player's record (D_800B51B0, or the second record 0x5F4 on for player index 1), clears its word +8 and sets the player's bit in D_8009888C; kinds 0x20, 0x40
  * and 0x60 take a record from their pool (kind 0x60 with selector 0x11 only while the word at D_800C1B88 names the current stage) and fill it
  * like a player's; kinds 0x80 and 0xE0 fill the position into +0x38 and the three halfwords +0x1C..+0x20; kind 0xC0 only the vector at +0x14;
  * any other kind is skipped. A full pool skips the entry. */
@@ -840,19 +911,33 @@ void func_8002EA50(u8 *list, s32 place) {
     SpawnRec *r = (SpawnRec *)list;
     u8 *s;
     u8 *pl;
+    u8 *q;
 
     while (r->flag != -1) {
         switch (r->type) {
         case 0x00:
             if (place != 0) {
                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
-                pl = r->h2.b[1] == 0 ? D_800B51B0 : D_800B57A4;
-                pl[0] = r->flag;
-                *(u16 *)(pl + 2) = r->h2.h; /* PS1-layout */
-                *(u16 *)(pl + 4) = r->h4;
-                *(u32 *)(pl + 8) = 0;
-                *(u32 *)(pl + 0xC) = r->w8;
-                Spawn_pose(pl, r);
+                pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
+                if (r->h2.b[1] == 0) {
+                    pl -= 0x5F4;
+                }
+                q = pl + 0x58; /* PS1-layout: the asm addresses the record from its +0x58 on */
+                pl[0] = r->flag; /* PS1-layout */
+                *(u16 *)(q - 0x56) = r->h2.h;
+                *(u16 *)(q - 0x54) = r->h4;
+                *(u32 *)(q - 0x50) = 0;
+                *(u32 *)(q - 0x4C) = r->w8;
+                *(s32 *)(q - 0x3C) = *(s32 *)(q - 0x24) = (u32)r->v.vx << 16;
+                *(s32 *)(q - 0x38) = *(s32 *)(q - 0x20) = (u32)r->v.vy << 16;
+                *(s32 *)(q - 0x34) = *(s32 *)(q - 0x1C) = (u32)r->v.vz << 16;
+                *(SVECTOR *)(q - 0x2C) = r->v;
+                *(SVECTOR *)(q - 0x44) = *(SVECTOR *)(q - 0x2C);
+                *(s16 *)(q + 4) = 0;
+                *(s16 *)(q - 4) = 0;
+                *(s16 *)(q + 8) = 0;
+                *(s16 *)q = 0;
+                *(s16 *)(q + 6) = *(s16 *)(q - 2) = r->b7 << 4;
             }
             break;
         case 0x20:
@@ -1844,19 +1929,41 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
 }
 
 s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c);
-s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* asm: a step of the position triple `from` toward `to` (halfwords x, y, z) */
+s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
 
 /* The step of func_80030CF0 with the last argument fixed at 0x100. */
 s16 func_80030CB8(u8 *obj, u8 *pl, s16 a, s16 b) {
     return func_80030CF0(obj, pl, a, b, 0x100);
 }
 
-/* Steps the position at +0x14 of obj toward the position at +0xC4 of pl (the stage-object records of the overlays, see func_80030418) with func_80030D30; the answer is its answer. */
+/* Returns the launch pitch from obj position +0x14 to pl position +0xC4 through func_80030D30; both positions are read only. */
 s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
     return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
 }
 
+/* Math_launch_pitch (proposed). Computes launch pitch from two signed positions, speed, gravity and a distance cap.
+ * Uses the real square-root and atan helpers; does not alter either position. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: computes a launch pitch between two signed-halfword positions.
+ * Equivalence test: src/pc/functest/func_80030D30.c. */
+s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
+    s32 dx = to[0] - from[0];
+    s32 dy = to[1] - from[1];
+    s32 dz = to[2] - from[2];
+    s32 distance = SquareRoot0((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz));
+    s32 rise, drop;
+    if (cap != 0 && distance >= cap) distance = cap;
+    if (speed == 0) return 0;
+    if (distance == 0) return to[1] > from[1] ? 0x400 : -0x400;
+    /* The assembly keeps only the low word of each multiply and subtraction.
+     * As there, callers must avoid the signed divide overflow trap. */
+    rise = (s32)((u32)speed * ((u32)dy * 256)) / distance;
+    drop = (s32)((u32)gravity * (u32)(distance >> 1)) / speed;
+    return 0x400 - ratan2(speed * 256, (s32)((u32)rise - (u32)drop));
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
+#endif
 
 /* Aims the effect record `obj` at the point `to` (a StgPos: three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
  * (the 16-bit speed times the difference << 8, over the 3D distance), +0x4A the number of steps (distance / speed); a distance of 0 clears all four. +0x4C..+0x50 are cleared either way. */
