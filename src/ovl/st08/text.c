@@ -723,7 +723,45 @@ void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C3570 = 2;
 }
 
+#ifdef NON_MATCHING
+extern s32 D_800C4C54[];
+extern u16 D_800C0C26;
+extern u16 D_800C0C2A[];
+u8 *func_80031418(void);
+
+void func_80101604(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *obj;
+    s32 cnt;
+
+    cnt = D_800C4C54[0] + 1;
+    D_800C4C54[0] = cnt;
+    if (cnt >= 0x384) {
+        arg0->f04 = 6;
+        return;
+    }
+    if (cnt == (cnt / 300) * 300) {
+        obj = func_80031418();
+        if (obj != NULL) {
+            obj[0] = 1;
+            obj[2] = 8;
+            obj[8] = 2;
+        }
+    }
+    D_800C0C2A[0] &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
+    D_800C0C26 &= pl->f134 | (pl->f12C | pl->f12E | (pl->f13A | pl->f13C)) | 9;
+    if (D_800B51C4[0] < -0xC8) {
+        D_800C0C26 &= ~pl->f12C;
+        D_800C0C2A[0] &= ~pl->f12C;
+    }
+    if (D_800B51C4[0] >= 0xC9) {
+        D_800C0C26 &= ~pl->f12E;
+        D_800C0C2A[0] &= ~pl->f12E;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101604);
+#endif
 
 typedef struct {
     u8 f0;   /* 0x00 */
