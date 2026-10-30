@@ -315,7 +315,7 @@ static void put_rec(u32 list, u32 i, const Rc *r) {
 
     lt_wr(p, 0, r->tex[0] | ((u32)r->tex[1] << 16));
     lt_wr(p, 4, r->tex[2] | ((u32)r->tex[3] << 16));
-    lt_wr(p, 8, r->idx[0] | (r->idx[1] << 8) | (r->idx[2] << 16) | ((u32)r->idx[3] << 24));
+    lt_wr(p, 8, r->idx[0] | ((u32)r->idx[1] << 8) | ((u32)r->idx[2] << 16) | ((u32)r->idx[3] << 24));
 }
 static void put_head(u32 ntri, u32 nquad, u32 nvert, u32 w) {
     u8 *h = ps1ram + HEAD;

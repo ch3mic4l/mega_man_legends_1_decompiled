@@ -2738,73 +2738,76 @@ void func_80025900(u8 *pair) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025900);
 #endif
 
+/* Emits a textured grid from scratchpad corners/UVs, links its primitive chain
+ * into the scratchpad OT slot, and returns the last quad's PS1 address.
+ * Its caller path is not identified. Proposed: Model_emit_grid. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* FUNCTIONAL: asm-identical to func_8002466C, with zeroed GTE vector padding.
- * Its independent asm-model suite calls this production symbol. */
+/* FUNCTIONAL: asm-identical to func_8002466C; vector padding is zeroed
+ * rather than reading the original's unwritten stack halfwords. */
 u32 func_8002626C(void) {
-    SplitWork *w = SPAD(0x100);
-    s16 sv[12]; /* V0 at 0, V1 at 4, V2 at 8 (halfword indices); the pad halves 3, 7, 11 are zeroed (the GTE ignores a VZ word's upper half) */
-    s32 mac0;
-    s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
-    s32 mx, my, mz, nx, ny, nz;
+    SplitWork *work = SPAD(0x100);
+    s16 vectors[12]; /* V0 at 0, V1 at 4, V2 at 8 (halfword indices); the pad halves 3, 7, 11 are zeroed (the GTE ignores a VZ word's upper half) */
+    s32 clip_area;
+    s32 corner_ax, corner_ay, corner_az, corner_bx, corner_by, corner_bz, corner_cx, corner_cy, corner_cz, corner_dx, corner_dy, corner_dz;
+    s32 left_x, left_y, left_z, right_x, right_y, right_z;
     s32 u0, v0, u1, v1, u2, v2, u3, v3;
-    u32 clut, a, lastq, last;
-    u8 *list;
-    s32 k;
-    u32 j, i0, i1, i2;
-    u32 *p;
+    u32 clut_fog, prim_address, last_quad, last_prim;
+    u8 *indices;
+    s32 list_offset;
+    u32 corner0, index0, index1, index2;
+    u32 *prim;
 
-    sv[3] = sv[7] = sv[11] = 0; /* the original leaves the pad halves as they were on the stack */
+    vectors[3] = vectors[7] = vectors[11] = 0; /* the original leaves the pad halves as they were on the stack */
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
-    ax = *(s16 *)SPAD(0x198);
-    ay = *(s16 *)SPAD(0x19A);
-    az = *(s16 *)SPAD(0x19C);
-    bx = *(s16 *)SPAD(0x1A0);
-    by = *(s16 *)SPAD(0x1A2);
-    bz = *(s16 *)SPAD(0x1A4);
-    cx = *(s16 *)SPAD(0x1A8);
-    cy = *(s16 *)SPAD(0x1AA);
-    cz = *(s16 *)SPAD(0x1AC);
-    dx = *(s16 *)SPAD(0x1B0);
-    dy = *(s16 *)SPAD(0x1B2);
-    dz = *(s16 *)SPAD(0x1B4);
-    sv[0] = (ax + bx) >> 1;
-    sv[1] = (ay + by) >> 1;
-    sv[2] = (az + bz) >> 1;
-    mx = (ax + cx) >> 1;
-    my = (ay + cy) >> 1;
-    mz = (az + cz) >> 1;
-    nx = (dx + bx) >> 1;
-    ny = (dy + by) >> 1;
-    nz = (dz + bz) >> 1;
-    sv[4] = mx;
-    sv[5] = my;
-    sv[6] = mz;
-    sv[8] = nx;
-    sv[9] = ny;
-    sv[10] = nz;
-    gte_lwc2(0, sv, 0);
-    gte_lwc2(1, sv, 4);
-    gte_lwc2(2, sv, 8);
-    gte_lwc2(3, sv, 12);
-    gte_lwc2(4, sv, 16);
-    gte_lwc2(5, sv, 20);
+    corner_ax = *(s16 *)SPAD(0x198);
+    corner_ay = *(s16 *)SPAD(0x19A);
+    corner_az = *(s16 *)SPAD(0x19C);
+    corner_bx = *(s16 *)SPAD(0x1A0);
+    corner_by = *(s16 *)SPAD(0x1A2);
+    corner_bz = *(s16 *)SPAD(0x1A4);
+    corner_cx = *(s16 *)SPAD(0x1A8);
+    corner_cy = *(s16 *)SPAD(0x1AA);
+    corner_cz = *(s16 *)SPAD(0x1AC);
+    corner_dx = *(s16 *)SPAD(0x1B0);
+    corner_dy = *(s16 *)SPAD(0x1B2);
+    corner_dz = *(s16 *)SPAD(0x1B4);
+    vectors[0] = (corner_ax + corner_bx) >> 1;
+    vectors[1] = (corner_ay + corner_by) >> 1;
+    vectors[2] = (corner_az + corner_bz) >> 1;
+    left_x = (corner_ax + corner_cx) >> 1;
+    left_y = (corner_ay + corner_cy) >> 1;
+    left_z = (corner_az + corner_cz) >> 1;
+    right_x = (corner_dx + corner_bx) >> 1;
+    right_y = (corner_dy + corner_by) >> 1;
+    right_z = (corner_dz + corner_bz) >> 1;
+    vectors[4] = left_x;
+    vectors[5] = left_y;
+    vectors[6] = left_z;
+    vectors[8] = right_x;
+    vectors[9] = right_y;
+    vectors[10] = right_z;
+    gte_lwc2(0, vectors, 0);
+    gte_lwc2(1, vectors, 4);
+    gte_lwc2(2, vectors, 8);
+    gte_lwc2(3, vectors, 12);
+    gte_lwc2(4, vectors, 16);
+    gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
-    sv[0] = (mx + nx) >> 1;
-    sv[1] = (my + ny) >> 1;
-    sv[2] = (mz + nz) >> 1;
-    sv[4] = (dx + cx) >> 1;
-    sv[5] = (dy + cy) >> 1;
-    sv[6] = (dz + cz) >> 1;
+    vectors[0] = (left_x + right_x) >> 1;
+    vectors[1] = (left_y + right_y) >> 1;
+    vectors[2] = (left_z + right_z) >> 1;
+    vectors[4] = (corner_dx + corner_cx) >> 1;
+    vectors[5] = (corner_dy + corner_cy) >> 1;
+    vectors[6] = (corner_dz + corner_cz) >> 1;
     gte_swc2_sxy3(SPAD(0x170), SPAD(0x174), SPAD(0x17C));
-    gte_lwc2(0, sv, 0);
-    gte_lwc2(1, sv, 4);
-    gte_lwc2(2, sv, 8);
-    gte_lwc2(3, sv, 12);
-    gte_lwc2(4, sv, 16);
-    gte_lwc2(5, sv, 20);
+    gte_lwc2(0, vectors, 0);
+    gte_lwc2(1, vectors, 4);
+    gte_lwc2(2, vectors, 8);
+    gte_lwc2(3, vectors, 12);
+    gte_lwc2(4, vectors, 16);
+    gte_lwc2(5, vectors, 20);
     gte_ld_wait();
     gte_rtpt();
     u0 = *(u8 *)SPAD(0x188);
@@ -2827,54 +2830,54 @@ u32 func_8002626C(void) {
     *(u8 *)SPAD(0x195) = (((v0 + v2) >> 1) + ((v1 + v3) >> 1)) >> 1;
     gte_swc2(12, SPAD(0x178), 0);
     gte_swc2(13, SPAD(0x180), 0);
-    list = w->list;
-    clut = w->clut | w->fog;
-    for (k = 0; k < 16; k += 4) {
-        j = list[k];
-        i0 = list[k + 1];
-        i1 = list[k + 2];
-        i2 = list[k + 3];
-        a = *(u32 *)SPAD(0x70);
-        *(u32 *)SPAD(0x70) = a + 0x28;
-        lastq = a;
-        p = PS1_P(u32, lastq);
-        catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
-        p[2] = w->sxy[j];
-        p[4] = w->sxy[i0];
-        p[6] = w->sxy[i1];
-        p[8] = w->sxy[i2];
-        p[1] = w->code;
-        p[3] = w->uv[j] | clut;
-        p[5] = w->uv[i0] | w->tpage;
-        p[7] = w->uv[i1];
-        p[9] = w->uv[i2];
+    indices = work->list;
+    clut_fog = work->clut | work->fog;
+    for (list_offset = 0; list_offset < 16; list_offset += 4) {
+        corner0 = indices[list_offset];
+        index0 = indices[list_offset + 1];
+        index1 = indices[list_offset + 2];
+        index2 = indices[list_offset + 3];
+        prim_address = *(u32 *)SPAD(0x70);
+        *(u32 *)SPAD(0x70) = prim_address + 0x28;
+        last_quad = prim_address;
+        prim = PS1_P(u32, last_quad);
+        catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
+        prim[2] = work->sxy[corner0];
+        prim[4] = work->sxy[index0];
+        prim[6] = work->sxy[index1];
+        prim[8] = work->sxy[index2];
+        prim[1] = work->code;
+        prim[3] = work->uv[corner0] | clut_fog;
+        prim[5] = work->uv[index0] | work->tpage;
+        prim[7] = work->uv[index1];
+        prim[9] = work->uv[index2];
     }
-    last = lastq;
-    for (k = 16; k < 28; k += 3) {
-        i0 = list[k];
-        i1 = list[k + 1];
-        i2 = list[k + 2];
-        gte_mtc2_sxy3(w->sxy[i0], w->sxy[i1], w->sxy[i2]);
+    last_prim = last_quad;
+    for (list_offset = 16; list_offset < 28; list_offset += 3) {
+        index0 = indices[list_offset];
+        index1 = indices[list_offset + 1];
+        index2 = indices[list_offset + 2];
+        gte_mtc2_sxy3(work->sxy[index0], work->sxy[index1], work->sxy[index2]);
         gte_ld_wait();
         gte_nclip();
-        gte_swc2(24, &mac0, 0);
-        if (mac0 > 0) {
-            a = *(u32 *)SPAD(0x70);
-            last = a;
-            *(u32 *)SPAD(0x70) = last + 0x20;
-            p = PS1_P(u32, last);
-            catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
-            p[2] = w->sxy[i0];
-            p[4] = w->sxy[i1];
-            p[6] = w->sxy[i2];
-            p[1] = w->code3;
-            p[3] = w->uv[i0] | clut;
-            p[5] = w->uv[i1] | w->tpage;
-            p[7] = w->uv[i2];
+        gte_swc2(24, &clip_area, 0);
+        if (clip_area > 0) {
+            prim_address = *(u32 *)SPAD(0x70);
+            last_prim = prim_address;
+            *(u32 *)SPAD(0x70) = last_prim + 0x20;
+            prim = PS1_P(u32, last_prim);
+            catPrimLen(prim, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
+            prim[2] = work->sxy[index0];
+            prim[4] = work->sxy[index1];
+            prim[6] = work->sxy[index2];
+            prim[1] = work->code3;
+            prim[3] = work->uv[index0] | clut_fog;
+            prim[5] = work->uv[index1] | work->tpage;
+            prim[7] = work->uv[index2];
         }
     }
-    addPrims(PS1_P(u32, w->slot), PS1_P(u32, lastq - 0x78), PS1_P(u32, last));
-    return lastq;
+    addPrims(PS1_P(u32, work->slot), PS1_P(u32, last_quad - 0x78), PS1_P(u32, last_prim));
+    return last_quad;
 }
 #undef SPAD
 #else
@@ -2952,7 +2955,7 @@ void func_800267AC(void *block, s32 mode) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800267AC);
 #endif
 
-void func_80026B04(u8 *arg0);
+void func_80026B04(u8 *pair);
 
 /* The twin of func_80023CF0 for the other model draw: the same walk and tests with func_80026B04 for the entries. */
 void func_8002694C(u8 *arg0, s32 arg1) {
@@ -3003,6 +3006,9 @@ void func_80026A78(u8 *arg0) {
     } while (i < n);
 }
 
+/* Draws the packed face/UV entry used by func_8002694C and func_80026A78.
+ * Reads scratchpad projection/fog state; writes quad primitives and OT links,
+ * calling func_8002466C for subdivision. Proposed: Model_draw_entry_grid. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
@@ -3010,92 +3016,90 @@ void func_80026A78(u8 *arg0) {
 #define UB(w, k) ((s32)(((w) >> (8 * (k))) & 0xFF))
 #define SHL(v, n) ((u32)(v) << ((n) & 31)) /* sllv, including wrapping sums of corner coordinates */
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0)
-/* FUNCTIONAL: asm-identical to func_80023EA8; its own asm-model suite calls this production symbol.
- * Projects a model entry's textured faces, culls them, and links quads or calls the grid split.
- * Scratchpad holds the projection, colour, fog and link state; a chained first face is skipped
- * because the PS1 would store through address 1. Proposed name: Model_entry_draw_grid. */
+/* FUNCTIONAL: asm-identical to func_80023EA8, with defined low-five-bit shifts.
+ * A chained first face is skipped: the original would store through address 1. */
 void func_80026B04(u8 *pair) {
-    QuadWork *wk = SPAD(0x100);
-    s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
-    u32 facew = ((u32 *)pair)[1];
-    u32 colw = ((u32 *)pair)[0];
-    u32 nfaces = facew >> 24;
-    s32 *rec = PS1_KUSEG_P(s32, facew & PSX_TAG_ADDR_MASK) + 1;
-    u32 *col = PS1_KUSEG_P(u32, colw & PSX_TAG_ADDR_MASK);
-    u32 clutw = SW(0x1C8 + ((colw >> 22) & 0x3C));
-    s32 scale = *(u8 *)SPAD(0x74);
-    s32 sh = (colw >> 28) + scale;
-    s32 fogsh = scale + 9;
-    s32 ox, oy, oz; /* the cell origin (scratchpad 0x140..0x144), scaled */
-    u32 head = 1;
-    s32 fl, near, far, n2, f2, dx, dy;
-    u32 *p;
-    u32 tag9;
+    QuadWork *work = SPAD(0x100);
+    s32 clip_area, depth_or_sz0, corner_or_sz1, uv_or_sz2, uv_or_sz3; /* NCLIP's result and SZ0..SZ3 (depth_or_sz0 then the depth; corner_or_sz1 first holds each corner word, uv_or_sz2 / uv_or_sz3 last the uv words) */
+    u32 face_word = ((u32 *)pair)[1];
+    u32 uv_word = ((u32 *)pair)[0];
+    u32 faces_left = face_word >> 24;
+    s32 *face = PS1_KUSEG_P(s32, face_word & PSX_TAG_ADDR_MASK) + 1;
+    u32 *uv_words = PS1_KUSEG_P(u32, uv_word & PSX_TAG_ADDR_MASK);
+    u32 texture_page = SW(0x1C8 + ((uv_word >> 22) & 0x3C));
+    s32 cell_shift = *(u8 *)SPAD(0x74);
+    s32 vertex_shift = (uv_word >> 28) + cell_shift;
+    s32 fog_shift = cell_shift + 9;
+    s32 origin_x, origin_y, origin_z; /* the cell origin (scratchpad 0x140..0x144), scaled */
+    u32 chain_head = 1;
+    s32 flags, near_depth, far_depth, pair_near, pair_far, bend_x, bend_y;
+    u32 *prim;
+    u32 quad_tag;
 
-    tag9 = 9 << PSX_TAG_LEN_SHIFT;
-    SW(0x1FC) = nfaces;
-    SW(0x158) = clutw & 0xFFFF0000;
-    SW(0x15C) = clutw << 16;
-    ox = SHL(*(s16 *)SPAD(0x140), scale);
-    oy = SHL(*(s16 *)SPAD(0x142), scale);
-    oz = SHL(*(s16 *)SPAD(0x144), scale);
-    while (nfaces != 0) {
-        fl = rec[-1];
-        nfaces--;
-        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+    quad_tag = 9 << PSX_TAG_LEN_SHIFT;
+    SW(0x1FC) = faces_left;
+    SW(0x158) = texture_page & 0xFFFF0000;
+    SW(0x15C) = texture_page << 16;
+    origin_x = SHL(*(s16 *)SPAD(0x140), cell_shift);
+    origin_y = SHL(*(s16 *)SPAD(0x142), cell_shift);
+    origin_z = SHL(*(s16 *)SPAD(0x144), cell_shift);
+    while (faces_left != 0) {
+        flags = face[-1];
+        faces_left--;
+        if (FL_BIT(flags, 28) && chain_head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
             goto next;
         }
-        z1 = rec[0];
-        wk->v[0][0] = SHL(SB(z1, 0), sh) + ox;
-        wk->v[0][1] = oy - SHL(UB(z1, 1), sh);
-        wk->v[0][2] = SHL(SB(z1, 2), sh) + oz;
-        wk->v[1][0] = SHL(SB(z1, 3), sh) + ox;
-        z1 = rec[1];
-        wk->v[1][1] = oy - SHL((u8)z1, sh);
-        wk->v[1][2] = SHL(SB(z1, 1), sh) + oz;
-        wk->v[2][0] = SHL(SB(z1, 2), sh) + ox;
-        wk->v[2][1] = oy - SHL(UB(z1, 3), sh);
-        z1 = rec[2];
-        wk->v[2][2] = SHL(SB(z1, 0), sh) + oz;
-        gte_lwc2_m(0, wk->v[0], 0);
-        gte_lwc2_m(1, wk->v[0], 4);
-        gte_lwc2_m(2, wk->v[0], 8);
-        gte_lwc2_m(3, wk->v[0], 12);
-        gte_lwc2_m(4, wk->v[0], 16);
-        gte_lwc2_m(5, wk->v[0], 20);
+        corner_or_sz1 = face[0];
+        work->v[0][0] = SHL(SB(corner_or_sz1, 0), vertex_shift) + origin_x;
+        work->v[0][1] = origin_y - SHL(UB(corner_or_sz1, 1), vertex_shift);
+        work->v[0][2] = SHL(SB(corner_or_sz1, 2), vertex_shift) + origin_z;
+        work->v[1][0] = SHL(SB(corner_or_sz1, 3), vertex_shift) + origin_x;
+        corner_or_sz1 = face[1];
+        work->v[1][1] = origin_y - SHL((u8)corner_or_sz1, vertex_shift);
+        work->v[1][2] = SHL(SB(corner_or_sz1, 1), vertex_shift) + origin_z;
+        work->v[2][0] = SHL(SB(corner_or_sz1, 2), vertex_shift) + origin_x;
+        work->v[2][1] = origin_y - SHL(UB(corner_or_sz1, 3), vertex_shift);
+        corner_or_sz1 = face[2];
+        work->v[2][2] = SHL(SB(corner_or_sz1, 0), vertex_shift) + origin_z;
+        gte_lwc2_m(0, work->v[0], 0);
+        gte_lwc2_m(1, work->v[0], 4);
+        gte_lwc2_m(2, work->v[0], 8);
+        gte_lwc2_m(3, work->v[0], 12);
+        gte_lwc2_m(4, work->v[0], 16);
+        gte_lwc2_m(5, work->v[0], 20);
         gte_ld_wait();
         gte_rtpt();
-        wk->v[3][0] = SHL(SB(z1, 1), sh) + ox;
-        wk->v[3][1] = oy - SHL(UB(z1, 2), sh);
-        wk->v[3][2] = SHL(SB(z1, 3), sh) + oz;
+        work->v[3][0] = SHL(SB(corner_or_sz1, 1), vertex_shift) + origin_x;
+        work->v[3][1] = origin_y - SHL(UB(corner_or_sz1, 2), vertex_shift);
+        work->v[3][2] = SHL(SB(corner_or_sz1, 3), vertex_shift) + origin_z;
         gte_ld_wait();
         gte_nclip();
-        SW(0x14C) = fl;
-        gte_swc2(24, &opz, 0);
-        if (opz <= 0) {
-            if (!FL_BIT(fl, 30)) {
+        SW(0x14C) = flags;
+        gte_swc2(24, &clip_area, 0);
+        if (clip_area <= 0) {
+            if (!FL_BIT(flags, 30)) {
                 goto cull;
             }
-            opz = -opz;
+            clip_area = -clip_area;
         }
-        p = PS1_P(u32, SW(0x70));
-        gte_swc2(12, p, 8);
-        gte_swc2(13, p, 0x10);
-        gte_swc2(14, p, 0x18);
-        gte_swc2(12, wk->sxy[0], 0);
-        gte_swc2(13, wk->sxy[0], 4);
-        gte_swc2(14, wk->sxy[0], 8);
-        gte_lwc2(0, wk->v[3], 0);
-        gte_lwc2(1, wk->v[3], 4);
+        prim = PS1_P(u32, SW(0x70));
+        gte_swc2(12, prim, 8);
+        gte_swc2(13, prim, 0x10);
+        gte_swc2(14, prim, 0x18);
+        gte_swc2(12, work->sxy[0], 0);
+        gte_swc2(13, work->sxy[0], 4);
+        gte_swc2(14, work->sxy[0], 8);
+        gte_lwc2(0, work->v[3], 0);
+        gte_lwc2(1, work->v[3], 4);
         gte_ld_wait();
         gte_rtps();
-        wk->code = (fl & 0x2FFFFFF) | 0x2C000000;
-        gte_swc2(14, p + 8, 0);
-        gte_swc2(14, wk->sxy[3], 0);
-        gte_swc2(16, &z0, 0);
-        gte_swc2(17, &z1, 0);
-        gte_swc2(18, &z2, 0);
-        gte_swc2(19, &z3, 0);
+        work->code = (flags & 0x2FFFFFF) | 0x2C000000;
+        gte_swc2(14, prim + 8, 0);
+        gte_swc2(14, work->sxy[3], 0);
+        gte_swc2(16, &depth_or_sz0, 0);
+        gte_swc2(17, &corner_or_sz1, 0);
+        gte_swc2(18, &uv_or_sz2, 0);
+        gte_swc2(19, &uv_or_sz3, 0);
         if ((*(u16 *)SPAD(0x160) < 0x140 && *(u16 *)SPAD(0x162) < 0xF0) ||
             (*(u16 *)SPAD(0x164) < 0x140 && *(u16 *)SPAD(0x166) < 0xF0) ||
             (*(u16 *)SPAD(0x168) < 0x140 && *(u16 *)SPAD(0x16A) < 0xF0) ||
@@ -3106,106 +3110,106 @@ void func_80026B04(u8 *pair) {
                    (u32)((*(s16 *)SPAD(0x166) + *(s16 *)SPAD(0x16A)) >> 1) >= 0xF0) {
             goto cull;
         }
-        if (z0 < z1) {
-            n2 = z0;
-            f2 = z1;
+        if (depth_or_sz0 < corner_or_sz1) {
+            pair_near = depth_or_sz0;
+            pair_far = corner_or_sz1;
         } else {
-            n2 = z1;
-            f2 = z0;
+            pair_near = corner_or_sz1;
+            pair_far = depth_or_sz0;
         }
-        if (z2 < z3) {
-            near = z2;
-            far = z3;
+        if (uv_or_sz2 < uv_or_sz3) {
+            near_depth = uv_or_sz2;
+            far_depth = uv_or_sz3;
         } else {
-            near = z3;
-            far = z2;
+            near_depth = uv_or_sz3;
+            far_depth = uv_or_sz2;
         }
-        if (n2 < near) {
-            near = n2;
+        if (pair_near < near_depth) {
+            near_depth = pair_near;
         }
-        if (far < f2) {
-            far = f2;
+        if (far_depth < pair_far) {
+            far_depth = pair_far;
         }
-        if (fl < 0) {
-            if (!FL_BIT(fl, 27)) {
-                z0 = far;
+        if (flags < 0) {
+            if (!FL_BIT(flags, 27)) {
+                depth_or_sz0 = far_depth;
             }
         } else {
-            if (far < 0xC1) {
+            if (far_depth < 0xC1) {
                 goto cull;
             }
-            if FL_BIT(fl, 27) {
-                z0 = far - 0x10;
+            if FL_BIT(flags, 27) {
+                depth_or_sz0 = far_depth - 0x10;
             } else {
-                z0 = (far + ((z0 + z1 + z2 + z3) >> 2)) >> 1;
+                depth_or_sz0 = (far_depth + ((depth_or_sz0 + corner_or_sz1 + uv_or_sz2 + uv_or_sz3) >> 2)) >> 1;
             }
         }
-        if (!FL_BIT(fl, 28)) {
-            gte_lwc2(6, &wk->code, 0);
+        if (!FL_BIT(flags, 28)) {
+            gte_lwc2(6, &work->code, 0);
             gte_ld_wait();
             gte_dpcs();
-            wk->fog = *((u8 *)SPAD(0x100) + ((z0 >> (fogsh & 31)) & 0x1F)) << 16;
-            gte_swc2(22, &wk->code, 0);
+            work->fog = *((u8 *)SPAD(0x100) + ((depth_or_sz0 >> (fog_shift & 31)) & 0x1F)) << 16;
+            gte_swc2(22, &work->code, 0);
         }
-        if (fl < 0 && FL_BIT(fl, 27)) {
-            z0 = 0x3E80;
+        if (flags < 0 && FL_BIT(flags, 27)) {
+            depth_or_sz0 = 0x3E80;
         }
-        z2 = col[0];
-        z3 = col[1];
-        if (FL_BIT(fl, 29) && near >= 0x181) {
+        uv_or_sz2 = uv_words[0];
+        uv_or_sz3 = uv_words[1];
+        if (FL_BIT(flags, 29) && near_depth >= 0x181) {
             goto draw;
         }
-        if (opz < 0x201) {
+        if (clip_area < 0x201) {
             goto draw;
         }
-        if (opz < 0x801) {
-            dx = (wk->sxy[0][0] + wk->sxy[3][0] - wk->sxy[1][0] - wk->sxy[2][0]) >> 1;
-            dy = (wk->sxy[0][1] + wk->sxy[3][1] - wk->sxy[1][1] - wk->sxy[2][1]) >> 1;
-            if ((u32)(dx + 3) < 7 && (u32)(dy + 3) < 7) {
+        if (clip_area < 0x801) {
+            bend_x = (work->sxy[0][0] + work->sxy[3][0] - work->sxy[1][0] - work->sxy[2][0]) >> 1;
+            bend_y = (work->sxy[0][1] + work->sxy[3][1] - work->sxy[1][1] - work->sxy[2][1]) >> 1;
+            if ((u32)(bend_x + 3) < 7 && (u32)(bend_y + 3) < 7) {
                 goto draw;
             }
         }
-        if FL_BIT(fl, 28) {
-            wk->split_slot = head;
+        if FL_BIT(flags, 28) {
+            work->split_slot = chain_head;
         } else {
-            wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
+            work->split_slot = SW(0x3C) + ((depth_or_sz0 >> 3) << 2);
         }
-        wk->uv[0] = z2;
-        wk->uv[1] = z3;
-        p = PS1_P(u32, func_8002466C());
-        if (!FL_BIT(fl, 28)) {
-            head = PS1_A(p);
+        work->uv[0] = uv_or_sz2;
+        work->uv[1] = uv_or_sz3;
+        prim = PS1_P(u32, func_8002466C());
+        if (!FL_BIT(flags, 28)) {
+            chain_head = PS1_A(prim);
         }
         goto next;
     draw:
-        p[5] = ((u32)z2 >> 16) | wk->tpage;
-        p[7] = z3 & 0xFFFF;
-        p[9] = (u32)z3 >> 16;
-        if FL_BIT(fl, 28) {
-            u32 *hp = PS1_P(u32, head);
+        prim[5] = ((u32)uv_or_sz2 >> 16) | work->tpage;
+        prim[7] = uv_or_sz3 & 0xFFFF;
+        prim[9] = (u32)uv_or_sz3 >> 16;
+        if FL_BIT(flags, 28) {
+            u32 *previous_prim = PS1_P(u32, chain_head);
 
-            PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
-            PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
+            PSX_TAG_WORD(prim) = quad_tag | PSX_TAG_WORD(previous_prim);
+            PSX_TAG_WORD(previous_prim) = quad_tag | PSX_LINK(prim);
         } else {
-            u32 *slot = PS1_P(u32, SW(0x3C)) + (z0 >> 3);
+            u32 *ot_slot = PS1_P(u32, SW(0x3C)) + (depth_or_sz0 >> 3);
 
-            PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(slot);
-            PSX_TAG_WORD(slot) = PSX_LINK(p);
+            PSX_TAG_WORD(prim) = quad_tag | PSX_TAG_WORD(ot_slot);
+            PSX_TAG_WORD(ot_slot) = PSX_LINK(prim);
         }
-        p[3] = (z2 & 0xFFFF) | wk->clut | wk->fog;
-        if (!FL_BIT(fl, 28)) {
-            head = PS1_A(p);
+        prim[3] = (uv_or_sz2 & 0xFFFF) | work->clut | work->fog;
+        if (!FL_BIT(flags, 28)) {
+            chain_head = PS1_A(prim);
         }
-        p[1] = wk->code;
+        prim[1] = work->code;
         SW(0x70) += 0x28;
         goto next;
     cull:
-        if (!FL_BIT(fl, 28)) {
-            head = 0;
+        if (!FL_BIT(flags, 28)) {
+            chain_head = 0;
         }
     next:
-        rec += 4;
-        col += 2;
+        face += 4;
+        uv_words += 2;
     }
 }
 #undef FL_BIT
@@ -3557,7 +3561,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
 #endif
 
 extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
-void func_800289A0(ModelHead *arg0);
+void func_800289A0(ModelHead *head);
 void func_80029608(ModelHead *arg0);
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
@@ -3656,105 +3660,108 @@ void Model_draw_jointed_st17(u8 *obj) {
 
 
 
+/* Draws a ModelHead block for Model_draw_jointed_st17 using scratchpad colour,
+ * fog and OT state. Writes projected vertices and textured triangles/quads;
+ * depth-rejected faces still consume primitive space. Proposed: Model_draw_block_bounded. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: model-block projection with an ordering-table depth bound. */
-void func_800289A0(ModelHead *arg0) {
-    u32 nvert = arg0->nvert;
-    u32 w = arg0->w;
-    u32 i, n;
-    u32 *sxy = MEMMAP_PTR(SCRATCHPAD(0x100));
-    u16 *sz = MEMMAP_PTR(SCRATCHPAD(0x300));
-    u32 *slot;
-    u32 rgbc; /* the colour word with the primitive code */
-    u8 *vtx = PS1_P(u8, arg0->vtx);
-    u8 *rec;
+void func_800289A0(ModelHead *head) {
+    u32 vertex_count = head->nvert;
+    u32 texture_bits = head->w;
+    u32 i, faces_left;
+    u32 *screen_xy = MEMMAP_PTR(SCRATCHPAD(0x100));
+    u16 *depths = MEMMAP_PTR(SCRATCHPAD(0x300));
+    u32 *ot_slot;
+    u32 colour_code; /* the colour word with the primitive code */
+    u8 *vertices = PS1_P(u8, head->vtx);
+    u8 *face;
 
-    for (i = 0; i < nvert; i += 3) {
-        s32 z[3];
+    for (i = 0; i < vertex_count; i += 3) {
+        s32 group_depth[3];
 
-        gte_lwc2(0, vtx, 0);
-        gte_lwc2(1, vtx, 4);
-        gte_lwc2(2, vtx, 8);
-        gte_lwc2(3, vtx, 12);
-        gte_lwc2(4, vtx, 16);
-        gte_lwc2(5, vtx, 20);
+        gte_lwc2(0, vertices, 0);
+        gte_lwc2(1, vertices, 4);
+        gte_lwc2(2, vertices, 8);
+        gte_lwc2(3, vertices, 12);
+        gte_lwc2(4, vertices, 16);
+        gte_lwc2(5, vertices, 20);
         gte_ld_wait();
         gte_rtpt();
-        gte_swc2(12, &sxy[i], 0);
-        gte_swc2(13, &sxy[i], 4);
-        gte_swc2(14, &sxy[i], 8);
-        gte_swc2(17, z, 0);
-        gte_swc2(18, z, 4);
-        gte_swc2(19, z, 8);
-        sz[i] = z[0];
-        sz[i + 1] = z[1];
-        sz[i + 2] = z[2];
-        vtx += 0x18;
+        gte_swc2(12, &screen_xy[i], 0);
+        gte_swc2(13, &screen_xy[i], 4);
+        gte_swc2(14, &screen_xy[i], 8);
+        gte_swc2(17, group_depth, 0);
+        gte_swc2(18, group_depth, 4);
+        gte_swc2(19, group_depth, 8);
+        depths[i] = group_depth[0];
+        depths[i + 1] = group_depth[1];
+        depths[i + 2] = group_depth[2];
+        vertices += 0x18;
     }
-    rgbc = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x24000000; /* the colour word and the POLY_FT3 code */
-    rec = PS1_P(u8, arg0->tri);
-    for (n = arg0->ntri; n != 0; n--, rec += 0xC) {
-        u32 idx = *(u32 *)(rec + 8); /* PS1-layout */
-        u32 a = idx & 0xFF, b = (idx >> 8) & 0xFF, c = (idx >> 16) & 0xFF;
-        s32 mac0, otz;
-        POLY_FT3 *p;
+    colour_code = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x24000000; /* the colour word and the POLY_FT3 code */
+    face = PS1_P(u8, head->tri);
+    for (faces_left = head->ntri; faces_left != 0; faces_left--, face += 0xC) { /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+        u32 indices = *(u32 *)(face + 8); /* PS1-layout */
+        u32 vertex_a = indices & 0xFF, vertex_b = (indices >> 8) & 0xFF, vertex_c = (indices >> 16) & 0xFF;
+        s32 clip_area, average_depth;
+        POLY_FT3 *prim;
 
-        gte_mtc2_sxy3(sxy[a], sxy[b], sxy[c]);
+        gte_mtc2_sxy3(screen_xy[vertex_a], screen_xy[vertex_b], screen_xy[vertex_c]);
         gte_ld_wait();
         gte_nclip();
-        gte_swc2(24, &mac0, 0);
-        if (mac0 > 0) {
-            p = PS1_P(POLY_FT3, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-            gte_swc2(12, p, 8);
-            gte_swc2(13, p, 0x10);
-            gte_swc2(14, p, 0x18);
-            gte_mtc2_sz3(sz[a], sz[b], sz[c]);
+        gte_swc2(24, &clip_area, 0);
+        if (clip_area > 0) {
+            prim = PS1_P(POLY_FT3, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim + 1);
+            gte_swc2(12, prim, 8);
+            gte_swc2(13, prim, 0x10);
+            gte_swc2(14, prim, 0x18);
+            gte_mtc2_sz3(depths[vertex_a], depths[vertex_b], depths[vertex_c]);
             gte_ld_wait();
             gte_avsz3();
-            gte_swc2(7, &otz, 0);
-            if (((u32)otz >> 1) >= 0x800)
+            gte_swc2(7, &average_depth, 0);
+            if (((u32)average_depth >> 1) >= 0x800)
                 continue; /* allocation and coordinate stores precede the depth rejection */
-            slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
-            addPrimLen(slot, p, 7);
-            *(u32 *)&p->r0 = rgbc;
-            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
-            *(u32 *)&p->u2 = *(u16 *)(rec + 4);
+            ot_slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)average_depth >> 1);
+            addPrimLen(ot_slot, prim, 7);
+            *(u32 *)&prim->r0 = colour_code;
+            *(u32 *)&prim->u0 = (texture_bits & 0xFFFF0000) | *(u16 *)(face + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+            *(u32 *)&prim->u1 = (texture_bits << 16) | *(u16 *)(face + 2) | 0x200000; /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+            *(u32 *)&prim->u2 = *(u16 *)(face + 4); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
         }
     }
-    rgbc = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x2C000000; /* the POLY_FT4 code */
-    rec = PS1_P(u8, arg0->quad);
-    for (n = arg0->nquad; n != 0; n--, rec += 0xC) {
-        u32 idx = *(u32 *)(rec + 8);
-        u32 a = idx & 0xFF, b = (idx >> 8) & 0xFF, c = (idx >> 16) & 0xFF, d = idx >> 24;
-        s32 mac0, otz;
-        POLY_FT4 *p;
+    colour_code = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x2C000000; /* the POLY_FT4 code */
+    face = PS1_P(u8, head->quad);
+    for (faces_left = head->nquad; faces_left != 0; faces_left--, face += 0xC) { /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+        u32 indices = *(u32 *)(face + 8); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+        u32 vertex_a = indices & 0xFF, vertex_b = (indices >> 8) & 0xFF, vertex_c = (indices >> 16) & 0xFF, vertex_d = indices >> 24;
+        s32 clip_area, average_depth;
+        POLY_FT4 *prim;
 
-        gte_mtc2_sxy3(sxy[a], sxy[b], sxy[c]);
+        gte_mtc2_sxy3(screen_xy[vertex_a], screen_xy[vertex_b], screen_xy[vertex_c]);
         gte_ld_wait();
         gte_nclip();
-        gte_swc2(24, &mac0, 0);
-        if (mac0 > 0) {
-            p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
-            gte_swc2(12, p, 8);
-            gte_swc2(13, p, 0x10);
-            gte_swc2(14, p, 0x18);
-            *(u32 *)&p->x3 = sxy[d];
-            gte_mtc2_sz4(sz[a], sz[b], sz[c], sz[d]);
+        gte_swc2(24, &clip_area, 0);
+        if (clip_area > 0) {
+            prim = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim + 1);
+            gte_swc2(12, prim, 8);
+            gte_swc2(13, prim, 0x10);
+            gte_swc2(14, prim, 0x18);
+            *(u32 *)&prim->x3 = screen_xy[vertex_d];
+            gte_mtc2_sz4(depths[vertex_a], depths[vertex_b], depths[vertex_c], depths[vertex_d]);
             gte_ld_wait();
             gte_avsz4();
-            gte_swc2(7, &otz, 0);
-            if (((u32)otz >> 1) >= 0x800)
+            gte_swc2(7, &average_depth, 0);
+            if (((u32)average_depth >> 1) >= 0x800)
                 continue; /* allocation and coordinate stores precede the depth rejection */
-            slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
-            addPrimLen(slot, p, 9);
-            *(u32 *)&p->r0 = rgbc;
-            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
-            *(u32 *)&p->u2 = *(u16 *)(rec + 4);
-            *(u32 *)&p->u3 = *(u16 *)(rec + 6);
+            ot_slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)average_depth >> 1);
+            addPrimLen(ot_slot, prim, 9);
+            *(u32 *)&prim->r0 = colour_code;
+            *(u32 *)&prim->u0 = (texture_bits & 0xFFFF0000) | *(u16 *)(face + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+            *(u32 *)&prim->u1 = (texture_bits << 16) | *(u16 *)(face + 2) | 0x200000; /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+            *(u32 *)&prim->u2 = *(u16 *)(face + 4); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
+            *(u32 *)&prim->u3 = *(u16 *)(face + 6); /* PS1-layout: 12-byte face; UV halfwords +0/+2/+4/+6, indices +8. */
         }
     }
 }
