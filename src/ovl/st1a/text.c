@@ -414,7 +414,7 @@ void func_801010E8(StgRec *arg0) {
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
             if (arg0->state & 1) {
-                ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b = D_801396F8; /* PS1-layout */
+                PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b = D_801396F8; /* PS1-layout */
                 func_8003AC9C(D_801396F4, 0x31500);
             }
             func_80042314((u8 *)pl);
@@ -553,7 +553,46 @@ void func_801015FC(StgRec *arg0) {}
 
 void func_80101604(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010160C);
+void func_8010160C(StgRec *record) {
+    TitleCtl *ctl = (TitleCtl *)record;
+    StgMove *object;
+    s32 phase;
+
+    if (ctl->f10 == 0) {
+        object = PS1_P(StgMove, ctl->f50);
+        object->pos.y = -1;
+        object->pos.z = -0xC0;
+        object->fix.y = 0xFFFF0000;
+        object->pos.x = 0;
+        object->fix.x = 0;
+        object->fix.z = 0xFF400000;
+        object->rot.z = 0;
+        object->rot.x = 0;
+        object->rot.y = 0;
+        ctl->f06 = 0;
+    }
+    phase = ctl->f06;
+    switch (phase) {
+    case 0:
+        if (ctl->f10 == 0x96) ctl->f06++;
+        break;
+    case 1:
+        PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b += 4; /* PS1-layout */
+        PS1_P(StgRec, ctl->f28)->f38.y += 4;
+        PS1_P(StgRec, ctl->f2C)->f38.y += 4;
+        PS1_P(StgRec, ctl->f4C)->f38.y += 4;
+        if (ctl->f10 == 0x116) ctl->f06++;
+        break;
+    case 2:
+        PS1_P(StgRec, ctl->f28)->f00 &= ~phase;
+        PS1_P(StgRec, ctl->f2C)->f00 &= ~phase;
+        PS1_P(StgRec, ctl->f4C)->f00 &= ~phase;
+        PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b = D_801396F8; /* PS1-layout */
+        func_8003AC9C(D_801396F4, 0x31500);
+        ctl->f06++;
+        break;
+    }
+}
 
 void func_801017F4(StgRec *arg0) {}
 
