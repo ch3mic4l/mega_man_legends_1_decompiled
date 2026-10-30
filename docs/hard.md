@@ -1147,3 +1147,7 @@ Written up in `docs/hard-m7-devsweep2.md`.
 ## m7-devsweep3 (lane 4, r1)
 
 Written up in `docs/hard-m7-devsweep3.md`.
+
+## m7-ovlbig2 (lane 6, r1)
+
+All four mandatory large overlay controllers are FUNCTIONAL with independent assembly-model functests and killed hand mutants. Figures, scope and coverage: [hard-m7-ovlbig2.md](hard-m7-ovlbig2.md). No MATCHING promotion or stretch conversion is claimed.
