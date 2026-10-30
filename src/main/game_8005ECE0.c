@@ -1768,6 +1768,9 @@ void func_80062118(s32 n) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062118);
 #endif
 
+/* Number_draw_narrow (proposed). Appends narrow decimal digit sprites to the supplied packet cursor.
+ * The low flag byte limits width; upper flags select zero handling.
+ * Returns the advanced cursor, retaining its PS1 address segment. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: emits the narrow decimal digit sprites, rightmost first.
  * Equivalence test: src/pc/functest/func_8006227C.c. */
