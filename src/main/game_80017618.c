@@ -156,7 +156,24 @@ void func_800177E0(void *first, void *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
+ * value other than -1, or zero when the entire range is clear.
+ * Equivalence test: src/pc/functest/func_800177F8.c. */
+s32 func_800177F8(s32 *first, s32 *last) {
+    for (;;) {
+        if (*first != -1) {
+            return -1;
+        }
+        if (first == last) {
+            return 0;
+        }
+        first++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
 
