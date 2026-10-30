@@ -4,4 +4,4 @@ SECTIONS
 {
     .lbss 0x100080000000 (NOLOAD) : { *(.lbss .lbss.*) }
 }
-INSERT AFTER .bss;
+INSERT AFTER .ps1arena;
