@@ -1,7 +1,8 @@
 # m7-mainbig3: four large main functions, FUNCTIONAL first
 
 Range base: `dfe9fa6919cc20c7cc9c503c5d8b4aa52b0a5249` (master merge into
-swfix, 2026-10-29). All four primary functions now have defined FUNCTIONAL C
+swfix, 2026-10-29). Review-fix base: `0b9d3c05e` (master merge, r2).
+All four primary functions now have defined FUNCTIONAL C
 under `NON_MATCHING`, independent assembly-model equivalence tests and naming
 passes. The normal PS1 build retains each original `INCLUDE_ASM`. No MATCHING
 promotion or stretch conversion landed; no scheduling device was introduced.
@@ -11,7 +12,7 @@ C forms. Scores use that tool's scale; a farm permuter score is a separate scale
 
 | Function | Unit | Tier | C / original bytes | Differing lines | Diff score | Targeted checks |
 |---|---|---|---:|---:|---:|---:|
-| `func_80026B04` | `game_800203A8.c` | FUNCTIONAL | 1,988 / 1,988 | 196 | 7,152 | 24,310 |
+| `func_80026B04` | `game_800203A8.c` | FUNCTIONAL | 2,000 / 1,988 | 199 | 7,087 | 28,707 |
 | `func_8002626C` | `game_800203A8.c` | FUNCTIONAL | 1,352 / 1,344 | 21 | 565 | 12,105 |
 | `func_800289A0` | `game_800203A8.c` | FUNCTIONAL | 1,076 / 1,088 | 133 | 6,233 | 9,254 |
 | `func_800477A0` | `game_80047318.c` | FUNCTIONAL | 680 / 1,064 | 245 | 18,160 | 22,759 |
@@ -26,12 +27,31 @@ production symbol through `void func_80026B04(u8 *pair)`. Proposed name:
 face/UV entries. The production scratchpad view is the existing `QuadWork`.
 
 Unsigned low-word shifts with a five-bit shift count preserve MIPS shift
-semantics. The invalid scene in which the first face is chained would write
-through PS1 address 1 in the original; the PC C deliberately skips that face.
-That safety case is tested separately, outside the valid-scene equivalence
-domain. The suite compares complete state, covers split/cull/fog/chain paths,
-and kills literal-store and random-store mutants plus split-call controls.
-The 196-line gap is outside a plausible manual matching pass; no permuter run.
+semantics. A chained first face (head 1) now runs the projection and cull work,
+including vertex halfwords, scratchpad flags and screen words, primitive
+coordinates and GTE state. Only the unsafe draw link and split handoff are
+skipped: the original draw path first **loads** through address 1 at
+`0x800271E4`; the split path stores slot 1 at scratchpad 0x13C at `0x80027154`
+and passes it to `func_8002466C`. The loop-top skip is only for head 0, matching
+`0x80026BF4`.
+
+The assembly model rejects head-1 scenes only at those draw/split boundaries.
+Three literal-image rows compare culled first chained faces (NCLIP, screen and
+depth culls), including all partial writes and GTE state. A hand mutant that
+restores the old early head-1 skip is rejected. Two additional rows compare
+the model's partial image at the draw/split boundary against the C's safe skip;
+neither makes a split call or writes a draw link. The suite still covers
+split/cull/fog/chain paths and kills the existing store mutants and split-call
+controls. The revised C measures 2,000 / 1,988 bytes, 199 differing lines,
+score 7,087; it remains FUNCTIONAL. No permuter run.
+
+Follow-up outside r2: the merged siblings `func_80023EA8`, `func_80024F30` and
+`func_80025900` still skip every first chained face with `head < 2`. Their
+culled head-1 cases therefore omit the original vertex, scratchpad, primitive
+and GTE writes, and their comments describe a store through address 1 where
+the draw path first performs a load. Narrow those guards and update their
+models, regression rows and comments in a separate task; r2 leaves them
+unchanged.
 
 ### func_8002626C (`src/main/game_800203A8.c`, 1,344 bytes)
 

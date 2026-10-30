@@ -28,7 +28,7 @@
  * From the rows' numbers `build()` makes the whole expected image: the snapshot plus every word each face changes (the corners, the screen words, the colours by the closed forms
  * of rendtest.h / meshtest.h, the fog word, the links, the write pointer, the scratchpad words, all 64 GTE registers); the numbers that can be derived by hand (drawn or not, the
  * slot, the screen words) are cross-checked against the closed form. (2) `model()`: model and C must agree on the whole image on the rows and on 3,000 random scenes, and nothing
- * outside the regions changes. Controls: the collateral store, the old `setlen` / `addPrim` form, and one deleted store or command per field (32 mutations, each caught by a
+ * outside the regions changes. Controls: the collateral store, the old `setlen` / `addPrim` form, the old early head-1 skip, and one deleted store or command per field (33 mutations, each caught by a
  * literal row); four more (the negation of a back face's NCLIP, the three inputs of the split: 0x13C, 0x188 / 0x18C, and the head taken from its return) that only a random scene can
  * show, each of which must change the result of at least one scene. The split's inputs (it takes no argument): its entry state is logged at every call, the model's and the C's, and the
  * logs compared call by call (the whole scratchpad, a hash of the whole RAM, all 64 GTE registers); 18 controls change one input at the entry of the C's real compiled call and put it back
