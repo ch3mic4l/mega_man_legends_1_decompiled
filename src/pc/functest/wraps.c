@@ -1675,3 +1675,10 @@ s32 __real_func_8004920C(s16 *p);
 s32 __wrap_func_8004920C(s16 *p) {
     return ft_hook_terrain_probe ? ft_hook_terrain_probe(p) : __real_func_8004920C(p);
 }
+
+FtSpray *ft_hook_StgFx_spray;
+void __real_StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
+void __wrap_StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
+    if (ft_hook_StgFx_spray) ft_hook_StgFx_spray(pos, count, odds, row);
+    else __real_StgFx_spray(pos, count, odds, row);
+}

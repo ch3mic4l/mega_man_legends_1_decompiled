@@ -19,7 +19,87 @@ void func_80047318(u8 *rec) {
     PS1_FN(ObjFn, D_8008A708[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
+#ifdef NON_MATCHING
+#include "stgpos.h"
+/* FUNCTIONAL: initializes the scale effect or its special spray variant.
+ * Equivalence test: src/pc/functest/func_80047354.c. */
+void func_80047C84(u8 *rec);
+void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
+void func_8002F9C4(u8 *rec, u8 *mode);
+u8 *func_80031618(void);
+void func_800398E0(s32 power);
+s32 func_8004920C(s16 *pos);
+s32 Math_distance_3s16(s16 *a, s16 *b);
+s32 func_8001A050(s32 id, StgPos *pos);
+extern s16 D_800B51C4[];
+/* PS1-layout: 0x48-byte effect records, state bytes +0..C, matrix +18,
+ * position +38, scale +3E, colour +40 and velocity halfwords +44/+46. */
+void func_80047354(u8 *rec) {
+    s32 mode, entry, i, spawn;
+    s16 velocity = 0x37, acceleration = -5;
+    /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+    if (rec[3] == 0xFF) {
+        /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+        rec[0] = 3;
+        *(u32 *)(rec + 0x18) = 0x2C808080;
+        rec[8] = 3;
+        *(u32 *)(rec + 0x1C) = *(u32 *)(rec + 0x38);
+        *(u32 *)(rec + 0x20) = *(u16 *)(rec + 0x3C);
+        func_80047C84(rec);
+        StgFx_spray(rec + 0x38, 3, 0x40404040, 1);
+        return;
+    }
+    /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+    if (rec[3] == 0xFE) { rec[0xC] = 0; rec[3] = 0xC2; }
+    else rec[0xC] = 1;
+    rec[0] |= 2;
+    mode = rec[3] & 15;
+    switch (mode) {
+    case 2: velocity = 0x46; break;
+    case 4: velocity = 0x8C; break;
+    case 5: velocity = 0xAE; acceleration = -6; break;
+    case 6: velocity = 0x118; acceleration = 0; break;
+    }
+    /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+    *(s16 *)(rec + 0x44) = velocity;
+    *(s16 *)(rec + 0x46) = acceleration;
+    *(u32 *)(rec + 0x40) = 0x02808080;
+    rec[0xA] = 0;
+    *(s16 *)(rec + 0x3E) = 0;
+    memset(rec + 0x18, 0, 0x20);
+    spawn = (rec[3] & 0xA0) == 0x20;
+    if (rec[3] & 0x80) entry = 0;
+    else if (rec[3] & 0x20) entry = 2;
+    else if (mode >= 4 && mode <= 6) entry = mode;
+    else {
+        /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+        s32 height = func_8004920C((s16 *)(rec + 0x38));
+        entry = (s32)((u32)height - (u32)*(s16 *)(rec + 0x3A)) < 30 ? 0 : 1;
+    }
+    func_8002F9C4(rec, (u8 *)&entry);
+    if (spawn) {
+        func_800398E0(30);
+        for (i = 0; i < 2; i++) {
+            u8 *child = func_80031618();
+            if (child != 0) {
+                u32 position[2];
+                /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+                child[0] = 5; child[2] = 0x80; child[3] = 5 + i;
+                /* Load both words before either store, including overlapping records. */
+                memcpy(position, rec + 0x38, 8);
+                memcpy(child + 0x38, position, 8);
+            }
+        }
+    }
+    /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+    rec[0xB] = 0;
+    rec[8]++;
+    Math_distance_3s16((s16 *)(rec + 0x38), D_800B51C4);
+    if ((s8)rec[0xC] != 0) func_8001A050(0xA1, (StgPos *)(rec + 0x38));
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047354);
+#endif
 
 extern u32 D_8008A718[]; /* per record byte, PS1 code address of its handler */
 extern u8 D_800986D8[];
