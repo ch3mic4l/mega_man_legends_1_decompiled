@@ -213,7 +213,7 @@ void func_80101480(StgRec *r) {
 }
 
 void func_8001D974(void);
-extern u8 D_800C1B93;
+extern u8 D_800C1B93[]; /* flag byte in Game_work */
 
 /* Only while D_80098A72 is 0, a switch on f05. Case 0 calls Cd_enqueue_2(0, 1, 0) and
  * func_8002EE90(0x7E, 0x80), then increments f05. Case 1 calls func_8003697C, sets D_800A395C to
@@ -251,7 +251,7 @@ void func_80101524(StgRec *r) {
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
             ((PL_WORK *)D_800B51B0)->f76 = 0;
-            D_800C1B93 = 0;
+            D_800C1B93[0] = 0;
             pl = (PL_WORK *)D_800B51B0;
             pl->f00 |= 3;
             func_8001D974();
@@ -847,7 +847,7 @@ void func_8010255C(StgRec *r) {
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
         ((PL_WORK *)D_800B51B0)->f76 = 0;
-        D_800C1B93 = 0;
+        D_800C1B93[0] = 0;
         pl = (PL_WORK *)D_800B51B0;
         pl->f00 |= 3;
         func_8001DCD0(0x1F);
