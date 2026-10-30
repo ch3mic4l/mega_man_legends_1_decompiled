@@ -25,10 +25,10 @@ static void model(u8 *ram, s32 tick, int flaw) {
     u8 *r = ram + REC, *a = ram + ANCHOR;
     int i;
     if (tick == 0) {
-        put16(a + 0x16, 0xFFFF); put16(a + 0x18, 0xFF40); /* PS1-layout */
-        put32(a + 0x20, 0xFFFF0000u); put16(a + 0x14, 0); /* PS1-layout */
-        put32(a + 0x1C, 0); put32(a + 0x24, 0xFF400000u); /* PS1-layout */
-        put16(a + 0x58, 0); put16(a + 0x54, 0); put16(a + 0x56, 0); /* PS1-layout */
+        put16(a + 0x16 /* PS1-layout */, 0xFFFF); put16(a + 0x18 /* PS1-layout */, 0xFF40); /* PS1-layout */
+        put32(a + 0x20 /* PS1-layout */, 0xFFFF0000u); put16(a + 0x14 /* PS1-layout */, 0); /* PS1-layout */
+        put32(a + 0x1C /* PS1-layout */, 0); put32(a + 0x24 /* PS1-layout */, 0xFF400000u); /* PS1-layout */
+        put16(a + 0x58 /* PS1-layout */, 0); put16(a + 0x54 /* PS1-layout */, 0); put16(a + 0x56 /* PS1-layout */, 0); /* PS1-layout */
         r[6] = 0; /* PS1-layout */
     }
     if (r[6] == 0) { /* PS1-layout */
@@ -37,7 +37,7 @@ static void model(u8 *ram, s32 tick, int flaw) {
         put16(ram + IDX + 2, get16(ram + IDX + 2) + (flaw ? 3 : 4));
         for (i = 0; i < 3; i++) {
             u8 *o = ram + OBJ + 0x1000 * i;
-            put16(o + 0x3A, get16(o + 0x3A) + (flaw ? 3 : 4)); /* PS1-layout */
+            put16(o + 0x3A /* PS1-layout */, get16(o + 0x3A /* PS1-layout */) + (flaw ? 3 : 4)); /* PS1-layout */
         }
         if (tick == 0x116) r[6]++; /* PS1-layout */
     } else if (r[6] == 2) { /* PS1-layout */
