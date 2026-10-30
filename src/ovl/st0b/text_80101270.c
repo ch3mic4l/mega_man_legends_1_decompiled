@@ -2347,7 +2347,7 @@ void func_80105DC8(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
-/* Eight-byte turret entry, addressed relative to the owner at +0x424. */
+/* The selected eight-byte turret entry begins at the owner's +0x424. */
 typedef struct {
     u8 unused, state, cooldown, delay;
     s16 angle, turn;

@@ -2203,3 +2203,4 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st0b 0x80113324` | same; parameter `rec`, locals `trail`, `i`, `u`, `v`, `packet` | func | FUNCTIONAL: emits five textured trail primitives from record positions; the enclosing effect is unidentified. |
 | `st0b 0x80114A14` | same; parameter `rec`, locals `fx`, `motion`, `scale`, `angle` | func | FUNCTIONAL: updates a moving fade effect and its rotation; the effect role is unknown. |
 | `st0b 0x80117B14` | same; parameters `rec`, `mode`, locals `base`, `row` | func | FUNCTIONAL: checks a selected trigger against the player position. Its scene role is unknown. |
+| `st0b 0x80105DF4` | same; parameter `rec`, locals `index`, `entry`, `pl`, `vertex`, `shot`, `turn`, `aim`, `dy` | func | FUNCTIONAL: updates a turret entry and may allocate a shot; the owner role is unknown. |
