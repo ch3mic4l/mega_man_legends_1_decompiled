@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks, limits and flag values; the unit passed the hygiene check's 1024-literal limit
  * as more of its functions became C (the swarm run and lane 3 together). */
 #include "common.h"
+#include "gamehelpers.h"
 #include "nearobj.h"
 #include "actoranim.h"
 #include "memmap.h"
@@ -842,6 +843,12 @@ void func_8012AA30(StgRec *arg0);
 extern u32 D_801378A0[];
 void func_8012B078(ObjHdr *arg0);
 void func_8012B298(StgRec *arg0);
+/* Switch on f09 (+9), pl = D_800B51B0 as PL_WORK. Case 0, when func_80042238(pl) is nonzero, pl
+ * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
+ * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
+ * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
+ * func_80063BC8(rec + 0x38, 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
+ * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and func_80031A4C(rec). */
 void func_8012B314(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -887,6 +894,8 @@ void func_8012B314(StgRec *arg0) {
     }
 }
 
+/* Sets the three 32-bit components of a local VECTOR to 0x200 (pad 0) and calls ScaleMatrix on
+ * the matrix at +0x18 of the record. */
 void func_8012B44C(StgRec *arg0) {
     VECTOR sc;
 
@@ -935,6 +944,11 @@ PS1_LAYOUT(Ent6, 6);
 extern u32 D_801379E4[];
 extern u32 D_801379E8[];
 
+/* For the record's signed byte f0F (index f0F * 13 into D_801379E4 and D_801379E8, which hold
+ * addresses). Walks the Ent6 list from D_801379E4 until an entry with x == 0, calling
+ * func_8012B484(r, x, z, sub, flat (0 when the entry's flat is 0), index) for each; then walks
+ * the halfword pairs (x, z) from D_801379E8 until a 0 x, calling func_8012B484(r, x, z, 4, 0, 0)
+ * for each. */
 void func_8012B544(StgRec *r) {
     Ent6 *e;
     s16 *rec;
@@ -976,6 +990,11 @@ extern u8 D_80137A10[];
 extern u8 D_80137A12[];
 extern u8 D_80137A14[];
 
+/* Sets the byte D_800B51B8 = 3, D_800B51B9 = 1 and ors 0x10 into D_800B526D. Reads three
+ * halfwords from the 0x34-byte entries at D_80137A10, D_80137A12 and D_80137A14 (index = signed
+ * f0F) and stores them in D_800B55E8 / D_800B55EC / D_800B55F2; the first and second also go to
+ * D_800B55D8 and D_800B55E0 shifted left 16. D_800B55EA = -1, D_800B55DC = 0xFFFF0000, and
+ * D_800B55F0, D_800B55F4, D_800B55F8 = 0. */
 void func_8012B680(StgRec *arg0) {
     u16 temp_a1;
     u16 temp_v1;
@@ -999,10 +1018,75 @@ void func_8012B680(StgRec *arg0) {
     D_800B55F2 = temp_v0;
 }
 
+/* The tail of an Ent6 from +2 on, so that one pointer walks the list a second time. */
+typedef struct {
+    s16 z;
+    u8 sub;
+    u8 flat;
+    s16 pad;
+} Ent6T;
+PS1_LAYOUT(Ent6T, 6);
+
+#ifdef NON_MATCHING
+u8 func_8012B788(StgRec *r) {
+    Ent6 *e;
+    Ent6T *ez;
+    StgPos *rp = &r->pos;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 i;
+    s32 n;
+    s16 r1;
+    s16 r2;
+    s32 mid;
+    s32 x;
+    s32 f0c;
+
+    i = 0;
+    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F * 13]);
+    ez = (Ent6T *)((u8 *)e + 2); /* PS1-layout */
+    for (;;) {
+        x = e->x;
+        if (x == 0) return 0;
+        n = ez->sub + 1;
+        if (ez->flat == 0) {
+            mid = (pl->pos.z + pl->pos2.z) >> 1;
+            if (ez->z + (n * 64) >= mid && mid >= ez->z - (n * 64)) {
+                r1 = x - (u16)pl->pos2.x;
+                r2 = x - (u16)rp->x;
+                goto test;
+            }
+        } else {
+            mid = (pl->pos.x + pl->pos2.x) >> 1;
+            if (x + (n * 64) >= mid && mid >= x - (n * 64)) {
+                r1 = (u16)ez->z - (u16)pl->pos2.z;
+                r2 = (u16)ez->z - (u16)rp->z;
+                goto test;
+            }
+        }
+        goto next;
+test:
+        if (r1 * r2 < 0 || r1 == 0) {
+            f0c = r->f0C;
+            if (i == f0c) {
+                r->f0C = f0c + 1;
+                return e[1].x == 0 ? 2 : 3;
+            }
+            return 1;
+        }
+next:
+        i++;
+        ez++;
+        e++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B788);
+#endif
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
+/* Calls func_8001A008(0x1D, 1, 0), then clears f09, the byte at +0xA and f0B and sets f0E = f0F
+ * + 1. */
 void func_8012B8FC(StgRec *arg0) {
     func_8001A008(0x1D, 1, 0);
     arg0->f09 = 0;
@@ -1021,7 +1105,23 @@ typedef struct {
 PS1_LAYOUT(St05Row, 0x34);
 extern St05Row D_801379F8[];
 
+#ifdef NON_MATCHING
+/* The sound/message value for the entry f0F: with the count at 3 it is the row's word +0x10 plus the square of (row word - (f48 & ~3)) / 15, else the row's word at +4 + count * 4. Frame 0x18, not 0x20 (docs/hard-m7-stageasm3.md). */
+void func_8012B948(StgRec *r) {
+    s32 idx = *(s8 *)&r->f0F;
+    s32 count = D_800C1B94[idx * 3].zero;
+    s32 q;
+
+    if (count == 3) {
+        q = (u32)(D_801379F8[idx].f00 - (*(u32 *)((u8 *)r + 0x48) /* PS1-layout */ & ~3)) / 15;
+        func_8005C224(D_801379F8[idx].f10 + q * q);
+    } else {
+        func_8005C224(D_801379F8[idx].f04[count]);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
+#endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
 typedef struct {
@@ -1030,6 +1130,10 @@ typedef struct {
 PS1_LAYOUT(Row16, 16);
 extern Row16 D_800C1B98[];
 
+/* Insertion into a sorted three-slot list (D_800C1B94, 16-byte records, group = signed f0F * 3).
+ * Finds the first slot j (0 to 2) whose word .a is >= the record's word at +0x48, moves slots
+ * j..1 down one place (the word .a and the four halfwords at +4 of each) and stores the +0x48
+ * word in slot j. Returns j & 0xFF, or 3 when no slot qualifies. */
 s32 func_8012BA14(StgRec *r) {
     s32 j;
     s32 k;
@@ -1087,6 +1191,11 @@ extern u8 D_80098788;
 extern s16 D_80098A72;
 extern s16 D_800AD146;
 
+/* Switch on f09. Case 0 calls func_8001D854(0x10), func_8001DA8C(0x7E0) and func_8012BB3C(),
+ * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
+ * D_80098A72 and D_80098788 are both 0, sets D_800AD146 = 0x50, calls func_8001A008(0x1D, 1, 0)
+ * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
+ * f0E = 0 and f09 = 0 and does f08++. */
 void func_8012BBF8(StgRec *arg0) {
     switch (arg0->f09) {
     case 0:

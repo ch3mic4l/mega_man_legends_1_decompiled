@@ -18,8 +18,7 @@
  *     word of the SIGNED halfword o+0x43E+8i to sp(0xE4), then IR0 = the scratchpad ADDRESS 0x1F8000EC (mtc2 $a3, 8: IR0 takes its low half, 0xEC), then RGBC, DPCS, RGB2 as
  *     above; then func_8002E3D0(0x14 * the byte o+0x4F8+4i + sp(0xE8)).
  *
- * The GTE commands run on the PC GTE (src/pc/gte) in both the model and the C; the test compares the register traffic and the memory. func_8002E3D0 is asm in the same unit (an
- * undefined symbol there, a FUNCTEST_GEN_WRAPS entry): this test replaces it by a recording double (wraps.c, ft_hook_func_8002E3D0) that saves the argument, the record, the
+ * The GTE commands run on the PC GTE (src/pc/gte) in both the model and the C; the test compares the register traffic and the memory. func_8002E3D0 is FUNCTIONAL C in the same unit (a FUNCTEST_DOUBLES entry, so the call is not a --wrap site): this test replaces it by a recording double (wraps.c, ft_hook_func_8002E3D0) that saves the argument, the record, the
  * scratchpad and all 64 GTE registers at each call, then scrambles the 32 GTE data registers and scratchpad 0x100..0x3FF with values seeded by the case and the call number; the
  * model applies the same scramble at its calls.
  *

@@ -31,6 +31,11 @@ extern s32 D_800D9268[8];
 extern s32 D_800D9288[8];
 extern u8 D_800D92A8[12];
 
+/* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
+ * idx = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = D_800D9260[idx], +0xBF = D_800D9258[idx],
+ * fC0 = D_800D9268[idx], fC4 = func_800375D4(D_800B51B0, 0xD), word +0xC8 = D_800D9288[idx]. Then func_800D8AB8(rec),
+ * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = D_800D92A8, func_800D8D08(rec) and
+ * func_8001A050(0x136, &pos). */
 void func_800D8840(StgRec *arg0) {
     u8 idx; /* narrow, as the original (lbu then andi 0xFF): a u32/s32 index changes 12 lines and shrinks the function from 328 to 324 bytes */
     u8 i; /* narrow loop count, as the original (andi 0xFF, sltiu 0x10): a u32 changes 13 lines and shrinks the function from 328 to 316 bytes */
@@ -128,6 +133,11 @@ s32 func_800D8A6C(StgRec *arg0) {
 extern s16 D_800B5206[];
 extern u8 D_800B5578[];
 
+/* Builds the matrix at +0x8C from angles (func_80039B80(), D_800B5206[0] & 0xFFF, (scratchpad halfword +2 & 0xF) << 8),
+ * scales it by 0x1000 and rotates (0, 0, -0x1000) with it; f44/f46/f48 = that vector * 0xF >> 3. fix = the position
+ * at D_800B5578 << 16 plus (f44/f46/f48 << 8); the upper halves of fix go to pos and to fAC/fAE/fB0, fix2 = fix,
+ * pos2 = pos. Then f44/f46/f48 = vector * (s8 at +0xBF) >> 4, and the matrix is scaled by (word at +0xC8,
+ * word at +0xC8, (s8 at +0xBE) * (u8 at +0xBD)). */
 void func_800D8AB8(StgRec *arg0) {
     MATRIX *temp_s2;
     VECTOR scl;
@@ -234,6 +244,8 @@ s32 func_800D9010(StgRec *arg0) {
     return 0;
 }
 
+/* With n = byte +0xBD >> 3: returns 1 if any of the first n words at +0xCC (stride 8) has a bit outside
+ * PSX_TAG_ADDR_MASK set, else 0. */
 s32 func_800D91FC(StgRec *arg0) {
     u8 n;
     u8 i; /* asm: `andi v0,v1,0xff` narrows the counter (v1) that an addiu steps */

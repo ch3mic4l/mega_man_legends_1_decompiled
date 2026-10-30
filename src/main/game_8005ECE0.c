@@ -845,15 +845,14 @@ void func_800605DC(void) {
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
  * player bytes +0x44F and +0x170), no answer runs func_80060EC0; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, D_80098B30 bit 18 runs func_80060248, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
- * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 46 differing lines of the asm (1,260 B; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
+ * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. FUNCTIONAL: 29 differing lines of the asm (1,256 B, the expected size; typed player fields, no second player pointer; the form with 16 lines (score 135) wrapped case 1 in a one-iteration do-while, a scheduling device, and was dropped by m7-dwaudit; docs/hard-ptrorder.md,
  * "The START-DOWN step"); test src/pc/functest/func_80060618.c. The screen is not identified, so the name stays. */
 extern u8 D_80098B2D;
 
 s32 func_80060618(u32 *state_word) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s8 *player = (s8 *)pl; /* the bytes +0x172 and +0x44F are not named in plwork.h */
-    u16 pad = D_800C0C2A[0];
     u32 list_pos;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u16 pad = D_800C0C2A[0];
     s32 flags;
 
     switch ((s8)ST(1)) {
@@ -876,7 +875,7 @@ s32 func_80060618(u32 *state_word) {
         }
         if ((D_80098A58 & 0x04000000) == 0) {
             func_8005382C(1, START_TEXT, 0x2F);
-            if (player[0x172] == 0) { /* PS1-layout */
+            if ((s8)pl->f172 == 0) {
                 Screen_fx_start(0, 0x2001C);
             }
             Screen_fx_start(1, 0x20009);
@@ -897,20 +896,20 @@ s32 func_80060618(u32 *state_word) {
                 ST(1)++;
                 break;
             case 1: {
-                s32 slot = player[0x172]; /* PS1-layout */
+                s32 slot = (s8)pl->f172;
 
                 if (slot == 0) {
                     func_8005382C(0, START_TEXT, 0x61);
                 } else if ((s8)pl->f44E <= 0) {
                     func_8005382C(0, START_TEXT, 0x60);
-                } else if (player[0x44F] == 0) { /* PS1-layout */
+                } else if (pl->f44F == 0) {
                     func_8005C218(slot + 0x80);
                     func_8005382C(0, START_TEXT, 0x5E);
-                    player[0x44F] = 1; /* PS1-layout */
-                    pl->f170 = player[0x172]; /* PS1-layout */
+                    pl->f44F = 1;
+                    pl->f170 = pl->f172;
                 } else {
                     func_8005382C(0, START_TEXT, 0x5F);
-                    player[0x44F] = 0; /* PS1-layout */
+                    pl->f44F = 0;
                     pl->f170 = 0;
                 }
                 ST(1) += 3;
@@ -931,7 +930,7 @@ s32 func_80060618(u32 *state_word) {
         break;
     case 3:
         {
-            u8 choice = flags = D_80098B2D;
+            u8 choice = D_80098B2D;
 
             ST(4) = choice;
             ST(5) = choice;
@@ -942,7 +941,7 @@ s32 func_80060618(u32 *state_word) {
         list_pos = ST(5);
         if (ST(4) < 0xD && Sce_flag_test(list_pos + 0x4C0) != 0) {
             Screen_fx_start(1, ST(4) + 9 | 0x20000);
-            if (player[0x172] == list_pos) { /* PS1-layout */
+            if ((s8)pl->f172 == list_pos) {
                 Screen_fx_start(0, 0x2001C);
                 func_80061840(state_word, list_pos);
             } else {
@@ -1006,7 +1005,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80060618);
 #endif
 
 extern u32 D_8008CB64[]; /* a data word read as the message text address; unsized, so not gp-relative */
-extern s8 D_800C1B64[]; /* inside Game_work: one byte */
 void func_800425FC(void *rec, s32 row);
 
 /* A START screen step routine (state word `state_word`, whose byte 1 is the sub-step; reached from the START screen by the L1 route of the userpath44 sweep, the screen is not identified). Sub-step 0
@@ -1278,33 +1276,33 @@ void func_80061320(void) {
     s32 count = Sce_flag_test(0x526) != 0 ? 3 : 2;
     s32 n;
 
-    ((PL_WORK *)D_800B51B0)->f4FC = 0;
-    ((PL_WORK *)D_800B51B0)->f4FD = 0;
-    ((PL_WORK *)D_800B51B0)->f4FE = 0;
-    ((PL_WORK *)D_800B51B0)->f4FF = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.f4FC = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.f4FD = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.f4FE = 0;
+    ((PL_WORK *)D_800B51B0)->f4F4.f4FF = 0;
     for (n = 0; n < count; n++) {
         s32 entry = ((u8 *)pl + n)[0x450]; /* PS1-layout: the picked entry of player n */
 
         if (entry != 0) {
             s32 ofs = (entry - 1) * 8;
 
-            pl->f4FC += ((u8 *)D_8008FE64)[ofs];
-            pl->f4FD += ((u8 *)D_8008FE65)[ofs];
-            pl->f4FE += ((u8 *)D_8008FE66)[ofs];
-            pl->f4FF += ((u8 *)D_8008FE67)[ofs];
+            pl->f4F4.f4FC += ((u8 *)D_8008FE64)[ofs];
+            pl->f4F4.f4FD += ((u8 *)D_8008FE65)[ofs];
+            pl->f4F4.f4FE += ((u8 *)D_8008FE66)[ofs];
+            pl->f4F4.f4FF += ((u8 *)D_8008FE67)[ofs];
         }
     }
-    if (pl->f4FC >= 8) {
-        pl->f4FC = 7;
+    if (pl->f4F4.f4FC >= 8) {
+        pl->f4F4.f4FC = 7;
     }
-    if (pl->f4FD >= 8) {
-        pl->f4FD = 7;
+    if (pl->f4F4.f4FD >= 8) {
+        pl->f4F4.f4FD = 7;
     }
-    if (pl->f4FE >= 8) {
-        pl->f4FE = 7;
+    if (pl->f4F4.f4FE >= 8) {
+        pl->f4F4.f4FE = 7;
     }
-    if (pl->f4FF >= 8) {
-        pl->f4FF = 7;
+    if (pl->f4F4.f4FF >= 8) {
+        pl->f4F4.f4FF = 7;
     }
 }
 
@@ -1732,7 +1730,43 @@ u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062028);
 #endif
 
+extern s16 D_800B56AA[];
+
+/* START screen: draws a small framed pair of numbers (the cell halfword of D_800B56AA[n * 4] and func_80037604(Player_work, n)) as one
+ * primitive chain: tags and a sprite built from the scratchpad pointer (+0x70), two Number_draw-style calls, then linked into the display
+ * buffer's table. Draws nothing when the second value is 0x7FFF or more.
+ * FUNCTIONAL: 57 lines off, 340 B against 356 (docs/hard-m7-mainasm3.md); equiv: src/pc/functest/func_80062118.c */
+#ifdef NON_MATCHING
+void func_80062118(s32 n) {
+    u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *start = PS1_P(u32, *prim_slot);
+    u32 *prim = start;
+    s32 cell = D_800B56AA[n * 4];
+    s32 val = func_80037604(D_800B51B0, n);
+    u32 *spr;
+    u32 *disp;
+
+    if (val < 0x7FFF) {
+        prim[1] = 0xE100000C;
+        prim[0] = (u32)2 << PSX_TAG_LEN_SHIFT;
+        prim[0] = ((u32)2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(prim + 5);
+        prim[2] = 0;
+        prim += 5;
+        spr = prim;
+        spr[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(spr + 5);
+        spr[1] = 0x64808080;
+        spr[2] = 0x8C00D1;
+        spr[4] = 0x80006;
+        spr[3] = 0x3E82F040;
+        prim = PS1_P(u32, func_8006227C(func_8006227C(PS1_A(spr + 5), 0x8C00B4, cell, 4), 0x8C00D8, val, 4));
+        disp = D_80098934;
+        addPrims(&PS1_P(DispBuf, disp[0])->ot, start, prim - 5);
+        *prim_slot = PS1_A(prim);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062118);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8006227C);
 

@@ -125,6 +125,7 @@ u8 *func_8002D2DC(u32 model, u32 index) {
     return PS1_P(u8, entries + (index & 0xFF) * 8);
 }
 
+/* Empty function: does nothing. */
 void func_8002D318(void) {
 }
 
@@ -397,6 +398,11 @@ typedef struct {
     u32 w[4];
 } Word4;
 
+/* Builds a Word4 at arg0 and returns arg0. The sublist record is the word pointer stored at arg1 +
+ * arg2 * 4 + 0x18; its head word's low byte (a word count) offsets to the pair arg3 (two words at
+ * index arg3 * 2 + 1 past that offset). Stores: the head word, the pair's second word >> 24, the
+ * pair's first word masked to an address with the KSEG0 base, and the second word likewise masked
+ * with the KSEG0 base. */
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
     Word4 sp;
     u32 *rec = PS1_P(u32, *PS1_P(u32, (u32)arg1 + (u32)arg2 * 4 + 0x18)); /* PS1-layout: the sublist word of the node */
@@ -466,15 +472,18 @@ Bytes12 *func_8002DDA0(Bytes12 *dst, Row16x4 *tbl, s32 i) {
     return dst;
 }
 
+/* Copies the two words at arg2 into row arg1 of arg0 (rows of two words). */
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2) {
     arg0[arg1][0] = arg2[0];
     arg0[arg1][1] = arg2[1];
 }
 
+/* Stores the word *arg2 into word 0 of row arg1 of arg0 (rows of four words). */
 void func_8002DE20(s32 (*arg0)[4], s32 arg1, s32 *arg2) {
     arg0[arg1][0] = *arg2;
 }
 
+/* Copies three words from arg2 into words 1 to 3 of row arg1 of arg0 (rows of four words). */
 void func_8002DE34(s32 (*arg0)[4], s32 arg1, s32 *arg2) {
     arg0[arg1][1] = arg2[0];
     arg0[arg1][2] = arg2[1];
@@ -582,7 +591,128 @@ void func_8002DEEC(u8 *obj) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002DEEC);
 #endif
 
+/* Proposed name Model_block_draw. Draws one model block (a ModelHead) for func_8002DEEC: projects its vertices through the GTE into the
+ * scratchpad (screen xy at 0x100, depth at 0x300), then adds each front-facing triangle (code 0x24) and quad (code 0x2C) to the ordering table
+ * as a textured polygon in the primitive buffer. The polygon colour is the word at scratchpad 0xE4; the head's word w only carries texture state
+ * (its high half is or-ed into the CLUT field, its low half into the texture-page field). Nothing is drawn when the block has no vertices. */
+#ifdef NON_MATCHING
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+typedef struct {
+    u16 uv0, uv1, uv2, uv3; /* texture words of the corners (the quad uses all four) */
+    u32 idx;                /* vertex indices: bytes 0..2 (and 3 for a quad) */
+} ModelFace;
+PS1_LAYOUT(ModelFace, 0x0C);
+
+void func_8002E3D0(ModelHead *blk) {
+    u32 *sxy = SPAD(0x100);
+    u16 *sz = SPAD(0x300);
+    u32 texture_state = blk->w;
+    u32 i, nvert;
+    s32 depth;
+    u32 *ot;
+    u32 *prim;
+    ModelFace *face;
+    u32 *vtx_in;
+    u32 corners;
+    u32 next0, next1, next2, next3, next4, next5;
+
+    nvert = blk->nvert;
+    if (nvert != 0) {
+        vtx_in = PS1_P(u32, blk->vtx);
+        gte_lwc2(0, vtx_in, 0);
+        gte_lwc2(1, vtx_in, 4);
+        gte_lwc2(2, vtx_in, 8);
+        gte_lwc2(3, vtx_in, 12);
+        gte_lwc2(4, vtx_in, 16);
+        gte_lwc2(5, vtx_in, 20);
+        for (i = 0; i < nvert; i += 3) {
+            gte_rtpt();
+            vtx_in += 6;
+            next0 = vtx_in[0];
+            next1 = vtx_in[1];
+            next2 = vtx_in[2];
+            next3 = vtx_in[3];
+            next4 = vtx_in[4];
+            next5 = vtx_in[5];
+            gte_swc2(12, sxy, 0);
+            gte_swc2(13, sxy, 4);
+            gte_swc2(14, sxy, 8);
+            sz[0] = gte_mfc2_nd(17);
+            sz[1] = gte_mfc2_nd(18);
+            sz[2] = gte_mfc2_nd(19);
+            gte_mtc2(0, next0);
+            gte_mtc2(1, next1);
+            gte_mtc2(2, next2);
+            gte_mtc2(3, next3);
+            gte_mtc2(4, next4);
+            gte_mtc2(5, next5);
+            sxy += 3;
+            sz += 3;
+        }
+        sxy = SPAD(0x100);
+        sz = SPAD(0x300);
+        face = PS1_P(ModelFace, blk->tri);
+        for (i = blk->ntri; i != 0; i--, face++) {
+            corners = face->idx;
+            gte_lwc2(12, &sxy[corners & 0xFF], 0);
+            gte_lwc2(14, &sxy[(corners >> 16) & 0xFF], 0);
+            gte_lwc2(13, &sxy[(corners >> 8) & 0xFF], 0);
+            gte_nclip();
+            if ((s32)gte_mfc2(24) > 0) {
+                prim = PS1_P(u32, sxy[-0x24]);
+                sxy[-0x24] += 0x20;
+                gte_swc2(12, prim, 8);
+                gte_swc2(13, prim, 0x10);
+                gte_swc2(14, prim, 0x18);
+                gte_mtc2(17, sz[corners & 0xFF]);
+                gte_mtc2(18, sz[(corners >> 8) & 0xFF]);
+                gte_mtc2(19, sz[(corners >> 16) & 0xFF]);
+                gte_avsz3();
+                gte_swc2(7, &depth, 0);
+                ot = PS1_P(u32, sxy[-0x31]) + (depth >> 1);
+                addPrimLen(ot, prim, 7);
+                prim[1] = sxy[-7] | 0x24000000;
+                prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | sxy[-8];
+                prim[5] = (texture_state << 16) | face->uv1 | 0x200000;
+                prim[7] = face->uv2;
+            }
+        }
+        face = PS1_P(ModelFace, blk->quad);
+        for (i = blk->nquad; i != 0; i--, face++) {
+            corners = face->idx;
+            gte_lwc2(12, &sxy[corners & 0xFF], 0);
+            gte_lwc2(14, &sxy[(corners >> 16) & 0xFF], 0);
+            gte_lwc2(13, &sxy[(corners >> 8) & 0xFF], 0);
+            gte_nclip();
+            if ((s32)gte_mfc2(24) > 0) {
+                prim = PS1_P(u32, sxy[-0x24]);
+                sxy[-0x24] += 0x28;
+                gte_swc2(12, prim, 8);
+                gte_swc2(13, prim, 0x10);
+                gte_swc2(14, prim, 0x18);
+                prim[8] = sxy[corners >> 24];
+                gte_mtc2(16, sz[corners & 0xFF]);
+                gte_mtc2(17, sz[(corners >> 8) & 0xFF]);
+                gte_mtc2(18, sz[(corners >> 16) & 0xFF]);
+                gte_mtc2(19, sz[corners >> 24]);
+                gte_avsz4();
+                gte_swc2(7, &depth, 0);
+                ot = PS1_P(u32, sxy[-0x31]) + (depth >> 1);
+                addPrimLen(ot, prim, 9);
+                prim[1] = sxy[-7] | 0x2C000000;
+                prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | sxy[-8];
+                prim[5] = (texture_state << 16) | face->uv1 | 0x200000;
+                prim[7] = face->uv2;
+                prim[9] = face->uv3;
+            }
+        }
+    }
+}
+
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E3D0);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002E7A8.c (pc_functest); the boot-rung RAM compare (M7) is pending. Not
@@ -1146,6 +1276,7 @@ void func_8002F998(u8 *rec, s16 *v) {
 
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key);
 
+/* One-call wrapper: calls func_8002FA38(arg0, ENTRY_TABLE_STAGE, arg1). */
 void func_8002F9C4(u8 *arg0, u8 *arg1) {
     func_8002FA38(arg0, ENTRY_TABLE_STAGE, arg1);
 }
@@ -1288,6 +1419,8 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     }
 }
 
+/* Returns arg0 & 0x10 when arg0 < 0x20; otherwise arg0 & 0xE0, except that a result of 0xA0
+ * becomes 0x80. */
 s32 func_8002FE74(u32 arg0) {
     s32 var_a0;
 
@@ -1375,6 +1508,8 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side) {
     return out;
 }
 
+/* For each of the three words of arg0, stores into the matching halfword of arg1 the word >> 16
+ * (arithmetic) plus 1 if the word has mask 0x8000 set (a rounded high halfword). */
 void func_80030150(s32 *arg0, s16 *arg1) {
     s32 v;
 
@@ -1770,6 +1905,9 @@ s32 func_800310CC(VECTOR *a, VECTOR *b) {
     return result;
 }
 
+/* From the differences of a and b (dz = (vz difference) << 4, dx = (vx difference) << 16): dz > 0
+ * returns catan(dx / dz) + 0x800; dz < 0 returns (0x1000 - catan(-dx / dz)) & 0xFFF; dz == 0
+ * returns 0xC00 if dx >= 0, else 0x400. */
 s32 func_80031198(SVECTOR *a, SVECTOR *b) {
     s32 dz = (b->vz - a->vz) << 4;
     s32 dx = (b->vx - a->vx) << 16;

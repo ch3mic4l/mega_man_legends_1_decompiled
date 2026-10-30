@@ -36,6 +36,10 @@
 #define PS1_SCRATCH_SIZE 0x2000
 #define SCRATCHPAD(off) (PS1_SCRATCH_BASE + (off))
 
+/* the last word addresses func_80012988 accepts for its cursor: 0x80 bytes below the end of RAM, and the end of the scratchpad's first 0x380 bytes */
+#define PS1_KSEG0_CURSOR_LIMIT 0x801FFF80
+#define PS1_SCRATCH_CURSOR_LIMIT 0x1F800380
+
 /* The overlay windows: the SHL arm-weapon overlays load at 0x800D8800, the stage overlays at 0x80100000, SUPPORT at 0x801D8000. An
  * address from here to the end of RAM names overlay code (or data), not main's: pc_ps1_fn's table covers main only (R4). */
 #define PS1_OVL_WINDOW_FIRST 0x800D8800
@@ -59,7 +63,7 @@
 /* Six words at the stage's fixed draw list (the +0x18 words of the record at 0x801F6030): each the address of a header (size byte, then the count in units of two and
  * the eight-byte items) that func_8003A744 lights. Who writes the words is not traced. */
 #define DRAW_LIST_FIRST 0x801F6048
-/* The model block (form [header, n words, pairs...], run by func_80024E94) that the scene set-up func_80023728 runs after copying its two scratchpad blocks; contents not identified. Name tentative. */
+/* The model block (form [header, n words, pairs...], run by func_80024E94) that the scene set-up Scene_view_draw runs after copying its two scratchpad blocks; contents not identified. Name tentative. */
 #define SCENE_MODEL_BLOCK 0x801F6080
 #define PS1_STAGE_WINDOW 0x80100000
 

@@ -339,6 +339,9 @@ void func_80110A10(StgRec *obj) {
     }
 }
 
+/* Stores d = func_80030254(Player_work, record) in the word at +0x350. With f09 0: when d < 0x12C,
+ * func_800322A8(record, 4, 0), f0B = 0, f09 += 1. With f09 1: when (s8)fA7 < 0,
+ * func_800322A8(record, 0, 0), f08 = 1, f09 = 0, f0B = 0. */
 void func_80110D6C(StgRec *arg0) {
     u32 temp_v0;
     u32 temp_v1;
@@ -369,12 +372,73 @@ extern s8 Game_stage[];
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80110E1C);
 
+/* f08 = 1, f09 = 0. */
 void func_80110FF4(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f09 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80110A10", func_80111004);
+extern s16 D_800B5206[];
+/* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
+ * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_801115A8.
+ * The same function as st10's func_8010925C (identical asm: tools/families.py). */
+void func_80111004(StgRec *rec) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    u32 contact;
+    /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
+    s16 speed;
+    s16 decel;
+
+    switch (rec->f09) {
+    case 0:
+        rec->f56 = D_800B5206[0];
+        rec->f44 = rec->f46 = 0x200;
+        sub->f1C = 0x18;
+        rec->f368 = 0;
+        rec->f366 = 0;
+        func_800322A8((u8 *)rec, 4, 0);
+        rec->f0B = 0;
+        rec->f09 += 1;
+        /* fallthrough */
+    case 1:
+        if (sub->fC & 0x2000000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            if ((u8)rec->fAC != 0) {
+                func_800322A8((u8 *)rec, 0, 0);
+                rec->f0B = 0;
+            }
+            break;
+        }
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        contact = func_8004B414((u8 *)rec);
+        if (contact != 0) {
+            func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
+        }
+        speed = rec->f44;
+        decel = sub->f1C;
+        if ((speed >= 0 ? speed : -speed) <= (decel >= 0 ? decel : -decel)) {
+            sub->f1C = 0;
+            rec->f44 = 0;
+        } else {
+            rec->f44 = speed >= 0 ? speed - decel : speed + decel;
+        }
+        if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        }
+        func_801115A8(rec, contact);
+        if (rec->fA7 < 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f44 = rec->f46 = rec->f48 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->f0B = 0;
+        }
+        break;
+    }
+}
 
 s32 func_80042238(u8 *);
 extern s16 D_80098A72;
@@ -440,6 +504,9 @@ void func_80111230(StgRec *arg0) {
     }
 }
 
+/* Sets f66. With arg1 == 0: ((rand() * the halfword at scratchpad 0x2) & 0xF) - 8, times 4.
+ * Otherwise starts from the old f66, becomes 0x10 when mask 0x500 of arg1 is set, then is negated
+ * (as an s16) when mask 0xA00 is set. */
 void func_80111474(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
     s32 var_v1;
@@ -460,6 +527,10 @@ void func_80111474(StgRec *arg0, u32 arg1) {
 }
 
 extern s32 D_80118D1C[4];
+/* When the player's f184 equals this record's address: clears mask 0x02 of pl->f00, sets mask 0x40
+ * of pl->fBD, clears pl->f184, loads D_80118D1C with (f180 vx, f180 vy - 0x20, f180 vz) of that
+ * record, calls Camera_move_start_scene_hold(D_80118D1C, 0x100, func_80031198(player pos, record
+ * pos) + 0x800, D_800A396C) and returns 1. Otherwise returns 0. */
 s32 func_801114F0(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
@@ -480,6 +551,9 @@ s32 func_801114F0(StgRec *arg0) {
 }
 
 s32 func_80048E6C(u8 *rec);
+/* h = func_80048E6C(record). When mask 0x1000 of arg1 is clear: f46 += 4 and pos.y += f46, and if
+ * the new pos.y is above (s16)h it is reset as below. When the mask is set (or on that reset):
+ * pos.y = h, f46 = 0. Then f20 = pos.y * 0x10000. */
 void func_801115A8(StgRec *arg0, u32 arg1) {
     s32 h = func_80048E6C((u8 *)arg0);
     u16 d;
@@ -501,6 +575,8 @@ reset:
     arg0->f20 = arg0->pos.y * 0x10000;
 }
 
+/* When arg1 is nonzero: sub.flags += 1; once it is >= 0x3D, sub.flags = 0, f09 = 0x14 and the
+ * halfword at +0x34A = (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_80111634(StgRec *arg0, s32 arg1) {
     u16 n;
     s32 r;
@@ -524,6 +600,12 @@ PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+/* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4,
+ * D_800B5274 = the player position at D_800B51C4, calls func_80030418(record, Player_work, {2, 9,
+ * 4}, sp10); when mask 0x10 of its result is set returns 1. Else: pos = pos2, copies the 16 bytes
+ * at +0x34 to +0x1C; with the byte at +0xAC nonzero func_800322A8(record, 0, 0) and f0B = 0; else
+ * f0B += 1 and, at f0B >= 0x3D, func_800322A8(record, 1, 0), f09 = 0x14, the halfword at +0x34A =
+ * (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 func_801116A4(StgRec *r) {
     s32 sp10[4];
     s16 sp20[3];

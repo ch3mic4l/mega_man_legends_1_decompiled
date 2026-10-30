@@ -3,8 +3,8 @@
 ## Current settings (moved from CLAUDE.md, 2026-10-10)
 
 Same cc1, unsigned char and aspsx 2.56 in every unit. `-G`: main **32 (provisional; 64 not ruled out)**, except
-`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c`, `src/main/game_80013FB8.c` and `src/main/game_8001DDE4.c` (the loader file's tail after the `-G32` block `src/main/game_8001DD88.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
-D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment), 2026-10-21 (the eleventh), 2026-10-25 (the twelfth), 2026-10-26 (the thirteenth) and 2026-10-27 (the fourteenth); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
+`src/main/game_80017618.c`, `src/main/game_800155A4.c`, `src/main/pool_alloc.c`, `src/main/nearobj_table.c`, `src/main/game_8003545C.c`, `src/main/game_8005ECE0.c` `src/main/game_8003B5B4.c`, `src/main/game_8002C794.c`, `src/main/game_8002037C.c`, `src/main/game_8001FE38.c`, `src/main/game_80031618.c`, `src/main/game_80013FB8.c`, `src/main/game_80063058.c`, `src/main/game_80014394.c` and `src/main/game_8001DDE4.c` (the loader file's tail after the `-G32` block `src/main/game_8001DD88.c`), per-file **`-G0`** overrides (`files:` in `config/compilers.yaml`,
+D1 amendments 2026-09-30, 2026-10-02, 2026-10-11 (twice), 2026-10-12, 2026-10-14, 2026-10-18, 2026-10-19 (the tenth amendment), 2026-10-21 (the eleventh), 2026-10-25 (the twelfth), 2026-10-26 (the thirteenth), 2026-10-27 (the fourteenth) and 2026-10-28 (the fifteenth and the sixteenth; a seventeenth and an eighteenth were measured, not adopted); resolve a file's settings with `configure.unit_compiler(compilers, unit, source)`, never the unit's `g`
 or `opt`; a `files:` entry may also set `opt`, cc1 flags replacing the unit's `-O2`, unused today);
 overlays and LOGO 0. maspsx must be given the same `-G` explicitly (it defaults to 0 and does not inherit
 cc1's); the final `as` is always `-G0`. In the pipeline, `<g>` is that value (main 32, overlays/LOGO 0).
@@ -385,6 +385,24 @@ main, unsigned char) and vary one axis.
     function changes tier.
   - Mechanism: `units.main.files: {src/main/game_80013FB8.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
+- *D1 amendment, 2026-10-28 (fifteenth): `src/main/game_80063058.c` (the four cursor-menu steps of the debug menu: `func_80063058`, `func_80063334`, `func_80063604`, `func_800638D8`, 0x80063058..0x80063BA8, 2,904 B) is compiled at `-G0`, cut out of `game_8006259C.c`.* Approved by the user (2026-10-28), adopted in m7-statefam1-r2. Evidence, measured on the binary and the C
+  (`docs/hard-m7-statefam1.md`): the four functions read scalar externs (`D_800987D4`, `D_800B531A/B`, `D_800B5321/3`) by an absolute `lui` pair, which at the main unit's `-G32` becomes `$gp`-relative.
+  - The cut is `game_8006259C.c` (0x8006259C..0x80063058, `-G32`; the still-ASM `func_80062CF0` is its last function), `game_80063058.c` (the block, `-G0`) and `game_80063BA8.c` (0x80063BA8..0x80064060, the rest of
+    the original unit, `-G32`). `config/splat.us.main.yaml` has the code starts 0x53858 and 0x543a8. The shift census gives each of the three objects its own acknowledged `abs-sym` counts
+    (`config/shift_acknowledged.us.yaml`). `tests/test_expected.py` and `tests/test_compilers_config.py` follow. No MATCHING function moved into the -G0 file.
+  - Mechanism: `units.main.files: {src/main/game_80063058.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
+- *D1 amendment, 2026-10-28 (sixteenth): `src/main/game_80014394.c` (`func_80014394`, the two-quad overlay, 120 B asm, and `func_8001456C`, the title menu's tab strip, still FUNCTIONAL; 0x80014394..0x80014AC0) is compiled at `-G0`.*
+  Approved by the user (2026-10-28), adopted in m7-cut80014394-r1. Evidence, measured on the binary and the C (`docs/hard-m7-mainuntried3.md`, `docs/hard-m7-devsweep2.md`):
+  - `func_80014394` reads the display-buffer pointer `D_80098934` by an absolute `lui`/`lw` before each of its two `AddPrim`s. At `-G32` every device-free form is 27 lines off (a scalar goes through `$gp`, a `[]`
+    extern keeps its address in a saved register); at `-G0` with a scalar extern it MATCHES (`tools/diff.py`).
+  - `func_8001456C` (FUNCTIONAL) is closer at `-G0` too: 25 differing lines, score 1115, against 51 lines, score 2550 at `-G32`; so the whole file moves, no split (the rest of the original unit after the
+    fourteenth amendment's `game_80013FB8.c`). The shift census needs no change (the file's 4 `abs-sym.bss` sites stay as acknowledged). `tests/test_expected.py` and `tests/test_compilers_config.py` follow.
+  - Mechanism: `units.main.files: {src/main/game_80014394.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
+
+- *D1 amendment, 2026-10-28 (seventeenth): measured, not adopted.* The user approved "measure first, keep only on a gain" for `-G0` + `-O2 -fno-expensive-optimizations` on `func_8001C95C` (the loader's CD supervisor, now `Cd_supervise`) in a file of its own (`game_8001C95C.c`, the rest of the tail in `game_8001CAAC.c`). m7-d1lane1-r1 adopted it; review r1 refused the scalar `extern u8 D_80098A98;` the match needed (the object is an 8-byte array: a scalar extern for it is UB, ruling 2026-10-28), and r2 found no device-free array form: the best is 6 lines off in r1's convention (332 B against 336 B); the only score-0 permuter result parks a constant in a local (a device). So the cut gained nothing and was undone (`398f65c05`): `game_80017618.c` again holds the whole loader at its previous settings. Figures, the wider-range collateral with sizes and the other candidates: `docs/hard-m7-d1lane1.md`.
+
+- *D1 amendment, 2026-10-28 (eighteenth): measured, not adopted.* The user approved "measure first" for a `-G0` cut of `func_8002D4B8` (`game_8002D004.c`, the 0x20-byte primitive), with the honest array extern only. With `D_800988FC` as the array (`extern s32 D_800988FC[];`, `[0]`) the function has 6 differing lines (score 230) at both `-G0` and `-G32`: the compiler keeps one `lui/addiu` base in `a2` for the load and the store, the target has a `lui/lw` and a second `lui at; sw`. Sized `[1]`, `*D_800988FC`, `[0]++`, `u32` count, mixed deref/index and a store after the table store (12 lines) all give the same 6 lines. Only the scalar extern for the array object gives 1 line (score 5) at `-G0` (5 lines, 76 B at `-G32`), and that is UB (refused). Neighbours at `-G0` and `-G32` are identical (`func_8002D464` 6 and 6 lines, `func_8002D50C` 75 and 75, `func_8002D320` 44 and 44, `func_8002D404` MATCH at both), so a cut would change none of them. No cut, no config change; `func_8002D4B8` stays FUNCTIONAL.
+
 ### -fno-expensive-optimizations, observed and not adopted
 
 Observation for `src/main/game_80017618.c` (2026-09-30). **Not adopted**: the user decided (2026-09-30) to keep the
@@ -424,6 +442,7 @@ mechanism (below) and to enable the flag on no file; the loader file stays at th
   Confirmed 2026-09-30, user, when closing M4: the four functions stay `INCLUDE_ASM` as documented hard
   (`docs/hard.md`) and M4 closes without them (`docs/PLAN.md`, Part 3). Also revisit if functions in other files match
   only with the flag.
+  Revisited 2026-10-28 (seventeenth amendment, above): `C95C` alone in a file of its own matched only with a scalar extern for an array object (UB, refused); measured, not adopted. All five stay as documented.
 
 ### -G for overlays
 

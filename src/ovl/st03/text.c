@@ -386,6 +386,7 @@ void func_80100BF8(TitleCtl *ctl) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text", func_80100BF8);
 #endif
 
+/* When f04 is 0: calls func_80103AB0(0x16), then sets f04 = 0xFF. */
 void func_80100ECC(TitleCtl *h) {
     StgRec *arg0 = (StgRec *)h;
     if (arg0->f04 == 0) {
@@ -1432,6 +1433,14 @@ extern u32 D_8011CA80;
 extern s16 D_8011CA84;
 extern u32 D_8011CB38[];
 
+/* Per frame: a switch on f06 (cases 0 to 17) that steps a scripted sequence. It starts a camera
+ * move (Camera_move_start), sets the player record's saved position and rotation, issues sound
+ * and message calls (func_8001A008, func_8001DA8C, func_80053A08), counts f0C down, and waits on
+ * Sce_flag_test(0x607) or on D_80098A58 mask 0x08000000. After the switch, when f06 - 3 is below
+ * 0xD as an unsigned value and the byte at c->cb is not 0xFF, calls the handler stored in the
+ * word at +4 of that record with c. Then, when f06 is below 0x10 and func_8001DE84() is nonzero,
+ * stops sounds and Moji, sets f06 to 0x11 (when f06 < 2) or 0x10, and resets the player's saved
+ * position and rotation. */
 void func_80102DBC(StgRec *ctl) {
     TitleCtl *c = (TitleCtl *)ctl;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

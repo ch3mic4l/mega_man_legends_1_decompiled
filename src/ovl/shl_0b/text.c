@@ -63,6 +63,7 @@ typedef struct {
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
+/* Calls the handler D_800D8F88[f08] with the record, then func_80051BAC(rec). */
 void func_800D8804(u8 *rec) {
     PS1_FN(ShlFn, D_800D8F88[((ShlFxRec *)rec)->f08])(rec);
     func_80051BAC(rec);
@@ -158,6 +159,11 @@ s32 func_8004B414(u8 *rec);
 
 void func_800D8EF4(u8 *rec);
 
+/* When func_80037694(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: func_800D8EF4, func_80031930
+ * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
+ * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
+ * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
+ * func_8004AC8C(rec + 0x44, result) is called. Ends with func_800D8E64(rec, 0x4000). */
 void func_800D8AAC(u8 *arg0) {
     ShlFxRec *r = (ShlFxRec *)arg0;
     s32 temp_v0_2;
@@ -293,6 +299,8 @@ void func_800D8D14(u8 *fx) {
 INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8D14);
 #endif
 
+/* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, arg1 & 0xFFFF, f01, rec + 0xC4,
+ * fD4 | 0x08000000, 0, 0x80) and zeroes the words fBC, fC0, fC4 and fC8. */
 void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     StgPos pos;
 
@@ -306,6 +314,8 @@ void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     arg0->fC8 = 0;
 }
 
+/* Takes a record from func_80031618; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,
+ * f0D = D_800D8F98[fD0 of the SHL record], and the 8 bytes at +0x14 of the SHL record are copied to its f38. */
 void func_800D8EF4(u8 *rec) {
     StgFx *fx;
     u8 b;

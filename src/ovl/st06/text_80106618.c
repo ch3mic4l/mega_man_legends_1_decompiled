@@ -84,7 +84,28 @@ void func_801067BC(StgHdlRec *arg0) {}
 
 void func_801067C4(StgHdlRec *arg0) {}
 
+/* Init of the stage record: func_8001E6C0(0, 0, 0), D_800BC7F0 = D_80124484, fA4 (+0xA4) = D_801245B0; clears bit 0x20 of byte +6
+ * of the two spawned records at D_80124434 and D_80124434 + 0x14 (func_8001EAE8); D_800B51B8 = 3, D_800B51B9 = 1, D_800B51BC = 0. */
+#ifdef NON_MATCHING
+void func_801067CC(StgHdlRec *arg0) {
+    s32 i;
+    u8 *rec = D_80124434;
+
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_80124484);
+    arg0->fA4 = PS1_A(D_801245B0);
+    for (i = 0; i < 2; i++) {
+        u8 *spawned = func_8001EAE8(rec);
+        spawned[6] &= 0xDF; /* PS1-layout: object flag byte +6 */
+        rec += 0x14;
+    }
+    D_800B51B8 = 3;
+    D_800B51B9 = 1;
+    D_800B51BC = 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80106618", func_801067CC);
+#endif
 
 /* Unless f08 (+0x08) is 0xFF, calls the handler stored as word 1 of the table at fA4 (+0xA4) with the record. */
 void func_8010687C(StgHdlRec *arg0) {

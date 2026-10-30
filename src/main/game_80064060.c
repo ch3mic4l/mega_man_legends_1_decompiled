@@ -46,38 +46,38 @@ typedef struct {
 PS1_LAYOUT(FxDB, 0x90);
 extern u32 D_80098934[];
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 6 differing lines of the asm (size 540 B) after the time box: the register of the gauge value in the third mode (v1, the original takes a0); equiv: src/pc/functest/func_800640F0.c */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 
-/* The screen-effect handler for the START screen's strip (kind 0 of D_8008DD64; the record's word is a table of 16-byte FxStripEntry, negative mode ends the table): draws one sprite packet (code 0x64, grey)
- * per entry behind a draw-mode packet whose word is 0xE1000000 | the record's parameter byte, from the scratchpad's primitive pointer, and links the chain into the ordering table slot (the record's mode
- * byte) of the display buffer. The entry's three data words become the sprite's position, texture word and size. The entry's mode decides whether the sprite is kept: 1 unless the pad halfword in the
- * scratchpad has bit 0x10; 2 on every other quarter second ((counter / 15) % 60 even); 3 always, but a gauge value above 0x50 moves the texture's u back and widens the sprite by 5 for each 16 above 0x41;
- * any other mode always. A skipped sprite is overwritten by the next. The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the record's table word is read first, the
- * parameter byte after the head's first tag store, the entry's mode after the sprite's stores; the record's slot byte is read twice at the end (addPrims names the table slot in both of its accesses, so a chain that
- * overlaps the record sees the slot byte the first link store left). Proposed name: Fx_strip_draw. */
-void func_800640F0(EffectRec *rec) {
+/* START screen strip effect (kind 0 of D_8008DD64): draws one grey sprite (0x64) per kept 16-byte FxStripEntry behind a draw-mode packet (0xE1000000 | rec->param),
+ * built at the scratchpad primitive pointer and linked into ot[rec->mode]. Entry mode 1 is skipped while pad bit 0x10 is set, 2 on odd quarter seconds, 3 shifts the sprite by the
+ * gauge value above 0x41 (5 per 16); a skipped sprite is overwritten by the next. The record's slot byte is read twice at the end (addPrims names the slot in both accesses). */
+void Fx_strip_draw(EffectRec *rec) {
     u32 *prim;
-    u32 *start;
-    FxStripEntry *ent = PS1_P(FxStripEntry, rec->word);
-    u32 buf;
+    u32 *head;
+    FxStripEntry *ent;
+    u32 disp;
+    u32 draw_param;
 
+    ent = PS1_P(FxStripEntry, rec->word);
     prim = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    setaddr(prim, 0);
-    setlen(prim, 2);
-    prim[1] = 0xE1000000 | rec->param;
+    PSX_TAG_WORD(prim) = 2 << PSX_TAG_LEN_SHIFT;
+    draw_param = rec->param;
+    catPrimLen(prim, prim + 5, 2);
+    prim[1] = 0xE1000000 | draw_param;
     prim[2] = 0;
-    catPrim(prim, prim + 5);
-    start = prim;
+    head = prim;
     prim += 5;
     do {
-        catPrim(prim, prim + 5);
-        setlen(prim, 4);
+        s32 fx_mode;
+
+        catPrimLen(prim, prim + 5, 4);
         prim[1] = 0x64808080;
         prim[2] = ent->pos;
         prim[3] = ent->tex;
         prim[4] = ent->size;
-        switch (ent->mode) {
+        /* NEEDED: the asm reads the halfword (lh) and shifts; without (s16) 9 lines differ, caching it in a local 32 */
+        fx_mode = (s16)ent->modehw >> 8;
+        switch (fx_mode) {
         case 1:
             if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x10) goto skip;
             break;
@@ -85,13 +85,13 @@ void func_800640F0(EffectRec *rec) {
             if (((D_800C1B1C[0] / 15) % 60) & 1) goto skip;
             break;
         case 3: {
-            s32 g = (s16)D_800B5260[0];
+            /* NEEDED: (s16) is the asm's lh; without it 1 line differs */
+            s32 gauge = (s16)D_800B5260[0];
 
-            if (g > 0x50) {
-                s32 d = ((g - 0x41) >> 4) * 5;
-
-                *(u8 *)&prim[3] -= d;
-                *(u16 *)&prim[4] += d;
+            if (gauge > 0x50) {
+                gauge = ((gauge - 0x41) >> 4) * 5;
+                *(u8 *)&prim[3] -= gauge;
+                *(u16 *)&prim[4] += gauge;
             }
             break;
         }
@@ -99,33 +99,30 @@ void func_800640F0(EffectRec *rec) {
         prim += 5;
     skip:
         ent++;
-    } while (ent->mode >= 0);
-    buf = D_80098934[0];
+    } while ((s16)ent->modehw >= 0);
+    disp = D_80098934[0];
     {
-        FxDB *db = PS1_P(FxDB, buf);
+        FxDB *db = PS1_P(FxDB, disp);
         u32 *last = prim - 5;
 
-        addPrims(&db->ot[rec->mode], start, last);
+        addPrims(&db->ot[rec->mode], head, last);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800640F0);
-#endif
 
 #ifdef NON_MATCHING /* FUNCTIONAL (1,040 B asm; m7-lane6big5 structured it, 1,056 B, docs/hard-m7-lane6.md); equiv: src/pc/functest/func_8006430C.c */
 extern s8 D_800B531A[]; /* mode 9's byte */
 extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 
-/* The screen-effect handler for the item grid (kind 1 of D_8008DD64, the sibling of func_800640F0; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
+/* The screen-effect handler for the item grid (kind 1 of D_8008DD64, the sibling of Fx_strip_draw; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
  * sprite packet (code 0x64, grey) per kept entry behind a draw-mode packet 0xE100000C, from the scratchpad's primitive pointer (the packets are 0x28 bytes apart), and links the chain into the ordering
  * table slot (the record's mode byte) of the display buffer. The entry's cell number puts the sprite on a grid of 6 columns (0x2C apart, from x 0x22) and rows (0x28 apart, from y 0x3C) plus the entry's
  * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (Sce_flag_test, three queries per entry) and the entry's mode choose
  * the texture word or drop the sprite (a dropped one is overwritten by the next): 0 and 13 the flag f (0: the fallback word 0x3C484080 without it, 13: dropped); 1 the three flags together (the
  * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
  * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
- * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in func_800640F0). The original reads the cell and the mode as one halfword
+ * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
  * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count n from one entry to the next (a mode 9..12 that sets none would
  * test the one before; none does).
  * Proposed name: Fx_grid_draw. */
@@ -363,39 +360,34 @@ void Card_flush_hw_events(void) {
     TestEvent(D_80098724);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80064A7C.c (pc_functest). Not matched (docs/hard-ptrorder.md): the C is 252 bytes
- * against 228, the constants 3 and 1 are held in saved registers across the loop where the asm loads 3 and 2 into v0 at each test. */
-/* "Ready" for slot 0/1 (channel slot << 4): flush, _card_info, software wait; TIMEOUT 1 (no card), ERROR 3; NEW takes the hardware flush,
- * _card_clear (a return other than 1 starts over), the hardware wait (nonzero is 3), then the load; IOE goes straight to the load: flush,
- * _card_load, VSync(72), software wait: IOE 0, NEW 4, TIMEOUT/ERROR 3. The returns of _card_info and _card_load are not read. */
+/* Card ready check for slot 0/1 (channel slot << 4). Returns 0 ready, 1 no card, 3 error/timeout, 4 new card; waits on the card events
+ * and calls _card_info, _card_clear (a NEW card starts over unless it returns 1) and _card_load, then VSync(72). Called by the card file functions below.
+ * The retry is a goto, as in the original: the asm recomputes slot << 4 at every call, which no C loop statement gives (m7-mainsecond3). */
 s32 func_80064A7C(s32 slot) {
     s32 r;
 
     VSync(0);
-    do {
-        Card_flush_sw_events();
-        _card_info(slot << 4);
-        r = Card_wait_sw_event();
-        if (r == 3) {
+retry:
+    Card_flush_sw_events();
+    _card_info((u32)slot << 4);
+    r = Card_wait_sw_event();
+    if (r == 3) {
+        return 3;
+    }
+    if (r == 1) {
+        return 1;
+    }
+    if (r == 2) {
+        Card_flush_hw_events();
+        if (_card_clear((u32)slot << 4) != 1) {
+            goto retry;
+        }
+        if (Card_wait_hw_event() != 0) {
             return 3;
         }
-        if (r == 1) {
-            return 1;
-        }
-        if (r == 2) {
-            Card_flush_hw_events();
-            if (_card_clear(slot << 4) != 1) {
-                continue;
-            }
-            if (Card_wait_hw_event() != 0) {
-                return 3;
-            }
-        }
-        break;
-    } while (1);
+    }
     Card_flush_sw_events();
-    _card_load(slot << 4);
+    _card_load((u32)slot << 4);
     VSync(72);
     r = Card_wait_sw_event();
     if (r == 2) {
@@ -403,9 +395,6 @@ s32 func_80064A7C(s32 slot) {
     }
     return -(r != 0) & 3;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80064A7C);
-#endif
 
 /* "Present?": _card_info and the software wait, no flush before it: TIMEOUT 0, NEW 1, IOE 1, ERROR -1. */
 s32 Card_probe(s32 slot) {
@@ -621,8 +610,6 @@ void func_800176A4(void *src, void *dst, s32 count);  /* copies `count` 16-byte 
 #define GW(T, o) (*(T *)(gw + (o)))
 #define PW(T, o) (*(T *)(pw + (o)))
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a Player_work view that reaches past the fields it names (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Save_image_build(void) {
     u8 *pw = D_800B51B0;
     u8 *gw = D_800C1B10;
@@ -692,17 +679,15 @@ void Save_image_build(void) {
     SV(u8, 0x1DE) = PW(u8, 0x44E);
     SV(u8, 0x1DF) = PW(u8, 0x44F);
     SV(u32, 0x208) = PW(u32, 0x450);
-    func_800176DC(pw + 0x454, sv + 0x20C, 1); /* PS1-layout: Player_work copy source */
-    func_800176DC(pw + 0x474, sv + 0x1C80, 4); /* PS1-layout: Player_work copy source */
-    func_800176DC(pw + 0x4F4, sv + 0x22C, 8); /* PS1-layout: Player_work copy source */
+    /* PS1-layout: the copy targets are offsets of the save image in the ring (sv + 0x20C, 0x1C80, 0x22C, 0x380, 0x480, 0x1280, 0x1D40) */
+    func_800176DC(((PL_WORK *)pw)->f454, sv + 0x20C, 1);
+    func_800176DC(((PL_WORK *)pw)->f474, sv + 0x1C80, 4);
+    func_800176DC(&((PL_WORK *)pw)->f4F4, sv + 0x22C, 8);
     func_800176DC(Sce_flag, sv + 0x380, 8);
     func_800176DC(D_800BD3B8, sv + 0x480, 0x70);
     func_800176DC(D_800BC9B8, sv + 0x1280, 0x50);
     func_800176A4(gw + 0x84, sv + 0x1D40, 0xF);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Save_image_build);
-#endif
 
 #undef SV
 #undef GW
@@ -791,7 +776,7 @@ extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[],
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
 extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
-extern u8 D_800C1B62[], D_800C1B63[], D_800C1B64[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
+extern u8 D_800C1B62[], D_800C1B63[], D_800C1B65[], D_800C1B66[], D_800C1B68[], D_800C1B69[], D_800C1B6A[];
 extern u8 D_800C1B88[];
 extern s8 D_800C356D[];
 

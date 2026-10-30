@@ -29,6 +29,8 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
   - A named, typed pointer to a sub-record used for two or more field accesses (`StgSub *sub = &obj->sub; ... call(); sub->x = ...`), also
     across a call (user 2026-10-26, D7 study). A raw `(u8 *)obj + K` pointer must first become a typed sub-record; a pointer used once, only
     to survive a call, is still the D7 device.
+  - Not allowed: a scalar extern for an array object indexed by its address (`extern s32 D_x; ... (&D_x)[i]`) is UB, so the function stays
+    FUNCTIONAL if only that form matches (user 2026-10-28, `func_80031AA4`).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. Big path stops
@@ -50,6 +52,10 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 **Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
 - Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
 - Read files by line range (`sed -n A,Bp`, `Read` with offset and limit), not whole.
+- **Big functions** (user 2026-10-29): never print a whole asm file, a whole function or a whole `tools/decompile.py` or
+  `tools/diff.py` output. Find the lines with `grep -n`, then read at most 120 lines at a time, one block after another. Keep notes on
+  what each block does in a scratchpad file instead of keeping the listing in context. A raised autocompact limit does not help: a whole
+  big function refills any limit (mainbig2 stalled this way on 2026-10-29).
 - Read earlier reports only where your brief says, and only their summary and the part it names.
 - To wait on a long job, use `run_in_background` and let it wake you. Never `until ! pgrep -f NAME`, since it matches itself.
 - Never run `make pc-test-farm`, `make pc-san-test-farm`, a full `make pc-test` or `tools/ci_remote.sh` in the pane. Iterate with

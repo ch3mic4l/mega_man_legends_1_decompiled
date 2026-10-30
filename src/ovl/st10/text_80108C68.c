@@ -326,13 +326,11 @@ void func_80108FC4(StgRec *arg0) {
  * 0x14: clears bit 1 of f00 and does f09++. 0x16: once func_8003A13C() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
  * of the player's f00 and calls func_80031824(rec). Other values do nothing. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant zero in an s16 local added to f56 and tested, and a state read ordered for the scheduler (D4, D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the plain form below does not match (440 vs 472 B, 46-50 lines off) and the matching form needed scheduling devices (D4, D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: src/pc/functest/st12_func_80105DA0.c runs it against the asm model (identical asm in st12 func_80105DA0 and st03 func_8010F060). */
 void func_80109074(StgRec *rec) {
-    s16 turn = 0; /* the asm adds a register that is always 0 to f56 and tests it */
-    u32 st = rec->f09; /* read before the Player_work address so cc1 schedules the load first */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    switch (st) {
+    switch (rec->f09) {
     case 0:
         if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
             func_800322A8((u8 *)rec, 0, 0);
@@ -341,8 +339,8 @@ void func_80109074(StgRec *rec) {
         }
         /* fallthrough */
     case 1:
-        rec->f56 = (rec->f56 + turn) & 0xFFF;
-        if (turn == 0 && func_8003A13C() == 0) {
+        rec->f56 &= 0xFFF;
+        if (func_8003A13C() == 0) {
             func_80053A08(0, rec->f0C);
             rec->f09++;
         }
@@ -406,12 +404,73 @@ void func_80109074(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_80109074);
 #endif
 
+/* f08 = 1, f09 = 0. */
 void func_8010924C(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f09 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_80108C68", func_8010925C);
+extern s16 D_800B5206[];
+
+/* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
+ * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_80109800. */
+void func_8010925C(StgRec *rec) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    u32 contact;
+    /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
+    s16 speed;
+    s16 decel;
+
+    switch (rec->f09) {
+    case 0:
+        rec->f56 = D_800B5206[0];
+        rec->f44 = rec->f46 = 0x200;
+        sub->f1C = 0x18;
+        rec->f368 = 0;
+        rec->f366 = 0;
+        func_800322A8((u8 *)rec, 4, 0);
+        rec->f0B = 0;
+        rec->f09 += 1;
+        /* fallthrough */
+    case 1:
+        if (sub->fC & 0x2000000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            if ((u8)rec->fAC != 0) {
+                func_800322A8((u8 *)rec, 0, 0);
+                rec->f0B = 0;
+            }
+            break;
+        }
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        contact = func_8004B414((u8 *)rec);
+        if (contact != 0) {
+            func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
+        }
+        speed = rec->f44;
+        decel = sub->f1C;
+        if ((speed >= 0 ? speed : -speed) <= (decel >= 0 ? decel : -decel)) {
+            sub->f1C = 0;
+            rec->f44 = 0;
+        } else {
+            rec->f44 = speed >= 0 ? speed - decel : speed + decel;
+        }
+        if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        }
+        func_80109800(rec, contact);
+        if (rec->fA7 < 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f44 = rec->f46 = rec->f48 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->f0B = 0;
+        }
+        break;
+    }
+}
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);

@@ -499,12 +499,73 @@ void func_8010F060(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F060);
 #endif
 
+/* Sets f08 = 1 and f09 = 0. */
 void func_8010F238(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f09 = 0;
 }
 
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8010F248);
+extern s16 D_800B5206[];
+/* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
+ * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_8010F7EC.
+ * The same function as st10's func_8010925C (identical asm: tools/families.py). */
+void func_8010F248(StgRec *rec) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    u32 contact;
+    /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
+    s16 speed;
+    s16 decel;
+
+    switch (rec->f09) {
+    case 0:
+        rec->f56 = D_800B5206[0];
+        rec->f44 = rec->f46 = 0x200;
+        sub->f1C = 0x18;
+        rec->f368 = 0;
+        rec->f366 = 0;
+        func_800322A8((u8 *)rec, 4, 0);
+        rec->f0B = 0;
+        rec->f09 += 1;
+        /* fallthrough */
+    case 1:
+        if (sub->fC & 0x2000000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            if ((u8)rec->fAC != 0) {
+                func_800322A8((u8 *)rec, 0, 0);
+                rec->f0B = 0;
+            }
+            break;
+        }
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        contact = func_8004B414((u8 *)rec);
+        if (contact != 0) {
+            func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
+        }
+        speed = rec->f44;
+        decel = sub->f1C;
+        if ((speed >= 0 ? speed : -speed) <= (decel >= 0 ? decel : -decel)) {
+            sub->f1C = 0;
+            rec->f44 = 0;
+        } else {
+            rec->f44 = speed >= 0 ? speed - decel : speed + decel;
+        }
+        if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+        }
+        func_8010F7EC(rec, contact);
+        if (rec->fA7 < 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f44 = rec->f46 = rec->f48 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->f0B = 0;
+        }
+        break;
+    }
+}
 
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
@@ -1486,4 +1547,64 @@ void func_8011121C(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into D_80117388 (8 B each) */
+} St03Route;
+PS1_LAYOUT(St03Route, 0x22);
+
+void func_80111524(StgRec *obj);
+
+/* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_80111524. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * func_8002FEA4, func_80111A50 and the new heading from func_80031198 against route point D_80117388[point]. */
+void func_8011137C(StgRec *rec) {
+    St03Route *route = (St03Route *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 diff = rec->f56 - route->heading;
+
+    if ((diff < 0 ? -diff : diff) >= 0x800) {
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
+                goto snap;
+            }
+        } else {
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
+                goto snap;
+            }
+        }
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (!(route->heading < rec->f56)) {
+            goto snap;
+        }
+    } else {
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (!(rec->f56 < route->heading)) {
+snap:
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            func_80111524(rec);
+        }
+    }
+    if (route->f1C < route->f1A) {
+        rec->f44 = rec->f44 - rec->f4C;
+    } else {
+        rec->f44 = rec->f44 + rec->f4C;
+    }
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_80111A50((StgMove *)rec);
+    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80117388 + route->point * 8)) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010EC54", func_8011137C);
+#endif

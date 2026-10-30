@@ -17,6 +17,11 @@
 #include "ovl/st1b_decls.h"
 #include "stgreq_ids.h"
 
+/* Switch on state. Case 0 calls func_800322A8(rec, 7, 0), sets f0C = 0x50 and state++. Case 2
+ * adds 0x3AEE to f1C and 0x39DCC to f20, decrements f0C and does state++ when it reaches 0. Case
+ * 3 calls func_800322A8(rec, 8, 0), f56 -= 0x400, state++. Case 4, when the record at f98 has
+ * f00 == 0x11, sets f0C = 0x16 and state++. Case 5 decrements f0C, does state++ at 0, and in
+ * either case adds 0xFFFCE000 to f24. */
 void func_80109988(StgRec *arg0) {
     switch (arg0->state) {
     case 0:
@@ -290,4 +295,64 @@ void func_8010A220(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into D_8010EA98 (8 B each) */
+} St1bRoute;
+PS1_LAYOUT(St1bRoute, 0x22);
+
+void func_8010A528(StgRec *obj);
+
+/* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010A528. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * func_8002FEA4, func_8010AA54 and the new heading from func_80031198 against route point D_8010EA98[point]. */
+void func_8010A380(StgRec *rec) {
+    St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 diff = rec->f56 - route->heading;
+
+    if ((diff < 0 ? -diff : diff) >= 0x800) {
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
+                goto snap;
+            }
+        } else {
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
+                goto snap;
+            }
+        }
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (!(route->heading < rec->f56)) {
+            goto snap;
+        }
+    } else {
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (!(rec->f56 < route->heading)) {
+snap:
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            func_8010A528(rec);
+        }
+    }
+    if (route->f1C < route->f1A) {
+        rec->f44 = rec->f44 - rec->f4C;
+    } else {
+        rec->f44 = rec->f44 + rec->f4C;
+    }
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_8010AA54((StgMove *)rec);
+    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_8010EA98 + route->point * 8)) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1b/nonmatchings/text_80109988", func_8010A380);
+#endif

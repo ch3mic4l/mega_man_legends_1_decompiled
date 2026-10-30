@@ -2327,7 +2327,45 @@ void func_80105D08(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+#ifdef NON_MATCHING
+/* A 0x20-byte slot of the line buffer func_8002D4B8 hands out: a shaded 3D line (LINE_G2 code 0x52), as in shl_08 (PS1-layout, 0x20 bytes). */
+typedef struct {
+    u32 xy0;   /* 0x00 */
+    u32 rgb0;  /* 0x04, colour | code 0x52 */
+    u32 xy1;   /* 0x08 */
+    u32 rgb1;  /* 0x0C */
+    u32 z;     /* 0x10, (z0 << 16) + z1 */
+    u32 f14;   /* 0x14 */
+    u32 tpage; /* 0x18 */
+    u32 f1C;   /* 0x1C */
+} St14SparkLine;
+PS1_LAYOUT(St14SparkLine, 0x20);
+
+u32 *func_8002D4B8(void);
+
+/* Spark-line effect: queues one shaded 3D line in a slot of func_8002D4B8's buffer, from start_xy (depth start_z) to end_xy (depth end_z),
+ * each colour channel a random 6..13 times `bright`. Proposed name Stg_fx_spark_line. */
+void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright) {
+    St14SparkLine *line;
+    u32 red, green, blue;
+
+    red = (rand() & 7) + 6;
+    red = red * bright;
+    green = (rand() & 7) + 6;
+    green = green * bright;
+    blue = (rand() & 7) + 6;
+    blue = blue * bright;
+    line = (St14SparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
+    line->xy0 = start_xy;
+    line->rgb1 = 0x10101;
+    line->xy1 = end_xy;
+    line->rgb0 = ((red & 0xFF) << 16) | (((green & 0xFF) << 8) | 0x52000000) | (blue & 0xFF);
+    line->tpage = 0xE1000020;
+    line->z = ((u32)(s32)start_z << 16) + end_z;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105D28);
+#endif
 
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80032488(void *rec);

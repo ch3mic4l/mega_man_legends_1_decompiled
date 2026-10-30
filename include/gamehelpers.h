@@ -70,11 +70,10 @@ PS1_LAYOUT(EffectRec, 12);
 /* The type of the screen-effect handlers (the table D_8008DD64, indexed by an EffectRec's kind; func_80064060 calls them through PS1_FN) */
 typedef void KindFn(EffectRec *r);
 
-/* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table), then the sprite's
- * position, texture word and size */
+/* One 16-byte entry of the sprite table the strip effect's record points at (`rec->word`; PS1-layout): byte +0 is free, byte +1 is the mode (negative ends the table; the original reads the two as
+ * one halfword, the mode its signed high byte), then the sprite's position, texture word and size */
 typedef struct {
-    s8 free0;
-    s8 mode;
+    u16 modehw;
     s8 pad2[2];
     u32 pos;
     u32 tex;
@@ -95,7 +94,7 @@ typedef struct {
 PS1_LAYOUT(FxItemEntry, 16);
 
 /* The screen-effect handler of the START screen's strip effect (src/main/game_80064060.c, FUNCTIONAL): func_80064060 calls it through D_8008DD64[kind]; draws the sprite table `rec->word` points at. */
-void func_800640F0(EffectRec *rec);
+void Fx_strip_draw(EffectRec *rec);
 /* The screen-effect handler of the item grid (kind 1 of D_8008DD64; src/main/game_80064060.c, FUNCTIONAL): draws the item table `rec->word` points at. */
 void func_8006430C(EffectRec *rec);
 void func_80061E0C(void);
@@ -103,6 +102,8 @@ void func_80061E0C(void);
  * `xy` + 7 * i, y in the high halfword) into the primitive chain at the PS1 address `prim` and returns the PS1 address after the last one; flag bit 0x100 skips leading zeros, 0x200
  * also the last digit of a zero */
 u32 func_80062028(u32 prim, u32 xy, s32 value, s32 flags);
+/* The second digit drawer (src/main/game_8005ECE0.c, asm): same arguments and result as func_80062028; func_80062118 calls it for the two status numbers */
+u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; func_80013CA0 and func_8005EC34 call it */
 void func_80062368(void);
@@ -123,18 +124,18 @@ ModeFn func_80018BB8;
 ModeFn func_80019210;
 ModeFn Load_screen_end_step;
 
-/* The scene's view set-up (proposed name Scene_view_draw; src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80023728.c) that the SUPPORT screen's func_801D8524 calls every frame:
+/* The scene's view set-up (Scene_view_draw; src/main/game_800203A8.c, MATCHING) that the SUPPORT screen's func_801D8524 calls every frame:
  * the camera focus (a pointer to four words, D_801DC214 there), the distance (D_801DC224), the yaw (D_801DC228) and the pitch (D_801DC22C); no result */
-void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch);
+void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch);
 
 /* The subdividing tile draw's second half (src/main/game_8001F23C.c, FUNCTIONAL, handwritten original; its test is src/pc/functest/func_80022A94.c): draws the quad that func_8002235C left in
  * scratchpad as a 3 x 3 grid (four quads, up to four triangles) and returns the fourth quad's address (a PS1 address, as the write pointer held it) */
 u32 func_80022A94(void);
 
-/* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; func_80023728 hands it its four arguments on) */
+/* Aims the scene camera at the vector vec (four words) from the distance a1 with the angles a2 (yaw) and a3 (pitch) (src/main/game_80037534.c; Scene_view_draw hands it its four arguments on) */
 void func_80037FB4(s32 *vec, s32 a1, s32 a2, s32 a3);
 
-/* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): func_80023728 runs the one at SCENE_MODEL_BLOCK */
+/* Runs a model block of the form [header, n words, pairs...] (src/main/game_8001F23C.c; an entry of the ModelFn table D_80089890, depth is unused): Scene_view_draw runs the one at SCENE_MODEL_BLOCK */
 void func_80024E94(u8 *data, s32 depth);
 
 /* Draws one jointed model record (src/main/game_8001F23C.c, FUNCTIONAL); the SUPPORT screen's Support_draw_models hands it each of its two command buffers */

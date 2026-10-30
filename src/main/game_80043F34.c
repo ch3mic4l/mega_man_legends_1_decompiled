@@ -61,7 +61,6 @@ extern u8 D_8008A13A[];
 extern u8 D_80097DE0[]; /* f02 per f0E */
 void func_800398E0(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
-u8 *func_80031618(void);
 
 /* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher func_80043F34: kind 0xFE becomes 0xC2 (f0C 0,
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
@@ -69,16 +68,13 @@ u8 *func_80031618(void);
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
  * ground height func_8004920C gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = D_80097DE0[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80043F70(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     u32 mode;
     u32 nibble;
-    s32 nibble_copy; /* the masked flags kept in a second local (changes cc1's register numbering, as the original's code needs) */
-    u8 flags;
-    u16 table_b;
-    u8 *child;
+    u32 flags;
+    u32 table_b;
+    StgInitRec *child;
 
     if (fx->f03 == 0xFE) {
         fx->f0C = 0;
@@ -93,12 +89,13 @@ void func_80043F70(u8 *rec) {
     }
     nibble = fx->f03 & 0xF;
     mode = nibble;
+    /* f0D is read for each table (the original rereads it; a local for it gives 23 differing lines) */
     fx->f44 = *(u16 *)(D_8008A138 + fx->f0D * 4 + nibble * 16);
     table_b = *(u16 *)(D_8008A13A + fx->f0D * 4 + nibble * 16);
     flags = fx->f03;
     fx->f40 = 0x02808080;
     fx->f0A = 0;
-    *(s16 *)((u8 *)fx + 0x3E) = 0; /* PS1-layout */
+    fx->f38.w = 0;
     fx->f18 = 0x1000;
     fx->f1C = 0;
     fx->f20 = 0x1000;
@@ -112,34 +109,33 @@ void func_80043F70(u8 *rec) {
     *(s16 *)&fx->f18 = 0;
     fx->f46 = table_b;
     if (!(flags & 0x80)) {
-        nibble = nibble_copy = flags & 0xF;
         if (flags & 0x20) {
             func_8001A050(0xA4, &fx->f38);
             fx->f0C = 0;
             mode = 2;
             func_800398E0(0x1E);
-            child = func_80031618();
+            child = (StgInitRec *)func_80031618();
             if (child != NULL) {
-                child[0] = 5;
-                child[2] = 0x80;
-                child[3] = 5;
-                *(StgPos *)(child + 0x38) = fx->f38; /* PS1-layout */
+                child->f00 = 5;
+                child->f02 = 0x80;
+                child->f03 = 5;
+                child->f38 = fx->f38;
             }
-            child = func_80031618();
+            child = (StgInitRec *)func_80031618();
             if (child != NULL) {
-                child[0] = 0x45;
-                child[2] = 0x80;
-                child[3] = 6;
-                *(StgPos *)(child + 0x38) = fx->f38; /* PS1-layout */
+                child->f00 = 0x45;
+                child->f02 = 0x80;
+                child->f03 = 6;
+                child->f38 = fx->f38;
             }
         } else {
-            mode = nibble;
-            if (nibble >= 7) {
+            mode = flags & 0xF;
+            if (mode >= 7) {
                 goto check_dist;
             }
-            if (nibble < 4) {
+            if (mode < 4) {
 check_dist:
-                if (func_8004920C((s16 *)((u8 *)fx + 0x38) /* PS1-layout */) - fx->f38.y < 0x1E) {
+                if (func_8004920C(&fx->f38.x) - fx->f38.y < 0x1E) {
 clear_state:
                     mode = 0;
                 } else {
@@ -159,9 +155,6 @@ clear_state:
         func_8001A050(0xA1, &fx->f38);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80043F70);
-#endif
 
 extern u32 D_8008A214[]; /* per f09 of the record: PS1 code address of its handler */
 extern u8 D_80097DDC[];  /* a byte per f0D */

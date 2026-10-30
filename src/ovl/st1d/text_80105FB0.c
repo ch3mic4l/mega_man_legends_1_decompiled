@@ -17,6 +17,18 @@
 #include "psyq/libgpu.h"
 #include "bearing.h"
 #include "ovl/st1d_decls.h"
+/* State machine on the group at +0x328 (s): s->f08 = 0 first when s->f14 & 0x02000000. Case 0:
+ * state 1, fAC = 2, f64 = 0, s->f04 = 5, s->f08 = byte [s->f06 * 16 + 0xA] of the table
+ * D_80098844[f02]; case 1 counts s->f04 down (s16 < 0: state 2, f04 = 5, else return); case 2
+ * counts down and at <= 0 sets state 3, plays func_8001A050(0xB4, &pos) and sets f04 = f0D
+ * (clearing group flag 0x20) or 0x2D, then returns. Case 3: when s->f04 < 4, state 4 and f64 =
+ * 0x100; falls into 4. Case 4: counts down; negative goes to state 5 (fAC + 1, f04 = 0xA, f08 =
+ * 0) and runs case 5; else with f14 & 0x02000000 sets f09 = 6 and returns; otherwise turns f56
+ * by func_80031BEC toward the player, moves with func_8002FEA4(rec, 0x300, 0, 0), stores
+ * func_8004B414 in s->f48, snaps y to func_80048E6C, and when y is more than 0x20 from pos2.y
+ * sets f09 = 8, f03 |= 0x40, restores pos/fix from pos2/fix2 and s->f04 = -1; s->f04 = -1 also
+ * when s->f48 & 0xF00. Case 5: func_80031824 when f03 & 0x20, counts down, and when negative
+ * sets s->f34 = 0x1E and group flag 1. */
 void func_80105FB0(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     s32 a;
@@ -332,6 +344,10 @@ void func_80106560(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80106560);
 #endif
 
+/* Case 0: state 1, fAC = 6, f32C (the group's f04 counter) = 0xA, f330 = 0, falls into 1: counts
+ * the s16 counter down; when it goes negative state 2, else f46 = 0xA - counter; falls into 2:
+ * func_8002FEA4(rec, 0, f46 << 7, 0), and when func_8004B414(rec) & 0x1000 and the counter is
+ * negative sets group flag 1 (s->f00 |= 1). */
 void func_80106868(StgRec *arg0) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
     u16 temp;
@@ -1791,7 +1807,7 @@ void func_80109990(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_80109C28((u8 *)arg0);
+        func_80109C28(arg0);
         return;
     }
     func_8010965C(arg0);
@@ -1836,7 +1852,52 @@ void func_80109BF4(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
+#ifdef NON_MATCHING
+void func_80109C28(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64;    /* PS1-layout */
+    u8 *grp = (u8 *)obj + 0x348;    /* PS1-layout */
+    u8 *flags = (u8 *)obj + 0xC4;   /* PS1-layout */
+    u32 red, green, blue, tint;
+
+    if (obj->fA6 == 0) {
+        obj->f382 = 0x20;
+        func_8010965C(obj);
+    }
+    if (obj->f03 == 2) {
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        obj->f15E = red | (green << 5) | (blue << 10);
+        chan[2]++; /* PS1-layout */
+        tint = obj->f15E | (-0x8000);
+        obj->f15E = tint;
+        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+            obj->f15E = tint & 0x7FFF;
+            chan[2] = 0x10; /* PS1-layout */
+            if ((s8)chan[0] != 0x10) { /* PS1-layout */
+                chan[0] += 4; /* PS1-layout */
+                chan[1] += 4; /* PS1-layout */
+            }
+        }
+    }
+    if (obj->fA7 == -1) {
+        if (obj->f03 != 2) {
+            flags[6] &= 0xFD; /* PS1-layout */
+            obj->f44 = 0x50;
+            obj->f09 = 0;
+            *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
+            grp[0x3E] = 0x3C; /* PS1-layout */
+            flags[6] |= 0x80; /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
+        } else {
+            obj->f09 = 8;
+            obj->state = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109C28);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114D14 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void func_80109D7C(StgRec *obj) {
@@ -1910,9 +1971,58 @@ void func_80109EDC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109F78);
+#ifdef NON_MATCHING
+void func_80109F78(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout */
+    u32 red, green, blue, tint;
 
+    obj->fAC = 5;
+    func_800322A8((u8 *)obj, 5, 0);
+    obj->state = 6;
+    red = chan[0] & 0x1F; /* PS1-layout */
+    green = chan[1] & 0x1F; /* PS1-layout */
+    blue = chan[2] & 0x1F; /* PS1-layout */
+    obj->f15E = red | (green << 5) | (blue << 10);
+    chan[2]++; /* PS1-layout */
+    tint = obj->f15E | (-0x8000);
+    obj->f15E = tint;
+    if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+        obj->f15E = tint & 0x7FFF;
+        chan[2] = 0x10; /* PS1-layout */
+        if ((s8)chan[0] != 0x10) { /* PS1-layout */
+            chan[0] += 4; /* PS1-layout */
+            chan[1] += 4; /* PS1-layout */
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109F78);
+#endif
+
+#ifdef NON_MATCHING
+void func_8010A040(StgRec *obj) {
+    u8 *c = (u8 *)obj + 0x64; /* PS1-layout */
+    s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
+
+    obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    if (obj->fA7 == -1) {
+        obj->state = 0;
+    }
+    obj->f15E = ((c[1] & 0x1F) << 5) | (c[0] & 0x1F) | ((c[2] & 0x1F) << 10); /* PS1-layout */
+    c[2]++; /* PS1-layout */
+    obj->f15E = (s16)obj->f15E | (s16)0x8000;
+    if ((s8)c[2] >= 0x10) { /* PS1-layout */
+        obj->f15E &= 0x7FFF;
+        c[2] = 0x10; /* PS1-layout */
+        if ((s8)c[0] != 0x10) { /* PS1-layout */
+            c[0] = (s8)c[0] + 4; /* PS1-layout */
+            c[1] += 4; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010A040);
+#endif
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1 and state = 0. When f03 is 2: packs the low 5 bits of the bytes at +0x64, +0x65 and +0x66 into f15E (the +0x64 byte | the +0x65 byte << 5 | the +0x66 byte << 10), then the bytes at +0x64 and +0x65 -= 4; if the +0x64 byte went negative as a signed byte, both bytes = 0 and f15E gets mask 0x8000. While f15E (as a halfword) is negative, the byte at +0x66 -= 1, clamped to 0 when it goes negative. */
 void func_8010A12C(StgRec *r) {

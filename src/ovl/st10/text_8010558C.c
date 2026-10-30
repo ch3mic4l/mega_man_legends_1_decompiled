@@ -825,9 +825,8 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
  * f56 + 0x800 and f44, stores func_80048E6C's result in pos.y and f20 (<< 16) unless func_8004B414 & 0x3000 is non-zero, and counts f32E
  * down. When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the plain form below does not match, and the matching form held an address in a pointer local across a call only to land in a saved register (D7); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence test: src/pc/functest/st10_func_80106FF4.c (also runs the st0c and st11 twins). Plain `f32E--` form: 200 vs 212 B, 13 lines differ, score 414. */
 void func_80106FF4(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x2E8; /* PS1-layout */
     s32 ang;
 
     if (*(s16 *)&rec->f32E != 0) {
@@ -844,7 +843,7 @@ void func_80106FF4(StgRec *rec) {
             rec->pos.y = ang;
             rec->f20 = (u32)(s32)ang << 0x10;
         }
-        *(u16 *)(sub + 0x46) = *(u16 *)(sub + 0x46) - 1; /* PS1-layout */
+        rec->f32E--;
         return;
     }
     rec->f09 = 1;
@@ -856,6 +855,14 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106FF4);
 #endif
 
 
+/* Clears the byte at +0x330, then switches on state. States 0 and 1: when the byte at +0x333 is
+ * nonzero, decrements it, calls func_8002FFC4(&pos, &fix, f56 + 0x800 (state 0) or f56 (state
+ * 1), f44, 0, 0) and f44 -= 0xA; when it is zero, sets f09 = 1, clears the bytes at +0x336 and
+ * +0x33B and mask 0x04 of the byte at +0x332. State 2: when fAD differs from the byte fAC, calls
+ * func_80032304(rec, fAC, 0) and fAD = fAC; otherwise when fA7 is -1, sets f09 = 1, clears the
+ * bytes at +0x336 and +0x33B, sets fAC = 0, clears mask 0x04 of the byte at +0x332, calls
+ * func_80032304(rec, 0, 0) and sets fAD = fAC. After the switch, when func_8004B414(rec) &
+ * 0x3000 is 0: pos.y = (s16)func_80048E6C(rec) and f20 = that value << 16. */
 void func_801070C8(StgRec *arg0) {
     StgMove *m = (StgMove *)arg0;
     s16 yy;
@@ -1410,20 +1417,25 @@ void func_80108964(ObjHdr *h) {
     *(u32 *)((u8 *)sub + 0xC) = 0; /* PS1-layout */
 }
 
+/* The block at 0x348 of a stage record as its initialiser clears it (PS1-layout: offsets from 0x348, StgRec sub.flags, f350 and f354..f358). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad2[0x6];
+    s32 f8;         /* 0x08 (StgRec f350) */
+    u32 fC;         /* 0x0C (StgRec f354) */
+    u32 f10;        /* 0x10 (StgRec f358) */
+} St10Init348;
+PS1_LAYOUT(St10Init348, 0x14);
+
 extern u8 D_80114728[];
 extern u8 D_80114734[];
 extern u16 D_80114740[];
-/* The initial state of a stage object of three kinds (f03: 1 and 2 are the special kinds, anything else the default): clears the motion block (turn, speeds, the
- * halfwords at +0x6E, +0xB0 and +0xB2, the state bytes and the sub-record at +0x348), sets the colour word 0x4210 and the three halfwords at +0x158..+0x15C to the shade
- * D_80114740[f0E], puts the record on the floor at its position (+0x16 from func_80048E6C, with the fixed-point copy at +0x20), keeps the position in +0x36C, sets the
- * word at +0x350 to 0x7FFFFFFF and the handler rows D_80114728 / D_80114734, then starts an animation and the state with it: kind 1 animation 3 state 3, kind 2 animation 2
- * state 7 (and bit 1 of f00 cleared), otherwise animation 1 state 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Resets a stage object of kind f03 (0/other, 1, 2): clears motion and state, sets the shade D_80114740[f0E], puts it on the floor,
+ * sets the handler rows D_80114728 / D_80114734, then starts animation 1/3/2 and state 1/3/7 by kind. */
 void func_80108AC8(StgRec *obj) {
-    s16 *tail; /* the pointer to +0x348 is taken early: the scheduling of the +0x350 store and the load of f03 depends on it (permuter) */
-    s16 floor_y;
-    u16 shade;
+    St10Init348 *sub;
+    s32 floor_y;
+    u32 shade;
 
     obj->f54 = 0;
     obj->f56 = 0;
@@ -1441,9 +1453,9 @@ void func_80108AC8(StgRec *obj) {
     obj->pos.y = floor_y;
     obj->f20 = (u32)(s32)floor_y << 0x10;
     *(StgPos *)((u8 *)obj + 0x36C) = obj->pos; /* PS1-layout */
-    tail = (s16 *)((u8 *)obj + 0x348); /* PS1-layout */
+    sub = (St10Init348 *)((u8 *)obj + 0x348); /* PS1-layout */
     obj->f10 = PS1_A(D_80114728);
-    *(s32 *)((u8 *)obj + 0x350) = 0x7FFFFFFF; /* PS1-layout */
+    sub->f8 = 0x7FFFFFFF;
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
@@ -1457,11 +1469,11 @@ void func_80108AC8(StgRec *obj) {
     obj->f09 = 0;
     obj->state = 0;
     obj->f0B = 0;
-    *tail = 0;
-    *(u32 *)((u8 *)obj + 0x354) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)obj + 0x358) = 0; /* PS1-layout */
+    sub->flags = 0;
+    sub->fC = 0;
+    sub->f10 = 0;
     switch (obj->f03) {
-    case 0: /* the label is only there for the compare tree (slti before the test of 2) */
+    case 0: /* kind 0 is the plain kind, same set-up as the unlisted kinds */
     default:
         func_800322A8((u8 *)obj, 1, 0);
         obj->f08 = 1;
@@ -1477,9 +1489,6 @@ void func_80108AC8(StgRec *obj) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80108AC8);
-#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80108C48(StgRec *rec) {

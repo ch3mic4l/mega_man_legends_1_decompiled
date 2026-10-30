@@ -850,7 +850,86 @@ void func_80118FF4(StgRec *rec) {
     func_800176DC(PS1_P(void, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->entry)->sub1C)->src & PSX_TAG_ADDR_MASK), D_80122640 + 0xA0, 1);
 }
 
+/* The animation slot as func_8011917C uses it (PS1-layout): the state counter at +0xB, the phase at +0xC and the three image sets at +0x18. */
+typedef struct {
+    u8 pad0[0xB];
+    u8 count; /* 0x0B */
+    s32 phase; /* 0x0C */
+    u8 pad10[8];
+    u32 sets[3]; /* 0x18 */
+} StgPalAnim;
+PS1_LAYOUT(StgPalAnim, 0x24);
+#ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h: the PC build cannot take this form of offsetof as a constant */
+STATIC_ASSERT(STG_OFF(StgPalAnim, count) == 0xB, offset_StgPalAnim_count);
+STATIC_ASSERT(STG_OFF(StgPalAnim, phase) == 0xC, offset_StgPalAnim_phase);
+STATIC_ASSERT(STG_OFF(StgPalAnim, sets) == 0x18, offset_StgPalAnim_sets);
+#endif
+
+/* One image-list entry of D_8011CE88 (0x10 bytes). */
+typedef struct {
+    s32 key; /* 0x00 */
+    s32 sub; /* 0x04 */
+    s32 pair; /* 0x08 */
+    u32 count; /* 0x0C */
+} StgImgList;
+PS1_LAYOUT(StgImgList, 0x10);
+
+extern StgImgList D_8011CE88[4];
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+u8 *func_8002DD1C(u8 *dst, u32 table, s32 i);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+
+#ifdef NON_MATCHING
+void func_8011917C(StgRec *rec) {
+    StgPalAnim *a = (StgPalAnim *)rec; /* PS1-layout */
+    s32 sp10[4];
+    s32 sp20_words[2]; /* the word-aligned buffer func_8002DE04 reads as s32 */
+    u8 *sp20 = (u8 *)sp20_words;
+    s32 wrapped = 0;
+    u32 add;
+    u32 j;
+    u32 k;
+    u32 i;
+    s32 n;
+
+    a->phase += 0x1000;
+    if (a->phase > 0x3FFFF) {
+        a->phase -= 0x40000;
+        wrapped = 1;
+    }
+    add = (a->phase >> 12) & 0x3F;
+    a->count++;
+    if (a->count * 128 >= 0x800) {
+        a->count = 0;
+    }
+    for (k = 0; k < 3; k++) {
+        u32 *dst = PS1_KUSEG_P(u32, PS1_P(StgAnimSrc, PS1_P(StgAnimSet, a->sets[k])->sub18)->src & PSX_TAG_ADDR_MASK);
+        for (j = 0; j < 8; j += 2) {
+            dst[j] = *(u32 *)(D_80122640 + k * 0x40 + j * 4) + (add | (add << 16));
+            dst[j + 1] = *(u32 *)(D_80122640 + 4 + j * 4 + k * 0x40) + (add | (add << 16));
+        }
+    }
+    for (n = 0; n < 4; n++) {
+        func_8002DC84(sp10, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
+        for (i = 0; i < D_8011CE88[n].count; i++) {
+            func_8002DD1C(sp20, (u32)sp10[2], i);
+            sp20[0] += 1;
+            sp20[2] += 1;
+            sp20[4] += 1;
+            sp20[6] += 1;
+            if (wrapped != 0) {
+                sp20[0] -= 0x40;
+                sp20[2] -= 0x40;
+                sp20[4] -= 0x40;
+                sp20[6] -= 0x40;
+            }
+            func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), i, sp20_words);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_8011917C);
+#endif
 
 /* An animation pool slot's handler (D_8011A644[3], slot 0x68, 0x24-byte slots: main calls it through ObjCall): run the handler the byte
  * at +8 selects from D_8011CF48 (StgAnimFn, on the slot viewed as a StgAnim). */
@@ -933,6 +1012,11 @@ void func_80119580(StgAnim *a) {
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80118B1C", func_80119580);
 #endif
 
+/* Steps the animation script of a: prev_image = cur_image. With ctl the signed control byte of the
+ * current entry: -1 returns -1 if entry_ticks == ticks_shown (otherwise the entry stays), another
+ * negative value sets entry = script + (ctl & 0x7F) * 4, a non-negative one advances entry by 4.
+ * Then entry_ticks = the entry's duration byte, ticks_shown = 0, cur_image = D_800AD168 + (lo +
+ * (hi << 8)) * 2 of the entry, and it returns 0. */
 s32 func_8011974C(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
