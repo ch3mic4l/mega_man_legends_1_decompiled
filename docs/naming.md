@@ -2214,6 +2214,10 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st0b 0x80111E90` | same; parameters `rec`, `aim`, local `fx` | func | same body as `st0d 0x801042D0` (tables D_8011B788 / D_8011B9EC), tested by the same member of `st0d_func_801042D0.c` |
 | `st19 0x80111458`, `st19 0x80114E60`, `st19 0x80107724` | locals `rec`, `pl`, `sub` kept; comments from the conversion kept | func | `0x80107724` MATCHING, `0x80111458` and `0x80114E60` FUNCTIONAL with functests (m7-stageasm22 r2); no function names proposed: what the actors are is not shown (`0x80111458` switches on f10, `0x80114E60` on the stage id D_800C4C58, `0x80107724` is an actor init) |
 
+### The m7-mainbig4 conversions (lane 5)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
 | `func_8001DD88` | `Scene_stream_read_s16` (proposed) | func | reads/advances D_80098B60, returns the signed shared byte pair; m7-mainbig4 |
 | `func_800177F8` | `Memory_range_is_clear` (proposed); readable parameters/locals kept | func | FUNCTIONAL; Checks an inclusive word range for the cleared value -1. Returns zero when every word is clear, otherwise -1; writes no memory. Globals with unproved ownership/meaning retain address names. |
 | `func_8001AA8C` | `Sound_command_start_sequence` (proposed); readable parameters/locals kept | func | FUNCTIONAL; Reads a queued sound command and the bank/sequence tables. Replaces the selected player slot through libsnd when priority permits; a successful open starts playback and resets the fade halfword. Globals with unproved ownership/meaning retain address names. |
