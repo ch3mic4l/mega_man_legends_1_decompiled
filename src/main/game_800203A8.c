@@ -4664,7 +4664,67 @@ void func_8002AB70(StgModelRec *rec, s32 flags) {
 }
 #undef SPAD
 
+#ifdef NON_MATCHING
+#include "psyq/libc.h"
+/* FUNCTIONAL: Gouraud triangles and quads with per-vertex attribute words.
+ * Equivalence test: src/pc/functest/func_8002AEE4.c. */
+void func_8002AEE4(u32 list, s32 w30) {
+    u8 *head = PS1_P(u8, list);
+    /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
+    u32 table = *(u32 *)(head + 0x10), attributes = (u32)w30;
+    u32 kind;
+    for (kind = 0; kind < 2; kind++) {
+        /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
+        u32 count = head[kind], faces = *(u32 *)(head + 4 + kind * 4), face;
+        u32 colour = kind ? 0x38000000 : 0x30000000;
+        gte_lwc2(6, &colour, 0);
+        for (face = 0; face < count; face++, faces += 12, attributes += kind ? 16 : 12) {
+            u32 k, address, *packet, *slot;
+            u8 *record = PS1_P(u8, faces);
+            u8 *vertices = MEMMAP_PTR(SCRATCHPAD(0x100));
+            for (k = 0; k < (kind ? 4 : 3); k++) {
+                u32 words[2];
+                /* Both unaligned source words precede either scratch write. */
+                memcpy(words, PS1_P(u8, table + record[8 + k] * 8), 8);
+                memcpy(vertices + k * 8, words, 8);
+            }
+            gte_lwc2(0, vertices, 0);
+            gte_lwc2(1, vertices, 4);
+            gte_lwc2(2, vertices, 8);
+            gte_lwc2(3, vertices, 12);
+            gte_lwc2(4, vertices, 16);
+            gte_lwc2(5, vertices, 20);
+            gte_ld_wait();
+            gte_rtpt();
+            gte_nclip();
+            if ((s32)gte_mfc2(24) <= 0) continue;
+            address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+            packet = PS1_P(u32, address);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + (kind ? 36 : 28);
+            gte_swc2(12, packet + 2, 0);
+            gte_swc2(13, packet + 4, 0);
+            gte_swc2(14, packet + 6, 0);
+            if (kind) {
+                gte_lwc2(0, vertices, 24);
+                gte_lwc2(1, vertices, 28);
+                gte_ld_wait();
+                gte_rtps();
+                gte_swc2(14, packet + 8, 0);
+                gte_avsz4();
+            } else gte_avsz3();
+            slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (gte_mfc2(7) >> 1);
+            packet[0] = *slot | (kind ? 0x08000000 : 0x06000000);
+            *slot = PSX_LINK(packet);
+            packet[1] = colour | *PS1_P(u32, attributes);
+            packet[3] = *PS1_P(u32, attributes + 4);
+            packet[5] = *PS1_P(u32, attributes + 8);
+            if (kind) packet[7] = *PS1_P(u32, attributes + 12);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AEE4);
+#endif
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* The model draw step whose list func_8002B644 draws (Gouraud); func_8002BD48 below is its twin for func_8002C0C4. Proposed name
