@@ -40,6 +40,7 @@ static void wr32(u8 *p, u32 v) {
 /* the handler entered through D_80132BD4: it marks both records so that the call and its arguments show */
 #define HOOK_ADDR (PS1_KSEG0_BASE + 0x11000u)
 static void hook(StgRec *a, StgRec *b) {
+    /* PS1-layout: bytes 0x20 and 8 of the record, byte 1 of the sub-record */
     ((u8 *)a)[0x20] = (u8)(((u8 *)a)[0x20] + 3 + ((u8 *)a)[8]); /* sees f08, so a late increment shows */
     ((u8 *)b)[1] ^= 0x5A;
 }
