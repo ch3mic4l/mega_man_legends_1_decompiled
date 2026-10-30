@@ -353,6 +353,12 @@ static s32 pick_turn(void) {
     return (s32)(nx() % 0x4000u) - 0x1000;
 }
 
+static u32 nx_pair(void) {
+    u32 low = nx();
+    u32 high = nx();
+    return low ^ (high << 12);
+}
+
 /* a case from the generator; `lit` fixes the hand-written fields */
 static void gen_case(Case *c, const Lit *lit) {
     u32 v;
@@ -369,9 +375,9 @@ static void gen_case(Case *c, const Lit *lit) {
     c->v180[1] = (s16)nx();
     c->v180[2] = (s16)nx();
     c->bear = (s32)nx() - 0x400000;
-    c->g3964 = nx() ^ nx() << 12;
-    c->g396c = nx() ^ nx() << 12;
-    c->g3988 = nx() ^ nx() << 12;
+    c->g3964 = nx_pair();
+    c->g396c = nx_pair();
+    c->g3988 = nx_pair();
     c->sp0 = nx() & 0xFF;
     c->sp1 = nx() & 0xFF;
     if (lit) {
@@ -390,7 +396,7 @@ static void gen_case(Case *c, const Lit *lit) {
     v = nx() % 4u;
     c->f34C = v == 0 ? 1 : v == 1 ? 0 : (u16)nx();
     v = nx() % 3u;
-    c->flg = v == 0 ? 0x08000000u : v == 1 ? 0 : (nx() ^ nx() << 12);
+    c->flg = v == 0 ? 0x08000000u : v == 1 ? 0 : (nx_pair());
     c->turn = pick_turn();
     c->turn2 = pick_turn();
 }

@@ -288,6 +288,12 @@ static u32 nx(void) {
     return rng >> 8;
 }
 
+static u32 nx_pair(void) {
+    u32 low = nx();
+    u32 high = nx();
+    return low ^ (high << 12);
+}
+
 /* a case from the generator; `lit` fixes the hand-written fields */
 static void gen_case(Case *c, const Lit *lit) {
     u32 e, k;
@@ -335,7 +341,7 @@ static void gen_case(Case *c, const Lit *lit) {
     c->f350 = (u16)nx();
     c->f2E = (u16)nx();
     c->f16 = (u16)nx();
-    c->f38 = nx() ^ nx() << 12;
+    c->f38 = nx_pair();
     k = c->idx;
     {
         s32 w = c->tab[k][2], d = c->tab[k][3];

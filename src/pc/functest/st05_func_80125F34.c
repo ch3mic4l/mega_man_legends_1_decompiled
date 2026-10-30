@@ -135,7 +135,8 @@ void functest_st05_func_80125F34(void) {
     }
     for (i = 0; i < 600; i++) {
         char name[32];
-        int ddx = (int)(NEXT() % 0x500u) - 0x280, ddz = (int)(NEXT() % 0x500u) - 0x280;
+        int ddx = (int)(NEXT() % 0x500u) - 0x280;
+        int ddz = (int)(NEXT() % 0x500u) - 0x280;
 
         /* a fresh pattern for the state, the table bytes and the position */
         for (k = 0; k < 0x1000; k++)
