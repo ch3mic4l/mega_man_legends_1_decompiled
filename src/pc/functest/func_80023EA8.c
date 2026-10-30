@@ -9,7 +9,7 @@
  *     of the table at scratchpad 0x1C8 selected by (w0 >> 22) & 0x3C (read before the store of n); the shift is (w0 >> 28) + the scale byte at 0x74; the cell origin is the three
  *     halfwords at 0x140, 0x142, 0x144, each shifted left by the scale byte; stored: n at 0x1FC, the clut word with its low half cleared at 0x158, shifted left by 16 at 0x15C
  *     (also for n = 0); the head is 1 ("nothing drawn yet");
- *   - per face (flags fl): a chained face (bit 28) with head 0 is skipped, with head 1 the asm stores through address 1 (the model drops such scenes, a row checks the C alone); the
+ *   - per face (flags fl): a chained face (bit 28) with head 0 is skipped, with head 1 it still runs the cull work; the draw link loads through address 1 and the split passes slot 1 to func_8002466C (only these trap paths are dropped by the model); the
  *     corners (x signed, y unsigned and subtracted from the origin, z signed, each shifted by the shift) are stored as halfwords at scratchpad 0x198 (V0), 0x1A0, 0x1A8, V3 at 0x1B0
  *     after the RTPT of the first three; NCLIP; fl is stored at 0x14C; a result not above zero drops the face (head cleared unless chained) unless bit 30 is set, and then it is
  *     negated; the screen words SXY0..2 go to the primitive (+8, +0x10, +0x18) and to 0x160, 0x164, 0x168 (for every face that passes NCLIP, drawn or not); RTPS of V3, 0x154 =
@@ -32,8 +32,8 @@
  * logs compared call by call (the whole scratchpad, a hash of the whole RAM, all 64 GTE registers); 18 controls change one input at the entry of the C's real compiled call and put it back
  * after the return (a corner halfword, the colour, clut, tpage and fog words, a screen word, a texture byte, a quad and a triangle index byte, the write pointer, the slot address and its
  * KSEG1 spelling, the slot's old word, a primitive's old tag word, GTE H, OFX, RT and TR), each rejected on every scene that reaches the split (run_controls). NOT covered: the split's own
- * output (both sides run the production func_8002466C; its own test is src/pc/functest/func_8002466C.c), a chained face with no head ever drawn (head 1: the C skips it, the asm traps; the model drops these scenes and one row checks the C
- * alone), and the literal rows keep every GTE step inside its range (asserted) where the random scenes do not. */
+ * output (both sides run the production func_8002466C; its own test is src/pc/functest/func_8002466C.c). A chained first face that is culled is compared normally, including its vertex, scratchpad, primitive and GTE writes;
+ * the head-1 draw and split rows compare the partial image at the model's trap boundary against the C's safe skip. The literal rows keep every GTE step inside its range (asserted) where the random scenes do not. */
 #include "rendtest.h"
 #include "wraps.h"
 
@@ -64,7 +64,7 @@ static const RtReg regs[] = {
 
 enum {
     M_OLD = RT_MUT_OLD, M_P4, M_P8, M_P10, M_P18, M_P20, M_P14, M_P1C, M_P24, M_PC, M_TAG, M_SLOT, M_CHTAG, M_CHHEAD, M_WP, M_FOG, M_DPCS, M_S154D, M_S154I, M_S1FC,
-    M_S158, M_S15C, M_S14C, M_S160, M_S164, M_S168, M_S16C, M_V0, M_V1, M_V2, M_V3, M_RTPS,
+    M_S158, M_S15C, M_S14C, M_S160, M_S164, M_S168, M_S16C, M_V0, M_V1, M_V2, M_V3, M_RTPS, M_HEAD1_EARLY,
     M_LIT_END, /* the mutations above are caught by a literal row; those below by a random scene */
     M_NEG = M_LIT_END, M_S13C, M_S188, M_RET, M_NMUT
 };
@@ -72,7 +72,7 @@ static const char *const mut_names[] = {"",           "old link form", "p+4 colo
                                         "p+0x1C",     "p+0x24",        "p+0xC",       "slot link: tag", "slot link: slot", "chained: tag", "chained: head", "write pointer",
                                         "fog word",   "DPCS",          "0x154 = RGB2", "0x154 plain", "0x1FC",       "0x158",        "0x15C",        "0x14C",
                                         "0x160",      "0x164",         "0x168",       "0x16C",       "V0 stores",   "V1 stores",    "V2 stores",    "V3 stores",
-                                        "RTPS",       "NCLIP negated", "0x13C (slot 0 instead)", "0x188 / 0x18C", "head from return"};
+                                        "RTPS",       "head 1 skipped before cull", "NCLIP negated", "0x13C (slot 0 instead)", "0x188 / 0x18C", "head from return"};
 #define ST(k) (rt_mut != (k))
 
 #define SHL(v, n) ((u32)(s32)(v) << ((n) & 31))
@@ -266,12 +266,8 @@ static void model(void) {
         int chained = (s1 & 0x10000000u) != 0, on = 0;
 
         n--;
-        if (chained && s4 == 0)
+        if (chained && (s4 == 0 || (rt_mut == M_HEAD1_EARLY && s4 == 1)))
             goto next;
-        if (chained && s4 == 1) { /* the asm stores through address 1 */
-            rt_oob = 1;
-            return;
-        }
         cov.faces += live;
         cov.chained += live && chained;
         a0 = mr32(s3);
@@ -540,6 +536,12 @@ typedef struct {
 #define WH 0x00404040u
 #define CH 0x10000000u
 static const Row rows[] = {
+    {.name = "chained first, depth culled after coordinate stores", .dirty = 1, .cy = 0x10, .cz = 0xC0, .nf = 1, .clutsel = 3,
+     .f = {{CH | WH, F_Q, 0x12345678, 0x9ABCDEF0, 1, 0, {0}}}},
+    {.name = "chained first, NCLIP culled after vertex stores", .dirty = 1, .cy = 0x10, .cz = 0x100, .nf = 1, .clutsel = 2,
+     .f = {{CH | WH, F_QBACK, 1, 2, 1, 0, {0}}}},
+    {.name = "chained first, screen culled after coordinate stores", .dirty = 1, .cx = 0x200, .cy = 0x10, .cz = 0x100, .nf = 1, .clutsel = 1,
+     .f = {{CH | WH, F_Q, 1, 2, 1, 0, {0}}}},
     {.name = "plain quad, dirty ordering table", .dirty = 1, .cy = 0x10, .cz = 0x100, .nf = 1, .clutsel = 1,
      .f = {{WH, F_Q, 0x12345678, 0x9ABCDEF0, 0, 0x20, SC4}}},
     {.name = "two quads in a row, clean table, clut word 2", .dirty = 0, .cy = 0x10, .cz = 0x100, .nf = 2, .clutsel = 2,
@@ -651,11 +653,7 @@ static void build(const Row *r, const RtImg *before, RtImg *w, int old) {
         int chained = (fl & 0x10000000u) != 0, on = 0;
         s32 X[4], Y[4], Z[4], mac, zs[4], scx[4], scy[4], near, far, depth;
 
-        if (chained && head < 2) {
-            if (head == 1) {
-                fprintf(stderr, "%s: face %u: a chained face with no head ever drawn is not a row\n", r->name, i);
-                rt_fail++;
-            }
+        if (chained && head == 0) {
             if (f->drops == 0) {
                 fprintf(stderr, "%s: face %u: the hand-derived drawn disagrees (a chained face of a dropped head)\n", r->name, i);
                 rt_fail++;
@@ -806,25 +804,35 @@ static void row_run(const Row *r) {
     FT_CHECK(rt_fail == 0);
 }
 
-/* a chained face with no head ever drawn: the C skips it (the asm would store through address 1): nothing but the prologue's words changes */
+/* At the head-1 draw load and split handoff, compare the model's partial
+ * image with the C's safe skip. No draw link, split call or later store runs. */
 static void head1_run(void) {
     static RtImg before, after, want;
-    static const Face fc = {CH | WH, F_Q, 1, 2, 1, 0, {0}};
-    Row r = {.name = "chained first", .dirty = 1, .cy = 0x10, .cz = 0x100, .nf = 2, .clutsel = 3};
+    static const Face fc = {CH | WH, F_Q, 0x12345678, 0x9ABCDEF0, 1, 0, {0}};
+    Row r = {.name = "chained first at trap boundary", .dirty = 1, .cy = 0x10, .cz = 0x100, .nf = 1, .clutsel = 3};
+    u32 split;
 
     r.f[0] = fc;
-    r.f[1] = fc;
-    setup(&r);
-    rt_grab(&before);
-    want = before;
-    rt_w32(&want, RT_SP | 0x1FC, 2);
-    rt_w32(&want, RT_SP | 0x158, rt_r32(&want, RT_SP | (0x1C8 + 12)) & 0xFFFF0000u);
-    rt_w32(&want, RT_SP | 0x15C, rt_r32(&want, RT_SP | (0x1C8 + 12)) << 16);
-    model_ran = 0;
-    run_c();
-    rt_grab(&after);
-    FT_CHECK(rt_diff(&after, &want) == NULL);
-    rt_put(&before);
+    for (split = 0; split < 2; split++) {
+        r.nib = split ? 2 : 0; /* NCLIP 4096 forces the split; 256 draws directly. */
+        setup(&r);
+        rt_grab(&before);
+        rt_mut = 0;
+        rt_oob = 0;
+        model();
+        FT_CHECK(rt_oob == 1);
+        FT_CHECK(en[0] == 0);
+        rt_grab(&want);
+        FT_CHECK(rt_outside_same(r.name, "the model at trap"));
+        rt_put(&before);
+        rt_oob = 0;
+        run_c();
+        rt_grab(&after);
+        FT_CHECK(rt_outside_same(r.name, "the C at safe skip"));
+        FT_CHECK(rt_diff(&after, &want) == NULL);
+        FT_CHECK(en[1] == 0);
+        rt_put(&before);
+    }
 }
 
 /* ---- random scenes ---- */

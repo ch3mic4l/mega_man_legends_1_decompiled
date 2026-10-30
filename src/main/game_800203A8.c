@@ -1687,8 +1687,8 @@ u32 func_8002466C(void);
  * diagonal's midpoint is on the 320 x 240 screen), the depth that orders it (bit 31: the deepest corner, else the average of the deepest and the mean unless bit 27
  * gives the deepest - 0x10; a face not deeper than 0xC0 is dropped, bit 31 not), the DPCS colour with the fog byte from the table at scratchpad 0x100 (a head face
  * only), and then either one POLY_FT4 of 0x28 bytes, or, for a big or skewed one (bit 29 only near), the 3 x 3 split func_8002466C, linked into the ordering table
- * at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it: the asm would write through address 1, a chained face
- * first in an entry, which traps on the PS1). */
+ * at depth / 8 (a chained face, bit 28, right after the previous head primitive). Head 0 skips at 0x80023F98; head 1 still runs culling.
+ * Only its draw link (load through address 1 at 0x80024588) and split handoff (slot 1 at scratch 0x13C, 0x800244F8) are skipped. */
 void func_80023EA8(u8 *pair) {
     QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
@@ -1717,7 +1717,7 @@ void func_80023EA8(u8 *pair) {
     while (nfaces != 0) {
         fl = rec[-1];
         nfaces--;
-        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head == 0) {
             goto next;
         }
         z1 = rec[0];
@@ -1841,6 +1841,9 @@ void func_80023EA8(u8 *pair) {
             }
         }
         if FL_BIT(fl, 28) {
+            if (head == 1) {
+                goto next;
+            }
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -1857,7 +1860,12 @@ void func_80023EA8(u8 *pair) {
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
-            u32 *hp = PS1_P(u32, head);
+            u32 *hp;
+
+            if (head == 1) {
+                goto next;
+            }
+            hp = PS1_P(u32, head);
 
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
             PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
@@ -2133,7 +2141,7 @@ void func_80024E94(u8 *data, s32 depth) {
  * against 2,072 (tools/diff.py --nonmatching) in func_80025900's form (see there), with the asm's links: a chained face's tag stored as 9 << 24 before the
  * head's 24-bit link goes in, a slot face's tag as 9 << 24 | the slot word before the bit-24 test. m7-lane6big9: the six LWC2 before RTPT through
  * gte_lwc2_m, as there (5,840 -> 5,598, 176 lines, 2,056 B). The residue is func_80025900's (the SZ stores, the masks in registers: t3 and s6 here) and the PC
- * guard on a chained first face (head < 2, the asm tests head == 0). */
+ * guards at a chained first face's draw/split boundary. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2148,7 +2156,9 @@ void func_80024E94(u8 *data, s32 depth) {
  * tint test and the size test (one POLY_FT4 of 0x28 bytes, or the 3 x 3 split func_8002466C), as in func_80025900. The drawing step
  * builds the primitive's tag from the slot it goes into (the slot's length byte or'ed with 9); a chained face (bit 28) is linked right
  * after the previous head primitive with length 9. In the non-chained direct-draw step only, a face with bit 24 draws no primitive: it
- * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by func_80024E94 once per pair. */
+ * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by func_80024E94 once per pair.
+ * Head 0 skips at 0x80025028; head 1 runs culling. Skip only its draw load through address 1 (0x8002563C, after the tag store)
+ * and split handoff (slot 1 at scratch 0x13C, 0x80025594, passed to func_8002466C). */
 void func_80024F30(u32 *pair) {
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
     u32 facew = pair[1];
@@ -2177,7 +2187,7 @@ void func_80024F30(u32 *pair) {
     while (nfaces != 0) {
         fl = rec[-1];
         nfaces--;
-        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head == 0) {
             goto next;
         }
         z1 = rec[0];
@@ -2338,6 +2348,9 @@ void func_80024F30(u32 *pair) {
             }
         }
         if FL_BIT(fl, 28) {
+            if (head == 1) {
+                goto next;
+            }
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -2354,9 +2367,13 @@ void func_80024F30(u32 *pair) {
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
-            u32 *hp = PS1_P(u32, head);
+            u32 *hp;
 
-            PSX_TAG_WORD(p) = tag9;
+            PSX_TAG_WORD(p) = tag9; /* 0x80025638 precedes the unsafe head load. */
+            if (head == 1) {
+                goto next;
+            }
+            hp = PS1_P(u32, head);
             setaddr(p, getaddr(hp));
             catPrim(hp, p);
         } else {
@@ -2453,7 +2470,7 @@ void func_80025874(u8 *block, s32 depth) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the link-path test src/pc/functest/func_80025900.c (pc_functest);
  * the title-rung RAM compare (M7) is pending. m7-lane6big7 brought it from score 45,990 to 174 differing lines, score 6,735,
- * 2,416 B against 2,412 (tools/diff.py --nonmatching; the PC guard on a chained first face, head < 2, is the extra word: head == 0 gives 6,440 at 2,412 B): the flag bits as shift tests (the asm's `sll; bltz`), the five stack words as separate scalars (13,596 -> 9,776:
+ * 2,416 B against 2,412 (tools/diff.py --nonmatching; the former early PC guard on a chained first face, head < 2, was the extra word: head == 0 gives 6,440 at 2,412 B): the flag bits as shift tests (the asm's `sll; bltz`), the five stack words as separate scalars (13,596 -> 9,776:
  * the asm's frame has them at 0x18..0x28, apart), the scratchpad block at 0x100 through one base (the asm's s0), the corner words through a pointer one past the
  * flag word, the size test's two skews computed before the test, the tag 9 << 24 in a local (the asm keeps it in s7). It also fixed the back-face test, which
  * read bit 25 where the asm reads bit 24. The asm keeps the corner word in a register across the six LWC2 before RTPT, so those loads had no memory clobber:
@@ -2476,7 +2493,8 @@ void func_80025874(u8 *block, s32 depth) {
  * the deepest corner, else the average of the deepest and the mean unless bit 27 gives the deepest - 0x10; a face not deeper than 0xC0 is dropped, bit 31 not),
  * the DPCS colour with the fog byte from the table at scratchpad 0x100 (a head face only), a tint when a face with flags > 0 nearer than the word at 0x1C0 lies over the
  * screen centre, and then either one POLY_FT4 of 0x28 bytes, or, for a big or skewed one (bit 29 only near), the 3 x 3 split func_8002466C, linked into the
- * ordering table at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it). */
+ * ordering table at depth / 8 (a chained face, bit 28, right after the previous head primitive). Head 0 skips at 0x800259F0; head 1 runs culling.
+ * Skip only its draw link (load through address 1 at 0x80026184) and split handoff (slot 1 at scratch 0x13C, 0x800260F4, passed to func_8002466C). */
 void func_80025900(u8 *pair) {
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
     u32 facew = ((u32 *)pair)[1];
@@ -2505,7 +2523,7 @@ void func_80025900(u8 *pair) {
     while (nfaces != 0) {
         fl = rec[-1];
         nfaces--;
-        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head == 0) {
             goto next;
         }
         z1 = rec[0];
@@ -2687,6 +2705,9 @@ void func_80025900(u8 *pair) {
             }
         }
         if FL_BIT(fl, 28) {
+            if (head == 1) {
+                goto next;
+            }
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -2703,7 +2724,12 @@ void func_80025900(u8 *pair) {
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
-            u32 *hp = PS1_P(u32, head);
+            u32 *hp;
+
+            if (head == 1) {
+                goto next;
+            }
+            hp = PS1_P(u32, head);
 
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
             PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
