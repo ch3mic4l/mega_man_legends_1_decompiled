@@ -2435,6 +2435,10 @@ void func_8012192C(ObjHdr *hdr) {
 #ifdef NON_MATCHING
 extern u8 D_801330E4[], D_80133108[];
 extern s16 D_801330F0[], D_801330F4[], D_801330F8[];
+/* Initializes motion from the kind and position, clearing saved velocities.
+ * Sets up the normal asset or its alternate launch velocity and scale.
+ * Randomizes rotation, then builds the matrix for the initial frame.
+ * Runs when the scaled-motion state begins. */
 void func_80121968(StgRec *record) {
     StgMove *motion=(StgMove *)record;
     VECTOR scale;

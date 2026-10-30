@@ -2294,3 +2294,5 @@ The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addr
 | `func_801066A0` | `Stg_cutscene_player_track_step` | st1a | Age-driven player placement and track calls; FUNCTIONAL proposal. |
 
 | `func_8011BDD8` | `Stg_draw_radial_bands` | st1a | Typed radial-band table and packet renderer; FUNCTIONAL proposal. |
+
+| `func_80121968` | `Stg_init_scaled_motion` | st1a | Kind-dependent movement initialization and initial matrix; FUNCTIONAL proposal. |
