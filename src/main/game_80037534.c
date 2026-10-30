@@ -1467,7 +1467,40 @@ s32 Camera_yaw_distance(s32 yaw) {
     return near;
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: starts the camera behind the player, choosing the short yaw arc.
+ * Equivalence test: src/pc/functest/func_8003A264.c. */
+void func_8003A264(void) {
+    s32 current, goal;
+    D_800A3959[0] = 2;
+    D_800A3962[0] = 0x40;
+    memcpy(D_800A39C0, D_80098678, 16);
+    D_80097D2C = 0x200;
+    D_800A3994[0] = 0x200;
+    D_800A397C[0] = D_80098688;
+    D_800A39B4[0] = 0x96;
+    D_800A399C[0] = 0x30;
+    D_800A3961[0] = -4;
+    current = D_8009868C & 0xFFF;
+    D_800A39C0[0].tx = D_800B51C4[0];
+    D_800B55FD[0] = 0;
+    D_800A3980[0] = current;
+    D_800A3984[0] = D_80098690;
+    D_800A39C0[0].ty = D_800B51C6[0] - 0x96;
+    D_800A39C0[0].tz = D_800B51C8[0];
+    goal = (D_800B5206[0] + 0x800) & 0xFFF;
+    D_800A3998[0] = goal;
+    if (goal < current) {
+        if (goal - (current - 0x1000) < current - goal)
+            D_800A3998[0] = goal + 0x1000;
+    } else {
+        if (current - (goal - 0x1000) < goal - current)
+            D_800A3980[0] = current + 0x1000;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
+#endif
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word naming an object (0 ends the search) */
