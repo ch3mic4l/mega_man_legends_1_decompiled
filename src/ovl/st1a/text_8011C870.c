@@ -2330,7 +2330,42 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
 
+#ifdef NON_MATCHING
+void func_80121ED4(StgRec *arg0) {
+    s32 sp10[3];
+    s32 c;
+
+    arg0->state -= 1;
+    if (arg0->state == 0) {
+        func_800318D8((u8 *)arg0);
+    }
+    arg0->f09 += 1;
+    arg0->f6E -= 0x200;
+    if (arg0->f6E > 0x1000) {
+        arg0->f6E = 0x1000;
+    }
+    if (arg0->f6E < 0) {
+        arg0->f6E = 0;
+    }
+    arg0->f8C = 0x200;
+    arg0->f90 = 0;
+    arg0->f94 = 0x200;
+    arg0->f98 = 0;
+    arg0->f9C = 0x200;
+    RotMatrixY(arg0->f09 << 8, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    sp10[2] = 0x1000;
+    sp10[0] = 0x1000;
+    sp10[1] = arg0->f6E;
+    if (arg0->f03 == 0) {
+        arg0->fAE -= 0x80;
+    }
+    ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
+    c = arg0->f6E >> 5;
+    arg0->fB4 = c | ((c << 8) | 0x02000000) | (c << 16);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121ED4);
+#endif
 
 /* Calls func_800341BC(&pos, 0x40, 0, 0xA000, f01, the address 0xC4 in the record, 0x04000040, 0,
  * 0x80) and clears fC4. */
