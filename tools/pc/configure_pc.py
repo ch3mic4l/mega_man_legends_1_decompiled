@@ -635,7 +635,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False):
     pcg_objs = objects(pcgame, lambda rel: rt_flags + [root_define])
     lgt_objs = objects(libgtetest, lambda rel: rt_flags)
     snt_objs = objects(sndtest, lambda rel: rt_flags)
-    fnt_objs = objects(functest, lambda rel: rt_flags)
+    # Fixture RAM snapshots can total more than 2 GiB.  Address their large
+    # static arrays with the medium model so they do not push ps1ram out of
+    # reach of the small-model runtime and game objects.
+    fnt_objs = objects(functest, lambda rel: rt_flags + ["-mcmodel=medium"])
     crt_objs = objects(cardtest, lambda rel: rt_flags + [root_define])     # the host-side part works in build/pc/cardtest-work
     vdt_objs = objects(videotest, lambda rel: rt_flags + [root_define, f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     n.newline()
