@@ -34,6 +34,7 @@ static const struct {
     {"func_8003A264", functest_func_8003A264},
     {"func_80067B7C", functest_func_80067B7C},
     {"func_80030D30", functest_func_80030D30},
+    {"func_80035C90", functest_func_80035C90},
     {"func_8001DD88", functest_func_8001DD88},
     {"Model_table_entry", functest_Model_table_entry},
     {"func_800176DC", functest_func_800176DC},
