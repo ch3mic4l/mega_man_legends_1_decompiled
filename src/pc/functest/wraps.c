@@ -1749,3 +1749,6 @@ u32 *__real_func_8002D464(void);
 u32 *__wrap_func_8002D464(void) {
     return ft_gen_hook ? (u32 *)(intptr_t)ft_gen_hook(FTG_D464,0,0,0) : __real_func_8002D464();
 }
+
+/* st1a initializer: preserve the production StgFn entry type. */
+FTG_D(FTG_ST1A_2000, st1a__func_80122000, (StgRec *a), (a), a,0,0)

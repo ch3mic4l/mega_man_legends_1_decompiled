@@ -2105,6 +2105,7 @@ typedef struct {
     u8 pad0[0x4A0];
     u32 f4A0;       /* 0x4A0 */
 } StgRecSlots;
+PS1_LAYOUT(StgRecSlots, 0x4A4);
 /* The block from 0x440 (PS1-layout: offsets from 0x440 in the comments): the effect pointers of the entries, one word each, from 0x68 (0x4A8). */
 typedef struct {
     u8 pad0[0x68];
