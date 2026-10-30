@@ -557,9 +557,10 @@ void func_80101604(StgRec *arg0) {}
  * the state; step 0 waits for 0x96, step 1 raises the y of three records (f28, f2C, f4C) by 4
  * per tick (and the stage index record's b) until 0x116, step 2 clears bit 1 of their first word,
  * restores b and calls func_8003AC9C(D_801396F4, 0x31500). */
+/* FUNCTIONAL: the inline mask differs from the asm; see functest/st1a_func_8010160C.c. */
+#ifdef NON_MATCHING
 void func_8010160C(StgRec *rec) {
     StgRec *anchor;
-    s32 clear_mask; /* ~2, used by the three clears (as in func_8010158C) */
 
     if (rec->f10 == 0) {
         anchor = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and pad52 */
@@ -590,16 +591,19 @@ void func_8010160C(StgRec *rec) {
         }
         break;
     case 2:
-        clear_mask = ~2;
-        PS1_P(StgRec, rec->f28)->f00 &= clear_mask;
-        PS1_P(StgRec, rec->f2C)->f00 &= clear_mask;
-        PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C))->f00 &= clear_mask; /* PS1-layout: a word over f4C and f4E */
+        PS1_P(StgRec, rec->f28)->f00 &= ~2;
+        PS1_P(StgRec, rec->f2C)->f00 &= ~2;
+        PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C))->f00 &= ~2; /* PS1-layout: a word over f4C and f4E */
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b = D_801396F8; /* PS1-layout */
         func_8003AC9C(D_801396F4, 0x31500);
         rec->f06++;
         break;
     }
 }
+
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010160C);
+#endif
 
 void func_801017F4(StgRec *arg0) {}
 
@@ -1473,7 +1477,7 @@ void func_80102DD8(StgRec *arg0) {
         PS1_P(StgRec, arg0->f28)->f56 = 0x80;
         a3 = 0;
     } else {
-        a3 = f10 * 8;
+        a3 = (s16)((u32)f10 * 8u);
         if (f10 >= 0x20) {
             a3 = 0xFF;
             if (f10 >= 0x40) {

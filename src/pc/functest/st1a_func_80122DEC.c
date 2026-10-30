@@ -9,6 +9,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -17,8 +18,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__func_80122DEC(void *rec);
-void st1a__func_80122FA0(void *rec);
+void st1a__func_80122DEC(StgRec *rec);
+void st1a__func_80122FA0(StgRec *rec);
 void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 void func_800318D8(u8 *rec);
 
@@ -169,9 +170,9 @@ void functest_st1a_func_80122DEC(void) {
             memcpy(ps1ram, base, PS1_RAM_SIZE);
             memcpy(g_scratch, base_scr, PS1_SCRATCH_SIZE);
             if (t == 0) {
-                st1a__func_80122DEC(ps1ram + rec);
+                st1a__func_80122DEC((StgRec *)(ps1ram + rec));
             } else {
-                st1a__func_80122FA0(ps1ram + rec);
+                st1a__func_80122FA0((StgRec *)(ps1ram + rec));
             }
             memcpy(exp, ps1ram, PS1_RAM_SIZE); /* the C's result */
             memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);

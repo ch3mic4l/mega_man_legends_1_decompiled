@@ -732,7 +732,7 @@ void func_801254E8(StgRec *obj, StgRec *partner) {
     u32 step;
 
     pos = &obj->f38;
-    step = (partner->f10 - 5) & 0xFF;
+    step = ((u32)partner->f10 - 5u) & 0xFFu;
     pk = func_8002D464();
     if (step < 0x10) {
         pk[1] = (step * 8) | 0x2E000000;
@@ -741,7 +741,7 @@ void func_801254E8(StgRec *obj, StgRec *partner) {
     } else {
         pk[1] = 0x2E000080;
     }
-    pk[2] = ((pos->x - 0x18) & 0xFFFF) | ((pos->y + 0x24) << 16);
+    pk[2] = ((pos->x - 0x18) & 0xFFFF) | ((u32)(pos->y + 0x24) << 16);
     pk[7] = 0x7FA0;
     pk[9] = 0x7FBF;
     pk[3] = 0x3D4860A0;

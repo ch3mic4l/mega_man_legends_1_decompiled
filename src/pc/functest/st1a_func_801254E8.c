@@ -171,6 +171,9 @@ void functest_st1a_func_801254E8(void) {
         } else if (c % 4 == 2) {
             f10 = s;
         }
+        if (c < 5) {
+            f10 = (1u << 31) + (u32)c;
+        }
         wr32(ps1ram + PART + 0x10, f10);
         for (k = 0; k < 3; k++) {
             s = s * 1664525u + 1013904223u;

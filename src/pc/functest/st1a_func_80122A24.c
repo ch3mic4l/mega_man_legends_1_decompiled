@@ -12,6 +12,8 @@
 #include "functest.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
+#include "stgpos.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -21,8 +23,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__func_80122A24(void *rec);
-s32 func_8001A050(s32 id, void *at);
+void st1a__func_80122A24(StgRec *rec);
+s32 func_8001A050(s32 id, StgPos *at);
 u8 *func_80031518(void);
 void func_800318D8(u8 *rec);
 
@@ -70,7 +72,7 @@ static void model(u8 *ram, u32 rec, int flaw) {
             s32 base, n, i;
 
             if (flaw != 20) {
-                func_8001A050(flaw == 5 ? 0x1F7 : 0x1F6, r + 0x14); /* PS1-layout */
+                func_8001A050(flaw == 5 ? 0x1F7 : 0x1F6, (StgPos *)(r + 0x14)); /* PS1-layout */
             }
             base = flaw == 7 ? ratan2(dz, dx) : ratan2(dx, dz);
             n = (s8)ram[MODE] >= (flaw == 6 ? 3 : 2) ? 5 : 3;
@@ -177,7 +179,7 @@ void functest_st1a_func_80122A24(void) {
         memcpy(base, ps1ram, PS1_RAM_SIZE);
         memcpy(base_scr, g_scratch, PS1_SCRATCH_SIZE);
 
-        st1a__func_80122A24(ps1ram + rec);
+        st1a__func_80122A24((StgRec *)(ps1ram + rec));
         memcpy(exp, ps1ram, PS1_RAM_SIZE); /* the C's result */
         memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
 

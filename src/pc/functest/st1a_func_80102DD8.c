@@ -78,7 +78,7 @@ static void model(u8 *img, int flaw) {
         wr16(img + (flaw == 20 ? REC : rd32(img + REC + 0x28) - PS1_KSEG0_BASE) + 0x56, flaw == 10 ? 0x7Fu : 0x80u);
         a3 = flaw == 9 ? 1 : 0;
     } else {
-        a3 = (s16)(f10 * (flaw == 7 ? 4 : 8));
+        a3 = (s16)((u32)f10 * (flaw == 7 ? 4u : 8u));
         if (f10 >= (flaw == 1 ? 0x1F : flaw == 2 ? 0x21 : 0x20)) {
             a3 = flaw == 8 ? 0xFE : 0xFF;
             if (f10 >= (flaw == 3 ? 0x3F : 0x40)) {

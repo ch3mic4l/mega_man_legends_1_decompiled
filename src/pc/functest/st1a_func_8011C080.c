@@ -11,6 +11,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -19,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 st1a__func_8011C080(void *rec);
+s32 st1a__func_8011C080(StgRec *rec);
 
 #define REC 0x001F0000u      /* a free-standing record */
 #define REC_LEN 0x4C0u
@@ -166,7 +167,7 @@ void functest_st1a_func_8011C080(void) {
         memcpy(base, ps1ram, PS1_RAM_SIZE);
         memcpy(base_scr, g_scratch, PS1_SCRATCH_SIZE);
 
-        ret = st1a__func_8011C080(ps1ram + REC);
+        ret = st1a__func_8011C080((StgRec *)(ps1ram + REC));
         memcpy(exp, ps1ram, PS1_RAM_SIZE); /* the C's result */
         memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
 
