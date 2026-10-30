@@ -21,6 +21,10 @@ extern s16 D_800B55EA;
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
 
+/* Proposed Stage_intro_effect_step: initializes the saved player pose and
+ * three linked effects, then advances the stage intro state. Frame events
+ * emit bursts, advance a linked effect and release it at frame 90. Calls the
+ * intro helpers; the scene and effect identities remain unconfirmed. */
 #ifdef NON_MATCHING
 void func_80103ECC(StgRec *obj) {
     PL_WORK *player;
