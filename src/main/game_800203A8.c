@@ -2738,7 +2738,148 @@ void func_80025900(u8 *pair) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025900);
 #endif
 
+#ifdef NON_MATCHING
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+/* FUNCTIONAL: asm-identical to func_8002466C, with zeroed GTE vector padding.
+ * Its independent asm-model suite calls this production symbol. */
+u32 func_8002626C(void) {
+    SplitWork *w = SPAD(0x100);
+    s16 sv[12]; /* V0 at 0, V1 at 4, V2 at 8 (halfword indices); the pad halves 3, 7, 11 are zeroed (the GTE ignores a VZ word's upper half) */
+    s32 mac0;
+    s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
+    s32 mx, my, mz, nx, ny, nz;
+    s32 u0, v0, u1, v1, u2, v2, u3, v3;
+    u32 clut, a, lastq, last;
+    u8 *list;
+    s32 k;
+    u32 j, i0, i1, i2;
+    u32 *p;
+
+    sv[3] = sv[7] = sv[11] = 0; /* the original leaves the pad halves as they were on the stack */
+    *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
+    ax = *(s16 *)SPAD(0x198);
+    ay = *(s16 *)SPAD(0x19A);
+    az = *(s16 *)SPAD(0x19C);
+    bx = *(s16 *)SPAD(0x1A0);
+    by = *(s16 *)SPAD(0x1A2);
+    bz = *(s16 *)SPAD(0x1A4);
+    cx = *(s16 *)SPAD(0x1A8);
+    cy = *(s16 *)SPAD(0x1AA);
+    cz = *(s16 *)SPAD(0x1AC);
+    dx = *(s16 *)SPAD(0x1B0);
+    dy = *(s16 *)SPAD(0x1B2);
+    dz = *(s16 *)SPAD(0x1B4);
+    sv[0] = (ax + bx) >> 1;
+    sv[1] = (ay + by) >> 1;
+    sv[2] = (az + bz) >> 1;
+    mx = (ax + cx) >> 1;
+    my = (ay + cy) >> 1;
+    mz = (az + cz) >> 1;
+    nx = (dx + bx) >> 1;
+    ny = (dy + by) >> 1;
+    nz = (dz + bz) >> 1;
+    sv[4] = mx;
+    sv[5] = my;
+    sv[6] = mz;
+    sv[8] = nx;
+    sv[9] = ny;
+    sv[10] = nz;
+    gte_lwc2(0, sv, 0);
+    gte_lwc2(1, sv, 4);
+    gte_lwc2(2, sv, 8);
+    gte_lwc2(3, sv, 12);
+    gte_lwc2(4, sv, 16);
+    gte_lwc2(5, sv, 20);
+    gte_ld_wait();
+    gte_rtpt();
+    sv[0] = (mx + nx) >> 1;
+    sv[1] = (my + ny) >> 1;
+    sv[2] = (mz + nz) >> 1;
+    sv[4] = (dx + cx) >> 1;
+    sv[5] = (dy + cy) >> 1;
+    sv[6] = (dz + cz) >> 1;
+    gte_swc2_sxy3(SPAD(0x170), SPAD(0x174), SPAD(0x17C));
+    gte_lwc2(0, sv, 0);
+    gte_lwc2(1, sv, 4);
+    gte_lwc2(2, sv, 8);
+    gte_lwc2(3, sv, 12);
+    gte_lwc2(4, sv, 16);
+    gte_lwc2(5, sv, 20);
+    gte_ld_wait();
+    gte_rtpt();
+    u0 = *(u8 *)SPAD(0x188);
+    v0 = *(u8 *)SPAD(0x189);
+    u1 = *(u8 *)SPAD(0x18A);
+    v1 = *(u8 *)SPAD(0x18B);
+    u2 = *(u8 *)SPAD(0x18C);
+    u3 = *(u8 *)SPAD(0x18E);
+    *(u8 *)SPAD(0x190) = (u0 + u1) >> 1;
+    *(u8 *)SPAD(0x191) = (v0 + v1) >> 1;
+    *(u8 *)SPAD(0x192) = (u0 + u2) >> 1;
+    *(u8 *)SPAD(0x196) = (u1 + u3) >> 1;
+    v2 = *(u8 *)SPAD(0x18D);
+    v3 = *(u8 *)SPAD(0x18F);
+    *(u8 *)SPAD(0x193) = (v0 + v2) >> 1;
+    *(u8 *)SPAD(0x197) = (v1 + v3) >> 1;
+    *(u8 *)SPAD(0x198) = (u2 + u3) >> 1; /* the texture bytes of DC: over the low byte of A.x */
+    *(u8 *)SPAD(0x199) = (v2 + v3) >> 1;
+    *(u8 *)SPAD(0x194) = (((u0 + u1) >> 1) + ((u2 + u3) >> 1)) >> 1;
+    *(u8 *)SPAD(0x195) = (((v0 + v2) >> 1) + ((v1 + v3) >> 1)) >> 1;
+    gte_swc2(12, SPAD(0x178), 0);
+    gte_swc2(13, SPAD(0x180), 0);
+    list = w->list;
+    clut = w->clut | w->fog;
+    for (k = 0; k < 16; k += 4) {
+        j = list[k];
+        i0 = list[k + 1];
+        i1 = list[k + 2];
+        i2 = list[k + 3];
+        a = *(u32 *)SPAD(0x70);
+        *(u32 *)SPAD(0x70) = a + 0x28;
+        lastq = a;
+        p = PS1_P(u32, lastq);
+        catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
+        p[2] = w->sxy[j];
+        p[4] = w->sxy[i0];
+        p[6] = w->sxy[i1];
+        p[8] = w->sxy[i2];
+        p[1] = w->code;
+        p[3] = w->uv[j] | clut;
+        p[5] = w->uv[i0] | w->tpage;
+        p[7] = w->uv[i1];
+        p[9] = w->uv[i2];
+    }
+    last = lastq;
+    for (k = 16; k < 28; k += 3) {
+        i0 = list[k];
+        i1 = list[k + 1];
+        i2 = list[k + 2];
+        gte_mtc2_sxy3(w->sxy[i0], w->sxy[i1], w->sxy[i2]);
+        gte_ld_wait();
+        gte_nclip();
+        gte_swc2(24, &mac0, 0);
+        if (mac0 > 0) {
+            a = *(u32 *)SPAD(0x70);
+            last = a;
+            *(u32 *)SPAD(0x70) = last + 0x20;
+            p = PS1_P(u32, last);
+            catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
+            p[2] = w->sxy[i0];
+            p[4] = w->sxy[i1];
+            p[6] = w->sxy[i2];
+            p[1] = w->code3;
+            p[3] = w->uv[i0] | clut;
+            p[5] = w->uv[i1] | w->tpage;
+            p[7] = w->uv[i2];
+        }
+    }
+    addPrims(PS1_P(u32, w->slot), PS1_P(u32, lastq - 0x78), PS1_P(u32, last));
+    return lastq;
+}
+#undef SPAD
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002626C);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
