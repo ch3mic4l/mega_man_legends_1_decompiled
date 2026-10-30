@@ -2223,3 +2223,5 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st1a 0x8010160C` | `St1a_step_tile_transition` (proposed); `record`, `ctl`, `object`, `phase` | func | Frame-zero initialization, timed raising of the tile and three related records, then flag clearing and tile restoration. The phase read controls both dispatch and the phase-2 mask; shared TitleCtl fields and stage globals keep their existing names. m7-swfixst1a r1. |
 
 | `st1a 0x80122A24` | `St1a_spawn_heading_effects_and_fade` (proposed); `rec`, `heading`, `count`, `effect` | func | Starts the fade, optionally spawns effects aimed toward the player using the five-angle table, then counts down to release and packs the countdown into the color word. Shared address globals and StgRec fields retain their names; m7-swfixst1a r1. |
+
+| `st1a 0x80122268` | `St1a_init_carrier_attachment` (proposed); `rec`, typed `motion` view | func | Handles special entry kinds or copies the carrier attachment into position and fixed coordinates, saves direction/position, advances phase/count, steps, and sounds. Shared record fields and script address keep their names pending other users; m7-swfixst1a r1. |

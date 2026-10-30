@@ -2480,6 +2480,9 @@ extern u8 D_8013311C[];
 void func_80122CC8(StgRec *arg0);
 
 #ifdef NON_MATCHING
+/* Handles four special entry kinds or attaches an actor to its carrier.
+ * The normal path saves direction and position, initializes fixed coordinates,
+ * advances phase/count, steps the actor, then emits sound 0x1F4. */
 void func_80122268(StgRec *rec) {
     StgMove *motion;
 
