@@ -2202,3 +2202,4 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st00 0x80108C18` | same; parameter `rec`, locals `turnState`, `pl`, `turn` | func | MATCHING: turns toward the player, counts twelve steps and plays a periodic sound. The actor role is unknown. |
 | `st0b 0x80113324` | same; parameter `rec`, locals `trail`, `i`, `u`, `v`, `packet` | func | FUNCTIONAL: emits five textured trail primitives from record positions; the enclosing effect is unidentified. |
 | `st0b 0x80114A14` | same; parameter `rec`, locals `fx`, `motion`, `scale`, `angle` | func | FUNCTIONAL: updates a moving fade effect and its rotation; the effect role is unknown. |
+| `st0b 0x80117B14` | same; parameters `rec`, `mode`, locals `base`, `row` | func | FUNCTIONAL: checks a selected trigger against the player position. Its scene role is unknown. |

@@ -1018,7 +1018,7 @@ extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
 typedef struct { u8 kind, direction; s16 x, z; } St0bTriggerRow;
 PS1_LAYOUT(St0bTriggerRow, 6);
 
-/* Check the selected trigger row against the player's position. */
+/* Test the selected trigger row against the player position and direction. */
 #ifdef NON_MATCHING
 s32 func_80117B14(StgRec *rec, s32 mode) {
     u32 base = mode == 0 ? PS1_A(D_8011C190) : mode == 1 ? PS1_A(D_8011C1E4) : PS1_A(D_8011C1F0);
