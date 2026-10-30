@@ -17,6 +17,7 @@
 #include "mojislot.h"
 #include "support.h"
 #include "ovl/st05obj.h"
+#include "ovl/st19ent.h"
 #include "scene.h"
 #include "islandmap.h"
 #include "hud.h"
@@ -863,7 +864,7 @@ FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_B7F4, st19__func_8010B7F4, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
 /* st19's func_80114FC4 and func_80111C08 (C, called by func_80114E60 and func_80111458 in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_80114E60.c, st19_func_80111458.c) */
-FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, u8 * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, St19Ent * b, s32 c), (a, b, c), a, b, c)
 FTG_D(FTG_ST19_1C08, st19__func_80111C08, (s32 a), (a), a, 0, 0)
 /* st19's func_80111C6C (C, called by func_80111458 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_1C6C, st19__func_80111C6C, (u8 * a), (a), a, 0, 0)

@@ -6,6 +6,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st19ent.h"
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "scene.h"
@@ -809,18 +810,6 @@ void func_80114CC0(ObjHdr *h) {
     }
     func_80115008(obj, blk);
 }
-
-typedef struct {
-    s16 f00;
-    s16 f02;
-    s16 f04;
-    s16 f06;
-    s16 f08;
-    s16 f0A;
-    s32 f0C;
-    s32 f10;
-} St19Ent;
-PS1_LAYOUT(St19Ent, 0x14);
 
 void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
 
