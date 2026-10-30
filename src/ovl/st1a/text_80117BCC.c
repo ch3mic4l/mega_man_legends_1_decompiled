@@ -1992,61 +1992,65 @@ typedef struct {
 PS1_LAYOUT(StgHalFx, 0x34);
 
 #ifdef NON_MATCHING
-void func_8011BA74(StgRec *arg0) {
-    StgHalSub *s = (StgHalSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
-    StgHalFx *o;
-    s16 y;
+/* Initializes the actor's halo effect and steps its vertical motion.
+ * Reads the ground height and indexed sine offset before moving the actor.
+ * At the last angle, marks optional children, releases all four effects,
+ * and plays the completion sound; the angle wraps through 64 entries. */
+void func_8011BA74(StgRec *record) {
+    StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
+    StgHalFx *effect;
+    s16 height;
     s32 ground;
 
-    switch (arg0->state) {
+    switch (record->state) {
     case 0:
-        arg0->state = arg0->state + 1;
-        *(s16 *)((u8 *)arg0 + 0x490) = -0x60; /* PS1-layout */
-        arg0->fAC = 0;
-        *(s16 *)((u8 *)arg0 + 0x444) = 0; /* PS1-layout */
-        arg0->f440 |= 0x20;
-        *(s16 *)((u8 *)arg0 + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + arg0->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
-        *((u8 *)arg0 + 0x493) = 0; /* PS1-layout */
-        *((u8 *)arg0 + 0x492) = 0; /* PS1-layout */
-        o = (StgHalFx *)func_80031518();
-        if (o != 0) {
-            o->kind = 1;
-            o->f2 = 0x33;
-            o->f3 = 0xFD;
-            o->pos.x = 0xC8;
-            o->pos.y = 0xC8;
-            o->pos.z = 0xC8;
-            o->pos.w = 0x700;
-            o->f2E = 0x10;
-            o->f30 = 0x10;
-            o->f32 = 0x500;
-            o->f2C = 0;
-            o->fB = 0x3C;
-            o->fA = 0;
+        record->state = record->state + 1;
+        *(s16 *)((u8 *)record + 0x490) = -0x60; /* PS1-layout */
+        record->fAC = 0;
+        *(s16 *)((u8 *)record + 0x444) = 0; /* PS1-layout */
+        record->f440 |= 0x20;
+        *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        *((u8 *)record + 0x493) = 0; /* PS1-layout */
+        *((u8 *)record + 0x492) = 0; /* PS1-layout */
+        effect = (StgHalFx *)func_80031518();
+        if (effect != 0) {
+            effect->kind = 1;
+            effect->f2 = 0x33;
+            effect->f3 = 0xFD;
+            effect->pos.x = 0xC8;
+            effect->pos.y = 0xC8;
+            effect->pos.z = 0xC8;
+            effect->pos.w = 0x700;
+            effect->f2E = 0x10;
+            effect->f30 = 0x10;
+            effect->f32 = 0x500;
+            effect->f2C = 0;
+            effect->fB = 0x3C;
+            effect->fA = 0;
         }
         func_8001D854(0x10);
         /* fallthrough */
     case 1:
-        ground = func_80048E6C((u8 *)arg0);
-        y = (u32)s->f50 + (u32)ground - (u32)(s32)((StgMove *)arg0)->pos.y;
-        arg0->f4E = y;
-        func_8002FEA4((u8 *)arg0, 0, (*PS1_P(s16, PS1_A(D_800BBCF8) + s->f04 * 2) >> 8) + y, 0);
-        if (s->f04 == 0x3F) {
-            if (s->f00 & 0x80) {
-                PS1_P(u8, s->f68)[0xE] = 1;
+        ground = func_80048E6C((u8 *)record);
+        height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
+        record->f4E = height;
+        func_8002FEA4((u8 *)record, 0, (*PS1_P(s16, PS1_A(D_800BBCF8) + actor->f04 * 2) >> 8) + height, 0);
+        if (actor->f04 == 0x3F) {
+            if (actor->f00 & 0x80) {
+                PS1_P(u8, actor->f68)[0xE] = 1;
             }
-            if (s->f00 & 0x100) {
-                PS1_P(u8, s->f6C)[0xE] = 1;
+            if (actor->f00 & 0x100) {
+                PS1_P(u8, actor->f6C)[0xE] = 1;
             }
-            s->f00 &= 0xFE7F;
-            func_8003187C((u8 *)arg0);
-            func_800318D8(PS1_P(u8, s->f58));
-            func_800318D8(PS1_P(u8, s->f5C));
-            func_800318D8(PS1_P(u8, s->f60));
-            func_800318D8(PS1_P(u8, s->f64));
+            actor->f00 &= 0xFE7F;
+            func_8003187C((u8 *)record);
+            func_800318D8(PS1_P(u8, actor->f58));
+            func_800318D8(PS1_P(u8, actor->f5C));
+            func_800318D8(PS1_P(u8, actor->f60));
+            func_800318D8(PS1_P(u8, actor->f64));
             func_8001DA8C(0x58);
         }
-        s->f04 = (s->f04 + 1) & 0x3F;
+        actor->f04 = (actor->f04 + 1) & 0x3F;
     }
 }
 #else
