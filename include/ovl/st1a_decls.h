@@ -111,6 +111,28 @@ typedef struct {
 } St1aChoice;
 PS1_LAYOUT(St1aChoice, 0x7E);
 
+/* Draw state at +0x88 of the spinning/fading effect (PS1-layout).
+ * The union names both the library MATRIX and its word initialization. */
+typedef union {
+    MATRIX matrix;
+    u32 words[8];
+} St1aTransform;
+PS1_LAYOUT(St1aTransform, 0x20);
+typedef struct {
+    u32 tag;
+    St1aTransform transform;
+    u16 f24;
+    s16 depth;
+    u32 f28;
+    u32 color;
+} St1aSpinDraw;
+PS1_LAYOUT(St1aSpinDraw, 0x30);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St1aSpinDraw, transform) == 4, st1aspin_transform);
+STATIC_ASSERT(STG_OFF(St1aSpinDraw, depth) == 0x26, st1aspin_depth);
+STATIC_ASSERT(STG_OFF(St1aSpinDraw, color) == 0x2C, st1aspin_color);
+#endif
+
 /* The sub-record at 0x440 of the record, the part the per-frame update uses (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
     u16 f00;         /* 0x00, flag bits */
