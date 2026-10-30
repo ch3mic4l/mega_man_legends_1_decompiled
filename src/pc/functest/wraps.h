@@ -387,4 +387,9 @@ void Cd_request_finish(void);
 
 extern s32 (*ft_hook_terrain_probe)(s16 *);
 
+
+/* func_80047354: observe the four-argument spray call; NULL runs production. */
+typedef void FtSpray(void *pos, u32 count, u32 odds, u32 row);
+extern FtSpray *ft_hook_StgFx_spray;
+
 #endif

@@ -156,7 +156,26 @@ void func_800177E0(void *first, void *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
 #endif
 
+/* Memory_range_is_clear (proposed). Checks an inclusive word range for the cleared value -1.
+ * Returns zero when every word is clear, otherwise -1; writes no memory. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
+ * value other than -1, or zero when the entire range is clear.
+ * Equivalence test: src/pc/functest/func_800177F8.c. */
+s32 func_800177F8(s32 *first, s32 *last) {
+    for (;;) {
+        if (*first != -1) {
+            return -1;
+        }
+        if (first == last) {
+            return 0;
+        }
+        first++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
 
@@ -1799,7 +1818,55 @@ void func_8001A968(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A968);
 #endif
 
+void func_80070114(s32 voice);
+void _SsSndPlay_8007013c(s32 voice, s32 seq);
+void SsSeqClose(s16 access_num);
+void SsSepClose(s16 access_num);
+extern u8 D_80098AD4[]; /* sequence table addresses at stride eight */
+/* Sound_command_start_sequence (proposed). Reads a queued sound command and the bank/sequence tables.
+ * Replaces the selected player slot through libsnd when priority permits;
+ * a successful open starts playback and resets the fade halfword. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: sequence-player twin of the SEP command below.
+ * Equivalence test: src/pc/functest/func_8001AA8C.c. */
+typedef struct { s16 access; s8 mode, priority; u8 sequence, played; s16 command; } MainSeqSlot;
+PS1_LAYOUT(MainSeqSlot, 8);
+s16 SsSeqOpen(u32 address, s16 bank);
+void SsSeqPlay(s16 access, s8 mode, s16 repeats);
+void func_8001AA8C(u8 *arg) {
+    /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
+    u8 *command = D_8008241C + *(s16 *)(arg + 2) * 4;
+    s32 bank = func_8001A1FC(command[0] & 0x3F);
+    s32 sequence;
+    MainSeqSlot *slot;
+    if (bank == -1) return;
+    sequence = func_8001A238(command[1] & 0x7F);
+    if (sequence == -1) return;
+    slot = (MainSeqSlot *)D_80098AF8 + (command[2] >> 4);
+    if (*(s32 *)(arg + 4) == 0 && slot->played && slot->command == *(s16 *)(arg + 2)) return;
+    if ((command[2] & 15) < slot->priority) return;
+    if (slot->access != -1 && slot->mode != -1) {
+        if (slot->mode == 0) {
+            func_80070114(slot->access);
+            SsSeqClose(slot->access);
+        } else {
+            _SsSndPlay_8007013c(slot->access, slot->sequence);
+            SsSepClose(slot->access);
+        }
+    }
+    slot->access = SsSeqOpen(*(u32 *)(D_80098AD4 + sequence * 8), D_800C1CC8[bank].v);
+    slot->mode = 0;
+    slot->priority = command[2] & 15;
+    if (slot->access != -1) {
+        SsSeqPlay(slot->access, 1, command[1] ? 0 : 1);
+        D_800AD152[0] = 0x7F;
+        /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
+        slot->command = *(u16 *)(arg + 2);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AA8C);
+#endif
 
 /* One 8-byte slot of the sequence players at D_80098AF8 (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
  * else a sequence of a SEP), the priority it was started with, the sequence number, a played flag and the command id that started it. */
@@ -1812,12 +1879,8 @@ typedef struct {
     s16 cmd;
 } SepSlot;
 PS1_LAYOUT(SepSlot, 8);
-extern u8 D_80098AD1[], D_80098AD4[]; /* the SeqSlot table's byte b1 and its address, reached through their own symbols */
+extern u8 D_80098AD1[]; /* the SeqSlot table's byte b1 and its address, reached through their own symbols */
 extern s16 D_800AD152[];
-void func_80070114(s32 voice);
-void _SsSndPlay_8007013c(s32 voice, s32 seq);
-void SsSeqClose(s16 access_num);
-void SsSepClose(s16 access_num);
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 extern u8 D_800AD140[];
