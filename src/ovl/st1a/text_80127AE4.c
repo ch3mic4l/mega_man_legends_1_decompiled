@@ -925,14 +925,17 @@ void func_801296F4(StgRec *rec) {
 }
 
 #ifdef NON_MATCHING
+/* Draws nine adjacent textured panels using the record's current y coordinate.
+ * Captures each point before allocation and writes both coordinate words;
+ * the original unassigned point halfword is defined as zero in C. */
 void func_80129714(void *record) {
     StgFx *rec = record;
-    u8 i;
+    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 53 lines, 188/252 B versus 46 lines, 204/252 B. */
     u32 *packet;
 
-    for (i = 0; i < 9; i++) {
+    for (panelIndex = 0; panelIndex < 9; panelIndex++) {
         union { s16 half[4]; u32 word[2]; } point;
-        point.half[0] = i * 50 - 200;
+        point.half[0] = panelIndex * 50 - 200;
         point.half[1] = rec->f1E;
         point.half[2] = 512;
         point.half[3] = 0;
