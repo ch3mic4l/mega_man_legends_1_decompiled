@@ -5335,7 +5335,55 @@ void func_80114838(StgRec *arg0) {
     arg0->f08++;
 }
 
+typedef struct {
+    u8 pad00[3], kind, pad04[5], angle, pad0A, life, pad0C[12];
+    union {
+        MATRIX matrix;
+        struct { u32 words[5]; u16 motion[6]; } parts;
+    } transform;
+    u8 pad38[8];
+    u32 colour;
+    u8 pad44[4];
+} StgMovingFade;
+PS1_LAYOUT(StgMovingFade, 0x48);
+
+/* Advance motion and fade; release negative scales, otherwise rotate the matrix. */
+#ifdef NON_MATCHING
+void func_80114A14(StgRec *rec) {
+    StgMovingFade *fx = (StgMovingFade *)rec;
+    u16 *motion = fx->transform.parts.motion;
+    u16 scale;
+    u8 life;
+    u32 angle;
+    motion[0] += motion[1];
+    motion[2] += motion[0];
+    if (fx->kind == 0) {
+        motion[3] += motion[4];
+        motion[5] += motion[3];
+    } else {
+        life = fx->life;
+        if (life != 0) fx->life = life - 1;
+        fx->colour = (life << 18) | (life << 10) | 0x02000000 | (life << 2);
+    }
+    if ((s16)motion[5] < 0 || (s16)motion[0] < 0) {
+        func_80031988((u8 *)fx);
+        return;
+    }
+    fx->transform.parts.words[0] = 0x1000;
+    fx->transform.parts.words[2] = 0x1000;
+    fx->transform.parts.words[4] = 0x1000;
+    fx->transform.parts.words[1] = 0;
+    fx->transform.parts.words[3] = 0;
+    scale = motion[2];
+    fx->transform.matrix.m[2][2] = scale;
+    fx->transform.matrix.m[0][0] = scale;
+    fx->transform.matrix.m[1][1] = motion[5];
+    angle = ++fx->angle;
+    RotMatrixY(angle << 7, &fx->transform.matrix);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114A14);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80114B24(StgRec *rec) {
