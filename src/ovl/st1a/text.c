@@ -1428,7 +1428,7 @@ void func_80102CC8(StgRec *arg0) {
  * Releases fA0, starts mode 1 and clears the first title-record flag on entry;
  * frames 1..31 brighten, 32..63 hold, 64..95 dim, and later frames are black. */
 void func_80102DD8(StgRec *rec) {
-    s16 brightness;
+    s16 brightness; /* NEEDED: s32 is 4 differing lines, 176 B versus the 180 B original. */
     s32 frame = rec->f10;
 
     if (frame == 0) {
