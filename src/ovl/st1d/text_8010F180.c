@@ -49,7 +49,7 @@ void func_8010F180(StgRec *arg0) {
         arg0->f46 += arg0->f4E;
         break;
     case 1:
-        func_8002FFC4((s16 *)&((StgMove *)arg0)->pos, (s32 *)&((StgMove *)arg0)->fix, (u16)arg0->f56 & 0xFFF, arg0->f44, arg0->f46, 0);
+        func_8002FFC4((s16 *)&((StgMove *)arg0)->pos, (s32 *)&((StgMove *)arg0)->fix, arg0->f56 & 0xFFF, arg0->f44, arg0->f46, 0);
         arg0->f46 += arg0->f4E;
         break;
     case 2:
@@ -79,7 +79,7 @@ void func_8010F180(StgRec *arg0) {
             arg0->f395 = 0x20;
         }
         if (arg0->state == 4) {
-            arg0->f56 = (u16)arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
+            arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
             arg0->f56 &= 0xFFF;
         }
         break;
