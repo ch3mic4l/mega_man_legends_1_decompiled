@@ -723,7 +723,32 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
 
 u32 *func_8002D464(void);
 
+#ifdef NON_MATCHING
+void func_801254E8(StgRec *obj, StgRec *partner) {
+    u32 age = ((u32)partner->f10 - 5) & 255;
+    StgPos *position = &obj->f38;
+    u32 *packet = func_8002D464();
+
+    if (age < 16) {
+        packet[1] = 0x2E000000 | age * 8;
+    } else if (age > 32) {
+        packet[1] = 0x2E000000 | ((u32)(48 - age) * 8);
+    } else {
+        packet[1] = 0x2E000080;
+    }
+    /* XY coordinates precede the UV/texture state of the four vertices. */
+    packet[2] = ((position->x - 24) & 65535) | ((u32)(position->y + 36) << 16);
+    packet[4] = position->z - 16;
+    packet[6] = 8;
+    packet[8] = 8;
+    packet[3] = 0x3D4860A0;
+    packet[5] = 0x002E60BF;
+    packet[7] = 0x7FA0;
+    packet[9] = 0x7FBF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
+#endif
 
 /* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
