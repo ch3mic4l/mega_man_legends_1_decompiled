@@ -259,7 +259,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_80031CA4", "func_80036470",
                       # st05 func_8010A9EC's test (src/pc/functest/st05_func_8010A9EC.c): the effect starter of main (func_8010B5BC, asm of the overlay, is a strong stand-in in wraps.c)
                       "func_8002C8CC",
-                      # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): main's block routine
+                      # st1a func_80116874's and st13 func_80100CA0's tests (src/pc/functest/st1a_func_80116874.c, st13_func_80100CA0.c): main's block routine
                       "func_8003648C",
                       # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c, also st06_func_801067CC.c for func_8001EAE8): main's effect starters
                       "func_8001F580", "func_8001EAE8", "func_8001EC0C", "func_8001F070",
@@ -312,6 +312,8 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         ("st09", ["func_8010E33C", "func_8010E360"]),
                         # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): three routines of its overlay, called inside it
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10"]),
+                        # st13 func_80100CA0's test (src/pc/functest/st13_func_80100CA0.c): three routines of its overlay, called inside it
+                        ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
