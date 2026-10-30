@@ -2188,3 +2188,7 @@ st05 `func_80113E6C` (FUNCTIONAL): proposed `Stg_update_paired_actor`, from the 
 ### m7-ovlbig2: st0b multi-part actor update (2026-10-29)
 
 st0b `func_801048FC` (FUNCTIONAL): proposed `Stg_update_multi_part_actor`, from its companion, animation, effect placement and table dispatch. The comment and locals identify the actor, companion, player, movement record, phase and effect positions. Globals and fields keep address/offset names where their wider roles are unknown.
+
+### m7-ovlbig2: st08 score scene (2026-10-29)
+
+st08 `func_801018CC` (FUNCTIONAL): proposed `Stg_update_score_scene`, from the motion, score/rank, reward and message states. The comment, `record` parameter and `controller`, `motion`, `player`, `message`, `flag` locals describe the observed roles. `St08SceneMotion` names the shared motion view; individual offsets and globals retain their existing names until their wider meaning is established.

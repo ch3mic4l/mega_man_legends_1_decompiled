@@ -855,8 +855,11 @@ typedef struct {
     u32 f40, f44, f48;
 } St08SceneMotion;
 PS1_LAYOUT(St08SceneMotion, 0x4C);
-void func_801018CC(void *arg0) {
-    StgRec *controller = (StgRec *)arg0;
+/* Run the score scene through motion, messages, ranking and reward states.
+ * Read the player and scene gates, update motion and stage state, and call
+ * the score display helpers every frame, including while waiting. */
+void func_801018CC(void *record) {
+    StgRec *controller = (StgRec *)record;
     St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     int message, flag;
