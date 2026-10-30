@@ -1101,7 +1101,43 @@ void func_80102290(StgRec *arg0) {
     }
 }
 
+extern u8 D_8012F710[];
+
+#ifdef NON_MATCHING
+void func_801022DC(s32 arg0, s32 arg1) {
+    u32 pick;
+    s8 gray;
+    TILE *tile;
+    DR_MODE *dm;
+    StgDB *db;
+
+    pick = D_8012F710[arg1 * 7 + (rand() & 7)];
+    if (pick != 0) {
+        u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+
+        gray = pick & 0x7F;
+        tile = PS1_P(TILE, *prim_ptr);
+        setTile(tile);
+        tile->w = 0x140;
+        tile->y0 = 0;
+        tile->x0 = 0;
+        tile->h = 0xF0;
+        tile->b0 = gray;
+        tile->g0 = gray;
+        tile->r0 = gray;
+        setSemiTrans(tile, 1);
+        dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
+        *prim_ptr = PS1_A(dm);
+        SetDrawMode(dm, 0, 0, (((pick >> 7) + 1) << 5) | 0xF, 0);
+        *prim_ptr += 0x28;
+        db = PS1_P(StgDB, D_80098934[0]);
+        addPrim(&db->ot, tile);
+        addPrim(&db->ot, dm);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801022DC);
+#endif
 
 /* Zeroes D_80139702, D_80139701 and D_80139700 and sets D_80139708 = D_8012F74C[arg0]. */
 void func_80102438(s32 arg0) {
