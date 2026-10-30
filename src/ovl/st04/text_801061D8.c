@@ -831,62 +831,65 @@ extern s32 D_800A396C;
 extern u8 D_800B526D;
 
 #ifdef NON_MATCHING
-void func_80107264(StgRec *arg0) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 v;
-    u8 a;
-    u8 b;
+/* Runs a four-state interaction: faces the player, waits for the flag to clear,
+ * then restores the saved global values and player flag. Calls the turn and
+ * sound helpers and updates the object timer and state. */
+void func_80107264(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 turn;
+    u8 saved_a;
+    u8 saved_b;
 
-    switch (arg0->state) {
+    switch (obj->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 1;
-        v = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
-        if (v < 0) {
-            v = -func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+        obj->state = 1;
+        obj->fAC = 1;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+        if (turn < 0) {
+            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         } else {
-            v = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, 0x800);
+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
-        arg0->f64 = (u32)v >> 3;
-        ((StgSub64 *)((u8 *)arg0 + 0x348))->f3E = 0; /* PS1-layout */
-        a = D_800A395A;
+        obj->f64 = (u32)turn >> 3;
+        ((StgSub64 *)((u8 *)obj + 0x348))->f3E = 0; /* PS1-layout */
+        saved_a = D_800A395A;
         D_800A395A = 0x10;
-        b = D_800A395B;
+        saved_b = D_800A395B;
         D_800A395B = 0xF0;
-        pl->f00 = pl->f00 & 0xFD;
-        D_800A39D0 = arg0->f180[0].vx;
-        D_80111D60 = a;
-        D_80111D64 = b;
-        D_800A39D4 = arg0->f180[0].vy;
+        player->f00 = player->f00 & 0xFD;
+        D_800A39D0 = obj->f180[0].vx;
+        D_80111D60 = saved_a;
+        D_80111D64 = saved_b;
+        D_800A39D4 = obj->f180[0].vy;
         D_800A3988 = 0x100;
-        D_800A39D8 = arg0->f180[0].vz;
-        D_800A398C = func_80031198((SVECTOR *)&pl->pos, (SVECTOR *)&arg0->pos) + 0x800;
+        D_800A39D8 = obj->f180[0].vz;
+        D_800A398C = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
         D_800A3990 = D_800A396C;
         break;
     case 1:
         if (D_800A395A != 0) {
             D_800A395A = D_800A395A - 1;
         }
-        v = func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->f64);
-        arg0->f56 = (u16)arg0->f56 + v;
-        arg0->f56 &= 0xFFF;
-        if ((s16)v == 0) {
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
+        obj->f56 = (u16)obj->f56 + turn;
+        obj->f56 &= 0xFFF;
+        if ((s16)turn == 0) {
             if (D_800A395A == 1) {
-                arg0->state = 2;
-                arg0->fAC = 8;
-                func_80053A08(0, arg0->f0D);
-                arg0->sub.f4 = 0x78;
+                obj->state = 2;
+                obj->fAC = 8;
+                func_80053A08(0, obj->f0D);
+                obj->sub.f4 = 0x78;
             }
         }
         break;
     case 2:
-        arg0->sub.f4 = arg0->sub.f4 - 1;
-        if (arg0->sub.f4 < 0) {
-            arg0->fAD = 0xFF;
-            arg0->sub.f4 = 0x78;
+        obj->sub.f4 = obj->sub.f4 - 1;
+        if (obj->sub.f4 < 0) {
+            obj->fAD = 0xFF;
+            obj->sub.f4 = 0x78;
         }
         if (!(D_80098A58 & 0x08000000)) {
-            arg0->state = 3;
+            obj->state = 3;
         }
         break;
     case 3:
@@ -898,8 +901,8 @@ void func_80107264(StgRec *arg0) {
             D_800A395B = D_80111D64;
             D_800A3988 = D_800A3964;
             D_800B526D &= 0x7F;
-            pl->f00 |= 2;
-            arg0->sub.flags |= 0x11;
+            player->f00 |= 2;
+            obj->sub.flags |= 0x11;
         }
         break;
     }

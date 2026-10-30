@@ -1106,15 +1106,17 @@ extern StgCountRec D_800C1BA0[];
 void func_8005C224(s32 value);
 
 #ifdef NON_MATCHING
+/* Sends a value from the indexed stage row to func_8005C224. At count 3,
+ * derives the value from the squared, scaled distance to the record word. */
 void func_8012B948(StgRec *obj) {
     s32 idx = (s8)obj->f0F;
-    u32 n = D_800C1BA0[idx].count;
-    u32 q;
-    if (n == 3) {
-        q = ((u32)D_801379F8[idx].f00 - (*(u32 *)((u8 *)obj + 0x48) /* PS1-layout */ & ~3)) / 15;
-        func_8005C224(D_801379F8[idx].f10 + q * q);
+    u32 count = D_800C1BA0[idx].count;
+    u32 distance;
+    if (count == 3) {
+        distance = ((u32)D_801379F8[idx].f00 - (*(u32 *)((u8 *)obj + 0x48) /* PS1-layout */ & ~3)) / 15;
+        func_8005C224(D_801379F8[idx].f10 + distance * distance);
     } else {
-        func_8005C224(D_801379F8[idx].f04[n]);
+        func_8005C224(D_801379F8[idx].f04[count]);
     }
 }
 #else

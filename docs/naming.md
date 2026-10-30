@@ -2196,3 +2196,11 @@ with the cut; its comment now says where it is called from.
 | `st0d 0x801042D0` | same; parameters `rec`, `aim`, local `fx` | func | behaviour: FUNCTIONAL (372 B vs 364 B device-free, test `st0d_func_801042D0.c`, twin `st0b 0x80111E90`); starts an aim state: position copied into the aim record (`aim`) shifted << 16, entry table picked by f03, two effect slots, row table at +0x14; no name proposed |
 | `st0b 0x80111E90` | same; parameters `rec`, `aim`, local `fx` | func | same body as `st0d 0x801042D0` (tables D_8011B788 / D_8011B9EC), tested by the same member of `st0d_func_801042D0.c` |
 | `st19 0x80111458`, `st19 0x80114E60`, `st19 0x80107724` | locals `rec`, `pl`, `sub` kept; comments from the conversion kept | func | `0x80107724` MATCHING, `0x80111458` and `0x80114E60` FUNCTIONAL with functests (m7-stageasm22 r2); no function names proposed: what the actors are is not shown (`0x80111458` switches on f10, `0x80114E60` on the stage id D_800C4C58, `0x80107724` is an actor init) |
+
+### m7-stageasm21-r2 naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st04 0x80107264` | kept; `obj`, `player`, `turn`, `saved_a`, `saved_b` | func | Four-state player interaction; its purpose is not certain enough to name. |
+| `st05 0x80125F34` | kept; `obj`, `entry` | func | Tests proximity to a state-selected coordinate; the table purpose is unknown. |
+| `st05 0x8012B948` | kept; `count`, `distance` | func | Sends a count-dependent row value to `func_8005C224`; the value purpose is unknown. |
