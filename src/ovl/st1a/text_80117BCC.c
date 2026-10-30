@@ -226,6 +226,8 @@ void func_80118234(void *arg0, void *arg1) {
 }
 
 #ifdef NON_MATCHING
+/* Initializes the actor and owner states (4 and 7), starts animation 0x16,
+ * then advances the actor phase after all callees have returned. */
 void func_80118270(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
 
