@@ -509,13 +509,39 @@ typedef struct {
 } StgTail348;
 PS1_LAYOUT(StgTail348, 0x3C);
 
+/* The record tail from +0x348 up to the two bytes at 0x3C and 0x3D (StgRec 0x384 and f385) that func_80104624 (st0e) clears and sets after
+ * its animation calls (PS1-layout: cast the record with (StgTail348B *)((u8 *)r + 0x348), tagged PS1-layout). */
+typedef struct {
+    u8 pad0[0x3C];
+    u8 f3C;         /* 0x3C (StgRec 0x384) */
+    u8 f3D;         /* 0x3D (StgRec f385) */
+} StgTail348B;
+PS1_LAYOUT(StgTail348B, 0x3E);
+
+/* The hit group at +0xC4 (StgRec fC4): the floor-hit result word, then the hit mask word at +4 (StgRec 0xC8) whose byte 2 (StgRec fCA) holds
+ * the flag bits (PS1-layout: cast the record with (StgHitC4 *)((u8 *)r + 0xC4), tagged PS1-layout). */
+typedef struct {
+    s32 f0;         /* 0x00 (StgRec fC4) */
+    union {
+        u32 w;      /* 0x04 (StgRec 0xC8), the mask word */
+        struct {
+            u8 pad0[0x2];
+            u8 flags;   /* 0x06 (StgRec fCA) */
+            u8 pad3[0x1];
+        } b;
+    } f4;
+} StgHitC4;
+PS1_LAYOUT(StgHitC4, 8);
+
 /* The sub-record at 0xCC as the handlers that keep its address in a register see it (PS1-layout: offsets from 0xCC in the comments, with the
  * StgRec offsets the same bytes have; cast the record with (StgSubCC *)((u8 *)r + 0xCC), tagged PS1-layout). The bytes at 0x25 and 0x26 (StgRec
  * 0xF1, 0xF2) are a counter pair the player-contact code of about 10 overlays keeps there. */
 typedef struct {
     s32 f00;        /* 0x00 (StgRec fCC) */
     s32 f04;        /* 0x04 (fD0) */
-    u8 pad08[0x6];
+    u8 pad08[0x2];
+    s16 f0A;        /* 0x0A (0xD6) */
+    u8 pad0C[0x2];
     u8 f0E;         /* 0x0E (0xDA) */
     u8 f0F;         /* 0x0F (0xDB), flag bits */
     s16 f10;        /* 0x10 (0xDC) */
@@ -638,22 +664,6 @@ typedef struct {
     u8 pad44[0x4];
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
-
-/* st0b fading effect: the matrix diagonal halfwords and colour word. */
-typedef struct {
-    u8 pad00[3];
-    u8 kind;
-    u8 pad04[5];
-    u8 age, life;
-    u8 pad0B[0xD];
-    s16 scaleX;
-    u8 pad1A[0xE];
-    s16 scaleZ;
-    u8 pad2A[0x16];
-    u32 colour;
-    u8 pad44[4];
-} StgFadeFx;
-PS1_LAYOUT(StgFadeFx, 0x48);
 
 /* The 0x24-byte pool record that func_800316BC hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
  * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */

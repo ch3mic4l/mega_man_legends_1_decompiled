@@ -225,8 +225,22 @@ void func_80118234(void *arg0, void *arg1) {
     PS1_FN(StgFnSub, D_80132C18[r->f08])(arg0, &r->f4E0);
 }
 
+#ifdef NON_MATCHING
+/* Initializes the actor and owner states (4 and 7), starts animation 0x16,
+ * then advances the actor phase after all callees have returned. */
+void func_80118270(void *record, void *owner) {
+    StgRec *rec = (StgRec *)record;
+
+    func_80117AB4(rec);
+    func_80117910(owner, 4);
+    func_80117930(owner, 7);
+    func_800322A8((u8 *)rec, 0x16, 0);
+    rec->f08++;
+}
+#else
 void func_80118270(void *rec, void *owner);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118270);
+#endif
 
 /* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(arg1, 8);
  * 0xAF and 0x64 call func_80117930(arg1, 7); 0xE6 increments D_800C4C4E. Always then calls
@@ -2056,7 +2070,67 @@ s32 func_8011BD08(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
+#ifdef NON_MATCHING
+extern u8 D_80132EBC[];
+extern u8 D_80132EC4[];
+extern u8 D_80132ECC[];
+extern u8 D_80132ED4[];
+extern u8 D_80132EDC[];
+
+/* Alternates weight banks by flag/life, chooses the next state, and tracks repeats.
+ * The filtered weightSum bounds the roll, but selection deliberately uses the original weights. */
+s32 func_8011C080(StgRec *rec) {
+    St1aChoice *choice = (St1aChoice *)((u8 *)rec + 0x440); /* PS1-layout */
+    u8 *weights;
+    /* NEEDED: asm sign-extends loop indices and sums with sll/sra 16.
+     * s16: 480/480 bytes, 35 lines (score 300); s32 indices: 420/480, 85 (4800). */
+    s16 weightSum;
+    s16 prefixWeight;
+    s16 weightIndex;
+    s16 stateIndex;
+
+    if (!(choice->flags & 0x40)) {
+        choice->flags |= 0x40;
+        weights = D_80132EBC;
+    } else {
+        weights = D_80132ECC;
+        if (rec->f6E >= ((s16)rec->fB0 >> 1)) {
+            weights = D_80132EC4;
+        }
+        choice->flags &= ~0x40;
+    }
+    weightSum = 0;
+    for (weightIndex = 0; weightIndex < 5; weightIndex++) {
+        if (choice->previous == D_80132EDC[weightIndex] && choice->repeats >= 2) {
+            D_80132ED4[weightIndex] = 0;
+        } else {
+            weightSum += weights[weightIndex];
+            D_80132ED4[weightIndex] = weights[weightIndex];
+        }
+    }
+    prefixWeight = 0;
+    for (stateIndex = 0; stateIndex < 5; stateIndex++) {
+        prefixWeight += weights[stateIndex];
+        if ((s32)choice->random % weightSum < prefixWeight) { /* PS1-layout: random halfword */
+            break;
+        }
+    }
+    rec->f09 = D_80132EDC[stateIndex];
+    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
+    if (rec->f09 == 5) {
+        choice->movement = 1; /* PS1-layout: movement flag */
+    }
+    if (choice->previous == rec->f09) {
+        choice->repeats++;
+    } else {
+        choice->repeats = 0;
+    }
+    choice->previous = rec->f09;
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
+#endif
 
 /* Hit reaction of a foe record. Takes the damage from the low 24 bits of the word at +0x458; when it is nonzero and a bit of 0x38000000 is
  * set, copies the life f6E to fB2 and lowers f6E by the damage. A life of 0 or less becomes 1, unless func_80042208() is nonzero: then bits

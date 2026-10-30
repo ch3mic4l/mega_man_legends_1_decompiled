@@ -4,11 +4,11 @@ Device-free forms; byte counts are built/expected. All FUNCTIONAL forms retain a
 
 | Overlay / function | Tier | Differing lines | Bytes | Main difference |
 |---|---|---:|---:|---|
-| st0b `func_80114DAC` | FUNCTIONAL | 12 | 144/144 | register and instruction scheduling around fade state |
+| st0b `func_80114DAC` | FUNCTIONAL | 12 | 144/144 | register and instruction scheduling around fade state ; superseded by master (lane3 m7-stageasm18/21) |
 | st00 `func_80108C18` | MATCHING | 0 | 304/304 | device-free farm form |
-| st0b `func_80113324` | FUNCTIONAL | 44 | 232/236 | drawing setup and register scheduling |
-| st0b `func_80114A14` | FUNCTIONAL | 11 | 272/272 | effect-update register scheduling |
-| st0b `func_80117B14` | FUNCTIONAL | 63 | 272/316 | bounds checks and trigger iteration scheduling |
+| st0b `func_80113324` | FUNCTIONAL | 44 | 232/236 | drawing setup and register scheduling ; superseded by master (lane3 m7-stageasm18/21) |
+| st0b `func_80114A14` | FUNCTIONAL | 11 | 272/272 | effect-update register scheduling ; superseded by master (lane3 m7-stageasm18/21) |
+| st0b `func_80117B14` | FUNCTIONAL | 63 | 272/316 | bounds checks and trigger iteration scheduling ; superseded by master (lane3 m7-stageasm18/21) |
 | st0b `func_80105DF4` | FUNCTIONAL | 138 | 712/748 | turret loop, branches and register scheduling; older match used invalid indexing |
 | st0b `func_80116728` | FUNCTIONAL | 30 | 760/772 | encounter initialization loads and scheduling |
 | st00 `func_80108220` | FUNCTIONAL | 24 | 684/692 | patrol branches and register scheduling |

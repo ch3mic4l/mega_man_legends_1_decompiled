@@ -45,13 +45,32 @@ split/cull/fog/chain paths and kills the existing store mutants and split-call
 controls. The revised C measures 2,000 / 1,988 bytes, 199 differing lines,
 score 7,087; it remains FUNCTIONAL. No permuter run.
 
-Follow-up outside r2: the merged siblings `func_80023EA8`, `func_80024F30` and
-`func_80025900` still skip every first chained face with `head < 2`. Their
-culled head-1 cases therefore omit the original vertex, scratchpad, primitive
-and GTE writes, and their comments describe a store through address 1 where
-the draw path first performs a load. Narrow those guards and update their
-models, regression rows and comments in a separate task; r2 leaves them
-unchanged.
+Follow-up resolved by m7-mainbig3s r1 (review base `be79bf249`):
+`func_80023EA8`, `func_80024F30` and `func_80025900` now skip only head 0
+at the loop top. Their own assembly confirms both head-1 boundaries:
+
+| Sibling | Loop-top head-0 branch | Draw load through address 1 | Split slot-1 store at scratchpad 0x13C |
+|---|---|---|---|
+| `func_80023EA8` | `0x80023F98` | `0x80024588` | `0x800244F8` |
+| `func_80024F30` | `0x80025028` | `0x8002563C` | `0x80025594` |
+| `func_80025900` | `0x800259F0` | `0x80026184` | `0x800260F4` |
+
+All three split paths pass that slot to `func_8002466C`. The safe C skips
+immediately before each unsafe step, preserving the earlier vertex, flags,
+screen-coordinate, primitive and GTE writes. `func_80024F30` also stores its
+primitive tag at `0x80025638`, before the unsafe draw load; its guard follows
+that store. This is the same pair of unsafe boundaries, with an additional
+preceding store to retain.
+
+`func_80023EA8` reuses the r2 assembly model and literal rows for NCLIP,
+screen and depth culls, plus draw/split boundary images and the early-skip
+hand mutant. The other two tests share an independent assembly-prefix model
+in `head1test.h`: NCLIP and depth culls, a screen cull for `func_80025900`
+(`func_80024F30` has no screen cull), and both draw/split boundaries. Every
+row compares the whole scratchpad, the OT/primitive window, input regions,
+all 64 GTE registers and unchanged RAM outside the regions. An early-skip
+hand control must differ from each expected image. The draw boundary for
+`func_80024F30` includes its tag store. All three remain FUNCTIONAL.
 
 ### func_8002626C (`src/main/game_800203A8.c`, 1,344 bytes)
 

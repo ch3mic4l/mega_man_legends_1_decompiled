@@ -1687,8 +1687,8 @@ u32 func_8002466C(void);
  * diagonal's midpoint is on the 320 x 240 screen), the depth that orders it (bit 31: the deepest corner, else the average of the deepest and the mean unless bit 27
  * gives the deepest - 0x10; a face not deeper than 0xC0 is dropped, bit 31 not), the DPCS colour with the fog byte from the table at scratchpad 0x100 (a head face
  * only), and then either one POLY_FT4 of 0x28 bytes, or, for a big or skewed one (bit 29 only near), the 3 x 3 split func_8002466C, linked into the ordering table
- * at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it: the asm would write through address 1, a chained face
- * first in an entry, which traps on the PS1). */
+ * at depth / 8 (a chained face, bit 28, right after the previous head primitive). Head 0 skips at 0x80023F98; head 1 still runs culling.
+ * Only its draw link (load through address 1 at 0x80024588) and split handoff (slot 1 at scratch 0x13C, 0x800244F8) are skipped. */
 void func_80023EA8(u8 *pair) {
     QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
@@ -1717,7 +1717,7 @@ void func_80023EA8(u8 *pair) {
     while (nfaces != 0) {
         fl = rec[-1];
         nfaces--;
-        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head == 0) {
             goto next;
         }
         z1 = rec[0];
@@ -1841,6 +1841,9 @@ void func_80023EA8(u8 *pair) {
             }
         }
         if FL_BIT(fl, 28) {
+            if (head == 1) {
+                goto next;
+            }
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -1857,7 +1860,12 @@ void func_80023EA8(u8 *pair) {
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
-            u32 *hp = PS1_P(u32, head);
+            u32 *hp;
+
+            if (head == 1) {
+                goto next;
+            }
+            hp = PS1_P(u32, head);
 
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
             PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
@@ -2133,7 +2141,7 @@ void func_80024E94(u8 *data, s32 depth) {
  * against 2,072 (tools/diff.py --nonmatching) in func_80025900's form (see there), with the asm's links: a chained face's tag stored as 9 << 24 before the
  * head's 24-bit link goes in, a slot face's tag as 9 << 24 | the slot word before the bit-24 test. m7-lane6big9: the six LWC2 before RTPT through
  * gte_lwc2_m, as there (5,840 -> 5,598, 176 lines, 2,056 B). The residue is func_80025900's (the SZ stores, the masks in registers: t3 and s6 here) and the PC
- * guard on a chained first face (head < 2, the asm tests head == 0). */
+ * guards at a chained first face's draw/split boundary. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -2148,7 +2156,9 @@ void func_80024E94(u8 *data, s32 depth) {
  * tint test and the size test (one POLY_FT4 of 0x28 bytes, or the 3 x 3 split func_8002466C), as in func_80025900. The drawing step
  * builds the primitive's tag from the slot it goes into (the slot's length byte or'ed with 9); a chained face (bit 28) is linked right
  * after the previous head primitive with length 9. In the non-chained direct-draw step only, a face with bit 24 draws no primitive: it
- * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by func_80024E94 once per pair. */
+ * leaves the slot link and the primitive pointer alone and makes the slot the head. Reached by func_80024E94 once per pair.
+ * Head 0 skips at 0x80025028; head 1 runs culling. Skip only its draw load through address 1 (0x8002563C, after the tag store)
+ * and split handoff (slot 1 at scratch 0x13C, 0x80025594, passed to func_8002466C). */
 void func_80024F30(u32 *pair) {
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
     u32 facew = pair[1];
@@ -2177,7 +2187,7 @@ void func_80024F30(u32 *pair) {
     while (nfaces != 0) {
         fl = rec[-1];
         nfaces--;
-        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head == 0) {
             goto next;
         }
         z1 = rec[0];
@@ -2338,6 +2348,9 @@ void func_80024F30(u32 *pair) {
             }
         }
         if FL_BIT(fl, 28) {
+            if (head == 1) {
+                goto next;
+            }
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -2354,9 +2367,13 @@ void func_80024F30(u32 *pair) {
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
-            u32 *hp = PS1_P(u32, head);
+            u32 *hp;
 
-            PSX_TAG_WORD(p) = tag9;
+            PSX_TAG_WORD(p) = tag9; /* 0x80025638 precedes the unsafe head load. */
+            if (head == 1) {
+                goto next;
+            }
+            hp = PS1_P(u32, head);
             setaddr(p, getaddr(hp));
             catPrim(hp, p);
         } else {
@@ -2453,7 +2470,7 @@ void func_80025874(u8 *block, s32 depth) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the link-path test src/pc/functest/func_80025900.c (pc_functest);
  * the title-rung RAM compare (M7) is pending. m7-lane6big7 brought it from score 45,990 to 174 differing lines, score 6,735,
- * 2,416 B against 2,412 (tools/diff.py --nonmatching; the PC guard on a chained first face, head < 2, is the extra word: head == 0 gives 6,440 at 2,412 B): the flag bits as shift tests (the asm's `sll; bltz`), the five stack words as separate scalars (13,596 -> 9,776:
+ * 2,416 B against 2,412 (tools/diff.py --nonmatching; the former early PC guard on a chained first face, head < 2, was the extra word: head == 0 gives 6,440 at 2,412 B): the flag bits as shift tests (the asm's `sll; bltz`), the five stack words as separate scalars (13,596 -> 9,776:
  * the asm's frame has them at 0x18..0x28, apart), the scratchpad block at 0x100 through one base (the asm's s0), the corner words through a pointer one past the
  * flag word, the size test's two skews computed before the test, the tag 9 << 24 in a local (the asm keeps it in s7). It also fixed the back-face test, which
  * read bit 25 where the asm reads bit 24. The asm keeps the corner word in a register across the six LWC2 before RTPT, so those loads had no memory clobber:
@@ -2476,7 +2493,8 @@ void func_80025874(u8 *block, s32 depth) {
  * the deepest corner, else the average of the deepest and the mean unless bit 27 gives the deepest - 0x10; a face not deeper than 0xC0 is dropped, bit 31 not),
  * the DPCS colour with the fog byte from the table at scratchpad 0x100 (a head face only), a tint when a face with flags > 0 nearer than the word at 0x1C0 lies over the
  * screen centre, and then either one POLY_FT4 of 0x28 bytes, or, for a big or skewed one (bit 29 only near), the 3 x 3 split func_8002466C, linked into the
- * ordering table at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it). */
+ * ordering table at depth / 8 (a chained face, bit 28, right after the previous head primitive). Head 0 skips at 0x800259F0; head 1 runs culling.
+ * Skip only its draw link (load through address 1 at 0x80026184) and split handoff (slot 1 at scratch 0x13C, 0x800260F4, passed to func_8002466C). */
 void func_80025900(u8 *pair) {
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
     u32 facew = ((u32 *)pair)[1];
@@ -2505,7 +2523,7 @@ void func_80025900(u8 *pair) {
     while (nfaces != 0) {
         fl = rec[-1];
         nfaces--;
-        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head == 0) {
             goto next;
         }
         z1 = rec[0];
@@ -2687,6 +2705,9 @@ void func_80025900(u8 *pair) {
             }
         }
         if FL_BIT(fl, 28) {
+            if (head == 1) {
+                goto next;
+            }
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -2703,7 +2724,12 @@ void func_80025900(u8 *pair) {
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
-            u32 *hp = PS1_P(u32, head);
+            u32 *hp;
+
+            if (head == 1) {
+                goto next;
+            }
+            hp = PS1_P(u32, head);
 
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
             PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
@@ -3236,7 +3262,66 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80026B04);
 void func_800272C8(void) {
 }
 
+/* Effect_draw_radial_mesh (proposed). Allocates eleven rings of sixteen textured quads from the packet cursor.
+ * Projects radial coordinates through the sine/direction tables; only
+ * packets with every UV below 256 are linked to the active ordering table. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: textured radial mesh, retaining partially written rejected quads.
+ * Equivalence test: src/pc/functest/func_800272D0.c. */
+extern s16 D_800BAEB8[], D_800BBD00[];
+void func_800272D0(s32 x, s32 y, s32 w, s32 h) {
+    u32 delta = (u32)h - (u32)w;
+    u32 accumulated = 0, increment = 0, previous_radius = 0, linear = 0;
+    s32 dir_x = 4096, dir_y = 0;
+    do {
+        u32 phase = accumulated + increment, previous_linear = linear, j;
+        u32 radius = (u32)((s32)((u32)rsin(phase) * delta) >> 12) + (u32)w;
+        linear = (u32)((s32)(phase * delta) >> 10) + (u32)w;
+        for (j = 0; j < 16; j++) {
+            s32 old_x = dir_x, old_y = dir_y;
+            u32 address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+            u8 *packet = PS1_P(u8, address);
+            u32 uv[8], offset, k;
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + 40;
+            *(u32 *)packet = 0x09000000;
+            /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
+            *(u32 *)(packet + 4) = 0x2C808080;
+            dir_x = D_800BAEB8[j * 4];
+            dir_y = D_800BBD00[j * 4];
+            /* PS1-layout: XY0/1/2/3 at +8/+10/+18/+20. */
+            *(u16 *)(packet + 8) = (u32)((s32)((u32)old_x * previous_radius) >> 12) + (u32)x;
+            *(u16 *)(packet + 10) = (u32)((s32)((u32)old_y * previous_radius) >> 12) + (u32)y;
+            *(u16 *)(packet + 24) = (u32)((s32)((u32)old_x * radius) >> 12) + (u32)x;
+            *(u16 *)(packet + 26) = (u32)((s32)((u32)old_y * radius) >> 12) + (u32)y;
+            *(u16 *)(packet + 16) = (u32)((s32)((u32)dir_x * previous_radius) >> 12) + (u32)x;
+            *(u16 *)(packet + 18) = (u32)((s32)((u32)dir_y * previous_radius) >> 12) + (u32)y;
+            *(u16 *)(packet + 32) = (u32)((s32)((u32)dir_x * radius) >> 12) + (u32)x;
+            *(u16 *)(packet + 34) = (u32)((s32)((u32)dir_y * radius) >> 12) + (u32)y;
+            offset = *(s16 *)(packet + 8) < 160 ? 0 : 64;
+            *(u16 *)(packet + 22) = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | (offset ? 0x101 : 0x100);
+            uv[0] = (u32)((s32)((u32)old_x * previous_linear) >> 12) + (u32)x - offset;
+            uv[1] = (u32)((s32)((u32)old_y * previous_linear) >> 12) + (u32)y;
+            uv[2] = (u32)((s32)((u32)dir_x * previous_linear) >> 12) + (u32)x - offset;
+            uv[3] = (u32)((s32)((u32)dir_y * previous_linear) >> 12) + (u32)y;
+            uv[4] = (u32)((s32)((u32)old_x * linear) >> 12) + (u32)x - offset;
+            uv[5] = (u32)((s32)((u32)old_y * linear) >> 12) + (u32)y;
+            uv[6] = (u32)((s32)((u32)dir_x * linear) >> 12) + (u32)x - offset;
+            uv[7] = (u32)((s32)((u32)dir_y * linear) >> 12) + (u32)y;
+            for (k = 0; k < 8 && uv[k] < 256; k++) packet[12 + (k / 2) * 8 + (k & 1)] = uv[k];
+            if (k == 8) {
+                u32 *slot = PS1_P(u32, D_80098934[0]) + 30;
+                *(u32 *)packet = (*(u32 *)packet & ~(u32)PSX_TAG_ADDR_MASK) | (*slot & PSX_TAG_ADDR_MASK);
+                *slot = (*slot & ~(u32)PSX_TAG_ADDR_MASK) | PSX_LINK(packet);
+            }
+        }
+        increment += 16;
+        accumulated += increment;
+        previous_radius = radius;
+    } while (accumulated < 1024);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800272D0);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -4582,7 +4667,70 @@ void func_8002AB70(StgModelRec *rec, s32 flags) {
 }
 #undef SPAD
 
+/* Model_draw_gouraud_attributes (proposed). Projects indexed triangles and quads with their supplied color attributes.
+ * Culls nonpositive winding, allocates visible Gouraud packets and links
+ * them by GTE depth through the scratchpad ordering table. */
+#ifdef NON_MATCHING
+#include "psyq/libc.h"
+/* FUNCTIONAL: Gouraud triangles and quads with per-vertex attribute words.
+ * Equivalence test: src/pc/functest/func_8002AEE4.c. */
+void func_8002AEE4(u32 list, s32 w30) {
+    u8 *head = PS1_P(u8, list);
+    /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
+    u32 table = *(u32 *)(head + 0x10), attributes = (u32)w30;
+    u32 kind;
+    for (kind = 0; kind < 2; kind++) {
+        /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
+        u32 count = head[kind], faces = *(u32 *)(head + 4 + kind * 4), face;
+        u32 colour = kind ? 0x38000000 : 0x30000000;
+        gte_lwc2(6, &colour, 0);
+        for (face = 0; face < count; face++, faces += 12, attributes += kind ? 16 : 12) {
+            u32 k, address, *packet, *slot;
+            u8 *record = PS1_P(u8, faces);
+            u8 *vertices = MEMMAP_PTR(SCRATCHPAD(0x100));
+            for (k = 0; k < (kind ? 4 : 3); k++) {
+                u32 words[2];
+                /* Both unaligned source words precede either scratch write. */
+                memcpy(words, PS1_P(u8, table + record[8 + k] * 8), 8);
+                memcpy(vertices + k * 8, words, 8);
+            }
+            gte_lwc2(0, vertices, 0);
+            gte_lwc2(1, vertices, 4);
+            gte_lwc2(2, vertices, 8);
+            gte_lwc2(3, vertices, 12);
+            gte_lwc2(4, vertices, 16);
+            gte_lwc2(5, vertices, 20);
+            gte_ld_wait();
+            gte_rtpt();
+            gte_nclip();
+            if ((s32)gte_mfc2(24) <= 0) continue;
+            address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+            packet = PS1_P(u32, address);
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + (kind ? 36 : 28);
+            gte_swc2(12, packet + 2, 0);
+            gte_swc2(13, packet + 4, 0);
+            gte_swc2(14, packet + 6, 0);
+            if (kind) {
+                gte_lwc2(0, vertices, 24);
+                gte_lwc2(1, vertices, 28);
+                gte_ld_wait();
+                gte_rtps();
+                gte_swc2(14, packet + 8, 0);
+                gte_avsz4();
+            } else gte_avsz3();
+            slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (gte_mfc2(7) >> 1);
+            packet[0] = *slot | (kind ? 0x08000000 : 0x06000000);
+            *slot = PSX_LINK(packet);
+            packet[1] = colour | *PS1_P(u32, attributes);
+            packet[3] = *PS1_P(u32, attributes + 4);
+            packet[5] = *PS1_P(u32, attributes + 8);
+            if (kind) packet[7] = *PS1_P(u32, attributes + 12);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AEE4);
+#endif
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 /* The model draw step whose list func_8002B644 draws (Gouraud); func_8002BD48 below is its twin for func_8002C0C4. Proposed name

@@ -17,7 +17,6 @@
 #include "functest.h"
 
 #include "common.h"
-#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -27,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80114A14(StgRec *fx);
+void st0b__func_80114A14(void *fx);
 
 #define POOL_OFF 0x000A3B40u /* D_800A3B40: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
@@ -163,7 +162,7 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 fb, u8 f9, u32 
     sp_model(exp_ram, off, &exp_log, 0);
 
     memset(&g_log, 0, sizeof g_log);
-    st0b__func_80114A14((StgRec *)(ps1ram + off));
+    st0b__func_80114A14(ps1ram + off);
 
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (j = 0; j < PS1_RAM_SIZE; j++)
@@ -198,7 +197,7 @@ static int run_case(const char *what, u32 seed, u32 k, u8 f3, u8 fb, u8 f9, u32 
     } else {
         const u8 *r = ps1ram + off;
 
-        if (r[0] != keep_ram[off] /* PS1-layout: record active byte at +0 */ || rd32(ps1ram + PEND_OFF) != rd32(keep_ram + PEND_OFF) || rd32(ps1ram + PEND_OFF + 4) != rd32(keep_ram + PEND_OFF + 4) || g_log.n != 1 ||
+        if (r[0] != keep_ram[off] /* PS1-layout */ || rd32(ps1ram + PEND_OFF) != rd32(keep_ram + PEND_OFF) || rd32(ps1ram + PEND_OFF + 4) != rd32(keep_ram + PEND_OFF + 4) || g_log.n != 1 ||
             g_log.angle != (s32)(((f9 + 1u) & 0xFFu) << 7) || g_log.mat_off != off + 0x18 || rd32(r + 0x18) != rd16(r + 0x30) || rd32(r + 0x28) != rd16(r + 0x30) || /* PS1-layout */
             rd32(r + 0x20) != rd16(r + 0x36) || rd32(r + 0x1C) != 0 || rd32(r + 0x24) != 0) { /* PS1-layout */
             fprintf(stderr, "st0b func_80114A14 (%s, seed %u): by construction: the matrix of rec %u or the call (%d calls, angle %d)\n", what, seed, k, g_log.n, g_log.angle);

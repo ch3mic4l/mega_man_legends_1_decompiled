@@ -7,14 +7,14 @@
  * "libsnd/libspu stubs"). Game code goes through include/psyq/libsnd.h and libspu.h only. */
 
 /* the library calls the stubs answer: the 24 of the first task in the order of the study's list (.team/m7-design-r1-report.md C.4 and the
- * closure report), then the ten of the sequence player and the sound set-up the user path reached (task m7-sndsep) */
+ * closure report), then the ten of the sequence player and sound set-up (m7-sndsep), and the SEQ twin (m7-mainbig4) */
 #define PC_SND_FUNCTIONS(X) \
     X(SsInit) X(SsSetTableSize) X(SsSetTickMode) X(SsSetSerialAttr) X(SsSetSerialVol) X(SpuSetEnv) X(SsStart) X(SsSetMVol) \
     X(SsSetStereo) X(SsSetReservedVoice) X(SsUtSetReverbType) X(SsUtReverbOn) X(SpuSetKey) X(SsUtKeyOffV) X(func_80070974) \
     X(SsVabOpenHeadSticky) X(SsVabTransBodyPartly) X(SsVabTransCompleted) X(SpuGetKeyStatus) X(SpuSetKeyOnWithAttr) \
     X(SsUtGetVagAddr) X(SsVabClose) X(SsSetRVol) X(SsUtSetReverbDepth) \
     X(SsSepOpen) X(SsSepPlay) X(SsSepClose) X(SsSeqClose) X(func_80070114) X(_SsSndPlay_8007013c) X(SsIsEos) X(SsSetMono) \
-    X(func_80070634) X(func_80070694)
+    X(func_80070634) X(func_80070694) X(SsSeqOpen) X(SsSeqPlay)
 
 typedef enum {
 #define PC_SND_ENUM(name) PC_SND_##name,
@@ -47,7 +47,7 @@ s32 pc_snd_reserved_voices(void);
 
 /* the sequence tables as SsSetTableSize last set them (the number of access numbers) */
 s32 pc_snd_seq_table_max(void);
-/* the sequence access numbers: 1 while `acc` is open (SsSepOpen returned it and no SsSepClose/SsSeqClose followed), and the sequence
+/* the sequence access numbers: 1 while `acc` is open (SsSepOpen/SsSeqOpen returned it and no SsSepClose/SsSeqClose followed), and the sequence
  * `seq` (0..31) of it is playing */
 int pc_snd_seq_open(s32 acc);
 int pc_snd_seq_playing(s32 acc, s32 seq);

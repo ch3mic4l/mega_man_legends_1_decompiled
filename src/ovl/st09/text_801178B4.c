@@ -13,6 +13,7 @@
 #include "psyq/libgpu.h"
 #include "gte.h"
 #include "stagedata.h"
+#include "stgmodel.h"
 #include "actorhelpers.h"
 #include "plwork.h"
 #include "playerpos.h"
@@ -646,7 +647,68 @@ void func_8011864C(StgRec *arg0) {
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
 }
 
+extern u32 D_800BE6D8[];
+extern u8 D_8011E4B0[];
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80118704.c). Same function as st00 func_80112568 (docs/hard-ptrorder.md; its
+ * table here is D_8011E4B0): the C is 376 bytes against the asm's 372. The upper half of the word at +0x10 of the effect record (bytes +0x12 and +0x13) is stack residue
+ * in the original; here it is 0. */
+/* A state handler of a stage-object record (the door). Event 0x7B1 set, the tile of the player's point equal to the word +0x44 and the flag 0x7E0 + (signed byte +0xD)
+ * clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the signed byte +0xD equal to 4, the byte +3
+ * non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and queued in D_800BE6D8 (count D_800988FC): its word +4
+ * is D_8011E4B0[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the vector (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14
+ * 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The asm's order of memory accesses is kept. */
+typedef struct {
+    u32 w0, w4, w8, wC, w10, w14, w18, w1C, w20, w24;
+} Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
+STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
+
+void func_80118704(StgRec *rec) {
+    /* PS1-layout: the word at 0x44 of the record */
+    s16 v[0x1C];
+    Fx28 *p;
+    u8 t;
+    u32 x;
+    if (Sce_flag_test(0x7B1U) != 0) {
+        s32 tile = Map_cell_tile((s16 *)D_800B51C4);
+        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
+            rec->f08 = 2;
+            rec->f0B = 0x10;
+            func_8001DA8C(0x7B2U);
+            func_8001A050(0x105, &rec->f38);
+        }
+    }
+    if (rec->f0D == 4 && rec->f03 != 0 && Sce_flag_test(0x7E1U) != 0) {
+        u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        s32 n = D_800988FC[0];
+        u32 a = *prim_ptr;
+        p = PS1_P(Fx28, a);
+        D_800BE6D8[n] = a;
+        *prim_ptr = a + 0x28;
+        D_800988FC[0] = n + 1;
+        PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
+        t = rec->f09;
+        x = D_8011E4B0[t];
+        rec->f09 = (t + 1) & 0xF;
+        p->w4 = x | 0x2E000000;
+        v[0] = 0x4F80;
+        v[1] = -0x216;
+        v[2] = 0x2BF0;
+        v[3] = 0;
+        p->w8 = *(u32 *)&v[0];
+        p->w1C = 0xFFE0;
+        p->w24 = 0xFFFF;
+        p->wC = 0x3EC0E0E0;
+        p->w14 = 0x25E0FF;
+        p->w18 = 0x20;
+        p->w20 = 0;
+        p->w10 = *(u32 *)&v[2];
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801178B4", func_80118704);
+#endif
 
 /* Matrix step: writes the diagonal 0x1000 words and zeros at +0x18..+0x28, sets the halfword at +0x18 to f0B << 8, calls RotMatrixY with f0C << 10 on it, then decrements f0B. When f0B reaches 0: f08 += 1, f00 &= 0xFD, func_8001A008(0x185, 0, 0), func_8001DCD0(0x7B2), and STAGE_IDX[word +0x44].node = word +0x30. */
 void func_80118878(StgRec *door) {

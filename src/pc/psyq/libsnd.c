@@ -330,8 +330,7 @@ void SsSetStereo(void) {
 }
 
 /* ---- the sequence player (SEP / SEQ), task m7-sndsep ---------------------------------------------------------------------------
- * Callers: func_8001AC58 (SEP: stop and close the slot's old one, open, play), func_8001AA8C (the SEQ twin, still asm: SsSeqOpen and
- * SsSeqPlay are not stubbed until a C caller reaches them), func_8001B33C and func_8001AEF0 (stop all four slots; per-frame volumes),
+ * Callers: func_8001AC58 (SEP: stop and close the slot's old one, open, play), func_8001AA8C (the SEQ twin: SsSeqOpen and SsSeqPlay), func_8001B33C and func_8001AEF0 (stop all four slots; per-frame volumes),
  * func_8001A0A8 (per-frame end-of-sequence poll). Names: SsSepOpen/SsSepPlay/SsSepClose/SsSeqClose/SsIsEos/SsSetMono are the library's
  * own (docs/psyq.md); func_80070114, _SsSndPlay_8007013c, func_80070634 and func_80070694 keep the names of their addresses. */
 
@@ -340,10 +339,9 @@ void SsSetStereo(void) {
  * calls are made only for a slot that holds another number. [A] the lowest free access number below the table size; -1 when there is
  * none (the table is full or SsSetTableSize was never called) and for a bank id outside 0..15; the SEP at `addr` is not read, the
  * bank need not be open, `seq_num` (the SEP's count of sequences) is recorded and unused. */
-s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num) {
+static s16 seq_open(s16 vab_id) {
     s32 i;
 
-    pc_snd_note(PC_SND_SsSepOpen, (s32)addr, vab_id, seq_num);
     if (vab_id < 0 || vab_id >= VAB_ID_COUNT) {
         return -1;
     }
@@ -355,6 +353,32 @@ s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num) {
         }
     }
     return -1;
+}
+
+s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num) {
+    pc_snd_note(PC_SND_SsSepOpen, (s32)addr, vab_id, seq_num);
+    return seq_open(vab_id);
+}
+
+/* [R] func_8001AA8C keeps the returned halfword in its slot; -1 skips
+ * play, fade reset and command-id update. [A] share the existing SEP access
+ * allocator: lowest free number, valid bank 0..15, without parsing SEQ data.
+ * No new original-library measurement is claimed. */
+s16 SsSeqOpen(u32 addr, s16 vab_id) {
+    pc_snd_note(PC_SND_SsSeqOpen, (s32)addr, vab_id, 0);
+    return seq_open(vab_id);
+}
+
+/* [R] the SEQ caller passes mode 1 and repeats 0 if command byte 1 is
+ * nonzero, else 1. [A] SEQ is sequence zero of the shared access number;
+ * mode 1 plays, 0 pauses, other modes are ignored. Repeats are recorded,
+ * not timed, as for SsSepPlay. No original-library measurement. */
+void SsSeqPlay(s16 access_num, s8 play_mode, s16 l_count) {
+    pc_snd_note(PC_SND_SsSeqPlay, access_num, play_mode, l_count);
+    if (pc_snd_seq_open(access_num)) {
+        if (play_mode == 1) seqs[access_num].playing |= 1u;
+        else if (play_mode == 0) seqs[access_num].playing &= ~1u;
+    }
 }
 
 /* [R] void and ignored (func_8001AC58: `SsSepPlay(acc, seq, 1, l_count)` with l_count 0 for a looped sound command (bit 7 of the record's

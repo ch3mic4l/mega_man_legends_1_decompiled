@@ -12,7 +12,6 @@
 #include "functest.h"
 
 #include "common.h"
-#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -21,7 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-s32 st0b__func_80117B14(StgRec *rec, s32 mode);
+s32 st0b__func_80117B14(void *rec, s32 mode);
 
 #define TAB0_OFF 0x0011C190u /* D_8011C190 */
 #define TAB1_OFF 0x0011C1E4u /* D_8011C1E4 */
@@ -110,7 +109,7 @@ static int run_case(const char *what, u32 seed, s32 mode, u8 idx, u8 kind, u8 b1
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
 
     want = sp_model(keep_ram, mode, 0);
-    got = st0b__func_80117B14((StgRec *)(ps1ram + REC_OFF), mode);
+    got = st0b__func_80117B14(ps1ram + REC_OFF, mode);
 
     if (got != want) {
         fprintf(stderr, "st0b func_80117B14 (%s, seed %u, mode %d idx %02X kind %02X b1 %02X x %d z %d h2 %d h4 %d): got %d, want %d\n", what, seed, mode, idx, kind, b1, x, z, h2, h4, got, want);
@@ -151,7 +150,7 @@ void functest_st0b_func_80117B14(void) {
 #define NEXT() (s = s * 1664525u + 1013904223u, s >> 8)
         seed = NEXT();
         mode = (s32)(NEXT() % 4u);
-        if (NEXT() % 8u == 0) mode--;
+        mode -= (NEXT() % 8u == 0) ? 1 : 0;
         idx = (NEXT() % 3u == 0) ? (u8)NEXT() : (u8)(NEXT() % 6u);
         switch (NEXT() % 6u) {
         case 0: kind = 0; break;
