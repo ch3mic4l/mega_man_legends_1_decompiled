@@ -386,6 +386,9 @@ void func_8002D50C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 #endif
 
+/* Effect_draw_queued_squares (proposed). Consumes and clears the queued square count, projecting each record.
+ * Applies depth culling and optional fog, then links visible packets
+ * through the scratchpad ordering table and writes their screen corners. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: projects queued square effects, with optional depth colour.
  * Equivalence test: src/pc/functest/func_8002D9A0.c. */
@@ -1917,18 +1920,20 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
 }
 
 s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c);
-s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* asm: a step of the position triple `from` toward `to` (halfwords x, y, z) */
+s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
 
 /* The step of func_80030CF0 with the last argument fixed at 0x100. */
 s16 func_80030CB8(u8 *obj, u8 *pl, s16 a, s16 b) {
     return func_80030CF0(obj, pl, a, b, 0x100);
 }
 
-/* Steps the position at +0x14 of obj toward the position at +0xC4 of pl (the stage-object records of the overlays, see func_80030418) with func_80030D30; the answer is its answer. */
+/* Returns the launch pitch from obj position +0x14 to pl position +0xC4 through func_80030D30; both positions are read only. */
 s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
     return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
 }
 
+/* Math_launch_pitch (proposed). Computes launch pitch from two signed positions, speed and a height cap.
+ * Uses the real square-root and atan helpers; does not alter either position. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: computes a launch pitch between two signed-halfword positions.
  * Equivalence test: src/pc/functest/func_80030D30.c. */
