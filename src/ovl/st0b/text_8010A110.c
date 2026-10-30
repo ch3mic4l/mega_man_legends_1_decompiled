@@ -4424,7 +4424,7 @@ void func_80112CA8(ObjHdr *h) {
 
 extern u8 D_8011BC40[0xC];
 extern u8 D_8011BC4C;
-extern u8 D_8011BC4D;
+extern u8 D_8011BC4D[11];
 
 /* Initialisation: sets f78 and the words f88 and f8C, sets bit 1 of f00, copies pos into the five-entry position trail (+0xCC to +0xEC),
  * sets f44 and f48 from -rsin/-rcos of f56 times 5 >> 1 (f46 and f4C..f50 to 0), the state to 0 and f0B to 0xB4, increments f08 and calls
@@ -4456,7 +4456,7 @@ void func_80112D10(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
     ((u8 *)&p90->w)[0] = D_8011BC4C; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_8011BC4D; /* PS1-layout; stored before f98 to keep the original scheduling */
+    ((u8 *)&p90->w)[1] = D_8011BC4D[0]; /* PS1-layout; stored before f98 to keep the original scheduling */
     *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
     rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->f46 = 0;
@@ -4573,7 +4573,34 @@ void func_8011325C(StgRec *arg0) {
     func_80115068(1, 0, 8, &((StgMove *)arg0)->pos);
 }
 
+typedef struct {
+    u8 pad00[0xCC];
+    u32 positions[5][2];
+} StgTrailDraw;
+PS1_LAYOUT(StgTrailDraw, 0xF4);
+
+/* Emit five textured packets from the position trail and texture coordinates. */
+#ifdef NON_MATCHING
+void func_80113324(StgRec *rec) {
+    StgTrailDraw *trail = (StgTrailDraw *)rec;
+    s32 i;
+    for (i = 0; i < 5; i++) {
+        u32 u = D_8011BC4D[2 * i + 1];
+        u32 v = D_8011BC4D[2 * i + 2];
+        u32 *packet = func_8002D464();
+        packet[1] = 0x2E808080;
+        packet[2] = trail->positions[i][0];
+        packet[3] = 0x3DC80000 | (v << 8) | u;
+        packet[4] = trail->positions[i][1];
+        packet[5] = 0x002A0000 | (v << 8) | (u + 31);
+        packet[6] = 0x64;
+        packet[7] = ((v + 31) << 8) | u;
+        packet[9] = ((v + 31) << 8) | (u + 31);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
+#endif
 
 /* f0D-- (s8); when f0D is 0 or the record at f2C (the parent) has f08 == 2: f0D = 0, f08++. Then
  * the word at +0x18 = c + (c << 8) + (c << 16) + 0x2E000000 with c = f0D; the halfword at +0x24
