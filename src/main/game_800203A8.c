@@ -3017,7 +3017,8 @@ void func_80026A78(u8 *arg0) {
 #define SHL(v, n) ((u32)(v) << ((n) & 31)) /* sllv, including wrapping sums of corner coordinates */
 #define FL_BIT(fl, b) ((s32)((u32)(fl) << (31 - (b))) < 0)
 /* FUNCTIONAL: asm-identical to func_80023EA8, with defined low-five-bit shifts.
- * A chained first face is skipped: the original would store through address 1. */
+ * A chained first face still runs culling; skip only its draw link (the original
+ * loads through address 1) or split (which would pass slot 1 to func_8002466C). */
 void func_80026B04(u8 *pair) {
     QuadWork *work = SPAD(0x100);
     s32 clip_area, depth_or_sz0, corner_or_sz1, uv_or_sz2, uv_or_sz3; /* NCLIP's result and SZ0..SZ3 (depth_or_sz0 then the depth; corner_or_sz1 first holds each corner word, uv_or_sz2 / uv_or_sz3 last the uv words) */
@@ -3046,7 +3047,7 @@ void func_80026B04(u8 *pair) {
     while (faces_left != 0) {
         flags = face[-1];
         faces_left--;
-        if (FL_BIT(flags, 28) && chain_head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(flags, 28) && chain_head == 0) {
             goto next;
         }
         corner_or_sz1 = face[0];
@@ -3170,6 +3171,9 @@ void func_80026B04(u8 *pair) {
             }
         }
         if FL_BIT(flags, 28) {
+            if (chain_head == 1) {
+                goto next;
+            }
             work->split_slot = chain_head;
         } else {
             work->split_slot = SW(0x3C) + ((depth_or_sz0 >> 3) << 2);
@@ -3186,7 +3190,12 @@ void func_80026B04(u8 *pair) {
         prim[7] = uv_or_sz3 & 0xFFFF;
         prim[9] = (u32)uv_or_sz3 >> 16;
         if FL_BIT(flags, 28) {
-            u32 *previous_prim = PS1_P(u32, chain_head);
+            u32 *previous_prim;
+
+            if (chain_head == 1) {
+                goto next;
+            }
+            previous_prim = PS1_P(u32, chain_head);
 
             PSX_TAG_WORD(prim) = quad_tag | PSX_TAG_WORD(previous_prim);
             PSX_TAG_WORD(previous_prim) = quad_tag | PSX_LINK(prim);
