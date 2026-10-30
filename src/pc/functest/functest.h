@@ -13,6 +13,28 @@ void functest_check(int ok, const char *what, const char *file, int line);
 /* compile-time: the two expressions have compatible types (a function and the type it is called through, a wrapper and its declaration) */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 
+void functest_shl_02_func_800D8854(void);
+void functest_shl_0b_func_800D8D14(void);
+void functest_shl_06_func_800D8A6C(void);
+void functest_shl_06_func_800D8854(void);
+void functest_shl_03_func_800D8A7C(void);
+void functest_st12_func_801019EC(void);
+void functest_st03_func_8010B6D0(void);
+void functest_shl_05_func_800D935C(void);
+void functest_shl_05_func_800D8928(void);
+void functest_shl_0d_func_800D8D08(void);
+void functest_st15_func_80101DF8(void);
+void functest_st03_func_8010885C(void);
+void functest_st03_func_80108EC0(void);
+void functest_st03_func_8010AFC0(void);
+void functest_st1c_func_801010C0(void);
+void functest_st12_func_801027E0(void);
+void functest_st0f_func_80101C4C(void);
+void functest_st03_func_8010AA28(void);
+void functest_st10_func_80101F5C(void);
+void functest_st0f_func_80103A74(void);
+void functest_st03_func_8010AB8C(void);
+void functest_st03_func_8010641C(void);
 void functest_Model_table_entry(void);
 void functest_func_800176DC(void);
 void functest_func_80017734(void);
@@ -389,5 +411,12 @@ void functest_Dbg_menu_step(void);
 void functest_func_80062880(void);
 void functest_func_80060618(void);
 void functest_func_8005C2B8(void);
+
+void functest_st03_func_801134F4(void);
+void functest_st03_func_80113DB8(void);
+void functest_st15_func_801003A0(void);
+void functest_shl_0d_func_800D8988(void);
+void functest_shl_04_func_800D8AE4(void);
+void functest_shl_04_func_800D8894(void);
 
 #endif

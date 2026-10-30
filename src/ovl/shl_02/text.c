@@ -24,29 +24,27 @@ extern u8 D_800D9008[];
 void func_800D8F08(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
-typedef struct { s32 a, b, c, d; } Shl02P16; /* four words copied as one unit */
-PS1_LAYOUT(Shl02P16, 16);
-
 /* Spawn set-up of a record: rotation from f66 (f03 bit 6 set) or func_80039B80 (after Nearobj_mask_clear), y angle f64 & 0xFFF, plus rand
  * jitter whose range depends on f03 bit 6 and the byte PL_WORK+0x508. Builds the matrix at +0x8C and turns (0, 0, -0x1000) into the
  * velocity words f44/f46/f48 (scale chosen by f03 bit 6 and the byte PL_WORK+0x507). Sets pos from the high halfwords of the words at
  * +0x1C, stores 0x02808080 in fB4, sets f0B from func_80037634, advances f08, calls func_800D8F08(r, 0), registers the record with the
  * near-object list and plays sound 0x120 at pos. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a store order (the table address last) that only fixes the register allocation (D10); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the PC body is exercised by an assembly-derived test; the PS1 build uses assembly. */
 void func_800D8854(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
-    MATRIX *mtx;
+    MATRIX mtx;
+    u32 zero = 0;
+    u16 hx;
     s32 x;
     s32 y;
     s32 z;
 
-    /* matching form: this store order (the table address last) fixes the register allocation of the first lines */
     r->f00 |= 6;
     r->f06 |= 0x20;
     r->fC4 = 0;
-    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    memcpy((u8 *)r + 0xC8, &zero, sizeof(zero));
     r->f78 = PS1_A(D_800D9008);
     if (r->f03 & 0x40) {
         rot.vx = r->f66;
@@ -76,46 +74,48 @@ void func_800D8854(StgRec *r) {
             break;
         }
     }
-    mtx = (MATRIX *)((u8 *)r + 0x8C); /* PS1-layout */
-    RotMatrixYXZ(&rot, mtx);
-    /* matching form: the scale vector is stored y, z, x; the natural x, y, z order gives 3 differing lines */
+    memcpy(&mtx, (u8 *)r + 0x8C, sizeof(mtx));
+    RotMatrixYXZ(&rot, &mtx);
+    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx));
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
-    ScaleMatrix(mtx, &vec);
+    ScaleMatrix(&mtx, &vec);
+    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx));
     rot.vx = 0;
     rot.vy = 0;
     rot.vz = -0x1000;
-    ApplyMatrix(mtx, &rot, &vec);
+    ApplyMatrix(&mtx, &rot, &vec);
     if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) /* PS1-layout */ >= 3) {
-        r->f44 = (u32)(vec.vx * 0xF) >> 1;
-        r->f46 = (u32)(vec.vy * 0xF) >> 1;
-        r->f48 = (u32)(vec.vz * 0xF) >> 1;
+        r->f44 = ((u32)vec.vx * 0xF) >> 1;
+        r->f46 = ((u32)vec.vy * 0xF) >> 1;
+        r->f48 = ((u32)vec.vz * 0xF) >> 1;
     } else {
-        r->f44 = (u32)(vec.vx * 0x19) >> 2;
-        r->f46 = (u32)(vec.vy * 0x19) >> 2;
-        r->f48 = (u32)(vec.vz * 0x19) >> 2;
+        r->f44 = ((u32)vec.vx * 0x19) >> 2;
+        r->f46 = ((u32)vec.vy * 0x19) >> 2;
+        r->f48 = ((u32)vec.vz * 0x19) >> 2;
     }
     r->f4C = 0;
     r->f4E = 0;
     r->f50 = 0;
     r->f7C = 0;
     if (r->f03 & 0x40) {
-        r->f1C += r->f44 * 0x1C0;
-        r->f20 += r->f46 * 0x1C0;
-        r->f24 += r->f48 * 0x1C0;
+        r->f1C = (u32)r->f1C + (u32)(s32)r->f44 * 0x1C0;
+        r->f20 += (u32)(s32)r->f46 * 0x1C0;
+        r->f24 += (u32)(s32)r->f48 * 0x1C0;
     }
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = (u32)r->f1C >> 16;
+    y = r->f20 >> 16;
+    z = r->f24 >> 16;
     r->pos.x = x;
-    *(u16 *)((u8 *)r + 0xAC) = x; /* PS1-layout: fAC/fAD as one halfword */
+    hx = x;
+    memcpy((u8 *)r + 0xAC, &hx, sizeof(hx));
     r->pos.y = y;
     r->fAE = y;
     r->pos.z = z;
     r->fB0 = z;
-    *(Shl02P16 *)((u8 *)r + 0x34) = *(Shl02P16 *)((u8 *)r + 0x1C); /* PS1-layout: the four words 0x1C..0x28 saved at 0x34..0x40 */
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    memcpy((u8 *)r + 0x34, (u8 *)r + 0x1C, 16);
+    memcpy((u8 *)r + 0x2C, (u8 *)r + 0x14, 8);
     r->fB4 = 0x02808080;
     func_8002F9C4((u8 *)r, NULL);
     r->f0B = func_80037634(D_800B51B0, 2);

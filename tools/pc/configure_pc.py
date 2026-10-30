@@ -200,7 +200,7 @@ FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/ga
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+FUNCTEST_FIXED_WRAPS = ["func_80036294", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
@@ -213,7 +213,7 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "Sce_
                         # st1a func_8011FFAC's test: the actor record's hit probe (src/pc/functest/st1a_func_8011FFAC.c; ft_hook_func_80049C24)
                         "func_80049C24",
                         # the turn and the pool free of st00's func_80102C9C (src/pc/functest/st00_func_80102C9C.c)
-                        "func_80031BEC", "func_80031824",
+                        "func_80031BEC", "func_80031824", "func_800319F4",
                         # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; func_8003F224 and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
                         # func_80031268 and func_8003129C are in game_8002D004.c, func_80039630 in game_80037534.c
                         "func_80039630", "func_80031268", "func_8003129C",
@@ -229,10 +229,10 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "Sce_
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
-FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
+FUNCTEST_GEN_WRAPS = ["func_80037694", "func_80050C2C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
-                      "func_800341BC", "func_80036478", "func_8002F9C4",
+                      "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
                       # st00 func_8010A844's test (src/pc/functest/st00_func_8010A844.c): the height probe
                       "func_80049448",
                       # func_80016798's test (src/pc/functest/func_80016798.c)
@@ -264,7 +264,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # Dbg_menu_step's test (src/pc/functest/Dbg_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
                       "func_8001F5E4", "func_800425FC",
                       # st12 func_80105DA0's test (src/pc/functest/st12_func_80105DA0.c, also st03 func_8010F060): the camera restore (its own hook, ft_hook_camera_end_restore)
-                      "Camera_move_end_scene_restore",
+                      "Camera_move_end_scene_restore", "func_80031D5C", "func_8003A13C", "func_80037634", "Nearobj_mask_clear", "func_80039B80",
                       # st08 func_801082F0's test (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start (its own hook, ft_hook_camera_hold)
                       "Camera_move_start_scene_hold",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
@@ -301,7 +301,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
-FUNCTEST_HIT_WRAPS = ["func_800301A8", "RotMatrixYXZ", "RotMatrix"]
+FUNCTEST_HIT_WRAPS = ["func_800301A8", "RotMatrixYXZ", "RotMatrix", "MulMatrix", "ApplyMatrix"]
 # the two asm helpers of func_80035724 (the effect record's allocation and the animation lookup), replaced by recording doubles in src/pc/functest/func_80035724.c (own hooks in wraps.c,
 # NULL in every other test): the two effect helpers are asm in another object than their caller's (undefined there) and func_80042734 and func_800426F8 (func_8003C88C's stand-ins) are in another unit than its caller, so `ld --wrap` reaches them
 FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
@@ -311,9 +311,18 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
-FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8"]), ("st03", ["func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
+FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8"]), ("st03", ["func_8010B2CC", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
                         # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): three routines of its overlay, called inside it
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
+                        ("st15", ["func_801002B8"]),
+                        ("st0f", ["func_80103C28", "func_80103CD8", "func_80103E08"]),
+                        ("shl_02", ["func_800D8F08", "Stg_near_obj_register"]),
+                        ("shl_03", ["func_800D8C6C", "func_800D8CF4", "func_800D8D5C"]),
+                        ("shl_05", ["func_800D94C0", "func_800D90B0"]),
+                        ("shl_06", ["func_800D8C2C", "func_800D8D28", "func_800D8DD8", "func_800D8E44"]),
+                        ("shl_04", ["func_800D8ADC", "func_800D8AE4", "func_800D89F8"]),
+                        ("shl_0b", ["func_800D8E64", "func_800D8EF4"]),
+                        ("shl_0d", ["func_800D8A6C", "func_800D9010", "func_800D91FC", "func_800D8AB8", "func_800D8D08"]),
                         ("st12", ["func_801070D0", "func_801075FC"]),
                         ("st1b", ["func_8010A528", "func_8010AA54"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit

@@ -42,6 +42,8 @@ typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E
 typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
 typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (func_8002CA10.c) */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
+typedef u8 *FtNearGet(s32 id);                    /* func_80036294 */
+extern FtNearGet *ft_hook_func_80036294;
 extern FtMove *ft_hook_func_8002FEA4;
 extern FtPosMove *ft_hook_func_8002FFC4;
 extern FtProbeRec *ft_hook_func_8004B414;
@@ -61,6 +63,7 @@ typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;
 extern FtFree *ft_hook_func_80031824;
+extern FtFree *ft_hook_func_800319F4;
 
 /* st12_func_80105DA0.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
 typedef void FtVoidHook(void);
@@ -132,11 +135,14 @@ enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
     /* st05_func_80118DE0.c (the stage object's step driver) */
+    FTG_SHL02_8F08, FTG_SHL02_REGISTER, FTG_SHL03_8C6C, FTG_SHL03_8CF4, FTG_SHL03_8D5C, FTG_37634,
+    FTG_SHL05_94C0, FTG_SHL05_90B0, FTG_SHL06_8C2C, FTG_SHL06_8D28, FTG_SHL06_8DD8, FTG_SHL06_8E44, FTG_NEARCLEAR, FTG_39B80,
+    FTG_ST0F_3C28, FTG_ST0F_3CD8, FTG_ST0F_3E08, FTG_TURN1D5C, FTG_BUSY3A13C,
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
     /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
-    FTG_ST03_7B4,
+    FTG_ST03_7B4, FTG_ST03_B2CC,
     /* st03_func_80100BF8.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
     /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
@@ -225,7 +231,10 @@ enum {
     FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,
     FTG_ST03_2324, FTG_ST05_44B8, FTG_ST0E_6E78, FTG_ST14_130C, FTG_ST1A_067C,
     FTG_ST0D_4800, FTG_ST0D_ROWTAB, FTG_ST0B_23C0, FTG_ST0B_ROWTAB,
-    FTG_ST0E_21D4,
+    FTG_ST0E_21D4, FTG_ST15_02B8,
+    FTG_SHL_8A6C, FTG_SHL_9010, FTG_SHL_91FC, FTG_SHL_8AB8, FTG_SHL_8D08,
+    FTG_SHL04_8ADC, FTG_SHL04_8AE4, FTG_SHL04_89F8,
+    FTG_37694, FTG_50C2C, FTG_SHL0B_8E64, FTG_SHL0B_8EF4,
     FTG_N
 };
 
@@ -289,6 +298,10 @@ typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                   
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
 typedef void FtCut(s16 *box, u16 type);                                               /* func_8004A060 (Contact_probe_floor.c's test too) */
 typedef MATRIX *FtRot(SVECTOR *r, MATRIX *m);                                         /* RotMatrix */
+typedef VECTOR *FtApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out);
+extern FtApplyMatrix *ft_hook_ApplyMatrix;
+typedef MATRIX *FtMulMatrix(MATRIX *a, MATRIX *b);
+extern FtMulMatrix *ft_hook_MulMatrix;
 extern FtCut *ft_hook_func_8004A060;
 extern FtRot *ft_hook_RotMatrix;
 /* ScaleMatrix and RotMatrixY (src/pc/functest/support_func_801D9C74.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */
@@ -374,5 +387,9 @@ void Cd_pause_drive(void);
 void Cd_set_mode(u8 mode);
 void func_8001CF98(s32 file);
 void Cd_request_finish(void);
+
+/* The near-object pair appender, recorded by shl_0d_func_800D8D08. */
+typedef s32 FtEffect430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+extern FtEffect430C *ft_hook_func_8003430C;
 
 #endif

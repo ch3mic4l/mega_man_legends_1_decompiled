@@ -109,7 +109,7 @@ typedef struct {
     u8 pad0A[2];
     u16 f0C;        /* 0x0C */
     u8 pad0E[0x18 - 0x0E];
-    u32 m[8];       /* 0x18, a MATRIX */
+    MATRIX m;       /* 0x18, a MATRIX */
     u8 pad38[0x40 - 0x38];
     u32 f40;        /* 0x40 */
 } St12Model;
@@ -118,16 +118,16 @@ PS1_LAYOUT(St12Model, 0x44);
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Step of a model object (the St12Model view): state 0 calls func_8002F9C4 with the kind byte f03, sets f40 to 0x808080 and
  * goes to state 1; state 1 builds the object's matrix (an identity turned by f0C about x and D_80108BA0[f03] about y,
- * multiplied into the matrix at m) and runs D_80108B94[f09]. Other states do nothing. The frame holds an unused 16-byte local. */
+ * multiplied into the matrix at m) and runs D_80108B94[f09]. Other states do nothing. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the PS1 build retains the assembly. */
 void func_801019EC(ObjHdr *h) {
     St12Model *model = (St12Model *)(StgRec *)h;
-    s32 pad[4]; /* the original's frame is 16 bytes larger than the locals (an unused local) */
     SVECTOR rot;
     MATRIX mat;
     u8 kind;
     u32 ang;
+    u32 i;
     s32 state = model->f08;
 
     switch (state) {
@@ -144,29 +144,17 @@ void func_801019EC(ObjHdr *h) {
     default:
         return;
     }
-    model->m[0] = 0x1000;
-    model->m[1] = 0;
-    model->m[2] = 0x1000;
-    model->m[3] = 0;
-    model->m[4] = 0x1000;
-    model->m[5] = 0;
-    model->m[6] = 0;
-    model->m[7] = 0;
+    for (i = 0; i < sizeof(MATRIX); i++) ((u8 *)&model->m)[i] = 0;
+    model->m.m[0][0] = model->m.m[1][1] = model->m.m[2][2] = 0x1000;
     rot.vx = model->f0C;
-    ang = D_80108BA0[model->f03];
-    ((s32 *)&mat)[0] = 0x1000;
+    ang = *PS1_P(u32, PS1_A(D_80108BA0) + (u32)model->f03 * 4);
+    for (i = 0; i < sizeof(MATRIX); i++) ((u8 *)&mat)[i] = 0;
+    mat.m[0][0] = mat.m[1][1] = mat.m[2][2] = 0x1000;
     rot.vz = 0;
-    ((s32 *)&mat)[1] = 0;
-    ((s32 *)&mat)[2] = 0x1000;
-    ((s32 *)&mat)[3] = 0;
-    ((s32 *)&mat)[4] = 0x1000;
-    ((s32 *)&mat)[5] = 0;
-    ((s32 *)&mat)[6] = 0;
-    ((s32 *)&mat)[7] = 0;
     rot.vy = ang;
     RotMatrixYXZ(&rot, &mat);
-    MulMatrix((MATRIX *)model->m, &mat);
-    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)h);
+    MulMatrix(&model->m, &mat);
+    PS1_FN(StgFn, *PS1_P(u32, PS1_A(D_80108B94) + (u32)model->f09 * 4))((StgRec *)h);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801019EC);
@@ -611,13 +599,11 @@ extern u8 D_80109278[];
  * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80109288 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: direct field access removes the saved-register pointer device; the PS1 build retains assembly. */
 void func_801027E0(StgRec *rec) {
-    StgSubTail *t;
     u8 *row = D_80109288[0];
     u8 sel = D_80109278[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
         if (rec->f35E == 0) {
@@ -646,7 +632,7 @@ void func_801027E0(StgRec *rec) {
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    rec->f350 = row[rand() & 0xF];
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801027E0);

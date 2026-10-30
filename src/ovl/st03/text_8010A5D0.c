@@ -371,10 +371,10 @@ extern SVECTOR D_8011709C[];
  * negative (fAC = 0x15); 3 waits for 0x609 again (fAC = 0x11, heading 0x800); 4 waits for 0x609 once more (fAC = 1); 5 turns the object
  * toward D_8011709C (0x40 per step) and, once it faces it, sets scene flag 0x607 and fAC = 0x11. Each step advances the step byte. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: assembly-derived state and call checks cover the PC body. */
 void func_8010AA28(StgRec *r) {
-    StgSub *sub = &r->sub;
     s32 turn;
+    SVECTOR own_pos;
 
     switch (r->state) {
     case 0:
@@ -385,7 +385,7 @@ void func_8010AA28(StgRec *r) {
             func_8001DCD0(0x609U);
             r->fAC = 0x14;
             r->state = r->state + 1;
-            sub->f4 = 0x46;
+            r->sub.f4 = 0x46;
         }
         break;
     case 2:
@@ -410,8 +410,9 @@ void func_8010AA28(StgRec *r) {
         }
         break;
     case 5:
-        turn = func_80031BEC((SVECTOR *)&r->pos, D_8011709C, r->f56, 0x40);
-        r->f56 = ((u16) r->f56 + turn) & 0xFFF;
+        memcpy(&own_pos, &r->pos, sizeof(own_pos));
+        turn = func_80031BEC(&own_pos, D_8011709C, r->f56, 0x40);
+        r->f56 = ((u16) r->f56 + (u16)turn) & 0xFFF;
         if ((s16) turn == 0) {
             func_8001DA8C(0x607U);
             r->fAC = 0x11;
@@ -434,9 +435,10 @@ extern s16 D_801170A8;
  * 0x140 (func_8002FEA4), calls func_8004B414 and, once the squared x/z distance to D_801170A4 is under 0x800, sets scene flag 0x607
  * (func_8001DA8C) and advances the state; it also plays sound 0x10B when fA6 is 1. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: direct sub-record access removes the saved-register pointer device. */
 void func_8010AB8C(StgRec *rec) {
-    StgSub *sub = &rec->sub;
+    s32 turn;
+    SVECTOR own_pos;
     s32 dx;
     s32 dz;
     s32 state_sel;
@@ -453,17 +455,19 @@ void func_8010AB8C(StgRec *rec) {
             func_8001DCD0(0x609);
             rec->fAC = 2;
             rec->state = (u8) (rec->state + 1);
-            sub->f4 = 0x5A;
+            rec->sub.f4 = 0x5A;
             return;
         }
         return;
     case 2:
-        rec->f56 = (s16) (((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50)) & 0xFFF);
+        memcpy(&own_pos, &rec->pos, sizeof(own_pos));
+        turn = func_80031BEC(&own_pos, &D_801170A4, rec->f56, 0x50);
+        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x140, 0, 0);
         func_8004B414((u8 *)rec);
         dx = rec->pos.x - D_801170A4.vx;
-        dz = rec->pos.z - D_801170A8;
-        if (((dx * dx) + (dz * dz)) < 0x800) {
+        dz = rec->pos.z - D_801170A4.vz;
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) < 0x800) {
             func_8001DA8C(0x607U);
             rec->state = (u8) (rec->state + 1);
         }
@@ -580,10 +584,10 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * messages 0xE and 0x10; 13 turns the object toward the point rodata vector D_80100294 and starts animation 1; 14 walks forward by 0x50 while the scene flag
  * 0x1A is clear, with an effect when the move hit (fA6). With the flag 0x1A set the object is freed; the call func_80051B68 runs in every step. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: defined vector copies and unsigned turn arithmetic change the PS1 schedule. */
 void func_8010AFC0(StgRec *obj) {
-    s32 pad[4]; /* matching form: the frame holds a 16-byte hole under the vector */
     SVECTOR target;
+    SVECTOR source;
     PL_WORK *pl;
     s32 turn;
 
@@ -603,9 +607,11 @@ void func_8010AFC0(StgRec *obj) {
         break;
     case 2:
         if (obj->state == 0) {
-            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
-            obj->f56 = (obj->f56 + turn) & 0xFFF;
-            if ((s32)((u32)turn << 16) == 0) { /* matching form: the remaining turn is tested through the shift, as the original does */
+            memcpy(&source, &obj->pos, sizeof(source));
+            memcpy(&target, &pl->pos, sizeof(target));
+            turn = func_80031BEC(&source, &target, obj->f56, obj->f64);
+            obj->f56 = ((u16)obj->f56 + (u16)turn) & 0xFFF;
+            if ((u16)turn == 0) {
                 obj->f08 = obj->f08 + 1;
             }
         } else {
@@ -668,9 +674,10 @@ void func_8010AFC0(StgRec *obj) {
         break;
     case 13:
         target = D_80100294;
-        turn = func_80031BEC((SVECTOR *)&obj->pos, &target, obj->f56, obj->f64);
-        obj->f56 = (obj->f56 + turn) & 0xFFF;
-        if ((s32)((u32)turn << 16) == 0) {
+        memcpy(&source, &obj->pos, sizeof(source));
+        turn = func_80031BEC(&source, &target, obj->f56, obj->f64);
+        obj->f56 = ((u16)obj->f56 + (u16)turn) & 0xFFF;
+        if ((u16)turn == 0) {
             func_800322A8((u8 *)obj, 1, 0);
             obj->f09 = 0;
             obj->f08 = obj->f08 + 1;

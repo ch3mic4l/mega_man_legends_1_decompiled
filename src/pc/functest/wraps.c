@@ -17,6 +17,7 @@
 #include "mojislot.h"
 #include "support.h"
 #include "ovl/st05obj.h"
+#include "ovl/shlrec.h"
 #include "ovl/st19ent.h"
 #include "scene.h"
 #include "islandmap.h"
@@ -265,6 +266,7 @@ FtProbeRec *ft_hook_func_80049C24;
 FtSound *ft_hook_func_8001A050;
 FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
+FtNearGet *ft_hook_func_80036294;
 FtPlSort *ft_hook_func_80061224;
 FtPlSort *ft_hook_func_80060F84;
 FtPlSort *ft_hook_func_80061064;
@@ -327,6 +329,12 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
 /* the callees of st00's func_80102C9C: same rule */
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
+FtFree *ft_hook_func_800319F4;
+void __real_func_800319F4(u8 *rec);
+void __wrap_func_800319F4(u8 *rec) {
+    if (ft_hook_func_800319F4 != NULL) ft_hook_func_800319F4(rec);
+    else __real_func_800319F4(rec);
+}
 
 s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void __real_func_80031824(u8 *rec);
@@ -441,6 +449,12 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80061144, func_80061144), "__wrap_func_8
 u8 *__wrap_func_80031518(void) {
     return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();
 }
+u8 *__real_func_80036294(s32 id);
+u8 *__wrap_func_80036294(s32 id) {
+    return ft_hook_func_80036294 ? ft_hook_func_80036294(id) : __real_func_80036294(id);
+}
+_Static_assert(FT_SAME_TYPE(__real_func_80036294, func_80036294), "near lookup real type");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80036294, func_80036294), "near lookup wrapper type");
 
 #define FTG_V(K, NAME, PARAMS, CALL, A, B, C)                                \
     void __real_##NAME PARAMS;                                               \
@@ -471,7 +485,72 @@ u8 *__wrap_func_80031518(void) {
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
+FTG_D(FTG_SHL02_8F08, shl_02__func_800D8F08, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
+FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_02__func_800D8F08, __real_shl_02__func_800D8F08), "projectile setup signature");
+_Static_assert(FT_SAME_TYPE(shl_02__Stg_near_obj_register, __real_shl_02__Stg_near_obj_register), "projectile register signature");
+FTG_D(FTG_SHL03_8C6C, shl_03__func_800D8C6C, (u8 *p), (p), p, 0, 0)
+FTG_D(FTG_SHL03_8CF4, shl_03__func_800D8CF4, (ShlSrc *p), (p), p, 0, 0)
+FTG_D(FTG_SHL03_8D5C, shl_03__func_800D8D5C, (StgRec *p), (p), p, 0, 0)
+FTG_R(FTG_37634, func_80037634, (u8 *p, s32 n), (p, n), p, n, 0)
+_Static_assert(FT_SAME_TYPE(__wrap_func_80037634, func_80037634), "projectile limit signature");
+_Static_assert(FT_SAME_TYPE(shl_03__func_800D8C6C, __real_shl_03__func_800D8C6C), "impact signature");
+_Static_assert(FT_SAME_TYPE(shl_03__func_800D8CF4, __real_shl_03__func_800D8CF4), "trail signature");
+_Static_assert(FT_SAME_TYPE(shl_03__func_800D8D5C, __real_shl_03__func_800D8D5C), "registration signature");
+
+FTG_D(FTG_ST03_B2CC, st03__func_8010B2CC, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(st03__func_8010B2CC, __real_st03__func_8010B2CC), "scene setup signature");
+FTG_D(FTG_SHL05_94C0, shl_05__func_800D94C0, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_SHL05_90B0, shl_05__func_800D90B0, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_05__func_800D94C0, __real_shl_05__func_800D94C0), "spawn distance signature");
+_Static_assert(FT_SAME_TYPE(shl_05__func_800D90B0, __real_shl_05__func_800D90B0), "spawn landing signature");
+typedef struct Shl06Rec Shl06Rec;
+FTG_D(FTG_SHL06_8DD8, shl_06__func_800D8DD8, (Shl06Rec *p, Shl06Rec *q), (p, q), p, q, 0)
+FTG_D(FTG_SHL06_8E44, shl_06__func_800D8E44, (StgRec *p, s32 a, s32 b), (p, a, b), p, a, b)
+FTG_V(FTG_NEARCLEAR, Nearobj_mask_clear, (s8 a), (a), a, 0, 0)
+FTG_R(FTG_39B80, func_80039B80, (void), (), 0, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_06__func_800D8DD8, __real_shl_06__func_800D8DD8), "projectile copy signature");
+_Static_assert(FT_SAME_TYPE(shl_06__func_800D8E44, __real_shl_06__func_800D8E44), "projectile aim signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Nearobj_mask_clear, Nearobj_mask_clear), "near clear signature");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80039B80, func_80039B80), "heading signature");
+FTG_D(FTG_SHL06_8C2C, shl_06__func_800D8C2C, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_SHL06_8D28, shl_06__func_800D8D28, (StgRec *p), (p), p, 0, 0)
+_Static_assert(FT_SAME_TYPE(shl_06__func_800D8C2C, __real_shl_06__func_800D8C2C), "flight burst signature");
+_Static_assert(FT_SAME_TYPE(shl_06__func_800D8D28, __real_shl_06__func_800D8D28), "flight near signature");
+
+/* st0f's scene phase: typed overlay doubles and main queries. */
+FTG_D(FTG_ST0F_3C28, st0f__func_80103C28, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_ST0F_3CD8, st0f__func_80103CD8, (StgRec *p), (p), p, 0, 0)
+FTG_DR(FTG_ST0F_3E08, st0f__func_80103E08, (void), (), 0, 0, 0)
+FTG_R(FTG_TURN1D5C, func_80031D5C, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
+u32 __real_func_8003A13C(void);
+u32 __wrap_func_8003A13C(void) {
+    return ft_gen_hook ? (u32)ft_gen_hook(FTG_BUSY3A13C, 0, 0, 0) : __real_func_8003A13C();
+}
+extern s32 func_80031D5C(s32, s32, s32);
+extern u32 func_8003A13C(void);
+extern void st0f__func_80103C28(StgRec *);
+extern s32 st0f__func_80103CD8(StgRec *);
+extern s32 st0f__func_80103E08(void);
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031D5C, func_80031D5C), "turn signature");
+_Static_assert(FT_SAME_TYPE(__wrap_func_8003A13C, func_8003A13C), "busy signature");
+_Static_assert(FT_SAME_TYPE(st0f__func_80103C28, __real_st0f__func_80103C28), "scene init signature");
+_Static_assert(FT_SAME_TYPE(st0f__func_80103CD8, __real_st0f__func_80103CD8), "scene update signature");
+_Static_assert(FT_SAME_TYPE(st0f__func_80103E08, __real_st0f__func_80103E08), "scene query signature");
+
 FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
+FTG_R(FTG_37694, func_80037694, (u8 *p, s32 mode), (p, mode), p, mode, 0)
+u16 __real_func_80050C2C(u8 *p);
+u16 __wrap_func_80050C2C(u8 *p) {
+    return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_func_80050C2C(p);
+}
+typedef struct ShlFxRec ShlFxRec;
+FTG_D(FTG_SHL0B_8E64, shl_0b__func_800D8E64, (ShlFxRec *p, s32 v), (p, v), p, v, 0)
+FTG_D(FTG_SHL0B_8EF4, shl_0b__func_800D8EF4, (u8 *p), (p), p, 0, 0)
+void func_800D8E64(ShlFxRec *, s32);
+void func_800D8EF4(u8 *);
+_Static_assert(FT_SAME_TYPE(shl_0b__func_800D8E64, func_800D8E64), "shl0b box double type");
+_Static_assert(FT_SAME_TYPE(shl_0b__func_800D8EF4, func_800D8EF4), "shl0b effect double type");
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
 FTG_V(FTG_E6C0, func_8001E6C0, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
@@ -840,6 +919,33 @@ void __wrap_func_80042734(u8 *arg0) {
         __real_func_80042734(arg0);
 }
 
+FTG_DR(FTG_SHL_8A6C, shl_0d__func_800D8A6C, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_SHL_9010, shl_0d__func_800D9010, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_SHL_91FC, shl_0d__func_800D91FC, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_SHL_8AB8, shl_0d__func_800D8AB8, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_SHL_8D08, shl_0d__func_800D8D08, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_SHL04_8ADC, shl_04__func_800D8ADC, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_SHL04_8AE4, shl_04__func_800D8AE4, (u8 *a, SVECTOR *b), (a, b), a, b, 0)
+FTG_D(FTG_SHL04_89F8, shl_04__func_800D89F8, (void *a), (a), a, 0, 0)
+void func_800D8ADC(StgRec *, s32);
+void func_800D8AE4(u8 *, SVECTOR *);
+void func_800D89F8(void *);
+_Static_assert(FT_SAME_TYPE(shl_04__func_800D8ADC, func_800D8ADC), "shl_04 hit double type");
+_Static_assert(FT_SAME_TYPE(shl_04__func_800D8AE4, func_800D8AE4), "shl_04 matrix double type");
+_Static_assert(FT_SAME_TYPE(shl_04__func_800D89F8, func_800D89F8), "shl_04 register double type");
+s32 func_800D8A6C(StgRec *);
+s32 func_800D9010(StgRec *);
+s32 func_800D91FC(StgRec *);
+void func_800D8AB8(StgRec *);
+void func_800D8D08(StgRec *);
+_Static_assert(FT_SAME_TYPE(shl_0d__func_800D8A6C, func_800D8A6C), "shl_0d completion double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__func_800D9010, func_800D9010), "shl_0d level double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__func_800D91FC, func_800D91FC), "shl_0d light double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__func_800D8AB8, func_800D8AB8), "shl_0d draw double type");
+_Static_assert(FT_SAME_TYPE(shl_0d__func_800D8D08, func_800D8D08), "shl_0d step double type");
+FTG_D(FTG_ST15_02B8, st15__func_801002B8, (s8 a), (a), a, 0, 0)
+void func_801002B8(s8);
+_Static_assert(FT_SAME_TYPE(st15__func_801002B8, func_801002B8), "st15 lookup double type");
 /* st03's func_801007B4 (C, called by Stg_entry_setup in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_Stg_entry_setup.c) */
 FTG_D(FTG_ST03_7B4, st03__func_801007B4, (void), (), 0, 0, 0)
 /* st03's func_80103AB0 and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
@@ -894,6 +1000,13 @@ s32 __wrap_func_80049C24(u8 *rec) {
     return ft_hook_func_80049C24 != NULL ? ft_hook_func_80049C24(rec) : __real_func_80049C24(rec);
 }
 
+FtEffect430C *ft_hook_func_8003430C;
+s32 __real_func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+s32 __wrap_func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
+    return ft_hook_func_8003430C ? ft_hook_func_8003430C(a, b, a2, b2, c, d, e, f, g, h, i) : __real_func_8003430C(a, b, a2, b2, c, d, e, f, g, h, i);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_8003430C, func_8003430C), "near pair wrapper type");
+
 FtEffect41BC *ft_hook_func_800341BC;
 s32 __real_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 s32 __wrap_func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
@@ -908,6 +1021,16 @@ FtRotYXZ *ft_hook_RotMatrixYXZ;
 FtApplyRot *ft_hook_func_800301A8;
 FtCut *ft_hook_func_8004A060;
 FtRot *ft_hook_RotMatrix;
+FtApplyMatrix *ft_hook_ApplyMatrix;
+VECTOR *__real_ApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out);
+VECTOR *__wrap_ApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out) {
+    return ft_hook_ApplyMatrix != NULL ? ft_hook_ApplyMatrix(m, v, out) : __real_ApplyMatrix(m, v, out);
+}
+FtMulMatrix *ft_hook_MulMatrix;
+MATRIX *__real_MulMatrix(MATRIX *a, MATRIX *b);
+MATRIX *__wrap_MulMatrix(MATRIX *a, MATRIX *b) {
+    return ft_hook_MulMatrix != NULL ? ft_hook_MulMatrix(a, b) : __real_MulMatrix(a, b);
+}
 
 MATRIX *__real_RotMatrix(SVECTOR *r, MATRIX *m);
 void __real_func_8004A060(s16 *box, u16 arg1);
@@ -1033,6 +1156,10 @@ _Static_assert(FT_SAME_TYPE(__real_func_80029608, func_80029608), "__real_func_8
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80029608, func_80029608), "the block drawer's hook vs the declaration of func_80029608");
 _Static_assert(FT_SAME_TYPE(__real_func_8002C0C4, func_8002C0C4), "__real_func_8002C0C4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8002C0C4, func_8002C0C4), "the second list drawer's hook vs the declaration of func_8002C0C4");
+void func_800319F4(u8 *rec);
+_Static_assert(FT_SAME_TYPE(__real_func_800319F4, func_800319F4), "__real_func_800319F4 type");
+_Static_assert(FT_SAME_TYPE(__wrap_func_800319F4, func_800319F4), "__wrap_func_800319F4 type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_800319F4, func_800319F4), "func_800319F4 hook type");
 _Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");
@@ -1065,6 +1192,10 @@ _Static_assert(FT_SAME_TYPE(__real_func_80052B04, func_80052B04), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_8004BDC8, func_8004BDC8), "__real_func_8004BDC8 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8004A060, func_8004A060), "__real_func_8004A060 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrix, RotMatrix), "__real_RotMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_ApplyMatrix, ApplyMatrix), "__real_ApplyMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_ApplyMatrix, ApplyMatrix), "__wrap_ApplyMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_MulMatrix, MulMatrix), "__real_MulMatrix vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_MulMatrix, MulMatrix), "__wrap_MulMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrix, RotMatrix), "__wrap_RotMatrix vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_RotMatrixYXZ, RotMatrixYXZ), "__real_RotMatrixYXZ vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_RotMatrixYXZ, RotMatrixYXZ), "__wrap_RotMatrixYXZ vs its declaration");

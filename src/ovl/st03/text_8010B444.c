@@ -323,22 +323,25 @@ void func_8010B63C(StgRec *arg0) {
  * words (0x02000200, 0x200 and 0x4210), faces 0x800, copies rot2 = rot, places it at (-0x9C0, -1, -0x5277) with fix = fix2 = pos as 16.16,
  * runs the frame setup, selects animation 0 and advances f08. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: assembly-derived state and call checks are in functest_st03_func_8010B6D0. */
 void func_8010B6D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f03 = 1;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
+    rec->f15C = 0x200;
+    rec->f15E = 0;
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    /* Required for matching: the two rotation word stores (four assignments to m->rot.x/y/z/w change four listing lines and grow the function from 268 to 276 bytes). */
-    *(u32 *)&m->rot.x = 0;
-    *(u32 *)&m->rot.z = 0;
+    rec->f64 = 0;
+    rec->f66 = 0;
+    m->rot.x = 0;
+    m->rot.y = 0;
+    m->rot.z = 0;
+    m->rot.w = 0;
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: f64 cleared again, as the original does */
     rec->f70 = 0;
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
+    rec->f74 = 0;
+    rec->pad75[0] = rec->pad75[1] = rec->pad75[2] = 0;
     m->rot.y = 0x800;
     rec->f00 |= 2;
     m->rot2 = m->rot;
@@ -347,9 +350,8 @@ void func_8010B6D0(StgRec *rec) {
     m->pos.z = -0x5277;
     rec->f15E = 0x4210;
     m->fix.x = m->fix2.x = (u32)m->pos.x << 0x10;
-    /* z written before y: the original schedules the z load ahead of the y stores (the x, y, z order swaps the two loads, 6 lines) */
-    m->fix.z = m->fix2.z = (u32)m->pos.z << 0x10;
     m->fix.y = m->fix2.y = (u32)m->pos.y << 0x10;
+    m->fix.z = m->fix2.z = (u32)m->pos.z << 0x10;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = rec->f08 + 1;
