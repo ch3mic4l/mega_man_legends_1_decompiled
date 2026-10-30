@@ -1059,7 +1059,38 @@ void func_80129B7C(StgRec *arg0) {
     }
 }
 
+extern s32 D_800A39F0[];
+#ifdef NON_MATCHING
+void func_80129BD8(void *record) {
+    StgFx *rec = record;
+    StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
+    StgPos eye;
+    s32 angle;
+    s32 offset;
+    s32 frame;
+    u32 color;
+
+    rec->f1C = owner->f38.x;
+    rec->f1E = owner->f38.y;
+    rec->f20 = owner->f38.z;
+    eye.x = D_800A39F0[0];
+    eye.y = D_800A39F0[1]; /* Defined unused read: the original captures all three eye words before ratan2. */
+    eye.z = D_800A39F0[2];
+    angle = ratan2(eye.x - rec->f1C, eye.z - rec->f20) & 0xFFF;
+    offset = (s32)((u32)rsin(angle) * 60) >> 12;
+    rec->f1C += offset;
+    rec->f1E -= 230;
+    offset = (s32)((u32)rcos(angle) * 60) >> 12;
+    rec->f20 += offset;
+    frame = (s8)rec->f0F;
+    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + frame * 2);
+    color = rec->f0B;
+    rec->f18 = 0x2E000000 | (color << 3) | (color << 11) | (color << 19);
+    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + frame * 2);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129D28(StgFx *hdr) {
