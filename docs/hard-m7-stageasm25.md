@@ -9,9 +9,8 @@ lines (permuter score 65). In the `>= 0xC9` branch the target reloads `lhu 0x12E
 only with `do { D_800C0C26 &= ~pl->f12E; } while (0);` in that branch: a device, so not used. The counter needs the unsized extern `D_800C4C54[]` (scalar extern: 12 lines off). Functest
 `st08_func_80101604` (21,600 checks; two mutants killed: `> 0xC9`, `>= 0x385`).
 
-### func_801082F0 (`src/ovl/st08/text_801077AC.c`, 464 B) MATCHING
-Four-state camera scene. Plain form with u8 flag clears was 3 lines off (the mask folds into `andi 0xfd`; the target keeps -3 in a register). Signed byte views `*(s8 *)&x->f00 &= ~2` give 464 B against 464 B,
-0 lines off (the form of st1a `text.c` and st00 `text_80106B10.c`; NEEDED comment at the site). `s32` view: 5 lines off.
+### func_801082F0 (`src/ovl/st08/text_801077AC.c`, 464 B) FUNCTIONAL
+Four-state camera scene. The direct u8 flag clears are 3 lines off; signed-byte views were codegen devices and removed. Existing equivalence test `st08_func_801082F0` covers the scene and mutant controls.
 
 ### func_8010A418 (`src/ovl/st08/text_801077AC.c`) MATCHING
 Plain form carried over from st05 `func_80121770`; 0 lines off. No device.

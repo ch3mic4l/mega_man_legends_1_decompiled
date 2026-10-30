@@ -673,6 +673,7 @@ void func_80108180(StgRec *arg0) {
 /* Scripted camera scene driven by rec->state: 0 holds the camera on the record func_80107FF8 returns
  * (player and rec lose flag 2), 1 starts func_80063BC8 on rec, 2 restores the camera and flag 2,
  * 3 resets rec's animation (bytes +0x358..+0x35A, D_800B526D mask 0xBF) and ends the scene (state 0, f09--). */
+#ifdef NON_MATCHING
 void func_801082F0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *target;
@@ -685,9 +686,8 @@ void func_801082F0(StgRec *rec) {
         cam[1] = target->pos.y - 0x79;
         cam[2] = target->pos.z + 0x18;
         Camera_move_start_scene_hold(cam, 0x107, target->f56 - 0x800, 0x12);
-        /* signed byte views: with u8 the mask folds into andi, the original keeps -3 in a register */
-        *(s8 *)&pl->f00 &= ~2;
-        *(s8 *)&rec->f00 &= ~2;
+        pl->f00 &= ~2;
+        rec->f00 &= ~2;
         rec->state++;
         break;
     case 1:
@@ -718,6 +718,10 @@ void func_801082F0(StgRec *rec) {
         break;
     }
 }
+
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_801082F0);
+#endif
 
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
