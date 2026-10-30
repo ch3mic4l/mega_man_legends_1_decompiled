@@ -47,7 +47,7 @@ void func_80047354(u8 *rec) {
         *(u32 *)(rec + 0x18) = 0x2C808080;
         rec[8] = 3;
         *(u32 *)(rec + 0x1C) = *(u32 *)(rec + 0x38);
-        *(u32 *)(rec + 0x20) = *(u16 *)(rec + 0x3C);
+        *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3C);
         func_80047C84(rec);
         StgFx_spray(rec + 0x38, 3, 0x40404040, 1);
         return;

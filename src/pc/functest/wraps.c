@@ -34,6 +34,12 @@ FtObjProbe *ft_hook_func_80030628;
 FtSteer *ft_hook_func_80033F04;
 FtHitFx *ft_hook_func_80035724;
 FtFx47228 *ft_hook_func_80047228;
+void (*ft_hook_func_80047C84)(u8 *rec);
+void __real_func_80047C84(u8 *rec);
+void func_80047C84(u8 *rec) {
+    if (ft_hook_func_80047C84) ft_hook_func_80047C84(rec);
+    else __real_func_80047C84(rec);
+}
 FtCamAim *ft_hook_func_80037FB4;
 FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
