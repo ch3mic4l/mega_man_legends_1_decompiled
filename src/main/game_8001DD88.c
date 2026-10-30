@@ -24,11 +24,11 @@ extern u8 D_80098199;
 
 extern u32 D_80098B60;
 
+/* Reads a signed halfword at the saved stream address D_80098B60, advances it
+ * by two, and updates the shared byte pair D_80098198 / D_80098199.
+ * Retains byte-store order for overlapping streams; the caller path is unknown.
+ * FUNCTIONAL; equivalence test: src/pc/functest/func_8001DD88.c. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: reads the next little-endian signed halfword of the scene stream,
- * writes its bytes to the shared pair and advances the stream address by two.
- * The stores retain the asm order when the stream overlaps the shared pair.
- * Equivalence test: src/pc/functest/func_8001DD88.c. */
 s16 func_8001DD88(void) {
     u8 *stream = PS1_P(u8, D_80098B60);
     u8 high;
