@@ -2343,7 +2343,7 @@ void func_80121418(StgRec *rec) {
     PS1_RESIDUE(start[3]);
     /* NEEDED: asm masks iteration/distance to eight bits; reuse the distance
      * after each endpoint. 760/760 B, 0 lines; separate distances change two registers. */
-    for (i = 0; i < (s8)rec->f0F / 8; i++) {
+    for (i = 0; i < (s8)rec->f0F / 8; i++) { /* NEEDED: signed speed; removing cast is 48 lines, 772/760 B. */
         distance = (i * 8) | 6;
         end[0] = (s32)((u32)rec->f1C + (u32)step[0] * distance) >> 16;
         end[1] = (s32)((u32)rec->f20 + (u32)step[1] * distance) >> 16;
@@ -2359,7 +2359,7 @@ void func_80121418(StgRec *rec) {
         *(u32 *)((u8 *)rec + 0xD0 + i * 8) = 0; /* PS1-layout: second word of pair */
     }
     if ((rec->f0F & 7) && i < 8) {
-        distance = i * 8 + (s8)rec->f0F % 8;
+        distance = i * 8 + (s8)rec->f0F % 8; /* NEEDED: signed remainder; removing cast is 13 lines, 732/760 B. */
         end[0] = (s32)((u32)rec->f1C + (u32)step[0] * distance) >> 16;
         end[1] = (s32)((u32)rec->f20 + (u32)step[1] * distance) >> 16;
         end[2] = (s32)((u32)rec->f24 + (u32)step[2] * distance) >> 16;
