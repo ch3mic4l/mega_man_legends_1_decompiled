@@ -668,31 +668,35 @@ void func_80106628(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
-void func_801066A0(StgRec *arg0) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+/* Updates player and child placement on the cutscene age milestones.
+ * Initializes their saved positions and rotation at age zero.
+ * Calls the two track helpers and changes the player pose at later ages.
+ * The child address is reloaded after the initial track calls. */
+void func_801066A0(StgRec *record) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgMove *child;
 
-    switch (arg0->f10) {
+    switch (record->f10) {
     case 0:
-        *PS1_P(u8, arg0->f28) &= ~2;
-        *PS1_P(u8, arg0->f2C) &= ~2;
-        pl->kind = 3;
-        pl->f09 = 1;
-        pl->savedPos.z = 0x640;
-        pl->savedPos.x = 0x80;
-        pl->savedPos.y = -0xC1; /* PS1-layout: saved signed y halfword. */
-        pl->savedFix.x = 0x800000;
-        pl->savedFix.y = -0xC10000;
-        pl->savedFix.z = 0x06400000;
-        pl->savedRot.x = 0;
-        pl->savedRot.y = 0;
-        pl->savedRot.z = 0;
-        pl->f00 |= 2;
-        pl->fBD |= 0x10;
+        *PS1_P(u8, record->f28) &= ~2;
+        *PS1_P(u8, record->f2C) &= ~2;
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedPos.z = 0x640;
+        player->savedPos.x = 0x80;
+        player->savedPos.y = -0xC1; /* PS1-layout: saved signed y halfword. */
+        player->savedFix.x = 0x800000;
+        player->savedFix.y = -0xC10000;
+        player->savedFix.z = 0x06400000;
+        player->savedRot.x = 0;
+        player->savedRot.y = 0;
+        player->savedRot.z = 0;
+        player->f00 |= 2;
+        player->fBD |= 0x10;
         func_80106FBC(6);
         func_80106FF4(7);
-        pl->f448 = 0x80;
-        child = PS1_P(StgMove, arg0->f24);
+        player->f448 = 0x80;
+        child = PS1_P(StgMove, record->f24);
         child->pos.z = 0x5C0;
         child->fix.z = 0x05C00000;
         child->pos.x = 0x80;
@@ -710,7 +714,7 @@ void func_801066A0(StgRec *arg0) {
         func_80106FBC(0x13);
         break;
     case 0xFA:
-        pl->f448 = 0x8B;
+        player->f448 = 0x8B;
         break;
     case 0xFE:
         func_80106FBC(7);
