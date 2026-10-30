@@ -15,6 +15,7 @@
 #include "plwork.h"
 #include "ovl/stganim.h"
 #include "stgreq_ids.h"
+#include "psyq/libgpu.h"
 void func_801134F0(StgRec *);
 void func_8011352C(StgRec *);
 void func_80113410(StgRec *);
@@ -1138,7 +1139,134 @@ void func_80117F0C(StgRec *arg0) {
     arg0->f08 = (u8) (arg0->f08 + 1);
 }
 
+#ifdef NON_MATCHING
+/* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the screen-copy packets are linked into, at 0x88. */
+typedef struct {
+    u8 pad0[0x88];
+    u32 ot;
+} StgDB88;
+PS1_LAYOUT(StgDB88, 0x8C);
+extern u32 D_80098934[];
+
+void func_80117F30(StgRec *obj) {
+    RECT rc;
+
+    {
+    s32 scroll = obj->state;
+    DR_MOVE *dm;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *ot;
+    rc.x = 0x2D0;
+    dm = PS1_P(DR_MOVE, *prim_ptr);
+    rc.w = 0x10;
+    *prim_ptr = PS1_A(dm) + sizeof(*dm);
+    rc.y = scroll + 0x140;
+    rc.h = 0x40 - scroll;
+    SetDrawMove(dm, &rc, 0x2D0, 0x100);
+    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    addPrim(ot, dm);
+    if (scroll != 0) {
+        dm = PS1_P(DR_MOVE, *prim_ptr);
+        rc.y = 0x140;
+        rc.h = scroll;
+        *prim_ptr = PS1_A(dm) + sizeof(*dm);
+        SetDrawMove(dm, &rc, 0x2D0, 0x140 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+        addPrim(ot, dm);
+        obj->state = obj->state - 2;
+    } else {
+        obj->state = 0x3E;
+    }
+    }
+
+    {
+    s32 scroll = obj->f0B;
+    DR_MOVE *dm;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *ot;
+    rc.x = 0x2C8;
+    dm = PS1_P(DR_MOVE, *prim_ptr);
+    rc.w = 0x8;
+    *prim_ptr = PS1_A(dm) + sizeof(*dm);
+    rc.y = scroll + 0x120;
+    rc.h = 0x20 - scroll;
+    SetDrawMove(dm, &rc, 0x2C8, 0x100);
+    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    addPrim(ot, dm);
+    if (scroll != 0) {
+        dm = PS1_P(DR_MOVE, *prim_ptr);
+        rc.y = 0x120;
+        rc.h = scroll;
+        *prim_ptr = PS1_A(dm) + sizeof(*dm);
+        SetDrawMove(dm, &rc, 0x2C8, 0x120 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+        addPrim(ot, dm);
+        obj->f0B = obj->f0B - 1;
+    } else {
+        obj->f0B = 0x1F;
+    }
+    }
+
+    {
+    s32 scroll = obj->f0C;
+    DR_MOVE *dm;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *ot;
+    rc.x = 0x370;
+    dm = PS1_P(DR_MOVE, *prim_ptr);
+    rc.w = 0x10;
+    *prim_ptr = PS1_A(dm) + sizeof(*dm);
+    rc.y = scroll + 0x140;
+    rc.h = 0x40 - scroll;
+    SetDrawMove(dm, &rc, 0x370, 0x100);
+    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    addPrim(ot, dm);
+    if (scroll != 0) {
+        dm = PS1_P(DR_MOVE, *prim_ptr);
+        rc.y = 0x140;
+        rc.h = scroll;
+        *prim_ptr = PS1_A(dm) + sizeof(*dm);
+        SetDrawMove(dm, &rc, 0x370, 0x140 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+        addPrim(ot, dm);
+        obj->f0C = obj->f0C - 2;
+    } else {
+        obj->f0C = 0x3E;
+    }
+    }
+
+    {
+    s32 scroll = obj->f0D;
+    DR_MOVE *dm;
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *ot;
+    rc.x = 0x368;
+    dm = PS1_P(DR_MOVE, *prim_ptr);
+    rc.w = 0x8;
+    *prim_ptr = PS1_A(dm) + sizeof(*dm);
+    rc.y = scroll + 0x160;
+    rc.h = 0x20 - scroll;
+    SetDrawMove(dm, &rc, 0x368, 0x140);
+    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    addPrim(ot, dm);
+    if (scroll != 0) {
+        dm = PS1_P(DR_MOVE, *prim_ptr);
+        rc.y = 0x160;
+        rc.h = scroll;
+        *prim_ptr = PS1_A(dm) + sizeof(*dm);
+        SetDrawMove(dm, &rc, 0x368, 0x160 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+        addPrim(ot, dm);
+        obj->f0D = obj->f0D - 1;
+    } else {
+        obj->f0D = 0x1F;
+    }
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117F30);
+#endif
 
 void func_801183FC(StgRec *arg0) {}
 
