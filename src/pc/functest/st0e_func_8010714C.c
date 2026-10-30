@@ -106,6 +106,13 @@ static void event(int kind, long long a, long long b, long long c) {
 
 static long long gen(int kind, long long a, long long b, long long c) {
     (void)c;
+    /* The merged overlay doubles func_80106E78; reproduce its call and inverted result. */
+    if (kind == FTG_ST0E_6E78) {
+        u8 *rec = (u8 *)(intptr_t)a;
+
+        event(FTG_3648C, hoff(rec + 0xCC), hoff(rec), 0);
+        return ret3648 == 0;
+    }
     if (kind == FTG_3648C) {
         event(kind, hoff((const void *)(intptr_t)a), hoff((const void *)(intptr_t)b), 0);
         return ret3648;
