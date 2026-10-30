@@ -1103,36 +1103,40 @@ void func_80102290(StgRec *arg0) {
 
 extern u8 D_8012F710[];
 
+/* Proposed Stg_flash_draw: draw a random full-screen shade from bank 0..2 of
+ * D_8012F710, using its high bit for blend mode. Advances the scratchpad packet
+ * cursor and links the tile and mode into D_80098934's display ordering table.
+ * The first argument is unused; a zero table entry draws nothing. */
 #ifdef NON_MATCHING
-void func_801022DC(s32 arg0, s32 arg1) {
-    u32 pick;
-    s8 gray;
+void func_801022DC(s32 unused_record, s32 bank) {
+    u32 selection;
+    s8 shade; /* Byte colour: widening gives 23 differing lines; narrow form 7, 344/348 B. */
     TILE *tile;
-    DR_MODE *dm;
-    StgDB *db;
+    DR_MODE *mode;
+    StgDB *display;
 
-    pick = D_8012F710[arg1 * 7 + (rand() & 7)];
-    if (pick != 0) {
-        u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    selection = D_8012F710[bank * 7 + (rand() & 7)];
+    if (selection != 0) {
+        u32 *cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
 
-        gray = pick & 0x7F;
-        tile = PS1_P(TILE, *prim_ptr);
+        shade = selection & 0x7F;
+        tile = PS1_P(TILE, *cursor);
         setTile(tile);
         tile->w = 0x140;
         tile->y0 = 0;
         tile->x0 = 0;
         tile->h = 0xF0;
-        tile->b0 = gray;
-        tile->g0 = gray;
-        tile->r0 = gray;
+        tile->b0 = shade;
+        tile->g0 = shade;
+        tile->r0 = shade;
         setSemiTrans(tile, 1);
-        dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
-        *prim_ptr = PS1_A(dm);
-        SetDrawMode(dm, 0, 0, (((pick >> 7) + 1) << 5) | 0xF, 0);
-        *prim_ptr += 0x28;
-        db = PS1_P(StgDB, D_80098934[0]);
-        addPrim(&db->ot, tile);
-        addPrim(&db->ot, dm);
+        mode = PS1_P(DR_MODE, *cursor + 0x28);
+        *cursor = PS1_A(mode);
+        SetDrawMode(mode, 0, 0, (((selection >> 7) + 1) << 5) | 0xF, 0);
+        *cursor += 0x28;
+        display = PS1_P(StgDB, D_80098934[0]);
+        addPrim(&display->ot, tile);
+        addPrim(&display->ot, mode);
     }
 }
 #else
