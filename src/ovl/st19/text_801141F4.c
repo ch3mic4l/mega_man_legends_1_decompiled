@@ -851,36 +851,39 @@ void func_800322A8(u8 *, s32, s32);
 void func_800322A8(u8 *, s32, s32);
 
 /* Switch on the stage id D_800C4C58: calls func_800322A8(rec, n, 0) and/or func_80114FC4 on the sub-record at f4E0 with index 4..8. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the plain C (the f4E0 argument formed at each call) is 12 B shorter than the target (344 B vs 356 B, 29 differing lines); the form that matched held the sub-record address in a local across func_800322A8 (the D7 device), so the PS1 build stays INCLUDE_ASM. Equivalence test: st19_func_80114E60. */
 void func_80114E60(StgRec *arg0) {
-    u8 *sub = arg0->f4E0;
-
     switch (D_800C4C58) {
     case 0xBA:
         func_800322A8((u8 *)arg0, 2, 0);
-        func_80114FC4((u8 *)arg0, (St19Ent *)sub /* PS1-layout */, 4);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 4);
         break;
     case 0xEB:
-        func_80114FC4((u8 *)arg0, (St19Ent *)sub /* PS1-layout */, 5);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 5);
         break;
     case 0x104:
         func_800322A8((u8 *)arg0, 3, 0);
-        func_80114FC4((u8 *)arg0, (St19Ent *)sub /* PS1-layout */, 6);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 6);
         break;
     case 0x17C:
-        func_80114FC4((u8 *)arg0, (St19Ent *)sub /* PS1-layout */, 7);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 7);
         break;
     case 0x1F4:
         func_800322A8((u8 *)arg0, 4, 0);
         break;
     case 0x168:
     case 0x214:
-        func_80114FC4((u8 *)arg0, (St19Ent *)sub /* PS1-layout */, 8);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 8);
         break;
     case 0x258:
         func_800322A8((u8 *)arg0, 5, 0);
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_801141F4", func_80114E60);
+#endif
 
 extern s32 D_80119E68[];
 

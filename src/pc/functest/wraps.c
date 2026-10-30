@@ -862,6 +862,16 @@ FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
 /* st19's func_8010B7F4 and func_8010BD20 (C, called by func_8010B64C in its own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_8010B64C.c) */
 FTG_D(FTG_ST19_B7F4, st19__func_8010B7F4, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
+/* st19's func_80114FC4 and func_80111C08 (C, called by func_80114E60 and func_80111458 in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_80114E60.c, st19_func_80111458.c) */
+FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, u8 * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_1C08, st19__func_80111C08, (s32 a), (a), a, 0, 0)
+/* st19's func_80111C6C (C, called by func_80111458 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST19_1C6C, st19__func_80111C6C, (u8 * a), (a), a, 0, 0)
+/* st19's func_80111B1C (asm, INCLUDE_ASM: the closure's weak stub aborts): strong recording stand-in, no production body to reach; make it FTG_D when a C body lands */
+void st19__func_80111B1C(s32 a, s32 b) {
+    if (ft_gen_hook != NULL)
+        ft_gen_hook(FTG_ST19_1B1C, FTG_ARG(a), FTG_ARG(b), 0);
+}
 FTG_DR(FTG_ST03_2324, st03__func_80112324, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST05_44B8, st05__func_801244B8, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST0E_6E78, st0e__func_80106E78, (u8 * a), (a), a, 0, 0)

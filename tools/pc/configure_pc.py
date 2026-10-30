@@ -316,7 +316,8 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         # the 424 B family of st03 (walker424.h; src/pc/functest/st12_func_80106F28.c, st1b_func_8010A380.c, st19_func_8010B64C.c): the snap and step callees of the walker's heading step
                         ("st12", ["func_801070D0", "func_801075FC"]),
                         ("st1b", ["func_8010A528", "func_8010AA54"]),
-                        ("st19", ["func_8010B7F4", "func_8010BD20"]),
+                        # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
+                        ("st19", ["func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C"]),
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C"]),
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
                         ("st0e", ["func_80106E78", "func_801021D4"]),
