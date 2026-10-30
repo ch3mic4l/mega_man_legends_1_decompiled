@@ -20,67 +20,71 @@ extern s16 D_800B55EA;
 #include "ovl/st1a_decls.h"
 
 #ifdef NON_MATCHING
-void func_80103CB8(StgRec *arg0) {
+/* Steps the staged transition through music, owner release and disc readiness.
+ * Spawns one of fourteen owner points every fourth frame after age 200.
+ * Captures the source address before allocation and all coordinates before stores.
+ * Shared phase, countdown and address fields retain their established names. */
+void func_80103CB8(StgRec *record) {
     u16 frame;
-    u8 idx;
-    StgFx *fx;
-    u32 sourceAddress;
+    u8 slot;
+    StgFx *effect;
+    u32 source_address;
 
-    switch (arg0->f06) {
+    switch (record->f06) {
     case 1:
         func_80017C30(0xF);
         D_80139710 |= 0x80;
-        arg0->f06++;
+        record->f06++;
         return;
     case 2:
         if (D_80098A72 == 0) {
-            func_8003187C((u8 *)PS1_P(StgRec, arg0->f24));
+            func_8003187C((u8 *)PS1_P(StgRec, record->f24));
             func_8002EE90(0x60, 0x80);
-            arg0->state = 0x3C;
-            arg0->f06++;
+            record->state = 0x3C;
+            record->f06++;
             return;
         }
     case 0:
-        if (arg0->f10 >= 0xC9) {
+        if (record->f10 >= 0xC9) {
             frame = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
             if ((frame & 3) == 0) {
-                sourceAddress = arg0->f24;
-                idx = (frame >> 2) % 14;
-                fx = (StgFx *)func_80031618();
-                if (fx != NULL) {
-                    fx->kind = 5;
-                    fx->f2 = 0x80;
-                    fx->f3 = 2;
-                    fx->f0D = 3;
-                    fx->f0C = 0;
-                    fx->f0E = 0;
-                    { s16 x,y,z,w; StgPos *point=PS1_P(StgPos, sourceAddress + 0x180 + idx * 8); x=point->x; y=point->y; z=point->z; w=point->w; fx->f38.x=x; fx->f38.y=y; fx->f38.z=z; fx->f38.w=w; }
+                source_address = record->f24;
+                slot = (frame >> 2) % 14;
+                effect = (StgFx *)func_80031618();
+                if (effect != NULL) {
+                    effect->kind = 5;
+                    effect->f2 = 0x80;
+                    effect->f3 = 2;
+                    effect->f0D = 3;
+                    effect->f0C = 0;
+                    effect->f0E = 0;
+                    { s16 x,y,z,w; StgPos *point=PS1_P(StgPos, source_address + 0x180 + slot * 8); x=point->x; y=point->y; z=point->z; w=point->w; effect->f38.x=x; effect->f38.y=y; effect->f38.z=z; effect->f38.w=w; }
                 }
             }
         }
         return;
     case 3:
-        arg0->state--;
-        if (arg0->state == 0) {
-            arg0->f06++;
+        record->state--;
+        if (record->state == 0) {
+            record->f06++;
         }
         return;
     case 4:
         Cd_enqueue_6(0xBF);
-        arg0->f05++;
-        arg0->f06++;
+        record->f05++;
+        record->f06++;
         return;
     case 5:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_4_id(0x20010022);
-            arg0->f06++;
+            record->f06++;
         }
         return;
     case 6:
         if (func_8001D878() != 0) {
             func_80017C30(7);
             func_8001F158();
-            arg0->f06 = 0;
+            record->f06 = 0;
         }
         return;
     }
