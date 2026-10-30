@@ -1687,8 +1687,8 @@ u32 func_8002466C(void);
  * diagonal's midpoint is on the 320 x 240 screen), the depth that orders it (bit 31: the deepest corner, else the average of the deepest and the mean unless bit 27
  * gives the deepest - 0x10; a face not deeper than 0xC0 is dropped, bit 31 not), the DPCS colour with the fog byte from the table at scratchpad 0x100 (a head face
  * only), and then either one POLY_FT4 of 0x28 bytes, or, for a big or skewed one (bit 29 only near), the 3 x 3 split func_8002466C, linked into the ordering table
- * at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it: the asm would write through address 1, a chained face
- * first in an entry, which traps on the PS1). */
+ * at depth / 8 (a chained face, bit 28, right after the previous head primitive). Head 0 skips at 0x80023F98; head 1 still runs culling.
+ * Only its draw link (load through address 1 at 0x80024588) and split handoff (slot 1 at scratch 0x13C, 0x800244F8) are skipped. */
 void func_80023EA8(u8 *pair) {
     QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
@@ -1717,7 +1717,7 @@ void func_80023EA8(u8 *pair) {
     while (nfaces != 0) {
         fl = rec[-1];
         nfaces--;
-        if (FL_BIT(fl, 28) && head < 2) { /* 1: nothing drawn yet (the original would write through address 1) */
+        if (FL_BIT(fl, 28) && head == 0) {
             goto next;
         }
         z1 = rec[0];
@@ -1841,6 +1841,9 @@ void func_80023EA8(u8 *pair) {
             }
         }
         if FL_BIT(fl, 28) {
+            if (head == 1) {
+                goto next;
+            }
             wk->split_slot = head;
         } else {
             wk->split_slot = SW(0x3C) + ((z0 >> 3) << 2);
@@ -1857,7 +1860,12 @@ void func_80023EA8(u8 *pair) {
         p[7] = z3 & 0xFFFF;
         p[9] = (u32)z3 >> 16;
         if FL_BIT(fl, 28) {
-            u32 *hp = PS1_P(u32, head);
+            u32 *hp;
+
+            if (head == 1) {
+                goto next;
+            }
+            hp = PS1_P(u32, head);
 
             PSX_TAG_WORD(p) = tag9 | PSX_TAG_WORD(hp);
             PSX_TAG_WORD(hp) = tag9 | PSX_LINK(p);
