@@ -2199,3 +2199,4 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st0b 0x80114DAC` | same; parameter `rec`, locals `fx`, `life`, `colour` | func | FUNCTIONAL: ages and fades an effect, frees it at zero life, and scales kind 4. The effect's concrete role is not known. |
+| `st00 0x80108C18` | same; parameter `rec`, locals `turnState`, `pl`, `turn` | func | MATCHING: turns toward the player, counts twelve steps and plays a periodic sound. The actor role is unknown. |

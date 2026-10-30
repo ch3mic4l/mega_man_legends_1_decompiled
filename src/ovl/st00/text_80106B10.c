@@ -1253,6 +1253,8 @@ typedef struct {
 } St00TurnState;
 PS1_LAYOUT(St00TurnState, 10);
 
+/* Turns toward the player over twelve steps, sets the turn flag at expiry,
+ * and plays sound 0xC8 on alternating frames. */
 void func_80108C18(StgRec *rec) {
     St00TurnState *turnState = (St00TurnState *)rec->f4E0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
