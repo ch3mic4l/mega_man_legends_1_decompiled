@@ -109,7 +109,10 @@ typedef struct {
     u16 f4;
     u16 f6;
     u16 f8;
-    u8 padA[0x32];
+    s16 fA;
+    u8 padC[0x2C];
+    s16 f38;
+    s16 f3A;
     s16 f3C;
 } StgGrp14;
 
@@ -184,7 +187,133 @@ void func_8010CB98(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_8010CDB0(StgRec *arg0) {
+    StgGrp14 *g = (StgGrp14 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
+    s32 t;
+
+    switch (arg0->f0B) {
+    case 0:
+        arg0->fAC = 1;
+        if (arg0->pos.x < -0x200) {
+            if (arg0->pos.x < -0x800) {
+                arg0->f0B = 5;
+                t = 0xC00;
+            } else {
+                t = 0x400;
+                arg0->f0B = 1;
+            }
+        } else if (arg0->pos.x > 0x400) {
+            arg0->f0B = 5;
+            t = 0x400;
+        } else {
+            t = 0xC00;
+            arg0->f0B = 1;
+        }
+        g->f3A = t;
+        g->f38 = arg0->f56;
+        g->fA = 0x1E;
+        g->f8 = 0x1E;
+        if (g->f3A - g->f38 >= 0x800) {
+            g->f38 = g->f38 + 0x1000;
+        } else if (g->f38 - g->f3A >= 0x800) {
+            g->f3A = g->f3A + 0x1000;
+        }
+        break;
+    case 1:
+        g->f8--;
+        arg0->f56 = ((s16)g->f8 * g->f38 + (g->fA - (s16)g->f8) * g->f3A) / g->fA;
+        if ((s16)g->f8 == 0) {
+            arg0->f56 = (u16)g->f3A & 0xFFF;
+            arg0->f44 = 0x200;
+            arg0->f0B = 2;
+        }
+        break;
+    case 2:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (arg0->pos.x < -0x200) {
+            if (arg0->pos.x < -0xA00) {
+                arg0->fAC = 2;
+                arg0->f0B = 3;
+            }
+        } else if (arg0->pos.x > 0x600) {
+            arg0->fAC = 2;
+            arg0->f0B = 3;
+        }
+        break;
+    case 3:
+        if (arg0->fA7 == -1) {
+            arg0->f0B = 4;
+        }
+        break;
+    case 4:
+        arg0->fAC = 1;
+        arg0->f0B = 6;
+        arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        break;
+    case 5:
+        g->f8--;
+        arg0->f56 = ((s16)g->f8 * g->f38 + (g->fA - (s16)g->f8) * g->f3A) / g->fA;
+        if ((s16)g->f8 == 0) {
+            arg0->f56 = (u16)g->f3A & 0xFFF;
+            arg0->f44 = 0x200;
+            arg0->f0B = 6;
+        }
+        break;
+    case 6:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (arg0->pos.x < -0x200) {
+            if (arg0->pos.x >= -0x7FF) {
+                arg0->fAC = 8;
+                arg0->f0B = 7;
+            }
+        } else if (arg0->pos.x < 0x400) {
+            arg0->fAC = 8;
+            arg0->f0B = 7;
+        }
+        break;
+    case 7:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 9;
+            arg0->f0B = 8;
+        }
+        break;
+    case 8:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 0xA;
+            arg0->f0B = 9;
+            arg0->f46 = 0;
+        }
+        break;
+    case 9:
+        arg0->f46 = arg0->f46 + 0x40;
+        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
+        if (arg0->pos.y >= -1) {
+            arg0->pos.x = -0x200;
+            arg0->pos.y = -1;
+            arg0->fAC = 0xB;
+            arg0->f0B = 0xA;
+            arg0->f46 = 0;
+            *(u32 *)&arg0->f48 = 0; /* PS1-layout: a word over f48 and f4A */
+            arg0->f1C = arg0->pos.x * 0x10000;
+            arg0->f20 = arg0->pos.y * 0x10000;
+        }
+        break;
+    case 10:
+        arg0->f44 = arg0->f44 - 0x20;
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (arg0->f44 == 0) {
+            arg0->fAC = 0;
+            g->f4 |= 1;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010CDB0);
+#endif
 
 
 /* Switch on f0B (other values return). Case 0: fAC = 0xC, f0B = 1. Case 1: when fA7 == -1: f44 =
