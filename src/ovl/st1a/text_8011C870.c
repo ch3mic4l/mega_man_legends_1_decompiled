@@ -2563,7 +2563,43 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 
 extern s16 D_80133160[5];
 
+#ifdef NON_MATCHING
+void func_80122A24(StgRec *rec) {
+    s32 heading;
+    s32 count;
+    s32 i;
+    StgEffObj *effect;
+
+    if (rec->f09 == 0) {
+        rec->state = 0x10;
+        rec->f09++;
+        if (rec->pos.y >= -30) {
+            func_8001A050(0x1F6, &rec->pos);
+            count = 3;
+            heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
+            if (D_800C1B6B >= 2) count = 5;
+            for (i = 0; i < count; i++) {
+                effect = (StgEffObj *)func_80031518();
+                if (effect != NULL) {
+                    effect->f00 = 1;
+                    effect->f02 = 0x32;
+                    effect->f03 = 3;
+                    effect->dir.vx = rsin(heading + D_80133160[i]);
+                    effect->dir.vy = 0;
+                    effect->dir.vz = rcos(heading + D_80133160[i]);
+                    effect->pos = rec->pos;
+                }
+            }
+        }
+    } else {
+        rec->state--;
+        if (rec->state == 0) func_800318D8((u8 *)rec);
+    }
+    rec->fB4 = (rec->state * 8) | ((rec->state << 11) | 0x02000000) | (rec->state << 19);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
+#endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
