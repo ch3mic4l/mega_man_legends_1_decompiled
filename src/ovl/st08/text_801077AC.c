@@ -670,7 +670,51 @@ void func_80108180(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_801082F0);
+void func_801082F0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *slot;
+    s32 vec[3];
+
+    switch (arg0->state) {
+    case 0:
+        slot = (StgRec *)func_80107FF8();
+        vec[0] = slot->pos.x + 0x20;
+        vec[1] = slot->pos.y - 0x79;
+        vec[2] = slot->pos.z + 0x18;
+        Camera_move_start_scene_hold(vec, 0x107, slot->f56 - 0x800, 0x12);
+        /* signed byte views: with u8 the mask folds into andi, the original keeps -3 in a register */
+        *(s8 *)&pl->f00 &= ~2;
+        *(s8 *)&arg0->f00 &= ~2;
+        arg0->state++;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 1, 0, 0x14);
+            arg0->state++;
+        }
+        break;
+    case 2:
+        if (D_800987B0[0] == 0) {
+            Camera_move_end_scene_restore();
+            pl->f00 |= 2;
+            arg0->f00 |= 2;
+            arg0->state++;
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            u8 *b = (u8 *)arg0;
+            D_800B526D &= 0xBF;
+            b[0x35A] = 0; /* PS1-layout */
+            b[0x358] = D_80113B1C[0]; /* PS1-layout */
+            b[0x359] = D_80113B1D[b[0x35A] << 1]; /* PS1-layout */
+            func_800322A8((u8 *)arg0, b[0x358], 0); /* PS1-layout */
+            arg0->state = 0;
+            arg0->f09--;
+        }
+        break;
+    }
+}
 
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
