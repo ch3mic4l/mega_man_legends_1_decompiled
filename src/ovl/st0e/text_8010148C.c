@@ -1740,7 +1740,7 @@ typedef struct { u8 pad[0x10]; s32 result; } St0eCollisionWork;
 /* Saves motion, runs the current handler and updates animation and effects. */
 void func_80104F10(StgRec *rec) {
     StgMove *move = (StgMove *)rec;
-    St0eCollisionWork *collision = (St0eCollisionWork *)((u8 *)rec + 0x348);
+    St0eCollisionWork *collision = (St0eCollisionWork *)((u8 *)rec + 0x348); /* PS1-layout: collision work begins at +0x348 */
     move->pos2 = move->pos;
     move->fix2 = move->fix;
     move->rot2 = move->rot;
@@ -1755,6 +1755,7 @@ void func_80104F10(StgRec *rec) {
     collision->result = func_8003648C((u8 *)collision, (u8 *)rec);
     PS1_FN(StgFn, D_801103B0[rec->f09])(rec);
     if (rec->f08 != 2) {
+        /* Both casts preserve the assembly's unsigned byte load; removing either gives 18 or 7 differing lines (408/400 B). */
         if ((u8)rec->fAC != rec->fAD) func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
         else func_80032488(rec);
         func_80105148(rec);

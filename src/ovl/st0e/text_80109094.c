@@ -2488,13 +2488,14 @@ typedef s32 St0eCondFn(StgRec *);
 /* Chooses the current map region and advances its prompt when the region's condition and flag allow it. */
 void func_8010E8A0(StgRec *rec) {
     s8 i = 0; /* The loop increment is sign-extended from eight bits in the assembly. */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         rec->f08 = 2;
         return;
     }
     rec->f0C = -1;
-    rec->pos.x = (s16)D_800B51C4[0] >> 9;
-    rec->pos.z = (s16)D_800B51C8[0] >> 9;
+    rec->pos.x = (s16)player->pos.x >> 9;
+    rec->pos.z = (s16)player->pos.z >> 9;
     for (; i < 6; i++) {
         if (func_8010ECB0(rec, D_80110C90 + i * 4)) {
             rec->f0C = i;
@@ -2504,8 +2505,10 @@ void func_8010E8A0(StgRec *rec) {
     if (rec->f0C != -1 && !(((s32)D_800C1C84 >> PS1_SHIFT_COUNT(rec->f0C)) & 1) &&
         PS1_FN(St0eCondFn, *PS1_P(u32, PS1_A(D_80110C78) + (u32)(rec->f0C * 4)))(rec) &&
         !Sce_flag_test(*PS1_P(u32, PS1_A(D_80110CA8) + (u32)(rec->f0C * 4)))) {
-        i = (3 >> PS1_SHIFT_COUNT(rec->f0C)) & 1; /* Reuses the dead loop counter: without reuse, 6 lines differ. */
-        rec->f09 = i == 0 ? 2 : 1;
+        if ((3 >> PS1_SHIFT_COUNT(rec->f0C)) & 1)
+            rec->f09 = 1;
+        else
+            rec->f09 = 2;
         rec->state = 0;
     }
 }
