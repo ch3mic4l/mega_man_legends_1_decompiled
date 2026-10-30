@@ -236,6 +236,14 @@ void functest_st1e_func_80102FD8(void) {
 #define NEXT() (s = s * 1664525u + 1013904223u, s >> 8)
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)NEXT();
+    /* Literal cases use the same valid sprite index range as the random cases. */
+    for (k = 0; k < NROW; k++) {
+        unsigned c;
+
+        for (c = 0; c < 3; c++)
+            pat_ram[O_LIST + 4 * k + c] %= 195;
+        pat_ram[O_LIST + 4 * k + 3] %= 5;
+    }
     for (i = 0; i < sizeof lits / sizeof lits[0]; i++) {
         char name[32];
 
