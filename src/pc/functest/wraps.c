@@ -485,9 +485,23 @@ u8 *__wrap_func_80031518(void) {
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
-FTG_V(FTG_1D854, func_8001D854, (u8 a), (a), a, 0, 0)
-FTG_V(FTG_1E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)
-FTG_R(FTG_4AC8C, func_8004AC8C, (SVECTOR *a, s32 b), (a, b), a, b, 0)
+/* Only the st05 collision fixture doubles these; other generic-hook fixtures
+ * can reach the real functions. */
+int ft_st05_collision_wrap;
+void __real_func_8001D854(u8 a);
+void __wrap_func_8001D854(u8 a) {
+    if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1D854, FTG_ARG(a), 0, 0);
+    else __real_func_8001D854(a);
+}
+void __real_func_8001E3F0(s32 a);
+void __wrap_func_8001E3F0(s32 a) {
+    if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
+    else __real_func_8001E3F0(a);
+}
+s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
+s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
+    return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8004AC8C(a, b);
+}
 FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
