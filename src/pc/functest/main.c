@@ -24,6 +24,8 @@ static const struct {
     void (*run)(void);
 } tests[] = {
     {"func_800177F8", functest_func_800177F8},
+    {"func_80045FE4", functest_func_80045FE4},
+    {"func_80046008", functest_func_80046008},
     {"func_8001DD88", functest_func_8001DD88},
     {"Model_table_entry", functest_Model_table_entry},
     {"func_800176DC", functest_func_800176DC},

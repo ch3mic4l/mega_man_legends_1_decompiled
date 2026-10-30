@@ -14,6 +14,8 @@ void functest_check(int ok, const char *what, const char *file, int line);
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 
 void functest_func_800177F8(void);
+void functest_func_80045FE4(void);
+void functest_func_80046008(void);
 void functest_func_8001DD88(void);
 void functest_Model_table_entry(void);
 void functest_func_800176DC(void);

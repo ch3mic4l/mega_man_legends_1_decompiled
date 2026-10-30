@@ -1188,9 +1188,25 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
+ * Equivalence test: src/pc/functest/func_80045FE4.c. */
+s32 func_80045FE4(u8 *record) {
+    return func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
+#endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
+ * Equivalence test: src/pc/functest/func_80045FE4.c. */
+s32 func_80046008(u8 *record) {
+    return func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046008);
+#endif
 
 extern u32 D_8008A6A8[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
 extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */
