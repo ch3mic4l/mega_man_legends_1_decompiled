@@ -522,6 +522,8 @@ class Env:
         ca = self.ca
         if fd.args is None:
             return None, False
+        if any(isinstance(p, ca.ID) for p in fd.args.params):
+            return None, False
         out, var = [], False
         for p in fd.args.params:
             if isinstance(p, ca.EllipsisParam):
@@ -534,6 +536,23 @@ class Env:
                 return (), False
             out.append(self.canon(ty, param=True, top=True))
         return tuple(out), var
+
+    def canon_funcdef(self, fdef):
+        """Canonical function definition, including old-style parameter promotions."""
+        fd = fdef.decl.type
+        args = fd.args.params if fd.args else []
+        if not args or not all(isinstance(p, self.ca.ID) for p in args):
+            return self.canon(fd)
+        decls = {p.name: p.type for p in (fdef.param_decls or [])}
+        params = []
+        for arg in args:
+            t = self.canon(decls[arg.name], param=True, top=True) if arg.name in decls else ("i", 4, True)
+            if t[0] == "i" and t[1] < 4:
+                t = ("i", 4, True)
+            elif t == ("fl", 4):
+                t = ("fl", 8)
+            params.append(t)
+        return ("f", self.canon(fd.type, top=True), tuple(params), False)
 
     def render(self, t):
         """Source-like text of type node `t` (typedef names as written, parameter names dropped)."""
@@ -1152,7 +1171,7 @@ class UnitCheck:
                     c_funcs[r.func] = main_c[r.func] = got
                 env, fd = c_funcs[r.func]
                 try:
-                    dtype = env.canon(fd.decl.type)
+                    dtype = env.canon_funcdef(fd)
                 except Unsupported:
                     continue
                 if same_type(dtype, ctype):
@@ -1206,7 +1225,7 @@ class UnitCheck:
                 fn = f.func_at[f.words[a]]
                 env, fd = c_funcs[fn]
                 try:
-                    t = env.canon(fd.decl.type)
+                    t = env.canon_funcdef(fd)
                 except Unsupported:
                     continue
                 for g in groups:
