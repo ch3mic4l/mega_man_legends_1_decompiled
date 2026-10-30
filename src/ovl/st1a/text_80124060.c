@@ -461,7 +461,7 @@ void func_80124D94(StgFx *obj, void *partner_h, void *sub_h) {
     switch (obj->f09) {
     case 0:
         if (partner->f09 == 3) {
-            if ((u32)(partner->f10 - 5) < 0x31) {
+            if (((u32)partner->f10 - 5u) < 0x31) {
                 func_801254E8((StgRec *)obj, partner);
             }
             if (partner->f10 == 0x3F) {

@@ -2382,7 +2382,55 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D9F8);
 #endif
 
+/* Same spark spawner as func_8010D9F8, but the angle range comes from the caller: the first angle is `start`, each spark advances it by (end - start) / count plus rand() & 0x3F.
+ * FUNCTIONAL (functest src/pc/functest/st0e_func_8010DC00.c): plain C stays far from the asm, cc1 hoists the table row addresses out of the loop where the target keeps only idx * 0x14 (docs/hard-m7-farmhits24.md). */
+#ifdef NON_MATCHING
+void func_8010DC00(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) {
+    s16 *origin = pos;
+    s32 angle = start;
+    s32 step = (end - start) / count;
+    s32 i;
+    StgFx *fx;
+    s16 *speed_row;
+
+    for (i = 0; i < count; i++) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x11;
+            fx->f3 = kind;
+            fx->f0C = idx;
+            fx->f18 = 0x2E808080;
+            fx->f1C = origin[0];
+            fx->f1E = origin[1];
+            fx->f20 = origin[2];
+            if (kind != 0) {
+                StgSparkRowB *b = &D_80110BDC[idx];
+
+                fx->f34 = b->f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
+                speed_row = (s16 *)b;
+            } else {
+                StgSparkRowA *a = &D_80110B3C[idx];
+
+                fx->f14 = a->f8;
+                fx->f22 = a->fC;
+                fx->f23 = a->fD;
+                speed_row = (s16 *)a;
+            }
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
+            fx->f24 = speed_row[3];
+        }
+        angle += step + (rand() & 0x3F);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DC00);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C10 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010DE08(ObjHdr *hdr) {
@@ -2436,7 +2484,41 @@ void func_8010E2B4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+#ifdef NON_MATCHING
+/* Queues one shaded 3D line (code 0x52) in a func_8002D4B8 slot: three rand() colour bytes scaled by arg4, the endpoints arg2 and arg0, z from arg3 and arg1. */
+typedef struct {
+    u32 xy0;  /*0x00*/
+    u32 rgb0; /*0x04, colour | code 0x52*/
+    u32 xy1;  /*0x08*/
+    u32 rgb1; /*0x0C*/
+    u32 z;    /*0x10*/
+    u32 f14;
+    u32 tpage; /*0x18*/
+    u32 f1C;
+} St0eSparkLine;
+PS1_LAYOUT(St0eSparkLine, 0x20);
+u32 *func_8002D4B8(void);
+void func_8010E2D4(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4) {
+    St0eSparkLine *line;
+    u32 r, g, b;
+
+    r = (rand() & 7) + 6;
+    r = r * arg4;
+    g = (rand() & 7) + 6;
+    g = g * arg4;
+    b = (rand() & 7) + 6;
+    b = b * arg4;
+    line = (St0eSparkLine *)func_8002D4B8(); /* no NULL check, as in the asm */
+    line->xy0 = arg2;
+    line->rgb1 = 0x10101;
+    line->xy1 = arg0;
+    line->rgb0 = ((r & 0xFF) << 16) | (((g & 0xFF) << 8) | 0x52000000) | (b & 0xFF);
+    line->tpage = 0xE1000020;
+    line->z = ((u32)(s32)arg3 << 16) + arg1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E2D4);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C58 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010E3CC(ObjHdr *hdr) {
@@ -2485,7 +2567,45 @@ extern u32 D_80110CA8[];
 
 typedef s32 St0eCondFn(StgRec *);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E8A0);
+/* Entry check for a trigger zone: while the game is in mode 3 and not all of D_800C1C84 is set, takes the
+ * player's halfword position >> 9 and finds the zone slot (0..5) whose D_80110C90 box func_8010ECB0 accepts.
+ * With the slot unseen, its condition true and its Sce_flag clear, f09 = 1 (slots 0..1) or 2, state = 0. */
+void func_8010E8A0(StgRec *rec) {
+    /* s8: the asm sign-extends slot (sll 24; sra 24); as s32 the function is 356 B, not 372, 39 lines off. */
+    s8 slot = 0;
+
+    if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
+        rec->f08 = 2;
+        return;
+    }
+    rec->f0C = -1;
+    rec->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 0x10) >> 0x19;
+    rec->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 0x10) >> 0x19;
+    for (; slot < 6; slot++) {
+        if (func_8010ECB0(rec, (slot * 4) + D_80110C90) != 0) {
+            rec->f0C = slot;
+            break;
+        }
+    }
+    if (rec->f0C == -1) {
+        return;
+    }
+    if ((D_800C1C84 >> rec->f0C) & 1) {
+        return;
+    }
+    if (PS1_FN(St0eCondFn, D_80110C78[rec->f0C])(rec) == 0) {
+        return;
+    }
+    if (Sce_flag_test(D_80110CA8[rec->f0C]) != 0) {
+        return;
+    }
+    if ((3 >> rec->f0C) & 1) {
+        rec->f09 = 1;
+    } else {
+        rec->f09 = 2;
+    }
+    rec->state = 0;
+}
 
 /* Switch on state. 0: unless mask 0x08000000 of D_80098A58 is set, pos.x and pos.z = the player's
  * D_800B51C4/D_800B51C8 halfword >> 9; when func_8010ECB0(rec, D_80110C90 + f0C * 4) != 0 state++, else f09 = 0
@@ -2584,7 +2704,7 @@ s32 func_8010ECB0(void *arg0, void *arg1) {
 }
 
 /* Returns 0 when Sce_flag_test of 0x604, 0x605 and 0x606 are all nonzero, else 1. */
-s32 func_8010ED14(void) {
+s32 func_8010ED14(StgRec *arg0) {
     if (Sce_flag_test(0x604U) != 0) {
         if (Sce_flag_test(0x605U) != 0) {
             if (Sce_flag_test(0x606U) != 0) {
