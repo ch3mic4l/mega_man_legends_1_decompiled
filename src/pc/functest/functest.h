@@ -504,9 +504,9 @@ void functest_st05_func_80113E6C(void);
 void functest_st0b_func_801048FC(void);
 void functest_st08_func_801018CC(void);
 
-#endif
-
 void functest_st1a_func_801226E4(void);
 void functest_st1a_func_80103ECC(void);
 void functest_st05_func_80125880(void);
 void functest_st0b_func_801058E4(void);
+
+#endif
