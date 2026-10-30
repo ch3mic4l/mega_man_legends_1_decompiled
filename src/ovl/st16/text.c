@@ -279,7 +279,96 @@ extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
 extern s16 D_8010E050;
 
+#ifdef NON_MATCHING
+/* Step-handler view of the record: byte state, word counter and table address. */
+typedef struct { u8 f00, pad1[3], f04, pad5[3], f08, pad9[3]; s32 f0C; u8 pad10[0x94]; u32 fA4; } StgStepHdl;
+PS1_LAYOUT(StgStepHdl, 0xA8);
+/* Advance the scene sequence, update its handler and issue the exit request when ready. */
+void func_801006A8(StgHdlRec *h) {
+    StgStepHdl *step = (StgStepHdl *)h;
+    switch (step->f04) {
+    case 0:
+        if (func_80042238(D_800B51B0) == 0) {
+            return;
+        }
+        func_8001E6C0(0, 0, 0);
+        step->f04 += 1;
+        return;
+    case 1:
+        func_8001B33C();
+        D_8010E050 = (rand() >> 8) & 3;
+        D_800C4C48[0xA] = 0;
+        switch (D_8010E050) {
+        case 0:
+            Cd_enqueue_4_id(0x20010010);
+            break;
+        case 1:
+            Cd_enqueue_4_id(0x20010011);
+            break;
+        case 2:
+            D_800C4C48[0xA] = 0xFF;
+            Cd_enqueue_4_id(0x20010012);
+            break;
+        case 3:
+            Cd_enqueue_4_id(0x20010011);
+            break;
+        }
+        step->f04 += 1;
+        return;
+    case 2:
+        if (func_8001D878() == 0) {
+            return;
+        }
+        step->f0C = 2;
+        step->f04 += 1;
+        return;
+    case 3:
+        *(u32 *)&step->f0C -= 1u; /* addiu wraps the counter's low word */
+        if (step->f0C != 0) {
+            return;
+        }
+        step->f04 += 1;
+        return;
+    case 4:
+        func_80017C30(2);
+        step->f04 += 1;
+    case 5:
+        func_801005E4(h);
+        step->f04 += 1;
+    case 6:
+        if (D_80098A72[0] == 0) {
+            if (*PS1_P(u8, step->fA4) == 0xFF || func_8001DE84() != 0) {
+                func_80017C30(0xA);
+                step->f04 = 0xA;
+                func_8001DA8C(0x25);
+            }
+        }
+    case 10:
+        func_80100668(h);
+        func_8001EC0C();
+        func_8001F070();
+        if (step->f04 == 0xA && D_80098A72[0] == 0) {
+            D_800C356E = 0x13;
+            D_800C356F = 0xB;
+            D_800C3560 = -0x40;
+            D_800C3562 = -1;
+            D_800C3564 = 0xC0;
+            D_800C356A = 0x800;
+            D_800C3571 = 0xFF;
+            D_800C356C = 2;
+            D_800C356D = 0;
+            D_800C3570 = 2;
+            step->f00 = 0;
+            D_800C1B8B = 1;
+            Cd_enqueue_2(0, 1, 0);
+            func_80042314(D_800B51B0);
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801006A8);
+#endif
 
 /* Sets the request globals as func_80100374 does, but with D_800C356E = 0xA: D_800C356C = -1,
  * D_800C356F = arg0, the halfwords D_800C3564, D_800C3562, D_800C3560 and D_800C356A = 0,

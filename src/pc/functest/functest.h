@@ -409,4 +409,5 @@ void functest_st00_func_80108220(void);
 void functest_st07_func_80100ED0(void);
 void functest_st07_func_80101810(void);
 void functest_st16_func_80100A7C(void);
+void functest_st16_func_801006A8(void);
 #endif
