@@ -1063,7 +1063,39 @@ void func_80129B7C(StgRec *arg0) {
     }
 }
 
+extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[];
+
+/* Puts the effect at the near object f0C (func_80036294) pulled 0x3C towards the camera D_800A39F0 (x, y, z words) in the xz plane and 0xE6 lower;
+ * f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f18 = 0x2E000000 | f0B << 19 | f0B << 11 | f0B << 3. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: best device-free form is 21 lines off (340 B vs 336 B): the asm reloads f0B after the f22 store and orders the f18 terms differently,
+ * every C order hoists the load. Functest st1a_func_80129BD8. */
+void func_80129BD8(void *h) {
+    StgFx *arg0 = (StgFx *)h;
+    StgRec *obj;
+    s16 eye[3];
+    s32 ang;
+    u8 b;
+
+    obj = (StgRec *)func_80036294(*(s8 *)&arg0->f0C);
+    arg0->f1C = obj->f38.x;
+    arg0->f1E = obj->f38.y;
+    arg0->f20 = obj->f38.z;
+    eye[0] = D_800A39F0[0];
+    eye[1] = D_800A39F4[0];
+    eye[2] = D_800A39F8[0];
+    ang = ratan2(eye[0] - arg0->f1C, eye[2] - arg0->f20) & 0xFFF;
+    arg0->f1C = arg0->f1C + ((rsin(ang) * 0x3C) >> 12);
+    arg0->f1E = arg0->f1E - 0xE6;
+    arg0->f20 = arg0->f20 + ((rcos(ang) * 0x3C) >> 12);
+    arg0->f22 = D_80138D5C[arg0->f0F * 2];
+    b = arg0->f0B;
+    arg0->f18 = (b << 19) | ((b << 11) | 0x2E000000) | (b * 8);
+    arg0->f23 = D_80138D5D[arg0->f0F * 2];
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129D28(StgFx *hdr) {
