@@ -30,7 +30,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0e__func_80102104(StgRec *rec);
+void st0e__func_80102104(StgRec *rec, s32 arg1, s32 arg2);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
@@ -180,7 +180,7 @@ static int run_case(const char *what, u32 seed, unsigned type_sel, int check_lit
 
     clog.n = 0;
     ft_gen_hook = gen;
-    st0e__func_80102104((StgRec *)(ps1ram + REC));
+    st0e__func_80102104((StgRec *)(ps1ram + REC), 0, 0);
     ft_gen_hook = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
