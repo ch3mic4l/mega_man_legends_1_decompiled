@@ -2340,6 +2340,9 @@ void func_80117AB4(StgRec *arg0) {
     arg0->f78 = 0;
 }
 
+/* Initializes a record through func_80117AB4, advances its phase byte f08,
+ * then passes the record and owner to func_80118138. Used as a two-argument
+ * stage handler; the initializer may change f08 before the increment. */
 #ifdef NON_MATCHING
 void func_80117B0C(void *record, void *owner) {
     StgRec *rec = (StgRec *)record;
