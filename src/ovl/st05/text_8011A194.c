@@ -5400,74 +5400,64 @@ void func_80123718(StgRec *arg0) {
     }
 }
 
-void func_80123A20(StgRec *arg0);
 #ifdef NON_MATCHING
-/* Turns f56 toward the halfword +0xE4 by 0x14 (mask 0xFFF, the short way round); on arrival f56 is set to it, f09 to 3 and func_80123A20 runs.
- * Then f44 steps by f4C (down when the halfword +0x1A of the sub-record is above +0x1C), func_8002FEA4 and func_80123F4C run, and +0x18 of the
- * sub-record is the func_80031198 angle (mask 0xFFF) to the D_801321F0 entry at its byte +0x20. */
-#define TGT78 (*(s16 *)((u8 *)arg0 + 0xE4) /* PS1-layout */)
-void func_80123878(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
-    s32 d = arg0->f56 - TGT78;
-    s32 tgt;
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into D_801321F0 (8 B each) */
+} St05Route;
+PS1_LAYOUT(St05Route, 0x22);
 
-    if (d < 0) {
-        d = -d;
-    }
-    if (d >= 0x800) {
-        if (TGT78 < arg0->f56) {
-            arg0->f56 = (arg0->f56 + 0x14) & 0xFFF;
-            tgt = TGT78;
-            d = arg0->f56 - tgt;
-            if (d < 0) {
-                d = -d;
-            }
-            if (d < 0x800 && arg0->f56 >= tgt) {
-                arg0->f56 = tgt;
-                arg0->f09 = 3;
-                func_80123A20(arg0);
+void func_80123A20(StgRec *obj);
+
+/* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_80123A20. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * func_8002FEA4, func_80123F4C and the new heading from func_80031198 against route point D_801321F0[point]. */
+void func_80123878(StgRec *rec) {
+    St05Route *route = (St05Route *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 diff = rec->f56 - route->heading;
+
+    if ((diff < 0 ? -diff : diff) >= 0x800) {
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
+                goto snap;
             }
         } else {
-            arg0->f56 = (arg0->f56 - 0x14) & 0xFFF;
-            tgt = TGT78;
-            d = arg0->f56 - tgt;
-            if (d < 0) {
-                d = -d;
-            }
-            if (d < 0x800 && tgt >= arg0->f56) {
-                arg0->f56 = tgt;
-                arg0->f09 = 3;
-                func_80123A20(arg0);
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
+                goto snap;
             }
         }
-    } else if (TGT78 < arg0->f56) {
-        arg0->f56 = (arg0->f56 - 0x14) & 0xFFF;
-        tgt = TGT78;
-        if (tgt >= arg0->f56) {
-            arg0->f56 = tgt;
-            arg0->f09 = 3;
-            func_80123A20(arg0);
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (!(route->heading < rec->f56)) {
+            goto snap;
         }
     } else {
-        arg0->f56 = (arg0->f56 + 0x14) & 0xFFF;
-        tgt = TGT78;
-        if (arg0->f56 >= tgt) {
-            arg0->f56 = tgt;
-            arg0->f09 = 3;
-            func_80123A20(arg0);
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (!(rec->f56 < route->heading)) {
+snap:
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            func_80123A20(rec);
         }
     }
-    if (*(s16 *)(sub + 0x1A) > *(s16 *)(sub + 0x1C)) { /* PS1-layout */
-        arg0->f44 = arg0->f44 - (u16)arg0->f4C;
+    if (route->f1C < route->f1A) {
+        rec->f44 = rec->f44 - rec->f4C;
     } else {
-        arg0->f44 = arg0->f44 + (u16)arg0->f4C;
+        rec->f44 = rec->f44 + rec->f4C;
     }
-    func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
-    func_80123F4C((StgMove *)arg0);
-    /* PS1-layout */
-    *(s16 *)(sub + 0x18) = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)(D_801321F0 + *(sub + 0x20) * 8)) & 0xFFF;
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_80123F4C((StgMove *)rec);
+    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801321F0 + route->point * 8)) & 0xFFF;
 }
-#undef TGT78
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123878);
 #endif
@@ -5898,7 +5888,7 @@ s32 func_80124494(u8 *arg0);
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
 void func_801245DC(StgRec *r) {
-    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
@@ -5920,74 +5910,72 @@ void func_801245DC(StgRec *r) {
         d = h - r->fDE;
         if (d >= 0 ? d >= 0xB : -d >= 0xB) {
             if ((s32)((u32)(s32)d << 16) >= 0) {
-                ((s16 *)sub)[9] += 0xA;
+                sub->f12 += 0xA;
             } else {
-                ((s16 *)sub)[9] -= 0xA;
+                sub->f12 -= 0xA;
             }
         } else {
-            ((s16 *)sub)[9] = h;
+            sub->f12 = h;
         }
-        r->f20 = ((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + (u32)(rsin(((s16 *)sub)[8]) * 0x190);
+        r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
         func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
     }
 }
 
-s32 func_8004AE88(u16 *, s32);
-/*
- * A stage object's per-frame step (the 772-byte sibling of func_801245DC; same sub-record at +0xCC): the phase fDC advances by 0x22 and the y word f20 follows from
- * fDE + fE0; f46 steps by 5 toward the player's y (capped at +-0xA0) and moves the sub-record's height halfword +0x14 down to its floor +0x16; f56 turns by 0x14, f66
- * toward the player (func_80031BEC), f44 grows to 0xA0, func_8002FFC4 moves the object, and without a hit the height func_80048E6C returns pulls +0x12 by at most 0xA. */
+s32 func_8004AE88(u16 *angle, s32 flags);
+extern s32 D_800B51D0;
 #ifdef NON_MATCHING
 void func_8012478C(StgRec *r) {
-    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 step;
-    s32 hit;
-    s16 h;
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h;
     s16 d;
+    s32 hit;
+    s32 step;
 
     if (func_801244B8((u8 *)r) != 0) {
         r->f09 = 0;
     }
     r->fDC += 0x22;
-    r->f20 = (s32)((u32)(r->fDE + r->fE0) << 16);
-    step = ((s32)((u32)pl->fix.y - (u32)r->f20) >= 0) ? 5 : -5;
-    r->f46 += step;
-    if (r->f46 < 0 ? -r->f46 > 0xA0 : r->f46 > 0xA0) {
-        r->f46 = r->f46 > 0 ? 0xA0 : -0xA0;
+    r->f20 = (u32)(r->fDE + r->fE0) << 16;
+    step = ((s32)((u32)D_800B51D0 - r->f20) >= 0) ? 5 : -5;
+    r->f46 = (u16)r->f46 + step;
+    if (r->f46 >= 0 ? r->f46 > 0xA0 : -r->f46 > 0xA0) {
+        r->f46 = (r->f46 > 0) ? 0xA0 : -0xA0;
     }
-    ((s16 *)sub)[10] += (s32)((u32)(s32)r->f46 << 16) >> 20; /* PS1-layout: halfword 0x14 of the sub-record */
-    if (((s16 *)sub)[11] < ((s16 *)sub)[10]) { /* PS1-layout: halfword 0x16 */
-        ((s16 *)sub)[10] = ((s16 *)sub)[11];
+    sub->f14 += r->f46 >> 4;
+    if (sub->f16 < sub->f14) {
+        sub->f14 = sub->f16;
         r->f46 = 0;
     }
-    r->f20 = (s32)((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+    r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
+    r->f20 += (u32)(rsin(sub->f10) * 0x190);
     r->f56 = (r->f56 + 0x14) & 0xFFF;
-    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
+    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f66, 0x20)) & 0xFFF;
     r->f44 += 5;
     if (r->f44 > 0xA0) {
         r->f44 = 0xA0;
     }
     func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
     hit = func_8004B414((u8 *)r);
-    if (hit != 0) {
-        func_8004AE88((u16 *)&r->f66, hit);
-    } else {
+    if (hit == 0) {
         h = func_80048E6C((u8 *)r);
-        if (h != ((s16 *)sub)[9]) {
-            d = h - ((s16 *)sub)[9];
+        d = h - sub->f12;
+        if ((s16)h != sub->f12) {
             if (d >= 0 ? d >= 0xB : -d >= 0xB) {
-                if ((s32)((u32)(s32)d << 16) >= 0) {
-                    ((s16 *)sub)[9] += 0xA;
+                if (d >= 0) {
+                    sub->f12 += 0xA;
                 } else {
-                    ((s16 *)sub)[9] -= 0xA;
+                    sub->f12 -= 0xA;
                 }
             } else {
-                ((s16 *)sub)[9] = h;
+                sub->f12 = h;
             }
-            r->f20 = (s32)((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+            r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
+            r->f20 += (u32)(rsin(sub->f10) * 0x190);
             func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
         }
+    } else {
+        func_8004AE88((u16 *)&r->f66, hit);
     }
 }
 #else

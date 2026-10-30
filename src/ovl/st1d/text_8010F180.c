@@ -11,7 +11,95 @@
 #include "actorhelpers.h"
 #include "stgmove.h"
 #include "ovl/st1d_decls.h"
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", func_8010F180);
+/* Per frame. While f03 == 2 it fades the colour in f15E (5-bit channel bytes at +0x64..+0x66). Switch on
+ * state: 0/1 move with func_8002FFC4, 2 and 3/4 wait for the animation end (fA7 == -1) and reset the
+ * state, 4 also turns f56. Then func_80048E6C == pos.y with mask 0x300000 of +0xC8 == 0x100000 plays
+ * animation 9 or 0xB and sets state 2. The same function as st1d's func_8010A570 (f44 0x80, not 0x50). */
+void func_8010F180(StgRec *arg0) {
+    u8 *ext;
+    u8 *ctl;
+    u8 *chan;
+    s32 color;
+    u8 red, green, blue; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
+    s32 ground_y;
+
+    ext = (u8 *)arg0 + 0x348; /* PS1-layout */
+    ctl = (u8 *)arg0 + 0xC4; /* PS1-layout */
+    if (arg0->f03 == 2) {
+        chan = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
+        red = chan[0] & 0x1F; /* PS1-layout */
+        green = chan[1] & 0x1F; /* PS1-layout */
+        blue = chan[2] & 0x1F; /* PS1-layout */
+        arg0->f15E = red | ((u32)green << 5) | ((u32)blue << 10);
+        chan[2]++; /* PS1-layout */
+        color = arg0->f15E | ~0x7FFF;
+        arg0->f15E = color;
+        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+            arg0->f15E = color & 0x7FFF;
+            chan[2] = 0x10; /* PS1-layout */
+            if ((s8)chan[0] != 0x10) { /* PS1-layout */
+                chan[0] += 4; /* PS1-layout */
+                chan[1] += 4; /* PS1-layout */
+            }
+        }
+    }
+    switch (arg0->state) {
+    case 0:
+        func_8002FFC4((s16 *)&((StgMove *)arg0)->pos, (s32 *)&((StgMove *)arg0)->fix, (arg0->f56 + 0x800) & 0xFFF, arg0->f44, arg0->f46, 0);
+        arg0->f46 += arg0->f4E;
+        break;
+    case 1:
+        func_8002FFC4((s16 *)&((StgMove *)arg0)->pos, (s32 *)&((StgMove *)arg0)->fix, arg0->f56 & 0xFFF, arg0->f44, arg0->f46, 0);
+        arg0->f46 += arg0->f4E;
+        break;
+    case 2:
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 0xC;
+            func_800322A8((u8 *)arg0, 0xC, 0);
+            arg0->state = 3;
+        }
+        break;
+    case 3:
+    case 4:
+        if (arg0->fA7 == -1) {
+            if (arg0->f03 == 2 && (ctl[6] & 0x10)) { /* PS1-layout */
+                arg0->f09 = 8;
+                arg0->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
+            } else {
+                arg0->fAC = 1;
+                func_800322A8((u8 *)arg0, 1, 0);
+                arg0->f09 = 0;
+                arg0->state = 0;
+            }
+            arg0->f44 = 0x80;
+            arg0->f0F = 0;
+            ext[0x3D] = 0x78; /* PS1-layout */
+            ext[0x3C] = 0; /* PS1-layout */
+            ctl[6] = 0; /* PS1-layout */
+            arg0->f395 = 0x20;
+        }
+        if (arg0->state == 4) {
+            arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
+            arg0->f56 &= 0xFFF;
+        }
+        break;
+    }
+    func_80032488((u8 *)arg0);
+    *(s32 *)ctl = func_8004B414((u8 *)arg0); /* PS1-layout: fC4 through the ctl pointer, as the original does */
+    ground_y = func_80048E6C((u8 *)arg0);
+    if ((*(u32 *)(ctl + 4) & 0x300000) == 0x100000 && ground_y == arg0->pos.y) { /* PS1-layout */
+        /* the animation call is written in each arm: a shared one compiles to a different register use */
+        if (arg0->state == 0) {
+            arg0->fAC = 9;
+            func_800322A8((u8 *)arg0, 9, 0);
+        } else {
+            arg0->fAC = 0xB;
+            func_800322A8((u8 *)arg0, 0xB, 0);
+        }
+        arg0->state = 2;
+        ctl[6] |= 0x20; /* PS1-layout */
+    }
+}
 
 typedef struct {
     u8 b[8];

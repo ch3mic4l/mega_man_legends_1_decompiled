@@ -65,6 +65,8 @@ extern FtFree *ft_hook_func_80031824;
 /* st12_func_80105DA0.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
 typedef void FtVoidHook(void);
 extern FtVoidHook *ft_hook_camera_end_restore;
+typedef void FtCamHoldHook(s32 *target, s32 dist, s32 yaw, s32 pitch);
+extern FtCamHoldHook *ft_hook_camera_hold;
 
 /* the list drawer func_8002B644 (asm), called by func_8002B2C8 in its own unit (func_8002B2C8.c); NULL outside that test */
 typedef void FtDrawList(u32 list, s32 w30, s32 w2C, s32 flags);
@@ -124,6 +126,7 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern int ft_st1a_wrap; /* set by the two st1a functests: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
+extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158,
@@ -194,8 +197,12 @@ enum {
     FTG_5C868, FTG_5C720, FTG_5C9BC, FTG_5CCF4, FTG_5C978, FTG_5CEFC, FTG_5D0FC,
     /* func_8003AD14.c (the stage's choice walk): the stage 5 and 6 timers' set-up it calls first (main, C in game_8003B5B4.c, --wrap) */
     FTG_B5B4,
+    /* st1d_func_80102B54.c (an effect-timer step): the effect-set starter its state 1 calls (main, asm in game_800485E4.c, --wrap) */
+    FTG_5D6E8,
     /* func_80038894.c (the scene camera's step): the two steps it hands over to, func_8001E550 (main, C in game_8001DDE4.c) and func_800392CC (asm in its own unit; both --wrap) */
     FTG_1E550, FTG_392CC,
+    /* st08_func_80105F1C.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
+    FTG_33A28, FTG_ST08_5B9C,
     /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
     /* st1a_func_80100DFC.c (the intro step of the stage): four effect starters of main (C, cross-object, --wrap) */
@@ -204,8 +211,23 @@ enum {
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync func_8001F5E4 and the player-record copy func_800425FC (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
-    /* st05_func_80123878.c (the f56 turn step of a stage record): the two routines of its overlay it calls, func_80123A20 and func_80123F4C (C, FTG_D) */
+    /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
+    FTG_ST1D_309C,
+    FTG_ST1D_3B18,
+    /* st03_func_8011137C.c (a walker's heading step): the overlay's func_80111524 (the arrival handler) and func_80111A50 (the move probe), C in their own translation unit */
+    FTG_ST03_1524, FTG_ST03_1A50,
+    /* the 424 B family copies of st03_func_8011137C: the snap and step callees of the walker's heading step in st12, st1b, st05, st08, st19 (walker424.h) */
+    FTG_ST12_70D0, FTG_ST12_75FC,
+    FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
+    /* st1d_func_8010D27C.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
+    FTG_3354C, FTG_ST1D_D424,
+    FTG_ST08_B248, FTG_ST08_B774,
+    FTG_ST19_B7F4, FTG_ST19_BD20,
+    FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,
+    FTG_ST03_2324, FTG_ST05_44B8, FTG_ST0E_6E78, FTG_ST14_130C, FTG_ST1A_067C,
+    FTG_ST0D_4800, FTG_ST0D_ROWTAB, FTG_ST0B_23C0, FTG_ST0B_ROWTAB,
+    FTG_ST0E_21D4,
     FTG_N
 };
 
@@ -354,5 +376,7 @@ void Cd_pause_drive(void);
 void Cd_set_mode(u8 mode);
 void func_8001CF98(s32 file);
 void Cd_request_finish(void);
+
+extern s32 (*ft_hook_terrain_probe)(s16 *);
 
 #endif

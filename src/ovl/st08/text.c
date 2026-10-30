@@ -723,16 +723,59 @@ void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C3570 = 2;
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101604);
-
 typedef struct {
     u8 f0;   /* 0x00 */
     u8 pad1;
     u8 f2;   /* 0x02 */
     u8 f3;   /* 0x03 */
+    u8 pad4[0x4];
+    u8 f8;   /* 0x08 */
 } St08Obj;
 
+extern s32 D_800C4C54[];
+extern u16 D_800C0C26;
+extern u16 D_800C0C2A[];
+
 u8 *func_80031418(void);
+
+#ifdef NON_MATCHING
+/* Frame counter D_800C4C54 (+1 per call): at 900 sets rec f04 = 6; every 300 frames allocates a pool slot (func_80031418) and
+ * marks it f0 = 1, f2 = 8, f8 = 2. Then narrows the two button masks D_800C0C26/2A to the player's pad bits (mask 0x09 kept)
+ * and drops the left/right bits when the stick Y is past +-0xC8. */
+void func_80101604(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 *slot;
+    s32 frames;
+
+    frames = (s32)((u32)D_800C4C54[0] + 1u);
+    D_800C4C54[0] = frames;
+    if (frames >= 0x384) {
+        rec->f04 = 6;
+        return;
+    }
+    if (frames == (frames / 300) * 300) {
+        slot = func_80031418();
+        if (slot != NULL) {
+            slot[0] = 1; /* PS1-layout */
+            slot[2] = 8; /* PS1-layout */
+            slot[8] = 2; /* PS1-layout */
+        }
+    }
+    D_800C0C2A[0] &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
+    D_800C0C26 &= pl->f134 | (pl->f12C | pl->f12E | (pl->f13A | pl->f13C)) | 9;
+    if (D_800B51C4[0] < -0xC8) {
+        D_800C0C26 &= ~pl->f12C;
+        D_800C0C2A[0] &= ~pl->f12C;
+    }
+    if (D_800B51C4[0] >= 0xC9) {
+        D_800C0C26 &= ~pl->f12E;
+        D_800C0C2A[0] &= ~pl->f12E;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text", func_80101604);
+#endif
+
 u8 *func_80031518(void);
 void func_80101478();
 
