@@ -2070,7 +2070,75 @@ s32 func_8011BD08(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
+#ifdef NON_MATCHING
+/* The block at 0x440 as this picker uses it (PS1-layout: offsets from 0x440 in the comments). */
+typedef struct {
+    u16 f00;         /* 0x00, flag bits */
+    u16 f02;         /* 0x02, the roll */
+    u8 pad04[0x6C];
+    u16 f70;         /* 0x70 */
+    u8 pad72[0xA];
+    u8 f7C;          /* 0x7C, the last pick */
+    u8 f7D;          /* 0x7D, how often in a row */
+} StgPickSub;
+PS1_LAYOUT(StgPickSub, 0x7E);
+
+extern u8 D_80132EBC[]; /* three weight rows of 5 (80132EBC, 80132EC4, 80132ECC: 8 bytes apart) */
+extern u8 D_80132EC4[];
+extern u8 D_80132ECC[];
+extern u8 D_80132ED4[]; /* the weights in use */
+extern u8 D_80132EDC[]; /* the values the picks stand for */
+
+/* Picks one of five values by weight (the roll in f02 modulo the weight sum) into f09, with the weight row chosen by a flag toggled in the block, and counts repeats of the same pick in f7D. */
+s32 func_8011C080(StgRec *arg0) {
+    StgPickSub *s = (StgPickSub *)((u8 *)arg0 + 0x440); /* PS1-layout */
+    u8 *w;
+    s16 i;
+    s16 sum;
+    s16 acc;
+
+    if (!(arg0->f440 & 0x40)) {
+        w = D_80132EBC;
+        arg0->f440 = arg0->f440 | 0x40;
+    } else {
+        w = D_80132ECC;
+        if (arg0->f6E >= ((s32)(u16)arg0->fB0 << 16 >> 17)) {
+            w = D_80132EC4;
+        }
+        arg0->f440 = arg0->f440 & 0xFFBF;
+    }
+    sum = 0;
+    for (i = 0; i < 5; i++) {
+        if (s->f7C == D_80132EDC[i] && s->f7D >= 2) {
+            D_80132ED4[i] = 0;
+        } else {
+            D_80132ED4[i] = w[i];
+            sum += w[i];
+        }
+    }
+    acc = 0;
+    for (i = 0; i < 5; i++) {
+        acc += w[i];
+        if (s->f02 % sum < acc) {
+            break;
+        }
+    }
+    *(u16 *)&arg0->state = 0; /* PS1-layout: state and f0B together */
+    arg0->f09 = D_80132EDC[i];
+    if (arg0->f09 == 5) {
+        s->f70 = 1;
+    }
+    if (s->f7C == arg0->f09) {
+        s->f7D = s->f7D + 1;
+    } else {
+        s->f7D = 0;
+    }
+    s->f7C = arg0->f09;
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
+#endif
 
 /* Hit reaction of a foe record. Takes the damage from the low 24 bits of the word at +0x458; when it is nonzero and a bit of 0x38000000 is
  * set, copies the life f6E to fB2 and lowers f6E by the damage. A life of 0 or less becomes 1, unless func_80042208() is nonzero: then bits

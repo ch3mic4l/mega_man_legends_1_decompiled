@@ -864,7 +864,7 @@ void func_801190EC(void *arg0, StgInitB *arg1, s32 arg2);
 void func_80119114(StgRec *, void *);
 void func_80119AF8(StgRec *arg0);
 s32 func_8011BC80(void);
-void func_8011C080(StgRec *);
+s32 func_8011C080(StgRec *);
 s32 func_8011C260(StgRec *);
 void func_8011C5C4(ObjHdr *h);
 void func_8011E9D0(StgRec *arg0);
