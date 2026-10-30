@@ -3262,6 +3262,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80026B04);
 void func_800272C8(void) {
 }
 
+/* Effect_draw_radial_mesh (proposed). Allocates eleven rings of sixteen textured quads from the packet cursor.
+ * Projects radial coordinates through the sine/direction tables; only
+ * packets with every UV below 256 are linked to the active ordering table. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: textured radial mesh, retaining partially written rejected quads.
  * Equivalence test: src/pc/functest/func_800272D0.c. */
@@ -4664,6 +4667,9 @@ void func_8002AB70(StgModelRec *rec, s32 flags) {
 }
 #undef SPAD
 
+/* Model_draw_gouraud_attributes (proposed). Projects indexed triangles and quads with their supplied color attributes.
+ * Culls nonpositive winding, allocates visible Gouraud packets and links
+ * them by GTE depth through the scratchpad ordering table. */
 #ifdef NON_MATCHING
 #include "psyq/libc.h"
 /* FUNCTIONAL: Gouraud triangles and quads with per-vertex attribute words.
