@@ -19,6 +19,9 @@ void func_80047318(u8 *rec) {
     PS1_FN(ObjFn, D_8008A708[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
+/* Effect_start_scale (proposed). Initializes the effect record from its kind and mode bytes.
+ * Sets motion, color, matrix and scale, with optional spray or child spawns;
+ * advances state and emits the distance-gated sound when appropriate. */
 #ifdef NON_MATCHING
 #include "stgpos.h"
 /* FUNCTIONAL: initializes the scale effect or its special spray variant.
@@ -324,6 +327,9 @@ void func_80047DD8(u8 *rec) {
     }
 }
 
+/* Effect_draw_radial_lines (proposed). Updates eight radial arms after the effect gate accepts the record.
+ * Reads player attachments and heading, draws randomized line segments
+ * through the primitive allocator, and emits sound 0x8D. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: eight animated radial arms emitted as line primitives.
  * Equivalence test: src/pc/functest/func_80047EC8.c. */
