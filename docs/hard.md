@@ -6,6 +6,10 @@ where it stands and what is still off, so a later attempt does not start from ze
 This file is kept under the 512 KB cap of `tools/check_hygiene.py`: later and longer sections live in `docs/hard-*.md`
 (`docs/hard-ptrorder.md`, `docs/hard-m7-*.md`); `tools/next.py` reads the `###` headings of all of them.
 
+The four large main render/effect entries converted by m7-mainbig3 are now
+FUNCTIONAL with independent equivalence tests; figures and remaining gaps:
+[`hard-m7-mainbig3.md`](hard-m7-mainbig3.md).
+
 ## LOGO
 
 ### `Logo_strip_get` (was func_800110EC, `src/logo/main.c`, 0x70 bytes): RESOLVED, MATCHING since m7-swfix17
