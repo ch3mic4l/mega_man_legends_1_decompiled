@@ -2352,7 +2352,7 @@ void func_80121ED4(StgRec *arg0) {
     arg0->f94 = 0x200;
     arg0->f98 = 0;
     arg0->f9C = 0x200;
-    RotMatrixY(arg0->f09 << 8, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
+    RotMatrixY((u32)arg0->f09 << 8, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout */
     sp10[2] = 0x1000;
     sp10[0] = 0x1000;
     sp10[1] = arg0->f6E;
