@@ -2063,13 +2063,17 @@ extern u8 D_80132ECC[];
 extern u8 D_80132ED4[];
 extern u8 D_80132EDC[];
 
+/* Alternates weight banks by flag/life, chooses the next state, and tracks repeats.
+ * The filtered weightSum bounds the roll, but selection deliberately uses the original weights. */
 s32 func_8011C080(StgRec *rec) {
     St1aChoice *choice = (St1aChoice *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *weights;
-    s16 total;
-    s16 cumulative;
-    s16 i;
-    s16 j;
+    /* NEEDED: asm sign-extends loop indices and sums with sll/sra 16.
+     * s16: 480/480 bytes, 35 lines (score 300); s32 indices: 420/480, 85 (4800). */
+    s16 weightSum;
+    s16 prefixWeight;
+    s16 weightIndex;
+    s16 stateIndex;
 
     if (!(choice->flags & 0x40)) {
         choice->flags |= 0x40;
@@ -2081,23 +2085,23 @@ s32 func_8011C080(StgRec *rec) {
         }
         choice->flags &= ~0x40;
     }
-    total = 0;
-    for (i = 0; i < 5; i++) {
-        if (choice->previous == D_80132EDC[i] && choice->repeats >= 2) {
-            D_80132ED4[i] = 0;
+    weightSum = 0;
+    for (weightIndex = 0; weightIndex < 5; weightIndex++) {
+        if (choice->previous == D_80132EDC[weightIndex] && choice->repeats >= 2) {
+            D_80132ED4[weightIndex] = 0;
         } else {
-            total += weights[i];
-            D_80132ED4[i] = weights[i];
+            weightSum += weights[weightIndex];
+            D_80132ED4[weightIndex] = weights[weightIndex];
         }
     }
-    cumulative = 0;
-    for (j = 0; j < 5; j++) {
-        cumulative += weights[j];
-        if ((s32)choice->random % total < cumulative) { /* PS1-layout: random halfword */
+    prefixWeight = 0;
+    for (stateIndex = 0; stateIndex < 5; stateIndex++) {
+        prefixWeight += weights[stateIndex];
+        if ((s32)choice->random % weightSum < prefixWeight) { /* PS1-layout: random halfword */
             break;
         }
     }
-    rec->f09 = D_80132EDC[j];
+    rec->f09 = D_80132EDC[stateIndex];
     *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
     if (rec->f09 == 5) {
         choice->movement = 1; /* PS1-layout: movement flag */
