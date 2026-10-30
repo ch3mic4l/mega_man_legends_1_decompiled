@@ -5347,7 +5347,7 @@ typedef struct {
 } StgMovingFade;
 PS1_LAYOUT(StgMovingFade, 0x48);
 
-/* Advance motion and fade; release negative scales, otherwise rotate the matrix. */
+/* Advance the effect motion and fade, releasing it once its scale turns negative. */
 #ifdef NON_MATCHING
 void func_80114A14(StgRec *rec) {
     StgMovingFade *fx = (StgMovingFade *)rec;
