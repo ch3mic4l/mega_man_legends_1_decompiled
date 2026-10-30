@@ -171,7 +171,7 @@ void functest_st1d_func_8010D27C(void) {
             if (k == 1 || k == 2 || k == 3) {
                 FT_CHECK(arg_got[k][1] == arg_want[k][1]);
             }
-            if (k == 2) {
+            if (k == 2 || k == 3) {
                 FT_CHECK((u32)arg_got[k][2] == (u32)arg_want[k][2]);
             }
         }

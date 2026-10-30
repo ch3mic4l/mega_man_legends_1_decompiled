@@ -417,7 +417,7 @@ void functest_st1d_func_80102B54(void) {
         for (e = 0; e < 80; e++)
             in.tab[e] = (u8)NEXT();
         for (e = 0; e < 8; e++)
-            in.tab[10 * e] = (u8)(NEXT() % 11u); /* the index byte: a vector index of the record (0..10) */
+            in.tab[10 * e] = (u8)NEXT(); /* exercise the full byte index, including beyond f180 */
         snprintf(name, sizeof name, "random %u", i);
         FT_CHECK(run_case(name, &in, seen));
 #undef NEXT
