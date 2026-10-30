@@ -1264,7 +1264,7 @@ void func_80102B54(StgRec *h) {
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = sub->f52 & 3;
-                    vec = PS1_P(SVECTOR, PS1_A(h) + 0x180u + (u32)idx * 8u);
+                    vec = PS1_P(SVECTOR, PS1_A(h) + 0x180u + (u32)idx * 8u); /* PS1-layout: idx is a full unsigned byte (lbu). */
                     fx->f38.x = vec->vx + sub->f38.x;
                     fx->f38.y = vec->vy + sub->f38.y;
                     fx->f38.z = vec->vz + sub->f38.z;
