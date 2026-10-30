@@ -1425,6 +1425,9 @@ void func_80102CC8(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
+/* Initializes the linked object at frame zero, then draws the circular fade.
+ * Releases fA0, starts mode 1 and clears the first title-record flag on entry;
+ * frames 1..31 brighten, 32..63 hold, 64..95 dim, and later frames are black. */
 void func_80102DD8(StgRec *rec) {
     s16 brightness;
     s32 frame = rec->f10;

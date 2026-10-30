@@ -2227,3 +2227,5 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st1a 0x80122268` | `St1a_init_carrier_attachment` (proposed); `rec`, typed `motion` view | func | Handles special entry kinds or copies the carrier attachment into position and fixed coordinates, saves direction/position, advances phase/count, steps, and sounds. Shared record fields and script address keep their names pending other users; m7-swfixst1a r1. |
 
 | `st1a 0x80121418` | `St1a_register_motion_segments` (proposed); `rec`, `step`, `end`, `start`, `distance` | func | Registers eight-step position pairs and a signed remainder through the near-object helper, then clears the per-segment link pair. Uses defined wrapping arithmetic and eight-byte position buffers; shared fields and globals retain their established names. m7-swfixst1a r1. |
+
+| `st1a 0x80102DD8` | `St1a_draw_circular_fade` (proposed); `rec`, `frame`, `brightness` | func | Initializes the linked object on entry, clears the first title flag, and draws the 32-frame rise/hold/fall fade through the fan helper. The shared title array and stage fields retain their existing names; m7-swfixst1a r1. |
