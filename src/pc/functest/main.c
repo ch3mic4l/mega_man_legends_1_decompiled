@@ -414,6 +414,7 @@ static const struct {
     {"st1a_colour_fades", functest_st1a_colour_fades},
     {"st1a_func_8011BA74", functest_st1a_func_8011BA74},
     {"st1a_func_80103CB8", functest_st1a_func_80103CB8},
+    {"st1a_func_8010441C", functest_st1a_func_8010441C},
     {"st1a_func_801254E8", functest_st1a_func_801254E8},
     {"st1a_func_80129714", functest_st1a_func_80129714},
     {"st1a_func_80121ED4", functest_st1a_func_80121ED4},

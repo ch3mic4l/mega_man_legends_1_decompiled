@@ -156,7 +156,62 @@ void func_80104378(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_8010441C(StgRec *obj) {
+    PL_WORK *pl=(PL_WORK *)D_800B51B0;
+    u32 y;
+    u8 flags;
+
+    switch (obj->f06) {
+    case 0:
+        *PS1_P(u8, obj->f28) &= ~2;
+        *PS1_P(u8, obj->f24) &= ~2;
+        PS1_P(StgRec, obj->f24)->f46 = 0;
+        func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
+        D_800B51B8 = 3;
+        D_800B51B9 = 1;
+        D_800B55EA = -0xC1;
+        D_800B55EC = 0x780;
+        D_800B55DC = 0xFF3F0000;
+        D_800B55E0 = 0x07800000;
+        D_800B55F2 = 0x800;
+        D_800B55E8 = 0;
+        D_800B55D8 = 0;
+        D_800B55F0 = 0;
+        D_800B55F4 = 0;
+        D_800B55F8 = 0x81;
+        D_800B5226 = 0;
+        D_800B5224 = 0;
+        pl->f00 |= 3;
+        pl->fBD |= 0x10;
+        func_80103A14(2);
+        func_801039DC(2);
+        obj->f06 = obj->f06 + 1;
+        break;
+    case 1:
+        flags = pl->fBD | 0x10;
+        y = D_800B55EC + 0xA;
+        D_800B55EC = y;
+        pl->fBD = flags;
+        D_800B55E0 = (u32)y << 0x10;
+
+        if (obj->f10 == 0x10) {
+            D_800B55F8 = 0x82;
+        } else if (obj->f10 == 0x1C) {
+            obj->f06 = obj->f06 + 1;
+        }
+        break;
+    case 2:
+        if (obj->f10 == 0x28) {
+            func_801039DC(5);
+        }
+        break;
+    }
+    func_80103A4C();
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010441C);
+#endif
 
 /* On f10 == 0: f06 = 0, func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00, sets mask
  * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =
