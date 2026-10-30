@@ -165,7 +165,7 @@ void functest_st05_func_8012B948(void) {
     for (i = 0; i < 600; i++) {
         char name[32];
         int idx;
-        u32 n, w0, w10, w;
+        u32 n, w0, w10, w, r0, r1, r2;
 
         /* a fresh pattern for the tables and the record */
         for (k = 0; k < 0x2000; k++)
@@ -180,7 +180,10 @@ void functest_st05_func_8012B948(void) {
         w10 = NEXT();
         w = NEXT();
         /* about half of the n == 3 cases with w0 above w (no wrap), the rest random */
-        w0 = NEXT() % 2u ? (w & ~3u) + (NEXT() % 0x10000u) : (u32)NEXT() << 4 ^ NEXT();
+        r0 = NEXT();
+        r1 = NEXT();
+        r2 = NEXT();
+        w0 = r0 % 2u ? (w & ~3u) + (r1 % 0x10000u) : (r1 << 4 ^ r2);
         set_case(ps1ram, idx, n, w0, w10, w);
         snprintf(name, sizeof name, "random %u", i);
         FT_CHECK(sf_run(name, seen));
