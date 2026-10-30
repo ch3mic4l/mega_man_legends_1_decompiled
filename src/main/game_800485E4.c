@@ -6242,8 +6242,8 @@ extern u16 D_8008FD3C[]; /* per index: a price */
 #ifdef NON_MATCHING
 s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     u32 first = D_80097F64[D_80098850];
-    u8 *seen;
-    u8 *known;
+    u32 seen;  /* PS1 addresses: a first flag below 0x80 puts the "known" bits before Sce_flag */
+    u32 known;
     s16 h;
     u8 c;
     s32 i;
@@ -6255,13 +6255,14 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
 
     D_800989A8 = 0;
     D_8009899C = D_800988F4;
-    seen = Sce_flag + (first >> 3);
-    known = Sce_flag + ((s32)(first - 0x80) >> 3);
+    seen = PS1_A(Sce_flag) + (first >> 3);
+    known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
     h = (s16)D_800B5260[0];
     if (h >= 0xA0) {
         D_8008FD3C[0x23] = D_8008FD3C[0x84];
     } else {
-        D_8008FD3C[0x23] = D_8008FD3C[0x85 - (0xA0 - h) / 16];
+        /* PS1-layout: a gauge maximum far below 0xA0 indexes below the table (h = -32768: entry -1925) */
+        D_8008FD3C[0x23] = *PS1_P(u16, PS1_A(D_8008FD3C) + (u32)(0x85 - (0xA0 - h) / 16) * 2);
     }
     c = D_800C1B8D[0];
     if (c >= 0x12) {
@@ -6271,7 +6272,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     }
     for (i = 0; i < D_80097F68[D_80098850]; i++) {
         if (Sce_flag_test(0x2EE) == 0) {
-            if (((known[i >> 3] | ~seen[i >> 3]) & (0x80 >> (i & 7))) != 0) {
+            if (((*PS1_P(u8, known + (i >> 3)) | ~*PS1_P(u8, seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
                 if (D_80098850 != 1) {
                     continue;
                 }
@@ -6284,7 +6285,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
                 }
             }
         } else {
-            if ((known[i >> 3] & seen[i >> 3] & (0x80 >> (i & 7))) == 0) {
+            if ((*PS1_P(u8, known + (i >> 3)) & *PS1_P(u8, seen + (i >> 3)) & (0x80 >> (i & 7))) == 0) { /* PS1-layout */
                 continue;
             }
             if (D_80098850 == 1) {
