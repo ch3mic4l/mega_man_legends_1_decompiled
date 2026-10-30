@@ -1378,7 +1378,36 @@ void func_80102CC8(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80102DD8(StgRec *arg0) {
+    s16 a3;
+    s32 f10;
+
+    f10 = arg0->f10;
+    if (f10 == 0) {
+        func_80031988(PS1_P(u8, arg0->fA0));
+        func_8010282C(arg0, 1);
+        D_800BBA90 = 0;
+        PS1_P(StgRec, arg0->f28)->f56 = 0x80;
+        a3 = 0;
+    } else {
+        a3 = f10 * 8;
+        if (f10 >= 0x20) {
+            a3 = 0xFF;
+            if (f10 >= 0x40) {
+                if (f10 < 0x60) {
+                    a3 = 0xFF - ((f10 - 0x40) * 8);
+                } else {
+                    a3 = 0;
+                }
+            }
+        }
+    }
+    func_801025F4(0xAA, 0x6C, 0x1E, a3);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80102DD8);
+#endif
 
 /* When f10 == 0, calls func_80031988(the object at fA0) and func_8010282C(arg0, 2), sets rot.y
  * = 0x800 on the StgMove at f28, calls func_8001EAE8(D_8012F7CC) and sets its ang.y = 0 and

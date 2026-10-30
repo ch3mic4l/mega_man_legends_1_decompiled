@@ -2361,7 +2361,7 @@ void func_80121ED4(StgRec *arg0) {
     }
     ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x8C), (VECTOR *)sp10); /* PS1-layout */
     c = arg0->f6E >> 5;
-    arg0->fB4 = c | ((c << 8) | 0x02000000) | (c << 16);
+    arg0->fB4 = c | (((u32)c << 8) | 0x02000000) | ((u32)c << 16);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121ED4);

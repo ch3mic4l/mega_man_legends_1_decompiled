@@ -107,7 +107,8 @@ static void model(u8 *r, int flaw, Calls *calls) {
     v.vz = flaw == 7 ? 0x1001 : 0x1000;
     v.pad = 0;
     if (flaw == 9 || r[0x03] == 0) { /* PS1-layout */
-        wr16(r + 0xAE, rd16(r + 0xAE) - (flaw == 8 ? 0x81u : 0x80u)); /* PS1-layout */
+        /* PS1-layout: fAE at 0xAE */
+        wr16(r + 0xAE, rd16(r + 0xAE) - (flaw == 8 ? 0x81u : 0x80u));
     }
     if (flaw != 17) {
         ScaleMatrix(&m, &v);
