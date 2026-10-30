@@ -553,6 +553,10 @@ void func_801015FC(StgRec *arg0) {}
 
 void func_80101604(StgRec *arg0) {}
 
+/* Initializes the linked object on frame zero, then raises three objects and
+ * their tile through timed phases. Phase 2 clears mask 0x02 and restores the tile.
+ * The captured dispatch value is also that phase's mask (488/488 B, 0 lines;
+ * spelling the mask ~2 instead changes five instructions). */
 void func_8010160C(StgRec *record) {
     TitleCtl *ctl = (TitleCtl *)record;
     StgMove *object;
