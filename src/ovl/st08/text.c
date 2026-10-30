@@ -723,11 +723,11 @@ void func_8010159C(s16 arg0, s16 arg1, s16 arg2, s16 arg3) {
     D_800C3570 = 2;
 }
 
+u8 *func_80031418(void);
 #ifdef NON_MATCHING
 extern s32 D_800C4C54[];
 extern u16 D_800C0C26;
 extern u16 D_800C0C2A[];
-u8 *func_80031418(void);
 
 void func_80101604(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -770,7 +770,6 @@ typedef struct {
     u8 f3;   /* 0x03 */
 } St08Obj;
 
-u8 *func_80031418(void);
 u8 *func_80031518(void);
 void func_80101478();
 
