@@ -581,6 +581,7 @@ typedef struct {
     u16 x;
     u16 z;
 } HPair;
+PS1_LAYOUT(HPair, 4);
 extern HPair D_80118C54[3];
 extern u32 D_80118D50[3];
 extern u32 D_80118D54;
