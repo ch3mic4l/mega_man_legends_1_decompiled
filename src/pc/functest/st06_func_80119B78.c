@@ -3,6 +3,7 @@
 #include "functest.h"
 #include "common.h"
 #include "runtime.h"
+#include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include <string.h>
 
@@ -30,10 +31,10 @@ static void w32(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static u32 r32(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }
 static void model(Image *p, int index, int kind, int mutant) {
     u32 used = r32(p->inuse); int i; u8 *c; u16 mask;
-    for (i = 0; i < 16 && (used & (0x80000000u >> i)); i++) {}
+    for (i = 0; i < 16 && (used & ((1u << 31) >> i)); i++) {}
     if (i == 16) return;
     c = p->pool + i * SLOT;
-    w32(p->inuse, used | (0x80000000u >> i));
+    w32(p->inuse, used | ((1u << 31) >> i));
     memset(c + 2, 0, 2); /* PS1-layout */
         w32(c + 4, 0); /* PS1-layout */
     w32(c + 8, 0); /* PS1-layout */
@@ -42,8 +43,8 @@ static void model(Image *p, int index, int kind, int mutant) {
     w32(c + 0x74, 0); /* PS1-layout */
     w32(c + 0x78, 0); /* PS1-layout */
     c[6] = 3; /* PS1-layout */
-    w32(p->table + index * 4, 0x80000000u + POOL + i * SLOT);
-    w32(c + 0x328, 0x80000000u + ACT); w32(p->act + 0x328, 0x80000000u + POOL + i * SLOT); /* PS1-layout */
+    w32(p->table + index * 4, PS1_A(ps1ram + POOL + i * SLOT));
+    w32(c + 0x328, PS1_A(ps1ram + ACT)); w32(p->act + 0x328, PS1_A(ps1ram + POOL + i * SLOT)); /* PS1-layout */
     memcpy(&mask, p->mask, 2); mask |= 1u << index; memcpy(p->mask, &mask, 2);
     c[0] = 1; c[2] = mutant ? 0x21 : 0x20; c[3] = kind; c[4] = 0; /* PS1-layout */
     c[12] = 2; c[13] = index - 3; c[14] = 0; c[15] = 1; /* PS1-layout */
@@ -57,7 +58,7 @@ void functest_st06_func_80119B78(void) {
     Image saved, in, want, got, mut; int index, scenario, i, killed = 0;
     get(&saved);
     for (index = 3; index < 7; index++) for (scenario = 0; scenario < 4; scenario++) {
-        u32 used = scenario == 0 ? 0 : scenario == 1 ? 0x80000000u : scenario == 2 ? 0xFFFE0000u : 0xFFFF0000u;
+        u32 used = scenario == 0 ? 0 : scenario == 1 ? (1u << 31) : scenario == 2 ? 0xFFFE0000u : 0xFFFF0000u;
         memset(&in, 0xA5, sizeof(in));
         for (i = 0; i < (int)SLOT; i++) in.act[i] = (u8)(i * 17 + index);
         w32(in.inuse, used); w32(in.pend, 0);
