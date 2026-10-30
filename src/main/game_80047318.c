@@ -37,6 +37,9 @@ void func_800476A4(u8 *rec) {
     }
 }
 
+/* Steps the effect record dispatched by func_800476A4 through D_8008A718.
+ * Updates scale/velocity, grey colour and state bytes, rebuilds its matrix
+ * and calls RotMatrixY. Effect kind unknown. Proposed: Effect_step_scale_fade. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the low nibble selects one of six scale/fade rules; the matrix
  * is rebuilt from the resulting scale before RotMatrixY. */

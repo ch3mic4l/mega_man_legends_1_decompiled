@@ -20,15 +20,19 @@ void func_800477A0(u8 *rec);
 static u8 initial[PS1_RAM_SIZE], expected[PS1_RAM_SIZE], flawed[PS1_RAM_SIZE];
 static u32 random_state = 0x477A0u;
 static u32 rnd(void) { random_state ^= random_state << 13; random_state ^= random_state >> 17; random_state ^= random_state << 5; return random_state; }
+/* PS1-layout: little-endian bytes 0/1 of a two-byte buffer. */
 static u32 rd16(const u8 *p) { return p[0] | ((u32)p[1] << 8); }
 static s32 sx16(u32 v) { return (v & 0x8000u) ? (s32)(v & 0x7FFFu) - 0x8000 : (s32)(v & 0x7FFFu); }
+/* PS1-layout: little-endian bytes 0/1 of a two-byte buffer. */
 static void wr16(u8 *p, u32 v) { p[0] = v; p[1] = v >> 8; }
+/* PS1-layout: two halfwords at 0/2 of a four-byte buffer. */
 static void wr32(u8 *p, u32 v) { wr16(p, v); wr16(p + 2, v >> 16); }
 typedef struct { s32 angle; u32 off, calls; u8 matrix[32]; } Call;
 static Call got;
 static MATRIX *rotate(s32 angle, MATRIX *matrix) {
     got.angle = angle; got.off = (u8 *)matrix - ps1ram; got.calls++;
     memcpy(got.matrix, matrix, 32);
+    /* PS1-layout: matrix translation x at +24 within its 32-byte storage. */
     wr32((u8 *)matrix + 24, 0x5A17C0DEu);
     return matrix;
 }
@@ -37,6 +41,7 @@ static MATRIX *rotate(s32 angle, MATRIX *matrix) {
  * assembly rather than the production switch's consolidated update. */
 static void model(u8 *img, Call *call, int mutant) {
     u8 *p = img + REC;
+    /* PS1-layout: mode +3, state +8, timer/angle +0xA/B, size +0x3E, speed/accel +0x44/46. */
     u32 v0, v1, a2 = 0, mode = p[3] & (mutant == 1 ? 0xFF : 0xF);
     memset(call, 0, sizeof(*call));
     if (mode == 2) goto m2;
@@ -45,6 +50,7 @@ static void model(u8 *img, Call *call, int mutant) {
     v0 = rd16(p + 0x44); v1 = rd16(p + 0x46); v0 += v1; wr16(p + 0x44, v0);
     v1 = rd16(p + 0x3E); v1 += v0; wr16(p + 0x3E, v1);
     if (mode == 1) {
+        /* PS1-layout: size +0x3E, state +8 and speed +0x44. */
         if (sx16(v1) < 0) { wr16(p + 0x3E, 0); p[8]++; }
         v0 = (u32)sx16(rd16(p + 0x44)); a2 = 0x80;
         if ((s32)v0 > 0) goto colour;
@@ -52,6 +58,8 @@ static void model(u8 *img, Call *call, int mutant) {
         if (sx16(v0) >= 0x100) goto colour;
         a2 = (u32)(sx16(v0) >> 1); goto colour;
     }
+    /* PS1-layout: state +8, timer/angle +0xA/B, size +0x3E, speed/accel +0x44/46;
+     * colour +0x40 and the 32-byte matrix at +0x18..37. */
     v0 = (u32)sx16(rd16(p + 0x44)); a2 = mutant == 2 ? 0 : 0x80;
     if ((s32)v0 > 0) goto colour;
     v0 = (u32)sx16(v1);
@@ -102,6 +110,7 @@ static void run_case(u32 mode, u32 size, u32 speed, u32 accel, u32 timer, u32 an
     u8 scratch[0x400];
     u32 gte_before[64], gte_after[64];
     memset(p - 16, 0xBC, 0x100);
+    /* PS1-layout: mode +3, state +8, timer/angle +0xA/B, size +0x3E, speed/accel +0x44/46. */
     p[3] = mode; p[8] = state; p[0xA] = timer; p[0xB] = angle;
     wr16(p + 0x3E, size); wr16(p + 0x44, speed); wr16(p + 0x46, accel);
     memcpy(expected, initial, sizeof(expected)); model(expected, &want, 0);

@@ -1,9 +1,9 @@
 /* The target and func_8002466C have identical normalized instructions. This suite
  * retains the independent assembly model and calls the target production body. */
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived scratchpad offsets, tag words, index lists and texture bytes of the rows. */
-/* Equivalence test of the FUNCTIONAL `func_8002626C` (src/main/game_800203A8.c): the 3 x 3 split of a big textured quad, called by func_80023EA8, func_80024F30 and
- * func_80025900 with every input in the scratchpad (no argument). Until this test its only coverage was func_80023EA8's, which runs the production function on both
- * sides; here the asm is transcribed as `model()` and run against the real C on the same state (rendtest.h's runner: the window and the whole scratchpad, all 64 GTE
+/* Equivalence test of the FUNCTIONAL `func_8002626C` (src/main/game_800203A8.c): the 3 x 3 split of a big textured quad, with every input in the scratchpad (no argument).
+ * Its caller path is unidentified; func_8002466C is the assembly-identical sibling used by func_80023EA8, func_80024F30 and func_80025900. Here the target asm is
+ * transcribed as `model()` and run against the target production body on the same state (rendtest.h's runner: the window and the whole scratchpad, all 64 GTE
  * registers, and everything outside them unchanged), plus the return value.
  *
  * The asm (func_8002626C.s), as `model()`: the word at 0x150 = the word at 0x154 & 0xF7FFFFFF. The corners A, B, C, D are the SVECTORs at 0x198, 0x1A0, 0x1A8, 0x1B0
