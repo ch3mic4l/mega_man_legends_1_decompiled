@@ -1188,6 +1188,8 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 #endif
 
+/* Actor_record_anim_class (proposed). Looks up the animation class of the unsigned record byte at +1.
+ * Delegates to func_8002FE74 and preserves its full return value. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
  * Equivalence test: src/pc/functest/func_80045FE4.c. */
@@ -1198,6 +1200,8 @@ s32 func_80045FE4(u8 *record) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
 #endif
 
+/* Actor_record_anim_class_twin (proposed). Looks up the animation class of the unsigned record byte at +1.
+ * This entry is the identical twin of func_80045FE4. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
  * Equivalence test: src/pc/functest/func_80045FE4.c. */
