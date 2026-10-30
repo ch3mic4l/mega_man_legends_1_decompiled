@@ -309,7 +309,7 @@ void func_801006A8(StgStepHdl *h) {
         h->f04 += 1;
         return;
     case 3:
-        h->f0C -= 1;
+        *(u32 *)&h->f0C -= 1u; /* addiu wraps the counter's low word */
         if (h->f0C != 0) {
             return;
         }

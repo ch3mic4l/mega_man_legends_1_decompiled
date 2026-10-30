@@ -452,6 +452,17 @@ void functest_st16_func_801006A8(void) {
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     FT_CHECK(lit_row());
+    {
+        static const u32 counters[] = {1u << 31, 0u, 1u};
+
+        for (i = 0; i < sizeof counters / sizeof counters[0]; i++) {
+            pat_ram[REC + 4] = 3;
+            wr32(pat_ram, REC + 0xC, counters[i]);
+            FT_CHECK(sf_run("state 3 boundary", NULL));
+            FT_CHECK(rd32(ps1ram, REC + 0xC) == counters[i] - 1u);
+            FT_CHECK(ps1ram[REC + 4] == (counters[i] == 1u ? 4 : 3));
+        }
+    }
     for (i = 0; i < NCASE; i++) {
         char what[32];
         u32 t;
