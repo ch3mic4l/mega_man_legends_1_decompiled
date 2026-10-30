@@ -421,6 +421,9 @@ extern u32 D_80138028[], D_801380A0[], D_801380B8[];
 extern u32 D_80137F48, D_80137F4C, D_80137F50, D_80137F54;
 extern u8 D_801317C0[], D_801317C8[];
 void func_80116528(StgRec *);
+/* Once per scratchpad frame, selects a nearby actor pair and starts its actions.
+ * Updates this actor through collision, state dispatch and transition handling,
+ * then advances the two countdowns. */
 void func_80113E6C(StgRec *obj) {
     int pair, side;
     StgRec *first, *second, *actor, *companion;
