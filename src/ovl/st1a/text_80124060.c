@@ -768,7 +768,74 @@ void func_801255CC(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80125628(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
+    VECTOR sp10;
+    SVECTOR sp20;
+    SVECTOR sp28;
+    StgRec *anchor;
+    s32 sub;
+
+    switch (arg0->f08) {
+    case 0:
+        arg0->f00 |= 6;
+        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3 /* PS1-layout */);
+        arg0->f40 = 0x808080;
+        arg0->f08++;
+        /* fallthrough */
+    case 1:
+        sub = arg0->f09;
+        if (sub == 0) {
+            anchor = (StgRec *)func_80036294(*(u8 *)&arg0->f0C); /* unsigned load (lbu) of the s8 field */
+            /* PS1-layout: two 16-byte load/store groups, including partial overlap. */
+            {
+                u32 *from = PS1_P(u32, PS1_A(anchor) + 0x1E8);
+                u32 *to = PS1_P(u32, PS1_A(arg0) + 0x18);
+                u32 a = from[0], b = from[1], c = from[2], d = from[3];
+                to[0] = a; to[1] = b; to[2] = c; to[3] = d;
+                a = from[4]; b = from[5]; c = from[6]; d = from[7];
+                to[4] = a; to[5] = b; to[6] = c; to[7] = d;
+            }
+            sp20.vx = 0;
+            sp20.vy = (u32)((StgMove *)arg0)->ang.y + 0x5DCu;
+            sp20.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)anchor + 0x1E8) /* PS1-layout */, &sp20, &sp28);
+            arg0->f38.x = sp28.vx + anchor->f180[0].vx;
+            arg0->f38.y = sp28.vy + anchor->f180[0].vy;
+            arg0->f38.z = sp28.vz + anchor->f180[0].vz;
+        } else if (sub == 1 || sub == 2) {
+            sp20.vx = 0;
+            sp20.vy = 0;
+            sp20.vz = 0x200;
+            RotMatrixYXZ(&sp20, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+            sp10.vx = 0x200;
+            sp10.vy = 0x200;
+            sp10.vz = 0x200;
+            ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
+            sp20.vx = 0;
+            sp20.vy = ((StgMove *)arg0)->ang.y;
+            sp20.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp20, &sp28);
+            arg0->f38.x = sp28.vx;
+            arg0->f38.y = sp28.vy;
+            arg0->f38.z = sp28.vz;
+        } else if (sub == 3) {
+            sp20.vx = 0;
+            sp20.vy = 0;
+            sp20.vz = 0;
+            RotMatrixYXZ(&sp20, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
+            sp10.vx = 0x800;
+            sp10.vy = 0x800;
+            sp10.vz = 0x800;
+            ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_80125628);
+#endif
 
 void func_80125E80(void);
 extern u32 D_801335A8[];
