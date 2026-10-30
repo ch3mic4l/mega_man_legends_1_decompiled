@@ -2332,8 +2332,8 @@ void func_80121418(StgRec *rec) {
     s32 step[3];
     s16 end[4];
     s16 start[4];
-    u8 i;
-    u8 distance;
+    u8 i; /* NEEDED: asm andi at 2146c/215b0 masks iteration to 8 bits; widening: 88 lines, 760 -> 756 B. */
+    u8 distance; /* NEEDED: asm andi at 2148c/214bc/215e8 masks distance to 8 bits; widening: 94 lines, 760 -> 768 B. */
 
     step[0] = rec->f44 * 256;
     step[1] = rec->f46 * 256;

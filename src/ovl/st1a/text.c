@@ -587,7 +587,7 @@ void func_8010160C(StgRec *record) {
          * Caching f28/f2c/f4c gives 480 B and 14/23/14 lines respectively. */
         PS1_P(StgRec, ctl->f28)->f38.y += 4;
         PS1_P(StgRec, ctl->f2C)->f38.y += 4;
-        PS1_P(StgRec, ctl->f4C)->f38.y += 4;
+        PS1_P(StgRec, ctl->f4C)->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
         if (ctl->f10 == 0x116) ctl->f06++;
         break;
     case 2:

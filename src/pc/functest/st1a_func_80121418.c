@@ -28,7 +28,7 @@ static s32 event(const u16 *end,const u16 *start,s32 b,s32 b2,s32 c,s32 d,s32 e,
     if(mode && n==0) {
         /* PS1-layout: change the loop bound +f, id +1, fix +1c..27 and source velocity +44. */
         image[15]=(mode==1?0:mode==2?255:63); image[1]^=0xff;
-        put(image+0x1c,0x80001234u+fixture,4); put(image+0x20,0x7fffffffu-fixture,4); put(image+0x24,0xffff0000u+fixture,4); put(image+0x44,0x8000,2);
+        put(image+0x1c,(u32)INT32_MIN+0x1234u+fixture,4); put(image+0x20,0x7fffffffu-fixture,4); put(image+0x24,0xffff0000u+fixture,4); put(image+0x44,0x8000,2);
         put(image+f-REC+4,0x81a5c300u+fixture,4);
     }
     return (s32)(fixture^n);
@@ -60,7 +60,7 @@ static void model(unsigned mutant) {
     if((image[15]&7) && index<8) submit(step,index,(u8)(index*8+speed%8),(u8)(index*8),mutant);
 }
 void functest_st1a_func_80121418(void) {
-    static const u32 fixes[]={0,0x7fffffffu,0x80000000u,0xffffffffu,0xffff0000u,0x7fff8000u,0x80008000u,0x5555aaaau};
+    static const u32 fixes[]={0,0x7fffffffu,(u32)INT32_MIN,0xffffffffu,0xffff0000u,0x7fff8000u,(u32)INT32_MIN+0x8000u,0x5555aaaau};
     static const u16 velocities[]={0,1,0x7fff,0x8000,0xffff,0x100,0xff00,0x5555};
     u8 saved[SIZE]; unsigned axis,i,killed=0;
     memcpy(saved,ps1ram+REC,SIZE);
