@@ -3,3 +3,5 @@ Stg_turn_step = 0x80102B20; // type:func
 Stg_facing_check = 0x80107910; // type:func
 Stg_entry_setup = 0x8010023C; // type:func
 Stg_player_in_front_box = 0x80104470; // type:func
+Stg_near_actor_init = 0x80101B44; // type:func
+Stg_near_actor_step = 0x80101D04; // type:func

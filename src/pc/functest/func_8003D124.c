@@ -15,7 +15,7 @@
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x600 bytes, the two 8-byte windows of the extreme rows, the first three queue slots and the slot at
  * the sentinel, the write pointer D_80098938 and all 64 GTE registers) = the initial snapshot plus only the changes listed by hand (`out`). The position move at angle 0: the words
  * +0x1C, +0x20, +0x24 (0x10000, 0x20000, 0x18000 in the base) change by (vx << 12, 0, -(vz << 12)) with vx = +0x48, vz = +0x44; at 0x400 by (-vz << 12, 0, -vx << 12); at 0x800 by
- * (-vx << 12, 0, vz << 12); a negative +0x44 adds the half turn of func_80030058; +0x14..+0x18 = (v >> 16) + ((v >> 15) & 1); every component is a multiple of 8 so IR1..3, MAC1..3,
+ * (-vx << 12, 0, vz << 12); a negative +0x44 adds the half turn of Offset_rotate_y; +0x14..+0x18 = (v >> 16) + ((v >> 15) & 1); every component is a multiple of 8 so IR1..3, MAC1..3,
  * IRGB, ORGB and FLAG end as zeros and the control registers 0..4 as the rotation matrix. (2) `model()`, the asm instruction by instruction, calling the same real func_80041E90;
  * for every row model == literal == C. The collateral-store control (`fi_control`), the stray-store controls over the whole of `ps1ram` and the scratchpad (the table's first, middle
  * and last byte included), and the model-only controls (`model_wrong` 1..N, each rejected by the actual row runner). Seeded random cases with the paths counted. Two states are kept:
@@ -301,7 +301,7 @@ static const Fx fixtures[] = {
     {.name = "angle = +0x56 - +0x116 (0x400 - 0x400 = 0): vx = +0x140, vz = 0",
      .idx = 0, .held = 0x40, .in = {H(0x148, 0xC0), H(0x14A, 0x80), H(0x56, 0x400), H(0x116, 0x400)},
      .out = {H(0x48, 0x0140), H(0xB4, 0xFFC0), XP}, .lv = 1},
-    {.name = "no turn, vz = -0x40 at angle 0: the half turn of func_80030058: z + 0x40000",
+    {.name = "no turn, vz = -0x40 at angle 0: the half turn of Offset_rotate_y: z + 0x40000",
      .idx = 0, .held = 0, .in = {H(0x148, 0), H(0x44, 0xFFC0)},
      .out = {H(0x48, 0), W(0x24, 0x00058000), H(0x14, 1), H(0x16, 2), H(0x18, 6)}, .lv = 3},
 };

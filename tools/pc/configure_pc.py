@@ -148,8 +148,10 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
-FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "func_8002B644", "real"), ("src/main/game_800203A8.c", "func_8002C0C4", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"),
-                    ("src/main/actor_anim.c", "func_80033F04", "real"), ("src/main/game_8003545C.c", "func_80035724", "real"), ("src/main/game_8003545C.c", "func_8003545C", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "func_80037C50", "real"), ("src/main/game_80037534.c", "func_80037818", "real"), ("src/main/game_80037534.c", "func_80037890", "real"), ("src/main/game_80037534.c", "func_800398F8", "real"),
+FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/game_800203A8.c", "Map_cell_cull", "real"), ("src/main/game_800203A8.c", "func_80021258", "real"), ("src/main/game_800203A8.c", "func_80021548", "real"), ("src/main/game_800203A8.c", "func_800221E0", "real"), ("src/main/game_800203A8.c", "func_8002B644", "real"), ("src/main/game_800203A8.c", "func_8002C0C4", "real"), ("src/main/game_800203A8.c", "func_80029608", "real"), ("src/main/game_8002D004.c", "func_80031198", "real"), ("src/main/game_8002D004.c", "func_8002E3D0", "real"), ("src/main/game_8002D004.c", "func_800310CC", "real"),
+                    ("src/main/actor_anim.c", "func_80033F04", "real"), ("src/main/game_8003545C.c", "func_80035724", "real"), ("src/main/game_8003545C.c", "func_8003545C", "real"), ("src/main/game_80037534.c", "func_8003AC24"), ("src/main/game_80037534.c", "func_80037C50", "real"), ("src/main/game_80037534.c", "func_80037818", "real"), ("src/main/game_80037534.c", "Stage_idx_debris", "real"), ("src/main/game_80037534.c", "func_800398F8", "real"),
+                    # the camera aim: Scene_view_draw (cross-object) and func_80038894 (its own unit; src/pc/functest/func_80038894.c) replace it through ft_hook_func_80037FB4
+                    ("src/main/game_80037534.c", "func_80037FB4", "real"),
                     ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
                     ("src/main/game_800485E4.c", "func_800534E0", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
@@ -171,7 +173,11 @@ FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/ga
                     ("src/main/game_8003BE40.c", "func_8003F224", "real"), ("src/main/game_8003BE40.c", "Actor_turn_heading", "real"),
                     # the 3 x 3 split of the model-block renderers (func_80023EA8's test observes its entry state in the test's two runs: wraps.c, ft_obs_pre_func_8002466C)
                     ("src/main/game_800203A8.c", "func_8002466C", "real"),
-                    # func_80024E94 (the model block), called by func_80023728 in its own unit (its test records the call: wraps.c, FTG_24E94)
+                    # the loader's chunk dispatcher func_8001BB4C (src/pc/functest/func_8001BB4C.c) records its four CD routines and func_8001B33C, all C in its own unit
+                    # (ft_hook_ldr, wraps.c; func_8001B33C's other caller, func_80016798, reaches the generic hook through the same double)
+                    ("src/main/game_80017618.c", "Cd_pause_drive", "real"), ("src/main/game_80017618.c", "Cd_set_mode", "real"), ("src/main/game_80017618.c", "func_8001CF98", "real"),
+                    ("src/main/game_80017618.c", "Cd_request_finish", "real"), ("src/main/game_80017618.c", "func_8001B33C", "real"),
+                    # func_80024E94 (the model block), called by Scene_view_draw in its own unit (its test records the call: wraps.c, FTG_24E94)
                     ("src/main/game_800203A8.c", "func_80024E94", "real"),
                     # func_80062028 (the number drawer, FUNCTIONAL, with its own test), called by func_80061E0C in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_func_80062028)
                     ("src/main/game_8005ECE0.c", "func_80062028", "real"),
@@ -194,8 +200,8 @@ FUNCTEST_DOUBLES = [("src/main/game_800203A8.c", "func_800207F8"), ("src/main/ga
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func_8001DA58", "func_80022FD4", "func_80048C60", "func_8003AC9C", "func_8002EA50",
-                        "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80030058",
+FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+                        "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
                         # Moji_cmd_97_choice_select's test: func_80061224 (C since m7-userpath58) and func_80060F84, func_80061064, func_80061144 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_func_80061224 ..)
@@ -204,29 +210,33 @@ FUNCTEST_FIXED_WRAPS = ["func_80049C54", "func_80030628", "func_80047228", "func
                         "func_8002FFC4",
                         # st05's func_8011B534: the player probe (src/pc/functest/st05_func_8011B534.c; ft_hook_func_80030418)
                         "func_80030418",
+                        # st1a func_8011FFAC's test: the actor record's hit probe (src/pc/functest/st1a_func_8011FFAC.c; ft_hook_func_80049C24)
+                        "func_80049C24",
                         # the turn and the pool free of st00's func_80102C9C (src/pc/functest/st00_func_80102C9C.c)
                         "func_80031BEC", "func_80031824",
                         # the five asm callees of func_8003EEC0 (src/pc/functest/func_8003EEC0.c; one hook, ft_hook_func_8003EEC0; func_8003F224 and Actor_turn_heading are C in its own unit: FUNCTEST_DOUBLES entries): two are asm in its own unit (the stubs are undefined there),
                         # func_80031268 and func_8003129C are in game_8002D004.c, func_80039630 in game_80037534.c
                         "func_80039630", "func_80031268", "func_8003129C",
-                        # func_80023728's camera aim (game_80037534.c, cross-object; src/pc/functest/func_80023728.c)
-                        "func_80037FB4",
-                        # func_80023728 itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_func_801D8490.c)
-                        "func_80023728",
+                        # Scene_view_draw itself (its own test calls it; the SUPPORT draw's test replaces it by a stand-in: src/pc/functest/support_func_801D8490.c)
+                        "Scene_view_draw",
                         # the thirteen library calls of the sound mixer func_8001AEF0 (stubs of src/pc/psyq/libsnd.c and libcd.c: other objects; src/pc/functest/func_8001AEF0.c, ft_hook_sndmix)
                         "SsSetMVol", "SsSetSerialVol", "CdMix", "SsSetMono", "SsSetStereo", "func_80070634", "func_80070694", "func_80070974", "SsSetReservedVoice",
-                        "SsUtSetReverbType", "SsUtReverbOn", "SsUtSetReverbDepth", "SsSetRVol"]
+                        "SsUtSetReverbType", "SsUtReverbOn", "SsUtSetReverbDepth", "SsSetRVol",
+                        # the two slot calls of func_8001B33C (src/pc/functest/func_8001B33C.c, the same ft_hook_sndmix)
+                        "func_80070114", "_SsSndPlay_8007013c",
+                        # the five library calls of the loader's chunk dispatcher func_8001BB4C (src/pc/functest/func_8001BB4C.c, ft_hook_ldr)
+                        "LoadImage", "SsVabClose", "SsVabOpenHeadSticky", "SsVabTransBodyPartly", "SsVabTransCompleted"]
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
 FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
-                      "Cd_enqueue_2", "func_8001B314", "func_80053A08", "func_80053A30", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
+                      "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "func_80036478", "func_8002F9C4",
                       # st00 func_8010A844's test (src/pc/functest/st00_func_8010A844.c): the height probe
                       "func_80049448",
                       # func_80016798's test (src/pc/functest/func_80016798.c)
-                      "func_80063EF0", "func_8001B33C", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
+                      "func_80063EF0", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
                       # st05 func_8010301C's test (src/pc/functest/st05_func_8010301C.c): the chunk request
                       "Cd_enqueue_4_id",
                       # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
@@ -234,7 +244,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # func_8003A744's test (src/pc/functest/func_8003A744.c): the three GTE set-up calls
                       "SetBackColor", "SetLightMatrix", "SetColorMatrix",
                       # func_801D8490's test (src/pc/functest/support_func_801D8490.c): the draw record function Support_draw_models (C) calls
-                      "func_80028F90",
+                      "Model_draw_jointed",
                       # Support_roll_change_weapon's test (src/pc/functest/support_Support_roll_change_weapon.c): the CD query and the two asm routines of the SUPPORT overlay it calls
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
@@ -247,6 +257,14 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       "func_80031CA4", "func_80036470",
                       # st05 func_8010A9EC's test (src/pc/functest/st05_func_8010A9EC.c): the effect starter of main (func_8010B5BC, asm of the overlay, is a strong stand-in in wraps.c)
                       "func_8002C8CC",
+                      # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): main's block routine
+                      "func_8003648C",
+                      # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c): main's effect starters
+                      "func_8001F580", "func_8001EAE8", "func_8001EC0C", "func_8001F070",
+                      # Dbg_menu_step's test (src/pc/functest/Dbg_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
+                      "func_8001F5E4", "func_800425FC",
+                      # st12 func_80105DA0's test (src/pc/functest/st12_func_80105DA0.c, also st03 func_8010F060): the camera restore (its own hook, ft_hook_camera_end_restore)
+                      "Camera_move_end_scene_restore",
                       # st05 func_80111F80's test (src/pc/functest/st05_func_80111F80.c): the block test of main both mode-table steps call
                       "func_800364B0",
                       # func_80046A0C's test (src/pc/functest/func_80046A0C.c): the second pick-up routine (Game_zenny_add is above)
@@ -256,17 +274,23 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # st05 func_8011E92C's test (src/pc/functest/st05_func_8011E92C.c): the sound-effect starter and the effect-id lookup (ft_hook_anim; rand, func_800322A8 and func_80032488 are above)
                       "func_8002D320", "func_8002D404",
                       # func_801D9C74's test (src/pc/functest/support_func_801D9C74.c): the line draw (C since m7-card-t9x: a FUNCTEST_OVL_DOUBLES entry, FTG_D), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
-                      "func_8002A160", "ScaleMatrix", "RotMatrixY",
+                      "Model_draw_placed", "ScaleMatrix", "RotMatrixY",
                       # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, func_80060EC0, func_80061840, func_800602A4: FUNCTEST_DOUBLES)
-                      # and func_8001DA58 (FUNCTEST_FIXED_WRAPS, its own hook)
+                      # and Sce_flag_test (FUNCTEST_FIXED_WRAPS, its own hook)
                       "func_80063F28", "Cd_enqueue_7_file", "Screen_fx_start", "func_8005C218",
                       # st00 func_80106B10's test (src/pc/functest/st00_func_80106B10.c): no asm routine of the overlay (func_80106974, func_801073A4 and func_801073F0 are C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES entries) and four routines of main
                       "func_8002EE90", "func_8005C150", "func_80063BC8", "func_80051B68",
                       # Stage_idx_damage's test (src/pc/functest/Stage_idx_damage.c): its two asm callees in its own unit (game_80037534.c)
-                      # func_80037890's test (src/pc/functest/func_80037890.c): the pool allocator and the angle functions (func_800398F8 is a FUNCTEST_DOUBLES entry); rand is above
+                      # Stage_idx_debris's test (src/pc/functest/Stage_idx_debris.c): the pool allocator and the angle functions (func_800398F8 is a FUNCTEST_DOUBLES entry); rand is above
                       "func_80031618", "rcos", "rsin",
                       # func_800598C8's test (src/pc/functest/func_800598C8.c): the argument-less routine it calls after the list swap (the other callees are above)
                       "func_80061320",
+                      # func_80038894's test (src/pc/functest/func_80038894.c): the camera's two other steps, func_8001E550 (game_8001DDE4.c) and func_800392CC (asm in its own unit)
+                      "func_8001E550", "func_800392CC",
+                      # func_8003AD14's test (src/pc/functest/func_8003AD14.c): the stage 5 and 6 timers' set-up it calls first (game_8003B5B4.c, cross-object)
+                      "func_8003B5B4",
+                      # func_80062118's test (src/pc/functest/func_80062118.c): the digit-string drawer (asm in its own unit, undefined in the PC build) and the sprite-table value it calls (actorhelpers.h, cross-object)
+                      "func_8006227C", "func_80037604",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
@@ -277,11 +301,13 @@ FUNCTEST_HIT_WRAPS = ["func_800301A8", "RotMatrixYXZ", "RotMatrix"]
 FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # (overlay id, [functions]): C functions of an overlay that another function of the SAME overlay calls (m7-card-t9zj: st05's func_8010B5BC, a callee of func_8010A9EC; the swarm converted st05's func_80105C18, func_8010602C,
 # func_80106074 and func_80106098, callees of func_80103B10, and func_80107DB4, a callee of func_80106B28 under func_801008F4; m7-card-t9i st03's func_801007B4, a callee of
-# func_80100524); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined: ovl_link merges the overlay into one object). check_wrap_reach fails the configure
+# Stg_entry_setup); `ld --wrap` cannot reach such a call (the symbol is defined, not undefined: ovl_link merges the overlay into one object). check_wrap_reach fails the configure
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
-FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8"]), ("st03", ["func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
+FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C"]), ("st03", ["func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
+                        # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): three routines of its overlay, called inside it
+                        ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean

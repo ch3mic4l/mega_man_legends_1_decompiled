@@ -4,3 +4,5 @@ Stg_push_step = 0x8010F4FC; // type:func
 Stg_anim_start = 0x8012B538; // type:func
 Stg_anim_palette_step = 0x8012B63C; // type:func
 Stg_entry_setup = 0x80100768; // type:func
+Stg_near_actor_init = 0x8010957C; // type:func
+Stg_near_actor_step = 0x8010973C; // type:func

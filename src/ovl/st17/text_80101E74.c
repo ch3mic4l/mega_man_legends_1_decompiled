@@ -30,16 +30,16 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2);
 void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are read through byte views */
     u8 *arg0 = (u8 *)rec;
     u8 *arg1 = (u8 *)tab;
-    u8 i; /* matching: byte-sized i, j and n, like func_801021F4 */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v0,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 5 lines of the listing and shrinks the function from 452 to 448 bytes */
     u8 *e;
@@ -88,8 +88,8 @@ void func_80101E74(StgRec *rec, s32 *tab) { /* the table's type; the bytes are r
 }
 
 void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n, like func_801021F4 */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n, like func_801021F4; asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
+    u8 j; /* asm: `andi v1,s2,0xff` narrows the counter (s2) that an addiu steps */
     u8 n;
     u8 on; /* matching: byte-sized flag; widening it to u32 or s32 changes 31 lines of the listing and shrinks the function from 444 to 440 bytes */
     u8 *e;
@@ -137,8 +137,8 @@ void func_80102038(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are
 }
 
 void func_801021F4(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five) */
-    u8 j;
+    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
     u8 n;
 
     for (i = 0; i < 6; i++) {
@@ -158,6 +158,7 @@ typedef void StgTextFnB(u8 *, s32);
 extern u32 D_8011AF24[];
 extern u32 D_8011AF38[];
 
+/* Calls D_8011AF24[arg0 byte 0](arg0, entry), entry = arg0 + 0x14 + (arg1 & 0xFF) * 0x80 + (arg2 & 0xFF) * 0x10. If arg0 byte 1 has the mask (1 << (arg1 & 0xFF)) set, also calls D_8011AF38[arg0 byte +0xB](entry, word at arg0 + 0x10). */
 void func_801022BC(u8 *arg0, s32 arg1, s32 arg2) {
     s32 temp_s0;
     u8 *temp_s2;
@@ -170,10 +171,11 @@ void func_801022BC(u8 *arg0, s32 arg1, s32 arg2) {
     }
 }
 
+/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0x40 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x1F.
+ * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE += 0x10 + 0..7; life 0 sets phase back to 0. */
 void func_80102368(u8 *arg0, u8 *arg1) {
     s32 r;
     s32 t;
-    s32 k;
 
     r = rand();
     if (((StgSpark *)arg1)->phase == 0) {
@@ -190,14 +192,15 @@ void func_80102368(u8 *arg0, u8 *arg1) {
     ((StgSpark *)arg1)->step += 2;
     ((StgSpark *)arg1)->life--;
     ((StgSpark *)arg1)->f8 += 2;
-    k = 8; /* constant held in a local only to reproduce the instruction scheduling */
-    ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - k - (r & 7);
+    ((StgSpark *)arg1)->fC = ((StgSpark *)arg1)->fC - (8 + (r & 7));
     ((StgSpark *)arg1)->fE = ((StgSpark *)arg1)->fE + 0x10 + (((u32)r >> 2) & 7);
     if (((StgSpark *)arg1)->life == 0) {
         ((StgSpark *)arg1)->phase = 0;
     }
 }
 
+/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 7), f8 = 0xC4 - 0..7, step = 0, fA, fC, fE = source pos x, y, z, with x and z each lowered by 0..0x3F.
+ * Otherwise: step++, life--, f8 += 3, fA -= 0xC + (r & 7), fC -= 0xC + 0..7, fE += 0x10 + 0..7; life 0 sets phase back to 0. */
 void func_80102470(u8 *arg0, u8 *arg1) {
     s32 r;
 
@@ -255,11 +258,12 @@ void func_80102598(u8 *arg0, u8 *arg1) {
     }
 }
 
+/* Spark update (arg1 = spark entry, one rand() per call); the same phase 0 as func_80102368 (life = 0x40 - (r & 7), f8 = 0x40 - 0..7, x and z lowered by 0..0x1F).
+ * Otherwise: step += 2, life--, f8 += 2, fC -= 8 + (r & 7), fE unchanged; life 0 sets phase back to 0. */
 void func_801026C0(u8 *arg0, u8 *arg1) {
     /* codegen: the spark pointer is re-formed at each access and the decrement goes through a u16 local, which keeps it in the parameter register */
     u32 r;
     s32 r16;
-    u16 one;
 
     r = rand();
     if (((StgSpark *)arg1)->phase == 0) {
@@ -274,8 +278,7 @@ void func_801026C0(u8 *arg0, u8 *arg1) {
         return;
     }
     ((StgSpark *)arg1)->step = ((StgSpark *)arg1)->step + 2;
-    one = 1;
-    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - one;
+    ((StgSpark *)arg1)->life = ((StgSpark *)arg1)->life - 1;
     ((StgSpark *)arg1)->f8 = ((StgSpark *)arg1)->f8 + 2;
     ((StgSpark *)arg1)->fC = (((StgSpark *)arg1)->fC - 8) - (r & 7);
     if (((StgSpark *)arg1)->life == 0) {
@@ -283,6 +286,8 @@ void func_801026C0(u8 *arg0, u8 *arg1) {
     }
 }
 
+/* Spark update (arg1 = spark entry, one rand() per call). Phase 0: phase++, life = 0x40 - (r & 3), f8 = 7 - 0..1, step = 0, fA, fC, fE = source pos x, y, z, each lowered by 0..3.
+ * Phase 1: step++, life--, fC--; when life reaches 0, phase = 2 if the word at arg0 + 0xC is >= 0x12D, else 0. */
 void func_801027B0(u8 *a, u8 *h) {
     StgRec *arg0 = (StgRec *)a;
     StgSpark *arg1 = (StgSpark *)h;
@@ -314,13 +319,17 @@ void func_801027B0(u8 *a, u8 *h) {
 }
 
 u32 *func_8002D464(void);
-void func_801028D0(u8 *h, s32 arg1) {
+/* Fills a GPU packet for a spark particle: allocates it with func_8002D464 and writes word 1 = color - step * 0x10101, words
+ * 2, 4 and 6 from fA/fC, fE and f8 of the spark and fixed words for the rest. The primitive type is not identified. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_801028D0(u8 *h, s32 color) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 *packet;
     s32 drift;
 
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    packet[1] = arg1 - p->step * 0x10101;
+    packet[1] = color - p->step * 0x10101;
     packet[2] = (u16)p->fA | ((u32)(s32)p->fC << 16);
     drift = p->fE; /* codegen: the halfword is loaded here, ahead of the stores, to reproduce the instruction scheduling */
     packet[7] = 0x1F40;
@@ -331,9 +340,13 @@ void func_801028D0(u8 *h, s32 arg1) {
     packet[6] = (u16)p->f8; /* codegen: stored before the constant 8 to reproduce the instruction scheduling */
     packet[8] = 8;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80101E74", func_801028D0);
+#endif
 
 extern u8 D_8011AF44[];
 
+/* Fills a packet from func_8002D464(): word 1 = arg1 - step * 0x10101, 2 = fA | fC << 16, 3 = id | 0x3D480000, 4 = fE, 5 = (id + 0x1F) | 0x4E0000, 6 = f8, 7 = id | 0x1F00, 8 = 8, 9 = (id + 0x1F) | 0x1F00; id = D_8011AF44[life >> 2]. */
 void func_80102974(u8 *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
@@ -356,6 +369,7 @@ void func_80102974(u8 *h, s32 arg1) {
     packet[6] = w;
 }
 
+/* As func_80102974 (word 5 = (id + 0x1F) | 0x2E0000), but only while phase < 2. */
 void func_80102A44(u8 *h, s32 arg1) {
     StgSpark *p = (StgSpark *)h; /* the table passes the spark entry */
     u32 id;
@@ -384,6 +398,11 @@ void func_8002F9C4(u8 *, u8 *);
 void func_80032304(u8 *, s32, s32);
 extern u8 D_800C4C48[];
 
+/* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD, then switches on f08 (scene byte +7 is tested).
+ * 0: f03 = 1, f00 |= 2, func_8002F9C4(rec, rec + 3), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAD = 0xFF, f78 = 0, fAC = 0, f58 = -0x13F, f08++.
+ * 1: scene byte +7 == 1: f08++. 2: f58 += 0x3F; byte == 2: f08++. 3: f58 = 0x1F4; byte == 3: f08++. 4: f58 -= 0xAB; byte == 4: f08++.
+ * 5: f03 = 0, func_8002F9C4(rec, rec + 3), f158/f15C/f15E as in 0, f78 = 0, fAC = 0, fAD = 0xFF, f08++, then falls into 6: f58 -= 0xAB.
+ * Finally if fAC != fAD, func_80032304(rec, fAC, 0), else func_80032538(rec); then func_800334C4(rec). */
 void func_80102B28(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     u8 *sc;

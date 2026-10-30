@@ -1,12 +1,12 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `func_8004920C` (src/main/game_800485E4.c): the ground height under a point (the callee of func_80043F70, the play path's
- * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: func_80048C60, the box tests through the table D_8008AA24 as the game
+ * stop after m7-userpath21). The callee chain is the production one, nothing is replaced: Map_cell_tile, the box tests through the table D_8008AA24 as the game
  * has it (the indices 0 and 1 func_8004E304, 2 func_8004E490, 3 func_8004E750, 4 func_8004EA10, 5 func_8004ECD0, 6 func_8004EF90, 7 func_8004F150, all C; the scenes use
  * the types 0x00..0x7F, the first part's type nibble picks the entry, and the entries 8..15 of the 16-entry window are not in the scene, so no type of 0x80 or more is
  * generated) and func_8004A060 (C). The asm is read from func_8004920C.s of the matching build's split. S is the scratchpad,
  * R the record table at S+0x4C:
  *
- *   - tile = func_80048C60(arg0) (the arg's x and z halfwords; the signed tile of the point's map cell, 0 outside the map); tile <= 0 returns
+ *   - tile = Map_cell_tile(arg0) (the arg's x and z halfwords; the signed tile of the point's map cell, 0 outside the map); tile <= 0 returns
  *     ~((tile & 0x1F00) >> 1) at once and touches nothing else (no copy, no clearing);
  *   - else the 8 bytes at the argument are copied to S+0xC0 (both words loaded before either store); R + tile * 12 is the record (position halfwords +0, +2,
  *     +4, flags +6, the word at +8): its low 24 bits address a chain block whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box
@@ -57,7 +57,7 @@
 #include <stdio.h>
 #include <string.h>
 
-s32 func_80048C60(s16 *arg0);
+s32 Map_cell_tile(s16 *arg0);
 s32 func_8004E304(s16 *box, s32 arg1);
 s32 func_8004E490(s16 *box, s32 arg1);
 s32 func_8004E750(s16 *box, s32 arg1);
@@ -184,7 +184,7 @@ static s32 model(const u8 *src, Stat *st) {
     s32 a2, s5, v0;
     u32 a1, v1, s4, s1;
 
-    a2 = func_80048C60((s16 *)src);
+    a2 = Map_cell_tile((s16 *)src);
     s5 = 0x7FFF;
     if (a2 <= 0) {
         st->flat++;

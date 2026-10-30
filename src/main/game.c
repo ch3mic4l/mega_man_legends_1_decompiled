@@ -8,6 +8,7 @@
 #include "psyq/libetc.h"
 #include "psyq/libpc.h"
 #include "psyq/libgte.h"
+#include "scene.h"
 #include "psyq/libgpu.h"
 
 /* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
@@ -117,7 +118,7 @@ void func_800131FC(void);
 void func_80012C80(void);
 void func_80017734(void);
 void func_8001A110(void);
-void func_8001C95C(void);
+void Cd_supervise(void);
 void func_800203A8(void);
 void func_80053B40(void);
 void func_80064060(void);
@@ -168,7 +169,7 @@ void func_80011C90(void) {
         db = &D_800C0C48[buf];
         *sp0 = buf;
         D_80098934[0] = PS1_A(db);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + (buf << 12));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
         ClearOTagR(D_800A4D40 + (*sp0 << 12), 0x1000);
         ClearOTagR(D_8009BF88 + (*sp0 << 9), 0x200);
@@ -177,7 +178,7 @@ void func_80011C90(void) {
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*sp0];
         func_80012C80();
         func_8001A110();
-        func_8001C95C();
+        Cd_supervise();
         func_800203A8();
         func_80053B40();
         func_80064060();
@@ -370,7 +371,24 @@ void func_80012938(void) {
     ExitCriticalSection();
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80012988);
+/* Memory-viewer cursor: subtracts (mask 0x10) or adds (mask 0x40) 8 * step to the address *cursor, where the second pad's mask
+ * 0x8000/0x4000/0x2000 picks step 0x10/0x100/0x1000 (else 1). The new address is kept only if it stays inside RAM (KSEG0 up to
+ * PS1_KSEG0_CURSOR_LIMIT) or the scratchpad (up to PS1_SCRATCH_CURSOR_LIMIT), the region it started in; else *cursor is restored. */
+void func_80012988(u32 *cursor) {
+    u32 saved = *cursor;
+    u32 step = 1;
+    if (D_800C0D8E[0] & 0x8000) { step = 0x10; }
+    if (D_800C0D8E[0] & 0x4000) { step = 0x100; }
+    if (D_800C0D8E[0] & 0x2000) { step = 0x1000; }
+    if (D_800C0D8E[0] & 0x10) { *cursor = saved - (step << 3); }
+    if (D_800C0D8E[0] & 0x40) { *cursor += step << 3; }
+    if (saved >= PS1_KSEG0_BASE) {
+        if (*cursor >= PS1_KSEG0_BASE) { if (*cursor <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
+    } else {
+        if (*cursor >= PS1_SCRATCH_BASE) { if (*cursor <= PS1_SCRATCH_CURSOR_LIMIT) { return; } }
+    }
+    *cursor = saved;
+}
 
 INCLUDE_RODATA("asm/us/main/nonmatchings/game", D_80010000);
 
@@ -420,21 +438,22 @@ typedef void ThreadFn(void);
 #define CURRENT_SLOT_WORD (*(u32 *)MEMMAP_PTR(THREAD_CURRENT))
 #define SLOT_NOW() PS1_P(ThreadSlot, CURRENT_SLOT_WORD)
 
-/* One pass of the scheduler over the four slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
+/* One pass over the four thread slots: run each one that is ready (state 2, 4 or 0x7F) or whose wait is over
  * (state 1 counts val down). After a slot ran, a pending restore re-installs the VSync callback, and a pending
  * reopen request (D_800979D8, from func_80012F78) closes the slot's thread and opens it again on D_80098158.
- * MATCHING (m7-farmperm3, a farm permuter hit): the running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two; with the address held in
- * a local (the earlier form) or through D_801F8300 everywhere it is 28 differing lines. */
+ * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
 void func_80012C80(void) {
     D_801F8300[0] = THREAD_SLOTS;
     do {
         {
-            ThreadSlot *cur = PS1_P(ThreadSlot, D_801F8300[0]);
+            ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
+            s16 frames_left; /* the countdown is tested as a halfword: asm `sll 16; bnez` after `lhu; addiu -1; sh` (no `andi 0xffff`); as s32: 6 more differing lines, 392 vs 400 B */
 
-            switch (cur->state) {
+            switch (slot->state) {
             case 1:
-                cur->val--;
-                if ((s16)cur->val != 0) {
+                frames_left = slot->val - 1;
+                slot->val = frames_left;
+                if (frames_left != 0) {
                     goto next;
                 }
                 break;
@@ -450,10 +469,10 @@ void func_80012C80(void) {
             StopCallback();
         }
         {
-            ThreadSlot *cur = SLOT_NOW();
+            ThreadSlot *slot = SLOT_NOW();
 
-            cur->state = 0x7F;
-            ChangeTh(cur->handle);
+            slot->state = 0x7F;
+            ChangeTh(slot->handle);
         }
         if (SLOT_NOW()->restore != 0) {
             ResetCallback();
@@ -484,7 +503,7 @@ void func_80012E10(s32 idx, void (*fn)(void)) {
 }
 #undef SLOT_AT
 
-/* Hands `val` to the scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
+/* Hands `val` to the thread scheduler through the running thread's slot (val and state 1) and switches to the main thread. */
 void func_80012E98(s16 val) {
     ThreadSlot *msg = PS1_P(ThreadSlot, D_801F8300[0]);
 
@@ -514,7 +533,7 @@ void func_80012F24(s32 idx) {
     ExitCriticalSection();
 }
 
-/* Asks the scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
+/* Asks the thread scheduler to reopen the running thread on `fn` (D_80098158 = fn, reopen request D_800979D8 = 1; func_80012C80 acts on it) and switches to the main thread. */
 void func_80012F78(void (*fn)(void)) {
     D_80098158 = PS1_FN_ADDR(fn); /* a code address: the R4 table's PS1 address of the native function (PS1: the address itself) */
     D_800979D8 = 1;
@@ -607,6 +626,8 @@ typedef void StateFn(s8 *rec);
 extern s8 D_80098B1C[], D_80098B1D[];
 extern u32 D_80080894[]; /* per state: PS1 code address of its handler */
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a092a4818 (reached master as bf5130319) is the equivalence proof (no functest). */
 void func_800131FC(void) {
     D_80098B1C[0] = 0;
     D_80098B1D[0] = 0;
@@ -617,6 +638,9 @@ void func_800131FC(void) {
         func_80012E98(1);
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800131FC);
+#endif
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the length byte is stored through the indexed element before `t` takes its address (reduced by hand
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE D_80098A10[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
@@ -624,7 +648,7 @@ extern TILE D_80098A28[];
 extern s32 D_800C1B20[], D_800C1B24[];
 extern u16 D_800C1B28[];
 extern s16 D_800C1B2A[], D_800C1B80[], D_800C1B82[], D_800C1B84[], D_800C1B86[];
-extern u8 D_800C1B64[], D_800C1B65[], D_800C1B68[], D_800C1B69[];
+extern u8 D_800C1B65[], D_800C1B68[], D_800C1B69[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void func_800665E8(void);
@@ -729,7 +753,7 @@ void func_80013420(void) {
     Cd_enqueue_6(0x14);
     func_8001D888(1);
     func_80019FB4();
-    func_80053A30();
+    Moji_work_stop_all();
     func_80063BA8();
     func_80063EF0();
     func_80017994();
@@ -808,7 +832,7 @@ void func_800135DC(u8 *obj) {
     }
 }
 
-void func_80013FB8(void);
+void Title_draw_backdrop(void);
 void func_80014394(void);
 void func_80013F8C(u8 *arg0);
 void func_80013F60(u8 *arg0);
@@ -817,7 +841,7 @@ void func_80013F60(u8 *arg0);
  * the hold timer (u16 at +4, 0x384 frames) down and moves on. The step is the byte at +1.
  * MATCHING (m7-farmperm3: the farm permuter's base score was 0, and the object's jump table is placed as the original's; make check proves the rodata). */
 void func_800136B8(u8 *arg0) {
-    u16 timer;
+    u32 timer;
 
     switch ((s8)arg0[1]) {
     case 0:
@@ -828,17 +852,17 @@ void func_800136B8(u8 *arg0) {
         arg0[1]++;
         /* fall through */
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         *(u16 *)(arg0 + 4) = 0x384; /* PS1-layout */
         arg0[1]++;
-        func_80013FB8();
+        Title_draw_backdrop();
         break;
     case 2:
-        func_80013FB8();
+        Title_draw_backdrop();
         func_80013F60(arg0);
         break;
     case 3:
-        func_80013FB8();
+        Title_draw_backdrop();
         func_80014394();
         timer = *(u16 *)(arg0 + 4) - 1; /* PS1-layout */
         *(u16 *)(arg0 + 4) = timer;
@@ -848,8 +872,8 @@ void func_800136B8(u8 *arg0) {
         }
         break;
     case 4:
-        func_80053A30();
-        func_80013FB8();
+        Moji_work_stop_all();
+        Title_draw_backdrop();
         func_80013F8C(arg0);
         break;
     }
@@ -921,21 +945,21 @@ void Title_menu_step(u8 *obj) {
         obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
         obj[1]++; /* PS1-layout */
         GW_U8(0x50) = 0;
         GW_U8(0x51) = 0;
-        func_80013FB8();
+        Title_draw_backdrop();
         func_8001456C((s8)obj[0xC]); /* PS1-layout */
         break;
     case 2:
-        func_80013FB8();
+        Title_draw_backdrop();
         func_8001456C((s8)obj[0xC]); /* PS1-layout */
         func_80013F60(obj);
         break;
     case 3:
-        func_80013FB8();
+        Title_draw_backdrop();
         func_8001456C((s8)obj[0xC]); /* PS1-layout */
         if ((D_800C0C2A[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
             func_8001A008(0x81, 1, 0);
@@ -1013,9 +1037,9 @@ void Title_menu_step(u8 *obj) {
         }
         break;
     case 5:
-        func_80013FB8();
+        Title_draw_backdrop();
         func_8001456C((s8)obj[0xC]); /* PS1-layout */
-        func_80053A30();
+        Moji_work_stop_all();
         D_800C1B92[0] = 0;
         func_80012F78(func_800155A4);
         break;
@@ -1025,8 +1049,8 @@ void Title_menu_step(u8 *obj) {
 #undef GW_U16
 
 /* The title's Continue object (kind 5; the object is the byte record `obj`: kind at +0, step at +1, hold timer u16 at +4, the cursor = the signed
- * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs func_80013FB8 and func_8001456C with the cursor), then
- * starts fade 1 (func_80017C30) and steps on; step 1 runs func_80053A30, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
+ * byte at +0xC). Step 0 waits for the fade-in countdown D_80098A72 (meanwhile it runs Title_draw_backdrop and func_8001456C with the cursor), then
+ * starts fade 1 (func_80017C30) and steps on; step 1 runs Moji_work_stop_all, sets the hold timer to 0x384 and steps on; step 2 clears the pad edge
  * and state words, opens the card screens (func_800665FC(0), the load screen's state machine), runs the shared update func_800137D4 and steps
  * on once the fade is done (func_80013F60); step 3 steps the card screens until they are done (the step byte moves by what func_800665FC
  * returns); step 4 calls func_80017C30(0x16) and leaves for func_800155A4 when D_800C1B92 is 1, otherwise starts fade 9 and goes back to kind 4
@@ -1037,7 +1061,7 @@ void func_80013CA0(u8 *obj) {
     switch ((s8)obj[1]) {
     case 0:
         if (D_80098A72[0] != 0) {
-            func_80013FB8();
+            Title_draw_backdrop();
             func_8001456C((s8)obj[0xC]);
             break;
         }
@@ -1045,7 +1069,7 @@ void func_80013CA0(u8 *obj) {
         obj[1]++;
         /* fall through */
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
         obj[1]++;
         break;
@@ -1086,7 +1110,7 @@ void func_80013E0C(u8 *obj) {
     switch ((s8)obj[1]) { /* PS1-layout: the step at +1 */
     case 0:
         if (D_80098A72[0] != 0) {
-            func_80013FB8();
+            Title_draw_backdrop();
             func_8001456C((s8)obj[0xC]); /* PS1-layout */
             break;
         }
@@ -1094,7 +1118,7 @@ void func_80013E0C(u8 *obj) {
         obj[1]++; /* PS1-layout */
         /* fall through */
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         func_8005382C(0, D_8008CB64[0], -1);
         *(u16 *)(obj + 4) = 0x384; /* PS1-layout */
         obj[1]++; /* PS1-layout */
@@ -1129,258 +1153,3 @@ void func_80013F8C(u8 *obj) {
         obj[0]++;
     }
 }
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * attempted for a match (a long run of primitive field stores). */
-/* Fills in the backdrop of the title scene from the primitive buffer (scratchpad 0x70): three textured quads and a semi-transparent gradient
- * strip, a draw-mode packet and a second gradient strip. The first quad (a 0x100-wide texture shown 0x20..0x11F by 8..0xA8) goes into the
- * big ordering table of the current buffer, the others into slots 7 and 6 of the display buffer's small table; the texture pages are
- * (1, 0, 0x140, 0x100) for the first and (1, 2, 0x240, 0x100) for the next two, the cluts at (0, 0x1F0) and (0, 0x1F2). Ends by calling
- * func_800137D4. */
-void func_80013FB8(void) {
-    POLY_FT4 *p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    POLY_G4 *g;
-    GameDB *db;
-    u8 *bigOt;
-
-    setlen(p, 9);
-    setcode(p, 0x2C);
-    p->tpage = GetTPage(1, 0, 0x140, 0x100);
-    p->clut = GetClut(0, 0x1F0);
-    p->x0 = 0x20;
-    p->y0 = 8;
-    p->x1 = 0x11F;
-    p->y1 = 8;
-    p->x2 = 0x20;
-    p->y2 = 0xA8;
-    p->x3 = 0x11F;
-    p->y3 = 0xA8;
-    setUV4(p, 0, 0, 0xFF, 0, 0, 0xA0, 0xFF, 0xA0);
-    setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    bigOt = (u8 *)D_800A4D40 + 0x210 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: slot 0x84 of each 0x4000-byte table */
-    AddPrim(bigOt, p);
-    p++;
-
-    setlen(p, 9);
-    setcode(p, 0x2C);
-    p->tpage = GetTPage(1, 2, 0x240, 0x100);
-    p->clut = GetClut(0, 0x1F2);
-    p->x0 = 0;
-    p->y0 = 0;
-    p->x1 = 0xA0;
-    p->y1 = 0;
-    p->x2 = 0;
-    p->y2 = 0xA0;
-    p->x3 = 0xA0;
-    p->y3 = 0xA0;
-    setUV4(p, 0, 0, 0xA0, 0, 0, 0xA0, 0xA0, 0xA0);
-    setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    db = PS1_P(GameDB, D_80098934[0]);
-    AddPrim(&db->ot[7], p);
-    p++;
-
-    setlen(p, 9);
-    setcode(p, 0x2C);
-    p->tpage = GetTPage(1, 2, 0x240, 0x100);
-    p->clut = GetClut(0, 0x1F2);
-    p->x0 = 0xA0;
-    p->y0 = 0;
-    p->x1 = 0x140;
-    p->y1 = 0;
-    p->x2 = 0xA0;
-    p->y2 = 0xA0;
-    p->x3 = 0x140;
-    p->y3 = 0xA0;
-    setUV4(p, 0xA0, 0, 0, 0, 0xA0, 0xA0, 0, 0xA0);
-    setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, 0);
-    db = PS1_P(GameDB, D_80098934[0]);
-    AddPrim(&db->ot[7], p);
-    p++;
-
-    g = (POLY_G4 *)p;
-    setlen(g, 8);
-    setcode(g, 0x38);
-    g->x0 = 0;
-    g->y0 = 0x90;
-    g->x1 = 0x140;
-    g->y1 = 0x90;
-    g->x2 = 0;
-    g->y2 = 0xA0;
-    g->x3 = 0x140;
-    g->y3 = 0xA0;
-    setRGB0(g, 0, 0, 0);
-    setRGB1(g, 0, 0, 0);
-    setRGB2(g, 0xFF, 0xFF, 0xFF);
-    setRGB3(g, 0xFF, 0xFF, 0xFF);
-    setSemiTrans(g, 1);
-    db = PS1_P(GameDB, D_80098934[0]);
-    AddPrim(&db->ot[6], g);
-    g = (POLY_G4 *)((u8 *)g + 0x28); /* the packets are 0x28 bytes apart whatever their size */
-
-    SetDrawMode(g, 0, 0, GetTPage(1, 2, 0, 0) & 0xFFFF, 0);
-    db = PS1_P(GameDB, D_80098934[0]);
-    AddPrim(&db->ot[6], g);
-    g = (POLY_G4 *)((u8 *)g + 0x28);
-
-    g->y0 = 0xA2;
-    g->y1 = 0xA2;
-    g->y2 = 0xF0;
-    g->y3 = 0xF0;
-    setcode(g, 0x38);
-    setlen(g, 8);
-    g->x0 = 0;
-    g->x1 = 0x140;
-    g->x2 = 0;
-    g->x3 = 0x140;
-    setRGB0(g, 0, 0, 0);
-    setRGB1(g, 0, 0, 0);
-    setRGB2(g, 0xC0, 0xFF, 0xE0);
-    setRGB3(g, 0xC0, 0xFF, 0xE0);
-    setSemiTrans(g, 0);
-    db = PS1_P(GameDB, D_80098934[0]);
-    AddPrim(&db->ot[7], g);
-    g = (POLY_G4 *)((u8 *)g + 0x28);
-
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(g);
-    func_800137D4();
-}
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_80013FB8);
-#endif
-
-/* MATCHING (m7-farmperm3: a farm permuter hit). `zero` stands for the constant 0 in the u coordinates, the semi-transparency flag and the display-buffer index (D_80098934[zero]),
- * which is what makes cc1 reload the buffer pointer for each AddPrim as the original does. The native test src/pc/functest/func_80014394.c stays. A KNOWN DIFFERENCE: a primitive
- * pointer (scratchpad 0x70) in the uncached view is advanced by the asm as it is, but stored back by this C as the KSEG0 address (PS1_A); shown by PC_FUNCTEST_PROBE_KSEG1=1,
- * whole-game reachability unknown (the test header). */
-/* Draws two grey, opaque textured quads (POLY_FT4) from the primitive buffer into small-OT entry 2: the first at x 0x38..0x108, y 0xB0..0xC0
- * (picture u 0..0xD0, v 0xA0..0xB0), the second at x 0x20..0x120, y 0xD0..0xE8 (u 0..0xFF, v 0xB0..0xC8); both use the texture page at
- * (0x140, 0x100) and the clut at (0, 0x1F1). Advances the primitive write pointer past both. */
-void func_80014394(void) {
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
-    GameDB *db;
-    s32 zero;
-
-    setPolyFT4(p);
-    p->tpage = GetTPage(0, 0, 0x140, 0x100);
-    p->clut = GetClut(0, 0x1F1);
-    setXY4(p, 0x38, 0xB0, 0x108, 0xB0, 0x38, 0xC0, 0x108, 0xC0);
-    zero = 0;
-    setUV4(p, zero, 0xA0, 0xD0, 0xA0, zero, 0xB0, 0xD0, 0xB0);
-    setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, zero);
-    db = PS1_P(GameDB, D_80098934[zero]);
-    AddPrim(&db->ot[2], p);
-    p++;
-
-    setPolyFT4(p);
-    p->tpage = GetTPage(0, 0, 0x140, 0x100);
-    p->clut = GetClut(0, 0x1F1);
-    setXY4(p, 0x20, 0xD0, 0x120, 0xD0, 0x20, 0xE8, 0x120, 0xE8);
-    setUV4(p, zero, 0xB0, 0xFF, 0xB0, zero, 0xC8, 0xFF, 0xC8);
-    setRGB0(p, 0x80, 0x80, 0x80);
-    setSemiTrans(p, zero);
-    db = PS1_P(GameDB, D_80098934[zero]);
-    AddPrim(&db->ot[2], p);
-    p++;
-    *prim_ptr = PS1_A(p);
-}
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/func_8001456C.c. Near-match: 51 differing lines, size 1360 vs 1364 bytes (score 2550; it was 304 lines,
- * 840 vs 1364 bytes, score 26490, with the quad as a called helper and the fourth tab filled per case). What is left is scheduling and branch layout:
- * the third tab's y and right-x stores, which the original makes after the colour bytes; the fourth tab's clut choice, whose arm for arg0 == 3 the
- * original reaches by a taken beq (here the other arm is, by a bne: eight forms of the choice tried, none moves it); the delay slots of the fourth
- * tab's default and of the plate's branch. */
-extern s8 D_800C1B6B[];
-
-/* The corners of a tab's quad: the rectangle (xl, yt)-(xr, yb) showing the texture rectangle (ul, vt)-(ur, vb). */
-#define MENU_TAB_RECT(p, xl, yt, xr, yb, ul, vt, ur, vb) \
-    {                                                   \
-        (p)->x0 = xl;                                   \
-        (p)->y0 = yt;                                   \
-        (p)->x1 = xr;                                   \
-        (p)->y1 = yt;                                   \
-        (p)->x2 = xl;                                   \
-        (p)->y2 = yb;                                   \
-        (p)->x3 = xr;                                   \
-        (p)->y3 = yb;                                   \
-        setUV4(p, ul, vt, ur, vt, ul, vb, ur, vb);      \
-    }
-/* One textured quad of the menu's tab strip from the primitive buffer: MENU_TAB_RECT's corners on the page (0, 0, 0x140, 0x100) with the clut at
- * (clutx, 0x1F1), flat grey, linked into layer 2 of the display buffer (the original has it written out at each tab, so it is a macro here). */
-#define MENU_TAB_QUAD(p, clutx, xl, yt, xr, yb, ul, vt, ur, vb)       \
-    {                                                                  \
-        setlen(p, 9);                                                  \
-        setcode(p, 0x2C);                                              \
-        (p)->tpage = GetTPage(0, 0, 0x140, 0x100);                     \
-        (p)->clut = GetClut(clutx, 0x1F1);                             \
-        MENU_TAB_RECT(p, xl, yt, xr, yb, ul, vt, ur, vb);              \
-        setRGB0(p, 0x80, 0x80, 0x80);                                  \
-        setSemiTrans(p, 0);                                            \
-        db = PS1_P(GameDB, D_80098934[0]);                             \
-        AddPrim(&db->ot[2], p);                                        \
-    }
-
-/* Draws the title menu's tab strip (arg0 = the highlighted tab, 0..3): three tabs (rows at y 0x94, 0xA4 and 0xB4, the clut x 0x20 for the
- * highlighted one and 0x10 for the others), a fourth tab only while D_800C1B28 is set (its picture and clut follow the signed byte
- * D_800C1B6B, 0..2; any other value leaves the packet unfilled but still links it) and a semi-transparent black plate behind them. The callers
- * pass a signed byte; the original compares the whole register, so the parameter is a word. */
-void func_8001456C(s32 arg0) {
-    POLY_FT4 *p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    POLY_F4 *f;
-    GameDB *db;
-
-    MENU_TAB_QUAD(p, arg0 == 0 ? 0x20 : 0x10, 0x68, 0x94, 0xD8, 0xA4, 0, 0xC8, 0x70, 0xD8);
-    p++;
-    MENU_TAB_QUAD(p, arg0 == 1 ? 0x20 : 0x10, 0x68, 0xA4, 0xD8, 0xB4, 0x70, 0xC8, 0xE0, 0xD8);
-    p++;
-    MENU_TAB_QUAD(p, arg0 == 2 ? 0x20 : 0x10, 0x78, 0xB4, 0xC8, 0xC4, 0, 0xD8, 0x50, 0xE8);
-    p++;
-    if (D_800C1B28[0] != 0) {
-        s32 t;
-
-        setlen(p, 9);
-        setcode(p, 0x2C);
-        p->tpage = GetTPage(0, 0, 0x140, 0x100);
-        t = ((s8)D_800C1B6B[0] + 1) * 2;
-        p->clut = GetClut((arg0 == 3 ? t + 1 : t + 2) * 0x10, 0x1F1);
-        setRGB0(p, 0x80, 0x80, 0x80);
-        setSemiTrans(p, 0);
-        switch ((s8)D_800C1B6B[0]) {
-        case 0:
-            MENU_TAB_RECT(p, 0x84, 0xC4, 0xBC, 0xD4, 0x50, 0xD8, 0x88, 0xE8);
-            break;
-        case 1:
-            MENU_TAB_RECT(p, 0x78, 0xC4, 0xC8, 0xD4, 0x88, 0xD8, 0xD8, 0xE8);
-            break;
-        case 2:
-            MENU_TAB_RECT(p, 0x84, 0xC4, 0xBC, 0xD4, 0, 0xE8, 0x38, 0xF8);
-            break;
-        }
-        db = PS1_P(GameDB, D_80098934[0]);
-        AddPrim(&db->ot[2], p);
-        p++;
-    }
-    f = (POLY_F4 *)p;
-    setcode(f, 0x28);
-    setlen(f, 5);
-    setRGB0(f, 0, 0, 0);
-    setSemiTrans(f, 1);
-    if (D_800C1B28[0] != 0) {
-        setXY4(f, 0x60, 0x90, 0xE0, 0x90, 0x60, 0xD8, 0xE0, 0xD8);
-    } else {
-        setXY4(f, 0x60, 0x90, 0xE0, 0x90, 0x60, 0xC8, 0xE0, 0xC8);
-    }
-    db = PS1_P(GameDB, D_80098934[0]);
-    AddPrim(&db->ot[2], f);
-    p++;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p);
-}
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", func_8001456C);
-#endif

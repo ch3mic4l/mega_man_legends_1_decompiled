@@ -17,7 +17,7 @@ void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
 void func_8010BB90(StgRec *);
 s16 func_80107330(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
@@ -44,7 +44,7 @@ extern u8 D_800989F8[];
 void func_80100530(void);
 void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_800316BC(void);
 extern u8 D_80114EB8[];
@@ -169,8 +169,8 @@ void func_80103FE4(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
 void func_801043D8(StgRec *arg0);
 extern u32 D_80115EF0[];
-void func_80104A18(StgRec *arg0);
-void func_80104DD0(u8 *arg0);
+void func_80104A18(ObjHdr *arg0);
+void func_80104DD0(StgRec *arg0);
 extern u32 D_80115F20[];
 void func_80104DF0(StgRec *arg0);
 extern u8 D_80115F30[][16];
@@ -190,7 +190,7 @@ extern u8 D_80115FFC[];
 void func_80105028(StgRec *arg0);
 u8 func_80107380(StgRec *, s32, s32);
 void func_8010518C(StgRec *arg0);
-void func_80105270(u8 *arg0);
+void func_80105270(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80105298(StgRec *arg0);
 void func_80105314(StgRec *arg0);
@@ -205,13 +205,13 @@ void func_801056BC(StgRec *arg0);
 extern u8 D_80116038[][16];
 extern u8 D_80116028[];
 void func_801056F0(StgRec *arg0);
-void func_80105B60(u8 *arg0);
+void func_80105B60(StgRec *arg0);
 void func_80105B88(StgRec *arg0);
 void func_80105C30(StgRec *arg0);
 extern u32 D_80116068[];
 void func_80105CBC(StgRec *arg0);
 void func_80105CF8(StgRec *arg0);
-void func_8010611C(u8 *arg0);
+void func_8010611C(StgRec *arg0);
 void func_80106144(StgRec *arg0);
 void func_801061EC(StgRec *arg0);
 void func_80106250(StgRec *arg0);
@@ -268,7 +268,7 @@ extern u32 D_80116130[];
 void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
-void func_80108630(StgRec *arg0);
+void func_80108630(ObjHdr *arg0);
 void func_80109958(u8 *arg0);
 void func_8010AEE4(StgRec *);
 void func_8010BA38(StgRec *arg0);
@@ -276,7 +276,7 @@ void func_8010BB70(StgRec *);
 void func_8010BC6C(StgRec *arg0);
 void func_8010CBB4(StgRec *arg0);
 void func_8010E584(StgRec *arg0);
-extern s16 D_800B5206;
+extern s16 D_800B5206[];
 extern s8 D_800B5226;
 extern s32 D_800B5270;
 typedef struct {
@@ -293,11 +293,11 @@ void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_8010F0D4(void *arg0);
 extern u32 D_801163EC[];
-void func_8010FCB8(StgRec *arg0);
+void func_8010FCB8(ObjHdr *arg0);
 void func_801101EC(StgRec *arg0, StgFx *arg1);
 void func_8011022C(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116410[];
-void func_8011025C(StgRec *arg0);
+void func_8011025C(ObjHdr *arg0);
 void func_8002CA10(void *, s32, s32, s32);
 void func_80111788();
 void func_80111864(StgRec *);
@@ -311,20 +311,110 @@ void func_801118B4(StgRec *arg0);
 void func_8011272C(StgRec *arg0, StgFx *arg1);
 void func_80112784(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116544[];
-void func_801127C0(StgRec *arg0);
-void func_80113154(u8 *arg0);
+void func_801127C0(ObjHdr *arg0);
+void func_80113154(StgRec *arg0);
 void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
 void func_80113174(ObjHdr *h);
 void func_80113A14(StgRec *arg0);
-void func_80113A48(u8 *arg0);
+void func_80113A48(StgRec *arg0);
 extern u32 D_80116574[];
 void func_80113A68(StgRec *arg0);
 void func_80113BEC(ObjHdr *h);
 extern u32 D_80116580[];
-void func_80113D54(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80113D90", func_80113D90);
+void func_80113D54(ObjHdr *arg0);
+/* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
+ * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
+ * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
+ * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
+typedef struct {
+    s8 b[3];
+} Bytes3;
+extern Bytes3 D_801002B8;
+extern Bytes3 D_801002BC;
+/* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+void func_80113D90(StgRec *h) {
+    StgFx *obj = (StgFx *)h;
+    Bytes3 sp0;
+    Bytes3 sp8;
 
+    obj->kind |= 2;
+    switch (obj->f3) {
+    case 0:
+        obj->f14 = 0x3D48000E;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        obj->f24 = 0x30;
+        obj->f08 = 1;
+        obj->f18 = 0x2E808080;
+        obj->f0B = 3;
+        break;
+    case 1:
+        obj->f24 = 1;
+        obj->f14 = 0x3D48000E;
+        obj->f08 = 2;
+        obj->f09 = 1;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        switch ((s8)obj->f0C) {
+        case 0:
+            obj->f18 = 0x2E000080;
+            obj->f26 = 8;
+            break;
+        case 1:
+            obj->f18 = 0x2E008000;
+            obj->f26 = 0x800;
+            break;
+        case 2:
+            obj->f18 = 0x2E008080;
+            obj->f26 = 0x808;
+            break;
+        }
+        break;
+    case 2:
+        obj->f14 = 0x3D48000E;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        obj->f08 = 3;
+        obj->f18 = 0x2E000080;
+        obj->f26 = 0x10;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f24 = 0x28;
+        obj->f09 = obj->f3; /* re-reads f3 after the stores: a local copy of the kind changes the code (12 differing lines) */
+        break;
+    case 3:
+        obj->f14 = 0x3D48002E;
+        obj->f22 = 0xE0;
+        obj->f23 = 0x60;
+        obj->f08 = 4;
+        obj->f09 = 0xC;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f18 = 0x2E808080;
+        obj->f26 = 0;
+        sp0 = D_801002B8;
+        sp8 = D_801002BC;
+        obj->f24 = *((u8 *)&sp0 + (s8)obj->f0C);
+        obj->f0C = *((u8 *)&sp8 + (s8)obj->f0C);
+        obj->kind |= 0x20;
+        break;
+    case 4:
+        obj->f14 = 0x3D08000E;
+        obj->f22 = 0xE0;
+        obj->f23 = 0x20;
+        obj->f08 = 3;
+        obj->f18 = 0x2E000080;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f26 = 0;
+        obj->f24 = 0x28;
+        obj->kind |= 0x20;
+        break;
+    }
+}
+
+/* Effect update. f0B counts down; at 0 the record is released with func_80031988. Otherwise the word at +0x18 += 0xFFDFDFE0 and the halfword at +0x24 += 8. */
 void func_80114020(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {
@@ -335,6 +425,7 @@ void func_80114020(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
+/* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing. */
 void func_80114084(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -374,15 +465,17 @@ void func_80114084(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_80114168(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+/* Effect update. When f24 is 0 or below the record is released with func_80031988; otherwise f24 -= 8 and the word at +0x18 -= the halfword at +0x26. */
+void func_80114168(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
+/* Effect update. When f09 is 0 the record is released with func_80031988; otherwise the word at +0x18 += 0xFFF5F5F6, the halfword at +0x24 += f0C and f09 counts down. */
 void func_801141BC(StgRec *arg0) {
     if (arg0->f09 == 0) {
         func_80031988((u8 *)arg0);
@@ -395,6 +488,7 @@ void func_801141BC(StgRec *arg0) {
 
 extern u32 D_80116594[];
 
-void func_8011422C(StgFx *arg0) {
-    PS1_FN(StgFxFn, D_80116594[arg0->f3])(arg0);
+/* Calls the handler D_80116594[f3] with the record. */
+void func_8011422C(ObjHdr *h) {
+    PS1_FN(StgFxFn, D_80116594[((StgFx *)h)->f3])(((StgFx *)h));
 }

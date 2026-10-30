@@ -1,12 +1,12 @@
 /* Equivalence test of the FUNCTIONAL `func_8005382C` (src/main/game_800485E4.c): starts a message in one of the five text slots (the 0xC4-byte records at
- * D_800BB6B8). Group C of the card design (the card screens start their texts with it), first entered on the title's Continue. Its callee Cd_enqueue_2 is C
+ * Moji_work). Group C of the card design (the card screens start their texts with it), first entered on the title's Continue. Its callee Cd_enqueue_2 is C
  * and MATCHING, so it runs for real (it appends a kind-2 record {2, file, arg8, argC} at the tail word D_800989A4 and moves the tail on by 0x10; with arg8 = 1
  * it first removes the queued kind-2/arg8-1 records past the first: the queue of a case holds none, so the scan finds only the record of an earlier call of
  * the same function, and two calls in a row leave one record).
  * The expectation comes from the original asm, read instruction by instruction (func_8005382C.s of the matching build's split), slot s, text t, entry n:
  *
  *   - D_80098A58 (lw, gp) is ANDed with 0x400000 and D_80098824 is loaded: either nonzero returns 0 with nothing else touched;
- *   - the record is R = D_800BB6B8 + s*0xC4 (s*3 << 4, + s, << 2); if the word at R has 0x40000 Cd_enqueue_2(0, 1, 0) runs; then for s != 4 the word at
+ *   - the record is R = Moji_work + s*0xC4 (s*3 << 4, + s, << 2); if the word at R has 0x40000 Cd_enqueue_2(0, 1, 0) runs; then for s != 4 the word at
  *     D_800BB9C8 (slot 4's record) is loaded after that and, with 0x40000, Cd_enqueue_2(0, 1, 0) runs again; D_800BB9C8 := 0 and the halfword D_800BBA8A := 0xFF
  *     (slot 4's +0xC2); the word to store at R is 0x80000000 either way;
  *   - then, in this order: R+0 := 0x80000000; byte R+0x3F := 1; byte R+0x3E := 0, then the byte R+0x3E is loaded (the colour, 0) and kept in a register;
@@ -36,7 +36,7 @@
 #include <stdio.h>
 #include <string.h>
 
-#define REC 0x000BB6B8u /* D_800BB6B8 */
+#define REC 0x000BB6B8u /* Moji_work */
 #define RECLEN 0xC4u
 #define R_LO (REC - 0x40u)
 #define R_LEN (5u * RECLEN + 0x80u)

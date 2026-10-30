@@ -99,7 +99,7 @@ void func_8010E248(StgRec *);
 void func_8010E2C8(StgRec *);
 void func_8010E208(StgRec *arg0);
 void func_8010E3B0(StgRec *arg0);
-void func_8010E460(u8 *arg0);
+void func_8010E460(StgRec *arg0);
 s32 func_8010F8E8();
 extern u32 D_8011E110[];
 void func_8010EA34(StgRec *arg0);
@@ -121,8 +121,8 @@ void func_80110018(StgRec *arg0);
 void func_8011396C(StgRec *arg0, StgFx *arg1);
 void func_801139C4(StgRec *arg0, StgFx *arg1);
 extern u32 D_8011E2BC[];
-void func_80113A00(StgRec *arg0);
-void func_80114394(u8 *arg0);
+void func_80113A00(ObjHdr *h);
+void func_80114394(StgRec *arg0);
 extern u32 D_8011E2D8[];
 void func_801143B4(ObjHdr *h);
 void func_801149F0(StgRec *h);
@@ -136,7 +136,7 @@ extern s32 D_8011E9C0;
 void func_80115A0C(StgRec *arg0);
 void func_80115BD0(StgRec *h);
 extern u32 D_8011E314[];
-void func_80115D78(StgRec *arg0);
+void func_80115D78(ObjHdr *h);
 void func_80115E60(StgRec *);
 extern u16 D_8011E388[];
 void func_8011600C(StgRec *arg0);
@@ -149,11 +149,102 @@ void func_8011674C(StgRec *arg0);
 void func_80116968(StgRec *);
 void func_80116A30(StgRec *);
 void func_80116928(StgRec *arg0);
-void func_80116BB8(u8 *arg0);
+void func_80116BB8(StgRec *arg0);
 extern u32 D_8011E398[];
-void func_80116BD8(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80116C14);
+void func_80116BD8(ObjHdr *arg0);
+/* Sets up a stage 9 effect record by the kind in its byte +3 (`h` is the record, an StgFx; the caller is not traced; it calls nothing). Every kind first sets bit 1 of the flag
+ * byte; kinds above 4 do no more. It stores the three words of the picture (+0x14, +0x18 and the halfwords +0x24 / +0x26), the size bytes +0x22 / +0x23 and the state bytes
+ * +8 / +9 (+0xA / +0xB) of each kind: kind 0 and kind 2 are the plain ones, kind 1 picks the colour word and the halfword +0x26 by the signed byte +0xC (0, 1, 2),
+ * kind 4 is kind 2's twin with the flag 0x20. Kind 3 copies the two three-byte tables D_8010029C and D_801002A0 to the stack and sets the halfword +0x24 from the first by
+ * the index in +0xC and replaces +0xC by the entry of the second, with flag 0x20. What the kinds stand for is not decoded. Proposed name: Stg09_fx_init (docs/naming.md); its equivalence test, src/pc/functest/st09_func_80116C14.c, stays. */
+typedef struct {
+    s8 b[3];
+} Bytes3;
+extern Bytes3 D_8010029C;
+extern Bytes3 D_801002A0;
 
+/* ORs mask 2 into kind, then sets fields by f3. Cases 0-4 set f14, f22, f23, f24, f08, f18 (f26 where noted; in case 1 f18 and f26 only for the (s8)f0C values listed); the halfword at +0xA is cleared in cases 1-4. Any other f3 only gets the OR into kind. 0: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f24 = 0x30, f08 = 1, f18 = 0x2E808080, f0B = 3. 1: f24 = 1, f14 = 0x3D48000E, f08 = 2, f09 = 1, f22 = 0x40, f23 = 0x20, and by (s8)f0C: 0 -> f18 = 0x2E000080, f26 = 8; 1 -> 0x2E008000, 0x800; 2 -> 0x2E008080, 0x808. 2: f14 = 0x3D48000E, f22 = 0x40, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f26 = 0x10, f24 = 0x28, f09 = f3. 3: f14 = 0x3D48002E, f22 = 0xE0, f23 = 0x60, f08 = 4, f09 = 0xC, f18 = 0x2E808080, f26 = 0, f24 = byte (s8)f0C of D_8010029C, f0C = byte (s8)f0C of D_801002A0, mask 0x20 ORed into kind. 4: f14 = 0x3D08000E, f22 = 0xE0, f23 = 0x20, f08 = 3, f18 = 0x2E000080, f09 = 0, f26 = 0, f24 = 0x28, mask 0x20 ORed into kind. */
+void func_80116C14(StgRec *h) {
+    StgFx *obj = (StgFx *)h;
+    Bytes3 sp0;
+    Bytes3 sp8;
+
+    obj->kind |= 2;
+    switch (obj->f3) {
+    case 0:
+        obj->f14 = 0x3D48000E;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        obj->f24 = 0x30;
+        obj->f08 = 1;
+        obj->f18 = 0x2E808080;
+        obj->f0B = 3;
+        break;
+    case 1:
+        obj->f24 = 1;
+        obj->f14 = 0x3D48000E;
+        obj->f08 = 2;
+        obj->f09 = 1;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: a halfword over f0A and f0B */
+        switch ((s8)obj->f0C) {
+        case 0:
+            obj->f18 = 0x2E000080;
+            obj->f26 = 8;
+            break;
+        case 1:
+            obj->f18 = 0x2E008000;
+            obj->f26 = 0x800;
+            break;
+        case 2:
+            obj->f18 = 0x2E008080;
+            obj->f26 = 0x808;
+            break;
+        }
+        break;
+    case 2:
+        obj->f14 = 0x3D48000E;
+        obj->f22 = 0x40;
+        obj->f23 = 0x20;
+        obj->f08 = 3;
+        obj->f18 = 0x2E000080;
+        obj->f26 = 0x10;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f24 = 0x28;
+        obj->f09 = obj->f3; /* re-reads f3 after the stores: a local copy of the kind changes the code (12 differing lines) */
+        break;
+    case 3:
+        obj->f14 = 0x3D48002E;
+        obj->f22 = 0xE0;
+        obj->f23 = 0x60;
+        obj->f08 = 4;
+        obj->f09 = 0xC;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f18 = 0x2E808080;
+        obj->f26 = 0;
+        sp0 = D_8010029C;
+        sp8 = D_801002A0;
+        obj->f24 = *((u8 *)&sp0 + (s8)obj->f0C);
+        obj->f0C = *((u8 *)&sp8 + (s8)obj->f0C);
+        obj->kind |= 0x20;
+        break;
+    case 4:
+        obj->f14 = 0x3D08000E;
+        obj->f22 = 0xE0;
+        obj->f23 = 0x20;
+        obj->f08 = 3;
+        obj->f18 = 0x2E000080;
+        obj->f09 = 0;
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
+        obj->f26 = 0;
+        obj->f24 = 0x28;
+        obj->kind |= 0x20;
+        break;
+    }
+}
+
+/* f0B--; when it reaches 0 the record is freed with func_80031988. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8. */
 void func_80116EA4(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {
@@ -164,6 +255,7 @@ void func_80116EA4(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
+/* f09 0: f09 = 1 and (s8)f0C selects f18 and f26 (0 -> 0x2E000080, 8; 1 -> 0x2E008000, 0x800; 2 -> 0x2E008080, 0x808); then the step below. f09 1: the step. f09 2 or more: nothing. Step: with t = (s16)f24, when t >= 0x20, f09 = 2 and f24 = 0; otherwise f24 = t + 6 and f18 += f26. */
 void func_80116F08(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -203,15 +295,17 @@ void func_80116F08(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_80116FEC(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+/* When f24 is 0 or less, the record is freed with func_80031988. Otherwise f24 -= 8 and f18 -= f26. */
+void func_80116FEC(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
+/* When f09 is 0, the record is freed with func_80031988. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--. */
 void func_80117040(StgRec *arg0) {
     if (arg0->f09 == 0) {
         func_80031988((u8 *)arg0);
@@ -224,13 +318,15 @@ void func_80117040(StgRec *arg0) {
 
 extern u32 D_8011E3AC[];
 
-void func_801170B0(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011E3AC[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011E3AC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801170B0(StgRec *obj) {
+    PS1_FN(StgFn, D_8011E3AC[obj->f08])(obj);
 }
 
 void func_800319F4(u8 *arg0);
 extern u32 D_8011E9C8;
 extern u32 D_8011E9CC;
+/* key = func_8003AC24(0x50000). When key is 0: func_800319F4(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; D_8011E9C8 = n->sub[0]; D_8011E9CC = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
 void func_801170EC(StgRec *arg0) {
     StgNode *n;
     s32 key = func_8003AC24(0x50000);
@@ -250,6 +346,7 @@ void func_801170EC(StgRec *arg0) {
     }
 }
 
+/* Twice (i = 0, 1): the word at +0x1C, +0x20 of the record (p advances by 4) is the PS1 address of a block. a = block word 0 + 0x10001, b = block word 1 + 0x10001; when a > 0xC0C0FEBF, a = 0xC080FE80 and b = 0xC0BFFEBF. Block words 0..7 = a, b, a, b, a, b, a, b. */
 void func_80117180(StgRec *arg0) {
     u8 *p;
     s32 i;
@@ -282,24 +379,43 @@ void func_80117180(StgRec *arg0) {
     } while (i < 2);
 }
 
-void func_801171FC(void) {}
+void func_801171FC(StgRec *arg0) {}
 
-void func_80117204(void) {}
+void func_80117204(StgRec *arg0) {}
 
 extern u32 D_8011E3BC[];
 
-void func_8011720C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011E3BC[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011E3BC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8011720C(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_8011E3BC[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_80117248);
+extern StgPos D_8011E3C8[3];
 
-s32 func_80048C60(s16 *);
+/* Sets up the three entries: each one's tile index (0xC + 2 * i) from the position D_8011E3C8[i], the halfword at 0x14 + 2 * i to 0x80,
+ * the delay byte (5 + i) to i * 64 and the tile row's y to -0x180; then clears the state bytes 8..0xB and steps the mode. */
+void func_80117248(StgRec *arg0) {
+    u32 i;
 
+    for (i = 0; i < 3; i++) {
+        ((u16 *)arg0)[6 + i] = Map_cell_tile((s16 *)&D_8011E3C8[i]); /* PS1-layout */
+        ((u16 *)arg0)[10 + i] = 0x80; /* PS1-layout */
+        /* base first: `((u8 *)arg0)[5 + i]` gives `addu v1,s1,s3` (1 line) */
+        ((u8 *)arg0 + i)[5] = i << 6; /* PS1-layout */
+        /* an s16 store: through the u16 field the constant is `li v1,0xfe80` (1 line) */
+        *(s16 *)&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[((u16 *)arg0)[6 + i]].b = -0x180; /* PS1-layout */
+    }
+    *(u32 *)((u8 *)arg0 + 8) = 0; /* PS1-layout: the three state bytes 8..0xA and 0xB in one word */
+    arg0->f04++;
+}
+
+s32 Map_cell_tile(s16 *);
+
+/* When Map_cell_tile at the player's pos equals the halfword at +0xC, f04 += 1. */
 void func_80117300(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (func_80048C60((s16 *)&pl->pos) == *(u16 *)((u8 *)arg0 + 0xC) /* PS1-layout */) {
+    if (Map_cell_tile((s16 *)&pl->pos) == *(u16 *)((u8 *)arg0 + 0xC) /* PS1-layout */) {
         arg0->f04 += 1;
     }
 }
@@ -339,10 +455,12 @@ void func_80117354(StgRec *arg0) {
 
 extern u32 D_8011E41C[];
 
-void func_80117488(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011E41C[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011E41C holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80117488(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_8011E41C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
+/* f09 = 0, state = 0, f0B = 0, f08++. */
 void func_801174C4(StgRec *arg0) {
     arg0->f09 = 0;
     arg0->state = 0;
@@ -354,6 +472,7 @@ INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_801174E0);
 
 extern u32 D_8011E424[];
 
-void func_80117878(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011E424[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011E424 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80117878(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_8011E424[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }

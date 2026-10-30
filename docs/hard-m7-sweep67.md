@@ -9,7 +9,7 @@ Six functions MATCHING (no FUNCTIONAL, no new functest), each on the first or se
 | `st1d:func_80111300` | 164 B | a stage object's per-frame step; the colour is chosen by an `if`/`else` that stores `f40` in each arm, with the arms in this order (the `?:` form and a `color` local both keep a constant in a register: 11 differing lines); the `(u16)` cast is needed (formlint NEEDED, 1 differing line) |
 | `st17:Stg_anim_palette_step` (was `func_801144B4`) | 500 B | the st0b `func_80116444` code with st17's tables, matched at once |
 | `st08:Stg_entry_setup` (was `func_80100384`) | 500 B | a `switch` on the entry (case 0, case 4, default); the file's scalar `D_800C1B62` declaration moved up for it |
-| `st0c:Stg_entry_setup` (was `func_80100C18`) | 464 B | sweep66's 3-line miss: the player pointer is taken **after the 0x48 store and before the 0x4C store** (not at the top, not before the 0x48 store): then it sits in `v1`, the rest follows; and the `func_8001DA58(0x1A)` arms are `== 0 ? 0 : 1` in that order |
+| `st0c:Stg_entry_setup` (was `func_80100C18`) | 464 B | sweep66's 3-line miss: the player pointer is taken **after the 0x48 store and before the 0x4C store** (not at the top, not before the 0x48 store): then it sits in `v1`, the rest follows; and the `Sce_flag_test(0x1A)` arms are `== 0 ? 0 : 1` in that order |
 
 ## Names (m7-sweep67 naming pass, `docs/naming.md`)
 - `Stg_anim_start` takes the st0b copy (eleven MATCHING copies; the rule in the sweep66 r3 review).

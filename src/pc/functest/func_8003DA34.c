@@ -13,7 +13,7 @@
  *   - phase 3: E068, then h = the signed +0x46: when -h < 0x241 (the slti) 41DDC(rec, 0x12, 0, 1), +0x46 = 0, the phase (loaded after the call) + 2; else +0x46 = h + 0x240;
  *   - phase 4: 41DDC(rec, 0x12, 0, 1), the phase + 1, then phase 5's code; phase 5: E068, +0x46 += 0x30; phase 6 and 7..255: nothing.
  * func_8003E068 (the stick update and, with +0x74 zero, the fall: 41DDC(0x13 or 0x16), sound 0x93, +9 = 8, +0xA = 6) runs for real: its callees func_80042044/func_80042154 (the angle
- * +0x56 plus +0xB4) and func_80041E90 -> func_8002FEA4 -> func_80030058 (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh
+ * +0x56 plus +0xB4) and func_80041E90 -> func_8002FEA4 -> Offset_rotate_y (RotMatrixY, ApplyMatrixLV of the libgte HLE) -> func_80030150 move the position +0x1C..+0x24 and refresh
  * +0x14..+0x18. The real libgte reads the quarter-wave table D_80092348, which is zero in the test's RAM: the test writes the formula 4096 * sin(2 pi i / 4096) there and restores it.
  *
  * Expectations: (1) the literal rows `fixtures`: the complete image (the record's 0x180 bytes, the first three queue slots and the slot at the sentinel, the queue's write pointer
@@ -431,7 +431,7 @@ static const Fx fixtures[] = {
      .in = {H(0x44, 0x0080), H(0x46, 0x0018), H(0x48, 0x0040), H(0x56, 0x0800)},
      .out = {H(0x46, 0x0048), H(0xB4, 0), W(0x1C, 0xFFFD0000), W(0x20, 0x00038000), W(0x24, 0x00098000), H(0x14, 0xFFFD), H(0x16, 4), H(0x18, 0x000A)},
      .lv = 3},
-    {.name = "phase 5, +0x44 = -0x80: func_80030058 flips the sign of z and x and adds the half turn: angle 0 -> 0x800",
+    {.name = "phase 5, +0x44 = -0x80: Offset_rotate_y flips the sign of z and x and adds the half turn: angle 0 -> 0x800",
      .state = 5, .mask = 0,
      .in = {H(0x44, 0xFF80), H(0x46, 0x0018), H(0x48, 0x0040)},
      .out = {H(0x46, 0x0048), H(0xB4, 0), W(0x1C, 0x00050000), W(0x20, 0x00038000), W(0x24, 0x00098000), H(0x14, 5), H(0x16, 4), H(0x18, 0x000A)},

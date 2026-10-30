@@ -40,6 +40,11 @@ accepted.
 The original keeps `arg0`, `arg1` and `a` in `s0` / `s1` / `s2`. Forms a, b, d, f, g, h, k: 9 lines; c (`arg0++` in place of an index):
 8 lines but 100 against 104 bytes; e (the calls swapped): 10; i: 12. The farm permuter's best was a `do { } while (0)` device.
 
+m7-mainsecond3 (2026-10-28), no match: the whole return as one expression, `((b - a) * arg1) / 128 + a`, `b = f(arg0 + 1) - a`,
+`arg1 *= b - a` and the earlier statement orders: all 11 lines at 96 against 104 bytes. What differs is that the original keeps `a` in its own
+register (`s2`) while `arg0` stays live in `s0` until the second call's delay slot, and copies `a1` into `s1` before the first call; cc1 puts
+`a` in `s0`'s place. No further forms worth trying; stays FUNCTIONAL.
+
 ### `func_80025874` (`game_800203A8.c`): 13 differing lines, unchanged
 
 One variable for the head word and then the counter (`u32 i = *(u32 *)arg0; ... i = 0;`) gets the original's register sharing, but `i`
@@ -115,7 +120,7 @@ queued and not run.
 ### Not tried
 
 - `func_800133D8`: its stores need non-$gp addressing, which waits for D1's file-boundary decision (its comment).
-- `Moji_draw_E5_short_list_text_request`, `func_800411DC`, `func_80046A0C`: register-allocation gaps that earlier tasks have already worked through with the permuter
+- `Moji_draw_E5_short_list_text_request`, `Actor_seek_target`, `func_80046A0C`: register-allocation gaps that earlier tasks have already worked through with the permuter
   (their comments); nothing new to try.
 - `func_8005382C`: its 11-line form needs `D_80098824` declared `[]`, which lane 4 is doing (m7-lane4f).
 - The `game_80031618.c` functions: the file's `-G0` question is not settled.

@@ -28,11 +28,11 @@ PS1_LAYOUT(PlayerSlot, 8);
 
 extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown; incomplete array preserves absolute addressing */
 
-void func_80037534(u8 *arg0) {
+void func_80037534(u8 *player) {
     PlayerSlot *slot;
     s32 i;
 
-    slot = (PlayerSlot *)(arg0 + 0x4F4); /* PS1-layout */
+    slot = (PlayerSlot *)(player + 0x4F4); /* PS1-layout */
     for (i = 0; i < 0x10; i++, slot++) {
         slot->f0 = 0;
         slot->idx = 0;
@@ -55,27 +55,31 @@ void func_80037594(void) {
     *(s16 *)(p + 0x4FA) = PS1_P(s16, D_80089EAC[i])[*(s8 *)(p + 0x4F5) * 4 + 1]; /* PS1-layout: the slot's val and idx */
 }
 
-s32 func_800375D4(u8 *arg0, s32 arg1) {
-    return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F4) * 4];
+/* Halfword 0 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f0` (+0x4F4) selects the entry of the slot's table D_80089EAC). */
+s32 func_800375D4(u8 *player, s32 slot_no) {
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + ((u32)slot_no << 3) + 0x4F4) * 4];
 }
 
-s32 func_80037604(u8 *arg0, s32 arg1) {
-    return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F5) * 4 + 1];
+/* Halfword 1 of the entry the slot `slot_no` of the player record `player` points at (the slot's `idx` (+0x4F5) selects the entry of the slot's table D_80089EAC). */
+s32 func_80037604(u8 *player, s32 slot_no) {
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + ((u32)slot_no << 3) + 0x4F5) * 4 + 1];
 }
 
-s32 func_80037634(u8 *arg0, s32 arg1) {
-    return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F6) * 4 + 2];
+/* Halfword 2 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f2` (+0x4F6) selects the entry of the slot's table D_80089EAC). */
+s32 func_80037634(u8 *player, s32 slot_no) {
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + ((u32)slot_no << 3) + 0x4F6) * 4 + 2];
 }
 
-s32 func_80037664(u8 *arg0, s32 arg1) {
-    return PS1_P(s16, D_80089EAC[arg1])[*((s8 *)arg0 + (arg1 << 3) + 0x4F7) * 4 + 3];
+/* Halfword 3 of the entry the slot `slot_no` of the player record `player` points at (the slot's `f3` (+0x4F7) selects the entry of the slot's table D_80089EAC). */
+s32 func_80037664(u8 *player, s32 slot_no) {
+    return PS1_P(s16, D_80089EAC[slot_no])[*((s8 *)player + ((u32)slot_no << 3) + 0x4F7) * 4 + 3];
 }
 
-void Stage_idx_damage(u16 arg0, s32 arg1);
+void Stage_idx_damage(u16 rec_no, s32 damage);
 
 /* The result of the hit test of an actor record: 0x7FFF when the byte +0xC7 (the top byte of the word at +0xC4) is set; else func_80049C24's hit mask (0: no hit, returned
- * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to Stage_idx_damage with arg1; then func_8004B414 bounces the record. Returns the mask. */
-s32 func_80037694(u8 *rec, s32 arg1) {
+ * at once); a mask with bits in 0xF0000 (and a positive 16-bit part) goes to Stage_idx_damage with damage; then func_8004B414 bounces the record. Returns the mask. */
+s32 func_80037694(u8 *rec, s32 damage) {
     s32 mask;
 
     if (*(u32 *)(rec + 0xC4) & 0xFF000000) {
@@ -84,7 +88,7 @@ s32 func_80037694(u8 *rec, s32 arg1) {
     mask = func_80049C24(rec);
     if (mask != 0) {
         if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
-            Stage_idx_damage(mask, arg1);
+            Stage_idx_damage(mask, damage);
         }
         func_8004B414(rec);
     } else {
@@ -93,10 +97,10 @@ s32 func_80037694(u8 *rec, s32 arg1) {
     return mask;
 }
 
-/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with arg1. */
-void func_80037738(s32 mask, s32 arg1) {
+/* The hit-mask step of func_80037694 on its own: a positive mask whose 16-bit part is at most 0x7FFF and that has bits in 0xF0000 goes to Stage_idx_damage with damage. */
+void func_80037738(s32 mask, s32 damage) {
     if (mask > 0 && (mask & 0xFFFF) <= 0x7FFF && (mask & 0xF0000)) {
-        Stage_idx_damage(mask, arg1);
+        Stage_idx_damage(mask, damage);
     }
 }
 
@@ -129,21 +133,21 @@ void Stage_idx_damage(u16 rec_no, s32 damage) {
     }
 }
 
-void func_80037890(s32 arg0, s32 arg1, s32 rec);
+void Stage_idx_debris(s32 arg0, s32 arg1, s32 rec);
 
-/* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to func_80037890 with the record: 4 when the shift is not 0, else 0, then 4. */
+/* Clears the count halfword (+6) of IDX record `rec` and hands its old shift (the top four bits) on to Stage_idx_debris with the record: 4 when the shift is not 0, else 0, then 4. */
 void func_80037818(s32 rec) {
     u16 *p;
-    u16 h;
-    u32 idx = rec & 0xFFFF;
+    u32 h; /* s32 is 1 differing line */
+    u32 idx = rec & 0xFFFF; /* NEEDED: the halfword record index; without the mask 12 differing lines, 84 -> 104 B */
 
     p = (u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + idx * 12); /* PS1-layout */
     h = *p;
     *p = 0;
     if ((h >> 12) == 0) {
-        func_80037890(0, 4, idx);
+        Stage_idx_debris(0, 4, idx);
     } else {
-        func_80037890(4, 4, idx);
+        Stage_idx_debris(4, 4, idx);
     }
 }
 
@@ -153,14 +157,13 @@ void func_8003786C(u16 rec) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].d = 0;
 }
 
-#ifdef NON_MATCHING
 /* Scatters debris from the IDX record `rec`: the centre is the record's position plus the offsets at +0xC..+0x11 of its node (the y offset halved; func_800398F8 is told the point, 0x1E, 0x3E8 and
  * 0x1388). Two bursts of short-lived StgFx records (func_80031618; none free: that piece is skipped): the first as type 5 (its position at +0x38), the second as type 1 (at +0x1C). A burst
  * has 1 << (bits - 1) pieces (nothing for bits 0) spread round a circle (angle steps of 0x1000 / count, less a random 0..31) at the radius `node word at +0x14 >> 17` (0 for a burst of one piece, and
  * the value stays 0 for the next burst), with a random height scatter of up to the node word's low half, halved. func_80037818 calls it with bits 0 or 4 and 4.
- * FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/func_80037890.c). Not matched: 7 differing lines, 808 bytes against 804 (docs/hard.md): cc1 sets the angle register to
- * 0 before the loop's entry test, the original after it. Loop forms (a for header, a do-while, a second angle variable) and a 10-minute permuter run (best score 280) did not change that; without the masks
- * of the shift counts (`& 31`: n - 1 is -1 for bits 0, undefined in C; the hardware masks) the built code is 800 bytes with 5 differing lines (score 225). */
+ * Each angle is the piece's index times the burst's step (the original's loop keeps the step product in a register it adds to: `i * step`, not a separate angle variable);
+ * the shift counts go through PS1_SHIFT_COUNT (bits 0 gives a count of -1: the PS1 uses its low five bits, the host masks it, nothing changes in the PS1 build).
+ * The functest (src/pc/functest/Stage_idx_debris.c) still checks it against the model of the asm. */
 typedef struct {
     u16 x, y, z, w;
 } Pos16; /* four halfwords read unsigned like the original (PS1-layout, 8 bytes) */
@@ -169,11 +172,11 @@ PS1_LAYOUT(Pos16, 8);
 #include "distbyte.h"
 u8 *func_80031618(void);
 
-void func_80037890(s32 bits1, s32 bits2, s32 rec) {
+void Stage_idx_debris(s32 bits1, s32 bits2, s32 rec) {
     Pos16 pos, shift;
     u8 *hed;
-    u32 scatter, radius, i, count2, angle, rnd, count1;
-    s32 step_a, step_b, sh;
+    u32 scatter, radius, i, count2, rnd, count1;
+    s32 step_a, step_b;
     StgFx *piece;
     s32 theta;
 
@@ -181,27 +184,25 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
     shift = *(Pos16 *)(hed + 0xC); /* PS1-layout */
     radius = *(u32 *)(hed + 0x14); /* PS1-layout */
     pos = *(Pos16 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + (u16)rec * 12);
-    scatter = radius & 0xFFFF;
+    scatter = radius & 0xFFFF; /* NEEDED: the low halfword; without the mask 1 differing line */
     radius >>= 17;
     pos.x += shift.x;
     pos.y += (s16)shift.y >> 1;
     pos.z += shift.z;
     func_800398F8(0x1E, 0x3E8, 0x1388, (s16 *)&pos);
-    sh = (bits1 - 1) & 31;
-    step_a = 0x1000 >> sh;
-    count1 = 1 << sh;
-    sh = (bits2 - 1) & 31;
-    step_b = 0x1000 >> sh;
-    count2 = 1 << sh;
+    step_a = 0x1000 >> PS1_SHIFT_COUNT(bits1 - 1);
+    count1 = 1 << PS1_SHIFT_COUNT(bits1 - 1);
+    step_b = 0x1000 >> PS1_SHIFT_COUNT(bits2 - 1);
+    count2 = 1 << PS1_SHIFT_COUNT(bits2 - 1);
     if (bits1 != 0) {
-        for (i = 0, angle = 0; i < count1; i++) {
+        for (i = 0; i < count1; i++) {
             piece = (StgFx *)func_80031618();
             if (piece != 0) {
                 piece->kind = 5;
                 piece->f2 = 0x80;
                 piece->f3 = 2;
                 rnd = rand();
-                theta = angle - (rnd & 0x1F);
+                theta = i * step_a - (rnd & 0x1F);
                 if (count1 == 1) {
                     radius = 0;
                 }
@@ -209,18 +210,17 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
                 piece->f38.y = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
                 piece->f38.z = pos.z + ((u32)(rsin(theta) * radius) >> 12);
             }
-            angle += step_a;
         }
     }
     if (bits2 != 0) {
-        for (i = 0, angle = 0; i < count2; i++) {
+        for (i = 0; i < count2; i++) {
             piece = (StgFx *)func_80031618();
             if (piece != 0) {
                 piece->f2 = 0x83;
                 piece->kind = 1;
                 piece->f3 = 2;
                 rnd = rand();
-                theta = angle - (rnd & 0x1F);
+                theta = i * step_b - (rnd & 0x1F);
                 if (count2 == 1) {
                     radius = 0;
                 }
@@ -228,13 +228,9 @@ void func_80037890(s32 bits1, s32 bits2, s32 rec) {
                 piece->f1E = pos.y - ((u32)((((rnd & 0xFF) + ((rnd >> 7) & 0xFF)) - 0x100) * (scatter >> 1)) >> 8);
                 piece->f20 = pos.z + ((u32)(rsin(theta) * radius) >> 12);
             }
-            angle += step_b;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037890);
-#endif
 
 /* The tile of a hit word: the low 16 bits of `hit` are an IDX record number (0x7FFF at most; a positive word only); the result is the low 12 bits of the halfword at +6 of that
  * record (0 when there are none: no tile), but only when bits 16..19 of the hit word are set (a hit that counts); else -1. The overlays use it as a "tile row" (st06 func_8010EE38). */
@@ -296,6 +292,8 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
  * record in the eight cells around (offsets D_80089EEC / D_80089EF4) go on the stack, then func_80037818 clears the record. No count left: the entry is popped and the
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80037CD8(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
@@ -337,6 +335,9 @@ void func_80037CD8(u16 cell) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037CD8);
+#endif
 
 extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void func_80037CD8(u16 arg0);
@@ -361,10 +362,10 @@ s32 rcos(s32 a);
 
 #define MUL12(a, b) ((s32)((u32)(a) * (u32)(b)) >> 12)
 
-/* Builds the view matrix for the camera at the vector vec (x, y, z, pad) looking along the angles arg2 (yaw) and arg3 (pitch) from the distance
- * arg1: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
+/* Builds the view matrix for the camera at the vector vec (x, y, z, pad) looking along the angles `yaw` and `pitch` from the distance
+ * `cam_dist`: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
-void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3) {
+void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     s32 dist, p[4]; /* a VECTOR: ApplyMatrixLV writes four words */
     MATRIX *rot = MEMMAP_PTR(SCRATCHPAD(0xC0));
     MATRIX *inv = MEMMAP_PTR(SCRATCHPAD(0xE0));
@@ -379,31 +380,31 @@ void func_80037FB4(s32 *vec, s32 arg1, s32 arg2, s32 arg3) {
     D_80098678[1] = vec[1];
     D_80098678[2] = vec[2];
     D_80098678[3] = vec[3];
-    D_800A3A10[0].vx = -arg3 & 0xFFF;
-    D_80098688 = arg1;
-    D_8009868C = arg2;
-    D_80098690 = arg3;
-    D_800A3A10[0].vy = arg2 & 0xFFF;
+    D_800A3A10[0].vx = -pitch & 0xFFF;
+    D_80098688 = cam_dist;
+    D_8009868C = yaw;
+    D_80098690 = pitch;
+    D_800A3A10[0].vy = yaw & 0xFFF;
     D_800A3A10[0].vz = 0;
     RotMatrixYXZ(&D_800A3A10[0], rot);
     TransposeMatrix(rot, inv);
-    dist = arg1 << sh;
-    p[0] = (-vec[0] << sh) + MUL12(MUL12(dist, rsin(arg2)), rcos(arg3));
-    p[1] = (-vec[1] << sh) + MUL12(dist, rsin(arg3));
-    p[2] = (-vec[2] << sh) + MUL12(MUL12(dist, rcos(arg2)), rcos(arg3));
+    dist = (u32)cam_dist << sh;
+    p[0] = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p[1] = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
+    p[2] = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
     ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
     for (i = 0; i < 8; i++) {
         cp[i] = ip[i];
     }
-    p[0] = MUL12(MUL12(arg1, rsin(arg2)), rcos(arg3)) - vec[0];
-    p[1] = MUL12(arg1, rsin(arg3)) - vec[1];
+    p[0] = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - vec[0];
+    p[1] = MUL12(cam_dist, rsin(pitch)) - vec[1];
     for (i = 0; i < 4; i++) {
         D_800A3A00[i] = D_800A39F0[i];
     }
     neg[0] = -p[0];
     neg[1] = -p[1];
     D_800A39F0[0] = (s16)-p[0];
-    p[2] = MUL12(MUL12(arg1, rcos(arg2)), rcos(arg3)) - vec[2];
+    p[2] = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - vec[2];
     D_800A39F0[1] = (s16)-p[1];
     neg[2] = -p[2];
     D_800A39F0[2] = (s16)-p[2];
@@ -420,32 +421,37 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80037FB4);
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Copies the 16-byte vector to D_800A39A0 and passes all four arguments on to func_80037FB4. */
-void func_80038324(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    memcpy(D_800A39A0, arg0, 16);
-    func_80037FB4(arg0, arg1, arg2, arg3);
+void func_80038324(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
+    memcpy(D_800A39A0, vec, 16);
+    func_80037FB4(vec, dist, yaw, pitch);
 }
 
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 
-/* Aims the scene camera: copies the 16-byte vector arg0 to D_800A39A0, then hands func_80037FB4 the horizontal distance to the target arg1
+/* Aims the scene camera: copies the 16-byte vector eye to D_800A39A0, then hands func_80037FB4 the horizontal distance to the target
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
-void func_80038370(s32 *arg0, s32 *arg1) {
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_80038370(s32 *eye, s32 *target) {
     s32 dx, dz, sq, dist, yaw;
     u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
 
-    memcpy(D_800A39A0, arg0, 16);
-    dx = arg0[0] - arg1[0];
-    dz = arg0[2] - arg1[2];
+    memcpy(D_800A39A0, eye, 16);
+    dx = eye[0] - target[0];
+    dz = eye[2] - target[2];
     sq = dx * dx + dz * dz;
     dist = SquareRoot0(sq);
     if (dist != 0) {
         dist = (sq / dist + dist) >> 1;
     }
-    yaw = ratan2(arg1[0] - arg0[0], arg1[2] - arg0[2]) + 0x800;
-    func_80037FB4(arg0, dist, yaw, -ratan2(arg1[1] - arg0[1], dist));
+    yaw = ratan2(target[0] - eye[0], target[2] - eye[2]) + 0x800;
+    func_80037FB4(eye, dist, yaw, -ratan2(target[1] - eye[1], dist));
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038370);
+#endif
 
 /* The camera's aim for an object (the second route of func_8001E550): copies the 16-byte camera position eye to D_800A39A0, then
  * aims it at target (func_80038370 copies it again). unused_c and unused_obj are not read (func_8001E550 passes the third sum and the object). */
@@ -494,7 +500,7 @@ extern s32 D_80097D28, D_80097D2C, D_80097D30, D_80097D34, D_80097D38, D_80097D3
     D_80097D54;
 extern s32 D_8009A598[]; /* the word table (0x40 bytes) cleared below ends here */
 extern u8 D_80097D58[];
-void func_80039A38(s32 arg0);
+void func_80039A38(s32 rec);
 void Camera_distances_reset(void);
 
 #define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
@@ -585,8 +591,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038648);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Has a
- * jump table (the switch on the camera's state byte). */
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by its functest (src/pc/functest/func_80038894.c).
+ * Has a jump table (the switch on the camera's state byte). It can't be MATCHING: the blended aim passes a 4-word vector whose last word
+ * the asm never writes (an unset local). m7-lane6big10: 25,633 -> 2,200, the forms measured: the block through a pointer `cam` (the asm's
+ * s0) with the mode, state and hold bytes read absolutely (6,002 from 25,633); the target's address read again at each use (5,202); +0x10
+ * stored in each arm (4,592); the blend step as `+=` (4,255); state 3's press joining state 5's follow (3,770); the tail's angle wrap
+ * through a temp (3,690); the vector's words through scalars, stored after the divisions (2,975); state 4's turn as one add (2,830); the settle store as `-1`
+ * through the s8 (2,825); the settled copies +0x48 before +0x50 (2,805); the blend's second weight written at each use (2,450); state 4's
+ * other arm tested `a0 != t` first (2,365); the speed read into a temp and then copied (2,200). Left: register choice in the blend and the
+ * tail, and the asm's Camera_yaw_distance call loads a second argument (+0x10) that the MATCHING one-parameter prototype can't give. */
 extern s16 D_800B5264[], D_800B5206[];
 extern u16 D_800C0D92[];
 extern u8 D_800C4C48[];
@@ -596,21 +609,22 @@ extern s16 D_80098660, D_80098662, D_80098664;
 void func_8001E550(void);
 void func_80039A60(void);
 void func_800392CC(void);
-s32 Camera_yaw_limit(s32 arg0, s32 arg1, s32 arg2);
+s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 itself */
 
-#define CAMW(off) (*(s32 *)((u8 *)D_800A3958 + (off))) /* PS1-layout */
-#define CAMB(off) (*((u8 *)D_800A3958 + (off)))
-#define CAMS8(off) (*((s8 *)D_800A3958 + (off)))
+#define CAMW(off) (*(s32 *)(cam + (off))) /* PS1-layout: through the block pointer `cam` */
+#define CAMB(off) (*(cam + (off)))
+#define CAMS8(off) (*(s8 *)(cam + (off)))
+#define CAMG(off) (*((u8 *)D_800A3958 + (off))) /* a byte of the block addressed absolutely */
 #define CAM_FOLLOW_PLAYER()                                  \
     CAMW(0x48) = D_800B51C4[0];                              \
     CAMW(0x4C) = D_800B51C6[0] - CAMW(0x5C);                 \
     CAMW(0x50) = D_800B51C8[0]
+#define CAM_TGT(off) (*(s16 *)(PS1_P(u8, CAMW(0xE0)) + (off))) /* a halfword of the target object, its address read again at each use (the asm's) */
 #define CAM_FOLLOW_TARGET()                                           \
-    tgt = PS1_P(u8, CAMW(0xE0));                                      \
-    CAMW(0x48) = *(s16 *)(tgt + 0x14);                                \
-    CAMW(0x4C) = *(s16 *)(tgt + 0x16) - CAMW(0x5C);                   \
-    CAMW(0x50) = *(s16 *)(tgt + 0x18)
+    CAMW(0x48) = CAM_TGT(0x14);                                       \
+    CAMW(0x4C) = CAM_TGT(0x16) - CAMW(0x5C);                          \
+    CAMW(0x50) = CAM_TGT(0x18)
 
 /* The scene camera's step (the block D_800A3958, PS1-layout; +4 mode, +5 state, +6 a hold flag): after func_80039A60 it does nothing but
  * func_8001E550 unless the mode byte is 1, and func_800392CC while the hold flag is set. Else the state byte picks a follow behaviour: 0 blends
@@ -623,23 +637,27 @@ s32 Camera_yaw_distance(s32 arg0); /* reads the camera block's word D_800A3968 i
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
 void func_80038894(void) {
-    s32 v, t, a0, a1, a2, a3, t1, t2, t3, d;
+    /* reused across the states (the asm's registers): case 0's blend weights `fade` / `other`, the follow's yaw `ang` and the player's speed
+     * `speed` (read through `goal`, which then takes Camera_yaw_distance's result); case 4's yaw `other`, goal yaw `goal`, distance `gap`, step
+     * `step` and wrap `wrap`; the aim's fade weights `total` / `fade` / `rest`, the yaw taken the short way round in `gap`, then the blended
+     * vector `ang` / `speed` / `goal` and the aim's arguments `step` / `gap` / `wrap` */
+    s32 ang, goal, other, step, gap, wrap, total, fade, rest, speed;
     s32 vec[4]; /* a VECTOR: func_80037FB4 copies four words; the original leaves the fourth unwritten (stack garbage reaches D_80098678[3]) */
-    u8 *tgt;
+    u8 *cam = (u8 *)D_800A3958;
 
     func_80039A60();
-    if (CAMB(4) != 1) {
+    if (CAMG(4) != 1) {
         func_8001E550();
         D_80098668 = 0;
         return;
     }
     D_80098668++;
-    if (CAMB(6) != 0) {
+    if (CAMG(6) != 0) {
         func_800392CC();
-        D_8009866C = CAMB(6);
+        D_8009866C = CAMG(6);
         return;
     }
-    switch (CAMB(5)) {
+    switch (CAMG(5)) {
     case 0:
         if (CAMS8(0xA) >= 0) {
             if (D_800C4C48[0] == 0) {
@@ -650,38 +668,34 @@ void func_80038894(void) {
                 }
             }
             if (CAMS8(0xA) != 0) {
-                t = CAMS8(0xA);
-                CAMB(0xA) = t + CAMB(9);
+                CAMB(0xA) += CAMB(9);
                 if (CAMS8(0xA) < 0) {
                     CAMB(0xA) = 0;
                 }
-                t2 = CAMS8(0xA);
-                a0 = 0x40 - t2;
-                CAMW(0xC) = (CAMW(0x24) * t2 + CAMW(0x3C) * a0) >> 6;
-                CAMW(0x14) = (CAMW(0x2C) * t2 + CAMW(0x44) * a0) >> 6;
-                CAMW(0x4C) = (CAMW(0x6C) * t2 + CAMW(0x8C) * a0) >> 6;
+                fade = CAMS8(0xA);
+                other = 0x40 - fade;
+                CAMW(0xC) = (CAMW(0x24) * fade + CAMW(0x3C) * other) >> 6;
+                CAMW(0x14) = (CAMW(0x2C) * fade + CAMW(0x44) * other) >> 6;
+                CAMW(0x4C) = (CAMW(0x6C) * fade + CAMW(0x8C) * other) >> 6;
                 if (CAMB(8) == 3) {
-                    v = D_800B5206[0] + 0x800;
+                    CAMW(0x10) = D_800B5206[0] + 0x800;
                 } else {
-                    v = (CAMW(0x28) * t2 + CAMW(0x40) * a0) >> 6;
+                    CAMW(0x10) = (CAMW(0x28) * fade + CAMW(0x40) * other) >> 6;
                 }
-                CAMW(0x10) = v;
-                a1 = 0x40 - t2;
-                CAMW(0x48) = (CAMW(0x68) * t2 + CAMW(0x88) * a1) >> 6;
-                CAMW(0x50) = (CAMW(0x70) * t2 + CAMW(0x90) * a1) >> 6;
+                CAMW(0x48) = (CAMW(0x68) * fade + CAMW(0x88) * (0x40 - fade)) >> 6;
+                CAMW(0x50) = (CAMW(0x70) * fade + CAMW(0x90) * (0x40 - fade)) >> 6;
             } else {
-                CAMB(0xA) = 0xFF;
+                CAMS8(0xA) = -1;
                 CAMW(0xC) = CAMW(0x3C);
                 CAMW(0x14) = CAMW(0x44);
                 CAMW(0x4C) = CAMW(0x8C);
                 if (CAMB(8) == 3) {
-                    v = D_800B5206[0] + 0x800;
+                    CAMW(0x10) = D_800B5206[0] + 0x800;
                 } else {
-                    v = CAMW(0x40);
+                    CAMW(0x10) = CAMW(0x40);
                 }
-                CAMW(0x10) = v;
-                CAMW(0x50) = CAMW(0x90);
                 CAMW(0x48) = CAMW(0x88);
+                CAMW(0x50) = CAMW(0x90);
                 if (CAMB(1) == 2) {
                     CAMB(1) = 0;
                 }
@@ -692,36 +706,37 @@ void func_80038894(void) {
             } else {
                 CAM_FOLLOW_PLAYER();
                 if (D_80098668 == 1) {
-                    v = D_800B5206[0] + 0x800;
+                    ang = D_800B5206[0] + 0x800;
                 } else {
-                    d = D_800B5264[0];
-                    if (d < 0) {
-                        d = -d;
+                    goal = D_800B5264[0];
+                    speed = goal;
+                    if (goal < 0) {
+                        speed = -speed;
                     }
-                    D_80098694 = d;
-                    if (d != 0) {
-                        if (d >= 0x48) {
+                    D_80098694 = speed;
+                    if (speed != 0) {
+                        if (speed >= 0x48) {
                             D_80097D28 += 6;
                             if (D_80097D28 >= 0x48) {
                                 D_80097D28 = 0x48;
                             }
                         } else {
-                            D_80097D28 = d * 7 / 8;
+                            D_80097D28 = speed * 7 / 8;
                         }
                     } else {
-                        t = Camera_yaw_distance(D_800B5206[0] + 0x800);
-                        if (t >= 0x200) {
+                        goal = Camera_yaw_distance(D_800B5206[0] + 0x800);
+                        if (goal >= 0x200) {
                             D_80097D28 = 0x80;
                         } else {
-                            D_80097D28 = t / 4;
+                            D_80097D28 = goal / 4;
                             if (D_80097D28 < 0x18) {
                                 D_80097D28 = 0x18;
                             }
                         }
                     }
-                    v = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
+                    ang = Camera_yaw_limit(D_800B5206[0] + 0x800, D_80097D28, 0x200);
                 }
-                CAMW(0x10) = v;
+                CAMW(0x10) = ang;
                 if (D_800B55FD[0] == 1) {
                     D_80098660 = CAMW(0x98);
                     D_80098662 = CAMW(0x9C);
@@ -760,38 +775,42 @@ void func_80038894(void) {
         }
         if (CAMW(0xE0) != 0) {
             CAM_FOLLOW_TARGET();
-            CAMW(0x10) = *(s16 *)(tgt + 0x56) + 0x800;
+            CAMW(0x10) = CAM_TGT(0x56) + 0x800;
         }
         break;
     case 3:
         if (D_800C0D92[0] & 0x400) {
             CAMB(5) = 5;
-            CAM_FOLLOW_PLAYER();
-            CAMW(0x10) = D_800B5206[0] + 0x800;
-        } else if (CAMW(0xE0) != 0) {
+            goto follow;
+        }
+        if (CAMW(0xE0) != 0) {
             CAM_FOLLOW_TARGET();
         }
         break;
     case 4:
-        a0 = CAMW(0x10) & 0xFFF;
-        t = (D_800B5206[0] + 0x800) & 0xFFF;
-        if (a0 < t) {
-            a2 = t - a0;
-            if (a2 > 0x60) {
-                a1 = a2 < a0 - (t - 0x1000) ? 0x60 : -0x60;
-                CAMW(0x10) += a1;
-            } else {
-                CAMW(0x10) = t;
-                func_80039A38(PS1_A(D_80097D5C));
+        other = CAMW(0x10) & 0xFFF;
+        goal = (D_800B5206[0] + 0x800) & 0xFFF;
+        if (other < goal) {
+            gap = goal - other;
+            if (gap > 0x60) {
+                wrap = goal - 0x1000;
+                step = gap < other - wrap ? 0x60 : -0x60;
+                goto turn;
             }
-        } else if (a0 != t && a0 - t > 0x60) {
-            a2 = a0 - t;
-            a1 = a2 < t - (a0 - 0x1000) ? -0x60 : 0x60;
-            CAMW(0x10) += a1;
-        } else {
-            CAMW(0x10) = t;
-            func_80039A38(PS1_A(D_80097D5C));
+        } else if (other != goal) {
+            gap = other - goal;
+            if (gap > 0x60) {
+                wrap = other - 0x1000;
+                step = gap < goal - wrap ? -0x60 : 0x60;
+                goto turn;
+            }
         }
+        CAMW(0x10) = goal;
+        func_80039A38(PS1_A(D_80097D5C));
+        goto turned;
+    turn:
+        CAMW(0x10) += step;
+    turned:
         CAM_FOLLOW_PLAYER();
         break;
     case 6:
@@ -800,35 +819,43 @@ void func_80038894(void) {
         if (D_800C0D92[0] & 0x400) {
             CAMB(5) = 0;
         }
+    follow:
         CAM_FOLLOW_PLAYER();
         CAMW(0x10) = D_800B5206[0] + 0x800;
         break;
     }
-    t1 = 0x100 - CAMB(3);
-    t2 = CAMB(2);
-    t3 = t1 - t2;
-    if (t2 != 0) {
-        a2 = CAMW(0x10);
-        a0 = CAMW(0x34);
-        if (a2 < a0) {
-            if (a2 - (a0 - 0x1000) < a0 - a2) {
-                a2 += 0x1000;
+    total = 0x100 - CAMB(3);
+    fade = CAMB(2);
+    rest = total - fade;
+    if (fade != 0) {
+        gap = CAMW(0x10);
+        other = CAMW(0x34);
+        if (gap < other) {
+            wrap = other - 0x1000;
+            if (gap - wrap < other - gap) {
+                gap += 0x1000;
             }
-        } else if (a0 - (a2 - 0x1000) < a2 - a0) {
-            a2 -= 0x1000;
+        } else {
+            wrap = gap - 0x1000;
+            if (other - wrap < gap - other) {
+                gap = wrap;
+            }
         }
-        vec[0] = (CAMW(0x78) * t3 + CAMW(0x48) * t2) / t1;
-        vec[1] = (CAMW(0x7C) * t3 + CAMW(0x4C) * t2) / t1;
-        vec[2] = (CAMW(0x80) * t3 + CAMW(0x50) * t2) / t1;
-        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don't-care while this path runs */
-        a1 = (CAMW(0x30) * t3 + CAMW(0xC) * t2) / t1;
-        a2 = (CAMW(0x34) * t3 + a2 * t2) / t1;
-        a3 = (CAMW(0x38) * t3 + CAMW(0x14) * t2) / t1;
-        func_80037FB4(vec, a1, a2, a3);
+        ang = (CAMW(0x78) * rest + CAMW(0x48) * fade) / total;
+        speed = (CAMW(0x7C) * rest + CAMW(0x4C) * fade) / total;
+        step = (CAMW(0x30) * rest + CAMW(0xC) * fade) / total;
+        gap = (CAMW(0x34) * rest + gap * fade) / total;
+        wrap = (CAMW(0x38) * rest + CAMW(0x14) * fade) / total;
+        goal = (CAMW(0x80) * rest + CAMW(0x50) * fade) / total;
+        vec[0] = ang;
+        vec[1] = speed;
+        vec[2] = goal;
+        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack. The RAM compare must treat D_80098678[3] as a don'goal-care while this path runs */
+        func_80037FB4(vec, step, gap, wrap);
         return;
     }
     CAMW(0x4C) = CAMW(0x4C) - CAMB(7);
-    func_80037FB4((s32 *)((u8 *)D_800A3958 + 0x48), CAMW(0xC), CAMW(0x10) + CAMW(0x1C), CAMW(0x14) + CAMW(0x20));
+    func_80037FB4((s32 *)(cam + 0x48), CAMW(0xC), CAMW(0x10) + CAMW(0x1C), CAMW(0x14) + CAMW(0x20));
     if (CAMB(7) != 0) {
         if (CAMB(7) < 0xA) {
             CAMB(7) = 0;
@@ -841,7 +868,9 @@ void func_80038894(void) {
 #undef CAMW
 #undef CAMB
 #undef CAMS8
+#undef CAMG
 #undef CAM_FOLLOW_PLAYER
+#undef CAM_TGT
 #undef CAM_FOLLOW_TARGET
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80038894);
@@ -927,13 +956,13 @@ void func_800395E8(void) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-ptrorder.md): 90 differing lines of 120 (the order of the loads and stores of the
  * start-up block, the base registers of the two 16-byte copies, the address register of D_800A3960). */
-/* The camera's start-up on a new target (the second argument is not read; arg0 is the camera's distance word): with the lock byte D_800A395E set only D_800A396C = arg0; with the byte D_800A3959
+/* The camera's start-up on a new target (the second argument is not read; cam_dist is the camera's distance word): with the lock byte D_800A395E set only D_800A396C = cam_dist; with the byte D_800A3959
  * clear, state D_800A3960 0 loads the defaults (D_800A3962 = 0x40, D_80097D2C = 0x200, D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0 copied to D_800A39C0 and
- * D_800A39E0, D_800A3994 = 0x190, D_800A399C = arg0, D_800A39B4 = 0xD2, D_800A39E4 = the player's height minus 0xD2, state 3, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968); state 3
- * stores arg0 in D_800A396C and D_800A399C and, with D_800A3962 not positive, follows the player (D_800A39A0 = x, +8 = z, +4 = y minus D_800A39B4). */
-void func_80039630(s32 arg0, s32 arg1) {
+ * D_800A39E0, D_800A3994 = 0x190, D_800A399C = cam_dist, D_800A39B4 = 0xD2, D_800A39E4 = the player's height minus 0xD2, state 3, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968); state 3
+ * stores cam_dist in D_800A396C and D_800A399C and, with D_800A3962 not positive, follows the player (D_800A39A0 = x, +8 = z, +4 = y minus D_800A39B4). */
+void func_80039630(s32 cam_dist, s32 unused) {
     if (D_800A395E[0] != 0) {
-        D_800A396C[0] = arg0;
+        D_800A396C[0] = cam_dist;
     } else if (*(u8 *)D_800A3959 == 0) {
         if (D_800A3960[0] == 0) {
             D_800A3962[0] = 0x40;
@@ -942,7 +971,7 @@ void func_80039630(s32 arg0, s32 arg1) {
             D_800A3984[0] = D_800A396C[0];
             *(Vec16 *)D_800A39C0 = *(Vec16 *)D_800A39A0;
             D_800A3994[0] = 0x190;
-            D_800A399C[0] = arg0;
+            D_800A399C[0] = cam_dist;
             *(Vec16 *)&D_800A39C0[0].tx = *(Vec16 *)D_800A39A0;
             D_800A39B4[0] = 0xD2;
             D_800A39C0[0].ty = D_800B51C6[0] - 0xD2; /* through D_800A39E0: the copy above must stay ahead of it */
@@ -951,8 +980,8 @@ void func_80039630(s32 arg0, s32 arg1) {
             D_800A3998[0] = D_800A3968[0];
             D_800A3980[0] = D_800A3968[0];
         } else if (D_800A3960[0] == 3) {
-            D_800A396C[0] = arg0;
-            D_800A399C[0] = arg0;
+            D_800A396C[0] = cam_dist;
+            D_800A399C[0] = cam_dist;
             if (D_800A3962[0] <= 0) {
                 D_800A39A0[0] = D_800B51C4[0];
                 D_800A39A0[2] = D_800B51C8[0];
@@ -1011,9 +1040,10 @@ void func_80039820(void) {
 
 extern s8 D_800A395F[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_800398E0(s32 arg0) {
-    if (arg0 > 0) {
-        D_800A395F[0] = arg0;
+/* Sets the byte D_800A395F to `power` when it is positive. */
+void func_800398E0(s32 power) {
+    if (power > 0) {
+        D_800A395F[0] = power;
     }
 }
 
@@ -1039,22 +1069,23 @@ extern s32 D_80097D6C;
 extern u32 D_80097D70;
 extern s32 D_8009869C[]; /* the ring of 8 words (head D_80097D6C, count D_80097D70); unsized because a 32-byte object would be addressed from gp */
 
-s32 func_800399EC(s32 arg0) {
+/* Appends `value` to the 8-word ring (head D_80097D6C, count D_80097D70); returns 1, or 0 when the ring is full. */
+s32 func_800399EC(s32 value) {
     u32 n = D_80097D70;
 
     if (n >= 8) {
         return 0;
     }
     D_80097D70 = n + 1;
-    D_8009869C[(D_80097D6C + n) & 7] = arg0;
+    D_8009869C[(D_80097D6C + n) & 7] = value;
     return 1;
 }
 
-/* Empties the ring and queues arg0 (the callers pass the address of a record). */
-void func_80039A38(s32 arg0) {
+/* Empties the ring and queues rec (the callers pass the address of a record). */
+void func_80039A38(s32 rec) {
     D_80097D6C = 0;
     D_80097D70 = 0;
-    func_800399EC(arg0);
+    func_800399EC(rec);
 }
 
 extern u32 D_800A3958[], D_8009A478[]; /* two 0xE4-byte blocks, copied between by commands 3 and 4 */
@@ -1107,6 +1138,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039A60);
 extern u8 D_800A3960[];
 extern s8 D_800A395A[], D_800A395B[];
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 64e9d7836 is the equivalence proof (no functest). */
 s32 func_80039B80(void) {
     s32 v;
     s32 one; /* permuter: the constant steers the register choice */
@@ -1120,10 +1153,14 @@ s32 func_80039B80(void) {
     }
     return 0;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_80039B80);
+#endif
 
-void func_80039BA4(s8 arg0, s8 arg1) {
-    D_800A395A[0] = arg0;
-    D_800A395B[0] = arg1;
+/* Stores the two camera-block bytes D_800A395A and D_800A395B. */
+void func_80039BA4(s8 val_5A, s8 val_5B) {
+    D_800A395A[0] = val_5A;
+    D_800A395B[0] = val_5B;
 }
 
 extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1131,11 +1168,12 @@ extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3968[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_80039BBC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    memcpy(D_800A39A0, arg0, 16);
-    D_800A3964[0] = arg1;
-    D_800A3968[0] = arg2;
-    D_800A396C[0] = arg3;
+/* Camera setter: copies the 16-byte vector `vec` to D_800A39A0 and stores the three words D_800A3964, D_800A3968, D_800A396C (val0..val2). */
+void func_80039BBC(s32 *vec, s32 val0, s32 val1, s32 val2) {
+    memcpy(D_800A39A0, vec, 16);
+    D_800A3964[0] = val0;
+    D_800A3968[0] = val1;
+    D_800A396C[0] = val2;
 }
 
 extern s32 D_800A39D0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1143,22 +1181,24 @@ extern s32 D_800A3988[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A398C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3990[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_80039C08(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    memcpy(D_800A39D0, arg0, 16);
-    D_800A3988[0] = arg1;
-    D_800A398C[0] = arg2;
-    D_800A3990[0] = arg3;
+/* Camera setter: copies the 16-byte vector `vec` to D_800A39D0 and stores the three words D_800A3988, D_800A398C, D_800A3990 (val0..val2). */
+void func_80039C08(s32 *vec, s32 val0, s32 val1, s32 val2) {
+    memcpy(D_800A39D0, vec, 16);
+    D_800A3988[0] = val0;
+    D_800A398C[0] = val1;
+    D_800A3990[0] = val2;
 }
 
 extern s32 D_800A397C[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3980[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3984[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_80039C54(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    memcpy(D_800A39C0, arg0, 16);
-    D_800A397C[0] = arg1;
-    D_800A3980[0] = arg2;
-    D_800A3984[0] = arg3;
+/* Camera setter: copies the 16-byte vector `vec` to D_800A39C0 and stores the three words D_800A397C, D_800A3980, D_800A3984 (val0..val2). */
+void func_80039C54(s32 *vec, s32 val0, s32 val1, s32 val2) {
+    memcpy(D_800A39C0, vec, 16);
+    D_800A397C[0] = val0;
+    D_800A3980[0] = val1;
+    D_800A3984[0] = val2;
 }
 
 extern s32 D_800A39B0[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1166,25 +1206,27 @@ extern s32 D_800A3970[]; /* extent unknown; incomplete array preserves absolute 
 extern s32 D_800A3974[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3978[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_80039CA0(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    memcpy(D_800A39B0, arg0, 16);
-    D_800A3970[0] = arg1;
-    D_800A3974[0] = arg2;
-    D_800A3978[0] = arg3;
+/* Camera setter: copies the 16-byte vector `vec` to D_800A39B0 and stores the three words D_800A3970, D_800A3974, D_800A3978 (val0..val2). */
+void func_80039CA0(s32 *vec, s32 val0, s32 val1, s32 val2) {
+    memcpy(D_800A39B0, vec, 16);
+    D_800A3970[0] = val0;
+    D_800A3974[0] = val1;
+    D_800A3978[0] = val2;
 }
 
 extern s32 D_800A3994[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3998[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A399C[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-void func_80039CEC(s32 *arg0, s32 arg1, s32 arg2, s32 arg3) {
-    memcpy(&D_800A39C0[0].tx, arg0, 16);
-    D_800A3994[0] = arg1;
-    D_800A3998[0] = arg2;
-    D_800A399C[0] = arg3;
+/* Camera setter: copies the 16-byte vector `vec` to the target triple (D_800A39E0) and stores the three words D_800A3994, D_800A3998, D_800A399C (val0..val2). */
+void func_80039CEC(s32 *vec, s32 val0, s32 val1, s32 val2) {
+    memcpy(&D_800A39C0[0].tx, vec, 16);
+    D_800A3994[0] = val0;
+    D_800A3998[0] = val1;
+    D_800A399C[0] = val2;
 }
 
-/* Adds the displacement at arg0 (three halfwords) to both camera triples: the position D_800A39C0 and the target D_800A39E0 (CamPos). */
+/* Adds the displacement at `disp` (three halfwords) to both camera triples: the position D_800A39C0 and the target D_800A39E0 (CamPos). */
 void Camera_translate(s16 *disp) {
     D_800A39C0[0].x += disp[0];
     D_800A39C0[0].y += disp[1];
@@ -1271,6 +1313,8 @@ void Camera_move_start(s32 *target, s32 dist, s32 yaw, s32 pitch);
 /* Starts the camera move of Camera_move_start with the scene flags saved: the bytes D_800C4C49 and D_800C4C48 are kept in D_80098674 and D_80098670 (zero-extended), then D_800C4C49 is set to 0xFF and
  * D_800C4C48 to 1. The four arguments go on unchanged (target: a four-word buffer). The load of D_800C4C48 goes through a zero index variable (matching: with the constant [0] the load shares the
  * address of the store, 8 differing lines). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 6715f643a is the equivalence proof (no functest). */
 void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     s32 zero; /* matching: a variable index for the load of D_800C4C48 */
     s32 mark; /* matching: the 0xFF through an int local (a constant gives 1 differing line) */
@@ -1287,6 +1331,9 @@ void Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
     D_80098670 = old48;
     Camera_move_start(target, dist, yaw, pitch);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_move_start_scene_hold);
+#endif
 
 
 /* Starts a camera move to a new aim (PS1-layout offsets of the camera block): target is the 16-byte target vector (+0x88), dist the distance (+0x3C), yaw the goal yaw
@@ -1555,8 +1602,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A538);
  * source): the order the colour matrix's nine stores are scheduled in, and the registers of the loop's counter and pointer (docs/hard-ptrorder.md). */
 void func_8003A744(void) {
     MATRIX matrix;
-    u32 list_no;
-    u32 *list_word;
+    u32 list_no = 6;
+    u32 *list_word = MEMMAP_PTR(DRAW_LIST_FIRST);
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
     matrix.m[0][0] = (u16)D_80098870;
@@ -1570,17 +1617,16 @@ void func_8003A744(void) {
     matrix.m[2][2] = (u16)D_80098884[0];
     SetLightMatrix(&matrix);
     matrix.m[0][0] = (u8)D_80098858 << 4;
-    matrix.m[0][1] = (u8)D_8009885C[0] << 4;
-    matrix.m[0][2] = (u8)D_80098860[0] << 4;
     matrix.m[1][0] = (u8)D_80098859[0] << 4;
-    matrix.m[1][1] = (u8)D_8009885D[0] << 4;
-    matrix.m[1][2] = (u8)D_80098861[0] << 4;
     matrix.m[2][0] = (u8)D_8009885A[0] << 4;
+    matrix.m[0][1] = (u8)D_8009885C[0] << 4;
+    matrix.m[1][1] = (u8)D_8009885D[0] << 4;
     matrix.m[2][1] = (u8)D_8009885E[0] << 4;
+    matrix.m[0][2] = (u8)D_80098860[0] << 4;
+    matrix.m[1][2] = (u8)D_80098861[0] << 4;
     matrix.m[2][2] = (u8)D_80098862[0] << 4;
     SetColorMatrix(&matrix);
-    list_word = MEMMAP_PTR(DRAW_LIST_FIRST);
-    for (list_no = 6; list_no < 12; list_no++, list_word++) {
+    for (; list_no < 12; list_no++, list_word++) {
         u32 *header = PS1_KUSEG_P(u32, *list_word & PSX_TAG_ADDR_MASK);
         u32 header_word = header[0];
         u32 twice_count;
@@ -1588,7 +1634,7 @@ void func_8003A744(void) {
         u32 item_no;
 
         twice_count = (header_word & 0x3F00) >> 7;
-        item = (u8 *)header + ((header_word & 0xFF) * 4 + 4); /* PS1-layout: the header's size byte counts words, the items follow it */
+        item = (u8 *)header + 4 + (header_word & 0xFF) * 4; /* PS1-layout: the header's size byte counts words, the items follow it */
 
         for (item_no = 0; item_no < twice_count; item_no += 2, item += 8) { /* PS1-layout: eight-byte items */
             func_8003A918(item);
@@ -1674,18 +1720,18 @@ void func_8003A918(u8 *item) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A918);
 #endif
 
-/* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key arg0: the first record whose key word equals it, going on
+/* The node address the stage's HED table (include/stagedata.h, STAGE_HED) pairs with the key key: the first record whose key word equals it, going on
  * while the node word of the next record is not 0 (the {0, 0} terminator) and not past 0x800 records; 0 when there is none.
  * MATCHING (m7-farmperm3, a farm permuter best of score 10; the functest src/pc/functest/func_8003AC24.c stays): the table is addressed from the literal at each of the three uses,
  * not through a pointer local (15 differing lines). */
-s32 func_8003AC24(s32 arg0) {
+s32 func_8003AC24(s32 key) {
     u32 i;
 
     for (i = 0; ((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].node != 0; i++) {
         if (i >= 0x800) {
             return 0;
         }
-        if ((s32)((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].key == arg0) {
+        if ((s32)((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].key == key) {
             return (s32)((HedRecord *)MEMMAP_PTR(STAGE_HED))[i].node;
         }
     }
@@ -1720,27 +1766,32 @@ extern u8 D_80097D74[][7]; /* seven states for each of the four levels, used by 
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration"). Not
- * matched: the C as written is 207 differing lines, 760 vs 1068 bytes (m7-swfix17, `tools/diff.py` with the #ifdef dropped). */
-extern u32 D_80089F24[]; /* 16 words, each turned into a table entry by func_8003AC24 */
+/* FUNCTIONAL: equivalence test src/pc/functest/func_8003AD14.c (an asm model on the whole RAM, the calls recorded).
+ * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration").
+ * m7-lane6big10: 15,922 -> 312 (`tools/diff.py func_8003AD14 --nonmatching`: 57 lines, the asm's 1,068 B; the old form 760 B). The forms, each
+ * measured: the table as three nested loops over [2][2][4] and the walk as 0x800 records in blocks of 16, one choice word read per block
+ * (`base[i >> 4]`; together 6,791), the record number written `i + j` at each use (a local of its own is strength-reduced: 4,972); the
+ * halfword +6 through the literal `STAGE_IDX + 6` (the asm's hoisted 0x8015C006: 1,082 from 3,207); the walk reusing the table's `i` / `j`
+ * (NEEDED: the asm's saved registers and spill slots; fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982).
+ * Left: register choice only (the walk's outer counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every
+ * declaration order gives the same. */
+extern u32 D_80089F24[2][2][4]; /* the 16 keys of func_8003AD14's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
-s32 func_8003AC24(s32 arg0);
-s32 func_8003B2D4(s32 arg0, s32 arg1);
+s32 func_8003AC24(s32 key);
+s32 func_8003B2D4(s32 stage, s32 rec);
 void func_8003B5B4(void);
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
- * table entries: a 2-bit choice from the stage's choice words (0 and 3: none; 1 and 2: sets the record's halfword to 0x64 / 0xC8 and its word
+ * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
  * to an entry of the 16-entry table built from D_80089F24 by func_8003AC24, the group from bits 15..14 of the word the object's pointer +0x18
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from func_8003B2D4's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
  * 0 after it. Nothing runs when the stage's group byte D_80089F04 is negative. */
 void func_8003AD14(void) {
-    s32 tbl[16];
-    s32 stage, grp, i, g, s4, n, o, k, sel;
-    u32 bits, obj;
-    s32 tagged;
-    u32 *p;
+    s32 tbl[2][2][4];
+    s32 stage, grp, i, j, k;
+    u32 bits;
+    s32 *base;
 
     if (*(u16 *)D_800C1B74 != 0) { /* PS1-layout: the low halfword of the word D_800C1B74, the bytes D_800C1B74 / D_800C1B75 */
         func_8003B5B4();
@@ -1750,9 +1801,13 @@ void func_8003AD14(void) {
     if (grp < 0) {
         return;
     }
-    *(u32 *)D_8015C008 = 1;
-    for (i = 0; i < 16; i++) {
-        tbl[i] = func_8003AC24(D_80089F24[i]);
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 2; j++) {
+            for (k = 0; k < 4; k++) {
+                tbl[i][j][k] = func_8003AC24(D_80089F24[i][j][k]);
+            }
+        }
     }
     if (Game_stage[0] == 6) {
         if ((u32)(func_8003B2D4(6, 0x1C7) - 1) < 2) {
@@ -1774,35 +1829,44 @@ void func_8003AD14(void) {
             D_8015D7A0[2] = 0xE10;
         }
     }
-    for (g = 0; g < 0x800; g += 16) {
-        bits = D_800BD3B8[grp * 0x80 + (g >> 4)];
-        for (s4 = 0; s4 < 16; s4++) {
-            n = g + s4;
-            o = n * 12; /* PS1-layout */
-            obj = *(u32 *)(D_8015C008 + o);
-            if (obj == 0) {
+    base = &D_800BD3B8[grp * 0x80];
+    /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
+    for (i = 0; i < 0x800; i += 16) { /* NEEDED: i and j reused from the table loops (see above) */
+        bits = base[i >> 4];
+        for (j = 0; j < 16; j++) {
+            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node == 0) {
                 return;
             }
-            if (n == 0) {
-                continue;
-            }
-            sel = (bits >> (s4 * 2)) & 3;
-            if (sel == 0) {
-                *(u16 *)(D_8015C006 + o) = 0;
-            } else if (sel == 1 || sel == 2) {
-                *(u16 *)(D_8015C006 + o) = sel == 1 ? 0x64 : 0xC8;
-                tagged = (u32)(stage - 5) < 2 && (*PS1_P(u32, obj) >> 16) == 0x8100; /* the object's tag halfword */
-                p = PS1_P(u32, (*(u32 *)(PS1_P(u8, obj) + 0x18) & 0x7FFFFF) | PS1_KSEG0_BASE); /* a stored address, low 23 bits */
-                k = (p[0] >> 14) & 3;
-                if (sel == 1) {
-                    *(s32 *)(D_8015C008 + o) = tagged ? tbl[k] : tbl[k + 8];
-                } else {
-                    *(s32 *)(D_8015C008 + o) = tagged ? tbl[k + 4] : tbl[k + 12];
+            if (i + j != 0) {
+                switch ((bits >> (j * 2)) & 3) {
+                case 0:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 0;
+                    break;
+                case 1:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 100;
+                    if ((u32)(stage - 5) < 2 && (*PS1_P(u32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node) & 0xFFFF0000) == 0x81000000) {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[0][0][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    } else {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[1][0][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    }
+                    break;
+                case 2:
+                    *(u16 *)((u8 *)MEMMAP_PTR(STAGE_IDX + 6) + (i + j) * 12) = 200;
+                    if ((u32)(stage - 5) < 2 && (*PS1_P(u32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node) & 0xFFFF0000) == 0x81000000) {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[0][1][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    } else {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node =
+                            tbl[1][1][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    }
+                    break;
                 }
             }
         }
     }
-    *(u32 *)D_8015C008 = 0;
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003AD14);
@@ -1852,11 +1916,12 @@ void func_8003B140(void) {
 
 extern s32 D_800BE1B4[], D_800B6230[], D_800BD3B8[]; /* a 0x380-word buffer ends at D_800BE1B8; extents unknown */
 
-void func_8003B278(s32 arg0) {
+/* With `copy` 0 fills the 0x380-word buffer ending at D_800BE1B8 with -1; otherwise copies 0x70 bytes from D_800BD3B8 to D_800B6230. */
+void func_8003B278(s32 copy) {
     s32 *p;
     s32 n;
 
-    if (arg0 == 0) {
+    if (copy == 0) {
         s32 fill = -1;
 
         n = 0x37F;
@@ -1936,24 +2001,24 @@ s32 func_8003B360(s32 rec) {
 extern s8 Game_stage[], D_80089F04[];
 extern s32 D_800BD3B8[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
-/* The stage's 2-bit choice for record `arg0` (the word D_800BD3B8[group * 0x80 + (arg0 >> 4)], the pair arg0 & 15 of it), returned as it is (0..3);
+/* The stage's 2-bit choice for record `rec_no` (the word D_800BD3B8[group * 0x80 + (rec_no >> 4)], the pair rec_no & 15 of it), returned as it is (0..3);
  * -1 for a negative record number or a negative group byte. */
-s32 func_8003B420(s32 arg0) {
+s32 func_8003B420(s32 rec_no) {
     s32 grp;
     u32 v;
     u32 *q;
     u32 w;
 
-    if (arg0 < 0) {
+    if (rec_no < 0) {
         return -1;
     }
     grp = D_80089F04[Game_stage[0]];
     if (grp < 0) {
         return -1;
     }
-    q = (u32 *)((u8 *)D_800BD3B8 + (grp << 9)); /* PS1-layout: a group is 0x200 bytes */
-    w = q[arg0 >> 4];
-    v = (w >> ((arg0 & 0xF) * 2)) & 3;
+    q = (u32 *)((u8 *)D_800BD3B8 + ((u32)grp << 9)); /* PS1-layout: a group is 0x200 bytes */
+    w = q[rec_no >> 4];
+    v = (w >> ((rec_no & 0xF) * 2)) & 3;
     switch (v) {
     case 0:
         return 0;

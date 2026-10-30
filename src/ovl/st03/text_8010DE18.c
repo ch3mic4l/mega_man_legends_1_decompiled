@@ -21,7 +21,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8010E820(StgRec *);
 s16 func_8010A49C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -34,7 +34,7 @@ extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
 void func_801004BC(void);
-s32 func_8001DA58(u32);
+s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
@@ -131,7 +131,7 @@ extern u8 D_80116F34[];
 void func_80108194(StgRec *arg0);
 u8 func_8010A4EC(StgRec *, s32, s32);
 void func_801082F8(StgRec *arg0);
-void func_801083DC(u8 *arg0);
+void func_801083DC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80108404(StgRec *arg0);
 void func_80108480(StgRec *arg0);
@@ -146,13 +146,13 @@ void func_80108828(StgRec *arg0);
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
 void func_8010885C(StgRec *arg0);
-void func_80108CCC(u8 *arg0);
+void func_80108CCC(StgRec *arg0);
 void func_80108CF4(StgRec *arg0);
 void func_80108D9C(StgRec *arg0);
 extern u32 D_80116FA0[];
 void func_80108E28(StgRec *arg0);
 void func_80108E64(StgRec *arg0);
-void func_80109288(u8 *arg0);
+void func_80109288(StgRec *arg0);
 void func_801092B0(StgRec *arg0);
 void func_80109358(StgRec *arg0);
 void func_801093BC(StgRec *arg0);
@@ -309,6 +309,8 @@ void func_8010DE18(StgRec *arg0) {
     }
 }
 
+/* State machine on state, the same as func_8010A914. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++
+ * (it returns either way). 2: when fA7 is negative, state goes back to 1 and fAC = 0. */
 void func_8010E014(StgRec *r) {
     u8 st;
 

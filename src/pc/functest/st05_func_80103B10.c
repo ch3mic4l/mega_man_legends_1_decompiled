@@ -2,7 +2,7 @@
 /* Equivalence test of `func_80103B10` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__func_80103B10): a state
  * handler of the title controller's table (D_8012F458), a switch on the byte at +6 of the controller with a jump table (jtbl_801000CC, the object's .rodata since m7-ovljtbl).
  *
- * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, the flag query's own hook `ft_hook_func_8001DA58`, the callback through a private R4 table;
+ * Every callee is a **recording double** (wraps.h: the generic hook `ft_gen_hook`, the flag query's own hook `ft_hook_Sce_flag_test`, the callback through a private R4 table;
  * test doubles of pc_functest only, never in pc_game). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the
  * state the asm's stores and the callee's reads depend on (the controller's 0xA8 bytes, the player record's bytes 0x420..0x44F, D_800BC7F0, D_800A395C, D_800C1B11 and the 8 bytes of
  * the callback record the controller points at), then applies the case's scripted effect (a store into the image after the n-th call of a callee: "the callee changed this byte")
@@ -120,7 +120,7 @@ enum {
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for the increment", "cached state byte for the range tests", "func_8010602C arguments swapped",
                                                "D_800A395C store skipped", "f0C store skipped when nonzero", "range test < 6", "range test <= 3", "callback test on f08",
                                                "callback word at +8", "stray RAM store", "func_80030150 arguments swapped", "callback pointer stored after the call",
-                                               "0x448 stored as a halfword", "f0C = 0x1F", "func_8001F158 skipped", "func_80053A30 and func_80063BA8 swapped",
+                                               "0x448 stored as a halfword", "f0C = 0x1F", "func_8001F158 skipped", "Moji_work_stop_all and func_80063BA8 swapped",
                                                "state 7: f00 cleared after func_80042314", "state 1: func_8001DA8C before the increment", "D_800C1B11 >= 2",
                                                "func_80042238 result tested as a byte", "func_8001DE84 result tested as a byte", "flag query result tested as a byte"};
 
@@ -234,12 +234,12 @@ static const Ps1FnTable r4_t = {r4_e, r4_n, 2, NULL, 0};
 
 static void install(void) {
     ft_gen_hook = gen;
-    ft_hook_func_8001DA58 = h_q;
+    ft_hook_Sce_flag_test = h_q;
     pc_r4_install(&r4_t);
 }
 static void uninstall(void) {
     ft_gen_hook = NULL;
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     pc_r4_install(NULL);
 }
 
@@ -893,7 +893,7 @@ void functest_st05_func_80103B10(void) {
     }
     literal_rows();
     sweep(5200);
-    FT_CHECK(ft_gen_hook == NULL && ft_hook_func_8001DA58 == NULL);
+    FT_CHECK(ft_gen_hook == NULL && ft_hook_Sce_flag_test == NULL);
     FT_CHECK(nlit >= 16);
     FT_CHECK(ncontrols > 150);
     for (i = 0; i < 8; i++) {

@@ -70,7 +70,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   Tried, all 1 line: no `!= 0`, an assignment in the condition, `1 + 1`, a function-pointer cast, a copy of `arg0`; a local `s16`
   prototype does not build.
 - `func_8005382C` (`game_800485E4.c`): 11 lines (score 63), the s2 / s3 swap of `slot` and the hoisted 0x40000 left by m7-swfix23.
-  `D_80098A58 = D_80098A58 | ...`: 22 lines; `D_800BB6B8 + slot`: 11; the declarations swapped: 11.
+  `D_80098A58 = D_80098A58 | ...`: 22 lines; `Moji_work + slot`: 11; the declarations swapped: 11.
 - `func_80042094` (`game_8003BE40.c`): 27 lines in place (score 752), 184 against 192 B, frame 0x20 against 0x28. The asm keeps the held
   buttons (+0x11C) in s1 across the calls. Two `if`s: 40 lines; a `turn` local: 27.
 - `func_8002CB18` (`game_8002C794.c`): 12 lines (score 695), the +6 load and mask before the +8 load in the asm. No `w` local: 31 lines;

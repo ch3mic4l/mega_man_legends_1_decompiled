@@ -6,7 +6,7 @@
  *   - the head packet at S: [S+4] = 0xE100000C, [S] = 0x02000000, [S+8] = 0, [S] = ((S+0x28) & 0xFFFFFF) | 0x02000000; the sprites are 0x28 bytes apart, p = S + 0x28 at first;
  *   - for each entry e (the first one always, the next only while its signed halfword at +0 is not negative, i.e. while its byte +1 is not): cell = the byte e+0, f = the signed halfword e+2;
  *     [p] = ((p+0x28) & 0xFFFFFF) | 0x04000000, [p+4] = 0x64808080, [p+8] = (cell % 6 * 0x2C + (s16)e[4] + 0x22) | ((cell / 6 * 0x28 + (s16)e[6] + 0x3C) << 16) (the low part not masked: a negative
- *     one fills the high half with ones), [p+0x10] = e[0xC]; then a = func_8001DA58(f), b = func_8001DA58(f + 1), c = func_8001DA58(f + 2), sum = a + b + c (always three calls), the mode m = the SIGNED
+ *     one fills the high half with ones), [p+0x10] = e[0xC]; then a = Sce_flag_test(f), b = Sce_flag_test(f + 1), c = Sce_flag_test(f + 2), sum = a + b + c (always three calls), the mode m = the SIGNED
  *     byte e+1, and a texture word t into [p+0xC] with the sprite kept (p += 0x28), or no texture and the sprite dropped (overwritten by the next, its other stores stay):
  *       0: a != 0 -> e[8]; else the fallback 0x3C484080;  13: a != 0 -> e[8]; else dropped;
  *       1: sum != 0 -> e[8], else the fallback;  2: sum != 0 -> e[8], else dropped;  3: sum != 0 -> e[8] + (sum - 1) * 8, else dropped;  4: sum != 0 -> e[8] + ((sum - 1) << 5), else the fallback;
@@ -15,7 +15,7 @@
  *   - the link: last = p - 0x28; tag = [last]; i = the SIGNED byte r+5; db = D_80098934; ot = [db + 0x70 + 4 i]; [last] = (tag & 0xFF000000) | (ot & 0xFFFFFF); then r+5 and the table word are
  *     read AGAIN; the scratchpad word +0x70 = p; [db + 0x70 + 4 i] = (the word & 0xFF000000) | (S & 0xFFFFFF).
  *
- * The one callee is func_8001DA58 (the scene flag query), replaced by a recording stand-in through ft_hook_func_8001DA58: it answers fv[n & 63] and logs n, so the arguments and their order are checked.
+ * The one callee is Sce_flag_test (the scene flag query), replaced by a recording stand-in through ft_hook_Sce_flag_test: it answers fv[n & 63] and logs n, so the arguments and their order are checked.
  * The chain, the record, the table and the display buffer sit apart from each other and from the globals (the game never overlaps them either).
  * Expectations: (1) the literal rows (hand-derived words): the complete image (the whole RAM and scratchpad) = the entry image plus exactly the row's stores, for the C and for `model()` (the asm in its
  * order of access), plus the call log; the far-store controls (RAM +0x1F0010, scratchpad +0x1F00) must be rejected; (2) the model against the C on seeded random cases (1 to 12 entries, every cell
@@ -487,9 +487,9 @@ static int run_both(const Case *c, Stat *st) {
     un = 0;
     fm_load(&im_entry);
     ncl = 0;
-    ft_hook_func_8001DA58 = hook_flag;
+    ft_hook_Sce_flag_test = hook_flag;
     func_8006430C(PS1_P(EffectRec, PS1(c->rec)));
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     fm_save(&im_c);
     fm_load(&im_entry);
     return 1;

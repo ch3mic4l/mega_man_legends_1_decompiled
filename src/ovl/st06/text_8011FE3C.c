@@ -21,6 +21,7 @@ void func_8001D648(u32);
 void func_8011FABC(StgRec *);
 extern u8 D_8012B87C[];
 
+/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then func_8001D648(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, func_8001A050(0x17C, pos), f44 = 0, func_8011FABC(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise func_8001A050(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, func_8001A050(0x17C, pos) when f44 is 0, +0xEF = 0, func_8011FABC(r), state = 0 (case 10 then calls func_8001D648(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from func_800302E4 on two rows of D_8012B87C; step 1 f09 = 4, func_8001A050(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, func_8011FABC(r). */
 void func_8011FE3C(StgRec *r) {
     u8 *sub;
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
@@ -159,6 +160,7 @@ settle:
     }
 }
 
+/* f44 rises by f4C until it reaches 0x140; f56 falls by 10 toward 0x800 (clamped there); func_8002FFC4(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0), func_80120368(r). Then the word at +0xDC = func_800302E4(pos, D_8012B88C + fEC * 8); when it is below 0x25D, the words at +0xDC and +0xE0 = func_800302E4 on the previous row (-8), f09 = 3, +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0. */
 void func_80120248(StgRec *r) {
     u8 *sub;
     s32 v;
@@ -188,6 +190,7 @@ void func_80120248(StgRec *r) {
     }
 }
 
+/* When func_80049C24(arg0) returns nonzero (v): func_80037BB4(arg0), func_80037738(v, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
 void func_80120368(StgMove *arg0) {
     s32 temp_v0;
 
@@ -203,6 +206,7 @@ void func_80120368(StgMove *arg0) {
     }
 }
 
+/* For each of the four object pointers at +0xCC, +0xD0, +0xD4 and +0xD8: when the object's kind is not 0x33, clears the matching mask (1, 2, 4, 8) in the byte at +0xEE. */
 void func_801203D4(StgRec *arg0) {
     if (PS1_P(ObjHdr, (u32)arg0->fCC)->kind != 0x33) {
         *((u8 *)arg0 + 0xEE) &= 0xFE; /* PS1-layout */
@@ -220,6 +224,7 @@ void func_801203D4(StgRec *arg0) {
 
 extern u32 D_8012B874[];
 
+/* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler D_8012B874[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1). */
 void func_8012047C(StgRec *arg0) {
     VECTOR scale;
     MATRIX *temp_s0;
@@ -300,6 +305,7 @@ void Stg_facing_check(StgRec *obj) {
             }
         } else {
             if (!(D_80098A58 & 0x08000000)) {
+                /* the mask is needed: without `& 0xFF` the function differs (1 differing line) */
                 flags_lo = D_80098A58 & 0xFF;
                 if (flags_lo == 0) {
                     D_800C1B91 = 1;
@@ -320,6 +326,7 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
+/* Switch on the state byte (pl = Player_work). Case 0: state += 1, the words at +0x44 and +0x48 = 0, then falls into case 1. Case 1: when pl->f184 is this record, func_80063BC8(pos, 0, 0, f0C) and state += 1. Case 2: when D_800987B0[0] is 0, state = 1. */
 void func_801207D4(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 temp_a0 = arg0->state;
@@ -345,14 +352,18 @@ void func_801207D4(StgRec *arg0) {
     }
 }
 
-void func_80120890(u8 *arg0) {
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80120890(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
-void func_801208B0(StgRec *arg0) {
-    PS1_FN(StgFn, D_8012B910[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8012B910 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_801208B0(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8012B910[obj->f08])(obj);
 }
 
+/* f00 |= 6, func_8002F9C4(r, NULL); f8C, f94 = 0x200; f9C = 0x200; f90, f98 = 0; then f9C's low halfword = 0x400; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
 void func_801208EC(StgRec *arg0) {
     MATRIX sp10;
 
@@ -369,35 +380,45 @@ void func_801208EC(StgRec *arg0) {
     MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
-void func_80120968(StgRec *arg0) {
-    MATRIX sp10;
+/* Child record tick: the parent's address is in fB8. When the parent's f2C8.f14 >> 1 equals f03 and bit 0 of f2C8.f14 is set it sets f8C = 0x200,
+ * f90 = 0, f94 = 0x200, f98 = 0 and f9C = 0x200, builds a rotation matrix from the SVECTOR at +0x54 (RotMatrixYXZ) and multiplies it into the
+ * matrix at +0x8C (MulMatrix2). Independently, it releases the record (func_800318D8) when bit f03 of the parent's f2C8.f10 is clear. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_80120968(StgRec *rec) {
+    MATRIX rot;
     StgRec *parent;
     StgSaved06 *saved;
     u32 flags;
 
-    parent = PS1_P(StgRec, arg0->fB8);
+    parent = PS1_P(StgRec, rec->fB8);
     flags = parent->f2C8.f14;
     saved = &parent->f2C8; /* matching form: the original keeps parent + 0x2C8 in a register; indexing parent->f2C8.f10 directly changes 5 lines (lw 0x2d8 off the parent) */
-    if ((flags >> 1) == arg0->f03) {
+    if ((flags >> 1) == rec->f03) {
         if (flags & 1) {
-            arg0->f8C = 0x200;
-            arg0->f90 = 0;
-            arg0->f94 = 0x200;
-            arg0->f98 = 0;
-            arg0->f9C = 0x200;
-            RotMatrixYXZ((SVECTOR *)((u8 *)arg0 + 0x54), &sp10); /* PS1-layout: an SVECTOR at +0x54 */
-            MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+            rec->f8C = 0x200;
+            rec->f90 = 0;
+            rec->f94 = 0x200;
+            rec->f98 = 0;
+            rec->f9C = 0x200;
+            RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), &rot); /* PS1-layout: an SVECTOR at +0x54 */
+            MulMatrix2(&rot, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
         }
     }
-    if (!(saved->f10 & (1 << arg0->f03))) {
-        func_800318D8((u8 *)arg0);
+    if (!(saved->f10 & (1 << rec->f03))) {
+        func_800318D8((u8 *)rec);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120968);
+#endif
 
-void func_80120A0C(u8 *arg0) {
-    func_800318D8(arg0);
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80120A0C(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
+/* The pair at +0xAC = the pair at +0x14; RotMatrixYXZ(rot at +0x54, matrix at +0x8C); ScaleMatrix(matrix, arg1 on each axis). */
 void func_80120A2C(StgFx *arg0, s16 arg1) {
     VECTOR scale;
     MATRIX *temp_s0;
@@ -414,6 +435,7 @@ void func_80120A2C(StgFx *arg0, s16 arg1) {
 extern s16 D_8012B91C[];
 extern s16 D_8012B91E[];
 
+/* Switch on f08. Case 0: clears f0C, f0D, the word at +0x64, f54, f58, f70, the word at +0x74; fB4 = 0x808080; f00 |= 6; func_80120A2C(r, 0x200); f02 = 4, f03 = 8, func_8002F9C4(r, r + 3), f02 = 0x29, f08 += 1. Case 1: while f0D is 0 compares pos.z (f56 == 0x800) or pos.x (f56 == 0x400) with D_8012B91C[f0C * 2] and sets f0D = 8 on reaching it; when f0D is then 8: if D_8012B91E[f0C * 2] is 0, func_800318D8(r) and return, else f0C += 1. While f0D is nonzero: f56 += D_8012B91E[(f0C - 1) * 2], f0D -= 1. Then func_8002FEA4(r, f44, 0, 0), pos.y = func_80048E6C(r), f20 = pos.y << 16, func_80120A2C(r, 0x200). */
 void func_80120AAC(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
 
@@ -468,6 +490,7 @@ void func_80120AAC(ObjHdr *h) {
     }
 }
 
+/* Calls D_8012B92C[f03](r) when f0D is 0, else D_8012B93C[f03](r). */
 void func_80120C9C(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_8012B92C[((StgRec *)h)->f03])((StgRec *)h);
@@ -702,14 +725,100 @@ void func_801214A4(StgRec *arg0) {
     func_80031988((u8 *)arg0);
 }
 
+/* Calls D_8012B94C[f03](r) when f0D is 0, else D_8012B950[f03](r). */
 void func_80121560(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
-        PS1_FN(StgVoidFn, D_8012B94C[((StgRec *)h)->f03])();
+        PS1_FN(StgFn, D_8012B94C[((StgRec *)h)->f03])((StgRec *)h);
     } else {
-        PS1_FN(StgVoidFn, D_8012B950[((StgRec *)h)->f03])();
+        PS1_FN(StgFn, D_8012B950[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801215CC);
+u32 *func_8002D464(void);
+extern StgPos D_8012B954[6];
+extern s16 D_8012B984[6];
+extern StgPos D_8012BB88[6][16];
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_801216D8);
+/* Fills the point table the handler below draws from: when f0F is 1, the 16 points of D_8012BB88[f0E] are taken from the effect's
+ * base point D_8012B954[f0E] (x and z each lowered by rand() & 0x7F, y lowered by 0x28 per point), then f0D is set to 1. Argument: the
+ * effect record (read as StgFx). Does nothing while f0F is not 1. The caller is not visible in C. */
+void func_801215CC(StgRec *effect) {
+    StgFx *fx = (StgFx *)effect;
+    u8 point; /* stays u8: the asm zero-extends the counter (andi 0xFF at 0x801215FC and 0x8012169C) and u32 or s32 gives 32 differing lines (268 -> 264 B) */
+
+    if (fx->f0F == 1) {
+        for (point = 0; point < 16; point++) {
+            D_8012BB88[*(s8 *)&fx->f0E][point].x = D_8012B954[*(s8 *)&fx->f0E].x - (rand() & 0x7F);
+            D_8012BB88[*(s8 *)&fx->f0E][point].y = D_8012B954[*(s8 *)&fx->f0E].y - point * 0x28;
+            D_8012BB88[*(s8 *)&fx->f0E][point].z = D_8012B954[*(s8 *)&fx->f0E].z - (rand() & 0x7F);
+        }
+        fx->f0D = 1;
+    }
+}
+
+/* Effect handler (D_8012B950): while f0F is 1, draws 16 textured quads from the per-effect point table D_8012BB88[f0E] (8-byte points),
+ * jittering the points by rand() on the way; f09 is the frame counter (its top 3 bits pick how many points shift colour, the low 5 the
+ * fade), and every 32nd frame the point that wraps is reset from the base point D_8012B954[f0E] (y from D_8012B984 when f26 is 1).
+ * When f09 wraps, f0A toggles. */
+void func_801216D8(StgRec *arg0) {
+    StgFx *fx = (StgFx *)arg0;
+    u32 *p;
+    u8 hi;  /* stays u8: u32 or s32 gives 51 differing lines (1016 -> 1020 B) */
+    s8 cnt; /* stays s8: s32 gives 77 differing lines (1016 -> 1000 B) */
+    s8 sub; /* stays s8: s32 gives 86 differing lines (1016 -> 1000 B) */
+    s8 i;   /* stays s8: the original's loop increment (0x80121A48 addiu s3,v0,1) is followed by sll/sra 24 before the bound test (0x80121A50..0x80121A58, slti 16), a signed-byte narrowing; as a plain s32 it gives 84 differing lines (1016 -> 988 B) */
+    u8 col; /* stays u8: u32 or s32 gives 111 differing lines (1016 -> 996 B) */
+    s32 x;  /* the x offset of the third vertex on its own: folded into the p[6] expression, cc1 adds 0x100 to col * 16 instead (6 differing lines) */
+
+    if (fx->f0F == 1) {
+        hi = fx->f09 >> 5;
+        cnt = 16 - hi;
+        if (fx->f0A != 0) {
+            cnt -= 8;
+        } else if (cnt == 16) {
+            cnt = 0;
+        }
+        sub = fx->f09 - ((u32)hi << 5);
+        for (i = 0; i < 16; i++) {
+            if (i >= cnt) {
+                col = i - cnt;
+            } else {
+                col = i + hi + fx->f0A * 8;
+            }
+            p = func_8002D464();
+            if (!(fx->f09 & 1)) {
+                D_8012BB88[*(s8 *)&fx->f0E][i].x -= rand() & 7;
+                D_8012BB88[*(s8 *)&fx->f0E][i].z -= rand() & 3;
+            }
+            D_8012BB88[*(s8 *)&fx->f0E][i].y -= rand() & 7;
+            p[1] = 0x2E404040 - col * 0x40404 - (sub / 8) * 0x10101;
+            p[2] = (u16)D_8012BB88[*(s8 *)&fx->f0E][i].x | ((u32)(s32)D_8012BB88[*(s8 *)&fx->f0E][i].y << 16);
+            /* store order p[1], p[2], p[4], p[6], p[7], p[9], p[3], p[5], p[8] kept for the match: in index order 59 lines differ */
+            p[4] = D_8012BB88[*(s8 *)&fx->f0E][i].z;
+            x = sub / 2 + 0x100;
+            p[6] = col * 16 + x;
+            p[7] = 0x201F;
+            p[9] = 0x203F;
+            p[3] = 0x3D48001F;
+            p[5] = 0x4E003F;
+            p[8] = 0;
+            if (sub == 0x1F) {
+                if (i == cnt - 1 || (cnt == 0 && i == 15)) {
+                    D_8012BB88[*(s8 *)&fx->f0E][i].x = D_8012B954[*(s8 *)&fx->f0E].x - (rand() & 0x7F);
+                    D_8012BB88[*(s8 *)&fx->f0E][i].y = D_8012B954[*(s8 *)&fx->f0E].y;
+                    D_8012BB88[*(s8 *)&fx->f0E][i].z = D_8012B954[*(s8 *)&fx->f0E].z - (rand() & 0x7F);
+                    if (fx->f26 == 1) {
+                        D_8012BB88[*(s8 *)&fx->f0E][i].y = D_8012B984[*(s8 *)&fx->f0E];
+                    }
+                }
+            }
+        }
+        if (++fx->f09 == 0) {
+            if (fx->f0A != 0) {
+                fx->f0A = 0;
+            } else {
+                fx->f0A = 1;
+            }
+        }
+    }
+}

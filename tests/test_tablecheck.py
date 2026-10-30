@@ -909,3 +909,278 @@ def test_a_twin_registration_of_a_type_without_a_kind_does_not_compile(tmp_path)
         assert compile_twin(tmp_path, ok)[0] == 0, ok
     code, err = compile_twin(tmp_path, "u8")
     assert code != 0 and "is negative" in err
+
+
+# --- --range ---------------------------------------------------------------------------------------
+
+def git_in(tmp_path, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=tmp_path, capture_output=True, text=True, check=True).stdout
+
+
+def commit_all(tmp_path, msg):
+    git_in(tmp_path, "add", "-A")
+    git_in(tmp_path, "commit", "-q", "-m", msg)
+    return git_in(tmp_path, "rev-parse", "HEAD").strip()
+
+
+RANGE_BASE_SRC = """
+typedef void OtherFn(u8 *);
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(Rec *arg0) {}
+void old_dispatch(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+"""
+
+
+def range_case(tmp_path, capsys, new_src, *extra):
+    """Commit RANGE_BASE_SRC, then new_src; run --range over the two. (exit code, stdout)."""
+    tree(tmp_path, RANGE_BASE_SRC)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "src" / "ovl" / "stzz" / "text.c").write_text('#include "common.h"\n' + new_src)
+    head = commit_all(tmp_path, "head")
+    elf = table_elf(tmp_path)
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(elf), "--range", base, head, *extra])
+    return code, capsys.readouterr().out
+
+
+def test_range_over_a_clean_change_is_clean(tmp_path, capsys):
+    code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC.replace("void func_80100008(Rec *arg0) {}", "void func_80100008(Rec *arg0) { arg0->f08 = 1; }"))
+    assert code == 0 and "clean" in out
+
+
+def test_range_reports_a_changed_handler_of_another_type_and_only_that_one(tmp_path, capsys):
+    # func_80100010 is already wrong in the base and not in the range: not reported
+    src = RANGE_BASE_SRC.replace("void func_80100010(Rec *arg0) {}", "void func_80100010(u8 *arg0) {}")
+    src = src.replace("void func_80100008(Rec *arg0) {}", "void func_80100008(u8 *arg0) {}")
+    tree(tmp_path, src)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "src" / "ovl" / "stzz" / "text.c").write_text('#include "common.h"\n' + src.replace(
+        "void func_80100008(u8 *arg0) {}", "void func_80100008(u8 *arg0) { arg0[0] = 1; }"))
+    head = commit_all(tmp_path, "head")
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", base, head])
+    out = capsys.readouterr().out
+    assert code == 1
+    assert "func_80100008 (definition void (u8 *)) is called through D_80100100 as void (Rec *)" in out
+    assert "func_80100010" not in out
+    assert len([ln for ln in out.splitlines() if "is called through" in ln]) == 1
+
+
+def test_range_reports_a_new_dispatcher_calling_through_another_type(tmp_path, capsys):
+    code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC +
+                           "void new_dispatch(Rec *r) { PS1_FN(OtherFn, D_80100100[r->f08])((u8 *)r); }\n")
+    assert code == 1
+    assert out.count("[call in new_dispatch at ") == 3 and "old_dispatch" not in out
+
+
+def test_range_with_only_an_unrelated_declaration_changed_is_clean(tmp_path, capsys):
+    # the unit is checked whole (an extern changed), and is clean
+    code, out = range_case(tmp_path, capsys, RANGE_BASE_SRC + "extern u32 D_80100200[];\n")
+    assert code == 0 and "clean" in out
+
+
+# a unit whose func_80100010 takes u8 * (the table calls Rec *) and whose table entry 2 is changed from func_80100000 to it
+TABLE_BASE_SRC = """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+u32 D_80100100[] = { (u32)func_80100000, (u32)func_80100008, (u32)func_80100000 };
+void old_dispatch(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+"""
+
+
+def table_range(tmp_path, capsys, new_src, header=None, extra_files=None):
+    """Commit TABLE_BASE_SRC (the ELF of the head has the table A, B, C), then new_src and, when given, a new include/common.h text."""
+    tree(tmp_path, TABLE_BASE_SRC)
+    for rel, text in (extra_files or {}).items():
+        (tmp_path / rel).write_text(text)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "src" / "ovl" / "stzz" / "text.c").write_text('#include "common.h"\n' + new_src)
+    if header is not None:
+        (tmp_path / "include" / "common.h").write_text(header)
+    head = commit_all(tmp_path, "head")
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", base, head])
+    return code, capsys.readouterr().out
+
+
+def test_range_reports_a_table_entry_changed_to_an_incompatible_handler(tmp_path, capsys):
+    # only the table text changes: no handler and no dispatcher is touched, the finding is the table's
+    code, out = table_range(tmp_path, capsys, TABLE_BASE_SRC.replace(
+        "(u32)func_80100008, (u32)func_80100000 }", "(u32)func_80100008, (u32)func_80100010 }"))
+    assert code == 1
+    assert "func_80100010 (definition void (u8 *)) is called through D_80100100 as void (Rec *)" in out
+
+
+def test_range_with_a_comment_or_asm_line_changed_in_the_unit_is_not_checked_whole(tmp_path, capsys):
+    # func_80100010 is wrong in the base (the table is the ELF's); a comment, a blank line and an INCLUDE_ASM line are no change
+    code, out = table_range(tmp_path, capsys, TABLE_BASE_SRC.replace("u32 D_80100100[] =", "/* the table */\n\nINCLUDE_ASM(\"x\", func_80100020);\nu32 D_80100100[] ="))
+    assert code == 0 and "clean" in out
+
+
+def test_range_reports_a_header_typedef_changed_under_the_dispatcher(tmp_path, capsys):
+    # the dispatch type changes in the header only: every handler of Rec * is now the wrong type
+    code, out = table_range(tmp_path, capsys, TABLE_BASE_SRC, header=COMMON_H.replace("typedef void RecFn(Rec *);", "typedef void RecFn(u8 *);"))
+    assert code == 1
+    assert "func_80100000 (definition void (Rec *)) is called through D_80100100 as void (u8 *)" in out
+
+
+def test_range_with_a_header_comment_or_an_unincluded_header_changed_is_clean(tmp_path, capsys):
+    # a comment in the included header and a typedef change in a header the unit does not include: nothing to check
+    code, out = table_range(tmp_path, capsys, TABLE_BASE_SRC, header=COMMON_H + "/* a comment */\n",
+                            extra_files={"include/other.h": "typedef void RecFn(Rec *);\n"})
+    assert code == 0 and "clean" in out
+    (tmp_path / "include" / "other.h").write_text("typedef void RecFn(u8 *);\n")
+    head = commit_all(tmp_path, "other")
+    assert tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", "HEAD~1", head]) == 0
+
+
+def test_range_follows_a_header_through_another_header(tmp_path, capsys):
+    # common.h includes inner.h which holds the dispatch typedef; the unit includes only common.h
+    inner = "typedef void RecFn(Rec *);\n"
+    outer = COMMON_H.replace("typedef void RecFn(Rec *);\n", '#include "inner.h"\n')
+    tree(tmp_path, TABLE_BASE_SRC)
+    (tmp_path / "include" / "common.h").write_text(outer)
+    (tmp_path / "include" / "inner.h").write_text(inner)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "include" / "inner.h").write_text("typedef void RecFn(u8 *);\n")
+    head = commit_all(tmp_path, "head")
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", base, head])
+    assert code == 1 and "func_80100000 (definition void (Rec *)) is called through D_80100100 as void (u8 *)" in capsys.readouterr().out
+
+
+TWIN_H_MACRO = "#define PS1_FN_TWIN(fn, twin) {(void (*)(void))(fn), PS1_FN_KIND_OF(&twin), (void (*)(void))(twin)}\n"
+
+
+def test_range_with_only_the_twin_header_changed_checks_every_unit(tmp_path, capsys):
+    """A header whose only includer is src/pc/runtime/fntwins.c changes what the registry registers: the range is checked whole (every unit,
+    as for a change to fntwins.c itself) and reports the main handler the twin no longer excuses."""
+    elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(void) {}\n")
+    write_twins(tmp_path, TWIN_FILE.replace(TWIN_H_MACRO, '#include "fntwins.h"\n'))
+    (tmp_path / "src" / "pc" / "runtime" / "fntwins.h").write_text(TWIN_H_MACRO)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    # the registrations as the PC preprocessor leaves them: with the new macro the initializer holds no entry
+    (tmp_path / "src" / "pc" / "runtime" / "fntwins.h").write_text("#define PS1_FN_TWIN(fn, twin)\n")
+    head = commit_all(tmp_path, "head")
+    clean = tablecheck.main(["--root", str(tmp_path), "--unit", "stzz", "--elf", str(elf), "--main-elf", str(main_elf), "--range", base, base])
+    capsys.readouterr()
+    assert clean == 0
+    code = tablecheck.main(["--root", str(tmp_path), "--unit", "stzz", "--elf", str(elf), "--main-elf", str(main_elf), "--range", base, head])
+    out = capsys.readouterr().out
+    assert code == 1, out
+    assert "func_8001DEDC (definition void (void)) is called through D_80100100 as void (Rec *)" in out
+
+
+def test_residue_ignores_functions_comments_and_asm_lines():
+    text = "/* c */\nextern u32 D;\nINCLUDE_ASM(\"a\", f);\nvoid f(void) { /* x */ }\n\nu32 T[] = { 1 }; // t\n"
+    assert tablecheck.residue(text) == ["extern u32 D;", "u32 T[] = { 1 };"]
+
+
+def test_range_without_head_reads_the_working_tree(tmp_path, capsys):
+    tree(tmp_path, RANGE_BASE_SRC)
+    git_in(tmp_path, "init", "-q")
+    base = commit_all(tmp_path, "base")
+    (tmp_path / "src" / "ovl" / "stzz" / "text.c").write_text('#include "common.h"\n' + RANGE_BASE_SRC.replace(
+        "void func_80100000(Rec *arg0) {}", "void func_80100000(void) {}"))
+    code = tablecheck.main(["--root", str(tmp_path), "--elf", str(table_elf(tmp_path)), "--range", base])
+    assert code == 1 and "func_80100000 (definition void (void))" in capsys.readouterr().out
+
+
+def test_range_errors(tmp_path, capsys):
+    tree(tmp_path, RANGE_BASE_SRC)
+    git_in(tmp_path, "init", "-q")
+    commit_all(tmp_path, "base")
+    assert tablecheck.main(["--root", str(tmp_path), "--range", "nosuchrev"]) == 2
+    assert tablecheck.main(["--root", str(tmp_path), "--range", "HEAD", "--funcs", "f"]) == 2
+
+
+def test_function_blocks_finds_definitions_of_every_shape():
+    text = ('#include "x.h"\nINCLUDE_ASM(a, b);\nextern u32 D_1[];\nvoid empty(void) {}\n'
+            "static const u32 tbl[] = {\n    1,\n};\ntypedef struct {\n    int a;\n} T;\n"
+            "void f(Rec *a,\n       s32 b) {\n    if (a) {\n        b++;\n    }\n}\nvoid proto(void);\n"
+            "#ifdef NON_MATCHING\nvoid g(void) {\n}\n#endif\n")
+    blocks = tablecheck.function_blocks(text)
+    assert sorted(blocks) == ["empty", "f", "g"] and "b++" in blocks["f"] and blocks["f"].startswith("void f(Rec *a,")
+
+
+CONSENSUS_SRC = """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+void run(Rec *r) { }
+"""
+
+
+def test_consensus_is_off_by_default(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC)
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 0 and "consensus" not in out
+
+
+def test_consensus_names_the_minority_of_an_uncalled_table(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC)
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus")
+    assert code == 1
+    assert ("src/ovl/stzz/text.c:6: func_80100010 (definition void (u8 *)) is in D_80100100+0x8, "
+            "whose other handlers have type void (Rec *) (func_80100000 func_80100008) [consensus]") in out
+    assert "func_80100000 (" not in out and "[tie]" not in out
+    assert "1 consensus finding(s)" in out
+
+
+def test_consensus_agreeing_table_is_clean(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC.replace("u8 *arg0", "Rec *arg0"))
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus")
+    assert code == 0 and "clean" in out
+
+
+def test_consensus_a_tie_is_marked_and_names_the_later_group(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC.replace("void func_80100008(Rec *arg0) {}\n", ""))
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path, words=(A, C)), "--consensus")
+    assert code == 1 and "func_80100010 (definition void (u8 *))" in out and "[tie]" in out
+    assert "func_80100000 (" not in out
+
+
+def test_consensus_ignores_asm_handlers_and_same_type_spelled_differently(tmp_path, capsys):
+    """A handler with no C definition (asm) has no type to disagree with; a typedef'd pointee is the same type."""
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+typedef Rec RecAlias;
+void func_80100010(RecAlias *arg0) {}
+void run(Rec *r) { }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus")
+    assert code == 0 and "clean" in out
+
+
+def test_consensus_leaves_a_call_finding_alone_and_skips_resolved_tables(tmp_path, capsys):
+    """The call check already names func_80100010 (called as RecFn); the consensus does not repeat it, and a table whose
+    every word is resolved is not a consensus table at all."""
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus")
+    assert code == 1 and "func_80100010 (definition void (u8 *)) is called through D_80100100" in out
+    assert "[consensus]" not in out and "0 consensus" not in out.replace("0 consensus finding(s)", "")
+
+
+def test_consensus_in_json_and_with_funcs_filter(tmp_path, capsys):
+    tree(tmp_path, CONSENSUS_SRC)
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus", "--json")
+    data = json.loads(out)
+    assert code == 1 and data["findings"] == []
+    (f,) = data["consensus"]
+    assert (f["func"], f["table"], f["word"], f["majority"], f["agree"], f["tie"], f["unit"]) == (
+        "func_80100010", "D_80100100", "D_80100100+0x8", "void (Rec *)", ["func_80100000", "func_80100008"], False, "stzz")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path), "--consensus", "--funcs", "func_80100000")
+    assert code == 0 and "clean" in out

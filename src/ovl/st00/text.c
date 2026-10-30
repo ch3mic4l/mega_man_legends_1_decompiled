@@ -90,7 +90,7 @@ void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
 
-void func_801181E4(StgRec *);
+void func_801181E4(StgFx *);
 
 void func_80117B88(StgRec *);
 
@@ -149,6 +149,7 @@ void func_8001F070(void);
 s32 func_8001DE84(void);
 void func_8001DCD0(u32);
 
+/* Stores the addresses of D_8011A4D0, D_8011A5B0, D_8011A5D4, D_8011A604, D_8011A644 and D_8011A6CC into the scratchpad words at +0x58, +0x5C, +0x60, +0x64, +0x68 and +0x6C. */
 void func_80100324(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8011A4D0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8011A5B0);
@@ -166,6 +167,8 @@ void func_80100324(void) {
  * st01 does), the player pointer set just before the switch (set at the top it lives across func_80022FD4 in a saved register) and
  * a second index local for the last call. Measured in place with tools/diff.py func_8010038C: the FUNCTIONAL form (the per-field
  * symbols D_80164004..8), 26 differing lines; the macros, 20; the word read first, 16; the player pointer set late, 3. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010038C(void) {
     s32 i;
     s32 rect;
@@ -218,11 +221,16 @@ void func_8010038C(void) {
     func_800371A0((u8 *)&D_8011AD1C[D_8011ADE4[entry] * 2], (u8 *)&D_8011AC54[entry * 10]);
     func_8005DC10(D_8011A0FC[D_800C1B61[0]]);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_8010038C);
+#endif
 
+/* Walks the 4-byte entries of D_8011ADF8 (a halfword flag, a byte value) until the flag 0xFFFF: at the first entry whose flag
+ * Sce_flag_test reports nonzero, calls func_8001DDE4(value) and stops; calls nothing when none is set. */
 void func_80100598(void) {
     Ent4 *p = D_8011ADF8;
     while (p->flag != 0xFFFF) {
-        if (func_8001DA58(p->flag) != 0) {
+        if (Sce_flag_test(p->flag) != 0) {
             func_8001DDE4(p->val);
             return;
         }
@@ -256,6 +264,9 @@ void func_80100614(u8 r, u8 g, u8 b, u16 t) {
     addPrim(ot, dm);
 }
 
+/* Title controller, by its counter f10: at 0 it sets D_80122428 = 1, D_8012242C, D_80122430 and D_80122434 = 0x40, D_80122438 = 2, the
+ * object's f15E = 0x4210 and the second object's f40 = 0x808080; at 0x1A9 the object takes f09 = 6, state 0; at 0x1D1 the second object
+ * takes f09 = 2, state 0. */
 void func_80100738(TitleCtl *c) {
     if (c->f10 == 0) {
         D_80122428 = 1;
@@ -276,6 +287,8 @@ void func_80100738(TitleCtl *c) {
     }
 }
 
+/* Title controller, at its counter f10 == 0: clears D_80122428, sets the object's fix.x = 0, f56 = 0x800, f09 = 1, state 0, and the second
+ * object's f09 = 0, state 0, f38.x = 0, f40 = 0x808080. */
 void func_801007F0(TitleCtl *c) {
     if (c->f10 == 0) {
         D_80122428 = 0;
@@ -290,6 +303,7 @@ void func_801007F0(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter f10 == 0x1E the object takes f09 = 2, state 0. */
 void func_8010086C(TitleCtl *c) {
     if (c->f10 == 0x1E) {
         PS1_P(StgRec, c->obj)->f09 = 2;
@@ -297,9 +311,11 @@ void func_8010086C(TitleCtl *c) {
     }
 }
 
+/* Empty. */
 void func_8010089C(TitleCtl *c) {
 }
 
+/* When c->f10 is 0: sets f09 and state of the record c->obj to 0. */
 void func_801008A4(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 0;
@@ -307,6 +323,8 @@ void func_801008A4(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter f10 == 0 the object takes f09 = 2, state 0, fix.x = 0, fix.y = 0xFEF00000, fix.z = 0xD590000; at 0x14
+ * it takes state 0, f09 = 0. */
 void func_801008D4(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->obj);
 
@@ -323,6 +341,8 @@ void func_801008D4(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter f10 == 0x1E the object takes f09 = 3, state 0; at 0x60 it takes a record from func_80031618 and fills
+ * it (kind 1, f2 2, f3 1, f0C 2, f0D 0, f0E 0, f1C 0x10, f1E -0x194, f20 0xDF0). */
 void func_80100920(TitleCtl *c) {
     StgFx *fx;
 
@@ -346,6 +366,8 @@ void func_80100920(TitleCtl *c) {
 
 extern s8 D_800A2D0B;
 
+/* Title controller, by its counter f10: the object takes f09 = 4 (at 0), 5 (0xD2) and 7 (0x136), each with state 0; at 0x78 the byte
+ * D_800A2D0B is set to 1; at 0x172 the record at f2C takes f09 = 1. */
 void func_801009B0(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->obj);
 
@@ -369,6 +391,7 @@ void func_801009B0(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter f10 == 0x32 the object takes f09 = 8, state 0 and its fix.y grows by 0x500000. */
 void func_80100A3C(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->obj);
 
@@ -379,6 +402,7 @@ void func_80100A3C(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter f10 == 0x3C the record at f2C takes f09 = 2, state 0. */
 void func_80100A70(TitleCtl *c) {
     StgRec *o = PS1_P(StgRec, c->f2C);
 
@@ -388,6 +412,9 @@ void func_80100A70(TitleCtl *c) {
     }
 }
 
+/* Title controller, by its counter f10: at 0 it takes three records from func_800316BC (kind 1; f2/f3 = 3/2, 3/3 and 4/0; f4 and f5 0);
+ * at 0x1A, 0x21 and 0x28 the records at f44, f48 and f40 take f09 = 1, state 0; at 0x31 the object takes f09 = 9, state 0 and
+ * D_80122424 is set to 1. */
 void func_80100A94(TitleCtl *c) {
     StgPoolSlot *p;
 
@@ -430,6 +457,7 @@ void func_80100A94(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter f10 == 0 bit 1 of the f2C record's f00 is cleared and the object takes f09 = 0xA, state 0. */
 void func_80100BE8(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->f2C)->f00 &= 0xFD;
@@ -438,6 +466,8 @@ void func_80100BE8(TitleCtl *c) {
     }
 }
 
+/* Title controller, by its counter f10: at 0 the object takes f09 = 0xB, state 0, fix.x = 0, fix.y = 0, f56 = 0; at 1, 0xD and 0x19 the
+ * records at f34, f38 and f3C take f09 = 1, state 0; at 0x44 the second object takes f09 = 3, state 0. */
 void func_80100C30(TitleCtl *c) {
     if (c->f10 == 0) {
         StgRec *o = PS1_P(StgRec, c->obj);
@@ -465,7 +495,13 @@ void func_80100C30(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text", func_80100D04);
+/* Title controller: at its counter 0 the second object takes f09 = 3 and state 0. */
+void func_80100D04(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj2)->f09 = 3; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->obj2)->state = 0;
+    }
+}
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 0xC, state 0 and its z moves by 0xC80000. */
 void func_80100D34(TitleCtl *c) {
@@ -508,6 +544,7 @@ void func_80100D6C(TitleCtl *c) {
     }
 }
 
+/* Same as func_801008A4: when c->f10 is 0, sets f09 and state of the record c->obj to 0. */
 void func_80100E9C(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 0;
@@ -515,6 +552,7 @@ void func_80100E9C(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter f10 == 0 the object takes f09 = 0xB, state 0. */
 void func_80100ECC(TitleCtl *c) {
     if (c->f10 == 0) {
         PS1_P(StgRec, c->obj)->f09 = 0xB;
@@ -556,6 +594,8 @@ void func_80100EFC(TitleCtl *c) {
     c->cb = PS1_A(D_8011B2E8);
 }
 
+/* If D_80122424 is 1, adds 0x20000 to D_800BC744 when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless
+ * the controller's f08 is 0xFF, calls entry 1 of its callback record with the controller. */
 void func_8010102C(TitleCtl *c) {
     if (D_80122424 == 1) {
         if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 2) {

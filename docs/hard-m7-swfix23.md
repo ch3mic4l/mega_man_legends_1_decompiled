@@ -47,7 +47,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   find (job `mtp1px39`, 155k iterations).
 
 Improved, still FUNCTIONAL:
-- `func_8005382C` (`game_800485E4.c`), 31 -> 11 lines. Slot 4 is now written as `D_800BB6B8[4]`'s fields, `(u8)entry` is stored at +0xC2,
+- `func_8005382C` (`game_800485E4.c`), 31 -> 11 lines. Slot 4 is now written as `Moji_work[4]`'s fields, `(u8)entry` is stored at +0xC2,
   and the entry address is `text +` first. Left: one register swap (slot against the hoisted 0x40000, s3 / s2). The 20-min farm permuter
   run (job `mt4g0s6h`, 188k iterations) reached permuter score 30, but only through two devices: a `do { } while (0)` and an if/else whose
   two arms are the same stores. That is not a source form. Narrower scopes (slot 4's record through a block-local pointer, the entry byte in
@@ -120,7 +120,7 @@ The honest version needs two things:
 - `func_800664BC`: 72 lines in place (296 against 300 B). Reaching the fields through `((ResetWork *)D_800C1B10)->` in place of the `w`
   pointer gives the same 72.
 - `func_80062880`: register allocation of the vertex sums, after 45 min and two permuter runs (hard-ptrorder.md); not retried.
-- `func_80046F38`, `func_8003450C`, `func_800238B4`, `func_80037890`, `func_800316BC` / `func_80031734` (the D1 `-G` boundary),
+- `func_80046F38`, `func_8003450C`, `func_800238B4`, `Stage_idx_debris`, `func_800316BC` / `func_80031734` (the D1 `-G` boundary),
   `func_800133D8` (D1): skipped; the reasons are in earlier notes and at their definitions.
 
 ## Note: `make nonmatching-check`

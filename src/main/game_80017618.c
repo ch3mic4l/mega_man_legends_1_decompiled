@@ -137,7 +137,24 @@ void func_800177CC(void *first, void *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_800177E0.c
+ * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of func_800177CC); no match found, docs/hard.md. */
+void func_800177E0(void *first, void *last) {
+    s32 *p = first;
+    s32 *end = last;
+
+    for (;;) {
+        *p = -1;
+        if (p == end) {
+            break;
+        }
+        p++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
 
@@ -335,9 +352,6 @@ extern s8 D_80098A6A, D_80098A6B;
 extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word func_80017C30 clears whole */
 extern s16 D_80098A72[];
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 extern u8 D_80098A69;
 extern u16 D_80098A74;
 extern s16 D_80097A44[]; /* the fade time for each group of eight requests */
@@ -347,41 +361,73 @@ extern DR_MODE D_80098A10[];
 void func_80012E10(s32 idx, void (*fn)(void));
 void func_80017E94(void);
 
-/* Starts a fade (when none is running: D_80098A72 is 0): request 0..15 are fades, mode 0 (0..3, 8..11) or mode 1 (5..7, 13..15), whose time
- * and rate come from the tables by request/8 and request&3 (4 and 12 are the default); 16..23 are mode 2 holds with a sub-mode D_80098A69
- * (16..18 give D_80098A6B the request minus 16); 19..23 select 1..5, anything else 0. Then builds the two full-screen TILEs and their draw
- * modes (semi-transparency rate 2 minus the mode's low bit) and starts the fade step func_80017E94 as task 2. */
-void func_80017C30(u32 arg0) {
-    s32 i;
+/* Starts a fade when none is running (D_80098A72 == 0): `req` 0..15 pick the mode and, via D_80097A44/D_80097A48, the time and rate;
+ * 16..23 are mode 2 holds with sub-mode D_80098A69. Builds the two full-screen TILEs and their draw modes, then starts the step
+ * func_80017E94 as task 2. */
+void func_80017C30(u32 req) {
+    u32 buf;
+    TILE *tile;
 
     if (D_80098A72[0] != 0) {
         return;
     }
-    switch (arg0) {
+    switch (req) {
     case 0: case 1: case 2: case 3: case 8: case 9: case 10: case 11:
         D_80098A68.kind = 0;
-        D_80098A72[0] = D_80097A44[arg0 >> 3];
-        D_80098A74 = D_80097A48[arg0 & 3];
+        D_80098A72[0] = D_80097A44[(s32)req >> 3];
+        D_80098A74 = D_80097A48[req & 3];
         break;
     case 5: case 6: case 7: case 13: case 14: case 15:
         D_80098A68.kind = 1;
-        D_80098A72[0] = D_80097A44[arg0 >> 3];
-        D_80098A74 = D_80097A48[arg0 & 3];
+        D_80098A72[0] = D_80097A44[(s32)req >> 3];
+        D_80098A74 = D_80097A48[req & 3];
         break;
     case 16: case 17: case 18:
         D_80098A68.kind = 2;
-        D_80098A6B = arg0 - 0x10;
+        D_80098A6B = req - 0x10;
         D_80098A69 = 0;
         D_80098A6A = 0;
         *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
         D_80098A72[0] = -1;
         break;
-    case 19: case 20: case 21: case 22: case 23:
+    case 19:
         D_80098A68.kind = 2;
-        D_80098A69 = arg0 - 18;
+        D_80098A69 = 1;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
+        *(s32 *)&D_80098A68.b4 = 0;
+        D_80098A72[0] = -1;
+        break;
+    case 20:
+        D_80098A68.kind = 2;
+        D_80098A69 = 2;
+        D_80098A6A = 0;
+        D_80098A6B = 0;
+        *(s32 *)&D_80098A68.b4 = 0;
+        D_80098A72[0] = -1;
+        break;
+    case 21:
+        D_80098A68.kind = 2;
+        D_80098A69 = 3;
+        D_80098A6A = 0;
+        D_80098A6B = 0;
+        *(s32 *)&D_80098A68.b4 = 0;
+        D_80098A72[0] = -1;
+        break;
+    case 22:
+        D_80098A68.kind = 2;
+        D_80098A69 = 4;
+        D_80098A6A = 0;
+        D_80098A6B = 0;
+        *(s32 *)&D_80098A68.b4 = 0;
+        D_80098A72[0] = -1;
+        break;
+    case 23:
+        D_80098A68.kind = 2;
+        D_80098A69 = 5;
+        D_80098A6A = 0;
+        D_80098A6B = 0;
+        *(s32 *)&D_80098A68.b4 = 0;
         D_80098A72[0] = -1;
         break;
     default:
@@ -389,24 +435,22 @@ void func_80017C30(u32 arg0) {
         D_80098A69 = 0;
         D_80098A6A = 0;
         D_80098A6B = 0;
-        *(s32 *)&D_80098A68.b4 = 0; /* PS1-layout: the whole word at +4, through the record that holds it */
+        *(s32 *)&D_80098A68.b4 = 0;
         D_80098A72[0] = -1;
         break;
     }
-    for (i = 0; i < 2; i++) {
-        D_80098A28[i].tag.len = 3;
-        D_80098A28[i].code = 0x62;
-        D_80098A28[i].w = 0x140;
-        D_80098A28[i].x0 = 0;
-        D_80098A28[i].y0 = 0;
-        D_80098A28[i].h = 0xF0;
-        SetDrawMode(&D_80098A10[i], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0) & 0xFFFF, NULL);
+    for (buf = 0; buf < 2; buf++) {
+        setlen(&D_80098A28[buf], 3);
+        tile = &D_80098A28[buf];
+        setcode(tile, 0x62);
+        tile->w = 0x140;
+        tile->x0 = 0;
+        tile->y0 = 0;
+        tile->h = 0xF0;
+        SetDrawMode(&D_80098A10[buf], 0, 0, GetTPage(2, 2 - (D_80098A68.kind & 1), 0, 0), NULL);
     }
     func_80012E10(2, func_80017E94);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017C30);
-#endif
 
 extern u32 D_80082140[]; /* code addresses of the routines the mode D_80098A68 selects */
 
@@ -416,7 +460,7 @@ void func_80017E94(void) {
 }
 
 extern u8 D_80098A69;
-void func_80012E98(s32 arg0);
+void func_80012E98(s16 arg0);
 
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Fade_task` with the #ifdef dropped:
  * MATCH). */
@@ -501,7 +545,7 @@ void Load_screen_quads_init(void);
 
 /* Entry 0 of the loading task's step table D_800821BC, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
- * and flags, calls func_80053A30, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
+ * and flags, calls Moji_work_stop_all, sets the three flags D_80098810 / D_80098824 / D_80098864, builds the loading-screen primitives with
  * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
 void Load_screen_begin_step0(void) {
     switch (D_80098A6B) {
@@ -517,7 +561,7 @@ void Load_screen_begin_step0(void) {
             D_800C0CDA = 0;
             D_800C0D04 = 0;
             D_800C0D03 = 0;
-            func_80053A30();
+            Moji_work_stop_all();
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
@@ -533,7 +577,7 @@ void Load_screen_begin_step0(void) {
 }
 
 /* Loading-screen step (entry 7 of the step table D_800821BC, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
- * non-zero, then clears the drawing offsets and clip flags of the two display records, calls func_80053A30 (closes the message windows), sets the three busy flags D_80098810,
+ * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags D_80098810,
  * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
  * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (func_80017C30) and the writers of D_80098A68
@@ -553,7 +597,7 @@ void Load_screen_begin_step(void) {
             D_800C0CDA = 0;
             D_800C0D04 = 0;
             D_800C0D03 = 0;
-            func_80053A30();
+            Moji_work_stop_all();
             D_80098810 = 1;
             D_80098824 = 1;
             D_80098864 = 1;
@@ -657,8 +701,6 @@ void Load_screen_end_step(void) {
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018534);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
-
 extern POLY_G4 D_800991D8[][32]; /* per display buffer, the 32 quads of the ring */
 extern DR_MODE D_80098160[];     /* the two buffers' draw-mode packets, then the two TILEs (full-screen, grey 8) */
 
@@ -668,16 +710,95 @@ typedef struct {
 } ShadeDB;
 PS1_LAYOUT(ShadeDB, 0x7C); /* the view's extent (up to the entry used) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
- * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
- * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 typedef struct {
     s16 cos, sin;
 } SinCos; /* the table D_80099AD8: 32 entries, angle k * 0x80 (a full turn is 0x1000), 4.12 fixed point */
 PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-byte stride) */
-extern SinCos D_80099AD8[];
-#define RING_WHITE (0xFFu * 0x010101u) /* the outer corners' colour word: r = g = b = 0xFF, the code byte 0 */
+extern SinCos D_80099AD8[]; /* cos at +0 */
+
+#define RING_WHITE (0xFFu * 0x010101u) /* the colour word of a white corner: r = g = b = 0xFF, the code byte 0 */
+/* MATCHING (m7-lane4i). Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8): a ring of 32 quads around the screen centre (0xA0,
+ * 0x78), white at the outer edge, drawn growing. Sub-state 0 (D_80098A6B) fills the cos/sin table, sets up both buffers' quads (POLY_G4,
+ * semi-transparent code 0x3A, white colour words) and draw-mode packets and goes on. Sub-state 1 puts the outer edge at four times the counter
+ * (D_80098A6C) pixels, links the 32 quads and the draw-mode packet into the third ordering-table entry of the current buffer and counts the counter
+ * up; at 0x40 it sets the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step
+ * D_80098A6A.
+ * Codegen: the counter is read as the record field D_80098A68.b4 and written as D_80098A6C. Both names are the same byte (FadeCtl above); with the
+ * scalar name for both cc1 moves the read above the ordering-table store (63 differing lines, 864 B against 872 B, the original keeps it behind), with
+ * the record for both it keeps the address in a register (60 lines). The init loop's pointer `init` and the second buffer pointer `db2` are separate
+ * locals because one shared local each gives the other register assignment (25 lines, then 2). Name source: behaviour. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_80018850(void) {
+    s32 i;
+    s32 j;
+    s32 buf;
+    s32 k;
+    s8 n; /* s8 on purpose: as an s32 the counter test is 8 differing lines, 872 -> 864 B (formlint) */
+    POLY_G4 *q;
+    POLY_G4 *init;
+    ShadeDB *db;
+    ShadeDB *db2;
+
+    switch (D_80098A6B) {
+    case 0:
+        for (i = 0; i < 32; i++) {
+            D_80099AD8[i].cos = rcos((u32)i << 7);
+            D_80099AD8[i].sin = rsin((u32)i << 7);
+        }
+        for (k = 0; k < 2; k++) {
+            for (i = 0; i < 32; i++) {
+                init = &D_800991D8[k][i];
+                ((u32 *)init)[0] = 0x08000000;
+                ((u32 *)init)[1] = 0x3AFFFFFF;
+                ((u32 *)init)[3] = RING_WHITE;
+                ((u32 *)init)[5] = 0;
+                ((u32 *)init)[7] = 0;
+            }
+            SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
+        }
+        D_80098A6B = D_80098A6B + 1;
+        break;
+    case 1:
+        db = PS1_P(ShadeDB, D_80098934[0]);
+        k = D_80098A6C * 4;
+        D_80098810 = 0;
+        for (i = 0; i < 32; i++) {
+            j = i + 1;
+            buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+            q = &D_800991D8[buf][i];
+            q->x0 = 0xA0;
+            q->y0 = 0x78;
+            q->x1 = 0xA0;
+            q->y1 = 0x78;
+            q->x2 = ((D_80099AD8[i].cos * k) >> 12) + 0xA0;
+            q->y2 = ((D_80099AD8[i].sin * k) >> 12) + 0x78;
+            q->x3 = ((D_80099AD8[j & 0x1F].cos * k) >> 12) + 0xA0;
+            q->y3 = ((D_80099AD8[j & 0x1F].sin * k) >> 12) + 0x78;
+            addPrim(&db->ot2, q);
+        }
+        db2 = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&db2->ot2, &D_80098160[buf]);
+        n = D_80098A68.b4 + 1;
+        D_80098A6C = n;
+        if (n >= 0x40) {
+            D_80098A70[0] = 1;
+            D_80098A68.kind = 0;
+            D_80098A6B = 0;
+            D_80098A76 = 0xFF;
+            D_80098A6A = D_80098A6A + 1;
+        }
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
+#endif
+
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
+ * differing lines (score 2,410), register choice and, in sub-state 1, the counter's load, which cc1 schedules above the last link's
+ * ordering-table store (the asm keeps it after; docs/hard-m7-lane6.md). */
 
 /* Stage-load step (a ModeFn; entry 4 of D_800821BC, step 1 of phase 2 in D_800821E0): a ring of 32 quads around the screen centre (0xA0,
  * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
@@ -787,7 +908,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018BB8);
  * D_80098A6C (0x3C frames). What the loading task's phase and step bytes (D_80098A69, D_80098A6A) mean outside this task is not traced, so those keep their D_ names.
  * Proposed name `Load_screen_bands_close` (behaviour: the two bands' edges move 3 rows per frame towards the middle for 60 frames); the rename waits for a match. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 27 differing lines at the best form (score 160; the permuter's best 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard-ptrorder.md). */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_80019210.c (pc_functest: every sub-state byte, the counter edges and its whole range, both buffers, the entry's link and length edges, KSEG0 and KSEG1 display buffer). Not matched: 13 register-differing lines at the best form (the lower band's y2/x3/y3 stores now match; the permuter's best was 90 after 37 minutes): a register swap between the display buffer pointer and the ring offset (docs/hard-ptrorder.md, docs/hard-m7-mainninth2.md). */
 /* Sub-state 0 sets up two POLY_G4 per buffer in the ring D_800991D8 (semi-transparent 0x3A, black above, grey 0x30 below) and both draw-mode packets and sets the counter
  * D_80098A6C to 0x3C. Sub-state 1 puts the upper band's lower edge (buf_or_edge: the buffer number in sub-state 0, the edge's y in sub-state 1) at 3 * (0x3C - counter) and
  * the lower band's upper edge at 240 minus that, links both and the mode packet into the third ordering-table entry, and counts the counter down; at 0 it turns the fade overlay
@@ -819,10 +940,10 @@ void func_80019210(void) {
         D_80098A6B = (u8)D_80098A6B + 1;
         break;
     case 1:
-        shade_db = PS1_P(ShadeDB, D_80098934[0]);
         disp_buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-        D_80098810 = 0;
         buf_or_edge = (0x3C - D_80098A6C) * 3;
+        shade_db = PS1_P(ShadeDB, D_80098934[0]);
+        D_80098810 = 0;
         band_lower = &D_800991D8[disp_buf][0];
         band = band_lower;
         band->x0 = 0;
@@ -839,8 +960,9 @@ void func_80019210(void) {
         band_lower->x0 = 0;
         band_lower->x1 = 0x140;
         band_lower->x2 = 0;
-        band_lower->y3 = band_lower->y2 = 0xF0;
+        band_lower->y2 = 0xF0;
         band_lower->x3 = 0x140;
+        band_lower->y3 = 0xF0;
         addPrim(&shade_db->ot2, band_lower);
         addPrim(&shade_db->ot2, &D_80098160[disp_buf]);
         D_80098A6C = *(u8 *)&D_80098A6C - (disp_buf = 1);
@@ -858,46 +980,35 @@ void func_80019210(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80019210);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * jump table at the file's .rodata, so it cannot match yet (docs/rodata.md). */
 extern TILE D_80098178[];
 
-/* Stage-load step: sub-step 0 builds the two full-screen grey TILEs and their draw-mode packets and sets the frame counter (the low byte of
- * D_80098A6C) to 0x3F; sub-step 1 links the current buffer's pair into the table (layer 2), clears D_80098810 and counts the frames down,
- * and at 0 shows the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and sub-step and advances the step. */
+/* Stage-load step: sub-step 0 builds the two full-screen grey TILEs (with their draw modes) and sets the frame counter to 0x3F;
+ * sub-step 1 links the current buffer's pair into the table (layer 2) and counts down, then shows the fade overlay and advances the step. */
 void func_800194C4(void) {
     s32 i;
 
     switch (D_80098A6B) {
     case 0:
         for (i = 0; i < 2; i++) {
-            D_80098178[i].tag.addr = 0;
-            D_80098178[i].tag.len = 3;
-            D_80098178[i].r0 = 8;
-            D_80098178[i].g0 = 8;
-            D_80098178[i].b0 = 8;
-            D_80098178[i].code = 0x62;
-            D_80098178[i].x0 = 0;
-            D_80098178[i].y0 = 0;
-            D_80098178[i].w = 0x140;
-            D_80098178[i].h = 0xF0;
+            u32 *words = (u32 *)&D_80098178[i]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
+            words[0] = 0x03000000;
+            words[1] = 0x62080808;
+            words[2] = 0;
+            words[3] = 0x00F00140;
             SetDrawMode(&D_80098160[i], 1, 1, 0x140, NULL);
         }
-        *(u8 *)&D_80098A6C = 0x3F; /* the counter is one byte of the word the other routines clear */
-        D_80098A6B = (u8)D_80098A6B + 1;
+        D_80098A6C = 0x3F;
+        D_80098A6B = D_80098A6B + 1;
         break;
     case 1: {
-        u8 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        u32 buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         ShadeDB *db = PS1_P(ShadeDB, D_80098934[0]);
-        u8 left;
 
-        addPrim(&db->ot2, &D_80098178[buf]);
-        addPrim(&db->ot2, &D_80098160[buf]);
+        addPrim(&db->ot2, &D_80098178[buffer]);
+        addPrim(&db->ot2, &D_80098160[buffer]);
         D_80098810 = 0;
-        left = *(u8 *)&D_80098A6C - 1;
-        *(u8 *)&D_80098A6C = left;
-        if (left == 0) {
+        D_80098A6C = D_80098A68.b4 - 1;
+        if (D_80098A6C == 0) {
             D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
@@ -908,9 +1019,6 @@ void func_800194C4(void) {
     }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800194C4);
-#endif
 
 extern POLY_FT4 D_80098E70[][10]; /* two sets of ten textured quads, their texture pages 0..4 twice */
 
@@ -995,7 +1103,7 @@ void func_800198C0(s32 unused) {
     u32 cursor;
     s32 left;
 
-    if (func_8001DA58(6) != 0 && func_8001DA58(0x2C) == 0) {
+    if (Sce_flag_test(6) != 0 && Sce_flag_test(0x2C) == 0) {
         value = 2;
     } else {
         value = 7;
@@ -1013,12 +1121,12 @@ extern s16 D_8008222C;
 
 /* Picks the value stored at D_8008222C from four story flags: 0x39 when flag 0x204 is set and 0x206 is not, else 0x39 when flag 0x212 is set and 0x213 is not, else 7. */
 void func_80019918(void) {
-    s16 v;
+    s32 v;
 
-    if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+    if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
         v = 0x39;
     } else {
-        if (func_8001DA58(0x212) == 0 || func_8001DA58(0x213) != 0) {
+        if (Sce_flag_test(0x212) == 0 || Sce_flag_test(0x213) != 0) {
             v = 7;
         } else {
             v = 0x39;
@@ -1056,7 +1164,7 @@ void func_800199A4(s32 unused) {
 
     if (mode < 4) {
         if (mode > 0) {
-            if (func_8001DA58(0x30) == 0) {
+            if (Sce_flag_test(0x30) == 0) {
                 value = 0x16;
             } else {
                 mode = 0x108; /* permuter: the constant goes through mode to value (the register of the result) */
@@ -1117,7 +1225,7 @@ extern s16 D_800822D6[]; /* extent unknown; incomplete array preserves absolute 
 
 /* Stage hook (the argument is unused; the D_800823A0 table is called through StageHook). Sets the halfword D_800822D6 to 0x25, or to 0x30 while scene flag 0x1E1 is clear (the flag test is kept in the variable first, as in func_80019AA4). */
 void func_80019A70(s32 unused) {
-    s32 val = func_8001DA58(0x1E1) == 0;
+    s32 val = Sce_flag_test(0x1E1) == 0;
 
     if (val) {
         val = 0x30;
@@ -1132,7 +1240,7 @@ extern s16 D_800822F2[], D_800822F4[]; /* extent unknown; incomplete arrays pres
 /* Sets the halfwords D_800822F2 and D_800822F4 to 0x2D, or to 0xFFFF while scene flag 0x35 is clear. The flag test is kept in the variable first (`val` = "flag is clear", then the
  * value): a ternary or an if/else on the call gives the value another register. */
 void func_80019AA4(s32 unused) {
-    s32 val = func_8001DA58(0x35) == 0;
+    s32 val = Sce_flag_test(0x35) == 0;
 
     if (val) {
         val = 0xFFFF;
@@ -1147,7 +1255,7 @@ extern s16 D_80082218[]; /* extent unknown; incomplete array preserves absolute 
 
 /* The twin of func_80019A70 for the halfword D_80082218. */
 void func_80019AE0(s32 unused) {
-    s32 val = func_8001DA58(0x1E1) == 0;
+    s32 val = Sce_flag_test(0x1E1) == 0;
 
     if (val) {
         val = 0x30;
@@ -1178,13 +1286,13 @@ void func_80019B14(s32 use_request) {
     phase = (s8)(entry % 3); /* the same: without the cast the remainder is not narrowed again (25 lines differ, 260 B against 268) */
     switch (phase) {
     case 0:
-        D_80082314[entry] = func_8001DA58(0x616) != 0 ? 0xFFFF : 0x3A;
+        D_80082314[entry] = Sce_flag_test(0x616) != 0 ? 0xFFFF : 0x3A;
         break;
     case 1:
-        D_80082314[entry] = func_8001DA58(0x617) != 0 ? 0xFFFF : 0x3B;
+        D_80082314[entry] = Sce_flag_test(0x617) != 0 ? 0xFFFF : 0x3B;
         break;
     case 2:
-        D_80082314[entry] = func_8001DA58(0x68) != 0 ? 0xFFFF : 0x3C;
+        D_80082314[entry] = Sce_flag_test(0x68) != 0 ? 0xFFFF : 0x3C;
         break;
     }
 }
@@ -1227,8 +1335,8 @@ void func_80019C20(void) {
 
 /* Per-frame stage music hook: runs the stage's hook (D_800823A0) with 0, then starts the sequence the stage's table names for the entry
  * point (func_8001A008) or, without one, steps the running sequences (func_8001B33C); finally clears the 0x800 request bit.
- * The original computes the test as a value (`found`, 0 without a table) and hands the table's halfword over unextended, so the
- * callee takes a u16; `id` is set after the hook call (held in a0 then, not in a saved register). */
+ * The stage table holds halfwords: the entry for the current sub-stage is the sequence id, 0xFFFF means none. A stage without a table
+ * (D_80082320 entry 0) has none either; `found` is that test as a value, and the callee takes the id as a u16. */
 void func_80019D18(void) {
     u32 hook = D_800823A0[Game_stage];
     u32 table;
@@ -1272,7 +1380,8 @@ extern SndSlot D_800C1CC8[5];
  * original loads 0x7F early into v1); chained or reordered stores do not change it. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
-extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD150[], D_800AD152[];
+extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD152[];
+extern s16 D_800AD150;
 extern u8 D_800AD158[], D_800AD159[], D_800AD15A[];
 extern u32 D_800AD160[];
 extern u8 D_80098840, D_80098788; /* gp-relative scalars */
@@ -1311,7 +1420,7 @@ void func_80019DE0(void) {
     D_800AD144[0] = 0x7F;
     D_800AD146 = 0x7F;
     D_800AD152[0] = 0x7F;
-    D_800AD150[0] = 0x7F;
+    D_800AD150 = 0x7F;
     D_800AD14E[0] = 0x7F;
     D_800AD14C[0] = 0x7F;
     D_800AD158[0] = 0xF;
@@ -1474,32 +1583,33 @@ s32 func_8001A238(s32 id) {
 extern s8 D_800C1B68[];
 s32 func_8001E83C(s32 x0, s32 z0, s32 x1, s32 z1);
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
- * attempted for a match (the long run of scaled stores). */
-/* Works out a sound source's left and right volumes from its level `vol` (the 7-bit level, scaled by 129 into 0x7F81..): `srcAddr` the address of the 12-byte
+extern s16 D_800AD148[], D_800AD150;
+extern u32 D_80098A50;
+
+/* Works out a sound source's left and right volumes from its level `vol` (the 7-bit level, scaled by 129 into 0x7F81..): `src` the 12-byte
  * source record (byte 0: kind; words +4 and +8: the pan and the attenuation for kind 0, the position (halfwords +4, +8) for kind 1). Kind 0 pans by
  * the word at +4 (positive: left reduced, else right reduced) and attenuates both by the word at +8; kind 1 (only when `dist` is nonzero) pans by
  * the cosine of the source's bearing from the player (D_80098A50's actor) and attenuates both by (5000 - dist) / 5000; kind 1 with `dist` 0
  * leaves both at the full level and stops. In mono (D_800C1B68) both take the larger. Every other path ends by scaling both by the two master levels
  * D_800AD148 and D_800AD150 (7-bit, / 127). */
-void func_8001A274(s32 srcAddr, s32 vol, s16 *left, s16 *right, s32 dist) {
-    u8 *src = PS1_P(u8, srcAddr);
-    s32 s1 = (u16)vol * 129;
-    s32 w, ang, c, k;
+void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist) {
+    s16 level = vol * 129;
+    s32 ang, c, k;
     u32 l, r;
     u8 *act;
 
-    if (src[0] == 0) {
-        w = *(s32 *)(src + 4);
-        if (w > 0) {
-            *left = (u16)s1 * (0x80 - (u16)w) / 128;
-            *right = s1;
+    /* PS1-layout: src +0 the kind; +4 and +8 the pan and attenuation words (kind 0) or the x and z halfwords (kind 1) */
+    switch (src[0]) {
+    case 0:
+        if (*(s32 *)(src + 4) > 0) { /* PS1-layout */
+            *left = (u16)level * (0x80 - (u16)*(s32 *)(src + 4)) / 128; /* PS1-layout */
+            *right = level;
         } else {
-            *left = s1;
-            *right = (u16)s1 * (u16)(w + 0x80) / 128;
+            *left = level;
+            *right = (u16)level * (u16)(*(s32 *)(src + 4) + 0x80) / 128; /* PS1-layout */
         }
         if (D_800C1B68[0] != 0) {
+            /* NEEDED: the (u16) reads (without either cast: 1 differing line) */
             l = (u16)*left;
             r = (u16)*right;
             if (r < l) {
@@ -1510,27 +1620,31 @@ void func_8001A274(s32 srcAddr, s32 vol, s16 *left, s16 *right, s32 dist) {
         }
         *left = (u16)*left * (0x80 - *(s32 *)(src + 8)) / 128;
         *right = (u16)*right * (0x80 - *(s32 *)(src + 8)) / 128;
-    } else if (src[0] == 1) {
-        if ((s16)dist == 0) {
-            *right = s1;
-            *left = s1;
+        break;
+    case 1:
+        if (dist == 0) {
+            *right = level;
+            *left = level;
             return;
         }
         act = PS1_P(u8, D_80098A50);
         ang = func_8001E83C(*(s16 *)(act + 0x14), *(s16 *)(act + 0x18), *(s16 *)(src + 4), *(s16 *)(src + 8)); /* PS1-layout */
-        k = (*(s16 *)(act + 0x56) - ang) & 0xFFF;
+        /* NEEDED: the mask as its own statement (one expression: 48 differing lines, score 299) */
+        k = *(s16 *)(PS1_P(u8, D_80098A50) + 0x56) - ang;
+        k &= 0xFFF;
         c = (ccos(k) << 7) >> 12;
         if (c < 0) {
             c = -c;
         }
         if (k < 0x800) {
-            *left = s1;
-            *right = (u16)s1 * c / 128;
+            *left = level;
+            *right = (u16)level * c / 128;
         } else {
-            *left = (u16)s1 * c / 128;
-            *right = s1;
+            *left = (u16)level * c / 128;
+            *right = level;
         }
         if (D_800C1B68[0] != 0) {
+            /* NEEDED: the (u16) reads (without either cast: 1 differing line) */
             l = (u16)*left;
             r = (u16)*right;
             if (r < l) {
@@ -1539,17 +1653,15 @@ void func_8001A274(s32 srcAddr, s32 vol, s16 *left, s16 *right, s32 dist) {
                 *left = r;
             }
         }
-        *left = (u16)*left * (0x1388 - (s16)dist) / 5000;
-        *right = (u16)*right * (0x1388 - (s16)dist) / 5000;
+        *left = (u16)*left * (0x1388 - dist) / 5000;
+        *right = (u16)*right * (0x1388 - dist) / 5000;
+        break;
     }
     *left = (u16)*left * D_800AD148[0] / 127;
     *right = (u16)*right * D_800AD148[0] / 127;
-    *left = (u16)*left * D_800AD150[0] / 127;
-    *right = (u16)*right * D_800AD150[0] / 127;
+    *left = (u16)*left * D_800AD150 / 127;
+    *right = (u16)*right * D_800AD150 / 127;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A274);
-#endif
 
 extern s32 D_80082C70[], D_80082CA0[]; /* twelve scale factors each (16.16): up and down */
 
@@ -1606,18 +1718,18 @@ typedef struct {
 } VoiceAttr;
 void SpuSetKeyOnWithAttr(VoiceAttr *attr);
 s32 SsUtGetVagAddr(s16 vab, s16 tone);
-void func_8001A274(s32 a, s32 b, s16 *left, s16 *right, s32 c);
+void Sound_calc_volume(u8 *src, u16 vol, s16 *left, s16 *right, s16 dist);
 extern s16 D_800C1CF0[];
 extern u8 Sound_voice_priority[];
 
-/* Starts a sound voice: the voice number is the low 5 bits of arg1's byte 3; the volumes come from func_8001A274, the pitch from
+/* Starts a sound voice: the voice number is the low 5 bits of arg1's byte 3; the volumes come from Sound_calc_volume, the pitch from
  * func_8001A6DC, the sample address from the VAB arg0 and tone arg2[0x16], the envelope from arg2[0x10]/[0x12]; the voice's priority
  * (low nibble of arg1's byte 2) is noted in Sound_voice_priority. arg2 is the 0x18-byte tone record. */
-void func_8001A744(u16 arg0, u8 *arg1, u8 *arg2, s32 arg3) {
+void func_8001A744(u16 arg0, u8 *arg1, u8 *arg2, u8 *arg3) {
     VoiceAttr attr;
     s32 voice = arg1[3] & 0x1F;
 
-    func_8001A274(arg3, arg2[2], &attr.left, &attr.right, D_800C1CF0[voice]);
+    Sound_calc_volume(arg3, arg2[2], &attr.left, &attr.right, D_800C1CF0[voice]); /* PS1-layout */
     attr.voice = 1 << voice;
     attr.mask = 0x60093;
     attr.addr = SsUtGetVagAddr((s16)arg0, *(s16 *)(arg2 + 0x16)); /* PS1-layout */
@@ -1692,7 +1804,7 @@ void func_8001A968(u8 *arg0) {
             break;
         }
         if (func_8001A834(cmd, arg0) != 0) {
-            func_8001A744(vab, cmd, tone, PS1_A(arg0));
+            func_8001A744(vab, cmd, tone, arg0);
         }
     }
 }
@@ -1897,7 +2009,7 @@ void func_8001AEF0(void) {
         SsSetReservedVoice(s->reserved);
     }
     s->reservedPrev = s->reserved;
-    rev = PS1_P(u8, s->reverb);
+    rev = PS1_KUSEG_P(u8, s->reverb); /* the word can hold a masked link (a primitive written through an OT slot past the table): the PS1 reads it through KUSEG */
     switch (s->reverbStep) {
     case 0:
         if (s->reverb != s->reverbCur) {
@@ -1939,17 +2051,20 @@ void func_8001B314(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 9 differing lines (the scheduler moves the two pointer steps; written as `seq += 8, i++, voice += 4` it is 13 -> 9). The farm permuter's form
- * (m7-farmperm4) needs a copy of the slot pointer and an empty `do { } while (0)` before the sequence call, a scheduling device that is not accepted as MATCHING C. */
+ * Matching stops at 7 differing lines (the bottom-tested do-while; only the prologue store order is left). The farm permuter's score-0 forms need a copy of the slot
+ * pointer plus an empty `do { } while (0)` (m7-farmperm4), or the -1 parked in a local (m7-mainsixteenth1): scheduling devices, not accepted as MATCHING C. */
 /* Starts the sound of each of the four 8-byte slots that is in use: plays by access number alone when the slot's mode byte (+2) is 0,
  * otherwise with its sequence number. */
 void func_8001B33C(void) {
     s32 i;
     s32 mode;
-    s16 *voice = D_80098AF8;
-    u8 *seq = D_80098AFC;
+    s16 *voice;
+    u8 *seq;
 
-    for (i = 0; i < 4; seq += 8, i++, voice += 4) { /* PS1-layout: 8 bytes per slot */
+    voice = D_80098AF8;
+    i = 0;
+    seq = D_80098AFC;
+    do {
         if (*voice != -1 && (mode = (s8)seq[-2]) != -1) {
             if (mode == 0) {
                 func_80070114(*voice);
@@ -1957,7 +2072,10 @@ void func_8001B33C(void) {
                 _SsSndPlay_8007013c(*voice, *seq);
             }
         }
-    }
+        seq += 8;
+        i++;
+        voice += 4;
+    } while (i < 4);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B33C);
@@ -2257,8 +2375,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001B89C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
- * Matching attempts: docs/hard.md (88 differing lines at best). The loader's chunk dispatcher: Cd_state 0..2 start the read (as
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8001BB4C.c: an asm model, literal rows, random scenes from every state).
+ * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
+ * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
+ * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
+ * the absolute address, through D_800C5604 itself; the sector address as `(D_800987A8 << 11) + ring`; the texture-page row written out twice; the
+ * sequence table through its own symbols (D_80098AD4, D_80098AD1). Left: the record pointer and x in each other's registers, the shared 0x20
+ * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state D_800989C8 0 reads a record header (type,
  * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
  * take the data sectors: copies to RAM, image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the
@@ -2269,25 +2392,22 @@ extern s32 D_800987A8; /* the ring slot being consumed */
 extern u32 D_80098A54; /* the current record's type */
 void func_8001CF98(s32 file);
 
-/* row of the 16-row texture-page rotation the image records use: y shifted by the page it is in */
-static u32 Ldr_page_row(u32 y) {
-    u32 k = y + ((y & 0x100) >> 4);
-
-    k -= 0xF0;
-    k -= y & 0x100;
-    return k;
-}
-
 void func_8001BB4C(void) {
+    RECT *rect;
+    s32 *cnt;
     s32 *w;
+    s32 *q; /* the record's parameters, w[2..] */
+    s32 *r; /* the sound bank's words around its flag byte, w[7] */
+    u8 *ring;
     u8 *data;
     u32 *rec;
     u8 *dst;
     u8 *src;
-    SeqSlot *seq = (SeqSlot *)D_80098AD0; /* PS1-layout */
     u32 type;
     u32 x;
+    u32 y;
     u32 k;
+    s32 v;
 
     switch (Cd_state) {
     case 0:
@@ -2318,61 +2438,73 @@ void func_8001BB4C(void) {
             return;
         }
         while (Cd_ring_flags[D_800987A8] == 1) {
+            ring = Cd_sector_ring[0].data;
             w = D_800C5604;
-            data = Cd_sector_ring[D_800987A8].data;
-            rec = (u32 *)data;
+            q = w + 2;
+            r = w + 7;
             switch (D_800989C8) {
             case 0:
-                type = rec[0];
+                data = (D_800987A8 << 11) + ring;
+                type = *(u32 *)data;
                 D_80098A54 = type;
                 if (type == (u32)-1) {
                     Cd_state = 4;
                     return;
                 }
-                w[0] = rec[1];
-                w[1] = rec[2];
+                w[0] = ((u32 *)data)[1];
+                w[1] = ((u32 *)data)[2];
+                rec = (u32 *)data;
                 switch (type) {
                 case 0:
-                    w[2] = rec[3];
-                    w[1] -= 1;
+                    q[0] = rec[3];
+                    q[-1] -= 1;
                     break;
                 case 1:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[6] = rec[7];
-                    w[7] = rec[8];
-                    w[8] = rec[9];
-                    w[9] = rec[10];
-                    w[13] = 0;
-                    w[12] = 0;
-                    if (rec[3] != (u32)-1) {
+                    v = rec[3];
+                    q[0] = v;
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[4] = rec[7];
+                    q[5] = rec[8];
+                    q[6] = rec[9];
+                    q[7] = rec[10];
+                    q[11] = 0;
+                    q[10] = 0;
+                    rect = &D_8009BE48;
+                    if (v != -1) {
                         x = rec[3];
                         if (x < 0x140) {
-                            k = Ldr_page_row(rec[4]);
+                            y = rec[4];
+                            k = y + ((y & 0x100) >> 4);
+                            k -= 0xF0;
+                            k -= y & 0x100;
                             func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
-                            k = Ldr_page_row(rec[4]);
+                            y = rec[4];
+                            k = y + ((y & 0x100) >> 4);
+                            k -= 0xF0;
+                            k -= y & 0x100;
                             D_80098868 |= 1 << k;
                         } else {
-                            D_8009BE48.x = x;
+                            rect->x = x;
                             D_8009BE48.y = rec[4];
                             D_8009BE48.w = rec[5];
                             D_8009BE48.h = rec[6];
-                            LoadImage(&D_8009BE48, data + 0x100);
+                            LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                         }
                     }
-                    D_8009BE48.w = 0x20;
-                    D_8009BE48.h = 0x20;
-                    w[1] -= 1;
+                    rect->w = 0x20;
+                    rect->h = 0x20;
+                    cnt = &D_800C5604[1];
+                    *cnt -= 1;
                     break;
                 case 3:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[13] = 0;
-                    w[12] = 0;
+                    q[0] = rec[3];
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[11] = 0;
+                    q[10] = 0;
                     D_8009BE48.w = 0x20;
                     D_8009BE48.h = 0x20;
                     break;
@@ -2381,64 +2513,75 @@ void func_8001BB4C(void) {
                 case 10:
                     x = rec[3];
                     if (x < 0x100) {
-                        k = Ldr_page_row(rec[4]);
+                        y = rec[4];
+                        k = y + ((y & 0x100) >> 4);
+                        k -= 0xF0;
+                        k -= y & 0x100;
                         func_800176A4(data + 0x100, (u16 *)D_800AD168 + (x + (k << 8)), ((rec[6] * rec[5]) >> 4) * 2);
-                        k = Ldr_page_row(rec[4]);
+                        y = rec[4];
+                        k = y + ((y & 0x100) >> 4);
+                        k -= 0xF0;
+                        k -= y & 0x100;
                         D_80098868 |= 1 << k;
                     } else {
-                        D_8009BE48.x = x;
+                        rect = &D_8009BE48;
+                        rect->x = x;
                         D_8009BE48.y = rec[4];
                         if (D_80098A54 != 10) {
                             D_8009BE48.w = rec[5];
-                            D_8009BE48.h = rec[6];
+                            v = rec[6];
                         } else {
-                            D_8009BE48.h = (rec[5] * rec[6]) >> 6;
+                            v = (rec[5] * rec[6]) >> 6;
                             D_8009BE48.w = 0x40;
                         }
-                        LoadImage(&D_8009BE48, data + 0x100);
+                        D_8009BE48.h = v;
+                        LoadImage(rect, data + 0x100); /* PS1-layout: the image after the 0x100-byte header */
                     }
                     D_800989C8 = 0;
                     goto next;
                 case 5:
-                    w[2] = rec[3];
-                    w[3] = rec[4];
-                    w[4] = rec[5];
-                    w[5] = rec[6];
-                    w[6] = rec[3] * 0x1820 + VAB_AREA;
-                    *(u8 *)&w[7] = 1;
+                    q[0] = rec[3];
+                    q[1] = rec[4];
+                    q[2] = rec[5];
+                    q[3] = rec[6];
+                    q[4] = rec[3] * 0x1820 + VAB_AREA;
+                    *(u8 *)&q[5] = 1;
                     if (rec[3] == 4) {
                         if (D_800C1CC8[4].id == rec[4]) {
-                            *(u8 *)&w[7] = 0;
+                            *(u8 *)&q[5] = 0;
                         }
                         if (D_80098958 & 0x800) {
                             func_8001B33C();
-                            *(u8 *)&w[7] = 1;
+                            *(u8 *)&q[5] = 1;
                         }
                     }
-                    if (*(u8 *)&w[7] == 1) {
+                    if (*(u8 *)&D_800C5604[7] == 1) {
                         D_800C1CC8[rec[3]].id = rec[4];
                         D_800C1CC8[rec[3]].w4 = rec[5];
                         if (D_800C1CC8[rec[3]].v != -1) {
                             SsVabClose(D_800C1CC8[rec[3]].v);
                         }
                     }
-                    w[1] -= 1;
+                    cnt = &D_800C5604[1];
+                    *cnt -= 1;
                     break;
                 case 7:
-                    w[4] = seq[rec[3]].addr = rec[5] + SEQ_AREA;
-                    *(u8 *)&w[5] = 0;
-                    if (seq[rec[3]].id != rec[4]) {
-                        seq[rec[3]].id = rec[4];
-                        *(u8 *)&w[5] = 1;
+                    D_800C5604[4] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[5] + SEQ_AREA;
+                    *(u8 *)&D_800C5604[5] = 0;
+                    k = rec[3];
+                    if (D_80098AD0[k * 8] != rec[4]) {
+                        D_80098AD0[k * 8] = rec[4];
+                        *(u8 *)&D_800C5604[5] = 1;
                     }
                     break;
                 case 8:
-                    w[5] = seq[rec[3]].addr = rec[6] + SEQ_AREA;
-                    *(u8 *)&w[6] = 0;
-                    if (seq[rec[3]].id != rec[4]) {
-                        seq[rec[3]].id = rec[4];
-                        seq[rec[3]].b1 = rec[5];
-                        *(u8 *)&w[6] = 1;
+                    D_800C5604[5] = *(u32 *)(D_80098AD4 + rec[3] * 8) = rec[6] + SEQ_AREA;
+                    *(u8 *)&D_800C5604[6] = 0;
+                    k = rec[3];
+                    if (D_80098AD0[k * 8] != rec[4]) {
+                        D_80098AD0[k * 8] = rec[4];
+                        D_80098AD1[rec[3] * 8] = rec[5];
+                        *(u8 *)&D_800C5604[6] = 1;
                     }
                     break;
                 }
@@ -2446,64 +2589,69 @@ void func_8001BB4C(void) {
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC(data, PS1_P(u8, w[2]), 0x40);
+                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[2]), 0x40);
                     w[0] -= 0x800;
                     w[2] += 0x800;
                 } else {
                     dst = PS1_P(u8, w[2]);
-                    src = data;
-                    while (w[0] != 0) {
-                        *dst++ = *src++;
-                        w[0] -= 1;
+                    src = (D_800987A8 << 11) + ring;
+                    if (w[0] != 0) {
+                        do {
+                            *dst++ = *src++;
+                            w[0] -= 1;
+                        } while (w[0] != 0);
                     }
                 }
-                w[1] -= 1;
-                if (w[1] == 0) {
+                cnt = &D_800C5604[1];
+                *cnt -= 1;
+                if (*cnt == 0) {
                     D_800989C8 = 0;
                 }
                 break;
             case 2: /* an image of 32x32 blocks, one block per sector: origin w[6], w[7], w[8] x w[9] pixels */
-                D_8009BE48.x = w[6] + (w[12] << 5);
-                D_8009BE48.y = w[7] + (w[13] << 5);
-                LoadImage(&D_8009BE48, data);
-                w[12] += 1;
-                if (w[12] == (s32)((u32)w[8] >> 5)) {
-                    w[12] = 0;
-                    w[13] += 1;
-                    if (w[13] == (s32)((u32)w[9] >> 5)) {
+                rect = &D_8009BE48;
+                rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
+                D_8009BE48.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
+                LoadImage(rect, (D_800987A8 << 11) + ring);
+                D_800C5604[12] += 1;
+                if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
+                    D_800C5604[12] = 0;
+                    D_800C5604[13] += 1;
+                    if (D_800C5604[13] == (s32)((u32)D_800C5604[9] >> 5)) {
                         D_800989C8 = 0;
                     }
                 }
                 break;
             case 4: /* the same for a record of type 3: origin w[2], w[3], w[4] x w[5] blocks */
-                D_8009BE48.x = w[2] + (w[12] << 5);
-                D_8009BE48.y = w[3] + (w[13] << 5);
-                LoadImage(&D_8009BE48, data);
-                w[12] += 1;
-                if (w[12] == w[4]) {
-                    w[12] = 0;
-                    w[13] += 1;
-                    if (w[13] == w[5]) {
+                rect = &D_8009BE48;
+                rect->x = q[0] + ((u32)q[10] << 5);
+                D_8009BE48.y = q[1] + ((u32)q[11] << 5);
+                LoadImage(rect, (D_800987A8 << 11) + ring);
+                q[10] += 1;
+                if (q[10] == q[2]) {
+                    q[10] = 0;
+                    q[11] += 1;
+                    if (q[11] == q[3]) {
                         D_800989C8 = 0;
                     }
                 }
                 break;
             case 6: /* a sound bank: header copy, then the body through the SPU */
-                if (*(u8 *)&w[7] == 0) {
-                    w[1] -= 1;
-                    if (w[1] == 0) {
+                if (*(u8 *)r == 0) {
+                    r[-6] -= 1;
+                    if (r[-6] == 0) {
                         D_800989C8 = 0;
                     }
-                } else if (w[5] >= 0x800) {
-                    func_800176DC(data, PS1_P(u8, w[6]), 0x40);
-                    w[6] += 0x800;
-                    w[5] -= 0x800;
-                } else if (w[5] != 0) {
-                    func_80017684((s32 *)data, PS1_P(s32, w[6]), w[5] / 4);
-                    w[5] = 0;
-                    D_800C1CC8[w[2]].v = SsVabOpenHeadSticky(PS1_P(u8, w[2] * 0x1820 + VAB_AREA), w[2], w[4]);
+                } else if (r[-2] >= 0x800) {
+                    func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, r[-1]), 0x40);
+                    r[-1] += 0x800;
+                    r[-2] -= 0x800;
+                } else if (r[-2] != 0) {
+                    func_80017684((s32 *)((D_800987A8 << 11) + ring), PS1_P(s32, r[-1]), r[-2] / 4);
+                    r[-2] = 0;
+                    D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                 } else {
-                    if (SsVabTransBodyPartly(data, 0x800, D_800C1CC8[w[2]].v) == D_800C1CC8[w[2]].v) {
+                    if (SsVabTransBodyPartly((D_800987A8 << 11) + ring, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
                         D_800989C8 = 0;
                     }
                     SsVabTransCompleted(1);
@@ -2512,17 +2660,19 @@ void func_8001BB4C(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC(data, PS1_P(u8, w[4]), 0x40);
+                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[4]), 0x40);
                     }
                     w[0] -= 0x800;
                     w[4] += 0x800;
                 } else {
                     if (*(u8 *)&w[5] != 0) {
                         dst = PS1_P(u8, w[4]);
-                        src = data;
-                        while (w[0] != 0) {
-                            *dst++ = *src++;
-                            w[0] -= 1;
+                        src = (D_800987A8 << 11) + ring;
+                        if (w[0] != 0) {
+                            do {
+                                *dst++ = *src++;
+                                w[0] -= 1;
+                            } while (w[0] != 0);
                         }
                     }
                     D_800989C8 = 0;
@@ -2531,17 +2681,19 @@ void func_8001BB4C(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC(data, PS1_P(u8, w[5]), 0x40);
+                        func_800176DC((D_800987A8 << 11) + ring, PS1_P(u8, w[5]), 0x40);
                     }
                     w[0] -= 0x800;
                     w[5] += 0x800;
                 } else {
                     if (*(u8 *)&w[6] != 0) {
                         dst = PS1_P(u8, w[5]);
-                        src = data;
-                        while (w[0] != 0) {
-                            *dst++ = *src++;
-                            w[0] -= 1;
+                        src = (D_800987A8 << 11) + ring;
+                        if (w[0] != 0) {
+                            do {
+                                *dst++ = *src++;
+                                w[0] -= 1;
+                            } while (w[0] != 0);
                         }
                     }
                     D_800989C8 = 0;
@@ -2622,15 +2774,15 @@ c3:
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
- * Matches only under -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor: after an error reset the drive; while
- * reading, poll the status and, once the position reaches the end of the request's range, queue the next chunk or pause; then run the
- * state handler of the current request. */
+ * Matches only under -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor (once per frame from game.c): after an
+ * error reset the drive; while reading, poll the status and, once the position reaches the end of the request's range, queue the next
+ * chunk or pause; then run the state handler of the current request. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 D_80087680[]; /* per request kind: code address of its state handler */
 extern u32 D_800989D8, D_800989B8, D_800989C0;
 void Cd_enqueue_4_id(u32 id);
 
-void func_8001C95C(void) {
+void Cd_supervise(void) {
     if (Cd_error_flags != 0) {
         D_80098964 = 0;
         Cd_mode = 0;
@@ -2660,7 +2812,7 @@ void func_8001C95C(void) {
     PS1_FN(CdStateFn, D_80087680[CD_CUR()->kind])(); /* the table holds code addresses (C1) */
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001C95C);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_supervise);
 #endif
 
 
@@ -2739,7 +2891,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
     s32 pos;
     s32 bytes_left;
     u8 *src;
-    u8 flags;
+    u32 flags;
 
     D_80098828 = 0;
     if (intr == 1) {
@@ -2793,8 +2945,6 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
 /* Like func_8001CC7C, for the ring-buffer reader: clear the ring flags and the write index, set up the position and size of file `file` and install Cd_ready_cb_ring.
  * MATCHING (m7-farmperm3, a farm permuter best of score 10): the read position is held in a local `pos` taken before the flag-clearing loop. */
 extern u8 D_80098814[]; /* the read position (CdlLOC) */
-extern s32 D_80098A7C;
-extern s32 D_8009881C;
 void Cd_ready_cb_ring(u8 intr, u8 *result);
 
 void func_8001CF98(s32 file) {
@@ -2823,7 +2973,7 @@ void func_8001CF98(s32 file) {
 /* CdReady callback of the ring reader: stores each data-ready sector (checked against the expected position, error 0x40) in the next slot of Cd_sector_ring and marks it in Cd_ring_flags (a slot still full is error 1, another interrupt error 4); when the remaining size D_8009881C is used up, or on an error, it removes the callbacks and pauses the drive. */
 void Cd_ready_cb_ring(u8 intr, u8 *result) {
     s32 pos;
-    u8 flags;
+    u32 flags;
 
     D_80098828 = 0;
     if (intr == 1) {
@@ -2985,6 +3135,8 @@ extern u32 D_800989BC;
 extern u32 D_800989C0;
 
 /* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables D_80088F9C / D_80088EF8, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id in D_800989B8 and the range of the current request in D_800989BC / D_800989C0. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Cd_enqueue_4_id(u32 id) {
     /* word accesses, not CdRequest fields: with fields cc1 schedules the D_800989B8/BC/C0 stores differently */
     u32 *node = (u32 *)CD_TAIL();
@@ -3009,6 +3161,9 @@ void Cd_enqueue_4_id(u32 id) {
     Cd_request_tail = PS1_A(node + 4);
     D_800989C0 = current_range_end;
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_enqueue_4_id);
+#endif
 
 
 void Cd_enqueue_7(s32 arg0);
@@ -3027,18 +3182,18 @@ void func_8001D648(u32 id) {
     Cd_enqueue_7(Cd_file_table[file].lba + (words[id * 2] & 0xFFFFFF));
 }
 
-/* Appends a kind-7 request for sector `sector`, after removing the kind-7 requests queued behind the head, each by shifting the later records down; the scan then steps on without testing the record that moved into the slot, so a kind-7 request directly after another one stays queued. */
+/* Queues a kind-7 CD request for `sector` at Cd_request_tail. First drops the kind-7 requests behind the head, each by shifting
+ * the later records down 0x10; the scan steps on without testing the record that moved into the slot, so two adjacent kind-7
+ * requests leave one queued. Called by Cd_enqueue_7_file and the file loaders. */
 void Cd_enqueue_7(s32 sector) {
     CdRequest *rec;
     CdRequest *dst;
     CdRequest *tail;
-    s32 zero;
 
     for (rec = &Cd_request_queue[1]; rec < CD_TAIL(); rec += 1) {
         if (rec->kind == 7) {
             for (dst = rec; dst + 1 < CD_TAIL(); dst += 1) {
-                zero = 0;
-                (&dst->kind)[zero] = dst[1].kind;
+                dst->kind = dst[1].kind;
                 dst->file = dst[1].file;
                 dst->arg8 = dst[1].arg8;
                 dst->argC = dst[1].argC;
@@ -3057,7 +3212,7 @@ void Cd_enqueue_7_file(s32 file) {
     Cd_enqueue_7(Cd_file_table[file].lba);
 }
 
-void func_80012E98(s32 arg0);
+void func_80012E98(s16 arg0);
 
 /* Waits, handing control to the main thread each frame, until the request queue is empty. */
 void Cd_wait_idle(void) {
@@ -3170,7 +3325,8 @@ void func_8001D990(void) {
 }
 
 /* Whether scene flag `flag` is set (bit flag & 7 from the top of byte flag >> 3 of Sce_flag). */
-s32 func_8001DA58(u32 flag) {
+s32 Sce_flag_test(u32 flag) {
+    /* unused frame slot shared with the sibling functions func_800323FC, func_80012988, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8]; /* unused: only reproduces the original's 8-byte stack frame */
     s32 bit = flag & 7;
     s32 idx = flag >> 3;
@@ -3205,7 +3361,7 @@ void func_8001DA8C(u32 n) {
     }
     sum = D_800B531C;
     if (*sum != 0 && (n - 0x53A) < 3) {
-        *sum = func_8001DA58(0x53A) + func_8001DA58(0x53B) + func_8001DA58(0x53C);
+        *sum = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
     }
     v = n - 0x500;
     if (v < 0x80) {

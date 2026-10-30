@@ -97,6 +97,9 @@ void func_8001B314(void);
 void func_80016D0C(u8 *arg0);
 extern u16 D_800C0C2A;
 
+/* The main loop: sets scratchpad byte 1 to 2 and zeroes the first word of D_800C1B10 (the state and
+ * step bytes), then forever calls the handler D_80082114[state] with the record, followed by
+ * func_80031AA4, func_80016BC0, func_80016BF4 and func_80012E98(1). */
 void func_800155A4(void) {
     GameRec *state = &D_800C1B10;
 
@@ -122,6 +125,12 @@ void func_80067E6C(s32);
 void func_80019FB4(void);
 void func_8006471C(void);
 
+/* Takes mode = mask 0x01 of the byte at +0x82; zeroes the words at +4 and +8, sets the halfwords at
+ * +0x68, +0x6A and +0x6C to -1, clears the bytes at +0x81 and +0x83 and D_800C356C[0]; calls
+ * func_8002E7A8(1), then func_800664BC() when mode is 0 or func_80065AA8() otherwise; calls
+ * func_8003BE40, func_8001D8C0, func_8003B278, func_8005DBB4 and func_80067E6C with mode, then
+ * func_80063BA8 and func_80019FB4; sets state 1, step 0, clears the 16 words of tbl (+0x174), calls
+ * func_8006471C and func_8001DA8C with 0x1FE, 0x38A and 0x3C7. */
 void func_80015634(GameRec *rec) {
     s32 mode;
     s32 i;
@@ -159,6 +168,12 @@ void func_80015634(GameRec *rec) {
     func_8001DA8C(0x3C7);
 }
 
+/* By the step byte: step 0 calls func_8001DA8C(0x527) and, when mask 0x01 of the byte at +0x82 is
+ * clear and the signed byte at +0x5B is 0, func_8001DA8C with 0x510, 0x522, 0x446 and 0x448; step 1
+ * calls func_80016D64(). Then, whatever the step, when the spawn record D_800C3558's byte +0x15 is 0,
+ * copies its bytes +0x16 and +0x17 to +0x50 and +0x51, copies +0x53 to +0x52 and calls
+ * func_80015EE8(player, spawn, 1). Ends with Stage_main_step(), state 2, step 1, and clears mask
+ * 0x01 of the byte at +0x82. */
 void func_80015734(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
 
@@ -188,6 +203,10 @@ void func_80015734(GameRec *rec) {
     rec->b82 &= 0xFE;
 }
 
+/* By the step byte: step 0, when D_800C356D[0] is 0, copies D_800C356F to byte +0x51 and byte +0x53
+ * to +0x52 and calls func_80015EE8(player, spawn D_800C3558, 1); then (either case) calls
+ * func_80016D64() and falls through to step 1: func_80038648(), func_8001F3C8(), clears the spawn's
+ * byte +0x14, sets state 3, step 0. Other steps do nothing. */
 void func_80015840(GameRec *rec) {
     SpawnRec *spawn = &D_800C3558;
 
@@ -349,7 +368,7 @@ void Game_play_state(GameRec *rec) {
                 rec->sub = 0;
             }
             func_8003B140();
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063F28(-1);
             func_80063BA8();
         } else {
@@ -438,6 +457,10 @@ void func_80015DB4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015DB4);
 #endif
 
+/* Copies the spawn record's x, y, z to the player's pos and pos2, and s16(x, y, z) * 65536 to its
+ * fix and fix2; the spawn's rot goes to rot.y and rot2.y. When arg2 is nonzero clears the player's
+ * f75 and f74. When the player's kind is 3, copies pos, fix and rot to savedPos, savedFix and
+ * savedRot. */
 void func_80015EE8(PL_WORK *a, SpawnRec *b, s32 arg2) {
     a->pos.x = a->pos2.x = b->x;
     a->pos.y = a->pos2.y = b->y;
@@ -463,10 +486,10 @@ extern s32 D_80098810;
 extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
 
 /* Main state 4 (D_80082114[4]; the play path's START press in the first corridor reaches it): a five-step handler on the state record, step in the signed byte +1. 0 waits for the
- * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs func_80053A30 and func_80063EF0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
+ * scratchpad byte 0 (the display buffer in use) to be non-zero, sets D_80098810 and the scene word D_80098864 to 1, runs Moji_work_stop_all and func_80063EF0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0),
  * starts the fade 0 and steps on; 1 clears D_80098810, runs func_8005EBE4, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds func_8005EC34's answer to the step; 3 sets D_80098810 to 1,
  * clears D_80098864, runs func_8001F5E4 and steps on; 4 waits for the CD, clears D_80098810, runs func_80062490 on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
- * fade (func_80053A30, func_80063F28(-1)) and returns to state 3, step 1. What the screen shows is not known, so the name stays. MATCHING at -G0 (the globals are reached by lui/sw). */
+ * fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3, step 1. What the screen shows is not known, so the name stays. MATCHING at -G0 (the globals are reached by lui/sw). */
 void func_80015FE8(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -475,7 +498,7 @@ void func_80015FE8(GameRec *rec) {
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
             D_80098810 = 1;
             D_80098864 = 1;
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063EF0();
             func_8001B2F0(0x10);
             func_8001B2F0(0x16);
@@ -504,7 +527,7 @@ void func_80015FE8(GameRec *rec) {
             D_80098810 = 0;
             func_80062490((u8 *)pl);
             pl->fBD &= 0xBF;
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063F28(-1);
             rec->state = 3;
             rec->sub = 1;
@@ -551,7 +574,7 @@ void Support_screen_state(GameRec *rec) {
         if (D_80098788 == 0) {
             func_8001B33C();
             func_8001B314();
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063EF0();
             file = 0xCF;
             if (Game_stage != 0x603 && Game_stage != 0xB13) {
@@ -601,7 +624,7 @@ void Support_screen_state(GameRec *rec) {
         break;
     case 6:
         if (D_80098788 == 0) {
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063F28(-1);
             Cd_enqueue_6(0x17);
             rec->sub = (u8)rec->sub + 1;
@@ -625,6 +648,9 @@ void Support_screen_state(GameRec *rec) {
     }
 }
 
+/* When arg0 is 2: sets D_800C356C[0] = 3, D_800C356E = 0x18, D_800C3562 = -1, D_800C3570 = 0xFF,
+ * D_800C1B89[0] = 0x1B, D_800C1B8A[0] = 1, and clears D_800C356F, D_800C3560, D_800C3564, D_800C356A
+ * and D_800C356D[0]. Other values do nothing. */
 void func_80016434(s32 arg0) {
     if (arg0 == 2) {
         D_800C356C[0] = 3;
@@ -641,6 +667,8 @@ void func_80016434(s32 arg0) {
     }
 }
 
+/* By the step byte: step 0 adds func_800665FC(1)'s result to the step; step 1 sets state 3, step 2.
+ * Then, for every step, calls func_80015DB4(). */
 void func_800164B4(GameRec *rec) {
     switch (rec->sub) {
     case 0:
@@ -655,8 +683,8 @@ void func_800164B4(GameRec *rec) {
 }
 
 /* Main state 7 (D_80082114[7]; the play path's SELECT press in the first corridor reaches it): a two-step handler on the state record, step in the signed byte +1, the sibling of func_80015FE8.
- * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs func_80053A30 and func_80063EF0, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0) and steps on; 1 runs Map_view_update and, when
- * the pad word D_800C0C2A has bit 0 or bit 12, runs func_80062490 on the player, clears bit 0x40 of the flag byte, restarts the fade (func_80053A30, func_80063F28(-1)) and returns to state 3,
+ * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs Moji_work_stop_all and func_80063EF0, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (func_8001B2F0) and steps on; 1 runs Map_view_update and, when
+ * the pad word D_800C0C2A has bit 0 or bit 12, runs func_80062490 on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, func_80063F28(-1)) and returns to state 3,
  * step 1. What the screen shows is not known (the two pad bits close it), so the name stays. */
 void func_80016528(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -665,7 +693,7 @@ void func_80016528(GameRec *rec) {
     case 0:
         Map_view_reset();
         pl->fBD |= 0x40;
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063EF0();
         func_80017C30(0);
         func_8001B2F0(0x10);
@@ -678,7 +706,7 @@ void func_80016528(GameRec *rec) {
         if ((D_800C0C2A & 1) || (D_800C0C2A & 0x1000)) {
             func_80062490((u8 *)pl);
             pl->fBD &= 0xBF;
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063F28(-1);
             rec->state = 3;
             rec->sub = 1;
@@ -698,7 +726,7 @@ void func_8001663C(GameRec *rec) {
     switch (rec->sub) {
     case 0:
         pl->fBD |= 0x40;
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063EF0();
         func_80017C30(0);
         func_8001B2F0(0x10);
@@ -716,7 +744,7 @@ void func_8001663C(GameRec *rec) {
     case 2:
         if (Island_map_step() != 0) {
             pl->fBD &= 0xBF;
-            func_80053A30();
+            Moji_work_stop_all();
             func_80063F28(-1);
             rec->sub = (u8)rec->sub + 1;
         }
@@ -737,7 +765,7 @@ void func_8001663C(GameRec *rec) {
 
 /* A per-frame step of an actor record (PS1-layout; step byte +1, the halfwords +6 and +8 a timer): 0 starts the scratchpad byte 1 at 4, loads the file 0x19 (Cd_enqueue_7_file), sets +8 = 0x78 and steps on;
  * 1 runs func_80016E90 and counts +8 down by 2 to 0, then steps on once D_80098A72 and D_80098788 are 0 (as 5, after Game_over_draw); 2 restarts the CD (scratchpad byte 1 = 2, D_80098A70 = 0,
- * func_80053A30, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
+ * Moji_work_stop_all, func_80063BA8, func_80063EF0, Cd_enqueue_2, func_8001B33C, func_8001B314, Cd_enqueue_6(0x19), Cd_wait_idle), sets +6 = 0x96, steps on and plays 0x41; 3 runs Game_over_draw and
  * func_80016D0C; 4 steps on and plays 0x10 / 0xA when the pad word D_800C0C2A has bit 8 or func_8001A0A8(0) answers 0; 6 starts the stage change (func_8001DCD0(0x1FE), D_80098AA8 = 1,
  * func_80012F78(func_80013420)). Every other step byte does nothing. */
 void func_80016798(GameRec *game) {
@@ -763,7 +791,7 @@ void func_80016798(GameRec *game) {
     case 2:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         D_80098A70[0] = 0;
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063BA8();
         func_80063EF0();
         Cd_enqueue_2(0, 1, 0);
@@ -831,7 +859,7 @@ void func_800169AC(GameRec *game) {
     case 2:
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         D_80098A70[0] = 0;
-        func_80053A30();
+        Moji_work_stop_all();
         func_80063BA8();
         func_80063EF0();
         Cd_enqueue_2(0, 1, 0);
@@ -875,6 +903,8 @@ wait:
     }
 }
 
+/* Adds 1 to the word D_800C1B1C[0] and stores 0xA4CB7F instead when the new value is above it
+ * (unsigned compare). */
 void func_80016BC0(void) {
     u32 v = D_800C1B1C[0] + 1;
 
@@ -884,6 +914,13 @@ void func_80016BC0(void) {
     }
 }
 
+/* When the state byte is 3 or more (signed), not 6, and D_80098910 is 0: if (D_800C0C26 & 9) == 9
+ * (both masks 0x01 and 0x08 set), adds 1 to the halfword D_800C1B1A and, when its old value
+ * (compared as s16) was 0x3D or more, sets scratchpad byte 1 to 2, runs Moji_work_stop_all,
+ * func_80063BA8, func_80063EF0, func_800665E8, func_8001B314 and func_8001B33C, Cd_enqueue_2(0, 1,
+ * 0), clears D_80098A70[0], calls func_80017C30(8) and func_8001DCD0(0x1FE), sets
+ * D_80098AA8.state_sub = 1 and calls func_80012F78(func_80013420); when the masks are not both set,
+ * clears D_800C1B1A. */
 void func_80016BF4(void) {
     s32 state = D_800C1B10.state;
 
@@ -895,7 +932,7 @@ void func_80016BF4(void) {
             D_800C1B1A++;
             if (held >= 0x3D) {
                 *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
-                func_80053A30();
+                Moji_work_stop_all();
                 func_80063BA8();
                 func_80063EF0();
                 func_800665E8();
@@ -914,18 +951,21 @@ void func_80016BF4(void) {
     }
 }
 
+/* Adds 1 to byte +1 of arg0 when D_80098A72[0] is 0. */
 void func_80016D0C(u8 *arg0) {
     if (D_80098A72[0] == 0) {
         arg0[1]++;
     }
 }
 
+/* Adds 1 to byte +1 of arg0 when D_80098A72[0] is 0 (the same body as func_80016D0C). */
 void func_80016D38(u8 *arg0) {
     if (D_80098A72[0] == 0) {
         arg0[1]++;
     }
 }
 
+/* Calls func_80012E98(1) in a loop while D_80098788 is nonzero, then calls func_8001B314(). */
 void func_80016D64(void) {
     while (D_80098788 != 0) {
         func_80012E98(1);
@@ -1047,6 +1087,9 @@ void func_80016E90(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80016E90);
 #endif
 
+/* Walks the 16 slots (0x3C0 bytes each) of D_8009F108 with the cursor D_80098820; for a slot where
+ * mask 0x01 is set in both its flag and mask bytes, calls handler [sub] of the table [kind] of the
+ * table whose address is the scratchpad word at +0x58, with the slot. */
 void func_80016FD4(void) {
     /* PS1-layout: D_8009F108 is 16 slots of 0x3C0 bytes, an ObjHdr at +0; the cursor D_80098820 holds a slot's address */
     for (D_80098820 = PS1_A(D_8009F108); D_80098820 < PS1_A(D_8009F108) + 0x3C00; D_80098820 += 0x3C0) {
@@ -1058,6 +1101,9 @@ void func_80016FD4(void) {
     }
 }
 
+/* Walks the 4 slots (0x5A4 bytes each) of D_800C3580 with the cursor D_800989D0; for a slot where
+ * mask 0x01 is set in both its flag and mask bytes, calls handler [sub] of the table [kind] of the
+ * table whose address is the scratchpad word at +0x5C, with the slot. */
 void func_80017094(void) {
     /* PS1-layout: D_800C3580 is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor D_800989D0 holds a slot's address */
     for (D_800989D0 = PS1_A(D_800C3580); D_800989D0 < PS1_A(D_800C3580) + 0x1690; D_800989D0 += 0x5A4) {
@@ -1069,6 +1115,8 @@ void func_80017094(void) {
     }
 }
 
+/* Walks the 16 slots (0x10C bytes each) of D_800BFB20 with the cursor D_800988F8; for a slot where
+ * mask 0x01 is set in both its flag and mask bytes, calls D_80089820[kind] with the slot. */
 void func_80017154(void) {
     /* PS1-layout: D_800BFB20 is 16 slots of 0x10C bytes, an ObjHdr at +0; the cursor D_800988F8 holds a slot's address */
     for (D_800988F8 = PS1_A(D_800BFB20); D_800988F8 < PS1_A(D_800BFB20) + 0x10C0; D_800988F8 += 0x10C) {
@@ -1080,6 +1128,10 @@ void func_80017154(void) {
     }
 }
 
+/* Walks the 32 slots (0x10C bytes each) of D_8009CF88 up to D_8009F108 with the cursor D_800988F8;
+ * for a slot where mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table
+ * whose address is the scratchpad word at +0x60 when kind is below 0x80, else D_80089820[kind], with
+ * the slot. */
 void func_80017210(void) {
     /* PS1-layout: D_8009CF88 is 32 slots of 0x10C bytes (up to D_8009F108), an ObjHdr at +0; the cursor D_800988F8
      * holds a slot's address */
@@ -1102,6 +1154,9 @@ void func_80017210(void) {
     }
 }
 
+/* Walks the 64 slots (0x48 bytes each) of D_800A3B40 with the cursor D_800988E4; for a slot where
+ * mask 0x01 is set in both its flag and mask bytes and kind is below 0x80, calls entry [kind] of the
+ * table whose address is the scratchpad word at +0x64, with the slot. */
 void func_800172F4(void) {
     /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor D_800988E4 holds a slot's address */
     for (D_800988E4 = PS1_A(D_800A3B40); D_800988E4 < PS1_A(D_800A3B40) + 0x1200; D_800988E4 += 0x48) {
@@ -1115,6 +1170,9 @@ void func_800172F4(void) {
     }
 }
 
+/* Walks the 64 slots (0x48 bytes each) of D_800A3B40 with the cursor D_800988E4; for a slot where
+ * mask 0x01 is set in both its flag and mask bytes and kind is 0x80 or more, calls D_80089858[kind]
+ * with the slot. */
 void func_800173B4(void) {
     /* PS1-layout: D_800A3B40 is 64 slots of 0x48 bytes, an ObjHdr at +0; the cursor D_800988E4 holds a slot's address */
     for (D_800988E4 = PS1_A(D_800A3B40); D_800988E4 < PS1_A(D_800A3B40) + 0x1200; D_800988E4 += 0x48) {
@@ -1128,6 +1186,9 @@ void func_800173B4(void) {
     }
 }
 
+/* Walks the 16 slots (0x24 bytes each) of D_800A2D08 with the cursor D_800988F0; for a slot where
+ * mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table whose address is
+ * the scratchpad word at +0x68, with the slot. */
 void func_80017478(void) {
     /* PS1-layout: D_800A2D08 is 16 slots of 0x24 bytes, an ObjHdr at +0; the cursor D_800988F0 holds a slot's address */
     for (D_800988F0 = PS1_A(D_800A2D08); D_800988F0 < PS1_A(D_800A2D08) + 0x240; D_800988F0 += 0x24) {
@@ -1139,6 +1200,9 @@ void func_80017478(void) {
     }
 }
 
+/* Walks the 32 slots (0x50 bytes each) of D_800BF118 with the cursor D_80098924; for a slot where
+ * mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table whose address is
+ * the scratchpad word at +0x6C, with the slot. */
 void func_80017528(void) {
     /* PS1-layout: D_800BF118 is 32 slots of 0x50 bytes, an ObjHdr at +0; the cursor D_80098924 holds a slot's address */
     for (D_80098924 = PS1_A(D_800BF118); D_80098924 < PS1_A(D_800BF118) + 0xA00; D_80098924 += 0x50) {

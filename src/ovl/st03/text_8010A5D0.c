@@ -21,7 +21,7 @@ void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8010E820(StgRec *);
 s16 func_8010A49C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -34,7 +34,7 @@ extern u8 D_80114568[];
 extern u8 D_8011458C[];
 extern u8 D_801145E0[];
 void func_801004BC(void);
-s32 func_8001DA58(u32);
+s32 Sce_flag_test(u32);
 extern TitleCtl D_800989F8;
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
@@ -131,7 +131,7 @@ extern u8 D_80116F34[];
 void func_80108194(StgRec *arg0);
 u8 func_8010A4EC(StgRec *, s32, s32);
 void func_801082F8(StgRec *arg0);
-void func_801083DC(u8 *arg0);
+void func_801083DC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80108404(StgRec *arg0);
 void func_80108480(StgRec *arg0);
@@ -146,13 +146,13 @@ void func_80108828(StgRec *arg0);
 extern u8 D_80116F70[][16];
 extern u8 D_80116F60[];
 void func_8010885C(StgRec *arg0);
-void func_80108CCC(u8 *arg0);
+void func_80108CCC(StgRec *arg0);
 void func_80108CF4(StgRec *arg0);
 void func_80108D9C(StgRec *arg0);
 extern u32 D_80116FA0[];
 void func_80108E28(StgRec *arg0);
 void func_80108E64(StgRec *arg0);
-void func_80109288(u8 *arg0);
+void func_80109288(StgRec *arg0);
 void func_801092B0(StgRec *arg0);
 void func_80109358(StgRec *arg0);
 void func_801093BC(StgRec *arg0);
@@ -272,6 +272,10 @@ void func_8010A5D0(StgRec *arg0) {
 extern u32 D_8011706C[];
 void func_80051B68(u8 *, s32, s32, u32);
 
+/* Per-frame update of a stage record: fAD = fAC; pos2/fix2/rot2 = pos/fix/rot (previous-frame copies); f15E = 0x4210; the halfword at +0x34A = rand();
+ * then calls the handler that the table D_8011706C holds at f09. When mask 0x01 of the StgSub flags at +0x348 is set, f09 and the halfword at state (state and f0B) are cleared and
+ * mask 0x01 is dropped. Then, if fAC changed since the copy: func_800322A8(rec, fAC, 0), else func_80032488(rec). With f00 mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0).
+ * Ends with func_80051B68(rec, 1, -1, 0). */
 void func_8010A788(StgRec *arg0) {
     u8 temp_a1;
 
@@ -299,10 +303,12 @@ void func_8010A788(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0);
 }
 
-void func_8010A8D4(StgRec *arg0) {
-    func_80031824((u8 *)arg0);
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8010A8D4(StgRec *rec) {
+    func_80031824((u8 *)rec);
 }
 
+/* When state is 0: state = 1 and fAC = 0. */
 void func_8010A8F4(StgRec *arg0) {
     if (arg0->state == 0) {
         arg0->state++;
@@ -310,6 +316,8 @@ void func_8010A8F4(StgRec *arg0) {
     }
 }
 
+/* State machine on state. 0: state++, fAC = 0, falls into 1. 1: when D_80098A58 has mask 0x200000 set, fAC = 8 and state++ (it returns either way).
+ * 2: when fA7 is negative, state goes back to 1 and fAC = 0. */
 void func_8010A914(StgRec *r) {
     u8 st;
 
@@ -348,7 +356,7 @@ void func_8010A9A8(StgRec *r) {
         r->fAC = 0;
         /* fallthrough */
     case 1:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
             r->fAC = 0x10;
             r->state = r->state + 1;
@@ -362,6 +370,8 @@ extern SVECTOR D_8011709C[];
 /* Six-step script: 0 arms the step byte; 1 waits for scene flag 0x609, clears it, sets fAC = 0x14 and the sub timer 0x46; 2 waits for fA7 to go
  * negative (fAC = 0x15); 3 waits for 0x609 again (fAC = 0x11, heading 0x800); 4 waits for 0x609 once more (fAC = 1); 5 turns the object
  * toward D_8011709C (0x40 per step) and, once it faces it, sets scene flag 0x607 and fAC = 0x11. Each step advances the step byte. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AA28(StgRec *r) {
     StgSub *sub = &r->sub;
     s32 turn;
@@ -371,7 +381,7 @@ void func_8010AA28(StgRec *r) {
         r->state = r->state + 1;
         /* fallthrough */
     case 1:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
             r->fAC = 0x14;
             r->state = r->state + 1;
@@ -385,7 +395,7 @@ void func_8010AA28(StgRec *r) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
             r->fAC = 0x11;
             r->f56 = 0x800;
@@ -393,7 +403,7 @@ void func_8010AA28(StgRec *r) {
         }
         break;
     case 4:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609U);
             r->fAC = 1;
             r->state = r->state + 1;
@@ -410,50 +420,62 @@ void func_8010AA28(StgRec *r) {
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AA28);
+#endif
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 s32 func_8004B414(u8 *rec);
 extern SVECTOR D_801170A4;
 extern s16 D_801170A8;
 
-void func_8010AB8C(StgRec *arg0) {
-    StgSub *sub = &arg0->sub;
-    s32 temp_v0;
-    s32 temp_v0_2;
-    s32 temp_v1;
-    u8 temp_a0;
+/* Scripted walk on scene flag 0x609. State 0 advances to 1; state 1 waits for the flag (func_8001DA58), clears it (func_8001DCD0), sets fAC
+ * = 2, advances the state and sets sub.f4 = 0x5A. State 2 adds the step from func_80031BEC(own pos, D_801170A4, f56, 0x50) to f56, moves by
+ * 0x140 (func_8002FEA4), calls func_8004B414 and, once the squared x/z distance to D_801170A4 is under 0x800, sets scene flag 0x607
+ * (func_8001DA8C) and advances the state; it also plays sound 0x10B when fA6 is 1. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_8010AB8C(StgRec *rec) {
+    StgSub *sub = &rec->sub;
+    s32 dx;
+    s32 dz;
+    s32 state_sel;
+    u8 cur_state;
 
-    temp_a0 = arg0->state;
-    temp_v1 = temp_a0 & 0xFF;
-    switch (temp_v1) {
+    cur_state = rec->state;
+    state_sel = cur_state & 0xFF;
+    switch (state_sel) {
     case 0:
-        arg0->state = (u8) (temp_a0 + 1);
+        rec->state = (u8) (cur_state + 1);
         /* fallthrough */
     case 1:
-        if (func_8001DA58(0x609U) != 0) {
+        if (Sce_flag_test(0x609U) != 0) {
             func_8001DCD0(0x609);
-            arg0->fAC = 2;
-            arg0->state = (u8) (arg0->state + 1);
+            rec->fAC = 2;
+            rec->state = (u8) (rec->state + 1);
             sub->f4 = 0x5A;
             return;
         }
         return;
     case 2:
-        arg0->f56 = (s16) (((u16) arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &D_801170A4, arg0->f56, 0x50)) & 0xFFF);
-        func_8002FEA4((u8 *)arg0, 0x140, 0, 0);
-        func_8004B414((u8 *)arg0);
-        temp_v0 = arg0->pos.x - D_801170A4.vx;
-        temp_v0_2 = arg0->pos.z - D_801170A8;
-        if (((temp_v0 * temp_v0) + (temp_v0_2 * temp_v0_2)) < 0x800) {
+        rec->f56 = (s16) (((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, &D_801170A4, rec->f56, 0x50)) & 0xFFF);
+        func_8002FEA4((u8 *)rec, 0x140, 0, 0);
+        func_8004B414((u8 *)rec);
+        dx = rec->pos.x - D_801170A4.vx;
+        dz = rec->pos.z - D_801170A8;
+        if (((dx * dx) + (dz * dz)) < 0x800) {
             func_8001DA8C(0x607U);
-            arg0->state = (u8) (arg0->state + 1);
+            rec->state = (u8) (rec->state + 1);
         }
-        if (arg0->fA6 == 1) {
+        if (rec->fA6 == 1) {
             func_8001A008(0x10B, 0, 0);
         }
         break;
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AB8C);
+#endif
 
 /* Player-bound object script: 0 waits for message flag 0x200000 of D_80098A58 (fAC = 8, step 1), 1 drops back to 0 when fA7 goes negative; from either,
  * once the player is bound to this record (PL_WORK f184) it releases him and jumps to 2, which sets scene flag 0x604, f0B = 0x10, fAC = 0, clears the
@@ -525,6 +547,8 @@ void func_8010ACFC(StgRec *r) {
 }
 
 void func_8010AFC0(StgRec *);
+/* Per-frame update: copies 8 bytes from +0x14 to +0x2C, 16 bytes from +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, calls func_8010AFC0(rec), and with f00
+ * mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0). On the first pass (f09 == 0) it only does f09++, afterwards it calls func_80032488(rec). */
 void func_8010AEEC(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
 
@@ -555,6 +579,8 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * and start animation 8; 4, 6, 8, 10 and 12 wait until the message window flag 0x08000000 of D_80098A58 clears (4, 10 and 12 also call func_8001F158); 5 and 9 print
  * messages 0xE and 0x10; 13 turns the object toward the point rodata vector D_80100294 and starts animation 1; 14 walks forward by 0x50 while the scene flag
  * 0x1A is clear, with an effect when the move hit (fA6). With the flag 0x1A set the object is freed; the call func_80051B68 runs in every step. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010AFC0(StgRec *obj) {
     s32 pad[4]; /* matching form: the frame holds a 16-byte hole under the vector */
     SVECTOR target;
@@ -651,7 +677,7 @@ void func_8010AFC0(StgRec *obj) {
         }
         break;
     case 14:
-        if (func_8001DA58(0x1AU) == 0) {
+        if (Sce_flag_test(0x1AU) == 0) {
             func_8002FEA4((u8 *)obj, 0x50, 0, 0);
             if (obj->fA6 != 0) {
                 func_8001A050(0x111, &obj->pos);
@@ -659,11 +685,14 @@ void func_8010AFC0(StgRec *obj) {
         }
         break;
     }
-    if (func_8001DA58(0x1AU) != 0) {
+    if (Sce_flag_test(0x1AU) != 0) {
         func_80031824((u8 *)obj);
     }
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AFC0);
+#endif
 
 extern s32 D_801170AC;
 
@@ -671,6 +700,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 
+/* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
+ * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of D_801170AC; func_800322A8(rec, 0, 0); f09 = 0, state = 0. */
 void func_8010B2CC(StgRec *arg0) {
     s32 temp;
 
@@ -694,6 +725,9 @@ void func_8010B2CC(StgRec *arg0) {
 }
 
 void func_8010B444(u8 *);
+/* Per-frame update like func_8010AEEC, but it calls func_8010B444(rec) between the copies and the f00 test: copies 8 bytes from +0x14 to +0x2C, 16 bytes from
+ * +0x1C to +0x34 and 8 bytes from +0x54 to +0x5C, with f00 mask 0x02 set func_8002C8CC(rec, 0x30, 0x200, 0); on the first pass (f09 == 0) it only does f09++,
+ * afterwards it calls func_80032488(rec). */
 void func_8010B370(ObjHdr *arg0) {
     u8 *r = (u8 *)arg0;
 

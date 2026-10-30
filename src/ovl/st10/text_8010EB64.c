@@ -12,6 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "gamehelpers.h"
+#include "objhdr.h"
 extern u16 Game_stage;
 void func_8001EC0C(void);
 void func_8001F070(void);
@@ -22,7 +23,7 @@ void func_8001DF10(void *);
 extern u8 D_8011005C[];
 void func_80031988(u8 *arg0);
 s16 func_80104C50(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010A518(void *arg0);
@@ -59,8 +60,8 @@ void func_80100E60(StgHdlRec *arg0);
 void func_80101178(StgHdlRec *arg0);
 void func_80101794(u8 *arg0);
 extern u32 D_80114424[];
-void func_80102338(StgRec *arg0);
-void func_801026F0(u8 *arg0);
+void func_80102338(ObjHdr *arg0);
+void func_801026F0(StgRec *arg0);
 extern u32 D_80114454[];
 void func_80102710(StgRec *arg0);
 extern u8 D_80114464[][16];
@@ -80,7 +81,7 @@ extern u8 D_80114530[];
 void func_80102948(StgRec *arg0);
 u8 func_80104CA0(StgRec *, s32, s32);
 void func_80102AAC(StgRec *arg0);
-void func_80102B90(u8 *arg0);
+void func_80102B90(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80102BB8(StgRec *arg0);
 void func_80102C34(StgRec *arg0);
@@ -95,13 +96,13 @@ void func_80102FDC(StgRec *arg0);
 extern u8 D_8011456C[][16];
 extern u8 D_8011455C[];
 void func_80103010(StgRec *arg0);
-void func_80103480(u8 *arg0);
+void func_80103480(StgRec *arg0);
 void func_801034A8(StgRec *arg0);
 void func_80103550(StgRec *arg0);
 extern u32 D_8011459C[];
 void func_801035DC(StgRec *arg0);
 void func_80103618(StgRec *arg0);
-void func_80103A3C(u8 *arg0);
+void func_80103A3C(StgRec *arg0);
 void func_80103A64(StgRec *arg0);
 void func_80103B0C(StgRec *arg0);
 void func_80103B70(StgRec *arg0);
@@ -148,12 +149,12 @@ s32 func_80104C10(u8 arg0);
 extern u8 D_801143A8[];
 s16 func_80104C50(StgRec *arg0, s32 arg1);
 extern u32 D_8011465C[];
-void func_80104D48(StgRec *arg0);
-void func_80105068(u8 *arg0);
+void func_80104D48(ObjHdr *arg0);
+void func_80105068(StgRec *arg0);
 void func_80105C84(u8 *arg0, u8 arg1);
 void func_80105CA4(u8 *arg0, u8 arg1);
 extern u32 D_80114684[];
-void func_80105F44(StgRec *arg0);
+void func_80105F44(ObjHdr *arg0);
 void func_801065FC(u8 *arg0);
 void func_80107B88(u8 *arg0);
 void func_801086DC(StgRec *arg0);
@@ -162,8 +163,8 @@ void func_80108910(StgRec *arg0);
 void func_80108C48(StgRec *arg0);
 void func_8010924C(StgRec *arg0);
 extern u32 D_8011489C[];
-void func_80109A6C(StgRec *arg0);
-void func_8010A2C8(void);
+void func_80109A6C(ObjHdr *arg0);
+void func_8010A2C8(StgRec *arg0);
 void func_8010A2D0(StgRec *arg0);
 void func_8010A2F4(StgRec *arg0);
 void func_8010A324(StgRec *arg0);
@@ -171,25 +172,25 @@ void func_8010A32C(StgRec *arg0);
 void func_8010A380(StgRec *arg0);
 void func_8010A3A0(StgRec *arg0);
 extern u32 D_801148C0[];
-void func_8010A664(StgRec *arg0);
+void func_8010A664(ObjHdr *arg0);
 void func_8010AB98(StgRec *arg0, StgFx *arg1);
 void func_8010ABD8(StgRec *arg0, StgFx *arg1);
 extern u32 D_801148E8[];
-void func_8010B760(StgRec *arg0);
-void func_8010BD78(void);
-void func_8010BD80(void);
+void func_8010B760(ObjHdr *arg0);
+void func_8010BD78(StgRec *arg0);
+void func_8010BD80(StgRec *arg0);
 extern u32 D_80114920[];
 void func_8010C05C(StgRec *arg0);
 void func_8010CBD0(u8 arg0, u8 arg1);
 extern u32 D_8011494C[];
-void func_8010CC10(StgRec *arg0);
+void func_8010CC10(ObjHdr *arg0);
 void func_80031A4C(u8 *);
 void func_8010CDCC(StgRec *arg0);
 extern u32 D_80114964[];
 void func_8010CE48(StgRec *arg0);
 void func_8010DAE8(StgRec *arg0);
 extern u32 D_80114A80[];
-void func_8010EB28(StgRec *arg0);
+void func_8010EB28(ObjHdr *arg0);
 typedef struct {
     s8 b[3];
 } Tri3;
@@ -197,90 +198,92 @@ PS1_LAYOUT(Tri3, 3);
 extern Tri3 D_801002D0;
 extern Tri3 D_801002D4;
 
-void func_8010EB64(StgRec *r) {
-    StgFx *arg0 = (StgFx *)r; /* the table calls this handler with the record; this view is the effect layout it fills */
-    struct {
-        Tri3 a;
-        s8 pad[5]; /* unused: gives the 16-byte frame and puts b at +8 */
-        Tri3 b;
-    } sp;
+/* Set-up step of a short effect (the same function as st0c func_8010B064; the effect is not identified): always sets bit 1 of kind,
+ * then by sub-type f3 (0-4) fills the shape word f14, colour word f18, size bytes f22/f23, f24, f26 and state f08 (and f09, f0A/f0B).
+ * Sub-type 1 picks f18 and f26 by f0C (0-2). Sub-type 3 reads f24 and a new f0C from the byte triples D_801002D0/D_801002D4 indexed
+ * by f0C, and (like 4) sets bit 5 of kind. */
+void func_8010EB64(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec; /* the table calls this handler with the record; this view is the effect layout it fills */
+    Tri3 lifetimes; /* f24 for each f0C 0..2 */
+    Tri3 next_f0C; /* f0C the set-up leaves for each f0C 0..2 */
 
-    arg0->kind |= 2;
-    switch (arg0->f3) {
+    fx->kind |= 2;
+    switch (fx->f3) { /* NEEDED: case 2 rereads fx->f3; cached in a local it is 14 differing lines (formlint) */
     case 0:
-        arg0->f14 = 0x3D48000E;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f24 = 0x30;
-        arg0->f08 = 1;
-        arg0->f18 = 0x2E808080;
-        arg0->f0B = 3;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f24 = 0x30;
+        fx->f08 = 1;
+        fx->f18 = 0x2E808080;
+        fx->f0B = 3;
         return;
     case 1:
-        arg0->f24 = 1;
-        arg0->f08 = 2;
-        arg0->f09 = 1;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        arg0->f14 = 0x3D48000E; /* stored after the others: cc1 schedules the f0C load right after it, as the original */
-        switch ((s8)arg0->f0C) {
+        fx->f24 = 1;
+        fx->f08 = 2;
+        fx->f09 = 1;
+        fx->f14 = 0x3D48000E;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        switch ((s8)fx->f0C) {
         case 0:
-            arg0->f18 = 0x2E000080;
-            arg0->f26 = 8;
+            fx->f18 = 0x2E000080;
+            fx->f26 = 8;
             return;
         case 1:
-            arg0->f18 = 0x2E008000;
-            arg0->f26 = 0x800;
+            fx->f18 = 0x2E008000;
+            fx->f26 = 0x800;
             return;
         case 2:
-            arg0->f18 = 0x2E008080;
-            arg0->f26 = 0x808;
+            fx->f18 = 0x2E008080;
+            fx->f26 = 0x808;
             return;
         }
         break;
     case 2:
-        /* the stores sit in this order (f14 first, f18 in the middle) so cc1 schedules them as the original does */
-        arg0->f14 = 0x3D48000E;
-        arg0->f09 = arg0->f3;
-        arg0->f22 = 0x40;
-        arg0->f23 = 0x20;
-        arg0->f18 = 0x2E000080;
-        arg0->f08 = 3;
-        arg0->f26 = 0x10;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        arg0->f24 = 0x28;
+        fx->f14 = 0x3D48000E;
+        fx->f09 = fx->f3;
+        fx->f22 = 0x40;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f18 = 0x2E000080;
+        fx->f26 = 0x10;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        fx->f24 = 0x28;
         return;
     case 3:
-        arg0->f14 = 0x3D48002E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x60;
-        arg0->f08 = 4;
-        arg0->f09 = 0xC;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        arg0->f18 = 0x2E808080;
-        arg0->f26 = 0;
-        sp.a = D_801002D0;
-        sp.b = D_801002D4;
-        arg0->f24 = ((u8 *)&sp)[(s8)arg0->f0C];
-        arg0->f0C = (((u8 *)&sp) + (s8)arg0->f0C)[8]; /* index added to the base first, then the +8 offset, as the original */
-        arg0->kind |= 0x20;
+        fx->f14 = 0x3D48002E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x60;
+        fx->f08 = 4;
+        fx->f09 = 0xC;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        fx->f18 = 0x2E808080;
+        fx->f26 = 0;
+        lifetimes = D_801002D0;
+        next_f0C = D_801002D4;
+        fx->f24 = (char)lifetimes.b[(s8)fx->f0C]; /* NEEDED: the (char) cast, without it 11 differing lines, 656 -> 664 B (formlint) */
+        fx->f0C = next_f0C.b[(s8)fx->f0C];
+        fx->kind |= 0x20;
         return;
     case 4:
-        arg0->f14 = 0x3D08000E;
-        arg0->f22 = 0xE0;
-        arg0->f23 = 0x20;
-        arg0->f08 = 3;
-        arg0->f18 = 0x2E000080;
-        arg0->f09 = 0;
-        *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
-        arg0->f26 = 0;
-        arg0->f24 = 0x28;
-        arg0->kind |= 0x20;
+        fx->f14 = 0x3D08000E;
+        fx->f22 = 0xE0;
+        fx->f23 = 0x20;
+        fx->f08 = 3;
+        fx->f09 = 0;
+        *(u16 *)((u8 *)fx + 0xA) = 0; /* PS1-layout: one halfword store clears f0A and f0B */
+        fx->f18 = 0x2E000080;
+        fx->f26 = 0;
+        fx->f24 = 0x28;
+        fx->kind |= 0x20;
         return;
     }
 }
 
+/* f0B--; when it reaches 0: func_80031988(arg0) and return. Otherwise the word at +0x18 +=
+ * 0xFFDFDFE0 (that is, minus 0x202020) and the halfword at +0x24 += 8. */
 void func_8010EDF4(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {
@@ -291,6 +294,8 @@ void func_8010EDF4(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
+/* Returns at once when f09 is not 0 or 1 (f09 is a byte, never negative). When f09 is 0: f09 = 1, then on the byte at f0C: 0 gives f18 = 0x2E000080 and f26 = 8; 1 gives f18 = 0x2E008000 and f26 = 0x800; 2 gives f18 = 0x2E008080 and f26 = 0x808.
+ * Then (f09 is 0 on the way in or 1): when f24 is 0x20 or more, f09 = 2 and f24 = 0; otherwise f24 += 6 and f18 += f26. */
 void func_8010EE58(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the eight-byte frame, changes twelve listing lines and shrinks the function by twelve bytes) */
@@ -330,15 +335,17 @@ void func_8010EE58(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_8010EF3C(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+/* When f24 is 0 or less: func_80031988(arg0). Otherwise f24 -= 8 and f18 -= f26. */
+void func_8010EF3C(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
+/* When f09 is 0: func_80031988(arg0). Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C and f09 -= 1. */
 void func_8010EF90(StgRec *arg0) {
     if (arg0->f09 == 0) {
         func_80031988((u8 *)arg0);

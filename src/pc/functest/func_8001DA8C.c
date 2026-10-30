@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `func_8001DA8C` (src/main/game_80017618.c): sets scene flag n and applies the flags that follow from it. Boot rung of
- * `build/pc/fncov/default.json`. Its callees are C and run for real: func_8001DA58 (reads a flag bit) and func_8001DCD0 (clears a flag bit, tested by
+ * `build/pc/fncov/default.json`. Its callees are C and run for real: Sce_flag_test (reads a flag bit) and func_8001DCD0 (clears a flag bit, tested by
  * func_8001DCD0.c) and the function itself, recursively.
  * The expectation comes from the original asm, read instruction by instruction (func_8001DA8C.s of the matching build's split), n the argument:
  *

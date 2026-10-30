@@ -9,7 +9,7 @@ then restored with `git checkout`. Nothing from these attempts is committed.
 
 - **700 B x 3, st13 `func_80108090` (with st0e `func_8010C968`, st14 `func_80104058`).** The spawn-row walker (rows of 0x14 bytes, kinds 0x20, 0x60,
   0xE0 spawn an object through `func_80031418` / `func_80031518` / `func_80031734` and copy the row's fields into it; a `skip` flag from
-  `Sce_flag`-style tests, `func_8001DA58`, suppresses the 0x20 and 0x60 spawns). Best hand form (49 lines of 175): 708 vs 700 B; the remaining
+  `Sce_flag`-style tests, `Sce_flag_test`, suppresses the 0x20 and 0x60 spawns). Best hand form (49 lines of 175): 708 vs 700 B; the remaining
   differences are the register split of `skip` / `tmp` (the target keeps `skip` in `s2` and the row pointer in `s1`; the copy `v0 = s2` before each test
   stays), and the 0xE0 arm sits after the 0x60 arm's tail in the target. The farm permuter (12 cores, 12 min, 94,532 iterations) reached score 1265
   only by dropping the `tmp == 0` guard of the 0x20 arm (a semantic change: the 0x20 spawn would ignore `skip`) and changing `tmp` to `short`; that

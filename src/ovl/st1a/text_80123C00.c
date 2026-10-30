@@ -19,6 +19,19 @@
 #include "stgqueue.h"
 #include "ovl/st1a_decls.h"
 
+/* State machine on state; s1 is the sub-record at +0xBC and its f34 is the parent record's
+ * address. State 0 sets fB4 = 0x808080 and f4C = 0x60, advances state, sets s1->f4 =
+ * func_80030374(parent pos, player pos) / (f4C + 0x10), calls func_8001A050(0x1DA, &pos) and falls
+ * into state 1. State 1 calls func_8002FFC4 with the position, the fixed-point words, the parent's
+ * f56 and f4C * 0x10, then decrements s1->f4; when (s16)s1->f4 < 0 it advances state, sets s1->f4
+ * = 4 and fB4 = 0x2E505050. State 2 does the same func_8002FFC4 call, adds 0xFFEFEFF0 to fB4 and
+ * decrements s1->f4; when negative it advances state, clears mask 0x02 of f00, increments the
+ * parent's f0C and calls func_8001A050(0x1DB, &pos). State 3 waits for mask 0x04 of the parent's
+ * f0E, then sets mask 0x02 of f00, advances state, copies an 8-byte position from the parent at
+ * +0x180 + f0D * 8, shifts f1C / f20 / f24 left by 16, sets s1->f4 = 4 and sets mask 0x40 in
+ * s1->f0. State 4 adds 0x101010 to fB4, repeats the position copy and shifts, decrements s1->f4
+ * and when negative resets fB4 to 0x808080, sets mask 0x10 in the parent's f0F and mask 0x11 in
+ * s1->f0. */
 void func_80123C00(StgRec *arg0) {
     StgSubBC *s1 = (StgSubBC *)((u8 *)arg0 + 0xBC); /* PS1-layout */
     StgRec *par;
@@ -89,8 +102,32 @@ void func_80123C00(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80123C00", func_80123F24);
+extern VECTOR D_80133198[];
+void func_8002F9C4(u8 *, u8 *);
+/* Object step: on the first call (f08 == 0) sets flag bits 1-2, copies the position block to +0xAC, starts the animation 0x31 then 0x35, sets the tint to
+ * 0x808080 and advances f08. Every call turns the position into the fixed-point words f1C / f20 / f24 (<< 16), rebuilds the rotation matrix at +0x8C from the
+ * angles at +0x54, scales it by D_80133198 and copies the position block to +0xAC again. */
+void func_80123F24(ObjHdr *h) {
+    if (((StgRec *)h)->f08 == 0) {
+        ((StgRec *)h)->f00 |= 6;
+        *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */
+        ((StgRec *)h)->f02 = 0x31;
+        func_8002F9C4((u8 *)h, (u8 *)&((StgRec *)h)->f03);
+        ((StgRec *)h)->f02 = 0x35;
+        ((StgRec *)h)->fB4 = 0x808080;
+        ((StgRec *)h)->f78 = 0;
+        ((StgRec *)h)->f08++;
+    }
+    ((StgRec *)h)->f1C = (u32)(s32)((StgRec *)h)->pos.x << 16;
+    ((StgRec *)h)->f20 = (u32)(s32)((StgRec *)h)->pos.y << 16;
+    ((StgRec *)h)->f24 = (u32)(s32)((StgRec *)h)->pos.z << 16;
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)h + 0x8C) /* PS1-layout */);
+    ScaleMatrix((MATRIX *)((u8 *)h + 0x8C), D_80133198); /* PS1-layout */
+    *(Bytes8 *)((u8 *)h + 0xAC) = *(Bytes8 *)((u8 *)h + 0x14); /* PS1-layout */
+}
 
-void func_80124024(StgRec *arg0) {
-    PS1_FN(StgFn, D_801331A8[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801331A8 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80124024(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801331A8[obj->f08])(obj);
 }

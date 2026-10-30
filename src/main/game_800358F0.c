@@ -13,105 +13,118 @@
 #include "plwork.h"
 #include "nearobj.h"
 
-extern s32 D_800988E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u8 D_80097D00[], D_8009A300[];
+extern s32 D_800988E0[]; /* [] as the asm reaches it by lui (outside the gp window) */
+extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
 s32 func_80036D40(u8 *blk);
 void func_80036C50(u32 id, u32 addr);
 
-/* Picks the record of the near-object table closest to the actor's position (the SVECTOR at pl +0x14): first runs func_80036D40 on the four
- * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D00[2 + (pl[1] != 0)] shifted by
+/* Picks the record of the near-object table closest to the actor's position (the SVECTOR at actor +0x14): first runs func_80036D40 on the four
+ * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D03 if actor[1] is set, else D_80097D02, shifted by
  * the class) and whose object (the word at +4 of its address, bit 7 clear) and id (< 0x80) are usable. A record whose flags have bits 9 or 10
  * takes its position as the mean of itself and the next record and consumes the next one. Only records within 2000 on every axis and 4,000,000
- * in squared distance count; one whose object word has none of the bits of (pl[1] + 1) set goes to func_80036C50 at once, the others compete
+ * in squared distance count; one whose object word has none of the bits of (actor[1] + 1) set goes to func_80036C50 at once, the others compete
  * for the nearest. Counts down D_80098568; the nearest record (id < 0x80) is then handed to func_80036294 when the countdown is zero (restarting
- * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns the address of func_80036294's object for that id (the original passes it on in v0), else 0. */
-u32 func_800358F0(u8 *pl) {
-    u32 i, n;
-    s32 best;
-    u32 bestd;
-    u32 mask;
-    u32 s5;
-    SVECTOR pos, loc;
+ * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns the address of func_80036294's object for that id (the original passes it on in v0), else 0.
+ * The name stays func_: what the near objects are in the game (doors, pickups, talk targets) and what the mask bytes select is not known. */
+u32 func_800358F0(u8 *actor) {
+    u32 i, count;
+    s32 nearest;
+    u32 nearest_d2;
+    u8 mask; /* NEEDED: a byte (as u32 or s32: 36 differing lines, 924 B) */
+    u32 byte1;
+    SVECTOR at, here;
+    NearRec *rec;
+    u16 *fl;
     u8 *p;
-    s32 k, id;
-    u32 link, a3, d2;
+    u32 id;
+    u32 obj_word, dist2;
     s32 dx, dy, dz;
 
-    p = D_8009A300;
-    for (k = 0; k < 4; k++, p += 0x14) {
+    for (i = 0, p = D_8009A300; i < 4; i++, p += 0x14) {
         func_80036D40(p);
     }
-    bestd = 0x3D0900;
-    s5 = pl[1];
-    n = D_800988E0[0];
-    best = -1;
-    mask = s5 != 0 ? D_80097D00[3] : D_80097D00[2];
-    pos = *(SVECTOR *)(pl + 0x14); /* PS1-layout */
-    for (i = 0; i < n; i++) {
-        if (((mask << (D_800A2F48[i].flags >> 13)) & 0x80) == 0) {
+    /* PS1-layout: the record's raw byte offsets */
+    nearest_d2 = 0x3D0900;
+    byte1 = actor[1];
+    count = D_800988E0[0];
+    nearest = -1;
+    if (byte1 != 0) {
+        mask = D_80097D03;
+    } else {
+        mask = D_80097D02;
+    }
+    here = *(SVECTOR *)(actor + 0x14); /* PS1-layout */
+    for (i = 0; i < count; i++) {
+        fl = &D_800A2F48[i].flags;
+        if ((((u32)mask << (*fl >> 13)) & 0x80) == 0) {
             continue;
         }
-        link = D_800A2F48[i].link;
-        a3 = *(u32 *)(PS1_P(u8, (link & 0x7FFFFF) + PS1_KSEG0_BASE) + 4);
-        id = link >> 24;
-        if ((a3 & 0x80) != 0 || id >= 0x80) {
+        id = D_800A2F48[i].link;
+        obj_word = PS1_KUSEG_P(u32, id & 0x7FFFFF)[1];
+        id >>= 24;
+        if ((obj_word & 0x80) != 0 || id >= 0x80) {
             continue;
         }
         if ((D_800A2F48[i].flags & 0x600) != 0) {
-            loc.vx = (D_800A2F48[i].x + D_800A2F48[i + 1].x) >> 1;
-            loc.vy = (D_800A2F48[i].y + D_800A2F48[i + 1].y) >> 1;
-            loc.vz = (D_800A2F48[i].z + D_800A2F48[i + 1].z) >> 1;
+            at.vx = (D_800A2F48[i].x + D_800A2F48[i + 1].x) >> 1;
+            at.vy = (D_800A2F48[i].y + D_800A2F48[i + 1].y) >> 1;
+            at.vz = (D_800A2F48[i].z + D_800A2F48[i + 1].z) >> 1;
             i++;
         } else {
-            loc = *(SVECTOR *)&D_800A2F48[i];
+            rec = &D_800A2F48[i];
+            at = *(SVECTOR *)rec;
         }
-        dx = pos.vx - loc.vx;
-        dy = pos.vy - loc.vy;
-        dz = pos.vz - loc.vz;
-        if ((u32)(dx + 0x7D0) > 0xFA0 || (u32)(dy + 0x7D0) > 0xFA0 || (u32)(dz + 0x7D0) > 0xFA0) {
+        dx = here.vx - at.vx;
+        if ((u32)(dx + 0x7D0) > 0xFA0) {
             continue;
         }
-        d2 = dx * dx + dy * dy + dz * dz;
-        if (d2 > 0x3D0900) {
+        dy = here.vy - at.vy;
+        if ((u32)(dy + 0x7D0) > 0xFA0) {
             continue;
         }
-        if ((a3 & (s5 + 1)) == 0) {
+        dz = here.vz - at.vz;
+        if ((u32)(dz + 0x7D0) > 0xFA0) {
+            continue;
+        }
+        dist2 = dx * dx + dy * dy + dz * dz;
+        if (dist2 > 0x3D0900) {
+            continue;
+        }
+        if ((obj_word & (byte1 + 1)) == 0) {
             func_80036C50(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
             continue;
         }
-        if (d2 < bestd) {
-            best = i;
-            bestd = d2;
+        if (dist2 < nearest_d2) {
+            nearest = i;
+            nearest_d2 = dist2;
         }
     }
     if (D_80098568 != 0) {
         D_80098568--;
     }
-    if (best < 0) {
-        return 0;
-    }
-    id = D_800A2F48[best].link >> 24;
-    if (id >= 0x80) {
-        return 0;
-    }
-    if (D_80098568 == 0) {
-        if (id != D_80098564) {
+    if (nearest >= 0) {
+        id = D_800A2F48[nearest].link >> 24;
+        if (id >= 0x80) {
+            return 0;
+        }
+        if (D_80098568 == 0 && id != D_80098564) {
             D_80098568 = 0x18;
             D_80098564 = id;
+        } else if (id != D_80098564) {
+            return 0;
         }
-    } else if (id != D_80098564) {
-        return 0;
+        p = func_80036294(id);
+        return p != 0 ? PS1_A(p) : 0; /* the original's a0 is the id here, so it is passed on */
     }
-    p = func_80036294(id);
-    return p != 0 ? PS1_A(p) : 0; /* the original's a0 is the id here, so it is passed on */
+    return 0;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800358F0);
-#endif
 
+extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0x5A4 (PS1-layout) */
+
+/* Picks the record in front of an actor (proposed name Actor_pick_ahead): of the live records (flag bits 0..1) of the two pools whose distance word for player 0 (+0x80, see Near_pool)
+ * is within `limit`, the one whose direction from the actor (halfwords at +0x14 / +0x18) is in the half plane of the heading turned by `turn` (non-negative dot product with it) and has the
+ * largest dot product with the actor's heading (+0x56 plus +0x116, a 4096 turn), at least `min_dot` (4.12 fixed point times 4.12). The first pool is searched first, the second only
+ * replaces the winner with a strictly larger dot product. Returns the record or 0. Plain C does not match: the original's frame (0xA8) has 0x30 bytes no live local explains (ten words below the first position copy, 8 bytes between the heading and the side vector), see docs/hard-m7-lane4k.md. */
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80035C90);
 
 #ifdef NON_MATCHING
@@ -205,13 +218,10 @@ s32 func_8003648C(void *arg0, u8 *arg1) {
     return func_800364B0(arg0, arg1, *(s16 *)(arg1 + 0x56));
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800364B0.c (pc_functest). Not matched (docs/hard-m7-lane6.md): 29 differing
- * lines at 1,224 B against 1,228, score 1,210 (m7-lane6big3; 157 lines, score 8,633 before), all from cc1 keeping D_80097D0C's address in s2 across
- * the two func_80049C54 calls where the asm builds it at each call. The shape is the asm's: the out-of-range clear first (the state-1 failures jump
- * back to it), the states as a switch with case 0 sharing the default code, and the one return 0 at the end. */
+/* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
+ * default code, and the one return 0 at the end. */
 extern u8 D_800899AC[], D_800899AD[], D_800899AE[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
-extern s32 D_80097D0C[]; /* the three vector words func_80049C54 takes */
+extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
 
 #define BX(i) (*(s16 *)(blk + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -219,30 +229,32 @@ extern s32 D_80097D0C[]; /* the three vector words func_80049C54 takes */
 
 /* One 0x10-byte chase record of the family of func_80036D40 (PS1-layout: +0..+4 position, +6 kind, +7 state, +8..+0xC velocity, +0xE timer, +0xF a signed
  * height step in 16ths) following the actor record obj (word +0x80 below the kind's limit, else the state is cleared and 0 returned). State 0: func_80030628
- * (obj, the player work D_800B51B0, a zero vector, the sign-extended arg2) with bit 4 of its result set returns 0; otherwise the record starts at obj's position
+ * (obj, the player work D_800B51B0, a zero vector, the sign-extended check_arg) with bit 4 of its result set returns 0; otherwise the record starts at obj's position
  * (y plus 16 times the signed +0xF) in state 1 with the velocity player position - record position and the first timer of the kind's row. State 1: the vector
  * to the player position (an axis delta beyond +-0x6782 clears the state) is normalised, func_80033F04 steers the velocity (0x165, 0xFF069DA), the position moves by
  * 25/1024 of it, func_80049C54 checks the move (twice, the second time at the half step; a failure clears the state), the timer counts down (zero clears the state);
  * with the position within 100 of the player's on every axis the record goes to state 2 (the kind's reload as timer; sound 0x9C when scratchpad 0x75 is 2) and the
  * result is func_8005EBD4() < 1, else 0 with the state kept. State 2: func_8005EBD4() above 0 clears timer and state; otherwise func_8005D4C0() and func_80030628
- * with a vector of nines: bit 4 set counts the timer down (zero clears the state, else 1 is returned), bit 4 clear reloads the timer and returns 1. */
-s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
-    SVECTOR sp18, sp20, sp28;
-    VECTOR sp30;
-    s32 st;
+ * with a vector of nines: bit 4 set counts the timer down (zero clears the state, else 1 is returned), bit 4 clear reloads the timer and returns 1.
+ * Called through func_8003648C with the actor's halfword +0x56 as check_arg. The name stays func_: what the chasing record stands for in the game (a shot, a
+ * pickup drawn to the player) is not known, nor what func_8005EBD4 decides on arrival. */
+s32 func_800364B0(u8 *blk, u8 *obj, s32 check_arg) {
+    SVECTOR step, dir, target; /* step: the steered velocity, then the move (also the offset vector func_80030628 takes); dir: the normalised direction, then the half-step point */
+    VECTOR delta;
+    s32 state;
 
     if (!(*(u32 *)(obj + 0x80) < ((u32)KIND_ROW(D_800899AE) << 20))) { /* PS1-layout */
     clear:
         blk[7] = 0;
     } else {
-        st = blk[7]; /* PS1-layout */
-        switch (st) {
+        state = blk[7]; /* PS1-layout */
+        switch (state) {
         case 0:
         default:
-            sp18.vz = 0;
-            sp18.vy = 0;
-            sp18.vx = 0;
-            if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+            step.vz = 0;
+            step.vy = 0;
+            step.vx = 0;
+            if (func_80030628(obj, D_800B51B0, &step, &delta, (s16)check_arg) & 0x10) {
                 return 0;
             }
             blk[7] = 1; /* PS1-layout */
@@ -255,53 +267,54 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
             blk[0xE] = KIND_ROW(D_800899AC); /* PS1-layout */
             break;
         case 1:
-            sp28 = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
-            sp30.vx = sp28.vx - BX(0);
-            if ((u32)(sp30.vx + 0x687E) > 0xD0FC) {
+            target = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
+            delta.vx = target.vx - BX(0);
+            if ((u32)(delta.vx + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            sp30.vy = sp28.vy - BX(2);
-            if ((u32)(sp30.vy + 0x687E) > 0xD0FC) {
+            delta.vy = target.vy - BX(2);
+            if ((u32)(delta.vy + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            sp30.vz = sp28.vz - BX(4);
-            if ((u32)(sp30.vz + 0x687E) > 0xD0FC) {
+            delta.vz = target.vz - BX(4);
+            if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
                 goto clear;
             }
-            VectorNormalS(&sp30, &sp20);
-            func_80033F04(&sp18, &sp20, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
-            BX(8) = sp18.vx;
-            BX(0xA) = sp18.vy;
-            BX(0xC) = sp18.vz;
-            sp20.vx = BX(0);
-            sp20.vy = BX(2);
-            sp20.vz = BX(4);
-            sp18.vx = sp18.vx * 25 >> 10;
-            sp18.vy = sp18.vy * 25 >> 10;
-            sp18.vz = sp18.vz * 25 >> 10;
-            BX(0) = (u16)sp20.vx + sp18.vx;
-            BX(2) = (u16)sp20.vy + sp18.vy;
-            BX(4) = (u16)sp20.vz + sp18.vz;
+            /* PS1-layout: the record's raw byte offsets */
+            VectorNormalS(&delta, &dir);
+            func_80033F04(&step, &dir, (SVECTOR *)(blk + 8), 0x165, 0xFF069DA);
+            BX(8) = step.vx;
+            BX(0xA) = step.vy;
+            BX(0xC) = step.vz;
+            dir.vx = BX(0);
+            dir.vy = BX(2);
+            dir.vz = BX(4);
+            step.vx = step.vx * 25 >> 10;
+            step.vy = step.vy * 25 >> 10;
+            step.vz = step.vz * 25 >> 10;
+            BX(0) = (u16)dir.vx + step.vx;
+            BX(2) = (u16)dir.vy + step.vy;
+            BX(4) = (u16)dir.vz + step.vz;
             if (func_80049C54((u8 *)blk, (u8 *)blk, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
-            sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
-            sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
-            sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
-            if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, D_80097D0C, 0xFFFF) != 0) {
+            dir.vx = (u16)dir.vx + (step.vx >> 1);
+            dir.vy = (u16)dir.vy + (step.vy >> 1);
+            dir.vz = (u16)dir.vz + (step.vz >> 1);
+            if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D0C, 0xFFFF) != 0) {
                 goto clear;
             }
             blk[0xE]--;
             if (blk[0xE] == 0) {
                 goto clear;
             }
-            if ((u16)(BX(0) - sp28.vx + 0x64) >= 0xC8) {
+            if ((u16)(BX(0) - target.vx + 0x64) >= 0xC8) {
                 return 0;
             }
-            if ((u16)(BX(2) - sp28.vy + 0x64) >= 0xC8) {
+            if ((u16)(BX(2) - target.vy + 0x64) >= 0xC8) {
                 return 0;
             }
-            if ((u16)(BX(4) - sp28.vz + 0x64) >= 0xC8) {
+            if ((u16)(BX(4) - target.vz + 0x64) >= 0xC8) {
                 return 0;
             }
             if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) == 2) {
@@ -317,10 +330,10 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
                 return 0;
             }
             func_8005D4C0();
-            sp18.vz = 9;
-            sp18.vy = 9;
-            sp18.vx = 9;
-            if (func_80030628(obj, D_800B51B0, &sp18, &sp30, (s16)arg2) & 0x10) {
+            step.vz = 9;
+            step.vy = 9;
+            step.vx = 9;
+            if (func_80030628(obj, D_800B51B0, &step, &delta, (s16)check_arg) & 0x10) {
                 blk[0xE]--;
                 if (blk[0xE] == 0) {
                     goto clear;
@@ -337,9 +350,6 @@ s32 func_800364B0(u8 *blk, u8 *obj, s32 arg2) {
 #undef BX
 #undef OBJ_POS
 #undef KIND_ROW
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800364B0);
-#endif
 
 extern u16 D_800BC81C[]; /* the fog start distance; [] keeps lui addressing (outside the gp window) */
 
@@ -444,6 +454,8 @@ extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
 /* Adds an entry to the near-object list D_8009A300 (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
  * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
  * (+0xF) toggled and raises the count. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit d907a6a7e is the equivalence proof (no functest). */
 void func_80036C50(u32 id, u32 addr) {
     u8 *b = D_8009A306;
     u8 *p;
@@ -480,13 +492,12 @@ void func_80036C50(u32 id, u32 addr) {
         off += 0x14;
     }
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036C50);
+#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by src/pc/functest/func_80036D40.c. No match: 13 differing lines
- * (1,116 B against 1,120; m7-lane6big1, was 70), all from the address of D_80097D18: the asm builds it with lui/addiu for each of the two func_80049C54 calls, cc1 keeps it
- * in s2 across the first call (the CSE gap of func_8005ACA8, docs/hard-m7-lane6.md). */
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
-extern u8 D_80097D18[];
+extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for the same reason */
 
 #define BX(i) (*(s16 *)(blk + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -499,13 +510,14 @@ extern u8 D_80097D18[];
  * with the flag byte +0xF clear, straight up (timer 0xF). State 1: the vector to the object (an axis delta beyond +-0x6782 frees the slot) is
  * normalised, func_80033F04 steers the velocity (0x424, 0xF746EA4), the position moves by 25/1024 of it, func_80049C54 checks the move (twice,
  * the second time at the half step); a failure or an exhausted timer frees the slot; when the position is within 100 of the object on all axes
- * the slot is freed and bit 0 of the word at +4 of the stored address is set. Returns 1 only in that last case. */
+ * the slot is freed and bit 0 of the word at +4 of the stored address is set. Returns 1 only in that last case. The caller (the near-object
+ * picker above) runs it on four records each time. The name stays func_: what the record stands for and what the flag bit means are not known. */
 s32 func_80036D40(u8 *blk) {
     u8 *obj;
     PL_WORK *pl;
     s32 id;
-    SVECTOR sp18, sp20, sp28;
-    VECTOR sp30;
+    SVECTOR step, dir, target; /* step: the steered velocity, then the move (first the nines vector func_8003081C takes); dir: the camera point, the normalised direction, then the half-step point */
+    VECTOR delta;
 
     id = blk[6];
     if (id == 0) {
@@ -519,16 +531,17 @@ s32 func_80036D40(u8 *blk) {
     if (*(u32 *)(obj + 0x80) > 0x2EFFFFF) {
         goto free_all;
     }
+    /* PS1-layout: the record's raw byte offsets */
     switch (blk[7]) { /* PS1-layout: the state byte */
     case 0:
     default:
-        sp18.vz = 9;
-        sp18.vy = 9;
-        sp18.vx = 9;
-        sp20.vx = D_800A39F0[0];
-        sp20.vy = D_800A39F4[0];
-        sp20.vz = D_800A39F8[0];
-        if ((func_8003081C(&sp20, (SVECTOR *)(obj + 0x14), &sp18, *(s16 *)D_800B5206) & 2) == 0) {
+        step.vz = 9;
+        step.vy = 9;
+        step.vx = 9;
+        dir.vx = D_800A39F0[0];
+        dir.vy = D_800A39F4[0];
+        dir.vz = D_800A39F8[0];
+        if ((func_8003081C(&dir, (SVECTOR *)(obj + 0x14), &step, *(s16 *)D_800B5206) & 2) == 0) {
             return 0;
         }
         if ((obj[6] & 0x80) == 0 && obj[1] < 0x60) {
@@ -553,40 +566,41 @@ s32 func_80036D40(u8 *blk) {
     case 1:
         break;
     }
-    sp28 = *(SVECTOR *)(obj + 0x14); /* PS1-layout */
-    sp30.vx = sp28.vx - BX(0);
-    if ((u32)(sp30.vx + 0x687E) > 0xD0FC) {
+    target = *(SVECTOR *)(obj + 0x14); /* PS1-layout */
+    delta.vx = target.vx - BX(0);
+    if ((u32)(delta.vx + 0x687E) > 0xD0FC) {
         goto free_all;
     }
-    sp30.vy = sp28.vy - BX(2);
-    if ((u32)(sp30.vy + 0x687E) > 0xD0FC) {
+    delta.vy = target.vy - BX(2);
+    if ((u32)(delta.vy + 0x687E) > 0xD0FC) {
         goto free_all;
     }
-    sp30.vz = sp28.vz - BX(4);
-    if ((u32)(sp30.vz + 0x687E) > 0xD0FC) {
+    delta.vz = target.vz - BX(4);
+    if ((u32)(delta.vz + 0x687E) > 0xD0FC) {
         goto free_all;
     }
-    VectorNormalS(&sp30, &sp20);
-    func_80033F04(&sp18, &sp20, (SVECTOR *)(blk + 8), 0x424, 0xF746EA4);
-    BX(8) = sp18.vx;
-    BX(0xA) = sp18.vy;
-    BX(0xC) = sp18.vz;
-    sp20.vx = BX(0);
-    sp20.vy = BX(2);
-    sp20.vz = BX(4);
-    sp18.vx = sp18.vx * 25 >> 10;
-    sp18.vy = sp18.vy * 25 >> 10;
-    sp18.vz = sp18.vz * 25 >> 10;
-    BX(0) = (u16)sp20.vx + sp18.vx;
-    BX(2) = (u16)sp20.vy + sp18.vy;
-    BX(4) = (u16)sp20.vz + sp18.vz;
-    if (func_80049C54((u8 *)blk, (u8 *)blk, (s32 *)D_80097D18, 0xFFFF) != 0) {
+    /* PS1-layout: the record's raw byte offsets */
+    VectorNormalS(&delta, &dir);
+    func_80033F04(&step, &dir, (SVECTOR *)(blk + 8), 0x424, 0xF746EA4);
+    BX(8) = step.vx;
+    BX(0xA) = step.vy;
+    BX(0xC) = step.vz;
+    dir.vx = BX(0);
+    dir.vy = BX(2);
+    dir.vz = BX(4);
+    step.vx = step.vx * 25 >> 10;
+    step.vy = step.vy * 25 >> 10;
+    step.vz = step.vz * 25 >> 10;
+    BX(0) = (u16)dir.vx + step.vx;
+    BX(2) = (u16)dir.vy + step.vy;
+    BX(4) = (u16)dir.vz + step.vz;
+    if (func_80049C54((u8 *)blk, (u8 *)blk, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
-    sp20.vx = (u16)sp20.vx + (sp18.vx >> 1);
-    sp20.vy = (u16)sp20.vy + (sp18.vy >> 1);
-    sp20.vz = (u16)sp20.vz + (sp18.vz >> 1);
-    if (func_80049C54((u8 *)&sp20, (u8 *)&sp20, (s32 *)D_80097D18, 0xFFFF) != 0) {
+    dir.vx = (u16)dir.vx + (step.vx >> 1);
+    dir.vy = (u16)dir.vy + (step.vy >> 1);
+    dir.vz = (u16)dir.vz + (step.vz >> 1);
+    if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D18, 0xFFFF) != 0) {
         goto free_all;
     }
     blk[0xE]--;
@@ -598,8 +612,8 @@ s32 func_80036D40(u8 *blk) {
         D_80098560--;
         return 0;
     }
-    if ((u16)(BX(0) - sp28.vx + 0x64) < 0xC8 && (u16)(BX(2) - sp28.vy + 0x64) < 0xC8) {
-        if ((u16)(BX(4) - sp28.vz + 0x64) < 0xC8) {
+    if ((u16)(BX(0) - target.vx + 0x64) < 0xC8 && (u16)(BX(2) - target.vy + 0x64) < 0xC8) {
+        if ((u16)(BX(4) - target.vz + 0x64) < 0xC8) {
             u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* PS1-layout; func_80036C50 stored the address masked with 0x7FFFFF */
             s32 cnt;
             u32 flags;
@@ -620,34 +634,27 @@ s32 func_80036D40(u8 *blk) {
 
 #undef BX
 #undef OBJ_POS
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036D40);
-#endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_800BADB0[], D_800BC7F8[], D_8009A350[], D_800C0DC0[]; /* destinations (PS1-layout) */
 
 typedef struct {
-    u32 w[10];
-} Blk28; /* 0x28 bytes, copied whole */
+    u8 b[0x28];
+} Blk28; /* 0x28 bytes, copied whole; byte-aligned, so cc1 tests the alignment at run time */
 PS1_LAYOUT(Blk28, 0x28);
 
-/* Installs a scene's environment: copies 8 blocks of 32 bytes from src to D_800BADB0, the 0x28-byte record p to D_800BC7F8 (and from there
- * to D_8009A350) and to D_800C0DC0, sets the far colour from p's bytes +0x20..+0x22 and the fog start from its halfword +0x24 (projection
+/* Installs a scene's environment: copies 8 blocks of 32 bytes from src to D_800BADB0, the 0x28-byte record env to D_800BC7F8 (and from there
+ * to D_8009A350) and to D_800C0DC0, sets the far colour from env's bytes +0x20..+0x22 and the fog start from its halfword +0x24 (projection
  * distance 0x180), and puts byte +0x23 at scratchpad 0x78. */
-void func_800371A0(u8 *src, u8 *p) {
+void func_800371A0(u8 *src, u8 *env) {
+    /* PS1-layout: the record's raw byte offsets */
     func_800176DC(src, D_800BADB0, 8);
-    *(Blk28 *)D_800BC7F8 = *(Blk28 *)p;
+    *(Blk28 *)D_800BC7F8 = *(Blk28 *)env;
     *(Blk28 *)D_8009A350 = *(Blk28 *)D_800BC7F8;
-    SetFarColor(p[0x20], p[0x21], p[0x22]);
-    SetFogNear(*(u16 *)(p + 0x24), 0x180); /* PS1-layout */
-    *(Blk28 *)D_800C0DC0 = *(Blk28 *)p;
-    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = p[0x23];
+    SetFarColor(env[0x20], env[0x21], env[0x22]);
+    SetFogNear(*(u16 *)(env + 0x24), 0x180); /* PS1-layout */
+    *(Blk28 *)D_800C0DC0 = *(Blk28 *)env;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = env[0x23];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_800371A0);
-#endif
 
 #ifdef NON_MATCHING
 extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */

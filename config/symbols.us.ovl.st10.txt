@@ -3,3 +3,5 @@ Stg_turn_step = 0x80103350; // type:func
 Stg_near_obj_register = 0x8010B51C; // type:func
 Stg_selected_react = 0x8010CABC; // type:func
 Stg_entry_setup = 0x80100354; // type:func
+Stg_near_actor_init = 0x80102374; // type:func
+Stg_near_actor_step = 0x80102534; // type:func

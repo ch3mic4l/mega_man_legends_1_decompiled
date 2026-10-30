@@ -61,7 +61,6 @@ extern u8 D_8008A13A[];
 extern u8 D_80097DE0[]; /* f02 per f0E */
 void func_800398E0(s32 arg0);
 void func_8002F9C4(u8 *rec, u8 *arg1);
-u8 *func_80031618(void);
 
 /* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher func_80043F34: kind 0xFE becomes 0xC2 (f0C 0,
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to f44 and
@@ -73,10 +72,9 @@ void func_80043F70(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     u32 mode;
     u32 nibble;
-    s32 nibble_copy; /* the masked flags kept in a second local (changes cc1's register numbering, as the original's code needs) */
-    u8 flags;
-    u16 table_b;
-    u8 *child;
+    u32 flags;
+    u32 table_b;
+    StgInitRec *child;
 
     if (fx->f03 == 0xFE) {
         fx->f0C = 0;
@@ -91,12 +89,13 @@ void func_80043F70(u8 *rec) {
     }
     nibble = fx->f03 & 0xF;
     mode = nibble;
+    /* f0D is read for each table (the original rereads it; a local for it gives 23 differing lines) */
     fx->f44 = *(u16 *)(D_8008A138 + fx->f0D * 4 + nibble * 16);
     table_b = *(u16 *)(D_8008A13A + fx->f0D * 4 + nibble * 16);
     flags = fx->f03;
     fx->f40 = 0x02808080;
     fx->f0A = 0;
-    *(s16 *)((u8 *)fx + 0x3E) = 0; /* PS1-layout */
+    fx->f38.w = 0;
     fx->f18 = 0x1000;
     fx->f1C = 0;
     fx->f20 = 0x1000;
@@ -110,34 +109,33 @@ void func_80043F70(u8 *rec) {
     *(s16 *)&fx->f18 = 0;
     fx->f46 = table_b;
     if (!(flags & 0x80)) {
-        nibble = nibble_copy = flags & 0xF;
         if (flags & 0x20) {
             func_8001A050(0xA4, &fx->f38);
             fx->f0C = 0;
             mode = 2;
             func_800398E0(0x1E);
-            child = func_80031618();
+            child = (StgInitRec *)func_80031618();
             if (child != NULL) {
-                child[0] = 5;
-                child[2] = 0x80;
-                child[3] = 5;
-                *(StgPos *)(child + 0x38) = fx->f38; /* PS1-layout */
+                child->f00 = 5;
+                child->f02 = 0x80;
+                child->f03 = 5;
+                child->f38 = fx->f38;
             }
-            child = func_80031618();
+            child = (StgInitRec *)func_80031618();
             if (child != NULL) {
-                child[0] = 0x45;
-                child[2] = 0x80;
-                child[3] = 6;
-                *(StgPos *)(child + 0x38) = fx->f38; /* PS1-layout */
+                child->f00 = 0x45;
+                child->f02 = 0x80;
+                child->f03 = 6;
+                child->f38 = fx->f38;
             }
         } else {
-            mode = nibble;
-            if (nibble >= 7) {
+            mode = flags & 0xF;
+            if (mode >= 7) {
                 goto check_dist;
             }
-            if (nibble < 4) {
+            if (mode < 4) {
 check_dist:
-                if (func_8004920C((s16 *)((u8 *)fx + 0x38) /* PS1-layout */) - fx->f38.y < 0x1E) {
+                if (func_8004920C(&fx->f38.x) - fx->f38.y < 0x1E) {
 clear_state:
                     mode = 0;
                 } else {
@@ -492,6 +490,7 @@ void func_80044AEC(u8 *rec) {
  * defaults is loaded (D_8008A240[n] to +0xB, the pair D_8008A234/35[2n] to +0x22/+0x23, D_8008A248[byte +9] to the halfword +0x24), else func_80031988 frees the record (the asm leaves a0 as it was: the record). */
 void func_80044BA0(u8 *rec) {
     u32 next_entry;
+    /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     SVECTOR pad; /* unused: the original's frame has these 8 bytes (0x20, not 0x18) */
     u32 step_count;
     u32 hold;
@@ -503,7 +502,8 @@ void func_80044BA0(u8 *rec) {
     rec[0xB] = hold;
     rec[9] = step_count;
     if ((u8)hold == 0) {
-        next_entry = (u8)(rec[0xA] + 1);
+        /* kept as written: cast `(u8)` removed: 3 differing lines */
+        next_entry = (u8)(rec[0xA] + 1); /* PS1-layout */
         rec[0xA] = rec[0xA] + 1;
         if (next_entry >= 6) {
             func_80031988(rec);
@@ -704,7 +704,8 @@ void func_800450B0(StgFx *fx) {
  * for the steps 0..5, +0xB = D_8008A278[step], +0x22 and +0x23 = the byte pair D_8008A26C/6D[step * 2] and the signed +0x24 = D_8008A280[+9] * (signed +0xC) >> 4; past step 5 the
  * record is freed with func_80031988. Reached on the play path with TRIANGLE held in the first stage (the st00-TRIANGLE variant). */
 void func_80045170(StgFx *fx) {
-    u8 step;
+    u32 step;
+    /* unused frame slot shared with the sibling functions func_80032538, Load_screen_end_step1, Load_screen_end_step (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     s32 pad[2]; /* never used; it makes the 8 bytes of frame the original has */
 
     fx->f09++;

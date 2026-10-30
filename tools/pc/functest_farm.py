@@ -306,7 +306,7 @@ def read_results(blob):
     with tarfile.open(fileobj=io.BytesIO(blob), mode="r") as tf:
         for m in tf:
             base = os.path.basename(m.name)
-            mm = re.match(r"^([A-Za-z0-9_]{1,80})\.(out|meta|time)$", base)
+            mm = re.match(r"^([A-Za-z0-9_]{1,80})\.(out|meta|time|info)$", base)
             if not m.isreg() or not mm or m.size > 16 << 20:
                 continue
             res.setdefault(mm.group(1), {})[mm.group(2)] = tf.extractfile(m).read().decode("utf-8", "replace")
@@ -343,16 +343,63 @@ def env_file(binary_path, timeout, vmem_kb, san_env):
     return "\n".join(lines) + "\n"
 
 
+# ---- the Servbot task tag -------------------------------------------------------------------------------------------------------------------------
+
+KEY_MAX = 100                           # the farm's limit on a --key
+TAG_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+
+def servbot_tag():
+    """The Servbot task this process works for (`servbot current`), or "" when there is none (no `servbot`, exit 1, empty or odd output). Asked once per run:
+    the farm keys of a task's jobs end in `@TASK` (Servbot links the jobs to the task by that suffix)."""
+    try:
+        r = subprocess.run(["servbot", "current"], capture_output=True, text=True, timeout=20)
+    except (OSError, subprocess.SubprocessError):
+        return ""
+    tag = r.stdout.strip() if r.returncode == 0 else ""
+    return tag if TAG_RE.match(tag) else ""
+
+
+def tag_room(key_prefix, tag):
+    """How many characters of the run's token a key can hold beside the prefix, `-a99@` and the tag (KEY_MAX in all)."""
+    return KEY_MAX - len(key_prefix) - len("-a99@") - len(tag)
+
+
+def check_tag(key_prefix, tag):
+    """Fail clearly when the tag leaves no room for even a short token (the tag is never cut)."""
+    if tag and tag_room(key_prefix, tag) < 4:
+        raise FarmError(f"the Servbot task id {tag!r} is too long for a farm key ({KEY_MAX} characters)")
+
+
+def run_prefix(key_prefix, token, tag=""):
+    """`<key_prefix><token>-`: the run's records are found by it (startswith). With a tag the token is cut to fit the key limit, never the tag."""
+    if tag:
+        check_tag(key_prefix, tag)
+        token = token[:max(0, tag_room(key_prefix, tag))]
+    return f"{key_prefix}{token}-"
+
+
+def tagged_key(prefix, attempt, tag=""):
+    """The farm key of one attempt: `<prefix>a<N>`, plus `@TASK` for a Servbot task (a retry builds the same key again: idempotent within the run)."""
+    return f"{prefix}a{attempt}" + (f"@{tag}" if tag else "")
+
+
 class Run:
-    def __init__(self, a, rem, sig, names, binary, sha, kind, est, fail_on, san_env, out=None):
+    run_prefix = "ft-"                  # the run folder's name, the key prefix and the job name: tools/pc/walk_farm.py runs the same machinery under its own names
+    run_re = RUN_RE
+    key_prefix = KEY_PREFIX
+    job_name = "mml-ft"
+
+    def __init__(self, a, rem, sig, names, binary, sha, kind, est, fail_on, san_env, out=None, tag=""):
         self.a, self.rem, self.sig = a, rem, sig
         self.names, self.binary, self.sha, self.kind, self.est = names, binary, sha, kind, est
         self.fail_on, self.san_env = fail_on, san_env
         self.out = out or sys.stdout
         self.token = secrets.token_hex(8)
-        self.name = f"ft-{self.token}"
+        self.name = f"{self.run_prefix}{self.token}"
         self.cwd = f"{a.runs_dir}/{self.name}"
-        self.prefix = f"{KEY_PREFIX}{self.token}-"
+        self.tag = tag                  # the Servbot task (asked once, by main); "" = none
+        self.prefix = run_prefix(self.key_prefix, self.token, tag)
         self.bin_path = f"{a.data_dir}/functest/pc_functest-{kind}-{sha}"
         self.tmp_upload = None
         self.tmp_upload_node = None
@@ -375,43 +422,50 @@ class Run:
             nbin = f"{self.node.data_dir}/functest/pc_functest-{self.kind}-{self.sha}"
             self.put_binary(self.node.rem, self.node.data_dir, self.node.runs_dir, nbin, self.node.name, "tmp_upload_node")
 
-    def put_binary(self, rem, data_dir, runs_dir, bin_path, label, tmp_attr):
+    def put_binary(self, rem, data_dir, runs_dir, bin_path, label, tmp_attr, src=None, sha=None, what=None, mode="555"):
         """The binary is a file named by its sha256 in `data_dir`/functest: there and matching is used (touched, for --gc's order), absent is uploaded here ->
-        `rem` and checked, present with another sha is refused. Run for the container's share and for the node's: the node's copy refreshes itself with every new binary."""
-        rc, out, err = rem.text(f"mkdir -p {q(data_dir + '/functest')} && test -d {q(runs_dir)} || mkdir -p {q(runs_dir)}")
+        `rem` and checked, present with another sha is refused. Run for the container's share and for the node's: the node's copy refreshes itself with every new binary.
+        `src`, `sha`, `what`, `mode` default to the run's binary; walk_farm.py puts its program and the disc image the same way (any file named by its sha256)."""
+        src, sha = src or self.binary, sha or self.sha
+        what = what or f"{self.kind} binary"
+        rc, out, err = rem.text(f"mkdir -p {q(os.path.dirname(bin_path))} && test -d {q(runs_dir)} || mkdir -p {q(runs_dir)}")
         if rc != 0:
             raise FarmError(f"cannot reach the {label} folders over ssh (exit {rc}): {err.strip()[:200]}")
         rc, out, err = rem.text(f"test -f {q(bin_path)} && sha256sum {q(bin_path)}")
         if rc == 0:
-            if out.split()[:1] != [self.sha]:
+            if out.split()[:1] != [sha]:
                 raise FarmError(f"{bin_path} exists on {label} but its sha256 is {out.split()[:1]}: refusing to use or replace it")
             rem.text(f"touch {q(bin_path)}")
-            self.say(f"binary already on {label} ({self.kind}, {self.sha[:12]})")
+            self.say(f"{what} already on {label} ({sha[:12]})")
             return
         tmp_upload = f"{bin_path}.up-{self.token}"
         setattr(self, tmp_attr, tmp_upload)
-        size = os.path.getsize(self.binary)
-        self.say(f"uploading the {self.kind} binary to {label} ({size >> 20} MB, sha256 {self.sha[:12]})")
-        rc, out, err = rem.text(f"cat > {q(tmp_upload)}", stdin_path=self.binary, timeout=900)
+        size = os.path.getsize(src)
+        self.say(f"uploading the {what} to {label} ({size >> 20} MB, sha256 {sha[:12]})")
+        rc, out, err = rem.text(f"cat > {q(tmp_upload)}", stdin_path=src, timeout=3600)
         if rc != 0:
             raise FarmError(f"upload to {label} failed (exit {rc}): {err.strip()[:200]}")
         rc, out, err = rem.text(f"sha256sum {q(tmp_upload)}")
-        if rc != 0 or out.split()[:1] != [self.sha]:
+        if rc != 0 or out.split()[:1] != [sha]:
             raise FarmError(f"the uploaded copy on {label} does not match (sha256 {out.split()[:1]}, exit {rc}); it is removed")
-        rc, out, err = rem.text(f"chmod 555 {q(tmp_upload)} && mv -n -- {q(tmp_upload)} {q(bin_path)} && test -f {q(bin_path)}")
+        rc, out, err = rem.text(f"chmod {mode} {q(tmp_upload)} && mv -n -- {q(tmp_upload)} {q(bin_path)} && test -f {q(bin_path)}")
         if rc != 0:
             raise FarmError(f"cannot move the upload on {label} into place (exit {rc}): {err.strip()[:200]}")
         # the temporary name stays set: cleanup removes it anyway (a no-op after a successful mv, the fix after a lost reply or a `mv -n` that skipped)
 
     # ---- the run folder -----------------------------------------------------------------------------------------------------------------
+    def job_files(self):
+        """{path in the run folder: (bytes, mode)} the first staging adds to the batch lists: the job script and its environment."""
+        vmem_kb = 0 if self.kind == "san" else int(self.a.mem_gb * (1 << 20))
+        return {"ftjob.sh": (FTJOB.encode(), 0o755),
+                "env.sh": (env_file(self.bin_path, self.a.timeout, vmem_kb, self.san_env).encode(), 0o644)}
+
     def stage(self, batches, first_index):
         files = {}
         for i, batch in enumerate(batches):
             files[f"in/b{first_index + i:03d}.txt"] = ("\n".join(batch).encode() + b"\n", 0o644)
         if first_index == 1:
-            vmem_kb = 0 if self.kind == "san" else int(self.a.mem_gb * (1 << 20))
-            files["ftjob.sh"] = (FTJOB.encode(), 0o755)
-            files["env.sh"] = (env_file(self.bin_path, self.a.timeout, vmem_kb, self.san_env).encode(), 0o644)
+            files.update(self.job_files())
         for i, batch in enumerate(batches):
             for n in batch:
                 self.fn_batch[n] = f"b{first_index + i:03d}"
@@ -439,13 +493,17 @@ class Run:
         finally:
             tmp.unlink(missing_ok=True)
 
+    def job_key(self, attempt):
+        """The farm key of one attempt's `farm map`: always starts with `self.prefix` (the run's records are found by that prefix); ends in `@TASK` under a Servbot task."""
+        return tagged_key(self.prefix, attempt, self.tag)
+
     # ---- submit / wait / collect --------------------------------------------------------------------------------------------------------
     def submit(self, ids, mem, tsecs, attempt):
         """`farm map -d --key` over the batch ids; returns (group id, {batch id: job id}). A doubtful reply is settled by sending the identical command again
         (same key: the farm answers with the existing group), then by the farm's records; never with a new key."""
-        key = f"{self.prefix}a{attempt}"
+        key = self.job_key(attempt)
         self.submitting = True
-        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{" --avx2" if self.a.avx2 else ""} -n mml-ft bash ftjob.sh ::: " + " ".join(ids)
+        cmd = f"map -d --key {q(key)} -c 1 -m {mem} -t {int(tsecs)}s --where {self.where}{" --avx2" if self.a.avx2 else ""} -n {self.job_name} bash ftjob.sh ::: " + " ".join(ids)
         reply = None
         for k in range(4):
             rc, out, err = self.rem.farm(self.cwd, cmd, timeout=120)
@@ -495,7 +553,9 @@ class Run:
 
     def fetch(self):
         """The results of the run, read from the side where each function's job ran: the container's copy for the lab machines, the node's copy for the node.
-        A function found on both sides (a job that was lost half way and ran again elsewhere) is read from the side of its LAST batch's job (`farm ls --json`)."""
+        Exactly that side is read, for the function's LAST batch's job (`farm ls --json`): a stale result on the other side is ignored and a result missing on the
+        recorded side stays missing (`finish` reports it lost); a batch without a record is left missing like one that never reached a machine (the retry pass resubmits it
+        once), a malformed machine is an error."""
         rc, blob, err = self.rem.run(f"cd {q(self.cwd + '/res')} && tar -cf - .", timeout=300)
         if rc != 0:
             raise FarmError(f"cannot fetch the results (exit {rc}): {err.strip()[:200]}")
@@ -507,20 +567,34 @@ class Run:
             raise FarmError(f"cannot fetch the results from {self.node.name} (exit {rc}): {err.strip()[:200]}")
         on_node = read_results(blob)
         node_of = {}
-        for r in self.rem.records(self.cwd, self.prefix):
+        for r in self.rem.records(self.cwd, self.prefix):       # a resubmitted batch has several records under one name: the last one is where it ended
             m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
             if m:
                 node_of[m.group(1)] = r.get("node")
-        for n, entry in on_node.items():
-            if n not in results or node_of.get(self.fn_batch.get(n)) == self.node.name:
-                results[n] = entry
+        chosen = {}
+        for n in set(results) | set(on_node) | set(self.fn_batch):
+            batch = self.fn_batch.get(n)
+            if batch not in node_of:                            # no record: where it ran is unknown, so neither side is read; the retry pass resubmits it (a late record still dedups: same key)
+                continue
+            side = node_of[batch]
+            if not side:                                        # the job never reached a machine (lost in the queue): nothing was written anywhere, the retry pass handles it
+                continue
+            if not isinstance(side, str):
+                raise FarmError(f"the farm's record of batch {batch} names an unknown machine ({side!r})")
+            src = on_node if side == self.node.name else results
+            if n in src:                                        # absent on the recorded side stays absent: `finish` reports it lost
+                chosen[n] = src[n]
+        results = chosen
         return results
 
     # ---- cleanup ------------------------------------------------------------------------------------------------------------------------
     def cleanup(self):
         """Cancel this run's active jobs, delete the run folder and the upload's temporary file, and say what could not be confirmed. Returns a list of problems."""
         problems = []
-        self.rem.cancellable = False
+        remotes = [self.rem] + ([self.node.rem] if self.node else [])     # after a signal the shared flag stays set: neither client may abort the cleanup
+        was = [r.cancellable for r in remotes]
+        for r in remotes:
+            r.cancellable = False
         try:
             try:
                 if self.submitting:
@@ -559,7 +633,8 @@ class Run:
                 if rc != 0:
                     problems.append(f"upload file {self.tmp_upload_node} still exists on {self.node.name}")
         finally:
-            self.rem.cancellable = True
+            for r, c in zip(remotes, was):
+                r.cancellable = c
         return problems
 
     # ---- the run ------------------------------------------------------------------------------------------------------------------------
@@ -616,7 +691,7 @@ class Run:
         self.say(f"the node {node.name} takes jobs from its own copy ({node.runs_dir}, data {node.data_dir}); --where {self.where}")
 
     def retry_batches(self, group, batches, ids, missing):
-        """The batches to resubmit once: the missing functions of jobs that are `lost` or died of `out of memory`. Anything else missing is an error here."""
+        """The batches to resubmit once: the missing functions of jobs that are `lost`, died of `out of memory` or that the farm has no record of. Anything else missing is an error here."""
         recs = {}
         for r in self.rem.records(self.cwd, self.prefix):
             m = re.search(r"\[(b\d{3})\]$", r.get("name", ""))
@@ -627,7 +702,8 @@ class Run:
         for n in missing:
             r = recs.get(index[n], {})
             reason = str(r.get("reason") or "")
-            if r.get("state") == "lost":
+            if index[n] not in recs or r.get("state") == "lost":    # no record at all counts as lost
+
                 again.append(n)
             elif r.get("state") == "failed" and "out of memory" in reason:
                 again.append(n)
@@ -698,10 +774,10 @@ class Run:
         if self.node:
             sides.append((self.node.rem, self.node.runs_dir, f" on {self.node.name}"))
         for rem, runs_dir, where in sides:
-            rc, out, err = rem.text(f"cd {q(runs_dir)} && for d in ft-*; do [ -d \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_RUN_SECS // 60})\" ] && echo \"$d\"; done; true")
+            rc, out, err = rem.text(f"cd {q(runs_dir)} && for d in {self.run_prefix}*; do [ -d \"$d\" ] && [ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_RUN_SECS // 60})\" ] && echo \"$d\"; done; true")
             if rc != 0:
                 continue
-            old = [d for d in out.split() if RUN_RE.match(d) and d != self.name]
+            old = [d for d in out.split() if self.run_re.match(d) and d != self.name]
             if not old:
                 continue
             rc, out, err = self.rem.farm(self.a.runs_dir, "ls --json --active")      # the farm's records name the job's path as the job sees it, the same on both sides
@@ -860,9 +936,15 @@ def main(argv=None):
     est = load_estimates(names, fp.load_times(a.farm_times), local_times, a.scale)
     kind = "san" if a.san else "plain"
     code, line, problems = 2, None, []
+    tag = servbot_tag()
+    try:
+        check_tag(KEY_PREFIX, tag)
+    except FarmError as e:
+        print(f"functest_farm: {e}", file=sys.stderr)
+        return 2
     with sig_:
         rem = Remote(a.ssh, a.remote, sig_, None)
-        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env)
+        run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env, tag=tag)
         try:
             code, line = run.execute()
         except Cancelled:

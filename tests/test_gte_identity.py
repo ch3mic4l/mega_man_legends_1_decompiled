@@ -117,6 +117,13 @@ def c_source(commands):
         "void f_ctc2_tr(u32 *p) { gte_ctc2_tr(p); }",
         "void f_ctc2_rt_tr(u32 *p) { gte_ctc2_rt(p); gte_ctc2_tr(p); }",
         "void f_ctc2_tv(u32 *p) { gte_ctc2_tv(p); }",
+        # the matrix column moves and the depth store: fixed sequences through $12..$14 off one base register
+        "void f_mtc2_ircol(u16 *p) { gte_mtc2_ircol(p); }",
+        "void f_mfc2_ircol(u16 *p) { gte_mfc2_ircol(p); }",
+        "void f_mfc2_sz3q(s32 *p) { gte_mfc2_sz3q(p); }",
+        "void f_swc2_mac(s32 *p) { gte_swc2_mac(p); }",
+        "void f_ldv0(s32 *p) { gte_ldv0(p); }",
+        "void f_swc2_sxy3(s32 *a, s32 *b, s32 *c) { gte_swc2_sxy3(a, b, c); }",
         # the multi-register moves: the values in the argument registers $4..$7, the moves in the macro's order
         "void f_mtc2_sxy3(u32 a, u32 b, u32 c) { gte_mtc2_sxy3(a, b, c); }",
         "void f_mtc2_sz3(u32 a, u32 b, u32 c) { gte_mtc2_sz3(a, b, c); }",
@@ -164,6 +171,7 @@ def mem(op, base, rt, imm):
 MFC2, CFC2, MTC2, CTC2 = 0, 2, 4, 6
 LWC2, SWC2 = 0x32, 0x3A
 LW, SW = 0x23, 0x2B
+LHU, SH = 0x25, 0x29
 
 
 # gte_ctc2_rt / gte_ctc2_tr: the base register is cc1's choice for the one parameter ($4); the temporaries are $12..$14
@@ -174,6 +182,13 @@ TR_WORDS = [mem(LW, 4, 12, 20), mem(LW, 4, 13, 24), cop_move(CTC2, 12, 5), mem(L
 # gte_ctc2_tv: the translation from a vector of its own (offsets 0, 4, 8), three loads then the three moves
 TV_WORDS = [mem(LW, 4, 12, 0), mem(LW, 4, 13, 4), mem(LW, 4, 14, 8), cop_move(CTC2, 12, 5), cop_move(CTC2, 13, 6),
             cop_move(CTC2, 14, 7)]
+
+# gte_mtc2_ircol / gte_mfc2_ircol: a column of halfwords (offsets 0, 6, 12) to and from IR1..IR3; gte_mfc2_sz3q: SZ3 >> 2 to a word
+IRCOL_LD_WORDS = [mem(LHU, 4, 12, 0), mem(LHU, 4, 13, 6), mem(LHU, 4, 14, 12), cop_move(MTC2, 12, 9), cop_move(MTC2, 13, 10),
+                  cop_move(MTC2, 14, 11)]
+IRCOL_ST_WORDS = [cop_move(MFC2, 12, 9), cop_move(MFC2, 13, 10), cop_move(MFC2, 14, 11), mem(SH, 4, 12, 0), mem(SH, 4, 13, 6),
+                  mem(SH, 4, 14, 12)]
+SZ3Q_WORDS = [cop_move(MFC2, 12, 19), NOP, (12 << 16) | (12 << 11) | (2 << 6) | 3, mem(SW, 4, 12, 0)]  # sra $12, $12, 2
 
 
 def expected_functions(commands):
@@ -202,6 +217,12 @@ def expected_functions(commands):
         "f_ctc2_tr": TR_WORDS + [JR_RA, NOP],
         "f_ctc2_rt_tr": RT_WORDS + TR_WORDS + [JR_RA, NOP],
         "f_ctc2_tv": TV_WORDS + [JR_RA, NOP],
+        "f_mtc2_ircol": IRCOL_LD_WORDS + [JR_RA, NOP],
+        "f_mfc2_ircol": IRCOL_ST_WORDS + [JR_RA, NOP],
+        "f_mfc2_sz3q": SZ3Q_WORDS + [JR_RA, NOP],
+        "f_swc2_mac": [mem(SWC2, 4, 25, 0), mem(SWC2, 4, 26, 4), mem(SWC2, 4, 27, 8), JR_RA, NOP],
+        "f_ldv0": [mem(LWC2, 4, 0, 0), mem(LWC2, 4, 1, 4), JR_RA, NOP],
+        "f_swc2_sxy3": [mem(SWC2, 4, 12, 0), mem(SWC2, 5, 13, 0), mem(SWC2, 6, 14, 0), JR_RA, NOP],
         "f_mtc2_sxy3": [cop_move(MTC2, 4, 12), cop_move(MTC2, 6, 14), cop_move(MTC2, 5, 13), JR_RA, NOP],
         "f_mtc2_sz3": [cop_move(MTC2, 4, 17), cop_move(MTC2, 5, 18), cop_move(MTC2, 6, 19), JR_RA, NOP],
         "f_mtc2_sz4": [cop_move(MTC2, 4, 16), cop_move(MTC2, 5, 17), cop_move(MTC2, 6, 18), cop_move(MTC2, 7, 19), JR_RA, NOP],
@@ -263,6 +284,8 @@ def preprocess(flags, text):
 
 SNIPPET = ('#include "common.h"\n#include "gte.h"\n'
            "u32 f(u32 *p, u32 x) { gte_mtc2(12, x); gte_ctc2(31, x); gte_lwc2(0, p, 4); gte_lwc2_m(1, p, 8); gte_swc2(14, p, 8); gte_ctc2_rt(p); gte_ctc2_tr(p); gte_ctc2_tv(p);\n"
+           "    gte_mtc2_ircol((u16 *)p); gte_mfc2_ircol((u16 *)p); gte_mfc2_sz3q((s32 *)p); gte_swc2_mac((s32 *)p); gte_ldv0((s32 *)p);\n"
+           "    gte_swc2_sxy3((s32 *)p, (s32 *)p + 1, (s32 *)p + 2);\n"
            "    gte_mtc2_sxy3(x, p[1], p[2]); gte_mtc2_sz3(x, p[3], p[4]); gte_mtc2_sz4(x, p[1], p[2], p[3]);\n"
            "    gte_ld_wait(); gte_rtps(); gte_mvmva(1, 0, 0, 3, 0); gte_sqr(1); gte_cmd(GTE_IMM(1, 1, 1, 0, 0, 0, 0));\n"
            "    return gte_mfc2(25) + gte_cfc2(31) + gte_mfc2_nd(1) + gte_cfc2_nd(2); }\n")

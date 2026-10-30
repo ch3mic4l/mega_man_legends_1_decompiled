@@ -6,7 +6,7 @@
 #include "stgreq_ids.h"
 void func_80102C50(StgRec *);
 void func_8010299C(StgRec *);
-void func_8010291C(StgRec *);
+void func_8010291C(StgFx *);
 void func_801022C0(StgRec *);
 void func_80031824(u8 *arg0);
 extern s32 D_800989FC;
@@ -26,13 +26,13 @@ extern u8 D_800C3570, D_800C3571;
 void func_80100374(s8 arg0);
 void func_80100668(StgHdlRec *arg0);
 void func_80100970(s8 arg0);
-void func_80100A74(void);
+void func_80100A74(StgHdlRec *arg0);
 void func_80100C44(StgHdlRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32 id);
 void func_8001B33C(void);
 s32 func_8001D878(void);
-s32 func_8001DA58(u32 n);
+s32 Sce_flag_test(u32 n);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
 void func_8001EC0C(void);
@@ -44,6 +44,7 @@ void func_80017C30(u32);
 extern s16 D_80098A72[];
 extern s8 D_800C1B8B;
 
+/* Switch on f04. 0: when func_80042238(Player_work) != 0: func_8001E6C0(0, 0, 0), f04++. 1: func_8001B33C(); Cd_enqueue_4_id(0x2001001C) when (rand() >> 8) & 1 is 0, 0x2001001D when it is 1; f04++. 2: when func_8001D878() != 0: word 0xC = 2, f04++. 3: word 0xC -= 1; when it reaches 0: f04++. 4: func_80017C30(2); f04++; falls through. 5: func_80100BDC(arg0); f04++; falls through. 6: when D_80098A72[0] is 0 and (the byte that the address in fA4 points to is 0xFF or func_8001DE84() != 0): func_80017C30(0xA), f04 = 0xA; falls through. 10: func_80100C44(arg0); func_8001EC0C(); func_8001F070(); when f04 is 0xA and D_80098A72[0] is 0: when D_800C1B62[0] is 7 and Sce_flag_test(0x21) != 0: D_800C356E = 0x17, D_800C356F = 3, D_800C3560 = D_800C3562 = D_800C3564 = D_800C356A = 0; else D_800C356E = 0x1B, D_800C356F = 6, D_800C3560 = -0x40, D_800C3562 = -1, D_800C3564 = 0xC0, D_800C356A = 0x800. Then D_800C356C = 2, D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; D_800C1B8B = 0; player f00 |= 1; Cd_enqueue_2(0, 1, 0); func_80042314(Player_work). */
 void func_80100C84(StgHdlRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* the record is seen as StgRec for its bytes 0 and 4 and as a word at 0x0C (PS1-layout); the calls take D_800B51B0 itself, not pl: through pl the address is kept in a register and the calls reuse it */
@@ -100,7 +101,7 @@ void func_80100C84(StgHdlRec *arg0) {
         func_8001EC0C();
         func_8001F070();
         if (((StgRec *)arg0)->f04 == 0xA && D_80098A72[0] == 0) {
-            if (*D_800C1B62 == 7 && func_8001DA58(0x21) != 0) {
+            if (D_800C1B62[0] == 7 && Sce_flag_test(0x21) != 0) {
                 D_800C356E = 0x17;
                 D_800C356F = 3;
                 D_800C3560 = 0;

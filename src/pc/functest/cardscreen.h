@@ -19,7 +19,7 @@
 #include "runtime.h"
 #include "savesum.h"
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 void func_80067884(void);
 
 #define WORK 0x00098910u

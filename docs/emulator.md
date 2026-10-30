@@ -685,7 +685,7 @@ Jev call.
 | `hp` | halfword `D_800B521E` (`Player_work+0x6E`) | func_80050C2C's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
 | `gmode` | byte `Game_work+0` | **guess**: 3 until the death, 9 from the pass the death starts (the game-over countdown); used only as a second "dead" signal |
 | `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
-| `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`D_800BB6B8 + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
+| `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`Moji_work + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |
 | `ask` | bit i set when slot i is shown and bit `0x800` of its flags is set | measured on the play path's first tutorial window (watched every 2 passes, "First real run" below): the flags are `0x...8000` for text and `0x87008800` in the 13x3 question window, where `RIGHT` changed the byte at slot+0x71 and `CROSS` then closed the window (**guess** beyond this one question) |
 | `sel` | signed byte at `MojiSlot[i].+0x71` of the first question slot (0 without a question) | the byte `RIGHT` changed from 0 to 1 in that window; `func_80053B40` ors it into `D_80098B2C` (the answer word), so 0 = the first answer, 1 = the second |
 | `txt` | RAM offset of the parse position (`+0x6C`) of the first shown slot | measured: it moves while the text types (a glyph every 5-29 passes), stops while the window waits, and jumps back when the text starts again |
@@ -843,7 +843,7 @@ line (reason `abort`, the pass of the last top, the state at the stop) and lets 
 | `gmode`, `mode` | `D_800C1B10[0]` as an unsigned byte; `D_800B5320[0]` as a signed byte |
 | `stage` | `Game_stage` (signed byte) |
 | `win` | the word at `PS1_STAGE_WINDOW`, printed unsigned |
-| `msg`, `ask`, `sel`, `txt` | the five `MojiSlot`s of `D_800BB6B8` (`include/mojislot.h`): bit 31 of `flags` = shown (`msg` bit i; `txt` = `w6C & PS1_RAM_MASK` of the first), bit `0x800` = a question (`ask` bit i; `sel` = `b71` of the first) |
+| `msg`, `ask`, `sel`, `txt` | the five `MojiSlot`s of `Moji_work` (`include/mojislot.h`): bit 31 of `flags` = shown (`msg` bit i; `txt` = `w6C & PS1_RAM_MASK` of the first), bit `0x800` = a question (`ask` bit i; `sel` = `b71` of the first) |
 
 `jev_pcrun.run_pc` is `run_probe` for this program: it writes the preamble to a press file (`--press-file`, no 32 cap, no environment string), makes the
 two FIFOs in the private scratch directory (`build/pc/jev-work/`) in `live` mode and answers them with `jev_run.PipeService` on a thread, and runs the
@@ -1208,7 +1208,7 @@ any logged pass or the end picture); the screenshot runs are different: a Redux 
 so pictures are for looking and the watch runs (no shots) are what compares.
 
 *The flag region.* `func_8001D8C0` clears the whole scenario array `Sce_flag` (0x100 bytes, 0x800BE378..0x800BE477, 0x800 flags); flag n is bit `0x80 >> (n&7)`
-of byte `n >> 3` (`func_8001DA58` reads, `func_8001DA8C` sets, `func_8001DCD0` clears). The r1 watch covered 0x800BE378.. only partly; r2 watches all 0x100 bytes.
+of byte `n >> 3` (`Sce_flag_test` reads, `func_8001DA8C` sets, `func_8001DCD0` clears). The r1 watch covered 0x800BE378.. only partly; r2 watches all 0x100 bytes.
 Changes in the three runs (pass: flag, writer `ra`):
  - 133-134 and again 4119-4120 (`func_8001D8C0(0)` from `func_800156B0`, then the stage set-up in `func_8001570C..15774` and `func_80067E5C`): flags 0x1FE, 0x38A,
    0x3C7, 0x4C0, 0x527, 0x58A-0x58F, 0x5A3, 0x5A4, 0x5C0 cleared and set again (the default state of a stage start: nothing the player did).
@@ -1262,7 +1262,7 @@ ang 2048)` -> `(-256, -1, 6272, 2048)`** (flags 0x8000, `b7` = 2: the transfer t
 hit's computed position with the entry's, which `func_800514FC` derives from the trigger data).
 
 *What consumes 0x7B1: the door object (st00, `D_8011C928`, per object from `func_8011216C`, state byte `+8`).* Event 0x7B1 starts a local door opening, and the lock and the tile are the conditions:
- - state 0 `func_801124B0`: set-up (identity matrix, the tile `func_80048C60` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
+ - state 0 `func_801124B0`: set-up (identity matrix, the tile `Map_cell_tile` of the object's point `+0x38` into `+0x44`, `+0x2C` = the IDX node word of that tile, `+0x30` = the HED node of that
    word's first word with bit 0x1000 cleared), state 1.
  - state 1 `func_80112568` (waiting): with 0x7B1 set, **the player's tile equal to `+0x44`** and **flag `0x7E0 + (s8 +0xD)` clear** it goes to state 2 (`+0xB` = 0x10, sets event 0x7B2, sound 0x105 at the object's point). (A
    kind-4 object also queues a 0x28-byte effect record while flag 0x7E1 is set.)

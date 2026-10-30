@@ -4,7 +4,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* Five 0xC4-byte slot records at D_800BB6B8 (the Moji_work area), the message windows: flags word at +0, delay counter at +4,
+/* Five 0xC4-byte slot records at Moji_work, the message windows: flags word at +0, delay counter at +4,
  * index at +6, window origin x/y at +8/+0xA, glyph cursor at +0x10/+0x12 and the draw position at +0x14 (an address in the
  * text), line height at +0x38, layer at +0x3D, colour at +0x3E, speed at +0x3F, the text start at +0x48 and the parse
  * position at +0x6C (both addresses), window size in 12-pixel cells at +0x7E/+0x7F, a halfword at +0xC2. */
@@ -38,9 +38,12 @@ typedef struct {
     u8 endIdx;
     u8 b7D;
     u8 wcells, hcells;
-    u8 pad80[8];
-    s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up. Signed: func_8005A874's asm compares +0x8A and +0x92 with lh (slt);
-                  * the other loads are lhu but only feed halfword stores (func_8005ACA8, func_8005A874's updates), where the signedness does not show */
+    u32 saved80; /* 0x80: flag bit 27 as it was when an open/close animation began (Moji_sub_00_frame_unfold, Moji_sub_01_frame_anim) */
+    u8 b84;
+    u8 step85; /* 0x85: the open/close step of Moji_sub_00_frame_unfold */
+    u8 b86, b87;
+    s16 quad[8]; /* 0x88: the four corners (x, y) of the frame func_8005AB78 sets up. Signed: Moji_sub_00_frame_unfold's asm compares +0x8A and +0x92 with lh (slt);
+                  * the other loads are lhu but only feed halfword stores (func_8005ACA8, Moji_sub_00_frame_unfold's updates), where the signedness does not show */
     u32 prim[7]; /* 0x98: the primitives of func_8005BCE4 (two flat, then four gradient), the last word is unused here */
     u16 hB4, hB6;
     u16 hB8, hBA;

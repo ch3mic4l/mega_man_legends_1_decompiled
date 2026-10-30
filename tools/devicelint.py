@@ -1,0 +1,911 @@
+#!/usr/bin/env python3
+"""devicelint.py --range BASE [HEAD] : the scheduling devices in the C of every function that the commits BASE..HEAD make MATCHING or change while MATCHING.
+   devicelint.py --tree DIR...     : the same over every MATCHING function of every .c file under the directories (the master census).
+   devicelint.py --rules           : the rule table (id, name, what it flags, the ruling, the allowed reason).
+Run it as `.venv/bin/python tools/devicelint.py ...` (stdlib only; `--range` reads both commits from git, so any checkout that has them will do, the
+working tree is not looked at). Exit 0 clean, 1 findings, 2 usage or setup error. One line per finding: `file:line: FUNC: [rule-id name] what and why`.
+
+Why: a function is MATCHING only in plain C (`docs/compiler.md` section 7, "Matching-form rulings"): a form that is in the C only to steer what cc1 emits (a
+saved register, the frame, the order of two instructions) keeps the function FUNCTIONAL. Reviews send these back one at a time; this reads the same things off
+the text before the report (`docs/lane-rules.md`, "Before the report").
+
+What it reads. The text of each .c file is first reduced to the build the MATCHING tier is judged on (`#ifdef NON_MATCHING` / `VERSION_PC` groups blanked,
+`#else` branches kept), then comments and string literals are blanked with offsets kept. A function is MATCHING if it has a definition in that text (an
+`INCLUDE_ASM` line is not one); it is checked if it is new in the range or its definition text (header to closing brace) differs from BASE's. A function is read
+as a list of statements (`{`, `}` and `;` end one; a `= { ... }` initialiser stays inside its statement). It is a lexical lint, not a C parser: no macro is
+expanded, a local is a name declared as `TYPE name`, and its reads and writes are counted by name in the statements of the function (a member `.x` / `->x` of
+the same spelling is not the local). The comments that justify a site are looked up in the lines around it (`NEAR`) and in the comment block above the function.
+
+The rules live in one table (`RULES`, below), each with its ruling. A site that a ruling allows with a reason passes when the comment says the reason (the
+words are in `ALLOW_*`): the comment must be real text, not a tag. Rulings not checked here (a statement order that nothing in the logic explains) stay a
+reviewer's call: a lexical tool cannot read intent. Known limits: a pointer-typed local assigned in two branches counts once per textual write; a function
+pointer declarator is not read; a local declared in a for-header is not a local here; macros that hide a declaration are not seen.
+"""
+import bisect
+import os
+import re
+import subprocess
+import sys
+
+NEAR = 2                    # a justifying comment within this many lines of the site counts
+
+KEYWORDS = {"if", "else", "while", "for", "do", "switch", "case", "default", "return", "break", "continue", "goto", "sizeof", "typedef", "extern",
+            "static", "struct", "union", "enum", "const", "volatile", "register", "unsigned", "signed", "void", "asm", "__asm__"}
+NARROW = {"s8", "u8", "s16", "u16", "sint8", "uint8", "sint16", "uint16", "char", "short"}
+PRIM_SIZE = {"s8": 1, "u8": 1, "char": 1, "sint8": 1, "uint8": 1, "s16": 2, "u16": 2, "short": 2, "sint16": 2, "uint16": 2, "s32": 4, "u32": 4,
+             "int": 4, "sint32": 4, "uint32": 4, "long": 4}
+
+# id, name, what it flags, the ruling (where it comes from), the allowed reason (None: no reason makes it MATCHING)
+RULES = [
+    ("D1", "empty-separator",
+     "an empty `do { } while (0)` / `do ; while (0)`, a bare `;` or `{ }` statement, an empty `asm(\"\")` / `asm volatile(\"\" ::: \"memory\")`",
+     "scheduling device (compiler.md s7, 2026-10-23): nothing in the logic needs it, it only separates two statements for the scheduler", None),
+    ("D2", "cancelling-ops",
+     "`x++; x--;`, `x += n; x -= n;`, `x = x;` (two neighbouring statements that undo each other)",
+     "scheduling device (compiler.md s7, 2026-10-23)", None),
+    ("D3", "volatile-local",
+     "`volatile` on a local variable (not a pointer to volatile data): it only keeps a value out of the optimiser's hands",
+     "scheduling device (compiler.md s7, 2026-10-23: `volatile` added only to steer the scheduler)",
+     "a comment naming the hardware register or the device the object is (`/* hardware ... */`, `/* MMIO */`)"),
+    ("D4", "const-local",
+     "a local that is assigned one numeric constant (its initialiser or one assignment), never modified or address-taken, and read once or in several statements (a `const` local is a named constant and passes)",
+     "scheduling device (compiler.md s7: a constant parked in a local); the constant goes where it is used",
+     "read once only: a descriptive name (not `var_v0`, `temp_*`, `k`, `one`, `zero`) or a comment near the declaration that says what the constant is (`NEEDED`, `is the`, `means`); read in several statements there is none (walkstops1 review P2: `s16 turn = 0` added and tested)"),
+    ("D5", "unused-local",
+     "a local (also an array: a pad array) that is declared and never mentioned again",
+     "unused pad local = scheduling device (compiler.md s7); lane4jk review P2 (`s32 unused0[10]`, `SVECTOR unused1`)",
+     "an unused frame slot that sibling functions share (compiler.md s7, user 2026-10-25): the comment names the siblings (`func_XXXXXXXX` or a Capcom-style name such as `Logo_scene_wait`) and says `sibling`"),
+    ("D6", "write-only-local",
+     "a local that is written (an initialiser, an assignment) and never read, never address-taken: a dead store",
+     "a local only to shape the frame or the allocation (compiler.md s7); a defined but unused memory read is allowed with its reason (2026-10-23)",
+     "a comment at the declaration or the write that says what the dead read or copy is (`unused read`, `dead`, `the original ...`, `discarded`)"),
+    ("D7", "early-address",
+     "a pointer local set to an address (`&x->f`, `D_x + k`, `(u8 *)p + k`) and first used only after a call that does not take it: the address is computed "
+     "early only to land in a saved register; not a typed struct-pointer local with 2+ field accesses (a named sub-record, user 2026-10-26)",
+     "scheduling device (compiler.md s7: an address taken early only to get a saved register)", None),
+    ("D8", "field-offset-view",
+     "`(u8 *)&p->a + k` (or `)[k]`) with k > 0: a byte pointer from one member reaching a different one; and an `extern` of a RECORD type whose address is "
+     "inside the record of another `extern` of the same file (`D_80099ADA` over `D_80099AD8`; a scalar or byte array at an absolute address inside a record is "
+     "the project's `[]` extern form and passes)",
+     "an overlapping or fake record view used only for its address (lane4i review P2); the real layout is expressed with the real field",
+     None),
+    ("D9", "narrow-counter",
+     "a loop counter (`s8`/`s16`/`u8`/`u16`) whose comment does not cite the asm evidence (the sign-extension pair `sll`/`sra`, the `andi`, the halfword "
+     "load of the counter); a comment on the size, formlint, or nothing at all, is not evidence",
+     "a narrow counter is MATCHING when the asm shows the original width (user 2026-10-24, compiler.md s7); sweep78 / sweep79 review P2 (`s16 slot` "
+     "justified by a 56 B size difference)",
+     "a comment within 2 lines of the declaration or of the loop that cites the asm's sign-extension (`sll`/`sra`, `sign-extend`, `andi`) of the counter"),
+    ("D10", "scheduler-comment",
+     "a comment that justifies a statement, a declaration or a local by the register allocator, the scheduler or the frame (`saved register`, "
+     "`register order`, `keeps its frame`, `the scheduler places`), with no reason in the logic; formlint's own figures on a narrow local, cast or mask "
+     "(`N B larger`) and a `NEEDED` comment are not flagged here",
+     "the reason must be in the logic (sweep79 review P2: `a pointer local set before the call: gcc keeps it in a saved register`); sizes are formlint's "
+     "figures, they go in the report, not in the code",
+     None),
+]
+RULE = {r[0]: r for r in RULES}
+
+ALLOW_D3 = re.compile(r"hardware|mmio|memory[- ]mapped|device", re.I)
+ALLOW_D4 = re.compile(r"NEEDED|\bis the\b|\bmeans\b|\bnames?\b", re.I)
+TEMP_NAME = re.compile(r"^(?:var_|temp_|tmp|local_|sp[0-9A-Fa-f]+$|[a-z]\d?$|[a-z]{2}$|(?:zero|one|two|three|four|five|eight|ten)$)")     # a decompiler temp or a number word: the name says nothing
+ALLOW_D5 = re.compile(r"sibling", re.I)
+ALLOW_D6 = re.compile(r"unused|dead|discard|original|reason", re.I)
+ALLOW_D9 = re.compile(r"sign[- ]?ext|\bsll\b|\bsra\b|shift pair|\bandi\b|\bseb\b|\bseh\b|halfword (?:load|counter|variable)", re.I)
+SCHED = re.compile(r"saved[- ]register|register (?:allocation|allocator|order|number|assignment)|\bregalloc\b|(?<!thread )scheduler|scheduling|(?:cc1|original|order|they|it|loads?|stores?) schedules?\b|\bschedules? (?:differently|like|ahead|earlier)\b|(?:load|prologue|store) schedule\b|\bstack frame\b|"
+                   r"(?:keeps?|shapes?|preserves?|fixes?|pads?) (?:its|the) (?:frame|register)|(?<![-\w])frame (?:slot|size)|to get an? [st]\d\b|"
+                   r"(?:in|into) an? [st]\d\b register|fills? the delay slot|instruction order|reorders? the", re.I)
+FORMLINT_SITE = re.compile(r"\b(?:s8|u8|s16|u16|char|short|sint8|uint8|sint16|uint16)\s+\w|\(\s*(?:s8|u8|s16|u16|char|short)\s*\)|&\s*0x(?:FF|FFFF)\b")
+
+
+def read_text(path):
+    return open(path, "rb").read().decode("latin-1")
+
+
+def git_out(*args):
+    r = subprocess.run(["git", *args], capture_output=True)
+    if r.returncode:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.decode(errors='replace').strip() or 'exit ' + str(r.returncode)}")
+    return r.stdout.decode("latin-1")
+
+
+# --- the text -------------------------------------------------------------------------------------------
+
+def matching_text(text):
+    """`text` as the PS1 matching build sees it: the lines of an inactive conditional group (and every directive line) blanked, offsets and newlines kept.
+    No macro is defined (`NON_MATCHING`, `VERSION_PC` are not); a condition it cannot read is taken as true."""
+    out, stack = [], []          # stack of [parent_active, taken, active]
+    cont = False
+    for line in text.split("\n"):
+        stripped = line.strip()
+        active = all(s[2] for s in stack)
+        if cont or stripped.startswith("#"):
+            was_cont = cont
+            cont = stripped.endswith("\\")
+            m = re.match(r"#\s*(\w+)\s*(.*)", stripped)
+            if m and not was_cont:
+                word, arg = m.group(1), re.sub(r"/\*.*?\*/|//.*", "", m.group(2)).strip()
+                if word in ("if", "ifdef", "ifndef"):
+                    cond = _condition(word, arg) and active
+                    stack.append([active, cond, cond])
+                elif word == "elif" and stack:
+                    s = stack[-1]
+                    cond = _condition("if", arg) and not s[1] and s[0]
+                    s[2] = cond
+                    s[1] = s[1] or cond
+                elif word == "else" and stack:
+                    s = stack[-1]
+                    s[2] = (not s[1]) and s[0]
+                    s[1] = s[1] or s[2]
+                elif word == "endif" and stack:
+                    stack.pop()
+            out.append(" " * len(line))
+        elif active:
+            out.append(line)
+        else:
+            out.append(" " * len(line))
+    return "\n".join(out)
+
+
+def _condition(word, arg):
+    if word == "ifdef":
+        return False
+    if word == "ifndef":
+        return True
+    if arg in ("0", "false"):
+        return False
+    if arg == "1":
+        return True
+    m = re.fullmatch(r"(!?)\s*defined\s*\(?\s*\w+\s*\)?", arg)
+    if m:
+        return bool(m.group(1))
+    return True
+
+
+def scan(text):
+    """(code, lit, comments): `code` has the comments blanked, `lit` also the insides of string and character literals; offsets and newlines kept.
+    `comments` is [(start, end, body)]."""
+    n = len(text)
+    code, lit, comments = list(text), list(text), []
+
+    def blank(chars, a, b):
+        for k in range(a, min(b, n)):
+            if text[k] not in "\r\n":
+                chars[k] = " "
+
+    i = 0
+    while i < n:
+        c = text[i]
+        if c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            blank(lit, i + 1, j)
+            i = j + 1
+        elif text.startswith("/*", i):
+            end = text.find("*/", i + 2)
+            end = n if end < 0 else end + 2
+            comments.append((i, end, text[i + 2:end - 2]))
+            blank(code, i, end)
+            blank(lit, i, end)
+            i = end
+        elif text.startswith("//", i):
+            end = text.find("\n", i)
+            end = n if end < 0 else end
+            comments.append((i, end, text[i + 2:end]))
+            blank(code, i, end)
+            blank(lit, i, end)
+            i = end
+        else:
+            i += 1
+    return "".join(code), "".join(lit), comments
+
+
+def functions(lit):
+    """[(name, header_start, open_brace, close_brace, gap_start)] of the function definitions of the literal-free text `lit`; `gap_start` is the end of the
+    previous top-level item (the comment block between it and the header belongs to the function)."""
+    out, head_start, prev_end, i, n = [], 0, 0, 0, len(lit)
+    while i < n:
+        c = lit[i]
+        if c == "{":
+            head = lit[head_start:i]
+            m = re.search(r"([A-Za-z_]\w*)\s*\(([^;{}]*)\)\s*$", head, re.S)
+            j, d = i + 1, 1
+            while j < n and d:
+                d += {"{": 1, "}": -1}.get(lit[j], 0)
+                j += 1
+            is_def = bool(m) and "=" not in head.split("(")[0] and m.group(1) not in KEYWORDS
+            if is_def:
+                out.append((m.group(1), head_start + len(head) - len(head.lstrip()), i, j - 1, prev_end))
+            i = j
+            head_start = prev_end = i if is_def else head_start
+            if not is_def:
+                prev_end = i
+            continue
+        if c == ";":
+            head_start = prev_end = i + 1
+        i += 1
+    return out
+
+
+def macro_bodies(text):
+    """{name: body} of the `#define`s of `text` (continuation lines joined, comments gone): the locals a macro reads or writes (`GW_U8(o)` over `gw`) count as used."""
+    out = {}
+    for m in re.finditer(r"^[ \t]*#[ \t]*define[ \t]+(\w+)(?:\([^)]*\))?((?:[^\n]*\\\n)*[^\n]*)", text, re.M):
+        body = re.sub(r"\\\n", " ", m.group(2))
+        out[m.group(1)] = re.sub(r"/\*.*?\*/|//.*", "", body, flags=re.S)
+    return out
+
+
+class Src:
+    """One file's matching-build text: code, lit, comments, line lookup."""
+
+    def __init__(self, text):
+        self.text = matching_text(text)
+        self.code, self.lit, self.comments = scan(self.text)
+        self.nl = [i for i, ch in enumerate(self.text) if ch == "\n"]
+        self.funcs = {f[0]: f for f in functions(self.lit)}
+        self.macros = macro_bodies(text)
+
+    def line(self, pos):
+        return bisect.bisect_left(self.nl, pos) + 1
+
+    def comment_lines(self):
+        """{line: text} of the comments, a block comment on each line it spans."""
+        out = {}
+        for s, e, body in self.comments:
+            for ln in range(self.line(s), self.line(max(e - 1, s)) + 1):
+                out[ln] = out.get(ln, "") + " " + body
+        return out
+
+    def definition(self, name):
+        f = self.funcs.get(name)
+        return self.text[f[1]:f[3] + 1] if f else None
+
+
+# --- statements -----------------------------------------------------------------------------------------
+
+def statements(lit, lo, hi):
+    """[(start, end, text)] between `lo` and `hi` of `lit`: `text` of a header ends before its `{`; a lone `{` and `}` are statements of their own; a `;`
+    inside parentheses does not end one; `= { ... }` stays in its statement."""
+    out, i, start, depth = [], lo, lo, 0
+    while i < hi:
+        c = lit[i]
+        if c in "([":
+            depth += 1
+        elif c in ")]":
+            depth -= 1
+        elif depth <= 0 and c == ";":
+            out.append((start, i + 1, lit[start:i + 1]))
+            start = i + 1
+        elif depth <= 0 and c == "{":
+            if re.search(r"=\s*$|\b(?:struct|union|enum)\s*\w*\s*$", lit[start:i]):      # an initialiser, or the body of a local `struct { ... } t;`
+                d, j = 1, i + 1
+                while j < hi and d:
+                    d += {"{": 1, "}": -1}.get(lit[j], 0)
+                    j += 1
+                i = j
+                continue
+            if lit[start:i].strip():
+                out.append((start, i, lit[start:i]))
+            out.append((i, i + 1, "{"))
+            start = i + 1
+        elif depth <= 0 and c == "}":
+            if lit[start:i].strip():
+                out.append((start, i, lit[start:i]))
+            out.append((i, i + 1, "}"))
+            start = i + 1
+        i += 1
+    return out
+
+
+DECL = re.compile(r"^\s*(?P<q>(?:(?:register|const|volatile|static|auto|unsigned|signed|struct|union|enum)\s+)*)(?P<type>[A-Za-z_]\w*)"
+                  r"(?P<rest>(?:\s+|\s*\*)[^;]*);\s*$", re.S)
+
+
+def split_top(text, sep=","):
+    parts, depth, cur = [], 0, []
+    for ch in text:
+        if ch in "([{":
+            depth += 1
+        elif ch in ")]}":
+            depth -= 1
+        if ch == sep and depth == 0:
+            parts.append("".join(cur))
+            cur = []
+        else:
+            cur.append(ch)
+    parts.append("".join(cur))
+    return parts
+
+
+class Local:
+    def __init__(self, name, type_, quals, is_ptr, is_arr, stmt_idx, init, volatile_obj):
+        self.name, self.type, self.quals, self.is_ptr, self.is_arr = name, type_, quals, is_ptr, is_arr
+        self.stmt_idx, self.init, self.volatile_obj = stmt_idx, init, volatile_obj
+        self.reads, self.writes, self.modifies, self.addr = [], [], [], False   # statement indices (the initialiser is a write at stmt_idx)
+
+
+def parse_decl(stmt_text):
+    """[(type, quals, name, is_ptr, is_arr, init, volatile_obj)] of a declaration statement, else None."""
+    m = DECL.match(stmt_text)
+    if not m or m.group("type") in KEYWORDS:
+        return None
+    rest = m.group("rest")
+    if rest.lstrip().startswith(("=", "(", "[", "-", "+", ".", "<", ">", "&&", "||")):
+        return None
+    out = []
+    for d in split_top(rest):
+        d = d.strip()
+        dm = re.match(r"^(?P<stars>(?:\*\s*(?:(?:const|volatile)\s+)*)*)\s*(?P<name>[A-Za-z_]\w*)\s*(?P<dims>(?:\[[^\]]*\]\s*)*)\s*(?:=\s*(?P<init>.*))?$", d, re.S)
+        if not dm:
+            return None
+        out.append((m.group("type"), m.group("q") + " ", dm.group("name"), "*" in dm.group("stars"), bool(dm.group("dims")), (dm.group("init") or "").strip(),
+                    "volatile" in dm.group("stars")))
+    return out
+
+
+def classify_use(text, name, is_ptr=False):
+    """[(kind, pos)] of the occurrences of `name` in `text`: kind 'read', 'write' (a plain assignment target), 'modify' (`++`, `--`, compound assignment) or 'addr'.
+    A store through a pointer local (`*p = x`, `p[i] = x`, `p->f = x`) reads the pointer; for an array or record local an element or member store is a write.
+    A write or modify that is not the statement itself (`while (--n >= 0)`, `a = b = 0`, `(p = q) + 1`) also reads: its value is used."""
+    out = []
+    for m in re.finditer(r"(?<![\w.])(?<!->)" + re.escape(name) + r"\b", text):
+        before = text[:m.start()].rstrip()
+        after = text[m.end():]
+        if before.endswith("&") and not before.endswith("&&") and not re.search(r"[\w\)\]]\s*&$", before):
+            out.append(("addr", m.start()))
+            continue
+        if before.endswith("*") and not re.search(r"[\w\)\]]\s*\*$", before):          # a unary `*`: the pointer is read
+            out.append(("read", m.start()))
+            continue
+        member = re.match(r"\s*(?:\[[^\]]*\]|\.\w+|->\w+)", after)
+        if member and is_ptr:
+            out.append(("read", m.start()))
+            continue
+        prefix = before.endswith(("++", "--"))
+        head = before[:-2].rstrip() if prefix else before
+        tail = re.match(r"\s*(?:\[[^\]]*\]|\.\w+|->\w+)*\s*(\+\+|--|[-+*/%&|^]=|<<=|>>=|=(?!=))", after)
+        if not prefix and not tail:
+            out.append(("read", m.start()))
+            continue
+        kind = "modify" if prefix or tail.group(1) != "=" else "write"
+        out.append((kind, m.start()))
+        at_start = (not head or head.endswith((";", "{", "}")) or re.search(r"(?:^|[;{}])\s*(?:else|do)$", head)
+                    or re.fullmatch(r".*\bfor\s*\(", head, re.S))
+        if not at_start:
+            out.append(("read", m.start()))
+    return out
+
+
+def sibling_comment(txt):
+    return bool(ALLOW_D5.search(txt)) and bool(re.search(r"func_[0-9A-Fa-f]{8}|\b[A-Z][A-Za-z0-9]*(?:_[A-Za-z0-9]+){2,}\b", txt))   # a sibling named func_XXXXXXXX or by its Capcom-style name (Logo_scene_wait)
+
+
+LOOP_HEAD = re.compile(r"\s*(?:\}\s*)?(?:while|for)\b")
+
+
+class Fn:
+    """The analysis of one function: its statements, locals and comments."""
+
+    def __init__(self, src, name, comments_by_line):
+        f = src.funcs[name]
+        self.src, self.name = src, name
+        self.hs, self.lo, self.hi, self.gap = f[1], f[2], f[3], f[4]
+        self.cbl = comments_by_line
+        self.stmts = statements(src.lit, self.lo + 1, self.hi)
+        words = set(re.findall(r"[A-Za-z_]\w*", src.lit[self.lo:self.hi]))
+        for mname in sorted(words & set(src.macros)):          # a macro's body is part of the function (naive expansion, once per use site)
+            for m in re.finditer(r"(?<![\w.])" + mname + r"\b", src.lit[self.lo:self.hi]):
+                pos = self.lo + m.start()
+                body = src.macros[mname] + ";"
+                for _, _, t in statements(body, 0, len(body)):
+                    if t.strip() not in ("{", "}", ";"):
+                        self.stmts.append((pos, pos + 1, t))
+        self.doc = " ".join(body for s, e, body in src.comments if self.gap <= s and e <= self.hs)    # the comment block above the signature
+        plist = src.lit[self.hs:self.lo].rsplit("(", 1)[-1].rsplit(")", 1)[0]
+        self.params = set(re.findall(r"([A-Za-z_]\w*)\s*(?:\[[^\]]*\])?\s*(?:,|$)", plist))
+        self.locals, self.decl_stmt = [], set()
+        for i, (s, e, t) in enumerate(self.stmts):
+            if t.strip().startswith(("return", "goto", "case", "else", "do")):
+                continue
+            ds = parse_decl(t)
+            if ds is None or any(d[2] in KEYWORDS for d in ds):
+                continue
+            self.decl_stmt.add(i)
+            for ty, q, nm, ptr, arr, init, vol in ds:
+                self.locals.append(Local(nm, ty, q, ptr, arr, i, init, vol))
+        for lc in self.locals:
+            for i, (s, e, t) in enumerate(self.stmts):
+                if i == lc.stmt_idx:
+                    if lc.init:
+                        lc.writes.append(i)
+                    for ty, q, nm, ptr, arr, init, vol in parse_decl(t) or []:      # `s32 x = a->f00, y = x + 1;`: another declarator's initialiser reads x
+                        if nm != lc.name:
+                            for kind, _ in classify_use(init, lc.name, lc.is_ptr):
+                                self._note(lc, kind, i)
+                    continue
+                if i in self.decl_stmt:                     # a later declarator's initialiser may read this local
+                    for ty, q, nm, ptr, arr, init, vol in parse_decl(t) or []:
+                        for kind, _ in classify_use(init, lc.name, lc.is_ptr):
+                            self._note(lc, kind, i)
+                    continue
+                for kind, _ in classify_use(t, lc.name, lc.is_ptr):
+                    self._note(lc, kind, i)
+
+    @staticmethod
+    def _note(lc, kind, i):
+        if kind == "read":
+            lc.reads.append(i)
+        elif kind == "write":
+            lc.writes.append(i)
+        elif kind == "modify":
+            lc.modifies.append(i)
+        else:
+            lc.addr = True
+
+    def line_of(self, stmt_idx):
+        s, _, t = self.stmts[stmt_idx]
+        return self.src.line(s + len(t) - len(t.lstrip()))
+
+    def near_comment(self, line, span=NEAR):
+        return " ".join(self.cbl.get(l, "") for l in range(line - span, line + span + 1))
+
+    def body_comments(self):
+        return [(self.src.line(s), body) for s, e, body in self.src.comments if self.lo <= s <= self.hi]
+
+
+# --- the rules ------------------------------------------------------------------------------------------
+
+def rule_d1(fn, out):
+    body = fn.src.lit[fn.lo + 1:fn.hi]
+    for m in re.finditer(r"\bdo\s*(?:\{\s*\}|;)\s*while\s*\(\s*(?:0|false)\s*\)\s*;", body):
+        out.append((fn.src.line(fn.lo + 1 + m.start()), fn.name, "D1", "empty `do { } while (0)`: nothing to loop, it only separates two statements"))
+    st = fn.stmts
+    for i, (s, e, t) in enumerate(st):
+        prev = st[i - 1][2].strip() if i else ""
+        owned = re.search(r"(\)|\belse|\bdo|=)\s*$", prev)          # the body of an if / loop, or an initialiser: not a separator
+        if t.strip() == ";" and not owned:
+            out.append((fn.src.line(s), fn.name, "D1", "an empty statement `;` used as a separator"))
+        if t == "{" and i + 1 < len(st) and st[i + 1][2] == "}" and not owned:
+            out.append((fn.src.line(s), fn.name, "D1", "an empty block `{ }` used as a separator"))
+    for m in re.finditer(r"\b(?:__asm__|asm)\s*(?:volatile\s*)?\(\s*\"\"\s*(?::[^)]*)?\)", fn.src.code[fn.lo:fn.hi]):
+        out.append((fn.src.line(fn.lo + m.start()), fn.name, "D1", "an empty asm statement: a scheduling barrier"))
+
+
+def _norm(t):
+    return re.sub(r"\s+", "", t)
+
+
+LV = r"(\w[\w.\->\[\]]*)"
+
+
+def rule_d2(fn, out):
+    st = [(i, t) for i, (s, e, t) in enumerate(fn.stmts) if t not in ("{", "}")]
+    for k, (i, t) in enumerate(st):
+        n = _norm(t)
+        m = re.fullmatch(LV + r"=\1;", n)
+        if m:
+            out.append((fn.line_of(i), fn.name, "D2", f"`{m.group(1)} = {m.group(1)};` assigns a value to itself"))
+            continue
+        if k + 1 >= len(st):
+            continue
+        n2 = _norm(st[k + 1][1])
+        inc = re.fullmatch(r"(?:\+\+" + LV + "|" + LV + r"\+\+);", n)
+        dec = re.fullmatch(r"(?:--" + LV + "|" + LV + r"--);", n2)
+        if inc and dec and (inc.group(1) or inc.group(2)) == (dec.group(1) or dec.group(2)):
+            out.append((fn.line_of(i), fn.name, "D2", f"`{inc.group(1) or inc.group(2)}++` followed by `--`: the two cancel"))
+            continue
+        a = re.fullmatch(LV + r"([-+])=(.+);", n)
+        b = re.fullmatch(LV + r"([-+])=(.+);", n2)
+        if a and b and a.group(1) == b.group(1) and a.group(3) == b.group(3) and a.group(2) != b.group(2):
+            out.append((fn.line_of(i), fn.name, "D2", f"`{a.group(1)} {a.group(2)}= {a.group(3)}` followed by the inverse: the two cancel"))
+
+
+def rule_d3(fn, out):
+    for lc in fn.locals:
+        if ("volatile" in lc.quals.split() and not lc.is_ptr) or lc.volatile_obj:
+            line = fn.line_of(lc.stmt_idx)
+            if not ALLOW_D3.search(fn.near_comment(line)):
+                out.append((line, fn.name, "D3", f"local `{lc.name}` is `volatile`: only the optimiser sees it"))
+
+
+NUM = re.compile(r"^\(?-?\s*(?:0[xX][0-9A-Fa-f]+|\d+)[uUlL]*\)?$")
+
+
+def rule_locals(fn, out):
+    """D4, D5 and D6: what the reads and writes of each local say."""
+    for lc in fn.locals:
+        if lc.addr:
+            continue
+        line = fn.line_of(lc.stmt_idx)
+        near = fn.near_comment(line)
+        if not (lc.reads or lc.writes or lc.modifies):
+            if not (sibling_comment(near) or sibling_comment(fn.doc)):
+                kind = "pad array" if lc.is_arr else "unused local"
+                out.append((line, fn.name, "D5", f"{kind} `{lc.name}` is declared and never used: it only shapes the frame"))
+            continue
+        if not lc.reads:
+            around = near
+            for i in lc.writes + lc.modifies:
+                around += " " + fn.near_comment(fn.line_of(i), 1)
+            if not ALLOW_D6.search(around):
+                out.append((line, fn.name, "D6", f"local `{lc.name}` is written and never read: a dead store with no comment saying what it is"))
+            continue
+        if lc.reads and len(lc.writes) == 1 and not lc.modifies and not lc.is_arr:
+            if lc.stmt_idx in lc.writes:
+                val = lc.init
+            else:
+                m = re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\s*=\s*([^;]*);", fn.stmts[lc.writes[0]][2])
+                val = m.group(1).strip() if m else None
+            if not (val and NUM.match(val)):
+                continue
+            nread = len(set(lc.reads))
+            if nread == 1:
+                if not ALLOW_D4.search(near) and TEMP_NAME.match(lc.name):
+                    out.append((line, fn.name, "D4", f"local `{lc.name}` is assigned the constant {val} and read once: put the constant where it is used"))
+            elif "const" not in lc.quals.split():       # read twice or more: a name or a comment does not make a parked constant a value (walkstops1 review P2, `s16 turn = 0`)
+                out.append((line, fn.name, "D4", f"local `{lc.name}` is assigned the constant {val} and never changes, but is read in {nread} statements: put the constant where it is used"))
+
+
+CALL = re.compile(r"(?<![\w.>])([A-Za-z_]\w*)\s*\(")
+NOT_CALL = KEYWORDS | {"rsin", "rcos", "SCRATCHPAD", "getaddr", "setaddr", "nextPrim", "termPrim", "addPrim", "abs"}
+
+
+def has_call(text):
+    for m in CALL.finditer(text):
+        w = m.group(1)
+        if w in NOT_CALL or w.startswith(("PS1_", "gte_")) or w.isupper():
+            continue
+        return True
+    return False
+
+
+def addr_rhs(rhs, known):
+    """True if the right-hand side computes an ADDRESS (not a loaded value): `&x`, an array name plus an offset, a byte-pointer cast plus an offset."""
+    r = rhs.strip()
+    while True:
+        m = re.match(r"^\(\s*(?:const\s+|volatile\s+)*[A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)?\s*\*+\s*\)\s*(.*)$", r, re.S)
+        if not m:
+            break
+        r = m.group(1).strip()
+    r = r.strip("() \t\n")
+    if r.startswith("&"):
+        return True
+    m = re.match(r"^([A-Za-z_]\w*)\s*[-+]\s*(?:0[xX][0-9A-Fa-f]+|\d+)", r)
+    return bool(m and (m.group(1).startswith("D_") or m.group(1) in known))
+
+
+def stable_addr(rhs):
+    """True if the address expression cannot change under a call: no variable subscript (`&a->items[a->index]` is a snapshot of an index a callee
+    may move), no dereference, no call and no pointer loaded from memory on the way (a second `->`)."""
+    r = rhs.strip()
+    if re.search(r"\[(?!\s*(?:0[xX][0-9A-Fa-f]+|\d+)\s*\])", r) or "*" in re.sub(r"^\(\s*[^()]*\*+\s*\)", "", r) or r.count("->") > 1:
+        return False
+    return not has_call(r)
+
+
+def base_changed(text, name):
+    """True if `text` writes, modifies or takes the address of the variable `name` itself (`&p->f` and `&p[1]` take a member's address and leave `p` as it was)."""
+    for kind, pos in classify_use(text, name, True):
+        if kind in ("write", "modify") or (kind == "addr" and not re.match(r"\w+\s*(?:->|\.|\[)", text[pos:])):
+            return True
+    return False
+
+
+def block_of(fn, j):
+    """(open, close) statement indexes of the innermost `{ }` block holding statement `j`, or None at the function's top level. Macro statements appended
+    after the body (they have no braces) are ignored."""
+    stack, found = [], None
+    for k, (s, e, t) in enumerate(fn.stmts):
+        if t == "{":
+            stack.append(k)
+        elif t == "}" and stack:
+            o = stack.pop()
+            if o < j < k and (found is None or o > found[0]):
+                found = (o, k)
+    return found
+
+
+def ends_the_path(fn, blk):
+    """True if the block's last statement is `return`: control leaves the function there and never reaches the use. `goto` and `break` are not counted
+    (devicelint2-r3 review P2): their target may be the use or lie before it, so a write before them can still reach it."""
+    k = blk[1] - 1
+    while k > blk[0] and fn.stmts[k][2].strip() in ("", ";"):
+        k -= 1
+    return k > blk[0] and bool(re.match(r"\s*return\b", fn.stmts[k][2]))
+
+
+def base_changes_before_use(fn, i0, j, use, name):
+    """True if statement `j` (between the held address at `i0` and its use at `use`) changes the variable `name` in a way that reaches the use. Not counted
+    (devicelint2-r3 review P2s): a write in an inner block that declares its own `name`, and a write in a block that ends in `return` while the use lies
+    outside it (no path from that write reaches the use). A block ending in `goto` or `break` still counts as a change: the target may reach the use."""
+    if not base_changed(fn.stmts[j][2], name):
+        return False
+    for d in fn.decl_stmt:
+        # a declaration of `name` after the held address is an inner variable of the same name (C declares before use): its scope runs to the end of its block
+        if i0 < d <= j and any(nm == name for _, _, nm, _, _, _, _ in parse_decl(fn.stmts[d][2]) or []):
+            blk = block_of(fn, d)
+            if blk and j < blk[1]:
+                return False
+    blk = block_of(fn, j)
+    if blk and not (blk[0] < use < blk[1]) and ends_the_path(fn, blk):
+        return False
+    return True
+
+
+SCALAR_TYPES = NARROW | {"s32", "u32", "sint32", "uint32", "s64", "u64", "int", "long", "unsigned", "void", "float", "double", "size_t"}
+
+
+def typed_subrecord(lc):
+    """True if the pointer local points at a struct (not a byte or scalar): `StgSub *sub`, never `u8 *sub` or `s32 *p`."""
+    base = re.sub(r"\b(?:const|volatile|struct)\b", "", lc.type).strip()
+    return bool(re.match(r"^[A-Za-z_]\w*$", base)) and base not in SCALAR_TYPES
+
+
+def rule_d7(fn, out):
+    bases = fn.params | {l.name for l in fn.locals if l.is_ptr and not l.is_arr}      # `(u8 *)arg0 + 0x308` where `arg0` is a pointer local assigned from the parameter (families16 review P2: st09 func_8010A68C)
+    for lc in fn.locals:
+        if not lc.is_ptr or lc.is_arr or not lc.reads:
+            continue
+        first = None
+        if lc.init and addr_rhs(lc.init, bases) and stable_addr(lc.init):
+            first = (lc.stmt_idx, lc.init)
+        else:
+            for i in lc.writes:
+                if i == lc.stmt_idx:
+                    continue
+                m = re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\s*=\s*([^;]*);", fn.stmts[i][2])
+                if m and addr_rhs(m.group(1), bases) and stable_addr(m.group(1)):
+                    first = (i, m.group(1))
+                break                       # only the first assignment decides
+        if not first:
+            continue
+        i0 = first[0]
+        uses = [j for j in lc.reads + lc.modifies if j > i0]
+        if len(set(uses)) != 1:            # a base pointer used through the function is not the device; the device is an address held for one use
+            continue
+        i1 = min(uses)
+        if typed_subrecord(lc) and len({m.group(1) for st in fn.stmts[i0:] for m in re.finditer(r"(?<![\w.])" + re.escape(lc.name) + r"\s*->\s*(\w+)", st[2])}) >= 2:
+            continue                        # a typed sub-record pointer reaching 2+ distinct fields is a named sub-record, MATCHING (user ruling 2026-10-26, docs/d7-study.md); `sub->f04 = sub->f04 + 1` is one field
+        mids = [j for j in range(i0 + 1, i1) if fn.stmts[j][2] not in ("{", "}") and j not in fn.decl_stmt]
+        held = {w for w in re.findall(r"[A-Za-z_]\w*", first[1]) if w != lc.name and (w in fn.params or any(o.name == w for o in fn.locals))}
+        if any(base_changes_before_use(fn, i0, j, i1, b) for j in range(i0 + 1, i1) for b in held):
+            continue                        # a variable of the address expression is reassigned, modified or has its address taken before the use: the held address is a real snapshot of its old value
+        calls = [j for j in mids if has_call(fn.stmts[j][2])]
+        if calls and not any(re.search(r"\b" + re.escape(lc.name) + r"\b", fn.stmts[j][2]) for j in mids):
+            line = fn.line_of(i0)
+            out.append((line, fn.name, "D7", f"pointer `{lc.name}` takes the address `{first[1].strip()[:40]}` and is first used at line {fn.line_of(i1)}, "
+                                             "after a call: an early address"))
+
+
+BYTE_PTR = r"\(\s*(?:u8|s8|char|uint8|sint8|unsigned\s+char)\s*\*\s*\)"
+MEMBER = r"\w+(?:\[[^\]]*\])*(?:(?:->|\.)\w+(?:\[[^\]]*\])*)+"          # `p->a`, `p.a.b`, `p->a[i].b`: the address of a member, not of a whole record or variable
+OFF = r"(0[xX][0-9A-Fa-f]*[1-9A-Fa-f]\w*|[1-9]\d*)"
+
+
+def rule_d8(fn, out):
+    body = fn.src.lit[fn.lo:fn.hi]
+    pats = [re.compile(BYTE_PTR + r"\s*&\s*" + MEMBER + r"\s*\)?\s*\+\s*" + OFF + r"\b"),
+            re.compile(r"\(\s*" + BYTE_PTR + r"\s*&\s*" + MEMBER + r"\s*\)\s*\[\s*" + OFF + r"\s*\]")]
+    seen = set()
+    for p in pats:
+        for m in p.finditer(body):
+            if body[:m.start()].rstrip().endswith("*"):
+                continue                # `*(u8 *)&p->f0C + 1` dereferences the cast first: the value plus one, not a pointer reaching into the record
+            ln = fn.src.line(fn.lo + m.start())
+            if ln not in seen:
+                seen.add(ln)
+                text = re.sub(r"\s+", " ", m.group(0))
+                out.append((ln, fn.name, "D8", f"`{text}`: a byte pointer from one field reaching {m.group(m.lastindex)} bytes further"))
+
+
+def loop_counter(fn, lc):
+    """True if the local `lc` is a loop counter: stepped by `++`, `--`, `+= k` or `x = x + k`, and compared in a `while` / `for` header."""
+    stepped = bool(lc.modifies) or any(re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\s*=\s*" + re.escape(lc.name) + r"\s*[-+]", fn.stmts[i][2])
+                                       for i in lc.writes if i != lc.stmt_idx)
+    if not stepped:
+        return False
+    return any(LOOP_HEAD.match(t) and re.search(r"(?<![\w.])" + re.escape(lc.name) + r"\b", t) and re.search(r"[<>]|!=", t) for s, e, t in fn.stmts)
+
+
+def rule_d9(fn, out):
+    for lc in fn.locals:
+        if lc.type not in NARROW or lc.is_ptr or lc.is_arr or lc.addr or not loop_counter(fn, lc):
+            continue
+        line = fn.line_of(lc.stmt_idx)
+        ctx = fn.near_comment(line)
+        for i, (s, e, t) in enumerate(fn.stmts):
+            if i in lc.modifies or (i in lc.writes and i != lc.stmt_idx) or (LOOP_HEAD.match(t) and re.search(r"\b" + lc.name + r"\b", t)):
+                ctx += " " + fn.near_comment(fn.line_of(i))
+        if not ALLOW_D9.search(ctx):
+            why = "its comment cites a size or formlint, not the asm" if re.search(r"\bB\b|bytes|smaller|formlint|plain", ctx) else "no comment cites the asm's sign-extension"
+            out.append((line, fn.name, "D9", f"`{lc.type} {lc.name}` counts a loop: {why}"))
+
+
+def rule_d10(fn, out):
+    seen = set()
+    lines = fn.src.text.split("\n")
+    for ln, body in fn.body_comments() + [(fn.src.line(fn.hs) - 1, fn.doc)]:
+        m = SCHED.search(body)
+        if m and sibling_comment(body):
+            continue                    # the allowed unused frame slot that sibling functions share (D5 accepts it): it names the slot and the siblings
+        if m and "NEEDED" in body:
+            continue                    # the allowed-reason marker of a reused dead variable / a narrow counter with its evidence
+        if m and fn.hs < fn.lo and ln <= len(lines) and ln > fn.src.line(fn.lo) and FORMLINT_SITE.search(lines[ln - 1]):
+            continue                    # formlint asks a narrow local, cast or mask for a comment on what the plain form does: its figures are not a device
+        if m and (ln, m.group(0)) not in seen:
+            seen.add((ln, m.group(0)))
+            out.append((ln, fn.name, "D10", f"a comment justifies the code by the compiler's output (`{m.group(0)}`): the reason must be in the logic"))
+
+
+FUNC_RULES = [rule_d1, rule_d2, rule_d3, rule_locals, rule_d7, rule_d8, rule_d9, rule_d10]
+
+
+# --- the file-level half of D8 (overlapping extern views) ---------------------------------------------
+
+def type_sizes(src_text, include_dir=None):
+    """{type: size}: the primitives, `PS1_LAYOUT(T, N)` asserts and plain `typedef struct` records of the file and of include/**/*.h."""
+    sizes = dict(PRIM_SIZE)
+    texts = [src_text]
+    if include_dir and os.path.isdir(include_dir):
+        for dp, _, fns in os.walk(include_dir):
+            texts += [read_text(os.path.join(dp, fn)) for fn in fns if fn.endswith(".h")]
+    for t in texts:
+        for m in re.finditer(r"PS1_LAYOUT\s*\(\s*(\w+)\s*,\s*(0[xX][0-9A-Fa-f]+|\d+)\s*\)", t):
+            sizes[m.group(1)] = int(m.group(2), 0)
+    for t in texts:
+        t = re.sub(r"/\*.*?\*/", "", t, flags=re.S)
+        for m in re.finditer(r"typedef\s+struct(?:\s+\w+)?\s*\{([^{}]*)\}\s*(\w+)\s*;", t):
+            if m.group(2) in sizes:
+                continue
+            total, ok = 0, True
+            for f in re.finditer(r"^\s*(?:unsigned\s+)?([A-Za-z_]\w*)\s+(\**)(\w+)(?:\[(0x[0-9A-Fa-f]+|\d+)\])?\s*;", m.group(1), re.M):
+                sz = 4 if f.group(2) else sizes.get(f.group(1))
+                if sz is None:
+                    ok = False
+                    break
+                total = (total + sz - 1) // sz * sz + sz * (int(f.group(4), 0) if f.group(4) else 1)
+            if ok and total:
+                sizes[m.group(2)] = total
+    return sizes
+
+
+def extern_views(src, sizes, new_lines):
+    """[(line, name, message)] for each `extern` record/array of the file whose address lies inside an element of another `extern` record/array, when one of
+    the two declarations is on a new line."""
+    ext = []
+    for m in re.finditer(r"^extern\s+(?:const\s+)?([A-Za-z_]\w*)\s+(\w+)\s*(\[[^\]]*\])?\s*;", src.lit, re.M):
+        a = re.fullmatch(r"D_([0-9A-F]{8})", m.group(2))
+        if a:
+            ext.append((int(a.group(1), 16), m.group(2), m.group(1), bool(m.group(3)), src.line(m.start())))
+    out = []
+    for addr, name, ty, arr, ln in ext:
+        for a2, n2, t2, arr2, ln2 in ext:
+            sz = sizes.get(t2)
+            if n2 == name or not sz or not (a2 < addr < a2 + sz) or (t2 in PRIM_SIZE and not arr2) or ty in PRIM_SIZE:
+                continue
+            if ln in new_lines or ln2 in new_lines:
+                out.append((ln, name, f"extern `{name}` ({ty}) starts {addr - a2} byte(s) into the {sz}-byte {t2} element of `{n2}` (line {ln2}): "
+                                      "a record view that begins mid-record; use the real field of the first"))
+    return out
+
+
+# --- drivers --------------------------------------------------------------------------------------------
+
+def lint_source(old, new, include_dir=None, only=None):
+    """[(line, func, rule id, message)] of the functions of `new` that are MATCHING and new or changed against `old` (None: every function counts as new)."""
+    src = Src(new)
+    old_src = Src(old) if old else None
+    cbl = src.comment_lines()
+    out, checked = [], []
+    for name in src.funcs:
+        if only is not None and name not in only:
+            continue
+        if old_src is not None and old_src.definition(name) == src.definition(name):
+            continue
+        checked.append(name)
+        fn = Fn(src, name, cbl)
+        for rule in FUNC_RULES:
+            rule(fn, out)
+    if checked and re.search(r"^extern\b", src.lit, re.M):
+        old_lines = {l.strip() for l in (old or "").split("\n")}
+        new_lines = {i + 1 for i, l in enumerate(new.split("\n")) if l.strip() and l.strip() not in old_lines}
+        used = set()
+        for name in checked:
+            f = src.funcs[name]
+            used.update(re.findall(r"\bD_[0-9A-F]{8}\b", src.lit[f[1]:f[3]]))
+        for ln, name, msg in extern_views(src, type_sizes(new, include_dir), new_lines):
+            if name in used:
+                out.append((ln, "(file)", "D8", msg))
+    seen, uniq = set(), []
+    for h in sorted(out, key=lambda h: (h[0], h[2], h[3])):
+        if h not in seen:
+            seen.add(h)
+            uniq.append(h)
+    return uniq
+
+
+def fmt(path, h):
+    line, func, rid, msg = h
+    return f"{path}:{line}: {func}: [{rid} {RULE[rid][1]}] {msg}"
+
+
+def ps1_source(path):
+    """A C file of the PS1 build (`src/main`, `src/ovl`, `src/logo`): the PC platform layer and the functests are not MATCHING code."""
+    return not re.match(r"(?:\./)?src/pc/", path)
+
+
+def lint_range(args):
+    if not 1 <= len(args) <= 2:
+        print("usage: devicelint.py --range BASE [HEAD]", file=sys.stderr)
+        return 2
+    base, head = args[0], args[1] if len(args) == 2 else "HEAD"
+    import shutil
+    import tempfile
+    tmp = tempfile.mkdtemp(prefix="devicelint-")
+    try:
+        for c in (base, head):
+            git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
+        names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", base, head, "--", "src").split("\n")
+        tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
+        if tar.returncode == 0:
+            subprocess.run(["tar", "-x", "-C", tmp], input=tar.stdout, check=True)
+        total = 0
+        for p in sorted(n for n in names if n.endswith(".c") and ps1_source(n)):
+            try:
+                new = git_out("show", f"{head}:{p}")
+            except RuntimeError:
+                continue
+            try:
+                old = git_out("show", f"{base}:{p}")
+            except RuntimeError:
+                old = ""
+            for h in lint_source(old or None, new, os.path.join(tmp, "include")):
+                print(fmt(p, h))
+                total += 1
+        print(f"devicelint --range: {total} finding(s)", file=sys.stderr)
+        return 1 if total else 0
+    except (RuntimeError, OSError, subprocess.CalledProcessError) as e:
+        print(f"devicelint --range: {e}", file=sys.stderr)
+        return 2
+    finally:
+        shutil.rmtree(tmp, ignore_errors=True)
+
+
+def lint_tree(dirs):
+    total, by_rule = 0, {}
+    inc = os.path.join(os.getcwd(), "include")
+    for d in dirs:
+        for dp, _, fns in sorted(os.walk(d)):
+            for fn in sorted(fns):
+                p = os.path.join(dp, fn)
+                if not fn.endswith(".c") or not ps1_source(p):
+                    continue
+                for h in lint_source(None, read_text(p), inc):
+                    print(fmt(p, h))
+                    total += 1
+                    by_rule[h[2]] = by_rule.get(h[2], 0) + 1
+    summary = ", ".join(f"{k} {v}" for k, v in sorted(by_rule.items(), key=lambda kv: int(kv[0][1:])))
+    print(f"devicelint --tree: {total} finding(s) ({summary})", file=sys.stderr)
+    return 1 if total else 0
+
+
+def show_rules():
+    for rid, name, what, ruling, allowed in RULES:
+        print(f"{rid} {name}\n    flags:   {what}\n    ruling:  {ruling}\n    allowed: {allowed or 'no reason (always a device)'}")
+    return 0
+
+
+def main(argv):
+    if argv and argv[0] == "--range":
+        return lint_range(argv[1:])
+    if argv and argv[0] == "--tree" and len(argv) > 1:
+        return lint_tree(argv[1:])
+    if argv and argv[0] == "--rules":
+        return show_rules()
+    print(__doc__.split("\n\n")[0], file=sys.stderr)
+    return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -15,7 +15,7 @@ void func_80101E68(s32);
 void func_8001EC0C(void);
 void func_8001F070(void);
 s16 func_80104A74(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -27,7 +27,7 @@ extern u8 D_8010A7A8[];
 extern u8 D_8010A7AC[];
 extern u8 D_8010A808[];
 void func_80100200(void);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E4C4(u8 *arg0, u8 *arg1);
 extern u32 D_8010AF44;
 extern StgEnt8 D_8010AF4C[];
@@ -116,8 +116,8 @@ s32 func_8002FE74(u32 arg0);
 extern s32 D_8010AFBC;
 extern u32 D_80111D98[];
 extern u32 D_8010C73C[];
-void func_8010215C(StgRec *arg0);
-void func_80102514(u8 *arg0);
+void func_8010215C(ObjHdr *h);
+void func_80102514(StgRec *arg0);
 extern u32 D_8010C76C[];
 void func_80102534(StgRec *arg0);
 extern u8 D_8010C77C[][16];
@@ -137,7 +137,7 @@ extern u8 D_8010C848[];
 void func_8010276C(StgRec *arg0);
 u8 func_80104AC4(StgRec *, s32, s32);
 void func_801028D0(StgRec *arg0);
-void func_801029B4(u8 *arg0);
+void func_801029B4(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801029DC(StgRec *arg0);
 void func_80102A58(StgRec *arg0);
@@ -152,13 +152,13 @@ void func_80102E00(StgRec *arg0);
 extern u8 D_8010C884[][16];
 extern u8 D_8010C874[];
 void func_80102E34(StgRec *arg0);
-void func_801032A4(u8 *arg0);
+void func_801032A4(StgRec *arg0);
 void func_801032CC(StgRec *arg0);
 void func_80103374(StgRec *arg0);
 extern u32 D_8010C8B4[];
 void func_80103400(StgRec *arg0);
 void func_8010343C(StgRec *arg0);
-void func_80103860(u8 *arg0);
+void func_80103860(StgRec *arg0);
 void func_80103888(StgRec *arg0);
 void func_80103930(StgRec *arg0);
 void func_80103994(StgRec *arg0);
@@ -205,17 +205,17 @@ s32 func_80104A34(u8 arg0);
 extern u8 D_8010C6C0[];
 s16 func_80104A74(StgRec *arg0, s32 arg1);
 extern u32 D_8010C974[];
-void func_80104B6C(StgRec *arg0);
+void func_80104B6C(ObjHdr *h);
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_8010C980[];
 void func_80104CB8(StgRec *arg0);
-void func_80104E08(u8 *arg0);
+void func_80104E08(StgRec *arg0);
 extern u32 D_8010C9AC[];
-void func_80105474(StgRec *arg0);
-void func_80105794(u8 *arg0);
+void func_80105474(ObjHdr *h);
+void func_80105794(StgRec *arg0);
 extern u32 D_8010CA4C[];
 s32 func_80107850(StgRec *arg0);
 void func_80106B28(StgRec *arg0);
@@ -231,11 +231,11 @@ extern u32 D_8010CAB8[];
 void func_80107EB0(StgRec *arg0);
 void func_80107F60(StgRec *arg0);
 extern u32 D_8010CBB8[];
-void func_801089B8(StgRec *arg0);
-void func_80108FD0(void);
-void func_80108FD8(void);
+void func_801089B8(ObjHdr *arg0);
+void func_80108FD0(StgRec *arg0);
+void func_80108FD8(StgRec *arg0);
 extern u32 D_80111C84[];
-void func_80108FE0(StgRec *arg0);
+void func_80108FE0(ObjHdr *arg0);
 extern u32 D_80111C90[];
 void func_801090CC(StgRec *arg0);
 void func_80031A4C(u8 *);
@@ -246,7 +246,7 @@ extern u32 D_80111CC4[];
 void func_80109B28(ObjHdr *h);
 void func_80109EB8(StgRec *arg0);
 extern u32 D_80111D14[];
-void func_80109FA0(StgRec *arg0);
+void func_80109FA0(ObjHdr *arg0);
 void func_80109FDC(StgRec *arg0);
 extern u8 D_800987B5;
 extern u8 D_80111CE0[];
@@ -346,8 +346,10 @@ void func_8010A044(StgRec *arg0) {
 
 extern u32 D_80111D20[];
 
-void func_8010A248(StgRec *arg0) {
-    PS1_FN(StgFn, D_80111D20[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80111D20 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_8010A248(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80111D20[obj->f08])(obj);
 }
 
 u8 *func_8001EAE8(u8 *arg0);
@@ -364,6 +366,7 @@ void func_8010A284(StgRec *arg0) {
 
 s32 func_8010A484(StgRec *arg0);
 
+/* With t = the record that f1C points to: when t's state is 0 and func_8010A484(t) returns non-zero in its low byte, f08 = 2, f09 = 0. */
 void func_8010A2D4(StgRec *arg0) {
     StgRec *temp_a0;
 

@@ -18,3 +18,88 @@ exceptions:
     reason: >-
       text.c only stores to it (the unsized-array form matches those stores); in text_80105994.c func_80106C1C does `D_800C356C += 1` after a
       compare, which matches only as the scalar (the array form keeps the address in a register across the call: 304 vs 308 B, 9 differing lines)
+  - globals: [D_80098824]
+    files:
+      - src/main/game_80017618.c
+      - src/main/game.c
+      - src/main/game_8001FE38.c
+      - src/main/game_800203A8.c
+      - src/main/game_800485E4.c
+      - src/main/game_80064060.c
+    reason: >-
+      one word, declared `s32 D_80098824[]` in main (absolute lui addressing at -G32; at -G0 the [] form builds its address once); the -G0 loader
+      file game_80017618.c needs the scalar, which reloads the address per access as its functions do (its comment at the declaration)
+  - globals: [D_800987D4]
+    files:
+      - src/main/game_800485E4.c
+      - src/main/game_8001FE38.c
+      - src/main/game_8002037C.c
+      - src/main/game_80063058.c
+    reason: >-
+      a byte of the gp window: the -G32 unit game_800485E4.c needs the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
+      the -G0 blocks game_8002037C.c, game_8001FE38.c and game_80063058.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19, 2026-10-25 and 2026-10-28)
+  - globals: [D_800B526D]
+    files:
+      - src/ovl/st1a/text.c
+      - src/ovl/st1a/text_80103CB8.c
+      - src/ovl/st1a/text_80124060.c
+      - src/ovl/st1a/text_8012B97C.c
+    reason: >-
+      func_801031C8 (text.c) does `D_800B526D |= 0x10` after a run of other global stores and matches only as the scalar (lui/lbu, lui/sb); the
+      unsized-array form keeps the address in a0 across them (score 635, 16 differing lines) (m7-sweep89). The stage init func_80104EC8
+      (text_80103CB8.c) also ORs a bit into it as a scalar byte (`lui v1; lbu` and a separate `lui at; sb`); the other two files match only with
+      the unsized-array form (one address register shared by the load and the store)
+  - globals: [D_800B55EA]
+    files:
+      - src/ovl/st1a/text.c
+      - src/ovl/st1a/text_80103CB8.c
+      - src/ovl/st1a/text_80105278.c
+    reason: >-
+      text_80103CB8.c stores -1 into it (`li v0,-1`; the u16 form builds 0xffff with ori); func_80106F38 in text_80105278.c copies it to an s16 with
+      lhu, which matches only as u16 (the s16 form loads with lh); text.c keeps the u16 declaration st1a_decls.h gave it (func_801031C8 stores -1
+      through an s16 view)
+  - globals: [D_80098934]
+    files:
+      - src/main/game_80013FB8.c
+      - src/main/game.c
+      - src/main/game_80014394.c
+      - src/main/game_800155A4.c
+      - src/main/game_80017618.c
+      - src/main/game_800203A8.c
+      - src/main/game_80064060.c
+      - src/main/game_envelope.c
+    reason: >-
+      the display-buffer pointer, declared `u32 D_80098934[]` in main (absolute lui addressing at -G32); the -G0 files game_80013FB8.c
+      (Title_draw_backdrop, D1 amendment 2026-10-27) and game_80014394.c (func_80014394, sixteenth, 2026-10-28) need the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
+      in a saved register: 36 lines differ)
+  - globals: [D_800B531A, D_800B531B, D_800B5321]
+    files:
+      - src/main/game_80063058.c
+      - src/main/game_8001F23C.c
+      - src/main/game_8005ECE0.c
+      - src/main/game_80064060.c
+      - src/main/game_800485E4.c
+    reason: >-
+      bytes of the gp window, declared as unsized arrays in the -G32 units (absolute lui addressing); the -G0 block game_80063058.c (the debug-menu
+      cursor steps, D1 amendment 2026-10-28) needs the plain scalar, whose every access is its own lui/lb|sb: at -G0 the [] form keeps one address
+      register across the compare and the store (func_80063058 18 lines differ, func_80063334 45, func_80063604 29, func_800638D8 35)
+  - globals: [D_800C1B10]
+    files:
+      - src/main/game_80063BA8.c
+      - src/main/game.c
+      - src/main/game_800155A4.c
+      - src/main/game_8001F23C.c
+      - src/main/game_8003BE40.c
+      - src/main/game_80064060.c
+    reason: >-
+      Game_work's base, viewed per unit as the struct (GameRec, StepWork) or a byte array (s8 for the signed state byte in game_80063BA8.c, u8 elsewhere);
+      the lines in game_80063BA8.c moved unchanged from game_8006259C.c when the -G0 cut split it (D1 amendment 2026-10-28), their type is the one that
+      matched there; one shared view across the old units is a separate struct task
+  - globals: [D_800C4C48]
+    files:
+      - src/main/game_80017618.c
+      - src/main/game_800155A4.c
+    reason: >-
+      Scene_work's first byte: the loader tail in game_80017618.c reaches it through the `u8 []` form its matching functions were written against,
+      game_800155A4.c tests it as the plain scalar; both declarations predate the loader cut and its undo (d1lane1 r2, 2026-10-28), which only moved
+      the pair back into one file

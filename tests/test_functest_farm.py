@@ -19,10 +19,13 @@ import importlib.util
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("functest_farm", ROOT / "tools/pc/functest_farm.py")
-ff = importlib.util.module_from_spec(spec)
-sys.modules["functest_farm"] = ff
-spec.loader.exec_module(ff)
+if "functest_farm" in sys.modules:      # one module object (and one FarmError) for every test file and for the tools that bind it at import time
+    ff = sys.modules["functest_farm"]
+else:
+    spec = importlib.util.spec_from_file_location("functest_farm", ROOT / "tools/pc/functest_farm.py")
+    ff = importlib.util.module_from_spec(spec)
+    sys.modules["functest_farm"] = ff
+    spec.loader.exec_module(ff)
 
 FAKE_SSH = r'''#!{python}
 import json, os, subprocess, sys
@@ -36,6 +39,10 @@ with open(os.path.join(state, "ssh.log"), "a") as f:
 with open(os.path.join(state, "hosts.log"), "a") as f:
     f.write(host + "\n")
 cfg = json.load(open(os.path.join(state, "cfg.json")))
+fail = cfg.get("fail_cmd")              # [host, text]: that command on that host fails without running
+if fail and host == fail[0] and fail[1] in cmd:
+    sys.stderr.write("fake ssh: command refused\n")
+    sys.exit(1)
 p = subprocess.run(["bash", "-c", cmd], stdin=sys.stdin, capture_output=True)
 if "farm map" in cmd and cfg.get("drop_map_reply", 0) > 0 and p.returncode == 0:
     cfg["drop_map_reply"] -= 1
@@ -86,7 +93,7 @@ if cmd == "map":
         save()
         sys.exit(0)
     group = "g%07d" % st["next"]
-    attempt = int(key.rsplit("-a", 1)[1]) if key else 1
+    attempt = int(key.split("@")[0].rsplit("-a", 1)[1]) if key else 1
     jobs = []
     for arg in args:
         job = {{"id": jid(), "group": group, "key": key, "state": "queued", "active": True, "cwd": os.getcwd(), "argv": argv + [arg], "name": "%s[%s]" % (opts.get("-n"), arg),
@@ -203,6 +210,21 @@ elif b == "failfast":
 '''
 
 
+FAKE_SERVBOT = '''#!/bin/sh
+# `servbot current`: the task named by FAKE_SERVBOT_TAG, or exit 1 (no task)
+[ "$1" = current ] && [ -n "$FAKE_SERVBOT_TAG" ] && { echo "$FAKE_SERVBOT_TAG"; exit 0; }
+exit 1
+'''
+
+
+def install_servbot(bin_dir, monkeypatch):
+    """A fake `servbot` first on PATH, so a run never asks the real one: no task unless the test sets FAKE_SERVBOT_TAG."""
+    p = bin_dir / "servbot"
+    p.write_text(FAKE_SERVBOT)
+    p.chmod(0o755)
+    monkeypatch.delenv("FAKE_SERVBOT_TAG", raising=False)
+
+
 class Env:
     def __init__(self, tmp, monkeypatch):
         self.tmp = tmp
@@ -218,6 +240,7 @@ class Env:
             p.write_text(body.replace("{python}", py).replace("{{", "{").replace("}}", "}"))
             p.chmod(0o755)
         # the fake farm and the jobs share one PATH with the fakes first (the ssh command runs `bash -c cmd` here)
+        install_servbot(self.bin, monkeypatch)
         monkeypatch.setenv("PATH", f"{self.bin}{os.pathsep}{os.environ['PATH']}")
         monkeypatch.setenv("FAKE_FARM", str(self.state))
         monkeypatch.setenv("FUNCTEST_FARM_FAST", "1")
@@ -393,6 +416,73 @@ def test_every_submit_has_a_key_and_a_lost_reply_resends_the_same_command(env, c
     n_ids = len(env.st()["jobs"])
     assert n_ids == len({j["id"] for j in env.st()["jobs"]}) and n_ids >= 1          # the farm made one set of jobs, not two
     assert PASS_RE.match(last_line(capsys))
+
+
+# ---- the Servbot task tag on the farm keys -----------------------------------------------------------------------------------------------------
+
+def test_no_servbot_task_means_no_tag(env, capsys):
+    assert env.run() == 0
+    keys = {j["key"] for j in env.st()["jobs"]}
+    assert keys and all(k.startswith("mml-ft-") and "@" not in k and k.endswith("-a1") for k in keys)
+
+
+def test_the_servbot_task_ends_every_key(env, capsys, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "mml-task.7_x")
+    assert env.run() == 0
+    keys = {j["key"] for j in env.st()["jobs"]}
+    assert keys and all(k.startswith("mml-ft-") and k.endswith("-a1@mml-task.7_x") for k in keys)
+    assert PASS_RE.match(last_line(capsys))                                     # the run still finds its own records by the prefix
+
+
+def test_a_retry_keeps_the_tag_and_a_lost_reply_the_whole_key(env, capsys, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "t1")
+    env.cfg(drop_map_reply=1)
+    assert env.run() == 0
+    maps = env.calls("map")
+    assert len(maps) == 2 and maps[0] == maps[1] and maps[0][maps[0].index("--key") + 1].endswith("-a1@t1")
+    assert len({j["key"] for j in env.st()["jobs"]}) == 1
+
+
+def test_a_resubmitted_lost_job_has_the_next_attempt_and_the_same_tag(env, capsys, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "t1")
+    env.cfg(lost=["b001"])
+    assert env.run("--max-jobs", "3") == 0
+    keys = [m[m.index("--key") + 1] for m in env.calls("map")]
+    assert len(keys) == 2 and keys[0].endswith("-a1@t1") and keys[1].endswith("-a2@t1") and keys[0][:-6] == keys[1][:-6]
+
+
+def test_a_long_tag_cuts_the_token_never_the_tag():
+    tag = "T" * 75
+    prefix = ff.run_prefix(ff.KEY_PREFIX, "0123456789abcdef", tag)
+    key = ff.tagged_key(prefix, 99, tag)
+    assert prefix.startswith(ff.KEY_PREFIX) and key.endswith("@" + tag) and len(key) <= ff.KEY_MAX
+    assert ff.run_prefix(ff.KEY_PREFIX, "0123456789abcdef", "t1") == "mml-ft-0123456789abcdef-"       # a short tag leaves the token whole
+
+
+def test_a_tag_too_long_for_any_key_fails_clearly_before_any_farm_call(env, capsys, monkeypatch):
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "T" * 90)
+    assert env.run() == 2
+    assert "too long for a farm key" in capsys.readouterr().err
+    assert not env.st()["calls"] and runs_left(env) == []
+    with pytest.raises(ff.FarmError):
+        ff.check_tag(ff.KEY_PREFIX, "T" * 90)
+
+
+def test_servbot_tag_reads_the_current_task_and_refuses_odd_answers(tmp_path, monkeypatch):
+    bin_dir = tmp_path / "sb"
+    bin_dir.mkdir()
+    install_servbot(bin_dir, monkeypatch)
+    monkeypatch.setenv("PATH", str(bin_dir) + os.pathsep + os.environ["PATH"])
+    assert ff.servbot_tag() == ""                                               # exit 1
+    monkeypatch.setenv("FAKE_SERVBOT_TAG", "mml-farmtag1")
+    assert ff.servbot_tag() == "mml-farmtag1"
+    for odd in ("two words", "a@b", "-lead", "x/y"):
+        monkeypatch.setenv("FAKE_SERVBOT_TAG", odd)
+        assert ff.servbot_tag() == ""
+    (bin_dir / "servbot").write_text("#!/bin/sh\necho; exit 0\n")                # empty output
+    assert ff.servbot_tag() == ""
+    monkeypatch.setenv("PATH", str(tmp_path / "nothing"))                       # no servbot command at all
+    assert ff.servbot_tag() == ""
 
 
 def test_lost_job_resubmitted_once(env, capsys):
@@ -693,6 +783,30 @@ def test_node_and_lab_results_are_merged(env, capsys):
     assert node_runs_left(env) == [] and runs_left(env) == []
 
 
+def interrupted_by_signal(self, group, jobs, deadline_at):
+    self.sig.num = ff.signal.SIGINT                # what the handler does: the flag stays set for the whole cleanup
+    raise ff.Cancelled()
+
+
+def test_node_interrupt_removes_both_run_folders_and_the_uploads(env, capsys, monkeypatch):
+    env.cfg(node_all=True, hold=True)
+    monkeypatch.setattr(ff.Run, "wait", interrupted_by_signal)
+    assert env.run(*env.node_args()) == 130
+    assert node_runs_left(env) == [] and runs_left(env) == []                    # the node's folder is removed although the signal flag is set
+    assert all(not j["active"] for j in env.st()["jobs"])
+    assert not list((env.data / "functest").glob("*.up-*")) and not list((env.node_data / "functest").glob("*.up-*"))
+
+
+def test_node_interrupt_with_a_node_cleanup_failure_is_exit_2_and_names_what_is_left(env, capsys, monkeypatch):
+    env.cfg(node_all=True, hold=True, fail_cmd=["node@box", "rm -rf"])
+    monkeypatch.setattr(ff.Run, "wait", interrupted_by_signal)
+    assert env.run(*env.node_args()) == 2                                        # not 130: a folder on the node is still there
+    err = capsys.readouterr().err
+    assert "NOT everything was cleaned up" in err
+    assert re.search(r"run folder \S+ on chris-box still exists", err)
+    assert len(node_runs_left(env)) == 1 and runs_left(env) == []               # the lab side was cleaned
+
+
 def test_node_fail_still_cleans_both_folders(env, capsys):
     env.cfg(node_all=True, behaviour={"f_c": "fail"})
     assert env.run(*env.node_args()) == 1
@@ -767,3 +881,51 @@ def test_stale_folders_on_the_node_are_expired_too(env, capsys):
     env.cfg(node_all=True)
     assert env.run(*env.node_args()) == 0
     assert node_runs_left(env) == []
+
+
+def plant_stale_after_wait(monkeypatch, env, victim, stale_side, selected_side):
+    """After the jobs ended, delete the victim's result on the side its batch ran on and leave a complete stale copy on the other side."""
+    real_wait = ff.Run.wait
+
+    def wait(self, group, jobs, deadline_at):
+        rc = real_wait(self, group, jobs, deadline_at)
+        sides = {"nfs": env.runs, "node": env.node_runs}
+        sel = next(sides[selected_side].glob("*/res"))
+        oth = next(sides[stale_side].glob("*/res"))
+        stale = {ext: (sel / f"{victim}.{ext}").read_text() for ext in ("out", "meta", "time") if (sel / f"{victim}.{ext}").exists()}
+        for ext in stale:
+            (sel / f"{victim}.{ext}").unlink()
+            (oth / f"{victim}.{ext}").write_text(stale[ext])
+        return rc
+
+    monkeypatch.setattr(ff.Run, "wait", wait)
+
+
+def test_a_stale_result_on_the_node_does_not_hide_a_missing_one_on_the_lab_side(env, capsys, monkeypatch):
+    env.cfg(node_batches=[])                       # every batch ran on the lab machines; the node's folder exists but holds nothing
+    plant_stale_after_wait(monkeypatch, env, "f_a", stale_side="node", selected_side="nfs")
+    assert env.run(*env.node_args(), "-v") == 2
+    cap = capsys.readouterr()
+    assert "no result and no retry for: f_a" in cap.err and "pc-functest FARM" not in cap.out
+    assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def test_a_stale_result_on_the_lab_side_does_not_hide_a_missing_one_on_the_node(env, capsys, monkeypatch):
+    env.cfg(node_all=True)
+    plant_stale_after_wait(monkeypatch, env, "f_a", stale_side="nfs", selected_side="node")
+    assert env.run(*env.node_args(), "-v") == 2
+    cap = capsys.readouterr()
+    assert "no result and no retry for: f_a" in cap.err and "pc-functest FARM" not in cap.out
+    assert node_runs_left(env) == [] and runs_left(env) == []
+
+
+def test_a_batch_the_farm_has_no_record_of_is_resubmitted_once_then_an_error(env, capsys, monkeypatch):
+    env.cfg(node_all=True)
+    monkeypatch.setattr(ff.Remote, "records", lambda self, cwd, prefix, active=False: [])
+    assert env.run(*env.node_args()) == 2
+    maps = env.calls("map")
+    assert len(maps) == 2                                                       # one resubmit, never a third
+    keys = [m[m.index("--key") + 1] for m in maps]
+    assert keys[0].endswith("-a1") and keys[1].endswith("-a2") and keys[0][:-3] == keys[1][:-3]
+    cap = capsys.readouterr()
+    assert "no result for" in cap.err and "pc-functest FARM" not in cap.out

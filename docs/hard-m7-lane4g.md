@@ -6,7 +6,7 @@ The earlier near misses were retried with the tools that had moved on (the farm 
 | Function | Unit | State | Tried |
 |---|---|---|---|
 | `func_8001F580` | `game_8001F23C.c` | 6 lines off (`s1`/`s2` swapped), size right | `s16` parameter (3 lines off but the call to `Pool_free_below_entry_area` gets the sign extension: 104 B against 100), a copy local (88 B), `s16 id = (s16)arg0` read for the store only (the best: 6 lines, score 38); farm permuter 8 min: its only hit (score 0) puts the same store in both arms of `if (arg0)`, a scheduling device |
-| `func_8006888C` | `game_envelope.c` | not tried | the call into the overlay (`func_80101D94`) needs a `PC_HOOK` (`include/pc_hooks.h` is not this lane's) |
+| `func_8006888C` | `game_envelope.c` | MATCHING (m7-farmhits10, `PC_HOOK st18_pool_slot_make`) | the call into the overlay (`func_80101D94`) needed a `PC_HOOK` |
 | `func_8002DE5C` | `game_8002D004.c` | not retried | the sweeps end at 0x800C4B00 and 0x800A4708, which are not the pool ends `Pool_reset` uses (D_800C3580 has 4 records of 0x5A4 there, the sweep strides 0x560): the records are not identified, and the end addresses need names in `include/memmap.h` |
 | `func_80030D30` | `game_8002D004.c` | not tried | 0x1B8 bytes of fixed-point steps (two divisions, `SquareRoot0`, `ratan2`), over the box |
 | `func_8001AA8C`, `func_8005331C` | `game_80017618.c`, `game_800485E4.c` | not tried | need record layouts first (sound sequence tables; the `MATRIX` frame of the sibling of `func_80051F08`) |

@@ -115,6 +115,7 @@ void func_8010BBD4(StgRec *obj) {
     }
 }
 
+/* f22 = (the halfword at scratchpad offset 0x2 << 3) & 0x60. */
 void func_8010BE64(StgFx *fx) {
     u32 t = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     t = t << 3;

@@ -13,7 +13,7 @@ Base `38f6f0ec` (lane3 `90eb8cd4` with master `717f92b1` merged: master did not 
 the target keeps `skip` in `s2` and the row pointer in `s1`, and the 0xE0 arm sits after the 0x60 arm's tail. What the asm does that the first reading missed: `skip` (`s2`) is cleared by **every row of
 another kind than 0x20** and is *not* cleared by a 0x20 row, so a 0x20 row after a skipped row (of either kind) is skipped too; the functest has that as a literal row pair and a model-only control.
 
-Functest `src/pc/functest/st13_func_80108090.c` (one test for the three units): an asm model run over the same 2 MiB image (the real pool allocators and `func_8001DCD0`, the flag query `func_8001DA58` a recording double
+Functest `src/pc/functest/st13_func_80108090.c` (one test for the three units): an asm model run over the same 2 MiB image (the real pool allocators and `func_8001DCD0`, the flag query `Sce_flag_test` a recording double
 that answers from the image's flag table), 400 seeded scenes per unit (flag table, the three pools' in-use words, 1 to 7 rows), a literal scene of nine rows (the expected fields as numbers, the flag queries in order, no stray store
 outside the used slots), 14 model-only controls (each differs on at least 18 cases) and 26 hand mutants of the C, **all caught**: the 0x35 sub-kind, `skip` cleared at every row, the 0x20 flag read from `f30`, the two selectors
 swapped, the 0x60C clear left out or asked as 0x60D, the word +0x1C from the wrong halfword, the byte 7 shifted by 3, the end test `f00 > 0`, the 0xE0 halfwords swapped, the 0x20 object from the 0x60 pool, the word +0x18 from the

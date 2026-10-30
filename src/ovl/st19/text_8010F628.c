@@ -23,14 +23,14 @@ void func_80111EFC();
 extern s32 D_800C4C58;
 void func_8001DEE4(void);
 extern s32 D_800989FC;
-extern s8 D_800C1B62;
+extern s8 D_800C1B62[];
 extern s32 D_801171D0;
 extern StgEnt8 D_801171D8[];
 void func_8010E7B8(StgRec *);
 void func_8010E7F4(StgRec *);
 void func_8010E6D8(StgRec *);
 s16 func_8010378C(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_801099CC(void *arg0);
@@ -52,11 +52,10 @@ extern u8 D_800989F8[];
 void func_801007CC(void);
 void func_80017C30(u32 a);
 void func_8001D854(u8 a);
-s32 func_8001DA58(u32 a);
+s32 Sce_flag_test(u32 a);
 extern s16 D_80098A72;
 extern u8 D_800B526D;
 void func_80100820(StgRec *arg0);
-s32 func_8001DA58(u32 arg0);
 void func_801008F0(StgRec *arg0);
 void func_8010094C(StgRec *arg0);
 void func_8001DF10(void *);
@@ -84,8 +83,8 @@ void func_80100DDC(StgRec *arg0);
 extern u8 D_801171A0[];
 void func_80100E28(StgRec *arg0);
 extern u32 D_80117794[];
-void func_80100E74(StgRec *arg0);
-void func_8010122C(u8 *arg0);
+void func_80100E74(ObjHdr *arg0);
+void func_8010122C(StgRec *arg0);
 extern u32 D_801177C4[];
 void func_8010124C(StgRec *arg0);
 extern u8 D_801177D4[][16];
@@ -105,7 +104,7 @@ extern u8 D_801178A0[];
 void func_80101484(StgRec *arg0);
 u8 func_801037DC(StgRec *, s32, s32);
 void func_801015E8(StgRec *arg0);
-void func_801016CC(u8 *arg0);
+void func_801016CC(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_801016F4(StgRec *arg0);
 void func_80101770(StgRec *arg0);
@@ -120,13 +119,13 @@ void func_80101B18(StgRec *arg0);
 extern u8 D_801178DC[][16];
 extern u8 D_801178CC[];
 void func_80101B4C(StgRec *arg0);
-void func_80101FBC(u8 *arg0);
+void func_80101FBC(StgRec *arg0);
 void func_80101FE4(StgRec *arg0);
 void func_8010208C(StgRec *arg0);
 extern u32 D_8011790C[];
 void func_80102118(StgRec *arg0);
 void func_80102154(StgRec *arg0);
-void func_80102578(u8 *arg0);
+void func_80102578(StgRec *arg0);
 void func_801025A0(StgRec *arg0);
 void func_80102648(StgRec *arg0);
 void func_801026AC(StgRec *arg0);
@@ -222,16 +221,16 @@ void func_80107560(StgRec *arg0);
 void func_801075B4(StgRec *arg0);
 void func_80107630(StgRec *arg0);
 extern u32 D_80117EBC[];
-void func_801076E8(StgRec *arg0);
-void func_80108018(u8 *arg0);
+void func_801076E8(ObjHdr *arg0);
+void func_80108018(StgRec *arg0);
 void func_80108038(StgRec *arg0);
 void func_80108044(StgRec *arg0);
 void func_80108D18();
 void func_8010806C(StgRec *arg0);
 void func_801086F0(StgRec *arg0);
 extern u32 D_8011804C[];
-void func_80108F20(StgRec *arg0);
-void func_8010977C(void);
+void func_80108F20(ObjHdr *arg0);
+void func_8010977C(StgRec *arg0);
 void func_80109784(StgRec *arg0);
 void func_801097A8(StgRec *arg0);
 void func_801097D8(StgRec *arg0);
@@ -242,19 +241,19 @@ extern u8 D_80117F17[];
 extern u8 D_80117F19[];
 void func_80109874(StgRec *arg0);
 extern u32 D_80118070[];
-void func_80109B18(StgRec *arg0);
+void func_80109B18(ObjHdr *arg0);
 void func_8010A04C(StgRec *arg0, StgFx *arg1);
 void func_8010A08C(StgRec *arg0, StgFx *arg1);
 extern u32 D_80118094[];
-void func_8010A0BC(StgRec *arg0);
+void func_8010A0BC(ObjHdr *arg0);
 extern u32 D_80118164[];
-void func_8010AEBC(StgFx *arg0);
+void func_8010AEBC(ObjHdr *arg0);
 void func_8010B320(u8 *arg0);
-void func_8010C248(u8 *arg0);
+void func_8010C248(StgRec *arg0);
 extern u32 D_8011822C[];
-void func_8010C268(StgRec *arg0);
-void func_8010C880(void);
-void func_8010C888(void);
+void func_8010C268(ObjHdr *arg0);
+void func_8010C880(StgRec *arg0);
+void func_8010C888(StgRec *arg0);
 extern u32 D_80118258[];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void func_8010C890(ObjHdr *h);
@@ -262,7 +261,7 @@ extern u32 D_80118264[];
 void func_8010CB64(StgRec *arg0);
 void func_8010D6D8(u8 arg0, u8 arg1);
 extern u32 D_80118290[];
-void func_8010D718(StgRec *arg0);
+void func_8010D718(ObjHdr *arg0);
 extern u32 D_801182D0[];
 extern u32 D_8011829C[];
 void func_8010D804(StgRec *arg0);
@@ -273,7 +272,7 @@ void func_8010D950(StgRec *arg0);
 void func_8010E260(ObjHdr *h);
 void func_8010E5F0(StgRec *arg0);
 void func_8010E764(StgRec *arg0);
-void func_8010E798(u8 *arg0);
+void func_8010E798(StgRec *arg0);
 extern u32 D_801182EC[];
 void func_8010E7B8(StgRec *arg0);
 void func_8010E93C(ObjHdr *h);
@@ -287,7 +286,7 @@ extern u32 D_80118328[];
 extern u32 D_80118338[];
 void func_8010ED28(ObjHdr *h);
 extern u32 D_80118348[];
-void func_8010F5EC(StgRec *arg0);
+void func_8010F5EC(ObjHdr *arg0);
 /* Two three-byte rows of the table at D_80100420 / D_80100424 (PS1-layout), copied to the stack with a gap of five bytes between them. */
 typedef struct { s8 a, b, c; } StgTri;
 PS1_LAYOUT(StgTri, 3);
@@ -376,6 +375,8 @@ void func_8010F628(StgRec *h) {
     }
 }
 
+/* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the word at +0x18 and adds 8
+ * to the halfword at +0x24. */
 void func_8010F8B8(StgRec *arg0) {
     arg0->f0B--;
     if (arg0->f0B == 0) {
@@ -386,6 +387,9 @@ void func_8010F8B8(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x24) += 8; /* PS1-layout */
 }
 
+/* Switch on f09: above 1 it returns. At 0 it sets f09 = 1 and, by f0C (0, 1 or 2), sets f18 to 0x2E000080, 0x2E008000 or 0x2E008080 and
+ * f26 to 8, 0x800 or 0x808 (other f0C leave them). From 0 or 1: when f24 is at least 0x20 it sets f09 = 2 and f24 = 0, otherwise it adds
+ * 6 to f24 and f26 to f18. */
 void func_8010F91C(StgRec *h) {
     StgFx *arg0 = (StgFx *)h;
     s16 temp; /* matching: temp stays an s16 (an s32 local removes the original extra move and the eight-byte frame, changes twelve listing lines and shrinks the function from 228 to 216 bytes) */
@@ -425,15 +429,18 @@ void func_8010F91C(StgRec *h) {
     arg0->f18 += arg0->f26;
 }
 
-void func_8010FA00(StgFx *arg0) {
-    if (arg0->f24 <= 0) {
-        func_80031988((u8 *)arg0);
+/* When f24 is 0 or less calls func_80031988(record) and returns; otherwise subtracts 8 from f24 and f26 from f18. */
+void func_8010FA00(StgRec *h) {
+    if (((StgFx *)h)->f24 <= 0) {
+        func_80031988((u8 *)h);
         return;
     }
-    arg0->f24 -= 8;
-    arg0->f18 -= arg0->f26;
+    ((StgFx *)h)->f24 -= 8;
+    ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
+/* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the word at +0x18, adds f0C to the halfword
+ * at +0x24 and subtracts 1 from f09. */
 void func_8010FA54(StgRec *arg0) {
     if (arg0->f09 == 0) {
         func_80031988((u8 *)arg0);
@@ -446,20 +453,74 @@ void func_8010FA54(StgRec *arg0) {
 
 extern u32 D_80118480[];
 
-void func_8010FAC4(StgFx *arg0) {
-    PS1_FN(StgFxFn, D_80118480[arg0->f3])(arg0);
+/* Calls the function that D_80118480 holds at index f3, with the record. */
+void func_8010FAC4(ObjHdr *h) {
+    PS1_FN(StgFxFn, D_80118480[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
 extern u32 D_80118488[];
 
-void func_8010FB00(StgRec *arg0) {
-    PS1_FN(StgFn, D_80118488[arg0->f08])(arg0);
+/* Calls the function that D_80118488 holds at index f08, with the record. */
+void func_8010FB00(StgFx *h) {
+    PS1_FN(StgFn, D_80118488[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FB3C);
+extern u16 D_80118388[][3];
+
+/* The object fields func_8010FB3C sets up (PS1-layout: offsets in the comments; overlaps StgRec, so it is its own type). */
+typedef struct {
+    u8 pad0[0x8];
+    u8 f08;         /* 0x08 */
+    u8 f09;         /* 0x09 */
+    u8 f0A;         /* 0x0A */
+    u8 f0B;         /* 0x0B */
+    s8 f0C;         /* 0x0C */
+    u8 f0D;         /* 0x0D */
+    s8 f0E;         /* 0x0E */
+    u8 f0F;         /* 0x0F */
+    u8 pad10[0xC];
+    u16 f1C;        /* 0x1C */
+    u16 f1E;        /* 0x1E */
+    u16 f20;        /* 0x20 */
+    u8 pad22[0x2];
+    u16 f24;        /* 0x24 */
+    u8 pad26[0x2];
+    u8 pad28[0x20]; /* 0x28, a byte at every second offset is written */
+} StgDialRec;
+PS1_LAYOUT(StgDialRec, 0x48);
+
+/* Sets f08 = 1, f0D = 1, clears f09, f0A, f0B and f0F, sets f0E = f0C * 4, the halfwords f1C, f1E and f20 to the three halfwords
+ * of D_80118388[f0C] and f24 = 8, then stores i * 8 at the byte +0x28 + 2 * i for i = 0..15. */
+void func_8010FB3C(StgRec *rec) {
+    StgDialRec *arg0 = (StgDialRec *)rec;
+    u32 i;
+    s8 *p;
+
+    arg0->f08 = 1;
+    arg0->f0D = 1;
+    arg0->f09 = 0;
+    arg0->f0A = 0;
+    arg0->f0B = 0;
+    arg0->f0F = 0;
+    /* f0C is reread from memory at each use: caching it in a local changes 19 lines and shrinks the function from 184 to 148 bytes */
+    arg0->f0E = arg0->f0C * 4;
+    arg0->f1C = D_80118388[arg0->f0C][0];
+    arg0->f1E = D_80118388[arg0->f0C][1];
+    arg0->f20 = D_80118388[arg0->f0C][2]; /* f20 before f24: the original's schedule */
+    arg0->f24 = 8;
+    i = 0;
+    p = (s8 *)((u8 *)arg0 + 0x28); /* PS1-layout */
+    do { /* bottom-tested counted loop, the 16 entries are 2 bytes apart */
+        *p = i * 8;
+        i++;
+        p += 2;
+    } while (i < 0x10U);
+}
 
 extern u8 D_8011835C[];
 
+/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set; sets f08 = 2 when D_8011835C[f0C * 2] is at most
+ * D_800C4C50. */
 void func_8010FBF4(StgRec *arg0) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         arg0->f0E = (u8) (arg0->f0E + 1);
@@ -471,6 +532,8 @@ void func_8010FBF4(StgRec *arg0) {
 
 void func_8010FCD4(StgRec *);
 
+/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls func_8010FCD4(record), and calls func_80031988(record)
+ * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
 void func_8010FC58(StgRec *arg0) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         arg0->f0E = (u8) (arg0->f0E + 1);
@@ -485,14 +548,67 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FCD4);
 
 extern u32 D_80118494[];
 
-void func_8010FE88(StgRec *arg0) {
-    PS1_FN(StgFn, D_80118494[arg0->f08])(arg0);
+/* Calls the function that D_80118494 holds at index f08, with the record. */
+void func_8010FE88(StgFx *h) {
+    PS1_FN(StgFn, D_80118494[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FEC4);
+void func_8002F9C4(u8 *, u8 *);
+
+/* A 0x10-byte entry of the table at D_801183C0 (PS1-layout: offsets in the comments). */
+typedef struct {
+    u16 f00;        /* 0x00 */
+    u16 f02;        /* 0x02 */
+    u16 f04;        /* 0x04 */
+    s16 f06;        /* 0x06, scale */
+    u16 f08;        /* 0x08 */
+    u16 f0A;        /* 0x0A */
+    u16 f0C;        /* 0x0C */
+    u8 f0E[2];      /* 0x0E */
+} StgSpawnEnt;
+PS1_LAYOUT(StgSpawnEnt, 0x10);
+extern StgSpawnEnt D_801183C0[];
+
+/* Sets f08 = 1 and clears f09, state, f0B, f0D, f0E and f0F; with the entry D_801183C0[f0C] builds the matrix at +0x18 (RotMatrixYXZ from
+ * the entry's halfwords f08, f0A, f0C, then ScaleMatrix by its f06 on all axes), copies its f00, f02, f04 to f38, sets f40 = 0x808080, and
+ * calls func_8002F9C4(record, entry->f0E) with f02 = 0x16 (f02 is 0x1B afterwards). */
+void func_8010FEC4(StgRec *arg0) {
+    VECTOR sc;
+    SVECTOR rot;
+    StgSpawnEnt *ent;
+    MATRIX *mat;
+    s32 scale;
+
+    arg0->f08 = 1;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->f0D = 0;
+    arg0->f0E = 0;
+    arg0->f0F = 0;
+    ent = &D_801183C0[arg0->f0C];
+    rot.vx = ent->f08;
+    mat = (MATRIX *)((u8 *)arg0 + 0x18); /* PS1-layout */
+    rot.vy = ent->f0A;
+    rot.vz = ent->f0C;
+    RotMatrixYXZ(&rot, mat);
+    scale = ent->f06;
+    sc.vy = scale;
+    sc.vz = scale;
+    sc.vx = scale;
+    ScaleMatrix(mat, &sc);
+    arg0->f38.x = ent->f00;
+    arg0->f38.y = ent->f02;
+    arg0->f38.z = ent->f04;
+    arg0->f40 = 0x808080;
+    arg0->f02 = 0x16;
+    func_8002F9C4((u8 *)arg0, ent->f0E);
+    arg0->f02 = 0x1B;
+}
 
 extern u16 D_80118370[];
 
+/* When the low byte of D_80118370[f0C] is at most D_800C4C50: sets f08 = 2 and ORs 6 into f00. */
 void func_8010FFB0(StgRec *arg0) {
     if ((u8)D_80118370[arg0->f0C] <= D_800C4C50) {
         arg0->f08 = 2;
@@ -502,6 +618,7 @@ void func_8010FFB0(StgRec *arg0) {
 
 extern u8 D_80118371[];
 
+/* Calls func_80031988(record) when D_800C4C50 equals D_80118371[f0C * 2]. */
 void func_8010FFF8(StgRec *arg0) {
     if (D_800C4C50 == D_80118371[arg0->f0C * 2]) {
         func_80031988((u8 *)arg0);
@@ -511,6 +628,7 @@ void func_8010FFF8(StgRec *arg0) {
 extern u32 D_801184A0[];
 extern u32 D_801184A8[];
 
+/* Calls the function at index f08 of D_801184A0 when f0D is 0, otherwise of D_801184A8, with the record. */
 void func_80110040(ObjHdr *h) {
     if (((StgRec *)h)->f0D == 0) {
         PS1_FN(StgFn, D_801184A0[((StgRec *)h)->f08])((StgRec *)h);
@@ -519,15 +637,80 @@ void func_80110040(ObjHdr *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_801100AC);
+extern u16 D_801184B0[];
+extern u16 D_801184B2[];
+extern u16 D_801184B4[];
+extern u8 D_801184B8[];
 
+/* When f0F (signed byte) is 1: every 8th value of f09 (mask 0x07 clear) takes a record from func_80031618 and, if it got one, fills it
+ * (kind 3, f2/f3/f0C/f0F from this record's f02/f03/f0C/f0F, f0D = 1, f0E = 0x40, f1C and f20 from D_801184B0/D_801184B4 minus
+ * rand() & 0x7F, f1E from D_801184B2, f14 = 0x3D48000E, f18 = 0x2E808080, f22 = 0x40, f23 = 0, f24 from D_801184B8). Then f09 += 1. */
+void func_801100AC(StgRec *arg0) {
+    StgFx *fx;
+    s8 i; /* narrow index: s32 changes 4 differing lines and shrinks the function from 340 to 336 bytes (the original sign-extends the byte) */
+
+    if (*(s8 *)&arg0->f0F == 1) {
+        if (!(arg0->f09 & 7)) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                /* f0C and f03 are read again below, not cached: caching either changes 4-8 lines and shrinks the function from 340 to 336 bytes */
+                i = arg0->f0C + arg0->f03 * 2;
+                fx->kind = 3;
+                fx->f2 = arg0->f02;
+                fx->f3 = arg0->f03;
+                fx->f0C = arg0->f0C;
+                fx->f0D = 1;
+                fx->f0E = 0x40;
+                fx->f0F = arg0->f0F;
+                fx->f1C = D_801184B0[i * 8] - (rand() & 0x7F);
+                fx->f20 = D_801184B4[i * 8] - (rand() & 0x7F);
+                fx->f1E = D_801184B2[i * 8];
+                fx->f14 = 0x3D48000E;
+                fx->f18 = 0x2E808080;
+                fx->f22 = 0x40;
+                fx->f23 = 0;
+                fx->f24 = (s8)D_801184B8[i * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
+            }
+        }
+        arg0->f09++;
+    }
+}
+
+/* Calls func_80031988(record). */
 void func_80110200(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_80110220);
+extern s8 D_801184B9[];
+extern s8 D_801184BA[];
+extern s8 D_801184BB[];
+extern s8 D_801184BC[];
+extern s8 D_801184BD[];
+extern s8 D_801184BE[];
+extern s8 D_801184BF[];
 
+/* When f0E (signed byte) is above 0, with i = f0C + f3 * 2 (a signed byte) and every table indexed [i * 16]: adds D_801184B9 + (D_801184BD & rand())
+ * to f1C, subtracts D_801184BA + (D_801184BE & rand()) from f1E, adds D_801184BB + (D_801184BF & rand()) to f20, adds D_801184BC to f24,
+ * subtracts 0x010101 from f18 and subtracts 1 from f0E. Otherwise calls func_80031988(record). */
+void func_80110220(StgRec *h) {
+    StgFx *arg0 = (StgFx *)h;
+    s8 i; /* narrow index: s32 changes 14 differing lines and shrinks the function from 352 to 348 bytes (the original sign-extends the byte) */
+
+    if (*(s8 *)&arg0->f0E > 0) {
+        i = arg0->f0C + arg0->f3 * 2;
+        arg0->f1C += D_801184B9[i * 16] + (D_801184BD[i * 16] & rand());
+        arg0->f1E -= D_801184BA[i * 16] + (D_801184BE[i * 16] & rand());
+        arg0->f20 += D_801184BB[i * 16] + (D_801184BF[i * 16] & rand());
+        arg0->f24 += D_801184BC[i * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
+        arg0->f18 += 0xFFFEFEFF;
+        arg0->f0E--;
+        return;
+    }
+    func_80031988((u8 *)h);
+}
+
+/* Calls func_80031988(record). */
 void func_80110380(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     func_80031988(arg0);
@@ -535,6 +718,7 @@ void func_80110380(StgRec *h) {
 
 extern u32 D_80118510[];
 
+/* Calls the function that D_80118510 holds at index f04, with the record. */
 void func_801103A0(StgRec *arg0) {
     PS1_FN(StgFn, D_80118510[arg0->f04])(arg0);
 }
@@ -572,6 +756,13 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
+/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), func_8001B314(), func_8001E6C0(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
+ * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls func_8001EAE8 on D_80118544[0] and [0x14], f05 += 1. 1: when
+ * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
+ * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, func_80111C08(0), f05 += 1. 2: when
+ * D_80098A72 is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when func_8001D878() is nonzero: func_8001F1DC(), D_800BC7F0 and fA4 set to the
+ * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
+ * func_8001DE84() is nonzero, then func_8001EC0C() and func_8001F070(). */
 void func_801103DC(StgRec *arg0) {
     u8 *player = D_800B51B0;
 

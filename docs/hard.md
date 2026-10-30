@@ -246,6 +246,11 @@ differing lines, 96 bytes against 88), so a single group of eight is not what cc
 local temporaries with indexed loads and stores gave 28 differing lines (116 bytes). The permuter was not run on this
 function (it would repeat the `func_800176A4` search). Keep as `INCLUDE_ASM`.
 
+m7-mainsecond3 (2026-10-28), no match: indexed `s[0..7]` loads and stores in a do-while, `s++` / `d++` steps, a 32-byte struct copy,
+a `while` loop and the placement of `blocks--` at the top or the bottom: best 22 differing lines, 96 against 88 bytes (the struct copy);
+the others 25 to 37. In every form cc1 strength-reduces the eight words into pointer copies (a second base `+0x1C` in `t2` / `t3`),
+which the original does not have. Stays FUNCTIONAL.
+
 ### func_8001B89C (`src/main/game_80017618.c`, 0x2B0 bytes)
 
 FUNCTIONAL since m7-cdseek-r1 (`NON_MATCHING` C: a `switch` on `Cd_state` with the fall-through 0..3 kept; the match state below stands).
@@ -268,6 +273,8 @@ file-table index goes in a named local (`bidx = b * 3`, found by the permuter), 
 delay slot remain.
 
 ### func_8001C95C (`src/main/game_80017618.c`, 0x150 bytes)
+
+**2026-10-28:** a MATCH in a one-function file (`-G0` + `-fno-expensive-optimizations`, scalar `D_80098A98`) was measured, not adopted: the scalar extern for an array object is UB (refused), and no array form matches (`docs/hard-m7-d1lane1.md`, `docs/compiler.md` seventeenth amendment). Still FUNCTIONAL-NM in `game_80017618.c` as `Cd_supervise`. The text below is the history.
 
 FUNCTIONAL since decomp7-r1 (`NON_MATCHING` C from `.team/ldr-b2-r1-noexp.c`, the state table called through `PS1_FN` on the `u32` entries; the match state below stands).
 
@@ -349,6 +356,12 @@ Under `-O2 -fno-expensive-optimizations` (scratch compile, not enabled for the f
 address of `D_80098814` ahead of the file-table index arithmetic and cc1 places it after it, and the table load goes into
 the position conversion's argument register directly in the original where cc1 moves it in the call's delay slot. The
 permuter (two runs of 15 minutes, `-j3`) got no better than 120 of 330 with valid C.
+
+m7-mainsecond3 r1 (2026-10-28), four more forms at the file's flags, none better: `D_80098814` held in a `pos` local before the table load
+(also after it), the two final calls passing `D_80098814` directly, the assignment folded into the call (`CdIntToPos(D_80098A7C = ...lba, ...)`) and
+a `CdFileEntry *ent` pointer (31 lines). The first three give 22 differing lines, 232 against 228 bytes (score 1248): cc1 keeps `D_80098814`,
+`D_80098A98` and `dest` in `s1`, `s0`, `s2`, where the original uses only `s0` (the table offset `file * 12`) and `s1` (`dest`), loads `D_80098814` into
+`a1` first of all and rebuilds both addresses before each later call. Left as `INCLUDE_ASM` (a functest would need the three CD calls mocked).
 
 ### func_8001CF98 (`src/main/game_80017618.c`, 0xE0 bytes)
 **MATCHING since m7-farmperm3 (2026-10-23)**: a farm permuter best (score 10): the read position `D_80098814` held in a local before the flag-clearing loop. The history follows.
@@ -467,6 +480,11 @@ the post-increment compare is copied into a second register first, which also pu
 a read of an uninitialised local, which is not valid C; the next best was 105. Needs the copy elided, not a source
 reshuffle that has been found yet.
 
+m7-mainsecond3 r1: now FUNCTIONAL with a functest (`src/pc/functest/func_800177E0.c`, mutant killed). Four more device-free forms
+(`for (;;)` with a break, post-increment compare, end-pointer copy, `*p++` with `p - 1`) stay at 4 lines / 28 B. Farm permuter (8 cores,
+9,839 iterations, 96 s) reached score 0 only with a different program (one store, then a loop that only advances the pointer): not
+equivalent, so not usable.
+
 Second pass on `func_800123FC` (decomp batch 2, 30 min box): cc1 itself does not decide this. For a `volatile` scalar at `-G32`
 `return ++x;` already compiles to the target's shape in cc1's text (load, add, store, one reload); building the address
 afresh for each access comes from `as`. Our `-G32` link turns it gp-relative because cc1 emits `.extern x,4` and our maspsx patch
@@ -508,7 +526,7 @@ C is written against the landed declarations.
 Per-function notes on the object models of the committed matches of this batch (review decomp6-r1, finding 3). An unsized `extern T x[]`
 read as `x[0]` is a *model* that keeps a full `lui`/`lw` address in a `-G32` file; it is evidence neither of an original array nor of a compiler
 flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or authorises a per-file override (`docs/compiler.md`).
-- `func_80053A30`, `Moji_work_reset` (keep): they walk the five `0xC4` Moji records (`Moji_work_reset` also through strided views of the index and
+- `Moji_work_stop_all`, `Moji_work_reset` (keep): they walk the five `0xC4` Moji records (`Moji_work_reset` also through strided views of the index and
   word fields, offsets and strides documented in the source). Real arrays/large aggregates; the scalar globals each touches (`D_80098A58` in
   the first, three in the second) are still gp-relative. No whole-function `-G0` explanation.
 - `func_80064060` (keep, note): the four records and the handler table are real arrays. The separate `D_80098824[0]` scalar model is provisional:
@@ -667,7 +685,7 @@ The collision probe of a point (696 bytes, `src/main/game_800485E4.c`, called by
 - Mutation controls: 42 hand mutants of the C, 35 caught in r1 and 36 since r2: the record height `org[1]` dropped from the part heights (r1 called it equivalent) is caught by the signed-height-wrap fixtures (grid origin (62,62), point (0,0,0), cell 17, record origin (0,32767,0), one box x/z -5..5, one part y0 = 0, y1 = 20, type 8, flag 0x4000: record height 0 returns 1 / marker 1, 32747 (a3 = 32767, no wrap) returns 1, 32748 and 32767 (a3 wraps) return 0 / marker 0, -32768 with y -20..0 returns 0; the halfword sums wrap and `func_8004A060` reads them signed) and by random heights at the ends of the signed halfword. Survivors, with their actual bounds: the flat-floor return of 0 and its three conditions (the point's own cell is listed first by `func_8004B1E0`, so it is walked last and returning 0 there equals walking off the end; only the model-equals-C comparison covers the flat path) and a `0x30` mask of the box-test index (the random scenes use types 0x00..0x3F, the fixtures 0x08, 0x0C, 0x0D, and that test registers only the box tests 0..3; a type of 0x40 or more would index `func_8004EA10`/`ECD0`/`EF90`/`F150`, which are FUNCTIONAL C with their own tests but are not in this test's table; `func_8004920C`'s r3 test shows they can be registered). The random domain is bounded: positions within +-0x3F0 on a 16 x 16 grid whose origin is 61..63, records within 20 of the point, boxes of extent 8..30, heights within 100 of 0 or of an end of the halfword.
 
 ### func_8004920C (play path, m7-userpath21 r1)
-The ground-height probe under a point (572 bytes, `src/main/game_800485E4.c`, called by `func_80043F70`): the flat-floor height of a negative tile, else the lowest box-list part top that lies above the probe point's bottom. FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/func_8004920C.c` (the production chain: `func_80048C60`, the box tests `func_8004E304`/`E490`/`E750`/`EA10`/`ECD0`/`EF90`/`F150` (indices 0..7 of `D_8008AA24`, all C) through the table, `func_8004A060`; 40 fixture rows with literal results and literal whole-RAM and whole-scratchpad images, an asm-order model, 4,000 random scenes, the argument at an aligned place and overlapping the copy's destination at S+0xBC; an odd address would fault the original's halfword loads and is not run). r2: every run snapshots, compares and restores all of RAM and the scratchpad on a position-dependent pattern base (`fullmem.h`); 1,080 far-store controls (RAM +0x1F0010, scratchpad +0x1F00) are all rejected; 7 explicit flawed asm-order models are each rejected 3 times or more. r3: the existing C box tests 4..7 are registered in the private R4 table; 11 new rows (a passing and a rejected point each for 0x40, 0x50, 0x60, 0x70, and the modes 0x45 / 0x55) carry hand-derived trimmed boxes at `S+0xF0..0xFC`, and the generator draws first-part types `0x00..0x7F` (box tests accepted / tested by nibble 4..7: 143/249, 128/254, 211/274, 182/223); 12,262 checks. Limits: the callees run for real, so their reads outside the scene are not logged; types `0x80` or more (table entries 8..15, empty in the scene) are not generated; the modes `0x45` / `0x55` of `EA10` / `ECD0` flip the sign of the cell offsets `S+0x124..0x12A`, which this function clears first, so the flip is exercised but not observable.
+The ground-height probe under a point (572 bytes, `src/main/game_800485E4.c`, called by `func_80043F70`): the flat-floor height of a negative tile, else the lowest box-list part top that lies above the probe point's bottom. FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`), test `src/pc/functest/func_8004920C.c` (the production chain: `Map_cell_tile`, the box tests `func_8004E304`/`E490`/`E750`/`EA10`/`ECD0`/`EF90`/`F150` (indices 0..7 of `D_8008AA24`, all C) through the table, `func_8004A060`; 40 fixture rows with literal results and literal whole-RAM and whole-scratchpad images, an asm-order model, 4,000 random scenes, the argument at an aligned place and overlapping the copy's destination at S+0xBC; an odd address would fault the original's halfword loads and is not run). r2: every run snapshots, compares and restores all of RAM and the scratchpad on a position-dependent pattern base (`fullmem.h`); 1,080 far-store controls (RAM +0x1F0010, scratchpad +0x1F00) are all rejected; 7 explicit flawed asm-order models are each rejected 3 times or more. r3: the existing C box tests 4..7 are registered in the private R4 table; 11 new rows (a passing and a rejected point each for 0x40, 0x50, 0x60, 0x70, and the modes 0x45 / 0x55) carry hand-derived trimmed boxes at `S+0xF0..0xFC`, and the generator draws first-part types `0x00..0x7F` (box tests accepted / tested by nibble 4..7: 143/249, 128/254, 211/274, 182/223); 12,262 checks. Limits: the callees run for real, so their reads outside the scene are not logged; types `0x80` or more (table entries 8..15, empty in the scene) are not generated; the modes `0x45` / `0x55` of `EA10` / `ECD0` flip the sign of the cell offsets `S+0x124..0x12A`, which this function clears first, so the flip is exercised but not observable.
 - Match attempts (about 70 min, permuter 15 min): the walk as written is the structure of the asm, but cc1 turns the second induction variable `lst = ent + 8` into an offset of `ent` (the two pointers merge into one register where the original keeps both, `s3`/`s5` against `s4`), and an extra register `s6` appears for the part pointer; the `u16 *` typed variant gives the same score (2305), the permuter's best (740 of 960) used a throwaway `lst = ent + 8;` inside the inner loop, which is not a source form the original can have had.
 - Mutation controls (r1): 24 hand mutants of the C, 22 stopped (the tile test `<= 0` to `< 0`, a wrong `~`, mask or shift of the flat-floor height, the list swap, the flags mask 0xFFF to 0x7FF (a fixture and bit-wise random flags catch it), the best's start, `<` to `<=` on the bottom test, a missing clear of S+0x124 or S+0x12C, the box halfwords' record origins, a single part, the part heights, a stray scratchpad store, the second source word loaded after the first store, the unmasked record word, a wrong part type or count field; five of them stop with a crash, not a failed check: `tile < 0`, the box z halfword from the x origin, the unmasked record word, the type read at +6, the count at +8). The two left are equivalent: `<=` for `<` on `box[4] < best` (an equal value replaces the best with itself), the box-test index mask 0x70 for 0xF0 (it differs only for a type of 0x80 or more, past the 8-entry table).
 - Mutation controls (r2, one at a time under `ulimit -t 150` / `-v 6000000`, on the whole-image test): 14 further mutants, 13 killed (two by crash: `tile < 0`, the box z origin from x; also stray stores at scratchpad +0x1F00, RAM +0x1F0010, an extra store at S+0x128, the second source word loaded after the first store, the flags mask 0x7FF, `<=` on the bottom test, the part height field, the best's start 0x7FFE, a capped part count, the list slot), the one left was the box-test index mask 0x30 for 0xF0, which survived only because the test registered no box test above index 3 (not an equivalence).
@@ -876,8 +894,8 @@ Written up in `docs/hard-m7-swfix9.md` (same cap).
 
 ## m7-card-t9zr (lane 3, r1): the debris spawner
 
-- **`func_80037890`** (`src/main/game_80037534.c`, 804 B, FUNCTIONAL with `src/pc/functest/func_80037890.c`): NOT matched in the time box. Best form: **7 differing lines, 808 bytes against 804** (score 425); without the masks of the two shift counts (`& 31`: `n - 1` is -1 for n = 0 and the C shift is undefined there, so the FUNCTIONAL form has to mask; the hardware masks) it is 800 bytes with **5 differing lines (score 225)**. All five are one thing: cc1 sets the angle register (`s5`) to 0 **before** the loop's entry test (`beqz` on the count) and fills the first test's delay slot with it; the original sets it **after** the test (the counter's clearing is in the delay slot, then the angle's), and for the second burst leaves the delay slot of the first test empty (a `nop`) where cc1 puts the angle's clearing. Tried: `ang = 0` before the `for`, inside the `for` header, `i = 0; ang = 0; for (; ...)`, a separate angle variable for the second burst (`ang2`), `s32` against `u32` for the angle and counters, `ang += step` in the increment clause, an explicit `if (n != 0 && cnt != 0)` with `do { } while (++i < cnt)` (worse: 46 lines, 808 B), and a 10-minute permuter run (40,553 iterations, best score 280 against the plain C's 225). Untried: a `volatile` or memory-held angle (changes the registers too much), the loop as a goto form.
-- **`func_80037CD8`** (MATCHING) carries a device: an unused `u8 pad[8]` local gives the frame of 0x20 the original has (the original's own locals for the scheduling were not recoverable); the comment above it says so. `func_80037818` first looked FUNCTIONAL (registers only, the masked record number in `a0` against `a2`) until the third argument of `func_80037890` was found in the asm: the record goes on in `a2`.
+- **`Stage_idx_debris`** (MATCHING since m7-lane6big16: the angle written `i * step` in the loop, the shift counts through `PS1_SHIFT_COUNT` without a local; docs/hard-m7-lane6big16.md) (`src/main/game_80037534.c`, 804 B, FUNCTIONAL with `src/pc/functest/Stage_idx_debris.c`): NOT matched in the time box. Best form: **7 differing lines, 808 bytes against 804** (score 425); without the masks of the two shift counts (`& 31`: `n - 1` is -1 for n = 0 and the C shift is undefined there, so the FUNCTIONAL form has to mask; the hardware masks) it is 800 bytes with **5 differing lines (score 225)**. All five are one thing: cc1 sets the angle register (`s5`) to 0 **before** the loop's entry test (`beqz` on the count) and fills the first test's delay slot with it; the original sets it **after** the test (the counter's clearing is in the delay slot, then the angle's), and for the second burst leaves the delay slot of the first test empty (a `nop`) where cc1 puts the angle's clearing. Tried: `ang = 0` before the `for`, inside the `for` header, `i = 0; ang = 0; for (; ...)`, a separate angle variable for the second burst (`ang2`), `s32` against `u32` for the angle and counters, `ang += step` in the increment clause, an explicit `if (n != 0 && cnt != 0)` with `do { } while (++i < cnt)` (worse: 46 lines, 808 B), and a 10-minute permuter run (40,553 iterations, best score 280 against the plain C's 225). Untried: a `volatile` or memory-held angle (changes the registers too much), the loop as a goto form.
+- **`func_80037CD8`** (MATCHING) carries a device: an unused `u8 pad[8]` local gives the frame of 0x20 the original has (the original's own locals for the scheduling were not recoverable); the comment above it says so. `func_80037818` first looked FUNCTIONAL (registers only, the masked record number in `a0` against `a2`) until the third argument of `Stage_idx_debris` was found in the asm: the record goes on in `a2`.
 
 ## m7-card-t9zs (lane 3, r1): the stage object's state handler
 
@@ -992,7 +1010,7 @@ Written up in `docs/hard-m7-swfix19.md` (same cap), with the `-G0` measurement o
 
 ## m7-swfix20 (swfix lane, r1)
 
-Written up in `docs/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C` and `func_80030058`'s `s16` match that needs one `src/ovl/st04` line.
+Written up in `docs/hard-m7-swfix20.md`, with the 11-line form of `func_8005382C` and `Offset_rotate_y`'s `s16` match that needs one `src/ovl/st04` line.
 
 ## m7-swfix21 (swfix lane, r1)
 
@@ -1081,6 +1099,9 @@ Written up in `docs/hard-m7-farmperm4.md`.
 ## m7-farmhits5 (farmhits lane, r1)
 Written up in `docs/hard-m7-farmhits5.md`.
 
+## m7-farmhits6 (farmhits lane, r1)
+Written up in `docs/hard-m7-farmhits6.md`.
+
 ## m7-lane6big1 (lane 6, r1), m7-lane6big2 (r1) and later lane 6 rounds (to m7-lane6big7)
 
 Written up in `docs/hard-m7-lane6.md`.
@@ -1092,3 +1113,37 @@ Written up in `docs/hard-m7-lane4g.md`.
 ## m7-lane4h (lane 4, r1)
 
 Written up in `docs/hard-m7-lane4h.md`.
+
+## m7-farmhits7 (farmhits lane, r1)
+Written up in `docs/hard-m7-farmhits7.md`.
+
+## m7-farmhits8 (farmhits lane, r1)
+Written up in `docs/hard-m7-farmhits8.md`.
+
+## m7-lane4i (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4i.md`.
+
+## m7-lane4j (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4j.md`.
+
+## m7-lane4k (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4k.md`.
+
+## m7-lane4l (lane 4, r1)
+
+Written up in `docs/hard-m7-lane4l.md`.
+
+## m7-devsweep1 (lane 4, r1)
+
+Written up in `docs/hard-m7-devsweep1.md`.
+
+## m7-devsweep2 (lane 4, r1)
+
+Written up in `docs/hard-m7-devsweep2.md`.
+
+## m7-devsweep3 (lane 4, r1)
+
+Written up in `docs/hard-m7-devsweep3.md`.

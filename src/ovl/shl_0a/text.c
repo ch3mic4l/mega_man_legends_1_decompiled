@@ -9,16 +9,84 @@
 void func_80051BAC(u8 *rec);
 extern u32 D_800D8F50[];
 
+/* Calls D_800D8F50[f08](rec), then func_80051BAC(rec). */
 void func_800D8804(StgHdlRec *arg0) {
     PS1_FN(StgHdlFn, D_800D8F50[arg0->f08])(arg0);
     func_80051BAC((u8 *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/shl_0a/nonmatchings/text", func_800D8854);
-
 s32 func_8001A050(s32 id, StgPos *pos);
-void func_800D8BE8(StgRec *obj);
 void func_800D8E48(StgRec *obj);
+extern u8 D_800D8F04[0xC];
+extern u16 D_800D8F10[8];
+extern s32 D_800D8F20[8];
+
+/* The spawn of the shell: flags it (f00 |= 0xA, f06 |= 0x20), clears its near-object mask, aims it at the angle of func_80039B80 less 0x80 and the
+ * record's heading f64, and scales the unit forward vector by the speed func_80037634(player, 0xA) into f44..f48 (the vector itself kept at +0xA4) with an upward pull f4E of 0x200; the
+ * position is taken from the high halfwords of the 16.16 words (and copied to +0x90), the player's byte +0x544 picks the word f88 from D_800D8F20 and
+ * the halfword +0x98 from D_800D8F10, the fixed-point position and the position are saved at +0x34 and +0x2C, and the launch sound 0x12F plays. */
+void func_800D8854(StgHdlRec *h) {
+    StgRec *r = (StgRec *)h;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR v;
+    VECTOR out;
+    MATRIX m;
+    s32 speed;
+    s32 x;
+    s32 y;
+    s32 z;
+
+    r->f00 |= 0xA;
+    r->f06 |= 0x20;
+    Nearobj_mask_clear(r->f0D);
+    r->fC4 = 0;
+    *(s32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
+    r->f78 = PS1_A(D_800D8F04);
+    v.vx = func_80039B80() - 0x80;
+    v.vy = r->f64 & 0xFFF;
+    v.vz = 0;
+    RotMatrixYXZ(&v, &m);
+    v.vx = 0;
+    v.vy = 0;
+    v.vz = -0x1000;
+    ApplyMatrix(&m, &v, &out);
+    v.vx = out.vx;
+    v.vy = out.vy;
+    v.vz = out.vz;
+    speed = func_80037634(D_800B51B0, 0xA);
+    r->f44 = (v.vx * speed) >> 4;
+    r->f46 = (v.vy * speed) >> 4;
+    r->f48 = (v.vz * speed) >> 4;
+    PS1_RESIDUE(v.pad);
+    *(SVECTOR *)((u8 *)r + 0xA4) = v; /* PS1-layout */
+    r->f4C = 0;
+    r->f4E = 0x200;
+    r->f50 = 0;
+    r->f88 = D_800D8F20[*((s8 *)pl + 0x544)]; /* PS1-layout: the player's signed byte +0x544 (no named field); read as pointer + offset, which marks it an aggregate element so it stays after the f4C..f50 stores: the `*(s8 *)((u8 *)pl + 0x544)` spelling moves the load above them and changes 20 lines */
+    r->f8C = 0x2C808080;
+    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
+    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
+    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    r->pos.x = x;
+    *(u16 *)((u8 *)r + 0x90) = x; /* PS1-layout: f90/f94 as halfwords */
+    r->pos.y = y;
+    *(u16 *)((u8 *)r + 0x92) = y; /* PS1-layout */
+    r->pos.z = z;
+    *(u16 *)((u8 *)r + 0x94) = z; /* PS1-layout */
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
+    *(u8 *)((u8 *)r + 0x96) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)r + 0x97) = 0; /* PS1-layout */
+    *(u16 *)((u8 *)r + 0x98) = D_800D8F10[*(s8 *)((u8 *)pl + 0x544)]; /* PS1-layout: the halfword at +0x98 and the player's byte +0x544 */
+    r->f7C = 0;
+    r->f0B = 0;
+    r->f09 = 0;
+    r->f08++;
+    func_800D8E48(r);
+    func_8001A050(0x12F, &r->pos);
+}
+
+void func_800D8BE8(StgRec *obj);
 extern u8 D_800D8F40[16]; /* 8 byte pairs, indexed by (f0B & 7) * 2 */
 
 /* Per-frame step of the shell: a hit (func_80037694 with flag 0x40) or a run-out timer (f7C) ends it (the burst of func_800D8BE8, the sound 0x130 at its
@@ -32,8 +100,11 @@ void func_800D8A88(StgHdlRec *h) {
     s32 z;
     s32 idx;
     s32 hit;
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     VECTOR v;    /* matching: the original's frame holds the 32 bytes of the three vectors of the shell template's homing step (shl_08 func_800D8AE0), which this shell does not use (without them the frame is 0x18 instead of 0x38) */
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     SVECTOR dir;
+    /* unused frame slot shared with the sibling functions shl_06:func_800D8A6C (in other stage overlays): the same 56 B frame, registers saved at sp+48/52, unused local area sp+16..47 */
     SVECTOR out;
 
     hit = func_80037694((u8 *)r, 0x40);
@@ -76,6 +147,11 @@ void func_800D8A88(StgHdlRec *h) {
 
 extern s8 D_800B56F4;
 
+/* Spawns effect records with func_80031618(), each filled only when the allocation is not NULL
+ * (kind = 5, f2 = 0x80, f3 = 2, f0E = 1, f38 as below). When D_800B56F4 == 0: one with f0D = 1 and
+ * f38 = obj->pos, then four (i = 0 to 3) with f0D = 0 and f38 = obj->pos offset in x by (rcos(i <<
+ * 10) * 0x96) >> 12 and in z by (rsin(i << 10) * 0x96) >> 12. Otherwise: one with f0D = 2 and f38
+ * = obj->pos, then eight (i = 0 to 7) with f0D = 1 and the offsets from i << 9 with radius 0xFA. */
 void func_800D8BE8(StgRec *obj) {
     StgFx *fx;
     s32 i;
@@ -129,6 +205,9 @@ void func_800D8BE8(StgRec *obj) {
     }
 }
 
+/* a = the halfword at +0x98; t = func_800375D4(D_800B51B0, 1); calls func_8003430C with the
+ * position at +0x14, a, the position at +0x2C, a, 0x200, 0x6000 when f0C != 0 (0x4000 otherwise),
+ * f01, the area at +0xC4, t | 0x88000000, 0 and 0x80. */
 void func_800D8E48(StgRec *obj) {
     s32 a = *(u16 *)&obj->f98;
     s32 t = func_800375D4(D_800B51B0, 1);

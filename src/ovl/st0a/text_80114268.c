@@ -17,7 +17,7 @@ void func_80113AA4(StgRec *);
 void func_80113988(StgRec *);
 void func_8010BB90(StgRec *);
 s16 func_80107330(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_8010CB1C(StgRec *arg0);
@@ -44,7 +44,7 @@ extern u8 D_800989F8[];
 void func_80100530(void);
 void func_80100584(StgRec *arg0);
 void func_8001DF10(void *);
-s32 func_8001DA58(u32 arg0);
+s32 Sce_flag_test(u32 arg0);
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 u8 *func_800316BC(void);
 extern u8 D_80114EB8[];
@@ -169,8 +169,8 @@ void func_80103FE4(ObjHdr *arg0);
 void func_801043B8(u8 *arg0);
 void func_801043D8(StgRec *arg0);
 extern u32 D_80115EF0[];
-void func_80104A18(StgRec *arg0);
-void func_80104DD0(u8 *arg0);
+void func_80104A18(ObjHdr *arg0);
+void func_80104DD0(StgRec *arg0);
 extern u32 D_80115F20[];
 void func_80104DF0(StgRec *arg0);
 extern u8 D_80115F30[][16];
@@ -190,7 +190,7 @@ extern u8 D_80115FFC[];
 void func_80105028(StgRec *arg0);
 u8 func_80107380(StgRec *, s32, s32);
 void func_8010518C(StgRec *arg0);
-void func_80105270(u8 *arg0);
+void func_80105270(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80105298(StgRec *arg0);
 void func_80105314(StgRec *arg0);
@@ -205,13 +205,13 @@ void func_801056BC(StgRec *arg0);
 extern u8 D_80116038[][16];
 extern u8 D_80116028[];
 void func_801056F0(StgRec *arg0);
-void func_80105B60(u8 *arg0);
+void func_80105B60(StgRec *arg0);
 void func_80105B88(StgRec *arg0);
 void func_80105C30(StgRec *arg0);
 extern u32 D_80116068[];
 void func_80105CBC(StgRec *arg0);
 void func_80105CF8(StgRec *arg0);
-void func_8010611C(u8 *arg0);
+void func_8010611C(StgRec *arg0);
 void func_80106144(StgRec *arg0);
 void func_801061EC(StgRec *arg0);
 void func_80106250(StgRec *arg0);
@@ -268,7 +268,7 @@ extern u32 D_80116130[];
 void func_8010818C(StgRec *arg0);
 void func_80108624(StgRec89 *arg0, s32 arg1);
 extern u32 D_80116144[];
-void func_80108630(StgRec *arg0);
+void func_80108630(ObjHdr *arg0);
 void func_80109958(u8 *arg0);
 void func_8010AEE4(StgRec *);
 void func_8010BA38(StgRec *arg0);
@@ -276,7 +276,7 @@ void func_8010BB70(StgRec *);
 void func_8010BC6C(StgRec *arg0);
 void func_8010CBB4(StgRec *arg0);
 void func_8010E584(StgRec *arg0);
-extern s16 D_800B5206;
+extern s16 D_800B5206[];
 extern s8 D_800B5226;
 extern s32 D_800B5270;
 typedef struct {
@@ -293,11 +293,11 @@ void func_80030150(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 void func_8010F0D4(void *arg0);
 extern u32 D_801163EC[];
-void func_8010FCB8(StgRec *arg0);
+void func_8010FCB8(ObjHdr *arg0);
 void func_801101EC(StgRec *arg0, StgFx *arg1);
 void func_8011022C(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116410[];
-void func_8011025C(StgRec *arg0);
+void func_8011025C(ObjHdr *arg0);
 void func_8002CA10(void *, s32, s32, s32);
 void func_80111788();
 void func_80111864(StgRec *);
@@ -311,21 +311,21 @@ void func_801118B4(StgRec *arg0);
 void func_8011272C(StgRec *arg0, StgFx *arg1);
 void func_80112784(StgRec *arg0, StgFx *arg1);
 extern u32 D_80116544[];
-void func_801127C0(StgRec *arg0);
-void func_80113154(u8 *arg0);
+void func_801127C0(ObjHdr *arg0);
+void func_80113154(StgRec *arg0);
 void func_80051BAC(u8 *rec);
 extern u32 D_8011656C[];
 void func_80113174(ObjHdr *h);
 void func_80113A14(StgRec *arg0);
-void func_80113A48(u8 *arg0);
+void func_80113A48(StgRec *arg0);
 extern u32 D_80116574[];
 void func_80113A68(StgRec *arg0);
 void func_80113BEC(ObjHdr *h);
 extern u32 D_80116580[];
-void func_80113D54(StgRec *arg0);
-void func_80114168(StgFx *arg0);
+void func_80113D54(ObjHdr *arg0);
+void func_80114168(StgRec *arg0);
 extern u32 D_80116594[];
-void func_8011422C(StgFx *arg0);
+void func_8011422C(ObjHdr *arg0);
 void func_8001D854(u8);
 void func_8001DA8C(u32 n);
 
@@ -342,6 +342,7 @@ extern s8 D_800C356D[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 
+/* Scripted step, state in f08. 0: f1C = 0, advances. 1: when the player's pos.x is below -0x900: func_80042208 nonzero sets mask 0x40 in the player's fBD, calls func_8001D854 (0x10) and func_8001DA8C (0x26) and advances; zero releases the record (func_800319F4). 2: when Sce_flag_test (0x604) is nonzero: sets mask 0x40 in fBD, Moji_work_stop_all (), advances. 3: func_80017C30 (0xE), func_8001D854 (0x10), advances and falls through to run 4 in the same pass. 4: every fifth count of f1C (0, 5, ...) func_8001A008 (0xA1, 0, 0); f1C counts up and at 0x2E advances. 5: when D_80098A72 and D_80098788 are both 0: func_8001DA8C (0x10) and the record is released. */
 void func_80114268(StgFx *fx) {
     StgRec *arg0 = (StgRec *)fx;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -364,9 +365,9 @@ void func_80114268(StgFx *fx) {
         }
         return;
     case 2:
-        if (func_8001DA58(0x604) != 0) {
+        if (Sce_flag_test(0x604) != 0) {
             pl->fBD |= 0x40;
-            func_80053A30();
+            Moji_work_stop_all();
             arg0->f08++;
         }
         return;
@@ -393,6 +394,7 @@ void func_80114268(StgFx *fx) {
     }
 }
 
+/* Scripted step, state in f08. 0: while the player's pos.x is below -0x7CF: nothing (the step returns); at -0x7CF or more, func_80042208 nonzero sets mask 0x40 in the player's fBD and advances, zero releases the record (func_800319F4). 1: when func_80042238 (player) is nonzero: the player's kind = 3, f09 = 0, advance. 2: func_80053A08 (0, 0xB), advance. 3: when mask 0x08000000 of D_80098A58 is clear: func_80017C30 (0xA), advance. 4: when D_80098A72 is 0, advance. 5: func_80042314 (player); D_800C356C[0] = 2, D_800C356E = 7, D_800C356F = 5, the entries D_800C3560, 3562, 3564, 356A and 356D [0] = 0 and D_800C3571[0] = D_800C3570[0] = 0xFF; the record is released. */
 void func_801143F8(StgFx *fx) {
     StgRec *arg0 = (StgRec *)fx;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;

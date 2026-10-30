@@ -63,6 +63,7 @@ typedef struct {
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
+/* Calls the handler D_800D8F88[f08] with the record, then func_80051BAC(rec). */
 void func_800D8804(u8 *rec) {
     PS1_FN(ShlFn, D_800D8F88[((ShlFxRec *)rec)->f08])(rec);
     func_80051BAC(rec);
@@ -153,19 +154,24 @@ void func_800D8854(u8 *arg0) {
     r->f08 = 1;
 }
 
-s32 func_80048C60(s16 *arg0);
+s32 Map_cell_tile(s16 *arg0);
 s32 func_8004B414(u8 *rec);
 
 void func_800D8EF4(u8 *rec);
 
+/* When func_80037694(rec, 0) is 0x7FFF, f7C is nonzero or Map_cell_tile at +0x14 is 0: func_800D8EF4, func_80031930
+ * and return. Otherwise: copies f1C/f20/f24/f28 to f34..f40 and the 8 bytes at +0x14 to f2C, adds f4E to the halfword
+ * f46, adds f44/f46/f48 << 8 to f1C/f20/f24 and copies their upper halves to f14/f16/f18 and fAC/fAE/fB0. Then
+ * func_8004B414(rec): a negative result sets f74 = 0 and f08 = 2; otherwise mask 0x1000 of it does the same, and
+ * func_8004AC8C(rec + 0x44, result) is called. Ends with func_800D8E64(rec, 0x4000). */
 void func_800D8AAC(u8 *arg0) {
     ShlFxRec *r = (ShlFxRec *)arg0;
     s32 temp_v0_2;
-    u16 temp_a1;
-    u16 temp_v0;
-    u16 temp_v1;
+    u32 temp_a1;
+    u32 temp_v0;
+    u32 temp_v1;
 
-    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (func_80048C60((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
+    if ((func_80037694((u8 *)r, 0) == 0x7FFF) || (r->f7C != 0) || (Map_cell_tile((s16 *)((u8 *)r + 0x14)) == 0 /* PS1-layout */)) {
         func_800D8EF4((u8 *)r);
         func_80031930((u8 *)r);
         return;
@@ -175,7 +181,8 @@ void func_800D8AAC(u8 *arg0) {
     r->f3C = r->f24;
     r->f40 = r->f28;
     *(B8 *)r->f2C = *(B8 *)((u8 *)r + 0x14); /* PS1-layout */
-    r->f46 = (u16)(r->f46 + r->f4E);
+    /* `r->f46` is read 2 times: cached in a local it gives 35 differing lines (368 -> 364 B) (formlint) */
+    r->f46 = (r->f46 + r->f4E);
     r->f1C = r->f1C + (s32)((u32)(s32)r->f44 << 8);
     r->f24 = r->f24 + (s32)((u32)(s32)r->f48 << 8);
     r->f20 = r->f20 + (s32)((u32)(s32)(s16)r->f46 << 8);
@@ -241,19 +248,21 @@ void func_800D8C1C(u8 *arg0) {
  * copy to +0xAC) but the colour +0xB4 follows the pad halfword at scratchpad +2: bit 1 set gives 0xE0E0E0 (and
  * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
  * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
-void func_800D8D14(u8 *arg0) {
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+void func_800D8D14(u8 *fx) {
     ShlFxRec *r;
     /* The counter's address is taken before the floor probe: the original keeps it in a saved register across
      * the calls (a plain `--r->fCC` folds the offset into the load and store). */
-    s32 *timer = &((ShlFxRec *)arg0)->fCC;
+    s32 *timer = &((ShlFxRec *)fx)->fCC;
     StgPos *pos;
     u32 pad;
 
-    if (func_80037694(arg0, 0) == 0x7FFF) {
-        func_800D8EF4(arg0);
-        func_80031930(arg0);
+    if (func_80037694(fx, 0) == 0x7FFF) {
+        func_800D8EF4(fx);
+        func_80031930(fx);
     } else {
-        r = (ShlFxRec *)arg0;
+        r = (ShlFxRec *)fx;
         pos = &((StgMove *)r)->pos;
         ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
         ((StgMove *)r)->pos2 = *pos;
@@ -286,7 +295,12 @@ void func_800D8D14(u8 *arg0) {
         }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8D14);
+#endif
 
+/* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, arg1 & 0xFFFF, f01, rec + 0xC4,
+ * fD4 | 0x08000000, 0, 0x80) and zeroes the words fBC, fC0, fC4 and fC8. */
 void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     StgPos pos;
 
@@ -300,6 +314,8 @@ void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     arg0->fC8 = 0;
 }
 
+/* Takes a record from func_80031618; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,
+ * f0D = D_800D8F98[fD0 of the SHL record], and the 8 bytes at +0x14 of the SHL record are copied to its f38. */
 void func_800D8EF4(u8 *rec) {
     StgFx *fx;
     u8 b;

@@ -11,6 +11,7 @@
 void func_80051BAC(u8 *rec);
 extern u32 D_800D90CC[];
 
+/* Calls the handler whose address is D_800D90CC[f08] with the record, then func_80051BAC(rec). */
 void func_800D8804(StgHdlRec *arg0) {
     PS1_FN(StgHdlFn, D_800D90CC[arg0->f08])(arg0);
     func_80051BAC((u8 *)arg0);
@@ -35,6 +36,8 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread);
 
 /* The spawn of the shot: clears its near-object mask, aims the record at the player's heading, then spawns two to six copies with a
  * random spread (two more per level of D_800B56D8, up to 2), each a copy of this record with its own aim, and queues the fire sound. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800D8854(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     s32 pad[2]; /* matching: unused frame local, the original's aim sits 8 bytes above the argument area */
@@ -81,6 +84,9 @@ void func_800D8854(StgHdlRec *h) {
     }
     func_8001A050(0x12A, &r->pos);
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8854);
+#endif
 
 /* The pulse table of the projectile's glow: six rows of two words whose low bytes go to +0x96/+0x97 of the record (D_800D90A0 is the
  * second column of the same table: both arrays cover the six rows the index r->f09 < 6 selects). */
@@ -92,6 +98,8 @@ void func_800D8D28(StgRec *obj);
 /* The flight step of the shot: on a hit or when its +0x7C counter is set it spawns the burst and frees itself; otherwise it keeps the
  * previous position, applies the acceleration, ages out after 0x5A steps, moves by the velocity, copies the new position to the +0x90
  * block, emits its near-object entry and cycles the glow colour through the six-row table. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 19093f9e0 is the equivalence proof (no functest). */
 void func_800D8A6C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     StgMove *m = (StgMove *)r;
@@ -138,9 +146,14 @@ void func_800D8A6C(StgHdlRec *h) {
     ((u8 *)&p90->w)[0] = D_800D909C[r->f09 * 2]; /* PS1-layout */
     ((u8 *)&p90->w)[1] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
+#endif
 
 extern s8 D_800B56D4;
 
+/* If func_80031618() returns a record fx: kind = 5, f2 = 0x80, f3 = 2, f0D = D_800B56D4 capped at
+ * 2 (a value >= 3 becomes 2), f0E = 1, f38 = the position of arg0. */
 void func_800D8C2C(StgRec *arg0) {
     StgFx *fx;
     s32 var_v1;
@@ -177,6 +190,9 @@ void func_800D8CC0(ShlSrc *arg0) {
     }
 }
 
+/* t = func_800375D4(D_800B51B0, 6). Calls func_8003430C(rec + 0x14, 0x20, rec + 0x2C, 0x20,
+ * 0x200, flag, f01, rec + 0xC4, t | 0x88000000, 0, 0x80), where flag is 0x6000 if the signed byte
+ * f0C is nonzero, else 0x4000. */
 void func_800D8D28(StgRec *obj) {
     s32 t = func_800375D4(D_800B51B0, 6);
 
@@ -187,6 +203,7 @@ void func_800D8D28(StgRec *obj) {
     }
 }
 
+/* Copies from arg0 to arg1: f02, f0C, pos, fix and f64; also sets arg1 f00 = 1. */
 void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1) {
     arg1->f00 = 1;
     arg1->f02 = arg0->f02;
@@ -198,6 +215,11 @@ void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1) {
 
 extern s32 D_800D9090[3]; /* the 12 bytes before D_800D909C */
 
+/* Throws the record off: its heading is ang minus a random 0x10..0x1F, tilted by spread (& 0xFFF); the unit vector -0x1000 on z, turned by it, is scaled
+ * by the player's value (func_80037634, slot 6) plus a random 0..0x1F into the speeds f44/f46/f48 (>> 4) and copied to 0xA4. The position and the display
+ * position at 0x90 are refreshed from the high halves of the fixed-point position at 0x1C; the fixed-point words and the position copy are then copied
+ * whole (fix2 = fix keeps the fractional halves, pos2 = pos); the size bytes at 0x96/0x97 come from the first bytes of D_800D909C/D_800D90A0, 0x18 is
+ * stored at 0x98, and the record goes on to func_800D8CB8 and func_800D8D28 (state 0 or not selects the pos word 0x4208 or 0x6208). */
 void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     SVECTOR vel;
     SVECTOR rot;
@@ -206,7 +228,7 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     s32 speed;
     s32 k;
     StgMove *m = (StgMove *)r;
-    StgPos *p90 = (StgPos *)((u8 *)r + 0x90); /* PS1-layout */
+    StgPosUV *p90 = (StgPosUV *)((u8 *)r + 0x90); /* PS1-layout */
     s32 x;
     s32 y;
     s32 z;
@@ -251,9 +273,9 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread) {
     p90->z = z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
-    /* matching: the two bytes of p90->w are stored one at a time through its address (a word cached in a local changes 27 listing lines and grows the function from 588 to 596 bytes); the +0x98 and f0B stores come after both, as the original schedules them */
-    ((u8 *)&p90->w)[0] = D_800D909C[0]; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_800D90A0[0]; /* PS1-layout */
+    /* the size bytes of the display position, then the halfword at 0x98 and the state byte */
+    p90->u = D_800D909C[0];
+    p90->v = D_800D90A0[0];
     *(u16 *)((u8 *)r + 0x98) = 0x18; /* PS1-layout */
     r->f0B = 0;
     func_800D8CB8(r, &mat);

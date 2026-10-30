@@ -13,6 +13,7 @@
 #include "playerpos.h"
 #include "bearing.h"
 #include "meshdraw.h"
+#include "jointdraw.h"
 #include "scene.h"
 #include "actorhelpers.h"
 #include "plwork.h"
@@ -25,6 +26,8 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
+extern s32 D_80098824[];
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. Not
  * matched (docs/hard-m7-lane6.md): 138 differing lines at 1,040 B against 1,104, score 4,065 (m7-lane6big3; 207 lines, score 8,590 before), most of
@@ -34,7 +37,6 @@
  * codes: 7 toggles the cycling colour, 8/9 move x by -8/+0x20, 0xA is CR+LF, 0xB LF, 0xC/0xD are skipped, 0x20 is a space. The pad bits
  * step a cursor, D_800987DC, through 0..0x1E with auto-repeat. */
 extern s32 D_80098A58[];
-extern s32 D_80098824[];
 extern s8 D_800987DC;
 extern u32 D_8009893C;
 extern s8 D_800BEAD8[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
@@ -196,9 +198,9 @@ extern u8 D_80097C64[]; /* the digit characters */
 s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width) {
     u8 tmp[32];
     u8 *dst = PS1_P(u8, buf);
-    s16 n;
+    s16 n; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     s16 pad;
-    s16 save;
+    s16 save; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
     u32 base;
 
     if (flags & 0x8000000) {
@@ -267,12 +269,13 @@ void func_80020A40(void) {
     D_80097C3C = 0;
 }
 
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
  * handwritten function: the original loads the three translation words into t4..t6 before its ctc2s (gte_ctc2_tv, m7-lane6big2) and keeps the
  * loop bounds in saved registers in an order cc1 does not choose; the C builds to 356 bytes against 360 (15 differing lines, score 345). */
 extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void func_8001782C(s32 *src, s32 *dst);
 void func_800221E0(void);
 
@@ -282,7 +285,7 @@ void func_800221E0(void);
 
 /* The tile map's draw step for mode 1 (a handwritten function in the original), the short sibling of func_80020BB4: clears D_8009886C, loads the
  * GTE translation from the scratchpad words 0x30..0x38 and sends every nonzero tile of the map window (the origin bytes 0x40, 0x41 up to the
- * extent bytes 0x42, 0x43) to func_80021834 with its position; the tile is the halfword at row * width (0x44) + column in the map at the
+ * extent bytes 0x42, 0x43) to Map_cell_cull with its position; the tile is the halfword at column + row * width (0x44) in the map at the
  * scratchpad word 0x48. The work area STAGE_CLEAR_LOW_FIRST gets its bits cleared (func_8001782C) and func_800221E0 runs. */
 void func_80020A4C(void) {
     s32 x, y, x0, x1, y0, y1;
@@ -301,9 +304,9 @@ void func_80020A4C(void) {
             s32 tile;
 
             pos.vx = (x * 0x200) - 0x7F00;
-            tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
+            tile = *(PS1_P(s16, SP_U32(0x48)) + (x - SP_U8(0x40)) + (y - SP_U8(0x41)) * SP_U16(0x44));
             if (tile != 0) {
-                func_80021834(x, y, tile, &pos);
+                Map_cell_cull(x, y, tile, &pos);
             }
         }
     }
@@ -320,15 +323,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020A4C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: the original never writes the stack vector's vy, which func_80021834 reads (lwc2), so its form reads an unset local; 120 differing
- * lines, 1712 vs 1700 bytes, score 2,151 (m7-lane6big2; 136, 1720 B, 3,836 before), docs/hard-m7-lane6.md. */
+ * Not MATCHING: 120 differing lines, 1712 vs 1700 bytes, score 2,151 (m7-lane6big2; 136, 1720 B, 3,836 before), docs/hard-m7-lane6.md. The
+ * original never writes the stack vector's vy, but that is not an unset-local read: Map_cell_cull sets vy from the tile before its lwc2 (so the
+ * `pos.vy = 0` below can go; m7-lane6big16 matched the sibling func_80021258 that way). */
 extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
 extern s16 D_800A3A10[], D_800A3A12[];
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
 void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 void func_8001782C(s32 *src, s32 *dst);
 void func_800221E0(void);
 
@@ -345,7 +348,7 @@ void func_800221E0(void);
  * a half-width from the same cosine, both clamped to the map's origin and extent bytes +0x40..+0x43 (scratchpad 0x100..0x106 get the skip window
  * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
  * and cosines, and func_80021258 (yaw bit 10 of D_800A3A12 - 0x200 clear) or func_80021548 draws the map with them. Then every nonzero tile of
- * the skip window's rows and columns goes to func_80021834 with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
+ * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (func_8001782C) and func_800221E0 runs. */
 void func_80020BB4(void) {
     s32 s, c, a, k, yaw, left, right, top, bottom, x, y;
@@ -439,9 +442,9 @@ void func_80020BB4(void) {
             s32 tile;
 
             pos.vx = (x * 0x200) - 0x7F00;
-            tile = *(PS1_P(s16, SP_U32(0x48)) + (y - SP_U8(0x41)) * SP_U16(0x44) + (x - SP_U8(0x40)));
+            tile = *(PS1_P(s16, SP_U32(0x48)) + (x - SP_U8(0x40)) + (y - SP_U8(0x41)) * SP_U16(0x44));
             if (tile != 0) {
-                func_80021834(x, y, tile, &pos);
+                Map_cell_cull(x, y, tile, &pos);
             }
         }
     }
@@ -458,11 +461,8 @@ void func_80020BB4(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020BB4);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1);
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -471,30 +471,31 @@ void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 /* The map's draw loop for the yaw quadrant func_80020BB4 selects with D_800A3A12 (the other quadrant is func_80021548): for each column x
  * of x0..x1 the visible rows y0..y1 are narrowed by the two row steps in scratchpad 0x108/0x10A (taken in the order the yaw's bit 11 picks)
- * and every nonzero tile outside the skip window 0x100..0x106 goes to func_80021834 with its screen position. */
+ * and every nonzero tile outside the skip window 0x100..0x106 goes to Map_cell_cull with its screen position (vy of the stack vector is left
+ * unset: Map_cell_cull writes it from the tile before it reads it).
+ * MATCHING (m7-lane6big16): the vy store dropped and the tile indexed column first, then row. */
 void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
-    s32 d3, d4, a, cy, x, y, p5, p6, lo, hi, inwin, ci, ro;
+    s32 step_hi, step_lo, dx, cy, x, y, acc_lo, acc_hi, lo, hi, inwin, cell, row;
     SVECTOR pos;
 
     if ((D_800A3A12[0] - 0x200) & 0x800) {
-        d4 = SP_S16(0x108);
-        d3 = SP_S16(0x10A);
-        a = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x41;
+        step_lo = SP_S16(0x108);
+        step_hi = SP_S16(0x10A);
+        dx = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x41;
     } else {
-        d4 = SP_S16(0x10A);
-        d3 = SP_S16(0x108);
-        a = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x3E;
+        step_lo = SP_S16(0x10A);
+        step_hi = SP_S16(0x108);
+        dx = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x3E;
     }
     cy = (SP_S16(0x2C) + 0x100) / 512;
     pos.pad = 0x190;
-    pos.vy = 0; /* the original leaves this halfword of its stack vector unset */
     x = x0;
     if (x < x1) {
-        p6 = a * d3;
-        p5 = a * d4;
+        acc_hi = dx * step_hi;
+        acc_lo = dx * step_lo;
         do {
-            lo = cy + p5 / 4096 + 0x3D;
-            hi = cy + p6 / 4096 + 0x42;
+            lo = cy + acc_lo / 4096 + 0x3D;
+            hi = cy + acc_hi / 4096 + 0x42;
             if (lo < y0) {
                 lo = y0;
             } else if (y1 < lo) {
@@ -510,27 +511,27 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
                 inwin = x < SP_S16(0x104);
             }
             y = lo;
-            pos.vx = (x << 9) - 0x7F00;
-            ci = x - SP_U8(0x40);
-            ro = (y - SP_U8(0x41)) * SP_U16(0x44);
+            pos.vx = ((u32)x << 9) - 0x7F00;
+            cell = x - SP_U8(0x40);
+            row = (y - SP_U8(0x41)) * SP_U16(0x44);
             if (y < hi) {
                 do {
                     if (inwin == 0 || y < SP_S16(0x102) || !(y < SP_S16(0x106))) {
                         s32 tile;
 
-                        pos.vz = (y << 9) - 0x7F00;
-                        tile = *(PS1_P(s16, SP_U32(0x48)) + ro + ci);
+                        pos.vz = ((u32)y << 9) - 0x7F00;
+                        tile = *(PS1_P(s16, SP_U32(0x48)) + cell + row);
                         if (tile != 0) {
-                            func_80021834(x, y, tile, &pos);
+                            Map_cell_cull(x, y, tile, &pos);
                         }
                     }
                     y++;
-                    ci += SP_U16(0x44);
+                    cell += SP_U16(0x44);
                 } while (y < hi);
             }
             x++;
-            p6 -= d3;
-            p5 -= d4;
+            acc_hi -= step_hi;
+            acc_lo -= step_lo;
         } while (x < x1);
     }
 }
@@ -539,12 +540,8 @@ void func_80021258(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U16
 #undef SP_U8
 #undef SP_U32
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021258);
-#endif
 
 extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -553,7 +550,7 @@ void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos);
 /* Draws the tile map's rows y0..y1-1, columns x0..x1: the scratchpad holds the map (PS1-layout: halfword table address at +0x48, origin
  * bytes +0x40/+0x41, row width +0x44), the view (+0x28, +0x2C), two per-row steps (+0x108, +0x10A, swapped when bit 11 of D_800A3A12 - 0x200 is
  * clear) and a skip window (rows +0x102..+0x106, columns +0x100..+0x104). Each row's column span is clamped to x0..x1 from the steps;
- * every nonzero tile outside the skip window goes to func_80021834 with its screen position (x << 9 and y << 9 minus 0x7F00, depth 0x190).
+ * every nonzero tile outside the skip window goes to Map_cell_cull with its screen position (x << 9 and y << 9 minus 0x7F00, depth 0x190).
  * MATCHING (m7-farmperm3, a farm permuter hit): the tile's x position is computed from x in each iteration (a running sum stepped by 0x200 left the column loop 5 lines off). */
 void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
     s32 y, x, i;
@@ -605,7 +602,7 @@ void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
                         pos.vx = ((u32)x << 9) - 0x7F00;
                         tile = *(PS1_P(s16, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48))) + i + row);
                         if (tile != 0) {
-                            func_80021834(x, y, tile, &pos);
+                            Map_cell_cull(x, y, tile, &pos);
                         }
                     }
                     x++;
@@ -623,8 +620,6 @@ void func_80021548(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U16
 #undef SP_U8
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u32 D_8009886C[], D_800BBE50[]; /* the queue of packed points func_800221E0 drains */
 extern u32 D_80139F04[];             /* a table of record addresses in the stage overlay window */
 extern u8 D_800C0DC0[];
@@ -635,10 +630,12 @@ void func_80021B14(u8 *arg0, SVECTOR *arg1, u32 arg2);
  * +2 of its 12-byte record at the table whose address is in scratchpad 0x4C; else minus half its bits 8..12). The point is rotated with the GTE;
  * its depth over 4 (clamped at 0), times 106 / 64, plus the halfword pad of pos is the reach: a point whose rotated x is outside +-reach is dropped, as is one
  * deeper than the halfword at scratchpad 0x76. A negative tile goes to func_8002196C; a positive one sets its bit (0x80000000 >> (tile & 0x1F)) in the
- * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4. */
-void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos) {
+ * word (tile >> 5) of the bitmap at STAGE_CLEAR_LOW_FIRST, or of the one 0x100 bytes on when the depth is under the halfword at scratchpad 4.
+ * Called for every nonzero map tile by the map walk func_80020BB4 and its two quadrant loops func_80021258 / func_80021548; func_80020BB4 then
+ * clears from the first bitmap the bits the second has (func_8001782C). What the two bitmaps select in the drawer is not established. */
+void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     s32 mac[3];
-    s32 t, v, reach;
+    s32 reach; /* the depth over 4 first, then the reach */
 
     if (tile > 0) {
         pos->vy = *(u16 *)(PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC + 2);
@@ -652,33 +649,32 @@ void func_80021834(s32 x, s32 y, s32 tile, SVECTOR *pos) {
     gte_swc2(25, mac, 0);
     gte_swc2(26, mac, 4);
     gte_swc2(27, mac, 8);
-    t = mac[2] >> 2;
-    if (t < (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(0x76))) {
-        v = t * 8;
-        if (t < 0) {
-            t = 0;
-            v = 0;
+    reach = mac[2] >> 2;
+    if (reach < (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(0x76))) {
+        if (reach < 0) {
+            reach = 0;
         }
-        reach = (((v - t) * 15 + t) >> 6) + pos->pad;
+        reach = (((reach * 8 - reach) * 15 + reach) >> 6) + pos->pad;
         if (mac[0] >= -reach && reach >= mac[0]) {
             if (tile < 0) {
                 func_8002196C(x, y, tile & 0xFFFF);
                 return;
             }
-            {
-                u32 *bits = MEMMAP_PTR(mac[2] >= (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(4)) ? STAGE_CLEAR_LOW_FIRST : STAGE_CLEAR_LOW_FIRST + 0x100);
-
-                bits[tile >> 5] |= (1u << 31) >> (tile & 0x1F);
+            if (mac[2] >= (s32) * (u16 *)MEMMAP_PTR(SCRATCHPAD(4))) {
+                ((u32 *)MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST))[tile >> 5] |= (1u << 31) >> (tile & 0x1F);
+            } else {
+                ((u32 *)MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST + 0x100))[tile >> 5] |= (1u << 31) >> (tile & 0x1F);
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021834);
-#endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Not MATCHING: the original never writes the vector's pad, which the second LWC2 reads (set to 0 here). 23 differing lines, score 815, 420 B
+ * against 424 B (73 lines, 5,953, 464 B before m7-lane6big14: the translations by gte_ctc2_tv, the fog word through a scratchpad pointer set
+ * in the load delay, the fog index from the stack's depth word). Left: the original keeps the tile in t0 and the queue count's address
+ * unshared (a 16-bit tile parameter gives t0 but turns the caller's andi into sll/sra). */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for func_800221E0), or drawn now with func_80021B14 on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
@@ -690,18 +686,17 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
     u8 *tab;
     u32 p;
     s32 depth;
-    u32 *tr1 = MEMMAP_PTR(SCRATCHPAD(0x1C));
-    u32 *tr2 = MEMMAP_PTR(SCRATCHPAD(0x30));
+    u32 *fog;
 
     v.vx = (x * 0x200) - 0x7F00;
-    v.vy = -((u32)(tile & 0x1F00) >> 1);
     v.vz = (y * 0x200) - 0x7F00;
+    v.vy = -((u32)(tile & 0x1F00) >> 1);
     v.pad = 0;
     gte_lwc2(0, &v, 0);
     gte_lwc2(1, &v, 4);
-    gte_ld_wait();
+    fog = MEMMAP_PTR(SCRATCHPAD(0x130)); /* the original's two instructions of load delay (no gte_ld_wait) */
     gte_mvmva(1, 0, 0, 0, 0);
-    if (tile & 0x80) {
+    if ((s8)tile < 0) {
         tab = PS1_P(u8, D_80139F04[(((u32)tile << 1) & 0xF8) >> 2]);
     } else {
         tab = MEMMAP_PTR(STAGE_STG);
@@ -727,14 +722,10 @@ void func_8002196C(s32 x, s32 y, s32 tile) {
     } else {
         p = *(u32 *)(tab + 0x18);
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x138)) = (u32)D_800C0DC0[((depth < 0 ? depth + 0x1FF : depth) >> 9) & 0x1F] << 16;
-    gte_ctc2(5, tr1[0]);
-    gte_ctc2(6, tr1[1]);
-    gte_ctc2(7, tr1[2]);
+    fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+    gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
     func_80021B14(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
-    gte_ctc2(5, tr2[0]);
-    gte_ctc2(6, tr2[1]);
-    gte_ctc2(7, tr2[2]);
+    gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002196C);
@@ -969,7 +960,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80021B14);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * Not MATCHING: the original never writes the vector's pad, which the second LWC2 reads (set to 0 here). 11 differing lines, score 255
+ * (69 lines, 5,023, 428 B against 380 B before m7-lane6big14: the queue through a pointer, which cc1 strength-reduces to the original's
+ * walker, the MAC stores by gte_swc2_mac, the translations by gte_ctc2_tv, the fog word through the 0x130 pointer, the tile word taken
+ * once). Left: the pad store, and the record table's index added as `addu $at, idx, $at` (a numeric address's expansion, not a symbol's). */
 extern u32 D_8009886C[], D_800BBE50[], D_80139F04[]; /* D_80139F04: a table in the stage overlay window */
 extern u8 D_800C0DC0[];
 void func_8002235C(u8 *arg0, SVECTOR *arg1, u32 arg2);
@@ -980,46 +975,41 @@ void func_8002235C(u8 *arg0, SVECTOR *arg1, u32 arg2);
  * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
 void func_800221E0(void) {
-    s32 n = D_8009886C[0];
-    s32 i;
-    u32 *tr1 = MEMMAP_PTR(SCRATCHPAD(0x1C));
-    u32 *tr2 = MEMMAP_PTR(SCRATCHPAD(0x30));
-    u32 *depth = MEMMAP_PTR(SCRATCHPAD(0x138));
+    u32 n = D_8009886C[0];
+    u32 i;
+    u32 *fog = MEMMAP_PTR(SCRATCHPAD(0x130));
+    u32 *queue = D_800BBE50;
 
-    for (i = 0; (u32)i < (u32)n; i++) {
-        u32 w = D_800BBE50[i];
+    for (i = 0; i < n; i++) {
+        u32 w = queue[i];
         SVECTOR v;
         s32 out[3];
         u8 *rec;
         u32 p;
         s32 z;
+        u32 tile;
 
         v.vx = ((w >> 24) << 9) - 0x7F00;
         v.vz = (((w >> 16) & 0xFF) << 9) - 0x7F00;
-        v.vy = -((s32)(w & 0x1F00) >> 1);
+        v.vy = -((u32)(w & 0x1F00) >> 1);
+        tile = w & 0xFFFF;
         v.pad = 0;
         gte_lwc2(0, &v, 0);
         gte_lwc2(1, &v, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
-        if (w & 0x80) {
+        if ((s8)tile < 0) {
             rec = PS1_P(u8, D_80139F04[((w << 1) & 0xF8) >> 2]);
         } else {
             rec = MEMMAP_PTR(STAGE_STG);
         }
         p = *(u32 *)(rec + 0x18); /* PS1-layout */
-        gte_swc2(25, out, 0);
-        gte_swc2(26, out, 4);
-        gte_swc2(27, out, 8);
+        gte_swc2_mac(out);
         z = out[2];
-        *depth = (u32)D_800C0DC0[(z / 0x200) & 0x1F] << 16;
-        gte_ctc2(5, tr1[0]);
-        gte_ctc2(6, tr1[1]);
-        gte_ctc2(7, tr1[2]);
-        func_8002235C(PS1_P(u8, p) + 8, &v, w & 0xFFFF);
-        gte_ctc2(5, tr2[0]);
-        gte_ctc2(6, tr2[1]);
-        gte_ctc2(7, tr2[2]);
+        fog[2] = (u32)D_800C0DC0[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+        gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
+        func_8002235C(PS1_P(u8, p) + 8, &v, tile);
+        gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
     }
 }
 #else
@@ -1167,10 +1157,9 @@ u32 func_80022A94(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022A94);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/func_80022FD4.c (pc_functest: the guard bytes, the zeroed words, all eleven records' fields, the flag-byte branch, KSEG1 sources). */
-/* Loads the title object's eleven 0x38-byte records from the halfword tables arg0 points to (a zero entry skips its record). */
-extern s8 D_800C356C[]; /* beyond the gp window: incomplete arrays only so the NON_MATCHING build links */
+/* Fills the eleven 0x38-byte records at D_800BBA90 from the halfword tables that `tables` lists (a zero entry skips its
+   record); a record whose byte at +1 is set also gets its two copies of the x / y pair. Native test: src/pc/functest/func_80022FD4.c. */
+extern s8 D_800C356C[]; /* beyond the gp window: these are incomplete arrays so each is reached through lui, not $gp */
 extern u8 D_800C4C48[], D_800BBA90[];
 extern s32 D_80098970[], D_80098A78[];
 
@@ -1189,8 +1178,8 @@ typedef struct {
     s16 x, y;
 } TitleXY;
 
-void func_80022FD4(u32 *arg0) {
-    TitleRec *rec = (TitleRec *)D_800BBA90;
+void func_80022FD4(u32 *tables) {
+    TitleRec *rec;
     s32 i;
 
     if (D_800C356C[0] == -1) {
@@ -1201,40 +1190,41 @@ void func_80022FD4(u32 *arg0) {
         D_80098970[0] = 0;
         D_80098A78[0] = 0;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(arg0);
+    rec = (TitleRec *)D_800BBA90;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(tables);
     for (i = 0; i < 11; i++, rec++) {
         u16 *src = PS1_P(u16, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)))[i]);
-        u16 h30;
 
         if (src == NULL) {
             continue;
         }
-        rec->h0 = src[0];
-        rec->h24 = src[1];
-        rec->h26 = src[2];
-        rec->h2A = src[3];
-        rec->h28 = src[4];
+        rec->h0 = *src++;
+        rec->h24 = *src++;
+        rec->h26 = *src++;
+        rec->h2A = *src++;
+        rec->h28 = *src++;
+        rec->h20 = *src++;
         rec->h22 = 0;
-        rec->h20 = src[5];
-        rec->h1C = src[6];
-        rec->h1E = src[7];
-        rec->h2C = src[8];
-        rec->h2E = src[9];
-        h30 = src[10]; /* read before the store of p34, as the asm (the source can be the record: src + 0x14 is +0x34) */
-        rec->p34 = PS1_A(src + 0x10);
-        rec->h30 = h30;
-        if ((rec->h0 >> 8) != 0) {
-            rec->h18 = rec->h1C;
-            rec->h1A = rec->h1E;
-            rec->wC = rec->h1C | ((u32)rec->h1E << 16);
-            rec->w4 = rec->w10 = (u32)(s32)rec->h1C << 16;
-            rec->w8 = rec->w14 = (u32)(s32)rec->h1E << 16;
+        rec->h1C = *src++;
+        rec->h1E = *src++;
+        rec->h2C = *src++;
+        rec->h2E = *src++;
+        rec->h30 = *src;
+        src += 6;
+        rec->p34 = PS1_A(src);
+        if (((u8 *)rec)[1] != 0) { /* PS1-layout: the byte at +1 */
+            s32 x, y;
+
+            *(TitleXY *)&rec->h18 = *(TitleXY *)&rec->h1C;
+            *(TitleXY *)&rec->wC = *(TitleXY *)&rec->h18;
+            /* formlint: caching rec->h1C in a local differs in 10 lines (368 -> 384 B) */
+            x = (u32)(s32)(s16)rec->h1C << 16;
+            y = (u32)(s32)(s16)rec->h1E << 16;
+            rec->w4 = rec->w10 = x;
+            rec->w8 = rec->w14 = y;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80022FD4);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_80023144.c (an asm model over the whole RAM, literal cases; it found the step halfwords
@@ -1399,20 +1389,12 @@ extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_80023728.c); the build keeps the asm. A handwritten function (GTE): the original loads
- * the matrix with t0/t4-t6 and a 0x28-byte frame, cc1 gives a different register use, a 0x20-byte frame and nops after every load (420 vs 396 bytes, 52 differing lines),
- * and the permuter cannot take GTE code (docs/hard-ptrorder.md). */
-/* Proposed name Scene_view_draw (name source: behaviour; it renames when the function matches). Sets the scene's view up from a camera focus point (focus: x, y, z and a pad word),
- * a distance, a yaw and a pitch and runs the scene's model block; the SUPPORT screen runs it every frame (func_801D8524 hands it its live camera words). Unless D_80098824 is set it: copies the halfword
- * D_800C0DE6 to scratchpad byte 0x75 (the mode), aims the camera with func_80037FB4 (its four arguments are this function's), loads the GTE rotation matrix and
- * translation from the eight scratchpad words at 0x08..0x24, rotates the vector at D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's
- * word + 0x172 and the word at 0x7C (0x02000000, or 0 while the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to
- * 0x120, clears the words at 0x140 and 0x144 and runs the model block at SCENE_MODEL_BLOCK with the halfword at scratchpad 4 cleared (set to 1 afterwards). The first part
- * is func_800238B4's, without its timing. */
-void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
-    u32 *words;
-    u32 *block;
+/* Draws the scene from a camera focus point, distance, yaw and pitch: aims the camera (func_80037FB4),
+ * loads the GTE rotation/translation from scratchpad, copies the view blocks and runs the model block.
+ * Does nothing while D_80098824 is set. The SUPPORT screen runs it every frame (func_801D8524). The first
+ * part is func_800238B4's, without its timing. */
+void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
+    u32 *block = MEMMAP_PTR(SCRATCHPAD(0x100));
     SVECTOR pos;
 
     if (D_80098824[0] != 0) {
@@ -1420,15 +1402,9 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     }
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = D_800C0DE6[0];
     func_80037FB4(focus, dist, yaw, pitch);
-    words = MEMMAP_PTR(SCRATCHPAD(8)); /* the camera's rotation and translation, eight words */
-    gte_ctc2(0, words[0]);
-    gte_ctc2(1, words[1]);
-    gte_ctc2(2, words[2]);
-    gte_ctc2(3, words[3]);
-    gte_ctc2(4, words[4]);
-    gte_ctc2(5, words[5]);
-    gte_ctc2(6, words[6]);
-    gte_ctc2(7, words[7]);
+    /* the camera's rotation and translation, eight words */
+    gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+    gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     pos.vx = *(u16 *)D_800B51C4; /* the player's position */
     pos.vy = *(u16 *)D_800B51C6;
     pos.vz = *(u16 *)D_800B51C8;
@@ -1436,10 +1412,9 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     gte_lwc2(1, &pos, 4);
     gte_ld_wait();
     gte_mvmva(1, 0, 0, 0, 0);
-    words = MEMMAP_PTR(SCRATCHPAD(0x1B8));
-    gte_swc2(25, words, 0);
-    gte_swc2(26, words, 4);
-    gte_swc2(27, words, 8);
+    gte_swc2(25, MEMMAP_PTR(SCRATCHPAD(0x1B8)), 0);
+    gte_swc2(26, MEMMAP_PTR(SCRATCHPAD(0x1B8)), 4);
+    gte_swc2(27, MEMMAP_PTR(SCRATCHPAD(0x1B8)), 8);
     if (D_800C4C48[0] != 0) {
         SP_U32(0x7C) = 0;
     } else {
@@ -1449,7 +1424,6 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
     SP_U16(4) = 0;
-    block = MEMMAP_PTR(SCRATCHPAD(0x100));
     block[0x40 / 4] = 0;
     block[0x44 / 4] = 0;
     func_80024E94(MEMMAP_PTR(SCENE_MODEL_BLOCK), 0);
@@ -1458,9 +1432,6 @@ void func_80023728(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 
 #undef SP_U16
 #undef SP_U32
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023728);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
@@ -1676,11 +1647,30 @@ typedef struct {
 } QuadWork;
 PS1_LAYOUT(QuadWork, 0xB8);
 
+/* The same scratchpad block as func_8002466C (the 3 x 3 split) sees it, through one base register: its colour words, and the nine screen words and texture halves of
+ * the grid (the four corners' first, then the midpoints AB, AC, the centre, DB, DC). The ninth texture half overlaps the low half of QuadWork's first corner. */
+typedef struct {
+    u8 pad0[0x20];
+    u8 list[0x1C]; /* 0x120: the grid's index lists, four quads (4 entries each), then four triangles (3 each) */
+    u32 slot;      /* 0x13C: the ordering-table slot the split links into */
+    u8 pad40[8];
+    u32 fog;      /* 0x148 */
+    u32 pad4C;
+    u32 code3;    /* 0x150: the colour word with the quad bit cleared (POLY_FT3) */
+    u32 code;     /* 0x154: the colour word (POLY_FT4) */
+    u32 clut;     /* 0x158 */
+    u32 tpage;    /* 0x15C */
+    u32 sxy[10];  /* 0x160: the grid's screen words (nine used) */
+    u16 uv[9];    /* 0x188: the grid's texture halves */
+} SplitWork;
+PS1_LAYOUT(SplitWork, 0x9C);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_80023EA8.c). m7-lane6big7 brought it from 470 differing lines,
  * score 34,859, 2,016 B to 185 lines, score 6,796, 1,992 B against 1,988 (tools/diff.py --nonmatching) in func_80025900's form (see there): that body without
  * the back-face darkening and the tint, with func_80024F30's back face. m7-lane6big9: the six LWC2 before RTPT through gte_lwc2_m, as there (6,796 -> 6,694,
- * 188 lines, 1,980 B). The residue is func_80025900's, and the PC guard on a chained first face. */
+ * 188 lines, 1,980 B). m7-mainfifteenth1: `wk` declared first (185 lines, score 5,921, 1,980 B). The residue is func_80025900's, and the PC guard on a chained
+ * first face. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 #define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
@@ -1700,6 +1690,7 @@ u32 func_8002466C(void);
  * at depth / 8 (a chained face, bit 28, right after the previous head primitive; no head at all drops it: the asm would write through address 1, a chained face
  * first in an entry, which traps on the PS1). */
 void func_80023EA8(u8 *pair) {
+    QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     s32 opz, z0, z1, z2, z3; /* NCLIP's result and SZ0..SZ3 (z0 then the depth; z1 first holds each corner word, z2 / z3 last the uv words) */
     u32 facew = ((u32 *)pair)[1];
     u32 colw = ((u32 *)pair)[0];
@@ -1714,7 +1705,6 @@ void func_80023EA8(u8 *pair) {
     u32 head = 1;
     s32 fl, near, far, n2, f2, dx, dy;
     u32 *p;
-    QuadWork *wk = SPAD(0x100); /* the asm's base register s0 */
     u32 tag9;
 
     tag9 = 9 << PSX_TAG_LEN_SHIFT;
@@ -1904,7 +1894,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023EA8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002466C.c: an asm model, literal rows, random scenes). m7-lane6big14
+ * brought it from 227 differing lines, score 14,544, 1,528 B to 18 lines, score 265, 1,340 B against 1,344 (tools/diff.py --nonmatching): the block at
+ * 0x100 through one base pointer (SplitWork), the corner and texture bytes by absolute address, the three first-RTPT screen words by one three-operand
+ * store, whole-word tags, int counters over the index lists, the write pointer read into a temporary. Still off: u1 / v1 in each other's registers, the
+ * triangle list's pointer stepped at the end of the body (the asm steps it after the three index reads), the triangle's pointer loaded straight into its
+ * variable (the asm copies it). Not MATCHING either way: the asm loads the pad halves of the three stack vectors by LWC2 but never stores them (an
+ * unset-local read), so this form zeroes them (sv[3], sv[7], sv[11]): three more stores, 21 lines, score 565, 1,352 B (m7-lane6big15 addendum 1). */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Splits the textured quad whose four corners (SVECTORs) are at scratchpad 0x198, 0x1A0, 0x1A8 and 0x1B0 (A, B, C, D; their screen positions are the
@@ -1915,34 +1911,32 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80023EA8);
  * bit cleared), the clut word 0x158 | 0x148 and the tpage word 0x15C. The chain is linked in the ordering table slot whose address is at 0x13C. Returns
  * the address of the last quad (the first plus 0x78). The texture bytes of the last midpoint overwrite corner A's x (a shared scratchpad area). */
 u32 func_8002466C(void) {
-    s16 *c = SPAD(0x198);
-    s16 sv[12]; /* V0 at 0, V1 at 4, V2 at 8 (halfword indices); slots 3, 7, 11 are never loaded */
-    u8 *uvb = SPAD(0x188);
-    u32 *xy = SPAD(0x160);
-    u16 *uv = SPAD(0x188);
-    u8 *ix;
-    u32 *wp = SPAD(0x70);
-    u32 clut, a, lastq = 0, last;
+    SplitWork *w = SPAD(0x100);
+    s16 sv[12]; /* V0 at 0, V1 at 4, V2 at 8 (halfword indices); the pad halves 3, 7, 11 are zeroed (the GTE ignores a VZ word's upper half) */
+    s32 mac0;
     s32 ax, ay, az, bx, by, bz, cx, cy, cz, dx, dy, dz;
     s32 mx, my, mz, nx, ny, nz;
-    s32 u0, v0, u1, v1, u2, v2, u3, v3, k;
-    s32 mac0;
-    u32 *slot;
+    s32 u0, v0, u1, v1, u2, v2, u3, v3;
+    u32 clut, a, lastq, last;
+    u8 *list;
+    s32 k;
+    u32 j, i0, i1, i2;
+    u32 *p;
 
     sv[3] = sv[7] = sv[11] = 0; /* the original leaves the pad halves as they were on the stack */
-    ax = c[0];
-    ay = c[1];
-    az = c[2];
-    bx = c[4];
-    by = c[5];
-    bz = c[6];
-    cx = c[8];
-    cy = c[9];
-    cz = c[10];
-    dx = c[12];
-    dy = c[13];
-    dz = c[14];
     *(u32 *)SPAD(0x150) = *(u32 *)SPAD(0x154) & 0xF7FFFFFF;
+    ax = *(s16 *)SPAD(0x198);
+    ay = *(s16 *)SPAD(0x19A);
+    az = *(s16 *)SPAD(0x19C);
+    bx = *(s16 *)SPAD(0x1A0);
+    by = *(s16 *)SPAD(0x1A2);
+    bz = *(s16 *)SPAD(0x1A4);
+    cx = *(s16 *)SPAD(0x1A8);
+    cy = *(s16 *)SPAD(0x1AA);
+    cz = *(s16 *)SPAD(0x1AC);
+    dx = *(s16 *)SPAD(0x1B0);
+    dy = *(s16 *)SPAD(0x1B2);
+    dz = *(s16 *)SPAD(0x1B4);
     sv[0] = (ax + bx) >> 1;
     sv[1] = (ay + by) >> 1;
     sv[2] = (az + bz) >> 1;
@@ -1972,9 +1966,7 @@ u32 func_8002466C(void) {
     sv[4] = (dx + cx) >> 1;
     sv[5] = (dy + cy) >> 1;
     sv[6] = (dz + cz) >> 1;
-    gte_swc2(12, SPAD(0x170), 0);
-    gte_swc2(13, SPAD(0x174), 0);
-    gte_swc2(14, SPAD(0x17C), 0);
+    gte_swc2_sxy3(SPAD(0x170), SPAD(0x174), SPAD(0x17C));
     gte_lwc2(0, sv, 0);
     gte_lwc2(1, sv, 4);
     gte_lwc2(2, sv, 8);
@@ -1983,76 +1975,73 @@ u32 func_8002466C(void) {
     gte_lwc2(5, sv, 20);
     gte_ld_wait();
     gte_rtpt();
-    u0 = uvb[0];
-    v0 = uvb[1];
-    u1 = uvb[2];
-    v1 = uvb[3];
-    u2 = uvb[4];
-    u3 = uvb[6];
-    uvb[8] = (u0 + u1) >> 1;
-    uvb[9] = (v0 + v1) >> 1;
-    uvb[10] = (u0 + u2) >> 1;
-    uvb[14] = (u1 + u3) >> 1;
-    v2 = uvb[5];
-    v3 = uvb[7];
-    uvb[11] = (v0 + v2) >> 1;
-    uvb[15] = (v1 + v3) >> 1;
-    uvb[16] = (u2 + u3) >> 1; /* 0x198: also the low byte of A.x */
-    uvb[17] = (v2 + v3) >> 1;
-    uvb[12] = (((u0 + u1) >> 1) + ((u2 + u3) >> 1)) >> 1;
-    uvb[13] = (((v0 + v2) >> 1) + ((v1 + v3) >> 1)) >> 1;
+    u0 = *(u8 *)SPAD(0x188);
+    v0 = *(u8 *)SPAD(0x189);
+    u1 = *(u8 *)SPAD(0x18A);
+    v1 = *(u8 *)SPAD(0x18B);
+    u2 = *(u8 *)SPAD(0x18C);
+    u3 = *(u8 *)SPAD(0x18E);
+    *(u8 *)SPAD(0x190) = (u0 + u1) >> 1;
+    *(u8 *)SPAD(0x191) = (v0 + v1) >> 1;
+    *(u8 *)SPAD(0x192) = (u0 + u2) >> 1;
+    *(u8 *)SPAD(0x196) = (u1 + u3) >> 1;
+    v2 = *(u8 *)SPAD(0x18D);
+    v3 = *(u8 *)SPAD(0x18F);
+    *(u8 *)SPAD(0x193) = (v0 + v2) >> 1;
+    *(u8 *)SPAD(0x197) = (v1 + v3) >> 1;
+    *(u8 *)SPAD(0x198) = (u2 + u3) >> 1; /* the texture bytes of DC: over the low byte of A.x */
+    *(u8 *)SPAD(0x199) = (v2 + v3) >> 1;
+    *(u8 *)SPAD(0x194) = (((u0 + u1) >> 1) + ((u2 + u3) >> 1)) >> 1;
+    *(u8 *)SPAD(0x195) = (((v0 + v2) >> 1) + ((v1 + v3) >> 1)) >> 1;
     gte_swc2(12, SPAD(0x178), 0);
     gte_swc2(13, SPAD(0x180), 0);
-    clut = *(u32 *)SPAD(0x158) | *(u32 *)SPAD(0x148);
-    ix = SPAD(0x120);
-    for (k = 0; k < 4; k++, ix += 4) {
-        u32 *p;
-
-        a = *wp;
-        p = PS1_P(u32, a);
-        *wp = a + 0x28;
-        setlen(p, 9);
-        catPrim(p, (u8 *)p + 0x28);
-        p[2] = xy[ix[0]];
-        p[4] = xy[ix[1]];
-        p[6] = xy[ix[2]];
-        p[8] = xy[ix[3]];
-        p[1] = *(u32 *)SPAD(0x154);
-        p[3] = uv[ix[0]] | clut;
-        p[5] = uv[ix[1]] | *(u32 *)SPAD(0x15C);
-        p[7] = uv[ix[2]];
-        p[9] = uv[ix[3]];
+    list = w->list;
+    clut = w->clut | w->fog;
+    for (k = 0; k < 16; k += 4) {
+        j = list[k];
+        i0 = list[k + 1];
+        i1 = list[k + 2];
+        i2 = list[k + 3];
+        a = *(u32 *)SPAD(0x70);
+        *(u32 *)SPAD(0x70) = a + 0x28;
         lastq = a;
+        p = PS1_P(u32, lastq);
+        catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 9);
+        p[2] = w->sxy[j];
+        p[4] = w->sxy[i0];
+        p[6] = w->sxy[i1];
+        p[8] = w->sxy[i2];
+        p[1] = w->code;
+        p[3] = w->uv[j] | clut;
+        p[5] = w->uv[i0] | w->tpage;
+        p[7] = w->uv[i1];
+        p[9] = w->uv[i2];
     }
     last = lastq;
-    ix = SPAD(0x130);
-    for (k = 0; k < 4; k++, ix += 3) {
-        u32 *p;
-
-        gte_mtc2(12, xy[ix[0]]);
-        gte_mtc2(14, xy[ix[2]]);
-        gte_mtc2(13, xy[ix[1]]);
+    for (k = 16; k < 28; k += 3) {
+        i0 = list[k];
+        i1 = list[k + 1];
+        i2 = list[k + 2];
+        gte_mtc2_sxy3(w->sxy[i0], w->sxy[i1], w->sxy[i2]);
         gte_ld_wait();
         gte_nclip();
         gte_swc2(24, &mac0, 0);
         if (mac0 > 0) {
-            a = *wp;
-            p = PS1_P(u32, a);
-            *wp = a + 0x20;
-            setlen(p, 7);
-            catPrim(p, (u8 *)p + 0x20);
-            p[2] = xy[ix[0]];
-            p[4] = xy[ix[1]];
-            p[6] = xy[ix[2]];
-            p[1] = *(u32 *)SPAD(0x150);
-            p[3] = uv[ix[0]] | clut;
-            p[5] = uv[ix[1]] | *(u32 *)SPAD(0x15C);
-            p[7] = uv[ix[2]];
+            a = *(u32 *)SPAD(0x70);
             last = a;
+            *(u32 *)SPAD(0x70) = last + 0x20;
+            p = PS1_P(u32, last);
+            catPrimLen(p, PS1_P(u32, *(u32 *)SPAD(0x70)), 7);
+            p[2] = w->sxy[i0];
+            p[4] = w->sxy[i1];
+            p[6] = w->sxy[i2];
+            p[1] = w->code3;
+            p[3] = w->uv[i0] | clut;
+            p[5] = w->uv[i1] | w->tpage;
+            p[7] = w->uv[i2];
         }
     }
-    slot = PS1_P(u32, *(u32 *)SPAD(0x13C));
-    addPrims(slot, PS1_P(u32, lastq - 0x78), PS1_P(u32, last));
+    addPrims(PS1_P(u32, w->slot), PS1_P(u32, lastq - 0x78), PS1_P(u32, last));
     return lastq;
 }
 #undef SPAD
@@ -2436,31 +2425,29 @@ void func_80025748(u8 *arg0, s32 arg1) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: copies its three words after the head
+ * into the scratchpad words 0x1C8..0x1D0, then calls func_80025900 for each 8-byte entry (bits 8..13 of the head word count them two
+ * per entry, bits 0..7 give the word offset of the first). The loop is tested after the call, so the first entry is drawn even for a count of 0. */
+void func_80025874(u8 *block, s32 depth) {
+    u8 *entry;
+    /* PS1-layout; `i` is the head word first, then (dead once count and first are read) the entry counter;
+     * NEEDED: one variable for both (a separate counter: 12 differing lines, score 215) */
+    u32 i = *(u32 *)block;
+    u32 count = (i & 0x3F00) >> 7;
+    u32 first = (i & 0xFF) * 4 + 4; /* byte offset of the first entry */
 
-/* A ModelFn (reached through D_80089890 entries 8, 9 and 11; depth is unused). Draws a model block: the head word gives the number of
- * entries (bits 8..13) and the word offset of the first one (bits 0..7, past the head and the three words that follow it); copies
- * those three words into the scratchpad words 0x1C8..0x1D0 and calls func_80025900 once for each 8-byte entry (the loop is tested
- * after the call: the first entry is drawn even when the count is zero). */
-void func_80025874(u8 *arg0, s32 depth) {
-    u32 head = *(u32 *)arg0; /* PS1-layout */
-    u32 i = 0;
-    u32 count = (head & 0x3F00) >> 7; /* two per entry */
-    u8 *entry = arg0 + ((head & 0xFF) * 4 + 4);
-
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(arg0 + 4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(arg0 + 8);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(arg0 + 0xC);
+    i = 0;
+    /* PS1-layout: the three words after the head word, at offsets 4, 8 and 0xC */
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C8)) = *(u32 *)(block + 4);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1CC)) = *(u32 *)(block + 8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1D0)) = *(u32 *)(block + 0xC);
+    entry = block + first;
     do {
         func_80025900(entry);
         i += 2;
         entry += 8;
     } while (i < count);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025874);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the link-path test src/pc/functest/func_80025900.c (pc_functest);
@@ -2754,7 +2741,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80025900);
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002626C);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
+ * 22 differing lines, score 823, 416 B as the original (95 lines, 5,751, 464 B before m7-lane6big14: the scratchpad through one pointer at
+ * 0x100, the vector loaded by gte_ldv0 and stored by gte_swc2_mac, the depth scaled in place in the stack word the call reads back, the
+ * packed word through a pointer into the record, the mode's callbacks through a pointer). Left: two saved registers in each other's place
+ * (the record walk's group end and the 24-bit mask) and the packed word in a0 where the original has v1. */
 /* The callback table: four code addresses per mode (the second pair is not reached by this function), chosen by bit 31 of the packed word. */
 extern u32 D_80089890[];
 typedef void ModelFn(u8 *data, s32 depth);
@@ -2765,12 +2756,11 @@ typedef void ModelFn(u8 *data, s32 depth);
  * 0x1C21 / 0xAF1 to pick one of three packed words of the record the third word names (+0x20, +0x1C, +0x18; +0xC more while the halfword at
  * scratchpad 0x146 is zero). Its bit 31 selects the callback of the mode, which gets the 24-bit data address and the scaled depth. */
 void func_800267AC(void *block, s32 mode) {
+    u32 *spad = MEMMAP_PTR(SCRATCHPAD(0x100)); /* the vector at 0x140 (words 0x10, 0x11), its pad halfword 0x146 */
     u32 *bits = block;
     u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
     u8 *end = rec + 0x6000;
-    u32 *vec = MEMMAP_PTR(SCRATCHPAD(0x140));
-    u8 *scale = MEMMAP_PTR(SCRATCHPAD(0x74));
-    u16 *pad = MEMMAP_PTR(SCRATCHPAD(0x146));
+    u32 *fns = &D_80089890[mode * 4];
 
     bits[0] &= 0x7FFFFFFF;
     do {
@@ -2783,37 +2773,32 @@ void func_800267AC(void *block, s32 mode) {
             do {
                 if (word < 0) {
                     u32 *r = (u32 *)rec; /* PS1-layout */
-                    u8 *model = PS1_P(u8, (r[2] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+                    u8 *model = PS1_KUSEG_P(u8, r[2] & PSX_TAG_ADDR_MASK);
                     s32 out[3];
-                    s32 depth;
-                    u32 off;
+                    u32 *p;
                     u32 packed;
 
-                    vec[0] = r[0];
-                    vec[1] = r[1];
-                    gte_lwc2(0, vec, 0);
-                    gte_lwc2(1, vec, 4);
+                    spad[0x10] = r[0];
+                    spad[0x11] = r[1];
+                    gte_ldv0(&spad[0x10]);
                     gte_ld_wait();
                     gte_mvmva(1, 0, 0, 0, 0);
-                    gte_swc2(25, out, 0);
-                    gte_swc2(26, out, 4);
-                    gte_swc2(27, out, 8);
-                    depth = out[2] >> (*scale & 31);
-                    if (depth >= 0x1C21) {
-                        off = 0x20;
-                    } else if (depth >= 0xAF1) {
-                        off = 0x1C;
+                    gte_swc2_mac(out);
+                    out[2] >>= PS1_SHIFT_COUNT(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
+                    if (out[2] >= 0x1C21) {
+                        p = (u32 *)(model + 0x20); /* PS1-layout */
+                    } else if (out[2] >= 0xAF1) {
+                        p = (u32 *)(model + 0x1C); /* PS1-layout */
                     } else {
-                        off = 0x18;
+                        p = (u32 *)(model + 0x18); /* PS1-layout */
                     }
-                    if (*pad == 0) {
-                        off += 0xC;
+                    if (((u16 *)spad)[0x23] == 0) {
+                        p += 3;
                     }
-                    packed = *(u32 *)(model + off); /* PS1-layout */
-                    PS1_FN(ModelFn, D_80089890[mode * 4 + (packed >> 31)])(
-                        PS1_P(u8, (packed & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE), depth);
+                    packed = *p;
+                    PS1_FN(ModelFn, fns[packed >> 31])(PS1_KUSEG_P(u8, packed & PSX_TAG_ADDR_MASK), out[2]);
                 }
-                word <<= 1;
+                word = (u32)word << 1;
                 rec += 0xC;
             } while (rec < group_end);
         } else {
@@ -2949,10 +2934,15 @@ PS1_LAYOUT(SVECTOR, 8);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard.md): 202 differing lines, 1064 bytes against 884; the original is the Psy-Q inline matrix macros (a3-addressed word loads
- * through t4..t6), handwritten in the sense of the other GTE functions of this file. Equivalence test: src/pc/functest/func_8002786C.c. */
-extern u32 D_800898EC[]; /* three rows of five primitive-buffer addresses */
-extern u8 D_80089928[], D_80089938[]; /* three rows of five counts (the last byte a pad); the part indices, consumed in order across the rows */
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_8002786C.c. The original is C over Psy-Q-style inline sequences (the matrix by gte_ctc2_rt, the
+ * product one column at a time by gte_mtc2_ircol / gte_mfc2_ircol, the translation by gte_ctc2_tr). m7-lane6big14: 212 differing lines, score 19,767,
+ * 832 B to 37 lines, score 471, 884 B as the original (the scratchpad matrices and the buffer word by their addresses at each use, the row tables as
+ * [3][5] arrays, the row bytes signed). Every remaining line is the frame: the original's is 0x10 bytes larger, with 16 bytes below v that nothing
+ * reads or writes. An unused `s32 pad[4]` declared before v makes it byte-identical (plain tools/diff.py: MATCH), but a local kept only to shape the
+ * frame is not a matching form, so this stays FUNCTIONAL (docs/hard-m7-lane6.md). */
+extern u32 D_800898EC[][5]; /* three rows of five primitive-buffer addresses */
+extern u8 D_80089928[][5]; /* three rows of five counts (then a pad byte) */
+extern u8 D_80089938[];    /* the part indices, consumed in order across the rows */
 PS1_LAYOUT(MATRIX, 32);
 
 /* Draws the parts of one player record `pl` (its 32-byte matrices from +0x1C8, its short vectors from +0x3A8) into the ordering table `ot`. The row of the
@@ -2962,77 +2952,57 @@ PS1_LAYOUT(MATRIX, 32);
  * the part's matrix i, its translation the parent's translation plus the parent's rotation applied to the part's short vector i; both become the GTE's
  * rotation and translation, then func_80027BE0 and func_80027D94 get the primitive at the word 0xE8 (an address; the vertex table pointer is the word at
  * its +0xC), and the word advances by 0x10. */
+#define PAR ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08))) /* the parent's matrix */
+#define OUT ((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0))) /* the part's matrix */
+#define CUR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE8)))   /* the primitive-buffer address */
 void func_8002786C(u8 *pl, u32 *ot) {
-    MATRIX *par = MEMMAP_PTR(SCRATCHPAD(0x08));
-    MATRIX *out = MEMMAP_PTR(SCRATCHPAD(0xC0));
-    u32 *cur = MEMMAP_PTR(SCRATCHPAD(0xE8));
-    s32 row, k, i, n, j = 0;
+    s32 row, k, i, n, j;
     s32 v[3];
 
-    if (pl[0x171] == 0) {
+    /* PS1-layout: the signed flag bytes at 0x171 and 0x170 */
+    if (((s8 *)pl)[0x171] == 0) {
         row = 0;
-    } else if ((s8)pl[0x170] != 0) {
-        row = 1;
-    } else {
+    } else if (((s8 *)pl)[0x170] == 0) { /* PS1-layout */
         row = 2;
+    } else {
+        row = 1;
     }
-    for (k = 0; k < 5; k++) {
-        n = D_80089928[row * 5 + k];
-        *cur = D_800898EC[row * 5 + k];
+    for (k = 0, j = 0; k < 5; k++) {
+        n = D_80089928[row][k];
+        CUR = D_800898EC[row][k];
         for (i = 0; i < n; i++) {
-            u32 *pw = (u32 *)par;
-            u32 *ow = (u32 *)out;
-            MATRIX *pm;
-            SVECTOR *sv;
-            s32 c;
-
-            gte_ctc2(0, pw[0]);
-            gte_ctc2(1, pw[1]);
-            gte_ctc2(2, pw[2]);
-            gte_ctc2(3, pw[3]);
-            gte_ctc2(4, pw[4]);
-            for (c = 0; c < 3; c++) {
-                pm = (MATRIX *)(pl + 0x1C8) + D_80089938[j];
-                gte_mtc2(9, (u16)pm->m[0][c]);
-                gte_mtc2(10, (u16)pm->m[1][c]);
-                gte_mtc2(11, (u16)pm->m[2][c]);
-                gte_ld_wait();
-                gte_mvmva(1, 0, 3, 3, 0);
-                out->m[0][c] = gte_mfc2(9);
-                out->m[1][c] = gte_mfc2(10);
-                out->m[2][c] = gte_mfc2(11);
-            }
-            gte_ctc2(0, pw[0]);
-            gte_ctc2(1, pw[1]);
-            gte_ctc2(2, pw[2]);
-            gte_ctc2(3, pw[3]);
-            gte_ctc2(4, pw[4]);
-            sv = (SVECTOR *)(pl + 0x3A8) + D_80089938[j];
-            gte_lwc2(0, sv, 0);
-            gte_lwc2(1, sv, 4);
+            /* the product with the part's matrix, one column (byte offset c) at a time */
+            /* PS1-layout: pl + 0x1C8, the parts' matrices; byte offsets 0, 2, 4 of a matrix, its columns */
+#define MUL_COLUMN(c) \
+    gte_mtc2_ircol((u8 *)((MATRIX *)(pl + 0x1C8) + D_80089938[j]) + (c)); \
+    gte_ld_wait(); \
+    gte_mvmva(1, 0, 3, 3, 0); \
+    gte_mfc2_ircol((u8 *)OUT + (c))
+            gte_ctc2_rt(PAR);
+            MUL_COLUMN(0);
+            MUL_COLUMN(2);
+            MUL_COLUMN(4);
+#undef MUL_COLUMN
+            gte_ctc2_rt(PAR);
+            gte_ldv0((SVECTOR *)(pl + 0x3A8) + D_80089938[j]); /* PS1-layout */
             gte_ld_wait();
             gte_mvmva(1, 0, 0, 3, 0);
-            gte_swc2(25, v, 0);
-            gte_swc2(26, v, 4);
-            gte_swc2(27, v, 8);
-            out->t[0] = par->t[0] + v[0];
-            out->t[1] = par->t[1] + v[1];
-            out->t[2] = par->t[2] + v[2];
-            gte_ctc2(0, ow[0]);
-            gte_ctc2(1, ow[1]);
-            gte_ctc2(2, ow[2]);
-            gte_ctc2(3, ow[3]);
-            gte_ctc2(4, ow[4]);
-            gte_ctc2(5, ow[5]);
-            gte_ctc2(6, ow[6]);
-            gte_ctc2(7, ow[7]);
+            gte_swc2_mac(v);
+            OUT->t[0] = PAR->t[0] + v[0];
+            OUT->t[1] = PAR->t[1] + v[1];
+            OUT->t[2] = PAR->t[2] + v[2];
+            gte_ctc2_rt(OUT);
+            gte_ctc2_tr(OUT);
             j++;
-            func_80027BE0(PS1_P(MeshHdr, *cur), ot, &PS1_P(MeshHdr, *cur)->verts);
-            func_80027D94(PS1_P(MeshHdr, *cur), ot, &PS1_P(MeshHdr, *cur)->verts);
-            *cur += 0x10;
+            func_80027BE0(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            func_80027D94(PS1_P(MeshHdr, CUR), ot, &PS1_P(MeshHdr, CUR)->verts);
+            CUR += 0x10;
         }
     }
 }
+#undef PAR
+#undef OUT
+#undef CUR
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002786C);
 #endif
@@ -3164,8 +3134,9 @@ s16 func_8005EBC4(void);
  * When the scratchpad halfword +6 is below z the result is 0. Else hooks the small ordering table `ot` (0x200 words, linked ot[i] -> ot[i - 1]) into
  * the current buffer of the big table (scratchpad byte 0): for every second big slot from t1 = ((z - 0x100) & ~1) + 2 up to t2 = ((z + 0xFF) & ~1)
  * and one past it, ot[j - t0] takes the slot's link and the slot links to ot[j - t0 + 1] (the first slot to ot[t1 - t0 - 1], the last to the end of
- * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. Not matched (docs/hard.md): 174 differing lines, 896 bytes
- * against 932; the original is handwritten (named temporaries, the scratchpad base held across the whole body). */
+ * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. Not matched (docs/hard.md): 118 differing lines (m7-mainuntried3, from 176;
+ * the gte_ctc2_rt / _tr, gte_ldv0 and gte_mfc2_sz3q sequences fix the head), 864 bytes against 932; the original is handwritten (named temporaries,
+ * the scratchpad base held across the whole body, t0 spilled to the stack). */
 s32 func_80027F78(u8 *pl, u32 *ot) {
     u16 v[4];
     u32 *m = MEMMAP_PTR(SCRATCHPAD(0x08));
@@ -3177,19 +3148,12 @@ s32 func_80027F78(u8 *pl, u32 *ot) {
     v[2] = *(u16 *)(pl + 0x3AC);
     v[3] = 0;
     D_80098554 = 0;
-    gte_ctc2(0, m[0]);
-    gte_ctc2(1, m[1]);
-    gte_ctc2(2, m[2]);
-    gte_ctc2(3, m[3]);
-    gte_ctc2(4, m[4]);
-    gte_ctc2(5, m[5]);
-    gte_ctc2(6, m[6]);
-    gte_ctc2(7, m[7]);
-    gte_lwc2(0, v, 0);
-    gte_lwc2(1, v, 4);
+    gte_ctc2_rt(m);
+    gte_ctc2_tr(m);
+    gte_ldv0(v);
     gte_ld_wait();
     gte_rtps();
-    z = (s32)gte_mfc2(19) >> 2;
+    gte_mfc2_sz3q(&z);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = 0x24808080;
     if (D_800C4C48[0] == 0) {
         r0 = func_8005EBC4();
@@ -3197,7 +3161,7 @@ s32 func_80027F78(u8 *pl, u32 *ot) {
         if (!(r0 < 0x5A && r1 < 0x5A && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1))) {
             if (r0 != 0) {
                 c = (D_800BBCF8[(*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0x1F) * 2] >> 6) + 0xBF;
-                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = (c << 8) | 0x24000000 | c | (c << 16);
+                *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) = ((u32)c << 8) | 0x24000000 | c | ((u32)c << 16);
             }
             if (r1 != 0) {
                 *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) |= 0x02000000;
@@ -3238,7 +3202,105 @@ s32 func_80027F78(u8 *pl, u32 *ot) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027F78);
 #endif
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002831C);
+extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
+void func_800289A0(ModelHead *arg0);
+void func_80029608(ModelHead *arg0);
+
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+/* The joint offsets of a jointed model record (PS1-layout; the view's extent up to the first joint matrix): one SVECTOR per joint, its pad halfword
+ * the joint's colour. */
+typedef struct {
+    u8 head[0x180];
+    SVECTOR ofs[13];
+} JointOfs;
+PS1_LAYOUT(JointOfs, 0x1E8);
+
+/* The stage-0x17 twin of Model_draw_jointed (func_80028DE0 picks it there; the record layout is the same, see the comment at Model_draw_jointed): the
+ * same projection, depth and window tests, block pick and joint turns, but each block goes to func_800289A0 instead of func_80029608, and a
+ * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
+ * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
+void Model_draw_jointed_st17(u8 *obj) {
+    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used, as in Model_draw_jointed */
+    u16 sxy[2];  /* the screen xy of the position */
+    s32 z;       /* its depth, then the joint count */
+    s32 i;
+    s32 col;       /* the base colour (0: each joint has its own) */
+    s32 joint_col;
+
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tv(SPAD(0x30));
+    gte_lwc2(0, obj + 0x14, 0); /* PS1-layout */
+    gte_lwc2(1, obj + 0x14, 4); /* PS1-layout */
+    gte_ld_wait();
+    gte_rtps();
+    gte_swc2(8, SPAD(0xEC), 0);
+    gte_swc2(14, sxy, 0);
+    gte_mfc2_sz3q(&z);
+    obj[6] &= 0x7F; /* PS1-layout */
+    if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) { /* PS1-layout */
+        if (*(u16 *)SPAD(6) < z) {
+            return;
+        }
+        if (z < (0x30 >> *(u8 *)SPAD(0x74))) {
+            return;
+        }
+        if ((u16)(sxy[0] + 0x160) > 0x400) {
+            return;
+        }
+        if ((u16)(sxy[1] + 0x88) > 0x400) {
+            return;
+        }
+    }
+    obj[6] |= 0x80; /* PS1-layout */
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
+    if (z >= 0x709) {
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
+    } else if (z >= 0x2BD) {
+        if (*(u8 *)SPAD(0x78) & 8) {
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
+        } else {
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x74) + 0x14; /* PS1-layout */
+        }
+    } else {
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14; /* PS1-layout */
+    }
+    col = *(s16 *)(obj + 0x15E); /* PS1-layout */
+    z = *(s8 *)(obj + 0xF9); /* PS1-layout: the joint count */
+    JOINT_COLOR_WORD(col);
+    JOINT_COLOR_DPCS();
+    for (i = 0; i < z; i++) {
+        if (*(s8 *)(obj + 0xFB + i * 4) >= 0) { /* PS1-layout */
+            if ((obj[1] & 0xE0) == 0x40) { /* PS1-layout */
+                JOINT_TURN(obj + 0x240 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
+            } else {
+                JOINT_TURN(obj + 0x1E8 + i * 0x20); /* PS1-layout */
+            }
+            gte_ctc2_rt(SPAD(0x08));
+            gte_lwc2(0, obj + 0x180 + i * 8, 0); /* PS1-layout */
+            gte_lwc2(1, obj + 0x180 + i * 8, 4); /* PS1-layout */
+            gte_ld_wait();
+            gte_rtv0();
+            gte_swc2(25, tv, 0);
+            gte_swc2(26, tv, 4);
+            gte_swc2(27, tv, 8);
+            *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
+            *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
+            *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+            gte_ctc2_rt(SPAD(0xC0));
+            gte_ctc2_tr(SPAD(0xC0));
+            if (col == 0) {
+                joint_col = ((JointOfs *)obj)->ofs[i].pad;
+                JOINT_COLOR_WORD(joint_col);
+                gte_mtc2(8, SCRATCHPAD(0xEC)); /* IR0 = the scratchpad ADDRESS (low half 0xEC), not the word stored there */
+                JOINT_COLOR_DPCS();
+            }
+            func_800289A0(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
+        }
+    }
+}
+
+
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800289A0);
 
@@ -3247,10 +3309,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800289A0);
 extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
-void func_8002831C(u8 *obj);
+void Model_draw_jointed_st17(u8 *obj);
 
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
- * byte +0 and +6 share bit 1 gets func_8002831C (stage 0x17) or func_80028F90; the frame counts the two passes took (VSync(1) differences,
+ * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
 void func_80028DE0(void) {
     s32 i;
@@ -3264,9 +3326,9 @@ void func_80028DE0(void) {
         obj = D_800C3580 + i * 0x5A4;
         if ((obj[0] & obj[6] & 2) != 0) {
             if (Game_stage[0] == 0x17) {
-                func_8002831C(obj);
+                Model_draw_jointed_st17(obj);
             } else {
-                func_80028F90(obj);
+                Model_draw_jointed(obj);
             }
         }
     }
@@ -3276,9 +3338,9 @@ void func_80028DE0(void) {
         obj = D_8009F108 + i * 0x3C0;
         if ((obj[0] & obj[6] & 2) != 0) {
             if (Game_stage[0] == 0x17) {
-                func_8002831C(obj);
+                Model_draw_jointed_st17(obj);
             } else {
-                func_80028F90(obj);
+                Model_draw_jointed(obj);
             }
         }
     }
@@ -3288,47 +3350,6 @@ void func_80028DE0(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028DE0);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-/* The head of a model block (PS1-layout; the view's extent up to the vertex pointer, not the size of the block). */
-typedef struct {
-    u8 ntri, nquad, nvert, pad;
-    u32 tri;  /* address of the ntri 12-byte triangle records */
-    u32 quad; /* address of the nquad 12-byte quad records */
-    u32 w;    /* the high half is or-ed into the first texture word of every primitive, the low half into the second */
-    u32 vtx;  /* address of the nvert 8-byte vertices */
-} ModelHead;
-PS1_LAYOUT(ModelHead, 0x14);
-
-extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
-void func_80029608(ModelHead *arg0);
-
-#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* The rotation from the 5 words at p (control registers 0..4). */
-#define LOAD_ROT(p)             \
-    gte_ctc2(0, (p)[0]);        \
-    gte_ctc2(1, (p)[1]);        \
-    gte_ctc2(2, (p)[2]);        \
-    gte_ctc2(3, (p)[3]);        \
-    gte_ctc2(4, (p)[4])
-/* One column of the matrix at m (halfwords 3 apart per row) through the rotation, into the halfwords at d, d + 6 and d + 12. */
-#define MUL_COL(m, d)                \
-    gte_mtc2(9, (m)[0]);             \
-    gte_mtc2(10, (m)[3]);            \
-    gte_mtc2(11, (m)[6]);            \
-    gte_ld_wait();                   \
-    gte_mvmva(1, 0, 3, 3, 0);        \
-    (d)[0] = gte_mfc2(9);        \
-    (d)[3] = gte_mfc2(10);        \
-    (d)[6] = gte_mfc2(11)
-/* The colour word of the 5-bit-per-channel halfword c, run through DPCS (the far colour mixes in), into the scratchpad word 0xE4. */
-#define SET_COLOR(c)                                                                                         \
-    *(u32 *)SPAD(0xE4) = (((c) & 0x1F) << 3) | (((c) & 0x3E0) << 6) | (((c) & 0x7C00) << 9) | (((c) & 0x8000) << 10); \
-    gte_lwc2(6, SPAD(0xE4), 0);      \
-    gte_ld_wait();                   \
-    gte_dpcs();                      \
-    gte_swc2(22, SPAD(0xE4), 0)
-
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
  * position vector, +0x88 the address of a table of model block addresses (words +0x70 near, +0x74 mid, +0x78 far), +0x15E the base colour,
  * +0xF9 the joint count, +0xF8 / +0xFB the model block index and the skip flag of each joint (4 bytes apart), +0x180 each joint's offset vector
@@ -3337,26 +3358,25 @@ void func_80029608(ModelHead *arg0);
  * screen xy inside the window, picks the model block by depth (0x2BD, 0x709; the scratchpad flag +0x78 bit 3 lifts the middle one to far),
  * and for each joint turns its matrix and offset through the scratchpad matrix (+0x08) into the scratchpad matrix at 0xC0 (the translation words
  * 0xD4..0xDC) and hands the block to func_80029608. The depth-fade word 0xE0 comes from D_800C0DC0. */
-void func_80028F90(u8 *obj) {
-    u32 *m = SPAD(0x08);
-    s32 sp[2];
-    s32 z, cnt, i, d;
-    u16 *src;
-    s32 tv[3];
-    s32 c;
+void Model_draw_jointed(u8 *obj) {
+    s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used: the frame's empty slot between tv and sxy,
+                  * which the sibling drawers Model_draw_jointed_st17 and func_8002DEEC have too (a dead local of the original source, docs/compiler.md
+                  * section 7) */
+    u16 sxy[2];  /* the screen xy of the position */
+    s32 z;       /* its depth, then the joint count */
+    s32 i;
+    s32 col;       /* the base colour (0: each joint has its own) */
+    s32 joint_col;
 
-    LOAD_ROT(m);
-    m = SPAD(0x30);
-    gte_ctc2(5, m[0]);
-    gte_ctc2(6, m[1]);
-    gte_ctc2(7, m[2]);
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tv(SPAD(0x30));
     gte_lwc2(0, obj + 0x14, 0);
     gte_lwc2(1, obj + 0x14, 4);
     gte_ld_wait();
     gte_rtps();
     gte_swc2(8, SPAD(0xEC), 0);
-    gte_swc2(14, sp, 0);
-    z = (s32)gte_mfc2(19) >> 2;
+    gte_swc2(14, sxy, 0);
+    gte_mfc2_sz3q(&z);
     obj[6] &= 0x7F;
     if (!((obj[0] & 0x40) && z < *(u16 *)SPAD(6))) {
         if (*(u16 *)SPAD(6) < z) {
@@ -3365,65 +3385,55 @@ void func_80028F90(u8 *obj) {
         if (z < (0x30 >> *(u8 *)SPAD(0x74))) {
             return;
         }
-        if ((u16)((u16)sp[0] + 0x160) > 0x400) {
+        if ((u16)(sxy[0] + 0x160) > 0x400) {
             return;
         }
-        if ((u16)((u16)((u32)sp[0] >> 16) + 0x88) > 0x400) {
+        if ((u16)(sxy[1] + 0x88) > 0x400) {
             return;
         }
     }
     obj[6] |= 0x80;
     *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
     if (z >= 0x709) {
-        d = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14;
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
     } else if (z >= 0x2BD) {
         if (*(u8 *)SPAD(0x78) & 8) {
-            d = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14;
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
         } else {
-            d = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x74) + 0x14;
+            *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x74) + 0x14; /* PS1-layout */
         }
     } else {
-        d = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14;
+        *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x70) + 0x14; /* PS1-layout */
     }
-    *(u32 *)SPAD(0xE8) = d;
-    c = *(s16 *)(obj + 0x15E);
-    cnt = *(s8 *)(obj + 0xF9);
-    SET_COLOR(c);
-    for (i = 0; i < cnt; i++) {
+    col = *(s16 *)(obj + 0x15E); /* PS1-layout */
+    z = *(s8 *)(obj + 0xF9); /* PS1-layout: the joint count */
+    JOINT_COLOR_WORD(col);
+    JOINT_COLOR_DPCS();
+    for (i = 0; i < z; i++) {
         if (*(s8 *)(obj + 0xFB + i * 4) >= 0) {
-            u16 *out = SPAD(0xC0);
-
-            m = SPAD(0x08);
-            LOAD_ROT(m);
             if ((obj[1] & 0xE0) == 0x40) {
-                src = (u16 *)(obj + 0x240 + i * 0x20);
+                JOINT_TURN(obj + 0x240 + i * 0x20); /* PS1-layout: the joint matrices, 0x20 bytes apart */
             } else {
-                src = (u16 *)(obj + 0x1E8 + i * 0x20);
+                JOINT_TURN(obj + 0x1E8 + i * 0x20); /* PS1-layout */
             }
-            MUL_COL(src, out);
-            MUL_COL(src + 1, out + 1);
-            MUL_COL(src + 2, out + 2);
-            m = SPAD(0x08);
-            LOAD_ROT(m);
+            gte_ctc2_rt(SPAD(0x08));
             gte_lwc2(0, obj + 0x180 + i * 8, 0);
             gte_lwc2(1, obj + 0x180 + i * 8, 4);
             gte_ld_wait();
-            gte_mvmva(1, 0, 0, 3, 0);
+            gte_rtv0();
             gte_swc2(25, tv, 0);
             gte_swc2(26, tv, 4);
             gte_swc2(27, tv, 8);
             *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
             *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
             *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
-            m = SPAD(0xC0);
-            LOAD_ROT(m);
-            gte_ctc2(5, m[5]);
-            gte_ctc2(6, m[6]);
-            gte_ctc2(7, m[7]);
-            if (c == 0) {
-                s32 pc = *(s16 *)(obj + i * 8 + 0x186);
-
-                SET_COLOR(pc);
+            gte_ctc2_rt(SPAD(0xC0));
+            gte_ctc2_tr(SPAD(0xC0));
+            if (col == 0) {
+                joint_col = ((JointOfs *)obj)->ofs[i].pad;
+                JOINT_COLOR_WORD(joint_col);
+                JOINT_COLOR_DPCS();
             }
             func_80029608(PS1_P(ModelHead, *(u32 *)SPAD(0xE8)) + obj[0xF8 + i * 4]);
         }
@@ -3431,12 +3441,6 @@ void func_80028F90(u8 *obj) {
 }
 
 #undef SPAD
-#undef LOAD_ROT
-#undef MUL_COL
-#undef SET_COLOR
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80028F90);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL; equivalence test: src/pc/functest/func_80029608.c (m7-lane6big5: 1,052 of 1,072 bytes, the register allocation apart; docs/hard-m7-lane6.md). */
@@ -3790,8 +3794,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80029C18);
 void func_8002A158(void) {
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
 
@@ -3805,114 +3807,94 @@ void func_8002A6E8(u8 *arg0, s32 arg1, s32 arg2);
  * flags bit 3; bit 7 moves the table value's bits 2.. up four places), the camera matrix multiplied by the model's into scratchpad 0xC0 and the camera's
  * translation moved by the position into 0xD4, and these loaded as the GTE rotation and translation for the draw. flags bit 5 steps the mesh on by 20 bytes
  * per the index. */
-void func_8002A160(u8 *rec, s32 flags) {
+void Model_draw_placed(u8 *rec, s32 flags) {
     extern u8 D_800C0DC0[];
+    s32 turned[3];
     SVECTOR pos;
-    s16 m[9];
-    s16 *out = SPAD(0xC0);
-    u32 sxy;
-    s32 depth, limit, sc, i, mac[3];
-    u8 *hdr;
-    u32 mesh;
+    MATRIX mat;
+    u16 sxy[2];
+    s32 depth;
+    s32 scale;
 
-    gte_ctc2(0, ((u32 *)SPAD(8))[0]);
-    gte_ctc2(1, ((u32 *)SPAD(8))[1]);
-    gte_ctc2(2, ((u32 *)SPAD(8))[2]);
-    gte_ctc2(3, ((u32 *)SPAD(8))[3]);
-    gte_ctc2(4, ((u32 *)SPAD(8))[4]);
-    gte_ctc2(5, ((u32 *)SPAD(0x30))[0]);
-    gte_ctc2(6, ((u32 *)SPAD(0x30))[1]);
-    gte_ctc2(7, ((u32 *)SPAD(0x30))[2]);
-    gte_lwc2(0, rec, 0x24);
-    gte_lwc2(1, rec, 0x28);
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tv(SPAD(0x30));
+    gte_lwc2(0, rec + 0x24, 0); /* PS1-layout: the position */
+    gte_lwc2(1, rec + 0x24, 4); /* PS1-layout: the position */
     gte_ld_wait();
     gte_rtps();
-    sxy = gte_mfc2(14);
-    depth = (s32)gte_mfc2(19) >> 2;
-    limit = *(u16 *)SPAD(6);
-    if (!((flags & 0x40) && depth < limit)) {
-        if (limit < depth) {
+    gte_swc2(14, sxy, 0);
+    gte_mfc2_sz3q(&depth);
+    if (!((flags & 0x40) && depth < *(u16 *)SPAD(6))) {
+        if (*(u16 *)SPAD(6) < depth) {
             return;
         }
         if (depth < (0x30 >> *(u8 *)SPAD(0x74))) {
             return;
         }
-        if ((u16)(sxy + 0x160) > 0x400) {
+        if ((u16)(sxy[0] + 0x160) > 0x400) { /* (u16) kept: the unsigned 16-bit window test; without it the compare is a signed int one (12 differing lines, 1416 -> 1412 B) */
             return;
         }
-        if ((u16)((sxy >> 16) + 0x88) > 0x400) {
+        if ((u16)(sxy[1] + 0x88) > 0x400) { /* (u16) kept, as above (12 differing lines, 1416 -> 1412 B) */
             return;
         }
     }
     pos = *(SVECTOR *)(rec + 0x24);
-    sc = *(u8 *)SPAD(0x74);
-    for (i = 0; i < 9; i++) {
-        m[i] = *(s16 *)(rec + 4 + i * 2);
+    mat = *(MATRIX *)(rec + 4); /* PS1-layout */
+    scale = *(u8 *)SPAD(0x74);
+    if (scale != 0) {
+        pos.vx = (u32)pos.vx << scale;
+        pos.vy = (u32)pos.vy << scale;
+        pos.vz = (u32)pos.vz << scale;
+        mat.m[0][0] = (u32)mat.m[0][0] << scale;
+        mat.m[0][1] = (u32)mat.m[0][1] << scale;
+        mat.m[0][2] = (u32)mat.m[0][2] << scale;
+        mat.m[1][0] = (u32)mat.m[1][0] << scale;
+        mat.m[1][1] = (u32)mat.m[1][1] << scale;
+        mat.m[1][2] = (u32)mat.m[1][2] << scale;
+        mat.m[2][0] = (u32)mat.m[2][0] << scale;
+        mat.m[2][1] = (u32)mat.m[2][1] << scale;
+        mat.m[2][2] = (u32)mat.m[2][2] << scale;
     }
-    if (sc != 0) {
-        pos.vx <<= sc;
-        pos.vy <<= sc;
-        pos.vz <<= sc;
-        for (i = 0; i < 9; i++) {
-            m[i] <<= sc;
-        }
-    }
-    hdr = PS1_P(u8, *(u32 *)rec);
     if (depth >= 0x709) {
-        mesh = *(u32 *)(hdr + 0x78) + 0x14;
+        SW(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)rec) + 0x78) + 0x14;
     } else if (depth >= 0x2BD) {
-        mesh = *(u32 *)(hdr + 0x74) + 0x14;
+        SW(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)rec) + 0x74) + 0x14;
     } else {
-        mesh = *(u32 *)(hdr + 0x70) + 0x14;
+        SW(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)rec) + 0x70) + 0x14;
     }
-    SW(0xE8) = mesh;
     if (flags & 8) {
         SW(0xE0) = 0;
     } else if (flags & 0x80) {
-        u32 a = D_800C0DC0[(depth / 128) & 0x1F];
-
-        SW(0xE0) = (((a >> 2) << 6) + (a & 3)) << 16;
+        SW(0xE0) = (((D_800C0DC0[(depth / 128) & 0x1F] >> 2) << 6) + (D_800C0DC0[(depth / 128) & 0x1F] & 3)) << 16;
     } else {
-        SW(0xE0) = D_800C0DC0[(depth / 128) & 0x1F] << 16;
+        SW(0xE0) = (u32)D_800C0DC0[(depth / 128) & 0x1F] << 16;
     }
-    gte_ctc2(0, ((u32 *)SPAD(8))[0]);
-    gte_ctc2(1, ((u32 *)SPAD(8))[1]);
-    gte_ctc2(2, ((u32 *)SPAD(8))[2]);
-    gte_ctc2(3, ((u32 *)SPAD(8))[3]);
-    gte_ctc2(4, ((u32 *)SPAD(8))[4]);
-    for (i = 0; i < 3; i++) {
-        gte_mtc2(9, (u16)m[i]);
-        gte_mtc2(10, (u16)m[i + 3]);
-        gte_mtc2(11, (u16)m[i + 6]);
-        gte_ld_wait();
-        gte_mvmva(1, 0, 3, 3, 0);
-        out[i] = gte_mfc2(9);
-        out[i + 3] = gte_mfc2(10);
-        out[i + 6] = gte_mfc2(11);
-    }
-    gte_ctc2(0, ((u32 *)SPAD(8))[0]);
-    gte_ctc2(1, ((u32 *)SPAD(8))[1]);
-    gte_ctc2(2, ((u32 *)SPAD(8))[2]);
-    gte_ctc2(3, ((u32 *)SPAD(8))[3]);
-    gte_ctc2(4, ((u32 *)SPAD(8))[4]);
+    gte_ctc2_rt(SPAD(0x08));
+    gte_mtc2_ircol(&mat.m[0][0]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC0));
+    gte_mtc2_ircol(&mat.m[0][1]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC2));
+    gte_mtc2_ircol(&mat.m[0][2]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC4));
+    gte_ctc2_rt(SPAD(0x08));
     gte_lwc2(0, &pos, 0);
     gte_lwc2(1, &pos, 4);
     gte_ld_wait();
-    gte_mvmva(1, 0, 0, 3, 0);
-    gte_swc2(25, mac, 0);
-    gte_swc2(26, mac, 4);
-    gte_swc2(27, mac, 8);
-    SW(0xD4) = SW(0x1C) + mac[0];
-    SW(0xD8) = SW(0x20) + mac[1];
-    SW(0xDC) = SW(0x24) + mac[2];
-    gte_ctc2(0, ((u32 *)SPAD(0xC0))[0]);
-    gte_ctc2(1, ((u32 *)SPAD(0xC0))[1]);
-    gte_ctc2(2, ((u32 *)SPAD(0xC0))[2]);
-    gte_ctc2(3, ((u32 *)SPAD(0xC0))[3]);
-    gte_ctc2(4, ((u32 *)SPAD(0xC0))[4]);
-    gte_ctc2(5, ((u32 *)SPAD(0xC0))[5]);
-    gte_ctc2(6, ((u32 *)SPAD(0xC0))[6]);
-    gte_ctc2(7, ((u32 *)SPAD(0xC0))[7]);
+    gte_rtv0();
+    gte_swc2(25, turned, 0);
+    gte_swc2(26, turned, 4);
+    gte_swc2(27, turned, 8);
+    SW(0xD4) = SW(0x1C) + turned[0];
+    SW(0xD8) = SW(0x20) + turned[1];
+    SW(0xDC) = SW(0x24) + turned[2];
+    gte_ctc2_rt(SPAD(0xC0));
+    gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
         func_8002A6E8(PS1_P(u8, SW(0xE8) + *(s16 *)(rec + 0x2A) * 20), *(u32 *)(rec + 0x2C) & 0x2FFFFFF, flags);
     } else {
@@ -3921,9 +3903,6 @@ void func_8002A160(u8 *rec, s32 flags) {
 }
 #undef SW
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002A160);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check, and by the native test src/pc/functest/func_8002A6E8.c; the title-rung
@@ -4062,114 +4041,139 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002A6E8);
 void func_8002AB68(void) {
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AB70);
+/* The list drawer of func_8002AB70 (asm): the list and the colour table only. */
+void func_8002AEE4(u32 list, s32 w30);
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AEE4);
-
-#ifdef NON_MATCHING
-typedef void StgListFn(u32 list, s32 w30, s32 w2C, s32 flags);
-
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B2C8.c); the build keeps the asm. A handwritten function (GTE), the family of func_80023728: the original
- * loads the matrix through t0 and t4-t6 with no nop after a load, which cc1 cannot give from gte_ctc2 statements (docs/hard-ptrorder.md). */
+/* The third of the model draw steps (func_8002B2C8, func_8002BD48): the same camera, depth, list and matrix work, the list drawn by
+ * func_8002AEE4 with the colour table only (no shade word, no flags). Proposed name Stg_model_draw_start0. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
-/* Proposed name Stg_model_draw_start (name source: behaviour). The model's point is rotated by the scene's camera (scratchpad words 0x08..0x24 in control registers 0..7) and its depth
- * (the sz3 / 4) picks the draw: out of range (above the halfword at scratchpad 6 or under 0x30) nothing happens; else the list pointer +0x70 / +0x74 / +0x78 (by the depth 0x2BD and 0x709) of the
- * record's table, + 0x14, goes to scratchpad 0xE8 and the fog word at 0xE0 is D_800C0DC0[(depth / 128) & 0x1F] << 16. The model's own rotation (rot, applied to the three columns with the scene's
- * matrix in the registers) is stored as halfwords at scratchpad 0xC0..0xD0, the point (rotated without translation) plus the scene's words 0x1C..0x24 as the translation at 0xD4..0xDC, those eight
- * words become the GTE matrix and func_8002B644 draws the list (skipping 0x14 bytes times the pad halfword when bit 0x20 of the flags is set). */
-static void stg_model_draw(StgModelRec *rec, s32 flags, StgListFn *draw_list) {
-    u32 *words;
-    u16 *out;
-    u16 *cols;
-    u32 *tab;
-    s32 depth;
-    s32 mac[3];
-    u32 list;
-    s32 i;
+void func_8002AB70(StgModelRec *rec, s32 flags) {
+    s32 tv[3];
+    s32 z;
 
-    words = SPAD(8);
-    gte_ctc2(0, words[0]);
-    gte_ctc2(1, words[1]);
-    gte_ctc2(2, words[2]);
-    gte_ctc2(3, words[3]);
-    gte_ctc2(4, words[4]);
-    gte_ctc2(5, words[5]);
-    gte_ctc2(6, words[6]);
-    gte_ctc2(7, words[7]);
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tr(SPAD(0x08));
     gte_lwc2(0, &rec->pos, 0);
     gte_lwc2(1, &rec->pos, 4);
     gte_ld_wait();
     gte_rtps();
-    depth = (s32)gte_mfc2(19) >> 2;
-    if (*(u16 *)SPAD(6) < depth || depth < 0x30) {
+    gte_mfc2_sz3q(&z);
+    if (*(u16 *)SPAD(6) < z) {
         return;
     }
-    tab = PS1_P(u32, rec->lists);
-    if (depth >= 0x709) {
-        list = tab[0x78 / 4] + 0x14;
-    } else if (depth >= 0x2BD) {
-        list = tab[0x74 / 4] + 0x14;
+    if (z < 0x30) {
+        return;
+    }
+    if (z >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x78 / 4] + 0x14;
+    } else if (z >= 0x2BD) {
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x74 / 4] + 0x14;
     } else {
-        list = tab[0x70 / 4] + 0x14;
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
     }
-    *(u32 *)SPAD(0xE8) = list;
-    *(u32 *)SPAD(0xE0) = (u32)D_800C0DC0[(depth / 128) & 0x1F] << 16;
-    gte_ctc2(0, words[0]);
-    gte_ctc2(1, words[1]);
-    gte_ctc2(2, words[2]);
-    gte_ctc2(3, words[3]);
-    gte_ctc2(4, words[4]);
-    cols = (u16 *)&rec->rot;
-    out = SPAD(0xC0);
-    for (i = 0; i < 3; i++) { /* the three columns of the rotation: element (row, column) is halfword 3 * row + column */
-        gte_mtc2(9, cols[i]);
-        gte_mtc2(10, cols[i + 3]);
-        gte_mtc2(11, cols[i + 6]);
-        gte_ld_wait();
-        gte_mvmva(1, 0, 3, 3, 0);
-        out[i] = gte_mfc2(9);
-        out[i + 3] = gte_mfc2(10);
-        out[i + 6] = gte_mfc2(11);
-    }
-    gte_ctc2(0, words[0]);
-    gte_ctc2(1, words[1]);
-    gte_ctc2(2, words[2]);
-    gte_ctc2(3, words[3]);
-    gte_ctc2(4, words[4]);
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    gte_ctc2_rt(SPAD(0x08));
+    gte_mtc2_ircol(&rec->rot.m[0][0]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC0));
+    gte_mtc2_ircol(&rec->rot.m[0][1]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC2));
+    gte_mtc2_ircol(&rec->rot.m[0][2]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC4));
+    gte_ctc2_rt(SPAD(0x08));
     gte_lwc2(0, &rec->pos, 0);
     gte_lwc2(1, &rec->pos, 4);
     gte_ld_wait();
-    gte_mvmva(1, 0, 0, 3, 0);
-    gte_swc2(25, mac, 0);
-    gte_swc2(26, mac, 4);
-    gte_swc2(27, mac, 8);
-    *(u32 *)SPAD(0xD4) = *(u32 *)SPAD(0x1C) + mac[0];
-    *(u32 *)SPAD(0xD8) = *(u32 *)SPAD(0x20) + mac[1];
-    *(u32 *)SPAD(0xDC) = *(u32 *)SPAD(0x24) + mac[2];
-    words = SPAD(0xC0);
-    gte_ctc2(0, words[0]);
-    gte_ctc2(1, words[1]);
-    gte_ctc2(2, words[2]);
-    gte_ctc2(3, words[3]);
-    gte_ctc2(4, words[4]);
-    gte_ctc2(5, words[5]);
-    gte_ctc2(6, words[6]);
-    gte_ctc2(7, words[7]);
-    list = *(u32 *)SPAD(0xE8);
+    gte_rtv0();
+    gte_swc2(25, tv, 0);
+    gte_swc2(26, tv, 4);
+    gte_swc2(27, tv, 8);
+    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
+    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
+    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+    gte_ctc2_rt(SPAD(0xC0));
+    gte_ctc2_tr(SPAD(0xC0));
     if (flags & 0x20) {
-        list += rec->pos.pad * 0x14;
+        func_8002AEE4(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30);
+    } else {
+        func_8002AEE4(*(u32 *)SPAD(0xE8), rec->w30);
     }
-    draw_list(list, rec->w30, rec->w2C, flags);
-}
-
-/* The model draw step whose list func_8002B644 draws (Gouraud); func_8002BD48 below is its twin for func_8002C0C4. */
-void func_8002B2C8(StgModelRec *rec, s32 flags) {
-    stg_model_draw(rec, flags, func_8002B644);
 }
 #undef SPAD
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002B2C8);
-#endif
+
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002AEE4);
+
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
+/* The model draw step whose list func_8002B644 draws (Gouraud); func_8002BD48 below is its twin for func_8002C0C4. Proposed name
+ * Stg_model_draw_start (name source: behaviour). The model's point is turned by the scene's camera (scratchpad 0x08) and its depth (SZ3 / 4)
+ * picks the draw: beyond the halfword at scratchpad 6 or under 0x30 nothing happens; else the list +0x78 / +0x74 / +0x70 (from depth 0x709,
+ * from 0x2BD, nearer) of the record's table, + 0x14, goes to scratchpad 0xE8 and the fog word D_800C0DC0[(depth / 128) & 0x1F] << 16 to 0xE0.
+ * The model's own rotation is turned by the camera column by column into scratchpad 0xC0, its point (turned, no translation) plus the camera's
+ * translation into 0xD4..0xDC; that matrix goes to the GTE and the list is drawn (skipping 0x14 bytes times the point's pad halfword when
+ * bit 0x20 of the flags is set). */
+void func_8002B2C8(StgModelRec *rec, s32 flags) {
+    s32 tv[3];
+    s32 z;
+
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tr(SPAD(0x08));
+    gte_lwc2(0, &rec->pos, 0);
+    gte_lwc2(1, &rec->pos, 4);
+    gte_ld_wait();
+    gte_rtps();
+    gte_mfc2_sz3q(&z);
+    if (*(u16 *)SPAD(6) < z) {
+        return;
+    }
+    if (z < 0x30) {
+        return;
+    }
+    if (z >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x78 / 4] + 0x14;
+    } else if (z >= 0x2BD) {
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x74 / 4] + 0x14;
+    } else {
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
+    }
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    gte_ctc2_rt(SPAD(0x08));
+    gte_mtc2_ircol(&rec->rot.m[0][0]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC0));
+    gte_mtc2_ircol(&rec->rot.m[0][1]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC2));
+    gte_mtc2_ircol(&rec->rot.m[0][2]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC4));
+    gte_ctc2_rt(SPAD(0x08));
+    gte_lwc2(0, &rec->pos, 0);
+    gte_lwc2(1, &rec->pos, 4);
+    gte_ld_wait();
+    gte_rtv0();
+    gte_swc2(25, tv, 0);
+    gte_swc2(26, tv, 4);
+    gte_swc2(27, tv, 8);
+    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
+    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
+    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+    gte_ctc2_rt(SPAD(0xC0));
+    gte_ctc2_tr(SPAD(0xC0));
+    if (flags & 0x20) {
+        func_8002B644(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30, rec->w2C, flags);
+    } else {
+        func_8002B644(*(u32 *)SPAD(0xE8), rec->w30, rec->w2C, flags);
+    }
+}
+#undef SPAD
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002B644.c); the build keeps the asm. A handwritten function (GTE), the family of func_8002A6E8 (the same head: counts, two record
@@ -4180,9 +4184,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002B2C8);
  * by a byte of w2C (bits 0..7, 8..15, 16..23) and shifted right by 7; the code byte of the first colour word is the top byte of w2C | 0x34, and of the quads the top byte of the last triangle's third
  * colour (0 when a triangle was drawn, as the colour has no top byte) or else of w2C, | 0x3C. The halfwords of the record go to +0xC (with the high half of the head's +0xC word, bits 5 and 6 cleared,
  * and the fog word at scratchpad 0xE0), +0x18 (with that word's low half in the top), +0x24 and, for a quad, +0x30. */
-static u32 stg_shade(u32 c, u32 rs, u32 gs, u32 bs) {
-    return (((c & 0xFF) * rs >> 7) & 0xFF) | ((((c & 0xFF00) * gs) >> 7) & 0xFF00) | ((((c & 0xFF0000) * bs) >> 7) & 0xFF0000);
-}
+#define stg_shade(c, rs, gs, bs) \
+    (((((c) & 0xFF) * (rs) >> 7) & 0xFF) | (((((c) & 0xFF00) * (gs)) >> 7) & 0xFF00) | (((((c) & 0xFF0000) * (bs)) >> 7) & 0xFF0000))
 
 void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     u8 *head = PS1_P(u8, list);
@@ -4200,13 +4203,19 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     u32 *slot;
     u32 *p;
     u8 *idx;
+    u32 i0, i1, i2, i3;
+    s32 mac0; /* in memory: swc2 stores it there */
+    u32 otz;  /* the same */
 
-    gte_mtc2(6, code);
+    gte_lwc2(6, &code, 0);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
+        i0 = idx[0]; /* PS1-layout: index byte +0 */
+        i1 = idx[1]; /* PS1-layout: index byte +1 */
+        i2 = idx[2]; /* PS1-layout: index byte +2 */
+        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + i1 * 8);
+        sv[2] = *(SVECTOR *)(vtab + i2 * 8);
         gte_lwc2(0, sv, 0);
         gte_lwc2(1, sv, 4);
         gte_lwc2(2, sv, 8);
@@ -4216,6 +4225,7 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_ld_wait();
         gte_rtpt();
         gte_nclip();
+        gte_swc2(24, &mac0, 0);
         n--;
         p = PS1_P(u32, *(u32 *)SPAD(0x70));
         *(u32 *)SPAD(0x70) += 0x28;
@@ -4224,11 +4234,12 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_swc2(14, p, 0x20);
         gte_ld_wait();
         gte_avsz3();
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
         addPrimLen(slot, p, 9);
-        p[1] = code | stg_shade(ctab[idx[0]], rs, gs, bs);
-        p[4] = stg_shade(ctab[idx[1]], rs, gs, bs);
-        last = stg_shade(ctab[idx[2]], rs, gs, bs);
+        p[1] = code | stg_shade(ctab[i0], rs, gs, bs);
+        p[4] = stg_shade(ctab[i1], rs, gs, bs);
+        last = stg_shade(ctab[i2], rs, gs, bs);
         p[7] = last;
         p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
         p[6] = (w << 16) | rec[1];
@@ -4239,13 +4250,17 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
     n = head[1];
     rec = PS1_P(u16, *(u32 *)(head + 8));
     code = (last >> 24 << 24) | 0x3C000000u;
-    gte_mtc2(6, code);
+    gte_lwc2(6, &code, 0);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8);
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8);
-        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8);
+        i0 = idx[0]; /* PS1-layout: index byte +0 */
+        i1 = idx[1]; /* PS1-layout: index byte +1 */
+        i2 = idx[2]; /* PS1-layout: index byte +2 */
+        i3 = idx[3]; /* PS1-layout: index byte +3 */
+        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + i1 * 8);
+        sv[2] = *(SVECTOR *)(vtab + i2 * 8);
+        sv[3] = *(SVECTOR *)(vtab + i3 * 8);
         gte_lwc2(0, sv, 0);
         gte_lwc2(1, sv, 4);
         gte_lwc2(2, sv, 8);
@@ -4255,6 +4270,7 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_ld_wait();
         gte_rtpt();
         gte_nclip();
+        gte_swc2(24, &mac0, 0);
         n--;
         p = PS1_P(u32, *(u32 *)SPAD(0x70));
         *(u32 *)SPAD(0x70) += 0x34;
@@ -4268,12 +4284,13 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_swc2(14, p, 0x2C);
         gte_ld_wait();
         gte_avsz4();
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
         addPrimLen(slot, p, 12);
-        p[1] = code | stg_shade(ctab[idx[0]], rs, gs, bs);
-        p[4] = stg_shade(ctab[idx[1]], rs, gs, bs);
-        p[7] = stg_shade(ctab[idx[2]], rs, gs, bs);
-        p[10] = stg_shade(ctab[idx[3]], rs, gs, bs);
+        p[1] = code | stg_shade(ctab[i0], rs, gs, bs);
+        p[4] = stg_shade(ctab[i1], rs, gs, bs);
+        p[7] = stg_shade(ctab[i2], rs, gs, bs);
+        p[10] = stg_shade(ctab[i3], rs, gs, bs);
         p[3] = (w & 0xFFFF0000u) | rec[0] | *(u32 *)SPAD(0xE0);
         p[6] = (w << 16) | rec[1];
         p[9] = rec[2];
@@ -4286,15 +4303,66 @@ void func_8002B644(u32 list, s32 w30, s32 w2C, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002B644);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002BD48.c); the build keeps the asm. The asm is word for word func_8002B2C8's (892 B, handwritten GTE) except
- * the callee: the list goes to func_8002C0C4 (asm). Proposed name Stg_model_draw_start2. */
+/* func_8002B2C8's twin, word for word but the list drawer: the list goes to func_8002C0C4. Proposed name Stg_model_draw_start2. */
+#define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 void func_8002BD48(StgModelRec *rec, s32 flags) {
-    stg_model_draw(rec, flags, func_8002C0C4);
+    s32 tv[3];
+    s32 z;
+
+    gte_ctc2_rt(SPAD(0x08));
+    gte_ctc2_tr(SPAD(0x08));
+    gte_lwc2(0, &rec->pos, 0);
+    gte_lwc2(1, &rec->pos, 4);
+    gte_ld_wait();
+    gte_rtps();
+    gte_mfc2_sz3q(&z);
+    if (*(u16 *)SPAD(6) < z) {
+        return;
+    }
+    if (z < 0x30) {
+        return;
+    }
+    if (z >= 0x709) { /* rec->lists read again in each branch: the asm loads it in all three (a local is 20 B shorter) */
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x78 / 4] + 0x14;
+    } else if (z >= 0x2BD) {
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x74 / 4] + 0x14;
+    } else {
+        *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
+    }
+    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    gte_ctc2_rt(SPAD(0x08));
+    gte_mtc2_ircol(&rec->rot.m[0][0]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC0));
+    gte_mtc2_ircol(&rec->rot.m[0][1]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC2));
+    gte_mtc2_ircol(&rec->rot.m[0][2]);
+    gte_ld_wait();
+    gte_rtir12();
+    gte_mfc2_ircol(SPAD(0xC4));
+    gte_ctc2_rt(SPAD(0x08));
+    gte_lwc2(0, &rec->pos, 0);
+    gte_lwc2(1, &rec->pos, 4);
+    gte_ld_wait();
+    gte_rtv0();
+    gte_swc2(25, tv, 0);
+    gte_swc2(26, tv, 4);
+    gte_swc2(27, tv, 8);
+    *(s32 *)SPAD(0xD4) = *(s32 *)SPAD(0x1C) + tv[0];
+    *(s32 *)SPAD(0xD8) = *(s32 *)SPAD(0x20) + tv[1];
+    *(s32 *)SPAD(0xDC) = *(s32 *)SPAD(0x24) + tv[2];
+    gte_ctc2_rt(SPAD(0xC0));
+    gte_ctc2_tr(SPAD(0xC0));
+    if (flags & 0x20) {
+        func_8002C0C4(*(u32 *)SPAD(0xE8) + rec->pos.pad * 0x14, rec->w30, rec->w2C, flags);
+    } else {
+        func_8002C0C4(*(u32 *)SPAD(0xE8), rec->w30, rec->w2C, flags);
+    }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002BD48);
-#endif
+#undef SPAD
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by a test (src/pc/functest/func_8002C0C4.c); the build keeps the asm. The sibling of func_8002B644 for func_8002BD48 (the same head, vertex copies and GTE
@@ -4315,13 +4383,19 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     u32 *slot;
     u32 *p;
     u8 *idx;
+    u32 i0, i1, i2, i3;
+    s32 mac0; /* in memory: swc2 stores it there */
+    u32 otz;  /* the same */
 
     gte_mtc2(6, 0x36000000u);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8); /* PS1-layout: as the line above */
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8); /* PS1-layout: as the line above */
+        i0 = idx[0]; /* PS1-layout: index byte +0 */
+        i1 = idx[1]; /* PS1-layout: index byte +1 */
+        i2 = idx[2]; /* PS1-layout: index byte +2 */
+        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + i1 * 8); /* PS1-layout: as the line above */
+        sv[2] = *(SVECTOR *)(vtab + i2 * 8); /* PS1-layout: as the line above */
         gte_lwc2(0, sv, 0);
         gte_lwc2(1, sv, 4);
         gte_lwc2(2, sv, 8);
@@ -4331,6 +4405,7 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_ld_wait();
         gte_rtpt();
         gte_nclip();
+        gte_swc2(24, &mac0, 0);
         n--;
         p = PS1_P(u32, *(u32 *)SPAD(0x70));
         *(u32 *)SPAD(0x70) += 0x28;
@@ -4339,7 +4414,8 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_swc2(14, p, 0x20);
         gte_ld_wait();
         gte_avsz3();
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
         addPrimLen(slot, p, 9);
         p[1] = 0x36000000u | stg_shade(ctab[0], rs, gs, bs);
         p[4] = stg_shade(ctab[1], rs, gs, bs);
@@ -4356,10 +4432,14 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
     gte_mtc2(6, 0x3E000000u);
     while (n != 0) {
         idx = (u8 *)rec + 8; /* PS1-layout: the vertex indices at +8 of the 12-byte face record */
-        sv[0] = *(SVECTOR *)(vtab + idx[0] * 8); /* PS1-layout: 8-byte vertex records */
-        sv[1] = *(SVECTOR *)(vtab + idx[1] * 8); /* PS1-layout: as the line above */
-        sv[2] = *(SVECTOR *)(vtab + idx[2] * 8); /* PS1-layout: as the line above */
-        sv[3] = *(SVECTOR *)(vtab + idx[3] * 8); /* PS1-layout: as the line above */
+        i0 = idx[0]; /* PS1-layout: index byte +0 */
+        i1 = idx[1]; /* PS1-layout: index byte +1 */
+        i2 = idx[2]; /* PS1-layout: index byte +2 */
+        i3 = idx[3]; /* PS1-layout: index byte +3 */
+        sv[0] = *(SVECTOR *)(vtab + i0 * 8); /* PS1-layout: 8-byte vertex records */
+        sv[1] = *(SVECTOR *)(vtab + i1 * 8); /* PS1-layout: as the line above */
+        sv[2] = *(SVECTOR *)(vtab + i2 * 8); /* PS1-layout: as the line above */
+        sv[3] = *(SVECTOR *)(vtab + i3 * 8); /* PS1-layout: as the line above */
         gte_lwc2(0, sv, 0);
         gte_lwc2(1, sv, 4);
         gte_lwc2(2, sv, 8);
@@ -4369,6 +4449,7 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_ld_wait();
         gte_rtpt();
         gte_nclip();
+        gte_swc2(24, &mac0, 0);
         n--;
         p = PS1_P(u32, *(u32 *)SPAD(0x70));
         *(u32 *)SPAD(0x70) += 0x34;
@@ -4382,7 +4463,8 @@ void func_8002C0C4(u32 list, s32 w30, s32 w2C, s32 flags) {
         gte_swc2(14, p, 0x2C);
         gte_ld_wait();
         gte_avsz4();
-        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (gte_mfc2(7) >> 1);
+        gte_swc2(7, &otz, 0);
+        slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (otz >> 1);
         addPrimLen(slot, p, 12);
         p[1] = 0x3E000000u | stg_shade(ctab[0], rs, gs, bs);
         p[4] = stg_shade(ctab[1], rs, gs, bs);

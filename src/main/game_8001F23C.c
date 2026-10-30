@@ -123,11 +123,9 @@ void Nearobj_state_clear(void);
 void func_800629E0(void);
 void func_800179FC(void);
 
-/* The stage main step of the second kind (as Stage_main_step, without the frame counters): unless D_800C356C is -1 it queues the stage's
- * second sound id (the entry's, when it is not negative and changed), runs func_8001F5E4, func_8001D888(0), func_8002EE90(0x3FE, 0x80) and
- * func_80031AA4, then calls the stage's step, tidies the player's flags (while no transition runs) and bytes +0x170/+0x171 from +0x172/+0x173
- * by the mode byte at +0x44E, runs the per-frame calls and returns 0. Game_work's +0x6A through the symbol and +0x7E through a pointer to it,
- * as the asm (with both as byte offsets into D_800C1B10, and +0x44E / +0x44F read unsigned: 46 differing lines). */
+/* Stage main step of the second kind (Stage_main_step without the frame counters): unless D_800C356C is -1 queues the stage's second sound id
+ * when it changed, runs the sound/pool upkeep, calls the stage's step, clears the player's flags and bytes +0x170/+0x171 by mode byte +0x44E,
+ * then the per-frame calls; returns 0. w is the typed StepWork view of Game_work (sound_entry, b7E). */
 s32 func_8001F3C8(void) {
     s32 stage = Game_stage[0];
     s32 entry = D_800C1B61[0];
@@ -138,9 +136,9 @@ s32 func_8001F3C8(void) {
     func_8001F740();
     if (D_800C356C[0] != -1) {
         snd = PS1_P(s16, D_800893BC[stage])[entry + 1];
-        if (snd >= 0 && D_800C1B10.sound_entry != snd) {
+        if (snd >= 0 && w->sound_entry != snd) {
             Cd_enqueue_6(snd);
-            D_800C1B10.sound_entry = snd;
+            w->sound_entry = snd;
         }
         func_8001F5E4();
         func_8001D888(0);
@@ -155,7 +153,7 @@ s32 func_8001F3C8(void) {
             pl->fBD &= 0xBF;
         }
     }
-    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm */
+    if (*(s8 *)&pl->f44E >= 0) { /* signed loads (lb), as the asm; NEEDED: the plain reread changes 20 listing lines, 440 -> 452 B */
         if (*(s8 *)&pl->f44E != 0) {
             if (pl->f44F != 0) {
                 pl->f170 = pl->f172;
@@ -247,6 +245,7 @@ extern s8 Game_stage[]; /* one byte; incomplete array keeps absolute addressing 
 extern u32 D_8008980C[]; /* per stage: PS1 code address of the stage's routine */
 void Stage_copy_halfwords(s32 stage);
 
+/* Stage_copy_halfwords(Game_stage[0]), then calls the routine D_8008980C[Game_stage[0]]. */
 void func_8001F740(void) {
     Stage_copy_halfwords(Game_stage[0]);
     PS1_FN(StageFn, D_8008980C[Game_stage[0]])();
@@ -286,7 +285,7 @@ extern s16 D_800981BC, D_800981BE, D_800981C0, D_800981C2; /* four consecutive h
 void func_8001F828(void) {
     switch (D_800C1B62[0]) {
     case 0:
-        if (func_8001DA58(0xC) != 0) {
+        if (Sce_flag_test(0xC) != 0) {
             D_800981BC = 0x32;
         } else {
             D_800981BC = 0x31;
@@ -325,7 +324,7 @@ extern s16 D_800981D0, D_800981D2;
 void func_8001F8DC(void) {
     switch (D_800C1B62[0]) {
     case 0:
-        if (func_8001DA58(6) != 0 && func_8001DA58(0x59) == 0) {
+        if (Sce_flag_test(6) != 0 && Sce_flag_test(0x59) == 0) {
             D_800981D0 = 0x3D;
         } else {
             D_800981D0 = 0x3C;
@@ -357,19 +356,24 @@ void func_8001F8DC(void) {
 }
 
 extern s16 D_800981E2;
+/* Sets the s16 D_800981E2 from the flags: 0x4F when Sce_flag_test(0x204) is set and
+ * Sce_flag_test(0x206) is clear; else 0x4E when 0x212 is set and 0x213 is clear; else 0x4C when
+ * 0x200 is set; else by the s8 D_800C1B62[0]: 0 gives 0x4B when flag 2 is set and flag 1 is clear,
+ * otherwise 0x4A; 1 gives 0x4D; 2 to 5 give 0x50; 6 and 7 give 0x51; 11 gives 0x53; any other
+ * value gives 0x52. */
 void func_8001F9AC(void) {
-    s16 v;
+    s32 v;
 
-    if (func_8001DA58(0x204) != 0 && func_8001DA58(0x206) == 0) {
+    if (Sce_flag_test(0x204) != 0 && Sce_flag_test(0x206) == 0) {
         v = 0x4F;
-    } else if (func_8001DA58(0x212) != 0 && func_8001DA58(0x213) == 0) {
+    } else if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x213) == 0) {
         v = 0x4E;
-    } else if (func_8001DA58(0x200) != 0) {
+    } else if (Sce_flag_test(0x200) != 0) {
         v = 0x4C;
     } else {
         switch (D_800C1B62[0]) {
         case 0:
-            if (func_8001DA58(2) != 0 && func_8001DA58(1) == 0) {
+            if (Sce_flag_test(2) != 0 && Sce_flag_test(1) == 0) {
                 v = 0x4B;
             } else {
                 v = 0x4A;
@@ -406,7 +410,7 @@ void func_8001FA94(void) {
     switch (D_800C1B62[0]) {
     case 0:
         D_800981EE = 0x59;
-        if (func_8001DA58(0x630) != 0) {
+        if (Sce_flag_test(0x630) != 0) {
             D_800981F2 = 0x61;
         } else {
             D_800981F2 = 0x5F;
@@ -501,13 +505,13 @@ void func_8001FBC4(void) {
     s32 table_value;
 
     if (D_800C1B62[0] == 5) {
-        if (func_8001DA58(0x1C) != 0) {
+        if (Sce_flag_test(0x1C) != 0) {
             D_8009823A = 0x7A;
             D_8009823E = 0x7C;
             D_80098240 = -1;
             return;
         }
-        if (func_8001DA58(0x1B) != 0) {
+        if (Sce_flag_test(0x1B) != 0) {
             D_80098240 = -1;
             D_8009823E = -1;
             D_8009823A = -1;
@@ -531,7 +535,7 @@ void func_8001FC50(ObjHdr *unused) {
     /* The expanded tests keep the original branch shape: `c > 0` for the outer test gives 3 differing lines (80 B against 84), `c > 0 && c < 4` flattened gives 7 lines (76 B). */
     if (c != 0 && c >= 0) {
         if (c < 4) {
-            value = func_8001DA58(0x30);
+            value = Sce_flag_test(0x30);
             if (value == 0) {
                 value = 0x82;
             } else {
@@ -673,160 +677,3 @@ void func_8001FDE4(ObjHdr *h) {
     D_800982FC = value;
     D_800982FA = value;
 }
-
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/func_8001FE38.c. Structured from the asm (m7-lane6big5: 1,180 of 1,348 bytes, docs/hard-m7-lane6.md);
- * m7-lane6big9 took it from 243 differing lines, score 9,310 to 172 lines, score 6,155, 1,180 B (tools/diff.py --nonmatching on a built tree; at -G0, symbols
- * compared by name: 209 lines, 5,798 -> 104 lines, 2,610, 1,308 B): each append a post-increment of the cursor (the asm's register changes from one append to the next), the string and %c arguments read as bytes
- * through a pointer that is not const (the asm loads the character after the cursor store), a number's argument read inside the call, the `$` test first,
- * flags cleared before the argument walk starts, the range tests as two compares. Most of the rest is the cursor and the two debug switches, which the
- * original addresses absolutely (a -G0 block, a D1 decision gate); at -G0 the residue is the 0x10000000 the asm keeps in s1 (cc1 hoists the 0xF7FFF00F
- * mask instead), the width loop (the asm walks it in a register and stores fmt each pass) and the order of a number's two argument registers.
- * The debug-text formatter: unless the debug text is switched off (D_80098A58 bit 0x400000, D_80098824,
- * or D_800987D4 set and different from D_800987DC) and the buffer is not full (the cursor D_8009893C below D_800BEF88), it appends to the buffer a record of
- * four header bytes taken from arg0 (bit 8, the low byte, bits 9..16, bits 17..19), then fmt formatted, then a 0 byte. In the format: `%` [flag - + space 0]
- * [width digits or *] [l] then b c d i o s u x X (numbers through func_800207F8, which writes at the cursor and returns the length), `%%`, `$$` (a `$`) and `$A`..`$\`
- * (the character +0x3E, so 0x7F..0x9A); any other `$` is dropped. */
-extern s32 D_80098A58[];
-extern s32 D_80098824[];
-extern s8 D_800987D4, D_800987DC;
-extern u32 D_8009893C;
-extern s8 D_800BEF88[]; /* the end of the buffer: an incomplete array, only its address is used */
-s32 func_800207F8(u32 flags, u32 value, u32 buf, s32 width);
-
-/* append a byte at the cursor (the cursor is stored before the byte) */
-#define DBG_PUT(v) (*PS1_P(u8, D_8009893C++) = (v))
-
-void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
-    VaList ap;
-    u32 flags;
-    s32 width, n;
-    u8 *s;
-
-    if ((D_80098A58[0] & 0x400000) != 0 || D_80098824[0] != 0) {
-        return;
-    }
-    if (D_800987D4 != 0 && D_800987D4 != D_800987DC) {
-        return;
-    }
-    if (D_8009893C >= PS1_A(D_800BEF88)) {
-        return;
-    }
-    DBG_PUT((arg0 & 0x100) >> 8);
-    DBG_PUT(arg0);
-    DBG_PUT(arg0 >> 9);
-    DBG_PUT((arg0 >> 17) & 7);
-    flags = 0;
-    VA_START(ap, fmt);
-    while (*fmt != 0) {
-        if (*fmt == '%') {
-            fmt++;
-            switch (*fmt++) {
-            case '-':
-                flags |= 1u << 31; /* left-justify */
-                break;
-            case '+':
-                flags |= 0x2B0;
-                break;
-            case ' ':
-                flags |= 0x200;
-                break;
-            case '0':
-                flags |= 0x40000000;
-                break;
-            case '%':
-                DBG_PUT('%');
-                continue;
-            default:
-                fmt--;
-                break;
-            }
-            /* the width: digits, or * (the next argument), or none (-1, and the left-justify bit cleared) */
-            if (*fmt >= '0' && *fmt <= '9') {
-                width = 0;
-                do {
-                    width = width * 10 - '0' + *fmt++;
-                } while ((u32)(*fmt - '0') < 10);
-            } else {
-                width = -1;
-                if (*fmt == '*') {
-                    width = VA_S32(ap);
-                    fmt++;
-                } else {
-                    flags &= 0x7FFFFFFF;
-                }
-            }
-            if (*fmt++ == 'l') {
-                flags |= 0x10000000;
-            } else {
-                fmt--;
-            }
-            switch (*fmt++) {
-            case 'X':
-            case 'x':
-                flags &= 0xF7FFF00F;
-                D_8009893C += func_800207F8(flags | 0xF, VA_S32(ap), D_8009893C, width);
-                break;
-            case 'd':
-            case 'i':
-                flags |= 0x08000000;
-                n = VA_S32(ap);
-                if (n < 0) {
-                    flags &= 0xFFFFF00F;
-                    flags |= 0x2D0;
-                }
-                D_8009893C += func_800207F8(flags | 9, n, D_8009893C, width);
-                break;
-            case 'u':
-                D_8009893C += func_800207F8(flags | 9, VA_S32(ap), D_8009893C, width);
-                break;
-            case 'o':
-                flags &= 0xF7FFF00F;
-                D_8009893C += func_800207F8(flags | 7, VA_S32(ap), D_8009893C, width);
-                break;
-            case 'b':
-                flags &= 0xF7FFF00F;
-                D_8009893C += func_800207F8(flags | 1, VA_S32(ap), D_8009893C, width);
-                break;
-            case 'c':
-                DBG_PUT(VA_U8(ap));
-                break;
-            case 's':
-                /* at most `width` bytes (all of them with -1), then spaces up to the width */
-                s = PS1_P(u8, VA_S32(ap));
-                while ((DBG_PUT(*s++)) != 0) {
-                    if (width-- == 0) {
-                        break;
-                    }
-                }
-                D_8009893C--;
-                while (width-- > 0) {
-                    DBG_PUT(' ');
-                }
-                break;
-            default:
-                fmt--;
-                break;
-            }
-            flags = 0;
-        } else {
-            if (*fmt == '$') {
-                if (fmt[1] == '$') { /* PS1-layout: fmt[1], the next character of the string */
-                    fmt++;
-                    DBG_PUT('$');
-                } else if (fmt[1] >= 'A' && fmt[1] <= '\\') { /* PS1-layout: fmt[1], the next character of the string */
-                    fmt++;
-                    DBG_PUT(*fmt + 0x3E);
-                }
-            } else {
-                DBG_PUT(*fmt);
-            }
-            fmt++;
-        }
-    }
-    DBG_PUT(0);
-    VA_END(ap);
-}
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001F23C", func_8001FE38);
-#endif

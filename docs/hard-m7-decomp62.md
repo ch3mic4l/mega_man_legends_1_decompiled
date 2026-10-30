@@ -9,7 +9,7 @@ Nothing stayed asm. `func_8001997C` was not in the scope (swfix10: hard, score 1
 What made the matches:
 
 - **A result that is set after a call takes the call's register** (`func_800198C0`, `func_800199A4`, `func_80019B14`): a default `val = 7;` before the flag test lives in `s0` across the call
-  (96 B against 88, 15 lines); an `if`/`else` that assigns after the calls gives the original's `a0`/`v0`. For `func_80019B14` each case writes `D_80082314[entry] = func_8001DA58(n) != 0 ? 0xFFFF : k;`
+  (96 B against 88, 15 lines); an `if`/`else` that assigns after the calls gives the original's `a0`/`v0`. For `func_80019B14` each case writes `D_80082314[entry] = Sce_flag_test(n) != 0 ? 0xFFFF : k;`
   (the shared tail `beqz v0` / `li v1, 0xFFFF` of the original), and the table is `u16[]`, so the constant is `ori 0xFFFF`, not `li -1`.
 - **`func_80019B14` reads the entry byte unsigned and sign-extends it after the join** (`lbu` in both branches, then `sll`/`sra 24`): `s32 entry_byte = ((u8 *)D_800C1B61)[0]`, `entry = (s8)entry_byte`,
   `phase = (s8)(entry % 3)`. The two casts are measured (17 and 25 differing lines without them); formlint shows both as NEEDED and the comments say so.

@@ -30,7 +30,7 @@ void func_800319F4(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
-extern s8 D_800B5320[];
+extern u8 D_800B5320;
 extern u8 D_8011A82C[];
 extern u8 D_8011A9CC[];
 extern u8 D_8011AA18[];
@@ -45,7 +45,7 @@ void func_8010052C(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_8011AAD8);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&D_8011AB44);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&D_8011ABB4);
-    D_800B5320[0] = 0;
+    D_800B5320 = 0;
 }
 
 void func_80100704(void);
@@ -99,7 +99,7 @@ extern s8 D_800C1B62[];
 extern u32 D_8011AEA4[];
 extern u8 D_800989F8[];
 void func_8010070C(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_8011AEA4[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 void func_80100760(StgRec *arg0) {}
@@ -108,7 +108,7 @@ void func_80100768(StgRec *arg0) {}
 
 void func_80100770(StgRec *arg0) {}
 
-s32 func_8001DA58(u32 n);
+s32 Sce_flag_test(u32 n);
 void func_8001DDE4(s32 arg0);
 
 void func_80100778(StgRec *arg0) {
@@ -118,19 +118,19 @@ void func_80100778(StgRec *arg0) {
         arg0->f04++;
         break;
     case 1:
-        if (func_8001DA58(0x605) != 0) {
+        if (Sce_flag_test(0x605) != 0) {
             func_8001DDE4(0x35);
             arg0->f04++;
         }
         break;
     case 2:
-        if (func_8001DA58(0x606) != 0) {
+        if (Sce_flag_test(0x606) != 0) {
             func_8001DDE4(0x36);
             arg0->f04++;
         }
         break;
     case 3:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             func_8001DDE4(0x37);
             arg0->f04++;
         }
@@ -174,8 +174,10 @@ void func_80100828(ObjHdr *arg0) {
 
 extern u32 D_8011AEE4[];
 
-void func_8010093C(StgRec *arg0) {
-    PS1_FN(StgFn, D_8011AEE4[arg0->f09])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_8011AEE4 holds at the record's byte f09 (offset 0x09), with the record as its argument. */
+void func_8010093C(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_8011AEE4[obj->f09])(obj);
 }
 
 void func_80032488(void *rec);
@@ -206,15 +208,76 @@ void func_80100978(StgRec *arg0) {
     func_80032488(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100ACC);
+#include "psyq/libc.h"
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100BD0);
+void func_80051B68(u8 *, s32, s32, u32);
+extern u32 D_8011AEE8[];
+
+typedef void St17Hdl(StgRec *, u8 *);
+
+/* Per-frame step of a stage object with a mode handler: copies the position, fixed-point position and rotation to their second copies,
+ * stores a random halfword in f32E (the first halfword after the 0x328 group's header), runs the mode handler D_8011AEE8[f08] on the
+ * object and its 0x328 group, starts the animation (func_800322A8, from fAC and f0C) when the byte fAC differs from fAD, else steps it
+ * (func_80032488), queues the collision test (func_80051B68, kind 1) and remembers fAC in fAD. fAC is read as an unsigned byte, as the
+ * original does. What the object is on screen was not seen. */
+void func_80100ACC(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    u16 *grp; /* the 0x328 group: its first halfword f328 is the handler's second argument, grp[3] is f32E */
+    ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
+    ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
+    ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
+    grp = (u16 *)((u8 *)obj + 0x328); /* PS1-layout: the group starts at f328 */
+    grp[3] = rand();
+    PS1_FN(St17Hdl, D_8011AEE8[obj->f08])(obj, (u8 *)grp /* PS1-layout: the 0x328 group */);
+    if ((u8)obj->fAC != obj->fAD) {
+        func_800322A8((u8 *)obj, (u8)obj->fAC, obj->f0C);
+    } else {
+        func_80032488(obj);
+    }
+    func_80051B68((u8 *)obj, 1, -1, 0);
+    obj->fAD = obj->fAC;
+}
+
+void func_8002F9EC(u8 *rec, u8 *key);
+u8 *func_80101B58(StgRec *arg0, s8 arg1, u8 *arg2);
+
+/* Set-up of a stage object and its three-entry block in arg1 (entries 8 bytes apart): flags 0x42, the 0x200 size words and
+ * colour, then for entry i the halfwords x, y, 0x200 at +0xC, 0, y - 200, (i - 1) * 400 - 200 at +0x24 and two cleared words
+ * at +0x3C; entry 0's x moves 0x100 left and entry 1's 0x100 right before func_80101B58 builds from +0xC. Counts byte +8. */
+void func_80100BD0(StgRec *arg0, u8 *arg1) {
+    u8 *p;
+    s8 i; /* stays s8: the asm sign-extends it each pass; s32 changes 26 lines and shrinks the function from 284 to 248 B */
+
+    arg0->f00 |= 0x42;
+    func_8002F9EC((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
+    arg0->f78 = 0;
+    *(u16 *)(arg1 + 4) = 1; /* PS1-layout */
+    i = 0;
+    do {
+        p = arg1 + i * 8;
+        *(s16 *)(p + 0xC) = arg0->pos.x; /* PS1-layout */
+        *(s16 *)(p + 0xE) = arg0->pos.y; /* PS1-layout */
+        *(s16 *)(p + 0x10) = 0x200; /* PS1-layout */
+        *(s16 *)(p + 0x24) = 0; /* PS1-layout */
+        /* pos.y read again (the asm reloads it after the stores): caching it in a local changes 18 lines, 284 -> 280 B */
+        *(s16 *)(p + 0x26) = arg0->pos.y - 200; /* PS1-layout */
+        *(s16 *)(p + 0x28) = (i - 1) * 400 - 200; /* PS1-layout */
+        *(s32 *)(p + 0x3C) = *(s32 *)(p + 0x40) = 0; /* PS1-layout */
+        i++;
+    } while (i < 3);
+    *(s16 *)(arg1 + 0xC) -= 0x100; /* PS1-layout */
+    *(s16 *)(arg1 + 0x14) += 0x100; /* PS1-layout */
+    func_80101B58(arg0, 0, arg1 + 0xC); /* PS1-layout */
+    arg0->f08++;
+}
 
 void func_80100D2C(StgRec *arg0, u8 *arg1);
-void func_80100E5C(s32 arg0, s32 arg1);
+void func_80100E5C(StgRec *rec, u8 *obj);
 
-void func_80100CEC(s32 arg0, s32 arg1) {
-    func_80100D2C(PS1_P(StgRec, arg0), PS1_P(u8, arg1));
+void func_80100CEC(StgRec *arg0, u8 *arg1) {
+    func_80100D2C(arg0, arg1);
     func_80100E5C(arg0, arg1);
 }
 
@@ -258,4 +321,17 @@ void func_80100D2C(StgRec *arg0, u8 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text", func_80100E5C);
+s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
+
+/* Runs after func_80100D2C: for each of the three 8-byte hit entries at +0x3C, calls func_800341BC with the entry's
+ * +0x24 slot (arg f01 of rec) and then clears the hit word. */
+void func_80100E5C(StgRec *rec, u8 *obj) {
+    s8 i; /* narrow index: the asm sign-extends it each pass */
+    s32 off;
+
+    for (i = 0; i < 3; i++) {
+        off = i * 8;
+        func_800341BC(obj + (off + 0x24), 0x140, 0, 0, rec->f01, obj + (off + 0x3C), 0x02000000, 0, 0x80); /* PS1-layout */
+        *(u32 *)(obj + off + 0x3C) = 0; /* PS1-layout */
+    }
+}

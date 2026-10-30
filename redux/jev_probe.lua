@@ -114,7 +114,7 @@ local function s8(v) local x = mem[off(v)]; return x >= 128 and x - 256 or x end
 --   gmode  the byte Game_work+0 (0x800C1B10): GUESS. Measured on the play path only: it is 3 until the death and 9 from the pass the
 --          death starts (the game-over countdown at Game_work+8 runs then); it is a probe of "game over", not a known enum
 --   mode   the signed byte D_800B5320: GUESS (the player mode of src/main; what its values mean is not known; it stayed 0 on the play path)
---   msg    a bit mask of the five message-window slots (MojiSlot, include/mojislot.h, at D_800BB6B8, 0xC4 bytes each) whose flags word has
+--   msg    a bit mask of the five message-window slots (MojiSlot, include/mojislot.h, at Moji_work, 0xC4 bytes each) whose flags word has
 --          bit 31 set. Measured on the play path: slot 0's flags are 0xAC000000..0xA7040000 / 0x87xxxxxx while a text window is open
 --          and 0x00508000 / 0x28100000 / 0 once it is gone, so bit 31 = "shown" (GUESS beyond that)
 --   ask    the same mask for flag bit 0x800 (a yes/no question waiting for an answer). Measured on the play path's first tutorial window

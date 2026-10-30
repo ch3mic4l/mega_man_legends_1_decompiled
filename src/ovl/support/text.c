@@ -10,6 +10,8 @@
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
 #include "playerpos.h"
+#include "stgreq_ids.h"
+#include "sndseq.h"
 #include "psyq/libgpu.h"
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -97,7 +99,7 @@ void func_801D82DC(void) {
     u8 *step = &D_801DC209;
 
     if (*step == 0) {
-        if (func_8001DA58(0x24) != 0) {
+        if (Sce_flag_test(0x24) != 0) {
             *(s32 *)D_801DC208 = 5; /* PS1-layout: the index and the step bytes as one word */
             func_8001DCD0(0x24);
             goto end;
@@ -140,6 +142,8 @@ void Support_leave(void) {
 
 extern u8 D_801DC2A8;
 
+/* When D_80098A58 is not negative (as an s32), sets the halfword D_801DC210 to the byte D_801DC2A8
+ * sign-extended. Always calls func_801D8490() afterwards. */
 void func_801D8448(void) {
     if (D_80098A58 >= 0) {
         D_801DC210 = (s16) (s8) D_801DC2A8;
@@ -170,16 +174,18 @@ void func_801D8490(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8490);
 #endif
 
+/* Calls Scene_view_draw with the address of the state block + 0xC (the four words at D_801DC214) and
+ * the words D_801DC224, D_801DC228 and D_801DC22C. */
 void func_801D8524(void) {
-    func_80023728((s32 *)(D_801DC208 + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
+    Scene_view_draw((s32 *)(D_801DC208 + 0xC), /* PS1-layout: the camera focus, the four words at D_801DC214, viewed from the state block that holds them */
                   D_801DC224, D_801DC228, D_801DC22C);
 }
 
-/* The last of the four routines of the SUPPORT draw (Support_draw_frame): hands each of the two command buffers (SUPPORT_CMD_A, SUPPORT_CMD_B) to main's func_80028F90, which draws a
+/* The last of the four routines of the SUPPORT draw (Support_draw_frame): hands each of the two command buffers (SUPPORT_CMD_A, SUPPORT_CMD_B) to main's Model_draw_jointed, which draws a
  * jointed model record; so the two buffers are model records, not only the command words their first words look like (assumed, not traced further). No arguments, no result. */
 void Support_draw_models(void) {
-    func_80028F90(MEMMAP_PTR(SUPPORT_CMD_A));
-    func_80028F90(MEMMAP_PTR(SUPPORT_CMD_B));
+    Model_draw_jointed(MEMMAP_PTR(SUPPORT_CMD_A));
+    Model_draw_jointed(MEMMAP_PTR(SUPPORT_CMD_B));
 }
 
 extern u32 D_801DC19C[];
@@ -217,6 +223,7 @@ void func_801D85D4(void *arg0) {
     rec->f8 += 1;
 }
 
+/* One-call wrapper: calls func_80032488(arg0). */
 void func_801D869C(void *arg0) {
     func_80032488(arg0);
 }
@@ -231,6 +238,11 @@ void Support_call_handler_b(void) {
 }
 
 
+/* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
+ * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
+ * pos.x/y/z << 16. Then calls func_8002F9C4(arg0, 0), stores 0x02000200 into f158 and 0x42100200
+ * into the word at f15C, calls func_800322A8(arg0, 0, 0), adds 1 to the byte f08 and sets
+ * D_801DC29C to 0. */
 void func_801D8704(void *arg0) {
     StgMove *m = (StgMove *)arg0;
     s32 temp_v0;
@@ -394,6 +406,11 @@ void Support_roll_talk_step(void) {
     }
 }
 
+/* With t = the halfword D_801DC212[0] and u = 0x10 - t, sets each of the six words D_801DC214,
+ * D_801DC218, D_801DC21C, D_801DC224, D_801DC228 and D_801DC22C to (A * t + B * u) >> 4, where A
+ * is the matching word of D_801DC230, D_801DC234, D_801DC238, D_801DC240, D_801DC244, D_801DC248
+ * and B the matching word of D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260,
+ * D_801DC264. */
 void func_801D8B68(void) {
     s32 temp_a0;
 
@@ -406,7 +423,27 @@ void func_801D8B68(void) {
     D_801DC22C = (s32) ((D_801DC248 * D_801DC212[0]) + (D_801DC264 * temp_a0)) >> 4;
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D8CC8);
+extern u8 D_801DC1B4[], D_801DC1B6[], D_801DC1B8[], D_801DC1BA[], D_801DC1BC[], D_801DC1BE[];
+
+/* Starts a 16-frame camera move to row arg0 of the table of six halfwords at D_801DC1B4: the live words D_801DC214.. are copied to D_801DC230.. and D_801DC224.. to D_801DC240.., the row sets
+ * D_801DC24C, D_801DC250, D_801DC254, D_801DC25C, D_801DC260 and D_801DC264, and the halfword D_801DC212 is set to 16. Matching form: the copy and the three D_801DC224.. reads all go through the state block D_801DC208
+ * (the same object): with D_801DC224.. read as separate globals the compiler hoists those reads above the copy and the output differs by 20 lines. The table's six columns are six u8 symbols indexed with the row size 0xC. */
+void func_801D8CC8(s32 arg0) {
+    Support_quad *src = (Support_quad *)(D_801DC208 + 0xC); /* PS1-layout: the four words from D_801DC214 */
+    Support_quad *dst = (Support_quad *)(D_801DC208 + 0x28); /* PS1-layout: D_801DC230 */
+
+    *dst = *src;
+    D_801DC240 = *(s32 *)(D_801DC208 + 0x1C); /* PS1-layout: D_801DC224 */
+    D_801DC244 = *(s32 *)(D_801DC208 + 0x20); /* PS1-layout: D_801DC228 */
+    D_801DC248 = *(s32 *)(D_801DC208 + 0x24); /* PS1-layout: D_801DC22C */
+    D_801DC24C = *(s16 *)(D_801DC1B4 + arg0 * 0xC);
+    D_801DC250 = *(s16 *)(D_801DC1B6 + arg0 * 0xC);
+    D_801DC254 = *(s16 *)(D_801DC1B8 + arg0 * 0xC);
+    D_801DC25C = *(s16 *)(D_801DC1BA + arg0 * 0xC);
+    D_801DC260 = *(s16 *)(D_801DC1BC + arg0 * 0xC);
+    D_801DC264 = *(s16 *)(D_801DC1BE + arg0 * 0xC);
+    D_801DC212[0] = 0x10;
+}
 
 extern u8 D_801DC20A;
 extern u8 D_801DC20B; /* the second sub-step byte of the Roll menu's choices (state block + 3): Change Weapon's and Item Development's */
@@ -625,6 +662,8 @@ extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the
  * bytes of the table row D_801DBF48[i] copied to +0x38; the word 0x808080 at +0x40; the words 0x200, 0, 0x200, 0, 0x200 at +0x18..+0x28), hands each to func_8002FA10 (record, record + 3) and counts the
  * byte at +8 up; then clears the halfwords D_801DC212 and D_801DC29A and sets D_801DC268 to D_801DC0A4[D_800B5322[0]]. No arguments, no result. Name: unknown. MATCHING (the 0x200 is a variable
  * assigned at the top of the loop, the records are indexed, not walked by a pointer: both steer the register allocation). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801D9388(void) {
     SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
     s32 i;
@@ -639,7 +678,7 @@ void func_801D9388(void) {
         rec->b1 = 0xE0;
         rec->b2 = 0x11;
         rec->b3 = D_801DBF4E[i][0];
-        if ((u32)(i - 13) < 13u && func_8001DA58(D_801DC0AE[i] + 0x4C0) == 0) {
+        if ((u32)(i - 13) < 13u && Sce_flag_test(D_801DC0AE[i] + 0x4C0) == 0) {
             rec->b3 = 5;
         } else {
             rec->b3 = D_801DBF4E[i][0];
@@ -660,7 +699,11 @@ void func_801D9388(void) {
     D_801DC212[0x44] = 0; /* PS1-layout: D_801DC29A */
     D_801DC268 = sel;
 }
+#else
+INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
+#endif
 
+/* One-call wrapper: calls func_801D9C74(). */
 void func_801D9504(void) {
     func_801D9C74();
 }
@@ -700,7 +743,7 @@ void func_801D952C(void) {
         if ((s32)D_801DC268 < 0) {
             D_801DC268 = 12;
         }
-        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+        if (Sce_flag_test(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
             D_801DC212[0] = D_801DC212[0x44] * 16;
         } else {
             if (D_801DC212[0x44] != 0) {
@@ -728,7 +771,7 @@ void func_801D952C(void) {
                 func_80037594();
                 if (D_800B55FE > 0) {
                     func_8002EE90(8, 0x80);
-                    D_800B5320 = (u8)D_800B5322[0];
+                    D_800B5320 = D_800B5322[0];
                     if ((s8)D_800B5320 > 0) {
                         D_800B55FF = 1;
                     } else {
@@ -771,7 +814,7 @@ void func_801D9794(void) {
         if ((s32)*(u32 *)((u8 *)D_801DC212 + 0x56) < 0) {
             *(u32 *)((u8 *)D_801DC212 + 0x56) = 12;
         }
-        if (func_8001DA58(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
+        if (Sce_flag_test(D_801DC0C8[D_801DC268] + 0x4C0) == 0) {
             D_801DC212[0] = D_801DC212[0x44] * 16;
         } else {
             if (D_801DC212[0x44] != 0) {
@@ -1041,7 +1084,7 @@ static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
  * D_801DC268; D_801DC212 counts the scroll (it moves one step to 0 each frame, a sound plays when it gets there), D_801DC26C/26E is the panel's top left corner. In order: the cursor
  * quad (steps 5..9 of the weapon steps), the text lines of the chosen entry (func_801DA7DC: five lines and the highlighted one), three panel quads, the three groups of 13 work records (the
  * chosen entry's record gets a colour, a turn and a scale; the others a fixed matrix and an offset from the scroll counter and their distance from the chosen entry), the forty records' scale
- * and model draw (func_8002A160, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
+ * and model draw (Model_draw_placed, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
  * screen. */
 void func_801D9C74(void) {
     s32 sel = SUPSCR->sel;
@@ -1097,7 +1140,7 @@ void func_801D9C74(void) {
         db = sup_ld32(&D_80098934[0]);
         sup_link(p, tagw, SUP_OT(db));
     }
-    if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+    if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
         u16 *row = &D_801DC0C8[sel];
         u32 k, s;
         s16 x, y;
@@ -1247,7 +1290,7 @@ void func_801D9C74(void) {
     rec = work;
     for (i = 0; i < 13; i++, rec++) {
         if (i == sel && SUPSCR->x >= 0) {
-            if (func_8001DA58(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
+            if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
                 if (SUPSCR->f0A != 0) {
                     a = SUPSCR->f0A;
                     if (a < 0) {
@@ -1308,7 +1351,7 @@ void func_801D9C74(void) {
     for (i = 0; i < 0x28; i++, rec++) {
         ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x68)); /* PS1-layout */
         if (rec->b0 & 2) {
-            func_8002A160((u8 *)rec + 0x14, (s8)rec->b0);
+            Model_draw_placed((u8 *)rec + 0x14, (s8)rec->b0); /* PS1-layout: the model block at +0x14 */
         }
     }
     {
@@ -1629,6 +1672,7 @@ void Support_roll_enhance_weapon(void) {
     }
 }
 
+/* One-call wrapper: calls func_801D9C74(). */
 void func_801DB1C0(void) {
     func_801D9C74();
 }
@@ -1717,16 +1761,14 @@ next:
     }
 }
 
-/* One table of 8-byte records: the first word holds up to three scene flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added); the
- * data has a label on each of the two words, so the code reads them as two arrays with the same stride. */
+/* One table of 8-byte records: the first word holds up to three scene flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added). */
 typedef struct {
     u32 word, other;
 } SupFlagRec;
 PS1_LAYOUT(SupFlagRec, 8);
-extern SupFlagRec D_801DBE90[]; /* the flag words */
-extern SupFlagRec D_801DBE94[]; /* the reward words */
+extern SupFlagRec D_801DBE90[];
 
-/* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (func_8001DA58) has them
+/* Scans the table D_801DBE90 (records of up to three scene flags, 0x500 + byte, 0xFF = unused; a record whose first byte is 0xFF ends it): each record whose flags are all set (Sce_flag_test) has them
  * cleared (func_8001DCD0, last flag first) and hands its second word + 0x2F4 to func_8001DA8C (which sets the scene flag of that number). Then requests the sound 0x8A when any record fired, else 0x8B,
  * and returns whether one did. Called by step 3 of func_801DB2AC ("OK" of the Item Development choice). Name: unknown. */
 s32 func_801DB43C(void) {
@@ -1737,20 +1779,20 @@ s32 func_801DB43C(void) {
     for (i = 0, *(u32 *)flag = D_801DBE90[0].word; flag[0] != 0xFF; i += 1, *(u32 *)flag = D_801DBE90[i].word) {
         if (flag[2] == 0xFF) {
             if (flag[1] == 0xFF) {
-                if (func_8001DA58(flag[0] | 0x500)) {
+                if (Sce_flag_test(flag[0] | 0x500)) {
                     goto clear0;
                 }
                 continue;
             }
-            if (func_8001DA58(flag[0] | 0x500) == 0) {
+            if (Sce_flag_test(flag[0] | 0x500) == 0) {
                 continue;
             }
-            if (func_8001DA58(flag[1] | 0x500)) {
+            if (Sce_flag_test(flag[1] | 0x500)) {
                 goto clear1;
             }
             continue;
         }
-        if (func_8001DA58(flag[0] | 0x500) == 0 || func_8001DA58(flag[1] | 0x500) == 0 || func_8001DA58(flag[2] | 0x500) == 0) {
+        if (Sce_flag_test(flag[0] | 0x500) == 0 || Sce_flag_test(flag[1] | 0x500) == 0 || Sce_flag_test(flag[2] | 0x500) == 0) {
             continue;
         }
         func_8001DCD0(flag[2] | 0x500);
@@ -1759,7 +1801,7 @@ s32 func_801DB43C(void) {
     clear0:
         func_8001DCD0(flag[0] | 0x500);
         got = 1;
-        func_8001DA8C(D_801DBE94[i].word + 0x2F4);
+        func_8001DA8C(D_801DBE90[i].other + 0x2F4);
     }
     func_8001A008(got ? 0x8A : 0x8B, 0, 0);
     return got;
@@ -1791,6 +1833,7 @@ void Support_roll_car_menu(void) {
     case 1:
         if (D_80098A58 >= 0) {
             func_8001DA8C(D_801DC138[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+            /* (u8) kept: without it 1 differing line (formlint) */
             D_801DC268 = (u8) D_80098A58;
             if (D_801DC268 == 8) {
                 *sub_step = 3;
@@ -1803,7 +1846,7 @@ void Support_roll_car_menu(void) {
     case 2:
         switch (D_801DC268) {
         case 0:
-            if (func_8001DA58(0x55) != 0) {
+            if (Sce_flag_test(0x55) != 0) {
                 *(u8 *)&Game_stage = 0x1B; /* PS1-layout: the stage byte of Game_stage */
             } else {
                 *(u8 *)&Game_stage = 3; /* PS1-layout */
@@ -1849,7 +1892,41 @@ void Support_roll_car_menu(void) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DB800);
+void func_80016D64(void);
+void func_80019C20(void);
+extern u32 D_80098958;
+
+/* The hand-over from the SUPPORT screen to the stage Roll's "Support Car" menu picked (the caller, Support_roll_car_menu sub-step 2, has just copied the stage and
+ * entry bytes into D_800C1B89 / D_800C1B8A). Two steps on the byte D_801DC20B (any other value does nothing). Step 0 calls func_80017C30 with 0x17 and func_8001D854 with 0x10
+ * (their effect is not read: assumed the fade-out / sound set-up) and moves to step 1. Step 1 calls func_80016D64, func_8001B33C and func_8001B314, sets bit 0x800 in the
+ * flag word D_80098958, writes the current stage byte (Game_stage's low byte) and the entry byte D_800C1B61 into the request bytes D_800C356E / D_800C356F, runs
+ * func_80019C20, Stage_main_step and func_8001F3C8, sets up the player's start values for the stage (func_801DBC5C, given the signed byte of the table D_801DC138 at the
+ * stage byte) and sets the screen's result D_801DC210 to -1 (leave the SUPPORT screen). No arguments, no result.
+ * Name kept: what the calls of step 0, func_80016D64 and func_80019C20 do is not read, so an honest `Subsys_verb_noun` is not available. */
+void func_801DB800(void) {
+    u8 *step = &D_801DC20B;
+
+    switch (*step) {
+    case 0:
+        func_80017C30(0x17);
+        func_8001D854(0x10);
+        (*step)++;
+        break;
+    case 1:
+        func_80016D64();
+        func_8001B33C();
+        func_8001B314();
+        D_80098958 |= 0x800;
+        D_800C356E = *(u8 *)&Game_stage; /* PS1-layout */
+        D_800C356F = *(u8 *)D_800C1B61;
+        func_80019C20();
+        Stage_main_step();
+        func_8001F3C8();
+        func_801DBC5C(D_801DC138[*(s8 *)&Game_stage]); /* PS1-layout */
+        D_801DC210 = -1;
+        break;
+    }
+}
 
 extern s16 D_801EE014;
 extern s16 D_801EE018;
@@ -1930,9 +2007,11 @@ void Support_data_talk_step(void) {
     func_801D8490();
 }
 
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_800665FC(s32 mode);
 
+/* Switch on the byte D_801DC20A. Case 0: adds the result of func_800665FC(1) to it. Case 1: calls
+ * Moji_work_stop_all(), sets D_801DC209 to 2 and D_801DC20A to 0. Other values do nothing. */
 void func_801DBBE0(void) {
     u8 *state;
 
@@ -1942,14 +2021,12 @@ void func_801DBBE0(void) {
         *state += func_800665FC(1);
         return;
     case 1:
-        func_80053A30();
+        Moji_work_stop_all();
         D_801DC209 = 2;
         *state = 0;
         return;
     }
 }
-
-extern u16 Game_stage;
 extern u8 D_801DC0E8[];
 extern u8 D_801DC0EA[];
 extern u8 D_801DC0EC[];
@@ -1969,12 +2046,18 @@ extern u8 D_800B5224;
 extern u8 D_800B5227;
 extern u8 D_800B5226;
 extern u16 D_800B520E;
-extern u16 D_800B5206;
+extern s16 D_800B5206[];
 
+/* Takes entry arg0 of the 8-byte entries at D_801DC0E8 (four halfwords), but entry 9 when
+ * Game_stage is 0xB13 or 0x61B. The first halfword goes to D_800B51DC[0] and D_800B51C4[0] and, <<
+ * 16, to D_800B51E4 and D_800B51CC; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
+ * D_800B51E8 and D_800B51D0; the third to D_800B51E0[0] and D_800B51C8[0] and, << 16, to
+ * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros D_800B520C,
+ * D_800B5204, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
 void func_801DBC5C(s32 arg0) {
     s32 var_a0;
     s32 var_v1;
-    u16 v;
+    s32 v;
 
     var_a0 = arg0;
     if (Game_stage == 0xB13) {
@@ -2010,8 +2093,46 @@ void func_801DBC5C(s32 arg0) {
     D_800B5227 = 0;
     D_800B5226 = 0;
     D_800B520E = v;
-    D_800B5206 = v;
+    D_800B5206[0] = v;
 }
 
 
-INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DBD78);
+extern s8 D_800B5321, D_800B5323;
+void func_801D8490(void);
+
+/* A handler of the Support overlay's table D_801DC174 (no arguments; the step byte D_801DC208[1] selects the step). Step 0 puts up the message
+ * SUPPORT_TEXT (func_8005382C) and counts; step 1 waits until the flag word D_80098A58 is no longer negative (the message window has closed); step 2
+ * only counts; step 3 sets the player-side state bytes (D_800B5320..D_800B5323, D_800B55FE/F) to their values for the next screen, runs func_8001F5E4
+ * and func_80037594 and makes the handler index and step bytes (one word at D_801DC208) 2 and 0. Every call ends with func_801D8490. What the
+ * bytes at D_800B5320.. stand for is not read yet. */
+void func_801DBD78(void) {
+    u8 *step = &D_801DC208[1];
+    s32 cur = *step;
+
+    switch ((u8)cur) {
+    case 0:
+        func_8005382C(0, SUPPORT_TEXT, 0x1E);
+        (*step)++;
+        break;
+    case 1:
+        if (D_80098A58 < 0) {
+            break;
+        }
+    case 2:
+        *step = cur + 1;
+        break;
+    case 3:
+        func_801DBC5C(8);
+        D_800B5322[0] = 0xB;
+        D_800B5320 = 0xB;
+        D_800B5323 = 1;
+        D_800B5321 = 1;
+        D_800B55FE = 1;
+        D_800B55FF = 1;
+        func_8001F5E4();
+        func_80037594();
+        *(s32 *)D_801DC208 = 2; /* PS1-layout: the index and the step bytes as one word */
+        break;
+    }
+    func_801D8490();
+}

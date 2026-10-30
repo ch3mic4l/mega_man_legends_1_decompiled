@@ -1,0 +1,14 @@
+#ifndef OVL_STGCOUNT_H
+#define OVL_STGCOUNT_H
+
+#include "ps1ptr.h"
+
+/* An 8-byte entry (PS1-layout) of the stages' per-type count tables (st05 D_801376EC, st06 D_80125A04, st08 D_801141BC): the number of
+ * live slots of a type as a halfword, then six bytes the users never read. The tables are indexed by the record's byte f03. */
+typedef struct {
+    s16 count;
+    s16 pad[3];
+} StgCountEnt;
+PS1_LAYOUT(StgCountEnt, 8);
+
+#endif /* OVL_STGCOUNT_H */

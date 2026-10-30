@@ -14,6 +14,7 @@
 #include "actorhelpers.h"
 #include "bearing.h"
 #include "stgreq_ids.h"
+#include "objhdr.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void func_80105560(StgRec *);
@@ -21,7 +22,7 @@ extern u8 D_801087A0[];
 void func_8001DF10(void *);
 extern u8 D_80108798[];
 s16 func_80104420(StgRec *, s32);
-void func_80053A30(void);
+void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void func_800318D8(u8 *arg0);
@@ -39,19 +40,19 @@ void func_801003B8(void);
 void func_80100468(StgRec *arg0);
 void func_801004BC(StgRec *arg0);
 void func_80100878(StgHdlRec *arg0);
-void func_80100A74(void);
-void func_80100A7C(void);
+void func_80100A74(StgHdlRec *arg0);
+void func_80100A7C(StgHdlRec *arg0);
 void func_80100D48(StgHdlRec *arg0);
 void func_80101298(u8 *arg0);
 extern u32 D_80108B68[];
-void func_801012B8(StgRec *arg0);
-void func_801018D0(void);
-void func_801018D8(void);
+void func_801012B8(ObjHdr *arg0);
+void func_801018D0(StgRec *arg0);
+void func_801018D8(StgRec *arg0);
 void func_801018E0(StgRec *arg0);
 void func_801019E4(StgRec *arg0);
 extern u32 D_80109140[];
-void func_80101B08(StgRec *arg0);
-void func_80101EC0(u8 *arg0);
+void func_80101B08(ObjHdr *arg0);
+void func_80101EC0(StgRec *arg0);
 extern u32 D_80109170[];
 void func_80101EE0(StgRec *arg0);
 extern u8 D_80109180[][16];
@@ -71,7 +72,7 @@ extern u8 D_8010924C[];
 void func_80102118(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void func_8010227C(StgRec *arg0);
-void func_80102360(u8 *arg0);
+void func_80102360(StgRec *arg0);
 s32 func_80031D5C(s32, s32, s32);
 void func_80102388(StgRec *arg0);
 void func_80102404(StgRec *arg0);
@@ -86,13 +87,13 @@ void func_801027AC(StgRec *arg0);
 extern u8 D_80109288[][16];
 extern u8 D_80109278[];
 void func_801027E0(StgRec *arg0);
-void func_80102C50(u8 *arg0);
+void func_80102C50(StgRec *arg0);
 void func_80102C78(StgRec *arg0);
 void func_80102D20(StgRec *arg0);
 extern u32 D_801092B8[];
 void func_80102DAC(StgRec *arg0);
 void func_80102DE8(StgRec *arg0);
-void func_8010320C(u8 *arg0);
+void func_8010320C(StgRec *arg0);
 void func_80103234(StgRec *arg0);
 void func_801032DC(StgRec *arg0);
 void func_80103340(StgRec *arg0);
@@ -118,9 +119,7 @@ void func_80103BC8(StgRec *arg0);
 void func_80103C18(StgRec *arg0);
 extern u32 D_80109358[];
 void func_80103C7C(StgRec *arg0);
-u32 func_8003A13C(void);
 void func_80103E18(StgRec *arg0);
-s32 Camera_move_end_scene_restore(void);
 void func_80103EA0(StgRec *arg0);
 void func_80103F58(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -269,6 +268,9 @@ void func_80105994(StgRec *obj) {
     }
 }
 
+/* Stores d = func_80030254(D_800B51B0, arg0) into the word at +0x350, then switches on f09. Case 0:
+ * when d < 0x12C (unsigned), calls func_800322A8(arg0, 4, 0), sets f0B to 0 and increments f09.
+ * Case 1: when fA7 < 0, calls func_800322A8(arg0, 0, 0) and sets f08 to 1, f09 to 0 and f0B to 0. */
 void func_80105CF0(StgRec *arg0) {
     u32 temp_v0;
     u32 temp_v1;
@@ -296,10 +298,94 @@ void func_80105CF0(StgRec *arg0) {
 }
 
 extern s8 Game_stage[];
-void func_8001DA8C(u32 n);
+u32 func_8003A13C(void);
+s32 Camera_move_end_scene_restore(void); /* the result is not used; declared with a result because the match needs it (no result changes the register allocation) */
 
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st12_func_80105DA0.c, which also runs st03 func_8010F060, the same asm). The best plain form is 32 bytes short and
+ * 50 differing lines (440 B against 472 B): the asm keeps a register that is always 0 in s2, adds it to f56 and tests it (a constant parked in a local, which the lane rules do not accept as MATCHING);
+ * farm permuter 15 min x 8 cores: 121,985 iterations, best score 520, nothing at 0 (docs/hard-m7-walkstops1.md).
+ *
+ * A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once func_8003A13C is 0, call func_80053A08(0, f0C) and step; 2 waits for the
+ * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for func_8003A13C and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
+ * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing. */
+#ifdef NON_MATCHING
+void func_80105DA0(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    switch (rec->f09) {
+    case 0:
+        if ((u8)rec->fAC != 3) { /* unsigned byte load (lbu) */
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f0B = 0;
+            rec->f09++;
+        }
+        /* fallthrough */
+    case 1:
+        rec->f56 &= 0xFFF;
+        if (func_8003A13C() == 0) {
+            func_80053A08(0, rec->f0C); /* f0C is read again here and in state 2, each time from the record: a local copy changes the code (56 lines) */
+            rec->f09++;
+        }
+        break;
+    case 2:
+        if (!(D_80098A58 & 0x08000000)) {
+            if (Game_stage[0] == 0x12 && rec->f0C == 0 && !(D_80098A58 & 0xFF)) {
+                rec->f09 = 0x14;
+            } else {
+                rec->f09++;
+            }
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            pl->f00 |= 2;
+            if ((u8)rec->fAC != 3) {
+                rec->f08 = 1;
+                rec->f09 = 0;
+            }
+        }
+        break;
+    case 20:
+        rec->f00 &= 0xFD;
+        rec->f09++;
+        break;
+    case 3:
+    case 21:
+        Camera_move_end_scene_restore();
+        rec->f09++;
+        break;
+    case 22:
+        if (func_8003A13C() == 0) {
+            pl->fBD &= 0xBF;
+            func_8001DA8C(0x238);
+            pl->f00 |= 2;
+            func_80031824((u8 *)rec);
+        }
+        break;
+    case 5:
+    case 6:
+    case 7:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+    case 12:
+    case 13:
+    case 14:
+    case 15:
+    case 16:
+    case 17:
+    case 18:
+    case 19:
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105DA0);
+#endif
 
+/* Sets f08 to 1 and f09 to 0. */
 void func_80105F78(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f09 = 0;
@@ -307,8 +393,73 @@ void func_80105F78(StgRec *arg0) {
 
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80105F88);
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801061B4);
+s32 func_80042238(u8 *);
+extern s16 D_80098A72;
+void func_80042314(u8 *);
+/* The same function as st08's func_8010912C (identical asm: tools/families.py). */
+void func_801061B4(StgRec *arg0) {
+    PL_WORK *pl;
+    StgTail348 *sub;
+    s32 mode = arg0->f09; /* read before pl and sub are set: the original loads the mode first (identical code needs this order) */
+    s32 timer;
+    u8 next; /* narrow local kept: widening it changes 4 lines (the state and the position are loaded in the other order) */
 
+    sub = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    pl = (PL_WORK *)D_800B51B0;
+    switch (mode) {
+    case 0:
+        if (func_80042238((u8 *)pl) != 0) {
+            pl->kind = 3;
+            pl->f09 = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        break;
+    case 1:
+        pl->f448 = 0x30;
+        arg0->f09 = arg0->f09 + 1;
+        /* fallthrough */
+    case 2:
+        if (D_80098A72 == 0) {
+            func_80063BC8((s32)PS1_A((u8 *)arg0 + 0x14) /* PS1-layout */, 2, 0, 5);
+            arg0->f44 = 0x200;
+            arg0->f56 = 0xA8C;
+            arg0->f00 |= 2;
+            sub->f4 = 0xB4;
+            ((StgMove *)arg0)->pos = pl->pos;
+            ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
+            *(StgPos *)((u8 *)sub + 0x24) = ((StgMove *)arg0)->pos2; /* PS1-layout */
+            ((StgMove *)arg0)->fix = pl->fix;
+            ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
+            next = arg0->f09 + 1;
+            arg0->pos.y = arg0->pos.y - 0x32;
+            arg0->f09 = next;
+        }
+        break;
+    case 3:
+        timer = (u16)sub->f4 - 1;
+        sub->f4 = timer;
+        if (((u32)timer << 16) == 0) { /* the halfword test the original does (sll 16), not a plain compare */
+            arg0->f09 = arg0->f09 + 1;
+        }
+        /* fallthrough */
+    case 4:
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_8010652C(arg0, func_8004B414((u8 *)arg0));
+        if (D_800987B0[0] == 0) {
+            func_80042314((u8 *)pl);
+            pl->f00 |= 2;
+            func_8001DA8C(0x239U);
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+        }
+        break;
+    }
+}
+
+/* Stores a value into the halfword f66. When arg1 is 0: ((rand() * the halfword at scratchpad +2) &
+ * 0xF) - 8, times 4. Otherwise it starts from the current f66; when any of mask 0x500 of arg1 is
+ * set it becomes 0x10, and then when any of mask 0xA00 is set it is negated. */
 void func_801063F8(StgRec *arg0, u32 arg1) {
     s32 temp_v0;
     s32 var_v1;
@@ -329,6 +480,11 @@ void func_801063F8(StgRec *arg0, u32 arg1) {
 }
 
 extern s32 D_8010E56C[4];
+/* When the player's f184 equals the address of arg0: clears mask 0x02 of the player's f00, sets
+ * mask 0x40 of its fBD, zeroes f184, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184
+ * of the object it held into D_8010E56C[0..2], calls Camera_move_start_scene_hold(D_8010E56C,
+ * 0x100, func_80031198(player pos, that object's pos) + 0x800, D_800A396C) and returns 1. Otherwise
+ * returns 0. */
 s32 func_80106474(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
@@ -349,6 +505,10 @@ s32 func_80106474(StgRec *arg0) {
 }
 
 s32 func_80048E6C(u8 *rec);
+/* With h = func_80048E6C(arg0): when mask 0x1000 of arg1 is clear, f46 gains 4, pos.y gains the new
+ * f46, and if the new pos.y is greater than (s16)h the reset below runs; when mask 0x1000 is set
+ * the reset runs at once. Reset: pos.y = h, f46 = 0. Finally, whichever path, f20 = pos.y *
+ * 0x10000. */
 void func_8010652C(StgRec *arg0, u32 arg1) {
     s32 h = func_80048E6C((u8 *)arg0);
     u16 d;
@@ -370,6 +530,8 @@ reset:
     arg0->f20 = arg0->pos.y * 0x10000;
 }
 
+/* When arg1 is nonzero: increments sub.flags; once it is >= 0x3D (unsigned) sets it to 0, sets f09
+ * to 0x14 and stores into the halfword at +0x34A (f56 + (rand() & 0x3F) + 0x7D0) & 0xFFF. */
 void func_801065B8(StgRec *arg0, s32 arg1) {
     u16 n;
     s32 r;
@@ -393,6 +555,12 @@ PS1_LAYOUT(StgWords4, 0x10);
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
+/* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4, the
+ * StgPos at D_800B51C4 into D_800B5274, and calls func_80030418(r, D_800B51B0, {2, 9, 4}, sp10);
+ * when mask 0x10 of its result is set returns 1. Otherwise: pos = pos2, copies the four words at
+ * +0x34 to +0x1C; if the byte at +0xAC is nonzero it calls func_800322A8(r, 0, 0) and sets f0B to
+ * 0; else it increments f0B and, once f0B >= 0x3D, calls func_800322A8(r, 1, 0), sets f09 to 0x14
+ * and the halfword at +0x34A to (f56 + 0x800) & 0xFFF. Returns 0. */
 s32 func_80106628(StgRec *r) {
     s32 sp10[4];
     s16 sp20[3];
@@ -428,16 +596,51 @@ s32 func_80106628(StgRec *r) {
 
 extern u32 D_801093F4[];
 
-void func_80106798(StgFx *arg0) {
+/* Calls the function D_801093F4[f3] with arg0. */
+void func_80106798(ObjHdr *h) {
+    StgFx *arg0 = (StgFx *)h;
     PS1_FN(StgFxFn, D_801093F4[arg0->f3])(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_801067D4);
+extern u32 D_801093FC[];
+void func_80051B68(u8 *, s32, s32, u32);
+void func_8002C8CC(u8 *, s32, s32, s32);
+/* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler D_801093FC[f08], rebuilds the
+ * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
+ * The same function as st05's func_80123124 (identical asm: tools/families.py). */
+void func_801067D4(StgFx *h) {
+    MATRIX *orient;
+    s32 scale_xyz[3];
+
+    ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
+    ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
+    ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
+    PS1_FN(StgFn, D_801093FC[((StgRec *)h)->f08])((StgRec *)h);
+    orient = (MATRIX *)((u8 *)h + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)h + 0x54), orient); /* PS1-layout */
+    scale_xyz[0] = 0x200;
+    scale_xyz[1] = 0x200;
+    scale_xyz[2] = 0x200;
+    ScaleMatrix(orient, (VECTOR *)scale_xyz);
+    *(StgPos *)((u8 *)h + 0xAC) /* PS1-layout */ = ((StgMove *)h)->pos;
+    if (((StgRec *)h)->f00 & 1) {
+        func_80051B68((u8 *)h, 1, -1, 0x01000008);
+    }
+    if (((StgRec *)h)->f00 & 2) {
+        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+    }
+}
 
 void func_8002F9C4(u8 *, u8 *);
 extern u8 D_801094A4[];
 extern u8 D_801094B0[];
-void func_80106A34(u8 *);
+void func_80106A34(StgRec *);
+/* Initialises the record: copies pos to +0xAC; zeroes f54, f56, f58, the words at +0x44, +0x48,
+ * +0x64, f70 and +0x74; sets f4C to 2, calls func_8002F9C4(arg0, NULL), sets the byte +0xEC to 1
+ * and the halfword +0xEA to 0x140. Builds the matrix at +0x8C with RotMatrixYXZ from the vector at
+ * +0x54 and scales it by (0x200, 0x200, 0x200). Sets f6E to 0x400, f78 to the address of
+ * D_801094A4, f10 to the address of D_801094B0, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
+ * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls func_80106A34(arg0). */
 void func_8010691C(StgRec *arg0) {
     s32 sp10[3];
 
@@ -470,13 +673,56 @@ void func_8010691C(StgRec *arg0) {
     *(u8 *)((u8 *)arg0 + 0xF0) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF1) = 0; /* PS1-layout */
     *(u8 *)((u8 *)arg0 + 0xF2) = 0; /* PS1-layout */
-    func_80106A34((u8 *)arg0);
+    func_80106A34(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_80105994", func_80106A34);
+void func_80107668(StgRec *arg0);
+extern u32 D_8010940C[];
+extern u8 D_801094A0[];
+/* The same function as st05's func_80123384 (identical asm: tools/families.py). */
+void func_80106A34(StgRec *arg0) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-void func_80106BFC(u8 *arg0) {
-    func_800318D8(arg0);
+    if (arg0->f0C != 0) {
+        return;
+    }
+    func_80107668(arg0);
+    PS1_FN(StgFn, D_8010940C[arg0->f09])(arg0);
+    if (*(u8 *)&arg0->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
+        func_80053A08(0, 0x15);
+        *(u8 *)&arg0->fF0 = 1;
+    }
+    if (sub->f25 != 0) {
+        /* NEEDED: caching `pl->f71` in a local gives 11 differing lines, size 456 -> 444 B (formlint). */
+        if (pl->f71 >= 0) {
+            sub->f25 = 0;
+        }
+    }
+    if (pl->f71 < 0) { /* kept as a reread: a cached local changes 11 lines (456 -> 444 bytes) */
+        if (sub->f25 == 0 && !(D_80098A58 & 0x08000000)) {
+            func_80053A08(0, D_801094A0[sub->f26]);
+            sub->f25 = 1;
+            if (sub->f26 != 2) {
+                sub->f26 = sub->f26 + 1;
+            }
+        }
+    }
+    if (pl->f184 == PS1_A(arg0)) {
+        pl->f184 = 0;
+        if (!(D_80098A58 & 0x08000000)) {
+            pl->fBD = pl->fBD | 0x40;
+            func_80042238((u8 *)pl);
+            func_80053A08(0, 0x13);
+            arg0->f08 = 3;
+            arg0->f09 = 0;
+        }
+    }
+}
+
+/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_80106BFC(StgRec *rec) {
+    func_800318D8((u8 *)rec);
 }
 
 void func_80017C30(u32);
@@ -488,8 +734,6 @@ extern u8 D_800C3571[];
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern s8 D_800C3570[];
-extern s16 D_80098A72;
-void func_80042314(u8 *);
 /* The same function as st05's func_8012356C (identical asm: tools/families.py). */
 void func_80106C1C(StgRec *arg0) {
     if (!(D_80098A58 & 0x08000000)) {
@@ -499,16 +743,15 @@ void func_80106C1C(StgRec *arg0) {
             return;
         }
         if (arg0->f09 == 1) {
-            /* the stores of 1 and 3 come first, the order cc1 needs to keep both constants in registers (the plain order loads them late) */
             D_800C356C = 1;
             D_800C356E = 3;
             D_800C356F = 1;
+            D_800C356D[0] = 0;
             D_800C3560[0] = -0xCA0;
             D_800C3562[0] = -1;
             D_800C3564[0] = 0x600;
             D_800C356A[0] = 0xC00;
             D_800C3571[0] = 0xFF;
-            D_800C356D[0] = 0;
             D_800C3570[0] = 2;
             D_800C1B89[0] = 3;
             D_800C1B8A[0] = 1;
@@ -524,6 +767,9 @@ void func_80106C1C(StgRec *arg0) {
 
 s32 func_80031198(SVECTOR *a, SVECTOR *b);
 extern u8 D_80109430[];
+/* Sets f56 to func_80031198(pos at +0x14, D_80109430 + 8 * k) & 0xFFF, where k is the byte at
+ * +0xEC; sets f09 to 1; stores func_800302E4(D_80109430 + 8 * k - 8, D_80109430 + 8 * k) into both
+ * words at +0xDC and +0xE0. */
 void func_80106D50(StgRec *arg0) {
     s32 temp_a1;
     s32 temp_v0;
@@ -538,6 +784,14 @@ void func_80106D50(StgRec *arg0) {
 
 void func_801075FC(StgMove *arg0);
 s32 func_8001A050(s32 id, StgPos *pos);
+/* If f44 differs from the halfword at +0xEA, adds f4C to it. Calls func_8002FEA4(arg0, f44, 0, 0)
+ * and func_801075FC(arg0), copies the word +0xDC to +0xE0, and sets +0xDC to func_800302E4(pos at
+ * +0x14, D_80109430 + 8 * k) (k = the byte at +0xEC). When the old +0xE0 is less than the new
+ * +0xDC (signed): k is incremented; if it reaches 0xD, sets f09 to 3 and f4C to 0x200, calls
+ * func_8001A050(0x180, pos) and returns. Otherwise sets f09 to 2, stores a = func_80031198(pos,
+ * D_80109430 + 8 * k) & 0xFFF into the halfword +0xE4, stores |f56 - a| & 0xFFF into the halfword
+ * +0xE6 (replaced by 0x1000 minus it when it is >= 0x800), and stores half of the halfword +0xE6
+ * into +0xE8. */
 void func_80106DC8(StgRec *arg0) {
     s32 temp_v0_3;
     s16 temp_v1;

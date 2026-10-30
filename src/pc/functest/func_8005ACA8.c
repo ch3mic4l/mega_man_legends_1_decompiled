@@ -23,7 +23,7 @@
  * every literal row. ALL of ps1ram and ALL of the scratchpad are compared after every call (sf_diff, whose stray-byte controls go through the same detection
  * function and must return the exact offset); the rows add collateral-store controls inside the slot, the primitives, the ordering-table window and the scratchpad,
  * the sweep one in the scratchpad every 64th case. Flawed models must be rejected by the rows and by the sweep.
- * Fixture bounds (what is NOT varied): the slot is one of the five at D_800BB6B8; the display buffer is at one of three places (KSEG0 or KSEG1 form of its
+ * Fixture bounds (what is NOT varied): the slot is one of the five at Moji_work; the display buffer is at one of three places (KSEG0 or KSEG1 form of its
  * address) and the entry it links into lies in a 0x500-byte window around it (layer -128..127); the primitive buffer is one 0x300-byte window, its write pointer
  * starts at a 4-aligned offset 0..0x40 of it (KSEG0 or KSEG1); the primitives, the slot, the tables and the buffer windows do not overlap; everything else in RAM and
  * the scratchpad is random data it must not touch. */

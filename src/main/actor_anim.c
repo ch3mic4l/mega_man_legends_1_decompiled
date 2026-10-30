@@ -182,6 +182,7 @@ void func_8003234C(u8 *rec, u8 unused) {
     s32 scratch;
     u32 next;
     u8 *word_ptr;
+    /* unused frame slot shared with the sibling functions func_80032488, Moji_cmd_84_wait_stop, func_800545C8 (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     u8 pad[8];
 
     delay = rec[0xA5] - 1;
@@ -253,6 +254,7 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     AnimEntry *e;
     u32 first;
     u32 ent;
+    /* unused frame slot shared with the sibling functions func_80012988, Sce_flag_test, Stage_copy_halfwords (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     u8 pad[8];
 
     ent = r->entry;
@@ -278,41 +280,52 @@ void func_800323FC(void *rec, s32 arg1, s32 arg2) {
     }
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Matching stopped at 18 differing lines (the original's frame is 8 bytes larger and the control byte lives in two registers; not
- * understood). */
-/* Animation tick: counts the record's delay (byte +0xA5) down; at 0 reads the current entry's control byte (+3): negative with the low 7 bits
- * selecting another entry (jump) or -1 (restart this entry's delay from its byte +1), otherwise the next entry (8 bytes on). Then reloads the pose. */
-void func_80032488(void *rec) {
-    u8 *r = rec;
-    u8 *entry = PS1_P(u8, *(u32 *)(r + 0x98)); /* PS1-layout */
-    s32 op;
-    u32 next;
+/* Animation tick of an actor record (PS1-layout; twin of func_8003234C): counts the delay byte (+0xA5) down; at 0 reads the
+ * control byte (+3) of the entry at +0x98: -1 restarts the delay from entry byte +1, another negative value jumps to entry
+ * (b & 0x7F) of the animation at +0x94, otherwise the next entry. The entry's first word becomes +0xA4. Then calls
+ * func_80033A28 (pose reload) and func_8003346C. Called every frame by the stage overlays. */
+void func_80032488(void *arg) {
+    u8 *rec = arg;
+    /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
+    s32 entry = *(u32 *)(rec + 0x98);
+    s8 delay; /* a signed byte (as s32: 12 differing lines, 168 B against 176) */
+    s32 control;
+    s32 flag;
+    u32 next_entry;
+    u8 *pose_word;
+    /* unused frame slot shared with the sibling functions func_8003234C, Moji_cmd_84_wait_stop, func_800545C8 (in this unit): the same 32 B frame, registers saved at sp+24/28 */
+    u8 pad[8];
 
-    r[0xA5] -= 1;
-    if (r[0xA5] == 0) {
-        op = (s8)entry[3];
-        if (op < 0) {
-            if (op == -1) {
-                r[0xA5] = entry[1];
+    /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
+    delay = rec[0xA5] - 1;
+    rec[0xA5] = delay;
+    flag = delay;
+    flag = flag == 0;
+    if (flag) {
+        control = *(s8 *)PS1_P(u8, entry + 3);
+        flag = control;
+        /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
+        pose_word = rec + 0xA4;
+        if (control < 0) {
+            if (control == -1) {
+                /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
+                rec[0xA5] = *PS1_P(u8, entry + 1);
             } else {
-                next = *(u32 *)(r + 0x94) + (op & 0x7F) * 8;
-                *(u32 *)(r + 0x98) = next;
-                *(u32 *)(r + 0xA4) = *PS1_P(u32, next);
+                /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
+                entry = *(u32 *)(rec + 0x94) + (flag & 0x7F) * 8;
+                *(u32 *)(rec + 0x98) = entry;
+                *(u32 *)pose_word = *PS1_P(u32, entry);
             }
         } else {
-            entry = PS1_P(u8, *(u32 *)(r + 0x98));
-            *(u32 *)(r + 0x98) = PS1_A(entry) + 8;
-            *(u32 *)(r + 0xA4) = *(u32 *)(entry + 8);
+            /* PS1-layout: rec +0x94 animation, +0x98 entry, +0xA4 pose word, +0xA5 delay */
+            next_entry = *(u32 *)(rec + 0x98);
+            *(u32 *)(rec + 0x98) = next_entry + 8;
+            *(u32 *)(rec + 0xA4) = *PS1_P(u32, next_entry + 8);
         }
     }
-    func_80033A28(r);
-    func_8003346C(r);
+    func_80033A28(rec);
+    func_8003346C(rec);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80032488);
-#endif
 
 /* The twin of func_8003234C and func_80032488 that reloads only the pose (func_80033A28): counts the delay byte +0xA5 down; at 0 reads the control byte (+3)
  * of the entry at +0x98: -1 restarts the delay from the entry's byte +1, another negative value jumps to entry (b & 0x7F) of the animation at +0x94, otherwise
@@ -320,11 +333,12 @@ INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80032488);
 void func_80032538(void *rec) {
     u8 *r = rec;
     s32 entry = *(u32 *)(r + 0x98);
-    s8 delay;
+    s8 delay; /* kept as written: local `delay`: s8 -> s32 changes 11 lines (156 -> 148 B) */
     s32 control;
     s32 scratch;
     u32 next;
     u8 *word_ptr;
+    /* unused frame slot shared with the sibling functions Load_screen_end_step1, Load_screen_end_step, func_80019C20 (in this unit): the same 32 B frame, registers saved at sp+24, unused local area sp+16..23, sp+28..31 */
     u8 pad[8];
 
     delay = r[0xA5] - 1;
@@ -564,6 +578,8 @@ extern s32 D_80097CFC; /* a scale (the unit of the pose matrices' 4.12 numbers, 
  * added to its translation, the matrix is turned by the rotation `rot` (the two matrices multiplied), and the record gets the bone's matrix
  * (+0x1C8, scaled), the point (+0x3A8, eight bytes a bone) from the translation and the record's own position (+0x14..0x18) weighted 7:1. The record is walked by raw byte strides (`bone` * 8, `bone` << 5). */
 /* PS1-layout */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
     VECTOR moved;
     VECTOR scale;
@@ -596,6 +612,9 @@ void func_800331A0(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos) {
     scale.vz = scale.vx;
     ScaleMatrix((MATRIX *)(rec + (matrix_off + 0x1C8)), &scale);
 }
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800331A0);
+#endif
 
 extern u8 D_800BC728[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern u32 D_80098A80; /* the PS1 address of D_800BC728, read by asm in 3 functions: u32, not `u8 *`, so it keeps its 4 bytes on the PC */
@@ -798,34 +817,87 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m) {
 }
 #undef SHIFT
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_80033A28.c (pc_functest); the title-rung RAM compare (M7) is pending. */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
 /* Unpacks the animation frame the record selects (the table of tables at +0xA0 indexed by its byte +0xAC, then the entry its byte at +0x98's
  * target picks: 0x20 words, copied to scratchpad 0x180) into 25 vectors of three halfwords and a skipped pad halfword at scratchpad 0x120:
  * the frame is a stream of 75 little-endian 12-bit fields; the first vector (the root) is then sign-extended. */
 void func_80033A28(u8 *rec) {
-    u32 *tab = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
-    u32 *frames = PS1_P(u32, tab[rec[0xAC]]);
-    u8 *packed = MEMMAP_PTR(SCRATCHPAD(0x180));
-    u16 *unpacked = MEMMAP_PTR(SCRATCHPAD(0x120));
-    s32 field;
+    /* PS1-layout: byte offsets into the record and the packed frame words */
+    u32 *sets = PS1_P(u32, *(u32 *)(rec + 0xA0)); /* PS1-layout */
+    u32 *frames = PS1_P(u32, sets[rec[0xAC]]);
+    u16 *out;
+    u32 *packed;
+    SVECTOR *root;
+    s32 pass;
 
-    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), (s32 *)packed, 0x20);
-    for (field = 0; field < 75; field++) {
-        u32 bit = field * 12;
-        u32 bits = (packed[bit >> 3] | (packed[(bit >> 3) + 1] << 8)) >> (bit & 7);
-
-        unpacked[(field / 3) * 4 + field % 3] = bits & 0xFFF;
+    /* PS1-layout: byte offsets into the record and the packed frame words */
+    func_80017684(PS1_P(s32, frames[*PS1_P(u8, *(u32 *)(rec + 0x98))]), MEMMAP_PTR(SCRATCHPAD(0x180)), 0x20);
+    out = MEMMAP_PTR(SCRATCHPAD(0x120));
+    packed = MEMMAP_PTR(SCRATCHPAD(0x180));
+    /* each pass unpacks nine words (24 fields, eight vectors); the pattern repeats every three words */
+    for (pass = 3; pass != 0; pass--) {
+        /* PS1-layout: byte offsets into the record and the packed frame words */
+        *out++ = *packed & 0xFFF;
+        *out++ = (*packed & 0xFFF000) >> 12;
+        *out = ((*packed & 0xFF000000) >> 24) | ((packed[1] & 0xF) << 8);
+        packed++;
+        out += 2;
+        *out++ = (*packed & 0xFFF0) >> 4;
+        *out++ = (*packed & 0xFFF0000) >> 16;
+        *out = ((*packed & 0xF0000000) >> 28) | (((u8 *)packed)[4] << 4);
+        packed++;
+        out += 2;
+        *out++ = (*packed & 0xFFF00) >> 8;
+        *out = (*packed & 0xFFF00000) >> 20;
+        packed++;
+        out++;
+        *out = *packed & 0xFFF;
+        out += 2;
+        *out++ = (*packed & 0xFFF000) >> 12;
+        *out = ((*packed & 0xFF000000) >> 24) | ((packed[1] & 0xF) << 8);
+        packed++;
+        out++;
+        *out = (*packed & 0xFFF0) >> 4;
+        out += 2;
+        *out++ = (*packed & 0xFFF0000) >> 16;
+        *out = ((*packed & 0xF0000000) >> 28) | (((u8 *)packed)[4] << 4);
+        packed++;
+        out++;
+        *out = (*packed & 0xFFF00) >> 8;
+        out += 2;
+        *out = (*packed & 0xFFF00000) >> 20;
+        packed++;
+        out++;
+        *out++ = *packed & 0xFFF;
+        *out = (*packed & 0xFFF000) >> 12;
+        out += 2;
+        *out = ((*packed & 0xFF000000) >> 24) | ((packed[1] & 0xF) << 8);
+        packed++;
+        out++;
+        *out++ = (*packed & 0xFFF0) >> 4;
+        *out = (*packed & 0xFFF0000) >> 16;
+        out += 2;
+        *out = ((*packed & 0xF0000000) >> 28) | (((u8 *)packed)[4] << 4);
+        packed++;
+        out++;
+        *out++ = (*packed & 0xFFF00) >> 8;
+        *out = (*packed & 0xFFF00000) >> 20;
+        packed++;
+        out += 2;
     }
-    unpacked[0] = (s16)(unpacked[0] << 4) >> 4;
-    unpacked[1] = (s16)(unpacked[1] << 4) >> 4;
-    unpacked[2] = (s16)(unpacked[2] << 4) >> 4;
+    /* the 25th vector */
+    /* PS1-layout: byte offsets into the record and the packed frame words */
+    *out = *packed & 0xFFF;
+    out++;
+    *out = (*packed << 8) >> 20;
+    out[1] = ((u8 *)packed)[3] | ((packed[1] & 0xF) << 8);
+    root = MEMMAP_PTR(SCRATCHPAD(0x120));
+    /* the root vector's fields are 12-bit signed: sign-extend them; NEEDED: (u16) reads (alt: s16 reads, 3 differing lines, same size) */
+    root->vx = (s32)((u32)(u16)root->vx << 20) >> 20;
+    root->vy = (s32)((u32)(u16)root->vy << 20) >> 20;
+    root->vz = (s32)((u32)(u16)root->vz << 20) >> 20;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_80033A28);
-#endif
 
 typedef struct {
     u32 w[8];

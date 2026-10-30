@@ -81,7 +81,7 @@ the outer `do` loop written twice, `if (best) { ent += 0x10; } else { ent += 0x1
 764 B) in place. That is the permuter's branch-duplication trick, not a form to commit; it says the original has a branch (or a second copy of
 the add) at the loop's end that the committed C folds away. Not followed further in this task.
 
-### `func_80030058` (`game_8002D004.c`, 248 B): 31 -> 12 by hand, 1 line with a permuter form
+### `Offset_rotate_y` (`game_8002D004.c`, 248 B): 31 -> 12 by hand, 1 line with a permuter form
 
 The committed C narrows the arguments to halfwords at entry (`s16 ang = ang_in;` ...), which the original never does: it keeps them in
 words and narrows only through the `<< 16` shifts, and tests the sign as `(s16)a2_in < 0`. With the word arguments and the identity stored as

@@ -2,8 +2,12 @@
 #include "nearobj.h"
 #include "psyq/libgte.h"
 #include "ps1ptr.h"
+#include "plwork.h"
+#include "psyq/libc.h"
 
 typedef void ObjFn(u8 *rec);
+s32 func_800482A8(u8 *rec);
+void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 extern u32 D_8008A708[]; /* per record byte, PS1 code address of its handler */
 
@@ -110,11 +114,37 @@ void func_80047D9C(u8 *rec) {
     PS1_FN(ObjFn, D_8008A724[rec[8]])(rec); /* PS1-layout: the byte 8 of the record */
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047DD8);
+/* Eight yaw angles (12-bit) and the slot number of each, at byte 0x28 of the record. */
+typedef struct {
+    u16 yaw[8];
+    u16 slot[8];
+} YawSlots;
+PS1_LAYOUT(YawSlots, 0x20);
+
+/* Once the step test func_800482A8 is false: sets record flag 0x20, fills eight slots with their index and a yaw near
+ * the player's (random: +0x80..+0x17F of it if byte 3 is set, else -0x100..-1), requests sound 0x8D, sets state byte 8 to 1. */
+void func_80047DD8(u8 *rec) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    YawSlots *ys = (YawSlots *)(rec + 0x28); /* PS1-layout */
+    u8 i; /* NEEDED: the asm shows the width: andi 0xFF after each increment (u32/s32 gives 216 B) */
+
+    /* NEEDED (u8): the asm masks the call's result with andi 0xFF before the test */
+    if (!(u8)func_800482A8(rec)) {
+        rec[6] |= 0x20; /* PS1-layout */
+        for (i = 0; i < 8; i++) {
+            ys->slot[i] = i;
+            if (rec[3] != 0) { /* PS1-layout */
+                ys->yaw[i] = ((u16)player->rot.y + 0x80 + (rand() & 0xFF)) & 0xFFF; /* NEEDED (& 0xFF): the asm masks rand()'s low byte; without it 236 B */
+            } else {
+                ys->yaw[i] = (player->rot.y + (-0x100 + (rand() & 0xFF))) & 0xFFF; /* NEEDED (& 0xFF): same as the branch above */
+            }
+        }
+        func_8001A008(0x8D, 0, 0);
+        rec[8] = 1; /* PS1-layout */
+    }
+}
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047EC8);
-
-void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
 /* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
 void func_80048268(u8 *rec) {

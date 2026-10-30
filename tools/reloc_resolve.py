@@ -184,7 +184,8 @@ def linked_names(elf_path, original=None):
     address read from the build is the original's only when something else says so:
       - a symbol named for its address (`func_80101918`, `D_8011CA74`) must sit at that address, whatever kind of
         symbol the ELF makes it (a computed absolute alias of a moved symbol is not at its name's address);
-      - any other symbol is trusted only if it is absolute and `original` (the project's own symbol definitions: the
+      - any other symbol is trusted only if it is absolute (or a data object: a renamed global whose interior
+        references the target spells with the encoded names of its parts) and `original` (the project's own symbol definitions: the
         splat symbol files and the undefined-symbol scripts splat wrote from the original, as {name: address}) gives
         the very address the ELF has.
     The rest stay unresolved and are compared by name. Returns the list of (None, address, size, name, type)."""
@@ -200,7 +201,8 @@ def linked_names(elf_path, original=None):
             if enc:
                 ok = int(enc.group(1), 16) == s["st_value"]
             else:
-                ok = s["st_shndx"] == "SHN_ABS" and original.get(s.name) == s["st_value"]
+                ok = ((s["st_shndx"] == "SHN_ABS" or s["st_info"]["type"] == "STT_OBJECT")
+                      and original.get(s.name) == s["st_value"])
             if ok:
                 places.append((None, s["st_value"], s["st_size"], s.name, s["st_info"]["type"]))
     return places

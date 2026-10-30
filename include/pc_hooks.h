@@ -38,6 +38,9 @@ int pc_hook_support_frame(void);
  * halfwords); the result is the host pointer of the object (0 when the pool is full), which the caller stores with PS1_A. */
 void *pc_hook_marker_make(void *pos, unsigned a, unsigned b, int n, unsigned w);
 
+/* func_80101D94 of the stage-18 overlay, called from main's func_8006888C (src/main/game_envelope.c): the overlay is loaded whenever that record's state word is 0xA. The PC build reaches it by address (PS1_FN). */
+void pc_hook_st18_pool_slot_make(void);
+
 /* The collision test queue (func_80051B68, src/ovl/st03/text_80111524.c, func_80111F98): the original passes three of the function's four arguments, and the fourth, `val` (the hit
  * record's value: func_80051BE4 hands it to func_80051F08, which adds its low byte to the target's word +0x188 and ORs in the rest), is a3 as the spawn handler and rand left it, a stale
  * register with no constant value. The PC side makes the typed four-argument call with val 0: the project's native residue policy (src/pc/runtime/hooks.c), not a proven PS1 value. `rec` is a
@@ -46,5 +49,9 @@ void pc_hook_hit_queue(void *rec, int kind, int arg);
 
 /* Registers a stage record in the stage bank (func_8002F9C4(rec, NULL)): the PS1 original of func_80103F08 (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
 void pc_hook_stage_entry_register(void *rec);
+
+/* func_80118708 of the stage-6 overlay (src/ovl/st06/text_80117290.c): func_801180F8 calls it with the player record as a second argument that the callee ignores (it reads the stage record
+ * alone), through an unprototyped declaration so the PS1 build keeps the original call; the PC build makes the typed one-argument call here. `rec` is the stage record (`StgRec *`). */
+int pc_hook_st06_ray_hit(void *rec);
 
 #endif /* PC_HOOKS_H */

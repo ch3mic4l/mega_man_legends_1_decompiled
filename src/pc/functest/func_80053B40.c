@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, record offsets, flag bits and the values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80053B40` (src/main/game_800485E4.c): the message windows' once-a-frame step over the five 0xC4-byte text slots of D_800BB6B8
+/* Equivalence test of the FUNCTIONAL `func_80053B40` (src/main/game_800485E4.c): the message windows' once-a-frame step over the five 0xC4-byte text slots of Moji_work
  * (include/mojislot.h). The expectation comes from the original asm (func_80053B40.s of the matching build's split), read instruction by instruction; R is a slot, P the word
  * at scratchpad 0x70 (the next free primitive), B the scratchpad byte 0 (the display buffer), DB the display buffer whose address is the word D_80098934, ot[n] its word +0x70 + 4n:
  *
  *   - D_80098A58 & 0x400000, then the word D_80098824: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; D_80098B2C := 0.
- *   - For each slot i = 0..4 (R = D_800BB6B8 + i * 0xC4):
+ *   - For each slot i = 0..4 (R = Moji_work + i * 0xC4):
  *       flags (lw) >= 0: D_80098A58 &= ~(0x10000 >> (lh R+6)).
  *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := D_800C0C26, hBA := D_800C0C2A, else both 0.
  *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: func_8001D878() (bit 0x20 of D_80098AB8) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
@@ -55,7 +55,7 @@ _Static_assert(FT_SAME_TYPE(func_80053B40, void (void)), "func_80053B40 takes no
 
 #define K PS1_KSEG0_BASE
 #define SGN (1u << 31)    /* the active bit, a value (no literal 0x8... in this file) */
-#define REC 0x000BB6B8u   /* D_800BB6B8: five slots of 0xC4 bytes */
+#define REC 0x000BB6B8u   /* Moji_work: five slots of 0xC4 bytes */
 #define RSZ 0xC4u
 #define R(i) (REC + (u32)(i) * RSZ)
 #define A58 0x00098A58u   /* D_80098A58 */

@@ -20,25 +20,42 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
     parked in a local, a statement order nothing in the logic explains, an address taken early only to get a saved register, an overlapping or
     fake record view used only for its address, `volatile` only to steer the scheduler, and a local only to shape the stack frame. A read of a
     never-assigned local is UB, so it is FUNCTIONAL.
+  - Deleting or rewording a comment that names a device does not remove the device (`devicelint` D10 only sees the comment). A FUNCTIONAL
+    function goes back to MATCHING only when its code changed to a device-free form (repromote1/2 reviews, 2026-10-26).
   - Allowed: a defined but unused memory read, with its reason in a comment; unsized `[]` externs, and externs with their real type; a dead
     variable reused as a loop counter (NEEDED comment); a narrow counter when the asm shows the width (sign-extension pairs), with that evidence
-    in the comment.
+    in the comment; an unused frame slot that sibling functions' frames share (a dead local in the original source), with the siblings named in
+    the comment (a pad local only one function has is still a device).
+  - A named, typed pointer to a sub-record used for two or more field accesses (`StgSub *sub = &obj->sub; ... call(); sub->x = ...`), also
+    across a call (user 2026-10-26, D7 study). A raw `(u8 *)obj + K` pointer must first become a typed sub-record; a pointer used once, only
+    to survive a call, is still the D7 device.
+  - Not allowed: a scalar extern for an array object indexed by its address (`extern s32 D_x; ... (&D_x)[i]`) is UB, so the function stays
+    FUNCTIONAL if only that form matches (user 2026-10-28, `func_80031AA4`).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. Big path stops
   (over 1,000 B) go FUNCTIONAL first.
 - **Naming pass** after a function is done: a human comment, readable locals and parameters, and names for the function, its globals and its
-  fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row.
+  fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row. The comment is **short** (about 4 lines: what it reads,
+  writes and calls, and when it runs; no step-by-step narration; masks as `mask 0x08`; user 2026-10-27, `docs/naming.md`).
 - **Time box:** 45 min plus one permuter run, then FUNCTIONAL or a row in your hard doc. The farm permuter is `tools/permute_farm.py --where nfs`.
   The farm is shared and slow is fine: give it a generous deadline and do other work meanwhile.
 - **Before each commit:** `.venv/bin/python tools/extentlint.py --range BASE HEAD` and `tools/xdeclcheck.py --range BASE HEAD`. A function the
-  table calls also gets `tools/tablecheck.py --unit UNIT` (its handler type).
+  table calls, and a function that calls through a table (a dispatcher), also gets `tools/tablecheck.py --range BASE HEAD` (every function
+  of the range; `--unit UNIT` for one unit): no `[call in F]` or handler line may name a function of your range (a handler typed unlike its
+  table's call is UB on the PC side).
 - **Before the report:** `tools/formlint.py --range BASE`. Apply each `PLAIN MATCHES`; each `NEEDED` site gets a comment with its figures.
-  Then run `extentlint`, `xdeclcheck`, `git diff --check BASE HEAD`, `make check`, `make pc-check` and `make hygiene`. Each result goes in the report.
+  Then run `extentlint`, `xdeclcheck`, `tools/tablecheck.py --range BASE HEAD`, `.venv/bin/python tools/devicelint.py --range BASE HEAD` (scheduling devices: a finding is fixed, or the function goes
+  back to FUNCTIONAL / `INCLUDE_ASM`; a flagged site that a ruling allows needs its reason in the comment), `git diff --check BASE HEAD`, `make check`,
+  `make pc-check` and `make hygiene`. Each result goes in the report.
 
 **Keep your context small.** Every turn re-reads the whole session, so a big context costs on every step after it.
 - Pipe build and tool output through `| tail -n 20` or `| grep`. Never page through logs.
 - Read files by line range (`sed -n A,Bp`, `Read` with offset and limit), not whole.
+- **Big functions** (user 2026-10-29): never print a whole asm file, a whole function or a whole `tools/decompile.py` or
+  `tools/diff.py` output. Find the lines with `grep -n`, then read at most 120 lines at a time, one block after another. Keep notes on
+  what each block does in a scratchpad file instead of keeping the listing in context. A raised autocompact limit does not help: a whole
+  big function refills any limit (mainbig2 stalled this way on 2026-10-29).
 - Read earlier reports only where your brief says, and only their summary and the part it names.
 - To wait on a long job, use `run_in_background` and let it wake you. Never `until ! pgrep -f NAME`, since it matches itself.
 - Never run `make pc-test-farm`, `make pc-san-test-farm`, a full `make pc-test` or `tools/ci_remote.sh` in the pane. Iterate with
@@ -69,7 +86,6 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   result where given: cite them and do not rerun them.
 - For a finding that needs evidence, run that one test (`build/pc/pc_functest --only NAME`) and nothing more.
 - In the review tree you may run `make expected` and `make pc` for one probe. No source mutants: say what one would show.
-- Lints: `.venv/bin/python tools/extentlint.py`, `tools/xdeclcheck.py` and `git diff --check` over the range, plus `tools/tablecheck.py` for the
-  units touched. A `LINT` or `XDECL` line is a finding.
+- Lints: `.venv/bin/python tools/extentlint.py`, `tools/xdeclcheck.py`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding.
 - MATCHING forms are judged by the rulings in "Coder rules" above.
 - `nice -n 19`, at most 4 jobs, output through `| tail`. Reply in the pane with the review path and one line.

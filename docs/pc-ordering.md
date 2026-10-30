@@ -57,9 +57,9 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 
 | Function | Sites | `a0` derived as | Target OT |
 |---|---|---|---|
-| `func_80013FB8` | 1 | `0x800A4F50` + (scratch byte `0x1F800000` << 14) | **big OT**, entry 132 (byte `0x210`) of the current buffer |
-| `func_80013FB8` | 3 | `D_80098934` (the display-state pointer) + `0x8C` | small OT entry 7 (the head) |
-| `func_80013FB8` | 2 | `D_80098934` + `0x88` | small OT entry 6 |
+| `Title_draw_backdrop` | 1 | `0x800A4F50` + (scratch byte `0x1F800000` << 14) | **big OT**, entry 132 (byte `0x210`) of the current buffer |
+| `Title_draw_backdrop` | 3 | `D_80098934` (the display-state pointer) + `0x8C` | small OT entry 7 (the head) |
+| `Title_draw_backdrop` | 2 | `D_80098934` + `0x88` | small OT entry 6 |
 | `func_80014394` | 2 | `D_80098934` + `0x78` | small OT entry 2 |
 | `func_8001456C` | 5 | `D_80098934` + `0x78` | small OT entry 2 |
 | `Game_over_draw` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
@@ -82,7 +82,7 @@ Library functions are linked objects, not game code; every game function named h
 | OT | Base | Entries | Order | Buffering | Cleared by | Drawn / linked by | Tag |
 |---|---|---|---|---|---|---|---|
 | **Small OT** in the display state | `D_80098934` + `0x70` (`0x800C0CB8`, `0x800C0D48`) | 8 | reverse | double (two states of `0x90` bytes at `0x800C0C48`, `0x800C0CD8`; index = scratch byte `0x1F800000`) | `func_80011C90` each frame | `DrawOTag(db + 0x8C)` (the head, entry 7: `0x800C0D64`, `0x800C0CD4`); `AddPrim` links into entries 1, 2, 6, 7 (table above), open-coded math into every entry but 5 | [M][S] |
-| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`func_800137D4`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`func_80013FB8`); other tables are spliced into it (next row) | [M][S] |
+| **Big OT** | `0x800A4D40` + idx x `0x4000` (to `0x800ACD40`, `.bss`) | 4096 | reverse | double | `func_80011C90` (`ClearOTagR(base, 4096)`), base also kept in scratch `0x1F80003C` | never drawn directly: its head is linked into small-OT entry 4 by open-coded math (`func_800137D4`, `func_80015DB4`); `AddPrim` also links into its entry 132 (`Title_draw_backdrop`); other tables are spliced into it (next row) | [M][S] |
 | **512-entry OTs** (4) | `0x8009BF88` and `0x8009AE48` (idx 0), `0x8009C788` and `0x8009B648` (idx 1), `0x800` bytes each | 512 | reverse | double | `func_80011C90` | spliced into the big OT by `func_80027F78`, filled by `func_80027BE0`/`func_80027D94` (flow below) | [S]; **absent from the drawn chain in the measured run** [M] |
 | Small OT 8 entries, LOGO | `D_8005B5A8` (`.bss`, two states of `0x90` = `0x120`) | 8 | forward (`ClearOTag(buf + 0x70, 8)`) | double | `Logo_main`, `Logo_buf_reset` | `DrawOTag(buf + 0x70)`; LOGO links its polygons into entry 0 | [S] |
 

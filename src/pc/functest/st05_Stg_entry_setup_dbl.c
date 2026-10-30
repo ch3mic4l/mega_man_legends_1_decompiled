@@ -5,16 +5,16 @@
  * read, or the two branches that reach asm functions. This one replaces the nine callees through the hooks of wraps.h (**test doubles, not the production functions**; the
  * hooks are NULL outside this test, the replacement lives in `pc_functest` only and never enters `pc_game`):
  *
- *   func_8001DA58 (flag query), func_80022FD4, func_80048C60, func_8003AC9C (asm: the doubles keep the program from stopping there), func_8002EA50, func_800371A0,
+ *   Sce_flag_test (flag query), func_80022FD4, Map_cell_tile, func_8003AC9C (asm: the doubles keep the program from stopping there), func_8002EA50, func_800371A0,
  *   func_8005DC10 and, called by the same-object func_80106B28 (which `ld --wrap` does not reach, so it runs for real and is observed through its own callees),
  *   func_8001E4C4 and st05's func_80107DB4 (C since wave 6c; in the same overlay as func_80106B28, so a FUNCTEST_OVL_DOUBLES entry rather than a `--wrap`).
  *
  * Every double logs one record at entry: the kind, both arguments (a pointer as the RAM offset it points to, a value as it is), a snapshot of the state the asm's stores
  * and the callee's reads depend on (scratchpad 0x40..0x57, D_800B5320, D_800B5321, D_800B55FE, D_800C1B61, D_800C1B62, D_800C356D, D_800989FC) and the bytes the production
- * callee reads (the 44-byte table of func_80022FD4, the 8 bytes at the point func_80048C60 reads -- its scratchpad 0x40..0x4B inputs are in the state snapshot --, the 40
+ * callee reads (the 44-byte table of func_80022FD4, the 8 bytes at the point Map_cell_tile reads -- its scratchpad 0x40..0x4B inputs are in the state snapshot --, the 40
  * bytes of the spawn list, the 256-byte block and the 40-byte record of func_800371A0, the id and pair bytes of func_8001E4C4), then performs the case's scripted effect (a
  * store into the image, "the callee changed this byte": D_800C1B61 or D_800C1B62 after the n-th call of a kind) and returns the case's scripted value (the flag query of a
- * flag number: any nonzero pattern is true; the tile func_80048C60 returns, 1st and 2nd call). The doubles have no other effect, so the whole image after the C run is the
+ * flag number: any nonzero pattern is true; the tile Map_cell_tile returns, 1st and 2nd call). The doubles have no other effect, so the whole image after the C run is the
  * function's own stores and the scripted ones.
  *
  * The expectation is `model()`, the asm of Stg_entry_setup and func_80106B28 step by step in its order (Stg_entry_setup.s, func_80106B28.s of the matching build's split) on a copy
@@ -28,7 +28,7 @@
  * two-call branch, the spawn `place` clamped to 1, two calls swapped, a swapped pair of arguments, a never-called func_80107DB4, a stray RAM store, a stray scratchpad store, an
  * unsigned D_800C1B62 offset, a wrong second cell address) run on the same cases and **must each be rejected** at least once; the unflawed model must never be.
  * Whether the game path reaches the callees this test replaces: the measured recipe (Continue with the save card, entry 1, sub-entry 0) reaches func_80022FD4, func_8002EA50,
- * func_800371A0, func_8005DC10, func_8001E4C4 and func_8001DA58 for real (the sibling test and their own tests cover them) and skips the two asm branches (func_80048C60 /
+ * func_800371A0, func_8005DC10, func_8001E4C4 and Sce_flag_test for real (the sibling test and their own tests cover them) and skips the two asm branches (Map_cell_tile /
  * func_8003AC9C with flag 0x214 set and 0x24A clear, entry 0; func_80107DB4 with D_800C1B62 9 or 10, entry 0). The entry byte takes 0..4 (five table rows; larger values were not audited), D_800C1B62 any byte. */
 #include "functest.h"
 #include "wraps.h"
@@ -56,7 +56,7 @@ void st05__Stg_entry_setup(void);
 #define O_E208 0x0012E208u /* five 40-byte records */
 #define O_E2D0 0x0012E2D0u /* the blocks (8 bytes apart in the index) */
 #define O_E438 0x0012E438u /* five words: the block index */
-#define O_E44C 0x0012E44Cu /* the two cell points (func_80048C60), 8 bytes apart */
+#define O_E44C 0x0012E44Cu /* the two cell points (Map_cell_tile), 8 bytes apart */
 #define O_T4 0x00164004u   /* five 8-byte entries x, y, w, h, word */
 #define O_9B4 0x001309B4u  /* the id bytes (func_80106B28) */
 #define O_9BC 0x001309BCu  /* 8-byte entries of the state bytes */
@@ -202,9 +202,9 @@ static void h_e4(void *a, void *b) { call(K_E4, hoff(a), hoff(b)); }
 static void h_7d(void) { call(K_7D, 0, 0); }
 
 static void install(void) {
-    ft_hook_func_8001DA58 = h_q;
+    ft_hook_Sce_flag_test = h_q;
     ft_hook_func_80022FD4 = h_22;
-    ft_hook_func_80048C60 = h_48;
+    ft_hook_Map_cell_tile = h_48;
     ft_hook_func_8003AC9C = h_ac;
     ft_hook_func_8002EA50 = h_ea;
     ft_hook_func_800371A0 = h_71;
@@ -214,9 +214,9 @@ static void install(void) {
 }
 
 static void uninstall(void) {
-    ft_hook_func_8001DA58 = NULL;
+    ft_hook_Sce_flag_test = NULL;
     ft_hook_func_80022FD4 = NULL;
-    ft_hook_func_80048C60 = NULL;
+    ft_hook_Map_cell_tile = NULL;
     ft_hook_func_8003AC9C = NULL;
     ft_hook_func_8002EA50 = NULL;
     ft_hook_func_800371A0 = NULL;

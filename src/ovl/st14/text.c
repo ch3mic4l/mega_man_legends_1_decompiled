@@ -8,6 +8,7 @@
 #include "ovl/stgrect.h"
 
 s32 func_8003648C(void *, u8 *);
+s32 func_80053A08(s32 slot, s32 entry);
 
 void func_80109E1C(StgRec *arg0);
 
@@ -30,6 +31,7 @@ extern u8 D_80114694[];
 extern u8 D_80114754[];
 extern u8 D_801147D4[];
 extern u8 D_8011485C[];
+/* Scratchpad words 0x58, 0x5C, 0x60, 0x64, 0x68, 0x6C = PS1_A(D_801144F4), PS1_A(D_80114634), PS1_A(D_80114694), PS1_A(D_80114754), PS1_A(D_801147D4), PS1_A(D_8011485C). */
 void func_801001E8(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801144F4);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80114634);
@@ -83,6 +85,7 @@ extern u8 D_80114FFC[];
 extern u8 D_80115004[];
 extern s8 D_800C1B62[];
 extern s32 D_800989FC;
+/* func_8001E4C4(D_80114FFC, D_80115004 + D_800C1B62[0] * 8); D_800989FC = 0. */
 void func_801003B0(void) {
     func_8001E4C4(D_80114FFC, D_80115004 + D_800C1B62[0] * 8);
     D_800989FC = 0;
@@ -91,64 +94,138 @@ void func_801003B0(void) {
 extern s8 D_800C1B61[];
 extern u32 D_80114FB8[];
 extern u8 D_800989F8[];
+/* Calls the function in word (s8)D_800C1B61 of the table D_80114FB8[D_800C1B62[0]] with D_800989F8. */
 void func_801003F4(void) {
-    PS1_FN(StgFn, PS1_P(u32, D_80114FB8[*(s8 *)&D_800C1B62])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
+    PS1_FN(StgFn, PS1_P(u32, D_80114FB8[D_800C1B62[0]])[*(s8 *)&D_800C1B61])((StgRec *)D_800989F8);
 }
 
 extern s16 D_800C1CA4[];
 
+/* Switch on the byte at 4. 0: D_800C1CA4[0] = 0; the byte at 4 += 1. 1: when Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
 void func_80100448(StgRec *arg0) {
     u8 *state = (u8 *)arg0 + 4; /* PS1-layout */
 
     switch (*state) {
     case 0:
         D_800C1CA4[0] = 0;
-        *state = (u8)(*state + 1);
+        *state = (*state + 1);
         break;
     case 1:
-        if (func_8001DA58(0x7B0) != 0) {
+        if (Sce_flag_test(0x7B0) != 0) {
             func_8001DDE4(0);
         }
         break;
     }
 }
 
+/* When Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
 void func_801004B4(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
+/* When Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
 void func_801004E4(StgRec *arg0) {
-    if (func_8001DA58(0x7B0) != 0) {
+    if (Sce_flag_test(0x7B0) != 0) {
         func_8001DDE4(0);
     }
 }
 
+/* Switch on the byte at 4. 0: D_800C1CA4[0] = 0; the byte at 4 += 1. 1: when Sce_flag_test(0x7B0) != 0: func_8001DDE4(0). */
 void func_80100514(StgRec *arg0) {
     u8 *state = (u8 *)arg0 + 4; /* PS1-layout */
 
     switch (*state) {
     case 0:
         D_800C1CA4[0] = 0;
-        *state = (u8)(*state + 1);
+        *state = (*state + 1);
         break;
     case 1:
-        if (func_8001DA58(0x7B0) != 0) {
+        if (Sce_flag_test(0x7B0) != 0) {
             func_8001DDE4(0);
         }
         break;
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_80100580);
+extern u8 D_80114FF8[];
+extern u8 D_80115064[];
+extern u8 D_8011506C[];
+extern u8 D_80115074[];
+s32 func_801006DC(u8 *);
+u8 *func_8001EAE8(u8 *rec);
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text", func_801006DC);
+/* Scene-script handler (state in f04): 0 starts the record func_8001EAE8 makes from D_80115074 unless scene flag 0x50 is set (then done, state 0xFF);
+ * 1 waits for flag 0x27 and starts scene 0x25; 2 waits for func_801006DC(D_80114FF8), sets flag 0x41, starts scene 0x28 and applies the table D_80115064;
+ * 3 waits for flag 0x50, opens window 4/0x10, applies D_8011506C and finishes. Scene flag 0x7B0 leaves to scene 0 at any time. The explicit 0xFF case
+ * (done, nothing to do) is what gives cc1 the original's compare tree: without it the pivot is 1 instead of 2 (8 differing lines, score 540). */
+void func_80100580(StgRec *ctl) {
+    if (Sce_flag_test(0x7B0) != 0) {
+        func_8001DDE4(0);
+        return;
+    }
+    switch (ctl->f04) {
+    case 0:
+        if (Sce_flag_test(0x50) == 0) {
+            func_8001EAE8(D_80115074);
+            ctl->f04 += 1;
+        } else {
+            ctl->f04 = 0xFF;
+        }
+        break;
+    case 1:
+        if (Sce_flag_test(0x27) != 0) {
+            func_8001DDE4(0x25);
+            ctl->f04 += 1;
+        }
+        break;
+    case 2:
+        if (func_801006DC(D_80114FF8) != 0) {
+            func_8001DA8C(0x41);
+            func_8001DDE4(0x28);
+            func_8001E4C4(D_80114FFC, D_80115064);
+            ctl->f04 += 1;
+        }
+        break;
+    case 3:
+        if (Sce_flag_test(0x50) != 0) {
+            func_80053A08(4, 0x10);
+            func_8001E4C4(D_80114FFC, D_8011506C);
+            ctl->f04 = 0xFF;
+        }
+        break;
+    case 0xFF:
+        break;
+    }
+}
+
+/* A position halfword seen as a 512-unit cell index (the top 7 bits, signed) over the offset inside the cell (PS1-layout: the original
+ * reads it as this signed bitfield, lhu then sll 16 / sra 25). */
+typedef struct {
+    s16 sub : 9;
+    s16 cell : 7;
+} StgCellCoord;
+PS1_LAYOUT(StgCellCoord, 2);
+
+/* Is the player inside the box of cells (bytes x, z as signed origin, then width and depth) that box points to? */
+s32 func_801006DC(u8 *box) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgCellCoord *px = (StgCellCoord *)((u8 *)pl + 0x14); /* PS1-layout: pl->pos.x */
+    StgCellCoord *pz = (StgCellCoord *)((u8 *)pl + 0x18); /* PS1-layout: pl->pos.z */
+
+    /* PS1-layout: box is a 4-byte record: s8 x, s8 z (the origin cell), u8 width, u8 depth */
+    if ((u16)(px->cell - (s8)box[0]) < box[2] && (u16)(pz->cell - (s8)box[1]) < box[3]) {
+        return 1;
+    }
+    return 0;
+}
 
 extern u32 D_80115088[];
 
-void func_80100748(StgRec *arg0) {
-    PS1_FN(StgFn, D_80115088[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80115088 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80100748(StgRec *obj) {
+    PS1_FN(StgFn, D_80115088[obj->f04])(obj);
 }
 
 void Cd_enqueue_4_id(u32 id);
@@ -158,7 +235,6 @@ void func_8001D854(u8);
 s32 func_8001D878(void);
 s32 func_8001DE84(void);
 void func_8001E6C0(s32, s32, s32);
-u8 *func_8001EAE8(u8 *rec);
 void func_8001EC0C(void);
 void func_8001F070(void);
 void func_8001F1DC(void);
@@ -173,6 +249,7 @@ extern u8 D_8011510C[];
 extern u8 D_80115214[];
 extern u8 D_80115224[];
 
+/* Switch on f05. 0: when func_80042238(Player_work) != 0: func_8001D854(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); func_8001E6C0(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(D_801150BC); fA4 = PS1_A(D_80115214); func_8001EAE8(D_80115094); func_8001EAE8(D_80115094 + 0x14); func_8001EC0C(); func_8001F070(); f05++. 2: when D_80098A72[0] is 0: f05++; then func_8001EC0C(); func_8001F070(). 3: Cd_enqueue_4_id(0x2001000C); func_80017C30(1); func_8001EC0C(); func_8001F070(); f05++. 4: when func_8001D878() != 0 and D_80098A72[0] is 0: func_8001F1DC(); D_800BC7F0 = PS1_A(D_8011510C); fA4 = PS1_A(D_80115224); f05 = 0; state &= 3; f04++; then func_8001EC0C(); func_8001F070(). After the switch: when func_8001DE84() != 0: state |= 1. */
 void func_80100784(StgRec *arg0) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
@@ -269,6 +346,7 @@ void func_80039820(void);
 void func_80042314(u8 *);
 extern u8 D_800A395C;
 
+/* When D_80098A72[0] is 0, switch on f05. 0: func_8003187C(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); func_8003697C(); D_800A395C = 1; func_80039820(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); func_8001E3F0(0xE); func_8001D854(0x20); f00 = 0; func_80017C30(2). Then, when state is non-zero: func_8001EC0C(); func_8001F070(). */
 void func_80100A54(StgRec *arg0) {
     u8 temp_v1;
 
@@ -304,6 +382,7 @@ void func_80100A54(StgRec *arg0) {
     }
 }
 
+/* Switch on f10. 0x5: on the record at f24: f09 = 1, state = 0. 0x43: the same with f09 = 2. 0x8D: the same with f09 = 3. 0xCD: state &= 1; the record at f28: f08 = 2. 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &pos of the record at f24). */
 void func_80100B88(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *obj;
@@ -342,6 +421,7 @@ void func_80100B88(StgHdlRec *h) {
 
 void func_80100C94(StgHdlRec *h) {}
 
+/* When f10 is 0x1E: on the record at f24: f09 = 4, state = 0. */
 void func_80100C9C(StgHdlRec *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *child;
@@ -355,6 +435,7 @@ void func_80100C9C(StgHdlRec *h) {
 
 extern u32 D_80115244[];
 
-void func_80100CC4(StgRec *arg0) {
-    PS1_FN(StgFn, D_80115244[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_80115244 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80100CC4(StgRec *obj) {
+    PS1_FN(StgFn, D_80115244[obj->f04])(obj);
 }

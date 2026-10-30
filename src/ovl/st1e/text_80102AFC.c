@@ -10,6 +10,7 @@
 #include "ovl/stganim.h"
 #include "actorhelpers.h"
 #include "ovl/titlectl.h"
+#include "psyq/libgpu.h"
 void func_8002C8CC(u8 *, s32, s32, s32);
 extern u32 D_801098F0;
 extern s16 D_801098F4;
@@ -90,8 +91,34 @@ extern u32 D_80104E1C[];
 void func_80102698(StgRec *arg0);
 void func_80102760(StgRec *arg0);
 void func_801027BC(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102AFC);
+/* State handler of a stage object (indexed by f09; caller not visible in C): animation 1
+ * in state 0; at animation byte f98 == 0 starts animation 2 (state 2), at 0x22 starts
+ * animation 3 with parameter 0x23 (state 3); states 1 and 4 idle. */
+void func_80102AFC(StgRec *rec) {
+    switch (rec->state) {
+    case 0:
+        func_800322A8((u8 *)rec, 1, 0);
+        rec->state++;
+        break;
+    case 1:
+    case 4:
+        break;
+    case 2:
+        if (*PS1_P(u8, rec->f98) == 0) {
+            func_800322A8((u8 *)rec, 2, 0);
+            rec->state++;
+        }
+        break;
+    case 3:
+        if (*PS1_P(u8, rec->f98) == 0x22) {
+            func_800322A8((u8 *)rec, 3, 0x23);
+            rec->state++;
+        }
+        break;
+    }
+}
 
+/* If state == 0: func_800322A8(rec, 1, 0); state++. */
 void func_80102BB8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 1, 0);
@@ -99,8 +126,28 @@ void func_80102BB8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102C04);
+void func_80032304(u8 *, s32, s32);
+/* State handler of a stage object (indexed by f09; caller not visible in C): animation 4
+ * in state 0; when the animation byte at f98 reads 0x2C calls func_80032304(rec, 3, 0x23)
+ * (state 1) and advances; state 2 idles. */
+void func_80102C04(StgRec *rec) {
+    switch (rec->state) {
+    case 0:
+        func_800322A8((u8 *)rec, 4, 0);
+        rec->state++;
+        break;
+    case 1:
+        if (*PS1_P(u8, rec->f98) == 0x2C) {
+            func_80032304((u8 *)rec, 3, 0x23);
+            rec->state++;
+        }
+        break;
+    case 2: /* empty: without it the compare chain tests 0 first (144 B, 6 differing lines, against 136 B) */
+        break;
+    }
+}
 
+/* If state == 0: func_800322A8(rec, 5, 0); state++. */
 void func_80102C8C(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 5, 0);
@@ -108,6 +155,7 @@ void func_80102C8C(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 6, 0); state++. */
 void func_80102CD8(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 6, 0);
@@ -115,6 +163,7 @@ void func_80102CD8(StgRec *arg0) {
     }
 }
 
+/* If state == 0: func_800322A8(rec, 7, 0); state++. */
 void func_80102D24(StgRec *arg0) {
     if (arg0->state == 0) {
         func_800322A8((u8 *)arg0, 7, 0);
@@ -122,9 +171,10 @@ void func_80102D24(StgRec *arg0) {
     }
 }
 
-void func_80102940(void *);
+void func_80102940(StgRec *);
 extern u32 D_801052D4[];
 
+/* Calls D_801052D4[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then func_80102940(rec). */
 void func_80102D70(StgRec *arg0) {
     PS1_FN(StgFn, D_801052D4[arg0->f09])(arg0);
     if ((s8)arg0->f0D == 0) {
@@ -135,6 +185,7 @@ void func_80102D70(StgRec *arg0) {
 }
 
 void func_80102A88(StgRec *arg0);
+/* If f08 == 0: func_80102A88(rec). Then func_80102D70(rec). If f09 is neither 0 nor 5: func_8002C8CC(rec, 0x32, 0x2AB, 0). */
 void func_80102DE0(ObjHdr *h) {
     u8 kind;
 
@@ -150,6 +201,7 @@ void func_80102DE0(ObjHdr *h) {
 
 extern u16 D_801052EC[];
 
+/* Init: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f38.x, y, z = the three halfwords of D_801052EC[f03 * 3]; f08++. */
 void func_80102E4C(StgRec *arg0) {
     u16 *temp_v0;
     u16 temp_v1;
@@ -167,6 +219,7 @@ void func_80102E4C(StgRec *arg0) {
 
 void func_8002CA10(void *, s32, s32, s32);
 
+/* If f08 == 0: func_80102E4C(rec). Then sets the matrix at +0x18: the word at +0x18 = 0x1000, f20 = 0x1000, f28 = 0x1000; f1C, f24, f2C, f30, f34 = 0; ScaleMatrix(matrix, {0x200, 0x200, 0x200}); func_8002CA10(&f38, 0x32, 0x2AB, 0). */
 void func_80102ED8(ObjHdr *h) {
     VECTOR vec;
     MATRIX *m;
@@ -192,10 +245,13 @@ void func_80102ED8(ObjHdr *h) {
 
 extern u32 D_801058DC[];
 
-void func_80102F68(StgRec *arg0) {
-    PS1_FN(StgFn, D_801058DC[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_801058DC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80102F68(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_801058DC[obj->f08])(obj);
 }
 
+/* Init: f08 = 1; f09, state, f0B, f0C, f0D, f0E, f0F = 0; f28 = 0; the halfwords at +0x2C and +0x2E = 0. */
 void func_80102FA4(StgRec *arg0) {
     arg0->f08 = 1;
     arg0->f09 = 0;
@@ -210,11 +266,30 @@ void func_80102FA4(StgRec *arg0) {
     ((u16 *)&arg0->f2C)[1] = 0;
 }
 
+typedef struct {
+    u8 u0;
+    u8 v0;
+    u8 u1;
+    u8 tpage;
+} St1eSprite;
+PS1_LAYOUT(St1eSprite, 4);
+
+/* The data at 0x80105330: the sprite table (195 entries) and, right behind it, the scroll list func_80102FD8 walks (168 rows of 4 bytes up to
+ * the next symbol, 0x801058DC; the scroll reaches rows 0..0xA4). One object. */
+typedef struct {
+    St1eSprite sprites[195];
+    u8 list[168][4];
+} St1eSpriteData;
+extern St1eSpriteData D_80105330;
+
+void func_8010320C(u8 mode, u8 idx, s16 y);
+
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102FD8);
 
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;
 
+/* D_800C4C4D += 1; func_80031988(rec). */
 void func_801031D8(StgRec *h) {
     u8 *arg0 = (u8 *)h;
     u8 *temp_v1;
@@ -224,19 +299,115 @@ void func_801031D8(StgRec *h) {
     func_80031988(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_8010320C);
+/* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the sprite is linked into at 0x78. */
+typedef struct {
+    u8 pad0[0x78];
+    u32 ot;
+} St1eDB;
+PS1_LAYOUT(St1eDB, 0x7C);
+extern u32 D_80098934[];
+/* The sprite table: one entry per sprite (entry 0 is "no sprite"): the texture's left u, top v and right u, and its tpage. */
+/* Draws sprite idx of D_80105330 as a 16-pixel-high textured quad at row y: mode 0 right-aligns it at x 0x90, mode 1 spans x 0x20..0x11F, other
+ * modes x 0xB0..0x12F. */
+void func_8010320C(u8 mode, u8 idx, s16 y) {
+    u32 *prim_ptr;
+    u32 cur;
+    POLY_FT4 *p;
+    St1eDB *db;
+    s32 u0;
+    s32 v0;
+    s32 u1;
+
+    if (idx != 0) {
+        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        u0 = D_80105330.sprites[idx].u0;
+        v0 = D_80105330.sprites[idx].v0;
+        u1 = D_80105330.sprites[idx].u1;
+        cur = *prim_ptr;
+        *prim_ptr = cur + sizeof(POLY_FT4);
+        p = PS1_P(POLY_FT4, cur); /* order kept: taking p before the pointer update changes 50 lines and shrinks the function from 364 to 360 bytes (the original keeps the pointer in a second register) */
+        *(u32 *)p = 0x09000000; /* tag: 9 words, no link yet */
+        *(u32 *)((u8 *)p + 4) = 0x2C808080; /* PS1-layout: r0, g0, b0 0x80 and the code byte 0x2C as one word */
+        p->clut = 0x7C00;
+        p->tpage = D_80105330.sprites[idx].tpage; /* store order kept: storing the tpage after the u/v bytes changes 24 lines */
+        p->u0 = u0;
+        p->v0 = v0;
+        p->u1 = u1;
+        p->v1 = v0;
+        p->u2 = u0;
+        p->v2 = v0 + 0xF;
+        p->u3 = u1;
+        p->v3 = v0 + 0xF;
+        switch (mode) {
+        case 0:
+            p->x0 = 0x90 - (u1 - u0);
+            p->y0 = y;
+            p->x1 = 0x90;
+            p->y1 = y;
+            p->x2 = 0x90 - (u1 - u0);
+            p->y2 = y + 0x10;
+            p->x3 = 0x90;
+            p->y3 = y + 0x10;
+            break;
+        case 1:
+            p->x0 = 0x20;
+            p->y0 = y;
+            p->x1 = 0x11F;
+            p->y1 = y;
+            p->x2 = 0x20;
+            p->y2 = y + 0x10;
+            p->x3 = 0x11F;
+            p->y3 = y + 0x10;
+            break;
+        case 2: /* mode 2, the caller's third call: a bare default (no case 2) changes 11 lines and shrinks the function from 364 to 356 bytes (another compare tree) */
+        default:
+            p->x0 = 0xB0;
+            p->y0 = y;
+            p->x1 = 0x12F;
+            p->y1 = y;
+            p->x2 = 0xB0;
+            p->y2 = y + 0x10;
+            p->x3 = 0x12F;
+            p->y3 = y + 0x10;
+            break;
+        }
+        db = PS1_P(St1eDB, D_80098934[0]);
+        addPrim(&db->ot, p);
+    }
+}
 
 extern u32 D_80105BB0[];
 
-void func_80103378(StgRec *arg0) {
-    PS1_FN(StgFn, D_80105BB0[arg0->f08])(arg0);
+/* Runs the state handler of a stage record: calls the function that the table D_80105BB0 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
+void func_80103378(ObjHdr *hdr) {
+    StgRec *obj = (StgRec *)hdr;
+    PS1_FN(StgFn, D_80105BB0[obj->f08])(obj);
 }
-
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801033B4);
 
 s32 func_801036AC(StgAnim *a);
 void func_800319F4(u8 *);
-void func_801034B8(StgRec *);
+extern u32 D_80105AA0[];
+extern u8 D_800AD168[]; /* main's image-word table */
+
+/* Animation-script init for a stage object (called through the f08 table D_80105BB0):
+ * loads the script and its first entry from D_80105AA0[script_id], copies the entry's
+ * duration, resets the shown-ticks counter, computes the first image address in the main
+ * image-word table D_800AD168, runs func_801036AC if needed, and sets f08 = 1. */
+void func_801033B4(StgRec *obj) {
+    StgAnimCmd *cur, *first;
+    ((StgAnim *)obj)->script = ((StgAnim *)obj)->entry = D_80105AA0[((StgAnim *)obj)->script_id];
+    cur = PS1_P(StgAnimCmd, ((StgAnim *)obj)->entry);
+    ((StgAnim *)obj)->entry_ticks = cur->dur;
+    first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
+    ((StgAnim *)obj)->ticks_shown = 0;
+    ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
+    if (func_801036AC((StgAnim *)obj)) {
+        func_800319F4((u8 *)obj);
+    }
+    ((StgAnim *)obj)->f08 = 1;
+}
+void func_801034B8(StgAnim *);
+/* f0D++. If f0C < f0D and func_801036AC(rec) != 0: func_800319F4(rec). Then func_801034B8(rec). */
 void func_80103450(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < (s8)arg0->f0D) {
@@ -244,12 +415,48 @@ void func_80103450(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_801034B8(arg0);
+    func_801034B8((StgAnim *)arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801034B8);
+extern u16 D_80105B0C[];
+extern u16 D_80105B10[];
+extern u16 D_80105B0E[];
+/* The sibling of func_80119580 on the D_8011D10C scripts: the table entry is {u16 palette slot, u16 colour count, u16 fade flag}; with the flag
+ * it fades that many colours from the previous frame's palette to the current one by ticks_shown of entry_ticks, else it copies the previous
+ * colours once (count / 16 words).
+ * The same function as st00's Stg_anim_palette_step (identical asm: tools/families.py). */
+void func_801034B8(StgAnim *a) {
+    /* unused frame slot shared with the sibling Stg_anim_palette_step functions in st08, st0b (text_8010A110.c), st0d, st14, st15, st16, st17, st1a and st1d:
+     * the same 48 B frame in the built objects, ra saved at sp+40 and nothing else live in it (no register saves, no spills), so the original frame
+     * is 0x10 bytes larger than the live locals need (kept for the match) */
+    s32 pad[4];
+    s32 base = D_80105B0C[a->script_id * 3];
+    s32 fade = D_80105B10[a->script_id * 3];
+    s32 n = D_80105B0E[a->script_id * 3];
+    if (fade != 0) {
+        s32 i;
+        for (i = 0; i < n; i++) {
+            s32 t = a->ticks_shown; /* read in the loop: one local for this read and the one after the loop gives 39 differing lines (500 -> 496 B) */
+            s32 p = PS1_P(u16, a->prev_image)[i];
+            s32 q = PS1_P(u16, a->cur_image)[i];
+            s32 r = p & 0x1F;
+            s32 g = (p & 0x3E0) >> 5;
+            s32 bl = (p & 0x7C00) >> 10;
+            s32 d = a->entry_ticks;
+            r += (((q & 0x1F) - r) * t) / d;
+            g += (((((q & 0x3E0) >> 5)) - g) * t) / d;
+            bl += (((((q & 0x7C00) >> 10)) - bl) * t) / d;
+            /* shifted as u32 (the interpolated channel can go negative, and a signed << of that is UB); the (s32) on the green term keeps the ~0x7FFF OR signed: all-u32 changes the constant's hoist (26 differing lines, 496 B), the cast on both terms 20 */
+            *(u16 *)(D_800AD168 + (base + i) * 2) = r | ((s32)((u32)g << 5) | ~0x7FFF) | ((u32)bl << 10);
+        }
+        return;
+    }
+    if (a->ticks_shown == 0) {
+        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+    }
+}
 
-extern u8 D_800AD168[]; /* main's image-word table */
+/* Steps the 4-byte command list: prev_image = cur_image. If the command at entry has ctl < 0: for ctl == -1 it returns -1 when entry_ticks == ticks_shown (otherwise entry stays); for any other negative ctl, entry = script + (ctl & 0x7F) * 4. Otherwise entry += 4. Then entry_ticks = the new command dur, ticks_shown = 0, cur_image = D_800AD168 + (lo + (hi << 8)) * 2, and it returns 0. */
 s32 func_801036AC(StgAnim *a) {
     StgAnimCmd *c;
     s8 ctl; /* s8: an s32 gives 9 differing lines (180 -> 172 B) */
@@ -276,6 +483,7 @@ s32 func_801036AC(StgAnim *a) {
 
 extern s8 Game_stage;
 extern u32 D_80105BB8[];
+/* base = 5 if Game_stage != 2, else 0. For i = 0 to 4: fx = func_800316BC(); if it is not NULL: fx f2 = 6, kind = 1, f3 = i, f0D = 0, f0C = 0, f0F = 1, f1C = func_8003AC24(D_80105BB8[i + base]), and if the rec has the mask 0x20 in f06, fx f06 |= 0x20. Then func_800319F4(rec). */
 void func_80103760(StgRec *arg0) {
     StgFxNode *fx;
     s32 i;
@@ -305,6 +513,7 @@ void func_80103760(StgRec *arg0) {
 s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *func_8002DD1C(u8 *arg0, u32 arg1, s32 arg2);
 void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+/* func_8002DC84(sp18, f1C, 0, 4); func_8002DD1C(sp10, sp18[2], 0); f0C++; t = (f0C & 0x18) * 8; sp10[0] = t + 6, sp10[2] = t + 1, sp10[4] = t + 0x3D, sp10[6] = t + 0x3F; func_8002DE04(the table at sp18[2], 0, sp10). */
 void func_80103858(StgRec *arg0) {
     u8 sp10[8];
     s32 sp18[4];
@@ -323,19 +532,145 @@ void func_80103858(StgRec *arg0) {
     func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801038E4);
+extern u8 D_80105BE0[][2];
+extern u8 D_80105BE1[][2];
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_801039C4);
+/* Cell animator for a sprite (caller not visible in C): looks up the sprite header from
+ * func_8002DC84(rec->f1C, 4), steps the frame counter f0C and, when it reaches the
+ * D_80105BE1[f0D] length, advances the frame index f0D (wrapping at 0xE); then writes four
+ * coordinates based on D_80105BE0[f0D] * 0x30 and hands them to func_8002DE04 (likely UVs). */
+void func_801038E4(StgRec *rec) {
+    u8 uv[8];
+    s32 hdr[4];
+    s32 cell_base;
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103AA4);
+    func_8002DC84(hdr, rec->f1C, 0, 4);
+    func_8002DD1C(uv, hdr[2], 0);
+    rec->f0C++;
+    if ((s8)rec->f0C == D_80105BE1[rec->f0D][0]) {
+        rec->f0D++;
+        rec->f0C = 0;
+        if (rec->f0D == 0xE) {
+            rec->f0D = 0;
+        }
+    }
+    cell_base = D_80105BE0[rec->f0D][0] * 0x30;
+    uv[0] = cell_base + 1;
+    uv[2] = cell_base + 0x2E;
+    uv[4] = cell_base + 1;
+    uv[6] = cell_base + 0x2E;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
+}
 
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80103B84);
+extern u8 D_80105BFD[][2];
+
+/* Sibling of func_801038E4 for sprite type 5 (caller not visible in C): same lookup and
+ * frame stepping with the length table D_80105BFD[f0D] (wrapping at 5), frame cells from
+ * D_80105BE0[f0D] * 0x30, four coordinates written in a different order and passed to
+ * func_8002DE04 (likely UVs). */
+void func_801039C4(StgRec *rec) {
+    u8 uv[8];
+    s32 hdr[4];
+    s32 cell_base;
+
+    func_8002DC84(hdr, rec->f1C, 0, 5);
+    func_8002DD1C(uv, hdr[2], 0);
+    rec->f0C++;
+    if (rec->f0C == D_80105BFD[rec->f0D][0]) {
+        rec->f0D++;
+        rec->f0C = 0;
+        if (rec->f0D == 5) {
+            rec->f0D = 0;
+        }
+    }
+    cell_base = D_80105BE0[rec->f0D][0] * 0x30;
+    uv[0] = cell_base + 0x2E;
+    uv[2] = cell_base + 0x2E;
+    uv[4] = cell_base + 1;
+    uv[6] = cell_base + 1;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)hdr[2]), 0, (s32 *)uv);
+}
+
+extern u8 D_80105C09[];
+/* Texture animation of a stage object (the sibling of func_8010628C/func_8010636C for tile 6): counts f0C against the frame time
+ * D_80105C09[2 * f0D] and steps the frame f0D (9 frames), then writes the frame's UV box (0x30 * D_80105BE0[f0D][0], width 0x2F)
+ * into the object's tile.
+ * The same function as st02's func_8010644C (identical asm: tools/families.py). */
+void func_80103AA4(StgRec *arg0) {
+    u8 sp10[8];
+    s32 sp18[4];
+    u8 temp_v0; /* Widening to s32/u32 changes one listing line, with unchanged size. */
+    u8 temp_v0_2; /* narrow on purpose: widening it to s32/u32 changes 6 lines and shrinks the function from 224 to 220 bytes (the move/addiu pair before the tile stores goes; as st17:func_80114AA0) */
+
+    func_8002DC84(sp18, arg0->f1C, 0, 6);
+    func_8002DD1C(sp10, sp18[2], 0);
+    temp_v0 = arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80105C09[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 9) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_v0_2 = D_80105BE0[arg0->f0D][0] * 0x30;
+    sp10[0] = temp_v0_2;
+    sp10[2] = temp_v0_2 + 0x2F;
+    sp10[4] = temp_v0_2;
+    sp10[6] = temp_v0_2 + 0x2F;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp18[2]), 0, (s32 *)sp10);
+}
+
+extern u8 D_80105C1D[];
+extern u8 D_80105C1C[];
+/* The same function as st02's func_8010652C (identical asm: tools/families.py). */
+void func_80103B84(StgRec *arg0) {
+    s32 sp10[4];
+    u8 sp20[8];
+    s32 temp_v0;
+    s32 temp_s0;
+    s32 temp_s1;
+
+    temp_v0 = (u8)arg0->f0C + 1;
+    arg0->f0C = temp_v0;
+    if ((s8)temp_v0 == D_80105C1D[arg0->f0D * 2]) {
+        arg0->f0D = arg0->f0D + 1;
+        arg0->f0C = 0;
+        if (arg0->f0D == 0xC) {
+            arg0->f0D = 0;
+        }
+    }
+    temp_s0 = (D_80105C1C[arg0->f0D * 2] % 6) * 0x28;
+    temp_s1 = (D_80105C1C[arg0->f0D * 2] / 6) * 0x28;
+    func_8002DC84(sp10, arg0->f1C, 0, 7);
+    func_8002DD1C(sp20, sp10[2], 0);
+    sp20[0] = temp_s0 + 0x23;
+    sp20[2] = temp_s0 + 0x26;
+    sp20[4] = temp_s0 + 4;
+    sp20[6] = temp_s0 + 1;
+    sp20[1] = temp_s1 + 0x54;
+    sp20[3] = temp_s1 + 0x67;
+    sp20[5] = temp_s1 + 0x54;
+    sp20[7] = temp_s1 + 0x67;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 0, (s32 *)sp20);
+    func_8002DD1C(sp20, sp10[2], 1);
+    sp20[0] = temp_s0 + 0x20;
+    sp20[2] = temp_s0 + 0x23;
+    sp20[4] = temp_s0 + 7;
+    sp20[6] = temp_s0 + 4;
+    sp20[1] = temp_s1 + 0x41;
+    sp20[3] = temp_s1 + 0x54;
+    sp20[5] = temp_s1 + 0x41;
+    sp20[7] = temp_s1 + 0x54;
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)sp10[2]), 1, (s32 *)sp20);
+}
 
 void func_80103D34(void) {}
 
 void func_80103760(StgRec *arg0);
 extern u32 D_80105C34[];
 
+/* If f0F == 0: func_80103760(rec). Otherwise calls D_80105C34[f03](rec). */
 void func_80103D3C(ObjHdr *arg0) {
     if ((s8)((StgRec *)arg0)->f0F == 0) {
         func_80103760((StgRec *)arg0);

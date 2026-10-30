@@ -215,8 +215,11 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", func_800346AC);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. A
- * handwritten asm function (GTE), no C form was tried to match. */
+/* FUNCTIONAL; equivalence test: src/pc/functest/func_80034EB8.c. 167 differing lines, score 7,361, 1,420 B against 1,444 B (241 lines, score 12,763,
+ * 1,352 B before m7-lane6big13: the frame's slots in the asm's order, the screen point as two halfwords, the two window tests as two separate ifs, the
+ * player's record read by index). Still off: cc1 derives the record pointer from the flag walker (the original keeps a byte offset from 0 on
+ * D_800B51B0), the mode table's row offset is hoisted and spilled (the original recomputes it per record), and the table's flags are read through
+ * D_800A2F48 + 6 where the original holds &flags and &D_800A2F48 in registers. */
 extern s16 D_8008994C[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
 extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern u8 D_80097D02, D_80097D03;
@@ -232,14 +235,15 @@ void func_80035508(void);
  * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from D_80097D02 / D_80097D03. Then func_80035724 is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
 void func_80034EB8(void) {
-    u8 *rec = D_800B51B0;
-    u8 *fl = D_800B51B0 + 0x174;
+    u32 i = 0;
+    PL_WORK *fl = (PL_WORK *)D_800B51B0; /* the record whose flag byte f174 is read: the loop's second walker, as in the asm */
     u32 n;
     s32 mode = 0;
     s32 zbase, zcur, bestA, bestB, a3, s2;
     u32 j, cls;
-    u32 sxy;
-    SVECTOR cur, keepA, keepB;
+    SVECTOR unused[4]; /* never read or written: the original's frame has these 0x20 bytes below sxy */
+    s16 sxy[2];
+    SVECTOR keepA, keepB, cur;
 
     func_80035508();
     n = D_800988E0[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
@@ -247,31 +251,23 @@ void func_80034EB8(void) {
         mode = D_800B56E8[0];
     }
     do {
-        if (rec[0] & 1) {
-            u32 *m = SPAD(0x08);
-
+        if (((PL_WORK *)D_800B51B0)[i].f00 & 1) { /* PS1-layout: Player_work's record i (i is 0) */
             bestA = 0x7FFFFFFF;
             bestB = 0x7FFFFFFF;
             s2 = -1;
             a3 = -1;
-            gte_ctc2(0, m[0]);
-            gte_ctc2(1, m[1]);
-            gte_ctc2(2, m[2]);
-            gte_ctc2(3, m[3]);
-            gte_ctc2(4, m[4]);
-            gte_ctc2(5, m[5]);
-            gte_ctc2(6, m[6]);
-            gte_ctc2(7, m[7]);
-            if (fl != D_800B51B0 + 0x174) {
+            gte_ctc2_rt(SPAD(0x08));
+            gte_ctc2_tr(SPAD(0x08));
+            if (fl != (PL_WORK *)D_800B51B0) {
                 cls = D_80097D03;
             } else {
                 cls = D_80097D02;
             }
-            gte_lwc2(0, rec, 0x14);
-            gte_lwc2(1, rec, 0x18);
+            gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
             gte_ld_wait();
             gte_rtps();
-            zbase = ((s32)gte_mfc2(19) >> 2) + 0x32;
+            gte_mfc2_sz3q(&zbase);
+            zbase += 0x32;
             j = 0;
             if (n != 0) {
                 do {
@@ -284,32 +280,25 @@ void func_80034EB8(void) {
                         } else {
                             cur = *(SVECTOR *)&D_800A2F48[j];
                         }
-                        if ((*(u32 *)(PS1_P(u8, (D_800A2F48[j].link & 0x7FFFFF) + PS1_KSEG0_BASE) + 4) & 0x80) == 0) {
-                            gte_lwc2(0, &cur, 0);
-                            gte_lwc2(1, &cur, 4);
+                        if ((*(u32 *)(PS1_KUSEG_P(u8, D_800A2F48[j].link & 0x7FFFFF) + 4) & 0x80) == 0) { /* PS1-layout */
+                            gte_ldv0(&cur);
                             gte_ld_wait();
                             gte_rtps();
-                            zcur = (s32)gte_mfc2(19) >> 2;
-                            gte_swc2(14, &sxy, 0);
-                            if (zbase < zcur) {
-                                s32 sx = (s16)sxy, sy = (s16)(sxy >> 16);
-
-                                if (zcur < 0x500) {
-                                    if ((u16)(sx - 0x83) < 0x3B && (u16)(sy - 1) < 0xEF) {
-                                        if (ABS(0xA0 - sx) < ABS(0xA0 - bestA)) {
-                                            a3 = j;
-                                            bestA = sx;
-                                            keepA = cur;
-                                        }
-                                    }
+                            gte_mfc2_sz3q(&zcur);
+                            gte_swc2(14, sxy, 0);
+                            if (zbase < zcur && zcur < 0x500 && (u32)((u16)sxy[0] - 0x83) < 0x3B && (u32)((u16)sxy[1] - 1) < 0xEF) {
+                                if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestA)) {
+                                    a3 = j;
+                                    bestA = sxy[0];
+                                    keepA = cur;
                                 }
-                                if (zcur < D_8008994C[mode * 6] && D_8008994C[mode * 6 + 1] < sx && sx < D_8008994C[mode * 6 + 2]
-                                    && D_8008994C[mode * 6 + 3] < sy && sy < D_8008994C[mode * 6 + 4]) {
-                                    if (ABS(0xA0 - sx) < ABS(0xA0 - bestB)) {
-                                        s2 = j;
-                                        bestB = sx;
-                                        keepB = cur;
-                                    }
+                            }
+                            if (zbase < zcur && zcur < D_8008994C[mode * 6] && D_8008994C[mode * 6 + 1] < sxy[0] && sxy[0] < D_8008994C[mode * 6 + 2]
+                                && D_8008994C[mode * 6 + 3] < sxy[1] && sxy[1] < D_8008994C[mode * 6 + 4]) {
+                                if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestB)) {
+                                    s2 = j;
+                                    bestB = sxy[0];
+                                    keepB = cur;
                                 }
                             }
                         }
@@ -318,23 +307,23 @@ void func_80034EB8(void) {
                 } while (j < n);
             }
             if (a3 >= 0) {
-                if (fl[0] & 0x20) {
-                    func_80035724(&cur, 1, rec, a3, 0);
+                if (fl->f174 & 0x20) {
+                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], a3, 0); /* PS1-layout: Player_work's record i (i is 0) */
                 }
-            } else if (fl[0] & 0x20) {
-                func_80035724(&cur, 0, rec, -1, 0);
+            } else if (fl->f174 & 0x20) {
+                func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 0); /* PS1-layout: Player_work's record i (i is 0) */
             }
             if (s2 >= 0) {
-                if (fl[0] & 0x10) {
-                    func_80035724(&cur, 1, rec, s2, 1);
+                if (fl->f174 & 0x10) {
+                    func_80035724(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], s2, 1); /* PS1-layout: Player_work's record i (i is 0) */
                 }
-            } else if (fl[0] & 0x10) {
-                func_80035724(&cur, 0, rec, -1, 1);
+            } else if (fl->f174 & 0x10) {
+                func_80035724(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 1); /* PS1-layout: Player_work's record i (i is 0) */
             }
         }
-        rec += 0x5F4;
-        fl += 0x5F4;
-    } while (fl == D_800B51B0 + 0x174);
+        i++;
+        fl++;
+    } while (fl == (PL_WORK *)D_800B51B0);
 }
 
 #undef SPAD

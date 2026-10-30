@@ -32,7 +32,7 @@
 #define JEV_REPLY_MAX 4096
 
 extern s8 Game_stage;
-extern MojiSlot D_800BB6B8[];      /* the five message-window slots (the Moji_work area) */
+extern MojiSlot Moji_work[];      /* the five message-window slots (Moji_work) */
 
 static struct {
     int active;
@@ -82,7 +82,7 @@ void pc_jev_state_text(char *buf, size_t size) {
     u32 txt = 0;
 
     for (i = 0; i < JEV_SLOTS; i++) {
-        const MojiSlot *slot = &D_800BB6B8[i];
+        const MojiSlot *slot = &Moji_work[i];
 
         if ((slot->flags & (1u << 31)) != 0) {                 /* bit 31: the window is shown */
             if (msg == 0) {

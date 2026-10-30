@@ -83,7 +83,7 @@ void func_80118960(StgRec *);
 void func_80118814(StgRec *);
 void func_80118518(StgRec *);
 void func_80118264(StgRec *);
-void func_801181E4(StgRec *);
+void func_801181E4(StgFx *);
 void func_80117B88(StgRec *);
 void func_80116B7C(StgRec *);
 void func_80116BB8(StgRec *);
@@ -167,6 +167,8 @@ void func_8010102C(TitleCtl *c);
  * scheduler puts the store after the halfwords). Measured in place with tools/diff.py func_801010C4 --unit st00/text_801010C4: the
  * FUNCTIONAL form, 43 differing lines, 668 vs 672 B; the player record per state, 17 lines, 680 B; the colour bytes unsigned, 7
  * lines (the 2 loaded late); a local for the 2, the same 7; D_800C3570 stored first, 12. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801010C4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -241,9 +243,16 @@ void func_801010C4(TitleCtl *ctl) {
         func_80100614(D_8012242C, D_80122430, D_80122434, D_80122438);
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801010C4);
+#endif
 
+/* Title controller: at its counter f10 == 0 the object gets f15E = 0x2108; at 0x14A the records f2C and obj2 get f0C = 1; at 0x1AE the
+ * object takes f09 = 1 and state 0; at 0x1B8 its f0B = 1; at 0x1EF the records f2C and obj2 get f0C = 2; at 0x219 the object takes f09 = 2
+ * and state 0. */
 void func_80101364(TitleCtl *c) {
     StgRec *obj = PS1_P(StgRec, c->obj);
+    /* unused frame slot shared with the sibling functions func_80112AC0, func_80112AF4, func_801174CC (in this unit): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     if (c->f10 == 0) {
@@ -277,6 +286,8 @@ void func_80101364(TitleCtl *c) {
 }
 
 
+/* Title controller: at its counter 0 the record f28 gets mask 0x02 set in f00 and the object takes f09 = 3 and state 0; at 0x82 the records
+ * f2C and obj2 get f0C = 1. */
 void func_8010141C(TitleCtl *c) {
     StgRec *a; /* both records are loaded (f2C first) before the stores, as in the original; direct stores change the load order */
     StgRec *b;
@@ -296,10 +307,23 @@ void func_8010141C(TitleCtl *c) {
 }
 
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010148C);
+/* Title controller: at its counter 0 the object takes f09 = 4 and state 0. */
+void func_8010148C(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in func_801014BC below */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801014BC);
+/* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
+void func_801014BC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 5; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
+/* Title controller: at its counter 0 the record f28 gets f1C = 0x01F40000, f20 = 0xE3FF0000, f24 = 0x01800000 and f15E = 0x4210. */
 void func_801014EC(TitleCtl *c) {
     StgRec *child;
 
@@ -312,6 +336,8 @@ void func_801014EC(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter 0 it calls func_80031618(); if the result is not 0 it stores kind = 1, f2 = 5, f0C = 5, f0E = 2,
+ * f1C = 0x1F4, f1E = -0x1D50, f0D = 0 and f20 = 0xEC into it. */
 void func_80101528(TitleCtl *c) {
     StgFx *fx;
 
@@ -331,6 +357,7 @@ void func_80101528(TitleCtl *c) {
 }
 
 
+/* Title controller: at its counter 0 the object takes f09 = 6 and state 0. */
 void func_80101598(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -339,6 +366,8 @@ void func_80101598(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter 0 the object gets f56 = 0x800 and takes f09 = 7, state 0; at 0x2D the record f28 takes f09 = 1 and
+ * state 0. */
 void func_801015C8(TitleCtl *c) {
     StgRec *obj;
 
@@ -355,8 +384,10 @@ void func_801015C8(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101618);
+void func_80101618(TitleCtl *arg0) {}
 
+/* When the word f10 is 0: sets f09 to 8, the state byte to 0 and the word at +0x24 to 0xFC200000
+ * on the object at obj, and f09 and the state byte to 0 on the object at f28. */
 void func_80101620(TitleCtl *c) {
     StgRec *obj;
 
@@ -371,22 +402,27 @@ void func_80101620(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_80101660(TitleCtl *c) {
 
 }
 
+/* Empty body; does nothing. */
 void func_80101668(TitleCtl *c) {
 
 }
 
+/* Empty body; does nothing. */
 void func_80101670(TitleCtl *c) {
 
 }
 
+/* Empty body; does nothing. */
 void func_80101678(void) {
 
 }
 
+/* Title controller: at its counter 0x1E the object takes f09 = 9 and state 0. */
 void func_80101680(TitleCtl *c) {
     if (c->f10 == 0x1E) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -395,10 +431,41 @@ void func_80101680(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016B0);
+/* Title controller: at its counter 0 the third object takes f09 = 3, state 0 and a zero in the word at 0x24; at 0x3C it takes f09 = 0 and
+ * state 0. */
+void func_801016B0(TitleCtl *c) {
+    StgRec *o = PS1_P(StgRec, c->f28);
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801016EC);
+    if (c->f10 == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        o->f09 = 3;
+        o->state = 0;
+        o->f24 = 0;
+    }
+    if (c->f10 == 0x3C) {
+        o->f09 = 0;
+        o->state = 0;
+    }
+}
 
+void func_8011877C(StgPos *src, s16 ang_x, s16 ang_y);
+/* Title controller: at its counter 0 calls func_8011877C twice with a position on the stack (0x260, -0x1D70, -0xF0 and 0x1D0, -0x1D70, -0xB0) and the
+ * angles 0x250/0x50 and 0x250/0x8E0. */
+void func_801016EC(TitleCtl *c) {
+    StgPos pos;
+
+    if (c->f10 == 0) {
+        pos.x = 0x260;
+        pos.y = -0x1D70;
+        pos.z = -0xF0;
+        func_8011877C(&pos, 0x250, 0x50);
+        pos.x = 0x1D0;
+        pos.y = -0x1D70;
+        pos.z = -0xB0;
+        func_8011877C(&pos, 0x250, 0x8E0);
+    }
+}
+
+/* At its counter f10 == 0 the record whose address is in f24 gets f24 = 0xFC380000 and takes f09 = 0xA and state 0. */
 void func_80101764(TitleCtl *c) {
     StgRec *arg0 = (StgRec *)c;
     StgRec *child = PS1_P(StgRec, arg0->f24);
@@ -410,10 +477,12 @@ void func_80101764(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_8010178C(TitleCtl *c) {
 
 }
 
+/* Title controller: at its counter 0x3C the object takes f09 = 0xB and state 0; the record f34 gets mask 0x02 set in f00 and takes f09 = 1. */
 void func_80101794(TitleCtl *c) {
     StgRec *t;
 
@@ -427,8 +496,14 @@ void func_80101794(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_801017E8);
+/* Title controller: at its counter 0 the word at 0x24 of the third object is set to 0xFE400000. */
+void func_801017E8(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f24 = 0xFE400000;
+    }
+}
 
+/* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0. */
 void func_8010180C(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -437,12 +512,21 @@ void func_8010180C(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_8010183C(TitleCtl *c) {
 
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101844);
+/* Title controller: at its counter 0 the third object takes f09 = 0 and state 0, and the object at 0x34 takes state 2. */
+void func_80101844(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->f28)->f09 = 0; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->f28)->state = 0;
+        PS1_P(StgRec, c->f34)->state = 2;
+    }
+}
 
+/* Empty body; does nothing. */
 void func_80101880(TitleCtl *c) {
 
 }
@@ -452,6 +536,8 @@ extern u8 D_8011B4B4[];
 extern u8 D_8011BA4C[];
 u8 *func_8001EAE8(u8 *);
 
+/* Calls func_8001E6C0(0, 0, 0), stores the address of D_8011B4B4 in D_800BC7F0, calls func_8001EAE8 for the 14 entries of 0x14 bytes
+ * from D_8011B388, then stores the address of D_8011BA4C in the controller's callback field cb. */
 void func_80101888(TitleCtl *c) {
     s32 i;
     u8 *p;
@@ -469,6 +555,8 @@ void func_80101888(TitleCtl *c) {
 }
 
 
+/* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
+ * record at cb, passing the controller. */
 void func_8010190C(TitleCtl *c) {
     if (c->f08 != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
@@ -476,8 +564,85 @@ void func_8010190C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_8010194C);
+/* State machine on the state byte, states 0..7 (an unknown state returns). 0 steps once D_80098A72
+ * == 0; 1 steps once func_80042238 on the player record returns nonzero, clearing mask 0x03 of its
+ * byte f00; 2 calls func_8001B33C and Cd_enqueue_4_id(0x20000002) and steps; 3 steps and sets f0C
+ * to 0x1E once func_8001D878 returns nonzero; 4 counts f0C down and, at 0, calls func_80017C30(2)
+ * and steps; 5 calls func_80101888 and steps. State 6 steps once D_80098A72 == 0 and
+ * (func_8001DE84() != 0 or f08 == 0xFF), calling func_80017C30(10), and then falls into state 7,
+ * which runs func_8010190C, func_8001EC0C and func_8001F070; if the state is 7 by then and
+ * D_80098A72 == 0 it sets the D_800C3560 work block, calls func_8001DCD0(0x605), clears f00,
+ * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
+void func_8010194C(TitleCtl *arg0) {
+    switch (arg0->state) {
+    case 0:
+        if (D_80098A72 == 0) {
+            arg0->state++;
+        }
+        return;
+    case 1: {
+        PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
+        if (func_80042238(D_800B51B0) != 0) {
+            pl->f00 &= 0xFC;
+            arg0->state++;
+        }
+        return;
+    }
+    case 2:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x20000002);
+        arg0->state++;
+        return;
+    case 3:
+        if (func_8001D878() != 0) {
+            arg0->f0C = 0x1E;
+            arg0->state++;
+        }
+        return;
+    case 4:
+        if (--arg0->f0C == 0) {
+            func_80017C30(2);
+            arg0->state++;
+        }
+        return;
+    case 5:
+        func_80101888(arg0);
+        arg0->state++;
+        return;
+    case 6:
+        if (D_80098A72 == 0 && (func_8001DE84() != 0 || arg0->f08 == 0xFF)) {
+            func_80017C30(10);
+            arg0->state++;
+        }
+        /* fallthrough */
+    case 7:
+        func_8010190C(arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if (arg0->state == 7 && D_80098A72 == 0) {
+            D_800C356C[0] = 2;
+            D_800C356E = 2;
+            D_800C356F = 0;
+            D_800C3560[0] = 0;
+            D_800C3562[0] = 0;
+            D_800C3564[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (12 differing lines) */
+            func_8001DCD0(0x605);
+            arg0->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            func_80042314(D_800B51B0);
+        }
+        break;
+    default:
+        return;
+    }
+}
+
+/* Title controller: at its counter 0xF the record f28 takes f09 = 1 and state 0. */
 void func_80101B6C(TitleCtl *c) {
     if (c->f10 == 0xF) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -486,12 +651,66 @@ void func_80101B6C(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101B9C);
+u8 *func_80116D60(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
+extern u32 D_8012243C; /* address of an object (a StgRec) */
+extern u32 D_80122440; /* address of an object (a StgRec) */
+extern u32 D_80122444; /* address of an object (a StgRec) */
+extern u32 D_80122448; /* address of an object (a StgRec) */
+extern u32 D_8012244C; /* address of an object (a StgRec) */
 
+/* A step of the title scene controller (frame counter f10). On frame 0 it resets the object whose address is in f28 (f09 = 3, state 0). On frames 0xE6, 0xF0, 0xF5 and
+ * 0x104 it spawns an effect (func_80116D60, no owner, word -2) at a point offset from that object's position and keeps its address in D_8012243C..D_8012244C; frame 0xE6 spawns a
+ * second one at a fixed point. */
+void func_80101B9C(TitleCtl *ctl) {
+    StgMove *target = PS1_P(StgMove, ctl->f28);
+    /* kept as written: `base_x/y/z` as u32 or s32 changes 1 line each (the halfword zero-extension) */
+    u16 base_x = target->pos.x;
+    /* kept as written: as base_x */
+    u16 base_y = target->pos.y;
+    /* kept as written: as base_x */
+    u16 base_z = target->pos.z;
+    s16 at[3];
+
+    if (ctl->f10 == 0) {
+        PS1_P(StgRec, ctl->f28)->f09 = 3;
+        PS1_P(StgRec, ctl->f28)->state = 0;
+    }
+    if (ctl->f10 == 0xE6) {
+        at[0] = base_x - 0x40;
+        at[1] = base_y - 0x174;
+        at[2] = base_z + 0x58;
+        D_8012243C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+        at[0] = -0x15E;
+        at[1] = -0x226;
+        at[2] = -0x384;
+        D_8012244C = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0xF0) {
+        at[0] = base_x + 0x7E;
+        at[1] = base_y - 0x180;
+        at[2] = base_z + 0x28;
+        D_80122440 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0xF5) {
+        at[0] = base_x + 0x38;
+        at[1] = base_y - 0xE8;
+        at[2] = base_z + 0x78;
+        D_80122444 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+    if (ctl->f10 == 0x104) {
+        at[0] = base_x - 0x28;
+        at[1] = base_y - 0x128;
+        at[2] = base_z + 0xC4;
+        D_80122448 = PS1_A(func_80116D60((u16 *)at, 1, 1, 0, -2, 0));
+    }
+}
+
+/* Empty body; does nothing. */
 void func_80101D80(TitleCtl *c) {
 
 }
 
+/* Title controller: at its counter 0x23 the byte at offset 0x128 of the record f28 is set to 0xC. */
 void func_80101D88(TitleCtl *c) {
     StgRec *arg0 = (StgRec *)c;
 
@@ -500,18 +719,22 @@ void func_80101D88(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80101DAC);
+/* Title controller: at its counter 0 the sprite object takes f09 = 1 and state 0. */
+void func_80101DAC(TitleCtl *c) {
+    if (c->f10 == 0) {
+        PS1_P(StgRec, c->obj)->f09 = 1; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->obj)->state = 0;
+    }
+}
 
+/* Empty body; does nothing. */
 void func_80101DDC(TitleCtl *c) {
 
 }
 
-extern u32 D_8012243C; /* address of an object (a StgRec) */
-extern u32 D_80122440; /* address of an object (a StgRec) */
-extern u32 D_80122444; /* address of an object (a StgRec) */
-extern u32 D_80122448; /* address of an object (a StgRec) */
-extern u32 D_8012244C; /* address of an object (a StgRec) */
-
+/* Title controller: at its counter 0 the records f28 and obj take f09 = 0 and state 0, and func_80031988 is called with each of the five
+ * addresses D_8012243C..D_8012244C; at 0x3C it calls func_80031618() and, if the result is not 0, stores kind = 1, f2 = 5, f0C = 5, f0E = 2,
+ * f1C = -0x100, f1E = -0x2D8, f0D = 0 and f20 = -0x370 into it. */
 void func_80101DE4(TitleCtl *c) {
     StgFx *fx;
 
@@ -545,6 +768,8 @@ void func_80101DE4(TitleCtl *c) {
 
 void func_8002EE90(s32 a, s32 b);
 
+/* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0, its byte at offset 0x128 is set to 0xD, and
+ * func_8002EE90(0x40, 0x80) is called. */
 void func_80101EF0(TitleCtl *c) {
     if (c->f10 == 0) {
         /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
@@ -555,6 +780,7 @@ void func_80101EF0(TitleCtl *c) {
     }
 }
 
+/* Title controller: at its counter 0 the object takes f09 = 0 and state 0. */
 void func_80101F44(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
@@ -563,6 +789,7 @@ void func_80101F44(TitleCtl *c) {
     }
 }
 
+/* Empty body; does nothing. */
 void func_80101F74(TitleCtl *c) {
 
 }
@@ -572,8 +799,12 @@ extern u8 D_8011BB14[0x28];
 extern u8 D_8011BB3C[];
 extern u8 D_8011BE44[];
 
+/* Clears the low two bits of f00 in the record D_800B51B0, calls func_8001E6C0(0, 0, 0), stores the address of D_8011BB3C in D_800BC7F0,
+ * sets D_800C3588 to 2, calls func_8001EAE8 for D_8011BB14 and D_8011BB14 + 0x14, stores the address of D_8011BE44 in the callback field
+ * cb and clears f0B, f0A and f0C. */
 void func_80101F7C(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    /* unused frame slot shared with the sibling functions func_80104BE4, func_80106584, func_80107B48 (in this unit): the same 40 B frame, registers saved at sp+24/28/32, unused local area sp+16..23, sp+36..39 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
     pl->f00 &= 0xFC;
@@ -589,6 +820,8 @@ void func_80101F7C(TitleCtl *c) {
 }
 
 
+/* When the byte f08 is not 0xFF: calls the code address held in the word at +4 of the callback
+ * record at cb, passing the controller. */
 void func_80102018(TitleCtl *c) {
     if (c->f08 != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
@@ -596,7 +829,79 @@ void func_80102018(TitleCtl *c) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_801010C4", func_80102058);
+void func_8005D7C0(void);
+void func_8005D9EC(void);
+
+/* State machine on the state byte, states 0..6 (an unknown state returns). 0 calls func_8005D7C0
+ * and steps once func_80042238 on the player record returns nonzero; 1 calls func_8001B33C and
+ * Cd_enqueue_4_id(0x20000001) and steps; 2 steps and sets f0C to 0x1E once func_8001D878 returns
+ * nonzero; 3 counts f0C down and steps at 0; 4 calls func_80101F7C, steps and falls into 5. State
+ * 5 steps once D_80098A72 == 0 and (f08 == 0xFF or func_8001DE84() != 0), calling
+ * func_80017C30(10), and falls into state 6, which runs func_80102018, func_8001EC0C and
+ * func_8001F070; if the state is 6 by then and D_80098A72 == 0 it calls func_8005D9EC, sets the
+ * D_800C3560 work block, calls func_8001DCD0(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
+ * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
+void func_80102058(TitleCtl *arg0) {
+    switch (arg0->state) {
+    case 0:
+        func_8005D7C0();
+        if (func_80042238(D_800B51B0) != 0) {
+            arg0->state++;
+        }
+        return;
+    case 1:
+        func_8001B33C();
+        Cd_enqueue_4_id(0x20000001);
+        arg0->state++;
+        return;
+    case 2:
+        if (func_8001D878() != 0) {
+            arg0->f0C = 0x1E;
+            arg0->state++;
+        }
+        return;
+    case 3:
+        if (--arg0->f0C == 0) {
+            arg0->state++;
+        }
+        return;
+    case 4:
+        func_80101F7C(arg0);
+        arg0->state++;
+        /* fallthrough */
+    case 5:
+        if (D_80098A72 == 0 && (arg0->f08 == 0xFF || func_8001DE84() != 0)) {
+            func_80017C30(10);
+            arg0->state++;
+        }
+        /* fallthrough */
+    case 6:
+        func_80102018(arg0);
+        func_8001EC0C();
+        func_8001F070();
+        if (arg0->state == 6 && D_80098A72 == 0) {
+            func_8005D9EC();
+            D_800C356C[0] = 2;
+            D_800C356F = 4;
+            D_800C356E = 0;
+            D_800C3560[0] = 0;
+            D_800C3562[0] = 0;
+            D_800C3564[0] = 0;
+            D_800C356A[0] = 0;
+            D_800C356D[0] = 0;
+            D_800C3571[0] = 0xFF;
+            *(u8 *)D_800C3570 = 0xFF; /* u8 view: the plain s8 store loads -1 into a second register (11 differing lines) */
+            func_8001DCD0(0x606);
+            arg0->f00 = 0;
+            Cd_enqueue_2(0, 1, 0);
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            func_80042314(D_800B51B0);
+        }
+        break;
+    default:
+        return;
+    }
+}
 
 typedef struct { s16 a, b, c, d; } P8; /* two words copied as one unit (lwl/lwr pairs in the asm), halfword aligned */
 PS1_LAYOUT(P8, 8);
@@ -607,7 +912,8 @@ extern u32 D_8011BE9C[];
  * +0x32A, runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and
  * 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x334 and starts the effect func_800341BC
  * on them. Clears the word +0x33C. */
-void func_8010226C(StgRec *arg0) {
+void func_8010226C(ObjHdr *h) {
+    StgRec *arg0 = (StgRec *)h;
     u8 *s;
 
     arg0->fAD = arg0->fAC;
@@ -780,18 +1086,20 @@ void func_80102600(StgRec *arg0) {
     }
 }
 
-void func_80102864(u8 *arg0) {
+/* Calls func_80031824 with the record pointer. */
+void func_80102864(StgRec *h) {
+    u8 *arg0 = (u8 *)h;
     func_80031824(arg0);
 }
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as func_80102AE0's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),
  * +0xAC = 0, the group's +0x4 = 0x1E and +0x8 = 0 and clears bit 7 of +0x3. Phase 1 counts the group's +0x4 down and sets group flag 1 when it goes below 0. Phase 2 sets group flag 0x20 and,
- * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (func_8001DA58), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
+ * with bit 5 of +0x3 set, asks the scene flag numbered by +0x362 (Sce_flag_test), else tests the word +0x33C & 0xFFFFFF unless +0x80 is up to 0x31FFFF (then it counts as set); when set
  * the record goes to +0x9 = 3, +0xA = 0. */
 void func_80102884(StgRec *rec) {
     u8 *group = (u8 *)rec + 0x328; /* PS1-layout */
     s32 trigger;
-    u16 countdown;
+    u32 countdown;
 
     switch (rec->state) {
     case 0:
@@ -813,7 +1121,7 @@ void func_80102884(StgRec *rec) {
     case 2:
         *(u16 *)group |= 0x20;
         if (rec->f03 & 0x20) {
-            trigger = func_8001DA58(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
+            trigger = Sce_flag_test(*(u16 *)((u8 *)rec + 0x362)); /* PS1-layout */
         } else {
             if ((u32)rec->f80 <= 0x31FFFF) {
                 goto set;

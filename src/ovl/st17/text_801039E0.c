@@ -32,12 +32,12 @@ void func_80100760(StgRec *arg0);
 void func_80100768(StgRec *arg0);
 void func_80100770(StgRec *arg0);
 extern u32 D_8011AEE4[];
-void func_8010093C(StgRec *arg0);
+void func_8010093C(ObjHdr *arg0);
 void func_80101D04(StgRec89 *arg0, s32 arg1);
 extern u32 D_8011AF14[];
-void func_80101D10(StgRec *arg0);
+void func_80101D10(ObjHdr *arg0);
 extern u32 D_8011B028[];
-void func_80102FD8(StgRec *arg0);
+void func_80102FD8(ObjHdr *arg0);
 /* The object a swaying part watches (PS1-layout: the byte at 0x09 is its phase, the signed byte at 0x0E a request; only the fields seen). */
 typedef struct {
     u8 pad0[0x9];
@@ -65,6 +65,24 @@ typedef struct {
 } StgSwayRec;
 PS1_LAYOUT(StgSwayRec, 0x20);
 
+/* Per-frame step of a part driven by the record arg1 (st) and an object whose address is held in
+ * its first word (src). Before the switch: when f0B is nonzero and below 6 and the signed byte at
+ * src + 0x0E is above 0, f0B = 6. Switch on f0B. Case 0 sets f44, st fE and st f10 to 0, increments
+ * f0B and falls into case 1. Case 1 increments f0B when the byte at src + 9 is 2. Case 2 subtracts
+ * 0x80 from pos.z and increments st fE; when st fE reaches 0x60 it sets pos.y to 0, pos.z to 0x800
+ * (f0C 0), 0xA00 (f0C 1 or 2) or 0xC00 (f0C 3 or 4), sets (st fE, st f10) to (0, 0x10) when f0C is
+ * 0, (8, 8) when f0C is 1 or 2, else (0x10, 0), and increments f0B. Case 3 decrements st fE while
+ * it is nonzero, else increments f0B. Case 4 subtracts 0x10 from pos.y; when pos.y is below -0x7FF
+ * it sets pos.y to -0x800 and increments f0B, else decrements f46 when f46 is 3 or more. Case 5
+ * sets f0B to 8 when st f10 is 0, else decrements st f10. Case 6 increments f0B when the signed
+ * byte at src + 0x0E is 2. Case 7 sets pos.z by f0C as in case 2, then pos.y to -0x800 and
+ * increments f0B. Case 8, when the byte at src + 9 is 3: st fE = 0x80, f46 = 4, (f44, f48) = (0,
+ * 0), (4, 0), (-4, 4), (8, 4) or (-8, 8) for f0C 0 to 4, f0B++. Case 9 either (st fE is 0) zeroes
+ * f44, f48 and f46 and increments f0B, or adds f44, f46 and f48 to pos.x, y and z and decrements st
+ * fE. Case 10 sets the mask 0x0002 in st f4, zeroes f48, f46, f44, st f16, f14, f12 and fE, sets st
+ * f10 to f0C * 64 and increments f0B. Case 11, when st f10 is 0: func_8001A050(0x1A0, &pos), f48 =
+ * 0, st f1C = st f6 & 0xF00, f0B = 0, state++; else f48 = -8 and st f10--; either way pos.z += f48.
+ * After the switch, f1C, f20 and f24 get pos.x, y and z shifted left 16. */
 void func_801039E0(StgRec *arg0, s32 *arg1) {
     StgSwayRec *st = (StgSwayRec *)arg1;
 
@@ -254,6 +272,21 @@ typedef struct {
 } StgSwingRec;
 PS1_LAYOUT(StgSwingRec, 0x20);
 
+/* Per-frame step of a part swinging on a circle, driven by the record arg1 (st). Case 0 of f0B
+ * zeroes st fE, f10, f1A, f16 and f18, sets st f1E to (f6 >> 2) & 7 when the mask 0x0001 of st f6
+ * is set, else to -((f6 >> 4) & 7), increments f0B and falls into case 1. Case 1, while st fE is
+ * below 0x140 (signed): st fE selects, on exact values, f16 = -1 and f18 = 0x14 (0), f18 = -0x14
+ * (0x60), f16 = 1 (0x80), the mask 0x0040 set in st f4 (0xA0), f16 = 0 (0x20 and 0xC0), f18 = 0
+ * (0x40 and 0xE0), f18 = 0x14 (0x100), f16 = -1 (0x120); then st f1C += st f1E and st fE++. Case 1
+ * once st fE is 0x140 or more: f16 = f18 = 0, mask 0x0040 set in st f4, state++ when (s8)f0E is
+ * below 3 and (s8)f0F is nonzero, f0B = 0. After the switch, for every f0B: f48 += st f16, pos.z +=
+ * f48, st f1A += st f18, pos.x = (f1A * rsin(f1C)) >> 12, pos.y = ((f1A * rcos(f1C)) >> 12) -
+ * 0x600, f44 = 1 when pos2.x is below pos.x else -1. When the mask 0x0040 of st f4 is set: pos.y =
+ * -0x600, pos.x = 0, pos.z = -0x800 when st fE is 0xA1 else 0x800, and the mask 0x0040 is cleared.
+ * Then f1C, f20 and f24 get pos shifted left 16; the mask 0x0008 of st f4 is cleared when pos.z is
+ * below 0x300, else set when the mask 0x0001 of st f6 is set and pos.y is below -0x600. When
+ * (u32)f80 is at most 0x8FFFF and the mask 0x0080 of st f4 is clear, it is set and
+ * func_8001A050(0x150, &pos) is called; when (u32)f80 is above 0x240000 the mask 0x0080 is cleared. */
 void func_80103E6C(StgRec *arg0, s32 *arg1) {
     StgSwingRec *st = (StgSwingRec *)arg1;
     s16 z;
@@ -353,7 +386,139 @@ void func_80103E6C(StgRec *arg0, s32 *arg1) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_8010421C);
+typedef struct {
+    u32 link;       /* 0x00, address of the linked object (a StgRec) */
+    u16 flags;      /* 0x04 */
+    u8 pad6[0x8];
+    s16 fE;         /* 0x0E, step counter */
+    s16 f10;        /* 0x10 */
+    s16 f12;        /* 0x12, velocity x */
+    s16 f14;        /* 0x14, velocity y */
+    s16 f16;        /* 0x16, velocity z */
+} StgMotion;
+PS1_LAYOUT(StgMotion, 0x18);
+
+/* Per-frame step of a part moved by velocity steps, driven by the record arg1 (a StgMotion, with a
+ * link to another StgRec). Case 0 of f0B zeroes arg1 f10 and fE, clears the mask 0x0008 of arg1
+ * flags, zeroes f48, f46 and f44, increments f0B and falls into case 1. Case 1, while arg1 fE is
+ * below 0x40, selects on fE: f14 = -1, f12 = -1 when f0D is 0 else 1, f16 = 2 (0); f16 = 0 (0xC);
+ * f12 = 0 and f14 = 0 (0x10); f14 = 1 (0x20); f12 = 1 when f0D is 0 else -1, and f14 = 0 (0x30);
+ * f16 = -2 (0x34); then fE++. Case 1 once fE is 0x40 or more: zeroes f12, f14 and f16, decrements
+ * the byte f0F of the linked record and increments f0B. Case 2: when the signed byte f0F of the
+ * linked record is 0 or less, fE = 0 and f0B++. Case 3, while fE is below 0x28: f14 = 1 when f0D is
+ * 0 else -1 (fE 0), f14 = 0 (8), f14 = -1 when f0D is 0 else 1 (0x20), then fE++; once fE is 0x28
+ * or more, f14 = 0 and f0B++. Case 4 sets f0B = 0 and increments state. After the switch: f44 +=
+ * f12, f46 += f14, f48 += f16, pos.x, y and z += f44, f46 and f48, and f1C, f20 and the word at
+ * +0x24 get pos.x, y and z shifted left 16. */
+void func_8010421C(StgRec *arg0, s32 *h) {
+    StgMotion *arg1 = (StgMotion *)h; /* the table passes the motion record as s32 * */
+    s32 dir;
+
+    switch (arg0->f0B) {
+    case 0:
+        arg1->f10 = 0;
+        arg1->fE = 0;
+        arg1->flags &= 0xFFF7;
+        arg0->f48 = 0;
+        arg0->f46 = 0;
+        arg0->f44 = 0;
+        arg0->f0B++;
+        /* fallthrough */
+    case 1:
+        if (arg1->fE < 0x40) {
+            switch (arg1->fE) {
+            case 0:
+                /* f0D is read in each arm: caching it in a local changes 82 lines and shrinks the function from 636 to 604 bytes */
+                if (arg0->f0D == 0) {
+                    dir = -1;
+                } else {
+                    dir = 1;
+                }
+                arg1->f14 = -1;
+                arg1->f12 = dir;
+                arg1->f16 = 2;
+                break;
+            case 0xC:
+                arg1->f16 = 0;
+                break;
+            case 0x10:
+                arg1->f12 = 0;
+clear_vy: /* shared with the case 8 of the step-3 switch below */
+                arg1->f14 = 0;
+                break;
+            case 0x20:
+                arg1->f14 = 1;
+                break;
+            case 0x30:
+                if (arg0->f0D == 0) {
+                    dir = 1;
+                } else {
+                    dir = -1;
+                }
+                arg1->f12 = dir;
+                goto clear_vy; /* shared tail: the original jumps into the step-1 switch, one copy of the code */
+            case 0x34:
+                arg1->f16 = -2;
+                break;
+            }
+            arg1->fE++;
+        } else {
+            arg1->f12 = 0;
+            arg1->f14 = 0;
+            arg1->f16 = 0;
+            PS1_P(StgRec, arg1->link)->f0F--;
+            arg0->f0B++;
+        }
+        break;
+    case 2:
+        if ((s8)PS1_P(StgRec, arg1->link)->f0F <= 0) {
+            arg1->fE = 0;
+            arg0->f0B++;
+        }
+        break;
+    case 3:
+        if (arg1->fE < 0x28) {
+            switch (arg1->fE) {
+            case 0:
+                if (arg0->f0D == 0) {
+                    dir = 1;
+                } else {
+                    dir = -1;
+                }
+                arg1->f14 = dir;
+                break;
+            case 8:
+                goto clear_vy; /* shared tail with the 0x30 and 0x10 arms of the step-1 switch */
+            case 0x20:
+                if (arg0->f0D == 0) {
+                    dir = -1;
+                } else {
+                    dir = 1;
+                }
+                arg1->f14 = dir;
+                break;
+            }
+            arg1->fE++;
+        } else {
+            arg1->f14 = 0;
+            arg0->f0B++;
+        }
+        break;
+    case 4:
+        arg0->f0B = 0;
+        arg0->state++;
+        break;
+    }
+    arg0->f44 += arg1->f12;
+    arg0->f46 += arg1->f14;
+    arg0->f48 += arg1->f16;
+    arg0->pos.x += arg0->f44;
+    arg0->pos.y += arg0->f46;
+    arg0->pos.z += arg0->f48;
+    arg0->f1C = (u32)arg0->pos.x << 0x10;
+    arg0->f20 = (u32)arg0->pos.y << 0x10;
+    *(u32 *)((u8 *)arg0 + 0x24) = (u32)arg0->pos.z << 0x10; /* PS1-layout */
+}
 
 /* The record handed to func_80104498, func_80104BBC and func_80104D78 as the second argument (PS1-layout: offsets in the comments; only the fields seen). */
 typedef struct {
@@ -378,6 +543,20 @@ PS1_LAYOUT(StgStepRec, 0x26);
 void func_80104BBC(StgRec *arg0, s32 *arg1);
 void func_80104D78(StgRec *arg0, s32 *arg1);
 
+/* Per-frame step of a part moved by velocity steps, driven by the record arg1 (st). Case 0 of f0B
+ * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
+ * else st f20 = -0x300 and st f22 = pos.y + 0x200; st f24 = pos.z, st f1A = st f6 & 1, f0B++, falls
+ * into case 1. Case 1 calls func_80104BBC(arg0, st) when st f1A is 0, else func_80104D78(arg0, st).
+ * Case 2, while st fE is below 0x50, selects on fE: (f12, f14) = (1, 0), f20 = 0x300, f22 = pos.y -
+ * 0x200 when pos.x is below 0, else (-1, 0), f20 = -0x300, f22 = pos.y + 0x200, then in both f24 =
+ * pos.z (0); the mask 0x0008 set in st f4 (8); f12 = 0 and f14 = -1 when pos.x is below 0 else 1
+ * (0x20); f12 = -1 when pos.x is 0 or more else 1, and f14 = 0 (0x30); f14 = -1 when pos.x is below
+ * 0 else 1 (0x40); the mask 0x0008 cleared in st f4 (0x48); then st fE++. Case 2 once st fE is 0x50
+ * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
+ * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
+ * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
+ * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * (u32)f80 is above 0x240000) runs as in func_80103E6C. */
 void func_80104498(StgRec *arg0, s32 *arg1) {
     StgStepRec *st = (StgStepRec *)arg1;
 
@@ -524,6 +703,14 @@ void func_8010483C(StgRec *obj, u8 *blk) {
 
 void func_80104B34(s16 *arg0);
 
+/* Rotates the offset (0x600, 0, 0) by the f56 of arg0 (Offset_rotate_y) and rounds it with
+ * func_80030150 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
+ * -0x440 (and 0xC80, 0xD00 before it), allocates a record with func_80031518(); when it is
+ * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
+ * +0x1C, arg0's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
+ * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
+ * func_80104B34(&pos). When either allocation succeeded, calls func_8001A050(0xD0, &o->pos) with o
+ * the second allocation, which is NULL when that one failed. */
 void func_80104900(void *arg0, void *arg1) {
     s32 fix[4];
     u16 pos[4]; /* the rounded position (func_80030150 writes x, y, z); read back as halfwords */
@@ -532,7 +719,7 @@ void func_80104900(void *arg0, void *arg1) {
     StgRec *o;
 
     made = 0;
-    func_80030058(fix, ((StgRec *)arg0)->f56, 0x600, 0, 0);
+    Offset_rotate_y(fix, ((StgRec *)arg0)->f56, 0x600, 0, 0);
     func_80030150(fix, (s16 *)pos);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
@@ -540,7 +727,7 @@ void func_80104900(void *arg0, void *arg1) {
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 0x34;
-        func_80030058((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, 0x440);
+        Offset_rotate_y((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, 0x440);
         *(VECTOR *)((u8 *)o + 0x1C) = off; /* PS1-layout: the four words at 0x1C, copied whole */
         o->f1C += ((StgRec *)arg0)->f1C;
         o->f20 += ((StgRec *)arg0)->f20;
@@ -563,7 +750,7 @@ void func_80104900(void *arg0, void *arg1) {
         o->f02 = 1;
         o->f04 = 0;
         o->f0F = 0x34;
-        func_80030058((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, -0x440);
+        Offset_rotate_y((s32 *)&off, ((StgRec *)arg0)->f56, 0xC80, 0xD00, -0x440);
         *(VECTOR *)((u8 *)o + 0x1C) = off; /* PS1-layout: the four words at 0x1C, copied whole */
         o->f1C += ((StgRec *)arg0)->f1C;
         o->f20 += ((StgRec *)arg0)->f20;
@@ -587,6 +774,8 @@ void func_80104900(void *arg0, void *arg1) {
 
 u32 *func_8002D464(void);
 
+/* Gets a GPU packet from func_8002D464() and fills it: word [2] = (u16)arg0[0] | arg0[1] << 16,
+ * word [4] = arg0[2], and words [1], [3], [5], [6], [7], [8] and [9] with constants. */
 void func_80104B34(s16 *arg0) {
     u32 *temp_v0;
 
@@ -602,6 +791,13 @@ void func_80104B34(s16 *arg0) {
     temp_v0[8] = 8;
 }
 
+/* One step of a timed motion on the record arg1 (st) for arg0. While st fE is below 0x8A, selects
+ * on fE: f12 = f14 = 0 and f16 = -4 (0); f16 = 0 (0x15); f16 = 4 and the mask 0x0008 set in st f4
+ * (0x30); f12 = 4 when pos.x is below 0 else -4 (0x31); f12 = -4 when pos.x is above 0 else 4
+ * (0x49); f12 = 0 (0x41 and 0x59); f16 = 0, the mask 0x0008 cleared in st f4 and f14 = 1 when pos.x
+ * is below 0 else -1 (0x5A); f14 = 0 (0x6A); f16 = -4 (0x75); f14 = -1 when pos.x is below 0 else 1
+ * (0x7A); then st fE++ and returns. Once st fE is 0x8A or more: zeroes f12, f14, f16 and fE, sets
+ * the mask 0x0040 in st f4 and increments arg0's f0B. */
 void func_80104BBC(StgRec *arg0, s32 *arg1) {
     if (((StgStepRec *)arg1)->fE < 0x8A) {
         switch (((StgStepRec *)arg1)->fE) {
@@ -653,6 +849,14 @@ void func_80104BBC(StgRec *arg0, s32 *arg1) {
     arg0->f0B++;
 }
 
+/* One step of a timed motion on the record arg1 (st) for arg0, like func_80104BBC with other
+ * values. While st fE is below 0x8A, selects on fE: f12 = f14 = 0 and f16 = -3 (0); f16 = 0 (0x20);
+ * f16 = 3 and the mask 0x0008 set in st f4 (0x25); f12 = 4 when pos.x is below 0 else -4 (0x31);
+ * f12 = -4 when pos.x is above 0 else 4 (0x49); f12 = 0 (0x41 and 0x59); f14 = 1 when pos.x is
+ * below 0 else -1 (0x5A); f16 = 0 and the mask 0x0008 cleared in st f4 (0x65); f14 = 0 and f16 = -3
+ * (0x6A); f14 = -1 when pos.x is below 0 else 1 (0x7A); then st fE++ and returns. Once st fE is
+ * 0x8A or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and increments arg0's
+ * f0B. */
 void func_80104D78(StgRec *arg0, s32 *arg1) {
     if (((StgStepRec *)arg1)->fE < 0x8A) {
         switch (((StgStepRec *)arg1)->fE) {
@@ -706,6 +910,7 @@ void func_80104D78(StgRec *arg0, s32 *arg1) {
 
 extern u32 D_8011B0A8[];
 
+/* Calls the handler D_8011B0A8[f09] with arg0, then func_80032488(arg0) when f0C is nonzero. */
 void func_80104F38(ObjHdr *arg0) {
     PS1_FN(StgFn, D_8011B0A8[((StgRec *)arg0)->f09])((StgRec *)arg0);
     if (((StgRec *)arg0)->f0C != 0) {
@@ -713,11 +918,54 @@ void func_80104F38(ObjHdr *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_801039E0", func_80104F98);
-
+extern s32 D_800C4C58;
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
+u8 *func_80031618(void);
 
+/* When state is 0: f0C = 0, f158 and the word at +0x15C get constants, the mask 0x02 is set in f00,
+ * func_8002F9C4(arg0, NULL) and func_800322A8(arg0, 0, 0) are called, state++, then for i in 0..2
+ * and j in 0..1 a record is taken from func_80031618() and, when non-NULL, gets kind = 1, f2 =
+ * 0x1A, f3 = 0, f0C = arg0's f01 and f0D = i + 1. Whatever the state, f0C is incremented when
+ * D_800C4C58 is 0xF. */
+void func_80104F98(StgRec *arg0) {
+    u8 i; /* narrow counters: the original masks them with 0xFF (andi/sltiu); widening them changes 2 lines and shrinks the function from 304 to 300 bytes */
+    u8 j;
+    StgFx *fx;
+
+    if (arg0->state == 0) {
+        arg0->f0C = 0;
+        arg0->f158 = 0x02000200;
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: f15C and f15E set as one word */
+        arg0->f00 |= 2;
+        func_8002F9C4((u8 *)arg0, NULL);
+        func_800322A8((u8 *)arg0, 0, 0);
+        arg0->state++;
+        for (i = 0; i < 3; i++) {
+            for (j = 0; j < 2; j++) {
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 1;
+                    fx->f2 = 0x1A;
+                    fx->f3 = 0;
+                    fx->f0C = arg0->f01; /* stored before f0D: the original loads f01, stores f0D, then f0C */
+                    fx->f0D = i + 1;
+                }
+            }
+        }
+    }
+    if (D_800C4C58 == 0xF) {
+        arg0->f0C++;
+    }
+}
+
+/* Copies pos, fix and rot to pos2, fix2 and rot2 and fAC to fAD. When f08 is 0: sets the mask 0x42
+ * in f00, calls func_8002F9C4(arg0, 0), sets f158, the word at +0x15C and f15E to constants, zeroes
+ * f78, fAC, f48 and f09, sets fAD to 0xFF and increments f08. When f0C is below 5: f48 = -((5 -
+ * f0C) * 4) when pos.z is above f0C * 0x3B0 + 0x1E00, else when f48 is negative it is raised by 8
+ * and clamped to at most 0. Then pos.z += f48 and fix.z = pos.z shifted left 16. When (u8)fAC
+ * differs from fAD it calls func_800322A8(arg0, (u8)fAC, 0) and returns; else it calls
+ * func_80032488(arg0). */
 void func_801050C8(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
 
@@ -759,6 +1007,9 @@ void func_801050C8(ObjHdr *h) {
     func_80032488(arg0);
 }
 
+/* Decrements f0D of arg0; when it reaches 0, or when f08 of the record whose address is in f2C is
+ * 2, f0D = 0 and f08++. Then the word at +0x18 = f0D + (f0D << 8) + (f0D << 16) + a constant, the
+ * halfword at +0x24 += (s8)f0F and the halfword at +0x1E += f28. */
 void func_8010526C(StgRec *arg0) {
     StgRec *parent = PS1_P(StgRec, arg0->f2C);
     s32 c;
@@ -774,23 +1025,32 @@ void func_8010526C(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x1E) += arg0->f28;
 }
 
+/* Sets the mask 0x02 in f00, increments f08 and calls func_8010526C(arg0). */
 void func_801052F8(StgRec *arg0) {
     arg0->f00 |= 2;
     arg0->f08++;
     func_8010526C(arg0);
 }
 
-void func_8010532C(u8 *arg0) {
-    func_80031988(arg0);
+/* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
+void func_8010532C(StgRec *rec) {
+    func_80031988((u8 *)rec);
 }
 
 extern u32 D_8011B0AC[];
 
+/* Calls the handler D_8011B0AC[f08] with arg0. */
 void func_8010534C(StgRec *arg0) {
     PS1_FN(StgFn, D_8011B0AC[arg0->f08])(arg0);
 }
 
-u8 *func_80031618(void);
+/* Increments f0B; when it becomes 8, takes a record p from func_80031618() and, when non-NULL: p[0]
+ * = 1, p[3] = 1, p[6] = f06, p[0xC] = 0, p[0xD] = (rand() & 7) * 2 + 0x40, halfword +0x1C = arg0's
+ * halfword +0x1C + (rand() & 0xF), halfword +0x1E copied from arg0, halfword +0x20 = arg0's
+ * halfword +0x20 + (rand() & 0xF), word +0x14 = a constant, p[0x22] = (rand() & 3) * 0x20 + 0x20,
+ * p[0x23] = 0, halfword +0x24 = (s8)f0E, p[0xF] = f0F, word +0x28 = f28, word +0x2C = the address
+ * of arg0. It then calls func_8010534C(p) as many times as the halfword at arg0 + 0x26 says (signed
+ * compare), zeroes that halfword and sets f0B = rand() & 3. */
 void func_80105388(StgRec *arg0) {
     u8 *p;
     s32 i;
@@ -837,6 +1097,10 @@ void func_801054D0(ObjHdr *h) {
     func_80031988((u8 *)h);
 }
 
+/* Takes a record p from func_80031618(); when non-NULL: p[0] = 1, p[2] = 0, p[3] = 0, p[0xC] = 0,
+ * p[0xE] = a, p[0xF] = b, halfwords +0x1C, +0x1E and +0x20 = pos[0], pos[1] and pos[2], halfword
+ * +0x26 = n, the mask 0x20 of p[6] set when flag is nonzero, else cleared, word +0x28 = w, then
+ * func_80105388(p) is called n times. Returns p (NULL when no record was available). */
 u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
     u8 *p = func_80031618();
     s32 i;
@@ -880,6 +1144,13 @@ PS1_LAYOUT(StgSpark18, 0x18);
 
 extern StgSpark18 D_8011B0B8[32];
 
+/* When f08 is 0: f28 = 0 and f08++, then falls into case 1. In case 1 (f08 is 0 or 1; other values
+ * do nothing): f28++, then for each of the 0x20 entries e of D_8011B0B8: sp[0..2] = (e pos0 + e
+ * posd * f28) >> 4 per axis (u32 shift, narrowed to s16), with 0x1B1C subtracted from sp[1], sp[3]
+ * = (e dep0 + e depd * f28) >> 4, fade = (e fade0 + e faded * f28) >> 4; when fade is below 0x80 a
+ * GPU packet is taken from func_8002D464() and filled: word [1] = 0x2E808080 - fade * 0x10101, [2]
+ * = (u16)sp[0] | sp[1] << 16, [4] = sp[2], [6] = sp[3], [8] = 0, and [3], [5], [7] and [9] from a
+ * byte (e f14 << 5) + 0x20 and that byte + 0x1F. */
 void func_80105638(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     s16 sp[4]; /* kept on the stack as an array: separate s16 locals go to registers and miss the match */
@@ -942,6 +1213,13 @@ PS1_LAYOUT(StgKey24, 0x24);
 
 extern StgKey24 D_8011B3B8[];
 
+/* Reads the entry key = D_8011B3B8[f0C]. When f08 is 0: sets the mask 0x06 in f00, f03 = key f20,
+ * calls func_8002F9C4(arg0, &f03), f40 = 0x808080, zeroes the halfword at +0xE and f0D, increments
+ * f08 and falls into case 1. In case 1 (f08 is 0 or 1; other values do nothing): the halfword at
+ * +0xE is incremented to t; f38.x, f38.y and f38.z = (key pos0 + key posd * t) >> 4 per axis, with
+ * 0x1B1C subtracted from y; rot = key rot0 + ((key rotd * t) << 7) per axis; RotMatrixYXZ(&rot,
+ * matrix at +0x18); m = (key scl0 + key scld * t) >> 4 as an s16, set to 0 when negative;
+ * ScaleMatrix(matrix at +0x18, (m, m, m)). */
 void func_80105830(ObjHdr *h) {
     StgRec *arg0 = (StgRec *)h;
     SVECTOR rot;

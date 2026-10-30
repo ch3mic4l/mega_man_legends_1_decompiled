@@ -507,6 +507,8 @@ void Logo_slice_done_cb(void) {
 
 /* Uploads the decoded movie frame to VRAM: when the movie is on (D_80059BD8), the twenty 16-pixel-wide slices from the frame buffer
  * (LOGO_FRAME_BUF, two frames, the older one by the parity D_80059C3C) to the rectangles of the current display buffer's set in Logo_slice_rects. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit 224b47069 is the equivalence proof (no functest). */
 void Logo_movie_upload(void) {
     u32 slice_src;
     s32 i;
@@ -525,6 +527,9 @@ void Logo_movie_upload(void) {
         } while (i < 20);
     }
 }
+#else
+INCLUDE_ASM("asm/us/logo/nonmatchings/main", Logo_movie_upload);
+#endif
 
 extern void (*Logo_cmd_handlers[])(void);
 
@@ -784,7 +789,7 @@ void Logo_scene_fade(void) {
 
 /* Scene 1: sets the display up for width index 0 (320 wide) and waits until the command queue is empty, then moves to the next scene. */
 void Logo_scene_wait(void) {
-    s32 pad[2];
+    s32 pad[2]; /* unused 8-byte local area, sibling of Logo_scene_movie: both allocate a 32 B frame and save only ra at sp+24 */
 
     switch (Logo_scene_step) {
     case 0:
@@ -803,7 +808,7 @@ void Logo_scene_wait(void) {
 /* Scene 2: sets the display up for width index 0 and queues the movie (Logo_cmd_enqueue_movie with source 0xD0, last frame 0x91, skip buttons 0x2008),
  * then waits until the queue is empty and moves to the next scene. */
 void Logo_scene_movie(void) {
-    s32 pad[2];
+    s32 pad[2]; /* unused 8-byte local area, sibling of Logo_scene_wait: both allocate a 32 B frame and save only ra at sp+24 */
 
     switch (Logo_scene_step) {
     case 0:

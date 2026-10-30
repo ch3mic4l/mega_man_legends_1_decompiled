@@ -1,14 +1,14 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
 /* Equivalence test of `Card_slot_save_load` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
- * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers func_80053A30 / func_8005382C, the sound call func_8001A008 (a queue write), the
+ * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers Moji_work_stop_all / func_8005382C, the sound call func_8001A008 (a queue write), the
  * save-data packer Save_image_build, the checksums func_80065384 / Save_image_check (their own tests: func_80065384.c, Save_image_check.c) and the card layer's
  * present?, save and load on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
  * The expectation is the original asm, read instruction by instruction (Card_slot_save_load.s of the matching build's split), written as `model()` below in the asm's order,
  * a client of the card layer MODEL (cardfix.c) and of the real helpers (the checksum model of savesum.h stands in for func_80065384 / Save_image_check):
  *   - step = the SIGNED byte +6, unsigned < 12 tested first (the jump table; 5..9 and the rest return 1 at once);
- *   - step 0: func_80053A30(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from D_8008CB20;
+ *   - step 0: Moji_work_stop_all(); text 0 from D_8008CAEC when the signed state is 1 else D_8008CB40; text 1 from the word D_8008CAF8[D_80098A48]; text 2 from D_8008CB20;
  *     the wait (+0x10) := 0x1E; step + 1; return 1;
  *   - step 1: with bit 29 or 30 of D_80098A58 (0x60000000): the byte D_80098A04 := the low byte of D_80098A58; a choice of 5: sub := 0, the halfword +6 := 0 (step and flag
  *     byte), the sound (0x83, 1, 0), return 1; else the record R = D_800BAF38 + 0x180 * choice: state 2 needs byte R[0x109] == 0, state 1 needs it below 3 (unsigned), any
@@ -139,7 +139,7 @@ static s32 model(const CfLayer *L) {
     switch (step) {
     case 0:
         c_step[0]++;
-        func_80053A30();
+        Moji_work_stop_all();
         if ((s8)W8(4) == 1) {
             func_8005382C(0, R32(0x8CAEC), -1);
         } else {
@@ -569,7 +569,7 @@ static void literal_rows(void) {
     u32 k;
     u8 want;
 
-    /* 1: step 0, state 1: func_80053A30 clears the five slots (+0xC2 := 0xFF), the texts 0, 1, 2 come from D_8008CAEC, D_8008CAF8[chosen 0], D_8008CB20; wait := 0x1E, step 1 */
+    /* 1: step 0, state 1: Moji_work_stop_all clears the five slots (+0xC2 := 0xFF), the texts 0, 1, 2 come from D_8008CAEC, D_8008CAF8[chosen 0], D_8008CB20; wait := 0x1E, step 1 */
     p = lit();
     p.step = 0;
     p.state = 1;

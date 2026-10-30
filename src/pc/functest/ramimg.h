@@ -154,7 +154,7 @@ static inline u32 ri_control(const u8 *got) {
     return bad;
 }
 
-/* a text slot record (the 0xC4 bytes of D_800BB6B8 + 0xC4 * slot) as func_8005382C leaves it for a text passed by address (entry -1: low byte 0xFF, colour 0), from
+/* a text slot record (the 0xC4 bytes of Moji_work + 0xC4 * slot) as func_8005382C leaves it for a text passed by address (entry -1: low byte 0xFF, colour 0), from
  * the asm of that function (func_8005382C.s, store by store); `text` is the text address, the three words +0x14, +0x48, +0x6C */
 static inline void ri_started(u32 rec, u32 text) {
     static const struct {

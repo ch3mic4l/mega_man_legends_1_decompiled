@@ -41,7 +41,7 @@ void func_80101DAC(StgRec *arg0) {
         arg0->f02++;
         break;
     case 2:
-        if (func_8001DA58(0x607) != 0) {
+        if (Sce_flag_test(0x607) != 0) {
             func_8001DCD0(0x607);
             *(u16 *)((u8 *)arg0 + 0x8) = 0x20; /* PS1-layout: a halfword over f08 and f09 */
             arg0->f02++;
@@ -72,6 +72,11 @@ void func_80101DAC(StgRec *arg0) {
     }
 }
 
+/* Five-step sequence on the record at D_8012BE94, stepped by arg0->f02 (+0x02): step 0 sets its f56 (+0x56) to 0x200;
+ * steps 1..3 each wait for Sce_flag_test(0x608) and then clear that flag (func_8001DCD0) and set the record's f09 (+0x09),
+ * zero its state halfword (+0x0A..0x0B) and move to the next step (step 1 also calls func_8001DA8C(0x607) and sets f0D = 0,
+ * step 2 clears 0x607 and sets f0D = 1, f56 = 0, step 3 sets f09 = 1 and calls func_80053A08(0, 0xB));
+ * step 4 waits until mask 0x08000000 of D_80098A58 is clear, calls func_8001DA8C(0x604) and advances. */
 void func_80101F1C(StgRec *arg0) {
     StgRec *s = PS1_P(StgRec, D_8012BE94);
 
@@ -81,7 +86,7 @@ void func_80101F1C(StgRec *arg0) {
         arg0->f02++;
         break;
     case 1:
-        if (func_8001DA58(0x608U) != 0) {
+        if (Sce_flag_test(0x608U) != 0) {
             func_8001DCD0(0x608U);
             func_8001DA8C(0x607U);
             s->f09 = 3;
@@ -91,7 +96,7 @@ void func_80101F1C(StgRec *arg0) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x608U) != 0) {
+        if (Sce_flag_test(0x608U) != 0) {
             func_8001DCD0(0x608U);
             func_8001DCD0(0x607U);
             s->f09 = 3;
@@ -102,7 +107,7 @@ void func_80101F1C(StgRec *arg0) {
         }
         break;
     case 3:
-        if (func_8001DA58(0x608U) != 0) {
+        if (Sce_flag_test(0x608U) != 0) {
             func_8001DCD0(0x608U);
             s->f09 = 1;
             ((StgStateHw *)s)->state_f0B = 0; /* PS1-layout: a halfword over state and f0B */
@@ -119,12 +124,17 @@ void func_80101F1C(StgRec *arg0) {
     }
 }
 
+/* Three-step sequence on arg0 (step at +0x02, halfword counter at +0x08), acting on the record at D_8012BE98: step 0 loads the
+ * counter with 0x258 and falls into step 1, which counts it down each call; at zero it sets the record's f09 (+0x09) to 2,
+ * zeroes its state halfword (+0x0A..0x0B) and advances; step 2 waits for Sce_flag_test(0x609), clears that flag
+ * (func_8001DCD0) and advances. */
 void func_8010205C(StgRec *arg0) {
     s32 temp_v1;
-    u16 temp_v0;
+    u32 temp_v0;
     StgRec *d;
 
     d = PS1_P(StgRec, D_8012BE98);
+    /* (s8) kept: without it 1 differing line (formlint) */
     temp_v1 = (s8)arg0->f02;
     switch (temp_v1) {
     case 0:
@@ -141,7 +151,7 @@ void func_8010205C(StgRec *arg0) {
         }
         break;
     case 2:
-        if (func_8001DA58(0x609) != 0) {
+        if (Sce_flag_test(0x609) != 0) {
             func_8001DCD0(0x609);
             arg0->f02 = arg0->f02 + 1;
         }
@@ -149,6 +159,7 @@ void func_8010205C(StgRec *arg0) {
     }
 }
 
+/* Calls func_8001EC0C() and func_8001F070(); arg0 is unused. */
 void func_80102124(StgHdlRec *arg0) {
     func_8001EC0C();
     func_8001F070();
@@ -183,6 +194,7 @@ void func_8010214C(s32 which) {
     }
 }
 
+/* Calls func_80102288(i) for i = 0, 1, 2, ... for as long as D_801228A4 is non-zero (the condition is re-read after every call). */
 void func_80102238(void) {
     s8 var_s0;
 
@@ -227,6 +239,8 @@ void func_80102288(s8 which) {
     }
 }
 
+/* Fills the 12-byte entry arg0 (low byte) of the table D_8012B990: byte 0 = 1, bytes 2 and 3 = 0, word at +4 =
+ * D_80123188[arg1 & 0xFF]. */
 void func_80102388(s32 arg0, s32 arg1) {
     u8 *ent = &D_8012B990[(arg0 & 0xFF) * 0xC];
 
@@ -236,10 +250,13 @@ void func_80102388(s32 arg0, s32 arg1) {
     *(u32 *)(ent + 4) = D_80123188[arg1 & 0xFF];
 }
 
+/* Clears byte 0 of the 12-byte entry arg0 (low byte) in the table D_8012B990. */
 void func_801023D0(s32 arg0) {
     D_8012B990[(arg0 & 0xFF) * 0xC] = 0;
 }
 
+/* Initialises the eight 12-byte entries of D_8012B990: flags = 0, pad1[0] = the entry index, pad1[1] and pad1[2] = 0;
+ * then clears the byte just past the table. */
 void func_801023F4(void) {
     ObjSlot *s;
     s32 i;
@@ -257,6 +274,7 @@ void func_801023F4(void) {
     *PS1_P(u8, PS1_A(s)) = 0; /* PS1-layout: s is one past the eight slots; the original clears the byte there */
 }
 
-void func_80102430(StgRec *arg0) {
-    PS1_FN(StgFn, D_801231D4[arg0->f04])(arg0);
+/* Runs the handler of a stage record: calls the function that the table D_801231D4 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+void func_80102430(StgRec *obj) {
+    PS1_FN(StgFn, D_801231D4[obj->f04])(obj);
 }
