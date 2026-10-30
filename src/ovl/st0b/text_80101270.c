@@ -2063,8 +2063,6 @@ void func_801045F8(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801045F8);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
-
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
@@ -2074,6 +2072,126 @@ void func_80106E4C(StgRec *arg0);
 extern s16 D_800BBCF8[];
 extern u32 D_8011AB08[];
 extern u32 D_8011AB38[];
+
+extern u32 D_80098A58;
+#ifdef NON_MATCHING
+extern u32 D_8011AB30[], D_8011AB40[];
+extern s16 D_8011AB54[];
+s32 func_80106550(StgRec *);
+void func_801048FC(StgRec *obj) {
+    u8 *data = (u8 *)obj;
+    StgRec *companion;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgMove *move = (StgMove *)obj;
+    int i;
+    u32 phase;
+    s16 y;
+    /* PS1-layout: the complete object contains the halfwords and addresses
+     * at these offsets; none of these views starts at a scalar subobject. */
+#define HALF(off) (*(u16 *)(data + (off)))
+#define WORD(off) (*(u32 *)(data + (off)))
+    obj->fAD = obj->fAC;
+    move->pos2 = move->pos;
+    move->fix2 = move->fix;
+    move->rot2 = move->rot;
+    if (HALF(0x380) & 0x4000) {
+        for (i = 8; i >= 0; --i) obj->f180[i].pad = 0x4210;
+    } else obj->f15E = 0x4210;
+    PS1_P(StgRec, WORD(0x450))->f15E = 0x4210;
+    HALF(0x382) = rand();
+    func_8005D4C0();
+    if (HALF(0x380) & 0x40) func_80106550(obj);
+    if ((HALF(0x380) & 0x1000) &&
+        func_80031EF0((SVECTOR *)&move->pos, obj->f56, 0x20,
+                      (SVECTOR *)&player->pos, player->rot.y, 0x800))
+        HALF(0x380) = (HALF(0x380) & 0xEFFF) | 2;
+    obj->f56 = (obj->f56 - 2) & 0xFFF;
+    phase = WORD(0x44C);
+    WORD(0x44C) = phase + 1;
+    y = (s8)((u16)D_800BBCF8[phase] >> 8) - 1;
+    move->pos.y = y;
+    move->fix.y = (u32)(s32)y << 16;
+    WORD(0x44C) &= 0x3F;
+    PS1_FN(StgFn, D_8011AB08[obj->f09])(obj);
+    for (i = 0; i < 2; i++) {
+        data[0x38E] = i; /* PS1-layout */
+        if (HALF(0x380) & (0x10 << i))
+            PS1_FN(StgFn, D_8011AB30[data[0x424 + i * 8]])(obj); /* PS1-layout */
+    }
+    if (HALF(0x380) & 2) PS1_FN(StgFn, D_8011AB40[data[0x43C]])(obj); /* PS1-layout */
+    if (HALF(0x380) & 0x400) PS1_FN(StgFn, D_8011AB38[data[0x434]])(obj); /* PS1-layout */
+    if (HALF(0x380) & 1) {
+        obj->f09 = obj->f09 == 0 ? 2 : 0;
+        *(u16 *)(data + 0xA /* PS1-layout */) = 0; /* PS1-layout */
+        HALF(0x380) &= ~1;
+    }
+    if (HALF(0x38C)) --HALF(0x38C);
+    if (HALF(0x38A)) --HALF(0x38A);
+    if (HALF(0x380) & 0x200) {
+        if (obj->fAD != (u8)obj->fAC) func_80032304(data, (u8)obj->fAC, 0);
+        else func_80032538(obj);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = HALF(0x428);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = HALF(0x430);
+    } else func_80033A28(data);
+    func_8003346C(data);
+    func_80051B68(data, 1, 0, 0);
+    if (obj->f00 & 1) {
+        companion = PS1_P(StgRec, WORD(0x450));
+        if (HALF(0x380) & 2) companion->f00 |= 2;
+        else companion->f00 &= ~2;
+        ((StgMove *)companion)->pos = move->pos;
+        ((StgMove *)companion)->fix = move->fix;
+        if (HALF(0x380) & 2) {
+            companion->f56 = obj->f56;
+            func_8002FFC4((s16 *)((u8 *)companion + 0x14), /* PS1-layout */
+                         (s32 *)((u8 *)companion + 0x1C) /* PS1-layout */, obj->f56,
+                         D_8011AB54[0] * 16, D_8011AB54[1] * 16, D_8011AB54[2] * 16);
+            memcpy(data + 0x410 /* PS1-layout */, (u8 *)PS1_P(StgRec, WORD(0x450)) + 0x14, 8); /* PS1-layout */
+            HALF(0x412) = ((StgMove *)PS1_P(StgRec, WORD(0x450)))->pos.y - 0x40;
+            func_800341BC(data + 0x410 /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x418 /* PS1-layout */, 0x04080000, 0, 0x80); /* PS1-layout */
+        }
+        if (HALF(0x380) & 4) {
+            memcpy(data + 0x390 /* PS1-layout */, data + 0x1A0 /* PS1-layout */, 8); /* PS1-layout */
+            func_800341BC(data + 0x390 /* PS1-layout */, 0xA0, 0, 0x8000, obj->f01, data + 0x398 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        }
+        if (HALF(0x380) & 8) {
+            memcpy(data + 0x3A4 /* PS1-layout */, data + 0x1B0 /* PS1-layout */, 8); /* PS1-layout */
+            func_800341BC(data + 0x3A4 /* PS1-layout */, 0xA0, 0, 0x8000, obj->f01, data + 0x3AC /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        }
+        if (HALF(0x380) & 0x10) {
+            memcpy(data + 0x3E8 /* PS1-layout */, data + 0x1C0 /* PS1-layout */, 8); /* PS1-layout */
+            HALF(0x3EA) -= 0x40;
+            func_800341BC(data + 0x3E8 /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x3F0 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        }
+        if (HALF(0x380) & 0x20) {
+            memcpy(data + 0x3FC /* PS1-layout */, data + 0x1B8 /* PS1-layout */, 8); /* PS1-layout */
+            HALF(0x3FE) -= 0x40;
+            func_800341BC(data + 0x3FC /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x404 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        }
+    }
+    if ((s8)obj->f0E != 0 && (s32)D_80098A58 >= 0) {
+        if (!(HALF(0x458) & 8) && obj->f0D >= 4) {
+            HALF(0x458) |= 15;
+            func_80053A08(4, 0x10);
+            HALF(0x380) &= ~0x2000;
+        }
+        if (!(HALF(0x458) & 4) && obj->f0D == 3) {
+            HALF(0x458) |= 7; func_80053A08(4, 0xE);
+        }
+        if (!(HALF(0x458) & 2) && obj->f0D == 1) {
+            HALF(0x458) |= 3; func_80053A08(4, 0xA);
+        }
+        if (!(HALF(0x458) & 1) && obj->f0D == 0) {
+            HALF(0x458) |= 1; func_80053A08(4, 0xD);
+        }
+    }
+    func_80106E4C(obj);
+#undef HALF
+#undef WORD
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
+#endif
 
 /* Per-tick update (flags = the halfword at +0x380): copies fAC to fAD and pos, fix and rot to their second copies; with flag bit 14 set it
  * sets the pad halfword of f180[0..8] to 0x4210, else it sets f15E to it. Sets f15E of the record addressed by the word at +0x450 to 0x4210
@@ -3759,7 +3877,6 @@ void func_80108B64(StgRec *obj) {
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
-extern u32 D_80098A58;
 extern s8 D_800987B0[];
 /*
  * Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical

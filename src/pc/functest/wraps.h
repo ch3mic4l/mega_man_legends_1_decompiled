@@ -10,6 +10,8 @@
 
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern FtCone *ft_hook_func_80031DCC;
+typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
+extern FtShortCone *ft_hook_func_80031EF0;
 
 typedef s32 FtMoveProbe(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
@@ -230,6 +232,7 @@ enum {
     FTG_ST0D_4800, FTG_ST0D_ROWTAB, FTG_ST0B_23C0, FTG_ST0B_ROWTAB,
     FTG_ST0E_21D4,
     FTG_ST05_6254, FTG_ST05_6528, FTG_31DCC,
+    FTG_D4C0, FTG_ST0B_6550, FTG_ST0B_6E4C,
     FTG_N
 };
 
