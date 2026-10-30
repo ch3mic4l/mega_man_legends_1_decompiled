@@ -747,7 +747,7 @@ void func_80101604(StgRec *rec) {
     u8 *slot;
     s32 frames;
 
-    frames = D_800C4C54[0] + 1;
+    frames = (s32)((u32)D_800C4C54[0] + 1u);
     D_800C4C54[0] = frames;
     if (frames >= 0x384) {
         rec->f04 = 6;
