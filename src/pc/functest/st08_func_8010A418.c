@@ -8,9 +8,10 @@
 void st08__func_8010A418(StgRec *, s32);
 static s16 points[2][4];
 static int calls;
+static s32 heights[2] = {-71, 83};
 static s32 height(s16 *p) {
     if (calls < 2) memcpy(points[calls], p, sizeof(points[0]));
-    return calls++ == 0 ? -71 : 83;
+    return heights[calls++];
 }
 void functest_st08_func_8010A418(void) {
     StgRec rec, initial;
@@ -42,5 +43,23 @@ void functest_st08_func_8010A418(void) {
         /* Mutant: reversing the height difference must be rejected. */
         FT_CHECK(rec.f54 != (s16)(1000 - (sign ? 1 : -1) * 154 * 3 - (speed > 0 ? speed / 2 : speed * 2)));
     }
+    /* Assembly truncates each height to s16, and tests only the low half of step. */
+    memset(&rec, 0, sizeof(rec));
+    rec.f56 = (s16)0x8800; rec.f54 = 0x7ff0;
+    initial = rec; calls = 0;
+    st08__func_8010A418(&rec, 0x10000);
+    FT_CHECK(calls == 0 && memcmp(&rec, &initial, sizeof(rec)) == 0);
+    heights[0] = -32768; heights[1] = 0x18000;
+    calls = 0;
+    st08__func_8010A418(&rec, 0x100);
+    FT_CHECK(calls == 2);
+    FT_CHECK(rec.f54 == (s16)0x7ff0);
+    heights[0] = -32768; heights[1] = 32767;
+    rec.f54 = 0x7ff0; initial = rec; calls = 0;
+    st08__func_8010A418(&rec, 0x100);
+    FT_CHECK(calls == 2 && rec.f54 == (s16)(0x7ff0 + 65535 * 3));
+    initial.f54 = (s16)(0x7ff0 + 65535 * 3);
+    FT_CHECK(memcmp(&rec, &initial, sizeof(rec)) == 0);
+    heights[0] = -71; heights[1] = 83;
     ft_hook_terrain_probe = NULL;
 }

@@ -2924,7 +2924,7 @@ void func_801071D0(StgRec *rec, s32 *table_out) {
     ((u8 *)rec)[0xD]++; /* PS1-layout: byte increment wraps */
     table = Stg_rowtab_create(rec, 3, (s32)PS1_A(D_8011ABFC));
     *table_out = (s32)PS1_A(table);
-    table[0xC] = 7; /* PS1-layout */
+    table[0xC] = 7; /* PS1-layout: NULL writes to 0xC on PS1; the PC crashes. */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);
