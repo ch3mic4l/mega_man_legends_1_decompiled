@@ -47,7 +47,13 @@ entry's caller path remains unidentified.
 The C initializes three vector padding halfwords that the original leaves
 unwritten; the GTE ignores those high halves. This defined initialization adds
 8 bytes. Remaining differences include stack stores and register allocation.
-One 30-minute, eight-core NFS farm permuter run: `u9ml13vk` (result pending).
+One 30-minute, eight-core NFS farm permuter run: `u9ml13vk` (Servbot `j276`),
+completed 48,405 iterations with 1,543 reported errors. Permuter score:
+21,260 base, 19,740 best (separate scale from the diff score above); no match.
+The best candidate
+moves the padding initialization after the first GTE vector load, leaving a
+padding halfword uninitialized when that load reads it. It was rejected; the
+committed defined C and its figures above remain unchanged.
 No uninitialized padding or early raw-pointer scheduling form is acceptable
 for promotion.
 
