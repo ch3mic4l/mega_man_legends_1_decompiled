@@ -1259,9 +1259,9 @@ void func_801187DC(StgRec *arg0) {
 
 extern u16 D_801318B8[];
 void func_8001E3F0(s32);
-void func_800322A8(u8 *, s32, s32);
+
 void func_80033A28(u8 *);
-void func_8003346C(u8 *);
+
 s32 func_8004B414(u8 *);
 
 #ifdef NON_MATCHING
@@ -1391,7 +1391,6 @@ void func_80118BD0(StgRec *arg0) {
     arg0->f0F = (s8)((u8)arg0->f0F + 1);
 }
 
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
 /* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
@@ -1417,10 +1416,10 @@ u32 func_80118D74(StgPos *arg0, StgPos *arg1) {
 }
 
 extern u32 D_801318F4[];
-void func_800322A8(u8 *, s32, s32);
+
 void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
-s32 func_8004B414(u8 *);
+
+
 s32 func_80048E6C(u8 *);
 
 typedef void St05ObjFn(u8 *, u8 *);

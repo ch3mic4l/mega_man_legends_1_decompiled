@@ -40,15 +40,20 @@ static void sh(u8 *p,u16 v) { memcpy(p,&v,2); }
 static void sw(u8 *p,u32 v) { memcpy(p,&v,4); }
 #define E(k,a,b,c) event(expected,&ne,(k),(a),(b),(c))
 static void model(u8 *r, u8 *fx, u8 *player, u8 *scratch, u8 *fade, int music) {
+    /* PS1-layout: record state at +0x0F. */
     int state=(s8)r[15], count;
     if (state == 0) {
+        /* PS1-layout: player +0x56/+0xBD; record +0x0E/+0x0F and +0x44..0x4E. */
         E(FTG_DA8C,0x42,0,0); E(FTG_22A8,P(REC),0x16,0);
         E(FTG_RCOS,(s16)h(player+0x56),0,0); sh(r+0x48,(u16)-512);
         E(FTG_RSIN,(s16)h(player+0x56),0,0); sh(r+0x44,256);
         sh(r+0x4e,0x80); r[14]=0; sh(r+0x46,h(ps1ram+TABLE)); r[15]++;
         player[0xbd] |= 0x20; E(FTG_1D854,0x10,0,0); E(FTG_1E3F0,3,0,0); sh(fade,100);
+    /* PS1-layout: record state at +0x0F. */
     } else if (state == 1 && !music) { E(FTG_A008,11,0,0); r[15]++; }
+    /* PS1-layout: record state at +0x0F. */
     if ((s8)r[15] != 0) {
+        /* PS1-layout: record +0x1C..0x24 and +0x44..0x56. */
         sh(r+0x54,h(r+0x54)+0x200); sh(r+0x56,h(r+0x56)+0x100);
         E(FTG_2538,P(REC),0,0); E(FTG_33A28,P(REC),0,0); sh(scratch,h(r+0x54)); E(FTG_346C,P(REC),0,0);
         sh(r+0x46,h(r+0x46)+h(r+0x4e));
@@ -61,17 +66,22 @@ static void model(u8 *r, u8 *fx, u8 *player, u8 *scratch, u8 *fade, int music) {
     if (hit_value) {
         E(10000,0x129,P(REC+0x14),0);
         if (hit_value & 0x1000) {
+            /* PS1-layout: record count at +0x0E. */
             count=(s8)r[14]; r[14]=(u8)(count+1);
             if (count >= 2) {
+                /* PS1-layout: record motion at +0x44..0x54. */
                 sh(r+0x44,0); sh(r+0x46,0); sh(r+0x48,0); sh(r+0x4c,0); sh(r+0x4e,0); sh(r+0x50,0); sh(r+0x54,0); return;
             }
+            /* PS1-layout: record count +0x0E and motion +0x44..0x48. */
             sh(r+0x46,h(ps1ram+TABLE+2*(s8)r[14]));
             sh(r+0x48,(s16)h(r+0x48)>>2); sh(r+0x44,(s16)h(r+0x44)>>2);
             E(FTG_31618,0,0,0);
+            /* PS1-layout: effect +0..3/+0x1C..0x20 and record position +0x14..0x18. */
             if (fx_present) { fx[0]=1; fx[2]=0x83; fx[3]=0; sh(fx+0x1c,h(r+0x14)); sh(fx+0x1e,h(r+0x16)); sh(fx+0x20,h(r+0x18)); }
         }
         E(FTG_4AC8C,P(REC+0x44),hit_value,0);
     }
+    /* PS1-layout: record +0x0E/+0x0F and player +0xBD. */
     if ((s8)r[14]>=3 && (s8)r[15]>=2) { E(FTG_DA8C,0x642,0,0); player[0xbd]&=0xdf; }
 }
 void functest_st05_func_801188C0(void) {
