@@ -2288,3 +2288,5 @@ The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addr
 | `func_8010441C` | `Stg_camera_entry_step` | st1a | Timed player placement and camera entry; FUNCTIONAL proposal. |
 
 | `func_80125628` | `Stg_object_matrix_step` | st1a | Owner matrix attachment and substate rotation; FUNCTIONAL proposal. |
+
+| `func_80129EC4` | `Stg_place_owner_orbit_sprite` | st1a | Owner/player-relative orbit sprite; FUNCTIONAL proposal. |
