@@ -398,4 +398,5 @@ void functest_func_80062880(void);
 void functest_func_80060618(void);
 void functest_func_8005C2B8(void);
 
+void functest_st0b_func_80114DAC(void);
 #endif

@@ -5422,7 +5422,28 @@ void func_80114C94(StgRec *arg0) {
     RotMatrixY((u32)arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
+/* Advance the effect's age and life; release it at zero. Kind 4 grows,
+ * and surviving effects update their colour from the remaining life. */
+#ifdef NON_MATCHING
+void func_80114DAC(StgRec *rec) {
+    u32 life;
+    ((StgFadeFx *)rec)->age++;
+    life = --((StgFadeFx *)rec)->life;
+    if (life == 0) {
+        func_80031988((u8 *)rec);
+        return;
+    }
+    if (((StgFadeFx *)rec)->kind == 4) {
+        s16 scale = (((StgFadeFx *)rec)->age + 12) * 64;
+        ((StgFadeFx *)rec)->scaleZ = scale;
+        ((StgFadeFx *)rec)->scaleX = scale;
+    }
+    ((StgFadeFx *)rec)->colour = (life << 3) | (life << 19) | 0x02000000 | (life << 11);
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114DAC);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80114E3C(StgRec *rec) {

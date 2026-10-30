@@ -639,6 +639,22 @@ typedef struct {
 } StgFx;
 STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
 
+/* st0b fading effect: the matrix diagonal halfwords and colour word. */
+typedef struct {
+    u8 pad00[3];
+    u8 kind;
+    u8 pad04[5];
+    u8 age, life;
+    u8 pad0B[0xD];
+    s16 scaleX;
+    u8 pad1A[0xE];
+    s16 scaleZ;
+    u8 pad2A[0x16];
+    u32 colour;
+    u8 pad44[4];
+} StgFadeFx;
+PS1_LAYOUT(StgFadeFx, 0x48);
+
 /* The 0x24-byte pool record that func_800316BC hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
  * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
 typedef struct {
