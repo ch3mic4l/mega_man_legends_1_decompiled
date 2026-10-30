@@ -922,7 +922,42 @@ void func_801296F4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+u32 *func_8002D464(void);
+
+/* Fills nine packets, one per i = 0..8: [1] = 0x2E202020, [2] = x (i * 50 - 200) | f1E << 16, [3] = 0x3D480040, [4] = 0x200 (the asm leaves the
+ * word's upper halfword, a stack slot, unwritten), [5] = 0x2E005F, [6] = 0x40, [7] = 0x1F40, [8] = 0, [9] = 0x1F5F. The primitive type is not identified. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the asm builds x, y, 0x200 in a stack struct and reads it back as two words, parks six constants in saved registers
+ * and leaves the upper half of the second word unwritten (UB); the device-free form below stores 0 there. Functest st1a_func_80129714. */
+void func_80129714(void *arg0) {
+    union {
+        struct { s16 x, y, w; } s;
+        u32 word[2];
+    } q;
+    u32 *packet;
+    u8 i;
+
+    for (i = 0; i < 9;) {
+        q.word[1] = 0;
+        q.s.x = i * 50 - 200;
+        q.s.w = 0x200;
+        q.s.y = *(u16 *)((u8 *)arg0 + 0x1E);
+        i++;
+        packet = func_8002D464();
+        packet[1] = 0x2E202020;
+        packet[3] = 0x3D480040;
+        packet[5] = 0x2E005F;
+        packet[7] = 0x1F40;
+        packet[9] = 0x1F5F;
+        packet[6] = 0x40;
+        packet[8] = 0;
+        packet[2] = q.word[0];
+        packet[4] = q.word[1];
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129714);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DA4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129810(StgFx *hdr) {
