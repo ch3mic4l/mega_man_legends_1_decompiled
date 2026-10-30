@@ -335,9 +335,11 @@ void func_80047DD8(u8 *rec) {
  * Equivalence test: src/pc/functest/func_80047EC8.c. */
 u32 *func_8002D4B8(void);
 extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[], D_800B55CC[];
+typedef struct { u16 angle[8], counter[8]; } RadialArmState;
+PS1_LAYOUT(RadialArmState, 0x20);
 void func_80047EC8(u8 *rec) {
     s32 arm, segment;
-    u16 *angles = (u16 *)(rec + 0x28); /* PS1-layout: eight angles, eight counters. */
+    RadialArmState *arms = (RadialArmState *)(rec + 0x28); /* PS1-layout: angle/counter state. */
     if ((u8)func_800482A8(rec)) return;
     /* PS1-layout: base position at +1C, selected from the player attachment. */
     if (rec[3]) {
@@ -355,26 +357,26 @@ void func_80047EC8(u8 *rec) {
         s32 last = 0, radius = 5, phase = 0;
         s32 step = (rand() & 7) | 16;
         s32 amplitude = (rand() & 63) + 40;
-        angles[arm + 8]++;
-        if ((s16)angles[arm + 8] >= 8) angles[arm + 8] = 0;
+        arms->counter[arm]++;
+        if ((s16)arms->counter[arm] >= 8) arms->counter[arm] = 0;
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
         if (rec[3]) {
             s32 jitter = rand() & 255;
-            angles[arm] = (((PL_WORK *)D_800B51B0)->rot.y + 0x80 + jitter) & 0xFFF;
+            arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y + 0x80 + jitter) & 0xFFF;
         } else {
             s32 jitter = rand() & 255;
-            angles[arm] = (((PL_WORK *)D_800B51B0)->rot.y - 0x100 + jitter) & 0xFFF;
+            arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y - 0x100 + jitter) & 0xFFF;
         }
-        for (segment = 0; segment < (s16)angles[arm + 8] * 2; segment++) {
+        for (segment = 0; segment < (s16)arms->counter[arm] * 2; segment++) {
             SVECTOR start, end;
             /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
-            start.vx = *(u16 *)(rec + 0x1C) + (rsin(angles[arm]) * radius >> 12);
-            start.vz = *(u16 *)(rec + 0x20) + (rcos(angles[arm]) * radius >> 12);
+            start.vx = *(u16 *)(rec + 0x1C) + (rsin(arms->angle[arm]) * radius >> 12);
+            start.vz = *(u16 *)(rec + 0x20) + (rcos(arms->angle[arm]) * radius >> 12);
             start.vy = *(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16);
             radius += step;
             phase = (segment + 1) * 64;
-            end.vx = *(u16 *)(rec + 0x1C) + (rsin(angles[arm]) * radius >> 12);
-            end.vz = *(u16 *)(rec + 0x20) + (rcos(angles[arm]) * radius >> 12);
+            end.vx = *(u16 *)(rec + 0x1C) + (rsin(arms->angle[arm]) * radius >> 12);
+            end.vz = *(u16 *)(rec + 0x20) + (rcos(arms->angle[arm]) * radius >> 12);
             end.vy = *(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16);
             if (rand() & 1) {
                 u32 *packet = func_8002D4B8();
