@@ -2479,7 +2479,58 @@ void func_80036B00(CopyRec *arg0);
 extern u8 D_8013311C[];
 void func_80122CC8(StgRec *arg0);
 
+#ifdef NON_MATCHING
+void func_80122268(StgRec *rec) {
+    StgMove *motion;
+
+    if (rec->f03 == 0xFF) {
+        rec->f08 = 7;
+        rec->f0B = 0x80;
+        rec->fB4 = 0x02808080;
+        rec->f00 |= 0x26;
+    } else if (rec->f03 == 0xFE) {
+        rec->f08 = 8;
+        rec->state = 0;
+        rec->f0B = 0x10;
+    } else if (rec->f03 == 0xFD) {
+        rec->f08 = 9;
+    } else if (rec->f03 == 0xFC) {
+        func_80036B00((CopyRec *)((u8 *)rec + 0x2C)); /* PS1-layout */
+        rec->f08 = 0xA;
+    } else {
+        motion = (StgMove *)rec;
+        /* PS1-layout: word clears at +bc and +c8 span existing narrow fields. */
+        *(u32 *)((u8 *)rec + 0xBC) = 0;
+        rec->fC0 = 0;
+        rec->fC4 = 0;
+        *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout: full word +c8..cb */
+        rec->f78 = PS1_A(D_8013311C);
+        rec->f00 |= 6;
+        /* PS1-layout: save the complete direction block +44..4b at +cc..d3. */
+        *(StgPos *)((u8 *)rec + 0xCC) = *(StgPos *)((u8 *)rec + 0x44);
+        func_8002F9C4((u8 *)rec, &rec->f03);
+        /* Copy the carrier attachment point into the actor position. */
+        motion->pos = *PS1_P(StgPos, (u32)rec->fD4 + 0x1F8);
+        /* PS1-layout: the saved X halfword spans byte fields +ac and +ad. */
+        *(s16 *)((u8 *)rec + 0xAC) = motion->pos.x;
+        rec->fAE = motion->pos.y;
+        rec->fB0 = motion->pos.z;
+        motion->fix.x = motion->pos.x * 65536;
+        motion->fix.y = motion->pos.y * 65536;
+        motion->fix.z = motion->pos.z * 65536;
+        motion->fix2 = motion->fix;
+        motion->pos2 = motion->pos;
+        rec->fB4 = 0x02808080;
+        rec->fB2 = 0;
+        rec->f08++;
+        rec->f0B++;
+        func_80122CC8(rec);
+        func_8001A050(0x1F4, &motion->pos);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122268);
+#endif
 
 extern u16 D_80133128;
 /* The dlabel is 4 bytes (two halfwords); element 0 is read. Declared as one s16, cc1 moves its read above the f48 store
