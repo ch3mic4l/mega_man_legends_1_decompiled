@@ -1735,8 +1735,33 @@ void func_80104DF8(StgRec *arg0) {
     func_801056B8(arg0);
 }
 
-void func_80104F10(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104F10);
+typedef struct { u8 pad[0x10]; s32 result; } St0eCollisionWork;
+
+/* Saves motion, runs the current handler and updates animation and effects. */
+void func_80104F10(StgRec *rec) {
+    StgMove *move = (StgMove *)rec;
+    St0eCollisionWork *collision = (St0eCollisionWork *)((u8 *)rec + 0x348);
+    move->pos2 = move->pos;
+    move->fix2 = move->fix;
+    move->rot2 = move->rot;
+    rec->f15E = 0x4210;
+    rec->fAD = rec->fAC;
+    if ((u32)rec->f80 > 0x5F5E0F && !(rec->f06 & 0x80)) {
+        rec->f08 = 2;
+        rec->f09 = 0;
+        return;
+    }
+    func_801050A0(rec);
+    collision->result = func_8003648C((u8 *)collision, (u8 *)rec);
+    PS1_FN(StgFn, D_801103B0[rec->f09])(rec);
+    if (rec->f08 != 2) {
+        if ((u8)rec->fAC != rec->fAD) func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+        else func_80032488(rec);
+        func_80105148(rec);
+        if (rec->f6E) func_801051B0(rec);
+        if (rec->f00 & 2) func_8002C8CC((u8 *)rec, 0x40, 0x200, 0);
+    }
+}
 
 /* When f6E is non-zero and the word at 0x368 has any of mask 0x38000000 and its low 24 bits d are non-zero: f6E -= d; func_8001A050(0xA0, &pos); f15E = 0x7FFF.
  * When f6E is then 0 or below: f46 = -0x280, f4E = 0x40, fAC = 4, f6E = 0, f44 = 0, f74 = 1, f09 = 4, state = 0. */
