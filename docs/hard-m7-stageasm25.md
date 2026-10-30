@@ -12,3 +12,28 @@ only with `do { D_800C0C26 &= ~pl->f12E; } while (0);` in that branch: a device,
 ### func_801082F0 (`src/ovl/st08/text_801077AC.c`, 464 B) MATCHING
 Four-state camera scene. Plain form with u8 flag clears was 3 lines off (the mask folds into `andi 0xfd`; the target keeps -3 in a register). Signed byte views `*(s8 *)&x->f00 &= ~2` give 464 B against 464 B,
 0 lines off (the form of st1a `text.c` and st00 `text_80106B10.c`; NEEDED comment at the site). `s32` view: 5 lines off.
+
+### func_8010A418 (`src/ovl/st08/text_801077AC.c`) MATCHING
+Plain form carried over from st05 `func_80121770`; 0 lines off. No device.
+
+### func_80109BF8 (`src/ovl/st08/text_801077AC.c`) MATCHING
+Form carried over from st05 `func_80120F50` (local `StgSubCCCell` typedef); 0 lines off. Only the st08 copy was converted (earlier ruling).
+
+### func_80105F1C (`src/ovl/st08/text_80102498.c`, 420 B) not landed
+Moves the record by its s16 velocity (f44/f46/f48), copies pos/fix/rot to pos2/fix2/rot2, bounces (sound 0x161/0x162, velocity -0x3C up, f09 + 1) when z >= 0x400 or bit 0x04000000 of the
+word at +0x350 is set, else calls func_80105B9C(rec, rec + 0x348), then the f58 rotation and four tail calls. Best device-free form (no locals, inlined `(u8 *)rec + 0x348`, `StgMove` views for the
+whole-struct copies): 416 B against 420 B, 9 differing lines (score 385), so ST08.BIN does not pack (set aside, not landed). What differs: the target hoists `addiu a2,s0,0x348` and
+`addiu a1,s0,0x14` before the position update (a1 = &pos for func_8001A050, a2 = tail kept for `move a1,a2` in the delay slot of func_80105B9C), has `nop` in the func_8001A050 delay slot, and picks the
+f44 sign into v0 before the f09 load. With `StgRec *tail` and/or `StgPos *pos` locals the two registers come out swapped (13 lines off, 416 B), in either declaration order. FUNCTIONAL needs a functest:
+all six callees (func_8001A050, func_80105B9C, func_80032538, func_80033A28, func_8003346C, func_8002C8CC) are C that run for real on the PC and mutate the record, and the wraps hooks have none of
+them but func_8001A050; not done within the time box.
+
+### func_8010C784 (`src/ovl/st08/text_8010B248.c`, 0x3A0 B) not landed
+Stage record update: copies pos/fix to pos2/fix2, then a flag word picks one of the branches (0x02000000 aims a shot at the player with func_80031198 and rsin/rcos, 0x08000000 plays 0x16B/0x16C and bumps the tail record), with
+calls to func_8001A050, func_80053A08, func_800318D8. Best device-free form (typed `StgMove *m` for the two whole-struct copies): same size as the expected symbol (ST08.BIN packs), 8 differing lines (score 315). What differs: the target keeps
+`move s2,s1` after the first `beqz` and uses `addiu a1,s2,0x14` for the sound position, `move a0,v1` rather than `a2` for the f0D counter. One farm permuter run (30 min, 175k iterations on big-box) reached score 280, but only with a restructured
+`new_var = flags & 0x02000000` local, which is a device, so it was not applied. FUNCTIONAL would need a functest with hooks for five callees (none of them has a wrap hook but func_8001A050); not done within the time box.
+
+### st08 functions skipped by the overlap guard (an identical copy is still INCLUDE_ASM in another lane's overlay)
+`func_80109FBC`, `func_8010A54C`, `func_80109DF4`, `func_8010A148`, `func_8010F6C4` (copies in st05 and st06); `func_8010B0A0` (8 copies); `func_80108F00` (6 copies).
+`func_801018CC` (1720 B, st08 `text.c`): not reached (big function, FUNCTIONAL-first, no time left).
