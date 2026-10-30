@@ -1467,6 +1467,8 @@ s32 Camera_yaw_distance(s32 yaw) {
     return near;
 }
 
+/* Camera_reset_behind_player (proposed). Copies the current camera setup and positions it behind the player.
+ * Chooses the strict shorter heading arc; exact half-turn ties keep the yaw. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: starts the camera behind the player, choosing the short yaw arc.
  * Equivalence test: src/pc/functest/func_8003A264.c. */
@@ -2066,6 +2068,8 @@ s32 func_8003B420(s32 rec_no) {
     }
 }
 
+/* Stage_choice_increment (proposed). Increments a packed two-bit choice in the selected group.
+ * Negative inputs fail; the saturated value 3 returns zero without a store. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: increments the stage record's two-bit choice up to three.
  * Returns -1 for a negative record or group, zero if full, otherwise one.
