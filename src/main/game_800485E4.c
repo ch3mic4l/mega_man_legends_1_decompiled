@@ -6678,6 +6678,8 @@ void func_800579D8(MojiSlot *slot) {
     Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
 }
 
+/* Moji_cmd_call_selected (proposed). Pushes the next message selector onto the slot stack and sets its flag.
+ * Reloads the selected table entry after the flag helper returns. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: saves the parse position and switches to the script selected by
  * D_80098830 after setting its scene flag. Test: src/pc/functest/func_80057A24.c. */
@@ -8530,6 +8532,8 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_write_number);
 #endif
 
+/* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs.
+ * Writes positions 6, 5, 3, 2 and 0 in instruction order, including overlap. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: writes the five timer glyphs from an unsigned 30 Hz count.
  * Equivalence test: src/pc/functest/func_8005BFC0.c. */
@@ -9365,6 +9369,8 @@ found:
     D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
 }
 
+/* Hud_row_remove_object (proposed). Finds the first active HUD row for the supplied object in slots 2..4.
+ * Decrements its count and clears its 32-byte payload, keeping the object word. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: removes the first occupied HUD row with the requested object.
  * Only rows 2..4 are searched; the saved object word survives the clear.
