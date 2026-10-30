@@ -53,11 +53,11 @@ static void model(void) {
     record(2,NULL);
 }
 void functest_st1a_colour_fades(void) {
-    StgFn *handlers[]={st1a__func_80122DEC};
+    StgFn *handlers[]={st1a__func_80122DEC,st1a__func_80122FA0};
     u8 saved[SIZE]; FtFadeHook *old_fade=ft_hook_fade; FtPoolHook *old_pool=ft_hook_pool;
     unsigned handler,steps,step,i;
     memcpy(saved,ps1ram+REC,SIZE);
-    for(handler=0;handler<1;handler++) for(mode=0;mode<4;mode++)
+    for(handler=0;handler<2;handler++) for(mode=0;mode<4;mode++)
     for(steps=0;steps<256;steps++) for(step=0;step<256;step++) {
         for(i=0;i<SIZE;i++) initial[i]=(u8)(i*37u+steps*71u+step*11u);
         initial[10]=(u8)step; initial[11]=(u8)steps;
