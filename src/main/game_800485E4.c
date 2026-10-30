@@ -8530,7 +8530,24 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_write_number);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: writes the five timer glyphs from an unsigned 30 Hz count.
+ * Equivalence test: src/pc/functest/func_8005BFC0.c. */
+void func_8005BFC0(u32 frames, u8 *out) {
+    /* PS1-layout: the glyph positions are +6, +5, +3, +2, +0. */
+    out[6] = D_8008D028[(frames % 3) * 3];
+    PS1_ORDER(); /* Output may overlap the digit table; keep each read/store. */
+    out[5] = D_8008D028[(frames % 30) / 3];
+    PS1_ORDER();
+    out[3] = D_8008D028[(frames / 30) % 10];
+    PS1_ORDER();
+    out[2] = D_8008D028[((frames / 30) % 60) / 10];
+    PS1_ORDER();
+    out[0] = D_8008D028[((frames / 30) / 60) % 10];
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
+#endif
 
 /* Writes the two glyph bytes of a number below 100 to out[0] (tens) and out[1] (units) through the digit table D_8008D028; a tens glyph that is the glyph of 0 becomes 0x4F (which glyph that is was not read; it replaces a leading zero). */
 void func_8005C0E4(u32 value, u8 *out) {
