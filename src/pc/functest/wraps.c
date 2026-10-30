@@ -331,6 +331,14 @@ FtFree *ft_hook_func_80031824;
 s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 void __real_func_80031824(u8 *rec);
 
+/* st13_func_80103B44.c: the bearing turn; the hook takes the same arguments */
+FtBearingTurn *ft_hook_func_80031F84;
+s32 __real_func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
+
+s32 __wrap_func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag) {
+    return ft_hook_func_80031F84 != NULL ? ft_hook_func_80031F84(pos, sub, angle, flag) : __real_func_80031F84(pos, sub, angle, flag);
+}
+
 s32 __wrap_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
     return ft_hook_func_80031BEC != NULL ? ft_hook_func_80031BEC(a, b, base, lim) : __real_func_80031BEC(a, b, base, lim);
 }
@@ -523,6 +531,8 @@ FTG_D(FTG_ST05_D6F8, st05__func_8011D6F8, (StgRec * a), (a), a, 0, 0)
 /* st1d_func_8010D27C.c: the colour-table reset of main and the overlay's step func_8010D424 (C, in the function's own unit) */
 FTG_V(FTG_3354C, func_8003354C, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST1D_D424, st1d__func_8010D424, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST09_E33C, st09__func_8010E33C, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST09_E360, st09__func_8010E360, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_D(FTG_5F2C, st05__func_80105F2C, (s8 a), (a), a, 0, 0)
 
@@ -1037,6 +1047,7 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_func_80029608, func_80029608), "the block d
 _Static_assert(FT_SAME_TYPE(__real_func_8002C0C4, func_8002C0C4), "__real_func_8002C0C4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_8002C0C4, func_8002C0C4), "the second list drawer's hook vs the declaration of func_8002C0C4");
 _Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031F84, __real_func_80031F84), "__wrap_func_80031F84 vs __real_func_80031F84");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook vs the declaration of func_80031824");
 _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_80031518 vs its declaration");
@@ -1595,13 +1606,17 @@ _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransCompleted, SsVabTransCompleted), "_
 
 /* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
  * st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
- * The five --wrap routines of main (func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests): other tests (st03 func_80100BF8
+ * The five --wrap routines of main (func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st13_func_80100CA0): other tests (st03 func_80100BF8
  * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
 int ft_st1a_wrap;
 #define FTG_ST1A_ON (ft_gen_hook != NULL && ft_st1a_wrap)
 FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
+/* st13_func_80100CA0.c: the same shape, three routines of the st13 overlay (main's doubles above are shared through ft_st1a_wrap) */
+FTG_D(FTG_ST13_0DDC, st13__func_80100DDC, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST13_103C, st13__func_8010103C, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST13_0FA4, st13__func_80100FA4, (StgRec * a), (a), a, 0, 0)
 /* st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine it calls in state 0 */
 FTG_D(FTG_ST1D_309C, st1d__func_8011309C, (StgRec * a), (a), a, 0, 0)
 FTG_DR(FTG_ST1D_3B18, st1d__func_80113B18, (StgRec * a), (a), a, 0, 0)
@@ -1621,8 +1636,7 @@ u8 *ft_eae8_ret;
 u8 *__real_func_8001EAE8(u8 *rec);
 u8 *__wrap_func_8001EAE8(u8 *rec) {
     if (FTG_ST1A_ON) {
-        ft_gen_hook(FTG_EAE8, FTG_ARG(rec), 0, 0);
-        return ft_eae8_ret;
+        return (u8 *)(intptr_t)ft_gen_hook(FTG_EAE8, FTG_ARG(rec), 0, 0); /* the st1a tests script 0 (NULL); st06_func_801067CC a RAM pointer */
     }
     return __real_func_8001EAE8(rec);
 }

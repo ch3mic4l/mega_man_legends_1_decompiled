@@ -61,6 +61,9 @@ typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;
 extern FtFree *ft_hook_func_80031824;
+/* st13_func_80103B44.c: the bearing turn func_80031F84 (pos is the record's StgPos, sub the bearing record the callee reads); NULL outside that test */
+typedef s32 FtBearingTurn(void *pos, u8 *sub, s16 angle, s32 flag);
+extern FtBearingTurn *ft_hook_func_80031F84;
 
 /* st12_func_80105DA0.c: the camera restore Camera_move_end_scene_restore of main (--wrap), recorded by the test; NULL outside it */
 typedef void FtVoidHook(void);
@@ -125,6 +128,7 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
+extern int ft_st1a_wrap; /* set by the two st1a functests and st13_func_80100CA0: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
 extern int ft_st1a_wrap; /* set by the two st1a functests: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
@@ -163,6 +167,8 @@ enum {
     FTG_63F28, FTG_ENQ7, FTG_SCRFX, FTG_5C218, FTG_602A4, FTG_60EC0, FTG_61840, FTG_60248,
     /* st05_func_80116A2C.c (a stage object's second init): the object's per-frame step func_80116B70, C in its own overlay (FTG_D) */
     FTG_ST05_6B70,
+    /* st09_func_8010E248.c (a stage object's setup step): its two callees func_8010E33C and func_8010E360, C in its own overlay (FTG_D) */
+    FTG_ST09_E33C, FTG_ST09_E360,
     /* func_80046A0C.c (the pick-up test of a stage effect record): the second pick-up routine (the first is FTG_43294) */
     FTG_43340,
     /* support_Support_roll_enhance_choice.c (the choice step of "Enhance Weapon"): the price setter and the Zenny test (main, C, called across objects from the overlay: --wrap) */
@@ -211,6 +217,8 @@ enum {
     FTG_6227C, FTG_37604,
     /* Dbg_menu_step.c (the debug menu's four cursor-menu steps): the sound sync func_8001F5E4 and the player-record copy func_800425FC (main, --wrap) */
     FTG_1F5E4, FTG_425FC,
+    /* st13_func_80100CA0.c (an actor record's per-frame step, st13): the overlay's three routines (C, FTG_D) */
+    FTG_ST13_0DDC, FTG_ST13_103C, FTG_ST13_0FA4,
     /* st1d_func_80113788.c: the overlay's init routine func_8011309C, called inside it (C, FTG_D) */
     FTG_ST1D_309C,
     FTG_ST1D_3B18,

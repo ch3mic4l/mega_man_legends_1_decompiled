@@ -580,7 +580,33 @@ void func_80100C9C(StgRec *arg0) {
 
 void func_8010033C(s32);
 
+/* Starts the stage's 5-count timer and clears bit 2 of the bytes behind f2C/f28/f30, then
+ * re-initialises the record at f24 (state 0, f56 0xDAC, f00 bit 1 set) when f10 is 0. */
+#ifdef NON_MATCHING
+void func_80100D84(StgRec *arg0) {
+    StgRec *temp;
+
+    if (arg0->f10 == 0) {
+        func_8010033C(5);
+        *(s8 *)PS1_P(u8, arg0->f2C) &= ~2;
+        *(s8 *)PS1_P(u8, arg0->f28) &= ~2;
+        *(s8 *)PS1_P(u8, arg0->f30) &= ~2;
+        temp = PS1_P(StgRec, arg0->f24);
+        temp->f09 = 3;
+        temp->f15C = 0x20;
+        ((u16 *)&temp->f158)[1] = 0x20; /* PS1-layout: the half-word at 0x15A */
+        ((u16 *)&temp->f158)[0] = 0x20; /* PS1-layout: the half-word at 0x158 */
+        temp->f1C = 0xFED40000;
+        temp->f20 = 0xFE700000;
+        temp->state = 0;
+        temp->f24 = 0;
+        temp->f56 = 0xDAC;
+        temp->f00 |= 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text", func_80100D84);
+#endif
 
 /* When f10 is 0, calls func_8010033C(3), then the record at f24 gets f09 = 2, f15C and both
  * halfwords of f158 = 0x200, f20 = 0xFEA20000, state = 0, f1C = 0, its own f24 = 0x0FA00000 and
