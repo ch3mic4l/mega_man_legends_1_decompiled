@@ -1712,3 +1712,18 @@ FTG_D(FTG_ST0B_6F6C, st0b__func_80106F6C, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST05_25FBC, st05__func_80125FBC, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST05_25FF8, st05__func_80125FF8, (StgRec *a), (a), a,0,0)
 FTG_D(FTG_ST05_267B0, st05__func_801267B0, (StgRec *a, s32 b), (a,b), a,b,0)
+
+/* st1a intro effects: exact production signatures, restored hooks per test. */
+FTG_D(FTG_ST1A_39DC, st1a__func_801039DC, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_3A14, st1a__func_80103A14, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_3A4C, st1a__func_80103A4C, (void), (), 0,0,0)
+FtSt1aSpawn *ft_hook_st1a_B320;
+FtSt1aBurst *ft_hook_st1a_B440;
+StgFx *__real_st1a__func_8012B320(u16 *,s8,s8,s16,s32,u8,u8);
+StgFx *st1a__func_8012B320(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
+    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__func_8012B320(a,b,c,d,e,f,g);
+}
+StgFx *__real_st1a__func_8012B440(s16,s16,s8,s16,s32,s32);
+StgFx *st1a__func_8012B440(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
+    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__func_8012B440(a,b,c,d,e,f);
+}

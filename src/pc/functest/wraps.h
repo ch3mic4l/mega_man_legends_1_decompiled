@@ -7,6 +7,12 @@
 
 #include "common.h"
 #include "psyq/libgte.h"
+#include "ovl/stgrec.h"
+
+typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
+typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
+extern FtSt1aSpawn *ft_hook_st1a_B320;
+extern FtSt1aBurst *ft_hook_st1a_B440;
 
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern FtCone *ft_hook_func_80031DCC;
@@ -236,6 +242,7 @@ enum {
     FTG_E3F0, FTG_D854, FTG_C230, FTG_C23C, FTG_A0A8, FTG_ST08_1508, FTG_ST08_159C, FTG_ST08_1604, FTG_ST08_1798, FTG_ST08_1858,
     FTG_DIST303CC, FTG_ST0B_6C90, FTG_ST0B_6F6C,
     FTG_ST05_25FBC, FTG_ST05_25FF8, FTG_ST05_267B0,
+    FTG_ST1A_39DC, FTG_ST1A_3A14, FTG_ST1A_3A4C,
     FTG_N
 };
 
