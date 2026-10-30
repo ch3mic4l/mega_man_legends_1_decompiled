@@ -57,6 +57,7 @@ void functest_st0b_func_80116728(void) {
             FT_CHECK(rd16(pl + 0x14) == (kind ? 0xA00 : 0x3200));
             FT_CHECK(rd16(pl + 0x16) == (u16)-0x262 && rd16(pl + 0x18) == (kind ? (u16)-0x2000 : 0x400));
             FT_CHECK(rd16(pl + 0x56) == (kind ? 0x600 : 0x400));
+            FT_CHECK(rd16(pl + 0x54) == 0 && rd16(pl + 0x58) == 0);
             FT_CHECK(rd32(pl + 0x1C) == ((u32)rd16(pl + 0x14) << 16));
             FT_CHECK(rd32(pl + 0x20) == ((u32)rd16(pl + 0x16) << 16));
             FT_CHECK(rd32(pl + 0x24) == ((u32)rd16(pl + 0x18) << 16));

@@ -43,7 +43,7 @@ void functest_st0b_func_80105DF4(void) {
     D_8011ABCC = -2; D_8011ABCE = 3; D_8011ABD0 = -4;
     ft_gen_hook = random_hook; ft_hook_func_80031BEC = turn_hook; ft_hook_func_80031518 = alloc_hook;
     ft_hook_func_8002FFC4 = move_hook; ft_hook_func_8001A050 = sound_hook;
-    for (i = 0; i < 256; i++) for (mode = 0; mode < 7; mode++) {
+    for (i = 0; i < 256; i++) for (mode = 0; mode < 11; mode++) {
         u8 *vertex = rec + 0x180 + (8 - i) * 8;
         s32 want_heading;
         memset(rec - 0x800, 0, 0x1800); memset(shot, 0xA5, 0x200);
@@ -56,16 +56,19 @@ void functest_st0b_func_80105DF4(void) {
         wr16(vertex, -12); wr16(vertex + 2 /* PS1-layout */, -40); wr16(vertex + 4 /* PS1-layout */, 7); wr16(vertex + 6 /* PS1-layout */, 0x321); /* PS1-layout: turret entry and vertex fields */
         wr16(rec + 0x16, 100); wr16((u8 *)&((PL_WORK *)D_800B51B0)->pos.y, -100);
         want_heading = (rd16(rec + 0x56) + 1 + 0x800) & 0xFFF;
-        turns = allocs = moves = sounds = randoms = 0; aim_result = mode == 4 ? 0 : -0x9F; alloc_ok = mode != 5;
+        turns = allocs = moves = sounds = randoms = 0;
+        aim_result = mode == 4 ? 0 : mode == 7 ? 0x7F : mode == 8 ? 0x80 :
+                     mode == 9 ? -0x20 : mode == 10 ? -0x21 : -0x9F;
+        alloc_ok = mode != 5 && mode != 10;
         st0b__func_80105DF4((StgRec *)rec);
         if (mode == 0) { FT_CHECK(randoms == 1); FT_CHECK(entry[1] == 1); FT_CHECK(entry[2] == 0); FT_CHECK(entry[3] == 0x2E); FT_CHECK(rd16(entry + 6 /* PS1-layout */) == -2); } /* PS1-layout: turret entry and vertex fields */
         if (mode == 1) FT_CHECK(entry[2] == 1); /* PS1-layout: turret entry and vertex fields */
         if (mode == 2) FT_CHECK(entry[3] == 0); /* PS1-layout: turret entry and vertex fields */
         if (mode == 3) FT_CHECK(entry[1] == 0); /* PS1-layout: turret entry and vertex fields */
-        FT_CHECK(turns == (mode == 1 || mode == 4 || mode == 5));
-        FT_CHECK(allocs == (mode == 5));
+        FT_CHECK(turns == (mode == 1 || mode == 4 || mode == 5 || mode >= 7));
+        FT_CHECK(allocs == (mode == 5 || mode == 10));
         FT_CHECK(moves == 0 && sounds == 0);
-        if (mode == 1 || mode == 4 || mode == 5) { FT_CHECK(vertex_addr == (u32)(vertex - ps1ram)); FT_CHECK(heading == want_heading); FT_CHECK(rd16(entry + 4 /* PS1-layout */) == 1); } /* PS1-layout: turret entry and vertex fields */
+        if (mode == 1 || mode == 4 || mode == 5 || mode >= 7) { FT_CHECK(vertex_addr == (u32)(vertex - ps1ram)); FT_CHECK(heading == want_heading); FT_CHECK(rd16(entry + 4 /* PS1-layout */) == 1); } /* PS1-layout: turret entry and vertex fields */
     }
     /* A successful allocation: copy all eight position bytes, fixed-point values and pitch parameters. */
     memset(rec, 0, 0x1000); memset(shot, 0xA5, 0x200); memset((u8 *)&((PL_WORK *)D_800B51B0)->pos, 0, 8);
