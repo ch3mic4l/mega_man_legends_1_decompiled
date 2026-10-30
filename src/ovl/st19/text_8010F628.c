@@ -544,7 +544,46 @@ void func_8010FC58(StgRec *arg0) {
     }
 }
 
+/* Sixteen pulsing sparks around the record: each steps its counter byte (0..0x80, then back to 0) and
+ * queues one primitive whose colour fades and whose position circles with the counter. */
+#ifdef NON_MATCHING
+u32 *func_8002D464(void);
+void func_8010FCD4(StgRec *arg0) {
+    u8 i;
+    for (i = 0; i < 16; i++) {
+        u8 *p = (u8 *)arg0 + 0x28 + i * 2; /* PS1-layout: the counter bytes at +0x28, 2 apart */
+        u32 *pkt;
+        s32 c, r;
+        s16 v[4];
+        u32 b;
+        if (*p < 0x80) {
+            *p = *p + 1;
+        } else {
+            *p = 0;
+        }
+        c = 0x40 - ((*p >> 3) << 2);
+        r = ((rsin((arg0->f0E & 0x7F) << 5) * 0x3C) >> 12) + 0x50;
+        b = *p;
+        v[0] = arg0->f1C + ((rsin(b << 3) * (u16)r) >> 12);
+        v[2] = *(u16 *)&arg0->f20; /* PS1-layout: the low halfword */
+        v[1] = *(u16 *)((u8 *)arg0 + 0x1E) - (*p << 2); /* PS1-layout */
+        pkt = func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+        c &= 0xFF;
+        pkt[3] = 0x3D480040;
+        pkt[1] = ((u32)c << 16) | ((u32)c << 8) | 0x2E000000 | c;
+        pkt[5] = 0x2E005F;
+        pkt[7] = 0x1F40;
+        pkt[9] = 0x1F5F;
+        pkt[6] = (u16)((b >> 1) + 0x14);
+        pkt[8] = 0;
+        PS1_RESIDUE(v[3]); /* the word copy below takes v[3] too; the original leaves it as stack residue */
+        pkt[2] = *(u32 *)&v[0]; /* PS1-layout */
+        pkt[4] = *(u32 *)&v[2]; /* PS1-layout */
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_8010FCD4);
+#endif
 
 extern u32 D_80118494[];
 
@@ -828,4 +867,21 @@ void func_801103DC(StgRec *arg0) {
     func_8001F070();
 }
 
+/* Wait step of a stage handler: runs the callback at word 1 of the table pointed to by fA4; when f08 is 0xFF, the
+ * callback is done (func_8001DE84 nonzero) or state is 1: func_80017C30(0xA), f05 = 0, f04++. Always ends with
+ * func_8001EC0C and func_8001F070. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: one line off the asm (the target fills the jalr delay slot with move a0,s0); the only permuter gain needs a never-assigned local.
+ * Equivalence test: st19_func_80110630. */
+void func_80110630(StgRec *rec) {
+    if (rec->f08 == 0xFF || (PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec), func_8001DE84() != 0) || rec->state == 1) {
+        func_80017C30(0xA);
+        rec->f05 = 0;
+        rec->f04++;
+    }
+    func_8001EC0C();
+    func_8001F070();
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_8010F628", func_80110630);
+#endif

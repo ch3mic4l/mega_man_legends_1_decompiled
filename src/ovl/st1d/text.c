@@ -766,34 +766,37 @@ typedef struct {
 } StgSpawnCfg;
 PS1_LAYOUT(StgSpawnCfg, 0x5E);
 
-/* Entry step of a stage object that may be linked to another object by f0D / f0E (negative: none). With neither, it starts animation 5 and marks
- * the link byte at +0x43A as 0xFF (no link). Otherwise it starts animation 0, records the link and sets bit 3 on the f0E object (or the f0D object
- * when f0E is not positive) and bit 2 on the f0D one in their flag byte at +0xE. Then it advances the state. What the link means is not read yet. */
+/* Entry step for the object-waiting step func_80101F08. Neither f0D nor f0E names an object: fAC = 5 (func_800322A8) and the id byte at +0x43A = 0xFF.
+ * Otherwise animation 0; the id (f0E when positive, else f0D) goes to the id byte at +0x43A and the named object gets mask 0x08
+ * (f0E case also mask 0x04 on the f0D object) in its flag byte at +0xE. Then the byte at +0xA is incremented. */
+#ifdef NON_MATCHING /* device-free body (14 lines differ, 248 B vs 268 B); the matching form needs an early pointer to +0x3E0 kept only for scheduling */
 void func_80101DFC(StgRec *rec) {
-    StgSpawnCfg *cfg = (StgSpawnCfg *)((u8 *)rec + 0x3E0); /* PS1-layout */
-    u8 *obj;
+    StgRec *other;
 
-    if (((s8)rec->f0D < 0) && ((s8)rec->f0E < 0)) {
+    if ((rec->f0D < 0) && ((s8)rec->f0E < 0)) {
         rec->fAC = 5;
-        cfg->f5A = 0xFF;
+        ((u8 *)rec)[0x43A] = 0xFF; /* PS1-layout: past the end of StgRec */
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
     } else {
         rec->fAC = 0;
         func_800322A8((u8 *)rec, 0, 0);
         if ((s8)rec->f0E > 0) {
-            cfg->f5A = rec->f0E;
-            obj = func_80036294((s8)rec->f0E);
-            obj[0xE] = obj[0xE] | 8; /* PS1-layout: func_80036294 returns a u8 *: no record type */
-            obj = func_80036294((s8)rec->f0D);
-            obj[0xE] = obj[0xE] | 4; /* PS1-layout */
+            ((u8 *)rec)[0x43A] = rec->f0E; /* PS1-layout: past the end of StgRec */
+            other = (StgRec *)func_80036294((s8)rec->f0E);
+            other->f0E |= 8;
+            other = (StgRec *)func_80036294(rec->f0D);
+            other->f0E |= 4;
         } else {
-            cfg->f5A = rec->f0D;
-            obj = func_80036294((s8)rec->f0D);
-            obj[0xE] = obj[0xE] | 8; /* PS1-layout */
+            ((u8 *)rec)[0x43A] = rec->f0D; /* PS1-layout: past the end of StgRec */
+            other = (StgRec *)func_80036294(rec->f0D);
+            other->f0E |= 8;
         }
     }
-    rec->state = rec->state + 1;
+    ((u8 *)rec)[0xA] += 1; /* PS1-layout: byte view of f0A */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80101DFC);
+#endif
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
  * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
@@ -1124,7 +1127,51 @@ void func_801027AC(StgRec *h) {
     h->f0B = h->f0B + 1;
 }
 
+#ifdef NON_MATCHING
+void func_80102864(StgRec *h) {
+    u8 *b = (u8 *)h;
+    u8 *other;
+    s8 mark;
+
+    if (h->fA6 & 8) {
+        func_8001A050(0x1C5, &h->pos);
+    }
+    mark = h->fA7;
+    if (mark == -1) {
+        h->f0C = h->f0C & 0xFE;
+        if ((s8)h->f0E == b[0x43A] || h->f0D == b[0x43A]) { /* PS1-layout */
+            other = func_80036294(b[0x43A]); /* PS1-layout */
+            if (other[0xA6] & 8) { /* PS1-layout */
+                func_8001A050(0x1C5, (StgPos *)(other + 0x14)); /* PS1-layout */
+            }
+            if ((s8)other[0xA7] == mark) { /* PS1-layout */
+                h->fAC = 3;
+                func_800322A8((u8 *)h, 3, 0);
+                *(s16 *)&b[0x430] = 0; /* PS1-layout */
+                *(u16 *)&h->f44 = *(u16 *)&h->f44 * 2; /* PS1-layout */
+                *(u16 *)&b[0x426] = *(u16 *)&b[0x426] * 2; /* PS1-layout */
+                other[0xE] = other[0xE] & 0xBF; /* PS1-layout */
+                h->f0B = h->f0B + 1;
+                h->f0C = h->f0C | 0x80;
+                if ((s8)h->f0E == b[0x43A]) { /* PS1-layout */
+                    other = func_80036294(h->f0D);
+                    other[0xE] = other[0xE] & 0xFB; /* PS1-layout */
+                }
+            }
+        } else {
+            h->fAC = 3;
+            func_800322A8((u8 *)h, 3, 0);
+            *(s16 *)&b[0x430] = 0; /* PS1-layout */
+            *(u16 *)&h->f44 = *(u16 *)&h->f44 * 2; /* PS1-layout */
+            h->f0B = h->f0B + 1;
+            h->f0C = h->f0C | 0x80;
+            *(u16 *)&b[0x426] = *(u16 *)&b[0x426] * 2; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102864);
+#endif
 
 /* PS1-layout: the halfword at +0x430 counts frames up to 0x5A, then the byte at +0xAC is set to 4; before that the handler at
  * D_80114AA8[byte +9] runs on the record. */
@@ -1194,7 +1241,61 @@ typedef struct {
 } St1dFxRow;
 extern St1dFxRow D_80114B50[8];
 
+#ifdef NON_MATCHING
+void func_80102B54(StgRec *h) {
+    St1dFxGrp *sub = (St1dFxGrp *)((u8 *)h + 0x3E0); /* PS1-layout */
+    u32 n;
+    s32 idx;
+    StgFx *fx;
+
+    switch (h->state) {
+    case 0:
+        if (sub->f4C != 0) {
+            if ((sub->f4C & 3) == 0) {
+                n = sub->f52 & 7;
+                idx = D_80114B50[n].idx;
+                sub->f38 = D_80114B50[n].pos;
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x80;
+                    fx->f3 = 0x40;
+                    fx->f0D = sub->f52 & 3;
+                    fx->f38.x = h->f180[idx].vx + sub->f38.x;
+                    fx->f38.y = h->f180[idx].vy + sub->f38.y;
+                    fx->f38.z = h->f180[idx].vz + sub->f38.z;
+                }
+            }
+        } else {
+            h->state = h->state + 1;
+        }
+        sub->f4C = (u16)sub->f4C - 1;
+        break;
+    case 1:
+        func_8005D6E8(h);
+        func_80017C30(0xE);
+        h->state = h->state + 1;
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            h->state = h->state + 1;
+            h->f00 = h->f00 & 0xFD;
+        }
+        break;
+    case 3:
+        func_80017C30(6);
+        h->state = h->state + 1;
+        break;
+    case 4:
+        if (D_80098A72 == 0) {
+            h->f08 = 2;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", func_80102B54);
+#endif
 
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */

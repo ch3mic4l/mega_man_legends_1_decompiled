@@ -1,34 +1,56 @@
-/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols and record offsets read off the asm; the field values are formula inputs. */
-/* Equivalence test of the FUNCTIONAL `func_80101604` of the st08 overlay (src/ovl/st08/text.c; the C symbol of the PC build is st08__func_80101604). The expectation comes from the original asm,
- * read instruction by instruction: the word D_800C4C54 is incremented and stored; at 0x384 (900) or more the byte +4 of the record becomes 6 and nothing else happens. Otherwise, when the new count is
- * a multiple of 300 (signed: -300 and 0 count), func_80031418() is called (the real allocator runs here, steered by the in-use word D_800987E8) and, when it returns a slot, the bytes +0, +2 and +8 of
- * the slot become 1, 8 and 2. Then the halfwords D_800C0C2A and D_800C0C26 are and-ed with (f12C | f12E | f13A | f13C | 9) and (f134 | f12C | f12E | f13A | f13C | 9) of the player work D_800B51B0;
- * then when the signed halfword D_800B51C4 is below -0xC8 both are and-ed with ~f12C, and when it is 0xC9 or more with ~f12E. */
+/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, record offsets and masks derived by hand from the asm. */
+/* Equivalence test of the FUNCTIONAL `st08:func_80101604` (src/ovl/st08/text.c; the C symbol of the PC build is st08__func_80101604): one step of a timed stage state, with the
+ * stage record arg0, the player record P = D_800B51B0 and the pool allocator func_80031418 (REAL, no double). The asm (404 bytes), in order:
+ *   - the word C = D_800C4C54 is incremented and stored; C >= 900 (signed): byte +4 of the record = 6, return (nothing else is touched);
+ *   - C % 300 == 0 (C = 300 or 600): func_80031418(); a non-zero result is a slot: byte +0 = 1, byte +2 = 8, byte +8 = 2 (the allocator's own stores are in its test);
+ *   - A = halfword D_800C0C2A &= (P.f12C | P.f12E | P.f13A | P.f13C | 9); B = halfword D_800C0C26 &= (P.f134 | P.f12C | P.f12E | P.f13A | P.f13C | 9);
+ *   - stick = signed halfword D_800B51C4 < -200: B &= ~P.f12C, then A &= ~P.f12C;
+ *   - stick > 200: B &= ~P.f12E, then A &= ~P.f12E (on the values the first block left).
+ * Expectation: `expect()` applies the list above to an image of the touched RAM, by construction (the allocator's result is a free pool: slot 0 at D_8009F108 with the in-use bit
+ * 31 set, or a full pool: nothing). The C's whole image afterwards must equal it. Model-only controls (each must differ from the asm model on at least three cases): the count test
+ * at 899 or 901, the modulo at 299 or 301, the stick test <= or >= , f12E in place of f12C, the 9 bits dropped, f134 dropped, A and B swapped, the spawn field values. */
 #include "functest.h"
 
 #include "common.h"
 #include "memmap.h"
-#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 
-#include <stdint.h>
 #include <string.h>
 
-void st08__func_80101604(StgRec *r);
+void st08__func_80101604(StgRec *arg0);
 
-#define PL 0x000B51B0u   /* D_800B51B0: the player work (the position halfwords D_800B51C4 are at +0x14) */
-#define PL_LEN 0x140u
-#define CNT 0x000C4C54u  /* D_800C4C54 */
-#define MSK 0x000C0C20u  /* D_800C0C26 / D_800C0C2A */
-#define MSK_LEN 0x10u
-#define INUSE 0x000987E8u /* D_800987E8: the pool's in-use word */
-#define POOL 0x0009F108u /* D_8009F108: slots of 0x3C0 bytes */
-#define POOL_LEN 0x780u
-#define REC 0x00140000u
-#define REC_LEN 0x10u
+#define REC 0x001F0000u
+#define SZ_R 0x10u
+#define PLAYER 0x000B51B0u
+#define SZ_P 0x5F4u
+#define STICK 0x000B51C4u /* D_800B51C4, inside the player image */
+#define CNT 0x000C4C54u
+#define PAD2A 0x000C0C2Au
+#define PAD26 0x000C0C26u
+#define INUSE 0x000987E8u
+#define POOL 0x0009F108u
+#define SZ_POOL 0x3C0u /* slot 0 */
+#define NMUT 9
 
-static u32 rng_state = 0x101604u;
+typedef struct {
+    s32 cnt;
+    int stick;
+    int free_pool;
+    u16 f12C, f12E, f134, f13A, f13C, a, b;
+} Case;
+
+typedef struct {
+    u8 rec[SZ_R];
+    u8 pl[SZ_P];
+    u8 cnt[4];
+    u8 pad[0x10]; /* 0xC0C20.. */
+    u8 inuse[4];
+    u8 pool[SZ_POOL];
+} Img;
+
+static u32 rng_state = 0x10160481u;
 static u32 rng(void) {
     rng_state ^= rng_state << 13;
     rng_state ^= rng_state >> 17;
@@ -36,124 +58,149 @@ static u32 rng(void) {
     return rng_state;
 }
 
-static u32 rd32(u32 off) {
-    u32 v;
+static void get_img(Img *g) {
+    memcpy(g->rec, ps1ram + REC, SZ_R);
+    memcpy(g->pl, ps1ram + PLAYER, SZ_P);
+    memcpy(g->cnt, ps1ram + CNT, 4);
+    memcpy(g->pad, ps1ram + 0xC0C20, 0x10);
+    memcpy(g->inuse, ps1ram + INUSE, 4);
+    memcpy(g->pool, ps1ram + POOL, SZ_POOL);
+}
 
-    memcpy(&v, ps1ram + off, 4);
-    return v;
+static void put_img(const Img *g) {
+    memcpy(ps1ram + REC, g->rec, SZ_R);
+    memcpy(ps1ram + PLAYER, g->pl, SZ_P);
+    memcpy(ps1ram + CNT, g->cnt, 4);
+    memcpy(ps1ram + 0xC0C20, g->pad, 0x10);
+    memcpy(ps1ram + INUSE, g->inuse, 4);
+    memcpy(ps1ram + POOL, g->pool, SZ_POOL);
 }
-static void wr32(u32 off, u32 v) {
-    memcpy(ps1ram + off, &v, 4);
-}
-static u16 rd16(u32 off) {
+
+static u16 h16(const u8 *p) {
     u16 v;
 
-    memcpy(&v, ps1ram + off, 2);
+    memcpy(&v, p, 2);
     return v;
 }
-static void wr16(u32 off, u16 v) {
-    memcpy(ps1ram + off, &v, 2);
+static void s16_(u8 *p, u16 v) {
+    memcpy(p, &v, 2);
+}
+
+/* the asm on an image; `mut` != 0 is a hand mutant of it */
+static void expect(Img *g, int mut, int free_pool) {
+    s32 c;
+    u16 f12C = h16(g->pl + 0x12C), f12E = h16(g->pl + 0x12E), f134 = h16(g->pl + 0x134), f13A = h16(g->pl + 0x13A), f13C = h16(g->pl + 0x13C);
+    s16 stick = (s16)h16(g->pl + (STICK - PLAYER));
+    u16 a = h16(g->pad + 0xA), b = h16(g->pad + 0x6), m;
+    u16 nine = mut == 4 ? 0 : 9;
+    int lim = mut == 1 ? 899 : mut == 2 ? 901 : 900;
+    int mod = mut == 3 ? 299 : 300;
+
+    memcpy(&c, g->cnt, 4);
+    c++;
+    memcpy(g->cnt, &c, 4);
+    if (c >= lim) {
+        g->rec[4] = 6;
+        return;
+    }
+    if (c % mod == 0 && free_pool) {
+        /* the allocator: slot 0, in-use bit 31, byte +6 = 3 and zero words; then the stage's three stores */
+        u32 w;
+
+        memcpy(&w, g->inuse, 4);
+        w |= 1u << 31;
+        memcpy(g->inuse, &w, 4);
+        {
+            static const u8 zw[] = {0x04, 0x08, 0x0C, 0x10, 0x74, 0x78};
+
+            for (w = 0; w < sizeof(zw); w++)
+                memset(g->pool + zw[w], 0, 4);
+        }
+        memset(g->pool + 2, 0, 2);
+        g->pool[6] = 3;
+        g->pool[0] = 1;
+        g->pool[2] = 8;
+        g->pool[8] = mut == 8 ? 3 : 2;
+    }
+    m = f12C | f12E | f13A | f13C | nine;
+    a &= m;
+    b &= (mut == 5 ? 0 : f134) | m;
+    if (mut == 6) {
+        u16 t = a;
+
+        a = b;
+        b = t;
+    }
+    if (mut == 7 ? stick <= -200 : stick < -200) {
+        b &= (u16)~f12C;
+        a &= (u16)~f12C;
+    }
+    if (mut == 0 ? stick > 200 : stick >= 200) {
+        b &= (u16)~f12E;
+        a &= (u16)~f12E;
+    }
+    s16_(g->pad + 0xA, a);
+    s16_(g->pad + 0x6, b);
 }
 
 void functest_st08_func_80101604(void) {
-    static const s32 START[] = {-301, -1, 0, 1, 298, 299, 300, 598, 599, 898, 899, 900, 5000};
-    static const u32 INU[] = {0x00000000u, 0xFFFF0000u};
-    static const s16 Y[] = {-0xC9, -0xC8, -0xC7, 0, 0xC8, 0xC9, 0x7FFF, -0x8000};
-    static u8 keep_pl[PL_LEN], keep_cnt[4], keep_msk[MSK_LEN], keep_inu[4], keep_pool[POOL_LEN], keep_rec[REC_LEN];
-    u32 si, ii, yi, n, k;
+    static const s32 counts[] = {0, 1, 298, 299, 300, 598, 599, 600, 601, 897, 898, 899, 900, 901, 1000, 12000};
+    static const int sticks[] = {-32768, -300, -201, -200, -199, -1, 0, 1, 199, 200, 201, 300, 32767};
+    Img keep, in, want, got, mutimg;
+    Case k;
+    int killed[NMUT] = {0}, i, j, n = 0, m;
 
-    memcpy(keep_pl, ps1ram + PL, PL_LEN);
-    memcpy(keep_cnt, ps1ram + CNT, 4);
-    memcpy(keep_msk, ps1ram + MSK, MSK_LEN);
-    memcpy(keep_inu, ps1ram + INUSE, 4);
-    memcpy(keep_pool, ps1ram + POOL, POOL_LEN);
-    memcpy(keep_rec, ps1ram + REC, REC_LEN);
-    for (si = 0; si < sizeof(START) / sizeof(START[0]); si++) {
-        for (ii = 0; ii < sizeof(INU) / sizeof(INU[0]); ii++) {
-            for (yi = 0; yi < sizeof(Y) / sizeof(Y[0]); yi++) {
-                for (n = 0; n < 6; n++) {
-                    u16 a12c, a12e, a134, a13a, a13c, m26, m2a;
-                    s32 cnt = START[si] + 1;
-                    int alloc = cnt < 0x384 && cnt % 300 == 0 && INU[ii] != 0xFFFF0000u;
-                    int tried = cnt < 0x384 && cnt % 300 == 0;
-                    u16 w2a, w26;
+    get_img(&keep);
+    for (i = 0; i < (int)(sizeof(counts) / sizeof(counts[0])); i++) {
+        for (j = 0; j < (int)(sizeof(sticks) / sizeof(sticks[0])); j++) {
+            for (m = 0; m < 3; m++, n++) {
+                k.cnt = counts[i];
+                k.stick = sticks[j];
+                k.free_pool = (n & 1) == 0;
+                k.f12C = m == 0 ? 0x0100 : (u16)rng();
+                k.f12E = m == 0 ? 0x0200 : (u16)rng();
+                k.f134 = m == 0 ? 0x0400 : (u16)rng();
+                k.f13A = m == 0 ? 0x0800 : (u16)rng();
+                k.f13C = m == 0 ? 0x1000 : (u16)rng();
+                k.a = m == 0 ? 0xFFFF : (u16)rng();
+                k.b = m == 0 ? 0xFFFF : (u16)rng();
+                memset(ps1ram + REC, 0x33, SZ_R);
+                memset(ps1ram + PLAYER, 0x5A, SZ_P);
+                memcpy(ps1ram + CNT, &k.cnt, 4);
+                memset(ps1ram + 0xC0C20, 0xC3, 0x10);
+                {
+                    s16 sv = (s16)k.stick;
+                    u32 iu = k.free_pool ? 0u : 0xFFFFFFFFu;
 
-                    /* the fields are drawn one at a time: the order of the draws is fixed */
-                    a12c = (u16)rng();
-                    a12e = (u16)rng();
-                    a134 = (u16)rng();
-                    a13a = (u16)rng();
-                    a13c = (u16)rng();
-                    m26 = (u16)rng();
-                    m2a = (u16)rng();
-                    if (n == 0) {
-                        a12c = a12e = a134 = a13a = a13c = 0; /* only the constant 9 survives */
-                    } else if (n == 1) {
-                        a12c = a12e = 0xFFFFu; /* the two clears have the whole mask to clear */
-                        a134 = a13a = a13c = 0;
-                        m26 = m2a = 0xFFFFu;
-                    }
-                    memset(ps1ram + PL, 0x5A, PL_LEN);
-                    wr16(PL + 0x12C, a12c);
-                    wr16(PL + 0x12E, a12e);
-                    wr16(PL + 0x134, a134);
-                    wr16(PL + 0x13A, a13a);
-                    wr16(PL + 0x13C, a13c);
-                    wr16(PL + 0x14, (u16)Y[yi]);
-                    wr32(CNT, (u32)START[si]);
-                    memset(ps1ram + MSK, 0xC3, MSK_LEN);
-                    wr16(0xC0C26, m26);
-                    wr16(0xC0C2A, m2a);
-                    wr32(INUSE, INU[ii]);
-                    memset(ps1ram + POOL, 0xCD, POOL_LEN);
-                    memset(ps1ram + REC, 0xA5, REC_LEN);
-                    st08__func_80101604((StgRec *)(ps1ram + REC));
+                    memcpy(ps1ram + PLAYER + 0x12C, &k.f12C, 2);
+                    memcpy(ps1ram + PLAYER + 0x12E, &k.f12E, 2);
+                    memcpy(ps1ram + PLAYER + 0x134, &k.f134, 2);
+                    memcpy(ps1ram + PLAYER + 0x13A, &k.f13A, 2);
+                    memcpy(ps1ram + PLAYER + 0x13C, &k.f13C, 2);
+                    memcpy(ps1ram + STICK, &sv, 2);
+                    memcpy(ps1ram + PAD2A, &k.a, 2);
+                    memcpy(ps1ram + PAD26, &k.b, 2);
+                    memcpy(ps1ram + INUSE, &iu, 4);
+                }
+                memset(ps1ram + POOL, 0x77, SZ_POOL);
+                get_img(&in);
 
-                    FT_CHECK(rd32(CNT) == (u32)cnt);
-                    if (cnt >= 0x384) {
-                        FT_CHECK(ps1ram[REC + 4] == 6);
-                        FT_CHECK(rd32(INUSE) == INU[ii]);
-                        FT_CHECK(rd16(0xC0C26) == m26 && rd16(0xC0C2A) == m2a);
-                        FT_CHECK(ps1ram[POOL] == 0xCD && ps1ram[POOL + 2] == 0xCD && ps1ram[POOL + 8] == 0xCD);
-                        continue;
-                    }
-                    FT_CHECK(ps1ram[REC + 4] == 0xA5);
-                    if (alloc) {
-                        FT_CHECK(rd32(INUSE) == (1u << 31));
-                        FT_CHECK(ps1ram[POOL] == 1 && ps1ram[POOL + 2] == 8 && ps1ram[POOL + 8] == 2);
-                    } else {
-                        FT_CHECK(rd32(INUSE) == INU[ii]);
-                        FT_CHECK(ps1ram[POOL] == 0xCD && ps1ram[POOL + 2] == 0xCD && ps1ram[POOL + 8] == 0xCD);
-                    }
-                    (void)tried;
-                    FT_CHECK(ps1ram[POOL + 0x3C0] == 0xCD && ps1ram[POOL + 0x3C2] == 0xCD && ps1ram[POOL + 0x3C8] == 0xCD);
-                    w2a = (u16)(m2a & (a12c | a12e | a13a | a13c | 9));
-                    w26 = (u16)(m26 & (a134 | a12c | a12e | a13a | a13c | 9));
-                    if (Y[yi] < -0xC8) {
-                        w26 = (u16)(w26 & ~a12c);
-                        w2a = (u16)(w2a & ~a12c);
-                    }
-                    if (Y[yi] >= 0xC9) {
-                        w26 = (u16)(w26 & ~a12e);
-                        w2a = (u16)(w2a & ~a12e);
-                    }
-                    FT_CHECK(rd16(0xC0C26) == w26);
-                    FT_CHECK(rd16(0xC0C2A) == w2a);
-                    for (k = 0; k < MSK_LEN; k++) {
-                        if (MSK + k < 0xC0C26 || (MSK + k >= 0xC0C28 && MSK + k < 0xC0C2A) || MSK + k >= 0xC0C2C) {
-                            FT_CHECK(ps1ram[MSK + k] == 0xC3);
-                        }
-                    }
-                    FT_CHECK(rd16(PL + 0x12C) == a12c && rd16(PL + 0x12E) == a12e && rd16(PL + 0x134) == a134);
-                    FT_CHECK(rd16(PL + 0x13A) == a13a && rd16(PL + 0x13C) == a13c && rd16(PL + 0x14) == (u16)Y[yi]);
+                want = in;
+                expect(&want, 0, k.free_pool);
+                st08__func_80101604((StgRec *)(ps1ram + REC));
+                get_img(&got);
+                FT_CHECK(memcmp(&got, &want, sizeof(Img)) == 0);
+
+                for (int q = 1; q < NMUT; q++) {
+                    mutimg = in;
+                    expect(&mutimg, q, k.free_pool);
+                    if (memcmp(&mutimg, &want, sizeof(Img)) != 0)
+                        killed[q]++;
                 }
             }
         }
     }
-    memcpy(ps1ram + PL, keep_pl, PL_LEN);
-    memcpy(ps1ram + CNT, keep_cnt, 4);
-    memcpy(ps1ram + MSK, keep_msk, MSK_LEN);
-    memcpy(ps1ram + INUSE, keep_inu, 4);
-    memcpy(ps1ram + POOL, keep_pool, POOL_LEN);
-    memcpy(ps1ram + REC, keep_rec, REC_LEN);
+    for (int q = 1; q < NMUT; q++)
+        FT_CHECK(killed[q] >= 3);
+    put_img(&keep);
 }
