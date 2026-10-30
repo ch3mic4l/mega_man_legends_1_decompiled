@@ -2383,7 +2383,7 @@ s32 func_801112E8(u8 *arg0);
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  * The same function as st0e's func_80106F9C (identical asm: tools/families.py). */
 void func_80111430(StgRec *r) {
-    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
@@ -2393,7 +2393,7 @@ void func_80111430(StgRec *r) {
         r->f66 = r->f56;
     }
     r->fDC += 0x22;
-    r->f20 = ((r->fDE + r->fE0) << 16) + rsin(r->fDC) * 0x190;
+    r->f20 = ((u32)(r->fDE + r->fE0) << 16) + (u32)(rsin(r->fDC) * 0x190);
     r->f56 = (r->f56 + 0x14) & 0xFFF;
     r->f44 -= 5;
     if (r->f44 < 0) {
@@ -2405,19 +2405,77 @@ void func_80111430(StgRec *r) {
         d = h - r->fDE;
         if (d >= 0 ? d >= 0xB : -d >= 0xB) {
             if ((s32)((u32)(s32)d << 16) >= 0) {
-                ((s16 *)sub)[9] += 0xA;
+                sub->f12 += 0xA;
             } else {
-                ((s16 *)sub)[9] -= 0xA;
+                sub->f12 -= 0xA;
             }
         } else {
-            ((s16 *)sub)[9] = h;
+            sub->f12 = h;
         }
-        r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+        r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
         func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
     }
 }
 
+s32 func_8004AE88(u16 *angle, s32 flags);
+extern s32 D_800B51D0;
+#ifdef NON_MATCHING
+void func_801115E0(StgRec *r) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h;
+    s16 d;
+    s32 hit;
+    s32 step;
+
+    if (func_8011130C((u8 *)r) != 0) {
+        r->f09 = 0;
+    }
+    r->fDC += 0x22;
+    r->f20 = (u32)(r->fDE + r->fE0) << 16;
+    step = ((s32)((u32)D_800B51D0 - r->f20) >= 0) ? 5 : -5;
+    r->f46 = (u16)r->f46 + step;
+    if (r->f46 >= 0 ? r->f46 > 0xA0 : -r->f46 > 0xA0) {
+        r->f46 = (r->f46 > 0) ? 0xA0 : -0xA0;
+    }
+    sub->f14 += r->f46 >> 4;
+    if (sub->f16 < sub->f14) {
+        sub->f14 = sub->f16;
+        r->f46 = 0;
+    }
+    r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
+    r->f20 += (u32)(rsin(sub->f10) * 0x190);
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f66, 0x20)) & 0xFFF;
+    r->f44 += 5;
+    if (r->f44 > 0xA0) {
+        r->f44 = 0xA0;
+    }
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    hit = func_8004B414((u8 *)r);
+    if (hit == 0) {
+        h = func_80048E6C((u8 *)r);
+        d = h - sub->f12;
+        if ((s16)h != sub->f12) {
+            if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+                if (d >= 0) {
+                    sub->f12 += 0xA;
+                } else {
+                    sub->f12 -= 0xA;
+                }
+            } else {
+                sub->f12 = h;
+            }
+            r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
+            r->f20 += (u32)(rsin(sub->f10) * 0x190);
+            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        }
+    } else {
+        func_8004AE88((u16 *)&r->f66, hit);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801115E0);
+#endif
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is

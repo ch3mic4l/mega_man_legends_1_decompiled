@@ -315,6 +315,8 @@ void func_801027AC(StgRec *h);
 void func_801029F4(StgRec *h);
 void func_80102A84(StgRec *h);
 void func_80102B08(StgRec *arg0);
+void func_80102864(StgRec *h);
+void func_80102B54(StgRec *h);
 /* PS1-layout: a table of 10-byte rows indexed by the byte at +0x438; the halfwords at +0x14, +0x18, +0x420 and +0x424 are set from
  * the rows, and the words at +0x1C and +0x20 from the halfwords at +0x14 and +0x16 (shifted up by 16). */
 void func_80102D5C(u8 *arg0);
@@ -336,7 +338,7 @@ void func_80109590(StgRec *arg0);
 void func_801095C0(StgRec *arg0);
 void func_80109B00(StgRec *);
 void func_80109BF4(StgRec *arg0);
-void func_80109C28(u8 *);
+void func_80109C28(StgRec *);
 void func_80109D7C(StgRec *arg0);
 void func_80109E60(StgRec *arg0);
 void func_80109E7C(StgRec *arg0);
@@ -347,6 +349,7 @@ void func_8010B5B4(u8 *arg0);
 void func_8010B6BC(StgRec *arg0);
 void func_8010B6F8(StgRec *arg0);
 void func_8010B75C(StgRec *arg0);
+void func_8010B77C(StgRec *o);
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
  * the word at +0x350 is cleared. */

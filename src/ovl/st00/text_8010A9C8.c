@@ -1748,7 +1748,49 @@ void func_8010D934(StgRec *obj, s32 idx) {
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122480), 0x2A, 0x33, 6));
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010D9A8). Best device-free form: 70 differing lines, 392 B against
+ * the 312 B symbol (seq_at's cursor-0 guard for the PC adds code; a bare PS1_P read measured 35 lines / 316 B, and 28 lines with a
+ * `u16 *cnt = &counter` local, the early-address device: the original keeps each counter's address in a register across the cursor reads). */
+/* Steps the two sprite-id sequences of func_8010C6B8's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
+ * D_80122478 / D_80122480 stays on an entry for `ticks` calls (counter D_8012247C / D_80122484), then moves to the next entry
+ * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. The cursor is
+ * read through seq_at (address 0 on the PC) like func_8010C6B8's. */
+void func_8010D9A8(StgRec *obj) {
+    u32 cur;
+    s16 t;
+    u16 n;
+
+    n = D_8012247C + 1;
+    D_8012247C = n;
+    cur = D_80122478;
+    if ((s16)n == seq_at(cur)->ticks) {
+        cur += 4;
+        D_80122478 = cur;
+        t = seq_at(cur)->ticks;
+        if (t <= 0) {
+            D_80122478 = cur + t * 4;
+        }
+        D_8012247C = 0;
+        func_8002D320(obj->f88, 0x110010, func_8002D404(seq_at(D_80122478)->id, 0x2A, 0x33, 6));
+    }
+    n = D_80122484 + 1;
+    D_80122484 = n;
+    cur = D_80122480;
+    if ((s16)n == seq_at(cur)->ticks) {
+        cur += 4;
+        D_80122480 = cur;
+        t = seq_at(cur)->ticks;
+        if (t <= 0) {
+            D_80122480 = cur + t * 4;
+        }
+        D_80122484 = 0;
+        func_8002D320(obj->f88, 0x130012, func_8002D404(seq_at(D_80122480)->id, 0x2A, 0x33, 6));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010D9A8);
+#endif
 
 extern u32 D_80122488;
 void func_8010D8C0(StgRec *, s32);
@@ -2088,7 +2130,49 @@ void func_8010E66C(StgRec *obj, s32 idx) {
     func_8002D320(obj->f88, 0x130012, func_8002D404(*PS1_P(u8, D_80122498), 0x2A, 0x33, 6));
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm (functest st00_func_8010E6E0). Best device-free form: 70 differing lines, 392 B against
+ * the 312 B symbol (seq_at's cursor-0 guard for the PC adds code; a bare PS1_P read measured 35 lines / 316 B, and 28 lines with a
+ * `u16 *cnt = &counter` local, the early-address device: the original keeps each counter's address in a register across the cursor reads). */
+/* Steps the two sprite-id sequences of func_8010C6B8's kind (entries {u8 id; u8 pad; s16 ticks}) once per call: the cursor
+ * D_80122490 / D_80122498 stays on an entry for `ticks` calls (counter D_80122494 / D_8012249C), then moves to the next entry
+ * (a next entry with ticks <= 0 jumps back by -ticks entries), restarts the count and sets that entry's sprite id. The cursor is
+ * read through seq_at (address 0 on the PC) like func_8010C6B8's. */
+void func_8010E6E0(StgRec *obj) {
+    u32 cur;
+    s16 t;
+    u16 n;
+
+    n = D_80122494 + 1;
+    D_80122494 = n;
+    cur = D_80122490;
+    if ((s16)n == seq_at(cur)->ticks) {
+        cur += 4;
+        D_80122490 = cur;
+        t = seq_at(cur)->ticks;
+        if (t <= 0) {
+            D_80122490 = cur + t * 4;
+        }
+        D_80122494 = 0;
+        func_8002D320(obj->f88, 0x110010, func_8002D404(seq_at(D_80122490)->id, 0x2A, 0x33, 6));
+    }
+    n = D_8012249C + 1;
+    D_8012249C = n;
+    cur = D_80122498;
+    if ((s16)n == seq_at(cur)->ticks) {
+        cur += 4;
+        D_80122498 = cur;
+        t = seq_at(cur)->ticks;
+        if (t <= 0) {
+            D_80122498 = cur + t * 4;
+        }
+        D_8012249C = 0;
+        func_8002D320(obj->f88, 0x130012, func_8002D404(seq_at(D_80122498)->id, 0x2A, 0x33, 6));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010E6E0);
+#endif
 
 extern u32 D_801224A0;
 void func_8010E5F8(StgRec *, s32);
@@ -2979,8 +3063,6 @@ void func_80110834(StgRec *arg0) { /* a D_8011C860 handler, called through StgFn
 
 void func_80110854(StgRec *arg0) {}
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
-
 /* The part of the record from 0xBC on that func_80114D5C works on (PS1-layout: offsets from 0xBC, with the StgRec offsets): the flag halfword, the
  * countdown, the byte at 0xC4, and the hit word at 0xD0. */
 typedef struct {
@@ -2993,6 +3075,77 @@ typedef struct {
     u32 f14;        /* 0x14 (0xD0), hit word */
 } StgTail114D5C;
 PS1_LAYOUT(StgTail114D5C, 0x18);
+/* Same function as st09's func_80114A18 (identical asm). FUNCTIONAL: 3 lines off (19 with the relocation lines), the order of two prologue addiu. The player is thrown aside by func_8002FEA4 and put
+ * back: phase 0 stores the heading both ways, the step toward the player /32; phase 1 flies the record up and across, phase 2 spawns a kind 7 effect. */
+#ifdef NON_MATCHING
+extern StgPos D_801224C4;
+extern StgPos32 D_801224CC;
+extern s32 D_800B51CC[];
+void func_8011085C(StgRec *arg0) {
+    StgTail114D5C *tail = (StgTail114D5C *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    SVECTOR *plpos;
+    StgFx *mypos;
+    u16 rot;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 t;
+
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        D_801224C4 = pl->pos;
+        D_801224CC = *(StgPos32 *)D_800B51CC; /* PS1-layout: Player_work + 0x1C */
+        plpos = (SVECTOR *)&pl->pos;
+        mypos = (StgFx *)((u8 *)arg0 + 0x14); /* PS1-layout: the position */
+        rot = pl->rot.y;
+        arg0->f54 = 0;
+        arg0->f58 = 0xC00;
+        D_800B5206[0] = func_80031198(plpos, (SVECTOR *)mypos);
+        if (arg0->f0E & 0x40) {
+            func_8002FEA4((u8 *)pl, 0, 0, 0x800);
+        } else {
+            func_8002FEA4((u8 *)pl, 0, 0, -0x800);
+        }
+        arg0->f56 = func_80031198((SVECTOR *)mypos, plpos);
+        arg0->f44 = (pl->pos.x - arg0->pos.x) / 32;
+        arg0->f48 = (pl->pos.z - arg0->pos.z) / 32;
+        pl->pos = D_801224C4;
+        pl->fix = D_801224CC;
+        pl->rot.y = rot;
+        tail->f04 = 0x15;
+        tail->f08 = 0;
+        tail->f00 = (tail->f00 & 0xFFEF) | 0x40;
+    case 1:
+        t = tail->f04 - 1;
+        tail->f04 = t;
+        arg0->f46 = (0x10 - t) * 2;
+        arg0->pos.x += arg0->f44;
+        arg0->pos.y += arg0->f46;
+        arg0->pos.z += arg0->f48;
+        arg0->f1C = (u32)(s32)arg0->pos.x << 16;
+        arg0->f20 = (u32)(s32)arg0->pos.y << 16;
+        arg0->f24 = (u32)(s32)arg0->pos.z << 16;
+        if ((func_8004B414((u8 *)arg0) & 0x3F00) == 0 && (tail->f14 & 0x02000000) == 0) {
+            break;
+        }
+        arg0->state = 2;
+    case 2:
+        mypos = (StgFx *)func_80031618();
+        if (mypos != NULL) {
+            mypos->kind = 7;
+            mypos->f2 = 0x80;
+            mypos->f3 = 0;
+            func_8002FEA4((u8 *)arg0, 0x1000, 0, 0);
+            mypos->f38 = arg0->pos;
+        }
+        arg0->f00 &= 0xFD;
+        arg0->f0E |= 1;
+        tail->f00 = (tail->f00 | 1) & 0xFFA1;
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8011085C);
+#endif
 /* The same function as st09's func_80114D5C (identical asm: tools/families.py). */
 void func_80110BA0(StgRec *arg0) {
     StgTail114D5C *tail = (StgTail114D5C *)((u8 *)arg0 + 0xBC); /* PS1-layout */

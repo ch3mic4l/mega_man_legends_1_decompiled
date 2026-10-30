@@ -377,9 +377,139 @@ void func_80115A24(StgFx *h) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115C24);
-
 u8 *func_80031418(void);
+u8 *func_80031498(void);
+void Hud_row_take(u8 *, s32, s32, s32, s32);
+void func_8005D844(s16, s16, s8);
+extern u16 D_800C1B6E;
+extern s16 D_800C1B6C;
+extern u32 D_80098844;
+extern u32 D_80122B48;
+extern u32 D_80122B4C;
+
+/* Sets up the stage's effect records for the owner record: one pool record linked back to owner (its slot in D_80122B48,
+ * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
+ * kept in D_80122B4C / D_80122B50. */
+#ifdef NON_MATCHING
+void func_80115C24(StgRec *owner) {
+    StgRec *pool_rec;
+    u16 *level;
+    StgRec *cam;
+    StgRec *pod;
+
+    D_800C1B6E = PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[8] << 5;
+    pool_rec = (StgRec *)func_80031418();
+    if (pool_rec != NULL) {
+        pool_rec->f00 = 1;
+        pool_rec->f02 = 0xA;
+        pool_rec->f04 = 1;
+        pool_rec->pos.x = 0;
+        pool_rec->f03 = owner->f03;
+        pool_rec->pos.y = -0x400;
+        pool_rec->pos.z = 0;
+        pool_rec->f58 = 0;
+        pool_rec->f56 = 0;
+        pool_rec->f54 = 0;
+        pool_rec->f48 = 0;
+        pool_rec->f46 = 0;
+        pool_rec->f44 = 0;
+        pool_rec->f1C = (u32)(s32)pool_rec->pos.x << 16;
+        pool_rec->f24 = (u32)(s32)pool_rec->pos.z << 16;
+        pool_rec->f20 = (u32)(s32)pool_rec->pos.y << 16;
+        ((StgMove *)pool_rec)->pos2 = ((StgMove *)pool_rec)->pos;
+        ((StgMove *)pool_rec)->fix2 = ((StgMove *)pool_rec)->fix;
+        ((StgMove *)pool_rec)->rot2 = ((StgMove *)pool_rec)->rot;
+        *(u32 *)((u8 *)pool_rec + 0x328) = PS1_A(owner); /* PS1-layout */
+        if (pool_rec->f03 == 0) {
+            D_800C1B6C = D_800C1B6E;
+            pool_rec->fAC = 0;
+            pool_rec->fAD = 0xFF;
+            pool_rec->f0C = 0;
+        } else {
+            level = &D_800C1B6C;
+            *level = *level + (PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xB] << 5);
+            if ((s16)*level > (s16)D_800C1B6E) {
+                *level = D_800C1B6E;
+            }
+            pool_rec->fAC = 1;
+            pool_rec->fAD = 0xFF;
+            pool_rec->f0C = 0x2E;
+        }
+        D_80122B48 = PS1_A(pool_rec);
+    }
+    func_8005D844(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
+    if (owner->f03 == 0) {
+        cam = (StgRec *)func_80031418();
+        if (cam != NULL) {
+            cam->pos.x = 0;
+            cam->f00 = 1;
+            cam->f02 = 0x66;
+            cam->pos.y = -0xC00;
+            cam->pos.z = 0x3070;
+            cam->f03 = 0;
+            cam->f58 = 0;
+            cam->f56 = 0;
+            cam->f54 = 0;
+            cam->f48 = 0;
+            cam->f46 = 0;
+            cam->f44 = 0;
+            cam->f1C = (u32)(s32)cam->pos.x << 16;
+            cam->f20 = (u32)(s32)cam->pos.y << 16;
+            cam->f24 = (u32)(s32)cam->pos.z << 16;
+            ((StgMove *)cam)->pos2 = ((StgMove *)cam)->pos;
+            ((StgMove *)cam)->fix2 = ((StgMove *)cam)->fix;
+            ((StgMove *)cam)->rot2 = ((StgMove *)cam)->rot;
+            cam->f0C = 5;
+            D_80122B4C = PS1_A(cam);
+        }
+    } else {
+        pod = (StgRec *)func_80031498();
+        if (pod != NULL) {
+            pod->f00 = 1;
+            if (owner->f03 == 1) {
+                pod->f02 = 0x12;
+                pod->pos.y = -0x1A00;
+                pod->f03 = 1;
+                pod->pos.x = 0;
+                pod->pos.z = 0x600;
+                pod->f56 = 0;
+                pod->fB0 = 0;
+                pod->f6E = 0;
+                Hud_row_take((u8 *)pod, 0, 0, 0x60, 0x2C004000);
+            } else {
+                pod->f02 = 0xF;
+                pod->pos.y = -0x800;
+                pod->pos.z = 0x800;
+                pod->f03 = 0;
+                pod->pos.x = 0;
+                pod->f56 = 0x400;
+                pod->fB0 = 0;
+                pod->f6E = 0;
+                Hud_row_take((u8 *)pod, 0, 0, 0x50, 0x2C004080);
+            }
+            pod->f04 = 0;
+            pod->f58 = 0;
+            pod->f54 = 0;
+            pod->f48 = 0;
+            pod->f46 = 0;
+            pod->f44 = 0;
+            pod->f1C = (u32)(s32)pod->pos.x << 16;
+            pod->f24 = (u32)(s32)pod->pos.z << 16;
+            pod->f20 = (u32)(s32)pod->pos.y << 16;
+            ((StgMove *)pod)->pos2 = ((StgMove *)pod)->pos;
+            ((StgMove *)pod)->fix2 = ((StgMove *)pod)->fix;
+            ((StgMove *)pod)->rot2 = ((StgMove *)pod)->rot;
+            if (pod->f02 == 0x12) {
+                *(u32 *)((u8 *)pod + 0x3C0) = PS1_A(owner); /* PS1-layout */
+            }
+            D_80122B50 = PS1_A(pod);
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80115C24);
+#endif
+
 extern u32 D_80122B54[];
 
 /* Loops i over 0 to 4 (s8 counter). Each non-NULL result of func_80031418() is initialised (f00 =
@@ -440,7 +570,6 @@ void func_8011606C(StgRec *arg0) {
 
 void func_8001B2F0(s16 arg0);
 extern u16 D_800C0F96[];
-extern u32 D_80122B48;
 s32 func_8001DE84(void);
 void func_80042314(u8 *);
 
@@ -562,8 +691,6 @@ void func_801161C8(StgRec *arg0) {
     }
 }
 
-extern u16 D_800C1B6E;
-extern s16 D_800C1B6C;
 
 /* Reads cur = u16 D_800C1B6C and max = s16 D_800C1B6E. Switch on f0B. Case 0 picks f0B = 1, 2, 3
  * or 5 by comparing (s16)cur against max / 4 * 3, max / 2, max / 4 (greater than). Cases 1 to 3
@@ -619,7 +746,6 @@ void func_80116510(StgRec *r) {
     }
 }
 
-extern u32 D_80122B4C;
 
 /* cnt counts which of the masks 0x01, 0x02, 0x04, 0x08 and 0x10 are clear in the s8 f0C. Switch on cnt. Case 0 calls
  * func_8001A008(0x183, 0, 0), clears f0C of the D_80122B4C record and returns 1. Cases 1 and 2
@@ -718,9 +844,44 @@ void func_80116930(ObjHdr *h) {
     PS1_FN(StgFxFn, D_8011C648[arg0->f3])(arg0);
 }
 
-extern u16 D_800C1C86[];
+extern s16 D_800C1C86[];
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_8011696C);
+/* Scroll animation of the 12-byte records at STAGE_IDX + 0x10: the first call sets the counter
+ * D_800C1C86[0] to -0x200 and shifts each record back by 0x200; later calls add 0x40 to the counter
+ * and to each record, and at 0x200 the records jump back by 0x3C0 and the counter restarts at -0x200. */
+void func_8011696C(StgFx *st) {
+    u32 rec;
+
+    if (st->f08 == 0) {
+        if (D_800C1C86[0] == 0) {
+            D_800C1C86[0] = -0x200;
+            rec = STAGE_IDX + 0x10;
+            for (;;) {
+                u32 node = *PS1_P(u32, rec + 4);
+                if (node == 0) { break; }
+                *PS1_P(u16, rec) -= 0x200;
+                rec += 0xC;
+            }
+        }
+        st->f08++;
+        return;
+    }
+    D_800C1C86[0] += 0x40;
+    rec = 0x10; /* offset of the first record from STAGE_IDX (the loop above walks full addresses; the same form here is 5 lines off) */
+    for (;;) {
+        u32 node = *PS1_P(u32, STAGE_IDX + rec + 4);
+        if (node == 0) { break; }
+        if (D_800C1C86[0] == 0x200) {
+            *PS1_P(u16, STAGE_IDX + rec) -= 0x3C0;
+        } else {
+            *PS1_P(u16, STAGE_IDX + rec) += 0x40;
+        }
+        rec += 0xC;
+    }
+    if (D_800C1C86[0] == 0x200) {
+        D_800C1C86[0] = -0x200;
+    }
+}
 
 /* Walks the 12-byte records from STAGE_IDX + 0x10 while the word at +4 is nonzero: the halfword at
  * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and func_800319F4(rec). */
@@ -1720,7 +1881,41 @@ extern u8 D_80121A6C[];
 void func_8011896C(u8 *arg0, s32 arg1);
 extern u8 D_800C3558[];
 
+#ifdef NON_MATCHING
+/* Two-step handler, step in f10. Step 0 clears bit 1 of the flag byte of the player and of the f28 and f24 objects,
+ * resets D_800B55F8, and issues two func_8001EAE8 calls and a func_8011896C(D_800C3558, 1) request. Step 1 takes a
+ * pool slot and initialises its bytes +0, +2 and +0xF. */
+void func_80118578(StgRec *stg) {
+    s32 flags;
+    u8 *obj;
+    PL_WORK *player;
+
+    if (stg->f10 == 0) {
+        D_800B55F8 = 0;
+        player = (PL_WORK *)D_800B51B0;
+        flags = player->f00;
+        player->f00 = flags & ~2;
+        obj = PS1_P(u8, stg->f28);
+        flags = obj[0]; /* PS1-layout */
+        obj[0] = flags & ~2; /* PS1-layout */
+        obj = PS1_P(u8, stg->f24);
+        flags = obj[0]; /* PS1-layout */
+        obj[0] = flags & ~2; /* PS1-layout */
+        func_8001EAE8(D_80121A6C);
+        func_8001EAE8(D_80121A6C + 0x14);
+        func_8011896C(D_800C3558, 1);
+    } else if (stg->f10 == 1) {
+        obj = func_800316BC();
+        if (obj != NULL) {
+            obj[0] = 1; /* PS1-layout */
+            obj[2] = 6; /* PS1-layout */
+            obj[0xF] = 0; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", func_80118578);
+#endif
 
 void func_8011864C(StgRec *arg0) {}
 

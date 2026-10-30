@@ -526,7 +526,65 @@ typedef struct {
     u32 ot;
 } StgBurstDB;
 
+/* With f0D set, draws each active glow entry of D_8010A628 as a POLY_FT4 (code 0x2E, clut 0x7F48, tpage 0x3B) from the scratchpad
+ * primitive pointer at SCRATCHPAD(0x70): the quad is centred on the entry's scaled offset from the record's x/y about (0xA0,0x78), its
+ * half size is the entry size, u/v come from the tile and the colour from the entry. It is linked into the ordering table of D_80098934. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: device-free best form, 7 lines off (468 B, the symbol is 468 B); the original loads the D_80098934 pointer and the prim tag before the clut/tpage stores, which only an early-read local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_8010469C. */
+void func_8010469C(StgRec *a) {
+    StgFx *fx = (StgFx *)a;
+    s32 i;
+    StgGlowEnt *e;
+    u32 *prim_ptr;
+    POLY_FT4 *p;
+    s32 x;
+    s32 y;
+    s32 sc;
+    s32 mx;
+    s32 my;
+    s32 u;
+    u32 *ot;
+
+    if (a->f0D != 0) {
+        i = 0;
+        e = (StgGlowEnt *)D_8010A628; /* PS1-layout */
+        do {
+            if (e->on != 0) {
+                sc = e->scale;
+                mx = ((fx->f1C - 0xA0) * sc) / 100 + 0xA0;
+                my = (fx->f1E - 0x78) * sc / 100 + 0x78;
+                prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+                p = PS1_P(POLY_FT4, *prim_ptr);
+                *prim_ptr = PS1_A(p + 1);
+                setlen(p, 9);
+                p->code = 0x2E;
+                p->r0 = e->r;
+                p->g0 = e->g;
+                p->b0 = e->b;
+                x = mx - e->size;
+                p->x0 = p->x2 = x;
+                p->x1 = p->x3 = x + e->size * 2;
+                y = my - e->size;
+                p->y0 = p->y1 = y;
+                p->y2 = p->y3 = y + e->size * 2;
+                u = (u32)e->tile << 6;
+                p->u0 = p->u2 = u + 0x40;
+                p->u1 = p->u3 = u + 0x7F;
+                p->v0 = p->v1 = 0xC0;
+                p->v2 = p->v3 = 0xFF;
+                p->tpage = 0x3B;
+                p->clut = 0x7F48;
+                ot = &PS1_P(StgBurstDB, D_80098934[0])->ot;
+                addPrim(ot, p);
+            }
+            e++;
+            i++;
+        } while (i < 10);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010469C);
+#endif
 
 void func_80104550(StgRec *);
 
@@ -618,9 +676,75 @@ void func_80104A4C(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_80104AB8);
+extern u8 D_80107AC4[];
+extern u8 D_80107AC5[];
 
-void func_80104AB8(StgFx *);
+/* Effect step: rotates the offset held at +0x2C..+0x30 about Y by the parent's yaw (f28 -> f56)
+ * and sets the position to the parent's plus that offset. Advances the animation (f34, f26 ->
+ * f22/f23 from the table); every 4th call spawns a child effect (func_80031618) that takes
+ * over this one's offset state. */
+void func_80104AB8(StgFx *fx) {
+    s32 yaw_mtx[8];
+    SVECTOR in;
+    SVECTOR out;
+    StgRec *parent;
+    u16 yaw; /* narrow: widening it to u32/s32 changes 7 lines and shrinks the function from 532 to 528 bytes (the yaw is read, passed as s16 and stored as a halfword) */
+    s32 off_x;
+    s16 off_y; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
+
+    parent = PS1_P(StgRec, fx->f28);
+    yaw = parent->f56;
+    in.vx = *(u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
+    in.vy = *(u16 *)((u8 *)fx + 0x2E); /* PS1-layout */
+    yaw_mtx[0] = 0x1000;
+    in.vz = *(u16 *)((u8 *)fx + 0x30); /* PS1-layout */
+    yaw_mtx[1] = 0;
+    yaw_mtx[2] = 0x1000;
+    yaw_mtx[3] = 0;
+    yaw_mtx[4] = 0x1000;
+    yaw_mtx[5] = 0;
+    yaw_mtx[6] = 0;
+    yaw_mtx[7] = 0;
+    RotMatrixY((s16)yaw, (MATRIX *)yaw_mtx);
+    ApplyMatrixSV((MATRIX *)yaw_mtx, &in, &out);
+    fx->f1C = ((s32)parent->f1C >> 16) + (u16)out.vx;
+    fx->f1E = ((s32)parent->f20 >> 16) + (u16)out.vy;
+    fx->f20 = ((s32)parent->f24 >> 16) + (u16)out.vz;
+    if ((s32)fx->f34 <= 0x8FFFFF) {
+        fx->f34 = fx->f34 + 0x170A3;
+        *(s32 *)((u8 *)fx + 0x38) = *(s32 *)((u8 *)fx + 0x38) + 0x8000; /* PS1-layout */
+        *(s32 *)((u8 *)fx + 0x3C) = *(s32 *)((u8 *)fx + 0x3C) - 0x147A; /* PS1-layout */
+    }
+    fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
+    fx->f24 = (s32)fx->f34 >> 16;
+    fx->f22 = D_80107AC4[fx->f26 * 4];
+    fx->f23 = D_80107AC5[fx->f26 * 4];
+    fx->f0E++;
+    if ((s8)fx->f0E == 4) {
+        StgFx *child = (StgFx *)func_80031618();
+        if (child != NULL) {
+            child->kind = 1;
+            child->f2 = 6;
+            child->f3 = 0;
+            child->f0C = 6;
+            child->f0D = 1;
+            off_x = rand() & 0xFFF;
+            off_y = (rand() & 0x1F) + 0x64;
+            child->f14 = 0x3C48002E;
+            child->f24 = 0x12;
+            child->f22 = 0x80;
+            child->f18 = 0x2E202020;
+            child->f23 = 0xA0;
+            child->f28 = (s32)PS1_A(fx);
+            *(u16 *)((u8 *)child + 0x2C) = off_x; /* PS1-layout */
+            *(u16 *)((u8 *)child + 0x2E) = off_y; /* PS1-layout */
+            *(u16 *)((u8 *)child + 0x30) = yaw; /* PS1-layout */
+            *(s32 *)((u8 *)child + 0x34) = *(s32 *)((u8 *)fx + 0x38); /* PS1-layout */
+            *(s32 *)((u8 *)child + 0x38) = *(s32 *)((u8 *)fx + 0x3C); /* PS1-layout */
+        }
+        fx->f0E = 0;
+    }
+}
 
 /* When f0D is 0: calls func_80104A4C(arg0) first if f08 is 0, then func_80104AB8(arg0) and
  * returns. Otherwise calls func_80104A04(arg0). */
@@ -1073,39 +1197,35 @@ PS1_LAYOUT(StgBurstDB, 0x7C);
 /* Draws one textured sprite quad (POLY_FT4, code 0x2E, grey 0x20, clut 0x3C48) from the scratchpad primitive pointer at SCRATCHPAD(0x70).
  * It is centred on the record's x/y, h wide and w high, with u taken from tag << 5, and is linked into the ordering table of
  * D_80098934[0]. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010592C(StgBurst *burst) {
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    POLY_FT4 *p = PS1_P(POLY_FT4, *prim_ptr);
-    s16 x;
-    s16 y;
-    s32 u;
+    u32 *prim_cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    POLY_FT4 *prim = PS1_P(POLY_FT4, *prim_cursor);
+    s32 x;
+    s32 y;
+    s32 u_base;
     u32 *ot;
-    *prim_ptr = PS1_A(p + 1);
-    setlen(p, 9);
-    p->code = 0x2E;
+    *prim_cursor = PS1_A(prim + 1);
+    setlen(prim, 9);
+    prim->code = 0x2E;
     /* The paired corners are chained stores (one computed value, no reload of burst between the two stores). */
-    p->r0 = p->g0 = p->b0 = 0x20;
+    prim->r0 = prim->g0 = prim->b0 = 0x20;
     x = burst->x - ((s16)burst->h >> 1);
-    p->x0 = p->x2 = x;
-    p->x1 = p->x3 = burst->h + x;
+    prim->x0 = prim->x2 = x;
+    prim->x1 = prim->x3 = burst->h + x;
+    /* Caching burst->w in a local of its own type (s16) changes 61 lines and 284 -> 276 B; the field is read twice as the asm does. */
     y = burst->y - ((s16)burst->w >> 1);
-    p->y0 = p->y1 = y;
-    p->y2 = p->y3 = burst->w + y;
-    u = (u32)burst->tag << 5; /* read early, before the v stores: the scheduler then places the loads as the original does */
-    p->v2 = p->v3 = 0x1F;
-    p->clut = 0x3C48;
-    p->v0 = p->v1 = 0;
-    p->tpage = 0x2E;
-    p->u0 = p->u2 = u + 0x20;
-    p->u1 = p->u3 = u + 0x3F;
+    prim->y0 = prim->y1 = y;
+    prim->y2 = prim->y3 = burst->w + y;
+    u_base = (u32)burst->tag << 5;
+    prim->u0 = prim->u2 = u_base + 0x20;
+    prim->u1 = prim->u3 = u_base + 0x3F;
+    prim->v0 = prim->v1 = 0;
+    prim->v2 = prim->v3 = 0x1F;
+    prim->clut = 0x3C48;
+    prim->tpage = 0x2E;
     ot = &PS1_P(StgBurstDB, D_80098934[0])->ot;
-    addPrim(ot, p);
+    addPrim(ot, prim);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text_80103D8C", func_8010592C);
-#endif
 
 u8 *func_80031618(void);
 

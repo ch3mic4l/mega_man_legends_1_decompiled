@@ -854,6 +854,7 @@ typedef struct {
 PS1_LAYOUT(StgCounters, 0x148);
 void func_8010ECD4(StgRec *arg0, StgCounters *arg1);
 void func_8010EE0C(StgRec *arg0, StgRec *arg1, s32 arg2);
+void func_8010EFC8(StgRec *arg0, StgRec *arg1, s32 arg2);
 
 extern s16 D_800BBCF8[];
 
@@ -927,7 +928,48 @@ void func_8010D6EC(StgRec *arg0, StgSubTail *arg1) {
     arg0->f20 = (u32)y << 0x10;
 }
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_8010D908);
+/* Sibling of func_8010D6EC on the same counter record, a 0xC0-step ramp: at state 0 saves pos.y in +0x1C, clears +0x18 and bumps
+ * the byte +0x13E (mask 0x40 of +0x14 set: ORs 1 into it and returns). Then +0x18 counts up; below 0xC0 each multiple of 24
+ * calls func_8010EFC8 with its index, at 0x100 it restarts and calls func_8010ECD4. pos.y = +0x1C + a table wave. */
+void func_8010D908(StgRec *arg0, StgSubTail *arg1) {
+    StgCounters *ctr = (StgCounters *)arg1; /* PS1-layout: the table passes the record as StgSubTail; this function views it as the counter record */
+    s32 sel = -1;
+    s32 y;
+    s32 flags;
+    u16 base; /* narrow: the stores to +0x18 and +0x1C come after the loads of +0x16 and +0x14; widening it to u32 or s32 changes 1 line */
+
+    if (arg0->state == 0) {
+        base = arg0->pos.y;
+        ctr->f13E += 1;
+        flags = ctr->f14;
+        ctr->f18 = 0;
+        ctr->f1C = base;
+        if (flags & 0x40) {
+            ctr->f14 = flags | 1;
+            return;
+        }
+        arg0->state += 1;
+    }
+    if (ctr->f18 < 0x100) {
+        if (ctr->f18 < 0xC0 && ctr->f18 % 24 == 0) {
+            sel = ctr->f18 / 24;
+        }
+        ctr->f18 = ctr->f18 + 1;
+    } else {
+        ctr->f18 = 0;
+        func_8010ECD4(arg0, ctr);
+    }
+    if (sel != -1) {
+        func_8010EFC8(arg0, (StgRec *)ctr, sel);
+    }
+    if ((ctr->f14 & 0x40) && !(ctr->f18 & 0x3F)) {
+        ctr->f18 = 0;
+        ctr->f14 |= 1;
+    }
+    y = ctr->f1C + (D_800BBCF8[ctr->f18 & 0x3F] * 0x400 >> 16); /* matching form: as in func_8010D6EC (lh, sra 6) */
+    arg0->pos.y = y;
+    arg0->f20 = (u32)y << 0x10;
+}
 
 /* The effect-owner record: the two effect records it spawned (by address, at +4 and +8) and the sway counters (PS1-layout, 0x144 bytes viewed). */
 typedef struct {
@@ -2698,7 +2740,112 @@ INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003B0);
 
 INCLUDE_RODATA("asm/us/ovl/st17/nonmatchings/text_8010C36C", D_801003C0);
 
+extern u8 D_8011C210[];
+extern u8 D_8011C211[];
+extern u8 D_8011C21C[];
+extern u8 D_8011C21D[];
+
+/* The effect slot func_80111AB8 clears and fills (PS1-layout): bytes 0 and 1, halfwords at 4 and 6, a halfword at 0xA, one at 0xC and a byte at 0xE. */
+typedef struct {
+    u8 f0;
+    u8 f1;
+    u8 pad2[2];
+    s16 f4;
+    s16 f6;
+    u8 pad8[2];
+    s16 fA;
+    s16 fC;
+    s8 fE;
+} StgSlotAB;
+PS1_LAYOUT(StgSlotAB, 0x10);
+#ifndef VERSION_PC /* checked on the PS1 build, as in ovl/stgrec.h: the PC build cannot take this form of offsetof as a constant */
+STATIC_ASSERT(STG_OFF(StgSlotAB, fA) == 0xA, offset_StgSlotAB_fA);
+STATIC_ASSERT(STG_OFF(StgSlotAB, fC) == 0xC, offset_StgSlotAB_fC);
+STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
+#endif
+
+#ifdef NON_MATCHING
+/* Starts one effect: marks the record, copies its position block, clears the slot and seeds it and the record's velocity from one rand()
+ * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
+void func_80111AB8(StgRec *rec, s32 *slot_raw) {
+    StgSlotAB *slot = (StgSlotAB *)slot_raw;
+    u32 r;
+
+    rec->f00 |= 2;
+    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    slot->f0 = 0;
+    slot->f1 = 0;
+    slot->f4 = 0;
+    slot->f6 = 0;
+    r = rand();
+    switch (rec->f03) {
+    case 0:
+    case 1:
+        if (rec->f0C == 0) {
+            slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
+            rec->f44 = -0x50 - ((r >> 2) & 3);
+        } else {
+            slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
+            rec->f44 = ((r >> 2) & 3) + 0x50;
+        }
+        rec->f46 = 0;
+        rec->f48 = 0;
+        rec->f88 = 0x3D08000E;
+        rec->f8C = 0x2C808080;
+        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C210[0];
+        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C211[0];
+        break;
+    case 2:
+        switch (rec->f0C) {
+        case 0:
+        case 7:
+            rec->f4C = -0x20 - (r & 0xF);
+            break;
+        case 1:
+        case 6:
+            rec->f4C = -0x10 - (r & 7);
+            break;
+        case 2:
+        case 5:
+            rec->f4C = (r & 7) + 0x10;
+            break;
+        case 3:
+        case 4:
+            rec->f4C = (r & 0xF) + 0x20;
+            break;
+        }
+        if (!(rec->f0C & 1)) {
+            rec->f4E = -0x20 - ((r >> 3) & 0xF);
+            rec->f50 = -0x10;
+        } else {
+            rec->f4E = ((r >> 3) & 0xF) + 0x20;
+            rec->f50 = -0x10;
+        }
+        slot->fE = (r >> 6) & 0xF;
+        rec->f88 = 0x3C48000E;
+        rec->f8C = 0x2C808080;
+        *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C21C[0];
+        *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C21D[0];
+        break;
+    }
+    slot->fC = (s8)rec->f0F + rec->f0D * 2;
+    *(u16 *)&rec->f98 = 0x40;
+    ((s32 *)rec)[0xC8 / 4] = 0; /* PS1-layout */
+    rec->fC4 = 0;
+    rec->fC0 = 0;
+    *(s32 *)((u8 *)rec + 0xBC) = 0; /* PS1-layout: a word over fBC and fBE */
+    rec->f08 = 1;
+    rec->f09 = 0;
+    rec->state = 0;
+    rec->f0B = 0;
+    *(u16 *)&rec->f90 = rec->pos.x;
+    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y; /* PS1-layout */
+    *(u16 *)&rec->f94 = rec->pos.z;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80111AB8);
+#endif
 
 extern u32 D_8011C204[];
 void func_80112748(StgRec *, u8 *);
@@ -2773,8 +2920,6 @@ void func_80111E80(StgRec *r, s32 *unused) {
     }
 }
 
-extern u8 D_8011C210[];
-extern u8 D_8011C211[];
 
 /* Adds the halfwords at +0x44, +0x46 and +0x48 to those at +0x14, +0x16 and +0x18, then sets the
  * bytes at +0x96 and +0x97 to D_8011C210[i] and D_8011C211[i] with i = ((t % 6) & 0xFF) * 2 and t =
@@ -2856,8 +3001,6 @@ void func_80111FCC(StgRec *arg0, StgDrift *arg1_slot) {
     arg1->pad1 = (arg1->pad1 + 1);
 }
 
-extern u8 D_8011C21C[];
-extern u8 D_8011C21D[];
 
 #define ABS(x) ((x) < 0 ? -(x) : (x)) /* evaluates its operand twice, as the original does: the abs() builtin changes 8 lines in case 2 and 22 in case 3 */
 /* The drift toward the target point at fCC: case 0 eases the speed f4C..f50 out over 16 steps, case 1 bobs the y speed for 64 steps,
@@ -3297,7 +3440,49 @@ void func_801130C4(StgFx *arg0) {
     func_80031988((u8 *)arg0);
 }
 
+#ifdef NON_MATCHING
+/* Effect handler like func_8011338C: every fifth frame spawns a record at the position stored at +0x44, jittered by one
+ * rand() word (x and z get a signed 9-bit offset, y is raised by 0x400 less a byte); after 41 frames calls func_80031988. */
+void func_80113234(StgFx *arg0) {
+    StgFx *fx;
+    StgPos *p;
+    u32 r;
+    s16 r2;
+    s32 dx;
+    s32 dz;
+
+    if ((s8)arg0->f0E % 5 == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f0D = 2;
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            p = &fx->f38;
+            r = rand();
+            r2 = r;
+            dx = (r2 >> 2) & 0x1FF;
+            if (!(r & 1)) {
+                dx = -dx;
+            }
+            dz = (r2 >> 6) & 0x1FF;
+            if (!((r2 >> 4) & 1)) {
+                dz = -dz;
+            }
+            p->x += dx;
+            p->y += 0x400 - ((r2 >> 8) & 0xFF);
+            p->z += dz;
+        }
+    }
+    arg0->f0E++;
+    if ((s8)arg0->f0E == 0x29) {
+        func_80031988((u8 *)arg0);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
+#endif
 
 /* Effect handler: when the byte f0E (as s8) is a multiple of 5, calls func_80031618(); when it
  * returns non-NULL, sets that record's kind = 5, f2 = 0x80, f3 = 0x41, f0D = 2, copies to its f38
@@ -3397,7 +3582,49 @@ void func_80113528(StgFx *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Twin of func_80113234: every fifth frame spawns a record at the position stored at +0x44, jittered by one rand() word
+ * (x and y get a signed 9-bit offset, z is lowered by 0x280 less a byte); after 51 frames calls func_80031988. */
+void func_801136C4(StgFx *arg0) {
+    StgFx *fx;
+    StgPos *p;
+    u32 r;
+    s16 r2;
+    s32 dx;
+    s32 dy;
+
+    if ((s8)arg0->f0E % 5 == 0) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 5;
+            fx->f2 = 0x80;
+            fx->f3 = 0x41;
+            fx->f0D = 2;
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            p = &fx->f38;
+            r = rand();
+            r2 = r;
+            dx = (r2 >> 2) & 0x1FF;
+            if (!(r & 1)) {
+                dx = -dx;
+            }
+            dy = (r2 >> 6) & 0x1FF;
+            if (!((r2 >> 4) & 1)) {
+                dy = -dy;
+            }
+            p->x += dx;
+            p->y += dy;
+            p->z += ((r2 >> 8) & 0xFF) - 0x280;
+        }
+    }
+    arg0->f0E++;
+    if ((s8)arg0->f0E == 0x33) {
+        func_80031988((u8 *)arg0);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801136C4);
+#endif
 
 extern u32 D_8011C288[];
 
@@ -3694,7 +3921,56 @@ void func_80113FBC(StgRec *rec) {
     }
 }
 
+
+/* Emits 12 flat quads (one primitive each) around the effect's centre: the angle pairs of the table at +0x28 pick a point on a sphere of
+ * radius 0x64 + 2 * f0D, the colour is f0F * 6 in all three bytes, and the texture word depends on the scene byte D_800C4C50 (7: +0x82, else +0x50).
+ * FUNCTIONAL: 472 B against the 496 B of the original; the original holds a zero in a spare register and spills the table pointer. */
+#ifdef NON_MATCHING
+void func_80114060(StgFx *fx, s32 a1, s32 a2) {
+    u8 *ang;
+    u32 *packet;
+    StgPos pos;
+    u32 i;
+    u32 c;
+    s32 radius;
+    s32 sy;
+    s16 h;
+    u32 a;
+    u32 b;
+
+    PS1_RESIDUE(pos.w); /* never written: the primitive copies the whole word */
+    ang = (u8 *)fx + 0x28; /* PS1-layout: the 12 angle pairs of the record */
+    c = (u8)(fx->f0F * 6);
+    radius = (s8)fx->f0D * 2 + 0x64;
+    i = 0;
+    do {
+        a = ang[(i & 0xFF) * 2 + 1] << 7;
+        sy = rsin(a) * radius >> 12;
+        h = rcos(a) * radius >> 12;
+        b = ang[(i & 0xFF) * 2] << 7;
+        pos.x = fx->f1C + (rcos(b) * h >> 12);
+        pos.z = fx->f20 + (rsin(b) * h >> 12);
+        pos.y = fx->f1E + sy;
+        packet = func_8002D464();
+        packet[1] = (c << 16) | (c << 8 | 0x2E000000) | c;
+        packet[3] = 0x3D480040;
+        packet[5] = 0x4E005F;
+        packet[7] = 0x1F40;
+        packet[9] = 0x1F5F;
+        packet[2] = *(u32 *)&pos.x;     /* PS1-layout: x, y */
+        packet[4] = *(u32 *)&pos.z;     /* PS1-layout: z, w */
+        if (D_800C4C50 != 7) {
+            packet[6] = (s8)fx->f0D + 0x50;
+        } else {
+            packet[6] = (s8)fx->f0D + 0x82;
+        }
+        i++;
+        packet[8] = 0;
+    } while ((i & 0xFF) < 0xC);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80114060);
+#endif
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): its ordering table head at 0x74. */
 typedef struct {
