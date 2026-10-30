@@ -284,6 +284,7 @@ extern u32 D_8012E94C[];
 extern u8 D_8012E958[];
 extern u32 D_8012F74C[];
 extern u32 D_8012F794[];
+extern u8 D_8012F710[];
 extern u8 D_8012F7A4[0x14]; /* a 0x14-byte spawn record */
 extern u8 D_8012F7B8[];
 extern u8 D_8012F7CC[0x14]; /* a 0x14-byte spawn record */

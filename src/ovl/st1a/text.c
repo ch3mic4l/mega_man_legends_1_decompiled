@@ -1055,7 +1055,43 @@ void func_80102290(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Picks a byte of the table D_8012F710 (rows of 7 columns, a random column 0..7) and, when it is not 0, draws a 0x140 by 0xF0 tile (code 0x62, grey level = the byte's low 7 bits)
+ * and a draw-mode packet (mode = ((byte >> 7) + 1) << 5 | 0xF) from the scratchpad primitive pointer; both go into the ordering table of D_80098934[0]. */
+void func_801022DC(s32 arg0, s32 arg1) {
+    TILE *tile;
+    DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *ot;
+    u32 v;
+    u32 mode;
+
+    v = D_8012F710[arg1 * 7 + (rand() & 7)];
+    if (v != 0) {
+        mode = (((v >> 7) + 1) << 5) | 0xF;
+        tile = PS1_P(TILE, *prim_ptr);
+        setlen(tile, 3);
+        setcode(tile, 0x60);
+        tile->w = 0x140;
+        tile->y0 = 0;
+        tile->x0 = 0;
+        tile->h = 0xF0;
+        tile->b0 = v & 0x7F;
+        tile->g0 = v & 0x7F;
+        tile->r0 = v & 0x7F;
+        setcode(tile, getcode(tile) | 2);
+        dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
+        *prim_ptr = PS1_A(dm);
+        SetDrawMode(dm, 0, 0, mode, NULL);
+        *prim_ptr += 0x28;
+        ot = &PS1_P(StgDB, D_80098934[0])->ot;
+        addPrim(ot, tile);
+        addPrim(ot, dm);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801022DC);
+#endif
 
 /* Zeroes D_80139702, D_80139701 and D_80139700 and sets D_80139708 = D_8012F74C[arg0]. */
 void func_80102438(s32 arg0) {
