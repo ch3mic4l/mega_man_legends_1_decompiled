@@ -2454,6 +2454,10 @@ void func_80105790(StgRec *arg0) {
     *(u32 *)(sub + 0x64) = *(u32 *)(sub + 0x64) + 1; /* PS1-layout */
 }
 
+/* Proposed Stg_waypoint_component_step: advances this actor along stage
+ * waypoints, adjusts its speed near the player, and retires component groups.
+ * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
+ * helpers. The caller and the component identities are not yet established. */
 #ifdef NON_MATCHING
 extern s16 D_8011AB24[];
 extern s16 D_8011AB5C[];

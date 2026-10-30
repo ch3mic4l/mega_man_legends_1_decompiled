@@ -2205,3 +2205,9 @@ st0b `func_801048FC` (FUNCTIONAL): proposed `Stg_update_multi_part_actor`, from 
 ### m7-ovlbig2: st08 score scene (2026-10-29)
 
 st08 `func_801018CC` (FUNCTIONAL): proposed `Stg_update_score_scene`, from the motion, score/rank, reward and message states. The comment, `record` parameter and `controller`, `motion`, `player`, `message`, `flag` locals describe the observed roles. `St08SceneMotion` names the shared motion view; individual offsets and globals retain their existing names until their wider meaning is established.
+
+### m7-ovlbig3 (2026-10-30)
+
+| Address / overlay | Proposed name | Kind | Source |
+|---|---|---|---|
+| `0x801058E4` / st0b | `Stg_waypoint_component_step` | func (proposed) | Behaviour: waypoint motion, player-distance speed changes and component retirement; FUNCTIONAL with `st0b_func_801058E4.c` equivalence test. Caller and component identities remain unknown. |
