@@ -2056,7 +2056,63 @@ s32 func_8011BD08(StgRec *arg0, s32 arg1) {
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
 
+#ifdef NON_MATCHING
+extern u8 D_80132EBC[];
+extern u8 D_80132EC4[];
+extern u8 D_80132ECC[];
+extern u8 D_80132ED4[];
+extern u8 D_80132EDC[];
+
+s32 func_8011C080(StgRec *rec) {
+    St1aChoice *choice = (St1aChoice *)((u8 *)rec + 0x440); /* PS1-layout */
+    u8 *weights;
+    s16 total;
+    s16 cumulative;
+    s16 i;
+    s16 j;
+
+    if (!(choice->flags & 0x40)) {
+        choice->flags |= 0x40;
+        weights = D_80132EBC;
+    } else {
+        weights = D_80132ECC;
+        if (rec->f6E >= ((s16)rec->fB0 >> 1)) {
+            weights = D_80132EC4;
+        }
+        choice->flags &= ~0x40;
+    }
+    total = 0;
+    for (i = 0; i < 5; i++) {
+        if (choice->previous == D_80132EDC[i] && choice->repeats >= 2) {
+            D_80132ED4[i] = 0;
+        } else {
+            total += weights[i];
+            D_80132ED4[i] = weights[i];
+        }
+    }
+    cumulative = 0;
+    for (j = 0; j < 5; j++) {
+        cumulative += weights[j];
+        if ((s32)choice->random % total < cumulative) { /* PS1-layout: random halfword */
+            break;
+        }
+    }
+    rec->f09 = D_80132EDC[j];
+    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
+    if (rec->f09 == 5) {
+        choice->movement = 1; /* PS1-layout: movement flag */
+    }
+    if (choice->previous == rec->f09) {
+        choice->repeats++;
+    } else {
+        choice->repeats = 0;
+    }
+    choice->previous = rec->f09;
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011C080);
+#endif
 
 /* Hit reaction of a foe record. Takes the damage from the low 24 bits of the word at +0x458; when it is nonzero and a bit of 0x38000000 is
  * set, copies the life f6E to fB2 and lowers f6E by the damage. A life of 0 or less becomes 1, unless func_80042208() is nonzero: then bits
