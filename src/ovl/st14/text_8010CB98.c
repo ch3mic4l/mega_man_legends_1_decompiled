@@ -115,6 +115,13 @@ typedef struct {
     s16 f3A;
     s16 f3C;
 } StgGrp14;
+PS1_LAYOUT(StgGrp14, 0x3E);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(StgGrp14, fA) == 0xA, stggrp14_off_fA);
+STATIC_ASSERT(STG_OFF(StgGrp14, f38) == 0x38, stggrp14_off_f38);
+STATIC_ASSERT(STG_OFF(StgGrp14, f3A) == 0x3A, stggrp14_off_f3A);
+STATIC_ASSERT(STG_OFF(StgGrp14, f3C) == 0x3C, stggrp14_off_f3C);
+#endif
 
 s32 func_8010DCCC(StgRec *arg0);
 
@@ -173,7 +180,7 @@ void func_8010CB98(StgRec *rec) {
         g->f8 = 2;
         break;
     }
-    rec->f56 = (rec->f56 + (u16)g->f3C) & 0xFFF;
+    rec->f56 = (rec->f56 + g->f3C) & 0xFFF;
     func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
     /* (s16): the asm tests the callee's result as a halfword (sll 16) */
     if ((s16)func_8010DCCC(rec)) {
