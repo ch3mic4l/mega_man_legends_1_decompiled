@@ -743,9 +743,9 @@ void func_80101604(StgRec *arg0) {
     if (cnt == (cnt / 300) * 300) {
         obj = func_80031418();
         if (obj != NULL) {
-            obj[0] = 1;
-            obj[2] = 8;
-            obj[8] = 2;
+            obj[0] = 1; /* PS1-layout */
+            obj[2] = 8; /* PS1-layout */
+            obj[8] = 2; /* PS1-layout */
         }
     }
     D_800C0C2A[0] &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
