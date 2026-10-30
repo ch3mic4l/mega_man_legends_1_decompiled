@@ -1668,3 +1668,10 @@ void __wrap_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pit
     }
     __real_Camera_move_start_scene_hold(target, dist, yaw, pitch);
 }
+
+/* st08 terrain tilt test: inspect the full terrain-probe position. */
+s32 (*ft_hook_terrain_probe)(s16 *);
+s32 __real_func_8004920C(s16 *p);
+s32 __wrap_func_8004920C(s16 *p) {
+    return ft_hook_terrain_probe ? ft_hook_terrain_probe(p) : __real_func_8004920C(p);
+}

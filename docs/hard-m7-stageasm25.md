@@ -12,8 +12,8 @@ only with `do { D_800C0C26 &= ~pl->f12E; } while (0);` in that branch: a device,
 ### func_801082F0 (`src/ovl/st08/text_801077AC.c`, 464 B) FUNCTIONAL
 Four-state camera scene. The direct u8 flag clears are 3 lines off; signed-byte views were codegen devices and removed. Existing equivalence test `st08_func_801082F0` covers the scene and mutant controls.
 
-### func_8010A418 (`src/ovl/st08/text_801077AC.c`) MATCHING
-Plain form carried over from st05 `func_80121770`; 0 lines off. No device.
+### func_8010A418 (`src/ovl/st08/text_801077AC.c`) FUNCTIONAL
+The st05 form used a six-byte probe although func_8004920C reads eight bytes. An initialized fourth halfword makes a defined eight-byte probe, but adds an instruction (312 B against 308 B). Functest `st08_func_8010A418` checks both probe directions, arithmetic, and a reversed-height mutant.
 
 ### func_80109BF8 (`src/ovl/st08/text_801077AC.c`) MATCHING
 Form carried over from st05 `func_80120F50` (local `StgSubCCCell` typedef); 0 lines off. Only the st08 copy was converted (earlier ruling).

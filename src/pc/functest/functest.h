@@ -321,6 +321,7 @@ void functest_st05_near_obj_register(void);
 void functest_st08_func_80101604(void);
 void functest_st08_func_80105F1C(void);
 void functest_st08_func_801082F0(void);
+void functest_st08_func_8010A418(void);
 void functest_st08_func_80108F00(void);
 void functest_st08_func_8010C784(void);
 void functest_st00_func_80115B64(void);

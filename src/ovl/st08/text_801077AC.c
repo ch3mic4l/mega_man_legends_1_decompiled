@@ -1547,14 +1547,16 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A148);
 
 /* Tilts the record to the ground slope: samples func_8004920C at two points step apart (x if f56 bit 10, else z), adds 3x the height
  * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing. */
+#ifdef NON_MATCHING
 void func_8010A418(StgRec *rec, s32 step) {
-    s16 probe[3];
+    s16 probe[4];
     s16 dir_bits; /* s16: as s32 17 differing lines (308 -> 304 B) */
     s16 h_back; /* s16: as s32 16 differing lines (308 -> 300 B) */
     s16 h_fwd; /* s16: as s32 17 differing lines (308 -> 304 B) */
     s32 speed;
     if ((s16)step) {
         dir_bits = rec->f56 >> 10;
+        probe[3] = 0;
         probe[0] = rec->pos.x;
         probe[1] = rec->pos.y - 0x80;
         probe[2] = rec->pos.z;
@@ -1578,6 +1580,10 @@ void func_8010A418(StgRec *rec, s32 step) {
         }
     }
 }
+
+#else
+INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A54C);
 

@@ -377,4 +377,6 @@ void Cd_set_mode(u8 mode);
 void func_8001CF98(s32 file);
 void Cd_request_finish(void);
 
+extern s32 (*ft_hook_terrain_probe)(s16 *);
+
 #endif
