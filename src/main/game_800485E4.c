@@ -9348,7 +9348,24 @@ found:
     D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: removes the first occupied HUD row with the requested object.
+ * Only rows 2..4 are searched; the saved object word survives the clear.
+ * Equivalence test: src/pc/functest/func_8005D6E8.c. */
+void func_8005D6E8(u32 object) {
+    s32 i;
+    for (i = 2; i < 5; i++) {
+        HudRow *row = &D_800BBD78[0].row[i];
+        if (row->mode != 0 && row->obj == object) {
+            D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
+            memset(row, 0, 0x20);
+            return;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
+#endif
 
 /* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; func_8005C2B8 reads the
  * table). Called by st05's func_801038C4 (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).
