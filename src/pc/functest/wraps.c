@@ -17,6 +17,7 @@
 #include "mojislot.h"
 #include "support.h"
 #include "ovl/st05obj.h"
+#include "ovl/st19ent.h"
 #include "scene.h"
 #include "islandmap.h"
 #include "hud.h"
@@ -519,8 +520,6 @@ FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_D6F8, st05__func_8011D6F8, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST05_3A20, st05__func_80123A20, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST05_3F4C, st05__func_80123F4C, (StgMove * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_D(FTG_5F2C, st05__func_80105F2C, (s8 a), (a), a, 0, 0)
 
@@ -734,6 +733,7 @@ FTG_V(FTG_63F28, func_80063F28, (s32 idx), (idx), idx, 0, 0)
 FTG_V(FTG_ENQ7, Cd_enqueue_7_file, (s32 a), (a), a, 0, 0)
 FTG_V(FTG_SCRFX, Screen_fx_start, (s32 slot, s32 preset_mode), (slot, preset_mode), slot, preset_mode, 0)
 FTG_V(FTG_61320, func_80061320, (void), (), 0, 0, 0) /* func_800598C8.c: the routine after the list swap */
+FTG_V(FTG_5D6E8, func_8005D6E8, (u8 * h), (h), h, 0, 0) /* st1d_func_80102B54.c: the effect-set starter of state 1 */
 /* func_80062118's callees (its test, src/pc/functest/func_80062118.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
 u32 __real_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
 u32 __wrap_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
@@ -773,6 +773,9 @@ FTG_V(FTG_B5B4, func_8003B5B4, (void), (), 0, 0, 0)
 /* func_80038894.c: the camera steps it hands over to */
 FTG_V(FTG_1E550, func_8001E550, (void), (), 0, 0, 0)
 FTG_V(FTG_392CC, func_800392CC, (void), (), 0, 0, 0)
+/* st08_func_80105F1C.c: the record step of main and the overlay's move step */
+FTG_V(FTG_33A28, func_80033A28, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST08_5B9C, st08__func_80105B9C, (StgRec * a, StgRec * b), (a, b), a, b, 0)
 
 /* func_801D9C74's callees (support_func_801D9C74.c): the line draw (C in its overlay, FUNCTIONAL since m7-card-t9x: FTG_D), the model draw (main, C) and the library's matrix scale and Y rotation (they return their matrix argument) */
 FTG_D(FTG_SUP_A7DC, support__func_801DA7DC, (s32 id, s32 off, s32 flag), (id, off, flag), id, off, flag)
@@ -842,6 +845,49 @@ FTG_D(FTG_ST03_7B4, st03__func_801007B4, (void), (), 0, 0, 0)
 /* st03's func_80103AB0 and func_80103BA0 (C, called by func_80100BF8 in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_80100BF8.c) */
 FTG_D(FTG_ST03_AB0, st03__func_80103AB0, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST03_BA0, st03__func_80103BA0, (void), (), 0, 0, 0)
+/* st03's func_80111524 and func_80111A50 (C, called by func_8011137C in its own translation unit: FUNCTEST_OVL_DOUBLES; st03_func_8011137C.c) */
+FTG_D(FTG_ST03_1524, st03__func_80111524, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST03_1A50, st03__func_80111A50, (StgMove * a), (a), a, 0, 0)
+/* st12's func_801070D0 and func_801075FC (C, called by func_80106F28 in its own translation unit: FUNCTEST_OVL_DOUBLES; st12_func_80106F28.c) */
+FTG_D(FTG_ST12_70D0, st12__func_801070D0, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST12_75FC, st12__func_801075FC, (StgMove * a), (a), a, 0, 0)
+/* st1b's func_8010A528 and func_8010AA54 (C, called by func_8010A380 in its own translation unit: FUNCTEST_OVL_DOUBLES; st1b_func_8010A380.c) */
+FTG_D(FTG_ST1B_A528, st1b__func_8010A528, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST1B_AA54, st1b__func_8010AA54, (StgMove * a), (a), a, 0, 0)
+/* st05's func_80123A20 and func_80123F4C (C, called by func_80123878 in its own translation unit: FUNCTEST_OVL_DOUBLES; st05_func_80123878.c) */
+FTG_D(FTG_ST05_3A20, st05__func_80123A20, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST05_3F4C, st05__func_80123F4C, (StgMove * a), (a), a, 0, 0)
+/* st08's func_8010B248 and func_8010B774 (C, called by func_8010B0A0 in its own translation unit: FUNCTEST_OVL_DOUBLES; st08_func_8010B0A0.c) */
+FTG_D(FTG_ST08_B248, st08__func_8010B248, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST08_B774, st08__func_8010B774, (StgMove * a), (a), a, 0, 0)
+/* st19's func_8010B7F4 and func_8010BD20 (C, called by func_8010B64C in its own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_8010B64C.c) */
+FTG_D(FTG_ST19_B7F4, st19__func_8010B7F4, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST19_BD20, st19__func_8010BD20, (StgMove * a), (a), a, 0, 0)
+/* st19's func_80114FC4 and func_80111C08 (C, called by func_80114E60 and func_80111458 in their own translation unit: FUNCTEST_OVL_DOUBLES; st19_func_80114E60.c, st19_func_80111458.c) */
+FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, St19Ent * b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST19_1C08, st19__func_80111C08, (s32 a), (a), a, 0, 0)
+/* st19's func_80111C6C (C, called by func_80111458 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
+FTG_D(FTG_ST19_1C6C, st19__func_80111C6C, (u8 * a), (a), a, 0, 0)
+/* st19's func_80111B1C (C, called inside its overlay by the f10 state handlers) */
+FTG_D(FTG_ST19_1B1C, st19__func_80111B1C, (s32 a, s32 b), (a, b), a, b, 0)
+FTG_DR(FTG_ST03_2324, st03__func_80112324, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST05_44B8, st05__func_801244B8, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST0E_6E78, st0e__func_80106E78, (u8 * a), (a), a, 0, 0)
+/* st0e's func_801021D4 (C, the per-frame handler func_80102104 ends in; same translation unit: FUNCTEST_OVL_DOUBLES; st0e_func_80102104.c) */
+FTG_D(FTG_ST0E_21D4, st0e__func_801021D4, (StgRec * a, s32 b, s32 c), (a, b, c), a, 0, 0)
+FTG_DR(FTG_ST14_130C, st14__func_8011130C, (u8 * a), (a), a, 0, 0)
+FTG_DR(FTG_ST1A_067C, st1a__func_8012067C, (u8 * a), (a), a, 0, 0)
+/* the 372 B family's loader and row-table maker (st0d_func_801042D0.c); the row-table maker returns a record pointer, so its double returns the hook's value as a pointer */
+FTG_D(FTG_ST0D_4800, st0d__func_80104800, (u8 * a, u8 * b), (a, b), a, b, 0)
+FTG_D(FTG_ST0B_23C0, st0b__func_801123C0, (u8 * a, u8 * b), (a, b), a, b, 0)
+u8 *__real_st0d__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
+u8 *st0d__Stg_rowtab_create(u8 *owner, s8 count, s32 first) {
+    return ft_gen_hook != NULL ? (u8 *)(intptr_t)ft_gen_hook(FTG_ST0D_ROWTAB, FTG_ARG(owner), FTG_ARG(count), FTG_ARG(first)) : __real_st0d__Stg_rowtab_create(owner, count, first);
+}
+u8 *__real_st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
+u8 *st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first) {
+    return ft_gen_hook != NULL ? (u8 *)(intptr_t)ft_gen_hook(FTG_ST0B_ROWTAB, FTG_ARG(owner), FTG_ARG(count), FTG_ARG(first)) : __real_st0b__Stg_rowtab_create(owner, count, first);
+}
 
 /* func_80049C24 (the hit probe of an actor record, game_800485E4.c: cross-object) as st1a's func_8011FFAC test replaces it (st1a_func_8011FFAC.c); NULL (every other test) calls the production function */
 s32 __wrap_func_80049C24(u8 *rec) {
@@ -1553,6 +1599,9 @@ int ft_st1a_wrap;
 FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
+/* st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine it calls in state 0 */
+FTG_D(FTG_ST1D_309C, st1d__func_8011309C, (StgRec * a), (a), a, 0, 0)
+FTG_DR(FTG_ST1D_3B18, st1d__func_80113B18, (StgRec * a), (a), a, 0, 0)
 s32 __real_func_8003648C(void *a, u8 *b);
 s32 __wrap_func_8003648C(void *a, u8 *b) {
     return FTG_ST1A_ON ? (s32)ft_gen_hook(FTG_3648C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8003648C(a, b);
@@ -1565,11 +1614,12 @@ void __wrap_func_8001F580(s16 id, s32 pool, s32 keep) {
         __real_func_8001F580(id, pool, keep);
     }
 }
+u8 *ft_eae8_ret;
 u8 *__real_func_8001EAE8(u8 *rec);
 u8 *__wrap_func_8001EAE8(u8 *rec) {
     if (FTG_ST1A_ON) {
         ft_gen_hook(FTG_EAE8, FTG_ARG(rec), 0, 0);
-        return NULL;
+        return ft_eae8_ret;
     }
     return __real_func_8001EAE8(rec);
 }
@@ -1603,4 +1653,15 @@ s32 __wrap_Camera_move_end_scene_restore(void) {
     }
     rv = __real_Camera_move_end_scene_restore();
     return rv;
+}
+
+/* st08 func_801082F0 (src/pc/functest/st08_func_801082F0.c): the scene-hold camera start of main, a recording hook of its own; NULL outside that test. */
+FtCamHoldHook *ft_hook_camera_hold;
+void __real_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch);
+void __wrap_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pitch) {
+    if (ft_hook_camera_hold != NULL) {
+        ft_hook_camera_hold(target, dist, yaw, pitch);
+        return;
+    }
+    __real_Camera_move_start_scene_hold(target, dist, yaw, pitch);
 }

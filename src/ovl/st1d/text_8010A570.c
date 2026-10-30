@@ -584,7 +584,36 @@ typedef struct {
 
 extern StgOfsEnt D_80114D70[8];
 
+#ifdef NON_MATCHING
+void func_8010B77C(StgRec *o) {
+    u8 *r = (u8 *)o;
+    StgOfsEnt *e;
+    u8 *fx;
+    u32 slot, k;
+
+    if ((s8)r[0x350] /* PS1-layout */ == 0) {
+        o->f08 = 2;
+    } else if (((s8)r[0x350] /* PS1-layout */ & 3) == 0) {
+        e = &D_80114D70[r[0x34E] /* PS1-layout */ & 7];
+        slot = e->idx;
+        *(Bytes8U *)(r + 0x340) = *(Bytes8U *)&e->pos; /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
+        fx = func_80031618();
+        if (fx != NULL) {
+            fx[0] = 5; /* PS1-layout */
+            fx[2] = 0x80; /* PS1-layout */
+            fx[3] = 0x40; /* PS1-layout */
+            fx[0xD] = r[0x34E] /* PS1-layout */ & 3; /* PS1-layout */
+            k = slot;
+            ((StgFx *)fx)->f38.x = o->f180[k].vx + *(u16 *)&r[0x340]; /* PS1-layout */
+            ((StgFx *)fx)->f38.y = o->f180[k].vy + *(u16 *)&r[0x342]; /* PS1-layout */
+            ((StgFx *)fx)->f38.z = o->f180[k].vz + *(u16 *)&r[0x344]; /* PS1-layout */
+        }
+    }
+    r[0x350] = r[0x350] /* PS1-layout */ - 1; /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010B77C);
+#endif
 
 /* PS1-layout: the 8 bytes at +0x14 go to +0x2C and the 8 at +0x54 to +0x5C (unaligned), the words at +0x1C..+0x28 to +0x34..+0x40,
  * the halfword at +0x15E is 0x4210, the one at +0x3B2 a random value, the handler at D_80114DC0[byte +8] runs on the record, and
@@ -1355,7 +1384,36 @@ void func_8010CDE4(u8 *hdr) {
     rec->f08 = 1;
 }
 
+#ifdef NON_MATCHING
+void func_8010CF78(u8 *hdr) {
+    StgRec *rec = (StgRec *)hdr;
+    StgRec *main_slot = (StgRec *)func_80036294(rec->f0C);
+    StgRec *a;
+    StgRec *b;
+
+    if (main_slot->f6E >= 0) {
+        if (!(main_slot->f0C & 1)) {
+            func_80032488(rec);
+        }
+        if (rec->f0D > 0) {
+            a = (StgRec *)func_80036294(rec->f0D);
+            if (a->f6E >= 0) {
+                a->pos = *(StgPos *)&rec->f180[1];
+            }
+        }
+        if ((s8)rec->f0E > 0) {
+            b = (StgRec *)func_80036294((s8)rec->f0E);
+            if (b->f6E >= 0) {
+                b->pos = *(StgPos *)&rec->f180[2];
+            }
+        }
+    } else {
+        rec->f08 = 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010CF78);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010D084(u8 *rec) {
@@ -2233,9 +2291,58 @@ void func_8010EAEC(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010EB88);
+#ifdef NON_MATCHING
+void func_8010EB88(StgRec *obj) {
+    u8 *chan = (u8 *)obj + 0x64; /* PS1-layout */
+    u32 red, green, blue, tint;
 
+    obj->fAC = 5;
+    func_800322A8((u8 *)obj, 5, 0);
+    obj->state = 6;
+    red = chan[0] & 0x1F; /* PS1-layout */
+    green = chan[1] & 0x1F; /* PS1-layout */
+    blue = chan[2] & 0x1F; /* PS1-layout */
+    obj->f15E = red | (green << 5) | (blue << 10);
+    chan[2]++; /* PS1-layout */
+    tint = obj->f15E | (-0x8000);
+    obj->f15E = tint;
+    if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+        obj->f15E = tint & 0x7FFF;
+        chan[2] = 0x10; /* PS1-layout */
+        if ((s8)chan[0] != 0x10) { /* PS1-layout */
+            chan[0] += 4; /* PS1-layout */
+            chan[1] += 4; /* PS1-layout */
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010EB88);
+#endif
+
+#ifdef NON_MATCHING
+void func_8010EC50(StgRec *obj) {
+    u8 *c = (u8 *)obj + 0x64; /* PS1-layout */
+    s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
+
+    obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    if (obj->fA7 == -1) {
+        obj->state = 0;
+    }
+    obj->f15E = ((c[1] & 0x1F) << 5) | (c[0] & 0x1F) | ((c[2] & 0x1F) << 10); /* PS1-layout */
+    c[2]++; /* PS1-layout */
+    obj->f15E = (s16)obj->f15E | (s16)0x8000;
+    if ((s8)c[2] >= 0x10) { /* PS1-layout */
+        obj->f15E &= 0x7FFF;
+        c[2] = 0x10; /* PS1-layout */
+        if ((s8)c[0] != 0x10) { /* PS1-layout */
+            c[0] = (s8)c[0] + 4; /* PS1-layout */
+            c[1] += 4; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010EC50);
+#endif
 
 /* Turns f56 toward D_800B51C4 with func_80031BEC (limit f382), masked 0xFFF; when fA7 == -1 sets
  * f09 = 1 and state = 0. When f03 == 2, rebuilds f15E from the 5-bit fields of the bytes at

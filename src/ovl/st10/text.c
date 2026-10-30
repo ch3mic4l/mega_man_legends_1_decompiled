@@ -1532,13 +1532,11 @@ extern u8 D_8011455C[];
  * Cases 0, 1 and 2 use row 0, 1 and 2 of D_8011456C (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: plain device-free form, 352 vs 364 B, 22 differing lines, diff score 454: no MATCH without an address parked in a pointer local across a call (D7, devicelint). Equivalence: functest st10_func_80103010 (scripted rand, real callees, tables in ps1ram). */
 void func_80103010(StgRec *rec) {
-    StgSubTail *t;
     u8 *row = D_8011456C[0];
     u8 sel = D_8011455C[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
         if (rec->f35E == 0) {
@@ -1553,7 +1551,6 @@ void func_80103010(StgRec *rec) {
             rec->f44 = func_80104C50(rec, 1);
             rec->fAC = func_80104C10(rec->f02);
         }
-        row = D_8011456C[0];
         break;
     case 1:
         rec->fAC = func_80104C00(rec->f02);
@@ -1567,7 +1564,7 @@ void func_80103010(StgRec *rec) {
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    ((StgSubTail *)((u8 *)rec + 0x348))->f8 = row[rand() & 0xF]; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80103010);

@@ -453,7 +453,38 @@ void func_80102064(ObjHdr *h) {
     PS1_FN(StgFn3, D_801102E0[idx])(arg0, temp_a1, temp_a2);
 }
 
+void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2);
+/* FUNCTIONAL: 17 lines off (the asm leaves a1/a2 unset for the last call; the C passes 0, 0). Test: st0e_func_80102104. */
+#ifdef NON_MATCHING
+void func_80102104(StgRec *arg0, s32 arg1, s32 arg2) {
+    s32 t;
+
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
+    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
+    arg0->f15E = 0x4210;
+    arg0->f08 = 1;
+    arg0->f74 = 1;
+    arg0->f78 = PS1_A(D_801102C8);
+    arg0->f10 = PS1_A(D_801102C8);
+    arg0->fAC = 0;
+    arg0->f6E = t;
+    arg0->fB0 = t;
+    arg0->fB2 = t;
+    func_800322A8((u8 *)arg0, 0, 0);
+    arg0->f46 = 0;
+    arg0->f44 = 0;
+    arg0->f48 = 0;
+    arg0->f4E = 0x30;
+    func_801021D4(arg0, 0, 0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80102104);
+#endif
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; func_8010D9F8(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
  * a record from func_80031518() gets flag = 1, kind = 0x2A, byte 3 = 1, the 8 bytes at 0x14 and byte 0x0C = 3; func_80052528(arg0); f08 = 2; returns.
@@ -2790,7 +2821,7 @@ void func_80106E9C(StgRec *r, s32 arg1) {
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  */
 void func_80106F9C(StgRec *r) {
-    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
@@ -2812,19 +2843,77 @@ void func_80106F9C(StgRec *r) {
         d = h - r->fDE;
         if (d >= 0 ? d >= 0xB : -d >= 0xB) {
             if ((s32)((u32)(s32)d << 16) >= 0) {
-                ((s16 *)sub)[9] += 0xA;
+                sub->f12 += 0xA;
             } else {
-                ((s16 *)sub)[9] -= 0xA;
+                sub->f12 -= 0xA;
             }
         } else {
-            ((s16 *)sub)[9] = h;
+            sub->f12 = h;
         }
-        r->f20 = ((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + (u32)(rsin(((s16 *)sub)[8]) * 0x190);
+        r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
         func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
     }
 }
 
+s32 func_8004AE88(u16 *angle, s32 flags);
+extern s32 D_800B51D0;
+#ifdef NON_MATCHING
+void func_8010714C(StgRec *r) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h;
+    s16 d;
+    s32 hit;
+    s32 step;
+
+    if (func_80106E78((u8 *)r) != 0) {
+        r->f09 = 0;
+    }
+    r->fDC += 0x22;
+    r->f20 = (u32)(r->fDE + r->fE0) << 16;
+    step = ((s32)((u32)D_800B51D0 - r->f20) >= 0) ? 5 : -5;
+    r->f46 = (u16)r->f46 + step;
+    if (r->f46 >= 0 ? r->f46 > 0xA0 : -r->f46 > 0xA0) {
+        r->f46 = (r->f46 > 0) ? 0xA0 : -0xA0;
+    }
+    sub->f14 += r->f46 >> 4;
+    if (sub->f16 < sub->f14) {
+        sub->f14 = sub->f16;
+        r->f46 = 0;
+    }
+    r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
+    r->f20 += (u32)(rsin(sub->f10) * 0x190);
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f66, 0x20)) & 0xFFF;
+    r->f44 += 5;
+    if (r->f44 > 0xA0) {
+        r->f44 = 0xA0;
+    }
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    hit = func_8004B414((u8 *)r);
+    if (hit == 0) {
+        h = func_80048E6C((u8 *)r);
+        d = h - sub->f12;
+        if ((s16)h != sub->f12) {
+            if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+                if (d >= 0) {
+                    sub->f12 += 0xA;
+                } else {
+                    sub->f12 -= 0xA;
+                }
+            } else {
+                sub->f12 = h;
+            }
+            r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
+            r->f20 += (u32)(rsin(sub->f10) * 0x190);
+            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        }
+    } else {
+        func_8004AE88((u16 *)&r->f66, hit);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010714C);
+#endif
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
@@ -3234,7 +3323,56 @@ void func_801080AC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801080AC);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: f0A = state, f54/f5C = angles, f4C = target step; toggles fFA and compares f4C with fF4 (|d| >= 3 stores it), else ends. */
+void func_801081AC(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
+    s32 d;
+
+    if (arg0->state == 0) {
+        if (arg0->f54 == 0) {
+            *((u8 *)arg0 + 0xFA) ^= 1; /* PS1-layout */
+            d = arg0->f4C - *(s16 *)&arg0->fF4;
+            if (d < 0) {
+                d = -d;
+            }
+            if (d < 3) {
+                arg0->f54 = 0;
+                arg0->f09 = 0;
+                return;
+            }
+            *(s16 *)&arg0->fF4 = arg0->f4C;
+        }
+    } else {
+        d = arg0->f5C - arg0->f54;
+        if (d < 0) {
+            d = -d;
+        }
+        if (d >= 0x801) {
+            *((u8 *)arg0 + 0xFA) ^= 1; /* PS1-layout */
+            d = arg0->f4C - *(s16 *)&arg0->fF4;
+            if (d < 0) {
+                d = -d;
+            }
+            if (d < 3) {
+                arg0->f54 = 0;
+                arg0->f09 = 0;
+                return;
+            }
+            *(s16 *)&arg0->fF4 = arg0->f4C;
+        }
+    }
+    if (*(u8 *)(sub + 0x2E)) { /* PS1-layout */
+        arg0->f4C = arg0->f4C - 1;
+    } else {
+        arg0->f4C = arg0->f4C + 1;
+    }
+    arg0->f5C = arg0->f54;
+    arg0->f54 = (arg0->f54 - arg0->f4C) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801081AC);
+#endif
 
 /* Calls D_801104EC[f08](arg0); RotMatrixYXZ(the rotation at 0x54, the matrix at 0x8C); ScaleMatrix(matrix, (0x1000, 0x1000, 0x1000)). */
 void func_801082D8(StgRec *arg0) {

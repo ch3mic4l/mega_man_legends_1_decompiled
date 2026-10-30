@@ -670,7 +670,60 @@ void func_80108180(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
+/* Per-frame state machine on f0A. 0: aims the scene-hold camera (Camera_move_start_scene_hold, 0x107, 0x12 steps) at the first
+ * pool record (func_80107FF8) offset by (+0x20, -0x79, +0x18), facing its f56 - 0x800, clears mask 2 of the player's and the
+ * record's f00 and steps f0A. 1: when func_8003A13C() is 0, func_80063BC8(&pos, 1, 0, 0x14) and steps. 2: when D_800987B0[0] is 0,
+ * Camera_move_end_scene_restore(), sets mask 2 in both f00s and steps. 3: when func_8003A13C() is 0, clears mask 0x40 of
+ * D_800B526D, restarts the pair table at index 0 (f35A, f358/f359), func_800322A8(rec, f358, 0), f0A = 0 and f09--. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 3 lines off (the three `and` masks with ~2 compile to andi 0xFD where the original loads -3 into a register), 464 B like the original; docs/hard-m7-stageasm10.md. */
+void func_801082F0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *tgt;
+    u8 *b = (u8 *)arg0;
+    s32 sp[3];
+
+    switch (arg0->state) {
+    case 0:
+        tgt = (StgRec *)func_80107FF8();
+        sp[0] = tgt->pos.x + 0x20;
+        sp[1] = tgt->pos.y - 0x79;
+        sp[2] = tgt->pos.z + 0x18;
+        Camera_move_start_scene_hold(sp, 0x107, tgt->f56 - 0x800, 0x12);
+        pl->f00 &= ~2;
+        arg0->f00 &= ~2;
+        arg0->state++;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            func_80063BC8((s32)PS1_A(&arg0->pos), 1, 0, 0x14);
+            arg0->state = arg0->state + 1;
+        }
+        break;
+    case 2:
+        if (D_800987B0[0] == 0) {
+            Camera_move_end_scene_restore();
+            pl->f00 |= 2;
+            arg0->f00 |= 2;
+            arg0->state++;
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            D_800B526D &= 0xBF;
+            b[0x35A] = 0; /* PS1-layout */
+            b[0x358] = D_80113B1C[0]; /* PS1-layout */
+            b[0x359] = D_80113B1D[b[0x35A] * 2]; /* PS1-layout */
+            func_800322A8((u8 *)arg0, b[0x358], 0); /* PS1-layout */
+            arg0->state = 0;
+            arg0->f09 = arg0->f09 - 1;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_801082F0);
+#endif
 
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -1053,7 +1106,65 @@ void func_80108EF0(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
+#ifdef NON_MATCHING
+void func_80108F00(StgRec *arg0) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u32 hit;
+    s32 spd;
+    s32 dec;
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->f44 = arg0->f46 = 0x200;
+        sub->f1C = 0x18;
+        arg0->f368 = 0;
+        arg0->f366 = 0;
+        arg0->f56 = D_800B5206[0];
+        func_800322A8((u8 *)arg0, 4, 0);
+        arg0->f0B = 0;
+        arg0->f09 += 1;
+        /* fallthrough */
+    case 1:
+        if (sub->fC & 0x2000000) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            if ((u8)arg0->fAC != 0) {
+                func_800322A8((u8 *)arg0, 0, 0);
+                arg0->f0B = 0;
+            }
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit != 0) {
+            func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, hit);
+        }
+        spd = arg0->f44;
+        dec = sub->f1C;
+        if ((spd >= 0 ? spd : -spd) <= (dec >= 0 ? dec : -dec)) {
+            sub->f1C = 0;
+            arg0->f44 = 0;
+        } else {
+            arg0->f44 = spd >= 0 ? spd - dec : spd + dec;
+        }
+        if (func_800302E4((u8 *)&arg0->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        func_801094A4(arg0, hit);
+        if (arg0->fA7 < 0) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f44 = arg0->f46 = arg0->f48 = 0;
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->f0B = 0;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108F00);
+#endif
 
 /* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
 void func_8010912C(StgRec *arg0) {
@@ -1680,4 +1791,64 @@ void func_8010AF40(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into D_80114034 (8 B each) */
+} St08Route;
+PS1_LAYOUT(St08Route, 0x22);
+
+void func_8010B248(StgRec *obj);
+
+/* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010B248. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * func_8002FEA4, func_8010B774 and the new heading from func_80031198 against route point D_80114034[point]. */
+void func_8010B0A0(StgRec *rec) {
+    St08Route *route = (St08Route *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 diff = rec->f56 - route->heading;
+
+    if ((diff < 0 ? -diff : diff) >= 0x800) {
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
+                goto snap;
+            }
+        } else {
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
+                goto snap;
+            }
+        }
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (!(route->heading < rec->f56)) {
+            goto snap;
+        }
+    } else {
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (!(rec->f56 < route->heading)) {
+snap:
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            func_8010B248(rec);
+        }
+    }
+    if (route->f1C < route->f1A) {
+        rec->f44 = rec->f44 - rec->f4C;
+    } else {
+        rec->f44 = rec->f44 + rec->f4C;
+    }
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_8010B774((StgMove *)rec);
+    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + route->point * 8)) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010B0A0);
+#endif
