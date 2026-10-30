@@ -163,6 +163,10 @@ CODER5_NAME="$TEAM_PREFIX-coder5"
 CODER5_MODEL=${MML_CODER5_MODEL:-claude-opus-5-5}     # MML_CODER5_MODEL overrides (user 2026-10-22: Opus 5.5 trial)
 CODER6_NAME="$TEAM_PREFIX-coder6"
 CODER6_MODEL=${MML_CODER6_MODEL:-claude-opus-5-5}     # lane 6 (user 2026-10-23): Opus 5.5 on main's big FUNCTIONALs
+# The reviewers (user 2026-10-30, config/team-profiles.yaml profile cross): Claude Opus 5.5 at medium effort, reviewing the
+# Codex coders' work (was Codex gpt-6.1-sol medium, profile classic). MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
+REVIEWER_MODEL=${MML_REVIEWER_MODEL:-claude-opus-5-5}
+REVIEWER_EFFORT=${MML_REVIEWER_EFFORT:-medium}
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
 REVIEWER2_NAME="$TEAM_PREFIX-reviewer2"
 REVIEWER3_NAME="$TEAM_PREFIX-reviewer3"
@@ -1451,9 +1455,8 @@ select_reviewer 1
 # reused by every retry (start, /rename, brief) so a self-update caught at any point is handled the
 # same way: restart the agent in the same pane.
 start_reviewer_agent() {
-  herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "start $rv_name" start "$rv_name" --kind codex --timeout "$AGENT_TIMEOUT_MS" -- \
-    -m gpt-6.1-sol -c model_reasoning_effort=medium -c service_tier=default -c model_auto_compact_token_limit=150000 \
-    --disable fast_mode
+  herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "start $rv_name" start "$rv_name" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
+    --model "$REVIEWER_MODEL" --effort "$REVIEWER_EFFORT" -n "$rv_title" --remote-control "$rv_title"
 }
 
 # Narrow retries: only for two specific, well-understood failures, never for arbitrary errors, which
