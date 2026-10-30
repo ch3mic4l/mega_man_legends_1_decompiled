@@ -3656,7 +3656,111 @@ void Model_draw_jointed_st17(u8 *obj) {
 
 
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: model-block projection with an ordering-table depth bound. */
+void func_800289A0(ModelHead *arg0) {
+    u32 nvert = arg0->nvert;
+    u32 w = arg0->w;
+    u32 i, n;
+    u32 *sxy = MEMMAP_PTR(SCRATCHPAD(0x100));
+    u16 *sz = MEMMAP_PTR(SCRATCHPAD(0x300));
+    u32 *slot;
+    u32 rgbc; /* the colour word with the primitive code */
+    u8 *vtx = PS1_P(u8, arg0->vtx);
+    u8 *rec;
+
+    for (i = 0; i < nvert; i += 3) {
+        s32 z[3];
+
+        gte_lwc2(0, vtx, 0);
+        gte_lwc2(1, vtx, 4);
+        gte_lwc2(2, vtx, 8);
+        gte_lwc2(3, vtx, 12);
+        gte_lwc2(4, vtx, 16);
+        gte_lwc2(5, vtx, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        gte_swc2(12, &sxy[i], 0);
+        gte_swc2(13, &sxy[i], 4);
+        gte_swc2(14, &sxy[i], 8);
+        gte_swc2(17, z, 0);
+        gte_swc2(18, z, 4);
+        gte_swc2(19, z, 8);
+        sz[i] = z[0];
+        sz[i + 1] = z[1];
+        sz[i + 2] = z[2];
+        vtx += 0x18;
+    }
+    rgbc = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x24000000; /* the colour word and the POLY_FT3 code */
+    rec = PS1_P(u8, arg0->tri);
+    for (n = arg0->ntri; n != 0; n--, rec += 0xC) {
+        u32 idx = *(u32 *)(rec + 8); /* PS1-layout */
+        u32 a = idx & 0xFF, b = (idx >> 8) & 0xFF, c = (idx >> 16) & 0xFF;
+        s32 mac0, otz;
+        POLY_FT3 *p;
+
+        gte_mtc2_sxy3(sxy[a], sxy[b], sxy[c]);
+        gte_ld_wait();
+        gte_nclip();
+        gte_swc2(24, &mac0, 0);
+        if (mac0 > 0) {
+            p = PS1_P(POLY_FT3, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+            gte_swc2(12, p, 8);
+            gte_swc2(13, p, 0x10);
+            gte_swc2(14, p, 0x18);
+            gte_mtc2_sz3(sz[a], sz[b], sz[c]);
+            gte_ld_wait();
+            gte_avsz3();
+            gte_swc2(7, &otz, 0);
+            if (((u32)otz >> 1) >= 0x800)
+                continue; /* allocation and coordinate stores precede the depth rejection */
+            slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
+            addPrimLen(slot, p, 7);
+            *(u32 *)&p->r0 = rgbc;
+            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
+            *(u32 *)&p->u2 = *(u16 *)(rec + 4);
+        }
+    }
+    rgbc = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE4)) | 0x2C000000; /* the POLY_FT4 code */
+    rec = PS1_P(u8, arg0->quad);
+    for (n = arg0->nquad; n != 0; n--, rec += 0xC) {
+        u32 idx = *(u32 *)(rec + 8);
+        u32 a = idx & 0xFF, b = (idx >> 8) & 0xFF, c = (idx >> 16) & 0xFF, d = idx >> 24;
+        s32 mac0, otz;
+        POLY_FT4 *p;
+
+        gte_mtc2_sxy3(sxy[a], sxy[b], sxy[c]);
+        gte_ld_wait();
+        gte_nclip();
+        gte_swc2(24, &mac0, 0);
+        if (mac0 > 0) {
+            p = PS1_P(POLY_FT4, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(p + 1);
+            gte_swc2(12, p, 8);
+            gte_swc2(13, p, 0x10);
+            gte_swc2(14, p, 0x18);
+            *(u32 *)&p->x3 = sxy[d];
+            gte_mtc2_sz4(sz[a], sz[b], sz[c], sz[d]);
+            gte_ld_wait();
+            gte_avsz4();
+            gte_swc2(7, &otz, 0);
+            if (((u32)otz >> 1) >= 0x800)
+                continue; /* allocation and coordinate stores precede the depth rejection */
+            slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + ((u32)otz >> 1);
+            addPrimLen(slot, p, 9);
+            *(u32 *)&p->r0 = rgbc;
+            *(u32 *)&p->u0 = (w & 0xFFFF0000) | *(u16 *)(rec + 0) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+            *(u32 *)&p->u1 = (w << 16) | *(u16 *)(rec + 2) | 0x200000;
+            *(u32 *)&p->u2 = *(u16 *)(rec + 4);
+            *(u32 *)&p->u3 = *(u16 *)(rec + 6);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800289A0);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
