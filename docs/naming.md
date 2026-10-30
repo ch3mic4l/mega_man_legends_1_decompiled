@@ -2184,3 +2184,7 @@ st0b `func_80117F30` (FUNCTIONAL) has a short comment and readable `obj`, `scrol
 ### m7-ovlbig2: st05 paired actor update (2026-10-29)
 
 st05 `func_80113E6C` (FUNCTIONAL): proposed `Stg_update_paired_actor`, from the distance-based pair selection and actor dispatch. The comment and locals name the actors, companion, pair, distance components and timer. Globals and byte fields retain address/offset names because their wider ownership is unknown.
+
+### m7-ovlbig2: st0b multi-part actor update (2026-10-29)
+
+st0b `func_801048FC` (FUNCTIONAL): proposed `Stg_update_multi_part_actor`, from its companion, animation, effect placement and table dispatch. The comment and locals identify the actor, companion, player, movement record, phase and effect positions. Globals and fields keep address/offset names where their wider roles are unknown.

@@ -2078,6 +2078,9 @@ extern u32 D_80098A58;
 extern u32 D_8011AB30[], D_8011AB40[];
 extern s16 D_8011AB54[];
 s32 func_80106550(StgRec *);
+/* Update the multi-part actor and its companion from flags and handler tables.
+ * Advance animation and timers, place effects, and issue gated messages each frame.
+ * Player movement and stage callees may update the actor before later reads. */
 void func_801048FC(StgRec *obj) {
     u8 *data = (u8 *)obj;
     StgRec *companion;
