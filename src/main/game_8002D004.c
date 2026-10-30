@@ -1932,7 +1932,7 @@ s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
     return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
 }
 
-/* Math_launch_pitch (proposed). Computes launch pitch from two signed positions, speed and a height cap.
+/* Math_launch_pitch (proposed). Computes launch pitch from two signed positions, speed, gravity and a distance cap.
  * Uses the real square-root and atan helpers; does not alter either position. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: computes a launch pitch between two signed-halfword positions.

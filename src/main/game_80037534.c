@@ -1467,8 +1467,9 @@ s32 Camera_yaw_distance(s32 yaw) {
     return near;
 }
 
-/* Camera_reset_behind_player (proposed). Copies the current camera setup and positions it behind the player.
- * Chooses the strict shorter heading arc; exact half-turn ties keep the yaw. */
+/* Camera_reset_behind_player (proposed). Copies the current camera setup and resets its pivot to the player, with Y minus 150.
+ * Aims yaw opposite the player heading using the strict shorter arc;
+ * exact half-turn ties keep the yaw values. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: starts the camera behind the player, choosing the short yaw arc.
  * Equivalence test: src/pc/functest/func_8003A264.c. */
