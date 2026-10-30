@@ -947,7 +947,23 @@ void func_801016DC(StgHdlRec *h) {
     }
 }
 
+/* Clear the title object's active bit and the selected title-record modes. */
+#ifdef NON_MATCHING
+void func_80101810(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
+    if (c->f10 == 0) {
+        func_80101678(5);
+        *PS1_P(u8, c->obj) &= 0xFD;
+        D_800BBA90[0] &= ~3;
+        *PS1_P(u8, PS1_A(D_800BBA90) + 0x70) &= ~3; /* PS1-layout: title record byte at 0x38-byte stride */
+        *PS1_P(u8, PS1_A(D_800BBA90) + 0xE0) &= ~3; /* PS1-layout: title record byte at 0x38-byte stride */
+        *PS1_P(u8, PS1_A(D_800BBA90) + 0x118) &= ~3; /* PS1-layout: title record byte at 0x38-byte stride */
+        *PS1_P(u8, PS1_A(D_800BBA90) + 0x150) &= ~3; /* PS1-layout: title record byte at 0x38-byte stride */
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101810);
+#endif
 
 /* When f10 == 0: func_80101678(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f28: f09 = 6, state = 0, f0C = 1;
    f2C: f09 = 2, state = 0, f0C = 1. Then the same five func_80104E7C triples as func_80100F8C. */

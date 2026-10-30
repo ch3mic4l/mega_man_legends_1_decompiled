@@ -407,4 +407,5 @@ void functest_st0b_func_80105DF4(void);
 void functest_st0b_func_80116728(void);
 void functest_st00_func_80108220(void);
 void functest_st07_func_80100ED0(void);
+void functest_st07_func_80101810(void);
 #endif
