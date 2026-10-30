@@ -247,7 +247,7 @@ anim_done:
 }
 
 void func_80036478(u8 *, u8, u32);
-extern u32 D_80098844[];
+extern u32 D_80098844;
 extern u8 D_8011B054[];
 
 /* The sub-record at 0x308 of the stage record (PS1-layout), as func_801033E4 clears it. */
@@ -277,7 +277,52 @@ typedef struct {
 } Stg17Sub308;
 PS1_LAYOUT(Stg17Sub308, 0x34);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80102D3C", func_801033E4);
+/* Resets a freshly created st17 record and its Stg17Sub308 block: the block's counters go to 0 (f0C to -1), f08 takes
+ * byte 0xA and the record's f6E/fB0/fB2 take byte 0xC << 4 from the D_80098844[rec->f02] entry; flag bit 2 is set and the
+ * word fields get their start values. Runs when the record is set up (caller unknown). */
+void func_801033E4(StgRec *rec, s32 *blk) {
+    Stg17Sub308 *sub = (Stg17Sub308 *)blk;
+    s32 scaled;
+
+    sub->f04 = 0;
+    sub->f0E = 0;
+    sub->f10 = 0;
+    sub->f0A = 0;
+    sub->f0C = -1;
+    sub->f08 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA];
+    sub->f18 = 0;
+    sub->f16 = 0;
+    sub->f14 = 0;
+    sub->f12 = 0;
+    sub->f1A = 0;
+    sub->f1C = 0;
+    sub->f1E = 0;
+    sub->f24 = 0;
+    sub->f22 = 0;
+    sub->f20 = 0;
+    sub->f28 = 0;
+    sub->f2C = 0;
+    func_80036478(sub->f30, 0, 0);
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, 0);
+    rec->f158 = 0x02000200;
+    *(u32 *)((u8 *)rec + 0x15C) = 0x42100200; /* PS1-layout */
+    rec->fAD = 0xFF;
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
+    rec->fAC = 0;
+    rec->f48 = 0;
+    rec->f46 = 0;
+    rec->f44 = 0;
+    scaled = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC] << 4;
+    rec->f78 = PS1_A(D_8011B054);
+    rec->f08 = 1;
+    rec->f09 = 0;
+    *((u8 *)rec + 0xA) = 0; /* PS1-layout */
+    rec->f0B = 0;
+    rec->f6E = scaled;
+    rec->fB0 = scaled;
+    rec->fB2 = scaled;
+}
 
 void func_8010483C(StgRec *, u8 *);
 extern u32 D_8011B03C[];

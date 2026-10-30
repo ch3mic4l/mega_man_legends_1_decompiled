@@ -1024,11 +1024,40 @@ void func_80117FC4(StgRec *r) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_80118090);
-
-u32 func_80118D74(StgPos *arg0, StgPos *arg1);
 extern s32 D_80138098;
 extern s32 D_801380AC;
+u32 func_80118D74(StgPos *arg0, StgPos *arg1);
+
+/* Camera cut for a stage object: holds the camera on the midpoint of the object's first point (f180[0]) and the player, at the player's
+ * bearing - 0x500; sets fB4 from func_80031BEC and starts func_800322A8 (0x14). Within 0x80 of the player it sets sub = 1 and the step
+ * (D_80138098, D_801380AC) = 0xA8 along the object's bearing; otherwise sub = 0. Bumps f09. */
+void func_80118090(StgRec *obj) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 look_at[4];
+    SVECTOR *pos = (SVECTOR *)&obj->pos;
+    s32 bearing;
+    s32 away_ang;
+
+    D_800C4C48[1] = 0xFF;
+    *D_800C4C48 = 1;
+    look_at[0] = (obj->f180[0].vx + D_800B51C4[0]) >> 1;
+    look_at[1] = ((obj->f180[0].vy + D_800B51C6[0]) >> 1) - 0x60;
+    look_at[2] = (obj->f180[0].vz + D_800B51C8[0]) >> 1;
+    bearing = func_80031198((SVECTOR *)&pl->pos, pos);
+    away_ang = func_80031198(pos, (SVECTOR *)&pl->pos);
+    bearing -= 0x500;
+    Camera_move_start_scene_hold(look_at, 0x180, bearing, D_800A396C);
+    *(s16 *)&obj->fB4 = func_80031BEC(pos, (SVECTOR *)&pl->pos, obj->f56, 0x80); /* PS1-layout */
+    func_800322A8((u8 *)obj, 0x14, 0);
+    if (func_80118D74(&pl->pos, (StgPos *)pos) < 0x80) {
+        *(u32 *)&obj->sub = 1; /* PS1-layout */
+        D_801380AC = -(rcos(away_ang) * 0xA8) >> 10;
+        D_80138098 = -(rsin(away_ang) * 0xA8) >> 10;
+    } else {
+        *(u32 *)&obj->sub = 0; /* PS1-layout */
+    }
+    obj->f09++;
+}
 
 /* Stage object that tracks the player: while the player is more than 0x80 away it flags the object, starts animation D_80131890 and faces
  * away (heading + 0x800). Later, with the func_8003A13C condition, it keeps turning toward the player's bearing, or adds the step fB4 to the

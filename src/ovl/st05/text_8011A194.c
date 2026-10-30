@@ -4129,16 +4129,16 @@ void func_80120E74(StgRec *rec) {
 
 void func_80120E94(StgRec *arg0) {}
 
-void func_801218A4(void);
+void func_801218A4(StgRec *);
 
 /* Calls func_801218A4() and adds 1 to f09. */
 void func_80120E9C(StgRec *arg0) {
-    func_801218A4();
-    arg0->f09 = (u8) (arg0->f09 + 1);
+    func_801218A4(arg0);
+    arg0->f09 = arg0->f09 + 1;
 }
 
 s32 func_8012114C(u8 *);
-void func_80121314(u8 *);
+void func_80121314(StgRec *);
 void func_801214A0(u8 *);
 
 /* Calls func_801214A0(rec). When the low halfword of func_8012114C(rec) is 0 it calls func_8002FEA4(rec, f44, 0, 0) and returns. Otherwise
@@ -4146,23 +4146,302 @@ void func_801214A0(u8 *);
 void func_80120ED4(StgRec *arg0) {
     func_801214A0((u8 *)arg0);
     if (((u32)func_8012114C((u8 *)arg0) << 0x10) == 0) {
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0); /* f44 read twice: cached in a local it is 24 differing lines, 144 B against 124 */
         return;
     }
     *((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
-    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5));
-    func_80121314((u8 *)arg0);
+    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5);
+    func_80121314(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80120F50);
+/* The sub-record at 0xCC as func_8012114C sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
+typedef struct {
+    u32 tbl;        /* 0x00 (fCC), address of the cell table (PS1_P) */
+    u8 pad04[0x8];
+    u8 dir;         /* 0x0C (0xD8) */
+    u8 turn;        /* 0x0D (0xD9) */
+    u8 idx;         /* 0x0E (0xDA) */
+    u8 flags;       /* 0x0F (0xDB) */
+    u8 pad10[0x2];
+    s16 f12;        /* 0x12 (0xDE) */
+    u8 pad14[0x2];
+    s16 f16;        /* 0x16 (0xE2) */
+    s16 f18;        /* 0x18 (0xE4) */
+} StgSubCCCell;
+PS1_LAYOUT(StgSubCCCell, 0x1C);
 
+/* Steps the record along the cell it is leaving: once fDE (the blend, f44 * 3 / 32 a frame) passes 0x400 it turns f56 a quarter,
+ * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls func_80121314. */
+void func_80120F50(StgRec *rec) {
+    s8 side;
+    u32 cdir;
+    StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
+
+    func_801214A0((u8 *)rec);
+    rec->fE0 = 0x7FFF;
+    rec->fDE = rec->fDE + ((rec->f44 * 3) >> 5);
+    if (rec->fDE > 0x400) {
+        rec->fDE = rec->fDE - 0x400;
+        if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
+            side = -1;
+            rec->f56 = ((rec->padD8[0] << 10) + 0xC00) & 0xFFF;
+        } else {
+            side = 1;
+            rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
+        }
+        rec->pos.x = cell->f16;
+        rec->pos.z = cell->f18;
+        cdir = cell->dir;
+        /* f12 read in each arm: cached in a local it is 46 differing lines, 476 B against 508 */
+        if (cdir == 0) {
+            rec->pos.x -= side * cell->f12;
+            rec->pos.z -= 0x200;
+        } else if (cdir == 1) {
+            rec->pos.x -= 0x200;
+            rec->pos.z += side * cell->f12;
+        } else if (cdir == 2) {
+            rec->pos.x += side * cell->f12;
+            rec->pos.z += 0x200;
+        } else {
+            rec->pos.x += 0x200;
+            rec->pos.z -= side * cell->f12;
+        }
+        rec->f1C = (u32)(s32)rec->pos.x << 16;
+        rec->f24 = (u32)(s32)rec->pos.z << 16;
+        func_801218A4(rec);
+        cell->flags &= 0xFE;
+        cell->f12 = 0;
+        rec->f09 = 1;
+    } else {
+        func_80121314(rec);
+    }
+}
+
+#ifdef NON_MATCHING
+s32 func_8012114C(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    StgSubCCCell *sub = (StgSubCCCell *)(arg0 + 0xCC); /* PS1-layout */
+    u8 dir;
+    u8 bit;
+    s16 x;
+    s16 z;
+    s32 sum;
+    s32 ret;
+
+    if ((sub->flags & 0xE0) == 0x40) {
+        func_801218A4(r);
+        sub->flags &= 0xBF;
+        return 0;
+    }
+    ret = 0;
+    dir = r->f56 >> 10;
+    sub->dir = dir;
+    x = (r->pos.x >> 9) + 0x40;
+    z = (r->pos.z >> 9) + 0x40;
+    if (dir == 0) {
+        z += 1;
+    } else if (dir == 1) {
+        x += 1;
+    }
+    if (x != PS1_P(u8, sub->tbl)[sub->idx * 8]) {
+        return ret;
+    }
+    if (z != PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+        return ret;
+    }
+    bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+    sum = (r->pos.x & 0x1FF) + (r->pos.z & 0x1FF);
+    sub->f12 = sum;
+    if (sub->dir < 2) {
+        sub->f12 = 0x200 - sum;
+    }
+    sub->f16 = x - 0x40;
+    sub->f18 = z - 0x40;
+    if (sub->dir & 1) {
+        sub->f18 = z - 0x41 + (((bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2);
+    } else {
+        sub->f16 = sub->f16 - 1 + (((bit + ((sub->dir >> 1) & 1)) & 1) * 2);
+    }
+    sub->f16 = (u32)(s32)sub->f16 << 9;
+    sub->f18 = (u32)(s32)sub->f18 << 9;
+    if (bit) {
+        sub->turn = (sub->dir + 3) & 3;
+    } else {
+        sub->turn = (sub->dir + 1) & 3;
+    }
+    ret = 1;
+    return ret;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012114C);
+#endif
 
+/* Places the record at the point offset from its centre by a (cos, sin) step of its heading, then snaps it with func_80030150. */
+#ifdef NON_MATCHING
+void func_80121314(StgRec *arg0) {
+    s8 sign = 1;
+    s32 cosv;
+    s32 sinv;
+    u8 *r = (u8 *)arg0; /* PS1-layout: byte view of the record for the halfwords at 0xE2 and 0xE4 and the call argument 0x1C */
+
+    if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
+        sign = -1;
+    }
+    cosv = rcos(arg0->fDE) * 8192;
+    sinv = rsin(arg0->fDE) * 8192;
+    arg0->f1C = *(s16 *)(r + 0xE2) * 65536; /* PS1-layout */
+    arg0->f24 = *(s16 *)(r + 0xE4) * 65536; /* PS1-layout */
+    if (arg0->padD8[0] == 0) {
+        arg0->f24 -= sinv;
+        arg0->f1C += sign * cosv;
+    } else if (arg0->padD8[0] == 1) {
+        arg0->f1C -= sinv;
+        arg0->f24 -= sign * cosv;
+    } else if (arg0->padD8[0] == 2) {
+        arg0->f24 += sinv;
+        arg0->f1C -= sign * cosv;
+    } else {
+        arg0->f1C += sinv;
+        arg0->f24 += sign * cosv;
+    }
+    func_80030150((s32 *)(r + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
+    arg0->f56 = (arg0->padD8[0] << 10) + sign * (u16)arg0->fDE;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);
+#endif
 
+#ifdef NON_MATCHING
+void func_801214A0(u8 *arg0) {
+    StgRec *r = (StgRec *)arg0;
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout */
+    u8 fl = r->fDB;
+    s16 tgt = r->fDC;
+    s32 lim = 8;
+    u8 *row = PS1_P(u8, r->fCC) + r->fDA * 8;
+    s32 dx = ((row[0] - 0x40) * 512) - r->pos.x; /* PS1-layout */
+    s32 dz = ((row[1] - 0x40) * 512) - r->pos.z; /* PS1-layout */
+    s32 sum;
+    s32 thr;
+    u32 sel = row[2] & 0xE0; /* PS1-layout */
+
+    if (dx < 0) {
+        dx = -dx;
+    }
+    if (dz < 0) {
+        dz = -dz;
+    }
+    sum = dx + dz;
+    r->fE0 = sum + 0x1FF;
+    if (fl & 4) {
+        lim = 0x20;
+    }
+    if ((fl & 0x11) == 0) {
+        if (sel != 0) {
+            s32 v = r->f44;
+
+            s32 base = (v * ((v >> 4) + 6)) >> 4;
+
+            thr = base + 0x180;
+            if (sel == 0x40) {
+                thr = base + 0x380;
+            } else if (sel == 0x60) {
+                thr = base + 0x580;
+            }
+            if (thr >= (s16)sum) {
+                sub->f0F |= 0x10;
+                r->f4C = 0;
+            }
+        } else {
+            s32 v = r->f44 - 0x140;
+
+            thr = ((v * v) >> 7) - v + 0x400;
+            if (thr >= (s16)sum) {
+                r->fDB = fl | 1;
+                if (r->f4C > 0) {
+                    r->f4C = 0;
+                }
+            }
+        }
+    }
+    if (r->f44 < tgt) {
+        if (r->f4C < 0) {
+            r->f4C = 0;
+        }
+        if (r->f44 < tgt - 0xD) {
+            if (r->f4C < lim) {
+                r->f4C++;
+            }
+        } else if (r->f4C >= 3) {
+            r->f4C -= 2;
+        } else {
+            r->f44 = tgt;
+            r->f4C = 0;
+        }
+        r->f44 += r->f4C;
+        if (r->f44 > tgt) {
+            r->f44 = tgt;
+            r->f4C = 0;
+        }
+    } else if (tgt < r->f44) {
+        if (r->f4C > 0) {
+            r->f4C = 0;
+        }
+        if (tgt + 0xD < r->f44) {
+            if (-lim < r->f4C) {
+                r->f4C--;
+            }
+        } else if (r->f4C < -2) {
+            r->f4C += 2;
+        } else {
+            r->f44 = tgt;
+            r->f4C = 0;
+        }
+        r->f44 += r->f4C;
+        if (r->f44 < tgt) {
+            r->f44 = tgt;
+            r->f4C = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
+#endif
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121770);
+/* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
+ * position and 0x80 above it, and adds three times the height difference, signed by f56 bit 11, to the pitch halfword f54. Then subtracts from f54 the
+ * speed-like halfword f4C halved (f4C > 0) or doubled. Called with step 0x100 by func_80120D34; step 0 does nothing. */
+void func_80121770(StgRec *rec, s32 step) {
+    s16 probe[3];
+    s16 dir_bits; /* s16: as s32, 17 differing lines (304 B against 308) */
+    s16 h_back;   /* s16: as s32, 16 differing lines (300 B) */
+    s16 h_fwd;    /* s16: as s32, 17 differing lines (304 B) */
+    s32 speed;
+    if ((s16)step) {
+        dir_bits = rec->f56 >> 10;
+        probe[0] = rec->pos.x;
+        probe[1] = rec->pos.y - 0x80;
+        probe[2] = rec->pos.z;
+        if (dir_bits & 1) {
+            probe[0] = probe[0] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[0] += step;
+            h_fwd = func_8004920C(probe);
+        } else {
+            probe[2] = probe[2] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[2] += step;
+            h_fwd = func_8004920C(probe);
+        }
+        rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
+        speed = rec->f4C;
+        if (speed > 0) {
+            rec->f54 -= speed >> 1;
+        } else {
+            rec->f54 -= (u32)speed << 1;
+        }
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801218A4);
 
@@ -5121,7 +5400,77 @@ void func_80123718(StgRec *arg0) {
     }
 }
 
+void func_80123A20(StgRec *arg0);
+#ifdef NON_MATCHING
+/* Turns f56 toward the halfword +0xE4 by 0x14 (mask 0xFFF, the short way round); on arrival f56 is set to it, f09 to 3 and func_80123A20 runs.
+ * Then f44 steps by f4C (down when the halfword +0x1A of the sub-record is above +0x1C), func_8002FEA4 and func_80123F4C run, and +0x18 of the
+ * sub-record is the func_80031198 angle (mask 0xFFF) to the D_801321F0 entry at its byte +0x20. */
+#define TGT78 (*(s16 *)((u8 *)arg0 + 0xE4) /* PS1-layout */)
+void func_80123878(StgRec *arg0) {
+    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout */
+    s32 d = arg0->f56 - TGT78;
+    s32 tgt;
+
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x800) {
+        if (TGT78 < arg0->f56) {
+            arg0->f56 = (arg0->f56 + 0x14) & 0xFFF;
+            tgt = TGT78;
+            d = arg0->f56 - tgt;
+            if (d < 0) {
+                d = -d;
+            }
+            if (d < 0x800 && arg0->f56 >= tgt) {
+                arg0->f56 = tgt;
+                arg0->f09 = 3;
+                func_80123A20(arg0);
+            }
+        } else {
+            arg0->f56 = (arg0->f56 - 0x14) & 0xFFF;
+            tgt = TGT78;
+            d = arg0->f56 - tgt;
+            if (d < 0) {
+                d = -d;
+            }
+            if (d < 0x800 && tgt >= arg0->f56) {
+                arg0->f56 = tgt;
+                arg0->f09 = 3;
+                func_80123A20(arg0);
+            }
+        }
+    } else if (TGT78 < arg0->f56) {
+        arg0->f56 = (arg0->f56 - 0x14) & 0xFFF;
+        tgt = TGT78;
+        if (tgt >= arg0->f56) {
+            arg0->f56 = tgt;
+            arg0->f09 = 3;
+            func_80123A20(arg0);
+        }
+    } else {
+        arg0->f56 = (arg0->f56 + 0x14) & 0xFFF;
+        tgt = TGT78;
+        if (arg0->f56 >= tgt) {
+            arg0->f56 = tgt;
+            arg0->f09 = 3;
+            func_80123A20(arg0);
+        }
+    }
+    if (*(s16 *)(sub + 0x1A) > *(s16 *)(sub + 0x1C)) { /* PS1-layout */
+        arg0->f44 = arg0->f44 - (u16)arg0->f4C;
+    } else {
+        arg0->f44 = arg0->f44 + (u16)arg0->f4C;
+    }
+    func_8002FEA4((u8 *)arg0, (s32)arg0->f44, 0, 0);
+    func_80123F4C((StgMove *)arg0);
+    /* PS1-layout */
+    *(s16 *)(sub + 0x18) = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14), (SVECTOR *)(D_801321F0 + *(sub + 0x20) * 8)) & 0xFFF;
+}
+#undef TGT78
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80123878);
+#endif
 
 void func_8001D648(u32);
 extern u8 D_801321E8[];
@@ -5559,7 +5908,7 @@ void func_801245DC(StgRec *r) {
         r->f66 = r->f56;
     }
     r->fDC += 0x22;
-    r->f20 = ((r->fDE + r->fE0) << 16) + rsin(r->fDC) * 0x190;
+    r->f20 = ((u32)(r->fDE + r->fE0) << 16) + (u32)(rsin(r->fDC) * 0x190);
     r->f56 = (r->f56 + 0x14) & 0xFFF;
     r->f44 -= 5;
     if (r->f44 < 0) {
@@ -5578,12 +5927,72 @@ void func_801245DC(StgRec *r) {
         } else {
             ((s16 *)sub)[9] = h;
         }
-        r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+        r->f20 = ((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + (u32)(rsin(((s16 *)sub)[8]) * 0x190);
         func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
     }
 }
 
+s32 func_8004AE88(u16 *, s32);
+/*
+ * A stage object's per-frame step (the 772-byte sibling of func_801245DC; same sub-record at +0xCC): the phase fDC advances by 0x22 and the y word f20 follows from
+ * fDE + fE0; f46 steps by 5 toward the player's y (capped at +-0xA0) and moves the sub-record's height halfword +0x14 down to its floor +0x16; f56 turns by 0x14, f66
+ * toward the player (func_80031BEC), f44 grows to 0xA0, func_8002FFC4 moves the object, and without a hit the height func_80048E6C returns pulls +0x12 by at most 0xA. */
+#ifdef NON_MATCHING
+void func_8012478C(StgRec *r) {
+    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 step;
+    s32 hit;
+    s16 h;
+    s16 d;
+
+    if (func_801244B8((u8 *)r) != 0) {
+        r->f09 = 0;
+    }
+    r->fDC += 0x22;
+    r->f20 = (s32)((u32)(r->fDE + r->fE0) << 16);
+    step = ((s32)((u32)pl->fix.y - (u32)r->f20) >= 0) ? 5 : -5;
+    r->f46 += step;
+    if (r->f46 < 0 ? -r->f46 > 0xA0 : r->f46 > 0xA0) {
+        r->f46 = r->f46 > 0 ? 0xA0 : -0xA0;
+    }
+    ((s16 *)sub)[10] += (s32)((u32)(s32)r->f46 << 16) >> 20; /* PS1-layout: halfword 0x14 of the sub-record */
+    if (((s16 *)sub)[11] < ((s16 *)sub)[10]) { /* PS1-layout: halfword 0x16 */
+        ((s16 *)sub)[10] = ((s16 *)sub)[11];
+        r->f46 = 0;
+    }
+    r->f20 = (s32)((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+    r->f56 = (r->f56 + 0x14) & 0xFFF;
+    r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f66, 0x20)) & 0xFFF;
+    r->f44 += 5;
+    if (r->f44 > 0xA0) {
+        r->f44 = 0xA0;
+    }
+    func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
+    hit = func_8004B414((u8 *)r);
+    if (hit != 0) {
+        func_8004AE88((u16 *)&r->f66, hit);
+    } else {
+        h = func_80048E6C((u8 *)r);
+        if (h != ((s16 *)sub)[9]) {
+            d = h - ((s16 *)sub)[9];
+            if (d >= 0 ? d >= 0xB : -d >= 0xB) {
+                if ((s32)((u32)(s32)d << 16) >= 0) {
+                    ((s16 *)sub)[9] += 0xA;
+                } else {
+                    ((s16 *)sub)[9] -= 0xA;
+                }
+            } else {
+                ((s16 *)sub)[9] = h;
+            }
+            r->f20 = (s32)((u32)(((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+            func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012478C);
+#endif
 
 /* Per-frame step of a thrown/flying stage record (r): while f0C is 1 it spins (f54, f56 += 0x190) and advances its fixed-point position along heading
  * f66 at speed 0x200 (func_8002FFC4). The word fE4 counts up by 0x330000; once it passes 0x2FFFFFF an effect record of kind 5 (f2 0x80, f3 0x42) is
@@ -8300,7 +8709,72 @@ void func_80129E84(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_8012A16C(StgRec *a, StgRec *b) {
+    StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
+    StgSubCC *subB = (StgSubCC *)((u8 *)b + 0xCC); /* PS1-layout */
+    u32 m;
+    u32 k;
+    s16 ca;
+    s16 cb;
+    s32 lim;
+    s32 t;
+    s32 d;
+    s16 e;
+
+    m = a->padD8[1] | (a->padD8[0] << 2) | (b->padD8[1] << 4) | (b->padD8[0] << 6);
+    k = m;
+    if (m & 1) {
+        ca = (a->pos.z >> 9) + 0x40;
+        cb = (b->pos.z >> 9) + 0x40;
+        if (a->f09 == 2 && (m & 0xC) == 8) {
+            ca += 1;
+        }
+        if (b->f09 == 2 && ((m & 0x30) == 0 || (m & 0xF3) == 0xB3 || (m & 0xF3) == 0x91)) {
+            cb += 1;
+        }
+    } else {
+        ca = (a->pos.x >> 9) + 0x40;
+        cb = (b->pos.x >> 9) + 0x40;
+        if (a->f09 == 2 && (m & 0xC) == 0xC) {
+            ca += 1;
+        }
+        if (b->f09 == 2 && ((m & 0x30) == 0x10 || (m & 0xF3) == 0xE2 || (m & 0xF3) == 0xC0)) {
+            cb += 1;
+        }
+    }
+    if ((s16)ca != (s16)cb) {
+        return;
+    }
+    d = a->f44 - b->f44;
+    lim = (d * ((d >> 4) + 6)) >> 4;
+    if (a->f44 < 0x101 && a->f44 != 0) {
+        lim += 0x400;
+    } else {
+        lim += 0x600;
+    }
+    if (k & 1) {
+        t = ((k & 3) - 2) * (b->pos.x - a->pos.x);
+    } else {
+        t = ((k & 3) - 1) * (b->pos.z - a->pos.z);
+    }
+    e = t;
+    if (e < 0 || e >= lim || e >= sub->f14) {
+        return;
+    }
+    if (subB->f10 < a->f44) {
+        sub->f10 = subB->f10;
+    }
+    sub->f0F |= 2;
+    if (e < 0x3C0) {
+        sub->f0F |= 4;
+        sub->f10 = 0;
+    }
+    sub->f14 = t;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012A16C);
+#endif
 
 /* Four halfwords of a box (PS1-layout, 8 bytes). */
 typedef struct {

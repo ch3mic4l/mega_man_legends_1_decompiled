@@ -1084,7 +1084,31 @@ extern u16 D_8011C940[], D_8011C942[], D_8011C944[];
 /* The init of the scaling object (func_80112994 state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
  * D_8011C940 (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, the matrix words +0x18..+0x28 a plain scale of 0x1000 and
  * the words +0x2C..+0x34 cleared, f08 + 1. */
+#ifdef NON_MATCHING
+void func_801129D4(StgRec *obj) {
+    /* PS1-layout: the matrix words +0x18..+0x34 are written as whole words over the record's halfword fields */
+    s32 *record_words = (s32 *)obj;
+
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, &obj->f03);
+    obj->f38.x = D_8011C940[obj->f03 * 3];
+    obj->f38.y = D_8011C942[obj->f03 * 3];
+    obj->f38.z = D_8011C944[obj->f03 * 3];
+    obj->f0D = 100;
+    obj->f40 = 0x2C808080;
+    record_words[6] = 0x1000;
+    record_words[7] = 0;
+    record_words[8] = 0x1000;
+    record_words[9] = 0;
+    record_words[10] = 0x1000;
+    record_words[11] = 0;
+    record_words[12] = 0;
+    record_words[13] = 0;
+    obj->f08 += 1;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_801129D4);
+#endif
 
 /* Entry 0 of D_8011C94C (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
 void func_80112AB4(StgRec *obj) {
@@ -1243,7 +1267,8 @@ void func_80112D14(StgRec *arg0) {
  * (MulMatrix0) into the MATRIX at +0x18 and scaled by 0x8000 on every axis (ScaleMatrix). Sets f38 to the midpoint of two halfword
  * position triples of that actor (at +0x1A0 and +0x1B8) and f40 to 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with the unused locals `res` and `mul`, which only shape the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
+ * Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80112E80(StgRec *rec) {
     /* PS1-layout: the MATRIX at 0x18 of the record; the actor's halfword positions at 0x1A0..0x1A4 and 0x1B8..0x1BC */
     u8 *act;
@@ -1277,29 +1302,28 @@ INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80112E80);
 /* The matrix at 0x18 becomes the rotation of 0x400 about x (func_80112E80's rotation without the actor's matrix); the position is the halfwords
  * at 0x180..0x184 of the actor at slot 0 (x less 0x14), the colour 0x02808080. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the original frame is 0x80 bytes with 0x48 unused above `ang` and 0x10 below; only unused locals (a D5 device) reproduce that, so this device-free form is kept as the PC body
+ * (functest st00_func_80112F70) and the PS1 build is INCLUDE_ASM. */
 void func_80112F70(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x34 of the record hold a MATRIX; the actor's halfword position at 0x180..0x184 */
-    s32 *w = (s32 *)rec;
-    u8 *act = PS1_P(u8, D_800C4C6C[0]);
-    s32 pad0[4]; /* unused locals: 0x10 bytes below ang and 0x48 above it in the original frame */
+    s32 *mat = (s32 *)rec;
+    u8 *actor = PS1_P(u8, D_800C4C6C[0]);
     SVECTOR ang;
-    s32 pad1[18];
-    w[6] = 0x1000;
-    w[8] = 0x1000;
-    w[10] = 0x1000;
-    w[7] = 0;
-    w[9] = 0;
-    w[11] = 0;
-    w[12] = 0;
-    w[13] = 0;
+    mat[6] = 0x1000;
+    mat[8] = 0x1000;
+    mat[10] = 0x1000;
+    mat[7] = 0;
+    mat[9] = 0;
+    mat[11] = 0;
+    mat[12] = 0;
+    mat[13] = 0;
     ang.vx = 0x400;
     ang.vy = 0;
     ang.vz = 0;
-    RotMatrix(&ang, (MATRIX *)&w[6]);
-    rec->f38.x = *(u16 *)(act + 0x180) - 0x14;
-    rec->f38.y = *(u16 *)(act + 0x182);
-    rec->f38.z = *(u16 *)(act + 0x184);
+    RotMatrix(&ang, (MATRIX *)&mat[6]);
+    rec->f38.x = *(u16 *)(actor + 0x180) - 0x14;
+    rec->f38.y = *(u16 *)(actor + 0x182);
+    rec->f38.z = *(u16 *)(actor + 0x184);
     rec->f40 = 0x02808080;
 }
 #else
@@ -2014,28 +2038,23 @@ extern u32 D_8011CC9C[];
 
 /* Resets the record to f08 = 1 with f09, state and f0B cleared, then walks the pointer table D_8011CC9C (ends at -1): every
  * non-null entry points to rows ending in tag -1, and each row's f8 field is cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a halfword view that reads past its field (extentlint) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114460(StgRec *rec) {
-    s16 i; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
-    StgRow *p;
+    s16 slot; /* asm: `sll v0,a1,16; sra v0,v0,14` sign-extends the s16 counter a1 (stepped by `addiu v0,a1,1`) and scales it for the table index */
+    StgRow *row;
 
     rec->f08 = 1;
     rec->f09 = 0;
-    *(s16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B as one halfword */
-    for (i = 0; D_8011CC9C[i] != -1; i++) {
-        if (D_8011CC9C[i] != 0) {
-            p = PS1_P(StgRow, D_8011CC9C[i]);
-            while (p->tag != -1) {
-                p->f8 = 0;
-                p++;
+    ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword over state and f0B */
+    for (slot = 0; D_8011CC9C[slot] != -1; slot++) {
+        if (D_8011CC9C[slot] != 0) {
+            row = PS1_P(StgRow, D_8011CC9C[slot]);
+            while (row->tag != -1) {
+                row->f8 = 0;
+                row++;
             }
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80114460);
-#endif
 
 /* A 0x10-byte entry of a stage object's table (PS1-layout; the dispatch of func_80114504 steps by 0x10 and passes it): the opcode and a byte, the offsets from
  * the record's position, then the extents, the state byte the handlers keep at +8 (func_801145F4 and func_8011466C read and set it through the byte pointer)
@@ -3038,7 +3057,8 @@ void func_801161D4(StgRec *obj) {
  * one eighth (0x200 in 4.12 on all three axes). When f0B reaches 0 it is reset to 8, f08 goes up and three effects
  * (kind 1, sub-kind 0x83) are spawned in a row along the heading, one step (sin/cos of the heading << 6) apart, 0x10 below the record's position. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with the unused `pad[8]`, which only shapes the frame (a D5 device, still in the body); kept as the PC body, the PS1 build is INCLUDE_ASM.
+ * Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_801164A8(StgRec *obj) {
     /* PS1-layout: the MATRIX at 0x18 of the record */
     MATRIX *mat;
@@ -3805,10 +3825,79 @@ void func_80117D14(StgFx *arg0) {
     arg0->f08++;
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", func_80117D80);
+extern u8 D_8011CE10[];
+extern u8 D_8011CE11[];
+
+void func_80117D80(StgFx *);
+
+/* Effect step: rotates the offset held at +0x2C..+0x30 about Y by the parent's yaw (f28 -> f56)
+ * and sets the position to the parent's plus that offset. Advances the animation (f34, f26 ->
+ * f22/f23 from the table); every 4th call spawns a child effect (func_80031618) that takes
+ * over this one's offset state. */
+void func_80117D80(StgFx *fx) {
+    s32 yaw_mtx[8];
+    SVECTOR in;
+    SVECTOR out;
+    StgRec *parent;
+    u16 yaw; /* narrow: widening it to u32/s32 changes 7 lines and shrinks the function from 532 to 528 bytes (the yaw is read, passed as s16 and stored as a halfword) */
+    s32 off_x;
+    s16 off_y; /* narrow: an s32 local changes 4 lines (the second rand's mask and add are scheduled later) */
+
+    parent = PS1_P(StgRec, fx->f28);
+    yaw = parent->f56;
+    in.vx = *(u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
+    in.vy = *(u16 *)((u8 *)fx + 0x2E); /* PS1-layout */
+    yaw_mtx[0] = 0x1000;
+    in.vz = *(u16 *)((u8 *)fx + 0x30); /* PS1-layout */
+    yaw_mtx[1] = 0;
+    yaw_mtx[2] = 0x1000;
+    yaw_mtx[3] = 0;
+    yaw_mtx[4] = 0x1000;
+    yaw_mtx[5] = 0;
+    yaw_mtx[6] = 0;
+    yaw_mtx[7] = 0;
+    RotMatrixY((s16)yaw, (MATRIX *)yaw_mtx);
+    ApplyMatrixSV((MATRIX *)yaw_mtx, &in, &out);
+    fx->f1C = ((s32)parent->f1C >> 16) + (u16)out.vx;
+    fx->f1E = ((s32)parent->f20 >> 16) + (u16)out.vy;
+    fx->f20 = ((s32)parent->f24 >> 16) + (u16)out.vz;
+    if ((s32)fx->f34 <= 0x8FFFFF) {
+        fx->f34 = fx->f34 + 0x170A3;
+        *(s32 *)((u8 *)fx + 0x38) = *(s32 *)((u8 *)fx + 0x38) + 0x8000; /* PS1-layout */
+        *(s32 *)((u8 *)fx + 0x3C) = *(s32 *)((u8 *)fx + 0x3C) - 0x147A; /* PS1-layout */
+    }
+    fx->f26 = (fx->f26 + 1) & 3; /* f26 is reread below (not cached in a local): caching it changes 10 lines and shrinks the function from 532 to 524 bytes */
+    fx->f24 = (s32)fx->f34 >> 16;
+    fx->f22 = D_8011CE10[fx->f26 * 4];
+    fx->f23 = D_8011CE11[fx->f26 * 4];
+    fx->f0E++;
+    if ((s8)fx->f0E == 4) {
+        StgFx *child = (StgFx *)func_80031618();
+        if (child != NULL) {
+            child->kind = 1;
+            child->f2 = 6;
+            child->f3 = 0;
+            child->f0C = 6;
+            child->f0D = 1;
+            off_x = rand() & 0xFFF;
+            off_y = (rand() & 0x1F) + 0x64;
+            child->f14 = 0x3C48002E;
+            child->f24 = 0x12;
+            child->f22 = 0x80;
+            child->f18 = 0x2E202020;
+            child->f23 = 0xA0;
+            child->f28 = (s32)PS1_A(fx);
+            *(u16 *)((u8 *)child + 0x2C) = off_x; /* PS1-layout */
+            *(u16 *)((u8 *)child + 0x2E) = off_y; /* PS1-layout */
+            *(u16 *)((u8 *)child + 0x30) = yaw; /* PS1-layout */
+            *(s32 *)((u8 *)child + 0x34) = *(s32 *)((u8 *)fx + 0x38); /* PS1-layout */
+            *(s32 *)((u8 *)child + 0x38) = *(s32 *)((u8 *)fx + 0x3C); /* PS1-layout */
+        }
+        fx->f0E = 0;
+    }
+}
 
 void func_80117D14(StgFx *);
-void func_80117D80(StgFx *);
 /* The same function as st02's func_80104CCC (identical asm: tools/families.py). */
 void func_80117F94(StgFx *arg0) { /* a D_8011CE50 handler, called through StgFxFn */
     if (((StgRec *)arg0)->f0D == 0) { /* StgRec's f0D is s8: lb */

@@ -10,6 +10,7 @@
 #include "psyq/libc.h"
 #include "psyq/libgte.h"
 #include "scene.h"
+#include "nearobj.h"
 extern u8 D_80122060[];
 extern u8 D_80122074[];
 extern u8 D_80121AA8[];
@@ -732,9 +733,74 @@ void func_8010B68C(StgRec *);
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 2 lines off (docs/hard-m7-stageasm9.md): the target loads the 0xFFFFFF mask into a0 after the entry test, this form fills the delay slot with the loop counter; the only form that moves it is a constant parked in a local (a device). */
+/* Looks for the first of the eight 8-byte entries of D_80122AC8 whose low 24 bits are nonzero; that hit is taken off f6E, the hit
+ * sound (0xA0) is requested and f15E set to 0x7FFF; an f6E of 0 or less then calls func_8010B68C. Nothing is done while f09 is 3. */
+void func_8010A7E4(StgRec *obj) {
+    s32 i;
+    u32 hit;
 
+    if (obj->f09 != 3) {
+        i = 0;
+        do {
+            hit = *(u32 *)(D_80122AC8 + i) & 0x00FFFFFF; /* PS1-layout: the entry's word, 8-byte stride */
+            if (hit != 0) {
+                goto found;
+            }
+            i += 8;
+        } while (i < 0x40);
+        return;
+    found:
+        obj->f6E -= hit;
+        func_8001A008(0xA0, 0, 0);
+        obj->f15E = 0x7FFF;
+        if (obj->f6E <= 0) {
+            func_8010B68C(obj);
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A7E4);
+#endif
+
+extern u8 D_80122A88[0x40];
+extern s8 D_8011BCF0[];
+extern s16 D_8011BCF8[];
+
+#ifdef NON_MATCHING
+/* Fills the eight 8-byte entries of D_80122AC8: each copies one of the object's vectors (selected by
+ * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8. */
+void func_8010A884(StgRec *obj) {
+    u32 i;
+    u8 *slot;
+    u32 off;
+    u8 *entry;
+    u8 *slot0;
+    u8 *entry0;
+
+    entry0 = D_80122AC8;
+    entry = entry0;
+    slot0 = D_80122A88;
+    slot = slot0;
+    off = 0;
+    for (i = 0; i < 8; i++) {
+        *(u32 *)(D_80122AC8 + off) = 0;
+        *(SVECTOR *)slot = *(SVECTOR *)((u8 *)obj + 0x180 + D_8011BCF0[i] * 8); /* PS1-layout */
+        if (i == 0) {
+            func_800341BC(slot0, D_8011BCF8[0], 0, 0x8000, ((u8 *)obj)[1], entry0, 0x04080000, 0, 0); /* PS1-layout */
+        } else {
+            /* PS1-layout: the s16 table read at byte 2 * i (off is 8 * i); this index form is the closest to the asm */
+            func_800341BC(slot, *(s16 *)((u8 *)D_8011BCF8 + (off >> 2)), 0, 0x8000, ((u8 *)obj)[1], entry, 0x04080000, 0, 0x80);
+        }
+        slot += 8;
+        entry += 8;
+        off += 8;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010A884);
+#endif
 void func_8010B58C(StgRec *arg0);
 void func_8010B5DC(StgRec *arg0);
 void func_8010BE04(StgRec *arg0);
@@ -1106,11 +1172,6 @@ u8 *func_80105530(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 extern u8 D_8011BCC8[8];
 extern u8 D_8011BCC9[7]; /* the second byte of each pair of D_8011BCC8 (the same table, read at its element 1 on: the asm names it) */
 
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
-extern u8 D_8011BD48[8];
-extern u8 D_8011BD50[16];
-u8 *func_80031618(void);
-
 /* PS1-layout: StgCursor followed by the four effect pointers func_8010B7A4 reads at 0x24..0x30. */
 typedef struct {
     u8 pad0[0x2];
@@ -1129,6 +1190,40 @@ typedef struct {
     SVECTOR points[15];
 } StgEffectPoints;
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
+
+/* Start of the cursor effect group (called by func_8010A7E4 when the life runs out): resets the cursor block at +0x4E0, silences voices
+ * 0x11 and 0x13, then makes four records (func_80105530) at the effect points named by D_8011BCC8[2i], lowered by D_8011BCC9[2i], and keeps
+ * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
+#ifdef NON_MATCHING
+void func_8010B68C(StgRec *obj) {
+    u16 point[4]; /* working copy of an effect point */
+    u32 i;
+    s32 j;
+    StgCursorFx *cursor;
+
+    func_800322A8((u8 *)obj, 9, 0);
+    *(s16 *)((u8 *)obj + 0x4E2) /* PS1-layout */ = 0x96;
+    obj->f44 = 0x280;
+    *(s16 *)((u8 *)obj + 0x4E4) /* PS1-layout */ = 0;
+    obj->f46 = 1;
+    func_8001B2F0(0x11);
+    func_8001B2F0(0x13);
+    cursor = (StgCursorFx *)((u8 *)obj + 0x4E0); /* PS1-layout */
+    for (i = 0, j = 0; i < 4; i++, j += 2) {
+        *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[D_8011BCC8[j]]; /* PS1-layout */
+        point[1] -= D_8011BCC9[j];
+        cursor->fx[i] = PS1_A(func_80105530(point, 0x80, 1, 0x10, -8, 0));
+    }
+    obj->f09 = 3;
+    obj->state = 0;
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", func_8010B68C);
+#endif
+extern u8 D_8011BD48[8];
+extern u8 D_8011BD50[16];
+u8 *func_80031618(void);
+
 
 /* Per-frame step of a cursor effect group: calls func_8002FEA4 with f44/f46/f48; when the countdown f04 of the block at +0x4E0 is 0 it is
  * reloaded from D_8011BD48[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
