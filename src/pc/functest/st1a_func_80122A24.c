@@ -58,19 +58,19 @@ static void p32(u8 *p, u32 off, u32 v) { memcpy(p + off, &v, 4); }
 /* the asm written out around the real callees; flaw 0 = the asm */
 static void model(u8 *ram, u32 rec, int flaw) {
     u8 *r = ram + rec;
-    u32 a, old = r[0x0A];
+    u32 a, old = r[0x0A]; /* PS1-layout */
 
-    if (r[9] == 0) {
-        r[0x0A] = flaw == 1 ? 0x11 : 0x10;
+    if (r[9] == 0) { /* PS1-layout */
+        r[0x0A] = flaw == 1 ? 0x11 : 0x10; /* PS1-layout */
         if (flaw != 3) {
-            r[9] = (u8)(r[9] + 1);
+            r[9] = (u8)(r[9] + 1); /* PS1-layout */
         }
         if (g16(r, 0x16) >= (flaw == 4 ? -0x1D : -0x1E)) {
             s32 dx = (s32)g16(ram, PX) - g16(r, 0x14), dz = (s32)g16(ram, PZ) - g16(r, 0x18);
             s32 base, n, i;
 
             if (flaw != 20) {
-                func_8001A050(flaw == 5 ? 0x1F7 : 0x1F6, r + 0x14);
+                func_8001A050(flaw == 5 ? 0x1F7 : 0x1F6, r + 0x14); /* PS1-layout */
             }
             base = flaw == 7 ? ratan2(dz, dx) : ratan2(dx, dz);
             n = (s8)ram[MODE] >= (flaw == 6 ? 3 : 2) ? 5 : 3;
@@ -84,25 +84,25 @@ static void model(u8 *ram, u32 rec, int flaw) {
                     s32 ang = flaw == 9 ? 0 : g16(ram, ANG + 2u * (u32)i);
                     s32 sn = rsin(base + ang), cs = rcos(base + ang);
 
-                    o[0] = flaw == 14 ? 2 : 1;
-                    o[2] = flaw == 10 ? 0x33 : 0x32;
-                    o[3] = flaw == 11 ? 2 : 3;
+                    o[0] = flaw == 14 ? 2 : 1; /* PS1-layout */
+                    o[2] = flaw == 10 ? 0x33 : 0x32; /* PS1-layout */
+                    o[3] = flaw == 11 ? 2 : 3; /* PS1-layout */
                     p16(o, 0x44, flaw == 8 ? (u32)cs : (u32)sn);
                     if (flaw != 12) {
                         p16(o, 0x46, 0);
                     }
                     p16(o, 0x48, flaw == 8 ? (u32)sn : (u32)cs);
-                    memcpy(o + 0x14, r + 0x14, flaw == 13 ? 6 : 8);
+                    memcpy(o + 0x14, r + 0x14, flaw == 13 ? 6 : 8); /* PS1-layout */
                 }
             }
         }
     } else {
-        r[0x0A] = (u8)(r[0x0A] - (flaw == 2 ? 2 : 1));
-        if (r[0x0A] == (flaw == 15 ? 1 : 0)) {
+        r[0x0A] = (u8)(r[0x0A] - (flaw == 2 ? 2 : 1)); /* PS1-layout */
+        if (r[0x0A] == (flaw == 15 ? 1 : 0)) { /* PS1-layout */
             func_800318D8(r);
         }
     }
-    a = flaw == 22 ? old : r[0x0A];
+    a = flaw == 22 ? old : r[0x0A]; /* PS1-layout */
     p32(r, 0xB4, (a << (flaw == 16 ? 4 : 3)) | (a << (flaw == 17 ? 12 : 11)) | (flaw == 19 ? 0x01000000u : 0x02000000u) | (a << (flaw == 18 ? 20 : 19)));
 }
 

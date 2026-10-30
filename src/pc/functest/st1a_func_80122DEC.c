@@ -46,7 +46,7 @@ static s32 fdiv(s32 a, s32 b) { /* flooring division, b > 0 */
 /* the asm written out around the real callees; flaw 0 = the asm */
 static void model(u8 *ram, u32 rec, int flaw) {
     u8 *r = ram + rec;
-    u32 steps = r[0x0B], step = r[0x0A];
+    u32 steps = r[0x0B], step = r[0x0A]; /* PS1-layout */
 
     if (steps != 0 || flaw == 10) {
         s32 left, v[4], c;
@@ -78,7 +78,7 @@ static void model(u8 *ram, u32 rec, int flaw) {
         }
         func_80036A88(v[0], v[1], v[2], v[3]);
         if (flaw != 7) {
-            r[0x0A] = (u8)(step + (flaw == 2 ? 2 : 1));
+            r[0x0A] = (u8)(step + (flaw == 2 ? 2 : 1)); /* PS1-layout */
         }
         if (flaw == 9) {
             if (steps < step + 1) {
@@ -86,7 +86,7 @@ static void model(u8 *ram, u32 rec, int flaw) {
             }
             return;
         }
-        if (flaw == 3 ? steps <= (u32)r[0x0A] : steps < (u32)r[0x0A]) {
+        if (flaw == 3 ? steps <= (u32)r[0x0A] : steps < (u32)r[0x0A]) { /* PS1-layout */
             if (flaw != 8) {
                 func_800318D8(r);
             }

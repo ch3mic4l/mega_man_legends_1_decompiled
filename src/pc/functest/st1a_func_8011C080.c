@@ -46,7 +46,7 @@ static void p16(u8 *p, u32 off, u32 v) {
 
 /* the asm written out; flaw 0 = the asm */
 static s32 model(u8 *ram, u32 rec, int flaw) {
-    u8 *r = ram + rec, *b = r + 0x440;
+    u8 *r = ram + rec, *b = r + 0x440; /* PS1-layout */
     const u8 *tb, *vals = ram + VALS;
     u32 flag = flaw == 2 ? 0x80u : 0x40u, fl = gu16(r, 0x440), roll = gu16(b, 2);
     s16 sum = 0, acc = flaw == 22 ? 1 : 0;
@@ -66,7 +66,7 @@ static s32 model(u8 *ram, u32 rec, int flaw) {
         p16(r, 0x440, fl & (flaw == 20 ? 0xFFFFu : 0xFFBFu));
     }
     for (i = 0; i < 5; i++) {
-        int ex = flaw == 7 ? (b[0x7D] >= 2 && i < 4) : (b[0x7C] == vals[i] && b[0x7D] >= (flaw == 6 ? 3 : 2));
+        int ex = flaw == 7 ? (b[0x7D] >= 2 && i < 4) : (b[0x7C] == vals[i] && b[0x7D] >= (flaw == 6 ? 3 : 2)); /* PS1-layout */
 
         if (ex) {
             if (flaw != 9) {
@@ -89,21 +89,21 @@ static s32 model(u8 *ram, u32 rec, int flaw) {
         }
     }
     if (flaw == 18) {
-        r[0x0A] = 0;
+        r[0x0A] = 0; /* PS1-layout */
     } else {
         p16(r, 0x0A, 0);
     }
-    r[9] = flaw == 21 ? vals[0] : vals[j];
-    if (r[9] == (flaw == 14 ? 6 : 5) && flaw != 12) {
+    r[9] = flaw == 21 ? vals[0] : vals[j]; /* PS1-layout */
+    if (r[9] == (flaw == 14 ? 6 : 5) && flaw != 12) { /* PS1-layout */
         p16(b, 0x70, flaw == 13 ? 2 : 1);
     }
-    if (b[0x7C] == r[9]) {
-        b[0x7D] = (u8)(b[0x7D] + (flaw == 15 ? 2 : 1));
+    if (b[0x7C] == r[9]) { /* PS1-layout */
+        b[0x7D] = (u8)(b[0x7D] + (flaw == 15 ? 2 : 1)); /* PS1-layout */
     } else if (flaw != 16) {
-        b[0x7D] = 0;
+        b[0x7D] = 0; /* PS1-layout */
     }
     if (flaw != 17) {
-        b[0x7C] = r[9];
+        b[0x7C] = r[9]; /* PS1-layout */
     }
     return flaw == 19 ? 0 : 1;
 }
