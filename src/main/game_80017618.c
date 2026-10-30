@@ -156,6 +156,8 @@ void func_800177E0(void *first, void *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
 #endif
 
+/* Memory_range_is_clear (proposed). Checks an inclusive word range for the cleared value -1.
+ * Returns zero when every word is clear, otherwise -1; writes no memory. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
  * value other than -1, or zero when the entire range is clear.
@@ -1834,6 +1836,9 @@ void _SsSndPlay_8007013c(s32 voice, s32 seq);
 void SsSeqClose(s16 access_num);
 void SsSepClose(s16 access_num);
 extern u8 D_80098AD4[]; /* sequence table addresses at stride eight */
+/* Sound_command_start_sequence (proposed). Reads a queued sound command and the bank/sequence tables.
+ * Replaces the selected player slot through libsnd when priority permits;
+ * a successful open starts playback and resets the fade halfword. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: sequence-player twin of the SEP command below.
  * Equivalence test: src/pc/functest/func_8001AA8C.c. */
