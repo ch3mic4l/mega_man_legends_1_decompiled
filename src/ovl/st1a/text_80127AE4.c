@@ -20,6 +20,8 @@
 #include "ovl/stganim.h"
 #include "ovl/st1a_decls.h"
 
+u32 *func_8002D464(void);
+
 /* Switch on f09 (pl is the player record D_800B51B0). Case 0: when Sce_flag_test(0x57) == 0:
  * f09++; otherwise f09 = 0xFF. Case 1: when the word D_800C1C84[0] has mask 0x20: clear it, f09++.
  * Case 2: when func_80042238(pl) != 0: pl->kind = 3, pl->f09 = 0, f09++. Case 3: pl->f09++, f09++.
@@ -922,7 +924,36 @@ void func_801296F4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+#ifdef NON_MATCHING
+void func_80129714(void *record) {
+    StgFx *rec = record;
+    u8 i;
+    u32 *packet;
+
+    for (i = 0; i < 9; i++) {
+        union { s16 half[4]; u32 word[2]; } point;
+        point.half[0] = i * 50 - 200;
+        point.half[1] = rec->f1E;
+        point.half[2] = 512;
+        point.half[3] = 0;
+        packet = func_8002D464();
+        packet[1] = 0x2E202020;
+        packet[6] = 0x40;
+        packet[8] = 0;
+        packet[2] = point.word[0];
+        /* Original copies the point's unassigned fourth halfword here;
+         * define it as zero and compare only the assigned z halfword. */
+        packet[4] = point.word[1];
+        packet[3] = 0x3D480040;
+        packet[5] = 0x002E005F;
+        packet[7] = 0x1F40;
+        packet[9] = 0x1F5F;
+
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129714);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DA4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129810(StgFx *hdr) {
@@ -1389,7 +1420,6 @@ void func_8012A964(StgRec *h) {
     func_80031988(arg0);
 }
 
-u32 *func_8002D464(void);
 /* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
 typedef struct {
     s16 p[4];
