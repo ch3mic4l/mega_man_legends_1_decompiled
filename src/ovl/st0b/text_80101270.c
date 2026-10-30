@@ -2902,30 +2902,29 @@ void func_801071A0(StgRec *arg0, s32 *arg1) {
 extern u8 D_8011ABFC[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 
-/* Like func_80107130 (f158/f15C words, mask 0x02 of f00, func_8002F9C4 and func_800322A8), then sets the six
- * bytes at +0x107, 4 apart, to -1, f09 to 3, state to 0 and counts f0D up. Creates a row table (3 rows, first word = the
- * address of D_8011ABFC), stores its record in *arg1 and sets the record's byte +0xC to 7. The target also passes
- * that address as a 5th stack word, which the 3-parameter function ignores. */
+/* Initialise the record, clear six slot markers, and create its three-row table. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the plain C is 192 B against 200 B, 20 lines (docs/hard-m7-stageasm2.md); the target's extra stack word is UB. */
-void func_801071D0(StgRec *arg0, s32 *arg1) {
-    u8 *rec;
-    s32 i;
+void func_801071D0(StgRec *rec, s32 *table_out) {
+    u8 *table;
+    u32 i;
 
-    arg0->f158 = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout: f15C and f15E as one word */
-    arg0->f00 |= 2;
-    func_8002F9C4((u8 *)arg0, &arg0->f03);
-    func_800322A8((u8 *)arg0, 0, 0);
+    rec->f158 = 0x02000200;
+    ((u8 *)rec)[0x15C] = 0x00; /* PS1-layout: little-endian word */
+    ((u8 *)rec)[0x15D] = 0x02; /* PS1-layout */
+    ((u8 *)rec)[0x15E] = 0x10; /* PS1-layout */
+    ((u8 *)rec)[0x15F] = 0x42; /* PS1-layout */
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    func_800322A8((u8 *)rec, 0, 0);
     for (i = 0; i < 6; i++) {
-        *((u8 *)arg0 + 0x107 + i * 4) = -1; /* PS1-layout */
+        ((u8 *)rec)[0x107 + 4 * i] = 0xFF; /* PS1-layout */
     }
-    arg0->f09 = 3;
-    arg0->state = 0;
-    arg0->f0D++;
-    rec = Stg_rowtab_create(arg0, 3, PS1_A(D_8011ABFC));
-    *(u32 *)arg1 = PS1_A(rec); /* PS1-layout: the slot holds an object address */
-    rec[0xC] = 7; /* PS1-layout */
+    rec->f09 = 3;
+    rec->state = 0;
+    ((u8 *)rec)[0xD]++; /* PS1-layout: byte increment wraps */
+    table = Stg_rowtab_create(rec, 3, (s32)PS1_A(D_8011ABFC));
+    *table_out = (s32)PS1_A(table);
+    table[0xC] = 7; /* PS1-layout: NULL writes to 0xC on PS1; the PC crashes. */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);

@@ -670,57 +670,55 @@ void func_80108180(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
-/* Per-frame state machine on f0A. 0: aims the scene-hold camera (Camera_move_start_scene_hold, 0x107, 0x12 steps) at the first
- * pool record (func_80107FF8) offset by (+0x20, -0x79, +0x18), facing its f56 - 0x800, clears mask 2 of the player's and the
- * record's f00 and steps f0A. 1: when func_8003A13C() is 0, func_80063BC8(&pos, 1, 0, 0x14) and steps. 2: when D_800987B0[0] is 0,
- * Camera_move_end_scene_restore(), sets mask 2 in both f00s and steps. 3: when func_8003A13C() is 0, clears mask 0x40 of
- * D_800B526D, restarts the pair table at index 0 (f35A, f358/f359), func_800322A8(rec, f358, 0), f0A = 0 and f09--. */
+/* Scripted camera scene driven by rec->state: 0 holds the camera on the record func_80107FF8 returns
+ * (player and rec lose flag 2), 1 starts func_80063BC8 on rec, 2 restores the camera and flag 2,
+ * 3 resets rec's animation (bytes +0x358..+0x35A, D_800B526D mask 0xBF) and ends the scene (state 0, f09--). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 3 lines off (the three `and` masks with ~2 compile to andi 0xFD where the original loads -3 into a register), 464 B like the original; docs/hard-m7-stageasm10.md. */
-void func_801082F0(StgRec *arg0) {
+void func_801082F0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgRec *tgt;
-    u8 *b = (u8 *)arg0;
-    s32 sp[3];
+    StgRec *target;
+    s32 cam[3];
 
-    switch (arg0->state) {
+    switch (rec->state) {
     case 0:
-        tgt = (StgRec *)func_80107FF8();
-        sp[0] = tgt->pos.x + 0x20;
-        sp[1] = tgt->pos.y - 0x79;
-        sp[2] = tgt->pos.z + 0x18;
-        Camera_move_start_scene_hold(sp, 0x107, tgt->f56 - 0x800, 0x12);
+        target = (StgRec *)func_80107FF8();
+        cam[0] = target->pos.x + 0x20;
+        cam[1] = target->pos.y - 0x79;
+        cam[2] = target->pos.z + 0x18;
+        Camera_move_start_scene_hold(cam, 0x107, target->f56 - 0x800, 0x12);
         pl->f00 &= ~2;
-        arg0->f00 &= ~2;
-        arg0->state++;
+        rec->f00 &= ~2;
+        rec->state++;
         break;
     case 1:
         if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A(&arg0->pos), 1, 0, 0x14);
-            arg0->state = arg0->state + 1;
+            func_80063BC8((s32)PS1_A(&rec->pos), 1, 0, 0x14);
+            rec->state++;
         }
         break;
     case 2:
         if (D_800987B0[0] == 0) {
             Camera_move_end_scene_restore();
             pl->f00 |= 2;
-            arg0->f00 |= 2;
-            arg0->state++;
+            rec->f00 |= 2;
+            rec->state++;
         }
         break;
     case 3:
         if (func_8003A13C() == 0) {
+            u8 *b = (u8 *)rec;
             D_800B526D &= 0xBF;
             b[0x35A] = 0; /* PS1-layout */
             b[0x358] = D_80113B1C[0]; /* PS1-layout */
-            b[0x359] = D_80113B1D[b[0x35A] * 2]; /* PS1-layout */
-            func_800322A8((u8 *)arg0, b[0x358], 0); /* PS1-layout */
-            arg0->state = 0;
-            arg0->f09 = arg0->f09 - 1;
+            b[0x359] = D_80113B1D[b[0x35A] << 1]; /* PS1-layout */
+            func_800322A8((u8 *)rec, b[0x358], 0); /* PS1-layout */
+            rec->state = 0;
+            rec->f09--;
         }
         break;
     }
 }
+
 #else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_801082F0);
 #endif
@@ -1456,29 +1454,90 @@ void func_80109B1C(StgRec *rec) {
 
 void func_80109B3C(StgRec *arg0) {}
 
-void func_8010A54C(void);
-/* Calls func_8010A54C(), then f09++. */
+void func_8010A54C(StgRec *);
+/* Calls func_8010A54C(rec), then f09++. */
 void func_80109B44(StgRec *arg0, u32 arg1) {
-    func_8010A54C();
-    arg0->f09 = (u8) (arg0->f09 + 1);
+    func_8010A54C(arg0);
+    arg0->f09 = arg0->f09 + 1;
 }
 
 void func_8010A148(u8 *);
+void func_80109FBC(StgRec *);
 s32 func_80109DF4(u8 *);
-void func_80109FBC(u8 *);
 /* Calls func_8010A148(rec). When the halfword result of func_80109DF4(rec) is 0 it moves the record with func_8002FEA4(rec, f44, 0, 0); otherwise f09 = 2, the halfword at +0xDE += (f44 * 3) >> 5 and func_80109FBC(rec) is called. */
 void func_80109B7C(StgRec *arg0, u32 arg1) {
     func_8010A148((u8 *)arg0);
+    /* arg0->f44 stays two rereads: a local for it costs 24 differing lines (124 -> 144 B). */
     if (((u32)func_80109DF4((u8 *)arg0) << 0x10) == 0) {
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         return;
     }
     *((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
-    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5));
-    func_80109FBC((u8 *)arg0);
+    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5);
+    func_80109FBC(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109BF8);
+/* The sub-record at 0xCC as func_80109BF8 sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
+typedef struct {
+    u32 tbl;        /* 0x00 (fCC), address of the cell table (PS1_P) */
+    u8 pad04[0x8];
+    u8 dir;         /* 0x0C (0xD8) */
+    u8 turn;        /* 0x0D (0xD9) */
+    u8 idx;         /* 0x0E (0xDA) */
+    u8 flags;       /* 0x0F (0xDB) */
+    u8 pad10[0x2];
+    s16 f12;        /* 0x12 (0xDE) */
+    u8 pad14[0x2];
+    s16 f16;        /* 0x16 (0xE2) */
+    s16 f18;        /* 0x18 (0xE4) */
+} StgSubCCCell;
+PS1_LAYOUT(StgSubCCCell, 0x1C);
+
+/* Moves a record along its cell track: advances f56/fDE by speed; once fDE passes
+   0x400 it steps to the next cell (sets pos, f1C, f24, f09 = 1), else calls func_80109FBC. */
+void func_80109BF8(StgRec *rec, u32 arg1) {
+    s8 side;
+    u32 cdir;
+    StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
+
+    func_8010A148((u8 *)rec);
+    rec->fE0 = 0x7FFF;
+    rec->fDE = rec->fDE + ((rec->f44 * 3) >> 5);
+    if (rec->fDE > 0x400) {
+        rec->fDE = rec->fDE - 0x400;
+        if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
+            side = -1;
+            rec->f56 = ((rec->padD8[0] << 10) + 0xC00) & 0xFFF;
+        } else {
+            side = 1;
+            rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
+        }
+        rec->pos.x = cell->f16;
+        rec->pos.z = cell->f18;
+        cdir = cell->dir;
+        if (cdir == 0) {
+            rec->pos.x -= side * cell->f12; /* cell->f12 is reread 4x: a local differs in 46 lines (508 -> 476 B) */
+            rec->pos.z -= 0x200;
+        } else if (cdir == 1) {
+            rec->pos.x -= 0x200;
+            rec->pos.z += side * cell->f12;
+        } else if (cdir == 2) {
+            rec->pos.x += side * cell->f12;
+            rec->pos.z += 0x200;
+        } else {
+            rec->pos.x += 0x200;
+            rec->pos.z -= side * cell->f12;
+        }
+        rec->f1C = (u32)(s32)rec->pos.x << 16;
+        rec->f24 = (u32)(s32)rec->pos.z << 16;
+        func_8010A54C(rec);
+        cell->flags &= 0xFE;
+        cell->f12 = 0;
+        rec->f09 = 1;
+    } else {
+        func_80109FBC(rec);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109DF4);
 
@@ -1486,7 +1545,46 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109FBC);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A148);
 
+/* Tilts the record to the ground slope: samples func_8004920C at two points step apart (x if f56 bit 10, else z), adds 3x the height
+ * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing.
+ * FUNCTIONAL: equivalence test src/pc/functest/st08_func_8010A418.c. */
+#ifdef NON_MATCHING
+void func_8010A418(StgRec *rec, s32 step) {
+    s16 probe[4];
+    s16 dir_bits;
+    s16 h_back;
+    s16 h_fwd;
+    s32 speed;
+    if ((s16)step) {
+        dir_bits = rec->f56 >> 10;
+        probe[3] = 0;
+        probe[0] = rec->pos.x;
+        probe[1] = rec->pos.y - 0x80;
+        probe[2] = rec->pos.z;
+        if (dir_bits & 1) {
+            probe[0] = probe[0] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[0] += step;
+            h_fwd = func_8004920C(probe);
+        } else {
+            probe[2] = probe[2] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[2] += step;
+            h_fwd = func_8004920C(probe);
+        }
+        rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
+        speed = rec->f4C;
+        if (speed > 0) {
+            rec->f54 -= speed >> 1;
+        } else {
+            rec->f54 -= (u32)speed << 1;
+        }
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A54C);
 

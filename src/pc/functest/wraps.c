@@ -530,6 +530,9 @@ FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_D6F8, st05__func_8011D6F8, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST09_E33C, st09__func_8010E33C, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST09_E360, st09__func_8010E360, (StgRec * a), (a), a, 0, 0)
+/* st1d_func_8010D27C.c: the colour-table reset of main and the overlay's step func_8010D424 (C, in the function's own unit) */
+FTG_V(FTG_3354C, func_8003354C, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST1D_D424, st1d__func_8010D424, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_D(FTG_5F2C, st05__func_80105F2C, (s8 a), (a), a, 0, 0)
 
@@ -1678,4 +1681,11 @@ void __wrap_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pit
         return;
     }
     __real_Camera_move_start_scene_hold(target, dist, yaw, pitch);
+}
+
+/* st08 terrain tilt test: inspect the full terrain-probe position. */
+s32 (*ft_hook_terrain_probe)(s16 *);
+s32 __real_func_8004920C(s16 *p);
+s32 __wrap_func_8004920C(s16 *p) {
+    return ft_hook_terrain_probe ? ft_hook_terrain_probe(p) : __real_func_8004920C(p);
 }

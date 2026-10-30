@@ -228,6 +228,8 @@ enum {
     FTG_ST12_70D0, FTG_ST12_75FC,
     FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
+    /* st1d_func_8010D27C.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
+    FTG_3354C, FTG_ST1D_D424,
     FTG_ST08_B248, FTG_ST08_B774,
     FTG_ST19_B7F4, FTG_ST19_BD20,
     FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,
@@ -382,5 +384,7 @@ void Cd_pause_drive(void);
 void Cd_set_mode(u8 mode);
 void func_8001CF98(s32 file);
 void Cd_request_finish(void);
+
+extern s32 (*ft_hook_terrain_probe)(s16 *);
 
 #endif

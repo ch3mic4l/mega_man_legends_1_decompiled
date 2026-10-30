@@ -15,11 +15,12 @@
  * translation (0, 0, 0x100), the projection distance 0x100 and the screen offset (160, 120); every corner's z offset 0, so every depth is 0x100 + the cell's z
  * (scratchpad 0x144: 0 and 0x40) and the slot 0x20 or 0x28 (one back face has every z byte 16: depth 0x110, slot 0x22); the front face's NCLIP is +256 times the projection's scale (under 0x200: the face is drawn, no split)
  * and the back face's the negative. The words named below are computed from the window copied before the call; the whole ordering table, the named tag words,
- * the write pointer and the fill behind the last primitive built are compared; a stray byte in a copy of the result must be rejected. The PC guard (a chained face
- * is skipped while the head is 1, nothing drawn yet; the asm would write through address 1) is the first face of the second entry. NOT covered: the other words of
- * the primitives, the colour, fog and tint words, the size test's skew branch, the 3 x 3 split func_8002466C (a face with an area over 0x200), the depth rules other
- * than flags 0 at the depth 0x100, the GTE registers afterwards. */
-#include "linktest.h"
+ * the write pointer and the fill behind the last primitive built are compared; a stray byte in a copy of the result must be rejected. The first face of the second entry is chained with head 1; it reaches the draw load through address 1,
+ * which the C safely skips after the tag store. The head1test.h model compares whole images for first chained NCLIP/depth culls
+ * and the draw/split boundaries, including scratchpad, primitive coordinates and all GTE registers. NOT covered: the other words of
+ * the primitives on drawn faces, the colour, fog and tint words, the size test's skew branch, the 3 x 3 split func_8002466C
+ * (a face with an area over 0x200), and the depth rules beyond the named rows. */
+#include "head1test.h"
 
 #include "psyq/libgpu.h"
 
@@ -105,7 +106,7 @@ static void row(const char *what, int dirty) {
     put_face(FACES + 0x20, F_CHAIN, FRONT_A, FRONT_B, FRONT_C);
     put_face(FACES + 0x30, F_BIT30, BACKZ_A, BACKZ_B, BACKZ_C);
     put_face(FACES + 0x40, F_CHAIN, FRONT_A, FRONT_B, FRONT_C);
-    /* pair 1 (one cell deeper): a chained face first (the PC guard: skipped), a face with bits 29 and 24 (the slot becomes the head), a chained face after the
+    /* pair 1 (one cell deeper): a chained face first (the unsafe draw load is skipped after its tag store), a face with bits 29 and 24 (the slot becomes the head), a chained face after the
      * slot, then a face with bit 24 alone (through the size test to the drawing step: its tag is built, the slot becomes the head again) */
     put_face(FACES + 0x80, F_CHAIN, FRONT_A, FRONT_B, FRONT_C);
     put_face(FACES + 0x90, F_BIT29 | F_SLOT, FRONT_A, FRONT_B, FRONT_C);
@@ -151,7 +152,12 @@ static void row(const char *what, int dirty) {
     FT_CHECK(cmp(what, want, got, tags, 5, 1) != 0);
 }
 
+static void head1_draw(u8 *pair) {
+    func_80024F30((u32 *)pair);
+}
+
 void functest_func_80024F30(void) {
+    h1_rows(head1_draw, 1);
     row("dirty", 1);
     row("clean", 0);
 }
