@@ -386,7 +386,83 @@ void func_8002D50C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 #endif
 
+/* Effect_draw_queued_squares (proposed). Consumes and clears the queued square count, projecting each record.
+ * Applies depth culling and optional fog, then links visible packets
+ * through the scratchpad ordering table and writes their screen corners. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: projects queued square effects, with optional depth colour.
+ * Equivalence test: src/pc/functest/func_8002D9A0.c. */
+extern MATRIX D_80097CD4[];
+void func_8002D9A0(void) {
+    u32 count = (u32)D_800988FC[0], i;
+    D_800988FC[0] = 0;
+    for (i = 0; i < count; i++) {
+        u8 *rec;
+        s32 center[3], depth;
+        u32 radius, sxy0, sxy1, fog;
+        u32 *slot;
+        SVECTOR corners[3] = {0};
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+        rec = PS1_P(u8, D_800BE6D8[i]);
+        /* PS1-layout: centre XY +8, Z +10, radius +18, flags +20. */
+        gte_lwc2(0, rec + 8, 0);
+        gte_lwc2(1, rec + 0x10, 0);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2_mac(center);
+        depth = center[2];
+        if (depth > *(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) * 4 || depth < 0xC0) continue;
+        gte_ctc2_rt(D_80097CD4);
+        gte_ctc2_tr(D_80097CD4);
+        rec = PS1_P(u8, D_800BE6D8[i]);
+        radius = *(u32 *)(rec + 0x18);
+        /* VZ upper halves are ignored by the GTE; initialize their C storage. */
+        corners[0].vx = (u32)center[0] - radius;
+        corners[0].vy = (u32)center[1] - radius;
+        corners[0].vz = depth;
+        corners[1].vx = (u32)center[0] + radius;
+        corners[1].vy = (u32)center[1] + radius;
+        corners[1].vz = depth;
+        corners[2].vx = center[0];
+        corners[2].vy = center[1];
+        corners[2].vz = depth;
+        gte_lwc2(0, corners, 0);
+        gte_lwc2(1, corners, 4);
+        gte_lwc2(2, corners, 8);
+        gte_lwc2(3, corners, 12);
+        gte_lwc2(4, corners, 16);
+        gte_lwc2(5, corners, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (depth >> 3);
+        if (*(u32 *)(PS1_P(u8, D_800BE6D8[i]) + 0x20) & 8) {
+            *(u32 *)rec = *slot | 0x09000000;
+            *slot = PSX_LINK(rec);
+        } else {
+            fog = (u32)D_800C0DC0[(depth / 512) & 31] * 65536;
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = fog;
+            gte_lwc2(6, PS1_P(u8, D_800BE6D8[i]) + 4, 0);
+            gte_ld_wait();
+            gte_dpcs();
+            *(u32 *)rec = *slot | 0x09000000;
+            *slot = PSX_LINK(rec);
+            /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
+            gte_swc2(22, rec + 4, 0);
+            *(u32 *)(rec + 0xC) |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        }
+        /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
+        gte_swc2(12, rec + 8, 0);
+        sxy0 = gte_mfc2(12);
+        gte_swc2(13, rec + 0x20, 0);
+        sxy1 = gte_mfc2(13);
+        *(u32 *)(rec + 0x10) = (sxy0 & 0xFFFF0000) | (sxy1 & 0xFFFF);
+        *(u32 *)(rec + 0x18) = (sxy1 & 0xFFFF0000) | (sxy0 & 0xFFFF);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
+#endif
 
 /* Reads the pair `arg3` of the sublist `arg2` of a stage node (`arg1` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at
  * +0x18 + 4 * arg2; a sublist is a head word whose low byte is the count of header words that follow, then 8-byte pairs of packed pointers, tag in the top byte,
@@ -1853,19 +1929,41 @@ void func_800309E0(s16 *from, s16 *to, s16 *vel, s16 *steps, s32 speed_, s32 cap
 }
 
 s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c);
-s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* asm: a step of the position triple `from` toward `to` (halfwords x, y, z) */
+s16 func_80030D30(s16 *from, s16 *to, s16 c, s16 d, s16 e); /* pitch between position triples `from` and `to` (halfwords x, y, z); inputs are read only */
 
 /* The step of func_80030CF0 with the last argument fixed at 0x100. */
 s16 func_80030CB8(u8 *obj, u8 *pl, s16 a, s16 b) {
     return func_80030CF0(obj, pl, a, b, 0x100);
 }
 
-/* Steps the position at +0x14 of obj toward the position at +0xC4 of pl (the stage-object records of the overlays, see func_80030418) with func_80030D30; the answer is its answer. */
+/* Returns the launch pitch from obj position +0x14 to pl position +0xC4 through func_80030D30; both positions are read only. */
 s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
     return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
 }
 
+/* Math_launch_pitch (proposed). Computes launch pitch from two signed positions, speed, gravity and a distance cap.
+ * Uses the real square-root and atan helpers; does not alter either position. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: computes a launch pitch between two signed-halfword positions.
+ * Equivalence test: src/pc/functest/func_80030D30.c. */
+s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
+    s32 dx = to[0] - from[0];
+    s32 dy = to[1] - from[1];
+    s32 dz = to[2] - from[2];
+    s32 distance = SquareRoot0((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz));
+    s32 rise, drop;
+    if (cap != 0 && distance >= cap) distance = cap;
+    if (speed == 0) return 0;
+    if (distance == 0) return to[1] > from[1] ? 0x400 : -0x400;
+    /* The assembly keeps only the low word of each multiply and subtraction.
+     * As there, callers must avoid the signed divide overflow trap. */
+    rise = (s32)((u32)speed * ((u32)dy * 256)) / distance;
+    drop = (s32)((u32)gravity * (u32)(distance >> 1)) / speed;
+    return 0x400 - ratan2(speed * 256, (s32)((u32)rise - (u32)drop));
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
+#endif
 
 /* Aims the effect record `obj` at the point `to` (a StgPos: three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
  * (the 16-bit speed times the difference << 8, over the 3D distance), +0x4A the number of steps (distance / speed); a distance of 0 clears all four. +0x4C..+0x50 are cleared either way. */

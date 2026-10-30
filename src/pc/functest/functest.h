@@ -13,6 +13,25 @@ void functest_check(int ok, const char *what, const char *file, int line);
 /* compile-time: the two expressions have compatible types (a function and the type it is called through, a wrapper and its declaration) */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 
+void functest_func_800177F8(void);
+void functest_func_80045FE4(void);
+void functest_func_80046008(void);
+void functest_func_80057A24(void);
+void functest_func_8003B4BC(void);
+void functest_func_8005D6E8(void);
+void functest_func_8006227C(void);
+void functest_func_8005BFC0(void);
+void functest_func_8003A264(void);
+void functest_func_80067B7C(void);
+void functest_func_80030D30(void);
+void functest_func_80035C90(void);
+void functest_func_80047354(void);
+void functest_func_80047EC8(void);
+void functest_func_8002D9A0(void);
+void functest_func_800272D0(void);
+void functest_func_8002AEE4(void);
+void functest_func_8001AA8C(void);
+void functest_func_8001DD88(void);
 void functest_Model_table_entry(void);
 void functest_func_800176DC(void);
 void functest_func_80017734(void);
@@ -287,6 +306,11 @@ void functest_st0e_func_80102104(void);
 void functest_st14_func_8010AA10(void);
 void functest_st14_func_8010A5F8(void);
 void functest_st14_func_80105D28(void);
+void functest_st1a_func_80117B0C(void);
+void functest_st1a_func_8011C080(void);
+void functest_st1a_func_80118270(void);
+void functest_st1a_func_8010160C(void);
+void functest_st1a_func_80122A24(void);
 void functest_st1a_func_80116874(void);
 void functest_st13_func_80100CA0(void);
 void functest_st1a_func_80100DFC(void);
@@ -435,5 +459,13 @@ void functest_Dbg_menu_step(void);
 void functest_func_80062880(void);
 void functest_func_80060618(void);
 void functest_func_8005C2B8(void);
+
+void functest_st1a_func_80122268(void);
+void functest_st1a_func_80121418(void);
+void functest_st1a_func_80102DD8(void);
+void functest_st1a_func_801254E8(void);
+void functest_st1a_func_80129714(void);
+void functest_st1a_func_80121ED4(void);
+void functest_st1a_func_80129BD8(void);
 
 #endif

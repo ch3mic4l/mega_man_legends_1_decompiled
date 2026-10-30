@@ -531,11 +531,11 @@ FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_D6F8, st05__func_8011D6F8, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST09_E33C, st09__func_8010E33C, (StgRec * a), (a), a, 0, 0)
-FTG_D(FTG_ST09_E360, st09__func_8010E360, (StgRec * a), (a), a, 0, 0)
 /* st1d_func_8010D27C.c: the colour-table reset of main and the overlay's step func_8010D424 (C, in the function's own unit) */
 FTG_V(FTG_3354C, func_8003354C, (u8 * a), (a), a, 0, 0)
 FTG_D(FTG_ST1D_D424, st1d__func_8010D424, (u8 * a), (a), a, 0, 0)
+FTG_D(FTG_ST09_E33C, st09__func_8010E33C, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST09_E360, st09__func_8010E360, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_5D08, st05__func_80105D08, (void), (), 0, 0, 0)
 FTG_D(FTG_5F2C, st05__func_80105F2C, (s8 a), (a), a, 0, 0)
 
@@ -752,7 +752,7 @@ FTG_V(FTG_61320, func_80061320, (void), (), 0, 0, 0) /* func_800598C8.c: the rou
 FTG_V(FTG_5D6E8, func_8005D6E8, (u8 * h), (h), h, 0, 0) /* st1d_func_80102B54.c: the effect-set starter of state 1 */
 /* func_80062118's callees (its test, src/pc/functest/func_80062118.c): the digit drawer (asm, u32 result; value and flags share the third argument) and the sprite-table value */
 u32 __real_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags);
-u32 __wrap_func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
+u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
     return ft_gen_hook != NULL ? (u32)ft_gen_hook(FTG_6227C, FTG_ARG(prim), FTG_ARG(xy), ((unsigned long long)(u32)value << 32) | (u32)flags) : __real_func_8006227C(prim, xy, value, flags);
 }
 FTG_R(FTG_37604, func_80037604, (u8 * arg0, s32 arg1), (arg0, arg1), arg0, arg1, 0)
@@ -1123,7 +1123,7 @@ _Static_assert(FT_SAME_TYPE(__wrap_Screen_fx_start, Screen_fx_start), "__wrap_Sc
 _Static_assert(FT_SAME_TYPE(__real_func_80061320, func_80061320), "__real_func_80061320 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80061320, func_80061320), "__wrap_func_80061320 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8006227C, func_8006227C), "__real_func_8006227C vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8006227C, func_8006227C), "__wrap_func_8006227C vs its declaration");
+
 _Static_assert(FT_SAME_TYPE(__real_func_80037604, func_80037604), "__real_func_80037604 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80037604, func_80037604), "__wrap_func_80037604 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800602A4, func_800602A4), "__real_func_800602A4 vs its declaration");
@@ -1692,3 +1692,28 @@ s32 __real_func_8004920C(s16 *p);
 s32 __wrap_func_8004920C(s16 *p) {
     return ft_hook_terrain_probe ? ft_hook_terrain_probe(p) : __real_func_8004920C(p);
 }
+
+FtSpray *ft_hook_StgFx_spray;
+void __real_StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
+void __wrap_StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
+    if (ft_hook_StgFx_spray) ft_hook_StgFx_spray(pos, count, odds, row);
+    else __real_StgFx_spray(pos, count, odds, row);
+}
+
+/* st1a actor-entry tests: preserve the production signatures, including the
+ * two void-pointer arguments of the sub-record handler. */
+FTG_D(FTG_ST1A_7AB4, st1a__func_80117AB4, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_8138, st1a__func_80118138, (void *a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_7910, st1a__func_80117910, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
+
+FTG_D(FTG_ST1A_2CC8, st1a__func_80122CC8, (StgRec *a), (a), a, 0, 0)
+FtNearPair *ft_hook_near_pair;
+s32 __real_func_8003430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+s32 __wrap_func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i) {
+    return ft_hook_near_pair ? ft_hook_near_pair(a,b,a2,b2,c,d,e,f,g,h,i)
+        : __real_func_8003430C(a,b,a2,b2,c,d,e,f,g,h,i);
+}
+
+FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_25F4, st1a__func_801025F4, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)

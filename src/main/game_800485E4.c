@@ -6683,7 +6683,20 @@ void func_800579D8(MojiSlot *slot) {
     Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
 }
 
+/* Moji_cmd_call_selected (proposed). Pushes the next message selector onto the slot stack and sets its flag.
+ * Reloads the selected table entry after the flag helper returns. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: saves the parse position and switches to the script selected by
+ * D_80098830 after setting its scene flag. Test: src/pc/functest/func_80057A24.c. */
+s32 func_80057A24(MojiSlot *slot) {
+    slot->stack2[slot->hC0++] = (s32)((u32)slot->w6C + 1);
+    func_8001DA8C(D_80098830 | 0x500);
+    slot->w6C = D_8008CBA4[D_80098830];
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A24);
+#endif
 
 /* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
 void Moji_draw_C7_call(MojiSlot *slot) {
@@ -8524,7 +8537,26 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_write_number);
 #endif
 
+/* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs.
+ * Writes positions 6, 5, 3, 2 and 0 in instruction order, including overlap. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: writes the five timer glyphs from an unsigned 30 Hz count.
+ * Equivalence test: src/pc/functest/func_8005BFC0.c. */
+void func_8005BFC0(u32 frames, u8 *out) {
+    /* PS1-layout: the glyph positions are +6, +5, +3, +2, +0. */
+    out[6] = D_8008D028[(frames % 3) * 3];
+    PS1_ORDER(); /* Output may overlap the digit table; keep each read/store. */
+    out[5] = D_8008D028[(frames % 30) / 3];
+    PS1_ORDER();
+    out[3] = D_8008D028[(frames / 30) % 10];
+    PS1_ORDER();
+    out[2] = D_8008D028[((frames / 30) % 60) / 10];
+    PS1_ORDER();
+    out[0] = D_8008D028[((frames / 30) / 60) % 10];
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005BFC0);
+#endif
 
 /* Writes the two glyph bytes of a number below 100 to out[0] (tens) and out[1] (units) through the digit table D_8008D028; a tens glyph that is the glyph of 0 becomes 0x4F (which glyph that is was not read; it replaces a leading zero). */
 void func_8005C0E4(u32 value, u8 *out) {
@@ -9342,7 +9374,26 @@ found:
     D_800BBD78[0].row[i + 2].obj = PS1_A(obj);
 }
 
+/* Hud_row_remove_object (proposed). Finds the first active HUD row for the supplied object in slots 2..4.
+ * Decrements its count and clears its 32-byte payload, keeping the object word. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: removes the first occupied HUD row with the requested object.
+ * Only rows 2..4 are searched; the saved object word survives the clear.
+ * Equivalence test: src/pc/functest/func_8005D6E8.c. */
+void func_8005D6E8(u32 object) {
+    s32 i;
+    for (i = 2; i < 5; i++) {
+        HudRow *row = &D_800BBD78[0].row[i];
+        if (row->mode != 0 && row->obj == object) {
+            D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
+            memset(row, 0, 0x20);
+            return;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D6E8);
+#endif
 
 /* Clears D_80098AF0 and the first eight words of each of the three 0x24-byte rows of the table at D_800BBDC0 (what the rows are was not read; func_8005C2B8 reads the
  * table). Called by st05's func_801038C4 (state 1), which a poke of the object family func_80122C54 belongs to reaches (f09 := 4, T9zk).

@@ -23,6 +23,7 @@
 
 #include "common.h"
 #include "memmap.h"
+#include "ovl/stgrec.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "wraps.h"
@@ -32,7 +33,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80111E90(void *arg0, void *arg1);
+void st0b__func_80111E90(StgRec *rec, s32 *aim);
 void __real_st0b__func_801123C0(u8 *owner, u8 *aim);
 u8 *__real_st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
 
@@ -328,7 +329,7 @@ static int run_case(const char *what, u32 seed, unsigned seen[NFLAW + 1]) {
     curlog = &c_log;
     c_log.n = 0;
     ft_gen_hook = gen;
-    st0b__func_80111E90(ps1ram + OWNER_OFF, ps1ram + ARG1_OFF);
+    st0b__func_80111E90((StgRec *)(ps1ram + OWNER_OFF), (s32 *)(ps1ram + ARG1_OFF));
     ft_gen_hook = NULL;
 
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {

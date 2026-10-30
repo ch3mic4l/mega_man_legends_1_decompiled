@@ -65,6 +65,8 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 1. Write the report with everything except the final-test lines and the `STATUS:` line, plus a line `Tested: <full sha of HEAD>`.
 2. Run `servbot job launch --kind command --type farmtest --arg rev=$(git rev-parse HEAD) --task ID` (it prints `jN`), then
    `servbot park ID --job jN`. Reply with one line in the pane and stop. Your lane takes its next queued task meanwhile.
+   Codex lanes: run the `servbot job launch` outside the sandbox (escalated). Inside it `~/.cache` is read-only, so the job dies at
+   once with "farmtest-slot-1.lock: Read-only file system" and the task comes back with no verdict.
 3. When the task comes back RESUMED:
    - PASS: add the final-test summary lines and `STATUS: DONE`, then `servbot done ID --report PATH`.
    - FAIL: fix it in new commits and park again.
