@@ -304,6 +304,10 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # st08 func_80105F1C's test (src/pc/functest/st08_func_80105F1C.c): the stage record's collision step (main, cross-object); its other callees are above or FUNCTEST_OVL_DOUBLES
                       "func_80033A28",
                       # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
+                      # st0a func_8010B444's test (src/pc/functest/st0a_func_8010B444.c): the effect hand-over
+                      "func_80047148",
+                      # st0a func_80111680's test (src/pc/functest/st0a_func_80111680.c): the list insert it ends in
+                      "func_80051BAC",
                       ]
 # the callees of func_80051F08 that its test replaces by recording doubles (src/pc/functest/func_80051F08.c; own hooks in wraps.c, NULL in every other test): the asm helpers of
 # game_800485E4.c except func_800534E0 and func_80052B04, which are C in func_80051F08's own translation unit (since m7-card-t9n and m7-card-t9o: FUNCTEST_DOUBLES entries above; the others are cross-object references: the stubs are defined elsewhere), func_800301A8 (game_8001F23C.c) and the library's RotMatrixYXZ
@@ -328,7 +332,7 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         ("st19", ["func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C"]),
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4", "func_80103B34", "func_80103A14", "func_801039DC", "func_80103A4C", "func_80106FBC", "func_80106FF4", "func_80106F38", "func_80122000"]),
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
-                        ("st0e", ["func_80106E78", "func_801021D4"]),
+                        ("st0e", ["func_80106E78", "func_801021D4", "func_801050A0", "func_80105148", "func_801051B0"]),
                         # the 372 B family (src/pc/functest/st0d_func_801042D0.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
                         ("st0d", ["func_80104800", "Stg_rowtab_create"]),
                         ("st0b", ["func_801123C0", "Stg_rowtab_create"]),
@@ -337,6 +341,7 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424"]),
                         # st08 func_80105F1C's test (src/pc/functest/st08_func_80105F1C.c): the move step it calls, in its own overlay
                         ("st08", ["func_80105B9C", "func_8010B248", "func_8010B774"]),
+                        ("st0a", ["func_8010C0A0", "func_801004E4"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean

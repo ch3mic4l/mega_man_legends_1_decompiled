@@ -586,7 +586,22 @@ void func_80100D9C(StgHdlRec *h) {
     }
 }
 
+/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. */
+#ifdef NON_MATCHING
+void func_80100ED0(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0) {
+        func_80100D38(5);
+        *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
+        D_800BBA90[0] &= ~3;
+        D_800BBB00[0] &= ~3;
+        D_800BBB70[0] &= ~3;
+        D_800BBBA8[0] &= ~3;
+        D_800BBBE0[0] &= ~3;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100ED0);
+#endif
 
 void func_80100D38(s32 arg0);
 StgFx *func_80104E7C(s16 *);
@@ -931,7 +946,22 @@ void func_801016DC(StgHdlRec *h) {
     }
 }
 
+/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. */
+#ifdef NON_MATCHING
+void func_80101810(StgHdlRec *h) {
+    if (((StgRec *)h)->f10 == 0) {
+        func_80101678(5);
+        *PS1_P(u8, ((StgRec *)h)->f24) &= ~2;
+        D_800BBA90[0] &= ~3;
+        D_800BBB00[0] &= ~3;
+        D_800BBB70[0] &= ~3;
+        D_800BBBA8[0] &= ~3;
+        D_800BBBE0[0] &= ~3;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80101810);
+#endif
 
 /* When f10 == 0: func_80101678(6); f00 |= 0x02 on the records at f28, f2C, f30, f34, +0x38, +0x3C, f40 and +0x44; f28: f09 = 6, state = 0, f0C = 1;
    f2C: f09 = 2, state = 0, f0C = 1. Then the same five func_80104E7C triples as func_80100F8C. */
@@ -2414,10 +2444,10 @@ void func_8010470C(StgFx *a) {
 /* Effect handler (D_80106C1C): bit 1 of the flags byte follows D_800C4C50 == 1; while f0E (n) > 0 count it down (f22 += 0x20 at
  * n 5, 10, 15), pull f1E up by n / 3 + 1 and push f24 by n / 6 + 1 (the old n, signed bytes); at 0 hand the record to func_80031988. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form (the constant 1 inline): 292 B like the asm, 32 differing lines (score 1035; docs/hard-m7-stageasm20.md), the f0E store and the /3 and /6
+ * registers differ; tested by src/pc/functest/st07_func_801047E0.c. The MATCHING form needed the 1 parked in a local (D4, devicelint). */
 void func_801047E0(StgFx *a) {
     s8 n;
-    s32 one;
 
     if (D_800C4C50 == 1) {
         a->kind |= 2;
@@ -2433,9 +2463,8 @@ void func_801047E0(StgFx *a) {
             a->f22 += 0x20;
             break;
         }
-        one = 1; /* permuter: the shared constant keeps the original's register use */
-        a->f1E = a->f1E - one - (s8)((s8)a->f0E / 3);
-        a->f24 += (s8)((s8)a->f0E / 6) + one;
+        a->f1E = a->f1E - 1 - (s8)((s8)a->f0E / 3);
+        a->f24 += (s8)((s8)a->f0E / 6) + 1;
         a->f0E--;
     } else {
         func_80031988((u8 *)a);

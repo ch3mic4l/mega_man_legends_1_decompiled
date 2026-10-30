@@ -2770,7 +2770,80 @@ void func_80105E30(StgRec *arg0) {
     }
 }
 
+void func_80030EE8(u8 *, StgPos *, s32);
+s32 func_800302E4(u8 *, u8 *);
+
+/* Fires the record's shot: reads the row by the side byte, then spawns a piece at the muzzle (sound, aim, velocity) and an effect.
+ * FUNCTIONAL: 28 lines off (544 B vs 540 B), see docs/hard-m7-stageasm4.md. With no piece, the asm still reads the effect's position at address 0x14.. (low RAM); `from` is that view. */
+#ifdef NON_MATCHING
+void func_8010601C(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 *sub = (s16 *)((u8 *)arg0 + 0x2E8); /* PS1-layout: st19's sub-record, halfword rows at +0x68 and +0x70 indexed by the byte +0x366 */
+    StgRec *piece;
+    StgRec *from;
+    StgFx *effect;
+    s32 k;
+    s32 v;
+
+    if (*(s8 *)&arg0->f366 == 0) {
+        v = sub[0x38];
+    } else if (*(s8 *)&arg0->f366 == 1) {
+        v = sub[0x39];
+    } else {
+        return;
+    }
+    if (v <= 0) {
+        *(u8 *)&arg0->f364 = 0x14;
+        *(u8 *)((u8 *)arg0 + 0x365) = 0; /* PS1-layout */
+        *(u8 *)&arg0->f366 ^= 1;
+        return;
+    }
+    k = 7;
+    if (*(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */ == 0) {
+        k = 4;
+    }
+    piece = (StgRec *)func_80031518();
+    if (piece != NULL) {
+        func_8001A050(0x1B1, &arg0->pos);
+        piece->f00 = 3;
+        piece->f02 = 1;
+        piece->f04 = 0;
+        piece->f0F = 1;
+        piece->pos.x = arg0->f180[k].vx;
+        piece->pos.y = arg0->f180[k].vy - 0x20;
+        piece->pos.z = arg0->f180[k].vz;
+        ((StgMove *)piece)->fix.x = (u32)(s32)piece->pos.x << 16;
+        ((StgMove *)piece)->fix.y = (u32)(s32)piece->pos.y << 16;
+        ((StgMove *)piece)->fix.z = (u32)(s32)piece->pos.z << 16;
+        func_8002FFC4((s16 *)&piece->pos, (s32 *)&((StgMove *)piece)->fix, (arg0->f56 + sub[0x34 + *(s8 *)((u8 *)sub + 0x7E) /* PS1-layout */]) & 0xFFF, 0x770, 0, 0);
+        func_800302E4((u8 *)&pl->pos, (u8 *)&arg0->f180[k]);
+        pl->fC4.x = pl->pos.x;
+        pl->fC4.y = pl->pos.y;
+        pl->fC4.z = pl->pos.z;
+        func_80030EE8((u8 *)piece, &pl->fC4, 0x62);
+    }
+    from = piece != NULL ? piece : PS1_P_LOW(StgRec, 0); /* the original reads the position through the piece address even when it is 0 */
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        effect->kind = 3;
+        effect->f2 = 0xF;
+        effect->f3 = 3;
+        effect->f0C = 1;
+        effect->f1C = from->pos.x;
+        effect->f1E = from->pos.y;
+        effect->f20 = from->pos.z;
+    }
+    /* PS1-layout: bytes +0x7C..+0x7E of the sub-record */
+    *(u8 *)((u8 *)sub + 0x7C) = 0x14; /* PS1-layout */
+    *(u8 *)((u8 *)sub + 0x7D) = 0; /* PS1-layout */
+    *(u8 *)((u8 *)sub + 0x7E) ^= 1; /* PS1-layout */
+    if (sub[0x38] <= 0 && sub[0x39] <= 0) {
+        *(s8 *)((u8 *)sub + 0x7E) = -1; /* PS1-layout */
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010601C);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80106238);
 
@@ -2835,7 +2908,6 @@ void func_801064A0(StgRec *obj) {
     }
 }
 
-s32 func_800302E4(u8 *, u8 *);
 extern u8 D_80117AD8[];
 extern u8 D_80117ADA[];
 
@@ -3220,10 +3292,6 @@ void func_80107178(StgRec *arg0) {
     arg0->f35E = 0x78;
 }
 
-extern u8 D_80117B84[];
-extern u8 D_80117B86[];
-s32 func_80042208(void);
-
 /* Idle step of a record with fA7 == -1: plays sound 0x1B5 once (byte 0x36A), then counts f35E down
  * and every 4th tick drops a spark effect at one of eight offsets of the table at D_80117B84; at 0 it
  * plays 0x52/0xA4 and bumps f09 if func_80042208() is set, else re-arms f35E = 0x78. */
@@ -3231,6 +3299,10 @@ s32 func_80042208(void);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
+extern u8 D_80117B84[];
+extern u8 D_80117B86[];
+s32 func_80042208(void);
+
 void func_8010720C(StgRec *arg0) {
     StgFx *fx;
     u8 slot;

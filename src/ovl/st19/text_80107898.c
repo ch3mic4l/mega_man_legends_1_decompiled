@@ -1099,7 +1099,43 @@ void func_801099CC(void *arg0) {
     }
 }
 
+u32 *func_8002D464(void);
+extern u8 D_80118044[];
+extern u8 D_80118045[];
+
+/* Four times: takes a packet buffer from func_8002D464 and fills words 1-9 from the two words at +0xD4/+0xD8 of
+ * the record (stride 8 per row) and the byte pair at D_80118044 + 2 * row. What the packets are is not read. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 31 lines off the asm (gcc biases the loop pointer; every device-free form gives the same code). */
+void func_80109A38(u8 *rec) {
+    s32 i;
+    s32 j;
+    u32 *packet;
+    u32 *ent;
+    u32 x;
+    u32 y;
+
+    ent = PS1_P(u32, PS1_A(rec));
+    j = 0;
+    for (i = 0; i < 4; i++) {
+        x = D_80118044[j];
+        y = D_80118045[j];
+        j += 2;
+        packet = func_8002D464();
+        packet[1] = 0x2E808080;
+        packet[2] = ent[0xD4 / 4]; /* PS1-layout: stride 8 */
+        packet[3] = x | (y << 8) | 0x3D480000;
+        packet[4] = ent[0xD8 / 4];
+        packet[5] = (x + 0x1F) | (y << 8) | 0x2E0000;
+        packet[6] = 0x14;
+        packet[7] = x | ((y + 0x1F) << 8);
+        packet[9] = (x + 0x1F) | ((y + 0x1F) << 8);
+        ent += 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_80109A38);
+#endif
 
 extern u32 D_80118070[];
 /* Copies pos, fix and rot into pos2, fix2 and rot2, then calls the handler D_80118070[f08]
@@ -1467,7 +1503,6 @@ StgPos *func_8010A78C(StgPos *arg0, StgRec *arg1) {
     return arg0;
 }
 
-u32 *func_8002D464(void);
 /* Stg_row_prims_emit: fills six packets taken from func_8002D464 (the game's packet allocator), one per index k = 0..5, with fixed words (+0x04 0x2E80C080,
  * +0x0C 0x3D482080, +0x14 0x2E209F, +0x1C 0x3F80, +0x24 0x3F9F, +0x20 0), the two words at obj + 0xD4 + 8*k and +0xD8 + 8*k copied to +0x08 and +0x10, and
  * the word 0xC0 - 0x18*k at +0x18, so the six packets sit 0x18 apart. What the packet kind and its fields are is not known (the layout looks like a textured quad). */

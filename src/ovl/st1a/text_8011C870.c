@@ -3023,51 +3023,54 @@ void func_80122DA4(StgRec *arg0) {
     }
 }
 
-/* PS1-layout: signed colour/fog halfwords at +14 and +2c. */
+#ifdef NON_MATCHING
+/* The record func_80122DEC steps: a step counter and its end (0x0A, 0x0B), a start colour at 0x14 and an end colour at 0x2C, four halfwords each (PS1-layout: offsets in the comments). */
 typedef struct {
     u8 pad00[0x0A];
-    u8 step;
-    u8 steps;
+    u8 step;         /* 0x0A */
+    u8 steps;        /* 0x0B */
     u8 pad0C[0x08];
-    StgPos from;
+    StgPos from;     /* 0x14 */
     u8 pad1C[0x10];
-    StgPos to;
+    StgPos to;       /* 0x2C */
 } StgFade;
 PS1_LAYOUT(StgFade, 0x34);
 
 void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 
-#ifdef NON_MATCHING
-/* Steps the four-channel color fade from its saved endpoints.
- * Reads the duration and current step, then calls the color/near helper.
- * Reloads the counter after that call and releases the record after the end.
- * A zero duration releases immediately without calling the color helper. */
-void func_80122DEC(StgRec *record) {
-    StgFade *fade=(StgFade *)record;
-    s32 step=fade->step;
-    if (fade->steps != 0) {
-    func_80036A88((fade->to.x * (fade->steps - step) + fade->from.x * step) / fade->steps, (fade->to.y * (fade->steps - step) + fade->from.y * step) / fade->steps, (fade->to.z * (fade->steps - step) + fade->from.z * step) / fade->steps, (fade->to.w * (fade->steps - step) + fade->from.w * step) / fade->steps);
-    fade->step=(u8)(fade->step+1);
-    if (fade->steps < fade->step) func_800318D8((u8 *)fade);
-    } else func_800318D8((u8 *)fade);
+
+/* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+void func_80122DEC(StgRec *rec) {
+    StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
+    s32 left = arg0->steps - arg0->step;
+
+    if (arg0->steps == 0 ||
+        (func_80036A88((arg0->to.x * left + arg0->from.x * arg0->step) / arg0->steps,
+                       (arg0->to.y * left + arg0->from.y * arg0->step) / arg0->steps,
+                       (arg0->to.z * left + arg0->from.z * arg0->step) / arg0->steps,
+                       (arg0->to.w * left + arg0->from.w * arg0->step) / arg0->steps),
+         arg0->step = (u8)(arg0->step + 1), arg0->steps < arg0->step)) {
+        func_800318D8((u8 *)arg0);
+    }
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
 #endif
 
 #ifdef NON_MATCHING
-/* Steps the four-channel color fade from its saved endpoints.
- * Reads the duration and current step, then calls the color/near helper.
- * Reloads the counter after that call and releases the record after the end.
- * A zero duration releases immediately without calling the color helper. */
-void func_80122FA0(StgRec *record) {
-    StgFade *fade=(StgFade *)record;
-    s32 step=fade->step;
-    if (fade->steps != 0) {
-    func_80036A88((fade->to.x * (fade->steps - step) + fade->from.x * step) / fade->steps, (fade->to.y * (fade->steps - step) + fade->from.y * step) / fade->steps, (fade->to.z * (fade->steps - step) + fade->from.z * step) / fade->steps, (fade->to.w * (fade->steps - step) + fade->from.w * step) / fade->steps);
-    fade->step=(u8)(fade->step+1);
-    if (fade->steps < fade->step) func_800318D8((u8 *)fade);
-    } else func_800318D8((u8 *)fade);
+/* Identical to func_80122DEC (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+void func_80122FA0(StgRec *rec) {
+    StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
+    s32 left = arg0->steps - arg0->step;
+
+    if (arg0->steps == 0 ||
+        (func_80036A88((arg0->to.x * left + arg0->from.x * arg0->step) / arg0->steps,
+                       (arg0->to.y * left + arg0->from.y * arg0->step) / arg0->steps,
+                       (arg0->to.z * left + arg0->from.z * arg0->step) / arg0->steps,
+                       (arg0->to.w * left + arg0->from.w * arg0->step) / arg0->steps),
+         arg0->step = (u8)(arg0->step + 1), arg0->steps < arg0->step)) {
+        func_800318D8((u8 *)arg0);
+    }
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122FA0);

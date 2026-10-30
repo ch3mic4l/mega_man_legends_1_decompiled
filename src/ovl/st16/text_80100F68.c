@@ -31,10 +31,10 @@ extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
 extern s8 D_800C356C, D_800C356D;
 extern u8 D_800C3570, D_800C3571;
 void func_80100374(s8 arg0);
-void func_80100668(StgHdlRec *arg0);
+void func_80100668(StgStepHdl *arg0);
 void func_80100970(s8 arg0);
-void func_80100A74(StgHdlRec *arg0);
-void func_80100C44(StgHdlRec *arg0);
+void func_80100A74(StgStepHdl *arg0);
+void func_80100C44(StgStepHdl *arg0);
 void func_80100F60(StgRec *arg0);
 void func_80017C30(u32 arg0);
 
