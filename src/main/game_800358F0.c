@@ -125,6 +125,9 @@ extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0
  * is within `limit`, the one whose direction from the actor (halfwords at +0x14 / +0x18) is in the half plane of the heading turned by `turn` (non-negative dot product with it) and has the
  * largest dot product with the actor's heading (+0x56 plus +0x116, a 4096 turn), at least `min_dot` (4.12 fixed point times 4.12). The first pool is searched first, the second only
  * replaces the winner with a strictly larger dot product. Returns the record or 0. Plain C does not match: the original's frame (0xA8) has 0x30 bytes no live local explains (ten words below the first position copy, 8 bytes between the heading and the side vector), see docs/hard-m7-lane4k.md. */
+/* Actor_select_forward_target (proposed). Searches the two actor pools for the strongest forward candidate.
+ * Applies flag, distance and turned-side gates with normalized XZ direction;
+ * keeps the first candidate on a tie and writes no actor data. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: selects the strongest forward target in a turned half plane.
  * Equivalence test: src/pc/functest/func_80035C90.c. */
