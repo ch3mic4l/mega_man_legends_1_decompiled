@@ -324,7 +324,69 @@ void func_80047DD8(u8 *rec) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: eight animated radial arms emitted as line primitives.
+ * Equivalence test: src/pc/functest/func_80047EC8.c. */
+u32 *func_8002D4B8(void);
+extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[], D_800B55CC[];
+void func_80047EC8(u8 *rec) {
+    s32 arm, segment;
+    u16 *angles = (u16 *)(rec + 0x28); /* PS1-layout: eight angles, eight counters. */
+    if ((u8)func_800482A8(rec)) return;
+    /* PS1-layout: base position at +1C, selected from the player attachment. */
+    if (rec[3]) {
+        /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+        *(u16 *)(rec + 0x1C) = D_800B55B0[0];
+        *(u16 *)(rec + 0x1E) = D_800B55B2[0];
+        *(u16 *)(rec + 0x20) = D_800B55B4[0];
+    } else {
+        /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+        *(u16 *)(rec + 0x1C) = D_800B55C8[0];
+        *(u16 *)(rec + 0x1E) = D_800B55CA[0];
+        *(u16 *)(rec + 0x20) = D_800B55CC[0];
+    }
+    for (arm = 0; arm < 8; arm++) {
+        s32 last = 0, radius = 5, phase = 0;
+        s32 step = (rand() & 7) | 16;
+        s32 amplitude = (rand() & 63) + 40;
+        angles[arm + 8]++;
+        if ((s16)angles[arm + 8] >= 8) angles[arm + 8] = 0;
+        /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+        if (rec[3]) {
+            s32 jitter = rand() & 255;
+            angles[arm] = (((PL_WORK *)D_800B51B0)->rot.y + 0x80 + jitter) & 0xFFF;
+        } else {
+            s32 jitter = rand() & 255;
+            angles[arm] = (((PL_WORK *)D_800B51B0)->rot.y - 0x100 + jitter) & 0xFFF;
+        }
+        for (segment = 0; segment < (s16)angles[arm + 8] * 2; segment++) {
+            SVECTOR start, end;
+            /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
+            start.vx = *(u16 *)(rec + 0x1C) + (rsin(angles[arm]) * radius >> 12);
+            start.vz = *(u16 *)(rec + 0x20) + (rcos(angles[arm]) * radius >> 12);
+            start.vy = *(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16);
+            radius += step;
+            phase = (segment + 1) * 64;
+            end.vx = *(u16 *)(rec + 0x1C) + (rsin(angles[arm]) * radius >> 12);
+            end.vz = *(u16 *)(rec + 0x20) + (rcos(angles[arm]) * radius >> 12);
+            end.vy = *(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16);
+            if (rand() & 1) {
+                u32 *packet = func_8002D4B8();
+                packet[1] = 0x52104080;
+                packet[0] = (u32)(s32)start.vx + (u32)(s32)start.vy * 65536;
+                packet[2] = (u32)(s32)end.vx + (u32)(s32)end.vy * 65536;
+                packet[3] = last ? 0x104080 : 0x10101;
+                packet[6] = 0xE1000020;
+                packet[4] = (u32)(s32)end.vz + (u32)(s32)start.vz * 65536;
+                last = 1;
+            } else last = 0;
+        }
+    }
+    func_8001A008(0x8D, 0, 0);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_80047EC8);
+#endif
 
 /* Handler that ends its record: calls func_8001A008(0x8F, 0, 0), clears the record's first byte and frees it with func_80031988. */
 void func_80048268(u8 *rec) {
