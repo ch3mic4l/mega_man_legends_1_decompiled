@@ -1471,7 +1471,7 @@ void func_8010D0A4(ObjHdr *h) {
  * go to +0x73 and +0xC8). If f03 is 0 it sets f08 = 1, f44 = 0x80, fAC = 1; otherwise f08 = 3, f44 = 0x2D0, fAC = 0. It then calls
  * func_800322A8(rec, fAC, 0) and func_8010D424(rec). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence: functest st1d_func_8010D27C (an asm model, recorded callee calls). */
 void func_8010D27C(u8 *h) {
     StgRec *rec = (StgRec *)h;
     u8 *sub;

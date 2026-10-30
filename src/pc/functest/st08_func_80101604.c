@@ -18,6 +18,7 @@
 #include "ovl/stgrec.h"
 
 #include <string.h>
+#include <stdint.h>
 
 void st08__func_80101604(StgRec *arg0);
 
@@ -97,7 +98,7 @@ static void expect(Img *g, int mut, int free_pool) {
     int mod = mut == 3 ? 299 : 300;
 
     memcpy(&c, g->cnt, 4);
-    c++;
+    c = (s32)((u32)c + 1u);
     memcpy(g->cnt, &c, 4);
     if (c >= lim) {
         g->rec[4] = 6;
@@ -144,7 +145,7 @@ static void expect(Img *g, int mut, int free_pool) {
 }
 
 void functest_st08_func_80101604(void) {
-    static const s32 counts[] = {0, 1, 298, 299, 300, 598, 599, 600, 601, 897, 898, 899, 900, 901, 1000, 12000};
+    static const s32 counts[] = {0, 1, 298, 299, 300, 598, 599, 600, 601, 897, 898, 899, 900, 901, 1000, 12000, INT32_MAX, INT32_MIN};
     static const int sticks[] = {-32768, -300, -201, -200, -199, -1, 0, 1, 199, 200, 201, 300, 32767};
     Img keep, in, want, got, mutimg;
     Case k;
