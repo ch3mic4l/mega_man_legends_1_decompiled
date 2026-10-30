@@ -1214,7 +1214,42 @@ void func_80119AF8(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80119B78(arg0, arg1, arg2)
+StgRec *arg0;
+s16 arg1;
+u8 arg2;
+{
+    StgRec *o;
+
+    o = (StgRec *)func_80031418();
+    if (o != NULL) {
+        D_8012BAAC[arg1] = PS1_A(o);
+        D_8012BAA0 |= 1 << arg1;
+        *(u32 *)((u8 *)o + 0x328) = PS1_A(arg0); /* PS1-layout */
+        o->f00 = 1;
+        o->f02 = 0x20;
+        o->f04 = 0;
+        o->f03 = arg2;
+        o->f0C = 2;
+        o->f0D = arg1 - 3;
+        o->f0E = 0;
+        o->f0F = 1;
+        *(u32 *)((u8 *)arg0 + 0x328) = PS1_A(o); /* PS1-layout */
+        o->pos.x = arg0->pos.x;
+        o->pos.y = arg0->pos.y;
+        o->pos.z = arg0->pos.z;
+        o->f1C = arg0->f1C;
+        o->f20 = arg0->f20;
+        o->f24 = arg0->f24;
+        o->f56 = arg0->f56;
+        o->f58 = 0;
+        o->f54 = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119B78);
+#endif
 
 /* f0F = 0. For i = 0..2 with bit i of D_8012BAA0 set, o = the record at D_8012BAAC[i]: when o f32C has mask 0x400, total and cnt += 1, f0F |= 1 << i, sp10[i] = 0; else any = 1 and sp10[i] = o f80. Absent entries give sp10[i] = 0. When cnt < 2: for i = 3..6 with bit i set, total += 1 when the halfword at the record's +8 is not 4. When total < 4: if total is 3, k = the index of the largest of sp10[0..2] and f0F |= 1 << k; otherwise k = the index of the smallest and f0F = (1 << k) ^ 7. Then func_8005D4D4() when any is set, else func_8005D4E8(). Returns D_8012BAA4 >= 0x12. */
 s32 func_80119C8C(StgRec *r) {
@@ -2086,7 +2121,41 @@ void func_8011C060(void *arg0) {
     }
 }
 
+extern u8 D_8012B224[];
+u32 *func_8002D464(void);
+
+/* Fills four packets taken from func_8002D464, one per entry i = 0..3: fixed word +0x04 0x2E808080 and +0x18 0x14, the words at obj + 0xD4 + 8*i and
+ * +0xD8 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8012B224[2*i], D_8012B224[2*i + 1]) packed as u/v and u+0x1F/v+0x1F into
+ * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
+#ifdef NON_MATCHING
+void func_8011C0CC(u8 *obj) {
+    u32 *packet;
+    s32 count;
+    u32 idx;
+    u32 u;
+    u32 v;
+    u32 entry;
+
+    idx = 0;
+    for (count = 0; count < 4; count++) {
+        u = D_8012B224[idx];
+        v = D_8012B224[idx + 1];
+        idx += 2;
+        packet = func_8002D464();
+        packet[1] = 0x2E808080;
+        entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
+        packet[2] = *PS1_P(u32, entry + 0xD4);
+        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[3] = 0x3D480000 | u | (v << 8);
+        packet[5] = (v << 8) | (u + 0x1F) | 0x2E0000;
+        packet[6] = 0x14;
+        packet[7] = ((v + 0x1F) << 8) | u;
+        packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C0CC);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_8012B674 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8011C1AC(ObjHdr *hdr) {
@@ -2215,11 +2284,79 @@ INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C694);
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011C890);
 
+#ifdef NON_MATCHING
+void func_8011CA58(u8 *arg0) {
+    s8 sign = 1;
+    s32 cosv, sinv;
+    u32 x, z, s, c; /* unsigned: the asm wraps (addu/subu) */
+    u8 *r = arg0 + 0xCC; /* PS1-layout */
+
+    if (PS1_P(u8, *(u32 *)r)[arg0[0xDA] * 8 + 2] & 0x10) { /* PS1-layout */
+        sign = -1;
+    }
+    cosv = rcos(*(s16 *)(r + 0x12)) * 0x2000; /* PS1-layout */
+    sinv = rsin(*(s16 *)(r + 0x12)); /* PS1-layout */
+    x = (u32)(*(s16 *)(arg0 + 0xE2) * 0x10000); /* PS1-layout */
+    z = (u32)(*(s16 *)(arg0 + 0xE4) * 0x10000); /* PS1-layout */
+    s = (u32)(sinv * 0x2000);
+    c = (u32)(sign * cosv);
+    if (r[0xC] == 0) { /* PS1-layout */
+        z -= s;
+        x += c;
+    } else if (r[0xC] == 1) { /* PS1-layout */
+        x -= s;
+        z -= c;
+    } else if (r[0xC] == 2) { /* PS1-layout */
+        z += s;
+        x -= c;
+    } else {
+        x += s;
+        z += c;
+    }
+    *(u32 *)(arg0 + 0x1C) = x; /* PS1-layout */
+    *(u32 *)(arg0 + 0x24) = z; /* PS1-layout */
+    func_80030150((s32 *)(arg0 + 0x1C /* PS1-layout */), (s16 *)(arg0 + 0x14 /* PS1-layout */));
+    *(s16 *)(arg0 + 0x56) = (r[0xC] << 10) + sign * *(u16 *)(r + 0x12); /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CA58);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CBE4);
 
+#ifdef NON_MATCHING
+void func_8011CEB4(arg0, arg1)
+StgRec *arg0;
+s16 arg1;
+{
+    u16 sp[4]; /* func_8004920C copies eight bytes of the probe */
+    s16 bits;
+    s32 h1, h2, t;
+
+    if (arg1 != 0) {
+        bits = arg0->f56 >> 10;
+        sp[0] = arg0->pos.x;
+        sp[1] = arg0->pos.y - 0x80;
+        sp[2] = arg0->pos.z;
+        sp[3] = 0;
+        if (bits & 1) {
+            sp[0] -= arg1 >> 1;
+            h1 = func_8004920C((s16 *)sp);
+            sp[0] += arg1;
+        } else {
+            sp[2] -= arg1 >> 1;
+            h1 = func_8004920C((s16 *)sp);
+            sp[2] += arg1;
+        }
+        h2 = func_8004920C((s16 *)sp);
+        t = arg0->f54 + ((bits & 2) - 1) * ((s16)h2 - (s16)h1) * 3;
+        arg0->f54 = t;
+        arg0->f54 = t - ((arg0->f4C > 0) ? arg0->f4C >> 1 : arg0->f4C * 2);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CEB4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CFE8);
 
@@ -3319,6 +3456,71 @@ void func_8011FB34(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* f56 steps 0x14 toward the halfword at +0xE4 (the long way round when 0x800+ apart); on reaching it: f56 = +0xE4, f09 = 3, func_8011FE3C.
+ * Then f44 -= or += f4C, func_8002FEA4, func_80120368, and the halfword at +0xE4 = func_80031198(+0x14, D_8012B884 + byte[+0xEC] * 8) & 0xFFF. */
+void func_8011FC94(StgRec *arg0) {
+    u8 *r = (u8 *)arg0 + 0xCC /* PS1-layout */;
+    s16 f56 = arg0->f56;
+    s16 target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+    s32 diff = f56 - target;
+
+    if (diff < 0) {
+        diff = -diff;
+    }
+    if (diff >= 0x800) {
+        if (target < f56) {
+            arg0->f56 = (f56 + 0x14) & 0xFFF;
+            target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+            f56 = arg0->f56;
+            diff = f56 - target;
+            if (diff < 0) {
+                diff = -diff;
+            }
+            if (diff >= 0x800 || f56 < target) {
+                goto move;
+            }
+        } else {
+            arg0->f56 = (f56 - 0x14) & 0xFFF;
+            target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+            f56 = arg0->f56;
+            diff = f56 - target;
+            if (diff < 0) {
+                diff = -diff;
+            }
+            if (diff >= 0x800 || target < f56) {
+                goto move;
+            }
+        }
+    } else if (target < f56) {
+        arg0->f56 = (f56 - 0x14) & 0xFFF;
+        target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+        if (target < arg0->f56) {
+            goto move;
+        }
+    } else {
+        arg0->f56 = (f56 + 0x14) & 0xFFF;
+        target = *(s16 *)((u8 *)arg0 + 0xE4 /* PS1-layout */);
+        if (arg0->f56 < target) {
+            goto move;
+        }
+    }
+    arg0->f56 = target;
+    arg0->f09 = 3;
+    func_8011FE3C(arg0);
+move:
+    if (*(s16 *)(r + 0x1C /* PS1-layout */) < *(s16 *)(r + 0x1A /* PS1-layout */)) {
+        arg0->f44 = arg0->f44 - arg0->f4C;
+    } else {
+        arg0->f44 = arg0->f44 + arg0->f4C;
+    }
+    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    func_80120368((StgMove *)arg0);
+    *(s16 *)(r + 0x18 /* PS1-layout */) = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14) /* PS1-layout */,
+                                                          (SVECTOR *)(D_8012B884 + r[0x20] /* PS1-layout */ * 8)) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011FC94);
+#endif
 
 INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/text_80117290", D_80100474);

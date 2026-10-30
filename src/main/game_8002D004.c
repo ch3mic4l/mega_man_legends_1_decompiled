@@ -849,9 +849,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E7A8);
 /* FUNCTIONAL: equivalence checked against the asm by pc_functest (src/pc/functest/func_8002EA50.c). m7-lane6big7 brought func_8002EA50 from 230 differing
  * lines, score 19,489, 712 B to 92 lines, score 5,700, 964 B against 1,088 (tools/diff.py --nonmatching): the helpers inline (the asm has their bodies at each
  * use), each kind with its own fill (cc1 cross-jumps the identical ones, as in the asm), the selector and the player index read as the bytes +2 and +3.
- * Residue: the player's record, which the asm addresses from Player_work's second record (the first is 0x5F4 below) and with a base 0x58 on, and
- * keeps whole where this C's copy shares the pool kinds' tail. */
-extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
+ * m7-maintwentyfirst1: the 16.16 words as chained stores (one shift, two stores) and the player's record addressed from its +0x58 (D_800B51B0 + 0x5F4, less
+ * a record for player 0), 68 lines, score 2,245, 1,096 B. Residue: register choice around that base and the pool kinds' shared tail. */
 extern u32 D_8009888C[]; /* bit 31 - n: the player n has been placed */
 extern u8 D_800C1B88[]; /* a byte, and the word it starts (PS1-layout) */
 extern s8 Game_stage[]; /* read here as a halfword */
@@ -891,24 +890,20 @@ static inline void Spawn_head(u8 *s, SpawnRec *r) {
  * (twice, the second copy made from the first), the four counters cleared and the byte +7 scaled by 16 into both halves of the pair. */
 static inline void Spawn_pose(u8 *s, SpawnRec *r) {
     /* PS1-layout: +0x1C..+0x24 and +0x34..+0x3C the 16.16 words, +0x14 and +0x2C the vector, +0x54..+0x60 the halfwords */
-    *(s32 *)(s + 0x34) = (u32)(s32)r->v.vx << 16;
-    *(s32 *)(s + 0x1C) = (u32)(s32)r->v.vx << 16;
-    *(s32 *)(s + 0x38) = (u32)(s32)r->v.vy << 16;
-    *(s32 *)(s + 0x20) = (u32)(s32)r->v.vy << 16;
-    *(s32 *)(s + 0x3C) = (u32)(s32)r->v.vz << 16;
-    *(s32 *)(s + 0x24) = (u32)(s32)r->v.vz << 16;
+    *(s32 *)(s + 0x1C) = *(s32 *)(s + 0x34) = (u32)r->v.vx << 16;
+    *(s32 *)(s + 0x20) = *(s32 *)(s + 0x38) = (u32)r->v.vy << 16;
+    *(s32 *)(s + 0x24) = *(s32 *)(s + 0x3C) = (u32)r->v.vz << 16;
     *(SVECTOR *)(s + 0x2C) = r->v;
     *(SVECTOR *)(s + 0x14) = *(SVECTOR *)(s + 0x2C);
     *(s16 *)(s + 0x5C) = 0;
     *(s16 *)(s + 0x54) = 0;
     *(s16 *)(s + 0x60) = 0;
     *(s16 *)(s + 0x58) = 0;
-    *(s16 *)(s + 0x5E) = r->b7 << 4;
-    *(s16 *)(s + 0x56) = r->b7 << 4;
+    *(s16 *)(s + 0x56) = *(s16 *)(s + 0x5E) = r->b7 << 4;
 }
 
 /* Walks the spawn list `list` (entries until a flag byte of -1) and creates each entry's record: kind 0x00 (only when `place` is set) fills the
- * player's record (D_800B51B0, or D_800B57A4 for player index 1), clears its word +8 and sets the player's bit in D_8009888C; kinds 0x20, 0x40
+ * player's record (D_800B51B0, or the second record 0x5F4 on for player index 1), clears its word +8 and sets the player's bit in D_8009888C; kinds 0x20, 0x40
  * and 0x60 take a record from their pool (kind 0x60 with selector 0x11 only while the word at D_800C1B88 names the current stage) and fill it
  * like a player's; kinds 0x80 and 0xE0 fill the position into +0x38 and the three halfwords +0x1C..+0x20; kind 0xC0 only the vector at +0x14;
  * any other kind is skipped. A full pool skips the entry. */
@@ -916,19 +911,33 @@ void func_8002EA50(u8 *list, s32 place) {
     SpawnRec *r = (SpawnRec *)list;
     u8 *s;
     u8 *pl;
+    u8 *q;
 
     while (r->flag != -1) {
         switch (r->type) {
         case 0x00:
             if (place != 0) {
                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
-                pl = r->h2.b[1] == 0 ? D_800B51B0 : D_800B57A4;
-                pl[0] = r->flag;
-                *(u16 *)(pl + 2) = r->h2.h; /* PS1-layout */
-                *(u16 *)(pl + 4) = r->h4;
-                *(u32 *)(pl + 8) = 0;
-                *(u32 *)(pl + 0xC) = r->w8;
-                Spawn_pose(pl, r);
+                pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
+                if (r->h2.b[1] == 0) {
+                    pl -= 0x5F4;
+                }
+                q = pl + 0x58; /* PS1-layout: the asm addresses the record from its +0x58 on */
+                pl[0] = r->flag; /* PS1-layout */
+                *(u16 *)(q - 0x56) = r->h2.h;
+                *(u16 *)(q - 0x54) = r->h4;
+                *(u32 *)(q - 0x50) = 0;
+                *(u32 *)(q - 0x4C) = r->w8;
+                *(s32 *)(q - 0x3C) = *(s32 *)(q - 0x24) = (u32)r->v.vx << 16;
+                *(s32 *)(q - 0x38) = *(s32 *)(q - 0x20) = (u32)r->v.vy << 16;
+                *(s32 *)(q - 0x34) = *(s32 *)(q - 0x1C) = (u32)r->v.vz << 16;
+                *(SVECTOR *)(q - 0x2C) = r->v;
+                *(SVECTOR *)(q - 0x44) = *(SVECTOR *)(q - 0x2C);
+                *(s16 *)(q + 4) = 0;
+                *(s16 *)(q - 4) = 0;
+                *(s16 *)(q + 8) = 0;
+                *(s16 *)q = 0;
+                *(s16 *)(q + 6) = *(s16 *)(q - 2) = r->b7 << 4;
             }
             break;
         case 0x20:

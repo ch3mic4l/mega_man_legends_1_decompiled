@@ -1018,66 +1018,56 @@ void func_8012B680(StgRec *arg0) {
     D_800B55F2 = temp_v0;
 }
 
-/* The tail of an Ent6 from +2 on, so that one pointer walks the list a second time. */
-typedef struct {
-    s16 z;
-    u8 sub;
-    u8 flat;
-    s16 pad;
-} Ent6T;
-PS1_LAYOUT(Ent6T, 6);
-
+/* Walks the Ent6 list of the stage entry r->f0F up to x == 0: the first entry whose band (n * 64 around the player's midpoint on the other axis) holds the player and
+ * whose edge lies between the player's two positions (a * b < 0 or a == 0) is the hit. The hit is the next one (f0C == i) -> f0C = i + 1 and 3 (a further entry) or 2 (the
+ * last), else 1. */
 #ifdef NON_MATCHING
 u8 func_8012B788(StgRec *r) {
-    Ent6 *e;
-    Ent6T *ez;
-    StgPos *rp = &r->pos;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s32 i;
-    s32 n;
-    s16 r1;
-    s16 r2;
-    s32 mid;
-    s32 x;
-    s32 f0c;
+    Ent6 *e = PS1_P(Ent6, D_801379E4[(s8)r->f0F * 13]);
+    s32 i = 0;
+    s16 xs;
+    u16 x;
 
-    i = 0;
-    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F * 13]);
-    ez = (Ent6T *)((u8 *)e + 2); /* PS1-layout */
     for (;;) {
-        x = e->x;
-        if (x == 0) return 0;
-        n = ez->sub + 1;
-        if (ez->flat == 0) {
+        s32 n, a, b, mid;
+
+        xs = e->x;
+        if (xs == 0)
+            break;
+        x = xs;
+        n = e->sub + 1;
+        if (e->flat == 0) {
             mid = (pl->pos.z + pl->pos2.z) >> 1;
-            if (ez->z + (n * 64) >= mid && mid >= ez->z - (n * 64)) {
-                r1 = x - (u16)pl->pos2.x;
-                r2 = x - (u16)rp->x;
-                goto test;
+            if (e->z + n * 64 >= mid && mid >= e->z - n * 64) {
+                a = x - (u16)pl->pos2.x;
+                b = x - (u16)r->pos.x;
+                if ((s16)a * (s16)b < 0 || (s16)a == 0) {
+                    if (i == r->f0C) {
+                        r->f0C = i + 1;
+                        return e[1].x != 0 ? 3 : 2;
+                    }
+                    return 1;
+                }
             }
         } else {
             mid = (pl->pos.x + pl->pos2.x) >> 1;
-            if (x + (n * 64) >= mid && mid >= x - (n * 64)) {
-                r1 = (u16)ez->z - (u16)pl->pos2.z;
-                r2 = (u16)ez->z - (u16)rp->z;
-                goto test;
+            if (xs + n * 64 >= mid && mid >= xs - n * 64) {
+                a = e->z - (u16)pl->pos2.z;
+                b = e->z - (u16)r->pos.z;
+                if ((s16)a * (s16)b < 0 || (s16)a == 0) {
+                    if (i == r->f0C) {
+                        r->f0C = i + 1;
+                        return e[1].x != 0 ? 3 : 2;
+                    }
+                    return 1;
+                }
             }
         }
-        goto next;
-test:
-        if (r1 * r2 < 0 || r1 == 0) {
-            f0c = r->f0C;
-            if (i == f0c) {
-                r->f0C = f0c + 1;
-                return e[1].x == 0 ? 2 : 3;
-            }
-            return 1;
-        }
-next:
         i++;
-        ez++;
         e++;
     }
+    return 0;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B788);
@@ -1105,16 +1095,26 @@ typedef struct {
 PS1_LAYOUT(St05Row, 0x34);
 extern St05Row D_801379F8[];
 
-#ifdef NON_MATCHING
-/* The sound/message value for the entry f0F: with the count at 3 it is the row's word +0x10 plus the square of (row word - (f48 & ~3)) / 15, else the row's word at +4 + count * 4. Frame 0x18, not 0x20 (docs/hard-m7-stageasm3.md). */
-void func_8012B948(StgRec *r) {
-    s32 idx = *(s8 *)&r->f0F;
-    s32 count = D_800C1B94[idx * 3].zero;
-    s32 q;
+/* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
+typedef struct {
+    u32 count;
+    u8 f04[0x2C];
+} StgCountRec;
+PS1_LAYOUT(StgCountRec, 0x30);
+extern StgCountRec D_800C1BA0[];
 
+void func_8005C224(s32 value);
+
+#ifdef NON_MATCHING
+/* Sends a value from the indexed stage row to func_8005C224. At count 3,
+ * derives the value from the squared, scaled distance to the record word. */
+void func_8012B948(StgRec *obj) {
+    s32 idx = (s8)obj->f0F;
+    u32 count = D_800C1BA0[idx].count;
+    u32 distance;
     if (count == 3) {
-        q = (u32)(D_801379F8[idx].f00 - (*(u32 *)((u8 *)r + 0x48) /* PS1-layout */ & ~3)) / 15;
-        func_8005C224(D_801379F8[idx].f10 + q * q);
+        distance = ((u32)D_801379F8[idx].f00 - (*(u32 *)((u8 *)obj + 0x48) /* PS1-layout */ & ~3)) / 15;
+        func_8005C224(D_801379F8[idx].f10 + distance * distance);
     } else {
         func_8005C224(D_801379F8[idx].f04[count]);
     }

@@ -1,4 +1,5 @@
 #include "common.h"
+#include "bearing.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -619,8 +620,64 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
+/* Gate-tour of the sentinel: state 0 centres f37C/f380 on the box in table entry [f384]; state 1 follows the heading, drops to the ground height (abs test against +0x2E: out of range turns round and returns), and when pos is inside the entry's box steps f384 (mod 4) and sets flags |= 1.
+ * FUNCTIONAL: the best device-free C is 4 B longer than the asm (24 lines off, docs/hard-m7-stageasm21.md), which breaks the overlay packing. */
+#ifdef NON_MATCHING
+void func_80106C5C(StgRec *arg0) {
+    StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u16 *idx;
+    s32 hit;
+    s32 yaw;
+    s32 dx;
+    s32 dz;
+    s32 px;
+    s32 pz;
 
+    switch (arg0->state) {
+    case 0:
+        arg0->state = 1;
+        arg0->fAC = 1;
+        arg0->f44 = 0x31;
+        idx = (u16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
+        arg0->f37C = D_8010CA7C[*idx * 4] + ((s16)D_8010CA80[*idx * 4] >> 1);
+        arg0->f37E = 0;
+        arg0->f380 = D_8010CA7E[*idx * 4] + ((s16)D_8010CA82[*idx * 4] >> 1);
+        *(s16 *)((u8 *)t + 8) = 0; /* PS1-layout */
+    case 1:
+        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)t + 0x34), arg0->f56, 8)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        yaw = func_80048E6C((u8 *)arg0);
+        arg0->pos.y = yaw;
+        arg0->f20 = (u32)yaw << 16;
+        dx = arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+        if ((dx < 0 ? -(arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E)) : dx) >= 0x21) { /* PS1-layout */
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+            arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
+            arg0->f20 = *(u32 *)((u8 *)arg0 + 0x38); /* PS1-layout */
+            return;
+        }
+        if (hit & 0xF00) {
+            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        }
+        idx = (u16 *)((u8 *)t + 0x3C); /* PS1-layout */
+        px = arg0->pos.x;
+        pz = arg0->pos.z;
+        dz = pz - (s16)D_8010CA7E[*idx * 4];
+        dx = px - (s16)D_8010CA7C[*idx * 4];
+        if ((u32)dx < (u32)(s16)D_8010CA80[*idx * 4] && (u32)dz < (u32)(s16)D_8010CA82[*idx * 4]) {
+            (*idx)++;
+            if (*idx >= 4) {
+                *idx = 0;
+            }
+            t->flags |= 1;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
+#endif
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
  * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
@@ -759,7 +816,100 @@ void func_80106F90(StgRec *arg0) {
     }
 }
 
+extern u8 D_800A395A;
+extern u8 D_800A395B;
+extern u8 D_80111D60;
+extern u8 D_80111D64;
+extern s32 D_800A3964;
+extern s32 D_800A3988;
+extern s32 D_800A398C;
+extern s32 D_800A3990;
+extern s32 D_800A39D0;
+extern s32 D_800A39D4;
+extern s32 D_800A39D8;
+extern s32 D_800A396C;
+extern u8 D_800B526D;
+
+#ifdef NON_MATCHING
+/* Runs a four-state interaction: faces the player, waits for the flag to clear,
+ * then restores the saved global values and player flag. Calls the turn and
+ * sound helpers and updates the object timer and state. */
+void func_80107264(StgRec *obj) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 turn;
+    u8 saved_a;
+    u8 saved_b;
+
+    switch (obj->state) {
+    case 0:
+        obj->state = 1;
+        obj->fAC = 1;
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+        if (turn < 0) {
+            turn = -func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+        } else {
+            turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
+        }
+        obj->f64 = (u32)turn >> 3;
+        ((StgSub64 *)((u8 *)obj + 0x348))->f3E = 0; /* PS1-layout */
+        saved_a = D_800A395A;
+        D_800A395A = 0x10;
+        saved_b = D_800A395B;
+        D_800A395B = 0xF0;
+        player->f00 = player->f00 & 0xFD;
+        D_800A39D0 = obj->f180[0].vx;
+        D_80111D60 = saved_a;
+        D_80111D64 = saved_b;
+        D_800A39D4 = obj->f180[0].vy;
+        D_800A3988 = 0x100;
+        D_800A39D8 = obj->f180[0].vz;
+        D_800A398C = func_80031198((SVECTOR *)&player->pos, (SVECTOR *)&obj->pos) + 0x800;
+        D_800A3990 = D_800A396C;
+        break;
+    case 1:
+        if (D_800A395A != 0) {
+            D_800A395A = D_800A395A - 1;
+        }
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
+        obj->f56 = (u16)obj->f56 + turn;
+        obj->f56 &= 0xFFF;
+        if ((s16)turn == 0) {
+            if (D_800A395A == 1) {
+                obj->state = 2;
+                obj->fAC = 8;
+                func_80053A08(0, obj->f0D);
+                obj->sub.f4 = 0x78;
+            }
+        }
+        break;
+    case 2:
+        obj->sub.f4 = obj->sub.f4 - 1;
+        if (obj->sub.f4 < 0) {
+            obj->fAD = 0xFF;
+            obj->sub.f4 = 0x78;
+        }
+        if (!(D_80098A58 & 0x08000000)) {
+            obj->state = 3;
+        }
+        break;
+    case 3:
+        if (D_800A395A < 0x10) {
+            D_800A395A = D_800A395A + 1;
+        } else {
+            D_800B5334 = 0;
+            D_800A395A = D_80111D60;
+            D_800A395B = D_80111D64;
+            D_800A3988 = D_800A3964;
+            D_800B526D &= 0x7F;
+            player->f00 |= 2;
+            obj->sub.flags |= 0x11;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80107264);
+#endif
 
 
 /* State 0: f37E = 0; target f37C/f380 come from D_8010CA7C/7E/80/82 when f03 == 0, else pos.x and pos.z - 0x100; turn magnitude by func_80031BEC, f64 = |turn| >> 3, f4 = 8, the halfword at +0x350 = 0, then falls through into state 1.

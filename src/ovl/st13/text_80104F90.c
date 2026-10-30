@@ -1303,9 +1303,8 @@ void func_80107338(StgRec *arg0) {}
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the device-free form is 196 B vs 208 B; the target keeps &rec->f2C in s1 across the calls (a pointer local held in a saved register is D7). Byte-identical with that device at commit 359cd9866. Test: src/pc/functest/st13_func_80107340.c. */
 void func_80107340(StgRec *rec) {
-    u32 *p = &rec->f2C;
     u8 k = rec->f05;
 
     if (k == 0) {
@@ -1324,7 +1323,7 @@ void func_80107340(StgRec *rec) {
         }
         func_8001DA8C(0x604);
     }
-    *p = 0x10;
+    rec->f2C = 0x10;
     rec->f09 = 2;
     rec->f0B = 0x80;
 }
@@ -4621,7 +4620,30 @@ void func_8010D88C(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
+#ifdef NON_MATCHING
+/* Actor step: turns the heading (f56) toward func_80031BEC's result and moves by f44. In state 2 with the 0x60000 mode word
+ * it does so only while the counter (+0xCB) is below 0xB4, counting it up; at the limit it clears the counter and flags the
+ * actor done (f09 = 1). 264 B vs 208 B; the 60 B func_8010D9F8 below is this function's tail, cut off by the split. */
+void func_8010D928(StgRec *rec) {
+    if (rec->f03 == 2 && (*(u32 *)((u8 *)rec + 0x08) /* PS1-layout */ & 0xFFFF00) == 0x60000) {
+        if (rec->padCB[0] < 0xB4U) {
+            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+            func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
+            rec->padCB[0]++;
+            return;
+        }
+        rec->padCB[0] = 0;
+        rec->f09 = 1;
+        rec->state = 0;
+        rec->fCA &= 0x7F;
+        return;
+    }
+    rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382)) & 0xFFF);
+    func_8002FEA4((u8 *)rec, (s32)rec->f44, 0, 0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D928);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010D9F8);
 
@@ -4711,9 +4733,9 @@ void func_8010DB94(StgRec *arg0) {
     arg0->f382 = 0x10;
 }
 
-void func_8010D928(u8 *);
+void func_8010D928(StgRec *);
 void func_8010DDCC(StgRec *);
-void func_8010DEF4(u8 *);
+void func_8010DEF4(StgRec *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
 void func_8010DC5C(StgRec *arg0) {
@@ -4742,10 +4764,10 @@ void func_8010DC5C(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_8010DEF4((u8 *)arg0);
+        func_8010DEF4(arg0);
         return;
     }
-    func_8010D928((u8 *)arg0);
+    func_8010D928(arg0);
 }
 
 /* When any of mask 0xF00 of fC4 is set: f44 = 0x50, state = 5, f09 = 0, f380 = (f56 + 0x800) &
@@ -4790,7 +4812,51 @@ void func_8010DEC0(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
+#ifdef NON_MATCHING
+/* Per-frame update: calls func_8010D928 while fA6 == 0; in state 2 packs the three 5-bit
+ * fade bytes (+0x64..0x66) into f15E and steps them (+0x66 held at 0x10, +0x64/+0x65 by 4
+ * once it is reached); when fA7 == -1 leaves: state 2 sets f09 = 8, else resets the walk.
+ * 340 B vs 340 B, 15 lines off (load order of +0x64..+0x66; docs/hard-m7-stageasm18.md). */
+void func_8010DEF4(StgRec *rec) {
+    u8 *fade = (u8 *)rec + 0x64;   /* PS1-layout */
+    u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+
+    if (rec->fA6 == 0) {
+        rec->f382 = 0x20;
+        func_8010D928(rec);
+    }
+    if (rec->f03 == 2) {
+        rec->f15E = (fade[0] & 0x1F) | ((fade[1] & 0x1F) << 5) | ((fade[2] & 0x1F) << 10); /* PS1-layout */
+        fade[2]++; /* PS1-layout */
+        rec->f15E = (s16)rec->f15E | (s16)0x8000;
+        if ((s8)fade[2] >= 0x10) { /* PS1-layout */
+            rec->f15E &= 0x7FFF;
+            fade[2] = 0x10; /* PS1-layout */
+            if ((s8)fade[0] != 0x10) { /* PS1-layout */
+                fade[0] = (s8)fade[0] + 4; /* PS1-layout */
+                fade[1] += 4; /* PS1-layout */
+            }
+        }
+    }
+    if (rec->fA7 == -1) {
+        if (rec->f03 != 2) {
+            flags[6] &= 0xFD; /* PS1-layout */
+            rec->f44 = 0x50;
+            rec->f09 = 0;
+            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
+            group[0x3E] = 0x3C; /* PS1-layout */
+            flags[6] |= 0x80; /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
+        } else {
+            rec->f09 = 8;
+            rec->state = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010DEF4);
+#endif
 
 extern u32 D_801184E4[];
 
@@ -4870,9 +4936,60 @@ void func_8010E1A8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E244);
+/* Colour fade step: sets fAC = 5 (func_800322A8(rec, 5, 0)) and state = 6, packs the three bytes at +0x64..0x66 (5 bits each) into f15E with
+ * bit 15 set, and counts +0x66 up. At 0x10 it clears bit 15, holds +0x66 and, unless +0x64 is 0x10, adds 4 to +0x64 and +0x65. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 15 lines off (196 of 200 bytes): the target loads the bytes +0x64..0x66 (0x66 twice) before the state store and the C orders the loads differently. */
+void func_8010E244(StgRec *rec) {
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
 
+    rec->fAC = 5;
+    func_800322A8((u8 *)rec, 5, 0);
+    rec->state = 6;
+    rec->f15E = ((u8)fade->f0 & 0x1F) | (((u8)fade->f1 & 0x1F) << 5) | (((u8)fade->f2 & 0x1F) << 10);
+    fade->f2++;
+    rec->f15E = (s16)rec->f15E | (s16)0x8000;
+    if (fade->f2 >= 0x10) {
+        rec->f15E &= 0x7FFF;
+        fade->f2 = 0x10;
+        if (fade->f0 != 0x10) {
+            fade->f0 += 4;
+            fade->f1 += 4;
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E244);
+#endif
+
+/* Turn step plus colour fade: f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF (f56 is read after the call);
+ * state = 0 when fA7 == -1. Then the same fade as func_8010E244 on the bytes +0x64..0x66 (f15E packed, bit 15 set,
+ * +0x66 counts up and holds at 0x10, +0x64/+0x65 step by 4 unless +0x64 is 0x10). */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 15 lines off (232 of 236 bytes): only the load order differs; the target loads +0x64, +0x65, +0x66, +0x66 before the ands, the C loads the second +0x66 first. */
+void func_8010E30C(StgRec *rec) {
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
+    s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382);
+
+    rec->f56 = (s16)(((u16)rec->f56 + turn) & 0xFFF);
+    if (rec->fA7 == -1) {
+        rec->state = 0;
+    }
+    rec->f15E = ((u8)fade->f0 & 0x1F) | (((u8)fade->f1 & 0x1F) << 5) | (((u8)fade->f2 & 0x1F) << 10);
+    fade->f2++;
+    rec->f15E = (s16)rec->f15E | (s16)0x8000;
+    if (fade->f2 >= 0x10) {
+        rec->f15E &= 0x7FFF;
+        fade->f2 = 0x10;
+        if (fade->f0 != 0x10) {
+            fade->f0 += 4;
+            fade->f1 += 4;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E30C);
+#endif
 
 /* Adds func_80031BEC(pos, D_800B51C4, f56, f382) to f56 (& 0xFFF). When fA7 == -1: f09 = 1, state
  * = 0. When f03 == 2: f15E = the low 5 bits of the bytes +0x64, +0x65, +0x66 packed at shifts 0,
@@ -5180,17 +5297,14 @@ void func_8010EB98(StgRec *obj) {
     }
 }
 
-/* When bit 0 of the halfword at f1DA is set it sets fAC = 0xD, calls func_800322A8(rec, 0xD, 0) and sets f0E = 0; when clear, fAC = 0xE,
- * func_800322A8(rec, 0xE, 0) and f0E = 1. Either way it copies the halfword f56 to f380, sets state = 1, the byte at +0x387 to 1 and the
- * bytes at +0x64..0x66 to 0x10. */
+/* Starts animation 0xD (halfword f1DA bit 0 set; f0E = 0) or 0xE (clear; f0E = 1) via func_800322A8, copies f56 to f380, then sets
+ * state = 1, f387 = 1 and the three bytes at +0x64 to 0x10. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the target keeps the +0x348 address in a saved register (s2) across the call (D7 device), so the PS1 build stays INCLUDE_ASM; 168 B vs 180 B. Test: src/pc/functest/st13_func_8010EC98.c. */
 void func_8010EC98(StgRec *rec) {
-    u8 *blk64;
-    u8 *blk348;
+    StgBytes64 *b;
 
-    blk348 = (u8 *)rec + 0x348; /* PS1-layout */
-    blk64 = (u8 *)rec + 0x64; /* PS1-layout */
+    b = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     if (*(u16 *)&rec->f1DA & 1) {
         rec->fAC = 0xD;
         func_800322A8((u8 *)rec, 0xD, 0);
@@ -5203,10 +5317,10 @@ void func_8010EC98(StgRec *rec) {
         *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
     }
     rec->state = 1;
-    blk348[0x3F] = 1; /* PS1-layout */
-    blk64[0] = 0x10; /* PS1-layout */
-    blk64[1] = 0x10; /* PS1-layout */
-    blk64[2] = 0x10; /* PS1-layout */
+    rec->f387 = 1;
+    b->f0 = 0x10;
+    b->f1 = 0x10;
+    b->f2 = 0x10;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EC98);
