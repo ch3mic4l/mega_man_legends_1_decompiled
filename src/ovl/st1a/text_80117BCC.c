@@ -1,3 +1,4 @@
+/* DATA-OK: decompiled control flow, record offsets and packet constants; no game data. */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -2135,7 +2136,54 @@ s32 func_8011BD08(StgRec *arg0, s32 arg1) {
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* PS1-layout: the 24 radial-emission bands, eight bytes each. */
+typedef struct { s16 start, radius, angle, height; } StgRingBand;
+PS1_LAYOUT(StgRingBand, 8);
+extern StgRingBand D_80132DFC[];
+u32 *func_8002D464(void);
+void func_8011BDD8(StgRec *record, s32 index) {
+    u32 slot = (u8)index;
+    /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte.
+     * Wide counter: 120 lines, 624/680 B; byte counter: 112 lines, 632/680 B. */
+    u8 band;
+    u32 *packet;
+    s32 age, angle, offset;
+    s32 delta;
+    s16 radius, height;
+    StgPos position;
+    u32 shade;
+
+    for (band = 0; band < 24; band++) {
+        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
+        if (D_80132DFC[band].start < age && age < D_80132DFC[band].start + 16) {
+            packet = func_8002D464();
+            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
+            delta = age - (u16)D_80132DFC[band].start;
+            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
+            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
+            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
+            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
+            offset = (s32)((u32)rsin(angle) * (u32)radius) >> 12;
+            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
+            offset = (s32)((u32)rcos(angle) * (u32)radius) >> 12;
+            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
+            packet[2] = ((u32)(s32)position.y << 16) + (u32)(s32)position.x;
+            packet[7] = 0x3F40;
+            packet[9] = 0x3F5F;
+            packet[3] = 0x3D482040;
+            packet[5] = 0x002E205F;
+            packet[6] = (s16)delta + 8;
+            packet[8] = 0;
+            packet[4] = (s32)position.z;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
+#endif
 
 #ifdef NON_MATCHING
 extern u8 D_80132EBC[];

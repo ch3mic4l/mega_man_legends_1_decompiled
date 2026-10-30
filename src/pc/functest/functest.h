@@ -463,6 +463,7 @@ void functest_st1a_func_80121418(void);
 void functest_st1a_func_80102DD8(void);
 void functest_st1a_func_801022DC(void);
 void functest_st1a_colour_fades(void);
+void functest_st1a_func_8011BDD8(void);
 void functest_st1a_func_801066A0(void);
 void functest_st1a_func_8011BA74(void);
 void functest_st1a_func_80103CB8(void);
