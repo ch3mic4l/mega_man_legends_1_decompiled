@@ -1094,7 +1094,99 @@ void func_80045BC8(u8 *rec) {
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045CE8);
+extern u16 D_80097E7A[]; /* angle step per count (4096 / count) */
+extern u8 D_8008A2B0[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
+extern s16 D_80097E9C[]; /* per type: the horizontal speed */
+extern u16 D_80097EA8[]; /* per type: the vertical speed */
+extern u32 D_8009A5A0[]; /* the five entries picked by the odds bytes */
+extern u32 D_8009A5D0[];
+extern u32 D_8009A600[];
+extern u32 D_8009A630[];
+extern u32 D_8009A660[];
+
+#ifdef NON_MATCHING
+/* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from D_80097E7A, the type from row `row`
+ * (max 5) of D_8008A2B0, speeds from rcos/rsin times D_80097E9C[type], a random colour. Each odds byte (top first) is the chance of one of
+ * the five entries D_8009A5A0..D_8009A660 at +0x44. func_80047354 calls it with count 3, odds 0x40404040, row 1.
+ * FUNCTIONAL: test src/pc/functest/StgFx_spray.c (docs/hard-m7-mainbig2.md). */
+void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
+    u32 step;
+    u32 angle;
+    u32 i;
+    u8 *rec;
+    u32 r;
+    u32 pick;
+    u32 t;
+    u32 type;
+    u32 odds_v = odds;
+
+    if (count > 0x10) {
+        count = 0x10;
+    }
+    if (row > 5) {
+        row = 5;
+    }
+    step = D_80097E7A[count];
+    angle = rand() & 0xFFF;
+    for (i = 0; i < count; i++, angle += step) {
+        rec = func_80031618();
+        if (rec == NULL) {
+            continue;
+        }
+        rec[0] = 5; /* PS1-layout */
+        rec[3] = 0; /* PS1-layout */
+        rec[2] = 0x86; /* PS1-layout */
+        pick = rand() & 0xFF;
+        t = odds_v >> 24;
+        if (pick < t) {
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A5A0); /* PS1-layout */
+            rec[9] = 0; /* PS1-layout */
+        } else if (pick < (t += (odds_v >> 16) & 0xFF)) {
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A5D0); /* PS1-layout */
+            rec[9] = 1; /* PS1-layout */
+        } else if (pick < (t += (odds_v >> 8) & 0xFF)) {
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A600); /* PS1-layout */
+            rec[9] = 2; /* PS1-layout */
+        } else if (pick < (t += odds_v & 0xFF)) {
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A630); /* PS1-layout */
+            rec[9] = 3; /* PS1-layout */
+        } else {
+            rec[3] = 1; /* PS1-layout */
+            *(u32 *)(rec + 0x44) = PS1_A(D_8009A660); /* PS1-layout */
+            rec[9] = 4; /* PS1-layout */
+        }
+        memcpy(rec + 0x38, pos, 8); /* PS1-layout */
+        r = rand();
+        type = D_8008A2B0[row][r & 0xF];
+        rec[0xA] = type; /* PS1-layout */
+        *(u16 *)(rec + 0x3E) = D_80097E64[type]; /* PS1-layout */
+        *(u16 *)(rec + 0xC) = r & 0xFFF; /* PS1-layout */
+        *(u16 *)(rec + 0xE) = r >> 4; /* PS1-layout */
+        *(u16 *)(rec + 0x2C) = (rcos(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x2E) = D_80097EA8[type] + (r & 3); /* PS1-layout */
+        *(u16 *)(rec + 0x30) = (rsin(angle) * (D_80097E9C[type] + (r & 3))) >> 12; /* PS1-layout */
+        *(u16 *)(rec + 0x32) = 0; /* PS1-layout */
+        *(u16 *)(rec + 0x36) = 0; /* PS1-layout */
+        *(u16 *)(rec + 0x34) = 5; /* PS1-layout */
+        switch (rand() & 3) {
+        case 0:
+            *(u32 *)(rec + 0x40) = 0x606060; /* PS1-layout */
+            break;
+        case 1:
+            *(u32 *)(rec + 0x40) = 0x8080; /* PS1-layout */
+            break;
+        case 2:
+            *(u32 *)(rec + 0x40) = 0x20; /* PS1-layout */
+            break;
+        case 3:
+            *(u32 *)(rec + 0x40) = 0x200000; /* PS1-layout */
+            break;
+        }
+    }
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
 
