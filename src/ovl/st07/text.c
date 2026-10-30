@@ -586,7 +586,23 @@ void func_80100D9C(StgHdlRec *h) {
     }
 }
 
+/* Clear the title object's active bit and the selected title-record modes. */
+#ifdef NON_MATCHING
+void func_80100ED0(StgHdlRec *h) {
+    TitleCtl *c = (TitleCtl *)h;
+    if (c->f10 == 0) {
+        func_80100D38(5);
+        *PS1_P(u8, c->obj) &= 0xFD;
+        D_800BBA90[0] &= ~3;
+        *PS1_P(u8, PS1_A(D_800BBA90) + 0x70) &= ~3; /* PS1-layout: title record byte at 0x38-byte stride */
+        *PS1_P(u8, PS1_A(D_800BBA90) + 0xE0) &= ~3; /* PS1-layout: title record byte at 0x38-byte stride */
+        *PS1_P(u8, PS1_A(D_800BBA90) + 0x118) &= ~3; /* PS1-layout: title record byte at 0x38-byte stride */
+        *PS1_P(u8, PS1_A(D_800BBA90) + 0x150) &= ~3; /* PS1-layout: title record byte at 0x38-byte stride */
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_80100ED0);
+#endif
 
 void func_80100D38(s32 arg0);
 StgFx *func_80104E7C(s16 *);
