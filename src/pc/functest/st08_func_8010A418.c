@@ -21,7 +21,7 @@ void functest_st08_func_8010A418(void) {
         s32 expected;
         memset(&rec, 0, sizeof(rec));
         rec.pos.x = 300; rec.pos.y = 400; rec.pos.z = -500;
-        rec.f56 = (axis << 10) | (sign << 11);
+        rec.f56 = ((u32)axis << 10) | ((u32)sign << 11);
         rec.f54 = 1000; rec.f4C = speed;
         initial = rec;
         calls = 0; memset(points, 0x55, sizeof(points));
