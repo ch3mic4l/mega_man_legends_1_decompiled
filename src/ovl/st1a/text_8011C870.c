@@ -2432,7 +2432,57 @@ void func_8012192C(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8013310C[obj->f08])(obj);
 }
 
+#ifdef NON_MATCHING
+extern u8 D_801330E4[], D_80133108[];
+extern s16 D_801330F0[], D_801330F4[], D_801330F8[];
+void func_80121968(StgRec *record) {
+    StgMove *motion=(StgMove *)record;
+    VECTOR scale;
+    if (record->f03 < 2) {
+        record->f78=PS1_A(D_801330E4);
+        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout: two adjacent halfwords. */
+        record->fC0=0; record->fC4=0;
+        *(u32 *)((u8 *)record+0xC8)=0; /* PS1-layout: includes the following byte fields. */
+        record->f02=0x30; record->f00|=6;
+        func_8002F9C4((u8 *)record,D_80133108);
+        record->f02=0x32;
+        record->f6E=0; record->f44=0;
+        record->f46=*PS1_P(u16,PS1_A(D_801330F0)+record->f03*2);
+        record->f48=0; record->f4C=0;
+        record->f4E=*PS1_P(u16,PS1_A(D_801330F8)+record->f03*2);
+        motion->fix.x=(u32)(s32)motion->pos.x<<16;
+        *(s16 *)((u8 *)record+0xAC)=motion->pos.x; /* PS1-layout: saved x halfword. */
+        record->f50=0; record->fAE=motion->pos.y; record->fB0=motion->pos.z;
+        motion->fix.y=(u32)(s32)motion->pos.y<<16;
+        motion->fix.z=(u32)(s32)motion->pos.z<<16;
+        motion->fix2=motion->fix; motion->pos2=motion->pos;
+        record->fB4=0x02808080; record->f08++;
+        record->f09=rand()&15;
+        record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
+        RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
+        scale.vx=scale.vy=scale.vz=record->f6E;
+        ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
+        func_80122000(record);
+    } else {
+        record->f46=0;
+        record->f44=(s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
+        record->f78=PS1_A(D_801330E4);
+        motion->fix.x=(u32)(s32)motion->pos.x<<16;
+        record->f4C=0; record->f4E=0; record->f50=0;
+        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout */
+        record->fC0=0; record->fC4=0; *(u32 *)((u8 *)record+0xC8)=0; /* PS1-layout */
+        record->fAE=motion->pos.y; record->fB0=motion->pos.z;
+        *(s16 *)((u8 *)record+0xAC)=motion->pos.x; /* PS1-layout */
+        motion->fix.y=(u32)(s32)motion->pos.y<<16;
+        motion->fix.z=(u32)(s32)motion->pos.z<<16;
+        record->f48=(s32)((u32)(s32)record->f48*(u32)(s32)D_801330F4[0])>>8;
+        motion->fix2=motion->fix; motion->pos2=motion->pos;
+        record->f08=3;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
 
