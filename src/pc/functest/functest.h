@@ -423,5 +423,6 @@ void functest_func_80060618(void);
 void functest_func_8005C2B8(void);
 
 void functest_st1a_func_80122268(void);
+void functest_st1a_func_80121418(void);
 
 #endif

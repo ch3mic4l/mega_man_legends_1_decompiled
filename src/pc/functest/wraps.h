@@ -385,4 +385,7 @@ extern s32 (*ft_hook_terrain_probe)(s16 *);
 typedef void FtSpray(void *pos, u32 count, u32 odds, u32 row);
 extern FtSpray *ft_hook_StgFx_spray;
 
+/* st1a segment-registration test: the complete eleven-argument call. */
+typedef s32 FtNearPair(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+extern FtNearPair *ft_hook_near_pair;
 #endif

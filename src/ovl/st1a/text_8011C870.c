@@ -2325,7 +2325,52 @@ void func_80121164(StgRec *arg0) {
     ScaleMatrix(mat, &vec);
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121418);
+void func_80121418(StgRec *rec) {
+    s32 step[3];
+    s16 end[4];
+    s16 start[4];
+    u8 i;
+    u8 hi;
+
+    step[0] = rec->f44 * 256;
+    step[1] = rec->f46 * 256;
+    step[2] = rec->f48 * 256;
+    /* The callee copies eight bytes; only xyz are defined by this handler. */
+    PS1_RESIDUE(end[3]);
+    PS1_RESIDUE(start[3]);
+    /* NEEDED: asm masks iteration/distance to eight bits; reuse the distance
+     * after each endpoint. 760/760 B, 0 lines; separate distances change two registers. */
+    for (i = 0; i < (s8)rec->f0F / 8; i++) {
+        hi = (i * 8) | 6;
+        end[0] = (s32)((u32)rec->f1C + (u32)step[0] * hi) >> 16;
+        end[1] = (s32)((u32)rec->f20 + (u32)step[1] * hi) >> 16;
+        end[2] = (s32)((u32)rec->f24 + (u32)step[2] * hi) >> 16;
+        hi = (i * 8) | 1;
+        start[0] = (s32)((u32)rec->f1C + (u32)step[0] * hi) >> 16;
+        start[1] = (s32)((u32)rec->f20 + (u32)step[1] * hi) >> 16;
+        start[2] = (s32)((u32)rec->f24 + (u32)step[2] * hi) >> 16;
+        func_8003430C((u8 *)end, 0x48, (u8 *)start, 0x48, 0x200, 0xA000,
+            rec->f01, (u8 *)rec + 0xCC + i * 4, 0x09000030, 0, 0x80); /* PS1-layout */
+        /* PS1-layout: clear two words at +cc + i*8 after the callee. */
+        *(u32 *)((u8 *)rec + 0xCC + i * 8) = 0;
+        *(u32 *)((u8 *)rec + 0xD0 + i * 8) = 0; /* PS1-layout: second word of pair */
+    }
+    if ((rec->f0F & 7) && i < 8) {
+        hi = i * 8 + (s8)rec->f0F % 8;
+        end[0] = (s32)((u32)rec->f1C + (u32)step[0] * hi) >> 16;
+        end[1] = (s32)((u32)rec->f20 + (u32)step[1] * hi) >> 16;
+        end[2] = (s32)((u32)rec->f24 + (u32)step[2] * hi) >> 16;
+        hi = i * 8;
+        start[0] = (s32)((u32)rec->f1C + (u32)step[0] * hi) >> 16;
+        start[1] = (s32)((u32)rec->f20 + (u32)step[1] * hi) >> 16;
+        start[2] = (s32)((u32)rec->f24 + (u32)step[2] * hi) >> 16;
+        func_8003430C((u8 *)end, 0x48, (u8 *)start, 0x48, 0x200, 0xA000,
+            rec->f01, (u8 *)rec + 0xCC + i * 4, 0x09000030, 0, 0x80); /* PS1-layout */
+        /* PS1-layout: partial segment uses the same pair at +cc + i*8. */
+        *(u32 *)((u8 *)rec + 0xCC + i * 8) = 0;
+        *(u32 *)((u8 *)rec + 0xD0 + i * 8) = 0; /* PS1-layout: second word of pair */
+    }
+}
 
 /* Sweeps the record along its velocity (f44, f46, f48, 8 fractional bits per axis) in f0F one-step segments from its position (f1C, f20, f24, 16.16),
  * asking func_80049C54 whether the segment is blocked; on the first blocked one it spawns an effect record (kind 1) at the segment's start and returns the
