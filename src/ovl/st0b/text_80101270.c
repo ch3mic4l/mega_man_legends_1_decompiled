@@ -2899,7 +2899,36 @@ void func_801071A0(StgRec *arg0, s32 *arg1) {
     }
 }
 
+extern u8 D_8011ABFC[];
+u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
+
+/* Initialise the record, clear six slot markers, and create its three-row table. */
+#ifdef NON_MATCHING
+void func_801071D0(StgRec *rec, u32 *table_out) {
+    u8 *table;
+    u32 i;
+
+    rec->f158 = 0x02000200;
+    ((u8 *)rec)[0x15C] = 0x00; /* PS1-layout: little-endian word */
+    ((u8 *)rec)[0x15D] = 0x02;
+    ((u8 *)rec)[0x15E] = 0x10;
+    ((u8 *)rec)[0x15F] = 0x42;
+    rec->f00 |= 2;
+    func_8002F9C4((u8 *)rec, &rec->f03);
+    func_800322A8((u8 *)rec, 0, 0);
+    for (i = 0; i < 6; i++) {
+        ((u8 *)rec)[0x107 + 4 * i] = 0xFF; /* PS1-layout */
+    }
+    rec->f09 = 3;
+    rec->state = 0;
+    ((u8 *)rec)[0xD]++; /* PS1-layout: byte increment wraps */
+    table = Stg_rowtab_create(rec, 3, (s32)PS1_A(D_8011ABFC));
+    *table_out = PS1_A(table);
+    table[0xC] = 7; /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);
+#endif
 
 void func_80107298(StgRec *arg0, s32 *arg1) {}
 
