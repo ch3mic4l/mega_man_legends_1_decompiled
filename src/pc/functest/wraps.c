@@ -1682,3 +1682,8 @@ void __wrap_StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
     if (ft_hook_StgFx_spray) ft_hook_StgFx_spray(pos, count, odds, row);
     else __real_StgFx_spray(pos, count, odds, row);
 }
+
+/* st1a actor-entry tests: preserve the production signatures, including the
+ * two void-pointer arguments of the sub-record handler. */
+FTG_D(FTG_ST1A_7AB4, st1a__func_80117AB4, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST1A_8138, st1a__func_80118138, (void *a, void *b), (a, b), a, b, 0)
