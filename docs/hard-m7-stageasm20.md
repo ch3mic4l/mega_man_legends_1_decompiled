@@ -18,7 +18,7 @@ the expected symbol size. The ones that did not match are FUNCTIONAL (`#ifdef NO
 | `func_801006A8` (st16/text) | FUNCTIONAL + functest | 704 B vs 712 B, 59 lines (score 1534); the closest farm-permuter form (sw29) 20 lines | matching needs an early-address device (the address taken early only to get a saved register); the jump table lands 4 B early |
 | `func_801047E0` (st07/text) | FUNCTIONAL + functest | 292 B, 32 lines (score 1035) | the f0E store position and the `/3` and `/6` register allocation; the MATCHING form (27 lines in the plain shape, matched with the 1 parked in a local) is a D4 device (`docs/hard-m7-devsweep2.md`) |
 
-Correction: `docs/hard-m7-farmhits17.md` says `func_801047E0` has an identical copy in st01. The st01 function at that address is a different 356 B function; there is no
-`INCLUDE_ASM` copy of it in any of the overlays the overlap guard lists.
+Correction: `docs/hard-m7-farmhits17.md` says st16 `func_801006A8` has an identical copy in st01. The st01 `func_801006A8` is a different 356 B function.
+Separately, st07 `func_801047E0` has no `INCLUDE_ASM` copy in the overlays the overlap guard lists.
 
 Not reached: none (every function of the task list got its box).
