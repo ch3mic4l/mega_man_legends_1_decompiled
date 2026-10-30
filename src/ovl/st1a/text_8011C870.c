@@ -151,6 +151,10 @@ typedef struct {
     u8 choice, previous, previous2, previous3;
 } StgChoiceHistory;
 PS1_LAYOUT(StgChoiceHistory,0xA4);
+/* Shifts the recent state history and draws from the mode probability table.
+ * Writes the chosen state and uses signed life versus half-life for next mode.
+ * Repeats matching history choices up to sixteen draws, calling the RNG
+ * each attempt; runs at the start of the next action. */
 void func_8011CB80(StgRec *record) {
     StgChoiceHistory *history=(StgChoiceHistory *)((u8 *)record+0x440); /* PS1-layout: mode/history subrecord ends at +0x4E3. */
     u32 attempts=0;
@@ -168,10 +172,36 @@ void func_8011CB80(StgRec *record) {
     case 1:
         do {
             choice=rand()&15;
-            if(choice<2) { history->choice=2; record->f09=2; record->state=0; record->f0B=0; if(record->f6E<record->fB0/2) history->mode=2; else history->mode=1; }
-            else if(choice<3) { history->choice=3; record->f09=3; record->state=0; record->f0B=0; if(record->f6E<record->fB0/2) history->mode=2; else history->mode=1; }
-            else if(choice<9) { history->choice=4; record->f09=4; record->state=0; record->f0B=0; history->mode=0; }
-            else { history->choice=5; record->f09=5; record->state=0; record->f0B=0; history->mode=0; }
+            if(choice<2) {
+                history->choice=2;
+                record->f09=2;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<3) {
+                history->choice=3;
+                record->f09=3;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<9) {
+                history->choice=4;
+                record->f09=4;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else {
+                history->choice=5;
+                record->f09=5;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
             if(history->previous!=history->choice || history->previous2!=history->previous) break;
             attempts++;
         } while(attempts<16);
@@ -179,10 +209,35 @@ void func_8011CB80(StgRec *record) {
     case 2:
         do {
             choice=rand()&15;
-            if(choice<3) { history->choice=2; record->f09=2; record->state=0; record->f0B=0; if(record->f6E<record->fB0/2) history->mode=2; else history->mode=1; }
-            else if(choice<8) { history->choice=4; record->f09=4; record->state=0; record->f0B=0; history->mode=0; }
-            else if(choice<10) { history->choice=5; record->f09=5; record->state=0; record->f0B=0; history->mode=0; }
-            else { history->choice=6; record->f09=6; record->state=0; record->f0B=0; history->mode=0; }
+            if(choice<3) {
+                history->choice=2;
+                record->f09=2;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<8) {
+                history->choice=4;
+                record->f09=4;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else if(choice<10) {
+                history->choice=5;
+                record->f09=5;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else {
+                history->choice=6;
+                record->f09=6;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
             if(history->previous!=history->choice || history->previous2!=history->previous) break;
             attempts++;
         } while(attempts<16);

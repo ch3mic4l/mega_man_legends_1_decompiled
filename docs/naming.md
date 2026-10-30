@@ -2298,3 +2298,5 @@ The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addr
 | `func_80121968` | `Stg_init_scaled_motion` | st1a | Kind-dependent movement initialization and initial matrix; FUNCTIONAL proposal. |
 
 | `func_80121C14` | `Stg_step_scaled_motion` | st1a | Vertical motion, impact and difficulty-dependent player follow; FUNCTIONAL proposal. |
+
+| `func_8011CB80` | `Stg_choose_history_state` | st1a | Mode-dependent state probabilities, life threshold and bounded history retries; FUNCTIONAL proposal. |
