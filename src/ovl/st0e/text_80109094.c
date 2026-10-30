@@ -2382,7 +2382,54 @@ void func_8010D9F8(s32 kind, s32 idx, s32 count, void *pos) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010D9F8);
 #endif
 
+/* FUNCTIONAL: emits count sparks from start toward end, stepping the angle with a random offset. */
+#ifdef NON_MATCHING
+void func_8010DC00(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) {
+    s16 *origin = pos;
+    s32 angle = start;
+    s32 step = (s32)((u32)end - (u32)start) / count;
+    s32 i;
+    StgFx *fx;
+    s16 *speed_row;
+
+    for (i = 0; i < count; i++) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x11;
+            fx->f3 = kind;
+            fx->f0C = idx;
+            fx->f18 = 0x2E808080;
+            fx->f1C = origin[0];
+            fx->f1E = origin[1];
+            fx->f20 = origin[2];
+            if (kind != 0) {
+                StgSparkRowB *b = PS1_P(StgSparkRowB, PS1_A(D_80110BDC) + (u32)idx * 0x14);
+
+                fx->f34 = b->f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
+                speed_row = (s16 *)b;
+            } else {
+                StgSparkRowA *a = PS1_P(StgSparkRowA, PS1_A(D_80110B3C) + (u32)idx * 0x10);
+
+                fx->f14 = a->f8;
+                fx->f22 = a->fC;
+                fx->f23 = a->fD;
+                speed_row = (s16 *)a;
+            }
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
+            fx->f24 = speed_row[3];
+        }
+        angle = (s32)((u32)angle + (u32)step + ((u32)rand() & 0x3F));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DC00);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C10 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010DE08(ObjHdr *hdr) {
@@ -2487,15 +2534,15 @@ typedef s32 St0eCondFn(StgRec *);
 
 /* Chooses the current map region and advances its prompt when the region's condition and flag allow it. */
 void func_8010E8A0(StgRec *rec) {
-    s8 i = 0; /* The loop increment is sign-extended from eight bits in the assembly. */
+    s8 i = 0; /* Assembly sign-extends the loop increment; s32 gives 39 differing lines and 356/372 B. */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
         rec->f08 = 2;
         return;
     }
     rec->f0C = -1;
-    rec->pos.x = (s16)player->pos.x >> 9;
-    rec->pos.z = (s16)player->pos.z >> 9;
+    rec->pos.x = player->pos.x >> 9;
+    rec->pos.z = player->pos.z >> 9;
     for (; i < 6; i++) {
         if (func_8010ECB0(rec, D_80110C90 + i * 4)) {
             rec->f0C = i;

@@ -14,7 +14,90 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
+extern u8 D_80123908[];
+extern u8 D_8012391C[];
+void func_8005D7C0(void);
+
+/* Advances the stage intro state, coordinating player setup, effects, CD requests and the next stage.
+ * The active state is f04; gates and callees decide when it advances. */
+/* FUNCTIONAL: assembly-derived test in src/pc/functest/st06_func_80103438.c. */
+#ifdef NON_MATCHING
+void func_80103438(StgRec *rec) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    switch (rec->f04) {
+    case 0:
+        func_8010338C(rec);
+        rec->f04++;
+        break;
+    case 1:
+        if (func_80042238((u8 *)player)) {
+            player->kind = 3;
+            player->f09 = 0;
+            player->f448 = 0;
+            func_8001EAE8(D_80123908);
+            func_8001EAE8(PS1_P(u8, PS1_A(D_80123908) + 0x28));
+            Cd_enqueue_4_id(0x2000000B);
+            rec->f04++;
+        }
+        break;
+    case 2:
+        if (func_8001D878()) {
+            rec->state |= 1;
+            func_8005D7C0();
+            *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ = 0;
+            rec->f04++;
+        }
+        break;
+    case 3:
+        *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ += 1;
+        if (*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ == 0x20) {
+            rec->f04++;
+            player->f00 ^= 2;
+            func_8001EAE8(D_8012391C);
+        }
+        break;
+    case 4:
+        if (rec->f08 == 0xFF) {
+            rec->f04++;
+        } else if (func_8001DE84() && rec->state == 1 && !D_80098A72 && !D_80098788) {
+            func_80017C30(10);
+            rec->f04++;
+        } else {
+            func_801033F8((StgHdlRec *)rec);
+            func_8001EC0C();
+            func_8001F070();
+        }
+        break;
+    case 5:
+        if (!D_80098A72 && !D_80098788) {
+            D_800A395C = 1;
+            func_80039820();
+            rec->f04++;
+            if (!Sce_flag_test(0x629)) func_8001E3F0(0x12);
+        }
+        break;
+    case 6:
+        if (!(D_80098A58 & 0x08000000)) {
+            Cd_enqueue_2(0, 1, 0);
+            player->f09++;
+            func_80039820();
+            func_8002EE90(0x56, 0x80);
+            D_800C356C = -1;
+            D_800C356E = 6;
+            D_800C356F = 5;
+            D_800C356D = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            player->f76 = 0;
+            player->f00 &= 0xFC;
+            rec->f00 = 0;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80103438);
+#endif
 
 /* Runs the handler of a stage record: calls the function that the table D_801239E8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 void func_80103710(StgRec *obj) {

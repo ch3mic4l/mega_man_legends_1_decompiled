@@ -327,3 +327,5 @@ packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-0
 | swfix | m7-mainbig4: main leftover `INCLUDE_ASM` give-ups in the assigned pool; device-free C, assembly-model functests, hard and naming docs | m7-mainbig4 r1: 19 FUNCTIONAL with equivalence/mutant tests; two architectural stack helpers remain ASM (NEEDS-CHRIS runtime policy); hard/naming docs complete |
 
 | swfix | m7-swfixst1a: st1a hard seven first, then remaining non-overlapping INCLUDE_ASM; exact handler types, equivalence/mutant tests, naming and hard figures | in progress (m7-swfixst1a r1): twelve landed, three MATCHING and nine FUNCTIONAL; docs/hard-m7-swfixst1a.md; final farm validation pending |
+
+| lane4 | m7-stageasm27 r2: st06/st0e/st19 inventory | in progress: st0e `func_8010E8A0` and `func_80104F10` MATCHING; st06 `func_80103438`, `func_8011EEBC`, st0e `func_8010DC00`, st19 `func_80106238`, `func_80104124` FUNCTIONAL with tests; figures in `docs/hard-m7-stageasm27.md` |

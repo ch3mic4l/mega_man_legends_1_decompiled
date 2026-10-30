@@ -212,6 +212,8 @@ FUNCTEST_FIXED_WRAPS = ["func_80036294", "StgFx_spray", "func_8004920C", "func_8
                         "func_80030418",
                         # st1a func_8011FFAC's test: the actor record's hit probe (src/pc/functest/st1a_func_8011FFAC.c; ft_hook_func_80049C24)
                         "func_80049C24",
+                        # cone probe of st19 func_80104124
+                        "func_80031DCC",
                         # the turn and the pool free of st00's func_80102C9C (src/pc/functest/st00_func_80102C9C.c)
                         "func_80031BEC", "func_80031824", "func_800319F4",
                         # the bearing turn of st13's func_80103B44 (src/pc/functest/st13_func_80103B44.c; ft_hook_func_80031F84)
@@ -231,7 +233,7 @@ FUNCTEST_FIXED_WRAPS = ["func_80036294", "StgFx_spray", "func_8004920C", "func_8
 # the callees of st05's func_80103B10 that pc_functest reaches through the one generic hook of src/pc/functest/wraps.c (`ft_gen_hook`, FTG_ numbers in wraps.h): `ld --wrap`
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
-FUNCTEST_GEN_WRAPS = ["func_80037694", "func_80050C2C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
+FUNCTEST_GEN_WRAPS = ["func_8001D878", "func_8005D7C0", "func_8001E3F0", "func_80037694", "func_80050C2C", "func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
@@ -315,7 +317,7 @@ FUNCTEST_FX_WRAPS = ["func_80031598", "func_80042734", "func_800426F8"]
 # when a wrapped overlay function is C and called inside its overlay. pc_functest links a functest-only
 # compilation of the overlay (-fno-inline, ovl_link-prefixed like the real one) with each function weakened and kept reachable as `__real_<id>__<name>`;
 # src/pc/functest/wraps.c holds the strong `<id>__<name>` (FTG_D) that calls the generic hook or the production function
-FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8"]), ("st03", ["func_8010B2CC", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
+FUNCTEST_OVL_DOUBLES = [("st06", ["func_8010338C", "func_801033F8"]), ("st05", ["func_80105C18", "func_80105D08", "func_80105F2C", "func_8010602C", "func_80106074", "func_80106098", "func_80107DB4", "func_8010B5BC", "func_8010FF58", "func_80116B70", "func_8011CF8C", "func_8011D6F8", "func_80123A20", "func_80123F4C", "func_801244B8"]), ("st03", ["func_8010B2CC", "func_801007B4", "func_80103AB0", "func_80103BA0", "func_80103CC4", "func_80111524", "func_80111A50", "func_80112324"]), ("st00", ["func_80106974", "func_801073A4", "func_801073F0"]),
                         ("st09", ["func_8010E33C", "func_8010E360"]),
                         ("st13", ["func_80100DDC", "func_8010103C", "func_80100FA4"]),
                         # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): three routines of its overlay, called inside it
@@ -335,7 +337,7 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         ("st19", ["func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C"]),
                         ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4"]),
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
-                        ("st0e", ["func_80106E78", "func_801021D4"]),
+                        ("st0e", ["func_80106E78", "func_801021D4", "func_8010ECB0", "func_801050A0", "func_80105148", "func_801051B0"]),
                         # the 372 B family (src/pc/functest/st0d_func_801042D0.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
                         ("st0d", ["func_80104800", "Stg_rowtab_create"]),
                         ("st0b", ["func_801123C0", "Stg_rowtab_create"]),

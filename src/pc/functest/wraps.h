@@ -58,6 +58,9 @@ extern FtPlSort *ft_hook_func_80060F84;
 extern FtPlSort *ft_hook_func_80061064;
 extern FtPlSort *ft_hook_func_80061144;
 
+/* Cone probe for st19_func_80104124. */
+typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
+extern FtCone *ft_hook_func_80031DCC;
 /* the callees of st00's func_80102C9C (st00_func_80102C9C.c): func_80031BEC (the turn) and func_80031824 (the record's pool slot is freed); NULL outside that test */
 typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
@@ -246,6 +249,7 @@ enum {
     FTG_SHL_8A6C, FTG_SHL_9010, FTG_SHL_91FC, FTG_SHL_8AB8, FTG_SHL_8D08,
     FTG_SHL04_8ADC, FTG_SHL04_8AE4, FTG_SHL04_89F8,
     FTG_37694, FTG_50C2C, FTG_SHL0B_8E64, FTG_SHL0B_8EF4,
+    FTG_ST0E_50A0, FTG_ST0E_5148, FTG_ST0E_51B0, FTG_ST0E_ECB0, FTG_ST06_338C, FTG_ST06_33F8, FTG_1D878, FTG_5D7C0, FTG_1E3F0,
     FTG_N
 };
 

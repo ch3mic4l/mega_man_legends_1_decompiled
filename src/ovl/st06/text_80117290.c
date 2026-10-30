@@ -3153,7 +3153,98 @@ void func_8011ED24(StgRec *r, s32 *arg1) {
     *(StgPos *)((u8 *)r + 0xAC) = r->pos; /* PS1-layout */
 }
 
+#ifdef NON_MATCHING
+/* The hit-point sub-record func_8011EEBC reads (PS1-layout, the element of an array func_8011ED24 walks): a flag halfword, the hit points and their previous value,
+ * the hit word. */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[6];
+    s32 hp;         /* 0x08 */
+    s32 prev;       /* 0x0C */
+    u32 hit;        /* 0x10 */
+} StgHitSub;
+PS1_LAYOUT(StgHitSub, 0x14);
+
+void func_8011EEBC(StgRec *arg0, void *opaque) {
+    StgHitSub *arg1 = (StgHitSub *)opaque;
+    s32 vec[4];
+    s16 off[4];
+    s32 a;
+    s32 r;
+    StgFx *fx;
+    u32 hit = arg1->hit;
+
+    a = hit & 0x00FFFFFF;
+    if (a != 0 && (hit & 0x38000000)) {
+        if (arg1->flags & 1) {
+            arg1->prev = arg1->hp;
+            arg1->hp = (s32)((u32)arg1->hp - (u32)a);
+            if (arg1->hp <= 0) {
+                arg1->flags &= 0xFFFE;
+                arg0->f0C = 0;
+                arg0->state = 1;
+                func_8001E3F0(0x1B);
+            }
+            func_8001A050(0xA0, &arg0->pos);
+            arg0->fB4 = 0x00FFFFFF;
+        } else {
+            func_8001A050(0x9B, &arg0->pos);
+        }
+    }
+    switch (arg0->state) {
+    case 0:
+        break;
+    case 1:
+        if (arg0->f0C % 5 == 0) {
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                r = rand();
+                fx->kind = 5;
+                fx->f2 = 0x80;
+                fx->f3 = 0x41;
+                fx->f0D = 1;
+                Offset_rotate_y(vec, arg0->f56, -0x2000, 0, 0);
+                func_80030150(vec, off);
+                if (!(r & 1)) {
+                    off[0] = off[0] + (((u32)r >> 2) & 0xF);
+                } else {
+                    off[0] = off[0] - (((u32)r >> 2) & 0xF);
+                }
+                off[2] = off[2] + (((u32)r >> 6) & 0xF);
+                fx->f38.x = arg0->pos.x + off[0];
+                fx->f38.z = arg0->pos.z + off[2];
+                fx->f38.y = arg0->pos.y + (((u32)r >> 8) & 0xF);
+            }
+        }
+        arg0->f0C++;
+        if (arg0->f0C == 0x15) {
+            arg0->state++;
+        }
+        return;
+    case 2:
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0xB;
+            fx->f3 = 3;
+            fx->f0E = 0x28;
+            fx->f0C = 0;
+            fx->f0D = 0;
+            fx->f0F = 0xC;
+            Offset_rotate_y(vec, arg0->f56, -0x2000, 0, 0);
+            func_80030150(vec, off);
+            fx->f1C = arg0->pos.x + off[0];
+            fx->f1E = arg0->pos.y;
+            fx->f20 = arg0->pos.z + off[2];
+            fx->f09 = rand() & 0xF;
+        }
+        break;
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011EEBC);
+#endif
 
 /* scale = D_80100474. When state is nonzero: f58 = D_8012B7E4[f0D % 36], f0D += 1. The matrix words f8C..fA8 are set to the identity pattern (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), then ScaleMatrix(matrix at +0x8C, scale), RotMatrixY(f56, matrix), RotMatrixZ(f58, matrix). */
 void func_8011F1B4(StgRec *arg0) {

@@ -326,6 +326,12 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
     return 0;
 }
 
+/* Cone probe for the st19 body-part test. */
+FtCone *ft_hook_func_80031DCC;
+s32 __real_func_80031DCC(VECTOR *, s32, s32, VECTOR *, s32, s32);
+s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
+    return ft_hook_func_80031DCC ? ft_hook_func_80031DCC(a, b, c, d, e, f) : __real_func_80031DCC(a, b, c, d, e, f);
+}
 /* the callees of st00's func_80102C9C: same rule */
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
@@ -493,6 +499,15 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80036294, func_80036294), "near lookup w
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
+FTG_D(FTG_ST0E_50A0, st0e__func_801050A0, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec *a), (a), a, 0, 0)
+FTG_DR(FTG_ST0E_ECB0, st0e__func_8010ECB0, (void *a, void *b), (a, b), a, b, 0)
+FTG_D(FTG_ST06_338C, st06__func_8010338C, (StgRec *p), (p), p, 0, 0)
+FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
+FTG_R(FTG_1D878, func_8001D878, (void), (), 0, 0, 0)
+FTG_V(FTG_5D7C0, func_8005D7C0, (void), (), 0, 0, 0)
+FTG_V(FTG_1E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_SHL02_8F08, shl_02__func_800D8F08, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
 FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(shl_02__func_800D8F08, __real_shl_02__func_800D8F08), "projectile setup signature");
@@ -1841,3 +1856,5 @@ FTG_D(FTG_ST1A_7930, st1a__func_80117930, (void *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_2CC8, st1a__func_80122CC8, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_25F4, st1a__func_801025F4, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
+
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");
