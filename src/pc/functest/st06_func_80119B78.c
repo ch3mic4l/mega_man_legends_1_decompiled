@@ -35,14 +35,23 @@ static void model(Image *p, int index, int kind, int mutant) {
     c = p->pool + i * SLOT;
     w32(p->inuse, used | (0x80000000u >> i));
     memset(c + 2, 0, 2); /* PS1-layout */
-    w32(c + 4, 0); w32(c + 8, 0); w32(c + 12, 0); w32(c + 16, 0); w32(c + 0x74, 0); w32(c + 0x78, 0); c[6] = 3; /* PS1-layout */
+        w32(c + 4, 0); /* PS1-layout */
+    w32(c + 8, 0); /* PS1-layout */
+    w32(c + 12, 0); /* PS1-layout */
+    w32(c + 16, 0); /* PS1-layout */
+    w32(c + 0x74, 0); /* PS1-layout */
+    w32(c + 0x78, 0); /* PS1-layout */
+    c[6] = 3; /* PS1-layout */
     w32(p->table + index * 4, 0x80000000u + POOL + i * SLOT);
     w32(c + 0x328, 0x80000000u + ACT); w32(p->act + 0x328, 0x80000000u + POOL + i * SLOT); /* PS1-layout */
     memcpy(&mask, p->mask, 2); mask |= 1u << index; memcpy(p->mask, &mask, 2);
     c[0] = 1; c[2] = mutant ? 0x21 : 0x20; c[3] = kind; c[4] = 0; /* PS1-layout */
     c[12] = 2; c[13] = index - 3; c[14] = 0; c[15] = 1; /* PS1-layout */
-    memcpy(c + 0x14, p->act + 0x14, 6); memcpy(c + 0x1c, p->act + 0x1c, 12); /* PS1-layout */
-    memset(c + 0x54, 0, 2); memcpy(c + 0x56, p->act + 0x56, 2); memset(c + 0x58, 0, 2); /* PS1-layout */
+        memcpy(c + 0x14, p->act + 0x14, 6); /* PS1-layout */
+    memcpy(c + 0x1c, p->act + 0x1c, 12); /* PS1-layout */
+        memset(c + 0x54, 0, 2); /* PS1-layout */
+    memcpy(c + 0x56, p->act + 0x56, 2); /* PS1-layout */
+    memset(c + 0x58, 0, 2); /* PS1-layout */
 }
 void functest_st06_func_80119B78(void) {
     Image saved, in, want, got, mut; int index, scenario, i, killed = 0;
