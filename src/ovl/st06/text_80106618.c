@@ -96,7 +96,7 @@ void func_801067CC(StgHdlRec *arg0) {
     arg0->fA4 = PS1_A(D_801245B0);
     for (i = 0; i < 2; i++) {
         u8 *spawned = func_8001EAE8(rec);
-        spawned[6] &= 0xDF;
+        spawned[6] &= 0xDF; /* PS1-layout: object flag byte +6 */
         rec += 0x14;
     }
     D_800B51B8 = 3;
