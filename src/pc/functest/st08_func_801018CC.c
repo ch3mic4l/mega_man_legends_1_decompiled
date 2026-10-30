@@ -98,7 +98,7 @@ void functest_st08_func_801018CC(void){
     u8 *save=malloc(PS1_RAM_SIZE);u32 i,j,k;int want;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);
     ft_gen_hook=hook;ft_hook_func_8001A050=sound;ft_hook_Sce_flag_test=query;
-    for(i=0;i<3200;i++){
+    for(i=0;i<3212;i++){
         ram=initial;for(j=0;j<PS1_RAM_SIZE;j++)ram[j]=(u8)(j*19u+i);
         ram[REC+4]=(u8)(i%17);ram[REC+5]=(u8)((i/17)%2);ram[REC]=255;
         sw(0x98A58,((i/3)%2?0:0x08000000u)|((i/7)%2?0:1));ram[0x98788]=(u8)((i/5)%2);sh(0x98A72,(i/11)%2);
@@ -107,6 +107,16 @@ void functest_st08_func_801018CC(void){
         ram[0xC4C52]=(u8)(i/2%256);sw(0xBC748,motion_edges[(i/17)%10]);sw(0xBC770,motion_edges[(i/34)%10]);
         if(i>1700){sw(0xBC748,rnd());sw(0xBC770,rnd());}
         ready=(int)((i/29)%2);poll=(int)((i/31)%2);rank=(int)((i/37)%5);flag=(int)((i/41)%2);mutate=(int)((i/43)%2);
+        /* State 7 must reward equality: test threshold-1, threshold and
+         * threshold+1 at every level, with both entry gates open. */
+        if(i>=3200){
+            u32 level=(i-3200)/3;
+            ram[REC+4]=7;sw(0x98A58,0);ram[0x98788]=0;
+            sw(0xC1C30,level);
+            for(j=0;j<4;j++)ram[0x11320C+8*j]=(u8)(40+20*j);
+            ram[0xC4C52]=(u8)(40+20*level+(i-3200)%3-1);
+            rank=0;flag=0;mutate=0;
+        }
         memcpy(expected,initial,PS1_RAM_SIZE);memset(logs,0,sizeof logs);ram=expected;which=0;nlog=0;model();want=nlog;
         memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st08__func_801018CC(ps1ram+REC);
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
