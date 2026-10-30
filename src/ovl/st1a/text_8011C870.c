@@ -2678,7 +2678,8 @@ void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 
 
 /* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
-void func_80122DEC(StgFade *arg0) {
+void func_80122DEC(StgRec *rec) {
+    StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 left = arg0->steps - arg0->step;
 
     if (arg0->steps == 0 ||
@@ -2696,7 +2697,8 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
 
 #ifdef NON_MATCHING
 /* Identical to func_80122DEC (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
-void func_80122FA0(StgFade *arg0) {
+void func_80122FA0(StgRec *rec) {
+    StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 left = arg0->steps - arg0->step;
 
     if (arg0->steps == 0 ||
