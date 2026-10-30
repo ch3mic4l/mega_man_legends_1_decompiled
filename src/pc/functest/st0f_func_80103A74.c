@@ -31,13 +31,16 @@ static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 limit) {
     events[n++]=3; r->f56=-1; return delta;
 }
 static void camera(void) { events[n++]=8; r->f09=9; }
+static u32 busy_hook(void) { return (u32)generic(FTG_BUSY3A13C, 0, 0, 0); }
 static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
 void functest_st0f_func_80103A74(void) {
     static const s32 turns[]={0,1,0x10000,0x7fffffff};
     u8 saved[SIZE], expected[SIZE], old00, oldbd; u8 oldbusy=D_800987B0[0];
     PL_WORK *pl=(PL_WORK *)D_800B51B0; unsigned phase, b, t, i; int want[10], count;
+    FtBusyQuery *oldquery=ft_hook_func_8003A13C;
     r=(StgRec *)(ps1ram+REC); memcpy(saved,r,SIZE); old00=pl->f00; oldbd=pl->fBD;
     ft_gen_hook=generic; ft_hook_func_80031BEC=turn; ft_hook_camera_end_restore=camera;
+    ft_hook_func_8003A13C=busy_hook;
     for(phase=0;phase<6;phase++) for(b=0;b<2;b++) for(t=0;t<4;t++) {
         for(i=0;i<SIZE;i++) { expected[i]=(u8)(i*11u+phase); }
         expected[9]=phase; w16(expected+0x56,0x8001); w16(expected+0x64,0x30); w16(expected+0x348,0xfedc);
@@ -59,4 +62,5 @@ void functest_st0f_func_80103A74(void) {
         FT_CHECK(pl->fBD==((phase==4 && !b && ((u32)delta<<16)==0)?0xbf:0xff));
     }
     ft_gen_hook=NULL; ft_hook_func_80031BEC=NULL; ft_hook_camera_end_restore=NULL; D_800987B0[0]=oldbusy; pl->f00=old00; pl->fBD=oldbd; memcpy(r,saved,SIZE);
+    ft_hook_func_8003A13C=oldquery;
 }

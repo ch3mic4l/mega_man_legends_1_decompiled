@@ -25,6 +25,12 @@ typedef void FtMode(s32 arg);                    /* func_8005DC10 */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
 typedef void FtNone(void);                       /* st05__func_80107DB4 */
 
+/* Query doubles belong to their requesting test; other tests run these queries. */
+typedef s32 FtReadyQuery(void);
+typedef u32 FtBusyQuery(void);
+extern FtReadyQuery *ft_hook_func_8001D878;
+extern FtBusyQuery *ft_hook_func_8003A13C;
+
 extern FtFlagQuery *ft_hook_Sce_flag_test;
 extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_Map_cell_tile;

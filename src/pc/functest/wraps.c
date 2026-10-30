@@ -505,7 +505,13 @@ FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec *a), (a), a, 0, 0)
 FTG_DR(FTG_ST0E_ECB0, st0e__func_8010ECB0, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST06_338C, st06__func_8010338C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
-FTG_R(FTG_1D878, func_8001D878, (void), (), 0, 0, 0)
+FtReadyQuery *ft_hook_func_8001D878;
+s32 __real_func_8001D878(void);
+s32 __wrap_func_8001D878(void) {
+    return ft_hook_func_8001D878 ? ft_hook_func_8001D878() : __real_func_8001D878();
+}
+extern s32 func_8001D878(void);
+_Static_assert(FT_SAME_TYPE(__wrap_func_8001D878, func_8001D878), "ready signature");
 FTG_V(FTG_5D7C0, func_8005D7C0, (void), (), 0, 0, 0)
 FTG_V(FTG_1E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_SHL02_8F08, shl_02__func_800D8F08, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
@@ -546,9 +552,10 @@ FTG_D(FTG_ST0F_3C28, st0f__func_80103C28, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_ST0F_3CD8, st0f__func_80103CD8, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_ST0F_3E08, st0f__func_80103E08, (void), (), 0, 0, 0)
 FTG_R(FTG_TURN1D5C, func_80031D5C, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
+FtBusyQuery *ft_hook_func_8003A13C;
 u32 __real_func_8003A13C(void);
 u32 __wrap_func_8003A13C(void) {
-    return ft_gen_hook ? (u32)ft_gen_hook(FTG_BUSY3A13C, 0, 0, 0) : __real_func_8003A13C();
+    return ft_hook_func_8003A13C ? ft_hook_func_8003A13C() : __real_func_8003A13C();
 }
 extern s32 func_80031D5C(s32, s32, s32);
 extern u32 func_8003A13C(void);
