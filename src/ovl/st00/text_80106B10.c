@@ -1031,7 +1031,91 @@ void func_80107FAC(StgRec *obj) {
     }
 }
 
+typedef struct {
+    u8 pad00[8];
+    u16 f08;
+    u8 pad0A[0x32];
+    s16 f3C;
+} St00Patrol;
+PS1_LAYOUT(St00Patrol, 0x3E);
+
+extern s16 D_8011C0B4, D_8011C0B6, D_8011C0B8, D_8011C0BA;
+extern s16 D_8011C0C0, D_8011C0C2, D_8011C0C4, D_8011C0C6;
+extern s16 D_8011C12C, D_8011C12E, D_8011C130, D_8011C132;
+
+#ifdef NON_MATCHING
+void func_80108220(StgRec *rec) {
+    St00Patrol *patrol = PS1_P(St00Patrol, PS1_A(rec) + 0x4E0);
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 height;
+    u32 dx, dz;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 1;
+        patrol->f08 = 0;
+        /* fall through */
+    case 1:
+        dx = pl->pos.x - D_8011C0B4;
+        dz = pl->pos.z - D_8011C0B6;
+        if ((u32)dx < (u32)D_8011C0B8 &&
+            (u32)dz < (u32)D_8011C0BA) {
+            rec->f09 = 10;
+            rec->f0D = 9;
+            goto clear_state;
+        }
+        dx = pl->pos.x - D_8011C12C;
+        dz = pl->pos.z - D_8011C12E;
+        if ((u32)dx > (u32)D_8011C130 ||
+            (u32)dz > (u32)D_8011C132) {
+            rec->f09 = 0;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            rec->fAC = rec->fAD;
+            return;
+        }
+        if ((u32)rec->f80 <= 0xC7FFF) {
+            rec->fAC = rec->fAD;
+            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x80, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
+                rec->f09 = 3;
+                rec->f0D = 13;
+            } else {
+                rec->f09 = 13;
+            }
+            goto clear_state;
+        }
+        if (patrol->f3C == 0 && (u32)rec->f80 > 0x200000) {
+            if (func_80031DCC((VECTOR *)&((StgMove *)rec)->fix, rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) == 0) {
+                rec->f09 = 3;
+                rec->f0D = 12;
+            } else {
+                rec->f09 = 12;
+            }
+            goto clear_state;
+        }
+        func_8002FEA4((u8 *)rec, 0x100, 0, 0);
+        func_8004B414((u8 *)rec);
+        if ((rec->fA4 & 3) == 0)
+            func_8001A050(0xC8, &rec->pos);
+        height = func_80048E6C((u8 *)rec);
+        rec->pos.y = height;
+        ((StgMove *)rec)->fix.y = (u32)height << 16;
+        dx = rec->pos.x - D_8011C0C0;
+        dz = rec->pos.z - D_8011C0C2;
+        if ((u32)dx > (u32)D_8011C0C4 ||
+            (u32)dz > (u32)D_8011C0C6) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            rec->f09 = 11;
+clear_state:
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+        }
+        return;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108220);
+#endif
 
 s32 func_80031E60(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern s16 D_8011C14C[3];
