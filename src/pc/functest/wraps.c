@@ -517,6 +517,7 @@ FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
 FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, Moji_work_stop_all, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
+FTG_V(FTG_D854, func_8001D854, (u8 n), (n), n, 0, 0)
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
@@ -692,6 +693,12 @@ FTP_V(FTP_REF, func_80052528, (s32 a), (a), a)
 FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
 FTP_V(FTP_1930, func_80031930, (u8 * rec), (rec), rec)
 FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
+FtFadeHook *ft_hook_fade;
+void __real_func_80036A88(s32 r, s32 g, s32 b, s32 near);
+void __wrap_func_80036A88(s32 r, s32 g, s32 b, s32 near) {
+    if (ft_hook_fade != NULL) ft_hook_fade(r, g, b, near);
+    else __real_func_80036A88(r, g, b, near);
+}
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
 FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
