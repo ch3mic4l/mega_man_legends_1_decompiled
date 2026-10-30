@@ -15,7 +15,7 @@ static u32 expected_table;
 s32 *__wrap_func_8002DC84(s32 *out, s32 arg, s32 index, s32 count) {
     if (!active) return __real_func_8002DC84(out, arg, index, count);
     FT_CHECK(arg == expected_arg && index == 0 && count == 5);
-    gets++; out[0] = 1; out[1] = 2; out[2] = 0x80151000; out[3] = 4;
+    gets++; out[0] = 1; out[1] = 2; out[2] = PS1_A(ps1ram + 0x151000); out[3] = 4;
     return out;
 }
 void __wrap_func_8002DE04(s32 (*dst)[2], s32 index, s32 *table) {

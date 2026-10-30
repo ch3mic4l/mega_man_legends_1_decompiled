@@ -31,8 +31,8 @@ void functest_st18_func_80100AE8(void) {
         expected[r + 8] = 0; /* reset double writes 0xFF, then the handler increments */
         put32(expected + r + 0x158, 0x02000200);
         put32(expected + r + 0x15C, 0x200);
-        put32(expected + 0x1078C4, 0x801023C8);
-        put32(expected + 0x1078C8, 0x80102418);
+        put32(expected + 0x1078C4, PS1_A(ps1ram + 0x1023C8));
+        put32(expected + 0x1078C8, PS1_A(ps1ram + 0x102418));
         for (i = 0; i < 24; i++) put16(expected + r + 0x186 + i * 8, 0x4210);
         put16(expected + r + 0x0E, 0);
         calls = 0;
