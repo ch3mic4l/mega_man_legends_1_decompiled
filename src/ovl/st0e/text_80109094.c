@@ -2485,7 +2485,30 @@ extern u32 D_80110CA8[];
 
 typedef s32 St0eCondFn(StgRec *);
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E8A0);
+/* Chooses the current map region and advances its prompt when the region's condition and flag allow it. */
+void func_8010E8A0(StgRec *rec) {
+    s8 i = 0; /* The loop increment is sign-extended from eight bits in the assembly. */
+    if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
+        rec->f08 = 2;
+        return;
+    }
+    rec->f0C = -1;
+    rec->pos.x = (s16)D_800B51C4[0] >> 9;
+    rec->pos.z = (s16)D_800B51C8[0] >> 9;
+    for (; i < 6; i++) {
+        if (func_8010ECB0(rec, D_80110C90 + i * 4)) {
+            rec->f0C = i;
+            break;
+        }
+    }
+    if (rec->f0C != -1 && !(((s32)D_800C1C84 >> PS1_SHIFT_COUNT(rec->f0C)) & 1) &&
+        PS1_FN(St0eCondFn, *PS1_P(u32, PS1_A(D_80110C78) + (u32)(rec->f0C * 4)))(rec) &&
+        !Sce_flag_test(*PS1_P(u32, PS1_A(D_80110CA8) + (u32)(rec->f0C * 4)))) {
+        i = (3 >> PS1_SHIFT_COUNT(rec->f0C)) & 1; /* Reuses the dead loop counter: without reuse, 6 lines differ. */
+        rec->f09 = i == 0 ? 2 : 1;
+        rec->state = 0;
+    }
+}
 
 /* Switch on state. 0: unless mask 0x08000000 of D_80098A58 is set, pos.x and pos.z = the player's
  * D_800B51C4/D_800B51C8 halfword >> 9; when func_8010ECB0(rec, D_80110C90 + f0C * 4) != 0 state++, else f09 = 0
@@ -2584,7 +2607,8 @@ s32 func_8010ECB0(void *arg0, void *arg1) {
 }
 
 /* Returns 0 when Sce_flag_test of 0x604, 0x605 and 0x606 are all nonzero, else 1. */
-s32 func_8010ED14(void) {
+s32 func_8010ED14(StgRec *rec) {
+    (void)rec;
     if (Sce_flag_test(0x604U) != 0) {
         if (Sce_flag_test(0x605U) != 0) {
             if (Sce_flag_test(0x606U) != 0) {
