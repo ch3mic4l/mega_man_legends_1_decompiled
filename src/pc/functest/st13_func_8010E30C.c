@@ -257,7 +257,8 @@ void functest_st13_func_8010E30C(void) {
         in.b1 = (u8)v[1];
         in.b2 = (u8)v[2];
         in.f56 = (u16)NEXT();
-        in.ret = (s32)(NEXT() << 4) >> (NEXT() % 20u);
+        in.ret = (s32)(NEXT() << 4);
+        in.ret >>= NEXT() % 20u;
         in.scr = NEXT() % 3u == 0 ? (int)(NEXT() & 0xFFFFu) : NS;
         in.fa7 = NEXT() % 3u == 0 ? 0xFFu : (u8)NEXT();
         in.st = (u8)NEXT();

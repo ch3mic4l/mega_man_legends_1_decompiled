@@ -160,8 +160,15 @@ void functest_st13_func_8010D928(void) {
 
 #define NEXT() rnd_next(&s)
         in.f03 = NEXT() % 3u != 0 ? 2 : (u8)(NEXT() % 4u);
-        in.w8 = NEXT() % 4u != 0 ? (0x60000u | (NEXT() % 3u == 0 ? (NEXT() & 0xFFu) : 0u) | (NEXT() % 3u == 0 ? (NEXT() & 0xFFu) << 24 : 0u))
-                                 : (NEXT() % 2u == 0 ? 0x70000u + (NEXT() % 3u) * 0x100u : NEXT());
+        if (NEXT() % 4u != 0) {
+            in.w8 = 0x60000u;
+            if (NEXT() % 3u == 0)
+                in.w8 |= NEXT() & 0xFFu;
+            if (NEXT() % 3u == 0)
+                in.w8 |= (NEXT() & 0xFFu) << 24;
+        } else {
+            in.w8 = NEXT() % 2u == 0 ? 0x70000u + (NEXT() % 3u) * 0x100u : NEXT();
+        }
         in.fca = (u8)NEXT();
         in.fcb = NEXT() % 3u == 0 ? (u8)(0xB0u + NEXT() % 8u) : (u8)(NEXT() % 3u == 0 ? NEXT() : NEXT() % 0xB4u);
         in.f44 = (u16)NEXT();

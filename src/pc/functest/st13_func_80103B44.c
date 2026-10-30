@@ -287,7 +287,8 @@ void functest_st13_func_80103B44(void) {
 
 #define NEXT() rnd_next(&s)
         in.f09 = NEXT() % 4u == 0 ? 6 : (u8)NEXT();
-        w32 = NEXT() << 8 ^ NEXT();
+        w32 = NEXT() << 8;
+        w32 ^= NEXT();
         in.fF8 = NEXT() % 6u == 0 ? (w32 & 0xC7FFFFFFu) : (NEXT() % 3u == 0 ? (0x08000000u << (NEXT() % 3u)) | (w32 & 0xC7FFFFFFu) : w32);
         in.f56 = (u16)NEXT();
         in.f48 = (u16)NEXT();
