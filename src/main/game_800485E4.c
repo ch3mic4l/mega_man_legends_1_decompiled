@@ -6877,12 +6877,12 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     if (buttons & 0x40200000) {
         slot->b71 = cur + 1;
         if ((s8)slot->b71 >= (s8)slot->b72) {
-            u8 *rec;
+            u32 rec;
 
             slot->flags &= 0xFEFFFFFF;
-            rec = (u8 *)&D_800C1B94[D_800989D4];
+            rec = PS1_A(D_800C1B94) + D_800989D4 * 16 + 4;
             for (i = 0; i < (s8)slot->b72; i++)
-                ((u16 *)(rec + 4))[i] = NAME_CELL(i)[2]; /* PS1-layout */
+                *PS1_P(u16, rec + i * 2) = NAME_CELL(i)[2]; /* PS1-layout: a name of 7+ runs on into the next records */
             ret = 1;
         } else {
             cur = NAME_CELL((s8)slot->b71)[2];

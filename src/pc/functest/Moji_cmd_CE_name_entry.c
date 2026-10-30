@@ -317,7 +317,7 @@ typedef struct {
 typedef struct {
     const char *name;
     Case c;
-    Store st[14];
+    Store st[20];
     s32 snd;
     unsigned sounds;
     s32 ret;
@@ -362,6 +362,11 @@ static const Row rows[] = {
      {.flags = 0x20000000u, .len = 1, .hba = 0x20, .rec = 0, .b71 = 4, .b73 = 7, .h86 = 9, .hbc = 3, .e0 = 0x88, .e4 = 0xFE, .b72 = 5},
      {{S, 4, 0x30800000u}, {S + 0xBC, 2, 0}, {S + 0x86, 2, 0}, {S + 0x73, 1, 0}, {S + 0x71, 1, 1}, {S + 0x72, 1, 1}, {E0, 1, 0x60}, {E4, 1, 0x02}, {W - 1, 1, 0x11}, {W - 2, 1, 0x80},
       {0xC1B98, 2, 0x11}, {S + 0x6C, 4, PS1(W + 2)}}, 0x82, 1, 1},
+    {"length 8, right past the end: the commit into record 14 runs past the 15 records (halfwords 6 and 7 at 0xC1C84 and 0xC1C86)",
+     {.flags = 0x01000000u, .b72 = 8, .b71 = 7, .hba = 0x20, .rec = 14, .h86 = 4, .hbc = 3, .e0 = 0x70, .e4 = 2, .nch = 8, .ch = {0x11, 0x18, 0x1F, 0x26, 0x2D, 0x34, 0x3B, 0x42}},
+     {{S, 4, 0x10800000u}, {S + 0x71, 1, 8}, {0xC1C78, 2, 0x11}, {0xC1C7A, 2, 0x18}, {0xC1C7C, 2, 0x1F}, {0xC1C7E, 2, 0x26}, {0xC1C80, 2, 0x2D}, {0xC1C82, 2, 0x34}, {0xC1C84, 2, 0x3B},
+      {0xC1C86, 2, 0x42}, {W - 23, 1, 0x80}, {W - 20, 1, 0x80}, {W - 17, 1, 0x80}, {W - 14, 1, 0x80}, {W - 11, 1, 0x80}, {W - 8, 1, 0x80}, {W - 5, 1, 0x80}, {W - 2, 1, 0x80},
+      {S + 0x6C, 4, PS1(W + 2)}}, 0x82, 1, 1},
     {"length 0x80 (negative): right commits nothing, ret 1",
      {.flags = 0x01000000u, .b72 = 0x80, .b71 = 0x10, .hba = 0x20, .e0 = 0x70, .e4 = 2},
      {{S, 4, 0x10800000u}, {S + 0x71, 1, 0x11}, {S + 0x6C, 4, PS1(W + 2)}}, 0x82, 1, 1},
@@ -395,7 +400,7 @@ static int row_run(const Row *r) {
     ft_gen_hook = NULL;
     fm_save(&im_c);
     fm_copy(&im_want, &im_entry);
-    for (k = 0; k < 14 && r->st[k].size != 0; k++)
+    for (k = 0; k < sizeof(r->st) / sizeof(r->st[0]) && r->st[k].size != 0; k++)
         memcpy(im_want.ram + r->st[k].off, &r->st[k].val, r->st[k].size);
     memset(&want, 0, sizeof(want));
     want.n = r->sounds;
