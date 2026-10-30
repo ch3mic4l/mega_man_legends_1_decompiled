@@ -299,7 +299,7 @@ void func_8010CDB0(StgRec *arg0) {
             arg0->fAC = 0xB;
             arg0->f0B = 0xA;
             arg0->f46 = 0;
-            *(u32 *)&arg0->f48 = 0; /* PS1-layout: a word over f48 and f4A */
+            *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
             arg0->f1C = arg0->pos.x * 0x10000;
             arg0->f20 = arg0->pos.y * 0x10000;
         }

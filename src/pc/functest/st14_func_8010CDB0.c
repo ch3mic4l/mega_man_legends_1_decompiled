@@ -87,6 +87,7 @@ static void h_move(u8 *rec, s32 a, s32 b, s32 c) { log_call(cur_log, ps1ram + RE
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls */
 static void model(u8 *im, Log *l, unsigned flaw) {
     u8 *r = im + REC;
+    /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
     u8 *g = r + 0x328;
     s32 x = rds(r + 0x14), y = rds(r + 0x16), t, a, d, v;
     u32 st = r[0xB];
@@ -110,15 +111,18 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             r[0xB] = 1; /* PS1-layout */
         }
         wr16(g + 0x3A, (u32)t);        /* PS1-layout */
+        /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
         wr16(g + 0x38, rd16(r + 0x56)); /* PS1-layout */
         wr16(g + 0xA, 0x1E);            /* PS1-layout */
         wr16(g + 8, 0x1E);              /* PS1-layout */
         d = rds(g + 0x3A) - rds(g + 0x38); /* PS1-layout */
         if (flaw == 3 ? d > 0x800 : d >= 0x800) {
+            /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
             wr16(g + 0x38, rd16(g + 0x38) + 0x1000); /* PS1-layout */
         } else {
             d = rds(g + 0x38) - rds(g + 0x3A); /* PS1-layout */
             if (flaw == 4 ? d > 0x800 : d >= 0x800)
+                /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
                 wr16(g + 0x3A, rd16(g + 0x3A) + 0x1000); /* PS1-layout */
         }
         break;
@@ -126,10 +130,12 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     case 5:
         a = (s16)(rd16(g + 8) - 1);  /* PS1-layout */
         wr16(g + 8, (u32)a);         /* PS1-layout */
+        /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
         wr16(r + 0x56, (u32)((a * rds(g + 0x38) + (rds(g + 0xA) - a) * rds(g + 0x3A)) / rds(g + 0xA))); /* PS1-layout */
         if (flaw == 5 ? rds(g + 8) <= 0 : rds(g + 8) == 0) { /* PS1-layout */
             r[0xB] = (u8)(st == 1 || flaw == 7 ? 2 : 6);      /* PS1-layout */
             wr16(r + 0x44, 0x200);                            /* PS1-layout */
+            /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
             wr16(r + 0x56, rd16(g + 0x3A) & (flaw == 6 ? 0x7FFu : 0xFFFu)); /* PS1-layout */
         }
         break;
@@ -147,6 +153,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
     case 4:
         r[0xAC] = 1; /* PS1-layout */
         r[0xB] = 6;  /* PS1-layout */
+        /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
         wr16(r + 0x56, (rd16(r + 0x56) + (flaw == 12 ? 0x400u : 0x800u)) & 0xFFF); /* PS1-layout */
         break;
     case 6:
@@ -196,6 +203,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
         log_call(l, r, REC, v, 0, 0);                              /* PS1-layout */
         if (rds(r + 0x44) == 0) { /* PS1-layout */
             r[0xAC] = 0; /* PS1-layout */
+            /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
             wr16(g + 4, rd16(g + 4) | (flaw == 15 ? 2u : 1u)); /* PS1-layout */
         }
         break;
@@ -356,6 +364,7 @@ void functest_st14_func_8010CDB0(void) {
     for (i = 0; i < sizeof lits / sizeof lits[0]; i++) {
         char name[32];
         const u8 *r = ps1ram + REC;
+        /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
         const u8 *g = r + 0x328;
         const Lit *L = &lits[i];
         int bad;
@@ -368,6 +377,7 @@ void functest_st14_func_8010CDB0(void) {
         if (L->chk)
             bad = bad || rd32(r + 0x1C) != L->o1C || rd32(r + 0x20) != L->o20 || rd32(r + 0x48) != L->o48; /* PS1-layout */
         if (bad) {
+            /* PS1-layout: the record bytes at the offsets of the asm, +0x328 the sub-record g */
             fprintf(stderr, "st14 func_8010CDB0 (%s): by construction: state %02X/%02X, +AC %02X/%02X, f56 %04X/%04X, f44 %04X/%04X, f46 %04X/%04X, g4 %04X/%04X, g8 %04X/%04X, g38 %04X/%04X, g3A %04X/%04X, pos %d,%d / %d,%d, calls %d/%d (got/want)\n", name, /* PS1-layout */
                     r[0xB], L->o0B, r[0xAC], L->oAC, rd16(r + 0x56), L->o56, rd16(r + 0x44), L->o44, rd16(r + 0x46), L->o46, rd16(g + 4), L->og4, rd16(g + 8), L->og8, /* PS1-layout */
                     (unsigned)(u16)rds(g + 0x38), (unsigned)(u16)L->og38, (unsigned)(u16)rds(g + 0x3A), (unsigned)(u16)L->og3A, rds(r + 0x14), rds(r + 0x16), L->ox, L->oy, clog.n, L->calls); /* PS1-layout */
