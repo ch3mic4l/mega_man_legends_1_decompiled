@@ -721,9 +721,38 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
     RotMatrixZ(arg1[3], temp_s0);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_801254E8.c). Best device-free form 29 lines off,
+ * 232 B vs 228 B: the asm stores pk[2] before the constant words and keeps pk/constants in a2/a1/a0. docs/hard-m7-stageasm24.md. */
 u32 *func_8002D464(void);
 
+void func_801254E8(StgRec *obj, StgRec *partner) {
+    StgPos *pos;
+    u32 *pk;
+    u32 step;
+
+    pos = &obj->f38;
+    step = (partner->f10 - 5) & 0xFF;
+    pk = func_8002D464();
+    if (step < 0x10) {
+        pk[1] = (step * 8) | 0x2E000000;
+    } else if (step >= 0x21) {
+        pk[1] = ((0x30 - step) * 8) | 0x2E000000;
+    } else {
+        pk[1] = 0x2E000080;
+    }
+    pk[2] = ((pos->x - 0x18) & 0xFFFF) | ((pos->y + 0x24) << 16);
+    pk[7] = 0x7FA0;
+    pk[9] = 0x7FBF;
+    pk[3] = 0x3D4860A0;
+    pk[5] = 0x2E60BF;
+    pk[6] = 8;
+    pk[8] = 8;
+    pk[4] = pos->z - 0x10;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);
+#endif
 
 /* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
