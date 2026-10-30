@@ -14,6 +14,11 @@ typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
 extern FtSt1aSpawn *ft_hook_st1a_B320;
 extern FtSt1aBurst *ft_hook_st1a_B440;
 
+typedef s32 FtHit37694(u8 *, s32);
+typedef void FtVectorNormalS(VECTOR *, SVECTOR *);
+extern FtHit37694 *ft_hook_hit37694;
+extern FtVectorNormalS *ft_hook_VectorNormalS;
+
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern FtCone *ft_hook_func_80031DCC;
 typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
@@ -243,6 +248,7 @@ enum {
     FTG_DIST303CC, FTG_ST0B_6C90, FTG_ST0B_6F6C,
     FTG_ST05_25FBC, FTG_ST05_25FF8, FTG_ST05_267B0,
     FTG_ST1A_39DC, FTG_ST1A_3A14, FTG_ST1A_3A4C,
+    FTG_ST1A_22CC8, FTG_ST1A_22BC8,
     FTG_N
 };
 

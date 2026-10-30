@@ -1727,3 +1727,17 @@ StgFx *__real_st1a__func_8012B440(s16,s16,s8,s16,s32,s32);
 StgFx *st1a__func_8012B440(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
     return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__func_8012B440(a,b,c,d,e,f);
 }
+
+/* st1a homing trail: hit/normalization and the two tail helpers. */
+FTG_D(FTG_ST1A_22CC8, st1a__func_80122CC8, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST1A_22BC8, st1a__func_80122BC8, (StgRec *a), (a), a,0,0)
+FtHit37694 *ft_hook_hit37694;
+FtVectorNormalS *ft_hook_VectorNormalS;
+s32 __real_func_80037694(u8 *, s32);
+s32 __wrap_func_80037694(u8 *a, s32 b) {
+    return ft_hook_hit37694 ? ft_hook_hit37694(a,b) : __real_func_80037694(a,b);
+}
+void __real_VectorNormalS(VECTOR *, SVECTOR *);
+void __wrap_VectorNormalS(VECTOR *a, SVECTOR *b) {
+    if (ft_hook_VectorNormalS) ft_hook_VectorNormalS(a,b); else __real_VectorNormalS(a,b);
+}
