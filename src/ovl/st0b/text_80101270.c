@@ -2454,7 +2454,121 @@ void func_80105790(StgRec *arg0) {
     *(u32 *)(sub + 0x64) = *(u32 *)(sub + 0x64) + 1; /* PS1-layout */
 }
 
+#ifdef NON_MATCHING
+extern s16 D_8011AB24[];
+extern s16 D_8011AB5C[];
+extern u16 D_8011ABA4[];
+extern u8 D_8011ABA6[];
+void func_80106F6C(StgRec *);
+
+/* PS1-layout: offsets are within the complete stage record, not a subobject. */
+#define WALK_H(off) (*(u16 *)((u8 *)obj + (off)))
+#define WALK_W(off) (*(u32 *)((u8 *)obj + (off))) /* PS1-layout: complete record words */
+void func_801058E4(StgRec *obj) {
+    StgPos *target;
+    s32 speed;
+    s32 turn;
+    s32 i;
+
+    switch (obj->state) {
+    case 0:
+        obj->state++;
+        obj->fAC = 3;
+        obj->f44 = 0x180;
+        obj->f4C = 0x40;
+        WALK_H(0x384) = 0;
+        WALK_H(0x386) = 0;
+        WALK_H(0x45A) = 0x45F;
+        obj->f380 |= 0x200;
+        obj->f380 &= ~0x400;
+        WALK_W(0x460) += 2;
+        obj->pos.x = D_8011AB5C[0];
+        obj->pos.y = D_8011AB5C[1];
+        obj->pos.z = D_8011AB5C[2];
+        obj->f1C = (u32)(s32)D_8011AB5C[0] << 16;
+        obj->f20 = (u32)(s32)D_8011AB5C[1] << 16;
+        obj->f24 = (u32)(s32)D_8011AB5C[2] << 16;
+        obj->f56 = D_8011AB5C[3];
+        ((u8 *)obj)[0xFB] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0xFF] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x107] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x10B] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x10F] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x113] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x117] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x11B] = 0xFF; /* PS1-layout: component status byte */
+        /* fall through */
+    case 1:
+        target = PS1_P(StgPos, PS1_A(D_8011AB24) + (u32)((s8)D_800C1B61[0] * 32 + (s16)WALK_H(0x384) * 8));
+        WALK_W(0x454) = PS1_A(target);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)target, obj->f56, 0x40);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        if (func_800303CC(&obj->pos, &((PL_WORK *)D_800B51B0)->pos) <= 0x7FFFFF) {
+            speed = obj->f44;
+            if (speed != 0) obj->f44 = speed - 0x40;
+        } else {
+            speed = obj->f44;
+            if (speed < 0x300) obj->f44 = speed + 0x20;
+        }
+        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        target = PS1_P(StgPos, WALK_W(0x454));
+        if ((u32)(obj->pos.x + 0x200 - target->x) < 0x400 &&
+            (u32)(obj->pos.z + 0x200 - target->z) < 0x400) {
+            WALK_H(0x384)++;
+            if (*(s16 *)((u8 *)PS1_P(u8, WALK_W(0x454)) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
+                WALK_W(0x454) += 8;
+                obj->f0B = 0;
+                obj->state++;
+                WALK_H(0x384) = D_8011ABA4[0];
+            }
+        } else if ((s16)WALK_H(0x384) == 2) {
+            if (WALK_H(0x386) == 0) func_80106C90(obj);
+            WALK_H(0x386) = (WALK_H(0x386) + 1) & 0x3F;
+            obj->f380 |= 0x400;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&obj->pos, PS1_P(SVECTOR, WALK_W(0x454)), obj->f56, 0x40);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        if (func_800303CC(&obj->pos, PS1_P(StgPos, WALK_W(0x454))) <= 0x1FFFF) {
+            if (obj->f44 != 0) {
+                obj->f44 -= 0x40;
+                if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+            }
+        } else {
+            if (obj->f44 < 0x300) obj->f44 += 0x20;
+            if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        }
+        if (obj->f0B != 4) {
+            WALK_H(0x45A) -= 0x20;
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) func_80106F6C(obj);
+            if (obj->f0B != 4) {
+                WALK_H(0x384)--;
+                if (WALK_H(0x384) == 0) {
+                    i = 0;
+                    while (D_8011ABA6[obj->f0B * 8 + i] != 0xFF) {
+                        ((u8 *)obj)[0xFB + D_8011ABA6[obj->f0B * 8 + i] * 4] = 0;
+                        i++;
+                    }
+                    obj->f0B++;
+                    if (obj->f0B < 4) WALK_H(0x384) = D_8011ABA4[obj->f0B * 4];
+                }
+            }
+        }
+        if (obj->f44 == 0 && obj->f0B == 4) {
+            obj->state++;
+            obj->f380 |= 1;
+            WALK_W(0x460) += 2;
+        }
+        break;
+    }
+    WALK_W(0x3E4)++;
+}
+#undef WALK_H
+#undef WALK_W
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
+#endif
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */

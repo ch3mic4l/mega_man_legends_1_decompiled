@@ -1702,3 +1702,8 @@ FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
 FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 
 FTG_V(FTG_E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)
+
+/* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
+FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_6C90, st0b__func_80106C90, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST0B_6F6C, st0b__func_80106F6C, (StgRec *a), (a), a,0,0)
