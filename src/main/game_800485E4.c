@@ -6265,7 +6265,126 @@ none_left:
     }
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80056D10);
+extern u8 Sce_flag[];
+extern u16 D_80097F64[]; /* per list (D_80098850): the scene flag of the list's first "seen" bit; its "known" bits start 0x80 flags below */
+extern u8 D_80097F68[];  /* per list: the number of entries */
+extern u16 D_8008FD3C[]; /* per index: a price */
+
+/* A MojiCmdFn (opcodes 0xB8, 0xBE): lists the entries of list D_80098850 into D_800BE2F8 (count D_800989A8) by their scene-flag
+ * "seen"/"known" bits (both set when flag 0x2EE is set, else seen and not known), plus list 1's extra entries; then steps the parse
+ * position by the count as Moji_cmd_B5_jump_2cond does. Returns 1.
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_B8_answer_list_build.c. */
+#ifdef NON_MATCHING
+s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
+    u32 first = D_80097F64[D_80098850];
+    u32 seen;  /* PS1 addresses: a first flag below 0x80 puts the "known" bits before Sce_flag */
+    u32 known;
+    s16 h;
+    u8 c;
+    s32 i;
+    s32 old;
+    s32 cnt;
+    u8 entry;
+    s32 text_base, text_pos;
+    s32 pos;
+
+    D_800989A8 = 0;
+    D_8009899C = D_800988F4;
+    seen = PS1_A(Sce_flag) + (first >> 3);
+    known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
+    h = (s16)D_800B5260[0];
+    if (h >= 0xA0) {
+        D_8008FD3C[0x23] = D_8008FD3C[0x84];
+    } else {
+        /* PS1-layout: a gauge maximum far below 0xA0 indexes below the table (h = -32768: entry -1925) */
+        D_8008FD3C[0x23] = *PS1_P(u16, PS1_A(D_8008FD3C) + (u32)(0x85 - (0xA0 - h) / 16) * 2);
+    }
+    c = D_800C1B8D[0];
+    if (c >= 0x12) {
+        D_8008FD3C[0x25] = D_8008FD3C[0x93];
+    } else {
+        D_8008FD3C[0x25] = D_8008FD3C[0x82 + c];
+    }
+    for (i = 0; i < D_80097F68[D_80098850]; i++) {
+        if (Sce_flag_test(0x2EE) == 0) {
+            if (((*PS1_P(u8, known + (i >> 3)) | ~*PS1_P(u8, seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
+                if (D_80098850 != 1) {
+                    continue;
+                }
+                if (i == 3) {
+                    if ((s16)D_800B5260[0] == 0xA0) {
+                        continue;
+                    }
+                } else if (i != 5 || D_800C1B8D[0] == 0 || D_800C1B8D[0] >= 0x63) {
+                    continue;
+                }
+            }
+        } else {
+            if ((*PS1_P(u8, known + (i >> 3)) & *PS1_P(u8, seen + (i >> 3)) & (0x80 >> (i & 7))) == 0) { /* PS1-layout */
+                continue;
+            }
+            if (D_80098850 == 1) {
+                D_800BE2F8[D_800989A8] = i;
+                old = D_800989A8;
+                D_800989A8 = old + 1;
+                if (i < 0x20 || (u32)(i - 0x24) < 0x14 || (u32)(i - 0x4C) < 5) {
+                    D_800989A8 = old;
+                }
+                continue;
+            }
+        }
+        D_800BE2F8[D_800989A8] = i;
+        D_800989A8++;
+    }
+    cnt = D_800989A8;
+    if (cnt != 0) {
+        if ((u32)cnt < 5) {
+            pos = slot->w6C;
+            entry = PS1_P(u8, pos - cnt)[7];
+            if (entry == 0xFF) {
+                slot->w6C = pos + 7;
+            } else {
+                text_base = slot->w44;
+                slot->sC2 = entry;
+                if (text_base != 0) {
+                    text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+                } else {
+                    text_pos = D_8008CACC[entry];
+                }
+                slot->w48 = text_pos;
+                slot->w6C = text_pos;
+                slot->color = 0;
+                slot->colorSet = 0;
+                slot->b72 = 0;
+            }
+        } else {
+            slot->w6C += 7;
+        }
+    } else {
+        pos = slot->w6C;
+        entry = PS1_P(u8, pos)[2];
+        if (entry == 0xFF) {
+            slot->w6C = pos + 7;
+        } else {
+            text_base = slot->w44;
+            slot->sC2 = entry;
+            if (text_base != 0) {
+                text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+            } else {
+                text_pos = D_8008CACC[entry];
+            }
+            slot->w48 = text_pos;
+            slot->w6C = text_pos;
+            slot->color = 0;
+            slot->colorSet = 0;
+            slot->b72 = 0;
+        }
+    }
+    return 1;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_B8_answer_list_build);
+#endif
 
 /* A MojiCmdFn, the conditional text request [cmd, choice, slot_no, entry]: when the choice byte of D_80098A58 (its low byte, the answer of a window) equals the byte after the command, starts the message
  * in slot_no (a signed byte) as Moji_cmd_99_text_request does: the window's text start and the entry byte, or without it the entry-th text of D_8008CACC and entry 0xFF. The parse position steps by 4. Returns 1. */
@@ -6334,7 +6453,6 @@ s32 func_80057184(MojiSlot *slot) {
 }
 
 extern u8 D_80098930, D_80098B6C; /* in the $gp window */
-extern u16 D_8008FD3C[]; /* per index: a price */
 
 /* A MojiDrawFn (a script op of two bytes): looks up the entry D_800BE2F8[D_8009899C + slot->b71] plus the operand byte as an index D_80098930 into the price table D_8008FD3C, and
  * (when the flag 0x2EE is clear) tries to pay that price with func_8004327C; D_80098B6C is 1 when it paid, else 0. Steps the script two bytes. */
@@ -6756,7 +6874,118 @@ fill:
     slot->draw += 3;
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057FF8);
+#ifdef NON_MATCHING
+extern u8 D_8008D0AC[]; /* the 37 characters of the name entry ([]: lui addressing) */
+extern u8 D_800986E0;   /* the blinking colour of the current character (0x60..0x90) */
+extern u8 D_800986E4;   /* its step (+2 or -2) */
+
+/* A MojiCmdFn (opcode 0xCE): the name entry. Byte +1 of the command is the name length; the characters are byte +2 of the 3-byte cells
+ * before the parse position, cycled through D_8008D0AC by the pad while the current one blinks (D_800986E0). Returns 0 while editing,
+ * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. */
+s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
+    u32 buttons;
+    u16 i;
+    s32 ret;
+    u8 cur;
+
+#define NAME_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
+    ret = 0;
+    if (!(slot->flags & 0x1000000)) {
+        u8 len;
+
+        slot->flags |= 0x1000000;
+        slot->hBC = 0;
+        slot->h86 = 0;
+        len = PS1_P(u8, slot->w6C)[1];
+        slot->b73 = 0;
+        slot->b71 = 0;
+        slot->b72 = len;
+        D_800986E0 = 0x60;
+        D_800986E4 = 2;
+        for (i = 0; i < (s8)slot->b72; i++)
+            NAME_CELL(i)[2] = D_8008D0AC[0];
+    }
+    cur = slot->b71;
+    buttons = slot->hB8 | ((u32)slot->hBA << 16);
+    slot->flags |= 0x10000000;
+    if (buttons & 0x40200000) {
+        slot->b71 = cur + 1;
+        if ((s8)slot->b71 >= (s8)slot->b72) {
+            u32 rec;
+
+            slot->flags &= 0xFEFFFFFF;
+            rec = PS1_A(D_800C1B94) + D_800989D4 * 16 + 4;
+            for (i = 0; i < (s8)slot->b72; i++)
+                *PS1_P(u16, rec + i * 2) = NAME_CELL(i)[2]; /* PS1-layout: a name of 7+ runs on into the next records */
+            ret = 1;
+        } else {
+            cur = NAME_CELL((s8)slot->b71)[2];
+            for (i = 0; i < 0x25 && D_8008D0AC[i] != cur; i++)
+                ;
+            slot->h86 = i;
+        }
+        func_8001A008(0x82, 1, 0);
+    } else if (buttons & 0x10800000) {
+        if (cur != 0)
+            slot->b71 = cur - 1;
+        func_8001A008(0x83, 1, 0);
+        cur = NAME_CELL((s8)slot->b71)[2];
+        for (i = 0; i < 0x25 && D_8008D0AC[i] != cur; i++)
+            ;
+        slot->h86 = i;
+    } else if (slot->hBA & 0x10) {
+        slot->hBC = 0;
+        slot->h86++;
+        func_8001A008(0x81, 1, 0);
+    } else if ((buttons & 0x100010) == 0x10) {
+        if (slot->hBC >= 0xD) {
+            slot->hBC = 0xC;
+            slot->h86++;
+            func_8001A008(0x81, 1, 0);
+        } else {
+            slot->hBC++;
+        }
+    } else if (slot->hBA & 0x40) {
+        slot->hBC = 0;
+        slot->h86--;
+        func_8001A008(0x81, 1, 0);
+    } else if ((buttons & 0x400040) == 0x40) {
+        if (slot->hBC >= 0xD) {
+            slot->hBC = 0xC;
+            slot->h86--;
+            func_8001A008(0x81, 1, 0);
+        } else {
+            slot->hBC++;
+        }
+    }
+    if (slot->h86 >= 0x25)
+        slot->h86 = 0;
+    if (slot->h86 < 0)
+        slot->h86 = 0x24;
+    if ((u16)ret == 0) {
+        u8 step;
+
+        for (i = 0; i < (s8)slot->b72; i++)
+            NAME_CELL(i)[1] = 0x50;
+        NAME_CELL((s8)slot->b71)[2] = D_8008D0AC[slot->h86];
+        NAME_CELL((s8)slot->b71)[1] = D_800986E0;
+        step = D_800986E4;
+        D_800986E0 += step;
+        if (D_800986E0 == 0x90 || D_800986E0 == 0x60)
+            D_800986E4 = -step;
+    } else {
+        for (i = 0; i < (s8)slot->b72; i++)
+            NAME_CELL(i)[1] = 0x80;
+        slot->w6C += 2;
+    }
+#undef NAME_CELL
+    slot->flags |= 0x800000;
+    return ret;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_CE_name_entry);
+#endif
 
 extern u16 D_8008D8EC[];
 extern u8 D_8008D029[];
@@ -7499,7 +7728,137 @@ void func_80059E24(MojiSlot *slot) {
     slot->draw = D_8008CE5C[D_800BE2F8[answer]];
 }
 
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80059E74);
+#ifdef NON_MATCHING
+extern u8 D_8008D028[]; /* the digit characters '0'..'9' of the number entry ([]: lui addressing) */
+extern u8 D_800986E8;   /* the blinking colour of the current digit (0x60..0x90) */
+extern u8 D_800986EC;   /* its step (+2 or -2) */
+extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
+
+/* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
+ * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
+ * D_800C1B2C when func_8004327C refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
+ * FUNCTIONAL: test src/pc/functest/Moji_cmd_E9_number_entry.c. */
+s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
+    u16 i;
+    s32 ret;
+    s32 lim;
+    u8 cur;
+
+#define DIGIT_CELL(k) PS1_P(u8, slot->w6C - ((s8)slot->b72 - (k)) * 3)
+    ret = 0;
+    if (!(slot->flags & 0x1000000)) {
+        slot->flags |= 0x1000000;
+        slot->hBC = 0;
+        slot->h86 = 0;
+        slot->b71 = 4;
+        slot->cnt = 5;
+        slot->b73 = 0;
+        slot->b72 = PS1_P(u8, slot->w6C)[1];
+        D_800986E8 = 0x60;
+        D_800986EC = 2;
+        for (i = 0; i < (s8)slot->b72; i++)
+            DIGIT_CELL(i)[2] = D_8008D028[0];
+    }
+    cur = slot->b71;
+    slot->flags |= 0x10000000;
+    if (slot->cnt > 0) {
+        slot->cnt--;
+    } else if (slot->hBA & 0x4000) {
+        if (D_800987E0 != 0) {
+            func_8001A008(0x82, 1, 0);
+            ret = 1;
+            slot->flags &= 0xFEFFFFFF;
+        } else {
+            func_8001A008(0x1C6, 1, 0);
+        }
+    } else if (slot->hBA & 0x1000) {
+        func_8001A008(0x83, 1, 0);
+        ret = 1;
+        D_800987E0 = 0;
+        slot->flags &= 0xFEFFFFFF;
+    } else if (slot->hBA & 0x20) {
+        slot->b71 = cur + 1;
+        if ((s8)slot->b71 < (s8)slot->b72 - 1) {
+            for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != D_8008D028[i]; i++)
+                ;
+            slot->h86 = i;
+            func_8001A008(0x83, 1, 0);
+        } else {
+            slot->b71 = slot->b72 - 2;
+        }
+    } else if (slot->hBA & 0x80) {
+        if (cur != 0)
+            slot->b71 = cur - 1;
+        func_8001A008(0x83, 1, 0);
+        for (i = 0; i < 10 && DIGIT_CELL((s8)slot->b71)[2] != D_8008D028[i]; i++)
+            ;
+        slot->h86 = i;
+    } else if (slot->hBA & 0x10) {
+        slot->hBC = 0;
+        slot->h86++;
+        func_8001A008(0x81, 1, 0);
+    } else if (((slot->hB8 | ((u32)slot->hBA << 16)) & 0x100010) == 0x10) {
+        if (slot->hBC >= 0xD) {
+            slot->hBC = 0xC;
+            slot->h86++;
+            func_8001A008(0x81, 1, 0);
+        } else {
+            slot->hBC++;
+        }
+    } else if (slot->hBA & 0x40) {
+        slot->hBC = 0;
+        slot->h86--;
+        func_8001A008(0x81, 1, 0);
+    } else if (((slot->hB8 | ((u32)slot->hBA << 16)) & 0x400040) == 0x40) {
+        if (slot->hBC >= 0xD) {
+            slot->hBC = 0xC;
+            slot->h86--;
+            func_8001A008(0x81, 1, 0);
+        } else {
+            slot->hBC++;
+        }
+    }
+    if (slot->h86 >= 10)
+        slot->h86 = 0;
+    if (slot->h86 < 0)
+        slot->h86 = 9;
+    if ((u16)ret == 0) {
+        u8 step;
+
+        for (i = 0; i < (s8)slot->b72; i++)
+            DIGIT_CELL(i)[1] = 0x50;
+        DIGIT_CELL((s8)slot->b71)[2] = D_8008D028[slot->h86];
+        DIGIT_CELL((s8)slot->b71)[1] = D_800986E8;
+        step = D_800986EC;
+        D_800986E8 += step;
+        if (D_800986E8 == 0x90 || D_800986E8 == 0x60)
+            D_800986EC = -step;
+        D_800987E0 = 0;
+        for (i = 0; i < (s8)slot->b72 - 1; i++)
+            D_800987E0 = (u32)D_800987E0 * 10 + (DIGIT_CELL(i)[2] - D_8008D028[0]);
+        lim = func_8004327C(-D_80098AF4) != 0 ? D_800C1B2C[0] : D_80098AF4;
+        if ((u32)lim < (u32)D_800987E0) {
+            Moji_write_number(2, lim, PS1_A(D_800BE2F8));
+            for (i = 0; i < (s8)slot->b72 - 1; i++)
+                DIGIT_CELL(i)[2] = D_800BE2F8[1 + i];
+            D_800987E0 = lim;
+            slot->h86 = DIGIT_CELL((s8)slot->b71)[2] - D_8008D028[0];
+        }
+    } else {
+        Moji_write_number(2, D_800987E0, PS1_A(D_800BE2F8));
+        for (i = 0; i < (s8)slot->b72 - 1; i++)
+            DIGIT_CELL(i)[2] = D_800BE2F8[1 + i];
+        for (i = 0; i < (s8)slot->b72; i++)
+            DIGIT_CELL(i)[1] = 0x80;
+        slot->w6C += 2;
+    }
+#undef DIGIT_CELL
+    slot->flags |= 0x800000;
+    return ret;
+}
+#else
+INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_E9_number_entry);
+#endif
 
 /* A MojiCmdFn, the jump on the fade level: [cmd, lo, hi, entry in range, entry out of range]. The entry is the byte at +3 when the fade level D_800C1B70 lies in lo..hi (the bytes at +1 and +2),
  * else the byte at +4; 0xFF steps the parse position (+0x6C) past the 5 bytes. Any other entry is stored in the halfword +0xC2 and selects the entry-th offset of the halfword table at the window's
