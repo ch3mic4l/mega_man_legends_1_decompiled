@@ -1396,7 +1396,7 @@ void func_8010A54C(StgRec *);
 /* Calls func_8010A54C(rec), then f09++. */
 void func_80109B44(StgRec *arg0, u32 arg1) {
     func_8010A54C(arg0);
-    arg0->f09 = (u8) (arg0->f09 + 1);
+    arg0->f09 = arg0->f09 + 1;
 }
 
 void func_8010A148(u8 *);
@@ -1405,12 +1405,13 @@ s32 func_80109DF4(u8 *);
 /* Calls func_8010A148(rec). When the halfword result of func_80109DF4(rec) is 0 it moves the record with func_8002FEA4(rec, f44, 0, 0); otherwise f09 = 2, the halfword at +0xDE += (f44 * 3) >> 5 and func_80109FBC(rec) is called. */
 void func_80109B7C(StgRec *arg0, u32 arg1) {
     func_8010A148((u8 *)arg0);
+    /* arg0->f44 stays two rereads: a local for it costs 24 differing lines (124 -> 144 B). */
     if (((u32)func_80109DF4((u8 *)arg0) << 0x10) == 0) {
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         return;
     }
     *((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
-    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5));
+    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5);
     func_80109FBC(arg0);
 }
 
@@ -1432,7 +1433,7 @@ PS1_LAYOUT(StgSubCCCell, 0x1C);
 
 /* Moves a record along its cell track: advances f56/fDE by speed; once fDE passes
    0x400 it steps to the next cell (sets pos, f1C, f24, f09 = 1), else calls func_80109FBC. */
-void func_80109BF8(StgRec *rec) {
+void func_80109BF8(StgRec *rec, u32 arg1) {
     s8 side;
     u32 cdir;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -1453,7 +1454,7 @@ void func_80109BF8(StgRec *rec) {
         rec->pos.z = cell->f18;
         cdir = cell->dir;
         if (cdir == 0) {
-            rec->pos.x -= side * cell->f12;
+            rec->pos.x -= side * cell->f12; /* cell->f12 is reread 4x: a local differs in 46 lines (508 -> 476 B) */
             rec->pos.z -= 0x200;
         } else if (cdir == 1) {
             rec->pos.x -= 0x200;
@@ -1486,9 +1487,9 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A148);
  * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing. */
 void func_8010A418(StgRec *rec, s32 step) {
     s16 probe[3];
-    s16 dir_bits;
-    s16 h_back;
-    s16 h_fwd;
+    s16 dir_bits; /* s16: as s32 17 differing lines (308 -> 304 B) */
+    s16 h_back; /* s16: as s32 16 differing lines (308 -> 300 B) */
+    s16 h_fwd; /* s16: as s32 17 differing lines (308 -> 304 B) */
     s32 speed;
     if ((s16)step) {
         dir_bits = rec->f56 >> 10;
