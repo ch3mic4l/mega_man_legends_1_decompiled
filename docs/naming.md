@@ -2302,31 +2302,21 @@ face/UV words, depth/clip results, grid corners and primitive links.
 |---|---|---|---|
 | st1a `0x801022DC` | `Stg_flash_draw` | func (proposed) | behaviour: random bank shade and blend mode, full-screen tile and draw-mode packets linked into the display OT; FUNCTIONAL with packet equivalence test. |
 | st1a `0x8012F710` | `Stg_flash_palette` | data (proposed) | behaviour: flat 24-byte palette accessed at bank * 7 + random column 0..7; public users stay unchanged. |
+| st1a `0x80122DEC` | `Stg_colour_fade_step` (proposed); `record`, `fade`, `step` | func | FUNCTIONAL; four-channel signed fade, callback-aware counter reload, release after the last step. Shared endpoint/step fields keep their established names; m7-swfixst1b r1. |
+| st1a `0x80122FA0` | `Stg_colour_fade_step_alt` (proposed); `record`, `fade`, `step` | func | FUNCTIONAL; alternate entry with the same color/near fade and release rule. Shared globals retain their names; m7-swfixst1b r1. |
+| st1a `0x8011BA74` | `Stg_halo_effect_step` (proposed); `record`, `actor`, `effect`, `height`, `ground` | func | FUNCTIONAL; initializes the halo, moves over the ground/sine offset and releases its children at the last angle. Shared record fields and address globals retain their names; m7-swfixst1b r1. |
+| st1a `0x80103CB8` | `Stg_transition_step` (proposed); `record`, `slot`, `effect`, `source_address` | func | FUNCTIONAL; delayed owner-point effects and staged music/disc transition. Shared state and globals retain their names; m7-swfixst1b r1. |
+| st1a `0x8010441C` | `Stg_camera_entry_step` | func (proposed) | Timed player placement and camera entry; FUNCTIONAL proposal. |
+| st1a `0x80125628` | `Stg_object_matrix_step` | func (proposed) | Owner matrix attachment and substate rotation; FUNCTIONAL proposal. |
+| st1a `0x80129EC4` | `Stg_place_owner_orbit_sprite` | func (proposed) | Owner/player-relative orbit sprite; FUNCTIONAL proposal. |
+| st1a `0x801066A0` | `Stg_cutscene_player_track_step` | func (proposed) | Age-driven player placement and track calls; FUNCTIONAL proposal. |
+| st1a `0x8011BDD8` | `Stg_draw_radial_bands` | func (proposed) | Typed radial-band table and packet renderer; FUNCTIONAL proposal. |
+| st1a `0x80121968` | `Stg_init_scaled_motion` | func (proposed) | Kind-dependent movement initialization and initial matrix; FUNCTIONAL proposal. |
+| st1a `0x80121C14` | `Stg_step_scaled_motion` | func (proposed) | Vertical motion, impact and difficulty-dependent player follow; FUNCTIONAL proposal. |
+| st1a `0x8011CB80` | `Stg_choose_history_state` | func (proposed) | Mode-dependent state probabilities, life threshold and bounded history retries; FUNCTIONAL proposal. |
 
 The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addresses. Their public names and shared fields remain unchanged across lanes.
 
-| st1a `0x80122DEC` | `Stg_colour_fade_step` (proposed); `record`, `fade`, `step` | func | FUNCTIONAL; four-channel signed fade, callback-aware counter reload, release after the last step. Shared endpoint/step fields keep their established names; m7-swfixst1b r1. |
-| st1a `0x80122FA0` | `Stg_colour_fade_step_alt` (proposed); `record`, `fade`, `step` | func | FUNCTIONAL; alternate entry with the same color/near fade and release rule. Shared globals retain their names; m7-swfixst1b r1. |
-
-| st1a `0x8011BA74` | `Stg_halo_effect_step` (proposed); `record`, `actor`, `effect`, `height`, `ground` | func | FUNCTIONAL; initializes the halo, moves over the ground/sine offset and releases its children at the last angle. Shared record fields and address globals retain their names; m7-swfixst1b r1. |
-
-| st1a `0x80103CB8` | `Stg_transition_step` (proposed); `record`, `slot`, `effect`, `source_address` | func | FUNCTIONAL; delayed owner-point effects and staged music/disc transition. Shared state and globals retain their names; m7-swfixst1b r1. |
-
-| `func_8010441C` | `Stg_camera_entry_step` | st1a | Timed player placement and camera entry; FUNCTIONAL proposal. |
-
-| `func_80125628` | `Stg_object_matrix_step` | st1a | Owner matrix attachment and substate rotation; FUNCTIONAL proposal. |
-
-| `func_80129EC4` | `Stg_place_owner_orbit_sprite` | st1a | Owner/player-relative orbit sprite; FUNCTIONAL proposal. |
-
-| `func_801066A0` | `Stg_cutscene_player_track_step` | st1a | Age-driven player placement and track calls; FUNCTIONAL proposal. |
-
-| `func_8011BDD8` | `Stg_draw_radial_bands` | st1a | Typed radial-band table and packet renderer; FUNCTIONAL proposal. |
-
-| `func_80121968` | `Stg_init_scaled_motion` | st1a | Kind-dependent movement initialization and initial matrix; FUNCTIONAL proposal. |
-
-| `func_80121C14` | `Stg_step_scaled_motion` | st1a | Vertical motion, impact and difficulty-dependent player follow; FUNCTIONAL proposal. |
-
-| `func_8011CB80` | `Stg_choose_history_state` | st1a | Mode-dependent state probabilities, life threshold and bounded history retries; FUNCTIONAL proposal. |
 ### m7-ovlbig2: st0b VRAM strip step (2026-10-29)
 
 st0b `func_80117F30` (FUNCTIONAL) has a short comment and readable `obj`, `scroll`, `rc`, `dm`, `prim_ptr`, `ot` locals. Proposed name: `Stg_scroll_vram_strips` (observed behaviour; owning screen unknown). The byte fields and display-buffer global keep offset names because their wider roles are not established.
