@@ -2490,6 +2490,10 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
 
 #ifdef NON_MATCHING
 extern s16 D_80133100[];
+/* Advances kind-dependent vertical motion, saving both position forms.
+ * Changes state at the height boundary and may allocate an impact effect.
+ * Clamps velocity and scale, follows the player during the opening frames,
+ * then rotates and scales the matrix before the common motion update. */
 void func_80121C14(StgRec *record) {
     StgFx *effect;
     VECTOR scale;
@@ -2521,11 +2525,11 @@ void func_80121C14(StgRec *record) {
     if(record->f03 != 0) {
         follow_limit=D_800C1B6B>=2 ? 0x900u:0x800u;
         if((u32)record->f6E <= follow_limit) {
-        ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
-        ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
-        ((StgMove *)record)->fix.z=(u32)(s32)D_800B51C8[0]<<16;
-    }
+            ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
+            ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
+            ((StgMove *)record)->fix.z=(u32)(s32)D_800B51C8[0]<<16;
         }
+    }
     record->f09++;
     if(record->f6E>0x1000) record->f6E=0x1000;
     record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
