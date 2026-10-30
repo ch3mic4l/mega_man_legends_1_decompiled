@@ -2437,6 +2437,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
 
 #ifdef NON_MATCHING
+/* Releases the effect when its countdown expires, then rotates its matrix.
+ * Shrinks and clamps the signed size, updates depth for mode zero, and scales.
+ * Packs the size reloaded after the matrix calls into the draw color. */
 void func_80121ED4(StgRec *rec) {
     St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)rec + 0x88); /* PS1-layout */
     VECTOR scale;
