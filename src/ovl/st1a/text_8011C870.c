@@ -2829,28 +2829,36 @@ PS1_LAYOUT(StgFade, 0x34);
 void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 
 #ifdef NON_MATCHING
-void func_80122DEC(StgRec *rec) {
-    StgFade *arg0=(StgFade *)rec;
-    s32 step=arg0->step;
-    if (arg0->steps != 0) {
-    func_80036A88((arg0->to.x * (arg0->steps - step) + arg0->from.x * step) / arg0->steps, (arg0->to.y * (arg0->steps - step) + arg0->from.y * step) / arg0->steps, (arg0->to.z * (arg0->steps - step) + arg0->from.z * step) / arg0->steps, (arg0->to.w * (arg0->steps - step) + arg0->from.w * step) / arg0->steps);
-    arg0->step=(u8)(arg0->step+1);
-    if (arg0->steps < arg0->step) func_800318D8((u8 *)arg0);
-    } else func_800318D8((u8 *)arg0);
+/* Steps the four-channel color fade from its saved endpoints.
+ * Reads the duration and current step, then calls the color/near helper.
+ * Reloads the counter after that call and releases the record after the end.
+ * A zero duration releases immediately without calling the color helper. */
+void func_80122DEC(StgRec *record) {
+    StgFade *fade=(StgFade *)record;
+    s32 step=fade->step;
+    if (fade->steps != 0) {
+    func_80036A88((fade->to.x * (fade->steps - step) + fade->from.x * step) / fade->steps, (fade->to.y * (fade->steps - step) + fade->from.y * step) / fade->steps, (fade->to.z * (fade->steps - step) + fade->from.z * step) / fade->steps, (fade->to.w * (fade->steps - step) + fade->from.w * step) / fade->steps);
+    fade->step=(u8)(fade->step+1);
+    if (fade->steps < fade->step) func_800318D8((u8 *)fade);
+    } else func_800318D8((u8 *)fade);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
 #endif
 
 #ifdef NON_MATCHING
-void func_80122FA0(StgRec *rec) {
-    StgFade *arg0=(StgFade *)rec;
-    s32 step=arg0->step;
-    if (arg0->steps != 0) {
-    func_80036A88((arg0->to.x * (arg0->steps - step) + arg0->from.x * step) / arg0->steps, (arg0->to.y * (arg0->steps - step) + arg0->from.y * step) / arg0->steps, (arg0->to.z * (arg0->steps - step) + arg0->from.z * step) / arg0->steps, (arg0->to.w * (arg0->steps - step) + arg0->from.w * step) / arg0->steps);
-    arg0->step=(u8)(arg0->step+1);
-    if (arg0->steps < arg0->step) func_800318D8((u8 *)arg0);
-    } else func_800318D8((u8 *)arg0);
+/* Steps the four-channel color fade from its saved endpoints.
+ * Reads the duration and current step, then calls the color/near helper.
+ * Reloads the counter after that call and releases the record after the end.
+ * A zero duration releases immediately without calling the color helper. */
+void func_80122FA0(StgRec *record) {
+    StgFade *fade=(StgFade *)record;
+    s32 step=fade->step;
+    if (fade->steps != 0) {
+    func_80036A88((fade->to.x * (fade->steps - step) + fade->from.x * step) / fade->steps, (fade->to.y * (fade->steps - step) + fade->from.y * step) / fade->steps, (fade->to.z * (fade->steps - step) + fade->from.z * step) / fade->steps, (fade->to.w * (fade->steps - step) + fade->from.w * step) / fade->steps);
+    fade->step=(u8)(fade->step+1);
+    if (fade->steps < fade->step) func_800318D8((u8 *)fade);
+    } else func_800318D8((u8 *)fade);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122FA0);

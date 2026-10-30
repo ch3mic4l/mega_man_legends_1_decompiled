@@ -2277,3 +2277,6 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | st1a `0x8012F710` | `Stg_flash_palette` | data (proposed) | behaviour: flat 24-byte palette accessed at bank * 7 + random column 0..7; public users stay unchanged. |
 
 The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addresses. Their public names and shared fields remain unchanged across lanes.
+
+| st1a `0x80122DEC` | `Stg_colour_fade_step` (proposed); `record`, `fade`, `step` | func | FUNCTIONAL; four-channel signed fade, callback-aware counter reload, release after the last step. Shared endpoint/step fields keep their established names; m7-swfixst1b r1. |
+| st1a `0x80122FA0` | `Stg_colour_fade_step_alt` (proposed); `record`, `fade`, `step` | func | FUNCTIONAL; alternate entry with the same color/near fade and release rule. Shared globals retain their names; m7-swfixst1b r1. |
