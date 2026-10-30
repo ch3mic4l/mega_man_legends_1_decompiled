@@ -930,7 +930,7 @@ void func_801296F4(StgRec *rec) {
  * the original unassigned point halfword is defined as zero in C. */
 void func_80129714(void *record) {
     StgFx *rec = record;
-    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 53 lines, 188/252 B versus 46 lines, 204/252 B. */
+    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
     u32 *packet;
 
     for (panelIndex = 0; panelIndex < 9; panelIndex++) {
@@ -940,17 +940,17 @@ void func_80129714(void *record) {
         point.half[2] = 512;
         point.half[3] = 0;
         packet = func_8002D464();
+        /* Texture/color fields, then the captured point and panel coordinates. */
         packet[1] = 0x2E202020;
-        packet[6] = 0x40;
-        packet[8] = 0;
-        packet[2] = point.word[0];
-        /* Original copies the point's unassigned fourth halfword here;
-         * define it as zero and compare only the assigned z halfword. */
-        packet[4] = point.word[1];
         packet[3] = 0x3D480040;
         packet[5] = 0x002E005F;
         packet[7] = 0x1F40;
         packet[9] = 0x1F5F;
+        packet[2] = point.word[0];
+        packet[4] = point.word[1];
+        packet[6] = 0x40;
+        packet[8] = 0;
+
 
     }
 }
