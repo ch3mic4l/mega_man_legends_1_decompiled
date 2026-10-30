@@ -2041,6 +2041,7 @@ u32 func_8002466C(void) {
             p[7] = w->uv[i2];
         }
     }
+    /* PS1-layout: first of the four 0x28-byte quads. */
     addPrims(PS1_P(u32, w->slot), PS1_P(u32, lastq - 0x78), PS1_P(u32, last));
     return lastq;
 }
