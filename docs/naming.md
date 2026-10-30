@@ -2192,7 +2192,7 @@ face/UV words, depth/clip results, grid corners and primitive links.
 
 ### m7-ovlbig2: st0b VRAM strip step (2026-10-29)
 
-st0b `func_80117F30` (FUNCTIONAL) has a short comment and readable `obj`, `scroll`, `rc`, `dm`, `cursor`, `ot` locals. Proposed name: `Stg_scroll_vram_strips` (observed behaviour; owning screen unknown). The byte fields and display-buffer global keep offset names because their wider roles are not established.
+st0b `func_80117F30` (FUNCTIONAL) has a short comment and readable `obj`, `scroll`, `rc`, `dm`, `prim_ptr`, `ot` locals. Proposed name: `Stg_scroll_vram_strips` (observed behaviour; owning screen unknown). The byte fields and display-buffer global keep offset names because their wider roles are not established.
 
 ### m7-ovlbig2: st05 paired actor update (2026-10-29)
 
@@ -2200,7 +2200,7 @@ st05 `func_80113E6C` (FUNCTIONAL): proposed `Stg_update_paired_actor`, from the 
 
 ### m7-ovlbig2: st0b multi-part actor update (2026-10-29)
 
-st0b `func_801048FC` (FUNCTIONAL): proposed `Stg_update_multi_part_actor`, from its companion, animation, effect placement and table dispatch. The comment and locals identify the actor, companion, player, movement record, phase and effect positions. Globals and fields keep address/offset names where their wider roles are unknown.
+st0b `func_801048FC` (FUNCTIONAL): proposed `Stg_update_multi_part_actor`, from its companion, animation, effect placement and table dispatch. Parameter `obj` identifies the actor; locals are `data`, `companion`, `player`, `move`, `i`, `phase` and `y`. Globals and fields keep address/offset names where their wider roles are unknown.
 
 ### m7-ovlbig2: st08 score scene (2026-10-29)
 
