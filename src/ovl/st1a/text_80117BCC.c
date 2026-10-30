@@ -1970,6 +1970,7 @@ typedef struct {
     u32 f68;         /* 0x68, address of an effect object */
     u32 f6C;         /* 0x6C, address of an effect object */
 } StgHalSub;
+PS1_LAYOUT(StgHalSub, 0x70);
 
 /* The effect record func_80031518 returns, as func_8011BA74 fills it (PS1-layout: offsets in the comments). */
 typedef struct {
@@ -1988,6 +1989,7 @@ typedef struct {
     s16 f30;         /* 0x30 */
     s16 f32;         /* 0x32 */
 } StgHalFx;
+PS1_LAYOUT(StgHalFx, 0x34);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
 

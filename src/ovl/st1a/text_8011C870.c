@@ -2814,6 +2814,20 @@ void func_80122DA4(StgRec *arg0) {
     }
 }
 
+/* PS1-layout: signed colour/fog halfwords at +14 and +2c. */
+typedef struct {
+    u8 pad00[0x0A];
+    u8 step;
+    u8 steps;
+    u8 pad0C[0x08];
+    StgPos from;
+    u8 pad1C[0x10];
+    StgPos to;
+} StgFade;
+PS1_LAYOUT(StgFade, 0x34);
+
+void func_80036A88(s32 r, s32 g, s32 b, s32 near);
+
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122FA0);
