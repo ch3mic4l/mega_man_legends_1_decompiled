@@ -2286,3 +2286,5 @@ The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addr
 | st1a `0x80103CB8` | `Stg_transition_step` (proposed); `record`, `slot`, `effect`, `source_address` | func | FUNCTIONAL; delayed owner-point effects and staged music/disc transition. Shared state and globals retain their names; m7-swfixst1b r1. |
 
 | `func_8010441C` | `Stg_camera_entry_step` | st1a | Timed player placement and camera entry; FUNCTIONAL proposal. |
+
+| `func_80125628` | `Stg_object_matrix_step` | st1a | Owner matrix attachment and substate rotation; FUNCTIONAL proposal. |

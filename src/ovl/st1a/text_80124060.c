@@ -769,66 +769,70 @@ void func_801255CC(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
-void func_80125628(ObjHdr *h) {
-    StgRec *arg0 = (StgRec *)h;
-    VECTOR sp10;
-    SVECTOR sp20;
-    SVECTOR sp28;
+/* Build the staged object matrix and the derived attachment position.
+ * Substate zero copies the owner matrix in two load/store groups for overlap.
+ * The other substates rotate and scale the local matrix through GTE helpers.
+ * Preserve helper-visible writes and reload anchor coordinates after the call. */
+void func_80125628(ObjHdr *header) {
+    StgRec *record = (StgRec *)header;
+    VECTOR scale;
+    SVECTOR rotation;
+    SVECTOR position;
     StgRec *anchor;
-    s32 sub;
+    s32 substate;
 
-    switch (arg0->f08) {
+    switch (record->f08) {
     case 0:
-        arg0->f00 |= 6;
-        func_8002F9C4((u8 *)arg0, (u8 *)arg0 + 3 /* PS1-layout */);
-        arg0->f40 = 0x808080;
-        arg0->f08++;
+        record->f00 |= 6;
+        func_8002F9C4((u8 *)record, (u8 *)record + 3 /* PS1-layout */);
+        record->f40 = 0x808080;
+        record->f08++;
         /* fallthrough */
     case 1:
-        sub = arg0->f09;
-        if (sub == 0) {
-            anchor = (StgRec *)func_80036294(*(u8 *)&arg0->f0C); /* unsigned load (lbu) of the s8 field */
+        substate = record->f09;
+        if (substate == 0) {
+            anchor = (StgRec *)func_80036294(*(u8 *)&record->f0C); /* unsigned load (lbu) of the s8 field */
             /* PS1-layout: two 16-byte load/store groups, including partial overlap. */
             {
                 u32 *from = PS1_P(u32, PS1_A(anchor) + 0x1E8);
-                u32 *to = PS1_P(u32, PS1_A(arg0) + 0x18);
+                u32 *to = PS1_P(u32, PS1_A(record) + 0x18);
                 u32 a = from[0], b = from[1], c = from[2], d = from[3];
                 to[0] = a; to[1] = b; to[2] = c; to[3] = d;
                 a = from[4]; b = from[5]; c = from[6]; d = from[7];
                 to[4] = a; to[5] = b; to[6] = c; to[7] = d;
             }
-            sp20.vx = 0;
-            sp20.vy = (u32)((StgMove *)arg0)->ang.y + 0x5DCu;
-            sp20.vz = 0;
-            ApplyMatrixSV((MATRIX *)((u8 *)anchor + 0x1E8) /* PS1-layout */, &sp20, &sp28);
-            arg0->f38.x = sp28.vx + anchor->f180[0].vx;
-            arg0->f38.y = sp28.vy + anchor->f180[0].vy;
-            arg0->f38.z = sp28.vz + anchor->f180[0].vz;
-        } else if (sub == 1 || sub == 2) {
-            sp20.vx = 0;
-            sp20.vy = 0;
-            sp20.vz = 0x200;
-            RotMatrixYXZ(&sp20, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
-            sp10.vx = 0x200;
-            sp10.vy = 0x200;
-            sp10.vz = 0x200;
-            ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
-            sp20.vx = 0;
-            sp20.vy = ((StgMove *)arg0)->ang.y;
-            sp20.vz = 0;
-            ApplyMatrixSV((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp20, &sp28);
-            arg0->f38.x = sp28.vx;
-            arg0->f38.y = sp28.vy;
-            arg0->f38.z = sp28.vz;
-        } else if (sub == 3) {
-            sp20.vx = 0;
-            sp20.vy = 0;
-            sp20.vz = 0;
-            RotMatrixYXZ(&sp20, (MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */);
-            sp10.vx = 0x800;
-            sp10.vy = 0x800;
-            sp10.vz = 0x800;
-            ScaleMatrix((MATRIX *)((u8 *)arg0 + 0x18) /* PS1-layout */, &sp10);
+            rotation.vx = 0;
+            rotation.vy = (u32)((StgMove *)record)->ang.y + 0x5DCu;
+            rotation.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)anchor + 0x1E8) /* PS1-layout */, &rotation, &position);
+            record->f38.x = position.vx + anchor->f180[0].vx;
+            record->f38.y = position.vy + anchor->f180[0].vy;
+            record->f38.z = position.vz + anchor->f180[0].vz;
+        } else if (substate == 1 || substate == 2) {
+            rotation.vx = 0;
+            rotation.vy = 0;
+            rotation.vz = 0x200;
+            RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)record + 0x18) /* PS1-layout */);
+            scale.vx = 0x200;
+            scale.vy = 0x200;
+            scale.vz = 0x200;
+            ScaleMatrix((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, &scale);
+            rotation.vx = 0;
+            rotation.vy = ((StgMove *)record)->ang.y;
+            rotation.vz = 0;
+            ApplyMatrixSV((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, &rotation, &position);
+            record->f38.x = position.vx;
+            record->f38.y = position.vy;
+            record->f38.z = position.vz;
+        } else if (substate == 3) {
+            rotation.vx = 0;
+            rotation.vy = 0;
+            rotation.vz = 0;
+            RotMatrixYXZ(&rotation, (MATRIX *)((u8 *)record + 0x18) /* PS1-layout */);
+            scale.vx = 0x800;
+            scale.vy = 0x800;
+            scale.vz = 0x800;
+            ScaleMatrix((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, &scale);
         }
         break;
     }
