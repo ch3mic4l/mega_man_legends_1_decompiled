@@ -81,6 +81,7 @@ static void h1_rows(void (*draw)(u8 *), int bitfield) {
             continue; /* func_80024F30 has no screen cull. */
         lt_scene(1);
         lt_gte(0, 0x100, 160, 120);
+        pc_gte_mtc2(30, 0); /* LZCR = 32, also after restoring this snapshot through LZCS. */
         memset(g_scratch + 0x100, 0xA5, 0xC0);
         memcpy(g_scratch + 0x140, origin, sizeof(origin));
         lt_wr(g_scratch, 0x1C8, 0x00453EF4);

@@ -17,11 +17,13 @@
  * corner exchanged, a back face (-256). The links as `lt_apply_asm` (linktest.h), against the whole ordering table and every primitive's tag word, including the chained head's;
  * the scenes have a non-zero top byte in each slot (the old `setlen` / `addPrim` form leaves another image, asserted) and one scene is clean; a stray byte in a copy of the result
  * must be rejected. This is a link-path test, not the stage21 full-image fixture of the other five renderers (rendtest.h): it checks the ordering table, the named tag words, the write
- * pointer and the fill behind the last primitive, and nothing else. NOT covered: the other words of the primitives and the colour / fog words, the paths through the tint
+ * pointer and the fill behind the last primitive. The head1test.h asm-prefix model also compares whole images for first chained
+ * NCLIP/screen/depth culls and both trap boundaries (draw load through address 1; split slot 1 at scratch 0x13C), including every
+ * scratchpad byte, primitive coordinates and all 64 GTE registers. NOT covered on the ordinary drawn faces: the other words of the primitives and the colour / fog words, the paths through the tint
  * test and the size test, the 3 x 3 split path (a face with an area over 0x200), which calls func_8002466C (FUNCTIONAL C in src/main/game_800203A8.c, with its own pc_functest
- * test, func_8002466C.c; its own link is the bit-field `addPrims`, which is what its asm does: `and 0xFF000000`, `and 0xFFFFFF`, `or`), the faces dropped on the screen test or
- * the depth test, the GTE registers afterwards and the asm's instruction-by-instruction model. Hand mutation of the C under test (restoring `setlen` / `addPrim` at the slot site) that this test fails is listed in the commit. */
-#include "linktest.h"
+ * test, func_8002466C.c; its own link is the bit-field `addPrims`, which is what its asm does: `and 0xFF000000`, `and 0xFFFFFF`, `or`), general screen/depth cull cases and GTE state outside the named head-1 rows. There is no complete
+ * assembly model of ordinary drawn faces. Hand mutation of the C under test (restoring `setlen` / `addPrim` at the slot site) that this test fails is listed in the commit. */
+#include "head1test.h"
 
 #include "psyq/libgpu.h"
 
@@ -124,6 +126,7 @@ static void row_flag(const char *what, u32 backfl, int dropped) {
 }
 
 void functest_func_80025900(void) {
+    h1_rows(func_80025900, 0);
     row("dirty", 1);
     row("clean", 0);
     row_flag("back face, bit 24", 0x01000000, 1);
