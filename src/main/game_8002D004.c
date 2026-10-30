@@ -386,7 +386,80 @@ void func_8002D50C(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D50C);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: projects queued square effects, with optional depth colour.
+ * Equivalence test: src/pc/functest/func_8002D9A0.c. */
+extern MATRIX D_80097CD4[];
+void func_8002D9A0(void) {
+    u32 count = (u32)D_800988FC[0], i;
+    D_800988FC[0] = 0;
+    for (i = 0; i < count; i++) {
+        u8 *rec;
+        s32 center[3], depth;
+        u32 radius, sxy0, sxy1, fog;
+        u32 *slot;
+        SVECTOR corners[3] = {0};
+        gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
+        gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
+        rec = PS1_P(u8, D_800BE6D8[i]);
+        /* PS1-layout: centre XY +8, Z +10, radius +18, flags +20. */
+        gte_lwc2(0, rec + 8, 0);
+        gte_lwc2(1, rec + 0x10, 0);
+        gte_ld_wait();
+        gte_mvmva(1, 0, 0, 0, 0);
+        gte_swc2_mac(center);
+        depth = center[2];
+        if (depth > *(u16 *)MEMMAP_PTR(SCRATCHPAD(6)) * 4 || depth < 0xC0) continue;
+        gte_ctc2_rt(D_80097CD4);
+        gte_ctc2_tr(D_80097CD4);
+        rec = PS1_P(u8, D_800BE6D8[i]);
+        radius = *(u32 *)(rec + 0x18);
+        /* VZ upper halves are ignored by the GTE; initialize their C storage. */
+        corners[0].vx = (u32)center[0] - radius;
+        corners[0].vy = (u32)center[1] - radius;
+        corners[0].vz = depth;
+        corners[1].vx = (u32)center[0] + radius;
+        corners[1].vy = (u32)center[1] + radius;
+        corners[1].vz = depth;
+        corners[2].vx = center[0];
+        corners[2].vy = center[1];
+        corners[2].vz = depth;
+        gte_lwc2(0, corners, 0);
+        gte_lwc2(1, corners, 4);
+        gte_lwc2(2, corners, 8);
+        gte_lwc2(3, corners, 12);
+        gte_lwc2(4, corners, 16);
+        gte_lwc2(5, corners, 20);
+        gte_ld_wait();
+        gte_rtpt();
+        slot = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C))) + (depth >> 3);
+        if (*(u32 *)(PS1_P(u8, D_800BE6D8[i]) + 0x20) & 8) {
+            *(u32 *)rec = *slot | 0x09000000;
+            *slot = PSX_LINK(rec);
+        } else {
+            fog = (u32)D_800C0DC0[(depth / 512) & 31] * 65536;
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0)) = fog;
+            gte_lwc2(6, PS1_P(u8, D_800BE6D8[i]) + 4, 0);
+            gte_ld_wait();
+            gte_dpcs();
+            *(u32 *)rec = *slot | 0x09000000;
+            *slot = PSX_LINK(rec);
+            /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
+            gte_swc2(22, rec + 4, 0);
+            *(u32 *)(rec + 0xC) |= *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
+        }
+        /* PS1-layout: 40-byte square: color +4, screen corners +8/+10/+18/+20 and fog/UV word +C. */
+        gte_swc2(12, rec + 8, 0);
+        sxy0 = gte_mfc2(12);
+        gte_swc2(13, rec + 0x20, 0);
+        sxy1 = gte_mfc2(13);
+        *(u32 *)(rec + 0x10) = (sxy0 & 0xFFFF0000) | (sxy1 & 0xFFFF);
+        *(u32 *)(rec + 0x18) = (sxy1 & 0xFFFF0000) | (sxy0 & 0xFFFF);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002D9A0);
+#endif
 
 /* Reads the pair `arg3` of the sublist `arg2` of a stage node (`arg1` is the node's address, StgNode in include/stagedata.h: the sublist address is the word at
  * +0x18 + 4 * arg2; a sublist is a head word whose low byte is the count of header words that follow, then 8-byte pairs of packed pointers, tag in the top byte,
