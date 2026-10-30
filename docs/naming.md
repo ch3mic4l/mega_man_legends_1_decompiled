@@ -2268,3 +2268,15 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st04 0x80107264` | kept; `obj`, `player`, `turn`, `saved_a`, `saved_b` | func | Four-state player interaction; its purpose is not certain enough to name. |
 | `st05 0x80125F34` | kept; `obj`, `entry` | func | Tests proximity to a state-selected coordinate; the table purpose is unknown. |
 | `st05 0x8012B948` | kept; `count`, `distance` | func | Sends a count-dependent row value to `func_8005C224`; the value purpose is unknown. |
+
+### m7-stageasm27-r2 naming pass
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st06 0x80103438` | `St06_step_intro` (proposed); `rec`, `player` | func | Steps the intro state machine; shared fields retain established names. |
+| `st06 0x8011EEBC` | kept; damage and effect locals | func | Applies a hit and creates effects; the object purpose remains uncertain. |
+| `st0e 0x8010E8A0` | `St0e_choose_region_prompt` (proposed); `rec`, `player`, `i` | func | Chooses a map region and advances its prompt. |
+| `st0e 0x80104F10` | `St0e_update_animation` (proposed); `rec`, `move`, `collision` | func | Saves motion and runs the handler, animation and effects. |
+| `st0e 0x8010DC00` | kept; `kind`, `idx`, `count`, `start`, `end`, `angle`, `step` | func | Allocates and initializes radial effects; the object purpose remains uncertain. |
+| `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
+| `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
