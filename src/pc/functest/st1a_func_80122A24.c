@@ -92,7 +92,7 @@ static void model(u8 *ram, u32 rec, int flaw) {
                         p16(o, 0x46, 0);
                     }
                     p16(o, 0x48, flaw == 8 ? (u32)sn : (u32)cs);
-                    memcpy(o + 0x14, r + 0x14, flaw == 13 ? 6 : 8); /* PS1-layout */
+                    memcpy(o + 0x14 /* PS1-layout */, r + 0x14 /* PS1-layout */, flaw == 13 ? 6 : 8);
                 }
             }
         }

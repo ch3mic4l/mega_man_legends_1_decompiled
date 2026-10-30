@@ -46,7 +46,7 @@ static s32 fdiv(s32 a, s32 b) { /* flooring division, b > 0 */
 /* the asm written out around the real callees; flaw 0 = the asm */
 static void model(u8 *ram, u32 rec, int flaw) {
     u8 *r = ram + rec;
-    u32 steps = r[0x0B], step = r[0x0A]; /* PS1-layout */
+    u32 steps = r[0x0B] /* PS1-layout */, step = r[0x0A] /* PS1-layout */;
 
     if (steps != 0 || flaw == 10) {
         s32 left, v[4], c;
