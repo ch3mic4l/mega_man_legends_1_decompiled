@@ -6678,7 +6678,18 @@ void func_800579D8(MojiSlot *slot) {
     Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: saves the parse position and switches to the script selected by
+ * D_80098830 after setting its scene flag. Test: src/pc/functest/func_80057A24.c. */
+s32 func_80057A24(MojiSlot *slot) {
+    slot->stack2[slot->hC0++] = (s32)((u32)slot->w6C + 1);
+    func_8001DA8C(D_80098830 | 0x500);
+    slot->w6C = D_8008CBA4[D_80098830];
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80057A24);
+#endif
 
 /* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table D_8008CBA4 that D_80098830 selects. */
 void Moji_draw_C7_call(MojiSlot *slot) {
