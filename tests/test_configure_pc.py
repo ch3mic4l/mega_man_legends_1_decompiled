@@ -579,7 +579,7 @@ def test_sanitizer_tree_instruments_every_object_and_link(tmp_path):
                 "src/pc/padinput/padinput.o", "src/pc/santest/santest.o"):
         i = flat.index(f"build build/pc-san/obj/{obj}:")
         cflags = flat[i:].split("cflags = ", 1)[1].split("\n", 1)[0]
-        for f in ("-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer", "-U_FORTIFY_SOURCE"):
+        for f in ("-fsanitize=address,undefined", "-fno-sanitize-recover=undefined", "-fno-omit-frame-pointer", "-U_FORTIFY_SOURCE", "-mcmodel=large"):
             assert f in cflags.split(), (obj, f)
         assert "-fsanitize=alignment" not in cflags and "-fno-sanitize=alignment" not in cflags    # alignment stays checked
     for rule in ("link", "linkrt", "linksyms", "linksdl"):
@@ -599,6 +599,7 @@ def test_sanitizer_tree_common_symbols_only_for_the_game(tmp_path):
         assert "-fno-common" in cflags(obj) and "-fcommon" not in cflags(obj)[cflags(obj).index("-fno-common"):], obj
     normal, _ = generate(tmp_path / "n")
     assert "-fno-common" not in normal and "-fsanitize" not in normal and "-U_FORTIFY_SOURCE" not in normal
+    assert "-mcmodel=large" not in normal
 
 
 def test_sanitizer_tree_shares_the_sdl3_install_and_moves_the_rest(tmp_path):
