@@ -153,6 +153,24 @@ void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
     assert code == 0 and "clean" in out
 
 
+def test_knr_dispatcher_parameters_are_typed(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+void run(r, unused)
+Rec *r;
+int unused;
+{ PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert "func_80100010 (definition void (u8 *)) is called through D_80100100 as void (Rec *)" in out
+    assert "func_80100000" not in out and "func_80100008" not in out
+    assert "1 mismatch" in out
+
+
 def test_asm_handlers_and_uncalled_tables(tmp_path, capsys):
     tree(tmp_path, """
 extern u32 D_80100100[];

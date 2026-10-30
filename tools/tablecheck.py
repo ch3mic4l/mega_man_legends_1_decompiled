@@ -668,7 +668,8 @@ class Walker:
         for name, fdef in env.funcdefs.items():
             scope, assigns = {}, {}
             args = fdef.decl.type.args
-            for p in (args.params if args else []):
+            params = fdef.param_decls if fdef.param_decls is not None else (args.params if args else [])
+            for p in params:
                 if getattr(p, "name", None):
                     scope[p.name] = p.type
             calls = []
