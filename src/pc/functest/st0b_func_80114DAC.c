@@ -36,6 +36,7 @@ void functest_st0b_func_80114DAC(void) {
                 u32 colour = 0x02000000u | ((u32)remaining << 19) |
                              ((u32)remaining << 11) | ((u32)remaining << 3);
                 memset(p, 0xA5, sizeof(saved));
+                /* PS1-layout: effect kind at +3, age at +9, life at +10. */
                 p[3] = kinds[j]; p[9] = ages[i]; p[10] = (u8)life;
                 memcpy(expected, p, sizeof(expected));
                 expected[9] = age; expected[10] = remaining;
