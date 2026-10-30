@@ -2033,7 +2033,28 @@ s32 func_8003B420(s32 rec_no) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: increments the stage record's two-bit choice up to three.
+ * Returns -1 for a negative record or group, zero if full, otherwise one.
+ * Equivalence test: src/pc/functest/func_8003B4BC.c. */
+s32 func_8003B4BC(s32 stage, s32 record) {
+    s32 group;
+    u32 *word;
+    u32 shift, choice;
+
+    if (record < 0) return -1;
+    group = D_80089F04[stage];
+    if (group < 0) return -1;
+    word = (u32 *)D_800BD3B8 + group * 128 + (record >> 4);
+    shift = (record & 15) * 2;
+    choice = (*word >> shift) & 3;
+    if (choice == 3) return 0;
+    *word = (*word & ~(3u << shift)) | ((choice + 1) << shift);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B540.c (pc_functest). Not matched: the best C found (the permuter reached 15 of 35) keeps the group row and the word
