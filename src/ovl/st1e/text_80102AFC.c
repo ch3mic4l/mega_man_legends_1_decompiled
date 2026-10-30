@@ -289,6 +289,12 @@ typedef struct {
     s16 row;
     u16 h;
 } St1eScroll;
+PS1_LAYOUT(St1eScroll, 8);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St1eScroll, frame) == 0, st1escroll_frame);
+STATIC_ASSERT(STG_OFF(St1eScroll, row) == 4, st1escroll_row);
+STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
+#endif
 
 /* A scrolling list: f28 is the frame counter, the halfword at 0x2C the row of the list at D_80105330 and the one at 0x2E
  * the line inside that row. Draws the rows from the current one upward (3 sprites a row, 18 pixels a line), advances every 18 frames, and sets f08 = 2
