@@ -1014,7 +1014,25 @@ void func_80117A74(void) {
     }
 }
 
+extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
+typedef struct { u8 kind, direction; s16 x, z; } St0bTriggerRow;
+PS1_LAYOUT(St0bTriggerRow, 6);
+
+/* Check the selected trigger row against the player's position. */
+#ifdef NON_MATCHING
+s32 func_80117B14(StgRec *rec, s32 mode) {
+    u32 base = mode == 0 ? PS1_A(D_8011C190) : mode == 1 ? PS1_A(D_8011C1E4) : PS1_A(D_8011C1F0);
+    St0bTriggerRow *row = PS1_P(St0bTriggerRow, base + (u32)((s32)rec->f0C * 6));
+    if (row->kind == 0xFF) return 0;
+    if (row->kind != 1) {
+        if (row->kind == 0 ? row->x >= D_800B51C4[0] : D_800B51C4[0] >= row->x) return 0;
+        if (row->direction != 3 && row->direction != 5) return 1;
+    }
+    return row->direction == 3 ? row->z < D_800B51C8[0] : D_800B51C8[0] < row->z;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117B14);
+#endif
 
 u8 *func_80031418(void);
 extern u8 D_8011C314[];
