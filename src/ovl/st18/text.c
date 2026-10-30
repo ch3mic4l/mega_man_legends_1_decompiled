@@ -995,7 +995,31 @@ void func_80101C08(ObjHdr *obj) {
 }
 
 
+s32 *func_8002DC84(s32 *, s32, s32, s32);
+void func_8002DE04(s32 (*)[2], s32, s32 *);
+void func_800319F4(u8 *);
+extern u8 D_801027F4[];
+/* Animate four frames, then release the object after its fourth cycle. */
+#ifdef NON_MATCHING
+void func_80101CE8(ObjHdr *h) {
+    StgRec *rec = (StgRec *)h;
+    s32 out[4];
+    rec->f0C++;
+    if (rec->f0C == 4) {
+        rec->f0C = 0;
+        rec->f0D++;
+        if (rec->f0D == 4) {
+            func_800319F4((u8 *)rec);
+            return;
+        }
+    }
+    func_8002DC84(out, rec->f1C, 0, 5);
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)out[2]), 0,
+                   PS1_P(s32, PS1_A(D_801027F4) + rec->f0D * 8)); /* PS1-layout: 8-byte frames */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
+#endif
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
