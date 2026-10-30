@@ -4579,8 +4579,9 @@ typedef struct {
 } StgTrailDraw;
 PS1_LAYOUT(StgTrailDraw, 0xF4);
 
-/* Emit five textured packets from the position trail and texture coordinates. */
 #ifdef NON_MATCHING
+/* Emits five textured trail primitives from the record position pairs,
+ * advancing the primitive cursor and appending each packet to the list. */
 void func_80113324(StgRec *rec) {
     StgTrailDraw *trail = (StgTrailDraw *)rec;
     s32 i;
