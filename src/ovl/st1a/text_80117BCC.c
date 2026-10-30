@@ -225,8 +225,22 @@ void func_80118234(void *arg0, void *arg1) {
     PS1_FN(StgFnSub, D_80132C18[r->f08])(arg0, &r->f4E0);
 }
 
+/* Handler of the table D_80132C18 (StgFnSub shape): func_80117AB4(rec), func_80117910(owner, 4), func_80117930(owner, 7),
+ * func_800322A8(rec, 0x16, 0), f08++. */
+#ifdef NON_MATCHING
+void func_80118270(void *rec, void *owner) {
+    StgRec *r = (StgRec *)rec;
+
+    func_80117AB4(r);
+    func_80117910(owner, 4);
+    func_80117930(owner, 7);
+    func_800322A8(r, 0x16, 0);
+    r->f08++;
+}
+#else
 void func_80118270(void *rec, void *owner);
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80118270);
+#endif
 
 /* With SCENE_STATE_BYTE == 1, switches on D_800C4C58: 0x73 and 0x46 call func_80117930(arg1, 8);
  * 0xAF and 0x64 call func_80117930(arg1, 7); 0xE6 increments D_800C4C4E. Always then calls
