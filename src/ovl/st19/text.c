@@ -2013,7 +2013,7 @@ void func_80104124(StgRec *rec) {
         child = PS1_P(StgRec, work->child);
         child->pos.z = -0x160;
         child = PS1_P(StgRec, work->child);
-        ApplyMatrix((MATRIX *)((u8 *)rec + 0x1E8 + side * 0x20 /* PS1-layout */), (SVECTOR *)&child->pos, (VECTOR *)((u8 *)child + 0x1C /* PS1-layout */));
+        ApplyMatrix((MATRIX *)((u8 *)rec + 0x1E8 /* PS1-layout */ + side * 0x20), (SVECTOR *)&child->pos, (VECTOR *)((u8 *)child + 0x1C /* PS1-layout */));
         child = PS1_P(StgRec, work->child);
         child->pos.x = (s16)((u32)rec->f180[side].vx + (u32)child->f1C);
         child = PS1_P(StgRec, work->child);

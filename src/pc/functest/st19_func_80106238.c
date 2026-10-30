@@ -18,9 +18,9 @@ static s32 bear(SVECTOR *a, SVECTOR *b) {
 }
 static s32 probe(u8 *a, u8 *b, SVECTOR *c, VECTOR *d, s32 e) {
     FT_CHECK(a == (u8 *)obj && b == (u8 *)player);
-    FT_CHECK(c == (SVECTOR *)((u8 *)obj + 0x30c) && d == (VECTOR *)((u8 *)obj + 0x2f4));
+    FT_CHECK(c == (SVECTOR *)((u8 *)obj + 0x30c /* PS1-layout */) && d == (VECTOR *)((u8 *)obj + 0x2f4 /* PS1-layout */));
     FT_CHECK(c->vx == 2 && c->vy == 9 && c->vz == 2 && e == 0x800);
-    FT_CHECK(memcmp((u8 *)obj + 0xc4, &obj->pos, 8) == 0);
+    FT_CHECK(memcmp((u8 *)obj + 0xc4 /* PS1-layout */, &obj->pos, 8) == 0);
     FT_CHECK(memcmp(&player->fC4, &player->pos, 8) == 0);
     probes++;
     if (new_direction >= 0) ((u8 *)obj)[0x367] = new_direction; /* PS1-layout */
@@ -36,8 +36,8 @@ void functest_st19_func_80106238(void) {
     ft_hook_func_80031198 = bear; ft_hook_func_80030628 = probe;
     for (ai = 0; ai < sizeof angles / sizeof angles[0]; ai++) for (pattern = 0; pattern < 16; pattern++) for (hit = 0; hit < 4; hit++) for (enabled = 0; enabled < 2; enabled++) {
         int y = (s16)angles[ai], dir, value, fallback = 0;
-        memset(obj, 0x35, sizeof *obj); memset(player, 0x42, sizeof *player);
-        ((u8 *)obj)[0x363] = enabled ? 5 : 1; ((u8 *)obj)[0x367] = 2;
+        memset(obj, 0x35, sizeof *obj); memset(player, 0x42, sizeof(PL_WORK));
+        ((u8 *)obj)[0x363] = enabled ? 5 : 1; ((u8 *)obj)[0x367] = 2; /* PS1-layout */
         for (i = 0; i < 4; i++) ps1ram[TABLE + 8 + i] = (pattern & (1u << i)) ? (u8)(20 + i) : 0xff;
         memcpy(expected, obj, sizeof expected); memcpy(want_player, player, sizeof want_player);
         bearing = angles[ai]; probe_result = (hit & 1) | ((hit & 2) << 3); bearings = probes = 0;
@@ -63,13 +63,13 @@ void functest_st19_func_80106238(void) {
         FT_CHECK(bearings == (int)enabled && probes == fallback);
     }
     /* The probe can change the direction byte; the next table lookup reloads it. */
-    memset(obj, 0, sizeof *obj); memset(player, 0, sizeof *player);
+    memset(obj, 0, sizeof *obj); memset(player, 0, sizeof(PL_WORK));
     memset(ps1ram + TABLE + 8, 0xff, 8);
     ps1ram[TABLE + 14] = 0x31;
     ((u8 *)obj)[0x363] = 4; ((u8 *)obj)[0x367] = 2; /* PS1-layout */
     bearing = 0; probe_result = 0; new_direction = 3; bearings = probes = 0;
     st19__func_80106238(obj);
-    FT_CHECK(bearings == 1 && probes == 1 && ((u8 *)obj)[0x367] == 0x31);
+    FT_CHECK(bearings == 1 && probes == 1 && ((u8 *)obj)[0x367] == 0x31); /* PS1-layout */
     new_direction = -1;
     ft_hook_func_80031198 = old_bear; ft_hook_func_80030628 = old_probe;
     memcpy(obj, saved_obj, sizeof saved_obj); memcpy(player, saved_pl, sizeof saved_pl); memcpy(ps1ram + TABLE, saved_table, 16);

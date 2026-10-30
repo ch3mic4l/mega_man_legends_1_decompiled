@@ -18,7 +18,7 @@ static void event(int k) { if (ne < 12) events[ne++] = k; }
 static long long hook(int k, long long a, long long b, long long c) {
     event(k);
     if (k == FTG_3648C) {
-        FT_CHECK((void *)(intptr_t)a == (u8 *)current + 0x348);
+        FT_CHECK((void *)(intptr_t)a == (u8 *)current + 0x348 /* PS1-layout */);
         FT_CHECK((void *)(intptr_t)b == current);
         return 0x12345678;
     }

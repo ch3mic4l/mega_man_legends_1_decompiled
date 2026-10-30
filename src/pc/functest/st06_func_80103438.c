@@ -60,7 +60,7 @@ void functest_st06_func_80103438(void) {
         switch(state) {
         case 0: check_calls(e0,1); FT_CHECK(r->f04==1); break;
         case 1: if(mode) { check_calls(e1,4); FT_CHECK(r->f04==2 && p->f09==0 && p->f448==0 && p->kind==3); } else { FT_CHECK(count==1 && r->f04==1); } break;
-        case 2: if(mode) { check_calls(e2,2); FT_CHECK(r->f04==3 && *(u32 *)((u8 *)r+0xc)==0); } else FT_CHECK(count==1 && r->f04==2); break;
+        case 2: if(mode) { check_calls(e2,2); FT_CHECK(r->f04==3 && *(u32 *)((u8 *)r+0xc /* PS1-layout: four-byte counter */)==0); } else FT_CHECK(count==1 && r->f04==2); break;
         case 3: check_calls(e3,1); FT_CHECK(r->f04==4 && p->f00==1); break;
         case 4: if(mode) { check_calls(e4,2); FT_CHECK(r->f04==5); } else { check_calls(e4b,4); FT_CHECK(r->f04==4); } break;
         case 5: check_calls(e5,3); FT_CHECK(r->f04==6 && D_800A395C==1); break;
@@ -78,7 +78,7 @@ void functest_st06_func_80103438(void) {
         if (mode==0) { FT_CHECK(count==0 && r->f04==5); }
         if (mode==1 || mode==2) { check_calls(e4b,4); FT_CHECK(r->f04==4); }
         if (mode==3 || mode==4) { FT_CHECK(count==0 && r->f04==5); }
-        if (mode==5) { FT_CHECK(count==0 && *(u32 *)((u8 *)r+0xc)==0 && r->f04==3); }
+        if (mode==5) { FT_CHECK(count==0 && *(u32 *)((u8 *)r+0xc /* PS1-layout: four-byte counter */)==0 && r->f04==3); }
     }
     memset(r,0,0x100); r->f04=5; D_80098A72=0; D_80098788=0; flag=1; count=0;
     st06__func_80103438(r); FT_CHECK(count==2 && calls[0]==FTG_39820 && calls[1]==1000 && r->f04==6);
