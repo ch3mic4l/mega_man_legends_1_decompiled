@@ -115,8 +115,8 @@ void func_800D8A6C(StgHdlRec *h) {
         func_80031930(bytes);
         return;
     }
-    memcpy(bytes + 0x34, bytes + 0x1C, 0x10); /* PS1-layout */
-    memcpy(bytes + 0x2C, bytes + 0x14, 8); /* PS1-layout */
+    memcpy(bytes + 0x34 /* PS1-layout */, bytes + 0x1C /* PS1-layout */, 0x10); /* PS1-layout */
+    memcpy(bytes + 0x2C /* PS1-layout */, bytes + 0x14 /* PS1-layout */, 8); /* PS1-layout */
     r->f7C = 0;
     r->f44 = (u16)r->f44 + (u16)r->f4C;
     r->f46 = (u16)r->f46 + (u16)r->f4E;

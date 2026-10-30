@@ -128,8 +128,8 @@ void func_800D8A7C(u8 *rec) {
         func_80031930(rec);
         return;
     }
-    memcpy(rec + 0x34, rec + 0x1C, 0x10); /* PS1-layout */
-    memcpy(rec + 0x2C, rec + 0x14, 8); /* PS1-layout */
+    memcpy(rec + 0x34 /* PS1-layout */, rec + 0x1C /* PS1-layout */, 0x10); /* PS1-layout */
+    memcpy(rec + 0x2C /* PS1-layout */, rec + 0x14 /* PS1-layout */, 8); /* PS1-layout */
     if (r->f0B < 15) {
         r->f44 = (u16)r->f44 + (u16)r->f4C;
         r->f46 = (u16)r->f46 + (u16)r->f4E;

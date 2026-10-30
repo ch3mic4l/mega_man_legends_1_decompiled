@@ -53,7 +53,7 @@ void functest_shl_05_func_800D8928(void) {
         f2[0]=(s32)((u32)fix[0]-((u32)(s32)expected.f44<<10)); f2[1]=fix[1]; f2[2]=(s32)((u32)fix[2]-((u32)(s32)expected.f48<<10)); memcpy(e+0x34,f2,12); /* PS1-layout */
         for(i=0;i<3;i++) { p2[i]=(f2[i]>>16)+((f2[i]>>15)&1); } memcpy(e+0x2c,p2,6); /* PS1-layout */
         expected.f78=(s32)((1u << 31) + 0xd95b0u); e[0x96]=0x42; e[0x97]=0x53; w16(e+0x98,0x18); expected.f00|=2; expected.f74=1; /* PS1-layout */
-        expected.pos.y=-32760; expected.f0E=0xff; w16(e+0x90,expected.pos.x); w16(e+0x92,(u16)(expected.pos.y-8)); w16(e+0x94,expected.pos.z); expected.f0E&=0xfb; expected.f08++; /* PS1-layout */
+        expected.pos.y=-32760; expected.f0E=0xff; w16(e+0x90 /* PS1-layout */,expected.pos.x); w16(e+0x92 /* PS1-layout */,(u16)(expected.pos.y-8)); w16(e+0x94 /* PS1-layout */,expected.pos.z); expected.f0E&=0xfb; expected.f08++; /* PS1-layout */
         if((s16)landing) {expected.f08=3; expected.f0D=0;}
         event=conv=0; shl_05__func_800D8928(r); FT_CHECK(event==10 && conv==2); FT_CHECK(memcmp(r,&expected,sizeof(expected))==0);
     }

@@ -114,8 +114,8 @@ void func_800D8854(StgRec *r) {
     r->fAE = y;
     r->pos.z = z;
     r->fB0 = z;
-    memcpy((u8 *)r + 0x34, (u8 *)r + 0x1C, 16); /* PS1-layout */
-    memcpy((u8 *)r + 0x2C, (u8 *)r + 0x14, 8); /* PS1-layout */
+    memcpy((u8 *)r + 0x34 /* PS1-layout */, (u8 *)r + 0x1C /* PS1-layout */, 16); /* PS1-layout */
+    memcpy((u8 *)r + 0x2C /* PS1-layout */, (u8 *)r + 0x14 /* PS1-layout */, 8); /* PS1-layout */
     r->fB4 = 0x02808080;
     func_8002F9C4((u8 *)r, NULL);
     r->f0B = func_80037634(D_800B51B0, 2);
