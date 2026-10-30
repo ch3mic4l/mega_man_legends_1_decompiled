@@ -1043,6 +1043,7 @@ extern s16 D_8011C0B4, D_8011C0B6, D_8011C0B8, D_8011C0BA;
 extern s16 D_8011C0C0, D_8011C0C2, D_8011C0C4, D_8011C0C6;
 extern s16 D_8011C12C, D_8011C12E, D_8011C130, D_8011C132;
 
+/* Update the patrol state, turning toward the player and probing the ground as it moves. */
 #ifdef NON_MATCHING
 void func_80108220(StgRec *rec) {
     St00Patrol *patrol = PS1_P(St00Patrol, PS1_A(rec) + 0x4E0);
