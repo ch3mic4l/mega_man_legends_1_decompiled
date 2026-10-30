@@ -677,7 +677,47 @@ extern s16 D_80137DDE;
  * drawing set-up (func_8001E6C0), points D_800BC7F0 at D_8012E8E8 and runs func_8001EAE8 on the six blocks of D_8012E7E8 (offsets 0, 0x28, 0x3C, 0x50, 0x64, 0x78), initialises the
  * two TILE primitives at D_80137DC0 and D_80137DD0 (SetTile) as a grey (8, 8, 8) full-screen rectangle (corner (0, 0), 320 x 240, the semi-transparent bit in the code byte), sets the
  * record's handler table to D_8012EE38, clears its bytes 0x0A and 0x0B and the word at 0x0C, starts it in mode 1 and clears D_80137DF8 and D_80137DBC. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: 19 lines off, 380 B vs 372 B; see docs/hard-m7-stageasm30.md. */
+void func_80101A70(StgRec *arg0) {
+    *(u32 *)((u8 *)arg0 + 0x14) = 0; /* PS1-layout: the position's first word */
+    func_8001E6C0(0, 0, 0);
+    D_800BC7F0 = PS1_A(D_8012E8E8);
+    func_8001EAE8(D_8012E7E8);
+    func_8001EAE8(D_8012E7FC + 0x14);
+    func_8001EAE8(D_8012E7FC + 0x28);
+    func_8001EAE8(D_8012E7FC + 0x3C);
+    func_8001EAE8(D_8012E7FC + 0x50);
+    func_8001EAE8(D_8012E7FC + 0x64);
+    SetTile(PS1_P(TILE, PS1_A(D_80137DC0)));
+    SetTile(PS1_P(TILE, PS1_A(D_80137DC0) + 0x10));
+    D_80137DD4 = 8;
+    D_80137DC4 = 8;
+    D_80137DD5 = 8;
+    D_80137DC5 = 8;
+    D_80137DD6 = 8;
+    D_80137DC6 = 8;
+    D_80137DDC = 0x140;
+    D_80137DCC = 0x140;
+    D_80137DDE = 0xF0;
+    D_80137DCE = 0xF0;
+    D_80137DD8 = 0;
+    D_80137DC8 = 0;
+    D_80137DDA = 0;
+    D_80137DCA = 0;
+    D_80137DC7 |= 2;
+    D_80137DD7 |= 2;
+    ((StgHdlRec *)arg0)->fA4 = PS1_A(D_8012EE38);
+    arg0->f0B = 0;
+    arg0->state = 0;
+    *(u32 *)((u8 *)arg0 + 0x0C) = 0; /* PS1-layout: counter word */
+    arg0->f08 = 1;
+    D_80137DF8 = 0;
+    D_80137DBC = 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text", func_80101A70);
+#endif
 
 /* Same as func_801013E0: runs the second word of the table at fA4 as a TitleFn, unless f08 == 0xFF. */
 void func_80101BE4(StgHdlRec *arg0) {
