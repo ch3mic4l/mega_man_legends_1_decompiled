@@ -729,23 +729,26 @@ extern s32 D_800C4C54[];
 extern u16 D_800C0C26;
 extern u16 D_800C0C2A[];
 
-void func_80101604(StgRec *arg0) {
+/* Frame counter D_800C4C54 (+1 per call): at 900 sets rec f04 = 6; every 300 frames allocates a pool slot (func_80031418) and
+ * marks it f0 = 1, f2 = 8, f8 = 2. Then narrows the two button masks D_800C0C26/2A to the player's pad bits (mask 0x09 kept)
+ * and drops the left/right bits when the stick Y is past +-0xC8. */
+void func_80101604(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *obj;
-    s32 cnt;
+    u8 *slot;
+    s32 frames;
 
-    cnt = D_800C4C54[0] + 1;
-    D_800C4C54[0] = cnt;
-    if (cnt >= 0x384) {
-        arg0->f04 = 6;
+    frames = D_800C4C54[0] + 1;
+    D_800C4C54[0] = frames;
+    if (frames >= 0x384) {
+        rec->f04 = 6;
         return;
     }
-    if (cnt == (cnt / 300) * 300) {
-        obj = func_80031418();
-        if (obj != NULL) {
-            obj[0] = 1; /* PS1-layout */
-            obj[2] = 8; /* PS1-layout */
-            obj[8] = 2; /* PS1-layout */
+    if (frames == (frames / 300) * 300) {
+        slot = func_80031418();
+        if (slot != NULL) {
+            slot[0] = 1; /* PS1-layout */
+            slot[2] = 8; /* PS1-layout */
+            slot[8] = 2; /* PS1-layout */
         }
     }
     D_800C0C2A[0] &= pl->f12C | pl->f12E | (pl->f13A | pl->f13C) | 9;
