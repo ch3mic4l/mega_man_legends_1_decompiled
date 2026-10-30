@@ -2540,7 +2540,49 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 
 extern s16 D_80133160[5];
 
+#ifdef NON_MATCHING
+void func_80122A24(StgRec *arg0) {
+    StgEffObj *o;
+    s16 *ang;
+    s32 i, n, base;
+    u32 a;
+
+    if (arg0->f09 == 0) {
+        arg0->state = 0x10;
+        arg0->f09 = arg0->f09 + 1;
+        if (arg0->pos.y >= -0x1E) {
+            func_8001A050(0x1F6, &arg0->pos);
+            n = 3;
+            base = ratan2(D_800B51C4[0] - arg0->pos.x, D_800B51C8[0] - arg0->pos.z);
+            if (D_800C1B6B >= 2) {
+                n = 5;
+            }
+            ang = D_80133160;
+            for (i = 0; i < n; i++, ang++) {
+                o = (StgEffObj *)func_80031518();
+                if (o != NULL) {
+                    o->f00 = 1;
+                    o->f02 = 0x32;
+                    o->f03 = 3;
+                    o->dir.vx = rsin(base + *ang);
+                    o->dir.vy = 0;
+                    o->dir.vz = rcos(base + *ang);
+                    o->pos = arg0->pos;
+                }
+            }
+        }
+    } else {
+        arg0->state = arg0->state - 1;
+        if (arg0->state == 0) {
+            func_800318D8((u8 *)arg0);
+        }
+    }
+    a = arg0->state;
+    arg0->fB4 = (a << 3) | ((a << 11) | 0x02000000) | (a << 19);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122A24);
+#endif
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
  * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
