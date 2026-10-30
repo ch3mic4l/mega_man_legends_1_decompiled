@@ -517,6 +517,13 @@ FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
 FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, Moji_work_stop_all, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
+FTG_V(FTG_D854, func_8001D854, (u8 n), (n), n, 0, 0)
+/* The message-window test runs this query for real with its generic hook set. */
+FtCdReady *ft_hook_cd_ready;
+s32 __real_func_8001D878(void);
+s32 __wrap_func_8001D878(void) {
+    return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_func_8001D878();
+}
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
@@ -698,6 +705,12 @@ FTP_V(FTP_REF, func_80052528, (s32 a), (a), a)
 FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
 FTP_V(FTP_1930, func_80031930, (u8 * rec), (rec), rec)
 FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
+FtFadeHook *ft_hook_fade;
+void __real_func_80036A88(s32 r, s32 g, s32 b, s32 near);
+void __wrap_func_80036A88(s32 r, s32 g, s32 b, s32 near) {
+    if (ft_hook_fade != NULL) ft_hook_fade(r, g, b, near);
+    else __real_func_80036A88(r, g, b, near);
+}
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
 FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
@@ -1720,3 +1733,33 @@ s32 __wrap_func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *
 
 FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_25F4, st1a__func_801025F4, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
+
+/* Stage camera calls made inside st1a; pack three 16-bit setup arguments losslessly. */
+FTG_D(FTG_ST1A_3B34, st1a__func_80103B34, (s8 a, s16 b, s16 c, s16 d, u16 e), (a,b,c,d,e), a,b, ((uint64_t)(u16)c << 32) | ((u32)(u16)d << 16) | e)
+FTG_D(FTG_ST1A_3A14, st1a__func_80103A14, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_39DC, st1a__func_801039DC, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_3A4C, st1a__func_80103A4C, (void), (), 0,0,0)
+
+/* SDK matrix input/output and the stage anchor lookup are independent boundaries. */
+FtApplySV *ft_hook_ApplyMatrixSV;
+FtObjectLookup *ft_hook_func_80036294;
+SVECTOR *__real_ApplyMatrixSV(MATRIX *, SVECTOR *, SVECTOR *);
+u8 *__real_func_80036294(s32);
+SVECTOR *__wrap_ApplyMatrixSV(MATRIX *m, SVECTOR *in, SVECTOR *out) {
+    return ft_hook_ApplyMatrixSV ? ft_hook_ApplyMatrixSV(m,in,out) : __real_ApplyMatrixSV(m,in,out);
+}
+u8 *__wrap_func_80036294(s32 id) {
+    return ft_hook_func_80036294 ? ft_hook_func_80036294(id) : __real_func_80036294(id);
+}
+
+/* Track/view calls inside the st1a cutscene and the radial packet allocator. */
+FTG_D(FTG_ST1A_6FBC, st1a__func_80106FBC, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_6FF4, st1a__func_80106FF4, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_6F38, st1a__func_80106F38, (s8 a), (a), a,0,0)
+u32 *__real_func_8002D464(void);
+u32 *__wrap_func_8002D464(void) {
+    return ft_gen_hook ? (u32 *)(intptr_t)ft_gen_hook(FTG_D464,0,0,0) : __real_func_8002D464();
+}
+
+/* st1a initializer: preserve the production StgFn entry type. */
+FTG_D(FTG_ST1A_2000, st1a__func_80122000, (StgRec *a), (a), a,0,0)

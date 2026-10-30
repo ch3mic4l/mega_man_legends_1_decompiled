@@ -414,7 +414,7 @@ void func_801010E8(StgRec *arg0) {
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
             if (arg0->state & 1) {
-                PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b = D_801396F8; /* PS1-layout */
+                PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b = D_801396F8; /* PS1-layout */
                 func_8003AC9C(D_801396F4, 0x31500);
             }
             func_80042314((u8 *)pl);
@@ -582,7 +582,7 @@ void func_8010160C(StgRec *record) {
         if (ctl->f10 == 0x96) ctl->f06++;
         break;
     case 1:
-        PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b += 4; /* PS1-layout */
+        PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b += 4; /* PS1-layout */
         /* NEEDED: keep each linked-record address reload (488/488 B, 0 lines).
          * Caching f28/f2c/f4c gives 480 B and 14/23/14 lines respectively. */
         PS1_P(StgRec, ctl->f28)->f38.y += 4;
@@ -594,7 +594,7 @@ void func_8010160C(StgRec *record) {
         PS1_P(StgRec, ctl->f28)->f00 &= ~phase;
         PS1_P(StgRec, ctl->f2C)->f00 &= ~phase;
         PS1_P(StgRec, ctl->f4C)->f00 &= ~phase;
-        PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b = D_801396F8; /* PS1-layout */
+        PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b = D_801396F8; /* PS1-layout */
         func_8003AC9C(D_801396F4, 0x31500);
         ctl->f06++;
         break;
