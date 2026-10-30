@@ -9,7 +9,8 @@ the expected symbol size. The ones that did not match are FUNCTIONAL (`#ifdef NO
 
 | Function (unit) | State | Figure | What differs |
 |---|---|---|---|
-| `func_8010CDB0` (st14/text) | FUNCTIONAL + functest | 4 lines | `mflo t1; addu v0,a2,t1` in the target against `mflo v0; addu v0,a2,v0` at two sites |
+| `func_8010CB98` (st14/text) | MATCHING | 536 B vs 536 B, 0 lines | device-free form matches |
+| `func_8010CDB0` (st14/text) | FUNCTIONAL + functest | 1076 B vs 1076 B, 4 lines | `mflo t1; addu v0,a2,t1` in the target against `mflo v0; addu v0,a2,v0` at two sites |
 | `func_801254E8` (st1a/text) | FUNCTIONAL + functest | 232 B vs 228 B, 29 lines | the target stores `pk[2]` first and loads `z` after it, keeps `pk` in a2 and the constants in a1/a0 |
 | `func_8010D984` + `func_8010D9F8` (st14/text) | ASM (fusion abandoned) | link error | fusing the two into one C function gave a link error (the second symbol is called from outside); not retried |
 | `func_8010C39C` (st14), `func_8010E470` (st1a) | skipped | none | identical copy still `INCLUDE_ASM` in another lane's overlay (overlap guard) |
@@ -23,4 +24,4 @@ the expected symbol size. The ones that did not match are FUNCTIONAL (`#ifdef NO
 | `func_80122A24` (st1a/text_8011C870) | FUNCTIONAL + functest | 428 B vs 420 B, 28 lines | frame 0x38 vs the target's 0x48 (no natural source for the extra 0x10 of locals); the `lui/addiu s1` load of D_80133160 is hoisted before the `beqz s5` guard; the tail `or` is reassociated. Unsigned and u8 counters and a `t` temporary were all worse (29, 29 and 53 lines). Functest: the real callees run in the model (sound command, pool allocator and free, ratan2/rsin/rcos on a synthetic sine table), 22 controls, a `0x33` mutant of the C is killed. |
 | `func_8011C080` (st1a/text_80117BCC) | FUNCTIONAL + functest | 488 B vs 480 B, 64 lines | the target keeps the record in a0 with the loop counter in a2 and computes the block pointer lazily in the first branch's delay slot; mine emits `move t2,a0`, puts the counter in a0, uses t0 for the block and has two extra instructions. Earlier tries (sweep95/100, smallasm2): plain C 476 B, score 525; farm permuter best 150. Functest `st1a_func_8011C080` (22 controls). |
 | `func_80122DEC` + `func_80122FA0` (st1a/text_8011C870, identical twins) | FUNCTIONAL + functest (one test for both) | 436 B (size equal), 35 lines | register numbering only: the structure and every instruction match; the target keeps `steps`/`step` in t0/a3 and the four channel quotients in other registers than ours; 30 min farm permuter (ue46nt05) reached no score 0 without a scheduling device |
-| `func_8010160C` (st1a/text) | MATCHING | earlier logged as a D4 parked constant (`hard-m7-smallasm2.md`, `-sw29`, `-sweep95`) | `clear_mask = ~2` serves the three clears, as in the matching sibling `func_8010158C`, so it is a real variable and not a parked constant (`docs/naming.md`) |
+| `func_8010160C` (st1a/text) | FUNCTIONAL + functest | 488 B vs 488 B, 5 lines | inline mask differs; the prior mutable local was a D4 parked constant |
