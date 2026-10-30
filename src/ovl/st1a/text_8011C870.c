@@ -2564,6 +2564,9 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
 extern s16 D_80133160[5];
 
 #ifdef NON_MATCHING
+/* Starts a 16-tick fade and, at height -30 or above, emits three or five
+ * direction effects toward the player. Later calls count down and free the
+ * actor at zero; the countdown also supplies the packed color channels. */
 void func_80122A24(StgRec *rec) {
     s32 heading;
     s32 count;

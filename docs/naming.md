@@ -2221,3 +2221,5 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st1a 0x80118270` | `St1a_init_actor_owner_states` (proposed); `record`, `owner`, `rec` | func | Initializes the actor, sets the owner states to 4 and 7, starts animation 0x16, and advances phase f08 after the calls. Exact `StgFnSub` entry type; state fields retain address names shared with other handlers. m7-swfixst1a r1. |
 
 | `st1a 0x8010160C` | `St1a_step_tile_transition` (proposed); `record`, `ctl`, `object`, `phase` | func | Frame-zero initialization, timed raising of the tile and three related records, then flag clearing and tile restoration. The phase read controls both dispatch and the phase-2 mask; shared TitleCtl fields and stage globals keep their existing names. m7-swfixst1a r1. |
+
+| `st1a 0x80122A24` | `St1a_spawn_heading_effects_and_fade` (proposed); `rec`, `heading`, `count`, `effect` | func | Starts the fade, optionally spawns effects aimed toward the player using the five-angle table, then counts down to release and packs the countdown into the color word. Shared address globals and StgRec fields retain their names; m7-swfixst1a r1. |
