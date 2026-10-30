@@ -562,6 +562,7 @@ void func_8010160C(StgRec *record) {
     StgMove *object;
     s32 phase;
 
+    /* NEEDED: reloading frame f10 keeps 488/488 B, 0 lines; caching it is 476 B, 18 lines. */
     if (ctl->f10 == 0) {
         object = PS1_P(StgMove, ctl->f50);
         object->pos.y = -1;
@@ -582,6 +583,8 @@ void func_8010160C(StgRec *record) {
         break;
     case 1:
         PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b += 4; /* PS1-layout */
+        /* NEEDED: keep each linked-record address reload (488/488 B, 0 lines).
+         * Caching f28/f2c/f4c gives 480 B and 14/23/14 lines respectively. */
         PS1_P(StgRec, ctl->f28)->f38.y += 4;
         PS1_P(StgRec, ctl->f2C)->f38.y += 4;
         PS1_P(StgRec, ctl->f4C)->f38.y += 4;
