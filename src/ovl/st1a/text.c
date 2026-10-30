@@ -1424,7 +1424,6 @@ void func_80102CC8(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Initializes the linked object at frame zero, then draws the circular fade.
  * Releases fA0, starts mode 1 and clears the first title-record flag on entry;
  * frames 1..31 brighten, 32..63 hold, 64..95 dim, and later frames are black. */
@@ -1453,9 +1452,6 @@ void func_80102DD8(StgRec *rec) {
     }
     func_801025F4(0xAA, 0x6C, 0x1E, brightness);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80102DD8);
-#endif
 
 /* When f10 == 0, calls func_80031988(the object at fA0) and func_8010282C(arg0, 2), sets rot.y
  * = 0x800 on the StgMove at f28, calls func_8001EAE8(D_8012F7CC) and sets its ang.y = 0 and
