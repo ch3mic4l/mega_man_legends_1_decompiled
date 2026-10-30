@@ -129,6 +129,7 @@ void func_8010CB98(StgRec *rec) {
     switch (rec->f0B) {
     case 0:
         rec->f0B = 1;
+        /* f6 is read again below (not cached): a local holding it changes the load order and the frame (536 -> 532 B) */
         g->f8 = g->f6 % 60 + 0x1E;
         break;
     case 1:
