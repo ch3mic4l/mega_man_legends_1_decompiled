@@ -2436,7 +2436,35 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
 
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
 
+#ifdef NON_MATCHING
+void func_80121ED4(StgRec *rec) {
+    St1aSpinDraw *draw = (St1aSpinDraw *)((u8 *)rec + 0x88); /* PS1-layout */
+    VECTOR scale;
+    u32 shade;
+
+    if (--rec->state == 0) {
+        func_800318D8((u8 *)rec);
+    }
+    rec->f09++;
+    rec->f6E -= 0x200;
+    if (rec->f6E < 0) rec->f6E = 0;
+    else if (rec->f6E > 0x1000) rec->f6E = 0x1000;
+    draw->transform.words[0] = 0x200;
+    draw->transform.words[1] = 0;
+    draw->transform.words[2] = 0x200;
+    draw->transform.words[3] = 0;
+    draw->transform.words[4] = 0x200;
+    RotMatrixY(rec->f09 * 256, &draw->transform.matrix);
+    scale.vx = scale.vz = 0x1000;
+    scale.vy = rec->f6E;
+    if (rec->f03 == 0) draw->depth -= 0x80;
+    ScaleMatrix(&draw->transform.matrix, &scale);
+    shade = (s32)rec->f6E >> 5;
+    draw->color = 0x02000000 | shade | (shade << 8) | (shade << 16);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121ED4);
+#endif
 
 /* Calls func_800341BC(&pos, 0x40, 0, 0xA000, f01, the address 0xC4 in the record, 0x04000040, 0,
  * 0x80) and clears fC4. */
