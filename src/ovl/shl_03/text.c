@@ -128,8 +128,8 @@ void func_800D8A7C(u8 *rec) {
         func_80031930(rec);
         return;
     }
-    memcpy(rec + 0x34, rec + 0x1C, 0x10);
-    memcpy(rec + 0x2C, rec + 0x14, 8);
+    memcpy(rec + 0x34, rec + 0x1C, 0x10); /* PS1-layout */
+    memcpy(rec + 0x2C, rec + 0x14, 8); /* PS1-layout */
     if (r->f0B < 15) {
         r->f44 = (u16)r->f44 + (u16)r->f4C;
         r->f46 = (u16)r->f46 + (u16)r->f4E;
@@ -141,11 +141,11 @@ void func_800D8A7C(u8 *rec) {
         return;
     }
     if (r->f0B & 1) {
-        rec[0x96] = 0xA0;
-        rec[0x97] = 0x60;
+        rec[0x96] = 0xA0; /* PS1-layout */
+        rec[0x97] = 0x60; /* PS1-layout */
     } else {
-        rec[0x96] = 0x80;
-        rec[0x97] = 0x80;
+        rec[0x96] = 0x80; /* PS1-layout */
+        rec[0x97] = 0x80; /* PS1-layout */
     }
     r->f1C = (u32)r->f1C + ((u32)(s32)r->f44 << 8);
     r->f20 += (u32)(s32)r->f46 << 8;
@@ -155,11 +155,11 @@ void func_800D8A7C(u8 *rec) {
     z = r->f24 >> 16;
     r->f8C = 0x2C808080;
     r->pos.x = x;
-    memcpy(rec + 0x90, &x, 2);
+    memcpy(rec + 0x90, &x, 2); /* PS1-layout */
     r->pos.y = y;
-    memcpy(rec + 0x92, &y, 2);
+    memcpy(rec + 0x92, &y, 2); /* PS1-layout */
     r->pos.z = z;
-    memcpy(rec + 0x94, &z, 2);
+    memcpy(rec + 0x94, &z, 2); /* PS1-layout */
     func_800D8D5C(r);
     if (r->f0B & 1) {
         func_800D8CF4((ShlSrc *)r);

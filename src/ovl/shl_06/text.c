@@ -115,8 +115,8 @@ void func_800D8A6C(StgHdlRec *h) {
         func_80031930(bytes);
         return;
     }
-    memcpy(bytes + 0x34, bytes + 0x1C, 0x10);
-    memcpy(bytes + 0x2C, bytes + 0x14, 8);
+    memcpy(bytes + 0x34, bytes + 0x1C, 0x10); /* PS1-layout */
+    memcpy(bytes + 0x2C, bytes + 0x14, 8); /* PS1-layout */
     r->f7C = 0;
     r->f44 = (u16)r->f44 + (u16)r->f4C;
     r->f46 = (u16)r->f46 + (u16)r->f4E;
@@ -133,19 +133,19 @@ void func_800D8A6C(StgHdlRec *h) {
     z = r->f24 >> 16;
     r->f8C = 0x2C808080;
     r->pos.x = x;
-    memcpy(bytes + 0x90, &x, 2);
+    memcpy(bytes + 0x90, &x, 2); /* PS1-layout */
     r->pos.y = y;
-    memcpy(bytes + 0x92, &y, 2);
+    memcpy(bytes + 0x92, &y, 2); /* PS1-layout */
     r->pos.z = z;
-    memcpy(bytes + 0x94, &z, 2);
+    memcpy(bytes + 0x94, &z, 2); /* PS1-layout */
     func_800D8D28(r);
     r->f09++;
     if (r->f09 >= 6) {
         r->f09 = 0;
     }
     /* The first table symbol is one word; all later words belong to the next symbol. */
-    bytes[0x96] = r->f09 ? D_800D90A0[r->f09 * 2 - 1] : D_800D909C[0];
-    bytes[0x97] = D_800D90A0[r->f09 * 2];
+    bytes[0x96] = r->f09 ? D_800D90A0[r->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
+    bytes[0x97] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);

@@ -43,7 +43,7 @@ void functest_shl_0d_func_800D8988(void) {
     for (l=0; l<sizeof(levels); l++) for (e=0; e<sizeof(ends)/sizeof(ends[0]); e++)
     for (t=0; t<sizeof(timers)/sizeof(timers[0]); t++) for (v=0; v<2; v++) for (light=0; light<2; light++) {
         for (i=0; i<SIZE; i++) expected[i]=(u8)(i*17u+l+t);
-        expected[0xBD]=levels[l]; memcpy(ps1ram + REC, expected, SIZE); w16(ps1ram + TIMER, timers[t]);
+        memcpy(ps1ram + REC, expected, SIZE); ((volatile u8 *)ps1ram)[REC + 0xBD]=levels[l]; w16(ps1ram + TIMER, timers[t]);
         ret_end=ends[e]; ret_level=v ? 0x101 : 0; ret_light=light; nevents=0; n=0;
         expected[0xBD] = levels[l] < 0x40 ? levels[l] + 8 : 0x40;
         expected_events[n++]=FTG_SHL_8A6C;
@@ -57,7 +57,12 @@ void functest_shl_0d_func_800D8988(void) {
         else { expected_events[n++]=FTG_SHL_8AB8; expected_events[n++]=FTG_SHL_8D08; }
         shl_0d__func_800D8988((StgRec *)(ps1ram + REC));
         FT_CHECK(nevents == (int)n && memcmp(events, expected_events, n*sizeof(int)) == 0);
-        FT_CHECK(memcmp(ps1ram + REC, expected, SIZE) == 0);
+        {
+            volatile const u8 *actual = ps1ram + REC;
+            unsigned mismatches = 0;
+            for (i = 0; i < SIZE; i++) mismatches += actual[i] != expected[i];
+            FT_CHECK(mismatches == 0);
+        }
         FT_CHECK(r16(ps1ram + TIMER) == (((ends[e] & 0xFF) == 0 && timers[t] && timers[t] != 0x7FFF) ? (u16)(timers[t]-1) : timers[t]));
     }
     ft_gen_hook = NULL; ft_hook_func_8001A050 = NULL; ft_hook_pool = NULL;

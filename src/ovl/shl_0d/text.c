@@ -215,7 +215,7 @@ void func_800D8D08(StgRec *rec) {
     d[0] = rec->f44 * 256;
     d[1] = rec->f46 * 256;
     d[2] = rec->f48 * 256;
-    if ((*((u8 *)rec + 0xBD) >> 3) != 0) {
+    if ((*((u8 *)rec + 0xBD) >> 3) != 0) { /* PS1-layout */
         do {
             i = n & 0xFF;
             k = i * 8;
@@ -228,9 +228,9 @@ void func_800D8D08(StgRec *rec) {
             func_8003430C((u8 *)pa, rec->fC0, (u8 *)pb, rec->fC0, 0x200, 0x4000, rec->f01, (u8 *)rec + (i * 4 + 0xCC), rec->fC4 | 0x08000000, 0, 0x80);
             for (j = 0; j < 8; j++) ((u8 *)rec)[k + 0xCC + j] = 0;
             n += 1;
-        } while ((u32)(n & 0xFF) < (u32)(*((u8 *)rec + 0xBD) >> 3));
+        } while ((u32)(n & 0xFF) < (u32)(*((u8 *)rec + 0xBD) >> 3)); /* PS1-layout */
     }
-    m = *((u8 *)rec + 0xBD) & 7;
+    m = *((u8 *)rec + 0xBD) & 7; /* PS1-layout */
     i2 = n & 0xFF;
     if (m != 0) {
         if (i2 < 8) {

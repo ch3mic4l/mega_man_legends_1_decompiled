@@ -14,11 +14,11 @@ static u8 snapshots[2][SIZE];
 static long long hook(int kind, long long a, long long b, long long c) {
     u8 *p = ps1ram + REC;
     FT_CHECK(a == (long long)p);
-    if (calls == 0) FT_CHECK(kind == FTG_F9C4 && b == (long long)(p + 3));
+    if (calls == 0) FT_CHECK(kind == FTG_F9C4 && b == (long long)(p + 3)); /* PS1-layout */
     else FT_CHECK(kind == FTG_22A8 && b == 0 && c == 0);
     if (calls < 2) memcpy(snapshots[calls], p, SIZE);
     calls++;
-    if (kind == FTG_22A8) p[8] = 0xff;
+    if (kind == FTG_22A8) p[8] = 0xff; /* PS1-layout */
     return 0;
 }
 static void w16(u8 *p, u16 v) { memcpy(p, &v, 2); }

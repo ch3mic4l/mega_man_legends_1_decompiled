@@ -1328,8 +1328,8 @@ void func_801134F4(StgRec *rec) {
     word_count = count;
     if (mode != 0) {
         for (i = 0; i < word_count; i++) {
-            memcpy(&prev_image, (u8 *)rec + 0x14, sizeof(prev_image));
-            memcpy(&cur_image, (u8 *)rec + 0x18, sizeof(cur_image));
+            memcpy(&prev_image, (u8 *)rec + 0x14, sizeof(prev_image)); /* PS1-layout */
+            memcpy(&cur_image, (u8 *)rec + 0x18, sizeof(cur_image)); /* PS1-layout */
             memcpy(&prev_color, PS1_P(u8, prev_image + (u32)i * 2), sizeof(prev_color));
             memcpy(&next_color, PS1_P(u8, cur_image + (u32)i * 2), sizeof(next_color));
             red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * rec->f0D / rec->f0C;
@@ -1339,7 +1339,7 @@ void func_801134F4(StgRec *rec) {
             memcpy(D_800AD168 + 2 * (first_word + i), &result, sizeof(result));
         }
     } else if (rec->f0D == 0) {
-        memcpy(&prev_image, (u8 *)rec + 0x14, sizeof(prev_image));
+        memcpy(&prev_image, (u8 *)rec + 0x14, sizeof(prev_image)); /* PS1-layout */
         func_800176DC(PS1_P(u8, prev_image), D_800AD168 + 2 * first_word, word_count / 16);
     }
 }

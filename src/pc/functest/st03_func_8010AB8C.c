@@ -21,7 +21,7 @@ static long long generic(int kind,long long a,long long b,long long c) {
     return 0;
 }
 static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 limit) {
-    FT_CHECK(memcmp(a,&((StgRec *)(ps1ram+REC))->pos,sizeof(*a))==0 && b==&D_801170A4 && angle==(s16)0x8001 && limit==0x50);
+    FT_CHECK(memcmp(a,&((StgRec *)(ps1ram+REC))->pos,sizeof(*a))==0 && b==(SVECTOR *)(ps1ram+0x1170a4) && angle==(s16)0x8001 && limit==0x50);
     ev[n++]=3; ((StgRec *)(ps1ram+REC))->f56=-1; return 0x7fffffff;
 }
 static void move(u8 *p,s32 a,s32 b,s32 c) {

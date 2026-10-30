@@ -144,7 +144,7 @@ void func_801019EC(ObjHdr *h) {
     default:
         return;
     }
-    for (i = 0; i < sizeof(MATRIX); i++) ((u8 *)&model->m)[i] = 0;
+    for (i = 0; i < sizeof(MATRIX); i++) ((u8 *)model)[0x18 + i] = 0; /* PS1-layout */
     model->m.m[0][0] = model->m.m[1][1] = model->m.m[2][2] = 0x1000;
     rot.vx = model->f0C;
     ang = *PS1_P(u32, PS1_A(D_80108BA0) + (u32)model->f03 * 4);

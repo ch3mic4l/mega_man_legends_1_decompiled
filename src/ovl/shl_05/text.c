@@ -85,7 +85,7 @@ void func_800D8928(StgRec *rec) {
     rec->state = 0;
     rec->f0E = 0;
     rec->fC4 = 0;
-    memcpy(bytes + 0xC8, &zero, sizeof(zero));
+    memcpy(bytes + 0xC8, &zero, sizeof(zero)); /* PS1-layout */
     rec->f06 |= 0x20;
     ang.vx = func_80039B80();
     ang.vy = rec->f64 & 0xFFF;
@@ -99,7 +99,7 @@ void func_800D8928(StgRec *rec) {
     dir.vx = vx;
     dir.vy = out.vy;
     dir.vz = out.vz;
-    memcpy(&scale, PS1_P(u8, PS1_A(D_80089C6C) + 4 + (u32)(s32)((s8 *)D_800B51B0)[0x51E] * 8), sizeof(scale));
+    memcpy(&scale, PS1_P(u8, PS1_A(D_80089C6C) + 4 + (u32)(s32)((s8 *)D_800B51B0)[0x51E] * 8), sizeof(scale)); /* PS1-layout */
     rec->f44 = ((s16)vx * scale) >> 4;
     rec->f46 = (dir.vy * scale) >> 4;
     rec->f48 = (dir.vz * scale) >> 4;
@@ -109,28 +109,28 @@ void func_800D8928(StgRec *rec) {
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->f4E = 0x200;
-    memcpy(fix, bytes + 0x1C, sizeof(fix));
+    memcpy(fix, bytes + 0x1C, sizeof(fix)); /* PS1-layout */
     func_80030150(fix, pos);
-    memcpy(bytes + 0x14, pos, sizeof(pos));
+    memcpy(bytes + 0x14, pos, sizeof(pos)); /* PS1-layout */
     fix[0] = (s32)((u32)fix[0] - ((u32)(s32)rec->f44 << 10));
     fix[2] = (s32)((u32)fix[2] - ((u32)(s32)rec->f48 << 10));
-    memcpy(bytes + 0x34, fix, sizeof(fix));
+    memcpy(bytes + 0x34, fix, sizeof(fix)); /* PS1-layout */
     func_80030150(fix, pos);
-    memcpy(bytes + 0x2C, pos, sizeof(pos));
+    memcpy(bytes + 0x2C, pos, sizeof(pos)); /* PS1-layout */
     rec->f78 = (s32)PS1_A(D_800D95B0);
-    bytes[0x96] = D_800D95BC[0];
-    bytes[0x97] = D_800D95C0[0];
+    bytes[0x96] = D_800D95BC[0]; /* PS1-layout */
+    bytes[0x97] = D_800D95C0[0]; /* PS1-layout */
     value = 0x18;
-    memcpy(bytes + 0x98, &value, sizeof(value));
+    memcpy(bytes + 0x98, &value, sizeof(value)); /* PS1-layout */
     rec->f00 |= 2;
     rec->f74 = 1;
     func_800D94C0(rec);
     value = rec->pos.x;
-    memcpy(bytes + 0x90, &value, sizeof(value));
+    memcpy(bytes + 0x90, &value, sizeof(value)); /* PS1-layout */
     value = rec->pos.y - 8;
-    memcpy(bytes + 0x92, &value, sizeof(value));
+    memcpy(bytes + 0x92, &value, sizeof(value)); /* PS1-layout */
     value = rec->pos.z;
-    memcpy(bytes + 0x94, &value, sizeof(value));
+    memcpy(bytes + 0x94, &value, sizeof(value)); /* PS1-layout */
     rec->f0E &= 0xFB;
     rec->f08++;
     func_8001A050(0x127, &rec->pos);

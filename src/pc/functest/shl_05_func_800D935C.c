@@ -36,8 +36,8 @@ void functest_shl_05_func_800D935C(void) {
             /* Set up the input separately from the already computed expected state. */
             for (j = 0; j < sizeof(saved); j++) ((u8 *)rec)[j] = (u8)(j * 37u + a * 11u + b);
             for (axis = 0; axis < 3; axis++) {
-                w16((u8 *)rec + 0x44 + 2 * axis, inputs[(a + axis) % (sizeof(inputs)/sizeof(inputs[0]))]);
-                w16((u8 *)rec + 0x4c + 2 * axis, inputs[(b + axis) % (sizeof(inputs)/sizeof(inputs[0]))]);
+                w16((u8 *)rec + 0x44 + 2 * axis, inputs[(a + axis) % (sizeof(inputs)/sizeof(inputs[0]))]); /* PS1-layout */
+                w16((u8 *)rec + 0x4c + 2 * axis, inputs[(b + axis) % (sizeof(inputs)/sizeof(inputs[0]))]); /* PS1-layout */
             }
             shl_05__func_800D935C(rec);
             FT_CHECK(memcmp(rec, expected, sizeof(expected)) == 0);

@@ -44,7 +44,7 @@ void func_800D8854(StgRec *r) {
     r->f00 |= 6;
     r->f06 |= 0x20;
     r->fC4 = 0;
-    memcpy((u8 *)r + 0xC8, &zero, sizeof(zero));
+    memcpy((u8 *)r + 0xC8, &zero, sizeof(zero)); /* PS1-layout */
     r->f78 = PS1_A(D_800D9008);
     if (r->f03 & 0x40) {
         rot.vx = r->f66;
@@ -74,14 +74,14 @@ void func_800D8854(StgRec *r) {
             break;
         }
     }
-    memcpy(&mtx, (u8 *)r + 0x8C, sizeof(mtx));
+    memcpy(&mtx, (u8 *)r + 0x8C, sizeof(mtx)); /* PS1-layout */
     RotMatrixYXZ(&rot, &mtx);
-    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx));
+    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx)); /* PS1-layout */
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
     ScaleMatrix(&mtx, &vec);
-    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx));
+    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx)); /* PS1-layout */
     rot.vx = 0;
     rot.vy = 0;
     rot.vz = -0x1000;
@@ -109,13 +109,13 @@ void func_800D8854(StgRec *r) {
     z = r->f24 >> 16;
     r->pos.x = x;
     hx = x;
-    memcpy((u8 *)r + 0xAC, &hx, sizeof(hx));
+    memcpy((u8 *)r + 0xAC, &hx, sizeof(hx)); /* PS1-layout */
     r->pos.y = y;
     r->fAE = y;
     r->pos.z = z;
     r->fB0 = z;
-    memcpy((u8 *)r + 0x34, (u8 *)r + 0x1C, 16);
-    memcpy((u8 *)r + 0x2C, (u8 *)r + 0x14, 8);
+    memcpy((u8 *)r + 0x34, (u8 *)r + 0x1C, 16); /* PS1-layout */
+    memcpy((u8 *)r + 0x2C, (u8 *)r + 0x14, 8); /* PS1-layout */
     r->fB4 = 0x02808080;
     func_8002F9C4((u8 *)r, NULL);
     r->f0B = func_80037634(D_800B51B0, 2);

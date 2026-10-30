@@ -1008,10 +1008,10 @@ steer: /* shared tail of the first-call setup and state 1 */
         }
     } else {
 turn: /* shared: snap back to the saved position and half-turn */
-        memcpy((u8 *)rec + 0x14, (u8 *)rec + 0x2C, 0x18);
+        memcpy((u8 *)rec + 0x14, (u8 *)rec + 0x2C, 0x18); /* PS1-layout */
         rec->f56 = (rec->f56 + 0x800) & 0xFFF;
     }
-    if (((rec->sub.f2 | ((u16)rec->sub.cnt << 8)) & 0x1FF) == 0) {
+    if (((rec->sub.f2 | ((u32)rec->sub.cnt << 8)) & 0x1FF) == 0) {
         rec->f09 = 1;
         rec->state = 0;
         rec->f0B = 0;

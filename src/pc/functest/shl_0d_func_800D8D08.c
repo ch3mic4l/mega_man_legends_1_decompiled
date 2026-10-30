@@ -32,18 +32,18 @@ static s32 capture(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *f, s32
     unsigned k;
     if (ngot >= MAXCALL) { FT_CHECK(0); return 0; }
     r = &got[ngot++];
-    for (k = 0; k < 3; k++) { r->a[k] = half(a + 2*k); r->b[k] = half(a2 + 2*k); }
+    for (k = 0; k < 3; k++) { r->a[k] = half(a + 2*k); r->b[k] = half(a2 + 2*k); } /* PS1-layout */
     r->radius = b; r->radius2 = b2; r->c = c; r->d = d; r->e = e;
     r->g = g; r->h = h; r->i = i; r->offset = (u32)(f - (ps1ram + REC));
-    putword(f + 4, 0xCDEF1234u);
+    putword(f + 4, 0xCDEF1234u); /* PS1-layout */
     return 0;
 }
 
 /* The assembly uses wrapping mult/addu and arithmetic shift; extracting the
  * upper half of the 32-bit sum gives the stored 16 bits on all hosts. */
 static s16 coord(const u8 *r, unsigned axis, unsigned factor) {
-    s32 step = (s32)half(r + 0x44 + axis * 2) * 256;
-    u32 sum = word(r + 0x1C + axis * 4) + (u32)step * factor;
+    s32 step = (s32)half(r + 0x44 + axis * 2) * 256; /* PS1-layout */
+    u32 sum = word(r + 0x1C + axis * 4) + (u32)step * factor; /* PS1-layout */
     return (s16)(sum >> 16);
 }
 static void model_call(unsigned index, unsigned hi, unsigned lo, unsigned *n) {

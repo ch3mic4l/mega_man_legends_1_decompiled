@@ -7,7 +7,7 @@
 #include "runtime.h"
 #include <string.h>
 void st0f__func_80103A74(StgRec *);
-extern s8 D_800987B0[];
+extern u8 D_800987B0[];
 #define REC 0x140000u
 #define SIZE 0x400u
 static int events[10], n, busy, advance;
@@ -34,7 +34,7 @@ static void camera(void) { events[n++]=8; r->f09=9; }
 static void w16(u8 *p,u16 v) { memcpy(p,&v,2); }
 void functest_st0f_func_80103A74(void) {
     static const s32 turns[]={0,1,0x10000,0x7fffffff};
-    u8 saved[SIZE], expected[SIZE], old00, oldbd; s8 oldbusy=D_800987B0[0];
+    u8 saved[SIZE], expected[SIZE], old00, oldbd; u8 oldbusy=D_800987B0[0];
     PL_WORK *pl=(PL_WORK *)D_800B51B0; unsigned phase, b, t, i; int want[10], count;
     r=(StgRec *)(ps1ram+REC); memcpy(saved,r,SIZE); old00=pl->f00; oldbd=pl->fBD;
     ft_gen_hook=generic; ft_hook_func_80031BEC=turn; ft_hook_camera_end_restore=camera;
