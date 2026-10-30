@@ -119,7 +119,7 @@ void functest_st08_func_80101604(void) {
                     }
                     FT_CHECK(ps1ram[REC + 4] == 0xA5);
                     if (alloc) {
-                        FT_CHECK(rd32(INUSE) == 0x80000000u);
+                        FT_CHECK(rd32(INUSE) == (1u << 31));
                         FT_CHECK(ps1ram[POOL] == 1 && ps1ram[POOL + 2] == 8 && ps1ram[POOL + 8] == 2);
                     } else {
                         FT_CHECK(rd32(INUSE) == INU[ii]);
