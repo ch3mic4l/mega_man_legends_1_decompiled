@@ -47,11 +47,14 @@ static long long generic(int kind,long long a,long long b,long long c) {
     unsigned k;
     switch(kind) {
     case FTG_17C30:k=TICK;break; case FTG_EE90:k=FADE;break; case FTG_ENQ6:k=ENQ6;break;
-    case FTG_CDBUSY:k=BUSY;break; case FTG_ENQ4ID:k=ENQ4;break; case FTG_D878:k=READY;break;
+    case FTG_CDBUSY:k=BUSY;break; case FTG_ENQ4ID:k=ENQ4;break;
     case FTG_F158:k=FINISH;break;
     default:FT_CHECK(0);return 0;
     }
     boundary(k,(s32)a,(s32)b,(s32)c); return seed&2;
+}
+static s32 ready(void) {
+    boundary(READY,0,0,0); return seed&2;
 }
 static long long allocate(int kind,long long a,long long b,long long c) {
     FT_CHECK(kind==FTG_31618 && a==0 && b==0 && c==0); boundary(ALLOC,0,0,0);
@@ -95,6 +98,7 @@ void functest_st1a_func_80103CB8(void) {
     u8 saved[SIZE]; u32 saved_flags=D_80139710,expect_flags; s16 saved_ready=D_80098A72;
     u16 *scratch=MEMMAP_PTR(SCRATCHPAD(2)),saved_frame=*scratch,expect_frame;
     FtGenHook *old_gen=ft_gen_hook,*old_debris=ft_hook_debris; FtPoolHook *old_pool=ft_hook_pool;
+    FtCdReady *old_ready=ft_hook_cd_ready;
     unsigned i,phase,count; const s32 ages[]={INT_MIN,-1,0,200,201,INT_MAX};
     memcpy(saved,ps1ram+BASE,SIZE);
     for(seed=0;seed<73984;seed++) {
@@ -113,7 +117,9 @@ void functest_st1a_func_80103CB8(void) {
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual);
         image=ps1ram+BASE; logp=&actual; D_80139710=seed*97u; *scratch=(u16)seed;
         frame=scratch; ft_gen_hook=generic; ft_hook_debris=allocate; ft_hook_pool=release;
+        ft_hook_cd_ready=ready;
         st1a__func_80103CB8((StgRec *)(ps1ram+BASE+REC));
+        ft_hook_cd_ready=old_ready;
         ft_gen_hook=old_gen; ft_hook_debris=old_debris; ft_hook_pool=old_pool;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
         FT_CHECK(D_80139710==expect_flags && *scratch==expect_frame);

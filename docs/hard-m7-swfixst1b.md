@@ -62,3 +62,30 @@ show group 343 with st0e `func_8010DF54` and st14 `func_801059A8`, both still
 `docs/hard-m7-farmhits24.md`; it also identifies uninitialized packet halfwords,
 so importing that form as a match would be unsound. No other lane's copy was
 changed. The explicit lane6 and st0e-family exclusions remain untouched.
+
+## Resumed farm regression
+
+Farm job j356 tested `124a2231b9a39d9499550dc5000e84485c1e5e95` and
+failed only `func_80053B40` (833 of its 5,066 checks). The new generic
+`func_8001D878` wrapper intercepted the message-window test's real CD-ready
+query whenever that test installed its unrelated generic recording hook.
+The st1a phase test now uses its own typed `FtCdReady` hook, saved and restored
+around each production call; the wrapper otherwise calls the real query.
+The unchanged message-window suite reproduces the failure before this fix
+and passes all 5,066 checks after it. The st1a phase suite still passes
+238,356 checks, including its query result and callback-write cases.
+
+The figure and coverage tables above describe the original implementation
+snapshot `124a2231b`. The subsequent master merge `cb0919449` consolidated
+the flash/fade duplicate definitions and suites; `23915d23e` restored the
+typed stage-index access. The final report records validation and updated
+figures for that integrated tree.
+
+| Integrated form | Lines off | Ours / expected bytes | Status |
+| --- | ---: | ---: | --- |
+| `func_801022DC` | 39 | 344 / 348 | FUNCTIONAL |
+| `func_80122DEC` | 43 | 448 / 436 | FUNCTIONAL |
+| `func_80122FA0` | 43 | 448 / 436 | FUNCTIONAL |
+
+The consolidated flash suite passes 148,076 checks; the fade suite
+`st1a_func_80122DEC` covers both twins and passes 1,706,465 checks.

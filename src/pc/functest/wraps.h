@@ -259,6 +259,9 @@ enum { FTP_REF = 1, FTP_187C, FTP_1930, FTP_18D8, FTP_1988, FTP_1A4C };
 /* st1a's colour fades: capture all four signed channels and allow callee writes. */
 typedef void FtFadeHook(s32 r, s32 g, s32 b, s32 near);
 extern FtFadeHook *ft_hook_fade;
+/* Only the st1a phase test replaces the CD-ready query. */
+typedef s32 FtCdReady(void);
+extern FtCdReady *ft_hook_cd_ready;
 
 /* st05's func_8011E92C (st05_func_8011E92C.c): the sound-effect starter func_8002D320 and the effect-id lookup func_8002D404 (main), through a hook of their own (not the generic one: that one has three
  * arguments and func_8002D404 has four); `kind` is FTA_D320 or FTA_D404, a..d the arguments; the return value is func_8002D404's (func_8002D320's is ignored). NULL (every other test) calls the production function. */
