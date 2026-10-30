@@ -553,46 +553,50 @@ void func_801015FC(StgRec *arg0) {}
 
 void func_80101604(StgRec *arg0) {}
 
-void func_8010160C(StgRec *arg0) {
-    StgRec *obj;
-    s32 mask;
+/* Three-step script on tick f10. At 0 it parks the record at f50 (pos 0,-1,-0xC0) and resets
+ * the state; step 0 waits for 0x96, step 1 raises the y of three records (f28, f2C, f4C) by 4
+ * per tick (and the stage index record's b) until 0x116, step 2 clears bit 1 of their first word,
+ * restores b and calls func_8003AC9C(D_801396F4, 0x31500). */
+void func_8010160C(StgRec *rec) {
+    StgRec *anchor;
+    s32 clear_mask; /* ~2, used by the three clears (as in func_8010158C) */
 
-    if (arg0->f10 == 0) {
-        obj = PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x50)); /* PS1-layout: a word over f50 and pad52 */
-        obj->pos.y = -1;
-        obj->pos.z = -0xC0;
-        obj->f20 = 0xFFFF0000;
-        obj->pos.x = 0;
-        obj->f1C = 0;
-        obj->f24 = 0xFF400000;
-        obj->f58 = 0;
-        obj->f54 = 0;
-        obj->f56 = 0;
-        arg0->f06 = 0;
+    if (rec->f10 == 0) {
+        anchor = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and pad52 */
+        anchor->pos.y = -1;
+        anchor->pos.z = -0xC0;
+        anchor->f20 = 0xFFFF0000;
+        anchor->pos.x = 0;
+        anchor->f1C = 0;
+        anchor->f24 = 0xFF400000;
+        anchor->f58 = 0;
+        anchor->f54 = 0;
+        anchor->f56 = 0;
+        rec->f06 = 0;
     }
-    switch (arg0->f06) {
+    switch (rec->f06) {
     case 0:
-        if (arg0->f10 == 0x96) {
-            arg0->f06++;
+        if (rec->f10 == 0x96) {
+            rec->f06++;
         }
         break;
     case 1:
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b += 4; /* PS1-layout */
-        PS1_P(StgRec, arg0->f28)->f38.y += 4;
-        PS1_P(StgRec, arg0->f2C)->f38.y += 4;
-        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x4C))->f38.y += 4; /* PS1-layout: a word over f4C and f4E */
-        if (arg0->f10 == 0x116) {
-            arg0->f06++;
+        PS1_P(StgRec, rec->f28)->f38.y += 4;
+        PS1_P(StgRec, rec->f2C)->f38.y += 4;
+        PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C))->f38.y += 4; /* PS1-layout: a word over f4C and f4E */
+        if (rec->f10 == 0x116) {
+            rec->f06++;
         }
         break;
     case 2:
-        mask = ~2;
-        PS1_P(StgRec, arg0->f28)->f00 &= mask;
-        PS1_P(StgRec, arg0->f2C)->f00 &= mask;
-        PS1_P(StgRec, *(u32 *)((u8 *)arg0 + 0x4C))->f00 &= mask; /* PS1-layout: a word over f4C and f4E */
+        clear_mask = ~2;
+        PS1_P(StgRec, rec->f28)->f00 &= clear_mask;
+        PS1_P(StgRec, rec->f2C)->f00 &= clear_mask;
+        PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C))->f00 &= clear_mask; /* PS1-layout: a word over f4C and f4E */
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b = D_801396F8; /* PS1-layout */
         func_8003AC9C(D_801396F4, 0x31500);
-        arg0->f06++;
+        rec->f06++;
         break;
     }
 }
