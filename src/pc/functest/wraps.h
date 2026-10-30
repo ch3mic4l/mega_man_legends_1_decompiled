@@ -8,6 +8,9 @@
 #include "common.h"
 #include "psyq/libgte.h"
 
+typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
+extern FtCone *ft_hook_func_80031DCC;
+
 typedef s32 FtMoveProbe(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
 typedef void FtSteer(SVECTOR *out, SVECTOR *dir, SVECTOR *cur, s32 a, s32 b);
@@ -226,6 +229,7 @@ enum {
     FTG_ST03_2324, FTG_ST05_44B8, FTG_ST0E_6E78, FTG_ST14_130C, FTG_ST1A_067C,
     FTG_ST0D_4800, FTG_ST0D_ROWTAB, FTG_ST0B_23C0, FTG_ST0B_ROWTAB,
     FTG_ST0E_21D4,
+    FTG_ST05_6254, FTG_ST05_6528, FTG_31DCC,
     FTG_N
 };
 

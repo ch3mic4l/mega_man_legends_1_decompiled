@@ -1665,3 +1665,14 @@ void __wrap_Camera_move_start_scene_hold(s32 *target, s32 dist, s32 yaw, s32 pit
     }
     __real_Camera_move_start_scene_hold(target, dist, yaw, pitch);
 }
+
+/* m7-ovlbig2: exact-type doubles for the +308 actor dispatcher. */
+FtCone *ft_hook_func_80031DCC;
+s32 __real_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f);
+s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
+    if (ft_hook_func_80031DCC) return ft_hook_func_80031DCC(a,b,c,d,e,f);
+    return __real_func_80031DCC(a,b,c,d,e,f);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone double type");
+FTG_DR(FTG_ST05_6254, st05__func_80116254, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST05_6528, st05__func_80116528, (StgRec *a), (a), a, 0, 0)

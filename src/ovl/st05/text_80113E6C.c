@@ -414,9 +414,93 @@ void func_80111450(u8 *arg0, u8 arg1);
 extern u32 D_8013136C[];
 void func_801116F0(StgRec *arg0);
 void func_80112230(StgRec *arg0);
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);
-
 extern u32 D_801313F8[];
+#ifdef NON_MATCHING
+extern u32 D_80138078, D_80138080, D_80138020;
+extern u32 D_80138028[], D_801380A0[], D_801380B8[];
+extern u32 D_80137F48, D_80137F4C, D_80137F50, D_80137F54;
+extern u8 D_801317C0[], D_801317C8[];
+void func_80116528(StgRec *);
+void func_80113E6C(StgRec *obj) {
+    int pair, side;
+    StgRec *first, *second, *actor, *companion;
+    u32 dx, dz;
+    u8 a, b;
+    u16 *timer;
+    if (D_80138078 == 0 && D_80138020 != *(u8 *)MEMMAP_PTR(SCRATCHPAD(0))) {
+        if (D_80138080 != 0) {
+            D_80138080--;
+        } else {
+            for (pair = 0; pair < 3; pair++) {
+                first = PS1_P(StgRec, D_801380A0[D_801317C0[2 * pair]]);
+                second = PS1_P(StgRec, D_801380A0[D_801317C0[2 * pair + 1]]);
+                D_80137F48 = PS1_A(first);
+                D_80137F4C = PS1_A(second);
+                dx = (u32)((s32)first->pos.x - second->pos.x);
+                dz = (u32)((s32)first->pos.z - second->pos.z);
+                D_80138028[pair] = dx * dx + dz * dz;
+            }
+            for (pair = 0; pair < 3; pair++) {
+                if (D_80138028[pair] > 0x7FFFFFu) continue;
+                a = D_801317C0[2 * pair];
+                b = D_801317C0[2 * pair + 1];
+                D_80137F48 = D_801380A0[a];
+                D_80137F4C = D_801380A0[b];
+                D_80137F50 = D_801380B8[a];
+                D_80137F54 = D_801380B8[b];
+                first = PS1_P(StgRec, D_80137F48);
+                second = PS1_P(StgRec, D_80137F4C);
+                if (!((first->f0F | second->f0F) & 0x40) ||
+                    (first->f0E & 0x4C) || (second->f0E & 0x4C)) continue;
+                for (side = 0; side < 2; side++) {
+                    actor = PS1_P(StgRec, side ? D_80137F4C : D_80137F48);
+                    companion = PS1_P(StgRec, side ? D_80137F54 : D_80137F50);
+                    actor->f0D = side ? a : b;
+                    actor->f0E |= 2;
+                    if (actor->f0F & 0x40) {
+                        actor->f0E |= 0x80;
+                        actor->f09 = 8;
+                    } else actor->f09 = 7;
+                    companion->f09 = 10;
+                    *(u16 *)((u8 *)actor + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                    *(u16 *)((u8 *)companion + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+                }
+                D_80138078 = 1;
+                break;
+            }
+        }
+        D_80138020 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+    }
+    if (func_8003648C((u8 *)obj + 0x32C, (u8 *)obj)) obj->f308 |= 0x10; /* PS1-layout: query block at +32C. */
+    else obj->f308 &= ~0x10;
+    if (obj->f308 & 2) func_80116254(obj);
+    PS1_FN(StgFn, D_801313F8[obj->f09])(obj);
+    if (obj->f308 & 1) {
+        switch (obj->f09) {
+        case 1: obj->f09 = D_801317C8[obj->f03]; break;
+        case 9:
+            if (func_80031DCC((VECTOR *)((u8 *)obj + 0x1C) /* PS1-layout: four fixed-position words. */, obj->f56, 0x400,
+                    (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, ((PL_WORK *)D_800B51B0)->rot.y, 0x800)) func_80116528(obj);
+            else obj->f308 &= ~0x20;
+            obj->f09 = 5; break;
+        case 6: case 7: obj->f09 = 5; break;
+        case 5: obj->f09 = obj->f308 & 0x20 ? 2 : 1; break;
+        case 4: obj->f09 = 2; break;
+        case 3: obj->f09 = 1; break;
+        case 10: obj->f308 &= ~0x80; obj->f09 = 5; break;
+        default: obj->f09 = 0; break;
+        }
+        *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout: halfword +0xA. */
+        obj->f308 &= ~1;
+    }
+    timer = (u16 *)((u8 *)obj + 0x312); /* PS1-layout: countdown halfword +312. */
+    if (*timer) --*timer;
+    timer = (u16 *)((u8 *)obj + 0x35A); /* PS1-layout: countdown halfword +35A. */
+    if (*timer) --*timer;
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80113E6C);
+#endif
 
 /* Sub-record at +0x308 (flags halfword first). Mask 0x10 of f308 is set when func_8003648C(rec + 0x32C, rec) != 0, else cleared. When f308 & 2: func_80116254(rec). Calls D_801313F8[f09]. When f308 & 1: f09 = 0, state halfword = 0,
  * that bit cleared. Then the halfword at +0x312 counts down to 0 and so does the one at +0x35A. */
@@ -795,7 +879,6 @@ void func_80114CA0(StgRec *arg0) {
 extern u32 D_80131790[];
 extern u16 D_801317A4[];
 s16 func_80115E98(StgRec *r);
-void func_80116528(StgRec *r);
 void func_80036470(u8 *arg0);
 
 /* A 0x14-byte row of the table D_80131790 (PS1-layout: offsets in the comments). */
