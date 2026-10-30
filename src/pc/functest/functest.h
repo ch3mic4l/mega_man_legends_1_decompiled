@@ -19,6 +19,7 @@ void functest_func_80046008(void);
 void functest_func_80057A24(void);
 void functest_func_8003B4BC(void);
 void functest_func_8005D6E8(void);
+void functest_func_8006227C(void);
 void functest_func_8001DD88(void);
 void functest_Model_table_entry(void);
 void functest_func_800176DC(void);

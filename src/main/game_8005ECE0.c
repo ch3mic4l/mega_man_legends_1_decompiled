@@ -1768,7 +1768,31 @@ void func_80062118(s32 n) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062118);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: emits the narrow decimal digit sprites, rightmost first.
+ * Equivalence test: src/pc/functest/func_8006227C.c. */
+u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
+    s32 rightmost = (flags & 0xFF) - 1;
+    s32 i;
+    for (i = rightmost; i >= 0; i--) {
+        s32 digit = value % 10;
+        if (!((i != rightmost || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
+            u32 *packet = PS1_P(u32, prim);
+            catPrim(packet, packet + 5);
+            setlen(packet, 4);
+            packet[1] = 0x64808080;
+            packet[2] = xy + (u32)i * 7;
+            packet[4] = 0x80006;
+            packet[3] = 0x3E82C000u | ((u32)digit * 8);
+            prim += 20;
+        }
+        value /= 10;
+    }
+    return prim;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_8006227C);
+#endif
 
 /* the display buffer D_80098934 points to, as func_80062368 links into it: its ordering table slot at +0x8C */
 typedef struct {
