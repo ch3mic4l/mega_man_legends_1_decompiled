@@ -327,7 +327,25 @@ void func_80100A08(StgHdlRec *h) {
 
 void func_80100A74(StgHdlRec *arg0) {}
 
+/* Initialize the title objects and clear the player's active flag on entry. */
+#ifdef NON_MATCHING
+void func_80100A7C(StgHdlRec *h) {
+    StgRec *rec = (StgRec *)h;
+    StgRec *obj;
+    if (rec->f10 == 0) {
+        func_80100970(2);
+        obj = PS1_P(StgRec, rec->f24);
+        obj->f09 = 2;
+        obj->state = 0;
+        obj->f00 |= 3;
+        PS1_P(StgRec, rec->f28)->f00 &= ~2;
+        PS1_P(StgRec, rec->f2C)->f00 &= ~2;
+        ((PL_WORK *)D_800B51B0)->f00 &= ~1;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_80100A7C);
+#endif
 
 s32 Sce_flag_test(u32 n);
 
