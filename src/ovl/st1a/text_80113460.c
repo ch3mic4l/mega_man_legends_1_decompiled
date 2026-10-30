@@ -2340,15 +2340,16 @@ void func_80117AB4(StgRec *arg0) {
     arg0->f78 = 0;
 }
 
-/* Handler of the table D_80132C18 (StgFnSub shape): func_80117AB4(rec), f08++, func_80118138(rec, sub). The target reads f08 through
- * the argument register after it is reloaded from the saved copy; no device-free form gets that (1 line off). */
+/* Initializes a record through func_80117AB4, advances its phase byte f08,
+ * then passes the record and owner to func_80118138. Used as a two-argument
+ * stage handler; the initializer may change f08 before the increment. */
 #ifdef NON_MATCHING
-void func_80117B0C(void *h, void *arg1) {
-    StgRec *arg0 = (StgRec *)h;
+void func_80117B0C(void *record, void *owner) {
+    StgRec *rec = (StgRec *)record;
 
-    func_80117AB4(arg0);
-    arg0->f08++;
-    func_80118138(arg0, arg1);
+    func_80117AB4(rec);
+    rec->f08++;
+    func_80118138(rec, owner);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);

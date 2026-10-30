@@ -721,34 +721,33 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
     RotMatrixZ(arg1[3], temp_s0);
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_func_801254E8.c). Best device-free form 29 lines off,
- * 232 B vs 228 B: the asm stores pk[2] before the constant words and keeps pk/constants in a2/a1/a0. docs/hard-m7-stageasm24.md. */
 u32 *func_8002D464(void);
 
+#ifdef NON_MATCHING
+/* Reads the partner frame to choose a rising, held or falling red shade.
+ * Allocates one quad, then writes its position, depth and texture fields.
+ * Position loads retain their order when the record aliases the output packet. */
 void func_801254E8(StgRec *obj, StgRec *partner) {
-    StgPos *pos;
-    u32 *pk;
-    u32 step;
+    u32 age = ((u32)partner->f10 - 5) & 255;
+    StgPos *position = &obj->f38;
+    u32 *packet = func_8002D464();
 
-    pos = &obj->f38;
-    step = ((u32)partner->f10 - 5u) & 0xFFu;
-    pk = func_8002D464();
-    if (step < 0x10) {
-        pk[1] = (step * 8) | 0x2E000000;
-    } else if (step >= 0x21) {
-        pk[1] = ((0x30 - step) * 8) | 0x2E000000;
+    if (age < 16) {
+        packet[1] = 0x2E000000 | age * 8;
+    } else if (age > 32) {
+        packet[1] = 0x2E000000 | ((u32)(48 - age) * 8);
     } else {
-        pk[1] = 0x2E000080;
+        packet[1] = 0x2E000080;
     }
-    pk[2] = ((pos->x - 0x18) & 0xFFFF) | ((u32)(pos->y + 0x24) << 16);
-    pk[7] = 0x7FA0;
-    pk[9] = 0x7FBF;
-    pk[3] = 0x3D4860A0;
-    pk[5] = 0x2E60BF;
-    pk[6] = 8;
-    pk[8] = 8;
-    pk[4] = pos->z - 0x10;
+    /* XY coordinates precede the UV/texture state of the four vertices. */
+    packet[2] = ((position->x - 24) & 65535) | ((u32)(position->y + 36) << 16);
+    packet[4] = position->z - 16;
+    packet[6] = 8;
+    packet[8] = 8;
+    packet[3] = 0x3D4860A0;
+    packet[5] = 0x002E60BF;
+    packet[7] = 0x7FA0;
+    packet[9] = 0x7FBF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80124060", func_801254E8);

@@ -414,7 +414,7 @@ void func_801010E8(StgRec *arg0) {
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
             if (arg0->state & 1) {
-                ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b = D_801396F8; /* PS1-layout */
+                PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b = D_801396F8; /* PS1-layout */
                 func_8003AC9C(D_801396F4, 0x31500);
             }
             func_80042314((u8 *)pl);
@@ -553,57 +553,53 @@ void func_801015FC(StgRec *arg0) {}
 
 void func_80101604(StgRec *arg0) {}
 
-/* Three-step script on tick f10. At 0 it parks the record at f50 (pos 0,-1,-0xC0) and resets
- * the state; step 0 waits for 0x96, step 1 raises the y of three records (f28, f2C, f4C) by 4
- * per tick (and the stage index record's b) until 0x116, step 2 clears bit 1 of their first word,
- * restores b and calls func_8003AC9C(D_801396F4, 0x31500). */
-/* FUNCTIONAL: the inline mask differs from the asm; see functest/st1a_func_8010160C.c. */
-#ifdef NON_MATCHING
-void func_8010160C(StgRec *rec) {
-    StgRec *anchor;
+/* Initializes the linked object on frame zero, then raises three objects and
+ * their tile through timed phases. Phase 2 clears mask 0x02 and restores the tile.
+ * The captured dispatch value is also that phase's mask (488/488 B, 0 lines;
+ * spelling the mask ~2 instead changes five instructions). */
+void func_8010160C(StgRec *record) {
+    TitleCtl *ctl = (TitleCtl *)record;
+    StgMove *object;
+    s32 phase;
 
-    if (rec->f10 == 0) {
-        anchor = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x50)); /* PS1-layout: a word over f50 and pad52 */
-        anchor->pos.y = -1;
-        anchor->pos.z = -0xC0;
-        anchor->f20 = 0xFFFF0000;
-        anchor->pos.x = 0;
-        anchor->f1C = 0;
-        anchor->f24 = 0xFF400000;
-        anchor->f58 = 0;
-        anchor->f54 = 0;
-        anchor->f56 = 0;
-        rec->f06 = 0;
+    /* NEEDED: reloading frame f10 keeps 488/488 B, 0 lines; caching it is 476 B, 18 lines. */
+    if (ctl->f10 == 0) {
+        object = PS1_P(StgMove, ctl->f50);
+        object->pos.y = -1;
+        object->pos.z = -0xC0;
+        object->fix.y = 0xFFFF0000;
+        object->pos.x = 0;
+        object->fix.x = 0;
+        object->fix.z = 0xFF400000;
+        object->rot.z = 0;
+        object->rot.x = 0;
+        object->rot.y = 0;
+        ctl->f06 = 0;
     }
-    switch (rec->f06) {
+    phase = ctl->f06;
+    switch (phase) {
     case 0:
-        if (rec->f10 == 0x96) {
-            rec->f06++;
-        }
+        if (ctl->f10 == 0x96) ctl->f06++;
         break;
     case 1:
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b += 4; /* PS1-layout */
-        PS1_P(StgRec, rec->f28)->f38.y += 4; /* f28 and f2C are reloaded in case 2: caching them in locals costs 8 B */
-        PS1_P(StgRec, rec->f2C)->f38.y += 4;
-        PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C))->f38.y += 4; /* PS1-layout: a word over f4C and f4E */
-        if (rec->f10 == 0x116) {
-            rec->f06++;
-        }
+        PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b += 4; /* PS1-layout */
+        /* NEEDED: keep each linked-record address reload (488/488 B, 0 lines).
+         * Caching f28/f2c/f4c gives 480 B and 14/23/14 lines respectively. */
+        PS1_P(StgRec, ctl->f28)->f38.y += 4;
+        PS1_P(StgRec, ctl->f2C)->f38.y += 4;
+        PS1_P(StgRec, ctl->f4C)->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
+        if (ctl->f10 == 0x116) ctl->f06++;
         break;
     case 2:
-        PS1_P(StgRec, rec->f28)->f00 &= ~2;
-        PS1_P(StgRec, rec->f2C)->f00 &= ~2;
-        PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C))->f00 &= ~2; /* PS1-layout: a word over f4C and f4E */
-        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b = D_801396F8; /* PS1-layout */
+        PS1_P(StgRec, ctl->f28)->f00 &= ~phase;
+        PS1_P(StgRec, ctl->f2C)->f00 &= ~phase;
+        PS1_P(StgRec, ctl->f4C)->f00 &= ~phase;
+        PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b = D_801396F8; /* PS1-layout */
         func_8003AC9C(D_801396F4, 0x31500);
-        rec->f06++;
+        ctl->f06++;
         break;
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_8010160C);
-#endif
 
 void func_801017F4(StgRec *arg0) {}
 
@@ -1439,7 +1435,7 @@ void func_80102CA4(StgRec *arg0) {
     }
 }
 
-/* When f10 == 0, calls func_80102590(0xE), sets D_800BBA90 = 3, D_800BBA9E = 0xE0, D_800BBA9C
+/* When f10 == 0, calls func_80102590(0xE), sets D_800BBA90[0] = 3, D_800BBA9E = 0xE0, D_800BBA9C
  * and D_800BBA94 = 0 and D_800BBA98 = 0xE00000, calls func_8010282C(arg0, 0), sets f58 = 0x140
  * on func_8001EAE8(D_8012F7B8)'s object, clears mask 0x02 of the byte of the object at f24 and
  * of the player's f00, and returns. Otherwise, when f10 < 0x168, adds the constant
@@ -1447,7 +1443,7 @@ void func_80102CA4(StgRec *arg0) {
 void func_80102CC8(StgRec *arg0) {
     if (arg0->f10 == 0) {
         func_80102590(0xE);
-        D_800BBA90 = 3;
+        D_800BBA90[0] = 3;
         D_800BBA9E = 0xE0;
         D_800BBA9C = 0;
         D_800BBA94 = 0;
@@ -1464,36 +1460,34 @@ void func_80102CC8(StgRec *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
-void func_80102DD8(StgRec *arg0) {
-    s16 a3;
-    s32 f10;
+/* Initializes the linked object at frame zero, then draws the circular fade.
+ * Releases fA0, starts mode 1 and clears the first title-record flag on entry;
+ * frames 1..31 brighten, 32..63 hold, 64..95 dim, and later frames are black. */
+void func_80102DD8(StgRec *rec) {
+    s16 brightness; /* NEEDED: s32 is 4 differing lines, 176 B versus the 180 B original. */
+    s32 frame = rec->f10;
 
-    f10 = arg0->f10;
-    if (f10 == 0) {
-        func_80031988(PS1_P(u8, arg0->fA0));
-        func_8010282C(arg0, 1);
-        D_800BBA90 = 0;
-        PS1_P(StgRec, arg0->f28)->f56 = 0x80;
-        a3 = 0;
+    if (frame == 0) {
+        func_80031988(PS1_P(u8, rec->fA0));
+        func_8010282C(rec, 1);
+        PS1_P(StgRec, rec->f28)->f56 = 0x80;
+        D_800BBA90[0] = 0;
+        brightness = 0;
     } else {
-        a3 = (s16)((u32)f10 * 8u);
-        if (f10 >= 0x20) {
-            a3 = 0xFF;
-            if (f10 >= 0x40) {
-                if (f10 < 0x60) {
-                    a3 = 0xFF - ((f10 - 0x40) * 8);
+        brightness = (u32)frame * 8;
+        if (frame >= 0x20) {
+            brightness = 0xFF;
+            if (frame >= 0x40) {
+                if (frame < 0x60) {
+                    brightness = 0xFF - (frame - 0x40) * 8;
                 } else {
-                    a3 = 0;
+                    brightness = 0;
                 }
             }
         }
     }
-    func_801025F4(0xAA, 0x6C, 0x1E, a3);
+    func_801025F4(0xAA, 0x6C, 0x1E, brightness);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80102DD8);
-#endif
 
 /* When f10 == 0, calls func_80031988(the object at fA0) and func_8010282C(arg0, 2), sets rot.y
  * = 0x800 on the StgMove at f28, calls func_8001EAE8(D_8012F7CC) and sets its ang.y = 0 and
@@ -1791,7 +1785,7 @@ void func_801036F4(StgRec *arg0) {
             pl->f09 = 1;
             pl->savedPos.y = -1;
             pl->savedFix.y = 0xFFFF0000;
-            D_800BBA90 = 0;
+            D_800BBA90[0] = 0;
             D_800BBAC8 = 0;
             D_800BBB00 = 0;
             D_800BBB38 = 0;

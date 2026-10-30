@@ -4411,14 +4411,17 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801214A0);
 /* Tilts a stage object to the ground slope: samples the ground height (func_8004920C) at two points step apart along x (f56 bit 10 set) or z, centred on the
  * position and 0x80 above it, and adds three times the height difference, signed by f56 bit 11, to the pitch halfword f54. Then subtracts from f54 the
  * speed-like halfword f4C halved (f4C > 0) or doubled. Called with step 0x100 by func_80120D34; step 0 does nothing. */
+/* FUNCTIONAL: equivalence test src/pc/functest/st05_func_80121770.c. */
+#ifdef NON_MATCHING
 void func_80121770(StgRec *rec, s32 step) {
-    s16 probe[3];
-    s16 dir_bits; /* s16: as s32, 17 differing lines (304 B against 308) */
-    s16 h_back;   /* s16: as s32, 16 differing lines (300 B) */
-    s16 h_fwd;    /* s16: as s32, 17 differing lines (304 B) */
+    s16 probe[4];
+    s16 dir_bits;
+    s16 h_back;
+    s16 h_fwd;
     s32 speed;
     if ((s16)step) {
         dir_bits = rec->f56 >> 10;
+        probe[3] = 0;
         probe[0] = rec->pos.x;
         probe[1] = rec->pos.y - 0x80;
         probe[2] = rec->pos.z;
@@ -4442,6 +4445,10 @@ void func_80121770(StgRec *rec, s32 step) {
         }
     }
 }
+
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121770);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_801218A4);
 
@@ -6415,7 +6422,7 @@ void func_80125D5C(StgRec *arg0) {
     arg0->f09 = 1;
 }
 
-s32 func_80125F34(void *);
+s32 func_80125F34(StgRec *);
 extern u8 D_801322CC[];
 extern u8 D_801322CD[];
 extern u8 D_801322E4[];
@@ -6465,7 +6472,29 @@ void func_80125E58(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Tests whether the object is within 0x200 on both horizontal axes of the
+ * coordinate selected by its state from D_801322E4 and the coordinate tables. */
+s32 func_80125F34(StgRec *obj) {
+    u8 *entry;
+    s16 x;
+    s16 z;
+    s32 dx;
+    s32 dz;
+
+    entry = D_801322E4 + obj->state * 4;
+    z = (u32)D_801322CD[*entry * 2] << 8;
+    x = (u32)D_801322CC[*entry * 2] << 8;
+    dx = x - obj->pos.x;
+    dz = z - obj->pos.z;
+    if ((dx < 0 ? -dx : dx) < 0x200 && (dz < 0 ? -dz : dz) < 0x200) {
+        return 1;
+    }
+    return 0;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125F34);
+#endif
 
 extern u32 D_801323CC[];
 

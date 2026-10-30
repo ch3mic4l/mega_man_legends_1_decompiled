@@ -20,6 +20,8 @@
 #include "ovl/stganim.h"
 #include "ovl/st1a_decls.h"
 
+u32 *func_8002D464(void);
+
 /* Switch on f09 (pl is the player record D_800B51B0). Case 0: when Sce_flag_test(0x57) == 0:
  * f09++; otherwise f09 = 0xFF. Case 1: when the word D_800C1C84[0] has mask 0x20: clear it, f09++.
  * Case 2: when func_80042238(pl) != 0: pl->kind = 3, pl->f09 = 0, f09++. Case 3: pl->f09++, f09++.
@@ -922,37 +924,34 @@ void func_801296F4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-u32 *func_8002D464(void);
-
-/* Fills nine packets, one per i = 0..8: [1] = 0x2E202020, [2] = x (i * 50 - 200) | f1E << 16, [3] = 0x3D480040, [4] = 0x200 (the asm leaves the
- * word's upper halfword, a stack slot, unwritten), [5] = 0x2E005F, [6] = 0x40, [7] = 0x1F40, [8] = 0, [9] = 0x1F5F. The primitive type is not identified. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the asm builds x, y, 0x200 in a stack struct and reads it back as two words, parks six constants in saved registers
- * and leaves the upper half of the second word unwritten (UB); the device-free form below stores 0 there. Functest st1a_func_80129714. */
-void func_80129714(void *arg0) {
-    union {
-        struct { s16 x, y, w; } s;
-        u32 word[2];
-    } q;
+/* Draws nine adjacent textured panels using the record's current y coordinate.
+ * Captures each point before allocation and writes both coordinate words;
+ * the original unassigned point halfword is defined as zero in C. */
+void func_80129714(void *record) {
+    StgFx *rec = record;
+    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
     u32 *packet;
-    u8 i;
 
-    for (i = 0; i < 9;) {
-        q.word[1] = 0;
-        q.s.x = i * 50 - 200;
-        q.s.w = 0x200;
-        q.s.y = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the halfword at 0x1E of the record */
-        i++;
+    for (panelIndex = 0; panelIndex < 9; panelIndex++) {
+        union { s16 half[4]; u32 word[2]; } point;
+        point.half[0] = panelIndex * 50 - 200;
+        point.half[1] = rec->f1E;
+        point.half[2] = 512;
+        point.half[3] = 0;
         packet = func_8002D464();
+        /* Texture/color fields, then the captured point and panel coordinates. */
         packet[1] = 0x2E202020;
         packet[3] = 0x3D480040;
-        packet[5] = 0x2E005F;
+        packet[5] = 0x002E005F;
         packet[7] = 0x1F40;
         packet[9] = 0x1F5F;
+        packet[2] = point.word[0];
+        packet[4] = point.word[1];
         packet[6] = 0x40;
         packet[8] = 0;
-        packet[2] = q.word[0];
-        packet[4] = q.word[1];
+
+
     }
 }
 #else
@@ -1063,35 +1062,37 @@ void func_80129B7C(StgRec *arg0) {
     }
 }
 
-extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[];
-
-/* Puts the effect at the near object f0C (func_80036294) pulled 0x3C towards the camera D_800A39F0 (x, y, z words) in the xz plane and 0xE6 lower;
- * f22 and f23 from D_80138D5C and D_80138D5D at f0F * 2; f18 = 0x2E000000 | f0B << 19 | f0B << 11 | f0B << 3. */
+extern s32 D_800A39F0[];
 #ifdef NON_MATCHING
-/* FUNCTIONAL: best device-free form is 21 lines off (340 B vs 336 B): the asm reloads f0B after the f22 store and orders the f18 terms differently,
- * every C order hoists the load. Functest st1a_func_80129BD8. */
-void func_80129BD8(void *h) {
-    StgFx *arg0 = (StgFx *)h;
-    StgRec *obj;
-    s16 eye[3];
-    s32 ang;
-    u8 b;
+/* Copies its owner position and faces the captured camera x/z point.
+ * Applies sine/cosine offsets and a vertical drop, then reads signed-frame
+ * texture bytes and packs the shade reloaded after the trig calls. */
+void func_80129BD8(void *record) {
+    StgFx *rec = record;
+    StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
+    StgPos eye;
+    s32 angle;
+    s32 offset;
+    s32 frame;
+    u32 color;
 
-    obj = (StgRec *)func_80036294(*(s8 *)&arg0->f0C);
-    arg0->f1C = obj->f38.x;
-    arg0->f1E = obj->f38.y;
-    arg0->f20 = obj->f38.z;
-    eye[0] = D_800A39F0[0];
-    eye[1] = D_800A39F4[0];
-    eye[2] = D_800A39F8[0];
-    ang = ratan2(eye[0] - arg0->f1C, eye[2] - arg0->f20) & 0xFFF;
-    arg0->f1C = arg0->f1C + ((rsin(ang) * 0x3C) >> 12);
-    arg0->f1E = arg0->f1E - 0xE6;
-    arg0->f20 = arg0->f20 + ((rcos(ang) * 0x3C) >> 12);
-    arg0->f22 = D_80138D5C[arg0->f0F * 2];
-    b = arg0->f0B;
-    arg0->f18 = (b << 19) | ((b << 11) | 0x2E000000) | (b * 8);
-    arg0->f23 = D_80138D5D[arg0->f0F * 2];
+    rec->f1C = owner->f38.x;
+    rec->f1E = owner->f38.y;
+    rec->f20 = owner->f38.z;
+    eye.x = D_800A39F0[0];
+    eye.y = D_800A39F0[1]; /* Defined unused read: the original captures all three eye words before ratan2. */
+    eye.z = D_800A39F0[2];
+    angle = ratan2(eye.x - rec->f1C, eye.z - rec->f20) & 0xFFF;
+    offset = (s32)((u32)rsin(angle) * 60) >> 12;
+    rec->f1C += offset;
+    rec->f1E -= 230;
+    offset = (s32)((u32)rcos(angle) * 60) >> 12;
+    rec->f20 += offset;
+    frame = (s8)rec->f0F;
+    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + frame * 2);
+    color = rec->f0B;
+    rec->f18 = 0x2E000000 | (color << 3) | (color << 11) | (color << 19);
+    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + frame * 2);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);

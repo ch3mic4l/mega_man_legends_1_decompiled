@@ -1,81 +1,124 @@
-/* DATA-OK: synthetic records and addresses for the script's asm model. */
+/* DATA-OK: synthetic state and an instruction-derived model, no game data.
+ * Cases follow the assembly's +6 switch, +10 frame tests, ordered pointer
+ * reloads, halfword wrapping and final byte reload after the external call. */
 #include "functest.h"
+#include "wraps.h"
 #include "common.h"
-#include "memmap.h"
-#include "ovl/stgrec.h"
 #include "runtime.h"
-#include <stdlib.h>
+#include "memmap.h"
+#include "ps1ptr.h"
+#include "ovl/stgrec.h"
 #include <string.h>
 
-void st1a__func_8010160C(StgRec *rec);
-s32 func_8003AC9C(s32 slot, s32 key);
-#define REC 0x1F0000u
-#define ANCHOR 0x1F1000u
-#define OBJ 0x1F2000u
-#define IDX (STAGE_IDX - PS1_KSEG0_BASE)
-#define HED (STAGE_HED - PS1_KSEG0_BASE)
-#define TILE 0x1396F4u
-#define SAVED 0x1396F8u
-static u16 get16(u8 *p) { u16 v; memcpy(&v, p, 2); return v; }
-static void put16(u8 *p, u32 v) { u16 h = (u16)v; memcpy(p, &h, 2); }
-static void put32(u8 *p, u32 v) { memcpy(p, &v, 4); }
-
-/* Byte-offset model of the assembly, including the real node lookup. flaw changes the rise step. */
-static void model(u8 *ram, s32 tick, int flaw) {
-    u8 *r = ram + REC, *a = ram + ANCHOR;
-    int i;
-    if (tick == 0) {
-        put16(a + 0x16 /* PS1-layout */, 0xFFFF); put16(a + 0x18 /* PS1-layout */, 0xFF40); /* PS1-layout */
-        put32(a + 0x20 /* PS1-layout */, 0xFFFF0000u); put16(a + 0x14 /* PS1-layout */, 0); /* PS1-layout */
-        put32(a + 0x1C /* PS1-layout */, 0); put32(a + 0x24 /* PS1-layout */, 0xFF400000u); /* PS1-layout */
-        put16(a + 0x58 /* PS1-layout */, 0); put16(a + 0x54 /* PS1-layout */, 0); put16(a + 0x56 /* PS1-layout */, 0); /* PS1-layout */
-        r[6] = 0; /* PS1-layout */
+void st1a__func_8010160C(StgRec *);
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_8010160C), StgFn), "handler signature");
+extern s16 D_801396F4;
+extern u16 D_801396F8;
+#define REC 0x1de080u
+#define LO 0x1de000u
+#define SIZE 0x2000u
+#define TLO ((STAGE_IDX & 0x1fffffffu) - 24u)
+#define TSIZE 0x800u
+static u8 initial[SIZE], expected[SIZE], call_expected[SIZE], table_initial[TSIZE], table_expected[TSIZE];
+static u8 *image, *tiles;
+static unsigned calls, wanted_calls, clobber;
+static s32 slot_seen, key_seen;
+static u16 restore;
+static s16 slot;
+/* PS1-layout: little-endian byte helpers operate on complete synthetic buffers. */
+static u32 get(const u8 *p, unsigned n) { u32 v=0; unsigned i; for(i=0;i<n;i++) v |= (u32)p[i] << (i*8); return v; }
+static void put(u8 *p, u32 v, unsigned n) { unsigned i; for(i=0;i<n;i++) p[i]=(u8)(v>>(i*8)); }
+static u8 *at(u32 address) { return image + (address & 0x1fffffffu) - LO; }
+static s32 swap(s32 index, s32 key) {
+    slot_seen=index; key_seen=key; calls++;
+    FT_CHECK(memcmp(ps1ram+LO,call_expected,SIZE)==0);
+    FT_CHECK(memcmp(ps1ram+TLO,table_expected,TSIZE)==0);
+    if(clobber) ps1ram[REC+6]=0xff;
+    return -713;
+}
+static void model(unsigned mutant) {
+    u8 *r=at(REC), *obj, *half;
+    unsigned state;
+    if(get(r+0x10,4)==0) { /* PS1-layout: frame +0x10 */
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        obj=at(get(r+0x50,4));
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        put(obj+0x16,0xffff,2); put(obj+0x18,0xff40,2);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        put(obj+0x20,0xffff0000,4); put(obj+0x14,0,2); put(obj+0x1c,0,4);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        put(obj+0x24,0xff400000,4); put(obj+0x58,0,2); put(obj+0x54,0,2); put(obj+0x56,0,2);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        r[6]=0;
     }
-    if (r[6] == 0) { /* PS1-layout */
-        if (tick == 0x96) r[6]++; /* PS1-layout */
-    } else if (r[6] == 1) { /* PS1-layout */
-        put16(ram + IDX + 2, get16(ram + IDX + 2) + (flaw ? 3 : 4));
-        for (i = 0; i < 3; i++) {
-            u8 *o = ram + OBJ + 0x1000 * i;
-            put16(o + 0x3A /* PS1-layout */, get16(o + 0x3A /* PS1-layout */) + (flaw ? 3 : 4)); /* PS1-layout */
-        }
-        if (tick == 0x116) r[6]++; /* PS1-layout */
-    } else if (r[6] == 2) { /* PS1-layout */
-        for (i = 0; i < 3; i++) ram[OBJ + 0x1000 * i] &= (u8)~2u;
-        put16(ram + IDX + 2, get16(ram + SAVED));
-        func_8003AC9C(0, 0x31500);
-        r[6]++; /* PS1-layout */
+    /* PS1-layout: literal instruction offsets in the synthetic record below. */
+    state=r[6]; wanted_calls=0;
+    half=tiles+24+(s32)slot*12+2;
+    switch(state) {
+    /* PS1-layout: literal instruction offsets in the synthetic record below. */
+    case 0: if(get(r+0x10,4)==0x96) r[6]++; break;
+    case 1:
+        put(half,get(half,2)+4,2);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        obj=at(get(r+0x28,4)); put(obj+0x3a,get(obj+0x3a,2)+4,2);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        obj=at(get(r+0x2c,4)); put(obj+0x3a,get(obj+0x3a,2)+4,2);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        obj=at(get(r+0x4c,4)); put(obj+0x3a,get(obj+0x3a,2)+4,2);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        if(get(r+0x10,4)==0x116) r[6]++;
+        break;
+    case 2:
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        obj=at(get(r+0x28,4)); obj[0]&=mutant?0xfb:0xfd;
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        obj=at(get(r+0x2c,4)); obj[0]&=0xfd;
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        obj=at(get(r+0x4c,4)); obj[0]&=0xfd;
+        put(half,restore,2); wanted_calls=1;
+        memcpy(call_expected,image,SIZE);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        if(clobber) r[6]=0xff;
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        r[6]++;
+        break;
     }
 }
 void functest_st1a_func_8010160C(void) {
-    static const s32 ticks[] = {0, 1, 0x95, 0x96, 0x97, 0x115, 0x116, 0x117};
-    u8 *saved = malloc(PS1_RAM_SIZE), *base = malloc(PS1_RAM_SIZE), *actual = malloc(PS1_RAM_SIZE);
-    int c, i, killed = 0;
-    FT_CHECK(saved && base && actual);
-    if (!saved || !base || !actual) { free(saved); free(base); free(actual); return; }
-    memcpy(saved, ps1ram, PS1_RAM_SIZE);
-    for (c = 0; c < 128; c++) {
-        s32 tick = ticks[c % 8];
-        memset(ps1ram + REC, 0xA5, 0x100);
-        memset(ps1ram + ANCHOR, 0x39, 0x100);
-        for (i = 0; i < 3; i++) memset(ps1ram + OBJ + i * 0x1000, 0x67 + c, 0x100);
-        put32(ps1ram + REC + 0x10, (u32)tick);
-        ps1ram[REC + 6] = (u8)((c / 8) % 4);
-        put32(ps1ram + REC + 0x50, PS1_KSEG0_BASE + ANCHOR);
-        put32(ps1ram + REC + 0x28, PS1_KSEG0_BASE + OBJ);
-        put32(ps1ram + REC + 0x2C, PS1_KSEG0_BASE + OBJ + 0x1000);
-        put32(ps1ram + REC + 0x4C, PS1_KSEG0_BASE + OBJ + 0x2000);
-        put16(ps1ram + TILE, 0); put16(ps1ram + SAVED, 0x1234 + c);
-        put16(ps1ram + IDX + 2, 0xFFFC + c); put32(ps1ram + HED, 0);
-        memcpy(base, ps1ram, PS1_RAM_SIZE);
-        st1a__func_8010160C((StgRec *)(ps1ram + REC));
-        memcpy(actual, ps1ram, PS1_RAM_SIZE);
-        memcpy(ps1ram, base, PS1_RAM_SIZE); model(ps1ram, tick, 0);
-        FT_CHECK(memcmp(ps1ram, actual, PS1_RAM_SIZE) == 0);
-        memcpy(ps1ram, base, PS1_RAM_SIZE); model(ps1ram, tick, 1);
-        if (memcmp(ps1ram, actual, PS1_RAM_SIZE) != 0) killed++;
+    static const u32 frames[]={0,1,0x95,0x96,0x97,0x115,0x116,0x117,0xffffffffu};
+    static const u8 states[]={0,1,2,3,0xff};
+    u8 saved[SIZE], saved_tiles[TSIZE], altered[SIZE];
+    s16 saved_slot=D_801396F4; u16 saved_restore=D_801396F8;
+    unsigned n,i,killed=0;
+    memcpy(saved,ps1ram+LO,SIZE); memcpy(saved_tiles,ps1ram+TLO,TSIZE);
+    for(n=0;n<4320;n++) {
+        u8 *r=initial+REC-LO;
+        for(i=0;i<SIZE;i++) initial[i]=(u8)(i*73u+n*37u);
+        for(i=0;i<TSIZE;i++) table_initial[i]=(u8)(i*29u+n*19u);
+        slot=(s16)((int)(n%163)-2); restore=(u16)(n*197u); clobber=(n/45)%2;
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        r[6]=states[n%5]; put(r+0x10,frames[(n/5)%9],4);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        put(r+0x50,PS1_A(ps1ram+((n%3)?LO+0x1800:REC)),4);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        put(r+0x28,PS1_A(ps1ram+LO+0x800),4); put(r+0x2c,PS1_A(ps1ram+((n%4)?LO+0xc00:LO+0x800)),4);
+        /* PS1-layout: literal instruction offsets in the synthetic record below. */
+        put(r+0x4c,PS1_A(ps1ram+((n%7)?LO+0x1000:REC-0x34)),4);
+        memcpy(expected,initial,SIZE); memcpy(table_expected,table_initial,TSIZE);
+        image=expected; tiles=table_expected; model(0);
+        memcpy(ps1ram+LO,initial,SIZE); memcpy(ps1ram+TLO,table_initial,TSIZE);
+        D_801396F4=slot; D_801396F8=restore; calls=0; slot_seen=key_seen=0;
+        ft_hook_func_8003AC9C=swap;
+        st1a__func_8010160C((StgRec *)(ps1ram+REC));
+        ft_hook_func_8003AC9C=NULL;
+        FT_CHECK(memcmp(expected,ps1ram+LO,SIZE)==0);
+        FT_CHECK(memcmp(table_expected,ps1ram+TLO,TSIZE)==0);
+        FT_CHECK(calls==wanted_calls);
+        if(calls) FT_CHECK(slot_seen==slot && key_seen==0x31500);
+        memcpy(altered,initial,SIZE); memcpy(table_expected,table_initial,TSIZE);
+        image=altered; model(1); if(memcmp(altered,expected,SIZE)) killed++;
     }
-    FT_CHECK(killed >= 3);
-    memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    free(saved); free(base); free(actual);
+    FT_CHECK(killed>300);
+    memcpy(ps1ram+LO,saved,SIZE); memcpy(ps1ram+TLO,saved_tiles,TSIZE);
+    D_801396F4=saved_slot; D_801396F8=saved_restore;
 }

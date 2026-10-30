@@ -1237,8 +1237,7 @@ that pass) writes `build/pc/libsnd/libsnd-sep.json`, which `make pc-libsnd` repl
 stage: `SsSetTableSize(_, 4, 4)`; one `SsSepOpen(0x8013B000, 4, 2)` returned 0; one `SsSepPlay(0, 0, 1, 1)`; `SsIsEos(0, 0)` returned 1 299 times (once a
 frame); `func_80070694(0, 0, 0x64, 0x64)` 299 times (`v0` ignored). The user path (START three times) gives the same calls with `SsIsEos` 4,516 times;
 neither run closes or stops a sequence. The game keeps the access number in its slot (-1 = none) and stores `SsIsEos`'s result each frame in the slot's
-"played" byte, which `func_8001AC58` reads to tell a repeated command from a new one. `SsSeqOpen`/`SsSeqPlay` have no stub: their only caller,
-`func_8001AA8C`, is still asm.
+"played" byte, which `func_8001AC58` reads to tell a repeated command from a new one. m7-mainbig4 converts `func_8001AA8C`, the SEQ command twin, to FUNCTIONAL and adds native `SsSeqOpen`/`SsSeqPlay`. [R] Its open return is a slot halfword; -1 skips play, fade reset and command-id update. The caller passes play mode 1 and repeats 0 for a nonzero whole command byte 1, otherwise 1. [A] SEQ shares the existing SEP access allocator (lowest free access below s_max, -1 when uninitialized/full or bank outside 0..15), with sequence zero as its play bit; mode 1 plays, 0 pauses, other modes leave it unchanged. These rules do not parse SEQ data or time repeats. They extend the API-boundary model; no new original-library measurement is claimed. `src/pc/functest/func_8001AA8C.c` checks caller memory, calls, allocator state and these assumptions, including failed opens and pauses. The sequencer (D9) retires the assumptions.
 
 | call | stub | source | what retires it |
 |---|---|---|---|

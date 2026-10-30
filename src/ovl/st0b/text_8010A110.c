@@ -2873,7 +2873,40 @@ void func_8010F34C(void *arg0) {
     }
 }
 
+extern u8 D_8011B608[];
+
+/* Fills four packets taken from func_8002D464, one per entry i = 0..3: fixed word +0x04 0x2E808080 and +0x18 0x14, the words at obj + 0xD4 + 8*i and
+ * +0xD8 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8011B608[2*i], D_8011B608[2*i + 1]) packed as u/v and u+0x1F/v+0x1F into
+ * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
+#ifdef NON_MATCHING
+void func_8010F3B8(u8 *obj) {
+    u32 *packet;
+    s32 count;
+    u32 idx;
+    u32 u;
+    u32 v;
+    u32 entry;
+
+    idx = 0;
+    for (count = 0; count < 4; count++) {
+        u = D_8011B608[idx];
+        v = D_8011B608[idx + 1];
+        idx += 2;
+        packet = (u32 *)func_8002D464();
+        packet[1] = 0x2E808080;
+        entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
+        packet[2] = *PS1_P(u32, entry + 0xD4);
+        packet[4] = *PS1_P(u32, entry + 0xD8);
+        packet[3] = 0x3D480000 | u | (v << 8);
+        packet[5] = (v << 8) | (u + 0x1F) | 0x2E0000;
+        packet[6] = 0x14;
+        packet[7] = ((v + 0x1F) << 8) | u;
+        packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010F3B8);
+#endif
 
 extern u32 D_8011B634[];
 /* Copies pos, fix, rot to pos2, fix2, rot2, then calls D_8011B634[f08](rec). */
@@ -4423,8 +4456,8 @@ void func_80112CA8(ObjHdr *h) {
 }
 
 extern u8 D_8011BC40[0xC];
-extern u8 D_8011BC4C;
-extern u8 D_8011BC4D;
+extern u8 D_8011BC4C[];
+extern u8 D_8011BC4D[];
 
 /* Initialisation: sets f78 and the words f88 and f8C, sets bit 1 of f00, copies pos into the five-entry position trail (+0xCC to +0xEC),
  * sets f44 and f48 from -rsin/-rcos of f56 times 5 >> 1 (f46 and f4C..f50 to 0), the state to 0 and f0B to 0xB4, increments f08 and calls
@@ -4455,8 +4488,8 @@ void func_80112D10(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-    ((u8 *)&p90->w)[0] = D_8011BC4C; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_8011BC4D; /* PS1-layout; stored before f98 to keep the original scheduling */
+    ((u8 *)&p90->w)[0] = D_8011BC4C[0]; /* PS1-layout */
+    ((u8 *)&p90->w)[1] = D_8011BC4D[0]; /* PS1-layout; stored before f98 to keep the original scheduling */
     *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
     rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->f46 = 0;
@@ -4573,7 +4606,33 @@ void func_8011325C(StgRec *arg0) {
     func_80115068(1, 0, 8, &((StgMove *)arg0)->pos);
 }
 
+/* Fills five packets taken from func_8002D464, one per entry i = 0..4: fixed word +0x04 0x2E808080 and +0x18 0x64, the words at obj + 0xCC + 8*i and
+ * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8011BC4C[2*i + 2], D_8011BC4D[2*i + 2]) packed as u/v and u+0x1F/v+0x1F into
+ * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
+#ifdef NON_MATCHING
+void func_80113324(StgRec *arg0) {
+    u32 *packet; s32 count; s32 next; u32 u; u32 v;
+    count = 0;
+    next = 1;
+    do {
+        u = D_8011BC4C[next * 2];
+        v = D_8011BC4D[next * 2];
+        packet = (u32 *)func_8002D464();
+        packet[1] = 0x2E808080;
+        packet[2] = *PS1_P(u32, PS1_A(arg0) + count * 8 + 0xCC); /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
+        packet[3] = 0x3DC80000 | u | (v << 8);
+        packet[4] = *PS1_P(u32, PS1_A(arg0) + count * 8 + 0xD0); /* PS1-layout */
+        packet[5] = (v << 8) | (u + 0x1F) | 0x2A0000;
+        packet[6] = 0x64;
+        packet[7] = ((v + 0x1F) << 8) | u;
+        packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+        count = next;
+        next = count + 1;
+    } while (count < 5);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
+#endif
 
 /* f0D-- (s8); when f0D is 0 or the record at f2C (the parent) has f08 == 2: f0D = 0, f08++. Then
  * the word at +0x18 = c + (c << 8) + (c << 16) + 0x2E000000 with c = f0D; the halfword at +0x24
@@ -5307,7 +5366,49 @@ void func_80114838(StgRec *arg0) {
     arg0->f08++;
 }
 
+/* Effect handler (PS1-layout: halfwords at +0x2C..+0x36 are positions and speeds): +0x2C += +0x2E, +0x30 += +0x2C; a record of kind f3 == 0 does the same
+ * to +0x32, +0x34, +0x36, any other kind counts f0B down to 0 and sets the colour word f40 from it. A record whose +0x36 or +0x2C is negative is freed
+ * (func_80031988); the others get a scale matrix at +0x18 (the halfwords +0x18 and +0x28 = +0x30, +0x20 = +0x36), f09++ and RotMatrixY(f09 << 7). */
+#ifdef NON_MATCHING
+void func_80114A14(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
+    u16 *h = (u16 *)((u8 *)fx + 0x2C); /* PS1-layout */
+    u32 cnt;
+    u8 b;
+    u32 sz;
+
+    h[0] += h[1];
+    h[2] += h[0];
+    if (fx->f3 == 0) {
+        h[3] += h[4];
+        h[5] += h[3];
+    } else {
+        b = fx->f0B;
+        if (b != 0)
+            fx->f0B = b - 1;
+        fx->f40 = (b << 18) | (b << 10) | (0x02000000 | (b << 2));
+    }
+    if ((s16)h[5] < 0 || (s16)h[0] < 0) {
+        func_80031988((u8 *)fx);
+        return;
+    }
+    fx->f18 = 0x1000;
+    *(s32 *)((u8 *)fx + 0x20) = 0x1000; /* PS1-layout */
+    fx->f28 = 0x1000;
+    *(s32 *)((u8 *)fx + 0x1C) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)fx + 0x24) = 0; /* PS1-layout */
+    cnt = fx->f09 + 1;
+    sz = h[2];
+    *(u16 *)((u8 *)fx + 0x28) = sz; /* PS1-layout */
+    *(u16 *)((u8 *)fx + 0x18) = sz; /* PS1-layout */
+    sz = h[5];
+    fx->f09 = cnt;
+    *(u16 *)((u8 *)fx + 0x20) = sz; /* PS1-layout */
+    RotMatrixY((cnt & 0xFF) << 7, (MATRIX *)((u8 *)fx + 0x18)); /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114A14);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80114B24(StgRec *rec) {
@@ -5422,7 +5523,33 @@ void func_80114C94(StgRec *arg0) {
     RotMatrixY((u32)arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
+/* Effect handler: ages the record (f09 counts up, f0A counts down) and frees it when f0A reaches 0. A kind-4 record
+ * (f3) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40 fades with the counter.
+ * FUNCTIONAL: the best plain form is 22 lines off and 4 bytes longer (148 B against 144 B, register allocation: the target keeps the copy
+ * of the argument in a1 and the counter in a0; docs/hard-m7-stageasm2.md). */
+#ifdef NON_MATCHING
+void func_80114DAC(StgRec *rec) {
+    StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
+    u32 age;
+    s32 size;
+
+    fx->f09++;
+    fx->f0A--;
+    age = fx->f0A;
+    if (age == 0) {
+        func_80031988((u8 *)fx);
+    } else {
+        if (fx->f3 == 4) {
+            size = (fx->f09 + 0xC) << 6;
+            *(s16 *)((u8 *)fx + 0x28) = size; /* PS1-layout */
+            *(s16 *)((u8 *)fx + 0x18) = size; /* PS1-layout */
+        }
+        fx->f40 = (age << 19) | (age << 11) | 0x02000000 | (age << 3);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114DAC);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80114E3C(StgRec *rec) {
@@ -5519,9 +5646,137 @@ void func_80115048(u8 *rec) {
     func_80031988(rec);
 }
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115068);
+typedef struct {
+    s16 speed;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+    u32 f8;
+    u8 fC;
+    u8 fD;
+    u8 padE[2];
+} StgSparkRowA;
+STATIC_ASSERT(sizeof(StgSparkRowA) == 0x10, stgsparkrowa_size);
 
+typedef struct {
+    s16 speed;
+    u16 f2;
+    u16 f4;
+    u16 f6;
+    u32 f8;
+    u32 fC;
+    u32 f10;
+} StgSparkRowB;
+STATIC_ASSERT(sizeof(StgSparkRowB) == 0x14, stgsparkrowb_size);
+
+extern StgSparkRowA D_8011BD6C[];
+extern StgSparkRowB D_8011BE0C[];
+
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_func_80115068.c). The ring of sparks of func_80115270 with the first angle drawn (rand() & 0xFFF) and
+ * the step 0x1000 / count, the same function as st0e's func_8010D9F8; see func_80115270 below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
+ * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard-m7-stageasm2.md. */
+#ifdef NON_MATCHING
+void func_80115068(s32 kind, s32 idx, s32 count, StgPos *pos) {
+    s16 *origin = (s16 *)pos;
+    s32 angle = rand() & 0xFFF;
+    s32 step = 0x1000 / count;
+    s32 i;
+    StgFx *fx;
+    s16 *speed_row;
+
+    for (i = 0; i < count; i++) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x11;
+            fx->f3 = kind;
+            fx->f0C = idx;
+            fx->f18 = 0x2E808080;
+            fx->f1C = origin[0];
+            fx->f1E = origin[1];
+            fx->f20 = origin[2];
+            if (kind != 0) {
+                StgSparkRowB *b = &D_8011BE0C[idx];
+
+                fx->f34 = b->f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
+                speed_row = (s16 *)b;
+            } else {
+                StgSparkRowA *a = &D_8011BD6C[idx];
+
+                fx->f14 = a->f8;
+                fx->f22 = a->fC;
+                fx->f23 = a->fD;
+                speed_row = (s16 *)a;
+            }
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
+            fx->f24 = speed_row[3];
+        }
+        angle += step + (rand() & 0x3F);
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115068);
+#endif
+
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_func_80115270.c). The same function as st0e's func_8010D9F8, with the first angle and the
+ * end angle passed in (the 5th and 6th arguments) instead of drawn and 0x1000; the typed-row C below is 74 differing lines, 540 B against 520 (frame 0x50 against 0x48); the 2-line form needs an `s32 pad[2]` frame pad (docs/hard-m7-swfix7.md), a device.
+ *
+ * A ring of `count` sparks around the position `pos` (three halfwords): the angle starts at `start` and each spark advances it by (end - start) / count plus rand() & 0x3F (drawn after a missing record too).
+ * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
+ * D_8011BD6C (word +8 to f14, bytes +C / +D to f22 / f23), any other kind the row of the 0x14-byte table D_8011BE0C (words +8, +C, +0x10 to +0x34, +0x38, +0x3C); both rows begin with a signed speed, three
+ * halfwords: the speeds f28 / f2C are the row speed times rsin / rcos of the angle >> 12, f2A / f2E / f24 the row halfwords +2 / +4 / +6. count 0 divides by zero (the asm traps). */
+#ifdef NON_MATCHING
+void func_80115270(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end) {
+    s16 *origin = pos;
+    s32 angle = start;
+    s32 step = (end - start) / count;
+    s32 i;
+    StgFx *fx;
+    s16 *speed_row;
+
+    for (i = 0; i < count; i++) {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 1;
+            fx->f2 = 0x11;
+            fx->f3 = kind;
+            fx->f0C = idx;
+            fx->f18 = 0x2E808080;
+            fx->f1C = origin[0];
+            fx->f1E = origin[1];
+            fx->f20 = origin[2];
+            if (kind != 0) {
+                StgSparkRowB *b = &D_8011BE0C[idx];
+
+                fx->f34 = b->f8;
+                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
+                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
+                speed_row = (s16 *)b;
+            } else {
+                StgSparkRowA *a = &D_8011BD6C[idx];
+
+                fx->f14 = a->f8;
+                fx->f22 = a->fC;
+                fx->f23 = a->fD;
+                speed_row = (s16 *)a;
+            }
+            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
+            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
+            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
+            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
+            fx->f24 = speed_row[3];
+        }
+        angle += step + (rand() & 0x3F);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115270);
+#endif
 
 extern u32 D_8011BE48[];
 
@@ -5632,7 +5887,55 @@ void func_80115760(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+extern s32 D_8011BE38[];
+
+#ifdef NON_MATCHING
+/* Fills one packet from func_8002D464 with the constant words 1, 3, 5, 7, 9, the point x | y << 16 in word 2, z in word 4 and
+ * D_8011BE38[f0D] - 2 * step in word 6 (word 8 is 0). The asm builds word 4 from the stack vector's word, so its high half is the
+ * never-written halfword at sp+0x16; this form stores 0 there. */
+static void Stg115780_fill(u32 *packet, u16 x, u16 y, u16 z, s32 w6) {
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0x000E409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    packet[2] = x | ((u32)y << 16);
+    packet[4] = z;
+    packet[8] = 0;
+    packet[6] = w6;
+}
+
+/* Draws two packets for slot `arg2` of the record, a = (arg1 + 16 * step + 0x400) & 0xFFF and k = 15 * step. The first is at
+ * (f1C + (rsin(a) * k >> 12), f1E - (step < 0x11 ? rsin((step << 7) & 0xFFF) * 40 >> 12 : 0), f20 + (rcos(a) * k >> 12));
+ * the second has the angle (a - 0x800 - 32 * step) & 0xFFF, k as a halfword and the same y. FUNCTIONAL, functest
+ * st0b_func_80115780; 145 differing lines, 408 B against 620 (docs/hard-m7-stageasm2.md). */
+void func_80115780(StgRec *arg0, s32 arg1, s8 arg2) {
+    s32 step = arg2;
+    s32 k = step * 15;
+    s32 a = (arg1 + step * 16 + 0x400) & 0xFFF;
+    s32 b;
+    u16 x, y, z;
+    u32 *packet;
+
+    x = *(u16 *)((u8 *)arg0 + 0x1C) + ((rsin(a) * k) >> 12); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(a) * k) >> 12); /* PS1-layout */
+    y = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout */
+    if (step < 0x11) {
+        y -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
+    }
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg115780_fill(packet, x, y, z, D_8011BE38[arg0->f0D] - step * 2);
+
+    b = (a - 0x800 - step * 32) & 0xFFF;
+    k = (s16)k;
+    x = *(u16 *)((u8 *)arg0 + 0x1C) + ((rsin(b) * k) >> 12); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(b) * k) >> 12); /* PS1-layout */
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg115780_fill(packet, x, y, z, D_8011BE38[arg0->f0D] - step * 2);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115780);
+#endif
 
 extern u32 D_8011BE60[];
 
@@ -5687,7 +5990,39 @@ void func_80115A28(StgRec *arg0) {
     } while (i < 6);
 }
 
+#ifdef NON_MATCHING
+/* Draws two packets for slot `arg2` of the record at the angle arg1 (as a signed halfword), k = 30 * step: the first is at
+ * (f1C + (rsin(arg1) * k >> 12) + (rsin(a) * 100 >> 12), f1E + 4 * step, f20 + (rcos(arg1) * k >> 12) + (rcos(a) * 100 >> 12))
+ * with a = (arg1 + 0x400) & 0xFFF, the second has the angle (a - 0x800) & 0xFFF in place of a and the same y. Word 6 of both is
+ * 0x80 - 4 * step. Like func_80115780 the asm builds word 4 from the stack vector's word, whose high half (sp+0x16) is never
+ * written; this form stores 0 there. FUNCTIONAL, functest st0b_func_80115BCC; 118 differing lines, 484 B against 660 (docs/hard-m7-stageasm2.md). */
+void func_80115BCC(StgRec *arg0, s32 arg1, s8 arg2) {
+    s32 step = arg2;
+    s32 ang = (s16)arg1;
+    s32 a = (arg1 + 0x400) & 0xFFF;
+    s32 b;
+    u16 x, y, z;
+    u32 *packet;
+
+    x = *(u16 *)((u8 *)arg0 + 0x1C) + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    y = *(u16 *)((u8 *)arg0 + 0x1E) + step * 4; /* PS1-layout */
+    x += (rsin(a) * 100) >> 12;
+    z += (rcos(a) * 100) >> 12;
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
+
+    b = (a - 0x800) & 0xFFF;
+    x = *(u16 *)((u8 *)arg0 + 0x1C) + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    z = *(u16 *)((u8 *)arg0 + 0x20) + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    x += (rsin(b) * 100) >> 12;
+    z += (rcos(b) * 100) >> 12;
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg115780_fill(packet, x, y, z, 0x80 - step * 4);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80115BCC);
+#endif
 
 extern u32 D_8011BE6C[];
 

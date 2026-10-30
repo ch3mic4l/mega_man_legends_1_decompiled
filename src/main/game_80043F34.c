@@ -1188,9 +1188,29 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", StgFx_spray);
 #endif
 
+/* Actor_record_anim_class (proposed). Looks up the animation class of the unsigned record byte at +1.
+ * Delegates to func_8002FE74 and preserves its full return value. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
+ * Equivalence test: src/pc/functest/func_80045FE4.c. */
+s32 func_80045FE4(u8 *record) {
+    return func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80045FE4);
+#endif
 
+/* Actor_record_anim_class_twin (proposed). Looks up the animation class of the unsigned record byte at +1.
+ * This entry is the identical twin of func_80045FE4. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: returns the animation class of the record's unsigned byte +1.
+ * Equivalence test: src/pc/functest/func_80045FE4.c. */
+s32 func_80046008(u8 *record) {
+    return func_8002FE74(record[1]); /* PS1-layout: animation-set byte +1. */
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", func_80046008);
+#endif
 
 extern u32 D_8008A6A8[]; /* per record byte 8: PS1 code address of its handler (eight entries) */
 extern u32 D_800986D0;   /* compared with the scratchpad halfword at +2 */
@@ -1537,9 +1557,9 @@ extern u32 D_8009A710[]; /* the entry of the second spray */
 void func_80031988(u8 *rec);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-lane6.md): 99
- * differing lines at 1,016 B against 1,028, score 3,457 (m7-lane6big3; 192 lines, score 8,504 before), register allocation and the type-row pointers, which the asm
- * computes after each loop's guard and keeps on the stack. Proposed name: Stage_effect_spray (the effects it makes were not identified). */
+/* FUNCTIONAL: equivalence checked against the asm by the pc_functest test of this function (src/pc/functest/func_80046B34.c). Not matched (docs/hard-m7-maintwentyfirst1.md): 67
+ * differing lines at 1,032 B against 1,028, score 1,880 (m7-maintwentyfirst1; 99 lines before), register allocation (a2/a3 against t0) and the spill slots, the
+ * type-row pointers now computed just before each loop as in the asm. Proposed name: Stage_effect_spray (the effects it makes were not identified). */
 /* Sprays effect records around `pos` (8 bytes, copied to +0x38 of each record). spec: byte 0 = count of the first spray (above 0x10 it is 0x10), byte 1 = row of
  * D_8008A5A8, byte 2 = count of the second spray (likewise clamped), byte 3 = its row. Each spray walks the circle in steps of D_80097EFA[count] from rand() & 0xFFF
  * (the second from the first's end angle + 0x800, masked) and takes a record from func_80031618 (none left: that step is skipped, the angle still moves); the first
@@ -1553,20 +1573,23 @@ void func_80046B34(void *pos, u32 spec) {
     u32 step;
     u32 angle;
     u32 i;
+    u32 count_a = spec & 0xFF;
+    u32 row_a = (spec >> 8) & 0xFF;
     u32 count_b = (spec >> 16) & 0xFF;
+    u32 row_b = spec >> 24;
     const u8 *types_a;
-    const u8 *types_b = D_8008A5A8 + (spec >> 24) * 16; /* PS1-layout: the type rows of D_8008A5A8 are 16 bytes apart */
+    const u8 *types_b;
     u8 *rec;
     u32 r;
     u32 type;
 
-    count = spec & 0xFF;
+    count = count_a;
     if (count > 0x10) {
         count = 0x10;
     }
     step = D_80097EFA[count];
     angle = rand() & 0xFFF;
-    types_a = D_8008A5A8 + ((spec >> 8) & 0xFF) * 16; /* PS1-layout: 16-byte type rows */
+    types_a = D_8008A5A8 + row_a * 16; /* PS1-layout: the type rows of D_8008A5A8 are 16 bytes apart */
     for (i = 0; i < count; i++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {
@@ -1613,6 +1636,7 @@ void func_80046B34(void *pos, u32 spec) {
     }
     step = D_80097EFA[count];
     angle = (angle + 0x800) & 0xFFF;
+    types_b = D_8008A5A8 + row_b * 16; /* PS1-layout */
     for (i = 0; i < count; i++, angle += step) {
         rec = func_80031618();
         if (rec == NULL) {

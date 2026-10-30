@@ -1,10 +1,14 @@
-/* DATA-OK: test fixtures, not game data. The hex literals are record offsets read off the asm and ps1ram offsets of scratch buffers; every value is generated. */
-/* Equivalence test of the FUNCTIONAL `func_8012B788` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__func_8012B788). The expectation is a model written
- * from the original asm, instruction by instruction. r = the stage record, p = PL_WORK (D_800B51B0): the list is the word D_801379E4 + 52 * (signed byte r+0xF), six-byte entries {s16 x, s16 z, u8 sub,
- * u8 flat} ended by x == 0. For entry i (counted from 0): n = sub + 1; flat == 0: mid = (p.z + p.z2) >> 1 (halfwords at +0x18 and +0x30), the entry is near when z - 64n <= mid <= z + 64n, then
- * a = (s16)(x - p.x2), b = (s16)(x - r.x) with p.x2 the halfword at +0x2C and r.x the one at r+0x14; flat != 0: mid = (p.x + p.x2) >> 1 (+0x14, +0x2C), near when x - 64n <= mid <= x + 64n, then
- * a = (s16)(z - p.z2), b = (s16)(z - r.z) with r.z the halfword at r+0x18. A near entry is hit when a * b < 0 or a == 0; any other entry goes on. The first hit decides: i == (signed byte r+0xC) -> that byte
- * becomes i's byte + 1 and the result is 2 when the next entry's x is 0, else 3; any other i -> 1. The list's end gives 0. */
+/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
+/* Equivalence test of the FUNCTIONAL `func_8012B788` of the st05 overlay (src/ovl/st05/text_8012B314.c; the C symbol of the PC build is st05__func_8012B788): the asm (372 bytes), step by step:
+ *   - i = 0; e = the pointer in the word at 0x801379E4 + (s8)(byte 0xF of the record) * 0x34; the entries are 6 bytes {s16 x; s16 z; u8 sub; u8 flat}; an entry with x == 0 ends the list (the result is 0).
+ *   - n = sub + 1. flat == 0: mid = (player.pos.z + player.pos2.z) >> 1 (arithmetic, the player at 0x800B51B0, pos at +0x14, pos2 at +0x2C, the halfwords x, y, z); the band is z - n * 64 <= mid <= z + n * 64;
+ *     the two differences are a = x - (u16)pos2.x and b = x - (u16)rec.pos.x (the record's pos at +0x14). flat != 0: the same with the axes swapped (mid from x, band on x, a = z - (u16)pos2.z, b = z - (u16)rec.pos.z).
+ *   - Outside the band the loop goes on with i + 1, e + 6. Inside, hit if (s16)a * (s16)b < 0 or (s16)a == 0. A hit with i == (s8)the record's byte 0xC stores i + 1 there and returns 3 if the next entry's x is not 0, else 2;
+ *     a hit with any other i returns 1 and stores nothing. The only store of the function is that byte.
+ *
+ * Expectations. (1) `lits`: lists written by hand. (2) `model()`: the asm on ps1ram; the return value and the whole ram (but for the byte at 0xC of the record) and the scratchpad must stay as the model says.
+ * Model-only controls (each must differ from the asm model on at least three cases): the axes of flat swapped, n = sub, the midpoint not halved, the lower band edge dropped, the upper band edge dropped,
+ * a == 0 not a hit, a * b <= 0 a hit, the differences not truncated to 16 bits, 2 and 3 swapped, i <= f0C a hit that stores, the store i, the index byte unsigned, the 3/2 test on this entry's x. */
 #include "functest.h"
 
 #include "common.h"
@@ -13,174 +17,248 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 u8 st05__func_8012B788(StgRec *r);
 
-#define REC 0x00140000u
-#define PLW 0x000B51B0u /* PL_WORK */
-#define TAB 0x001379E4u /* D_801379E4 */
-#define LST 0x00160000u /* the lists */
-#define PLSPAN 0x40u
-#define RECSPAN 0x60u
-#define TABSPAN (2 * 52 + 4)
-#define LSTSPAN 0x100u
+#define O_REC 0x001F0000u /* the record passed in */
+#define O_PL 0x000B51B0u  /* the player */
+#define O_TBL 0x001379E4u /* the table of list pointers, 0x34-byte steps */
+#define O_LIST 0x001E0000u /* where the fixture puts the entry list */
 
-static u32 seed;
+static u8 keep_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], pat_ram[PS1_RAM_SIZE];
+static u8 keep_scr[PS1_SCRATCH_SIZE];
 
-static u32 rnd(void) {
-    seed = seed * 1664525u + 1013904223u;
-    return seed >> 8;
+static u32 r32(const u8 *ram, u32 o) {
+    return (u32)ram[o] | (u32)ram[o + 1] << 8 | (u32)ram[o + 2] << 16 | (u32)ram[o + 3] << 24;
 }
 
-static s16 rd16(u32 off) {
-    s16 v;
-
-    memcpy(&v, ps1ram + off, 2);
-    return v;
-}
-static void wr16(u32 off, s32 v) {
-    s16 h = (s16)v;
-
-    memcpy(ps1ram + off, &h, 2);
+static s32 rs16(const u8 *ram, u32 o) {
+    return (s16)((u32)ram[o] | (u32)ram[o + 1] << 8);
 }
 
-/* a coordinate: mostly a small signed one (so that sums, differences and the 64n windows meet), sometimes near the s16 ends (the s16 wrap of x - y) */
-static s32 coord(void) {
-    u32 k = rnd() % 16;
-
-    if (k == 0) {
-        return 0x7FF0 + (s32)(rnd() % 16);
-    }
-    if (k == 1) {
-        return -0x7FF0 - (s32)(rnd() % 16);
-    }
-    return (s32)(rnd() % 513) - 256;
+static void w16(u8 *ram, u32 o, u32 v) {
+    ram[o] = (u8)v;
+    ram[o + 1] = (u8)(v >> 8);
 }
 
-/* the model, from the asm */
-static u8 model(u32 rec, s8 *f0c_out, int *seen) {
-    s8 f0f = (s8)ps1ram[rec + 0xF];
-    u32 ent = LST + 0x100u * (u32)f0f;
-    s32 i = 0;
+static void w32(u8 *ram, u32 o, u32 v) {
+    w16(ram, o, v);
+    w16(ram, o + 2, v >> 16);
+}
 
-    *seen = 0;
-    for (;; i++, ent += 6) {
-        s32 x = rd16(ent);
-        s32 n, mid, a, b;
-        s32 lo, hi;
+/* the asm on pre-call ram: returns the value and sets *store (-1: no store, else the byte stored at 0xC of the record); flaw 0 is the asm, 1.. the model-only controls */
+static u32 model(const u8 *ram, unsigned flaw, int *store) {
+    s32 idx = flaw == 12 ? (s32)ram[O_REC + 0xF] : (s32)(s8)ram[O_REC + 0xF];
+    u32 e = (r32(ram, O_TBL + (u32)idx * 0x34u) & 0x1FFFF0u) & ~1u; /* the mask only keeps a wrong-index control in range */
+    s32 f0c = (s8)ram[O_REC + 0xC];
+    s32 plx = rs16(ram, O_PL + 0x14), plz = rs16(ram, O_PL + 0x18);
+    s32 p2xs = rs16(ram, O_PL + 0x2C), p2zs = rs16(ram, O_PL + 0x30);
+    s32 p2x = (u16)p2xs, p2z = (u16)p2zs;
+    s32 rx = (u16)rs16(ram, O_REC + 0x14), rz = (u16)rs16(ram, O_REC + 0x18);
+    s32 i;
 
-        if (x == 0) {
+    *store = -1;
+    for (i = 0; e < PS1_RAM_SIZE - 16; i++, e += 6) {
+        s32 x = rs16(ram, e), z = rs16(ram, e + 2), n = ram[e + 4] + 1, mid, a, b, nx, ret;
+        int flat = ram[e + 5] != 0, hit;
+
+        if (x == 0)
             return 0;
-        }
-        n = ps1ram[ent + 4] + 1;
-        if (ps1ram[ent + 5] == 0) {
-            s32 z = rd16(ent + 2);
-
-            mid = (rd16(PLW + 0x18) + rd16(PLW + 0x30)) >> 1;
-            hi = z + (n * 64);
-            lo = z - (n * 64);
-            if (hi < mid || mid < lo) {
+        if (flaw == 2)
+            n--;
+        if (flaw == 1)
+            flat = !flat;
+        if (!flat) {
+            mid = plz + p2zs;
+            if (flaw != 3)
+                mid >>= 1;
+            if (flaw != 4 && z + n * 64 < mid)
                 continue;
-            }
-            a = (s16)(x - (u16)rd16(PLW + 0x2C));
-            b = (s16)(x - (u16)rd16(rec + 0x14));
+            if (flaw != 5 && mid < z - n * 64)
+                continue;
+            a = x - p2x;
+            b = x - rx;
         } else {
-            u16 z = (u16)rd16(ent + 2);
-
-            mid = (rd16(PLW + 0x14) + rd16(PLW + 0x2C)) >> 1;
-            hi = x + (n * 64);
-            lo = x - (n * 64);
-            if (hi < mid || mid < lo) {
+            mid = plx + p2xs;
+            if (flaw != 3)
+                mid >>= 1;
+            if (flaw != 4 && x + n * 64 < mid)
                 continue;
-            }
-            a = (s16)(z - (u16)rd16(PLW + 0x30));
-            b = (s16)(z - (u16)rd16(rec + 0x18));
+            if (flaw != 5 && mid < x - n * 64)
+                continue;
+            a = z - p2z;
+            b = z - rz;
         }
-        if (a * b < 0 || a == 0) {
-            s8 c = (s8)ps1ram[rec + 0xC];
-
-            *seen = 1;
-            if (i == c) {
-                *f0c_out = (s8)(c + 1);
-                return rd16(ent + 6) == 0 ? 2 : 3;
-            }
+        if (flaw != 9) {
+            a = (s16)a;
+            b = (s16)b;
+        }
+        hit = flaw == 8 ? a * b <= 0 : (a * b < 0 || (flaw != 6 && a == 0));
+        if (!hit)
+            continue;
+        if (!(flaw == 10 ? i <= f0c : i == f0c))
             return 1;
+        *store = (u8)(flaw == 11 ? i : i + 1);
+        nx = flaw == 13 ? 1 : rs16(ram, e + 6) != 0;
+        ret = nx ? 3 : 2;
+        if (flaw == 7)
+            ret = nx ? 2 : 3;
+        return (u32)ret;
+    }
+    return 0;
+}
+
+#define NFLAW 13
+
+static int sf_run(const char *what, unsigned seen[NFLAW + 1]) {
+    int ok = 1, st, fs;
+    unsigned f;
+    u32 want, v;
+
+    memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
+    memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
+    want = model(keep_ram, 0, &st);
+    memcpy(exp_ram, keep_ram, PS1_RAM_SIZE);
+    if (st >= 0)
+        exp_ram[O_REC + 0xC] = (u8)st;
+    {
+        u8 got = st05__func_8012B788((StgRec *)(ps1ram + O_REC));
+
+        if (got != (u8)want) {
+            fprintf(stderr, "st05 func_8012B788(%s): value %u, model %u\n", what, (unsigned)got, (unsigned)(u8)want);
+            ok = 0;
         }
     }
+    if (memcmp(exp_ram, ps1ram, PS1_RAM_SIZE) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
+        fprintf(stderr, "st05 func_8012B788(%s): the store differs from the model\n", what);
+        ok = 0;
+    }
+    if (seen)
+        for (f = 1; f <= NFLAW; f++) {
+            v = model(keep_ram, f, &fs);
+            if (v != want || fs != st)
+                seen[f]++;
+        }
+    return ok;
+}
+
+/* one case: the list (x z sub flat quadruples, ended by x == 0 here), the player's and the record's halfwords, the record's byte 0xC, the index byte */
+static void set_case(u8 *ram, int idx, int f0c, const s16 *ent, int n_ent, const s16 pl[4], const s16 rp[2]) {
+    int k;
+    u32 row;
+
+    ram[O_REC + 0xF] = (u8)idx;
+    ram[O_REC + 0xC] = (u8)f0c;
+    row = O_TBL + (u32)(s8)idx * 0x34u;
+    w32(ram, row, (1u << 31) | O_LIST);
+    for (k = 0; k < n_ent; k++) {
+        w16(ram, O_LIST + (u32)k * 6, (u32)ent[k * 4]);
+        w16(ram, O_LIST + (u32)k * 6 + 2, (u32)ent[k * 4 + 1]);
+        ram[O_LIST + (u32)k * 6 + 4] = (u8)ent[k * 4 + 2];
+        ram[O_LIST + (u32)k * 6 + 5] = (u8)ent[k * 4 + 3];
+    }
+    w16(ram, O_LIST + (u32)n_ent * 6, 0); /* the terminator */
+    w16(ram, O_PL + 0x14, (u32)pl[0]);
+    w16(ram, O_PL + 0x18, (u32)pl[1]);
+    w16(ram, O_PL + 0x2C, (u32)pl[2]);
+    w16(ram, O_PL + 0x30, (u32)pl[3]);
+    w16(ram, O_REC + 0x14, (u32)rp[0]);
+    w16(ram, O_REC + 0x18, (u32)rp[1]);
 }
 
 void functest_st05_func_8012B788(void) {
-    static u8 keep_rec[RECSPAN], keep_pl[PLSPAN], keep_tab[TABSPAN], keep_lst[2 * LSTSPAN];
-    u32 c, k;
-    u32 hits[4] = {0, 0, 0, 0}; /* results 0..3 seen */
+    u8 *old_ram = malloc(PS1_RAM_SIZE);
+    u8 old_scr[PS1_SCRATCH_SIZE];
+    unsigned i, f, seen[NFLAW + 1] = {0};
+    u32 k, s = 0x1D3C6A95u;
 
-    memcpy(keep_rec, ps1ram + REC, RECSPAN);
-    memcpy(keep_pl, ps1ram + PLW + 0x10, PLSPAN);
-    memcpy(keep_tab, ps1ram + TAB, TABSPAN);
-    memcpy(keep_lst, ps1ram + LST, 2 * LSTSPAN);
-    seed = 12345;
-    for (k = 0; k < 2; k++) {
-        u32 a = PS1_A(ps1ram + LST + 0x100u * k);
+    FT_CHECK(old_ram != NULL);
+    memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
+#define NEXT() (s ^= s << 13, s ^= s >> 17, s ^= s << 5, s)
+    for (k = 0; k < PS1_RAM_SIZE; k++)
+        pat_ram[k] = (u8)NEXT();
+    {
+        /* by hand: x z sub flat; player pos.x pos.z pos2.x pos2.z; the record's x z */
+        static const s16 e0[] = {100, 50, 1, 0, 300, 0, 0, 0};
+        static const s16 p0[] = {0, 40, 0, 60}, r0[] = {90, 0};   /* flat 0: mid 50, band 50 +- 128, a = 100 - 0, b = 100 - 90: no sign change */
+        static const s16 p1[] = {0, 40, 150, 60}, r1[] = {90, 0}; /* a = 100 - 150 = -50, b = 10: a hit */
+        static const s16 p2[] = {0, 40, 100, 60};                 /* a == 0: a hit */
+        static const s16 p3[] = {0, 500, 0, 600};                 /* mid 550: outside the band */
+        static const s16 e1[] = {20, 30, 0, 1, -40, 70, 2, 1, 5, 5, 0, 0};
+        static const s16 p4[] = {-10, 0, 0, 0}, r4[] = {50, 20}; /* flat 1: mid -5, band on x 20 +- 64; a = 30 - 0, b = 30 - 20 */
+        static const s16 p5[] = {-10, 0, 0, 40}, r5[] = {50, 20};
+        static const s16 p6[] = {-10, 0, 0, 20}, r6[] = {50, 60}; /* a = 10, b = -30: a hit */
 
-        memcpy(ps1ram + TAB + 52 * k, &a, 4);
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0, 0, e0, 2, p0, r0);
+        FT_CHECK(sf_run("lit 0", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0, 0, e0, 2, p1, r1);
+        FT_CHECK(sf_run("lit 1", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 1, 3, e0, 2, p2, r0);
+        FT_CHECK(sf_run("lit 2", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0xFF, 0, e0, 1, p3, r0);
+        FT_CHECK(sf_run("lit 3", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 2, 0, e1, 3, p4, r4);
+        FT_CHECK(sf_run("lit 4", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0x80, 1, e1, 3, p5, r5);
+        FT_CHECK(sf_run("lit 5", NULL));
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        set_case(ps1ram, 0x7F, 1, e1, 3, p6, r6);
+        FT_CHECK(sf_run("lit 6", NULL));
     }
-    for (c = 0; c < 60000; c++) {
-        u32 li, len = rnd() % 5;
-        s32 base_x = coord(), base_z = coord();
-        u8 want_rec[RECSPAN];
-        u8 got_rec[RECSPAN];
-        u8 want_pl[PLSPAN];
-        s8 want_f0c;
-        int seen;
-        u8 want, got;
+    for (i = 0; i < 800; i++) {
+        char name[32];
+        int idx, f0c, n_ent, j;
+        s16 ent[5 * 4], pl[4], rp[2];
+        int wide = NEXT() % 8u == 0; /* some cases with coordinates over the whole 16 bits */
 
-        /* the player and record positions */
-        memset(ps1ram + REC, 0xA5, RECSPAN);
-        ps1ram[REC + 0xF] = (u8)(rnd() & 1);
-        ps1ram[REC + 0xC] = (u8)((s32)(rnd() % 6) - 1);
-        wr16(REC + 0x14, rnd() % 3 == 0 ? base_x : coord());
-        wr16(REC + 0x18, rnd() % 3 == 0 ? base_z : coord());
-        wr16(PLW + 0x14, coord());
-        wr16(PLW + 0x18, coord());
-        wr16(PLW + 0x2C, rnd() % 3 == 0 ? base_x : coord());
-        wr16(PLW + 0x30, rnd() % 3 == 0 ? base_z : coord());
-        for (li = 0; li < 2; li++) {
-            u32 e;
+        for (k = 0; k < 0x1000; k++)
+            pat_ram[O_TBL - 0x800 + k] = (u8)NEXT();
+        memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+        idx = (int)(NEXT() % 256u);
+        f0c = (int)(NEXT() % 6u) - 1;
+        n_ent = 1 + (int)(NEXT() % 4u);
+        for (j = 0; j < n_ent; j++) {
+            s32 x = (s32)(NEXT() % 601u) - 300;
 
-            for (e = 0; e < 6; e++) {
-                u32 ent = LST + 0x100u * li + 6 * e;
-                s32 x = e < len ? ((rnd() % 4 == 0) ? base_x : coord()) : 0;
-
-                if (e < len && x == 0) {
-                    x = 1;
-                }
-                wr16(ent, x);
-                wr16(ent + 2, rnd() % 4 == 0 ? base_z : coord());
-                ps1ram[ent + 4] = (u8)(rnd() % 4);
-                ps1ram[ent + 5] = (u8)(rnd() % 2 ? (rnd() & 0xFF) : 0);
-            }
+            ent[j * 4] = (s16)(x == 0 ? 7 : x);
+            ent[j * 4 + 1] = (s16)((s32)(NEXT() % 601u) - 300);
+            ent[j * 4 + 2] = (s16)(NEXT() % 4u);
+            ent[j * 4 + 3] = (s16)(NEXT() % 2u);
         }
-        memcpy(want_rec, ps1ram + REC, RECSPAN);
-        memcpy(want_pl, ps1ram + PLW + 0x10, PLSPAN);
-        want_f0c = (s8)ps1ram[REC + 0xC];
-        want = model(REC, &want_f0c, &seen);
-        want_rec[0xC] = (u8)want_f0c;
-        got = st05__func_8012B788((StgRec *)(ps1ram + REC));
-        memcpy(got_rec, ps1ram + REC, RECSPAN);
-        FT_CHECK(got == want);
-        FT_CHECK(memcmp(got_rec, want_rec, RECSPAN) == 0);
-        FT_CHECK(memcmp(want_pl, ps1ram + PLW + 0x10, PLSPAN) == 0);
-        if (want < 4) {
-            hits[want]++;
-        }
+        for (j = 0; j < 4; j++)
+            pl[j] = wide ? (s16)NEXT() : (s16)((s32)(NEXT() % 601u) - 300);
+        rp[0] = wide ? (s16)NEXT() : (s16)((s32)(NEXT() % 601u) - 300);
+        rp[1] = wide ? (s16)NEXT() : (s16)((s32)(NEXT() % 601u) - 300);
+        /* now and then the second difference or the first ends at 0 */
+        if (NEXT() % 6u == 0)
+            pl[2] = ent[0];
+        if (NEXT() % 6u == 0)
+            rp[0] = ent[0];
+        if (NEXT() % 6u == 0)
+            rp[1] = ent[0];
+        set_case(ps1ram, idx, f0c, ent, n_ent, pl, rp);
+        snprintf(name, sizeof name, "random %u", i);
+        FT_CHECK(sf_run(name, seen));
     }
-    /* each result must have come up often, or the test would not tell the variants apart */
-    for (k = 0; k < 4; k++) {
-        FT_CHECK(hits[k] > 500);
+#undef NEXT
+    for (f = 1; f <= NFLAW; f++) {
+        if (seen[f] < 3)
+            fprintf(stderr, "st05 func_8012B788: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+        FT_CHECK(seen[f] >= 3);
     }
-    memcpy(ps1ram + REC, keep_rec, RECSPAN);
-    memcpy(ps1ram + PLW + 0x10, keep_pl, PLSPAN);
-    memcpy(ps1ram + TAB, keep_tab, TABSPAN);
-    memcpy(ps1ram + LST, keep_lst, 2 * LSTSPAN);
+    memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    free(old_ram);
 }

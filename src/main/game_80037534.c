@@ -1467,7 +1467,43 @@ s32 Camera_yaw_distance(s32 yaw) {
     return near;
 }
 
+/* Camera_reset_behind_player (proposed). Copies the current camera setup and resets its pivot to the player, with Y minus 150.
+ * Aims yaw opposite the player heading using the strict shorter arc;
+ * exact half-turn ties keep the yaw values. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: starts the camera behind the player, choosing the short yaw arc.
+ * Equivalence test: src/pc/functest/func_8003A264.c. */
+void func_8003A264(void) {
+    s32 current, goal;
+    D_800A3959[0] = 2;
+    D_800A3962[0] = 0x40;
+    memcpy(D_800A39C0, D_80098678, 16);
+    D_80097D2C = 0x200;
+    D_800A3994[0] = 0x200;
+    D_800A397C[0] = D_80098688;
+    D_800A39B4[0] = 0x96;
+    D_800A399C[0] = 0x30;
+    D_800A3961[0] = -4;
+    current = D_8009868C & 0xFFF;
+    D_800A39C0[0].tx = D_800B51C4[0];
+    D_800B55FD[0] = 0;
+    D_800A3980[0] = current;
+    D_800A3984[0] = D_80098690;
+    D_800A39C0[0].ty = D_800B51C6[0] - 0x96;
+    D_800A39C0[0].tz = D_800B51C8[0];
+    goal = (D_800B5206[0] + 0x800) & 0xFFF;
+    D_800A3998[0] = goal;
+    if (goal < current) {
+        if (goal - (current - 0x1000) < current - goal)
+            D_800A3998[0] = goal + 0x1000;
+    } else {
+        if (current - (goal - 0x1000) < goal - current)
+            D_800A3980[0] = current + 0x1000;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A264);
+#endif
 
 extern u8 D_8015C006[], D_8015C008[]; /* 0x800 records of 12 bytes: +2 a halfword (set below), +4 a stored address; outside the gp window: [] */
 extern u8 D_8013A004[];               /* 0x200 entries of 8 bytes: +4 a word naming an object (0 ends the search) */
@@ -2033,7 +2069,30 @@ s32 func_8003B420(s32 rec_no) {
     }
 }
 
+/* Stage_choice_increment (proposed). Increments a packed two-bit choice in the selected group.
+ * Negative inputs fail; the saturated value 3 returns zero without a store. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: increments the stage record's two-bit choice up to three.
+ * Returns -1 for a negative record or group, zero if full, otherwise one.
+ * Equivalence test: src/pc/functest/func_8003B4BC.c. */
+s32 func_8003B4BC(s32 stage, s32 record) {
+    s32 group;
+    u32 *word;
+    u32 shift, choice;
+
+    if (record < 0) return -1;
+    group = D_80089F04[stage];
+    if (group < 0) return -1;
+    word = (u32 *)D_800BD3B8 + group * 128 + (record >> 4);
+    shift = (record & 15) * 2;
+    choice = (*word >> shift) & 3;
+    if (choice == 3) return 0;
+    *word = (*word & ~(3u << shift)) | ((choice + 1) << shift);
+    return 1;
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003B4BC);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_8003B540.c (pc_functest). Not matched: the best C found (the permuter reached 15 of 35) keeps the group row and the word

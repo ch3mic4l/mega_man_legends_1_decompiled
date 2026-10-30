@@ -1,177 +1,72 @@
-/* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, constants and pool geometry read from the asm and from func_80036294. */
-/* Equivalence test of the FUNCTIONAL `func_80129BD8(rec)` of the st1a overlay (src/ovl/st1a/text_80127AE4.c; the C symbol of the PC build is st1a__func_80129BD8): it places an effect
- * record at the near object whose id is the signed byte f0C (func_80036294, run for real; ids 0x80..0xBF reach the 0x48-byte pool D_800A3B40) and aims it at the camera words
- * D_800A39F0, D_800A39F4, D_800A39F8 (halfwords kept): f1C f1E f20 = the object's position f38, ang = ratan2(cam x - f1C, cam z - f20) & 0xFFF (the real rsin/rcos/ratan2),
- * f1C += rsin(ang) * 0x3C >> 12, f1E -= 0xE6, f20 += rcos(ang) * 0x3C >> 12, f22 f23 = D_80138D5C / D_80138D5D at f0F * 2 (f0F signed), f18 = 0x2E000000 | b << 19 | b << 11 |
- * b << 3 with b = f0B. The model is the asm written out; the whole of ps1ram and the scratchpad must equal the C's afterwards. Model-only controls (each must differ on at least
- * three cases): scale 0x3B, drop 0xE5, sin and cos swapped, ratan2 arguments swapped, f0F read unsigned, mask 0x7FF, the camera z for y, f18 with b << 18, constant 0x2E000001, b * 4 for the
- * last term, f22 and f23 swapped, the table index f0F instead of f0F * 2, f23 left alone, the object's slot taken from f0B. */
+/* DATA-OK: synthetic records/camera/animation bytes and instruction model.
+ * The ID lookup and ratan2 run for real. Exact trig hooks record call-time
+ * snapshots and change the record, proving reloads around both trig calls.
+ * All signed animation bytes select final PS1 addresses, including negatives. */
 #include "functest.h"
-
-#include "common.h"
-#include "memmap.h"
-#include "ps1ptr.h"
+#include "wraps.h"
 #include "runtime.h"
+#include "nearobj.h"
 #include "psyq/libgte.h"
-
 #include <stdint.h>
-#include <stdlib.h>
 #include <string.h>
-
-void st1a__func_80129BD8(void *rec);
-
-#define REC 0x001F0000u  /* the effect record */
-#define POOL 0x000A3B40u /* D_800A3B40: 0x48-byte slots, id & 0x3F */
-#define CAM 0x000A39F0u  /* the camera words D_800A39F0, F4, F8 */
-#define TAB 0x00138D5Cu  /* D_80138D5C (D_80138D5D is the next byte) */
-#define SINTAB 0x00092348u /* D_80092348: the quarter-wave table that the PC's rsin / rcos read from ps1ram (empty in the test image) */
-#define NFLAW 14
-#define NCASE 300
-
-static u16 g16(const u8 *p, u32 off) {
-    u16 v;
-
-    memcpy(&v, p + off, 2);
-    return v;
+void st1a__func_80129BD8(void *);
+#define REC 0x1e0000u
+#define SIZE 0x400u
+#define CAMERA 0xa39f0u
+#define TABLE 0x138c5cu
+static u8 initial[SIZE],expected[SIZE];
+static u8 table[514];
+typedef struct { int kind; s32 angle; u8 state[SIZE]; } Event;
+typedef struct {unsigned n;Event e[2];} Log;
+static Log want,got;
+static Log *events;
+static u8 *image;
+static unsigned mode,fixture;
+/* PS1-layout: little-endian fields in complete synthetic images. */
+static u32 get(const u8 *p,unsigned n) {unsigned i;u32 v=0;for(i=0;i<n;i++)v|=(u32)p[i]<<(8*i);return v;}
+static void put(u8 *p,u32 v,unsigned n) {unsigned i;for(i=0;i<n;i++)p[i]=(u8)(v>>(8*i));}
+static s32 event(int kind,s32 angle) {
+    static const s32 returns[]={0,4096,-4096,1,-1,2147483647,(-2147483647-1),71582789};
+    Event *e=&events->e[events->n++];e->kind=kind;e->angle=angle;memcpy(e->state,image,SIZE);
+    if(kind==FTG_RSIN && (mode&1)) {
+        /* PS1-layout: trig may change position +1c/+1e/+20. */
+        put(image+0x1c,fixture*73u,2);put(image+0x1e,fixture*97u,2);put(image+0x20,fixture*131u,2);
+    } else if(kind==FTG_RCOS && (mode&2)) {
+        /* PS1-layout: second trig changes z +20, shade +b and signed frame +f. */
+        put(image+0x20,fixture*211u,2);image[11]=(u8)(fixture*17u);image[15]=(u8)(fixture*31u);
+    }
+    return returns[(fixture/256+(kind==FTG_RCOS))%8];
 }
-static void p16(u8 *p, u32 off, u32 v) {
-    u16 h = (u16)v;
-
-    memcpy(p + off, &h, 2);
+static long long trig(int kind,long long a,long long b,long long c) {(void)b;(void)c;FT_CHECK(kind==FTG_RSIN||kind==FTG_RCOS);return event(kind,(s32)a);}
+static void model(const u8 *owner) {
+    unsigned j; s32 angle,r;u32 product,shade; s32 frame;
+    for(j=0;j<3;j++)put(image+0x1c+j*2,get(owner+0x38+j*2,2),2); /* PS1-layout: owner position occupies +38..3f. */
+    angle=ratan2((s16)get(ps1ram+CAMERA,4)-(s16)get(image+0x1c,2),(s16)get(ps1ram+CAMERA+8,4)-(s16)get(image+0x20,2))&4095;
+    r=event(FTG_RSIN,angle);product=(u32)r*60;
+    put(image+0x1c,get(image+0x1c,2)+((s32)product>>12),2);put(image+0x1e,get(image+0x1e,2)-230u,2);
+    r=event(FTG_RCOS,angle);product=(u32)r*60;put(image+0x20,get(image+0x20,2)+((s32)product>>12),2);
+    frame=(s8)image[15];image[0x22]=table[256+frame*2];shade=image[11];
+    put(image+0x18,0x2e000000u|(shade<<3)|(shade<<11)|(shade<<19),4);image[0x23]=table[257+frame*2];
 }
-static u32 g32(const u8 *p, u32 off) {
-    u32 v;
-
-    memcpy(&v, p + off, 4);
-    return v;
-}
-static void p32(u8 *p, u32 off, u32 v) { memcpy(p + off, &v, 4); }
-
-/* the asm written out; flaw 0 = the asm */
-static void model(u8 *ram, int flaw) {
-    u32 id = (u32)(s32)(s8)ram[REC + 0x0C] & 0xFFu;
-    u32 obj = POOL + (id & 0x3Fu) * 0x48u;
-    s32 x = (s16)g16(ram, obj + 0x38), y = (s16)g16(ram, obj + 0x3A), z = (s16)g16(ram, obj + 0x3C);
-    s32 ex = (s16)g32(ram, CAM), ey = (s16)g32(ram, CAM + 4), ez = (s16)g32(ram, CAM + 8);
-    s32 ang, dx, dz, idx, b;
-
-    if (flaw == 14) {
-        obj = POOL + (ram[REC + 0x0B] & 0x3Fu) * 0x48u;
-        x = (s16)g16(ram, obj + 0x38);
-        y = (s16)g16(ram, obj + 0x3A);
-        z = (s16)g16(ram, obj + 0x3C);
-    }
-    if (flaw == 7) {
-        ez = ey;
-    }
-    dx = ex - x;
-    dz = ez - z;
-    ang = flaw == 4 ? ratan2(dz, dx) : ratan2(dx, dz);
-    ang &= flaw == 6 ? 0x7FF : 0xFFF;
-    {
-        s32 sn = rsin(ang), cs = rcos(ang), sc = flaw == 1 ? 0x3B : 0x3C;
-
-        if (flaw == 3) {
-            s32 t = sn;
-
-            sn = cs;
-            cs = t;
-        }
-        p16(ram, REC + 0x1C, (u32)(x + ((sn * sc) >> 12)));
-        p16(ram, REC + 0x1E, (u32)(y - (flaw == 2 ? 0xE5 : 0xE6)));
-        p16(ram, REC + 0x20, (u32)(z + ((cs * sc) >> 12)));
-    }
-    idx = (flaw == 5 ? (s32)ram[REC + 0x0F] : (s32)(s8)ram[REC + 0x0F]) * (flaw == 12 ? 1 : 2);
-    b = ram[REC + 0x0B];
-    {
-        u32 w = (flaw == 8 ? 0x2E000001u : 0x2E000000u) | ((u32)b << (flaw == 9 ? 18 : 19)) | ((u32)b << 11) | ((u32)b * (flaw == 10 ? 4u : 8u));
-
-        p32(ram, REC + 0x18, w);
-    }
-    ram[REC + 0x22] = ram[TAB + (u32)idx + (flaw == 11 ? 1u : 0u)];
-    if (flaw != 13) {
-        ram[REC + 0x23] = ram[TAB + (u32)idx + (flaw == 11 ? 0u : 1u)];
-    }
-}
-
 void functest_st1a_func_80129BD8(void) {
-    u8 *saved = malloc(PS1_RAM_SIZE), *base = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE);
-    u8 saved_scr[PS1_SCRATCH_SIZE], base_scr[PS1_SCRATCH_SIZE], exp_scr[PS1_SCRATCH_SIZE];
-    u32 s = 0x129BD8u;
-    int diff[NFLAW + 1] = {0};
-    int c, f, k;
-
-    FT_CHECK(saved != NULL && base != NULL && exp != NULL);
-    if (saved == NULL || base == NULL || exp == NULL) {
-        free(saved);
-        free(base);
-        free(exp);
-        return;
+    static const u8 ids[]={0,1,0x20,0x40,0x60,0x80,0xc0,0xe0};
+    static const u16 coords[]={0,1,32767,32768,65535,0x1234,0xeeee,0x100};
+    u8 saved[SIZE],saved_camera[16],saved_table[514],saved_owner[8];unsigned f,i;
+    FtGenHook *old=ft_hook_debris;
+    memcpy(saved,ps1ram+REC,SIZE);memcpy(saved_camera,ps1ram+CAMERA,16);memcpy(saved_table,ps1ram+TABLE,514);
+    for(f=0;f<8192;f++) {
+        u8 *owner;fixture=f;mode=f/2048;
+        for(i=0;i<SIZE;i++)initial[i]=(u8)(f*53u+i*71u);
+        initial[12]=ids[(f/256)%8];initial[15]=(u8)f;initial[11]=(u8)(f/32);
+        owner=func_80036294((s8)initial[12]);memcpy(saved_owner,owner+0x38,8); /* PS1-layout: owner position occupies +38..3f. */
+        for(i=0;i<3;i++) {put(owner+0x38+i*2,coords[(f/256+i)%8],2);put(ps1ram+CAMERA+i*4,(f*31337u&0xffff0000u)|coords[(f/128+i)%8],4);} /* PS1-layout: owner position occupies +38..3f. */
+        for(i=0;i<514;i++)table[i]=(u8)(f*31u+i*73u);
+        memcpy(ps1ram+TABLE,table,514);
+        memset(&want,0,sizeof want);memcpy(expected,initial,SIZE);image=expected;events=&want;model(owner);
+        memset(&got,0,sizeof got);memcpy(ps1ram+REC,initial,SIZE);image=ps1ram+REC;events=&got;ft_hook_debris=trig;
+        st1a__func_80129BD8(ps1ram+REC);ft_hook_debris=old;
+        FT_CHECK(memcmp(expected,ps1ram+REC,SIZE)==0);FT_CHECK(memcmp(&want,&got,sizeof want)==0);
+        memcpy(owner+0x38,saved_owner,8); /* PS1-layout: owner position occupies +38..3f. */
     }
-    memcpy(saved, ps1ram, PS1_RAM_SIZE);
-    memcpy(saved_scr, g_scratch, PS1_SCRATCH_SIZE);
-    for (k = 0; k < 1025; k++) { /* a synthetic monotonic table: rsin(0x400) = 4096 */
-        p16(saved, SINTAB + 2u * (u32)k, (u32)(4 * k));
-    }
-
-    for (c = 0; c < NCASE; c++) {
-        memcpy(ps1ram, saved, PS1_RAM_SIZE);
-        memcpy(g_scratch, saved_scr, PS1_SCRATCH_SIZE);
-        for (k = 0; k < 0x1200; k += 4) { /* noise over the pool (positions in particular) */
-            s = s * 1664525u + 1013904223u;
-            p32(ps1ram, POOL + (u32)k, s);
-        }
-        for (k = 0; k < 0x200; k += 4) { /* and the two tables around D_80138D5C */
-            s = s * 1664525u + 1013904223u;
-            p32(ps1ram, TAB - 0x100 + (u32)k, s);
-        }
-        for (k = 0; k < 0x60; k += 4) { /* and the record */
-            s = s * 1664525u + 1013904223u;
-            p32(ps1ram, REC + (u32)k, s);
-        }
-        for (k = 0; k < 12; k += 4) { /* and the camera words */
-            s = s * 1664525u + 1013904223u;
-            p32(ps1ram, CAM + (u32)k, s);
-        }
-        s = s * 1664525u + 1013904223u;
-        ps1ram[REC + 0x0C] = (u8)(0x80u + ((s >> 8) & 0x3Fu)); /* ids 0x80..0xBF: class 0x80 (0xA0..0xBF also give 0x80) */
-        if (c < 3) {
-            ps1ram[REC + 0x0B] = (u8)(c * 0x7F); /* 0, 0x7F, 0xFE */
-        }
-        if (c % 5 == 0) { /* small camera offsets: the angle takes every quadrant */
-            p16(ps1ram, POOL + (ps1ram[REC + 0x0C] & 0x3Fu) * 0x48u + 0x38, 100);
-            p16(ps1ram, POOL + (ps1ram[REC + 0x0C] & 0x3Fu) * 0x48u + 0x3C, 100);
-            p32(ps1ram, CAM, 100u + (s >> 20) % 400u - 200u);
-            p32(ps1ram, CAM + 8, 100u + (s >> 12) % 400u - 200u);
-        }
-        memcpy(base, ps1ram, PS1_RAM_SIZE);
-        memcpy(base_scr, g_scratch, PS1_SCRATCH_SIZE);
-
-        st1a__func_80129BD8(ps1ram + REC);
-        memcpy(exp, ps1ram, PS1_RAM_SIZE); /* the C's result */
-        memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
-
-        memcpy(ps1ram, base, PS1_RAM_SIZE);
-        memcpy(g_scratch, base_scr, PS1_SCRATCH_SIZE);
-        model(ps1ram, 0);
-        FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
-        FT_CHECK(memcmp(g_scratch, exp_scr, PS1_SCRATCH_SIZE) == 0);
-
-        for (f = 1; f <= NFLAW; f++) {
-            memcpy(ps1ram, base, PS1_RAM_SIZE);
-            memcpy(g_scratch, base_scr, PS1_SCRATCH_SIZE);
-            model(ps1ram, f);
-            if (memcmp(ps1ram, exp, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, exp_scr, PS1_SCRATCH_SIZE) != 0) {
-                diff[f]++;
-            }
-        }
-    }
-    for (f = 1; f <= NFLAW; f++) {
-        FT_CHECK(diff[f] >= 3);
-    }
-    memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    memcpy(g_scratch, saved_scr, PS1_SCRATCH_SIZE);
-    free(saved);
-    free(base);
-    free(exp);
+    memcpy(ps1ram+REC,saved,SIZE);memcpy(ps1ram+CAMERA,saved_camera,16);memcpy(ps1ram+TABLE,saved_table,514);
 }
