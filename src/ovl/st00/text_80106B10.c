@@ -1247,7 +1247,37 @@ step_fall:
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80106B10", func_80108C18);
+/* Turn state at the actor's +0x4E0. */
+typedef struct {
+    u16 flags, f02, countdown, f06, f08;
+} St00TurnState;
+PS1_LAYOUT(St00TurnState, 10);
+
+void func_80108C18(StgRec *rec) {
+    St00TurnState *turnState = (St00TurnState *)rec->f4E0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s16 turn;
+
+    switch (rec->state) {
+    case 0:
+        rec->state = 1;
+        rec->fAC = 3;
+        turn = (s16)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) / 12);
+        turnState->countdown = 12;
+        turnState->f08 = 0;
+        rec->f66 = turn < 0 ? -turn : turn;
+        /* fall through */
+    case 1:
+        turnState->countdown--;
+        if ((s16)turnState->countdown <= 0)
+            turnState->flags |= 1;
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f66);
+        rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xFFF;
+        if (rec->fA4 & 1)
+            func_8001A050(0xC8, &rec->pos);
+        break;
+    }
+}
 
 extern u16 D_8011C0F0[4];
 extern u16 D_8011C0CC[4];
