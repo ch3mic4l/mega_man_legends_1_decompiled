@@ -37,7 +37,104 @@ void func_800476A4(u8 *rec) {
     }
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the low nibble selects one of six scale/fade rules; the matrix
+ * is rebuilt from the resulting scale before RotMatrixY. */
+/* PS1-layout: effect bytes +3/+8/+0xA/B; matrix +0x18..37; scale +0x3E,
+ * colour +0x40, velocity +0x44 and acceleration +0x46. */
+void func_800477A0(u8 *rec) {
+    s32 mode = rec[3] & 0xF; /* PS1-layout */
+    s32 grey = 0x80;
+    s32 speed, size;
+    u32 colour;
+    u32 *matrix = (u32 *)(rec + 0x18); /* PS1-layout */
+
+    *(u16 *)(rec + 0x44) += *(u16 *)(rec + 0x46); /* PS1-layout */
+    *(u16 *)(rec + 0x3E) += *(u16 *)(rec + 0x44); /* PS1-layout */
+    speed = *(s16 *)(rec + 0x44); /* PS1-layout */
+    size = *(s16 *)(rec + 0x3E); /* PS1-layout */
+    switch (mode) {
+    default:
+    case 0:
+    case 3:
+        if (speed <= 0) {
+            if (size < 100) {
+                *(s16 *)(rec + 0x3E) = 0; /* PS1-layout */
+                rec[8]++; /* PS1-layout */
+                size = 0;
+            }
+            *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+            *(s16 *)(rec + 0x44) = -10; /* PS1-layout */
+            if (size < 0x100)
+                grey = size - 100;
+        }
+        break;
+    case 1:
+        if (size < 0) {
+            *(s16 *)(rec + 0x3E) = 0; /* PS1-layout */
+            rec[8]++; /* PS1-layout */
+            size = 0;
+        }
+        if (speed <= 0 && size < 0x100)
+            grey = size >> 1;
+        break;
+    case 2:
+        if (speed <= 0) {
+            *(s16 *)(rec + 0x3E) = 0; /* PS1-layout */
+            rec[8]++; /* PS1-layout */
+            size = 0;
+        }
+        if (size >= 0x10F) {
+            rec[0xA] += 14; /* PS1-layout */
+            grey = rec[0xA] <= 0x80 ? 0x80 - rec[0xA] : 0; /* PS1-layout */
+        }
+        break;
+    case 4:
+        if (speed <= 0) {
+            if (size < 100) {
+                *(s16 *)(rec + 0x3E) = 0; /* PS1-layout */
+                rec[8]++; /* PS1-layout */
+                size = 0;
+            }
+            *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
+            *(s16 *)(rec + 0x44) = -20; /* PS1-layout */
+            if (size <= 0x400)
+                grey = size >> 3;
+        }
+        break;
+    case 5:
+        if (speed < 0x82)
+            rec[0xA]++; /* PS1-layout */
+        if (rec[0xA] >= 8) { /* PS1-layout */
+            rec[0xA] = 8; /* PS1-layout */
+            rec[8]++; /* PS1-layout */
+        }
+        grey = (8 - rec[0xA]) * 16; /* PS1-layout */
+        break;
+    case 6:
+        if (size > 0x800) {
+            rec[0xA] += 10; /* PS1-layout */
+            grey = rec[0xA] <= 0x80 ? 0x80 - rec[0xA] : 0; /* PS1-layout */
+        }
+        if (grey == 0) {
+            *(s16 *)(rec + 0x3E) = 0; /* PS1-layout */
+            rec[8]++; /* PS1-layout */
+        }
+        break;
+    }
+    colour = (u32)grey;
+    *(u32 *)(rec + 0x40) = 0x02000000 | colour | (colour << 8) | (colour << 16); /* PS1-layout */
+    matrix[0] = matrix[2] = matrix[4] = 0x1000;
+    matrix[1] = matrix[3] = matrix[5] = matrix[6] = matrix[7] = 0;
+    *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x3E); /* PS1-layout */
+    *(u16 *)(rec + 0x20) = *(u16 *)(rec + 0x3E); /* PS1-layout */
+    *(u16 *)(rec + 0x28) = *(u16 *)(rec + 0x3E); /* PS1-layout */
+    rec[0xB]++; /* PS1-layout */
+    RotMatrixY((s32)rec[0xB] /* PS1-layout */ * 128, (MATRIX *)(rec + 0x18)); /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800477A0);
+#endif
 
 /* Does nothing (an empty handler slot). */
 void func_80047BC8(void) {
