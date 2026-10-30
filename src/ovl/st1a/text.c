@@ -582,7 +582,7 @@ void func_8010160C(StgRec *rec) {
         break;
     case 1:
         ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[D_801396F4].b += 4; /* PS1-layout */
-        PS1_P(StgRec, rec->f28)->f38.y += 4;
+        PS1_P(StgRec, rec->f28)->f38.y += 4; /* f28 and f2C are reloaded in case 2: caching them in locals costs 8 B */
         PS1_P(StgRec, rec->f2C)->f38.y += 4;
         PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x4C))->f38.y += 4; /* PS1-layout: a word over f4C and f4E */
         if (rec->f10 == 0x116) {
