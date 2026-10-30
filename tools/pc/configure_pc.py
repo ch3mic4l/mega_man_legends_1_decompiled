@@ -353,9 +353,7 @@ LINK_FLAGS = ["-m64", "-no-pie"]
 SAN_CHECKS = "address,undefined"
 SAN_LINK_FLAGS = [f"-fsanitize={SAN_CHECKS}", "-fno-sanitize-recover=undefined"]
 # the compiler's fortified libc calls (Ubuntu's default _FORTIFY_SOURCE) would answer an overrun before ASan's interceptors see it
-# The combined functest has over 2 GiB of static test images.  Allow references
-# to data beyond the small code model's signed 32-bit displacement range.
-SAN_FLAGS = SAN_LINK_FLAGS + ["-fno-omit-frame-pointer", "-U_FORTIFY_SOURCE", "-mcmodel=large"]
+SAN_FLAGS = SAN_LINK_FLAGS + ["-fno-omit-frame-pointer", "-U_FORTIFY_SOURCE"]
 SAN_BUILD_DIR = "build/pc-san"
 SAN_SDL_DIR = "build/pc/sdl3"      # SDL3 is not instrumented and not rebuilt: the san tree links the normal tree's install
 
