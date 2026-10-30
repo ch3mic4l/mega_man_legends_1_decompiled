@@ -6,6 +6,7 @@
 #include "wraps.h"
 #include "runtime.h"
 #include "ovl/stgrec.h"
+#include <stdint.h>
 #include <string.h>
 void st1a__func_80121418(StgRec *);
 _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80121418), StgFn), "handler signature");

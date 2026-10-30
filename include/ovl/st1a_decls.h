@@ -250,7 +250,7 @@ extern u16 D_800B55F0;
 extern u16 D_800B55F2;
 extern u16 D_800B55F4;
 extern u8 D_800B55F8;
-extern s8 D_800BBA90;
+extern u8 D_800BBA90[]; /* eleven 0x38-byte title records; this overlay writes the first byte */
 extern s32 D_800BBA94;
 extern s32 D_800BBA98;
 extern s16 D_800BBA9C;

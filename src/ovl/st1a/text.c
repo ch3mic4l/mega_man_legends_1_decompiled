@@ -1399,7 +1399,7 @@ void func_80102CA4(StgRec *arg0) {
     }
 }
 
-/* When f10 == 0, calls func_80102590(0xE), sets D_800BBA90 = 3, D_800BBA9E = 0xE0, D_800BBA9C
+/* When f10 == 0, calls func_80102590(0xE), sets D_800BBA90[0] = 3, D_800BBA9E = 0xE0, D_800BBA9C
  * and D_800BBA94 = 0 and D_800BBA98 = 0xE00000, calls func_8010282C(arg0, 0), sets f58 = 0x140
  * on func_8001EAE8(D_8012F7B8)'s object, clears mask 0x02 of the byte of the object at f24 and
  * of the player's f00, and returns. Otherwise, when f10 < 0x168, adds the constant
@@ -1407,7 +1407,7 @@ void func_80102CA4(StgRec *arg0) {
 void func_80102CC8(StgRec *arg0) {
     if (arg0->f10 == 0) {
         func_80102590(0xE);
-        D_800BBA90 = 3;
+        D_800BBA90[0] = 3;
         D_800BBA9E = 0xE0;
         D_800BBA9C = 0;
         D_800BBA94 = 0;
@@ -1424,7 +1424,35 @@ void func_80102CC8(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80102DD8(StgRec *rec) {
+    s16 brightness;
+    s32 frame = rec->f10;
+
+    if (frame == 0) {
+        func_80031988(PS1_P(u8, rec->fA0));
+        func_8010282C(rec, 1);
+        PS1_P(StgRec, rec->f28)->f56 = 0x80;
+        D_800BBA90[0] = 0;
+        brightness = 0;
+    } else {
+        brightness = (u32)frame * 8;
+        if (frame >= 0x20) {
+            brightness = 0xFF;
+            if (frame >= 0x40) {
+                if (frame < 0x60) {
+                    brightness = 0xFF - (frame - 0x40) * 8;
+                } else {
+                    brightness = 0;
+                }
+            }
+        }
+    }
+    func_801025F4(0xAA, 0x6C, 0x1E, brightness);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_80102DD8);
+#endif
 
 /* When f10 == 0, calls func_80031988(the object at fA0) and func_8010282C(arg0, 2), sets rot.y
  * = 0x800 on the StgMove at f28, calls func_8001EAE8(D_8012F7CC) and sets its ang.y = 0 and
@@ -1722,7 +1750,7 @@ void func_801036F4(StgRec *arg0) {
             pl->f09 = 1;
             pl->savedPos.y = -1;
             pl->savedFix.y = 0xFFFF0000;
-            D_800BBA90 = 0;
+            D_800BBA90[0] = 0;
             D_800BBAC8 = 0;
             D_800BBB00 = 0;
             D_800BBB38 = 0;

@@ -1697,3 +1697,6 @@ s32 __wrap_func_8003430C(u8 *a, s32 b, u8 *a2, s32 b2, s32 c, s32 d, s32 e, u8 *
     return ft_hook_near_pair ? ft_hook_near_pair(a,b,a2,b2,c,d,e,f,g,h,i)
         : __real_func_8003430C(a,b,a2,b2,c,d,e,f,g,h,i);
 }
+
+FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
+FTG_D(FTG_ST1A_25F4, st1a__func_801025F4, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
