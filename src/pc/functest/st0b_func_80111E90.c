@@ -33,6 +33,8 @@
 #include <string.h>
 
 void st0b__func_80111E90(void *arg0, void *arg1);
+void __real_st0b__func_801123C0(u8 *owner, u8 *aim);
+u8 *__real_st0b__Stg_rowtab_create(u8 *owner, s8 count, s32 first);
 
 #define POOL_OFF 0x0009F108u  /* D_8009F108: 16 slots of 0x3C0 bytes */
 #define INUSE_OFF 0x000987E8u /* D_800987E8 */
@@ -89,6 +91,12 @@ static u32 hoff(const void *p) {
 }
 
 static long long gen(int kind, long long a, long long b, long long c) {
+    if (kind == FTG_ST0B_ROWTAB)
+        return (intptr_t)__real_st0b__Stg_rowtab_create((u8 *)(intptr_t)a, (s8)b, (s32)c);
+    if (kind == FTG_ST0B_23C0) {
+        __real_st0b__func_801123C0((u8 *)(intptr_t)a, (u8 *)(intptr_t)b);
+        return 0;
+    }
     if (kind == FTG_F9C4)
         add_call(curlog, ps1ram, kind, hoff((const void *)(intptr_t)a), hoff((const void *)(intptr_t)b), c);
     return 0;
