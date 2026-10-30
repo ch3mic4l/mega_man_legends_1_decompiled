@@ -36,7 +36,7 @@ static void put32(u8 *p, u32 off, u32 v) { memcpy(p + off, &v, 4); }
 
 /* the asm written out around the allocator's bookkeeping; flaw 0 = the asm */
 static void model(u8 *ram, u8 *scr, int flaw) {
-    u32 y = (u16)(ram[REC + 0x1E] | ram[REC + 0x1F] << 8);
+    u32 y = (u16)((u32)ram[REC + 0x1E] | (u32)ram[REC + 0x1F] << 8);
     u32 cursor = get32(scr, 0x70), count = get32(ram, COUNT);
     int rounds = flaw == 13 ? 8 : flaw == 14 ? 10 : 9;
     int i;

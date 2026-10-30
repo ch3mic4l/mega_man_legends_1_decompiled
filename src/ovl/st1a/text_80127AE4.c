@@ -941,7 +941,7 @@ void func_80129714(void *arg0) {
         q.word[1] = 0;
         q.s.x = i * 50 - 200;
         q.s.w = 0x200;
-        q.s.y = *(u16 *)((u8 *)arg0 + 0x1E);
+        q.s.y = *(u16 *)((u8 *)arg0 + 0x1E); /* PS1-layout: the halfword at 0x1E of the record */
         i++;
         packet = func_8002D464();
         packet[1] = 0x2E202020;
@@ -1424,7 +1424,6 @@ void func_8012A964(StgRec *h) {
     func_80031988(arg0);
 }
 
-u32 *func_8002D464(void);
 /* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
 typedef struct {
     s16 p[4];
