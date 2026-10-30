@@ -1635,7 +1635,22 @@ void func_800679B8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
 #endif
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: displays the saved 30 Hz counter as six hour/minute/second glyphs.
+ * Equivalence test: src/pc/functest/func_80067B7C.c. */
+extern u8 D_80097FF4[], D_80097FF5[], D_80097FF7[], D_80097FF8[], D_80097FFA[], D_80097FFB[];
+void func_80067B7C(void) {
+    u32 frames = (u32)D_800C1B24[0];
+    D_80097FFB[0] = D_8008D028[(frames / 30) % 10];
+    D_80097FFA[0] = D_8008D028[((frames / 30) % 60) / 10];
+    D_80097FF8[0] = D_8008D028[((frames / 30) / 60) % 10];
+    D_80097FF7[0] = D_8008D028[(((frames / 30) / 60) % 60) / 10];
+    D_80097FF5[0] = D_8008D028[(((frames / 30) / 60) / 60) % 10];
+    D_80097FF4[0] = D_8008D028[((((frames / 30) / 60) / 60) % 100) / 10];
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_80067B7C);
+#endif
 
 extern u8 D_80098800[], D_80098801[], D_80098802[], D_80098803[], D_80098804[], D_80098805[]; /* the six digits */
 extern u16 D_80098124[], D_80098126[]; /* two names of one halfword table (the second is its entry 1) */
