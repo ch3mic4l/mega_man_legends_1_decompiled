@@ -1343,13 +1343,13 @@ PS1_LAYOUT(St00TurnState, 10);
 void func_80108C18(StgRec *rec) {
     St00TurnState *turnState = (St00TurnState *)rec->f4E0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 turn;
+    s16 turn; /* NEEDED: s32 is 5 lines off; asm sign-extends the 16-bit quotient with sll/sra. */
 
     switch (rec->state) {
     case 0:
         rec->state = 1;
         rec->fAC = 3;
-        turn = (s16)(func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) / 12);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x800) / 12;
         turnState->countdown = 12;
         turnState->f08 = 0;
         rec->f66 = turn < 0 ? -turn : turn;
