@@ -400,4 +400,9 @@ extern FtSpray *ft_hook_StgFx_spray;
 /* st1a segment-registration test: the complete eleven-argument call. */
 typedef s32 FtNearPair(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
 extern FtNearPair *ft_hook_near_pair;
+/* st1a matrix-follow handler: preserve pointer returns on a 64-bit host. */
+typedef SVECTOR *FtApplySV(MATRIX *, SVECTOR *, SVECTOR *);
+typedef u8 *FtObjectLookup(s32);
+extern FtApplySV *ft_hook_ApplyMatrixSV;
+extern FtObjectLookup *ft_hook_func_80036294;
 #endif
