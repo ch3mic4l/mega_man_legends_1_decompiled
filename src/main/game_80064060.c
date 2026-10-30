@@ -1635,6 +1635,8 @@ void func_800679B8(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", func_800679B8);
 #endif
 
+/* Save_timer_write_clock (proposed). Reads the saved 30 Hz frame counter and digit glyph table.
+ * Writes six glyphs for hours, minutes and seconds into the save display. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: displays the saved 30 Hz counter as six hour/minute/second glyphs.
  * Equivalence test: src/pc/functest/func_80067B7C.c. */
