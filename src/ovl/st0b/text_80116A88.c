@@ -1139,6 +1139,9 @@ void func_80117F0C(StgRec *arg0) {
     arg0->f08 = (u8) (arg0->f08 + 1);
 }
 
+/* Builds and links the four wrapping VRAM strips from the object's scroll bytes,
+ * then advances them by one or two rows. D_80098934 supplies the display OT;
+ * scratchpad +70 is the packet cursor. The owning screen is not identified. */
 #ifdef NON_MATCHING
 /* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the screen-copy packets are linked into, at 0x88. */
 typedef struct {
