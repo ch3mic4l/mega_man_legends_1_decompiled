@@ -6380,6 +6380,10 @@ void func_80125724(StgRec *arg0) {
 
 
 void func_8001E3F0(s32);
+/* Proposed Stg_hit_spin_step: dispatches the actor's mode, consumes hit status
+ * and updates its life, cooldown and spin. It moves the actor, rebuilds its
+ * matrix and emits a collision effect after drawing. The actor identity and
+ * the wider meanings of its mode and sound tables remain unknown. */
 #ifdef NON_MATCHING
 extern u32 D_801323C0[];
 extern u8 D_801323A0[], D_801323A8[];

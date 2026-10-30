@@ -2211,3 +2211,4 @@ st08 `func_801018CC` (FUNCTIONAL): proposed `Stg_update_score_scene`, from the m
 | Address / overlay | Proposed name | Kind | Source |
 |---|---|---|---|
 | `0x801058E4` / st0b | `Stg_waypoint_component_step` | func (proposed) | Behaviour: waypoint motion, player-distance speed changes and component retirement; FUNCTIONAL with `st0b_func_801058E4.c` equivalence test. Caller and component identities remain unknown. |
+| `0x80125880` / st05 | `Stg_hit_spin_step` | func (proposed) | Behaviour: hit handling, cooldown, spin decay and matrix/effect calls; FUNCTIONAL with `st05_func_80125880.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
