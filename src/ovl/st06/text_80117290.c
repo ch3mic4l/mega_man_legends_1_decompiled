@@ -1101,7 +1101,7 @@ void func_801196E8(StgRec *arg0) {
     arg0->f08 = arg0->f08 + 1;
 }
 
-void func_80119B78(StgRec *, s32, s32);
+void func_80119B78(StgRec *, s16, u16);
 
 s32 func_80119C8C(StgRec *r);
 
@@ -1214,7 +1214,37 @@ void func_80119AF8(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Allocate a linked child in the selected group slot, copying the parent's position and motion. */
+void func_80119B78(StgRec *parent, s16 slot, u16 kind) {
+    StgRec *child = (StgRec *)func_80031418();
+    if (child != NULL) {
+        D_8012BAAC[slot] = PS1_A(child);
+        *(u32 *)((u8 *)child + 0x328) = PS1_A(parent); /* PS1-layout */
+        D_8012BAA0 |= 1u << slot;
+        child->f00 = 1;
+        child->f02 = 0x20;
+        child->f03 = kind;
+        child->f04 = 0;
+        child->f0C = 2;
+        child->f0D = slot - 3;
+        child->f0E = 0;
+        child->f0F = 1;
+        *(u32 *)((u8 *)parent + 0x328) = PS1_A(child); /* PS1-layout */
+        child->pos.x = parent->pos.x;
+        child->pos.y = parent->pos.y;
+        child->pos.z = parent->pos.z;
+        child->f1C = parent->f1C;
+        child->f20 = parent->f20;
+        child->f24 = parent->f24;
+        child->f54 = 0;
+        child->f56 = parent->f56;
+        child->f58 = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_80119B78);
+#endif
 
 /* f0F = 0. For i = 0..2 with bit i of D_8012BAA0 set, o = the record at D_8012BAAC[i]: when o f32C has mask 0x400, total and cnt += 1, f0F |= 1 << i, sp10[i] = 0; else any = 1 and sp10[i] = o f80. Absent entries give sp10[i] = 0. When cnt < 2: for i = 3..6 with bit i set, total += 1 when the halfword at the record's +8 is not 4. When total < 4: if total is 3, k = the index of the largest of sp10[0..2] and f0F |= 1 << k; otherwise k = the index of the smallest and f0F = (1 << k) ^ 7. Then func_8005D4D4() when any is set, else func_8005D4E8(). Returns D_8012BAA4 >= 0x12. */
 s32 func_80119C8C(StgRec *r) {
