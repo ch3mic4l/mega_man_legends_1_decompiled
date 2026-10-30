@@ -1343,7 +1343,7 @@ PS1_LAYOUT(St00TurnState, 10);
 void func_80108C18(StgRec *rec) {
     St00TurnState *turnState = (St00TurnState *)rec->f4E0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    s16 turn; /* NEEDED: s32 is 5 lines off; asm sign-extends the 16-bit quotient with sll/sra. */
+    s16 turn; /* NEEDED: s32 is 8 lines off, 296 vs 304 bytes; asm sign-extends the quotient with sll/sra. */
 
     switch (rec->state) {
     case 0:
