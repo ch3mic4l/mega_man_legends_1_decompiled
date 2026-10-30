@@ -234,7 +234,7 @@ FUNCTEST_FIXED_WRAPS = ["StgFx_spray", "func_8004920C", "func_80049C54", "func_8
 FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8001E6C0", "func_8001A008", "func_80030150", "func_8001DE84", "func_80063BA8",
                       "Cd_enqueue_2", "func_8001B314", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "func_8001DCD0", "func_8001F158",
                       "psyq_rand", "func_800322A8", "func_80032304", "func_80032488", "func_80032538", "func_8003346C", "func_8004B414", "func_80048E6C",
-                      "func_800341BC", "func_80036478", "func_8002F9C4",
+                      "func_800341BC", "func_8003430C", "func_80036478", "func_8002F9C4",
                       # st1d func_8010D27C's test (src/pc/functest/st1d_func_8010D27C.c): the colour-table reset
                       "func_8003354C",
                       # st00 func_8010A844's test (src/pc/functest/st00_func_8010A844.c): the height probe
@@ -324,7 +324,7 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         ("st1b", ["func_8010A528", "func_8010AA54"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
                         ("st19", ["func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C"]),
-                        ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C"]),
+                        ("st1a", ["func_801169B0", "func_80116B78", "func_80116C10", "func_8012067C", "func_80117AB4", "func_80118138", "func_80117910", "func_80117930", "func_80122CC8", "func_8010282C", "func_801025F4"]),
                         # the 772 B family of st03 (src/pc/functest/st03_func_801125F8.c): the moved-check callee of each copy
                         ("st0e", ["func_80106E78", "func_801021D4"]),
                         # the 372 B family (src/pc/functest/st0d_func_801042D0.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)

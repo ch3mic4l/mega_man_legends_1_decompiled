@@ -20,6 +20,8 @@
 #include "ovl/stganim.h"
 #include "ovl/st1a_decls.h"
 
+u32 *func_8002D464(void);
+
 /* Switch on f09 (pl is the player record D_800B51B0). Case 0: when Sce_flag_test(0x57) == 0:
  * f09++; otherwise f09 = 0xFF. Case 1: when the word D_800C1C84[0] has mask 0x20: clear it, f09++.
  * Case 2: when func_80042238(pl) != 0: pl->kind = 3, pl->f09 = 0, f09++. Case 3: pl->f09++, f09++.
@@ -922,7 +924,39 @@ void func_801296F4(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
+#ifdef NON_MATCHING
+/* Draws nine adjacent textured panels using the record's current y coordinate.
+ * Captures each point before allocation and writes both coordinate words;
+ * the original unassigned point halfword is defined as zero in C. */
+void func_80129714(void *record) {
+    StgFx *rec = record;
+    u8 panelIndex; /* ASM andi at 80129758/801297D4 narrows the counter; u32: 54 lines, 188/252 B versus 44 lines, 204/252 B. */
+    u32 *packet;
+
+    for (panelIndex = 0; panelIndex < 9; panelIndex++) {
+        union { s16 half[4]; u32 word[2]; } point;
+        point.half[0] = panelIndex * 50 - 200;
+        point.half[1] = rec->f1E;
+        point.half[2] = 512;
+        point.half[3] = 0;
+        packet = func_8002D464();
+        /* Texture/color fields, then the captured point and panel coordinates. */
+        packet[1] = 0x2E202020;
+        packet[3] = 0x3D480040;
+        packet[5] = 0x002E005F;
+        packet[7] = 0x1F40;
+        packet[9] = 0x1F5F;
+        packet[2] = point.word[0];
+        packet[4] = point.word[1];
+        packet[6] = 0x40;
+        packet[8] = 0;
+
+
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129714);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DA4 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129810(StgFx *hdr) {
@@ -1028,7 +1062,41 @@ void func_80129B7C(StgRec *arg0) {
     }
 }
 
+extern s32 D_800A39F0[];
+#ifdef NON_MATCHING
+/* Copies its owner position and faces the captured camera x/z point.
+ * Applies sine/cosine offsets and a vertical drop, then reads signed-frame
+ * texture bytes and packs the shade reloaded after the trig calls. */
+void func_80129BD8(void *record) {
+    StgFx *rec = record;
+    StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
+    StgPos eye;
+    s32 angle;
+    s32 offset;
+    s32 frame;
+    u32 color;
+
+    rec->f1C = owner->f38.x;
+    rec->f1E = owner->f38.y;
+    rec->f20 = owner->f38.z;
+    eye.x = D_800A39F0[0];
+    eye.y = D_800A39F0[1]; /* Defined unused read: the original captures all three eye words before ratan2. */
+    eye.z = D_800A39F0[2];
+    angle = ratan2(eye.x - rec->f1C, eye.z - rec->f20) & 0xFFF;
+    offset = (s32)((u32)rsin(angle) * 60) >> 12;
+    rec->f1C += offset;
+    rec->f1E -= 230;
+    offset = (s32)((u32)rcos(angle) * 60) >> 12;
+    rec->f20 += offset;
+    frame = (s8)rec->f0F;
+    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + frame * 2);
+    color = rec->f0B;
+    rec->f18 = 0x2E000000 | (color << 3) | (color << 11) | (color << 19);
+    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + frame * 2);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129D28(StgFx *hdr) {
@@ -1389,7 +1457,6 @@ void func_8012A964(StgRec *h) {
     func_80031988(arg0);
 }
 
-u32 *func_8002D464(void);
 /* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
 typedef struct {
     s16 p[4];

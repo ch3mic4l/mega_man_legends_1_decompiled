@@ -2340,7 +2340,20 @@ void func_80117AB4(StgRec *arg0) {
     arg0->f78 = 0;
 }
 
+/* Initializes a record through func_80117AB4, advances its phase byte f08,
+ * then passes the record and owner to func_80118138. Used as a two-argument
+ * stage handler; the initializer may change f08 before the increment. */
+#ifdef NON_MATCHING
+void func_80117B0C(void *record, void *owner) {
+    StgRec *rec = (StgRec *)record;
+
+    func_80117AB4(rec);
+    rec->f08++;
+    func_80118138(rec, owner);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);
+#endif
 
 /* When arg0's f09 == 0: func_80117910(arg1, 0), func_80117930(arg1, 0), func_800322A8(arg0, 0x11,
  * 0) and arg0's f09++. */

@@ -2238,6 +2238,29 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `func_800272D0` | `Effect_draw_radial_mesh` (proposed); readable parameters/locals kept | func | FUNCTIONAL; Allocates eleven rings of sixteen textured quads from the packet cursor. Projects radial coordinates through the sine/direction tables; only packets with every UV below 256 are linked to the active ordering table. Globals with unproved ownership/meaning retain address names. |
 | `func_8002AEE4` | `Model_draw_gouraud_attributes` (proposed); readable parameters/locals kept | func | FUNCTIONAL; Projects indexed triangles and quads with their supplied color attributes. Culls nonpositive winding, allocates visible Gouraud packets and links them by GTE depth through the scratchpad ordering table. Globals with unproved ownership/meaning retain address names. |
 
+| `st1a 0x80117B0C` | `St1a_actor_init_with_owner` (proposed); parameters `record`, `owner`, local `rec` | func | Initializes through `func_80117AB4`, increments the reloaded phase byte f08, then calls `func_80118138(rec, owner)`. Keeps the exact `StgFnSub` signature. Shared field f08 retains its address name because other handlers use it differently; m7-swfixst1a r1. |
+
+| `st1a 0x8011C080` | `St1a_choose_next_state` (proposed); `choice`, `weights`, `weightSum`, `prefixWeight`, `weightIndex`, `stateIndex` | func | Alternates probability banks using flag 0x40 and life; excludes repeated states from the modulus total while retaining the original weights in selection. `St1aChoice` names flags, random, movement, previous and repeats; address globals remain shared table names pending their other users. m7-swfixst1a r1. |
+
+| `st1a 0x80118270` | `St1a_init_actor_owner_states` (proposed); `record`, `owner`, `rec` | func | Initializes the actor, sets the owner states to 4 and 7, starts animation 0x16, and advances phase f08 after the calls. Exact `StgFnSub` entry type; state fields retain address names shared with other handlers. m7-swfixst1a r1. |
+
+| `st1a 0x8010160C` | `St1a_step_tile_transition` (proposed); `record`, `ctl`, `object`, `phase` | func | Frame-zero initialization, timed raising of the tile and three related records, then flag clearing and tile restoration. The phase read controls both dispatch and the phase-2 mask; shared TitleCtl fields and stage globals keep their existing names. m7-swfixst1a r1. |
+
+| `st1a 0x80122A24` | `St1a_spawn_heading_effects_and_fade` (proposed); `rec`, `heading`, `count`, `effect` | func | Starts the fade, optionally spawns effects aimed toward the player using the five-angle table, then counts down to release and packs the countdown into the color word. Shared address globals and StgRec fields retain their names; m7-swfixst1a r1. |
+
+| `st1a 0x80122268` | `St1a_init_carrier_attachment` (proposed); `rec`, typed `motion` view | func | Handles special entry kinds or copies the carrier attachment into position and fixed coordinates, saves direction/position, advances phase/count, steps, and sounds. Shared record fields and script address keep their names pending other users; m7-swfixst1a r1. |
+
+| `st1a 0x80121418` | `St1a_register_motion_segments` (proposed); `rec`, `step`, `end`, `start`, `distance` | func | Registers eight-step position pairs and a signed remainder through the near-object helper, then clears the per-segment link pair. Uses defined wrapping arithmetic and eight-byte position buffers; shared fields and globals retain their established names. m7-swfixst1a r1. |
+
+| `st1a 0x80102DD8` | `St1a_draw_circular_fade` (proposed); `rec`, `frame`, `brightness` | func | Initializes the linked object on entry, clears the first title flag, and draws the 32-frame rise/hold/fall fade through the fan helper. The shared title array and stage fields retain their existing names; m7-swfixst1a r1. |
+
+| `st1a 0x801254E8` | `St1a_draw_age_faded_quad` (proposed); `age`, `position`, `packet` | func | Reads the partner frame to choose a rising, held or falling red shade. Allocates one quad, then writes its position, depth and texture fields. Position loads retain their order when the record aliases the output packet. Shared address fields and globals retain their existing names; m7-swfixst1a r1. |
+
+| `st1a 0x80129714` | `St1a_draw_nine_panel_strip` (proposed); `panelIndex`, `point`, `packet` | func | Draws nine adjacent textured panels using the record's current y coordinate. Captures each point before allocation and writes both coordinate words; the original unassigned point halfword is defined as zero in C. Shared address fields and globals retain their existing names; m7-swfixst1a r1. |
+
+| `st1a 0x80121ED4` | `St1a_step_spinning_fade` (proposed); `draw`, `scale`, `shade` | func | Releases the effect when its countdown expires, then rotates its matrix. Shrinks and clamps the signed size, updates depth for mode zero, and scales. Packs the size reloaded after the matrix calls into the draw color. Shared address fields and globals retain their existing names; m7-swfixst1a r1. |
+
+| `st1a 0x80129BD8` | `St1a_place_camera_facing_sprite` (proposed); `owner`, `eye`, `angle`, `offset`, `frame`, `color` | func | Copies its owner position and faces the captured camera x/z point. Applies sine/cosine offsets and a vertical drop, then reads signed-frame texture bytes and packs the shade reloaded after the trig calls. Shared address fields and globals retain their existing names; m7-swfixst1a r1. |
 ### m7-stageasm21-r2 naming pass
 
 | Address | Name | Kind | Source |
