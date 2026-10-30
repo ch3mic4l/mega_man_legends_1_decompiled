@@ -1856,7 +1856,27 @@ s16 func_80030CF0(u8 *obj, u8 *pl, s16 a, s16 b, s16 c) {
     return func_80030D30((s16 *)(obj + 0x14) /* PS1-layout */, (s16 *)(pl + 0xC4) /* PS1-layout */, a, b, c);
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: computes a launch pitch between two signed-halfword positions.
+ * Equivalence test: src/pc/functest/func_80030D30.c. */
+s16 func_80030D30(s16 *from, s16 *to, s16 speed, s16 cap, s16 gravity) {
+    s32 dx = to[0] - from[0];
+    s32 dy = to[1] - from[1];
+    s32 dz = to[2] - from[2];
+    s32 distance = SquareRoot0((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz));
+    s32 rise, drop;
+    if (cap != 0 && distance >= cap) distance = cap;
+    if (speed == 0) return 0;
+    if (distance == 0) return to[1] > from[1] ? 0x400 : -0x400;
+    /* The assembly keeps only the low word of each multiply and subtraction.
+     * As there, callers must avoid the signed divide overflow trap. */
+    rise = (s32)((u32)speed * ((u32)dy * 256)) / distance;
+    drop = (s32)((u32)gravity * (u32)(distance >> 1)) / speed;
+    return 0x400 - ratan2(speed * 256, (s32)((u32)rise - (u32)drop));
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_80030D30);
+#endif
 
 /* Aims the effect record `obj` at the point `to` (a StgPos: three halfwords; the record's own position is the halfwords at +0x14..+0x18): the velocity halfwords +0x44..+0x48 are the difference scaled to `spd`
  * (the 16-bit speed times the difference << 8, over the 3D distance), +0x4A the number of steps (distance / speed); a distance of 0 clears all four. +0x4C..+0x50 are cleared either way. */
