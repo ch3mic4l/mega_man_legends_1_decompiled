@@ -418,7 +418,24 @@ void func_801009A0(StgRec *arg0) {
 extern u8 D_801023C8[];
 extern u8 D_80102418[];
 
+/* Initialize the display record's schedule cursors and brightness values. */
+#ifdef NON_MATCHING
+void func_80100AE8(StgRec *rec) {
+    s32 i;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->f158 = 0x02000200;
+    *PS1_P(u32, PS1_A(rec) + 0x15C) = 0x200; /* PS1-layout: the word spanning f15C and f15E */
+    D_801078C4 = PS1_A(D_801023C8);
+    D_801078C8 = PS1_A(D_80102418);
+    for (i = 23; i >= 0; i--) {
+        *PS1_P(u16, PS1_A(rec) + 0x186 + i * 8) = 0x4210; /* PS1-layout: 24 brightness halfwords, stride 8 */
+    }
+    *PS1_P(u16, PS1_A(rec) + 0x0E) = 0; /* PS1-layout: adjacent bytes f0E and f0F */
+    rec->f08++;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
+#endif
 
 /* When state is 0, calls func_800322A8(rec, 0x10, 0) and adds 1 to state. */
 void func_80100B74(StgRec *arg0) {
