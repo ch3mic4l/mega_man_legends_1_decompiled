@@ -2559,6 +2559,10 @@ void func_801226D0(StgRec *h) {
 extern s16 D_80133130;
 void func_80122BC8(StgRec *arg0);
 
+/* Proposed Stg_homing_trail_step: handles a hit and saves motion history,
+ * periodically spawning a trail record. It steers toward the linked target
+ * during the first ten ticks, integrates fixed-point motion until tick 60,
+ * then advances the actor state and calls the two trailing update helpers. */
 #ifdef NON_MATCHING
 void func_801226E4(StgRec *obj) {
     VECTOR delta;
