@@ -667,7 +667,81 @@ void func_80106628(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_801066A0(StgRec *arg0) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgMove *child;
+
+    switch (arg0->f10) {
+    case 0:
+        *PS1_P(u8, arg0->f28) &= ~2;
+        *PS1_P(u8, arg0->f2C) &= ~2;
+        pl->kind = 3;
+        pl->f09 = 1;
+        pl->savedPos.z = 0x640;
+        pl->savedPos.x = 0x80;
+        pl->savedPos.y = -0xC1; /* PS1-layout: saved signed y halfword. */
+        pl->savedFix.x = 0x800000;
+        pl->savedFix.y = -0xC10000;
+        pl->savedFix.z = 0x06400000;
+        pl->savedRot.x = 0;
+        pl->savedRot.y = 0;
+        pl->savedRot.z = 0;
+        pl->f00 |= 2;
+        pl->fBD |= 0x10;
+        func_80106FBC(6);
+        func_80106FF4(7);
+        pl->f448 = 0x80;
+        child = PS1_P(StgMove, arg0->f24);
+        child->pos.z = 0x5C0;
+        child->fix.z = 0x05C00000;
+        child->pos.x = 0x80;
+        child->pos.y = -0xC1;
+        child->fix.x = 0x800000;
+        child->fix.y = 0xFF3F0000;
+        child->rot.z = 0;
+        child->rot.x = 0;
+        child->rot.y = 0x800;
+        child->pad0[0] |= 2;
+        func_80106F38(2);
+        break;
+    case 0xB4:
+    case 0x46:
+        func_80106FBC(0x13);
+        break;
+    case 0xFA:
+        pl->f448 = 0x8B;
+        break;
+    case 0xFE:
+        func_80106FBC(7);
+        break;
+    case 0x104:
+        func_80106FBC(8);
+        break;
+    case 0x124:
+        func_80106FF4(0x11);
+        break;
+    case 0x13B:
+        func_80106FF4(7);
+        break;
+    case 0x14A:
+        func_80106FBC(0x14);
+        func_80106FF4(0x11);
+        break;
+    case 0x159:
+        func_80106FF4(7);
+        break;
+    case 0x168:
+        func_80106FF4(0x11);
+        break;
+    case 0x186:
+        func_80106FF4(7);
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
+#endif
 
 /* One-shot (f10 == 0): clears bit 1 of the player's f00 and of the byte at the address in f24, sets bit 1 of the bytes at the
  * addresses in f28 and f2C, and calls func_80106F38 with 0x10. */
