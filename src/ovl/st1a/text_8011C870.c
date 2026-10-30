@@ -2488,7 +2488,55 @@ void func_80121968(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
 #endif
 
+#ifdef NON_MATCHING
+extern s16 D_80133100[];
+void func_80121C14(StgRec *record) {
+    StgFx *effect;
+    VECTOR scale;
+    u32 follow_limit;
+    s32 limit, lower, upper;
+    if (record->f03 == 0) {
+        if (((StgMove *)record)->pos.y < -2001) { record->state=8; record->f08++; }
+    } else if (((StgMove *)record)->pos.y >= 0) {
+        func_8001A050(0x1F9,&((StgMove *)record)->pos);
+        record->state=8; record->f08++;
+        effect=(StgFx *)func_80031618();
+        if(effect != NULL) {
+            effect->kind=5; effect->f2=0x1D; effect->f0D=1; effect->f0E=1; effect->f3=2;
+            effect->f38.x=((StgMove *)record)->pos.x; effect->f38.y=((StgMove *)record)->pos.y; effect->f38.z=((StgMove *)record)->pos.z;
+        }
+    }
+    ((StgMove *)record)->fix2=((StgMove *)record)->fix; ((StgMove *)record)->pos2=((StgMove *)record)->pos;
+    record->f46=(u16)record->f46+(u16)record->f4E;
+    if(record->f03 == 0) { lower=record->f46; upper=limit=D_80133100[0]; }
+    else { lower=limit=*PS1_P(s16,PS1_A(D_80133100)+record->f03*2); upper=record->f46; }
+    if(lower<upper) record->f46=limit;
+    ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+(u32)(record->f46*1024);
+    ((StgMove *)record)->pos.y=(u32)((StgMove *)record)->fix.y>>16;
+    *(s16 *)((u8 *)record+0xAC)=((StgMove *)record)->pos.x=(u32)((StgMove *)record)->fix.x>>16; /* PS1-layout: saved coordinate halfword. */
+    record->fB0=((StgMove *)record)->pos.z=(u32)((StgMove *)record)->fix.z>>16;
+    record->fAE=((StgMove *)record)->pos.y;
+    record->f6E=(u16)record->f6E+0x100;
+    if(record->f6E<0) record->f6E=0;
+    if(record->f03 != 0) {
+        follow_limit=D_800C1B6B>=2 ? 0x900u:0x800u;
+        if((u32)record->f6E <= follow_limit) {
+        ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
+        ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
+        ((StgMove *)record)->fix.z=(u32)(s32)D_800B51C8[0]<<16;
+    }
+        }
+    record->f09++;
+    if(record->f6E>0x1000) record->f6E=0x1000;
+    record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
+    RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
+    scale.vx=scale.vy=scale.vz=record->f6E;
+    ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
+    func_80122000(record);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
+#endif
 
 #ifdef NON_MATCHING
 /* Releases the effect when its countdown expires, then rotates its matrix.
