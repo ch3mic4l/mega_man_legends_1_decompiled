@@ -867,11 +867,8 @@ FTG_D(FTG_ST19_4FC4, st19__func_80114FC4, (u8 * a, u8 * b, s32 c), (a, b, c), a,
 FTG_D(FTG_ST19_1C08, st19__func_80111C08, (s32 a), (a), a, 0, 0)
 /* st19's func_80111C6C (C, called by func_80111458 in its own translation unit: FUNCTEST_OVL_DOUBLES) */
 FTG_D(FTG_ST19_1C6C, st19__func_80111C6C, (u8 * a), (a), a, 0, 0)
-/* st19's func_80111B1C (asm, INCLUDE_ASM: the closure's weak stub aborts): strong recording stand-in, no production body to reach; make it FTG_D when a C body lands */
-void st19__func_80111B1C(s32 a, s32 b) {
-    if (ft_gen_hook != NULL)
-        ft_gen_hook(FTG_ST19_1B1C, FTG_ARG(a), FTG_ARG(b), 0);
-}
+/* st19's func_80111B1C (C, called inside its overlay by the f10 state handlers) */
+FTG_D(FTG_ST19_1B1C, st19__func_80111B1C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_DR(FTG_ST03_2324, st03__func_80112324, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST05_44B8, st05__func_801244B8, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST0E_6E78, st0e__func_80106E78, (u8 * a), (a), a, 0, 0)

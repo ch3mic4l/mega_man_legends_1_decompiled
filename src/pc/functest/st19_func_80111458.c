@@ -9,7 +9,7 @@
  *   last       func_80111C6C(P)
  *
  * Expectations. (1) `model()`: the table above on an image of ps1ram, the three callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; a test double of
- * pc_functest only; func_80111C08 is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES; func_80111B1C and func_80111C6C are asm, strong stand-ins in wraps.c):
+ * pc_functest only; func_80111C08 is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES; func_80111B1C and func_80111C6C are C, FTG_D doubles in wraps.c):
  * one log record per call (pointer arguments as RAM offsets). The C's call log, the whole of ps1ram and the scratchpad must equal the model's.
  * (2) By construction (independent of the model, every case): the last call is func_80111C6C(0xB51B0); func_80111C08 is called only for f == 0 or 0xA; D_800BC7D4 equals the
  * table entry read straight from RAM, shifted by 16; for f >= 0x33 the halfword at P+0x43C grew by 3; the scratchpad is unchanged.
