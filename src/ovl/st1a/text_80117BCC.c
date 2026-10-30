@@ -2102,7 +2102,7 @@ s32 func_8011C080(StgRec *arg0) {
         arg0->f440 = arg0->f440 | 0x40;
     } else {
         w = D_80132ECC;
-        if (arg0->f6E >= ((s32)(u16)arg0->fB0 << 16 >> 17)) {
+        if (arg0->f6E >= ((s32)((u32)arg0->fB0 << 16) >> 17)) {
             w = D_80132EC4;
         }
         arg0->f440 = arg0->f440 & 0xFFBF;
@@ -2123,7 +2123,7 @@ s32 func_8011C080(StgRec *arg0) {
             break;
         }
     }
-    *(u16 *)&arg0->state = 0; /* PS1-layout: state and f0B together */
+    *(u16 *)((u8 *)arg0 + 0x0A) = 0; /* PS1-layout: state and f0B together */
     arg0->f09 = D_80132EDC[i];
     if (arg0->f09 == 5) {
         s->f70 = 1;
