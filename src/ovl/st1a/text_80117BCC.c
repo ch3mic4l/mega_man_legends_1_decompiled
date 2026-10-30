@@ -234,7 +234,7 @@ void func_80118270(void *rec, void *owner) {
     func_80117AB4(r);
     func_80117910(owner, 4);
     func_80117930(owner, 7);
-    func_800322A8(r, 0x16, 0);
+    func_800322A8(rec, 0x16, 0);
     r->f08++;
 }
 #else

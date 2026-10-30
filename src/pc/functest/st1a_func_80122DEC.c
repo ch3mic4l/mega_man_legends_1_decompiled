@@ -136,7 +136,7 @@ void functest_st1a_func_80122DEC(void) {
             u32 j = (u32)(c / 2) % 32u;
 
             rec = POOL + 0x10Cu * j;
-            inuse |= 0x80000000u >> j; /* the running record is in use */
+            inuse |= (1u << 31) >> j; /* the running record is in use */
         }
         p32(ps1ram, INUSE, inuse);
         steps = vals[(c / 3) % 8];

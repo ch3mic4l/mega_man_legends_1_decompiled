@@ -44,8 +44,8 @@ static void put16(u8 *p, u32 off, u32 v) {
 
 /* tag at p: link to the ordering table word at ot, which then points at p (the length byte stays) */
 static void link(u8 *ram, u32 ot, u32 p) {
-    put32(ram, p, (get32(ram, p) & 0xFF000000u) | (get32(ram, ot) & 0x00FFFFFFu));
-    put32(ram, ot, (get32(ram, ot) & 0xFF000000u) | (p & 0x00FFFFFFu));
+    put32(ram, p, (get32(ram, p) & ~0x00FFFFFFu) | (get32(ram, ot) & 0x00FFFFFFu));
+    put32(ram, ot, (get32(ram, ot) & ~0x00FFFFFFu) | (p & 0x00FFFFFFu));
 }
 
 /* the asm written out; flaw 0 = the asm. rseed is the seed that the C's rand started from. */
