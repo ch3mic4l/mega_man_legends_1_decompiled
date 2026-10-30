@@ -2284,3 +2284,5 @@ The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addr
 | st1a `0x8011BA74` | `Stg_halo_effect_step` (proposed); `record`, `actor`, `effect`, `height`, `ground` | func | FUNCTIONAL; initializes the halo, moves over the ground/sine offset and releases its children at the last angle. Shared record fields and address globals retain their names; m7-swfixst1b r1. |
 
 | st1a `0x80103CB8` | `Stg_transition_step` (proposed); `record`, `slot`, `effect`, `source_address` | func | FUNCTIONAL; delayed owner-point effects and staged music/disc transition. Shared state and globals retain their names; m7-swfixst1b r1. |
+
+| `func_8010441C` | `Stg_camera_entry_step` | st1a | Timed player placement and camera entry; FUNCTIONAL proposal. |

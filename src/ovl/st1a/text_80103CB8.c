@@ -157,16 +157,20 @@ void func_80104378(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
-void func_8010441C(StgRec *obj) {
-    PL_WORK *pl=(PL_WORK *)D_800B51B0;
+/* Stage the player camera and release it after the timed entry.
+ * The flags byte is captured before the camera callback, as in the overlay.
+ * The height uses wrapping fixed-point arithmetic and a signed halfword load.
+ * Child and player fields retain the original callback-visible store order. */
+void func_8010441C(StgRec *record) {
+    PL_WORK *player=(PL_WORK *)D_800B51B0;
     u32 y;
     u8 flags;
 
-    switch (obj->f06) {
+    switch (record->f06) {
     case 0:
-        *PS1_P(u8, obj->f28) &= ~2;
-        *PS1_P(u8, obj->f24) &= ~2;
-        PS1_P(StgRec, obj->f24)->f46 = 0;
+        *PS1_P(u8, record->f28) &= ~2;
+        *PS1_P(u8, record->f24) &= ~2;
+        PS1_P(StgRec, record->f24)->f46 = 0;
         func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
         D_800B51B8 = 3;
         D_800B51B9 = 1;
@@ -182,27 +186,27 @@ void func_8010441C(StgRec *obj) {
         D_800B55F8 = 0x81;
         D_800B5226 = 0;
         D_800B5224 = 0;
-        pl->f00 |= 3;
-        pl->fBD |= 0x10;
+        player->f00 |= 3;
+        player->fBD |= 0x10;
         func_80103A14(2);
         func_801039DC(2);
-        obj->f06 = obj->f06 + 1;
+        record->f06 = record->f06 + 1;
         break;
     case 1:
-        flags = pl->fBD | 0x10;
+        flags = player->fBD | 0x10;
         y = D_800B55EC + 0xA;
         D_800B55EC = y;
-        pl->fBD = flags;
+        player->fBD = flags;
         D_800B55E0 = (u32)y << 0x10;
 
-        if (obj->f10 == 0x10) {
+        if (record->f10 == 0x10) {
             D_800B55F8 = 0x82;
-        } else if (obj->f10 == 0x1C) {
-            obj->f06 = obj->f06 + 1;
+        } else if (record->f10 == 0x1C) {
+            record->f06 = record->f06 + 1;
         }
         break;
     case 2:
-        if (obj->f10 == 0x28) {
+        if (record->f10 == 0x28) {
             func_801039DC(5);
         }
         break;
