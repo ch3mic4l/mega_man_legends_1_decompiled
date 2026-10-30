@@ -325,7 +325,7 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80105C18", "func_80105D08", "func_80105F
                         ("st0e", ["func_80106E78", "func_801021D4"]),
                         # the 372 B family (src/pc/functest/st0d_func_801042D0.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
                         ("st0d", ["func_80104800", "Stg_rowtab_create"]),
-                        ("st0b", ["func_801123C0", "Stg_rowtab_create"]),
+                        ("st0b", ["func_801123C0", "Stg_rowtab_create", "func_80117938", "func_80117A74"]),
                         ("st14", ["func_8011130C"]),
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424"]),
