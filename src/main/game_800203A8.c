@@ -3262,7 +3262,63 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80026B04);
 void func_800272C8(void) {
 }
 
+#ifdef NON_MATCHING
+/* FUNCTIONAL: textured radial mesh, retaining partially written rejected quads.
+ * Equivalence test: src/pc/functest/func_800272D0.c. */
+extern s16 D_800BAEB8[], D_800BBD00[];
+void func_800272D0(s32 x, s32 y, s32 w, s32 h) {
+    u32 delta = (u32)h - (u32)w;
+    u32 accumulated = 0, increment = 0, previous_radius = 0, linear = 0;
+    s32 dir_x = 4096, dir_y = 0;
+    do {
+        u32 phase = accumulated + increment, previous_linear = linear, j;
+        u32 radius = (u32)((s32)((u32)rsin(phase) * delta) >> 12) + (u32)w;
+        linear = (u32)((s32)(phase * delta) >> 10) + (u32)w;
+        for (j = 0; j < 16; j++) {
+            s32 old_x = dir_x, old_y = dir_y;
+            u32 address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+            u8 *packet = PS1_P(u8, address);
+            u32 uv[8], offset, k;
+            *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + 40;
+            *(u32 *)packet = 0x09000000;
+            /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
+            *(u32 *)(packet + 4) = 0x2C808080;
+            dir_x = D_800BAEB8[j * 4];
+            dir_y = D_800BBD00[j * 4];
+            /* PS1-layout: XY0/1/2/3 at +8/+10/+18/+20. */
+            *(u16 *)(packet + 8) = (u32)((s32)((u32)old_x * previous_radius) >> 12) + (u32)x;
+            *(u16 *)(packet + 10) = (u32)((s32)((u32)old_y * previous_radius) >> 12) + (u32)y;
+            *(u16 *)(packet + 24) = (u32)((s32)((u32)old_x * radius) >> 12) + (u32)x;
+            *(u16 *)(packet + 26) = (u32)((s32)((u32)old_y * radius) >> 12) + (u32)y;
+            *(u16 *)(packet + 16) = (u32)((s32)((u32)dir_x * previous_radius) >> 12) + (u32)x;
+            *(u16 *)(packet + 18) = (u32)((s32)((u32)dir_y * previous_radius) >> 12) + (u32)y;
+            *(u16 *)(packet + 32) = (u32)((s32)((u32)dir_x * radius) >> 12) + (u32)x;
+            *(u16 *)(packet + 34) = (u32)((s32)((u32)dir_y * radius) >> 12) + (u32)y;
+            offset = *(s16 *)(packet + 8) < 160 ? 0 : 64;
+            *(u16 *)(packet + 22) = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | (offset ? 0x101 : 0x100);
+            uv[0] = (u32)((s32)((u32)old_x * previous_linear) >> 12) + (u32)x - offset;
+            uv[1] = (u32)((s32)((u32)old_y * previous_linear) >> 12) + (u32)y;
+            uv[2] = (u32)((s32)((u32)dir_x * previous_linear) >> 12) + (u32)x - offset;
+            uv[3] = (u32)((s32)((u32)dir_y * previous_linear) >> 12) + (u32)y;
+            uv[4] = (u32)((s32)((u32)old_x * linear) >> 12) + (u32)x - offset;
+            uv[5] = (u32)((s32)((u32)old_y * linear) >> 12) + (u32)y;
+            uv[6] = (u32)((s32)((u32)dir_x * linear) >> 12) + (u32)x - offset;
+            uv[7] = (u32)((s32)((u32)dir_y * linear) >> 12) + (u32)y;
+            for (k = 0; k < 8 && uv[k] < 256; k++) packet[12 + (k / 2) * 8 + (k & 1)] = uv[k];
+            if (k == 8) {
+                u32 *slot = PS1_P(u32, D_80098934[0]) + 30;
+                *(u32 *)packet = (*(u32 *)packet & ~(u32)PSX_TAG_ADDR_MASK) | (*slot & PSX_TAG_ADDR_MASK);
+                *slot = (*slot & ~(u32)PSX_TAG_ADDR_MASK) | PSX_LINK(packet);
+            }
+        }
+        increment += 16;
+        accumulated += increment;
+        previous_radius = radius;
+    } while (accumulated < 1024);
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800272D0);
+#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
