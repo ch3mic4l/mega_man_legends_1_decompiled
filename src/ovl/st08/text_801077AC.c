@@ -1430,6 +1430,8 @@ typedef struct {
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
+/* Moves a record along its cell track: advances f56/fDE by speed; once fDE passes
+   0x400 it steps to the next cell (sets pos, f1C, f24, f09 = 1), else calls func_80109FBC. */
 void func_80109BF8(StgRec *rec) {
     s8 side;
     u32 cdir;
