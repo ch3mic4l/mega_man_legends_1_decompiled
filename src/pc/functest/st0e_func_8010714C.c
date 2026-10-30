@@ -110,7 +110,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     if (kind == FTG_ST0E_6E78) {
         u8 *rec = (u8 *)(intptr_t)a;
 
-        event(FTG_3648C, hoff(rec + 0xCC), hoff(rec), 0);
+        event(FTG_3648C, hoff(rec + 0xCC), hoff(rec), 0); /* PS1-layout: helper passes the sub-record at +0xCC */
         return ret3648 == 0;
     }
     if (kind == FTG_3648C) {
