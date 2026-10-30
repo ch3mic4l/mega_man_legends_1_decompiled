@@ -8,21 +8,21 @@
 #include <stdint.h>
 #include <string.h>
 
-void st0b__func_801071D0(void *, u32 *);
+void st0b__func_801071D0(void *, s32 *);
 #define REC 0x1e0000u
 #define TAB 0x1e1000u
 static int calls;
 static long long hook(int kind, long long a, long long b, long long c) {
     u8 *r = ps1ram + REC;
     if (calls == 0) {
-        FT_CHECK(kind == FTG_F9C4 && (u8 *)(intptr_t)a == r && (u8 *)(intptr_t)b == r + 3);
-        FT_CHECK(r[0] & 2);
+        FT_CHECK(kind == FTG_F9C4 && (u8 *)(intptr_t)a == r && (u8 *)(intptr_t)b == r + 3); /* PS1-layout */
+        FT_CHECK(r[0] & 2); /* PS1-layout */
     } else if (calls == 1) {
         FT_CHECK(kind == FTG_22A8 && (u8 *)(intptr_t)a == r && b == 0 && c == 0);
     } else if (calls == 2) {
         FT_CHECK(kind == FTG_ST0B_ROWTAB && (u8 *)(intptr_t)a == r && b == 3);
         FT_CHECK((u32)c == PS1_KSEG0_BASE + 0x11ABFCu);
-        FT_CHECK(r[9] == 3 && r[10] == 0);
+        FT_CHECK(r[9] == 3 && r[10] == 0); /* PS1-layout */
         return calls++, (long long)(intptr_t)(ps1ram + TAB);
     } else FT_CHECK(0);
     calls++;
@@ -30,7 +30,8 @@ static long long hook(int kind, long long a, long long b, long long c) {
 }
 void functest_st0b_func_801071D0(void) {
     u8 save[0x200], before[0x200], want[0x200], tab_save[16];
-    u32 out = 0, i;
+    s32 out = 0;
+    u32 i;
     u8 *r = ps1ram + REC;
     memcpy(save, r, sizeof save);
     memcpy(tab_save, ps1ram + TAB, sizeof tab_save);
@@ -45,7 +46,7 @@ void functest_st0b_func_801071D0(void) {
     st0b__func_801071D0(r, &out);
     ft_gen_hook = NULL;
     FT_CHECK(calls == 3);
-    FT_CHECK(out == PS1_KSEG0_BASE + TAB);
+    FT_CHECK((u32)out == PS1_KSEG0_BASE + TAB);
     FT_CHECK(ps1ram[TAB + 12] == 7);
     FT_CHECK(memcmp(r, want, sizeof want) == 0);
     memcpy(r, save, sizeof save);
