@@ -576,15 +576,56 @@ void func_80114B8C(ObjHdr *h) {
     PS1_FN(StgFn, D_80118C48[arg0->f08])(arg0);
 }
 u8 *func_80031498(void);
-/* one table of three (x, z) halfword pairs at D_80118C54, which the original reaches by two symbols: x through D_80118C54, z through D_80118C56 (= D_80118C54 + 2) */
-extern u16 D_80118C54[6];
-extern u16 D_80118C56[5];
+/* a table of three (x, z) halfword pairs */
+typedef struct {
+    u16 x;
+    u16 z;
+} HPair;
+PS1_LAYOUT(HPair, 4);
+extern HPair D_80118C54[3];
 extern u32 D_80118D50[3];
 extern u32 D_80118D54;
 extern u32 D_80118D58;
 void func_8001E460(s32 arg0, s32 arg1, s32 arg2);
 
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_8011417C", func_80114BC8);
+/* Init step: unless flag 0x53 is set, spawns three type-0x11 objects (slot 0..2) at the
+ * (x, z) pairs of D_80118C54 with y = -1, keeps their PS1 addresses in D_80118D50..58, calls
+ * func_8001E460(0xC, 1, 3) and moves on to state 1; with the flag set it goes to state 2. */
+void func_80114BC8(StgRec *stage) {
+    u32 slot;
+
+    if (Sce_flag_test(0x53) != 0) {
+        stage->f08 = 2;
+        return;
+    }
+    D_80118D50[0] = 0;
+    D_80118D54 = 0;
+    D_80118D58 = 0;
+    for (slot = 0; slot < 3; slot++) {
+        StgRec *obj = (StgRec *)func_80031498();
+
+        if (obj != 0) {
+            obj->f00 = 1;
+            obj->f02 = 0x11;
+            obj->f03 = slot;
+            obj->f0C = 0;
+            obj->f0D = 0;
+            obj->pos.x = D_80118C54[slot].x;
+            obj->pos.y = -1;
+            obj->pos.z = D_80118C54[slot].z;
+            obj->f1C = obj->pos.x * 65536;
+            obj->f20 = obj->pos.y * 65536;
+            obj->f24 = obj->pos.z * 65536;
+            obj->f54 = 0;
+            obj->f56 = 0;
+            obj->f58 = 0;
+            D_80118D50[slot] = PS1_A(obj);
+        }
+    }
+    func_8001E460(0xC, 1, 3);
+    stage->f08 = 1;
+    stage->f09 = 0;
+}
 
 extern u32 D_80118C60[];
 

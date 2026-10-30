@@ -1229,6 +1229,7 @@ typedef struct {
     u8 f52;         /* 0x52 */
     u8 pad53;
 } St1dFxGrp;
+PS1_LAYOUT(St1dFxGrp, 0x54);
 
 void func_8005D6E8(StgRec *);
 extern s16 D_80098A72;
@@ -1239,6 +1240,7 @@ typedef struct {
     u8 pad1;
     StgPos pos; /* 0x02 */
 } St1dFxRow;
+PS1_LAYOUT(St1dFxRow, 0x0A);
 extern St1dFxRow D_80114B50[8];
 
 #ifdef NON_MATCHING
@@ -1247,6 +1249,7 @@ void func_80102B54(StgRec *h) {
     u32 n;
     s32 idx;
     StgFx *fx;
+    SVECTOR *vec;
 
     switch (h->state) {
     case 0:
@@ -1261,9 +1264,10 @@ void func_80102B54(StgRec *h) {
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = sub->f52 & 3;
-                    fx->f38.x = h->f180[idx].vx + sub->f38.x;
-                    fx->f38.y = h->f180[idx].vy + sub->f38.y;
-                    fx->f38.z = h->f180[idx].vz + sub->f38.z;
+                    vec = PS1_P(SVECTOR, PS1_A(h) + 0x180u + (u32)idx * 8u); /* PS1-layout: idx is a full unsigned byte (lbu). */
+                    fx->f38.x = vec->vx + sub->f38.x;
+                    fx->f38.y = vec->vy + sub->f38.y;
+                    fx->f38.z = vec->vz + sub->f38.z;
                 }
             }
         } else {

@@ -420,7 +420,47 @@ void func_80100BAC(StgRec *arg0) {
     arg0->f0B = 0;
 }
 
+void func_80100DDC(StgRec *arg0);
+void func_8010103C(StgRec *r);
+void func_80100FA4(StgRec *arg0);
+s32 func_8003648C(void *, u8 *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+extern u32 D_80117518[];
+
+/* Per-frame actor update: saves pos/fix/rot to the *2 copies, calls func_80100DDC, stores 1 (f0C == 0) or
+ * func_8003648C(sub-record at +0x4E0) in the word at +0x4F0, then runs the state handler D_80117518[f09];
+ * unless f08 == 2 it also calls func_8010103C and func_80100FA4, and func_8002C8CC(0x118, 0x200) when f00 & 2. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: the MATCHING form kept the +0x4E0 address in a pointer local across the call to func_80100DDC (D7, devicelint); this device-free form is the PC body, the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_func_80100CA0.c. */
+void func_80100CA0(StgRec *rec) {
+    StgMove *m = (StgMove *)rec;
+    s32 res;
+
+    m->pos2 = m->pos;
+    m->fix2 = m->fix;
+    m->rot2 = m->rot;
+    rec->f15E = 0x4210;
+    rec->fAD = rec->fAC;
+    *((u8 *)rec + 0x75) /* PS1-layout */ = rec->f74;
+    func_80100DDC(rec);
+    if (rec->f0C == 0) {
+        res = 1;
+    } else {
+        res = func_8003648C((u8 *)rec + 0x4E0 /* PS1-layout */, (u8 *)rec);
+    }
+    *(s32 *)((u8 *)rec + 0x4F0) /* PS1-layout */ = res;
+    PS1_FN(StgFn, D_80117518[rec->f09])(rec);
+    if (rec->f08 != 2) {
+        func_8010103C(rec);
+        func_80100FA4(rec);
+        if (rec->f00 & 2) {
+            func_8002C8CC((u8 *)rec, 0x118, 0x200, 0);
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80100CA0);
+#endif
 
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
@@ -864,21 +904,14 @@ void func_80101974(StgRec *r) {
 }
 
 /* If fA7 is nonzero, calls func_800322A8(rec, 0xD, 0) and adds 1 to the byte at +0x0A; otherwise calls func_80032488. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80101A84(StgRec *rec) {
     if (rec->fA7 != 0) {
-        u8 *cnt = (u8 *)rec + 0x0A; /* PS1-layout */
-
         func_800322A8((u8 *)rec, 0xD, 0);
-        *cnt = (u8) (*cnt + 1);
+        *((u8 *)rec + 0x0A) /* PS1-layout */ = *((u8 *)rec + 0x0A) /* PS1-layout */ + 1;
         return;
     }
     func_80032488(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80101A84);
-#endif
 
 /* When fA7 is nonzero: f56 -= 0x400, func_80101BD8(arg0) and return. Otherwise func_80032488(arg0). */
 void func_80101ADC(StgRec *arg0) {
@@ -1044,7 +1077,6 @@ void func_80101F30(StgRec *arg0) {
     }
 }
 
-void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80051BAC(u8 *);
 extern u32 D_8011757C[];
 
@@ -1846,7 +1878,6 @@ void func_801037F4(StgRec *arg0) {
     func_80103A4C(arg0);
 }
 
-s32 func_8003648C(void *, u8 *);
 void func_80103B44(StgRec *);
 extern u32 D_801175C4[];
 extern u16 D_801175E0[];
@@ -1933,10 +1964,9 @@ void func_80103AFC(StgRec *arg0) {
 /* The same function as st0e's func_80106380 (identical asm: tools/families.py).
  * The same function as st09's func_80116104 (identical asm: tools/families.py). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the MATCHING form kept a pointer to the +0xD4 field in a saved register across the call (D7, devicelint); this device-free form is the PC body, the PS1 build is INCLUDE_ASM. Tested by src/pc/functest/st13_func_80103B44.c. */
 void func_80103B44(StgRec *rec) {
     s32 facing;
-    u8 *sub = (u8 *)rec + 0xCC; /* PS1-layout */
 
     if ((rec->f09 != 6) && (rec->fF8 & 0x38000000)) {
         *(u16 *)((u8 *)rec + 0x108) = 0; /* PS1-layout */
@@ -1949,7 +1979,7 @@ void func_80103B44(StgRec *rec) {
         rec->f44 = 0x80; /* store order kept for the match: f44 first loads the 0x80 register before the -0x300 one */
         rec->f46 = -0x300;
         rec->f4E = 0x80;
-        *(s16 *)(sub + 8) = 8; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0xD4) = 8; /* PS1-layout */
         rec->f74 = 1;
         func_8002FEA4((u8 *)rec, (s32) rec->f44, (s32) rec->f46, (s32) rec->f48);
         rec->f09 = 6;
@@ -2119,33 +2149,32 @@ void func_80103FAC(StgRec *arg0) {
     *(u16 *)((u8 *)arg0 + 0x108) = st; /* PS1-layout */
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Steers the angle f56 (12-bit) toward the target halfword at +0xD6 in steps of 0x40, and eases f54 back to 0 by
+ * 0x20 per call; when f56 equals the target it calls func_80103A4C(rec) instead. */
 void func_8010405C(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout; the original keeps arg0 + 0xCC in a register and reads +0xA (= 0xD6) through it; two reads from arg0 + 0xD6 do not match */
+    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout: the sub-record at +0xCC, viewed as StgSubCC */
+    s32 ang;
 
-    if (arg0->f56 == *(s16 *)((u8 *)arg0 + 0xD6) /* PS1-layout */) {
+    if (arg0->f56 == sub->f0A) {
         func_80103A4C(arg0);
         return;
     }
-    if (arg0->f54 != 0) {
-        if (arg0->f54 >= 0x800) {
+    ang = arg0->f54;
+    if (ang != 0) {
+        if (ang >= 0x800) {
             arg0->f54 += 0x20;
         } else {
             arg0->f54 -= 0x20;
         }
         arg0->f54 &= 0xFFF;
     }
-    if (*(s16 *)(sub + 0xA) /* PS1-layout: record +0xD6 */ < arg0->f56) {
+    if (sub->f0A < arg0->f56) {
         arg0->f56 -= 0x40;
     } else {
         arg0->f56 += 0x40;
     }
     arg0->f56 &= 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_8010405C);
-#endif
 
 /* When f54 is nonzero: f54 += 0x20 if f54 >= 0x800, else f54 -= 0x20, then f54 &= 0xFFF. When the low halfword of
  * the word at +0xD0 is 0, calls func_80103A4C(rec) and returns; else decrements it, and calls func_80103AFC(rec)

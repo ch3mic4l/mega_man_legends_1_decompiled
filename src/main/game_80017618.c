@@ -156,7 +156,26 @@ void func_800177E0(void *first, void *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
 #endif
 
+/* Memory_range_is_clear (proposed). Checks an inclusive word range for the cleared value -1.
+ * Returns zero when every word is clear, otherwise -1; writes no memory. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
+ * value other than -1, or zero when the entire range is clear.
+ * Equivalence test: src/pc/functest/func_800177F8.c. */
+s32 func_800177F8(s32 *first, s32 *last) {
+    for (;;) {
+        if (*first != -1) {
+            return -1;
+        }
+        if (first == last) {
+            return 0;
+        }
+        first++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177F8);
+#endif
 
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
 
@@ -717,28 +736,19 @@ PS1_LAYOUT(SinCos, 4); /* cos at +0, sin at +2 (the asm's `sh` pairs with a 4-by
 extern SinCos D_80099AD8[]; /* cos at +0 */
 
 #define RING_WHITE (0xFFu * 0x010101u) /* the colour word of a white corner: r = g = b = 0xFF, the code byte 0 */
-/* MATCHING (m7-lane4i). Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8): a ring of 32 quads around the screen centre (0xA0,
- * 0x78), white at the outer edge, drawn growing. Sub-state 0 (D_80098A6B) fills the cos/sin table, sets up both buffers' quads (POLY_G4,
- * semi-transparent code 0x3A, white colour words) and draw-mode packets and goes on. Sub-state 1 puts the outer edge at four times the counter
- * (D_80098A6C) pixels, links the 32 quads and the draw-mode packet into the third ordering-table entry of the current buffer and counts the counter
- * up; at 0x40 it sets the fade overlay (D_80098A70 = 1, D_80098A76 = 0xFF), clears the mode D_80098A68 and the sub-state and advances the step
- * D_80098A6A.
- * Codegen: the counter is read as the record field D_80098A68.b4 and written as D_80098A6C. Both names are the same byte (FadeCtl above); with the
- * scalar name for both cc1 moves the read above the ordering-table store (63 differing lines, 864 B against 872 B, the original keeps it behind), with
- * the record for both it keeps the address in a register (60 lines). The init loop's pointer `init` and the second buffer pointer `db2` are separate
- * locals because one shared local each gives the other register assignment (25 lines, then 2). Name source: behaviour. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Stage-load step (a ModeFn; the fade ring's twin of func_80018BB8). Sub-state 0 (D_80098A6B) fills the cos/sin table D_80099AD8 and
+ * sets up both buffers' 32 white quads and draw-mode packets; sub-state 1 draws the ring with its outer edge at 4 * the counter D_80098A6C
+ * pixels around (0xA0, 0x78) into the current buffer's ordering table and counts up; at 0x40 it sets the fade overlay D_80098A70, clears
+ * the mode D_80098A68 and the sub-state and advances D_80098A6A. Name source: behaviour. */
 void func_80018850(void) {
     s32 i;
-    s32 j;
-    s32 buf;
-    s32 k;
-    s8 n; /* s8 on purpose: as an s32 the counter test is 8 differing lines, 872 -> 864 B (formlint) */
-    POLY_G4 *q;
-    POLY_G4 *init;
-    ShadeDB *db;
-    ShadeDB *db2;
+    s32 next;
+    s32 buf_idx;
+    s32 scale;
+    POLY_G4 *quad;
+    POLY_G4 *init_quad;
+    ShadeDB *ot_head;
+    ShadeDB *ot_end;
 
     switch (D_80098A6B) {
     case 0:
@@ -746,42 +756,41 @@ void func_80018850(void) {
             D_80099AD8[i].cos = rcos((u32)i << 7);
             D_80099AD8[i].sin = rsin((u32)i << 7);
         }
-        for (k = 0; k < 2; k++) {
+        for (scale = 0; scale < 2; scale++) {
             for (i = 0; i < 32; i++) {
-                init = &D_800991D8[k][i];
-                ((u32 *)init)[0] = 0x08000000;
-                ((u32 *)init)[1] = 0x3AFFFFFF;
-                ((u32 *)init)[3] = RING_WHITE;
-                ((u32 *)init)[5] = 0;
-                ((u32 *)init)[7] = 0;
+                init_quad = &D_800991D8[scale][i];
+                ((u32 *)init_quad)[0] = 0x08000000;
+                ((u32 *)init_quad)[1] = 0x3AFFFFFF;
+                ((u32 *)init_quad)[3] = RING_WHITE;
+                ((u32 *)init_quad)[5] = 0;
+                ((u32 *)init_quad)[7] = 0;
             }
-            SetDrawMode(&D_80098160[k], 1, 1, 0x140, NULL);
+            SetDrawMode(&D_80098160[scale], 1, 1, 0x140, NULL);
         }
         D_80098A6B = D_80098A6B + 1;
         break;
     case 1:
-        db = PS1_P(ShadeDB, D_80098934[0]);
-        k = D_80098A6C * 4;
+        ot_head = PS1_P(ShadeDB, D_80098934[0]);
+        scale = D_80098A6C * 4;
         D_80098810 = 0;
         for (i = 0; i < 32; i++) {
-            j = i + 1;
-            buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-            q = &D_800991D8[buf][i];
-            q->x0 = 0xA0;
-            q->y0 = 0x78;
-            q->x1 = 0xA0;
-            q->y1 = 0x78;
-            q->x2 = ((D_80099AD8[i].cos * k) >> 12) + 0xA0;
-            q->y2 = ((D_80099AD8[i].sin * k) >> 12) + 0x78;
-            q->x3 = ((D_80099AD8[j & 0x1F].cos * k) >> 12) + 0xA0;
-            q->y3 = ((D_80099AD8[j & 0x1F].sin * k) >> 12) + 0x78;
-            addPrim(&db->ot2, q);
+            next = i + 1;
+            buf_idx = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+            quad = &D_800991D8[buf_idx][i];
+            quad->x0 = 0xA0;
+            quad->y0 = 0x78;
+            quad->x1 = 0xA0;
+            quad->y1 = 0x78;
+            quad->x2 = ((D_80099AD8[i].cos * scale) >> 12) + 0xA0;
+            quad->y2 = ((D_80099AD8[i].sin * scale) >> 12) + 0x78;
+            quad->x3 = ((D_80099AD8[next & 0x1F].cos * scale) >> 12) + 0xA0;
+            quad->y3 = ((D_80099AD8[next & 0x1F].sin * scale) >> 12) + 0x78;
+            addPrim(&ot_head->ot2, quad);
         }
-        db2 = PS1_P(ShadeDB, D_80098934[0]);
-        addPrim(&db2->ot2, &D_80098160[buf]);
-        n = D_80098A68.b4 + 1;
-        D_80098A6C = n;
-        if (n >= 0x40) {
+        ot_end = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&ot_end->ot2, &D_80098160[buf_idx]);
+        D_80098A6C = D_80098A68.b4 + 1;
+        if (D_80098A6C >= 0x40) {
             D_80098A70[0] = 1;
             D_80098A68.kind = 0;
             D_80098A6B = 0;
@@ -791,9 +800,6 @@ void func_80018850(void) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80018850);
-#endif
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/func_80018BB8.c (pc_functest). Not matched: 162
@@ -1812,7 +1818,55 @@ void func_8001A968(u8 *arg0) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001A968);
 #endif
 
+void func_80070114(s32 voice);
+void _SsSndPlay_8007013c(s32 voice, s32 seq);
+void SsSeqClose(s16 access_num);
+void SsSepClose(s16 access_num);
+extern u8 D_80098AD4[]; /* sequence table addresses at stride eight */
+/* Sound_command_start_sequence (proposed). Reads a queued sound command and the bank/sequence tables.
+ * Replaces the selected player slot through libsnd when priority permits;
+ * a successful open starts playback and resets the fade halfword. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: sequence-player twin of the SEP command below.
+ * Equivalence test: src/pc/functest/func_8001AA8C.c. */
+typedef struct { s16 access; s8 mode, priority; u8 sequence, played; s16 command; } MainSeqSlot;
+PS1_LAYOUT(MainSeqSlot, 8);
+s16 SsSeqOpen(u32 address, s16 bank);
+void SsSeqPlay(s16 access, s8 mode, s16 repeats);
+void func_8001AA8C(u8 *arg) {
+    /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
+    u8 *command = D_8008241C + *(s16 *)(arg + 2) * 4;
+    s32 bank = func_8001A1FC(command[0] & 0x3F);
+    s32 sequence;
+    MainSeqSlot *slot;
+    if (bank == -1) return;
+    sequence = func_8001A238(command[1] & 0x7F);
+    if (sequence == -1) return;
+    slot = (MainSeqSlot *)D_80098AF8 + (command[2] >> 4);
+    if (*(s32 *)(arg + 4) == 0 && slot->played && slot->command == *(s16 *)(arg + 2)) return;
+    if ((command[2] & 15) < slot->priority) return;
+    if (slot->access != -1 && slot->mode != -1) {
+        if (slot->mode == 0) {
+            func_80070114(slot->access);
+            SsSeqClose(slot->access);
+        } else {
+            _SsSndPlay_8007013c(slot->access, slot->sequence);
+            SsSepClose(slot->access);
+        }
+    }
+    slot->access = SsSeqOpen(*(u32 *)(D_80098AD4 + sequence * 8), D_800C1CC8[bank].v);
+    slot->mode = 0;
+    slot->priority = command[2] & 15;
+    if (slot->access != -1) {
+        SsSeqPlay(slot->access, 1, command[1] ? 0 : 1);
+        D_800AD152[0] = 0x7F;
+        /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
+        slot->command = *(u16 *)(arg + 2);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001AA8C);
+#endif
 
 /* One 8-byte slot of the sequence players at D_80098AF8 (four): the access number (-1 = free), the mode byte (-1 = none, 0 = a sequence,
  * else a sequence of a SEP), the priority it was started with, the sequence number, a played flag and the command id that started it. */
@@ -1825,12 +1879,8 @@ typedef struct {
     s16 cmd;
 } SepSlot;
 PS1_LAYOUT(SepSlot, 8);
-extern u8 D_80098AD1[], D_80098AD4[]; /* the SeqSlot table's byte b1 and its address, reached through their own symbols */
+extern u8 D_80098AD1[]; /* the SeqSlot table's byte b1 and its address, reached through their own symbols */
 extern s16 D_800AD152[];
-void func_80070114(s32 voice);
-void _SsSndPlay_8007013c(s32 voice, s32 seq);
-void SsSeqClose(s16 access_num);
-void SsSepClose(s16 access_num);
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 extern u8 D_800AD140[];

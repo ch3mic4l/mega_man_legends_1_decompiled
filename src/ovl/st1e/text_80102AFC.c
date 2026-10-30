@@ -284,7 +284,63 @@ extern St1eSpriteData D_80105330;
 
 void func_8010320C(u8 mode, u8 idx, s16 y);
 
+typedef struct {
+    s32 frame;
+    s16 row;
+    u16 h;
+} St1eScroll;
+PS1_LAYOUT(St1eScroll, 8);
+#ifndef VERSION_PC
+STATIC_ASSERT(STG_OFF(St1eScroll, frame) == 0, st1escroll_frame);
+STATIC_ASSERT(STG_OFF(St1eScroll, row) == 4, st1escroll_row);
+STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
+#endif
+
+/* A scrolling list: f28 is the frame counter, the halfword at 0x2C the row of the list at D_80105330 and the one at 0x2E
+ * the line inside that row. Draws the rows from the current one upward (3 sprites a row, 18 pixels a line), advances every 18 frames, and sets f08 = 2
+ * from row 0xA5. FUNCTIONAL: the asm loads list[row - 1][3] at row 0 (a dead value, the loop ends); the unguarded C is UB (and 12 B longer with this view; docs/hard-m7-stageasm21.md). */
+#ifdef NON_MATCHING
+void func_80102FD8(StgRec *obj) {
+    St1eScroll *sc = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
+    s16 row = sc->row;
+    u16 h = sc->h;
+    s32 y = 0x102 - sc->frame % 18;
+
+    if (row >= 0) {
+        do {
+            s32 y2;
+
+            if ((s16)y < -17)
+                break;
+            y2 = y - (s16)h * 18;
+            func_8010320C(0, D_80105330.list[row][0], y2);
+            func_8010320C(1, D_80105330.list[row][1], y2);
+            func_8010320C(2, D_80105330.list[row][2], y2);
+            if (row > 0)
+                h = D_80105330.list[row - 1][3];
+            row--;
+            y = y2 - 18;
+        } while (row >= 0);
+    }
+    sc->frame += 1;
+    if (sc->frame % 18 == 0) {
+        if (D_80105330.list[sc->row][3] == 0) {
+            sc->row = sc->row + 1;
+            sc->h = 0;
+        } else {
+            sc->h++;
+            if ((s16)sc->h == D_80105330.list[(s16)sc->row][3] + 1) {
+                sc->row++;
+                sc->h = 0;
+            }
+        }
+    }
+    if (sc->row >= 0xA5)
+        obj->f08 = 2;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", func_80102FD8);
+#endif
 
 void func_80031988(u8 *arg0);
 extern u8 D_800C4C4D;

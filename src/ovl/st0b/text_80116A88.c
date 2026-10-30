@@ -1014,7 +1014,47 @@ void func_80117A74(void) {
     }
 }
 
+extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
+
+#ifdef NON_MATCHING
+/* Whether the player has reached the trigger row of record `arg0` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
+ * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
+ * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8.
+ * FUNCTIONAL, functest st0b_func_80117B14: the asm is a goto net the structured form does not match. */
+s32 func_80117B14(StgRec *arg0, s32 arg1) {
+    u8 *row;
+    s32 ready = 0;
+
+    if (arg1 == 0) {
+        row = D_8011C190 + arg0->f0C * 6;
+    } else if (arg1 == 1) {
+        row = D_8011C1E4 + arg0->f0C * 6;
+    } else {
+        row = D_8011C1F0 + arg0->f0C * 6;
+    }
+    if (row[0] == 0xFF) {
+        return 0;
+    }
+    if (row[0] != 1) {
+        s32 hit = (row[0] == 0) ? (*(s16 *)(row + 2) < D_800B51C4[0]) : (D_800B51C4[0] < *(s16 *)(row + 2)); /* PS1-layout */
+
+        if (!hit) {
+            return 0;
+        }
+        if (row[1] != 3 && row[1] != 5) {
+            return 1;
+        }
+    }
+    if (row[1] == 3) {
+        ready = *(s16 *)(row + 4) < D_800B51C8[0]; /* PS1-layout */
+    } else {
+        ready = D_800B51C8[0] < *(s16 *)(row + 4); /* PS1-layout */
+    }
+    return ready;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117B14);
+#endif
 
 u8 *func_80031418(void);
 extern u8 D_8011C314[];
