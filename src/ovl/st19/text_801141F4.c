@@ -6,6 +6,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st19ent.h"
 #include "objhdr.h"
 #include "stgqueue.h"
 #include "scene.h"
@@ -810,18 +811,6 @@ void func_80114CC0(ObjHdr *h) {
     func_80115008(obj, blk);
 }
 
-typedef struct {
-    s16 f00;
-    s16 f02;
-    s16 f04;
-    s16 f06;
-    s16 f08;
-    s16 f0A;
-    s32 f0C;
-    s32 f10;
-} St19Ent;
-PS1_LAYOUT(St19Ent, 0x14);
-
 void func_80114FC4(u8 *arg0, St19Ent *arg1, s32 arg2);
 
 /* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
@@ -850,35 +839,34 @@ void func_800322A8(u8 *, s32, s32);
 
 void func_800322A8(u8 *, s32, s32);
 
-/* Switch on the scene word D_800C4C58: 0xBA, 0x104, 0x1F4, 0x258 call func_800322A8(rec, 2/3/4/5, 0); 0xBA, 0xEB,
- * 0x104, 0x17C, 0x168, 0x214 call func_80114FC4 on the sub-record at +0x4E0 with index 4, 5, 6, 7, 8, 8. */
+/* Switch on the stage id D_800C4C58: calls func_800322A8(rec, n, 0) and/or func_80114FC4 on the sub-record at f4E0 with index 4..8. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 29 lines off the asm, 344 vs 356 bytes; the sub-record pointer at +0x4E0 the asm keeps in s1 across the calls cannot be had without a held local, which stays a scheduling device for a single use. */
-void func_80114E60(StgRec *rec) {
+/* FUNCTIONAL: the plain C (the f4E0 argument formed at each call) is 12 B shorter than the target (344 B vs 356 B, 29 differing lines); the form that matched held the sub-record address in a local across func_800322A8 (the D7 device), so the PS1 build stays INCLUDE_ASM. Equivalence test: st19_func_80114E60. */
+void func_80114E60(StgRec *arg0) {
     switch (D_800C4C58) {
     case 0xBA:
-        func_800322A8((u8 *)rec, 2, 0);
-        func_80114FC4((u8 *)rec, (St19Ent *)rec->f4E0, 4);
+        func_800322A8((u8 *)arg0, 2, 0);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 4);
         break;
     case 0xEB:
-        func_80114FC4((u8 *)rec, (St19Ent *)rec->f4E0, 5);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 5);
         break;
     case 0x104:
-        func_800322A8((u8 *)rec, 3, 0);
-        func_80114FC4((u8 *)rec, (St19Ent *)rec->f4E0, 6);
+        func_800322A8((u8 *)arg0, 3, 0);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 6);
         break;
     case 0x17C:
-        func_80114FC4((u8 *)rec, (St19Ent *)rec->f4E0, 7);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 7);
         break;
     case 0x1F4:
-        func_800322A8((u8 *)rec, 4, 0);
+        func_800322A8((u8 *)arg0, 4, 0);
         break;
     case 0x168:
     case 0x214:
-        func_80114FC4((u8 *)rec, (St19Ent *)rec->f4E0, 8);
+        func_80114FC4((u8 *)arg0, (St19Ent *)arg0->f4E0 /* PS1-layout */, 8);
         break;
     case 0x258:
-        func_800322A8((u8 *)rec, 5, 0);
+        func_800322A8((u8 *)arg0, 5, 0);
         break;
     }
 }

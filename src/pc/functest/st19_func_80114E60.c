@@ -1,219 +1,253 @@
-/* DATA-OK: test fixtures, not game data. The hex literals are scene numbers, record offsets and animation ids derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80114E60(rec)` of the st19 overlay (src/ovl/st19/text_801141F4.c; the C symbol of the PC build is st19__func_80114E60): a switch on the word
- * D_800C4C58 (the scene number). The asm, per scene, in order (A(n) = func_800322A8(rec, n, 0); E(i) = func_80114FC4(rec, rec + 0x4E0, i), which sets the s16 +8 and +2 of the sub-record to -1,
- * +4, +0, +0xA, +6 to 0 and the words +0xC and +0x10 to D_80119E68[i]):
- *   0xBA: A(2), E(4);  0xEB: E(5);  0x104: A(3), E(6);  0x17C: E(7);  0x1F4: A(4);  0x168 and 0x214: E(8);  0x258: A(5);  any other scene: nothing.
- * The sub-record address is rec + 0x4E0 (the asm loads it once, in the first block, into s1).
+/* DATA-OK: test fixtures, not game data. The hex literals are stage ids, record offsets and call arguments derived by hand from the asm. */
+/* Equivalence test of the FUNCTIONAL `func_80114E60` of the st19 overlay (src/ovl/st19/text_801141F4.c; the C symbol of the PC build is st19__func_80114E60): the per-stage-id
+ * dispatch that starts a sound slot and/or a sub-record setup.
+ * The asm (func_80114E60.s of the matching build's split, 0x164 bytes) writes no memory. It compares the word D_800C4C58 (a whole signed word) with the stage ids below and calls,
+ * with rec = the argument and sub = rec + 0x4E0 (both passed as pointers):
+ *   0xBA:  func_800322A8(rec, 2, 0); func_80114FC4(rec, sub, 4)     0xEB:  func_80114FC4(rec, sub, 5)
+ *   0x104: func_800322A8(rec, 3, 0); func_80114FC4(rec, sub, 6)     0x17C: func_80114FC4(rec, sub, 7)
+ *   0x1F4: func_800322A8(rec, 4, 0)                                 0x168 and 0x214: func_80114FC4(rec, sub, 8)
+ *   0x258: func_800322A8(rec, 5, 0)                                 any other id: no call.
  *
- * Expectations. `model()` replays that on the synthetic image: the sub-record writes by hand (E) and the real func_800322A8 (A: its effects on a zeroed record are the animation id byte +0xAC
- * and the cached addresses; they are not re-derived here, the test checks that the C makes the same calls with the same arguments in the same state); the whole of ps1ram and the
- * scratchpad must equal the C's afterwards. Model-only controls (each must differ from the asm model on at least three cases): the animation id of 0xBA, 0x104, 0x1F4, 0x258 each off by
- * one, the index of 0xBA, 0xEB, 0x104, 0x17C, 0x168 each off by one, 0x214 left out, 0x1F4 and 0x258 and 0xEB and 0x17C each with an extra call, an unlisted scene with a call. */
+ * Expectations. (1) `model()`: the table above on an image of ps1ram, the two callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; a test double of pc_functest
+ * only; func_80114FC4 is C in the same translation unit, so its double needs FUNCTEST_OVL_DOUBLES): one log record per call (pointer arguments as RAM offsets), the doubles change
+ * nothing. The C's call log, the whole of ps1ram and the scratchpad must equal the model's (no memory is written).
+ * (2) By construction (independent of the model, every case): an id outside the eight gives no call; an id inside gives one or two calls, the first with the record as its first argument.
+ * Model-only controls (each must differ from the asm model on at least three cases): per id the match moved to id + 1, the func_80114FC4 call dropped or its index + 1, the
+ * func_800322A8 call dropped or its slot + 1; the two calls swapped for 0xBA and 0x104; only the low 16 bits of the id compared; sub = rec + 0x4E4 or rec; the third argument of
+ * func_800322A8 1; the record argument of either call moved by 4. */
 #include "functest.h"
+#include "wraps.h"
 
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_80114E60(u8 *arg0);
-void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
+void st19__func_80114E60(StgRec *arg0);
 
-#define REC 0x001F0000u   /* the record arg0 */
-#define SCENE 0x000C4C58u /* D_800C4C58 */
-#define TAB 0x00119E68u   /* D_80119E68 */
-#define ATAB 0x001F1000u  /* the animation table the record's word +0x90 points at: 8 words, each the address of a blank animation */
-#define ANIM 0x001F1100u  /* the blank animations: 8 of 0x20 bytes */
-#define SETS 0x001F1200u  /* the frame-set table the word +0xA0 points at: 8 words, each the address of a frame list */
-#define FRL 0x001F1300u   /* the frame lists: 8 of 0x20 bytes, 4 words each (frame addresses) */
-#define FRM 0x001F1500u   /* the frames: 4 blocks of 0x80 bytes */
-#define VECT 0x001F1800u  /* the vector table the word +0x9C points at: 0x80 bytes */
-#define NFLAW 15
-#define NCASE 120
+#define REC 0x001F0000u /* the record */
+#define SUB (REC + 0x4E0u)
+#define ID 0x000C4C58u /* D_800C4C58 as a RAM offset */
+#define NFLAW 36
+#define MAXCALL 4
+#define NROW 8
 
 typedef struct {
-    int anim; /* A(anim) or -1 */
-    int idx;  /* E(idx) or -1 */
-} Step;
+    int kind;
+    long long v[3];
+} Call;
+typedef struct {
+    int n;
+    Call c[MAXCALL];
+} Log;
+typedef struct {
+    u32 id;
+    int slot; /* func_800322A8's second argument, 0 = no call */
+    int idx;  /* func_80114FC4's third argument, 0 = no call */
+} Row;
 
-static void wr16(u8 *p, u32 v) {
-    u16 h = (u16)v;
-    memcpy(p, &h, 2);
+/* PS1-layout: the stage ids of the asm's compare tree */
+static const Row rows[NROW] = {
+    {0xBA, 2, 4}, {0xEB, 0, 5}, {0x104, 3, 6}, {0x17C, 0, 7}, {0x1F4, 4, 0}, {0x168, 0, 8}, {0x214, 0, 8}, {0x258, 5, 0},
+};
+
+static Log mlog, clog;
+static u8 pat_ram[PS1_RAM_SIZE], keep_ram[PS1_RAM_SIZE], img[PS1_RAM_SIZE], alt[PS1_RAM_SIZE];
+static u8 keep_scr[PS1_SCRATCH_SIZE];
+
+static u32 rd32(const u8 *p) { u32 w; memcpy(&w, p, 4); return w; }
+static void wr32(u8 *p, u32 v) { memcpy(p, &v, 4); }
+
+static u32 hoff(const void *p) {
+    const u8 *b = (const u8 *)p;
+
+    if (b == NULL)
+        return 0;
+    return (b >= ps1ram && b < ps1ram + PS1_RAM_SIZE) ? (u32)(b - ps1ram) : 0xFFFFFFFFu;
 }
 
-static void wr32(u8 *p, u32 v) {
-    memcpy(p, &v, 4);
+static void log_call(Log *l, int kind, long long a, long long b, long long c) {
+    if (l->n < MAXCALL) {
+        Call *r = &l->c[l->n];
+
+        memset(r, 0, sizeof *r);
+        r->kind = kind;
+        r->v[0] = a;
+        r->v[1] = b;
+        r->v[2] = c;
+    }
+    l->n++;
 }
 
-static u32 rd32(const u8 *p) {
-    u32 v;
-    memcpy(&v, p, 4);
-    return v;
+/* the C's callees: pointer arguments become RAM offsets */
+static long long gen(int kind, long long a, long long b, long long c) {
+    if (kind == FTG_22A8)
+        log_call(&clog, kind, hoff((const void *)(intptr_t)a), b, c);
+    else if (kind == FTG_ST19_4FC4)
+        log_call(&clog, kind, hoff((const void *)(intptr_t)a), hoff((const void *)(intptr_t)b), c);
+    else
+        log_call(&clog, -kind, a, b, c);
+    return 0;
 }
 
-/* the asm (flaw 0) or a flawed variant for the scene `sc`: the calls A then E, in order */
-static Step steps(u32 sc, int flaw) {
-    Step st = {-1, -1};
+/* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls */
+static void model(u8 *im, Log *l, unsigned flaw) {
+    u32 id = rd32(im + ID);
+    unsigned i, k22 = 0, kfc = 0;
 
-    switch (sc) {
-    case 0xBA:
-        st.anim = flaw == 1 ? 3 : 2;
-        st.idx = flaw == 5 ? 5 : 4;
-        break;
-    case 0xEB:
-        st.idx = flaw == 6 ? 4 : 5;
-        if (flaw == 12) {
-            st.anim = 2;
+    for (i = 0; i < NROW; i++) {
+        u32 want = rows[i].id + (flaw == 1 + i ? 1u : 0u);
+        int slot = rows[i].slot, idx = rows[i].idx;
+        int hit = (flaw == 9 ? (id & 0xFFFFu) : id) == want;
+        int first_fc = (flaw == 30 && i == 0) || (flaw == 31 && i == 2);
+
+        if (slot != 0) {
+            k22++;
+            if (flaw == 21 + k22)
+                slot = 0;
+            if (flaw == 25 + k22)
+                slot++;
         }
-        break;
-    case 0x104:
-        st.anim = flaw == 2 ? 2 : 3;
-        st.idx = flaw == 7 ? 7 : 6;
-        break;
-    case 0x17C:
-        st.idx = flaw == 8 ? 6 : 7;
-        if (flaw == 13) {
-            st.anim = 3;
+        if (idx != 0) {
+            kfc++;
+            if (flaw == 9 + kfc)
+                idx = 0;
+            if (flaw == 15 + kfc)
+                idx++;
         }
-        break;
-    case 0x1F4:
-        st.anim = flaw == 3 ? 5 : 4;
-        if (flaw == 10) {
-            st.idx = 8;
-        }
-        break;
-    case 0x168:
-        st.idx = flaw == 9 ? 7 : 8;
-        break;
-    case 0x214:
-        st.idx = flaw == 14 ? -1 : 8;
-        break;
-    case 0x258:
-        st.anim = flaw == 4 ? 4 : 5;
-        if (flaw == 11) {
-            st.idx = 8;
-        }
-        break;
-    default:
-        if (flaw == 15) {
-            st.idx = 5;
-        }
+        if (!hit)
+            continue;
+        if (first_fc && idx != 0)
+            log_call(l, FTG_ST19_4FC4, REC, SUB, idx);
+        if (slot != 0)
+            log_call(l, FTG_22A8, flaw == 36 ? REC + 4 : REC, slot, flaw == 34 ? 1 : 0);
+        if (!first_fc && idx != 0)
+            log_call(l, FTG_ST19_4FC4, flaw == 35 ? REC + 4 : REC, flaw == 32 ? SUB + 4 : flaw == 33 ? REC : SUB, idx);
         break;
     }
-    return st;
 }
 
-/* run the steps on the image `ram` (in place) */
-static void model(u8 *ram, u32 sc, int flaw) {
-    Step st = steps(sc, flaw);
+static int run_case(const char *what, u32 seed, u32 id, unsigned seen[NFLAW + 1]) {
+    int ok = 1;
+    unsigned f, j;
+    u32 k;
+    int isrow = 0;
 
-    if (st.anim >= 0) {
-        func_800322A8(ram + REC, st.anim, 0);
-    }
-    if (st.idx >= 0) {
-        u8 *e = ram + REC + 0x4E0;
-        u32 v = rd32(ram + TAB + 4 * (u32)st.idx);
+    memcpy(ps1ram, pat_ram, PS1_RAM_SIZE);
+    for (k = 0; k < 0x600; k++)
+        ps1ram[REC + k] = (u8)((k * 29u + seed) >> 2);
+    wr32(ps1ram + ID, id);
+    memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
+    memset(g_scratch, 0x6B, PS1_SCRATCH_SIZE);
+    memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
 
-        /* PS1-layout: test-side byte view of the sub-record at REC + 0x4E0 */
-        wr16(e + 8, 0xFFFF);
-        wr16(e + 2, 0xFFFF);
-        wr16(e + 4, 0);
-        wr16(e + 0, 0);
-        wr16(e + 0xA, 0);
-        wr16(e + 6, 0);
-        wr32(e + 0xC, v);
-        wr32(e + 0x10, v);
+    memcpy(img, keep_ram, PS1_RAM_SIZE);
+    mlog.n = 0;
+    model(img, &mlog, 0);
+
+    clog.n = 0;
+    ft_gen_hook = gen;
+    st19__func_80114E60((StgRec *)(ps1ram + REC));
+    ft_gen_hook = NULL;
+
+    if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
+        fprintf(stderr, "st19 func_80114E60 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        ok = 0;
     }
+    if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
+        fprintf(stderr, "st19 func_80114E60 (%s): a store to RAM\n", what);
+        ok = 0;
+    }
+    if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
+        fprintf(stderr, "st19 func_80114E60 (%s): a scratchpad store\n", what);
+        ok = 0;
+    }
+    /* by construction: an id outside the eight gives no call, an id inside one or two */
+    for (j = 0; j < NROW; j++)
+        if (rows[j].id == id)
+            isrow = 1;
+    if (!isrow && clog.n != 0) {
+        fprintf(stderr, "st19 func_80114E60 (%s): by construction: id 0x%X gave %d calls\n", what, id, clog.n);
+        ok = 0;
+    }
+    if (isrow && (clog.n < 1 || clog.n > 2 || (clog.c[0].kind != FTG_22A8 && clog.c[0].kind != FTG_ST19_4FC4) || clog.c[0].v[0] != (long long)REC)) {
+        fprintf(stderr, "st19 func_80114E60 (%s): by construction: id 0x%X gave %d calls\n", what, id, clog.n);
+        ok = 0;
+    }
+
+    if (seen)
+        for (f = 1; f <= NFLAW; f++) {
+            Log al;
+
+            al.n = 0;
+            memcpy(alt, keep_ram, PS1_RAM_SIZE);
+            model(alt, &al, f);
+            if (al.n != mlog.n || memcmp(al.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0)
+                seen[f]++;
+        }
+    return ok;
+}
+
+static u32 rnd_next(u32 *s) {
+    *s = *s * 1664525u + 1013904223u;
+    return *s >> 8;
 }
 
 void functest_st19_func_80114E60(void) {
-    static const u32 scenes[] = {0xBA, 0xEB, 0x104, 0x17C, 0x1F4, 0x168, 0x214, 0x258, 0x100, 0, 0xB9, 0xBB, 0x259, 0xFFFFFFFFu};
-    u8 *saved = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE), *fl = malloc(PS1_RAM_SIZE);
-    u8 saved_scr[PS1_SCRATCH_SIZE], exp_scr[PS1_SCRATCH_SIZE], fl_scr[PS1_SCRATCH_SIZE];
-    u32 s = 0x114E60u;
-    int diff[NFLAW + 1] = {0};
-    int c, f;
+    u8 *old_ram = malloc(PS1_RAM_SIZE);
+    u8 old_scr[PS1_SCRATCH_SIZE];
+    unsigned i, j, f, seen[NFLAW + 1] = {0};
+    u32 k, s = 0x2B6D19F3u;
 
-    FT_CHECK(saved != NULL && exp != NULL && fl != NULL);
-    if (saved == NULL || exp == NULL || fl == NULL) {
-        free(saved);
-        free(exp);
-        free(fl);
-        return;
+    FT_CHECK(old_ram != NULL);
+    memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
+    memcpy(old_scr, g_scratch, PS1_SCRATCH_SIZE);
+    for (k = 0; k < PS1_RAM_SIZE; k++)
+        pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
+    /* literal rows: each id, its neighbours and the high-bit variants, three seeds each */
+    for (i = 0; i < NROW; i++) {
+        static const u32 delta[] = {0, 1u, 0xFFFFFFFFu, 2u, 0x10000000u, 1u << 31};
+
+        for (j = 0; j < sizeof delta / sizeof delta[0]; j++)
+            for (k = 0; k < 3; k++) {
+                char name[48];
+
+                snprintf(name, sizeof name, "id 0x%X +0x%X seed %u", rows[i].id, delta[j], k);
+                FT_CHECK(run_case(name, 0x40u + k * 7u + i, rows[i].id + delta[j], seen));
+            }
     }
-    memcpy(saved, ps1ram, PS1_RAM_SIZE);
-    memcpy(saved_scr, g_scratch, PS1_SCRATCH_SIZE);
+    {
+        static const u32 other[] = {0, 1, 0xFF, 0x300, 0xFFFFFFFFu, 0x7FFFFFFFu};
 
-    for (c = 0; c < NCASE; c++) {
-        u32 sc = scenes[(u32)c % 14u];
-        int k;
+        for (j = 0; j < sizeof other / sizeof other[0]; j++)
+            for (k = 0; k < 3; k++) {
+                char name[32];
 
-        memset(ps1ram + REC, 0, 0x600); /* a blank record: the animation steps then read and write inside ps1ram only */
-        for (k = 0; k < 8; k++) {       /* the index table: distinct words */
-            s = s * 1664525u + 1013904223u;
-            wr32(ps1ram + TAB + 4 * (u32)k, s | 0x01000000u);
-        }
-        for (k = 0; k < 0x14; k += 4) { /* noise over the sub-record, to see every store */
-            s = s * 1664525u + 1013904223u;
-            wr32(ps1ram + REC + 0x4E0 + k, s);
-        }
-        wr32(ps1ram + REC + 0x90, PS1_KSEG0_BASE + ATAB);
-        for (k = 0; k < 8; k++) {
-            wr32(ps1ram + ATAB + 4 * (u32)k, PS1_KSEG0_BASE + ANIM + 0x20u * (u32)k);
-        }
-        wr32(ps1ram + REC + 0xA0, PS1_KSEG0_BASE + SETS);
-        wr32(ps1ram + REC + 0x9C, PS1_KSEG0_BASE + VECT);
-        for (k = 0; k < 8; k++) {
-            int j;
-
-            wr32(ps1ram + SETS + 4 * (u32)k, PS1_KSEG0_BASE + FRL + 0x20u * (u32)k);
-            for (j = 0; j < 4; j++) {
-                wr32(ps1ram + FRL + 0x20u * (u32)k + 4 * (u32)j, PS1_KSEG0_BASE + FRM + 0x80u * (u32)j);
+                snprintf(name, sizeof name, "other 0x%X seed %u", other[j], k);
+                FT_CHECK(run_case(name, 0x90u + k, other[j], seen));
             }
-        }
-        for (k = 0; k < 0x80 / 4; k++) {
-            s = s * 1664525u + 1013904223u;
-            wr32(ps1ram + FRM + 4 * (u32)k, s);
-            wr32(ps1ram + FRM + 0x80 + 4 * (u32)k, s ^ 0x5A5A5A5Au);
-            wr32(ps1ram + VECT + 4 * (u32)k, s >> 3);
-        }
-        wr32(ps1ram + SCENE, sc);
-        memcpy(fl, ps1ram, PS1_RAM_SIZE);
-        memcpy(fl_scr, g_scratch, PS1_SCRATCH_SIZE);
+    }
+    for (i = 0; i < 800; i++) {
+        char name[32];
+        u32 id = rnd_next(&s);
 
-        {
-            model(ps1ram, sc, 0); /* ps1ram is the live image: the model runs on it, then it is restored */
-            memcpy(exp, ps1ram, PS1_RAM_SIZE);
-            memcpy(exp_scr, g_scratch, PS1_SCRATCH_SIZE);
-            for (f = 1; f <= NFLAW; f++) {
-                memcpy(ps1ram, fl, PS1_RAM_SIZE);
-                memcpy(g_scratch, fl_scr, PS1_SCRATCH_SIZE);
-                model(ps1ram, sc, f);
-                if (memcmp(ps1ram, exp, PS1_RAM_SIZE) != 0 || memcmp(g_scratch, exp_scr, PS1_SCRATCH_SIZE) != 0) {
-                    diff[f]++;
-                }
-            }
-            memcpy(ps1ram, fl, PS1_RAM_SIZE);
-            memcpy(g_scratch, fl_scr, PS1_SCRATCH_SIZE);
-        }
-
-        st19__func_80114E60(ps1ram + REC);
-        FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
-        FT_CHECK(memcmp(g_scratch, exp_scr, PS1_SCRATCH_SIZE) == 0);
-        memcpy(ps1ram, saved, PS1_RAM_SIZE);
-        memcpy(g_scratch, saved_scr, PS1_SCRATCH_SIZE);
+        if ((id & 1u) != 0)
+            id = rows[(id >> 1) & 7u].id; /* a real id half of the time */
+        snprintf(name, sizeof name, "random %u", i);
+        FT_CHECK(run_case(name, rnd_next(&s), id, seen));
     }
     for (f = 1; f <= NFLAW; f++) {
-        FT_CHECK(diff[f] >= 3);
+        if (seen[f] < 3)
+            fprintf(stderr, "st19 func_80114E60: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+        FT_CHECK(seen[f] >= 3);
     }
-    memcpy(ps1ram, saved, PS1_RAM_SIZE);
-    memcpy(g_scratch, saved_scr, PS1_SCRATCH_SIZE);
-    free(saved);
-    free(exp);
-    free(fl);
+    memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
+    memcpy(g_scratch, old_scr, PS1_SCRATCH_SIZE);
+    free(old_ram);
 }

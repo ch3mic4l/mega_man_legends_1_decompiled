@@ -81,7 +81,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     return kind == FTG_DE84 ? retDE84 : 0;
 }
 
-static void handler(StgRec *r) {
+static void handler(StgHdlRec *r) {
     event(K_HND, hoff(r), 0, 0);
     ((u8 *)r)[0xA] = hnd_state; /* PS1-layout */
 }

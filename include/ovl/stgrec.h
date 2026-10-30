@@ -543,15 +543,21 @@ typedef struct {
     u8 f0E;         /* 0x0E (0xDA) */
     u8 f0F;         /* 0x0F (0xDB), flag bits */
     s16 f10;        /* 0x10 (0xDC) */
-    u8 pad12[0x2];
+    s16 f12;        /* 0x12 (0xDE) */
     s16 f14;        /* 0x14 (0xE0) */
-    u8 pad16[0x6];
+    s16 f16;        /* 0x16 (0xE2) */
+    u8 pad18[0x4];
     u32 f1C;        /* 0x1C (fE8) */
     u8 pad20[0x5];
     u8 f25;         /* 0x25 (0xF1) */
     u8 f26;         /* 0x26 (0xF2) */
 } StgSubCC;
 STATIC_ASSERT(sizeof(StgSubCC) == 0x28, stgsubcc_size); /* the last field ends at 0x27, rounded up to the word alignment */
+#ifndef VERSION_PC /* as the StgRec offsets above */
+STATIC_ASSERT(STG_OFF(StgSubCC, f12) == 0x12, stgsubcc_off_f12);
+STATIC_ASSERT(STG_OFF(StgSubCC, f14) == 0x14, stgsubcc_off_f14);
+STATIC_ASSERT(STG_OFF(StgSubCC, f16) == 0x16, stgsubcc_off_f16);
+#endif
 
 /* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
  * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */

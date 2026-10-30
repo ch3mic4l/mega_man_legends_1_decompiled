@@ -872,7 +872,8 @@ void func_801103DC(StgRec *arg0) {
  * callback is done (func_8001DE84 nonzero) or state is 1: func_80017C30(0xA), f05 = 0, f04++. Always ends with
  * func_8001EC0C and func_8001F070. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: one line off the asm (the target fills the jalr delay slot with move a0,s0); the only permuter gain needs a never-assigned local. */
+/* FUNCTIONAL: one line off the asm (the target fills the jalr delay slot with move a0,s0); the only permuter gain needs a never-assigned local.
+ * Equivalence test: st19_func_80110630. */
 void func_80110630(StgRec *rec) {
     if (rec->f08 == 0xFF || (PS1_FN(StgHdlFn, PS1_P(u32, ((StgHdlRec *)rec)->fA4)[1])((StgHdlRec *)rec), func_8001DE84() != 0) || rec->state == 1) {
         func_80017C30(0xA);

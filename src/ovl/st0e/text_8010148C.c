@@ -453,29 +453,28 @@ void func_80102064(ObjHdr *h) {
     PS1_FN(StgFn3, D_801102E0[idx])(arg0, temp_a1, temp_a2);
 }
 
-void func_801021D4(StgRec *, s32, s32);
+void func_801021D4(StgRec *arg0, s32 arg1, s32 arg2);
+/* FUNCTIONAL: 17 lines off (the asm leaves a1/a2 unset for the last call; the C passes 0, 0). Test: st0e_func_80102104. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the asm calls func_801021D4 with only the record in a0 (a1/a2 are whatever the caller left; the handler ignores both), so a typed call
- * has to pass two arguments and the bytes differ. arg1/arg2 are the table-call signature (StgFn3); this handler ignores them. */
 void func_80102104(StgRec *arg0, s32 arg1, s32 arg2) {
-    s16 h;
+    s32 t;
 
-    arg0->f00 |= 2;
     arg0->f54 = 0;
     arg0->f58 = 0;
-    func_8002F9C4((u8 *)arg0, 0);
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
     arg0->f158 = 0x02000200;
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout */
-    arg0->f08 = 1;
-    h = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8]; /* PS1-layout */
+    t = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[8];
     arg0->f15E = 0x4210;
+    arg0->f08 = 1;
     arg0->f74 = 1;
-    arg0->f78 = (s32)PS1_A(D_801102C8);
-    arg0->f10 = (s32)PS1_A(D_801102C8);
+    arg0->f78 = PS1_A(D_801102C8);
+    arg0->f10 = PS1_A(D_801102C8);
     arg0->fAC = 0;
-    arg0->f6E = h;
-    arg0->fB0 = h;
-    arg0->fB2 = h;
+    arg0->f6E = t;
+    arg0->fB0 = t;
+    arg0->fB2 = t;
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f46 = 0;
     arg0->f44 = 0;
@@ -2950,7 +2949,7 @@ void func_80106E9C(StgRec *r, s32 arg1) {
  * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
  */
 void func_80106F9C(StgRec *r) {
-    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
     u16 h; /* u16 needed: s32 / u32 differ by 6 lines */
     s16 d; /* s16 needed: s32 differs by 12 lines, 432 -> 420 B */
 
@@ -2960,7 +2959,7 @@ void func_80106F9C(StgRec *r) {
         r->f66 = r->f56;
     }
     r->fDC += 0x22;
-    r->f20 = ((r->fDE + r->fE0) << 16) + rsin(r->fDC) * 0x190;
+    r->f20 = ((u32)(r->fDE + r->fE0) << 16) + (u32)(rsin(r->fDC) * 0x190);
     r->f56 = (r->f56 + 0x14) & 0xFFF;
     r->f44 -= 5;
     if (r->f44 < 0) {
@@ -2972,76 +2971,72 @@ void func_80106F9C(StgRec *r) {
         d = h - r->fDE;
         if (d >= 0 ? d >= 0xB : -d >= 0xB) {
             if ((s32)((u32)(s32)d << 16) >= 0) {
-                ((s16 *)sub)[9] += 0xA;
+                sub->f12 += 0xA;
             } else {
-                ((s16 *)sub)[9] -= 0xA;
+                sub->f12 -= 0xA;
             }
         } else {
-            ((s16 *)sub)[9] = h;
+            sub->f12 = h;
         }
-        r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) << 16) + rsin(((s16 *)sub)[8]) * 0x190;
+        r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
         func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
     }
 }
 
-#ifdef NON_MATCHING
-extern s32 D_800B51D0;
 s32 func_8004AE88(u16 *angle, s32 flags);
-
+extern s32 D_800B51D0;
+#ifdef NON_MATCHING
 void func_8010714C(StgRec *r) {
-    u8 *sub = (u8 *)r + 0xCC; /* PS1-layout: the sub-record starts at +0xCC */
-    s32 y;
-    s32 h;
+    StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
+    u16 h;
     s16 d;
+    s32 hit;
+    s32 step;
 
     if (func_80106E78((u8 *)r) != 0) {
         r->f09 = 0;
     }
     r->fDC += 0x22;
-    y = (r->fDE + r->fE0) * 0x10000;
-    r->f20 = y;
-    if (D_800B51D0 - y >= 0) {
-        d = 5;
-    } else {
-        d = -5;
+    r->f20 = (u32)(r->fDE + r->fE0) << 16;
+    step = ((s32)((u32)D_800B51D0 - r->f20) >= 0) ? 5 : -5;
+    r->f46 = (u16)r->f46 + step;
+    if (r->f46 >= 0 ? r->f46 > 0xA0 : -r->f46 > 0xA0) {
+        r->f46 = (r->f46 > 0) ? 0xA0 : -0xA0;
     }
-    r->f46 += d;
-    if (r->f46 < 0 ? -r->f46 >= 0xA1 : r->f46 >= 0xA1) {
-        r->f46 = r->f46 > 0 ? 0xA0 : -0xA0;
-    }
-    ((s16 *)sub)[10] += r->f46 >> 4;
-    if (((s16 *)sub)[11] < ((s16 *)sub)[10]) {
-        ((s16 *)sub)[10] = ((s16 *)sub)[11];
+    sub->f14 += r->f46 >> 4;
+    if (sub->f16 < sub->f14) {
+        sub->f14 = sub->f16;
         r->f46 = 0;
     }
-    r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) * 0x10000);
-    r->f20 += rsin(((s16 *)sub)[8]) * 0x190;
+    r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
+    r->f20 += (u32)(rsin(sub->f10) * 0x190);
     r->f56 = (r->f56 + 0x14) & 0xFFF;
     r->f66 = (r->f66 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f66, 0x20)) & 0xFFF;
     r->f44 += 5;
-    if (r->f44 >= 0xA1) {
+    if (r->f44 > 0xA0) {
         r->f44 = 0xA0;
     }
     func_8002FFC4((s16 *)&((StgMove *)r)->pos, (s32 *)&((StgMove *)r)->fix, r->f66, r->f44, 0, 0);
-    h = func_8004B414((u8 *)r);
-    if (h == 0) {
+    hit = func_8004B414((u8 *)r);
+    if (hit == 0) {
         h = func_80048E6C((u8 *)r);
-        if ((s16)h != ((s16 *)sub)[9]) {
-            d = h - ((s16 *)sub)[9];
+        d = h - sub->f12;
+        if ((s16)h != sub->f12) {
             if (d >= 0 ? d >= 0xB : -d >= 0xB) {
-                if ((s32)((u32)(s32)d << 16) >= 0) {
-                    ((s16 *)sub)[9] += 0xA;
+                if (d >= 0) {
+                    sub->f12 += 0xA;
                 } else {
-                    ((s16 *)sub)[9] -= 0xA;
+                    sub->f12 -= 0xA;
                 }
             } else {
-                ((s16 *)sub)[9] = h;
+                sub->f12 = h;
             }
-            r->f20 = ((((s16 *)sub)[9] + ((s16 *)sub)[10]) * 0x10000) + rsin(((s16 *)sub)[8]) * 0x190;
+            r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
+            r->f20 += (u32)(rsin(sub->f10) * 0x190);
             func_80030150((s32 *)&((StgMove *)r)->fix, (s16 *)&((StgMove *)r)->pos);
         }
     } else {
-        func_8004AE88((u16 *)&r->f66, h);
+        func_8004AE88((u16 *)&r->f66, hit);
     }
 }
 #else

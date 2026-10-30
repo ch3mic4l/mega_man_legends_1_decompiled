@@ -1785,67 +1785,63 @@ void func_8010B4EC(StgRec *arg0) {
     }
 }
 
-/* A record's turn step: f56 moves 0x14 toward the target at +0xE4 (the short way round, mod 0x1000),
- * snaps to it and calls func_8010B7F4 on arrival; then the speed f44 grows or shrinks by f4C, and the
- * target is refreshed from the bearing to the table entry D_801181A0[+0xEC]. */
 #ifdef NON_MATCHING
-void func_8010B7F4(StgRec *);
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into D_801181A0 (8 B each) */
+} St19Route;
+PS1_LAYOUT(St19Route, 0x22);
 
-void func_8010B64C(StgRec *arg0) {
-    s16 *sub = (s16 *)((u8 *)arg0 + 0xCC); /* PS1-layout */
-    s32 tgt;
-    s32 d;
+void func_8010B7F4(StgRec *obj);
 
-    tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-    d = arg0->f56 - tgt;
-    if (d < 0) { d = -d; }
-    if (d >= 0x800) {
-        if (tgt < arg0->f56) {
-            arg0->f56 = (arg0->f56 + 0x14) & 0xFFF;
-            tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-            d = arg0->f56 - tgt;
-            if (d < 0) { d = -d; }
-            if (d < 0x800 && arg0->f56 >= tgt) {
-                arg0->f56 = tgt;
-                arg0->f09 = 3;
-                func_8010B7F4(arg0);
+/* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010B7F4. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * func_8002FEA4, func_8010BD20 and the new heading from func_80031198 against route point D_801181A0[point]. */
+void func_8010B64C(StgRec *rec) {
+    St19Route *route = (St19Route *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 diff = rec->f56 - route->heading;
+
+    if ((diff < 0 ? -diff : diff) >= 0x800) {
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
+                goto snap;
             }
         } else {
-            arg0->f56 = (arg0->f56 - 0x14) & 0xFFF;
-            tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-            d = arg0->f56 - tgt;
-            if (d < 0) { d = -d; }
-            if (d < 0x800 && tgt >= arg0->f56) {
-                arg0->f56 = tgt;
-                arg0->f09 = 3;
-                func_8010B7F4(arg0);
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
+                goto snap;
             }
         }
-    } else if (tgt < arg0->f56) {
-        arg0->f56 = (arg0->f56 - 0x14) & 0xFFF;
-        tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-        if (tgt >= arg0->f56) {
-            arg0->f56 = tgt;
-            arg0->f09 = 3;
-            func_8010B7F4(arg0);
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (!(route->heading < rec->f56)) {
+            goto snap;
         }
     } else {
-        arg0->f56 = (arg0->f56 + 0x14) & 0xFFF;
-        tgt = *(s16 *)((u8 *)arg0 + 0xE4); /* PS1-layout */
-        if (arg0->f56 >= tgt) {
-            arg0->f56 = tgt;
-            arg0->f09 = 3;
-            func_8010B7F4(arg0);
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (!(rec->f56 < route->heading)) {
+snap:
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            func_8010B7F4(rec);
         }
     }
-    if (sub[0x1C / 2] < sub[0x1A / 2]) {
-        arg0->f44 = arg0->f44 - arg0->f4C;
+    if (route->f1C < route->f1A) {
+        rec->f44 = rec->f44 - rec->f4C;
     } else {
-        arg0->f44 = arg0->f44 + arg0->f4C;
+        rec->f44 = rec->f44 + rec->f4C;
     }
-    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-    func_8010BD20((StgMove *)arg0);
-    sub[0x18 / 2] = func_80031198((SVECTOR *)((u8 *)arg0 + 0x14 /* PS1-layout */), (SVECTOR *)(D_801181A0 + *((u8 *)sub + 0x20 /* PS1-layout */) * 8)) & 0xFFF;
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_8010BD20((StgMove *)rec);
+    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_801181A0 + route->point * 8)) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010B64C);

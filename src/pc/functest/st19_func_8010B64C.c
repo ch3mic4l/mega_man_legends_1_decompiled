@@ -204,7 +204,7 @@ void functest_st19_func_8010B64C(void) {
     ft_hook_func_8002FEA4 = h_fea4;
     ft_hook_func_80031198 = h_3119;
 
-    for (c = 0; c < 400; c++) {
+    for (c = 0; c < 700; c++) {
         Log lg, ml, cl;
         s32 f56, tgt;
         int k;
@@ -242,6 +242,12 @@ void functest_st19_func_8010B64C(void) {
             break;
         default:
             break;
+        }
+        if (c >= 400) { /* Include the signed-halfword and threshold boundaries of the other test. */
+            static const u16 bases[] = {0, 1, 0x7FF, 0x800, 0xFFF, 0x7FFF, 0x8000, 0xFFFF};
+            static const s32 deltas[] = {0, 1, -1, 0x13, -0x13, 0x14, -0x14, 0x15, -0x15, 0x7FF, -0x7FF, 0x800, -0x800, 0x801, -0x801};
+            f56 = (s16)bases[(c - 400) % 8];
+            tgt = f56 + deltas[((c - 400) / 8) % 15];
         }
         wr16(ps1ram + REC + 0x56, f56);
         wr16(ps1ram + REC + 0xE4, tgt);

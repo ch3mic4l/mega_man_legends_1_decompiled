@@ -670,7 +670,58 @@ void func_80108180(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
+/* Scripted camera scene driven by rec->state: 0 holds the camera on the record func_80107FF8 returns
+ * (player and rec lose flag 2), 1 starts func_80063BC8 on rec, 2 restores the camera and flag 2,
+ * 3 resets rec's animation (bytes +0x358..+0x35A, D_800B526D mask 0xBF) and ends the scene (state 0, f09--). */
+#ifdef NON_MATCHING
+void func_801082F0(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *target;
+    s32 cam[3];
+
+    switch (rec->state) {
+    case 0:
+        target = (StgRec *)func_80107FF8();
+        cam[0] = target->pos.x + 0x20;
+        cam[1] = target->pos.y - 0x79;
+        cam[2] = target->pos.z + 0x18;
+        Camera_move_start_scene_hold(cam, 0x107, target->f56 - 0x800, 0x12);
+        pl->f00 &= ~2;
+        rec->f00 &= ~2;
+        rec->state++;
+        break;
+    case 1:
+        if (func_8003A13C() == 0) {
+            func_80063BC8((s32)PS1_A(&rec->pos), 1, 0, 0x14);
+            rec->state++;
+        }
+        break;
+    case 2:
+        if (D_800987B0[0] == 0) {
+            Camera_move_end_scene_restore();
+            pl->f00 |= 2;
+            rec->f00 |= 2;
+            rec->state++;
+        }
+        break;
+    case 3:
+        if (func_8003A13C() == 0) {
+            u8 *b = (u8 *)rec;
+            D_800B526D &= 0xBF;
+            b[0x35A] = 0; /* PS1-layout */
+            b[0x358] = D_80113B1C[0]; /* PS1-layout */
+            b[0x359] = D_80113B1D[b[0x35A] << 1]; /* PS1-layout */
+            func_800322A8((u8 *)rec, b[0x358], 0); /* PS1-layout */
+            rec->state = 0;
+            rec->f09--;
+        }
+        break;
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_801082F0);
+#endif
 
 void func_80032488(void *rec);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
@@ -1053,7 +1104,65 @@ void func_80108EF0(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
+#ifdef NON_MATCHING
+void func_80108F00(StgRec *arg0) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    u32 hit;
+    s32 spd;
+    s32 dec;
+
+    switch (arg0->f09) {
+    case 0:
+        arg0->f44 = arg0->f46 = 0x200;
+        sub->f1C = 0x18;
+        arg0->f368 = 0;
+        arg0->f366 = 0;
+        arg0->f56 = D_800B5206[0];
+        func_800322A8((u8 *)arg0, 4, 0);
+        arg0->f0B = 0;
+        arg0->f09 += 1;
+        /* fallthrough */
+    case 1:
+        if (sub->fC & 0x2000000) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+            if ((u8)arg0->fAC != 0) {
+                func_800322A8((u8 *)arg0, 0, 0);
+                arg0->f0B = 0;
+            }
+            break;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        hit = func_8004B414((u8 *)arg0);
+        if (hit != 0) {
+            func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, hit);
+        }
+        spd = arg0->f44;
+        dec = sub->f1C;
+        if ((spd >= 0 ? spd : -spd) <= (dec >= 0 ? dec : -dec)) {
+            sub->f1C = 0;
+            arg0->f44 = 0;
+        } else {
+            arg0->f44 = spd >= 0 ? spd - dec : spd + dec;
+        }
+        if (func_800302E4((u8 *)&arg0->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
+            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        }
+        func_801094A4(arg0, hit);
+        if (arg0->fA7 < 0) {
+            func_800322A8((u8 *)arg0, 0, 0);
+            arg0->f44 = arg0->f46 = arg0->f48 = 0;
+            arg0->f08 = 1;
+            arg0->f09 = 0;
+            arg0->f0B = 0;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108F00);
+#endif
 
 /* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
 void func_8010912C(StgRec *arg0) {
@@ -1345,29 +1454,90 @@ void func_80109B1C(StgRec *rec) {
 
 void func_80109B3C(StgRec *arg0) {}
 
-void func_8010A54C(void);
-/* Calls func_8010A54C(), then f09++. */
+void func_8010A54C(StgRec *);
+/* Calls func_8010A54C(rec), then f09++. */
 void func_80109B44(StgRec *arg0, u32 arg1) {
-    func_8010A54C();
-    arg0->f09 = (u8) (arg0->f09 + 1);
+    func_8010A54C(arg0);
+    arg0->f09 = arg0->f09 + 1;
 }
 
 void func_8010A148(u8 *);
+void func_80109FBC(StgRec *);
 s32 func_80109DF4(u8 *);
-void func_80109FBC(u8 *);
 /* Calls func_8010A148(rec). When the halfword result of func_80109DF4(rec) is 0 it moves the record with func_8002FEA4(rec, f44, 0, 0); otherwise f09 = 2, the halfword at +0xDE += (f44 * 3) >> 5 and func_80109FBC(rec) is called. */
 void func_80109B7C(StgRec *arg0, u32 arg1) {
     func_8010A148((u8 *)arg0);
+    /* arg0->f44 stays two rereads: a local for it costs 24 differing lines (124 -> 144 B). */
     if (((u32)func_80109DF4((u8 *)arg0) << 0x10) == 0) {
         func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
         return;
     }
     *((u8 *)arg0 + 0x9) /* PS1-layout */ = 2;
-    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = (u16)(*(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5));
-    func_80109FBC((u8 *)arg0);
+    *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ = *(u16 *)((u8 *)arg0 + 0xDE) /* PS1-layout */ + ((s32)(arg0->f44 * 3) >> 5);
+    func_80109FBC(arg0);
 }
 
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109BF8);
+/* The sub-record at 0xCC as func_80109BF8 sees it (PS1-layout: offsets from 0xCC, with the StgRec offsets the same bytes have). */
+typedef struct {
+    u32 tbl;        /* 0x00 (fCC), address of the cell table (PS1_P) */
+    u8 pad04[0x8];
+    u8 dir;         /* 0x0C (0xD8) */
+    u8 turn;        /* 0x0D (0xD9) */
+    u8 idx;         /* 0x0E (0xDA) */
+    u8 flags;       /* 0x0F (0xDB) */
+    u8 pad10[0x2];
+    s16 f12;        /* 0x12 (0xDE) */
+    u8 pad14[0x2];
+    s16 f16;        /* 0x16 (0xE2) */
+    s16 f18;        /* 0x18 (0xE4) */
+} StgSubCCCell;
+PS1_LAYOUT(StgSubCCCell, 0x1C);
+
+/* Moves a record along its cell track: advances f56/fDE by speed; once fDE passes
+   0x400 it steps to the next cell (sets pos, f1C, f24, f09 = 1), else calls func_80109FBC. */
+void func_80109BF8(StgRec *rec, u32 arg1) {
+    s8 side;
+    u32 cdir;
+    StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
+
+    func_8010A148((u8 *)rec);
+    rec->fE0 = 0x7FFF;
+    rec->fDE = rec->fDE + ((rec->f44 * 3) >> 5);
+    if (rec->fDE > 0x400) {
+        rec->fDE = rec->fDE - 0x400;
+        if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
+            side = -1;
+            rec->f56 = ((rec->padD8[0] << 10) + 0xC00) & 0xFFF;
+        } else {
+            side = 1;
+            rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
+        }
+        rec->pos.x = cell->f16;
+        rec->pos.z = cell->f18;
+        cdir = cell->dir;
+        if (cdir == 0) {
+            rec->pos.x -= side * cell->f12; /* cell->f12 is reread 4x: a local differs in 46 lines (508 -> 476 B) */
+            rec->pos.z -= 0x200;
+        } else if (cdir == 1) {
+            rec->pos.x -= 0x200;
+            rec->pos.z += side * cell->f12;
+        } else if (cdir == 2) {
+            rec->pos.x += side * cell->f12;
+            rec->pos.z += 0x200;
+        } else {
+            rec->pos.x += 0x200;
+            rec->pos.z -= side * cell->f12;
+        }
+        rec->f1C = (u32)(s32)rec->pos.x << 16;
+        rec->f24 = (u32)(s32)rec->pos.z << 16;
+        func_8010A54C(rec);
+        cell->flags &= 0xFE;
+        cell->f12 = 0;
+        rec->f09 = 1;
+    } else {
+        func_80109FBC(rec);
+    }
+}
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109DF4);
 
@@ -1375,7 +1545,45 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80109FBC);
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A148);
 
+/* Tilts the record to the ground slope: samples func_8004920C at two points step apart (x if f56 bit 10, else z), adds 3x the height
+ * difference (sign from f56 bit 11) to the pitch f54, then subtracts f4C halved (f4C > 0) or doubled. Called with step 0x100; step 0 does nothing. */
+#ifdef NON_MATCHING
+void func_8010A418(StgRec *rec, s32 step) {
+    s16 probe[4];
+    s16 dir_bits; /* s16: as s32 17 differing lines (308 -> 304 B) */
+    s16 h_back; /* s16: as s32 16 differing lines (308 -> 300 B) */
+    s16 h_fwd; /* s16: as s32 17 differing lines (308 -> 304 B) */
+    s32 speed;
+    if ((s16)step) {
+        dir_bits = rec->f56 >> 10;
+        probe[3] = 0;
+        probe[0] = rec->pos.x;
+        probe[1] = rec->pos.y - 0x80;
+        probe[2] = rec->pos.z;
+        if (dir_bits & 1) {
+            probe[0] = probe[0] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[0] += step;
+            h_fwd = func_8004920C(probe);
+        } else {
+            probe[2] = probe[2] - ((s16)step >> 1);
+            h_back = func_8004920C(probe);
+            probe[2] += step;
+            h_fwd = func_8004920C(probe);
+        }
+        rec->f54 += ((dir_bits & 2) - 1) * (h_fwd - h_back) * 3;
+        speed = rec->f4C;
+        if (speed > 0) {
+            rec->f54 -= speed >> 1;
+        } else {
+            rec->f54 -= (u32)speed << 1;
+        }
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A54C);
 
@@ -1680,4 +1888,64 @@ void func_8010AF40(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* The route block at 0xCC of the walker record (PS1-layout; offsets from 0xCC). */
+typedef struct {
+    u8 pad0[0x18];
+    s16 heading; /* 0x18 (StgRec +0xE4) */
+    s16 f1A;     /* 0x1A */
+    s16 f1C;     /* 0x1C */
+    u8 pad1E[0x2];
+    u8 point;    /* 0x20, index into D_80114034 (8 B each) */
+} St08Route;
+PS1_LAYOUT(St08Route, 0x22);
+
+void func_8010B248(StgRec *obj);
+
+/* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
+ * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_8010B248. Then f44 -= f4C or += f4C (by f1A vs f1C),
+ * func_8002FEA4, func_8010B774 and the new heading from func_80031198 against route point D_80114034[point]. */
+void func_8010B0A0(StgRec *rec) {
+    St08Route *route = (St08Route *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 diff = rec->f56 - route->heading;
+
+    if ((diff < 0 ? -diff : diff) >= 0x800) {
+        if (route->heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(rec->f56 < route->heading)) {
+                goto snap;
+            }
+        } else {
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            diff = rec->f56 - route->heading;
+            if ((diff < 0 ? -diff : diff) < 0x800 && !(route->heading < rec->f56)) {
+                goto snap;
+            }
+        }
+    } else if (route->heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (!(route->heading < rec->f56)) {
+            goto snap;
+        }
+    } else {
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (!(rec->f56 < route->heading)) {
+snap:
+            rec->f56 = route->heading;
+            rec->f09 = 3;
+            func_8010B248(rec);
+        }
+    }
+    if (route->f1C < route->f1A) {
+        rec->f44 = rec->f44 - rec->f4C;
+    } else {
+        rec->f44 = rec->f44 + rec->f4C;
+    }
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_8010B774((StgMove *)rec);
+    route->heading = func_80031198((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(D_80114034 + route->point * 8)) & 0xFFF;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010B0A0);
+#endif

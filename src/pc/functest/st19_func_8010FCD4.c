@@ -19,13 +19,14 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-void st19__func_8010FCD4(u8 *arg0);
+void st19__func_8010FCD4(StgRec *rec);
 s32 rsin(s32 a);
 
 #define COUNT 0x000988FCu /* D_800988FC */
@@ -191,7 +192,7 @@ void functest_st19_func_8010FCD4(void) {
             }
         }
 
-        st19__func_8010FCD4(ps1ram + REC);
+        st19__func_8010FCD4((StgRec *)(ps1ram + REC));
         FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
         FT_CHECK(memcmp(g_scratch, exp_scr, PS1_SCRATCH_SIZE) == 0);
         memcpy(ps1ram, saved, PS1_RAM_SIZE);

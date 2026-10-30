@@ -21,7 +21,9 @@
 #include <string.h>
 
 #define LT_WIN 0x00150000u /* ps1ram offset of the window: the ordering table, then the primitive buffer */
+#ifndef LT_OTW
 #define LT_OTW 0x200u      /* ordering-table words (slots 0..0x1FF) */
+#endif
 #define LT_OT_LEN (LT_OTW * 4u)
 #define LT_PRIM (LT_WIN + LT_OT_LEN) /* the primitive buffer (the scratchpad word 0x70 starts here) */
 #define LT_PRIM_LEN 0x800u

@@ -1,6 +1,7 @@
 /* DATA-OK: code, not data. The hex literals are record field offsets, masks, limits and flag values; the unit passed the hygiene check's 1024-literal limit
  * as more of its functions became C (the swarm run and lane 3 together). */
 #include "common.h"
+#include "gamehelpers.h"
 #include "nearobj.h"
 #include "actoranim.h"
 #include "memmap.h"
@@ -1017,7 +1018,70 @@ void func_8012B680(StgRec *arg0) {
     D_800B55F2 = temp_v0;
 }
 
+/* The tail of an Ent6 from +2 on, so that one pointer walks the list a second time. */
+typedef struct {
+    s16 z;
+    u8 sub;
+    u8 flat;
+    s16 pad;
+} Ent6T;
+PS1_LAYOUT(Ent6T, 6);
+
+#ifdef NON_MATCHING
+u8 func_8012B788(StgRec *r) {
+    Ent6 *e;
+    Ent6T *ez;
+    StgPos *rp = &r->pos;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 i;
+    s32 n;
+    s16 r1;
+    s16 r2;
+    s32 mid;
+    s32 x;
+    s32 f0c;
+
+    i = 0;
+    e = PS1_P(Ent6, D_801379E4[*(s8 *)&r->f0F * 13]);
+    ez = (Ent6T *)((u8 *)e + 2); /* PS1-layout */
+    for (;;) {
+        x = e->x;
+        if (x == 0) return 0;
+        n = ez->sub + 1;
+        if (ez->flat == 0) {
+            mid = (pl->pos.z + pl->pos2.z) >> 1;
+            if (ez->z + (n * 64) >= mid && mid >= ez->z - (n * 64)) {
+                r1 = x - (u16)pl->pos2.x;
+                r2 = x - (u16)rp->x;
+                goto test;
+            }
+        } else {
+            mid = (pl->pos.x + pl->pos2.x) >> 1;
+            if (x + (n * 64) >= mid && mid >= x - (n * 64)) {
+                r1 = (u16)ez->z - (u16)pl->pos2.z;
+                r2 = (u16)ez->z - (u16)rp->z;
+                goto test;
+            }
+        }
+        goto next;
+test:
+        if (r1 * r2 < 0 || r1 == 0) {
+            f0c = r->f0C;
+            if (i == f0c) {
+                r->f0C = f0c + 1;
+                return e[1].x == 0 ? 2 : 3;
+            }
+            return 1;
+        }
+next:
+        i++;
+        ez++;
+        e++;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B788);
+#endif
 
 void func_8001A008(u16 arg0, s32 arg1, s32 arg2);
 
@@ -1041,7 +1105,23 @@ typedef struct {
 PS1_LAYOUT(St05Row, 0x34);
 extern St05Row D_801379F8[];
 
+#ifdef NON_MATCHING
+/* The sound/message value for the entry f0F: with the count at 3 it is the row's word +0x10 plus the square of (row word - (f48 & ~3)) / 15, else the row's word at +4 + count * 4. Frame 0x18, not 0x20 (docs/hard-m7-stageasm3.md). */
+void func_8012B948(StgRec *r) {
+    s32 idx = *(s8 *)&r->f0F;
+    s32 count = D_800C1B94[idx * 3].zero;
+    s32 q;
+
+    if (count == 3) {
+        q = (u32)(D_801379F8[idx].f00 - (*(u32 *)((u8 *)r + 0x48) /* PS1-layout */ & ~3)) / 15;
+        func_8005C224(D_801379F8[idx].f10 + q * q);
+    } else {
+        func_8005C224(D_801379F8[idx].f04[count]);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", func_8012B948);
+#endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
 typedef struct {

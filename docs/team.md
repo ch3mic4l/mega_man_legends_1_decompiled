@@ -5,13 +5,22 @@
 **Workers read `docs/lane-rules.md`, not this file** (user 2026-10-24, lower token use): the dispatch prompt names its "Coder rules" or
 "Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both.
 
+**Model profiles (user 2026-10-29).** `config/team-profiles.yaml` records each pane group's agent, model and effort
+for two setups, and `active:` names the one the team runs: **classic** (coders Claude Sonnet 5.5 high, coder5/6 Claude
+Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium) and **cross** (coders 1–4 Codex `gpt-6.1-terra` high, coder5/6 Codex
+`gpt-6.1-sol` high, reviewers Claude Opus 5.5; Servbot's `cross_provider_reviews` keeps every review on the other
+provider). To switch: set `active:`, make the `start`/`start_extra_coder`/`start_reviewer_agent` lines in `tools/team.sh`
+and the pane models in `config/servbot.yaml` match the profile (write team.sh as a new file and `mv` it, never in place),
+re-register the queue (`servbot queue add mml --config config/servbot.yaml --replace`), restart the dispatcher, and
+restart each pane after its current task. The text below describes the classic profile.
+
 Inside Herdr, these roles share this repo: **mml-orchestrator** (you, talking to the user and
 delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and
 flags, works in the git worktree `~/MML1-decomp` on branch `decomp`, managed by the orchestrator; if that
 worktree is missing or not on `decomp` the team is built without it, `MML_CODER2=0` also leaves it out),
 **mml-coder3** (same again, works in the git worktree `~/MML1-lane3` on branch `lane3` on the PC port; the same
 rules, `MML_CODER3=0`/`MML_CODER3_DIR`), **mml-reviewer** (Codex
-`gpt-6.1-sol`, low effort since 2026-10-24 (user: saving usage; gpt-6-luna high was tried the same day and missed a real finding) — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
+`gpt-6.1-sol`, medium effort since 2026-10-26 (user, after the Terra test; low 2026-10-24..26) — reviews for all the coders, never edits or commits), **mml-reviewer2** (a second Codex reviewer
 started the same way, `/rename MML Reviewer 2`; `MML_REVIEWER2=0`; its failure is not fatal to the team) and **mml-reviewer3**
 (a third, `/rename MML Reviewer 3`, the same way; `MML_REVIEWER3=0`; its failure is not fatal either). The three reviewers share the
 reviews (the Haiku swarm's patches make many). **mml-coder4** (lane 4, `~/MML1-lane4`, branch `lane4`; same model and flags as

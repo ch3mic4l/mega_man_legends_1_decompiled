@@ -3458,47 +3458,48 @@ extern u8 D_80117EB0[];
 extern u8 D_8011F494;
 
 typedef struct {
-    StgPos pos; /* 0x00 (StgRec sub and f350's neighbours: 0x348..0x34F) */
-    u16 f8;     /* 0x08 (StgRec f350) */
-} St19Pos348;
-/* Init step of a stage record: sets the 0x158/0x35C/0x388 fields, copies its position (+0, f56) to the saved copy at 0x348, clears
- * the state bytes, bumps f08 and chains to func_800322A8 and func_80107DD4. */
-void func_80107724(StgRec *rec) {
-    St19Pos348 *sub = (St19Pos348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    u8 b[8];
+} Bytes8_07724; /* unaligned-capable 8-byte copy unit */
 
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
-    rec->f158 = 0x2000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
-    rec->f15E = 0x4210;
-    *(u8 *)&rec->f35C = 0;
-    rec->f35E = 0;
-    *(u32 *)((u8 *)rec + 0x360) = 0; /* PS1-layout */
-    *((u8 *)rec + 0x35D) = 1; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x388) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x38C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x37C) = 0x4800000; /* PS1-layout: halfwords f37C and f37E */
-    *(u32 *)((u8 *)rec + 0x358) = PS1_A(D_80117BF6); /* PS1-layout */
-    *(u32 *)&rec->f354 = PS1_A(&D_80117C94[rec->f03 * 56]); /* PS1-layout */
-    if (D_800C1B88[0] != 0 && (*(u32 *)D_800C1B88 & 0xFFFF00) == 0x31900) {
+/* Stage actor init: sets the flag, clears the work fields, points the
+ * tail record at its tables and runs the first update. The 8-byte copy
+ * moves the position into the tail record (unaligned-capable unit). */
+void func_80107724(StgRec *arg0) {
+    StgSubTail *sub = (StgSubTail *)((u8 *)arg0 + 0x348); /* PS1-layout */
+
+    arg0->f00 |= 2;
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: a word over f15C and f15E, then f15E */
+    arg0->f15E = 0x4210;
+    *(u8 *)&sub->f14 = 0;
+    sub->f16 = 0;
+    *(u32 *)((u8 *)arg0 + 0x360) = 0; /* PS1-layout: f18 and the halfword after it */
+    *((u8 *)arg0 + 0x35D) = 1; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x37C) = 0x04800000; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x388) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x38C) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x358) = PS1_A(D_80117BF6); /* PS1-layout */
+    sub->fC = PS1_A(D_80117C94 + arg0->f03 * 0x38);
+    if (D_800C1B88[0] != 0 && (*(s32 *)D_800C1B88 & 0xFFFF00) == 0x31900) {
         D_8011F494 = 1;
     }
-    sub->pos = rec->pos;
-    sub->f8 = rec->f56;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    rec->f44 = 0;
-    rec->f48 = 0;
-    rec->f6E = 0;
-    rec->fB0 = 0;
-    rec->fB2 = 0;
-    rec->f78 = PS1_A(D_80117EB0);
-    rec->f10 = 0;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
-    rec->fAC = 0;
-    rec->f08++;
-    func_800322A8((u8 *)rec, 0, 0);
-    func_80107DD4(rec);
+    *(Bytes8_07724 *)sub = *(Bytes8_07724 *)&arg0->pos; /* PS1-layout */
+    sub->f8 = arg0->f56;
+    arg0->f54 = 0;
+    arg0->f58 = 0;
+    arg0->f44 = 0;
+    arg0->f48 = 0;
+    arg0->f6E = 0;
+    arg0->fB0 = 0;
+    arg0->fB2 = 0;
+    arg0->f78 = PS1_A(D_80117EB0);
+    arg0->f10 = 0;
+    arg0->f09 = 0;
+    arg0->state = 0;
+    arg0->f0B = 0;
+    arg0->fAC = 0;
+    arg0->f08++;
+    func_800322A8((u8 *)arg0, 0, 0);
+    func_80107DD4(arg0);
 }

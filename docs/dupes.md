@@ -66,13 +66,13 @@ PLAN.md 1.4 item 5 estimates roughly 1,100 main / 30 LOGO / 7,500 overlay functi
 ## Summary
 
 - 10993 functions found (669 trivial, <= 4 words -- a short return/getter shape; counted, excluded from every grouping below), of which **2237 are uncertain** (see "Uncertain candidates" below) and excluded from every whole-function count and byte figure in this file, not only the trivial ones.
-- **705 cross-unit exact-match groups**, 3854 functions, an estimated **566828 bytes** saved if each group is decompiled once into `src/ovl/common/*.inc.c` (docs/PLAN.md 2.4) instead of once per copy.
-- 394 within-unit repeat groups (the same function appearing more than once in one unit), 1181 functions: 266 of these groups are *also* one of the cross-unit groups above (their bytes are already counted there, not again here) and 128 are within-unit only, an additional **33504 bytes** saved.
-- 160 loose-only near-duplicate groups: same instruction sequence, differing only in one or more ordinary (unpaired) immediate values -- the module docstring's `loose_hash` masks those unconditionally, the strict hash does not. Most likely the same source with a different local constant, or a coincidence; **not** the global-pointer-versus-absolute-addressing case (module docstring, "Known weaknesses" -- that changes instruction count, which no per-word hash catches).
+- **790 cross-unit exact-match groups**, 4282 functions, an estimated **684752 bytes** saved if each group is decompiled once into `src/ovl/common/*.inc.c` (docs/PLAN.md 2.4) instead of once per copy.
+- 406 within-unit repeat groups (the same function appearing more than once in one unit), 1236 functions: 285 of these groups are *also* one of the cross-unit groups above (their bytes are already counted there, not again here) and 121 are within-unit only, an additional **30076 bytes** saved.
+- 87 loose-only near-duplicate groups: same instruction sequence, differing only in one or more ordinary (unpaired) immediate values -- the module docstring's `loose_hash` masks those unconditionally, the strict hash does not. Most likely the same source with a different local constant, or a coincidence; **not** the global-pointer-versus-absolute-addressing case (module docstring, "Known weaknesses" -- that changes instruction count, which no per-word hash catches).
 
 ## Largest / most-widespread cross-unit groups
 
-Most severe first (member count, then size). Top 40 of 705; rerun with `--list` for the rest (stdout only, not committed).
+Most severe first (member count, then size). Top 40 of 790; rerun with `--list` for the rest (stdout only, not committed).
 
 | Rank | Members | Units | Size (bytes) | Bytes saved | Addresses |
 |---|---|---|---|---|---|
@@ -82,44 +82,44 @@ Most severe first (member count, then size). Top 40 of 705; rerun with `--list` 
 | 4 | 36 | 18 | 236 | 8260 | st03:`0x80109448`, st03:`0x80109830`, st04:`0x80103a20`, st04:`0x80103e08`, st05:`0x8010ecc4`, st05:`0x8010f0ac`, +30 more |
 | 5 | 36 | 18 | 212 | 7420 | st03:`0x80109534`, st03:`0x8010991c`, st04:`0x80103b0c`, st04:`0x80103ef4`, st05:`0x8010edb0`, st05:`0x8010f198`, +30 more |
 | 6 | 36 | 18 | 196 | 6860 | st03:`0x80109730`, st03:`0x801099f0`, st04:`0x80103d08`, st04:`0x80103fc8`, st05:`0x8010efac`, st05:`0x8010f26c`, +30 more |
-| 7 | 19 | 6 | 64 | 1152 | st00:`0x8010cff8`, st09:`0x8010e208`, st09:`0x80116374`, st09:`0x8011674c`, st09:`0x80116928`, st0e:`0x801065f0`, +13 more |
-| 8 | 19 | 18 | 28 | 504 | st03:`0x801080e4`, st04:`0x801026bc`, st05:`0x8010d960`, st06:`0x801098a8`, st08:`0x801030f4`, st0a:`0x80104f78`, +13 more |
-| 9 | 18 | 18 | 552 | 9384 | st03:`0x80108ec0`, st04:`0x80103498`, st05:`0x8010e73c`, st06:`0x8010a684`, st08:`0x80103ed0`, st0a:`0x80105d54`, +12 more |
-| 10 | 18 | 18 | 448 | 7616 | st03:`0x80107bc0`, st04:`0x80102198`, st05:`0x8010d43c`, st06:`0x80109384`, st08:`0x80102bd0`, st0a:`0x80104a54`, +12 more |
-| 11 | 18 | 18 | 416 | 7072 | st03:`0x801090e8`, st04:`0x801036c0`, st05:`0x8010e964`, st06:`0x8010a8ac`, st08:`0x801040f8`, st0a:`0x80105f7c`, +12 more |
-| 12 | 18 | 18 | 356 | 6052 | st03:`0x80108194`, st04:`0x8010276c`, st05:`0x8010da10`, st06:`0x80109958`, st08:`0x801031a4`, st0a:`0x80105028`, +12 more |
-| 13 | 18 | 18 | 352 | 5984 | st03:`0x80109d34`, st04:`0x8010430c`, st05:`0x8010f5b0`, st06:`0x8010b4f8`, st08:`0x80104d44`, st0a:`0x80106bc8`, +12 more |
-| 14 | 18 | 18 | 340 | 5780 | st03:`0x80109af0`, st04:`0x801040c8`, st05:`0x8010f36c`, st06:`0x8010b2b4`, st08:`0x80104b00`, st0a:`0x80106984`, +12 more |
-| 15 | 18 | 18 | 304 | 5168 | st03:`0x80108b9c`, st04:`0x80103174`, st05:`0x8010e418`, st06:`0x8010a360`, st08:`0x80103bac`, st0a:`0x80105a30`, +12 more |
-| 16 | 18 | 12 | 304 | 5168 | st03:`0x8010c24c`, st03:`0x8010e3a8`, st04:`0x8010528c`, st05:`0x80111478`, st05:`0x801171d0`, st06:`0x8010cdd8`, +12 more |
-| 17 | 18 | 18 | 232 | 3944 | st03:`0x80108560`, st04:`0x80102b38`, st05:`0x8010dddc`, st06:`0x80109d24`, st08:`0x80103570`, st0a:`0x801053f4`, +12 more |
-| 18 | 18 | 18 | 232 | 3944 | st03:`0x8010a13c`, st04:`0x80104714`, st05:`0x8010f9b8`, st06:`0x8010b900`, st08:`0x8010514c`, st0a:`0x80106fd0`, +12 more |
-| 19 | 18 | 18 | 228 | 3876 | st03:`0x801082f8`, st04:`0x801028d0`, st05:`0x8010db74`, st06:`0x80109abc`, st08:`0x80103308`, st0a:`0x8010518c`, +12 more |
-| 20 | 18 | 18 | 212 | 3604 | st03:`0x8010a02c`, st04:`0x80104604`, st05:`0x8010f8a8`, st06:`0x8010b7f0`, st08:`0x8010503c`, st0a:`0x80106ec0`, +12 more |
-| 21 | 18 | 18 | 188 | 3196 | st03:`0x80108648`, st04:`0x80102c20`, st05:`0x8010dec4`, st06:`0x80109e0c`, st08:`0x80103658`, st0a:`0x801054dc`, +12 more |
-| 22 | 18 | 18 | 184 | 3128 | st03:`0x80109f1c`, st04:`0x801044f4`, st05:`0x8010f798`, st06:`0x8010b6e0`, st08:`0x80104f2c`, st0a:`0x80106db0`, +12 more |
-| 23 | 18 | 18 | 168 | 2856 | st03:`0x80108cf4`, st04:`0x801032cc`, st05:`0x8010e570`, st06:`0x8010a4b8`, st08:`0x80103d04`, st0a:`0x80105b88`, +12 more |
-| 24 | 18 | 18 | 168 | 2856 | st03:`0x801092b0`, st04:`0x80103888`, st05:`0x8010eb2c`, st06:`0x8010aa74`, st08:`0x801042c0`, st0a:`0x80106144`, +12 more |
-| 25 | 18 | 18 | 168 | 2856 | st03:`0x8010a4ec`, st04:`0x80104ac4`, st05:`0x8010fd68`, st06:`0x8010bcb0`, st08:`0x801054fc`, st0a:`0x80107380`, +12 more |
-| 26 | 18 | 18 | 164 | 2788 | st03:`0x80108704`, st04:`0x80102cdc`, st05:`0x8010df80`, st06:`0x80109ec8`, st08:`0x80103714`, st0a:`0x80105598`, +12 more |
-| 27 | 18 | 18 | 164 | 2788 | st03:`0x80109608`, st04:`0x80103be0`, st05:`0x8010ee84`, st06:`0x8010adcc`, st08:`0x80104618`, st0a:`0x8010649c`, +12 more |
-| 28 | 18 | 18 | 160 | 2720 | st03:`0x8010a2a4`, st04:`0x8010487c`, st05:`0x8010fb20`, st06:`0x8010ba68`, st08:`0x801052b4`, st0a:`0x80107138`, +12 more |
-| 29 | 18 | 18 | 160 | 2720 | st03:`0x8010a3ac`, st04:`0x80104984`, st05:`0x8010fc28`, st06:`0x8010bb70`, st08:`0x801053bc`, st0a:`0x80107240`, +12 more |
-| 30 | 18 | 18 | 140 | 2380 | st03:`0x80108d9c`, st04:`0x80103374`, st05:`0x8010e618`, st06:`0x8010a560`, st08:`0x80103dac`, st0a:`0x80105c30`, +12 more |
-| 31 | 18 | 18 | 136 | 2312 | st03:`0x80109e94`, st04:`0x8010446c`, st05:`0x8010f710`, st06:`0x8010b658`, st08:`0x80104ea4`, st0a:`0x80106d28`, +12 more |
-| 32 | 18 | 18 | 132 | 2244 | st03:`0x801096ac`, st04:`0x80103c84`, st05:`0x8010ef28`, st06:`0x8010ae70`, st08:`0x801046bc`, st0a:`0x80106540`, +12 more |
-| 33 | 18 | 18 | 128 | 2176 | st03:`0x8010a224`, st04:`0x801047fc`, st05:`0x8010faa0`, st06:`0x8010b9e8`, st08:`0x80105234`, st0a:`0x801070b8`, +12 more |
-| 34 | 18 | 18 | 124 | 2108 | st03:`0x80108404`, st04:`0x801029dc`, st05:`0x8010dc80`, st06:`0x80109bc8`, st08:`0x80103414`, st0a:`0x80105298`, +12 more |
-| 35 | 18 | 18 | 124 | 2108 | st03:`0x80108480`, st04:`0x80102a58`, st05:`0x8010dcfc`, st06:`0x80109c44`, st08:`0x80103490`, st0a:`0x80105314`, +12 more |
-| 36 | 18 | 18 | 116 | 1972 | st03:`0x80108008`, st04:`0x801025e0`, st05:`0x8010d884`, st06:`0x801097cc`, st08:`0x80103018`, st0a:`0x80104e9c`, +12 more |
-| 37 | 18 | 18 | 104 | 1768 | st03:`0x8010807c`, st04:`0x80102654`, st05:`0x8010d8f8`, st06:`0x80109840`, st08:`0x8010308c`, st0a:`0x80104f10`, +12 more |
-| 38 | 18 | 18 | 104 | 1768 | st03:`0x8010a344`, st04:`0x8010491c`, st05:`0x8010fbc0`, st06:`0x8010bb08`, st08:`0x80105354`, st0a:`0x801071d8`, +12 more |
-| 39 | 18 | 18 | 100 | 1700 | st03:`0x801084fc`, st04:`0x80102ad4`, st05:`0x8010dd78`, st06:`0x80109cc0`, st08:`0x8010350c`, st0a:`0x80105390`, +12 more |
-| 40 | 18 | 18 | 100 | 1700 | st03:`0x80109358`, st04:`0x80103930`, st05:`0x8010ebd4`, st06:`0x8010ab1c`, st08:`0x80104368`, st0a:`0x801061ec`, +12 more |
+| 7 | 20 | 5 | 40 | 760 | st0d:`0x8010283c`, st0d:`0x80103690`, st0d:`0x80103c90`, st16:`0x801014a4`, st16:`0x80101f34`, st16:`0x80101f84`, +14 more |
+| 8 | 19 | 6 | 64 | 1152 | st00:`0x8010cff8`, st09:`0x8010e208`, st09:`0x80116374`, st09:`0x8011674c`, st09:`0x80116928`, st0e:`0x801065f0`, +13 more |
+| 9 | 19 | 5 | 40 | 720 | st0d:`0x80102864`, st0d:`0x801036b8`, st16:`0x801014cc`, st16:`0x80101f5c`, st16:`0x80101fac`, st17:`0x80106ebc`, +13 more |
+| 10 | 19 | 18 | 28 | 504 | st03:`0x801080e4`, st04:`0x801026bc`, st05:`0x8010d960`, st06:`0x801098a8`, st08:`0x801030f4`, st0a:`0x80104f78`, +13 more |
+| 11 | 18 | 18 | 552 | 9384 | st03:`0x80108ec0`, st04:`0x80103498`, st05:`0x8010e73c`, st06:`0x8010a684`, st08:`0x80103ed0`, st0a:`0x80105d54`, +12 more |
+| 12 | 18 | 18 | 448 | 7616 | st03:`0x80107bc0`, st04:`0x80102198`, st05:`0x8010d43c`, st06:`0x80109384`, st08:`0x80102bd0`, st0a:`0x80104a54`, +12 more |
+| 13 | 18 | 18 | 416 | 7072 | st03:`0x801090e8`, st04:`0x801036c0`, st05:`0x8010e964`, st06:`0x8010a8ac`, st08:`0x801040f8`, st0a:`0x80105f7c`, +12 more |
+| 14 | 18 | 18 | 364 | 6188 | st03:`0x8010885c`, st04:`0x80102e34`, st05:`0x8010e0d8`, st06:`0x8010a020`, st08:`0x8010386c`, st0a:`0x801056f0`, +12 more |
+| 15 | 18 | 18 | 356 | 6052 | st03:`0x80108194`, st04:`0x8010276c`, st05:`0x8010da10`, st06:`0x80109958`, st08:`0x801031a4`, st0a:`0x80105028`, +12 more |
+| 16 | 18 | 18 | 352 | 5984 | st03:`0x80109d34`, st04:`0x8010430c`, st05:`0x8010f5b0`, st06:`0x8010b4f8`, st08:`0x80104d44`, st0a:`0x80106bc8`, +12 more |
+| 17 | 18 | 18 | 340 | 5780 | st03:`0x80109af0`, st04:`0x801040c8`, st05:`0x8010f36c`, st06:`0x8010b2b4`, st08:`0x80104b00`, st0a:`0x80106984`, +12 more |
+| 18 | 18 | 18 | 304 | 5168 | st03:`0x80108b9c`, st04:`0x80103174`, st05:`0x8010e418`, st06:`0x8010a360`, st08:`0x80103bac`, st0a:`0x80105a30`, +12 more |
+| 19 | 18 | 12 | 304 | 5168 | st03:`0x8010c24c`, st03:`0x8010e3a8`, st04:`0x8010528c`, st05:`0x80111478`, st05:`0x801171d0`, st06:`0x8010cdd8`, +12 more |
+| 20 | 18 | 18 | 232 | 3944 | st03:`0x80108560`, st04:`0x80102b38`, st05:`0x8010dddc`, st06:`0x80109d24`, st08:`0x80103570`, st0a:`0x801053f4`, +12 more |
+| 21 | 18 | 18 | 232 | 3944 | st03:`0x8010a13c`, st04:`0x80104714`, st05:`0x8010f9b8`, st06:`0x8010b900`, st08:`0x8010514c`, st0a:`0x80106fd0`, +12 more |
+| 22 | 18 | 18 | 228 | 3876 | st03:`0x801082f8`, st04:`0x801028d0`, st05:`0x8010db74`, st06:`0x80109abc`, st08:`0x80103308`, st0a:`0x8010518c`, +12 more |
+| 23 | 18 | 18 | 212 | 3604 | st03:`0x8010a02c`, st04:`0x80104604`, st05:`0x8010f8a8`, st06:`0x8010b7f0`, st08:`0x8010503c`, st0a:`0x80106ec0`, +12 more |
+| 24 | 18 | 18 | 188 | 3196 | st03:`0x80108648`, st04:`0x80102c20`, st05:`0x8010dec4`, st06:`0x80109e0c`, st08:`0x80103658`, st0a:`0x801054dc`, +12 more |
+| 25 | 18 | 18 | 184 | 3128 | st03:`0x80109f1c`, st04:`0x801044f4`, st05:`0x8010f798`, st06:`0x8010b6e0`, st08:`0x80104f2c`, st0a:`0x80106db0`, +12 more |
+| 26 | 18 | 18 | 168 | 2856 | st03:`0x80108cf4`, st04:`0x801032cc`, st05:`0x8010e570`, st06:`0x8010a4b8`, st08:`0x80103d04`, st0a:`0x80105b88`, +12 more |
+| 27 | 18 | 18 | 168 | 2856 | st03:`0x801092b0`, st04:`0x80103888`, st05:`0x8010eb2c`, st06:`0x8010aa74`, st08:`0x801042c0`, st0a:`0x80106144`, +12 more |
+| 28 | 18 | 18 | 168 | 2856 | st03:`0x8010a4ec`, st04:`0x80104ac4`, st05:`0x8010fd68`, st06:`0x8010bcb0`, st08:`0x801054fc`, st0a:`0x80107380`, +12 more |
+| 29 | 18 | 18 | 164 | 2788 | st03:`0x80108704`, st04:`0x80102cdc`, st05:`0x8010df80`, st06:`0x80109ec8`, st08:`0x80103714`, st0a:`0x80105598`, +12 more |
+| 30 | 18 | 18 | 164 | 2788 | st03:`0x80109608`, st04:`0x80103be0`, st05:`0x8010ee84`, st06:`0x8010adcc`, st08:`0x80104618`, st0a:`0x8010649c`, +12 more |
+| 31 | 18 | 18 | 160 | 2720 | st03:`0x8010a2a4`, st04:`0x8010487c`, st05:`0x8010fb20`, st06:`0x8010ba68`, st08:`0x801052b4`, st0a:`0x80107138`, +12 more |
+| 32 | 18 | 18 | 160 | 2720 | st03:`0x8010a3ac`, st04:`0x80104984`, st05:`0x8010fc28`, st06:`0x8010bb70`, st08:`0x801053bc`, st0a:`0x80107240`, +12 more |
+| 33 | 18 | 18 | 140 | 2380 | st03:`0x80108d9c`, st04:`0x80103374`, st05:`0x8010e618`, st06:`0x8010a560`, st08:`0x80103dac`, st0a:`0x80105c30`, +12 more |
+| 34 | 18 | 18 | 136 | 2312 | st03:`0x80109e94`, st04:`0x8010446c`, st05:`0x8010f710`, st06:`0x8010b658`, st08:`0x80104ea4`, st0a:`0x80106d28`, +12 more |
+| 35 | 18 | 18 | 132 | 2244 | st03:`0x801096ac`, st04:`0x80103c84`, st05:`0x8010ef28`, st06:`0x8010ae70`, st08:`0x801046bc`, st0a:`0x80106540`, +12 more |
+| 36 | 18 | 18 | 128 | 2176 | st03:`0x8010a224`, st04:`0x801047fc`, st05:`0x8010faa0`, st06:`0x8010b9e8`, st08:`0x80105234`, st0a:`0x801070b8`, +12 more |
+| 37 | 18 | 18 | 124 | 2108 | st03:`0x80108404`, st04:`0x801029dc`, st05:`0x8010dc80`, st06:`0x80109bc8`, st08:`0x80103414`, st0a:`0x80105298`, +12 more |
+| 38 | 18 | 18 | 124 | 2108 | st03:`0x80108480`, st04:`0x80102a58`, st05:`0x8010dcfc`, st06:`0x80109c44`, st08:`0x80103490`, st0a:`0x80105314`, +12 more |
+| 39 | 18 | 18 | 116 | 1972 | st03:`0x80108008`, st04:`0x801025e0`, st05:`0x8010d884`, st06:`0x801097cc`, st08:`0x80103018`, st0a:`0x80104e9c`, +12 more |
+| 40 | 18 | 18 | 104 | 1768 | st03:`0x8010807c`, st04:`0x80102654`, st05:`0x8010d8f8`, st06:`0x80109840`, st08:`0x8010308c`, st0a:`0x80104f10`, +12 more |
 
 ## Within-unit repeats
 
-Same function more than once inside one unit's own code -- not the cross-overlay case docs/PLAN.md 2.4 targets, but still worth a look. "Also cross-unit" marks a group whose bytes are already counted in the cross-unit table above, not again here (see the Summary). Top 20 of 394; rerun with `--list` for the rest.
+Same function more than once inside one unit's own code -- not the cross-overlay case docs/PLAN.md 2.4 targets, but still worth a look. "Also cross-unit" marks a group whose bytes are already counted in the cross-unit table above, not again here (see the Summary). Top 20 of 406; rerun with `--list` for the rest.
 
 | Rank | Unit | Members | Size (bytes) | Also cross-unit | Addresses |
 |---|---|---|---|---|---|
@@ -148,7 +148,7 @@ Same function more than once inside one unit's own code -- not the cross-overlay
 
 Pieces excluded from every table above because this tool found a specific, concrete reason to doubt their boundaries -- **not** a claim that they are all bogus. Some are certainly real, independent functions; this tool cannot currently tell which, so none of them are counted as a proven whole-function match or a savings figure. A piece can carry more than one reason. This is honest reconnaissance, not a resolved result: a real splat split will settle these.
 
-- **2237 uncertain pieces** in total (33 candidate duplicate groups among them, 149 pieces -- reconnaissance only, never a savings claim, since an uncertain piece's own extent may itself be wrong).
+- **2237 uncertain pieces** in total (207 candidate duplicate groups among them, 1418 pieces -- reconnaissance only, never a savings claim, since an uncertain piece's own extent may itself be wrong).
 
 | Reason | Pieces | What it means |
 |---|---|---|
@@ -176,30 +176,30 @@ By unit (top 15):
 | st0a | 73 |
 | st19 | 73 |
 
-Largest candidate duplicate groups among uncertain pieces (unverified -- see above; top 20 of 33; rerun with `--list` for the rest.)
+Largest candidate duplicate groups among uncertain pieces (unverified -- see above; top 20 of 207; rerun with `--list` for the rest.)
 
 | Rank | Members | Units | Size (bytes) | Addresses |
 |---|---|---|---|---|
-| 1 | 31 | 18 | 64 | main:`0x80068d64`, st00:`0x8010190c`, st00:`0x80102018`, st01:`0x8010045c`, st02:`0x80101c80`, st03:`0x80104b40`, +25 more |
-| 2 | 26 | 16 | 24 | st00:`0x8010134c`, st00:`0x80101b54`, st00:`0x80102fa8`, st00:`0x80103234`, st02:`0x80101fc0`, st06:`0x80101f04`, +20 more |
-| 3 | 11 | 10 | 20 | st00:`0x80102258`, st01:`0x8010068c`, st05:`0x801019c8`, st09:`0x80102648`, st13:`0x8010da20`, st16:`0x801010b8`, +5 more |
-| 4 | 9 | 6 | 24 | st08:`0x80106d38`, st09:`0x80102270`, st09:`0x801024a8`, st12:`0x80104ae0`, st16:`0x80101b08`, st1b:`0x8010070c`, +3 more |
-| 5 | 7 | 7 | 1216 | st00:`0x80111810`, st09:`0x801179ac`, st0e:`0x8010918c`, st13:`0x80105088`, st14:`0x801012cc`, st1a:`0x80124158`, +1 more |
-| 6 | 4 | 2 | 24 | st09:`0x80102110`, st09:`0x80102348`, st1d:`0x80104240`, st1d:`0x80104478` |
-| 7 | 4 | 3 | 20 | st06:`0x801025bc`, st14:`0x80100dfc`, st14:`0x80100e44`, st1e:`0x8010102c` |
-| 8 | 4 | 4 | 20 | st0b:`0x801009a0`, st0d:`0x801018c4`, st0e:`0x801006e8`, st14:`0x801008cc` |
-| 9 | 3 | 3 | 148 | st06:`0x80103904`, st0b:`0x80100a64`, st17:`0x80116d94` |
-| 10 | 3 | 3 | 56 | st0e:`0x80100770`, st14:`0x80100954`, st1a:`0x80105450` |
-| 11 | 3 | 3 | 28 | st08:`0x80106c1c`, st12:`0x801049c4`, st1b:`0x801057e8` |
-| 12 | 2 | 2 | 1036 | st08:`0x8010b248`, st1b:`0x8010a528` |
-| 13 | 2 | 1 | 416 | main:`0x80024bac`, main:`0x800267ac` |
-| 14 | 2 | 2 | 332 | st09:`0x80101434`, st1d:`0x80103564` |
-| 15 | 2 | 1 | 256 | st05:`0x80105e2c`, st05:`0x80105f2c` |
-| 16 | 2 | 1 | 252 | st05:`0x801143d8`, st05:`0x801144d4` |
-| 17 | 2 | 1 | 184 | st05:`0x80103a58`, st05:`0x80105220` |
-| 18 | 2 | 2 | 128 | st08:`0x80102158`, st0b:`0x801024dc` |
-| 19 | 2 | 2 | 104 | st0e:`0x8010185c`, st13:`0x8010bf5c` |
-| 20 | 2 | 2 | 76 | st00:`0x801031e8`, st1a:`0x801082b4` |
+| 1 | 250 | 36 | 60 | main:`0x800433c0`, main:`0x80043f34`, main:`0x8004495c`, main:`0x80044ab0`, main:`0x80044c58`, main:`0x80045074`, +244 more |
+| 2 | 110 | 25 | 60 | st00:`0x8010cda8`, st00:`0x8010d18c`, st00:`0x8010d25c`, st00:`0x8010d3ac`, st00:`0x8010d4fc`, st00:`0x8010d768`, +104 more |
+| 3 | 90 | 18 | 60 | st03:`0x8010940c`, st03:`0x801097f4`, st03:`0x80109ab4`, st03:`0x80109cf8`, st03:`0x8010a100`, st04:`0x801039e4`, +84 more |
+| 4 | 49 | 18 | 60 | st00:`0x80113010`, st00:`0x80113130`, st00:`0x801134e4`, st00:`0x801135a0`, st00:`0x80113768`, st00:`0x80113bb4`, +43 more |
+| 5 | 38 | 18 | 60 | main:`0x800485e4`, main:`0x8005c720`, main:`0x8005c868`, main:`0x8005c978`, st03:`0x80101d18`, st03:`0x80104328`, +32 more |
+| 6 | 36 | 18 | 60 | st00:`0x80113ea4`, st02:`0x801056e8`, st03:`0x80110bec`, st05:`0x801230e8`, st06:`0x8010c3cc`, st06:`0x80114450`, +30 more |
+| 7 | 31 | 18 | 64 | main:`0x80068d64`, st00:`0x8010190c`, st00:`0x80102018`, st01:`0x8010045c`, st02:`0x80101c80`, st03:`0x80104b40`, +25 more |
+| 8 | 26 | 16 | 24 | st00:`0x8010134c`, st00:`0x80101b54`, st00:`0x80102fa8`, st00:`0x80103234`, st02:`0x80101fc0`, st06:`0x80101f04`, +20 more |
+| 9 | 21 | 15 | 156 | st03:`0x8010c4c4`, st05:`0x8010b814`, st05:`0x801116f0`, st05:`0x801204c4`, st06:`0x8010d050`, st08:`0x801072c8`, +15 more |
+| 10 | 18 | 18 | 444 | st03:`0x80107d80`, st04:`0x80102358`, st05:`0x8010d5fc`, st06:`0x80109544`, st08:`0x80102d90`, st0a:`0x80104c14`, +12 more |
+| 11 | 17 | 17 | 204 | st00:`0x801068a8`, st03:`0x8010b96c`, st05:`0x80110b98`, st06:`0x8010c4f8`, st08:`0x80106770`, st09:`0x80109ed4`, +11 more |
+| 12 | 16 | 16 | 84 | st07:`0x8010021c`, st09:`0x8010061c`, st0a:`0x80100530`, st0b:`0x80100598`, st0d:`0x801003a4`, st0e:`0x8010031c`, +10 more |
+| 13 | 15 | 15 | 80 | main:`0x800437a8`, st05:`0x80126940`, st06:`0x8011448c`, st0a:`0x80113174`, st0c:`0x8010a590`, st10:`0x8010af4c`, +9 more |
+| 14 | 11 | 11 | 656 | st00:`0x80118b1c`, st09:`0x80116c14`, st0a:`0x80113d90`, st0b:`0x80114360`, st0c:`0x8010b064`, st10:`0x8010eb64`, +5 more |
+| 15 | 11 | 10 | 20 | st00:`0x80102258`, st01:`0x8010068c`, st05:`0x801019c8`, st09:`0x80102648`, st13:`0x8010da20`, st16:`0x801010b8`, +5 more |
+| 16 | 10 | 10 | 360 | st03:`0x8010bf4c`, st05:`0x80111178`, st06:`0x8010cad8`, st08:`0x80106d50`, st0a:`0x80107c14`, st0c:`0x80105ca8`, +4 more |
+| 17 | 10 | 10 | 160 | st03:`0x8010089c`, st04:`0x801004f4`, st06:`0x80100764`, st08:`0x801005f0`, st0c:`0x80100e34`, st0f:`0x8010025c`, +4 more |
+| 18 | 9 | 9 | 240 | st03:`0x8010e4d8`, st05:`0x80116578`, st06:`0x80115abc`, st08:`0x80107b80`, st0a:`0x8010b848`, st0c:`0x801087c8`, +3 more |
+| 19 | 9 | 6 | 24 | st08:`0x80106d38`, st09:`0x80102270`, st09:`0x801024a8`, st12:`0x80104ae0`, st16:`0x80101b08`, st1b:`0x8010070c`, +3 more |
+| 20 | 8 | 8 | 1036 | st03:`0x80111524`, st05:`0x80123a20`, st06:`0x8011fe3c`, st08:`0x8010b248`, st0c:`0x80109b1c`, st12:`0x801070d0`, +2 more |
 
 ## Units sharing the most code
 
@@ -207,24 +207,24 @@ Pairs of units co-appearing in the most cross-unit exact-match groups.
 
 | Units | Shared groups |
 |---|---|
-| st13 / st1a | 121 |
-| st05 / st08 | 117 |
-| st05 / st06 | 113 |
-| st03 / st05 | 110 |
-| st05 / st10 | 105 |
-| st0a / st0c | 105 |
-| st0c / st10 | 103 |
-| st0c / st11 | 103 |
-| st08 / st10 | 101 |
-| st10 / st11 | 101 |
-| st09 / st13 | 100 |
-| st0a / st10 | 100 |
-| st0a / st11 | 100 |
-| st06 / st08 | 99 |
-| st0e / st13 | 97 |
-| st0e / st14 | 97 |
-| st09 / st14 | 95 |
-| st12 / st1b | 95 |
-| st08 / st1b | 94 |
-| st05 / st19 | 93 |
+| st05 / st06 | 133 |
+| st05 / st08 | 133 |
+| st13 / st1a | 130 |
+| st03 / st05 | 117 |
+| st05 / st10 | 114 |
+| st06 / st08 | 111 |
+| st0a / st0c | 110 |
+| st08 / st10 | 109 |
+| st0c / st10 | 109 |
+| st09 / st13 | 108 |
+| st0c / st11 | 108 |
+| st10 / st11 | 108 |
+| st09 / st14 | 106 |
+| st0a / st10 | 105 |
+| st0a / st11 | 105 |
+| st0e / st14 | 102 |
+| st03 / st1b | 101 |
+| st12 / st1b | 101 |
+| st05 / st19 | 100 |
+| st08 / st1b | 100 |
 
