@@ -74,17 +74,17 @@ static void model(u8 *r, int flaw, Calls *calls) {
     s32 f6;
 
     calls->n = 0;
-    angle = r[0x09];
-    st = (r[0x0A] - 1u) & 0xFFu;
-    r[0x0A] = (u8)st;
+    angle = r[0x09]; /* PS1-layout */
+    st = (r[0x0A] - 1u) & 0xFFu; /* PS1-layout */
+    r[0x0A] = (u8)st; /* PS1-layout */
     if (flaw == 10 ? st != 0 : (flaw == 11 ? st == 1 : st == 0)) {
         calls->off[calls->n++] = REC;
     }
-    r[0x09] = (u8)(r[0x09] + (flaw == 12 ? 2 : 1));
+    r[0x09] = (u8)(r[0x09] + (flaw == 12 ? 2 : 1)); /* PS1-layout */
     if (flaw != 4) {
-        angle = r[0x09];
+        angle = r[0x09]; /* PS1-layout */
     }
-    f6e = (rd16(r + 0x6E) - (flaw == 2 ? 0x201u : 0x200u)) & 0xFFFFu;
+    f6e = (rd16(r + 0x6E) - (flaw == 2 ? 0x201u : 0x200u)) & 0xFFFFu; /* PS1-layout */
     f6 = (s16)f6e;
     if (f6 > (flaw == 1 ? 0xF00 : 0x1000)) {
         f6 = 0x1000;
@@ -92,13 +92,13 @@ static void model(u8 *r, int flaw, Calls *calls) {
     if (f6 < 0 && flaw != 3) {
         f6 = 0;
     }
-    wr16(r + 0x6E, (u32)f6);
-    wr32(r + 0x8C, diag);
-    wr32(r + 0x90, 0);
-    wr32(r + 0x94, diag);
-    wr32(r + 0x98, 0);
-    wr32(r + 0x9C, diag);
-    memcpy(&m, r + 0x8C, sizeof(m));
+    wr16(r + 0x6E, (u32)f6); /* PS1-layout */
+    wr32(r + 0x8C, diag); /* PS1-layout */
+    wr32(r + 0x90, 0); /* PS1-layout */
+    wr32(r + 0x94, diag); /* PS1-layout */
+    wr32(r + 0x98, 0); /* PS1-layout */
+    wr32(r + 0x9C, diag); /* PS1-layout */
+    memcpy(&m, r + 0x8C, sizeof(m)); /* PS1-layout */
     if (flaw != 16) {
         RotMatrixY((s32)(angle << (flaw == 5 ? 7 : 8)), &m);
     }
@@ -106,15 +106,15 @@ static void model(u8 *r, int flaw, Calls *calls) {
     v.vy = flaw == 6 ? 0x1000 : f6;
     v.vz = flaw == 7 ? 0x1001 : 0x1000;
     v.pad = 0;
-    if (flaw == 9 || r[0x03] == 0) {
-        wr16(r + 0xAE, rd16(r + 0xAE) - (flaw == 8 ? 0x81u : 0x80u));
+    if (flaw == 9 || r[0x03] == 0) { /* PS1-layout */
+        wr16(r + 0xAE, rd16(r + 0xAE) - (flaw == 8 ? 0x81u : 0x80u)); /* PS1-layout */
     }
     if (flaw != 17) {
         ScaleMatrix(&m, &v);
     }
-    memcpy(r + 0x8C, &m, sizeof(m));
+    memcpy(r + 0x8C, &m, sizeof(m)); /* PS1-layout */
     c = (u32)(f6 >> (flaw == 13 ? 4 : 5));
-    wr32(r + 0xB4, c | ((c << 8) | (flaw == 14 ? 0u : 0x02000000u)) | (c << 16));
+    wr32(r + 0xB4, c | ((c << 8) | (flaw == 14 ? 0u : 0x02000000u)) | (c << 16)); /* PS1-layout */
 }
 
 static int same_calls(const Calls *a, const Calls *b) {
