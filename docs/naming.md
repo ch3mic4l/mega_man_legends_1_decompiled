@@ -2292,3 +2292,5 @@ The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addr
 | `func_80129EC4` | `Stg_place_owner_orbit_sprite` | st1a | Owner/player-relative orbit sprite; FUNCTIONAL proposal. |
 
 | `func_801066A0` | `Stg_cutscene_player_track_step` | st1a | Age-driven player placement and track calls; FUNCTIONAL proposal. |
+
+| `func_8011BDD8` | `Stg_draw_radial_bands` | st1a | Typed radial-band table and packet renderer; FUNCTIONAL proposal. |

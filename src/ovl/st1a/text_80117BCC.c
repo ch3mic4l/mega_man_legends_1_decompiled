@@ -2142,6 +2142,10 @@ typedef struct { s16 start, radius, angle, height; } StgRingBand;
 PS1_LAYOUT(StgRingBand, 8);
 extern StgRingBand D_80132DFC[];
 u32 *func_8002D464(void);
+/* Draws the active radial bands for one byte-selected actor slot.
+ * Reads the band table and age again after allocating each packet.
+ * Computes wrapped trig offsets, captures source coordinates, then fills the packet.
+ * The allocator is required to return the packet the original code dereferences. */
 void func_8011BDD8(StgRec *record, s32 index) {
     u32 slot = (u8)index;
     /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte.
