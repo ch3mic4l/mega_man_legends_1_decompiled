@@ -950,8 +950,6 @@ void func_80129714(void *record) {
         packet[4] = point.word[1];
         packet[6] = 0x40;
         packet[8] = 0;
-
-
     }
 }
 #else

@@ -8,8 +8,10 @@
  * cursor only 0x28 on, w 0x13F, h 0xEF, len 4, code without |2, |1 for |2, grey mask 0xFF, only r written, the links in the other order, no link of the draw-mode packet, x0 = 1,
  * the tile drawn for v = 0 as well, the table at +0x70. */
 #include "functest.h"
+#include "wraps.h"
 
 #include "common.h"
+#include "psyq/libgpu.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -173,14 +175,6 @@ void functest_st1a_func_801022DC(void) {
 
 /* Additional lane cases: every byte, bank, column, aliased OT and rand-side writes. */
 /* DATA-OK: synthetic packets and an instruction-derived lane_flash_model, no game data. */
-#include "functest.h"
-#include "wraps.h"
-#include "runtime.h"
-#include "memmap.h"
-#include "ps1ptr.h"
-#include "psyq/libgpu.h"
-#include <string.h>
-void st1a__func_801022DC(s32, s32);
 extern u8 D_8012F710[];
 extern u32 D_80098934[];
 #define lane_flash_REC 0x1e0000u

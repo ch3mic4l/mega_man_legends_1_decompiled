@@ -7,6 +7,7 @@
  * differ from the asm model on at least three cases): weights swapped, step + 2, steps <= step, floor division, the first two channels swapped, the third and fourth swapped, step not stored,
  * the free skipped, the step compared unwrapped, zero steps not freeing, the to weight steps - step - 1, the from halfword read unsigned. */
 #include "functest.h"
+#include "wraps.h"
 
 #include "common.h"
 #include "ovl/stgrec.h"
@@ -210,15 +211,6 @@ void functest_st1a_func_80122DEC(void) {
 
 /* Additional lane cases: all counter pairs, signed endpoints and callback mutations. */
 /* DATA-OK: synthetic records; the oracle follows signed loads and call/store order. */
-#include "functest.h"
-#include "wraps.h"
-#include "runtime.h"
-#include "ps1ptr.h"
-#include "ovl/stgrec.h"
-#include <stdint.h>
-#include <string.h>
-void st1a__func_80122DEC(StgRec *);
-void st1a__func_80122FA0(StgRec *);
 _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80122DEC),StgFn),"fade handler type");
 _Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80122FA0),StgFn),"fade twin type");
 #define lane_fade_REC 0x1e0000u
