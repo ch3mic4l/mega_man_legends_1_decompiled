@@ -694,7 +694,7 @@ void func_8010BDC0(StgRec *arg0) {
 }
 
 extern u8 D_800C4C53;
-extern s32 D_800C4C58[1];
+extern s32 D_800C4C58;
 
 /* Per-frame step of a hit-reacting object: saves pos, fix and rot to pos2, fix2 and rot2. When bit 0x20000000 of the word at +0xBC is set
  * it plays the sound 0x160 at pos (func_8001A050), adds 1 to the counter D_800C4C58 and, on every fifth count, calls func_80031418 and sets
@@ -706,7 +706,6 @@ extern s32 D_800C4C58[1];
 /* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010BECC(StgRec *rec) {
     s32 n;
-    s32 *cnt;
     s32 bearing;
     u8 *spark;
     u8 *spark2;
@@ -716,9 +715,9 @@ void func_8010BECC(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     if (*(u32 *)((u8 *)rec + 0xBC) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &((StgMove *)rec)->pos);
-        cnt = D_800C4C58; /* the address is formed once and held in a register: the original loads and stores through it */
-        n = *cnt + 1;
-        *cnt = n;
+        /* One scalar counter; add modulo 32 bits as the MIPS addiu does. */
+        n = (s32)((u32)D_800C4C58 + 1u);
+        D_800C4C58 = n;
         if (n % 5 == 0) {
             spark = func_80031418();
             if (spark != NULL) {

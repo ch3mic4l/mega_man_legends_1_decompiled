@@ -1689,3 +1689,16 @@ FTG_V(FTG_D4C0, func_8005D4C0, (void), (), 0, 0, 0)
 FTG_DR(FTG_ST0B_6550, st0b__func_80106550, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST0B_6E4C, st0b__func_80106E4C, (StgRec *a), (a), a, 0, 0)
 
+/* m7-ovlbig2 st08 scene controller. The four signed halfwords of 159C
+ * are packed losslessly into the generic hook's third word pair. */
+FTG_V(FTG_D854, func_8001D854, (u8 a), (a), a, 0, 0)
+FTG_V(FTG_C230, func_8005C230, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
+FTG_R(FTG_A0A8, func_8001A0A8, (s32 a), (a), a, 0, 0)
+FTG_DR(FTG_ST08_1508, st08__func_80101508, (u8 *a, u32 b), (a,b), a, b, 0)
+FTG_D(FTG_ST08_159C, st08__func_8010159C, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
+FTG_D(FTG_ST08_1604, st08__func_80101604, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
+FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
+
+FTG_V(FTG_E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)

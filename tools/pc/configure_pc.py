@@ -258,7 +258,7 @@ FUNCTEST_GEN_WRAPS = ["func_80042238", "func_80042314", "func_8001F1DC", "func_8
                       # st05 func_8010A9EC's test (src/pc/functest/st05_func_8010A9EC.c): the effect starter of main (func_8010B5BC, asm of the overlay, is a strong stand-in in wraps.c)
                       "func_8002C8CC",
                       # st1a func_80116874's test (src/pc/functest/st1a_func_80116874.c): main's block routine
-                      "func_8003648C", "func_80031DCC", "func_80031EF0", "func_8005D4C0",
+                      "func_8003648C", "func_80031DCC", "func_80031EF0", "func_8005D4C0", "func_8001D854", "func_8005C230", "func_8005C23C", "func_8001A0A8", "func_8001E3F0",
                       # st1a func_80100DFC's test (src/pc/functest/st1a_func_80100DFC.c): main's effect starters
                       "func_8001F580", "func_8001EAE8", "func_8001EC0C", "func_8001F070",
                       # Dbg_menu_step's test (src/pc/functest/Dbg_menu_step.c): the sound sync and the player-record copy (func_8001FE38 runs for real)
@@ -328,7 +328,7 @@ FUNCTEST_OVL_DOUBLES = [("st05", ["func_80116254", "func_80116528", "func_80105C
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_8011309C", "func_80113B18"]),
                         # st08 func_80105F1C's test (src/pc/functest/st08_func_80105F1C.c): the move step it calls, in its own overlay
-                        ("st08", ["func_80105B9C", "func_8010B248", "func_8010B774"]),
+                        ("st08", ["func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858", "func_80105B9C", "func_8010B248", "func_8010B774"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean
