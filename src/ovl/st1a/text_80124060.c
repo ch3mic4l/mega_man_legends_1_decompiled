@@ -724,6 +724,9 @@ void func_80125438(StgRec *arg0, s16 *arg1) {
 u32 *func_8002D464(void);
 
 #ifdef NON_MATCHING
+/* Reads the partner frame to choose a rising, held or falling red shade.
+ * Allocates one quad, then writes its position, depth and texture fields.
+ * Position loads retain their order when the record aliases the output packet. */
 void func_801254E8(StgRec *obj, StgRec *partner) {
     u32 age = ((u32)partner->f10 - 5) & 255;
     StgPos *position = &obj->f38;
