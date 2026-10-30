@@ -1613,11 +1613,12 @@ void __wrap_func_8001F580(s16 id, s32 pool, s32 keep) {
         __real_func_8001F580(id, pool, keep);
     }
 }
+u8 *ft_eae8_ret;
 u8 *__real_func_8001EAE8(u8 *rec);
 u8 *__wrap_func_8001EAE8(u8 *rec) {
     if (FTG_ST1A_ON) {
         ft_gen_hook(FTG_EAE8, FTG_ARG(rec), 0, 0);
-        return NULL;
+        return ft_eae8_ret;
     }
     return __real_func_8001EAE8(rec);
 }
