@@ -1064,6 +1064,9 @@ void func_80129B7C(StgRec *arg0) {
 
 extern s32 D_800A39F0[];
 #ifdef NON_MATCHING
+/* Copies its owner position and faces the captured camera x/z point.
+ * Applies sine/cosine offsets and a vertical drop, then reads signed-frame
+ * texture bytes and packs the shade reloaded after the trig calls. */
 void func_80129BD8(void *record) {
     StgFx *rec = record;
     StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
