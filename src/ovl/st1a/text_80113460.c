@@ -2340,7 +2340,19 @@ void func_80117AB4(StgRec *arg0) {
     arg0->f78 = 0;
 }
 
+/* Handler of the table D_80132C18 (StgFnSub shape): func_80117AB4(rec), f08++, func_80118138(rec, sub). The target reads f08 through
+ * the argument register after it is reloaded from the saved copy; no device-free form gets that (1 line off). */
+#ifdef NON_MATCHING
+void func_80117B0C(void *h, void *arg1) {
+    StgRec *arg0 = (StgRec *)h;
+
+    func_80117AB4(arg0);
+    arg0->f08++;
+    func_80118138(arg0, arg1);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80113460", func_80117B0C);
+#endif
 
 /* When arg0's f09 == 0: func_80117910(arg1, 0), func_80117930(arg1, 0), func_800322A8(arg0, 0x11,
  * 0) and arg0's f09++. */
