@@ -17,6 +17,8 @@ Figures are device-free FUNCTIONAL forms, differing lines and built / expected b
 
 | st0d `func_8010B29C` | defined packet halfword, byte-safe record words, PS1-addressed table | 145 | 408 / 620 |
 
+| st0d `func_8010B6E8` | defined packet halfword and byte-safe record words | 118 | 484 / 660 |
+
 The farm permuter `vv2fryxd` produced score zero only with an empty `do { ... } while (0)` scheduling device; that form was rejected. The assembly-derived test `famport1_angles_toward` covers all three copies.
 
 The effect tests compare each copy with an assembly-derived memory model. Changing st11 state 2 to 3 caused 213 of 1496 checks to fail; the original was restored. The bridge calls the real two-argument effect function without changing guarded legacy declarations in st0c/st10.
@@ -24,3 +26,5 @@ The effect tests compare each copy with an assembly-derived memory model. Changi
 The packet tests compare each copy against a separate assembly model, including untouched packet words. Changing the st10 horizontal offset from 0x1F to 0x1E failed 600 of 614 checks; the original was restored.
 
 The 620-byte effect model compares defined packet data; the assembly leaves the high half of packet word 4 unwritten. Changing its 0x11 threshold to 0x10 failed 6 of 716 checks, then the original was restored.
+
+The 660-byte effect model uses the same defined-halfword rule. Changing its vertical increment from 4 to 5 failed 695 of 715 checks, then the original was restored.

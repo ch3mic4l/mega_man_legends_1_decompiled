@@ -3553,7 +3553,35 @@ void func_8010B544(StgRec *arg0) {
     } while (i < 6);
 }
 
+/* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
+#ifdef NON_MATCHING
+void func_8010B6E8(StgRec *arg0, s32 arg1, s8 arg2) {
+    s32 step = arg2;
+    s32 ang = (s16)arg1;
+    s32 a = ((u32)arg1 + 0x400u) & 0xFFF;
+    s32 b;
+    u16 x, y, z;
+    u32 *packet;
+
+    x = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    z = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    y = (u16)((u32)arg0->f1C >> 16) + step * 4; /* PS1-layout */
+    x += (rsin(a) * 100) >> 12;
+    z += (rcos(a) * 100) >> 12;
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg_famport_packet(packet, x, y, z, 0x80 - step * 4);
+
+    b = (a - 0x800) & 0xFFF;
+    x = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    z = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    x += (rsin(b) * 100) >> 12;
+    z += (rcos(b) * 100) >> 12;
+    packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
+    Stg_famport_packet(packet, x, y, z, 0x80 - step * 4);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B6E8);
+#endif
 
 extern u32 D_801124E4[];
 
