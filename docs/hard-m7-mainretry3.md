@@ -223,7 +223,7 @@ Pool: 81 eligible; 133 excluded. Ties use main address.
 | `func_80062028` | `main/game_8005ECE0` | 60 | 252 / 240 | `hard-m7-mainretry2.md:16` | excluded: recent retry: hard-m7-mainretry2.md:16 |
 | `func_80062118` | `main/game_8005ECE0` | 57 | 340 / 356 | `hard-m7-mainasm3.md:8` | eligible |
 | `func_8006227C` | `main/game_8005ECE0` | 55 | 248 / 236 | `hard-m7-mainbig4.md:18` | eligible |
-| `func_80062880` | `main/game_8006259C` | 52 | 352 / 352 | `hard-m7-mainfourth1.md:13` | eligible |
+| `Island_map_marker_draw` | `main/game_8006259C` | 52 | 352 / 352 | `hard-m7-mainfourth1.md:13` | eligible |
 | `func_80063334` | `main/game_80063058` | 4 | 720 / 720 | `hard-m7-statefam1.md:16` | excluded: device-bound: constant 2 assignment in hold comparison (docs/hard-m7-statefam1.md:59-62) |
 | `func_80063BC8` | `main/game_80063BA8` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
 | `func_80063C30` | `main/game_80063BA8` | 31 | 704 / 704 | `hard-m7-mainseventh1.md:18` | excluded: UB: negative subscript before declared object (docs/hard-m7-mainseventh1.md:18-19) |
@@ -275,7 +275,7 @@ Pending closest-first retries; all baseline FUNCTIONAL tiers and tests remain.
 | 30 | `func_8004B1E0` | 48 | 488 / 480 |
 | 31 | `func_8005BFC0` | 48 | 296 / 292 |
 | 32 | `func_8001DA8C` | 50 | 584 / 580 |
-| 33 | `func_80062880` | 52 | 352 / 352 |
+| 33 | `Island_map_marker_draw` | 52 | 352 / 352 |
 | 34 | `func_8006227C` | 55 | 248 / 236 |
 | 35 | `func_80062118` | 57 | 340 / 356 |
 | 36 | `func_80067B7C` | 62 | 404 / 404 |

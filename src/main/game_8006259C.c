@@ -42,7 +42,7 @@ extern s16 D_8008DB28[]; /* the CD file of each page of the two-page mode */
 extern s16 D_8008DB2C[]; /* the same for the three-page mode */
 
 /* The island map screen's step machine (main state 8, step 2; proposed name Island_map_step): returns 1 when the screen is left, else 0. The screen shows a picture of the island (one of its pages: the town
- * with its districts, the gates and portals; seen on the PC build, 2026-10-18) with a blinking marker. Step 0 draws the picture and the marker (Island_map_draw, func_80062880) and reads the pad word once
+ * with its districts, the gates and portals; seen on the PC build, 2026-10-18) with a blinking marker. Step 0 draws the picture and the marker (Island_map_draw, Island_map_marker_draw) and reads the pad word once
  * (D_800C0C2A, before the calls): TRIANGLE, START or SELECT (0x1009) plays sound 0x83 and leaves (the step stays 0); CROSS, R1 or RIGHT (0x4828, START aside, and none of 0x480) turn to the next page,
  * wrapping to page 0 after the last (3 pages when the mode is above 0, else 2), L1 or LEFT (0x480, none of 0x4828) to the previous one, wrapping to the last when it goes below 0, both with sound 0x82 and on to
  * step 1; both groups together or neither do nothing. Step 1 queues the CD file of the new page (D_8008DB28 for mode 0, D_8008DB2C otherwise) and goes to step 2, which waits for the CD to be idle and clears the
@@ -56,7 +56,7 @@ s32 Island_map_step(void) {
 
     switch (map->step) {
     case 0:
-        func_80062880();
+        Island_map_marker_draw();
         Island_map_draw();
         if (pad & 0x1009) {
             func_8001A008(0x83, 1, 0);
@@ -120,13 +120,13 @@ PS1_LAYOUT(MapQuad, 0x28);
 
 typedef struct {
     u8 pad0[0x50];
-    s8 b50; /* the area index (Game_stage) */
-    s8 b51; /* the entry point index */
+    s8 stage; /* Game_stage */
+    s8 entry_point;
 } MapGameWork;
 PS1_LAYOUT(MapGameWork, 0x52);
 
 /* Draws the island map's picture: one flat-grey textured quad over x 0x20..0x11F, y 0..0xF0 (texture page word 0x8C, clut word 0x3E80, texture rows 0..0xF0), linked into the third
- * entry of the current display buffer's ordering table; with it made a no-op on the PC build the picture is gone and only the marker (func_80062880) is left (2026-10-18). Takes the next 0x28 bytes of the
+ * entry of the current display buffer's ordering table; with it made a no-op on the PC build the picture is gone and only the marker (Island_map_marker_draw) is left (2026-10-18). Takes the next 0x28 bytes of the
  * primitive buffer through the scratchpad cursor (+0x70). Called by Island_map_step's step 0, every frame the screen shows. */
 void Island_map_draw(void) {
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
@@ -154,52 +154,55 @@ void Island_map_draw(void) {
     AddPrim(&disp_buf->ot, quad);
 }
 
-extern MapMark D_8008DB34[]; /* per index: the corner (x, y) of the 16 x 16 marker drawn for it */
+extern MapMark Island_map_marker_points[]; /* per index: the corner (x, y) of the 16 x 16 marker drawn for it */
 
 /* Queues the island map's animated marker for the current stage and entry point.
- * Reads D_8008DB34 and the animation phase in scratchpad, advances the packet
+ * Reads Island_map_marker_points and the animation phase in scratchpad, advances the packet
  * cursor, and links the textured quad into the current display buffer.
  * Called every frame by Island_map_step's drawing phase. */
-void func_80062880(void) {
+void Island_map_marker_draw(void) {
     MapGameWork *work = (MapGameWork *)D_800C1B10;
-    u32 *prim_ptr;
+    u32 *primitive_slot;
     MapQuad *quad;
     DispBuf *disp_buf;
-    s32 idx;
+    s32 index;
     s32 x;
     s32 y;
     s32 frame;
+    s32 entry_point;
 
-    switch ((s8)((u8)work->b50 - 3)) {
+    /* NEEDED: caching stage gives 19 differing lines / 356 B, against 352 B. */
+    switch ((s8)(work->stage - 3)) {
     case 0:
     case 24:
-        if (work->b51 < 3) {
-            idx = work->b51;
+        entry_point = work->entry_point;
+        if (entry_point < 3) {
+            index = entry_point;
         } else {
-            idx = 3;
+            index = 3;
         }
         break;
     case 12:
-        idx = 6;
+        index = 6;
         break;
     case 16:
-        idx = 10;
+        index = 10;
         break;
     case 25:
-        idx = 8;
+        index = 8;
         break;
     case 20:
     case 26:
         return;
     default:
-        idx = work->b50;
+        index = work->stage;
         break;
     }
-    x = D_8008DB34[idx].x;
-    y = D_8008DB34[idx].y;
-    prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    quad = PS1_P(MapQuad, *prim_ptr);
-    *prim_ptr = PS1_A((u8 *)quad + 0x28);  /* PS1-layout: the next primitive follows the 0x28-byte quad */
+    x = Island_map_marker_points[index].x;
+    y = Island_map_marker_points[index].y;
+    primitive_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    quad = PS1_P(MapQuad, *primitive_slot);
+    *primitive_slot = PS1_A((u8 *)quad + 0x28);  /* PS1-layout: the next primitive follows the 0x28-byte quad */
     frame = (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 7) << 4;
     quad->tag = 0x09000000;
     quad->tpage = 0x8C;
