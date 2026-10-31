@@ -2395,3 +2395,4 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | m7-stageasm34 | st14 `func_8010C39C`, `func_801059A8`, `func_80112868` | landing impulse, spark update, and strip scroll: comments describe observed behavior; object and effect identities remain unknown |
 
 | m7-stageasm34 | st0a `func_801099DC` and st0c/st10/st11 copies | heading, movement, and sound timers: comments describe observed behavior; actor identity remains unknown |
+| m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |
