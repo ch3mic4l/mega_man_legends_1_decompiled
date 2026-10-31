@@ -587,10 +587,11 @@ void func_801118E0(StgRec *obj) {
     }
 }
 
-/* Rebuilds the matrix at +0x18 (0x1000 on the three diagonal words, f1C and f24 cleared, the first element f0B << 8, then a rotation about
- * Y by f0C << 10) and decrements f0B. When it reaches 0 it calls func_8001B2F0(0x10), adds 1 to f08, clears bit 1 of f00 and sets
- * IDX_TILE_NODE(f44 * 12) = f30. */
-void func_80111AF0(StgRec *obj) {
+/* Rotates the class-0x35 tile object's matrix and counts down its size byte.
+ * On expiry, plays sound 0x10, advances its state and clears flag mask 0x02.
+ * Restores the saved node to the object's IDX tile row.
+ * Runs each frame while the tile object returns to its original state. */
+void Stg_tile_restore_tick(StgRec *obj) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record and the word f44 */
     *(s32 *)((u8 *)obj + 0x18) = 0x1000;
     *(s32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */

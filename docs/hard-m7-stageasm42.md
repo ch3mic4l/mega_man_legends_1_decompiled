@@ -106,7 +106,7 @@ saved register. It is excluded here alongside the historical hard-doc exclusions
 
 | Function | Start | End | Form | Built / expected B | Remainder / evidence |
 |---|---:|---:|---|---:|---|
-| st1d `func_80111AF0` | 3 | 0 | MATCHING | 184 / 184 | Existing `IdxRecord` array row selects its `node` field. This removes the differing `addu` operand order without a scalar alias or early pointer. Fresh linked diff MATCH; quick suite PASS 66,291,913 checks; retained test PASS 413 checks. Production hand mutant `node = f2C` killed 127/413 checks. Required 30-minute farm permuter j409 / wcp3jne0 is still running; result will be recorded before the final report. |
+| st1d `Stg_tile_restore_tick` (`func_80111AF0`) | 3 | 0 | MATCHING | 184 / 184 | Existing `IdxRecord` array row selects its `node` field. This removes the differing `addu` operand order without a scalar alias or early pointer. Fresh linked diff MATCH; quick suite PASS 66,291,913 checks; retained test PASS 413 checks. Production hand mutant `node = f2C` killed 127/413 checks. Required 30-minute farm permuter j409 / wcp3jne0 is still running; result will be recorded before the final report. |
 
 ## Eligible ranking
 

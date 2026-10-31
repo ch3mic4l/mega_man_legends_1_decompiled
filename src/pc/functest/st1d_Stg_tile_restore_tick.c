@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of `func_80111AF0` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__func_80111AF0): the tick of an object that
- * func_80111D78 made (class 0x35). The asm (func_80111AF0.s of the matching build's split, 184 bytes), step by step, R the record (a0):
+/* Equivalence test of `Stg_tile_restore_tick` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__Stg_tile_restore_tick): the tick of an object that
+ * func_80111D78 made (class 0x35). The asm (Stg_tile_restore_tick.s of the matching build's split, 184 bytes), step by step, R the record (a0):
  *   - the words at R + 0x18, + 0x20, + 0x28 = 0x1000 and the words at + 0x1C, + 0x24 = 0 (a 3x3 matrix of halfwords: the identity with the first halfword and its neighbour);
  *   - a0 = lb R[0xC] << 10; the halfword at R + 0x18 = lbu R[0xB] << 8 (stored in the delay slot of the call, so before it); RotMatrixY(a0, R + 0x18) (a real library routine: it multiplies the
  *     matrix by the turn, so the halfword written above is the m00 it turns);
@@ -26,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_80111AF0(StgRec *obj);
+void st1d__Stg_tile_restore_tick(StgRec *obj);
 void func_8001B2F0(s16 voice);
 
 #define O_REC 0x0016D000u /* the record (0x50 bytes) */
@@ -100,7 +100,7 @@ static int af0_same_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     memcpy(snap_scr, g_scratch, PS1_SCRATCH_SIZE);
     pc_snd_reset();
-    st1d__func_80111AF0((StgRec *)(ps1ram + O_REC));
+    st1d__Stg_tile_restore_tick((StgRec *)(ps1ram + O_REC));
     kc = *pc_snd_record(PC_SND_SsUtKeyOffV);
     memcpy(img_c, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_c, g_scratch, PS1_SCRATCH_SIZE);
@@ -112,7 +112,7 @@ static int af0_same_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(img_m, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_m, g_scratch, PS1_SCRATCH_SIZE);
     if (kc.calls != km.calls || (km.calls != 0 && kc.arg[0] != km.arg[0])) {
-        fprintf(stderr, "st1d func_80111AF0 (%s): the sound calls differ (C %u calls, voice %d; asm %u calls, voice %d)\n", what, kc.calls, kc.arg[0], km.calls, km.arg[0]);
+        fprintf(stderr, "st1d Stg_tile_restore_tick (%s): the sound calls differ (C %u calls, voice %d; asm %u calls, voice %d)\n", what, kc.calls, kc.arg[0], km.calls, km.arg[0]);
         ok = 0;
     }
     if (memcmp(img_c, img_m, PS1_RAM_SIZE) != 0 || memcmp(scr_c, scr_m, PS1_SCRATCH_SIZE) != 0) {
@@ -121,7 +121,7 @@ static int af0_same_run(const char *what, unsigned seen[NFLAW + 1]) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (img_c[k] != img_m[k])
                 break;
-        fprintf(stderr, "st1d func_80111AF0 (%s): the C and the asm model differ (first image byte 0x%X)\n", what, (unsigned)k);
+        fprintf(stderr, "st1d Stg_tile_restore_tick (%s): the C and the asm model differ (first image byte 0x%X)\n", what, (unsigned)k);
         ok = 0;
     }
     for (f = 1; f <= NFLAW; f++) {
@@ -182,13 +182,13 @@ static int lits(void) {
     af0_wr32(O_REC + 0x44, 2);
     af0_wr32(O_IDX8 + 24, 0);
     pc_snd_reset();
-    st1d__func_80111AF0((StgRec *)(ps1ram + O_REC));
+    st1d__Stg_tile_restore_tick((StgRec *)(ps1ram + O_REC));
     if (pc_snd_record(PC_SND_SsUtKeyOffV)->calls != 1 || pc_snd_record(PC_SND_SsUtKeyOffV)->arg[0] != 0x10) {
-        fprintf(stderr, "st1d func_80111AF0: literal (fires): the sound 0x10 is not played once\n");
+        fprintf(stderr, "st1d Stg_tile_restore_tick: literal (fires): the sound 0x10 is not played once\n");
         ok = 0;
     }
     if (af0_rd8(O_REC + 0xB) != 0 || af0_rd8(O_REC + 8) != 4 || af0_rd8(O_REC + 0) != 0xFD || af0_rd32(O_IDX8 + 24) != (PS1_KSEG0_BASE + 0x00123456u)) {
-        fprintf(stderr, "st1d func_80111AF0: literal (fires): +B %02X +8 %02X +0 %02X node word %08X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0), af0_rd32(O_IDX8 + 24));
+        fprintf(stderr, "st1d Stg_tile_restore_tick: literal (fires): +B %02X +8 %02X +0 %02X node word %08X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0), af0_rd32(O_IDX8 + 24));
         ok = 0;
     }
     memset(&ref, 0, sizeof ref);
@@ -198,7 +198,7 @@ static int lits(void) {
     rw[0] = (s16)(1 << 8);
     RotMatrixY((s32)(0x0Cu << 10), &ref);
     if (memcmp(&ref, ps1ram + O_REC + 0x18, 18) != 0) {
-        fprintf(stderr, "st1d func_80111AF0: literal (fires): the matrix is not the identity with m00 = 0x100 turned by 0xC * 0x400\n");
+        fprintf(stderr, "st1d Stg_tile_restore_tick: literal (fires): the matrix is not the identity with m00 = 0x100 turned by 0xC * 0x400\n");
         ok = 0;
     }
     /* byte +B = 3: counts down to 2, nothing else but the matrix changes */
@@ -209,13 +209,13 @@ static int lits(void) {
     af0_wr32(O_REC + 0x44, 2);
     af0_wr32(O_IDX8 + 24, 0);
     pc_snd_reset();
-    st1d__func_80111AF0((StgRec *)(ps1ram + O_REC));
+    st1d__Stg_tile_restore_tick((StgRec *)(ps1ram + O_REC));
     if (pc_snd_record(PC_SND_SsUtKeyOffV)->calls != 0) {
-        fprintf(stderr, "st1d func_80111AF0: literal (counts): a sound is played\n");
+        fprintf(stderr, "st1d Stg_tile_restore_tick: literal (counts): a sound is played\n");
         ok = 0;
     }
     if (af0_rd8(O_REC + 0xB) != 2 || af0_rd8(O_REC + 8) != 0xA8 || af0_rd8(O_REC + 0) != 0xA0 || af0_rd32(O_IDX8 + 24) != 0) {
-        fprintf(stderr, "st1d func_80111AF0: literal (counts): +B %02X +8 %02X +0 %02X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0));
+        fprintf(stderr, "st1d Stg_tile_restore_tick: literal (counts): +B %02X +8 %02X +0 %02X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0));
         ok = 0;
     }
     /* byte +B = 0: wraps to 0xFF, nothing fires */
@@ -224,16 +224,16 @@ static int lits(void) {
         ps1ram[O_REC + k] = (u8)(0xA0 + k);
     af0_wr8(O_REC + 0xB, 0);
     af0_wr32(O_REC + 0x44, 2);
-    st1d__func_80111AF0((StgRec *)(ps1ram + O_REC));
+    st1d__Stg_tile_restore_tick((StgRec *)(ps1ram + O_REC));
     if (af0_rd8(O_REC + 0xB) != 0xFF || af0_rd8(O_REC + 8) != 0xA8 || af0_rd8(O_REC + 0) != 0xA0) {
-        fprintf(stderr, "st1d func_80111AF0: literal (wraps): +B %02X +8 %02X +0 %02X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0));
+        fprintf(stderr, "st1d Stg_tile_restore_tick: literal (wraps): +B %02X +8 %02X +0 %02X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0));
         ok = 0;
     }
     memcpy(ps1ram, snap, PS1_RAM_SIZE);
     return ok;
 }
 
-void functest_st1d_func_80111AF0(void) {
+void functest_st1d_Stg_tile_restore_tick(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -257,7 +257,7 @@ void functest_st1d_func_80111AF0(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1d_func_80111AF0: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st1d_Stg_tile_restore_tick: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
