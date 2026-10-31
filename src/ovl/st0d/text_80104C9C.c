@@ -1878,7 +1878,7 @@ typedef struct {
 } St0dCamEnt;
 PS1_LAYOUT(St0dCamEnt, 12);
 
-/* Holds the player during a camera scene, waits for dialogue/fades, then
+/* Stg_camera_scene_step (proposed): holds the player during a camera scene, waits for dialogue/fades, then
  * restores control and optionally publishes a camera request before release. */
 void func_80108040(void *object, void *args) {
     StgRec *rec = (StgRec *)object;

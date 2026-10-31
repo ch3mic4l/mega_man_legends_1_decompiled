@@ -672,7 +672,7 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 #ifdef NON_MATCHING
 s32 func_801020E0(StgRec *arg0);
 extern u32 D_80113E90[];
-/* Saves the actor transform, dispatches its state, and advances animation
+/* Stg_actor_effect_step (proposed): saves the actor transform, dispatches its state, and advances animation
  * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
 void func_80101510(u8 *object) {
     StgRec *actor = (StgRec *)object;

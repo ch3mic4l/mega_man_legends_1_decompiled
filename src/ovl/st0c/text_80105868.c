@@ -2078,7 +2078,7 @@ void func_80109814(StgRec *arg0) {
     }
 }
 
-/* Turns the route walker toward its next point, runs its arrival and contact handlers,
+/* Stg_route_turn_step (proposed): turns the route walker toward its next point, runs its arrival and contact handlers,
  * adjusts its speed, then refreshes the route heading from the current position. */
 #ifdef NON_MATCHING
 void func_80109B1C(StgRec *rec);
