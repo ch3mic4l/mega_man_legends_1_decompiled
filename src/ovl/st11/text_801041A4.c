@@ -1201,6 +1201,7 @@ void func_801067C0(StgRec *actor) {
 
 #ifdef NON_MATCHING
 void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+/* Turn toward the player, launch a shot and effect, and advance the burst. */
 void func_80106964(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;
