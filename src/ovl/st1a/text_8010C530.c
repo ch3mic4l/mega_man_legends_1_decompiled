@@ -1128,7 +1128,26 @@ void func_8010E430(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Applies the landing impulse, then advances the actor. */
+void func_8010E470(StgRec *arg0) {
+    func_8010E564(arg0);
+    if ((s8)arg0->f74 == 0) {
+        if (arg0->f09 == 6) {
+            arg0->f44 = 0x40;
+            arg0->f46 = -0xe0;
+        } else {
+            arg0->f44 = 0x40;
+            arg0->f46 = -0xa0;
+        }
+        arg0->f4E = 0x20;
+        arg0->state++;
+    }
+    func_8010E588(arg0);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010E470);
+#endif
 
 /* Calls func_8010E564(rec). When the signed byte f74 is 0: with f09 == 6 it sets fAC = 4, f09 =
  * 7, state = 0, otherwise it calls func_8010E624(rec). When f74 is nonzero it calls

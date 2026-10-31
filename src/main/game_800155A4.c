@@ -415,6 +415,7 @@ typedef struct {
     u8 pad0[0x80];
     P_TAG ot4;
 } FrameBuf;
+PS1_LAYOUT(FrameBuf, 0x84);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. Not
@@ -425,6 +426,7 @@ typedef struct {
  * scratchpad byte 0 selects) behind slot 4 of the buffer's small table, as func_800137D4 does for the title scene. */
 void func_80015DB4(void) {
     u8 *ot;
+    FrameBuf *db;
 
     func_800175D8();
     func_800679B8();
@@ -451,7 +453,9 @@ void func_80015DB4(void) {
     func_800175FC();
     func_80028DE0();
     ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
-    addPrims(&PS1_P(FrameBuf, D_80098934[0])->ot4, ot + 0x3FFC, ot);
+    db = PS1_P(FrameBuf, D_80098934[0]);
+    /* PS1-layout: each buffer has 4096 ordering-table words. */
+    addPrims(&db->ot4, &((u32 (*)[0x1000])D_800A4D40)[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][0xFFF], ot);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", func_80015DB4);

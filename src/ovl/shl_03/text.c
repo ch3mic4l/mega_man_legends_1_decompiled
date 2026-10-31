@@ -112,55 +112,54 @@ void func_800D8CF4(ShlSrc *arg0);
  * word +0x8C, registers the record in the near-object table (func_800D8D5C) and on odd frames spawns the trail effect (func_800D8CF4);
  * past that value the record is freed (PS1-layout record offsets). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: defined byte copies and a sequenced age update change the PS1 schedule. */
 void func_800D8A7C(u8 *rec) {
     StgRec *r = (StgRec *)rec;
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 pad[8]; /* matching form: unused; the original's frame is 0x40 bytes, 0x20 more than the live locals need */
+    u16 x, y, z;
+    u8 age;
+    s16 impact_pos[3];
 
-    if ((func_80037694((u8 *)r, 0x20) != 0) || (r->f7C != 0)) {
-        func_800D8C6C((u8 *)r);
-        func_800398F8(0x14, 0x64, 0xFA0, (s16 *)((u8 *)r + 0x14)); /* PS1-layout: position at +0x14 */
-        func_80031930((u8 *)r);
+    if (func_80037694(rec, 0x20) != 0 || r->f7C != 0) {
+        func_800D8C6C(rec);
+        impact_pos[0] = r->pos.x;
+        impact_pos[1] = r->pos.y;
+        impact_pos[2] = r->pos.z;
+        func_800398F8(0x14, 0x64, 0xFA0, impact_pos);
+        func_80031930(rec);
         return;
     }
-    r->f34 = r->f1C;
-    *(u32 *)((u8 *)r + 0x38) = r->f20; /* PS1-layout: the words at +0x38 and +0x3C */
-    *(u32 *)((u8 *)r + 0x3C) = r->f24; /* PS1-layout */
-    r->f40 = r->f28;
-    *(StgPos *)((u8 *)r + 0x2C) = r->pos; /* PS1-layout: the copy of the position at +0x2C */
+    memcpy(rec + 0x34 /* PS1-layout */, rec + 0x1C /* PS1-layout */, 0x10); /* PS1-layout */
+    memcpy(rec + 0x2C /* PS1-layout */, rec + 0x14 /* PS1-layout */, 8); /* PS1-layout */
     if (r->f0B < 15) {
-        r->f44 += r->f4C;
-        r->f46 += r->f4E;
-        r->f48 += r->f50;
+        r->f44 = (u16)r->f44 + (u16)r->f4C;
+        r->f46 = (u16)r->f46 + (u16)r->f4E;
+        r->f48 = (u16)r->f48 + (u16)r->f50;
     }
-    if (r->f0B++ < func_80037634(D_800B51B0, 3)) {
-        if (r->f0B & 1) {
-            *(u8 *)((u8 *)r + 0x96) = 0xA0; /* PS1-layout: the bytes 0x96 and 0x97 of f94 */
-            *(u8 *)((u8 *)r + 0x97) = 0x60; /* PS1-layout */
-        } else {
-            *(u8 *)((u8 *)r + 0x96) = 0x80; /* PS1-layout */
-            *(u8 *)((u8 *)r + 0x97) = 0x80; /* PS1-layout */
-        }
-        r->f1C += (u32)(s32)r->f44 << 8;
-        r->f20 += (u32)(s32)r->f46 << 8;
-        r->f24 += (u32)(s32)r->f48 << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
-        r->f8C = 0x2C808080;
-        r->pos.x = x;
-        *(u16 *)&r->f90 = x; /* PS1-layout: the halfwords 0x90, 0x92 and 0x94 of the words f90 and f94 */
-        r->pos.y = y;
-        *(u16 *)((u8 *)r + 0x92) = y; /* PS1-layout */
-        r->pos.z = z;
-        *(u16 *)&r->f94 = z; /* PS1-layout */
-    } else {
-        func_80031930((u8 *)r);
+    age = r->f0B++;
+    if (age >= func_80037634(D_800B51B0, 3)) {
+        func_80031930(rec);
         return;
     }
+    if (r->f0B & 1) {
+        rec[0x96] = 0xA0; /* PS1-layout */
+        rec[0x97] = 0x60; /* PS1-layout */
+    } else {
+        rec[0x96] = 0x80; /* PS1-layout */
+        rec[0x97] = 0x80; /* PS1-layout */
+    }
+    r->f1C = (u32)r->f1C + ((u32)(s32)r->f44 << 8);
+    r->f20 += (u32)(s32)r->f46 << 8;
+    r->f24 += (u32)(s32)r->f48 << 8;
+    x = (u32)r->f1C >> 16;
+    y = r->f20 >> 16;
+    z = r->f24 >> 16;
+    r->f8C = 0x2C808080;
+    r->pos.x = x;
+    memcpy(rec + 0x90, &x, 2); /* PS1-layout */
+    r->pos.y = y;
+    memcpy(rec + 0x92, &y, 2); /* PS1-layout */
+    r->pos.z = z;
+    memcpy(rec + 0x94, &z, 2); /* PS1-layout */
     func_800D8D5C(r);
     if (r->f0B & 1) {
         func_800D8CF4((ShlSrc *)r);

@@ -184,4 +184,7 @@ void func_8003A744(void);
  * START screen and the screen-effect starters (game_800485E4.c, game_8005ECE0.c, game_8006259C.c) call it. */
 void func_8002EE90(s32 a, s32 b);
 
+/* Map halfword at a position in stage-rectangle entry n (game_800485E4.c). */
+s32 func_80048D08(s32 n, s16 *pos);
+
 #endif

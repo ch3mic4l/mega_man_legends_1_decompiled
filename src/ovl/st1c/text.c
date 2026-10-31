@@ -611,13 +611,11 @@ extern u8 D_80104360[];
  * and adds 3 to state; case 2 sets fAC from func_80102CC0(f02), f364 = (f56 + 0x800) & 0xFFF and adds 4 to state. Cases 0, 1 and 2 use row
  * 0, 1 and 2 of D_80104370 (row 0 for any other sel); row[rand() & 0xF] is stored in f8 of the sub-record at +0x348 (record +0x350). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: direct field access removes the saved-register pointer device; the PS1 build retains assembly. */
 void func_801010C0(StgRec *rec) {
-    StgSubTail *t;
     u8 *row = D_80104370[0];
     u8 sel = D_80104360[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
         if (rec->f35E == 0) {
@@ -646,7 +644,7 @@ void func_801010C0(StgRec *rec) {
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    rec->f350 = row[rand() & 0xF];
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st1c/nonmatchings/text", func_801010C0);

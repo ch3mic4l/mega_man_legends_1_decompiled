@@ -18,8 +18,8 @@ PS1_LAYOUT(IslandMap, 8);
 
 void Island_map_reset(void);
 s32 Island_map_step(void);
-/* the screen's two draws, called by Island_map_step's step 0: Island_map_draw queues the island picture (a quad over x 0x20..0x11F, y 0..0xF0); func_80062880 (proposed name Island_map_marker_draw) queues the 16 x 16 blinking marker at the point the game stage selects */
+/* the screen's two draws, called by Island_map_step's step 0: Island_map_draw queues the island picture (a quad over x 0x20..0x11F, y 0..0xF0); Island_map_marker_draw queues the 16 x 16 blinking marker at the point the game stage selects */
 void Island_map_draw(void);
-void func_80062880(void);
+void Island_map_marker_draw(void);
 
 #endif

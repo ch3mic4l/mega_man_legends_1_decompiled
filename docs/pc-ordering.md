@@ -64,7 +64,7 @@ function, stored back at the end). The OT entry (`a0`) is a literal-based addres
 | `func_8001456C` | 5 | `D_80098934` + `0x78` | small OT entry 2 |
 | `Game_over_draw` | 1 | `D_80098934` + `0x78` | small OT entry 2 |
 | `func_80016E90` | 2 | `D_80098934` + `0x74` | small OT entry 1 |
-| `func_800627D8`, `func_80062880` | 1 + 1 | `D_80098934` + `0x78` | small OT entry 2 |
+| `func_800627D8`, `Island_map_marker_draw` | 1 + 1 | `D_80098934` + `0x78` | small OT entry 2 |
 
 (Small-OT entry *i* is at display state + `0x70` + 4*i*.) Measured: the library `AddPrim` was met only in the MENU and STAGE phases
 (48 + 10 and 170 calls), none in LIVE: the stage code links with open-coded math. **`ClearOTagR`, all 7 sites:** `func_80011C90`

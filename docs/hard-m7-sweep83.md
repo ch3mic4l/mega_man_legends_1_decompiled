@@ -8,7 +8,7 @@ two retired files (`pc-card-c.md` -> `pc-card.md`, `pc-card-paths.md` -> `pc-car
 
 `tools/pc/walk_farm.py` is **not on master yet** (checked at the start of the task: no `tools/pc/walk_farm.py`; only `swalk.sh`, `walkgen.py`, `datawalk.py`), so no 30-stage x 32-seed table
 was made. The stops come from sweep82's list. After sweep82 every stop it named is either logged hard (`func_8010D7E8`, `func_80100DFC`, `func_801289F4` in `hard-m7-sweep82.md`;
-`st14:func_801132F4`, 60 B, in `hard-m7-swfix7`), or has a FUNCTIONAL on lane3 (`func_80105870`, `func_801088B0`), or is the one below.
+`st14:Stg_test_flag529_scene_zero`, 60 B, in `hard-m7-swfix7`), or has a FUNCTIONAL on lane3 (`func_80105870`, `func_801088B0`), or is the one below.
 
 ## Not converted
 

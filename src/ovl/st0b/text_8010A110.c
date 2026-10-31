@@ -3315,9 +3315,106 @@ void Stg_row_prims_emit(u8 *obj) {
     } while ((u32)(count & 0xFF) < 6U);
 }
 
+#ifdef NON_MATCHING
+extern s16 D_8011B668[];
+/* Emit packets for the active rows of the expanding ring. */
+void func_801102A4(StgRec *r, u16 unused_z, u8 unused_count) {
+    s32 i;
+    (void)unused_z;
+    (void)unused_count;
+    for (i = 0; i < 24; i++) {
+        s16 t = (s16)r->fCC;
+        s16 base = D_8011B668[i * 4];
+        if (base < t && t < base + 16) {
+            u32 *packet = func_8002D464();
+            s32 delta = (u32)r->fCC - (u16)D_8011B668[i * 4];
+            s16 d = (s16)delta;
+            s32 angle = ((u16)D_8011B668[i * 4 + 2] + d * 24) & 0xfff;
+            s32 h = D_8011B668[i * 4 + 3];
+            s32 radius = D_8011B668[i * 4 + 1];
+            s32 rise = (u32)h - (u32)delta * (u32)(h / 16);
+            s16 radial = (u32)radius - (u32)delta * (u32)(radius / 16);
+            s32 red = d < 8 ? (d + 1) * 12 : 0x60;
+            s32 green = d < 8 ? (d + 1) * 28 : 0xe0;
+            s16 x = (u16)r->pos.x + ((rsin(angle) * (s32)radial) >> 12);
+            s16 z = (u16)r->pos.z + ((rcos(angle) * (s32)radial) >> 12);
+            s16 y = (u16)r->pos.y + (u32)rise;
+            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            packet[3] = 0x3d482040;
+            packet[4] = (s32)z;
+            packet[5] = 0x2e205f;
+            packet[6] = 0x40;
+            packet[7] = 0x3f40;
+            packet[8] = 0;
+            packet[9] = 0x3f5f;
+            t = d;
+        }
+        if (t == (s32)D_8011B668[i * 4] + 16) {
+            u16 width;
+            r->f0B--;
+            memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
+            width += 8;
+            memcpy((u8 *)r + 0x98 /* PS1-layout */, &width, sizeof(width));
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_801102A4);
+#endif
 
+
+#ifdef NON_MATCHING
+/* Emit and fade the active rows of the packet ring. */
+void func_80110540(u8 *obj) {
+    StgRec *r = (StgRec *)obj;
+    s32 i;
+    for (i = 0; i < 24; i++) {
+        s32 base = D_8011B668[i * 4];
+        if ((u32)r->fCC < (u32)(base + 16)) {
+            u32 *packet = func_8002D464();
+            u32 elapsed = r->fCC;
+            s32 h = D_8011B668[i * 4 + 3];
+            s32 radius = D_8011B668[i * 4 + 1];
+            s32 angle = (s16)D_8011B668[i * 4 + 2];
+            s32 red, green;
+            u32 height, radial;
+            s16 x, y, z;
+            base = D_8011B668[i * 4];
+            if (elapsed < (u32)base) {
+                red = 0x60;
+                green = 0xe0;
+                height = elapsed * (u32)(h / 16);
+                radial = elapsed * (u32)(radius / 16);
+            } else {
+                u32 delta = elapsed - (u32)base;
+                s16 d = (s16)delta;
+                red = 0x60 - d * 6;
+                green = -0x20 - d * 14;
+                height = (u32)base * (u32)(h / 16) + delta * (u32)(h / 32);
+                radial = (u32)base * (u32)(radius / 16) + delta * (u32)(radius / 32);
+            }
+            x = (u16)r->pos.x + ((rsin(angle) * (s32)(s16)radial) >> 12);
+            z = (u16)r->pos.z + ((rcos(angle) * (s32)(s16)radial) >> 12);
+            y = (u16)r->pos.y + height;
+            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            packet[3] = 0x3d482040;
+            packet[4] = (s32)z;
+            packet[5] = 0x2e205f;
+            packet[6] = 0x30;
+            packet[7] = 0x3f40;
+            packet[8] = 0;
+            packet[9] = 0x3f5f;
+        }
+        if ((u32)r->fCC == (u32)(D_8011B668[i * 4] + 16))
+            r->f0B--;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110540);
+#endif
+
 
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80051BAC(u8 *);
@@ -4610,25 +4707,24 @@ void func_8011325C(StgRec *arg0) {
  * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8011BC4C[2*i + 2], D_8011BC4D[2*i + 2]) packed as u/v and u+0x1F/v+0x1F into
  * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
 #ifdef NON_MATCHING
+typedef struct { u32 xy0, xy1; } StgQuadSource;
+STATIC_ASSERT(sizeof(StgQuadSource) == 8, stgquadsource_size);
 void func_80113324(StgRec *arg0) {
     u32 *packet; s32 count; s32 next; u32 u; u32 v;
-    count = 0;
-    next = 1;
-    do {
+    for (count = 0; count < 5; count++) {
+        next = count + 1;
         u = D_8011BC4C[next * 2];
         v = D_8011BC4D[next * 2];
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
-        packet[2] = *PS1_P(u32, PS1_A(arg0) + count * 8 + 0xCC); /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
+        packet[2] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
         packet[3] = 0x3DC80000 | u | (v << 8);
-        packet[4] = *PS1_P(u32, PS1_A(arg0) + count * 8 + 0xD0); /* PS1-layout */
+        packet[4] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy1; /* PS1-layout */
         packet[5] = (v << 8) | (u + 0x1F) | 0x2A0000;
         packet[6] = 0x64;
         packet[7] = ((v + 0x1F) << 8) | u;
         packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
-        count = next;
-        next = count + 1;
-    } while (count < 5);
+    }
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
@@ -5525,7 +5621,7 @@ void func_80114C94(StgRec *arg0) {
 
 /* Effect handler: ages the record (f09 counts up, f0A counts down) and frees it when f0A reaches 0. A kind-4 record
  * (f3) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40 fades with the counter.
- * FUNCTIONAL: the best plain form is 22 lines off and 4 bytes longer (148 B against 144 B, register allocation: the target keeps the copy
+ * FUNCTIONAL: the best plain form is 21 lines off at the expected 144 B (register allocation: the target keeps the copy
  * of the argument in a1 and the counter in a0; docs/hard-m7-stageasm2.md). */
 #ifdef NON_MATCHING
 void func_80114DAC(StgRec *rec) {
@@ -5544,7 +5640,7 @@ void func_80114DAC(StgRec *rec) {
             *(s16 *)((u8 *)fx + 0x28) = size; /* PS1-layout */
             *(s16 *)((u8 *)fx + 0x18) = size; /* PS1-layout */
         }
-        fx->f40 = (age << 19) | (age << 11) | 0x02000000 | (age << 3);
+        fx->f40 = (age << 3) | (((age << 19) | 0x02000000) | (age << 11));
     }
 }
 #else

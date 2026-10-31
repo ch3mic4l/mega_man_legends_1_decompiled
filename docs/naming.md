@@ -970,7 +970,8 @@ Main state 8 (`func_8001663C`, entered with SELECT in play when the map flag `D_
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `main 0x800627D8` | `Island_map_draw` | func | behaviour: queues the island picture (a flat-grey textured quad over x 0x20..0x11F, y 0..0xF0) into the display buffer's ordering table; called every frame by `func_800625DC` step 0. MATCHING, renamed with the four steps ("Renaming a symbol") |
-| `main 0x80062880` | `func_80062880`, proposed `Island_map_marker_draw` | func | proposed, behaviour: queues the 16 x 16 blinking marker (the frame from the scratchpad halfword at +2) at the point `D_8008DB34` gives for the index the game stage selects. FUNCTIONAL (`src/pc/functest/func_80062880.c`), renamed when it matches |
+| `main 0x80062880` | `Island_map_marker_draw` (was `func_80062880`) | func | behaviour: queues the animated island-map marker using stage and entry point. MATCHING after natural paired corner stores and an explicit entry clamp; renamed in m7-mainretry3. |
+| `main 0x8008DB34` | `Island_map_marker_points` (was `D_8008DB34`) | data | behaviour: array of signed-halfword x/y marker points; the marker selects one by stage and entry point. Shared game work `D_800C1B10` and display-buffer array `D_80098934` retain their names because this draw identifies only their map-facing use. Private MapGameWork fields are `stage` and `entry_point`. |
 | `main 0x8006259C` | `Island_map_reset` (was `func_8006259C`; renamed in m7-swfix23) | func | behaviour: clears the screen's state words and sets the mode (two pages below `b52` 9, three otherwise). FUNCTIONAL (`func_800625DC.c`) |
 | `main 0x800625DC` | `Island_map_step` (was `func_800625DC`; renamed in m7-swfix23) | func | behaviour: step machine: step 0 draws and reads the pad (TRIANGLE / START / SELECT leave with sound 0x83; CROSS / R1 / RIGHT and L1 / LEFT turn the page with sound 0x82), step 1 queues the page's CD file, step 2 waits for the CD. FUNCTIONAL (`func_800625DC.c`) |
 | type `IslandMap` (`include/islandmap.h`, was `SelectMenu`) | `IslandMap` | type | behaviour: the screen's state at `D_800987F0` / `D_800987F4`: `step`, `mode`, `cursor` (the page shown), a spare byte; the fields keep their names (their meaning is the page counter, one comment each) |
@@ -2197,7 +2198,7 @@ with the cut; its comment now says where it is called from.
 | `st08 func_80101604` | `func_80101604` kept (no honest name yet) | func | FUNCTIONAL (m7-stageasm25, functest `st08_func_80101604`): `arg0` -> `rec` (StgRec), `obj` -> `slot`, `cnt` -> `frames`; `D_800C4C54` kept (frame counter, scalar in `text_80102498.c` made `[]` to match xdecl). Behaviour: counts frames; at 900 sets f04 = 6; every 300 frames takes a pool slot; narrows the button masks `D_800C0C26/2A` to the pad bits and clears the left/right bits on a stick over +-0xC8. |
 | `st08 func_801082F0` | `func_801082F0` kept (what scene it is was not seen on screen) | func | FUNCTIONAL (m7-stageasm25 r2; functest `st08_func_801082F0`): `arg0` -> `rec`, `slot` -> `target`, `vec` -> `cam`. Behaviour: 4-state camera scene on `rec->state`: hold the camera on the record `func_80107FF8` returns and clear flag 2 of the player and `rec`; start `func_80063BC8`; restore the camera and flag 2; reset the animation bytes +0x358..+0x35A and end the scene. |
 | `st08 func_8010A418` | `func_8010A418` kept (ground-slope tilt, no better name attested) | func | FUNCTIONAL (m7-stageasm25 r2; functest `st08_func_8010A418`), derived from st05 `func_80121770`: `rec`, `step`, `probe`, `dir_bits`, `h_back`, `h_fwd`, `speed`. Tilts the record pitch f54 to the ground slope sampled by `func_8004920C`. The st06 copy `func_8011CEB4` is still ASM. |
-| `st08 func_80109BF8` | `func_80109BF8` kept (cell-track mover, no better name attested) | func | MATCHING (m7-stageasm25), the st05 `func_80120F50` form carried over: `arg0` -> `rec`, `cell` is the sub-record at 0xCC (`StgSubCCCell`), `side`, `cdir`. Advances fDE by speed; past 0x400 it moves to the next cell and sets pos/f1C/f24; otherwise calls `func_80109FBC`. The st06 copy `func_8011C694` is still ASM. |
+| `st08 func_80109BF8` | `func_80109BF8` kept (cell-track mover, no better name attested) | func | MATCHING (m7-stageasm25), the st05 `func_80120F50` form carried over: `arg0` -> `rec`, `cell` is the sub-record at 0xCC (`StgSubCCCell`), `side`, `cdir`. Advances fDE by speed; past 0x400 it moves to the next cell and sets pos/f1C/f24; otherwise calls `func_80109FBC`. The st06 copy `func_8011C694` is MATCHING (m7-stageasm35). |
 
 ### Main model helpers (m7-mainbig3, 2026-10-29)
 
@@ -2361,9 +2362,130 @@ st08 `func_801018CC` (FUNCTIONAL): proposed `Stg_update_score_scene`, from the m
 | `0x80103ECC` / st1a | `Stage_intro_effect_step` | func (proposed) | Behaviour: saved player pose, staged bursts and linked-effect lifetime; FUNCTIONAL with `st1a_func_80103ECC.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
 | `0x801226E4` / st1a | `Stg_homing_trail_step` | func (proposed) | Behaviour: target steering, trail allocation, fixed-point motion and lifetime; FUNCTIONAL with `st1a_func_801226E4.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
 
+### m7-stageasm28 (2026-10-30)
+
+| Address / overlay | Proposed name | Kind | Source |
+|---|---|---|---|
+| `0x80105578` / st14 | `Stg_effect_motion_step` | func (proposed) | Motion, fading, child spawn and matrix update; FUNCTIONAL with an equivalence test. |
+| `0x8010AF40` / st14 | `Stg_drifting_tint_step` | func (proposed) | Tint, movement, animation and floor collision; FUNCTIONAL with an equivalence test. |
 ### st13 `func_80110E1C` (m7-stageasm32): name kept
 FUNCTIONAL. The short comment and locals describe the state, record and player; the actor's precise role is not established.
 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st13 0x80110E1C` | same | func | kept: stage-intro scene handler, actor identity unknown; sibling st12 `func_80105DA0` |
+
+### m7-stageasm34: actor initialiser family
+
+| Address / overlay | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x8010AC9C`, `st0c 0x80107C1C`, `st10 0x80107940`, `st11 0x80106558` | same | func | Actor setup and descriptor-based height; actor identity unknown. FUNCTIONAL. |
+
+| m7-stageasm34 | st0a `func_8010B548` and st0c/st10/st11 copies | pitch update: comments and readable target/current locals; names remain proposals until the actor role is known |
+
+| m7-stageasm34 | st0a `func_8010B0A8` and st0c/st10/st11 copies | projectile burst update: comments describe the observed behavior; actor identity remains unknown |
+
+| m7-stageasm34 | st0a `func_8010A02C` and st0c/st10/st11 copies | attack spawner: comments describe the observed behavior; actor identity remains unknown |
+
+| m7-stageasm34 | st0a `func_80110AC4` and st0b/st17 copies | expanding packet ring: comment describes the observed emission; effect identity remains unknown |
+
+| m7-stageasm34 | st0a `func_80110D60` and st0b/st17 copies | fading packet ring: comment describes the observed emission; effect identity remains unknown |
+
+| m7-stageasm34 | st0a `func_80101F80` | actor tick and dispatch: comments describe the observed behavior; actor identity remains unknown |
+
+| m7-stageasm34 | st14 `func_8010C39C`, `func_801059A8`, `func_80112868` | landing impulse, spark update, and strip scroll: comments describe observed behavior; object and effect identities remain unknown |
+
+| m7-stageasm34 | st0a `func_801099DC` and st0c/st10/st11 copies | heading, movement, and sound timers: comments describe observed behavior; actor identity remains unknown |
+
+### m7-stageasm27-r2 naming pass
+
+| Address | Name | Kind | Source |
+| `st06 0x80103438` | `St06_step_intro` (proposed); `rec`, `player` | func | Steps the intro state machine; shared fields retain established names. |
+| `st06 0x8011EEBC` | kept; damage and effect locals | func | Applies a hit and creates effects; the object purpose remains uncertain. |
+| `st0e 0x8010E8A0` | `St0e_choose_region_prompt` (proposed); `rec`, `player`, `i` | func | Chooses a map region and advances its prompt. |
+| `st0e 0x80104F10` | `St0e_update_animation` (proposed); `rec`, `move`, `collision` | func | Saves motion and runs the handler, animation and effects. |
+| `st0e 0x8010DC00` | kept; `kind`, `idx`, `count`, `start`, `end`, `angle`, `step` | func | Allocates and initializes radial effects; the object purpose remains uncertain. |
+| `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
+| `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
+
+## m7-stageasm26 r3 review descriptions (2026-10-30)
+
+Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988`, shl_02 `func_800D8854`, shl_0b `func_800D8D14`, st03 `func_801134F4`, st12 `func_801019EC` and st15 `func_801003A0`. The assembly-derived functests replace the old byte-identity-only evidence; removed scheduling devices remain removed. Existing symbol and field names are retained.
+
+## m7-stageasm35 cell-edge turn (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x8011C694` | kept; `rec`, `dispatch_arg`, `side`, `direction`, `cell`; `blend`, `edge_x`, `edge_z` | func / fields | Advances the cell-edge turn and returns to state 1. The object's identity is uncertain, so the public symbol remains unchanged. |
+
+## m7-stageasm35 effect and state driver (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x80114F48` | kept; `owner`, `Stg06EffectWords.words` | func / view | Starts the joint-4 effect and clears its first output word. The effect identity is uncertain. |
+| `st06 0x80115F34` | kept; `hdr` | func / parameter | Dispatches the state handler, conditionally animates and then steps the +0x4E0 sub-record. The public symbol remains pending object identification. |
+
+## m7-stageasm35 st19 release (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st19 0x80104E94` | kept; `actor`, `Stg19ReleaseState.release_flags` | func / field | Animation and sound precede a conditional linked-record release. Its object identity is uncertain; +0x34D is a release flag byte. |
+
+## m7-stageasm35 st19 stage-state step (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st19 0x80113460` | kept; `actor`, `St19Rec14` | func / record | Starts animation 6 in state zero and steps the sub-record in global stages 10 and 30. The sub-record's field meanings remain uncertain. |
+
+## m7-stageasm35 child matrix update (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x80120968` | kept; `child`, `owner`, `owner_state`, `owner_flags` | func / locals | The stored parent address selects the matrix-control and live-mask fields. Public naming waits for the object's identity. |
+
+## m7-stageasm35 cell phase advance (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x8011C5E0`, `0x8011C694` | kept; `rec`, `dispatch_arg`, `cell->dir` | func / fields | The phase handler selects a cell before advancing f09; the turn handler reads the same typed cell direction byte at +0xD8. The table ABI keeps its unused second argument. |
+
+## m7-stageasm35 angle target step (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st0e 0x80106898` | kept; `actor` | func / parameter | Steps the angle words at +0x54/+0x56 until +0x56 equals the signed target at +0xD6. The helper and object identity remain uncertain. |
+
+## m7-stageasm35 cutscene lift (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x80104344` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and its integer copy each frame; frame 0x96 requests stage 6, entry 1. Public naming waits for the cutscene identity. |
+
+## m7-stageasm35 entry-four cutscene lift (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x80105234` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and integer copy; frame 0x96 requests stage 6, entry 4. The cutscene identity remains uncertain. |
+| m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |
+
+## m7-stageasm37 carried overlay families (2026-10-31)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st0e 0x8010DF54` | kept; `effect`, `owner`, `entry`, `spark`, `brightness` | func / locals | Four spark entries follow an owner and feed the existing line helper; expired entries consume the stage row and RNG. The scene-specific effect identity is unconfirmed. |
+| `st0e 0x8010E424` | kept; `effect`, `row`, `phase` | func / locals | Scene-flagged texture scroll rows emit two wrapping strips; the direction byte selects phase addition or subtraction. Texture identity is unconfirmed. |
+| `st06 0x80108520` | kept; `object`, `actor`, `actor_bytes` | func / locals | Saves the actor transform and dispatches its state, with independent collision and effect bits. Actor identity is unconfirmed. |
+| `st19 0x8010A924` | kept; `effect`, `row`, `time`, `start`, `age`, `height` | func / locals | Expanding ring rows emit packets in an open time window and update count and width at its terminal time. Scene identity is unconfirmed. |
+| `st19 0x8010ABC0` | kept; `record`, `effect`, `row`, `start`, `age`, `height_limit` | func / locals | Ring rows rise and fade before retiring at their terminal time; table words have distinct time, radius, angle and height roles. Scene identity is unconfirmed. |
+
+| m7-stageasm39 | st06 `0x80114DC4` kept; `saved`, `distance`, `frames_left` | func / locals | Saved-position countdown and occupancy-mask update; actor identity remains unknown. |
+
+| m7-stageasm39 | st19 `0x80104548` kept; `owner_bytes`, `owner`, `target`, `saved_position`, `turn` | func / locals | Target-following position and heading step; scene-specific object identity remains unknown. |
+
+| m7-stageasm39 | st0e `0x801080AC` kept; `object`, `velocity` | func / locals | Spin-down, marker clear and heading-selected reset effect; object identity is unknown. |
+| m7-stageasm39 | st0e `0x80105228` kept; `object`, `motion`, `descriptors`, `descriptor`, `kind`, `index` | func / locals | Active-motion initialization and descriptor-kind lookup; object identity is unknown. |
+| m7-stageasm39 | st0e `0x80107C94` kept; `object`, `scale`, `spawn_position`, `matrix`, `marker` | func / locals | Damageable-object and marker setup with a heading-selected effect; object and effect identities remain unknown. |
+
+| m7-stageasm42 | st1d `0x80111AF0` → `Stg_tile_restore_tick`; `obj` retained | func / parameter | Class-0x35 tile return countdown, matrix rotation, expiry sound and saved IDX node restoration. Existing shared `StgRec` fields keep their established names. |
+
+| m7-stageasm45 | st14 `0x801132F4` → `Stg_test_flag529_scene_zero`; `rec`, `flag` | func / locals | behaviour: Returns 1 only when scene flag 0x529 is set and the scene record byte is zero. Scene-byte meaning remains unknown; the shared scene global keeps its established name. |

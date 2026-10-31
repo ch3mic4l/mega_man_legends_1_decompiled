@@ -1,5 +1,6 @@
 /* DATA-OK: decompiled code, not game data. The hex literals are record offsets, flag masks and addresses read from the asm; the 1,024-literal limit is passed only because the file is long and commented. */
 #include "common.h"
+#include "psyq/libgpu.h"
 #include "gamehelpers.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
@@ -3187,7 +3188,60 @@ void func_8011284C(StgRec *arg0) {
     arg0->f08++;
 }
 
+#ifdef NON_MATCHING
+/* One 12-byte scroll configuration row. */
+typedef struct {
+    s16 x0, y0, x1, y1;
+    u8 step, pad;
+    u16 flag;
+} St14ScrollRow;
+PS1_LAYOUT(St14ScrollRow, 12);
+typedef struct { u8 pad[0x88]; u32 ot; } St14ScrollDB;
+PS1_LAYOUT(St14ScrollDB, 0x8c);
+extern St14ScrollRow D_801161B0[];
+extern u32 D_80098934[];
+
+/* Scrolls the two enabled strips and advances their phase. */
+void func_80112868(StgRec *r) {
+    St14ScrollRow *row = &D_801161B0[r->f03];
+    s32 a = r->state;
+    u32 *cursor;
+    u32 *ot;
+    DR_MOVE *move;
+    RECT rect;
+    if (!Sce_flag_test(row->flag)) return;
+    cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    if ((s8)r->f0C != 2) {
+        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+        rect.x = row->x0; rect.y = row->y0 + a; rect.w = 16; rect.h = 64 - a;
+        SetDrawMove(move, &rect, row->x0, row->y0 - 64);
+        ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (a) {
+            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+            rect.y = row->y0; rect.h = a;
+            SetDrawMove(move, &rect, row->x0, row->y0 - a);
+            ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    a >>= 1;
+    if ((s8)r->f0C != 1) {
+        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+        rect.x = row->x1; rect.y = row->y1 + a; rect.w = 8; rect.h = 32 - a;
+        SetDrawMove(move, &rect, row->x1, row->y1 - 32);
+        ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (a) {
+            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+            rect.y = row->y1; rect.h = a;
+            SetDrawMove(move, &rect, row->x1, row->y1 - a);
+            ot = &PS1_P(St14ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    if (r->f0B) r->state = (r->state + row->step) & 0x3f;
+    else r->state = (r->state - row->step) & 0x3f;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_80112868);
+#endif
 
 extern u32 D_801161F4[];
 
@@ -3422,20 +3476,18 @@ s32 func_80113290(StgRec *arg0) {
     return 0;
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_func_801132F4.c). The best plain form is 3 differing lines (56 B against 60 B, docs/hard-m7-swfix7.md):
- * the target copies the call result to v1 (`addu v1,v0,zero; beqz v1`) and zeroes the result in the delay slot; cc1 branches on v0 directly.
- *
- * (The tables call it with the record, which it ignores.) Whether scene flag 0x529 is set and the scene record's first byte is 0 (the result is 1 only then, else 0). */
-#ifdef NON_MATCHING
-s32 func_801132F4(StgRec *rec) {
-    if (Sce_flag_test(0x529) != 0) {
-        return D_800C4C48[0] == 0;
+/* Returns 1 when scene flag 0x529 is set and the scene record's first byte is zero.
+ * Used as a record callback; it reads no fields from the supplied record. */
+s32 Stg_test_flag529_scene_zero(StgRec *rec) {
+    s32 flag = Sce_flag_test(0x529);
+
+    if (flag != 0) {
+        if (D_800C4C48[0] == 0) {
+            return 1;
+        }
     }
     return 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_801132F4);
-#endif
 
 /* Returns 1. */
 s32 func_80113330(void) {
