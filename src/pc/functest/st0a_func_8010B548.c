@@ -27,19 +27,19 @@ static void model(u8 *r, u8 *pl, int different, unsigned pitch) {
     unsigned a,b; u32 v;
     /* PS1-layout: assembly-selected bytes and halfwords of record and player. */
     if (!different) {
-        if ((s16)h16(r+0x368)!=(s16)h16(r+0x328)) {
-            a=h16(r+0x368)&0xfff; b=h16(r+0x328)&0xfff;
-            if (a<0x800) w16(r+0x328,helper(a,b,!(b>=0x800 && b<0xfff),0));
-            if (a>=0x800 && a<0xfff) w16(r+0x328,helper(a,b,!(b<0x800),0));
+        if ((s16)h16(r+0x368)!=(s16)h16(r+0x328)) { /* PS1-layout */
+            a=h16(r+0x368)&0xfff; b=h16(r+0x328)&0xfff; /* PS1-layout */
+            if (a<0x800) w16(r+0x328,helper(a,b,!(b>=0x800 && b<0xfff),0)); /* PS1-layout */
+            if (a>=0x800 && a<0xfff) w16(r+0x328,helper(a,b,!(b<0x800),0)); /* PS1-layout */
         }
     } else {
-        memcpy(pl+0xc4,pl+0x14,8);
-        a=h16(r+0x328)&0xfff; b=pitch;
-        w16(r+0x368,b); w16(r+0x328,b);
-        if (a<0x800) w16(r+0x328,helper(a,b,!(b>=0x800 && b<0xfff),1));
-        if (a>=0x800 && a<0xfff) w16(r+0x328,helper(a,b,!(b<0x800),1));
+        memcpy(pl+0xc4,pl+0x14,8); /* PS1-layout */
+        a=h16(r+0x328)&0xfff; b=pitch; /* PS1-layout */
+        w16(r+0x368,b); w16(r+0x328,b); /* PS1-layout */
+        if (a<0x800) w16(r+0x328,helper(a,b,!(b>=0x800 && b<0xfff),1)); /* PS1-layout */
+        if (a>=0x800 && a<0xfff) w16(r+0x328,helper(a,b,!(b<0x800),1)); /* PS1-layout */
     }
-    memcpy(&v,r+0x80,4); w32(r+0x348,v);
+    memcpy(&v,r+0x80,4); w32(r+0x348,v); /* PS1-layout */
 }
 void functest_st0a_func_8010B548(void) {
     static const u16 values[]={0,1,0x1f,0x20,0x21,0x7ff,0x800,0x801,0xffe,0xfff,0x1000,0xffff};

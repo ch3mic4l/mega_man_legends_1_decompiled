@@ -1274,10 +1274,10 @@ void func_801080E8(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
 #endif
 
-#ifdef NON_MATCHING
-s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void func_801083B4(StgRec *, s16, s16);
 void func_8010840C(StgRec *, s16, s16);
+#ifdef NON_MATCHING
+s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void func_80108464(StgRec *, s16, s16);
 void func_801084A8(StgRec *, s16, s16);
 void func_801081EC(StgRec *r) {
@@ -1324,7 +1324,6 @@ void func_801081EC(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801081EC);
 #endif
 
-void func_801083B4(StgRec *arg0, s16 arg1, s16 arg2);
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
 #ifdef NON_MATCHING
 void func_801083B4(StgRec *rec, s16 target, s16 cur) {
@@ -1347,7 +1346,6 @@ void func_801083B4(StgRec *rec, s16 target, s16 cur) {
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801083B4);
 #endif
 
-void func_8010840C(StgRec *arg0, s16 arg1, s16 arg2);
 /* Step the stored angle toward the target by at most 0x20. */
 #ifdef NON_MATCHING
 void func_8010840C(StgRec *rec, s16 target, s16 cur) {
