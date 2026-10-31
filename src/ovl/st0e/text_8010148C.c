@@ -18,6 +18,16 @@
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
 typedef struct {
+    u8 pad00[8];
+    u32 hit;
+    u8 pad0C[0x23];
+    u8 enabled;
+} St0eMarkerBlock;
+PS1_LAYOUT(St0eMarkerBlock, 0x30);
+STATIC_ASSERT(STG_OFF(St0eMarkerBlock, hit) == 8, marker_hit_offset);
+STATIC_ASSERT(STG_OFF(St0eMarkerBlock, enabled) == 0x2F, marker_enabled_offset);
+
+typedef struct {
     u8 pad00[0x10];
     s32 active;
     u8 pad14[0x14];
