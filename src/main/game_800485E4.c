@@ -1290,16 +1290,20 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
  * with the flag 0x4000 in its halfword at +6, while D_800B5224 is 0 and the scratchpad byte 0xFE is not, ends the walk with that byte as the result.
  * Otherwise 0. */
 s32 func_8004AF28(SVECTOR *pos) {
+    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
+    typedef struct {u16 y0, y1, type, flags;} Part;
+    typedef struct {u16 x0, x1, z0, z1;} Bounds;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Part, 8);
+    PS1_LAYOUT(Bounds, 8);
     u16 org[3];
     s16 box[6];
     s32 n, k;
-    u32 p0, p4;
+    Bytes8 point;
 
-    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
-    memcpy(&p4, (u8 *)pos + 4, 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */
+    point = *(Bytes8 *)pos;
     PS1_ORDER();
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
@@ -1307,7 +1311,8 @@ s32 func_8004AF28(SVECTOR *pos) {
     if (n == 0) {
         return 0;
     }
-    for (k = n - 1;; k--) {
+    k = n;
+    while (k-- != 0) {
         s32 tile = Map_tile_by_index(((s16 *)MEMMAP_PTR(SCRATCHPAD(0x118)))[k]);
 
         if (tile <= 0) {
@@ -1318,51 +1323,48 @@ s32 func_8004AF28(SVECTOR *pos) {
                 return 0;
             }
         } else {
-            u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-            u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+            Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            /* PS1-layout: chain slots +4/+8; boxes have parts +8, count +12, stride 16. */
+            u8 *ent = PS1_KUSEG_P(u8, rec->chain & PSX_TAG_ADDR_MASK);
 
-            if (*(u16 *)(rec + 6) & 0xFFF) {
+            if (rec->flags & 0xFFF) {
                 ent = PS1_P(u8, *(u32 *)(ent + 4));
             } else {
                 ent = PS1_P(u8, *(u32 *)(ent + 8));
             }
-            org[0] = *(u16 *)(rec + 0);
-            org[1] = *(u16 *)(rec + 2);
-            org[2] = *(u16 *)(rec + 4);
+            org[0] = rec->x;
+            org[1] = rec->y;
+            org[2] = rec->z;
             if (*(u32 *)(ent + 8) != 0) {
                 do {
-                    u8 *part = PS1_P(u8, *(u32 *)(ent + 8));
+                    Part *part = PS1_P(Part, *(u32 *)(ent + 8)); /* PS1-layout */
+                    Bounds *bounds = (Bounds *)ent;
                     u16 type;
 
-                    box[0] = org[0] + *(u16 *)(ent + 0);
-                    box[1] = org[0] + *(u16 *)(ent + 2);
-                    box[2] = org[2] + *(u16 *)(ent + 4);
-                    box[3] = org[2] + *(u16 *)(ent + 6);
-                    type = *(u16 *)(part + 4);
+                    box[0] = org[0] + bounds->x0;
+                    box[1] = org[0] + bounds->x1;
+                    box[2] = org[2] + bounds->z0;
+                    box[3] = org[2] + bounds->z1;
+                    type = part->type;
                     if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                        u8 *q = part + 6;
                         s32 cnt = *(s32 *)(ent + 0xC);
 
                         do {
-                            box[4] = org[1] + *(u16 *)(part + 0);
-                            box[5] = org[1] + *(u16 *)(q - 4);
-                            func_8004A060(box, *(u16 *)(q - 2));
-                            if ((*(u16 *)q & 0x4000) && D_800B5224[0] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) != 0) {
+                            box[4] = org[1] + part->y0;
+                            box[5] = org[1] + part->y1;
+                            func_8004A060(box, part->type);
+                            if ((part->flags & 0x4000) && D_800B5224[0] == 0 && *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE)) != 0) {
                                 return *(s8 *)MEMMAP_PTR(SCRATCHPAD(0xFE));
                             }
-                            q += 8;
-                            cnt--;
-                            part += 8;
-                        } while (cnt != 0);
+                            part++;
+                        } while (--cnt != 0);
                     }
                     ent += 0x10;
                 } while (*(u32 *)(ent + 8) != 0);
             }
         }
-        if (k == 0) {
-            return 0;
-        }
     }
+    return 0;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);

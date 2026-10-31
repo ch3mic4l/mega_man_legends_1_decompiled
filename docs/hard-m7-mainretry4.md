@@ -75,6 +75,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80039630` | 89 | 42 | FUNCTIONAL | 440 / 440 | Shared camera record; global relocation references and final follow-player loads remain. |
 | `func_80067E6C` | 89 | 75 | FUNCTIONAL | 372 / 396 | B/c sub-record within each 16-byte parent; table and destination address registers remain. |
 | `func_800501E8` | 92 | 88 | FUNCTIONAL | 532 / 536 | Explicit sign branches and direct inclusive magnitude test; mode dispatch and local vector registers remain. |
+| `func_8004AF28` | 99 | 72 | FUNCTIONAL | 720 / 696 | Typed cells, coordinate bounds and parts; reverse while loop; snapshot/copy, dispatch and loop registers remain. |
 
 ### func_80027678
 
@@ -160,3 +161,9 @@ The record initializer uses each actual eight-byte b/c sub-record at +4 of its o
 parent. No cursor advances past the parent array. Its fixture passes 189,962 checks.
 The movement form keeps the inclusive vertical threshold and the existing call order;
 its fixture passes 60,073 checks over all modes, signs and vertical/horizontal branches.
+
+### func_8004AF28
+
+Sixteen cell/coordinate/part and reverse-loop forms were measured. The retained form
+removes the interior part cursor and keeps complete point snapshots before scratchpad
+stores. Its existing fixture passes; the final farm covers all real table handlers.
