@@ -154,16 +154,12 @@ void Island_map_draw(void) {
     AddPrim(&disp_buf->ot, quad);
 }
 
-#ifdef NON_MATCHING
 extern MapMark D_8008DB34[]; /* per index: the corner (x, y) of the 16 x 16 marker drawn for it */
 
-/* Draws the island map's blinking marker (proposed name Island_map_marker_draw): a 16 x 16 quad (texture page word 0x8C, clut word 0x3E80, flat grey, texture rows 0xF0..0xFF, the column
- * from the scratchpad halfword at +2: (value & 7) << 4, so eight frames of animation) around the point (x + 0x18 .. x + 0x27, y - 8 .. y + 7) that D_8008DB34 (a pair of halfwords per index) gives for the index the game
- * stage selects: stages 3 and 27 use the entry point index (b51) capped at 3, stage 15 uses 6, stage 19 uses 10, stage 28 uses 8, stages 23 and 29 draw nothing, any other stage uses the area index (b50, the
- * stage byte itself). With this function made a no-op on the PC build the blue blinking marker is gone from the map and nothing else changes (2026-10-18). Called by Island_map_step's step 0, every frame.
- * FUNCTIONAL: the match attempt stopped at 50 differing lines (tools/diff.py score 310, after 45 minutes by hand and two permuter runs of 25 and 15 minutes): cc1 allocates other registers for the
- * vertex sums (t1/a3/v1 where the original has v1/a3/t0), hoists the load of the cursor above the load of y, and stores the pairs y3/y2 and the last texture halfword in other places; equiv:
- * src/pc/functest/func_80062880.c. */
+/* Queues the island map's animated marker for the current stage and entry point.
+ * Reads D_8008DB34 and the animation phase in scratchpad, advances the packet
+ * cursor, and links the textured quad into the current display buffer.
+ * Called every frame by Island_map_step's drawing phase. */
 void func_80062880(void) {
     MapGameWork *work = (MapGameWork *)D_800C1B10;
     u32 *prim_ptr;
@@ -177,7 +173,11 @@ void func_80062880(void) {
     switch ((s8)((u8)work->b50 - 3)) {
     case 0:
     case 24:
-        idx = work->b51 < 3 ? work->b51 : 3;
+        if (work->b51 < 3) {
+            idx = work->b51;
+        } else {
+            idx = 3;
+        }
         break;
     case 12:
         idx = 6;
@@ -204,14 +204,10 @@ void func_80062880(void) {
     quad->tag = 0x09000000;
     quad->tpage = 0x8C;
     quad->rgbc = 0x2C808080;
-    quad->x0 = x + 0x18;
-    quad->x1 = x + 0x27;
-    quad->x2 = x + 0x18;
-    quad->x3 = x + 0x27;
-    quad->y0 = y - 8;
-    quad->y1 = y - 8;
-    quad->y2 = y + 7;
-    quad->y3 = y + 7;
+    quad->x0 = quad->x2 = x + 0x18;
+    quad->x1 = quad->x3 = x + 0x27;
+    quad->y0 = quad->y1 = y - 8;
+    quad->y2 = quad->y3 = y + 7;
     quad->uv0 = frame | 0xF000;
     quad->uv1 = (frame + 0xF) | 0xF000;
     quad->uv2 = frame | 0xFF00;
@@ -220,9 +216,6 @@ void func_80062880(void) {
     quad->clut = 0x3E80;
     AddPrim(&disp_buf->ot, quad);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8006259C", func_80062880);
-#endif
 
 extern s32 D_800C4C10[]; /* extent unknown; incomplete array preserves absolute addressing */
 
