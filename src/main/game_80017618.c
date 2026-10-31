@@ -120,18 +120,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017734);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800177CC.c
  * (pc_functest: one word to 0x400 words, the region's ends, random ranges). Zeroes
- * the words from `first` up to and including `last`; no match found, docs/hard.md. */
+ * the words from `first` up to and including `last`; 2 lines / 24 vs 20 B, docs/hard-m7-mainretry3.md. */
 void func_800177CC(void *first, void *last) {
     u32 *p = first;
     u32 *end = last;
 
-    for (;;) {
+    do {
         *p = 0;
-        if (p == end) {
-            break;
-        }
-        p++;
-    }
+    } while (end != p++);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
@@ -139,18 +135,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177CC);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/func_800177E0.c
- * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of func_800177CC); no match found, docs/hard.md. */
+ * (pc_functest). Fills the words from `first` up to and including `last` with -1 (the twin of func_800177CC); 4 lines / 28 vs 24 B, docs/hard-m7-mainretry3.md. */
 void func_800177E0(void *first, void *last) {
     s32 *p = first;
     s32 *end = last;
 
-    for (;;) {
+    do {
         *p = -1;
-        if (p == end) {
-            break;
-        }
-        p++;
-    }
+    } while (end != p++);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
@@ -161,13 +153,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800177E0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
  * value other than -1, or zero when the entire range is clear.
- * Equivalence test: src/pc/functest/func_800177F8.c. */
+ * Equivalence test: src/pc/functest/func_800177F8.c; 3 lines, 40 / 40 B (docs/hard-m7-mainretry3.md). */
 s32 func_800177F8(s32 *first, s32 *last) {
     for (;;) {
         if (*first != -1) {
             return -1;
         }
-        if (first == last) {
+        if (last == first) {
             return 0;
         }
         first++;
@@ -182,7 +174,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_80017820);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001782C.c
  * (pc_functest: edge-value pairs, src == dst, every overlap).
- * Register allocation only (8 differing lines, permuter best 65). */
+ * Register allocation only (7 differing lines, 52 / 52 B; docs/hard-m7-mainretry3.md). */
 /* Clears in dst (64 words) every bit set in src. */
 void func_8001782C(s32 *src, s32 *dst) {
     s32 *end = src + 0x40;
@@ -196,7 +188,7 @@ void func_8001782C(s32 *src, s32 *dst) {
         *dst = b & (a ^ ones);
         src++;
         dst++;
-    } while (src != end);
+    } while (end != src);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_8001782C);
