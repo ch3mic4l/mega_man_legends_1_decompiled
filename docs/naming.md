@@ -2424,3 +2424,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st06 0x8011C5E0`, `0x8011C694` | kept; `rec`, `dispatch_arg`, `cell->dir` | func / fields | The phase handler selects a cell before advancing f09; the turn handler reads the same typed cell direction byte at +0xD8. The table ABI keeps its unused second argument. |
+
+## m7-stageasm35 angle target step (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st0e 0x80106898` | kept; `actor` | func / parameter | Steps the angle words at +0x54/+0x56 until +0x56 equals the signed target at +0xD6. The helper and object identity remain uncertain. |

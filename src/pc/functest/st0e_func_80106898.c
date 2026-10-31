@@ -20,11 +20,11 @@ static void reached_target(StgRec *rec) {
     active[0xD] = 0x51;
     calls++;
 }
-static void run_case(unsigned yaw, unsigned pitch, unsigned target) {
-    int y = signed16(yaw), p = signed16(pitch), t = signed16(target);
+static void run_case(unsigned angle_x, unsigned angle_y, unsigned target) {
+    int y = signed16(angle_x), p = signed16(angle_y), t = signed16(target);
     int equal = p == t;
-    put16(before + 0x54, yaw);
-    put16(before + 0x56, pitch);
+    put16(before + 0x54, angle_x);
+    put16(before + 0x56, angle_y);
     put16(before + 0xD6, target);
     memcpy(active, before, sizeof before);
     memcpy(expected, before, sizeof expected);
@@ -50,7 +50,7 @@ void functest_st0e_func_80106898(void) {
     static const unsigned offsets[] = {0x170000, 0x184000};
     u8 saved[sizeof(StgRec)];
     FtSt0eAngleTarget *old = ft_hook_st0e_func_80106288;
-    unsigned place, word, target, yaw, pitch, i;
+    unsigned place, word, target, angle_x, angle_y, i;
     ft_hook_st0e_func_80106288 = reached_target;
     for (place = 0; place < 2; place++) {
         active = ps1ram + offsets[place];
@@ -61,10 +61,10 @@ void functest_st0e_func_80106898(void) {
                 run_case((word * 17) & 65535, word, targets[target]);
             run_case(word, word, word); /* equality delegates without any angle writes */
         }
-        for (yaw = 0; yaw < sizeof values / sizeof values[0]; yaw++)
-            for (pitch = 0; pitch < sizeof values / sizeof values[0]; pitch++)
+        for (angle_x = 0; angle_x < sizeof values / sizeof values[0]; angle_x++)
+            for (angle_y = 0; angle_y < sizeof values / sizeof values[0]; angle_y++)
                 for (target = 0; target < sizeof values / sizeof values[0]; target++)
-                    run_case(values[yaw], values[pitch], values[target]);
+                    run_case(values[angle_x], values[angle_y], values[target]);
         memcpy(active, saved, sizeof saved);
     }
     ft_hook_st0e_func_80106288 = old;
