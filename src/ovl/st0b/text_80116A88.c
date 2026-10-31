@@ -1021,36 +1021,43 @@ extern u8 D_8011C190[], D_8011C1E4[], D_8011C1F0[];
 /* Whether the player has reached the trigger row of record `arg0` (row f0C of 6 bytes in D_8011C190 for mode 0, D_8011C1E4 for mode 1,
  * D_8011C1F0 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
  * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8.
- * FUNCTIONAL, functest st0b_func_80117B14: the asm is a goto net the structured form does not match. */
+ * FUNCTIONAL, functest st0b_func_80117B14: 7 lines off: two comparison load orders remain. */
+typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
+STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
 s32 func_80117B14(StgRec *arg0, s32 arg1) {
-    u8 *row;
+    StgTriggerRow *row;
     s32 ready = 0;
+    s32 hit;
+    s16 *playerX;
 
-    if (arg1 == 0) {
-        row = D_8011C190 + arg0->f0C * 6;
-    } else if (arg1 == 1) {
-        row = D_8011C1E4 + arg0->f0C * 6;
+    switch (arg1) {
+    case 0: row = (StgTriggerRow *)D_8011C190 + arg0->f0C; break;
+    case 1: row = (StgTriggerRow *)D_8011C1E4 + arg0->f0C; break;
+    default: row = (StgTriggerRow *)D_8011C1F0 + arg0->f0C; break;
+    }
+    if (row->kind == 0xFF) return 0;
+    playerX = D_800B51C4;
+    if (row->kind == 1) {
+        if (row->direction != 3) goto above;
+    below:
+        hit = D_800B51C8[0] > row->z;
+        goto test_z;
+    }
+    if (row->kind == 0) {
+        hit = *playerX > row->x;
     } else {
-        row = D_8011C1F0 + arg0->f0C * 6;
+        hit = row->x > *playerX;
     }
-    if (row[0] == 0xFF) {
-        return 0;
-    }
-    if (row[0] != 1) {
-        s32 hit = (row[0] == 0) ? (*(s16 *)(row + 2) < D_800B51C4[0]) : (D_800B51C4[0] < *(s16 *)(row + 2)); /* PS1-layout */
-
-        if (!hit) {
-            return 0;
-        }
-        if (row[1] != 3 && row[1] != 5) {
-            return 1;
-        }
-    }
-    if (row[1] == 3) {
-        ready = *(s16 *)(row + 4) < D_800B51C8[0]; /* PS1-layout */
-    } else {
-        ready = D_800B51C8[0] < *(s16 *)(row + 4); /* PS1-layout */
-    }
+    if (!hit) goto done;
+    if (row->direction == 3) goto below;
+    if (row->direction != 5) goto found;
+above:
+    hit = row->z > D_800B51C8[0];
+test_z:
+    if (!hit) goto done;
+found:
+    ready = 1;
+done:
     return ready;
 }
 #else
