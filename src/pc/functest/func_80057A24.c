@@ -1,7 +1,7 @@
 /* Assembly model: lhu +C0 and lbu choice; increment +C0, store w6C+1 at
  * +4C+4*olddepth; call flag(choice|500); reload choice and table word into w6C.
  * A recording callee checks the pre-call state, changes choice/table, and lets
- * the test distinguish using pre-call values. Valid stack depths are 0..7; the table has 64 entries (CBA4..CCA4). */
+ * the test distinguish using pre-call values. Also exercises depths beyond the eight entries, including overlap with hC0; the table has 64 entries (CBA4..CCA4). */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"
@@ -27,10 +27,12 @@ static long long hook(int kind, long long a, long long b, long long c) {
 }
 static void wr(u8 *p,u32 w) {memcpy(p,&w,4);}
 void functest_func_80057A24(void) {
+    static const unsigned depths[]={0,1,2,3,4,5,6,7,8,9,29};
     static const u32 positions[]={0,1,0x12345678,0x7FFFFFFF,0xFFFFFFFFu};
     u8 image[0xE4],want[0xE4],tables[64*4];
-    unsigned depth, choice, k,j;
-    for(depth=0;depth<8;depth++) for(choice=0;choice<64;choice++) for(k=0;k<5;k++) {
+    unsigned depth, di, choice, k,j;
+    for(di=0;di<sizeof(depths)/sizeof(depths[0]);di++) for(choice=0;choice<64;choice++) for(k=0;k<5;k++) {
+        depth=depths[di];
         for(j=0;j<sizeof(image);j++)image[j]=(u8)(j*19+choice);
         for(j=0;j<64;j++)wr(tables+4*j,0x12340000u+j*31);
         memcpy(image+16+0x6C,&positions[k],4);
