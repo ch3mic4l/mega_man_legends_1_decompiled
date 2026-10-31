@@ -16,7 +16,10 @@ u32 func_800D9508(StgPos *arg0, StgPos *arg1);
 
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80051BAC(u8 *);
-extern u8 D_80089C6C[];
+/* Eight-byte tuning rows: signed rendering value at +0 and velocity scale at +4. */
+typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;
+PS1_LAYOUT(Shl05Tuning, 8);
+extern Shl05Tuning D_80089C6C[];
 extern u32 D_800D95EC[];
 extern s8 D_800B56CC;
 
@@ -33,10 +36,10 @@ void func_800D8804(StgRec *arg0) {
     sp[2] = p90->z;
     if (arg0->f0C != 0) {
         func_800341BC((u8 *)sp, 8, 0, 0x6000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */
-                      *(s16 *)(D_80089C6C + (D_800B56CC * 8)) | 0x08000000, 0, 0x80);
+                      D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     } else {
         func_800341BC((u8 *)sp, 8, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */
-                      *(s16 *)(D_80089C6C + (D_800B56CC * 8)) | 0x08000000, 0, 0x80);
+                      D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     }
     func_8002C8CC((u8 *)arg0, 0x18, 0x200, 0);
     func_80051BAC((u8 *)arg0);
@@ -99,7 +102,7 @@ void func_800D8928(StgRec *rec) {
     dir.vx = vx;
     dir.vy = out.vy;
     dir.vz = out.vz;
-    memcpy(&scale, PS1_P(u8, PS1_A(D_80089C6C) + 4 + (u32)(s32)((s8 *)D_800B51B0)[0x51E] * 8), sizeof(scale)); /* PS1-layout */
+    scale = D_80089C6C[((s8 *)D_800B51B0)[0x51E]].scale; /* PS1-layout: signed player index. */
     rec->f44 = ((s16)vx * scale) >> 4;
     rec->f46 = (dir.vy * scale) >> 4;
     rec->f48 = (dir.vz * scale) >> 4;

@@ -24,9 +24,8 @@ static long long gen(int k, long long a, long long b, long long c) {
         FT_CHECK(a == (long long)(intptr_t)(ps1ram + REC) && b == 0x80 && c == 0);
         events[n++] = 2; return hit;
     }
-    if (k == FTG_SHL04_8ADC) {
-        FT_CHECK(a == (long long)(intptr_t)(ps1ram + REC) && b == 1); events[n++] = 3;
-    } else if (k == FTG_A008) {
+    /* func_800D8ADC is empty and its call is eliminated; it has no event. */
+    if (k == FTG_A008) {
         FT_CHECK(b == 0 && c == 0); events[n++] = (int)a;
     } else if (k == FTG_SHL04_8AE4) {
         SVECTOR *v = (SVECTOR *)(intptr_t)b;
