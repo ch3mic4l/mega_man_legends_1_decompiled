@@ -366,21 +366,19 @@ s32 rcos(s32 a);
  * `cam_dist`: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
 void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
-    s32 dist, p[4]; /* a VECTOR: ApplyMatrixLV writes four words */
+    s32 dist;
+    VECTOR p;
     MATRIX *rot = MEMMAP_PTR(SCRATCHPAD(0xC0));
     MATRIX *inv = MEMMAP_PTR(SCRATCHPAD(0xE0));
-    s32 *cp = MEMMAP_PTR(SCRATCHPAD(0x08));
-    s32 *ip = (s32 *)inv;
     s32 *sp = MEMMAP_PTR(SCRATCHPAD(0x30));
     s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
-    s32 i;
-    u8 sh = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74));
+    u8 sh = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) & 31;
 
     D_80098678[0] = vec[0];
     D_80098678[1] = vec[1];
     D_80098678[2] = vec[2];
     D_80098678[3] = vec[3];
-    D_800A3A10[0].vx = -pitch & 0xFFF;
+    D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
     D_80098688 = cam_dist;
     D_8009868C = yaw;
     D_80098690 = pitch;
@@ -389,29 +387,25 @@ void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     RotMatrixYXZ(&D_800A3A10[0], rot);
     TransposeMatrix(rot, inv);
     dist = (u32)cam_dist << sh;
-    p[0] = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
-    p[1] = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
-    p[2] = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
-    ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
-    for (i = 0; i < 8; i++) {
-        cp[i] = ip[i];
-    }
-    p[0] = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - vec[0];
-    p[1] = MUL12(cam_dist, rsin(pitch)) - vec[1];
-    for (i = 0; i < 4; i++) {
-        D_800A3A00[i] = D_800A39F0[i];
-    }
-    neg[0] = -p[0];
-    neg[1] = -p[1];
-    D_800A39F0[0] = (s16)-p[0];
-    p[2] = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - vec[2];
-    D_800A39F0[1] = (s16)-p[1];
-    neg[2] = -p[2];
-    D_800A39F0[2] = (s16)-p[2];
-    ApplyMatrixLV(inv, (VECTOR *)p, (VECTOR *)p);
-    sp[0] = p[0];
-    sp[1] = p[1];
-    sp[2] = p[2];
+    p.vx = (-(u32)vec[0] << sh) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p.vy = (-(u32)vec[1] << sh) + MUL12(dist, rsin(pitch));
+    p.vz = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
+    ApplyMatrixLV(inv, &p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
+    *(MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08)) = *inv;
+    p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
+    p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
+    p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
+    *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
+    neg[0] = (0u - (u32)p.vx);
+    neg[1] = (0u - (u32)p.vy);
+    D_800A39F0[0] = (s16)(0u - (u32)p.vx);
+    D_800A39F0[1] = (s16)(0u - (u32)p.vy);
+    neg[2] = (0u - (u32)p.vz);
+    D_800A39F0[2] = (s16)(0u - (u32)p.vz);
+    ApplyMatrixLV(inv, &p, &p);
+    sp[0] = p.vx;
+    sp[1] = p.vy;
+    sp[2] = p.vz;
 }
 #undef MUL12
 #else

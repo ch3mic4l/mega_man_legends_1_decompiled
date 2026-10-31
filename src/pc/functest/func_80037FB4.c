@@ -47,6 +47,8 @@ static long long trig_hook(int id, long long a, long long b, long long c) {
     unsigned n = trig_count < 10 ? trig_count : 0; (void)b; (void)c;
     FT_CHECK(trig_count < 10); FT_CHECK(phase == (trig_count < 5 ? 2u : 3u));
     FT_CHECK(id == (kinds[n] ? FTG_RCOS : FTG_RSIN)); FT_CHECK((s32)a == (is_yaw[n] ? yaw : pitch));
+    if (trig_count == 5) memcpy(expected_sp + 8, expected_sp + 0xE0, 32);
+    images();
     ++trig_count; return trig_value((s32)a, kinds[n]);
 }
 static VECTOR *apply_hook(MATRIX *matrix, VECTOR *in, VECTOR *out) {
@@ -69,12 +71,18 @@ static VECTOR *apply_hook(MATRIX *matrix, VECTOR *in, VECTOR *out) {
     if (!pass) memcpy(expected_sp + 0xF4, answer[0], 12);
     ++phase; return out;
 }
-static void one(unsigned amount) {
+static void one(unsigned amount, u32 address) {
     unsigned i; s32 ds, sin_y, cos_y, sin_p, cos_p;
     memset(ps1ram, 0xA5, PS1_RAM_SIZE); memset(g_scratch, 0x5A, PS1_SCRATCH_SIZE);
     for (i = 0; i < 4; ++i) eye[i] = (s32)(rng() % 12001) - 6000;
     distance = (s32)(rng() % 16001) - 8000; yaw = (s32)(rng() % 16385) - 8192; pitch = (s32)(rng() % 16385) - 8192;
     if (amount == 0) { eye[0] = 1; eye[1] = -2; eye[2] = 3; eye[3] = 0x13579; distance = 0; yaw = pitch = 0; }
+    if (amount >= 32) {
+        for (i = 0; i < 4; ++i) eye[i] = signed_word(rng());
+        distance = signed_word(rng()); yaw = signed_word(rng()); pitch = signed_word(rng());
+        if (amount == 32) { eye[0] = signed_word(0x80000000u); eye[1] = 0x7FFFFFFF; pitch = signed_word(0x80000000u); distance = pitch; }
+    }
+    if (address) memcpy(ps1ram + address, eye, 16);
     g_scratch[0x74] = amount;
     for (i = 0; i < sizeof rotation; ++i) ((u8 *)&rotation)[i] = (u8)rng();
     for (i = 0; i < sizeof inverse; ++i) ((u8 *)&inverse)[i] = (u8)rng();
@@ -93,14 +101,17 @@ static void one(unsigned amount) {
     if (amount == 0) { FT_CHECK(shifted[0] == -1 && shifted[1] == 2 && shifted[2] == -3); FT_CHECK(raw[0] == -1 && raw[1] == 2 && raw[2] == -3); }
     phase = trig_count = 0;
     ft_hook_RotMatrixYXZ = rot_hook; ft_hook_TransposeMatrix = transpose_hook; ft_hook_ApplyMatrixLV = apply_hook; ft_hook_debris = trig_hook;
-    func_80037FB4(eye, distance, yaw, pitch);
+    func_80037FB4(address ? (s32 *)(ps1ram + address) : eye, distance, yaw, pitch);
     ft_hook_RotMatrixYXZ = NULL; ft_hook_TransposeMatrix = NULL; ft_hook_ApplyMatrixLV = NULL; ft_hook_debris = NULL;
     memcpy(expected_sp + 0x30, answer[1], 12); FT_CHECK(phase == 4 && trig_count == 10); images();
 }
 void functest_func_80037FB4(void) {
     unsigned i; memcpy(saved, ps1ram, PS1_RAM_SIZE); memcpy(saved_sp, g_scratch, PS1_SCRATCH_SIZE);
     FT_CHECK(q12(-1, 1) == -1); FT_CHECK(q12(65536, 65536) == 0); FT_CHECK(q12(-4096, 4096) == -4096);
-    for (i = 0; i < 32; ++i) one(i);
-    for (i = 0; i < 200; ++i) one(i % 13);
+    for (i = 0; i < 32; ++i) one(i, 0);
+    for (i = 0; i < 200; ++i) one(i % 13, 0);
+    one(32, 0); one(33, 0); one(63, 0); one(255, 0);
+    for (i = 0; i < 32; ++i) one(32 + (i * 7) % 224, 0);
+    one(1, 0xA39F0); one(1, 0xA3A00);
     memcpy(ps1ram, saved, PS1_RAM_SIZE); memcpy(g_scratch, saved_sp, PS1_SCRATCH_SIZE);
 }
