@@ -415,7 +415,7 @@ extern u8 D_8010D5C8[];
 extern u8 D_8010D5E8[];
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8010CE94[]; /* data whose address goes to +0x78 */
-void func_80101E90(StgRec *obj);
+void func_80101E90(u8 *obj);
 extern s32 D_801129B0[4];
 
 #endif
