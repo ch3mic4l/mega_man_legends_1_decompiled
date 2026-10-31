@@ -30,36 +30,36 @@ typedef struct { int a,f,r,s; s32 x,y,z, angle; } Expected;
 static Expected model(u8 *ram, int has_slot, int mutant) {
     u8 *r=ram, *fx=ram+(FX-REC); Expected e={0};
     s16 v0,v1,v2,v3,v4,v5; u32 v;
-    wr(r+0x2c, rd(r+0x2c)+rd(r+0x2e));
-    wr(r+0x30, rd(r+0x30)+rd(r+0x2c));
-    v0=(s16)rd(r+0x2c); v2=(s16)rd(r+0x30);
-    if (r[3]) {
-        v=r[0xb]; if (v) r[0xb]--;
-        wr32(r+0x40, 0x02000000u | (v<<18) | (v<<10) | (v<<2));
+    wr(r+0x2c, rd(r+0x2c)+rd(r+0x2e)); /* PS1-layout */
+    wr(r+0x30, rd(r+0x30)+rd(r+0x2c)); /* PS1-layout */
+    v0=(s16)rd(r+0x2c); v2=(s16)rd(r+0x30); /* PS1-layout */
+    if (r[3]) { /* PS1-layout */
+        v=r[0xb]; if (v) r[0xb]--; /* PS1-layout */
+        wr32(r+0x40, 0x02000000u | (v<<18) | (v<<10) | (v<<2)); /* PS1-layout */
         if (v0<0) { e.f++; return e; }
         e.x=e.y=e.z=v2;
     } else {
-        v3=(s16)rd(r+0x32); v4=(s16)rd(r+0x34); v5=(s16)rd(r+0x36);
+        v3=(s16)rd(r+0x32); v4=(s16)rd(r+0x34); v5=(s16)rd(r+0x36); /* PS1-layout */
         if (v3>0) {
-            v3=(s16)(v3+v4); wr(r+0x32,(u16)v3);
-            v5=(s16)(v5+v3); wr(r+0x36,(u16)v5);
+            v3=(s16)(v3+v4); wr(r+0x32,(u16)v3); /* PS1-layout */
+            v5=(s16)(v5+v3); wr(r+0x36,(u16)v5); /* PS1-layout */
             if (!v3) {
-                wr(r+0x2e, (u16)((r[0xc]&1) ? v5*3/4 : v5/2));
+                wr(r+0x2e, (u16)((r[0xc]&1) ? v5*3/4 : v5/2)); /* PS1-layout */
                 e.a++;
-                if (has_slot) { fx[0]=5; fx[2]=0x17; fx[3]=1; fx[0xc]=r[0xc]; memcpy(fx+0x38,r+0x38,8); }
+                if (has_slot) { fx[0]=5; fx[2]=0x17; fx[3]=1; fx[0xc]=r[0xc]; memcpy(fx+0x38,r+0x38,8); } /* PS1-layout */
             }
         }
         if (v3<=0) {
-            v=r[0xa]; if (v) r[0xa]-=0x10;
-            wr32(r+0x40,0x02000000u | (v<<16) | (v<<8) | v);
-            v1=(s16)(rd(r+0x2e)+0x14); wr(r+0x2e,(u16)v1);
-            v5=(s16)(rd(r+0x36)-(mutant ? 0x31 : 0x32)); wr(r+0x36,(u16)v5);
+            v=r[0xa]; if (v) r[0xa]-=0x10; /* PS1-layout */
+            wr32(r+0x40,0x02000000u | (v<<16) | (v<<8) | v); /* PS1-layout */
+            v1=(s16)(rd(r+0x2e)+0x14); wr(r+0x2e,(u16)v1); /* PS1-layout */
+            v5=(s16)(rd(r+0x36)-(mutant ? 0x31 : 0x32)); wr(r+0x36,(u16)v5); /* PS1-layout */
             e.x=e.y=v1;
-        } else e.x=e.y=(r[0xc]&1) ? v5*3/4 : v5/2;
+        } else e.x=e.y=(r[0xc]&1) ? v5*3/4 : v5/2; /* PS1-layout */
         e.z=v5*2;
-        if (v5<0 || !r[0xa]) { e.f++; return e; }
+        if (v5<0 || !r[0xa]) { e.f++; return e; } /* PS1-layout */
     }
-    e.r=e.s=1; e.angle=((r[0xc]<<10)&0x800)-0x400; return e;
+    e.r=e.s=1; e.angle=((r[0xc]<<10)&0x800)-0x400; return e; /* PS1-layout */
 }
 void functest_st14_func_80105578(void) {
     u8 *save=malloc(N), before[N], expected[N], mutant[N]; unsigned i; int killed=0;
