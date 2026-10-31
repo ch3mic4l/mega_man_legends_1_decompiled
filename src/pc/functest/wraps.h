@@ -152,11 +152,9 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
-extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 and st08_func_801018CC opt into the shared tone double */
-/* Earlier lane coverage note; the current scope is expanded below. */
-/* set by the two st1a functests and st13_func_80100CA0: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
-/* Earlier lane coverage note; the current scope is expanded below. */
-/* set by the two st1a functests: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
+extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
+extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
+extern int ft_st05_fade_wrap; /* st05_func_80125880 opts into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
@@ -164,6 +162,7 @@ enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158, FTG_D854, FTG_D464,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
     /* st05_func_80118DE0.c (the stage object's step driver) */
+    FTG_ST0B_7938, FTG_ST0B_7A74,
     FTG_SHL02_8F08, FTG_SHL02_REGISTER, FTG_SHL03_8C6C, FTG_SHL03_8CF4, FTG_SHL03_8D5C, FTG_37634,
     FTG_SHL05_94C0, FTG_SHL05_90B0, FTG_SHL06_8C2C, FTG_SHL06_8D28, FTG_SHL06_8DD8, FTG_SHL06_8E44, FTG_NEARCLEAR, FTG_39B80,
     FTG_ST0F_3C28, FTG_ST0F_3CD8, FTG_ST0F_3E08, FTG_TURN1D5C, FTG_BUSY3A13C,

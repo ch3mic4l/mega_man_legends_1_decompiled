@@ -153,6 +153,46 @@ void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
     assert code == 0 and "clean" in out
 
 
+def test_knr_dispatcher_parameters_are_typed(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(Rec *arg0) {}
+void func_80100008(Rec *arg0) {}
+void func_80100010(u8 *arg0) {}
+void run(r, unused)
+Rec *r;
+int unused;
+{ PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert "func_80100010 (definition void (u8 *)) is called through D_80100100 as void (Rec *)" in out
+    assert "func_80100000" not in out and "func_80100008" not in out
+    assert "1 mismatch" in out
+
+
+def test_knr_handler_parameters_are_typed(tmp_path, capsys):
+    tree(tmp_path, """
+extern u32 D_80100100[];
+void func_80100000(arg0) Rec *arg0; {}
+void func_80100008(arg0) u8 *arg0; {}
+void func_80100010(Rec *arg0) {}
+void run(Rec *r) { PS1_FN(RecFn, D_80100100[r->f08])(r); }
+""")
+    code, out, _ = run(tmp_path, capsys, table_elf(tmp_path))
+    assert code == 1
+    assert "func_80100008" in out and "1 mismatch" in out
+    assert "func_80100000" not in out and "func_80100010" not in out
+
+
+def test_knr_handler_default_promotions():
+    ast = tablecheck.parse("void f(a, b, c, d) unsigned char a; short b; float c; {}", "test.c")
+    env = tablecheck.Env(ast)
+    assert env.canon_funcdef(env.funcdefs["f"]) == (
+        "f", ("v",), (("i", 4, True), ("i", 4, True), ("fl", 8), ("i", 4, True)), False)
+    assert env.canon(env.funcdefs["f"].decl.type) == ("f", ("v",), None, False)
+
+
 def test_asm_handlers_and_uncalled_tables(tmp_path, capsys):
     tree(tmp_path, """
 extern u32 D_80100100[];
@@ -595,6 +635,30 @@ def test_a_main_handler_with_the_table_type_is_clean(tmp_path, capsys):
     elf, main_elf = main_target_case(tmp_path, "void func_8001DEDC(Rec *arg0) {}\n")
     code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
     assert code == 0, out
+
+
+@pytest.mark.parametrize("param_type, expected", [("u8", 1), ("Rec", 0)])
+def test_a_main_knr_handler_is_typed(tmp_path, capsys, param_type, expected):
+    elf, main_elf = main_target_case(tmp_path, f"void func_8001DEDC(arg0)\n{param_type} *arg0;\n{{}}\n")
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf), "--funcs", "func_8001DEDC")
+    assert code == expected, out
+    if expected:
+        assert "func_8001DEDC (definition void (arg0)) is called through D_80100100 as void (Rec *)" in out
+    else:
+        assert "clean" in out
+
+
+@pytest.mark.parametrize("param_type, expected", [("u8", 1), ("Rec", 0)])
+def test_a_main_knr_handler_with_trailing_comment_is_typed(tmp_path, capsys, param_type, expected):
+    elf, main_elf = main_target_case(tmp_path, f"void func_8001DEDC(arg0) /* head */\n{param_type} *arg0; /* tail */\n{{}}\n")
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf), "--funcs", "func_8001DEDC")
+    assert code == expected, out
+    assert ("1 mismatch" if expected else "clean") in out
+
+
+def test_main_prototype_does_not_select_an_unrelated_definition(tmp_path):
+    tree(tmp_path, "", main="void func_8001DEDC(Rec *);\nvoid unrelated(void) {}\n")
+    assert tablecheck.MainDefs(tmp_path).get("func_8001DEDC") is None
 
 
 def test_a_main_asm_handler_and_a_missing_main_elf_are_not_findings(tmp_path, capsys):

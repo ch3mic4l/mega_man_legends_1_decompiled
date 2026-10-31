@@ -271,6 +271,7 @@ void functest_st1d_func_8010E384(void);
 void functest_st1d_func_8010D27C(void);
 void functest_st1d_func_80109F78(void);
 void functest_st1d_func_80113788(void);
+void functest_st00_func_80107060(void);
 void functest_st1d_func_80101DFC(void);
 void functest_st1d_func_80109C28(void);
 void functest_st1d_func_8010B77C(void);
@@ -306,7 +307,9 @@ void functest_st0b_func_80111E90(void);
 void functest_st0b_func_80115068(void);
 void functest_st0b_func_80117B14(void);
 void functest_st0b_func_80115780(void);
+void functest_st0d_func_8010B29C(void);
 void functest_st0b_func_80115BCC(void);
+void functest_st0d_func_8010B6E8(void);
 void functest_st0b_func_8010F3B8(void);
 void functest_st0b_func_80113324(void);
 void functest_st1a_func_8010D7E8(void);
@@ -488,6 +491,10 @@ void functest_func_80062880(void);
 void functest_func_80060618(void);
 void functest_func_8005C2B8(void);
 
+void functest_st00_func_80108C18(void);
+void functest_st0b_func_80105DF4(void);
+void functest_st0b_func_80116728(void);
+void functest_st00_func_80108220(void);
 void functest_st1a_func_80122268(void);
 void functest_st1a_func_80121418(void);
 void functest_st1a_func_8011BDD8(void);
@@ -511,6 +518,18 @@ void functest_st1a_func_80103ECC(void);
 void functest_st05_func_80125880(void);
 void functest_st0b_func_801058E4(void);
 
+void functest_st14_func_80105578(void);
+void functest_st14_func_8010AF40(void);
+void functest_famport1_angles_toward(void);
+
+void functest_st11_func_80106D00(void);
+void functest_st10_func_801080E8(void);
+void functest_st0c_func_801083C4(void);
+
+void functest_st10_func_8010A584(void);
+void functest_st17_func_801105F8(void);
+
+void functest_famport1_angles(void);
 void functest_st19_func_80104124(void);
 void functest_st19_func_80106238(void);
 void functest_st06_func_80103438(void);

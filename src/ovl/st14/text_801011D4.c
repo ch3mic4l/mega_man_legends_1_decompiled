@@ -2254,7 +2254,85 @@ void func_801053F0(StgRec *r) {
     r->f0B = D_80115A54[r->f03];
 }
 
+#ifdef NON_MATCHING
+typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
+
+/* Advances the effect motion and colour, spawning a child at the transition.
+ * Frees expired records; otherwise updates the rotation and scale matrices. */
+void func_80105578(StgRec *rec) {
+    St14Motion *motion = PS1_P(St14Motion, PS1_A(rec) + 0x2C); /* PS1-layout */
+    SVECTOR rot;
+    VECTOR scale;
+    StgFx *fx;
+    u8 shade;
+    u32 colour;
+
+    motion->v0 = (u16)motion->v0 + (u16)motion->v1;
+    motion->v2 = (u16)motion->v2 + (u16)motion->v0;
+    if (rec->f03 != 0) {
+        shade = rec->f0B;
+        colour = shade * 4;
+        if (shade != 0) {
+            rec->f0B--;
+        }
+        rec->f40 = 0x02000000 | (colour << 16) | (colour << 8) | colour;
+        if (motion->v0 < 0) {
+            func_80031988((u8 *)rec);
+            return;
+        }
+        scale.vx = scale.vy = scale.vz = motion->v2;
+    } else {
+        if (motion->v3 > 0) {
+            motion->v3 = motion->v3 + (u16)motion->v4;
+            motion->v5 = (u16)motion->v5 + motion->v3;
+            if (motion->v3 == 0) {
+                if (rec->f0C & 1) {
+                    motion->v1 = motion->v5 * 3 / 4;
+                } else {
+                    motion->v1 = motion->v5 / 2;
+                }
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 5;
+                    fx->f2 = 0x17;
+                    fx->f3 = 1;
+                    fx->f0C = rec->f0C;
+                    fx->f38 = rec->f38;
+                }
+            }
+        }
+        if (motion->v3 <= 0) {
+            shade = rec->state;
+            if (shade != 0) {
+                rec->state -= 0x10;
+            }
+            rec->f40 = (((u32)shade << 8) | 0x02000000) | ((u32)shade << 16) | shade;
+            motion->v5 = (u16)motion->v5 - 0x32;
+            motion->v1 = (u16)motion->v1 + 0x14;
+            scale.vx = scale.vy = motion->v1;
+        } else {
+            if (rec->f0C & 1) {
+                scale.vx = scale.vy = motion->v5 * 3 / 4;
+            } else {
+                scale.vx = scale.vy = motion->v5 / 2;
+            }
+        }
+        scale.vz = motion->v5 * 2;
+        if (motion->v5 < 0 || rec->state == 0) {
+            func_80031988((u8 *)rec);
+            return;
+        }
+    }
+    rot.vx = 0;
+    rot.vy = (((u32)(s32)rec->f0C << 10) & 0x800) - 0x400;
+    rot.vz = 0;
+    RotMatrixYXZ(&rot, PS1_P(MATRIX, PS1_A(rec) + 0x18)); /* PS1-layout */
+    ScaleMatrix(PS1_P(MATRIX, PS1_A(rec) + 0x18), &scale); /* PS1-layout */
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_80105578);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010583C(StgRec *rec) {

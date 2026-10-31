@@ -492,19 +492,24 @@ u8 *__wrap_func_80031518(void) {
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
-/* The collision, st1a and st08 tone fixtures opt into their shared wrapper;
- * other generic-hook fixtures can reach the real functions. */
+/* st05_func_801188C0 opts into collision IDs; st1a_func_8011BA74 opts
+ * into FTG_D854. st08_func_801018CC opts into FTG_D854 / FTG_E3F0;
+ * st05_func_80125880 opts into FTG_E3F0 only. Other generic-hook
+ * fixtures keep the real functions (including func_80016798). */
 int ft_st05_collision_wrap;
 int ft_st1a_tone_wrap;
+int ft_st08_wrap;
+int ft_st05_fade_wrap;
 void __real_func_8001D854(u8 a);
 void __wrap_func_8001D854(u8 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1D854, FTG_ARG(a), 0, 0);
-    else if (ft_st1a_tone_wrap && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
+    else if ((ft_st1a_tone_wrap || ft_st08_wrap) && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
     else __real_func_8001D854(a);
 }
 void __real_func_8001E3F0(s32 a);
 void __wrap_func_8001E3F0(s32 a) {
-    if (ft_gen_hook) ft_gen_hook(ft_st05_collision_wrap ? FTG_1E3F0 : FTG_E3F0, FTG_ARG(a), 0, 0);
+    if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
+    else if ((ft_st08_wrap || ft_st05_fade_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
     else __real_func_8001E3F0(a);
 }
 s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
@@ -632,6 +637,8 @@ FTG_D(FTG_5C18, st05__func_80105C18, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
+FTG_D(FTG_ST0B_7938, st0b__func_80117938, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST0B_7A74, st0b__func_80117A74, (void), (), 0, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
 /* st0e's func_801021D4 (C, the per-frame handler func_80102104 ends in; same translation unit: FUNCTEST_OVL_DOUBLES; st0e_func_80102104.c) */
 FTG_D(FTG_ST0E_21D4, st0e__func_801021D4, (StgRec * a, s32 b, s32 c), (a, b, c), a, b, c)
@@ -1952,7 +1959,6 @@ FTG_D(FTG_ST08_1604, st08__func_80101604, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
 FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 
-/* FTG_E3F0 and FTG_1E3F0 share the opt-in sound wrapper above. */
 
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
 FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)

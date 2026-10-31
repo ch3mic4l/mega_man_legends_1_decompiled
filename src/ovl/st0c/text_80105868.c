@@ -1065,13 +1065,85 @@ void func_801082F4(StgRec *arg0) {
     sub[0x66] = sub[0x66] - 1; /* PS1-layout */
 }
 
+/* Hand an effect the third stored point, then initialize or advance the stage record. */
+#ifdef NON_MATCHING
+void Stg_effect_bind_famport(void *, void *);
+void func_801083C4(StgRec *rec) {
+    StgFx *fx = (StgFx *)func_80031618();
+
+    if (fx != NULL) {
+        fx->kind = 5;
+        fx->f2 = 0x80;
+        fx->f3 = 0x40;
+        memcpy(&fx->f38, &rec->f180[2], sizeof(fx->f38));
+        Stg_effect_bind_famport(rec, &rec->f180);
+    }
+    if (rec->f03 == 0) {
+        u8 *bytes = (u8 *)rec;
+        int i;
+        rec->f00 = 1;
+        rec->f02 = 0;
+        rec->f03 = 1;
+        rec->f04 = 1;
+        for (i = 8; i < 16; i++) bytes[i] = 0; /* PS1-layout: clear both record words */
+        memcpy(&rec->pos, &rec->f180[2], sizeof(rec->pos));
+        rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
+        rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
+        rec->f24 = (u32)(s32)rec->f180[2].vz << 16;
+        func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+    } else {
+        rec->f08 = 2;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801083C4);
+#endif
 
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801084C8);
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80108690);
+/* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
+#ifdef NON_MATCHING
+void func_80108690(StgRec *rec, s16 target, s16 cur) {
+    s32 d = target - cur;
 
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (cur < target) {
+            rec->f328 = cur - 0x20;
+        } else {
+            rec->f328 = cur + 0x20;
+        }
+    } else {
+        rec->f328 = target;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80108690);
+#endif
+
+/* Step the stored angle toward the target by at most 0x20. */
+#ifdef NON_MATCHING
+void func_801086E8(StgRec *rec, s16 target, s16 cur) {
+    s32 d = target - cur;
+
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (cur < target) {
+            rec->f328 = cur + 0x20;
+        } else {
+            rec->f328 = cur - 0x20;
+        }
+    } else {
+        rec->f328 = target;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801086E8);
+#endif
 
 /* d = |arg1 - arg2|; when d >= 0x21, f328 = arg1 + 0x20 if arg2 < arg1, else arg1 - 0x20. */
 void func_80108740(StgRec *arg0, s16 arg1, s16 arg2) {

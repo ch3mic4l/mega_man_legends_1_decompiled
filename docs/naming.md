@@ -2242,6 +2242,24 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st0b 0x80111E90` | same; parameters `rec`, `aim`, local `fx` | func | same body as `st0d 0x801042D0` (tables D_8011B788 / D_8011B9EC), tested by the same member of `st0d_func_801042D0.c` |
 | `st19 0x80111458`, `st19 0x80114E60`, `st19 0x80107724` | locals `rec`, `pl`, `sub` kept; comments from the conversion kept | func | `0x80107724` MATCHING, `0x80111458` and `0x80114E60` FUNCTIONAL with functests (m7-stageasm22 r2); no function names proposed: what the actors are is not shown (`0x80111458` switches on f10, `0x80114E60` on the stage id D_800C4C58, `0x80107724` is an actor init) |
 
+### m7-stageasm29-r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x80114DAC` | master version | func | superseded by master (lane3 m7-stageasm18/21) |
+| `st00 0x80108C18` | same; parameter `rec`, locals `turnState`, `pl`, `turn` | func | MATCHING: turns toward the player, counts twelve steps and plays a periodic sound. The actor role is unknown. |
+| `st0b 0x80113324` | master version | func | superseded by master (lane3 m7-stageasm18/21) |
+| `st0b 0x80114A14` | master version | func | superseded by master (lane3 m7-stageasm18/21) |
+| `st0b 0x80117B14` | master version | func | superseded by master (lane3 m7-stageasm18/21) |
+| `st0b 0x80105DF4` | same; parameter `rec`, locals `index`, `entry`, `pl`, `vertex`, `shot`, `turn`, `aim`, `dy` | func | FUNCTIONAL: updates a turret entry and may allocate a shot; the owner role is unknown. |
+| `st0b 0x80116728` | same; parameter `rec`, local `pl` | func | FUNCTIONAL: initializes encounter state and the player position; the encounter role is unknown. |
+| `st00 0x80108220` | same; parameter `rec`, locals `patrol`, `pl`, `height`, `dx`, `dz` | func | FUNCTIONAL: updates movement and ground contact for a patrol actor; its precise role is unknown. |
+| `st07 0x80100ED0` | same; parameter `h`, local `c` | func | FUNCTIONAL: clears the title object's active bit and selected title-record modes; its scene role is unknown. |
+| `st07 0x80101810` | same; parameter `h`, local `c` | func | FUNCTIONAL: clears the title object's active bit and selected title-record modes; its scene role is unknown. |
+| `st16 0x80100A7C` | same; parameter `h`, locals `rec`, `obj` | func | FUNCTIONAL: initializes title objects and clears the player's active flag. |
+| `st16 0x801006A8` | same; parameter `h`, local `step` | func | FUNCTIONAL: advances a scene sequence and issues its exit request; the scene role is unknown. |
+| `st18 0x80100AE8` | same; parameter `rec`, local `i` | func | FUNCTIONAL: initializes schedule cursors and brightness values for a display record. |
+| `st18 0x80101CE8` | same; parameter `h`, locals `rec`, `out` | func | FUNCTIONAL: animates four frames and frees the object after its fourth cycle. |
 ### The m7-mainbig4 conversions (lane 5)
 
 | Address | Name | Kind | Source |
@@ -2342,10 +2360,22 @@ st08 `func_801018CC` (FUNCTIONAL): proposed `Stg_update_score_scene`, from the m
 | `0x80125880` / st05 | `Stg_hit_spin_step` | func (proposed) | Behaviour: hit handling, cooldown, spin decay and matrix/effect calls; FUNCTIONAL with `st05_func_80125880.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
 | `0x80103ECC` / st1a | `Stage_intro_effect_step` | func (proposed) | Behaviour: saved player pose, staged bursts and linked-effect lifetime; FUNCTIONAL with `st1a_func_80103ECC.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
 | `0x801226E4` / st1a | `Stg_homing_trail_step` | func (proposed) | Behaviour: target steering, trail allocation, fixed-point motion and lifetime; FUNCTIONAL with `st1a_func_801226E4.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
+
+### m7-stageasm28 (2026-10-30)
+
+| Address / overlay | Proposed name | Kind | Source |
+|---|---|---|---|
+| `0x80105578` / st14 | `Stg_effect_motion_step` | func (proposed) | Motion, fading, child spawn and matrix update; FUNCTIONAL with an equivalence test. |
+| `0x8010AF40` / st14 | `Stg_drifting_tint_step` | func (proposed) | Tint, movement, animation and floor collision; FUNCTIONAL with an equivalence test. |
+### st13 `func_80110E1C` (m7-stageasm32): name kept
+FUNCTIONAL. The short comment and locals describe the state, record and player; the actor's precise role is not established.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st13 0x80110E1C` | same | func | kept: stage-intro scene handler, actor identity unknown; sibling st12 `func_80105DA0` |
 ### m7-stageasm27-r2 naming pass
 
 | Address | Name | Kind | Source |
-|---|---|---|---|
 | `st06 0x80103438` | `St06_step_intro` (proposed); `rec`, `player` | func | Steps the intro state machine; shared fields retain established names. |
 | `st06 0x8011EEBC` | kept; damage and effect locals | func | Applies a hit and creates effects; the object purpose remains uncertain. |
 | `st0e 0x8010E8A0` | `St0e_choose_region_prompt` (proposed); `rec`, `player`, `i` | func | Chooses a map region and advances its prompt. |

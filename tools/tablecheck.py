@@ -522,6 +522,8 @@ class Env:
         ca = self.ca
         if fd.args is None:
             return None, False
+        if any(isinstance(p, ca.ID) for p in fd.args.params):
+            return None, False
         out, var = [], False
         for p in fd.args.params:
             if isinstance(p, ca.EllipsisParam):
@@ -534,6 +536,23 @@ class Env:
                 return (), False
             out.append(self.canon(ty, param=True, top=True))
         return tuple(out), var
+
+    def canon_funcdef(self, fdef):
+        """Canonical function definition, including old-style parameter promotions."""
+        fd = fdef.decl.type
+        args = fd.args.params if fd.args else []
+        if not args or not all(isinstance(p, self.ca.ID) for p in args):
+            return self.canon(fd)
+        decls = {p.name: p.type for p in (fdef.param_decls or [])}
+        params = []
+        for arg in args:
+            t = self.canon(decls[arg.name], param=True, top=True) if arg.name in decls else ("i", 4, True)
+            if t[0] == "i" and t[1] < 4:
+                t = ("i", 4, True)
+            elif t == ("fl", 4):
+                t = ("fl", 8)
+            params.append(t)
+        return ("f", self.canon(fd.type, top=True), tuple(params), False)
 
     def render(self, t):
         """Source-like text of type node `t` (typedef names as written, parameter names dropped)."""
@@ -668,7 +687,8 @@ class Walker:
         for name, fdef in env.funcdefs.items():
             scope, assigns = {}, {}
             args = fdef.decl.type.args
-            for p in (args.params if args else []):
+            params = fdef.param_decls if fdef.param_decls is not None else (args.params if args else [])
+            for p in params:
                 if getattr(p, "name", None):
                     scope[p.name] = p.type
             calls = []
@@ -1058,13 +1078,18 @@ class MainDefs:
     def _files(self):
         if self.text is None:
             main = self.root / "src" / "main"
-            self.text = {p: p.read_text(errors="replace") for p in sorted(main.glob("*.c"))} if main.is_dir() else {}
+            # Keep string and character literals intact while replacing comments with whitespace.
+            tokens = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|/\*.*?\*/|//[^\n]*", re.S)
+            def uncomment(text):
+                return tokens.sub(lambda m: " " if m.group().startswith("/") else m.group(), text)
+            self.text = {p: uncomment(p.read_text(errors="replace")) for p in sorted(main.glob("*.c"))} if main.is_dir() else {}
         return self.text
 
     def get(self, name):
         if name in self.found:
             return self.found[name]
-        define = re.compile(r"^[A-Za-z_][^;()=\n]*\b" + re.escape(name) + r"\s*\([^;{}]*\)\s*\{", re.M)
+        define = re.compile(r"^[A-Za-z_][^;()=\n]*\b" + re.escape(name) +
+                            r"\s*\([^;{}]*\)(?:\s*[^\s;{}()][^;{}()]*;)*\s*\{", re.M)
         out = None
         for p, txt in self._files().items():
             if not define.search(txt):
@@ -1151,7 +1176,7 @@ class UnitCheck:
                     c_funcs[r.func] = main_c[r.func] = got
                 env, fd = c_funcs[r.func]
                 try:
-                    dtype = env.canon(fd.decl.type)
+                    dtype = env.canon_funcdef(fd)
                 except Unsupported:
                     continue
                 if same_type(dtype, ctype):
@@ -1205,7 +1230,7 @@ class UnitCheck:
                 fn = f.func_at[f.words[a]]
                 env, fd = c_funcs[fn]
                 try:
-                    t = env.canon(fd.decl.type)
+                    t = env.canon_funcdef(fd)
                 except Unsupported:
                     continue
                 for g in groups:
