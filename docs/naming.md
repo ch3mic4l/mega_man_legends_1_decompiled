@@ -2486,3 +2486,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | m7-stageasm39 | st0e `0x80107C94` kept; `object`, `scale`, `spawn_position`, `matrix`, `marker` | func / locals | Damageable-object and marker setup with a heading-selected effect; object and effect identities remain unknown. |
 
 | m7-stageasm42 | st1d `0x80111AF0` → `Stg_tile_restore_tick`; `obj` retained | func / parameter | Class-0x35 tile return countdown, matrix rotation, expiry sound and saved IDX node restoration. Existing shared `StgRec` fields keep their established names. |
+
+| m7-stageasm45 | st14 `0x801132F4` → `Stg_test_flag529_scene_zero`; `rec`, `flag` | func / locals | behaviour: Returns 1 only when scene flag 0x529 is set and the scene record byte is zero. Scene-byte meaning remains unknown; the shared scene global keeps its established name. |

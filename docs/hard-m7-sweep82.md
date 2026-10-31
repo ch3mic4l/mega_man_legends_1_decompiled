@@ -28,8 +28,6 @@ Naming passes: `4fa13aab`, `9ccb5c09`, `4aacb317`, `504b430c` (comments, names k
   Many index-expression variants failed; farm permuter 110,000 iterations, nothing better than the start. Needs `typedef struct { u16 y; u8 pad2[10]; } IdxY;` and the externs
   `D_8012F708`, `D_8012EB4C`, `D_8012F580`, `D_801396F8`; the form sets `D_800B51B8 = 3; D_800B51B9 = 0; D_801396F8 = y;` and `pl->f09 = 1` right after `pl->kind = 3`.
   A 1-line near-match with an operand-order difference: a FUNCTIONAL candidate (functest needed).
-- **`st14:func_801132F4`** (60 B, the new top stop of stage 20 after `func_80113084`, 32 of 32 seeds): already in `docs/hard-m7-swfix7.md` (3 differing lines: the target copies the
-  call result to `v1` before the `beqz`, the zeroing is in the delay slot). Not retried.
 - **`st09:func_80105870`** (356 B, stage 9, 3 seeds) and **`st09:func_801088B0`** (476 B, stage 9, 2 seeds): lane3 holds a FUNCTIONAL of each (`docs/hard-m7-stops9.md`: 9-11 / 4 differing
   lines), not on master. Left to lane3.
 - **`st1a:func_8011FFAC`** (604 B, stage 26, 2 seeds): over the 600 B limit, listed only.

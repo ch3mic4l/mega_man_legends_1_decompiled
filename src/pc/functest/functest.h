@@ -287,7 +287,7 @@ void functest_st1d_func_80102864(void);
 void functest_st1a_func_8012C1C0(void);
 void functest_st1a_func_8011FFAC(void);
 void functest_st19_func_8010601C(void);
-void functest_st14_func_801132F4(void);
+void functest_st14_Stg_test_flag529_scene_zero(void);
 void functest_st1e_func_80100D84(void);
 void functest_st1e_func_80102FD8(void);
 void functest_st04_func_80106C5C(void);
