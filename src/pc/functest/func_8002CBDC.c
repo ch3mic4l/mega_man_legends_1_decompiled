@@ -31,7 +31,16 @@
 
 #include <math.h>
 
-void func_8002CBDC(u8 *rec, s32 a, s32 b, s32 c, s32 d);
+typedef struct {
+    u16 f0;
+    s16 f2;
+    u16 f4;
+    s16 f6;
+    u16 f8;
+    s16 fA;
+} QueueRec;
+PS1_LAYOUT(QueueRec, 12);
+void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d);
 
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
@@ -204,7 +213,7 @@ static void run_c(void) {
     u32 i;
 
     for (i = 0; i < g_nrec; i++)
-        func_8002CBDC(ps1ram + REC + i * RECSZ, g_arg[i].a, g_arg[i].b, g_arg[i].c, g_arg[i].d);
+        func_8002CBDC((QueueRec *)(ps1ram + REC + i * RECSZ), g_arg[i].a, g_arg[i].b, g_arg[i].c, g_arg[i].d);
 }
 static const RtTest test = {model, run_c, M_NMUT - 1};
 

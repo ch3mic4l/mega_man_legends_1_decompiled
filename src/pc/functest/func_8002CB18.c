@@ -45,12 +45,12 @@ static u32 next_call, call_count;
 static int active;
 
 static u16 read16(const u8 *p) {
-    return (u16)((u32)p[0] | (u32)p[1] << 8);
+    return (u16)((u32)p[0] | (u32)p[1] << 8); /* PS1-layout */
 }
 
 static void write16(u8 *p, u16 v) {
-    p[0] = (u8)v;
-    p[1] = (u8)(v >> 8);
+    p[0] = (u8)v; /* PS1-layout */
+    p[1] = (u8)(v >> 8); /* PS1-layout */
 }
 
 static s32 signed16(u16 v) {
@@ -84,7 +84,7 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     FT_CHECK(c == want->c);
     FT_CHECK(d == want->d);
     p = expected + GUARD + 12u * next_call;
-    write16(p + 6, (u16)(read16(p + 8) >> 14));
+    write16(p + 6, (u16)(read16(p + 8) >> 14)); /* PS1-layout */
     FT_CHECK(memcmp(ps1ram + QUEUE - GUARD, expected, IMAGE) == 0);
     next_call++;
     /* An ordinary callee may write this global; the asm has already saved n. */
@@ -109,9 +109,9 @@ static void scene(s32 n, u32 packed, u32 width, u32 height, int randomize) {
             w = draw();
             h = draw();
         }
-        write16(p + 6, (u16)v);
-        write16(p + 8, (u16)w);
-        write16(p + 10, (u16)h);
+        write16(p + 6, (u16)v); /* PS1-layout */
+        write16(p + 8, (u16)w); /* PS1-layout */
+        write16(p + 10, (u16)h); /* PS1-layout */
     }
     memcpy(ps1ram + QUEUE - GUARD, expected, IMAGE);
     count_set(n);
@@ -120,12 +120,12 @@ static void scene(s32 n, u32 packed, u32 width, u32 height, int randomize) {
     address = QUEUE;
     for (k = 0; k < call_count; k++, address += 12) {
         const u8 *p = ps1ram + address;
-        u32 v = read16(p + 6), w = read16(p + 8);
+        u32 v = read16(p + 6), w = read16(p + 8); /* PS1-layout */
         calls[k].address = address;
         calls[k].a = w % 16384u;
         calls[k].b = (v / 4096u) * 64u;
         calls[k].c = v % 4096u;
-        calls[k].d = signed16(read16(p + 10));
+        calls[k].d = signed16(read16(p + 10)); /* PS1-layout */
     }
     next_call = 0;
     active = 1;
