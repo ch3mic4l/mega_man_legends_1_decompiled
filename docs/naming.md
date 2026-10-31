@@ -2393,3 +2393,10 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st06 0x8011C694` | kept; `rec`, `dispatch_arg`, `side`, `direction`, `cell`; `blend`, `edge_x`, `edge_z` | func / fields | Advances the cell-edge turn and returns to state 1. The object's identity is uncertain, so the public symbol remains unchanged. |
+
+## m7-stageasm35 effect and state driver (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x80114F48` | kept; `owner`, `Stg06EffectWords.words` | func / view | Starts the joint-4 effect and clears its first output word. The effect identity is uncertain. |
+| `st06 0x80115F34` | kept; `hdr` | func / parameter | Dispatches the state handler, conditionally animates and then steps the +0x4E0 sub-record. The public symbol remains pending object identification. |

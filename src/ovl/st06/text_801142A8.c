@@ -409,10 +409,10 @@ PS1_LAYOUT(Stg06EffectWords, 8);
 
 /* Starts an effect from joint 4 using the two words at +0x2D0, then clears the first word.
  * The effect's identity is unknown. */
-void func_80114F48(StgRec *rec) {
-    func_800341BC((u8 *)&rec->f180[4], 0x20, 0, 0xA000, rec->f01,
-                 (u8 *)((Stg06EffectWords *)((u8 *)rec + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
-    rec->f2C8.f08 = 0;
+void func_80114F48(StgRec *owner) {
+    func_800341BC((u8 *)&owner->f180[4], 0x20, 0, 0xA000, owner->f01,
+                 (u8 *)((Stg06EffectWords *)((u8 *)owner + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
+    owner->f2C8.f08 = 0;
 }
 
 /* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)arg1, fB8 = this
@@ -937,12 +937,12 @@ void func_80115EE0(StgRec *arg0) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: forming the sub-record address at its final use removes D7: 108 / 116 B,
  * with no saved sub-record pointer (m7-families18 r2; st17 func_8010787C has the same device). */
-void func_80115F34(ObjHdr *h) {
-    PS1_FN(StgFn, D_801255A0[((StgRec *)h)->f09])((StgRec *)h);
-    if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+void func_80115F34(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_801255A0[((StgRec *)hdr)->f09])((StgRec *)hdr);
+    if (((StgRec *)hdr)->f0D == 0) {
+        func_80032488((StgRec *)hdr);
     }
-    func_80116AD4((StgRec *)h, ((StgRec *)h)->f4E0);
+    func_80116AD4((StgRec *)hdr, ((StgRec *)hdr)->f4E0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);

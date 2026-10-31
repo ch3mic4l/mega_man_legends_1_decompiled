@@ -31,9 +31,9 @@ _Static_assert(__builtin_types_compatible_p(__typeof__(&handler0), StgFn *), "ta
 _Static_assert(__builtin_types_compatible_p(__typeof__(&handler1), StgFn *), "table adapter type");
 _Static_assert(__builtin_types_compatible_p(__typeof__(&handler2), StgFn *), "table adapter type");
 _Static_assert(__builtin_types_compatible_p(__typeof__(&handler3), StgFn *), "table adapter type");
-static const Ps1FnEntry entries[] = {
-    {0x80010020, (void (*)(void))handler0}, {0x80010024, (void (*)(void))handler1},
-    {0x80010028, (void (*)(void))handler2}, {0x8001002C, (void (*)(void))handler3}
+static Ps1FnEntry entries[] = {
+    {0, (void (*)(void))handler0}, {0, (void (*)(void))handler1},
+    {0, (void (*)(void))handler2}, {0, (void (*)(void))handler3}
 };
 static const char *const names[] = {"handler0", "handler1", "handler2", "handler3"};
 static const Ps1FnTable table = {entries, names, 4, NULL, 0};
@@ -62,7 +62,10 @@ void functest_st06_func_80115F34(void) {
     FtSt06SubStep *oldfinal = ft_hook_st06_func_80116AD4;
     unsigned place, i;
     memcpy(oldtable, D_801255A0, sizeof oldtable);
-    for (i = 0; i < 4; i++) D_801255A0[i] = entries[i].addr;
+    for (i = 0; i < 4; i++) {
+        entries[i].addr = PS1_A(ps1ram + 0x10020 + i * 4);
+        D_801255A0[i] = entries[i].addr;
+    }
     pc_r4_install(&table);
     ft_gen_hook = animate;
     ft_hook_st06_func_80116AD4 = final_step;
