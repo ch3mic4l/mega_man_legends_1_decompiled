@@ -1642,20 +1642,21 @@ extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
  * The tags are made with the libgpu accessors (C6), the accesses in the asm's order: the last tag word is read before D_80098934, the table's word is read twice (the link copied into the
  * last tag, then the table's own link set to the head). */
 void func_80061E0C(void) {
+    typedef struct {u32 tag, rgb, xy, uv, wh;} Packet;
+    PS1_LAYOUT(Packet, 20);
     u32 *start = PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
-    u32 *prim = start;
+    Packet *prim = (Packet *)start;
     s32 last_cell = (PLAYER_LIFE_MAX - 1) >> 4;
     s32 life = PLAYER_LIFE;
     s32 i = 0;
     u32 buf, last_tag, ot_tag;
     P_TAG *ot;
 
-    prim[1] = 0xE100000D;
-    setaddr(prim, 0);
-    setlen(prim, 2);
-    prim[2] = 0;
-    catPrim(prim, prim + 5);
-    prim += 5;
+    prim->rgb = 0xE100000D;
+
+    prim->xy = 0;
+    catPrimLen(prim, prim + 1, 2);
+    prim++;
     if (last_cell >= 0) {
         s32 x = 0x31;
 
@@ -1663,11 +1664,10 @@ void func_80061E0C(void) {
             s32 fill_from = i * 16;
             u32 uv;
 
-            catPrim(prim, prim + 5);
-            setlen(prim, 4);
-            prim[2] = x | 0x240000;
-            prim[1] = 0x64808080;
-            prim[4] = 0x80008;
+            catPrimLen(prim, prim + 1, 4);
+            prim->xy = x | 0x240000;
+            prim->rgb = 0x64808080;
+            prim->wh = 0x80008;
             if (fill_from < life) {
                 if (fill_from < life - 0x10 || (life & 0xF) == 0) {
                     uv = 0x3E75B870;
@@ -1677,21 +1677,21 @@ void func_80061E0C(void) {
             } else {
                 uv = 0x3E75B880;
             }
-            prim[3] = uv;
-            prim += 5;
+            prim->uv = uv;
+            prim++;
             i++;
             x += 5;
         } while (i <= last_cell);
     }
-    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
-    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
-    prim = PS1_P(u32, func_80062028(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
-    last_tag = prim[-5];
+    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x2400A4, D_800C1B2C[0], 0x306));
+    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x240106, D_800C1B1C[0] / 108000, 2));
+    prim = PS1_P(Packet, func_80062028(PS1_A(prim), 0x24011A, (D_800C1B1C[0] / 1800) % 60, 2));
+    last_tag = prim[-1].tag;
     buf = D_80098934[0];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(prim);
     ot = &PS1_P(DispBuf, buf)->ot;
     setaddr(&last_tag, getaddr(ot));
-    prim[-5] = last_tag;
+    prim[-1].tag = last_tag;
     ot_tag = *(u32 *)ot;
     catPrim(&ot_tag, start);
     *(u32 *)ot = ot_tag;
