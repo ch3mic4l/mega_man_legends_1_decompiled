@@ -681,7 +681,88 @@ void func_80106E8C(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80030EE8(u8 *, StgPos *, s32);
+void func_80106FAC(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *shot;
+    StgFx *fx;
+    SVECTOR probe;
+    VECTOR transformed;
+    s16 pos[4];
+    s32 fix[3];
+    u8 *bytes = (u8 *)r;
+    s32 hit;
+    bytes[0x330] = 0; /* PS1-layout */
+    if (r->fAD != (u8)r->fAC) {
+        if (bytes[0x33b] == 0) { /* PS1-layout */
+            func_80032304((u8 *)r, (u8)r->fAC, 0);
+            r->fAD = (u8)r->fAC;
+            shot = (StgRec *)func_80031518();
+            if (shot != NULL) {
+                func_8001A050(0xdd, &r->pos);
+                shot->f00 = 3; shot->f02 = 1; shot->f04 = 0; shot->f0F = 3;
+                shot->pos.x = r->f180[1].vx;
+                shot->pos.y = r->f180[1].vy - 0x41;
+                shot->pos.z = r->f180[1].vz;
+                fix[0] = (u32)(u16)shot->pos.x << 16;
+                fix[1] = (u32)(u16)shot->pos.y << 16;
+                fix[2] = (u32)(u16)shot->pos.z << 16;
+                memcpy(pos, &shot->pos, sizeof(pos));
+                func_8002FFC4(pos, fix, (r->f56 + (s16)r->f32C) & 0xfff, 0xc00, 0, 0);
+                memcpy(&shot->pos, pos, sizeof(pos));
+                memcpy(&shot->f1C, fix, sizeof(fix));
+                pl->fC4 = shot->pos;
+                fix[0] = (u32)(u16)pl->fC4.x << 16;
+                fix[1] = (u32)(u16)pl->fC4.y << 16;
+                fix[2] = (u32)(u16)pl->fC4.z << 16;
+                memcpy(pos, &pl->fC4, sizeof(pos));
+                func_8002FFC4(pos, fix, (r->f56 + (s16)r->f32C) & 0xfff, 0x2000, 0, 0);
+                memcpy(&pl->fC4, pos, sizeof(pos));
+                memcpy((u8 *)r + 0x318 /* PS1-layout */, fix, sizeof(fix));
+                pl->fC4.y = (u16)pl->fC4.y + 0x50;
+                func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 3; fx->f2 = 0xf; fx->f3 = 3; fx->f0C = 1;
+                    fx->f1C = shot->pos.x; fx->f1E = shot->pos.y; fx->f20 = shot->pos.z;
+                }
+            }
+        } else {
+            bytes[0x33b]--; /* PS1-layout */
+            memcpy(&probe, bytes + 0x310 /* PS1-layout */, sizeof(probe));
+            memcpy(&transformed, bytes + 0x318 /* PS1-layout */, sizeof(transformed));
+            hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + (s16)r->f32C);
+            memcpy(bytes + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
+            if (!(hit & 2)) {
+                r->fAC = 0;
+                func_80032304((u8 *)r, 0, 0);
+                bytes[0x33b] = 0x1e; /* PS1-layout */
+                r->fAD = (u8)r->fAC;
+                r->f09 = bytes[0x334]; r->state = bytes[0x335]; /* PS1-layout */
+            }
+        }
+    } else if (r->fA7 == -1) {
+        memcpy(&probe, bytes + 0x310 /* PS1-layout */, sizeof(probe));
+        memcpy(&transformed, bytes + 0x318 /* PS1-layout */, sizeof(transformed));
+        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + (s16)r->f32C);
+        memcpy(bytes + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
+        if ((hit & 2) && bytes[0x33a] == 0) { /* PS1-layout */
+            r->fAC = 1; r->fAD = 0;
+            bytes[0x336] |= 4; bytes[0x33a]--; /* PS1-layout */
+        } else {
+            r->fAC = 0;
+            func_80032304((u8 *)r, 0, 0);
+            r->fAD = (u8)r->fAC;
+            r->f09 = bytes[0x334]; r->state = bytes[0x335]; /* PS1-layout */
+            bytes[0x33b] = 0x1e; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80106FAC);
+#endif
+
 
 /* While the halfword at +0x32E (f32E) is nonzero: counts f330 down (at 0 plays sound 0xDB at the position and reloads 0x30), moves the record
  * f44 along f56 + 0x800 (func_8002FFC4), sets pos.y and f20 from the ground height (func_80048E6C) unless func_8004B414 returns any of the
