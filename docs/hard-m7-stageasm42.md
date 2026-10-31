@@ -106,20 +106,65 @@ saved register. It is excluded here alongside the historical hard-doc exclusions
 
 | Function | Start | End | Form | Built / expected B | Remainder / evidence |
 |---|---:|---:|---|---:|---|
-| st1d `Stg_tile_restore_tick` (`func_80111AF0`) | 3 | 0 | MATCHING | 184 / 184 | Existing `IdxRecord` array row selects its `node` field. This removes the differing `addu` operand order without a scalar alias or early pointer. Fresh linked diff MATCH; quick suite PASS 66,291,913 checks; retained test PASS 413 checks. Production hand mutant `node = f2C` killed 127/413 checks. Required 30-minute farm permuter j409 / wcp3jne0 is still running; result will be recorded before the final report. |
+| st1d `Stg_tile_restore_tick` (`func_80111AF0`) | 3 | 0 | MATCHING | 184 / 184 | Existing `IdxRecord` array row selects its `node` field. This removes the differing `addu` operand order without a scalar alias or early pointer. Fresh linked diff MATCH; quick suite PASS 66,291,913 checks; retained test PASS 413 checks. Production hand mutant `node = f2C` killed 127/413 checks. Required farm permuter j409 / wcp3jne0 ran 1,800 s (301,930 iterations, 1,591 errors); no improvement. The hand-written typed row matched independently. |
+| st1a `func_8012C1C0` | 17 | 17 | FUNCTIONAL, unchanged | 104 / 104 | Tried cell widths, logical/nested condition, early return and corner locals. Load/branch scheduling remains; the separate real player arrays must not become a fake contiguous record. |
+| st1a `func_80129BD8` | 35 | 28 | FUNCTIONAL, improved | 332 / 336 | Sequence each trig call, then perform defined unsigned multiplication at its field update. Remaining register and load scheduling. Callee mutation of the record remains observable in the original order. |
+| st1a `func_801022DC` | 39 | 31 | FUNCTIONAL, improved | 348 / 348 | Byte-valued shade/mode lookup held as `u8` (asm `lbu`); saved-register allocation and packet pointer scheduling remain. |
+| st1a `func_80122DEC` | 43 | 8 | FUNCTIONAL, improved | 436 / 436 | Nested live-step branch and cached step shared by four components. Four product temporaries use `v0` instead of `t2`. Farm j411 / wdbkplww stopped at score 0 after 12 s (947 iterations, 9 errors): REJECTED for changing the real void callee return type and adding an empty do/while. |
+| st1a `func_80122FA0` | 43 | 8 | FUNCTIONAL, improved | 436 / 436 | Same semantic form and four temporary-register differences. Farm j412 / wdc5y2m2 stopped at score 0 after 6 s (419 iterations, 1 error): REJECTED for changing the real void callee return type to `long`. |
+| st1a `func_8011CB80` | 45 | 45 | FUNCTIONAL, unchanged | 724 / 716 | Choice-chain, branch, ternary, combined condition and loop variants do not improve the original; dispatch/register scheduling remains. |
+| st1a `func_8011C080` | 48 | 48 | FUNCTIONAL, unchanged | 480 / 480 | Weight selection, if/else and while forms tie; instruction/register scheduling and literal relocations remain. Retain the existing asm-supported narrow counter and its NEEDED comment. |
+| st1a `func_80121968` | 51 | 51 | FUNCTIONAL, unchanged | 680 / 684 | Fieldwise fix, typed position and separate scale forms are worse. A one-use raw matrix pointer across a call would be D7 and is not retained. |
+| st1a `func_80121C14` | 59 | 56 | FUNCTIONAL, improved | 704 / 704 | Real typed `StgPos` subrecord used for x/y/z. Remaining saved-register, branch and call scheduling; original strict -2001 threshold preserved. |
+| st1a `func_8011BDD8` | 112 | 112 | FUNCTIONAL, unchanged | 632 / 680 | Typed band view worsens the distance; sequenced trig and while forms tie. Retain original byte counter with asm-width evidence. |
+| st1d `func_80111D78` | 174 | 174 | FUNCTIONAL, unchanged | 1196 / 1248 | Typed IDX row and logical condition forms both worsen it. Large control-flow and register allocation differences remain. |
+| st1a `func_80128F2C` | 183 | 153 | FUNCTIONAL, improved | 752 / 864 | Existing real 8-byte `Ent8` entry replaces byte indexing and memcpy radius helpers. Explicit `(s16)` reads preserve the signed radius stored in `u16 h6`; write conversion is modulo 65536. Broad loop/register scheduling remains. Added st1a-only signed radius cases to the retained family model. |
 
-## Eligible ranking
+Final rows were rebuilt together after all source commits; isolated earlier
+trials measured 26/152 lines for 29BD8/28F2C, while the final linked-address
+comparison measures 28/153. The final figures above are authoritative.
 
-- st1d `func_80111AF0`: 3 lines, 184 / 184 B.
-- st1a `func_8012C1C0`: 17 lines, 104 / 104 B.
-- st1a `func_80129BD8`: 35 lines, 332 / 336 B.
-- st1a `func_801022DC`: 39 lines, 344 / 348 B.
-- st1a `func_80122DEC`: 43 lines, 448 / 436 B.
-- st1a `func_80122FA0`: 43 lines, 448 / 436 B.
-- st1a `func_8011CB80`: 45 lines, 724 / 716 B.
-- st1a `func_8011C080`: 48 lines, 480 / 480 B.
-- st1a `func_80121968`: 51 lines, 680 / 684 B.
-- st1a `func_80121C14`: 59 lines, 704 / 704 B.
-- st1a `func_8011BDD8`: 112 lines, 632 / 680 B.
-- st1d `func_80111D78`: 174 lines, 1196 / 1248 B.
-- st1a `func_80128F2C`: 183 lines, 872 / 864 B.
+All 13 eligible functions were tried, closest first. None was left unreached. No
+function worsened, no passing test was dropped, and all twelve remaining guards
+stay in place. The two fade permuters were configured for 30 minutes but exited
+early on score 0; neither candidate is legal C matching evidence.
+
+## Remaining ranking
+
+| Rank | Function | Lines off | Built / expected B |
+|---:|---|---:|---:|
+| 1 | st1a `func_80122DEC` | 8 | 436 / 436 |
+| 2 | st1a `func_80122FA0` | 8 | 436 / 436 |
+| 3 | st1a `func_8012C1C0` | 17 | 104 / 104 |
+| 4 | st1a `func_80129BD8` | 28 | 332 / 336 |
+| 5 | st1a `func_801022DC` | 31 | 348 / 348 |
+| 6 | st1a `func_8011CB80` | 45 | 724 / 716 |
+| 7 | st1a `func_8011C080` | 48 | 480 / 480 |
+| 8 | st1a `func_80121968` | 51 | 680 / 684 |
+| 9 | st1a `func_80121C14` | 56 | 704 / 704 |
+| 10 | st1a `func_8011BDD8` | 112 | 632 / 680 |
+| 11 | st1a `func_80128F2C` | 153 | 752 / 864 |
+| 12 | st1d `func_80111D78` | 174 | 1196 / 1248 |
+
+## Equivalence evidence
+
+Temporary production mutants were built into fresh st1a fixture overlays and
+linked to separate test executables. All source edits were restored before the
+correct-code runs. The first stale-overlay attempt is not counted as evidence.
+
+| Test / production change | Restored checks (PASS) | Mutant failures |
+|---|---:|---:|
+| `st1a_func_80129BD8`: vertical offset 230 -> 229 | 32,768 | 16,384 / 32,768 |
+| `st1a_func_801022DC`: shade bank stride 7 -> 8 | 148,076 | 16,779 / 148,076 |
+| `st1a_func_80122DEC`: first handler free threshold `<` -> `<=` | 1,706,465 | 131,140 / 1,837,535 |
+| Same test: second handler free threshold `<` -> `<=`, tested separately | 1,706,465 | 131,139 / 1,837,535 |
+| `st1a_func_80121C14`: height `< -2001` -> `<= -2001` | 458,752 | 64 / 458,752 |
+| `st14_func_801059A8` family model: st1a radius reads signed -> unsigned | 2,077 | 12 / 2,057 |
+| `st1d_Stg_tile_restore_tick`: restored node `f30` -> `f2C` | 413 | 127 / 413 |
+
+Mutants can change branch/call counts, so their total check counts need not
+match restored totals. The position model explicitly covers -2002, -2001 and
+-2000. The spark model adds st1a-only radii -32768, -1, 0, 32767, 8 and 24,
+retaining the four original cases for the other overlays. The fade model covers
+the full byte step/count domain, wraparound and callee record mutation. The trig
+model includes full-width return values and record mutation at call boundaries.
