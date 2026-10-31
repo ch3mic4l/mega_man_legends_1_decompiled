@@ -590,3 +590,5 @@ void functest_st14_func_80112868(void);
 void functest_st0a_func_801099DC(void);
 
 #endif
+
+void functest_st19_func_80104548(void);

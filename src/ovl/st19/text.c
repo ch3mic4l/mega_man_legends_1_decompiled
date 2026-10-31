@@ -2107,31 +2107,27 @@ void func_801044B4(u8 *arg0) {
  * offset (0xC00, 0, 0) turned by the target's f56 (func_8002FFC4). Turns f56 toward the point (func_80031BEC, limit 0x20); when no turn is
  * left and the target's f09 is not 5 it clears f0D, the state, the byte at +0x349 and bit 3 of the byte at +0x34D, otherwise it adds the
  * turn to f56. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d905c2bfd is the equivalence proof (no functest). */
 void func_80104548(u8 *h) {
     StgRec *rec = (StgRec *)h; /* table handler type */
     StgRec *obj;
-    s16 *pos = (s16 *)((u8 *)rec + 0x324); /* PS1-layout: a position at 0x324 */
-    s16 turn;
+    StgPos *pos;
+    s16 turn; /* NEEDED: s32 gives 3 lines off, 256 vs 260 B. */
 
     obj = (StgRec *)func_80036294(rec->f0C);
-    *(StgPos *)pos = ((StgMove *)obj)->pos;
+    pos = (StgPos *)((u8 *)rec + 0x324); /* PS1-layout: saved target position */
+    *pos = ((StgMove *)obj)->pos;
     *(StgPos32 *)((u8 *)rec + 0x314) = ((StgMove *)obj)->fix; /* PS1-layout */
-    func_8002FFC4(pos, (s32 *)((u8 *)rec + 0x314) /* PS1-layout: four fixed-point words */, obj->f56, 0xC00, 0, 0);
+    func_8002FFC4((s16 *)pos, (s32 *)((u8 *)rec + 0x314) /* PS1-layout: four fixed-point words */, obj->f56, 0xC00, 0, 0);
     turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)pos, rec->f56, 0x20);
     if (turn == 0 && obj->f09 != 5) {
-        *((u8 *)&rec->sub.flags + 1) = 0; /* the high byte of the flags, 0x349 */
+        ((St19Rec344 *)rec)->f349 = 0; /* the high byte of the flags, 0x349 */
         rec->f0D = 0;
         rec->state = 0;
-        *((u8 *)&rec->sub.f4 + 1) &= 0xF7; /* the high byte of f4, 0x34D */
+        ((St19Rec344 *)rec)->f34D &= 0xF7; /* the high byte of f4, 0x34D */
         return;
     }
     rec->f56 = (rec->f56 + turn) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104548);
-#endif
 
 
 
