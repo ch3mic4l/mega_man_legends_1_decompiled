@@ -1078,7 +1078,11 @@ class MainDefs:
     def _files(self):
         if self.text is None:
             main = self.root / "src" / "main"
-            self.text = {p: p.read_text(errors="replace") for p in sorted(main.glob("*.c"))} if main.is_dir() else {}
+            # Keep string and character literals intact while replacing comments with whitespace.
+            tokens = re.compile(r"\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'|/\*.*?\*/|//[^\n]*", re.S)
+            def uncomment(text):
+                return tokens.sub(lambda m: " " if m.group().startswith("/") else m.group(), text)
+            self.text = {p: uncomment(p.read_text(errors="replace")) for p in sorted(main.glob("*.c"))} if main.is_dir() else {}
         return self.text
 
     def get(self, name):

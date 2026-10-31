@@ -648,6 +648,14 @@ def test_a_main_knr_handler_is_typed(tmp_path, capsys, param_type, expected):
         assert "clean" in out
 
 
+@pytest.mark.parametrize("param_type, expected", [("u8", 1), ("Rec", 0)])
+def test_a_main_knr_handler_with_trailing_comment_is_typed(tmp_path, capsys, param_type, expected):
+    elf, main_elf = main_target_case(tmp_path, f"void func_8001DEDC(arg0) /* head */\n{param_type} *arg0; /* tail */\n{{}}\n")
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf), "--funcs", "func_8001DEDC")
+    assert code == expected, out
+    assert ("1 mismatch" if expected else "clean") in out
+
+
 def test_main_prototype_does_not_select_an_unrelated_definition(tmp_path):
     tree(tmp_path, "", main="void func_8001DEDC(Rec *);\nvoid unrelated(void) {}\n")
     assert tablecheck.MainDefs(tmp_path).get("func_8001DEDC") is None
