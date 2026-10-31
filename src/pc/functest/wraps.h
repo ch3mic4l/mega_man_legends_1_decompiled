@@ -7,6 +7,22 @@
 
 #include "common.h"
 #include "psyq/libgte.h"
+#include "ovl/stgrec.h"
+
+typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
+typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
+extern FtSt1aSpawn *ft_hook_st1a_B320;
+extern FtSt1aBurst *ft_hook_st1a_B440;
+
+typedef s32 FtHit37694(u8 *, s32);
+typedef void FtVectorNormalS(VECTOR *, SVECTOR *);
+extern FtHit37694 *ft_hook_hit37694;
+extern FtVectorNormalS *ft_hook_VectorNormalS;
+
+typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
+extern FtCone *ft_hook_func_80031DCC;
+typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
+extern FtShortCone *ft_hook_func_80031EF0;
 
 typedef s32 FtMoveProbe(SVECTOR *dst, SVECTOR *src, u8 *tab, u32 mask);
 typedef s32 FtObjProbe(u8 *obj, u8 *pl, SVECTOR *a, VECTOR *b, s32 c);
@@ -247,6 +263,12 @@ enum {
     FTG_ST19_4FC4, FTG_ST19_1C08, FTG_ST19_1B1C, FTG_ST19_1C6C,
     FTG_ST03_2324, FTG_ST05_44B8, FTG_ST0E_6E78, FTG_ST14_130C, FTG_ST1A_067C,
     FTG_ST0D_4800, FTG_ST0D_ROWTAB, FTG_ST0B_23C0, FTG_ST0B_ROWTAB,
+    FTG_ST05_6254, FTG_ST05_6528, FTG_31DCC,
+    FTG_D4C0, FTG_ST0B_6550, FTG_ST0B_6E4C,
+    FTG_E3F0, FTG_C230, FTG_C23C, FTG_A0A8, FTG_ST08_1508, FTG_ST08_159C, FTG_ST08_1604, FTG_ST08_1798, FTG_ST08_1858,
+    FTG_DIST303CC, FTG_ST0B_6C90, FTG_ST0B_6F6C,
+    FTG_ST05_25FBC, FTG_ST05_25FF8, FTG_ST05_267B0,
+    FTG_ST1A_22BC8,
     FTG_N
 };
 

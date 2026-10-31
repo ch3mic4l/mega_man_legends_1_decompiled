@@ -2316,3 +2316,28 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | st1a `0x8011CB80` | `Stg_choose_history_state` | func (proposed) | Mode-dependent state probabilities, life threshold and bounded history retries; FUNCTIONAL proposal. |
 
 The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addresses. Their public names and shared fields remain unchanged across lanes.
+
+### m7-ovlbig2: st0b VRAM strip step (2026-10-29)
+
+st0b `func_80117F30` (FUNCTIONAL) has a short comment and readable `obj`, `scroll`, `rc`, `dm`, `prim_ptr`, `ot` locals. Proposed name: `Stg_scroll_vram_strips` (observed behaviour; owning screen unknown). The byte fields and display-buffer global keep offset names because their wider roles are not established.
+
+### m7-ovlbig2: st05 paired actor update (2026-10-29)
+
+st05 `func_80113E6C` (FUNCTIONAL): proposed `Stg_update_paired_actor`, from the distance-based pair selection and actor dispatch. The comment and locals name the actors, companion, pair, distance components and timer. Globals and byte fields retain address/offset names because their wider ownership is unknown.
+
+### m7-ovlbig2: st0b multi-part actor update (2026-10-29)
+
+st0b `func_801048FC` (FUNCTIONAL): proposed `Stg_update_multi_part_actor`, from its companion, animation, effect placement and table dispatch. Parameter `obj` identifies the actor; locals are `data`, `companion`, `player`, `move`, `i`, `phase` and `y`. Globals and fields keep address/offset names where their wider roles are unknown.
+
+### m7-ovlbig2: st08 score scene (2026-10-29)
+
+st08 `func_801018CC` (FUNCTIONAL): proposed `Stg_update_score_scene`, from the motion, score/rank, reward and message states. The comment, `record` parameter and `controller`, `motion`, `player`, `message`, `flag` locals describe the observed roles. `St08SceneMotion` names the shared motion view; individual offsets and globals retain their existing names until their wider meaning is established.
+
+### m7-ovlbig3 (2026-10-30)
+
+| Address / overlay | Proposed name | Kind | Source |
+|---|---|---|---|
+| `0x801058E4` / st0b | `Stg_waypoint_component_step` | func (proposed) | Behaviour: waypoint motion, player-distance speed changes and component retirement; FUNCTIONAL with `st0b_func_801058E4.c` equivalence test. Caller and component identities remain unknown. |
+| `0x80125880` / st05 | `Stg_hit_spin_step` | func (proposed) | Behaviour: hit handling, cooldown, spin decay and matrix/effect calls; FUNCTIONAL with `st05_func_80125880.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
+| `0x80103ECC` / st1a | `Stage_intro_effect_step` | func (proposed) | Behaviour: saved player pose, staged bursts and linked-effect lifetime; FUNCTIONAL with `st1a_func_80103ECC.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
+| `0x801226E4` / st1a | `Stg_homing_trail_step` | func (proposed) | Behaviour: target steering, trail allocation, fixed-point motion and lifetime; FUNCTIONAL with `st1a_func_801226E4.c` equivalence test. Globals and fields retain existing names where wider ownership is unknown. |
