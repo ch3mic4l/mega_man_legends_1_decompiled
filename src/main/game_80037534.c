@@ -1705,25 +1705,27 @@ void func_8003A918(u8 *item) {
     SVECTOR v[3];
     CVECTOR in, out;
     VECTOR e1, e2, n, ns;
+    typedef struct { u32 flags, a, b, c; } Prim;
+    PS1_LAYOUT(Prim, 16);
     u32 w = *(u32 *)(item + 4); /* PS1-layout */
     u32 cnt = w >> 24;
-    u32 *prim = PS1_P(u32, (w & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    Prim *prim = PS1_KUSEG_P(Prim, w & PSX_TAG_ADDR_MASK);
 
     in.r = 0x80;
     in.g = 0x80;
     in.b = 0x80;
     in.cd = 0;
-    for (; cnt != 0; cnt--, prim += 4) {
-        u32 flags = prim[0];
+    for (; cnt != 0; cnt--, prim++) {
+        u32 flags = prim->flags;
         u32 a, b, c;
-        s32 ax, m, s;
+        s32 m, s;
 
         if ((flags & 0x05000000) == 0x04000000) {
             continue;
         }
-        a = prim[1];
-        b = prim[2];
-        c = prim[3];
+        a = prim->a;
+        b = prim->b;
+        c = prim->c;
         v[0].vx = (s8)a;
         v[0].vy = -(s32)((a >> 8) & 0xFF);
         v[0].vz = (s8)(a >> 16);
@@ -1740,14 +1742,12 @@ void func_8003A918(u8 *item) {
         e2.vy = v[2].vy - v[0].vy;
         e2.vz = v[2].vz - v[0].vz;
         OuterProduct0(&e1, &e2, &n);
-        ax = n.vx < 0 ? -n.vx : n.vx;
-        m = (n.vy < 0 ? -n.vy : n.vy) < ax ? n.vx : n.vy; /* the larger of x and y by magnitude */
-        if ((n.vz < 0 ? -n.vz : n.vz) >= (m < 0 ? -m : m)) {
-            m = n.vz;
-        }
-        if (m < 0) {
-            m = -m;
-        }
+        m = (n.vz < 0 ? -n.vz : n.vz) <
+            ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+             (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) ?
+            ((n.vx < 0 ? -n.vx : n.vx) > (n.vy < 0 ? -n.vy : n.vy) ?
+             (n.vx < 0 ? -n.vx : n.vx) : (n.vy < 0 ? -n.vy : n.vy)) :
+            (n.vz < 0 ? -n.vz : n.vz);
         s = 0;
         if (m >= 0x6883) {
             do {
@@ -1763,7 +1763,7 @@ void func_8003A918(u8 *item) {
         v[0].vy = e1.vy;
         v[0].vz = e1.vz;
         NormalColorCol(&v[0], &in, &out);
-        prim[0] = (out.r | (out.g << 8) | (out.b << 16)) | ((flags >> 24) << 24);
+        prim->flags = (out.r | ((u32)out.g << 8) | ((u32)out.b << 16)) | ((flags >> 24) << 24);
     }
 }
 #else
