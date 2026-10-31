@@ -356,7 +356,7 @@ FUNCTEST_OVL_DOUBLES = [("st06", ["func_8010338C", "func_801033F8", "func_80116A
                         ("st12", ["func_801070D0", "func_801075FC"]),
                         ("st1b", ["func_8010A528", "func_8010AA54"]),
                         # st19 func_80114E60 and func_80111458 (src/pc/functest/st19_func_80114E60.c, st19_func_80111458.c): the spawn routine and the sound-slot setter, C in their own translation unit
-                        ("st19", ["func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C"]),
+                        ("st19", ["func_801139E4", "func_8010B7F4", "func_8010BD20", "func_80114FC4", "func_80111C08", "func_80111C6C", "func_80111B1C"]),
                         # st1a_func_80103ECC.c: intro bursts; st1a_func_801226E4.c: homing tail;
                         # st1a_func_80116874.c: actor steps; st1a_actor_init.c and st1a_func_80118270.c: entry;
                         # st1a_func_80122268.c: attachment; st1a_func_80102DD8.c: fade;

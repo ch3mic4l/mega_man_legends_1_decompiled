@@ -19,6 +19,7 @@
 #include "ovl/st05obj.h"
 #include "ovl/shlrec.h"
 #include "ovl/st19ent.h"
+#include "ovl/st19_rec14.h"
 #include "scene.h"
 #include "islandmap.h"
 #include "hud.h"
@@ -1071,6 +1072,12 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8003430C, func_8003430C), "near pair wra
 
 FtEffect41BC *ft_hook_func_800341BC;
 FtSt06SubStep *ft_hook_st06_func_80116AD4;
+FtSt19SubStep *ft_hook_st19_func_801139E4;
+void __real_st19__func_801139E4(void *rec, St19Rec14 *sub, s32 mode);
+void st19__func_801139E4(void *rec, St19Rec14 *sub, s32 mode) {
+    if (ft_hook_st19_func_801139E4) ft_hook_st19_func_801139E4(rec, sub, mode);
+    else __real_st19__func_801139E4(rec, sub, mode);
+}
 void __real_st06__func_80116AD4(void *rec, void *sub);
 void st06__func_80116AD4(void *rec, void *sub) {
     if (ft_hook_st06_func_80116AD4) ft_hook_st06_func_80116AD4(rec, sub);

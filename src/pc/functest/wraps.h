@@ -353,6 +353,8 @@ extern FtEffect41BC *ft_hook_func_800341BC;
 /* st06's final sub-record step; NULL forwards to the real overlay helper. */
 typedef void FtSt06SubStep(void *rec, void *sub);
 extern FtSt06SubStep *ft_hook_st06_func_80116AD4;
+typedef void FtSt19SubStep(void *rec, void *sub, s32 mode);
+extern FtSt19SubStep *ft_hook_st19_func_801139E4;
 
 /* func_80051F08 (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/func_80051F08.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
