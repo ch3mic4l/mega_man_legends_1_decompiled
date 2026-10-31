@@ -30,8 +30,8 @@ typedef struct { int a,f,r,s; s32 x,y,z, angle; } Expected;
 static Expected model(u8 *ram, int has_slot, int mutant) {
     u8 *r=ram, *fx=ram+(FX-REC); Expected e={0};
     s16 v0,v1,v2,v3,v4,v5; u32 v;
-    wr(r+0x2c, rd(r+0x2c)+rd(r+0x2e)); /* PS1-layout */
-    wr(r+0x30, rd(r+0x30)+rd(r+0x2c)); /* PS1-layout */
+    wr(r+0x2c /* PS1-layout */, rd(r+0x2c /* PS1-layout */)+rd(r+0x2e /* PS1-layout */));
+    wr(r+0x30 /* PS1-layout */, rd(r+0x30 /* PS1-layout */)+rd(r+0x2c /* PS1-layout */));
     v0=(s16)rd(r+0x2c); v2=(s16)rd(r+0x30); /* PS1-layout */
     if (r[3]) { /* PS1-layout */
         v=r[0xb]; if (v) r[0xb]--; /* PS1-layout */
@@ -44,9 +44,9 @@ static Expected model(u8 *ram, int has_slot, int mutant) {
             v3=(s16)(v3+v4); wr(r+0x32,(u16)v3); /* PS1-layout */
             v5=(s16)(v5+v3); wr(r+0x36,(u16)v5); /* PS1-layout */
             if (!v3) {
-                wr(r+0x2e, (u16)((r[0xc]&1) ? v5*3/4 : v5/2)); /* PS1-layout */
+                wr(r+0x2e /* PS1-layout */, (u16)((r[0xc] /* PS1-layout */&1) ? v5*3/4 : v5/2));
                 e.a++;
-                if (has_slot) { fx[0]=5; fx[2]=0x17; fx[3]=1; fx[0xc]=r[0xc]; memcpy(fx+0x38,r+0x38,8); } /* PS1-layout */
+                if (has_slot) { fx[0] /* PS1-layout */=5; fx[2] /* PS1-layout */=0x17; fx[3] /* PS1-layout */=1; fx[0xc] /* PS1-layout */=r[0xc] /* PS1-layout */; memcpy(fx+0x38 /* PS1-layout */,r+0x38 /* PS1-layout */,8); }
             }
         }
         if (v3<=0) {
