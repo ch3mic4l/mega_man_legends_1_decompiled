@@ -1109,7 +1109,7 @@ void func_801022DC(s32 arg0, s32 arg1) {
     DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
     u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *ot;
-    u32 v;
+    u8 v; /* Byte-valued shade/mode table: asm lbu at 0x80102318. */
     u32 mode;
 
     v = D_8012F710[arg1 * 7 + (rand() & 7)];
