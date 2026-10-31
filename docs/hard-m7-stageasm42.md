@@ -179,11 +179,11 @@ unchanged compiler configuration remains -G0 for both overlays.
 
 | Function | r2 start | Current | Form | Built / expected B | Result |
 |---|---:|---:|---|---:|---|
-| st1a `func_80122DEC` | 8 | 8 | FUNCTIONAL, unchanged | 436 / 436 | Component/product locals and record forms, step widths, cached count and typed endpoint pointers do not improve the legal baseline. Four product results still use v0 rather than t2. Protected farm j416 / wghce8l0 is pending. |
-| st1a `func_80122FA0` | 8 | 8 | FUNCTIONAL, unchanged | 436 / 436 | Same form as 22DEC; no hand-written improvement to carry across. Protected farm j417 / wghcdxfv is pending. |
+| st1a `func_80122DEC` | 8 | 8 | FUNCTIONAL, unchanged | 436 / 436 | Component/product locals and record forms, step widths, cached count and typed endpoint pointers do not improve the legal baseline. Four product results still use v0 rather than t2. Protected farm j416 / wghce8l0 completed 30m (152,274 iterations); no better candidate. |
+| st1a `func_80122FA0` | 8 | 8 | FUNCTIONAL, unchanged | 436 / 436 | Same form as 22DEC; no hand-written improvement to carry across. Protected farm j417 / wghcdxfv completed 30m (122,285 iterations); no better candidate. |
 | st1a `func_8012C1C0` | 17 | 17 | FUNCTIONAL, unchanged | 104 / 104 | Raw player widths, typed rectangle origins/extents, separate cell/difference values, early exit, subtraction forms and two-coordinate locals tie or worsen it. Load, sign-extension and register scheduling remain; no fake contiguous player record. |
 | st1a `func_80129BD8` | 28 | 24 | FUNCTIONAL, improved | 332 / 336 | Replicate the byte shade with `(color << 3) * 0x00010101u`, preserving the original unsigned result. Typed sprite subrecords, frame offsets and shade widths tie; the OR alternative is farther away. Texture-load, color packing and register scheduling remain, plus literal relocations. |
-| st1a `func_801022DC` | 31 | 7 | FUNCTIONAL, improved | 344 / 348 | Initialize the packet cursor in the nonzero drawing branch; hold the promoted lookup value as u32 and reuse its masked grey byte for all three channels. Inline lookup forms tie. Table-base address/load scheduling and a literal relocation remain. Newly close function gets protected farm j418 / wgpe4yat, pending. |
+| st1a `func_801022DC` | 31 | 7 | FUNCTIONAL, improved | 344 / 348 | Initialize the packet cursor in the nonzero drawing branch; hold the promoted lookup value as u32 and reuse its masked grey byte for all three channels. Inline lookup forms tie. Table-base address/load scheduling and a literal relocation remain. Protected farm j418 / wgpe4yat completed 30m (121,543 iterations); no better candidate. |
 
 The fades' r1 false matches cannot recur through callee declaration mutation:
 the scratch wrapper feeds canonical prototypes to the compiler outside the
@@ -195,7 +195,12 @@ unchanged `tools/permute_farm.py` pipeline, --where nfs, --time 30m, four cores.
 The first two submissions (j414 / wgd0lopq and j415 / wgd28pme) failed at startup
 because the scratch wrapper duplicated the existing TOML weight_overrides
 section. No search result is claimed for those attempts. The corrected package
-passed a brief startup check before the retry submissions.
+passed a brief startup check before the retry submissions. All three corrected
+searches completed their 1,800-second budgets (farm rc=124, successful client
+exit 0). Collected job.txt and permuter.log for each: no output candidate was
+written. Fade baseline scores were 40 each; drawing baseline score was 390.
+These weighted permuter scores are not the strict linked-address line figures.
+The fade forms remain unchanged; there is no shared improvement to apply.
 
 Both retained assembly models pass against fresh production fixture overlays:
 `st1a_func_801022DC` 148,076 checks; `st1a_func_80129BD8` 32,768 checks.
@@ -227,5 +232,6 @@ figures. The seven functions outside the five-function r2 pool were not retried.
 | 12 | st1d `func_80111D78` | 174 | 1196 / 1248 |
 
 The r1 promotion `Stg_tile_restore_tick` remains MATCHING (184 / 184 B).
-Protected farm results must be reviewed before finalizing r2; no promotion or
-final farmtest result is claimed here yet.
+Protected farm results were reviewed on resume; none improved the baseline.
+All five scoped functions remain FUNCTIONAL. Final exact-SHA farm validation
+is recorded in the task report.
