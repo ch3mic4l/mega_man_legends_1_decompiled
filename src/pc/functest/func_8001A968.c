@@ -69,7 +69,7 @@ static void run(int slot, unsigned control, unsigned tone, unsigned pattern, s16
     if(slot>=0 && slot<4)ps1ram[BANKS+((unsigned)slot+1)*8+2]=17; /* first match wins */
     bank_address=BANKS+(slot>=0 ? (unsigned)slot : 0)*8;
     bank_value=read16(ps1ram+bank_address);
-    tone_address=0x8014B820u+(slot>=0 ? (unsigned)slot : 0)*0x1820u+tone*32;
+    tone_address=(PS1_KSEG0_BASE | 0x14B820u)+(slot>=0 ? (unsigned)slot : 0)*0x1820u+tone*32;
     total=expected_starts=checked=started=0;mask=pattern;
     if(slot>=0)for(i=0;i<=count && voice+i<24;i++) {total++;if(mask&(1u<<i))expected_starts++;}
     memcpy(expected,ps1ram,PS1_RAM_SIZE);
