@@ -1100,6 +1100,9 @@ typedef struct {
 } St05WalkSub;
 PS1_LAYOUT(St05WalkSub, 0x58);
 
+/* Steps a route-following actor: selects the next row near a waypoint, turns
+ * while approaching it, and retreats before a wrapping pause countdown. Updates
+ * route links/flags and calls the direction, movement and cleanup helpers. */
 #ifdef NON_MATCHING
 void func_80115430(StgRec *rec) {
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
@@ -1196,6 +1199,8 @@ wait:
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
 #endif
 
+/* Identical route step at another handler-table entry: selects/turns/moves,
+ * retreats, then expires the pause through the same route flags and helpers. */
 #ifdef NON_MATCHING
 void func_801157E4(StgRec *rec) {
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
