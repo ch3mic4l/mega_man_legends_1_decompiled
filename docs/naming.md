@@ -2406,3 +2406,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st19 0x80104E94` | kept; `actor`, `Stg19ReleaseState.release_flags` | func / field | Animation and sound precede a conditional linked-record release. Its object identity is uncertain; +0x34D is a release flag byte. |
+
+## m7-stageasm35 st19 stage-state step (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st19 0x80113460` | kept; `actor`, `St19Rec14` | func / record | Starts animation 6 in state zero and steps the sub-record in global stages 10 and 30. The sub-record's field meanings remain uncertain. |

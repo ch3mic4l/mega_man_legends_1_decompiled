@@ -675,14 +675,14 @@ void func_801133E0(StgRec *arg0) {
  * (argument 0xF) on the block at +0x4E0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the final-use sub-record address removes D7; 120 / 132 B, 12 differing lines. */
-void func_80113460(StgRec *rec) {
-    if (rec->state == 0) {
-        func_800322A8((u8 *)rec, 6, 0);
-        rec->f0D = 0;
-        rec->state++;
+void func_80113460(StgRec *actor) {
+    if (actor->state == 0) {
+        func_800322A8((u8 *)actor, 6, 0);
+        actor->f0D = 0;
+        actor->state++;
     }
     if (D_800C4C58 == 0xA || D_800C4C58 == 0x1E) {
-        func_801139E4(rec, (St19Rec14 *)rec->f4E0, 0xF);
+        func_801139E4(actor, (St19Rec14 *)actor->f4E0, 0xF);
     }
 }
 #else
