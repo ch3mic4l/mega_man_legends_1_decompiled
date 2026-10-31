@@ -171,7 +171,8 @@ void Island_map_marker_draw(void) {
     s32 frame;
     s32 entry_point;
 
-    /* NEEDED: caching stage gives 19 differing lines / 356 B, against 352 B. */
+    /* NEEDED: caching stage gives 19 differing lines / 356 B, against 352 B;
+     * dropping the signed-byte selector cast gives 39 lines / 344 B. */
     switch ((s8)(work->stage - 3)) {
     case 0:
     case 24:

@@ -16,7 +16,7 @@ overlays st06/st0e/st19/st00/st17/st0a/st0b/st05/st08/st09/st13/st04/st1e/shl_0d
 (including uncertain candidates). The two never-touch functions `func_80017618` and `func_80017668`
 remain ASM and are not among the 214 FUNCTIONAL entries. No compiler settings or cuts are changed.
 
-Pool: 81 eligible; 133 excluded. Ties use main address.
+Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_80030D30`; the per-function audit found its older unused-frame-slot ruling (`hard-m7-maintenth1.md:14`), so it is excluded before a retry. Ties use main address.
 
 | Function | Unit | Start lines | C / expected B | Newest direct hard record | Eligibility / reason |
 |---|---|---:|---:|---|---|
@@ -107,7 +107,7 @@ Pool: 81 eligible; 133 excluded. Ties use main address.
 | `func_8002EE90` | `main/game_8002D004` | 147 | 1304 / 1304 | `hard-m7-lane6.md:16` | excluded: over 1,000 B |
 | `func_8002F420` | `main/game_8002D004` | 93 | 1124 / 1124 | `hard-m7-functd7.md:45` | excluded: over 1,000 B |
 | `func_8002FA38` | `main/game_8002D004` | 28 | 448 / 444 | `hard-m7-maineighth1.md:13` | eligible |
-| `func_80030D30` | `main/game_8002D004` | 68 | 412 / 440 | `hard-m7-mainbig4.md:22` | eligible |
+| `func_80030D30` | `main/game_8002D004` | 68 | 412 / 440 | `hard-m7-mainbig4.md:22` | excluded: recorded device-bound unused frame local (`hard-m7-maintenth1.md:14`); found in per-function audit |
 | `func_800316BC` | `main/game_80031618` | 26 | 124 / 120 | `hard-m7-mainretry1.md:12` | excluded: recent retry: hard-m7-mainretry1.md:12 |
 | `func_80031734` | `main/game_80031618` | 27 | 124 / 120 | `hard-m7-functd7.md:31` | excluded: D1: honest array / scalar extern addressing wall (docs/hard-m7-functd7.md:28,31) |
 | `func_80031AA4` | `main/game_80031618` | 53 | 328 / 328 | `hard.md:603` | excluded: recent retry: hard-m7-mainretry1.md:11 |
@@ -237,7 +237,71 @@ Pool: 81 eligible; 133 excluded. Ties use main address.
 
 ## Retry figures
 
-Pending closest-first retries; all baseline FUNCTIONAL tiers and tests remain.
+`Island_map_marker_draw` is MATCHING; the other retried bodies remain FUNCTIONAL.
+The measured inventory above is the immutable starting snapshot; end figures below are measured separately.
+
+| Function | Start lines | End lines | C / expected B | Retained form / remaining difference |
+|---|---:|---:|---:|---|
+| `func_800177CC` | 4 | 2 | 24 / 20 | Inclusive do-loop with postincrement in the terminating comparison; extra loop-tail move/branch delay scheduling. Twin form also applied to `func_800177E0`. |
+| `func_800177E0` | 4 | 4 | 28 / 24 | Same inclusive do-loop; one instruction smaller, score 300 to 115. Constant setup and loop-tail scheduling remain. |
+| `func_800177F8` | 4 | 3 | 40 / 40 | Inclusive early-return scan, end comparison reversed. Constant/load registers and return delay slot remain. |
+| `func_8003BE6C` | 5 | 5 | 528 / 528 | Baseline typed actor retained. Nested controls give the same result; a named controls pointer is 54 lines / 540 B, save pointer scoped into the load branch 104 / 564 B. Prologue actor/mode save order remains. |
+| `func_8001E4C4` | 6 | 6 | 140 / 140 | Baseline two-table walk retained. Natural for/while counters tie; indexed tables and postincrement byte loads are worse. Saved-register assignment differs. |
+| `func_8003EEC0` | 6 | 6 | 712 / 712 | Baseline retained. Full typed actor is 43 lines / 724 B, typed aim subrecord 63 / 728 B; positive short-circuit test ties. Call delay slot and relocation labels differ. |
+| `func_8001782C` | 8 | 7 | 52 / 52 | Reversed end comparison; register allocation remains. Complement spelling gives 7 lines but 44 B / score 625, so not retained. |
+| `func_80020A4C` | 10 | 10 | 356 / 360 | Baseline retained. Real typed scratchpad window is 49 / 352 B; initializing pad before GTE call 11 / 356 B. Stack pad store and first bound load timing remain. |
+| `func_8002CB18` | 18 | 18 | 196 / 196 | Baseline retained. Typed record cursor gives 41 / 160 B, typed tail 36 / 164 B; unsigned packed loads tie. Independent queue/callback fixture committed first, 2,066,697 checks; angle-shift and store-order mutants killed. |
+| `func_8003B4BC` | 21 | 6 | 132 / 132 | Typed 128-word row and explicit choice increment. Only address-add operand order plus relocation labels differ. Existing fixture passes 98,562 checks. Twin `func_8003B540` already uses the row form; its cancelling-index form remains excluded. |
+| `func_800267AC` | 22 | 22 | 416 / 416 | Baseline retained. Typed 12-byte records tie; typed scratch vector 34 / 416 B, named model LODs 33 / 420 B, nested depth branches 34 / 408 B. Saved mask/group registers and prologue scheduling differ. Independent GTE/callback fixture committed first; 411,103 checks, both threshold-equality and bitmap-clear mutants killed. |
+| `func_8001AA8C` | 25 | 13 | 460 / 460 | Natural separate play calls and priority store before mode. Existing fixture passes 14,155,786 checks. Remaining sound-state base addressing and call scheduling; no early one-use pointer introduced. |
+| `func_80058F18` | 25 | 25 | 988 / 996 | Baseline retained. Typed choice record 63 / 920 B, counter-before-choice stores 51 / 944 B, s32 old index 51 / 964 B; nested active condition ties. Narrow old-index shifts, branch-delay stores and held-mask scheduling remain. |
+| `func_800137D4` | 28 | 13 | 188 / 188 | Direct 4096-word array tail view; ordering-table address registers and relocations remain. Typed table/index locals tie the original 28 / 184 B. Independent callback/alias fixture committed first; 13,824 checks, wrong-selector and tail-word mutants killed. |
+| `func_800176DC` | 28 | 28 | 116 / 88 | Baseline retained. Named 32-byte block with eight load-before-store temporaries ties; aggregate snapshot gives 39 / 168 B. Aggregate assignment is unsuitable for the fixture's partially overlapping copies. Load/store scheduling remains. |
+| `func_8002FA38` | 28 | 16 | 440 / 444 | Initialize the entry cursor after class decoding. Separate typed object is 32 / 448 B; typed three-word entry payload 27 / 436 B. Remaining cursor/index register assignment and call-delay scheduling; no parked aliases introduced. |
+| `func_80042094` | 29 | 29 | 184 / 192 | Baseline retained. Typed controls view, signed held value and right-first declarations tie. Inline left condition is 32 / 192 B. Target holds the dead held-mask register across calls; no scheduling lifetime extension added. |
+| `StgFx_spray` | 29 | 29 | 764 / 764 | Baseline retained. Typed particle view ties; direct odds argument 31 / 764 B, decrementing count 71 / 752 B. Prologue saved-argument order and relocations remain. |
+| `func_8004AC8C` | 31 | 31 | 500 / 508 | Baseline retained. Nested z-group condition is 24 / 476 B, reducing line count but enlarging the size gap from 8 to 32 bytes; ternary abs is 55 / 476 B. Compiler folds/merges negative absolute-value branches unlike the target. |
+| `func_8003A744` | 34 | 34 | 464 / 468 | Baseline retained. Typed eight-byte light rows, four-byte color columns and word-strided item lists tie; zero-based list loop is 36 / 464 B. Matrix stores and loop-register order differ. |
+| `func_800598C8` | 35 | 35 | 628 / 636 | Baseline retained. Typed five-byte answer record is 51 / 628 B; local text block and signed old index tie. Text-slot pointer load timing and effect-branch scheduling differ. |
+| `func_80015DB4` | 37 | 18 | 308 / 308 | Snapshot the real frame buffer after the final callback and address the ordering-table tail as a 4096-word row. Address-register choices and call scheduling remain. Independent 24-call fixture committed first, 39,168 checks; tail, scratch selector and call-order mutants killed. |
+| `func_8001A968` | 38 | 35 | 288 / 292 | Decode voice/count before calculating the tone address; read the real bank halfword field. Loop saved-register assignment remains. Independent callback-mutation fixture committed first, 96,428 checks; voice-limit, tone-stride and bank-reload mutants killed. Typed command alone ties; rotated loop is 45 / 292 B. |
+| `func_80012BC4` | 39 | 29 | 192 / 188 | Reload the kernel TCB-base word on each slot, as the asm does. Existing fixture passes 804 checks. Remaining gp/TCB-base register choices and initialization scheduling; a source-table cursor is 40 / 180 B. |
+| `func_800414F0` | 39 | 39 | 596 / 604 | Baseline retained. Removing the dead vector, with defined fixed-point arithmetic and high-half field reads, gives 64 / 580 B; typed scratch facing vector 74 / 588 B. Stack layout and bound-comparison registers differ. |
+| `func_8003B5B4` | 43 | 43 | 764 / 764 | Baseline retained. Natural nested answer ranges give 68 / 764 B, negative-first 72 / 764 B, unsigned answer range 64 / 756 B; loading units before tag ties. Answer compare tree and loop registers differ. |
+| `func_8002D320` | 44 | 44 | 232 / 228 | Baseline retained. Typed 12-byte delta records with unsigned wrapping sums tie; typed keyframe fields give 46 / 240 B, record-count loop 54 / 208 B. Packed count decoding and loop-register allocation differ. |
+| `func_8005AB78` | 46 | 46 | 300 / 304 | Baseline retained. Direct argument fields and margin-before-flag stores tie; if/else state form 51 / 296 B, advancing the parse cursor first 47 / 300 B. Repeated state/cursor loads in the target are folded by the compiler. |
+| `func_8002C8CC` | 47 | 47 | 320 / 324 | Baseline retained. Typed queue record is 66 / 268 B, queue plus actor fields 67 / 268 B. Target keeps index and byte offset live across the probe and forms field addresses separately. |
+| `func_8005BFC0` | 48 | 48 | 296 / 292 | Baseline retained. Shared seconds and subframe locals tie. Quotient calculation order and register choices differ; each glyph read/store retains its overlap order. |
+| `func_8004B1E0` | 48 | 42 | 488 / 480 | Group the four corner stores naturally by coordinate axis, using paired assignments. Typed grid is 92 / 496 B, unsigned corner fields tie at 48, separate stores 46. Fixture passes 158,503 checks; grid-bound and corner-load scheduling remain. |
+| `func_8001DA8C` | 50 | 38 | 584 / 580 | Natural nested mode tests. Loading the flag cursor at use is 39 / 576 B; combining that with the nested tests is 39 / 576 B. Fixture passes 93,636 checks; flag-store and branch-delay scheduling remain. |
+| `Island_map_marker_draw` (was `func_80062880`) | 52 | 0 | 352 / 352 | MATCHING: paired x/y corner stores and explicit if/else entry-point clamp. Existing independent fixture passes (11 aggregate checks over all stage bytes, entry edges, packet memory, real AddPrim and flawed-model controls). Named marker and its point table in a separate sym commit. |
+| `func_8006227C` | 55 | 53 | 248 / 236 | Advance a natural unsigned position cursor by seven each digit, as the assembly does. Typed 20-byte digit packet ties at 55; typed packet plus cursor ties the retained 53. Fixture passes 57,346 checks; divide/packet scheduling remains. |
+| `func_80062118` | 57 | 57 | 340 / 356 | Baseline retained. Typed 20-byte sprite, split nested number calls and separate initial primitive cursor all tie. Call/packet-store scheduling differs. |
+| `func_80067B7C` | 62 | 62 | 404 / 404 | Baseline retained. Shared seconds/minutes/hours gives 75 / 400 B; precomputed six digit locals 79 / 400 B. Division and digit-call register allocation remains. |
+| `func_8002C794` | 64 | 64 | 304 / 312 | Baseline retained. Typed queue record gives 67 / 256 B; defined unsigned packed shifts keep the same worse figures. Queue pointer load and packed-byte scheduling remains. |
+| `func_8005CCF4` | 66 | 66 | 504 / 520 | Baseline retained. Typed eight-byte gauge slot gives 70 / 508 B; removing the duplicate x2 assignment ties. Division and packet-store scheduling remains. |
+| `func_8004E490` | 67 | 67 | 704 / 704 | Baseline retained. Typed four-halfword bounds and explicit wrapping interpolation products both tie. Clip-edge register allocation and branch scheduling remain. No fix to propagate to mirrored func_8004E750. |
+
+### Protected farm searches
+
+Each submitted search uses `--where nfs --time 30m --cores 4`, configured compiler flags,
+and canonical function declarations appended to compiler input outside the mutated source.
+Every imported real callee plus the entry point is protected; function/external type mutation weights are zero.
+The unchanged baseline compiles and deliberately incompatible signatures fail with conflicting-type errors.
+
+| Function | Servbot / farm job | Result |
+|---|---|---|
+| `func_800177CC` | j429 / wo85fypa | Completed 1,800 s, 190,322 iterations, 1,155 errors; best score 5 rejected: assigns `new_var = new_var2` before new_var2 is initialized and tests that indeterminate pointer. |
+| `func_800177E0` | j430 / wo8ai6nh | Completed 1,800 s, 185,563 iterations, 1,095 errors; best score 15 rejected: same uninitialized-pointer assignment and parked -1 local. |
+| `func_800177F8` | j431 / woeaw7t7 | Score zero after 8,449 iterations / 110 s. Rejected: parks -1 in a local and hoists `new_var2 = &*first` outside the loop, then reads that stale pointer after `first++`; not equivalent C. |
+| `func_8003BE6C` | j434 / wohfosqh | Completed 1,800 s, 113,602 iterations, 13,095 errors; score 10 uses an unnecessary argument-copy local, rejected. j432 failed before submission on the wrapper's missing MASPSX cpp flag; corrected wrapper preserves all configured flags. |
+| `func_8001E4C4` | j435 / wohfakk2 | Completed 1,800 s, 142,563 iterations, 2,543 errors; score 20 adds a one-shot do-while around the counter/pointer increments. No natural matched form obtained; baseline retained. |
+| `func_8003EEC0` | j436 / wohg6w74 | Completed 1,800 s, 87,616 iterations, 1,544 errors; score 175 rejected: overwrites the live target address with func_80041044's result, then uses it in the distance call. |
+| `func_8001782C` | j433 / wogp5h0r | Completed 1,800 s, 152,041 iterations, 1,217 errors; score 55 rejected: replaces a with a & b before the complement, a redundant algebraic scheduling form. |
+| `func_8003B4BC` | j438 / woz3rvga | Completed 1,800 s, 68,537 iterations, 2,244 errors; no output candidate scored better than the protected starting form. Retained natural row form is 6 lines / 132 B. |
+| `Island_map_marker_draw` (submitted as `func_80062880`) | j439 / wqwx7dux | Completed 1,800 s, 178,369 iterations, 7,523 errors; best candidate score 20 introduces a one-use char condition before the ternary. Not adopted: the independently found natural if/else clamp already gives a device-free score-zero match. |
+
+No compiler setting, real signature, or excluded function is changed.
 
 ## Eligible ranking before retries
 
@@ -324,3 +388,51 @@ Pending closest-first retries; all baseline FUNCTIONAL tiers and tests remain.
 | 79 | `func_800272D0` | 212 | 952 / 936 |
 | 80 | `func_8002E3D0` | 214 | 980 / 984 |
 | 81 | `func_8002AEE4` | 251 | 600 / 996 |
+
+## Not reached after the bounded retry pass
+
+The device-bound launch-pitch function is excluded; the remaining eligible functions below need the next closest-first round. These are individually measured starting figures, not estimates.
+
+| Next | Function | Lines off | C / expected B |
+|---:|---|---:|---:|
+| 1 | `func_80027678` | 70 | 476 / 500 |
+| 2 | `func_800441CC` | 70 | 560 / 592 |
+| 3 | `func_800394AC` | 71 | 316 / 316 |
+| 4 | `func_8003A538` | 71 | 536 / 524 |
+| 5 | `func_8004E750` | 71 | 704 / 704 |
+| 6 | `Moji_cmd_B8_answer_list_build` | 74 | 928 / 928 |
+| 7 | `func_80027D94` | 75 | 472 / 484 |
+| 8 | `func_8004ECD0` | 77 | 704 / 704 |
+| 9 | `func_8005BCE4` | 77 | 576 / 556 |
+| 10 | `func_8003A264` | 78 | 332 / 336 |
+| 11 | `func_80027BE0` | 80 | 408 / 436 |
+| 12 | `func_8004920C` | 84 | 596 / 572 |
+| 13 | `func_80048EA4` | 87 | 940 / 872 |
+| 14 | `func_80039630` | 89 | 440 / 440 |
+| 15 | `func_80067E6C` | 89 | 388 / 396 |
+| 16 | `func_800501E8` | 92 | 532 / 536 |
+| 17 | `func_8001B89C` | 93 | 676 / 688 |
+| 18 | `func_80061C50` | 96 | 412 / 444 |
+| 19 | `func_8004EF90` | 97 | 412 / 448 |
+| 20 | `func_8004AF28` | 99 | 720 / 696 |
+| 21 | `func_80061E0C` | 99 | 596 / 540 |
+| 22 | `func_80024BAC` | 101 | 32 / 416 |
+| 23 | `func_80061A2C` | 111 | 528 / 548 |
+| 24 | `func_80049470` | 116 | 780 / 764 |
+| 25 | `func_80027F78` | 118 | 864 / 932 |
+| 26 | `func_8004FF14` | 120 | 768 / 724 |
+| 27 | `func_8002D9A0` | 125 | 824 / 740 |
+| 28 | `func_80040818` | 125 | 760 / 724 |
+| 29 | `func_80047EC8` | 128 | 860 / 928 |
+| 30 | `func_8004EA10` | 134 | 660 / 704 |
+| 31 | `func_8003A918` | 136 | 724 / 780 |
+| 32 | `func_8003606C` | 138 | 212 / 552 |
+| 33 | `func_80037FB4` | 147 | 876 / 880 |
+| 34 | `func_800238B4` | 149 | 872 / 852 |
+| 35 | `func_8004F150` | 152 | 736 / 764 |
+| 36 | `func_8002E7A8` | 161 | 412 / 680 |
+| 37 | `func_80051BE4` | 162 | 700 / 804 |
+| 38 | `func_80047354` | 204 | 668 / 848 |
+| 39 | `func_800272D0` | 212 | 952 / 936 |
+| 40 | `func_8002E3D0` | 214 | 980 / 984 |
+| 41 | `func_8002AEE4` | 251 | 600 / 996 |
