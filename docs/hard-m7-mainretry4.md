@@ -75,6 +75,8 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 
 | `func_8003A264` | 78 | 25 | FUNCTIONAL | 336 / 336 | Shared camera record and strict shorter-arc comparison; source/global load order and copy/compare registers remain. |
 
+| `func_8004920C` | 84 | 58 | FUNCTIONAL | 592 / 572 | Typed cell, chain, box and part records; complete point snapshot; frame, copy and loop registers remain. |
+
 ### func_80027678
 
 Twelve typed-player and ordering-table forms were compiled; the direct table expression with
@@ -138,3 +140,11 @@ source record and alternate condition forms do not beat 25 lines at the exact sy
 The existing fixture covers all 4,096 yaws at zero, neighbouring and exact half-turn
 deltas, plus 10,000 random cases. It passes 187,456 checks; changing both strict arc
 comparisons to inclusive ones fails 8,193. Restored production passes 187,456 again.
+
+### func_8004920C
+
+The 12-byte cell/chain, 16-byte box and 8-byte part layouts replace interior and negative
+offsets. A local eight-byte point snapshot preserves both source words before overlapping
+scratchpad stores. Sixteen combinations were measured; the typed form passes 12,262
+checks, including overlap, both chain slots, all eight production box tests and whole-memory
+comparisons. Existing deliberately flawed models are rejected in the same run.
