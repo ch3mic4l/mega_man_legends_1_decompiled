@@ -401,17 +401,19 @@ s32 func_80114F10(StgRec *arg0) {
     return 1;
 }
 
-/* Calls func_800341BC with &f180[4], 0x20, 0, 0xA000, f01, the address 8 bytes into f2C8, 0x64000010, 0 and 0, then clears f2C8.f08. What
- * func_800341BC builds is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer into a field (devicelint D8; the callee touches the 8 bytes f08/f0C, which no field names: &f2C8.f08 is a 4-byte object, extentlint); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
+/* Two effect words at record +0x2D0, passed together to func_800341BC. */
+typedef struct {
+    u32 words[2];
+} Stg06EffectWords;
+PS1_LAYOUT(Stg06EffectWords, 8);
+
+/* Starts an effect from joint 4 using the two words at +0x2D0, then clears the first word.
+ * The effect's identity is unknown. */
 void func_80114F48(StgRec *rec) {
-    func_800341BC((u8 *)&rec->f180[4], 0x20, 0, 0xA000, rec->f01, (u8 *)&rec->f2C8 + 8 /* PS1-layout */, 0x64000010, 0, 0);
+    func_800341BC((u8 *)&rec->f180[4], 0x20, 0, 0xA000, rec->f01,
+                 (u8 *)((Stg06EffectWords *)((u8 *)rec + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
     rec->f2C8.f08 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114F48);
-#endif
 
 /* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)arg1, fB8 = this
  * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
