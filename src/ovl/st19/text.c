@@ -2992,7 +2992,7 @@ void func_80106238(StgRec *rec) {
         direction = (angle & 0xFFF) | 0x30000;
     else if (((yaw + 0x600) & 0xFFF) < 0x400)
         direction = (yaw + 0x400) & 0xFFF;
-    choice = *PS1_P(u8, PS1_A(D_80117B04) + work->direction * 4 + (direction >> 16));
+    choice = D_80117B04[work->direction * 4 + (direction >> 16)];
     if (choice == 0xFF) {
         work->bounds.vx = 2;
         work->bounds.vy = 9;
@@ -3000,8 +3000,8 @@ void func_80106238(StgRec *rec) {
         *(StgPos *)((u8 *)rec + 0xC4) = rec->pos; /* PS1-layout */
         pl->fC4 = pl->pos;
         hit = func_80030628((u8 *)rec, (u8 *)pl, &work->bounds, &work->motion, 0x800);
-        if (*PS1_P(u8, PS1_A(D_80117B04) + work->direction * 4 + (hit & 1)) == 0xFF)
-            choice = *PS1_P(u8, PS1_A(D_80117B04) + work->direction * 4 + 2 + (((u32)hit & 0x10) >> 4));
+        if (D_80117B04[work->direction * 4 + (hit & 1)] == 0xFF)
+            choice = D_80117B04[work->direction * 4 + 2 + (((u32)hit & 0x10) >> 4)];
         else
             choice = 0xFF;
     }
@@ -3010,7 +3010,7 @@ void func_80106238(StgRec *rec) {
     work->mode = 8;
     if (choice == 0xFF) {
         for (direction = 0; direction < 4; direction++) {
-            choice = *PS1_P(u8, PS1_A(D_80117B04) + work->direction * 4 + direction);
+            choice = D_80117B04[work->direction * 4 + direction];
             if (choice != 0xFF)
                 break;
         }
