@@ -1,6 +1,6 @@
 # m7-stageasm45 r1: st14/st03/st02 FUNCTIONAL retries
 
-Merge/range base: `894fd00b0` (master `7371a71d470de6be156e8b8ca3410818413709fa`). The conflict-free merge changed only claims; merge-tree `make check` and `make pc-check` passed before the merge commit and before follow-up work.
+Merge/range base: `894fd00b0` (master `6973f0582b1c3dba1f9a08f648b7d6149aef2693`). The conflict-free merge changed only claims; merge-tree `make check` and `make pc-check` passed before the merge commit and before follow-up work.
 
 ## Step 0: inventory before code changes
 
