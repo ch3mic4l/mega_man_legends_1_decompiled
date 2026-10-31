@@ -26,6 +26,7 @@ static const struct {
     {"st0a_func_801099DC", functest_st0a_func_801099DC},
     {"func_800137D4", functest_func_800137D4},
     {"func_80015DB4", functest_func_80015DB4},
+    {"func_80027678", functest_func_80027678},
     {"func_8001A968", functest_func_8001A968},
     {"func_800177F8", functest_func_800177F8},
     {"func_80045FE4", functest_func_80045FE4},
