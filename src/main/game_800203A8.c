@@ -730,40 +730,44 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002196C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: the independent Tile_faces functest compares RAM, scratchpad, GTE and callback order. */
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 #define SW(o) (*(u32 *)SPAD(o))
-#define SB(w, k) ((s32)(s8)((w) >> (8 * (k))))
 
-/* Draws the faces of one tile of a tile table at the world point pos (func_8002196C passes the entry + 8). The entry holds the colour/uv list in its first word
- * (shift count in bits 28.., the 24-bit address of 8-byte uv records) and the face list in its second (face count in bits 24.., the 24-bit address of 16-byte
- * records; a negative-flag tile takes the clut / tpage word from the word before the entry, else from the table at D_800BADB0 by flags bits 2..6, whose
- * second word goes to scratchpad 0x180). A face record is a flag word (bit 30 two-sided, 29 triangle else quad, 28 chained to the previous head primitive, the
- * low 26 bits its colour) and then eight signed bytes that give the four corners' x / z (shifted by the entry's shift plus the scale byte at scratchpad 0x74;
- * flags bit 0 turns them a quarter turn, bit 1 mirrors them about pos). The corners are at scratchpad 0x1A0 with y = pos y; RTPT (RTPS for the fourth) and
- * NCLIP: a face turned away is dropped unless it is two-sided (and a dropped head zeroes the chain head; in the subdivision variant a one-sided quad
- * turned away also ends the list). A kept one is a POLY_FT3 / POLY_FT4 of 0x28 bytes from
- * the write pointer at scratchpad 0x70, coloured by DPCS; its uv words come from the record's uv list (flags bit 7: as they are and kept in 0x180 / 0x184;
- * bit 15: moved by the page bits of s4 or of the byte at 0x187 minus the faces left; else the fixed 0x1F window) with the clut word of 0x13C (split into the clut
- * half at 0x1C0 and the page half, shifted up, at 0x1C4) and the fog word of 0x138; a head face goes into the OT at its deepest corner / 8 (or at 0x7D0 when scratchpad byte 0x78 bit 0 is set and pos y >= 0), a chained one right after the head.
- * The original keeps the head's address in a callee-saved register that the caller left as it was; here the head is a PS1 address in a local, a chained face
- * with no head is dropped (a host pointer cannot go into a 4-byte slot), and scratchpad 0x178 gets the OT slot's / head's PS1 address as in the original. The
- * scratchpad layout from its base 0x130: clut / page words at 0x1C0 / 0x1C4, the subdivision's uv words at 0x180 / 0x184, the screen positions at 0x150..0x15C. */
-static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
+typedef struct { s8 x; u8 reserved; s8 z; } TileCorner;
+typedef struct { u32 flags; TileCorner corner[4]; } TileFace;
+typedef struct { u32 first, last; } TileUV;
+typedef struct { u32 clutPage, uvList, faceList; } TileHeader;
+typedef struct {
+    u32 tag, colour, xy0, uv0, xy1, uv1, xy2, uv2, xy3, uv3;
+} TilePacket;
+PS1_LAYOUT(TileCorner, 3);
+PS1_LAYOUT(TileFace, 16);
+PS1_LAYOUT(TileUV, 8);
+PS1_LAYOUT(TileHeader, 12);
+PS1_LAYOUT(TilePacket, 40);
+
+/* Draws a tile's packed faces at pos into the scratchpad packet buffer and OT.
+ * Flags select rotation, mirroring and UV sources; GTE projects and depth-cues.
+ * The subdivision variant stages corners/UVs for func_80022A94. A culled quad
+ * ends that variant's list. A chain requires an earlier surviving head. */
+static inline void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
     extern u32 D_800BADB0[];
-    u32 w0 = *(u32 *)arg0;
-    u32 w1 = *(u32 *)(arg0 + 4);
-    u8 *rec = PS1_P(u8, (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
-    u8 *col = PS1_P(u8, (w0 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    TileHeader *tile = (TileHeader *)(arg0 - 4);
+    u32 w0 = tile->uvList;
+    u32 w1 = tile->faceList;
+    TileFace *rec = PS1_P(TileFace, (w1 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    TileUV *col = PS1_P(TileUV, (w0 & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
     u32 n = w1 >> 24;
-    s32 sh = (w0 >> 28) + *(u8 *)SPAD(0x74);
-    s32 x, y, z;
+    u32 scale = *(u8 *)SPAD(0x74);
+    u32 sh = ((w0 >> 28) + scale) & 31;
+    u32 x, y, z;
     u32 s4 = 0;
-    u32 *head = 0;
+    TilePacket *head = 0;
     SVECTOR *V = SPAD(0x1A0);
 
     if (flags & 0x80) {
-        SW(0x13C) = *(u32 *)(arg0 - 4);
+        SW(0x13C) = tile->clutPage;
     } else {
         u32 k = ((flags << 1) & 0xF8) >> 2;
 
@@ -773,48 +777,31 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
     }
     SW(0x1C0) = SW(0x13C) & 0xFFFF0000;
     SW(0x1C4) = SW(0x13C) << 16;
-    x = pos->vx << *(u8 *)SPAD(0x74);
-    y = pos->vy << *(u8 *)SPAD(0x74);
-    z = pos->vz << *(u8 *)SPAD(0x74);
+    /* Unsigned products preserve SLLV wrap and its count modulo 32. */
+    x = (u32)(s32)pos->vx * (1u << (scale & 31));
+    y = (u32)(s32)pos->vy * (1u << (scale & 31));
+    z = (u32)(s32)pos->vz * (1u << (scale & 31));
     while (n != 0) {
-        u32 b4 = *(u32 *)(rec + 4);
-        u32 b8 = *(u32 *)(rec + 8);
-        u32 bc = *(u32 *)(rec + 0xC);
         u32 t2;
-        u32 *p, *slot;
+        TilePacket *p;
+        u32 *slot;
         u32 len;
         s32 mac0, maxz, zs[4], i;
         u32 ta, tb;
 
         n--;
-        V[0].vy = V[1].vy = V[2].vy = V[3].vy = y;
-        if (flags & 1) {
-            V[0].vz = -(SB(b4, 0) << sh);
-            V[0].vx = SB(b4, 2) << sh;
-            V[1].vz = -(SB(b4, 3) << sh);
-            V[1].vx = SB(b8, 1) << sh;
-            V[2].vz = -(SB(b8, 2) << sh);
-            V[2].vx = SB(bc, 0) << sh;
-            V[3].vz = -(SB(bc, 1) << sh);
-            V[3].vx = SB(bc, 3) << sh;
-        } else {
-            V[0].vx = SB(b4, 0) << sh;
-            V[0].vz = SB(b4, 2) << sh;
-            V[1].vx = SB(b4, 3) << sh;
-            V[1].vz = SB(b8, 1) << sh;
-            V[2].vx = SB(b8, 2) << sh;
-            V[2].vz = SB(bc, 0) << sh;
-            V[3].vx = SB(bc, 1) << sh;
-            V[3].vz = SB(bc, 3) << sh;
-        }
         for (i = 0; i < 4; i++) {
-            if (flags & 2) {
-                V[i].vx = x - V[i].vx;
-                V[i].vz = z - V[i].vz;
-            } else {
-                V[i].vx = V[i].vx + x;
-                V[i].vz = V[i].vz + z;
+            u32 dx = (u32)(s32)rec->corner[i].x * (1u << sh);
+            u32 dz = (u32)(s32)rec->corner[i].z * (1u << sh);
+
+            if (flags & 1) {
+                u32 tmp = dx;
+                dx = dz;
+                dz = 0u - tmp;
             }
+            V[i].vx = (flags & 2) ? x - dx : x + dx;
+            V[i].vy = y;
+            V[i].vz = (flags & 2) ? z - dz : z + dz;
         }
         gte_lwc2(0, V, 0);
         gte_lwc2(1, V, 4);
@@ -826,7 +813,7 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
         gte_rtpt();
         gte_ld_wait();
         gte_nclip();
-        t2 = *(u32 *)rec;
+        t2 = rec->flags;
         mac0 = gte_mfc2(24);
         if (mac0 <= 0 && !(t2 & 0x40000000)) {
             if (sub && !(t2 & 0x20000000)) {
@@ -838,7 +825,7 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
         } else if ((t2 & 0x10000000) && head == 0) {
             /* a chained face with no head: dropped */
         } else {
-            p = PS1_P(u32, SW(0x70));
+            p = PS1_P(TilePacket, SW(0x70));
             gte_swc2(12, p, 8);
             gte_swc2(13, p, 0x10);
             gte_swc2(14, p, 0x18);
@@ -877,7 +864,7 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
 
                 maxz = zs[0] < zs[1] ? zs[1] : zs[0];
                 maxz = maxz < (zs[2] < zs[3] ? zs[3] : zs[2]) ? (zs[2] < zs[3] ? zs[3] : zs[2]) : maxz;
-                if ((*(u8 *)SPAD(0x78) & 1) && y >= 0) {
+                if ((*(u8 *)SPAD(0x78) & 1) && (s32)y >= 0) {
                     slotaddr = SW(0x3C) + 0x1F40;
                 } else {
                     slotaddr = SW(0x3C) + ((maxz >> 3) << 2);
@@ -890,27 +877,27 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
             gte_ld_wait();
             gte_dpcs();
             if (flags & 0x80) {
-                ta = *(u32 *)col;
-                tb = *(u32 *)(col + 4);
+                ta = col->first;
+                tb = col->last;
                 SW(0x180) = ta;
                 SW(0x184) = tb;
                 if (sub) {
                     /* the subdividing draw takes the face from scratchpad, links it and moves the write pointer itself */
-                    u32 *last = PS1_P(u32, func_80022A94());
+                    TilePacket *last = PS1_P(TilePacket, func_80022A94());
 
                     if (!(t2 & 0x10000000)) {
                         head = last;
                     }
-                    rec += 0x10;
-                    col += 8;
+                    rec++;
+                    col++;
                     continue;
                 }
             } else {
                 u32 sel, a4, hh, off;
 
                 if (flags & 0x8000) {
-                    ta = *(u32 *)col;
-                    tb = *(u32 *)(col + 4);
+                    ta = col->first;
+                    tb = col->last;
                     sel = n < 4 ? s4 : *((u8 *)SPAD(0x180) + 7 - n);
                 } else {
                     ta = 0x1F0000;
@@ -923,30 +910,27 @@ static void Tile_faces(u8 *arg0, SVECTOR *pos, u32 flags, s32 sub) {
                 ta += off;
                 tb += off;
             }
-            p[3] = (ta & 0xFFFF) | SW(0x1C0) | SW(0x138);
-            p[5] = (ta >> 16) | SW(0x1C4);
-            p[7] = tb & 0xFFFF;
+            p->uv0 = (ta & 0xFFFF) | SW(0x1C0) | SW(0x138);
+            p->uv1 = (ta >> 16) | SW(0x1C4);
+            p->uv2 = tb & 0xFFFF;
             if (len == 9) {
-                p[9] = tb >> 16;
+                p->uv3 = tb >> 16;
             }
             if (t2 & 0x10000000) {
-                setaddr(p, getaddr(head));
-                setlen(p, getlen(head) | len);
-                catPrim(head, p);
-                setlen(head, len);
+                p->tag = (len << 24) | head->tag;
+                head->tag = (len << 24) | (PS1_A(p) & PSX_TAG_ADDR_MASK);
             } else {
-                setlen(p, len);
-                addPrim(slot, p);
+                p->tag = (len << 24) | slot[0];
+                slot[0] = PS1_A(p) & PSX_TAG_ADDR_MASK;
                 head = p;
             }
             gte_swc2(22, p, 4);
             SW(0x70) += 0x28;
         }
-        rec += 0x10;
-        col += 8;
+        rec++;
+        col++;
     }
 }
-#undef SB
 #undef SW
 #undef SPAD
 
