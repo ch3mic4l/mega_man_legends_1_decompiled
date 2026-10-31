@@ -1257,7 +1257,96 @@ void func_801187DC(StgRec *arg0) {
     }
 }
 
+extern u16 D_801318B8[];
+void func_8001E3F0(s32);
+
+void func_80033A28(u8 *);
+
+s32 func_8004B414(u8 *);
+
+#ifdef NON_MATCHING
+/* Steps the stage object, updates its motion, and responds to collision flags. */
+void func_801188C0(StgRec *rec) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 hit;
+    s8 count;
+    u16 initial_lift;
+    u8 next_state;
+    StgFx *fx;
+
+    switch ((s8)rec->f0F) {
+    case 0:
+        func_8001DA8C(0x42);
+        func_800322A8((u8 *)rec, 0x16, 0);
+        rec->f48 = (s16)(-(rcos(pl->rot.y) * 1024) >> 12);
+        rec->f44 = (s16)(-(rsin(pl->rot.y) * 1024) >> 12);
+        PS1_ORDER();
+        initial_lift = D_801318B8[0];
+        next_state = rec->f0F + 1;
+        rec->f4E = 0x80;
+        rec->f0E = 0;
+        rec->f46 = initial_lift;
+        rec->f0F = next_state;
+        D_800B526D |= 0x20;
+        func_8001D854(0x10);
+        func_8001E3F0(3);
+        D_800AD146 = 0x64;
+        break;
+    case 1:
+        if (D_80098788 == 0) {
+            func_8001A008(0xB, 0, 0);
+            rec->f0F++;
+        }
+        break;
+    }
+    if ((s8)rec->f0F != 0) {
+        rec->f54 = (s16)((u16)rec->f54 + 0x200);
+        rec->f56 = (s16)((u16)rec->f56 + 0x100);
+        func_80032538(rec);
+        func_80033A28((u8 *)rec);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = rec->f54;
+        func_8003346C((u8 *)rec);
+        rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);
+        rec->f1C = (s32)((u32)rec->f1C + ((u32)(s32)rec->f44 << 12));
+        rec->f24 += (u32)(s32)rec->f48 << 12;
+        rec->f20 += (u32)(s32)rec->f46 << 12;
+        func_80030150(PS1_P(s32, PS1_A(rec) + 0x1C), (s16 *)&rec->pos);
+    }
+    hit = func_8004B414((u8 *)rec);
+    if (hit != 0) {
+        func_8001A050(0x129, &rec->pos);
+        if (hit & 0x1000) {
+            count = (s8)rec->f0E;
+            rec->f0E = (u8)(count + 1);
+            if (count >= 2) {
+                rec->f44 = rec->f46 = rec->f48 = 0;
+                rec->f4C = rec->f4E = rec->f50 = rec->f54 = 0;
+                return;
+            }
+            /* The signed byte selects a halfword even before this symbol. */
+            rec->f46 = *PS1_P(s16, PS1_A(D_801318B8) + (u32)((s32)(s8)rec->f0E * 2));
+            rec->f48 >>= 2;
+            rec->f44 >>= 2;
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                fx->kind = 1;
+                fx->f2 = 0x83;
+                fx->f3 = 0;
+                fx->f1C = rec->pos.x;
+                fx->f1E = rec->pos.y;
+                fx->f20 = rec->pos.z;
+            }
+        }
+        func_8004AC8C(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
+    }
+    if ((s8)rec->f0E >= 3 && (s8)rec->f0F >= 2) {
+        func_8001DA8C(0x642);
+        pl->fBD &= 0xDF;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80116F7C", func_801188C0);
+#endif
 
 /* When (s8)f0F is 0x46 the halfword at +0xB4 = 0x40; when f56 >= 0x401 that halfword is set to
  * 0. Then, on the s8 value of f0F: when 0: f1C = 0x05430000, f20 = 0xFFFF0000, f24 = 0x11A00000,
@@ -1302,7 +1391,6 @@ void func_80118BD0(StgRec *arg0) {
     arg0->f0F = (s8)((u8)arg0->f0F + 1);
 }
 
-void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
 /* When f09 is 0: func_800322A8(rec, 0x11, 0), f09++ and returns; otherwise func_80032488(rec). */
@@ -1328,10 +1416,10 @@ u32 func_80118D74(StgPos *arg0, StgPos *arg1) {
 }
 
 extern u32 D_801318F4[];
-void func_800322A8(u8 *, s32, s32);
+
 void func_80032304(u8 *, s32, s32);
-void func_8003346C(u8 *);
-s32 func_8004B414(u8 *);
+
+
 s32 func_80048E6C(u8 *);
 
 typedef void St05ObjFn(u8 *, u8 *);

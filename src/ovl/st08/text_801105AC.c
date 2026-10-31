@@ -338,7 +338,7 @@ extern s32 D_80114230[]; /* the second word of the 8-byte entries of D_8011422C 
 extern u8 D_80118598;
 void Cd_enqueue_4_id(u32);
 void func_80042314(u8 *);
-void func_8005C230(u32);
+void func_8005C230(s32);
 u8 func_80110314(u32 *, u32);
 void func_801103A8(StgRec *);
 s32 func_80110434(StgRec *);

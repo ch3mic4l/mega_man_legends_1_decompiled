@@ -667,7 +667,85 @@ void func_80106628(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Updates player and child placement on the cutscene age milestones.
+ * Initializes their saved positions and rotation at age zero.
+ * Calls the two track helpers and changes the player pose at later ages.
+ * The child address is reloaded after the initial track calls. */
+void func_801066A0(StgRec *record) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgMove *child;
+
+    switch (record->f10) {
+    case 0:
+        *PS1_P(u8, record->f28) &= ~2;
+        *PS1_P(u8, record->f2C) &= ~2;
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedPos.z = 0x640;
+        player->savedPos.x = 0x80;
+        player->savedPos.y = -0xC1; /* PS1-layout: saved signed y halfword. */
+        player->savedFix.x = 0x800000;
+        player->savedFix.y = -0xC10000;
+        player->savedFix.z = 0x06400000;
+        player->savedRot.x = 0;
+        player->savedRot.y = 0;
+        player->savedRot.z = 0;
+        player->f00 |= 2;
+        player->fBD |= 0x10;
+        func_80106FBC(6);
+        func_80106FF4(7);
+        player->f448 = 0x80;
+        child = PS1_P(StgMove, record->f24);
+        child->pos.z = 0x5C0;
+        child->fix.z = 0x05C00000;
+        child->pos.x = 0x80;
+        child->pos.y = -0xC1;
+        child->fix.x = 0x800000;
+        child->fix.y = 0xFF3F0000;
+        child->rot.z = 0;
+        child->rot.x = 0;
+        child->rot.y = 0x800;
+        child->pad0[0] |= 2;
+        func_80106F38(2);
+        break;
+    case 0xB4:
+    case 0x46:
+        func_80106FBC(0x13);
+        break;
+    case 0xFA:
+        player->f448 = 0x8B;
+        break;
+    case 0xFE:
+        func_80106FBC(7);
+        break;
+    case 0x104:
+        func_80106FBC(8);
+        break;
+    case 0x124:
+        func_80106FF4(0x11);
+        break;
+    case 0x13B:
+        func_80106FF4(7);
+        break;
+    case 0x14A:
+        func_80106FBC(0x14);
+        func_80106FF4(0x11);
+        break;
+    case 0x159:
+        func_80106FF4(7);
+        break;
+    case 0x168:
+        func_80106FF4(0x11);
+        break;
+    case 0x186:
+        func_80106FF4(7);
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
+#endif
 
 /* One-shot (f10 == 0): clears bit 1 of the player's f00 and of the byte at the address in f24, sets bit 1 of the bytes at the
  * addresses in f28 and f2C, and calls func_80106F38 with 0x10. */

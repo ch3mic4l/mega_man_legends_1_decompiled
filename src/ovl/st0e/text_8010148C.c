@@ -1524,7 +1524,94 @@ void func_801045B4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104624);
+/* Per-frame step of a drifting object with a tint ramp: ramps the colour bytes at +0x64..+0x66 into f15E (f03 == 2),
+ * moves along f56 in states 0/1, waits for the animation in states 2..4 (4 also turns toward the player), then
+ * bounces (fC4) and, on a floor hit with mask 0x300000 == 0x100000, plays animation 9 or 0xB and enters state 2. */
+void func_80104624(StgRec *rec) {
+    StgTail348B *blk;
+    StgHitC4 *hit;
+    u8 *ch;
+    s32 tint;
+    u8 r, g, b; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
+    s32 floor_y;
+
+    blk = (StgTail348B *)((u8 *)rec + 0x348); /* PS1-layout */
+    hit = (StgHitC4 *)((u8 *)rec + 0xC4); /* PS1-layout */
+    if (rec->f03 == 2) {
+        ch = (u8 *)rec + 0x64; /* PS1-layout: three colour channel bytes */
+        r = ch[0] & 0x1F; /* PS1-layout */
+        g = ch[1] & 0x1F; /* PS1-layout */
+        b = ch[2] & 0x1F; /* PS1-layout */
+        rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+        ch[2]++; /* PS1-layout */
+        tint = rec->f15E | ~0x7FFF;
+        rec->f15E = tint;
+        if ((s8)ch[2] >= 0x10) { /* PS1-layout */
+            rec->f15E = tint & 0x7FFF;
+            ch[2] = 0x10; /* PS1-layout */
+            if ((s8)ch[0] != 0x10) { /* PS1-layout */
+                ch[0] += 4; /* PS1-layout */
+                ch[1] += 4; /* PS1-layout */
+            }
+        }
+    }
+    switch (rec->state) {
+    case 0:
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
+        rec->f46 += rec->f4E;
+        break;
+    case 1:
+        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
+        rec->f46 += rec->f4E;
+        break;
+    case 2:
+        if (rec->fA7 == -1) {
+            rec->fAC = 0xC;
+            func_800322A8((u8 *)rec, 0xC, 0);
+            rec->state = 3;
+        }
+        break;
+    case 3:
+    case 4:
+        if (rec->fA7 == -1) {
+            if (rec->f03 == 2 && (hit->f4.b.flags & 0x10)) {
+                rec->f09 = 8;
+                rec->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
+            } else {
+                rec->fAC = 1;
+                func_800322A8((u8 *)rec, 1, 0);
+                rec->f09 = 0;
+                rec->state = 0;
+            }
+            rec->f44 = 0x50;
+            rec->f0F = 0;
+            blk->f3D = 0x78;
+            blk->f3C = 0;
+            hit->f4.b.flags = 0;
+            rec->f395 = 0x20;
+        }
+        if (rec->state == 4) {
+            rec->f56 = rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+            rec->f56 &= 0xFFF;
+        }
+        break;
+    }
+    func_80032488((u8 *)rec);
+    hit->f0 = func_8004B414((u8 *)rec); /* fC4 through the hit pointer, as the original does */
+    floor_y = func_80048E6C((u8 *)rec);
+    if ((hit->f4.w & 0x300000) == 0x100000 && floor_y == rec->pos.y) {
+        /* the animation call is written in each arm: a shared one compiles to a different register use */
+        if (rec->state == 0) {
+            rec->fAC = 9;
+            func_800322A8((u8 *)rec, 9, 0);
+        } else {
+            rec->fAC = 0xB;
+            func_800322A8((u8 *)rec, 0xB, 0);
+        }
+        rec->state = 2;
+        hit->f4.b.flags |= 0x20;
+    }
+}
 
 /* When func_80031618() returns a record, it gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f38 = the 8 bytes at f180[0], and func_80047148(arg0, &f180[0]) is called (inside that test). Then, always, f08 = 2 and f00 &= 0xFD. */
 void func_801048F8(StgRec *arg0) {
@@ -1735,34 +1822,49 @@ void func_80104DF8(StgRec *arg0) {
     func_801056B8(arg0);
 }
 
-typedef struct { u8 pad[0x10]; s32 result; } St0eCollisionWork;
+void func_80104F10(StgRec *arg0);
+#ifdef NON_MATCHING
+/* FUNCTIONAL: device-free form of the fix->fix2 block copy; 20 lines off (register order of the f80 test). */
+void func_80104F10(StgRec *arg0) {
+    u8 temp_a1;
+    u8 *temp_s1;
 
-/* Saves motion, runs the current handler and updates animation and effects. */
-void func_80104F10(StgRec *rec) {
-    StgMove *move = (StgMove *)rec;
-    St0eCollisionWork *collision = (St0eCollisionWork *)((u8 *)rec + 0x348); /* PS1-layout: collision work begins at +0x348 */
-    move->pos2 = move->pos;
-    move->fix2 = move->fix;
-    move->rot2 = move->rot;
-    rec->f15E = 0x4210;
-    rec->fAD = rec->fAC;
-    if ((u32)rec->f80 > 0x5F5E0F && !(rec->f06 & 0x80)) {
-        rec->f08 = 2;
-        rec->f09 = 0;
+    *(Bytes8 *)((u8 *)arg0 + 0x2C) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    ((StgMove *)arg0)->fix2.x = ((StgMove *)arg0)->fix.x;
+    ((StgMove *)arg0)->fix2.y = ((StgMove *)arg0)->fix.y;
+    ((StgMove *)arg0)->fix2.z = ((StgMove *)arg0)->fix.z;
+    arg0->f40 = arg0->f28;
+    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    temp_s1 = (u8 *)arg0 + 0x348; /* PS1-layout */
+    arg0->fAD = arg0->fAC;
+    arg0->f15E = 0x4210;
+    if (((u32)arg0->f80 > 0x5F5E0FU) && !(arg0->f06 & 0x80)) {
+        arg0->f08 = 2;
+        arg0->f09 = 0;
         return;
     }
-    func_801050A0(rec);
-    collision->result = func_8003648C((u8 *)collision, (u8 *)rec);
-    PS1_FN(StgFn, D_801103B0[rec->f09])(rec);
-    if (rec->f08 != 2) {
-        /* Both casts preserve the assembly's unsigned byte load; removing either gives 18 or 7 differing lines (408/400 B). */
-        if ((u8)rec->fAC != rec->fAD) func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-        else func_80032488(rec);
-        func_80105148(rec);
-        if (rec->f6E) func_801051B0(rec);
-        if (rec->f00 & 2) func_8002C8CC((u8 *)rec, 0x40, 0x200, 0);
+    func_801050A0(arg0);
+    *(s32 *)(temp_s1 + 0x10) = func_8003648C(temp_s1, (u8 *)arg0); /* PS1-layout */
+    PS1_FN(StgFn, D_801103B0[arg0->f09])(arg0);
+    if (arg0->f08 != 2) {
+        temp_a1 = arg0->fAC;
+        if (temp_a1 != arg0->fAD) {
+            func_800322A8((u8 *)arg0, temp_a1, 0);
+        } else {
+            func_80032488(arg0);
+        }
+        func_80105148(arg0);
+        if (arg0->f6E != 0) {
+            func_801051B0(arg0);
+        }
+        if (arg0->f00 & 2) {
+            func_8002C8CC((u8 *)arg0, 0x40, 0x200, 0);
+        }
     }
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104F10);
+#endif
 
 /* When f6E is non-zero and the word at 0x368 has any of mask 0x38000000 and its low 24 bits d are non-zero: f6E -= d; func_8001A050(0xA0, &pos); f15E = 0x7FFF.
  * When f6E is then 0 or below: f46 = -0x280, f4E = 0x40, fAC = 4, f6E = 0, f44 = 0, f74 = 1, f09 = 4, state = 0. */
@@ -3349,6 +3451,7 @@ void func_801080AC(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801080AC);
 #endif
 
+void func_801081AC(StgRec *arg0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: f0A = state, f54/f5C = angles, f4C = target step; toggles fFA and compares f4C with fF4 (|d| >= 3 stores it), else ends. */
 void func_801081AC(StgRec *arg0) {

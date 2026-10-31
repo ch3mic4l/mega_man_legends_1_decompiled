@@ -2,6 +2,7 @@
 #define OVL_ST19ENT_H
 
 #include "common.h"
+#include "ps1ptr.h"
 
 typedef struct {
     s16 f00;

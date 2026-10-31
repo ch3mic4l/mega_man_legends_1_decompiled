@@ -547,6 +547,7 @@ void func_8010FC58(StgRec *arg0) {
 /* Sixteen pulsing sparks around the record: each steps its counter byte (0..0x80, then back to 0) and
  * queues one primitive whose colour fades and whose position circles with the counter. */
 #ifdef NON_MATCHING
+extern s32 rsin(s32);
 u32 *func_8002D464(void);
 void func_8010FCD4(StgRec *arg0) {
     u8 i;

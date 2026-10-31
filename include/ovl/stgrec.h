@@ -571,6 +571,22 @@ typedef struct {
 } StgHdlRec;
 STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
 
+/* The same record seen by the st16 step handlers (also PS1-layout): the state byte at 0x04, the frame counter at 0x0C and the byte 0 they clear when the
+ * scene ends; its own type, as StgHdlRec's leading bytes are one array for the other overlays. */
+typedef struct {
+    u8 f00;         /* 0x00 */
+    u8 pad1[3];
+    u8 f04;         /* 0x04, step of the handler's state machine */
+    u8 pad5[3];
+    u8 f08;         /* 0x08 */
+    u8 pad9[3];
+    s32 f0C;        /* 0x0C, frame counter */
+    u8 pad10[0x94];
+    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
+} StgStepHdl;
+STATIC_ASSERT(sizeof(StgStepHdl) == 0xA8, stgstephdl_size);
+typedef void StgStepFn(StgStepHdl *);
+
 /* A handler called through StgHdlRec's table, with the record it was found in. */
 typedef void StgHdlFn(StgHdlRec *);
 

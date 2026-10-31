@@ -24,9 +24,12 @@ typedef uint32 u32;
 #define NULL ((void *)0)
 #endif
 
-/* Compile-time check: the array typedef has a negative size (a compile error) when cond is false. gcc 2.7.2
- * has no _Static_assert. name must be unique in the file and is only there to make the error readable. */
+/* gcc 2.7.2 has no _Static_assert; the host form also accepts the offset expressions used by STG_OFF. */
+#ifdef VERSION_PC
+#define STATIC_ASSERT(cond, name) _Static_assert(cond, #name)
+#else
 #define STATIC_ASSERT(cond, name) typedef char static_assert_##name[(cond) ? 1 : -1]
+#endif
 
 STATIC_ASSERT(sizeof(u32) == 4 && sizeof(u16) == 2, common_type_sizes);
 #ifndef VERSION_PC

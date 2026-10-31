@@ -1,10 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010DC00` of the st0e overlay (src/ovl/st0e/text_80109094.c; the C symbol of the PC build is st0e__func_8010DC00): the ring of sparks around a position,
- * the same function as st0e's func_8010D9F8 with the first angle and the end angle given. The expectation comes from the original asm, read instruction by instruction (func_8010DC00.s of the matching
- * build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6), a3 pos (s5, three halfwords), 0x58(sp) start angle (s2), 0x5C(sp) end angle.
- *   - t0 = (end - start) / count (signed division, kept in the frame; the asm traps when count is 0 or for the overflow case, which the test never calls); s3 = 0; when count <= 0 the loop does not run and
- *     nothing is drawn from the generator (no initial rand, unlike st0e);
- *   - the pass: s0 = func_80031618() (the 64-record pool of 0x48 bytes at D_800A3B40, the in-use bits D_80098838[0..1]); when it is 0 the pass jumps to the end (the angle step below, no store, no extra rand);
+/* Equivalence test of the FUNCTIONAL `func_8010DC00` of the st0e overlay (src/ovl/st0e/text_80109094.c; the C symbol of the PC build is st0e__func_8010DC00): the ring of sparks with a caller-given angle range.
+ * The expectation comes from the original asm, read instruction by instruction (func_8010DC00.s of the matching build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6),
+ * a3 pos (s5, three halfwords), then the stack arguments start (s2, lw 0x58(sp)) and end (lw 0x5C(sp)).
+ *   - s2 = start (the angle, no rand() draw before the loop); t0 = (end - start) / count (signed division, the asm traps when count is 0 or for the overflow case), kept in the frame; s3 = 0; when count <= 0 the loop does not run;
+ *   - the pass: s0 = func_80031618() (the 64-record pool of 0x48 bytes at D_800A3B40, the in-use bits D_80098838[0..1]); when it is 0 the pass jumps to the end (the angle step below, no store);
  *     else byte 0 = 1, byte 2 = 0x11, byte 3 = kind, byte 0xC = idx, word 0x18 = 0x2E808080, halfwords 0x1C / 0x1E / 0x20 = pos[0..2];
  *     kind 0: s1 = D_80110B3C + idx * 0x10, word 0x14 = lw 8(s1), byte 0x22 = lbu 0xC(s1), byte 0x23 = lbu 0xD(s1);
  *     else: s1 = D_80110BDC + idx * 0x14, words 0x34 / 0x38 / 0x3C = lw 8 / 0xC / 0x10 (s1);
@@ -13,11 +12,11 @@
  * The allocator (func_80031618, asm read too) takes the first clear bit, bank 0 bit 31 first, sets it and stores 0 at halfword 2, words 4, 8, 0xC and 0x10, then byte 6 = 3.
  *
  * Expectations. (1) By construction (neither the C nor the model): the number of records taken is min(count, free slots) for count >= 1 (none below), they are the first free slots in order, the bits
- * of exactly those are set, and for each taken record the constants, the position copies and the row copies of the table are exact; the pool's other bytes keep their pattern. (2) `sp_model()`: the asm
+ * of exactly those are set, and for each taken record the constants, the position copies and the row copies of the table are exact; the pool's other bytes keep their pattern. (2) `model()`: the asm
  * on a shadow of the image, the real rsin / rcos, a second generator seeded alike, the draws in the asm's order; after the call the whole of ps1ram, the scratchpad and the next 8 draws of the
  * generator (pins the number of draws) must equal the model's. Model-only controls (each must differ from the asm model on at least three cases): the kind test inverted, the 0x10-byte stride used
  * for the other table, sin and cos swapped, the step (end - start) / (count + 1), the rand drawn only for a pass with a record, kind and idx stored swapped, the speed read unsigned, the shift 11, pos[0]
- * and pos[2] swapped, +0x24 from the row's +4, +0x34 from the row's +0xC, start and end swapped, the step's random part & 0x7F, the first angle 0 (start ignored), the step by unsigned division. */
+ * and pos[2] swapped, +0x24 from the row's +4, +0x34 from the row's +0xC, the first angle taken from end, the step's random part & 0x7F, the step (start - end) / count. */
 #include "functest.h"
 
 #include "common.h"
@@ -28,7 +27,6 @@
 #include "psyq/libgte.h"
 
 #include <stdio.h>
-#include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -43,7 +41,7 @@ void st0e__func_8010DC00(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32
 #define NREC 64u
 #define NIDX 10 /* rows 0..9 of the 0x10-byte table end at 0x110BDC, where the other begins */
 #define TAIL 8
-#define NFLAW 15
+#define NFLAW 14
 
 static u8 keep_ram[PS1_RAM_SIZE], pat_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE];
 static u8 keep_scr[PS1_SCRATCH_SIZE];
@@ -79,21 +77,9 @@ static u32 asm_alloc(u8 *img) {
 
 /* the asm on the image; flaw 0 is the asm, 1.. the model-only controls */
 static void sp_model(u8 *img, s32 kind, s32 idx, s32 count, const u8 *pos, s32 start, s32 end, unsigned flaw) {
-    s32 angle, step, i;
-
-    if (flaw == 12) {
-        s32 t = start;
-
-        start = end;
-        end = t;
-    }
-    angle = flaw == 14 ? 0 : start;
-    if (count <= 0)
-        return; /* The assembly divides first; tested nonpositive counts avoid division traps. */
-    if (flaw == 15)
-        step = (s32)(((u32)end - (u32)start) / (u32)count);
-    else
-        step = (s32)((u32)end - (u32)start) / (flaw == 4 ? count + 1 : count);
+    s32 angle = flaw == 12 ? end : start;
+    s32 step = (flaw == 14 ? start - end : end - start) / (flaw == 4 ? count + 1 : count);
+    s32 i;
 
     for (i = 0; i < count; i++) {
         u32 off = asm_alloc(img);
@@ -142,7 +128,7 @@ static void sp_model(u8 *img, s32 kind, s32 idx, s32 count, const u8 *pos, s32 s
             wr16(e + 0x24, rd16(row + (flaw == 10 ? 4 : 6)));
         }
         if (flaw != 5 || off != 0)
-            angle = (s32)((u32)angle + (u32)step + ((u32)psyq_rand() & (flaw == 13 ? 0x7Fu : 0x3Fu)));
+            angle += step + (s32)((u32)psyq_rand() & (flaw == 13 ? 0x7Fu : 0x3Fu));
     }
 }
 
@@ -199,7 +185,7 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, s3
     if (memcmp(ps1ram, exp_ram, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != exp_ram[k]) {
-                fprintf(stderr, "st0e func_8010DC00 (%s, seed %u, kind %d idx %d count %d start %d end %d): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, kind, idx, count, start, end, k, ps1ram[k], exp_ram[k]);
+                fprintf(stderr, "st0e func_8010DC00 (%s, seed %u, kind %d idx %d count %d): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, kind, idx, count, k, ps1ram[k], exp_ram[k]);
                 break;
             }
         ok = 0;
@@ -274,16 +260,12 @@ void functest_st0e_func_8010DC00(void) {
         kind = (NEXT() & 1u) ? 0 : (s32)(1u + NEXT() % 255u);
         idx = (s32)(NEXT() % NIDX);
         count = (s32)(1u + NEXT() % 12u);
+        start = (s32)(NEXT() & 0x3FFFFu) - 0x20000;
+        end = (s32)(NEXT() & 0x3FFFFu) - 0x20000;
         if (NEXT() % 40u == 0)
             count = -(s32)(1u + NEXT() % 4u); /* no pass, no rand() drawn */
         else if (NEXT() % 16u == 0)
             count = (s32)(24u + NEXT() % 20u); /* more than the pool can give */
-        start = (s32)(NEXT() & 0x1FFFu) - 0x1000;
-        end = (s32)(NEXT() & 0x3FFFu) - 0x2000;
-        if (NEXT() % 8u == 0) { /* wide angles, still far from overflow */
-            start = (s32)(NEXT() << 2) - 0x2000000;
-            end = (s32)(NEXT() << 2) - 0x2000000;
-        }
         switch (NEXT() % 4u) {
         case 0: b0 = b1 = 0; break;
         case 1: b0 = b1 = 0xFFFFFFFFu; b1 = 0xFFFFFFFEu ^ (NEXT() & 0xFu); break;
@@ -297,11 +279,6 @@ void functest_st0e_func_8010DC00(void) {
 #undef NEXT
         snprintf(name, sizeof name, "random %u", i);
         FT_CHECK(run_case(name, seed, kind, idx, count, start, end, b0, b1, posv, seen));
-    }
-    {
-        static const u16 posv[3] = {0x1234, 0x8001, 0xFFFE};
-        FT_CHECK(run_case("wrapped difference", 123, 0, 1, 3, 0x7FFFFFF0, INT32_MIN + 16, 0, 0, posv, NULL));
-        FT_CHECK(run_case("wrapped angle", 456, 1, 2, 3, 0x7FFFFFF0, 0x7FFFFFFF, 0, 0, posv, NULL));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)

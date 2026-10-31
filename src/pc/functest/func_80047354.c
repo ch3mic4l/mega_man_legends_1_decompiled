@@ -19,7 +19,7 @@ void func_80047354(u8*);
 #define PL 0xB51B0u
 #define TABLE 8
 #define SLOTH 6
-enum { HEIGHT=1, BANK, POOL, SOUND, SPRAY };
+enum { HEIGHT=1, BANK, POOL, SOUND, SPRAY, INIT };
 typedef struct World {u8 rec[SIZE],tab[32],cam[32],pl[32];} World;
 typedef struct Event {int kind;u32 arg;World before,after;PcGte gte;} Event;
 static World initial,model;
@@ -67,6 +67,7 @@ static long long pool(int kind,long long a,long long b,long long c) {
     offset=slots[allocation++];observe(POOL);return offset?(long long)(intptr_t)(ps1ram+BASE+offset):0;
 }
 static void sound(s16 id,void*p){FT_CHECK(id==0xA1);FT_CHECK(p==ps1ram+BASE+REC+0x38);observe(SOUND);}
+static void init(u8 *p){FT_CHECK(p==ps1ram+BASE+REC);observe(INIT);}
 static void spray(void*p,u32 n,u32 odds,u32 row){FT_CHECK(p==ps1ram+BASE+REC+0x38);FT_CHECK(n==3&&odds==0x40404040&&row==1);observe(SPRAY);}
 static void oracle(void) {
     static const s16 speeds[16]={55,55,70,55,140,174,280,55,55,55,55,55,55,55,55,55};
@@ -75,9 +76,8 @@ static void oracle(void) {
     int spawn=(kind&0xA0)==0x20;
     if(kind==255) {
         /* PS1-layout: 48-byte effect; state +0..C, matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46. */
-        r[0]=3;r[8]=3;ww(r+0x18,0x2C808080);ww(r+0x1C,rw(r+0x38));ww(r+0x20,(u16)rh(r+0x3C));
-        r[9]=0;r[0xA]=model.tab[TABLE+5];ww(r+0x14,rw(model.tab+TABLE));
-        r[0x22]=model.tab[TABLE+6];r[0x23]=model.tab[TABLE+7];wh(r+0x24,model.tab[TABLE+4]);
+        r[0]=3;r[8]=3;ww(r+0x18,0x2C808080);ww(r+0x1C,rw(r+0x38));wh(r+0x20,rh(r+0x3C));
+        event(INIT,0);
         event(SPRAY,0);return;
     }
     /* PS1-layout: 48-byte effect; state +0..C, matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46. */
@@ -111,11 +111,11 @@ static void oracle(void) {
 void functest_func_80047354(void) {
     unsigned mode,alloc,variant,j;PcGte before,after;
     ft_gen_hook=bank;ft_hook_debris=pool;ft_hook_terrain_probe=height;
-    ft_hook_func_8001A050=sound;ft_hook_StgFx_spray=spray;
+    ft_hook_func_8001A050=sound;ft_hook_StgFx_spray=spray;ft_hook_func_80047C84=init;
     for(mode=0;mode<256;mode++)for(alloc=0;alloc<4;alloc++)for(variant=0;variant<9;variant++) {
         u8*r;for(j=0;j<sizeof(initial);j++)((u8*)&initial)[j]=(u8)(j*37+mode+variant);
         /* PS1-layout: 48-byte effect; state +0..C, matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46. */
-        r=initial.rec+REC;r[3]=(u8)mode;r[8]=(u8)(variant?255:0);
+        r=initial.rec+REC;r[3]=(u8)mode;r[8]=(u8)(variant?255:0);r[0x22]=0xA5;r[0x23]=0x5A;
         wh(r+0x38,13);wh(r+0x3A,-27);wh(r+0x3C,45);
         wh(initial.pl+0x14,3);wh(initial.pl+0x16,-7);wh(initial.pl+0x18,5);
         slots[0]=(alloc&1)?(variant>=6?REC+4:0x200):0;
@@ -127,5 +127,5 @@ void functest_func_80047354(void) {
         FT_CHECK(at==count);FT_CHECK(equal(&model));
         FT_CHECK(memcmp(&pc_gte,&after,sizeof(after))==0);
     }
-    ft_gen_hook=0;ft_hook_debris=0;ft_hook_terrain_probe=0;ft_hook_func_8001A050=0;ft_hook_StgFx_spray=0;
+    ft_gen_hook=0;ft_hook_debris=0;ft_hook_terrain_probe=0;ft_hook_func_8001A050=0;ft_hook_StgFx_spray=0;ft_hook_func_80047C84=0;
 }

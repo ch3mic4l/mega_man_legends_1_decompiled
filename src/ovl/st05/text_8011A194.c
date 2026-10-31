@@ -6386,7 +6386,107 @@ void func_80125724(StgRec *arg0) {
 }
 
 
+void func_8001E3F0(s32);
+/* Proposed Stg_hit_spin_step: dispatches the actor's mode, consumes hit status
+ * and updates its life, cooldown and spin. It moves the actor, rebuilds its
+ * matrix and emits a collision effect after drawing. The actor identity and
+ * the wider meanings of its mode and sound tables remain unknown. */
+#ifdef NON_MATCHING
+extern u32 D_801323C0[];
+extern u8 D_801323A0[], D_801323A8[];
+extern u16 D_80132390[];
+void func_80125FBC(StgRec *);
+void func_80125FF8(StgRec *);
+typedef void St05HitStep(StgRec *);
+void func_80125880(StgRec *obj) {
+    MATRIX *matrix;
+    VECTOR scale;
+    StgPos effectPos;
+    u32 hit;
+    u32 spin;
+    u32 decay;
+    s32 delta;
+    s32 cooldown;
+    s32 sound;
+    s32 phase;
+    u16 heading;
+
+    matrix = (MATRIX *)((u8 *)obj + 0x8C); /* PS1-layout: embedded rendering matrix */
+    PS1_FN(St05HitStep, D_801323C0[obj->f09])(obj);
+    if (obj->f0B != 0 && obj->f03 == 0) {
+        func_80125FBC(obj);
+        func_80125FF8(obj);
+    } else {
+        hit = *(u32 *)((u8 *)obj + 0xBC); /* PS1-layout: full hit-status word */
+        if ((hit & 0x28000000) == 0x08000000 && (hit << 8) != 0) {
+            obj->fCC = (u32)obj->fCC + 0x100;
+            if (!(D_80098A58 & 0x08000000)) {
+                phase = (s8)obj->f0F;
+                if (obj->f03 == 0) {
+                    sound = *PS1_P(u8, PS1_A(D_801323A0) + (u32)phase);
+                    obj->f0C = (u8)obj->f0C - 1;
+                    obj->f0F = (phase + 1) % 6;
+                    if (obj->f0C == 0) {
+                        sound = 0;
+                        obj->f58 = 0;
+                        obj->f0B = 1;
+                    }
+                } else {
+                    sound = *PS1_P(u8, PS1_A(D_801323A8) + (u32)phase);
+                    obj->f0F = (phase + 1) % 4;
+                    func_8001E3F0(0x1C);
+                }
+                if (sound != 0) func_80053A08(0, sound);
+            }
+        }
+        cooldown = (s8)obj->f0E;
+        if (cooldown == 0) {
+            if (*(u32 *)((u8 *)obj + 0xBC) & 0x02000000) { /* PS1-layout */
+                delta = ((PL_WORK *)D_800B51B0)->pos.y - obj->pos.y;
+                if (delta < 0) delta = -delta;
+                if (delta < 0x10) {
+                    if (obj->f03 == 0 && (obj->f0C = (u8)obj->f0C - 1) == 0) {
+                        obj->f58 = 0;
+                        obj->f0B = 1;
+                    } else {
+                        obj->f0E = 0x18;
+                    }
+                    func_8001A050(0x189, &obj->pos);
+                }
+            }
+        } else {
+            if (cooldown >= 9) {
+                obj->f56 = (u16)obj->f56 + D_80132390[cooldown & 7];
+                func_801267B0(obj, 0);
+            }
+            obj->f0E--;
+        }
+    }
+    func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+    *(StgPos *)((u8 *)obj + 0xAC) = obj->pos; /* PS1-layout: saved position */
+    heading = obj->f56;
+    obj->f56 = heading + ((u32)obj->fCC & 0xFFF);
+    RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54), matrix); /* PS1-layout: rotation triple */
+    scale.vx = scale.vy = scale.vz = 0x200;
+    ScaleMatrix(matrix, &scale);
+    decay = (s32)obj->f64;
+    spin = obj->fCC;
+    obj->fCC = decay < spin ? spin - decay : 0;
+    obj->f56 = heading;
+    func_80051B68((u8 *)obj, 1, -1, 0x01000008);
+    heading = obj->f56;
+    effectPos = obj->pos;
+    effectPos.y -= 0x50;
+    /* Both library calls occur in the original path; their results are unused. */
+    rsin((s16)heading);
+    rcos((s16)heading);
+    func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
+                 (u8 *)obj + 0xBC, 0x08880000, 0, 0x80); /* PS1-layout: hit-status output */
+    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80125880);
+#endif
 
 /* Calls func_80052528 with the record's address, then frees the record with func_800318D8. */
 void func_80125C54(StgRec *arg0) {
@@ -7732,7 +7832,6 @@ void func_801280A8(StgRec *arg0) {
 }
 
 s32 func_8004324C(s8 *);
-void func_8001E3F0(s32);
 extern s16 D_80137680[4][2];
 extern u32 D_8008CE0C;
 void func_801289E4(void);

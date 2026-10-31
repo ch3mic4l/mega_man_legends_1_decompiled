@@ -35,6 +35,12 @@ FtObjProbe *ft_hook_func_80030628;
 FtSteer *ft_hook_func_80033F04;
 FtHitFx *ft_hook_func_80035724;
 FtFx47228 *ft_hook_func_80047228;
+void (*ft_hook_func_80047C84)(u8 *rec);
+void __real_func_80047C84(u8 *rec);
+void func_80047C84(u8 *rec) {
+    if (ft_hook_func_80047C84) ft_hook_func_80047C84(rec);
+    else __real_func_80047C84(rec);
+}
 FtCamAim *ft_hook_func_80037FB4;
 FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
@@ -266,7 +272,6 @@ FtProbeRec *ft_hook_func_80049C24;
 FtSound *ft_hook_func_8001A050;
 FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
-FtNearGet *ft_hook_func_80036294;
 FtPlSort *ft_hook_func_80061224;
 FtPlSort *ft_hook_func_80060F84;
 FtPlSort *ft_hook_func_80061064;
@@ -326,12 +331,6 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
     return 0;
 }
 
-/* Cone probe for the st19 body-part test. */
-FtCone *ft_hook_func_80031DCC;
-s32 __real_func_80031DCC(VECTOR *, s32, s32, VECTOR *, s32, s32);
-s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
-    return ft_hook_func_80031DCC ? ft_hook_func_80031DCC(a, b, c, d, e, f) : __real_func_80031DCC(a, b, c, d, e, f);
-}
 /* the callees of st00's func_80102C9C: same rule */
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
@@ -463,12 +462,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80061144, func_80061144), "__wrap_func_8
 u8 *__wrap_func_80031518(void) {
     return ft_hook_func_80031518 != NULL ? ft_hook_func_80031518() : __real_func_80031518();
 }
-u8 *__real_func_80036294(s32 id);
-u8 *__wrap_func_80036294(s32 id) {
-    return ft_hook_func_80036294 ? ft_hook_func_80036294(id) : __real_func_80036294(id);
-}
-_Static_assert(FT_SAME_TYPE(__real_func_80036294, func_80036294), "near lookup real type");
-_Static_assert(FT_SAME_TYPE(__wrap_func_80036294, func_80036294), "near lookup wrapper type");
 
 #define FTG_V(K, NAME, PARAMS, CALL, A, B, C)                                \
     void __real_##NAME PARAMS;                                               \
@@ -499,21 +492,29 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80036294, func_80036294), "near lookup w
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
-FTG_D(FTG_ST0E_50A0, st0e__func_801050A0, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec *a), (a), a, 0, 0)
-FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec *a), (a), a, 0, 0)
+/* The collision and st1a tone fixtures opt into their shared wrapper;
+ * other generic-hook fixtures can reach the real functions. */
+int ft_st05_collision_wrap;
+int ft_st1a_tone_wrap;
+void __real_func_8001D854(u8 a);
+void __wrap_func_8001D854(u8 a) {
+    if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1D854, FTG_ARG(a), 0, 0);
+    else if (ft_st1a_tone_wrap && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
+    else __real_func_8001D854(a);
+}
+void __real_func_8001E3F0(s32 a);
+void __wrap_func_8001E3F0(s32 a) {
+    if (ft_gen_hook) ft_gen_hook(ft_st05_collision_wrap ? FTG_1E3F0 : FTG_E3F0, FTG_ARG(a), 0, 0);
+    else __real_func_8001E3F0(a);
+}
+s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
+s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
+    return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8004AC8C(a, b);
+}
 FTG_DR(FTG_ST0E_ECB0, st0e__func_8010ECB0, (void *a, void *b), (a, b), a, b, 0)
 FTG_D(FTG_ST06_338C, st06__func_8010338C, (StgRec *p), (p), p, 0, 0)
 FTG_D(FTG_ST06_33F8, st06__func_801033F8, (StgHdlRec *p), (p), p, 0, 0)
-FtReadyQuery *ft_hook_func_8001D878;
-s32 __real_func_8001D878(void);
-s32 __wrap_func_8001D878(void) {
-    return ft_hook_func_8001D878 ? ft_hook_func_8001D878() : __real_func_8001D878();
-}
-extern s32 func_8001D878(void);
-_Static_assert(FT_SAME_TYPE(__wrap_func_8001D878, func_8001D878), "ready signature");
 FTG_V(FTG_5D7C0, func_8005D7C0, (void), (), 0, 0, 0)
-FTG_V(FTG_1E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_SHL02_8F08, shl_02__func_800D8F08, (StgRec *p, s32 mode), (p, mode), p, mode, 0)
 FTG_D(FTG_SHL02_REGISTER, shl_02__Stg_near_obj_register, (StgRec *p), (p), p, 0, 0)
 _Static_assert(FT_SAME_TYPE(shl_02__func_800D8F08, __real_shl_02__func_800D8F08), "projectile setup signature");
@@ -569,7 +570,6 @@ _Static_assert(FT_SAME_TYPE(st0f__func_80103CD8, __real_st0f__func_80103CD8), "s
 _Static_assert(FT_SAME_TYPE(st0f__func_80103E08, __real_st0f__func_80103E08), "scene query signature");
 
 FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
-FTG_R(FTG_37694, func_80037694, (u8 *p, s32 mode), (p, mode), p, mode, 0)
 u16 __real_func_80050C2C(u8 *p);
 u16 __wrap_func_80050C2C(u8 *p) {
     return ft_gen_hook != NULL ? (u16)ft_gen_hook(FTG_50C2C, FTG_ARG(p), 0, 0) : __real_func_80050C2C(p);
@@ -618,6 +618,12 @@ FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
 FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, Moji_work_stop_all, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
+/* The message-window test runs this query for real with its generic hook set. */
+FtCdReady *ft_hook_cd_ready;
+s32 __real_func_8001D878(void);
+s32 __wrap_func_8001D878(void) {
+    return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_func_8001D878();
+}
 FTG_V(FTG_DCD0, func_8001DCD0, (u32 n), (n), n, 0, 0)
 FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
@@ -627,6 +633,11 @@ FTG_D(FTG_6098, st05__func_80106098, (void), (), 0, 0, 0)
 FTG_D(FTG_602C, st05__func_8010602C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_6074, st05__func_80106074, (s32 a), (a), a, 0, 0)
 FTG_D(FTG_ST05_FF58, st05__func_8010FF58, (StgRec * a), (a), a, 0, 0)
+/* st0e's func_801021D4 (C, the per-frame handler func_80102104 ends in; same translation unit: FUNCTEST_OVL_DOUBLES; st0e_func_80102104.c) */
+FTG_D(FTG_ST0E_21D4, st0e__func_801021D4, (StgRec * a, s32 b, s32 c), (a, b, c), a, b, c)
+FTG_D(FTG_ST0E_50A0, st0e__func_801050A0, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_5148, st0e__func_80105148, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0E_51B0, st0e__func_801051B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_6B70, st05__func_80116B70, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST05_D6F8, st05__func_8011D6F8, (StgRec * a), (a), a, 0, 0)
 /* st1d_func_8010D27C.c: the colour-table reset of main and the overlay's step func_8010D424 (C, in the function's own unit) */
@@ -663,6 +674,8 @@ FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
 FTG_V(FTG_1F5E4, func_8001F5E4, (void), (), 0, 0, 0)
 FTG_V(FTG_425FC, func_800425FC, (CornerRec * rec, s32 row), (rec, row), rec, row, 0)
+FTG_V(FTG_47148, func_80047148, (void *rec, void *pos), (rec, pos), rec, pos, 0)
+FTG_V(FTG_51BAC, func_80051BAC, (u8 * rec), (rec), rec, 0, 0)
 _Static_assert(FT_SAME_TYPE(__real_func_800425FC, func_800425FC), "__real_func_800425FC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_800425FC, func_800425FC), "__wrap_func_800425FC vs its declaration");
 
@@ -793,6 +806,12 @@ FTP_V(FTP_REF, func_80052528, (s32 a), (a), a)
 FTP_V(FTP_187C, func_8003187C, (u8 * rec), (rec), rec)
 FTP_V(FTP_1930, func_80031930, (u8 * rec), (rec), rec)
 FTP_V(FTP_18D8, func_800318D8, (u8 * rec), (rec), rec)
+FtFadeHook *ft_hook_fade;
+void __real_func_80036A88(s32 r, s32 g, s32 b, s32 near);
+void __wrap_func_80036A88(s32 r, s32 g, s32 b, s32 near) {
+    if (ft_hook_fade != NULL) ft_hook_fade(r, g, b, near);
+    else __real_func_80036A88(r, g, b, near);
+}
 FTP_V(FTP_1988, func_80031988, (u8 * rec), (rec), rec)
 FTP_V(FTP_1A4C, func_80031A4C, (u8 * rec), (rec), rec)
 /* Game_zenny_add is declared s32 (gamehelpers.h: the price handlers match only so) but its production body returns nothing, so the fallback calls it as a discarded expression and returns 0 (using the
@@ -1014,8 +1033,6 @@ FTG_D(FTG_ST19_1B1C, st19__func_80111B1C, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_DR(FTG_ST03_2324, st03__func_80112324, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST05_44B8, st05__func_801244B8, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST0E_6E78, st0e__func_80106E78, (u8 * a), (a), a, 0, 0)
-/* st0e's func_801021D4 (C, the per-frame handler func_80102104 ends in; same translation unit: FUNCTEST_OVL_DOUBLES; st0e_func_80102104.c) */
-FTG_D(FTG_ST0E_21D4, st0e__func_801021D4, (StgRec * a, s32 b, s32 c), (a, b, c), a, 0, 0)
 FTG_DR(FTG_ST14_130C, st14__func_8011130C, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST1A_067C, st1a__func_8012067C, (u8 * a), (a), a, 0, 0)
 /* the 372 B family's loader and row-table maker (st0d_func_801042D0.c); the row-table maker returns a record pointer, so its double returns the hook's value as a pointer */
@@ -1760,15 +1777,22 @@ _Static_assert(FT_SAME_TYPE(__wrap_SsVabOpenHeadSticky, SsVabOpenHeadSticky), "_
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransBodyPartly, SsVabTransBodyPartly), "__wrap_SsVabTransBodyPartly vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransCompleted, SsVabTransCompleted), "__wrap_SsVabTransCompleted vs its declaration");
 
+/* Earlier lane coverage note; the current scope is expanded below. */
 /* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
  * st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
  * The five --wrap routines of main (func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the two st1a tests and st13_func_80100CA0): other tests (st03 func_80100BF8
+ * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
+/* st1a func_80116874 (src/pc/functest/st1a_func_80116874.c): three C routines of its own overlay (FTG_D, called inside the overlay) and main's block routine (--wrap); func_8003648C returns what the hook returns.
+ * st1a func_80100DFC (src/pc/functest/st1a_func_80100DFC.c): main's effect starters (cross-object, --wrap); func_8001EAE8's result is not used by that caller.
+ * The five --wrap routines of main (func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070) are doubles only while `ft_st1a_wrap` is set (the st1a tests, st0e func_80104F10 and st13_func_80100CA0): other tests (st03 func_80100BF8
  * runs func_8001EAE8 for real, with ft_gen_hook set) call the production function. */
 int ft_st1a_wrap;
 #define FTG_ST1A_ON (ft_gen_hook != NULL && ft_st1a_wrap)
 FTG_D(FTG_ST1A_69B0, st1a__func_801169B0, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6B78, st1a__func_80116B78, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_6C10, st1a__func_80116C10, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0A_C0A0, st0a__func_8010C0A0, (StgRec * a), (a), a, 0, 0)
+FTG_D(FTG_ST0A_04E4, st0a__func_801004E4, (void), (), 0, 0, 0)
 /* st13_func_80100CA0.c: the same shape, three routines of the st13 overlay (main's doubles above are shared through ft_st1a_wrap) */
 FTG_D(FTG_ST13_0DDC, st13__func_80100DDC, (StgRec * a), (a), a, 0, 0)
 FTG_D(FTG_ST13_103C, st13__func_8010103C, (StgRec * a), (a), a, 0, 0)
@@ -1864,4 +1888,105 @@ FTG_D(FTG_ST1A_2CC8, st1a__func_80122CC8, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST1A_282C, st1a__func_8010282C, (StgRec *a, s32 b), (a, b), a, b, 0)
 FTG_D(FTG_ST1A_25F4, st1a__func_801025F4, (s16 a, s16 b, s16 c, s16 d), (a, b, c, d), a, b, ((u32)(u16)c << 16) | (u16)d)
 
+/* Stage camera calls made inside st1a; pack three 16-bit setup arguments losslessly. */
+FTG_D(FTG_ST1A_3B34, st1a__func_80103B34, (s8 a, s16 b, s16 c, s16 d, u16 e), (a,b,c,d,e), a,b, ((uint64_t)(u16)c << 32) | ((u32)(u16)d << 16) | e)
+FTG_D(FTG_ST1A_3A14, st1a__func_80103A14, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_39DC, st1a__func_801039DC, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_3A4C, st1a__func_80103A4C, (void), (), 0,0,0)
+
+/* SDK matrix input/output and the stage anchor lookup are independent boundaries. */
+FtApplySV *ft_hook_ApplyMatrixSV;
+FtObjectLookup *ft_hook_func_80036294;
+SVECTOR *__real_ApplyMatrixSV(MATRIX *, SVECTOR *, SVECTOR *);
+u8 *__real_func_80036294(s32);
+SVECTOR *__wrap_ApplyMatrixSV(MATRIX *m, SVECTOR *in, SVECTOR *out) {
+    return ft_hook_ApplyMatrixSV ? ft_hook_ApplyMatrixSV(m,in,out) : __real_ApplyMatrixSV(m,in,out);
+}
+u8 *__wrap_func_80036294(s32 id) {
+    return ft_hook_func_80036294 ? ft_hook_func_80036294(id) : __real_func_80036294(id);
+}
+
+/* Track/view calls inside the st1a cutscene and the radial packet allocator. */
+FTG_D(FTG_ST1A_6FBC, st1a__func_80106FBC, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_6FF4, st1a__func_80106FF4, (s32 a), (a), a,0,0)
+FTG_D(FTG_ST1A_6F38, st1a__func_80106F38, (s8 a), (a), a,0,0)
+u32 *__real_func_8002D464(void);
+u32 *__wrap_func_8002D464(void) {
+    return ft_gen_hook ? (u32 *)(intptr_t)ft_gen_hook(FTG_D464,0,0,0) : __real_func_8002D464();
+}
+
+/* st1a initializer: preserve the production StgFn entry type. */
+FTG_D(FTG_ST1A_2000, st1a__func_80122000, (StgRec *a), (a), a,0,0)
+/* m7-ovlbig2: exact-type doubles for the +308 actor dispatcher. */
+/* Cone probe for the st19 body-part test. */
+FtCone *ft_hook_func_80031DCC;
+s32 __real_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f);
+s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
+    if (ft_hook_func_80031DCC) return ft_hook_func_80031DCC(a,b,c,d,e,f);
+    return __real_func_80031DCC(a,b,c,d,e,f);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone double type");
+FTG_DR(FTG_ST05_6254, st05__func_80116254, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST05_6528, st05__func_80116528, (StgRec *a), (a), a, 0, 0)
+
+/* m7-ovlbig2 st0b dispatcher: preserve all six bearing arguments. */
+FtShortCone *ft_hook_func_80031EF0;
+s32 __real_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f);
+s32 __wrap_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f) {
+    if(ft_hook_func_80031EF0) return ft_hook_func_80031EF0(a,b,c,d,e,f);
+    return __real_func_80031EF0(a,b,c,d,e,f);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031EF0, func_80031EF0), "short cone double type");
+FTG_V(FTG_D4C0, func_8005D4C0, (void), (), 0, 0, 0)
+FTG_DR(FTG_ST0B_6550, st0b__func_80106550, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST0B_6E4C, st0b__func_80106E4C, (StgRec *a), (a), a, 0, 0)
+
+/* m7-ovlbig2 st08 scene controller. The four signed halfwords of 159C
+ * are packed losslessly into the generic hook's third word pair. */
+FTG_V(FTG_C230, func_8005C230, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
+FTG_R(FTG_A0A8, func_8001A0A8, (s32 a), (a), a, 0, 0)
+FTG_DR(FTG_ST08_1508, st08__func_80101508, (u8 *a, u32 b), (a,b), a, b, 0)
+FTG_D(FTG_ST08_159C, st08__func_8010159C, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
+FTG_D(FTG_ST08_1604, st08__func_80101604, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
+FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
+
+/* FTG_E3F0 and FTG_1E3F0 share the opt-in sound wrapper above. */
+
+/* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
+FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_6C90, st0b__func_80106C90, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST0B_6F6C, st0b__func_80106F6C, (StgRec *a), (a), a,0,0)
+
+/* st05 hit/spin controller: exact production callee signatures. */
+FTG_D(FTG_ST05_25FBC, st05__func_80125FBC, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST05_25FF8, st05__func_80125FF8, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST05_267B0, st05__func_801267B0, (StgRec *a, s32 b), (a,b), a,b,0)
+
+/* st1a intro effects: exact production signatures, restored hooks per test. */
+FtSt1aSpawn *ft_hook_st1a_B320;
+FtSt1aBurst *ft_hook_st1a_B440;
+StgFx *__real_st1a__func_8012B320(u16 *,s8,s8,s16,s32,u8,u8);
+StgFx *st1a__func_8012B320(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
+    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__func_8012B320(a,b,c,d,e,f,g);
+}
+StgFx *__real_st1a__func_8012B440(s16,s16,s8,s16,s32,s32);
+StgFx *st1a__func_8012B440(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
+    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__func_8012B440(a,b,c,d,e,f);
+}
+
+/* st1a homing trail: hit/normalization and the two tail helpers. */
+FTG_D(FTG_ST1A_22BC8, st1a__func_80122BC8, (StgRec *a), (a), a,0,0)
+FtHit37694 *ft_hook_hit37694;
+FtVectorNormalS *ft_hook_VectorNormalS;
+s32 __real_func_80037694(u8 *, s32);
+s32 __wrap_func_80037694(u8 *a, s32 b) {
+    if (ft_hook_hit37694) return ft_hook_hit37694(a,b);
+    return ft_gen_hook ? (s32)ft_gen_hook(FTG_37694, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_80037694(a,b);
+}
+void __real_VectorNormalS(VECTOR *, SVECTOR *);
+void __wrap_VectorNormalS(VECTOR *a, SVECTOR *b) {
+    if (ft_hook_VectorNormalS) ft_hook_VectorNormalS(a,b); else __real_VectorNormalS(a,b);
+}
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");

@@ -15,7 +15,7 @@ enum { E_ALLOC=1, E_RAND, E_ROT, E_ROUND, E_SOUND_A0, E_SOUND_9B, E_DEAD };
 static long long gen(int kind, long long a, long long b, long long c) {
     (void)c;
     if (kind == FTG_RAND) { events[count++]=E_RAND; return random_value; }
-    if (kind == FTG_1E3F0) { FT_CHECK(a==0x1b); events[count++]=E_DEAD; return 0; }
+    if (kind == FTG_E3F0) { FT_CHECK(a==0x1b); events[count++]=E_DEAD; return 0; }
     if (kind == FTG_30150) {
         s16 *p=(s16 *)(intptr_t)b; s32 *v=(s32 *)(intptr_t)a;
         events[count++]=E_ROUND; FT_CHECK(v[0]==123 && v[1]==456 && v[2]==789);

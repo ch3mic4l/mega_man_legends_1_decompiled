@@ -21,7 +21,7 @@ static long long hook(int kind,long long a,long long b,long long c) {
     if (kind == FTG_ENQ2) FT_CHECK(a == 0 && b == 1 && c == 0);
     if (kind == FTG_17C30) FT_CHECK(a == 10);
     if (kind == FTG_EE90) FT_CHECK(a == 0x56 && b == 0x80);
-    if (kind == FTG_1E3F0) FT_CHECK(a == 0x12);
+    if (kind == FTG_E3F0) FT_CHECK(a == 0x12);
     if (kind == FTG_EAE8) {
         u8 *arg = (u8 *)(intptr_t)a;
         if (active->f04 == 1) FT_CHECK(arg == (count == 2 ? PS1_P(u8, PS1_A(D_80123908) + 0x28) : D_80123908));
@@ -44,17 +44,17 @@ void functest_st06_func_80103438(void) {
     static const int e3[]={FTG_EAE8};
     static const int e4[]={FTG_DE84,FTG_17C30};
     static const int e4b[]={FTG_DE84,FTG_ST06_33F8,FTG_EC0C,FTG_F070};
-    static const int e5[]={FTG_39820,1000,FTG_1E3F0};
+    static const int e5[]={FTG_39820,1000,FTG_E3F0};
     static const int e6[]={FTG_ENQ2,FTG_39820,FTG_EE90};
     u8 saved[0x100], player_saved[sizeof(PL_WORK)];
     u8 globals[6]; s16 busy=D_80098A72; u8 other=D_80098788; u32 flags=D_80098A58; s8 camera=D_800A395C;
     FtGenHook *old=ft_gen_hook; FtFlagQuery *oldflag=ft_hook_Sce_flag_test; int oldwrap=ft_st1a_wrap;
-    FtReadyQuery *oldready=ft_hook_func_8001D878;
+    FtCdReady *oldready=ft_hook_cd_ready;
     StgRec *r=(StgRec *)(ps1ram+REC); PL_WORK *p=(PL_WORK *)D_800B51B0; unsigned state,mode;
     memcpy(saved,r,sizeof saved); memcpy(player_saved,p,sizeof player_saved);
     globals[0]=D_800C356C; globals[1]=D_800C356D; globals[2]=D_800C356E; globals[3]=D_800C356F; globals[4]=D_800C3570; globals[5]=D_800C3571;
     ft_gen_hook=hook; ft_hook_Sce_flag_test=flag_hook; ft_st1a_wrap=1; active=r; mutate=0;
-    ft_hook_func_8001D878=ready_hook;
+    ft_hook_cd_ready=ready_hook;
     for(state=0;state<8;state++) for(mode=0;mode<2;mode++) {
         memset(r,0,0x100); memset(p,0,sizeof *p); r->f00=0x7f; r->f04=state; r->f08=0; r->state=1; p->f00=3; p->f09=9; p->f76=7; p->f448=5;
         *(u32 *)((u8 *)r+0xc)=31; /* PS1-layout */
@@ -91,7 +91,7 @@ void functest_st06_func_80103438(void) {
     r->f04=2; condition=1; count=0;
     st06__func_80103438(r); FT_CHECK(r->f04==10); mutate=0;
     ft_gen_hook=old; ft_hook_Sce_flag_test=oldflag; ft_st1a_wrap=oldwrap; memcpy(r,saved,sizeof saved); memcpy(p,player_saved,sizeof player_saved);
-    ft_hook_func_8001D878=oldready;
+    ft_hook_cd_ready=oldready;
     D_80098A72=busy; D_80098788=other; D_80098A58=flags; D_800A395C=camera;
     D_800C356C=globals[0]; D_800C356D=globals[1]; D_800C356E=globals[2]; D_800C356F=globals[3]; D_800C3570=globals[4]; D_800C3571=globals[5];
 }
