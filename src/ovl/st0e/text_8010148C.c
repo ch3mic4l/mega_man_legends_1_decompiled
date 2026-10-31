@@ -18,6 +18,13 @@
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
 
+typedef struct {
+    u8 pad[0xFB];
+    u8 marker_enabled;
+} St0eMarkerHead;
+PS1_LAYOUT(St0eMarkerHead, 0xFC);
+STATIC_ASSERT(STG_OFF(St0eMarkerHead, marker_enabled) == 0xFB, marker_flag);
+
 /* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
