@@ -343,4 +343,4 @@ packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-0
 
 | lane3 | m7-stageasm32: st05, st13, st09, st08 and shl_0d remaining assembly and FUNCTIONAL upgrades | in progress: st13 `func_80110E1C` FUNCTIONAL; shared tail `func_8010D9F8` remains ASM; figures in `docs/hard-m7-stageasm32.md` |
 | decomp | m7-famport1: exact stage-overlay families | in progress (m7-famport1 r1): typed FUNCTIONAL copies and per-family tests; figures in `docs/hard-m7-famport1.md` |
-| farmhits | m7-stageasm34: assigned st0a/st0c/st10/st11 and st0a/st0b/st17 families and st14-only functions | in progress: first four-member initialiser family FUNCTIONAL; figures in `docs/hard-m7-stageasm34.md` |
+| farmhits | m7-stageasm34: assigned st0a/st0c/st10/st11 and st0a/st0b/st17 families and st14-only functions | in progress: first two four-member families FUNCTIONAL; figures in `docs/hard-m7-stageasm34.md` |
