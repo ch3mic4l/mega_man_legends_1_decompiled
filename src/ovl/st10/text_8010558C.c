@@ -1280,6 +1280,9 @@ void func_8010840C(StgRec *, s16, s16);
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void func_80108464(StgRec *, s16, s16);
 void func_801084A8(StgRec *, s16, s16);
+/* Turn the stored pitch toward its target in steps of 0x20. When the watched
+ * word changes, recalculate the target from the player position and speed;
+ * retain the watched word for the next update. */
 void func_801081EC(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u32 previous = r->sub.flags | ((u32)r->sub.f2 << 16) | ((u32)r->sub.cnt << 24);

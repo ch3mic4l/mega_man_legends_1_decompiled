@@ -2379,3 +2379,5 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | Address / overlay | Kept name | Kind | Source |
 |---|---|---|---|
 | `st0a 0x8010AC9C`, `st0c 0x80107C1C`, `st10 0x80107940`, `st11 0x80106558` | same | func | Actor setup and descriptor-based height; actor identity unknown. FUNCTIONAL. |
+
+| m7-stageasm34 | st0a `func_8010B548` and st0c/st10/st11 copies | pitch update: comments and readable target/current locals; names remain proposals until the actor role is known |
