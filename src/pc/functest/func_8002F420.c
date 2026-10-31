@@ -18,6 +18,7 @@ void func_8002F420(s32 id, s16 *v);
 void __real_func_8002F884(u8 *rec, s16 *v);
 void __real_func_8002F928(u8 *rec, s16 *v);
 void __real_func_8002F998(u8 *rec, s16 *v);
+#define TOP_BIT (1u << 31) /* pool slot zero is the high bit of its in-use word */
 enum { RELEASE_A = 100, RELEASE_SMALL, SERVICE_A, SERVICE_B, SERVICE_SMALL, MAXEV = 512, NFLAW = 12 };
 typedef struct { u32 select, base, stride, count, bank; int filter, release, service; } Pool;
 static const Pool pool[] = {
@@ -52,7 +53,7 @@ static void mutate(u8 *image,unsigned n,u32 rec,u32 vec) {
     if(!writes) return;
     put32(image+p->bank,get32(image+p->bank)^0xA0000001u);
     /* PS1-layout: image + 0x9883C is the selected pool bank word in both accesses below. */
-    put32(image+0x9883C,get32(image+0x9883C)^0x80000001u);
+    put32(image+0x9883C,get32(image+0x9883C)^(TOP_BIT | 1u));
     image[rec+7]^=(u8)n;
     image[p->base+(n%p->count)*p->stride+6]^=0x20;
     image[p->base+(n%p->count)*p->stride+2]^=0x80;
@@ -81,7 +82,7 @@ static void model(u8 *image,u32 id,u32 vec,Log *out,int flaw) {
         const Pool *t=&pool[p]; u32 bits=0;
         if(!(id&t->select) && flaw!=7) continue;
         for(k=0;k<t->count;k++) {
-            u32 bank=t->bank+4*(k/32), bit=0x80000000u>>(k%32);
+            u32 bank=t->bank+4*(k/32), bit=TOP_BIT>>(k%32);
             u32 rec=t->base+k*(t->stride+(flaw==11?4:0));
             int high=image[rec+2]>=0x80, kind;
             if(flaw==5) bank=t->bank;
@@ -126,8 +127,8 @@ void functest_func_8002F420(void) {
     for(p=0;p<8;p++) {
         const Pool *t=&pool[p];
         memset(base,0,sizeof base);
-        put32(base+t->bank,0x80000000u);
-        put32(base+t->bank+4*((t->count-1)/32),get32(base+t->bank+4*((t->count-1)/32))|(0x80000000u>>((t->count-1)%32)));
+        put32(base+t->bank,TOP_BIT);
+        put32(base+t->bank+4*((t->count-1)/32),get32(base+t->bank+4*((t->count-1)/32))|(TOP_BIT>>((t->count-1)%32)));
         for(k=0;k<t->count;k++) base[t->base+k*t->stride+2]=t->filter==1?0x80:0x7F;
         base[t->base+(t->count-1)*t->stride+6]=0x20;
         memcpy(expected,base,sizeof base); model(expected,t->select,0x180000,&want,0);
@@ -138,7 +139,7 @@ void functest_func_8002F420(void) {
     }
     /* Literal below/equal/above rows at both bank edges for the shared 64-slot pool. */
     for(n=0;n<3;n++) for(p=0;p<2;p++) {
-        memset(base,0,sizeof base); put32(base+0x98838,0x80000001u); put32(base+0x9883C,0x80000001u);
+        memset(base,0,sizeof base); put32(base+0x98838,(TOP_BIT | 1u)); put32(base+0x9883C,(TOP_BIT | 1u));
         for(k=0;k<64;k++) base[0xA3B40+k*0x48+2]=(u8)(0x7F+n);
         memcpy(expected,base,sizeof base); model(expected,p?0x40:0x20,0,&want,0);
         FT_CHECK(want.n==((p?(n==0):(n!=0))?4u:0u));
