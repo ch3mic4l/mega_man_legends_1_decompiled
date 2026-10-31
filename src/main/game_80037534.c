@@ -915,10 +915,9 @@ extern CamPos D_800A39C0[];
  * with the state clear it only resets D_800A396C = 0x30, D_800A3964 = 0x200 and D_800A3962 = 0. */
 void func_800394AC(void) {
     if (D_800A3960[0] != 0) {
-        u32 a = *(u8 *)D_800A3962;
         s32 b = D_800A3964[0];
         s32 c = D_800A396C[0];
-        D_800A3962[0] = 0x40 - a;
+        D_800A3962[0] = 0x40 - *(u8 *)D_800A3962;
         D_800A397C[0] = b;
         D_800A3984[0] = c;
         *(Vec16 *)D_800A39C0 = *(Vec16 *)D_800A39A0;

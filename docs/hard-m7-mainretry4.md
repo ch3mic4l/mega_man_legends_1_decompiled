@@ -65,6 +65,8 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 
 | `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; remaining kind branches, distance registers and drawing tails. |
 
+| `func_800394AC` | 71 | 66 | FUNCTIONAL | 316 / 316 | Direct byte load for the camera transition; vector snapshots and camera sub-records did not improve it. Register and global-load order remain. |
+
 ### func_80027678
 
 Twelve typed-player and ordering-table forms were compiled; the direct table expression with
@@ -84,3 +86,9 @@ The nested kind-1/kind-0 dispatch improves the starting 70 lines to 65. Typed po
 sub-record variants, explicit kind-range guards and a shared draw tail did not improve it.
 Unsigned products and addition define the assembly's low-word squared-distance sum.
 The existing independent fixture passes 89,659 checks, including handlers that alter the record.
+
+### func_800394AC
+
+Typed vector/camera and field-copy forms did not improve the original. Reading the transition
+byte directly at its use reduces five differing lines without changing size. Existing fixture
+passes 6,027 checks, with literal cases, random states and 15 rejected flawed models.
