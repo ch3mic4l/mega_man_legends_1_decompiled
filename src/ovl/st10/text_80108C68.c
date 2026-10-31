@@ -916,7 +916,7 @@ void func_8010A518(void *arg0) {
 
 /* Four packets from the overlay texture table; offsets address PS1 RAM. */
 #ifdef NON_MATCHING
-extern u8 D_80114894;
+extern u8 D_80114894[1];
 u32 *func_8002D464(void);
 void func_8010A584(u8 *obj) {
     u32 *packet;
@@ -928,8 +928,8 @@ void func_8010A584(u8 *obj) {
 
     idx = 0;
     for (count = 0; count < 4; count++) {
-        u = *PS1_P(u8, PS1_A(&D_80114894) + idx);
-        v = *PS1_P(u8, PS1_A(&D_80114894) + idx + 1);
+        u = *PS1_P(u8, PS1_A(D_80114894) + idx);
+        v = *PS1_P(u8, PS1_A(D_80114894) + idx + 1);
         idx += 2;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
