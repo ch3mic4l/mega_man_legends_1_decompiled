@@ -2367,3 +2367,9 @@ st08 `func_801018CC` (FUNCTIONAL): proposed `Stg_update_score_scene`, from the m
 |---|---|---|---|
 | `0x80105578` / st14 | `Stg_effect_motion_step` | func (proposed) | Motion, fading, child spawn and matrix update; FUNCTIONAL with an equivalence test. |
 | `0x8010AF40` / st14 | `Stg_drifting_tint_step` | func (proposed) | Tint, movement, animation and floor collision; FUNCTIONAL with an equivalence test. |
+### st13 `func_80110E1C` (m7-stageasm32): name kept
+FUNCTIONAL. The short comment and locals describe the state, record and player; the actor's precise role is not established.
+
+| Address | Kept name | Kind | Source |
+|---|---|---|---|
+| `st13 0x80110E1C` | same | func | kept: stage-intro scene handler, actor identity unknown; sibling st12 `func_80105DA0` |
