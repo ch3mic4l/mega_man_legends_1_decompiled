@@ -1939,7 +1939,7 @@ void func_80105C2C(StgRec *arg0) {
 }
 
 extern u8 D_800C4C53;
-extern s32 D_800C4C58[1];
+extern s32 D_800C4C58;
 s32 func_8001A050(s32 id, StgPos *pos);
 
 /* Hit reaction. Saves pos2/fix2/rot2. If bit 0x20000000 of the word at +0x350 is set it plays sound 0x160, counts D_800C4C58 up, takes a pool
@@ -1958,7 +1958,7 @@ void func_80105D54(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     if (*(u32 *)((u8 *)rec + 0x350) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &rec->pos);
-        D_800C4C58[0] += 1;
+        D_800C4C58 += 1;
         p = func_80031518();
         if (p != NULL) {
             p[0] = 1; /* PS1-layout */

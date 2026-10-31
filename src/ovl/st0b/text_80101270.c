@@ -2063,8 +2063,6 @@ void func_801045F8(StgRec *actor) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801045F8);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
-
 void func_80032304(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032538(void *rec);
 void func_8003346C(u8 *arg0);
@@ -2074,6 +2072,129 @@ void func_80106E4C(StgRec *arg0);
 extern s16 D_800BBCF8[];
 extern u32 D_8011AB08[];
 extern u32 D_8011AB38[];
+
+extern u32 D_80098A58;
+#ifdef NON_MATCHING
+extern u32 D_8011AB30[], D_8011AB40[];
+extern s16 D_8011AB54[];
+s32 func_80106550(StgRec *);
+/* Update the multi-part actor and its companion from flags and handler tables.
+ * Advance animation and timers, place effects, and issue gated messages each frame.
+ * Player movement and stage callees may update the actor before later reads. */
+void func_801048FC(StgRec *obj) {
+    u8 *data = (u8 *)obj;
+    StgRec *companion;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgMove *move = (StgMove *)obj;
+    int i;
+    u32 phase;
+    s16 y;
+    /* PS1-layout: the complete object contains the halfwords and addresses
+     * at these offsets; none of these views starts at a scalar subobject. */
+#define HALF(off) (*(u16 *)(data + (off)))
+#define WORD(off) (*(u32 *)(data + (off)))
+    obj->fAD = obj->fAC;
+    move->pos2 = move->pos;
+    move->fix2 = move->fix;
+    move->rot2 = move->rot;
+    if (HALF(0x380) & 0x4000) {
+        for (i = 8; i >= 0; --i) obj->f180[i].pad = 0x4210;
+    } else obj->f15E = 0x4210;
+    PS1_P(StgRec, WORD(0x450))->f15E = 0x4210;
+    HALF(0x382) = rand();
+    func_8005D4C0();
+    if (HALF(0x380) & 0x40) func_80106550(obj);
+    if ((HALF(0x380) & 0x1000) &&
+        func_80031EF0((SVECTOR *)&move->pos, obj->f56, 0x20,
+                      (SVECTOR *)&player->pos, player->rot.y, 0x800))
+        HALF(0x380) = (HALF(0x380) & 0xEFFF) | 2;
+    obj->f56 = (obj->f56 - 2) & 0xFFF;
+    phase = WORD(0x44C);
+    WORD(0x44C) = phase + 1;
+    y = (s8)((u16)D_800BBCF8[phase] >> 8) - 1;
+    move->pos.y = y;
+    move->fix.y = (u32)(s32)y << 16;
+    WORD(0x44C) &= 0x3F;
+    PS1_FN(StgFn, D_8011AB08[obj->f09])(obj);
+    for (i = 0; i < 2; i++) {
+        data[0x38E] = i; /* PS1-layout */
+        if (HALF(0x380) & (0x10 << i))
+            PS1_FN(StgFn, D_8011AB30[data[0x424 + i * 8]])(obj); /* PS1-layout */
+    }
+    if (HALF(0x380) & 2) PS1_FN(StgFn, D_8011AB40[data[0x43C]])(obj); /* PS1-layout */
+    if (HALF(0x380) & 0x400) PS1_FN(StgFn, D_8011AB38[data[0x434]])(obj); /* PS1-layout */
+    if (HALF(0x380) & 1) {
+        obj->f09 = obj->f09 == 0 ? 2 : 0;
+        *(u16 *)(data + 0xA /* PS1-layout */) = 0; /* PS1-layout */
+        HALF(0x380) &= ~1;
+    }
+    if (HALF(0x38C)) --HALF(0x38C);
+    if (HALF(0x38A)) --HALF(0x38A);
+    if (HALF(0x380) & 0x200) {
+        if (obj->fAD != (u8)obj->fAC) func_80032304(data, (u8)obj->fAC, 0);
+        else func_80032538(obj);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = HALF(0x428);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = HALF(0x430);
+    } else func_80033A28(data);
+    func_8003346C(data);
+    func_80051B68(data, 1, 0, 0);
+    if (obj->f00 & 1) {
+        companion = PS1_P(StgRec, WORD(0x450));
+        if (HALF(0x380) & 2) companion->f00 |= 2;
+        else companion->f00 &= ~2;
+        ((StgMove *)companion)->pos = move->pos;
+        ((StgMove *)companion)->fix = move->fix;
+        if (HALF(0x380) & 2) {
+            companion->f56 = obj->f56;
+            func_8002FFC4((s16 *)((u8 *)companion + 0x14), /* PS1-layout */
+                         (s32 *)((u8 *)companion + 0x1C) /* PS1-layout */, obj->f56,
+                         D_8011AB54[0] * 16, D_8011AB54[1] * 16, D_8011AB54[2] * 16);
+            memcpy(data + 0x410 /* PS1-layout */, (u8 *)PS1_P(StgRec, WORD(0x450)) + 0x14, 8); /* PS1-layout */
+            HALF(0x412) = ((StgMove *)PS1_P(StgRec, WORD(0x450)))->pos.y - 0x40;
+            func_800341BC(data + 0x410 /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x418 /* PS1-layout */, 0x04080000, 0, 0x80); /* PS1-layout */
+        }
+        if (HALF(0x380) & 4) {
+            memcpy(data + 0x390 /* PS1-layout */, data + 0x1A0 /* PS1-layout */, 8); /* PS1-layout */
+            func_800341BC(data + 0x390 /* PS1-layout */, 0xA0, 0, 0x8000, obj->f01, data + 0x398 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        }
+        if (HALF(0x380) & 8) {
+            memcpy(data + 0x3A4 /* PS1-layout */, data + 0x1B0 /* PS1-layout */, 8); /* PS1-layout */
+            func_800341BC(data + 0x3A4 /* PS1-layout */, 0xA0, 0, 0x8000, obj->f01, data + 0x3AC /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        }
+        if (HALF(0x380) & 0x10) {
+            memcpy(data + 0x3E8 /* PS1-layout */, data + 0x1C0 /* PS1-layout */, 8); /* PS1-layout */
+            HALF(0x3EA) -= 0x40;
+            func_800341BC(data + 0x3E8 /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x3F0 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        }
+        if (HALF(0x380) & 0x20) {
+            memcpy(data + 0x3FC /* PS1-layout */, data + 0x1B8 /* PS1-layout */, 8); /* PS1-layout */
+            HALF(0x3FE) -= 0x40;
+            func_800341BC(data + 0x3FC /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x404 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        }
+    }
+    if ((s8)obj->f0E != 0 && (s32)D_80098A58 >= 0) {
+        if (!(HALF(0x458) & 8) && obj->f0D >= 4) {
+            HALF(0x458) |= 15;
+            func_80053A08(4, 0x10);
+            HALF(0x380) &= ~0x2000;
+        }
+        if (!(HALF(0x458) & 4) && obj->f0D == 3) {
+            HALF(0x458) |= 7; func_80053A08(4, 0xE);
+        }
+        if (!(HALF(0x458) & 2) && obj->f0D == 1) {
+            HALF(0x458) |= 3; func_80053A08(4, 0xA);
+        }
+        if (!(HALF(0x458) & 1) && obj->f0D == 0) {
+            HALF(0x458) |= 1; func_80053A08(4, 0xD);
+        }
+    }
+    func_80106E4C(obj);
+#undef HALF
+#undef WORD
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
+#endif
 
 /* Per-tick update (flags = the halfword at +0x380): copies fAC to fAD and pos, fix and rot to their second copies; with flag bit 14 set it
  * sets the pad halfword of f180[0..8] to 0x4210, else it sets f15E to it. Sets f15E of the record addressed by the word at +0x450 to 0x4210
@@ -2333,7 +2454,125 @@ void func_80105790(StgRec *arg0) {
     *(u32 *)(sub + 0x64) = *(u32 *)(sub + 0x64) + 1; /* PS1-layout */
 }
 
+/* Proposed Stg_waypoint_component_step: advances this actor along stage
+ * waypoints, adjusts its speed near the player, and retires component groups.
+ * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
+ * helpers. The caller and the component identities are not yet established. */
+#ifdef NON_MATCHING
+extern s16 D_8011AB24[];
+extern s16 D_8011AB5C[];
+extern u16 D_8011ABA4[];
+extern u8 D_8011ABA6[];
+void func_80106F6C(StgRec *);
+
+/* PS1-layout: offsets are within the complete stage record, not a subobject. */
+#define WALK_H(off) (*(u16 *)((u8 *)obj + (off)))
+#define WALK_W(off) (*(u32 *)((u8 *)obj + (off))) /* PS1-layout: complete record words */
+void func_801058E4(StgRec *obj) {
+    StgPos *target;
+    s32 speed;
+    s32 turn;
+    s32 i;
+
+    switch (obj->state) {
+    case 0:
+        obj->state++;
+        obj->fAC = 3;
+        obj->f44 = 0x180;
+        obj->f4C = 0x40;
+        WALK_H(0x384) = 0;
+        WALK_H(0x386) = 0;
+        WALK_H(0x45A) = 0x45F;
+        obj->f380 |= 0x200;
+        obj->f380 &= ~0x400;
+        WALK_W(0x460) += 2;
+        obj->pos.x = D_8011AB5C[0];
+        obj->pos.y = D_8011AB5C[1];
+        obj->pos.z = D_8011AB5C[2];
+        obj->f1C = (u32)(s32)D_8011AB5C[0] << 16;
+        obj->f20 = (u32)(s32)D_8011AB5C[1] << 16;
+        obj->f24 = (u32)(s32)D_8011AB5C[2] << 16;
+        obj->f56 = D_8011AB5C[3];
+        ((u8 *)obj)[0xFB] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0xFF] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x107] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x10B] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x10F] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x113] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x117] = 0xFF; /* PS1-layout: component status byte */
+        ((u8 *)obj)[0x11B] = 0xFF; /* PS1-layout: component status byte */
+        /* fall through */
+    case 1:
+        target = PS1_P(StgPos, PS1_A(D_8011AB24) + (u32)((s8)D_800C1B61[0] * 32 + (s16)WALK_H(0x384) * 8));
+        WALK_W(0x454) = PS1_A(target);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)target, obj->f56, 0x40);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        if (func_800303CC(&obj->pos, &((PL_WORK *)D_800B51B0)->pos) <= 0x7FFFFF) {
+            speed = obj->f44;
+            if (speed != 0) obj->f44 = speed - 0x40;
+        } else {
+            speed = obj->f44;
+            if (speed < 0x300) obj->f44 = speed + 0x20;
+        }
+        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        target = PS1_P(StgPos, WALK_W(0x454));
+        if ((u32)(obj->pos.x + 0x200 - target->x) < 0x400 &&
+            (u32)(obj->pos.z + 0x200 - target->z) < 0x400) {
+            WALK_H(0x384)++;
+            if (*(s16 *)((u8 *)PS1_P(u8, WALK_W(0x454)) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
+                WALK_W(0x454) += 8;
+                obj->f0B = 0;
+                obj->state++;
+                WALK_H(0x384) = D_8011ABA4[0];
+            }
+        } else if ((s16)WALK_H(0x384) == 2) {
+            if (WALK_H(0x386) == 0) func_80106C90(obj);
+            WALK_H(0x386) = (WALK_H(0x386) + 1) & 0x3F;
+            obj->f380 |= 0x400;
+        }
+        break;
+    case 2:
+        turn = func_80031BEC((SVECTOR *)&obj->pos, PS1_P(SVECTOR, WALK_W(0x454)), obj->f56, 0x40);
+        obj->f56 = (obj->f56 + turn) & 0xFFF;
+        if (func_800303CC(&obj->pos, PS1_P(StgPos, WALK_W(0x454))) <= 0x1FFFF) {
+            if (obj->f44 != 0) {
+                obj->f44 -= 0x40;
+                if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+            }
+        } else {
+            if (obj->f44 < 0x300) obj->f44 += 0x20;
+            if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        }
+        if (obj->f0B != 4) {
+            WALK_H(0x45A) -= 0x20;
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) func_80106F6C(obj);
+            if (obj->f0B != 4) {
+                WALK_H(0x384)--;
+                if (WALK_H(0x384) == 0) {
+                    i = 0;
+                    while (D_8011ABA6[obj->f0B * 8 + i] != 0xFF) {
+                        ((u8 *)obj)[0xFB + D_8011ABA6[obj->f0B * 8 + i] * 4] = 0;
+                        i++;
+                    }
+                    obj->f0B++;
+                    if (obj->f0B < 4) WALK_H(0x384) = D_8011ABA4[obj->f0B * 4];
+                }
+            }
+        }
+        if (obj->f44 == 0 && obj->f0B == 4) {
+            obj->state++;
+            obj->f380 |= 1;
+            WALK_W(0x460) += 2;
+        }
+        break;
+    }
+    WALK_W(0x3E4)++;
+}
+#undef WALK_H
+#undef WALK_W
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
+#endif
 
 /* Takes the 8-byte entry at +0x424 + (byte at +0x38E) * 8, clears its halfwords at +4 and +6 and
  * increments its byte 0. */
@@ -3788,7 +4027,6 @@ void func_80108B64(StgRec *obj) {
     func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
-extern u32 D_80098A58;
 extern s8 D_800987B0[];
 /*
  * Sub-state 1 of a stage object's "turn to face the player" routine (see the sub-state 0 handler before it; two identical

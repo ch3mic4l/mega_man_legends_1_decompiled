@@ -1787,3 +1787,73 @@ u32 *__wrap_func_8002D464(void) {
 
 /* st1a initializer: preserve the production StgFn entry type. */
 FTG_D(FTG_ST1A_2000, st1a__func_80122000, (StgRec *a), (a), a,0,0)
+/* m7-ovlbig2: exact-type doubles for the +308 actor dispatcher. */
+FtCone *ft_hook_func_80031DCC;
+s32 __real_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f);
+s32 __wrap_func_80031DCC(VECTOR *a, s32 b, s32 c, VECTOR *d, s32 e, s32 f) {
+    if (ft_hook_func_80031DCC) return ft_hook_func_80031DCC(a,b,c,d,e,f);
+    return __real_func_80031DCC(a,b,c,d,e,f);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone double type");
+FTG_DR(FTG_ST05_6254, st05__func_80116254, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST05_6528, st05__func_80116528, (StgRec *a), (a), a, 0, 0)
+
+/* m7-ovlbig2 st0b dispatcher: preserve all six bearing arguments. */
+FtShortCone *ft_hook_func_80031EF0;
+s32 __real_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f);
+s32 __wrap_func_80031EF0(SVECTOR *a,s32 b,s32 c,SVECTOR *d,s32 e,s32 f) {
+    if(ft_hook_func_80031EF0) return ft_hook_func_80031EF0(a,b,c,d,e,f);
+    return __real_func_80031EF0(a,b,c,d,e,f);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_80031EF0, func_80031EF0), "short cone double type");
+FTG_V(FTG_D4C0, func_8005D4C0, (void), (), 0, 0, 0)
+FTG_DR(FTG_ST0B_6550, st0b__func_80106550, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST0B_6E4C, st0b__func_80106E4C, (StgRec *a), (a), a, 0, 0)
+
+/* m7-ovlbig2 st08 scene controller. The four signed halfwords of 159C
+ * are packed losslessly into the generic hook's third word pair. */
+FTG_V(FTG_C230, func_8005C230, (s32 a), (a), a, 0, 0)
+FTG_V(FTG_C23C, func_8005C23C, (s32 a), (a), a, 0, 0)
+FTG_R(FTG_A0A8, func_8001A0A8, (s32 a), (a), a, 0, 0)
+FTG_DR(FTG_ST08_1508, st08__func_80101508, (u8 *a, u32 b), (a,b), a, b, 0)
+FTG_D(FTG_ST08_159C, st08__func_8010159C, (s16 a,s16 b,s16 c,s16 d), (a,b,c,d), a, b, ((unsigned long long)(u32)(s32)c)|((unsigned long long)(u32)(s32)d<<32))
+FTG_D(FTG_ST08_1604, st08__func_80101604, (StgRec *a), (a), a, 0, 0)
+FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
+FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
+
+FTG_V(FTG_E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)
+
+/* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
+FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)
+FTG_D(FTG_ST0B_6C90, st0b__func_80106C90, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST0B_6F6C, st0b__func_80106F6C, (StgRec *a), (a), a,0,0)
+
+/* st05 hit/spin controller: exact production callee signatures. */
+FTG_D(FTG_ST05_25FBC, st05__func_80125FBC, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST05_25FF8, st05__func_80125FF8, (StgRec *a), (a), a,0,0)
+FTG_D(FTG_ST05_267B0, st05__func_801267B0, (StgRec *a, s32 b), (a,b), a,b,0)
+
+/* st1a intro effects: exact production signatures, restored hooks per test. */
+FtSt1aSpawn *ft_hook_st1a_B320;
+FtSt1aBurst *ft_hook_st1a_B440;
+StgFx *__real_st1a__func_8012B320(u16 *,s8,s8,s16,s32,u8,u8);
+StgFx *st1a__func_8012B320(u16 *a,s8 b,s8 c,s16 d,s32 e,u8 f,u8 g) {
+    return ft_hook_st1a_B320 ? ft_hook_st1a_B320(a,b,c,d,e,f,g) : __real_st1a__func_8012B320(a,b,c,d,e,f,g);
+}
+StgFx *__real_st1a__func_8012B440(s16,s16,s8,s16,s32,s32);
+StgFx *st1a__func_8012B440(s16 a,s16 b,s8 c,s16 d,s32 e,s32 f) {
+    return ft_hook_st1a_B440 ? ft_hook_st1a_B440(a,b,c,d,e,f) : __real_st1a__func_8012B440(a,b,c,d,e,f);
+}
+
+/* st1a homing trail: hit/normalization and the two tail helpers. */
+FTG_D(FTG_ST1A_22BC8, st1a__func_80122BC8, (StgRec *a), (a), a,0,0)
+FtHit37694 *ft_hook_hit37694;
+FtVectorNormalS *ft_hook_VectorNormalS;
+s32 __real_func_80037694(u8 *, s32);
+s32 __wrap_func_80037694(u8 *a, s32 b) {
+    return ft_hook_hit37694 ? ft_hook_hit37694(a,b) : __real_func_80037694(a,b);
+}
+void __real_VectorNormalS(VECTOR *, SVECTOR *);
+void __wrap_VectorNormalS(VECTOR *a, SVECTOR *b) {
+    if (ft_hook_VectorNormalS) ft_hook_VectorNormalS(a,b); else __real_VectorNormalS(a,b);
+}
