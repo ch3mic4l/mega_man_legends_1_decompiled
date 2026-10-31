@@ -1183,7 +1183,7 @@ void func_80129BD8(void *record) {
     frame = (s8)rec->f0F;
     rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + frame * 2);
     color = rec->f0B;
-    rec->f18 = 0x2E000000 | (color << 3) | (color << 11) | (color << 19);
+    rec->f18 = 0x2E000000 | (color << 3) * 0x00010101u;
     rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + frame * 2);
 }
 #else
