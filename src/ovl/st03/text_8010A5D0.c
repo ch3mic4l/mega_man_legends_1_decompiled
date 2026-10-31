@@ -441,12 +441,10 @@ void func_8010AB8C(StgRec *rec) {
     SVECTOR own_pos;
     s32 dx;
     s32 dz;
-    s32 state_sel;
     u8 cur_state;
 
     cur_state = rec->state;
-    state_sel = cur_state & 0xFF;
-    switch (state_sel) {
+    switch (cur_state) {
     case 0:
         rec->state = (u8) (cur_state + 1);
         /* fallthrough */

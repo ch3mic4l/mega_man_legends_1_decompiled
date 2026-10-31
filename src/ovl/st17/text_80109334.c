@@ -1230,7 +1230,7 @@ u8 *func_80031618(void);
  * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point table entry D_8011BCC8[2i], with y lowered by D_8011BCC9[2i]. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. Its byte identity at commit dc834c6fe is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with an increment and decrement that cancel (devicelint D2); the plain form scores 225 and the farm permuter's best is 80, not a match; kept as the PC body. The assembly-based functest covers countdown, allocations and cursor updates. */
 void func_8010B7A4(u8 *a0) {
     StgRec *rec = (StgRec *)a0;
     StgCursorFx *c = (StgCursorFx *)((u8 *)rec + 0x4E0); /* PS1-layout */
