@@ -39,9 +39,8 @@ _Static_assert(FT_SAME_TYPE(st05__func_80116A2C, StgFn), "st05__func_80116A2C vs
 #define MAXCALL 6
 #define FIX 0x00137F58u /* D_80137F58 */
 #define D_14_ADDR (PS1_KSEG0_BASE + 0x131814u) /* D_80131814, the address stored at +0x78 */
-#define K_FFC4 250
-#define NKIND 256
-_Static_assert(FTG_N < K_FFC4, "the generic hook kinds stay below the position hook's kind");
+/* Keep this private hook kind after all shared kinds as the registry grows. */
+enum { K_FFC4 = FTG_N, NKIND };
 
 typedef unsigned long long U64;
 

@@ -401,17 +401,19 @@ s32 func_80114F10(StgRec *arg0) {
     return 1;
 }
 
-/* Calls func_800341BC with &f180[4], 0x20, 0, 0xA000, f01, the address 8 bytes into f2C8, 0x64000010, 0 and 0, then clears f2C8.f08. What
- * func_800341BC builds is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer into a field (devicelint D8; the callee touches the 8 bytes f08/f0C, which no field names: &f2C8.f08 is a 4-byte object, extentlint); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
-void func_80114F48(StgRec *rec) {
-    func_800341BC((u8 *)&rec->f180[4], 0x20, 0, 0xA000, rec->f01, (u8 *)&rec->f2C8 + 8 /* PS1-layout */, 0x64000010, 0, 0);
-    rec->f2C8.f08 = 0;
+/* Two effect words at record +0x2D0, passed together to func_800341BC. */
+typedef struct {
+    u32 words[2];
+} Stg06EffectWords;
+PS1_LAYOUT(Stg06EffectWords, 8);
+
+/* Starts an effect from joint 4 using the two words at +0x2D0, then clears the first word.
+ * The effect's identity is unknown. */
+void func_80114F48(StgRec *owner) {
+    func_800341BC((u8 *)&owner->f180[4], 0x20, 0, 0xA000, owner->f01,
+                 (u8 *)((Stg06EffectWords *)((u8 *)owner + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
+    owner->f2C8.f08 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114F48);
-#endif
 
 /* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)arg1, fB8 = this
  * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
@@ -933,16 +935,14 @@ void func_80115EE0(StgRec *arg0) {
 
 /* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls func_80116AD4(rec, &f4E0). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the sub-record address `h + 0x4E0` is taken before the dispatcher call and held across it and the optional func_80032488 call, only to land in a saved register (D7). Formed at its final use the function is 108 B against 116 B (`addiu a1,a0,0x4e0` in the delay slot, no s1), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st17 func_8010787C). */
-void func_80115F34(ObjHdr *h) {
-    u8 *sub_rec;
-
-    sub_rec = ((StgRec *)h)->f4E0;
-    PS1_FN(StgFn, D_801255A0[((StgRec *)h)->f09])((StgRec *)h);
-    if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+/* FUNCTIONAL: forming the sub-record address at its final use removes D7: 108 / 116 B,
+ * with no saved sub-record pointer (m7-families18 r2; st17 func_8010787C has the same device). */
+void func_80115F34(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_801255A0[((StgRec *)hdr)->f09])((StgRec *)hdr);
+    if (((StgRec *)hdr)->f0D == 0) {
+        func_80032488((StgRec *)hdr);
     }
-    func_80116AD4((StgRec *)h, sub_rec);
+    func_80116AD4((StgRec *)hdr, ((StgRec *)hdr)->f4E0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);

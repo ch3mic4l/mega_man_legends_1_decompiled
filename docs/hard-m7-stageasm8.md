@@ -10,7 +10,7 @@ bytes against the expected symbol size.
 
 | Function (unit) | State | Figure | What differs |
 |---|---|---|---|
-| `func_8010E8A0` (st0e/text_80109094) | MATCH | 372 B, 0 lines | `s8 i = 0;` and a loop with no init clause; `func_8010ED14` takes its `StgRec` arg |
+| `func_8010E8A0` (st0e/text_80109094) | FUNCTIONAL | masked form 376 B vs 372 B, 36 lines off | demoted to FUNCTIONAL in m7-stageasm27 r3 (unmasked variable shift is UB; masked form 376 B); see `hard-m7-stageasm27.md` |
 | `func_80104624` (st0e/text_8010148C) | MATCH | 724 B, 0 lines | the already-C st1d `func_8010A570` form carries over (st1d `func_8010F180` is not an identical copy: `f44 = 0x80`) |
 | `func_80102104` (st0e/text_8010148C) | FUNCTIONAL | 216 vs 208 B, 20 lines off | `func_801021D4` is called with only a0 in the asm (the C passes one argument: equivalent) |
 | `func_8010E2D4` (st0e/text_80109094) | FUNCTIONAL | 264 vs 248 B, 64 lines off | frame 0x38 vs 0x20 (a frame-size difference the device-free form does not reach); same asm as st14 `func_80105D28`; a per-function compiler-flag change would be a D1 question, not tried |

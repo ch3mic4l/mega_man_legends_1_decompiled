@@ -160,32 +160,31 @@ void func_8010031C(StgRec *arg0) {
  * on the f34, f2C and f38 children (f09 = 1 on f38), sets f1C/f24 and clears f09 and the state on the f24 child and sets bit 1 of
  * f00 on the f24, f28 and f30 children. When f10 is 0x96 it sets f09 = 1 and the state to 0 on the f24 child. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a bit constant parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the former matching form parked mask 0x02 in a local only for
+ * code generation (D4). The PC body uses the mask directly and has an
+ * assembly-derived test; the PS1 build retains assembly. */
 void func_801003A0(StgRec *rec) {
-    s32 bit = 2; /* the bit lives in a variable: a literal ~2 compiles to andi 0xFD instead of the original's and with a register holding -3 */
     StgRec *obj;
-    StgRec *obj2; /* a second pointer variable: with one pointer cc1 picks other registers for the child records */
 
     if (rec->f10 == 0) {
         func_801002B8(0);
-        obj2 = PS1_P(StgRec, rec->f34);
-        obj2->f00 &= ~bit;
-        obj2 = PS1_P(StgRec, rec->f2C);
-        obj2->f00 &= ~bit;
-        obj2 = PS1_P(StgRec, *(u32 *)&rec->f38);
-        obj2->f09 = 1;
-        obj2->f00 &= ~bit;
-        /* f24 is read again in the second if; caching it in a local changes 23 lines of the function */
+        obj = PS1_P(StgRec, rec->f34);
+        obj->f00 &= ~2;
+        obj = PS1_P(StgRec, rec->f2C);
+        obj->f00 &= ~2;
+        obj = PS1_P(StgRec, ((u32)(u16)rec->f38.x | ((u32)(u16)rec->f38.y << 16)));
+        obj->f09 = 1;
+        obj->f00 &= ~2;
         obj = PS1_P(StgRec, rec->f24);
         obj->f1C = 0xFF380000;
         obj->f09 = 0;
         obj->state = 0;
         obj->f24 = 0xFF9C0000;
-        obj->f00 |= bit;
+        obj->f00 |= 2;
         obj = PS1_P(StgRec, rec->f28);
-        obj->f00 |= bit;
-        obj2 = PS1_P(StgRec, rec->f30);
-        obj2->f00 |= bit;
+        obj->f00 |= 2;
+        obj = PS1_P(StgRec, rec->f30);
+        obj->f00 |= 2;
     }
     if (rec->f10 == 0x96) {
         obj = PS1_P(StgRec, rec->f24);
@@ -1031,20 +1030,20 @@ void func_80101DB4(ObjHdr *h) {
 /* Initialises a record: calls func_8002F9C4, writes the f158/f15C constants, calls func_800322A8(rec, 0, 0), sets the pad of the six f180
  * entries to 0x4210 (bit 15 on entry 3), clears f0E/f0F and advances f08. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a80697a6f is the equivalence proof (no functest). */
+/* FUNCTIONAL: the PS1 build retains the assembly; the PC body is checked against assembly-derived cases. */
 void func_80101DF8(StgRec *rec) {
     s32 i;
-    s32 c;
 
     func_8002F9C4((u8 *)rec, (u8 *)0);
     rec->f158 = 0x02000200;
-    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: the word over f15C and f15E */
+    rec->f15C = 0x200;
+    rec->f15E = 0;
     func_800322A8((u8 *)rec, 0, 0);
-    c = 0x4210; /* the constant in a local: the plain store in the loop loads it after the counter (6 lines off) */
     for (i = 5; i >= 0; i--) {
-        rec->f180[i].pad = c;
+        rec->f180[i].pad = 0x4210;
     }
-    *(u16 *)((u8 *)rec + 0xE) = 0; /* PS1-layout: the halfword over f0E and f0F */
+    rec->f0E = 0;
+    rec->f0F = 0;
     rec->f180[3].pad |= 0x8000;
     rec->f08++;
 }

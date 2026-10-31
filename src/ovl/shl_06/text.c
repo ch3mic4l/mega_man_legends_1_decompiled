@@ -18,7 +18,7 @@ void func_800D8804(StgHdlRec *arg0) {
 }
 
 /* The effect record func_800D8DD8 copies (PS1-layout: offsets in the comments; StgPos and StgPos32 as the stage records have them). */
-typedef struct {
+typedef struct Shl06Rec {
     u8 f00;         /* 0x00 */
     u8 pad1;
     u8 f02;         /* 0x02 */
@@ -30,6 +30,7 @@ typedef struct {
     u8 pad2C[0x38];
     u16 f64;        /* 0x64 */
 } Shl06Rec;
+PS1_LAYOUT(Shl06Rec, 0x68);
 
 void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1);
 void func_800D8E44(StgRec *r, s32 ang, s32 spread);
@@ -37,48 +38,53 @@ void func_800D8E44(StgRec *r, s32 ang, s32 spread);
 /* The spawn of the shot: clears its near-object mask, aims the record at the player's heading, then spawns two to six copies with a
  * random spread (two more per level of D_800B56D8, up to 2), each a copy of this record with its own aim, and queues the fire sound. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: scalar aim and sequenced random draws change the PS1 schedule. */
 void func_800D8854(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
-    s32 pad[2]; /* matching: unused frame local, the original's aim sits 8 bytes above the argument area */
-    s16 ang[0x1C]; /* matching: the aim is kept in a stack array (an s32 scalar local in place of the array changes 56 lines, grows the function from 536 to 540 bytes and shrinks the frame from 0x60 to 0x30; an s16 scalar also gives the 0x30 frame) */
+    s16 ang;
+    s32 draw;
     u8 *n;
 
     Nearobj_mask_clear(r->f0D);
-    ang[0] = func_80039B80();
-    func_800D8E44(r, ang[0], r->f64);
-    /* matching: in every spawn the offset is added to the aim before the random part; the grouping aim + (rand + offset) folds the offset into the aim and reorders the argument setup (23 differing lines) */
+    ang = func_80039B80();
+    func_800D8E44(r, ang, r->f64);
     n = func_80031598();
     if (n != NULL) {
         func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-        func_800D8E44((StgRec *)n, ang[0], (r->f64 + 0x80) + (rand() & 0x1F));
+        draw = rand();
+        func_800D8E44((StgRec *)n, ang, (r->f64 + 0x80) + (draw & 0x1F));
     }
     n = func_80031598();
     if (n != NULL) {
         func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-        func_800D8E44((StgRec *)n, ang[0], (r->f64 - 0x80) + (rand() & 0x1F));
+        draw = rand();
+        func_800D8E44((StgRec *)n, ang, (r->f64 - 0x80) + (draw & 0x1F));
     }
     if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
         n = func_80031598();
         if (n != NULL) {
             func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-            func_800D8E44((StgRec *)n, ang[0], (r->f64 + 0x100) + (rand() & 0x1F));
+            draw = rand();
+            func_800D8E44((StgRec *)n, ang, (r->f64 + 0x100) + (draw & 0x1F));
         }
         n = func_80031598();
         if (n != NULL) {
             func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-            func_800D8E44((StgRec *)n, ang[0], (r->f64 - 0x100) + (rand() & 0x1F));
+            draw = rand();
+            func_800D8E44((StgRec *)n, ang, (r->f64 - 0x100) + (draw & 0x1F));
         }
         if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
             n = func_80031598();
             if (n != NULL) {
                 func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-                func_800D8E44((StgRec *)n, ang[0], (r->f64 + 0x180) + (rand() & 0x1F));
+                draw = rand();
+                func_800D8E44((StgRec *)n, ang, (r->f64 + 0x180) + (draw & 0x1F));
             }
             n = func_80031598();
             if (n != NULL) {
                 func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-                func_800D8E44((StgRec *)n, ang[0], (r->f64 - 0x180) + (rand() & 0x1F));
+                draw = rand();
+                func_800D8E44((StgRec *)n, ang, (r->f64 - 0x180) + (draw & 0x1F));
             }
         }
     }
@@ -88,9 +94,8 @@ void func_800D8854(StgHdlRec *h) {
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8854);
 #endif
 
-/* The pulse table of the projectile's glow: six rows of two words whose low bytes go to +0x96/+0x97 of the record (D_800D90A0 is the
- * second column of the same table: both arrays cover the six rows the index r->f09 < 6 selects). */
-extern s32 D_800D909C[12];
+/* Six pairs of glow words: the first word has its own symbol, the next eleven share another. */
+extern s32 D_800D909C[1];
 extern s32 D_800D90A0[11];
 void func_800D8C2C(StgRec *arg0);
 void func_800D8D28(StgRec *obj);
@@ -99,52 +104,48 @@ void func_800D8D28(StgRec *obj);
  * previous position, applies the acceleration, ages out after 0x5A steps, moves by the velocity, copies the new position to the +0x90
  * block, emits its near-object entry and cycles the glow colour through the six-row table. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 19093f9e0 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the defined copy and split table access do not reproduce the PS1 instruction schedule. */
 void func_800D8A6C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
-    StgMove *m = (StgMove *)r;
-    StgPos *p90 = (StgPos *)((u8 *)r + 0x90); /* PS1-layout */
-    s32 x;
-    s32 y;
-    s32 z;
-    s32 pad[8]; /* matching: unused frame local, the original's frame is 0x38 bytes (0x18 without it) */
+    u16 x, y, z;
+    u8 *bytes = (u8 *)r;
 
-    if ((func_80037694((u8 *)r, 0x20) != 0) || (r->f7C != 0)) {
+    if (func_80037694(bytes, 0x20) != 0 || r->f7C != 0) {
         func_800D8C2C(r);
-        func_80031930((u8 *)r);
+        func_80031930(bytes);
         return;
     }
-    m->fix2 = m->fix;
-    m->pos2 = m->pos;
+    memcpy(bytes + 0x34 /* PS1-layout */, bytes + 0x1C /* PS1-layout */, 0x10); /* PS1-layout */
+    memcpy(bytes + 0x2C /* PS1-layout */, bytes + 0x14 /* PS1-layout */, 8); /* PS1-layout */
     r->f7C = 0;
-    r->f44 += r->f4C;
-    r->f46 += r->f4E;
-    r->f48 += r->f50;
+    r->f44 = (u16)r->f44 + (u16)r->f4C;
+    r->f46 = (u16)r->f46 + (u16)r->f4E;
+    r->f48 = (u16)r->f48 + (u16)r->f50;
     if (r->f0B++ >= 0x5A) {
-        func_80031930((u8 *)r);
+        func_80031930(bytes);
         return;
     }
-    r->f1C += (u32)(s32)r->f44 << 8;
+    r->f1C = (u32)r->f1C + ((u32)(s32)r->f44 << 8);
     r->f20 += (u32)(s32)r->f46 << 8;
     r->f24 += (u32)(s32)r->f48 << 8;
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = (u32)r->f1C >> 16;
+    y = r->f20 >> 16;
+    z = r->f24 >> 16;
     r->f8C = 0x2C808080;
     r->pos.x = x;
-    p90->x = x;
+    memcpy(bytes + 0x90, &x, 2); /* PS1-layout */
     r->pos.y = y;
-    p90->y = y;
+    memcpy(bytes + 0x92, &y, 2); /* PS1-layout */
     r->pos.z = z;
-    p90->z = z;
+    memcpy(bytes + 0x94, &z, 2); /* PS1-layout */
     func_800D8D28(r);
     r->f09++;
     if (r->f09 >= 6) {
         r->f09 = 0;
     }
-    /* matching: the two bytes of p90->w are stored one at a time through its address (a word cached in a local changes 21 listing lines and grows the function from 448 to 464 bytes) */
-    ((u8 *)&p90->w)[0] = D_800D909C[r->f09 * 2]; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
+    /* The first table symbol is one word; all later words belong to the next symbol. */
+    bytes[0x96] = r->f09 ? D_800D90A0[r->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
+    bytes[0x97] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
