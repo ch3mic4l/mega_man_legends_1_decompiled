@@ -13,4 +13,6 @@ Range base: `71df6334d591813f7d7df9fc153166538f4981cb` (required master merge).
 
 | `func_80106898` | st0e/text_8010148C | 168 / 168 B | 5 | FUNCTIONAL: removed the early single-use byte pointer. Direct target-halfword reads change the load base and register allocation (score 225). Exhaustive pitch and signed/wrap-boundary tests preserve the equality callback path. One 30-minute farm permuter run is pending. |
 
+| `func_80104344` | st06/text_80103438 | 176 / 176 B | 10 | FUNCTIONAL: request stores follow the asm order, removing the unexplained early ready-byte store. Unsigned addition defines the wrapping fixed-point lift. Conservative name-based diff is 10 lines (score 250); fresh-ELF mode reports 13 including immediate/relocation rendering differences. The instruction-order miss is the early constant 1. Boundary/callback tests cover every high halfword; a 30-minute farm permuter is pending. |
+
 The other ten primary candidates remain guarded by plain assembly copies in other lanes' overlays; the task report records each copy. The st19 `func_8010A924` / `func_8010ABC0` pair remains owned by lane1 pending its master integration.
