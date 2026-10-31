@@ -11,6 +11,8 @@
 #include <string.h>
 
 void func_800137D4(void);
+/* Shared frame callees dispatch only while the game-frame fixture is active. */
+int ft_game_frame_call(unsigned number);
 void __real_func_800175D8(void);
 void __real_func_80015428(u8 *arg);
 void __real_func_80016FD4(void);
@@ -45,7 +47,8 @@ static void call(int number) {
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = next_buffer;
     }
 }
-void __wrap_func_800175D8(void) {
+void func_800175D8(void) {
+    if (ft_game_frame_call(0)) return;
     if (!active) { __real_func_800175D8(); return; }
     call(0);
 }
@@ -53,7 +56,8 @@ void __wrap_func_80015428(u8 *arg) {
     if (!active) { __real_func_80015428(arg); return; }
     FT_CHECK(PS1_A(arg) == 0x80098AA8u); call(1);
 }
-void __wrap_func_80016FD4(void) {
+void func_80016FD4(void) {
+    if (ft_game_frame_call(7)) return;
     if (!active) { __real_func_80016FD4(); return; }
     call(2);
 }
@@ -62,11 +66,13 @@ void __wrap_func_80038370(s32 *eye, s32 *target) {
     FT_CHECK(PS1_A(eye) == 0x800979DCu);
     FT_CHECK(PS1_A(target) == 0x800979ECu); call(3);
 }
-void __wrap_func_800175FC(void) {
+void func_800175FC(void) {
+    if (ft_game_frame_call(22)) return;
     if (!active) { __real_func_800175FC(); return; }
     call(4);
 }
 void __wrap_func_80028DE0(void) {
+    if (ft_game_frame_call(23)) return;
     if (!active) { __real_func_80028DE0(); return; }
     call(5);
 }

@@ -16,6 +16,7 @@ void functest_check(int ok, const char *what, const char *file, int line);
 void functest_st0a_func_8010B548(void);
 void functest_st0a_func_8010AC9C(void);
 void functest_func_800137D4(void);
+void functest_func_80015DB4(void);
 void functest_func_800177F8(void);
 void functest_func_80045FE4(void);
 void functest_func_80046008(void);
