@@ -10,6 +10,10 @@
 #include "ovl/stgrec.h"
 #include "plwork.h"
 
+/* The full-angle pose builder (st06_func_80114DC4). */
+typedef void FtPoseAngles(u8 *);
+extern FtPoseAngles *ft_hook_func_800334C4;
+
 typedef void FtLaunchAim(u8 *, PL_WORK *, s32, s32, s32);
 extern FtLaunchAim *ft_hook_func_80030968;
 

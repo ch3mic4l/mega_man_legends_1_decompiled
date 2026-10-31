@@ -357,12 +357,10 @@ void func_80114CFC(StgRec *r) {
 /* If fA7 is negative: copies pos to pos2, calls func_8011505C(rec, f0B >> 1), decrements f0B and sets pos to f2C8.pos plus f44/f46/f48 each
  * multiplied by (new f0B * 0x32) and shifted right 12; when f0B reaches 0 it adds 1 to f08. Whatever fA7 is, it then stores f0B in f2C8.f14
  * and calls func_80032538(rec) and func_800334C4(rec). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80114DC4(StgRec *rec) {
     StgSaved06 *base = &rec->f2C8;
     s32 step_off;
-    u8 frames_left;
+    u8 frames_left; /* NEEDED: u32/s32 gives 7 lines off, 280 vs 288 B. */
 
     if (rec->fA7 < 0) {
         *(Bytes8 *)&((StgMove *)rec)->pos2 = *(Bytes8 *)&((StgMove *)rec)->pos; /* PS1-layout */
@@ -370,9 +368,9 @@ void func_80114DC4(StgRec *rec) {
         frames_left = rec->f0B - 1;
         step_off = frames_left * 0x32;
         rec->f0B = frames_left;
-        rec->pos.x = (u16)rec->f2C8.pos.x + ((rec->f44 * step_off) >> 0xC);
-        rec->pos.y = (u16)rec->f2C8.pos.y + ((rec->f46 * step_off) >> 0xC);
-        rec->pos.z = (u16)rec->f2C8.pos.z + ((rec->f48 * step_off) >> 0xC);
+        rec->pos.x = base->pos.x + ((rec->f44 * step_off) >> 0xC);
+        rec->pos.y = base->pos.y + ((rec->f46 * step_off) >> 0xC);
+        rec->pos.z = base->pos.z + ((rec->f48 * step_off) >> 0xC);
         if (rec->f0B == 0) {
             rec->f08 += 1;
         }
@@ -381,9 +379,6 @@ void func_80114DC4(StgRec *rec) {
     func_80032538(rec);
     func_800334C4((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114DC4);
-#endif
 
 /* f0C = 1, func_80031824(record), func_8001B2F0(0x12). */
 void func_80114EE4(StgRec *h) {

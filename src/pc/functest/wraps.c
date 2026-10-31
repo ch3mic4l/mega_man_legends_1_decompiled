@@ -2055,3 +2055,13 @@ void st11__func_80105F7C(StgRec *r) {
     else __real_st11__func_80105F7C(r);
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");
+
+/* Cross-object pose call; the hook is set only by st06_func_80114DC4. */
+FtPoseAngles *ft_hook_func_800334C4;
+void __real_func_800334C4(u8 *);
+void __wrap_func_800334C4(u8 *rec) {
+    if (ft_hook_func_800334C4) ft_hook_func_800334C4(rec);
+    else __real_func_800334C4(rec);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_800334C4, __real_func_800334C4), "pose wrapper signature");
+_Static_assert(FT_SAME_TYPE(*ft_hook_func_800334C4, __real_func_800334C4), "pose hook signature");
