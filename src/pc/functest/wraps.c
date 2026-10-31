@@ -273,6 +273,15 @@ FtProbeRec *ft_hook_func_80049C24;
 FtSound *ft_hook_func_8001A050;
 FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
+FtLaunchAim *ft_hook_func_80030968;
+void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void __real_func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+_Static_assert(FT_SAME_TYPE(__real_func_80030968, func_80030968), "aim real signature");
+void __wrap_func_80030968(u8 *obj, PL_WORK *pl, s32 speed, s32 cap, s32 gravity) {
+    if (ft_hook_func_80030968) ft_hook_func_80030968(obj, pl, speed, cap, gravity);
+    else __real_func_80030968(obj, pl, speed, cap, gravity);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_80030968, func_80030968), "aim wrapper signature");
 FtPlSort *ft_hook_func_80061224;
 FtPlSort *ft_hook_func_80060F84;
 FtPlSort *ft_hook_func_80061064;
@@ -2021,5 +2030,28 @@ s32 __wrap_func_80037694(u8 *a, s32 b) {
 void __real_VectorNormalS(VECTOR *, SVECTOR *);
 void __wrap_VectorNormalS(VECTOR *a, SVECTOR *b) {
     if (ft_hook_VectorNormalS) ft_hook_VectorNormalS(a,b); else __real_VectorNormalS(a,b);
+}
+
+/* The four same-overlay actor-step callees are weakened only in functests. */
+FtStage34Step *ft_hook_stage34_step;
+void __real_st0a__func_8010A6C0(StgRec *);
+void st0a__func_8010A6C0(StgRec *r) {
+    if (ft_hook_stage34_step) ft_hook_stage34_step(r);
+    else __real_st0a__func_8010A6C0(r);
+}
+void __real_st0c__func_80107640(StgRec *);
+void st0c__func_80107640(StgRec *r) {
+    if (ft_hook_stage34_step) ft_hook_stage34_step(r);
+    else __real_st0c__func_80107640(r);
+}
+void __real_st10__func_80107364(StgRec *);
+void st10__func_80107364(StgRec *r) {
+    if (ft_hook_stage34_step) ft_hook_stage34_step(r);
+    else __real_st10__func_80107364(r);
+}
+void __real_st11__func_80105F7C(StgRec *);
+void st11__func_80105F7C(StgRec *r) {
+    if (ft_hook_stage34_step) ft_hook_stage34_step(r);
+    else __real_st11__func_80105F7C(r);
 }
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031DCC, func_80031DCC), "cone wrapper signature");

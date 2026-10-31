@@ -8,6 +8,10 @@
 #include "common.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
+#include "plwork.h"
+
+typedef void FtLaunchAim(u8 *, PL_WORK *, s32, s32, s32);
+extern FtLaunchAim *ft_hook_func_80030968;
 
 typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
 typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
@@ -480,4 +484,8 @@ typedef u8 *FtObjectLookup(s32);
 extern FtApplySV *ft_hook_ApplyMatrixSV;
 /* func_80036294 */
 extern FtObjectLookup *ft_hook_func_80036294;
+/* st0a heading family: one hook for each overlay's actor-step callee. */
+struct StgRec;
+typedef void FtStage34Step(struct StgRec *);
+extern FtStage34Step *ft_hook_stage34_step;
 #endif

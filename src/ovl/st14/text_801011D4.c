@@ -2398,7 +2398,63 @@ void func_80105898(StgRec *arg0) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
+void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
+#ifdef NON_MATCHING
+/* Read the signed radius through bytes: the entries share the record's storage. */
+static s16 st14_spark_radius(const u8 *e) {
+    s16 value;
+    memcpy(&value, e + 6, sizeof value); /* PS1-layout */
+    return value;
+}
+static void st14_spark_set_radius(u8 *e, s16 value) {
+    memcpy(e + 6, &value, sizeof value); /* PS1-layout */
+}
+/* Advances four sparks and emits their line packets. */
+void func_801059A8(StgRec *arg0) {
+    StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
+    u8 *entries = (u8 *)arg0 + 0x28; /* PS1-layout: four 8-byte entries in the record */
+    u32 i;
+    for (i = 0; i < 4; ++i) {
+        u8 *e = entries + i * 8;
+        if (e[2] == 0) { /* PS1-layout */
+            s32 angle = (s16)((u32)e[1] << 8); /* PS1-layout */
+            s32 yaw = (s32)e[0] * 128; /* PS1-layout */
+            s32 radial = (rsin(angle) * st14_spark_radius(e)) >> 12;
+            s32 height = (rcos(angle) * st14_spark_radius(e)) >> 12;
+            u16 x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            u16 z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            u16 y0 = (u16)(obj->f38.y + height);
+            u16 x1, y1, z1;
+            s32 bright;
+            radial = (rsin(angle) * (st14_spark_radius(e) + e[3])) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (st14_spark_radius(e) + e[3])) >> 12; /* PS1-layout */
+            x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            y1 = (u16)(obj->f38.y + height);
+            bright = st14_spark_radius(e) >= 24 ? 16 : st14_spark_radius(e) - 8;
+            /* The target passes unwritten upper halves for the z words; the callee
+             * consumes only each low half, so no uninitialised value is needed. */
+            func_80105D28((u32)x0 | ((u32)y0 << 16), z0,
+                          (u32)x1 | ((u32)y1 << 16), (s16)z1, (u8)bright);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e[4] != 2) /* PS1-layout */
+                e[4]--; /* PS1-layout */
+            st14_spark_set_radius(e, (u16)st14_spark_radius(e) - e[4]); /* PS1-layout */
+            if (st14_spark_radius(e) < 8) {
+                e[0] = rand() & 0x1f; /* PS1-layout */
+                e[1] = rand() & 0x0f; /* PS1-layout */
+                e[2] = (rand() & 0x3f) + 1; /* PS1-layout */
+                e[3] = D_80115A64[arg0->f03].val + (rand() & 0x1f); /* PS1-layout */
+                e[4] = D_80115A64[arg0->f03].h2; /* PS1-layout */
+                st14_spark_set_radius(e, D_80115A64[arg0->f03].h4 + (rand() & 0x3f));
+            }
+        } else {
+            e[2]--; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", func_801059A8);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80105D08(StgRec *rec) {

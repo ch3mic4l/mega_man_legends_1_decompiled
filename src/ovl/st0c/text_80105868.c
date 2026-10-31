@@ -643,9 +643,163 @@ void func_801068F8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_8010695C);
+#ifdef NON_MATCHING
+/* The turn routine reads only x and z. Copy those fields into
+ * SVECTOR objects rather than aliasing the distinct position struct types. */
+static s32 stage34_turn(StgRec *r, s16 angle, s32 limit) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR from, to;
+    from.vx = r->pos.x; from.vy = 0; from.vz = r->pos.z; from.pad = 0;
+    to.vx = pl->pos.x; to.vy = 0; to.vz = pl->pos.z; to.pad = 0;
+    return func_80031BEC(&from, &to, angle, limit);
+}
 
-void func_8010695C(u8 *);
+void func_80107640(StgRec *);
+/* Turns the actor toward its target and updates its movement and sound timers. */
+void func_8010695C(StgRec *r) {
+    u8 *timers = (u8 *)&r->f330;
+    s32 mode = r->f03 & 0xF;
+    s16 turn;
+    s32 side;
+    s32 t;
+    s32 ang;
+    s32 st;
+
+    if (mode == 0) {
+        if ((*(u8 *)&r->f332) & 0x10) {
+            turn = stage34_turn(r, r->f56 & 0xFFF, 6);
+            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            side = stage34_turn(r, ang, 0xC);
+            r->f56 = (r->f56 + turn) & 0xFFF;
+            if (turn != 0) {
+                if (timers[0] /* PS1-layout */ == 0) {
+                    func_8001A050(0xDB, &r->pos);
+                    timers[0] /* PS1-layout */ = 0x18;
+                } else {
+                    timers[0] /* PS1-layout */--;
+                }
+            } else {
+                timers[0] /* PS1-layout */ = 0;
+            }
+            if ((s16)side != 0) {
+                if (timers[1] /* PS1-layout */ == 0) {
+                    func_8001A050(0xDC, &r->pos);
+                    timers[1] /* PS1-layout */ = 8;
+                } else {
+                    timers[1] /* PS1-layout */--;
+                }
+            } else {
+                timers[1] /* PS1-layout */ = 0;
+            }
+            if ((s16)side * turn > 0) {
+                ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                side = stage34_turn(r, ang, 6);
+            } else {
+                ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                side = stage34_turn(r, ang, 0x18);
+            }
+            r->f32C = (r->f32C + side) & 0xFFF;
+            func_80107640(r);
+        }
+    } else if (mode == 1) {
+        if ((*(u8 *)&r->f332) & 0x10) {
+            turn = 0;
+            if (!((*(u8 *)&r->f336) & 8)) {
+                turn = stage34_turn(r, r->f56 & 0xFFF, 0xC);
+                r->f56 = (r->f56 + turn) & 0xFFF;
+            }
+            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            side = stage34_turn(r, ang, 0xC);
+            if (turn != 0) {
+                if (timers[0] /* PS1-layout */ == 0) {
+                    func_8001A050(0xDB, &r->pos);
+                    timers[0] /* PS1-layout */ = 0x18;
+                } else {
+                    timers[0] /* PS1-layout */--;
+                }
+            } else {
+                timers[0] /* PS1-layout */ = 0;
+            }
+            if ((s16)side != 0) {
+                if (timers[1] /* PS1-layout */ == 0) {
+                    func_8001A050(0xDC, &r->pos);
+                    timers[1] /* PS1-layout */ = 8;
+                } else {
+                    timers[1] /* PS1-layout */--;
+                }
+            } else {
+                timers[1] /* PS1-layout */ = 0;
+            }
+            if (turn != 0) {
+                if (turn * (s16)side > 0) {
+                    ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                    side = stage34_turn(r, ang, 6);
+                } else {
+                    ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                    side = stage34_turn(r, ang, 0x18);
+                }
+            }
+            r->f32C = (r->f32C + side) & 0xFFF;
+            r->f44 = 0xA0;
+            if (timers[0] /* PS1-layout */ == 0) {
+                func_8001A050(0xDB, &r->pos);
+                timers[0] /* PS1-layout */ = 0x10;
+            } else {
+                timers[0] /* PS1-layout */--;
+            }
+            func_8002FEA4((u8 *)r, r->f44, 0, 0);
+            st = func_8004B414((u8 *)r);
+            if (!(st & 0x3000)) {
+                t = func_80048E6C((u8 *)r);
+                r->pos.y = t;
+                r->f20 = (u32)t << 16;
+            }
+            if (st & 0xF00) {
+                r->f09 = 4;
+                r->f32E = 0x3C;
+                return;
+            }
+            func_80107640(r);
+        }
+    } else if (mode == 2) {
+        r->f56 = (r->f56 + (s8)r->f0E) & 0xFFF;
+        ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+        side = stage34_turn(r, ang, 0xC);
+        if ((s16)side != 0) {
+            if (timers[1] /* PS1-layout */ == 0) {
+                func_8001A050(0xDC, &r->pos);
+                timers[1] /* PS1-layout */ = 8;
+            } else {
+                timers[1] /* PS1-layout */--;
+            }
+        } else {
+            timers[1] /* PS1-layout */ = 0;
+        }
+        if ((s16)side * (s8)r->f0E > 0) {
+            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            side = stage34_turn(r, ang, 6);
+        } else {
+            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            side = stage34_turn(r, ang, 0x18);
+        }
+        r->f32C = (r->f32C + side) & 0xFFF;
+        r->f44 = 0xA0;
+        if (timers[0] /* PS1-layout */ == 0) {
+            func_8001A050(0xDB, &r->pos);
+            timers[0] /* PS1-layout */ = 0x18;
+        } else {
+            timers[0] /* PS1-layout */--;
+        }
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        func_80107640(r);
+    }
+}
+
+#else
+INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_8010695C);
+#endif
+
+void func_8010695C(StgRec *);
 
 /* When the halfword f32E is non-zero: func_8001A050(0xDB, &pos) when the byte at 0x333 has both masks 0x18; f56 += func_80031BEC(pos, player pos, f56 & 0xFFF, 0xC) (& 0xFFF); f44 = 0xA0;
  * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); func_8002FEA4(arg0, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and func_8010695C(arg0).
@@ -672,7 +826,7 @@ void func_80106E8C(StgRec *arg0) {
         arg0->f32E = arg0->f32E - 1;
         if (*((u8 *)arg0 + 0x332) /* PS1-layout */ & 0x10) {
             arg0->f09 = 1;
-            func_8010695C((u8 *)arg0);
+            func_8010695C(arg0);
         }
     } else {
         arg0->f09 = 0;
@@ -681,7 +835,89 @@ void func_80106E8C(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80030EE8(u8 *, StgPos *, s32);
+/* Advance the attack state, launching a projectile and effect when ready. */
+void func_80106FAC(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *shot;
+    StgFx *fx;
+    SVECTOR probe;
+    VECTOR transformed;
+    s16 pos[4];
+    s32 fix[3];
+    u8 *bytes = (u8 *)r;
+    s32 hit;
+    bytes[0x330] = 0; /* PS1-layout */
+    if (r->fAD != (u8)r->fAC) {
+        if (bytes[0x33b] == 0) { /* PS1-layout */
+            func_80032304((u8 *)r, (u8)r->fAC, 0);
+            r->fAD = (u8)r->fAC;
+            shot = (StgRec *)func_80031518();
+            if (shot != NULL) {
+                func_8001A050(0xdd, &r->pos);
+                shot->f00 = 3; shot->f02 = 1; shot->f04 = 0; shot->f0F = 3;
+                shot->pos.x = r->f180[1].vx;
+                shot->pos.y = r->f180[1].vy - 0x41;
+                shot->pos.z = r->f180[1].vz;
+                fix[0] = (u32)(u16)shot->pos.x << 16;
+                fix[1] = (u32)(u16)shot->pos.y << 16;
+                fix[2] = (u32)(u16)shot->pos.z << 16;
+                memcpy(pos, &shot->pos, sizeof(pos));
+                func_8002FFC4(pos, fix, (r->f56 + (s16)r->f32C) & 0xfff, 0xc00, 0, 0);
+                memcpy(&shot->pos, pos, sizeof(pos));
+                memcpy(&shot->f1C, fix, sizeof(fix));
+                pl->fC4 = shot->pos;
+                fix[0] = (u32)(u16)pl->fC4.x << 16;
+                fix[1] = (u32)(u16)pl->fC4.y << 16;
+                fix[2] = (u32)(u16)pl->fC4.z << 16;
+                memcpy(pos, &pl->fC4, sizeof(pos));
+                func_8002FFC4(pos, fix, (r->f56 + (s16)r->f32C) & 0xfff, 0x2000, 0, 0);
+                memcpy(&pl->fC4, pos, sizeof(pos));
+                memcpy((u8 *)r + 0x318 /* PS1-layout */, fix, sizeof(fix));
+                pl->fC4.y = (u16)pl->fC4.y + 0x50;
+                func_80030EE8((u8 *)shot, &pl->fC4, 0x30);
+                fx = (StgFx *)func_80031618();
+                if (fx != NULL) {
+                    fx->kind = 3; fx->f2 = 0xf; fx->f3 = 3; fx->f0C = 1;
+                    fx->f1C = shot->pos.x; fx->f1E = shot->pos.y; fx->f20 = shot->pos.z;
+                }
+            }
+        } else {
+            bytes[0x33b]--; /* PS1-layout */
+            memcpy(&probe, bytes + 0x310 /* PS1-layout */, sizeof(probe));
+            memcpy(&transformed, bytes + 0x318 /* PS1-layout */, sizeof(transformed));
+            hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + (s16)r->f32C);
+            memcpy(bytes + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
+            if (!(hit & 2)) {
+                r->fAC = 0;
+                func_80032304((u8 *)r, 0, 0);
+                bytes[0x33b] = 0x1e; /* PS1-layout */
+                r->fAD = (u8)r->fAC;
+                r->f09 = bytes[0x334]; r->state = bytes[0x335]; /* PS1-layout */
+            }
+        }
+    } else if (r->fA7 == -1) {
+        memcpy(&probe, bytes + 0x310 /* PS1-layout */, sizeof(probe));
+        memcpy(&transformed, bytes + 0x318 /* PS1-layout */, sizeof(transformed));
+        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + (s16)r->f32C);
+        memcpy(bytes + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
+        if ((hit & 2) && bytes[0x33a] == 0) { /* PS1-layout */
+            r->fAC = 1; r->fAD = 0;
+            bytes[0x336] |= 4; bytes[0x33a]--; /* PS1-layout */
+        } else {
+            r->fAC = 0;
+            func_80032304((u8 *)r, 0, 0);
+            r->fAD = (u8)r->fAC;
+            r->f09 = bytes[0x334]; r->state = bytes[0x335]; /* PS1-layout */
+            bytes[0x33b] = 0x1e; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80106FAC);
+#endif
+
 
 /* While the halfword at +0x32E (f32E) is nonzero: counts f330 down (at 0 plays sound 0xDB at the position and reloads 0x30), moves the record
  * f44 along f56 + 0x800 (func_8002FFC4), sets pos.y and f20 from the ground height (func_80048E6C) unless func_8004B414 returns any of the
@@ -962,7 +1198,48 @@ void func_80107A58(ObjHdr *h) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
+/* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
+#ifdef NON_MATCHING
+void func_80107C1C(StgRec *r) {
+    s32 height;
+    r->f54 = 0;
+    r->f58 = 0;
+    r->f00 |= 2;
+    func_8002F9C4((u8 *)r, NULL);
+    r->f328 = r->f32A = 0;
+    r->f158 = 0x02000200;
+    r->f15C = 0x200;
+    r->f15E = 0;
+    *(u8 *)&r->f36A = 8;
+    r->f366 = 0x28;
+    r->sub.f4 = 2;
+    r->sub.f6 = 9;
+    r->f350 = 4;
+    r->f310 = r->f312 = 0;
+    r->f314 = r->f318 = 0;
+    r->f31C = r->f31E = 0;
+    r->f320.vx = r->f320.vy = r->f320.vz = r->f320.pad = 0;
+    r->f32C = r->f32E = 0;
+    r->f330 = r->f332 = r->f334 = r->f336 = 0;
+    *(u8 *)&r->f36C = 0;
+    ((u8 *)&r->f36A)[1] = 0;
+    *(u8 *)&r->f370 = 0;
+    r->f368 = r->f328;
+    r->sub.flags = (u16)r->f80;
+    r->sub.f2 = (u8)((u32)r->f80 >> 16);
+    r->sub.cnt = (u8)((u32)r->f80 >> 24);
+    r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
+    func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
+    height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
+    r->f08 = 1;
+    r->f09 = r->state = 0;
+    r->f15E = 0x4210;
+    r->f78 = 0;
+    r->f6E = r->fB0 = r->fB2 = height;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80107C1C);
+#endif
 
 /* func_800364B0(the record at 0x338, arg0, f56 + f320.vy): result 0 clears mask 0x10 of the byte f36A; otherwise it sets mask 0x10 and clears mask 4. dmg = the low 24 bits of the word at 0x330; when non-zero:
  * f15E = 0x7FFF, fB2 = f6E, f6E -= dmg, mask 4 of f36A set; when f6E is then 0 or below, f09 = 3, state = 0, mask 8 of f36A cleared; else func_8001A050(0xA0, &pos). Then D_8010D6A8[f09](arg0). */
@@ -1038,7 +1315,65 @@ void func_80107E84(StgRec *actor) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+/* Turn toward the player, launch a shot and effect, and advance the burst. */
+void func_80108028(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *shot;
+    StgFx *fx;
+    SVECTOR origin, player, probe;
+    VECTOR transformed;
+    s32 cosine, sine, hit;
+    u32 bits;
+    if (((s8 *)&r->f36C)[1] == 0) return;
+    memcpy(&origin, &r->pos, sizeof(origin));
+    memcpy(&player, &pl->pos, sizeof(player));
+    r->f320.vy = (r->f320.vy + func_80031BEC(&origin, &player, (r->f56 + r->f320.vy) & 0xfff, 0x10)) & 0xfff;
+    shot = (StgRec *)func_80031518();
+    if (shot != NULL) {
+        func_8001A050(0x148, &r->pos);
+        shot->f00 = 3; shot->f02 = 1; shot->f04 = 0; shot->f0F = 3;
+        shot->pos.x = r->f180[3].vx;
+        shot->pos.y = r->f180[3].vy;
+        bits = (u32)(u16)shot->pos.x << 16; memcpy(&shot->f1C, &bits, 4);
+        shot->pos.z = r->f180[3].vz;
+        shot->f20 = (u32)(u16)shot->pos.y << 16;
+        shot->f24 = (u32)(u16)shot->pos.z << 16;
+        pl->fC4 = pl->pos;
+        memcpy((u8 *)r + 0xc4 /* PS1-layout */, &r->f180[2], 8);
+        memcpy(&probe, (u8 *)r + 0x34c /* PS1-layout */, sizeof(probe));
+        memcpy(&transformed, (u8 *)r + 0x354 /* PS1-layout */, sizeof(transformed));
+        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + r->f320.vy);
+        memcpy((u8 *)r + 0x354 /* PS1-layout */, &transformed, sizeof(transformed));
+        if (hit & 2) {
+            pl->fC4.x = pl->pos.x;
+            pl->fC4.z = pl->pos.z;
+            pl->fC4.y = pl->pos.y - 0x50;
+        } else {
+            r->f80 = SquareRoot0(r->f80);
+            cosine = rcos(r->f56 + r->f320.vy + 0x800);
+            sine = rsin(r->f56 + r->f320.vy + 0x800);
+            pl->fC4.y = pl->pos.y - 0x50;
+            pl->fC4.x = (u16)r->pos.x + (((u32)sine * (u32)r->f80) >> 12);
+            pl->fC4.z = (u16)r->pos.z + (((u32)cosine * (u32)r->f80) >> 12);
+        }
+        func_80030968((u8 *)shot, pl, r->f366, 0, 0xac);
+        func_801084C8(r);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 3; fx->f2 = 0x83; fx->f3 = 0;
+            fx->f1C = r->f180[3].vx; fx->f1E = r->f180[3].vy; fx->f20 = r->f180[3].vz;
+        }
+    }
+    r->pad36E[0] = 0x46;
+    ((u8 *)&r->f36C)[1]--;
+    r->f09 = 2;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80108028);
+#endif
+
 
 /* When f36A has mask 0x14 and the byte at 0x36E is below 0x3C: f320.vy = (f320.vy + func_80031BEC(&pos, player pos, (f56 + f320.vy) & 0xFFF, 0x10)) & 0xFFF, then func_801084C8(arg0).
  * Then, when the byte at 0x36E is 0: if the (signed) byte at 0x36D is non-zero, f09 = 1; else the byte at 0x36D = 3, the byte at 0x36C = 0x3C, f09 = 0. Otherwise the byte at 0x36E--. */
@@ -1099,7 +1434,58 @@ void func_801083C4(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801083C4);
 #endif
 
+#ifdef NON_MATCHING
+s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
+void func_80108690(StgRec *, s16, s16);
+void func_801086E8(StgRec *, s16, s16);
+void func_80108740(StgRec *, s16, s16);
+void func_80108784(StgRec *, s16, s16);
+/* Turn the stored pitch toward its target in steps of 0x20. When the watched
+ * word changes, recalculate the target from the player position and speed;
+ * retain the watched word for the next update. */
+void func_801084C8(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u32 previous = r->sub.flags | ((u32)r->sub.f2 << 16) | ((u32)r->sub.cnt << 24);
+    s16 target, current;
+    if (previous == (u32)r->f80) {
+        if ((s16)r->f368 != (s16)r->f328) {
+            target = r->f368 & 0xfff;
+            current = r->f328 & 0xfff;
+            if (target < 0x800) {
+                if (current >= 0x800 && current < 0xfff) func_80108690(r, target, current);
+                else func_801086E8(r, target, current);
+            }
+            if (target >= 0x800 && target < 0xfff) {
+                if (current < 0x800) func_80108690(r, target, current);
+                else func_801086E8(r, target, current);
+            }
+        }
+    } else {
+        s16 from[3], to[3];
+        pl->fC4 = pl->pos;
+        current = r->f328 & 0xfff;
+        from[0] = r->f180[3].vx; from[1] = r->f180[3].vy; from[2] = r->f180[3].vz;
+        to[0] = pl->fC4.x; to[1] = pl->fC4.y; to[2] = pl->fC4.z;
+        target = func_80030D30(from, to, r->f366, 0, 0xac) & 0xfff;
+        r->f368 = target;
+        r->f328 = target;
+        if (current < 0x800) {
+            if (target >= 0x800 && target < 0xfff) func_80108740(r, current, target);
+            else func_80108784(r, current, target);
+        }
+        if (current >= 0x800 && current < 0xfff) {
+            if (target < 0x800) func_80108740(r, current, target);
+            else func_80108784(r, current, target);
+        }
+    }
+    previous = (u32)r->f80;
+    r->sub.flags = (u16)previous;
+    r->sub.f2 = (u8)(previous >> 16);
+    r->sub.cnt = (u8)(previous >> 24);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801084C8);
+#endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
 #ifdef NON_MATCHING

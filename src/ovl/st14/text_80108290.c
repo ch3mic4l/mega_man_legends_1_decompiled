@@ -2365,9 +2365,27 @@ void func_8010C35C(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C39C);
-
 void func_8010C490(StgRec *arg0);
+#ifdef NON_MATCHING
+/* Applies the landing impulse, then advances the actor. */
+void func_8010C39C(StgRec *arg0) {
+    func_8010C490(arg0);
+    if ((s8)arg0->f74 == 0) {
+        if (arg0->f09 == 6) {
+            arg0->f44 = 0x40;
+            arg0->f46 = -0xe0;
+        } else {
+            arg0->f44 = 0x40;
+            arg0->f46 = -0xa0;
+        }
+        arg0->f4E = 0x20;
+        arg0->state++;
+    }
+    func_8010C4B4(arg0);
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C39C);
+#endif
 
 /* func_8010C490(arg0). When the signed byte f74 == 0: if f09 == 6, fAC = 4, f09 = 7, state = 0
  * and return; otherwise func_8010C550(arg0) and return. When f74 != 0: func_8010C4B4(arg0). */

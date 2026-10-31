@@ -2373,6 +2373,28 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st13 0x80110E1C` | same | func | kept: stage-intro scene handler, actor identity unknown; sibling st12 `func_80105DA0` |
+
+### m7-stageasm34: actor initialiser family
+
+| Address / overlay | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x8010AC9C`, `st0c 0x80107C1C`, `st10 0x80107940`, `st11 0x80106558` | same | func | Actor setup and descriptor-based height; actor identity unknown. FUNCTIONAL. |
+
+| m7-stageasm34 | st0a `func_8010B548` and st0c/st10/st11 copies | pitch update: comments and readable target/current locals; names remain proposals until the actor role is known |
+
+| m7-stageasm34 | st0a `func_8010B0A8` and st0c/st10/st11 copies | projectile burst update: comments describe the observed behavior; actor identity remains unknown |
+
+| m7-stageasm34 | st0a `func_8010A02C` and st0c/st10/st11 copies | attack spawner: comments describe the observed behavior; actor identity remains unknown |
+
+| m7-stageasm34 | st0a `func_80110AC4` and st0b/st17 copies | expanding packet ring: comment describes the observed emission; effect identity remains unknown |
+
+| m7-stageasm34 | st0a `func_80110D60` and st0b/st17 copies | fading packet ring: comment describes the observed emission; effect identity remains unknown |
+
+| m7-stageasm34 | st0a `func_80101F80` | actor tick and dispatch: comments describe the observed behavior; actor identity remains unknown |
+
+| m7-stageasm34 | st14 `func_8010C39C`, `func_801059A8`, `func_80112868` | landing impulse, spark update, and strip scroll: comments describe observed behavior; object and effect identities remain unknown |
+
+| m7-stageasm34 | st0a `func_801099DC` and st0c/st10/st11 copies | heading, movement, and sound timers: comments describe observed behavior; actor identity remains unknown |
 ### m7-stageasm27-r2 naming pass
 
 | Address | Name | Kind | Source |
