@@ -7,6 +7,7 @@
 #include <string.h>
 
 void st14__func_8010C39C(StgRec *);
+void st1a__func_8010E470(StgRec *);
 #define REC 0x1d0000u
 static int called;
 static s32 want_x, want_y, want_z;
@@ -18,9 +19,9 @@ static void move(u8 *p, s32 x, s32 y, s32 z) {
 }
 void functest_st14_func_8010C39C(void) {
     StgRec *r=(StgRec *)(ps1ram+REC);
-    unsigned flag,active,mode,state; u8 saved[sizeof *r];
+    unsigned member,flag,active,mode,state; u8 saved[sizeof *r];
     memcpy(saved,r,sizeof saved);
-    for(flag=0;flag<2;flag++) for(active=0;active<2;active++)
+    for(member=0;member<2;member++) for(flag=0;flag<2;flag++) for(active=0;active<2;active++)
     for(mode=0;mode<3;mode++) for(state=0;state<2;state++) {
         u32 bits=flag; memset(r,0,sizeof *r); memcpy((u8 *)r+0x35c,&bits,4); /* PS1-layout */
         r->f44=-31; r->f46=29; r->f48=-23; r->f4E=7;
@@ -28,7 +29,9 @@ void functest_st14_func_8010C39C(void) {
         want_x=flag?0:-31; want_y=29; want_z=flag?0:-23;
         if(!active) { want_x=64; want_y=mode==0?-224:-160; }
         called=0; ft_hook_func_8002FEA4=move;
-        st14__func_8010C39C(r); ft_hook_func_8002FEA4=NULL;
+        if (member == 0) st14__func_8010C39C(r);
+        else st1a__func_8010E470(r);
+        ft_hook_func_8002FEA4=NULL;
         FT_CHECK(called==1 && r->f74==1 && r->f44==want_x && r->f48==want_z);
         FT_CHECK(r->f46==106 && r->f4E==-17);
         FT_CHECK(r->state==(u8)((state?255:4)+(active?0:1)));

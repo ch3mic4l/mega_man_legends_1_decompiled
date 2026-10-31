@@ -7,6 +7,7 @@
 #include <stdlib.h>
 #include <string.h>
 void st14__func_801059A8(StgRec *);
+void st1a__func_80128F2C(StgRec *);
 #define REC 0x1c0000u
 #define OBJ 0x1c1000u
 #define PACKET 0x1d0000u
@@ -28,15 +29,15 @@ static void w32(u8 *p,u32 v) { memcpy(p,&v,4); }
 static u16 r16(const u8 *p) { u16 v; memcpy(&v,p,2); return v; }
 static u32 r32(const u8 *p) { u32 v; memcpy(&v,p,4); return v; }
 void functest_st14_func_801059A8(void) {
-    u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE]; unsigned flag,case_no,i;
+    u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE]; unsigned member,flag,case_no,i;
     FT_CHECK(save!=NULL); if(!save) return;
     memcpy(save,ps1ram,PS1_RAM_SIZE); memcpy(oldscr,g_scratch,sizeof oldscr);
-    for(flag=0;flag<2;flag++) for(case_no=0;case_no<4;case_no++) {
+    for(member=0;member<2;member++) for(flag=0;flag<2;flag++) for(case_no=0;case_no<4;case_no++) {
         StgRec *r=(StgRec *)(ps1ram+REC), *obj=(StgRec *)(ps1ram+OBJ);
         u8 *e=(u8 *)r+0x28, expected[32]; unsigned n=0, draws=10; /* PS1-layout */
         memset(r,0,sizeof *r); memset(obj,0,sizeof *obj); memset(ps1ram+PACKET,0x5a,128);
         r->f0C=(u8)-3; r->f03=1; obj->f38.x=-100; obj->f38.y=200; obj->f38.z=-300;
-        ps1ram[TABLE+8]=13; w16(ps1ram+TABLE+10,7); w16(ps1ram+TABLE+12,200);
+        { u32 table = member ? 0x138d08u : TABLE; ps1ram[table+8]=13; w16(ps1ram+table+10,7); w16(ps1ram+table+12,200); }
         for(i=0;i<4;i++) {
             e[i*8]=i+1; e[i*8+1]=i+2; e[i*8+2]=(i==2)?2:0;
             e[i*8+3]=5+i; e[i*8+4]=(i==0?2:3);
@@ -62,7 +63,7 @@ void functest_st14_func_801059A8(void) {
             }
         }
         rng=10; trig=0; ft_hook_func_80036294=lookup; ft_gen_hook=gen; ft_hook_debris=trigonometry;
-        st14__func_801059A8(r);
+        if (member == 0) st14__func_801059A8(r); else st1a__func_80128F2C(r);
         ft_hook_func_80036294=NULL; ft_gen_hook=NULL; ft_hook_debris=NULL;
         FT_CHECK(rng==draws && trig==n*8 && r32(ps1ram+COUNT)==n);
         FT_CHECK(memcmp(e,expected,32)==0 && r32(g_scratch+0x70)==(PS1_KSEG0_BASE + PACKET)+n*32);

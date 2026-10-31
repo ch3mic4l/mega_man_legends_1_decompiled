@@ -2465,3 +2465,4 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st06 0x80105234` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and integer copy; frame 0x96 requests stage 6, entry 4. The cutscene identity remains uncertain. |
+| m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |

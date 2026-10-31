@@ -84,6 +84,26 @@ typedef struct {
 } StgSaved06;
 STATIC_ASSERT(sizeof(StgSaved06) == 0x18, stgsaved06_size);
 
+typedef struct { u32 word, tail; } St1dEffect;
+
+/* st1d: fixed and rounded positions, four effect slots and state at record +0x3E0. */
+typedef struct {
+    s32 fix[3];
+    u8 pad0C[4];
+    s16 pos[4];
+    St1dEffect eff18, eff20, eff28, eff30;
+    u8 pad38[0x14];
+    u16 f42C;
+    u8 pad4E[6];
+    u16 f434;
+    u8 pad56[3];
+    u8 f59;
+    u8 f5A;
+    u8 f5B;
+    u8 pad5C[4];
+} St1dFx3E0;
+PS1_LAYOUT(St1dFx3E0, 0x60);
+
 typedef struct StgRec {
     u8 f00;         /* 0x00 */
     u8 f01;         /* 0x01 */
@@ -263,7 +283,8 @@ typedef struct StgRec {
     u8 f395;        /* 0x395 */
     u8 pad396[0x1C];
     u16 f3B2;       /* 0x3B2 */
-    u8 pad3B4[0x8C];
+    u8 pad3B4[0x2C];
+    St1dFx3E0 st1dFx; /* 0x3E0 */
     u16 f440;       /* 0x440 */
     u8 pad442[0x9E];
     u8 f4E0[0x14];  /* 0x4E0, a sub-record the overlays view as StgTabRec (st06), a script cursor (st07) ...: cast its address */
@@ -276,6 +297,11 @@ typedef struct StgRec {
 STATIC_ASSERT(sizeof(StgRec) == 0x574, stgrec_partial_end);
 #ifndef VERSION_PC /* checked on the PS1 build: the fields are the same types on the PC build, which cannot take this form of offsetof as a constant */
 /* The offsets of the fields named for the swarm leftovers (m7-headers1, m7-headers2) and the ones after them; sizeof above checks the total. */
+STATIC_ASSERT(STG_OFF(StgRec, st1dFx) == 0x3E0, stgrec_off_st1dfx);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f42C) == 0x4C, st1dfx_off_42c);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f434) == 0x54, st1dfx_off_434);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f59) == 0x59, st1dfx_off_439);
+STATIC_ASSERT(STG_OFF(St1dFx3E0, f5B) == 0x5B, st1dfx_off_43b);
 STATIC_ASSERT(STG_OFF(StgRec, f01) == 0x01, stgrec_off_f01);
 STATIC_ASSERT(STG_OFF(StgRec, f02) == 0x02, stgrec_off_f02);
 STATIC_ASSERT(STG_OFF(StgRec, f03) == 0x03, stgrec_off_f03);
