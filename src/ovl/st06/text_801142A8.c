@@ -354,36 +354,30 @@ void func_80114CFC(StgRec *r) {
     func_80114F48(r);
 }
 
-/* If fA7 is negative: copies pos to pos2, calls func_8011505C(rec, f0B >> 1), decrements f0B and sets pos to f2C8.pos plus f44/f46/f48 each
- * multiplied by (new f0B * 0x32) and shifted right 12; when f0B reaches 0 it adds 1 to f08. Whatever fA7 is, it then stores f0B in f2C8.f14
- * and calls func_80032538(rec) and func_800334C4(rec). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Returns along the saved position as the byte countdown expires, clearing its occupancy bit.
+ * Saves the countdown before animation and pose updates. The actor identity is unknown. */
 void func_80114DC4(StgRec *rec) {
-    StgSaved06 *base = &rec->f2C8;
-    s32 step_off;
-    u8 frames_left;
+    StgSaved06 *saved = &rec->f2C8;
+    s32 distance;
+    u8 frames_left; /* NEEDED: u32/s32 gives 7 lines off, 280 vs 288 B. */
 
     if (rec->fA7 < 0) {
         *(Bytes8 *)&((StgMove *)rec)->pos2 = *(Bytes8 *)&((StgMove *)rec)->pos; /* PS1-layout */
         func_8011505C(rec, rec->f0B >> 1);
         frames_left = rec->f0B - 1;
-        step_off = frames_left * 0x32;
+        distance = frames_left * 0x32;
         rec->f0B = frames_left;
-        rec->pos.x = (u16)rec->f2C8.pos.x + ((rec->f44 * step_off) >> 0xC);
-        rec->pos.y = (u16)rec->f2C8.pos.y + ((rec->f46 * step_off) >> 0xC);
-        rec->pos.z = (u16)rec->f2C8.pos.z + ((rec->f48 * step_off) >> 0xC);
+        rec->pos.x = saved->pos.x + ((rec->f44 * distance) >> 0xC);
+        rec->pos.y = saved->pos.y + ((rec->f46 * distance) >> 0xC);
+        rec->pos.z = saved->pos.z + ((rec->f48 * distance) >> 0xC);
         if (rec->f0B == 0) {
             rec->f08 += 1;
         }
     }
-    base->f14 = rec->f0B;
+    saved->f14 = rec->f0B;
     func_80032538(rec);
     func_800334C4((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114DC4);
-#endif
 
 /* f0C = 1, func_80031824(record), func_8001B2F0(0x12). */
 void func_80114EE4(StgRec *h) {
@@ -401,17 +395,19 @@ s32 func_80114F10(StgRec *arg0) {
     return 1;
 }
 
-/* Calls func_800341BC with &f180[4], 0x20, 0, 0xA000, f01, the address 8 bytes into f2C8, 0x64000010, 0 and 0, then clears f2C8.f08. What
- * func_800341BC builds is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer into a field (devicelint D8; the callee touches the 8 bytes f08/f0C, which no field names: &f2C8.f08 is a 4-byte object, extentlint); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
-void func_80114F48(StgRec *rec) {
-    func_800341BC((u8 *)&rec->f180[4], 0x20, 0, 0xA000, rec->f01, (u8 *)&rec->f2C8 + 8 /* PS1-layout */, 0x64000010, 0, 0);
-    rec->f2C8.f08 = 0;
+/* Two effect words at record +0x2D0, passed together to func_800341BC. */
+typedef struct {
+    u32 words[2];
+} Stg06EffectWords;
+PS1_LAYOUT(Stg06EffectWords, 8);
+
+/* Starts an effect from joint 4 using the two words at +0x2D0, then clears the first word.
+ * The effect's identity is unknown. */
+void func_80114F48(StgRec *owner) {
+    func_800341BC((u8 *)&owner->f180[4], 0x20, 0, 0xA000, owner->f01,
+                 (u8 *)((Stg06EffectWords *)((u8 *)owner + 0x2D0))->words /* PS1-layout */, 0x64000010, 0, 0);
+    owner->f2C8.f08 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80114F48);
-#endif
 
 /* When func_80031518() returns a record c: c f00 = 1, f02 = 0x16, f03 = (u8)arg1, fB8 = this
  * record's address, copies 8 bytes from this record's pos (+0x14) to c + 0xAC and 8 bytes at +0x54
@@ -933,16 +929,14 @@ void func_80115EE0(StgRec *arg0) {
 
 /* An ObjCall handler: runs the state handler D_801255A0[f09], calls func_80032488(rec) when f0D is 0, then calls func_80116AD4(rec, &f4E0). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the sub-record address `h + 0x4E0` is taken before the dispatcher call and held across it and the optional func_80032488 call, only to land in a saved register (D7). Formed at its final use the function is 108 B against 116 B (`addiu a1,a0,0x4e0` in the delay slot, no s1), so this stays the PC body and the PS1 build is INCLUDE_ASM (m7-families18 r2; same device in st17 func_8010787C). */
-void func_80115F34(ObjHdr *h) {
-    u8 *sub_rec;
-
-    sub_rec = ((StgRec *)h)->f4E0;
-    PS1_FN(StgFn, D_801255A0[((StgRec *)h)->f09])((StgRec *)h);
-    if (((StgRec *)h)->f0D == 0) {
-        func_80032488((StgRec *)h);
+/* FUNCTIONAL: forming the sub-record address at its final use removes D7: 108 / 116 B,
+ * with no saved sub-record pointer (m7-families18 r2; st17 func_8010787C has the same device). */
+void func_80115F34(ObjHdr *hdr) {
+    PS1_FN(StgFn, D_801255A0[((StgRec *)hdr)->f09])((StgRec *)hdr);
+    if (((StgRec *)hdr)->f0D == 0) {
+        func_80032488((StgRec *)hdr);
     }
-    func_80116AD4((StgRec *)h, sub_rec);
+    func_80116AD4((StgRec *)hdr, ((StgRec *)hdr)->f4E0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_801142A8", func_80115F34);

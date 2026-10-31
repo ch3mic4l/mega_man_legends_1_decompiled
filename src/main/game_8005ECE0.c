@@ -1777,6 +1777,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80062118);
 u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
     s32 rightmost = (flags & 0xFF) - 1;
     s32 i;
+    u32 position = xy + (u32)rightmost * 7;
     for (i = rightmost; i >= 0; i--) {
         s32 digit = value % 10;
         if (!((i != rightmost || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
@@ -1784,11 +1785,12 @@ u32 func_8006227C(u32 prim, u32 xy, s32 value, s32 flags) {
             catPrim(packet, packet + 5);
             setlen(packet, 4);
             packet[1] = 0x64808080;
-            packet[2] = xy + (u32)i * 7;
+            packet[2] = position;
             packet[4] = 0x80006;
             packet[3] = 0x3E82C000u | ((u32)digit * 8);
             prim += 20;
         }
+        position -= 7;
         value /= 10;
     }
     return prim;

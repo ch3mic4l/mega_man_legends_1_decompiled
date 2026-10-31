@@ -8,6 +8,14 @@
 #include "common.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
+#include "plwork.h"
+
+/* The full-angle pose builder (st06_func_80114DC4). */
+typedef void FtPoseAngles(u8 *);
+extern FtPoseAngles *ft_hook_func_800334C4;
+
+typedef void FtLaunchAim(u8 *, PL_WORK *, s32, s32, s32);
+extern FtLaunchAim *ft_hook_func_80030968;
 
 typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
 typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
@@ -19,6 +27,7 @@ typedef void FtVectorNormalS(VECTOR *, SVECTOR *);
 extern FtHit37694 *ft_hook_hit37694;
 extern FtVectorNormalS *ft_hook_VectorNormalS;
 
+/* Cone probe for st19_func_80104124. */
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
 extern FtCone *ft_hook_func_80031DCC;
 typedef s32 FtShortCone(SVECTOR *, s32, s32, SVECTOR *, s32, s32);
@@ -40,6 +49,10 @@ typedef void FtEnv(u8 *src, u8 *p);              /* func_800371A0 */
 typedef void FtMode(s32 arg);                    /* func_8005DC10 */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
 typedef void FtNone(void);                       /* st05__func_80107DB4 */
+
+/* Query doubles belong to their requesting test; other tests run these queries. */
+typedef u32 FtBusyQuery(void);
+extern FtBusyQuery *ft_hook_func_8003A13C;
 
 extern FtFlagQuery *ft_hook_Sce_flag_test;
 extern FtStore54 *ft_hook_func_80022FD4;
@@ -77,6 +90,7 @@ typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;
 extern FtFree *ft_hook_func_80031824;
+extern FtFree *ft_hook_func_800319F4;
 /* st13_func_80103B44.c: the bearing turn func_80031F84 (pos is the record's StgPos, sub the bearing record the callee reads); NULL outside that test */
 typedef s32 FtBearingTurn(void *pos, u8 *sub, s16 angle, s32 flag);
 extern FtBearingTurn *ft_hook_func_80031F84;
@@ -149,6 +163,7 @@ extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three mai
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
 extern int ft_st05_fade_wrap; /* st05_func_80125880 opts into FTG_E3F0 */
+extern int ft_st06_event_wrap; /* st06_func_80103438 / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
@@ -157,11 +172,14 @@ enum {
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
     /* st05_func_80118DE0.c (the stage object's step driver) */
     FTG_ST0B_7938, FTG_ST0B_7A74,
+    FTG_SHL02_8F08, FTG_SHL02_REGISTER, FTG_SHL03_8C6C, FTG_SHL03_8CF4, FTG_SHL03_8D5C, FTG_37634,
+    FTG_SHL05_94C0, FTG_SHL05_90B0, FTG_SHL06_8C2C, FTG_SHL06_8D28, FTG_SHL06_8DD8, FTG_SHL06_8E44, FTG_NEARCLEAR, FTG_39B80,
+    FTG_ST0F_3C28, FTG_ST0F_3CD8, FTG_ST0F_3E08, FTG_TURN1D5C, FTG_BUSY3A13C,
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,
     /* st03_Stg_entry_setup.c (the title controller's set-up of the draw parameters): its asm callee func_801007B4 */
-    FTG_ST03_7B4,
+    FTG_ST03_7B4, FTG_ST03_B2CC,
     /* st03_func_80100BF8.c (the title-style controller's state handler): the overlay's func_80103AB0 (queue and spawn) and func_80103BA0 (run the queue), C in its own translation unit */
     FTG_ST03_AB0, FTG_ST03_BA0,
     /* func_80016798.c (a per-frame step of an actor record, case 2): the callees it has besides the ones above */
@@ -277,6 +295,11 @@ enum {
     FTG_DIST303CC, FTG_ST0B_6C90, FTG_ST0B_6F6C,
     FTG_ST05_25FBC, FTG_ST05_25FF8, FTG_ST05_267B0,
     FTG_ST1A_22BC8,
+    FTG_ST15_02B8,
+    FTG_SHL_8A6C, FTG_SHL_9010, FTG_SHL_91FC, FTG_SHL_8AB8, FTG_SHL_8D08,
+    FTG_SHL04_8ADC, FTG_SHL04_8AE4, FTG_SHL04_89F8,
+    FTG_37694, FTG_50C2C, FTG_SHL0B_8E64, FTG_SHL0B_8EF4,
+    FTG_ST0E_ECB0, FTG_ST06_338C, FTG_ST06_33F8, FTG_1D878, FTG_5D7C0,
     FTG_N
 };
 
@@ -336,6 +359,13 @@ extern FtSplitObs *ft_obs_post_func_8002466C;
 /* func_800341BC takes nine arguments, more than the generic hook: its own recording hook (st05_func_80118DE0.c; NULL = the production function) */
 typedef s32 FtEffect41BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i);
 extern FtEffect41BC *ft_hook_func_800341BC;
+/* st06's final sub-record step; NULL forwards to the real overlay helper. */
+typedef void FtSt06SubStep(void *rec, void *sub);
+extern FtSt06SubStep *ft_hook_st06_func_80116AD4;
+typedef void FtSt19SubStep(void *rec, void *sub, s32 mode);
+extern FtSt19SubStep *ft_hook_st19_func_801139E4;
+typedef void FtSt0eAngleTarget(StgRec *rec);
+extern FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
 
 /* func_80051F08 (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/func_80051F08.c; each hook is NULL in every
  * other test, so the wrapper calls the production function): the three asm helpers, func_800301A8 (game_8002D004.c) and the library's RotMatrixYXZ. func_80030150 goes through the
@@ -347,6 +377,11 @@ typedef void FtRotYXZ(SVECTOR *r, MATRIX *m);                                   
 typedef void FtApplyRot(MATRIX *m, VECTOR *a, VECTOR *b);                             /* func_800301A8 */
 typedef void FtCut(s16 *box, u16 type);                                               /* func_8004A060 (Contact_probe_floor.c's test too) */
 typedef MATRIX *FtRot(SVECTOR *r, MATRIX *m);                                         /* RotMatrix */
+typedef VECTOR *FtApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out);
+extern FtApplyMatrix *ft_hook_ApplyMatrix;
+typedef MATRIX *FtMulMatrix(MATRIX *a, MATRIX *b);
+extern FtMulMatrix *ft_hook_MulMatrix;
+extern FtMulMatrix *ft_hook_MulMatrix2;
 extern FtCut *ft_hook_func_8004A060;
 extern FtRot *ft_hook_RotMatrix;
 /* ScaleMatrix and RotMatrixY (src/pc/functest/support_func_801D9C74.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */
@@ -433,6 +468,10 @@ void Cd_set_mode(u8 mode);
 void func_8001CF98(s32 file);
 void Cd_request_finish(void);
 
+/* The near-object pair appender, recorded by shl_0d_func_800D8D08. */
+typedef s32 FtEffect430C(u8 *, s32, u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
+extern FtEffect430C *ft_hook_func_8003430C;
+
 extern s32 (*ft_hook_terrain_probe)(s16 *);
 
 
@@ -447,5 +486,14 @@ extern FtNearPair *ft_hook_near_pair;
 typedef SVECTOR *FtApplySV(MATRIX *, SVECTOR *, SVECTOR *);
 typedef u8 *FtObjectLookup(s32);
 extern FtApplySV *ft_hook_ApplyMatrixSV;
+/* func_80036294 */
 extern FtObjectLookup *ft_hook_func_80036294;
+/* st0a heading family: one hook for each overlay's actor-step callee. */
+struct StgRec;
+typedef void FtStage34Step(struct StgRec *);
+extern FtStage34Step *ft_hook_stage34_step;
+
+/* st0e marker initialization/reset: map entry lookup, cross-object call. */
+typedef s32 FtMapValue(s32, s16 *);
+extern FtMapValue *ft_hook_func_80048D08;
 #endif

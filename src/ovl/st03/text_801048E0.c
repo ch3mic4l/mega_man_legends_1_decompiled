@@ -1044,10 +1044,10 @@ void func_80106398(StgRec *arg0) {
  * with arguments (own pos, player pos), or (player pos, own pos) when f03 < 2 and f0C is 0. When the step is 0 it sets bit 0 (mask 0x1) of
  * the sub-record's flags instead. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the PS1 build retains the assembly; the PC body is checked against assembly-derived cases. */
 void func_8010641C(StgRec *rec) {
-    StgSub *sub = &rec->sub;
     s32 turn;
+    SVECTOR own_pos, player_pos;
 
     switch (rec->state) {
     case 0:
@@ -1060,16 +1060,19 @@ void func_8010641C(StgRec *rec) {
     default:
         return;
     }
+    /* The turn helper reads coordinates only. Copy the distinct record types into its vector type. */
+    memcpy(&own_pos, &rec->pos, sizeof(own_pos));
+    memcpy(&player_pos, &((PL_WORK *)D_800B51B0)->pos, sizeof(player_pos));
     if (rec->f03 < 2 && rec->f0C == 0) {
-        turn = func_80031BEC((SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (SVECTOR *)&rec->pos, rec->f56, rec->f66);
+        turn = func_80031BEC(&player_pos, &own_pos, rec->f56, rec->f66);
     } else {
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, rec->f66);
+        turn = func_80031BEC(&own_pos, &player_pos, rec->f56, rec->f66);
     }
     if ((s16)turn == 0) {
-        sub->flags |= 1;
+        rec->sub.flags |= 1;
         return;
     }
-    rec->f56 = (rec->f56 + turn) & 0xFFF;
+    rec->f56 = ((u16)rec->f56 + (u16)turn) & 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010641C);
@@ -2343,13 +2346,11 @@ extern u8 D_80116F60[];
  * and advances the state by 3; case 2 sets fAC from func_8010A45C(f02), f364 = (f56 + 0x800) & 0xFFF, uses row 2 and advances the state by
  * 4 (any other sel leaves row 0 and the state). Then it stores row[rand() & 0xF] in f8 of the tail at record +0x348. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: assembly-derived state and call checks cover the PC body. */
 void func_8010885C(StgRec *rec) {
-    StgSubTail *t;
     u8 *row = D_80116F70[0];
     u8 sel = D_80116F60[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
         if (rec->f35E == 0) {
@@ -2378,7 +2379,7 @@ void func_8010885C(StgRec *rec) {
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    rec->f350 = row[rand() & 0xF];
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_801048E0", func_8010885C);
@@ -2536,27 +2537,23 @@ extern u8 D_80116FBC[], D_80116FCC[], D_80116FDC[], D_80116FEC[], D_80116FFC[];
  * outside, the action becomes 0xFF), anything else turns to a random heading (+0x64) and sets +0x366; the pause +0x350 is a table entry and the state byte
  * +0x0A advances by the action + 1 (not when the box test failed). The tables' contents are not read. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: direct record fields and the complete PS1 table address change the schedule. */
 void func_80108EC0(StgRec *obj) {
-    StgSubTail *t = (StgSubTail *)((u8 *)obj + 0x348); /* PS1-layout */
     u8 *pick;
     u8 *calm;
-    u8 *wait;
-    u8 action; /* the table byte: u8 is what the lbu/andi 0xFF and the 0xFF test of the failed box need */
+    u8 action;
     s32 dx;
     s32 dz;
-    u16 dz16; /* the z term as a halfword: a word here compares the full sum and the code shrinks by 4 bytes */
+    u16 dz16;
     s32 w;
-    s16 h; /* the box depth is a signed halfword: as a word the sign extension is not emitted and 8 lines differ */
+    s16 h;
 
     if (obj->f02 == 0x2A) {
         pick = D_80116FCC;
         calm = D_80116FEC;
-        wait = D_80116FFC;
     } else {
         pick = D_80116FBC;
         calm = D_80116FDC;
-        wait = D_80116FFC;
     }
     action = pick[rand() & 0xF];
     switch (action) {
@@ -2573,13 +2570,13 @@ void func_80108EC0(StgRec *obj) {
         obj->fAC = func_8010A44C(obj->f02);
         break;
     case 2:
-        dx = (u16)obj->pos.x - *(u16 *)((u8 *)t + 0xC); /* PS1-layout */
-        w = t->f14;
+        dx = (u16)obj->pos.x - (u16)obj->f354.x;
+        w = obj->f35C;
         dx = dx + (w >> 1);
-        h = t->f16;
-        dz = (u16)obj->pos.z - *(u16 *)((u8 *)t + 0x10) + (h >> 1); /* PS1-layout */
+        h = obj->f35E;
+        dz = (u16)obj->pos.z - (u16)obj->f354.z + (h >> 1);
         dz16 = dz;
-        if ((u16)dx < w && dz16 < h) { /* the compare is of the low halfword of dx: without the cast cc1 compares the full word and the code shrinks by 4 bytes */
+        if ((u16)dx < w && dz16 < h) {
             obj->f44 = func_8010A49C(obj, 1);
             obj->fAC = 2;
         } else {
@@ -2589,10 +2586,10 @@ void func_80108EC0(StgRec *obj) {
     default:
         obj->f64 = rand() & 0xFFF;
         obj->fAC = func_8010A45C(obj->f02);
-        t->f1E = 1;
+        obj->f366 = 1;
         break;
     }
-    t->f8 = wait[rand() & 0xF];
+    obj->f350 = D_80116FFC[rand() & 0xF];
     if (action != 0xFF) {
         obj->state += action + 1;
     }

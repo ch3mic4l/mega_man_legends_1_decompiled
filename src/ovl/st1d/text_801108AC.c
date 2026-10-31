@@ -587,15 +587,11 @@ void func_801118E0(StgRec *obj) {
     }
 }
 
-/* Rebuilds the matrix at +0x18 (0x1000 on the three diagonal words, f1C and f24 cleared, the first element f0B << 8, then a rotation about
- * Y by f0C << 10) and decrements f0B. When it reaches 0 it calls func_8001B2F0(0x10), adds 1 to f08, clears bit 1 of f00 and sets
- * IDX_TILE_NODE(f44 * 12) = f30. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111AF0.c); not matched, 1 differing line (docs/hard-m7-sweep74.md). The tick of a tile-spawned object (class 0x35, state 3 of func_80111D78's objects): the matrix at +0x18 is the identity scaled to 0x1000 with its first halfword replaced by f0B << 8, then turned
- * about Y by the turn f0C; f0B counts down, and at 0 the sound 0x10 plays, the state advances, bit 1 of f00 is cleared and the tile node the object had retargeted (f2C, from f44) is put back as f30. */
-void func_80111AF0(StgRec *obj) {
-    s32 off;
-
+/* Rotates the class-0x35 tile object's matrix and counts down its size byte.
+ * On expiry, plays sound 0x10, advances its state and clears flag mask 0x02.
+ * Restores the saved node to the object's IDX tile row.
+ * Runs each frame while the tile object returns to its original state. */
+void Stg_tile_restore_tick(StgRec *obj) {
     /* PS1-layout: the matrix words at 0x18..0x28 of the record and the word f44 */
     *(s32 *)((u8 *)obj + 0x18) = 0x1000;
     *(s32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
@@ -609,13 +605,9 @@ void func_80111AF0(StgRec *obj) {
         func_8001B2F0(0x10);
         obj->f08 = obj->f08 + 1;
         obj->f00 = obj->f00 & 0xFD;
-        off = *(s32 *)((u8 *)obj + 0x44) * 12; /* PS1-layout */
-        IDX_TILE_NODE(off) = obj->f30;
+        PS1_P(IdxRecord, STAGE_IDX)[*(s32 *)((u8 *)obj + 0x44)].node = obj->f30; /* PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_801108AC", func_80111AF0);
-#endif
 
 /* Adds 1 to f08 when Sce_flag_test(0x5F) is nonzero. */
 void func_80111BA8(StgRec *arg0) {

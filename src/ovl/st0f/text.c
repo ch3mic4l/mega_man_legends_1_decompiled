@@ -1026,13 +1026,11 @@ extern u8 D_80105FF4[];
  * Cases 0, 1 and 2 use row 0, 1 and 2 of D_80106004 (any other sel row 0); the byte at a random index (rand() & 0xF) of that row is stored
  * in f8 of the tail at +0x348. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: direct field access removes the saved-register pointer device; the PS1 build retains assembly. */
 void func_80101C4C(StgRec *rec) {
-    StgSubTail *t;
     u8 *row = D_80106004[0];
     u8 sel = D_80105FF4[rand() & 0xF];
 
-    t = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (sel) {
     case 0:
         if (rec->f35E == 0) {
@@ -1061,7 +1059,7 @@ void func_80101C4C(StgRec *rec) {
         rec->state += 4;
         break;
     }
-    t->f8 = row[rand() & 0xF];
+    rec->f350 = row[rand() & 0xF];
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0f/nonmatchings/text", func_80101C4C);
@@ -1989,11 +1987,10 @@ s32 func_80103E08(void);
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80103A74(StgRec *rec) {
     PL_WORK *pl;
-    StgSub *sub;
     s32 turn;
+    SVECTOR own_pos, player_pos;
     s32 phase;
 
-    sub = &rec->sub;
     pl = (PL_WORK *)D_800B51B0;
     phase = rec->f09;
     switch (phase) {
@@ -2007,8 +2004,10 @@ void func_80103A74(StgRec *rec) {
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f64);
-        rec->f56 = (rec->f56 + turn) & 0xFFF;
+        memcpy(&own_pos, &rec->pos, sizeof(own_pos));
+        memcpy(&player_pos, &pl->pos, sizeof(player_pos));
+        turn = func_80031BEC(&own_pos, &player_pos, rec->f56, rec->f64);
+        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         if ((u32)turn << 16 == 0) {
             if (func_8003A13C() == 0) {
                 func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, func_80103E08());
@@ -2025,8 +2024,8 @@ void func_80103A74(StgRec *rec) {
         }
         break;
     case 4:
-        turn = func_80031D5C((s16)sub->flags, rec->f56, rec->f64);
-        rec->f56 = (rec->f56 + turn) & 0xFFF;
+        turn = func_80031D5C((s16)rec->sub.flags, rec->f56, rec->f64);
+        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
         if ((u32)turn << 16 == 0) {
             if (func_8003A13C() == 0) {
                 pl->fBD &= 0xBF;

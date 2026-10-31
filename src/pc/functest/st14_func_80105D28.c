@@ -25,6 +25,7 @@
 #include <string.h>
 
 void st14__func_80105D28(u32 arg0, u16 arg1, u32 arg2, s16 arg3, u8 arg4);
+void st1a__func_801292AC(u32, u16, u32, s16, u8);
 
 #define COUNT 0x000988FCu /* D_800988FC */
 #define LIST 0x000BE6D8u  /* D_800BE6D8 */
@@ -100,7 +101,7 @@ static void model(u8 *im, u8 *sc, const In *in, unsigned flaw) {
     wr32(s + 0x10, z); /* PS1-layout */
 }
 
-static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
+static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2], int member) {
     int ok = 1;
     unsigned f;
     u32 k, cursor = PS1_A(ps1ram + SLOT0) + 0x20 * in->slot;
@@ -122,7 +123,8 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     qi = 0;
     extra = 0;
     ft_gen_hook = gen;
-    st14__func_80105D28(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
+    if (member) st1a__func_801292AC(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
+    else st14__func_80105D28(in->a0, in->a1, in->a2, in->a3, (u8)in->a4w);
     ft_gen_hook = NULL;
 
     if (qi != 3 || extra != 0) {
@@ -190,7 +192,8 @@ void functest_st14_func_80105D28(void) {
         const u8 *sl = ps1ram + SLOT0 + 0x20 * lits[i].in.slot;
 
         snprintf(name, sizeof name, "row %u", i);
-        FT_CHECK(run_case(name, &lits[i].in, NULL));
+        FT_CHECK(run_case(name, &lits[i].in, NULL, 0));
+        FT_CHECK(run_case(name, &lits[i].in, NULL, 1));
         if (rd32(sl + 4) != lits[i].rgb0 || rd32(sl + 0x10) != lits[i].z || rd32(sl) != lits[i].in.a2 || rd32(sl + 8) != lits[i].in.a0 || rd32(sl + 0xC) != 0x10101u || rd32(sl + 0x18) != 0xE1000020u) { /* PS1-layout */
             /* PS1-layout: sl +4, +0x10, +0, +8, +0xC, +0x18 */
             fprintf(stderr, "st14 func_80105D28 (%s): by construction: rgb0 %08X want %08X, z %08X want %08X\n", name, rd32(sl + 4), lits[i].rgb0, rd32(sl + 0x10), lits[i].z); /* PS1-layout */
@@ -200,19 +203,23 @@ void functest_st14_func_80105D28(void) {
     for (i = 0; i < 3000; i++) {
         char name[32];
         In in;
+        u32 lo, hi;
 
 #define NEXT() rnd_next(&s)
-        for (k = 0; k < 3; k++)
-            in.r[k] = (u32)NEXT() ^ ((u32)NEXT() << 12);
-        in.a0 = (u32)NEXT() ^ ((u32)NEXT() << 12);
-        in.a2 = (u32)NEXT() ^ ((u32)NEXT() << 12);
+        for (k = 0; k < 3; k++) {
+            lo = NEXT(); hi = NEXT(); in.r[k] = lo ^ (hi << 12);
+        }
+        lo = NEXT(); hi = NEXT(); in.a0 = lo ^ (hi << 12);
+        lo = NEXT(); hi = NEXT(); in.a2 = lo ^ (hi << 12);
         in.a1 = NEXT() % 4u == 0 ? (u16)(0xFFF0u + NEXT() % 16u) : (u16)NEXT();
         in.a3 = NEXT() % 4u == 0 ? (s16)(0x7FF0 + NEXT() % 32u) : (s16)NEXT();
-        in.a4w = NEXT() % 3u == 0 ? (u32)(NEXT() % 256u) : ((u32)NEXT() << 8) | (u32)(NEXT() % 256u);
+        if (NEXT() % 3u == 0) in.a4w = NEXT() % 256u;
+        else { hi = NEXT(); lo = NEXT(); in.a4w = (hi << 8) | (lo % 256u); }
         in.slot = NEXT() % 4u;
         in.count = NEXT() % 0x100u;
         snprintf(name, sizeof name, "random %u", i);
-        FT_CHECK(run_case(name, &in, seen));
+        FT_CHECK(run_case(name, &in, seen, 0));
+        FT_CHECK(run_case(name, &in, NULL, 1));
 #undef NEXT
     }
     for (f = 1; f <= NFLAW; f++) {

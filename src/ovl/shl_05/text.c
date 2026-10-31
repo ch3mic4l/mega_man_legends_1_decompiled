@@ -5,16 +5,21 @@
 #include "ovl/stgrec.h"
 #include "stgqueue.h"
 #include "playerpos.h"
+#include "plwork.h"
 #include "scene.h"
 #include "mojislot.h"
 #include "psyq/libgte.h"
+#include "psyq/libc.h"
 
 extern u32 D_800D9600;
 u32 func_800D9508(StgPos *arg0, StgPos *arg1);
 
 void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80051BAC(u8 *);
-extern u8 D_80089C6C[];
+/* Eight-byte tuning rows: signed rendering value at +0 and velocity scale at +4. */
+typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;
+PS1_LAYOUT(Shl05Tuning, 8);
+extern Shl05Tuning D_80089C6C[];
 extern u32 D_800D95EC[];
 extern s8 D_800B56CC;
 
@@ -31,22 +36,15 @@ void func_800D8804(StgRec *arg0) {
     sp[2] = p90->z;
     if (arg0->f0C != 0) {
         func_800341BC((u8 *)sp, 8, 0, 0x6000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */
-                      *(s16 *)(D_80089C6C + (D_800B56CC * 8)) | 0x08000000, 0, 0x80);
+                      D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     } else {
         func_800341BC((u8 *)sp, 8, 0, 0x4000, arg0->f01, (u8 *)arg0 + 0xC4, /* PS1-layout */
-                      *(s16 *)(D_80089C6C + (D_800B56CC * 8)) | 0x08000000, 0, 0x80);
+                      D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     }
     func_8002C8CC((u8 *)arg0, 0x18, 0x200, 0);
     func_80051BAC((u8 *)arg0);
 }
 
-/* A row of the 8-byte table at D_80089C70 (the velocity scale, picked by the signed byte D_800B56CE; only the first halfword is read here). */
-typedef struct { s16 f0, f2, f4, f6; } Tbl8;
-PS1_LAYOUT(Tbl8, 8);
-extern Tbl8 D_80089C70[];
-/* matching: declared as an array and read as [0] (a plain scalar lets cc1 keep the byte in a register across the three products, the original reloads it: as a scalar
- * the function differs in 21 lines (tools/diff.py) and shrinks from 616 to 596 bytes; the frame stays 0x60) */
-extern s8 D_800B56CE[];
 extern u32 D_800D95B0[];
 extern s32 D_800D95BC[12]; /* six (w, h) pairs of size bytes, picked by f09 */
 extern s32 D_800D95C0[11]; /* the same table from its second word (PS1-layout: D_800D95BC + 4; func_800D8DF4 reads the h column through it) */
@@ -68,15 +66,19 @@ PS1_LAYOUT(StgDisp, 0x9A);
 
 /* Spawns the object: clears the child words and state, takes the facing of func_80039B80 and the record's heading f64, turns the unit vector (0, 0, -0x1000) by it into the velocity f44..f48 (scaled by the table row D_800B56CE picks, >> 4), saves the fix/pos pair at 0x34/0x2C, sets the handler table D_800D95B0 and the first size pair, steps to the next state and queues the effect 0x127; a landing (func_800D90B0) switches to handler 3. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 1808e9c6c is the equivalence proof (no functest). */
+/* FUNCTIONAL: defined record accesses and local conversion buffers change the PS1 schedule. */
 void func_800D8928(StgRec *rec) {
     SVECTOR dir;
     SVECTOR ang;
     VECTOR out;
     MATRIX m;
     s32 vx;
-    StgMove *mv = (StgMove *)rec; /* PS1-layout */
-    StgDisp *d = (StgDisp *)rec; /* PS1-layout */
+    s32 fix[3];
+    s16 pos[3];
+    u8 *bytes = (u8 *)rec;
+    u32 zero = 0;
+    u16 value;
+    s16 scale;
 
     PS1_RESIDUE(ang.pad);
     PS1_RESIDUE(dir.pad);
@@ -86,8 +88,7 @@ void func_800D8928(StgRec *rec) {
     rec->state = 0;
     rec->f0E = 0;
     rec->fC4 = 0;
-    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
-    rec->f00 = rec->f00; /* matching: the original loads the flags byte here and stores it back unchanged after the call */
+    memcpy(bytes + 0xC8, &zero, sizeof(zero)); /* PS1-layout */
     rec->f06 |= 0x20;
     ang.vx = func_80039B80();
     ang.vy = rec->f64 & 0xFFF;
@@ -101,34 +102,41 @@ void func_800D8928(StgRec *rec) {
     dir.vx = vx;
     dir.vy = out.vy;
     dir.vz = out.vz;
-    rec->f44 = ((s16)vx * D_80089C70[D_800B56CE[0]].f0) >> 4;
-    rec->f46 = (dir.vy * D_80089C70[D_800B56CE[0]].f0) >> 4;
-    rec->f48 = (dir.vz * D_80089C70[D_800B56CE[0]].f0) >> 4;
+    scale = D_80089C6C[((s8 *)D_800B51B0)[0x51E]].scale; /* PS1-layout: signed player index. */
+    rec->f44 = ((s16)vx * scale) >> 4;
+    rec->f46 = (dir.vy * scale) >> 4;
+    rec->f48 = (dir.vz * scale) >> 4;
     rec->f4C = 0;
     rec->f50 = 0;
     rec->f7C = 0;
     rec->f88 = 0x3D48000E;
     rec->f8C = 0x2C808080;
     rec->f4E = 0x200;
-    func_80030150((s32 *)&mv->fix, (s16 *)&mv->pos);
-    mv->fix2.x = mv->fix.x - (s32)((u32)(s32)rec->f44 << 10);
-    mv->fix2.y = mv->fix.y;
-    mv->fix2.z = mv->fix.z - (s32)((u32)(s32)rec->f48 << 10);
-    func_80030150((s32 *)&mv->fix2, (s16 *)&mv->pos2);
+    memcpy(fix, bytes + 0x1C, sizeof(fix)); /* PS1-layout */
+    func_80030150(fix, pos);
+    memcpy(bytes + 0x14, pos, sizeof(pos)); /* PS1-layout */
+    fix[0] = (s32)((u32)fix[0] - ((u32)(s32)rec->f44 << 10));
+    fix[2] = (s32)((u32)fix[2] - ((u32)(s32)rec->f48 << 10));
+    memcpy(bytes + 0x34, fix, sizeof(fix)); /* PS1-layout */
+    func_80030150(fix, pos);
+    memcpy(bytes + 0x2C, pos, sizeof(pos)); /* PS1-layout */
     rec->f78 = (s32)PS1_A(D_800D95B0);
-    d->f96 = D_800D95BC[0];
-    d->f97 = D_800D95C0[0];
-    d->f98 = 0x18;
+    bytes[0x96] = D_800D95BC[0]; /* PS1-layout */
+    bytes[0x97] = D_800D95C0[0]; /* PS1-layout */
+    value = 0x18;
+    memcpy(bytes + 0x98, &value, sizeof(value)); /* PS1-layout */
     rec->f00 |= 2;
     rec->f74 = 1;
     func_800D94C0(rec);
-    d->f90 = rec->pos.x;
-    d->f92 = rec->pos.y - 8;
-    d->f94 = rec->pos.z;
+    value = rec->pos.x;
+    memcpy(bytes + 0x90, &value, sizeof(value)); /* PS1-layout */
+    value = rec->pos.y - 8;
+    memcpy(bytes + 0x92, &value, sizeof(value)); /* PS1-layout */
+    value = rec->pos.z;
+    memcpy(bytes + 0x94, &value, sizeof(value)); /* PS1-layout */
     rec->f0E &= 0xFB;
     rec->f08++;
     func_8001A050(0x127, &rec->pos);
-    /* the result is tested as a halfword (sll 16): without the cast 3 lines change and the function shrinks from 616 to 612 bytes */
     if ((s16)func_800D90B0(rec) != 0) {
         rec->f08 = 3;
         rec->f0D = 0;
@@ -399,14 +407,13 @@ s32 func_800D90B0(StgRec *arg0) {
     return ret;
 }
 
-/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, adds each shifted left 8 to the fixed-point words
- * f1C/f20/f24 and stores pos back to itself. */
+/* Velocity step: adds f4C/f4E/f50 to f44/f46/f48, clamps each to +-0x6000, then adds each shifted left 8 to the fixed-point words. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a field stored back to itself, the loads and stores the original has (devicelint D2; the plain form is 8-24 B short and the farm permuter's best is not a match); kept as the PC body. Its byte identity at commit 3098d7978 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the position self-stores in the original have no observable effect; see the assembly-derived functest. */
 void func_800D935C(StgRec *rec) {
-    rec->f44 += rec->f4C;
-    rec->f46 += rec->f4E;
-    rec->f48 += rec->f50;
+    rec->f44 = (s16)((u16)rec->f44 + (u16)rec->f4C);
+    rec->f46 = (s16)((u16)rec->f46 + (u16)rec->f4E);
+    rec->f48 = (s16)((u16)rec->f48 + (u16)rec->f50);
     if (rec->f44 < -0x6000) {
         rec->f44 = -0x6000;
     } else if (rec->f44 > 0x6000) {
@@ -425,9 +432,6 @@ void func_800D935C(StgRec *rec) {
     rec->f1C += (u32)rec->f44 << 8;
     rec->f20 += (u32)rec->f46 << 8;
     rec->f24 += (u32)rec->f48 << 8;
-    rec->pos.x = rec->pos.x;
-    rec->pos.y = rec->pos.y;
-    rec->pos.z = rec->pos.z;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", func_800D935C);

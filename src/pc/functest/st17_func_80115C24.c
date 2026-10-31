@@ -22,6 +22,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "kernel.h"
+#include "ovl/stgrec.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -370,3 +371,73 @@ void functest_st17_func_80115C24(void) {
     memcpy(ps1ram + TBLP, keep_p, sizeof keep_p);
     memcpy(ps1ram + TBLQ, keep_q, QW);
 }
+
+/* The two callers execute the same stores after the independently modelled callee.
+ * Compare whole player and callee images, including padding copied by the asm. */
+void st17__func_80115274(StgRec *);
+void st17__func_801153D0(StgRec *);
+#define PLAYER 0x000B51B0u
+#define PLAYER_WIN 0x100u
+
+static u32 placement_case(void (*fn)(StgRec *), int mutant) {
+    static St in, exp, got;
+    static u8 player[PLAYER_WIN], want[PLAYER_WIN];
+    u32 i, mode, bad = 0;
+
+    for (mode = 0; mode < 4; mode++) {
+        memset(&in, 0, sizeof in);
+        memset(in.a, 0xA5 + mode, sizeof in.a); memset(in.b, 0xA5 + mode, sizeof in.b);
+        memset(in.h, 0xA5 + mode, sizeof in.h); memset(in.arg, 0xA5 + mode, sizeof in.arg);
+        memset(in.q, 0xA5 + mode, sizeof in.q);
+        in.g6c = 0x1234; in.g6e = 0x5678; in.g48 = 0x13579BDF; in.g4c = 0x2468ACE0; in.g50 = 0x10203040;
+        in.arg[3] = (u8)mode;
+        in.q[8] = 5; in.q[10] = 7; in.q[11] = 3;
+        in.usedA = mode == 3 ? 0xFFFF0000u : (mode == 2 ? (1u << 31) : 0);
+        in.usedB = mode == 3 ? 0xF0000000u : 0;
+        in.cnt = mode;
+        for (i = 0; i < PLAYER_WIN; i++) player[i] = (u8)(i * 17u + mode);
+        memcpy(want, player, sizeof want);
+        exp = in;
+        model(&exp, 0);
+        exp.arg[8] = 1; exp.arg[9] = 0; exp.arg[10] = 0; exp.arg[11] = 0;
+        want[0] |= 3;
+        p16(want, 0x14, 0); p16(want, 0x16, 0xFA3F); p16(want, 0x18, 0xFF00);
+        p32(want, 0x1C, 0); p32(want, 0x20, 0xFA3F0000u); p32(want, 0x24, 0u - 0x1000000u);
+        p16(want, 0x54, 0); p16(want, 0x56, mutant ? 0x801 : 0x800); p16(want, 0x58, 0);
+        memcpy(want + 0x2C, want + 0x14, 8);
+        memcpy(want + 0x34, want + 0x1C, 16);
+        memcpy(want + 0x5C, want + 0x54, 8);
+        want[0x76] = 1; want[0x74] = 0; p32(want, 0xC0, exp.g48);
+        put(&in);
+        memcpy(ps1ram + PLAYER, player, sizeof player);
+        fn((StgRec *)(ps1ram + ARG));
+        get(&got);
+        if (memcmp(&got, &exp, sizeof got) || memcmp(ps1ram + PLAYER, want, sizeof want)) {
+            if (!mutant) {
+                const u8 *g = (const u8 *)&got, *x = (const u8 *)&exp;
+                for (i = 0; i < sizeof got; i++) if (g[i] != x[i]) { fprintf(stderr, "callee mode %u offset %x got %02x want %02x\n", mode, i, g[i], x[i]); break; }
+                for (i = 0; i < PLAYER_WIN; i++) if (ps1ram[PLAYER+i] != want[i]) { fprintf(stderr, "player mode %u offset %x got %02x want %02x\n", mode, i, ps1ram[PLAYER+i], want[i]); break; }
+            }
+            bad++;
+        }
+    }
+    return bad;
+}
+
+static void placement_test(void (*fn)(StgRec *)) {
+    static u8 keep_a[AW], keep_b[BW], keep_h[HW], keep_arg[GW], keep_p[0x30], keep_q[QW], keep_g[0x100], keep_player[PLAYER_WIN];
+    u32 used_a = g32(ps1ram, O_USEDA), used_b = g32(ps1ram, O_USEDB), cnt = g32(ps1ram, O_CNT);
+    u32 g48 = g32(ps1ram, O_G48), g4c = g32(ps1ram, O_G4C), g50 = g32(ps1ram, O_G50), g6 = g32(ps1ram, O_G6C);
+    memcpy(keep_a, ps1ram + POOLA, AW); memcpy(keep_b, ps1ram + POOLB, BW); memcpy(keep_h, ps1ram + HUD, HW);
+    memcpy(keep_arg, ps1ram + ARG, GW); memcpy(keep_p, ps1ram + TBLP, sizeof keep_p); memcpy(keep_q, ps1ram + TBLQ, QW);
+    memcpy(keep_g, ps1ram + O_TBLP, sizeof keep_g); memcpy(keep_player, ps1ram + PLAYER, sizeof keep_player);
+    FT_CHECK(placement_case(fn, 0) == 0);
+    FT_CHECK(placement_case(fn, 1) > 0); /* mutant changes rotation y */
+    p32(ps1ram, O_USEDA, used_a); p32(ps1ram, O_USEDB, used_b); p32(ps1ram, O_CNT, cnt);
+    p32(ps1ram, O_G48, g48); p32(ps1ram, O_G4C, g4c); p32(ps1ram, O_G50, g50); p32(ps1ram, O_G6C, g6);
+    memcpy(ps1ram + POOLA, keep_a, AW); memcpy(ps1ram + POOLB, keep_b, BW); memcpy(ps1ram + HUD, keep_h, HW);
+    memcpy(ps1ram + ARG, keep_arg, GW); memcpy(ps1ram + TBLP, keep_p, sizeof keep_p); memcpy(ps1ram + TBLQ, keep_q, QW);
+    memcpy(ps1ram + O_TBLP, keep_g, sizeof keep_g); memcpy(ps1ram + PLAYER, keep_player, sizeof keep_player);
+}
+void functest_st17_func_80115274(void) { placement_test(st17__func_80115274); }
+void functest_st17_func_801153D0(void) { placement_test(st17__func_801153D0); }

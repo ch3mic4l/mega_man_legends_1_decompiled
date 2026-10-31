@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_801132F4` of the st14 overlay (src/ovl/st14/text_8010CB98.c; the C symbol of the PC build is st14__func_801132F4): the asm
- * (func_801132F4.s of the matching build's split, 60 bytes), step by step:
+/* Equivalence test of the MATCHING `Stg_test_flag529_scene_zero` of the st14 overlay (src/ovl/st14/text_8010CB98.c; the C symbol of the PC build is st14__Stg_test_flag529_scene_zero): the asm
+ * (Stg_test_flag529_scene_zero.s of the matching build's split, 60 bytes), step by step:
  *   - a frame of 0x18, ra saved; v0 = Sce_flag_test(0x529) (scene flag 0x529: Sce_flag byte 0xA5, mask 0x40), copied to v1; v0 = 0 (delay slot of the branch on v1 == 0);
  *   - v1 == 0: the result is 0. Else v0 = lbu D_800C4C48 [the scene record's first byte]; the result is v0 < 1 unsigned (sltiu), i.e. 1 when the byte is 0, else 0.
  * The function stores nothing.
@@ -22,7 +22,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-s32 st14__func_801132F4(StgRec *arg0);
+s32 st14__Stg_test_flag529_scene_zero(StgRec *arg0);
 
 #define O_FLAGS 0x000BE378u /* Sce_flag */
 #define O_SCENE 0x000C4C48u /* D_800C4C48 */
@@ -85,14 +85,14 @@ static int sf_run(const char *what, const u8 *flagrow, u8 scene, s32 want, unsig
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
     w0 = sf_model(ps1ram, 0);
-    got = st14__func_801132F4((StgRec *)(ps1ram + 0x1F0000));
+    got = st14__Stg_test_flag529_scene_zero((StgRec *)(ps1ram + 0x1F0000));
     if (got != w0 || (want >= 0 && got != want)) {
         /* PS1-layout: the three flag bytes Sce_flag[0xA4..0xA6] */
-        fprintf(stderr, "st14 func_801132F4(%s) flags %02X %02X %02X scene %02X: got %d, model %d, row %d\n", what, flagrow[0], flagrow[1], flagrow[2], scene, got, w0, want);
+        fprintf(stderr, "st14 Stg_test_flag529_scene_zero(%s) flags %02X %02X %02X scene %02X: got %d, model %d, row %d\n", what, flagrow[0], flagrow[1], flagrow[2], scene, got, w0, want);
         ok = 0;
     }
     if (memcmp(keep_ram, ps1ram, PS1_RAM_SIZE) != 0 || memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st14 func_801132F4(%s): a store\n", what);
+        fprintf(stderr, "st14 Stg_test_flag529_scene_zero(%s): a store\n", what);
         ok = 0;
     }
     if (seen)
@@ -102,7 +102,7 @@ static int sf_run(const char *what, const u8 *flagrow, u8 scene, s32 want, unsig
     return ok;
 }
 
-void functest_st14_func_801132F4(void) {
+void functest_st14_Stg_test_flag529_scene_zero(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -136,7 +136,7 @@ void functest_st14_func_801132F4(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st14 func_801132F4: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st14 Stg_test_flag529_scene_zero: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

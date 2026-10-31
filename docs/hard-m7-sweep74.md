@@ -27,7 +27,7 @@ Every stop was the next INCLUDE_ASM function the stage reaches; each commit was 
 | `func_801109A4` | 1,216 | FUNCTIONAL | the third copy of the stage watch (`st00:func_80111810`, `st13:func_80105088`; identical asm under masking: 304 instructions compared). The st00 functest runs it as a third unit (`run_unit(..., 0x7E14)`, 138 checks); three hand mutants of the st1d body (`<` -> `<=` in the box test, the `0xFF` test, the list step 12 -> 13) are caught. |
 | `func_80112870` (now `Stg_anim_palette_step`) | 500 | MATCHING | the st1d copy of the family (the st08 C, with the table `D_801154D8`) |
 | `func_801118E0` | 528 | MATCHING | the stage object's idle tick; `f0E` is read as a signed byte (`s8`), the second read into the `cnt` local (formlint: `s8 -> s32` 17 lines) |
-| `func_80111AF0` | 184 | FUNCTIONAL | the tick of a tile-spawned object (class 0x35). One differing line (`addu at,v0,at` against `addu at,at,v0`: the operand order of the tile node address `D_8015C008 + 12 * cell`); tried: `IDX_TILE_NODE(off)`, `off + D_8015C008`, `&D_8015C008[off]`, a `u32 *` index `* 3`, the offset in a local, the cell read first; the farm permuter (8 cores, 8 min, 61,582 iterations) found nothing better than the start. Functest `src/pc/functest/st1d_func_80111AF0.c`: an asm model, 400 seeded cases, literal rows (fires, counts, wraps, the sound), the sound stub's calls compared, 11 model-only controls, 15 hand mutants (all caught; the ones on the sound call needed the stub's record). |
+| `func_80111AF0` | 184 | MATCHING | Superseded by the plain typed `IdxRecord` row in `docs/hard-m7-stageasm42.md`; retained equivalence test. |
 
 Stage 29 after `func_80111AF0`: **20,000 frames reached**. The stage's stops were all in the one file `text_801108AC.c`.
 

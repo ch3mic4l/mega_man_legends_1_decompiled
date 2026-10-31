@@ -1367,17 +1367,10 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
     s16 *list = MEMMAP_PTR(SCRATCHPAD(0x118));
     s32 count = 0;
     s32 k;
-    s16 ox = ((u16)pos->vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-    s16 oz = ((u16)pos->vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-
-    off[0][0] = 0x8000;
-    off[0][1] = 0x8000;
-    off[1][0] = ox;
-    off[1][1] = 0x8000;
-    off[2][0] = 0x8000;
-    off[2][1] = oz;
-    off[3][0] = ox;
-    off[3][1] = oz;
+    off[0][0] = off[2][0] = 0x8000;
+    off[0][1] = off[1][1] = 0x8000;
+    off[1][0] = off[3][0] = ((u16)pos->vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
+    off[2][1] = off[3][1] = ((u16)pos->vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
     for (k = 0; k < 4; k++) {
         u32 cx = ((pos->vx + (u16)off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
         u32 cz;
@@ -2638,8 +2631,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004F150);
 /* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_8004F44C.c). Listed big stop (1,136 B), user decision 2026-10-06. m7-lane6big6 brought it from
  * 219 differing lines to 92; m7-mainuntried3 to 57 lines, 1,156 of 1,136 bytes, score 933 (tools/diff.py --nonmatching): the cases in the asm's order (z, x, then the y move
  * they share, then both walls), |e| written out at each comparison, and the three e[] differences computed first (z, x, y) as the asm does. The residue: arg0 and the first
- * probe result sit in s2/s1 where the asm has them swapped, and the first x and z moves keep their own tails where the asm jumps into the shared ones (the stores to
- * 0x10C and 0x110, func_80050B74 / func_80050BB4, 0). */
+ * probe result sit in s2/s1 where the asm has them swapped. m7-mainbig5 shares the repeated x-move tail: still 57 lines, now 1,136/1,136 bytes, score 888.
+ * The first z move still has its own tail; sharing that tail worsens the distance to 65 lines (score 1,523). */
 s32 func_80050400(s16 *arg0, s16 *arg1, s32 arg2);
 s32 func_80050808(s16 *arg0);
 s32 func_800508BC(s16 *arg0);
@@ -2709,9 +2702,7 @@ s32 func_8004F44C(s16 *arg0, s16 *arg1, s32 arg2) {
         }
         if (w == 0 || ABS(e[1]) > ABS(e[0])) {
             arg0[0] += e[0];
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
-            func_80050B74(e);
-            return 0;
+            goto move_x_tail;
         }
     }
     arg0[1] += e[1];
@@ -2728,6 +2719,7 @@ both: /* both walls */
     if (ABS(e[0]) < ABS(e[2])) {
         arg0[0] += e[0];
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x100)) = -(u16)e[0];
+move_x_tail:
         *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
         func_80050B74(e);
         return 0;

@@ -1837,7 +1837,9 @@ typedef struct {
     s16 f16;
     u8 pad18[0x32C];
     u16 f344;
-    u8 pad346[0x5];
+    u8 pad346[3];
+    u8 f349;
+    u8 pad34A[1];
     u8 f34B;
     u8 pad34C[0x1];
     u8 f34D;
@@ -1845,6 +1847,8 @@ typedef struct {
     u8 f34F;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
+STATIC_ASSERT(STG_OFF(St19Rec344, f349) == 0x349, st19rec344_off_f349);
+STATIC_ASSERT(STG_OFF(St19Rec344, f34D) == 0x34D, st19rec344_off_f34D);
 typedef void St19Rec344Fn(St19Rec344 *);
 
 /* st19's sub-record at 0x2C8 (PS1-layout: offsets from 0x2C8 in the comments): three 8-byte entries from 0x2E8 whose first word is cleared */
@@ -1961,7 +1965,113 @@ void func_80104104(u8 *rec) {
     func_80031824(rec);
 }
 
+typedef struct {
+    u8 pad00[0x48];
+    u32 child;
+    u8 pad4C[0x1A];
+    s16 pitch[3];
+    s16 timer;
+    u8 pad6E[0x13];
+    u8 phase;
+    u8 active;
+    u8 pad83[2];
+    u8 flags;
+    u8 delay;
+} St19BodyWork;
+PS1_LAYOUT(St19BodyWork, 0x88);
+
+/* FUNCTIONAL: aims a body part at the player, maintains its spawned child and releases it. */
+#ifdef NON_MATCHING
+void func_80104124(u8 *raw) {
+    StgRec *rec = (StgRec *)raw; /* D_801179E8 is dispatched through StgRawFn. */
+    St19BodyWork *work = (St19BodyWork *)((u8 *)rec + 0x2C8 /* PS1-layout */);
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *child;
+    u8 side;
+    s32 turn;
+    SVECTOR *joint;
+
+    if (rec->f334 == 0) {
+        work->flags |= 8;
+        side = 4;
+        if (!rec->f0B) side = 2;
+        if (work->active == 0) {
+            s32 spawn = rec->f0B != 0;
+            if (!spawn) {
+                turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x20);
+                rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
+                spawn = func_80031DCC((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0;
+            }
+            if (spawn && (child = (StgRec *)func_80031518()) != NULL) {
+                work->child = PS1_A(child);
+                child->f00 = 1; child->f02 = 2; child->f04 = 0; child->f03 = 0; child->f0D = 2;
+                work->delay = 10;
+                work->flags |= 1;
+            }
+        }
+        if (!(work->flags & 1)) return;
+        /* The child can overlap this record, so stores and calls can change its address. */
+        child = PS1_P(StgRec, work->child);
+        child->pos.x = side == 2 ? -0x400 : 0x400;
+        child = PS1_P(StgRec, work->child);
+        child->pos.y = 0x11E0;
+        child = PS1_P(StgRec, work->child);
+        child->pos.z = -0x160;
+        child = PS1_P(StgRec, work->child);
+        ApplyMatrix((MATRIX *)((u8 *)rec + 0x1E8 /* PS1-layout */ + side * 0x20), (SVECTOR *)&child->pos, (VECTOR *)((u8 *)child + 0x1C /* PS1-layout */));
+        child = PS1_P(StgRec, work->child);
+        child->pos.x = (s16)((u32)rec->f180[side].vx + (u32)child->f1C);
+        child = PS1_P(StgRec, work->child);
+        child->pos.y = (s16)((u32)rec->f180[side].vy + (u32)child->f20);
+        child = PS1_P(StgRec, work->child);
+        child->pos.z = (s16)((u32)rec->f180[side].vz + (u32)child->f24);
+        child = PS1_P(StgRec, work->child);
+        child->f1C = (u32)(s32)child->pos.x << 16;
+        child = PS1_P(StgRec, work->child);
+        child->f20 = (u32)(s32)child->pos.y << 16;
+        child = PS1_P(StgRec, work->child);
+        child->f24 = (u32)(s32)child->pos.z << 16;
+        if (!work->active) {
+            work->active = 1;
+            return;
+        }
+        joint = &rec->f180[side];
+        child = PS1_P(StgRec, work->child);
+        turn = func_80031198(joint, (SVECTOR *)&child->pos);
+        /* The real callee takes s16 here, even though the original caller passes a word. */
+        turn = func_80031BEC(joint, (SVECTOR *)&pl->pos, turn, 0x20);
+        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
+        turn = func_80031CA4(joint, (SVECTOR *)&pl->pos, work->pitch[side / 2], 0x20);
+        if (work->pitch[side / 2] == 0 || work->pitch[side / 2] > 0xC00)
+            work->pitch[side / 2] = ((u16)work->pitch[side / 2] + (u32)turn) & 0xFFF;
+        child = PS1_P(StgRec, work->child);
+        if (!child->f0C) return;
+        if (work->delay) {
+            work->delay--;
+            return;
+        }
+        turn = func_80031198(joint, (SVECTOR *)&child->pos);
+        child = PS1_P(StgRec, work->child);
+        child->f64 = turn;
+        child = PS1_P(StgRec, work->child);
+        child->f0C = (u8)child->f0C - 0x80;
+        work->active = 0;
+        if (rec->f0B) {
+            work->timer = 0x12C;
+            work->phase = 1;
+            rec->f0B = 0;
+        } else {
+            rec->f0B = 1;
+            work->delay = 10;
+        }
+        work->flags &= 0xFE;
+    } else {
+        rec->f334--;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104124);
+#endif
 
 /* The halfword at +0x330: when > 0x800 it becomes (v + 0x20) & 0xFFF, else it is cleared and mask
  * 0x01 of the byte at +0x34A is set. The same for the halfword at +0x332 with mask 0x02 of the
@@ -1993,35 +2103,30 @@ void func_801044B4(u8 *arg0) {
     }
 }
 
-/* Looks up the record with id f0C (func_80036294), copies its position into the block at +0x324/+0x314 and moves that point by the
- * offset (0xC00, 0, 0) turned by the target's f56 (func_8002FFC4). Turns f56 toward the point (func_80031BEC, limit 0x20); when no turn is
- * left and the target's f09 is not 5 it clears f0D, the state, the byte at +0x349 and bit 3 of the byte at +0x34D, otherwise it adds the
- * turn to f56. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit d905c2bfd is the equivalence proof (no functest). */
-void func_80104548(u8 *h) {
-    StgRec *rec = (StgRec *)h; /* table handler type */
-    StgRec *obj;
-    s16 *pos = (s16 *)((u8 *)rec + 0x324); /* PS1-layout: a position at 0x324 */
-    s16 turn;
+/* Follows the selected target from a saved offset and turns toward it.
+ * Finishing the turn clears the motion flags unless the target remains in state 5.
+ * The scene-specific object identity remains unknown. */
+void func_80104548(u8 *owner_bytes) {
+    StgRec *owner = (StgRec *)owner_bytes; /* table handler type */
+    StgRec *target;
+    StgPos *saved_position;
+    s16 turn; /* NEEDED: s32 gives 3 lines off, 256 vs 260 B. */
 
-    obj = (StgRec *)func_80036294(rec->f0C);
-    *(StgPos *)pos = ((StgMove *)obj)->pos;
-    *(StgPos32 *)((u8 *)rec + 0x314) = ((StgMove *)obj)->fix; /* PS1-layout */
-    func_8002FFC4(pos, (s32 *)((u8 *)rec + 0x314) /* PS1-layout: four fixed-point words */, obj->f56, 0xC00, 0, 0);
-    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)pos, rec->f56, 0x20);
-    if (turn == 0 && obj->f09 != 5) {
-        *((u8 *)&rec->sub.flags + 1) = 0; /* the high byte of the flags, 0x349 */
-        rec->f0D = 0;
-        rec->state = 0;
-        *((u8 *)&rec->sub.f4 + 1) &= 0xF7; /* the high byte of f4, 0x34D */
+    target = (StgRec *)func_80036294(owner->f0C);
+    saved_position = (StgPos *)((u8 *)owner + 0x324); /* PS1-layout: saved target position */
+    *saved_position = ((StgMove *)target)->pos;
+    *(StgPos32 *)((u8 *)owner + 0x314) = ((StgMove *)target)->fix; /* PS1-layout */
+    func_8002FFC4((s16 *)saved_position, (s32 *)((u8 *)owner + 0x314) /* PS1-layout: four fixed-point words */, target->f56, 0xC00, 0, 0);
+    turn = func_80031BEC((SVECTOR *)&owner->pos, (SVECTOR *)saved_position, owner->f56, 0x20);
+    if (turn == 0 && target->f09 != 5) {
+        ((St19Rec344 *)owner)->f349 = 0;
+        owner->f0D = 0;
+        owner->state = 0;
+        ((St19Rec344 *)owner)->f34D &= 0xF7;
         return;
     }
-    rec->f56 = (rec->f56 + turn) & 0xFFF;
+    owner->f56 = (owner->f56 + turn) & 0xFFF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104548);
-#endif
 
 
 
@@ -2291,22 +2396,28 @@ void func_80104D38(u8 *h) {
     func_8003346C((u8 *)arg0);
 }
 
-/* Handler transition: sets fAC to 1, calls func_800322A8(rec, 1, 0), advances f09, calls func_8001A050(0x1B4, &pos) and, when bit 0 of byte
- * 5 of the sub-record (record +0x30D) is set, calls func_800318D8 on the record whose address is in f310. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit f026a3f7e is the equivalence proof (no functest). */
-void func_80104E94(StgRec *rec) {
-    rec->fAC = 1;
-    func_800322A8((u8 *)rec, 1, 0);
-    rec->f09++;
-    func_8001A050(0x1B4, &rec->pos);
-    if (((u8 *)&rec->sub)[5] & 1) {
-        func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x310))); /* PS1-layout */
+/* st19's interpretation of the eight-byte state at record +0x348. */
+typedef struct {
+    u16 flags;
+    u8 f2;
+    u8 count;
+    u8 f4;
+    u8 release_flags;
+    s16 f6;
+} Stg19ReleaseState;
+PS1_LAYOUT(Stg19ReleaseState, 8);
+
+/* Starts animation 1, advances the state, and plays sound 0x1B4.
+ * Releases the linked record when mask 0x01 at +0x34D is set after the sound call. */
+void func_80104E94(StgRec *actor) {
+    actor->fAC = 1;
+    func_800322A8((u8 *)actor, 1, 0);
+    actor->f09++;
+    func_8001A050(0x1B4, &actor->pos);
+    if (((Stg19ReleaseState *)((u8 *)actor + 0x348))->release_flags & 1) { /* PS1-layout */
+        func_800318D8(PS1_P(u8, *(u32 *)((u8 *)actor + 0x310))); /* PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104E94);
-#endif
 
 /* When mask 0x01 of fA6 is set: f46 = 0, f4E = 0x40, f09 += 1. */
 void func_80104F04(StgRec *arg0) {
@@ -2845,7 +2956,72 @@ void func_8010601C(StgRec *arg0) {
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_8010601C);
 #endif
 
+typedef struct {
+    u8 pad00[0x0C];
+    VECTOR motion;
+    u8 pad1C[8];
+    SVECTOR bounds;
+    u8 pad2C[0x4F];
+    u8 flags;
+    u8 pad7C[3];
+    u8 direction;
+    u8 timer;
+    u8 mode;
+} St19DirectionWork;
+PS1_LAYOUT(St19DirectionWork, 0x84);
+extern u8 D_80117B04[];
+
+/* FUNCTIONAL: chooses a direction from the bearing and a stage table, with a collision fallback. */
+#ifdef NON_MATCHING
+void func_80106238(StgRec *rec) {
+    St19DirectionWork *work = (St19DirectionWork *)((u8 *)rec + 0x2E8); /* PS1-layout: direction work begins at +0x2E8 */
+    s32 direction = 0;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 angle, yaw, hit;
+    u8 choice;
+
+    if (!(work->flags & 4))
+        return;
+    angle = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos);
+    yaw = (s16)angle;
+    if (((yaw - 0x600) & 0xFFF) < 0x400)
+        direction = ((yaw + 0x800) & 0xFFF) | 0x20000;
+    else if (((yaw - 0x200) & 0xFFF) < 0x400)
+        direction = ((yaw - 0x400) & 0xFFF) | 0x10000;
+    else if (((yaw + 0x200) & 0xFFF) < 0x400)
+        direction = (angle & 0xFFF) | 0x30000;
+    else if (((yaw + 0x600) & 0xFFF) < 0x400)
+        direction = (yaw + 0x400) & 0xFFF;
+    choice = *PS1_P(u8, PS1_A(D_80117B04) + work->direction * 4 + (direction >> 16));
+    if (choice == 0xFF) {
+        work->bounds.vx = 2;
+        work->bounds.vy = 9;
+        work->bounds.vz = 2;
+        *(StgPos *)((u8 *)rec + 0xC4) = rec->pos; /* PS1-layout */
+        pl->fC4 = pl->pos;
+        hit = func_80030628((u8 *)rec, (u8 *)pl, &work->bounds, &work->motion, 0x800);
+        if (*PS1_P(u8, PS1_A(D_80117B04) + work->direction * 4 + (hit & 1)) == 0xFF)
+            choice = *PS1_P(u8, PS1_A(D_80117B04) + work->direction * 4 + 2 + (((u32)hit & 0x10) >> 4));
+        else
+            choice = 0xFF;
+    }
+    rec->f44 = 0x7C;
+    work->timer = 0xC;
+    work->mode = 8;
+    if (choice == 0xFF) {
+        for (direction = 0; direction < 4; direction++) {
+            choice = *PS1_P(u8, PS1_A(D_80117B04) + work->direction * 4 + direction);
+            if (choice != 0xFF)
+                break;
+        }
+    }
+    work->direction = choice;
+    rec->f09 = 5;
+    work->flags &= 0xFE;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80106238);
+#endif
 
 extern u8 D_800B5558[];
 

@@ -1,0 +1,167 @@
+/* DATA-OK: synthetic RAM. The assembly calls 24 routines in order, then
+ * links word zero of a 4096-word ordering table behind display-buffer +0x80.
+ * Its two stores preserve each destination's high byte. The last callee
+ * changes both selectors: the production code must load them after the call.
+ * All doubles forward to their real function outside this fixture. */
+#include "functest.h"
+#include "common.h"
+#include "memmap.h"
+#include "ps1ptr.h"
+#include "psyq/libgpu.h"
+#include "runtime.h"
+#include <string.h>
+
+void __real_func_800679B8(void);
+void __real_func_80017478(void);
+void __real_func_8003C07C(void);
+void __real_func_8003606C(void);
+void __real_func_8005C2B8(void);
+void __real_func_80017094(void);
+void __real_func_80017210(void);
+void __real_func_800172F4(void);
+void __real_func_80017528(void);
+void __real_func_80051BE4(void);
+void __real_func_8003C2D8(void);
+void __real_func_80017154(void);
+void __real_func_800173B4(void);
+void __real_func_80038894(void);
+void __real_func_8003450C(void);
+void __real_func_80037F60(void);
+void __real_func_8005DCB4(void);
+void __real_func_800238B4(void);
+void __real_func_80023144(void);
+void __real_func_80027678(void);
+void func_80015DB4(void);
+static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
+static u8 saved_sp[PS1_SCRATCH_SIZE];
+static u32 seed = 0x15DB4, next_db;
+static u8 next_buffer;
+static int active, next_call;
+
+static u32 random_word(void) {
+    seed ^= seed << 13; seed ^= seed >> 17; seed ^= seed << 5;
+    return seed;
+}
+static u32 read_word(u32 address) {
+    u32 value;
+    memcpy(&value, expected + address, 4);
+    return value;
+}
+static void write_word(u32 address, u32 value) {
+    memcpy(expected + address, &value, 4);
+}
+static void call(int number) {
+    FT_CHECK(next_call++ == number);
+    FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);
+    if (number == 23) {
+        memcpy(ps1ram + 0x98934, &next_db, 4); /* PS1-layout */
+        write_word(0x98934, next_db);
+        *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = next_buffer;
+    }
+}
+int ft_game_frame_call(unsigned number) {
+    if (!active) return 0;
+    call(number);
+    return 1;
+}
+void __wrap_func_800679B8(void) {
+    if (!ft_game_frame_call(1)) __real_func_800679B8();
+}
+void func_80017478(void) {
+    if (!ft_game_frame_call(2)) __real_func_80017478();
+}
+void __wrap_func_8003C07C(void) {
+    if (!ft_game_frame_call(3)) __real_func_8003C07C();
+}
+void __wrap_func_8003606C(void) {
+    if (!ft_game_frame_call(4)) __real_func_8003606C();
+}
+void __wrap_func_8005C2B8(void) {
+    if (!ft_game_frame_call(5)) __real_func_8005C2B8();
+}
+void func_80017094(void) {
+    if (!ft_game_frame_call(6)) __real_func_80017094();
+}
+void func_80017210(void) {
+    if (!ft_game_frame_call(8)) __real_func_80017210();
+}
+void func_800172F4(void) {
+    if (!ft_game_frame_call(9)) __real_func_800172F4();
+}
+void func_80017528(void) {
+    if (!ft_game_frame_call(10)) __real_func_80017528();
+}
+void __wrap_func_80051BE4(void) {
+    if (!ft_game_frame_call(11)) __real_func_80051BE4();
+}
+void __wrap_func_8003C2D8(void) {
+    if (!ft_game_frame_call(12)) __real_func_8003C2D8();
+}
+void func_80017154(void) {
+    if (!ft_game_frame_call(13)) __real_func_80017154();
+}
+void func_800173B4(void) {
+    if (!ft_game_frame_call(14)) __real_func_800173B4();
+}
+void __wrap_func_80038894(void) {
+    if (!ft_game_frame_call(15)) __real_func_80038894();
+}
+void __wrap_func_8003450C(void) {
+    if (!ft_game_frame_call(16)) __real_func_8003450C();
+}
+void __wrap_func_80037F60(void) {
+    if (!ft_game_frame_call(17)) __real_func_80037F60();
+}
+void __wrap_func_8005DCB4(void) {
+    if (!ft_game_frame_call(18)) __real_func_8005DCB4();
+}
+void __wrap_func_800238B4(void) {
+    if (!ft_game_frame_call(19)) __real_func_800238B4();
+}
+void __wrap_func_80023144(void) {
+    if (!ft_game_frame_call(20)) __real_func_80023144();
+}
+void __wrap_func_80027678(void) {
+    if (!ft_game_frame_call(21)) __real_func_80027678();
+}
+static void run(u32 db, u8 buffer) {
+    u32 table = 0xA4D40u + 0x4000u * buffer;
+    u32 slot = (db & 0x1FFFFFu) + 0x80u;
+    u32 head, link;
+    next_db = db; next_buffer = buffer; next_call = 0;
+    memcpy(expected, ps1ram, PS1_RAM_SIZE);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = (u8)(1 - buffer);
+    active = 1;
+    func_80015DB4();
+    active = 0;
+    FT_CHECK(next_call == 24);
+    /* The assembly's first store can alias the word loaded by its second. */
+    head = read_word(table); link = read_word(slot);
+    write_word(table, (head & (~(u32)PSX_TAG_ADDR_MASK)) | (link & PSX_TAG_ADDR_MASK));
+    link = read_word(slot);
+    write_word(slot, (link & (~(u32)PSX_TAG_ADDR_MASK)) | ((PS1_KSEG0_BASE + table + 0x3FFCu) & PSX_TAG_ADDR_MASK));
+    FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);
+    FT_CHECK(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == buffer);
+}
+
+void functest_func_80015DB4(void) {
+    unsigned i, b, alias;
+    memcpy(saved, ps1ram, PS1_RAM_SIZE);
+    memcpy(saved_sp, MEMMAP_PTR(SCRATCHPAD(0)), sizeof(saved_sp));
+    for (i = 0; i < PS1_RAM_SIZE; i++) ps1ram[i] = (u8)random_word();
+    for (i = 0; i < 96; i++) {
+        for (b = 0; b < 2; b++) {
+            u32 table = 0xA4D40u + b * 0x4000u;
+            u32 fresh = random_word(), second = random_word();
+            memcpy(ps1ram + table, &fresh, 4);
+            memcpy(ps1ram + 0x150080, &second, 4);
+            for (alias = 0; alias < 2; alias++) {
+                u32 prefix = alias == 0 ? PS1_KSEG0_BASE : PS1_KSEG1_BASE;
+                run(prefix + 0x150000u, (u8)b);
+                run(prefix + table - 0x80u, (u8)b);
+            }
+        }
+    }
+    memcpy(ps1ram, saved, PS1_RAM_SIZE);
+    memcpy(MEMMAP_PTR(SCRATCHPAD(0)), saved_sp, sizeof(saved_sp));
+}
