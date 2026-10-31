@@ -3383,8 +3383,9 @@ s32 Sce_flag_test(u32 flag) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8001DA8C.c (pc_functest); the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 12 differing lines: the target does not fill the first branch's delay slot (the store stays above the compare);
- * the permuter's only better result read an uninitialised variable (docs/hard.md). The form tried: `u32 n`, a `u8 *p` and a `s8 *sum`. */
+/* Nested mode tests reduce the current configured build from 50 to 38 differing
+ * lines (584 B against 580 B); flag-store and branch-delay scheduling remain.
+ * The older permuter result reading an uninitialized local remains rejected. */
 extern u8 D_800B5604[]; /* thirty-two slots, each a flag number + 1 or 0 for free */
 extern s8 D_800B531C[]; /* mode 12's byte (an array in every unit; this body is FUNCTIONAL, the address is a pointer anyway) */
 
@@ -3406,8 +3407,10 @@ void func_8001DA8C(u32 n) {
         }
     }
     sum = D_800B531C;
-    if (*sum != 0 && (n - 0x53A) < 3) {
-        *sum = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
+    if (*sum != 0) {
+        if ((n - 0x53A) < 3) {
+            *sum = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
+        }
     }
     v = n - 0x500;
     if (v < 0x80) {
