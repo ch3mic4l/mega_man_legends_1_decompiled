@@ -76,5 +76,5 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | Function | Start lines | End lines | Form | C / expected B | What differs |
 |---|---:|---:|---|---:|---|
 | st14 `func_8010CDB0` | 4 | pending | FUNCTIONAL | 1076 / 1076 | pending |
-| st14 `Stg_test_flag529_scene_zero` (was `func_801132F4`) | 4 | 0 | MATCHING | 60 / 60 | Nested tests return 1 only on the two true conditions; the call result now copies to v1 and v0 is zeroed in the delay slot. Normal linked diff MATCH; `make check` byte-identical. Existing equivalence fixture retained. Protected 30m farm j421 / wjlpwqrn pending. |
-| st03 `func_80100BF8` | 68 | pending | FUNCTIONAL | 700 / 724 | pending |
+| st14 `Stg_test_flag529_scene_zero` (was `func_801132F4`) | 4 | 0 | MATCHING | 60 / 60 | Nested tests return 1 only on the two true conditions; the call result now copies to v1 and v0 is zeroed in the delay slot. Normal linked diff MATCH; `make check` byte-identical. Existing equivalence fixture retained. Protected 30m farm j421 / wjlpwqrn found score 0 after 359 s, but its always-true `new_var2 = 1` branch is a parked-constant device and was rejected; the manual nested tests match without it. |
+| st03 `func_80100BF8` | 68 | 37 | FUNCTIONAL | 728 / 724 | Direct literal tail calls and one typed actor slot load improve register allocation; actor base reload, registers and delay slots still differ. Existing independent fixture retained. No permuter required at 37 lines. |

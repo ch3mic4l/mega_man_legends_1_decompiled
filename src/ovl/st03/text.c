@@ -288,18 +288,18 @@ extern u32 D_800C4C6C[];
  * record that slot points to when its first byte is nonzero, calls func_8001DDE4(0x61), func_8001DA8C(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the title controller's state handler of stage 3 (a switch on the state byte ctl->state: 0 picks the next screen from the flag queries, 2 and 3 wait for a
- * flag, 4 and 5 save D_800C4C6C's first slot across a call and free the record it points to). The C is 696 B against the original's 724 B: the compare tree, the registers
- * and every case body match, but cc1 merges the three arms of state 0's last branch (`func_80103AB0(7)`, `(6)`, `(6)`, each followed by the same `func_8001DA8C(0x60A)`
- * call) into one, and every form that keeps them apart (volatile argument, per-arm calls, goto per arm, -fno-expensive-optimizations) costs stack traffic the original does
- * not have (docs/hard-m7-card-t9zx.md). Equivalence: src/pc/functest/st03_func_80100BF8.c. */
+/* FUNCTIONAL: title-controller state handler. Direct literal tail calls and a typed
+ * actor used for its flag and free call reduce the strict diff from 68 to 37 lines.
+ * The C is 728 B against 724 B: register allocation, the actor-slot base reload and
+ * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_func_80100BF8.c. */
 void func_80103CC4(s8);
 void func_8001DA8C(u32 arg0);
 extern u8 D_80116754[];
 
 void func_80100BF8(TitleCtl *ctl) {
     u8 *spawned; /* the object func_8001EAE8 returns for the table at D_80116754 */
-    u32 val;     /* the saved first actor slot (state 4), else the argument of func_8001DA8C (0x60A or 0x46) */
+    ObjHdr *actor;
+    u32 val; /* the first actor slot saved across the scene change in state 4 */
 
     switch (ctl->state) {
     case 0:
@@ -330,17 +330,20 @@ void func_80100BF8(TitleCtl *ctl) {
         } else {
             if (Sce_flag_test(0xD) != 0) {
                 func_80103AB0(7);
-                val = 0x60A;
-                goto call;
+                func_8001DA8C(0x60A);
+                ctl->state = 0xFF;
+                break;
             }
             if (Sce_flag_test(4) != 0) {
                 func_80103AB0(6);
-                val = 0x60A;
-                goto call;
+                func_8001DA8C(0x60A);
+                ctl->state = 0xFF;
+                break;
             }
             func_80103AB0(6);
-            val = 0x60A;
-            goto call;
+            func_8001DA8C(0x60A);
+            ctl->state = 0xFF;
+            break;
         }
         break;
     case 2:
@@ -368,13 +371,12 @@ void func_80100BF8(TitleCtl *ctl) {
         break;
     case 5:
         if (Sce_flag_test(0x45) != 0) {
-            if (*PS1_P(s8, D_800C4C6C[0]) != 0) {
-                func_80031824(PS1_P(u8, D_800C4C6C[0]));
+            actor = PS1_P(ObjHdr, D_800C4C6C[0]);
+            if (actor->flag != 0) {
+                func_80031824((u8 *)actor);
             }
             func_8001DDE4(0x61);
-            val = 0x46;
-        call:
-            func_8001DA8C(val);
+            func_8001DA8C(0x46);
             ctl->state = 0xFF;
         }
         break;
