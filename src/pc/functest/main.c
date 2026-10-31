@@ -317,6 +317,7 @@ static const struct {
     {"st05_func_8012D61C", functest_st05_func_8012D61C},
     {"st0a_func_8010E164", functest_st0a_func_8010E164},
     {"st0a_func_8010B710", functest_st0a_func_8010B710},
+    {"famport1_angles_toward", functest_famport1_angles_toward},
     {"st0a_func_8010CB1C", functest_st0a_func_8010CB1C},
     {"st0a_func_801091F0", functest_st0a_func_801091F0},
     {"st0a_func_8010A350", functest_st0a_func_8010A350},

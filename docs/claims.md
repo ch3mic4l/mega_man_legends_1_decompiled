@@ -338,3 +338,5 @@ packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-0
 
 | lane6 | m7-ovlbig2: st0b `func_801048FC`, st08 `func_801018CC`, st05 `func_80113E6C`, st0b `func_80117F30` FUNCTIONAL-first with independent functests; `docs/hard-m7-ovlbig2.md`; stretch guarded against open claims | done (m7-ovlbig2 r1, 2026-10-29): all four FUNCTIONAL with functests; figures in `docs/hard-m7-ovlbig2.md`; stretch not attempted |
 | lane6 | m7-ovlbig3: FUNCTIONAL-first st0b `func_801058E4`, st05 `func_80125880`, st1a `func_80103ECC`, `func_801226E4`; their functests and declarations, naming and hard docs; st1d `func_80100920` and st14 `func_8010CDB0` skipped by overlap guard | r1-r3 review-approved; merged to master in 470567d36 |
+
+| decomp | m7-famport1: exact stage-overlay families | in progress (m7-famport1 r1): typed FUNCTIONAL copies and per-family tests; figures in `docs/hard-m7-famport1.md` |
