@@ -1,3 +1,4 @@
+/* DATA-OK: decompiled control flow, record offsets and packet constants; no game data. */
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
@@ -1970,6 +1971,7 @@ typedef struct {
     u32 f68;         /* 0x68, address of an effect object */
     u32 f6C;         /* 0x6C, address of an effect object */
 } StgHalSub;
+PS1_LAYOUT(StgHalSub, 0x70);
 
 /* The effect record func_80031518 returns, as func_8011BA74 fills it (PS1-layout: offsets in the comments). */
 typedef struct {
@@ -1988,8 +1990,73 @@ typedef struct {
     s16 f30;         /* 0x30 */
     s16 f32;         /* 0x32 */
 } StgHalFx;
+PS1_LAYOUT(StgHalFx, 0x34);
 
+#ifdef NON_MATCHING
+/* Initializes the actor's halo effect and steps its vertical motion.
+ * Reads the ground height and indexed sine offset before moving the actor.
+ * At the last angle, marks optional children, releases all four effects,
+ * and plays the completion sound; the angle wraps through 64 entries. */
+void func_8011BA74(StgRec *record) {
+    StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
+    StgHalFx *effect;
+    s16 height;
+    s32 ground;
+
+    switch (record->state) {
+    case 0:
+        record->state = record->state + 1;
+        *(s16 *)((u8 *)record + 0x490) = -0x60; /* PS1-layout */
+        record->fAC = 0;
+        *(s16 *)((u8 *)record + 0x444) = 0; /* PS1-layout */
+        record->f440 |= 0x20;
+        *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        *((u8 *)record + 0x493) = 0; /* PS1-layout */
+        *((u8 *)record + 0x492) = 0; /* PS1-layout */
+        effect = (StgHalFx *)func_80031518();
+        if (effect != 0) {
+            effect->kind = 1;
+            effect->f2 = 0x33;
+            effect->f3 = 0xFD;
+            effect->pos.x = 0xC8;
+            effect->pos.y = 0xC8;
+            effect->pos.z = 0xC8;
+            effect->pos.w = 0x700;
+            effect->f2E = 0x10;
+            effect->f30 = 0x10;
+            effect->f32 = 0x500;
+            effect->f2C = 0;
+            effect->fB = 0x3C;
+            effect->fA = 0;
+        }
+        func_8001D854(0x10);
+        /* fallthrough */
+    case 1:
+        ground = func_80048E6C((u8 *)record);
+        height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
+        record->f4E = height;
+        func_8002FEA4((u8 *)record, 0, (*PS1_P(s16, PS1_A(D_800BBCF8) + actor->f04 * 2) >> 8) + height, 0);
+        if (actor->f04 == 0x3F) {
+            if (actor->f00 & 0x80) {
+                PS1_P(u8, actor->f68)[0xE] = 1;
+            }
+            if (actor->f00 & 0x100) {
+                PS1_P(u8, actor->f6C)[0xE] = 1;
+            }
+            actor->f00 &= 0xFE7F;
+            func_8003187C((u8 *)record);
+            func_800318D8(PS1_P(u8, actor->f58));
+            func_800318D8(PS1_P(u8, actor->f5C));
+            func_800318D8(PS1_P(u8, actor->f60));
+            func_800318D8(PS1_P(u8, actor->f64));
+            func_8001DA8C(0x58);
+        }
+        actor->f04 = (actor->f04 + 1) & 0x3F;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
+#endif
 
 /* Takes a record from func_80031498 and, when it is non-null, sets f02 = 0x13, f04 = 2, f20 and f24 to constants, f00 = 1, f0F = 1,
  * f03/f1C/f56 = 0 and bit 5 of f06, and calls func_80030150 on its fix and pos. Returns 0, or 1 if there was no record. */
@@ -2039,6 +2106,7 @@ typedef struct {
     u8 pad0[0x4A0];
     u32 f4A0;       /* 0x4A0 */
 } StgRecSlots;
+PS1_LAYOUT(StgRecSlots, 0x4A4);
 /* The block from 0x440 (PS1-layout: offsets from 0x440 in the comments): the effect pointers of the entries, one word each, from 0x68 (0x4A8). */
 typedef struct {
     u8 pad0[0x68];
@@ -2068,7 +2136,58 @@ s32 func_8011BD08(StgRec *arg0, s32 arg1) {
     return 0;
 }
 
+#ifdef NON_MATCHING
+/* PS1-layout: the 24 radial-emission bands, eight bytes each. */
+typedef struct { s16 start, radius, angle, height; } StgRingBand;
+PS1_LAYOUT(StgRingBand, 8);
+extern StgRingBand D_80132DFC[];
+u32 *func_8002D464(void);
+/* Draws the active radial bands for one byte-selected actor slot.
+ * Reads the band table and age again after allocating each packet.
+ * Computes wrapped trig offsets, captures source coordinates, then fills the packet.
+ * The allocator is required to return the packet the original code dereferences. */
+void func_8011BDD8(StgRec *record, s32 index) {
+    u32 slot = (u8)index;
+    /* ASM 0x8011C03C/0x8011C044 masks the counter to a byte.
+     * Wide counter: 120 lines, 624/680 B; byte counter: 112 lines, 632/680 B. */
+    u8 band;
+    u32 *packet;
+    s32 age, angle, offset;
+    s32 delta;
+    s16 radius, height;
+    StgPos position;
+    u32 shade;
+
+    for (band = 0; band < 24; band++) {
+        age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
+        if (D_80132DFC[band].start < age && age < D_80132DFC[band].start + 16) {
+            packet = func_8002D464();
+            age = *PS1_P(s8, PS1_A(record) + 0x4B2 + slot);
+            delta = age - (u16)D_80132DFC[band].start;
+            angle = (D_80132DFC[band].angle + (s16)delta * 24) & 0xFFF;
+            height = (s16)(D_80132DFC[band].height - delta * (D_80132DFC[band].height / 16));
+            radius = (s16)(D_80132DFC[band].radius - delta * (D_80132DFC[band].radius / 16));
+            shade = (s16)delta < 16 ? ((s16)delta + 1) * 8 : 128;
+            offset = (s32)((u32)rsin(angle) * (u32)radius) >> 12;
+            position.x = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x14) + offset;
+            offset = (s32)((u32)rcos(angle) * (u32)radius) >> 12;
+            position.z = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x18) + offset;
+            position.y = *PS1_P(u16, ((StgRecSlots *)record)->f4A0 + slot * 0x10C + 0x16) + height;
+            packet[1] = 0x2E000000u | ((shade & 255) << 16) | ((shade & 255) << 8) | (shade & 255);
+            packet[2] = ((u32)(s32)position.y << 16) + (u32)(s32)position.x;
+            packet[7] = 0x3F40;
+            packet[9] = 0x3F5F;
+            packet[3] = 0x3D482040;
+            packet[5] = 0x002E205F;
+            packet[6] = (s16)delta + 8;
+            packet[8] = 0;
+            packet[4] = (s32)position.z;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BDD8);
+#endif
 
 #ifdef NON_MATCHING
 extern u8 D_80132EBC[];

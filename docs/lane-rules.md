@@ -13,6 +13,13 @@ every commit. Use only the `servbot` verbs on your own task that the prompt list
 **Start.** `git merge --no-ff master` (`make check` green). That merge commit is your range base, unless the brief says otherwise. Fixes a review
 asks for come as an addendum at the end of your brief. Do them first. Never reset, amend or rebase commits that are parked, in review or merged.
 
+**Merge conflicts with master.** Resolve the routine ones yourself (user 2026-10-30); don't stop BLOCKED for them:
+- `docs/claims.md`, `docs/naming.md` and other row lists: keep **both** sides' rows.
+- A file your lane's range did not change: take master's version (`git checkout --theirs PATH`).
+- The same lines on both sides in a different order (e.g. `src/pc/functest/wraps.c`): keep master's order and **one** copy of each line.
+Then `make check` and `make pc-check` on the merged tree before the merge commit. List each resolution in your report. Stop BLOCKED only
+when a function your lane's own range changed conflicts with master, and name the function and the master commit.
+
 **Per function** (the loop in `CLAUDE.md`). Tiers: ASM → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, with an equivalence test) → MATCHING
 (plain C).
 - **MATCHING means plain C.** The rulings (`docs/compiler.md` section 7; the user rules any new case):

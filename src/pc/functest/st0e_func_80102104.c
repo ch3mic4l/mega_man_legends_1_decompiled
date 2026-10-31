@@ -241,11 +241,11 @@ void functest_st0e_func_80102104(void) {
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)((k * 131u + 7u) >> 3);
     /* literal rows: the type selector (record index = selector & 15), a seed */
-    for (i = 0; i < 20; i++) {
+    for (i = 0; i < 256; i++) {
         char name[32];
 
         snprintf(name, sizeof name, "row %u", i);
-        FT_CHECK(run_case(name, 0x40u + i * 7u, i == 19 ? 0xFFu : i, 1, NULL));
+        FT_CHECK(run_case(name, 0x40u + i * 7u, i, 1, NULL));
     }
     for (i = 0; i < 3000; i++) {
         char name[32];
