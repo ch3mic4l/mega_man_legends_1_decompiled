@@ -1084,7 +1084,8 @@ class MainDefs:
     def get(self, name):
         if name in self.found:
             return self.found[name]
-        define = re.compile(r"^[A-Za-z_][^;()=\n]*\b" + re.escape(name) + r"\s*\([^;{}]*\)\s*\{", re.M)
+        define = re.compile(r"^[A-Za-z_][^;()=\n]*\b" + re.escape(name) +
+                            r"\s*\([^;{}]*\)(?:\s*[^\s;{}()][^;{}()]*;)*\s*\{", re.M)
         out = None
         for p, txt in self._files().items():
             if not define.search(txt):

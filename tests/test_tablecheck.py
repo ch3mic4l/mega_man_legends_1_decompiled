@@ -637,6 +637,22 @@ def test_a_main_handler_with_the_table_type_is_clean(tmp_path, capsys):
     assert code == 0, out
 
 
+@pytest.mark.parametrize("param_type, expected", [("u8", 1), ("Rec", 0)])
+def test_a_main_knr_handler_is_typed(tmp_path, capsys, param_type, expected):
+    elf, main_elf = main_target_case(tmp_path, f"void func_8001DEDC(arg0)\n{param_type} *arg0;\n{{}}\n")
+    code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf), "--funcs", "func_8001DEDC")
+    assert code == expected, out
+    if expected:
+        assert "func_8001DEDC (definition void (arg0)) is called through D_80100100 as void (Rec *)" in out
+    else:
+        assert "clean" in out
+
+
+def test_main_prototype_does_not_select_an_unrelated_definition(tmp_path):
+    tree(tmp_path, "", main="void func_8001DEDC(Rec *);\nvoid unrelated(void) {}\n")
+    assert tablecheck.MainDefs(tmp_path).get("func_8001DEDC") is None
+
+
 def test_a_main_asm_handler_and_a_missing_main_elf_are_not_findings(tmp_path, capsys):
     elf, main_elf = main_target_case(tmp_path, 'INCLUDE_ASM("asm/us/nonmatchings/m", func_8001DEDC);\n')
     code, out, _ = run(tmp_path, capsys, elf, "--main-elf", str(main_elf))
