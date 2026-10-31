@@ -151,6 +151,12 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
 FUNCTEST_DOUBLES = [
+    # Scene orchestration: record same-object calls only while its fixture is active.
+    ("src/main/game_800203A8.c", "func_80020A4C", "real"),
+    ("src/main/game_800203A8.c", "func_80020BB4", "real"),
+    ("src/main/game_800203A8.c", "func_80023C08", "real"),
+    ("src/main/game_800203A8.c", "func_800272D0", "real"),
+
     ("src/main/game_800203A8.c", "func_80022A94", "real"),
                     ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
