@@ -95,7 +95,7 @@ All retained bodies remain FUNCTIONAL. Every eligible function already has an in
 |---|---:|---|---:|---|
 | st0b `func_80114DAC` | 22 → 21 | FUNCTIONAL; grouped colour-channel OR tree | 144/144 | Register allocation for record/counter, shift scheduling and free-call delay slot; typed scale view and counter preloads do not improve it. |
 | st0b `func_801071D0` | 29 → 14 | FUNCTIONAL; typed two-word initialization and markers in slots 3..8 | 196/200 | Frame 0x20 versus 0x30, outgoing stack store and delay slot; the real three-argument callee signature is unchanged. |
-| st0b `func_80117B14` | 56 → 7 | FUNCTIONAL; typed six-byte row and direct comparison branches | 316/316 | Two comparison load orders; required 30-minute NFS permuter pending. |
+| st0b `func_80117B14` | 56 → 7 | FUNCTIONAL; typed six-byte row and direct comparison branches | 316/316 | Two comparison load orders; completed 30-minute NFS permuter yields no usable improvement. |
 | st0b `func_80113324` | 43 → 36 | FUNCTIONAL; typed two-word quad sources and entry counter | 248/236 | Frame 0x30 versus 0x28 and saved UV-table base; scalar table aliases or artificial reloads were not introduced. |
 | st0b `func_801058E4` | 135 → 99 | FUNCTIONAL; typed actor-tail flags, timers and waypoint state | 1248/1252 | Frame 0x38 versus 0x50, saved registers and repeated post-call loads; inline field views regress the figure. |
 | st0b `func_80116728` | 46 → 46 | FUNCTIONAL; unchanged | 772/772 | Typed player view and named pointer forms do not improve the load/sign-extension and call scheduling. No callee arguments or prototypes changed. |
@@ -107,7 +107,9 @@ Further ordinary quad-loop probes (one-based count or a typed entry cursor) give
 
 ## Remaining ranking
 
-All entries remain FUNCTIONAL; this is the next retry order after this pass. The trigger's required farm run is still pending (local job `j422`, farm job `wk06b9z5`, 8 cores, 1800 seconds, NFS). Its real data declarations and row type are outside the mutated function. A task-scoped launcher supplies the task tag directly, avoiding an unauthorized `servbot current` query in the stock helper.
+All entries remain FUNCTIONAL; this is the next retry order after this pass. The trigger's required farm run completed (local job `j422`, farm job `wk06b9z5`, big-box, 8 cores, 1800 seconds, NFS; 131,641 iterations). The worker reached its intended deadline (rc 124); collection exited 0. Its real data declarations and row type were outside the mutated function. A task-scoped launcher supplied the task tag directly, avoiding an unauthorized `servbot current` query in the stock helper.
+
+None of its 11 output candidates is retained. The best permuter score (70) parks constant 5 in a local; other outputs include a parked constant 1, uninitialized pointers, self-assignment, redundant aliases or split comparisons. All outputs were rebuilt through the real unit's -G0 pipeline: 23–32 lines off at 316 B, versus the retained 7 lines at 316 B (permuter scores are not real-unit distances). Merely reversing the z comparison operands without the constant local gives 9 lines and 320/316 B. No device-free match or improvement resulted; the seven-line form and its test remain unchanged.
 
 | Rank | Overlay / function | Lines off | Built/expected B |
 |---:|---|---:|---:|
