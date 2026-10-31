@@ -3315,7 +3315,53 @@ void Stg_row_prims_emit(u8 *obj) {
     } while ((u32)(count & 0xFF) < 6U);
 }
 
+#ifdef NON_MATCHING
+extern s16 D_8011B668[];
+void func_801102A4(StgRec *r, u16 unused_z, u8 unused_count) {
+    s32 i;
+    (void)unused_z;
+    (void)unused_count;
+    for (i = 0; i < 24; i++) {
+        s16 t = (s16)r->fCC;
+        s16 base = D_8011B668[i * 4];
+        if (base < t && t < base + 16) {
+            u32 *packet = func_8002D464();
+            s32 delta = (u32)r->fCC - (u16)D_8011B668[i * 4];
+            s16 d = (s16)delta;
+            s32 angle = ((u16)D_8011B668[i * 4 + 2] + d * 24) & 0xfff;
+            s32 h = D_8011B668[i * 4 + 3];
+            s32 radius = D_8011B668[i * 4 + 1];
+            s32 rise = (u32)h - (u32)delta * (u32)(h / 16);
+            s16 radial = (u32)radius - (u32)delta * (u32)(radius / 16);
+            s32 red = d < 8 ? (d + 1) * 12 : 0x60;
+            s32 green = d < 8 ? (d + 1) * 28 : 0xe0;
+            s16 x = (u16)r->pos.x + ((rsin(angle) * (s32)radial) >> 12);
+            s16 z = (u16)r->pos.z + ((rcos(angle) * (s32)radial) >> 12);
+            s16 y = (u16)r->pos.y + (u32)rise;
+            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            packet[3] = 0x3d482040;
+            packet[4] = (s32)z;
+            packet[5] = 0x2e205f;
+            packet[6] = 0x40;
+            packet[7] = 0x3f40;
+            packet[8] = 0;
+            packet[9] = 0x3f5f;
+            t = d;
+        }
+        if (t == (s32)D_8011B668[i * 4] + 16) {
+            u16 width;
+            r->f0B--;
+            memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
+            width += 8;
+            memcpy((u8 *)r + 0x98 /* PS1-layout */, &width, sizeof(width));
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_801102A4);
+#endif
+
 
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80110540);
 
