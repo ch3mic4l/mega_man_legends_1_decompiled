@@ -985,20 +985,20 @@ void func_801050EC(StgHdlRec *h) {
 /* Per-frame step of a cutscene, the twin of func_80104344 with stage entry 4: sets the player's counter on its first frame,
  * lifts the player's saved position by 5 units each frame and on frame 0x96 files the stage request and moves the handler on. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: request stores follow the asm order; unsigned addition defines the wrapping position update. */
 void func_80105234(StgHdlRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (((StgRec *)h)->f10 == 1) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x40;
     }
-    pl->savedFix.z += 0x50000;
+    pl->savedFix.z = (u32)pl->savedFix.z + 0x50000u;
     pl->savedPos.z = pl->savedFix.z >> 16;
     if (((StgRec *)h)->f10 == 0x96) {
-        D_800C356C = 1; /* stored first in the C (the scheduler moves it below the next three): the constant 1 is loaded before 6 in the original */
         D_800C356E = 6;
         D_800C356F = 4;
         D_800C3571 = 0xA;
+        D_800C356C = 1;
         D_800C356D = 0;
         D_800C3570 = 0xFF;
         ((StgRec *)h)->f0B = 1;
