@@ -8,6 +8,7 @@
 #include "memmap.h"
 #include "runtime.h"
 #include <string.h>
+#include <stdint.h>
 
 void func_80027678(void);
 s32 __real_func_80027F78(u8 *pl, u32 *ot);
@@ -145,7 +146,7 @@ void functest_func_80027678(void) {
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     memcpy(saved_sp, MEMMAP_PTR(SCRATCHPAD(0)), PS1_SCRATCH_SIZE);
     one(1, 2, 2, 2, 2, 1, 1, 0, 0);
-    one(0x80000000u, 2, 2, 2, 2, 1, 1, 1, 0);
+    one((u32)INT32_MIN, 2, 2, 2, 2, 1, 1, 1, 0);
     for (i = 0; i < sizeof bits; ++i) for (j = 0; j < sizeof bits; ++j) {
         one(0, bits[i], bits[j], bits[j], bits[i], 0, 0, 0, 0);
         one(0, bits[i], bits[j], bits[j], bits[i], 1, 0xFFFFFFFFu, 1, 0);

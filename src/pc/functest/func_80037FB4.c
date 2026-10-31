@@ -9,6 +9,7 @@
 #include "wraps.h"
 #include <stdint.h>
 #include <string.h>
+#include <stdint.h>
 void func_80037FB4(s32 *, s32, s32, s32);
 static u8 saved[PS1_RAM_SIZE], expected[PS1_RAM_SIZE];
 static u8 saved_sp[PS1_SCRATCH_SIZE], expected_sp[PS1_SCRATCH_SIZE];
@@ -80,7 +81,7 @@ static void one(unsigned amount, u32 address) {
     if (amount >= 32) {
         for (i = 0; i < 4; ++i) eye[i] = signed_word(rng());
         distance = signed_word(rng()); yaw = signed_word(rng()); pitch = signed_word(rng());
-        if (amount == 32) { eye[0] = signed_word(0x80000000u); eye[1] = 0x7FFFFFFF; pitch = signed_word(0x80000000u); distance = pitch; }
+        if (amount == 32) { eye[0] = INT32_MIN; eye[1] = 0x7FFFFFFF; pitch = INT32_MIN; distance = pitch; }
     }
     if (address) memcpy(ps1ram + address, eye, 16);
     g_scratch[0x74] = amount;

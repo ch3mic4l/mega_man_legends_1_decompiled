@@ -8,6 +8,7 @@
 #include "runtime.h"
 #include "memmap.h"
 #include "wraps.h"
+#include "psyq/libgpu.h"
 #include <string.h>
 
 void func_8003A918(u8 *);
@@ -45,7 +46,7 @@ static void colour_hook(SVECTOR *in, CVECTOR *rgb, CVECTOR *out) {
     FT_CHECK(rgb->r == 128 && rgb->g == 128 && rgb->b == 128);
     out->r = event->colour; out->g = event->colour >> 8; out->b = event->colour >> 16; out->cd = 0xDE;
     memcpy(&word, expected + event->address, 4);
-    word = (word & 0xFF000000u) | event->colour;
+    word = (word & ~(u32)PSX_TAG_ADDR_MASK) | event->colour;
     memcpy(expected + event->address, &word, 4);
     ++cursor; phase = 0;
 }
@@ -95,7 +96,7 @@ static void one(unsigned amount, int boundary) {
         }
         while (maximum >= 0x6883) { maximum /= 2; ++shift; }
         for (axis = 0; axis < 3; ++axis) event->scaled[axis] = floor_shift(event->normal[axis], shift);
-        event->colour = rng() & 0xFFFFFFu;
+        event->colour = rng() & PSX_TAG_ADDR_MASK;
     }
     memcpy(expected, ps1ram, PS1_RAM_SIZE);
     ft_hook_OuterProduct0 = cross_hook; ft_hook_VectorNormal = normal_hook; ft_hook_NormalColorCol = colour_hook;
