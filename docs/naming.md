@@ -2480,3 +2480,6 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | m7-stageasm39 | st06 `0x80114DC4` kept; `saved`, `distance`, `frames_left` | func / locals | Saved-position countdown and occupancy-mask update; actor identity remains unknown. |
 
 | m7-stageasm39 | st19 `0x80104548` kept; `owner`, `target`, `saved_position`, `turn` | func / locals | Target-following position and heading step; scene-specific object identity remains unknown. |
+
+| m7-stageasm39 | st0e `0x801080AC` kept; `object`, `velocity` | func / locals | Spin-down, marker clear and heading-selected reset effect; object identity is unknown. |
+| m7-stageasm39 | st0e `0x80105228` kept; `object`, `motion`, `descriptors`, `descriptor`, `kind`, `index` | func / locals | Active-motion initialization and descriptor-kind lookup; object identity is unknown. |

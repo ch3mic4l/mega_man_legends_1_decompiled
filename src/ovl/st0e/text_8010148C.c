@@ -1934,38 +1934,37 @@ void func_801051B0(StgRec *arg0) {
                   *(u32 *)((u8 *)arg0 + 0x370) /* PS1-layout */ | 0x04000000, 0, 0);
 }
 
-/* Does nothing while the word at +0x358 is zero. Otherwise, with f09 == 1: fAC = 1, f44 = 0x180, f46 = -0xF0, f4E = 0, func_8001A050(0x158, &pos)
- * and state = 0; with any other f09: f44 = 0x180, f46 = f4E = 0, the word at +0x370 = byte 0xA of the D_80098844[f02] entry and state = 1.
- * Both then set the halfword at +0x378 to 0x3C and f09 to 3. */
-void func_80105228(StgRec *rec) {
-    u32 *tbl;
-    u8 *ent;
-    St0eMotionBlock *s1;
-    s32 v;
-    u32 idx;
+/* Starts the active motion: the sound branch enters state 0; other modes use the descriptor kind.
+ * Both paths reset the motion timer and enter mode 3. */
+void func_80105228(StgRec *object) {
+    u32 *descriptors;
+    u8 *descriptor;
+    St0eMotionBlock *motion;
+    s32 kind;
+    u32 index;
 
-    s1 = (St0eMotionBlock *)((u8 *)rec + 0x348); /* PS1-layout: the sub-record at +0x348 */
-    if (s1->active != 0) { /* PS1-layout: a word inside f354 */
-        if (rec->f09 == 1) {
-            rec->fAC = 1;
-            rec->f44 = 0x180;
-            rec->f46 = -0xF0;
-            rec->f4E = 0;
-            func_8001A050(0x158, &rec->pos);
-            rec->state = 0;
+    motion = (St0eMotionBlock *)((u8 *)object + 0x348); /* PS1-layout: the sub-record at +0x348 */
+    if (motion->active != 0) { /* PS1-layout: a word inside f354 */
+        if (object->f09 == 1) {
+            object->fAC = 1;
+            object->f44 = 0x180;
+            object->f46 = -0xF0;
+            object->f4E = 0;
+            func_8001A050(0x158, &object->pos);
+            object->state = 0;
         } else {
-            rec->f44 = 0x180;
-            idx = rec->f02;
-            tbl = PS1_P(u32, D_80098844);
-            rec->f46 = 0;
-            rec->f4E = 0;
-            ent = PS1_P(u8, tbl[idx]);
-            v = ent[0xA]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
-            rec->state = 1;
-            s1->kind = v; /* PS1-layout: f370 as s32 */
+            object->f44 = 0x180;
+            index = object->f02;
+            descriptors = PS1_P(u32, D_80098844);
+            object->f46 = 0;
+            object->f4E = 0;
+            descriptor = PS1_P(u8, descriptors[index]);
+            kind = descriptor[0xA]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
+            object->state = 1;
+            motion->kind = kind; /* PS1-layout: f370 as s32 */
         }
-        s1->timer = 0x3C; /* subrecord timer */
-        rec->f09 = 3;
+        motion->timer = 0x3C; /* subrecord timer */
+        object->f09 = 3;
     }
 }
 
@@ -3425,27 +3424,25 @@ void func_80108084(StgRec *rec) {
 
 void func_801080A4(StgRec *arg0) {}
 
-/* Step: while f54 is not 0xC00, subtracts 0xA from f4C and adds f4C to f54 (masked with 0xFFF). Once f54 is below 0xC00 it sets f54 and f09
- * to 0, sets f03 to 8 and calls func_8002F9C4, clears the byte at +0xFB and calls func_8001A050(0x107, &pos). It then calls
- * func_8003AC9C(func_80048D08(1, p), flags) with p = (-0xB00, -0x181, -0xD00) and flags 0x30802 when f56 is 0, otherwise p = (-0x1B00,
- * -0x181, -0x1100) and flags 0x30702. */
-void func_801080AC(StgRec *rec) {
+/* Spins the object down, then clears its marker and spawns the matching reset effect.
+ * The heading selects one of two map positions and effect keys. */
+void func_801080AC(StgRec *object) {
     s16 spawn_pos[3];
-    u32 spin;
+    u32 velocity;
 
-    if (rec->f54 != 0xC00) {
-        spin = (u16) rec->f4C - 0xA;
-        rec->f4C = spin;
-        rec->f54 = ((rec->f54 + spin) & 0xFFF);
+    if (object->f54 != 0xC00) {
+        velocity = (u16) object->f4C - 0xA;
+        object->f4C = velocity;
+        object->f54 = ((object->f54 + velocity) & 0xFFF);
     }
-    if (rec->f54 < 0xC00) {
-        rec->f54 = 0;
-        rec->f03 = 8;
-        func_8002F9C4((u8 *) rec, &rec->f03);
-        rec->f09 = 0;
-        ((St0eMarkerHead *)rec)->marker_enabled = 0;
-        func_8001A050(0x107, &((StgMove *) rec)->pos);
-        if (rec->f56 == 0) {
+    if (object->f54 < 0xC00) {
+        object->f54 = 0;
+        object->f03 = 8;
+        func_8002F9C4((u8 *) object, &object->f03);
+        object->f09 = 0;
+        ((St0eMarkerHead *)object)->marker_enabled = 0;
+        func_8001A050(0x107, &((StgMove *) object)->pos);
+        if (object->f56 == 0) {
             spawn_pos[0] = -0xB00;
             spawn_pos[1] = -0x181;
             spawn_pos[2] = -0xD00;
