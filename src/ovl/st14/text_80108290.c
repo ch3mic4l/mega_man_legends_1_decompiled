@@ -2367,6 +2367,7 @@ void func_8010C35C(StgRec *arg0) {
 
 void func_8010C490(StgRec *arg0);
 #ifdef NON_MATCHING
+/* Applies the landing impulse, then advances the actor. */
 void func_8010C39C(StgRec *arg0) {
     func_8010C490(arg0);
     if ((s8)arg0->f74 == 0) {

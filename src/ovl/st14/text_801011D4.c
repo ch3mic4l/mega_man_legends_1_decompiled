@@ -2409,6 +2409,7 @@ static s16 st14_spark_radius(const u8 *e) {
 static void st14_spark_set_radius(u8 *e, s16 value) {
     memcpy(e + 6, &value, sizeof value);
 }
+/* Advances four sparks and emits their line packets. */
 void func_801059A8(StgRec *arg0) {
     StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
     u8 *entries = (u8 *)arg0 + 0x28; /* PS1-layout: four 8-byte entries in the record */

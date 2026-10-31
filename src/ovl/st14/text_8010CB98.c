@@ -3201,6 +3201,7 @@ PS1_LAYOUT(St14ScrollDB, 0x8c);
 extern St14ScrollRow D_801161B0[];
 extern u32 D_80098934[];
 
+/* Scrolls the two enabled strips and advances their phase. */
 void func_80112868(StgRec *r) {
     St14ScrollRow *row = &D_801161B0[r->f03];
     s32 a = r->state;
