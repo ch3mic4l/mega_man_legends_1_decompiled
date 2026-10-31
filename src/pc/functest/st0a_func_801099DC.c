@@ -6,10 +6,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0a__func_801099DC(u8 *);
-void st0c__func_8010695C(u8 *);
-void st10__func_80106680(u8 *);
-void st11__func_80105298(u8 *);
+void st0a__func_801099DC(StgRec *);
+void st0c__func_8010695C(StgRec *);
+void st10__func_80106680(StgRec *);
+void st11__func_80105298(StgRec *);
 #define REC 0x1d0000u
 #define PLAYER 0xb51b0u
 static int nturn, nsound, nmove, nprobe, nground, nstep, flags;
@@ -39,7 +39,7 @@ static void tick(u8 *p,int reload,int id) {
     if(*p==0) { sound_id[nsound++]=id; *p=reload; } else --*p;
 }
 void functest_st0a_func_801099DC(void) {
-    void (*const f[])(u8 *)={st0a__func_801099DC,st0c__func_8010695C,st10__func_80106680,st11__func_80105298};
+    void (*const f[])(StgRec *)={st0a__func_801099DC,st0c__func_8010695C,st10__func_80106680,st11__func_80105298};
     const int turns[][3]={{0,0,0},{3,4,-2},{-3,4,2},{3,-4,-1}};
     const int collisions[]={0,0xf00,0x3000};
     u8 *saved=malloc(PS1_RAM_SIZE), model[sizeof(StgRec)];
@@ -81,7 +81,7 @@ void functest_st0a_func_801099DC(void) {
         exsound=nsound; nsound=nturn=nmove=nprobe=nground=nstep=0; expected_turns=count;
         ft_hook_func_80031BEC=turn; ft_hook_func_8001A050=sound; ft_hook_func_8002FEA4=move;
         ft_hook_func_8004B414=probe; ft_hook_func_80048E6C=ground; ft_hook_stage34_step=step;
-        f[n](r);
+        f[n]((StgRec *)r);
         ft_hook_func_80031BEC=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_8002FEA4=NULL;
         ft_hook_func_8004B414=NULL; ft_hook_func_80048E6C=NULL; ft_hook_stage34_step=NULL;
         FT_CHECK(nturn==count && nsound==exsound && nmove==exmove && nprobe==exprobe && nground==exground && nstep==exstep);

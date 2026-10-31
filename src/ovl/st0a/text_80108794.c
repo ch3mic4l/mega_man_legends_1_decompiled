@@ -901,8 +901,7 @@ static s32 stage34_turn(StgRec *r, s16 angle, s32 limit) {
 
 void func_8010A6C0(StgRec *);
 /* Turns the actor toward its target and updates its movement and sound timers. */
-void func_801099DC(u8 *h) {
-    StgRec *r = (StgRec *)h;
+void func_801099DC(StgRec *r) {
     u8 *timers = (u8 *)&r->f330;
     s32 mode = r->f03 & 0xF;
     s16 turn;
@@ -1045,7 +1044,7 @@ void func_801099DC(u8 *h) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_801099DC);
 #endif
 
-void func_801099DC(u8 *);
+void func_801099DC(StgRec *);
 void func_80109978(StgRec *arg0);
 /* The same function as st0c's func_80106E8C (identical asm: tools/families.py). */
 void func_80109F0C(StgRec *arg0) {
@@ -1070,7 +1069,7 @@ void func_80109F0C(StgRec *arg0) {
         arg0->f32E = arg0->f32E - 1;
         if (*((u8 *)arg0 + 0x332) /* PS1-layout */ & 0x10) {
             arg0->f09 = 1;
-            func_801099DC((u8 *)arg0);
+            func_801099DC(arg0);
         }
     } else {
         arg0->f09 = 0;

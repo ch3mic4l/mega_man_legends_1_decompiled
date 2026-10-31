@@ -656,8 +656,7 @@ static s32 stage34_turn(StgRec *r, s16 angle, s32 limit) {
 
 void func_80107640(StgRec *);
 /* Turns the actor toward its target and updates its movement and sound timers. */
-void func_8010695C(u8 *h) {
-    StgRec *r = (StgRec *)h;
+void func_8010695C(StgRec *r) {
     u8 *timers = (u8 *)&r->f330;
     s32 mode = r->f03 & 0xF;
     s16 turn;
@@ -800,7 +799,7 @@ void func_8010695C(u8 *h) {
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_8010695C);
 #endif
 
-void func_8010695C(u8 *);
+void func_8010695C(StgRec *);
 
 /* When the halfword f32E is non-zero: func_8001A050(0xDB, &pos) when the byte at 0x333 has both masks 0x18; f56 += func_80031BEC(pos, player pos, f56 & 0xFFF, 0xC) (& 0xFFF); f44 = 0xA0;
  * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); func_8002FEA4(arg0, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and func_8010695C(arg0).
@@ -827,7 +826,7 @@ void func_80106E8C(StgRec *arg0) {
         arg0->f32E = arg0->f32E - 1;
         if (*((u8 *)arg0 + 0x332) /* PS1-layout */ & 0x10) {
             arg0->f09 = 1;
-            func_8010695C((u8 *)arg0);
+            func_8010695C(arg0);
         }
     } else {
         arg0->f09 = 0;
