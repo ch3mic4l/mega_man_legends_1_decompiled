@@ -2436,3 +2436,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st06 0x80104344` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and its integer copy each frame; frame 0x96 requests stage 6, entry 1. Public naming waits for the cutscene identity. |
+
+## m7-stageasm35 entry-four cutscene lift (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x80105234` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and integer copy; frame 0x96 requests stage 6, entry 4. The cutscene identity remains uncertain. |

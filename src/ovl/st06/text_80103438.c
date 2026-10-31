@@ -982,27 +982,27 @@ void func_801050EC(StgHdlRec *h) {
     }
 }
 
-/* Per-frame step of a cutscene, the twin of func_80104344 with stage entry 4: sets the player's counter on its first frame,
- * lifts the player's saved position by 5 units each frame and on frame 0x96 files the stage request and moves the handler on. */
+/* Lift the player's saved position by five units each frame. Initialize the linked record on frame one,
+ * then request stage 6, entry 4 and advance the handler on frame 0x96. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: request stores follow the asm order; unsigned addition defines the wrapping position update. */
-void func_80105234(StgHdlRec *h) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+void func_80105234(StgHdlRec *hdr) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (((StgRec *)h)->f10 == 1) {
-        PS1_P(StgRec, ((StgRec *)h)->f24)->f44 = 0x40;
+    if (((StgRec *)hdr)->f10 == 1) {
+        PS1_P(StgRec, ((StgRec *)hdr)->f24)->f44 = 0x40;
     }
-    pl->savedFix.z = (u32)pl->savedFix.z + 0x50000u;
-    pl->savedPos.z = pl->savedFix.z >> 16;
-    if (((StgRec *)h)->f10 == 0x96) {
+    player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
+    player->savedPos.z = player->savedFix.z >> 16;
+    if (((StgRec *)hdr)->f10 == 0x96) {
         D_800C356E = 6;
         D_800C356F = 4;
         D_800C3571 = 0xA;
         D_800C356C = 1;
         D_800C356D = 0;
         D_800C3570 = 0xFF;
-        ((StgRec *)h)->f0B = 1;
-        ((StgRec *)h)->state = 0;
+        ((StgRec *)hdr)->f0B = 1;
+        ((StgRec *)hdr)->state = 0;
         func_8001F158();
     }
 }
