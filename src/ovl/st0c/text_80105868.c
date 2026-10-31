@@ -2074,7 +2074,7 @@ void func_80109814(StgRec *arg0) {
         if (temp_v1_2 >= 0x800) {
             *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ = 0x1000 - temp_v1_2;
         }
-        *(s16 *)((u8 *)arg0 + 0xE8) /* PS1-layout */ = ((s16) (u16) *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)arg0 + 0xE8) /* PS1-layout */ = (*(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ / 2);
     }
 }
 
