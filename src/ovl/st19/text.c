@@ -2104,9 +2104,10 @@ void func_801044B4(u8 *arg0) {
 }
 
 /* Follows the selected target from a saved offset and turns toward it.
- * Finishing the turn clears the motion flags unless the target remains in state 5. */
-void func_80104548(u8 *h) {
-    StgRec *owner = (StgRec *)h; /* table handler type */
+ * Finishing the turn clears the motion flags unless the target remains in state 5.
+ * The scene-specific object identity remains unknown. */
+void func_80104548(u8 *owner_bytes) {
+    StgRec *owner = (StgRec *)owner_bytes; /* table handler type */
     StgRec *target;
     StgPos *saved_position;
     s16 turn; /* NEEDED: s32 gives 3 lines off, 256 vs 260 B. */

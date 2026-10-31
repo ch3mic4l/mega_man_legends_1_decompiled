@@ -19,9 +19,9 @@
 #include "ovl/st0e_decls.h"
 typedef struct {
     u8 pad00[8];
-    u32 hit;
+    u32 hit; /* func_80107C94 clears the marker hit word after spawning. */
     u8 pad0C[0x23];
-    u8 enabled;
+    u8 enabled; /* func_80107C94 sets the marker byte before spawning. */
 } St0eMarkerBlock;
 PS1_LAYOUT(St0eMarkerBlock, 0x30);
 STATIC_ASSERT(STG_OFF(St0eMarkerBlock, hit) == 8, marker_hit_offset);
@@ -29,18 +29,18 @@ STATIC_ASSERT(STG_OFF(St0eMarkerBlock, enabled) == 0x2F, marker_enabled_offset);
 
 typedef struct {
     u8 pad00[0x10];
-    s32 active;
+    s32 active; /* func_80105228 gates initialization on this word. */
     u8 pad14[0x14];
-    s32 kind;
+    s32 kind; /* func_80105228 copies the selected descriptor byte here. */
     u8 pad2C[4];
-    s16 timer;
+    s16 timer; /* func_80105228 starts the 0x3C countdown. */
 } St0eMotionBlock;
 PS1_LAYOUT(St0eMotionBlock, 0x34);
 
 
 typedef struct {
     u8 pad[0xFB];
-    u8 marker_enabled;
+    u8 marker_enabled; /* func_801080AC clears the marker byte on reset. */
 } St0eMarkerHead;
 PS1_LAYOUT(St0eMarkerHead, 0xFC);
 STATIC_ASSERT(STG_OFF(St0eMarkerHead, marker_enabled) == 0xFB, marker_flag);
@@ -1945,7 +1945,7 @@ void func_801051B0(StgRec *arg0) {
 }
 
 /* Starts the active motion: the sound branch enters state 0; other modes use the descriptor kind.
- * Both paths reset the motion timer and enter mode 3. */
+ * Both paths reset the motion timer and enter mode 3; the object identity is unknown. */
 void func_80105228(StgRec *object) {
     u32 *descriptors;
     u8 *descriptor;
@@ -3429,7 +3429,7 @@ void func_80108084(StgRec *rec) {
 void func_801080A4(StgRec *arg0) {}
 
 /* Spins the object down, then clears its marker and spawns the matching reset effect.
- * The heading selects one of two map positions and effect keys. */
+ * The heading selects one of two map positions and effect keys; their identities are unknown. */
 void func_801080AC(StgRec *object) {
     s16 spawn_pos[3];
     u32 velocity;

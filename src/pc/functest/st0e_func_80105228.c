@@ -4,6 +4,8 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
+#include <stdint.h>
 #include <string.h>
 void st0e__func_80105228(StgRec *);
 static u8 *object;
@@ -19,15 +21,15 @@ static void sound(s16 id,void *pos) {
     phase=1;
 }
 void functest_st0e_func_80105228(void) {
-    static const s32 gates[]={0,1,-1,0x7FFFFFFF,(s32)0x80000000u};
+    static const s32 gates[]={0,1,-1,0x7FFFFFFF,INT32_MIN};
     static const u8 modes[]={0,1,2,255};
     u8 saved[sizeof(StgRec)], saved_table[1024], saved_desc[16], saved_word[4];
     unsigned g,m,index,value,i; FtSound *old=ft_hook_func_8001A050;
     object=ps1ram+0x180000;
     memcpy(saved,object,sizeof saved); memcpy(saved_word,ps1ram+0x98844,4);
     memcpy(saved_table,ps1ram+0x185000,1024); memcpy(saved_desc,ps1ram+0x186000,16);
-    put32(ps1ram+0x98844,0x80185000u);
-    for(i=0;i<256;i++) put32(ps1ram+0x185000+i*4,0xA0186000u);
+    put32(ps1ram+0x98844,PS1_KSEG0_BASE + 0x185000u);
+    for(i=0;i<256;i++) put32(ps1ram+0x185000+i*4,PS1_KSEG1_BASE + 0x186000u);
     ft_hook_func_8001A050=sound;
     for(g=0;g<5;g++) for(m=0;m<4;m++) for(index=0;index<256;index++) for(value=0;value<256;value+=17) {
         for(i=0;i<sizeof expected;i++) expected[i]=(u8)(i*19+index*3+value);
