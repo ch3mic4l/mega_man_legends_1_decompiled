@@ -884,7 +884,7 @@ extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buff
 void func_800175D8(void);
 void func_800175FC(void);
 void func_80016FD4(void);
-void func_80038370(u8 *a, u8 *b);
+void func_80038370(s32 *eye, s32 *target);
 void func_80028DE0(void);
 
 #ifdef NON_MATCHING
@@ -899,7 +899,7 @@ void func_800137D4(void) {
     func_800175D8();
     func_80015428((u8 *)&D_80098AA8); /* the TaskRec above */
     func_80016FD4();
-    func_80038370(D_800979DC, D_800979EC);
+    func_80038370((s32 *)D_800979DC, (s32 *)D_800979EC); /* PS1-layout: two 3-word vectors */
     func_800175FC();
     func_80028DE0();
     ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
