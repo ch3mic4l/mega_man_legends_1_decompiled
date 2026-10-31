@@ -72,7 +72,9 @@ void functest_st06_func_8011EEBC(void) {
     Hit hit, want; StgFx wantfx; int expected_events[16], n, state, t, hitcase, permit, bit;
     FtGenHook *oldgen=ft_gen_hook, *oldalloc=ft_hook_debris;
     FtTurnVec *oldrot=ft_hook_Offset_rotate_y; FtSound *oldsound=ft_hook_func_8001A050;
+    int oldevent=ft_st06_event_wrap;
     memcpy(&saved,r,sizeof saved); ft_gen_hook=gen; ft_hook_debris=alloc_hook; ft_hook_Offset_rotate_y=rotate; ft_hook_func_8001A050=sound; active=r;
+    ft_st06_event_wrap=1;
     for(state=0;state<4;state++) for(t=0;t<8;t++) for(hitcase=0;hitcase<5;hitcase++) for(permit=0;permit<2;permit++) for(bit=0;bit<2;bit++) {
         memset(r,0,sizeof *r); memset(&hit,0,sizeof hit); memset(&effect,0x5a,sizeof effect);
         r->state=state; r->f0C=timer[t]; r->f56=-123; r->pos.x=200; r->pos.y=-300; r->pos.z=400;
@@ -86,4 +88,5 @@ void functest_st06_func_8011EEBC(void) {
         if(count==n) FT_CHECK(memcmp(events,expected_events,n*sizeof(int))==0);
     }
     ft_gen_hook=oldgen; ft_hook_debris=oldalloc; ft_hook_Offset_rotate_y=oldrot; ft_hook_func_8001A050=oldsound; memcpy(r,&saved,sizeof saved);
+    ft_st06_event_wrap=oldevent;
 }

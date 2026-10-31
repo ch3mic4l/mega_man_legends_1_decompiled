@@ -495,12 +495,14 @@ u8 *__wrap_func_80031518(void) {
 
 /* st05_func_801188C0 opts into collision IDs; st1a_func_8011BA74 opts
  * into FTG_D854. st08_func_801018CC opts into FTG_D854 / FTG_E3F0;
- * st05_func_80125880 opts into FTG_E3F0 only. Other generic-hook
- * fixtures keep the real functions (including func_80016798). */
+ * st05_func_80125880 and st06_func_80103438 / 8011EEBC opt into
+ * FTG_E3F0 only. Other generic-hook fixtures keep the real functions
+ * (including func_80016798). */
 int ft_st05_collision_wrap;
 int ft_st1a_tone_wrap;
 int ft_st08_wrap;
 int ft_st05_fade_wrap;
+int ft_st06_event_wrap;
 void __real_func_8001D854(u8 a);
 void __wrap_func_8001D854(u8 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1D854, FTG_ARG(a), 0, 0);
@@ -510,7 +512,7 @@ void __wrap_func_8001D854(u8 a) {
 void __real_func_8001E3F0(s32 a);
 void __wrap_func_8001E3F0(s32 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
-    else if ((ft_st08_wrap || ft_st05_fade_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
+    else if ((ft_st08_wrap || ft_st05_fade_wrap || ft_st06_event_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
     else __real_func_8001E3F0(a);
 }
 s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
