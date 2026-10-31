@@ -2553,12 +2553,12 @@ s32 func_8004EF90(s16 *box) {
     }
     cy = (s32)((u32)d * (u32)(y1 - y0)) / dx;
     px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
-    xl = x0 + cx;
-    xr = x1 - cx;
+    xl = (s32)((u32)x0 + (u32)cx);
+    xr = (s32)((u32)x1 - (u32)cx);
     if (xl < px && px < xr) {
-        yt = y0 + cy;
+        yt = (s32)((u32)y0 + (u32)cy);
         py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
-        yb = y1 - cy;
+        yb = (s32)((u32)y1 - (u32)cy);
         if (yt < py && py < yb) {
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
