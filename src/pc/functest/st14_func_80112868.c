@@ -7,10 +7,11 @@
 #include <stdlib.h>
 #include <string.h>
 void st14__func_80112868(StgRec *);
+void st0e__func_8010E424(StgRec *);
 #define REC 0x1c0000u
 #define DB 0x1c2000u
 #define PACKET 0x1d0000u
-#define ROW 0x1161b0u
+
 #define DBPTR 0x98934u
 static int flag_result, queries;
 static s32 flag_hook(u32 id) { FT_CHECK(id==0x4321); queries++; return flag_result; }
@@ -26,19 +27,21 @@ static void expect_move(u8 *buf,int index,int x,int y,int width,int height,int d
 }
 void functest_st14_func_80112868(void) {
     u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE];
-    unsigned enabled,mode,step,state_i;
+    unsigned member,enabled,mode,step,state_i;
+    void (*const functions[])(StgRec *)={st14__func_80112868,st0e__func_8010E424};
+    const u32 rows[]={0x1161b0u,0x110c1cu};
     const u8 states[]={0,1,2,17,63};
     FT_CHECK(save!=NULL); if(!save) return;
     memcpy(save,ps1ram,PS1_RAM_SIZE); memcpy(oldscr,g_scratch,sizeof oldscr);
-    for(enabled=0;enabled<2;enabled++) for(mode=0;mode<3;mode++)
+    for(member=0;member<2;member++) for(enabled=0;enabled<2;enabled++) for(mode=0;mode<3;mode++)
     for(step=0;step<2;step++) for(state_i=0;state_i<sizeof states;state_i++) {
         StgRec *r=(StgRec *)(ps1ram+REC); u8 expected[96];
         int a=states[state_i], n=0; u32 link=0x00abcdefu;
         memset(r,0,sizeof *r); memset(ps1ram+PACKET,0x5a,96); memset(expected,0x5a,sizeof expected);
         r->f03=1; r->f0C=mode; r->f0B=step; r->state=a;
-        w16(ps1ram+ROW+12,100); w16(ps1ram+ROW+14,200);
-        w16(ps1ram+ROW+16,300); w16(ps1ram+ROW+18,400);
-        ps1ram[ROW+20]=7; w16(ps1ram+ROW+22,0x4321);
+        w16(ps1ram+rows[member]+12,100); w16(ps1ram+rows[member]+14,200);
+        w16(ps1ram+rows[member]+16,300); w16(ps1ram+rows[member]+18,400);
+        ps1ram[rows[member]+20]=7; w16(ps1ram+rows[member]+22,0x4321);
         w32(ps1ram+DBPTR,(PS1_KSEG0_BASE + DB)); w32(ps1ram+DB+0x88,0x7fabcdefu);
         w32(g_scratch+0x70,(PS1_KSEG0_BASE + PACKET));
         if(enabled) {
@@ -53,7 +56,7 @@ void functest_st14_func_80112868(void) {
             }
         }
         queries=0; flag_result=enabled; ft_hook_Sce_flag_test=flag_hook;
-        st14__func_80112868(r); ft_hook_Sce_flag_test=NULL;
+        functions[member](r); ft_hook_Sce_flag_test=NULL;
         FT_CHECK(queries==1 && r->state==(enabled?((states[state_i]+(step?7:-7))&63):states[state_i]));
         FT_CHECK(rd32(g_scratch+0x70)==(PS1_KSEG0_BASE + PACKET)+n*24);
         FT_CHECK(rd32(ps1ram+DB+0x88)==(0x7f000000u|link));
