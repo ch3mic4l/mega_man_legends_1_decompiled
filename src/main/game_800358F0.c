@@ -182,42 +182,54 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80035C90);
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
-/* The squared distance (in half units) from the point (px, pz) to each live record of one pool, stored at +0x80 + 4 * player: -1 past
- * 0x10000000, else shifted left by 2. */
-static void Near_pool(u8 *rec, s32 count, s32 stride, s32 px, s32 pz, s32 slot) {
-    s32 i;
-
-    for (i = 0; i < count; i++, rec += stride) {
-        u32 d;
-        s32 dx, dz;
-
-        if ((rec[0] | 1) == 0) { /* always false: the original ors the flag byte with 1 */
-            continue;
-        }
-        dx = (*(s16 *)(rec + 0x14) - px) >> 1; /* PS1-layout */
-        dz = (*(s16 *)(rec + 0x18) - pz) >> 1;
-        d = dx * dx + dz * dz;
-        if (d > 0x10000000) {
-            *(s32 *)(rec + 0x80 + slot) = -1;
-        } else {
-            *(s32 *)(rec + 0x80 + slot) = d << 2;
-        }
-    }
-}
-
-/* For both players, the distance of every record of the three pools to the player's position (the halfwords at +0x14 and +0x18 of its
- * record in Player_work, 0x5F4 apart): see Near_pool. */
+/* For both players, update all 16/4/32 pool records. The assembly ORs flags with
+ * one, so even zero-flag records are visited. Differences are halved before
+ * squaring; equality at 0x10000000 is retained, strictly larger sums become -1.
+ * Independent whole-RAM fixture: func_8003606C. */
 void func_8003606C(void) {
-    s32 p;
-
-    for (p = 0; p < 2; p++) {
-        u8 *pl = D_800B51B0 + p * 0x5F4;
-        s32 px = *(s16 *)(pl + 0x14);
-        s32 pz = *(s16 *)(pl + 0x18);
-
-        Near_pool(D_8009F108, 16, 0x3C0, px, pz, p * 4);
-        Near_pool(D_800C3580, 4, 0x5A4, px, pz, p * 4);
-        Near_pool(D_8009CF88, 32, 0x10C, px, pz, p * 4);
+    typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x338]; } Pool16;
+    PS1_LAYOUT(Pool16, 0x3C0);
+    typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x51C]; } Pool4;
+    PS1_LAYOUT(Pool4, 0x5A4);
+    typedef struct { u8 flags, pad01[0x13]; StgPos pos; u8 pad1C[0x64]; u32 distance[2]; u8 tail[0x84]; } Pool32;
+    PS1_LAYOUT(Pool32, 0x10C);
+    PL_WORK *players = (PL_WORK *)D_800B51B0;
+    s32 p, i;
+    for (p = 0; p < 2; ++p) {
+        StgPos at = players[p].pos;
+        {
+            Pool16 *records = (Pool16 *)D_8009F108;
+            for (i = 0; i < 16; ++i) {
+                s32 dx = (records[i].pos.x - at.x) >> 1;
+                s32 dz = (records[i].pos.z - at.z) >> 1;
+                u32 d;
+                d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) records[i].distance[p] = -1;
+                else records[i].distance[p] = d << 2;
+            }
+        }
+        {
+            Pool4 *records = (Pool4 *)D_800C3580;
+            for (i = 0; i < 4; ++i) {
+                s32 dx = (records[i].pos.x - at.x) >> 1;
+                s32 dz = (records[i].pos.z - at.z) >> 1;
+                u32 d;
+                d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) records[i].distance[p] = -1;
+                else records[i].distance[p] = d << 2;
+            }
+        }
+        {
+            Pool32 *records = (Pool32 *)D_8009CF88;
+            for (i = 0; i < 32; ++i) {
+                s32 dx = (records[i].pos.x - at.x) >> 1;
+                s32 dz = (records[i].pos.z - at.z) >> 1;
+                u32 d;
+                d = (u32)(dx * dx) + (u32)(dz * dz);
+                if (d > 0x10000000) records[i].distance[p] = -1;
+                else records[i].distance[p] = d << 2;
+            }
+        }
     }
 }
 #else
