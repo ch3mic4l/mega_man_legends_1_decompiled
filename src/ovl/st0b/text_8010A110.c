@@ -5621,7 +5621,7 @@ void func_80114C94(StgRec *arg0) {
 
 /* Effect handler: ages the record (f09 counts up, f0A counts down) and frees it when f0A reaches 0. A kind-4 record
  * (f3) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40 fades with the counter.
- * FUNCTIONAL: the best plain form is 21 lines off and 4 bytes longer (148 B against 144 B, register allocation: the target keeps the copy
+ * FUNCTIONAL: the best plain form is 21 lines off at the expected 144 B (register allocation: the target keeps the copy
  * of the argument in a1 and the counter in a0; docs/hard-m7-stageasm2.md). */
 #ifdef NON_MATCHING
 void func_80114DAC(StgRec *rec) {
@@ -5640,7 +5640,7 @@ void func_80114DAC(StgRec *rec) {
             *(s16 *)((u8 *)fx + 0x28) = size; /* PS1-layout */
             *(s16 *)((u8 *)fx + 0x18) = size; /* PS1-layout */
         }
-        fx->f40 = (age << 3) | ((age << 11) | ((age << 19) | 0x02000000));
+        fx->f40 = (age << 3) | (((age << 19) | 0x02000000) | (age << 11));
     }
 }
 #else

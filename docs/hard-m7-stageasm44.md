@@ -93,7 +93,7 @@ All retained bodies remain FUNCTIONAL. Every eligible function already has an in
 
 | Overlay / function | Start → end lines | Form | End B / expected | Remaining difference / rejected attempt |
 |---|---:|---|---:|---|
-| st0b `func_80114DAC` | 22 → 21 | FUNCTIONAL; low colour component first in the OR tree | 148/144 | Register allocation for record/counter, shift scheduling and free-call delay slot; typed scale view and counter preloads do not improve it. |
+| st0b `func_80114DAC` | 22 → 21 | FUNCTIONAL; grouped colour-channel OR tree | 144/144 | Register allocation for record/counter, shift scheduling and free-call delay slot; typed scale view and counter preloads do not improve it. |
 | st0b `func_801071D0` | 29 → 14 | FUNCTIONAL; typed two-word initialization and markers in slots 3..8 | 196/200 | Frame 0x20 versus 0x30, outgoing stack store and delay slot; the real three-argument callee signature is unchanged. |
 | st0b `func_80117B14` | 56 → 7 | FUNCTIONAL; typed six-byte row and direct comparison branches | 316/316 | Two comparison load orders; required 30-minute NFS permuter pending. |
 | st0b `func_80113324` | 43 → 36 | FUNCTIONAL; typed two-word quad sources and entry counter | 248/236 | Frame 0x30 versus 0x28 and saved UV-table base; scalar table aliases or artificial reloads were not introduced. |
@@ -113,7 +113,7 @@ All entries remain FUNCTIONAL; this is the next retry order after this pass. The
 |---:|---|---:|---:|
 | 1 | st0b `func_80117B14` | 7 | 316/316 |
 | 2 | st0b `func_801071D0` | 14 | 196/200 |
-| 3 | st0b `func_80114DAC` | 21 | 148/144 |
+| 3 | st0b `func_80114DAC` | 21 | 144/144 |
 | 4 | st0b `func_80113324` | 36 | 248/236 |
 | 5 | st0b `func_80116728` | 46 | 772/772 |
 | 6 | st0b `func_801058E4` | 99 | 1248/1252 |
