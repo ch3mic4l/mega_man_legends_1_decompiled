@@ -2589,7 +2589,7 @@ void func_80108EC0(StgRec *obj) {
         obj->f366 = 1;
         break;
     }
-    obj->f350 = *PS1_P(u8, PS1_A(D_80116FFC) + (rand() & 0xF));
+    obj->f350 = D_80116FFC[rand() & 0xF];
     if (action != 0xFF) {
         obj->state += action + 1;
     }
