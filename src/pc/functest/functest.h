@@ -522,4 +522,7 @@ void functest_st11_func_80106D00(void);
 void functest_st10_func_801080E8(void);
 void functest_st0c_func_801083C4(void);
 
+void functest_st10_func_8010A584(void);
+void functest_st17_func_801105F8(void);
+
 #endif
