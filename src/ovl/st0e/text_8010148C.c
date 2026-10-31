@@ -3301,50 +3301,49 @@ void func_80107C58(StgRec *obj) {
     PS1_FN(StgFn, D_801104D4[obj->f08])(obj);
 }
 
-/* The set-up of the stage object that func_80107DE0 steps (the one that can be hurt): copies the position to +0xAC, clears the x and z angles (+0x54, +0x58; the heading at +0x56
- * is kept), the speeds (+0x44, +0x48), +0x64 and +0x70..+0x77, sets bits 1 and 2 of the flags byte, registers the record in the stage bank (func_8002F9C4), builds the matrix at
- * +0x8C from the angles with unit scale, sets the light colour 0x808080, state 1 and hit points 1 and clears the hit word (+0xD4). A heading of 0 or not picks one of two
- * requests (func_8003AC9C with the key 0x31802 or 0x31702 and a 3-halfword offset passed to func_80048D08). What the +0xFB flag byte and the keys mean is not known. */
-void func_80107C94(StgRec *rec) {
+/* Initializes the damageable object stepped by func_80107DE0: saves its position,
+ * resets motion and transform, enables the marker and requests a heading-selected effect.
+ * The object and effect identities remain unknown, so the address name is kept. */
+void func_80107C94(StgRec *object) {
     s32 scale[3];
-    s16 spawn_pos[3];
-    MATRIX *mtx;
-    St0eMarkerBlock *sub;
+    s16 spawn_position[3];
+    MATRIX *matrix;
+    St0eMarkerBlock *marker;
 
-    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
-    *(u16 *)&rec->f54 = 0;
-    *(u16 *)&rec->f58 = 0;
-    *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x70) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
-    rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
-    mtx = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), mtx); /* PS1-layout */
+    *(Bytes8 *)((u8 *)object + 0xAC) = *(Bytes8 *)&object->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
+    *(u16 *)&object->f54 = 0;
+    *(u16 *)&object->f58 = 0;
+    *(u32 *)((u8 *)object + 0x44) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)object + 0x48) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)object + 0x64) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)object + 0x70) = 0; /* PS1-layout */
+    *(u32 *)((u8 *)object + 0x74) = 0; /* PS1-layout */
+    object->f00 |= 6;
+    func_8002F9C4((u8 *)object, (u8 *)object + 3); /* PS1-layout */
+    matrix = (MATRIX *)((u8 *)object + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)((u8 *)object + 0x54), matrix); /* PS1-layout */
     scale[0] = 0x1000;
     scale[1] = 0x1000;
     scale[2] = 0x1000;
-    ScaleMatrix(mtx, (VECTOR *)scale);
-    rec->fB4 = 0x808080;
-    rec->f08 = 1;
-    rec->f6E = 1;
-    rec->f78 = 0;
-    sub = (St0eMarkerBlock *)((u8 *)rec + 0xCC); /* PS1-layout */
-    sub->enabled = 1;
-    if (rec->f56 == 0) {
-        spawn_pos[0] = -0xB00;
-        spawn_pos[1] = -0x181;
-        spawn_pos[2] = -0xD00;
-        func_8003AC9C(func_80048D08(1, spawn_pos), 0x31802);
+    ScaleMatrix(matrix, (VECTOR *)scale);
+    object->fB4 = 0x808080;
+    object->f08 = 1;
+    object->f6E = 1;
+    object->f78 = 0;
+    marker = (St0eMarkerBlock *)((u8 *)object + 0xCC); /* PS1-layout */
+    marker->enabled = 1;
+    if (object->f56 == 0) {
+        spawn_position[0] = -0xB00;
+        spawn_position[1] = -0x181;
+        spawn_position[2] = -0xD00;
+        func_8003AC9C(func_80048D08(1, spawn_position), 0x31802);
     } else {
-        spawn_pos[0] = -0x1B00;
-        spawn_pos[1] = -0x181;
-        spawn_pos[2] = -0x1100;
-        func_8003AC9C(func_80048D08(1, spawn_pos), 0x31702);
+        spawn_position[0] = -0x1B00;
+        spawn_position[1] = -0x181;
+        spawn_position[2] = -0x1100;
+        func_8003AC9C(func_80048D08(1, spawn_position), 0x31702);
     }
-    sub->hit = 0;
+    marker->hit = 0;
 }
 
 /* The per-frame step of a stage object that can be hurt (st0e; a handler of the overlay's object table). The word at +0xD4 is the hit word: the low 24 bits are the
