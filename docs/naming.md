@@ -2373,3 +2373,9 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | Address | Kept name | Kind | Source |
 |---|---|---|---|
 | `st13 0x80110E1C` | same | func | kept: stage-intro scene handler, actor identity unknown; sibling st12 `func_80105DA0` |
+
+### m7-stageasm34: actor initialiser family
+
+| Address / overlay | Kept name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x8010AC9C`, `st0c 0x80107C1C`, `st10 0x80107940`, `st11 0x80106558` | same | func | Actor setup and descriptor-based height; actor identity unknown. FUNCTIONAL. |

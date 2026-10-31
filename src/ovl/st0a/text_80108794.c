@@ -1202,6 +1202,7 @@ void func_8010AAD8(StgRec *arg0) {
     *(u32 *)(s + 0x28) = 0; /* PS1-layout */
 }
 
+/* Initialises an actor, registers it and sets its collision group. Descriptor bytes select the group parameter and height; height is read after setup. */
 #ifdef NON_MATCHING
 void func_8010AC9C(StgRec *r) {
     s32 height;
