@@ -7,6 +7,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "psyq/libgpu.h"
 #include "runtime.h"
 #include <string.h>
 
@@ -136,9 +137,9 @@ static void run(u32 db, u8 buffer) {
     FT_CHECK(next_call == 24);
     /* The assembly's first store can alias the word loaded by its second. */
     head = read_word(table); link = read_word(slot);
-    write_word(table, (head & 0xFF000000u) | (link & 0xFFFFFFu));
+    write_word(table, (head & (~(u32)PSX_TAG_ADDR_MASK)) | (link & PSX_TAG_ADDR_MASK));
     link = read_word(slot);
-    write_word(slot, (link & 0xFF000000u) | ((0x80000000u + table + 0x3FFCu) & 0xFFFFFFu));
+    write_word(slot, (link & (~(u32)PSX_TAG_ADDR_MASK)) | ((PS1_KSEG0_BASE + table + 0x3FFCu) & PSX_TAG_ADDR_MASK));
     FT_CHECK(memcmp(ps1ram, expected, PS1_RAM_SIZE) == 0);
     FT_CHECK(*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == buffer);
 }
@@ -155,7 +156,7 @@ void functest_func_80015DB4(void) {
             memcpy(ps1ram + table, &fresh, 4);
             memcpy(ps1ram + 0x150080, &second, 4);
             for (alias = 0; alias < 2; alias++) {
-                u32 prefix = alias == 0 ? 0x80000000u : 0xA0000000u;
+                u32 prefix = alias == 0 ? PS1_KSEG0_BASE : PS1_KSEG1_BASE;
                 run(prefix + 0x150000u, (u8)b);
                 run(prefix + table - 0x80u, (u8)b);
             }
