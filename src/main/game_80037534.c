@@ -352,7 +352,7 @@ extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
 extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 97 differing lines, 876 / 880 B. Independent whole-RAM fixture: src/pc/functest/func_80037FB4.c; see docs/hard-m7-mainretry4.md. */
+/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/func_80037FB4.c; see docs/hard-m7-mainretry4.md. */
 extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
 extern s32 D_80098688, D_8009868C, D_80098690;
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
@@ -392,6 +392,9 @@ void func_80037FB4(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     p.vz = (-(u32)vec[2] << sh) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
     ApplyMatrixLV(inv, &p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
     *(MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08)) = *inv;
+    /* PS1-layout: MATRIX bytes 18/19 are padding; preserve both after the value copy, as assembly copies all 32 bytes. */
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1A)) = ((u8 *)inv)[18];
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x1B)) = ((u8 *)inv)[19];
     p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
     p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
     p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
@@ -902,7 +905,7 @@ PS1_LAYOUT(CamPos, 0x30);
 extern CamPos D_800A39C0[];
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800394AC.c (pc_functest); not matched (docs/hard-ptrorder.md): 66 differing lines of 79 (the 16-byte copies come ahead of the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_800394AC.c (pc_functest); not matched (docs/hard-ptrorder.md): 67 differing lines of 79 (the 16-byte copies come ahead of the
  * stores before them, the base registers of the copies, the loads of D_800A3962, D_800A3964 and D_800A396C at the top). */
 /* The camera's turn-around (the state byte D_800A3960 set): D_800A3962 = 0x40 - D_800A3962 (read as unsigned), D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0
  * copied to D_800A39C0 and D_800A39E0, D_800A3994 = 0x200, D_800A399C = 0x30, D_800A39B4 = 0x96, state 0, D_800A39E4 = the player's height minus 0x96, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968;
@@ -958,13 +961,13 @@ typedef struct {
 PS1_LAYOUT(CameraWork, 0xE4);
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-m7-mainretry4.md): 42 differing lines (the order of the loads and stores of the
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-m7-mainretry4.md): 38 differing lines (the order of the loads and stores of the
  * start-up block, the base registers of the two 16-byte copies, the address register of D_800A3960). */
 /* The camera's start-up on a new target (the second argument is not read; cam_dist is the camera's distance word): with the lock byte D_800A395E set only D_800A396C = cam_dist; with the byte D_800A3959
  * clear, state D_800A3960 0 loads the defaults (D_800A3962 = 0x40, D_80097D2C = 0x200, D_800A397C = D_800A3964, D_800A3984 = D_800A396C, the 16-byte vector D_800A39A0 copied to D_800A39C0 and
  * D_800A39E0, D_800A3994 = 0x190, D_800A399C = cam_dist, D_800A39B4 = 0xD2, D_800A39E4 = the player's height minus 0xD2, state 3, D_800A3961 = -8, D_800A3998 = D_800A3980 = D_800A3968); state 3
  * stores cam_dist in D_800A396C and D_800A399C and, with D_800A3962 not positive, follows the player (D_800A39A0 = x, +8 = z, +4 = y minus D_800A39B4). */
-/* mainretry4: FUNCTIONAL, 42 differing lines, 440 bytes; see docs/hard-m7-mainretry4.md. */
+/* mainretry4: FUNCTIONAL, 38 differing lines, 440 bytes; see docs/hard-m7-mainretry4.md. */
 void func_80039630(s32 cam_dist, s32 unused) {
     CameraWork *camera = (CameraWork *)D_800A3958;
     if (camera->lock != 0) {
@@ -1477,7 +1480,7 @@ s32 Camera_yaw_distance(s32 yaw) {
  * Aims yaw opposite the player heading using the strict shorter arc;
  * exact half-turn ties keep the yaw values. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 25 differing lines, 336 / 336 B; global loads and copy/compare registers differ.
+/* FUNCTIONAL: 28 differing lines, 336 / 336 B; global loads and copy/compare registers differ.
  * Equivalence test: src/pc/functest/func_8003A264.c. */
 void func_8003A264(void) {
     CameraWork *camera = (CameraWork *)D_800A3958;
@@ -1583,7 +1586,7 @@ void Light_reset_defaults(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 15 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
+/* FUNCTIONAL: 25 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
  * Equivalence test: src/pc/functest/func_8003A538.c. */
 
 /* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),

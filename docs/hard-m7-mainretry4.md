@@ -63,18 +63,18 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 |---|---:|---:|---|---:|---|
 | `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Typed PL_WORK for both players, selector reload after projection, unsigned timer wrap; frame, timer address load and relocations remain. |
 | `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; kind branches, distance registers and drawing tails remain. |
-| `func_800394AC` | 71 | 66 | FUNCTIONAL | 316 / 316 | Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
-| `func_8003A538` | 71 | 15 | FUNCTIONAL | 520 / 524 | Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
+| `func_800394AC` | 71 | 67 | FUNCTIONAL | 316 / 316 | Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
+| `func_8003A538` | 71 | 25 | FUNCTIONAL | 520 / 524 | Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
 | `func_8004E750` | 71 | 71 | FUNCTIONAL | 704 / 704 | 16 typed bounds/guard/product forms; no improvement; original retained. |
 | `Moji_cmd_B8_answer_list_build` | 74 | 72 | FUNCTIONAL | 928 / 928 | 16 flag, loop, height and nested-condition forms; no improvement; original retained. |
 | `func_80027D94` | 75 | 67 | FUNCTIONAL | 460 / 484 | KUSEG record/vertex translation; typed fog and counter forms rejected; primitive registers and GTE masks remain. |
 | `func_8004ECD0` | 77 | 77 | FUNCTIONAL | 704 / 704 | 16 typed bounds/guard/product forms; no improvement; original retained. |
 | `func_8005BCE4` | 77 | 51 | FUNCTIONAL | 552 / 556 | Actual four-byte gradient records, per-store slot reload; allocation registers and gradient base scheduling remain. |
-| `func_8003A264` | 78 | 25 | FUNCTIONAL | 336 / 336 | Shared camera block and strict shorter-arc test; source/global loads and copy registers remain. |
+| `func_8003A264` | 78 | 28 | FUNCTIONAL | 336 / 336 | Shared camera block and strict shorter-arc test; source/global loads and copy registers remain. |
 | `func_80027BE0` | 80 | 70 | FUNCTIONAL | 396 / 436 | Same KUSEG record/vertex form as quad; typed fog forms rejected; primitive registers and GTE masks remain. |
 | `func_8004920C` | 84 | 58 | FUNCTIONAL | 592 / 572 | Typed cell, chain, box and parts plus complete eight-byte point snapshot; copy/loop registers and frame remain. |
 | `func_80048EA4` | 87 | 66 | FUNCTIONAL | 904 / 872 | Typed cells, bounds and parts, KUSEG chain and aligned-independent point snapshot; copy/loop registers and frame remain. |
-| `func_80039630` | 89 | 42 | FUNCTIONAL | 440 / 440 | Shared camera block; global references and final follow-player loads remain. |
+| `func_80039630` | 89 | 38 | FUNCTIONAL | 440 / 440 | Shared camera block; global references and final follow-player loads remain. |
 | `func_80067E6C` | 89 | 75 | FUNCTIONAL | 372 / 396 | Actual b/c sub-record of each complete 16-byte parent; table and destination address registers remain. |
 | `func_800501E8` | 92 | 88 | FUNCTIONAL | 532 / 536 | Explicit signs and inclusive magnitude comparison; mode dispatch and vector registers remain. |
 | `func_80061C50` | 96 | 96 | FUNCTIONAL | 412 / 444 | 16 typed vertex/packet/advance forms; no improvement; original retained. |
@@ -92,7 +92,7 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_8004EA10` | 134 | 134 | FUNCTIONAL | 660 / 704 | Eight raw/typed sum/product forms; typed form has fewer lines but worse score and was rejected; original retained. |
 | `func_8003A918` | 136 | 122 | FUNCTIONAL | 808 / 780 | Typed Prim16, KUSEG pointer and natural maximum-absolute-component form; normal/scaling registers and frame remain. |
 | `func_8003606C` | 138 | 78 | FUNCTIONAL | 452 / 552 | Complete typed pool records and inline loops with player snapshot, unsigned squared sum and strict cutoff; player/loop addresses and flag branch remain. |
-| `func_80037FB4` | 147 | 97 | FUNCTIONAL | 876 / 880 | Actual VECTOR/MATRIX copies, defined low-word arithmetic and five-bit variable shifts; complete offsets before backing up globals (including input alias); frame and vector/trig registers remain. |
+| `func_80037FB4` | 147 | 106 | FUNCTIONAL | 908 / 880 | Actual VECTOR/MATRIX copies, defined low-word arithmetic and five-bit variable shifts; complete offsets before backing up globals (including input alias); frame and vector/trig registers remain. |
 | `func_800238B4` | 149 | 149 | FUNCTIONAL | 872 / 852 | Not reached within the task time box; original FUNCTIONAL retained. Fixture required before retry. |
 | `func_8004F150` | 152 | 152 | FUNCTIONAL | 736 / 764 | Not reached within the task time box; original FUNCTIONAL retained. Existing fixture available. |
 | `func_8002E7A8` | 161 | 161 | FUNCTIONAL | 412 / 680 | Not reached within the task time box; original FUNCTIONAL retained. Existing fixture available. |
@@ -125,7 +125,7 @@ The existing independent fixture passes 89,659 checks, including handlers that a
 ### func_800394AC
 
 Typed vector/camera and field-copy forms did not improve the original. Reading the transition
-byte directly at its use reduces five differing lines without changing size. Existing fixture
+byte directly at its use improves the form without changing size (67 final full-diff lines). Existing fixture
 passes 6,027 checks, with literal cases, random states and 15 rejected flawed models.
 
 ### func_8003A538
@@ -135,7 +135,7 @@ at each GTE/item hook, signed light coefficients, colour byte boundaries, zero/o
 entries, all six slots, item counts 0/1/2/31/63 and header sizes 0/1/7/128/255. A five-bit
 count-mask mutant fails 198 / 11,518 checks. Restored and revised C pass 12,030 checks; the
 related `func_8003A744` fixture passes 2,004. The six-slot typed-node and alternative inner
-loop forms did not beat the retained 15 lines. No pad local is used to close the 4-byte gap.
+loop forms did not beat the retained 25 lines. No pad local is used to close the 4-byte gap.
 
 ### func_80027D94
 
@@ -161,7 +161,7 @@ variants did not improve the retained form; no padding local or parked constant 
 
 The actual 0xE4-byte camera block gives a coherent typed view of its startup fields and
 two vectors. Comparing the two arc lengths keeps half-turn ties unchanged. Typed player,
-source record and alternate condition forms do not beat 25 lines at the exact symbol size.
+source record and alternate condition forms do not beat the retained form (28 final full-diff lines at the exact symbol size).
 The existing fixture covers all 4,096 yaws at zero, neighbouring and exact half-turn
 deltas, plus 10,000 random cases. It passes 187,456 checks; changing both strict arc
 comparisons to inclusive ones fails 8,193. Restored production passes 187,456 again.
@@ -252,8 +252,8 @@ The extended fixture passes 26,227 checks, including input vectors aliased with 
 previous-vector global, full-width coordinates/angles, INT_MIN and shifts 32/33/63/255.
 The old late-Z-read/early-publication form fails 941 / 22,735 checks on bounded inputs;
 all three offsets are now computed before backing up or publishing the previous vector.
-Whole MATRIX copies preserve the actual 32-byte layout, including the first apply result
-in the inverse matrix translation words. All RAM and scratchpad bytes are checked.
+The MATRIX copy includes the first apply result in the inverse translation words. Explicit
+character stores also preserve its two padding bytes. All RAM and scratchpad bytes are checked.
 Transpose and ApplyMatrixLV hooks preserve real pointer-returning signatures, are checked
 against the library header, and call through unchanged when inactive. Production candidates
 use defined unsigned low-word negation/subtraction and mask variable shifts to five bits.
@@ -265,17 +265,17 @@ The following ranking uses the final full-diff measurements, including relocatio
 
 | Function | Lines | C / expected B | This round |
 |---|---:|---:|---|
-| `func_8003A538` | 15 | 520 / 524 | retried |
 | `func_80024BAC` | 22 | 416 / 416 | retried |
-| `func_8003A264` | 25 | 336 / 336 | retried |
-| `func_80039630` | 42 | 440 / 440 | retried |
+| `func_8003A538` | 25 | 520 / 524 | retried |
+| `func_8003A264` | 28 | 336 / 336 | retried |
+| `func_80039630` | 38 | 440 / 440 | retried |
 | `func_80027678` | 43 | 500 / 500 | retried |
 | `func_8005BCE4` | 51 | 552 / 556 | retried |
 | `func_8004920C` | 58 | 592 / 572 | retried |
 | `func_800441CC` | 65 | 572 / 592 | retried |
-| `func_800394AC` | 66 | 316 / 316 | retried |
 | `func_80048EA4` | 66 | 904 / 872 | retried |
 | `func_80027D94` | 67 | 460 / 484 | retried |
+| `func_800394AC` | 67 | 316 / 316 | retried |
 | `func_80027BE0` | 70 | 396 / 436 | retried |
 | `func_8004E750` | 71 | 704 / 704 | retried |
 | `Moji_cmd_B8_answer_list_build` | 72 | 928 / 928 | retried |
@@ -288,7 +288,7 @@ The following ranking uses the final full-diff measurements, including relocatio
 | `func_80061E0C` | 90 | 552 / 540 | retried |
 | `func_8004EF90` | 93 | 412 / 448 | retried |
 | `func_80061C50` | 96 | 412 / 444 | retried |
-| `func_80037FB4` | 97 | 876 / 880 | retried |
+| `func_80037FB4` | 106 | 908 / 880 | retried |
 | `func_80049470` | 109 | 768 / 764 | retried |
 | `func_80061A2C` | 111 | 528 / 548 | retried |
 | `func_8004FF14` | 114 | 744 / 724 | retried |
@@ -305,3 +305,13 @@ The following ranking uses the final full-diff measurements, including relocatio
 | `func_800272D0` | 213 | 952 / 936 | not reached |
 | `func_8002E3D0` | 214 | 980 / 984 | not reached |
 | `func_8002AEE4` | 251 | 600 / 996 | not reached |
+
+The final camera audit rejects relying on implicit struct padding: C assignment need not
+preserve those two bytes. Explicit character stores preserve the complete 32-byte image.
+This defined form is 106 lines / 908 B versus the starting 147 / 876 B; the value-only copy
+(97 / 876) is rejected despite its better score. A full memcpy form is 132 / 940 B.
+
+The camera-size correction changes full-diff relocation counts elsewhere in the same unit:
+394AC 66 to 67, 3A538 15 to 25, 3A264 25 to 28, and 39630 42 to 38.
+Those four production bodies are unchanged by this correction; the final rows above use
+the refreshed whole-unit measurements.
