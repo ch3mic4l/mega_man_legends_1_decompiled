@@ -349,7 +349,54 @@ void func_80108394(StgRec *obj) {
     func_80108520(obj);
 }
 
+void func_80032488(void *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+#ifdef NON_MATCHING
+s32 func_801090F0(StgRec *arg0);
+extern u32 D_80124964[];
+/* Save the previous transform, run the actor state handler, and update its animation and effects. */
+void func_80108520(StgRec *obj) {
+    StgRec *r = (StgRec *)obj;
+    u16 random;
+    u8 *bytes = (u8 *)r;
+    r->fAD = (u8)r->fAC;
+    memcpy(bytes + 0x2c /* PS1-layout */, bytes + 0x14, 8); /* PS1-layout */
+    memcpy(bytes + 0x34 /* PS1-layout */, bytes + 0x1c, 16); /* PS1-layout */
+    memcpy(bytes + 0x5c /* PS1-layout */, bytes + 0x54, 8); /* PS1-layout */
+    r->f15E = 0x4210;
+    random = rand();
+    memcpy(bytes + 0x34a, &random, 2); /* PS1-layout */
+    if ((r->sub.flags & 0x104) == 0x104)
+        func_801090F0(r);
+    PS1_FN(StgFn, D_80124964[r->f09])(r);
+    if (r->sub.flags & 1) {
+        if (r->f09 < 3 || r->f09 == 4)
+            r->f09 = 4;
+        r->state = 0;
+        r->f0B = 0;
+        r->sub.flags &= 0xfffe;
+    }
+    if ((u16)r->f37E == 0 && (u32)r->f80 > 0x800000 && !(r->f06 & 0x80))
+        func_80031824(bytes);
+    if ((s16)r->f352 != 0)
+        r->f352--;
+    if ((u16)r->f37E != 0)
+        r->f37E = (u16)r->f37E - 1;
+    if (r->fAD != (u8)r->fAC)
+        func_800322A8(bytes, (u8)r->fAC, 0);
+    else
+        func_80032488(r);
+    if (r->f00 & 2)
+        func_8002C8CC(bytes, 0x30, 0x200, 0);
+    if ((r->f00 & 1) && (r->sub.flags & 2)) {
+        r->f354 = r->pos;
+        r->f354.y = (u16)r->f354.y - 0x28;
+        func_800341BC((u8 *)&r->f354, 0x28, 0, 0x8000, r->f01, bytes + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80107B94", func_80108520);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_801087A4(StgRec *rec) {
