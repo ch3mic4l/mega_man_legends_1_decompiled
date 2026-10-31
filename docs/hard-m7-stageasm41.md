@@ -1,7 +1,7 @@
 # m7-stageasm41: st06/st0e/st19 FUNCTIONAL retries
 
 Merged master `14b225f353755e992bd9011ec9ddffa116fc26cc` into the unreviewed stageasm39 tip `d5d00fcd41b3008032997c593da812bdc9e9d309`; range base is merge `2dfeb9019a4327ef5da1ed2f45af59f00f990b0d`.
-No promotion survived the device/signature audit. All production guards, fixtures, source and headers equal the merge base. Candidate-only improvements below were not installed.
+No promotion survived the device/signature audit. At the stageasm41 retry tip `71421defb`, all production guards, fixtures, source and headers equal the merge base. The subsequent stageasm39 r2 fix `97b413e7e` changes its own marker view and field assertions, independently of these retries. Candidate-only improvements below were not installed.
 
 ## Figures and attempts
 
@@ -37,7 +37,7 @@ Start and end are **production** lines off, freshly compiled with the unit compi
 
 Commits `1a015640d` and `dba7b0ab0` tentatively typed the st06 peer word and promoted `80119B78`. Historical `docs/hard-m7-swarm31.md` records the non-natural f04/f03 store order and f56-before-zero reads as devices. The apparent match still depended on those devices. Corrective commit `8700956d9` restores both files exactly to the merge base; no reset, amend or rebase was used. A tiny peer-word record with no independent second field access is also not a basis for a scheduling view. No naming pass is due because no conversion remains.
 
-- `j402`: official K&R import rejected the function before farm submission. `j404` imports that exact known K&R definition through a scratch-only parser adapter, then runs the same 30-minute NFS search (`w9pbb7gz`); result to be recorded after collection.
+- `j402`: official K&R import rejected the function before farm submission. `j404` imported that exact known K&R definition through a scratch-only parser adapter, then completed the 30-minute NFS search (`w9pbb7gz`): 164,800 iterations, 5,663 compile errors, 74,971 permuter failures, best score 5. Rejected returned `output-5-1/source.c`: `new_var` is `u32 *`, so `new_var + 0x328` writes at byte offset 0xCA0 instead of 0x328, outside `StgRec`. It also retains the forbidden f04-before-f03 and f56-before-zero ordering and an early single-use address. No valid improvement; production stays 3 lines off, 276/276 bytes.
 - `j403` / `w9nios90`: st06 `801067CC`, zero-score output changes `func_8001E6C0` from its actual `void` signature to `volatile unsigned int`. Rejected; the signature-correct source stays 5 lines off.
 - `j405`: bonus setup failed before submission because a scratch source had no project root. `j406` / `wa4fv699`: new typed-table st19 `80110630` idea, zero after 3,964 iterations (158 compile errors). Output reads an uninitialized pointer in `if (new_var)` and assigns the same value in both arms. Rejected; defined source stays 1 line off.
 
