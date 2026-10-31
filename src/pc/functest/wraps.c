@@ -1872,3 +1872,26 @@ void __real_VectorNormalS(VECTOR *, SVECTOR *);
 void __wrap_VectorNormalS(VECTOR *a, SVECTOR *b) {
     if (ft_hook_VectorNormalS) ft_hook_VectorNormalS(a,b); else __real_VectorNormalS(a,b);
 }
+
+/* The four same-overlay actor-step callees are weakened only in functests. */
+FtStage34Step *ft_hook_stage34_step;
+void __real_st0a__func_8010A6C0(StgRec *);
+void st0a__func_8010A6C0(StgRec *r) {
+    if (ft_hook_stage34_step) ft_hook_stage34_step(r);
+    else __real_st0a__func_8010A6C0(r);
+}
+void __real_st0c__func_80107640(StgRec *);
+void st0c__func_80107640(StgRec *r) {
+    if (ft_hook_stage34_step) ft_hook_stage34_step(r);
+    else __real_st0c__func_80107640(r);
+}
+void __real_st10__func_80107364(StgRec *);
+void st10__func_80107364(StgRec *r) {
+    if (ft_hook_stage34_step) ft_hook_stage34_step(r);
+    else __real_st10__func_80107364(r);
+}
+void __real_st11__func_80105F7C(StgRec *);
+void st11__func_80105F7C(StgRec *r) {
+    if (ft_hook_stage34_step) ft_hook_stage34_step(r);
+    else __real_st11__func_80105F7C(r);
+}

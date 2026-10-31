@@ -769,7 +769,161 @@ void func_80105234(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* The turn routine reads only x and z. Copy those fields into
+ * SVECTOR objects rather than aliasing the distinct position struct types. */
+static s32 stage34_turn(StgRec *r, s16 angle, s32 limit) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    SVECTOR from, to;
+    from.vx = r->pos.x; from.vy = 0; from.vz = r->pos.z; from.pad = 0;
+    to.vx = pl->pos.x; to.vy = 0; to.vz = pl->pos.z; to.pad = 0;
+    return func_80031BEC(&from, &to, angle, limit);
+}
+
+void func_80105F7C(StgRec *);
+void func_80105298(u8 *h) {
+    StgRec *r = (StgRec *)h;
+    u8 *timers = (u8 *)&r->f330;
+    s32 mode = r->f03 & 0xF;
+    s16 turn;
+    s32 side;
+    s32 t;
+    s32 ang;
+    s32 st;
+
+    if (mode == 0) {
+        if ((*(u8 *)&r->f332) & 0x10) {
+            turn = stage34_turn(r, r->f56 & 0xFFF, 6);
+            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            side = stage34_turn(r, ang, 0xC);
+            r->f56 = (r->f56 + turn) & 0xFFF;
+            if (turn != 0) {
+                if (timers[0] == 0) {
+                    func_8001A050(0xDB, &r->pos);
+                    timers[0] = 0x18;
+                } else {
+                    timers[0]--;
+                }
+            } else {
+                timers[0] = 0;
+            }
+            if ((s16)side != 0) {
+                if (timers[1] == 0) {
+                    func_8001A050(0xDC, &r->pos);
+                    timers[1] = 8;
+                } else {
+                    timers[1]--;
+                }
+            } else {
+                timers[1] = 0;
+            }
+            if ((s16)side * turn > 0) {
+                ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                side = stage34_turn(r, ang, 6);
+            } else {
+                ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                side = stage34_turn(r, ang, 0x18);
+            }
+            r->f32C = (r->f32C + side) & 0xFFF;
+            func_80105F7C(r);
+        }
+    } else if (mode == 1) {
+        if ((*(u8 *)&r->f332) & 0x10) {
+            turn = 0;
+            if (!((*(u8 *)&r->f336) & 8)) {
+                turn = stage34_turn(r, r->f56 & 0xFFF, 0xC);
+                r->f56 = (r->f56 + turn) & 0xFFF;
+            }
+            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            side = stage34_turn(r, ang, 0xC);
+            if (turn != 0) {
+                if (timers[0] == 0) {
+                    func_8001A050(0xDB, &r->pos);
+                    timers[0] = 0x18;
+                } else {
+                    timers[0]--;
+                }
+            } else {
+                timers[0] = 0;
+            }
+            if ((s16)side != 0) {
+                if (timers[1] == 0) {
+                    func_8001A050(0xDC, &r->pos);
+                    timers[1] = 8;
+                } else {
+                    timers[1]--;
+                }
+            } else {
+                timers[1] = 0;
+            }
+            if (turn != 0) {
+                if (turn * (s16)side > 0) {
+                    ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                    side = stage34_turn(r, ang, 6);
+                } else {
+                    ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                    side = stage34_turn(r, ang, 0x18);
+                }
+            }
+            r->f32C = (r->f32C + side) & 0xFFF;
+            r->f44 = 0xA0;
+            if (timers[0] == 0) {
+                func_8001A050(0xDB, &r->pos);
+                timers[0] = 0x10;
+            } else {
+                timers[0]--;
+            }
+            func_8002FEA4((u8 *)r, r->f44, 0, 0);
+            st = func_8004B414((u8 *)r);
+            if (!(st & 0x3000)) {
+                t = func_80048E6C((u8 *)r);
+                r->pos.y = t;
+                r->f20 = (u32)t << 16;
+            }
+            if (st & 0xF00) {
+                r->f09 = 4;
+                r->f32E = 0x3C;
+                return;
+            }
+            func_80105F7C(r);
+        }
+    } else if (mode == 2) {
+        r->f56 = (r->f56 + (s8)r->f0E) & 0xFFF;
+        ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+        side = stage34_turn(r, ang, 0xC);
+        if ((s16)side != 0) {
+            if (timers[1] == 0) {
+                func_8001A050(0xDC, &r->pos);
+                timers[1] = 8;
+            } else {
+                timers[1]--;
+            }
+        } else {
+            timers[1] = 0;
+        }
+        if ((s16)side * (s8)r->f0E > 0) {
+            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            side = stage34_turn(r, ang, 6);
+        } else {
+            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            side = stage34_turn(r, ang, 0x18);
+        }
+        r->f32C = (r->f32C + side) & 0xFFF;
+        r->f44 = 0xA0;
+        if (timers[0] == 0) {
+            func_8001A050(0xDB, &r->pos);
+            timers[0] = 0x18;
+        } else {
+            timers[0]--;
+        }
+        func_8002FEA4((u8 *)r, r->f44, 0, 0);
+        func_80105F7C(r);
+    }
+}
+
+#else
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80105298);
+#endif
 
 void func_80105298(u8 *);
 void func_80105234(StgRec *arg0);

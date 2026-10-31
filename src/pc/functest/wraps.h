@@ -452,4 +452,8 @@ typedef SVECTOR *FtApplySV(MATRIX *, SVECTOR *, SVECTOR *);
 typedef u8 *FtObjectLookup(s32);
 extern FtApplySV *ft_hook_ApplyMatrixSV;
 extern FtObjectLookup *ft_hook_func_80036294;
+/* st0a heading family: one hook for each overlay's actor-step callee. */
+struct StgRec;
+typedef void FtStage34Step(struct StgRec *);
+extern FtStage34Step *ft_hook_stage34_step;
 #endif
