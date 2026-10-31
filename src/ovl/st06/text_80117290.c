@@ -2289,18 +2289,19 @@ typedef struct {
     u8 idx;         /* 0x0E (0xDA) */
     u8 flags;       /* 0x0F (0xDB) */
     u8 pad10[0x2];
-    s16 f12;        /* 0x12 (0xDE) */
+    s16 blend;        /* 0x12 (0xDE) */
     u8 pad14[0x2];
-    s16 f16;        /* 0x16 (0xE2) */
-    s16 f18;        /* 0x18 (0xE4) */
+    s16 edge_x;        /* 0x16 (0xE2) */
+    s16 edge_z;        /* 0x18 (0xE4) */
 } StgSubCCCell;
 PS1_LAYOUT(StgSubCCCell, 0x1C);
 
-/* Steps the record along the cell it is leaving: once fDE (the blend, f44 * 3 / 32 a frame) passes 0x400 it turns f56 a quarter,
- * puts pos on the next cell edge (offset by side * f12 along the cell, 0x200 across it) and sets f09 = 1; before that it only calls func_8011CA58. */
-void func_8011C694(StgRec *rec, u32 arg1) {
+/* Advances a cell-edge turn, switching to state 1 when the blend passes 0x400.
+ * Updates the heading, position and fixed-point coordinates, then clears the turn flag.
+ * The dispatch table's second argument is unused. */
+void func_8011C694(StgRec *rec, u32 dispatch_arg) {
     s8 side; /* asm sign-extends with sll/sra 24; widening gives 23 differing lines, 496 / 508 B */
-    u32 cdir;
+    u32 direction;
     StgSubCCCell *cell = (StgSubCCCell *)((u8 *)rec + 0xCC); /* PS1-layout */
 
     func_8011CBE4((u8 *)rec);
@@ -2315,28 +2316,28 @@ void func_8011C694(StgRec *rec, u32 arg1) {
             side = 1;
             rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
         }
-        rec->pos.x = cell->f16;
-        rec->pos.z = cell->f18;
-        cdir = cell->dir;
+        rec->pos.x = cell->edge_x;
+        rec->pos.z = cell->edge_z;
+        direction = cell->dir;
         /* f12 read in each arm: cached in a local it is 46 differing lines, 476 B against 508 */
-        if (cdir == 0) {
-            rec->pos.x -= side * cell->f12;
+        if (direction == 0) {
+            rec->pos.x -= side * cell->blend;
             rec->pos.z -= 0x200;
-        } else if (cdir == 1) {
+        } else if (direction == 1) {
             rec->pos.x -= 0x200;
-            rec->pos.z += side * cell->f12;
-        } else if (cdir == 2) {
-            rec->pos.x += side * cell->f12;
+            rec->pos.z += side * cell->blend;
+        } else if (direction == 2) {
+            rec->pos.x += side * cell->blend;
             rec->pos.z += 0x200;
         } else {
             rec->pos.x += 0x200;
-            rec->pos.z -= side * cell->f12;
+            rec->pos.z -= side * cell->blend;
         }
         rec->f1C = (u32)(s32)rec->pos.x << 16;
         rec->f24 = (u32)(s32)rec->pos.z << 16;
         func_8011CFE8(rec);
         cell->flags &= 0xFE;
-        cell->f12 = 0;
+        cell->blend = 0;
         rec->f09 = 1;
     } else {
         func_8011CA58((u8 *)rec);

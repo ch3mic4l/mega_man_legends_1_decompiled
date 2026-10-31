@@ -2387,3 +2387,9 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 ## m7-stageasm26 r3 review descriptions (2026-10-30)
 
 Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988`, shl_02 `func_800D8854`, shl_0b `func_800D8D14`, st03 `func_801134F4`, st12 `func_801019EC` and st15 `func_801003A0`. The assembly-derived functests replace the old byte-identity-only evidence; removed scheduling devices remain removed. Existing symbol and field names are retained.
+
+## m7-stageasm35 cell-edge turn (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x8011C694` | kept; `rec`, `dispatch_arg`, `side`, `direction`, `cell`; `blend`, `edge_x`, `edge_z` | func / fields | Advances the cell-edge turn and returns to state 1. The object's identity is uncertain, so the public symbol remains unchanged. |
