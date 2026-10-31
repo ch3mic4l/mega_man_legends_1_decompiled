@@ -2983,10 +2983,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002626C);
  * 0x1C21 / 0xAF1 to pick one of three packed words of the record the third word names (+0x20, +0x1C, +0x18; +0xC more while the halfword at
  * scratchpad 0x146 is zero). Its bit 31 selects the callback of the mode, which gets the 24-bit data address and the scaled depth. */
 void func_800267AC(void *block, s32 mode) {
+    typedef struct {u32 v1, model;} Tail;
+    typedef struct {u32 v0; Tail tail;} Record;
+    PS1_LAYOUT(Tail, 8);
+    PS1_LAYOUT(Record, 12);
     u32 *spad = MEMMAP_PTR(SCRATCHPAD(0x100)); /* the vector at 0x140 (words 0x10, 0x11), its pad halfword 0x146 */
     u32 *bits = block;
-    u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
-    u8 *end = rec + 0x6000;
+    Record *rec = PS1_P(Record, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)));
+    Record *end = rec + 2048;
     u32 *fns = &D_80089890[mode * 4];
 
     bits[0] &= 0x7FFFFFFF;
@@ -2994,19 +2998,19 @@ void func_800267AC(void *block, s32 mode) {
         s32 word = bits[0];
 
         if (word != 0) {
-            u8 *group_end = rec + 0x180;
+            Record *group_end = rec + 32;
 
             bits[0] = 0;
             do {
                 if (word < 0) {
-                    u32 *r = (u32 *)rec; /* PS1-layout */
-                    u8 *model = PS1_KUSEG_P(u8, r[2] & PSX_TAG_ADDR_MASK);
+                    Tail *tail = &rec->tail;
+                    u8 *model = PS1_KUSEG_P(u8, tail->model & PSX_TAG_ADDR_MASK);
                     s32 out[3];
                     u32 *p;
                     u32 packed;
 
-                    spad[0x10] = r[0];
-                    spad[0x11] = r[1];
+                    spad[0x10] = rec->v0;
+                    spad[0x11] = tail->v1;
                     gte_ldv0(&spad[0x10]);
                     gte_ld_wait();
                     gte_mvmva(1, 0, 0, 0, 0);
@@ -3026,10 +3030,10 @@ void func_800267AC(void *block, s32 mode) {
                     PS1_FN(ModelFn, fns[packed >> 31])(PS1_KUSEG_P(u8, packed & PSX_TAG_ADDR_MASK), out[2]);
                 }
                 word = (u32)word << 1;
-                rec += 0xC;
+                rec++;
             } while (rec < group_end);
         } else {
-            rec += 0x180;
+            rec += 32;
         }
         bits++;
     } while (rec < end);
