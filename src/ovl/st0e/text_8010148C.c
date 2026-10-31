@@ -17,6 +17,16 @@
 #include "mojislot.h"
 #include "bearing.h"
 #include "ovl/st0e_decls.h"
+typedef struct {
+    u8 pad00[0x10];
+    s32 active;
+    u8 pad14[0x14];
+    s32 kind;
+    u8 pad2C[4];
+    s16 timer;
+} St0eMotionBlock;
+PS1_LAYOUT(St0eMotionBlock, 0x34);
+
 
 typedef struct {
     u8 pad[0xFB];
