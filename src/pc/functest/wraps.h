@@ -146,8 +146,9 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
-extern int ft_stage_e3f0_wrap; /* st05/st08 fixtures opt into the shared sound wrapper */
 extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
+extern int ft_st08_wrap; /* st08_func_801018CC opts into FTG_D854 and FTG_E3F0 */
+extern int ft_st05_fade_wrap; /* st05_func_80125880 opts into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
@@ -155,6 +156,7 @@ enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158, FTG_D854, FTG_D464,
     FTG_5C18, FTG_6098, FTG_602C, FTG_6074, FTG_5D08, FTG_5F2C,
     /* st05_func_80118DE0.c (the stage object's step driver) */
+    FTG_ST0B_7938, FTG_ST0B_7A74,
     FTG_RAND, FTG_22A8, FTG_2304, FTG_2488, FTG_2538, FTG_346C, FTG_B414, FTG_8E6C,
     /* st05_func_80118FF8.c (the kind-0 set-up handler) */
     FTG_6478, FTG_F9C4,

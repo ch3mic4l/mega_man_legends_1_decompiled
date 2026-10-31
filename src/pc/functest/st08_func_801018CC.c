@@ -96,8 +96,9 @@ static void model(void){
 void functest_st08_func_801018CC(void){
     static const u32 motion_edges[]={0,1,0x2D0000,0x2CFFFF,0x2D0001,0x7FFFFFFF,1u<<31,0xFE040000,0xFE040001,0xFE03FFFF};
     u8 *save=malloc(PS1_RAM_SIZE);u32 i,j,k;int want;
+    FtGenHook *old_gen=ft_gen_hook;int old_wrap=ft_st08_wrap;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);
-    ft_gen_hook=hook;ft_st1a_tone_wrap=1;ft_stage_e3f0_wrap=1;ft_hook_func_8001A050=sound;ft_hook_Sce_flag_test=query;
+    ft_gen_hook=hook;ft_st08_wrap=1;ft_hook_func_8001A050=sound;ft_hook_Sce_flag_test=query;
     for(i=0;i<3212;i++){
         ram=initial;for(j=0;j<PS1_RAM_SIZE;j++)ram[j]=(u8)(j*19u+i);
         ram[REC+4]=(u8)(i%17);ram[REC+5]=(u8)((i/17)%2);ram[REC]=255;
@@ -122,5 +123,5 @@ void functest_st08_func_801018CC(void){
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         k=0;while(k<PS1_RAM_SIZE&&expected[k]==ps1ram[k])k++;FT_CHECK(k==PS1_RAM_SIZE);
     }
-    ft_gen_hook=NULL;ft_st1a_tone_wrap=0;ft_stage_e3f0_wrap=0;ft_hook_func_8001A050=NULL;ft_hook_Sce_flag_test=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
+    ft_gen_hook=old_gen;ft_st08_wrap=old_wrap;ft_hook_func_8001A050=NULL;ft_hook_Sce_flag_test=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
 }
