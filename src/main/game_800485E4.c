@@ -597,17 +597,21 @@ s32 func_80049448(u8 *rec) {
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
 s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
+    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
+    typedef struct {u16 x0, x1, z0, z1;} Bounds;
+    typedef struct {u16 y0, y1, type, flags;} Part;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Bounds, 8);
+    PS1_LAYOUT(Part, 8);
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights */
     u16 org[3]; /* the cell record's position */
     s32 best = -0x7FFF;
     s32 k, mask;
-    u32 p0, p4;
+    Bytes8 point;
 
-    memcpy(&p0, pos, 4); /* PS1-layout, unaligned on the PS1 (a defined byte copy on the host) */
-    memcpy(&p4, (u8 *)pos + 4, 4); /* both words are loaded before either store, as the asm (pos can lie on 0xBC..0xC3) */ /* PS1-layout */
+    point = *(Bytes8 *)pos;
     PS1_ORDER();
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = p0;
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xC4)) = p4;
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     k = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     mask = ((func_8002FE74(arg2) == 0) << 15) ^ 0x8000;
@@ -632,50 +636,48 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
                 }
             }
         } else {
-            u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-            u8 *ent = PS1_KUSEG_P(u8, *(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK); /* PS1-layout */
-            u8 *lst;
+            Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+            u8 *ent = PS1_KUSEG_P(u8, rec->chain & PSX_TAG_ADDR_MASK); /* PS1-layout */
 
-            if (*(u16 *)(rec + 6) & 0xFFF) { /* PS1-layout */
+
+            if (rec->flags & 0xFFF) { /* PS1-layout */
                 ent = PS1_P(u8, *(u32 *)(ent + 4)); /* PS1-layout */
             } else {
                 ent = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
             }
-            org[0] = *(u16 *)(rec + 0);
-            org[1] = *(u16 *)(rec + 2); /* PS1-layout */
-            org[2] = *(u16 *)(rec + 4); /* PS1-layout */
-            lst = ent + 8; /* PS1-layout */
-            if (*(u32 *)lst != 0) {
+            org[0] = rec->x;
+            org[1] = rec->y; /* PS1-layout */
+            org[2] = rec->z; /* PS1-layout */
+            if (*(u32 *)(ent + 8) != 0) { /* PS1-layout: next part pointer at +8. */
                 do {
-                    u8 *part = PS1_P(u8, *(u32 *)lst);
-                    u16 type = *(u16 *)(part + 4); /* PS1-layout */
+                    Part *part = PS1_P(Part, *(u32 *)(ent + 8)); /* PS1-layout */
+                    Bounds *bounds = (Bounds *)ent;
+                    u16 type = part->type; /* PS1-layout */
 
-                    box[0] = org[0] + *(u16 *)(ent + 0);
-                    box[1] = org[0] + *(u16 *)(lst - 6);
-                    box[2] = org[2] + *(u16 *)(lst - 4);
-                    box[3] = org[2] + *(u16 *)(lst - 2);
+                    box[0] = org[0] + bounds->x0;
+                    box[1] = org[0] + bounds->x1;
+                    box[2] = org[2] + bounds->z0;
+                    box[3] = org[2] + bounds->z1;
                     if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                        u8 *q = part + 2; /* PS1-layout */
-                        s32 cnt = *(s32 *)(lst + 4); /* PS1-layout */
+
+                        s32 cnt = *(s32 *)(ent + 12); /* PS1-layout */
 
                         inner:
                         {
-                            if (!(*(u16 *)(q + 4) & mask)) { /* PS1-layout */
-                                box[4] = org[1] + *(u16 *)(part + 0) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
-                                box[5] = org[1] + *(u16 *)q - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
+                            if (!(part->flags & mask)) { /* PS1-layout */
+                                box[4] = org[1] + part->y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12E));
+                                box[5] = org[1] + part->y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C));
                                 if (box[4] < *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2)) && best < box[5]) {
                                     best = box[5];
                                 }
                             }
-                            q += 8;
-                            part += 8;
+                            part++;
                             cnt--;
                         }
                         if (cnt != 0) goto inner;
                     }
-                    lst += 0x10;
                     ent += 0x10;
-                } while (*(u32 *)lst != 0);
+                } while (*(u32 *)(ent + 8) != 0); /* PS1-layout: next part pointer at +8. */
             }
         }
     } while (k-- != 0);
