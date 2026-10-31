@@ -1847,10 +1847,14 @@ void func_8001AA8C(u8 *arg) {
         }
     }
     slot->access = SsSeqOpen(*(u32 *)(D_80098AD4 + sequence * 8), D_800C1CC8[bank].v);
-    slot->mode = 0;
     slot->priority = command[2] & 15;
+    slot->mode = 0;
     if (slot->access != -1) {
-        SsSeqPlay(slot->access, 1, command[1] ? 0 : 1);
+        if (command[1]) {
+            SsSeqPlay(slot->access, 1, 0);
+        } else {
+            SsSeqPlay(slot->access, 1, 1);
+        }
         D_800AD152[0] = 0x7F;
         /* PS1-layout: 8-byte command argument: signed id +2, force word +4; 4-byte command: bank +0, sequence +1, slot/priority +2; player slots use MainSeqSlot (8 bytes). */
         slot->command = *(u16 *)(arg + 2);
