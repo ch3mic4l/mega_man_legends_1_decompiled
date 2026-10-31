@@ -11,4 +11,6 @@ Range base: `71df6334d591813f7d7df9fc153166538f4981cb` (required master merge).
 | `func_80113460` | st19/text_80112D00 | 120 / 132 B | 12 | FUNCTIONAL: final-use typed sub-record argument removes D7. Frame/saved-register and address timing differ. Test covers all state bytes, stage selectors below/equal/above 10 and 30, post-animation global/state changes, and call-time record snapshots. |
 | `func_80120968` | st06/text_8011FE3C | 164 / 164 B | 9 | FUNCTIONAL: the typed parent view serves two fields; unsigned shift with a masked count models sllv for all byte indices. Remaining differences are the count mask, constant placement and register allocation. Test covers all indices, three flag modes, both live-bit outcomes and matrix callback mutations. |
 
+| `func_80106898` | st0e/text_8010148C | 168 / 168 B | 5 | FUNCTIONAL: removed the early single-use byte pointer. Direct target-halfword reads change the load base and register allocation (score 225). Exhaustive pitch and signed/wrap-boundary tests preserve the equality callback path. One 30-minute farm permuter run is pending. |
+
 The other ten primary candidates remain guarded by plain assembly copies in other lanes' overlays; the task report records each copy. The st19 `func_8010A924` / `func_8010ABC0` pair remains owned by lane1 pending its master integration.

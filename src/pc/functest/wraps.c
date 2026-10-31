@@ -1072,6 +1072,12 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8003430C, func_8003430C), "near pair wra
 
 FtEffect41BC *ft_hook_func_800341BC;
 FtSt06SubStep *ft_hook_st06_func_80116AD4;
+FtSt0eAngleTarget *ft_hook_st0e_func_80106288;
+void __real_st0e__func_80106288(StgRec *rec);
+void st0e__func_80106288(StgRec *rec) {
+    if (ft_hook_st0e_func_80106288) ft_hook_st0e_func_80106288(rec);
+    else __real_st0e__func_80106288(rec);
+}
 FtSt19SubStep *ft_hook_st19_func_801139E4;
 void __real_st19__func_801139E4(void *rec, St19Rec14 *sub, s32 mode);
 void st19__func_801139E4(void *rec, St19Rec14 *sub, s32 mode) {
