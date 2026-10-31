@@ -75,17 +75,17 @@ The device exclusion includes historical rejected near-matches even when the cur
 
 | Rank | Overlay / function | Start lines | Start B |
 |---:|---|---:|---:|
-| 1 | st0a `func_80110AC4` | 172 | 688/668 |
-| 2 | st0a `func_80110D60` | 175 | 712/764 |
-| 3 | st0b `func_801048FC` | 276 | 1968/2076 |
-| 4 | st0b `func_801058E4` | 135 | 1244/1252 |
-| 5 | st0b `func_801071D0` | 29 | 212/200 |
-| 6 | st0b `func_801102A4` | 172 | 688/668 |
-| 7 | st0b `func_80110540` | 175 | 712/764 |
-| 8 | st0b `func_80113324` | 43 | 248/236 |
-| 9 | st0b `func_80114DAC` | 22 | 148/144 |
-| 10 | st0b `func_80116728` | 46 | 772/772 |
-| 11 | st0b `func_80117B14` | 56 | 296/316 |
+| 1 | st0b `func_80114DAC` | 22 | 148/144 |
+| 2 | st0b `func_801071D0` | 29 | 212/200 |
+| 3 | st0b `func_80113324` | 43 | 248/236 |
+| 4 | st0b `func_80116728` | 46 | 772/772 |
+| 5 | st0b `func_80117B14` | 56 | 296/316 |
+| 6 | st0b `func_801058E4` | 135 | 1244/1252 |
+| 7 | st0a `func_80110AC4` | 172 | 688/668 |
+| 8 | st0b `func_801102A4` | 172 | 688/668 |
+| 9 | st0a `func_80110D60` | 175 | 712/764 |
+| 10 | st0b `func_80110540` | 175 | 712/764 |
+| 11 | st0b `func_801048FC` | 276 | 1968/2076 |
 
 ## Retry figures
 
@@ -98,3 +98,27 @@ All retained bodies remain FUNCTIONAL. Every eligible function already has an in
 | st0b `func_80117B14` | 56 → 7 | FUNCTIONAL; typed six-byte row and direct comparison branches | 316/316 | Two comparison load orders; required 30-minute NFS permuter pending. |
 | st0b `func_80113324` | 43 → 36 | FUNCTIONAL; typed two-word quad sources and entry counter | 248/236 | Frame 0x30 versus 0x28 and saved UV-table base; scalar table aliases or artificial reloads were not introduced. |
 | st0b `func_801058E4` | 135 → 99 | FUNCTIONAL; typed actor-tail flags, timers and waypoint state | 1248/1252 | Frame 0x38 versus 0x50, saved registers and repeated post-call loads; inline field views regress the figure. |
+| st0b `func_80116728` | 46 → 46 | FUNCTIONAL; unchanged | 772/772 | Typed player view and named pointer forms do not improve the load/sign-extension and call scheduling. No callee arguments or prototypes changed. |
+| st0a `func_80110AC4` / st0b `func_801102A4` | 172 → 172 each | FUNCTIONAL; unchanged | 688/668 each | Shared ring-row view/counter probes reach 159 lines at 624 B, farther from the expected extent, so rejected for both copies. |
+| st0a `func_80110D60` / st0b `func_80110540` | 175 → 175 each | FUNCTIONAL; unchanged | 712/764 each | Shared ring-row view/counter probes reach 158 lines at 656 B, farther from the expected extent, so rejected for both copies. |
+| st0b `func_801048FC` | 276 → 276 | FUNCTIONAL; unchanged | 1968/2076 | Typed-tail attempts regress to 289/324 lines; existing snapshot and full-record semantics retained. |
+
+Further ordinary quad-loop probes (one-based count or a typed entry cursor) give 37/38 lines at 224/228 B and do not beat the retained 36-line form. None is retained. All 11 eligible functions were reached; no eligible function lacks a functest. The exact ring siblings in st17/st19 remain unchanged with the same rejected form. No excluded family was edited.
+
+## Remaining ranking
+
+All entries remain FUNCTIONAL; this is the next retry order after this pass. The trigger's required farm run is still pending (local job `j422`, farm job `wk06b9z5`, 8 cores, 1800 seconds, NFS). Its real data declarations and row type are outside the mutated function. A task-scoped launcher supplies the task tag directly, avoiding an unauthorized `servbot current` query in the stock helper.
+
+| Rank | Overlay / function | Lines off | Built/expected B |
+|---:|---|---:|---:|
+| 1 | st0b `func_80117B14` | 7 | 316/316 |
+| 2 | st0b `func_801071D0` | 14 | 196/200 |
+| 3 | st0b `func_80114DAC` | 21 | 148/144 |
+| 4 | st0b `func_80113324` | 36 | 248/236 |
+| 5 | st0b `func_80116728` | 46 | 772/772 |
+| 6 | st0b `func_801058E4` | 99 | 1248/1252 |
+| 7 | st0a `func_80110AC4` | 172 | 688/668 |
+| 8 | st0b `func_801102A4` | 172 | 688/668 |
+| 9 | st0a `func_80110D60` | 175 | 712/764 |
+| 10 | st0b `func_80110540` | 175 | 712/764 |
+| 11 | st0b `func_801048FC` | 276 | 1968/2076 |
