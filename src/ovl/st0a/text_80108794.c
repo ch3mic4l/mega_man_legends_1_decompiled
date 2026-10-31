@@ -1318,7 +1318,64 @@ void func_8010AF04(StgRec *actor) {
     }
 }
 
+#ifdef NON_MATCHING
+void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void func_8010B0A8(StgRec *r) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *shot;
+    StgFx *fx;
+    SVECTOR origin, player, probe;
+    VECTOR transformed;
+    s32 cosine, sine, hit;
+    u32 bits;
+    if (((s8 *)&r->f36C)[1] == 0) return;
+    memcpy(&origin, &r->pos, sizeof(origin));
+    memcpy(&player, &pl->pos, sizeof(player));
+    r->f320.vy = (r->f320.vy + func_80031BEC(&origin, &player, (r->f56 + r->f320.vy) & 0xfff, 0x10)) & 0xfff;
+    shot = (StgRec *)func_80031518();
+    if (shot != NULL) {
+        func_8001A050(0x148, &r->pos);
+        shot->f00 = 3; shot->f02 = 1; shot->f04 = 0; shot->f0F = 3;
+        shot->pos.x = r->f180[3].vx;
+        shot->pos.y = r->f180[3].vy;
+        bits = (u32)(u16)shot->pos.x << 16; memcpy(&shot->f1C, &bits, 4);
+        shot->pos.z = r->f180[3].vz;
+        shot->f20 = (u32)(u16)shot->pos.y << 16;
+        shot->f24 = (u32)(u16)shot->pos.z << 16;
+        pl->fC4 = pl->pos;
+        memcpy((u8 *)r + 0xc4 /* PS1-layout */, &r->f180[2], 8);
+        memcpy(&probe, (u8 *)r + 0x34c /* PS1-layout */, sizeof(probe));
+        memcpy(&transformed, (u8 *)r + 0x354 /* PS1-layout */, sizeof(transformed));
+        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + r->f320.vy);
+        memcpy((u8 *)r + 0x354 /* PS1-layout */, &transformed, sizeof(transformed));
+        if (hit & 2) {
+            pl->fC4.x = pl->pos.x;
+            pl->fC4.z = pl->pos.z;
+            pl->fC4.y = pl->pos.y - 0x50;
+        } else {
+            r->f80 = SquareRoot0(r->f80);
+            cosine = rcos(r->f56 + r->f320.vy + 0x800);
+            sine = rsin(r->f56 + r->f320.vy + 0x800);
+            pl->fC4.y = pl->pos.y - 0x50;
+            pl->fC4.x = (u16)r->pos.x + (((u32)sine * (u32)r->f80) >> 12);
+            pl->fC4.z = (u16)r->pos.z + (((u32)cosine * (u32)r->f80) >> 12);
+        }
+        func_80030968((u8 *)shot, pl, r->f366, 0, 0xac);
+        func_8010B548(r);
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            fx->kind = 3; fx->f2 = 0x83; fx->f3 = 0;
+            fx->f1C = r->f180[3].vx; fx->f1E = r->f180[3].vy; fx->f20 = r->f180[3].vz;
+        }
+    }
+    r->pad36E[0] = 0x46;
+    ((u8 *)&r->f36C)[1]--;
+    r->f09 = 2;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B0A8);
+#endif
+
 
 
 /* State handler: while any bit of mask 0x14 of f36A is set and the byte at 0x36E is below 0x3C, f320.vy is turned towards the player (func_80031BEC, step 0x10)

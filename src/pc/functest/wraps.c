@@ -271,6 +271,15 @@ FtProbeRec *ft_hook_func_80049C24;
 FtSound *ft_hook_func_8001A050;
 FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
+FtLaunchAim *ft_hook_func_80030968;
+void func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+void __real_func_80030968(u8 *, PL_WORK *, s32, s32, s32);
+_Static_assert(FT_SAME_TYPE(__real_func_80030968, func_80030968), "aim real signature");
+void __wrap_func_80030968(u8 *obj, PL_WORK *pl, s32 speed, s32 cap, s32 gravity) {
+    if (ft_hook_func_80030968) ft_hook_func_80030968(obj, pl, speed, cap, gravity);
+    else __real_func_80030968(obj, pl, speed, cap, gravity);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_80030968, func_80030968), "aim wrapper signature");
 FtPlSort *ft_hook_func_80061224;
 FtPlSort *ft_hook_func_80060F84;
 FtPlSort *ft_hook_func_80061064;

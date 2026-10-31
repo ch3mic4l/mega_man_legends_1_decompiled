@@ -8,6 +8,10 @@
 #include "common.h"
 #include "psyq/libgte.h"
 #include "ovl/stgrec.h"
+#include "plwork.h"
+
+typedef void FtLaunchAim(u8 *, PL_WORK *, s32, s32, s32);
+extern FtLaunchAim *ft_hook_func_80030968;
 
 typedef StgFx *FtSt1aSpawn(u16 *, s8, s8, s16, s32, u8, u8);
 typedef StgFx *FtSt1aBurst(s16, s16, s8, s16, s32, s32);
