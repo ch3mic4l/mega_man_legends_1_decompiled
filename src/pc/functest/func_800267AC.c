@@ -71,9 +71,9 @@ static void first(u8 *data, s32 depth) { callback(data, depth, 0); }
 static void second(u8 *data, s32 depth) { callback(data, depth, 1); }
 static void unused(u8 *data, s32 depth) { (void)data; (void)depth; FT_CHECK(0); }
 static const Ps1FnEntry entries[] = {
-    {0x80026700u, (void (*)(void))first},
-    {0x80026704u, (void (*)(void))second},
-    {0x80026708u, (void (*)(void))unused},
+    {(PS1_KSEG0_BASE | 0x026700u), (void (*)(void))first},
+    {(PS1_KSEG0_BASE | 0x026704u), (void (*)(void))second},
+    {(PS1_KSEG0_BASE | 0x026708u), (void (*)(void))unused},
 };
 static const char *const names[] = {"first", "second", "unused"};
 static const Ps1FnTable table = {entries, names, 3, NULL, 0};
@@ -105,12 +105,12 @@ static void model(void) {
         FT_CHECK(spec.m.ok);
         c = &calls[ncalls++];
         c->depth = sar(spec.m.mac[3], wanted_sp[0x74]);
-        model = rd(wanted_ram, RECORDS + index * 12 + 8) & 0xFFFFFFu;
+        model = rd(wanted_ram, RECORDS + index * 12 + 8) & PSX_TAG_ADDR_MASK;
         slot = 0x18u + 4u * (c->depth >= 0xAF1) + 4u * (c->depth >= 0x1C21);
         if ((v1 >> 16) == 0) slot += 12;
         packed = rd(wanted_ram, model + slot);
         c->data = packed % 0x1000000u;
-        c->which = packed / 0x80000000u;
+        c->which = packed / PS1_KSEG0_BASE;
         c->group = group;
         c->vector[0] = v0;
         c->vector[1] = v1;
@@ -129,7 +129,7 @@ static void run(u32 kind, u32 selected, s32 z, u32 scale, u32 pad, u32 mode, s32
     static u8 before_ram[PS1_RAM_SIZE];
     memset(ps1ram + BITMAP - 16, 0x97, NWORD * 4 + 32);
     memset(g_scratch, 0xA5, PS1_SCRATCH_SIZE);
-    wr(g_scratch, 0x4C, 0x80000000u | RECORDS);
+    wr(g_scratch, 0x4C, PS1_KSEG0_BASE | RECORDS);
     g_scratch[0x74] = (u8)scale;
     for (i = 0; i < NWORD; i++) {
         u32 bits = kind == 2 ? 0xFFFFFFFFu : kind == 4 ? random_word() & random_word() : 0;
@@ -144,7 +144,7 @@ static void run(u32 kind, u32 selected, s32 z, u32 scale, u32 pad, u32 mode, s32
     for (i = 0; i < 4u * 6u; i++) {
         u32 bank = i / 6u, slot = i % 6u;
         wr(ps1ram, MODELS + bank * 0x40u + 0x18u + slot * 4u,
-           ((bank + slot) % 2u) * 0x80000000u | 0x6A000000u | (0x159000u + i * 16u));
+           ((bank + slot) % 2u) * PS1_KSEG0_BASE | 0x6A000000u | (0x159000u + i * 16u));
     }
     for (i = 0; i < 4u * 4u; i++) wr(ps1ram, TABLE + i * 4u, PS1_FN_ADDR(unused));
     wr(ps1ram, TABLE + mode * 16u, PS1_FN_ADDR(first));
