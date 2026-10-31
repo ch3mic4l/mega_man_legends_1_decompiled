@@ -51,7 +51,7 @@ static void mutate(u8 *image,unsigned n,u32 rec,u32 vec) {
     const Pool *p=&pool[n%8];
     if(!writes) return;
     put32(image+p->bank,get32(image+p->bank)^0xA0000001u);
-    put32(image+0x9883C,get32(image+0x9883C)^0x80000001u);
+    put32(image+0x9883C,get32(image+0x9883C)^0x80000001u); /* PS1-layout: the selected pool bank word. */
     image[rec+7]^=(u8)n;
     image[p->base+(n%p->count)*p->stride+6]^=0x20;
     image[p->base+(n%p->count)*p->stride+2]^=0x80;

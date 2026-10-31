@@ -323,9 +323,8 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80020A4C);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * Not MATCHING: 120 differing lines, 1712 vs 1700 bytes, score 2,151 (m7-lane6big2; 136, 1720 B, 3,836 before), docs/hard-m7-lane6.md. The
- * original never writes the stack vector's vy, but that is not an unset-local read: Map_cell_cull sets vy from the tile before its lwc2 (so the
- * `pos.vy = 0` below can go; m7-lane6big16 matched the sibling func_80021258 that way). */
+ * Not MATCHING: 118 differing lines, 1708 vs 1700 bytes, score 1,997 (m7-mainbig5; 120, 1712 B before), docs/hard-m7-mainbig5.md.
+ * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 D_8009886C[]; /* the point count func_800221E0 drains; lui-addressed in every function of the unit */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
@@ -434,7 +433,6 @@ void func_80020BB4(void) {
     w1 = SP_S16(0x104);
     r0 = SP_S16(0x102);
     r1 = SP_S16(0x106);
-    pos.vy = 0; /* the original leaves this halfword of its stack vector unset */
     pos.pad = 0x258;
     for (y = r0; y < r1; y++) {
         pos.vz = (y * 0x200) - 0x7F00;
