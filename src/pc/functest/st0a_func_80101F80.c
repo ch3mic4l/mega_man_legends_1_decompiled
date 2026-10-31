@@ -1,0 +1,62 @@
+/* DATA-OK: synthetic actor state and fixed callback addresses. */
+#include "functest.h"
+#include "wraps.h"
+#include "runtime.h"
+#include "ovl/stgrec.h"
+#include "r4.h"
+#include <stdint.h>
+#include <stdlib.h>
+#include <string.h>
+void st0a__func_80101F80(u8 *);
+#define REC 0x1d0000u
+#define TABLE 0x115900u
+#define TARGET 0x80017618u
+static int calls_rand,calls_step,calls_restart,calls_free,calls_effect,calls_collision,changed;
+static void dispatch(StgRec *r) { if(changed) r->fAC=(u8)r->fAC+1; }
+static long long generic(int kind,long long a,long long b,long long c) {
+    if(kind==FTG_RAND) { calls_rand++; return 0x55aa; }
+    if(kind==FTG_22A8) { calls_restart++; FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC); FT_CHECK(b==0x80 && c==0); return 0; }
+    if(kind==FTG_2488) { calls_step++; FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC); return 0; }
+    if(kind==FTG_C8CC) { calls_collision++; FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC); FT_CHECK(b==0x30 && c==0x200); return 0; }
+    FT_CHECK(0); return 0;
+}
+static void release_actor(u8 *r) { FT_CHECK(r==ps1ram+REC); calls_free++; }
+static s32 effect(u8 *a,s32 b,s32 c,s32 d,s32 e,u8 *f,s32 g,s32 h,s32 i) {
+    StgRec *r=(StgRec *)(ps1ram+REC); calls_effect++;
+    FT_CHECK(a==(u8 *)&r->f354 && f==(u8 *)&r->f35C);
+    FT_CHECK(b==0x28 && c==0 && d==0x8000 && e==0x35 && g==0x4000000 && h==0x800000 && i==0x80);
+    FT_CHECK(r->f354.x==-25 && r->f354.y==-40 && r->f354.z==45 && r->f354.w==99);
+    return 0;
+}
+void functest_st0a_func_80101F80(void) {
+    typedef void (*Fn)(void);
+    static const Ps1FnEntry entries[]={{TARGET,(Fn)dispatch}};
+    static const char *const names[]={"dispatch"};
+    static const Ps1FnTable table={entries,names,1,NULL,0};
+    const u16 flags[]={0,1,2,3,0x104};
+    const u32 speeds[]={0x7fffff,0x800000,0x800001};
+    u8 *saved=malloc(PS1_RAM_SIZE); unsigned m,k,v,s; StgRec *r=(StgRec *)(ps1ram+REC);
+    FT_CHECK(saved!=NULL); if(!saved) return; memcpy(saved,ps1ram,PS1_RAM_SIZE);
+    for(m=0;m<7;m++) for(k=0;k<5;k++) for(v=0;v<2;v++) for(s=0;s<3;s++) {
+        u32 target=TARGET; u8 oldfix[16],oldrot[8]; u16 cooldown=s==0?0:s==1?1:0xffff;
+        memset(r,0,sizeof *r); memcpy(ps1ram+TABLE+m*4,&target,4);
+        r->f00=3; r->f01=0x35; r->f09=m; r->state=7; r->f0B=8; r->fAC=0x7f;
+        r->pos=(StgPos){-25,0,45,99}; r->sub.flags=flags[k]; r->f352=cooldown; r->f37E=(s==1 && v==1)?1:0; r->f80=speeds[s];
+        memset((u8 *)r+0x1c,0x69,16); memset((u8 *)r+0x54,0x39,8);
+        memcpy(oldfix,(u8 *)r+0x1c,16); memcpy(oldrot,(u8 *)r+0x54,8);
+        changed=v; calls_rand=calls_step=calls_restart=calls_free=calls_effect=calls_collision=0;
+        ft_gen_hook=generic; ft_hook_func_80031824=release_actor; ft_hook_func_800341BC=effect;
+        pc_r4_install(&table); st0a__func_80101F80((u8 *)r); pc_r4_install(NULL);
+        ft_gen_hook=NULL; ft_hook_func_80031824=NULL; ft_hook_func_800341BC=NULL;
+        FT_CHECK(calls_rand==1 && calls_restart==(int)v && calls_step==!v && calls_collision==1);
+        FT_CHECK(calls_free==(s==2) && calls_effect==((flags[k]&2)!=0));
+        FT_CHECK(r->f15E==0x4210 && r->sub.f2==0xaa && r->sub.cnt==0x55);
+        FT_CHECK(r->fAD==0x7f && (u8)r->fAC==0x7f+v);
+        FT_CHECK(r->f09==((flags[k]&1)&&(m<3||m==4)?4:m));
+        FT_CHECK(r->state==((flags[k]&1)?0:7) && r->f0B==((flags[k]&1)?0:8));
+        FT_CHECK(r->sub.flags==(flags[k]&~1));
+        FT_CHECK(r->f352==(cooldown? (u16)(cooldown-1):0) && r->f37E==0);
+        FT_CHECK(memcmp((u8 *)r+0x2c,&r->pos,8)==0 && memcmp((u8 *)r+0x34,oldfix,16)==0 && memcmp((u8 *)r+0x5c,oldrot,8)==0);
+    }
+    memcpy(ps1ram,saved,PS1_RAM_SIZE); free(saved);
+}
