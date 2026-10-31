@@ -1402,7 +1402,7 @@ void func_801082F4(StgRec *arg0) {
 
 /* Hand an effect the third stored point, then initialize or advance the stage record. */
 #ifdef NON_MATCHING
-void Stg_effect_bind_famport(void *, void *);
+void Stg_effect_bind_pos(void *, void *);
 void func_801083C4(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -1411,7 +1411,7 @@ void func_801083C4(StgRec *rec) {
         fx->f2 = 0x80;
         fx->f3 = 0x40;
         memcpy(&fx->f38, &rec->f180[2], sizeof(fx->f38));
-        Stg_effect_bind_famport(rec, &rec->f180);
+        Stg_effect_bind_pos(rec, &rec->f180);
     }
     if (rec->f03 == 0) {
         u8 *bytes = (u8 *)rec;

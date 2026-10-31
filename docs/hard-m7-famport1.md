@@ -7,18 +7,13 @@ Figures are device-free FUNCTIONAL forms, differing lines and built / expected b
 | st0c `func_801086E8` | target-minus-current, signed absolute distance | 8 | 84 / 88 |
 | st10 `func_8010840C` | same | 8 | 84 / 88 |
 | st11 `func_80107024` | same | 8 | 84 / 88 |
-
 | st0c `func_801083C4` | unsigned shifts, typed effect bridge, byte clear | 30 | 244 / 260 |
 | st10 `func_801080E8` | same | 30 | 244 / 260 |
 | st11 `func_80106D00` | unsigned shifts, direct typed effect call, byte clear | 29 | 244 / 260 |
-
 | st10 `func_8010A584` | PS1-addressed texture bytes and four-packet loop | 22 | 224 / 224 |
 | st17 `func_801105F8` | same | 22 | 224 / 224 |
-
 | st0d `func_8010B29C` | defined packet halfword, byte-safe record words, PS1-addressed table | 145 | 408 / 620 |
-
 | st0d `func_8010B6E8` | defined packet halfword and byte-safe record words | 118 | 484 / 660 |
-
 | st0c `func_80108690` | target-minus-current, signed absolute distance | 8 | 84 / 88 |
 | st10 `func_801083B4` | same | 8 | 84 / 88 |
 | st11 `func_80106FCC` | same | 8 | 84 / 88 |

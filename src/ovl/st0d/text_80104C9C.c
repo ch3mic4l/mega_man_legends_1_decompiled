@@ -3482,14 +3482,14 @@ void func_8010B29C(void *record, s32 arg1, s8 arg2) {
         y -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
     }
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, *PS1_P(u32, PS1_A(D_801124B0) + (s32)arg0->f0D * 4) - (u32)(step * 2));
+    Stg_famport_packet(packet, x, y, z, (u32)D_801124B0[arg0->f0D] - (u32)(step * 2));
 
     b = (a - 0x800 - step * 32) & 0xFFF;
     k = (s16)k;
     x = (u16)(u32)arg0->f1C + ((rsin(b) * k) >> 12); /* PS1-layout */
     z = (u16)arg0->f20 + ((rcos(b) * k) >> 12); /* PS1-layout */
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, *PS1_P(u32, PS1_A(D_801124B0) + (s32)arg0->f0D * 4) - (u32)(step * 2));
+    Stg_famport_packet(packet, x, y, z, (u32)D_801124B0[arg0->f0D] - (u32)(step * 2));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B29C);
