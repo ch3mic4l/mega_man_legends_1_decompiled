@@ -33,13 +33,13 @@ static void model(u8 *r, u8 *pl, int different, unsigned pitch) {
             if (a>=0x800 && a<0xfff) w16(r+0x328,helper(a,b,!(b<0x800),0)); /* PS1-layout */
         }
     } else {
-        memcpy(pl+0xc4,pl+0x14,8); /* PS1-layout */
+        memcpy(pl+0xc4 /* PS1-layout */,pl+0x14 /* PS1-layout */,8);
         a=h16(r+0x328)&0xfff; b=pitch; /* PS1-layout */
-        w16(r+0x368,b); w16(r+0x328,b); /* PS1-layout */
+        w16(r+0x368 /* PS1-layout */,b); w16(r+0x328 /* PS1-layout */,b);
         if (a<0x800) w16(r+0x328,helper(a,b,!(b>=0x800 && b<0xfff),1)); /* PS1-layout */
         if (a>=0x800 && a<0xfff) w16(r+0x328,helper(a,b,!(b<0x800),1)); /* PS1-layout */
     }
-    memcpy(&v,r+0x80,4); w32(r+0x348,v); /* PS1-layout */
+    memcpy(&v,r+0x80 /* PS1-layout */,4); w32(r+0x348 /* PS1-layout */,v);
 }
 void functest_st0a_func_8010B548(void) {
     static const u16 values[]={0,1,0x1f,0x20,0x21,0x7ff,0x800,0x801,0xffe,0xfff,0x1000,0xffff};
