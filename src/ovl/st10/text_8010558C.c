@@ -1235,7 +1235,27 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801081EC);
 
 void func_801083B4(StgRec *arg0, s16 arg1, s16 arg2);
+/* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
+#ifdef NON_MATCHING
+void func_801083B4(StgRec *rec, s16 target, s16 cur) {
+    s32 d = target - cur;
+
+    if (d < 0) {
+        d = -d;
+    }
+    if (d >= 0x21) {
+        if (cur < target) {
+            rec->f328 = cur - 0x20;
+        } else {
+            rec->f328 = cur + 0x20;
+        }
+    } else {
+        rec->f328 = target;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801083B4);
+#endif
 
 void func_8010840C(StgRec *arg0, s16 arg1, s16 arg2);
 /* Step the stored angle toward the target by at most 0x20. */

@@ -19,6 +19,10 @@ Figures are device-free FUNCTIONAL forms, differing lines and built / expected b
 
 | st0d `func_8010B6E8` | defined packet halfword and byte-safe record words | 118 | 484 / 660 |
 
+| st0c `func_80108690` | target-minus-current, signed absolute distance | 8 | 84 / 88 |
+| st10 `func_801083B4` | same | 8 | 84 / 88 |
+| st11 `func_80106FCC` | same | 8 | 84 / 88 |
+
 The farm permuter `vv2fryxd` produced score zero only with an empty `do { ... } while (0)` scheduling device; that form was rejected. The assembly-derived test `famport1_angles_toward` covers all three copies.
 
 The effect tests compare each copy with an assembly-derived memory model. Changing st11 state 2 to 3 caused 213 of 1496 checks to fail; the original was restored. The bridge calls the real two-argument effect function without changing guarded legacy declarations in st0c/st10.
@@ -28,3 +32,5 @@ The packet tests compare each copy against a separate assembly model, including 
 The 620-byte effect model compares defined packet data; the assembly leaves the high half of packet word 4 unwritten. Changing its 0x11 threshold to 0x10 failed 6 of 716 checks, then the original was restored.
 
 The 660-byte effect model uses the same defined-halfword rule. Changing its vertical increment from 4 to 5 failed 695 of 715 checks, then the original was restored.
+
+For the first angle family, farm permuter vuzoto84 produced score zero with a scheduling-only `do { ... } while (0)` wrapper; that device was rejected. The model test covers all three copies; changing the st0c threshold from 0x21 to 0x22 failed 147 of 24009 checks, then the original was restored.
