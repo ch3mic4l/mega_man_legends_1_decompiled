@@ -3324,7 +3324,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_800272D0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: src/pc/functest/func_80027678.c models the assembly calls and RAM.
+ * m7-mainretry4: 70 -> 43 differing lines, 500 / 500 B. The natural 0x20 frame
+ * differs from the original 0x28 frame; no unused frame padding is added. */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 D_8009BF88[], D_8009AE48[]; /* ordering tables, two buffers of 0x800 bytes each */
 extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
@@ -3337,44 +3339,42 @@ void func_80029B94(void);
 
 /* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
  * func_80027F78 with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of D_8009BF88 /
- * D_8009AE48) and, when it returns nonzero, func_8002786C with the same two. Then runs the five step routines func_80029A38, func_80029B10,
+ * D_8009AE48) and, when it returns nonzero, func_8002786C with the record and the freshly selected ordering table. Then runs the five step routines func_80029A38, func_80029B10,
  * func_80029B94, func_8002CB18 and func_8002D50C, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
  * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
 void func_80027678(void) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    PL_WORK *pl;
 
     if (D_80098824[0] != 0) {
         return;
     }
+    pl = (PL_WORK *)D_800B51B0;
     if (((s8)pl->f00 & pl->f06 & 2) != 0) {
-        u32 *ot = D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9);
-
-        if (func_80027F78(D_800B51B0, ot) != 0) {
-            func_8002786C(D_800B51B0, ot);
+        if (func_80027F78((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+            func_8002786C((u8 *)pl, D_8009BF88 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
-    if (((s8)D_800B57A4[0] & D_800B57A4[6] & 2) != 0) {
-        u32 *ot = D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9);
-
-        if (func_80027F78(D_800B57A4, ot) != 0) {
-            func_8002786C(D_800B57A4, ot);
+    pl = (PL_WORK *)D_800B57A4;
+    if (((s8)pl->f00 & pl->f06 & 2) != 0) {
+        if (func_80027F78((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9)) != 0) {
+            func_8002786C((u8 *)pl, D_8009AE48 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 9));
         }
     }
     D_800D9BE4[0] = VSync(1);
     func_80029A38();
-    D_800D9BF0[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BF0[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
     func_80029B10();
-    D_800D9BF4[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BF4[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
     func_80029B94();
-    D_800D9BF8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BF8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
     func_8002CB18();
-    D_800D9BEC[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     D_800D9BE4[0] = VSync(1);
     func_8002D50C();
-    D_800D9BE8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027678);

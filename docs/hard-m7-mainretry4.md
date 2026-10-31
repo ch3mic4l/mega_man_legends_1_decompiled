@@ -59,4 +59,19 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 
 ## Retry figures
 
-Pending closest-first retries. Baseline FUNCTIONAL bodies and passing fixtures retained.
+| Function | Start lines | End lines | Form | C / expected B | Remaining difference / attempt |
+|---|---:|---:|---|---:|---|
+| `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Natural 0x20 frame against original 0x28; timer base addiu against ori; relocation references. Typed player records, selector reload, unsigned timer differences. |
+
+### func_80027678
+
+Twelve typed-player and ordering-table forms were compiled; the direct table expression with
+both players using PL_WORK fields reaches 43 lines. Unsigned timer subtraction has the same
+figures and defines counter wrap. Projection may alter the scratch selector, so drawing
+reloads it as the assembly does. An unused frame pad or literal timer address is not used.
+The fixture landed first in `39cf706cc`. It checks the whole RAM at each call, signed flags,
+zero/nonzero project results, selector changes, all five timing outputs and counter wrap.
+The wrong timer mask mutant fails 2,938 / 21,462 checks; caching the selected table fails
+40 / 21,701. The corrected body passes 21,701 checks. Existing caller, projection and drawing
+fixtures pass (39,168 / 4,560 / 2,593 checks). The three other same-unit step routines have
+no named fixture; their inactive forwarding paths are covered by final farm tests.

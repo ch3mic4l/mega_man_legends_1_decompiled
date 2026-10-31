@@ -150,9 +150,11 @@ void functest_func_80027678(void) {
         one(0, bits[i], bits[j], bits[j], bits[i], 0, 0, 0, 0);
         one(0, bits[i], bits[j], bits[j], bits[i], 1, 0xFFFFFFFFu, 1, 0);
     }
+    one(0, 2, 2, 2, 2, 1, 0xFFFFFFFFu, 0, 1);
+    one(0, 2, 2, 2, 2, 0, 1, 1, 1);
     for (i = 0; i < 128; ++i) {
         u32 a = rng(), b = rng(), c = rng(), d = rng();
-        one(0, (u8)a, (u8)(a >> 8), (u8)b, (u8)(b >> 8), c, d, i & 1, 0);
+        one(0, (u8)a, (u8)(a >> 8), (u8)b, (u8)(b >> 8), c, d, i & 1, i & 1);
     }
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     memcpy(MEMMAP_PTR(SCRATCHPAD(0)), saved_sp, PS1_SCRATCH_SIZE);
