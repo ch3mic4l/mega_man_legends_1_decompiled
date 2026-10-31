@@ -248,30 +248,30 @@ typedef struct {
     In in;
     const char *evs;     /* the kinds of the calls, in order */
     u8 f08, f09, f0a;    /* the bytes +8, +9, +0xA afterwards */
-    int released;        /* the player's binding afterwards: 1 still the record's, 0 cleared (or unbound as before) */
+    u32 bound;           /* expected player binding word afterwards */
     u32 grp;             /* the word R+0x30C afterwards (0 = as the pattern leaves it) */
 } Lit;
 
 /* In: f08, f09, f0a, bind, ret, slot */
 static const Lit lits[] = {
-    {{0x07, 0, 0x33, 1, 0, 0}, "IA", 0x07, 1, 0x33, 1, 0},          /* 0: init + animation 0, 1 follows */
-    {{0x07, 1, 0x33, 1, 1, 1}, "Q", 0x07, 2, 0x33, 1, 0},           /* 1: bound, answer 1: advances, binding stays */
+    {{0x07, 0, 0x33, 1, 0, 0}, "IA", 0x07, 1, 0x33, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 0u), 0},          /* 0: init + animation 0, 1 follows */
+    {{0x07, 1, 0x33, 1, 1, 1}, "Q", 0x07, 2, 0x33, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 1u), 0},           /* 1: bound, answer 1: advances, binding stays */
     {{0x07, 1, 0x33, 1, 0x100, 0}, "Q", 0x07, 1, 0x33, 0, 0},       /* 1: the low byte of 0x100 is 0: stays, binding cleared */
-    {{0x07, 1, 0x33, 1, 0x1FF, 2}, "Q", 0x07, 2, 0x33, 1, 0},      /* 1: low byte 0xFF: advances */
+    {{0x07, 1, 0x33, 1, 0x1FF, 2}, "Q", 0x07, 2, 0x33, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 2u), 0},      /* 1: low byte 0xFF: advances */
     {{0x07, 1, 0x33, 1, -256, 0}, "Q", 0x07, 1, 0x33, 0, 0},       /* 1: negative answer with a zero low byte: stays, cleared */
     {{0x07, 1, 0x33, 0, 1, 0}, "", 0x07, 1, 0x33, 0, 0},            /* 1: unbound: nothing */
-    {{0x07, 1, 0x33, 2, 1, 1}, "", 0x07, 1, 0x33, 1, 0},            /* 1: bound to another address: nothing, binding stays */
-    {{0x07, 2, 0x33, 1, 0, 0}, "", 0x07, 3, 0x33, 1, 0},            /* 2: advances */
+    {{0x07, 1, 0x33, 2, 1, 1}, "", 0x07, 1, 0x33, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 2u), 0},            /* 1: bound to another address: nothing, binding stays */
+    {{0x07, 2, 0x33, 1, 0, 0}, "", 0x07, 3, 0x33, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 0u), 0},            /* 2: advances */
     {{0x07, 3, 0x33, 1, 0, 0}, "TAS", 0x07, 5, 0x01, 0, 0},         /* 3: text, animation 1, sound; falls into 4: f09 + 2, counter 1, binding cleared */
     {{0x07, 3, 0x33, 2, 0, 2}, "TAS", 0x07, 5, 0x01, 0, 0},         /* 3: the binding is cleared whatever it was */
     {{0x07, 4, 0x33, 1, 0, 1}, "", 0x07, 5, 0x01, 0, 0},            /* 4: counter 1, binding cleared, f09 + 1 */
     {{0x07, 4, 0x33, 0, 0, 0}, "", 0x07, 5, 0x01, 0, 0},            /* 4: unbound stays 0 */
-    {{0x07, 5, 0x02, 1, 0, 0}, "", 0x07, 5, 0x01, 1, 0},            /* 5: counter 2 -> 1: nothing else */
-    {{0x07, 5, 0x01, 1, 0, 1}, "", 0x01, 0, 0x2D, 1, 0x048C0002},   /* 5: counter 1 -> 0: reset f08 = 1, f09 = 0, counter 0x2D, group word */
-    {{0x00, 5, 0x00, 1, 0, 0}, "", 0x00, 5, 0xFF, 1, 0},            /* 5: counter 0 wraps to 0xFF: no reset */
-    {{0x07, 6, 0x33, 1, 1, 0}, "", 0x07, 6, 0x33, 1, 0},            /* 6: out of range */
-    {{0x07, 7, 0x33, 1, 1, 1}, "", 0x07, 7, 0x33, 1, 0},            /* 7 */
-    {{0x07, 0xFF, 0x33, 1, 1, 2}, "", 0x07, 0xFF, 0x33, 1, 0},      /* 0xFF */
+    {{0x07, 5, 0x02, 1, 0, 0}, "", 0x07, 5, 0x01, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 0u), 0},            /* 5: counter 2 -> 1: nothing else */
+    {{0x07, 5, 0x01, 1, 0, 1}, "", 0x01, 0, 0x2D, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 1u), 0x048C0002},   /* 5: counter 1 -> 0: reset f08 = 1, f09 = 0, counter 0x2D, group word */
+    {{0x00, 5, 0x00, 1, 0, 0}, "", 0x00, 5, 0xFF, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 0u), 0},            /* 5: counter 0 wraps to 0xFF: no reset */
+    {{0x07, 6, 0x33, 1, 1, 0}, "", 0x07, 6, 0x33, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 0u), 0},            /* 6: out of range */
+    {{0x07, 7, 0x33, 1, 1, 1}, "", 0x07, 7, 0x33, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 1u), 0},            /* 7 */
+    {{0x07, 0xFF, 0x33, 1, 1, 2}, "", 0x07, 0xFF, 0x33, (PS1_KSEG0_BASE + OBJ0 + STRIDE * 2u), 0},      /* 0xFF */
 };
 
 static u32 rnd_next(u32 *s) {
@@ -291,8 +291,7 @@ void functest_st00_func_80107060(void) {
     for (i = 0; i < sizeof lits / sizeof lits[0]; i++) {
         char name[32];
         const u8 *o = ps1ram + OBJ0 + STRIDE * lits[i].in.slot;
-        u32 bound = rd32(ps1ram, PLAYER + 0x184u);
-        u32 rec_a = (u32)PS1_A(o);
+        u32 bound;
         char got[MAXEV + 1];
         int j, evok = 1;
 
@@ -305,7 +304,7 @@ void functest_st00_func_80107060(void) {
             evok = 0;
         bound = rd32(ps1ram, PLAYER + 0x184u);
         if (!evok || o[8] != lits[i].f08 || o[9] != lits[i].f09 || o[0xA] != lits[i].f0a /* PS1-layout */
-            || (lits[i].released ? bound != rec_a && lits[i].in.bind == 1 : bound != 0 && !(lits[i].in.bind == 2))
+            || bound != lits[i].bound
             || (lits[i].grp != 0 && rd32(ps1ram, OBJ0 + STRIDE * lits[i].in.slot + 0x30C) != lits[i].grp)) {
             fprintf(stderr, "st00 func_80107060 (%s): by construction: events %s want %s, bytes %02X %02X %02X want %02X %02X %02X, binding %X\n", name, got, lits[i].evs, o[8] /* PS1-layout */, o[9] /* PS1-layout */, o[0xA] /* PS1-layout */, lits[i].f08, lits[i].f09, lits[i].f0a, bound);
             FT_CHECK(0);
