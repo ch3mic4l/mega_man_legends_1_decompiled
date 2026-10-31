@@ -236,7 +236,6 @@ void func_80100720(StgRec *h) {
 
 #ifdef NON_MATCHING
 extern u32 D_80114A74[];
-extern u32 D_8009884C;
 
 /* Applies damage and dispatches the state handler, then updates the linked object and effects. */
 void func_80100920(StgRec *rec) {
@@ -310,10 +309,10 @@ void func_80100920(StgRec *rec) {
     PS1_FN(StgFn, D_80114A74[fx->f5B])(rec);
     if (fx->f5B != 2) {
         linked = func_80036294(fx->f59);
-        memcpy(copy, (u8 *)rec + 0x54, 8);
-        memcpy(linked + 0x54, copy, 8);
-        memcpy(copy, (u8 *)rec + 0x14, 8);
-        memcpy(linked + 0x14, copy, 8);
+        memcpy(copy, (u8 *)rec + 0x54, 8); /* PS1-layout */
+        memcpy(linked + 0x54, copy, 8); /* PS1-layout */
+        memcpy(copy, (u8 *)rec + 0x14, 8); /* PS1-layout */
+        memcpy(linked + 0x14, copy, 8); /* PS1-layout */
         fx->pos[0] = rec->f180[0].vx;
         fx->pos[1] = rec->f180[0].vy + 0x28;
         fx->pos[2] = rec->f180[0].vz;
@@ -321,7 +320,7 @@ void func_80100920(StgRec *rec) {
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
         func_8002FFC4(fx->pos, fx->fix, rec->f56 & 0xFFF, -0x320, 0, 0);
-        memcpy(&effect_flags, (u8 *)rec + 0x73, 1);
+        memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0xC8, 0, 0x8000, rec->f01, (u8 *)&fx->eff18, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
         fx->pos[0] = anchor[0];
@@ -331,7 +330,7 @@ void func_80100920(StgRec *rec) {
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
         func_8002FFC4(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0x820);
-        memcpy(&effect_flags, (u8 *)rec + 0x73, 1);
+        memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff28, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
         fx->pos[0] = anchor[0];
@@ -341,7 +340,7 @@ void func_80100920(StgRec *rec) {
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
         func_8002FFC4(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, -0x820);
-        memcpy(&effect_flags, (u8 *)rec + 0x73, 1);
+        memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff30, effect_flags | 0x04080000, 0, 0x80);
         memcpy(anchor, rec->pad1E0, 6);
         fx->pos[0] = anchor[0];
@@ -351,7 +350,7 @@ void func_80100920(StgRec *rec) {
         fx->fix[1] = (u32)(s32)fx->pos[1] << 16;
         fx->fix[2] = (u32)(s32)fx->pos[2] << 16;
         func_8002FFC4(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0);
-        memcpy(&effect_flags, (u8 *)rec + 0x73, 1);
+        memcpy(&effect_flags, (u8 *)rec + 0x73, 1); /* PS1-layout */
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff20, effect_flags | 0x04080000, 0, 0);
         if (!(rec->f0C & 1) && (rec->fA6 & 2)) {
             func_8001A050(0x1C3, &rec->pos);
