@@ -29,7 +29,7 @@ Range base `9fa2d644` (the merge of master). Addendum 1 (the sweep78 review) fir
 | `st09:func_80105870` | 356 B | 9 differing lines (sweep78) | the farm permuter (`permute_farm.py`, 8 cores, 40 min) **gave no result**: `farm ls` showed the job running (on white-box) a few minutes after the submit, but it had not ended when the tool's deadline (4200 s) cancelled it (cause not found: the job's own limit was 2400 s). The local permuter (sweep78: 30 min) is unchanged. Drafts: `/home/chris/MML1/.team/m7-sweep78-drafts/two-stops-near-matches.patch`. |
 | `st09:func_801088B0` | 476 B | 4 differing lines (sweep78) | the same (that job ran on big-box): cancelled by the deadline, no result. |
 
-None of the three was made FUNCTIONAL: a functest is 270 to 800 lines each (`src/pc/functest/st1d_func_80111AF0.c` is 268 for a 184 B function), and this session had no time for them after the farm runs failed. They are the stops of stage 9 (seeds 1-4) and stage 29 (seeds 5-8); a task for them (FUNCTIONAL with functests, or a longer permuter run when the farm is free) is the next step.
+None of the three was made FUNCTIONAL: a functest is 270 to 800 lines each (`src/pc/functest/st1d_Stg_tile_restore_tick.c` is 268 for a 184 B function), and this session had no time for them after the farm runs failed. They are the stops of stage 9 (seeds 1-4) and stage 29 (seeds 5-8); a task for them (FUNCTIONAL with functests, or a longer permuter run when the farm is free) is the next step.
 
 ## A trap hit on the way
 

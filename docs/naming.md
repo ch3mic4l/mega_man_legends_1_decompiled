@@ -2484,3 +2484,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | m7-stageasm39 | st0e `0x801080AC` kept; `object`, `velocity` | func / locals | Spin-down, marker clear and heading-selected reset effect; object identity is unknown. |
 | m7-stageasm39 | st0e `0x80105228` kept; `object`, `motion`, `descriptors`, `descriptor`, `kind`, `index` | func / locals | Active-motion initialization and descriptor-kind lookup; object identity is unknown. |
 | m7-stageasm39 | st0e `0x80107C94` kept; `object`, `scale`, `spawn_position`, `matrix`, `marker` | func / locals | Damageable-object and marker setup with a heading-selected effect; object and effect identities remain unknown. |
+
+| m7-stageasm42 | st1d `0x80111AF0` → `Stg_tile_restore_tick`; `obj` retained | func / parameter | Class-0x35 tile return countdown, matrix rotation, expiry sound and saved IDX node restoration. Existing shared `StgRec` fields keep their established names. |

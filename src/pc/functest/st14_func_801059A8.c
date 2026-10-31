@@ -32,10 +32,13 @@ static u32 r32(const u8 *p) { u32 v; memcpy(&v,p,4); return v; }
 void functest_st14_func_801059A8(void) {
     u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE]; unsigned member,flag,case_no,i;
     void (*const functions[])(StgRec *)={st14__func_801059A8,st1a__func_80128F2C,st0e__func_8010DF54};
+    const s16 st1a_radii[]={7,25,26,27,-32768,-1,0,32767,8,24};
     const u32 tables[]={0x115a64u,0x138d08u,0x110c00u};
     FT_CHECK(save!=NULL); if(!save) return;
     memcpy(save,ps1ram,PS1_RAM_SIZE); memcpy(oldscr,g_scratch,sizeof oldscr);
-    for(member=0;member<3;member++) for(flag=0;flag<2;flag++) for(case_no=0;case_no<4;case_no++) {
+    for(member=0;member<3;member++) for(flag=0;flag<2;flag++) for(case_no=0;case_no<10;case_no++) {
+        /* The lane-owned typed entry must keep signed radius reads. */
+        if(member!=1 && case_no>=4) continue;
         StgRec *r=(StgRec *)(ps1ram+REC), *obj=(StgRec *)(ps1ram+OBJ);
         u8 *e=(u8 *)r+0x28, expected[32]; unsigned n=0, draws=10; /* PS1-layout */
         memset(r,0,sizeof *r); memset(obj,0,sizeof *obj); memset(ps1ram+PACKET,0x5a,128);
@@ -44,7 +47,7 @@ void functest_st14_func_801059A8(void) {
         for(i=0;i<4;i++) {
             e[i*8]=i+1; e[i*8+1]=i+2; e[i*8+2]=(i==2)?2:0;
             e[i*8+3]=5+i; e[i*8+4]=(i==0?2:3);
-            w16(e+i*8+6, i==0?9: i==1?23: i==2?50:(case_no==0?7:24+case_no));
+            w16(e+i*8+6, i==0?9: i==1?23: i==2?50:st1a_radii[case_no]);
         }
         memcpy(expected,e,32); w16(g_scratch+2,flag); w32(g_scratch+0x70,(PS1_KSEG0_BASE + PACKET)); w32(ps1ram+COUNT,0);
         for(i=0;i<4;i++) {
