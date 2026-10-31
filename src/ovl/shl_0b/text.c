@@ -20,7 +20,7 @@ void func_80051BAC(u8 *rec);
 
 /* PS1-layout: the parts of the record of the SHL effect handlers that these functions read and write (offsets in the
  * comments; the rest is not understood yet). */
-typedef struct {
+typedef struct ShlFxRec {
     u8 pad0;
     u8 f01;         /* 0x01 */
     u8 pad2[0x6];
@@ -52,7 +52,9 @@ typedef struct {
     u16 fAC;        /* 0xAC */
     u16 fAE;        /* 0xAE */
     u16 fB0;        /* 0xB0 */
-    u8 padB2[0xA];
+    u16 padB2;
+    u32 fB4;        /* 0xB4 */
+    u8 padB8[4];
     u32 fBC;        /* 0xBC */
     u32 fC0;        /* 0xC0 */
     u32 fC4;        /* 0xC4 */
@@ -249,12 +251,11 @@ void func_800D8C1C(u8 *arg0) {
  * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
  * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the former matching form held the counter address across calls
+ * only for register allocation (D7). The PC body reads the field directly and
+ * has an assembly-derived test; the PS1 build retains assembly. */
 void func_800D8D14(u8 *fx) {
     ShlFxRec *r;
-    /* The counter's address is taken before the floor probe: the original keeps it in a saved register across
-     * the calls (a plain `--r->fCC` folds the offset into the load and store). */
-    s32 *timer = &((ShlFxRec *)fx)->fCC;
     StgPos *pos;
     u32 pad;
 
@@ -268,26 +269,24 @@ void func_800D8D14(u8 *fx) {
         ((StgMove *)r)->pos2 = *pos;
         func_80050C2C((u8 *)r);
         func_8004B414((u8 *)r);
-        /* The height is stored straight from the call and f16 read back (as in func_800D8C1C): caching it in
-         * a local folds the reread. */
         r->f16 = func_80048E6C((u8 *)r);
         r->f20 = (u32)r->f16 << 0x10;
         r->fAC = r->f14;
         r->fAE = r->f16;
         r->fB0 = r->f18;
         pad = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
-        /* The colour store is written in each arm (a shared local hoists the common lui above the +0xD0 test). */
         if (pad & 2) {
             if (pad & 1) {
                 func_8001A050(0x133, pos);
             }
-            *(u32 *)((u8 *)r + 0xB4) = 0xE0E0E0; /* PS1-layout */
+            r->fB4 = 0xE0E0E0;
         } else if (r->fD0 != 0) {
-            *(u32 *)((u8 *)r + 0xB4) = 0x8080C0; /* PS1-layout */
+            r->fB4 = 0x8080C0;
         } else {
-            *(u32 *)((u8 *)r + 0xB4) = 0x808080; /* PS1-layout */
+            r->fB4 = 0x808080;
         }
-        if (--*timer == 0) {
+        r->fCC = (s32)((u32)r->fCC - 1u);
+        if (r->fCC == 0) {
             func_800D8EF4((u8 *)r);
             func_80031930((u8 *)r);
         } else {

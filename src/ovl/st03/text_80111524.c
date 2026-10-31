@@ -1309,41 +1309,41 @@ void func_8011348C(StgRec *arg0) {
     func_801134F4(arg0);
 }
 
-extern u16 D_8011C758[], D_8011C75A[], D_8011C75C[]; /* a table of {u16 first image word, u16 word count, u16 blend flag}, 6 bytes per script */
+extern u16 D_8011C758[1]; /* First halfword; later entries are in subsequent data symbols. */
 void func_800176DC(void *, void *, s32);
 
-/* Same as the other stages' Stg_anim_palette_step: the script number (byte +3) selects a row of three halfwords in D_8011C758: the index of the first halfword of the slot's
- * area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at +0x14 is blended toward the one at
- * +0x18 by ticks_shown of entry_ticks per 5-bit channel, bit 15 set; with the flag clear the halfwords at +0x14 are copied in blocks of 32 bytes, only at tick 0. */
+/* The script byte +3 selects three halfwords: the first destination image word,
+ * word count and blend flag. Blend the image at +0x14 toward +0x18 by f0D/f0C
+ * per 5-bit channel, with bit 15 set; without blending, copy 32-byte blocks
+ * from +0x14 only at tick zero. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the colour built by two stores to one halfword (red and green with bit 15, then blue ORed in) where the original makes one sh: an intermediate store, a device the shared-frame-slot ruling does not excuse (devsweep2 r2 review P2; the one-store forms tried leave 19-23 lines differing); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 234147bea is the equivalence proof (no functest). */
+/* FUNCTIONAL: one final halfword store, and the original table addresses and record bytes
+ * are read without indexing past separately named objects or overlaying unrelated types. */
 void func_801134F4(StgRec *rec) {
-    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st02:func_80105E60, st05:func_8012D61C (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
-    s32 pad[4]; /* an unused local: the original keeps 16 more bytes of frame (without it the frame is 0x20, not 0x30: 4 differing lines) */
-    s32 i;
-    s32 first_word;
-    s32 red;
-    s32 green;
-    s32 blue;
-    s32 word_count;
-    s32 prev_color;
-    s32 next_color;
+    s32 i, first_word, word_count, red, green, blue;
+    u16 first, count, mode, prev_color, next_color, result;
+    u32 prev_image, cur_image, table = PS1_A(D_8011C758) + (u32)rec->f03 * 6;
 
-    first_word = D_8011C758[((StgAnim *)rec)->script_id * 3];
-    word_count = D_8011C75A[((StgAnim *)rec)->script_id * 3];
-    if (D_8011C75C[((StgAnim *)rec)->script_id * 3] != 0) {
+    memcpy(&first, PS1_P(u8, table), sizeof(first));
+    memcpy(&mode, PS1_P(u8, table + 4), sizeof(mode));
+    memcpy(&count, PS1_P(u8, table + 2), sizeof(count));
+    first_word = first;
+    word_count = count;
+    if (mode != 0) {
         for (i = 0; i < word_count; i++) {
-            prev_color = PS1_P(u16, ((StgAnim *)rec)->prev_image)[i];
-            next_color = PS1_P(u16, ((StgAnim *)rec)->cur_image)[i];
-            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * ((StgAnim *)rec)->ticks_shown / ((StgAnim *)rec)->entry_ticks;
-            /* matching form: the original makes one final halfword store; the colour is built by two stores to the same halfword (red and green with bit 15, then blue) */
-            ((u16 *)D_800AD168)[first_word + i] = red | ((s32)((u32)green << 5) | ~0x7FFF);
-            ((u16 *)D_800AD168)[first_word + i] = ((u16 *)D_800AD168)[first_word + i] | (s32)((u32)blue << 10);
+            memcpy(&prev_image, (u8 *)rec + 0x14, sizeof(prev_image)); /* PS1-layout */
+            memcpy(&cur_image, (u8 *)rec + 0x18, sizeof(cur_image)); /* PS1-layout */
+            memcpy(&prev_color, PS1_P(u8, prev_image + (u32)i * 2), sizeof(prev_color));
+            memcpy(&next_color, PS1_P(u8, cur_image + (u32)i * 2), sizeof(next_color));
+            red = (prev_color & 0x1F) + ((next_color & 0x1F) - (prev_color & 0x1F)) * rec->f0D / rec->f0C;
+            green = ((prev_color & 0x3E0) >> 5) + (((next_color & 0x3E0) >> 5) - ((prev_color & 0x3E0) >> 5)) * rec->f0D / rec->f0C;
+            blue = ((prev_color & 0x7C00) >> 10) + (((next_color & 0x7C00) >> 10) - ((prev_color & 0x7C00) >> 10)) * rec->f0D / rec->f0C;
+            result = (u16)((u32)red | ((u32)green << 5) | ((u32)blue << 10) | 0x8000);
+            memcpy(D_800AD168 + 2 * (first_word + i), &result, sizeof(result));
         }
-    } else if (((StgAnim *)rec)->ticks_shown == 0) {
-        func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + first_word, word_count / 16);
+    } else if (rec->f0D == 0) {
+        memcpy(&prev_image, (u8 *)rec + 0x14, sizeof(prev_image)); /* PS1-layout */
+        func_800176DC(PS1_P(u8, prev_image), D_800AD168 + 2 * first_word, word_count / 16);
     }
 }
 #else
@@ -1572,16 +1572,12 @@ void func_80113D7C(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011CA5C[obj->f08])(obj);
 }
 
-extern u8 D_8011C915;
-extern u8 D_8011C94F[];
-extern u8 D_8011C989[];
-extern u8 D_8011C9C3[];
-extern u8 D_8011C9FD[];
+extern u8 D_8011C915[], D_8011C94F[], D_8011C989[], D_8011C9C3[], D_8011C9FD[];
 
 /* PS1-layout: a small animation record viewed as bytes, offsets 0x08 (step), 0x0C..0x10 (four counters and a row), 0x11..0x15 (the first byte of each of five
  * tables) and the words at 0x1C and 0x20 (HED nodes). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the PS1 build keeps the assembly; the five counters start at zero. */
 void func_80113DB8(StgRec *rec) {
     u8 *raw = (u8 *)rec; /* PS1-layout: the record seen as bytes */
     s32 key;
@@ -1592,21 +1588,27 @@ void func_80113DB8(StgRec *rec) {
         func_800319F4(raw);
         return;
     }
-    raw[0xD] = 0; /* PS1-layout */
-    raw[0x10] = 0; /* PS1-layout */
-    raw[0xF] = 0; /* PS1-layout */
-    raw[0xE] = 0; /* PS1-layout */
     raw[0xC] = 0; /* PS1-layout */
-    raw[0x11] = D_8011C915; /* PS1-layout */
-    raw[0x12] = D_8011C94F[raw[0xD] * 2]; /* PS1-layout */
-    raw[0x13] = D_8011C989[raw[0xE] * 2]; /* PS1-layout */
-    raw[0x14] = D_8011C9C3[raw[0xF] * 2]; /* PS1-layout */
-    raw[0x15] = D_8011C9FD[raw[0x10] * 2]; /* PS1-layout */
-    raw[0x8]++; /* after the 0x15 store: written before it, cc1 schedules the byte load of +8 ahead of the +0x14 store (14 lines differ) */ /* PS1-layout */
+    raw[0xD] = 0; /* PS1-layout */
+    raw[0xE] = 0; /* PS1-layout */
+    raw[0xF] = 0; /* PS1-layout */
+    raw[0x10] = 0; /* PS1-layout */
+    PS1_ORDER(); /* record may overlap an animation table in PS1 RAM */
+    raw[0x11] = D_8011C915[0]; /* PS1-layout */
+    PS1_ORDER();
+    raw[0x12] = D_8011C94F[0]; /* PS1-layout */
+    PS1_ORDER();
+    raw[0x13] = D_8011C989[0]; /* PS1-layout */
+    PS1_ORDER();
+    raw[0x14] = D_8011C9C3[0]; /* PS1-layout */
+    PS1_ORDER();
+    raw[0x15] = D_8011C9FD[0]; /* PS1-layout */
+    raw[0x8]++; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_80111524", func_80113DB8);
 #endif
+
 
 typedef struct {
     u8 frame;
@@ -1614,6 +1616,8 @@ typedef struct {
 } AnimStep;
 PS1_LAYOUT(AnimStep, 2);
 extern AnimStep D_8011C914[][29];
+
+
 extern u8 D_8011CA54[];
 extern u8 D_8011CA4C[];
 extern u8 D_8011CA38[][4];

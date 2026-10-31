@@ -2680,28 +2680,29 @@ void func_801067E8(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80106898(StgRec *arg0) {
-    u8 *sub = (u8 *)arg0 + 0xCC; /* PS1-layout; the original keeps arg0 + 0xCC in a register and reads +0xA (= 0xD6) through it; two reads from arg0 + 0xD6 do not match */
-
-    if (arg0->f56 == *(s16 *)((u8 *)arg0 + 0xD6) /* PS1-layout */) {
-        func_80106288(arg0);
+/* Steps the two angle words, wrapping both to 12 bits.
+ * Calls func_80106288 when f56 already equals the signed target at +0xD6. */
+/* FUNCTIONAL: direct reads remove the single-use early byte pointer.
+ * Best direct form: 168/168 bytes, 5 lines off (load base and register allocation). */
+void func_80106898(StgRec *actor) {
+    if (actor->f56 == *(s16 *)((u8 *)actor + 0xD6) /* PS1-layout */) {
+        func_80106288(actor);
         return;
     }
-    if (arg0->f54 != 0) {
-        if (arg0->f54 >= 0x800) {
-            arg0->f54 += 0x20;
+    if (actor->f54 != 0) {
+        if (actor->f54 >= 0x800) {
+            actor->f54 += 0x20;
         } else {
-            arg0->f54 -= 0x20;
+            actor->f54 -= 0x20;
         }
-        arg0->f54 &= 0xFFF;
+        actor->f54 &= 0xFFF;
     }
-    if (*(s16 *)(sub + 0xA) /* PS1-layout: record +0xD6 */ < arg0->f56) {
-        arg0->f56 -= 0x40;
+    if (*(s16 *)((u8 *)actor + 0xD6) /* PS1-layout: record +0xD6 */ < actor->f56) {
+        actor->f56 -= 0x40;
     } else {
-        arg0->f56 += 0x40;
+        actor->f56 += 0x40;
     }
-    arg0->f56 &= 0xFFF;
+    actor->f56 &= 0xFFF;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80106898);
