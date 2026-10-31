@@ -503,4 +503,10 @@ extern FtStage34Step *ft_hook_stage34_step;
 /* st0e marker initialization/reset: map entry lookup, cross-object call. */
 typedef s32 FtMapValue(s32, s16 *);
 extern FtMapValue *ft_hook_func_80048D08;
+
+typedef MATRIX *FtTransposeMatrix(MATRIX *, MATRIX *);
+typedef VECTOR *FtApplyMatrixLV(MATRIX *, VECTOR *, VECTOR *);
+extern FtTransposeMatrix *ft_hook_TransposeMatrix;
+extern FtApplyMatrixLV *ft_hook_ApplyMatrixLV;
+
 #endif
