@@ -62,10 +62,10 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | Function | Start lines | End lines | Form | C / expected B | Remaining difference / attempt |
 |---|---:|---:|---|---:|---|
 | `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Natural 0x20 frame against original 0x28; timer base addiu against ori; relocation references. Typed player records, selector reload, unsigned timer differences. |
-
 | `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; remaining kind branches, distance registers and drawing tails. |
-
 | `func_800394AC` | 71 | 66 | FUNCTIONAL | 316 / 316 | Direct byte load for the camera transition; vector snapshots and camera sub-records did not improve it. Register and global-load order remain. |
+
+| `func_8003A538` | 71 | 23 | FUNCTIONAL | 520 / 524 | Typed HED entries, KUSEG conversion and column-wise colour triples; item/counter registers, 4-byte body gap and relocation references remain. |
 
 ### func_80027678
 
@@ -92,3 +92,12 @@ The existing independent fixture passes 89,659 checks, including handlers that a
 Typed vector/camera and field-copy forms did not improve the original. Reading the transition
 byte directly at its use reduces five differing lines without changing size. Existing fixture
 passes 6,027 checks, with literal cases, random states and 15 rejected flawed models.
+
+### func_8003A538
+
+The fixture landed separately in `08bbd861f`, before production changes. It checks whole RAM
+at each GTE/item hook, signed light coefficients, colour byte boundaries, zero/one/many HED
+entries, all six slots, item counts 0/1/2/31/63 and header sizes 0/1/7/128/255. A five-bit
+count-mask mutant fails 198 / 11,518 checks. Restored and revised C pass 12,030 checks; the
+related `func_8003A744` fixture passes 2,004. The six-slot typed-node and alternative inner
+loop forms did not beat the retained 23 lines. No pad local is used to close the 4-byte gap.

@@ -1575,15 +1575,16 @@ void Light_reset_defaults(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: 23 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
+ * Equivalence test: src/pc/functest/func_8003A538.c. */
 
 /* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
  * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
  * +0, count in bits 8..13, in units of two) followed by that many eight-byte items, each handed to func_8003A918. */
 void func_8003A538(void) {
     MATRIX m;
-    u32 *e;
-    s32 k;
+    HedRecord *e;
+    u32 k;
 
     SetBackColor(D_80098900, D_80098904[0], D_80098908[0]);
     m.m[0][0] = (u16)D_80098870;
@@ -1597,22 +1598,22 @@ void func_8003A538(void) {
     m.m[2][2] = (u16)D_80098884[0];
     SetLightMatrix(&m);
     m.m[0][0] = (u8)D_80098858 << 4;
-    m.m[0][1] = (u8)D_8009885C[0] << 4;
-    m.m[0][2] = (u8)D_80098860[0] << 4;
     m.m[1][0] = (u8)D_80098859[0] << 4;
-    m.m[1][1] = (u8)D_8009885D[0] << 4;
-    m.m[1][2] = (u8)D_80098861[0] << 4;
     m.m[2][0] = (u8)D_8009885A[0] << 4;
+    m.m[0][1] = (u8)D_8009885C[0] << 4;
+    m.m[1][1] = (u8)D_8009885D[0] << 4;
     m.m[2][1] = (u8)D_8009885E[0] << 4;
+    m.m[0][2] = (u8)D_80098860[0] << 4;
+    m.m[1][2] = (u8)D_80098861[0] << 4;
     m.m[2][2] = (u8)D_80098862[0] << 4;
     SetColorMatrix(&m);
-    for (e = (u32 *)D_8013A004; e[0] != 0; e += 2) {
-        u32 *rec = PS1_P(u32, (e[0] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+    for (e = MEMMAP_PTR(STAGE_HED); e->node != 0; e++) {
+        u32 *rec = PS1_KUSEG_P(u32, (e->node & PSX_TAG_ADDR_MASK));
 
         for (k = 6; k < 12; k++) {
-            u32 *hdr = PS1_P(u32, (rec[k] & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+            u32 *hdr = PS1_KUSEG_P(u32, (rec[k] & PSX_TAG_ADDR_MASK));
             u32 n = (hdr[0] & 0x3F00) >> 7;
-            u8 *item = (u8 *)hdr + (hdr[0] & 0xFF) * 4 + 4;
+            u8 *item = (u8 *)hdr + (4 + (hdr[0] & 0xFF) * 4);
             u32 j;
 
             for (j = 0; j < n; j += 2, item += 8) {
