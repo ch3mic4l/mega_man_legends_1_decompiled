@@ -2257,75 +2257,77 @@ void func_801053F0(StgRec *r) {
 #ifdef NON_MATCHING
 typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
 
-void func_80105578(StgRec *r) {
-    St14Motion *p = PS1_P(St14Motion, PS1_A(r) + 0x2C);
+/* Advances the effect motion and colour, spawning a child at the transition.
+ * Frees expired records; otherwise updates the rotation and scale matrices. */
+void func_80105578(StgRec *rec) {
+    St14Motion *motion = PS1_P(St14Motion, PS1_A(rec) + 0x2C);
     SVECTOR rot;
     VECTOR scale;
     StgFx *fx;
-    u8 v;
-    u32 c;
+    u8 shade;
+    u32 colour;
 
-    p->v0 = (u16)p->v0 + (u16)p->v1;
-    p->v2 = (u16)p->v2 + (u16)p->v0;
-    if (r->f03 != 0) {
-        v = r->f0B;
-        c = v * 4;
-        if (v != 0) {
-            r->f0B--;
+    motion->v0 = (u16)motion->v0 + (u16)motion->v1;
+    motion->v2 = (u16)motion->v2 + (u16)motion->v0;
+    if (rec->f03 != 0) {
+        shade = rec->f0B;
+        colour = shade * 4;
+        if (shade != 0) {
+            rec->f0B--;
         }
-        r->f40 = 0x02000000 | (c << 16) | (c << 8) | c;
-        if (p->v0 < 0) {
-            func_80031988((u8 *)r);
+        rec->f40 = 0x02000000 | (colour << 16) | (colour << 8) | colour;
+        if (motion->v0 < 0) {
+            func_80031988((u8 *)rec);
             return;
         }
-        scale.vx = scale.vy = scale.vz = p->v2;
+        scale.vx = scale.vy = scale.vz = motion->v2;
     } else {
-        if (p->v3 > 0) {
-            p->v3 = p->v3 + (u16)p->v4;
-            p->v5 = (u16)p->v5 + p->v3;
-            if (p->v3 == 0) {
-                if (r->f0C & 1) {
-                    p->v1 = p->v5 * 3 / 4;
+        if (motion->v3 > 0) {
+            motion->v3 = motion->v3 + (u16)motion->v4;
+            motion->v5 = (u16)motion->v5 + motion->v3;
+            if (motion->v3 == 0) {
+                if (rec->f0C & 1) {
+                    motion->v1 = motion->v5 * 3 / 4;
                 } else {
-                    p->v1 = p->v5 / 2;
+                    motion->v1 = motion->v5 / 2;
                 }
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x17;
                     fx->f3 = 1;
-                    fx->f0C = r->f0C;
-                    fx->f38 = r->f38;
+                    fx->f0C = rec->f0C;
+                    fx->f38 = rec->f38;
                 }
             }
         }
-        if (p->v3 <= 0) {
-            v = r->state;
-            if (v != 0) {
-                r->state -= 0x10;
+        if (motion->v3 <= 0) {
+            shade = rec->state;
+            if (shade != 0) {
+                rec->state -= 0x10;
             }
-            r->f40 = (((u32)v << 8) | 0x02000000) | ((u32)v << 16) | v;
-            p->v5 = (u16)p->v5 - 0x32;
-            p->v1 = (u16)p->v1 + 0x14;
-            scale.vx = scale.vy = p->v1;
+            rec->f40 = (((u32)shade << 8) | 0x02000000) | ((u32)shade << 16) | shade;
+            motion->v5 = (u16)motion->v5 - 0x32;
+            motion->v1 = (u16)motion->v1 + 0x14;
+            scale.vx = scale.vy = motion->v1;
         } else {
-            if (r->f0C & 1) {
-                scale.vx = scale.vy = p->v5 * 3 / 4;
+            if (rec->f0C & 1) {
+                scale.vx = scale.vy = motion->v5 * 3 / 4;
             } else {
-                scale.vx = scale.vy = p->v5 / 2;
+                scale.vx = scale.vy = motion->v5 / 2;
             }
         }
-        scale.vz = p->v5 * 2;
-        if (p->v5 < 0 || r->state == 0) {
-            func_80031988((u8 *)r);
+        scale.vz = motion->v5 * 2;
+        if (motion->v5 < 0 || rec->state == 0) {
+            func_80031988((u8 *)rec);
             return;
         }
     }
     rot.vx = 0;
-    rot.vy = (((u32)(s32)r->f0C << 10) & 0x800) - 0x400;
+    rot.vy = (((u32)(s32)rec->f0C << 10) & 0x800) - 0x400;
     rot.vz = 0;
-    RotMatrixYXZ(&rot, PS1_P(MATRIX, PS1_A(r) + 0x18));
-    ScaleMatrix(PS1_P(MATRIX, PS1_A(r) + 0x18), &scale);
+    RotMatrixYXZ(&rot, PS1_P(MATRIX, PS1_A(rec) + 0x18));
+    ScaleMatrix(PS1_P(MATRIX, PS1_A(rec) + 0x18), &scale);
 }
 
 #else
