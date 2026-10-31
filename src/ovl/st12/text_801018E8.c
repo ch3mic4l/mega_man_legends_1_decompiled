@@ -149,14 +149,14 @@ void func_801019EC(ObjHdr *h) {
     for (i = 0; i < sizeof(MATRIX); i++) ((u8 *)model)[0x18 + i] = 0; /* PS1-layout */
     model->m.m[0][0] = model->m.m[1][1] = model->m.m[2][2] = 0x1000;
     rot.vx = model->f0C;
-    ang = *PS1_P(u32, PS1_A(D_80108BA0) + (u32)model->f03 * 4);
+    ang = D_80108BA0[model->f03];
     for (i = 0; i < sizeof(MATRIX); i++) ((u8 *)&mat)[i] = 0;
     mat.m[0][0] = mat.m[1][1] = mat.m[2][2] = 0x1000;
     rot.vz = 0;
     rot.vy = ang;
     RotMatrixYXZ(&rot, &mat);
     MulMatrix(&model->m, &mat);
-    PS1_FN(StgFn, *PS1_P(u32, PS1_A(D_80108B94) + (u32)model->f09 * 4))((StgRec *)h);
+    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)h);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801019EC);
