@@ -1367,17 +1367,10 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
     s16 *list = MEMMAP_PTR(SCRATCHPAD(0x118));
     s32 count = 0;
     s32 k;
-    s16 ox = ((u16)pos->vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-    s16 oz = ((u16)pos->vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-
-    off[0][0] = 0x8000;
-    off[0][1] = 0x8000;
-    off[1][0] = ox;
-    off[1][1] = 0x8000;
-    off[2][0] = 0x8000;
-    off[2][1] = oz;
-    off[3][0] = ox;
-    off[3][1] = oz;
+    off[0][0] = off[2][0] = 0x8000;
+    off[0][1] = off[1][1] = 0x8000;
+    off[1][0] = off[3][0] = ((u16)pos->vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
+    off[2][1] = off[3][1] = ((u16)pos->vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
     for (k = 0; k < 4; k++) {
         u32 cx = ((pos->vx + (u16)off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
         u32 cz;

@@ -2077,17 +2077,19 @@ s32 func_8003B420(s32 rec_no) {
  * Equivalence test: src/pc/functest/func_8003B4BC.c. */
 s32 func_8003B4BC(s32 stage, s32 record) {
     s32 group;
-    u32 *word;
+    u32 *word, *row;
     u32 shift, choice;
 
     if (record < 0) return -1;
     group = D_80089F04[stage];
     if (group < 0) return -1;
-    word = (u32 *)D_800BD3B8 + group * 128 + (record >> 4);
+    row = (u32 *)((u8 *)D_800BD3B8 + group * 512); /* PS1-layout */
+    word = &row[record >> 4];
     shift = (record & 15) * 2;
     choice = (*word >> shift) & 3;
     if (choice == 3) return 0;
-    *word = (*word & ~(3u << shift)) | ((choice + 1) << shift);
+    choice++;
+    *word = (*word & ~(3u << shift)) | (choice << shift);
     return 1;
 }
 #else

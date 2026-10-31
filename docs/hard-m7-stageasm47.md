@@ -43,7 +43,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st06 func_80112C9C` | 0 | 0 | FUNCTIONAL unchanged | 284 / 284 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80112F34` | 0 | 0 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80114988` | 0 | 0 | FUNCTIONAL unchanged | 352 / 352 | Recorded exclusion: unused frame local (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st06 func_80115F34` | 11 | 11 | FUNCTIONAL unchanged | 108 / 116 | Foreign family: st0b (includes conservative unverified candidate) |
+| `st06 func_80115F34` | 11 | 11 | FUNCTIONAL unchanged | 108 / 116 | Own-lane family: st0b copy, frozen this task (includes conservative unverified candidate) |
 | `st06 func_80117BF0` | 0 | 0 | FUNCTIONAL unchanged | 516 / 516 | Recorded exclusion: early counter preload (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80119B78` | 3 | 3 | FUNCTIONAL unchanged | 276 / 276 | Recorded exclusion: recorded store/read order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80119EFC` | 0 | 0 | FUNCTIONAL unchanged | 536 / 536 | Foreign family: st05, st08 |
@@ -74,8 +74,8 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_8010B9D0` | 15 | 15 | FUNCTIONAL unchanged | 628 / 628 | Foreign family: st13, st14 |
 | `st0e func_8010C968` | 100 | 100 | FUNCTIONAL unchanged | 688 / 700 | Foreign family: st13, st14 |
 | `st0e func_8010D448` | 185 | 185 | FUNCTIONAL unchanged | 860 / 932 | Foreign family: st09, st13, st14, st1a |
-| `st0e func_8010D9F8` | 72 | 72 | FUNCTIONAL unchanged | 540 / 520 | Foreign family: st0b |
-| `st0e func_8010DC00` | 74 | 74 | FUNCTIONAL unchanged | 540 / 520 | Foreign family: st0b |
+| `st0e func_8010D9F8` | 72 | 72 | FUNCTIONAL unchanged | 540 / 520 | Own-lane family: st0b copy (frozen this task; eligible family work next round) |
+| `st0e func_8010DC00` | 74 | 74 | FUNCTIONAL unchanged | 540 / 520 | Own-lane family: st0b copy (frozen this task; eligible family work next round) |
 | `st0e func_8010DF54` | 177 | 177 | FUNCTIONAL unchanged | 888 / 864 | Foreign family: st14, st1a |
 | `st0e func_8010E2D4` | 64 | 64 | FUNCTIONAL unchanged | 264 / 248 | Foreign family: st14, st1a; Never-touch 248-byte frame family |
 | `st0e func_8010E424` | 124 | 124 | FUNCTIONAL unchanged | 740 / 920 | Foreign family: st09, st11, st14 |
@@ -89,8 +89,8 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st17 func_8010B68C` | 10 | 10 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: target omits real sixth argument (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_8010B7A4` | 0 | 0 | FUNCTIONAL unchanged | 452 / 452 | Recorded exclusion: cancelling increments (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_801105F8` | 20 | 20 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st0b, st10 |
-| `st17 func_801114E4` | 172 | 172 | FUNCTIONAL unchanged | 688 / 668 | Foreign family: st0a, st0b |
-| `st17 func_80111780` | 175 | 175 | FUNCTIONAL unchanged | 712 / 764 | Foreign family: st0a, st0b |
+| `st17 func_801114E4` | 172 | 172 | FUNCTIONAL unchanged | 688 / 668 | Own-lane family: st0a, st0b copies (frozen this task; eligible family work next round) |
+| `st17 func_80111780` | 175 | 175 | FUNCTIONAL unchanged | 712 / 764 | Own-lane family: st0a, st0b copies (frozen this task; eligible family work next round) |
 | `st17 func_80111AB8` | 31 | 31 | FUNCTIONAL unchanged | 664 / 668 | Eligible; Signed rand local worsens to 41; jump-table destinations and random register allocation differ |
 | `st17 func_801128C4` | 14 | 14 | FUNCTIONAL unchanged | 1032 / 1032 | Foreign family: st05, st0a, st0c, st10, st11; Recorded exclusion: scheduler local/store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st17 func_80113234` | 7 | 7 | FUNCTIONAL unchanged | 340 / 344 | Recorded exclusion: parked constant needed by recorded match (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
@@ -109,8 +109,8 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st19 func_80106238` | 26 | 26 | FUNCTIONAL unchanged | 612 / 616 | Eligible; Sector switch worsens to 57; selector/call registers and branches differ |
 | `st19 func_8010720C` | 31 | 31 | FUNCTIONAL unchanged | 412 / 440 | Recorded exclusion: Early single-use +0x2E8/+0x360 addresses; hard-m7-stageasm4/22 |
 | `st19 func_80109A38` | 31 | 31 | FUNCTIONAL unchanged | 224 / 224 | Foreign family: st0b, st10 |
-| `st19 func_8010A924` | 172 | 172 | FUNCTIONAL unchanged | 688 / 668 | Foreign family: st0a, st0b |
-| `st19 func_8010ABC0` | 175 | 175 | FUNCTIONAL unchanged | 712 / 764 | Foreign family: st0a, st0b |
+| `st19 func_8010A924` | 172 | 172 | FUNCTIONAL unchanged | 688 / 668 | Own-lane family: st0a, st0b copies (frozen this task; eligible family work next round) |
+| `st19 func_8010ABC0` | 175 | 175 | FUNCTIONAL unchanged | 712 / 764 | Own-lane family: st0a, st0b copies (frozen this task; eligible family work next round) |
 | `st19 func_8010B64C` | 44 | 44 | FUNCTIONAL unchanged | 436 / 424 | Foreign family: st03, st05, st08, st0c, st12, st1b |
 | `st19 func_8010FCD4` | 72 | 72 | FUNCTIONAL unchanged | 384 / 436 | Recorded exclusion: PS1_RESIDUE uninitialized output (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st19 func_80110630` | 1 | 1 | FUNCTIONAL unchanged | 148 / 148 | Eligible; Sentinel switch stays 1; j426 zero score adds redundant state reads and an empty conditional, rejected; callback argument move / jalr delay slot differs |
