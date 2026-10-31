@@ -471,22 +471,17 @@ void Actor_pose_build(void *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the original asm by an R3000 interpreter on random records and frames (scratchpad 0x100-0x220, every
- * byte compared), by make nonmatching-check and by the native test src/pc/functest/func_800329D4.c. No match attempted beyond the m2c
- * output: the original is 330 straight-line instructions that unpack in place (docs/hard.md). */
+/* FUNCTIONAL: the native test compares two independent packed-frame models.
+ * Explicit vectors improve 522 to 474 lines off, 2008/1996 B; the assembly's
+ * in-place unpacking and register allocation still differ. */
 void func_80017684(s32 *src, s32 *dst, s32 count);
 
-/* The packed frame animation `sel` (a byte of the record at `num_off`) shows at the record's frame index byte (the byte at the PS1 address
- * the record holds at `ent_off`): the table is chosen as in Actor_anim_start (the number's high nibble, two record flags), the table's word
- * (sel minus the range's first number) is the frame list, the list's word the frame's address. The record is read at raw byte offsets. */
+/* Selects a frame-list slot by animation number and the record's bank flags. */
 /* PS1-layout */
-static s32 *Pose_frame(u8 *r, u32 num_off, u32 ent_off) {
+static inline u32 Pose_slot(u8 *r, u32 num_off) {
     u8 sel = r[num_off];
     u32 base;
     u32 idx;
-    u32 frames;
-    u32 f;
-
     switch ((s8)sel >> 4) {
     case 0:
     case 1:
@@ -510,64 +505,126 @@ static s32 *Pose_frame(u8 *r, u32 num_off, u32 ent_off) {
         idx = sel - 0x80;
         break;
     }
-    frames = *(u32 *)MEMMAP_PTR(base + idx * 4);
-    f = *PS1_P(u8, *(u32 *)(r + ent_off));
+    return base + idx * 4;
+}
+
+static inline s32 *Pose_frame(u8 *r, u32 slot, u32 ent_off) {
+    u32 frames = *PS1_P(u32, slot);
+    u32 f = *PS1_P(u8, *(u32 *)(r + ent_off));
+
     return PS1_P(s32, *PS1_P(u32, frames + f * 4));
 }
 
 /* The 12-bit little-endian field k of a packed byte stream. */
-static u32 Pose_field(const u8 *s, u32 k) {
+static inline u32 Pose_field(const u32 *s, u32 k) {
     u32 bit = k * 12;
+    u32 word = bit >> 5;
+    u32 shift = bit & 31;
+    u32 value = s[word] >> shift;
 
-    return ((s[bit >> 3] | (s[(bit >> 3) + 1] << 8)) >> (bit & 7)) & 0xFFF;
+    if (shift > 20)
+        value |= s[word + 1] << (32 - shift);
+    return value & 0xFFF;
 }
 
-/* Vector i of the table at `out` (three halfwords and a pad halfword, 8 bytes): code 0 stores three fields of the stream, 1 only the first
- * (the other two cleared), 2 the last two (the first cleared). Returns the next field number. */
-#define POSE_CODE(i, c) ((u32)(c) << (2 * (i)))
-static u32 Pose_vectors(u16 *out, const u8 *s, u32 k, u32 codes, s32 n) {
-    s32 i;
+/* PS1_LAYOUT: each decoded vector occupies eight bytes; the pad is preserved. */
+typedef struct PoseVector8 {
+    u16 x, y, z, pad;
+} PoseVector8;
+PS1_LAYOUT(PoseVector8, 8);
 
-    for (i = 0; i < n; i++, out += 4) {
-        u32 code = (codes >> (2 * i)) & 3;
-
-        out[0] = (code == 2) ? 0 : Pose_field(s, k++);
-        if (code == 1) {
-            out[1] = 0;
-            out[2] = 0;
-        } else {
-            out[1] = Pose_field(s, k++);
-            out[2] = Pose_field(s, k++);
-        }
-    }
-    return k;
-}
-
-/* Unpacks the two animation frames the record selects (the animation numbers at +0xAC and +0x104, the frame indexes at the bytes its +0x98 and
- * +0xFC point to): each frame's packed words are copied to the scratchpad (0x12 words to 0x164, 0xC words to 0x1D0) and unpacked in place, as
- * 12-bit fields, into vectors of three halfwords (8 bytes each) with some of the halfwords cleared: 15 vectors and two halfwords at 0x120
- * from the first frame (the first three, the root's, sign-extended; the halfword at 0x19C gets the next field with its low nibble missing: the
- * original has already overwritten it), 9 vectors at 0x1A0 from the second. The pad halfwords keep what the copies left. The packed words are
- * read here from the frame's own address, not from the scratchpad copy the original unpacks in place: the results are the same. */
+/* Copies both selected frames, then decodes 12-bit fields into scratchpad
+ * vectors while preserving their pads. Root coordinates are signed. The last
+ * first-frame component retains the original in-place overwrite quirk. */
 void func_800329D4(void *rec) {
     u8 *r = rec;
-    s32 *f1 = Pose_frame(r, 0xAC, 0x98);
-    s32 *f2 = Pose_frame(r, 0x104, 0xFC);
-    u16 *out1 = MEMMAP_PTR(SCRATCHPAD(0x120));
-    u16 *out2 = MEMMAP_PTR(SCRATCHPAD(0x1A0));
-    u32 k;
+    u32 slot1 = Pose_slot(r, 0xAC);
+    u32 slot2 = Pose_slot(r, 0x104);
+    s32 *f1 = Pose_frame(r, slot1, 0x98);
+    s32 *f2 = Pose_frame(r, slot2, 0xFC);
+    PoseVector8 *out1 = MEMMAP_PTR(SCRATCHPAD(0x120));
+    PoseVector8 *out2 = MEMMAP_PTR(SCRATCHPAD(0x1A0));
 
     func_80017684(f1, MEMMAP_PTR(SCRATCHPAD(0x164)), 0x12);
     func_80017684(f2, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 0xC);
-    k = Pose_vectors(out1, (u8 *)f1, 0,
-                     POSE_CODE(4, 1) | POSE_CODE(5, 2) | POSE_CODE(7, 1) | POSE_CODE(8, 2) | POSE_CODE(11, 1) | POSE_CODE(14, 1), 15);
-    out1[0x78 / 2] = Pose_field((u8 *)f1, k++);
-    out1[0x7A / 2] = Pose_field((u8 *)f1, k++);
-    out1[0x7C / 2] = ((u8 *)f1)[0x38] << 4;
-    Pose_vectors(out2, (u8 *)f2, 0, POSE_CODE(4, 1) | POSE_CODE(5, 2) | POSE_CODE(7, 1) | POSE_CODE(8, 2), 9);
-    out1[0] = (s16)(out1[0] << 4) >> 4;
-    out1[1] = (s16)(out1[1] << 4) >> 4;
-    out1[2] = (s16)(out1[2] << 4) >> 4;
+    out1[0].x = Pose_field((u32 *)f1, 0);
+    out1[0].y = Pose_field((u32 *)f1, 1);
+    out1[0].z = Pose_field((u32 *)f1, 2);
+    out1[1].x = Pose_field((u32 *)f1, 3);
+    out1[1].y = Pose_field((u32 *)f1, 4);
+    out1[1].z = Pose_field((u32 *)f1, 5);
+    out1[2].x = Pose_field((u32 *)f1, 6);
+    out1[2].y = Pose_field((u32 *)f1, 7);
+    out1[2].z = Pose_field((u32 *)f1, 8);
+    out1[3].x = Pose_field((u32 *)f1, 9);
+    out1[3].y = Pose_field((u32 *)f1, 10);
+    out1[3].z = Pose_field((u32 *)f1, 11);
+    out1[4].x = Pose_field((u32 *)f1, 12);
+    out1[4].y = 0;
+    out1[4].z = 0;
+    out1[5].x = 0;
+    out1[5].y = Pose_field((u32 *)f1, 13);
+    out1[5].z = Pose_field((u32 *)f1, 14);
+    out1[6].x = Pose_field((u32 *)f1, 15);
+    out1[6].y = Pose_field((u32 *)f1, 16);
+    out1[6].z = Pose_field((u32 *)f1, 17);
+    out1[7].x = Pose_field((u32 *)f1, 18);
+    out1[7].y = 0;
+    out1[7].z = 0;
+    out1[8].x = 0;
+    out1[8].y = Pose_field((u32 *)f1, 19);
+    out1[8].z = Pose_field((u32 *)f1, 20);
+    out1[9].x = Pose_field((u32 *)f1, 21);
+    out1[9].y = Pose_field((u32 *)f1, 22);
+    out1[9].z = Pose_field((u32 *)f1, 23);
+    out1[10].x = Pose_field((u32 *)f1, 24);
+    out1[10].y = Pose_field((u32 *)f1, 25);
+    out1[10].z = Pose_field((u32 *)f1, 26);
+    out1[11].x = Pose_field((u32 *)f1, 27);
+    out1[11].y = 0;
+    out1[11].z = 0;
+    out1[12].x = Pose_field((u32 *)f1, 28);
+    out1[12].y = Pose_field((u32 *)f1, 29);
+    out1[12].z = Pose_field((u32 *)f1, 30);
+    out1[13].x = Pose_field((u32 *)f1, 31);
+    out1[13].y = Pose_field((u32 *)f1, 32);
+    out1[13].z = Pose_field((u32 *)f1, 33);
+    out1[14].x = Pose_field((u32 *)f1, 34);
+    out1[14].y = 0;
+    out1[14].z = 0;
+    out1[15].x = Pose_field((u32 *)f1, 35);
+    out1[15].y = Pose_field((u32 *)f1, 36);
+    out1[15].z = ((u8 *)f1)[0x38] << 4; /* PS1-layout: packed stream byte 0x38. */
+    out2[0].x = Pose_field((u32 *)f2, 0);
+    out2[0].y = Pose_field((u32 *)f2, 1);
+    out2[0].z = Pose_field((u32 *)f2, 2);
+    out2[1].x = Pose_field((u32 *)f2, 3);
+    out2[1].y = Pose_field((u32 *)f2, 4);
+    out2[1].z = Pose_field((u32 *)f2, 5);
+    out2[2].x = Pose_field((u32 *)f2, 6);
+    out2[2].y = Pose_field((u32 *)f2, 7);
+    out2[2].z = Pose_field((u32 *)f2, 8);
+    out2[3].x = Pose_field((u32 *)f2, 9);
+    out2[3].y = Pose_field((u32 *)f2, 10);
+    out2[3].z = Pose_field((u32 *)f2, 11);
+    out2[4].x = Pose_field((u32 *)f2, 12);
+    out2[4].y = 0;
+    out2[4].z = 0;
+    out2[5].x = 0;
+    out2[5].y = Pose_field((u32 *)f2, 13);
+    out2[5].z = Pose_field((u32 *)f2, 14);
+    out2[6].x = Pose_field((u32 *)f2, 15);
+    out2[6].y = Pose_field((u32 *)f2, 16);
+    out2[6].z = Pose_field((u32 *)f2, 17);
+    out2[7].x = Pose_field((u32 *)f2, 18);
+    out2[7].y = 0;
+    out2[7].z = 0;
+    out2[8].x = 0;
+    out2[8].y = Pose_field((u32 *)f2, 19);
+    out2[8].z = Pose_field((u32 *)f2, 20);
+    out1[0].x = (s16)(out1[0].x << 4) >> 4;
+    out1[0].y = (s16)(out1[0].y << 4) >> 4;
+    out1[0].z = (s16)(out1[0].z << 4) >> 4;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/actor_anim", func_800329D4);
