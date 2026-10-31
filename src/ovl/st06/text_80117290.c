@@ -2311,6 +2311,7 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
         rec->fDE = rec->fDE - 0x400;
         if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
             side = -1;
+            /* NEEDED: caching the three dir reads gives 22 differing lines, 488 / 508 B. */
             rec->f56 = ((cell->dir << 10) + 0xC00) & 0xFFF;
         } else {
             side = 1;
