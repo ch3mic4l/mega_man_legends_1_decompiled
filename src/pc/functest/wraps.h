@@ -493,3 +493,7 @@ struct StgRec;
 typedef void FtStage34Step(struct StgRec *);
 extern FtStage34Step *ft_hook_stage34_step;
 #endif
+
+/* st0e marker reset: map entry lookup, cross-object call. */
+typedef s32 FtMapValue(s32, s16 *);
+extern FtMapValue *ft_hook_func_80048D08;

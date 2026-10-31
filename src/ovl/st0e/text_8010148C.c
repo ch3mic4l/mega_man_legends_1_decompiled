@@ -1937,17 +1937,15 @@ void func_801051B0(StgRec *arg0) {
 /* Does nothing while the word at +0x358 is zero. Otherwise, with f09 == 1: fAC = 1, f44 = 0x180, f46 = -0xF0, f4E = 0, func_8001A050(0x158, &pos)
  * and state = 0; with any other f09: f44 = 0x180, f46 = f4E = 0, the word at +0x370 = byte 0xA of the D_80098844[f02] entry and state = 1.
  * Both then set the halfword at +0x378 to 0x3C and f09 to 3. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105228(StgRec *rec) {
     u32 *tbl;
     u8 *ent;
-    u8 *s1;
+    St0eMotionBlock *s1;
     s32 v;
-    u8 idx;
+    u32 idx;
 
-    s1 = (u8 *)rec + 0x348; /* PS1-layout: the sub-record at +0x348 */
-    if (*(s32 *)((u8 *)rec + 0x358) != 0) { /* PS1-layout: a word inside f354 */
+    s1 = (St0eMotionBlock *)((u8 *)rec + 0x348); /* PS1-layout: the sub-record at +0x348 */
+    if (s1->active != 0) { /* PS1-layout: a word inside f354 */
         if (rec->f09 == 1) {
             rec->fAC = 1;
             rec->f44 = 0x180;
@@ -1964,15 +1962,12 @@ void func_80105228(StgRec *rec) {
             ent = PS1_P(u8, tbl[idx]);
             v = ent[0xA]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
             rec->state = 1;
-            *(s32 *)((u8 *)rec + 0x370) = v; /* PS1-layout: f370 as s32 */
+            s1->kind = v; /* PS1-layout: f370 as s32 */
         }
-        *(s16 *)(s1 + 0x30) = 0x3C; /* PS1-layout: record +0x378: the halfword at the start of f378; the typed field access changes the code */
+        s1->timer = 0x3C; /* subrecord timer */
         rec->f09 = 3;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80105228);
-#endif
 
 /* func_8002FEA4(rec, f44, f46, f48) and func_8010576C(rec); func_8010571C(rec) when fA7 is nonzero. */
 void func_801052EC(StgRec *arg0) {
@@ -3434,23 +3429,21 @@ void func_801080A4(StgRec *arg0) {}
  * to 0, sets f03 to 8 and calls func_8002F9C4, clears the byte at +0xFB and calls func_8001A050(0x107, &pos). It then calls
  * func_8003AC9C(func_80048D08(1, p), flags) with p = (-0xB00, -0x181, -0xD00) and flags 0x30802 when f56 is 0, otherwise p = (-0x1B00,
  * -0x181, -0x1100) and flags 0x30702. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 66e35c16b is the equivalence proof (no functest). */
 void func_801080AC(StgRec *rec) {
     s16 spawn_pos[3];
-    u16 spin;
+    u32 spin;
 
     if (rec->f54 != 0xC00) {
         spin = (u16) rec->f4C - 0xA;
         rec->f4C = spin;
-        rec->f54 = (s16) (((u16) rec->f54 + spin) & 0xFFF);
+        rec->f54 = ((rec->f54 + spin) & 0xFFF);
     }
     if (rec->f54 < 0xC00) {
         rec->f54 = 0;
         rec->f03 = 8;
         func_8002F9C4((u8 *) rec, &rec->f03);
         rec->f09 = 0;
-        *((u8 *) &rec->fF8 + 3) = 0; /* PS1-layout: byte 0xFB inside fF8 */
+        ((St0eMarkerHead *)rec)->marker_enabled = 0;
         func_8001A050(0x107, &((StgMove *) rec)->pos);
         if (rec->f56 == 0) {
             spawn_pos[0] = -0xB00;
@@ -3465,9 +3458,6 @@ void func_801080AC(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801080AC);
-#endif
 
 void func_801081AC(StgRec *arg0);
 #ifdef NON_MATCHING
