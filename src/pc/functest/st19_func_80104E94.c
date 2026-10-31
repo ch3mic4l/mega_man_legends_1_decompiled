@@ -51,7 +51,7 @@ void functest_st19_func_80104E94(void) {
         active = ps1ram + offsets[place];
         memcpy(saved, active, sizeof saved);
         for (flags = 0; flags < 256; flags++) for (state = 0; state < 4; state++) {
-            u32 oldlink = 0x80190000u;
+            u32 oldlink = PS1_A(ps1ram + 0x190000);
             for (i = 0; i < sizeof at_animation; i++) active[i] = (u8)(i * 29 + flags + 7);
             active[9] = (u8)(states[state] ^ 0x7F);
             active[0x34D] = (u8)(flags ^ 1); /* opposite of the post-sound decision */
@@ -63,7 +63,7 @@ void functest_st19_func_80104E94(void) {
             memcpy(at_sound, at_animation, sizeof at_sound);
             at_sound[9] = (u8)(animation_state + 1); /* reload after animation */
             sound_flags = flags;
-            sound_link = place ? 0x8019C000u : 0xA0198000u;
+            sound_link = place ? PS1_A(ps1ram + 0x19C000) : (PS1_A(ps1ram + 0x198000) | 0x20000000u);
             memcpy(final, at_sound, sizeof final);
             final[0x34D] = sound_flags;
             memcpy(final + 0x310, &sound_link, 4);

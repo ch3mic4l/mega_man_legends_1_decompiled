@@ -2400,3 +2400,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 |---|---|---|---|
 | `st06 0x80114F48` | kept; `owner`, `Stg06EffectWords.words` | func / view | Starts the joint-4 effect and clears its first output word. The effect identity is uncertain. |
 | `st06 0x80115F34` | kept; `hdr` | func / parameter | Dispatches the state handler, conditionally animates and then steps the +0x4E0 sub-record. The public symbol remains pending object identification. |
+
+## m7-stageasm35 st19 release (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st19 0x80104E94` | kept; `actor`, `Stg19ReleaseState.release_flags` | func / field | Animation and sound precede a conditional linked-record release. Its object identity is uncertain; +0x34D is a release flag byte. |

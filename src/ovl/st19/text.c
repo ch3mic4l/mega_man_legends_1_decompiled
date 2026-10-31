@@ -2410,13 +2410,13 @@ PS1_LAYOUT(Stg19ReleaseState, 8);
 
 /* Starts animation 1, advances the state, and plays sound 0x1B4.
  * Releases the linked record when mask 0x01 at +0x34D is set after the sound call. */
-void func_80104E94(StgRec *rec) {
-    rec->fAC = 1;
-    func_800322A8((u8 *)rec, 1, 0);
-    rec->f09++;
-    func_8001A050(0x1B4, &rec->pos);
-    if (((Stg19ReleaseState *)((u8 *)rec + 0x348))->release_flags & 1) { /* PS1-layout */
-        func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x310))); /* PS1-layout */
+void func_80104E94(StgRec *actor) {
+    actor->fAC = 1;
+    func_800322A8((u8 *)actor, 1, 0);
+    actor->f09++;
+    func_8001A050(0x1B4, &actor->pos);
+    if (((Stg19ReleaseState *)((u8 *)actor + 0x348))->release_flags & 1) { /* PS1-layout */
+        func_800318D8(PS1_P(u8, *(u32 *)((u8 *)actor + 0x310))); /* PS1-layout */
     }
 }
 
