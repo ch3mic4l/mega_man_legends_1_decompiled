@@ -8,8 +8,10 @@
  * cursor only 0x28 on, w 0x13F, h 0xEF, len 4, code without |2, |1 for |2, grey mask 0xFF, only r written, the links in the other order, no link of the draw-mode packet, x0 = 1,
  * the tile drawn for v = 0 as well, the table at +0x70. */
 #include "functest.h"
+#include "wraps.h"
 
 #include "common.h"
+#include "psyq/libgpu.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -93,6 +95,8 @@ static void model(u8 *ram, u8 *scr, s32 arg1, u32 rseed, int flaw) {
     put32(scr, 0x70, cursor + (flaw == 9 ? 0x28u : 0x50u));
 }
 
+static void lane_flash_functest_st1a_func_801022DC(void);
+
 void functest_st1a_func_801022DC(void) {
     u8 *saved = malloc(PS1_RAM_SIZE), *base = malloc(PS1_RAM_SIZE), *exp = malloc(PS1_RAM_SIZE);
     u8 saved_scr[PS1_SCRATCH_SIZE], base_scr[PS1_SCRATCH_SIZE], exp_scr[PS1_SCRATCH_SIZE];
@@ -166,4 +170,78 @@ void functest_st1a_func_801022DC(void) {
     free(saved);
     free(base);
     free(exp);
+    lane_flash_functest_st1a_func_801022DC();
+}
+
+/* Additional lane cases: every byte, bank, column, aliased OT and rand-side writes. */
+/* DATA-OK: synthetic packets and an instruction-derived lane_flash_model, no game data. */
+extern u8 D_8012F710[];
+extern u32 D_80098934[];
+#define lane_flash_REC 0x1e0000u
+#define lane_flash_SIZE 0x800u
+#define lane_flash_TILE_OFF 0x180u
+static u8 lane_flash_initial[lane_flash_SIZE], lane_flash_expected[lane_flash_SIZE];
+static unsigned lane_flash_draws, lane_flash_column, lane_flash_selected, lane_flash_replacement;
+static u32 lane_flash_cursor, lane_flash_display;
+static u32 lane_flash_get(const u8 *p) { return (u32)p[0]|(u32)p[1]<<8|(u32)p[2]<<16|(u32)p[3]<<24; } /* PS1-layout: little-endian synthetic packet/record bytes. */
+static void lane_flash_put(u8 *p,u32 v) { unsigned i; for(i=0;i<4;i++) p[i]=(u8)(v>>(8*i)); }
+static void lane_flash_half(u8 *p,u16 v) { p[0]=(u8)v; p[1]=(u8)(v>>8); } /* PS1-layout: little-endian synthetic packet/record bytes. */
+/* Link stores are sequenced: the OT can alias either packet or its colour word. */
+static void lane_flash_link_packet(u8 *ram,unsigned ot,unsigned packet) {
+    lane_flash_put(ram+packet,(lane_flash_get(ram+packet)&~(u32)PSX_TAG_ADDR_MASK)|(lane_flash_get(ram+ot)&PSX_TAG_ADDR_MASK));
+    lane_flash_put(ram+ot,(lane_flash_get(ram+ot)&~(u32)PSX_TAG_ADDR_MASK)|(lane_flash_REC+packet));
+}
+static long long lane_flash_random_hook(int kind,long long a,long long b,long long c) {
+    (void)a; (void)b; (void)c;
+    FT_CHECK(kind==FTG_RAND); lane_flash_draws++;
+    /* rand precedes the table, lane_flash_cursor and lane_flash_display loads in the instructions. */
+    D_8012F710[lane_flash_selected]=(u8)lane_flash_replacement;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70))=lane_flash_cursor;
+    D_80098934[0]=lane_flash_display;
+    return 0x7ffffff8u|lane_flash_column;
+}
+static void lane_flash_model(unsigned entry,unsigned ot) {
+    unsigned tile=lane_flash_TILE_OFF, dm=tile+0x28, shade=entry&127;
+    if(!entry) return;
+    lane_flash_expected[tile+3]=3; lane_flash_expected[tile+7]=0x60;
+    lane_flash_half(lane_flash_expected+tile+12,320); lane_flash_half(lane_flash_expected+tile+10,0);
+    lane_flash_half(lane_flash_expected+tile+8,0); lane_flash_half(lane_flash_expected+tile+14,240);
+    lane_flash_expected[tile+6]=(u8)shade; lane_flash_expected[tile+5]=(u8)shade;
+    lane_flash_expected[tile+4]=(u8)shade; lane_flash_expected[tile+7]|=2;
+    lane_flash_expected[dm+3]=2;
+    lane_flash_put(lane_flash_expected+dm+4,0xe1000000u|((((entry>>7)+1)<<5)|15));
+    lane_flash_put(lane_flash_expected+dm+8,0);
+    lane_flash_link_packet(lane_flash_expected,ot,tile); lane_flash_link_packet(lane_flash_expected,ot,dm);
+}
+static void lane_flash_functest_st1a_func_801022DC(void) {
+    static const unsigned ot_offsets[]={0x374,lane_flash_TILE_OFF,lane_flash_TILE_OFF+0x28,lane_flash_TILE_OFF+4};
+    u8 saved[lane_flash_SIZE], saved_table[24], table[24];
+    u32 *write_pointer=(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 saved_cursor=*write_pointer, saved_display=D_80098934[0];
+    FtGenHook *saved_hook=ft_gen_hook;
+    unsigned value,bank,alias,i;
+    memcpy(saved,ps1ram+lane_flash_REC,lane_flash_SIZE); memcpy(saved_table,D_8012F710,24);
+    for(value=0;value<256;value++) for(bank=0;bank<3;bank++)
+    for(lane_flash_column=0;lane_flash_column<8;lane_flash_column++) for(alias=0;alias<4;alias++) {
+        for(i=0;i<lane_flash_SIZE;i++) lane_flash_initial[i]=(u8)(i*37u+value*71u+lane_flash_column);
+        for(i=0;i<24;i++) table[i]=(u8)(i*19u+value+1);
+        lane_flash_selected=bank*7+lane_flash_column; lane_flash_replacement=value;
+        table[lane_flash_selected]=(u8)(value+1); /* must be loaded after rand's write */
+        memcpy(D_8012F710,table,24);
+        memcpy(lane_flash_expected,lane_flash_initial,lane_flash_SIZE); lane_flash_model(value,ot_offsets[alias]);
+        memcpy(ps1ram+lane_flash_REC,lane_flash_initial,lane_flash_SIZE);
+        lane_flash_cursor=PS1_A(ps1ram+lane_flash_REC+lane_flash_TILE_OFF);
+        lane_flash_display=PS1_A(ps1ram+lane_flash_REC+ot_offsets[alias]-0x74);
+        *write_pointer=PS1_A(ps1ram+lane_flash_REC+0x500); D_80098934[0]=0;
+        lane_flash_draws=0; ft_gen_hook=lane_flash_random_hook;
+        st1a__func_801022DC((s32)(value*0x10203u),bank);
+        ft_gen_hook=saved_hook;
+        FT_CHECK(lane_flash_draws==1); FT_CHECK(memcmp(lane_flash_expected,ps1ram+lane_flash_REC,lane_flash_SIZE)==0);
+        FT_CHECK(*write_pointer==lane_flash_cursor+(value?0x50:0));
+        FT_CHECK(D_80098934[0]==lane_flash_display);
+        table[lane_flash_selected]=(u8)value;
+        FT_CHECK(memcmp(table,D_8012F710,24)==0);
+    }
+    memcpy(ps1ram+lane_flash_REC,saved,lane_flash_SIZE); memcpy(D_8012F710,saved_table,24);
+    *write_pointer=saved_cursor; D_80098934[0]=saved_display;
 }

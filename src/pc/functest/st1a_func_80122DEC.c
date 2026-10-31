@@ -7,6 +7,7 @@
  * differ from the asm model on at least three cases): weights swapped, step + 2, steps <= step, floor division, the first two channels swapped, the third and fourth swapped, step not stored,
  * the free skipped, the step compared unwrapped, zero steps not freeing, the to weight steps - step - 1, the from halfword read unsigned. */
 #include "functest.h"
+#include "wraps.h"
 
 #include "common.h"
 #include "ovl/stgrec.h"
@@ -96,6 +97,8 @@ static void model(u8 *ram, u32 rec, int flaw) {
     }
     func_800318D8(r);
 }
+
+static void lane_fade_functest_st1a_colour_fades(void);
 
 void functest_st1a_func_80122DEC(void) {
     static const u8 vals[] = {0, 1, 2, 3, 0x10, 0xFF, 0x80, 7};
@@ -203,4 +206,75 @@ void functest_st1a_func_80122DEC(void) {
     free(saved);
     free(base);
     free(exp);
+    lane_fade_functest_st1a_colour_fades();
+}
+
+/* Additional lane cases: all counter pairs, signed endpoints and callback mutations. */
+/* DATA-OK: synthetic records; the oracle follows signed loads and call/store order. */
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80122DEC),StgFn),"fade handler type");
+_Static_assert(__builtin_types_compatible_p(__typeof__(st1a__func_80122FA0),StgFn),"fade twin type");
+#define lane_fade_REC 0x1e0000u
+#define lane_fade_SIZE 0x10cu
+typedef struct { unsigned kind; s32 channels[4]; u8 lane_fade_record[lane_fade_SIZE]; } lane_fade_Event;
+typedef struct { unsigned count; lane_fade_Event events[2]; } lane_fade_Log;
+static u8 lane_fade_initial[lane_fade_SIZE],lane_fade_expected[lane_fade_SIZE],*lane_fade_image;
+static lane_fade_Log lane_fade_actual,lane_fade_wanted,*lane_fade_logp;
+static unsigned lane_fade_mode;
+/* PS1-layout: the instructions load signed halfwords from +14 and +2c. */
+static s32 lane_fade_half(const u8 *p) { unsigned v=p[0]|(unsigned)p[1]<<8; return v<32768?(s32)v:(s32)v-65536; } /* PS1-layout: little-endian synthetic packet/lane_fade_record bytes. */
+static void lane_fade_record(unsigned kind,const s32 *channels) {
+    lane_fade_Event *e=&lane_fade_logp->events[lane_fade_logp->count++];
+    e->kind=kind; if(channels) memcpy(e->channels,channels,sizeof e->channels);
+    memcpy(e->lane_fade_record,lane_fade_image,lane_fade_SIZE);
+    if(kind==1) {
+        if(lane_fade_mode==1) { lane_fade_image[10]=255; lane_fade_image[11]=0; }
+        if(lane_fade_mode==2) { lane_fade_image[10]=0; lane_fade_image[11]=0; }
+        if(lane_fade_mode==3) { lane_fade_image[10]=128; lane_fade_image[11]=127; }
+        lane_fade_image[5]^=0x91;
+    } else lane_fade_image[8]^=0x42;
+}
+static void lane_fade_blend(s32 a,s32 b,s32 c,s32 d) {
+    s32 channels[4]={a,b,c,d}; lane_fade_record(1,channels);
+}
+static void lane_fade_release(int kind,long long address) {
+    FT_CHECK(kind==FTP_18D8);
+    FT_CHECK((u8 *)(intptr_t)address==ps1ram+lane_fade_REC);
+    lane_fade_record(2,NULL);
+}
+static void lane_fade_model(void) {
+    s32 channels[4]; unsigned i,step=lane_fade_image[10],steps=lane_fade_image[11];
+    if(steps) {
+        /* Widen each product independently; the instruction operands fit s32. */
+        for(i=0;i<4;i++) {
+            int64_t to=lane_fade_half(lane_fade_image+0x2c+2*i),from=lane_fade_half(lane_fade_image+0x14+2*i);
+            channels[i]=(s32)((to*((s32)steps-(s32)step)+from*step)/steps);
+        }
+        lane_fade_record(1,channels);
+        lane_fade_image[10]=(u8)(lane_fade_image[10]+1);
+        if(lane_fade_image[11]>=lane_fade_image[10]) return;
+    }
+    lane_fade_record(2,NULL);
+}
+static void lane_fade_functest_st1a_colour_fades(void) {
+    StgFn *handlers[]={st1a__func_80122DEC,st1a__func_80122FA0};
+    u8 saved[lane_fade_SIZE]; FtFadeHook *old_fade=ft_hook_fade; FtPoolHook *old_pool=ft_hook_pool;
+    unsigned handler,steps,step,i;
+    memcpy(saved,ps1ram+lane_fade_REC,lane_fade_SIZE);
+    for(handler=0;handler<2;handler++) for(lane_fade_mode=0;lane_fade_mode<4;lane_fade_mode++)
+    for(steps=0;steps<256;steps++) for(step=0;step<256;step++) {
+        for(i=0;i<lane_fade_SIZE;i++) lane_fade_initial[i]=(u8)(i*37u+steps*71u+step*11u);
+        lane_fade_initial[10]=(u8)step; lane_fade_initial[11]=(u8)steps;
+        /* These two channels cover -32768 and 32767, including extrapolation. */
+        lane_fade_initial[0x14]=0; lane_fade_initial[0x15]=128;
+        lane_fade_initial[0x2c]=255; lane_fade_initial[0x2d]=127;
+        memcpy(lane_fade_expected,lane_fade_initial,lane_fade_SIZE); memset(&lane_fade_wanted,0,sizeof lane_fade_wanted);
+        lane_fade_image=lane_fade_expected; lane_fade_logp=&lane_fade_wanted; lane_fade_model();
+        memcpy(ps1ram+lane_fade_REC,lane_fade_initial,lane_fade_SIZE); memset(&lane_fade_actual,0,sizeof lane_fade_actual);
+        lane_fade_image=ps1ram+lane_fade_REC; lane_fade_logp=&lane_fade_actual; ft_hook_fade=lane_fade_blend; ft_hook_pool=lane_fade_release;
+        handlers[handler]((StgRec *)(ps1ram+lane_fade_REC));
+        ft_hook_fade=old_fade; ft_hook_pool=old_pool;
+        FT_CHECK(memcmp(lane_fade_expected,ps1ram+lane_fade_REC,lane_fade_SIZE)==0);
+        FT_CHECK(memcmp(&lane_fade_wanted,&lane_fade_actual,sizeof lane_fade_wanted)==0);
+    }
+    memcpy(ps1ram+lane_fade_REC,saved,lane_fade_SIZE);
 }

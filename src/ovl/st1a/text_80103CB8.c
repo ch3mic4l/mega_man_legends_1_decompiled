@@ -19,9 +19,163 @@ extern s16 D_800B55EA;
 #include "plwork.h"
 #include "ovl/st1a_decls.h"
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
+#ifdef NON_MATCHING
+/* Steps the staged transition through music, owner release and disc readiness.
+ * Spawns one of fourteen owner points every fourth frame after age 200.
+ * Captures the source address before allocation and all coordinates before stores.
+ * Shared phase, countdown and address fields retain their established names. */
+void func_80103CB8(StgRec *record) {
+    u16 frame;
+    u8 slot;
+    StgFx *effect;
+    u32 source_address;
 
+    switch (record->f06) {
+    case 1:
+        func_80017C30(0xF);
+        D_80139710 |= 0x80;
+        record->f06++;
+        return;
+    case 2:
+        if (D_80098A72 == 0) {
+            func_8003187C((u8 *)PS1_P(StgRec, record->f24));
+            func_8002EE90(0x60, 0x80);
+            record->state = 0x3C;
+            record->f06++;
+            return;
+        }
+    case 0:
+        if (record->f10 >= 0xC9) {
+            frame = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
+            if ((frame & 3) == 0) {
+                source_address = record->f24;
+                slot = (frame >> 2) % 14;
+                effect = (StgFx *)func_80031618();
+                if (effect != NULL) {
+                    effect->kind = 5;
+                    effect->f2 = 0x80;
+                    effect->f3 = 2;
+                    effect->f0D = 3;
+                    effect->f0C = 0;
+                    effect->f0E = 0;
+                    { s16 x,y,z,w; StgPos *point=PS1_P(StgPos, source_address + 0x180 + slot * 8); x=point->x; y=point->y; z=point->z; w=point->w; effect->f38.x=x; effect->f38.y=y; effect->f38.z=z; effect->f38.w=w; }
+                }
+            }
+        }
+        return;
+    case 3:
+        record->state--;
+        if (record->state == 0) {
+            record->f06++;
+        }
+        return;
+    case 4:
+        Cd_enqueue_6(0xBF);
+        record->f05++;
+        record->f06++;
+        return;
+    case 5:
+        if (Cd_is_busy() == 0) {
+            Cd_enqueue_4_id(0x20010022);
+            record->f06++;
+        }
+        return;
+    case 6:
+        if (func_8001D878() != 0) {
+            func_80017C30(7);
+            func_8001F158();
+            record->f06 = 0;
+        }
+        return;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103CB8);
+#endif
+
+/* Proposed Stage_intro_effect_step: initializes the saved player pose and
+ * three linked effects, then advances the stage intro state. Frame events
+ * emit bursts, advance a linked effect and release it at frame 90. Calls the
+ * intro helpers; the scene and effect identities remain unconfirmed. */
+#ifdef NON_MATCHING
+void func_80103ECC(StgRec *obj) {
+    PL_WORK *player;
+    u16 effectPos[3];
+    u32 frame;
+
+    player = (PL_WORK *)D_800B51B0;
+    switch (obj->f06) {
+    case 0:
+        player->kind = 3;
+        player->f09 = 1;
+        player->savedFix.x = 0;
+        player->savedFix.y = 0xFF3F0000;
+        player->savedFix.z = 0x05DC0000;
+        player->savedPos.x = 0;
+        player->savedPos.y = -193;
+        player->savedPos.z = 1500;
+        player->savedRot.x = 0;
+        player->savedRot.y = 0x800;
+        player->savedRot.z = 0;
+        player->f448 = 0x80;
+        player->f76 = 0;
+        player->f74 = 0;
+        player->f00 |= 3;
+        player->fBD |= 0x10;
+        func_80103A14(0);
+        func_801039DC(0);
+        effectPos[0] = 150;
+        effectPos[1] = (u16)-193;
+        effectPos[2] = 1500;
+        obj->fA0 = PS1_A(func_8012B320(effectPos, 10, 1, 20, -3, 1, 1));
+        effectPos[0] = 0;
+        effectPos[1] = (u16)-193;
+        effectPos[2] = 2200;
+        obj->f9C = PS1_A(func_8012B320(effectPos, 4, 2, 20, -3, 1, 0));
+        effectPos[0] = (u16)-150;
+        effectPos[1] = (u16)-193;
+        effectPos[2] = 2400;
+        obj->f98 = PS1_A(func_8012B320(effectPos, 10, 1, 20, -3, 1, 0));
+        obj->f06++;
+        break;
+    case 1:
+        player->f00 &= ~1;
+        obj->f06++;
+        break;
+    case 2:
+        if (D_80098A72 == 0) {
+            func_801039DC(4);
+            obj->f05++;
+            D_80139710 &= ~0x80;
+            obj->f06++;
+        }
+        break;
+    }
+    func_80103A4C();
+    switch (obj->f10) {
+    case 30:
+        func_8012B440(0, 80, 0, 15, 128, 3);
+        break;
+    case 40:
+        func_8012B440(0, 40, 3, 20, 96, 4);
+        break;
+    case 45:
+        func_8012B440(0, 80, 2, 20, 128, 4);
+        /* fall through: frame 45 emits both effects. */
+    case 65:
+        func_8012B440(0, 50, 1, 20, 128, 6);
+        break;
+    }
+    frame = obj->f10;
+    if (frame - 31 < 59) {
+        PS1_P(StgFx, obj->fA0)->f0D++;
+    } else if (frame == 90) {
+        func_80031988(PS1_P(u8, obj->fA0));
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_80103ECC);
+#endif
 
 /* On f10 == 0: f06 = 0, sets mask 0x01 of pl->f00, func_80103A14(4), func_801039DC(1). On f10 ==
  * 15, func_80103A14(1). Every call ends with func_80103A4C(). */
@@ -84,7 +238,66 @@ void func_80104378(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Stage the player camera and release it after the timed entry.
+ * The flags byte is captured before the camera callback, as in the overlay.
+ * The height uses wrapping fixed-point arithmetic and a signed halfword load.
+ * Child and player fields retain the original callback-visible store order. */
+void func_8010441C(StgRec *record) {
+    PL_WORK *player=(PL_WORK *)D_800B51B0;
+    u32 y;
+    u8 flags;
+
+    switch (record->f06) {
+    case 0:
+        *PS1_P(u8, record->f28) &= ~2;
+        *PS1_P(u8, record->f24) &= ~2;
+        PS1_P(StgRec, record->f24)->f46 = 0;
+        func_80103B34(2, 0, -0xC1, 0x780, 0x800U);
+        D_800B51B8 = 3;
+        D_800B51B9 = 1;
+        D_800B55EA = -0xC1;
+        D_800B55EC = 0x780;
+        D_800B55DC = 0xFF3F0000;
+        D_800B55E0 = 0x07800000;
+        D_800B55F2 = 0x800;
+        D_800B55E8 = 0;
+        D_800B55D8 = 0;
+        D_800B55F0 = 0;
+        D_800B55F4 = 0;
+        D_800B55F8 = 0x81;
+        D_800B5226 = 0;
+        D_800B5224 = 0;
+        player->f00 |= 3;
+        player->fBD |= 0x10;
+        func_80103A14(2);
+        func_801039DC(2);
+        record->f06 = record->f06 + 1;
+        break;
+    case 1:
+        flags = player->fBD | 0x10;
+        y = D_800B55EC + 0xA;
+        D_800B55EC = y;
+        player->fBD = flags;
+        D_800B55E0 = (u32)y << 0x10;
+
+        if (record->f10 == 0x10) {
+            D_800B55F8 = 0x82;
+        } else if (record->f10 == 0x1C) {
+            record->f06 = record->f06 + 1;
+        }
+        break;
+    case 2:
+        if (record->f10 == 0x28) {
+            func_801039DC(5);
+        }
+        break;
+    }
+    func_80103A4C();
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", func_8010441C);
+#endif
 
 /* On f10 == 0: f06 = 0, func_80103B34(0xB, 0, 0, 0, 0), clears mask 0x02 of pl->f00, sets mask
  * 0x02 of the byte of the record at f28; on the record at f24 sets pos = (0, -0x12C, -0x96), f46 =

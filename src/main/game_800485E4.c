@@ -6689,7 +6689,9 @@ void func_800579D8(MojiSlot *slot) {
 /* FUNCTIONAL: saves the parse position and switches to the script selected by
  * D_80098830 after setting its scene flag. Test: src/pc/functest/func_80057A24.c. */
 s32 func_80057A24(MojiSlot *slot) {
-    slot->stack2[slot->hC0++] = (s32)((u32)slot->w6C + 1);
+    u16 depth = slot->hC0++;
+    /* PS1-layout: the unchecked depth addresses words from +0x4C, including beyond stack2. */
+    *PS1_P(s32, PS1_A(slot) + 0x4C + (u32)depth * 4) = (s32)((u32)slot->w6C + 1);
     func_8001DA8C(D_80098830 | 0x500);
     slot->w6C = D_8008CBA4[D_80098830];
     return 1;

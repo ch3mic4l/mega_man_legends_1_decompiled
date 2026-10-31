@@ -950,8 +950,6 @@ void func_80129714(void *record) {
         packet[4] = point.word[1];
         packet[6] = 0x40;
         packet[8] = 0;
-
-
     }
 }
 #else
@@ -1149,7 +1147,52 @@ void func_80129E68(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+PS1_LAYOUT(StgFx, 0x48);
+extern u8 D_80138D6C[], D_80138D6D[];
+extern u32 D_800C4C6C[];
+extern u32 D_80138DC8[], D_80138DD8[];
+extern s16 D_80138DE8[], D_80138DEA[], D_80138DEC[];
+/* Places an orbit sprite relative to its owner and the active player.
+ * Reads signed table selectors and sequences trig calls before table reloads.
+ * Writes position, texture and shade, with scene-specific texture selection.
+ * Runs while the owning effect updates its visible sprite. */
+void func_80129EC4(u8 *record) {
+    StgFx *sprite = (StgFx *)record;
+    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgRec *player;
+    s32 angle;
+    s32 offset;
+    u32 shade;
+    u16 scene;
+
+    player = PS1_P(StgRec, D_800C4C6C[0]);
+    sprite->f1C = owner->f38.x;
+    sprite->f1E = owner->f38.y;
+    sprite->f20 = owner->f38.z;
+    angle = ratan2(player->pos.x - sprite->f1C, player->pos.z - sprite->f20) & 0xFFF;
+    offset = rsin(angle);
+    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(D_80138DEA) + (s8)sprite->f0E * 8)) >> 12;
+    sprite->f1C += offset;
+    sprite->f1E -= *PS1_P(u16, PS1_A(D_80138DEC) + (s8)sprite->f0E * 8);
+    offset = rcos(angle);
+    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(D_80138DEA) + (s8)sprite->f0E * 8)) >> 12;
+    sprite->f20 += offset;
+    sprite->f22 = *PS1_P(u8, PS1_A(D_80138D6C) + sprite->f0F * 2);
+    sprite->f23 = *PS1_P(u8, PS1_A(D_80138D6D) + sprite->f0F * 2);
+    sprite->f24 = *PS1_P(s16, PS1_A(D_80138DE8) + (s8)sprite->f0E * 8);
+    shade = sprite->f0B * 6u;
+    sprite->f18 = 0x2E000000u | shade | (shade << 8) | (shade << 16);
+    sprite->f14 = 0x3DC0002E;
+    sprite->f26 = *PS1_P(u32, PS1_A(D_80138DC8) + (s8)sprite->f0D * 4);
+    scene = *(u16 *)(D_800C4C48 + 8); /* PS1-layout: complete scene record halfword. */
+    if ((u16)(scene - 0x1B00) <= 0x100 && (scene & 255) == 0) {
+        sprite->f26 = *PS1_P(u32, PS1_A(D_80138DD8) + (s8)sprite->f0D * 4);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129EC4);
+#endif
 
 /* Calls D_80138EE8[f08](rec). */
 void func_8012A0DC(ObjHdr *h) {
