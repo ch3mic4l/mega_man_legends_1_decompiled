@@ -67,6 +67,8 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 
 | `func_8003A538` | 71 | 23 | FUNCTIONAL | 520 / 524 | Typed HED entries, KUSEG conversion and column-wise colour triples; item/counter registers, 4-byte body gap and relocation references remain. |
 
+| `func_80027D94` | 75 | 67 | FUNCTIONAL | 460 / 484 | KUSEG translation of record and vertex pointers; primitive registers, GTE masks and constant hoists remain. |
+
 ### func_80027678
 
 Twelve typed-player and ordering-table forms were compiled; the direct table expression with
@@ -101,3 +103,10 @@ entries, all six slots, item counts 0/1/2/31/63 and header sizes 0/1/7/128/255. 
 count-mask mutant fails 198 / 11,518 checks. Restored and revised C pass 12,030 checks; the
 related `func_8003A744` fixture passes 2,004. The six-slot typed-node and alternative inner
 loop forms did not beat the retained 23 lines. No pad local is used to close the 4-byte gap.
+
+### func_80027D94
+
+KUSEG pointer conversion follows the assembly's direct addresses and still translates zero
+into native low RAM. The quad fixture passes 3,135 checks; the paired triangle fixture
+passes 3,123 and their drawing caller passes 2,593. Counter/loop and typed fog sub-record
+variants do not improve the retained direct-record form. No constants are parked.
