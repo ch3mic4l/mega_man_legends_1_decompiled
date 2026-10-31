@@ -492,7 +492,7 @@ u8 *__wrap_func_80031518(void) {
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
-/* The collision and st1a tone fixtures opt into their shared wrapper;
+/* The collision, st1a and st08 tone fixtures opt into their shared wrapper;
  * other generic-hook fixtures can reach the real functions. */
 int ft_st05_collision_wrap;
 int ft_st1a_tone_wrap;

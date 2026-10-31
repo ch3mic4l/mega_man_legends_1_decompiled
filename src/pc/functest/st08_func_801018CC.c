@@ -96,7 +96,10 @@ static void model(void){
 void functest_st08_func_801018CC(void){
     static const u32 motion_edges[]={0,1,0x2D0000,0x2CFFFF,0x2D0001,0x7FFFFFFF,1u<<31,0xFE040000,0xFE040001,0xFE03FFFF};
     u8 *save=malloc(PS1_RAM_SIZE);u32 i,j,k;int want;
+    int saved_tone_wrap=ft_st1a_tone_wrap;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);
+    /* Record tone changes as calls, as the assembly model does. */
+    ft_st1a_tone_wrap=1;
     ft_gen_hook=hook;ft_hook_func_8001A050=sound;ft_hook_Sce_flag_test=query;
     for(i=0;i<3212;i++){
         ram=initial;for(j=0;j<PS1_RAM_SIZE;j++)ram[j]=(u8)(j*19u+i);
@@ -122,5 +125,6 @@ void functest_st08_func_801018CC(void){
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         k=0;while(k<PS1_RAM_SIZE&&expected[k]==ps1ram[k])k++;FT_CHECK(k==PS1_RAM_SIZE);
     }
+    ft_st1a_tone_wrap=saved_tone_wrap;
     ft_gen_hook=NULL;ft_hook_func_8001A050=NULL;ft_hook_Sce_flag_test=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
 }

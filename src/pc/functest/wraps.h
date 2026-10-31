@@ -152,7 +152,7 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
 extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
-extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
+extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 and st08_func_801018CC opt into the shared tone double */
 /* Earlier lane coverage note; the current scope is expanded below. */
 /* set by the two st1a functests and st13_func_80100CA0: main's func_8003648C, func_8001F580, func_8001EAE8, func_8001EC0C, func_8001F070 reach ft_gen_hook only then */
 /* Earlier lane coverage note; the current scope is expanded below. */
