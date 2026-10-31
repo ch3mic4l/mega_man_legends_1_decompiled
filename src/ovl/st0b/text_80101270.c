@@ -2465,10 +2465,23 @@ extern u16 D_8011ABA4[];
 extern u8 D_8011ABA6[];
 void func_80106F6C(StgRec *);
 
-/* PS1-layout: offsets are within the complete stage record, not a subobject. */
-#define WALK_H(off) (*(u16 *)((u8 *)obj + (off)))
-#define WALK_W(off) (*(u32 *)((u8 *)obj + (off))) /* PS1-layout: complete record words */
+typedef struct {
+    u16 f380;
+    u8 gap382[0x2];
+    u16 f384;
+    u16 f386;
+    u8 gap388[0x5C];
+    u32 f3E4;
+    u8 gap3E8[0x6C];
+    u32 f454;
+    u8 gap458[0x2];
+    u16 f45A;
+    u8 gap45C[0x4];
+    u32 f460;
+} StgWalkerTail;
+STATIC_ASSERT(sizeof(StgWalkerTail) == 0xE4, stgwalkertail_size);
 void func_801058E4(StgRec *obj) {
+    StgWalkerTail *tail = (StgWalkerTail *)((u8 *)obj + 0x380); /* PS1-layout: flags, timers and state in the actor tail */
     StgPos *target;
     s32 speed;
     s32 turn;
@@ -2480,12 +2493,12 @@ void func_801058E4(StgRec *obj) {
         obj->fAC = 3;
         obj->f44 = 0x180;
         obj->f4C = 0x40;
-        WALK_H(0x384) = 0;
-        WALK_H(0x386) = 0;
-        WALK_H(0x45A) = 0x45F;
-        obj->f380 |= 0x200;
-        obj->f380 &= ~0x400;
-        WALK_W(0x460) += 2;
+        tail->f384 = 0;
+        tail->f386 = 0;
+        tail->f45A = 0x45F;
+        tail->f380 |= 0x200;
+        tail->f380 &= ~0x400;
+        tail->f460 += 2;
         obj->pos.x = D_8011AB5C[0];
         obj->pos.y = D_8011AB5C[1];
         obj->pos.z = D_8011AB5C[2];
@@ -2503,8 +2516,8 @@ void func_801058E4(StgRec *obj) {
         ((u8 *)obj)[0x11B] = 0xFF; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
-        target = PS1_P(StgPos, PS1_A(D_8011AB24) + (u32)((s8)D_800C1B61[0] * 32 + (s16)WALK_H(0x384) * 8));
-        WALK_W(0x454) = PS1_A(target);
+        target = PS1_P(StgPos, PS1_A(D_8011AB24) + (u32)((s8)D_800C1B61[0] * 32 + (s16)tail->f384 * 8));
+        tail->f454 = PS1_A(target);
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)target, obj->f56, 0x40);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         if (func_800303CC(&obj->pos, &((PL_WORK *)D_800B51B0)->pos) <= 0x7FFFFF) {
@@ -2515,26 +2528,26 @@ void func_801058E4(StgRec *obj) {
             if (speed < 0x300) obj->f44 = speed + 0x20;
         }
         func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        target = PS1_P(StgPos, WALK_W(0x454));
+        target = PS1_P(StgPos, tail->f454);
         if ((u32)(obj->pos.x + 0x200 - target->x) < 0x400 &&
             (u32)(obj->pos.z + 0x200 - target->z) < 0x400) {
-            WALK_H(0x384)++;
-            if (*(s16 *)((u8 *)PS1_P(u8, WALK_W(0x454)) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
-                WALK_W(0x454) += 8;
+            tail->f384++;
+            if (*(s16 *)((u8 *)PS1_P(u8, tail->f454) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
+                tail->f454 += 8;
                 obj->f0B = 0;
                 obj->state++;
-                WALK_H(0x384) = D_8011ABA4[0];
+                tail->f384 = D_8011ABA4[0];
             }
-        } else if ((s16)WALK_H(0x384) == 2) {
-            if (WALK_H(0x386) == 0) func_80106C90(obj);
-            WALK_H(0x386) = (WALK_H(0x386) + 1) & 0x3F;
-            obj->f380 |= 0x400;
+        } else if ((s16)tail->f384 == 2) {
+            if (tail->f386 == 0) func_80106C90(obj);
+            tail->f386 = (tail->f386 + 1) & 0x3F;
+            tail->f380 |= 0x400;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, PS1_P(SVECTOR, WALK_W(0x454)), obj->f56, 0x40);
+        turn = func_80031BEC((SVECTOR *)&obj->pos, PS1_P(SVECTOR, tail->f454), obj->f56, 0x40);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
-        if (func_800303CC(&obj->pos, PS1_P(StgPos, WALK_W(0x454))) <= 0x1FFFF) {
+        if (func_800303CC(&obj->pos, PS1_P(StgPos, tail->f454)) <= 0x1FFFF) {
             if (obj->f44 != 0) {
                 obj->f44 -= 0x40;
                 if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
@@ -2544,32 +2557,30 @@ void func_801058E4(StgRec *obj) {
             if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
         }
         if (obj->f0B != 4) {
-            WALK_H(0x45A) -= 0x20;
+            tail->f45A -= 0x20;
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) func_80106F6C(obj);
             if (obj->f0B != 4) {
-                WALK_H(0x384)--;
-                if (WALK_H(0x384) == 0) {
+                tail->f384--;
+                if (tail->f384 == 0) {
                     i = 0;
                     while (D_8011ABA6[obj->f0B * 8 + i] != 0xFF) {
                         ((u8 *)obj)[0xFB + D_8011ABA6[obj->f0B * 8 + i] * 4] = 0;
                         i++;
                     }
                     obj->f0B++;
-                    if (obj->f0B < 4) WALK_H(0x384) = D_8011ABA4[obj->f0B * 4];
+                    if (obj->f0B < 4) tail->f384 = D_8011ABA4[obj->f0B * 4];
                 }
             }
         }
         if (obj->f44 == 0 && obj->f0B == 4) {
             obj->state++;
-            obj->f380 |= 1;
-            WALK_W(0x460) += 2;
+            tail->f380 |= 1;
+            tail->f460 += 2;
         }
         break;
     }
-    WALK_W(0x3E4)++;
+    tail->f3E4++;
 }
-#undef WALK_H
-#undef WALK_W
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801058E4);
 #endif

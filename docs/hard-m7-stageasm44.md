@@ -97,3 +97,4 @@ All retained bodies remain FUNCTIONAL. Every eligible function already has an in
 | st0b `func_801071D0` | 29 → 14 | FUNCTIONAL; typed two-word initialization and markers in slots 3..8 | 196/200 | Frame 0x20 versus 0x30, outgoing stack store and delay slot; the real three-argument callee signature is unchanged. |
 | st0b `func_80117B14` | 56 → 7 | FUNCTIONAL; typed six-byte row and direct comparison branches | 316/316 | Two comparison load orders; required 30-minute NFS permuter pending. |
 | st0b `func_80113324` | 43 → 36 | FUNCTIONAL; typed two-word quad sources and entry counter | 248/236 | Frame 0x30 versus 0x28 and saved UV-table base; scalar table aliases or artificial reloads were not introduced. |
+| st0b `func_801058E4` | 135 → 99 | FUNCTIONAL; typed actor-tail flags, timers and waypoint state | 1248/1252 | Frame 0x38 versus 0x50, saved registers and repeated post-call loads; inline field views regress the figure. |
