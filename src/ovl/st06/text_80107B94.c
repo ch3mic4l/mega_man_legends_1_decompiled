@@ -354,44 +354,45 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 #ifdef NON_MATCHING
 s32 func_801090F0(StgRec *arg0);
 extern u32 D_80124964[];
-/* Save the previous transform, run the actor state handler, and update its animation and effects. */
-void func_80108520(StgRec *obj) {
-    StgRec *r = (StgRec *)obj;
+/* Saves the actor transform, dispatches its state, and advances animation
+ * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
+void func_80108520(StgRec *object) {
+    StgRec *actor = (StgRec *)object;
     u16 random;
-    u8 *bytes = (u8 *)r;
-    r->fAD = (u8)r->fAC;
-    memcpy(bytes + 0x2c /* PS1-layout */, bytes + 0x14, 8); /* PS1-layout */
-    memcpy(bytes + 0x34 /* PS1-layout */, bytes + 0x1c, 16); /* PS1-layout */
-    memcpy(bytes + 0x5c /* PS1-layout */, bytes + 0x54, 8); /* PS1-layout */
-    r->f15E = 0x4210;
+    u8 *actor_bytes = (u8 *)actor;
+    actor->fAD = (u8)actor->fAC;
+    memcpy(actor_bytes + 0x2c /* PS1-layout */, actor_bytes + 0x14, 8); /* PS1-layout */
+    memcpy(actor_bytes + 0x34 /* PS1-layout */, actor_bytes + 0x1c, 16); /* PS1-layout */
+    memcpy(actor_bytes + 0x5c /* PS1-layout */, actor_bytes + 0x54, 8); /* PS1-layout */
+    actor->f15E = 0x4210;
     random = rand();
-    memcpy(bytes + 0x34a, &random, 2); /* PS1-layout */
-    if ((r->sub.flags & 0x104) == 0x104)
-        func_801090F0(r);
-    PS1_FN(StgFn, D_80124964[r->f09])(r);
-    if (r->sub.flags & 1) {
-        if (r->f09 < 3 || r->f09 == 4)
-            r->f09 = 4;
-        r->state = 0;
-        r->f0B = 0;
-        r->sub.flags &= 0xfffe;
+    memcpy(actor_bytes + 0x34a, &random, 2); /* PS1-layout */
+    if ((actor->sub.flags & 0x104) == 0x104)
+        func_801090F0(actor);
+    PS1_FN(StgFn, D_80124964[actor->f09])(actor);
+    if (actor->sub.flags & 1) {
+        if (actor->f09 < 3 || actor->f09 == 4)
+            actor->f09 = 4;
+        actor->state = 0;
+        actor->f0B = 0;
+        actor->sub.flags &= 0xfffe;
     }
-    if ((u16)r->f37E == 0 && (u32)r->f80 > 0x800000 && !(r->f06 & 0x80))
-        func_80031824(bytes);
-    if ((s16)r->f352 != 0)
-        r->f352--;
-    if ((u16)r->f37E != 0)
-        r->f37E = (u16)r->f37E - 1;
-    if (r->fAD != (u8)r->fAC)
-        func_800322A8(bytes, (u8)r->fAC, 0);
+    if ((u16)actor->f37E == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
+        func_80031824(actor_bytes);
+    if ((s16)actor->f352 != 0)
+        actor->f352--;
+    if ((u16)actor->f37E != 0)
+        actor->f37E = (u16)actor->f37E - 1;
+    if (actor->fAD != (u8)actor->fAC)
+        func_800322A8(actor_bytes, (u8)actor->fAC, 0);
     else
-        func_80032488(r);
-    if (r->f00 & 2)
-        func_8002C8CC(bytes, 0x30, 0x200, 0);
-    if ((r->f00 & 1) && (r->sub.flags & 2)) {
-        r->f354 = r->pos;
-        r->f354.y = (u16)r->f354.y - 0x28;
-        func_800341BC((u8 *)&r->f354, 0x28, 0, 0x8000, r->f01, bytes + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+        func_80032488(actor);
+    if (actor->f00 & 2)
+        func_8002C8CC(actor_bytes, 0x30, 0x200, 0);
+    if ((actor->f00 & 1) && (actor->sub.flags & 2)) {
+        actor->f354 = actor->pos;
+        actor->f354.y = (u16)actor->f354.y - 0x28;
+        func_800341BC((u8 *)&actor->f354, 0x28, 0, 0x8000, actor->f01, actor_bytes + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
     }
 }
 #else

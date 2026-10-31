@@ -1533,28 +1533,29 @@ void Stg_row_prims_emit(u8 *obj) {
 
 #ifdef NON_MATCHING
 extern s16 D_801180A4[];
-/* Emit packets for the active rows of the expanding ring. */
-void func_8010A924(StgRec *r, u16 unused_z, u8 unused_count) {
-    s32 i;
+/* Reads the 24 ring rows, emits packets inside their open time windows,
+ * and retires rows at the upper boundary while widening the effect. */
+void func_8010A924(StgRec *effect, u16 unused_z, u8 unused_count) {
+    s32 row;
     (void)unused_z;
     (void)unused_count;
-    for (i = 0; i < 24; i++) {
-        s16 t = (s16)r->fCC;
-        s16 base = D_801180A4[i * 4];
-        if (base < t && t < base + 16) {
+    for (row = 0; row < 24; row++) {
+        s16 time = (s16)effect->fCC;
+        s16 start = D_801180A4[row * 4];
+        if (start < time && time < start + 16) {
             u32 *packet = func_8002D464();
-            s32 delta = (u32)r->fCC - (u16)D_801180A4[i * 4];
-            s16 d = (s16)delta;
-            s32 angle = ((u16)D_801180A4[i * 4 + 2] + d * 24) & 0xfff;
-            s32 h = D_801180A4[i * 4 + 3];
-            s32 radius = D_801180A4[i * 4 + 1];
-            s32 rise = (u32)h - (u32)delta * (u32)(h / 16);
+            s32 delta = (u32)effect->fCC - (u16)D_801180A4[row * 4];
+            s16 age = (s16)delta;
+            s32 angle = ((u16)D_801180A4[row * 4 + 2] + age * 24) & 0xfff;
+            s32 height = D_801180A4[row * 4 + 3];
+            s32 radius = D_801180A4[row * 4 + 1];
+            s32 rise = (u32)height - (u32)delta * (u32)(height / 16);
             s16 radial = (u32)radius - (u32)delta * (u32)(radius / 16);
-            s32 red = d < 8 ? (d + 1) * 12 : 0x60;
-            s32 green = d < 8 ? (d + 1) * 28 : 0xe0;
-            s16 x = (u16)r->pos.x + ((rsin(angle) * (s32)radial) >> 12);
-            s16 z = (u16)r->pos.z + ((rcos(angle) * (s32)radial) >> 12);
-            s16 y = (u16)r->pos.y + (u32)rise;
+            s32 red = age < 8 ? (age + 1) * 12 : 0x60;
+            s32 green = age < 8 ? (age + 1) * 28 : 0xe0;
+            s16 x = (u16)effect->pos.x + ((rsin(angle) * (s32)radial) >> 12);
+            s16 z = (u16)effect->pos.z + ((rcos(angle) * (s32)radial) >> 12);
+            s16 y = (u16)effect->pos.y + (u32)rise;
             packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
             packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
             packet[3] = 0x3d482040;
@@ -1564,14 +1565,14 @@ void func_8010A924(StgRec *r, u16 unused_z, u8 unused_count) {
             packet[7] = 0x3f40;
             packet[8] = 0;
             packet[9] = 0x3f5f;
-            t = d;
+            time = age;
         }
-        if (t == (s32)D_801180A4[i * 4] + 16) {
+        if (time == (s32)D_801180A4[row * 4] + 16) {
             u16 width;
-            r->f0B--;
-            memcpy(&width, (u8 *)r + 0x98 /* PS1-layout */, sizeof(width));
+            effect->f0B--;
+            memcpy(&width, (u8 *)effect + 0x98 /* PS1-layout */, sizeof(width));
             width += 8;
-            memcpy((u8 *)r + 0x98 /* PS1-layout */, &width, sizeof(width));
+            memcpy((u8 *)effect + 0x98 /* PS1-layout */, &width, sizeof(width));
         }
     }
 }
@@ -1580,38 +1581,39 @@ INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A924);
 #endif
 
 #ifdef NON_MATCHING
-/* Emit and fade the active rows of the packet ring. */
-void func_8010ABC0(u8 *obj) {
-    StgRec *r = (StgRec *)obj;
-    s32 i;
-    for (i = 0; i < 24; i++) {
-        s32 base = D_801180A4[i * 4];
-        if ((u32)r->fCC < (u32)(base + 16)) {
+/* Emits ring packets with the row-dependent rise and fade, then decrements
+ * the active-row count at each row's terminal time. */
+void func_8010ABC0(u8 *record) {
+    StgRec *effect = (StgRec *)record;
+    s32 row;
+    for (row = 0; row < 24; row++) {
+        s32 start = D_801180A4[row * 4];
+        if ((u32)effect->fCC < (u32)(start + 16)) {
             u32 *packet = func_8002D464();
-            u32 elapsed = r->fCC;
-            s32 h = D_801180A4[i * 4 + 3];
-            s32 radius = D_801180A4[i * 4 + 1];
-            s32 angle = (s16)D_801180A4[i * 4 + 2];
+            u32 elapsed = effect->fCC;
+            s32 height_limit = D_801180A4[row * 4 + 3];
+            s32 radius = D_801180A4[row * 4 + 1];
+            s32 angle = (s16)D_801180A4[row * 4 + 2];
             s32 red, green;
             u32 height, radial;
             s16 x, y, z;
-            base = D_801180A4[i * 4];
-            if (elapsed < (u32)base) {
+            start = D_801180A4[row * 4];
+            if (elapsed < (u32)start) {
                 red = 0x60;
                 green = 0xe0;
-                height = elapsed * (u32)(h / 16);
+                height = elapsed * (u32)(height_limit / 16);
                 radial = elapsed * (u32)(radius / 16);
             } else {
-                u32 delta = elapsed - (u32)base;
-                s16 d = (s16)delta;
-                red = 0x60 - d * 6;
-                green = -0x20 - d * 14;
-                height = (u32)base * (u32)(h / 16) + delta * (u32)(h / 32);
-                radial = (u32)base * (u32)(radius / 16) + delta * (u32)(radius / 32);
+                u32 delta = elapsed - (u32)start;
+                s16 age = (s16)delta;
+                red = 0x60 - age * 6;
+                green = -0x20 - age * 14;
+                height = (u32)start * (u32)(height_limit / 16) + delta * (u32)(height_limit / 32);
+                radial = (u32)start * (u32)(radius / 16) + delta * (u32)(radius / 32);
             }
-            x = (u16)r->pos.x + ((rsin(angle) * (s32)(s16)radial) >> 12);
-            z = (u16)r->pos.z + ((rcos(angle) * (s32)(s16)radial) >> 12);
-            y = (u16)r->pos.y + height;
+            x = (u16)effect->pos.x + ((rsin(angle) * (s32)(s16)radial) >> 12);
+            z = (u16)effect->pos.z + ((rcos(angle) * (s32)(s16)radial) >> 12);
+            y = (u16)effect->pos.y + height;
             packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
             packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
             packet[3] = 0x3d482040;
@@ -1622,8 +1624,8 @@ void func_8010ABC0(u8 *obj) {
             packet[8] = 0;
             packet[9] = 0x3f5f;
         }
-        if ((u32)r->fCC == (u32)(D_801180A4[i * 4] + 16))
-            r->f0B--;
+        if ((u32)effect->fCC == (u32)(D_801180A4[row * 4] + 16))
+            effect->f0B--;
     }
 }
 #else

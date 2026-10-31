@@ -2488,46 +2488,47 @@ static s16 st0e_spark_radius(const u8 *e) {
 static void st0e_spark_set_radius(u8 *e, s16 value) {
     memcpy(e + 6, &value, sizeof value); /* PS1-layout */
 }
-/* Advances four sparks and emits their line packets. */
-void func_8010DF54(StgRec *arg0) {
-    StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
-    u8 *entries = (u8 *)arg0 + 0x28; /* PS1-layout: four 8-byte entries in the record */
-    u32 i;
-    for (i = 0; i < 4; ++i) {
-        u8 *e = entries + i * 8;
-        if (e[2] == 0) { /* PS1-layout */
-            s32 angle = (s16)((u32)e[1] << 8); /* PS1-layout */
-            s32 yaw = (s32)e[0] * 128; /* PS1-layout */
-            s32 radial = (rsin(angle) * st0e_spark_radius(e)) >> 12;
-            s32 height = (rcos(angle) * st0e_spark_radius(e)) >> 12;
-            u16 x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            u16 z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            u16 y0 = (u16)(obj->f38.y + height);
+/* Updates four sparks relative to their owner, emits their line packets,
+ * and reseeds expired sparks from the stage configuration and RNG. */
+void func_8010DF54(StgRec *effect) {
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
+    u8 *entries = (u8 *)effect + 0x28; /* PS1-layout: four 8-byte entries in the record */
+    u32 spark;
+    for (spark = 0; spark < 4; ++spark) {
+        u8 *entry = entries + spark * 8;
+        if (entry[2] == 0) { /* PS1-layout */
+            s32 angle = (s16)((u32)entry[1] << 8); /* PS1-layout */
+            s32 yaw = (s32)entry[0] * 128; /* PS1-layout */
+            s32 radial = (rsin(angle) * st0e_spark_radius(entry)) >> 12;
+            s32 height = (rcos(angle) * st0e_spark_radius(entry)) >> 12;
+            u16 x0 = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            u16 z0 = (u16)(owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            u16 y0 = (u16)(owner->f38.y + height);
             u16 x1, y1, z1;
-            s32 bright;
-            radial = (rsin(angle) * (st0e_spark_radius(e) + e[3])) >> 12; /* PS1-layout */
-            height = (rcos(angle) * (st0e_spark_radius(e) + e[3])) >> 12; /* PS1-layout */
-            x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            y1 = (u16)(obj->f38.y + height);
-            bright = st0e_spark_radius(e) >= 24 ? 16 : st0e_spark_radius(e) - 8;
+            s32 brightness;
+            radial = (rsin(angle) * (st0e_spark_radius(entry) + entry[3])) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (st0e_spark_radius(entry) + entry[3])) >> 12; /* PS1-layout */
+            x1 = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            z1 = (u16)(owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            y1 = (u16)(owner->f38.y + height);
+            brightness = st0e_spark_radius(entry) >= 24 ? 16 : st0e_spark_radius(entry) - 8;
             /* The target passes unwritten upper halves for the z words; the callee
              * consumes only each low half, so no uninitialised value is needed. */
             func_8010E2D4((u32)x0 | ((u32)y0 << 16), z0,
-                          (u32)x1 | ((u32)y1 << 16), (s16)z1, (u8)bright);
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e[4] != 2) /* PS1-layout */
-                e[4]--; /* PS1-layout */
-            st0e_spark_set_radius(e, (u16)st0e_spark_radius(e) - e[4]); /* PS1-layout */
-            if (st0e_spark_radius(e) < 8) {
-                e[0] = rand() & 0x1f; /* PS1-layout */
-                e[1] = rand() & 0x0f; /* PS1-layout */
-                e[2] = (rand() & 0x3f) + 1; /* PS1-layout */
-                e[3] = D_80110C00[arg0->f03].val + (rand() & 0x1f); /* PS1-layout */
-                e[4] = D_80110C00[arg0->f03].h2; /* PS1-layout */
-                st0e_spark_set_radius(e, D_80110C00[arg0->f03].h4 + (rand() & 0x3f));
+                          (u32)x1 | ((u32)y1 << 16), (s16)z1, (u8)brightness);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && entry[4] != 2) /* PS1-layout */
+                entry[4]--; /* PS1-layout */
+            st0e_spark_set_radius(entry, (u16)st0e_spark_radius(entry) - entry[4]); /* PS1-layout */
+            if (st0e_spark_radius(entry) < 8) {
+                entry[0] = rand() & 0x1f; /* PS1-layout */
+                entry[1] = rand() & 0x0f; /* PS1-layout */
+                entry[2] = (rand() & 0x3f) + 1; /* PS1-layout */
+                entry[3] = D_80110C00[effect->f03].val + (rand() & 0x1f); /* PS1-layout */
+                entry[4] = D_80110C00[effect->f03].h2; /* PS1-layout */
+                st0e_spark_set_radius(entry, D_80110C00[effect->f03].h4 + (rand() & 0x3f));
             }
         } else {
-            e[2]--; /* PS1-layout */
+            entry[2]--; /* PS1-layout */
         }
     }
 }
@@ -2602,43 +2603,44 @@ PS1_LAYOUT(St0eScrollDB, 0x8c);
 extern St0eScrollRow D_80110C1C[];
 extern u32 D_80098934[];
 
-/* Scrolls the two enabled strips and advances their phase. */
-void func_8010E424(StgRec *r) {
-    St0eScrollRow *row = &D_80110C1C[r->f03];
-    s32 a = r->state;
+/* Reads the selected scroll row and scene flag, emits moves for the enabled
+ * texture strips, and wraps their phase according to the direction byte. */
+void func_8010E424(StgRec *effect) {
+    St0eScrollRow *row = &D_80110C1C[effect->f03];
+    s32 phase = effect->state;
     u32 *cursor;
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
     if (!Sce_flag_test(row->flag)) return;
     cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    if ((s8)r->f0C != 2) {
+    if ((s8)effect->f0C != 2) {
         move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = row->x0; rect.y = row->y0 + a; rect.w = 16; rect.h = 64 - a;
+        rect.x = row->x0; rect.y = row->y0 + phase; rect.w = 16; rect.h = 64 - phase;
         SetDrawMove(move, &rect, row->x0, row->y0 - 64);
         ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
-        if (a) {
+        if (phase) {
             move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = row->y0; rect.h = a;
-            SetDrawMove(move, &rect, row->x0, row->y0 - a);
+            rect.y = row->y0; rect.h = phase;
+            SetDrawMove(move, &rect, row->x0, row->y0 - phase);
             ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    a >>= 1;
-    if ((s8)r->f0C != 1) {
+    phase >>= 1;
+    if ((s8)effect->f0C != 1) {
         move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = row->x1; rect.y = row->y1 + a; rect.w = 8; rect.h = 32 - a;
+        rect.x = row->x1; rect.y = row->y1 + phase; rect.w = 8; rect.h = 32 - phase;
         SetDrawMove(move, &rect, row->x1, row->y1 - 32);
         ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
-        if (a) {
+        if (phase) {
             move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = row->y1; rect.h = a;
-            SetDrawMove(move, &rect, row->x1, row->y1 - a);
+            rect.y = row->y1; rect.h = phase;
+            SetDrawMove(move, &rect, row->x1, row->y1 - phase);
             ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (r->f0B) r->state = (r->state + row->step) & 0x3f;
-    else r->state = (r->state - row->step) & 0x3f;
+    if (effect->f0B) effect->state = (effect->state + row->step) & 0x3f;
+    else effect->state = (effect->state - row->step) & 0x3f;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E424);
