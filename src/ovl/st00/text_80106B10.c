@@ -448,7 +448,8 @@ extern u32 D_8008CE74;
  * 3 starts text slot 4, animation 1 and sound 0x103, then 4 releases the player and sets the counter (byte +0xA) to 1; 5 counts it down and at 0 resets to state 1 with
  * counter 0x2D and the group word 0x048C0002. */
 #ifdef NON_MATCHING /* device-free body: the group word is stored where it is used (21 lines differ, 344 B vs 352 B); the matching form needs an early pointer to +0x308 kept only for scheduling */
-void func_80107060(StgRec *rec) {
+void func_80107060(u8 *arg) {
+    StgRec *rec = (StgRec *)arg;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->f09) {
