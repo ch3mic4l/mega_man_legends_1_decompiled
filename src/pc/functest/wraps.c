@@ -173,6 +173,12 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
 
 /* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and func_80107DB4): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
+FtNone *ft_hook_st0c_entry_tail;
+void __real_st0c__func_80100DE8(void);
+void st0c__func_80100DE8(void) {
+    if (ft_hook_st0c_entry_tail) ft_hook_st0c_entry_tail();
+    else __real_st0c__func_80100DE8();
+}
 FtStore54 *ft_hook_func_80022FD4;
 FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_func_8003AC9C;

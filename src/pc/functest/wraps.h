@@ -49,6 +49,7 @@ typedef void FtEnv(u8 *src, u8 *p);              /* func_800371A0 */
 typedef void FtMode(s32 arg);                    /* func_8005DC10 */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
 typedef void FtNone(void);                       /* st05__func_80107DB4 */
+extern FtNone *ft_hook_st0c_entry_tail;
 
 /* Query doubles belong to their requesting test; other tests run these queries. */
 typedef u32 FtBusyQuery(void);
