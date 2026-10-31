@@ -2477,7 +2477,64 @@ void func_8010DE44(StgRec *arg0) {
     } while ((u32)(i & 0xFF) < 4U);
 }
 
+void func_8010E2D4(u32, u16, u32, s16, u8);
+#ifdef NON_MATCHING
+/* Read the signed radius through bytes: the entries share the record's storage. */
+static s16 st0e_spark_radius(const u8 *e) {
+    s16 value;
+    memcpy(&value, e + 6, sizeof value); /* PS1-layout */
+    return value;
+}
+static void st0e_spark_set_radius(u8 *e, s16 value) {
+    memcpy(e + 6, &value, sizeof value); /* PS1-layout */
+}
+/* Updates four sparks relative to their owner, emits their line packets,
+ * and reseeds expired sparks from the stage configuration and RNG. */
+void func_8010DF54(StgRec *effect) {
+    StgRec *owner = (StgRec *)func_80036294((s8)effect->f0C);
+    u8 *entries = (u8 *)effect + 0x28; /* PS1-layout: four 8-byte entries in the record */
+    u32 spark;
+    for (spark = 0; spark < 4; ++spark) {
+        u8 *entry = entries + spark * 8;
+        if (entry[2] == 0) { /* PS1-layout */
+            s32 angle = (s16)((u32)entry[1] << 8); /* PS1-layout */
+            s32 yaw = (s32)entry[0] * 128; /* PS1-layout */
+            s32 radial = (rsin(angle) * st0e_spark_radius(entry)) >> 12;
+            s32 height = (rcos(angle) * st0e_spark_radius(entry)) >> 12;
+            u16 x0 = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            u16 z0 = (u16)(owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            u16 y0 = (u16)(owner->f38.y + height);
+            u16 x1, y1, z1;
+            s32 brightness;
+            radial = (rsin(angle) * (st0e_spark_radius(entry) + entry[3])) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (st0e_spark_radius(entry) + entry[3])) >> 12; /* PS1-layout */
+            x1 = (u16)(owner->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            z1 = (u16)(owner->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            y1 = (u16)(owner->f38.y + height);
+            brightness = st0e_spark_radius(entry) >= 24 ? 16 : st0e_spark_radius(entry) - 8;
+            /* The target passes unwritten upper halves for the z words; the callee
+             * consumes only each low half, so no uninitialised value is needed. */
+            func_8010E2D4((u32)x0 | ((u32)y0 << 16), z0,
+                          (u32)x1 | ((u32)y1 << 16), (s16)z1, (u8)brightness);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && entry[4] != 2) /* PS1-layout */
+                entry[4]--; /* PS1-layout */
+            st0e_spark_set_radius(entry, (u16)st0e_spark_radius(entry) - entry[4]); /* PS1-layout */
+            if (st0e_spark_radius(entry) < 8) {
+                entry[0] = rand() & 0x1f; /* PS1-layout */
+                entry[1] = rand() & 0x0f; /* PS1-layout */
+                entry[2] = (rand() & 0x3f) + 1; /* PS1-layout */
+                entry[3] = D_80110C00[effect->f03].val + (rand() & 0x1f); /* PS1-layout */
+                entry[4] = D_80110C00[effect->f03].h2; /* PS1-layout */
+                st0e_spark_set_radius(entry, D_80110C00[effect->f03].h4 + (rand() & 0x3f));
+            }
+        } else {
+            entry[2]--; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010DF54);
+#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8010E2B4(StgRec *rec) {
@@ -2533,7 +2590,61 @@ void func_8010E408(StgRec *arg0) {
     arg0->f08++;
 }
 
+#ifdef NON_MATCHING
+/* One 12-byte scroll configuration row. */
+typedef struct {
+    s16 x0, y0, x1, y1;
+    u8 step, pad;
+    u16 flag;
+} St0eScrollRow;
+PS1_LAYOUT(St0eScrollRow, 12);
+typedef struct { u8 pad[0x88]; u32 ot; } St0eScrollDB;
+PS1_LAYOUT(St0eScrollDB, 0x8c);
+extern St0eScrollRow D_80110C1C[];
+extern u32 D_80098934[];
+
+/* Reads the selected scroll row and scene flag, emits moves for the enabled
+ * texture strips, and wraps their phase according to the direction byte. */
+void func_8010E424(StgRec *effect) {
+    St0eScrollRow *row = &D_80110C1C[effect->f03];
+    s32 phase = effect->state;
+    u32 *cursor;
+    u32 *ot;
+    DR_MOVE *move;
+    RECT rect;
+    if (!Sce_flag_test(row->flag)) return;
+    cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    if ((s8)effect->f0C != 2) {
+        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+        rect.x = row->x0; rect.y = row->y0 + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(move, &rect, row->x0, row->y0 - 64);
+        ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (phase) {
+            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+            rect.y = row->y0; rect.h = phase;
+            SetDrawMove(move, &rect, row->x0, row->y0 - phase);
+            ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    phase >>= 1;
+    if ((s8)effect->f0C != 1) {
+        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+        rect.x = row->x1; rect.y = row->y1 + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(move, &rect, row->x1, row->y1 - 32);
+        ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (phase) {
+            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+            rect.y = row->y1; rect.h = phase;
+            SetDrawMove(move, &rect, row->x1, row->y1 - phase);
+            ot = &PS1_P(St0eScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    if (effect->f0B) effect->state = (effect->state + row->step) & 0x3f;
+    else effect->state = (effect->state - row->step) & 0x3f;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E424);
+#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80110C60 holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_8010E7BC(ObjHdr *hdr) {

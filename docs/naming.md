@@ -2466,3 +2466,13 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 |---|---|---|---|
 | `st06 0x80105234` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and integer copy; frame 0x96 requests stage 6, entry 4. The cutscene identity remains uncertain. |
 | m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |
+
+## m7-stageasm37 carried overlay families (2026-10-31)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st0e 0x8010DF54` | kept; `effect`, `owner`, `entry`, `spark`, `brightness` | func / locals | Four spark entries follow an owner and feed the existing line helper; expired entries consume the stage row and RNG. The scene-specific effect identity is unconfirmed. |
+| `st0e 0x8010E424` | kept; `effect`, `row`, `phase` | func / locals | Scene-flagged texture scroll rows emit two wrapping strips; the direction byte selects phase addition or subtraction. Texture identity is unconfirmed. |
+| `st06 0x80108520` | kept; `object`, `actor`, `actor_bytes` | func / locals | Saves the actor transform and dispatches its state, with independent collision and effect bits. Actor identity is unconfirmed. |
+| `st19 0x8010A924` | kept; `effect`, `row`, `time`, `start`, `age`, `height` | func / locals | Expanding ring rows emit packets in an open time window and update count and width at its terminal time. Scene identity is unconfirmed. |
+| `st19 0x8010ABC0` | kept; `record`, `effect`, `row`, `start`, `age`, `height_limit` | func / locals | Ring rows rise and fade before retiring at their terminal time; table words have distinct time, radius, angle and height roles. Scene identity is unconfirmed. |
