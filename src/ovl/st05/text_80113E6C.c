@@ -1112,9 +1112,10 @@ void func_80115430(StgRec *rec) {
 
     switch (rec->f0B) {
     case 0:
+        /* Initialize the actor's movement state before its route flags. */
         rec->f0B = 2;
-        route->flags |= 0x100;
         rec->f4C = (s16)D_801317A4[rec->f03] >> 1;
+        route->flags |= 0x100;
         if (route->flags & 0x40) {
             row = PS1_P(St05WalkRow, route->previous);
             if (row->links[(route->direction + 2) & 3] != -1) {
@@ -1210,9 +1211,10 @@ void func_801157E4(StgRec *rec) {
 
     switch (rec->f0B) {
     case 0:
+        /* Initialize the actor's movement state before its route flags. */
         rec->f0B = 2;
-        route->flags |= 0x100;
         rec->f4C = (s16)D_801317A4[rec->f03] >> 1;
+        route->flags |= 0x100;
         if (route->flags & 0x40) {
             row = PS1_P(St05WalkRow, route->previous);
             if (row->links[(route->direction + 2) & 3] != -1) {
