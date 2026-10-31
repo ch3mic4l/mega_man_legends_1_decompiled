@@ -32,3 +32,17 @@ Typed non-inline still produced 32-byte forwarders (433/460 lines). Ordinary
 `static inline` improved both. Four expanded corner blocks produced 431/455
 lines at 1576/1720 B and were rejected in favour of the loop. The body stays
 FUNCTIONAL; neither is within eight lines, so no permuter is warranted.
+
+## Packed pose frames
+
+| Function | Start | End | Form | Built/expected B | Remaining difference |
+| --- | ---: | ---: | --- | ---: | --- |
+| `func_800329D4` | 522 | 474 | FUNCTIONAL | 2008/1996 | Explicit padded vectors and word extraction; original scratchpad in-place unpacking, table dispatch and register allocation differ |
+
+Ordinary inline helpers gave 503 lines at 1132 B. Explicit typed vector stores
+with word-window field extraction gave 476 lines at 2004 B; extracting by
+three-word groups gave 487 at 2016 B and was rejected. Selecting both frame-list
+slots before resolving the frame pointers gave the retained 474-line form.
+The pre-existing two independent models pass all 13,312 checks across every
+selector, bank flag combination, scratchpad fill and shared-frame cases.
+The original final-component overwrite quirk and untouched vector pads remain.
