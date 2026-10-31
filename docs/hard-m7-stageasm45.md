@@ -76,5 +76,5 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | Function | Start lines | End lines | Form | C / expected B | What differs |
 |---|---:|---:|---|---:|---|
 | st14 `func_8010CDB0` | 4 | pending | FUNCTIONAL | 1076 / 1076 | pending |
-| st14 `func_801132F4` | 4 | pending | FUNCTIONAL | 56 / 60 | pending |
+| st14 `func_801132F4` | 4 | 0 | MATCHING | 60 / 60 | Nested tests return 1 only on the two true conditions; the call result now copies to v1 and v0 is zeroed in the delay slot. Normal linked diff MATCH; `make check` byte-identical. Existing equivalence fixture retained. Protected 30m farm j421 / wjlpwqrn pending. |
 | st03 `func_80100BF8` | 68 | pending | FUNCTIONAL | 700 / 724 | pending |
