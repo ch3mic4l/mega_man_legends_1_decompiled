@@ -168,3 +168,64 @@ match restored totals. The position model explicitly covers -2002, -2001 and
 retaining the four original cases for the other overlays. The fade model covers
 the full byte step/count domain, wraparound and callee record mutation. The trig
 model includes full-width return values and record mutation at call boundaries.
+
+## r2
+
+Merged master in `a4452ebd30915a87f651adf38dbc4c51a162d034`. The only
+conflict was the claims row list; both sides' rows were retained. Merge-tree
+`make check`, `make verify` and `make pc-check` passed before follow-up work.
+All five functions in the r2 pool were reached in the requested order. The
+unchanged compiler configuration remains -G0 for both overlays.
+
+| Function | r2 start | Current | Form | Built / expected B | Result |
+|---|---:|---:|---|---:|---|
+| st1a `func_80122DEC` | 8 | 8 | FUNCTIONAL, unchanged | 436 / 436 | Component/product locals and record forms, step widths, cached count and typed endpoint pointers do not improve the legal baseline. Four product results still use v0 rather than t2. Protected farm j416 / wghce8l0 is pending. |
+| st1a `func_80122FA0` | 8 | 8 | FUNCTIONAL, unchanged | 436 / 436 | Same form as 22DEC; no hand-written improvement to carry across. Protected farm j417 / wghcdxfv is pending. |
+| st1a `func_8012C1C0` | 17 | 17 | FUNCTIONAL, unchanged | 104 / 104 | Raw player widths, typed rectangle origins/extents, separate cell/difference values, early exit, subtraction forms and two-coordinate locals tie or worsen it. Load, sign-extension and register scheduling remain; no fake contiguous player record. |
+| st1a `func_80129BD8` | 28 | 24 | FUNCTIONAL, improved | 332 / 336 | Replicate the byte shade with `(color << 3) * 0x00010101u`, preserving the original unsigned result. Typed sprite subrecords, frame offsets and shade widths tie; the OR alternative is farther away. Texture-load, color packing and register scheduling remain, plus literal relocations. |
+| st1a `func_801022DC` | 31 | 7 | FUNCTIONAL, improved | 344 / 348 | Initialize the packet cursor in the nonzero drawing branch; hold the promoted lookup value as u32 and reuse its masked grey byte for all three channels. Inline lookup forms tie. Table-base address/load scheduling and a literal relocation remain. Newly close function gets protected farm j418 / wgpe4yat, pending. |
+
+The fades' r1 false matches cannot recur through callee declaration mutation:
+the scratch wrapper feeds canonical prototypes to the compiler outside the
+permuter's editable AST and sets both function-type and external-type mutation
+weights to zero. Baseline compile succeeds; intentionally changing either real
+callee's void return type to long fails with conflicting types. The drawing
+package similarly protects `SetDrawMode` and `rand`. Each search uses the
+unchanged `tools/permute_farm.py` pipeline, --where nfs, --time 30m, four cores.
+The first two submissions (j414 / wgd0lopq and j415 / wgd28pme) failed at startup
+because the scratch wrapper duplicated the existing TOML weight_overrides
+section. No search result is claimed for those attempts. The corrected package
+passed a brief startup check before the retry submissions.
+
+Both retained assembly models pass against fresh production fixture overlays:
+`st1a_func_801022DC` 148,076 checks; `st1a_func_80129BD8` 32,768 checks.
+The grey-mask hand mutant 0x7F -> 0xFF fails 12,397 / 148,076 checks; the RGB
+replication hand mutant 0x00010101u -> 0x00010100u fails 8,144 / 32,768.
+The correct source was restored and rebuilt before both passing runs. No test
+was dropped. The trig model retains full-width returns, signed frame selection
+and record mutations around both calls; the flash model independently checks
+complete RAM/scratch packet results and ordering-table links.
+
+### r2 remaining ranking
+
+Fresh linked-address measurements after both source commits, not isolated trial
+figures. The seven functions outside the five-function r2 pool were not retried.
+
+| Rank | Function | Lines off | Built / expected B |
+|---:|---|---:|---:|
+| 1 | st1a `func_801022DC` | 7 | 344 / 348 |
+| 2 | st1a `func_80122DEC` | 8 | 436 / 436 |
+| 3 | st1a `func_80122FA0` | 8 | 436 / 436 |
+| 4 | st1a `func_8012C1C0` | 17 | 104 / 104 |
+| 5 | st1a `func_80129BD8` | 24 | 332 / 336 |
+| 6 | st1a `func_8011CB80` | 45 | 724 / 716 |
+| 7 | st1a `func_8011C080` | 48 | 480 / 480 |
+| 8 | st1a `func_80121968` | 51 | 680 / 684 |
+| 9 | st1a `func_80121C14` | 56 | 704 / 704 |
+| 10 | st1a `func_8011BDD8` | 112 | 632 / 680 |
+| 11 | st1a `func_80128F2C` | 153 | 752 / 864 |
+| 12 | st1d `func_80111D78` | 174 | 1196 / 1248 |
+
+The r1 promotion `Stg_tile_restore_tick` remains MATCHING (184 / 184 B).
+Protected farm results must be reviewed before finalizing r2; no promotion or
+final farmtest result is claimed here yet.
