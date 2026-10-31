@@ -46,3 +46,32 @@ slots before resolving the frame pointers gave the retained 474-line form.
 The pre-existing two independent models pass all 13,312 checks across every
 selector, bank flag combination, scratchpad fill and shared-frame cases.
 The original final-component overwrite quirk and untouched vector pads remain.
+A production hand mutant taking root x from field 1 instead of field 0 fails
+6,656 of the 13,312 checks.
+
+## Box-part collision dispatcher
+
+| Function | Start | End | Form | Built/expected B | Remaining difference |
+| --- | ---: | ---: | --- | ---: | --- |
+| `func_8004BDC8` | 2565 | 1707 | FUNCTIONAL | 9064/9532 | Single 86-entry shape switch with ordinary inline shape/after helpers; shared finish calls, arithmetic ordering and allocation still differ |
+
+Inlining everything in the original three-switch body gave 2659 lines at
+12224 B, so was rejected. Inlining only the six shape helpers gave 2120 at
+8632 B. The single-switch form with the same six helpers gave 1726 at 8996 B;
+ordinary inlining of both contact-after helpers gave the retained 1707 at
+9064 B. Extra common-tail inlining worsened these figures. Per-case contact
+setup and the real contact call sequence are preserved; no callee signature
+or compiler flag changed.
+
+The retained collision form passes 400,075 checks (179 literal rows and
+399,353 nontrapping cases; 647 original division traps skipped), plus the
+21,584-check `func_8004B6AC` and 13,661-check `func_8004B414` caller tests.
+A production hand mutant changing the lower bound from `<` to `<=` is
+rejected by literal row 1 (exactly at the lower bound) and 498 total checks.
+
+## Next round, ranked
+
+No requested function was left unreached. All four remain FUNCTIONAL, ranked
+by final distance: `func_80021B14` (427), `func_8002235C` (455),
+`func_800329D4` (474), `func_8004BDC8` (1707). None is within eight lines,
+so no permuter run is required. No naming promotion or D1 flag decision.
