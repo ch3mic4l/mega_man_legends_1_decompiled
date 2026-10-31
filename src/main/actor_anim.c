@@ -1,3 +1,4 @@
+#include "poseangles.h"
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"

@@ -41,7 +41,6 @@ is not MATCHING.
 |---|---|---|---|
 | `func_801003D8` (st16/text) | rjhhnnhs | 0 | `mask = -3` parked in a local |
 | `func_8010693C` (st1a/text_80105278) | rjhprfkl | 0 | `mask = -3` parked in a local |
-| `func_80114DC4` (st06/text_801142A8) | rjhxvqoy | 10 | `base` pointer taken early |
 | `func_80104364` (st0b/text_80101270) | rmragiud | 0 | `p = (u8 *)rec + 0x4E0` pointer |
 | `func_8011BC80` (st1a/text_80117BCC) | (r2) | 0 | local `one` |
 | `func_80106E4C` (st0b/text_80101270) | (r2) | 15 | `sub` pointer |
@@ -87,3 +86,5 @@ is not MATCHING.
 Reading: apart from `func_8010EB64` (above), the sub-record-pointer and constant-local functions all reach score 0 only by re-adding that local, and the timed-out ones
 (80104344, 8010CE38, 800D8D14, 8010B6D0 st03) sit at 50-305 after about 200,000 iterations with no sign of converging. They need
 the real source's shape, which the search does not reach. A new idea (not a rerun) is the only thing that would change these rows.
+
+Resolved in m7-stageasm39: `func_80114DC4`. Current MATCHING forms and proof: `docs/hard-m7-stageasm39.md`.

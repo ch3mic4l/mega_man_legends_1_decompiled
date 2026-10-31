@@ -10,6 +10,10 @@
 #include "ovl/stgrec.h"
 #include "plwork.h"
 
+/* The full-angle pose builder (st06_func_80114DC4). */
+typedef void FtPoseAngles(u8 *);
+extern FtPoseAngles *ft_hook_func_800334C4;
+
 typedef void FtLaunchAim(u8 *, PL_WORK *, s32, s32, s32);
 extern FtLaunchAim *ft_hook_func_80030968;
 
@@ -488,4 +492,8 @@ extern FtObjectLookup *ft_hook_func_80036294;
 struct StgRec;
 typedef void FtStage34Step(struct StgRec *);
 extern FtStage34Step *ft_hook_stage34_step;
+
+/* st0e marker initialization/reset: map entry lookup, cross-object call. */
+typedef s32 FtMapValue(s32, s16 *);
+extern FtMapValue *ft_hook_func_80048D08;
 #endif
