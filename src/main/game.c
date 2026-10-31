@@ -904,7 +904,8 @@ void func_800137D4(void) {
     func_80028DE0();
     ot = (u8 *)D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: 0x4000 bytes per buffer */
     db = PS1_P(GameDB, D_80098934[0]);
-    addPrims(&db->ot[4], ot + 0x3FFC, ot);
+    /* PS1-layout: each buffer has 4096 ordering-table words. */
+    addPrims(&db->ot[4], &((u32 (*)[0x1000])D_800A4D40)[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][0xFFF], ot);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game", func_800137D4);
