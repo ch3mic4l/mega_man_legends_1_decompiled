@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80111AF0` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__func_80111AF0): the tick of an object that
+/* Equivalence test of `func_80111AF0` of the st1d overlay (src/ovl/st1d/text_801108AC.c; the C symbol of the PC build is st1d__func_80111AF0): the tick of an object that
  * func_80111D78 made (class 0x35). The asm (func_80111AF0.s of the matching build's split, 184 bytes), step by step, R the record (a0):
  *   - the words at R + 0x18, + 0x20, + 0x28 = 0x1000 and the words at + 0x1C, + 0x24 = 0 (a 3x3 matrix of halfwords: the identity with the first halfword and its neighbour);
  *   - a0 = lb R[0xC] << 10; the halfword at R + 0x18 = lbu R[0xB] << 8 (stored in the delay slot of the call, so before it); RotMatrixY(a0, R + 0x18) (a real library routine: it multiplies the
@@ -18,6 +18,7 @@
 #include "ps1ptr.h"
 #include "runtime.h"
 #include "snd.h"
+#include "ovl/stgrec.h"
 #include "psyq/libgte.h"
 
 #include <stdint.h>
@@ -25,7 +26,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_80111AF0(void *obj);
+void st1d__func_80111AF0(StgRec *obj);
 void func_8001B2F0(s16 voice);
 
 #define O_REC 0x0016D000u /* the record (0x50 bytes) */
@@ -99,7 +100,7 @@ static int af0_same_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(snap, ps1ram, PS1_RAM_SIZE);
     memcpy(snap_scr, g_scratch, PS1_SCRATCH_SIZE);
     pc_snd_reset();
-    st1d__func_80111AF0(ps1ram + O_REC);
+    st1d__func_80111AF0((StgRec *)(ps1ram + O_REC));
     kc = *pc_snd_record(PC_SND_SsUtKeyOffV);
     memcpy(img_c, ps1ram, PS1_RAM_SIZE);
     memcpy(scr_c, g_scratch, PS1_SCRATCH_SIZE);
@@ -181,7 +182,7 @@ static int lits(void) {
     af0_wr32(O_REC + 0x44, 2);
     af0_wr32(O_IDX8 + 24, 0);
     pc_snd_reset();
-    st1d__func_80111AF0(ps1ram + O_REC);
+    st1d__func_80111AF0((StgRec *)(ps1ram + O_REC));
     if (pc_snd_record(PC_SND_SsUtKeyOffV)->calls != 1 || pc_snd_record(PC_SND_SsUtKeyOffV)->arg[0] != 0x10) {
         fprintf(stderr, "st1d func_80111AF0: literal (fires): the sound 0x10 is not played once\n");
         ok = 0;
@@ -208,7 +209,7 @@ static int lits(void) {
     af0_wr32(O_REC + 0x44, 2);
     af0_wr32(O_IDX8 + 24, 0);
     pc_snd_reset();
-    st1d__func_80111AF0(ps1ram + O_REC);
+    st1d__func_80111AF0((StgRec *)(ps1ram + O_REC));
     if (pc_snd_record(PC_SND_SsUtKeyOffV)->calls != 0) {
         fprintf(stderr, "st1d func_80111AF0: literal (counts): a sound is played\n");
         ok = 0;
@@ -223,7 +224,7 @@ static int lits(void) {
         ps1ram[O_REC + k] = (u8)(0xA0 + k);
     af0_wr8(O_REC + 0xB, 0);
     af0_wr32(O_REC + 0x44, 2);
-    st1d__func_80111AF0(ps1ram + O_REC);
+    st1d__func_80111AF0((StgRec *)(ps1ram + O_REC));
     if (af0_rd8(O_REC + 0xB) != 0xFF || af0_rd8(O_REC + 8) != 0xA8 || af0_rd8(O_REC + 0) != 0xA0) {
         fprintf(stderr, "st1d func_80111AF0: literal (wraps): +B %02X +8 %02X +0 %02X\n", af0_rd8(O_REC + 0xB), af0_rd8(O_REC + 8), af0_rd8(O_REC + 0));
         ok = 0;
