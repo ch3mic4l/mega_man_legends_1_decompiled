@@ -44,11 +44,11 @@ void functest_st17_func_8010B7A4(void) {
         u8 *r = ps1ram + REC;
         memset(r, 0xA5, SIZE); memset(ps1ram + FX, 0xCD, 0x200);
         memset(ps1ram + SPAWN, 0xD6, 0x180); memset(ps1ram + TABLE, 0, 0xA0);
-        put16(r + 0x44, (u16)-123); put16(r + 0x46, 456); put16(r + 0x48, (u16)-789); /* PS1-layout */
+        put16(r + 0x44 /* PS1-layout */, (u16)-123); put16(r + 0x46 /* PS1-layout */, 456); put16(r + 0x48 /* PS1-layout */, (u16)-789);
         put16(r + 0x4E4, s < 2 ? 0 : s == 2 ? 1 : (u16)-32768); /* PS1-layout */
         for (i = 0; i < 15; i++) {
-            put16(r + 0x180 + i*8, 0x1000 + i); put16(r + 0x182 + i*8, i + 2); /* PS1-layout */
-            put16(r + 0x184 + i*8, 0x3000 + i); put16(r + 0x186 + i*8, 0x4000 + i); /* PS1-layout */
+            put16(r + 0x180 + i*8 /* PS1-layout */, 0x1000 + i); put16(r + 0x182 + i*8 /* PS1-layout */, i + 2);
+            put16(r + 0x184 + i*8 /* PS1-layout */, 0x3000 + i); put16(r + 0x186 + i*8 /* PS1-layout */, 0x4000 + i);
         }
         for (i = 0; i < 4; i++) {
             ps1ram[TABLE + 2*i] = 14-i*3; ps1ram[TABLE + 2*i+1] = 0xF0+i;
