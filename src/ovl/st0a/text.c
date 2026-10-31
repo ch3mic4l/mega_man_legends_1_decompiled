@@ -1148,6 +1148,7 @@ void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 #ifdef NON_MATCHING
 s32 func_80102B50(StgRec *arg0);
 extern u32 D_80115900[];
+/* Save the previous transform, run the actor state handler, and update its animation and effects. */
 void func_80101F80(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     u16 random;

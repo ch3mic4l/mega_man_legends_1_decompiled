@@ -2389,3 +2389,5 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | m7-stageasm34 | st0a `func_80110AC4` and st0b/st17 copies | expanding packet ring: comment describes the observed emission; effect identity remains unknown |
 
 | m7-stageasm34 | st0a `func_80110D60` and st0b/st17 copies | fading packet ring: comment describes the observed emission; effect identity remains unknown |
+
+| m7-stageasm34 | st0a `func_80101F80` | actor tick and dispatch: comments describe the observed behavior; actor identity remains unknown |
