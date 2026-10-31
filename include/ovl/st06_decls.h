@@ -51,11 +51,6 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 typedef void StgFn3(StgRec *, s32);
 typedef void StgFnArg(StgRec *, s32);
-/* The reciprocal object link at record offset 0x328 (PS1-layout). */
-typedef struct {
-    u32 peer;
-} St06ObjectLink;
-PS1_LAYOUT(St06ObjectLink, 4);
 /* The part of the group at 0x328 this handler reads (PS1-layout): the flag halfword at +4 (StgRec f32C) and the halfword at +0xA (a flag bit 0 and a kind). */
 typedef struct {
     u8 pad00[4];
