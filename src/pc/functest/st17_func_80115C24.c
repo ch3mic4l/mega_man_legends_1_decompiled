@@ -392,7 +392,7 @@ static u32 placement_case(void (*fn)(StgRec *), int mutant) {
         in.g6c = 0x1234; in.g6e = 0x5678; in.g48 = 0x13579BDF; in.g4c = 0x2468ACE0; in.g50 = 0x10203040;
         in.arg[3] = (u8)mode;
         in.q[8] = 5; in.q[10] = 7; in.q[11] = 3;
-        in.usedA = mode == 3 ? 0xFFFF0000u : (mode == 2 ? 0x80000000u : 0);
+        in.usedA = mode == 3 ? 0xFFFF0000u : (mode == 2 ? (1u << 31) : 0);
         in.usedB = mode == 3 ? 0xF0000000u : 0;
         in.cnt = mode;
         for (i = 0; i < PLAYER_WIN; i++) player[i] = (u8)(i * 17u + mode);
@@ -402,7 +402,7 @@ static u32 placement_case(void (*fn)(StgRec *), int mutant) {
         exp.arg[8] = 1; exp.arg[9] = 0; exp.arg[10] = 0; exp.arg[11] = 0;
         want[0] |= 3;
         p16(want, 0x14, 0); p16(want, 0x16, 0xFA3F); p16(want, 0x18, 0xFF00);
-        p32(want, 0x1C, 0); p32(want, 0x20, 0xFA3F0000u); p32(want, 0x24, 0xFF000000u);
+        p32(want, 0x1C, 0); p32(want, 0x20, 0xFA3F0000u); p32(want, 0x24, 0u - 0x1000000u);
         p16(want, 0x54, 0); p16(want, 0x56, mutant ? 0x801 : 0x800); p16(want, 0x58, 0);
         memcpy(want + 0x2C, want + 0x14, 8);
         memcpy(want + 0x34, want + 0x1C, 16);
