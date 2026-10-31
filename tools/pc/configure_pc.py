@@ -141,8 +141,10 @@ PC_FLAGS = ["-m64", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-c
 # The call must also be an ordinary call to whatever the symbol becomes: -fipa-ra would keep a value in a register across a call of a local function that
 # "does not clobber" it (the weakened original), and the strong double clobbers it; -fipa-cp and -fipa-sra would specialise the callee's parameters;
 # -fipa-icf would fold two functions with the same body (func_801D9504 and func_801DB1C0 of the SUPPORT overlay are both `func_801D9C74();`) into one, and a call of
-# the one would reach the other's double.
-DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", "-fno-ipa-icf"]
+# the one would reach the other's double. Pure/const and modref analysis must also be off:
+# otherwise calls of empty native bodies (the stack-switch pair) disappear before objcopy weakens them.
+DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", "-fno-ipa-icf",
+                   "-fno-ipa-pure-const", "-fno-ipa-modref"]
 # (source, symbol): a game function the functional tests replace by a double of their own (a strong definition in src/pc/functest/): pc_functest
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
