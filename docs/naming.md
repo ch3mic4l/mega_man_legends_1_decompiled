@@ -2478,3 +2478,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |
 
 | m7-stageasm39 | st06 `0x80114DC4` kept; `saved`, `distance`, `frames_left` | func / locals | Saved-position countdown and occupancy-mask update; actor identity remains unknown. |
+
+| m7-stageasm39 | st19 `0x80104548` kept; `owner`, `target`, `saved_position`, `turn` | func / locals | Target-following position and heading step; scene-specific object identity remains unknown. |

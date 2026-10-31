@@ -32,6 +32,7 @@ static void offset(s16 *pos, s32 *fix, s32 ang, s32 x, s32 y, s32 z) {
     FT_CHECK(ang == get16(target_initial + 0x56) && x == 0xC00 && y == 0 && z == 0);
     FT_CHECK(memcmp(owner, moved, sizeof moved) == 0);
     for (i = 0; i < 4; i++) {
+        /* PS1-layout: the position at +0x324 and fixed-point words at +0x314. */
         put16((u8 *)pos + 2 * i, (u16)(0x81F3 + i * 1001));
         put32((u8 *)fix + 4 * i, 0xF1234567u + i * 0x12345u);
     }

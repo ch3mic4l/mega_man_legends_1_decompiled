@@ -2103,30 +2103,28 @@ void func_801044B4(u8 *arg0) {
     }
 }
 
-/* Looks up the record with id f0C (func_80036294), copies its position into the block at +0x324/+0x314 and moves that point by the
- * offset (0xC00, 0, 0) turned by the target's f56 (func_8002FFC4). Turns f56 toward the point (func_80031BEC, limit 0x20); when no turn is
- * left and the target's f09 is not 5 it clears f0D, the state, the byte at +0x349 and bit 3 of the byte at +0x34D, otherwise it adds the
- * turn to f56. */
+/* Follows the selected target from a saved offset and turns toward it.
+ * Finishing the turn clears the motion flags unless the target remains in state 5. */
 void func_80104548(u8 *h) {
-    StgRec *rec = (StgRec *)h; /* table handler type */
-    StgRec *obj;
-    StgPos *pos;
+    StgRec *owner = (StgRec *)h; /* table handler type */
+    StgRec *target;
+    StgPos *saved_position;
     s16 turn; /* NEEDED: s32 gives 3 lines off, 256 vs 260 B. */
 
-    obj = (StgRec *)func_80036294(rec->f0C);
-    pos = (StgPos *)((u8 *)rec + 0x324); /* PS1-layout: saved target position */
-    *pos = ((StgMove *)obj)->pos;
-    *(StgPos32 *)((u8 *)rec + 0x314) = ((StgMove *)obj)->fix; /* PS1-layout */
-    func_8002FFC4((s16 *)pos, (s32 *)((u8 *)rec + 0x314) /* PS1-layout: four fixed-point words */, obj->f56, 0xC00, 0, 0);
-    turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)pos, rec->f56, 0x20);
-    if (turn == 0 && obj->f09 != 5) {
-        ((St19Rec344 *)rec)->f349 = 0; /* the high byte of the flags, 0x349 */
-        rec->f0D = 0;
-        rec->state = 0;
-        ((St19Rec344 *)rec)->f34D &= 0xF7; /* the high byte of f4, 0x34D */
+    target = (StgRec *)func_80036294(owner->f0C);
+    saved_position = (StgPos *)((u8 *)owner + 0x324); /* PS1-layout: saved target position */
+    *saved_position = ((StgMove *)target)->pos;
+    *(StgPos32 *)((u8 *)owner + 0x314) = ((StgMove *)target)->fix; /* PS1-layout */
+    func_8002FFC4((s16 *)saved_position, (s32 *)((u8 *)owner + 0x314) /* PS1-layout: four fixed-point words */, target->f56, 0xC00, 0, 0);
+    turn = func_80031BEC((SVECTOR *)&owner->pos, (SVECTOR *)saved_position, owner->f56, 0x20);
+    if (turn == 0 && target->f09 != 5) {
+        ((St19Rec344 *)owner)->f349 = 0; /* the high byte of the flags, 0x349 */
+        owner->f0D = 0;
+        owner->state = 0;
+        ((St19Rec344 *)owner)->f34D &= 0xF7; /* the high byte of f4, 0x34D */
         return;
     }
-    rec->f56 = (rec->f56 + turn) & 0xFFF;
+    owner->f56 = (owner->f56 + turn) & 0xFFF;
 }
 
 
