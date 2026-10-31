@@ -689,7 +689,7 @@ void func_80101A70(StgRec *loader) {
     func_8001EAE8(D_8012E7FC + 0x50);
     func_8001EAE8(D_8012E7FC + 0x64);
     SetTile(PS1_P(TILE, PS1_A(D_80137DC0)));
-    SetTile(PS1_P(TILE, PS1_A(D_80137DC0) + 0x10));
+    SetTile(PS1_P(TILE, PS1_A(D_80137DC0)) + 1);
     D_80137DD4 = 8;
     D_80137DC4 = 8;
     D_80137DD5 = 8;
