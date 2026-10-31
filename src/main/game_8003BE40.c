@@ -2823,7 +2823,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
  * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
  * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80040818.c (pc_functest: the truth table of every test and boundary, a model of the asm
  * over the real callee chain, random scenes; 61 mutations of this C all rejected but two equivalent ones: the logical shift of the direction (only its low two
- * bits are used) and the second read of the height (nothing writes it between)). Match attempt (45 min): 83 differing lines, 756 against 724 bytes (the
+ * bits are used) and the second read of the height (nothing writes it between)). mainretry4: 125 differing lines, 760 against 724 bytes (the
  * compiler orders the two probe points' stores and keeps the vector pointer in a register where the asm reloads it), not matched. */
 #ifdef NON_MATCHING
 s32 func_80040818(u8 *rec) {

@@ -331,7 +331,7 @@ void func_80047DD8(u8 *rec) {
  * Reads player attachments and heading, draws randomized line segments
  * through the primitive allocator, and emits sound 0x8D. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: eight animated radial arms emitted as line primitives.
+/* FUNCTIONAL: 81 differing lines, 924 / 928 B; eight radial arms.
  * Equivalence test: src/pc/functest/func_80047EC8.c. */
 u32 *func_8002D4B8(void);
 extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[], D_800B55CC[];

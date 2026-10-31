@@ -352,7 +352,7 @@ extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
 extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: 97 differing lines, 876 / 880 B. Independent whole-RAM fixture: src/pc/functest/func_80037FB4.c; see docs/hard-m7-mainretry4.md. */
 extern s32 D_80098678[]; /* the camera target block (16 bytes; unsized: addressed absolutely in the original) */
 extern s32 D_80098688, D_8009868C, D_80098690;
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
@@ -1583,7 +1583,7 @@ void Light_reset_defaults(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 23 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
+/* FUNCTIONAL: 15 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
  * Equivalence test: src/pc/functest/func_8003A538.c. */
 
 /* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
@@ -1690,7 +1690,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", func_8003A744);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: 122 differing lines, 808 / 780 B. Independent whole-RAM fixture: src/pc/functest/func_8003A918.c; see docs/hard-m7-mainretry4.md. */
 /* An item (+4: a primitive count in the top byte, the address of the primitive array below it): lights each 16-byte primitive: a flags
  * word (skipped when bit 26 is set and bit 24 is clear), then three packed corners (signed bytes, the y bytes negated); the face normal (the cross
  * product of two edges, scaled down to keep its largest component under 0x6883, then VectorNormal) goes through NormalColorCol with a

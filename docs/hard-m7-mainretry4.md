@@ -61,21 +61,46 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 
 | Function | Start lines | End lines | Form | C / expected B | Remaining difference / attempt |
 |---|---:|---:|---|---:|---|
-| `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Natural 0x20 frame against original 0x28; timer base addiu against ori; relocation references. Typed player records, selector reload, unsigned timer differences. |
-| `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; remaining kind branches, distance registers and drawing tails. |
-| `func_800394AC` | 71 | 66 | FUNCTIONAL | 316 / 316 | Direct byte load for the camera transition; vector snapshots and camera sub-records did not improve it. Register and global-load order remain. |
-| `func_8003A538` | 71 | 23 | FUNCTIONAL | 520 / 524 | Typed HED entries, KUSEG conversion and column-wise colour triples; item/counter registers, 4-byte body gap and relocation references remain. |
-| `func_80027D94` | 75 | 67 | FUNCTIONAL | 460 / 484 | KUSEG translation of record and vertex pointers; primitive registers, GTE masks and constant hoists remain. |
-| `func_8005BCE4` | 77 | 52 | FUNCTIONAL | 552 / 556 | Typed four-byte gradient records; allocation registers and gradient base/constant scheduling remain. |
-| `func_80027BE0` | 80 | 70 | FUNCTIONAL | 396 / 436 | Paired KUSEG record/vertex translation; primitive registers, GTE masks and constant hoists remain. |
-| `func_8003A264` | 78 | 25 | FUNCTIONAL | 336 / 336 | Shared camera record and strict shorter-arc comparison; source/global load order and copy/compare registers remain. |
-| `func_8004920C` | 84 | 58 | FUNCTIONAL | 592 / 572 | Typed cell, chain, box and part records; complete point snapshot; frame, copy and loop registers remain. |
-
-| `func_80048EA4` | 87 | 66 | FUNCTIONAL | 904 / 872 | Whole point snapshot, typed cell/coordinate/part records and KUSEG chain; copy/loop registers and frame remain. |
-| `func_80039630` | 89 | 42 | FUNCTIONAL | 440 / 440 | Shared camera record; global relocation references and final follow-player loads remain. |
-| `func_80067E6C` | 89 | 75 | FUNCTIONAL | 372 / 396 | B/c sub-record within each 16-byte parent; table and destination address registers remain. |
-| `func_800501E8` | 92 | 88 | FUNCTIONAL | 532 / 536 | Explicit sign branches and direct inclusive magnitude test; mode dispatch and local vector registers remain. |
-| `func_8004AF28` | 99 | 72 | FUNCTIONAL | 720 / 696 | Typed cells, coordinate bounds and parts; reverse while loop; snapshot/copy, dispatch and loop registers remain. |
+| `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Typed PL_WORK for both players, selector reload after projection, unsigned timer wrap; frame, timer address load and relocations remain. |
+| `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; kind branches, distance registers and drawing tails remain. |
+| `func_800394AC` | 71 | 66 | FUNCTIONAL | 316 / 316 | Direct transition byte at use; camera/vector snapshots did not improve register and load order. |
+| `func_8003A538` | 71 | 15 | FUNCTIONAL | 520 / 524 | Typed HED records and column RGB, KUSEG header; item/counter registers, a four-byte body gap and relocations remain. |
+| `func_8004E750` | 71 | 71 | FUNCTIONAL | 704 / 704 | 16 typed bounds/guard/product forms; no improvement; original retained. |
+| `Moji_cmd_B8_answer_list_build` | 74 | 72 | FUNCTIONAL | 928 / 928 | 16 flag, loop, height and nested-condition forms; no improvement; original retained. |
+| `func_80027D94` | 75 | 67 | FUNCTIONAL | 460 / 484 | KUSEG record/vertex translation; typed fog and counter forms rejected; primitive registers and GTE masks remain. |
+| `func_8004ECD0` | 77 | 77 | FUNCTIONAL | 704 / 704 | 16 typed bounds/guard/product forms; no improvement; original retained. |
+| `func_8005BCE4` | 77 | 51 | FUNCTIONAL | 552 / 556 | Actual four-byte gradient records, per-store slot reload; allocation registers and gradient base scheduling remain. |
+| `func_8003A264` | 78 | 25 | FUNCTIONAL | 336 / 336 | Shared camera block and strict shorter-arc test; source/global loads and copy registers remain. |
+| `func_80027BE0` | 80 | 70 | FUNCTIONAL | 396 / 436 | Same KUSEG record/vertex form as quad; typed fog forms rejected; primitive registers and GTE masks remain. |
+| `func_8004920C` | 84 | 58 | FUNCTIONAL | 592 / 572 | Typed cell, chain, box and parts plus complete eight-byte point snapshot; copy/loop registers and frame remain. |
+| `func_80048EA4` | 87 | 66 | FUNCTIONAL | 904 / 872 | Typed cells, bounds and parts, KUSEG chain and aligned-independent point snapshot; copy/loop registers and frame remain. |
+| `func_80039630` | 89 | 42 | FUNCTIONAL | 440 / 440 | Shared camera block; global references and final follow-player loads remain. |
+| `func_80067E6C` | 89 | 75 | FUNCTIONAL | 372 / 396 | Actual b/c sub-record of each complete 16-byte parent; table and destination address registers remain. |
+| `func_800501E8` | 92 | 88 | FUNCTIONAL | 532 / 536 | Explicit signs and inclusive magnitude comparison; mode dispatch and vector registers remain. |
+| `func_80061C50` | 96 | 96 | FUNCTIONAL | 412 / 444 | 16 typed vertex/packet/advance forms; no improvement; original retained. |
+| `func_8004EF90` | 97 | 93 | FUNCTIONAL | 412 / 448 | Typed bounds and explicit unsigned edge-sum/product wrap; edge registers and final division/branches remain. |
+| `func_8004AF28` | 99 | 72 | FUNCTIONAL | 720 / 696 | Typed cells, bounds and parts; reverse loop and whole point snapshot; copy/dispatch registers remain. |
+| `func_80061E0C` | 99 | 90 | FUNCTIONAL | 552 / 540 | Complete Packet20, real returned primitive address and whole-word libgpu links; tag/store registers remain. |
+| `func_80024BAC` | 101 | 22 | FUNCTIONAL | 416 / 416 | Expand forwarding body with typed Record12/Tail8, real ModelFn and explicit SRAV masking; relocations and loop registers remain. |
+| `func_80061A2C` | 111 | 111 | FUNCTIONAL | 528 / 548 | 16 typed vertex/packet/advance forms; no improvement; original retained. |
+| `func_80049470` | 116 | 109 | FUNCTIONAL | 768 / 764 | Typed cells, bounds and parts, reverse loop and whole point snapshot; copy and loop registers remain. |
+| `func_80027F78` | 118 | 118 | FUNCTIONAL | 864 / 932 | Defined negative fixed-point doubling; typed fog/loop forms rejected; original code generation retained. |
+| `func_8004FF14` | 120 | 114 | FUNCTIONAL | 744 / 724 | Typed Point6 and unsigned low-word products; mode, division and vector registers remain. |
+| `func_8002D9A0` | 125 | 125 | FUNCTIONAL | 824 / 740 | 16 queue/packet/snapshot forms; lower-line loop has a worse score and was rejected; original retained. |
+| `func_80040818` | 125 | 125 | FUNCTIONAL | 760 / 724 | Complete byte-aligned point snapshots and defined fixed-point shifts; typed variants worse; retained code generation. |
+| `func_80047EC8` | 128 | 81 | FUNCTIONAL | 924 / 928 | Assembly-supported byte arm/segment and halfword radius/step; phase/amplitudes stay full width; address and trig registers remain. |
+| `func_8004EA10` | 134 | 134 | FUNCTIONAL | 660 / 704 | Eight raw/typed sum/product forms; typed form has fewer lines but worse score and was rejected; original retained. |
+| `func_8003A918` | 136 | 122 | FUNCTIONAL | 808 / 780 | Typed Prim16, KUSEG pointer and natural maximum-absolute-component form; normal/scaling registers and frame remain. |
+| `func_8003606C` | 138 | 78 | FUNCTIONAL | 452 / 552 | Complete typed pool records and inline loops with player snapshot, unsigned squared sum and strict cutoff; player/loop addresses and flag branch remain. |
+| `func_80037FB4` | 147 | 97 | FUNCTIONAL | 876 / 880 | Actual VECTOR/MATRIX copies, defined low-word arithmetic and five-bit variable shifts; complete offsets before backing up globals (including input alias); frame and vector/trig registers remain. |
+| `func_800238B4` | 149 | 149 | FUNCTIONAL | 872 / 852 | Not reached within the task time box; original FUNCTIONAL retained. Fixture required before retry. |
+| `func_8004F150` | 152 | 152 | FUNCTIONAL | 736 / 764 | Not reached within the task time box; original FUNCTIONAL retained. Existing fixture available. |
+| `func_8002E7A8` | 161 | 161 | FUNCTIONAL | 412 / 680 | Not reached within the task time box; original FUNCTIONAL retained. Existing fixture available. |
+| `func_80051BE4` | 162 | 164 | FUNCTIONAL | 700 / 804 | Not reached within the task time box; original FUNCTIONAL retained. Fixture required before retry. |
+| `func_80047354` | 204 | 204 | FUNCTIONAL | 668 / 848 | Not reached within the task time box; original FUNCTIONAL retained. Existing fixture available. |
+| `func_800272D0` | 212 | 213 | FUNCTIONAL | 952 / 936 | Not reached within the task time box; original FUNCTIONAL retained. Existing fixture available. |
+| `func_8002E3D0` | 214 | 214 | FUNCTIONAL | 980 / 984 | Not reached within the task time box; original FUNCTIONAL retained. Existing fixture available. |
+| `func_8002AEE4` | 251 | 251 | FUNCTIONAL | 600 / 996 | Not reached within the task time box; original FUNCTIONAL retained. Existing fixture available. |
 
 ### func_80027678
 
@@ -110,7 +135,7 @@ at each GTE/item hook, signed light coefficients, colour byte boundaries, zero/o
 entries, all six slots, item counts 0/1/2/31/63 and header sizes 0/1/7/128/255. A five-bit
 count-mask mutant fails 198 / 11,518 checks. Restored and revised C pass 12,030 checks; the
 related `func_8003A744` fixture passes 2,004. The six-slot typed-node and alternative inner
-loop forms did not beat the retained 23 lines. No pad local is used to close the 4-byte gap.
+loop forms did not beat the retained 15 lines. No pad local is used to close the 4-byte gap.
 
 ### func_80027D94
 
@@ -167,3 +192,116 @@ its fixture passes 60,073 checks over all modes, signs and vertical/horizontal b
 Sixteen cell/coordinate/part and reverse-loop forms were measured. The retained form
 removes the interior part cursor and keeps complete point snapshots before scratchpad
 stores. Its existing fixture passes; the final farm covers all real table handlers.
+
+### Additional retained retries
+
+The diamond bounds test now uses unsigned low-word edge sums and products, including
+12 literal signed-boundary cases (315,931 checks). The height/collision probes use actual
+cell, bounds, part and point layouts; focused fixtures pass 4,566 (`49470`), 60,067
+(`4FF14`) and 16,237 (`4AF28`) checks. The fog builder's negative shifts use defined
+multiplication; its fixture passes 4,560 checks. The ledge check keeps its measured code
+generation after rejecting worse typed forms and passes 12,413 checks. The radial-arm
+builder narrows only the assembly's byte arm/segment and halfword radius/step, retaining
+full-width phases/amplitudes; its fixture passes 204,800 checks.
+
+The status strip uses complete 20-byte packets and the allocator's real address return;
+whole-word primitive tags follow C6. Its independent fixture passes 1,549 checks. The
+related vertex/packet forms (`61C50`, `61A2C`) and the queue (`2D9A0`) retain their original
+forms after measured alternatives fail to improve them. Both bounds-test relatives
+(`4E750`, `4ECD0`) and the answer-list builder likewise retain their original forms.
+The eight `4EA10` forms include a typed candidate with fewer differing lines but a worse
+score; that candidate is rejected.
+
+### Bitmap walker and forwarding entry
+
+The fixture was committed before changing `24BAC`. It independently models all 64 groups
+of 32 records, all four callback modes, clearing before callbacks, GTE state and whole RAM
+at every callback. Both `24BAC` and its same-form `267AC` entry pass 411,103 checks.
+Changing the clip threshold by one fails 56 checks; both restored entries pass again.
+The production bodies share complete Record12/Tail8 layouts and the real ModelFn type;
+MIPS SLLV/SRAV counts use their low five bits. `267AC` is the same-form propagation outside
+the 41-row pool, not an additional inventory attempt.
+
+### Packed lighting (`3A918`)
+
+The independent fixture was committed before this retry. It checks whole RAM at every
+cross-product, normalizer and colour call; packed signed X/Z and unsigned negated Y,
+zero/one/many records, flags and 0x6882/0x6883/0x6884 scaling boundaries on every axis are
+covered. It passes 16,882 checks. Moving the scaling threshold from 0x6883 to 0x6884 fails
+12 checks; restoration and both lighting callers pass. The selected typed 16-byte primitive,
+KUSEG pointer and natural maximum-absolute-component expression improve the measured
+form. Alternative cached maxima, nested branches and pointer forms do not improve it.
+
+### Three distance pools (`3606C`)
+
+The independent fixture was committed first and passes 10,836 checks, covering both players,
+all 16/4/32 records, zero flags, odd negative differences and literal sums below, equal to
+and above 0x10000000. Changing the strict cutoff to inclusive fails four checks; restoration
+passes. Complete pool records and a player position snapshot inline the real loops. Each
+signed square is representable; their sum is unsigned. The flag-OR-one test is always true
+in the assembly, so all records are intentionally visited. Sixteen forms were measured;
+the indexed snapshot with an explicit cutoff branch is retained.
+
+### Camera matrix (`37FB4`)
+
+The fixture was committed before retrying production. It independently checks whole RAM
+and scratchpad at each library boundary, both offset vectors, low-word products rounded
+down by 12 bits, exact trigonometric call order, matrix copies and previous-vector backup.
+The baseline passes 17,901 checks; changing the product shift from 12 to 11 is rejected.
+The extended fixture passes 26,227 checks, including input vectors aliased with either
+previous-vector global, full-width coordinates/angles, INT_MIN and shifts 32/33/63/255.
+The old late-Z-read/early-publication form fails 941 / 22,735 checks on bounded inputs;
+all three offsets are now computed before backing up or publishing the previous vector.
+Whole MATRIX copies preserve the actual 32-byte layout, including the first apply result
+in the inverse matrix translation words. All RAM and scratchpad bytes are checked.
+Transpose and ApplyMatrixLV hooks preserve real pointer-returning signatures, are checked
+against the library header, and call through unchanged when inactive. Production candidates
+use defined unsigned low-word negation/subtraction and mask variable shifts to five bits.
+
+## Next ranking
+
+All forty eligible functions remain FUNCTIONAL; none reaches the eight-line permuter gate.
+The following ranking uses the final full-diff measurements, including relocations.
+
+| Function | Lines | C / expected B | This round |
+|---|---:|---:|---|
+| `func_8003A538` | 15 | 520 / 524 | retried |
+| `func_80024BAC` | 22 | 416 / 416 | retried |
+| `func_8003A264` | 25 | 336 / 336 | retried |
+| `func_80039630` | 42 | 440 / 440 | retried |
+| `func_80027678` | 43 | 500 / 500 | retried |
+| `func_8005BCE4` | 51 | 552 / 556 | retried |
+| `func_8004920C` | 58 | 592 / 572 | retried |
+| `func_800441CC` | 65 | 572 / 592 | retried |
+| `func_800394AC` | 66 | 316 / 316 | retried |
+| `func_80048EA4` | 66 | 904 / 872 | retried |
+| `func_80027D94` | 67 | 460 / 484 | retried |
+| `func_80027BE0` | 70 | 396 / 436 | retried |
+| `func_8004E750` | 71 | 704 / 704 | retried |
+| `Moji_cmd_B8_answer_list_build` | 72 | 928 / 928 | retried |
+| `func_8004AF28` | 72 | 720 / 696 | retried |
+| `func_80067E6C` | 75 | 372 / 396 | retried |
+| `func_8004ECD0` | 77 | 704 / 704 | retried |
+| `func_8003606C` | 78 | 452 / 552 | retried |
+| `func_80047EC8` | 81 | 924 / 928 | retried |
+| `func_800501E8` | 88 | 532 / 536 | retried |
+| `func_80061E0C` | 90 | 552 / 540 | retried |
+| `func_8004EF90` | 93 | 412 / 448 | retried |
+| `func_80061C50` | 96 | 412 / 444 | retried |
+| `func_80037FB4` | 97 | 876 / 880 | retried |
+| `func_80049470` | 109 | 768 / 764 | retried |
+| `func_80061A2C` | 111 | 528 / 548 | retried |
+| `func_8004FF14` | 114 | 744 / 724 | retried |
+| `func_80027F78` | 118 | 864 / 932 | retried |
+| `func_8003A918` | 122 | 808 / 780 | retried |
+| `func_8002D9A0` | 125 | 824 / 740 | retried |
+| `func_80040818` | 125 | 760 / 724 | retried |
+| `func_8004EA10` | 134 | 660 / 704 | retried |
+| `func_800238B4` | 149 | 872 / 852 | not reached |
+| `func_8004F150` | 152 | 736 / 764 | not reached |
+| `func_8002E7A8` | 161 | 412 / 680 | not reached |
+| `func_80051BE4` | 164 | 700 / 804 | not reached |
+| `func_80047354` | 204 | 668 / 848 | not reached |
+| `func_800272D0` | 213 | 952 / 936 | not reached |
+| `func_8002E3D0` | 214 | 980 / 984 | not reached |
+| `func_8002AEE4` | 251 | 600 / 996 | not reached |

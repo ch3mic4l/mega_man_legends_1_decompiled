@@ -596,6 +596,7 @@ s32 func_80049448(u8 *rec) {
 /* FUNCTIONAL: not matched (docs/hard.md, m7-userpath55); equivalence test: src/pc/functest/func_80049470.c. */
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
+/* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 x0, x1, z0, z1;} Bounds;
@@ -2521,6 +2522,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004ECD0);
 /* The box test of the types 0x60..0x6F (no second argument, no sign flip): a diamond. Moves the box by the scratchpad offsets (x0 - 0x126, x1 - 0x124,
  * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
+/* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_8004EF90(s16 *box) {
     typedef struct {s16 x0, x1, y0, y1;} Bounds;
     PS1_LAYOUT(Bounds, 8);
@@ -2911,6 +2913,7 @@ s32 func_8004FBE8(s16 *pos, s16 *dst, s32 edge_sel) {
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero, |e[0]| >= |e[1]| and |e[2]| >= |e[1]| (the second test only when the first fails) the y move is
  * made: arg0[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case arg0[0] += e[0], arg0[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
  * func_80050B74(e), func_80050BB4(e), result 0. */
+/* mainretry4: FUNCTIONAL, 114 differing lines, 744 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_8004FF14(s16 *arg0, s32 arg1) {
     typedef struct {s16 x, y, z;} Point;
     PS1_LAYOUT(Point, 6);
@@ -8468,7 +8471,7 @@ void func_8005BC90(MojiSlot *slot) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 52 differing lines, 552 / 556 B; initial allocation registers and gradient loop base/constant scheduling differ.
+/* FUNCTIONAL: 51 differing lines, 552 / 556 B; initial allocation registers and gradient loop base/constant scheduling differ.
  * Equivalence test: src/pc/functest/func_8005BCE4.c. */
 extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
 extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */

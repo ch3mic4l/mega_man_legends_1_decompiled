@@ -1633,7 +1633,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", func_80061C50);
 #endif
 
 
-#ifdef NON_MATCHING /* FUNCTIONAL: 25 differing lines of the asm (size 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
+#ifdef NON_MATCHING /* FUNCTIONAL: 90 differing lines of the asm (552 / 540 B) after the time box: the original keeps the primitive pointer in a3 with a copy s0 for the final link, gcc takes the base from the copy; equiv: src/pc/functest/func_80061E0C.c */
 extern u32 D_800C1B1C[]; /* the frame counter (30 per second) */
 /* Draws the START screen's status strip as one primitive chain, from the scratchpad's primitive pointer (0x1F800070), and links it into the ordering table of the display buffer D_80098934
  * points at: a draw-mode packet (0xE100000D), then one 8 x 8 sprite (code 0x64) a 16 units of the gauge maximum D_800B5260 (x = 0x31 + 5 a sprite, y = 0x24; the texture word picks the full,
