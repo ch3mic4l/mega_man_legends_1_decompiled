@@ -2598,19 +2598,20 @@ extern s16 D_80133100[];
  * Clamps velocity and scale, follows the player during the opening frames,
  * then rotates and scales the matrix before the common motion update. */
 void func_80121C14(StgRec *record) {
+    StgPos *position = &((StgMove *)record)->pos; /* PS1-layout: real position sub-record, used for x/y/z. */
     StgFx *effect;
     VECTOR scale;
     u32 follow_limit;
     s32 limit, lower, upper;
     if (record->f03 == 0) {
-        if (((StgMove *)record)->pos.y < -2001) { record->state=8; record->f08++; }
-    } else if (((StgMove *)record)->pos.y >= 0) {
+        if (position->y < -2001) { record->state=8; record->f08++; }
+    } else if (position->y >= 0) {
         func_8001A050(0x1F9,&((StgMove *)record)->pos);
         record->state=8; record->f08++;
         effect=(StgFx *)func_80031618();
         if(effect != NULL) {
             effect->kind=5; effect->f2=0x1D; effect->f0D=1; effect->f0E=1; effect->f3=2;
-            effect->f38.x=((StgMove *)record)->pos.x; effect->f38.y=((StgMove *)record)->pos.y; effect->f38.z=((StgMove *)record)->pos.z;
+            effect->f38.x=position->x; effect->f38.y=position->y; effect->f38.z=position->z;
         }
     }
     ((StgMove *)record)->fix2=((StgMove *)record)->fix; ((StgMove *)record)->pos2=((StgMove *)record)->pos;
@@ -2619,10 +2620,10 @@ void func_80121C14(StgRec *record) {
     else { lower=limit=*PS1_P(s16,PS1_A(D_80133100)+record->f03*2); upper=record->f46; }
     if(lower<upper) record->f46=limit;
     ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+(u32)(record->f46*1024);
-    ((StgMove *)record)->pos.y=(u32)((StgMove *)record)->fix.y>>16;
-    *(s16 *)((u8 *)record+0xAC)=((StgMove *)record)->pos.x=(u32)((StgMove *)record)->fix.x>>16; /* PS1-layout: saved coordinate halfword. */
-    record->fB0=((StgMove *)record)->pos.z=(u32)((StgMove *)record)->fix.z>>16;
-    record->fAE=((StgMove *)record)->pos.y;
+    position->y=(u32)((StgMove *)record)->fix.y>>16;
+    *(s16 *)((u8 *)record+0xAC)=position->x=(u32)((StgMove *)record)->fix.x>>16; /* PS1-layout: saved coordinate halfword. */
+    record->fB0=position->z=(u32)((StgMove *)record)->fix.z>>16;
+    record->fAE=position->y;
     record->f6E=(u16)record->f6E+0x100;
     if(record->f6E<0) record->f6E=0;
     if(record->f03 != 0) {
