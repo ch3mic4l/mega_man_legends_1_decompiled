@@ -3305,13 +3305,11 @@ void func_80107C58(StgRec *obj) {
  * is kept), the speeds (+0x44, +0x48), +0x64 and +0x70..+0x77, sets bits 1 and 2 of the flags byte, registers the record in the stage bank (func_8002F9C4), builds the matrix at
  * +0x8C from the angles with unit scale, sets the light colour 0x808080, state 1 and hit points 1 and clears the hit word (+0xD4). A heading of 0 or not picks one of two
  * requests (func_8003AC9C with the key 0x31802 or 0x31702 and a 3-halfword offset passed to func_80048D08). What the +0xFB flag byte and the keys mean is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80107C94(StgRec *rec) {
     s32 scale[3];
     s16 spawn_pos[3];
     MATRIX *mtx;
-    u8 *sub;
+    St0eMarkerBlock *sub;
 
     *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)&rec->pos; /* PS1-layout: an 8-byte copy over fAC, fAD, fAE, fB0 and fB2 */
     *(u16 *)&rec->f54 = 0;
@@ -3333,8 +3331,8 @@ void func_80107C94(StgRec *rec) {
     rec->f08 = 1;
     rec->f6E = 1;
     rec->f78 = 0;
-    *((u8 *)rec + 0xFB) = 1; /* PS1-layout */
-    sub = (u8 *)rec + 0xCC; /* PS1-layout: the sub-record at +0xCC */
+    sub = (St0eMarkerBlock *)((u8 *)rec + 0xCC); /* PS1-layout */
+    sub->enabled = 1;
     if (rec->f56 == 0) {
         spawn_pos[0] = -0xB00;
         spawn_pos[1] = -0x181;
@@ -3346,11 +3344,8 @@ void func_80107C94(StgRec *rec) {
         spawn_pos[2] = -0x1100;
         func_8003AC9C(func_80048D08(1, spawn_pos), 0x31702);
     }
-    *(u32 *)(sub + 8) = 0; /* PS1-layout: fD4 */
+    sub->hit = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80107C94);
-#endif
 
 /* The per-frame step of a stage object that can be hurt (st0e; a handler of the overlay's object table). The word at +0xD4 is the hit word: the low 24 bits are the
  * damage taken this frame and bit 0x20000000 marks a hit that only changes the state. With damage the hit sound 0xA0 plays at the object's position and, when the
@@ -3441,7 +3436,7 @@ void func_801080AC(StgRec *object) {
     u32 velocity;
 
     if (object->f54 != 0xC00) {
-        velocity = (u16) object->f4C - 0xA;
+        velocity = (u16) object->f4C - 0xA; /* NEEDED: removing the u16 cast gives 1 line off, 256 / 256 B. */
         object->f4C = velocity;
         object->f54 = ((object->f54 + velocity) & 0xFFF);
     }
