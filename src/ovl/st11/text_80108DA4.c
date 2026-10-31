@@ -1,6 +1,7 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "psyq/libgte.h"
+#include "psyq/libgpu.h"
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
@@ -271,4 +272,57 @@ void func_8010908C(StgRec *arg0) {
     arg0->f08++;
 }
 
+#ifdef NON_MATCHING
+/* One 12-byte scroll configuration row. */
+typedef struct {
+    s16 x0, y0, x1, y1;
+    u8 step, pad;
+    u16 flag;
+} St11ScrollRow;
+PS1_LAYOUT(St11ScrollRow, 12);
+typedef struct { u8 pad[0x88]; u32 ot; } St11ScrollDB;
+PS1_LAYOUT(St11ScrollDB, 0x8c);
+extern St11ScrollRow D_8010E230[];
+extern u32 D_80098934[];
+
+/* Scrolls the two enabled strips and advances their phase. */
+void func_801090A8(StgRec *r) {
+    St11ScrollRow *row = &D_8010E230[r->f03];
+    s32 a = r->state;
+    u32 *cursor;
+    u32 *ot;
+    DR_MOVE *move;
+    RECT rect;
+    if (!Sce_flag_test(row->flag)) return;
+    cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    if ((s8)r->f0C != 2) {
+        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+        rect.x = row->x0; rect.y = row->y0 + a; rect.w = 16; rect.h = 64 - a;
+        SetDrawMove(move, &rect, row->x0, row->y0 - 64);
+        ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (a) {
+            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+            rect.y = row->y0; rect.h = a;
+            SetDrawMove(move, &rect, row->x0, row->y0 - a);
+            ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    a >>= 1;
+    if ((s8)r->f0C != 1) {
+        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+        rect.x = row->x1; rect.y = row->y1 + a; rect.w = 8; rect.h = 32 - a;
+        SetDrawMove(move, &rect, row->x1, row->y1 - 32);
+        ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        if (a) {
+            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
+            rect.y = row->y1; rect.h = a;
+            SetDrawMove(move, &rect, row->x1, row->y1 - a);
+            ot = &PS1_P(St11ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+        }
+    }
+    if (r->f0B) r->state = (r->state + row->step) & 0x3f;
+    else r->state = (r->state - row->step) & 0x3f;
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_80108DA4", func_801090A8);
+#endif
