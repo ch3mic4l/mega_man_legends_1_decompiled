@@ -251,7 +251,9 @@ void func_800D8C1C(u8 *arg0) {
  * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
  * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 build retains the assembly. */
+/* FUNCTIONAL: the former matching form held the counter address across calls
+ * only for register allocation (D7). The PC body reads the field directly and
+ * has an assembly-derived test; the PS1 build retains assembly. */
 void func_800D8D14(u8 *fx) {
     ShlFxRec *r;
     StgPos *pos;

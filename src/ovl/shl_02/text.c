@@ -30,7 +30,9 @@ void Stg_near_obj_register(StgRec *obj);
  * +0x1C, stores 0x02808080 in fB4, sets f0B from func_80037634, advances f08, calls func_800D8F08(r, 0), registers the record with the
  * near-object list and plays sound 0x120 at pos. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the PC body is exercised by an assembly-derived test; the PS1 build uses assembly. */
+/* FUNCTIONAL: the former matching form ordered stores only for register allocation
+ * (D10). The PC body uses the logical order and an assembly-derived test; the
+ * PS1 build retains assembly. */
 void func_800D8854(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;

@@ -82,7 +82,9 @@ void func_800D8840(StgRec *arg0) {
  * sound 0x137. Otherwise func_800D9010 may replace the level, func_800D91FC lights the colour +0xB4 (0x02808080), and the player's timer +0x562
  * decides: at 0 the record is freed with sound 0x137, else it is counted down (unless 0x7FFF) and the record is redrawn (func_800D8AB8) and stepped
  * (func_800D8D08). */
-/* FUNCTIONAL: the PS1 build retains the assembly. */
+/* FUNCTIONAL: the former matching form held a record pointer across a call only
+ * for register allocation (D7); direct accesses differ by 19 lines and 16 bytes.
+ * The PC body now has an assembly-derived test; the PS1 build retains assembly. */
 void func_800D8988(StgRec *rec) {
     s16 *timer;
     u32 level;

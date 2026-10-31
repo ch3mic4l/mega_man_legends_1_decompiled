@@ -120,7 +120,9 @@ PS1_LAYOUT(St12Model, 0x44);
  * goes to state 1; state 1 builds the object's matrix (an identity turned by f0C about x and D_80108BA0[f03] about y,
  * multiplied into the matrix at m) and runs D_80108B94[f09]. Other states do nothing. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 build retains the assembly. */
+/* FUNCTIONAL: the former matching form used unused locals to shape its frame
+ * (D5). The PC body omits them and has an assembly-derived test; the PS1 build
+ * retains assembly. */
 void func_801019EC(ObjHdr *h) {
     St12Model *model = (St12Model *)(StgRec *)h;
     SVECTOR rot;

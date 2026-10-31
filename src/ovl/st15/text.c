@@ -160,7 +160,9 @@ void func_8010031C(StgRec *arg0) {
  * on the f34, f2C and f38 children (f09 = 1 on f38), sets f1C/f24 and clears f09 and the state on the f24 child and sets bit 1 of
  * f00 on the f24, f28 and f30 children. When f10 is 0x96 it sets f09 = 1 and the state to 0 on the f24 child. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the PS1 build retains the assembly. */
+/* FUNCTIONAL: the former matching form parked mask 0x02 in a local only for
+ * code generation (D4). The PC body uses the mask directly and has an
+ * assembly-derived test; the PS1 build retains assembly. */
 void func_801003A0(StgRec *rec) {
     StgRec *obj;
 

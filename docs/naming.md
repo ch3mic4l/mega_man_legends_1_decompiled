@@ -2280,3 +2280,7 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | `st0e 0x8010DC00` | kept; `kind`, `idx`, `count`, `start`, `end`, `angle`, `step` | func | Allocates and initializes radial effects; the object purpose remains uncertain. |
 | `st19 0x80106238` | `St19_choose_direction` (proposed); `rec`, `pl`, `work`, `direction`, `choice` | func | Selects a direction with collision fallback; shared fields retain established names. |
 | `st19 0x80104124` | kept; `rec`, `pl`, `work`, `child`, `side`, `turn`, `joint` | func | Aims and releases a spawned body part; its exact identity remains uncertain. |
+
+## m7-stageasm26 r3 review descriptions (2026-10-30)
+
+Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988`, shl_02 `func_800D8854`, shl_0b `func_800D8D14`, st03 `func_801134F4`, st12 `func_801019EC` and st15 `func_801003A0`. The assembly-derived functests replace the old byte-identity-only evidence; removed scheduling devices remain removed. Existing symbol and field names are retained.

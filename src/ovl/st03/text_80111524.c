@@ -1312,7 +1312,10 @@ void func_8011348C(StgRec *arg0) {
 extern u16 D_8011C758[1]; /* First halfword; later entries are in subsequent data symbols. */
 void func_800176DC(void *, void *, s32);
 
-/* Blend the selected image words by the animation's ticks, or copy blocks at tick zero. */
+/* The script byte +3 selects three halfwords: the first destination image word,
+ * word count and blend flag. Blend the image at +0x14 toward +0x18 by f0D/f0C
+ * per 5-bit channel, with bit 15 set; without blending, copy 32-byte blocks
+ * from +0x14 only at tick zero. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: one final halfword store, and the original table addresses and record bytes
  * are read without indexing past separately named objects or overlaying unrelated types. */
