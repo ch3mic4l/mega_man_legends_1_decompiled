@@ -4707,25 +4707,24 @@ void func_8011325C(StgRec *arg0) {
  * +0xD0 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8011BC4C[2*i + 2], D_8011BC4D[2*i + 2]) packed as u/v and u+0x1F/v+0x1F into
  * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
 #ifdef NON_MATCHING
+typedef struct { u32 xy0, xy1; } StgQuadSource;
+STATIC_ASSERT(sizeof(StgQuadSource) == 8, stgquadsource_size);
 void func_80113324(StgRec *arg0) {
     u32 *packet; s32 count; s32 next; u32 u; u32 v;
-    count = 0;
-    next = 1;
-    do {
+    for (count = 0; count < 5; count++) {
+        next = count + 1;
         u = D_8011BC4C[next * 2];
         v = D_8011BC4D[next * 2];
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
-        packet[2] = *PS1_P(u32, PS1_A(arg0) + count * 8 + 0xCC); /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
+        packet[2] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
         packet[3] = 0x3DC80000 | u | (v << 8);
-        packet[4] = *PS1_P(u32, PS1_A(arg0) + count * 8 + 0xD0); /* PS1-layout */
+        packet[4] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy1; /* PS1-layout */
         packet[5] = (v << 8) | (u + 0x1F) | 0x2A0000;
         packet[6] = 0x64;
         packet[7] = ((v + 0x1F) << 8) | u;
         packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
-        count = next;
-        next = count + 1;
-    } while (count < 5);
+    }
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80113324);
@@ -5622,7 +5621,7 @@ void func_80114C94(StgRec *arg0) {
 
 /* Effect handler: ages the record (f09 counts up, f0A counts down) and frees it when f0A reaches 0. A kind-4 record
  * (f3) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40 fades with the counter.
- * FUNCTIONAL: the best plain form is 22 lines off and 4 bytes longer (148 B against 144 B, register allocation: the target keeps the copy
+ * FUNCTIONAL: the best plain form is 21 lines off at the expected 144 B (register allocation: the target keeps the copy
  * of the argument in a1 and the counter in a0; docs/hard-m7-stageasm2.md). */
 #ifdef NON_MATCHING
 void func_80114DAC(StgRec *rec) {
@@ -5641,7 +5640,7 @@ void func_80114DAC(StgRec *rec) {
             *(s16 *)((u8 *)fx + 0x28) = size; /* PS1-layout */
             *(s16 *)((u8 *)fx + 0x18) = size; /* PS1-layout */
         }
-        fx->f40 = (age << 19) | (age << 11) | 0x02000000 | (age << 3);
+        fx->f40 = (age << 3) | (((age << 19) | 0x02000000) | (age << 11));
     }
 }
 #else
