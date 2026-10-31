@@ -2430,3 +2430,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st0e 0x80106898` | kept; `actor` | func / parameter | Steps the angle words at +0x54/+0x56 until +0x56 equals the signed target at +0xD6. The helper and object identity remain uncertain. |
+
+## m7-stageasm35 cutscene lift (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x80104344` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and its integer copy each frame; frame 0x96 requests stage 6, entry 1. Public naming waits for the cutscene identity. |
