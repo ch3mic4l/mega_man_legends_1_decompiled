@@ -2403,11 +2403,11 @@ void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 /* Read the signed radius through bytes: the entries share the record's storage. */
 static s16 st14_spark_radius(const u8 *e) {
     s16 value;
-    memcpy(&value, e + 6, sizeof value);
+    memcpy(&value, e + 6, sizeof value); /* PS1-layout */
     return value;
 }
 static void st14_spark_set_radius(u8 *e, s16 value) {
-    memcpy(e + 6, &value, sizeof value);
+    memcpy(e + 6, &value, sizeof value); /* PS1-layout */
 }
 /* Advances four sparks and emits their line packets. */
 void func_801059A8(StgRec *arg0) {
@@ -2416,9 +2416,9 @@ void func_801059A8(StgRec *arg0) {
     u32 i;
     for (i = 0; i < 4; ++i) {
         u8 *e = entries + i * 8;
-        if (e[2] == 0) {
-            s32 angle = (s16)((u16)e[1] << 8);
-            s32 yaw = (s32)e[0] * 128;
+        if (e[2] == 0) { /* PS1-layout */
+            s32 angle = (s16)((u32)e[1] << 8); /* PS1-layout */
+            s32 yaw = (s32)e[0] * 128; /* PS1-layout */
             s32 radial = (rsin(angle) * st14_spark_radius(e)) >> 12;
             s32 height = (rcos(angle) * st14_spark_radius(e)) >> 12;
             u16 x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
@@ -2426,8 +2426,8 @@ void func_801059A8(StgRec *arg0) {
             u16 y0 = (u16)(obj->f38.y + height);
             u16 x1, y1, z1;
             s32 bright;
-            radial = (rsin(angle) * (st14_spark_radius(e) + e[3])) >> 12;
-            height = (rcos(angle) * (st14_spark_radius(e) + e[3])) >> 12;
+            radial = (rsin(angle) * (st14_spark_radius(e) + e[3])) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (st14_spark_radius(e) + e[3])) >> 12; /* PS1-layout */
             x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
             z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
             y1 = (u16)(obj->f38.y + height);
@@ -2436,19 +2436,19 @@ void func_801059A8(StgRec *arg0) {
              * consumes only each low half, so no uninitialised value is needed. */
             func_80105D28((u32)x0 | ((u32)y0 << 16), z0,
                           (u32)x1 | ((u32)y1 << 16), (s16)z1, (u8)bright);
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e[4] != 2)
-                e[4]--;
-            st14_spark_set_radius(e, (u16)st14_spark_radius(e) - e[4]);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e[4] != 2) /* PS1-layout */
+                e[4]--; /* PS1-layout */
+            st14_spark_set_radius(e, (u16)st14_spark_radius(e) - e[4]); /* PS1-layout */
             if (st14_spark_radius(e) < 8) {
-                e[0] = rand() & 0x1f;
-                e[1] = rand() & 0x0f;
-                e[2] = (rand() & 0x3f) + 1;
-                e[3] = D_80115A64[arg0->f03].val + (rand() & 0x1f);
-                e[4] = D_80115A64[arg0->f03].h2;
+                e[0] = rand() & 0x1f; /* PS1-layout */
+                e[1] = rand() & 0x0f; /* PS1-layout */
+                e[2] = (rand() & 0x3f) + 1; /* PS1-layout */
+                e[3] = D_80115A64[arg0->f03].val + (rand() & 0x1f); /* PS1-layout */
+                e[4] = D_80115A64[arg0->f03].h2; /* PS1-layout */
                 st14_spark_set_radius(e, D_80115A64[arg0->f03].h4 + (rand() & 0x3f));
             }
         } else {
-            e[2]--;
+            e[2]--; /* PS1-layout */
         }
     }
 }

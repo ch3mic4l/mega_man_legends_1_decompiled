@@ -32,7 +32,7 @@ void functest_st14_func_801059A8(void) {
     memcpy(save,ps1ram,PS1_RAM_SIZE); memcpy(oldscr,g_scratch,sizeof oldscr);
     for(flag=0;flag<2;flag++) for(case_no=0;case_no<4;case_no++) {
         StgRec *r=(StgRec *)(ps1ram+REC), *obj=(StgRec *)(ps1ram+OBJ);
-        u8 *e=(u8 *)r+0x28, expected[32]; unsigned n=0, draws=10;
+        u8 *e=(u8 *)r+0x28, expected[32]; unsigned n=0, draws=10; /* PS1-layout */
         memset(r,0,sizeof *r); memset(obj,0,sizeof *obj); memset(ps1ram+PACKET,0x5a,128);
         r->f0C=(u8)-3; r->f03=1; obj->f38.x=-100; obj->f38.y=200; obj->f38.z=-300;
         ps1ram[TABLE+8]=13; w16(ps1ram+TABLE+10,7); w16(ps1ram+TABLE+12,200);
@@ -51,7 +51,7 @@ void functest_st14_func_801059A8(void) {
             u8 *packet=ps1ram+PACKET+n*32;
             u16 x0=(u16)(-100+radius),x1=(u16)(-100+radius+q[3]);
             /* Snapshot expected words separately: the real helper fills these slots. */
-            w32(packet+0x14,col); w32(packet+0x1c,(u32)x0|((u32)x1<<16));
+            w32(packet+0x14,col); w32(packet+0x1c,(u32)x0|((u32)x1<<16)); /* PS1-layout */
             draws+=3; n++;
             if(flag && q[4]!=2) q[4]--;
             w16(q+6,(u16)(radius-q[4]));
@@ -66,12 +66,12 @@ void functest_st14_func_801059A8(void) {
         FT_CHECK(rng==draws && trig==n*8 && r32(ps1ram+COUNT)==n);
         FT_CHECK(memcmp(e,expected,32)==0 && r32(g_scratch+0x70)==0x801d0000u+n*32);
         for(i=0;i<n;i++) {
-            u8 *p=ps1ram+PACKET+i*32; u32 xs=r32(p+0x1c);
-            FT_CHECK(r32(p+4)==r32(p+0x14));
-            FT_CHECK(r32(p+8)==((xs&0xffff)|((u32)200<<16)));
+            u8 *p=ps1ram+PACKET+i*32; u32 xs=r32(p+0x1c); /* PS1-layout */
+            FT_CHECK(r32(p+4)==r32(p+0x14)); /* PS1-layout */
+            FT_CHECK(r32(p+8)==((xs&0xffff)|((u32)200<<16))); /* PS1-layout */
             FT_CHECK(r32(p)==((xs>>16)|((u32)200<<16)));
-            FT_CHECK(r32(p+0x10)==((u32)(u16)-300<<16)+(u16)-300);
-            FT_CHECK(r32(p+0x0c)==0x10101 && r32(p+0x18)==0xe1000020);
+            FT_CHECK(r32(p+0x10)==((u32)(u16)-300<<16)+(u16)-300); /* PS1-layout */
+            FT_CHECK(r32(p+0x0c)==0x10101 && r32(p+0x18)==0xe1000020); /* PS1-layout */
         }
     }
     memcpy(ps1ram,save,PS1_RAM_SIZE); memcpy(g_scratch,oldscr,sizeof oldscr); free(save);

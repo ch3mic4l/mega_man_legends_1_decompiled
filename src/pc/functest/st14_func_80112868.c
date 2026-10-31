@@ -20,8 +20,8 @@ static u32 xy(s32 x,s32 y) { return (u16)x | ((u32)(u16)y<<16); }
 static void expect_move(u8 *buf,int index,int x,int y,int width,int height,int dx,int dy,u32 old_link) {
     u8 *p=buf+index*24;
     w32(p,((width && height)?0x05000000u:0)|old_link);
-    w32(p+4,0x01000000u); w32(p+8,0x80000000u);
-    w32(p+12,xy(x,y)); w32(p+16,xy(dx,dy)); w32(p+20,xy(width,height));
+    w32(p+4,0x01000000u); w32(p+8,0x80000000u); /* PS1-layout */
+    w32(p+12,xy(x,y)); w32(p+16,xy(dx,dy)); w32(p+20,xy(width,height)); /* PS1-layout */
 }
 void functest_st14_func_80112868(void) {
     u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE];

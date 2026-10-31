@@ -22,7 +22,7 @@ void functest_st14_func_8010C39C(void) {
     memcpy(saved,r,sizeof saved);
     for(flag=0;flag<2;flag++) for(active=0;active<2;active++)
     for(mode=0;mode<3;mode++) for(state=0;state<2;state++) {
-        u32 bits=flag; memset(r,0,sizeof *r); memcpy((u8 *)r+0x35c,&bits,4);
+        u32 bits=flag; memset(r,0,sizeof *r); memcpy((u8 *)r+0x35c,&bits,4); /* PS1-layout */
         r->f44=-31; r->f46=29; r->f48=-23; r->f4E=7;
         r->f74=active?0x80:0; r->f09=mode==0?6:mode==1?5:7; r->state=state?255:4;
         want_x=flag?0:-31; want_y=29; want_z=flag?0:-23;

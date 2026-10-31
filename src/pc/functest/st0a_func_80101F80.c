@@ -42,8 +42,8 @@ void functest_st0a_func_80101F80(void) {
         memset(r,0,sizeof *r); memcpy(ps1ram+TABLE+m*4,&target,4);
         r->f00=3; r->f01=0x35; r->f09=m; r->state=7; r->f0B=8; r->fAC=0x7f;
         r->pos=(StgPos){-25,0,45,99}; r->sub.flags=flags[k]; r->f352=cooldown; r->f37E=(s==1 && v==1)?1:0; r->f80=speeds[s];
-        memset((u8 *)r+0x1c,0x69,16); memset((u8 *)r+0x54,0x39,8);
-        memcpy(oldfix,(u8 *)r+0x1c,16); memcpy(oldrot,(u8 *)r+0x54,8);
+        memset((u8 *)r+0x1c,0x69,16); memset((u8 *)r+0x54,0x39,8); /* PS1-layout */
+        memcpy(oldfix,(u8 *)r+0x1c,16); memcpy(oldrot,(u8 *)r+0x54,8); /* PS1-layout */
         changed=v; calls_rand=calls_step=calls_restart=calls_free=calls_effect=calls_collision=0;
         ft_gen_hook=generic; ft_hook_func_80031824=release_actor; ft_hook_func_800341BC=effect;
         pc_r4_install(&table); st0a__func_80101F80((u8 *)r); pc_r4_install(NULL);
@@ -56,7 +56,7 @@ void functest_st0a_func_80101F80(void) {
         FT_CHECK(r->state==((flags[k]&1)?0:7) && r->f0B==((flags[k]&1)?0:8));
         FT_CHECK(r->sub.flags==(flags[k]&~1));
         FT_CHECK(r->f352==(cooldown? (u16)(cooldown-1):0) && r->f37E==0);
-        FT_CHECK(memcmp((u8 *)r+0x2c,&r->pos,8)==0 && memcmp((u8 *)r+0x34,oldfix,16)==0 && memcmp((u8 *)r+0x5c,oldrot,8)==0);
+        FT_CHECK(memcmp((u8 *)r+0x2c,&r->pos,8)==0 && memcmp((u8 *)r+0x34,oldfix,16)==0 && memcmp((u8 *)r+0x5c,oldrot,8)==0); /* PS1-layout */
     }
     memcpy(ps1ram,saved,PS1_RAM_SIZE); free(saved);
 }
