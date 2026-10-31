@@ -12,3 +12,23 @@ Merged baseline: `dcb6b2143f026de05496bc37bcbdd89a4d9751d7`.
 
 Distances measured with `tools/diff.py FUNC --nonmatching` after `make expected`.
 The renderer entries are forwarders; the shared body is outside their symbol extents.
+
+## Renderer pair
+
+The independent `Tile_faces` test landed first in `5f87bb49c`, before source
+probes. Its first valid run rejected 64 dirty-OT cases in the old C; GTE and
+callback traces agreed. The assembly ORs the entire old slot into the packet
+and clears the slot's high byte. The shared fix preserves those whole-word
+stores and gives coordinate products defined modulo-32-bit semantics, with
+SLLV counts masked to 31. Face corners, UV records, tile headers and packets
+now have checked PS1 layouts. No compiler flags changed (`-O2 -G32`).
+
+| Function | Start | End | Form | Built/expected B | Remaining difference |
+| --- | ---: | ---: | --- | ---: | --- |
+| `func_80021B14` | 433 | 427 | FUNCTIONAL | 1384/1740 | Inlined shared typed body; corner loop, packet selection and allocation differ from scalar asm |
+| `func_8002235C` | 460 | 455 | FUNCTIONAL | 1532/1848 | Same typed form; additional subdivision paths and register allocation differ |
+
+Typed non-inline still produced 32-byte forwarders (433/460 lines). Ordinary
+`static inline` improved both. Four expanded corner blocks produced 431/455
+lines at 1576/1720 B and were rejected in favour of the loop. The body stays
+FUNCTIONAL; neither is within eight lines, so no permuter is warranted.

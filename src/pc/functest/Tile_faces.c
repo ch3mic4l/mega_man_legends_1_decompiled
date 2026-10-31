@@ -167,14 +167,16 @@ void functest_Tile_faces(void) {
     RtReg regions[] = {{"UV table",PS1_A(D_800BADB0) & 0x1FFFFF,256}, {"input", IN-4, 0x204},
                        {"OT/packets",LT_WIN,LT_WIN_LEN}, {"scratch",RT_SP,0x400}};
     static const u32 flags[] = {0,1,2,3,0x80,0x81,0x82,0x83,0x8000,0x802C};
-    u32 f, sub, row, mut, killed[6] = {0};
+    u32 f, sub, row, mut, sc, killed[6] = {0};
+    static const u8 scales[] = {0,30,31,32,33,255};
     rt_use(regions,4);
-    for (sub = 0; sub < 2; sub++) for (f = 0; f < sizeof(flags)/sizeof(flags[0]); f++) for (row = 0; row < 12; row++) {
+    for (sc=0;sc<sizeof(scales);sc++) for (sub = 0; sub < 2; sub++) for (f = 0; f < sizeof(flags)/sizeof(flags[0]); f++) for (row = 0; row < 12; row++) {
         const char *d;
         u32 bits = (row & 1 ? TRI : 0) | (row & 2 ? TWO : 0);
-        int n = row == 0 ? 0 : row == 3 ? 6 : ((row & 2) || row == 8 ? 3 : 1);
+        int n = row == 0 ? 0 : sc ? 1 : row == 3 ? 6 : ((row & 2) || row == 8 ? 3 : 1);
+        if (sc && (flags[f] & 0x80)) continue;
         int y = row < 4 ? -32 : row < 8 ? 0 : 32;
-        setup(flags[f],bits,n,row & 1,y,0);
+        setup(flags[f],bits,n,row & 1,y,scales[sc]);
         if (row == 11) g_scratch[0x78] = 1;
         rt_grab(&before); rt_snap_outside();
         memset(traces,0,sizeof(traces)); trace=&traces[0]; active=1;
@@ -191,7 +193,7 @@ void functest_Tile_faces(void) {
         FT_CHECK(!memcmp(traces,traces+1,sizeof(Trace)));
         /* Literal zero-face case: no command/callback, no write pointer movement. */
         if (!n) { FT_CHECK(!traces[0].n); FT_CHECK(sr32(0x70)==PS1_KSEG0_BASE+LT_PRIM); FT_CHECK(sr32(0x1C4)==0x001D0000); }
-        if (sub == 0 && f == 0 && row == 1) {
+        if (sc == 0 && sub == 0 && f == 0 && row == 1) {
             /* H=256, z={512,512,576}: farthest/8=72. The dirty OT
              * word is 0x4B200120; the length OR makes the tag 0x4F200120. */
             FT_CHECK(rt_r32(&expected,LT_PRIM)==0x4F200120u);
@@ -205,6 +207,9 @@ void functest_Tile_faces(void) {
             if (rt_diff(&mutated,&expected)) killed[mut]++;
         }
     }
-    for (mut=1;mut<=5;mut++) FT_CHECK(killed[mut]>0);
+    for (mut=1;mut<=5;mut++) {
+        printf("Tile_faces mutant %u killed by %u cases\n",mut,killed[mut]);
+        FT_CHECK(killed[mut]>0);
+    }
     FT_CHECK(!rt_fail);
 }
