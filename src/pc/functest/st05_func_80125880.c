@@ -115,7 +115,7 @@ void functest_st05_func_80125880(void){
     static const s16 dy[]={-32768,-17,-16,-15,0,15,16,17,32767};
     u8 *save=malloc(PS1_RAM_SIZE);u32 i,j;int want;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);
-    pc_r4_install(&table);ft_gen_hook=hook;ft_hook_debris=hook;ft_hook_func_8002FEA4=move;ft_hook_RotMatrixYXZ=rot;ft_hook_ScaleMatrix=scale;ft_hook_func_8001A050=sound;ft_hook_func_800341BC=effect;
+    pc_r4_install(&table);ft_stage_e3f0_wrap=1;ft_gen_hook=hook;ft_hook_debris=hook;ft_hook_func_8002FEA4=move;ft_hook_RotMatrixYXZ=rot;ft_hook_ScaleMatrix=scale;ft_hook_func_8001A050=sound;ft_hook_func_800341BC=effect;
     for(i=0;i<3024;i++){
         ram=initial;memset(ram,0xA6,PS1_RAM_SIZE);for(j=0;j<0x500;j++)ram[REC+j]=(u8)rnd();
         sw(0x1323C0+(i%3)*4,HBASE);ram[REC+9]=(u8)(i%3);ram[REC+3]=(u8)(i%3);ram[REC+11]=(u8)(i%5==0);
@@ -129,5 +129,5 @@ void functest_st05_func_80125880(void){
         memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st05__func_80125880((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);FT_CHECK(memcmp(expected,ps1ram,PS1_RAM_SIZE)==0);
     }
-    ft_gen_hook=NULL;ft_hook_debris=NULL;ft_hook_func_8002FEA4=NULL;ft_hook_RotMatrixYXZ=NULL;ft_hook_ScaleMatrix=NULL;ft_hook_func_8001A050=NULL;ft_hook_func_800341BC=NULL;pc_r4_install(NULL);memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
+    ft_stage_e3f0_wrap=0;ft_gen_hook=NULL;ft_hook_debris=NULL;ft_hook_func_8002FEA4=NULL;ft_hook_RotMatrixYXZ=NULL;ft_hook_ScaleMatrix=NULL;ft_hook_func_8001A050=NULL;ft_hook_func_800341BC=NULL;pc_r4_install(NULL);memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
 }

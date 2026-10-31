@@ -489,6 +489,7 @@ u8 *__wrap_func_80031518(void) {
  * other generic-hook fixtures can reach the real functions. */
 int ft_st05_collision_wrap;
 int ft_st1a_tone_wrap;
+int ft_stage_e3f0_wrap;
 void __real_func_8001D854(u8 a);
 void __wrap_func_8001D854(u8 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1D854, FTG_ARG(a), 0, 0);
@@ -498,6 +499,7 @@ void __wrap_func_8001D854(u8 a) {
 void __real_func_8001E3F0(s32 a);
 void __wrap_func_8001E3F0(s32 a) {
     if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
+    else if (ft_stage_e3f0_wrap && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
     else __real_func_8001E3F0(a);
 }
 s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
@@ -1821,7 +1823,6 @@ FTG_D(FTG_ST08_1604, st08__func_80101604, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
 FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 
-FTG_V(FTG_E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)
 
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
 FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)
