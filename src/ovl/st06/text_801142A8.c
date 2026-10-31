@@ -354,28 +354,27 @@ void func_80114CFC(StgRec *r) {
     func_80114F48(r);
 }
 
-/* If fA7 is negative: copies pos to pos2, calls func_8011505C(rec, f0B >> 1), decrements f0B and sets pos to f2C8.pos plus f44/f46/f48 each
- * multiplied by (new f0B * 0x32) and shifted right 12; when f0B reaches 0 it adds 1 to f08. Whatever fA7 is, it then stores f0B in f2C8.f14
- * and calls func_80032538(rec) and func_800334C4(rec). */
+/* Returns along the saved position as the byte countdown expires, clearing its occupancy bit.
+ * Saves the countdown before animation and pose updates. The actor identity is unknown. */
 void func_80114DC4(StgRec *rec) {
-    StgSaved06 *base = &rec->f2C8;
-    s32 step_off;
+    StgSaved06 *saved = &rec->f2C8;
+    s32 distance;
     u8 frames_left; /* NEEDED: u32/s32 gives 7 lines off, 280 vs 288 B. */
 
     if (rec->fA7 < 0) {
         *(Bytes8 *)&((StgMove *)rec)->pos2 = *(Bytes8 *)&((StgMove *)rec)->pos; /* PS1-layout */
         func_8011505C(rec, rec->f0B >> 1);
         frames_left = rec->f0B - 1;
-        step_off = frames_left * 0x32;
+        distance = frames_left * 0x32;
         rec->f0B = frames_left;
-        rec->pos.x = base->pos.x + ((rec->f44 * step_off) >> 0xC);
-        rec->pos.y = base->pos.y + ((rec->f46 * step_off) >> 0xC);
-        rec->pos.z = base->pos.z + ((rec->f48 * step_off) >> 0xC);
+        rec->pos.x = saved->pos.x + ((rec->f44 * distance) >> 0xC);
+        rec->pos.y = saved->pos.y + ((rec->f46 * distance) >> 0xC);
+        rec->pos.z = saved->pos.z + ((rec->f48 * distance) >> 0xC);
         if (rec->f0B == 0) {
             rec->f08 += 1;
         }
     }
-    base->f14 = rec->f0B;
+    saved->f14 = rec->f0B;
     func_80032538(rec);
     func_800334C4((u8 *)rec);
 }
