@@ -34,6 +34,12 @@ FtObjProbe *ft_hook_func_80030628;
 FtSteer *ft_hook_func_80033F04;
 FtHitFx *ft_hook_func_80035724;
 FtFx47228 *ft_hook_func_80047228;
+void (*ft_hook_func_80047C84)(u8 *rec);
+void __real_func_80047C84(u8 *rec);
+void func_80047C84(u8 *rec) {
+    if (ft_hook_func_80047C84) ft_hook_func_80047C84(rec);
+    else __real_func_80047C84(rec);
+}
 FtCamAim *ft_hook_func_80037FB4;
 FtSceneSetup *ft_hook_Scene_view_draw;
 FtMapCull *ft_hook_Map_cell_cull;
@@ -479,6 +485,30 @@ u8 *__wrap_func_80031518(void) {
         return ft_gen_hook != NULL ? (s32)ft_gen_hook(K, FTG_ARG(A), FTG_ARG(B), FTG_ARG(C)) : __real_##NAME CALL; \
     }
 
+/* st05_func_801188C0 opts into collision IDs; st1a_func_8011BA74 opts
+ * into FTG_D854. st08_func_801018CC opts into FTG_D854 / FTG_E3F0;
+ * st05_func_80125880 opts into FTG_E3F0 only. Other generic-hook
+ * fixtures keep the real functions (including func_80016798). */
+int ft_st05_collision_wrap;
+int ft_st1a_tone_wrap;
+int ft_st08_wrap;
+int ft_st05_fade_wrap;
+void __real_func_8001D854(u8 a);
+void __wrap_func_8001D854(u8 a) {
+    if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1D854, FTG_ARG(a), 0, 0);
+    else if ((ft_st1a_tone_wrap || ft_st08_wrap) && ft_gen_hook) ft_gen_hook(FTG_D854, FTG_ARG(a), 0, 0);
+    else __real_func_8001D854(a);
+}
+void __real_func_8001E3F0(s32 a);
+void __wrap_func_8001E3F0(s32 a) {
+    if (ft_st05_collision_wrap && ft_gen_hook) ft_gen_hook(FTG_1E3F0, FTG_ARG(a), 0, 0);
+    else if ((ft_st08_wrap || ft_st05_fade_wrap) && ft_gen_hook) ft_gen_hook(FTG_E3F0, FTG_ARG(a), 0, 0);
+    else __real_func_8001E3F0(a);
+}
+s32 __real_func_8004AC8C(SVECTOR *a, s32 b);
+s32 __wrap_func_8004AC8C(SVECTOR *a, s32 b) {
+    return ft_st05_collision_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_4AC8C, FTG_ARG(a), FTG_ARG(b), 0) : __real_func_8004AC8C(a, b);
+}
 FTG_R(FTG_42238, func_80042238, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, func_8001F1DC, (void), (), 0, 0, 0)
@@ -517,7 +547,6 @@ FTG_V(FTG_B314, func_8001B314, (void), (), 0, 0, 0)
 FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, Moji_work_stop_all, (void), (), 0, 0, 0)
 FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
-FTG_V(FTG_D854, func_8001D854, (u8 n), (n), n, 0, 0)
 /* The message-window test runs this query for real with its generic hook set. */
 FtCdReady *ft_hook_cd_ready;
 s32 __real_func_8001D878(void);
@@ -1799,7 +1828,6 @@ FTG_D(FTG_ST08_1604, st08__func_80101604, (StgRec *a), (a), a, 0, 0)
 FTG_D(FTG_ST08_1798, st08__func_80101798, (void), (), 0, 0, 0)
 FTG_D(FTG_ST08_1858, st08__func_80101858, (void), (), 0, 0, 0)
 
-FTG_V(FTG_E3F0, func_8001E3F0, (s32 a), (a), a, 0, 0)
 
 /* m7-ovlbig3: exact production types; same-overlay calls need strong doubles. */
 FTG_R(FTG_DIST303CC, func_800303CC, (StgPos *a, StgPos *b), (a,b), a,b,0)

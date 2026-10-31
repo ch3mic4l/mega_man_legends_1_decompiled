@@ -113,7 +113,7 @@ void functest_st1a_func_8011BA74(void) {
     u8 saved[SIZE]; s16 saved_sines[64]; u32 saved_table=D_8009884C;
     FtAlloc *old_alloc=ft_hook_func_80031518; FtProbeRec *old_probe=ft_hook_func_80048E6C;
     FtMove *old_move=ft_hook_func_8002FEA4; FtPoolHook *old_pool=ft_hook_pool;
-    FtGenHook *old_gen=ft_gen_hook; unsigned i,phase;
+    FtGenHook *old_gen=ft_gen_hook; int old_tone_wrap=ft_st1a_tone_wrap; unsigned i,phase;
     const s32 results[]={INT_MIN,INT_MAX,-65537,65536,-1,0,32767,-32768};
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_sines,D_800BBCF8,sizeof saved_sines);
     for(i=0;i<64;i++) D_800BBCF8[i]=(s16)(i*1777u+32760u);
@@ -130,10 +130,10 @@ void functest_st1a_func_8011BA74(void) {
         memcpy(expected,initial,SIZE); memset(&wanted,0,sizeof wanted); image=expected; logp=&wanted; freed=0; model();
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual); image=ps1ram+BASE; logp=&actual; freed=0;
         D_8009884C=address(TABLE); ft_hook_func_80031518=allocate; ft_hook_func_80048E6C=probe;
-        ft_hook_func_8002FEA4=move; ft_hook_pool=release; ft_gen_hook=sound;
+        ft_hook_func_8002FEA4=move; ft_hook_pool=release; ft_gen_hook=sound; ft_st1a_tone_wrap=1;
         st1a__func_8011BA74((StgRec *)(ps1ram+BASE+REC));
         ft_hook_func_80031518=old_alloc; ft_hook_func_80048E6C=old_probe;
-        ft_hook_func_8002FEA4=old_move; ft_hook_pool=old_pool; ft_gen_hook=old_gen;
+        ft_hook_func_8002FEA4=old_move; ft_hook_pool=old_pool; ft_gen_hook=old_gen; ft_st1a_tone_wrap=old_tone_wrap;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
         FT_CHECK(D_8009884C==address(TABLE));
     }
