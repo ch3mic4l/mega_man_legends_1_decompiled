@@ -2837,7 +2837,7 @@ s32 func_80040818(u8 *rec) {
     s32 floor;
     s32 chk;
 
-    b2 = *(SVECTOR *)(rec + 0x14);
+    *(Bytes8 *)&b2 = *(Bytes8 *)(rec + 0x14); /* PS1-layout: eight position bytes at actor +0x14 */
     b1 = b2;
     if (*(s8 *)(rec + 0x74) == 0) {
         return 0;
@@ -2898,14 +2898,14 @@ s32 func_80040818(u8 *rec) {
     }
     *(s16 *)(rec + 0x14) += d.vx;
     *(s16 *)(rec + 0x16) = floor + 0x98;
-    *(s32 *)(rec + 0x20) = (floor + 0x98) << 16;
-    *(s16 *)(rec + 0x56) = turn << 10;
+    *(s32 *)(rec + 0x20) = (s32)((u32)(floor + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
+    *(s16 *)(rec + 0x56) = (u32)turn << 10; /* PS1-layout: actor heading */
     *(s16 *)(rec + 0x116) = 0;
     rec[0x112] = 0;
     *(s16 *)(rec + 0x18) += d.vz;
     func_80039A38(PS1_A(D_80097D9C));
     rec[9] = 0xD;
-    *(s16 *)(rec + 0xA) = turn << 8;
+    *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;
 }
 #else
