@@ -23,7 +23,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st00 func_80111718` | 0 | 0 | FUNCTIONAL unchanged | 248 / 248 | Foreign family: st09, st1a, st1d (includes conservative unverified candidate); Recorded exclusion: parked constant (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_80111810` | 129 | 129 | FUNCTIONAL unchanged | 1228 / 1216 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st00 func_80112568` | 36 | 36 | FUNCTIONAL unchanged | 376 / 372 | Foreign family: st09 |
-| `st00 func_801129D4` | 8 | 8 | FUNCTIONAL unchanged | 224 / 224 | Eligible; Typed matrix stays 8; state-byte load/store placement and relocation spelling differ; farm j428 pending |
+| `st00 func_801129D4` | 8 | 8 | FUNCTIONAL unchanged | 224 / 224 | Eligible; Typed matrix stays 8; j428 best reorders the state increment before initialization, rejected; state-byte load/store placement and relocation spelling differ |
 | `st00 func_80112E80` | 2 | 2 | FUNCTIONAL unchanged | 240 / 240 | Recorded exclusion: unused frame locals (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_80112F70` | 14 | 14 | FUNCTIONAL unchanged | 160 / 160 | Recorded exclusion: unused frame locals (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st00 func_80114170` | 9 | 9 | FUNCTIONAL unchanged | 512 / 512 | Foreign family: st09; Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
@@ -34,7 +34,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st06 func_80104344` | 13 | 13 | FUNCTIONAL unchanged | 176 / 176 | Recorded exclusion: recorded store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80105234` | 14 | 14 | FUNCTIONAL unchanged | 180 / 180 | Recorded exclusion: recorded store order (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
 | `st06 func_80105D20` | 0 | 0 | FUNCTIONAL unchanged | 2296 / 2296 | Recorded exclusion: unused frame local (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st06 func_801067CC` | 5 | 5 | FUNCTIONAL unchanged | 180 / 176 | Eligible; Typed row index stays 5; pointer loop worsens to 11; initialization/loop scheduling differs; farm j427 pending |
+| `st06 func_801067CC` | 5 | 5 | FUNCTIONAL unchanged | 180 / 176 | Eligible; Typed row index stays 5; pointer loop worsens to 11; j427 best adds duplicate branches and an empty loop, rejected; initialization/loop scheduling differs |
 | `st06 func_80108520` | 92 | 92 | FUNCTIONAL unchanged | 684 / 644 | Foreign family: st05, st0a, st0c, st10, st11 (includes conservative unverified candidate) |
 | `st06 func_80108F6C` | 4 | 4 | FUNCTIONAL unchanged | 388 / 388 | Foreign family: st05, st0a, st0c, st10, st11 |
 | `st06 func_8010C0F4` | 2 | 2 | FUNCTIONAL unchanged | 280 / 280 | Recorded exclusion: overlapping store (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
@@ -113,7 +113,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st19 func_8010ABC0` | 175 | 175 | FUNCTIONAL unchanged | 712 / 764 | Foreign family: st0a, st0b |
 | `st19 func_8010B64C` | 44 | 44 | FUNCTIONAL unchanged | 436 / 424 | Foreign family: st03, st05, st08, st0c, st12, st1b |
 | `st19 func_8010FCD4` | 72 | 72 | FUNCTIONAL unchanged | 384 / 436 | Recorded exclusion: PS1_RESIDUE uninitialized output (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
-| `st19 func_80110630` | 1 | 1 | FUNCTIONAL unchanged | 148 / 148 | Eligible; Sentinel switch stays 1; callback argument move / jalr delay slot differs; farm j426 pending |
+| `st19 func_80110630` | 1 | 1 | FUNCTIONAL unchanged | 148 / 148 | Eligible; Sentinel switch stays 1; j426 zero score adds redundant state reads and an empty conditional, rejected; callback argument move / jalr delay slot differs |
 | `st19 func_80111458` | 10 | 10 | FUNCTIONAL unchanged | 256 / 268 | Recorded exclusion: Raw-offset read scheduling device; hard-m7-stageasm4 and hard-m7-sw29 |
 | `st19 func_80111B1C` | 23 | 23 | FUNCTIONAL unchanged | 236 / 236 | Recorded exclusion: Recorded output-store order device; hard-dwaudit and hard-m7-smallasm1 |
 | `st19 func_80113048` | 1 | 1 | FUNCTIONAL unchanged | 236 / 236 | Recorded exclusion: early single-use pointer (hard-m7-devsweep2/3, stageasm38/40/41, farmhits24) |
@@ -143,6 +143,20 @@ Historical exclusion audit: the inventory above distinguishes guarded production
 
 - Third hand probes: st17 signed-rand form worsens 31 to 41 lines (672/668 B); fixed-position subrecord stays 32 (1092/1096 B); st06 nested wait gate stays 47 (708/728 B). Scratch only; production remains unchanged.
 - History-only follow-up for the two st00 sequence steppers: read the shared `8010C6B8` heading in hard-m7-swfix14. The PS1_P_LOW replacement and retained counter-address variants were already tried there, so they were not repeated here.
+
+### Completed protected search audit
+
+All three task-local clients exited 0. Each search used four cores, an immutable entry signature and immutable real direct-callee declarations. The st19 search stopped on score zero after 432 seconds; st06 and st00 exhausted their 1,800-second budgets (farm rc 124, normal search timeout). A search completion is not an equivalence verdict.
+
+| Queue / farm job | Best permuter score | Recompiled candidate lines; bytes / expected | Decision |
+|---|---:|---|---|
+| j426 / wnaism1d, st19 `80110630` | 0 | 0; 148 / 148 | Reject: adds `new_var = rec->state && rec->state` and an empty `if (new_var && rec->state)`. No gameplay reason explains the reads or conditional. Removing the entire addition restores 1 line, 148 / 148 B. |
+| j427 / wnbb5yle, st06 `801067CC` | 50 | 7; 176 / 176 | Reject: duplicates the same call/write in both arms of `if (i)` and inserts an empty `do {} while (0)`. Removing both devices restores 5 lines, 180 / 176 B. |
+| j428 / wnbcfhpw, st00 `801129D4` | 30 | 10; 224 / 224 | Reject: moves `f08 += 1` before `f0D`, color and matrix initialization solely for scheduling. Restoring the completion order returns 8 lines, 224 / 224 B. |
+
+The figures above recompile each returned body in its full original translation unit and use the inventory's linked-ELF comparison; permuter scores are a separate metric. The st19 runner-up (score 5) and all three score-10 forms assign new pointer locals inside the switch before its first label: execution skips those assignments, then the callback uses an uninitialized pointer. They are rejected as UB. The st06 next candidate also retains the empty loop and parks constant 1 in a local; st00's other candidate adds unused assignment locals and retains the early state increment. No candidate was installed in production.
+
+Returned files are local build artifacts under `build/us/stageasm47/farm-<seed-tag>/`; candidate-versus-clean whole-unit measurements are in `/tmp/stageasm47-audit-unit.log`. Production end figures remain equal to start throughout the inventory. The bounded round ends here: nine new hand probes and three protected searches, no retained source/test/tool changes or promotions. The five eligible functions with no new probe are st06 `8011EEBC`, st00 `8010D9A8`, `8010E6E0`, `8011917C`, and st19 `80104124`; their distances remain in the ranking below. No new test or naming commit is due.
 
 ## Remaining eligible ranking
 
