@@ -1,0 +1,96 @@
+# m7-stageasm44 r1: st0a/st0b FUNCTIONAL retries
+
+## Step 0: merged baseline inventory
+
+Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; bytes are built/expected symbol extents, not padded section sizes. `tools/dupes.py --list` supplies the exact/relocation-normalized family exclusions. Active overlays: lane3 st05/st08/st09/st13/st04/st1e; decomp st0c/st0d/st10/st11; lane4 st1a/st1d. The never-touch families in the brief have no additional member in this pool. A zero-line FUNCTIONAL result does not override a recorded device ruling. Historical same-address names in other overlays are not exclusions.
+
+23 FUNCTIONAL in st0a; 37 FUNCTIONAL in st0b. Plain ASM: **none in either overlay**, checked against expected function symbols and preprocessed MATCHING/FUNCTIONAL tiers.
+
+| Overlay / function | Lines off | Built/expected B | Eligibility / exclusion |
+|---|---:|---:|---|
+| st0a `func_8010037C` | 0 | 360/360 | active family: st11:func_8010011C, st1d:func_801002F8 |
+| st0a `func_80101F80` | 92 | 684/644 | active family: st05:func_8010A9EC, st0c:func_80101E90, st10:func_80101510, st11:func_801007CC |
+| st0a `func_801029CC` | 4 | 388/388 | active family: st05:func_8010B438, st0c:func_801028DC, st10:func_80101F5C, st11:func_80101218 |
+| st0a `func_801056F0` | 0 | 364/364 | active family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
+| st0a `func_801091F0` | 19 | 164/164 | active family: st0d:func_80109324 |
+| st0a `func_80109294` | 31 | 208/208 | active family: st0d:func_801093C8 |
+| st0a `func_801099DC` | 239 | 1172/1328 | active family: st0c:func_8010695C, st10:func_80106680, st11:func_80105298 |
+| st0a `func_8010A02C` | 255 | 1248/804 | active family: st0c:func_80106FAC, st10:func_80106CD0, st11:func_801058E8 |
+| st0a `func_8010A350` | 13 | 200/212 | active family: st0c:func_801072D0, st10:func_80106FF4, st11:func_80105C0C |
+| st0a `func_8010AC9C` | 38 | 368/316 | active family: st0c:func_80107C1C, st10:func_80107940, st11:func_80106558 |
+| st0a `func_8010B548` | 116 | 544/456 | active family: st0c:func_801084C8, st10:func_801081EC, st11:func_80106E04 |
+| st0a `func_8010B0A8` | 143 | 832/716 | active family: st0c:func_80108028, st10:func_80107D4C, st11:func_80106964 |
+| st0a `func_8010B444` | 7 | 260/260 | active family: st0c:func_801083C4, st10:func_801080E8, st11:func_80106D00 |
+| st0a `func_8010B710` | 8 | 84/88 | active family: st0c:func_80108690, st10:func_801083B4, st11:func_80106FCC |
+| st0a `func_8010B768` | 8 | 84/88 | active family: st0c:func_801086E8, st10:func_8010840C, st11:func_80107024 |
+| st0a `func_8010BECC` | 4 | 468/468 | D4 brightness constant, hard-m7-devsweep1.md:57 |
+| st0a `func_8010E8A0` | 21 | 172/188 | D7 raw pointer, hard-m7-devsweep2.md:243 |
+| st0a `func_8010CB1C` | 2 | 152/152 | parked constant, hard-m7-devsweep1.md:55 |
+| st0a `func_80110AC4` | 172 | 688/668 | eligible |
+| st0a `func_80110D60` | 175 | 712/764 | eligible |
+| st0a `func_80111680` | 26 | 264/264 | D4 parked limit, hard-m7-devsweep2.md:42 |
+| st0a `func_80112638` | 38 | 220/244 | active family: st05:func_80122764, st09:func_80113878, st13:func_80102C7C |
+| st0a `func_801131C4` | 14 | 1032/1032 | active family: st05:func_80126990, st0c:func_8010A5E0, st10:func_8010AF9C, st11:func_801076F8 |
+| st0b `func_8010179C` | 0 | 200/200 | early read/pointer, hard-m7-devsweep2.md:386 |
+| st0b `func_8010295C` | 0 | 332/332 | recorded extent/device demotion, hard-m7-devsweep2.md:456; raw sub-record pointer held across call remains |
+| st0b `func_80103858` | 0 | 104/104 | D7 raw pointer, hard-m7-devsweep2.md:244 |
+| st0b `func_80104364` | 0 | 160/160 | D7 raw pointer, hard-m7-devsweep2.md:245 |
+| st0b `func_801045F8` | 0 | 772/772 | D4 constant, hard-m7-devsweep1.md:58 |
+| st0b `func_801048FC` | 276 | 1968/2076 | eligible |
+| st0b `func_80106E4C` | 1 | 288/288 | D7 raw pointer, hard-m7-devsweep2.md:247 |
+| st0b `func_80105118` | 12 | 664/664 | D4 constant, hard-m7-devsweep1.md:56 |
+| st0b `func_801058E4` | 135 | 1244/1252 | eligible |
+| st0b `func_80105DF4` | 142 | 712/748 | raw alias store used to force load order, hard-m7-swarm31.md:12 |
+| st0b `func_80106278` | 21 | 728/728 | D7 raw pointer, hard-m7-devsweep2.md:246 |
+| st0b `func_801071D0` | 29 | 212/200 | eligible |
+| st0b `func_80107F78` | 16 | 364/364 | active family: st04:func_80102E34, st05:func_8010E0D8, st08:func_8010386C, st0c:func_80103990, st0d:func_801060A4, st10:func_80103010, st11:func_801022CC, st13:func_80109BEC, st1a:func_8010A218 |
+| st0b `func_80109DF4` | 7 | 428/428 | active family: st0d:func_801085AC |
+| st0b `func_8010AB6C` | 0 | 164/164 | active family: st0d:func_80109324 |
+| st0b `func_8010AC10` | 0 | 208/208 | active family: st0d:func_801093C8 |
+| st0b `func_8010ACE0` | 0 | 228/228 | active family: st0d:func_80109498 |
+| st0b `func_8010B6D8` | 0 | 508/508 | early read/pointer, hard-m7-devsweep2.md:393 |
+| st0b `func_8010D118` | 0 | 368/368 | early read/pointer, hard-m7-devsweep2.md:394 |
+| st0b `func_8010F3B8` | 20 | 224/224 | active family: st10:func_8010A584 |
+| st0b `func_801102A4` | 172 | 688/668 | eligible |
+| st0b `func_80110540` | 175 | 712/764 | eligible |
+| st0b `func_80111558` | 0 | 244/244 | active family: st05:func_80122764, st09:func_80113878, st13:func_80102C7C |
+| st0b `func_80111E90` | 25 | 364/372 | active family: st0d:func_801042D0 |
+| st0b `func_80112D10` | 7 | 520/520 | D8 primitive view, hard-m7-devsweep1.md:76 |
+| st0b `func_80113324` | 43 | 248/236 | eligible |
+| st0b `func_80115068` | 72 | 540/520 | D5 frame pad, hard-m7-smallasm2.md:30 |
+| st0b `func_80114A14` | 12 | 272/272 | duplicate colour store in best historical permuter form, hard-m7-smallasm1.md:32; 12-line plain form retained |
+| st0b `func_80114DAC` | 22 | 148/144 | eligible |
+| st0b `func_80114E5C` | 2 | 192/192 | store order device, hard-m7-devsweep2.md:396 |
+| st0b `func_80115270` | 74 | 540/520 | D5 frame pad, hard-m7-smallasm2.md:30 and hard-m7-swfix7.md:11 |
+| st0b `func_80115780` | 144 | 408/620 | active family: st0d:func_8010B29C |
+| st0b `func_80115BCC` | 118 | 484/660 | active family: st0d:func_8010B6E8 |
+| st0b `Stg_anim_palette_step` | 11 | 500/500 | active family: st05:func_8012D61C, st08:func_80111748, st0d:func_80109D2C, st13:func_80113D98, st1a:func_8012B63C, st1d:func_80112870, st1e:func_801034B8 |
+| st0b `func_80116728` | 46 | 772/772 | eligible |
+| st0b `func_80117B14` | 56 | 296/316 | eligible |
+| st0b `func_80117F30` | 120 | 1180/1228 | split packet read / early link pointer, hard-m7-swarm31.md:16 |
+
+## Eligible retry order
+
+The device exclusion includes historical rejected near-matches even when the current FUNCTIONAL body is device-free. The old extra-argument reading for `func_801071D0` is superseded by the real three-argument declaration; no extra arguments will be introduced. The initial scratch colour-packing probe for `func_80114A14` was discarded after the historical duplicate-store exclusion was confirmed; its repository body was never changed.
+
+| Rank | Overlay / function | Start lines | Start B |
+|---:|---|---:|---:|
+| 1 | st0a `func_80110AC4` | 172 | 688/668 |
+| 2 | st0a `func_80110D60` | 175 | 712/764 |
+| 3 | st0b `func_801048FC` | 276 | 1968/2076 |
+| 4 | st0b `func_801058E4` | 135 | 1244/1252 |
+| 5 | st0b `func_801071D0` | 29 | 212/200 |
+| 6 | st0b `func_801102A4` | 172 | 688/668 |
+| 7 | st0b `func_80110540` | 175 | 712/764 |
+| 8 | st0b `func_80113324` | 43 | 248/236 |
+| 9 | st0b `func_80114DAC` | 22 | 148/144 |
+| 10 | st0b `func_80116728` | 46 | 772/772 |
+| 11 | st0b `func_80117B14` | 56 | 296/316 |
+
+## Retry figures
+
+All retained bodies remain FUNCTIONAL. Every eligible function already has an instruction-derived functest (the two ring tests cover all four overlay copies).
+
+| Overlay / function | Start → end lines | Form | End B / expected | Remaining difference / rejected attempt |
+|---|---:|---|---:|---|
+| st0b `func_80114DAC` | 22 → 21 | FUNCTIONAL; low colour component first in the OR tree | 148/144 | Register allocation for record/counter, shift scheduling and free-call delay slot; typed scale view and counter preloads do not improve it. |
