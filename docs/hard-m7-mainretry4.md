@@ -64,18 +64,17 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 | `func_80027678` | 70 | 43 | FUNCTIONAL | 500 / 500 | Natural 0x20 frame against original 0x28; timer base addiu against ori; relocation references. Typed player records, selector reload, unsigned timer differences. |
 | `func_800441CC` | 70 | 65 | FUNCTIONAL | 572 / 592 | Nested kind dispatch and unsigned squared-distance sum; remaining kind branches, distance registers and drawing tails. |
 | `func_800394AC` | 71 | 66 | FUNCTIONAL | 316 / 316 | Direct byte load for the camera transition; vector snapshots and camera sub-records did not improve it. Register and global-load order remain. |
-
 | `func_8003A538` | 71 | 23 | FUNCTIONAL | 520 / 524 | Typed HED entries, KUSEG conversion and column-wise colour triples; item/counter registers, 4-byte body gap and relocation references remain. |
-
 | `func_80027D94` | 75 | 67 | FUNCTIONAL | 460 / 484 | KUSEG translation of record and vertex pointers; primitive registers, GTE masks and constant hoists remain. |
-
 | `func_8005BCE4` | 77 | 52 | FUNCTIONAL | 552 / 556 | Typed four-byte gradient records; allocation registers and gradient base/constant scheduling remain. |
-
 | `func_80027BE0` | 80 | 70 | FUNCTIONAL | 396 / 436 | Paired KUSEG record/vertex translation; primitive registers, GTE masks and constant hoists remain. |
-
 | `func_8003A264` | 78 | 25 | FUNCTIONAL | 336 / 336 | Shared camera record and strict shorter-arc comparison; source/global load order and copy/compare registers remain. |
-
 | `func_8004920C` | 84 | 58 | FUNCTIONAL | 592 / 572 | Typed cell, chain, box and part records; complete point snapshot; frame, copy and loop registers remain. |
+
+| `func_80048EA4` | 87 | 66 | FUNCTIONAL | 904 / 872 | Whole point snapshot, typed cell/coordinate/part records and KUSEG chain; copy/loop registers and frame remain. |
+| `func_80039630` | 89 | 42 | FUNCTIONAL | 440 / 440 | Shared camera record; global relocation references and final follow-player loads remain. |
+| `func_80067E6C` | 89 | 75 | FUNCTIONAL | 372 / 396 | B/c sub-record within each 16-byte parent; table and destination address registers remain. |
+| `func_800501E8` | 92 | 88 | FUNCTIONAL | 532 / 536 | Explicit sign branches and direct inclusive magnitude test; mode dispatch and local vector registers remain. |
 
 ### func_80027678
 
@@ -148,3 +147,16 @@ offsets. A local eight-byte point snapshot preserves both source words before ov
 scratchpad stores. Sixteen combinations were measured; the typed form passes 12,262
 checks, including overlap, both chain slots, all eight production box tests and whole-memory
 comparisons. Existing deliberately flawed models are rejected in the same run.
+
+### func_80048EA4 / func_80039630 / func_80067E6C / func_800501E8
+
+The height probe's eight-byte snapshot preserves byte alignment and overlapping source stores.
+Its temporary floor is kept in 32 bits: the branch proves `box[4] < best <= 32767`, so
+`best` can be narrowed there without changing its value. The fixture passes 1,434 checks,
+including 700 generated scenes, repeated lowerings and fourteen rejected flawed models.
+The camera startup uses the same 0xE4-byte record as the short-arc setup; its fixture passes
+6,023 checks, including 1,518 far-store controls and nine rejected flawed models.
+The record initializer uses each actual eight-byte b/c sub-record at +4 of its own 16-byte
+parent. No cursor advances past the parent array. Its fixture passes 189,962 checks.
+The movement form keeps the inclusive vertical threshold and the existing call order;
+its fixture passes 60,073 checks over all modes, signs and vertical/horizontal branches.

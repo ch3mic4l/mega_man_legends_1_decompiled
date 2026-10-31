@@ -404,18 +404,23 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind arg3 masks out, is cut by
  * func_8004A060 and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; arg2 >= 0 also keeps
  * the candidate under the bottom). Repeats until the candidate stops moving. Returns it plus the offset at 0x12E. */
+/* mainretry4: FUNCTIONAL, 66 differing lines, 904 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
+    typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
+    typedef struct {u16 y0, y1, type, flags;} Part;
+    typedef struct {u16 x0, x1, z0, z1;} Bounds;
+    PS1_LAYOUT(Cell, 12);
+    PS1_LAYOUT(Part, 8);
+    PS1_LAYOUT(Bounds, 8);
     s16 box[6];  /* x0, x1, z0, z1 of the box under test, then the part's two heights (the callee reads all six) */
     u16 org[3];  /* the cell record's position */
     s32 best = 0x7FFF;
     s32 prev, n, k, flip;
-    u32 w0, w4;
+    Bytes8 point;
 
-    /* both words of pos are read before either is stored: pos may overlap the destination (the asm's lwl/lwr pairs, then swl/swr) */
-    memcpy(&w0, pos, 4);
-    memcpy(&w4, pos + 4, 4); /* PS1-layout */
-    memcpy(MEMMAP_PTR(SCRATCHPAD(0xC0)), &w0, 4);
-    memcpy(MEMMAP_PTR(SCRATCHPAD(0xC4)), &w4, 4); /* PS1-layout */
+    point = *(Bytes8 *)pos; /* snapshot before either potentially overlapping store */
+    PS1_ORDER();
+    *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
     n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
@@ -433,43 +438,45 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
                     }
                 }
             } else {
-                u8 *rec = PS1_P(u8, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile * 0xC;
-                u8 *ent = PS1_P(u8, (*(u32 *)(rec + 8) & PSX_TAG_ADDR_MASK) | PS1_KSEG0_BASE);
+                Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
+                u8 *ent = PS1_KUSEG_P(u8, rec->chain & PSX_TAG_ADDR_MASK);
 
-                if (*(u16 *)(rec + 6) & 0xFFF) {
+                if (rec->flags & 0xFFF) {
                     ent = PS1_P(u8, *(u32 *)(ent + 4));
                 } else {
                     ent = PS1_P(u8, *(u32 *)(ent + 8));
                 }
-                org[0] = *(u16 *)(rec + 0);
-                org[1] = *(u16 *)(rec + 2);
-                org[2] = *(u16 *)(rec + 4);
+                org[0] = rec->x;
+                org[1] = rec->y;
+                org[2] = rec->z;
                 if (*(u32 *)(ent + 8) != 0) {
                     do {
-                        u8 *part;
+                        Part *part;
+                        Bounds *bounds = (Bounds *)ent;
                         u32 type;
                         s32 cnt;
 
                         /* PS1-layout: ent is the 16-byte entry (halfwords +0..+6, part pointer +8, count +0xC), part the 8-byte part (+0..+6) */
-                        box[0] = org[0] + *(u16 *)(ent + 0);
-                        box[1] = org[0] + *(u16 *)(ent + 2);
-                        box[2] = org[2] + *(u16 *)(ent + 4);
-                        box[3] = org[2] + *(u16 *)(ent + 6);
-                        part = PS1_P(u8, *(u32 *)(ent + 8));
-                        type = *(u16 *)(part + 4);
+                        box[0] = org[0] + bounds->x0;
+                        box[1] = org[0] + bounds->x1;
+                        box[2] = org[2] + bounds->z0;
+                        box[3] = org[2] + bounds->z1;
+                        part = PS1_P(Part, *(u32 *)(ent + 8));
+                        type = part->type;
                         if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
                             cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
                             do {
-                                if (!(*(u16 *)(part + 6) & (flip ^ 0x8000))) { /* PS1-layout */
-                                    box[4] = org[1] + *(u16 *)(part + 0);
-                                    box[5] = org[1] + *(u16 *)(part + 2); /* PS1-layout */
-                                    func_8004A060(box, *(u16 *)(part + 4)); /* PS1-layout */
+                                if (!(part->flags & (flip ^ 0x8000))) { /* PS1-layout */
+                                    box[4] = org[1] + part->y0;
+                                    box[5] = org[1] + part->y1; /* PS1-layout */
+                                    func_8004A060(box, part->type); /* PS1-layout */
                                     if (arg2 >= 0) {
                                         if (box[4] < best) {
-                                            s16 floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
+                                            /* best is representable here: box[4] < best <= 0x7FFF. */
+                                            s32 floor = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
 
                                             if (best < floor) {
-                                                floor = (s16)best;
+                                                floor = best;
                                             }
                                             if (floor < box[5]) {
                                                 best = box[4];
@@ -479,7 +486,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
                                         best = box[4];
                                     }
                                 }
-                                part += 8;
+                                part++;
                             } while (--cnt != 0);
                         }
                         ent += 0x10;
@@ -2961,13 +2968,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004FF14);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_800501E8.c); no match attempt (the shape of func_8004FF14 without the division). A callee of
+/* FUNCTIONAL: equivalence checked against the asm and by pc_functest (func_800501E8.c); 88 differing lines (the shape of func_8004FF14 without the division). A callee of
  * func_8004F44C.
  * For the mode arg1 (0..3; another mode returns 0) the distances to the scratchpad's edges, 16-bit values subtracted in 32 bits: dx = S+0xF8 (modes 0, 2) or S+0xF0 (1, 3)
  * minus x, dz = S+0xF4 (0, 1) or S+0xFC (2, 3) minus z (x and z the halfwords at arg0 +0 and +4; the loads are in this order: edge x, x, edge z, z). Of the two the smaller
  * in size keeps its sign pattern: |dz| < |dx| gives e[0] = +|dz| when dx > 0 else -|dz|, e[2] = dz; otherwise e[0] = dx, e[2] = +|dx| when dz > 0 else -|dx|.
  * e[1] = (S+0xD2 > 0 ? S+0xF2 : S+0xFA) - S+0xC2. With S+0xD2 nonzero and |e[0]| >= |e[1]| the y move is made: arg0[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1;
  * every other case arg0[0] += e[0], arg0[2] += e[2], func_80050B74(e), func_80050BB4(e), result 0. */
+/* mainretry4: FUNCTIONAL, 88 differing lines, 532 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_800501E8(s16 *arg0, s32 arg1) {
     s16 e[3];
     s32 fx, fz, dx, dz, ax, az;
@@ -3008,11 +3016,19 @@ s32 func_800501E8(s16 *arg0, s32 arg1) {
         az = -az;
     }
     if (az < ax) {
-        e[0] = dx > 0 ? az : -az;
+        if (dx > 0) {
+            e[0] = az;
+        } else {
+            e[0] = -az;
+        }
         e[2] = dz;
     } else {
         e[0] = dx;
-        e[2] = dz > 0 ? ax : -ax;
+        if (dz > 0) {
+            e[2] = ax;
+        } else {
+            e[2] = -ax;
+        }
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
@@ -3020,11 +3036,12 @@ s32 func_800501E8(s16 *arg0, s32 arg1) {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0) {
+        s32 dy = e[1];
         ax = e[0];
         if (ax < 0) {
             ax = -ax;
         }
-        if (!(e[1] >= 0 ? ax < e[1] : ax < -e[1])) {
+        if (dy >= 0 ? ax >= dy : ax >= -dy) {
             arg0[1] += e[1];
             *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
             *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
