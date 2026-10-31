@@ -8,4 +8,10 @@ Figures are device-free FUNCTIONAL forms, differing lines and built / expected b
 | st10 `func_8010840C` | same | 8 | 84 / 88 |
 | st11 `func_80107024` | same | 8 | 84 / 88 |
 
+| st0c `func_801083C4` | unsigned shifts, typed effect bridge, byte clear | 30 | 244 / 260 |
+| st10 `func_801080E8` | same | 30 | 244 / 260 |
+| st11 `func_80106D00` | unsigned shifts, direct typed effect call, byte clear | 29 | 244 / 260 |
+
 The farm permuter `vv2fryxd` produced score zero only with an empty `do { ... } while (0)` scheduling device; that form was rejected. The assembly-derived test `famport1_angles_toward` covers all three copies.
+
+The effect tests compare each copy with an assembly-derived memory model. Changing st11 state 2 to 3 caused 213 of 1496 checks to fail; the original was restored. The bridge calls the real two-argument effect function without changing guarded legacy declarations in st0c/st10.
