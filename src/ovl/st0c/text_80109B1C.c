@@ -181,7 +181,7 @@ void func_80109F28(StgRec *r) {
 
     sub = (u8 *)r + 0xCC /* PS1-layout */;
     if (r->f44 != 0x140) {
-        r->f44 = r->f44 + (u16)r->f4C;
+        r->f44 = r->f44 + r->f4C;
     }
     if (r->f56 != 0x800) {
         r->f56 = r->f56 - 10;
@@ -190,7 +190,7 @@ void func_80109F28(StgRec *r) {
         }
     }
     func_8002FFC4((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->f44, 0, 0);
-    func_8010A048((StgMove *)r);
+    func_8010A048(r);
     v = func_800302E4((u8 *)&r->pos, D_8010D740 + sub[0x20] * 8); /* PS1-layout */
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
@@ -205,7 +205,7 @@ void func_80109F28(StgRec *r) {
 }
 
 /* When func_80049C24(arg0) returns non-zero: func_80037BB4(arg0), func_80037738(result, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &pos). */
-void func_8010A048(StgMove *arg0) {
+void func_8010A048(StgRec *arg0) {
     s32 temp_v0;
 
     s32 func_8001A050(s32 id, StgPos *pos);

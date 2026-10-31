@@ -2039,19 +2039,19 @@ void func_8010979C(StgRec *arg0) {
  * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = func_80031198(the position at 0x14, D_8010D738 + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change. */
 void func_80109814(StgRec *arg0) {
     s32 temp_v0_3;
-    s16 temp_v1;
-    s16 temp_v1_2;
+    s16 temp_v1; /* NEEDED: widening differs by 12 lines, 352 -> 352 B. */
+    s32 temp_v1_2;
     s32 temp_v0;
     s32 var_v1;
     u8 *temp_s1;
-    u8 temp_v0_2;
+    u8 temp_v0_2; /* NEEDED: widening differs by 6 lines, 352 -> 348 B. */
 
     temp_v1 = arg0->f44;
     if (temp_v1 != *(s16 *)((u8 *)arg0 + 0xEA) /* PS1-layout */) {
-        arg0->f44 = (s16) (temp_v1 + (u16) arg0->f4C);
+        arg0->f44 = temp_v1 + arg0->f4C;
     }
     func_8002FEA4((u8 *)arg0, (s32) arg0->f44, 0, 0);
-    func_8010A048((StgMove *) arg0);
+    func_8010A048(arg0);
     temp_s1 = (u8 *)arg0 + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)arg0 + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)arg0 + 0xDC) /* PS1-layout */;
     temp_v0 = func_800302E4(temp_s1, D_8010D738 + *((u8 *)arg0 + 0xEC) * 8 /* PS1-layout */);
@@ -2069,13 +2069,68 @@ void func_80109814(StgRec *arg0) {
         temp_v0_3 = func_80031198((SVECTOR *) temp_s1, (SVECTOR *) (D_8010D738 + *((u8 *)arg0 + 0xEC) * 8 /* PS1-layout */)) & 0xFFF;
         *(s16 *)((u8 *)arg0 + 0xE4) /* PS1-layout */ = temp_v0_3;
         var_v1 = arg0->f56 - temp_v0_3;
-        temp_v1_2 = (s16) ((var_v1 < 0 ? -var_v1 : var_v1) & 0xFFF);
+        temp_v1_2 = (var_v1 < 0 ? -var_v1 : var_v1) & 0xFFF;
         *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ = temp_v1_2;
         if (temp_v1_2 >= 0x800) {
-            *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ = (s16) (0x1000 - temp_v1_2);
+            *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ = 0x1000 - temp_v1_2;
         }
-        *(s16 *)((u8 *)arg0 + 0xE8) /* PS1-layout */ = (s16) ((s16) (u16) *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ / 2);
+        *(s16 *)((u8 *)arg0 + 0xE8) /* PS1-layout */ = ((s16) (u16) *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ / 2);
     }
 }
 
+/* Turns the route walker toward its next point, runs its arrival and contact handlers,
+ * adjusts its speed, then refreshes the route heading from the current position. */
+#ifdef NON_MATCHING
+void func_80109B1C(StgRec *rec);
+
+void func_80109974(StgRec *rec) {
+    s16 heading = (s16)rec->fE4;
+    s32 difference = rec->f56 - heading;
+    SVECTOR position, point;
+    s32 bearing;
+
+    if ((difference < 0 ? -difference : difference) >= 0x800) {
+        if (heading < rec->f56) {
+            rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+            difference = rec->f56 - heading;
+            if ((difference < 0 ? -difference : difference) < 0x800 && rec->f56 >= heading) {
+                goto arrived;
+            }
+        } else {
+            rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+            difference = rec->f56 - heading;
+            if ((difference < 0 ? -difference : difference) < 0x800 && rec->f56 <= heading) {
+                goto arrived;
+            }
+        }
+    } else if (heading < rec->f56) {
+        rec->f56 = (rec->f56 - 0x14) & 0xFFF;
+        if (rec->f56 <= heading) {
+            goto arrived;
+        }
+    } else {
+        rec->f56 = (rec->f56 + 0x14) & 0xFFF;
+        if (rec->f56 >= heading) {
+arrived:
+            rec->f56 = heading;
+            rec->f09 = 3;
+            func_80109B1C(rec);
+        }
+    }
+    /* The route halfwords share the record's E4/E8 words; use their values
+     * without introducing another struct type over the same storage. */
+    if ((s16)rec->fE8 < (s16)(rec->fE4 >> 16)) {
+        rec->f44 = rec->f44 - rec->f4C;
+    } else {
+        rec->f44 = rec->f44 + rec->f4C;
+    }
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+    func_8010A048(rec);
+    memcpy(&position, &rec->pos, sizeof position);
+    memcpy(&point, D_8010D738 + (u8)rec->fEC * 8, sizeof point);
+    bearing = func_80031198(&position, &point);
+    rec->fE4 = (rec->fE4 & 0xFFFF0000u) | ((u32)bearing & 0xFFF);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80109974);
+#endif

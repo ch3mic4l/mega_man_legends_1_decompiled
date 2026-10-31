@@ -2078,3 +2078,18 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_func_80048D08, __real_func_80048D08), "map 
 
 _Static_assert(FT_SAME_TYPE(__real_func_80048D08, func_80048D08), "map production prototype");
 _Static_assert(FT_SAME_TYPE(__real_func_800334C4, func_800334C4), "pose production prototype");
+
+/* Only the st0c walker fixture intercepts these production calls. */
+int ft_st0c_walker_wrap;
+void __real_st0c__func_80109B1C(StgRec *rec);
+void st0c__func_80109B1C(StgRec *rec) {
+    if (ft_st0c_walker_wrap && ft_gen_hook)
+        ft_gen_hook(FTG_ST0C_9B1C, FTG_ARG(rec), 0, 0);
+    else __real_st0c__func_80109B1C(rec);
+}
+void __real_st0c__func_8010A048(StgRec *rec);
+void st0c__func_8010A048(StgRec *rec) {
+    if (ft_st0c_walker_wrap && ft_gen_hook)
+        ft_gen_hook(FTG_ST0C_A048, FTG_ARG(rec), 0, 0);
+    else __real_st0c__func_8010A048(rec);
+}

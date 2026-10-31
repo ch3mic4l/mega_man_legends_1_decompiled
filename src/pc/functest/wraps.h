@@ -281,6 +281,7 @@ enum {
     FTG_ST03_1524, FTG_ST03_1A50,
     /* the 424 B family copies of st03_func_8011137C: the snap and step callees of the walker's heading step in st12, st1b, st05, st08, st19 (walker424.h) */
     FTG_ST12_70D0, FTG_ST12_75FC,
+    FTG_ST0C_9B1C, FTG_ST0C_A048,
     FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
     /* st1d_func_8010D27C.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
@@ -496,4 +497,5 @@ extern FtStage34Step *ft_hook_stage34_step;
 /* st0e marker initialization/reset: map entry lookup, cross-object call. */
 typedef s32 FtMapValue(s32, s16 *);
 extern FtMapValue *ft_hook_func_80048D08;
+extern int ft_st0c_walker_wrap;
 #endif

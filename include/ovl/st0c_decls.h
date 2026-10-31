@@ -358,7 +358,7 @@ void func_80109648(StgRec *arg0);
 void func_8010979C(StgRec *arg0);
 void func_80109814(StgRec *arg0);
 void func_80109F28(StgRec *r);
-void func_8010A048(StgMove *arg0);
+void func_8010A048(StgRec *arg0);
 void func_8010A0B4(StgRec *arg0);
 void func_8010A15C(StgFx *arg0);
 void func_8010A4B4(StgRec *arg0);
