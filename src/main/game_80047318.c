@@ -338,7 +338,8 @@ extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[],
 typedef struct { u16 angle[8], counter[8]; } RadialArmState;
 PS1_LAYOUT(RadialArmState, 0x20);
 void func_80047EC8(u8 *rec) {
-    s32 arm, segment;
+    u8 arm; /* NEEDED: the asm masks the arm and segment indices to 8 bits at each loop test. */
+    u8 segment;
     RadialArmState *arms = (RadialArmState *)(rec + 0x28); /* PS1-layout: angle/counter state. */
     if ((u8)func_800482A8(rec)) return;
     /* PS1-layout: base position at +1C, selected from the player attachment. */
@@ -354,8 +355,10 @@ void func_80047EC8(u8 *rec) {
         *(u16 *)(rec + 0x20) = D_800B55CC[0];
     }
     for (arm = 0; arm < 8; arm++) {
-        s32 last = 0, radius = 5, phase = 0;
-        s32 step = (rand() & 7) | 16;
+        u8 last = 0;
+        u16 radius = 5; /* The asm masks radius to 16 bits before every trig product. */
+        s32 phase = 0;
+        u16 step = (rand() & 7) | 16;
         s32 amplitude = (rand() & 63) + 40;
         arms->counter[arm]++;
         if ((s16)arms->counter[arm] >= 8) arms->counter[arm] = 0;
