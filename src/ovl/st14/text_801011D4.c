@@ -2260,7 +2260,7 @@ typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
 /* Advances the effect motion and colour, spawning a child at the transition.
  * Frees expired records; otherwise updates the rotation and scale matrices. */
 void func_80105578(StgRec *rec) {
-    St14Motion *motion = PS1_P(St14Motion, PS1_A(rec) + 0x2C);
+    St14Motion *motion = PS1_P(St14Motion, PS1_A(rec) + 0x2C); /* PS1-layout */
     SVECTOR rot;
     VECTOR scale;
     StgFx *fx;
@@ -2326,8 +2326,8 @@ void func_80105578(StgRec *rec) {
     rot.vx = 0;
     rot.vy = (((u32)(s32)rec->f0C << 10) & 0x800) - 0x400;
     rot.vz = 0;
-    RotMatrixYXZ(&rot, PS1_P(MATRIX, PS1_A(rec) + 0x18));
-    ScaleMatrix(PS1_P(MATRIX, PS1_A(rec) + 0x18), &scale);
+    RotMatrixYXZ(&rot, PS1_P(MATRIX, PS1_A(rec) + 0x18)); /* PS1-layout */
+    ScaleMatrix(PS1_P(MATRIX, PS1_A(rec) + 0x18), &scale); /* PS1-layout */
 }
 
 #else
