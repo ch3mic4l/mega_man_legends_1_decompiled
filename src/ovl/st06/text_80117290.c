@@ -2263,9 +2263,9 @@ void func_8011C5B8(StgRec *rec) {
 void func_8011C5D8(StgRec *arg0) {}
 
 /* Selects the next cell for this record, then advances its phase byte f09. */
-void func_8011C5E0(StgRec *arg0, u32 arg1) {
-    func_8011CFE8(arg0);
-    arg0->f09 = (u8) (arg0->f09 + 1);
+void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
+    func_8011CFE8(rec);
+    rec->f09 = rec->f09 + 1;
 }
 
 /* func_8011CBE4(r). When func_8011C890(r) is 0 (low halfword): func_8002FEA4(r, f44, 0, 0). Otherwise f09 = 2, fDE += f44 * 3 >> 5 and func_8011CA58(r). */
@@ -2311,10 +2311,10 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
         rec->fDE = rec->fDE - 0x400;
         if (PS1_P(u8, rec->fCC)[rec->fDA * 8 + 2] & 0x10) {
             side = -1;
-            rec->f56 = ((rec->padD8[0] << 10) + 0xC00) & 0xFFF;
+            rec->f56 = ((cell->dir << 10) + 0xC00) & 0xFFF;
         } else {
             side = 1;
-            rec->f56 = ((rec->padD8[0] << 10) + 0x400) & 0xFFF;
+            rec->f56 = ((cell->dir << 10) + 0x400) & 0xFFF;
         }
         rec->pos.x = cell->edge_x;
         rec->pos.z = cell->edge_z;

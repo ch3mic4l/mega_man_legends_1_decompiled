@@ -2418,3 +2418,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st06 0x80120968` | kept; `child`, `owner`, `owner_state`, `owner_flags` | func / locals | The stored parent address selects the matrix-control and live-mask fields. Public naming waits for the object's identity. |
+
+## m7-stageasm35 cell phase advance (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x8011C5E0`, `0x8011C694` | kept; `rec`, `dispatch_arg`, `cell->dir` | func / fields | The phase handler selects a cell before advancing f09; the turn handler reads the same typed cell direction byte at +0xD8. The table ABI keeps its unused second argument. |
