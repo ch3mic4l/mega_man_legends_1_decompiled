@@ -121,6 +121,7 @@ extern FtFx47228 *ft_hook_func_80047228;
 
 /* func_80037FB4 (the camera aim, game_80037534.c, FUNCTIONAL; it takes four arguments, one more than the generic hook) as func_80038894's test replaces it (src/pc/functest/func_80038894.c):
  * its own recording hook; NULL (every other test) calls the production function. */
+extern void (*ft_hook_func_80047C84)(u8 *rec);
 typedef void FtCamAim(s32 *vec, s32 a1, s32 a2, s32 a3);
 extern FtCamAim *ft_hook_func_80037FB4;
 
@@ -144,6 +145,8 @@ extern FtSceneSetup *ft_hook_Scene_view_draw;
  * test) calls the production function. These are test doubles of pc_functest only; pc_game links none of it. */
 typedef long long FtGenHook(int kind, long long a, long long b, long long c);
 extern FtGenHook *ft_gen_hook;
+extern int ft_st05_collision_wrap; /* st05_func_801188C0 opts into its three main-function doubles */
+extern int ft_st1a_tone_wrap; /* st1a_func_8011BA74 opts into the shared tone double */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
@@ -224,6 +227,8 @@ enum {
     FTG_1E550, FTG_392CC,
     /* st08_func_80105F1C.c (a stage record's move step): main's func_80033A28 (--wrap) and the overlay's func_80105B9C (C, FTG_D) */
     FTG_33A28, FTG_ST08_5B9C,
+    /* st05_func_801188C0.c: hand wrappers gated on ft_st05_collision_wrap */
+    FTG_1D854, FTG_1E3F0, FTG_4AC8C,
     /* st1a_func_80116874.c (an actor record's per-frame step): the overlay's three routines (C, FTG_D) and main's block routine func_8003648C (--wrap) */
     FTG_ST1A_69B0, FTG_ST1A_6B78, FTG_ST1A_6C10, FTG_3648C,
     /* st0e_func_80102104.c (a stage object's set-up): the object's per-frame handler it ends on, C in its own overlay (FTG_D) */
