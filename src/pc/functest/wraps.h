@@ -26,6 +26,13 @@ typedef s32 FtHit37694(u8 *, s32);
 typedef void FtVectorNormalS(VECTOR *, SVECTOR *);
 extern FtHit37694 *ft_hook_hit37694;
 extern FtVectorNormalS *ft_hook_VectorNormalS;
+/* Primitive lighting fixture; NULL hooks always call the library implementation. */
+typedef void FtOuterProduct(VECTOR *, VECTOR *, VECTOR *);
+typedef s32 FtVectorNormal(VECTOR *, VECTOR *);
+typedef void FtNormalColour(SVECTOR *, CVECTOR *, CVECTOR *);
+extern FtOuterProduct *ft_hook_OuterProduct0;
+extern FtVectorNormal *ft_hook_VectorNormal;
+extern FtNormalColour *ft_hook_NormalColorCol;
 
 /* Cone probe for st19_func_80104124. */
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
