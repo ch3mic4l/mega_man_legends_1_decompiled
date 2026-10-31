@@ -213,7 +213,7 @@ void func_80101480(StgRec *r) {
 }
 
 void func_8001D974(void);
-extern u8 D_800C1B93;
+extern u8 D_800C1B93[]; /* flag byte in Game_work */
 
 /* Only while D_80098A72 is 0, a switch on f05. Case 0 calls Cd_enqueue_2(0, 1, 0) and
  * func_8002EE90(0x7E, 0x80), then increments f05. Case 1 calls func_8003697C, sets D_800A395C to
@@ -251,7 +251,7 @@ void func_80101524(StgRec *r) {
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
             ((PL_WORK *)D_800B51B0)->f76 = 0;
-            D_800C1B93 = 0;
+            D_800C1B93[0] = 0;
             pl = (PL_WORK *)D_800B51B0;
             pl->f00 |= 3;
             func_8001D974();
@@ -847,7 +847,7 @@ void func_8010255C(StgRec *r) {
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
         ((PL_WORK *)D_800B51B0)->f76 = 0;
-        D_800C1B93 = 0;
+        D_800C1B93[0] = 0;
         pl = (PL_WORK *)D_800B51B0;
         pl->f00 |= 3;
         func_8001DCD0(0x1F);
@@ -2585,7 +2585,74 @@ void func_80105DC8(StgRec *arg0) {
     ent[0] = ent[0] + 1; /* PS1-layout */
 }
 
+#ifdef NON_MATCHING
+/* The selected eight-byte turret entry begins at the owner's +0x424. */
+typedef struct {
+    u8 unused, state, cooldown, delay;
+    s16 angle, turn;
+} St0bTurretEntry;
+PS1_LAYOUT(St0bTurretEntry, 8);
+extern u8 D_8011ABC4[8];
+extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
+s32 func_80030374(s16 *, s16 *);
+
+void func_80105DF4(StgRec *rec) {
+    u8 index = PS1_P(u8, PS1_A(rec) + 0x38E)[0];
+    St0bTurretEntry *entry = PS1_P(St0bTurretEntry, PS1_A(rec) + 0x424 + index * 8);
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgPos *vertex;
+    StgMove *shot;
+    s32 turn, aim, dy;
+
+    switch (entry->state) {
+    case 0:
+        entry->state = 1;
+        entry->turn = (s8)D_8011ABC4[rec->f382 & 7];
+        entry->cooldown = 0;
+        entry->delay = (rand() & 0x1F) + 0x10;
+        /* fall through */
+    case 1:
+        if (entry->cooldown != 0)
+            entry->cooldown--;
+        if (entry->delay != 0) {
+            entry->delay--;
+            break;
+        }
+        turn = entry->angle + entry->turn;
+        if (((turn + 0x190) & 0xFFF) >= 0x320) {
+            entry->state = 0;
+            break;
+        }
+        entry->angle = turn & 0xFFF;
+        vertex = PS1_P(StgPos, PS1_A(rec) + 0x180 + (u32)((8 - (s32)index) * 8));
+        aim = func_80031BEC((SVECTOR *)vertex, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
+        if (entry->cooldown != 0 || (u16)((u32)aim + 0x9F) >= 0x7F)
+            break;
+        shot = (StgMove *)func_80031518();
+        if (shot == NULL)
+            break;
+        entry->cooldown = 0x14;
+        ((StgRec *)shot)->f00 = 3;
+        ((StgRec *)shot)->f02 = 6;
+        ((StgRec *)shot)->f03 = 0x80;
+        index = PS1_P(u8, PS1_A(rec) + 0x38E)[0];
+        vertex = PS1_P(StgPos, PS1_A(rec) + 0x180 + (u32)((8 - (s32)index) * 8));
+        shot->pos = *vertex;
+        shot->fix.x = (u32)(s32)shot->pos.x << 16;
+        shot->fix.y = (u32)(s32)shot->pos.y << 16;
+        shot->fix.z = (u32)(s32)shot->pos.z << 16;
+        ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
+        func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
+        ((StgRec *)shot)->f9C = func_80030374((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
+        dy = pl->pos.y - rec->pos.y;
+        ((StgRec *)shot)->fA0 = (dy < 0 ? -dy : dy) / 20;
+        func_8001A050(0x145, &shot->pos);
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80105DF4);
+#endif
 
 /* Clears the halfwords at +0x438 and +0x43A and increments the byte at +0x434. */
 void func_801060E0(StgRec *r) {

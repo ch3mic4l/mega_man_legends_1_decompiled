@@ -6290,7 +6290,95 @@ void func_801166EC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C16C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
+#ifdef NON_MATCHING
+void func_8005D844(s16, s16, s8);
+void func_80117938(StgRec *arg0);
+void func_80117A74(void);
+/* Setup flags and health used by the encounter initializer. */
+extern u8 D_800A395E[];
+extern u8 D_800C1B93[];
+extern u32 D_80120364;
+
+/* Initialize the encounter, selected flags and the player start state. */
+void func_80116728(StgRec *rec) {
+    PL_WORK *pl;
+
+    if ((Sce_flag_test(0x1D) != 0) || (D_800C1B62[0] != 5)) {
+        rec->f08 = 2;
+        return;
+    }
+    if (D_800C4C48[0] == 0) {
+        *PS1_P(s16, PS1_A(D_800C1C84)) = 0; /* PS1-layout */
+        D_800C1B6E = PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->f08 * 0x10;
+        rec->f06 |= 0x20;
+        if (Sce_flag_test(0x1B) == 0) {
+            D_800C1B6C = D_800C1B6E;
+            rec->f03 = 0;
+        } else {
+            if (Sce_flag_test(0x1C) == 0) {
+                rec->f03 = 1;
+                func_8001DA8C(0x1C);
+                func_80017C30(2);
+            } else {
+                rec->f03 = 2;
+                D_800C1B6C = D_800C1B6E;
+            }
+            func_8001A008(0x10, 0, 0);
+        }
+        func_8001A008(0x100, 0, 0);
+        func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
+        func_80117938(rec);
+        if (rec->f03 != 0) {
+            func_80117A74();
+        }
+        pl = (PL_WORK *)D_800B51B0;
+        pl->f449 = 0xFF;
+        pl->f00 |= 3;
+        if (rec->f03 == 0) {
+            pl->pos.x = 0x3200;
+            pl->pos.y = -0x262;
+            pl->pos.z = 0x400;
+            pl->rot.y = 0x400;
+        } else {
+            pl->pos.x = 0xA00;
+            pl->pos.y = -0x262;
+            pl->pos.z = -0x2000;
+            pl->rot.y = 0x600;
+        }
+        pl->rot.z = 0;
+        pl->rot.x = 0;
+        pl->fix.x = (u32)(s32)pl->pos.x << 16;
+        pl->fix.y = (u32)(s32)pl->pos.y << 16;
+        pl->fix.z = (u32)(s32)pl->pos.z << 16;
+        pl->pos2 = pl->pos;
+        pl->fix2 = pl->fix;
+        pl->rot2 = pl->rot;
+        pl->f76 = 1;
+        pl->f74 = 0;
+        pl->fC0 = D_80120364;
+        rec->f1C = 0;
+        D_800A395E[0] = 1;
+        D_800C1B93[0] = 1;
+        rec->f08 = 1;
+        rec->f0C = 0;
+        switch (rec->f03) {
+        case 0:
+            rec->f09 = 0;
+            break;
+        case 1:
+            rec->f09 = 2;
+            break;
+        case 2:
+            rec->f09 = 4;
+            break;
+        }
+        rec->state = 0;
+        rec->f0B = 0;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116728);
+#endif
 
 extern u32 D_8011C178[];
 
