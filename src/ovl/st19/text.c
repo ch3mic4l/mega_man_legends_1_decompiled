@@ -2397,22 +2397,28 @@ void func_80104D38(u8 *h) {
     func_8003346C((u8 *)arg0);
 }
 
-/* Handler transition: sets fAC to 1, calls func_800322A8(rec, 1, 0), advances f09, calls func_8001A050(0x1B4, &pos) and, when bit 0 of byte
- * 5 of the sub-record (record +0x30D) is set, calls func_800318D8 on the record whose address is in f310. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit f026a3f7e is the equivalence proof (no functest). */
+/* st19's interpretation of the eight-byte state at record +0x348. */
+typedef struct {
+    u16 flags;
+    u8 f2;
+    u8 count;
+    u8 f4;
+    u8 release_flags;
+    s16 f6;
+} Stg19ReleaseState;
+PS1_LAYOUT(Stg19ReleaseState, 8);
+
+/* Starts animation 1, advances the state, and plays sound 0x1B4.
+ * Releases the linked record when mask 0x01 at +0x34D is set after the sound call. */
 void func_80104E94(StgRec *rec) {
     rec->fAC = 1;
     func_800322A8((u8 *)rec, 1, 0);
     rec->f09++;
     func_8001A050(0x1B4, &rec->pos);
-    if (((u8 *)&rec->sub)[5] & 1) {
+    if (((Stg19ReleaseState *)((u8 *)rec + 0x348))->release_flags & 1) { /* PS1-layout */
         func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x310))); /* PS1-layout */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", func_80104E94);
-#endif
 
 /* When mask 0x01 of fA6 is set: f46 = 0, f4E = 0x40, f09 += 1. */
 void func_80104F04(StgRec *arg0) {
