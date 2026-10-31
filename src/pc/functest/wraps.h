@@ -370,6 +370,7 @@ typedef VECTOR *FtApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out);
 extern FtApplyMatrix *ft_hook_ApplyMatrix;
 typedef MATRIX *FtMulMatrix(MATRIX *a, MATRIX *b);
 extern FtMulMatrix *ft_hook_MulMatrix;
+extern FtMulMatrix *ft_hook_MulMatrix2;
 extern FtCut *ft_hook_func_8004A060;
 extern FtRot *ft_hook_RotMatrix;
 /* ScaleMatrix and RotMatrixY (src/pc/functest/support_func_801D9C74.c): own hooks, NULL (every other test, whatever generic hook is installed) = the library's routine */

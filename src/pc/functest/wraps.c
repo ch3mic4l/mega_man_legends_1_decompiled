@@ -1102,6 +1102,11 @@ VECTOR *__wrap_ApplyMatrix(MATRIX *m, SVECTOR *v, VECTOR *out) {
     return ft_hook_ApplyMatrix != NULL ? ft_hook_ApplyMatrix(m, v, out) : __real_ApplyMatrix(m, v, out);
 }
 FtMulMatrix *ft_hook_MulMatrix;
+FtMulMatrix *ft_hook_MulMatrix2;
+MATRIX *__real_MulMatrix2(MATRIX *a, MATRIX *b);
+MATRIX *__wrap_MulMatrix2(MATRIX *a, MATRIX *b) {
+    return ft_hook_MulMatrix2 ? ft_hook_MulMatrix2(a, b) : __real_MulMatrix2(a, b);
+}
 MATRIX *__real_MulMatrix(MATRIX *a, MATRIX *b);
 MATRIX *__wrap_MulMatrix(MATRIX *a, MATRIX *b) {
     return ft_hook_MulMatrix != NULL ? ft_hook_MulMatrix(a, b) : __real_MulMatrix(a, b);
@@ -1792,6 +1797,7 @@ s16 __wrap_SsVabTransCompleted(s32 mode) {
 }
 _Static_assert(FT_SAME_TYPE(__real_func_8001B33C, func_8001B33C), "__real_func_8001B33C vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_LoadImage, LoadImage), "__wrap_LoadImage vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_MulMatrix2, MulMatrix2), "matrix multiply wrapper type");
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabClose, SsVabClose), "__wrap_SsVabClose vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabOpenHeadSticky, SsVabOpenHeadSticky), "__wrap_SsVabOpenHeadSticky vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_SsVabTransBodyPartly, SsVabTransBodyPartly), "__wrap_SsVabTransBodyPartly vs its declaration");
