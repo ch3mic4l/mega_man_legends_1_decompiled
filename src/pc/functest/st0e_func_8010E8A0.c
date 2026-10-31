@@ -45,16 +45,18 @@ void functest_st0e_func_8010E8A0(void) {
     s16 x = player->pos.x, z = player->pos.z;
     FtGenHook *old = ft_gen_hook; FtFlagQuery *oldflag = ft_hook_Sce_flag_test;
     StgRec *r = (StgRec *)(ps1ram + REC); StgRec want;
-    int h, g, f, block, bad, n;
+    int h, g, f, block, bad, n, shift;
     memcpy(saved, r, sizeof saved); memcpy(save_table, D_80110C78, sizeof save_table);
     for (n = 0; n < 6; n++) D_80110C78[n] = PS1_KSEG0_BASE + HANDLER;
     ft_gen_hook = box_hook; ft_hook_Sce_flag_test = flag_hook; pc_r4_install(&table); active = r;
+    /* SRAV uses the low five bits of every signed-byte callback result. */
+    for (shift = -128; shift < 128; shift++)
     for (h = -1; h < 6; h++) for (g = 0; g < 2; g++) for (f = 0; f < 2; f++) for (block = 0; block < 2; block++) for (bad = 0; bad < 3; bad++) {
         memset(r, 0x57, sizeof *r); want = *r;
         D_800C1B62[0] = bad == 1 ? 2 : 3;
         D_800C1C84 = bad == 2 ? 0x3f : (block && h >= 0 ? 1u << h : 0);
         player->pos.x = -1025; player->pos.z = 16383;
-        hit = h; gate = g; flagged = f; index_after = g && f ? -1 : (h + 2) % 6; index_flag = h == 5 ? -1 : (h + 3) % 6;
+        hit = h; gate = g; flagged = f; index_after = g && f ? -1 : (h + 2) % 6; index_flag = shift;
         nh = nf = nbox = 0;
         if (bad) want.f08 = 2;
         else {
@@ -63,7 +65,7 @@ void functest_st0e_func_8010E8A0(void) {
                 want.f0C = index_after;
                 if (g) {
                     want.f0C = index_flag;
-                    if (!f) { want.f09 = index_flag == 0 || index_flag == 1 ? 1 : 2; want.state = 0; }
+                    if (!f) { want.f09 = (u8)index_flag % 32 < 2 ? 1 : 2; want.state = 0; }
                 }
             }
         }
