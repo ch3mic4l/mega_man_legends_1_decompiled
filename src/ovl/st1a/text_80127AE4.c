@@ -1184,11 +1184,11 @@ void func_80129BD8(void *record) {
     eye.y = D_800A39F0[1]; /* Defined unused read: the original captures all three eye words before ratan2. */
     eye.z = D_800A39F0[2];
     angle = ratan2(eye.x - rec->f1C, eye.z - rec->f20) & 0xFFF;
-    offset = (s32)((u32)rsin(angle) * 60) >> 12;
-    rec->f1C += offset;
+    offset = rsin(angle);
+    rec->f1C += (s32)((u32)offset * 60) >> 12;
     rec->f1E -= 230;
-    offset = (s32)((u32)rcos(angle) * 60) >> 12;
-    rec->f20 += offset;
+    offset = rcos(angle);
+    rec->f20 += (s32)((u32)offset * 60) >> 12;
     frame = (s8)rec->f0F;
     rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + frame * 2);
     color = rec->f0B;
