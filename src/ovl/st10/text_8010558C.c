@@ -821,6 +821,7 @@ void func_80106BB0(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 void func_80030EE8(u8 *, StgPos *, s32);
+/* Advance the attack state, launching a projectile and effect when ready. */
 void func_80106CD0(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *shot;

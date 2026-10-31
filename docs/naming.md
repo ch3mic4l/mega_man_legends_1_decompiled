@@ -2383,3 +2383,5 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | m7-stageasm34 | st0a `func_8010B548` and st0c/st10/st11 copies | pitch update: comments and readable target/current locals; names remain proposals until the actor role is known |
 
 | m7-stageasm34 | st0a `func_8010B0A8` and st0c/st10/st11 copies | projectile burst update: comments describe the observed behavior; actor identity remains unknown |
+
+| m7-stageasm34 | st0a `func_8010A02C` and st0c/st10/st11 copies | attack spawner: comments describe the observed behavior; actor identity remains unknown |
