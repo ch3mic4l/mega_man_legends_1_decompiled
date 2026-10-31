@@ -3478,7 +3478,7 @@ s32 func_80113290(StgRec *arg0) {
 
 /* Returns 1 when scene flag 0x529 is set and the scene record's first byte is zero.
  * Used as a record callback; it reads no fields from the supplied record. */
-s32 func_801132F4(StgRec *rec) {
+s32 Stg_test_flag529_scene_zero(StgRec *rec) {
     s32 flag = Sce_flag_test(0x529);
 
     if (flag != 0) {

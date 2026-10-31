@@ -69,12 +69,12 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st14 `func_801107AC` | 0 | 244 / 244 | FUNCTIONAL | excluded: active family `st05:func_80122764`, `st09:func_80113878`, `st0a:func_80112638`, `st0b:func_80111558`, `st13:func_80102C7C` |
 | st14 `func_801115E0` | 75 | 728 / 772 | FUNCTIONAL | excluded: active family `st05:func_8012478C` |
 | st14 `func_80112868` | 124 | 740 / 920 | FUNCTIONAL | excluded: active family `st09:func_801174E0`, `st11:func_801090A8` |
-| st14 `func_801132F4` | 4 | 56 / 60 | FUNCTIONAL | eligible; existing independent functest |
+| st14 `Stg_test_flag529_scene_zero` (was `func_801132F4`) | 4 | 56 / 60 | FUNCTIONAL | eligible; existing independent functest |
 
 ## Retry figures
 
 | Function | Start lines | End lines | Form | C / expected B | What differs |
 |---|---:|---:|---|---:|---|
 | st14 `func_8010CDB0` | 4 | pending | FUNCTIONAL | 1076 / 1076 | pending |
-| st14 `func_801132F4` | 4 | 0 | MATCHING | 60 / 60 | Nested tests return 1 only on the two true conditions; the call result now copies to v1 and v0 is zeroed in the delay slot. Normal linked diff MATCH; `make check` byte-identical. Existing equivalence fixture retained. Protected 30m farm j421 / wjlpwqrn pending. |
+| st14 `Stg_test_flag529_scene_zero` (was `func_801132F4`) | 4 | 0 | MATCHING | 60 / 60 | Nested tests return 1 only on the two true conditions; the call result now copies to v1 and v0 is zeroed in the delay slot. Normal linked diff MATCH; `make check` byte-identical. Existing equivalence fixture retained. Protected 30m farm j421 / wjlpwqrn pending. |
 | st03 `func_80100BF8` | 68 | pending | FUNCTIONAL | 700 / 724 | pending |
