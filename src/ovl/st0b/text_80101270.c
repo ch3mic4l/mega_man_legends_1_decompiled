@@ -3210,20 +3210,20 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 
 /* Initialise the record, clear six slot markers, and create its three-row table. */
 #ifdef NON_MATCHING
+typedef struct { u32 f158, f15C; } StgInitWords;
+STATIC_ASSERT(sizeof(StgInitWords) == 8, stginitwords_size);
 void func_801071D0(StgRec *rec, s32 *table_out) {
     u8 *table;
     u32 i;
 
-    rec->f158 = 0x02000200;
-    ((u8 *)rec)[0x15C] = 0x00; /* PS1-layout: little-endian word */
-    ((u8 *)rec)[0x15D] = 0x02; /* PS1-layout */
-    ((u8 *)rec)[0x15E] = 0x10; /* PS1-layout */
-    ((u8 *)rec)[0x15F] = 0x42; /* PS1-layout */
+    StgInitWords *words = (StgInitWords *)((u8 *)rec + 0x158); /* PS1-layout */
+    words->f158 = 0x02000200;
+    words->f15C = 0x42100200;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, &rec->f03);
     func_800322A8((u8 *)rec, 0, 0);
-    for (i = 0; i < 6; i++) {
-        ((u8 *)rec)[0x107 + 4 * i] = 0xFF; /* PS1-layout */
+    for (i = 3; i < 9; i++) {
+        ((u8 *)rec)[0xFB + 4 * i] = -1; /* PS1-layout: absent marker in slots 3..8 */
     }
     rec->f09 = 3;
     rec->state = 0;
