@@ -2119,10 +2119,10 @@ void func_80104548(u8 *owner_bytes) {
     func_8002FFC4((s16 *)saved_position, (s32 *)((u8 *)owner + 0x314) /* PS1-layout: four fixed-point words */, target->f56, 0xC00, 0, 0);
     turn = func_80031BEC((SVECTOR *)&owner->pos, (SVECTOR *)saved_position, owner->f56, 0x20);
     if (turn == 0 && target->f09 != 5) {
-        ((St19Rec344 *)owner)->f349 = 0; /* the high byte of the flags, 0x349 */
+        ((St19Rec344 *)owner)->f349 = 0;
         owner->f0D = 0;
         owner->state = 0;
-        ((St19Rec344 *)owner)->f34D &= 0xF7; /* the high byte of f4, 0x34D */
+        ((St19Rec344 *)owner)->f34D &= 0xF7;
         return;
     }
     owner->f56 = (owner->f56 + turn) & 0xFFF;

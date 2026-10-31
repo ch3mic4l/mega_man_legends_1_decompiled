@@ -36,14 +36,9 @@ typedef struct {
     s16 timer; /* func_80105228 starts the 0x3C countdown. */
 } St0eMotionBlock;
 PS1_LAYOUT(St0eMotionBlock, 0x34);
-
-
-typedef struct {
-    u8 pad[0xFB];
-    u8 marker_enabled; /* func_801080AC clears the marker byte on reset. */
-} St0eMarkerHead;
-PS1_LAYOUT(St0eMarkerHead, 0xFC);
-STATIC_ASSERT(STG_OFF(St0eMarkerHead, marker_enabled) == 0xFB, marker_flag);
+STATIC_ASSERT(STG_OFF(St0eMotionBlock, active) == 0x10, motion_active_offset);
+STATIC_ASSERT(STG_OFF(St0eMotionBlock, kind) == 0x28, motion_kind_offset);
+STATIC_ASSERT(STG_OFF(St0eMotionBlock, timer) == 0x30, motion_timer_offset);
 
 /* DATA-OK: code, not data. The hex literals are field offsets, masks, matrix and GTE constants and the state-handler arithmetic of the stage objects; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
@@ -1954,7 +1949,7 @@ void func_80105228(StgRec *object) {
     u32 index;
 
     motion = (St0eMotionBlock *)((u8 *)object + 0x348); /* PS1-layout: the sub-record at +0x348 */
-    if (motion->active != 0) { /* PS1-layout: a word inside f354 */
+    if (motion->active != 0) {
         if (object->f09 == 1) {
             object->fAC = 1;
             object->f44 = 0x180;
@@ -1971,7 +1966,7 @@ void func_80105228(StgRec *object) {
             descriptor = PS1_P(u8, descriptors[index]);
             kind = descriptor[0xA]; /* PS1-layout: a byte of an entry of the D_80098844 table: no record type */
             object->state = 1;
-            motion->kind = kind; /* PS1-layout: f370 as s32 */
+            motion->kind = kind;
         }
         motion->timer = 0x3C; /* subrecord timer */
         object->f09 = 3;
@@ -3444,7 +3439,7 @@ void func_801080AC(StgRec *object) {
         object->f03 = 8;
         func_8002F9C4((u8 *) object, &object->f03);
         object->f09 = 0;
-        ((St0eMarkerHead *)object)->marker_enabled = 0;
+        ((St0eMarkerBlock *)((u8 *)object + 0xCC))->enabled = 0; /* PS1-layout */
         func_8001A050(0x107, &((StgMove *) object)->pos);
         if (object->f56 == 0) {
             spawn_pos[0] = -0xB00;
