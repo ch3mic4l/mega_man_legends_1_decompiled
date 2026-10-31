@@ -536,5 +536,6 @@ void functest_famport1_angles(void);
 void functest_st0a_func_8010B0A8(void);
 void functest_st0a_func_8010A02C(void);
 void functest_st0a_func_80110AC4(void);
+void functest_st0a_func_80110D60(void);
 
 #endif
