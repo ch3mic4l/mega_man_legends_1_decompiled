@@ -14,7 +14,7 @@
  *      the block at 0x800C3560 (bytes 0xE, 0xF, 0x70, 0x71, 0x6C, 0x6D and halfwords 0, 2, 4, 0xA), byte +0 = 0, D_800C1B8B = 1, Cd_enqueue_2(0,1,0), func_80042314(&Player_work).
  * The main-file callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, with `ft_st1a_wrap` set for the three it gates; test doubles of pc_functest only): each logs
  * (kind, arguments) and returns a scripted value. func_801005E4 and func_80100668 are local C and run for real; the handler is called through the R4 table (a private table with two
- * adapters of the table's exact type, `void(StgHdlRec *)`: the right handler and a decoy for the words 0 and 2 of the table). The expectation is `model()`, the asm in its order, on a copy
+ * adapters of the table's exact type, `void(StgStepHdl *)`: the right handler and a decoy for the words 0 and 2 of the table). The expectation is `model()`, the asm in its order, on a copy
  * of the whole of ps1ram; the C's whole image, its call log and the scratchpad must equal it. Independent of the model: `lit_row`, the path 5 -> 6 -> 10 written out by hand.
  * Flawed models (each state's constants, conditions and orders altered) run on the same cases and each must differ from the asm model on at least three cases. */
 #include "functest.h"
@@ -32,7 +32,7 @@
 #include <string.h>
 
 #include "ovl/stgrec.h"
-void st16__func_801006A8(StgHdlRec *h);
+void st16__func_801006A8(StgStepHdl *h);
 
 #define REC 0x001F0000u
 #define O_TBLA 0x001F2000u /* a handler table the record's own +0xA4 points to */
@@ -305,7 +305,7 @@ static long long gen(int kind, long long a, long long b, long long c) {
     }
 }
 
-static void adapter_a(StgHdlRec *h) {
+static void adapter_a(StgStepHdl *h) {
     u32 o = hoff((long long)(intptr_t)h);
 
     push(&got, K_HA, o, 0, 0);
@@ -313,7 +313,7 @@ static void adapter_a(StgHdlRec *h) {
         ps1ram[o + 4] = sc.h_f04;
 }
 
-static void adapter_b(StgHdlRec *h) {
+static void adapter_b(StgStepHdl *h) {
     push(&got, K_HB, hoff((long long)(intptr_t)h), 0, 0);
 }
 
@@ -333,7 +333,7 @@ static void call_fn(void) {
     ft_st1a_wrap = 1;
     ft_gen_hook = gen;
     pc_r4_install(&r4_t);
-    st16__func_801006A8((StgHdlRec *)(ps1ram + REC));
+    st16__func_801006A8((StgStepHdl *)(ps1ram + REC));
     pc_r4_install(NULL);
     ft_gen_hook = NULL;
     ft_st1a_wrap = old;

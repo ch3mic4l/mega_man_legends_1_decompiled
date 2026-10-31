@@ -143,7 +143,110 @@ void func_8011CAB4(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* PS1-layout: decision mode and the four most recent choices at actor +0x440. */
+typedef struct {
+    u8 pad0[0x9E];
+    s16 mode;
+    u8 choice, previous, previous2, previous3;
+} StgChoiceHistory;
+PS1_LAYOUT(StgChoiceHistory,0xA4);
+/* Shifts the recent state history and draws from the mode probability table.
+ * Writes the chosen state and uses signed life versus half-life for next mode.
+ * Repeats matching history choices up to sixteen draws, calling the RNG
+ * each attempt; runs at the start of the next action. */
+void func_8011CB80(StgRec *record) {
+    StgChoiceHistory *history=(StgChoiceHistory *)((u8 *)record+0x440); /* PS1-layout: mode/history subrecord ends at +0x4E3. */
+    u32 attempts=0;
+    u32 choice;
+    history->previous3=history->previous2;
+    history->previous2=history->previous;
+    history->previous=history->choice;
+    switch(history->mode) {
+    case 0:
+        choice=rand()&15;
+        history->choice=choice<8?2:3; record->f09=history->choice;
+        record->state=0; record->f0B=0;
+        if(record->f6E<record->fB0/2) history->mode=2; else history->mode=1;
+        break;
+    case 1:
+        do {
+            choice=rand()&15;
+            if(choice<2) {
+                history->choice=2;
+                record->f09=2;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<3) {
+                history->choice=3;
+                record->f09=3;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<9) {
+                history->choice=4;
+                record->f09=4;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else {
+                history->choice=5;
+                record->f09=5;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            if(history->previous!=history->choice || history->previous2!=history->previous) break;
+            attempts++;
+        } while(attempts<16);
+        break;
+    case 2:
+        do {
+            choice=rand()&15;
+            if(choice<3) {
+                history->choice=2;
+                record->f09=2;
+                record->state=0;
+                record->f0B=0;
+                if(record->f6E<record->fB0/2) history->mode=2;
+                else history->mode=1;
+            }
+            else if(choice<8) {
+                history->choice=4;
+                record->f09=4;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else if(choice<10) {
+                history->choice=5;
+                record->f09=5;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            else {
+                history->choice=6;
+                record->f09=6;
+                record->state=0;
+                record->f0B=0;
+                history->mode=0;
+            }
+            if(history->previous!=history->choice || history->previous2!=history->previous) break;
+            attempts++;
+        } while(attempts<16);
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_8011CB80);
+#endif
 
 s32 func_8011E9E8(StgPos *);
 extern s8 D_80132F10[];
@@ -2432,9 +2535,115 @@ void func_8012192C(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8013310C[obj->f08])(obj);
 }
 
+#ifdef NON_MATCHING
+extern u8 D_801330E4[], D_80133108[];
+extern s16 D_801330F0[], D_801330F4[], D_801330F8[];
+/* Initializes motion from the kind and position, clearing saved velocities.
+ * Sets up the normal asset or its alternate launch velocity and scale.
+ * Randomizes rotation, then builds the matrix for the initial frame.
+ * Runs when the scaled-motion state begins. */
+void func_80121968(StgRec *record) {
+    StgMove *motion=(StgMove *)record;
+    VECTOR scale;
+    if (record->f03 < 2) {
+        record->f78=PS1_A(D_801330E4);
+        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout: two adjacent halfwords. */
+        record->fC0=0; record->fC4=0;
+        *(u32 *)((u8 *)record+0xC8)=0; /* PS1-layout: includes the following byte fields. */
+        record->f02=0x30; record->f00|=6;
+        func_8002F9C4((u8 *)record,D_80133108);
+        record->f02=0x32;
+        record->f6E=0; record->f44=0;
+        record->f46=*PS1_P(u16,PS1_A(D_801330F0)+record->f03*2);
+        record->f48=0; record->f4C=0;
+        record->f4E=*PS1_P(u16,PS1_A(D_801330F8)+record->f03*2);
+        motion->fix.x=(u32)(s32)motion->pos.x<<16;
+        *(s16 *)((u8 *)record+0xAC)=motion->pos.x; /* PS1-layout: saved x halfword. */
+        record->f50=0; record->fAE=motion->pos.y; record->fB0=motion->pos.z;
+        motion->fix.y=(u32)(s32)motion->pos.y<<16;
+        motion->fix.z=(u32)(s32)motion->pos.z<<16;
+        motion->fix2=motion->fix; motion->pos2=motion->pos;
+        record->fB4=0x02808080; record->f08++;
+        record->f09=rand()&15;
+        record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
+        RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
+        scale.vx=scale.vy=scale.vz=record->f6E;
+        ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
+        func_80122000(record);
+    } else {
+        record->f46=0;
+        record->f44=(s32)((u32)(s32)record->f44*(u32)(s32)D_801330F4[0])>>8;
+        record->f78=PS1_A(D_801330E4);
+        motion->fix.x=(u32)(s32)motion->pos.x<<16;
+        record->f4C=0; record->f4E=0; record->f50=0;
+        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout */
+        record->fC0=0; record->fC4=0; *(u32 *)((u8 *)record+0xC8)=0; /* PS1-layout */
+        record->fAE=motion->pos.y; record->fB0=motion->pos.z;
+        *(s16 *)((u8 *)record+0xAC)=motion->pos.x; /* PS1-layout */
+        motion->fix.y=(u32)(s32)motion->pos.y<<16;
+        motion->fix.z=(u32)(s32)motion->pos.z<<16;
+        record->f48=(s32)((u32)(s32)record->f48*(u32)(s32)D_801330F4[0])>>8;
+        motion->fix2=motion->fix; motion->pos2=motion->pos;
+        record->f08=3;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121968);
+#endif
 
+#ifdef NON_MATCHING
+extern s16 D_80133100[];
+/* Advances kind-dependent vertical motion, saving both position forms.
+ * Changes state at the height boundary and may allocate an impact effect.
+ * Clamps velocity and scale, follows the player during the opening frames,
+ * then rotates and scales the matrix before the common motion update. */
+void func_80121C14(StgRec *record) {
+    StgFx *effect;
+    VECTOR scale;
+    u32 follow_limit;
+    s32 limit, lower, upper;
+    if (record->f03 == 0) {
+        if (((StgMove *)record)->pos.y < -2001) { record->state=8; record->f08++; }
+    } else if (((StgMove *)record)->pos.y >= 0) {
+        func_8001A050(0x1F9,&((StgMove *)record)->pos);
+        record->state=8; record->f08++;
+        effect=(StgFx *)func_80031618();
+        if(effect != NULL) {
+            effect->kind=5; effect->f2=0x1D; effect->f0D=1; effect->f0E=1; effect->f3=2;
+            effect->f38.x=((StgMove *)record)->pos.x; effect->f38.y=((StgMove *)record)->pos.y; effect->f38.z=((StgMove *)record)->pos.z;
+        }
+    }
+    ((StgMove *)record)->fix2=((StgMove *)record)->fix; ((StgMove *)record)->pos2=((StgMove *)record)->pos;
+    record->f46=(u16)record->f46+(u16)record->f4E;
+    if(record->f03 == 0) { lower=record->f46; upper=limit=D_80133100[0]; }
+    else { lower=limit=*PS1_P(s16,PS1_A(D_80133100)+record->f03*2); upper=record->f46; }
+    if(lower<upper) record->f46=limit;
+    ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+(u32)(record->f46*1024);
+    ((StgMove *)record)->pos.y=(u32)((StgMove *)record)->fix.y>>16;
+    *(s16 *)((u8 *)record+0xAC)=((StgMove *)record)->pos.x=(u32)((StgMove *)record)->fix.x>>16; /* PS1-layout: saved coordinate halfword. */
+    record->fB0=((StgMove *)record)->pos.z=(u32)((StgMove *)record)->fix.z>>16;
+    record->fAE=((StgMove *)record)->pos.y;
+    record->f6E=(u16)record->f6E+0x100;
+    if(record->f6E<0) record->f6E=0;
+    if(record->f03 != 0) {
+        follow_limit=D_800C1B6B>=2 ? 0x900u:0x800u;
+        if((u32)record->f6E <= follow_limit) {
+            ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
+            ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
+            ((StgMove *)record)->fix.z=(u32)(s32)D_800B51C8[0]<<16;
+        }
+    }
+    record->f09++;
+    if(record->f6E>0x1000) record->f6E=0x1000;
+    record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
+    RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
+    scale.vx=scale.vy=scale.vz=record->f6E;
+    ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
+    func_80122000(record);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80121C14);
+#endif
 
 #ifdef NON_MATCHING
 /* Releases the effect when its countdown expires, then rotates its matrix.
@@ -2814,9 +3023,58 @@ void func_80122DA4(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
+#ifdef NON_MATCHING
+/* The record func_80122DEC steps: a step counter and its end (0x0A, 0x0B), a start colour at 0x14 and an end colour at 0x2C, four halfwords each (PS1-layout: offsets in the comments). */
+typedef struct {
+    u8 pad00[0x0A];
+    u8 step;         /* 0x0A */
+    u8 steps;        /* 0x0B */
+    u8 pad0C[0x08];
+    StgPos from;     /* 0x14 */
+    u8 pad1C[0x10];
+    StgPos to;       /* 0x2C */
+} StgFade;
+PS1_LAYOUT(StgFade, 0x34);
 
+void func_80036A88(s32 r, s32 g, s32 b, s32 near);
+
+
+/* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+void func_80122DEC(StgRec *rec) {
+    StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
+    s32 left = arg0->steps - arg0->step;
+
+    if (arg0->steps == 0 ||
+        (func_80036A88((arg0->to.x * left + arg0->from.x * arg0->step) / arg0->steps,
+                       (arg0->to.y * left + arg0->from.y * arg0->step) / arg0->steps,
+                       (arg0->to.z * left + arg0->from.z * arg0->step) / arg0->steps,
+                       (arg0->to.w * left + arg0->from.w * arg0->step) / arg0->steps),
+         arg0->step = (u8)(arg0->step + 1), arg0->steps < arg0->step)) {
+        func_800318D8((u8 *)arg0);
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122DEC);
+#endif
+
+#ifdef NON_MATCHING
+/* Identical to func_80122DEC (family of two). Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
+void func_80122FA0(StgRec *rec) {
+    StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
+    s32 left = arg0->steps - arg0->step;
+
+    if (arg0->steps == 0 ||
+        (func_80036A88((arg0->to.x * left + arg0->from.x * arg0->step) / arg0->steps,
+                       (arg0->to.y * left + arg0->from.y * arg0->step) / arg0->steps,
+                       (arg0->to.z * left + arg0->from.z * arg0->step) / arg0->steps,
+                       (arg0->to.w * left + arg0->from.w * arg0->step) / arg0->steps),
+         arg0->step = (u8)(arg0->step + 1), arg0->steps < arg0->step)) {
+        func_800318D8((u8 *)arg0);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_80122FA0);
+#endif
 
 extern u32 D_80133170[];
 

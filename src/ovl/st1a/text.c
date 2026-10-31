@@ -414,7 +414,7 @@ void func_801010E8(StgRec *arg0) {
             func_80039820();
             Cd_enqueue_2(0, 1, 0);
             if (arg0->state & 1) {
-                PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b = D_801396F8; /* PS1-layout */
+                PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b = D_801396F8; /* PS1-layout */
                 func_8003AC9C(D_801396F4, 0x31500);
             }
             func_80042314((u8 *)pl);
@@ -582,7 +582,7 @@ void func_8010160C(StgRec *record) {
         if (ctl->f10 == 0x96) ctl->f06++;
         break;
     case 1:
-        PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b += 4; /* PS1-layout */
+        PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b += 4; /* PS1-layout */
         /* NEEDED: keep each linked-record address reload (488/488 B, 0 lines).
          * Caching f28/f2c/f4c gives 480 B and 14/23/14 lines respectively. */
         PS1_P(StgRec, ctl->f28)->f38.y += 4;
@@ -594,7 +594,7 @@ void func_8010160C(StgRec *record) {
         PS1_P(StgRec, ctl->f28)->f00 &= ~phase;
         PS1_P(StgRec, ctl->f2C)->f00 &= ~phase;
         PS1_P(StgRec, ctl->f4C)->f00 &= ~phase;
-        PS1_P(IdxRecord, STAGE_IDX + (s32)D_801396F4 * 12)->b = D_801396F8; /* PS1-layout */
+        PS1_P(IdxRecord, STAGE_IDX)[(s32)D_801396F4].b = D_801396F8; /* PS1-layout */
         func_8003AC9C(D_801396F4, 0x31500);
         ctl->f06++;
         break;
@@ -1101,7 +1101,43 @@ void func_80102290(StgRec *arg0) {
     }
 }
 
+#ifdef NON_MATCHING
+/* Picks a byte of the table D_8012F710 (rows of 7 columns, a random column 0..7) and, when it is not 0, draws a 0x140 by 0xF0 tile (code 0x62, grey level = the byte's low 7 bits)
+ * and a draw-mode packet (mode = ((byte >> 7) + 1) << 5 | 0xF) from the scratchpad primitive pointer; both go into the ordering table of D_80098934[0]. */
+void func_801022DC(s32 arg0, s32 arg1) {
+    TILE *tile;
+    DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
+    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *ot;
+    u32 v;
+    u32 mode;
+
+    v = D_8012F710[arg1 * 7 + (rand() & 7)];
+    if (v != 0) {
+        mode = (((v >> 7) + 1) << 5) | 0xF;
+        tile = PS1_P(TILE, *prim_ptr);
+        setlen(tile, 3);
+        setcode(tile, 0x60);
+        tile->w = 0x140;
+        tile->y0 = 0;
+        tile->x0 = 0;
+        tile->h = 0xF0;
+        tile->b0 = v & 0x7F;
+        tile->g0 = v & 0x7F;
+        tile->r0 = v & 0x7F;
+        setcode(tile, getcode(tile) | 2);
+        dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
+        *prim_ptr = PS1_A(dm);
+        SetDrawMode(dm, 0, 0, mode, NULL);
+        *prim_ptr += 0x28;
+        ot = &PS1_P(StgDB, D_80098934[0])->ot;
+        addPrim(ot, tile);
+        addPrim(ot, dm);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text", func_801022DC);
+#endif
 
 /* Zeroes D_80139702, D_80139701 and D_80139700 and sets D_80139708 = D_8012F74C[arg0]. */
 void func_80102438(s32 arg0) {

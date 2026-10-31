@@ -139,48 +139,39 @@ void func_80100374(s8 arg0) {
 
 /* One-shot (f10 == 0): clears bit 1 of the byte at the address in f28, then sets f09 to 1 and the state to 0 on the record
  * whose address is in f24. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_801003D8(StgHdlRec *h) {
+void func_801003D8(StgStepHdl *h) {
     StgRec *rec = (StgRec *)h;
-    u8 *flag_ptr;
-    u8 flags;
-    s32 mask;
 
     if (rec->f10 == 0) {
-        mask = -3;
-        flag_ptr = PS1_P(u8, rec->f28);
-        flags = *flag_ptr & mask;
-        *flag_ptr = flags;
+        u8 *flags = PS1_P(u8, rec->f28);
+        s32 cleared = *flags & -3;
+        *flags = cleared;
         rec = PS1_P(StgRec, rec->f24);
-        *flag_ptr = flags & mask;
+        *flags = cleared & -3;
         rec->f09 = 1;
         rec->state = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st16/nonmatchings/text", func_801003D8);
-#endif
 
 /* When f10 == 0: func_80100374(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
  * f28 gets f09 = 1, state = 1 and f00 |= 2. */
-void func_80100424(StgHdlRec *h) {
+void func_80100424(StgStepHdl *h) {
     StgRec *temp_v1;
     StgRec *temp_v0;
 
     if (((StgRec *)h)->f10 == 0) {
         func_80100374(1);
         temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        temp_v1->f00 = (u8)(temp_v1->f00 & 0xFC);
+        temp_v1->f00 = temp_v1->f00 & 0xFC;
         temp_v0 = PS1_P(StgRec, ((StgRec *)h)->f28);
         temp_v0->f09 = 1;
         temp_v0->state = 1;
-        temp_v0->f00 = (u8)(temp_v0->f00 | 2);
+        temp_v0->f00 = temp_v0->f00 | 2;
     }
 }
 
 /* When f10 == 8: the record at f28 gets f09 = 2, state = 1 and f00 |= 2. */
-void func_80100498(StgHdlRec *h) {
+void func_80100498(StgStepHdl *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_a0;
 
@@ -188,13 +179,13 @@ void func_80100498(StgHdlRec *h) {
         temp_a0 = PS1_P(StgRec, arg0->f28);
         temp_a0->f09 = 2;
         temp_a0->state = 1;
-        temp_a0->f00 = (u8)(temp_a0->f00 | 2);
+        temp_a0->f00 = temp_a0->f00 | 2;
     }
 }
 
 /* When f10 == 0: func_80100374(0); the byte at the address in f28 &= 0xFC; the byte at the address
  * in f2C &= 0xFD; on the record at f24 the bytes +8, +9 and +0xA = 2, 1 and 2, and byte 0 |= 3. */
-void func_801004D0(StgHdlRec *h) {
+void func_801004D0(StgStepHdl *h) {
     u8 *temp_a1;
     u8 *temp_v1;
 
@@ -208,7 +199,7 @@ void func_801004D0(StgHdlRec *h) {
         temp_a1[0x8] = 2;
         temp_a1[0x9] = 1;
         temp_a1[0xA] = 2;
-        *temp_a1 = (u8)(*temp_a1 | 3);
+        *temp_a1 = *temp_a1 | 3;
     }
 }
 
@@ -217,7 +208,7 @@ extern s16 D_80098A72[];
 
 /* When f05 == 0 and D_80098A72[0] == 0: func_80017C30(3), func_80100374(2); the record at f24 gets
  * f08 = 2, f09 = 1 and byte +0xA = 5; then f05++. */
-void func_80100560(StgHdlRec *h) {
+void func_80100560(StgStepHdl *h) {
     StgRec *temp_v1;
 
     if ((((StgRec *)h)->f05 == 0) && (D_80098A72[0] == 0)) {
@@ -227,7 +218,7 @@ void func_80100560(StgHdlRec *h) {
         temp_v1->f08 = 2;
         temp_v1->f09 = 1;
         *(u8 *)((u8 *)temp_v1 + 0xA) = 5; /* PS1-layout */
-        ((StgRec *)h)->f05 = (u8)(((StgRec *)h)->f05 + 1);
+        ((StgRec *)h)->f05 = ((StgRec *)h)->f05 + 1;
     }
 }
 
@@ -241,7 +232,7 @@ extern u8 D_801038C8[];
 /* func_8001E6C0(0, 0, 0); D_800BC7F0 = the address of D_80103738 and fA4 = the address of
  * D_801038C8; then three times func_8001EAE8(rec) with rec starting at D_801036FC and advancing by
  * 0x14 each time. */
-void func_801005E4(StgHdlRec *h) {
+void func_801005E4(StgStepHdl *h) {
     s32 i;
     u8 *rec;
 
@@ -259,9 +250,9 @@ void func_801005E4(StgHdlRec *h) {
 
 /* When f08 != 0xFF: calls the handler whose address is word 1 of the table at the address in fA4,
  * with the record. */
-void func_80100668(StgHdlRec *arg0) {
+void func_80100668(StgStepHdl *arg0) {
     if (arg0->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+        PS1_FN(StgStepFn, PS1_P(u32, arg0->fA4)[1])(arg0);
     }
 }
 
@@ -280,19 +271,14 @@ extern u8 D_800C4C48[]; /* main's scene record */
 extern s16 D_8010E050;
 
 #ifdef NON_MATCHING
-/* Step-handler view of the record: byte state, word counter and table address. */
-typedef struct { u8 f00, pad1[3], f04, pad5[3], f08, pad9[3]; s32 f0C; u8 pad10[0x94]; u32 fA4; } StgStepHdl;
-PS1_LAYOUT(StgStepHdl, 0xA8);
-/* Advance the scene sequence, update its handler and issue the exit request when ready. */
-void func_801006A8(StgHdlRec *h) {
-    StgStepHdl *step = (StgStepHdl *)h;
-    switch (step->f04) {
+void func_801006A8(StgStepHdl *h) {
+    switch (h->f04) {
     case 0:
-        if (func_80042238(D_800B51B0) == 0) {
+        if (func_80042238((u8 *)&D_800B51B0) == 0) {
             return;
         }
         func_8001E6C0(0, 0, 0);
-        step->f04 += 1;
+        h->f04 += 1;
         return;
     case 1:
         func_8001B33C();
@@ -313,33 +299,33 @@ void func_801006A8(StgHdlRec *h) {
             Cd_enqueue_4_id(0x20010011);
             break;
         }
-        step->f04 += 1;
+        h->f04 += 1;
         return;
     case 2:
         if (func_8001D878() == 0) {
             return;
         }
-        step->f0C = 2;
-        step->f04 += 1;
+        h->f0C = 2;
+        h->f04 += 1;
         return;
     case 3:
-        *(u32 *)&step->f0C -= 1u; /* addiu wraps the counter's low word */
-        if (step->f0C != 0) {
+        *(u32 *)&h->f0C -= 1u; /* addiu wraps the counter's low word */
+        if (h->f0C != 0) {
             return;
         }
-        step->f04 += 1;
+        h->f04 += 1;
         return;
     case 4:
         func_80017C30(2);
-        step->f04 += 1;
+        h->f04 += 1;
     case 5:
         func_801005E4(h);
-        step->f04 += 1;
+        h->f04 += 1;
     case 6:
         if (D_80098A72[0] == 0) {
-            if (*PS1_P(u8, step->fA4) == 0xFF || func_8001DE84() != 0) {
+            if (*PS1_P(u8, h->fA4) == 0xFF || func_8001DE84() != 0) {
                 func_80017C30(0xA);
-                step->f04 = 0xA;
+                h->f04 = 0xA;
                 func_8001DA8C(0x25);
             }
         }
@@ -347,7 +333,7 @@ void func_801006A8(StgHdlRec *h) {
         func_80100668(h);
         func_8001EC0C();
         func_8001F070();
-        if (step->f04 == 0xA && D_80098A72[0] == 0) {
+        if (h->f04 == 0xA && D_80098A72[0] == 0) {
             D_800C356E = 0x13;
             D_800C356F = 0xB;
             D_800C3560 = -0x40;
@@ -358,10 +344,10 @@ void func_801006A8(StgHdlRec *h) {
             D_800C356C = 2;
             D_800C356D = 0;
             D_800C3570 = 2;
-            step->f00 = 0;
+            h->f00 = 0;
             D_800C1B8B = 1;
             Cd_enqueue_2(0, 1, 0);
-            func_80042314(D_800B51B0);
+            func_80042314((u8 *)&D_800B51B0);
         }
         break;
     }
@@ -387,7 +373,7 @@ void func_80100970(s8 arg0) {
 }
 
 /* When f10 == 0: the record at f24 gets f09 = 1, state = 0 and f00 |= 3. */
-void func_801009D4(StgHdlRec *h) {
+void func_801009D4(StgStepHdl *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v0;
 
@@ -395,41 +381,53 @@ void func_801009D4(StgHdlRec *h) {
         temp_v0 = PS1_P(StgRec, arg0->f24);
         temp_v0->f09 = 1;
         temp_v0->state = 0;
-        temp_v0->f00 = (u8)(temp_v0->f00 | 3);
+        temp_v0->f00 = temp_v0->f00 | 3;
     }
 }
 
 /* When f10 == 0: func_80100970(1); the record at f24 gets f00 &= 0xFC (mask 0xFC); the record at
  * f28 gets f00 |= 2. */
-void func_80100A08(StgHdlRec *h) {
+void func_80100A08(StgStepHdl *h) {
     StgRec *temp_v1;
     StgRec *temp_v1_2;
 
     if (((StgRec *)h)->f10 == 0) {
         func_80100970(1);
         temp_v1 = PS1_P(StgRec, ((StgRec *)h)->f24);
-        temp_v1->f00 = (u8)(temp_v1->f00 & 0xFC);
+        temp_v1->f00 = temp_v1->f00 & 0xFC;
         temp_v1_2 = PS1_P(StgRec, ((StgRec *)h)->f28);
-        temp_v1_2->f00 = (u8)(temp_v1_2->f00 | 2);
+        temp_v1_2->f00 = temp_v1_2->f00 | 2;
     }
 }
 
-void func_80100A74(StgHdlRec *arg0) {}
+void func_80100A74(StgStepHdl *arg0) {}
 
-/* Initialize the title objects and clear the player's active flag on entry. */
+/* Gate on f10 == 0: the records at f24/f28/f2C: f24 gets f09 = 2, state 0 and flags 3, f28/f2C lose flag 2; then the player's flag 1 is cleared.
+ * FUNCTIONAL: best device-free form is 14 lines off (register names only), docs/hard-m7-stageasm20.md. */
 #ifdef NON_MATCHING
-void func_80100A7C(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
-    StgRec *obj;
-    if (rec->f10 == 0) {
+void func_80100A7C(StgStepHdl *h) {
+    StgRec *arg0 = (StgRec *)h;
+    StgRec *a;
+    u32 t;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (arg0->f10 == 0) {
         func_80100970(2);
-        obj = PS1_P(StgRec, rec->f24);
-        obj->f09 = 2;
-        obj->state = 0;
-        obj->f00 |= 3;
-        PS1_P(StgRec, rec->f28)->f00 &= ~2;
-        PS1_P(StgRec, rec->f2C)->f00 &= ~2;
-        ((PL_WORK *)D_800B51B0)->f00 &= ~1;
+        a = PS1_P(StgRec, arg0->f24);
+        a->f09 = 2;
+        a->state = 0;
+        t = a->f00;
+        t |= 3;
+        a->f00 = t;
+        a = PS1_P(StgRec, arg0->f28);
+        t = a->f00;
+        t &= ~2;
+        a->f00 = t;
+        a = PS1_P(StgRec, arg0->f2C);
+        t = a->f00;
+        t &= ~2;
+        a->f00 = t;
+        pl->f00 &= 0xFE;
     }
 }
 #else
@@ -442,7 +440,7 @@ s32 Sce_flag_test(u32 n);
  * address in fA4 = 0xFF and return (f05 is not incremented). Otherwise, when D_80098A72[0] == 0:
  * func_80017C30(3), func_80100970(0); the record at f24 gets f09 = 3, state = 0 and f00 |= 3;
  * f05++. */
-void func_80100B24(StgHdlRec *h) {
+void func_80100B24(StgStepHdl *h) {
     StgRec *arg0 = (StgRec *)h;
     StgRec *temp_v1;
 
@@ -469,7 +467,7 @@ extern u8 D_80103AD4[];
 
 /* D_800BC7F0 = the address of D_80103934 and fA4 = the address of D_80103AD4; then three times
  * func_8001EAE8(p) with p starting at D_801038F8 and advancing by 0x14 each time. */
-void func_80100BDC(StgHdlRec *arg0) {
+void func_80100BDC(StgStepHdl *arg0) {
     s32 i;
     u8 *p;
 
@@ -486,8 +484,8 @@ void func_80100BDC(StgHdlRec *arg0) {
 
 /* When f08 != 0xFF: calls the handler whose address is word 1 of the table at the address in fA4,
  * with the record. */
-void func_80100C44(StgHdlRec *arg0) {
+void func_80100C44(StgStepHdl *arg0) {
     if (arg0->f08 != 0xFF) {
-        PS1_FN(StgHdlFn, PS1_P(u32, arg0->fA4)[1])(arg0);
+        PS1_FN(StgStepFn, PS1_P(u32, arg0->fA4)[1])(arg0);
     }
 }

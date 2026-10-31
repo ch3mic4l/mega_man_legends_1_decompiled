@@ -418,20 +418,22 @@ void func_801009A0(StgRec *arg0) {
 extern u8 D_801023C8[];
 extern u8 D_80102418[];
 
-/* Initialize the display record's schedule cursors and brightness values. */
+/* Init handler: clears the stage record's scratch state (func_8002F9C4), sets the flag words at +0x158 and +0x15C, points the two schedule cursors at their tables, sets the 24 brightness halfwords to 0x4210 and steps to the next state (f08).
+ * FUNCTIONAL: this form is 2 lines off (the li of 0x4210 comes after the loop counter's li 0x17); the only 0-score form the permuter found parks 0x4210 in a local (D4). */
 #ifdef NON_MATCHING
-void func_80100AE8(StgRec *rec) {
+void func_80100AE8(StgRec *arg0) {
     s32 i;
-    func_8002F9C4((u8 *)rec, NULL);
-    rec->f158 = 0x02000200;
-    *PS1_P(u32, PS1_A(rec) + 0x15C) = 0x200; /* PS1-layout: the word spanning f15C and f15E */
+
+    func_8002F9C4((u8 *)arg0, NULL);
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: one word over f15C and f15E */
     D_801078C4 = PS1_A(D_801023C8);
     D_801078C8 = PS1_A(D_80102418);
-    for (i = 23; i >= 0; i--) {
-        *PS1_P(u16, PS1_A(rec) + 0x186 + i * 8) = 0x4210; /* PS1-layout: 24 brightness halfwords, stride 8 */
+    for (i = 0x17; i >= 0; i--) {
+        *(u16 *)((u8 *)arg0 + 0x186 + i * 8) = 0x4210; /* PS1-layout */
     }
-    *PS1_P(u16, PS1_A(rec) + 0x0E) = 0; /* PS1-layout: adjacent bytes f0E and f0F */
-    rec->f08++;
+    *(u16 *)((u8 *)arg0 + 0xE) = 0; /* PS1-layout: a halfword over f0E and f0F */
+    arg0->f08++;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80100AE8);
@@ -995,31 +997,36 @@ void func_80101C08(ObjHdr *obj) {
 }
 
 
-s32 *func_8002DC84(s32 *, s32, s32, s32);
-void func_8002DE04(s32 (*)[2], s32, s32 *);
-void func_800319F4(u8 *);
-extern u8 D_801027F4[];
-/* Animate four frames, then release the object after its fourth cycle. */
-#ifdef NON_MATCHING
+s32 *func_8002DC84(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void func_8002DE04(s32 (*arg0)[2], s32 arg1, s32 *arg2);
+void func_800319F4(u8 *arg0);
+extern s32 D_801027F4[][2];
+
+typedef struct { u8 pad0[0xC]; u8 tick; u8 step; u8 padE[0xE]; s32 key; } StgStepRec; /* PS1-layout, partial: the first 0x20 bytes */
+PS1_LAYOUT(StgStepRec, 0x20);
+
+/* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
+ * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
+ * address of the func_8002DC84 buffer built from the record's key, to func_8002DE04.
+ * The (s8) casts on tick/step are needed: without them the compares and the table index change
+ * (5, 4 and 1 differing lines; 172 -> 168 B). */
 void func_80101CE8(ObjHdr *h) {
-    StgRec *rec = (StgRec *)h;
-    s32 out[4];
-    rec->f0C++;
-    if (rec->f0C == 4) {
-        rec->f0C = 0;
-        rec->f0D++;
-        if (rec->f0D == 4) {
+    StgStepRec *rec = (StgStepRec *)h;
+    s32 words[4];
+    u8 sp20[8]; /* unused here; shared frame slot of the sibling handlers st1e func_80103B84, st17 func_80114B80, st02 func_8010652C (they fill it); without it the frame is 0x28, not 0x30: 6 lines off */
+
+    rec->tick++;
+    if ((s8)rec->tick == 4) {
+        rec->tick = 0;
+        rec->step++;
+        if ((s8)rec->step == 4) {
             func_800319F4((u8 *)rec);
             return;
         }
     }
-    func_8002DC84(out, rec->f1C, 0, 5);
-    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)out[2]), 0,
-                   PS1_P(s32, PS1_A(D_801027F4) + rec->f0D * 8)); /* PS1-layout: 8-byte frames */
+    func_8002DC84(words, rec->key, 0, 5);
+    func_8002DE04((s32 (*)[2])PS1_P(s32, (u32)words[2]), 0, D_801027F4[(s8)rec->step]);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st18/nonmatchings/text", func_80101CE8);
-#endif
 
 u8 *func_800316BC(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 s32 func_8003AC24(s32 arg0);
