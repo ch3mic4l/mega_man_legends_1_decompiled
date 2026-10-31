@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include "r4.h"
 #include <stdint.h>
@@ -10,7 +11,7 @@
 void st0a__func_80101F80(u8 *);
 #define REC 0x1d0000u
 #define TABLE 0x115900u
-#define TARGET 0x80017618u
+#define TARGET (PS1_KSEG0_BASE + 0x17618u)
 static int calls_rand,calls_step,calls_restart,calls_free,calls_effect,calls_collision,changed;
 static void dispatch(StgRec *r) { if(changed) r->fAC=(u8)r->fAC+1; }
 static long long generic(int kind,long long a,long long b,long long c) {

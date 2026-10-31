@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include <stdlib.h>
 #include <string.h>
@@ -20,7 +21,7 @@ static u32 xy(s32 x,s32 y) { return (u16)x | ((u32)(u16)y<<16); }
 static void expect_move(u8 *buf,int index,int x,int y,int width,int height,int dx,int dy,u32 old_link) {
     u8 *p=buf+index*24;
     w32(p,((width && height)?0x05000000u:0)|old_link);
-    w32(p+4 /* PS1-layout */,0x01000000u); w32(p+8 /* PS1-layout */,0x80000000u); /* PS1-layout */
+    w32(p+4 /* PS1-layout */,0x01000000u); w32(p+8 /* PS1-layout */,(1u << 31)); /* PS1-layout */
     w32(p+12 /* PS1-layout */,xy(x,y)); w32(p+16 /* PS1-layout */,xy(dx,dy)); w32(p+20 /* PS1-layout */,xy(width,height)); /* PS1-layout */
 }
 void functest_st14_func_80112868(void) {
@@ -38,8 +39,8 @@ void functest_st14_func_80112868(void) {
         w16(ps1ram+ROW+12,100); w16(ps1ram+ROW+14,200);
         w16(ps1ram+ROW+16,300); w16(ps1ram+ROW+18,400);
         ps1ram[ROW+20]=7; w16(ps1ram+ROW+22,0x4321);
-        w32(ps1ram+DBPTR,0x801c2000u); w32(ps1ram+DB+0x88,0x7fabcdefu);
-        w32(g_scratch+0x70,0x801d0000u);
+        w32(ps1ram+DBPTR,(PS1_KSEG0_BASE + DB)); w32(ps1ram+DB+0x88,0x7fabcdefu);
+        w32(g_scratch+0x70,(PS1_KSEG0_BASE + PACKET));
         if(enabled) {
             if(mode!=2) {
                 expect_move(expected,n,100,200+a,16,64-a,100,136,link); link=PACKET+n++*24;
@@ -54,7 +55,7 @@ void functest_st14_func_80112868(void) {
         queries=0; flag_result=enabled; ft_hook_Sce_flag_test=flag_hook;
         st14__func_80112868(r); ft_hook_Sce_flag_test=NULL;
         FT_CHECK(queries==1 && r->state==(enabled?((states[state_i]+(step?7:-7))&63):states[state_i]));
-        FT_CHECK(rd32(g_scratch+0x70)==0x801d0000u+n*24);
+        FT_CHECK(rd32(g_scratch+0x70)==(PS1_KSEG0_BASE + PACKET)+n*24);
         FT_CHECK(rd32(ps1ram+DB+0x88)==(0x7f000000u|link));
         FT_CHECK(memcmp(expected,ps1ram+PACKET,sizeof expected)==0);
     }

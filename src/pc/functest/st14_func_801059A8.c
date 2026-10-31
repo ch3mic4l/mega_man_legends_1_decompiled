@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include <stdlib.h>
 #include <string.h>
@@ -41,7 +42,7 @@ void functest_st14_func_801059A8(void) {
             e[i*8+3]=5+i; e[i*8+4]=(i==0?2:3);
             w16(e+i*8+6, i==0?9: i==1?23: i==2?50:(case_no==0?7:24+case_no));
         }
-        memcpy(expected,e,32); w16(g_scratch+2,flag); w32(g_scratch+0x70,0x801d0000u); w32(ps1ram+COUNT,0);
+        memcpy(expected,e,32); w16(g_scratch+2,flag); w32(g_scratch+0x70,(PS1_KSEG0_BASE + PACKET)); w32(ps1ram+COUNT,0);
         for(i=0;i<4;i++) {
             u8 *q=expected+i*8;
             if(q[2]) { q[2]--; continue; }
@@ -64,7 +65,7 @@ void functest_st14_func_801059A8(void) {
         st14__func_801059A8(r);
         ft_hook_func_80036294=NULL; ft_gen_hook=NULL; ft_hook_debris=NULL;
         FT_CHECK(rng==draws && trig==n*8 && r32(ps1ram+COUNT)==n);
-        FT_CHECK(memcmp(e,expected,32)==0 && r32(g_scratch+0x70)==0x801d0000u+n*32);
+        FT_CHECK(memcmp(e,expected,32)==0 && r32(g_scratch+0x70)==(PS1_KSEG0_BASE + PACKET)+n*32);
         for(i=0;i<n;i++) {
             u8 *p=ps1ram+PACKET+i*32; u32 xs=r32(p+0x1c); /* PS1-layout */
             FT_CHECK(r32(p+4)==r32(p+0x14)); /* PS1-layout */
