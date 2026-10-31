@@ -37,16 +37,16 @@ static Log got, want;
 static unsigned effects, flag_result;
 
 static u32 word(const u8 *p) {
-    return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24;
+    return (u32)p[0] | (u32)p[1] << 8 | (u32)p[2] << 16 | (u32)p[3] << 24; /* PS1-layout: little-endian word. */
 }
 static void put(u8 *p, u32 v) {
-    p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24;
+    p[0] = v; p[1] = v >> 8; p[2] = v >> 16; p[3] = v >> 24; /* PS1-layout: little-endian word. */
 }
 static int signed_byte(u8 v) { return v < 128 ? v : (int)v - 256; }
 static void call(Log *l, u8 *ram, u8 *scratch, u32 kind, u32 a, u32 b) {
     Call *c = &l->c[l->n++];
     c->kind = kind; c->a = a; c->b = b;
-    memcpy(c->scratch, scratch + 0x40, sizeof(c->scratch));
+    memcpy(c->scratch, scratch + 0x40, sizeof(c->scratch)); /* PS1-layout: scratch 0x40..0x57. */
     c->player = ram[PLAYER_BYTE]; c->scene = ram[SCENE_BYTE]; c->entry = ram[ENTRY];
     if ((kind == 1 && (effects & 1)) || (kind == 2 && (effects & 2)) || (kind == 3 && (effects & 4)))
         ram[ENTRY] = (ram[ENTRY] + kind) % 5;
@@ -70,10 +70,10 @@ static void model(void) {
     o = signed_byte(ram[ENTRY]) * 8;
     w = ram[RECTS + o + 2]; h = ram[RECTS + o + 3];
     x = ram[RECTS + o]; y = ram[RECTS + o + 1];
-    scr[0x44] = w; scr[0x45] = 0; scr[0x46] = h; scr[0x47] = 0;
-    scr[0x40] = x; scr[0x41] = y; scr[0x42] = x + w; scr[0x43] = y + h;
-    put(scr + 0x48, word(ram + RECTS + o + 4));
-    put(scr + 0x4c, 0x80000000u | 0x0015c000u);
+    scr[0x44] = w; scr[0x45] = 0; scr[0x46] = h; scr[0x47] = 0; /* PS1-layout: halfword dimensions. */
+    scr[0x40] = x; scr[0x41] = y; scr[0x42] = x + w; scr[0x43] = y + h; /* PS1-layout: byte corners. */
+    put(scr + 0x48, word(ram + RECTS + o + 4)); /* PS1-layout: rectangle word. */
+    put(scr + 0x4c, 0x80000000u | 0x0015c000u); /* PS1-layout: first clear primitive. */
     scene = signed_byte(ram[SCENE]);
     if (scene == 0) {
         call(&want, ram, scr, 2, 0x1a, 0);
@@ -83,7 +83,7 @@ static void model(void) {
         ram[PLAYER_BYTE] = 1;
     }
     n = signed_byte(ram[ENTRY]);
-    put(scr + 0x50, word(ram + WORDS + n * 4));
+    put(scr + 0x50, word(ram + WORDS + n * 4)); /* PS1-layout: entry word. */
     call(&want, ram, scr, 3, word(ram + SPAWNS + n * 4), (u32)signed_byte(ram[PLACE]));
     n = signed_byte(ram[ENTRY]);
     call(&want, ram, scr, 4, 0x80000000u | (BLOCKS + word(ram + INDICES + n * 4) * 8),

@@ -176,8 +176,11 @@ FtFlagQuery *ft_hook_Sce_flag_test;
 FtNone *ft_hook_st0c_entry_tail;
 void __real_st0c__func_80100DE8(void);
 void st0c__func_80100DE8(void) {
-    if (ft_hook_st0c_entry_tail) ft_hook_st0c_entry_tail();
-    else __real_st0c__func_80100DE8();
+    if (ft_hook_st0c_entry_tail) {
+        ft_hook_st0c_entry_tail();
+    } else {
+        __real_st0c__func_80100DE8();
+    }
 }
 FtStore54 *ft_hook_func_80022FD4;
 FtCell *ft_hook_Map_cell_tile;
