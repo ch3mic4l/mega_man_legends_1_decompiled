@@ -1,0 +1,37 @@
+/* DATA-OK: synthetic record and instruction-derived state values. */
+#include "functest.h"
+#include "wraps.h"
+#include "runtime.h"
+#include "ovl/stgrec.h"
+#include <stdlib.h>
+#include <string.h>
+
+void st14__func_8010C39C(StgRec *);
+#define REC 0x1d0000u
+static int called;
+static s32 want_x, want_y, want_z;
+static void move(u8 *p, s32 x, s32 y, s32 z) {
+    StgRec *r=(StgRec *)p;
+    FT_CHECK(p==ps1ram+REC && x==want_x && y==want_y && z==want_z && r->f74==1);
+    /* The final velocity update must read the velocity and acceleration after this call. */
+    r->f46=123; r->f4E=-17; called++;
+}
+void functest_st14_func_8010C39C(void) {
+    StgRec *r=(StgRec *)(ps1ram+REC);
+    unsigned flag,active,mode,state; u8 saved[sizeof *r];
+    memcpy(saved,r,sizeof saved);
+    for(flag=0;flag<2;flag++) for(active=0;active<2;active++)
+    for(mode=0;mode<3;mode++) for(state=0;state<2;state++) {
+        u32 bits=flag; memset(r,0,sizeof *r); memcpy((u8 *)r+0x35c,&bits,4);
+        r->f44=-31; r->f46=29; r->f48=-23; r->f4E=7;
+        r->f74=active?0x80:0; r->f09=mode==0?6:mode==1?5:7; r->state=state?255:4;
+        want_x=flag?0:-31; want_y=29; want_z=flag?0:-23;
+        if(!active) { want_x=64; want_y=mode==0?-224:-160; }
+        called=0; ft_hook_func_8002FEA4=move;
+        st14__func_8010C39C(r); ft_hook_func_8002FEA4=NULL;
+        FT_CHECK(called==1 && r->f74==1 && r->f44==want_x && r->f48==want_z);
+        FT_CHECK(r->f46==106 && r->f4E==-17);
+        FT_CHECK(r->state==(u8)((state?255:4)+(active?0:1)));
+    }
+    memcpy(r,saved,sizeof saved);
+}
