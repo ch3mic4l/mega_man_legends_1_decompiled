@@ -2520,33 +2520,36 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004ECD0);
  * y0 - 0x12A, y1 - 0x128), cuts its four corners by the distance of the point (halfwords 0xC0, 0xC4) from the middle of the sides, stores the cut box in
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
 s32 func_8004EF90(s16 *box) {
+    typedef struct {s16 x0, x1, y0, y1;} Bounds;
+    PS1_LAYOUT(Bounds, 8);
+    Bounds *bounds = (Bounds *)box;
     s16 x0, x1, y0, y1, px, py;
     s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb;
 
-    x0 = box[0];
-    x1 = box[1];
-    y0 = box[2];
-    y1 = box[3];
-    box[0] = x0 = x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-    box[1] = x1 = x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-    box[2] = y0 = y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-    box[3] = y1 = y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    x0 = bounds->x0;
+    x1 = bounds->x1;
+    y0 = bounds->y0;
+    y1 = bounds->y1;
+    bounds->x0 = x0 = x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
+    bounds->x1 = x1 = x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
+    bounds->y0 = y0 = y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
+    bounds->y1 = y1 = y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
     dy = y1 - y0;
     py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
     m = y0 + dy / 2;
     d = m - py;
     if (d < 0) {
-        d = py - m;
+        d = -d;
     }
-    cx = (d * (x1 - x0)) / dy;
+    cx = (s32)((u32)d * (u32)(x1 - x0)) / dy;
     dx = x1 - x0;
     px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     m = x0 + dx / 2;
     d = m - px;
     if (d < 0) {
-        d = px - m;
+        d = -d;
     }
-    cy = (d * (y1 - y0)) / dx;
+    cy = (s32)((u32)d * (u32)(y1 - y0)) / dx;
     px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     xl = x0 + cx;
     xr = x1 - cx;
