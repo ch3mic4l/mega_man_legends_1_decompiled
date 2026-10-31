@@ -352,3 +352,5 @@ packer `func_80065064` calls `func_8003B140` and so reaches them. Done 2026-10-0
 | lane4 | m7-stageasm39 r1: retry st06/st0e/st19 FUNCTIONAL pool, closest first | five MATCHING typed-field/subrecord conversions with independent fixtures and hand mutants; 73 functions inventoried, foreign families skipped, remaining figures in `docs/hard-m7-stageasm39.md`; final validation in task report |
 | farmhits | m7-stageasm38 r1: st17, st03 and st00 FUNCTIONAL retries, excluding active-lane families | no promotions; attempts and figures in `docs/hard-m7-stageasm38.md`, remaining ranking in task report |
 | lane4 | m7-stageasm41 r1: closest-first st06/st0e/st19 FUNCTIONAL retries | no retained promotion; production source/headers and fixtures unchanged from merge base; typed-field probes, rejected device/signature/UB matches and fresh ranking in `docs/hard-m7-stageasm41.md`; final validation in task report |
+
+| 4 | st1a/st1d eligible FUNCTIONAL retries (m7-stageasm42 r1; inventory and exclusions in `docs/hard-m7-stageasm42.md`) | in progress 2026-10-31; active-lane families, recorded device-bound forms and the 248 B frame family excluded |
