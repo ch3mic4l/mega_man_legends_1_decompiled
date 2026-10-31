@@ -1080,6 +1080,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80110AC4);
 
 
 #ifdef NON_MATCHING
+/* Emit and fade the active rows of the packet ring. */
 void func_80110D60(u8 *obj) {
     StgRec *r = (StgRec *)obj;
     s32 i;
