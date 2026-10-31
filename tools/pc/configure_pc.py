@@ -151,6 +151,9 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
 FUNCTEST_DOUBLES = [
+                    # Sound-command fixture: observe both same-object callees, forward when inactive.
+                    ("src/main/game_80017618.c", "func_8001A834", "real"),
+                    ("src/main/game_80017618.c", "func_8001A744", "real"),
                     # Game-frame sequence: same-object calls need real-forwarding doubles.
                     ("src/main/game_800155A4.c", "func_800175D8", "real"),
                     ("src/main/game_800155A4.c", "func_80017478", "real"),
