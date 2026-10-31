@@ -79,8 +79,8 @@ static void run_case(u32 frame, u32 fixed) {
     check_memory();
 }
 void functest_st06_func_80104344(void) {
-    static const u32 frames[] = {0, 1, 2, 149, 150, 151, 0xFFFF, 0x10001, 0x10096, 0x80000001u, 0xFFFFFFFFu};
-    static const u32 fixed[] = {0, 1, 65535, 65536, 0x7FFAFFFFu, 0x7FFB0000u, 0x7FFFFFFFu, 0x80000000u, 0xFFFAFFFFu, 0xFFFB0000u, 0xFFFFFFFFu};
+    static const u32 frames[] = {0, 1, 2, 149, 150, 151, 0xFFFF, 0x10001, 0x10096, (1u << 31) + 1u, 0xFFFFFFFFu};
+    static const u32 fixed[] = {0, 1, 65535, 65536, 0x7FFAFFFFu, 0x7FFB0000u, 0x7FFFFFFFu, 1u << 31, 0xFFFAFFFFu, 0xFFFB0000u, 0xFFFFFFFFu};
     static const unsigned offsets[] = {0x170000, 0x184000};
     u8 saved_actor[sizeof(StgRec)], saved_bound[sizeof(StgRec)], saved_player[sizeof(PL_WORK)], saved_request[6];
     FtGenHook *old = ft_gen_hook;
