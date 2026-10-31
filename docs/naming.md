@@ -2197,7 +2197,7 @@ with the cut; its comment now says where it is called from.
 | `st08 func_80101604` | `func_80101604` kept (no honest name yet) | func | FUNCTIONAL (m7-stageasm25, functest `st08_func_80101604`): `arg0` -> `rec` (StgRec), `obj` -> `slot`, `cnt` -> `frames`; `D_800C4C54` kept (frame counter, scalar in `text_80102498.c` made `[]` to match xdecl). Behaviour: counts frames; at 900 sets f04 = 6; every 300 frames takes a pool slot; narrows the button masks `D_800C0C26/2A` to the pad bits and clears the left/right bits on a stick over +-0xC8. |
 | `st08 func_801082F0` | `func_801082F0` kept (what scene it is was not seen on screen) | func | FUNCTIONAL (m7-stageasm25 r2; functest `st08_func_801082F0`): `arg0` -> `rec`, `slot` -> `target`, `vec` -> `cam`. Behaviour: 4-state camera scene on `rec->state`: hold the camera on the record `func_80107FF8` returns and clear flag 2 of the player and `rec`; start `func_80063BC8`; restore the camera and flag 2; reset the animation bytes +0x358..+0x35A and end the scene. |
 | `st08 func_8010A418` | `func_8010A418` kept (ground-slope tilt, no better name attested) | func | FUNCTIONAL (m7-stageasm25 r2; functest `st08_func_8010A418`), derived from st05 `func_80121770`: `rec`, `step`, `probe`, `dir_bits`, `h_back`, `h_fwd`, `speed`. Tilts the record pitch f54 to the ground slope sampled by `func_8004920C`. The st06 copy `func_8011CEB4` is still ASM. |
-| `st08 func_80109BF8` | `func_80109BF8` kept (cell-track mover, no better name attested) | func | MATCHING (m7-stageasm25), the st05 `func_80120F50` form carried over: `arg0` -> `rec`, `cell` is the sub-record at 0xCC (`StgSubCCCell`), `side`, `cdir`. Advances fDE by speed; past 0x400 it moves to the next cell and sets pos/f1C/f24; otherwise calls `func_80109FBC`. The st06 copy `func_8011C694` is still ASM. |
+| `st08 func_80109BF8` | `func_80109BF8` kept (cell-track mover, no better name attested) | func | MATCHING (m7-stageasm25), the st05 `func_80120F50` form carried over: `arg0` -> `rec`, `cell` is the sub-record at 0xCC (`StgSubCCCell`), `side`, `cdir`. Advances fDE by speed; past 0x400 it moves to the next cell and sets pos/f1C/f24; otherwise calls `func_80109FBC`. The st06 copy `func_8011C694` is MATCHING (m7-stageasm35). |
 
 ### Main model helpers (m7-mainbig3, 2026-10-29)
 
@@ -2395,6 +2395,7 @@ FUNCTIONAL. The short comment and locals describe the state, record and player; 
 | m7-stageasm34 | st14 `func_8010C39C`, `func_801059A8`, `func_80112868` | landing impulse, spark update, and strip scroll: comments describe observed behavior; object and effect identities remain unknown |
 
 | m7-stageasm34 | st0a `func_801099DC` and st0c/st10/st11 copies | heading, movement, and sound timers: comments describe observed behavior; actor identity remains unknown |
+
 ### m7-stageasm27-r2 naming pass
 
 | Address | Name | Kind | Source |
@@ -2474,3 +2475,4 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `st06 0x80108520` | kept; `object`, `actor`, `actor_bytes` | func / locals | Saves the actor transform and dispatches its state, with independent collision and effect bits. Actor identity is unconfirmed. |
 | `st19 0x8010A924` | kept; `effect`, `row`, `time`, `start`, `age`, `height` | func / locals | Expanding ring rows emit packets in an open time window and update count and width at its terminal time. Scene identity is unconfirmed. |
 | `st19 0x8010ABC0` | kept; `record`, `effect`, `row`, `start`, `age`, `height_limit` | func / locals | Ring rows rise and fade before retiring at their terminal time; table words have distinct time, radius, angle and height roles. Scene identity is unconfirmed. |
+| m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |

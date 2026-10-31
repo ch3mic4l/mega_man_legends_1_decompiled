@@ -8,6 +8,7 @@
 #include <string.h>
 void st14__func_801059A8(StgRec *);
 void st0e__func_8010DF54(StgRec *);
+void st1a__func_80128F2C(StgRec *);
 #define REC 0x1c0000u
 #define OBJ 0x1c1000u
 #define PACKET 0x1d0000u
@@ -30,11 +31,11 @@ static u16 r16(const u8 *p) { u16 v; memcpy(&v,p,2); return v; }
 static u32 r32(const u8 *p) { u32 v; memcpy(&v,p,4); return v; }
 void functest_st14_func_801059A8(void) {
     u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE]; unsigned member,flag,case_no,i;
-    void (*const functions[])(StgRec *)={st14__func_801059A8,st0e__func_8010DF54};
-    const u32 tables[]={0x115a64u,0x110c00u};
+    void (*const functions[])(StgRec *)={st14__func_801059A8,st0e__func_8010DF54,st1a__func_80128F2C};
+    const u32 tables[]={0x115a64u,0x110c00u,0x138d08u};
     FT_CHECK(save!=NULL); if(!save) return;
     memcpy(save,ps1ram,PS1_RAM_SIZE); memcpy(oldscr,g_scratch,sizeof oldscr);
-    for(member=0;member<2;member++) for(flag=0;flag<2;flag++) for(case_no=0;case_no<4;case_no++) {
+    for(member=0;member<3;member++) for(flag=0;flag<2;flag++) for(case_no=0;case_no<4;case_no++) {
         StgRec *r=(StgRec *)(ps1ram+REC), *obj=(StgRec *)(ps1ram+OBJ);
         u8 *e=(u8 *)r+0x28, expected[32]; unsigned n=0, draws=10; /* PS1-layout */
         memset(r,0,sizeof *r); memset(obj,0,sizeof *obj); memset(ps1ram+PACKET,0x5a,128);
