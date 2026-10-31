@@ -3462,7 +3462,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002786C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (the original keeps the loop's constants in t5..t9); equivalence test: src/pc/functest/func_80027BE0.c. */
+/* FUNCTIONAL: 70 differing lines, 396 / 436 B (the original keeps the loop's constants in t5..t9); equivalence test: src/pc/functest/func_80027BE0.c. */
 /* the three vertices of an index word into the GTE and RTPT */
 #define MESH_RTPT3(vt, w) \
     do { \
@@ -3480,15 +3480,15 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002786C);
     } while (0)
 
 /* Projects and queues the mesh's Gouraud triangles for the current buffer: the vertex table is the word at *verts (an address of 0 reads low RAM on the
- * console, as the first record's RTPT does for an empty list: `| PS1_KSEG0_BASE` keeps that read translatable on the PC). Every record's three vertices go through
+ * console, as the first record's RTPT does for an empty list: `PS1_KUSEG_P` translates that address on the PC). Every record's three vertices go through
  * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
  * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
  * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
 void func_80027BE0(MeshHdr *mesh, u32 *ot, u32 *verts) {
-    MeshTriRec *rec = PS1_P(MeshTriRec, mesh->tris | PS1_KSEG0_BASE);
+    MeshTriRec *rec = PS1_KUSEG_P(MeshTriRec, mesh->tris);
     s32 n = mesh->ntri;
     s32 buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    SVECTOR *vt = PS1_P(SVECTOR, *verts | PS1_KSEG0_BASE);
+    SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
     MeshTri *p;
     u32 col;
     s32 t[2];

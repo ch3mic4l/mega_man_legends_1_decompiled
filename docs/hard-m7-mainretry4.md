@@ -71,6 +71,8 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 
 | `func_8005BCE4` | 77 | 52 | FUNCTIONAL | 552 / 556 | Typed four-byte gradient records; allocation registers and gradient base/constant scheduling remain. |
 
+| `func_80027BE0` | 80 | 70 | FUNCTIONAL | 396 / 436 | Paired KUSEG record/vertex translation; primitive registers, GTE masks and constant hoists remain. |
+
 ### func_80027678
 
 Twelve typed-player and ordering-table forms were compiled; the direct table expression with
@@ -119,3 +121,9 @@ Four-byte gradient records remove the negative index into the old interior symbo
 primitive pointer is still reloaded for each byte store, preserving slot-pointer overlap.
 Sixteen typed-colour/gradient and eight cursor forms were compiled; the retained form
 passes 943,986 checks, including unaligned stores and table/slot aliasing cases.
+
+### func_80027BE0
+
+Applies the same KUSEG translation as the quad builder. The existing triangle fixture
+passes 3,123 checks, the quad 3,135 and their drawing caller 2,593. Typed fog and counter
+variants did not improve the retained form; no padding local or parked constant is used.
