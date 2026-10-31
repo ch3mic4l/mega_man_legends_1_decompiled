@@ -73,10 +73,10 @@ void func_8001FE38(u32 arg0, const u8 *fmt, ...) {
                 do {
                     width *= 10;
                     digit = p;
-                    fmt = digit + 1; /* PS1-layout: the next byte of the format string */
+                    fmt = digit + 1;
                     width += *digit - '0';
                     p = fmt;
-                } while ((u32)(digit[1] - '0') < 10); /* PS1-layout: the next format character */
+                } while ((u32)(digit[1] - '0') < 10);
             } else {
                 width = -1;
                 if (*fmt == '*') {
