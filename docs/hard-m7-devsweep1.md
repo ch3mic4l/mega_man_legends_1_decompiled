@@ -74,8 +74,6 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 | `func_800D8A6C` | shl_06/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_800D8E44` | shl_06/text | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
 | `func_80112D10` | st0b/text_8010A110 | D8 | c | two byte stores at +0x96/+0x97 of the primitive at +0x90 (`p90->w` as bytes): the primitive's real layout (POLY-style, u/v/clut) needs a struct of its own, not started |
-| `func_801080AC` | st0e/text_8010148C | D8 | c | a byte store at +0xFB of the s32 fF8: no byte field |
-| `func_80104548` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `func_801046A0` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `func_80104E94` | st19/text | D8 | c | bytes of StgSub's halfwords (flags, f4, f6 high bytes): splitting the halfwords into byte fields is struct work for another commit |
 | `Moji_work_reset` | main/game_800485E4 | D8 (file) | a | MojiSlot idx / w48 instead of the SlotHalf and SlotWord extern views; matches |
@@ -92,3 +90,5 @@ Census after the four fixes (before the sweep's own changes): 639 findings (646 
 - D5, D7, D9, D10 remain (D5 174 findings, D7 100, D9 109, D10 158; `devicelint --tree src`).
 - The D8 struct work that would make the five `p90->w` functions and the st19 sub-record bytes MATCHING: the primitive at +0x88 of the shl_05/shl_06/st0b records (POLY-style x/y/u/v/clut), and byte fields for StgSub's halfwords. Both are struct commits of their own.
 - No function in the three claimed-overlay lanes was skipped: no open claim covered a function of this list.
+
+Resolved in m7-stageasm39: `func_801080AC`, `func_80104548`. Current MATCHING forms and proof: `docs/hard-m7-stageasm39.md`.
