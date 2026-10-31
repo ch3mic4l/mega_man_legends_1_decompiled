@@ -8434,7 +8434,8 @@ void func_8005BC90(MojiSlot *slot) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: not matched (docs/hard-ptrorder.md); equivalence test: src/pc/functest/func_8005BCE4.c. */
+/* FUNCTIONAL: 52 differing lines, 552 / 556 B; initial allocation registers and gradient loop base/constant scheduling differ.
+ * Equivalence test: src/pc/functest/func_8005BCE4.c. */
 extern u8 D_80097F6C[]; /* 6 bytes per entry: two RGB triples */
 extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 4 gradient intensities per quad, one per vertex (only these three addresses are symbols) */
 
@@ -8450,6 +8451,10 @@ extern u8 D_80097F79[], D_80097F7A[], D_80097F7B[]; /* the table at D_80097F78: 
  * 0x38, the intensities 4 per quad from the table at D_80097F78). */
 void func_8005BCE4(MojiSlot *arg0, s32 arg1) {
     u32 p;
+    typedef struct { u8 a, b, c, d; } Gradient;
+    PS1_LAYOUT(Gradient, 4);
+    Gradient *gradient = (Gradient *)(D_80097F6C + 12); /* four gradient records follow the two RGB pairs */
+
     s32 i;
 
     p = *MOJI_PRIM_PTR;
@@ -8475,18 +8480,18 @@ void func_8005BCE4(MojiSlot *arg0, s32 arg1) {
         arg0->prim[2 + i] = p;
         MOJI_PB(p, 3) = 8; /* the allocated pointer, kept for this store */
         MOJI_PB(arg0->prim[2 + i], 7) = 0x38;
-        MOJI_PB(arg0->prim[2 + i], 4) = D_80097F79[i * 4 - 1];
-        MOJI_PB(arg0->prim[2 + i], 5) = D_80097F79[i * 4 - 1];
-        MOJI_PB(arg0->prim[2 + i], 6) = D_80097F79[i * 4 - 1];
-        MOJI_PB(arg0->prim[2 + i], 0xC) = D_80097F79[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0xD) = D_80097F79[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0xE) = D_80097F79[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x14) = D_80097F7A[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x15) = D_80097F7A[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x16) = D_80097F7A[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x1C) = D_80097F7B[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x1D) = D_80097F7B[i * 4];
-        MOJI_PB(arg0->prim[2 + i], 0x1E) = D_80097F7B[i * 4];
+        MOJI_PB(arg0->prim[2 + i], 4) = gradient[i].a;
+        MOJI_PB(arg0->prim[2 + i], 5) = gradient[i].a;
+        MOJI_PB(arg0->prim[2 + i], 6) = gradient[i].a;
+        MOJI_PB(arg0->prim[2 + i], 0xC) = gradient[i].b;
+        MOJI_PB(arg0->prim[2 + i], 0xD) = gradient[i].b;
+        MOJI_PB(arg0->prim[2 + i], 0xE) = gradient[i].b;
+        MOJI_PB(arg0->prim[2 + i], 0x14) = gradient[i].c;
+        MOJI_PB(arg0->prim[2 + i], 0x15) = gradient[i].c;
+        MOJI_PB(arg0->prim[2 + i], 0x16) = gradient[i].c;
+        MOJI_PB(arg0->prim[2 + i], 0x1C) = gradient[i].d;
+        MOJI_PB(arg0->prim[2 + i], 0x1D) = gradient[i].d;
+        MOJI_PB(arg0->prim[2 + i], 0x1E) = gradient[i].d;
     }
 }
 #else

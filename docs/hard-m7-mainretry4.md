@@ -69,6 +69,8 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 
 | `func_80027D94` | 75 | 67 | FUNCTIONAL | 460 / 484 | KUSEG translation of record and vertex pointers; primitive registers, GTE masks and constant hoists remain. |
 
+| `func_8005BCE4` | 77 | 52 | FUNCTIONAL | 552 / 556 | Typed four-byte gradient records; allocation registers and gradient base/constant scheduling remain. |
+
 ### func_80027678
 
 Twelve typed-player and ordering-table forms were compiled; the direct table expression with
@@ -110,3 +112,10 @@ KUSEG pointer conversion follows the assembly's direct addresses and still trans
 into native low RAM. The quad fixture passes 3,135 checks; the paired triangle fixture
 passes 3,123 and their drawing caller passes 2,593. Counter/loop and typed fog sub-record
 variants do not improve the retained direct-record form. No constants are parked.
+
+### func_8005BCE4
+
+Four-byte gradient records remove the negative index into the old interior symbol. The
+primitive pointer is still reloaded for each byte store, preserving slot-pointer overlap.
+Sixteen typed-colour/gradient and eight cursor forms were compiled; the retained form
+passes 943,986 checks, including unaligned stores and table/slot aliasing cases.
