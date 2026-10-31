@@ -2912,58 +2912,62 @@ s32 func_8004FBE8(s16 *pos, s16 *dst, s32 edge_sel) {
  * made: arg0[1] += e[1], S+0xFF = 0x20, S+0x102 = -e[1], result 1; every other case arg0[0] += e[0], arg0[2] += e[2], S+0x10C = -e[0], S+0x110 = -e[2],
  * func_80050B74(e), func_80050BB4(e), result 0. */
 s32 func_8004FF14(s16 *arg0, s32 arg1) {
+    typedef struct {s16 x, y, z;} Point;
+    PS1_LAYOUT(Point, 6);
+    Point *point = (Point *)arg0;
     s16 e[3];
-    s32 dx, dz, t, den, ax, ay;
+    s32 dx, dz, t, den, ax, ay, dy;
 
     switch (arg1) {
     case 0:
-        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (arg0[0] - 4);
-        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (arg0[2] + 4);
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (point->x - 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (point->z + 4);
         break;
     case 1:
-        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (arg0[0] + 4);
-        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (arg0[2] + 4);
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (point->x + 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) - (point->z + 4);
         break;
     case 2:
-        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (arg0[0] - 4);
-        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (arg0[2] - 4);
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) - (point->x - 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (point->z - 4);
         break;
     case 3:
-        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (arg0[0] + 4);
-        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (arg0[2] - 4);
+        dx = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) - (point->x + 4);
+        dz = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) - (point->z - 4);
         break;
     default:
         return 0;
     }
-    t = dx * dz;
-    den = dx * dx + dz * dz;
-    e[0] = (t * dz) / den;
-    e[2] = (t * dx) / den;
+    t = (u32)dx * (u32)dz;
+    den = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
+    e[0] = (s32)((u32)t * (u32)dz) / den;
+    e[2] = (s32)((u32)t * (u32)dx) / den;
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) > 0) {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xF2)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     } else {
         e[1] = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xFA)) - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0xC2));
     }
     if (*(s16 *)MEMMAP_PTR(SCRATCHPAD(0xD2)) != 0) {
+        dy = e[1];
         ax = e[0];
         if (ax < 0) {
             ax = -ax;
         }
-        if (!(e[1] >= 0 ? ax < e[1] : ax < -e[1])) {
+        if (dy >= 0 ? ax >= dy : ax >= -dy) {
             ay = e[2];
             if (ay < 0) {
                 ay = -ay;
             }
-            if (!(e[1] >= 0 ? ay < e[1] : ay < -e[1])) {
-                arg0[1] += e[1];
+            if (dy >= 0 ? ay >= dy : ay >= -dy) {
+                point->y += e[1];
                 *(u8 *)MEMMAP_PTR(SCRATCHPAD(0xFF)) = 0x20;
                 *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x102)) = -(u16)e[1];
                 return 1;
             }
         }
     }
-    arg0[0] += e[0];
-    arg0[2] += e[2];
+    point->x += e[0];
+    point->z += e[2];
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x10C)) = -(u16)e[0];
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x110)) = -(u16)e[2];
     func_80050B74(e);
