@@ -1107,13 +1107,16 @@ void func_80102290(StgRec *arg0) {
 void func_801022DC(s32 arg0, s32 arg1) {
     TILE *tile;
     DR_MODE *dm; /* PS1-layout: the tile's slot is 0x28 bytes, the packet follows it */
-    u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    u32 *prim_ptr;
     u32 *ot;
-    u8 v; /* Byte-valued shade/mode table: asm lbu at 0x80102318. */
+    u32 v; /* Byte-valued shade/mode table: asm lbu at 0x80102318. */
     u32 mode;
+    u8 grey;
 
     v = D_8012F710[arg1 * 7 + (rand() & 7)];
     if (v != 0) {
+        prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+        grey = v & 0x7F;
         mode = (((v >> 7) + 1) << 5) | 0xF;
         tile = PS1_P(TILE, *prim_ptr);
         setlen(tile, 3);
@@ -1122,9 +1125,9 @@ void func_801022DC(s32 arg0, s32 arg1) {
         tile->y0 = 0;
         tile->x0 = 0;
         tile->h = 0xF0;
-        tile->b0 = v & 0x7F;
-        tile->g0 = v & 0x7F;
-        tile->r0 = v & 0x7F;
+        tile->b0 = grey;
+        tile->g0 = grey;
+        tile->r0 = grey;
         setcode(tile, getcode(tile) | 2);
         dm = PS1_P(DR_MODE, *prim_ptr + 0x28);
         *prim_ptr = PS1_A(dm);
