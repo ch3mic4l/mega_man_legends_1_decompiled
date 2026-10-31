@@ -909,7 +909,7 @@ FTG_V(FTG_EE90, func_8002EE90, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_5C150, func_8005C150, (s32 a, u32 b, u32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
 FTG_V(FTG_63BC8, func_80063BC8, (s32 a, s32 b, s32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
 FTG_V(FTG_51B68, func_80051B68, (u8 * a, s32 b, s32 c, u32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
-FTG_D(FTG_62880, func_80062880, (void), (), 0, 0, 0)
+FTG_D(FTG_62880, Island_map_marker_draw, (void), (), 0, 0, 0)
 FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
 
 /* func_8005C2B8's callees (func_8005C2B8.c): the update and draw routines of the HUD records, C in its own unit (include/hud.h: doubles) */
@@ -1361,7 +1361,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80021548, func_80021548), "__real_func_8
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80021548, func_80021548), "FtMapQuad vs func_80021548");
 _Static_assert(FT_SAME_TYPE(__real_func_800221E0, func_800221E0), "__real_func_800221E0 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_800221E0, func_800221E0), "FtMapDrain vs func_800221E0");
-_Static_assert(FT_SAME_TYPE(__real_func_80062880, func_80062880), "__real_func_80062880 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Island_map_marker_draw, Island_map_marker_draw), "__real_Island_map_marker_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Island_map_draw, Island_map_draw), "__real_Island_map_draw vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C868, func_8005C868), "__real_func_8005C868 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_8005C720, func_8005C720), "__real_func_8005C720 vs its declaration");

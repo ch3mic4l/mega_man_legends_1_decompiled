@@ -1400,10 +1400,11 @@ PS1_LAYOUT(EntryRec, 16);
 s32 func_8002FA38(u8 *rec, u32 table, u8 *key) {
     u32 *tbl = PS1_P(u32, table);
     s32 n = tbl[0];
-    EntryRec *e = (EntryRec *)(tbl + 1);
+    EntryRec *e;
     s32 cls = func_8002FE74(rec[1]);
     s32 i;
 
+    e = (EntryRec *)(tbl + 1);
     if (cls == 0x60 && rec[2] >= 0x80) {
         cls = 0x10;
     }

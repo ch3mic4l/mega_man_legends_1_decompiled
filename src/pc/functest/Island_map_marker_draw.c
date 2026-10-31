@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets, the expected halfwords derived by hand from the asm and random sentinels. */
-/* Equivalence test of the FUNCTIONAL `func_80062880` (src/main/game_8006259C.c): the SELECT menu's marker quad. The expectation comes from the original asm (func_80062880.s of the
+/* Equivalence test of the MATCHING `Island_map_marker_draw` (src/main/game_8006259C.c): the SELECT menu's marker quad. The expectation comes from the original asm (Island_map_marker_draw.s of the
  * matching build's split), read instruction by instruction:
  *
  *   - s = the game stage byte (Game_stage, 0x800C1B60, lbu) - 3, as a signed byte (sll/sra 24); an unsigned s of 27 or more takes the default arm. The 27-entry jump table
@@ -29,10 +29,10 @@
 #include <stdlib.h>
 #include <string.h>
 
-_Static_assert(FT_SAME_TYPE(func_80062880, void (void)), "func_80062880 takes nothing and returns nothing");
+_Static_assert(FT_SAME_TYPE(Island_map_marker_draw, void (void)), "Island_map_marker_draw takes nothing and returns nothing");
 
 #define GSTAGE 0x000C1B60u /* Game_stage = Game_work + 0x50; b51 follows */
-#define TBL 0x0008DB34u    /* D_8008DB34: per index 4 bytes, x then y */
+#define TBL 0x0008DB34u    /* Island_map_marker_points: per index 4 bytes, x then y */
 #define TWIN 0x200u        /* the table window: 0x200 bytes before the start (index -128) and after it (up to 0x1FF: index 127) */
 #define DBPTR 0x00098934u  /* D_80098934: the display buffer's address */
 #define OT2 0x78u          /* the entry, in the display buffer */
@@ -457,7 +457,7 @@ static int equal_to_c(void) {
 
 static int g_checks;
 static const char *g_what = "";
-#define RK(c) do { g_checks++; if (!(c)) { fx_fail++; if (!g_wrong) fprintf(stderr, "func_80062880 (%s): check failed: %s (line %d)\n", g_what, #c, __LINE__); } } while (0)
+#define RK(c) do { g_checks++; if (!(c)) { fx_fail++; if (!g_wrong) fprintf(stderr, "Island_map_marker_draw (%s): check failed: %s (line %d)\n", g_what, #c, __LINE__); } } while (0)
 
 static unsigned flaw_hit[40];
 #define NFLAW 30
@@ -489,7 +489,7 @@ static void run_case(const Case *c, int with_flaws) {
 
     fill_case(c);
     ntouched = 0;
-    func_80062880();
+    Island_map_marker_draw();
     c_scan();
     path_seen[arm_of(c)]++;
     /* (2a) model_cons and (2b) model_asm agree with each other and with the C */
@@ -605,7 +605,7 @@ static void check_rows(void) {
         put16(TBL + 4u * (u32)w->idx + 2u, (u32)w->ty);
         /* a sentinel in the pad halfwords, which must stay */
         put32(c.prb + 0x1C, 0xA5A5A5A5u);
-        func_80062880();
+        Island_map_marker_draw();
         q = c.prb;
         pk = ps1ram + q;
         {
@@ -660,7 +660,7 @@ static void check_rows(void) {
 static const u32 stage_edges[] = {0, 1, 2, 3, 4, 5, 15, 16, 17, 18, 19, 20, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 0x7F, 0x80, 0x81, 0x83, 0xFD, 0xFE, 0xFF};
 static const u32 b51_edges[] = {0x80, 0x81, 0xFC, 0xFE, 0xFF, 0, 1, 2, 3, 4, 5, 0x7E, 0x7F};
 
-void functest_func_80062880(void) {
+void functest_Island_map_marker_draw(void) {
     static const u32 prbs[] = {0x00100000u, 0x00100028u, 0x00020040u, 0x001EFFA0u, 0x001FFF00u - 0x50u, 0x00078004u};
     static const u32 dbs[] = {0x00100800u, 0x00180040u, 0x000C0C48u, 0x000C0CD8u, 0x001A0000u};
     u32 i, j;
@@ -746,17 +746,17 @@ void functest_func_80062880(void) {
     FT_CHECK(g_checks > 1000);
     for (i = 0; i < 8; i++) {
         if (getenv("FT_COUNTS") != NULL) {
-            fprintf(stderr, "func_80062880: arm %u: %u cases\n", i, path_seen[i]);
+            fprintf(stderr, "Island_map_marker_draw: arm %u: %u cases\n", i, path_seen[i]);
         }
         FT_CHECK(path_seen[i] > 30);
     }
     for (f = 1; f <= NFLAW; f++) {
         if (getenv("FT_COUNTS") != NULL) {
-            fprintf(stderr, "func_80062880: flaw %d: caught in %u cases\n", f, flaw_hit[f]);
+            fprintf(stderr, "Island_map_marker_draw: flaw %d: caught in %u cases\n", f, flaw_hit[f]);
         }
         /* a flawed model that equals the C on every case would be a control that controls nothing; the ones that are equivalent by construction are named in the header */
         if (flaw_hit[f] == 0) {
-            fprintf(stderr, "func_80062880: flawed model %d was never told from the C\n", f);
+            fprintf(stderr, "Island_map_marker_draw: flawed model %d was never told from the C\n", f);
             flawed_missing++;
         }
     }
