@@ -94,4 +94,5 @@ All retained bodies remain FUNCTIONAL. Every eligible function already has an in
 | Overlay / function | Start → end lines | Form | End B / expected | Remaining difference / rejected attempt |
 |---|---:|---|---:|---|
 | st0b `func_80114DAC` | 22 → 21 | FUNCTIONAL; low colour component first in the OR tree | 148/144 | Register allocation for record/counter, shift scheduling and free-call delay slot; typed scale view and counter preloads do not improve it. |
-| st0b `func_801071D0` | 29 → 13 | FUNCTIONAL; typed two-word initialization and markers in slots 3..8 | 196/200 | Frame 0x20 versus 0x30, outgoing stack store and delay slot; the real three-argument callee signature is unchanged. |
+| st0b `func_801071D0` | 29 → 14 | FUNCTIONAL; typed two-word initialization and markers in slots 3..8 | 196/200 | Frame 0x20 versus 0x30, outgoing stack store and delay slot; the real three-argument callee signature is unchanged. |
+| st0b `func_80117B14` | 56 → 7 | FUNCTIONAL; typed six-byte row and direct comparison branches | 316/316 | Two comparison load orders; required 30-minute NFS permuter pending. |
