@@ -55,7 +55,9 @@ Overlay entries (all one use or one field of the early pointer; the asm confirms
 | `func_80105C0C` (st11), `func_801072D0` (st0c), `func_8010A350` (st0a), `func_80106FF4` (st10) | | `rec+0x2E8`, one use (+0x46) | single use |
 | `func_8010B6D0` (st0e), `func_80106380` (st0e) | | `&rec->f2C` one use; `rec+0xCC` one use (+8) | single use |
 | `row` family: `func_8010885C` st03, `func_80102E34` st04, `func_8010E0D8` st05, `func_8010386C` st08, `func_801056F0` st0a, `func_80107F78` st0b, `func_801060A4` st0d, `func_80101C4C` st0f, `func_80103010` st10, `func_801022CC` st11, `func_801027E0` st12, `func_80109BEC` st13, `func_80101B4C` st19, `func_801010C0` st1c | | `StgSubTail *t = rec+0x348` taken before `rand()`, used once (`t->f8`); f35E/f364 go through `$s0` | single use |
-| `func_8010E8A0` (st0a), `func_80101A84` (st13), `func_80103858`, `func_80104364` (st0b), `func_80114DC4` (st06), `func_8010787C` (st17), `func_8010D124` (st1a) | | pointer passed once, one field, or `*p` read-modify-write of one field | single use / one field |
+| `func_8010E8A0` (st0a), `func_80101A84` (st13), `func_80103858`, `func_80104364` (st0b), `func_8010787C` (st17), `func_8010D124` (st1a) | | pointer passed once, one field, or `*p` read-modify-write of one field | single use / one field |
 | `func_8010D6EC` (st09), `func_8010F4A0` (st13), `func_8010EB74` (st1a) | | `sub` used once (passed to a call, or `flags` test) | single use |
 
 Hit rate r2: 3 of about 55 tries (main 2 of 21, overlay 1 of about 35); stopped at the cap (about 25 tries in a row with no match since `func_8011925C`).
+
+The former st06 `func_80114DC4` blocker is resolved with multiple typed saved-record field accesses; see `docs/hard-m7-stageasm39.md`.

@@ -2476,3 +2476,11 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `st06 0x80108520` | kept; `object`, `actor`, `actor_bytes` | func / locals | Saves the actor transform and dispatches its state, with independent collision and effect bits. Actor identity is unconfirmed. |
 | `st19 0x8010A924` | kept; `effect`, `row`, `time`, `start`, `age`, `height` | func / locals | Expanding ring rows emit packets in an open time window and update count and width at its terminal time. Scene identity is unconfirmed. |
 | `st19 0x8010ABC0` | kept; `record`, `effect`, `row`, `start`, `age`, `height_limit` | func / locals | Ring rows rise and fade before retiring at their terminal time; table words have distinct time, radius, angle and height roles. Scene identity is unconfirmed. |
+
+| m7-stageasm39 | st06 `0x80114DC4` kept; `saved`, `distance`, `frames_left` | func / locals | Saved-position countdown and occupancy-mask update; actor identity remains unknown. |
+
+| m7-stageasm39 | st19 `0x80104548` kept; `owner_bytes`, `owner`, `target`, `saved_position`, `turn` | func / locals | Target-following position and heading step; scene-specific object identity remains unknown. |
+
+| m7-stageasm39 | st0e `0x801080AC` kept; `object`, `velocity` | func / locals | Spin-down, marker clear and heading-selected reset effect; object identity is unknown. |
+| m7-stageasm39 | st0e `0x80105228` kept; `object`, `motion`, `descriptors`, `descriptor`, `kind`, `index` | func / locals | Active-motion initialization and descriptor-kind lookup; object identity is unknown. |
+| m7-stageasm39 | st0e `0x80107C94` kept; `object`, `scale`, `spawn_position`, `matrix`, `marker` | func / locals | Damageable-object and marker setup with a heading-selected effect; object and effect identities remain unknown. |
