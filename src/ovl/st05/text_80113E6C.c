@@ -881,7 +881,6 @@ void func_80114CA0(StgRec *arg0) {
 
 extern u32 D_80131790[];
 extern u16 D_801317A4[];
-s16 func_80115E98(StgRec *r);
 void func_80036470(u8 *arg0);
 
 /* A 0x14-byte row of the table D_80131790 (PS1-layout: offsets in the comments). */
@@ -1076,9 +1075,222 @@ void func_801151E8(StgRec *arg0) {
     }
 }
 
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
+/* Route rows hold signed x/z coordinates and byte-sized links (including the
+ * sentinel slot at +0x10 used when the selector returns 4). */
+typedef struct {
+    u16 id, unused02;
+    s16 x, z;
+    u8 unused08[4];
+    s8 links[8];
+} St05WalkRow;
+PS1_LAYOUT(St05WalkRow, 0x14);
 
+typedef struct {
+    u16 flags, random;
+    s16 timer;
+    u8 unused06[0x2E];
+    u32 companion, current, previous;
+    SVECTOR target;
+    u8 unused48, previous_id;
+    s8 direction, old_direction;
+    u8 unused4C[4];
+    u16 blocked;
+    s16 cooldown;
+    u8 unused54[4];
+} St05WalkSub;
+PS1_LAYOUT(St05WalkSub, 0x58);
+
+#ifdef NON_MATCHING
+void func_80115430(StgRec *rec) {
+    St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
+    St05WalkRow *row;
+    s32 dx, dz;
+    s16 direction; /* asm sign-extends both selector returns before comparing */
+
+    switch (rec->f0B) {
+    case 0:
+        rec->f0B = 2;
+        route->flags |= 0x100;
+        rec->f4C = (s16)D_801317A4[rec->f03] >> 1;
+        if (route->flags & 0x40) {
+            row = PS1_P(St05WalkRow, route->previous);
+            if (row->links[(route->direction + 2) & 3] != -1) {
+                rec->f0B = 3;
+                route->blocked |= 0x8000 >> ((route->old_direction + 2) & 3);
+                goto retreat;
+            }
+        }
+        route->flags &= ~0x40;
+        /* fallthrough */
+    case 2:
+        row = PS1_P(St05WalkRow, route->current);
+        dx = rec->pos.x - row->x;
+        dz = rec->pos.z - row->z;
+        /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) <= 0x1FFFFF) {
+            direction = func_801160F8(rec);
+            if (direction != 4) {
+                rec->f0B = 3;
+                direction = route->direction;
+            } else {
+                direction = func_80115E98(rec);
+                if (route->direction != direction) {
+                    rec->f09 = 4;
+                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+                    route->flags |= 0x40;
+                    PS1_P(u8, route->companion)[0xE] |= 4;
+                }
+            }
+            row = PS1_P(St05WalkRow, route->current);
+            route->previous = route->current;
+            route->previous_id = row->id;
+            route->current = D_80131790[rec->f03] + (s32)row->links[direction] * 0x14;
+            row = PS1_P(St05WalkRow, route->current);
+            route->target.vx = row->x;
+            route->target.vy = 0;
+            route->target.vz = row->z;
+            route->old_direction = route->direction;
+            route->direction = direction & 3;
+        } else {
+            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target,
+                (rec->f56 + 0x800) & 0xFFF, 0x800);
+            rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
+        }
+        goto move;
+    case 3:
+retreat:
+        row = PS1_P(St05WalkRow, route->previous);
+        dx = rec->pos.x - row->x;
+        dz = rec->pos.z - row->z;
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) > 0x200000) {
+            rec->f0B = 4;
+            rec->fAC = 6;
+            rec->f44 = 0;
+            route->timer = 10;
+            goto wait;
+        }
+move:
+        if (rec->f44 < (s16)D_8013179C[rec->f03]) {
+            rec->f44 = (u16)rec->f44 + (u16)rec->f4C;
+        }
+        func_8002FEA4((u8 *)rec, -rec->f44, 0, 0);
+        break;
+    case 4:
+wait:
+        route->timer = (u16)route->timer - 1;
+        if (route->timer < 0) {
+            rec->f09 = 5;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            route->flags &= ~0x20;
+            if (!(route->flags & 0x40)) {
+                route->blocked |= 0x8000 >> ((route->direction + 2) & 3);
+            }
+            func_80116528(rec);
+            route->cooldown = 0x78;
+            route->flags &= ~0x40;
+        }
+        break;
+    }
+}
+#else
+INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
+#endif
+
+#ifdef NON_MATCHING
+void func_801157E4(StgRec *rec) {
+    St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
+    St05WalkRow *row;
+    s32 dx, dz;
+    s16 direction; /* asm sign-extends both selector returns before comparing */
+
+    switch (rec->f0B) {
+    case 0:
+        rec->f0B = 2;
+        route->flags |= 0x100;
+        rec->f4C = (s16)D_801317A4[rec->f03] >> 1;
+        if (route->flags & 0x40) {
+            row = PS1_P(St05WalkRow, route->previous);
+            if (row->links[(route->direction + 2) & 3] != -1) {
+                rec->f0B = 3;
+                route->blocked |= 0x8000 >> ((route->old_direction + 2) & 3);
+                goto retreat;
+            }
+        }
+        route->flags &= ~0x40;
+        /* fallthrough */
+    case 2:
+        row = PS1_P(St05WalkRow, route->current);
+        dx = rec->pos.x - row->x;
+        dz = rec->pos.z - row->z;
+        /* MULT/ADDU keep the low word, even for extreme s16 coordinates. */
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) <= 0x1FFFFF) {
+            direction = func_801160F8(rec);
+            if (direction != 4) {
+                rec->f0B = 3;
+                direction = route->direction;
+            } else {
+                direction = func_80115E98(rec);
+                if (route->direction != direction) {
+                    rec->f09 = 4;
+                    *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+                    route->flags |= 0x40;
+                    PS1_P(u8, route->companion)[0xE] |= 4;
+                }
+            }
+            row = PS1_P(St05WalkRow, route->current);
+            route->previous = route->current;
+            route->previous_id = row->id;
+            route->current = D_80131790[rec->f03] + (s32)row->links[direction] * 0x14;
+            row = PS1_P(St05WalkRow, route->current);
+            route->target.vx = row->x;
+            route->target.vy = 0;
+            route->target.vz = row->z;
+            route->old_direction = route->direction;
+            route->direction = direction & 3;
+        } else {
+            s32 turn = func_80031BEC((SVECTOR *)&rec->pos, &route->target,
+                (rec->f56 + 0x800) & 0xFFF, 0x800);
+            rec->f56 = (rec->f56 + (u32)turn) & 0xFFF;
+        }
+        goto move;
+    case 3:
+retreat:
+        row = PS1_P(St05WalkRow, route->previous);
+        dx = rec->pos.x - row->x;
+        dz = rec->pos.z - row->z;
+        if ((s32)((u32)dx * (u32)dx + (u32)dz * (u32)dz) > 0x200000) {
+            rec->f0B = 4;
+            rec->fAC = 6;
+            rec->f44 = 0;
+            route->timer = 10;
+            goto wait;
+        }
+move:
+        if (rec->f44 < (s16)D_8013179C[rec->f03]) {
+            rec->f44 = (u16)rec->f44 + (u16)rec->f4C;
+        }
+        func_8002FEA4((u8 *)rec, -rec->f44, 0, 0);
+        break;
+    case 4:
+wait:
+        route->timer = (u16)route->timer - 1;
+        if (route->timer < 0) {
+            rec->f09 = 5;
+            *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
+            route->flags &= ~0x20;
+            if (!(route->flags & 0x40)) {
+                route->blocked |= 0x8000 >> ((route->direction + 2) & 3);
+            }
+            func_80116528(rec);
+            route->cooldown = 0x78;
+            route->flags &= ~0x40;
+        }
+        break;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_801157E4);
+#endif
 
 /* sub = the halfwords at +0x308 (flags at +0, counter at +0x30C). State 0: state = 1, fAC = 6, f44 = 0, f30C = 0xA, f310 = 0, byte 0xE of the record at f33C |= 5, f308 &= 0xFEFF; runs on into state 1. State 1: the counter at +0x30C counts down;
  * below 0: state = 2 and the counter = 0x78 and on into state 2 at once. State 2: counts down again; below 0: state = 3 and on into state 3 at once. State 3: when (u32)f80 > 0x120000: f308 |= 1 and byte 0xE of the record at f33C &= 0xFA. */
