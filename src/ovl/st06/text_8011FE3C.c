@@ -380,35 +380,34 @@ void func_801208EC(StgRec *arg0) {
     MulMatrix2(&sp10, (MATRIX *)((u8 *)arg0 + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
 }
 
-/* Child record tick: the parent's address is in fB8. When the parent's f2C8.f14 >> 1 equals f03 and bit 0 of f2C8.f14 is set it sets f8C = 0x200,
- * f90 = 0, f94 = 0x200, f98 = 0 and f9C = 0x200, builds a rotation matrix from the SVECTOR at +0x54 (RotMatrixYXZ) and multiplies it into the
- * matrix at +0x8C (MulMatrix2). Independently, it releases the record (func_800318D8) when bit f03 of the parent's f2C8.f10 is clear. */
+/* Refreshes the child's matrix when the parent's selected child index and mask 0x01 agree.
+ * Releases the child when its bit is absent from the parent's live mask after matrix callbacks. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the typed parent view supplies two fields across the matrix calls.
  * The defined unsigned, masked shift models sllv for every byte index.
  * Best form: 164/164 bytes, 9 lines off; functest covers callback mutations and all indices. */
-void func_80120968(StgRec *rec) {
+void func_80120968(StgRec *child) {
     MATRIX rot;
-    StgRec *parent;
-    StgSaved06 *saved;
-    u32 flags;
+    StgRec *owner;
+    StgSaved06 *owner_state;
+    u32 owner_flags;
 
-    parent = PS1_P(StgRec, rec->fB8);
-    saved = &parent->f2C8;
-    flags = saved->f14;
-    if ((flags >> 1) == rec->f03) {
-        if (flags & 1) {
-            rec->f8C = 0x200;
-            rec->f90 = 0;
-            rec->f94 = 0x200;
-            rec->f98 = 0;
-            rec->f9C = 0x200;
-            RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54), &rot); /* PS1-layout: an SVECTOR at +0x54 */
-            MulMatrix2(&rot, (MATRIX *)((u8 *)rec + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
+    owner = PS1_P(StgRec, child->fB8);
+    owner_state = &owner->f2C8;
+    owner_flags = owner_state->f14;
+    if ((owner_flags >> 1) == child->f03) {
+        if (owner_flags & 1) {
+            child->f8C = 0x200;
+            child->f90 = 0;
+            child->f94 = 0x200;
+            child->f98 = 0;
+            child->f9C = 0x200;
+            RotMatrixYXZ((SVECTOR *)((u8 *)child + 0x54), &rot); /* PS1-layout: an SVECTOR at +0x54 */
+            MulMatrix2(&rot, (MATRIX *)((u8 *)child + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
         }
     }
-    if (!(saved->f10 & (1u << (rec->f03 & 31)))) {
-        func_800318D8((u8 *)rec);
+    if (!(owner_state->f10 & (1u << (child->f03 & 31)))) {
+        func_800318D8((u8 *)child);
     }
 }
 #else

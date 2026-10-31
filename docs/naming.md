@@ -2412,3 +2412,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
 | `st19 0x80113460` | kept; `actor`, `St19Rec14` | func / record | Starts animation 6 in state zero and steps the sub-record in global stages 10 and 30. The sub-record's field meanings remain uncertain. |
+
+## m7-stageasm35 child matrix update (2026-10-30)
+
+| Address | Name | Kind | Evidence |
+|---|---|---|---|
+| `st06 0x80120968` | kept; `child`, `owner`, `owner_state`, `owner_flags` | func / locals | The stored parent address selects the matrix-control and live-mask fields. Public naming waits for the object's identity. |
