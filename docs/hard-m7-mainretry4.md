@@ -73,6 +73,8 @@ The excluded `func_8001B89C` remeasures at 91 rather than 93 lines (676 / 688 B)
 
 | `func_80027BE0` | 80 | 70 | FUNCTIONAL | 396 / 436 | Paired KUSEG record/vertex translation; primitive registers, GTE masks and constant hoists remain. |
 
+| `func_8003A264` | 78 | 25 | FUNCTIONAL | 336 / 336 | Shared camera record and strict shorter-arc comparison; source/global load order and copy/compare registers remain. |
+
 ### func_80027678
 
 Twelve typed-player and ordering-table forms were compiled; the direct table expression with
@@ -127,3 +129,12 @@ passes 943,986 checks, including unaligned stores and table/slot aliasing cases.
 Applies the same KUSEG translation as the quad builder. The existing triangle fixture
 passes 3,123 checks, the quad 3,135 and their drawing caller 2,593. Typed fog and counter
 variants did not improve the retained form; no padding local or parked constant is used.
+
+### func_8003A264
+
+The actual 0xE4-byte camera block gives a coherent typed view of its startup fields and
+two vectors. Comparing the two arc lengths keeps half-turn ties unchanged. Typed player,
+source record and alternate condition forms do not beat 25 lines at the exact symbol size.
+The existing fixture covers all 4,096 yaws at zero, neighbouring and exact half-turn
+deltas, plus 10,000 random cases. It passes 187,456 checks; changing both strict arc
+comparisons to inclusive ones fails 8,193. Restored production passes 187,456 again.

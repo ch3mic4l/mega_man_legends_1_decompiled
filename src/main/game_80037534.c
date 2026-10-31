@@ -952,6 +952,17 @@ void func_800395E8(void) {
 }
 
 
+/* The scene camera block at D_800A3958; named fields are used by its startup paths. */
+typedef struct {
+    u8 f00; s8 mode; u8 pad02[4], lock, pad07, state; s8 transition, ticks; u8 pad0B;
+    s32 followDistance, heading, cameraDistance; u8 pad18[0xC];
+    s32 f24, yaw, f2C; u8 pad30[0xC];
+    s32 distance, goal, f44; Vec16 home; u8 pad58[4];
+    s32 height; u8 pad60[8]; Vec16 position; u8 pad78[0x10];
+    Vec16 target; u8 pad98[0x4C];
+} CameraWork;
+PS1_LAYOUT(CameraWork, 0xE4);
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80039630.c (pc_functest); not matched (docs/hard-ptrorder.md): 90 differing lines of 120 (the order of the loads and stores of the
  * start-up block, the base registers of the two 16-byte copies, the address register of D_800A3960). */
@@ -1470,34 +1481,35 @@ s32 Camera_yaw_distance(s32 yaw) {
  * Aims yaw opposite the player heading using the strict shorter arc;
  * exact half-turn ties keep the yaw values. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: starts the camera behind the player, choosing the short yaw arc.
+/* FUNCTIONAL: 25 differing lines, 336 / 336 B; global loads and copy/compare registers differ.
  * Equivalence test: src/pc/functest/func_8003A264.c. */
 void func_8003A264(void) {
+    CameraWork *camera = (CameraWork *)D_800A3958;
     s32 current, goal;
-    D_800A3959[0] = 2;
-    D_800A3962[0] = 0x40;
-    memcpy(D_800A39C0, D_80098678, 16);
+    camera->mode = 2;
+    camera->ticks = 0x40;
+    camera->position = *(Vec16 *)D_80098678;
     D_80097D2C = 0x200;
-    D_800A3994[0] = 0x200;
-    D_800A397C[0] = D_80098688;
-    D_800A39B4[0] = 0x96;
-    D_800A399C[0] = 0x30;
-    D_800A3961[0] = -4;
+    camera->distance = 0x200;
+    camera->f24 = D_80098688;
+    camera->height = 0x96;
+    camera->f44 = 0x30;
+    camera->transition = -4;
     current = D_8009868C & 0xFFF;
-    D_800A39C0[0].tx = D_800B51C4[0];
+    camera->target.w[0] = D_800B51C4[0];
     D_800B55FD[0] = 0;
-    D_800A3980[0] = current;
-    D_800A3984[0] = D_80098690;
-    D_800A39C0[0].ty = D_800B51C6[0] - 0x96;
-    D_800A39C0[0].tz = D_800B51C8[0];
+    camera->yaw = current;
+    camera->f2C = D_80098690;
+    camera->target.w[1] = D_800B51C6[0] - 0x96;
+    camera->target.w[2] = D_800B51C8[0];
     goal = (D_800B5206[0] + 0x800) & 0xFFF;
-    D_800A3998[0] = goal;
+    camera->goal = goal;
     if (goal < current) {
-        if (goal - (current - 0x1000) < current - goal)
-            D_800A3998[0] = goal + 0x1000;
+        if (current - goal > 0x1000 - (current - goal))
+            camera->goal = goal + 0x1000;
     } else {
-        if (current - (goal - 0x1000) < goal - current)
-            D_800A3980[0] = current + 0x1000;
+        if (goal - current > 0x1000 - (goal - current))
+            camera->yaw = current + 0x1000;
     }
 }
 #else
