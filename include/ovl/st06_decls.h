@@ -766,7 +766,7 @@ s32 func_8011C890(u8 *);
 void func_8011CA58(u8 *);
 void func_8011CBE4(u8 *);
 void func_8011CEB4(StgRec *, s32);
-void func_8011CFE8(void);
+void func_8011CFE8(StgRec *);
 s32 func_8011DC0C(StgRec *arg0);
 void func_8011DEA8(StgRec *arg0);
 void func_8011DF9C(StgRec *arg0, StgFx *arg1);
