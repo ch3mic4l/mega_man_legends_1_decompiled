@@ -1533,7 +1533,56 @@ void Stg_row_prims_emit(u8 *obj) {
 
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010A924);
 
+#ifdef NON_MATCHING
+/* Emit and fade the active rows of the packet ring. */
+void func_8010ABC0(u8 *obj) {
+    StgRec *r = (StgRec *)obj;
+    s32 i;
+    for (i = 0; i < 24; i++) {
+        s32 base = D_801180A4[i * 4];
+        if ((u32)r->fCC < (u32)(base + 16)) {
+            u32 *packet = func_8002D464();
+            u32 elapsed = r->fCC;
+            s32 h = D_801180A4[i * 4 + 3];
+            s32 radius = D_801180A4[i * 4 + 1];
+            s32 angle = (s16)D_801180A4[i * 4 + 2];
+            s32 red, green;
+            u32 height, radial;
+            s16 x, y, z;
+            base = D_801180A4[i * 4];
+            if (elapsed < (u32)base) {
+                red = 0x60;
+                green = 0xe0;
+                height = elapsed * (u32)(h / 16);
+                radial = elapsed * (u32)(radius / 16);
+            } else {
+                u32 delta = elapsed - (u32)base;
+                s16 d = (s16)delta;
+                red = 0x60 - d * 6;
+                green = -0x20 - d * 14;
+                height = (u32)base * (u32)(h / 16) + delta * (u32)(h / 32);
+                radial = (u32)base * (u32)(radius / 16) + delta * (u32)(radius / 32);
+            }
+            x = (u16)r->pos.x + ((rsin(angle) * (s32)(s16)radial) >> 12);
+            z = (u16)r->pos.z + ((rcos(angle) * (s32)(s16)radial) >> 12);
+            y = (u16)r->pos.y + height;
+            packet[1] = 0x2e000000 | ((red & 0xff) << 16) | ((green & 0xff) << 8) | (red & 0xff);
+            packet[2] = ((u32)(u16)y << 16) + (u32)(s32)x;
+            packet[3] = 0x3d482040;
+            packet[4] = (s32)z;
+            packet[5] = 0x2e205f;
+            packet[6] = 0x30;
+            packet[7] = 0x3f40;
+            packet[8] = 0;
+            packet[9] = 0x3f5f;
+        }
+        if ((u32)r->fCC == (u32)(D_801180A4[i * 4] + 16))
+            r->f0B--;
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text_80107898", func_8010ABC0);
+#endif
 
 extern u32 D_80118164[];
 
