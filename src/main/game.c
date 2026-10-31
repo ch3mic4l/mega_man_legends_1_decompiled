@@ -416,7 +416,7 @@ void func_80012BC4(void) {
         slot->sp = stack;
         stack += 0x400;
         slot->gp = gp;
-        slot->tcb = tcbs + off;
+        slot->tcb = *(u32 *)MEMMAP_PTR(PS1_KSEG0_BASE + PS1_KVAR_TCB) + off;
         off += sizeof(Tcb);
         PS1_P(Tcb, slot->tcb)->sr = 0x40000404;
         slot->restore = 0;

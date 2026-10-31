@@ -1793,10 +1793,10 @@ void func_8001A968(u8 *arg0) {
     if (slot == -1) {
         return;
     }
-    tone = PS1_P(u8, slot * 0x1820 + ((((cmd[1] & 0x7F) * 0x10 + (cmd[2] >> 4)) << 5) + (VAB_AREA + 0x820)));
     voice = cmd[3] & 0x1F;
     n = (cmd[3] & 0x60) >> 5;
-    vab = *(u16 *)&D_800C1CC8[slot];
+    tone = PS1_P(u8, slot * 0x1820 + ((((cmd[1] & 0x7F) * 0x10 + (cmd[2] >> 4)) << 5) + (VAB_AREA + 0x820)));
+    vab = D_800C1CC8[slot].v;
     for (; n >= 0; n--, voice++, tone += 0x20) {
         if ((u16)voice >= 0x18) {
             break;
