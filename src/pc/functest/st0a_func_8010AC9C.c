@@ -41,18 +41,19 @@ static long long hook(int kind, long long a, long long b, long long c) {
 /* Independent byte-image model, in assembly store and call order. */
 static void model(u8 *r, u8 snapshots[2][SIZE], u8 d10, u8 d8) {
     unsigned i; u32 saved;
-    w16(r+0x54,0); w16(r+0x58,0); r[0] |= 2;
+    /* PS1-layout: record offsets 0, 8, 9, 10, 0x54, 0x58, 0x6e, 0x78, 0x80, 0xb0, 0xb2, 0x158, 0x15c, 0x15e, 0x310 through 0x370. */
+    w16(r+0x54,0); w16(r+0x58,0); r[0] |= 2; /* PS1-layout */
     memcpy(snapshots[0],r,SIZE);
-    memcpy(&saved,r+0x80,4);
-    w32(r+0x328,0); w32(r+0x158,0x02000200); w32(r+0x15c,0x200);
-    r[0x36a]=8; w16(r+0x366,0x28); w16(r+0x34c,2); w16(r+0x34e,9); w16(r+0x350,4);
-    for (i=0x310;i<=0x324;i+=4) w32(r+i,0);
-    for (i=0x32c;i<=0x334;i+=4) w32(r+i,0);
-    r[0x36c]=r[0x36b]=r[0x370]=0; w16(r+0x368,0);
-    w32(r+0x348,saved); w16(r+0x364,d10);
+    memcpy(&saved,r+0x80,4); /* PS1-layout */
+    w32(r+0x328,0); w32(r+0x158,0x02000200); w32(r+0x15c,0x200); /* PS1-layout */
+    r[0x36a]=8; w16(r+0x366,0x28); w16(r+0x34c,2); w16(r+0x34e,9); w16(r+0x350,4); /* PS1-layout */
+    for (i=0x310;i<=0x324;i+=4) w32(r+i,0); /* PS1-layout */
+    for (i=0x32c;i<=0x334;i+=4) w32(r+i,0); /* PS1-layout */
+    r[0x36c]=r[0x36b]=r[0x370]=0; w16(r+0x368,0); /* PS1-layout */
+    w32(r+0x348,saved); w16(r+0x364,d10); /* PS1-layout */
     memcpy(snapshots[1],r,SIZE);
-    r[8]=1; r[9]=r[10]=0; w16(r+0x15e,0x4210); w32(r+0x78,0);
-    w16(r+0x6e,d8*16); w16(r+0xb0,d8*16); w16(r+0xb2,d8*16);
+    r[8]=1; r[9]=r[10]=0; w16(r+0x15e,0x4210); w32(r+0x78,0); /* PS1-layout */
+    w16(r+0x6e,d8*16); w16(r+0xb0,d8*16); w16(r+0xb2,d8*16); /* PS1-layout */
 }
 void functest_st0a_func_8010AC9C(void) {
     void (*const fn[])(u8 *) = {call_st0a,call_st0c,st10__func_80107940,st11__func_80106558};
