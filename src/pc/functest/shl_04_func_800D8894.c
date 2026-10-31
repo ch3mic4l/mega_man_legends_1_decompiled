@@ -24,8 +24,11 @@ static long long gen(int k, long long a, long long b, long long c) {
         FT_CHECK(a == (long long)(intptr_t)(ps1ram + REC) && b == 0x80 && c == 0);
         events[n++] = 2; return hit;
     }
-    /* func_800D8ADC is empty and its call is eliminated; it has no event. */
-    if (k == FTG_A008) {
+    /* The assembly calls the empty hit step before sound 0x125. */
+    if (k == FTG_SHL04_8ADC) {
+        FT_CHECK(a == (long long)(intptr_t)(ps1ram + REC) && b == 1 && c == 0);
+        events[n++] = 3;
+    } else if (k == FTG_A008) {
         FT_CHECK(b == 0 && c == 0); events[n++] = (int)a;
     } else if (k == FTG_SHL04_8AE4) {
         SVECTOR *v = (SVECTOR *)(intptr_t)b;
@@ -63,7 +66,7 @@ void functest_shl_04_func_800D8894(void) {
         w16(exp_r + 0x18, (u16)(-32768 + (-32768 - 32767) * 4));
         if (mode != 0 && mode != 1 && mode != 5) w16(exp_o + 0x51A, mode == 6 ? 0x7FFF : 1);
         count = 0; wanted[count++] = 1; wanted[count++] = 2; hit = h; n = 0;
-        if (h) { wanted[count++] = 0x125; }
+        if (h) { wanted[count++] = 3; wanted[count++] = 0x125; }
         if (mode <= 3) { if (mode != 0) wanted[count++] = 0x124; wanted[count++] = 6; }
         else { wanted[count++] = 4; wanted[count++] = 5; exp_r[0xB]--; }
         shl_04__func_800D8894((StgRec *)(ps1ram + REC));
