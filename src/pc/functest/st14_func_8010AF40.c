@@ -15,6 +15,7 @@ typedef struct { int kind; long long a,b,c,d,e,f; u8 rec[SZ]; } Event;
 typedef struct { int n; Event v[8]; } Log;
 static Log got, want;
 static s32 height, turn;
+static unsigned reset_eight, reset_call;
 static u32 rd16(const u8 *p) { u16 x; memcpy(&x,p,2); return x; }
 static u32 rd32(const u8 *p) { u32 x; memcpy(&x,p,4); return x; }
 static void wr16(u8 *p, u32 x) { u16 y=x; memcpy(p,&y,2); }
@@ -51,8 +52,8 @@ static void model(u8 *r) {
         break;
     case 3: case 4:
         if ((s8)r[0xa7]==-1) { /* PS1-layout */
-            if (r[3]==2 && (r[0xca]&16)) r[9]=8; /* PS1-layout */
-            else { r[0xac]=1; event(&want,r,FTG_22A8,REC,1,0,0,0,0); r[9]=0; } /* PS1-layout */
+            if (r[3]==2 && (r[0xca]&16)) { r[9]=8; reset_eight++; } /* PS1-layout */
+            else { reset_call++; r[0xac]=1; event(&want,r,FTG_22A8,REC,1,0,0,0,0); r[9]=0; } /* PS1-layout */
             r[0xa] /* PS1-layout */=0; wr16(r+0x44 /* PS1-layout */,0x50); r[0xf] /* PS1-layout */=0; r[0x385] /* PS1-layout */=0x78; r[0x384] /* PS1-layout */=0; r[0xca] /* PS1-layout */=0; r[0x395] /* PS1-layout */=0x20;
         }
         if (r[0xa] /* PS1-layout */==4) { event(&want,r,2,REC+0x14,0xb51c4,(s16)rd16(r+0x56 /* PS1-layout */),0x80,0,0); wr16(r+0x56 /* PS1-layout */,(rd16(r+0x56 /* PS1-layout */)+(u32)turn)&0xfff); }
@@ -67,11 +68,12 @@ static void model(u8 *r) {
 }
 void functest_st14_func_8010AF40(void) {
     u8 saved[SZ], expected[SZ]; unsigned i;
-    memcpy(saved,ps1ram+REC,SZ); ft_gen_hook=gen; ft_hook_func_8002FFC4=move_hook; ft_hook_func_80031BEC=turn_hook; ft_hook_func_8004B414=hit_hook; ft_hook_func_80048E6C=floor_hook;
+    reset_eight=reset_call=0; memcpy(saved,ps1ram+REC,SZ); ft_gen_hook=gen; ft_hook_func_8002FFC4=move_hook; ft_hook_func_80031BEC=turn_hook; ft_hook_func_8004B414=hit_hook; ft_hook_func_80048E6C=floor_hook;
     for (i=0;i<360;i++) {
-        u8 *r=ps1ram+REC; memset(r,0x5a,SZ); r[3] /* PS1-layout */=(i%3==0)?2:1; r[0xa] /* PS1-layout */=i%6; r[0xa7] /* PS1-layout */=(i%4==0)?0xff:0; r[0x64] /* PS1-layout */=(i%2)?16:0xf0; r[0x65] /* PS1-layout */=i; r[0x66] /* PS1-layout */=(u8)(i%4==0?15:(i%4==1?0x7f:0xfe)); r[0xca] /* PS1-layout */=(i%8<4)?0x10:0; wr16(r+0x16 /* PS1-layout */,0xfff4); wr16(r+0x56 /* PS1-layout */,0xaffe); wr16(r+0x44 /* PS1-layout */,0xfff1); wr16(r+0x46 /* PS1-layout */,0x7ff0); wr16(r+0x4e /* PS1-layout */,0x22); r[0xcb] /* PS1-layout */=(i%5<3)?0x10:0x30;
+        u8 *r=ps1ram+REC; memset(r,0x5a,SZ); r[3] /* PS1-layout */=((i/6)%3==0)?2:1; r[0xa] /* PS1-layout */=i%6; r[0xa7] /* PS1-layout */=((i/18)%2)?0xff:0; r[0x64] /* PS1-layout */=(i%2)?16:0xf0; r[0x65] /* PS1-layout */=i; r[0x66] /* PS1-layout */=(u8)(i%4==0?15:(i%4==1?0x7f:0xfe)); r[0xca] /* PS1-layout */=(i%8<4)?0x10:0; wr16(r+0x16 /* PS1-layout */,0xfff4); wr16(r+0x56 /* PS1-layout */,0xaffe); wr16(r+0x44 /* PS1-layout */,0xfff1); wr16(r+0x46 /* PS1-layout */,0x7ff0); wr16(r+0x4e /* PS1-layout */,0x22); r[0xcb] /* PS1-layout */=(i%5<3)?0x10:0x30;
         height=(i%7)?-12:12; turn=(i%11==0) ? 0x7fffffff : -37; memcpy(expected,r,SZ); memset(&got,0,sizeof got); memset(&want,0,sizeof want); model(expected); st14__func_8010AF40((StgRec *)r);
         FT_CHECK(!memcmp(r,expected,SZ)); FT_CHECK(got.n==want.n); FT_CHECK(!memcmp(got.v,want.v,sizeof got.v));
     }
+    FT_CHECK(reset_eight>0); FT_CHECK(reset_call>0);
     ft_gen_hook=NULL; ft_hook_func_8002FFC4=NULL; ft_hook_func_80031BEC=NULL; ft_hook_func_8004B414=NULL; ft_hook_func_80048E6C=NULL; memcpy(ps1ram+REC,saved,SZ);
 }
