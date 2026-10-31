@@ -50,11 +50,11 @@ void functest_st0a_func_801099DC(void) {
     for(collision=0;collision<3;collision++) {
         u8 *r=ps1ram+REC; int yaw=0xffa, off=0x17, a=0, b=0, count=0, exsound, exmove=0, exprobe=0, exground=0, exstep=0;
         memset(r,0,sizeof(StgRec)); memset(ps1ram+PLAYER,0,0x100);
-        w16(r+0x14,11); w16(r+0x16,-12); w16(r+0x18,13);
+        w16(r+0x14 /* PS1-layout */,11); w16(r+0x16 /* PS1-layout */,-12); w16(r+0x18 /* PS1-layout */,13);
         w16(ps1ram+PLAYER+0x14,-21); w16(ps1ram+PLAYER+0x16,22); w16(ps1ram+PLAYER+0x18,-23);
-        r[3]=(u8)mode; r[0xe]=0xfd; w16(r+0x56,yaw); w16(r+0x32c,off);
-        r[0x330]=timer_case==0?0:timer_case==1?1:128; r[0x331]=r[0x330];
-        r[0x332]=enabled?0x10:0; r[0x336]=lock?8:0;
+        r[3] /* PS1-layout */=(u8)mode; r[0xe] /* PS1-layout */=0xfd; w16(r+0x56 /* PS1-layout */,yaw); w16(r+0x32c /* PS1-layout */,off);
+        r[0x330] /* PS1-layout */=timer_case==0?0:timer_case==1?1:128; r[0x331] /* PS1-layout */=r[0x330] /* PS1-layout */;
+        r[0x332] /* PS1-layout */=enabled?0x10:0; r[0x336] /* PS1-layout */=lock?8:0;
         memcpy(model,r,sizeof model); flags=collisions[collision]; nsound=0;
         result[0]=turns[t][0]; result[1]=turns[t][1]; result[2]=turns[t][2];
         if((mode==0 || mode==1) && enabled) {
@@ -86,7 +86,7 @@ void functest_st0a_func_801099DC(void) {
         ft_hook_func_8004B414=NULL; ft_hook_func_80048E6C=NULL; ft_hook_stage34_step=NULL;
         FT_CHECK(nturn==count && nsound==exsound && nmove==exmove && nprobe==exprobe && nground==exground && nstep==exstep);
         FT_CHECK(memcmp(r,model,sizeof model)==0);
-        FT_CHECK(r16(r+0x56)==r16(model+0x56));
+        FT_CHECK(r16(r+0x56 /* PS1-layout */)==r16(model+0x56));
     }
     memcpy(ps1ram,saved,PS1_RAM_SIZE); free(saved);
 }

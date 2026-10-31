@@ -51,7 +51,7 @@ void functest_st14_func_801059A8(void) {
             u8 *packet=ps1ram+PACKET+n*32;
             u16 x0=(u16)(-100+radius),x1=(u16)(-100+radius+q[3]);
             /* Snapshot expected words separately: the real helper fills these slots. */
-            w32(packet+0x14,col); w32(packet+0x1c,(u32)x0|((u32)x1<<16)); /* PS1-layout */
+            w32(packet+0x14 /* PS1-layout */,col); w32(packet+0x1c /* PS1-layout */,(u32)x0|((u32)x1<<16)); /* PS1-layout */
             draws+=3; n++;
             if(flag && q[4]!=2) q[4]--;
             w16(q+6,(u16)(radius-q[4]));

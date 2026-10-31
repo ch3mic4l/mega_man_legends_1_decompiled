@@ -900,6 +900,7 @@ static s32 stage34_turn(StgRec *r, s16 angle, s32 limit) {
 }
 
 void func_8010A6C0(StgRec *);
+/* Turns the actor toward its target and updates its movement and sound timers. */
 void func_801099DC(u8 *h) {
     StgRec *r = (StgRec *)h;
     u8 *timers = (u8 *)&r->f330;
@@ -917,24 +918,24 @@ void func_801099DC(u8 *h) {
             side = stage34_turn(r, ang, 0xC);
             r->f56 = (r->f56 + turn) & 0xFFF;
             if (turn != 0) {
-                if (timers[0] == 0) {
+                if (timers[0] /* PS1-layout */ == 0) {
                     func_8001A050(0xDB, &r->pos);
-                    timers[0] = 0x18;
+                    timers[0] /* PS1-layout */ = 0x18;
                 } else {
-                    timers[0]--;
+                    timers[0] /* PS1-layout */--;
                 }
             } else {
-                timers[0] = 0;
+                timers[0] /* PS1-layout */ = 0;
             }
             if ((s16)side != 0) {
-                if (timers[1] == 0) {
+                if (timers[1] /* PS1-layout */ == 0) {
                     func_8001A050(0xDC, &r->pos);
-                    timers[1] = 8;
+                    timers[1] /* PS1-layout */ = 8;
                 } else {
-                    timers[1]--;
+                    timers[1] /* PS1-layout */--;
                 }
             } else {
-                timers[1] = 0;
+                timers[1] /* PS1-layout */ = 0;
             }
             if ((s16)side * turn > 0) {
                 ang = (r->f56 + (s16)r->f32C) & 0xFFF;
@@ -956,24 +957,24 @@ void func_801099DC(u8 *h) {
             ang = (r->f56 + (s16)r->f32C) & 0xFFF;
             side = stage34_turn(r, ang, 0xC);
             if (turn != 0) {
-                if (timers[0] == 0) {
+                if (timers[0] /* PS1-layout */ == 0) {
                     func_8001A050(0xDB, &r->pos);
-                    timers[0] = 0x18;
+                    timers[0] /* PS1-layout */ = 0x18;
                 } else {
-                    timers[0]--;
+                    timers[0] /* PS1-layout */--;
                 }
             } else {
-                timers[0] = 0;
+                timers[0] /* PS1-layout */ = 0;
             }
             if ((s16)side != 0) {
-                if (timers[1] == 0) {
+                if (timers[1] /* PS1-layout */ == 0) {
                     func_8001A050(0xDC, &r->pos);
-                    timers[1] = 8;
+                    timers[1] /* PS1-layout */ = 8;
                 } else {
-                    timers[1]--;
+                    timers[1] /* PS1-layout */--;
                 }
             } else {
-                timers[1] = 0;
+                timers[1] /* PS1-layout */ = 0;
             }
             if (turn != 0) {
                 if (turn * (s16)side > 0) {
@@ -986,11 +987,11 @@ void func_801099DC(u8 *h) {
             }
             r->f32C = (r->f32C + side) & 0xFFF;
             r->f44 = 0xA0;
-            if (timers[0] == 0) {
+            if (timers[0] /* PS1-layout */ == 0) {
                 func_8001A050(0xDB, &r->pos);
-                timers[0] = 0x10;
+                timers[0] /* PS1-layout */ = 0x10;
             } else {
-                timers[0]--;
+                timers[0] /* PS1-layout */--;
             }
             func_8002FEA4((u8 *)r, r->f44, 0, 0);
             st = func_8004B414((u8 *)r);
@@ -1011,14 +1012,14 @@ void func_801099DC(u8 *h) {
         ang = (r->f56 + (s16)r->f32C) & 0xFFF;
         side = stage34_turn(r, ang, 0xC);
         if ((s16)side != 0) {
-            if (timers[1] == 0) {
+            if (timers[1] /* PS1-layout */ == 0) {
                 func_8001A050(0xDC, &r->pos);
-                timers[1] = 8;
+                timers[1] /* PS1-layout */ = 8;
             } else {
-                timers[1]--;
+                timers[1] /* PS1-layout */--;
             }
         } else {
-            timers[1] = 0;
+            timers[1] /* PS1-layout */ = 0;
         }
         if ((s16)side * (s8)r->f0E > 0) {
             ang = (r->f56 + (s16)r->f32C) & 0xFFF;
@@ -1029,11 +1030,11 @@ void func_801099DC(u8 *h) {
         }
         r->f32C = (r->f32C + side) & 0xFFF;
         r->f44 = 0xA0;
-        if (timers[0] == 0) {
+        if (timers[0] /* PS1-layout */ == 0) {
             func_8001A050(0xDB, &r->pos);
-            timers[0] = 0x18;
+            timers[0] /* PS1-layout */ = 0x18;
         } else {
-            timers[0]--;
+            timers[0] /* PS1-layout */--;
         }
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         func_8010A6C0(r);
