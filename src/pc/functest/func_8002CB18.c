@@ -84,7 +84,7 @@ void func_8002CBDC(QueueRec *rec, s32 a, s32 b, s32 c, s32 d) {
     FT_CHECK(c == want->c);
     FT_CHECK(d == want->d);
     p = expected + GUARD + 12u * next_call;
-    write16(p + 6, (u16)(read16(p + 8) >> 14)); /* PS1-layout */
+    write16(p + 6 /* PS1-layout */, (u16)(read16(p + 8) >> 14)); /* PS1-layout */
     FT_CHECK(memcmp(ps1ram + QUEUE - GUARD, expected, IMAGE) == 0);
     next_call++;
     /* An ordinary callee may write this global; the asm has already saved n. */
@@ -120,7 +120,7 @@ static void scene(s32 n, u32 packed, u32 width, u32 height, int randomize) {
     address = QUEUE;
     for (k = 0; k < call_count; k++, address += 12) {
         const u8 *p = ps1ram + address;
-        u32 v = read16(p + 6), w = read16(p + 8); /* PS1-layout */
+        u32 v = read16(p + 6 /* PS1-layout */), w = read16(p + 8); /* PS1-layout */
         calls[k].address = address;
         calls[k].a = w % 16384u;
         calls[k].b = (v / 4096u) * 64u;
