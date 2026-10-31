@@ -7,8 +7,8 @@
 #include <stdlib.h>
 #include <string.h>
 void st14__func_801059A8(StgRec *);
-void st0e__func_8010DF54(StgRec *);
 void st1a__func_80128F2C(StgRec *);
+void st0e__func_8010DF54(StgRec *);
 #define REC 0x1c0000u
 #define OBJ 0x1c1000u
 #define PACKET 0x1d0000u
@@ -31,8 +31,8 @@ static u16 r16(const u8 *p) { u16 v; memcpy(&v,p,2); return v; }
 static u32 r32(const u8 *p) { u32 v; memcpy(&v,p,4); return v; }
 void functest_st14_func_801059A8(void) {
     u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE]; unsigned member,flag,case_no,i;
-    void (*const functions[])(StgRec *)={st14__func_801059A8,st0e__func_8010DF54,st1a__func_80128F2C};
-    const u32 tables[]={0x115a64u,0x110c00u,0x138d08u};
+    void (*const functions[])(StgRec *)={st14__func_801059A8,st1a__func_80128F2C,st0e__func_8010DF54};
+    const u32 tables[]={0x115a64u,0x138d08u,0x110c00u};
     FT_CHECK(save!=NULL); if(!save) return;
     memcpy(save,ps1ram,PS1_RAM_SIZE); memcpy(oldscr,g_scratch,sizeof oldscr);
     for(member=0;member<3;member++) for(flag=0;flag<2;flag++) for(case_no=0;case_no<4;case_no++) {
