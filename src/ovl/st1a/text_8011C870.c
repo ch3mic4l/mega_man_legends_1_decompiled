@@ -2901,7 +2901,89 @@ void func_801226D0(StgRec *h) {
 extern s16 D_80133130;
 void func_80122BC8(StgRec *arg0);
 
+/* Proposed Stg_homing_trail_step: handles a hit and saves motion history,
+ * periodically spawning a trail record. It steers toward the linked target
+ * during the first ten ticks, integrates fixed-point motion until tick 60,
+ * then advances the actor state and calls the two trailing update helpers. */
+#ifdef NON_MATCHING
+void func_801226E4(StgRec *obj) {
+    VECTOR delta;
+    /* Vector helpers may leave the pad halfword untouched. */
+    SVECTOR normal = {0};
+    SVECTOR turned = {0};
+    StgPos *target;
+    StgRec *trail;
+    u32 age;
+    s32 hit;
+    s32 speed;
+    s32 nextSpeed;
+
+    hit = func_80037694((u8 *)obj, 0);
+    if (hit != 0 && (hit != 0x7FFF || ((u32)obj->fC4 >> 24) != 0)) {
+        obj->f09 = 0;
+        obj->state = 0;
+        obj->f0B = 0;
+        obj->f08++;
+    }
+    memcpy((u8 *)obj + 0x34 /* PS1-layout: history destination */,
+           (u8 *)obj + 0x1C /* PS1-layout: fixed-position history */, 16);
+    *(StgPos *)((u8 *)obj + 0x2C) = obj->pos; /* PS1-layout: saved position */
+    if ((obj->state & 7) == 0) {
+        trail = (StgRec *)func_80031518();
+        if (trail != NULL) {
+            trail->f00 = 1;
+            trail->f02 = 0x33;
+            trail->f03 = 0xFE;
+            *(StgPos *)((u8 *)trail + 0xAC) = obj->pos; /* PS1-layout: trail origin */
+        }
+    }
+    obj->state++;
+    age = obj->state;
+    if (age < 10) {
+        target = PS1_P(StgPos, obj->fB8);
+        delta.vx = target->x - obj->pos.x;
+        delta.vy = target->y - obj->pos.y;
+        delta.vz = target->z - obj->pos.z;
+        if ((u32)(delta.vx + 0x687E) > 0xD0FC ||
+            (u32)(delta.vy + 0x687E) > 0xD0FC ||
+            (u32)(delta.vz + 0x687E) > 0xD0FC) {
+            delta.vx >>= 2;
+            delta.vy >>= 2;
+            delta.vz >>= 2;
+        }
+        VectorNormalS(&delta, &normal);
+        func_80033F04(&turned, &normal, (SVECTOR *)((u8 *)obj + 0xCC), 0x165, 0x0FF069DA); /* PS1-layout: current direction */
+        *(SVECTOR *)((u8 *)obj + 0xCC) = turned; /* PS1-layout */
+        speed = obj->f6E;
+        obj->f44 = (turned.vx * speed) >> 4;
+        obj->f46 = (turned.vy * speed) >> 4;
+        obj->f48 = (turned.vz * speed) >> 4;
+        nextSpeed = obj->f6E + D_8013312C[0];
+        obj->f6E = nextSpeed >= D_80133130 ? D_80133130 : nextSpeed;
+    }
+    if (age < 60) {
+        obj->f1C = (u32)obj->f1C + (u32)(s32)obj->f44 * 256u;
+        obj->f20 = (u32)obj->f20 + (u32)(s32)obj->f46 * 256u;
+        obj->f24 = (u32)obj->f24 + (u32)(s32)obj->f48 * 256u;
+        obj->pos.x = (u32)obj->f1C >> 16;
+        obj->pos.y = (u32)obj->f20 >> 16;
+        obj->pos.z = (u32)obj->f24 >> 16;
+        *(u16 *)((u8 *)obj + 0xAC) = obj->pos.x; /* PS1-layout: saved position components */
+        *(u16 *)((u8 *)obj + 0xAE) = obj->pos.y; /* PS1-layout */
+        *(u16 *)((u8 *)obj + 0xB0) = obj->pos.z; /* PS1-layout */
+    } else {
+        obj->f09 = 0;
+        obj->state = 0;
+        obj->f0B = 0;
+        obj->f08++;
+    }
+    obj->f0B++;
+    func_80122CC8(obj);
+    func_80122BC8(obj);
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", func_801226E4);
+#endif
 
 extern s16 D_80133160[5];
 
