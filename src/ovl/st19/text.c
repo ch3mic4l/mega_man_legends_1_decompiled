@@ -1837,7 +1837,9 @@ typedef struct {
     s16 f16;
     u8 pad18[0x32C];
     u16 f344;
-    u8 pad346[0x5];
+    u8 pad346[3];
+    u8 f349;
+    u8 pad34A[1];
     u8 f34B;
     u8 pad34C[0x1];
     u8 f34D;
@@ -1845,6 +1847,8 @@ typedef struct {
     u8 f34F;
 } St19Rec344;
 PS1_LAYOUT(St19Rec344, 0x350);
+STATIC_ASSERT(STG_OFF(St19Rec344, f349) == 0x349, st19rec344_off_f349);
+STATIC_ASSERT(STG_OFF(St19Rec344, f34D) == 0x34D, st19rec344_off_f34D);
 typedef void St19Rec344Fn(St19Rec344 *);
 
 /* st19's sub-record at 0x2C8 (PS1-layout: offsets from 0x2C8 in the comments): three 8-byte entries from 0x2E8 whose first word is cleared */
