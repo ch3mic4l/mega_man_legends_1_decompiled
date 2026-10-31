@@ -3124,14 +3124,20 @@ void func_80036A88(s32 r, s32 g, s32 b, s32 near);
 /* Blends the colour at 0x14 towards the one at 0x2C over f0B steps and hands it to func_80036A88; frees the record after the last step. */
 void func_80122DEC(StgRec *rec) {
     StgFade *arg0 = (StgFade *)rec; /* PS1-layout: the fade view of the record */
-    s32 left = arg0->steps - arg0->step;
+    s32 step = arg0->step;
+    s32 left;
 
-    if (arg0->steps == 0 ||
-        (func_80036A88((arg0->to.x * left + arg0->from.x * arg0->step) / arg0->steps,
-                       (arg0->to.y * left + arg0->from.y * arg0->step) / arg0->steps,
-                       (arg0->to.z * left + arg0->from.z * arg0->step) / arg0->steps,
-                       (arg0->to.w * left + arg0->from.w * arg0->step) / arg0->steps),
-         arg0->step = (u8)(arg0->step + 1), arg0->steps < arg0->step)) {
+    if (arg0->steps != 0) {
+        left = arg0->steps - step;
+        func_80036A88((arg0->to.x * left + arg0->from.x * step) / arg0->steps,
+                       (arg0->to.y * left + arg0->from.y * step) / arg0->steps,
+                       (arg0->to.z * left + arg0->from.z * step) / arg0->steps,
+                       (arg0->to.w * left + arg0->from.w * step) / arg0->steps);
+        arg0->step++;
+        if (arg0->steps < arg0->step) {
+            func_800318D8((u8 *)arg0);
+        }
+    } else {
         func_800318D8((u8 *)arg0);
     }
 }
