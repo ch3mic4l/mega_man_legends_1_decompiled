@@ -1232,7 +1232,9 @@ void func_80103144(StgRec *arg0) {
     }
 }
 
-void func_80103238(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80103238(StgRec *unused) {}
 
 /* When state is 0, calls func_800322A8(rec, 3, 0) and func_801033C8(rec, sub, 5) (sub is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_801033C8
@@ -1537,7 +1539,9 @@ void func_80103A1C(StgRec *arg0) {
     }
 }
 
-void func_80103BC0(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80103BC0(StgRec *unused) {}
 
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
@@ -2485,7 +2489,7 @@ void func_801058E4(StgRec *obj) {
     StgPos *target;
     s32 speed;
     s32 turn;
-    s32 i;
+    s32 component_index;
 
     switch (obj->state) {
     case 0:
@@ -2562,10 +2566,10 @@ void func_801058E4(StgRec *obj) {
             if (obj->f0B != 4) {
                 tail->f384--;
                 if (tail->f384 == 0) {
-                    i = 0;
-                    while (D_8011ABA6[obj->f0B * 8 + i] != 0xFF) {
-                        ((u8 *)obj)[0xFB + D_8011ABA6[obj->f0B * 8 + i] * 4] = 0;
-                        i++;
+                    component_index = 0;
+                    while (D_8011ABA6[obj->f0B * 8 + component_index] != 0xFF) {
+                        ((u8 *)obj)[0xFB + D_8011ABA6[obj->f0B * 8 + component_index] * 4] = 0;
+                        component_index++;
                     }
                     obj->f0B++;
                     if (obj->f0B < 4) tail->f384 = D_8011ABA4[obj->f0B * 4];
@@ -2596,6 +2600,9 @@ void func_80105DC8(StgRec *arg0) {
     ent[0] = ent[0] + 1; /* PS1-layout */
 }
 
+/* Steps the selected turret entry through a random delay and sweep.
+ * When its aim and cooldown checks allow, allocates and places a projectile,
+ * initializes motion and plays sound 0x145. */
 #ifdef NON_MATCHING
 /* The selected eight-byte turret entry begins at the owner's +0x424. */
 typedef struct {
@@ -2613,7 +2620,7 @@ void func_80105DF4(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *vertex;
     StgMove *shot;
-    s32 turn, aim, dy;
+    s32 turn, aim, height_delta;
 
     switch (entry->state) {
     case 0:
@@ -2655,8 +2662,8 @@ void func_80105DF4(StgRec *rec) {
         ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
         func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
         ((StgRec *)shot)->f9C = func_80030374((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
-        dy = pl->pos.y - rec->pos.y;
-        ((StgRec *)shot)->fA0 = (dy < 0 ? -dy : dy) / 20;
+        height_delta = pl->pos.y - rec->pos.y;
+        ((StgRec *)shot)->fA0 = (height_delta < 0 ? -height_delta : height_delta) / 20;
         func_8001A050(0x145, &shot->pos);
         break;
     }
@@ -3247,7 +3254,9 @@ void func_801071D0(StgRec *rec, s32 *table_out) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);
 #endif
 
-void func_80107298(StgRec *arg0, s32 *arg1) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80107298(StgRec *unused, s32 *unused1) {}
 
 extern u32 D_8011B170[];
 
