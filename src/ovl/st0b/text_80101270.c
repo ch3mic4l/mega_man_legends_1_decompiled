@@ -2575,117 +2575,125 @@ typedef struct {
 } StgWalkerActor;
 /* PS1-layout: fields through +0x463 of the complete actor allocation. */
 PS1_LAYOUT(StgWalkerActor, 0x464);
-typedef struct {
-    u16 f380;
-    u8 gap382[0x2];
-    u16 f384;
-    u16 f386;
-    u8 gap388[0x5C];
-    u32 f3E4;
-    u8 gap3E8[0x6C];
-    u32 f454;
-    u8 gap458[0x2];
-    u16 f45A;
-    u8 gap45C[0x4];
-    u32 f460;
-} StgWalkerTail;
-STATIC_ASSERT(sizeof(StgWalkerTail) == 0xE4, stgwalkertail_size);
 void func_801058E4(StgRec *obj) {
-    StgWalkerTail *tail = (StgWalkerTail *)((u8 *)obj + 0x380); /* PS1-layout: flags, timers and state in the actor tail */
+    StgWalkerActor *actor = (StgWalkerActor *)obj;
+    StgWalkerActorTail *tail = &actor->tail;
     StgPos *target;
-    s32 speed;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 px, pz, dx;
+    u16 count;
+    s16 speed;
     s32 turn;
     s32 component_index;
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        obj->state++;
-        obj->fAC = 3;
-        obj->f44 = 0x180;
-        obj->f4C = 0x40;
+        actor->state++;
+        actor->fAC = 3;
+        actor->speed = 0x180;
+        actor->f4C = 0x40;
         tail->f384 = 0;
         tail->f386 = 0;
-        tail->f45A = 0x45F;
+        tail->end.brightness = 0x45F;
         tail->f380 |= 0x200;
         tail->f380 &= ~0x400;
-        tail->f460 += 2;
-        obj->pos.x = D_8011AB5C[0];
-        obj->pos.y = D_8011AB5C[1];
-        obj->pos.z = D_8011AB5C[2];
-        obj->f1C = (u32)(s32)D_8011AB5C[0] << 16;
-        obj->f20 = (u32)(s32)D_8011AB5C[1] << 16;
-        obj->f24 = (u32)(s32)D_8011AB5C[2] << 16;
-        obj->f56 = D_8011AB5C[3];
-        ((s8 *)obj)[0xFB] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0xFF] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x107] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x10B] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x10F] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x113] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x117] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x11B] = -1; /* PS1-layout: component status byte */
+        tail->end.sequence += 2;
+        actor->pos.x = D_8011AB5C[0];
+        actor->pos.y = D_8011AB5C[1];
+        actor->pos.z = D_8011AB5C[2];
+        actor->fix.x = (u32)(s32)D_8011AB5C[0] << 16;
+        actor->fix.y = (u32)(s32)D_8011AB5C[1] << 16;
+        actor->fix.z = (u32)(s32)D_8011AB5C[2] << 16;
+        dx = (u16)D_8011AB5C[3];
+        actor->rot.y = dx;
+        actor->parts[0].status = -1; /* PS1-layout: component status byte */
+        actor->parts[1].status = -1; /* PS1-layout: component status byte */
+        actor->parts[3].status = -1; /* PS1-layout: component status byte */
+        actor->parts[4].status = -1; /* PS1-layout: component status byte */
+        actor->parts[5].status = -1; /* PS1-layout: component status byte */
+        actor->parts[6].status = -1; /* PS1-layout: component status byte */
+        actor->parts[7].status = -1; /* PS1-layout: component status byte */
+        actor->parts[8].status = -1; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
-        target = PS1_P(StgPos, PS1_A(D_8011AB24) + (u32)((s8)D_800C1B61[0] * 32 + (s16)tail->f384 * 8));
-        tail->f454 = PS1_A(target);
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)target, obj->f56, 0x40);
-        obj->f56 = (obj->f56 + turn) & 0xFFF;
-        if (func_800303CC(&obj->pos, &((PL_WORK *)D_800B51B0)->pos) <= 0x7FFFFF) {
-            speed = obj->f44;
-            if (speed != 0) obj->f44 = speed - 0x40;
+        target = PS1_P(StgPos, (u32)((s8)D_800C1B61[0] * 32) + (PS1_A(D_8011AB24) + (u32)((s16)tail->f384 * 8)));
+        tail->end.waypoint = PS1_A(target);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)target, actor->rot.y, 0x40);
+        actor->rot.y = (actor->rot.y + turn) & 0xFFF;
+        if (func_800303CC(&actor->pos, &player->pos) <= 0x7FFFFF) {
+            speed = actor->speed;
+            if (speed != 0) {
+                speed -= 0x40;
+                goto store_speed1;
+            }
         } else {
-            speed = obj->f44;
-            if (speed < 0x300) obj->f44 = speed + 0x20;
+            speed = actor->speed;
+            if (speed < 0x300) {
+                speed += 0x20;
+store_speed1:
+                actor->speed = speed;
+            }
         }
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        target = PS1_P(StgPos, tail->f454);
-        if ((u32)(obj->pos.x + 0x200 - target->x) < 0x400 &&
-            (u32)(obj->pos.z + 0x200 - target->z) < 0x400) {
+        func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
+        target = PS1_P(StgPos, tail->end.waypoint);
+        px = actor->pos.x + 0x200;
+        pz = actor->pos.z + 0x200;
+        dx = px - target->x;
+        pz -= target->z;
+        if ((u32)dx < 0x400 && (u32)pz < 0x400) {
             tail->f384++;
-            if (*(s16 *)((u8 *)PS1_P(u8, tail->f454) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
-                tail->f454 += 8;
-                obj->f0B = 0;
-                obj->state++;
+            if (*(s16 *)((u8 *)PS1_P(u8, tail->end.waypoint) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
+                tail->end.waypoint += 8;
+                actor->f0B = 0;
+                actor->state++;
                 tail->f384 = D_8011ABA4[0];
             }
         } else if ((s16)tail->f384 == 2) {
-            if (tail->f386 == 0) func_80106C90(obj);
+            if (tail->f386 == 0) func_80106C90((StgRec *)actor);
             tail->f386 = (tail->f386 + 1) & 0x3F;
             tail->f380 |= 0x400;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, PS1_P(SVECTOR, tail->f454), obj->f56, 0x40);
-        obj->f56 = (obj->f56 + turn) & 0xFFF;
-        if (func_800303CC(&obj->pos, PS1_P(StgPos, tail->f454)) <= 0x1FFFF) {
-            if (obj->f44 != 0) {
-                obj->f44 -= 0x40;
-                if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, PS1_P(SVECTOR, tail->end.waypoint), actor->rot.y, 0x40);
+        actor->rot.y = (actor->rot.y + turn) & 0xFFF;
+        if (func_800303CC(&actor->pos, PS1_P(StgPos, tail->end.waypoint)) <= 0x1FFFF) {
+            speed = actor->speed;
+            if (speed != 0) {
+                speed -= 0x40;
+                goto store_speed2;
             }
         } else {
-            if (obj->f44 < 0x300) obj->f44 += 0x20;
-            if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+            speed = actor->speed;
+            if (speed < 0x300) {
+                speed += 0x20;
+store_speed2:
+                actor->speed = speed;
+            }
+            speed = actor->speed;
+            if (speed != 0) func_8002FEA4((u8 *)actor, speed, 0, 0);
         }
-        if (obj->f0B != 4) {
-            tail->f45A -= 0x20;
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) func_80106F6C(obj);
-            if (obj->f0B != 4) {
-                tail->f384--;
-                if (tail->f384 == 0) {
+        if (actor->f0B != 4) {
+            tail->end.brightness -= 0x20;
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) func_80106F6C((StgRec *)actor);
+            if (actor->f0B != 4) {
+                count = tail->f384 - 1;
+                tail->f384 = count;
+                if (((u32)count << 16) == 0) {
                     component_index = 0;
-                    while (D_8011ABA6[obj->f0B * 8 + component_index] != 0xFF) {
-                        ((u8 *)obj)[0xFB + D_8011ABA6[obj->f0B * 8 + component_index] * 4] = 0;
+                    while (D_8011ABA6[actor->f0B * 8 + component_index] != 0xFF) {
+                        ((u8 *)actor)[0xFB + (D_8011ABA6[actor->f0B * 8 + component_index] << 2)] = 0;
                         component_index++;
                     }
-                    obj->f0B++;
-                    if (obj->f0B < 4) tail->f384 = D_8011ABA4[obj->f0B * 4];
+                    actor->f0B++;
+                    if (actor->f0B < 4) tail->f384 = D_8011ABA4[actor->f0B * 4];
                 }
             }
         }
-        if (obj->f44 == 0 && obj->f0B == 4) {
-            obj->state++;
+        if (actor->speed == 0 && actor->f0B == 4) {
+            actor->state++;
             tail->f380 |= 1;
-            tail->f460 += 2;
+            tail->end.sequence += 2;
         }
         break;
     }
