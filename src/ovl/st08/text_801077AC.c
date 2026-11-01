@@ -1105,65 +1105,66 @@ void func_80108EF0(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-#ifdef NON_MATCHING
-void func_80108F00(StgRec *arg0) {
-    StgSteerSub *sub = (StgSteerSub *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u32 hit;
-    s32 spd;
-    s32 dec;
+/* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
+ * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_801094A4.
+ * The same function as st10's func_8010925C (identical asm: tools/families.py). */
+void func_80108F00(StgRec *rec) {
+    StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
+    u32 contact;
+    /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
+    s16 speed;
+    s16 decel;
 
-    switch (arg0->f09) {
+    switch (rec->f09) {
     case 0:
-        arg0->f44 = arg0->f46 = 0x200;
+        rec->f56 = D_800B5206[0];
+        rec->f44 = rec->f46 = 0x200;
         sub->f1C = 0x18;
-        arg0->f368 = 0;
-        arg0->f366 = 0;
-        arg0->f56 = D_800B5206[0];
-        func_800322A8((u8 *)arg0, 4, 0);
-        arg0->f0B = 0;
-        arg0->f09 += 1;
+        rec->f368 = 0;
+        rec->f366 = 0;
+        func_800322A8((u8 *)rec, 4, 0);
+        rec->f0B = 0;
+        rec->f09 += 1;
         /* fallthrough */
     case 1:
         if (sub->fC & 0x2000000) {
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
-            if ((u8)arg0->fAC != 0) {
-                func_800322A8((u8 *)arg0, 0, 0);
-                arg0->f0B = 0;
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            if ((u8)rec->fAC != 0) {
+                func_800322A8((u8 *)rec, 0, 0);
+                rec->f0B = 0;
             }
             break;
         }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        hit = func_8004B414((u8 *)arg0);
-        if (hit != 0) {
-            func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44) /* PS1-layout */, hit);
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        contact = func_8004B414((u8 *)rec);
+        if (contact != 0) {
+            func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
         }
-        spd = arg0->f44;
-        dec = sub->f1C;
-        if ((spd >= 0 ? spd : -spd) <= (dec >= 0 ? dec : -dec)) {
+        speed = rec->f44;
+        decel = sub->f1C;
+        if ((speed >= 0 ? speed : -speed) <= (decel >= 0 ? decel : -decel)) {
             sub->f1C = 0;
-            arg0->f44 = 0;
+            rec->f44 = 0;
         } else {
-            arg0->f44 = spd >= 0 ? spd - dec : spd + dec;
+            rec->f44 = speed >= 0 ? speed - decel : speed + decel;
         }
-        if (func_800302E4((u8 *)&arg0->pos, (u8 *)&sub->target) > 0x1000) {
-            ((StgMove *)arg0)->pos = ((StgMove *)arg0)->pos2;
-            ((StgMove *)arg0)->fix = ((StgMove *)arg0)->fix2;
+        if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
+            ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
+            ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
-        func_801094A4(arg0, hit);
-        if (arg0->fA7 < 0) {
-            func_800322A8((u8 *)arg0, 0, 0);
-            arg0->f44 = arg0->f46 = arg0->f48 = 0;
-            arg0->f08 = 1;
-            arg0->f09 = 0;
-            arg0->f0B = 0;
+        func_801094A4(rec, contact);
+        if (rec->fA7 < 0) {
+            func_800322A8((u8 *)rec, 0, 0);
+            rec->f44 = rec->f46 = rec->f48 = 0;
+            rec->f08 = 1;
+            rec->f09 = 0;
+            rec->f0B = 0;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_80108F00);
-#endif
 
 /* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when D_80098A72 is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), func_801094A4(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0. */
 void func_8010912C(StgRec *arg0) {
