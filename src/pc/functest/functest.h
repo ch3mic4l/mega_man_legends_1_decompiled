@@ -576,7 +576,7 @@ void functest_st06_func_80105234(void);
 void functest_st06_func_8011EEBC(void);
 void functest_st0e_func_8010E8A0(void);
 void functest_shl_02_func_800D8854(void);
-void functest_shl_0b_func_800D8D14(void);
+void functest_shl_0b_Shl_update_timed_effect(void);
 void functest_shl_06_func_800D8A6C(void);
 void functest_shl_06_func_800D8854(void);
 void functest_shl_03_func_800D8A7C(void);

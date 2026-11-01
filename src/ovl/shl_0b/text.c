@@ -251,12 +251,12 @@ void func_800D8C1C(u8 *arg0) {
     func_800D8E64(r, 0x6000);
 }
 
-/* Per-frame step of a lit SHL effect: like func_800D8C1C (floor probe, saved motion, height snap, position
- * copy to +0xAC) but the colour +0xB4 follows the pad halfword at scratchpad +2: bit 1 set gives 0xE0E0E0 (and
- * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
- * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
-void func_800D8D14(u8 *fx) {
-    ShlFxRec *r;
+/* Update a lit effect's motion, floor height and scratchpad-selected tint each frame.
+ * The lifetime tail chooses the alternate tint and expires with an end effect;
+ * otherwise update the contact box. Pad mask 0x02 selects the bright tint, and
+ * mask 0x01 also plays sound 0x133 at the effect position. */
+void Shl_update_timed_effect(u8 *fx) {
+    ShlFxRec *effect;
     ShlFxTail *tail;
     StgPos *pos;
     u32 pad;
@@ -266,34 +266,36 @@ void func_800D8D14(u8 *fx) {
         func_800D8EF4(fx);
         func_80031930(fx);
     } else {
-        r = (ShlFxRec *)fx;
-        pos = &((StgMove *)r)->pos;
-        ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-        ((StgMove *)r)->pos2 = *pos;
-        func_80050C2C((u8 *)r);
-        func_8004B414((u8 *)r);
-        r->f16 = func_80048E6C((u8 *)r);
-        r->f20 = (u32)r->f16 << 0x10;
-        r->fAC = r->f14;
-        r->fAE = r->f16;
-        r->fB0 = r->f18;
+        effect = (ShlFxRec *)fx;
+        pos = &((StgMove *)effect)->pos;
+        ((StgMove *)effect)->fix2 = ((StgMove *)effect)->fix;
+        ((StgMove *)effect)->pos2 = *pos;
+        func_80050C2C((u8 *)effect);
+        func_8004B414((u8 *)effect);
+        /* NEEDED reload: caching f16 changes 12 lines, 336 -> 332 B (stageasm54). */
+        effect->f16 = func_80048E6C((u8 *)effect);
+        effect->f20 = (u32)effect->f16 << 0x10;
+        effect->fAC = effect->f14;
+        effect->fAE = effect->f16;
+        effect->fB0 = effect->f18;
         pad = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
         if (pad & 2) {
             if (pad & 1) {
                 func_8001A050(0x133, pos);
             }
-            r->fB4 = 0xE0E0E0;
+            effect->fB4 = 0xE0E0E0;
         } else if (tail->alternate != 0) {
-            r->fB4 = 0x8080C0;
+            effect->fB4 = 0x8080C0;
         } else {
-            r->fB4 = 0x808080;
+            effect->fB4 = 0x808080;
         }
+        /* NEEDED reload: caching timer changes 3 lines at the same 336 B (stageasm54). */
         tail->timer = (s32)((u32)tail->timer - 1u);
         if (tail->timer == 0) {
-            func_800D8EF4((u8 *)r);
-            func_80031930((u8 *)r);
+            func_800D8EF4((u8 *)effect);
+            func_80031930((u8 *)effect);
         } else {
-            func_800D8E64(r, 0x6000);
+            func_800D8E64(effect, 0x6000);
         }
     }
 }

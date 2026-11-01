@@ -613,7 +613,7 @@ static const struct {
     {"st06_func_80105234", functest_st06_func_80105234},
     {"st06_func_8011EEBC", functest_st06_func_8011EEBC},
     {"st0e_func_8010E8A0", functest_st0e_func_8010E8A0},
-    {"shl_0b_func_800D8D14", functest_shl_0b_func_800D8D14},
+    {"shl_0b_Shl_update_timed_effect", functest_shl_0b_Shl_update_timed_effect},
     {"st12_func_801019EC", functest_st12_func_801019EC},
     {"st03_func_8010B6D0", functest_st03_func_8010B6D0},
     {"shl_05_func_800D935C", functest_shl_05_func_800D935C},
