@@ -2555,7 +2555,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | `st1e/text` `func_80100D84` | `Stage_linked_records_reset` | proposed func | m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
 
-| `st05/text_80116F7C` `func_801188C0` | `Stage_lift_state_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
+| `st05/text_80116F7C` `func_801188C0` | `Stage_collision_motion_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
 
 | `st05/text_8011A194` `func_8011D1E0` | `Stage_route_turn_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
 | `st05/text_8011A194` `func_8011EFF8` | `Stage_animation_state_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |

@@ -1264,9 +1264,9 @@ void func_80033A28(u8 *);
 
 s32 func_8004B414(u8 *);
 
-/* Steps the lift state, updates motion and responds to collision flags.
- * Reads the player and lift table; updates the record, camera and sound/effect calls.
- * The lift's game identity is unknown. */
+/* Steps actor motion and responds to collision flags.
+ * Reads the player and D_801318B8 motion table; updates the record, player and control globals,
+ * and calls movement, sound and effect helpers. The actor's game identity is unknown. */
 #ifdef NON_MATCHING
 void func_801188C0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
