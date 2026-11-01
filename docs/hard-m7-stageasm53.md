@@ -122,7 +122,7 @@ All twelve ranked functions were attempted, in fresh-distance order, before fami
 | `func_8012B788` | st05 | 74 → 74 | 360 / 372 | FUNCTIONAL. Shared crossing comparison: 79/368, more lines. Keep baseline. |
 | `func_8011D1E0` | st05 | 83 → 73 | 920 / 928 | FUNCTIONAL. Conditional absolute gap: 73/920; bounded angle arithmetic stays defined. |
 | `func_80107264` | st04 | 87 → 87 | 740 / 744 | FUNCTIONAL. Shared typed subrecord: 90/752. Keep baseline. |
-| `func_8011EFF8` | st05 | 88 → 82 | 1436 / 1448 | FUNCTIONAL. Direct frame-table stores at the original read sites: 82/1436. |
+| `func_8011EFF8` | st05 | 88 → 78 | 1436 / 1448 | FUNCTIONAL. Direct frame-table stores at the original read sites: 82/1436 immediately after the edit; final-unit remeasurement is 78/1436. |
 | `func_801018CC` | st08 | 140 → 140 | 1720 / 1720 | FUNCTIONAL. Shared scene phase: 165/1720. Keep baseline. |
 | `func_801196C0` | st09 | 181 → 181 | 880 / 924 | FUNCTIONAL. Explicit unmapped-stage branch: 181/880. Keep baseline. |
 | `func_80113E6C` | st05 | 253 → 253 | 1164 / 1388 | FUNCTIONAL. Explicit actor pair: 256/1152. Keep baseline. |
@@ -166,7 +166,7 @@ All 18 eligible entries were addressed: five MATCHING ports, four improved FUNCT
 | 6 | `func_80102FD8` | st1e | 62 | 524 / 512 | Device-free matching form; fresh rejected forms recorded above. |
 | 7 | `func_8011D1E0` | st05 | 73 | 920 / 928 | Device-free matching form; fresh rejected forms recorded above. |
 | 8 | `func_8012B788` | st05 | 74 | 360 / 372 | Device-free matching form; fresh rejected forms recorded above. |
-| 9 | `func_8011EFF8` | st05 | 82 | 1436 / 1448 | Device-free matching form; fresh rejected forms recorded above. |
+| 9 | `func_8011EFF8` | st05 | 78 | 1436 / 1448 | Device-free matching form; fresh rejected forms recorded above. |
 | 10 | `func_80107264` | st04 | 87 | 740 / 744 | Device-free matching form; fresh rejected forms recorded above. |
 | 11 | `func_801018CC` | st08 | 140 | 1720 / 1720 | Device-free matching form; fresh rejected forms recorded above. |
 | 12 | `func_801196C0` | st09 | 181 | 880 / 924 | Device-free matching form; fresh rejected forms recorded above. |
