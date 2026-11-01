@@ -1487,14 +1487,12 @@ INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801084C8);
 #endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
-#ifdef NON_MATCHING
 void func_80108690(StgRec *rec, s16 target, s16 cur) {
-    s32 d = target - cur;
+    s32 signed_distance = target - cur;
+    u32 distance;
 
-    if (d < 0) {
-        d = -d;
-    }
-    if (d >= 0x21) {
+    distance = signed_distance < 0 ? -signed_distance : signed_distance;
+    if ((s32)distance >= 0x21) /* NEEDED: removing the cast changes 1 line; 88 B. */ {
         if (cur < target) {
             rec->f328 = cur - 0x20;
         } else {
@@ -1504,19 +1502,14 @@ void func_80108690(StgRec *rec, s16 target, s16 cur) {
         rec->f328 = target;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80108690);
-#endif
 
 /* Step the stored angle toward the target by at most 0x20. */
-#ifdef NON_MATCHING
 void func_801086E8(StgRec *rec, s16 target, s16 cur) {
-    s32 d = target - cur;
+    s32 signed_distance = target - cur;
+    u32 distance;
 
-    if (d < 0) {
-        d = -d;
-    }
-    if (d >= 0x21) {
+    distance = signed_distance < 0 ? -signed_distance : signed_distance;
+    if ((s32)distance >= 0x21) /* NEEDED: removing the cast changes 1 line; 88 B. */ {
         if (cur < target) {
             rec->f328 = cur + 0x20;
         } else {
@@ -1526,9 +1519,6 @@ void func_801086E8(StgRec *rec, s16 target, s16 cur) {
         rec->f328 = target;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_801086E8);
-#endif
 
 /* d = |arg1 - arg2|; when d >= 0x21, f328 = arg1 + 0x20 if arg2 < arg1, else arg1 - 0x20. */
 void func_80108740(StgRec *arg0, s16 arg1, s16 arg2) {
