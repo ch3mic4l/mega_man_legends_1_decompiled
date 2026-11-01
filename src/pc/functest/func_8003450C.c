@@ -63,7 +63,7 @@ void functest_func_8003450C(void) {
             if(j>=n) {++i;j=i+1;continue;}
             {unsigned ci=r16(ps1ram,0xA2F4E + i*12)>>13,cj=r16(ps1ram,0xA2F4E + j*12)>>13;
              int hit=(ps1ram[0x97D00+ci] & (0x80u>>cj))!=0;
-             int different=((r32(ps1ram,0xA2F50+i*12)^r32(ps1ram,0xA2F50+j*12))&0xFF000000u)!=0;
+             int different=(r32(ps1ram,0xA2F50+i*12)>>24)!=(r32(ps1ram,0xA2F50+j*12)>>24);
              if(hit && different) {pairs[np].i=i;pairs[np++].j=j;if(mode && np==1) {++i;++j;}}
              if(hit && !different) ++mutant; /* dropping high-byte test calls spuriously */
             }

@@ -697,7 +697,7 @@ FTG_R(FTG_49448, func_80049448, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_63EF0, func_80063EF0, (void), (), 0, 0, 0)
 FTG_V(FTG_ENQ6, Cd_enqueue_6, (s32 a), (a), a, 0, 0)
 /* st05 func_8010301C (src/pc/functest/st05_func_8010301C.c): the chunk request */
-FTG_V(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
+FTG_D(FTG_ENQ4ID, Cd_enqueue_4_id, (u32 a), (a), a, 0, 0)
 FTG_V(FTG_IDLE, Cd_wait_idle, (void), (), 0, 0, 0)
 FTG_V(FTG_17C30, func_80017C30, (u32 a), (a), a, 0, 0)
 /* Dbg_menu_step (src/pc/functest/Dbg_menu_step.c): the callees of the debug menu's four steps (src/main/game_80063058.c), the generic hook again */
@@ -1330,7 +1330,6 @@ _Static_assert(FT_SAME_TYPE(__wrap_SetColorMatrix, SetColorMatrix), "__wrap_SetC
 _Static_assert(FT_SAME_TYPE(__wrap_func_80012ECC, func_80012ECC), "__wrap_func_80012ECC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_6, Cd_enqueue_6), "__real_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Cd_enqueue_4_id, Cd_enqueue_4_id), "__real_Cd_enqueue_4_id vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_4_id, Cd_enqueue_4_id), "__wrap_Cd_enqueue_4_id vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Cd_enqueue_6, Cd_enqueue_6), "__wrap_Cd_enqueue_6 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80043340, func_80043340), "__real_func_80043340 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80043340, func_80043340), "__wrap_func_80043340 vs its declaration");

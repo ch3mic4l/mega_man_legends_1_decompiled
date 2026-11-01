@@ -13,6 +13,16 @@ void functest_check(int ok, const char *what, const char *file, int line);
 /* compile-time: the two expressions have compatible types (a function and the type it is called through, a wrapper and its declaration) */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 
+void functest_func_800203A8(void);
+void functest_func_8002196C(void);
+void functest_func_80037CD8(void);
+void functest_func_80038648(void);
+void functest_func_800123FC(void);
+void functest_func_800133D8(void);
+void functest_func_80013578(void);
+void functest_func_80019DE0(void);
+void functest_Cd_supervise(void);
+void functest_func_800433FC(void);
 void functest_func_8003450C(void);
 void functest_func_8005DE28(void);
 void functest_st0a_func_8010B548(void);
