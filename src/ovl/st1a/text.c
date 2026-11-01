@@ -480,7 +480,7 @@ void func_80101304(StgRec *rec) {
         if (func_8001D878() != 0) {
             rec->f05 = 1;
             rec->f06 = 0;
-            rec->state = (u8)(rec->state & 0x7F);
+            rec->state = rec->state & 0x7F;
             func_8001F158();
         }
         break;
@@ -792,7 +792,7 @@ void func_80101A8C(StgRec *rec) {
 void func_80101AC0(StgRec *rec) {
     StgFx *effect;
     StgRec *linked_record;
-    u8 linked_byte;
+    u32 linked_byte;
 
     if (rec->f10 == 0) {
         effect = (StgFx *)func_80031618();
@@ -868,32 +868,32 @@ void func_80101C14(StgRec *rec) {
     case 0:
         func_8002EE90(0x156, 0x80);
         Cd_enqueue_2(0, 1, 0);
-        next = (u8)(rec->f06 + 1);
-        rec->state = (u8)(rec->state | 0x80);
+        next = rec->f06 + 1;
+        rec->state = rec->state | 0x80;
         rec->f06 = next;
         return;
     case 1:
         func_8001F580(0xBD, 1, 1);
         rec->f05 = 2;
-        rec->f06 = (u8)(rec->f06 + 1);
+        rec->f06 = rec->f06 + 1;
         return;
     case 2:
         if (Cd_is_busy() != 0) {
             return;
         }
-        rec->f06 = (u8)(rec->f06 + 1);
+        rec->f06 = rec->f06 + 1;
         return;
     case 3:
         if (rec->f10 >= 0x78) {
             Cd_enqueue_4_id(0x20000018);
-            rec->f06 = (u8)(rec->f06 + 1);
+            rec->f06 = rec->f06 + 1;
         }
         return;
     case 4:
         if (func_8001D878() != 0) {
             rec->f05 = 3;
             rec->f06 = 0;
-            rec->state = (u8)(rec->state & 0x7F);
+            rec->state = rec->state & 0x7F;
             func_8001F158();
         }
         break;
@@ -1165,7 +1165,7 @@ void func_80102288(StgRec *unused) {}
 void func_80102290(StgRec *rec) {
     if (rec->f10 == 0xDC) {
         func_80017C30(0xA);
-        rec->state = (u8) (rec->state | 0x80);
+        rec->state = rec->state | 0x80;
     }
 }
 
@@ -1258,7 +1258,7 @@ void func_801024A8(void) {
         if (next_byte == 0x7F) {
             D_80139702 = 0;
         } else {
-            D_80139702 = (s8)D_80139702 + 1;
+            D_80139702 = D_80139702 + 1;
         }
     }
     cursors->f0 = PS1_P(u8, cursors->script0)[cursors->idx0];
@@ -1351,7 +1351,7 @@ void func_8010282C(StgRec *rec, s32 effect_variant) {
     if (effect != NULL) {
         ((ObjHdr *)effect)->flag = 1;
         ((ObjHdr *)effect)->kind = 0x20;
-        effect->f3 = (s8)effect_variant;
+        effect->f3 = effect_variant;
         ((ObjHdr *)effect)->mask = ((ObjHdr *)effect)->mask | 0x20;
         rec->fA0 = PS1_A(effect);
     }
@@ -1493,7 +1493,7 @@ void func_80102C14(StgRec *rec) {
         break;
     case 0x3C:
         linked_record = PS1_P(StgRec, rec->f24);
-        linked_record->f09 = (u8) (linked_record->f09 + 1);
+        linked_record->f09 = linked_record->f09 + 1;
         break;
     case 0x64:
         func_80102438(4);
@@ -1569,7 +1569,7 @@ void func_80102DD8(StgRec *rec) {
 void func_80102E8C(StgRec *rec) {
     StgRec *spawned_record;
     StgRec *linked_record;
-    u8 linked_byte;
+    u32 linked_byte;
 
     if (rec->f10 == 0) {
         func_80031988(PS1_P(u8, rec->fA0));
@@ -1957,7 +1957,7 @@ void func_80103A4C(void) {
     u8 *cursors = PS1_P(u8, PS1_A(&D_80139714)); /* PS1-layout: the second channel's block, bytes +0..+5, words +8 and +0xC */
     s8 first_cursor; /* NEEDED (formlint): local first_cursor: s8 -> s32: 13 differing lines, size 232 -> 228 B. */
     s8 second_cursor; /* NEEDED (formlint): local second_cursor: s8 -> s32: 13 differing lines, size 232 -> 224 B. */
-    u8 current_byte;
+    u32 current_byte;
 
     first_cursor = D_80139716;
     if (PS1_P(s8, D_8013971C)[first_cursor + 1] != 0x7E) {
