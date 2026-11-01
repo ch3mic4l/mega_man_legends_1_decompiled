@@ -53,7 +53,7 @@ Standing exclusions remain st14 `func_8010D984` / `func_8010D9F8`, st13 shared-t
 | 180 | st13 | `func_8010EC98` |
 | 200 | st13 | `func_8010E244` |
 | 204 | st05 | `func_8012B948` |
-| 204 | st09 | `func_80106B78` |
+| 204 | st09 | `Stg_turn_toward_player` |
 | 208 | st13 | `func_80107340` |
 | 208 | st13 | `func_8010D928` |
 | 220 | st09 | `func_80116104` |

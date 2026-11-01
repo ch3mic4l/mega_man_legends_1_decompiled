@@ -5,7 +5,7 @@
 #include "ovl/stgrec.h"
 #include <string.h>
 
-void st09__func_80106B78(StgRec *);
+void st09__Stg_turn_toward_player(StgRec *);
 
 #define REC 0x1a0000u
 static u8 at_call[sizeof(StgRec)];
@@ -34,11 +34,12 @@ static s32 turn(SVECTOR *a, SVECTOR *b, s16 angle, s32 limit) {
 /* The asm enters only for states 0/1, initializes state 0 before the call,
  * reloads the angle and flags afterwards, and uses a signed low-halfword
  * result for the strict distance test. Compare every record byte. */
-void functest_st09_func_80106B78(void) {
+void functest_st09_Stg_turn_toward_player(void) {
     static const s32 returns[] = {-32768, -33, -32, -31, -1, 0, 1, 31, 32, 33,
                                   32767, 0x1234001f, 0x1234ffe0};
     u8 saved[sizeof(StgRec)], expected[sizeof(StgRec)];
     unsigned state, ri;
+    FtTurn *saved_hook = ft_hook_func_80031BEC;
     u8 *r = ps1ram + REC;
     memcpy(saved, r, sizeof saved);
     ft_hook_func_80031BEC = turn;
@@ -68,10 +69,10 @@ void functest_st09_func_80106B78(void) {
         }
         calls = 0;
         turn_result = returns[ri];
-        st09__func_80106B78((StgRec *)r);
+        st09__Stg_turn_toward_player((StgRec *)r);
         FT_CHECK(calls == (state < 2));
         FT_CHECK(memcmp(r, expected, sizeof expected) == 0);
     }
-    ft_hook_func_80031BEC = NULL;
+    ft_hook_func_80031BEC = saved_hook;
     memcpy(r, saved, sizeof saved);
 }

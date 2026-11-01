@@ -582,9 +582,10 @@ void func_80106AFC(StgRec *arg0) {
     arg0->sub.flags |= 1;
 }
 
-/* Turns the record toward the player: state 0 sets state 1, fAC = 1 and clears f350, then falls through; state 1 adds to the facing f56 the
- * step from func_80031BEC(pos, player pos, f56, 0x20) and sets bit 0 of the sub-record's flags when the step's size is under 0x20. */
-void func_80106B78(StgRec *rec) {
+/* Turns a record toward the player by at most 32 angle units each update.
+ * State 0 initializes the turn; state 1 sets tail flag 1 when the remaining
+ * step is smaller than 32. The record's owning object is unknown. */
+void Stg_turn_toward_player(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s16 step; /* the result stays narrowed to a halfword like the original: a plain s32 changes four lines and shrinks the function */
 

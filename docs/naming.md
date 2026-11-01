@@ -2497,3 +2497,4 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Address / overlay | Proposed name | Kind | Evidence |
 |---|---|---|---|
 | st09 `0x801174E0` | `Stg_scroll_vram_strips` | func (proposed) | FUNCTIONAL; enabled strip scroll packets, active display OT links and phase update. The comment and `rec`, `phase`, `cursor_slot`, `packet` locals describe observed roles. Owning object and shared globals retain their existing names. |
+| st09 `0x80106B78` | `Stg_turn_toward_player` (was `func_80106B78`) | func | behaviour (m7-stageasm49 r1, MATCHING): updates the facing toward the player with a maximum step of 32 and sets the tail completion flag below that step. `rec`, `tail` and `step` express the roles; the owning object and unnamed tail fields remain unknown. Renamed through `tools/rename.py`, including its fixture. |

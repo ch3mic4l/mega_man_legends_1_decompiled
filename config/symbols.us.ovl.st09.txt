@@ -2,3 +2,4 @@
 Stg_obj_init_links = 0x8010116C; // type:func
 Stg_push_step = 0x8010F2D4; // type:func
 Stg_entry_setup = 0x80100398; // type:func
+Stg_turn_toward_player = 0x80106B78; // type:func
