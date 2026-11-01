@@ -2055,22 +2055,18 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
 
 /* Takes a record from func_80031498 and, when it is non-null, sets f02 = 0x13, f04 = 2, f20 and f24 to constants, f00 = 1, f0F = 1,
  * f03/f1C/f56 = 0 and bit 5 of f06, and calls func_80030150 on its fix and pos. Returns 0, or 1 if there was no record. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 s32 func_8011BC80(void) {
     StgRec *obj;
-    s32 one;
 
     obj = (StgRec *)func_80031498();
-    one = 1;
     if (obj != NULL) {
+        obj->f00 = 1;
         obj->f02 = 0x13;
-        obj->f04 = 2;
-        obj->f20 = 0xFF3F0000;
-        obj->f00 = one;
         obj->f03 = 0;
-        obj->f0F = one;
+        obj->f04 = 2;
+        obj->f0F = 1;
         obj->f1C = 0;
+        obj->f20 = 0xFF3F0000;
         obj->f24 = 0x08FC0000;
         obj->f56 = 0;
         func_80030150((s32 *)&((StgMove *)obj)->fix, (s16 *)&((StgMove *)obj)->pos);
@@ -2079,9 +2075,6 @@ s32 func_8011BC80(void) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BC80);
-#endif
 
 /* The effect slot func_80031518 hands out, as this function fills it (PS1-layout: offsets in the comments). */
 typedef struct {
