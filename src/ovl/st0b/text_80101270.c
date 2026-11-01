@@ -2506,14 +2506,14 @@ void func_801058E4(StgRec *obj) {
         obj->f20 = (u32)(s32)D_8011AB5C[1] << 16;
         obj->f24 = (u32)(s32)D_8011AB5C[2] << 16;
         obj->f56 = D_8011AB5C[3];
-        ((u8 *)obj)[0xFB] = 0xFF; /* PS1-layout: component status byte */
-        ((u8 *)obj)[0xFF] = 0xFF; /* PS1-layout: component status byte */
-        ((u8 *)obj)[0x107] = 0xFF; /* PS1-layout: component status byte */
-        ((u8 *)obj)[0x10B] = 0xFF; /* PS1-layout: component status byte */
-        ((u8 *)obj)[0x10F] = 0xFF; /* PS1-layout: component status byte */
-        ((u8 *)obj)[0x113] = 0xFF; /* PS1-layout: component status byte */
-        ((u8 *)obj)[0x117] = 0xFF; /* PS1-layout: component status byte */
-        ((u8 *)obj)[0x11B] = 0xFF; /* PS1-layout: component status byte */
+        ((s8 *)obj)[0xFB] = -1; /* PS1-layout: component status byte */
+        ((s8 *)obj)[0xFF] = -1; /* PS1-layout: component status byte */
+        ((s8 *)obj)[0x107] = -1; /* PS1-layout: component status byte */
+        ((s8 *)obj)[0x10B] = -1; /* PS1-layout: component status byte */
+        ((s8 *)obj)[0x10F] = -1; /* PS1-layout: component status byte */
+        ((s8 *)obj)[0x113] = -1; /* PS1-layout: component status byte */
+        ((s8 *)obj)[0x117] = -1; /* PS1-layout: component status byte */
+        ((s8 *)obj)[0x11B] = -1; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
         target = PS1_P(StgPos, PS1_A(D_8011AB24) + (u32)((s8)D_800C1B61[0] * 32 + (s16)tail->f384 * 8));
@@ -3234,7 +3234,7 @@ void func_801071D0(StgRec *rec, s32 *table_out) {
     func_8002F9C4((u8 *)rec, &rec->f03);
     func_800322A8((u8 *)rec, 0, 0);
     for (i = 3; i < 9; i++) {
-        ((u8 *)rec)[0xFB + 4 * i] = -1; /* PS1-layout: absent marker in slots 3..8 */
+        ((s8 *)rec)[0xFB + 4 * i] = -1; /* PS1-layout: absent marker in slots 3..8 */
     }
     rec->f09 = 3;
     rec->state = 0;
