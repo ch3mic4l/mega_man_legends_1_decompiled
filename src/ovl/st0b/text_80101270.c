@@ -2140,115 +2140,121 @@ typedef struct {
 } StgMultipartActor;
 PS1_LAYOUT(StgMultipartActor, 0x464);
 void func_801048FC(StgRec *obj) {
-    u8 *data = (u8 *)obj;
-    StgRec *companion;
+    StgMultipartActor *actor = (StgMultipartActor *)obj;
+    StgMultipartTail *tail = &actor->tail;
+    StgMultipartActor *companion;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgMove *move = (StgMove *)obj;
     int i;
+    u8 *component;
+    u32 *handlers;
     u32 phase;
     s16 y;
-    /* PS1-layout: the complete object contains the halfwords and addresses
-     * at these offsets; none of these views starts at a scalar subobject. */
-#define HALF(off) (*(u16 *)(data + (off)))
-#define WORD(off) (*(u32 *)(data + (off)))
-    obj->fAD = obj->fAC;
-    move->pos2 = move->pos;
-    move->fix2 = move->fix;
-    move->rot2 = move->rot;
-    if (HALF(0x380) & 0x4000) {
-        for (i = 8; i >= 0; --i) obj->f180[i].pad = 0x4210;
-    } else obj->f15E = 0x4210;
-    PS1_P(StgRec, WORD(0x450))->f15E = 0x4210;
-    HALF(0x382) = rand();
+    /* PS1-layout: complete actor view, including the tail at +0x380. */
+    actor->fAD = actor->fAC;
+    actor->pos2 = actor->pos;
+    actor->fix2 = actor->fix;
+    actor->rot2 = actor->rot;
+    if (tail->flags & 0x4000) {
+        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
+    } else actor->f15E = 0x4210;
+    PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
+    tail->random = rand();
     func_8005D4C0();
-    if (HALF(0x380) & 0x40) func_80106550(obj);
-    if ((HALF(0x380) & 0x1000) &&
-        func_80031EF0((SVECTOR *)&move->pos, obj->f56, 0x20,
+    if (tail->flags & 0x40) func_80106550((StgRec *)actor);
+    if ((tail->flags & 0x1000) &&
+        func_80031EF0((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
                       (SVECTOR *)&player->pos, player->rot.y, 0x800))
-        HALF(0x380) = (HALF(0x380) & 0xEFFF) | 2;
-    obj->f56 = (obj->f56 - 2) & 0xFFF;
-    phase = WORD(0x44C);
-    WORD(0x44C) = phase + 1;
+        tail->flags = (tail->flags & 0xEFFF) | 2;
+    actor->rot.y = (actor->rot.y - 2) & 0xFFF;
+    phase = tail->phase;
+    tail->phase = phase + 1;
     y = (s8)((u16)D_800BBCF8[phase] >> 8) - 1;
-    move->pos.y = y;
-    move->fix.y = (u32)(s32)y << 16;
-    WORD(0x44C) &= 0x3F;
-    PS1_FN(StgFn, D_8011AB08[obj->f09])(obj);
-    for (i = 0; i < 2; i++) {
-        data[0x38E] = i; /* PS1-layout */
-        if (HALF(0x380) & (0x10 << i))
-            PS1_FN(StgFn, D_8011AB30[data[0x424 + i * 8]])(obj); /* PS1-layout */
+    actor->pos.y = y;
+    actor->fix.y = (u32)(s32)y << 16;
+    tail->phase &= 0x3F;
+    PS1_FN(StgFn, D_8011AB08[actor->f09])((StgRec *)actor);
+    i = 0;
+    component = (u8 *)tail; /* PS1-layout: cursor into the tail, two component slots eight bytes apart */
+    handlers = D_8011AB30;
+    do {
+        tail->component = i;
+        if (tail->flags & (0x10 << i))
+            PS1_FN(StgFn, handlers[component[0xA4]])((StgRec *)actor); /* PS1-layout: component handler byte at tail +0xA4 + 8*i */
+        i++;
+        component += 8;
+    } while (i < 2);
+    if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
+    if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
+    if (tail->flags & 1) {
+        if (actor->f09 == 0) actor->f09 = 2;
+        else actor->f09 = 0;
+        *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
+        tail->flags &= ~1;
     }
-    if (HALF(0x380) & 2) PS1_FN(StgFn, D_8011AB40[data[0x43C]])(obj); /* PS1-layout */
-    if (HALF(0x380) & 0x400) PS1_FN(StgFn, D_8011AB38[data[0x434]])(obj); /* PS1-layout */
-    if (HALF(0x380) & 1) {
-        obj->f09 = obj->f09 == 0 ? 2 : 0;
-        *(u16 *)(data + 0xA /* PS1-layout */) = 0; /* PS1-layout */
-        HALF(0x380) &= ~1;
-    }
-    if (HALF(0x38C)) --HALF(0x38C);
-    if (HALF(0x38A)) --HALF(0x38A);
-    if (HALF(0x380) & 0x200) {
-        if (obj->fAD != (u8)obj->fAC) func_80032304(data, (u8)obj->fAC, 0);
-        else func_80032538(obj);
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = HALF(0x428);
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = HALF(0x430);
-    } else func_80033A28(data);
-    func_8003346C(data);
-    func_80051B68(data, 1, 0, 0);
-    if (obj->f00 & 1) {
-        companion = PS1_P(StgRec, WORD(0x450));
-        if (HALF(0x380) & 2) companion->f00 |= 2;
-        else companion->f00 &= ~2;
-        ((StgMove *)companion)->pos = move->pos;
-        ((StgMove *)companion)->fix = move->fix;
-        if (HALF(0x380) & 2) {
-            companion->f56 = obj->f56;
+    if (tail->timerC) --tail->timerC;
+    if (tail->timerA) --tail->timerA;
+    if (tail->flags & 0x200) {
+        if (actor->fAD != (u8)actor->fAC) func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+        else func_80032538((StgRec *)actor);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = tail->components[0].f04;
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = tail->components[1].f04;
+    } else func_80033A28((u8 *)actor);
+    func_8003346C((u8 *)actor);
+    func_80051B68((u8 *)actor, 1, 0, 0);
+    if (actor->f00 & 1) {
+        if (tail->flags & 2) {
+            PS1_P(StgMultipartActor, tail->companion)->f00 |= 2;
+            PS1_P(StgMultipartActor, tail->companion)->pos = actor->pos;
+            PS1_P(StgMultipartActor, tail->companion)->fix = actor->fix;
+            PS1_P(StgMultipartActor, tail->companion)->rot.y = actor->rot.y;
+            companion = PS1_P(StgMultipartActor, tail->companion);
             func_8002FFC4((s16 *)((u8 *)companion + 0x14), /* PS1-layout */
-                         (s32 *)((u8 *)companion + 0x1C) /* PS1-layout */, obj->f56,
+                         (s32 *)((u8 *)companion + 0x1C) /* PS1-layout */, actor->rot.y,
                          D_8011AB54[0] * 16, D_8011AB54[1] * 16, D_8011AB54[2] * 16);
-            memcpy(data + 0x410 /* PS1-layout */, (u8 *)PS1_P(StgRec, WORD(0x450)) + 0x14, 8); /* PS1-layout */
-            HALF(0x412) = ((StgMove *)PS1_P(StgRec, WORD(0x450)))->pos.y - 0x40;
-            func_800341BC(data + 0x410 /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x418 /* PS1-layout */, 0x04080000, 0, 0x80); /* PS1-layout */
+            tail->effects2[2].pos = PS1_P(StgMultipartActor, tail->companion)->pos;
+            tail->effects2[2].pos.y = PS1_P(StgMultipartActor, tail->companion)->pos.y - 0x40;
+            func_800341BC((u8 *)&tail->effects2[2].pos, 0x60, 0, 0x8000, actor->f01, tail->effects2[2].args, 0x04080000, 0, 0x80); /* PS1-layout */
+        } else {
+            PS1_P(StgMultipartActor, tail->companion)->f00 &= ~2;
+            PS1_P(StgMultipartActor, tail->companion)->pos = actor->pos;
+            PS1_P(StgMultipartActor, tail->companion)->fix = actor->fix;
         }
-        if (HALF(0x380) & 4) {
-            memcpy(data + 0x390 /* PS1-layout */, data + 0x1A0 /* PS1-layout */, 8); /* PS1-layout */
-            func_800341BC(data + 0x390 /* PS1-layout */, 0xA0, 0, 0x8000, obj->f01, data + 0x398 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        if (tail->flags & 4) {
+            tail->effects[0].pos = actor->parts[4];
+            func_800341BC((u8 *)&tail->effects[0].pos, 0xA0, 0, 0x8000, actor->f01, tail->effects[0].args, 0x04080000, 0, 0); /* PS1-layout */
         }
-        if (HALF(0x380) & 8) {
-            memcpy(data + 0x3A4 /* PS1-layout */, data + 0x1B0 /* PS1-layout */, 8); /* PS1-layout */
-            func_800341BC(data + 0x3A4 /* PS1-layout */, 0xA0, 0, 0x8000, obj->f01, data + 0x3AC /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        if (tail->flags & 8) {
+            tail->effects[1].pos = actor->parts[6];
+            func_800341BC((u8 *)&tail->effects[1].pos, 0xA0, 0, 0x8000, actor->f01, tail->effects[1].args, 0x04080000, 0, 0); /* PS1-layout */
         }
-        if (HALF(0x380) & 0x10) {
-            memcpy(data + 0x3E8 /* PS1-layout */, data + 0x1C0 /* PS1-layout */, 8); /* PS1-layout */
-            HALF(0x3EA) -= 0x40;
-            func_800341BC(data + 0x3E8 /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x3F0 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        if (tail->flags & 0x10) {
+            tail->effects2[0].pos = actor->parts[8];
+            tail->effects2[0].pos.y -= 0x40;
+            func_800341BC((u8 *)&tail->effects2[0].pos, 0x60, 0, 0x8000, actor->f01, tail->effects2[0].args, 0x04080000, 0, 0); /* PS1-layout */
         }
-        if (HALF(0x380) & 0x20) {
-            memcpy(data + 0x3FC /* PS1-layout */, data + 0x1B8 /* PS1-layout */, 8); /* PS1-layout */
-            HALF(0x3FE) -= 0x40;
-            func_800341BC(data + 0x3FC /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x404 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        if (tail->flags & 0x20) {
+            tail->effects2[1].pos = actor->parts[7];
+            tail->effects2[1].pos.y -= 0x40;
+            func_800341BC((u8 *)&tail->effects2[1].pos, 0x60, 0, 0x8000, actor->f01, tail->effects2[1].args, 0x04080000, 0, 0); /* PS1-layout */
         }
     }
-    if ((s8)obj->f0E != 0 && (s32)D_80098A58 >= 0) {
-        if (!(HALF(0x458) & 8) && obj->f0D >= 4) {
-            HALF(0x458) |= 15;
+    if ((s8)actor->f0E != 0 && (s32)D_80098A58 >= 0) {
+        if (!(tail->messages & 8) && actor->f0D >= 4) {
+            tail->messages |= 15;
             func_80053A08(4, 0x10);
-            HALF(0x380) &= ~0x2000;
+            tail->flags &= ~0x2000;
         }
-        if (!(HALF(0x458) & 4) && obj->f0D == 3) {
-            HALF(0x458) |= 7; func_80053A08(4, 0xE);
+        if (!(tail->messages & 4) && actor->f0D == 3) {
+            tail->messages |= 7; func_80053A08(4, 0xE);
         }
-        if (!(HALF(0x458) & 2) && obj->f0D == 1) {
-            HALF(0x458) |= 3; func_80053A08(4, 0xA);
+        if (!(tail->messages & 2) && actor->f0D == 1) {
+            tail->messages |= 3; func_80053A08(4, 0xA);
         }
-        if (!(HALF(0x458) & 1) && obj->f0D == 0) {
-            HALF(0x458) |= 1; func_80053A08(4, 0xD);
+        if (!(tail->messages & 1) && actor->f0D == 0) {
+            tail->messages |= 1; func_80053A08(4, 0xD);
         }
     }
-    func_80106E4C(obj);
-#undef HALF
-#undef WORD
+    func_80106E4C((StgRec *)actor);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
