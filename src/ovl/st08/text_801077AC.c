@@ -670,9 +670,10 @@ void func_80108180(StgRec *arg0) {
     func_80051B68((u8 *)arg0, 1, -1, 0U);
 }
 
-/* Scripted camera scene driven by rec->state: 0 holds the camera on the record func_80107FF8 returns
- * (player and rec lose flag 2), 1 starts func_80063BC8 on rec, 2 restores the camera and flag 2,
- * 3 resets rec's animation (bytes +0x358..+0x35A, D_800B526D mask 0xBF) and ends the scene (state 0, f09--). */
+/* Holds the camera on a pool actor, waits for the scene, then restores player
+ * control and restarts this actor's animation. State and pad flags advance after
+ * the camera calls. FUNCTIONAL: direct byte flag clears differ by 3 lines
+ * (464 / 464 B); a two-lock loop grows to 488 B / 34 lines, score 1753. */
 #ifdef NON_MATCHING
 void func_801082F0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
