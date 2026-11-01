@@ -3768,6 +3768,7 @@ typedef struct {
     u16 x;
     u16 z;
 } St17FxOffset;
+PS1_LAYOUT(St17FxOffset, 4);
 extern St17FxOffset D_8011C2A4[];
 
 /* Effect init (state 1): sets the effect's state and draw fields, takes f22/f23 from D_8011C270 by f0F, then places it on
