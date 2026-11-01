@@ -41,7 +41,7 @@ u32 ps1_arena_off(const void *p);
 
 #define PS1_P(T, v) ((T *)ps1_to_host((u32)(v)))
 /* PS1_P for an address the original follows even when it is 0 (a pool allocation it never checked): the PS1 then reads and writes low RAM (KUSEG 0), so the host maps 0 to the
- * start of the RAM image instead of NULL; any other address translates as PS1_P does. Only for a site where the original has no null test (docs/hard.md, "Null companion"). */
+ * start of the RAM image instead of NULL, and so does the rest of that KUSEG mirror (an address below PS1_RAM_SIZE: such a 0 stepped by an offset); any other address translates as PS1_P does. Only for a site where the original has no null test (docs/hard.md, "Null companion"). */
 void *ps1_to_host_low(u32 addr);
 #define PS1_P_LOW(T, v) ((T *)ps1_to_host_low((u32)(v)))
 #define PS1_A(p) ps1_from_host((const void *)(p))
