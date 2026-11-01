@@ -667,7 +667,7 @@ extern StgSpawnMap D_80115220[];
 extern u32 D_8011A758;
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_80111D78.c); not matched (docs/hard-m7-sweep74.md): the two groups are one macro (SPAWN_GROUP),
- * the best form measured is 174 differing lines, 1196 B against 1248 (the loop over the groups: 912 B), the registers and the stack slots of the window differ.
+ * the map-index form is 142 differing lines, 1220 B against 1248 (the earlier group loop: 912 B), the registers and the stack slots of the window differ.
  * The spawn pass of the stage-object step func_8011174C (a variant of func_801113A4's tile walk): when the table D_80115220 has an entry for the stage and entry point
  * (Game_stage[0], [1]), it walks the tiles of the scratchpad window and, for each tile index > 0, publishes the tile's node key in D_8011A758 and looks at two groups of the
  * entry's rows (row 0 and row 1 of the list, 0x10 bytes each): a group that has not made an object yet and whose head word or key word equals D_8011A758 makes two objects
@@ -676,7 +676,7 @@ extern u32 D_8011A758;
  * its turn f0C and f0D from the row's two kind bytes, a position from the tile plus the row's dx, dz (the y is the tile's), the matrix turned about Y by the turn, the tile index in f44, the tile's
  * node in f2C and func_8003AC24(head) in f30. A group is done once one of its allocations succeeded. */
 void func_80111D78(void) {
-    StgSpawnMap *m;
+    s32 mapIndex;
     StgSpawnRow *row;
     StgSpawnRow *sr;
     StgRec *o;
@@ -686,9 +686,9 @@ void func_80111D78(void) {
     u8 done0 = 0, done1 = 0;
     s32 x, y, x0, y0, x1, y1, j, cell, off, match;
 
-    for (m = D_80115220; m->stage != 0xFF; m++) {
-        if (Game_stage[0] == m->stage && Game_stage[1] == m->entry) {
-            rows = m->rows;
+    for (mapIndex = 0; D_80115220[mapIndex].stage != 0xFF; mapIndex++) {
+        if (Game_stage[0] == D_80115220[mapIndex].stage && Game_stage[1] == D_80115220[mapIndex].entry) {
+            rows = D_80115220[mapIndex].rows;
             found = 1;
             break;
         }

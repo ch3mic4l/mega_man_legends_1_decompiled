@@ -828,25 +828,25 @@ void func_80128F2C(StgRec *arg0) {
     for (i = 0; i < 4; ++i) {
         Ent8 *e = &entries[i];
         if (e->b2 == 0) { /* PS1-layout */
+            struct { u16 x0, y0, z0, x1, y1, z1; } ends;
+            s32 bright;
             s32 angle = (s16)((u32)e->b1 << 8); /* PS1-layout */
             s32 yaw = (s32)e->b0 * 128; /* PS1-layout */
             s32 radial = (rsin(angle) * ((s16)e->h6)) >> 12;
             s32 height = (rcos(angle) * ((s16)e->h6)) >> 12;
-            u16 x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            u16 z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            u16 y0 = (u16)(obj->f38.y + height);
-            u16 x1, y1, z1;
-            s32 bright;
+            ends.x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            ends.z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            ends.y0 = (u16)(obj->f38.y + height);
             radial = (rsin(angle) * (((s16)e->h6) + e->b3)) >> 12; /* PS1-layout */
             height = (rcos(angle) * (((s16)e->h6) + e->b3)) >> 12; /* PS1-layout */
-            x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            y1 = (u16)(obj->f38.y + height);
+            ends.x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            ends.z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            ends.y1 = (u16)(obj->f38.y + height);
             bright = ((s16)e->h6) >= 24 ? 16 : ((s16)e->h6) - 8;
             /* The target passes unwritten upper halves for the z words; the callee
              * consumes only each low half, so no uninitialised value is needed. */
-            func_801292AC((u32)x0 | ((u32)y0 << 16), z0,
-                          (u32)x1 | ((u32)y1 << 16), (s16)z1, (u8)bright);
+            func_801292AC((u32)ends.x0 | ((u32)ends.y0 << 16), ends.z0,
+                          (u32)ends.x1 | ((u32)ends.y1 << 16), (s16)ends.z1, (u8)bright);
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e->b4 != 2) /* PS1-layout */
                 e->b4--; /* PS1-layout */
             e->h6 = (u16)((u16)((s16)e->h6) - e->b4); /* PS1-layout */
