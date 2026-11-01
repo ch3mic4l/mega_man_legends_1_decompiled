@@ -22,7 +22,7 @@ static void sh(u32 a,u16 v) { memcpy(ps1ram+(a&0x1FFFFF),&v,2); }
 static u32 response(unsigned n) {
     if(row%5 == 0) return 0;
     if(row%5 == 1) return 0xABCD1234;
-    if(row%5 == 2) return n%3 ? 0 : 0x80000001;
+    if(row%5 == 2) return n%3 ? 0 : ((1u << 31) | 1u);
     if(row%5 == 3) return n%11 < 8 ? 0xFFFF0000 : 0;
     return (n%4 == 0) ? 0 : 0x8000+n;
 }
@@ -72,8 +72,8 @@ static void oracle(void) {
             obj=word(r);kind=(u32)(s32)(s16)half(r+4);arg=(s16)half(r+6);val=word(r+8);
             if(obj!=target && kind<8) {
                 if(kind>=4)work(obj);
-                if(!(kind&1))hit=(u32)observe(0,kind<4?obj:0x8009A770,target,kind<4?(u32)arg:0xFFFFFFFF,kind<2?0:1,0,0);
-                else hit=(u32)observe(1,kind<4?obj:0x8009A770,target,obj,kind<4?(u32)arg:0xFFFFFFFF,val,kind<2?0:1);
+                if(!(kind&1))hit=(u32)observe(0,kind<4?obj:(PS1_KSEG0_BASE + 0x9A770),target,kind<4?(u32)arg:0xFFFFFFFF,kind<2?0:1,0,0);
+                else hit=(u32)observe(1,kind<4?obj:(PS1_KSEG0_BASE + 0x9A770),target,obj,kind<4?(u32)arg:0xFFFFFFFF,val,kind<2?0:1);
             }
             if(hit)break;
             r+=12;
@@ -81,7 +81,7 @@ static void oracle(void) {
         if(hit) { sh(target+0x7C,hit); if(++n<9)continue; }
         n=0;t+=4;
     }
-    put(0x98894,0x800BC058);put(0x98898,0x800BC360);
+    put(0x98894,(PS1_KSEG0_BASE + 0xBC058));put(0x98898,(PS1_KSEG0_BASE + 0xBC360));
 }
 /* Call fingerprints cover all RAM, including intermediate result stores and
  * work-block rebuilding; the final comparison checks every byte directly. */
@@ -89,23 +89,23 @@ static void one(unsigned r) {
     unsigned i,k;row=r;
     memset(ps1ram,0xA5,PS1_RAM_SIZE);
     for(i=0;i<3;i++) {
-        put(0xBC360+i*4,0x80120000+i*0x1000);
+        put(0xBC360+i*4,(PS1_KSEG0_BASE + 0x120000)+i*0x1000);
         for(k=0;k<0x90;k+=4)put(0x120000+i*0x1000+k,next());
     }
     for(i=0;i<12;i++) {
-        put(0xBC058+i*12,i==0?0x80120000:0x80110000+(i-1)*0x100);
+        put(0xBC058+i*12,i==0?(PS1_KSEG0_BASE + 0x120000):(PS1_KSEG0_BASE + 0x110000)+(i-1)*0x100);
         sh(0xBC05C+i*12,i==11?0xFFFF:(i==10?8:(i+row)%8));
         sh(0xBC05E + i*12,(i&1)?0x8001:0x7FFE);put(0xBC060+i*12,next());
         for(k=0;k<0x80;k+=4)put(0x110000+i*0x100+k,next());
     }
-    put(0x98894,0x800BC058+(row%7==0?0:12*12));
-    put(0x98898,0x800BC360+(row%11==0?0:3*4));
+    put(0x98894,(PS1_KSEG0_BASE + 0xBC058)+(row%7==0?0:12*12));
+    put(0x98898,(PS1_KSEG0_BASE + 0xBC360)+(row%11==0?0:3*4));
     if (row >= 35) {
         /* The object's Z source aliases work.position[0]. The assembly stores
          * X before fetching Z, so a three-coordinate snapshot is incorrect. */
-        put(0xBC058,0x8009A748);sh(0xBC05C,row-31);
+        put(0xBC058,(PS1_KSEG0_BASE + 0x9A748));sh(0xBC05C,row-31);
         sh(0x9A780,0x1111);sh(0x9A782,0x2222);sh(0x9A784,0x3333);
-        put(0x98894,0x800BC064);put(0x98898,0x800BC364);
+        put(0x98894,(PS1_KSEG0_BASE + 0xBC064));put(0x98898,(PS1_KSEG0_BASE + 0xBC364));
     }
     memcpy(saved,ps1ram,sizeof saved);modeling=1;count=0;oracle();memcpy(final,ps1ram,sizeof final);
     memcpy(ps1ram,saved,sizeof saved);modeling=0;cursor=0;active=1;

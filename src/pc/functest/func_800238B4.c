@@ -102,7 +102,7 @@ static void model(void) {
 static void one(unsigned row) {
     unsigned i; s16 xyz[4]; u32 regs[64] = {0};
     memset(ps1ram, 0xA5, PS1_RAM_SIZE); memset(g_scratch, 0x5A, PS1_SCRATCH_SIZE);
-    wr(ps1ram + 0x98824, row % 11 == 0 ? 0x80000000u : 0);
+    wr(ps1ram + 0x98824, row % 11 == 0 ? (1u << 31) : 0);
     ps1ram[0xC0DE6] = row % 4; ps1ram[0xC0DE7] = 0xFE;
     ps1ram[0xC4C48] = row % 2 ? 0x80 : 0;
     memset(g_scratch + 8, 0, 32);
