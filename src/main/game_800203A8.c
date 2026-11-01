@@ -3316,13 +3316,13 @@ void func_800272D0(s32 x, s32 y, s32 w, s32 h) {
             s32 old_x = dir_x, old_y = dir_y;
             u32 address = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
             u8 *packet = PS1_P(u8, address);
-            u32 uv[8], offset, k;
+            u32 uv, offset;
             *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = address + 40;
             *(u32 *)packet = 0x09000000;
             /* PS1-layout: model header: counts +0/+1, lists +4/+8, vertex table +10; 40-byte quad: command +4, XY +8/+10/+18/+20. */
             *(u32 *)(packet + 4) = 0x2C808080;
-            dir_x = D_800BAEB8[j * 4];
-            dir_y = D_800BBD00[j * 4];
+            dir_x = ((s16 (*)[4])D_800BAEB8)[j][0];
+            dir_y = ((s16 (*)[4])D_800BBD00)[j][0];
             /* PS1-layout: XY0/1/2/3 at +8/+10/+18/+20. */
             *(u16 *)(packet + 8) = (u32)((s32)((u32)old_x * previous_radius) >> 12) + (u32)x;
             *(u16 *)(packet + 10) = (u32)((s32)((u32)old_y * previous_radius) >> 12) + (u32)y;
@@ -3332,18 +3332,38 @@ void func_800272D0(s32 x, s32 y, s32 w, s32 h) {
             *(u16 *)(packet + 18) = (u32)((s32)((u32)dir_y * previous_radius) >> 12) + (u32)y;
             *(u16 *)(packet + 32) = (u32)((s32)((u32)dir_x * radius) >> 12) + (u32)x;
             *(u16 *)(packet + 34) = (u32)((s32)((u32)dir_y * radius) >> 12) + (u32)y;
-            offset = *(s16 *)(packet + 8) < 160 ? 0 : 64;
-            *(u16 *)(packet + 22) = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | (offset ? 0x101 : 0x100);
-            uv[0] = (u32)((s32)((u32)old_x * previous_linear) >> 12) + (u32)x - offset;
-            uv[1] = (u32)((s32)((u32)old_y * previous_linear) >> 12) + (u32)y;
-            uv[2] = (u32)((s32)((u32)dir_x * previous_linear) >> 12) + (u32)x - offset;
-            uv[3] = (u32)((s32)((u32)dir_y * previous_linear) >> 12) + (u32)y;
-            uv[4] = (u32)((s32)((u32)old_x * linear) >> 12) + (u32)x - offset;
-            uv[5] = (u32)((s32)((u32)old_y * linear) >> 12) + (u32)y;
-            uv[6] = (u32)((s32)((u32)dir_x * linear) >> 12) + (u32)x - offset;
-            uv[7] = (u32)((s32)((u32)dir_y * linear) >> 12) + (u32)y;
-            for (k = 0; k < 8 && uv[k] < 256; k++) packet[12 + (k / 2) * 8 + (k & 1)] = uv[k];
-            if (k == 8) {
+            if (*(s16 *)(packet + 8) < 160) {
+                offset = 0;
+                *(u16 *)(packet + 22) = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | 0x100; /* PS1-layout: quad texture page halfword +0x16. */
+            } else {
+                offset = 64;
+                *(u16 *)(packet + 22) = (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 16) | 0x101; /* PS1-layout: quad texture page halfword +0x16. */
+            }
+            uv = (u32)((s32)((u32)old_x * previous_linear) >> 12) + (u32)x - offset;
+            if (uv >= 256) continue;
+            packet[12] = uv; /* PS1-layout: quad UV byte +0xc. */
+            uv = (u32)((s32)((u32)old_y * previous_linear) >> 12) + (u32)y;
+            if (uv >= 256) continue;
+            packet[13] = uv; /* PS1-layout: quad UV byte +0xd. */
+            uv = (u32)((s32)((u32)dir_x * previous_linear) >> 12) + (u32)x - offset;
+            if (uv >= 256) continue;
+            packet[20] = uv; /* PS1-layout: quad UV byte +0x14. */
+            uv = (u32)((s32)((u32)dir_y * previous_linear) >> 12) + (u32)y;
+            if (uv >= 256) continue;
+            packet[21] = uv; /* PS1-layout: quad UV byte +0x15. */
+            uv = (u32)((s32)((u32)old_x * linear) >> 12) + (u32)x - offset;
+            if (uv >= 256) continue;
+            packet[28] = uv; /* PS1-layout: quad UV byte +0x1c. */
+            uv = (u32)((s32)((u32)old_y * linear) >> 12) + (u32)y;
+            if (uv >= 256) continue;
+            packet[29] = uv; /* PS1-layout: quad UV byte +0x1d. */
+            uv = (u32)((s32)((u32)dir_x * linear) >> 12) + (u32)x - offset;
+            if (uv >= 256) continue;
+            packet[36] = uv; /* PS1-layout: quad UV byte +0x24. */
+            uv = (u32)((s32)((u32)dir_y * linear) >> 12) + (u32)y;
+            if (uv >= 256) continue;
+            packet[37] = uv; /* PS1-layout: quad UV byte +0x25. */
+            {
                 u32 *slot = PS1_P(u32, D_80098934[0]) + 30;
                 *(u32 *)packet = (*(u32 *)packet & ~(u32)PSX_TAG_ADDR_MASK) | (*slot & PSX_TAG_ADDR_MASK);
                 *slot = (*slot & ~(u32)PSX_TAG_ADDR_MASK) | PSX_LINK(packet);
