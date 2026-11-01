@@ -106,19 +106,22 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 /* The same function as st0e's func_801048F8 (identical asm: tools/families.py).
  * The same function as st09's func_8010D0C0 (identical asm: tools/families.py). */
-void func_8010F454(StgRec *arg0) {
-    StgFx *temp_v0;
+/* Allocates an effect of kind 0x80 at the first stored actor point
+ * and calls func_80047148 when allocation succeeds. Then sets f08 = 2 and
+ * clears mask 0x02; the actor and effect identities are unknown. */
+void func_8010F454(StgRec *rec) {
+    StgFx *effect;
 
-    temp_v0 = (StgFx *)func_80031618();
-    if (temp_v0 != NULL) {
-        ((ObjHdr *)temp_v0)->flag = 5;
-        ((ObjHdr *)temp_v0)->kind = 0x80;
-        temp_v0->f3 = 0x40;
-        *(Bytes8 *)&temp_v0->f38 = *(Bytes8 *)&arg0->f180[0];
-        func_80047148(arg0, &arg0->f180[0]);
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        ((ObjHdr *)effect)->flag = 5;
+        ((ObjHdr *)effect)->kind = 0x80;
+        effect->f3 = 0x40;
+        *(Bytes8 *)&effect->f38 = *(Bytes8 *)&rec->f180[0];
+        func_80047148(rec, &rec->f180[0]);
     }
-    arg0->f08 = 2;
-    arg0->f00 &= 0xFD;
+    rec->f08 = 2;
+    rec->f00 &= 0xFD;
 }
 
 extern u32 D_80114ED0[];
@@ -219,22 +222,25 @@ void func_8010F6D0(StgRec *h) {
 }
 
 /* The same function as st0e's func_80104BDC (identical asm: tools/families.py), with this overlay's limit constant 0x480000. */
-void func_8010F738(StgRec *arg0) {
-    StgTail348 *tail = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
+/* Moves through func_8002FEA4 until collision flags or f80 select a turn.
+ * Then records the opposite heading, selects animation 0xD or 0xE and
+ * sets state 4. The actor identity is unknown. */
+void func_8010F738(StgRec *rec) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
 
-    if ((arg0->fC4 & 0xF00) || (u32)arg0->f80 > 0x480000U) {
-        arg0->f380 = (arg0->f56 + 0x800) & 0xFFF;
-        if (arg0->f380 < arg0->f56) {
-            arg0->fAC = 0xE;
+    if ((rec->fC4 & 0xF00) || (u32)rec->f80 > 0x480000U) {
+        rec->f380 = (rec->f56 + 0x800) & 0xFFF;
+        if (rec->f380 < rec->f56) {
+            rec->fAC = 0xE;
         } else {
-            arg0->fAC = 0xD;
+            rec->fAC = 0xD;
         }
-        func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
-        arg0->state = 4;
-        tail->u38.h.f380 = (arg0->f56 + 0x800) & 0xFFF;
+        func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
+        rec->state = 4;
+        tail->u38.h.f380 = (rec->f56 + 0x800) & 0xFFF;
         return;
     }
-    func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+    func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
 }
 
 /* Turns the object toward a target heading (table caller not visible in C): compares

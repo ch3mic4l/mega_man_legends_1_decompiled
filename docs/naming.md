@@ -2579,18 +2579,23 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `D_800BBD78` | `Hud_work` (proposal) | behaviour: six 0x24-byte HUD records, reset by `func_8005C258`; other users are outside the pool. |
 
 | st14 `0x8010F7BC` (`func_8010F7BC`) | `Stg_countdown_gate_step` | func | behaviour: table-driven countdown calls the effect with a signed table argument, reloads its timer after the call, then enters the next state when the pointed gate byte is zero and fA7 is set. MATCHING (m7-stageasm51); timer/count/gate fields and countdown/count locals named. |
-
 | st14 `0x8010C5D4` (`func_8010C5D4`) | `Stg_snapshot_anim_step`; `gStgSnapshotHandlers` | func / data | behaviour: snapshots animation and transform, dispatches the state, selects or advances animation, then runs the mask 0x08 update. MATCHING (m7-stageasm51); real +328 flags/random record and readable locals. |
-
 | m7-stageasm51 | st02 `func_80100524` → `Stg_scene_phase_step`; `func_80100694` → `Stg_scene_link_flags_init`; `func_80100B6C` → `Stg_scene_pair_spawn`; `func_80100F88` → `Stg_scene_effect_step`; `func_801018DC` → `Stg_scene_pair_start` | proposed, FUNCTIONAL | behaviour: first-frame record/display setup, linked flags, paired spawns and timed effects; `scene` and `phase` locals clarify their roles. Shared globals retain their uncertain scene roles. |
-
 | m7-stageasm51 | st02 `func_8010469C` → `Stg_glow_quads_draw`; `func_80105AB8` → `Stg_rotating_effect_step` | proposed, FUNCTIONAL | behaviour: textured glow quads and rotating falling effect; named entry, quad, scale, matrix and fixed angle locals. Packet scheduling and unused-frame devices prevent promotion. |
-
 | m7-stageasm51 | st14 `func_8010CDB0` → `Stg_group_motion_step`; `func_8010E03C` → `Stg_handler_block_step` | proposed, FUNCTIONAL | behaviour: group movement sequence and handler dispatch followed by the +500 block update. Named actor/group/direction and update-block locals; shared table meanings remain uncertain. E03C retains its documented early pointer device. |
-
 | m7-stageasm51 | st15 `func_80101DF8` → `Stg_scene_control_init` | proposed, FUNCTIONAL | behaviour: initializes the actor control words, animation, six brightness slots and phase before advancing state. `rec`, `control`, and slot locals describe the real records; the two-word control record fields have distinct roles. |
-
 | m7-stageasm51 | st03 `func_8010AFC0` → `Stg_player_dialog_step` | proposed, FUNCTIONAL | behaviour: player-bound dialogue state sequence, turns, animations and release. Named actor, player and turn-step locals; target/source copies retain their actual vector type. Specific dialogue context is not established. |
-
 | `st1d 0x8010E384` | `Stg_state_tint_step` | func | MATCHING: completed family name; runs D_80114E94[state], then counts the hold byte down or advances and packs the three tint channels when f03 is 2. Locals obj/ramp/hold/tint describe their use; shared record fields and table keep their names. |
 | `st1a 0x80117658` | same | func | kept (MATCHING): conditional action 0xD with post-call state-byte increment, otherwise func_80032488. The semantic role of fA7 and the action is still unknown, as for its st13 0x80101A84 sibling; rec and the short behaviour comment remain. The early single-use pointer has been removed. |
+
+## m7-names8 r1: lane4 overlay comments and local names (2026-11-01)
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st1a `0x80106FBC` (`func_80106FBC`) | `Stg_sequence_pair_select_first` | func, MATCHING | Selects D_801314EC[index] into the first SeqPair sequence address and clears its cursor and outputs. |
+| st1a `0x80106FF4` (`func_80106FF4`) | `Stg_sequence_pair_select_second` | func, MATCHING | Selects D_8013154C[index] into the second SeqPair sequence address and clears its cursor and outputs. |
+| st1a `0x8010702C` (`func_8010702C`) | `Stg_sequence_pair_step` | func, MATCHING | Steps both sequences using hold/restart markers and copies current bytes to the paired outputs and player bytes. All three symbol consumers, including declarations and PC doubles, follow the names. |
+| st1a (8 files) | other names unchanged | comments / locals | 89 short comments; locals or parameters named in 149 functions (242 mappings). Five site comments in `text_80105278.c` record measured form evidence, and PS1-layout tags in `text.c` cover the second sequence block. Unknown actor, event, table and field meanings keep their names; no code, layout or type change. |
+| st1d (7 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 37 functions (90 mappings). Unknown meanings keep their names; no code, layout or type change. |
+| st0b (3 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 16 functions (29 mappings). Unknown meanings keep their names; no code, layout or type change. |
+| st14 (5 files) | other names unchanged | comments / locals | 10 short comments; locals or parameters named in 7 functions (11 mappings). Unknown meanings keep their names; no code, layout or type change. |

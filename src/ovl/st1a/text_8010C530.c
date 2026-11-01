@@ -586,21 +586,24 @@ s32 func_8010D4B4(StgRec *arg0) {
 
 /* The same function as st09's func_8010AAB4 (identical asm: tools/families.py).
  * The same function as st00's func_80107488 (identical asm: tools/families.py). */
-void func_8010D54C(StgRec *arg0) {
-    u32 temp_a2;
-    u32 temp_v1;
+/* Applies the low 24-bit damage value when the packed flags allow it.
+ * Saves prior life, sets the damage countdown and brightness, and selects
+ * f08 = 4 on nonpositive life. The actor identity is unknown. */
+void func_8010D54C(StgRec *rec) {
+    u32 damage_amount;
+    u32 damage_flags;
 
-    temp_v1 = *(u32 *)&arg0->f320; /* vx and vy as one word */
-    temp_a2 = temp_v1 & (0x1000000 - 1); /* low 24 bits: the damage amount */
-    if ((temp_a2 != 0) && (temp_v1 & 0x38000000)) {
-        arg0->fB2 = arg0->f6E;
-        arg0->f6E -= temp_a2;
-        arg0->f30A = 0xA;
-        if (arg0->f6E <= 0) {
-            arg0->f08 = 4;
-            arg0->f09 = 0;
+    damage_flags = *(u32 *)&rec->f320; /* vx and vy as one word */
+    damage_amount = damage_flags & (0x1000000 - 1); /* low 24 bits: the damage amount */
+    if ((damage_amount != 0) && (damage_flags & 0x38000000)) {
+        rec->fB2 = rec->f6E;
+        rec->f6E -= damage_amount;
+        rec->f30A = 0xA;
+        if (rec->f6E <= 0) {
+            rec->f08 = 4;
+            rec->f09 = 0;
         }
-        arg0->f15E = 0x7FFF;
+        rec->f15E = 0x7FFF;
     }
 }
 
@@ -1182,7 +1185,9 @@ void func_8010E588(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-void func_8010E5D8(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8010E5D8(StgRec *unused) {}
 
 /* Sets f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
 void func_8010E5E0(StgRec *arg0) {
@@ -3619,7 +3624,9 @@ void func_80112F48(StgRec *arg0, StgRec *arg1, StgRec *arg2) {
     }
 }
 
-void func_801130A0(StgRec *arg0, StgRec *arg1, StgRec *arg2) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801130A0(StgRec *unused, StgRec *unused1, StgRec *unused2) {}
 
 /* Clears arg1 state and f08, stores -1 in its byte f09 and stores the word D_8013231C[arg2] at
  * +4. */

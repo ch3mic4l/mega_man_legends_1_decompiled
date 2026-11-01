@@ -1232,7 +1232,9 @@ void func_80103144(StgRec *arg0) {
     }
 }
 
-void func_80103238(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80103238(StgRec *unused) {}
 
 /* When state is 0, calls func_800322A8(rec, 3, 0) and func_801033C8(rec, sub, 5) (sub is the block
  * at +0x4E0), clears f0D and increments state. Then switches on D_800C4C58 and calls func_801033C8
@@ -1537,7 +1539,9 @@ void func_80103A1C(StgRec *arg0) {
     }
 }
 
-void func_80103BC0(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80103BC0(StgRec *unused) {}
 
 extern s32 D_8011A8D0[];
 extern s32 D_8011A904[];
@@ -2081,116 +2085,176 @@ s32 func_80106550(StgRec *);
 /* Update the multi-part actor and its companion from flags and handler tables.
  * Advance animation and timers, place effects, and issue gated messages each frame.
  * Player movement and stage callees may update the actor before later reads. */
+typedef struct {
+    StgPos pos;
+    u8 args[12];
+} StgMultipartEffect;
+typedef struct {
+    u8 index;
+    u8 gap1[3];
+    u16 f04, f06;
+} StgMultipartComponent;
+typedef struct {
+    u16 flags, random, count, timer;
+    u8 gap08[2];
+    s16 timerA;
+    u16 timerC;
+    u8 component, gap0F;
+    StgMultipartEffect effects[2];
+    u8 gap38[0x2C];
+    u32 ticks;
+    StgMultipartEffect effects2[3];
+    StgMultipartComponent components[2];
+    u8 handlerB4;
+    u8 gapB5[7];
+    u8 handlerBC;
+    u8 gapBD[15];
+    u32 phase;
+    u32 companion, waypoint;
+    u16 messages, brightness;
+    u8 gapDC[4];
+    u32 sequence;
+} StgMultipartTail;
+PS1_LAYOUT(StgMultipartTail, 0xE4);
+typedef struct {
+    u8 f00, f01, f02, f03, f04, f05, f06, f07, f08, f09;
+    u8 state, f0B, f0C;
+    s8 f0D;
+    u8 f0E, f0F;
+    u32 f10;
+    StgPos pos;
+    StgPos32 fix;
+    StgPos pos2;
+    StgPos32 fix2;
+    u8 gap44[0x10];
+    StgPos rot, rot2;
+    u8 gap64[0x48];
+    s8 fAC;
+    u8 fAD;
+    u8 gapAE[0xB0];
+    u16 f15E;
+    u8 gap160[0x20];
+    StgPos parts[9];
+    u8 gap1C8[0x1B8];
+    StgMultipartTail tail;
+} StgMultipartActor;
+PS1_LAYOUT(StgMultipartActor, 0x464);
 void func_801048FC(StgRec *obj) {
-    u8 *data = (u8 *)obj;
-    StgRec *companion;
+    StgMultipartActor *actor = (StgMultipartActor *)obj;
+    StgMultipartTail *tail = &actor->tail;
+    StgMultipartActor *companion;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgMove *move = (StgMove *)obj;
     int i;
+    u8 *component;
+    u32 *handlers;
     u32 phase;
     s16 y;
-    /* PS1-layout: the complete object contains the halfwords and addresses
-     * at these offsets; none of these views starts at a scalar subobject. */
-#define HALF(off) (*(u16 *)(data + (off)))
-#define WORD(off) (*(u32 *)(data + (off)))
-    obj->fAD = obj->fAC;
-    move->pos2 = move->pos;
-    move->fix2 = move->fix;
-    move->rot2 = move->rot;
-    if (HALF(0x380) & 0x4000) {
-        for (i = 8; i >= 0; --i) obj->f180[i].pad = 0x4210;
-    } else obj->f15E = 0x4210;
-    PS1_P(StgRec, WORD(0x450))->f15E = 0x4210;
-    HALF(0x382) = rand();
+    /* PS1-layout: complete actor view, including the tail at +0x380. */
+    actor->fAD = actor->fAC;
+    actor->pos2 = actor->pos;
+    actor->fix2 = actor->fix;
+    actor->rot2 = actor->rot;
+    if (tail->flags & 0x4000) {
+        for (i = 8; i >= 0; --i) actor->parts[i].w = 0x4210;
+    } else actor->f15E = 0x4210;
+    PS1_P(StgMultipartActor, tail->companion)->f15E = 0x4210;
+    tail->random = rand();
     func_8005D4C0();
-    if (HALF(0x380) & 0x40) func_80106550(obj);
-    if ((HALF(0x380) & 0x1000) &&
-        func_80031EF0((SVECTOR *)&move->pos, obj->f56, 0x20,
+    if (tail->flags & 0x40) func_80106550((StgRec *)actor);
+    if ((tail->flags & 0x1000) &&
+        func_80031EF0((SVECTOR *)&actor->pos, actor->rot.y, 0x20,
                       (SVECTOR *)&player->pos, player->rot.y, 0x800))
-        HALF(0x380) = (HALF(0x380) & 0xEFFF) | 2;
-    obj->f56 = (obj->f56 - 2) & 0xFFF;
-    phase = WORD(0x44C);
-    WORD(0x44C) = phase + 1;
+        tail->flags = (tail->flags & 0xEFFF) | 2;
+    actor->rot.y = (actor->rot.y - 2) & 0xFFF;
+    phase = tail->phase;
+    tail->phase = phase + 1;
     y = (s8)((u16)D_800BBCF8[phase] >> 8) - 1;
-    move->pos.y = y;
-    move->fix.y = (u32)(s32)y << 16;
-    WORD(0x44C) &= 0x3F;
-    PS1_FN(StgFn, D_8011AB08[obj->f09])(obj);
-    for (i = 0; i < 2; i++) {
-        data[0x38E] = i; /* PS1-layout */
-        if (HALF(0x380) & (0x10 << i))
-            PS1_FN(StgFn, D_8011AB30[data[0x424 + i * 8]])(obj); /* PS1-layout */
+    actor->pos.y = y;
+    actor->fix.y = (u32)(s32)y << 16;
+    tail->phase &= 0x3F;
+    PS1_FN(StgFn, D_8011AB08[actor->f09])((StgRec *)actor);
+    i = 0;
+    component = (u8 *)tail; /* PS1-layout: cursor into the tail, two component slots eight bytes apart */
+    handlers = D_8011AB30;
+    do {
+        tail->component = i;
+        if (tail->flags & (0x10 << i))
+            PS1_FN(StgFn, handlers[component[0xA4]])((StgRec *)actor); /* PS1-layout: component handler byte at tail +0xA4 + 8*i */
+        i++;
+        component += 8;
+    } while (i < 2);
+    if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
+    if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
+    if (tail->flags & 1) {
+        if (actor->f09 == 0) actor->f09 = 2;
+        else actor->f09 = 0;
+        *(u16 *)((u8 *)actor + 0xA /* PS1-layout */) = 0; /* PS1-layout */
+        tail->flags &= ~1;
     }
-    if (HALF(0x380) & 2) PS1_FN(StgFn, D_8011AB40[data[0x43C]])(obj); /* PS1-layout */
-    if (HALF(0x380) & 0x400) PS1_FN(StgFn, D_8011AB38[data[0x434]])(obj); /* PS1-layout */
-    if (HALF(0x380) & 1) {
-        obj->f09 = obj->f09 == 0 ? 2 : 0;
-        *(u16 *)(data + 0xA /* PS1-layout */) = 0; /* PS1-layout */
-        HALF(0x380) &= ~1;
-    }
-    if (HALF(0x38C)) --HALF(0x38C);
-    if (HALF(0x38A)) --HALF(0x38A);
-    if (HALF(0x380) & 0x200) {
-        if (obj->fAD != (u8)obj->fAC) func_80032304(data, (u8)obj->fAC, 0);
-        else func_80032538(obj);
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = HALF(0x428);
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = HALF(0x430);
-    } else func_80033A28(data);
-    func_8003346C(data);
-    func_80051B68(data, 1, 0, 0);
-    if (obj->f00 & 1) {
-        companion = PS1_P(StgRec, WORD(0x450));
-        if (HALF(0x380) & 2) companion->f00 |= 2;
-        else companion->f00 &= ~2;
-        ((StgMove *)companion)->pos = move->pos;
-        ((StgMove *)companion)->fix = move->fix;
-        if (HALF(0x380) & 2) {
-            companion->f56 = obj->f56;
+    if (tail->timerC) --tail->timerC;
+    if (tail->timerA) --tail->timerA;
+    if (tail->flags & 0x200) {
+        if (actor->fAD != (u8)actor->fAC) func_80032304((u8 *)actor, (u8)actor->fAC, 0);
+        else func_80032538((StgRec *)actor);
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = tail->components[0].f04;
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = tail->components[1].f04;
+    } else func_80033A28((u8 *)actor);
+    func_8003346C((u8 *)actor);
+    func_80051B68((u8 *)actor, 1, 0, 0);
+    if (actor->f00 & 1) {
+        if (tail->flags & 2) {
+            PS1_P(StgMultipartActor, tail->companion)->f00 |= 2;
+            PS1_P(StgMultipartActor, tail->companion)->pos = actor->pos;
+            PS1_P(StgMultipartActor, tail->companion)->fix = actor->fix;
+            PS1_P(StgMultipartActor, tail->companion)->rot.y = actor->rot.y;
+            companion = PS1_P(StgMultipartActor, tail->companion);
             func_8002FFC4((s16 *)((u8 *)companion + 0x14), /* PS1-layout */
-                         (s32 *)((u8 *)companion + 0x1C) /* PS1-layout */, obj->f56,
+                         (s32 *)((u8 *)companion + 0x1C) /* PS1-layout */, actor->rot.y,
                          D_8011AB54[0] * 16, D_8011AB54[1] * 16, D_8011AB54[2] * 16);
-            memcpy(data + 0x410 /* PS1-layout */, (u8 *)PS1_P(StgRec, WORD(0x450)) + 0x14, 8); /* PS1-layout */
-            HALF(0x412) = ((StgMove *)PS1_P(StgRec, WORD(0x450)))->pos.y - 0x40;
-            func_800341BC(data + 0x410 /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x418 /* PS1-layout */, 0x04080000, 0, 0x80); /* PS1-layout */
+            tail->effects2[2].pos = PS1_P(StgMultipartActor, tail->companion)->pos;
+            tail->effects2[2].pos.y = PS1_P(StgMultipartActor, tail->companion)->pos.y - 0x40;
+            func_800341BC((u8 *)&tail->effects2[2].pos, 0x60, 0, 0x8000, actor->f01, tail->effects2[2].args, 0x04080000, 0, 0x80); /* PS1-layout */
+        } else {
+            PS1_P(StgMultipartActor, tail->companion)->f00 &= ~2;
+            PS1_P(StgMultipartActor, tail->companion)->pos = actor->pos;
+            PS1_P(StgMultipartActor, tail->companion)->fix = actor->fix;
         }
-        if (HALF(0x380) & 4) {
-            memcpy(data + 0x390 /* PS1-layout */, data + 0x1A0 /* PS1-layout */, 8); /* PS1-layout */
-            func_800341BC(data + 0x390 /* PS1-layout */, 0xA0, 0, 0x8000, obj->f01, data + 0x398 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        if (tail->flags & 4) {
+            tail->effects[0].pos = actor->parts[4];
+            func_800341BC((u8 *)&tail->effects[0].pos, 0xA0, 0, 0x8000, actor->f01, tail->effects[0].args, 0x04080000, 0, 0); /* PS1-layout */
         }
-        if (HALF(0x380) & 8) {
-            memcpy(data + 0x3A4 /* PS1-layout */, data + 0x1B0 /* PS1-layout */, 8); /* PS1-layout */
-            func_800341BC(data + 0x3A4 /* PS1-layout */, 0xA0, 0, 0x8000, obj->f01, data + 0x3AC /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        if (tail->flags & 8) {
+            tail->effects[1].pos = actor->parts[6];
+            func_800341BC((u8 *)&tail->effects[1].pos, 0xA0, 0, 0x8000, actor->f01, tail->effects[1].args, 0x04080000, 0, 0); /* PS1-layout */
         }
-        if (HALF(0x380) & 0x10) {
-            memcpy(data + 0x3E8 /* PS1-layout */, data + 0x1C0 /* PS1-layout */, 8); /* PS1-layout */
-            HALF(0x3EA) -= 0x40;
-            func_800341BC(data + 0x3E8 /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x3F0 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        if (tail->flags & 0x10) {
+            tail->effects2[0].pos = actor->parts[8];
+            tail->effects2[0].pos.y -= 0x40;
+            func_800341BC((u8 *)&tail->effects2[0].pos, 0x60, 0, 0x8000, actor->f01, tail->effects2[0].args, 0x04080000, 0, 0); /* PS1-layout */
         }
-        if (HALF(0x380) & 0x20) {
-            memcpy(data + 0x3FC /* PS1-layout */, data + 0x1B8 /* PS1-layout */, 8); /* PS1-layout */
-            HALF(0x3FE) -= 0x40;
-            func_800341BC(data + 0x3FC /* PS1-layout */, 0x60, 0, 0x8000, obj->f01, data + 0x404 /* PS1-layout */, 0x04080000, 0, 0); /* PS1-layout */
+        if (tail->flags & 0x20) {
+            tail->effects2[1].pos = actor->parts[7];
+            tail->effects2[1].pos.y -= 0x40;
+            func_800341BC((u8 *)&tail->effects2[1].pos, 0x60, 0, 0x8000, actor->f01, tail->effects2[1].args, 0x04080000, 0, 0); /* PS1-layout */
         }
     }
-    if ((s8)obj->f0E != 0 && (s32)D_80098A58 >= 0) {
-        if (!(HALF(0x458) & 8) && obj->f0D >= 4) {
-            HALF(0x458) |= 15;
+    if ((s8)actor->f0E != 0 && (s32)D_80098A58 >= 0) {
+        if (!(tail->messages & 8) && actor->f0D >= 4) {
+            tail->messages |= 15;
             func_80053A08(4, 0x10);
-            HALF(0x380) &= ~0x2000;
+            tail->flags &= ~0x2000;
         }
-        if (!(HALF(0x458) & 4) && obj->f0D == 3) {
-            HALF(0x458) |= 7; func_80053A08(4, 0xE);
+        if (!(tail->messages & 4) && actor->f0D == 3) {
+            tail->messages |= 7; func_80053A08(4, 0xE);
         }
-        if (!(HALF(0x458) & 2) && obj->f0D == 1) {
-            HALF(0x458) |= 3; func_80053A08(4, 0xA);
+        if (!(tail->messages & 2) && actor->f0D == 1) {
+            tail->messages |= 3; func_80053A08(4, 0xA);
         }
-        if (!(HALF(0x458) & 1) && obj->f0D == 0) {
-            HALF(0x458) |= 1; func_80053A08(4, 0xD);
+        if (!(tail->messages & 1) && actor->f0D == 0) {
+            tail->messages |= 1; func_80053A08(4, 0xD);
         }
     }
-    func_80106E4C(obj);
-#undef HALF
-#undef WORD
+    func_80106E4C((StgRec *)actor);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
@@ -2466,116 +2530,170 @@ extern u8 D_8011ABA6[];
 void func_80106F6C(StgRec *);
 
 typedef struct {
+    u32 waypoint;
+    u16 messages, brightness;
+    u32 gap8;
+    u32 sequence;
+} StgWalkerEnd;
+PS1_LAYOUT(StgWalkerEnd, 0x10);
+typedef struct {
     u16 f380;
     u8 gap382[0x2];
     u16 f384;
-    u16 f386;
+    s16 f386;
     u8 gap388[0x5C];
     u32 f3E4;
     u8 gap3E8[0x6C];
-    u32 f454;
-    u8 gap458[0x2];
-    u16 f45A;
-    u8 gap45C[0x4];
-    u32 f460;
-} StgWalkerTail;
-STATIC_ASSERT(sizeof(StgWalkerTail) == 0xE4, stgwalkertail_size);
+    StgWalkerEnd end;
+} StgWalkerActorTail;
+PS1_LAYOUT(StgWalkerActorTail, 0xE4);
+typedef struct {
+    u8 bytes[3];
+    s8 status;
+} StgWalkerPart;
+PS1_LAYOUT(StgWalkerPart, 4);
+typedef struct {
+    u8 f00, f01, f02, f03, f04, f05, f06, f07, f08, f09;
+    u8 state, f0B, f0C;
+    s8 f0D;
+    u8 f0E, f0F;
+    u32 f10;
+    StgPos pos;
+    StgPos32 fix;
+    u8 gap2C[0x18];
+    s16 speed;
+    u8 gap46[6];
+    s16 f4C;
+    u8 gap4E[6];
+    StgPos rot;
+    u8 gap5C[0x50];
+    s8 fAC;
+    u8 gapAD[0x4B];
+    StgWalkerPart parts[9];
+    u8 gap11C[0x264];
+    StgWalkerActorTail tail;
+} StgWalkerActor;
+/* PS1-layout: fields through +0x463 of the complete actor allocation. */
+PS1_LAYOUT(StgWalkerActor, 0x464);
 void func_801058E4(StgRec *obj) {
-    StgWalkerTail *tail = (StgWalkerTail *)((u8 *)obj + 0x380); /* PS1-layout: flags, timers and state in the actor tail */
+    StgWalkerActor *actor = (StgWalkerActor *)obj;
+    StgWalkerActorTail *tail = &actor->tail;
     StgPos *target;
-    s32 speed;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 px, pz, dx;
+    u16 count;
+    s16 speed;
     s32 turn;
-    s32 i;
+    s32 component_index;
 
-    switch (obj->state) {
+    switch (actor->state) {
     case 0:
-        obj->state++;
-        obj->fAC = 3;
-        obj->f44 = 0x180;
-        obj->f4C = 0x40;
+        actor->state++;
+        actor->fAC = 3;
+        actor->speed = 0x180;
+        actor->f4C = 0x40;
         tail->f384 = 0;
         tail->f386 = 0;
-        tail->f45A = 0x45F;
+        tail->end.brightness = 0x45F;
         tail->f380 |= 0x200;
         tail->f380 &= ~0x400;
-        tail->f460 += 2;
-        obj->pos.x = D_8011AB5C[0];
-        obj->pos.y = D_8011AB5C[1];
-        obj->pos.z = D_8011AB5C[2];
-        obj->f1C = (u32)(s32)D_8011AB5C[0] << 16;
-        obj->f20 = (u32)(s32)D_8011AB5C[1] << 16;
-        obj->f24 = (u32)(s32)D_8011AB5C[2] << 16;
-        obj->f56 = D_8011AB5C[3];
-        ((s8 *)obj)[0xFB] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0xFF] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x107] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x10B] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x10F] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x113] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x117] = -1; /* PS1-layout: component status byte */
-        ((s8 *)obj)[0x11B] = -1; /* PS1-layout: component status byte */
+        tail->end.sequence += 2;
+        actor->pos.x = D_8011AB5C[0];
+        actor->pos.y = D_8011AB5C[1];
+        actor->pos.z = D_8011AB5C[2];
+        actor->fix.x = (u32)(s32)D_8011AB5C[0] << 16;
+        actor->fix.y = (u32)(s32)D_8011AB5C[1] << 16;
+        actor->fix.z = (u32)(s32)D_8011AB5C[2] << 16;
+        dx = (u16)D_8011AB5C[3];
+        actor->rot.y = dx;
+        actor->parts[0].status = -1; /* PS1-layout: component status byte */
+        actor->parts[1].status = -1; /* PS1-layout: component status byte */
+        actor->parts[3].status = -1; /* PS1-layout: component status byte */
+        actor->parts[4].status = -1; /* PS1-layout: component status byte */
+        actor->parts[5].status = -1; /* PS1-layout: component status byte */
+        actor->parts[6].status = -1; /* PS1-layout: component status byte */
+        actor->parts[7].status = -1; /* PS1-layout: component status byte */
+        actor->parts[8].status = -1; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
-        target = PS1_P(StgPos, PS1_A(D_8011AB24) + (u32)((s8)D_800C1B61[0] * 32 + (s16)tail->f384 * 8));
-        tail->f454 = PS1_A(target);
-        turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)target, obj->f56, 0x40);
-        obj->f56 = (obj->f56 + turn) & 0xFFF;
-        if (func_800303CC(&obj->pos, &((PL_WORK *)D_800B51B0)->pos) <= 0x7FFFFF) {
-            speed = obj->f44;
-            if (speed != 0) obj->f44 = speed - 0x40;
+        target = PS1_P(StgPos, (u32)((s8)D_800C1B61[0] * 32) + (PS1_A(D_8011AB24) + (u32)((s16)tail->f384 * 8)));
+        tail->end.waypoint = PS1_A(target);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)target, actor->rot.y, 0x40);
+        actor->rot.y = (actor->rot.y + turn) & 0xFFF;
+        if (func_800303CC(&actor->pos, &player->pos) <= 0x7FFFFF) {
+            speed = actor->speed;
+            if (speed != 0) {
+                speed -= 0x40;
+                goto store_speed1;
+            }
         } else {
-            speed = obj->f44;
-            if (speed < 0x300) obj->f44 = speed + 0x20;
+            speed = actor->speed;
+            if (speed < 0x300) {
+                speed += 0x20;
+store_speed1:
+                actor->speed = speed;
+            }
         }
-        func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
-        target = PS1_P(StgPos, tail->f454);
-        if ((u32)(obj->pos.x + 0x200 - target->x) < 0x400 &&
-            (u32)(obj->pos.z + 0x200 - target->z) < 0x400) {
+        func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
+        target = PS1_P(StgPos, tail->end.waypoint);
+        px = actor->pos.x + 0x200;
+        pz = actor->pos.z + 0x200;
+        dx = px - target->x;
+        pz -= target->z;
+        if ((u32)dx < 0x400 && (u32)pz < 0x400) {
             tail->f384++;
-            if (*(s16 *)((u8 *)PS1_P(u8, tail->f454) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
-                tail->f454 += 8;
-                obj->f0B = 0;
-                obj->state++;
+            if (*(s16 *)((u8 *)PS1_P(u8, tail->end.waypoint) + 0xE) < 0) { /* PS1-layout: waypoint lookahead halfword at +0xE */
+                tail->end.waypoint += 8;
+                actor->f0B = 0;
+                actor->state++;
                 tail->f384 = D_8011ABA4[0];
             }
         } else if ((s16)tail->f384 == 2) {
-            if (tail->f386 == 0) func_80106C90(obj);
+            if (tail->f386 == 0) func_80106C90((StgRec *)actor);
             tail->f386 = (tail->f386 + 1) & 0x3F;
             tail->f380 |= 0x400;
         }
         break;
     case 2:
-        turn = func_80031BEC((SVECTOR *)&obj->pos, PS1_P(SVECTOR, tail->f454), obj->f56, 0x40);
-        obj->f56 = (obj->f56 + turn) & 0xFFF;
-        if (func_800303CC(&obj->pos, PS1_P(StgPos, tail->f454)) <= 0x1FFFF) {
-            if (obj->f44 != 0) {
-                obj->f44 -= 0x40;
-                if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+        turn = func_80031BEC((SVECTOR *)&actor->pos, PS1_P(SVECTOR, tail->end.waypoint), actor->rot.y, 0x40);
+        actor->rot.y = (actor->rot.y + turn) & 0xFFF;
+        if (func_800303CC(&actor->pos, PS1_P(StgPos, tail->end.waypoint)) <= 0x1FFFF) {
+            speed = actor->speed;
+            if (speed != 0) {
+                speed -= 0x40;
+                goto store_speed2;
             }
         } else {
-            if (obj->f44 < 0x300) obj->f44 += 0x20;
-            if (obj->f44 != 0) func_8002FEA4((u8 *)obj, obj->f44, 0, 0);
+            speed = actor->speed;
+            if (speed < 0x300) {
+                speed += 0x20;
+store_speed2:
+                actor->speed = speed;
+            }
+            speed = actor->speed;
+            if (speed != 0) func_8002FEA4((u8 *)actor, speed, 0, 0);
         }
-        if (obj->f0B != 4) {
-            tail->f45A -= 0x20;
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) func_80106F6C(obj);
-            if (obj->f0B != 4) {
-                tail->f384--;
-                if (tail->f384 == 0) {
-                    i = 0;
-                    while (D_8011ABA6[obj->f0B * 8 + i] != 0xFF) {
-                        ((u8 *)obj)[0xFB + D_8011ABA6[obj->f0B * 8 + i] * 4] = 0;
-                        i++;
+        if (actor->f0B != 4) {
+            tail->end.brightness -= 0x20;
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 0xF) < 8) func_80106F6C((StgRec *)actor);
+            if (actor->f0B != 4) {
+                count = tail->f384 - 1;
+                tail->f384 = count;
+                if (((u32)count << 16) == 0) {
+                    component_index = 0;
+                    while (D_8011ABA6[actor->f0B * 8 + component_index] != 0xFF) {
+                        ((u8 *)actor)[0xFB + (D_8011ABA6[actor->f0B * 8 + component_index] << 2)] = 0;
+                        component_index++;
                     }
-                    obj->f0B++;
-                    if (obj->f0B < 4) tail->f384 = D_8011ABA4[obj->f0B * 4];
+                    actor->f0B++;
+                    if (actor->f0B < 4) tail->f384 = D_8011ABA4[actor->f0B * 4];
                 }
             }
         }
-        if (obj->f44 == 0 && obj->f0B == 4) {
-            obj->state++;
+        if (actor->speed == 0 && actor->f0B == 4) {
+            actor->state++;
             tail->f380 |= 1;
-            tail->f460 += 2;
+            tail->end.sequence += 2;
         }
         break;
     }
@@ -2596,6 +2714,9 @@ void func_80105DC8(StgRec *arg0) {
     ent[0] = ent[0] + 1; /* PS1-layout */
 }
 
+/* Steps the selected turret entry through a random delay and sweep.
+ * When its aim and cooldown checks allow, allocates and places a projectile,
+ * initializes motion and plays sound 0x145. */
 #ifdef NON_MATCHING
 /* The selected eight-byte turret entry begins at the owner's +0x424. */
 typedef struct {
@@ -2613,7 +2734,7 @@ void func_80105DF4(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *vertex;
     StgMove *shot;
-    s32 turn, aim, dy;
+    s32 turn, aim, height_delta;
 
     switch (entry->state) {
     case 0:
@@ -2655,8 +2776,8 @@ void func_80105DF4(StgRec *rec) {
         ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
         func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
         ((StgRec *)shot)->f9C = func_80030374((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
-        dy = pl->pos.y - rec->pos.y;
-        ((StgRec *)shot)->fA0 = (dy < 0 ? -dy : dy) / 20;
+        height_delta = pl->pos.y - rec->pos.y;
+        ((StgRec *)shot)->fA0 = (height_delta < 0 ? -height_delta : height_delta) / 20;
         func_8001A050(0x145, &shot->pos);
         break;
     }
@@ -3247,7 +3368,9 @@ void func_801071D0(StgRec *rec, s32 *table_out) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801071D0);
 #endif
 
-void func_80107298(StgRec *arg0, s32 *arg1) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80107298(StgRec *unused, s32 *unused1) {}
 
 extern u32 D_8011B170[];
 

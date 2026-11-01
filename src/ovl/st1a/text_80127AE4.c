@@ -197,7 +197,9 @@ void func_80127F00(StgFx *h) {
     *(u32 *)((u8 *)arg0 + 0x48) = *(u32 *)((u8 *)p + 0x48); /* PS1-layout: a word over f48 and the 2 bytes of pad4A after it */
 }
 
-void func_80127F14(StgFx *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80127F14(StgFx *unused) {}
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at D_800BF118: one call of func_80031A4C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80127F1C(StgRec *rec) {
@@ -721,55 +723,58 @@ typedef struct {
 } StgFxSparkTail;
 PS1_LAYOUT(StgFxSparkTail, 0x1C);
 /* The same function as st13's func_80104C9C (identical asm: tools/families.py). */
+/* Updates the effect shade, texture frame and oscillating position while
+ * collision and flag checks allow. Clamps height through func_80048EA4,
+ * calls func_800341BC and advances f08 on expiry or collision. */
 void func_80128B28(StgRec *h) {
-    StgFxSpark *arg0 = (StgFxSpark *)h;
-    StgFxSparkTail *t = (StgFxSparkTail *)((u8 *)arg0 + 0x28 /* PS1-layout */);
-    StgPos sp; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
-    s32 ang;
-    s32 f2E;
-    s32 f18;
-    s16 gy; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
+    StgFxSpark *effect_record = (StgFxSpark *)h;
+    StgFxSparkTail *tail = (StgFxSparkTail *)((u8 *)effect_record + 0x28 /* PS1-layout */);
+    StgPos ground_probe; /* func_80048EA4 copies all eight bytes of the position; w is never written (stack residue on the PS1) */
+    s32 heading;
+    s32 scale_input;
+    s32 shade;
+    s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
-    if (func_80049C54((u8 *)arg0 + 0x1C /* PS1-layout */, (u8 *)arg0 + 0x1C /* PS1-layout */, D_80138CEC, arg0->f01) == 0 && !(arg0->f30 & 0x02000000)) {
-        f2E = arg0->f2E;
-        if (f2E >= 6) {
-            arg0->f40 = 0x80;
+    if (func_80049C54((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, D_80138CEC, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
+        scale_input = effect_record->f2E;
+        if (scale_input >= 6) {
+            effect_record->f40 = 0x80;
         } else {
-            arg0->f40 = f2E * 0x10;
+            effect_record->f40 = scale_input * 0x10;
         }
-        f18 = t->f18;
-        arg0->f18 = 0x2E000000 | ((u32)f18 << 16) | ((u32)f18 << 8) | f18;
-        t->f19 = t->f19 + 1;
-        if (t->f19 >= 7) {
-            t->f19 = 0;
+        shade = tail->f18;
+        effect_record->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
+        tail->f19 = tail->f19 + 1;
+        if (tail->f19 >= 7) {
+            tail->f19 = 0;
         }
-        arg0->f22 = D_80138CDC[t->f19 * 2];
-        arg0->f23 = D_80138CDD[t->f19 * 2];
-        arg0->f24 = arg0->f24 + 2;
-        t->f1A = t->f1A + 1;
-        ang = (t->f0 + ((s32)((u32)rsin((u32)(t->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
-        arg0->f1C = arg0->f1C + ((rsin(ang) * 0x28) >> 12);
-        arg0->f20 = arg0->f20 + ((rcos(ang) * 0x28) >> 12);
-        t->f4 = (t->f4 + 0x20) & 0xFFF;
-        arg0->f1E = t->f12 + ((rsin(t->f4) * 0x50) >> 12);
-        sp.x = arg0->f1C;
-        sp.y = arg0->f1E;
-        sp.z = arg0->f20;
-        PS1_RESIDUE(sp.w);
-        sp.y = func_80048EA4((u8 *)&sp, D_80138CEC, 0, arg0->f01);
-        gy = sp.y;
-        if (gy < (s16)arg0->f1E) {
-            arg0->f1E = gy;
+        effect_record->f22 = D_80138CDC[tail->f19 * 2];
+        effect_record->f23 = D_80138CDD[tail->f19 * 2];
+        effect_record->f24 = effect_record->f24 + 2;
+        tail->f1A = tail->f1A + 1;
+        heading = (tail->f0 + ((s32)((u32)rsin((u32)(tail->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
+        effect_record->f1C = effect_record->f1C + ((rsin(heading) * 0x28) >> 12);
+        effect_record->f20 = effect_record->f20 + ((rcos(heading) * 0x28) >> 12);
+        tail->f4 = (tail->f4 + 0x20) & 0xFFF;
+        effect_record->f1E = tail->f12 + ((rsin(tail->f4) * 0x50) >> 12);
+        ground_probe.x = effect_record->f1C;
+        ground_probe.y = effect_record->f1E;
+        ground_probe.z = effect_record->f20;
+        PS1_RESIDUE(ground_probe.w);
+        ground_probe.y = func_80048EA4((u8 *)&ground_probe, D_80138CEC, 0, effect_record->f01);
+        ground_height = ground_probe.y;
+        if (ground_height < (s16)effect_record->f1E) {
+            effect_record->f1E = ground_height;
         }
-        func_800341BC((u8 *)arg0 + 0x1C /* PS1-layout */, arg0->f24, 0, 0xA000, arg0->f01, (u8 *)t + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
-        t->f8 = 0;
-        /* NEEDED: caching `t->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
-        t->f6 = t->f6 - 1;
-        if (t->f6 == 0) { /* kept as a reread: a cached local changes 6 lines (628 -> 620 bytes) */
-            arg0->f08 = arg0->f08 + 1;
+        func_800341BC((u8 *)effect_record + 0x1C /* PS1-layout */, effect_record->f24, 0, 0xA000, effect_record->f01, (u8 *)tail + 8 /* PS1-layout */, 0x68000010, 0, 0x80);
+        tail->f8 = 0;
+        /* NEEDED: caching `tail->f6` in a local gives 6 differing lines, size 628 -> 620 B (formlint). */
+        tail->f6 = tail->f6 - 1;
+        if (tail->f6 == 0) { /* kept as a reread: a cached local changes 6 lines (628 -> 620 bytes) */
+            effect_record->f08 = effect_record->f08 + 1;
         }
     } else {
-        arg0->f08 = arg0->f08 + 1;
+        effect_record->f08 = effect_record->f08 + 1;
     }
 }
 
@@ -1516,9 +1521,13 @@ void func_8012A374(StgRec *r) {
     RotMatrixY((u32)++r->f0B << 7, m);
 }
 
-void func_8012A6C4(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8012A6C4(StgRec *unused) {}
 
-void func_8012A6CC(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8012A6CC(StgRec *unused) {}
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_8012A6D4(StgRec *rec) {
