@@ -1416,7 +1416,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 #undef SP_U32
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: scene oracle src/pc/functest/func_800238B4.c checks calls, RAM, scratchpad, GTE and timer wrap. */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
@@ -1427,15 +1427,6 @@ void func_80020BB4(void);
 void func_800272D0(s32 x, s32 y, s32 w, s32 h);
 void func_80023C08(void);
 
-#define LOAD_GTE_CTRL(m) \
-    gte_ctc2(0, (m)[0]); \
-    gte_ctc2(1, (m)[1]); \
-    gte_ctc2(2, (m)[2]); \
-    gte_ctc2(3, (m)[3]); \
-    gte_ctc2(4, (m)[4]); \
-    gte_ctc2(5, (m)[5]); \
-    gte_ctc2(6, (m)[6]); \
-    gte_ctc2(7, (m)[7])
 #define SP_U8(o) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
@@ -1462,7 +1453,8 @@ void func_800238B4(void) {
     D_80098A08 = 0;
     D_800989AC = 0;
     SP_U8(0x75) = D_800C0DE6[0];
-    LOAD_GTE_CTRL(m);
+    gte_ctc2_rt(m);
+    gte_ctc2_tr(m);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
     D_800D9BE4[0] = VSync(1);
     if (SP_U8(0x75) == 1) {
@@ -1470,9 +1462,11 @@ void func_800238B4(void) {
     } else {
         func_80020BB4();
     }
-    D_800D9BE8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    /* SUBU elapsed time wraps modulo 2^32 before the low-half mask. */
+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
     m = MEMMAP_PTR(SCRATCHPAD(8));
-    LOAD_GTE_CTRL(m);
+    gte_ctc2_rt(m);
+    gte_ctc2_tr(m);
     p = D_8009CF88;
     for (i = 0; i < 0x20; i++, p += 0x10C) { /* PS1-layout */
         if (p[2] == 0x33 && (p[0] & 1) != 0 && p[3] == 0xFE) {
@@ -1491,6 +1485,7 @@ void func_800238B4(void) {
     v.vx = *(u16 *)D_800B51C4;
     v.vy = *(u16 *)D_800B51C6;
     v.vz = *(u16 *)D_800B51C8;
+    v.pad = 0;
     gte_lwc2(0, &v, 0);
     gte_lwc2(1, &v, 4);
     gte_ld_wait();
@@ -1509,10 +1504,9 @@ void func_800238B4(void) {
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
     D_800D9BE4[0] = VSync(1);
     func_80023C08();
-    D_800D9BEC[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
 }
 
-#undef LOAD_GTE_CTRL
 #undef SP_U8
 #undef SP_U32
 #else
