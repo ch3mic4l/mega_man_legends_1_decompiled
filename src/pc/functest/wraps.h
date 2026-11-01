@@ -63,6 +63,9 @@ typedef u32 FtBusyQuery(void);
 extern FtBusyQuery *ft_hook_func_8003A13C;
 
 extern FtFlagQuery *ft_hook_Sce_flag_test;
+/* SUPPORT weapon-list setup: NULL outside its requesting fixture. */
+typedef void FtSupportLookup(void *rec, void *key);
+extern FtSupportLookup *ft_hook_func_8002FA10;
 extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_func_8003AC9C;
