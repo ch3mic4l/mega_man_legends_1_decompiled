@@ -220,7 +220,7 @@ FUNCTEST_DOUBLES = [
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
 FUNCTEST_FIXED_WRAPS = ["pc_gte_cmd", "func_800679B8", "func_8003C07C", "func_8003606C", "func_8005C2B8", "func_80051BE4", "func_8003C2D8", "func_80038894", "func_8003450C", "func_80037F60", "func_8005DCB4", "func_800238B4", "func_80023144", "func_80027678", "func_80015428", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
-                        "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "Offset_rotate_y",
+                        "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
                         # Moji_cmd_97_choice_select's test: func_80061224 (C since m7-userpath58) and func_80060F84, func_80061064, func_80061144 (C since m7-userpath59), all in game_8005ECE0.c (cross-object), were asm stubs; the stand-ins print the stub's line (ft_hook_func_80061224 ..)
@@ -394,7 +394,7 @@ FUNCTEST_OVL_DOUBLES = [("st06", ["func_8010338C", "func_801033F8", "func_80116A
                         # st1d func_80113788's test (src/pc/functest/st1d_func_80113788.c): the init routine its state 0 calls and the answer routine its state 1 calls, in its own overlay
                         ("st1d", ["func_8011309C", "func_80113B18", "func_8010D424"]),
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
-                        ("st08", ["func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858"]),
+                        ("st08", ["func_8010BCBC", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858"]),
                         ("st0a", ["func_8010C0A0", "func_801004E4", "func_8010A6C0"]),
                         ("st0c", ["func_80107640"]), ("st10", ["func_80107364"]), ("st11", ["func_80105F7C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
