@@ -969,7 +969,7 @@ s32 Stg_pick_weighted_branch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s16 sum = 0;
     s16 i; /* asm: `sll v0,a1,16; sra v0,v0,16` narrows the counter (a1/v0) that an addiu steps */
-    u16 idx = *(u16 *)((u8 *)rec + 0x384); /* PS1-layout */
+    u32 idx = *(u16 *)((u8 *)rec + 0x384); /* PS1-layout */
 
     for (i = 0; i < 3; i++) {
         sum += D_8010CA9C[idx][i];
