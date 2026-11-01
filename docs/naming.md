@@ -2588,6 +2588,28 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `st1d 0x8010E384` | `Stg_state_tint_step` | func | MATCHING: completed family name; runs D_80114E94[state], then counts the hold byte down or advances and packs the three tint channels when f03 is 2. Locals obj/ramp/hold/tint describe their use; shared record fields and table keep their names. |
 | `st1a 0x80117658` | same | func | kept (MATCHING): conditional action 0xD with post-call state-byte increment, otherwise func_80032488. The semantic role of fA7 and the action is still unknown, as for its st13 0x80101A84 sibling; rec and the short behaviour comment remain. The early single-use pointer has been removed. |
 
+| `shl_0b 0x800D8D14` | `Shl_update_timed_effect` | func | Device-free MATCHING; moves and tints the effect, updates its contact box, and frees it when its typed lifetime tail expires. |
+
+| `shl_02 0x800D8854` | `Shl_initialize_aimed_shot` | func / locals | Device-free MATCHING; initializes the embedded matrix and velocity using the player aim, spread and speed settings. `shot`, `rotation` and `direction` describe the record and transform roles. |
+
+| `support 0x801D9388` | proposal: `Support_build_weapon_records` | func / locals | Builds the forty records for the weapon menu; readable record index, scale and selection locals. Remains FUNCTIONAL with an independent callback-sensitive fixture. |
+
+| `st12 0x801019EC` | proposal: `Stg_update_rotating_model` | func / locals | Initializes the display state, composes pitch and kind-dependent yaw, then dispatches the active handler. Readable header, rotation, rotation matrix and yaw locals; remains FUNCTIONAL. |
+
+| `shl_03 0x800D8A7C` | proposal: `Shl_update_accelerating_shot` | func / locals | Updates shot motion, impact, lifetime and alternating trail emission; `record`, `shot`, `flight` and `previous_age` describe the distinct views and counter. Remains FUNCTIONAL. |
+
+| `shl_05 func_800D8928` | proposal: `Shl_initialize_scaled_shot` | func / locals | Readable shot, direction, rotation, velocity and matrix locals describe the initialization. Remains FUNCTIONAL. |
+
+| `shl_06 func_800D8A6C` | proposal: `Shl_update_cycling_shot` | func / locals | Readable header and shot locals distinguish the handler argument from its motion record. Remains FUNCTIONAL. |
+
+| `shl_06 func_800D8854` | proposal: `Shl_spawn_spread_shots` | func / locals | Readable shot, aim, spread and child locals describe the allocation and launch sequence. Remains FUNCTIONAL. |
+
+| `support 0x801D9C74` | proposal: `Support_update_weapon_list` | func / locals | Updates weapon-menu records and draws the cursor, gauges and panels; readable selection, record, primitive and link locals. Remains FUNCTIONAL with the independent overlap fixture. |
+
+| `support 0x801DA7DC` | proposal: `Support_draw_weapon_gauge` | func / locals | Draws a scroll-scaled weapon gauge; readable length, row offset, highlight, primitive, texture and link locals. Remains FUNCTIONAL with the independent overlap fixture. |
+
+| `st02 0x80101CC0` | proposal: `Stg_update_start_scene` | func / locals | FUNCTIONAL (m7-stageasm54 r2): short scene-handler comment, `scene` and `cd_extra` describe the record and ignored routine-1 queue word. Public rename waits for a shared scene identity; globals and offset fields retain their existing names. |
+
 ## m7-names8 r1: lane4 overlay comments and local names (2026-11-01)
 
 | Source | Name / disposition | Kind | Evidence and scope |
@@ -2599,3 +2621,10 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st1d (7 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 37 functions (90 mappings). Unknown meanings keep their names; no code, layout or type change. |
 | st0b (3 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 16 functions (29 mappings). Unknown meanings keep their names; no code, layout or type change. |
 | st14 (5 files) | other names unchanged | comments / locals | 10 short comments; locals or parameters named in 7 functions (11 mappings). Unknown meanings keep their names; no code, layout or type change. |
+
+
+## m7-stagefam4 r1: 476-byte actor setup family
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st09 `0x801088B0`; st00 `0x80104A08` | keep; shared name remains a proposal | func | st09 now MATCHING, st00 remains FUNCTIONAL. The setup role is known but the actor's identity and shared fields are not; preserve the real byte-pointer / StgRec dispatch signatures and existing symbols. st09 has a short behaviour comment and locals actor, effect and hit_points; Stg09Obj is the existing two-word embedded effect state, with field meanings still unknown. The unmatched foreign copy is unchanged. |

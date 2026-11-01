@@ -865,9 +865,9 @@ void func_80106FAC(StgRec *r) {
     s32 fix[3];
     StgBurstTail *sub = (StgBurstTail *)((u8 *)r + 0x2E8); /* PS1-layout */
     s32 hit;
-    sub->mode = 0; /* PS1-layout */
+    sub->mode = 0;
     if (r->fAD != (u8)r->fAC) {
-        if (sub->cooldown == 0) { /* PS1-layout */
+        if (sub->cooldown == 0) {
             func_80032304((u8 *)r, (u8)r->fAC, 0);
             r->fAD = (u8)r->fAC;
             shot = (StgRec *)func_80031518();
@@ -901,7 +901,7 @@ void func_80106FAC(StgRec *r) {
                 }
             }
         } else {
-            sub->cooldown--; /* PS1-layout */
+            sub->cooldown--;
             memcpy(&probe, (u8 *)r + 0x310 /* PS1-layout */, sizeof(probe));
             memcpy(&transformed, (u8 *)r + 0x318 /* PS1-layout */, sizeof(transformed));
             hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + sub->turn);
@@ -909,9 +909,9 @@ void func_80106FAC(StgRec *r) {
             if (!(hit & 2)) {
                 r->fAC = 0;
                 func_80032304((u8 *)r, 0, 0);
-                sub->cooldown = 0x1e; /* PS1-layout */
+                sub->cooldown = 0x1e;
                 r->fAD = (u8)r->fAC;
-                r->f09 = sub->resume_mode; r->state = sub->resume_state; /* PS1-layout */
+                r->f09 = sub->resume_mode; r->state = sub->resume_state;
             }
         }
     } else if (r->fA7 == -1) {
@@ -919,15 +919,15 @@ void func_80106FAC(StgRec *r) {
         memcpy(&transformed, (u8 *)r + 0x318 /* PS1-layout */, sizeof(transformed));
         hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + sub->turn);
         memcpy((u8 *)r + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
-        if ((hit & 2) && sub->timer == 0) { /* PS1-layout */
+        if ((hit & 2) && sub->timer == 0) {
             r->fAC = 1; r->fAD = 0;
-            sub->flags |= 4; sub->timer--; /* PS1-layout */
+            sub->flags |= 4; sub->timer--;
         } else {
             r->fAC = 0;
             func_80032304((u8 *)r, 0, 0);
             r->fAD = (u8)r->fAC;
-            r->f09 = sub->resume_mode; r->state = sub->resume_state; /* PS1-layout */
-            sub->cooldown = 0x1e; /* PS1-layout */
+            r->f09 = sub->resume_mode; r->state = sub->resume_state;
+            sub->cooldown = 0x1e;
         }
     }
 }

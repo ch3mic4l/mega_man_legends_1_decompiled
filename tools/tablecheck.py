@@ -299,11 +299,11 @@ class Facts:
 def preprocess(root, rel, flags):
     """cpp output of `rel` (linemarkers kept, so every node has its file and line), with the unit's flags."""
     import configure
-    cmd = [f"{configure.TOOLS}cpp", *flags, *CPP_EXTRA, str(rel)]
+    cmd = [configure.CPP, *flags, *CPP_EXTRA, str(rel)]
     try:
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
     except FileNotFoundError:
-        raise SetupError(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu)") from None
+        raise SetupError(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu, or cpp-12 on Ubuntu 26.04; MML_CPP overrides)") from None
     if r.returncode:
         raise SetupError(f"{rel}: the preprocessor failed:\n{r.stderr.strip()}")
     return r.stdout

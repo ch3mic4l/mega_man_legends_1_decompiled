@@ -6,13 +6,14 @@
 "Reviewer rules" section, and briefs cite it instead of the sections below. A rule change goes into both.
 
 **Model profiles (user 2026-10-29).** `config/team-profiles.yaml` records each pane group's agent, model and effort
-for two setups, and `active:` names the one the team runs: **classic** (coders Claude Sonnet 5.5 high, coder5/6 Claude
+for three setups, and `active:` names the one the team runs: **opus** (user 2026-11-01, active: all six coders Claude Opus 5.5
+high, reviewers Codex `gpt-6.1-sol` medium; `MML_CODER_MODEL` overrides coders 1–4 in `tools/team.sh`), **classic** (coders Claude Sonnet 5.5 high, coder5/6 Claude
 Opus 5.5 high, reviewers Codex `gpt-6.1-sol` medium) and **cross** (coders 1–4 Codex `gpt-6.1-terra` high, coder5/6 Codex
 `gpt-6.1-sol` high, reviewers Claude Opus 5.5; Servbot's `cross_provider_reviews` keeps every review on the other
 provider). To switch: set `active:`, make the `start`/`start_extra_coder`/`start_reviewer_agent` lines in `tools/team.sh`
 and the pane models in `config/servbot.yaml` match the profile (write team.sh as a new file and `mv` it, never in place),
 re-register the queue (`servbot queue add mml --config config/servbot.yaml --replace`), restart the dispatcher, and
-restart each pane after its current task. The text below describes the classic profile.
+restart each pane after its current task. The text below describes the classic profile (under opus, read Opus 5.5 for every coder).
 
 Inside Herdr, these roles share this repo: **mml-orchestrator** (you, talking to the user and
 delegating), **mml-coder** (Claude Sonnet 5.5, high effort — implements), **mml-coder2** (same model and

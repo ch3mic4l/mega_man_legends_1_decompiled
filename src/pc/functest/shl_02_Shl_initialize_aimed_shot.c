@@ -6,7 +6,7 @@
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
-void shl_02__func_800D8854(StgRec *);
+void shl_02__Shl_initialize_aimed_shot(StgRec *);
 #define REC 0x140000u
 #define PLAYER 0xB51B0u
 #define TABLE 0xD9008u
@@ -23,11 +23,11 @@ static long long hook(int k,long long a,long long b,long long c) {
     else { FT_CHECK(k==FTG_SHL02_REGISTER && a==(long long)(intptr_t)(ps1ram+REC) && b==0 && c==0); ev[n++]=10; }
     return 0;
 }
-static void rotate(SVECTOR *v,MATRIX *m) { FT_CHECK(v->vx==rx && v->vy==ry && v->vz==0); ev[n++]=4; memset(m,0x5a,sizeof(*m)); }
-static MATRIX *scale(MATRIX *m,VECTOR *v) { FT_CHECK(v->vx==0x1000 && v->vy==0x1000 && v->vz==0x1000 && ((u8 *)m)[0]==0x5a); ev[n++]=5; memset(m,0x3c,sizeof(*m)); return m; } /* PS1-layout */
-static VECTOR *apply(MATRIX *m,SVECTOR *v,VECTOR *out) { FT_CHECK(((u8 *)m)[0]==0x3c && v->vx==0 && v->vy==0 && v->vz==-0x1000); ev[n++]=6; out->vx=output[0]; out->vy=output[1]; out->vz=output[2]; return out; } /* PS1-layout */
+static void rotate(SVECTOR *v,MATRIX *m) { FT_CHECK((u8 *)m==ps1ram+REC+0x8c); FT_CHECK(v->vx==rx && v->vy==ry && v->vz==0); ev[n++]=4; memset(m,0x5a,sizeof(*m)); }
+static MATRIX *scale(MATRIX *m,VECTOR *v) { FT_CHECK((u8 *)m==ps1ram+REC+0x8c); FT_CHECK(v->vx==0x1000 && v->vy==0x1000 && v->vz==0x1000 && ((u8 *)m)[0]==0x5a); ev[n++]=5; memset(m,0x3c,sizeof(*m)); return m; } /* PS1-layout */
+static VECTOR *apply(MATRIX *m,SVECTOR *v,VECTOR *out) { FT_CHECK((u8 *)m==ps1ram+REC+0x8c); FT_CHECK(((u8 *)m)[0]==0x3c && v->vx==0 && v->vy==0 && v->vz==-0x1000); ev[n++]=6; out->vx=output[0]; out->vy=output[1]; out->vz=output[2]; return out; } /* PS1-layout */
 static void sound(s16 id,void *p) { FT_CHECK(id==0x120 && p==ps1ram+REC+0x14); ev[n++]=11; }
-void functest_shl_02_func_800D8854(void) {
+void functest_shl_02_Shl_initialize_aimed_shot(void) {
     u8 save[0x400], pl[2]; StgRec model; u8 *expected=(u8 *)&model; unsigned i,b,l,p; int want[20],wn; static const s8 levels[]={-1,0,1,2,3};
     memcpy(save,ps1ram+REC,sizeof(save)); memcpy(pl,ps1ram+PLAYER+0x507,2);
     ft_gen_hook=hook; ft_hook_RotMatrixYXZ=rotate; ft_hook_ScaleMatrix=scale; ft_hook_ApplyMatrix=apply; ft_hook_func_8001A050=sound;
@@ -47,7 +47,7 @@ void functest_shl_02_func_800D8854(void) {
         if(bit) {r->f1C=(u32)r->f1C+(u32)(s32)vel[0]*0x1c0; r->f20+=(u32)(s32)vel[1]*0x1c0; r->f24+=(u32)(s32)vel[2]*0x1c0;}
         x=(u32)r->f1C>>16; r->pos.x=x; memcpy(expected+0xac,&x,2); r->pos.y=r->fAE=r->f20>>16; r->pos.z=r->fB0=r->f24>>16; /* PS1-layout */
         memcpy(expected+0x34 /* PS1-layout */,expected+0x1c /* PS1-layout */,16); memcpy(expected+0x2c /* PS1-layout */,expected+0x14 /* PS1-layout */,8); r->fB4=0x02808080; r->f0B=0x91; r->f08++; /* PS1-layout */
-        shl_02__func_800D8854((StgRec *)(ps1ram+REC));
+        shl_02__Shl_initialize_aimed_shot((StgRec *)(ps1ram+REC));
         FT_CHECK(n==wn && memcmp(ev,want,wn*sizeof(int))==0); FT_CHECK(memcmp(expected,ps1ram+REC,sizeof(save))==0); FT_CHECK(draws==2);
     }
     ft_gen_hook=NULL; ft_hook_RotMatrixYXZ=NULL; ft_hook_ScaleMatrix=NULL; ft_hook_ApplyMatrix=NULL; ft_hook_func_8001A050=NULL;

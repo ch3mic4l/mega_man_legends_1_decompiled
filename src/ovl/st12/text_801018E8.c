@@ -100,6 +100,12 @@ extern u32 D_80108BA0[];
 void func_8002F9C4(u8 *, u8 *);
 
 /* The head of an st12 object record seen by func_801019EC (PS1-layout: offsets in the comments): the model matrix as eight words from 0x18. */
+typedef union St12Matrix {
+    MATRIX matrix;
+    u32 words[8]; /* Eight stores initialize every byte, including matrix padding. */
+} St12Matrix;
+PS1_LAYOUT(St12Matrix, 0x20);
+
 typedef struct {
     u8 pad00[3];
     u8 f03;         /* 0x03 */
@@ -109,27 +115,23 @@ typedef struct {
     u8 pad0A[2];
     u16 f0C;        /* 0x0C */
     u8 pad0E[0x18 - 0x0E];
-    MATRIX m;       /* 0x18, a MATRIX */
+    St12Matrix m;   /* 0x18: the matrix and its full-word initialization */
     u8 pad38[0x40 - 0x38];
     u32 f40;        /* 0x40 */
 } St12Model;
 PS1_LAYOUT(St12Model, 0x44);
 
-/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
-/* Step of a model object (the St12Model view): state 0 calls func_8002F9C4 with the kind byte f03, sets f40 to 0x808080 and
- * goes to state 1; state 1 builds the object's matrix (an identity turned by f0C about x and D_80108BA0[f03] about y,
- * multiplied into the matrix at m) and runs D_80108B94[f09]. Other states do nothing. */
+/* Initializes the model's display state, then updates its matrix while active.
+ * Combines the record's pitch with its kind's yaw and calls the selected
+ * object handler. Other states leave the object alone. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the former matching form used unused locals to shape its frame
- * (D5). The PC body omits them and has an assembly-derived test; the PS1 build
- * retains assembly. */
-void func_801019EC(ObjHdr *h) {
-    St12Model *model = (St12Model *)(StgRec *)h;
-    SVECTOR rot;
-    MATRIX mat;
+/* FUNCTIONAL: frame offsets and store order differ; full matrix padding is initialized. */
+void func_801019EC(ObjHdr *header) {
+    St12Model *model = (St12Model *)(StgRec *)header;
+    SVECTOR rotation;
+    St12Matrix rotation_matrix;
     u8 kind;
-    u32 ang;
-    u32 i;
+    u32 angle_y;
     s32 state = model->f08;
 
     switch (state) {
@@ -146,17 +148,29 @@ void func_801019EC(ObjHdr *h) {
     default:
         return;
     }
-    for (i = 0; i < sizeof(MATRIX); i++) ((u8 *)model)[0x18 + i] = 0; /* PS1-layout */
-    model->m.m[0][0] = model->m.m[1][1] = model->m.m[2][2] = 0x1000;
-    rot.vx = model->f0C;
-    ang = D_80108BA0[model->f03];
-    for (i = 0; i < sizeof(MATRIX); i++) ((u8 *)&mat)[i] = 0;
-    mat.m[0][0] = mat.m[1][1] = mat.m[2][2] = 0x1000;
-    rot.vz = 0;
-    rot.vy = ang;
-    RotMatrixYXZ(&rot, &mat);
-    MulMatrix(&model->m, &mat);
-    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)h);
+    model->m.words[0] = 0x1000;
+    model->m.words[1] = 0;
+    model->m.words[2] = 0x1000;
+    model->m.words[3] = 0;
+    model->m.words[4] = 0x1000;
+    model->m.words[5] = 0;
+    model->m.words[6] = 0;
+    model->m.words[7] = 0;
+    rotation.vx = model->f0C;
+    angle_y = D_80108BA0[model->f03];
+    rotation_matrix.words[0] = 0x1000;
+    rotation_matrix.words[1] = 0;
+    rotation_matrix.words[2] = 0x1000;
+    rotation_matrix.words[3] = 0;
+    rotation_matrix.words[4] = 0x1000;
+    rotation_matrix.words[5] = 0;
+    rotation_matrix.words[6] = 0;
+    rotation_matrix.words[7] = 0;
+    rotation.vz = 0;
+    rotation.vy = angle_y;
+    RotMatrixYXZ(&rotation, &rotation_matrix.matrix);
+    MulMatrix(&model->m.matrix, &rotation_matrix.matrix);
+    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)header);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801019EC);

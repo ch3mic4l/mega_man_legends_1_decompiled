@@ -2,7 +2,7 @@
 
 (Continues `docs/hard.md`; the earlier rows are in `docs/hard-m7-farmhits6.md`.) Range base: the merge of master, `1612da53`.
 
-## `permute_farm.py`: runs that "had not ended at the deadline" (m7-sweep79, `st09:func_80105870`, `func_801088B0`)
+## `permute_farm.py`: runs that "had not ended at the deadline" (m7-sweep79, `st09:func_80105870`)
 **Cause (found in the farm's own records, `farm ls -a --json`):** the tool's `--deadline` (default `--time` + 30 min) counted from the *submit*, and the farm's queue
 wait counted against it. The account's 32 cores are shared by every lane, so an 8-core job often waits for a node. Records of earlier runs, all with the same signature:
 

@@ -4259,17 +4259,17 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8012114C);
 #ifdef NON_MATCHING
 void func_80121314(StgRec *arg0) {
     s8 sign = 1;
-    s32 cosv;
-    s32 sinv;
-    u8 *r = (u8 *)arg0; /* PS1-layout: byte view of the record for the halfwords at 0xE2 and 0xE4 and the call argument 0x1C */
+    u32 cosv; /* unsigned steps preserve the MIPS low-word coordinate updates */
+    u32 sinv;
+    StgSubCCCell *sub = (StgSubCCCell *)((u8 *)arg0 + 0xCC); /* PS1-layout: centre, direction and heading cell */
 
     if (PS1_P(u8, arg0->fCC)[arg0->fDA * 8 + 2] & 0x10) {
         sign = -1;
     }
     cosv = rcos(arg0->fDE) * 8192;
     sinv = rsin(arg0->fDE) * 8192;
-    arg0->f1C = *(s16 *)(r + 0xE2) * 65536; /* PS1-layout */
-    arg0->f24 = *(s16 *)(r + 0xE4) * 65536; /* PS1-layout */
+    arg0->f1C = sub->f16 * 65536; /* PS1-layout */
+    arg0->f24 = sub->f18 * 65536; /* PS1-layout */
     if (arg0->padD8[0] == 0) {
         arg0->f24 -= sinv;
         arg0->f1C += sign * cosv;
@@ -4283,8 +4283,8 @@ void func_80121314(StgRec *arg0) {
         arg0->f1C += sinv;
         arg0->f24 += sign * cosv;
     }
-    func_80030150((s32 *)(r + 0x1C) /* PS1-layout */, (s16 *)&arg0->pos);
-    arg0->f56 = (arg0->padD8[0] << 10) + sign * (u16)arg0->fDE;
+    func_80030150((s32 *)&((StgMove *)arg0)->fix /* PS1-layout */, (s16 *)&arg0->pos);
+    arg0->f56 = (sub->dir << 10) + sign * (u16)sub->f12;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80121314);
@@ -8799,9 +8799,9 @@ void func_80129E84(StgRec *arg0) {
 void func_8012A16C(StgRec *a, StgRec *b) {
     StgSubCC *sub = (StgSubCC *)((u8 *)a + 0xCC); /* PS1-layout */
     StgSubCC *subB = (StgSubCC *)((u8 *)b + 0xCC); /* PS1-layout */
-    u32 m;
-    u32 k;
+    u16 m; /* four flag bytes combine to at most 0x3FFF */
     s16 ca;
+    s32 axis_cell;
     s16 cb;
     s32 lim;
     s32 t;
@@ -8809,21 +8809,22 @@ void func_8012A16C(StgRec *a, StgRec *b) {
     s16 e;
 
     m = a->padD8[1] | (a->padD8[0] << 2) | (b->padD8[1] << 4) | (b->padD8[0] << 6);
-    k = m;
     if (m & 1) {
-        ca = (a->pos.z >> 9) + 0x40;
+        axis_cell = a->pos.z >> 9;
+        ca = axis_cell + 0x40;
         cb = (b->pos.z >> 9) + 0x40;
         if (a->f09 == 2 && (m & 0xC) == 8) {
-            ca += 1;
+            ca = axis_cell + 0x41;
         }
         if (b->f09 == 2 && ((m & 0x30) == 0 || (m & 0xF3) == 0xB3 || (m & 0xF3) == 0x91)) {
             cb += 1;
         }
     } else {
-        ca = (a->pos.x >> 9) + 0x40;
+        axis_cell = a->pos.x >> 9;
+        ca = axis_cell + 0x40;
         cb = (b->pos.x >> 9) + 0x40;
         if (a->f09 == 2 && (m & 0xC) == 0xC) {
-            ca += 1;
+            ca = axis_cell + 0x41;
         }
         if (b->f09 == 2 && ((m & 0x30) == 0x10 || (m & 0xF3) == 0xE2 || (m & 0xF3) == 0xC0)) {
             cb += 1;
@@ -8839,10 +8840,10 @@ void func_8012A16C(StgRec *a, StgRec *b) {
     } else {
         lim += 0x600;
     }
-    if (k & 1) {
-        t = ((k & 3) - 2) * (b->pos.x - a->pos.x);
+    if (m & 1) {
+        t = ((m & 3) - 2) * (b->pos.x - a->pos.x);
     } else {
-        t = ((k & 3) - 1) * (b->pos.z - a->pos.z);
+        t = ((m & 3) - 1) * (b->pos.z - a->pos.z);
     }
     e = t;
     if (e < 0 || e >= lim || e >= sub->f14) {
