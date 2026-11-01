@@ -363,6 +363,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | decomp | m7-mainfix1 r1: direct mainold1 pair fixtures and twelve untested main FUNCTIONAL entries | Two closer FUNCTIONAL bodies; twelve direct fixtures including ten new pool fixtures; two infinite-loop coverage limits; figures in `docs/hard-m7-mainfix1.md`; final farm j469 pc-test-farm + pc-san-test-farm PASS |
 | decomp | m7-stageasm56 r1: st0c/st0d/st10/st11 FUNCTIONAL near misses | All 39 remeasured; 37 foreign-family exclusions and two prior-attempt exclusions; no eligible fresh retry or production changes; figures and fixture gaps in `docs/hard-m7-stageasm56.md`; final farm j473 pc-test-farm + pc-san-test-farm PASS |
 | decomp | m7-mainfix2 r1: func_8003450C timer-wrap fixture | 72 fixture cases, 56 wrapping cases per timer; expected 9/25 retained; both mask-removal probes recorded in `.team/m7-mainfix2-r1-report.md`; final farm job `m7-mainfix2-r1-farm` pending, exact-SHA figures in the report |
+| decomp | m7-stagefix1 r1: four direct st0c/st11 FUNCTIONAL fixtures | Shared row-step model, row-tail and roll fixtures; temporary mutant proof per body; coverage table updated; final farm `m7-stagefix1-r1-farm` pending, exact-SHA results in `.team/m7-stagefix1-r1-report.md` |
 
 ## Coordination point: `game_80037534.c`
 
