@@ -8259,64 +8259,59 @@ extern u16 D_801376C0[];
  * RotMatrixZ of a D_801376C0 entry picked by f0B & 7, shifted right 2, and RotMatrixY of f0B << 6) and advances f0B by 1 (mod 0x40); when they
  * are equal state 2 goes to state 3. State 3 calls func_80063BC8 when f0D is 1 and f0E is not -1, then goes to state 4. State 4, once bit
  * 0x08000000 of D_80098A58 is clear, sets f09 and the state to 0 and zeroes the word at +0x48. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80128FC8(StgRec *rec) {
-    switch (rec->state) {
+/* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object: state 0 starts
+ * the sound 0x13C at its position unless f0D is 1, and sets the target heading f0F to f0B + 0x10 (one eighth of a turn, 6 bits);
+ * state 1 does nothing but step on; state 2 turns f0B a step at a time (rebuilding the matrix at 0x18 as func_80109754 does)
+ * until it reaches f0F, then steps on after one more pass; state 3 posts f0E through func_80063BC8 when f0D is 1 and f0E is
+ * not -1; state 4 waits for bit 27 of D_80098A58 to clear, then resets f09, the state and the word at 0x48.
+ * The same function as st04's func_801094D8 (identical asm: tools/families.py). */
+void func_80128FC8(StgRec *obj) {
+    MATRIX *rot;
+    s32 idx;
+
+    switch (obj->state) {
     case 0:
-        if (rec->f0D != 1) {
-            func_8001A050(0x13C, &rec->f38);
+        if (obj->f0D != 1) {
+            func_8001A050(0x13C, &obj->f38);
         }
-        rec->f0F = (rec->f0B + 0x10) & 0x3F;
-        rec->state++;
-        /* fallthrough */
+        obj->f0F = (obj->f0B + 0x10) & 0x3F;
+        obj->state++;
     case 1:
-        rec->state = rec->state + 1;
-        /* fallthrough */
+        obj->state = obj->state + 1;
     case 2:
-        if (*(s8 *)&rec->f0F != rec->f0B) {
-            *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x1C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x24) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x2C) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
-            *(u32 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
-            /* The matrix is initialised word by word, as the original does: typed halfword stores of the matrix (with the alignment halfword and the translation
-             * words) change 23 listing lines and the size. The matrix address is written out in both calls (a local pointer changes the store scheduling) */
-            RotMatrixZ((s16)D_801376C0[rec->f0B & 7] >> 2, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
-            RotMatrixY((s32)((u32)rec->f0B << 6), (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout */
-            rec->f0B = (rec->f0B + 1) & 0x3F;
-            return;
+        if ((s8)obj->f0F != obj->f0B) {
+            *(u32 *)((u8 *)obj + 0x18) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x24) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x28) = 0x1000; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x2C) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x30) = 0; /* PS1-layout */
+            *(u32 *)((u8 *)obj + 0x34) = 0; /* PS1-layout */
+            idx = obj->f0B & 7;
+            rot = (MATRIX *)((u8 *)obj + 0x18); /* PS1-layout */
+            RotMatrixZ((s16)D_801376C0[idx] >> 2, rot);
+            RotMatrixY((u32)obj->f0B << 6, rot);
+            obj->f0B = (obj->f0B + 1) & 0x3F;
+        } else if (obj->state == 2) {
+            obj->state = obj->state + 1;
         }
-        if (rec->state == 2) {
-            rec->state = rec->state + 1;
-            return;
-        }
-        return;
-    default:
-        return;
+        break;
     case 3:
-        if (rec->f0D == 1) {
-            if (*(s8 *)&rec->f0E != -1) {
-                func_80063BC8((s32)PS1_A(&rec->f38), 2, 0, *(s8 *)&rec->f0E);
-            }
+        if (obj->f0D == 1 && (s8)obj->f0E != -1) {
+            func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
         }
-        rec->state = rec->state + 1;
-        return;
+        obj->state = obj->state + 1;
+        break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            rec->f09 = 0;
-            rec->state = 0;
-            *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: word store over f48/f4A */
+            obj->f09 = 0;
+            obj->state = 0;
+            *(u32 *)((u8 *)obj + 0x48) = 0; /* PS1-layout */
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_80128FC8);
-#endif
 
 /* Allocates a record (func_80031734); when that works, the new record gets f03 = 2, f00 and f02 copied from this one, the position at +0x38 with y lowered by 0x50,
  * f09 and f0B 0, its word at +0x44 set to this record's address, and func_8002F9C4(new, new + 3). This record then gets f03 = 1, func_8002F9C4(rec, rec + 3), an
