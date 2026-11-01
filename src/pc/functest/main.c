@@ -28,11 +28,25 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"func_800203A8", functest_func_800203A8},
+    {"func_8002196C", functest_func_8002196C},
+    {"func_80037CD8", functest_func_80037CD8},
+    {"func_80038648", functest_func_80038648},
+    {"func_800123FC", functest_func_800123FC},
+    {"func_800133D8", functest_func_800133D8},
+    {"func_80013578", functest_func_80013578},
+    {"func_80019DE0", functest_func_80019DE0},
+    {"Cd_supervise", functest_Cd_supervise},
+    {"func_800433FC", functest_func_800433FC},
+
+    {"func_8003450C", functest_func_8003450C},
+    {"func_8005DE28", functest_func_8005DE28},
     {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_func_8010BECC", functest_st08_func_8010BECC},
     {"st08_func_80105D54", functest_st08_func_80105D54},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
+    {"func_8005D528", functest_func_8005D528},
     {"func_8002F420", functest_func_8002F420},
     {"st0a_func_801099DC", functest_st0a_func_801099DC},
     {"func_800137D4", functest_func_800137D4},
@@ -511,6 +525,7 @@ static const struct {
     {"st14_func_80105D28", functest_st14_func_80105D28},
     {"st1a_func_80117B0C", functest_st1a_func_80117B0C},
     {"st1a_func_8011C080", functest_st1a_func_8011C080},
+    {"st1a_func_80117658", functest_st1a_func_80117658},
     {"st1a_func_80118270", functest_st1a_func_80118270},
     {"st1a_func_8010160C", functest_st1a_func_8010160C},
     {"st1a_func_80122A24", functest_st1a_func_80122A24},

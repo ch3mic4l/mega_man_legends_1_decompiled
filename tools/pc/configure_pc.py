@@ -151,7 +151,17 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
 FUNCTEST_DOUBLES = [
+    ("src/main/game.c", "func_80012F78", "real"),
+    ("src/main/game_80017618.c", "Cd_control_b_retry", "real"),
+    ("src/main/game_80017618.c", "Cd_enqueue_4_id", "real"),
+    ("src/main/game_800426F8.c", "func_800435F8", "real"),
+
+    ("src/main/game_8003450C.c", "func_80034EB8", "real"),
+    ("src/main/game_8003450C.c", "func_800346AC", "real"),
+    ("src/main/game_800485E4.c", "func_8005E144", "real"),
+    ("src/main/game_800485E4.c", "func_8005E9F8", "real"),
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
+                    ("src/main/game_800203A8.c", "func_80021B14", "real"),
                     ("src/main/game_800203A8.c", "func_80027F78", "real"),
                     ("src/main/game_800203A8.c", "func_8002786C", "real"),
                     ("src/main/game_800203A8.c", "func_80029A38", "real"),
@@ -233,7 +243,7 @@ FUNCTEST_DOUBLES = [
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "func_800679B8", "func_8003C07C", "func_8003606C", "func_8005C2B8", "func_80051BE4", "func_8003C2D8", "func_80038894", "func_8003450C", "func_80037F60", "func_8005DCB4", "func_800238B4", "func_80023144", "func_80027678", "func_80015428", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+FUNCTEST_FIXED_WRAPS = ["func_8002FA10", "SsInit", "SsSetTableSize", "SsSetTickMode", "SsSetSerialAttr", "SpuSetEnv", "SsStart", "CdSyncCallback", "CdReadyCallback", "CdReset", "CdPosToInt", "func_800358F0", "VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "func_800679B8", "func_8003C07C", "func_8003606C", "func_8005C2B8", "func_80051BE4", "func_8003C2D8", "func_80038894", "func_8003450C", "func_80037F60", "func_8005DCB4", "func_800238B4", "func_80023144", "func_80027678", "func_80015428", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "func_80031418", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
@@ -280,7 +290,6 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       # func_80016798's test (src/pc/functest/func_80016798.c)
                       "func_80063EF0", "Cd_enqueue_6", "Cd_wait_idle", "func_80017C30",
                       # st05 func_8010301C's test (src/pc/functest/st05_func_8010301C.c): the chunk request
-                      "Cd_enqueue_4_id",
                       # Load_screen_end_step's test (src/pc/functest/Load_screen_end_step.c)
                       "func_80012ECC",
                       # func_8003A744's test (src/pc/functest/func_8003A744.c): the three GTE set-up calls

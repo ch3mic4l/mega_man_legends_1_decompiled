@@ -342,6 +342,8 @@ void Pad_double_tap_button(PadState *pad, s32 mask, s32 slot) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
  * Matches only at -G0 with the volatile count (docs/hard.md): the VSync callback adds 1 to the frame's vsync count and returns it. */
+/* m7-mainfix1: 7 differing lines, 36/40 B; independent assembly model
+ * and mutant checks in src/pc/functest/main_task_controls.c. */
 s32 func_800123FC(void) {
     Frame_vsync_count[0] += 1;
     return Frame_vsync_count[0];
@@ -699,6 +701,8 @@ void func_80013420(void);
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
+/* m7-mainfix1: 9 differing lines, 52/64 B; independent assembly model
+ * and mutant checks in src/pc/functest/main_task_controls.c. */
 /* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, func_800133D8). */
 void func_800133D8(s8 *arg0) {
     *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
@@ -778,6 +782,8 @@ void func_80013420(void) {
  * (m7-farmperm3) put the store of D_800C1B92 in a `do { } while (0)` block, a scheduling device that is not accepted as MATCHING C (review 2026-10-23); without it 8 differing lines.
  * Toggles the title/stage switch (the byte +3 of the task record), sets the stage number (1 when the byte is now set, 7 when clear), clears the stage's
  * sub-index (D_800C1B61) and puts -0x80 in D_800C1B92, then restarts the main task at func_800155A4. */
+/* m7-mainfix1: 10 differing lines, 100/100 B; independent assembly model
+ * and mutant checks in src/pc/functest/main_task_controls.c. */
 void func_80013578(u8 *arg0) {
     arg0[3] ^= 1;
     if (arg0[3] != 0) {

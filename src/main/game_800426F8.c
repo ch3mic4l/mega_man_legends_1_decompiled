@@ -445,7 +445,9 @@ void func_800433C0(u8 *rec) {
  * object (+0x400 when the side selector is nonzero, else +0x418) and on to +0x14; func_800435F8 follows and the sound/effect id 0x96 is queued at +0x14 (func_8001A050).
  * Which effect this is is not known, so the name stays. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (direct fixture added in m7-mainfix1). */
+/* m7-mainfix1: 0 differing lines, 244/244 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_800433FC.c. */
 void func_800433FC(u8 *rec) {
     u8 *obj;
     s32 pad[6]; /* unused: the original frame has 24 bytes of locals here */

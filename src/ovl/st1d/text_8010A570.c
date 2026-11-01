@@ -1998,52 +1998,54 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
 
 extern u32 D_80114E94[];
 
-/* Calls the handler D_80114E94[state]; then, if f03 == 2, either counts f387 down or packs bytes 0x64..0x66 into f15E; see the FUNCTIONAL note. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1d_func_8010E384.c); not matched, 12 differing lines (docs/hard-m7-sweep80.md: the farm permuter's
- * best, score 105, needs scratch locals). After the handler call, when byte +3 is 2: if the byte +0x387 is non-zero it is decremented, f15E is set to 0x8000 and bytes
- * +0x64..+0x66 are cleared; otherwise f15E is set to bytes +0x64, +0x65, +0x66 (5 bits each) with bit 15 set and byte +0x66 is incremented; if it is then >= 0x10 it is set to 0x10,
- * bit 15 of f15E is cleared and, unless byte +0x64 is 0x10, bytes +0x64 and +0x65 get 4 added. */
-void func_8010E384(StgRec *rec) {
-    s8 v;
-    s32 r, g, b;
-    u8 n;
-    s8 t;
-    u8 c0;
+/* Run the state handler, then advance the tint when f03 is 2.
+ * A nonzero hold counter clears the channels; otherwise ramp the blue channel,
+ * then red and green, and pack their five-bit values into f15E. */
+void Stg_state_tint_step(StgRec *obj) {
+    u8 *ramp;
+    s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
+    s32 tint;
+    u8 n; /* u32 or s32: 17 differing lines */
 
-    PS1_FN(StgFn, D_80114E94[rec->state])(rec);
-    if (rec->f03 == 2) {
-        v = *(s8 *)&rec->f387;
-        if (v == 0) {
-            r = ((u8 *)rec)[0x64] & 0x1F; /* PS1-layout */
-            g = ((u8 *)rec)[0x65] & 0x1F; /* PS1-layout */
-            b = ((u8 *)rec)[0x66] & 0x1F; /* PS1-layout */
-            n = ((u8 *)rec)[0x66] + 1; /* PS1-layout */
-            rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-            ((u8 *)rec)[0x66] = n; /* PS1-layout */
-            *(s16 *)&rec->f15E |= -0x8000;
-            t = (s8)((u8 *)rec)[0x66]; /* PS1-layout */
-            if (t >= 0x10) {
-                rec->f15E &= 0x7FFF;
-                ((u8 *)rec)[0x66] = 0x10; /* PS1-layout */
-                c0 = ((u8 *)rec)[0x64]; /* PS1-layout */
-                if ((s8)c0 != 0x10) {
-                    ((u8 *)rec)[0x64] = c0 + 4; /* PS1-layout */
-                    ((u8 *)rec)[0x65] = ((u8 *)rec)[0x65] + 4; /* PS1-layout */
+    PS1_FN(StgFn, D_80114E94[obj->state])(obj);
+    /* PS1-layout: ramp is the three colour bytes at +0x64, +0x65, +0x66 of the record */
+    ramp = (u8 *)obj + 0x64;
+    if (obj->f03 == 2) {
+        hold = *(s8 *)&obj->f387;
+        if (hold == 0) {
+            /* PS1-layout: the three 5-bit channels are read into narrow locals first (the original loads all three bytes before the masks);
+             * as u32/s32: b0 12, b1 13, b2 4 differing lines; with the masks inline instead of locals: 13 to 16 lines. */
+            u8 b0 = ramp[0] & 0x1F;
+            u8 b1 = ramp[1] & 0x1F;
+            u8 b2 = ramp[2] & 0x1F; /* u8: see above */
+            obj->f15E = (b0 | (b1 << 5)) | ((u32)b2 << 10);
+            /* PS1-layout: the +0x66 channel steps up */
+            n = ramp[2] + 1;
+            ramp[2] = n;
+            tint = obj->f15E | (-0x8000);
+            obj->f15E = tint;
+            /* PS1-layout: the ramp bytes again */
+            /* NEEDED: signed byte comparison; removing the cast differs by 2 lines (272 B). */
+            if ((s8)ramp[2] >= 0x10) {
+                obj->f15E = tint & 0x7FFF;
+                ramp[2] = 0x10; /* PS1-layout */
+                /* PS1-layout: channels +0x64, +0x65 */
+                /* NEEDED: signed channel read; removing the cast differs by 11 lines (272 B). */
+                if ((s8)ramp[0] != 0x10) {
+                    ramp[0] = ramp[0] + 4; /* PS1-layout */
+                    ramp[1] = ramp[1] + 4; /* PS1-layout */
                 }
             }
         } else {
-            rec->f387 = v - 1;
-            *(s16 *)&rec->f15E = -0x8000;
-            ((u8 *)rec)[0x66] = 0; /* PS1-layout */
-            ((u8 *)rec)[0x65] = 0; /* PS1-layout */
-            ((u8 *)rec)[0x64] = 0; /* PS1-layout */
+            obj->f387 = hold - 1;
+            *(s16 *)&obj->f15E = -0x8000;
+            /* PS1-layout: the three channels cleared */
+            ramp[2] = 0;
+            ramp[1] = 0;
+            ramp[0] = 0;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E384);
-#endif
 
 /* Sets fAC = 0 and calls func_800322A8(arg0, 0, 0), then f385 = 0xA, f1DE = 0x5A, state = 1 and
  * f387 = 1. */
