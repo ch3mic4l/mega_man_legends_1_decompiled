@@ -1595,12 +1595,19 @@ void func_8011CE1C(StgRec *);
 /* State machine: while f0B is 0 it sets f0B = 1 and fAC = 0x43 and skips the states for that call. State 0 waits for fA4 = 0x10, then goes to
  * state 1 and clears the halfword at +0x444. State 1 counts that halfword up and calls func_8011CE1C whenever the count is a multiple of 4;
  * from 0x3D on it sets bit 0 (mask 0x1) of f440. Every call ends with func_8011D0E8(rec, 2, mode), mode 0x10 when bit 0x400 of f440 is set, else 4. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+typedef struct {
+    u16 flags;
+    u16 parameter;
+    u16 timer;
+} St05SpawnCycle;
+PS1_LAYOUT(St05SpawnCycle, 6);
+STATIC_ASSERT(STG_OFF(St05SpawnCycle, flags) == 0, spawn_cycle_flags);
+STATIC_ASSERT(STG_OFF(St05SpawnCycle, timer) == 4, spawn_cycle_timer);
+
 void func_8011C09C(StgRec *rec) {
     s32 mode;
     u16 timer;
-    u16 *flags = &rec->f440; /* kept in a register (s1) across the switch and read back at the end; a plain rec->f440 re-reads through s0 */
+    St05SpawnCycle *cycle = (St05SpawnCycle *)((u8 *)rec + 0x440); /* PS1-layout */
 
     if (rec->f0B == 0) {
         rec->f0B = 1;
@@ -1610,30 +1617,27 @@ void func_8011C09C(StgRec *rec) {
         case 0:
             if (rec->fA4 == 0x10) {
                 rec->state += 1;
-                *(u16 *)((u8 *)rec + 0x444) /* PS1-layout */ = 0;
+                cycle->timer = 0;
             }
             break;
         case 1:
-            timer = *(u16 *)((u8 *)rec + 0x444) /* PS1-layout */ + 1;
-            *(u16 *)((u8 *)rec + 0x444) /* PS1-layout */ = timer;
+            timer = cycle->timer + 1;
+            cycle->timer = timer;
             if (!(timer & 3)) {
                 func_8011CE1C(rec);
             }
-            if (*(s16 *)((u8 *)rec + 0x444) /* PS1-layout */ >= 0x3D) {
-                rec->f440 |= 1;
+            if ((s16)cycle->timer >= 0x3D) {
+                cycle->flags |= 1;
             }
             break;
         }
     }
     mode = 0x10;
-    if (!(*flags & 0x400)) {
+    if (!(cycle->flags & 0x400)) {
         mode = 4;
     }
     func_8011D0E8(rec, 2, mode);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011C09C);
-#endif
 
 /* A state handler of a stage object (PS1-layout: a sub-block at +0x440 with flags +0, a halfword +2, a counter +4, mode bytes +0xE8/+0xE9, and a halfword spin at record +0x52). The first call of
  * a state sets the animation fAC to 2, 3 (with sound 0xCC) or 4 for state 0, 1 or 3. State 0, once fA7 is -1, sets the counter to 0x3C (0x78 when the flag 0x400 is set), clears the spin and
