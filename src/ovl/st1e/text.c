@@ -585,12 +585,16 @@ void func_8010033C(s32);
 #ifdef NON_MATCHING
 void func_80100D84(StgRec *arg0) {
     StgRec *temp;
+    u32 child_address;
 
     if (arg0->f10 == 0) {
         func_8010033C(5);
-        *(s8 *)PS1_P(u8, arg0->f2C) &= ~2;
-        *(s8 *)PS1_P(u8, arg0->f28) &= ~2;
-        *(s8 *)PS1_P(u8, arg0->f30) &= ~2;
+        child_address = arg0->f2C;
+        *(s8 *)PS1_P(u8, child_address) &= ~2;
+        child_address = arg0->f28;
+        *(s8 *)PS1_P(u8, child_address) &= ~2;
+        child_address = arg0->f30;
+        *(s8 *)PS1_P(u8, child_address) &= ~2;
         temp = PS1_P(StgRec, arg0->f24);
         temp->f09 = 3;
         temp->f15C = 0x20;
