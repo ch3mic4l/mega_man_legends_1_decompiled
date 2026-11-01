@@ -842,6 +842,18 @@ void func_80106E8C(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 void func_80030EE8(u8 *, StgPos *, s32);
+/* Burst state in the actor's actual +0x2E8 tail; vectors are copied through their byte representations. */
+typedef struct {
+    u8 pad0[0x44];
+    s16 turn;
+    s16 f32E;
+    u8 mode, pad49;
+    u16 f332;
+    u8 resume_mode, resume_state, flags, pad4F;
+    u16 f338;
+    u8 timer, cooldown;
+} StgBurstTail;
+PS1_LAYOUT(StgBurstTail, 0x54);
 /* Advance the attack state, launching a projectile and effect when ready. */
 void func_80106FAC(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -851,11 +863,11 @@ void func_80106FAC(StgRec *r) {
     VECTOR transformed;
     s16 pos[4];
     s32 fix[3];
-    u8 *bytes = (u8 *)r;
+    StgBurstTail *sub = (StgBurstTail *)((u8 *)r + 0x2E8); /* PS1-layout */
     s32 hit;
-    bytes[0x330] = 0; /* PS1-layout */
+    sub->mode = 0; /* PS1-layout */
     if (r->fAD != (u8)r->fAC) {
-        if (bytes[0x33b] == 0) { /* PS1-layout */
+        if (sub->cooldown == 0) { /* PS1-layout */
             func_80032304((u8 *)r, (u8)r->fAC, 0);
             r->fAD = (u8)r->fAC;
             shot = (StgRec *)func_80031518();
@@ -869,7 +881,7 @@ void func_80106FAC(StgRec *r) {
                 fix[1] = (u32)(u16)shot->pos.y << 16;
                 fix[2] = (u32)(u16)shot->pos.z << 16;
                 memcpy(pos, &shot->pos, sizeof(pos));
-                func_8002FFC4(pos, fix, (r->f56 + (s16)r->f32C) & 0xfff, 0xc00, 0, 0);
+                func_8002FFC4(pos, fix, (r->f56 + sub->turn) & 0xfff, 0xc00, 0, 0);
                 memcpy(&shot->pos, pos, sizeof(pos));
                 memcpy(&shot->f1C, fix, sizeof(fix));
                 pl->fC4 = shot->pos;
@@ -877,7 +889,7 @@ void func_80106FAC(StgRec *r) {
                 fix[1] = (u32)(u16)pl->fC4.y << 16;
                 fix[2] = (u32)(u16)pl->fC4.z << 16;
                 memcpy(pos, &pl->fC4, sizeof(pos));
-                func_8002FFC4(pos, fix, (r->f56 + (s16)r->f32C) & 0xfff, 0x2000, 0, 0);
+                func_8002FFC4(pos, fix, (r->f56 + sub->turn) & 0xfff, 0x2000, 0, 0);
                 memcpy(&pl->fC4, pos, sizeof(pos));
                 memcpy((u8 *)r + 0x318 /* PS1-layout */, fix, sizeof(fix));
                 pl->fC4.y = (u16)pl->fC4.y + 0x50;
@@ -889,33 +901,33 @@ void func_80106FAC(StgRec *r) {
                 }
             }
         } else {
-            bytes[0x33b]--; /* PS1-layout */
-            memcpy(&probe, bytes + 0x310 /* PS1-layout */, sizeof(probe));
-            memcpy(&transformed, bytes + 0x318 /* PS1-layout */, sizeof(transformed));
-            hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + (s16)r->f32C);
-            memcpy(bytes + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
+            sub->cooldown--; /* PS1-layout */
+            memcpy(&probe, (u8 *)r + 0x310 /* PS1-layout */, sizeof(probe));
+            memcpy(&transformed, (u8 *)r + 0x318 /* PS1-layout */, sizeof(transformed));
+            hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + sub->turn);
+            memcpy((u8 *)r + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
             if (!(hit & 2)) {
                 r->fAC = 0;
                 func_80032304((u8 *)r, 0, 0);
-                bytes[0x33b] = 0x1e; /* PS1-layout */
+                sub->cooldown = 0x1e; /* PS1-layout */
                 r->fAD = (u8)r->fAC;
-                r->f09 = bytes[0x334]; r->state = bytes[0x335]; /* PS1-layout */
+                r->f09 = sub->resume_mode; r->state = sub->resume_state; /* PS1-layout */
             }
         }
     } else if (r->fA7 == -1) {
-        memcpy(&probe, bytes + 0x310 /* PS1-layout */, sizeof(probe));
-        memcpy(&transformed, bytes + 0x318 /* PS1-layout */, sizeof(transformed));
-        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + (s16)r->f32C);
-        memcpy(bytes + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
-        if ((hit & 2) && bytes[0x33a] == 0) { /* PS1-layout */
+        memcpy(&probe, (u8 *)r + 0x310 /* PS1-layout */, sizeof(probe));
+        memcpy(&transformed, (u8 *)r + 0x318 /* PS1-layout */, sizeof(transformed));
+        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + sub->turn);
+        memcpy((u8 *)r + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
+        if ((hit & 2) && sub->timer == 0) { /* PS1-layout */
             r->fAC = 1; r->fAD = 0;
-            bytes[0x336] |= 4; bytes[0x33a]--; /* PS1-layout */
+            sub->flags |= 4; sub->timer--; /* PS1-layout */
         } else {
             r->fAC = 0;
             func_80032304((u8 *)r, 0, 0);
             r->fAD = (u8)r->fAC;
-            r->f09 = bytes[0x334]; r->state = bytes[0x335]; /* PS1-layout */
-            bytes[0x33b] = 0x1e; /* PS1-layout */
+            r->f09 = sub->resume_mode; r->state = sub->resume_state; /* PS1-layout */
+            sub->cooldown = 0x1e; /* PS1-layout */
         }
     }
 }
