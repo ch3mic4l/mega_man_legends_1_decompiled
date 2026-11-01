@@ -3648,19 +3648,19 @@ s16 func_8005EBC4(void);
  * the gte_ctc2_rt / _tr, gte_ldv0 and gte_mfc2_sz3q sequences fix the head), 864 bytes against 932; the original is handwritten (named temporaries,
  * the scratchpad base held across the whole body, t0 spilled to the stack). */
 s32 func_80027F78(u8 *pl, u32 *ot) {
-    SVECTOR v;
+    u16 v[4];
     u32 *m = MEMMAP_PTR(SCRATCHPAD(0x08));
     u32 *big;
     s32 z, t0, t1, t2, t6, j, r0, r1, c;
 
-    v.vx = *(u16 *)(pl + 0x3A8); /* PS1-layout: player position halfword 0x3A8. */
-    v.vy = *(u16 *)(pl + 0x3AA); /* PS1-layout: player position halfword 0x3AA. */
-    v.vz = *(u16 *)(pl + 0x3AC); /* PS1-layout: player position halfword 0x3AC. */
-    v.pad = 0;
+    v[0] = *(u16 *)(pl + 0x3A8);
+    v[1] = *(u16 *)(pl + 0x3AA);
+    v[2] = *(u16 *)(pl + 0x3AC);
+    v[3] = 0;
     D_80098554 = 0;
     gte_ctc2_rt(m);
     gte_ctc2_tr(m);
-    gte_ldv0(&v);
+    gte_ldv0(v);
     gte_ld_wait();
     gte_rtps();
     gte_mfc2_sz3q(&z);
