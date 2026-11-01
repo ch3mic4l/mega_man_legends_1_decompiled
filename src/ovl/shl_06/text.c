@@ -104,25 +104,24 @@ void func_800D8D28(StgRec *obj);
  * previous position, applies the acceleration, ages out after 0x5A steps, moves by the velocity, copies the new position to the +0x90
  * block, emits its near-object entry and cycles the glow colour through the six-row table. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the defined copy and split table access do not reproduce the PS1 instruction schedule. */
+/* FUNCTIONAL: 40 lines off, 464 / 448 B; frame, store schedule and split table access differ. */
 void func_800D8A6C(StgHdlRec *h) {
     StgRec *r = (StgRec *)h;
     u16 x, y, z;
-    u8 *bytes = (u8 *)r;
 
-    if (func_80037694(bytes, 0x20) != 0 || r->f7C != 0) {
+    if (func_80037694((u8 *)r, 0x20) != 0 || r->f7C != 0) {
         func_800D8C2C(r);
-        func_80031930(bytes);
+        func_80031930((u8 *)r);
         return;
     }
-    memcpy(bytes + 0x34 /* PS1-layout */, bytes + 0x1C /* PS1-layout */, 0x10); /* PS1-layout */
-    memcpy(bytes + 0x2C /* PS1-layout */, bytes + 0x14 /* PS1-layout */, 8); /* PS1-layout */
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f7C = 0;
     r->f44 = (u16)r->f44 + (u16)r->f4C;
     r->f46 = (u16)r->f46 + (u16)r->f4E;
     r->f48 = (u16)r->f48 + (u16)r->f50;
     if (r->f0B++ >= 0x5A) {
-        func_80031930(bytes);
+        func_80031930((u8 *)r);
         return;
     }
     r->f1C = (u32)r->f1C + ((u32)(s32)r->f44 << 8);
@@ -133,19 +132,19 @@ void func_800D8A6C(StgHdlRec *h) {
     z = r->f24 >> 16;
     r->f8C = 0x2C808080;
     r->pos.x = x;
-    memcpy(bytes + 0x90, &x, 2); /* PS1-layout */
+    ((StgPosUV *)((u8 *)r + 0x90))->x = x; /* PS1-layout */
     r->pos.y = y;
-    memcpy(bytes + 0x92, &y, 2); /* PS1-layout */
+    ((StgPosUV *)((u8 *)r + 0x90))->y = y; /* PS1-layout */
     r->pos.z = z;
-    memcpy(bytes + 0x94, &z, 2); /* PS1-layout */
+    ((StgPosUV *)((u8 *)r + 0x90))->z = z; /* PS1-layout */
     func_800D8D28(r);
     r->f09++;
     if (r->f09 >= 6) {
         r->f09 = 0;
     }
     /* The first table symbol is one word; all later words belong to the next symbol. */
-    bytes[0x96] = r->f09 ? D_800D90A0[r->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
-    bytes[0x97] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
+    ((u8 *)r)[0x96] = r->f09 ? D_800D90A0[r->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
+    ((u8 *)r)[0x97] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
