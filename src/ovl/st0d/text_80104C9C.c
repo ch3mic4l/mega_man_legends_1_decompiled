@@ -61,6 +61,8 @@ extern s16 D_800C3564;
 extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern s8 D_800C356D;
+extern u8 D_800C356E;
+extern u8 D_800C356F;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
 void func_80100D54(s8 arg0, s8 arg1);
@@ -1853,7 +1855,142 @@ void func_80107EF8(StgRec *arg0, void *arg1) {
 
 INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
 
+#ifdef NON_MATCHING
+/* The scene arguments overlap several record fields; copy their object bytes. */
+static u32 St0d_scene_arg(void *args, u32 index) {
+    u32 word;
+    memcpy(&word, (u8 *)args + index * sizeof(word), sizeof(word)); /* PS1-layout */
+    return word;
+}
+static void St0d_scene_set_latch(void *args, u32 value) {
+    memcpy((u8 *)args + 12, &value, sizeof(value)); /* PS1-layout: fourth argument word */
+}
+static s32 St0d_scene_turn(StgRec *rec, PL_WORK *player, s32 limit) {
+    SVECTOR from, to;
+    memcpy(&from, &rec->pos, sizeof(from));
+    memcpy(&to, &player->pos, sizeof(to));
+    return func_80031BEC(&from, &to, rec->f56, limit);
+}
+typedef struct {
+    s16 x, y, z, angle;
+    s8 mode;
+    u8 b9, b10;
+} St0dCamEnt;
+PS1_LAYOUT(St0dCamEnt, 12);
+
+/* Stg_camera_scene_step (proposed): holds the player during a camera scene, waits for dialogue/fades, then
+ * restores control and optionally publishes a camera request before release. */
+void func_80108040(void *object, void *args) {
+    StgRec *rec = (StgRec *)object;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    s32 turn;
+    switch (rec->f09) {
+    case 0:
+        if (player->f184 == PS1_A(rec)) {
+            s32 first = (s16)St0d_scene_turn(rec, player, 0x800);
+            s32 target[4];
+            SVECTOR from, to;
+            if (first < 0) {
+                rec->f64 = (0u - (u32)(s16)St0d_scene_turn(rec, player, 0x800)) >> 3;
+            } else {
+                rec->f64 = (s16)St0d_scene_turn(rec, player, 0x800) >> 3;
+            }
+            player->f184 = 0;
+            player->f00 &= ~2;
+            player->fBD |= 0x80;
+            target[0] = rec->f180[0].vx;
+            target[1] = rec->f180[0].vy - 0x20;
+            target[2] = rec->f180[0].vz;
+            PS1_RESIDUE(target[3]); /* The fourth camera word is undefined in the original. */
+            memcpy(&from, &player->pos, sizeof(from));
+            memcpy(&to, &rec->pos, sizeof(to));
+            Camera_move_start_scene_hold(target, 0x100,
+                (u32)func_80031198(&from, &to) + 0x800u, D_800A396C);
+            rec->f09++;
+        }
+        break;
+    case 1:
+        turn = St0d_scene_turn(rec, player, rec->f64);
+        rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
+        if ((s16)turn == 0 && func_8003A13C() == 0) {
+            u32 message = St0d_scene_arg(args, 0);
+            if (message != 0x7fffffff) {
+                func_80053A08(0, message);
+                rec->fAC = 8;
+            }
+            rec->f09++;
+        }
+        break;
+    case 2:
+        if (St0d_scene_arg(args, 0) != 0x7fffffff && (D_80098A58 & 0x08000000)) break;
+        switch ((s8)rec->f0E) {
+        case 0:
+            Camera_move_end_scene_restore(); rec->f09 = 4;
+            break;
+        case 1:
+            func_80017C30(0xa); rec->f09 = 3;
+            break;
+        case 2: {
+            u32 flag = St0d_scene_arg(args, 2);
+            if (flag == 0x7fffffff) {
+                Camera_move_end_scene_restore(); rec->f09 = 4;
+            } else if (Sce_flag_test(flag)) {
+                func_80017C30(0xa); rec->f09 = 3;
+            } else {
+                St0d_scene_set_latch(args, 0);
+                Camera_move_end_scene_restore(); rec->f09 = 4;
+            }
+            break;
+        }
+        }
+        break;
+    case 3:
+        if (D_80098A72 == 0) {
+            Camera_move_end_scene_restore(); rec->f09++;
+        }
+        break;
+    case 4:
+        if (func_8003A13C() == 0) {
+            player->fBD &= 0x7f;
+            player->f00 |= 2;
+            rec->f09++;
+        }
+        break;
+    case 5: {
+        u32 set_flag = St0d_scene_arg(args, 1);
+        if (set_flag != 0x7fffffff) {
+            u32 flag = St0d_scene_arg(args, 2);
+            if (flag == 0x7fffffff || Sce_flag_test(flag)) func_8001DA8C(set_flag);
+        }
+        if (St0d_scene_arg(args, 3) == 1) {
+            u32 address = St0d_scene_arg(args, 4);
+            if (address != 0x7fffffff) {
+                St0dCamEnt *entry = PS1_P(St0dCamEnt, address);
+                s16 angle;
+                D_800C356C = entry->mode;
+                D_800C356E = entry->b9;
+                D_800C356F = entry->b10;
+                D_800C3560 = entry->x;
+                D_800C3562 = entry->y;
+                D_800C3564 = entry->z;
+                angle = entry->angle;
+                D_800C3571 = 0xff;
+                D_800C356D = 0;
+                D_800C3570 = 2;
+                D_800C356A = angle;
+            }
+            func_80031824((u8 *)rec);
+        } else {
+            St0d_scene_set_latch(args, 1);
+            rec->f09 = 0;
+        }
+        break;
+    }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_80108040);
+#endif
 
 /* Stg_rowtab_create: takes a free object record (func_80031418; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
  * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
@@ -3454,15 +3591,21 @@ void func_8010B27C(StgRec *rec) {
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
 #ifdef NON_MATCHING
 extern s32 D_801124B0[];
-/* Packet words shared by the two effects.  The original leaves word 4's upper half undefined. */
-static void Stg_famport_packet(u32 *packet, u16 x, u16 y, u16 z, u32 w6) {
+/* Read the signed word offset in PS1 RAM, including offsets before the named base. */
+static __inline__ u32 Stg_packet_table_value(s8 index) {
+    u32 value;
+    memcpy(&value, PS1_P(u32, PS1_A(D_801124B0) + (u32)((s32)index * 4)), sizeof(value));
+    return value;
+}
+/* Packet words shared by the two effects; word 4 has a defined zero upper half. */
+static __inline__ void Stg_famport_vector_packet(u32 *packet, const SVECTOR *position, u32 w6) {
     packet[1] = 0x2EF0A0A0;
     packet[3] = 0x3D484080;
     packet[5] = 0x000E409F;
     packet[7] = 0x5F80;
     packet[9] = 0x5F9F;
-    packet[2] = x | ((u32)y << 16);
-    packet[4] = z;
+    memcpy(&packet[2], position, 4);
+    packet[4] = (u16)position->vz;
     packet[8] = 0;
     packet[6] = w6;
 }
@@ -3472,24 +3615,24 @@ void func_8010B29C(void *record, s32 arg1, s8 arg2) {
     s32 k = step * 15;
     s32 a = ((u32)arg1 + step * 16 + 0x400u) & 0xFFF;
     s32 b;
-    u16 x, y, z;
+    SVECTOR position;
     u32 *packet;
 
-    x = (u16)(u32)arg0->f1C + ((rsin(a) * k) >> 12); /* PS1-layout */
-    z = (u16)arg0->f20 + ((rcos(a) * k) >> 12); /* PS1-layout */
-    y = (u16)((u32)arg0->f1C >> 16); /* PS1-layout */
+    position.vx = (u16)(u32)arg0->f1C + ((rsin(a) * k) >> 12); /* PS1-layout */
+    position.vz = (u16)arg0->f20 + ((rcos(a) * k) >> 12); /* PS1-layout */
+    position.vy = (u16)((u32)arg0->f1C >> 16); /* PS1-layout */
     if (step < 0x11) {
-        y -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
+        position.vy -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
     }
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, *PS1_P(u32, PS1_A(D_801124B0) + (s32)arg0->f0D * 4) - (u32)(step * 2));
+    Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(arg0->f0D) - (u32)(step * 2));
 
     b = (a - 0x800 - step * 32) & 0xFFF;
     k = (s16)k;
-    x = (u16)(u32)arg0->f1C + ((rsin(b) * k) >> 12); /* PS1-layout */
-    z = (u16)arg0->f20 + ((rcos(b) * k) >> 12); /* PS1-layout */
+    position.vx = (u16)(u32)arg0->f1C + ((rsin(b) * k) >> 12); /* PS1-layout */
+    position.vz = (u16)arg0->f20 + ((rcos(b) * k) >> 12); /* PS1-layout */
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, *PS1_P(u32, PS1_A(D_801124B0) + (s32)arg0->f0D * 4) - (u32)(step * 2));
+    Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(arg0->f0D) - (u32)(step * 2));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B29C);
@@ -3560,24 +3703,24 @@ void func_8010B6E8(StgRec *arg0, s32 arg1, s8 arg2) {
     s32 ang = (s16)arg1;
     s32 a = ((u32)arg1 + 0x400u) & 0xFFF;
     s32 b;
-    u16 x, y, z;
+    SVECTOR position;
     u32 *packet;
 
-    x = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
-    z = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
-    y = (u16)((u32)arg0->f1C >> 16) + step * 4; /* PS1-layout */
-    x += (rsin(a) * 100) >> 12;
-    z += (rcos(a) * 100) >> 12;
+    position.vx = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    position.vz = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    position.vy = (u16)((u32)arg0->f1C >> 16) + step * 4; /* PS1-layout */
+    position.vx += (rsin(a) * 100) >> 12;
+    position.vz += (rcos(a) * 100) >> 12;
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, 0x80 - step * 4);
+    Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
 
     b = (a - 0x800) & 0xFFF;
-    x = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
-    z = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
-    x += (rsin(b) * 100) >> 12;
-    z += (rcos(b) * 100) >> 12;
+    position.vx = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    position.vz = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    position.vx += (rsin(b) * 100) >> 12;
+    position.vz += (rcos(b) * 100) >> 12;
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, 0x80 - step * 4);
+    Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B6E8);

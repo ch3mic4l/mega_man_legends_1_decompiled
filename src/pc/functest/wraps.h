@@ -56,6 +56,7 @@ typedef void FtEnv(u8 *src, u8 *p);              /* func_800371A0 */
 typedef void FtMode(s32 arg);                    /* func_8005DC10 */
 typedef void FtRow(void *a, void *b);            /* func_8001E4C4 */
 typedef void FtNone(void);                       /* st05__func_80107DB4 */
+extern FtNone *ft_hook_st0c_entry_tail;
 
 /* Query doubles belong to their requesting test; other tests run these queries. */
 typedef u32 FtBusyQuery(void);
@@ -288,6 +289,7 @@ enum {
     FTG_ST03_1524, FTG_ST03_1A50,
     /* the 424 B family copies of st03_func_8011137C: the snap and step callees of the walker's heading step in st12, st1b, st05, st08, st19 (walker424.h) */
     FTG_ST12_70D0, FTG_ST12_75FC,
+    FTG_ST0C_9B1C, FTG_ST0C_A048, FTG_FAMPORT2_DAMAGE,
     FTG_ST1B_A528, FTG_ST1B_AA54,
     FTG_ST05_3A20, FTG_ST05_3F4C,
     /* st1d_func_8010D27C.c (a stage record's set-up): main's colour-table reset func_8003354C (--wrap) and the overlay's per-frame step func_8010D424 (C, FTG_D) */
@@ -509,4 +511,6 @@ typedef VECTOR *FtApplyMatrixLV(MATRIX *, VECTOR *, VECTOR *);
 extern FtTransposeMatrix *ft_hook_TransposeMatrix;
 extern FtApplyMatrixLV *ft_hook_ApplyMatrixLV;
 
+extern int ft_st0c_walker_wrap;
+extern int ft_famport2_actor_wrap;
 #endif

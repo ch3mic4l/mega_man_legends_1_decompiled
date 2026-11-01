@@ -81,7 +81,19 @@ static void event(Log *l, const u8 *ram, int kind, long long a, long long b, lon
 }
 
 static void h_move(u8 *rec, s32 a, s32 b, s32 c) { event(curlog, ps1ram, K_MOVE, hoff(rec), a, (long long)(((unsigned long long)(u32)b << 32) | (u32)c)); }
-static s32 h_bear(SVECTOR *a, SVECTOR *b) { event(curlog, ps1ram, K_BEAR, hoff(a), hoff(b), 0); return ret_bear; }
+static s32 h_bear(SVECTOR *a, SVECTOR *b) {
+#ifdef WK_LOCAL_BEARING
+    /* This copy passes independent, correctly typed values to the value-only
+     * bearing routine. Verify both complete vectors before normalizing the log. */
+    u32 point = ps1ram[REC + 0xEC];
+    FT_CHECK(memcmp(a, ps1ram + REC + 0x14, sizeof *a) == 0);
+    FT_CHECK(memcmp(b, ps1ram + TAB + point * 8, sizeof *b) == 0);
+    event(curlog, ps1ram, K_BEAR, REC + 0x14, TAB + point * 8, 0);
+#else
+    event(curlog, ps1ram, K_BEAR, hoff(a), hoff(b), 0);
+#endif
+    return ret_bear;
+}
 static long long h_gen(int kind, long long a, long long b, long long c) {
     (void)b;
     (void)c;
@@ -170,6 +182,15 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     h = (u32)((s32)a + delta[nxt(&s) % (sizeof delta / sizeof delta[0])]);
     if ((nxt(&s) & 7) == 0)
         h = nxt(&s) & 0xFFFFu;
+    #ifdef WK_LOCAL_BEARING
+    /* Explicit below/equal/above cases for both the half-turn and step limits. */
+    if (seed >= 0x7000u && seed < 0x7000u + 12u * 7u) {
+        static const s32 gaps[] = {0x7FF, 0x800, 0x801, -0x7FF, -0x800, -0x801,
+                                  0x13, 0x14, 0x15, -0x13, -0x14, -0x15};
+        a = 0x400;
+        h = a + gaps[(seed - 0x7000u) / 7u];
+    }
+#endif
     wr16(ps1ram + REC + 0x56, a);
     wr16(ps1ram + REC + 0xE4, h);
     e6 = nxt(&s) & 0xFFFFu;
@@ -190,7 +211,13 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_func_80031198 = h_bear;
     ft_gen_hook = h_gen;
+#ifdef WK_LOCAL_BEARING
+    ft_st0c_walker_wrap = 1;
+#endif
     step((StgRec *)(ps1ram + REC));
+#ifdef WK_LOCAL_BEARING
+    ft_st0c_walker_wrap = 0;
+#endif
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_func_80031198 = NULL;
     ft_gen_hook = NULL;

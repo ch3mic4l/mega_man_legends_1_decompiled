@@ -365,7 +365,8 @@ would tell the orchestrator the worker is done when it may still be editing.
    pane with the path and one line.
 5. If CHANGES REQUESTED: orchestrator gives the coder a fix task naming a new report path with the
    next attempt number (`.team/foo-r2-report.md`); go to 1 with that number.
-6. On APPROVE: orchestrator (or coder, if told to) commits per CLAUDE.md's commit rules.
+6. On APPROVE: orchestrator (or coder, if told to) commits per CLAUDE.md's commit rules. At the merge the orchestrator writes the lane's
+   `docs/claims.md` row its final state (done, merge SHA, final farm figures) in the `[docs]` commit, and `tools/claimslint.py` must pass.
 
 ## Herdr restarts
 

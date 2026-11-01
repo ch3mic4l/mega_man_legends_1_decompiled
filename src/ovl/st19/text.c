@@ -3009,8 +3009,7 @@ void func_80106238(StgRec *rec) {
     work->timer = 0xC;
     work->mode = 8;
     if (choice == 0xFF) {
-        /* NEEDED: reuse the dead bearing selector as the fallback cursor (14 lines, 616/616 B).
-         * Four means either the row is exhausted or a valid choice has ended the search. */
+        /* NEEDED: a hit ends the search by setting the reused selector to 4 (14 lines, 616/616 B). */
         direction = 0;
         do {
             choice = D_80117B04[work->direction * 4 + direction];
