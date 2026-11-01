@@ -1994,46 +1994,47 @@ void func_8011C9B0(StgRec *arg0) {
 s32 func_800302E4(u8 *, u8 *);
 void func_80037738(s32 a, s32 b);
 
-/* Spawns an effect record from func_80031618 (kind 7, bytes 2 and 3 = 0x80 and 0xFE) at pos.x + (rsin(f56 + 0x800) * (state + 4) >> 6) and
- * pos.z + (rcos(f56 + 0x800) * (state + 4) >> 6), with y = -1. It then clears bit 0x40 of f440 when the distance func_800302E4 returns from
- * pos to the effect's position copy exceeds the word at +0x520 plus 0x200 and state is 0x3D or more; and clears it again when func_80049C54
- * at that copy returns a hit and either func_80037BB4(hit) is nonzero (func_80037738(hit, 0x190) is called too) or func_80048EA4 returns
- * less than -0x80. If func_80031618 returns NULL these tests still run, with address 0x24 as the copy. */
+/* Spawns a radial effect whose radius grows with the actor's state. Distance
+ * and collision results clear mask 0x40 of f440. The original still probes
+ * address 0x24 after allocation failure; that path currently aborts on PC. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the defined plain form is 39 lines off / score 426, 440 B against
+ * 440 B, so the closer-only task rule retains this early flag pointer and reused
+ * address/cosine local. The new fixture checks successful allocation and kills
+ * the state-boundary mutant; allocation failure is a separately recorded abort. */
 void func_8011CC64(StgRec *rec) {
-    StgFx *fx;
+    StgFx *effect;
     s32 pos; /* PS1 address of the new effect's position (+0x14), 0 while there is no effect; it also holds the rcos result meanwhile (one variable for both, as the original's register allocation has it) */
-    StgPos p;
-    s32 hit;
-    s32 prod;
+    StgPos position;
+    s32 hit_mask;
+    s32 radial_product;
     u16 *flags = &rec->f440; /* the flag word's address taken up front, held in a register across the calls: needed for the match */
 
     pos = 0;
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        fx->kind = 7;
-        fx->f2 = 0x80;
-        fx->f3 = 0xFE;
+    effect = (StgFx *)func_80031618();
+    if (effect != NULL) {
+        effect->kind = 7;
+        effect->f2 = 0x80;
+        effect->f3 = 0xFE;
         pos = rcos(rec->f56 + 0x800);
-        PS1_RESIDUE(p.w);
-        prod = rsin(rec->f56 + 0x800) * (rec->state + 4);
-        p.x = rec->pos.x + (prod >> 6);
-        p.y = -1;
-        p.z = rec->pos.z + ((pos * (rec->state + 4)) >> 6);
-        pos = (s32)PS1_A(fx) + 0x14;
-        fx->f38 = p;
+        PS1_RESIDUE(position.w);
+        radial_product = rsin(rec->f56 + 0x800) * (rec->state + 4);
+        position.x = rec->pos.x + (radial_product >> 6);
+        position.y = -1;
+        position.z = rec->pos.z + ((pos * (rec->state + 4)) >> 6);
+        pos = (s32)PS1_A(effect) + 0x14;
+        effect->f38 = position;
     }
     if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P(u8, pos + 0x24)) > *(u32 *)((u8 *)rec + 0x520) + 0x200 && rec->state >= 0x3D) { /* PS1-layout */
         rec->f440 &= 0xFFBF;
     }
     pos += 0x24; /* the effect's position copy at +0x38 */
-    hit = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
-    if (hit != 0) {
-        if ((s16)func_80037BB4(hit) != 0) { /* the earlier s16 declaration sign-extended the result; kept for the match */
-            func_80037738(hit, 0x190);
+    hit_mask = func_80049C54(PS1_P(u8, pos), PS1_P(u8, pos), NULL, 0xFFFF);
+    if (hit_mask != 0) {
+        if ((s16)func_80037BB4(hit_mask) != 0) { /* The asm tests the low signed halfword. */
+            func_80037738(hit_mask, 0x190);
             *flags &= 0xFFBF;
-        } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)fx + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
+        } else if (func_80048EA4(PS1_P(u8, pos), NULL, 0, *((u8 *)effect + 1)) < -0x80) { /* PS1-layout: the unnamed byte at +1 */
             *flags &= 0xFFBF;
         }
     }
