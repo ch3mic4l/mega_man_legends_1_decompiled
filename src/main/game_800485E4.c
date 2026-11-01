@@ -2607,21 +2607,42 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004EF90);
  * the box, cuts the corners by the distance of the point from the middle of the sides scaled by 0x16A1 / 0x1000 (1.4143, the diagonal), then clamps the
  * cut box to the moved box with a 53 / 256 (0.207) inset and stores it in 0xF0, 0xF8, 0xF4, 0xFC (x low: replaced by x0 when below x0; x high and y high: replaced by the
  * edge when above it; y low: replaced by y0 when y0 is below it, as the asm compares at 0x8004F3FC). Returns 1 when the point is inside the cut box, else 0. */
+/* Scratchpad octagon work block, 0xC0..0x12B. */
+typedef struct {
+    s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
+    s16 xl; u16 reserved32; s16 yt; u16 reserved36;
+    s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
+    u16 x1, x0, y1, y0;
+} OctagonWork;
+PS1_LAYOUT(OctagonWork, 0x6C);
+typedef struct { u16 x0, x1, y0, y1; } OctagonBox;
+PS1_LAYOUT(OctagonBox, 8);
 s32 func_8004F150(s16 *box) {
-    s16 x0, x1, y0, y1, px, py, f;
+    OctagonWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    const OctagonBox *bounds = (const OctagonBox *)box;
+    s32 x0, x1, y0, y1;
+    s16 px, py, f;
     s32 dx, dy, m, d, cx, cy, xl, xr, yt, yb, ix, iy;
 
-    x0 = box[0];
-    x1 = box[1];
-    y0 = box[2];
-    y1 = box[3];
-    box[0] = x0 = x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-    box[1] = x1 = x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-    box[2] = y0 = y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-    box[3] = y1 = y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    x0 = bounds->x0;
+    x1 = bounds->x1;
+    y0 = bounds->y0;
+    y1 = bounds->y1;
+    x0 -= work->x0;
+    box[0] = x0;
+    x0 = (s16)x0;
+    x1 -= work->x1;
+    box[1] = x1;
+    x1 = (s16)x1;
+    y0 -= work->y0;
+    box[2] = y0;
+    y0 = (s16)y0;
+    y1 -= work->y1;
+    box[3] = y1;
+    y1 = (s16)y1;
+    px = work->px;
     if (x0 < px && px < x1) {
-        py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        py = work->py;
         if (y0 < py && py < y1) {
             dy = y1 - y0;
             m = y0 + dy / 2;
@@ -2631,38 +2652,38 @@ s32 func_8004F150(s16 *box) {
             }
             cx = (((d * (x1 - x0)) / dy) * 0x16A1) >> 12;
             dx = x1 - x0;
-            px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+            px = work->px;
             m = x0 + dx / 2;
             d = m - px;
             if (d < 0) {
                 d = px - m;
             }
             cy = (((d * (y1 - y0)) / dx) * 0x16A1) >> 12;
-            px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+            px = work->px;
             xl = x0 + cx;
             xr = x1 - cx;
             if (xl < px && px < xr) {
                 yt = y0 + cy;
-                py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+                py = work->py;
                 yb = y1 - cy;
                 if (yt < py && py < yb) {
                     ix = ((x1 - x0) * 0x35) >> 8;
-                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = f = xl - ix;
+                    work->xl = f = xl - ix;
                     if (f < x0) {
-                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = x0;
+                        work->xl = x0;
                     }
-                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = f = xr + ix;
+                    work->xr = f = xr + ix;
                     if (x1 < f) {
-                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = x1;
+                        work->xr = x1;
                     }
                     iy = ((y1 - y0) * 0x35) >> 8;
-                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = f = yt - iy;
+                    work->yt = f = yt - iy;
                     if (y0 < f) {
-                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = y0;
+                        work->yt = y0;
                     }
-                    *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = f = yb + iy;
+                    work->yb = f = yb + iy;
                     if (y1 < f) {
-                        *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = y1;
+                        work->yb = y1;
                     }
                     return 1;
                 }
