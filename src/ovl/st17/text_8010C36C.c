@@ -3569,41 +3569,41 @@ void func_801130C4(StgFx *arg0) {
 
 /* Effect handler like func_8011338C: every fifth frame spawns a record at the position stored at +0x44, jittered by one
  * rand() word (x and z get a signed 9-bit offset, y is raised by 0x400 less a byte); after 41 frames calls func_80031988. */
-void func_80113234(StgFx *arg0) {
+void func_80113234(StgFx *self) {
     StgFx *fx;
     StgPos *p;
-    u32 r;
-    s16 r2;
+    u32 rnd;
+    s16 rnd16;
     s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 7 differing lines) */
     s16 dz;
 
-    if ((s8)arg0->f0E % 5 == 0) {
+    if ((s8)self->f0E % 5 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x41;
             fx->f0D = 2;
-            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)self + 0x44) /* PS1-layout */);
             p = &fx->f38;
-            r = rand();
-            r2 = r;
-            dx = (r2 >> 2) & 0x1FF;
-            if (!(r & 1)) {
+            rnd = rand();
+            rnd16 = rnd;
+            dx = (rnd16 >> 2) & 0x1FF;
+            if (!(rnd & 1)) {
                 dx = -dx;
             }
-            dz = (r2 >> 6) & 0x1FF;
-            if (!((r2 >> 4) & 1)) {
+            dz = (rnd16 >> 6) & 0x1FF;
+            if (!((rnd16 >> 4) & 1)) {
                 dz = -dz;
             }
             p->x += dx;
-            p->y += 0x400 - ((r2 >> 8) & 0xFF);
+            p->y += 0x400 - ((rnd16 >> 8) & 0xFF);
             p->z += dz;
         }
     }
-    arg0->f0E++;
-    if ((s8)arg0->f0E == 0x29) {
-        func_80031988((u8 *)arg0);
+    self->f0E++;
+    if ((s8)self->f0E == 0x29) {
+        func_80031988((u8 *)self);
     }
 }
 
@@ -3707,41 +3707,41 @@ void func_80113528(StgFx *arg0) {
 
 /* Twin of func_80113234: every fifth frame spawns a record at the position stored at +0x44, jittered by one rand() word
  * (x and y get a signed 9-bit offset, z is lowered by 0x280 less a byte); after 51 frames calls func_80031988. */
-void func_801136C4(StgFx *arg0) {
+void func_801136C4(StgFx *self) {
     StgFx *fx;
     StgPos *p;
-    u32 r;
-    s16 r2;
+    u32 rnd;
+    s16 rnd16;
     s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 19 differing lines) */
     s16 dy;
 
-    if ((s8)arg0->f0E % 5 == 0) {
+    if ((s8)self->f0E % 5 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x41;
             fx->f0D = 2;
-            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)self + 0x44) /* PS1-layout */);
             p = &fx->f38;
-            r = rand();
-            r2 = r;
-            dx = (r2 >> 2) & 0x1FF;
-            if (!(r & 1)) {
+            rnd = rand();
+            rnd16 = rnd;
+            dx = (rnd16 >> 2) & 0x1FF;
+            if (!(rnd & 1)) {
                 dx = -dx;
             }
-            dy = (r2 >> 6) & 0x1FF;
-            if (!((r2 >> 4) & 1)) {
+            dy = (rnd16 >> 6) & 0x1FF;
+            if (!((rnd16 >> 4) & 1)) {
                 dy = -dy;
             }
             p->x += dx;
             p->y += dy;
-            p->z += ((r2 >> 8) & 0xFF) - 0x280;
+            p->z += ((rnd16 >> 8) & 0xFF) - 0x280;
         }
     }
-    arg0->f0E++;
-    if ((s8)arg0->f0E == 0x33) {
-        func_80031988((u8 *)arg0);
+    self->f0E++;
+    if ((s8)self->f0E == 0x33) {
+        func_80031988((u8 *)self);
     }
 }
 
