@@ -641,6 +641,7 @@ void functest_st0c_func_801028DC(void);
 void functest_st11_func_80101218(void);
 
 void functest_st11_func_801022CC(void);
+void functest_st11_func_801076F8(void);
 
 #endif
 
