@@ -1967,21 +1967,21 @@ void func_80103A4C(void) {
             D_80139716 = first_cursor + 1;
         }
     }
-    cursors[0] = PS1_P(u8, *(u32 *)(cursors + 8))[(s8)cursors[2]];
-    cursors[1] = cursors[0];
-    second_cursor = cursors[5];
-    if (PS1_P(s8, *(u32 *)(cursors + 0xC))[second_cursor + 1] != 0x7E) {
-        if (PS1_P(s8, *(u32 *)(cursors + 0xC))[second_cursor + 1] == 0x7F) {
-            cursors[5] = 0;
+    cursors[0] = PS1_P(u8, *(u32 *)(cursors + 8))[(s8)cursors[2]]; /* PS1-layout */
+    cursors[1] = cursors[0]; /* PS1-layout */
+    second_cursor = cursors[5]; /* PS1-layout */
+    if (PS1_P(s8, *(u32 *)(cursors + 0xC))[second_cursor + 1] != 0x7E) { /* PS1-layout */
+        if (PS1_P(s8, *(u32 *)(cursors + 0xC))[second_cursor + 1] == 0x7F) { /* PS1-layout */
+            cursors[5] = 0; /* PS1-layout */
         } else {
-            cursors[5] = second_cursor + 1;
+            cursors[5] = second_cursor + 1; /* PS1-layout */
         }
     }
-    current_byte = PS1_P(u8, *(u32 *)(cursors + 0xC))[(s8)cursors[5]];
-    cursors[3] = current_byte;
-    player->f168 = cursors[0];
-    cursors[4] = current_byte;
-    player->f169 = cursors[3];
+    current_byte = PS1_P(u8, *(u32 *)(cursors + 0xC))[(s8)cursors[5]]; /* PS1-layout */
+    cursors[3] = current_byte; /* PS1-layout */
+    player->f168 = cursors[0]; /* PS1-layout */
+    cursors[4] = current_byte; /* PS1-layout */
+    player->f169 = cursors[3]; /* PS1-layout */
 }
 
 /* Sets D_800C356C = -1, D_800C356E = 0x1A, D_800C356F = event_index, D_800C3560 = field_3560, D_800C3562 =
