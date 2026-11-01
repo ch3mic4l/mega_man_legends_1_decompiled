@@ -1,3 +1,4 @@
+void functest_st13_func_80102280(void);
 void functest_st08_func_8010BECC(void);
 void functest_st08_func_80105D54(void);
 void functest_st05_func_8011CE1C(void);
@@ -27,6 +28,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_func_8010BECC", functest_st08_func_8010BECC},
     {"st08_func_80105D54", functest_st08_func_80105D54},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},

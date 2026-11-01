@@ -168,6 +168,9 @@ extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 t
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 /* st08_func_8010BECC: private hook, inactive for every other fixture. */
 extern FtGenHook *ft_hook_st08_hit;
+/* st13_func_80102280: private typed call boundaries. */
+extern FtGenHook *ft_hook_st13_hit;
+enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
 enum { FTG_ST08_BCBC = 5001, FTG_ST08_BD3C, FTG_ST08_31418 };
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
