@@ -415,27 +415,21 @@ extern s16 D_800B55B0[], D_800B55B2[], D_800B55B4[], D_800B55C8[], D_800B55CA[],
 typedef struct { u16 angle[8], counter[8]; } RadialArmState;
 PS1_LAYOUT(RadialArmState, 0x20);
 void func_80047EC8(u8 *rec) {
-    typedef struct {
-        u8 head[3], side; u8 reserved04[0x18];
-        u16 x, y, z; u8 reserved22[6]; RadialArmState arms;
-    } RadialRecord;
-    PS1_LAYOUT(RadialRecord, 0x48);
-    RadialRecord *radial = (RadialRecord *)rec;
     u8 arm; /* NEEDED: the asm masks the arm and segment indices to 8 bits at each loop test. */
     u8 segment;
-    RadialArmState *arms = &radial->arms; /* PS1-layout: angle/counter state. */
+    RadialArmState *arms = (RadialArmState *)(rec + 0x28); /* PS1-layout: angle/counter state. */
     if ((u8)func_800482A8(rec)) return;
     /* PS1-layout: base position at +1C, selected from the player attachment. */
-    if (radial->side) {
+    if (rec[3]) {
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
-        radial->x = D_800B55B0[0];
-        radial->y = D_800B55B2[0];
-        radial->z = D_800B55B4[0];
+        *(u16 *)(rec + 0x1C) = D_800B55B0[0];
+        *(u16 *)(rec + 0x1E) = D_800B55B2[0];
+        *(u16 *)(rec + 0x20) = D_800B55B4[0];
     } else {
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
-        radial->x = D_800B55C8[0];
-        radial->y = D_800B55CA[0];
-        radial->z = D_800B55CC[0];
+        *(u16 *)(rec + 0x1C) = D_800B55C8[0];
+        *(u16 *)(rec + 0x1E) = D_800B55CA[0];
+        *(u16 *)(rec + 0x20) = D_800B55CC[0];
     }
     for (arm = 0; arm < 8; arm++) {
         u8 last = 0;
@@ -446,7 +440,7 @@ void func_80047EC8(u8 *rec) {
         arms->counter[arm]++;
         if ((s16)arms->counter[arm] >= 8) arms->counter[arm] = 0;
         /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
-        if (radial->side) {
+        if (rec[3]) {
             s32 jitter = rand() & 255;
             arms->angle[arm] = (((PL_WORK *)D_800B51B0)->rot.y + 0x80 + jitter) & 0xFFF;
         } else {
@@ -456,14 +450,14 @@ void func_80047EC8(u8 *rec) {
         for (segment = 0; segment < (s16)arms->counter[arm] * 2; segment++) {
             SVECTOR start, end;
             /* PS1-layout: effect record: state bytes +0..C; matrix +18..37, position +38..3D, scale +3E, color +40, velocity +44/+46; radial base +1C..21, angles +28, counters +38. */
-            start.vx = radial->x + (rsin(arms->angle[arm]) * radius >> 12);
-            start.vz = radial->z + (rcos(arms->angle[arm]) * radius >> 12);
-            start.vy = radial->y - ((rsin(phase) * amplitude >> 12) - 16);
+            start.vx = *(u16 *)(rec + 0x1C) + (rsin(arms->angle[arm]) * radius >> 12);
+            start.vz = *(u16 *)(rec + 0x20) + (rcos(arms->angle[arm]) * radius >> 12);
+            start.vy = *(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16);
             radius += step;
             phase = (segment + 1) * 64;
-            end.vx = radial->x + (rsin(arms->angle[arm]) * radius >> 12);
-            end.vz = radial->z + (rcos(arms->angle[arm]) * radius >> 12);
-            end.vy = radial->y - ((rsin(phase) * amplitude >> 12) - 16);
+            end.vx = *(u16 *)(rec + 0x1C) + (rsin(arms->angle[arm]) * radius >> 12);
+            end.vz = *(u16 *)(rec + 0x20) + (rcos(arms->angle[arm]) * radius >> 12);
+            end.vy = *(u16 *)(rec + 0x1E) - ((rsin(phase) * amplitude >> 12) - 16);
             if (rand() & 1) {
                 u32 *packet = func_8002D4B8();
                 packet[1] = 0x52104080;
