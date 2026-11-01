@@ -27,7 +27,8 @@ you run it for the first time or change it. Most used:
 
 ## Environment
 - Run project Python as `.venv/bin/python` (the `tools/*.py` too): their `env python3` shebang would start system Python, which lacks the dependencies.
-- MIPS tools: `mipsel-linux-gnu-{cpp,as,ld,objdump}` from apt. Do **not** install `gcc-mipsel-linux-gnu` (conflicts with `gcc-multilib`).
+- MIPS tools: `mipsel-linux-gnu-{as,ld,objdump}` from apt; cpp is `configure.CPP` (`mipsel-linux-gnu-cpp`, else host `cpp-12`:
+  Ubuntu 26.04 has no MIPS cpp; proven byte-identical 2026-11-01; `MML_CPP` overrides). Do **not** install `gcc-mipsel-linux-gnu` (conflicts with `gcc-multilib`).
   The PC build is 64-bit host gcc; no i386/multiarch packages (user decision 2026-10-01).
 - PS1 compilers: `bin/gcc-<ver>/cc1`. Build parallelism: `nice`, at most 16 jobs.
 - Put temporary files in the session scratchpad, never in the repo.

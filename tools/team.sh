@@ -160,12 +160,15 @@ CODER2_NAME="$TEAM_PREFIX-coder2"
 CODER3_NAME="$TEAM_PREFIX-coder3"
 CODER4_NAME="$TEAM_PREFIX-coder4"
 CODER5_NAME="$TEAM_PREFIX-coder5"
+# The coders (user 2026-11-01, config/team-profiles.yaml profile opus): every coder Claude Opus 5.5 at high effort
+# (was Sonnet 5.5 for coders 1-4). MML_CODER_MODEL overrides coders 1-4; MML_CODER5_MODEL / MML_CODER6_MODEL their own.
+CODER_MODEL=${MML_CODER_MODEL:-claude-opus-5-5}
 CODER5_MODEL=${MML_CODER5_MODEL:-claude-opus-5-5}     # MML_CODER5_MODEL overrides (user 2026-10-22: Opus 5.5 trial)
 CODER6_NAME="$TEAM_PREFIX-coder6"
 CODER6_MODEL=${MML_CODER6_MODEL:-claude-opus-5-5}     # lane 6 (user 2026-10-23): Opus 5.5 on main's big FUNCTIONALs
-# The reviewers (user 2026-10-30, config/team-profiles.yaml profile cross): Claude Opus 5.5 at medium effort, reviewing the
-# Codex coders' work (was Codex gpt-6.1-sol medium, profile classic). MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
-REVIEWER_MODEL=${MML_REVIEWER_MODEL:-claude-opus-5-5}
+# The reviewers (user 2026-11-01, config/team-profiles.yaml profile opus): Codex gpt-6.1-sol at medium effort, reviewing the
+# Claude coders' work (Claude Opus 5.5 medium 2026-10-30..11-01, profile cross). MML_REVIEWER_MODEL / MML_REVIEWER_EFFORT override.
+REVIEWER_MODEL=${MML_REVIEWER_MODEL:-gpt-6.1-sol}
 REVIEWER_EFFORT=${MML_REVIEWER_EFFORT:-medium}
 REVIEWER_NAME="$TEAM_PREFIX-reviewer"
 REVIEWER2_NAME="$TEAM_PREFIX-reviewer2"
@@ -1385,7 +1388,7 @@ lane5_discard() {
 # Step 4: start the agents.
 log "starting ${CODER_NAME} agent"
 run_herdr herdr_write "$coder_pane" "$coder_terminal" "@none" "start $CODER_NAME" start "$CODER_NAME" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-  --model claude-sonnet-5-5 --effort high -n "MML Coder" --remote-control "MML Coder" >/dev/null \
+  --model "$CODER_MODEL" --effort high -n "MML Coder" --remote-control "MML Coder" >/dev/null \
   || die "herdr agent start ${CODER_NAME}"
 log "${CODER_NAME} ready"
 
@@ -1393,11 +1396,11 @@ log "${CODER_NAME} ready"
 # without them, so a failed start or brief is a WARN (their panes are recorded in STATE_FILE, the next run closes
 # them) and the run carries on.
 # start_extra_coder NAME PANE TERMINAL TITLE [MODEL]: succeeds when the coder started (a Claude agent, the coder's flags; MODEL defaults to
-# claude-sonnet-5-5). coder5 runs on CODER5_MODEL (user 2026-10-22: an Opus 5.5 trial on the swarm's hard give-ups).
+# CODER_MODEL). coder5 runs on CODER5_MODEL (user 2026-10-22: an Opus 5.5 trial on the swarm's hard give-ups).
 start_extra_coder() {
   log "starting $1 agent"
   if run_herdr herdr_write "$2" "$3" "@none" "start $1" start "$1" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-      --model "${5:-claude-sonnet-5-5}" --effort high -n "$4" --remote-control "$4" >/dev/null; then
+      --model "${5:-$CODER_MODEL}" --effort high -n "$4" --remote-control "$4" >/dev/null; then
     log "$1 ready"
     return 0
   fi
@@ -1455,8 +1458,9 @@ select_reviewer 1
 # reused by every retry (start, /rename, brief) so a self-update caught at any point is handled the
 # same way: restart the agent in the same pane.
 start_reviewer_agent() {
-  herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "start $rv_name" start "$rv_name" --kind claude --timeout "$AGENT_TIMEOUT_MS" -- \
-    --model "$REVIEWER_MODEL" --effort "$REVIEWER_EFFORT" -n "$rv_title" --remote-control "$rv_title"
+  herdr_write "$rv_pane" "$rv_terminal" "@none|@unnamed|$rv_name" "start $rv_name" start "$rv_name" --kind codex --timeout "$AGENT_TIMEOUT_MS" -- \
+    -m "$REVIEWER_MODEL" -c model_reasoning_effort="$REVIEWER_EFFORT" -c service_tier=default -c model_auto_compact_token_limit=150000 \
+    --disable fast_mode
 }
 
 # Narrow retries: only for two specific, well-understood failures, never for arbitrary errors, which

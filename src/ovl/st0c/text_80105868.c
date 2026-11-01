@@ -842,6 +842,18 @@ void func_80106E8C(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 void func_80030EE8(u8 *, StgPos *, s32);
+/* Burst state in the actor's actual +0x2E8 tail; vectors are copied through their byte representations. */
+typedef struct {
+    u8 pad0[0x44];
+    s16 turn;
+    s16 f32E;
+    u8 mode, pad49;
+    u16 f332;
+    u8 resume_mode, resume_state, flags, pad4F;
+    u16 f338;
+    u8 timer, cooldown;
+} StgBurstTail;
+PS1_LAYOUT(StgBurstTail, 0x54);
 /* Advance the attack state, launching a projectile and effect when ready. */
 void func_80106FAC(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -851,11 +863,11 @@ void func_80106FAC(StgRec *r) {
     VECTOR transformed;
     s16 pos[4];
     s32 fix[3];
-    u8 *bytes = (u8 *)r;
+    StgBurstTail *sub = (StgBurstTail *)((u8 *)r + 0x2E8); /* PS1-layout */
     s32 hit;
-    bytes[0x330] = 0; /* PS1-layout */
+    sub->mode = 0;
     if (r->fAD != (u8)r->fAC) {
-        if (bytes[0x33b] == 0) { /* PS1-layout */
+        if (sub->cooldown == 0) {
             func_80032304((u8 *)r, (u8)r->fAC, 0);
             r->fAD = (u8)r->fAC;
             shot = (StgRec *)func_80031518();
@@ -869,7 +881,7 @@ void func_80106FAC(StgRec *r) {
                 fix[1] = (u32)(u16)shot->pos.y << 16;
                 fix[2] = (u32)(u16)shot->pos.z << 16;
                 memcpy(pos, &shot->pos, sizeof(pos));
-                func_8002FFC4(pos, fix, (r->f56 + (s16)r->f32C) & 0xfff, 0xc00, 0, 0);
+                func_8002FFC4(pos, fix, (r->f56 + sub->turn) & 0xfff, 0xc00, 0, 0);
                 memcpy(&shot->pos, pos, sizeof(pos));
                 memcpy(&shot->f1C, fix, sizeof(fix));
                 pl->fC4 = shot->pos;
@@ -877,7 +889,7 @@ void func_80106FAC(StgRec *r) {
                 fix[1] = (u32)(u16)pl->fC4.y << 16;
                 fix[2] = (u32)(u16)pl->fC4.z << 16;
                 memcpy(pos, &pl->fC4, sizeof(pos));
-                func_8002FFC4(pos, fix, (r->f56 + (s16)r->f32C) & 0xfff, 0x2000, 0, 0);
+                func_8002FFC4(pos, fix, (r->f56 + sub->turn) & 0xfff, 0x2000, 0, 0);
                 memcpy(&pl->fC4, pos, sizeof(pos));
                 memcpy((u8 *)r + 0x318 /* PS1-layout */, fix, sizeof(fix));
                 pl->fC4.y = (u16)pl->fC4.y + 0x50;
@@ -889,33 +901,33 @@ void func_80106FAC(StgRec *r) {
                 }
             }
         } else {
-            bytes[0x33b]--; /* PS1-layout */
-            memcpy(&probe, bytes + 0x310 /* PS1-layout */, sizeof(probe));
-            memcpy(&transformed, bytes + 0x318 /* PS1-layout */, sizeof(transformed));
-            hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + (s16)r->f32C);
-            memcpy(bytes + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
+            sub->cooldown--;
+            memcpy(&probe, (u8 *)r + 0x310 /* PS1-layout */, sizeof(probe));
+            memcpy(&transformed, (u8 *)r + 0x318 /* PS1-layout */, sizeof(transformed));
+            hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + sub->turn);
+            memcpy((u8 *)r + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
             if (!(hit & 2)) {
                 r->fAC = 0;
                 func_80032304((u8 *)r, 0, 0);
-                bytes[0x33b] = 0x1e; /* PS1-layout */
+                sub->cooldown = 0x1e;
                 r->fAD = (u8)r->fAC;
-                r->f09 = bytes[0x334]; r->state = bytes[0x335]; /* PS1-layout */
+                r->f09 = sub->resume_mode; r->state = sub->resume_state;
             }
         }
     } else if (r->fA7 == -1) {
-        memcpy(&probe, bytes + 0x310 /* PS1-layout */, sizeof(probe));
-        memcpy(&transformed, bytes + 0x318 /* PS1-layout */, sizeof(transformed));
-        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + (s16)r->f32C);
-        memcpy(bytes + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
-        if ((hit & 2) && bytes[0x33a] == 0) { /* PS1-layout */
+        memcpy(&probe, (u8 *)r + 0x310 /* PS1-layout */, sizeof(probe));
+        memcpy(&transformed, (u8 *)r + 0x318 /* PS1-layout */, sizeof(transformed));
+        hit = func_80030628((u8 *)r, (u8 *)pl, &probe, &transformed, r->f56 + sub->turn);
+        memcpy((u8 *)r + 0x318 /* PS1-layout */, &transformed, sizeof(transformed));
+        if ((hit & 2) && sub->timer == 0) {
             r->fAC = 1; r->fAD = 0;
-            bytes[0x336] |= 4; bytes[0x33a]--; /* PS1-layout */
+            sub->flags |= 4; sub->timer--;
         } else {
             r->fAC = 0;
             func_80032304((u8 *)r, 0, 0);
             r->fAD = (u8)r->fAC;
-            r->f09 = bytes[0x334]; r->state = bytes[0x335]; /* PS1-layout */
-            bytes[0x33b] = 0x1e; /* PS1-layout */
+            r->f09 = sub->resume_mode; r->state = sub->resume_state;
+            sub->cooldown = 0x1e;
         }
     }
 }
@@ -1206,7 +1218,8 @@ void func_80107C1C(StgRec *r) {
     r->f58 = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f328 = r->f32A = 0;
+    r->f328 = 0;
+    r->f32A = 0;
     r->f158 = 0x02000200;
     r->f15C = 0x200;
     r->f15E = 0;
@@ -1215,12 +1228,22 @@ void func_80107C1C(StgRec *r) {
     r->sub.f4 = 2;
     r->sub.f6 = 9;
     r->f350 = 4;
-    r->f310 = r->f312 = 0;
-    r->f314 = r->f318 = 0;
-    r->f31C = r->f31E = 0;
-    r->f320.vx = r->f320.vy = r->f320.vz = r->f320.pad = 0;
-    r->f32C = r->f32E = 0;
-    r->f330 = r->f332 = r->f334 = r->f336 = 0;
+    r->f310 = 0;
+    r->f312 = 0;
+    r->f314 = 0;
+    r->f318 = 0;
+    r->f31C = 0;
+    r->f31E = 0;
+    r->f320.vx = 0;
+    r->f320.vy = 0;
+    r->f320.vz = 0;
+    r->f320.pad = 0;
+    r->f32C = 0;
+    r->f32E = 0;
+    r->f330 = 0;
+    r->f332 = 0;
+    r->f334 = 0;
+    r->f336 = 0;
     *(u8 *)&r->f36C = 0;
     ((u8 *)&r->f36A)[1] = 0;
     *(u8 *)&r->f370 = 0;
@@ -1230,10 +1253,13 @@ void func_80107C1C(StgRec *r) {
     func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
-    r->f09 = r->state = 0;
+    r->f09 = 0;
+    r->state = 0;
     r->f15E = 0x4210;
     r->f78 = 0;
-    r->f6E = r->fB0 = r->fB2 = height;
+    r->f6E = height;
+    r->fB0 = height;
+    r->fB2 = height;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80107C1C);
@@ -1464,11 +1490,11 @@ void func_801084C8(StgRec *r) {
             }
         }
     } else {
-        s16 from[3], to[3];
+        s16 from[4], to[4];
         pl->fC4 = pl->pos;
         current = r->f328 & 0xfff;
-        from[0] = r->f180[3].vx; from[1] = r->f180[3].vy; from[2] = r->f180[3].vz;
-        to[0] = pl->fC4.x; to[1] = pl->fC4.y; to[2] = pl->fC4.z;
+        memcpy(from, &r->f180[3], sizeof(from));
+        memcpy(to, &pl->fC4, sizeof(to));
         target = func_80030D30(from, to, r->f366, 0, 0xac) & 0xfff;
         r->f368 = target;
         r->f328 = target;

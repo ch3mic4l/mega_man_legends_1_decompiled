@@ -123,7 +123,7 @@ def test_ignores_include_asm_in_comments_and_needs_a_definition():
 def test_compile_command_is_the_units_pipeline_g32_for_main():
     c, stages = comp("main")
     parts = permute.compiler_command(stages).split(" | ")
-    assert [shlex.split(p)[0] for p in parts] == ["mipsel-linux-gnu-cpp", "bin/gcc-2.7.2-psx/cc1", ".venv/bin/python",
+    assert [shlex.split(p)[0] for p in parts] == [configure.CPP, "bin/gcc-2.7.2-psx/cc1", ".venv/bin/python",
                                                   "mipsel-linux-gnu-as"]
     assert "-G32" in parts[1].split() and "-G32" in parts[2].split() and "-G0" in parts[3].split()
     assert "-DMASPSX_INCLUDE_ASM_HACK" in parts[0].split()

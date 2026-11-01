@@ -69,6 +69,7 @@ import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -100,6 +101,11 @@ CDSECTOR = "tools/disc/cdsector.py"
 # Splat processes running at once. The user's machine froze under heavy -j before, so keep it modest.
 SPLAT_JOBS = int(os.environ.get("MML_SPLAT_JOBS", "6"))
 TOOLS = "mipsel-linux-gnu-"
+# The C preprocessor. With `-undef -nostdinc` (the cpp flags in config/compilers.yaml) its output does not depend on
+# the target, so the host cpp-12 stands in where the MIPS cross cpp is gone (Ubuntu 26.04 ships no
+# cpp-mipsel-linux-gnu; cpp-12 was proven byte-identical with `make check`, 2026-11-01). MML_CPP overrides.
+CPP = os.environ.get("MML_CPP") or next(
+    (c for c in (f"{TOOLS}cpp", "cpp-12") if shutil.which(c)), f"{TOOLS}cpp")
 
 # objdiff progress categories (docs/PLAN.md section 2.2). The SDK is not one: its code is asm segments,
 # which have no C object and so no objdiff unit. Overlays go by their inventory `kind`.
@@ -440,7 +446,7 @@ def cc_stages(comp, g, extra=()):
            "-funsigned-char" if comp["char"] == "unsigned" else "-fsigned-char", *comp["cc1_flags"]]
     maspsx = [PYTHON, MASPSX, f"--aspsx-version={comp['aspsx']}", *comp["maspsx"]["flags"], f"-G{g}"]
     return [
-        [f"{TOOLS}cpp", *cpp_flags(comp, g, extra)],
+        [CPP, *cpp_flags(comp, g, extra)],
         cc1,
         maspsx,
         [f"{TOOLS}as", *comp["as"]["flags"], *AS_EXTRA_FLAGS],

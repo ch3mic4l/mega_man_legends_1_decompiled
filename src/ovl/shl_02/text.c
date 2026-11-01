@@ -24,111 +24,103 @@ extern u8 D_800D9008[];
 void func_800D8F08(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
-/* Spawn set-up of a record: rotation from f66 (f03 bit 6 set) or func_80039B80 (after Nearobj_mask_clear), y angle f64 & 0xFFF, plus rand
- * jitter whose range depends on f03 bit 6 and the byte PL_WORK+0x508. Builds the matrix at +0x8C and turns (0, 0, -0x1000) into the
- * velocity words f44/f46/f48 (scale chosen by f03 bit 6 and the byte PL_WORK+0x507). Sets pos from the high halfwords of the words at
- * +0x1C, stores 0x02808080 in fB4, sets f0B from func_80037634, advances f08, calls func_800D8F08(r, 0), registers the record with the
- * near-object list and plays sound 0x120 at pos. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the former matching form ordered stores only for register allocation
- * (D10). The PC body uses the logical order and an assembly-derived test; the
- * PS1 build retains assembly. */
-void func_800D8854(StgRec *r) {
-    SVECTOR rot;
-    VECTOR vec;
-    MATRIX mtx;
-    u32 zero = 0;
-    u16 hx;
+/* Initializes an aimed shot using its heading and the player's spread and speed settings.
+ * Builds the embedded matrix, sets velocity and motion history, then registers
+ * the shot for collision and queues its firing sound. */
+/* The record contains a complete matrix at +0x8C, read/written in place by
+ * RotMatrixYXZ, ScaleMatrix and ApplyMatrix. Each call takes the actual member. */
+typedef struct Shl02MatrixRec { u8 prefix[0x8C]; MATRIX matrix; } Shl02MatrixRec;
+PS1_LAYOUT(Shl02MatrixRec, 0xAC);
+void Shl_initialize_aimed_shot(StgRec *shot) {
+    SVECTOR rotation;
+    VECTOR direction;
     s32 x;
     s32 y;
     s32 z;
 
-    r->f00 |= 6;
-    r->f06 |= 0x20;
-    r->fC4 = 0;
-    memcpy((u8 *)r + 0xC8, &zero, sizeof(zero)); /* PS1-layout */
-    r->f78 = PS1_A(D_800D9008);
-    if (r->f03 & 0x40) {
-        rot.vx = r->f66;
+    shot->fC4 = 0;
+    *(u32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    shot->f78 = PS1_A(D_800D9008);
+    shot->f00 |= 6;
+    shot->f06 |= 0x20;
+    if (shot->f03 & 0x40) {
+        rotation.vx = shot->f66;
     } else {
-        Nearobj_mask_clear(r->f0D);
-        rot.vx = func_80039B80();
+        Nearobj_mask_clear(shot->f0D);
+        rotation.vx = func_80039B80();
     }
-    rot.vy = r->f64 & 0xFFF;
-    rot.vz = 0;
-    if (r->f03 & 0x40) {
-        rot.vx += ((rand() & 7) - 4) * 2;
-        rot.vy += ((rand() & 7) - 4) * 2;
+    rotation.vy = shot->f64 & 0xFFF;
+    rotation.vz = 0;
+    if (shot->f03 & 0x40) {
+        rotation.vx += ((rand() & 7) - 4) * 2;
+        rotation.vy += ((rand() & 7) - 4) * 2;
     } else {
         switch (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x508) /* PS1-layout */) {
         case 0:
-            rot.vx += ((rand() & 3) - 2) * 2;
-            rot.vy += ((rand() & 3) - 2) * 2;
+            rotation.vx += ((rand() & 3) - 2) * 2;
+            rotation.vy += ((rand() & 3) - 2) * 2;
             break;
         case 1:
-            rot.vx += ((rand() & 7) - 4) * 2;
-            rot.vy += ((rand() & 7) - 4) * 2;
+            rotation.vx += ((rand() & 7) - 4) * 2;
+            rotation.vy += ((rand() & 7) - 4) * 2;
             break;
         case 2: /* kept apart from default: the range check of the jump table needs the case */
         default:
-            rot.vx += ((rand() & 0xF) - 8) * 2;
-            rot.vy += ((rand() & 0xF) - 8) * 2;
+            rotation.vx += ((rand() & 0xF) - 8) * 2;
+            rotation.vy += ((rand() & 0xF) - 8) * 2;
             break;
         }
     }
-    memcpy(&mtx, (u8 *)r + 0x8C, sizeof(mtx)); /* PS1-layout */
-    RotMatrixYXZ(&rot, &mtx);
-    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx)); /* PS1-layout */
-    vec.vy = 0x1000;
-    vec.vz = 0x1000;
-    vec.vx = 0x1000;
-    ScaleMatrix(&mtx, &vec);
-    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx)); /* PS1-layout */
-    rot.vx = 0;
-    rot.vy = 0;
-    rot.vz = -0x1000;
-    ApplyMatrix(&mtx, &rot, &vec);
-    if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) /* PS1-layout */ >= 3) {
-        r->f44 = ((u32)vec.vx * 0xF) >> 1;
-        r->f46 = ((u32)vec.vy * 0xF) >> 1;
-        r->f48 = ((u32)vec.vz * 0xF) >> 1;
+    RotMatrixYXZ(&rotation, &((Shl02MatrixRec *)shot)->matrix);
+    direction.vy = 0x1000;
+    direction.vz = 0x1000;
+    direction.vx = 0x1000;
+    ScaleMatrix(&((Shl02MatrixRec *)shot)->matrix, &direction);
+    rotation.vx = 0;
+    rotation.vy = 0;
+    rotation.vz = -0x1000;
+    ApplyMatrix(&((Shl02MatrixRec *)shot)->matrix, &rotation, &direction);
+    if (!(shot->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) /* PS1-layout */ >= 3) {
+        /* NEEDED rereads: vx 14 lines, 1016 -> 996 B; vy/vz 24 lines,
+         * 1016 -> 988/992 B when cached (formlint). */
+        shot->f44 = ((u32)direction.vx * 0xF) >> 1;
+        shot->f46 = ((u32)direction.vy * 0xF) >> 1;
+        /* NEEDED vz reread: 24 lines, 1016 -> 992 B when cached. */
+        shot->f48 = ((u32)direction.vz * 0xF) >> 1;
     } else {
-        r->f44 = ((u32)vec.vx * 0x19) >> 2;
-        r->f46 = ((u32)vec.vy * 0x19) >> 2;
-        r->f48 = ((u32)vec.vz * 0x19) >> 2;
+        shot->f44 = ((u32)direction.vx * 0x19) >> 2;
+        shot->f46 = ((u32)direction.vy * 0x19) >> 2;
+        shot->f48 = ((u32)direction.vz * 0x19) >> 2;
     }
-    r->f4C = 0;
-    r->f4E = 0;
-    r->f50 = 0;
-    r->f7C = 0;
-    if (r->f03 & 0x40) {
-        r->f1C = (u32)r->f1C + (u32)(s32)r->f44 * 0x1C0;
-        r->f20 += (u32)(s32)r->f46 * 0x1C0;
-        r->f24 += (u32)(s32)r->f48 * 0x1C0;
+    shot->f4C = 0;
+    shot->f4E = 0;
+    shot->f50 = 0;
+    shot->f7C = 0;
+    /* NEEDED f1C reread: caching differs by 9 lines (1016 B, formlint). */
+    if (shot->f03 & 0x40) {
+        shot->f1C = (u32)shot->f1C + (u32)(s32)shot->f44 * 0x1C0;
+        shot->f20 += (u32)(s32)shot->f46 * 0x1C0;
+        shot->f24 += (u32)(s32)shot->f48 * 0x1C0;
     }
-    x = (u32)r->f1C >> 16;
-    y = r->f20 >> 16;
-    z = r->f24 >> 16;
-    r->pos.x = x;
-    hx = x;
-    memcpy((u8 *)r + 0xAC, &hx, sizeof(hx)); /* PS1-layout */
-    r->pos.y = y;
-    r->fAE = y;
-    r->pos.z = z;
-    r->fB0 = z;
-    memcpy((u8 *)r + 0x34 /* PS1-layout */, (u8 *)r + 0x1C /* PS1-layout */, 16); /* PS1-layout */
-    memcpy((u8 *)r + 0x2C /* PS1-layout */, (u8 *)r + 0x14 /* PS1-layout */, 8); /* PS1-layout */
-    r->fB4 = 0x02808080;
-    func_8002F9C4((u8 *)r, NULL);
-    r->f0B = func_80037634(D_800B51B0, 2);
-    r->f08++;
-    func_800D8F08(r, 0);
-    Stg_near_obj_register(r);
-    func_8001A050(0x120, &r->pos);
+    x = (u32)shot->f1C >> 16;
+    y = shot->f20 >> 16;
+    z = shot->f24 >> 16;
+    shot->pos.x = x;
+    ((StgPos *)((u8 *)shot + 0xAC))->x = x; /* PS1-layout */
+    shot->pos.y = y;
+    shot->fAE = y;
+    shot->pos.z = z;
+    shot->fB0 = z;
+    ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
+    ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
+    shot->fB4 = 0x02808080;
+    func_8002F9C4((u8 *)shot, NULL);
+    shot->f0B = func_80037634(D_800B51B0, 2);
+    shot->f08++;
+    func_800D8F08(shot, 0);
+    Stg_near_obj_register(shot);
+    func_8001A050(0x120, &shot->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_02/nonmatchings/text", func_800D8854);
-#endif
 
 void func_800318D8(u8 *arg0);
 /* When func_80037694(r, 0) is nonzero or the halfword f7C is nonzero: func_800318D8(r) if f03 &
