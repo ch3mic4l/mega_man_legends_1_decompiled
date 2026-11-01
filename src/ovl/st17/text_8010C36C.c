@@ -3763,16 +3763,16 @@ void func_80113858(StgFx *hdr) {
 
 extern u8 D_8011C270[];
 extern u8 D_8011C271[];
-/* Per-slot (f0D - 1) x/z offsets, transformed by the entry's matrix. */
+/* One slot's x/z offset (D_8011C2A4, indexed by f0D - 1), turned by the slot's matrix. */
 typedef struct {
     u16 x;
     u16 z;
 } St17FxOffset;
 extern St17FxOffset D_8011C2A4[];
 
-/* Effect initialisation: sets f08 = 1, f0E = 2, clears f09/f0A/f0B/f0F, sets f18 = 0x2E404040, f14 = 0x3D080029, f24 = 0x30, takes f22 and
- * f23 from D_8011C270/D_8011C271 by f0F, then gets the entry func_80036294(f0C), transforms a table offset (D_8011C2A4 by f0D)
- * by that entry's matrix (ApplyMatrix), adds the entry's position and stores it in f1C/f1E/f20, and sets f28 = f0D * 10 + 0xA0. */
+/* Effect init (state 1): sets the effect's state and draw fields, takes f22/f23 from D_8011C270 by f0F, then places it on
+ * slot f0D of the entry func_80036294(f0C): the slot's {x, z} offset from D_8011C2A4, turned by the slot's matrix
+ * (ApplyMatrix) and added to the slot's position, goes to f1C/f1E/f20; f28 = f0D * 10 + 0xA0 (the countdown). */
 void func_80113894(StgRec *rec)
 {
     StgFx *fx = (StgFx *)rec;
