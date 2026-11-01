@@ -460,6 +460,7 @@ static const struct {
     {"st04_func_801061D8", functest_st04_func_801061D8},
     {"st05_func_801139EC", functest_st05_func_801139EC},
     {"st05_Stg_init_animation_block", functest_st05_Stg_init_animation_block},
+    {"st05_func_8011CC64", functest_st05_func_8011CC64},
     {"st05_func_80106564", functest_st05_func_80106564},
     {"st05_func_80110214", functest_st05_func_80110214},
     {"st08_func_80106254", functest_st08_func_80106254},

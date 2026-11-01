@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "r4.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
@@ -9,7 +10,7 @@
 #include <string.h>
 void st05__Stg_init_animation_block(StgRec *);
 #define REC 0x1a0000u
-#define CALLBACK 0x801b0100u
+#define CALLBACK (PS1_KSEG0_BASE + 0x1b0100u)
 #define CALLBACK_EVENT 10001
 static u8 wanted[sizeof(StgRec)],events[3][sizeof(StgRec)];
 static unsigned cursor,mutation,mode;
@@ -53,7 +54,7 @@ void functest_st05_Stg_init_animation_block(void){
     u8 *saved=malloc(PS1_RAM_SIZE);unsigned state,flags,step,i;FtGenHook *old=ft_gen_hook;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_gen_hook=generic;pc_r4_install(&table);
     for(i=0;i<3;i++)put32(ps1ram,0x131b1c+4*i,CALLBACK);
-    put32(ps1ram,0x137f84,0x801c0000);put32(ps1ram,0x137f8c,0x801c0000);
+    put32(ps1ram,0x137f84,(PS1_KSEG0_BASE + 0x1c0000u));put32(ps1ram,0x137f8c,(PS1_KSEG0_BASE + 0x1c0000u));
     for(i=0;i<6;i++)put16(ps1ram,0x1c0000+2*i,0xa100+i);
     for(state=0;state<3;state++)for(flags=0;flags<256;flags++)for(step=0;step<2;step++)for(mode=0;mode<4;mode++)for(mutation=0;mutation<2;mutation++){
         memset(wanted,0xa5,sizeof wanted);wanted[0]=flags;wanted[8]=step?255:0;wanted[9]=state; /* PS1-layout */

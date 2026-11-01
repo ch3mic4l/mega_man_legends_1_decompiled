@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
@@ -49,7 +50,7 @@ void functest_st08_func_80106254(void) {
     memcpy(used_saved, ps1ram + USED, 4); ft_gen_hook = hook;
     for (slot = 0; slot <= 32; slot++) for (odd = 0; odd < 2; odd++)
     for (si = 0; si < 3; si++) for (fi = 0; fi < 4; fi++) for (mutation = 0; mutation < 2; mutation++) {
-        u32 inuse = slot == 32 ? 0xffffffffu : ~(0x80000000u >> slot);
+        u32 inuse = slot == 32 ? 0xffffffffu : ~((PS1_KSEG0_BASE + 0x000000u) >> slot);
         memset(r, 0xa5, sizeof saved); r[0] = flags[fi]; /* PS1-layout */
         r[9] = states[si]; /* PS1-layout */
         memcpy(first, r, sizeof first); first[0] |= 2; first[3] = 0;
@@ -79,7 +80,7 @@ void functest_st08_func_80106254(void) {
             u8 *child = pool_want + slot * 0x50;
             put32(child, 0x10, 0); put16(child, 2, 0); put32(child, 4, 0);
             put32(child, 0xc, 0); put32(child, 8, 0); child[6] = 3;
-            child[0] = 1; child[2] = 31; child[3] = 0; put32(child, 0x44, 0x801a0000);
+            child[0] = 1; child[2] = 31; child[3] = 0; put32(child, 0x44, (PS1_KSEG0_BASE + 0x1a0000u));
         }
         calls = 0;
         /* Separate rand and animation snapshots. */

@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <string.h>
@@ -85,7 +86,7 @@ void functest_st08_func_80108040(void) {
         after_call = change ? 255 : states[si];
         expected[8] = (after_call + 1u) & 255u;
         put32(expected, 0x78, 0);
-        put32(expected, 0x10, 0x80113b24u);
+        put32(expected, 0x10, (PS1_KSEG0_BASE + 0x113b24u));
         put32(expected, 0x348, 0);
         calls = 0;
         st08__func_80108040((StgRec *)r);

@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include "plwork.h"
 #include <stdint.h>
@@ -74,7 +75,7 @@ static void model(Image *w) {
     case 0:
         put16(w->rec,0x64,128);w->rec[0]|=2;emit(w,FTG_F9C4,REC,REC+3,0);
         put32(w->rec,0x158,0x02000200);put32(w->rec,0x15c,0x42100200);put32(w->rec,0x78,0);
-        emit(w,FTG_8E6C,REC,0,0);put16(w->rec,0x16,0x8000);put32(w->rec,0x20,0x80000000);
+        emit(w,FTG_8E6C,REC,0,0);put16(w->rec,0x16,0x8000);put32(w->rec,0x20,(PS1_KSEG0_BASE + 0x000000u));
         put16(w->rec,0x6e,0);put16(w->rec,0xb0,0);put16(w->rec,0xb2,0);emit(w,FTG_22A8,REC,0,0);
         w->rec[9]=0;w->rec[8]++;break;
     case 1:
@@ -89,7 +90,7 @@ static void model(Image *w) {
     case 21:case 23:
         emit(w,state==21?BUSY:QUERY,state==21?0:0x615,0,0);
         if(state==21?(variant&4):!(variant&2))break;
-        emit(w,FTG_63BC8,0x80000000u+REC+0x14,2,(unsigned long long)(state==21?0x48:0x4d)<<32);
+        emit(w,FTG_63BC8,(PS1_KSEG0_BASE + 0x000000u)+REC+0x14,2,(unsigned long long)(state==21?0x48:0x4d)<<32);
         emit(w,FTG_22A8,REC,8,0);w->rec[9]=1;w->rec[8]++;break;
     case 22:case 24:
         if(!w->active){if(state==22)emit(w,FTG_DA8C,0x611,0,0);w->rec[8]++;}break;

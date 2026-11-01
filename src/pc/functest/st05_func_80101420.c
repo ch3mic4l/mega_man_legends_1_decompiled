@@ -2,6 +2,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "r4.h"
 #include "ovl/stgrec.h"
 #include "ovl/titlectl.h"
@@ -12,7 +13,7 @@ void st05__func_80101420(StgRec *);
 #define REC 0x1a0000u
 #define PW 0xb51b0u
 #define TABLE 0x1b0000u
-#define CALLBACK 0x801b0100u
+#define CALLBACK (PS1_KSEG0_BASE + 0x1b0100u)
 #define RESTORE 10001
 #define CALLBACK_EVENT 10002
 #define FREE_A 10003
@@ -78,12 +79,12 @@ static void free_object(u8 *p) { observe(FREE_B,offset((intptr_t)p),0,0); }
  * after calls. The camera's fourth stack word is residue and is not compared.
  * The real camera setter runs; only the three defined vector words are checked. */
 static void model(Image *w) {
-    w->g[0]=0x800b51b0;nevent=0;cursor=0;
+    w->g[0]=(PS1_KSEG0_BASE + 0x0b51b0u);nevent=0;cursor=0;
     switch(stage) {
     case 0:
         emit(w,FTG_E6C0,0,0,0);
-        w->g[1]=flag?0x8012e4dc:0x8012e60c;
-        put32(w->rec,0xa4,flag?0x8012e740:0x8012e790);
+        w->g[1]=flag?(PS1_KSEG0_BASE + 0x12e4dcu):(PS1_KSEG0_BASE + 0x12e60cu);
+        put32(w->rec,0xa4,flag?(PS1_KSEG0_BASE + 0x12e740u):(PS1_KSEG0_BASE + 0x12e790u));
         put32(w->rec,0x24,w->g[2]);put32(w->rec,0x28,w->g[3]);
         w->rec[11]=0;put32(w->rec,12,0);w->rec[10]=1;w->rec[4]++;break;
     case 1:
@@ -132,10 +133,10 @@ void functest_st05_func_80101420(void) {
         memset(ps1ram+REC,0xa5,sizeof(StgRec));memset(ps1ram+PW,0x69,sizeof(PL_WORK));
         ps1ram[REC+4]=stage;ps1ram[REC+8]=(variant&1)?255:0; /* PS1-layout */
         ps1ram[REC+10]=((variant&2)?1:0)|((variant&64)?16:0)|((variant&128)?32:0); /* PS1-layout */
-        put32(ps1ram,REC+0xa4,0x801b0000);put32(ps1ram,REC+0x24,0x801c0000);put32(ps1ram,REC+0x28,0x801c0100);
+        put32(ps1ram,REC+0xa4,(PS1_KSEG0_BASE + 0x1b0000u));put32(ps1ram,REC+0x24,(PS1_KSEG0_BASE + 0x1c0000u));put32(ps1ram,REC+0x28,(PS1_KSEG0_BASE + 0x1c0100u));
         ps1ram[PW+9]=(variant&4)?255:0; /* PS1-layout */
         for(i=0;i<8;i++)put32(ps1ram,globals[i],0);
-        put32(ps1ram,globals[2],0x801c0200);put32(ps1ram,globals[3],0x801c0300);
+        put32(ps1ram,globals[2],(PS1_KSEG0_BASE + 0x1c0200u));put32(ps1ram,globals[3],(PS1_KSEG0_BASE + 0x1c0300u));
         put32(ps1ram,globals[4],(variant&8)?0x08000000:0);ps1ram[globals[5]]=(variant&16)?1:0;
         flag=(variant>>2)&1;ready=(variant>>3)&1;cd_ready=(variant>>4)&1;mutation=(variant>>5)&1;
         snapshot(&wanted);model(&wanted);cursor=0;
