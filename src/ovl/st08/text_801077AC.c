@@ -1105,14 +1105,13 @@ void func_80108EF0(StgRec *arg0) {
     arg0->f09 = 0;
 }
 
-/* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
- * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, func_8004AC8C, func_800302E4, func_801094A4.
- * The same function as st10's func_8010925C (identical asm: tools/families.py). */
+/* Steps actor movement and decay while checking the steering subrecord and target distance.
+ * Updates position, heading and state; calls movement, collision and animation helpers.
+ * The actor's game identity is unknown. */
 void func_80108F00(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
     u32 contact;
-    /* NEEDED s16: the fields are s16 (lh); as s32 speed/decel cost 16 and 19 differing lines (556 -> 552 B) */
+    /* NEEDED s16: the fields are s16 (lh); s32 speed costs 16 lines (556 B), decel 19 lines (552 vs 556 B) */
     s16 speed;
     s16 decel;
 
