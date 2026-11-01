@@ -478,6 +478,7 @@ static const struct {
     {"st14_func_8010AA10", functest_st14_func_8010AA10},
     {"st14_func_8010A5F8", functest_st14_func_8010A5F8},
     {"st14_func_8010CDB0", functest_st14_func_8010CDB0},
+    {"st14_func_8010C5D4", functest_st14_func_8010C5D4},
     {"st14_func_8010E03C", functest_st14_func_8010E03C},
     {"st14_Stg_countdown_gate_step", functest_st14_Stg_countdown_gate_step},
     {"st14_func_80105578", functest_st14_func_80105578},
