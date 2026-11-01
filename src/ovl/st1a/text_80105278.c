@@ -247,7 +247,7 @@ void func_80105818(StgRec *rec) {
     }
     if (rec->f06 == 0) {
         if (func_80107110(0) != 0) {
-            rec->f06 = (u8)(rec->f06 + 1);
+            rec->f06 = rec->f06 + 1;
         }
     } else {
         func_80107110(1);
@@ -480,7 +480,7 @@ void func_80105F18(StgRec *rec) {
         rec->f06 = 0U;
     }
     if ((rec->f06 == 0) && (func_80107110(2) != 0)) {
-        rec->f06 = (u8) (rec->f06 + 1);
+        rec->f06 = rec->f06 + 1;
     }
 }
 
@@ -1219,7 +1219,7 @@ void func_801074DC(StgRec *rec) {
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;
-    group->f3A = (u16)rec->pos.w;
+    group->f3A = rec->pos.w;
     group->f40 = 0;
     group->f44 = 0;
     group->f48 = 0;
@@ -1379,7 +1379,7 @@ block_16:
  * The actor identity is unknown. */
 void func_80107A80(StgRec *rec) {
     StgGrp328 *s = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    s16 step;
+    s32 step;
 
     switch (rec->state) {
     case 0:

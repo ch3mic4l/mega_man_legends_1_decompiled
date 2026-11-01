@@ -1144,12 +1144,12 @@ void func_8010C718(StgRec *r) {
 
     flags = (u8 *)r + 0x3B4; /* PS1-layout */
     turn_step = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)D_800B51C4, r->f56 & 0xFFF, 0x20);
-    r->f56 = (s16) ((r->f56 + turn_step) & 0xFFF);
+    r->f56 = (r->f56 + turn_step) & 0xFFF;
     if (*flags & 0x10) {
         r->f09 = 2;
         r->f0B = 0;
         r->f1D8 = 0;
-        *flags = (u8) (*flags | 0x20);
+        *flags = *flags | 0x20;
         return;
     }
     if (((u32)turn_step << 0x10) == 0) {
@@ -1188,8 +1188,8 @@ void func_8010C7B0(StgRec *r) {
  * f1DD * 2. */
 void func_8010C84C(StgRec *r) {
     StgFx *fx;
-    u8 point_index;
-    u8 animation_marker;
+    u32 point_index;
+    u32 animation_marker;
     u8 *animation_bytes;
 
     animation_bytes = (u8 *)r + 0x1D8; /* PS1-layout */
@@ -1225,7 +1225,7 @@ void func_8010C84C(StgRec *r) {
         animation_bytes[5] = animation_bytes[5] + 1; /* PS1-layout: record +0x1DD: the byte at the start of f1DD; the typed field access changes the code */
         return;
     }
-    r->f1D8 = (s16)(r->f1D8 - 1);
+    r->f1D8 = r->f1D8 - 1;
 }
 
 /* Spawns a burst object. len = SquareRoot0(f80), o = func_80031518(); when non-NULL sets kind 3,
@@ -1444,7 +1444,7 @@ void func_8010D0A4(ObjHdr *h) {
     *(Bytes8U *)((u8 *)rec + 0x5C) = *(Bytes8U *)((u8 *)rec + 0x54); /* PS1-layout */
     rec->f15E = 0x4210;
     tail_bytes = (u8 *)rec + 0x348; /* PS1-layout: tail view at +0x348, word at tail +8 */
-    rec->f1DA = (u16)rand();
+    rec->f1DA = rand();
     channels = (s8 *)rec + 0x64; /* PS1-layout: byte view at +0x64 */
     if (rec->f03 == 2 && rec->f08 != 0) { /* NEEDED (formlint): reread rec->f08 x3 cached in a new local of the field's own type: 27 differing lines, size 472 -> 464 B. */
         rec->f00 |= 2;
@@ -1912,14 +1912,14 @@ masked:
 void func_8010E0F0(StgRec *rec) {
     u8 remaining;
 
-    remaining = (u8) (rec->f385 - 1);
-    rec->f385 = (s8) remaining;
+    remaining = rec->f385 - 1;
+    rec->f385 = remaining;
     if (((u32)remaining << 0x18) == 0) {
         rec->f44 = 0x80;
         rec->f385 = 0x78;
         rec->state = 0;
         rec->fAC = 1;
-        rec->fCA = (u8) (rec->fCA & 0xFE);
+        rec->fCA = rec->fCA & 0xFE;
         func_800322A8((u8 *) rec, 1, 0);
     }
 }
@@ -2491,7 +2491,7 @@ void func_8010F074(StgRec *rec) {
     rec->f46 = vertical_velocity;
     if (vertical_velocity >= 0) {
         if (rec->f1DC == 2) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF);
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
         }
         rec->fCA &= 0xBF;
     }
