@@ -58,7 +58,7 @@ static void release_rec(int k,long long a){FT_CHECK(k==FTP_18D8);observe(RELEASE
 /* Independent byte-level model of the assembly's branch masks, call order,
  * history copies, unsigned lifetime gate, and final screen-position stores. */
 void functest_st13_func_80102280(void){
-    static const u32 flags[]={0,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x24000000,0x80000000};
+    static const u32 flags[]={0,0x02000000,0x04000000,0x08000000,0x10000000,0x20000000,0x24000000,(1u << 31)};
     static const u8 modes[]={0,1,0x80,0x81}, lives[]={0,149,150,255};
     static const s16 angles[]={-32768,-1,0,1,4095,32767};
     static const s32 waves[]={-4096,-1,0,1,4096};

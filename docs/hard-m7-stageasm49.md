@@ -190,3 +190,24 @@ The assembly-derived packet fixture now covers the st09 copy as well as its exis
 | st05 `func_8011B0B4` | 24 | 24 (retained) | FUNCTIONAL | 788 / 792 | Fresh genuine flags/counter cycle removes the parked state-5 temporary: 32 lines, score 705, 788 B; adding a genuine movement record gives 115 lines, score 2917, 808 B. No closer body; retain FUNCTIONAL. The old raw-pointer/direct-field/goto forms and multiple completed farm searches were not repeated. Existing fixture passes 632 checks; actual initial-counter 0x79 mutant fails 17. |
 
 | st05 `func_8011B534` | 27 | 27 (retained) | FUNCTIONAL | 956 / 956 | Fresh genuine 0xF0-byte cycle record with flags, counter, source/destination indices and direction: 28 lines, score 530, 956 B. No closer production body. Earlier angle-width, volatile, cancelling-op and temporary/store spelling dead ends and completed farm runs were not repeated. Existing fixture passes 6,054 checks; actual blend-divisor 13 mutant fails 299. No new permuter: already searched. |
+
+## Bounded result and next-round ranking
+
+113 entries measured: 74 excluded by active foreign families, 39 eligible. Retried 27 eligible bodies plus the assigned st09 ASM scroll copy. Three promotions to plain MATCHING; the scroll conversion and st08 bounce improve while FUNCTIONAL. Twelve eligible entries were not reached in the bounded session. One protected 30-minute NFS permuter was required and completed; its score-zero device candidate was rejected.
+
+| Next | Overlay | Function | Measured lines | C / expected B |
+|---:|---|---|---:|---:|
+| 1 | st05 | `func_80101A70` | 28 | 380 / 372 |
+| 2 | st1e | `func_80100D84` | 36 | 204 / 220 |
+| 3 | st08 | `func_8010C784` | 36 | 916 / 928 |
+| 4 | st05 | `func_801188C0` | 56 | 788 / 784 |
+| 5 | st1e | `func_80102FD8` | 62 | 524 / 512 |
+| 6 | st05 | `func_8012B788` | 74 | 360 / 372 |
+| 7 | st05 | `func_8011D1E0` | 83 | 900 / 928 |
+| 8 | st04 | `func_80107264` | 87 | 740 / 744 |
+| 9 | st05 | `func_8011EFF8` | 88 | 1420 / 1448 |
+| 10 | st08 | `func_801018CC` | 140 | 1720 / 1720 |
+| 11 | st09 | `func_801196C0` | 181 | 880 / 924 |
+| 12 | st05 | `func_80113E6C` | 253 | 1164 / 1388 |
+
+Known correctness questions remain FUNCTIONAL: the countdown's promoted-u16 signed shift (byte-identical unsigned cast awaits an exception to the closer-only rule), the radial spawn's original allocation-failure low-address abort/uninitialized fourth vector word, the scalar-versus-array counter declaration, and the st08 0x80105D54 INT_MAX counter overflow. Passing fixtures and assembly equality are bounded evidence; these concerns are not claimed fixed.
