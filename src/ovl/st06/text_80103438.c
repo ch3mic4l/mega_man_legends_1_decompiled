@@ -572,8 +572,8 @@ void func_801041FC(StgHdlRec *h) {
 
 /* Lift the player's saved position by five units each frame. Initialize the linked record on frame one,
  * then request stage 6, entry 1 and advance the handler on frame 0x96. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: request stores follow the asm order; unsigned addition defines the wrapping position update. */
+/* The request stores follow the order the record's other writers use (mode, stage, entry, 6D, 71, 70; as in
+ * func_80103438 above); unsigned addition defines the wrapping position update. */
 void func_80104344(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
@@ -583,20 +583,17 @@ void func_80104344(StgHdlRec *hdr) {
     player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
     player->savedPos.z = player->savedFix.z >> 16;
     if (((StgRec *)hdr)->f10 == 0x96) {
-        D_800C356E = 6;
-        D_800C3571 = 0xA;
         D_800C356C = 1;
+        D_800C356E = 6;
         D_800C356F = 1;
         D_800C356D = 0;
+        D_800C3571 = 0xA;
         D_800C3570 = 0xFF;
         ((StgRec *)hdr)->f0B = 1;
         ((StgRec *)hdr)->state = 0;
         func_8001F158();
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80104344);
-#endif
 
 void func_801043F4(StgHdlRec *arg0) {}
 
@@ -984,8 +981,7 @@ void func_801050EC(StgHdlRec *h) {
 
 /* Lift the player's saved position by five units each frame. Initialize the linked record on frame one,
  * then request stage 6, entry 4 and advance the handler on frame 0x96. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: request stores follow the asm order; unsigned addition defines the wrapping position update. */
+/* Request stores in the record writers' order (as func_80103438); unsigned addition wraps the position. */
 void func_80105234(StgHdlRec *hdr) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
@@ -995,20 +991,17 @@ void func_80105234(StgHdlRec *hdr) {
     player->savedFix.z = (u32)player->savedFix.z + 0x50000u;
     player->savedPos.z = player->savedFix.z >> 16;
     if (((StgRec *)hdr)->f10 == 0x96) {
+        D_800C356C = 1;
         D_800C356E = 6;
         D_800C356F = 4;
-        D_800C3571 = 0xA;
-        D_800C356C = 1;
         D_800C356D = 0;
+        D_800C3571 = 0xA;
         D_800C3570 = 0xFF;
         ((StgRec *)hdr)->f0B = 1;
         ((StgRec *)hdr)->state = 0;
         func_8001F158();
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", func_80105234);
-#endif
 
 void func_801052E8(StgHdlRec *arg0) {}
 
