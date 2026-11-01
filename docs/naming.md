@@ -2554,3 +2554,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `st05 0x8011B534` | kept; proposal `Stg_blend_and_turn_to_player` | func | Stageasm49 retry retained FUNCTIONAL; short state/heading comment and cycle_block, player, contact, bearing, turn_units, blended_heading, blend_step and turn_direction locals. |
 
 | `st1e/text` `func_80100D84` | `Stage_linked_records_reset` | proposed func | m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
+
+| `st05/text_80116F7C` `func_801188C0` | `Stage_lift_state_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
