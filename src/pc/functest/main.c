@@ -28,6 +28,19 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"func_800203A8", functest_func_800203A8},
+    {"func_8002196C", functest_func_8002196C},
+    {"func_80037CD8", functest_func_80037CD8},
+    {"func_80038648", functest_func_80038648},
+    {"func_800123FC", functest_func_800123FC},
+    {"func_800133D8", functest_func_800133D8},
+    {"func_80013578", functest_func_80013578},
+    {"func_80019DE0", functest_func_80019DE0},
+    {"Cd_supervise", functest_Cd_supervise},
+    {"func_800433FC", functest_func_800433FC},
+
+    {"func_8003450C", functest_func_8003450C},
+    {"func_8005DE28", functest_func_8005DE28},
     {"st13_func_80102280", functest_st13_func_80102280},
     {"st08_func_8010BECC", functest_st08_func_8010BECC},
     {"st08_func_80105D54", functest_st08_func_80105D54},
