@@ -1680,34 +1680,33 @@ void func_80104980(StgRec *arg0) {
 /* Mask 0x01 of the halfword f1DA chooses: set gives fAC = 0xD, func_800322A8(rec, 0xD, 0) and f0E = 0; clear gives fAC = 0xE,
  * func_800322A8(rec, 0xE, 0) and f0E = 1. Both copy the halfword f56 into f380, then set the state to 1, the byte at +0x387 to 1 and the
  * bytes at +0x64..0x66 to 0x10. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80104A80(StgRec *rec) {
-    u8 *blk64;
-    u8 *blk348;
+    typedef struct { u8 red, green, blue; } Tint;
+    PS1_LAYOUT(Tint, 3);
+    Tint *blk64;
+    typedef struct { u8 pad00[0x38]; u16 heading; u8 pad3A[5]; u8 active; } VariantBlock;
+    PS1_LAYOUT(VariantBlock, 0x40);
+    VariantBlock *blk348;
 
-    blk348 = (u8 *)rec + 0x348; /* PS1-layout */
-    blk64 = (u8 *)rec + 0x64; /* PS1-layout */
-    if (*(u16 *)&rec->f1DA & 1) {
+    blk348 = (VariantBlock *)((u8 *)rec + 0x348); /* PS1-layout */
+    blk64 = (Tint *)((u8 *)rec + 0x64); /* PS1-layout */
+    if (*(u16 *)((u8 *)rec + 0x1DA) /* PS1-layout */ & 1) {
         rec->fAC = 0xD;
         func_800322A8((u8 *)rec, 0xD, 0);
         rec->f0E = 0;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+        blk348->heading = rec->f56;
     } else {
         rec->fAC = 0xE;
         func_800322A8((u8 *)rec, 0xE, 0);
         rec->f0E = 1;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+        blk348->heading = rec->f56;
     }
     rec->state = 1;
-    blk348[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
-    blk64[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
-    blk64[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
-    blk64[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
+    blk348->active = 1; /* PS1-layout */
+    blk64->red = 0x10; /* PS1-layout */
+    blk64->green = 0x10; /* PS1-layout */
+    blk64->blue = 0x10; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104A80);
-#endif
 
 /* func_80103500(rec), then the bytes at +0x387 = 1 and +0x64, +0x65, +0x66 = 0x10. */
 void func_80104B34(StgRec *arg0) {

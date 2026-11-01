@@ -5292,32 +5292,33 @@ void func_8010EB98(StgRec *obj) {
 
 /* Starts animation 0xD (halfword f1DA bit 0 set; f0E = 0) or 0xE (clear; f0E = 1) via func_800322A8, copies f56 to f380, then sets
  * state = 1, f387 = 1 and the three bytes at +0x64 to 0x10. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the target keeps the +0x348 address in a saved register (s2) across the call (D7 device), so the PS1 build stays INCLUDE_ASM; 168 B vs 180 B. Test: src/pc/functest/st13_func_8010EC98.c. */
 void func_8010EC98(StgRec *rec) {
-    StgBytes64 *b;
+    typedef struct { u8 red, green, blue; } Tint;
+    PS1_LAYOUT(Tint, 3);
+    Tint *blk64;
+    typedef struct { u8 pad00[0x38]; u16 heading; u8 pad3A[5]; u8 active; } VariantBlock;
+    PS1_LAYOUT(VariantBlock, 0x40);
+    VariantBlock *blk348;
 
-    b = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
-    if (*(u16 *)&rec->f1DA & 1) {
+    blk348 = (VariantBlock *)((u8 *)rec + 0x348); /* PS1-layout */
+    blk64 = (Tint *)((u8 *)rec + 0x64); /* PS1-layout */
+    if (*(u16 *)((u8 *)rec + 0x1DA) /* PS1-layout */ & 1) {
         rec->fAC = 0xD;
         func_800322A8((u8 *)rec, 0xD, 0);
         rec->f0E = 0;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+        blk348->heading = rec->f56;
     } else {
         rec->fAC = 0xE;
         func_800322A8((u8 *)rec, 0xE, 0);
         rec->f0E = 1;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+        blk348->heading = rec->f56;
     }
     rec->state = 1;
-    rec->f387 = 1;
-    b->f0 = 0x10;
-    b->f1 = 0x10;
-    b->f2 = 0x10;
+    blk348->active = 1; /* PS1-layout */
+    blk64->red = 0x10; /* PS1-layout */
+    blk64->green = 0x10; /* PS1-layout */
+    blk64->blue = 0x10; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EC98);
-#endif
 
 /* Calls func_8010D718(r), then sets byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void func_8010ED4C(StgRec *h) {

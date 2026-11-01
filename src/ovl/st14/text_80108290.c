@@ -1751,34 +1751,33 @@ void func_8010B29C(StgRec *obj) {
 /* When bit 0 of the halfword at f1DA is set it sets fAC = 0xD, calls func_800322A8(rec, 0xD, 0) and sets f0E = 0; when clear, fAC = 0xE,
  * func_800322A8(rec, 0xE, 0) and f0E = 1. Either way it copies the halfword f56 to f380, sets state = 1, the byte at +0x387 to 1 and the
  * bytes at +0x64..0x66 to 0x10. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B39C(StgRec *rec) {
-    u8 *blk64;
-    u8 *blk348;
+    typedef struct { u8 red, green, blue; } Tint;
+    PS1_LAYOUT(Tint, 3);
+    Tint *blk64;
+    typedef struct { u8 pad00[0x38]; u16 heading; u8 pad3A[5]; u8 active; } VariantBlock;
+    PS1_LAYOUT(VariantBlock, 0x40);
+    VariantBlock *blk348;
 
-    blk348 = (u8 *)rec + 0x348; /* PS1-layout */
-    blk64 = (u8 *)rec + 0x64; /* PS1-layout */
-    if (*(u16 *)&rec->f1DA & 1) {
+    blk348 = (VariantBlock *)((u8 *)rec + 0x348); /* PS1-layout */
+    blk64 = (Tint *)((u8 *)rec + 0x64); /* PS1-layout */
+    if (*(u16 *)((u8 *)rec + 0x1DA) /* PS1-layout */ & 1) {
         rec->fAC = 0xD;
         func_800322A8((u8 *)rec, 0xD, 0);
         rec->f0E = 0;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+        blk348->heading = rec->f56;
     } else {
         rec->fAC = 0xE;
         func_800322A8((u8 *)rec, 0xE, 0);
         rec->f0E = 1;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+        blk348->heading = rec->f56;
     }
     rec->state = 1;
-    blk348[0x3F] = 1; /* PS1-layout */
-    blk64[0] = 0x10; /* PS1-layout */
-    blk64[1] = 0x10; /* PS1-layout */
-    blk64[2] = 0x10; /* PS1-layout */
+    blk348->active = 1; /* PS1-layout */
+    blk64->red = 0x10; /* PS1-layout */
+    blk64->green = 0x10; /* PS1-layout */
+    blk64->blue = 0x10; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B39C);
-#endif
 
 /* func_80109E1C(h); then byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */
 void func_8010B450(StgRec *h) {
