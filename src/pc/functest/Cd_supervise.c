@@ -39,7 +39,7 @@ void Cd_control_b_retry(u8 cmd,u8 *param,u8 *result) {
     unsigned k;if(!active) {__real_Cd_control_b_retry(cmd,param,result);return;}
     FT_CHECK(param==NULL && result==ps1ram+0x98A98);event(cmd==1?4:5);FT_CHECK(cmd==1 || cmd==17);
     if(cmd==1) {
-        result[0]=want.ram[0x98A98]=status;
+        result[0]=want.ram[0x98A98]=status; /* PS1-layout */
         want.ram[0x98AB8]=status; /* caller stores this after the return */
     } else for(k=0;k<8;++k)result[k]=want.ram[0x98A98+k]=(u8)(0x83+k*7);
 }

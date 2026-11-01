@@ -25,20 +25,20 @@ static void model(void) {
         int direction=(press&16)?1:(held&16)?1:(press&64)?-1:(held&64)?-1:0;
         int fresh=(press&16)||(!(held&16)&&(press&64));
         if(direction) {
-            if(fresh)m[0x97C40]=0;
-            if(fresh || (s8)m[0x97C40]>=16)m[0x987DC]=(u8)(m[0x987DC]+direction);
-            else ++m[0x97C40];
+            if(fresh)m[0x97C40]=0; /* PS1-layout: absolute RAM offsets from the asm. */
+            if(fresh || (s8)m[0x97C40]>=16)m[0x987DC]=(u8)(m[0x987DC]+direction); /* PS1-layout: absolute RAM offsets from the asm. */
+            else ++m[0x97C40]; /* PS1-layout: absolute RAM offsets from the asm. */
         }
-        if((s8)m[0x987DC]>30)m[0x987DC]=0;
-        if((s8)m[0x987DC]<0)m[0x987DC]=30;
+        if((s8)m[0x987DC]>30)m[0x987DC]=0; /* PS1-layout: absolute RAM offsets from the asm. */
+        if((s8)m[0x987DC]<0)m[0x987DC]=30; /* PS1-layout: absolute RAM offsets from the asm. */
     }
     if(ptr==end)return;
-    ++m[0x98348];if(m[0x98348]==10) {m[0x98348]=0;++m[0x9834C];if(m[0x9834C]==5)m[0x9834C]=0;}
+    ++m[0x98348];if(m[0x98348]==10) {m[0x98348]=0;++m[0x9834C];if(m[0x9834C]==5)m[0x9834C]=0;} /* PS1-layout: absolute RAM offsets from the asm. */
     while(ptr<end) {
-        int x=(m[ptr]<<8)|m[ptr+1],origin=x,y=m[ptr+2];unsigned colour=m[ptr+3];ptr+=4;
+        int x=((u32)m[ptr]<<8)|m[ptr+1],origin=x,y=m[ptr+2];unsigned colour=m[ptr+3];ptr+=4;
         while(m[ptr]) {
             unsigned ch=m[ptr];
-            if(ch==7) {m[0x98340]^=1;m[0x98344]=m[0x9834C];}
+            if(ch==7) {m[0x98340]^=1;m[0x98344]=m[0x9834C];} /* PS1-layout: absolute RAM offsets from the asm. */
             else if(ch==8)x-=8;
             else if(ch==9)x+=32;
             else if(ch==10) {x=origin;y+=8;}
@@ -47,7 +47,7 @@ static void model(void) {
             else if(ch==32)x+=8;
             else {
                 unsigned col=colour,index;u32 p=r32(want.scr,0x70)&0x1FFFFF;
-                if((s8)m[0x98340]) {col=m[0x89888+(s8)m[0x98344]];if(++m[0x98344]==5)m[0x98344]=0;}
+                if((s8)m[0x98340]) {col=m[0x89888+(s8)m[0x98344]];if(++m[0x98344]==5)m[0x98344]=0;} /* PS1-layout: absolute RAM offsets from the asm. */
                 index=(ch-(ch>=95?95:33))&255;if(ch>=95)col+=8;m[ptr]=(u8)index;
                 w32(want.scr,0x70,PS1_A(ps1ram+0x000000)+p+16);
                 m[p+3]=3;w32(m,p+4,0x74808080);w16(m,p+8,(u16)x);w16(m,p+10,(u16)y);
@@ -56,7 +56,7 @@ static void model(void) {
             }
             ++ptr;
         }
-        m[0x98340]=0;++ptr;
+        m[0x98340]=0;++ptr; /* PS1-layout: absolute RAM offsets from the asm. */
     }
     {
         u32 p=r32(want.scr,0x70)&0x1FFFFF;
