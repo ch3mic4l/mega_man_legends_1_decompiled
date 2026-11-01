@@ -2398,27 +2398,24 @@ void func_8010F274(StgRec *arg0) {
 
 void func_8010F324(StgRec *arg0) {}
 
-/* Unpacks the word table at +0x14 of the record into the byte array D_80118588: one byte per entry (count taken from
- * D_801141BC[f03]), four bytes per word, lowest byte first. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a narrow counter without asm evidence (D9) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010F32C(StgRec *rec) {
-    s16 i; /* signed halfword index keeps the original narrowing; s32 fails matching */
-    u32 w;
 
-    w = 0;
-    for (i = 0; i < D_801141BC[rec->f03].count; i++) {
-        if ((i & 3) == 0) {
-            w = *(u32 *)((u8 *)rec + 0x14 + (i >> 2) * 4); /* PS1-layout: the word table at 0x14 */
-            D_80118588[i] = w; /* the byte store sits in each arm: the original keeps them apart */
+/* Unpacks the record's words at +0x14 into the D_80118588 byte buffer, lowest byte first.
+ * The count comes from the record-type row of D_801141BC.
+ * Its caller prepares the unpacked data before the following stage helpers. */
+void func_8010F32C(StgRec *rec) {
+    s16 byte_index; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps; NEEDED: s32 is 31 lines off, 176 -> 144 B. */
+    u32 packed_word;
+
+    packed_word = 0;
+    for (byte_index = 0; byte_index < D_801141BC[rec->f03].count; byte_index++) {
+        if ((byte_index & 3) == 0) {
+            packed_word = *(u32 *)((u8 *)rec + 0x14 + (byte_index >> 2) * 4) /* PS1-layout */;
+            D_80118588[byte_index] = packed_word;
         } else {
-            D_80118588[i] = w >> ((i & 3) * 8);
+            D_80118588[byte_index] = packed_word >> ((byte_index & 3) * 8);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F32C);
-#endif
 
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
 typedef struct {

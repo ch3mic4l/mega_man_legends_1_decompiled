@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic records. Model transcribes 8003450C..800346A8:
  * VSync, rebuild, player lookup, clear count, unsigned n<2 return;
  * timed ordered pair walk with bit-7 class mask and unequal link high bytes.
+ * Both timer samples wrap below the 65530 start: 3/19 give masked 9/25.
  * The callee may change either index. Its real third keep argument is retained:
  * zero on the first call and persistent thereafter, a PC-defined stack policy.
  * Wrappers forward outside this fixture. No claim about initial retail residue. */
@@ -23,8 +24,8 @@ static void check_image(void) {fm_save(&got);FT_CHECK(fm_equal(&want,&got));}
 static s32 sync_hook(s32 mode) {
     FT_CHECK(mode==1);check_image();
     if(step==0) {step=1;return 65530;}
-    if(step==3) {step=4;w32(want.ram,0xD9BF4,9);return 65539;}
-    FT_CHECK(step==4 && cursor==np);step=5;return 65555;
+    if(step==3) {step=4;w32(want.ram,0xD9BF4,9);return 3;}
+    FT_CHECK(step==4 && cursor==np);step=5;return 19;
 }
 void func_80034EB8(void) {
     if(!active) {__real_func_80034EB8();return;}

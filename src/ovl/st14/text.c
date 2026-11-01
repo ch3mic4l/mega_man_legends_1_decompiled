@@ -419,6 +419,8 @@ void func_80100B88(StgHdlRec *h) {
     }
 }
 
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
 void func_80100C94(StgHdlRec *h) {}
 
 /* When f10 is 0x1E: on the record at f24: f09 = 4, state = 0. */

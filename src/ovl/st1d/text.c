@@ -143,11 +143,17 @@ void func_801005E4(StgRec *h) {
     }
 }
 
-void func_80100674(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80100674(StgRec *unused) {}
 
-void func_8010067C(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8010067C(StgRec *unused) {}
 
-void func_80100684(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80100684(StgRec *unused) {}
 
 /* PS1-layout: a random halfword at +0x432 (beyond StgRec's end). */
 void func_8010068C(ObjHdr *h) {
@@ -1259,45 +1265,48 @@ void func_801027AC(StgRec *h) {
     h->f0B = h->f0B + 1;
 }
 
+/* On the fA7 completion marker, checks a linked record and selects
+ * animation 3, changes motion values and advances f0B. Sound 0x1C5 follows
+ * mask 0x08 in each checked record; the actor identities are unknown. */
 #ifdef NON_MATCHING
-void func_80102864(StgRec *h) {
-    u8 *b = (u8 *)h;
-    u8 *other;
-    s8 mark;
+void func_80102864(StgRec *rec) {
+    u8 *record_bytes = (u8 *)rec;
+    u8 *linked_record;
+    s8 completion_marker;
 
-    if (h->fA6 & 8) {
-        func_8001A050(0x1C5, &h->pos);
+    if (rec->fA6 & 8) {
+        func_8001A050(0x1C5, &rec->pos);
     }
-    mark = h->fA7;
-    if (mark == -1) {
-        h->f0C = h->f0C & 0xFE;
-        if ((s8)h->f0E == b[0x43A] || h->f0D == b[0x43A]) { /* PS1-layout */
-            other = func_80036294(b[0x43A]); /* PS1-layout */
-            if (other[0xA6] & 8) { /* PS1-layout */
-                func_8001A050(0x1C5, (StgPos *)(other + 0x14)); /* PS1-layout */
+    completion_marker = rec->fA7;
+    if (completion_marker == -1) {
+        rec->f0C = rec->f0C & 0xFE;
+        if ((s8)rec->f0E == record_bytes[0x43A] || rec->f0D == record_bytes[0x43A]) { /* PS1-layout */
+            linked_record = func_80036294(record_bytes[0x43A]); /* PS1-layout */
+            if (linked_record[0xA6] & 8) { /* PS1-layout */
+                func_8001A050(0x1C5, (StgPos *)(linked_record + 0x14)); /* PS1-layout */
             }
-            if ((s8)other[0xA7] == mark) { /* PS1-layout */
-                h->fAC = 3;
-                func_800322A8((u8 *)h, 3, 0);
-                *(s16 *)&b[0x430] = 0; /* PS1-layout */
-                *(u16 *)&h->f44 = *(u16 *)&h->f44 * 2; /* PS1-layout */
-                *(u16 *)&b[0x426] = *(u16 *)&b[0x426] * 2; /* PS1-layout */
-                other[0xE] = other[0xE] & 0xBF; /* PS1-layout */
-                h->f0B = h->f0B + 1;
-                h->f0C = h->f0C | 0x80;
-                if ((s8)h->f0E == b[0x43A]) { /* PS1-layout */
-                    other = func_80036294(h->f0D);
-                    other[0xE] = other[0xE] & 0xFB; /* PS1-layout */
+            if ((s8)linked_record[0xA7] == completion_marker) { /* PS1-layout */
+                rec->fAC = 3;
+                func_800322A8((u8 *)rec, 3, 0);
+                *(s16 *)&record_bytes[0x430] = 0; /* PS1-layout */
+                *(u16 *)&rec->f44 = *(u16 *)&rec->f44 * 2; /* PS1-layout */
+                *(u16 *)&record_bytes[0x426] = *(u16 *)&record_bytes[0x426] * 2; /* PS1-layout */
+                linked_record[0xE] = linked_record[0xE] & 0xBF; /* PS1-layout */
+                rec->f0B = rec->f0B + 1;
+                rec->f0C = rec->f0C | 0x80;
+                if ((s8)rec->f0E == record_bytes[0x43A]) { /* PS1-layout */
+                    linked_record = func_80036294(rec->f0D);
+                    linked_record[0xE] = linked_record[0xE] & 0xFB; /* PS1-layout */
                 }
             }
         } else {
-            h->fAC = 3;
-            func_800322A8((u8 *)h, 3, 0);
-            *(s16 *)&b[0x430] = 0; /* PS1-layout */
-            *(u16 *)&h->f44 = *(u16 *)&h->f44 * 2; /* PS1-layout */
-            h->f0B = h->f0B + 1;
-            h->f0C = h->f0C | 0x80;
-            *(u16 *)&b[0x426] = *(u16 *)&b[0x426] * 2; /* PS1-layout */
+            rec->fAC = 3;
+            func_800322A8((u8 *)rec, 3, 0);
+            *(s16 *)&record_bytes[0x430] = 0; /* PS1-layout */
+            *(u16 *)&rec->f44 = *(u16 *)&rec->f44 * 2; /* PS1-layout */
+            rec->f0B = rec->f0B + 1;
+            rec->f0C = rec->f0C | 0x80;
+            *(u16 *)&record_bytes[0x426] = *(u16 *)&record_bytes[0x426] * 2; /* PS1-layout */
         }
     }
 }
@@ -1322,23 +1331,23 @@ void func_801029F4(StgRec *h) {
  * = 0, f0B = 0, byte +0x43B = 0, halfword +0x42E = 0, f0C &= 0x3F, and the signed halfword at
  * +0x426 is halved (rounded toward zero). */
 void func_80102A84(StgRec *h) {
-    u8 *arg0 = (u8 *)h;
-    u16 temp_v1;
-    u32 t16;
+    u8 *record_bytes = (u8 *)h;
+    u16 stored_halfword;
+    u32 shifted_halfword;
 
     /* PS1-layout: bytes at +0x0A, +0x0B, +0x0C, +0xAC, +0x42E, +0x43B and +0xA7 (signed), a halfword at +0x44 and +0x426 (halved, rounded toward zero) */
-    if ((s8)arg0[0xA7] == -1) {
+    if ((s8)record_bytes[0xA7] == -1) {
         h->fAC = 1;
-        func_800322A8(arg0, 1, 0);
+        func_800322A8(record_bytes, 1, 0);
         h->f44 = 0xC;
-        temp_v1 = *(u16 *)&arg0[0x426]; /* PS1-layout: record +0x426: the unnamed bytes at 0x426 (pad3B4) */
+        stored_halfword = *(u16 *)&record_bytes[0x426]; /* PS1-layout: record +0x426: the unnamed bytes at 0x426 (pad3B4) */
         h->state = 0;
         h->f0B = 0;
-        arg0[0x43B] = 0; /* PS1-layout: record +0x43B: the unnamed bytes at 0x43B (pad3B4) */
-        *(s16 *)&arg0[0x42E] = 0; /* PS1-layout: record +0x42E: the unnamed bytes at 0x42E (pad3B4) */
-        t16 = (u32)temp_v1 << 0x10;
+        record_bytes[0x43B] = 0; /* PS1-layout: record +0x43B: the unnamed bytes at 0x43B (pad3B4) */
+        *(s16 *)&record_bytes[0x42E] = 0; /* PS1-layout: record +0x42E: the unnamed bytes at 0x42E (pad3B4) */
+        shifted_halfword = (u32)stored_halfword << 0x10;
         h->f0C &= 0x3F;
-        *(u16 *)&arg0[0x426] = (u16)((((s32)t16 >> 0x10) + (s32)(t16 >> 0x1F)) >> 1); /* PS1-layout: record +0x426: the unnamed bytes at 0x426 (pad3B4) */
+        *(u16 *)&record_bytes[0x426] = (u16)((((s32)shifted_halfword >> 0x10) + (s32)(shifted_halfword >> 0x1F)) >> 1); /* PS1-layout: record +0x426: the unnamed bytes at 0x426 (pad3B4) */
     }
 }
 
@@ -1375,56 +1384,59 @@ typedef struct {
 PS1_LAYOUT(St1dFxRow, 0x0A);
 extern St1dFxRow D_80114B50[8];
 
+/* Counts down the group timer and periodically emits effects at
+ * table-selected actor points. Then advances through sound and readiness
+ * checks to f08 = 2; the actor identity is unknown. */
 #ifdef NON_MATCHING
-void func_80102B54(StgRec *h) {
-    St1dFxGrp *sub = (St1dFxGrp *)((u8 *)h + 0x3E0); /* PS1-layout */
-    u32 n;
-    s32 idx;
+void func_80102B54(StgRec *rec) {
+    St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
+    u32 row_index;
+    s32 point_index;
     StgFx *fx;
-    SVECTOR *vec;
+    SVECTOR *point;
 
-    switch (h->state) {
+    switch (rec->state) {
     case 0:
         if (sub->f4C != 0) {
             if ((sub->f4C & 3) == 0) {
-                n = sub->f52 & 7;
-                idx = D_80114B50[n].idx;
-                sub->f38 = D_80114B50[n].pos;
+                row_index = sub->f52 & 7;
+                point_index = D_80114B50[row_index].idx;
+                sub->f38 = D_80114B50[row_index].pos;
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = sub->f52 & 3;
-                    vec = PS1_P(SVECTOR, PS1_A(h) + 0x180u + (u32)idx * 8u); /* PS1-layout: idx is a full unsigned byte (lbu). */
-                    fx->f38.x = vec->vx + sub->f38.x;
-                    fx->f38.y = vec->vy + sub->f38.y;
-                    fx->f38.z = vec->vz + sub->f38.z;
+                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+                    fx->f38.x = point->vx + sub->f38.x;
+                    fx->f38.y = point->vy + sub->f38.y;
+                    fx->f38.z = point->vz + sub->f38.z;
                 }
             }
         } else {
-            h->state = h->state + 1;
+            rec->state = rec->state + 1;
         }
         sub->f4C = (u16)sub->f4C - 1;
         break;
     case 1:
-        func_8005D6E8(h);
+        func_8005D6E8(rec);
         func_80017C30(0xE);
-        h->state = h->state + 1;
+        rec->state = rec->state + 1;
         break;
     case 2:
         if (D_80098A72 == 0) {
-            h->state = h->state + 1;
-            h->f00 = h->f00 & 0xFD;
+            rec->state = rec->state + 1;
+            rec->f00 = rec->f00 & 0xFD;
         }
         break;
     case 3:
         func_80017C30(6);
-        h->state = h->state + 1;
+        rec->state = rec->state + 1;
         break;
     case 4:
         if (D_80098A72 == 0) {
-            h->f08 = 2;
+            rec->f08 = 2;
         }
         break;
     }
@@ -1447,18 +1459,18 @@ void func_80102D5C(u8 *arg0) {
 /* PS1-layout: the halfword at +0x56 advances by +0x426 (masked to 12 bits); the halfwords at +0x14 and +0x18 are +0x420 and +0x424
  * moved by the sine and cosine of the angle at +0x428 scaled by +0x42A, and the words at +0x1C, +0x20 and +0x24 are the halfwords
  * at +0x14, +0x16 and +0x18 shifted up by 16. */
-void func_80102E10(u8 *arg0) {
-    s32 temp_lo;
-    s32 temp_lo_2;
+void func_80102E10(u8 *record_bytes) {
+    s32 x_product;
+    s32 z_product;
 
-    *(u16 *)&arg0[0x56] = (u16)((*(u16 *)&arg0[0x56] + *(u16 *)&arg0[0x426]) & 0xFFF); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    temp_lo = *(s16 *)&arg0[0x42A] * rsin(*(s16 *)&arg0[0x428]); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(s16 *)&arg0[0x14] = (s16)(*(u16 *)&arg0[0x420] + (temp_lo >> 0xC)); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    temp_lo_2 = *(s16 *)&arg0[0x42A] * rcos(*(s16 *)&arg0[0x428]); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x1C] = (u32)*(s16 *)&arg0[0x14] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(s16 *)&arg0[0x18] = (s16)(*(u16 *)&arg0[0x424] + (temp_lo_2 >> 0xC)); /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x20] = (u32)*(s16 *)&arg0[0x16] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
-    *(u32 *)&arg0[0x24] = (u32)*(s16 *)&arg0[0x18] << 0x10; /* PS1-layout: arg0 is a u8 * parameter: the record is untyped here */
+    *(u16 *)&record_bytes[0x56] = (u16)((*(u16 *)&record_bytes[0x56] + *(u16 *)&record_bytes[0x426]) & 0xFFF); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    x_product = *(s16 *)&record_bytes[0x42A] * rsin(*(s16 *)&record_bytes[0x428]); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    *(s16 *)&record_bytes[0x14] = (s16)(*(u16 *)&record_bytes[0x420] + (x_product >> 0xC)); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    z_product = *(s16 *)&record_bytes[0x42A] * rcos(*(s16 *)&record_bytes[0x428]); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    *(u32 *)&record_bytes[0x1C] = (u32)*(s16 *)&record_bytes[0x14] << 0x10; /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    *(s16 *)&record_bytes[0x18] = (s16)(*(u16 *)&record_bytes[0x424] + (z_product >> 0xC)); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    *(u32 *)&record_bytes[0x20] = (u32)*(s16 *)&record_bytes[0x16] << 0x10; /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    *(u32 *)&record_bytes[0x24] = (u32)*(s16 *)&record_bytes[0x18] << 0x10; /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
 }
 
 /* With k = byte +0x438: halfword +0x14 = halfword at D_80114AB0 + k * 10, halfword +0x18 =

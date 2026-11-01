@@ -1264,14 +1264,14 @@ void func_80033A28(u8 *);
 
 s32 func_8004B414(u8 *);
 
+/* Steps actor motion and responds to collision flags.
+ * Reads the player and D_801318B8 motion table; updates the record, player and control globals,
+ * and calls movement, sound and effect helpers. The actor's game identity is unknown. */
 #ifdef NON_MATCHING
-/* Steps the stage object, updates its motion, and responds to collision flags. */
 void func_801188C0(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 hit;
     s8 count;
-    u16 initial_lift;
-    u8 next_state;
     StgFx *fx;
 
     switch ((s8)rec->f0F) {
@@ -1280,13 +1280,10 @@ void func_801188C0(StgRec *rec) {
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->f48 = (s16)(-(rcos(pl->rot.y) * 1024) >> 12);
         rec->f44 = (s16)(-(rsin(pl->rot.y) * 1024) >> 12);
-        PS1_ORDER();
-        initial_lift = D_801318B8[0];
-        next_state = rec->f0F + 1;
         rec->f4E = 0x80;
         rec->f0E = 0;
-        rec->f46 = initial_lift;
-        rec->f0F = next_state;
+        rec->f46 = D_801318B8[0];
+        rec->f0F++;
         D_800B526D |= 0x20;
         func_8001D854(0x10);
         func_8001E3F0(3);

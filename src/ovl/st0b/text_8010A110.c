@@ -404,21 +404,24 @@ void func_8010A2D4(StgRec *arg0, s32 *arg1) {
     }
 }
 
-void func_8010A490(StgRec *arg0, s32 *arg1) { /* the table's type; the bytes are read through byte views */
-    u8 i; /* matching: byte-sized i, j and n (widening i/j changes 39 listing lines and the size, widening n five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
-    u8 j; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
-    u8 n;
+/* For each of six table counters, calls func_8010A558 for its active
+ * entries, then advances the counter up to 0x40. Increments table word 3;
+ * the record argument is unused and the owning object is unknown. */
+void func_8010A490(StgRec *unused, s32 *table) { /* the table's type; the bytes are read through byte views */
+    u8 row_index; /* matching: byte-sized row_index, entry_index and entry_count (widening row_index/entry_index changes 39 listing lines and the size, widening entry_count five); asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 entry_index; /* asm: `andi v0,s1,0xff` narrows the counter (s1) that an addiu steps */
+    u8 entry_count;
 
-    for (i = 0; i < 6; i++) {
-        n = ((u8 *)arg1 + i)[4] >> 3; /* PS1-layout */
-        for (j = 0; j < n; j++) {
-            func_8010A558((StgRec *)arg1, i, j);
+    for (row_index = 0; row_index < 6; row_index++) {
+        entry_count = ((u8 *)table + row_index)[4] >> 3; /* PS1-layout */
+        for (entry_index = 0; entry_index < entry_count; entry_index++) {
+            func_8010A558((StgRec *)table, row_index, entry_index);
         }
-        if (((u8 *)arg1 + i)[4] < 0x40) { /* PS1-layout */
-            ((u8 *)arg1 + i)[4]++;
+        if (((u8 *)table + row_index)[4] < 0x40) { /* PS1-layout */
+            ((u8 *)table + row_index)[4]++;
         }
     }
-    arg1[3]++;
+    table[3]++;
 }
 
 typedef void StgSubFn(StgRec *, s32);
@@ -476,29 +479,32 @@ void func_8010A604(StgRec *arg0, s32 arg1) {
 }
 
 /* The same function as st17's func_80102470 (identical asm: tools/families.py). */
-void func_8010A70C(StgRec *h0, s32 h1) {
-    s32 r;
+/* Starts or advances the spark addressed by the second argument.
+ * Random values initialize its life, size and position, then drive its drift;
+ * zero life resets its phase. The owner argument is unused. */
+void func_8010A70C(StgRec *unused_owner, s32 spark_address) {
+    s32 random_value;
 
-    r = rand();
-    if (PS1_P(StgSpark, h1)->phase == 0) {
-        PS1_P(StgSpark, h1)->phase++;
-        PS1_P(StgSpark, h1)->life = 0x40 - (r & 7);
-        PS1_P(StgSpark, h1)->f8 = 0xC4 - (((s16)r >> 1) & 7);
-        PS1_P(StgSpark, h1)->step = 0;
-        PS1_P(StgSpark, h1)->fA = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->x - (((s16)r >> 2) & 0x3F);
-        PS1_P(StgSpark, h1)->fC = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->y;
-        PS1_P(StgSpark, h1)->fE = PS1_P(StgPos, PS1_P(StgSpark, h1)->src)->z - (((s16)r >> 4) & 0x3F);
+    random_value = rand();
+    if (PS1_P(StgSpark, spark_address)->phase == 0) {
+        PS1_P(StgSpark, spark_address)->phase++;
+        PS1_P(StgSpark, spark_address)->life = 0x40 - (random_value & 7);
+        PS1_P(StgSpark, spark_address)->f8 = 0xC4 - (((s16)random_value >> 1) & 7);
+        PS1_P(StgSpark, spark_address)->step = 0;
+        PS1_P(StgSpark, spark_address)->fA = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->x - (((s16)random_value >> 2) & 0x3F);
+        PS1_P(StgSpark, spark_address)->fC = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->y;
+        PS1_P(StgSpark, spark_address)->fE = PS1_P(StgPos, PS1_P(StgSpark, spark_address)->src)->z - (((s16)random_value >> 4) & 0x3F);
         return;
     }
-    PS1_P(StgSpark, h1)->step += 1;
-    PS1_P(StgSpark, h1)->life -= 1;
-    PS1_P(StgSpark, h1)->life = PS1_P(StgSpark, h1)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
-    PS1_P(StgSpark, h1)->f8 += 3;
-    PS1_P(StgSpark, h1)->fA -= 0xC + (r & 7);
-    PS1_P(StgSpark, h1)->fC -= 0xC + (((s16)r >> 2) & 7);
-    PS1_P(StgSpark, h1)->fE += 0x10 + (((s16)r >> 4) & 7);
-    if (PS1_P(StgSpark, h1)->life == 0) {
-        PS1_P(StgSpark, h1)->phase = 0;
+    PS1_P(StgSpark, spark_address)->step += 1;
+    PS1_P(StgSpark, spark_address)->life -= 1;
+    PS1_P(StgSpark, spark_address)->life = PS1_P(StgSpark, spark_address)->life; /* the original reloads and stores life again here; without this the lhu/lbu of life and step swap order */
+    PS1_P(StgSpark, spark_address)->f8 += 3;
+    PS1_P(StgSpark, spark_address)->fA -= 0xC + (random_value & 7);
+    PS1_P(StgSpark, spark_address)->fC -= 0xC + (((s16)random_value >> 2) & 7);
+    PS1_P(StgSpark, spark_address)->fE += 0x10 + (((s16)random_value >> 4) & 7);
+    if (PS1_P(StgSpark, spark_address)->life == 0) {
+        PS1_P(StgSpark, spark_address)->phase = 0;
     }
 }
 
@@ -2788,7 +2794,9 @@ done:
     PS1_FN(StgFn, D_8011B5F8[D_8011B4D8[proj->f03 * 0x2C]])(proj);
 }
 
-void func_8010F0FC(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8010F0FC(StgRec *unused) {}
 
 /* Calls func_8001A050(0x144, &pos). */
 void func_8010F104(StgRec *arg0) {
@@ -2801,7 +2809,9 @@ void func_8010F128(StgRec *arg0) {
     func_8001A050(0x141, &arg0->pos);
 }
 
-void func_8010F158(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8010F158(StgRec *unused) {}
 
 /* When f0C is nonzero: func_8001A050(0x142, &pos) if it is 1, then f0C--. */
 void func_8010F160(StgRec *arg0) {
@@ -4507,20 +4517,23 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 D_8011BBB0[];
 /* The same function as st0d's func_80104F40 (identical asm: tools/families.py). */
-void func_80112B00(StgRec *arg0, s32 *arg1) {
-    StgMove *m = (StgMove *)arg0;
-    VECTOR sp10;
-    MATRIX *temp_s1;
+/* Saves the transform, dispatches D_8011BBB0[f08] with the supplied data,
+ * then builds and scales the rotation matrix at +0x8C and copies position
+ * to +0xAC. The actor identity and handler data are unknown. */
+void func_80112B00(StgRec *rec, s32 *handler_data) {
+    StgMove *motion = (StgMove *)rec;
+    VECTOR scale;
+    MATRIX *rotation;
 
-    sp10 = *(VECTOR *)D_80100284; /* the unit declares the constant as s32[4] */
-    *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
-    m->fix2 = m->fix;
-    *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
-    PS1_FN(StgFn2, D_8011BBB0[arg0->f08])(arg0, arg1);
-    temp_s1 = (MATRIX *)((u8 *)arg0 + 0x8C); /* PS1-layout */
-    RotMatrixYXZ((SVECTOR *)&m->rot, temp_s1);
-    ScaleMatrix(temp_s1, &sp10);
-    *(Bytes8 *)((u8 *)arg0 + 0xAC) = *(Bytes8 *)((u8 *)arg0 + 0x14); /* PS1-layout */
+    scale = *(VECTOR *)D_80100284; /* the unit declares the constant as s32[4] */
+    *(Bytes8 *)&motion->pos2 = *(Bytes8 *)&motion->pos;
+    motion->fix2 = motion->fix;
+    *(Bytes8 *)&motion->rot2 = *(Bytes8 *)&motion->rot;
+    PS1_FN(StgFn2, D_8011BBB0[rec->f08])(rec, handler_data);
+    rotation = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
+    RotMatrixYXZ((SVECTOR *)&motion->rot, rotation);
+    ScaleMatrix(rotation, &scale);
+    *(Bytes8 *)((u8 *)rec + 0xAC) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
 }
 
 /* With arg1's halfwords h[0] (counter) and h[1] (base y): when f0C == 0, pos.y = h[1] +
@@ -5159,34 +5172,37 @@ void func_8011408C(StgRec *h) {
 }
 
 /* The same function as st05's func_8012D2F4 (identical asm: tools/families.py). */
-void func_8011413C(StgRec *arg0) {
-    StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
+/* While f09 is below 7, periodically allocates kind-3 effects with copied
+ * fields and randomized position and size, then advances f09 randomly.
+ * At 7 or above calls func_80031988; the effect identity is unknown. */
+void func_8011413C(StgRec *effect_record) {
+    StgFx *spawned_effect; /* every use of effect_record is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
-    if (((StgFx *)arg0)->f09 < 7U) {
-        if (!(((StgFx *)arg0)->f09 & 3)) {
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                fx->kind = 3;
-                fx->f2 = ((StgFx *)arg0)->f2;
-                fx->f3 = ((StgFx *)arg0)->f3;
-                fx->f0C = ((StgFx *)arg0)->f0C; /* f0C copied before the f0D store: store order kept for the match */
-                fx->f0D = 1;
-                fx->f0E = ((StgFx *)arg0)->f0E - (rand() & 0xF);
-                fx->f0F = ((StgFx *)arg0)->f0F;
-                fx->f1C = ((StgFx *)arg0)->f1C - (rand() & 0x3F);
-                fx->f20 = ((StgFx *)arg0)->f20 - (rand() & 0x3F);
-                fx->f1E = ((StgFx *)arg0)->f1E;
-                fx->f14 = 0x3D48004E;
-                fx->f18 = 0x2E404040;
-                fx->f22 = 0x20;
-                fx->f23 = 0;
-                fx->f24 = (rand() & 0x1F) + 0xA0;
+    if (((StgFx *)effect_record)->f09 < 7U) {
+        if (!(((StgFx *)effect_record)->f09 & 3)) {
+            spawned_effect = (StgFx *)func_80031618();
+            if (spawned_effect != NULL) {
+                spawned_effect->kind = 3;
+                spawned_effect->f2 = ((StgFx *)effect_record)->f2;
+                spawned_effect->f3 = ((StgFx *)effect_record)->f3;
+                spawned_effect->f0C = ((StgFx *)effect_record)->f0C; /* f0C copied before the f0D store: store order kept for the match */
+                spawned_effect->f0D = 1;
+                spawned_effect->f0E = ((StgFx *)effect_record)->f0E - (rand() & 0xF);
+                spawned_effect->f0F = ((StgFx *)effect_record)->f0F;
+                spawned_effect->f1C = ((StgFx *)effect_record)->f1C - (rand() & 0x3F);
+                spawned_effect->f20 = ((StgFx *)effect_record)->f20 - (rand() & 0x3F);
+                spawned_effect->f1E = ((StgFx *)effect_record)->f1E;
+                spawned_effect->f14 = 0x3D48004E;
+                spawned_effect->f18 = 0x2E404040;
+                spawned_effect->f22 = 0x20;
+                spawned_effect->f23 = 0;
+                spawned_effect->f24 = (rand() & 0x1F) + 0xA0;
             }
         }
-        ((StgFx *)arg0)->f09 += rand() & 1;
+        ((StgFx *)effect_record)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)arg0);
+    func_80031988((u8 *)effect_record);
 }
 
 /* While (s8)f0E > 0: f1C and f20 -= rand() & 3, f1E -= f0F + (rand() & 3), f0E--, f24 += 2, f18
