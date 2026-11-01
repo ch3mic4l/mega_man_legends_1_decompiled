@@ -94,8 +94,9 @@ void __wrap_func_8002CB18(void) {
 void __wrap_func_8002D50C(void) {
     if (!active) __real_func_8002D50C(); else observe(STEP4, 0, 0);
 }
+extern s32 (*ft_scene_vsync)(s32);
 s32 __wrap_VSync(s32 mode) {
-    if (!active) return __real_VSync(mode);
+    if (!active) return ft_scene_vsync ? ft_scene_vsync(mode) : __real_VSync(mode);
     FT_CHECK(mode == 1);
     return (s32)observe(SYNC, 0, 0);
 }
