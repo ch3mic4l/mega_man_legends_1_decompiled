@@ -64,7 +64,9 @@ typedef struct {
 } StgDisp;
 PS1_LAYOUT(StgDisp, 0x9A);
 
-/* Spawns the object: clears the child words and state, takes the facing of func_80039B80 and the record's heading f64, turns the unit vector (0, 0, -0x1000) by it into the velocity f44..f48 (scaled by the table row D_800B56CE picks, >> 4), saves the fix/pos pair at 0x34/0x2C, sets the handler table D_800D95B0 and the first size pair, steps to the next state and queues the effect 0x127; a landing (func_800D90B0) switches to handler 3. */
+/* Initializes a shot using the player-selected scale and the current aim.
+ * Sets its velocity, previous motion and display state, registers it, then
+ * queues the firing sound. A landing selects the landing handler. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: record arrays remove conversion copies; store and table reload
  * order still differ. The assembly-derived fixture checks the real arguments. */
@@ -72,67 +74,67 @@ typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
 PS1_LAYOUT(Shl05Motion, 0x44);
-void func_800D8928(StgRec *rec) {
-    SVECTOR dir;
-    SVECTOR ang;
-    VECTOR out;
-    MATRIX m;
-    s32 vx;
+void func_800D8928(StgRec *shot) {
+    SVECTOR direction;
+    SVECTOR rotation;
+    VECTOR velocity;
+    MATRIX matrix;
+    s32 velocity_x;
     s16 scale;
 
-    PS1_RESIDUE(ang.pad);
-    PS1_RESIDUE(dir.pad);
-    Nearobj_mask_clear(rec->f0C);
-    rec->f09 = 0;
-    rec->f0B = 0;
-    rec->state = 0;
-    rec->f0E = 0;
-    rec->fC4 = 0;
-    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
-    rec->f06 |= 0x20;
-    ang.vx = func_80039B80();
-    ang.vy = rec->f64 & 0xFFF;
-    ang.vz = 0;
-    RotMatrixYXZ(&ang, &m);
-    dir.vx = 0;
-    dir.vy = 0;
-    dir.vz = -0x1000;
-    ApplyMatrix(&m, &dir, &out);
-    vx = out.vx;
-    dir.vx = vx;
-    dir.vy = out.vy;
-    dir.vz = out.vz;
+    PS1_RESIDUE(rotation.pad);
+    PS1_RESIDUE(direction.pad);
+    Nearobj_mask_clear(shot->f0C);
+    shot->f09 = 0;
+    shot->f0B = 0;
+    shot->state = 0;
+    shot->f0E = 0;
+    shot->fC4 = 0;
+    *(u32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
+    shot->f06 |= 0x20;
+    rotation.velocity_x = func_80039B80();
+    rotation.vy = shot->f64 & 0xFFF;
+    rotation.vz = 0;
+    RotMatrixYXZ(&rotation, &matrix);
+    direction.velocity_x = 0;
+    direction.vy = 0;
+    direction.vz = -0x1000;
+    ApplyMatrix(&matrix, &direction, &velocity);
+    velocity_x = velocity.velocity_x;
+    direction.velocity_x = velocity_x;
+    direction.vy = velocity.vy;
+    direction.vz = velocity.vz;
     scale = D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale; /* PS1-layout: signed player index. */
-    rec->f44 = ((s16)vx * scale) >> 4;
-    rec->f46 = (dir.vy * scale) >> 4;
-    rec->f48 = (dir.vz * scale) >> 4;
-    rec->f4C = 0;
-    rec->f50 = 0;
-    rec->f7C = 0;
-    rec->f88 = 0x3D48000E;
-    rec->f8C = 0x2C808080;
-    rec->f4E = 0x200;
-    func_80030150(((Shl05Motion *)rec)->fix.values, ((Shl05Motion *)rec)->pos.values);
-    ((Shl05Motion *)rec)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)rec)->fix.point.x - ((u32)(s32)rec->f44 << 10));
-    ((Shl05Motion *)rec)->previous_fix.point.y = ((Shl05Motion *)rec)->fix.point.y;
-    ((Shl05Motion *)rec)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)rec)->fix.point.z - ((u32)(s32)rec->f48 << 10));
-    func_80030150(((Shl05Motion *)rec)->previous_fix.values, ((Shl05Motion *)rec)->previous_pos.values);
-    rec->f78 = (s32)PS1_A(D_800D95B0);
-    ((StgDisp *)rec)->f96 = D_800D95BC[0]; /* PS1-layout */
-    ((StgDisp *)rec)->f97 = D_800D95C0[0]; /* PS1-layout */
-    ((StgDisp *)rec)->f98 = 0x18;
-    rec->f00 |= 2;
-    rec->f74 = 1;
-    func_800D94C0(rec);
-    ((StgDisp *)rec)->f90 = rec->pos.x;
-    ((StgDisp *)rec)->f92 = rec->pos.y - 8;
-    ((StgDisp *)rec)->f94 = rec->pos.z;
-    rec->f0E &= 0xFB;
-    rec->f08++;
-    func_8001A050(0x127, &rec->pos);
-    if ((s16)func_800D90B0(rec) != 0) {
-        rec->f08 = 3;
-        rec->f0D = 0;
+    shot->f44 = ((s16)velocity_x * scale) >> 4;
+    shot->f46 = (direction.vy * scale) >> 4;
+    shot->f48 = (direction.vz * scale) >> 4;
+    shot->f4C = 0;
+    shot->f50 = 0;
+    shot->f7C = 0;
+    shot->f88 = 0x3D48000E;
+    shot->f8C = 0x2C808080;
+    shot->f4E = 0x200;
+    func_80030150(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
+    ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->f44 << 10));
+    ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
+    ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->f48 << 10));
+    func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
+    shot->f78 = (s32)PS1_A(D_800D95B0);
+    ((StgDisp *)shot)->f96 = D_800D95BC[0]; /* PS1-layout */
+    ((StgDisp *)shot)->f97 = D_800D95C0[0]; /* PS1-layout */
+    ((StgDisp *)shot)->f98 = 0x18;
+    shot->f00 |= 2;
+    shot->f74 = 1;
+    func_800D94C0(shot);
+    ((StgDisp *)shot)->f90 = shot->pos.x;
+    ((StgDisp *)shot)->f92 = shot->pos.y - 8;
+    ((StgDisp *)shot)->f94 = shot->pos.z;
+    shot->f0E &= 0xFB;
+    shot->f08++;
+    func_8001A050(0x127, &shot->pos);
+    if ((s16)func_800D90B0(shot) != 0) {
+        shot->f08 = 3;
+        shot->f0D = 0;
     }
 }
 #else
