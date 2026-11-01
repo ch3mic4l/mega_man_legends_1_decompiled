@@ -57,7 +57,7 @@ Step 0 completed at merge `99bb6c615`, before production edits. All 114 guarded 
 | `st0e func_80100BAC` | 0 | 0 | FUNCTIONAL unchanged | 252 / 252 | Foreign family: st14 |
 | `st0e func_801019DC` | 0 | 0 | FUNCTIONAL unchanged | 352 / 352 | Foreign family: st09, st13, st14, st1a, st1d (includes conservative unverified candidate) |
 | `st0e func_80102104` | 17 | 17 | FUNCTIONAL unchanged | 216 / 208 | Recorded exclusion: ABI/signature bound: target leaves a1/a2 unset for the real three-argument handler; hard-m7-stageasm22 and hard-m7-farmhits6 |
-| `st0e func_80102724` | 10 | 10 | FUNCTIONAL unchanged | 408 / 408 | Foreign family: st09, st13, st14, st1d |
+| `st0e Stg_actor_variant_init` | 10 | 10 | FUNCTIONAL unchanged | 408 / 408 | Foreign family: st09, st13, st14, st1d |
 | `st0e func_80103710` | 6 | 6 | FUNCTIONAL unchanged | 268 / 268 | Foreign family: st09, st14, st1d |
 | `st0e func_80104A80` | 1 | 1 | FUNCTIONAL unchanged | 180 / 180 | Foreign family: st09, st13, st14, st1d |
 | `st0e func_80104F10` | 20 | 20 | FUNCTIONAL unchanged | 400 / 400 | Eligible; Nested unsigned lifetime gate stays 20; threshold constant and copy/load register scheduling differ |

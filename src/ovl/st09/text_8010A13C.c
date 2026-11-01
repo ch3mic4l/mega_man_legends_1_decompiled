@@ -560,17 +560,15 @@ void func_8010AD14(ObjHdr *h) {
 extern u8 D_8011DFF0[];
 void func_8010B084(u8 *);
 void func_8003354C(u8 *);
-/* Spawn set-up of an actor record: runs func_8003354C and func_8002F9C4, clears f54, f58, +0x64, f70, +0x74, sets bit 1 of f00, the words f158 /
- * +0x15C to 0x01000100 / 0x100, f15E to 0x4210 and f4E to 48. From the per-kind record D_80098844[f02] it takes byte 8 << 4 into f6E, fB0 and
- * fB2 and the bytes 10 / 11 into +0x73 / +0xC8. With f03 = 0 it sets f08 = 1, f44 = 80, fAC = 1; otherwise f08 = 3, f44 = 480, fAC = 0.
- * Starts animation fAC with func_800322A8 and finishes by calling func_8010B084. */
-void func_8010AEEC(u8 *obj) {
+/* Sets the actor type, life and variant fields from the descriptor table.
+ * Initializes the motion block, starts its animation and enters its first tick. */
+void Stg_actor_variant_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
     typedef struct { u8 pad00[8]; u32 f08; u8 pad0C[0x30]; u8 f3C, f3D, f3E; } ActorBlock;
     PS1_LAYOUT(ActorBlock, 0x40);
     ActorBlock *block;
-    s32 h;
-    u32 tblB;
+    s32 type_life;
+    u32 type_flags;
 
     block = (ActorBlock *)((u8 *)actor + 0x348); /* PS1-layout: real actor block, fields 0x350 and 0x384..0x386 */
     func_8003354C((u8 *)actor);
@@ -586,18 +584,18 @@ void func_8010AEEC(u8 *obj) {
     *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
     block->f3E = 0; /* PS1-layout */
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    tblB = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* Type flags used by the later status setup. */
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* Type flags used by the later status setup. */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
     *((u8 *)actor + 0x67) = 0; /* PS1-layout */
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = tblB; /* PS1-layout */
+    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
-    h = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    actor->f6E = h;
-    actor->fB0 = h;
-    actor->fB2 = h;
+    type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
+    actor->f6E = type_life;
+    actor->fB0 = type_life;
+    actor->fB2 = type_life;
     actor->f08 = 1;
     if (actor->f03 == 0) {
         actor->f44 = 0x50;

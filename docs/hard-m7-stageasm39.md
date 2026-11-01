@@ -70,7 +70,7 @@ Foreign overlay membership is treated conservatively: any family member outside 
 | `st0e Stg_obj_init_child` | 7 | 308 / 308 | st13; st14 |
 | `st0e func_80100BAC` | 0 | 252 / 252 | st14 |
 | `st0e func_801019DC` | 0 | 352 / 352 | st00; st09; st13; st14; st1a; st1d |
-| `st0e func_80102724` | 10 | 408 / 408 | st09; st13; st14; st1d |
+| `st0e Stg_actor_variant_init` | 10 | 408 / 408 | st09; st13; st14; st1d |
 | `st0e func_80103710` | 6 | 268 / 268 | st09; st14; st1d |
 | `st0e func_80104A80` | 1 | 180 / 180 | st09; st13; st14; st1d |
 | `st0e func_80106380` | 1 | 220 / 220 | st09; st13 |

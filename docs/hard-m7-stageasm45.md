@@ -48,7 +48,7 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st14 `func_80105D28` | 64 | 264 / 248 | FUNCTIONAL | excluded: never-touch 248 B frame family (task ruling) |
 | st14 `func_80106E00` | 14 | 764 / 776 | FUNCTIONAL | excluded: active family `st09:func_80104430` |
 | st14 `func_801087E0` | 0 | 352 / 352 | FUNCTIONAL | excluded: active family `st09:func_8010A68C`, `st13:func_8010C0DC` |
-| st14 `func_80109040` | 0 | 408 / 408 | FUNCTIONAL | excluded: active family `st09:func_8010AEEC`, `st13:func_8010C93C` |
+| st14 `func_80109040` | 0 | 408 / 408 | FUNCTIONAL | excluded: active family `st09:Stg_actor_variant_init`, `st13:Stg_actor_variant_init` |
 | st14 `func_8010A02C` | 0 | 268 / 268 | FUNCTIONAL | excluded: active family `st09:func_8010BED8` |
 | st14 `func_8010A5F8` | 21 | 340 / 340 | FUNCTIONAL | excluded: active family `st09:func_8010C4A4`, `st13:func_8010DEF4` |
 | st14 `func_8010A948` | 16 | 196 / 200 | FUNCTIONAL | excluded: active family `st09:func_8010C7F4`, `st13:func_8010E244` |
