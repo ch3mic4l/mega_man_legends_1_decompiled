@@ -74,3 +74,29 @@ The Step 0 table above preserves the initial measurements. Retained refinements 
 | 456 / st0c `func_801084C8` | 109 lines, 512/456 B, score 5614 | 101 lines, 492/456 B, score 4669 | Copy the complete eight-byte source vectors into real four-halfword argument arrays. Exact pitch prototype remains unchanged; pad halfwords are copied from the source record representation and the callee reads x/y/z only. |
 | 644 / st0c `func_80101E90` | 92 lines, 684/644 B, score 5230 | 42 lines, 612/644 B, score 3483 | Real +0x348 tail names the flag group, countdown, shadow position and timer. The pointer serves multiple distinct fields across calls; exact dispatcher type is retained. Initial tail spelling was 59 lines/688 B; removing the redundant actor byte-pointer local reduced the body. Alignment casts did not help. |
 | 804 / st0c `func_80106FAC` | 255 lines, 1248/804 B, score 16340 | 212 lines, 1084/804 B, score 12219 | Type the actual turn, mode, resume state, flags and cooldown bytes in one +0x2E8 control tail. Keep the existing independent SVECTOR/VECTOR/array copies and actual callee prototypes; no overlapping vector view. |
+| 716 / st0c `func_80108028` | 142 lines, 832/716 B, score 9755 | body unchanged | Inline complete-vector turn adapter: 144 lines, 832 B, score 9700; restored rather than increase the differing-line count. Final whole-unit remeasurement displays 143 lines at the same score/size after surrounding source moved; the function body is unchanged. |
+| 1328 / st0c `func_8010695C` | 182 lines, 1216/1328 B, score 5299 | unchanged | Give each semantic mode block its own typed subrecord lifetime: 207 lines, 1216 B, score 5684; restored. |
+
+## Final measurements and disposition
+
+All 42 members were remeasured after the four retained source edits. Other than the unchanged 716-byte body's display-count drift noted above, only the four retained members changed their measured result. The st0a 260-byte baseline still aliases distinct StgPos/SVECTOR types; its seven-line figure is not proof of a defined matching form. The st05 644-byte near-match likewise retains the previously rejected record/callback views. The st05 388-byte zero is the rejected D7 body and remains FUNCTIONAL.
+
+| Family | Final differing lines by overlay (members are exactly those in Step 0) | Outcome |
+|---|---|---|
+| 260 | st0a 7, st0c 17, st10 17, st11 16 | new defined-C angle tried and restored; no MATCH |
+| 316 | st0a 38, st0c 24, st10 27, st11 27 | closer st0c FUNCTIONAL; no MATCH |
+| 372 | st0b 25, st0d 22 | excluded: true three-argument callee ABI blocker |
+| 388 | st05 0, st06 4, st0a 4, st0c 4, st10 55, st11 4 | excluded: single-use pointer D7-only zero |
+| 456 | st0a 116, st0c 101, st10 109, st11 109 | closer st0c FUNCTIONAL; no MATCH |
+| 620 | st0b 145, st0d 128 | excluded: uninitialized incoming vector pad |
+| 644 | st05 6, st06 92, st0a 92, st0c 42, st10 92, st11 92 | closer st0c FUNCTIONAL; no MATCH |
+| 660 | st0b 118, st0d 82 | excluded: uninitialized incoming vector pad |
+| 716 | st0a 143, st0c 143, st10 142, st11 142 | new defined-C angle tried and restored; no MATCH |
+| 804 | st0a 255, st0c 212, st10 255, st11 255 | closer st0c FUNCTIONAL; no MATCH |
+| 1328 | st0a 239, st0c 182, st10 182, st11 182 | new defined-C angle tried and restored; no MATCH |
+
+Seven included families reached a new bounded retry; none remains unreached. No MATCH family, no promotion, no foreign edit, no naming-only commit, no new or repeated permuter, and no test removal.
+
+Next-round ranking among included families, by best eligible live differing-line count: 260 (st11 16; raw st0a 7 uses incompatible vector alias), 316 (st0c 24), 644 (st0c 42; raw st05 6 is rejected), 456 (st0c 101), 716 (st10/st11 142), 1328 (st0c/st10/st11 182), 804 (st0c 212). Every entry still requires a fresh defined-C idea; do not repeat the logged searches. Excluded families remain parked for a user-resolved ABI/definedness/device decision, not another search.
+
+Existing shared assembly-derived fixtures retained for all four changed members: `st0a_func_8010AC9C` (316), `st0a_func_8010B548` (456), `st0a_func_80101F80` (644), `st0a_func_8010A02C` (804). Each fixture calls the st0c member. Final normal and sanitizer suites run on the farm at the final recorded revision; fixture coverage is unchanged by this round.
