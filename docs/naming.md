@@ -1659,7 +1659,7 @@ Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `fun
 
 | Address | Proposed name | Kind | Source |
 |---|---|---|---|
-| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposed, behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. FUNCTIONAL |
+| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposal retained after the stageasm49 retry; behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. FUNCTIONAL |
 | `st09 0x801088B0` | `Stg09_actor_init_b` | func | proposed, behaviour: as `func_80105870` with flags 0xE, branches on byte +3 (kind 1 with the scene flag at +0x37C clear starts in state 1/4 with state byte 0xFF). FUNCTIONAL |
 
 ### m7-stops9 r1 (2026-10-24): names proposed for three more FUNCTIONAL stops of the stage 9 re-walk
