@@ -124,10 +124,13 @@ Step 0 was committed before production or fixture changes. Only strictly closer,
 | st02 `func_80100524` | 38 | 38 | FUNCTIONAL | 360 / 360 | Unsigned wrapping arithmetic ties; no fake global aggregate introduced. |
 | st0f `func_80103A74` | 39 | 39 | FUNCTIONAL | 452 / 436 | Narrow signed turn temporary ties; typed position copies retained. |
 | st16 `func_801006A8` | 59 | 59 | FUNCTIONAL | 704 / 712 | Direct unsigned-wrap assignment instead of unsigned alias ties; original retained. |
+| st02 `func_80102ADC` | 65 | 65 | FUNCTIONAL | 396 / 360 | Reusing the updated signed tick in n regresses to 73 lines / 400 B; original retained. |
+| st02 `func_8010348C` | 69 | 69 | FUNCTIONAL | 396 / 360 | The corresponding updated-tick candidate regresses to 74 lines / 400 B; original retained. |
+| st03 `func_8010AFC0` | 72 | 70 | FUNCTIONAL | 828 / 780 | Assembly-width signed turn local improves by two lines; unsigned local ties at 72. Defined vector copies still cost instructions. |
 
 ### Fixtures and rejected search
 
-The new fixtures exercise every branch of the scoped assembly with independent expected state/call models and callback mutations. E03C has 192 cases / 962 checks; F7BC 640 / 2,977; B6C 128 / 513; 5AB8 200 / 801; C5D4 576 / 2,306. Strengthened st15 1DF8 has 256 / 1,792. The 5AB8 motion domain is bounded to avoid the original C's unresolved signed-overflow domain. Mutants fail: E03C +500→+504 (193 checks), F7BC timer decrement by two (1,051), B6C spawn z +1 (32), 5AB8 scale +1 (200), C5D4 mask 0x08→0x10 (576), st15 brightness mask 0x8000→0x4000 (256). Existing st18 AE8 brightness 0x4210→0x4211 mutant fails 3,003 / 3,014 checks. All were restored and the fixtures passed again.
+The new fixtures exercise every branch of the scoped assembly with independent expected state/call models and callback mutations. E03C has 192 cases / 962 checks; F7BC 640 / 2,977; B6C 128 / 513; 5AB8 200 / 801; C5D4 576 / 2,306. Strengthened st15 1DF8 has 256 / 1,792. The 5AB8 motion domain is bounded to avoid the original C's unresolved signed-overflow domain. Mutants fail: E03C +500→+504 (193 checks), F7BC timer decrement by two (1,051), B6C spawn z +1 (32), 5AB8 scale +1 (200), C5D4 mask 0x08→0x10 (576), st15 brightness mask 0x8000→0x4000 (256). Existing st18 AE8 brightness 0x4210→0x4211 mutant fails 3,003 / 3,014 checks. All were restored and the fixtures passed again. The existing st03 AFC0 fixture has 1,024 state/callback combinations and 7,696 checks; changing its angle mask 0xFFF to 0xFFE fails 24 checks. Its original high-return-bit cases verify that only the low halfword controls the next state.
 
 E03C's fresh real-field form measured 4 lines, 116/116 B. One protected 30-minute NFS farm search, j463 / xaecn3ca, completed after six seconds and 104 iterations (3 compile errors), reaching score zero. Its candidate computes the +500 byte pointer before optional calls for one later use, with a redundant parent assignment: rejected D7. Four real callee/entry declarations were immutable; prototype-manifest SHA-256 `a4f56fe0e01aa3e4ac10abffe31c9e4bdbb3dc39dd7f0cd2d22d4cee7e7617fa`. Other eligible ≤8-line functions already had earlier searches; the overlapping-entry pair has a structural blocker. No duplicate farm rerun was launched.
 
@@ -137,14 +140,36 @@ The former F7BC and C5D4 D7 historical table rows describe superseded one-use po
 
 st02 `func_80101CC0` declares/calls `Cd_enqueue_2` with two arguments. The real `src/main/game_80017618.c` function takes three and stores the third. The assembly sets a0/a1 but leaves a2 from earlier calls. A new fixture assuming zero failed 580 of 8,640 checks in its call log; that assumption is unsupported, so the uncommitted fixture and registrations were removed. No passing fixture was removed. The original production body is unchanged. Resolve the interprocedural a2 value / ABI before claiming equivalence or changing this controller; its existing signed arithmetic and D4 form remain outside this retry's proof.
 
-## Next round: not retried
+## Remaining ranking
 
-The following remain at their initial measurements. Their source/notes were inspected, but no fresh candidate or new fixture work was completed; they are the next ranking, not failed matches.
+All 27 eligible entries were assessed: fresh candidates were measured for the last three as well. The shared-entry pair received structural review and st02 1CC0 was deferred on its unresolved callee ABI. No eligible entry is unreached. The remaining FUNCTIONAL pool, closest first, is:
 
-| Rank | Function | Lines | C / expected B | Existing fixture |
-|---:|---|---:|---:|---|
-| 1 | st02 `func_80102ADC` | 65 | 396 / 360 | yes |
-| 2 | st02 `func_8010348C` | 69 | 396 / 360 | yes |
-| 3 | st03 `func_8010AFC0` | 72 | 828 / 780 | yes |
+| Rank | Function | Lines | C / expected B |
+|---:|---|---:|---:|
+| 1 | st14 `func_8010E03C` | 0 | 116 / 116 |
+| 2 | st02 `func_80100B6C` | 0 | 292 / 292 |
+| 3 | st02 `func_80105AB8` | 0 | 368 / 368 |
+| 4 | st03 `func_8010D3E4` | 1 | 32 / 28 |
+| 5 | st18 `func_80100AE8` | 2 | 140 / 140 |
+| 6 | st15 `func_80101DF8` | 2 | 136 / 136 |
+| 7 | st14 `func_8010CDB0` | 4 | 1076 / 1076 |
+| 8 | st02 `func_8010469C` | 7 | 468 / 468 |
+| 9 | st02 `func_801018DC` | 14 | 256 / 256 |
+| 10 | st02 `func_80100694` | 16 | 148 / 148 |
+| 11 | st03 `func_8010D400` | 16 | 176 / 192 |
+| 12 | st16 `func_80100A7C` | 17 | 168 / 168 |
+| 13 | st07 `func_80100ED0` | 24 | 180 / 188 |
+| 14 | st07 `func_80101810` | 25 | 180 / 188 |
+| 15 | st02 `func_80101CC0` | 28 | 792 / 792 |
+| 16 | st03 `func_8010AB8C` | 29 | 384 / 368 |
+| 17 | st07 `func_801047E0` | 32 | 292 / 292 |
+| 18 | st03 `func_8010AA28` | 32 | 352 / 356 |
+| 19 | st02 `func_80100F88` | 37 | 328 / 332 |
+| 20 | st02 `func_80100524` | 38 | 360 / 360 |
+| 21 | st0f `func_80103A74` | 39 | 452 / 436 |
+| 22 | st16 `func_801006A8` | 59 | 704 / 712 |
+| 23 | st02 `func_80102ADC` | 65 | 396 / 360 |
+| 24 | st02 `func_8010348C` | 69 | 396 / 360 |
+| 25 | st03 `func_8010AFC0` | 70 | 828 / 780 |
 
-The separate deferred 1CC0 ABI item precedes any renewed matching attempt on that controller. Unchanged FUNCTIONAL functions retain their existing assembly-derived fixtures and human comments; only newly finished/changed functions receive naming edits in this round.
+Resolve the deferred 1CC0 ABI before a renewed matching attempt. Unchanged FUNCTIONAL functions retain their existing assembly-derived fixtures and human comments; newly finished/changed functions receive separate naming edits.
