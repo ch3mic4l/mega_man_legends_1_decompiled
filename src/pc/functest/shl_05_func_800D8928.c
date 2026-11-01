@@ -20,6 +20,8 @@ static long long hook(int k,long long a,long long b,long long c) {
     else if(k==FTG_30150) {
         s32 *fix=(s32 *)(intptr_t)a; s16 *pos=(s16 *)(intptr_t)b; unsigned i;
         FT_CHECK(event++==(conv?6:5)); FT_CHECK(c==0);
+        FT_CHECK((u8 *)fix==ps1ram+REC+(conv?0x34:0x1c)); /* PS1-layout */
+        FT_CHECK((u8 *)pos==ps1ram+REC+(conv?0x2c:0x14)); /* PS1-layout */
         for(i=0;i<3;i++) { pos[i]=(fix[i]>>16)+((fix[i]>>15)&1); }
         conv++;
     } else if(k==FTG_SHL05_94C0) {

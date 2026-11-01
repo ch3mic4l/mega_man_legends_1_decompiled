@@ -63,6 +63,9 @@ typedef u32 FtBusyQuery(void);
 extern FtBusyQuery *ft_hook_func_8003A13C;
 
 extern FtFlagQuery *ft_hook_Sce_flag_test;
+/* SUPPORT weapon-list setup: NULL outside its requesting fixture. */
+typedef void FtSupportLookup(void *rec, void *key);
+extern FtSupportLookup *ft_hook_func_8002FA10;
 extern FtStore54 *ft_hook_func_80022FD4;
 extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_func_8003AC9C;
@@ -527,4 +530,9 @@ extern FtSt05Direction *ft_hook_st05_direction, *ft_hook_st05_alternate;
 
 extern int ft_st0c_walker_wrap;
 extern int ft_famport2_actor_wrap;
+/* stagefix1 fixtures: private same-overlay call boundary, NULL elsewhere. */
+extern FtGenHook *ft_hook_stagefix1;
+enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
+       FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
+
 #endif

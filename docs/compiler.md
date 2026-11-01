@@ -34,12 +34,16 @@ assembler at `-G0`. The pipeline for one unit (`<g>` from the table; maspsx gets
 because it sets its small-data limit from it):
 
 ```
-mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US
+$CPP -undef -nostdinc -Iinclude -DVERSION_US
  | bin/gcc-2.7.2-psx/cc1 -O2 -G<g> -funsigned-char -quiet -mcpu=3000 -fpeephole -ffunction-cse
      -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff
  | .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G<g>
  | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0
 ```
+
+`$CPP` is `configure.CPP`: `mipsel-linux-gnu-cpp` when installed, else the host `cpp-12`, or `MML_CPP` when set.
+Under `-undef -nostdinc` the preprocessor's output does not depend on its target. Ubuntu 26.04 ships no MIPS cpp,
+and on this machine `make check` passed with `cpp-12` (2026-11-01).
 
 ### Matrix outcome
 

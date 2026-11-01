@@ -173,6 +173,13 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
 
 /* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and func_80107DB4): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
+FtSupportLookup *ft_hook_func_8002FA10;
+void __real_func_8002FA10(void *rec, void *key);
+void __wrap_func_8002FA10(void *rec, void *key) {
+    if (ft_hook_func_8002FA10) ft_hook_func_8002FA10(rec, key);
+    else __real_func_8002FA10(rec, key);
+}
+_Static_assert(FT_SAME_TYPE(__wrap_func_8002FA10, func_8002FA10), "weapon lookup prototype");
 FtNone *ft_hook_st0c_entry_tail;
 void __real_st0c__func_80100DE8(void);
 void st0c__func_80100DE8(void) {
@@ -2240,3 +2247,33 @@ s32 st05__func_8010FCC8(s32 a) {
 }
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
+
+/* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
+FtGenHook *ft_hook_stagefix1;
+s16 __real_st11__func_80103F0C(StgRec *, s32);
+s16 st11__func_80103F0C(StgRec *r, s32 mode) {
+    if (ft_hook_stagefix1) return (s16)ft_hook_stagefix1(FT_STAGEFIX_SPEED, FTG_ARG(r), mode, 0);
+    return __real_st11__func_80103F0C(r, mode);
+}
+s32 __real_st11__func_80103EBC(s32);
+s32 st11__func_80103EBC(s32 kind) {
+    if (ft_hook_stagefix1) return (s32)ft_hook_stagefix1(FT_STAGEFIX_EBC, kind, 0, 0);
+    return __real_st11__func_80103EBC(kind);
+}
+s32 __real_st11__func_80103ECC(u8);
+s32 st11__func_80103ECC(u8 kind) {
+    if (ft_hook_stagefix1) return (s32)ft_hook_stagefix1(FT_STAGEFIX_ECC, kind, 0, 0);
+    return __real_st11__func_80103ECC(kind);
+}
+
+/* stagefix1 roll: same-overlay boundaries, forwarding unless fixture active. */
+void __real_st11__func_80107DBC(StgRec *, s32);
+void st11__func_80107DBC(StgRec *r, s32 mode) {
+    if (ft_hook_stagefix1) ft_hook_stagefix1(FT_STAGEFIX_ROLL_STEP, FTG_ARG(r), mode, 0);
+    else __real_st11__func_80107DBC(r, mode);
+}
+void __real_st11__Stg_near_obj_register(StgRec *);
+void st11__Stg_near_obj_register(StgRec *r) {
+    if (ft_hook_stagefix1) ft_hook_stagefix1(FT_STAGEFIX_REGISTER, FTG_ARG(r), 0, 0);
+    else __real_st11__Stg_near_obj_register(r);
+}

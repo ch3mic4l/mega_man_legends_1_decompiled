@@ -9,7 +9,7 @@ the repo (docs/legal.md) -- with relocated fields masked out on both sides.
 
 Pipeline (mirrors CLAUDE.md's "Compiler (provisional)" block exactly):
 
-    mipsel-linux-gnu-cpp -undef -nostdinc -Iinclude -DVERSION_US <src.c>
+    $CPP -undef -nostdinc -Iinclude -DVERSION_US <src.c>   (CPP: configure.CPP)
      | bin/gcc-<cc1>/cc1 -O2 -G<g> {-funsigned-char|-fsigned-char} <base flags>
      | <venv python> tools/maspsx/maspsx.py --aspsx-version=<aspsx> --expand-div -G<g>
      | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -o <out.o> -
@@ -288,7 +288,9 @@ def compile_function(fn: CorpusFunction, config: Config, work_dir: Path) -> Comp
 
     out_o = work_dir / "out.o"
 
-    cpp_cmd = ["mipsel-linux-gnu-cpp", "-undef", "-nostdinc", "-Iinclude", "-DVERSION_US", str(fn.source)]
+    sys.path.insert(0, str(ROOT))
+    import configure  # noqa: E402  (local import, like exeinfo above: the build's cpp, configure.CPP)
+    cpp_cmd = [configure.CPP, "-undef", "-nostdinc", "-Iinclude", "-DVERSION_US", str(fn.source)]
     cc1_cmd = [str(cc1_bin), "-O2", f"-G{config.g}", *config.char_flag(), *BASE_CC1_FLAGS]
     maspsx_cmd = [sys.executable, str(MASPSX_PY), f"--aspsx-version={config.aspsx}", "--expand-div", f"-G{config.g}"]
     as_cmd = ["mipsel-linux-gnu-as", *AS_FLAGS, "-o", str(out_o), "-"]

@@ -66,15 +66,17 @@ Sorted closest first. Prior keys refer to the experiment summaries below; the co
 
 - **Remaining family history:** famport4 retained typed position-copy improvements for Effects and real flag-word copies for Actor init; memset, named-byte clears and broad clears worsened them. Its shared inline packet constructor improved vector/scalar bodies; packet stack residue stays defined as zero and is not a matching trick. Pitch subrecord-pointer and Turn-timer inline-bridge probes worsened results and were restored. Attack semantic scopes worsened the score; Shooter scopes tied. Sweep100/families notes record older invalid frame/alias/store-order candidates. None is repeated. Scroll and Roll retain their existing typed FUNCTIONAL bodies. Stageasm49's explicitly assigned st09 scroll improvement belongs to that copy and does not authorize this foreign family.
 
-## Retained fixtures and coverage limitation
+## Retained fixtures and direct coverage
 
-The follow-up changes no C, wrapper, prototype or test registration. Direct symbol-reference audit found existing registered fixtures for 35 of the 39 owned bodies, including shared family fixtures. Four excluded bodies have no direct fixture reference in `src/pc/functest/`: st0c `func_801028DC`, st11 `func_80101218`, `func_801022CC` and `func_801076F8`. This differs from the brief's premise that every pool entry is tested. Their foreign-family exclusion takes effect before retries; they were not reached for conversion or source work. A future authorized retry must add an independent fixture in its own commit before touching these bodies. The farm suite is whole-tree evidence and does not establish direct coverage for these four.
+The stageasm56 follow-up changed no C, wrapper, prototype or test registration. Its direct symbol-reference audit found fixtures for 35 of the 39 owned bodies and identified four gaps. The authorized stagefix1 follow-up closes those gaps with registered fixtures that call the owned st0c/st11 symbols directly; the table now records direct references for all 39 bodies. No production body or tier changes.
+
+The new row-step pair shares an independent byte-offset assembly model, including state, collision/height bounds and tail-mask paths. The row-tail fixture covers selectors 0/1/2/default, flags, signed tail values, table endpoints and state wrap. The roll fixture covers both flag paths, jitter modes and endpoints, signed difficulty thresholds, velocity scaling and position advance, with ordered typed call doubles. Each of the four bodies has a failing temporary mutant and a restored PASS, recorded in `.team/m7-stagefix1-r1-report.md`. These are synthetic branch and call-boundary fixtures; the roll fixture checks matrix-call inputs and returned-vector handling rather than GTE/library internals. Farm results remain whole-tree evidence.
 
 | Overlay / function | Existing fixture source |
 |---|---|
 | st0c `Stg_entry_setup` | `src/pc/functest/st0c_Stg_entry_setup.c` |
 | st0c `func_80101E90` | `src/pc/functest/st0a_func_80101F80.c` |
-| st0c `func_801028DC` | No direct reference; excluded, see limitation above |
+| st0c `func_801028DC` | `src/pc/functest/stagefix1_rows.c` |
 | st0c `func_8010695C` | `src/pc/functest/st0a_func_801099DC.c` |
 | st0c `func_80106FAC` | `src/pc/functest/st0a_func_8010A02C.c` |
 | st0c `func_80107C1C` | `src/pc/functest/st0a_func_8010AC9C.c` |
@@ -101,15 +103,15 @@ The follow-up changes no C, wrapper, prototype or test registration. Direct symb
 | st10 `func_80109074` | `src/pc/functest/st12_func_80105DA0.c` |
 | st10 `func_8010A584` | `src/pc/functest/st10_func_8010A584.c` |
 | st11 `func_801007CC` | `src/pc/functest/st0a_func_80101F80.c` |
-| st11 `func_80101218` | No direct reference; excluded, see limitation above |
-| st11 `func_801022CC` | No direct reference; excluded, see limitation above |
+| st11 `func_80101218` | `src/pc/functest/stagefix1_rows.c` |
+| st11 `func_801022CC` | `src/pc/functest/st11_func_801022CC.c` |
 | st11 `func_80105298` | `src/pc/functest/st0a_func_801099DC.c` |
 | st11 `func_801058E8` | `src/pc/functest/st0a_func_8010A02C.c` |
 | st11 `func_80106558` | `src/pc/functest/st0a_func_8010AC9C.c` |
 | st11 `func_80106964` | `src/pc/functest/st0a_func_8010B0A8.c` |
 | st11 `func_80106D00` | `src/pc/functest/st11_func_80106D00.c` |
 | st11 `func_80106E04` | `src/pc/functest/st0a_func_8010B548.c` |
-| st11 `func_801076F8` | No direct reference; excluded, see limitation above |
+| st11 `func_801076F8` | `src/pc/functest/st11_func_801076F8.c` |
 | st11 `func_801090A8` | `src/pc/functest/st14_func_80112868.c` |
 
 ## Next-round ranking

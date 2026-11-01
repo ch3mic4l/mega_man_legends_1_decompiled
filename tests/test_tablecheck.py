@@ -21,7 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import tablecheck  # noqa: E402
 import symfile  # noqa: E402
 
-pytestmark = pytest.mark.skipif(shutil.which("mipsel-linux-gnu-cpp") is None, reason="needs the MIPS cpp")
+pytestmark = pytest.mark.skipif(shutil.which(__import__("configure").CPP) is None, reason="needs the MIPS cpp")
 
 BASE = 0x80100000
 

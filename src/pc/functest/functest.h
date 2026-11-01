@@ -461,6 +461,7 @@ void functest_st02_func_80102ADC(void);
 void functest_st02_func_8010348C(void);
 void functest_st02_func_80100694(void);
 void functest_st02_func_801018DC(void);
+void functest_st02_func_80101CC0(void);
 void functest_st00_func_80112F70(void);
 void functest_st02_func_8010469C(void);
 void functest_st00_func_8011917C(void);
@@ -489,6 +490,7 @@ void functest_st0a_func_8010037C(void);
 void functest_st0a_func_80111680(void);
 void functest_st0a_func_80112638(void);
 void functest_support_func_801D8490(void);
+void functest_support_func_801D9388(void);
 void functest_st00_func_80112568(void);
 void functest_st09_func_80118704(void);
 void functest_st09_func_80114A18(void);
@@ -589,8 +591,8 @@ void functest_st06_func_80104344(void);
 void functest_st06_func_80105234(void);
 void functest_st06_func_8011EEBC(void);
 void functest_st0e_func_8010E8A0(void);
-void functest_shl_02_func_800D8854(void);
-void functest_shl_0b_func_800D8D14(void);
+void functest_shl_02_Shl_initialize_aimed_shot(void);
+void functest_shl_0b_Shl_update_timed_effect(void);
 void functest_shl_06_func_800D8A6C(void);
 void functest_shl_06_func_800D8854(void);
 void functest_shl_03_func_800D8A7C(void);
@@ -638,6 +640,12 @@ void functest_st05_func_8010CE38(void);
 void functest_st0a_func_801099DC(void);
 
 void functest_func_8005D528(void);
+
+void functest_st0c_func_801028DC(void);
+void functest_st11_func_80101218(void);
+
+void functest_st11_func_801022CC(void);
+void functest_st11_func_801076F8(void);
 
 #endif
 

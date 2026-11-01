@@ -657,47 +657,46 @@ extern s8 D_800B5322[];
 extern s16 D_801DC29A;
 extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and func_801DB800 read it) */
 
-/* The set-up of the weapon list the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps run (sub-step 2 of both): fills the forty 0x50-byte records at SUPPORT_WORK_FIRST (byte 0 = 7,
- * byte 1 = 0xE0, byte 2 = 0x11, byte 3 = the low byte of the halfword that D_801DBF4E gives it, 5 for the records 13..25 whose scene flag 0x4C0 + D_801DC0AE[i] is clear; the word at +8 cleared; the eight
- * bytes of the table row D_801DBF48[i] copied to +0x38; the word 0x808080 at +0x40; the words 0x200, 0, 0x200, 0, 0x200 at +0x18..+0x28), hands each to func_8002FA10 (record, record + 3) and counts the
- * byte at +8 up; then clears the halfwords D_801DC212 and D_801DC29A and sets D_801DC268 to D_801DC0A4[D_800B5322[0]]. No arguments, no result. Name: unknown. MATCHING (the 0x200 is a variable
- * assigned at the top of the loop, the records are indexed, not walked by a pointer: both steer the register allocation). */
+/* Builds the forty weapon-list records used by Change Weapon and Enhance Weapon.
+ * Sets their icons from scene flags, prepares each record, then clears the
+ * scroll state and selects the player's current weapon. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: parked scale and early selection read remain; the independent
+ * assembly fixture checks all records, callbacks and their order. */
 void func_801D9388(void) {
-    SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
-    s32 i;
-    s32 k200;
-    u32 sel;
+    SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
+    s32 index;
+    s32 scale;
+    u32 selection;
 
-    for (i = 0; i < 40; i++) {
-        SupWorkRec *rec = &recs[i];
-        k200 = 0x200;
+    for (index = 0; index < 40; index++) {
+        SupWorkRec *rec = &records[index];
+        scale = 0x200;
 
         rec->b0 = 7;
         rec->b1 = 0xE0;
         rec->b2 = 0x11;
-        rec->b3 = D_801DBF4E[i][0];
-        if ((u32)(i - 13) < 13u && Sce_flag_test(D_801DC0AE[i] + 0x4C0) == 0) {
+        rec->b3 = D_801DBF4E[index][0];
+        if ((u32)(index - 13) < 13u && Sce_flag_test(D_801DC0AE[index] + 0x4C0) == 0) {
             rec->b3 = 5;
         } else {
-            rec->b3 = D_801DBF4E[i][0];
+            rec->b3 = D_801DBF4E[index][0];
         }
         rec->w8.word = 0;
-        rec->copy = D_801DBF48[i];
+        rec->copy = D_801DBF48[index];
         rec->w40 = 0x808080;
         rec->w18 = 0x200;
         rec->w1C = 0;
         rec->w20 = 0x200;
         rec->w24 = 0;
-        rec->w28 = k200;
+        rec->w28 = scale;
         func_8002FA10(rec, &rec->b3);
         rec->w8.step += 1;
     }
-    sel = D_801DC0A4[D_800B5322[0]]; /* loaded first: the array-typed D_801DC212 store could alias it */
+    selection = D_801DC0A4[D_800B5322[0]]; /* loaded first: the array-typed D_801DC212 store could alias it */
     D_801DC212[0] = 0;
     D_801DC212[0x44] = 0; /* PS1-layout: D_801DC29A */
-    D_801DC268 = sel;
+    D_801DC268 = selection;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
@@ -999,6 +998,9 @@ STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3
 #define SUP_POOL ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
 #define SUP_HEAD ((u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)))
 
+/* Updates the weapon menu records and draws its cursor, gauges and panels each frame.
+ * Reads selection, scroll and panel position; updates record matrices and draws enabled models.
+ * Primitive loads, stores and links retain their order because pool and state memory may overlap. */
 #ifdef NON_MATCHING
 /* The draw below follows the original's loads and stores one by one, in its order: the pool pointer is a free word, so a primitive can lie over the state block, a table or the ordering table,
  * and a load that moves across a store into the primitive reads something else (the test's overlap rows aim the pool there). PS1_ORDER keeps the host compiler from moving any access across another. */
@@ -1055,7 +1057,7 @@ static inline void sup_st32(u32 *p, u32 v) {
 #define SUP_AT(table, disp) PS1_P(u8, PS1_A(table) + (u32)(disp))
 
 /* takes the next primitive from the pool (the pointer moves on by 0x28) and stores the tag word: 9 words, no link yet */
-static POLY_FT4 *sup_prim_new(void) {
+static inline POLY_FT4 *sup_prim_new(void) {
     u32 pv = sup_ld32(SUP_POOL);
     POLY_FT4 *p = PS1_P(POLY_FT4, pv);
 
@@ -1065,7 +1067,7 @@ static POLY_FT4 *sup_prim_new(void) {
 }
 
 /* links p into the list whose head word is *ot: the tag word (read earlier, tagw) takes the head's address, the head takes p. The original reads the head, stores the tag, reads the head again and stores it. */
-static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
+static inline void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
     PS1_ORDER();
     setaddr(&tagw, getaddr(ot));
     PS1_ORDER();
@@ -1077,22 +1079,14 @@ static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
 /* the address of ot[2] of the display buffer: the byte address plus the offset, no member access through the (unchecked, possibly odd) buffer pointer */
 #define SUP_OT(db) ((u32 *)(PS1_P(u8, db) + STG_OFF(SupDB, ot[2]))) /* PS1-layout */
 
-/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801D9C74.c; the build keeps the asm. Not matched in the time box: the closest source (the globals read as
- * members of the state block, the primitive written through halfword and byte accesses) still differs in about 560 lines of the asm: the original allocates the primitive pointer to s0 in
- * every block and keeps the registers of its three record loops differently (a frame of 0x40 against 0x80). */
-/* The per-frame draw and update of the weapon list of the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps (func_801D9504 and func_801DB1C0 call it). `sel` is the chosen entry
- * D_801DC268; D_801DC212 counts the scroll (it moves one step to 0 each frame, a sound plays when it gets there), D_801DC26C/26E is the panel's top left corner. In order: the cursor
- * quad (steps 5..9 of the weapon steps), the text lines of the chosen entry (func_801DA7DC: five lines and the highlighted one), three panel quads, the three groups of 13 work records (the
- * chosen entry's record gets a colour, a turn and a scale; the others a fixed matrix and an offset from the scroll counter and their distance from the chosen entry), the forty records' scale
- * and model draw (Model_draw_placed, when bit 1 of the record's first byte is set) and a last quad linked into the list the scratchpad word at +0x3C heads. What the records show was not seen on
- * screen. */
+/* FUNCTIONAL: independent assembly fixture; 634 lines differ (2784/2920 B), including frame and register allocation. */
 void func_801D9C74(void) {
-    s32 sel = SUPSCR->sel;
-    SupWorkRec *work = MEMMAP_PTR(SUPPORT_WORK_FIRST);
-    SupWorkRec *rec;
-    POLY_FT4 *p;
-    u32 tagw, db;
-    s32 i, a;
+    s32 selected = SUPSCR->sel;
+    SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
+    SupWorkRec *record;
+    POLY_FT4 *primitive;
+    u32 tag_word, display_buffer;
+    s32 record_index, value;
 
     if (SUPSCR->f0A != 0) {
         if (SUPSCR->f0A > 0) {
@@ -1105,286 +1099,286 @@ void func_801D9C74(void) {
         }
     }
     if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 5) {
-        u32 c, col, h;
+        u32 intensity, gauge_row, frame;
         s16 x, y;
 
-        p = sup_prim_new();
-        h = sup_ld16u(MEMMAP_PTR(SCRATCHPAD(2)));
-        c = (u32)(sup_ld16s(&D_800BBCF8[(h & 0xF) * 2]) >> 5);
-        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2E000000 | (c << 16) | (c << 8) | c);
+        primitive = sup_prim_new();
+        frame = sup_ld16u(MEMMAP_PTR(SCRATCHPAD(2)));
+        intensity = (u32)(sup_ld16s(&D_800BBCF8[(frame & 0xF) * 2]) >> 5);
+        sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2E000000 | (intensity << 16) | (intensity << 8) | intensity);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x2, x + 0x11);
-        SH(p, x0, x + 0x11);
+        SH(primitive, x2, x + 0x11);
+        SH(primitive, x0, x + 0x11);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x3, x + 0x31);
-        SH(p, x1, x + 0x31);
-        col = sup_ld16s(&SUPSCR->col);
-        tagw = sup_ld32((u32 *)p);
+        SH(primitive, x3, x + 0x31);
+        SH(primitive, x1, x + 0x31);
+        gauge_row = sup_ld16s(&SUPSCR->col);
+        tag_word = sup_ld32((u32 *)primitive);
         y = sup_ld16s(&SUPSCR->y);
-        SH(p, y1, col * 12 + 0x60 + y);
-        SH(p, y0, col * 12 + 0x60 + y);
-        col = sup_ld16s(&SUPSCR->col);
+        SH(primitive, y1, gauge_row * 12 + 0x60 + y);
+        SH(primitive, y0, gauge_row * 12 + 0x60 + y);
+        gauge_row = sup_ld16s(&SUPSCR->col);
         y = sup_ld16s(&SUPSCR->y);
-        SB(p, u3, 8);
-        SB(p, u1, 8);
-        SB(p, v1, 0xF8);
-        SB(p, v0, 0xF8);
-        SB(p, v3, 0xFF);
-        SB(p, v2, 0xFF);
-        SH(p, clut, 0x3D09);
-        SB(p, u2, 0);
-        SB(p, u0, 0);
-        SH(p, tpage, 0xC);
-        SH(p, y3, col * 12 + 0x68 + y);
-        SH(p, y2, col * 12 + 0x68 + y);
-        db = sup_ld32(&D_80098934[0]);
-        sup_link(p, tagw, SUP_OT(db));
+        SB(primitive, u3, 8);
+        SB(primitive, u1, 8);
+        SB(primitive, v1, 0xF8);
+        SB(primitive, v0, 0xF8);
+        SB(primitive, v3, 0xFF);
+        SB(primitive, v2, 0xFF);
+        SH(primitive, clut, 0x3D09);
+        SB(primitive, u2, 0);
+        SB(primitive, u0, 0);
+        SH(primitive, tpage, 0xC);
+        SH(primitive, y3, gauge_row * 12 + 0x68 + y);
+        SH(primitive, y2, gauge_row * 12 + 0x68 + y);
+        display_buffer = sup_ld32(&D_80098934[0]);
+        sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
     if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
-        u16 *row = &D_801DC0C8[sel];
-        u32 k, s;
+        u16 *entry = &D_801DC0C8[selected];
+        u32 gauge_index, selected_index;
         s16 x, y;
-        u8 b;
+        u8 tex_coord;
 
-        for (k = 0; k < 5; k++) {
-            func_801DA7DC(*SUP_AT(D_8008D7E8, (u32)sel * 20 + 4 * k + (u32)(s32)(s8)*SUP_AT(D_800B56A4, (u32)*row * 8 + k)), 12 * k, 0);
+        for (gauge_index = 0; gauge_index < 5; gauge_index++) {
+            func_801DA7DC(*SUP_AT(D_8008D7E8, (u32)selected * 20 + 4 * gauge_index + (u32)(s32)(s8)*SUP_AT(D_800B56A4, (u32)*entry * 8 + gauge_index)), 12 * gauge_index, 0);
         }
-        p = sup_prim_new();
-        a = sup_ld16s(&SUPSCR->f0A);
-        if (a < 0) {
-            a = a + 0x10;
+        primitive = sup_prim_new();
+        value = sup_ld16s(&SUPSCR->f0A);
+        if (value < 0) {
+            value = value + 0x10;
         } else {
-            a = 0x10 - a;
+            value = 0x10 - value;
         }
-        a = a * 8;
-        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C000000 | ((u32)a << 16) | ((u32)a << 8) | (u32)a);
+        value = value * 8;
+        sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C000000 | ((u32)value << 16) | ((u32)value << 8) | (u32)value);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x2, x + 0x1A);
-        SH(p, x0, x + 0x1A);
+        SH(primitive, x2, x + 0x1A);
+        SH(primitive, x0, x + 0x1A);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x3, x + 0x62);
-        SH(p, x1, x + 0x62);
+        SH(primitive, x3, x + 0x62);
+        SH(primitive, x1, x + 0x62);
         y = sup_ld16s(&SUPSCR->y);
-        SH(p, y1, y + 0x51);
-        SH(p, y0, y + 0x51);
+        SH(primitive, y1, y + 0x51);
+        SH(primitive, y0, y + 0x51);
         y = sup_ld16s(&SUPSCR->y);
-        SH(p, y3, y + 0x58);
-        SH(p, y2, y + 0x58);
-        s = sup_ld32(&SUPSCR->sel);
-        b = sup_ld8(&D_801DC158[s * 2]);
-        SB(p, u2, b);
-        SB(p, u0, b);
-        s = sup_ld32(&SUPSCR->sel);
-        b = sup_ld8(&D_801DC158[s * 2]);
-        SB(p, u3, b + 0x48);
-        SB(p, u1, b + 0x48);
-        s = sup_ld32(&SUPSCR->sel);
-        b = sup_ld8(&D_801DC159[s * 2]);
-        SB(p, v1, b);
-        SB(p, v0, b);
-        s = sup_ld32(&SUPSCR->sel);
-        tagw = sup_ld32((u32 *)p);
-        b = sup_ld8(&D_801DC159[s * 2]);
-        SH(p, clut, 0x3D08);
-        SB(p, v3, b + 7);
-        SB(p, v2, b + 7);
-        db = sup_ld32(&D_80098934[0]);
-        SH(p, tpage, 0xC);
-        sup_link(p, tagw, SUP_OT(db));
+        SH(primitive, y3, y + 0x58);
+        SH(primitive, y2, y + 0x58);
+        selected_index = sup_ld32(&SUPSCR->sel);
+        tex_coord = sup_ld8(&D_801DC158[selected_index * 2]);
+        SB(primitive, u2, tex_coord);
+        SB(primitive, u0, tex_coord);
+        selected_index = sup_ld32(&SUPSCR->sel);
+        tex_coord = sup_ld8(&D_801DC158[selected_index * 2]);
+        SB(primitive, u3, tex_coord + 0x48);
+        SB(primitive, u1, tex_coord + 0x48);
+        selected_index = sup_ld32(&SUPSCR->sel);
+        tex_coord = sup_ld8(&D_801DC159[selected_index * 2]);
+        SB(primitive, v1, tex_coord);
+        SB(primitive, v0, tex_coord);
+        selected_index = sup_ld32(&SUPSCR->sel);
+        tag_word = sup_ld32((u32 *)primitive);
+        tex_coord = sup_ld8(&D_801DC159[selected_index * 2]);
+        SH(primitive, clut, 0x3D08);
+        SB(primitive, v3, tex_coord + 7);
+        SB(primitive, v2, tex_coord + 7);
+        display_buffer = sup_ld32(&D_80098934[0]);
+        SH(primitive, tpage, 0xC);
+        sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
     if (SUPSCR->f02 == 3 && (u8)(SUPSCR->f03 - 5) < 3) {
-        s32 col = SUPSCR->col;
+        s32 gauge_row = SUPSCR->col;
 
-        a = *SUP_AT(D_8008D7E9, (((u32)col + (u32)sel * 5) << 2) + *SUP_AT(D_800B56A4, (u32)D_801DC0C8[sel] * 8 + (u32)col));
-        if (a != 0) {
-            func_801DA7DC(a, col * 12, 1);
+        value = *SUP_AT(D_8008D7E9, (((u32)gauge_row + (u32)selected * 5) << 2) + *SUP_AT(D_800B56A4, (u32)D_801DC0C8[selected] * 8 + (u32)gauge_row));
+        if (value != 0) {
+            func_801DA7DC(value, gauge_row * 12, 1);
         }
     }
     {
         s16 x, y, y2;
 
-        p = sup_prim_new();
-        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        primitive = sup_prim_new();
+        sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x2, x);
-        SH(p, x0, x);
+        SH(primitive, x2, x);
+        SH(primitive, x0, x);
         x = sup_ld16s(&SUPSCR->x);
-        tagw = sup_ld32((u32 *)p);
-        SH(p, x3, x + 0x80);
-        SH(p, x1, x + 0x80);
+        tag_word = sup_ld32((u32 *)primitive);
+        SH(primitive, x3, x + 0x80);
+        SH(primitive, x1, x + 0x80);
         y = sup_ld16s(&SUPSCR->y);
-        SH(p, y1, y);
-        SH(p, y0, y);
+        SH(primitive, y1, y);
+        SH(primitive, y0, y);
         y2 = sup_ld16s(&SUPSCR->y);
-        SB(p, u2, 0);
-        SB(p, u0, 0);
-        SB(p, u3, 0x80);
-        SB(p, u1, 0x80);
-        SB(p, v1, 0);
-        SB(p, v0, 0);
-        SB(p, v3, 0x5D);
-        SB(p, v2, 0x5D);
-        db = sup_ld32(&D_80098934[0]);
-        SH(p, clut, 0x3D09);
-        SH(p, tpage, 0xC);
-        SH(p, y3, y2 + 0x5D);
-        SH(p, y2, y2 + 0x5D);
-        sup_link(p, tagw, SUP_OT(db));
+        SB(primitive, u2, 0);
+        SB(primitive, u0, 0);
+        SB(primitive, u3, 0x80);
+        SB(primitive, u1, 0x80);
+        SB(primitive, v1, 0);
+        SB(primitive, v0, 0);
+        SB(primitive, v3, 0x5D);
+        SB(primitive, v2, 0x5D);
+        display_buffer = sup_ld32(&D_80098934[0]);
+        SH(primitive, clut, 0x3D09);
+        SH(primitive, tpage, 0xC);
+        SH(primitive, y3, y2 + 0x5D);
+        SH(primitive, y2, y2 + 0x5D);
+        sup_link(primitive, tag_word, SUP_OT(display_buffer));
 
-        p = sup_prim_new();
-        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        primitive = sup_prim_new();
+        sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x2, x + 0x80);
-        SH(p, x0, x + 0x80);
+        SH(primitive, x2, x + 0x80);
+        SH(primitive, x0, x + 0x80);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x3, x + 0xC8);
-        SH(p, x1, x + 0xC8);
+        SH(primitive, x3, x + 0xC8);
+        SH(primitive, x1, x + 0xC8);
         y = sup_ld16s(&SUPSCR->y);
-        tagw = sup_ld32((u32 *)p);
-        SH(p, y1, y + 0x18);
-        SH(p, y0, y + 0x18);
+        tag_word = sup_ld32((u32 *)primitive);
+        SH(primitive, y1, y + 0x18);
+        SH(primitive, y0, y + 0x18);
         y2 = sup_ld16s(&SUPSCR->y);
-        SB(p, u3, 0xC8);
-        SB(p, u1, 0xC8);
-        SB(p, v1, 0x18);
-        SB(p, v0, 0x18);
-        SB(p, u2, 0x80);
-        SB(p, u0, 0x80);
-        SB(p, v3, 0x50);
-        SB(p, v2, 0x50);
-        db = sup_ld32(&D_80098934[0]);
-        SH(p, clut, 0x3D09);
-        SH(p, tpage, 0xC);
-        SH(p, y3, y2 + 0x50);
-        SH(p, y2, y2 + 0x50);
-        sup_link(p, tagw, SUP_OT(db));
+        SB(primitive, u3, 0xC8);
+        SB(primitive, u1, 0xC8);
+        SB(primitive, v1, 0x18);
+        SB(primitive, v0, 0x18);
+        SB(primitive, u2, 0x80);
+        SB(primitive, u0, 0x80);
+        SB(primitive, v3, 0x50);
+        SB(primitive, v2, 0x50);
+        display_buffer = sup_ld32(&D_80098934[0]);
+        SH(primitive, clut, 0x3D09);
+        SH(primitive, tpage, 0xC);
+        SH(primitive, y3, y2 + 0x50);
+        SH(primitive, y2, y2 + 0x50);
+        sup_link(primitive, tag_word, SUP_OT(display_buffer));
 
-        p = sup_prim_new();
-        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        primitive = sup_prim_new();
+        sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x2, x + 8);
-        SH(p, x0, x + 8);
+        SH(primitive, x2, x + 8);
+        SH(primitive, x0, x + 8);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x3, x + 0x3A);
-        SH(p, x1, x + 0x3A);
+        SH(primitive, x3, x + 0x3A);
+        SH(primitive, x1, x + 0x3A);
         y = sup_ld16s(&SUPSCR->y);
-        tagw = sup_ld32((u32 *)p);
-        SH(p, y1, y + 0x5D);
-        SH(p, y0, y + 0x5D);
+        tag_word = sup_ld32((u32 *)primitive);
+        SH(primitive, y1, y + 0x5D);
+        SH(primitive, y0, y + 0x5D);
         y2 = sup_ld16s(&SUPSCR->y);
-        SB(p, u2, 8);
-        SB(p, u0, 8);
-        SB(p, u3, 0x3A);
-        SB(p, u1, 0x3A);
-        SB(p, v1, 0x5D);
-        SB(p, v0, 0x5D);
-        SB(p, v3, 0x9C);
-        SB(p, v2, 0x9C);
-        db = sup_ld32(&D_80098934[0]);
-        SH(p, clut, 0x3D09);
-        SH(p, tpage, 0xC);
-        SH(p, y3, y2 + 0x9C);
-        SH(p, y2, y2 + 0x9C);
-        sup_link(p, tagw, SUP_OT(db));
+        SB(primitive, u2, 8);
+        SB(primitive, u0, 8);
+        SB(primitive, u3, 0x3A);
+        SB(primitive, u1, 0x3A);
+        SB(primitive, v1, 0x5D);
+        SB(primitive, v0, 0x5D);
+        SB(primitive, v3, 0x9C);
+        SB(primitive, v2, 0x9C);
+        display_buffer = sup_ld32(&D_80098934[0]);
+        SH(primitive, clut, 0x3D09);
+        SH(primitive, tpage, 0xC);
+        SH(primitive, y3, y2 + 0x9C);
+        SH(primitive, y2, y2 + 0x9C);
+        sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
-    rec = work;
-    for (i = 0; i < 13; i++, rec++) {
-        if (i == sel && SUPSCR->x >= 0) {
+    record = records;
+    for (record_index = 0; record_index < 13; record_index++, record++) {
+        if (record_index == selected && SUPSCR->x >= 0) {
             if (Sce_flag_test(D_801DC0C8[SUPSCR->sel] + 0x4C0) != 0) {
                 if (SUPSCR->f0A != 0) {
-                    a = SUPSCR->f0A;
-                    if (a < 0) {
-                        a = -a;
+                    value = SUPSCR->f0A;
+                    if (value < 0) {
+                        value = -value;
                     }
-                    a = 0x10 - a;
-                    rec[26].w40 = ((u32)a << 19) | ((u32)a << 11) | ((u32)a << 3);
+                    value = 0x10 - value;
+                    record[26].w40 = ((u32)value << 19) | ((u32)value << 11) | ((u32)value << 3);
                 } else {
-                    rec[26].w40 = 0x808080;
+                    record[26].w40 = 0x808080;
                 }
-                rec[26].b0 = 7;
-                RotMatrix((SVECTOR *)((u8 *)SUPSCR + 0x88), (MATRIX *)((u8 *)&rec[26] + 0x18)); /* PS1-layout: the angles of the state block, the matrix of the record */
-                ScaleMatrix((MATRIX *)((u8 *)&rec[26] + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x78)); /* PS1-layout */
+                record[26].b0 = 7;
+                RotMatrix((SVECTOR *)((u8 *)SUPSCR + 0x88), (MATRIX *)((u8 *)&record[26] + 0x18)); /* PS1-layout: the angles of the state block, the matrix of the record */
+                ScaleMatrix((MATRIX *)((u8 *)&record[26] + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x78)); /* PS1-layout */
                 SUPSCR->ay = SUPSCR->ay + 0x30;
             }
         } else {
-            rec[26].b0 = 0;
+            record[26].b0 = 0;
         }
     }
-    rec = work;
-    for (i = 0; i < 13; i++, rec++) {
-        a = i;
-        if (i - sel >= 7) {
-            a = i - 13;
+    record = records;
+    for (record_index = 0; record_index < 13; record_index++, record++) {
+        value = record_index;
+        if (record_index - selected >= 7) {
+            value = record_index - 13;
         }
-        if (a - sel < -6) {
-            a = i + 13;
+        if (value - selected < -6) {
+            value = record_index + 13;
         }
-        rec->w18 = 0x200;
-        rec->w1C = 0;
-        rec->w20 = 0x200;
-        rec->w24 = 0;
-        rec->w28 = 0x200;
-        *(s16 *)((u8 *)&rec[13] + 0x3A) = *(s16 *)((u8 *)rec + 0x3A) = SUPSCR->f0A * 2 - 0x97 - (s32)((u32)(sel - a) << 5); /* PS1-layout */
-        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)rec + 0x18)); /* PS1-layout: the matrix of the record */
-        rec[13].w18 = 0x200;
-        rec[13].w1C = 0;
-        rec[13].w20 = 0x200;
-        rec[13].w24 = 0;
-        rec[13].w28 = 0x200;
-        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)&rec[13] + 0x18)); /* PS1-layout */
-        if (i == sel) {
+        record->w18 = 0x200;
+        record->w1C = 0;
+        record->w20 = 0x200;
+        record->w24 = 0;
+        record->w28 = 0x200;
+        *(s16 *)((u8 *)&record[13] + 0x3A) = *(s16 *)((u8 *)record + 0x3A) = SUPSCR->f0A * 2 - 0x97 - (s32)((u32)(selected - value) << 5); /* PS1-layout */
+        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)record + 0x18)); /* PS1-layout: the matrix of the record */
+        record[13].w18 = 0x200;
+        record[13].w1C = 0;
+        record[13].w20 = 0x200;
+        record[13].w24 = 0;
+        record[13].w28 = 0x200;
+        RotMatrixY(SUPSCR->f0A * 256, (MATRIX *)((u8 *)&record[13] + 0x18)); /* PS1-layout */
+        if (record_index == selected) {
             if (SUPSCR->f0A == 0) {
-                rec[13].w40 = 0x808080;
+                record[13].w40 = 0x808080;
             } else {
-                rec[13].w40 = 0x4040;
+                record[13].w40 = 0x4040;
             }
         } else {
-            rec[13].w40 = 0x4040;
+            record[13].w40 = 0x4040;
         }
     }
-    rec = work;
-    rec[39].w18 = 0x200;
-    rec[39].w1C = 0;
-    rec[39].w20 = 0x200;
-    rec[39].w24 = 0;
-    rec[39].w28 = 0x200;
-    for (i = 0; i < 0x28; i++, rec++) {
-        ScaleMatrix((MATRIX *)((u8 *)rec + 0x18), (VECTOR *)((u8 *)SUPSCR + 0x68)); /* PS1-layout */
-        if (rec->b0 & 2) {
-            Model_draw_placed((u8 *)rec + 0x14, (s8)rec->b0); /* PS1-layout: the model block at +0x14 */
+    record = records;
+    record[39].w18 = 0x200;
+    record[39].w1C = 0;
+    record[39].w20 = 0x200;
+    record[39].w24 = 0;
+    record[39].w28 = 0x200;
+    for (record_index = 0; record_index < 0x28; record_index++, record++) {
+        ScaleMatrix((MATRIX *)((u8 *)record + 0x18) /* PS1-layout */, (VECTOR *)((u8 *)SUPSCR + 0x68)); /* PS1-layout */
+        if (record->b0 & 2) {
+            Model_draw_placed((u8 *)record + 0x14, (s8)record->b0); /* PS1-layout: the model block at +0x14 */
         }
     }
     {
         s16 x, y, y2;
-        u32 *head;
+        u32 *list_head;
 
-        p = sup_prim_new();
-        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C010101);
+        primitive = sup_prim_new();
+        sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C010101);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x2, x + 0x10);
-        SH(p, x0, x + 0x10);
+        SH(primitive, x2, x + 0x10);
+        SH(primitive, x0, x + 0x10);
         x = sup_ld16s(&SUPSCR->x);
-        SH(p, x3, x + 0x70);
-        SH(p, x1, x + 0x70);
+        SH(primitive, x3, x + 0x70);
+        SH(primitive, x1, x + 0x70);
         y = sup_ld16s(&SUPSCR->y);
-        tagw = sup_ld32((u32 *)p);
-        SH(p, y1, y + 0x10);
-        SH(p, y0, y + 0x10);
+        tag_word = sup_ld32((u32 *)primitive);
+        SH(primitive, y1, y + 0x10);
+        SH(primitive, y0, y + 0x10);
         y2 = sup_ld16s(&SUPSCR->y);
-        SB(p, u2, 0x88);
-        SB(p, u0, 0x88);
-        SB(p, u3, 0x90);
-        SB(p, u1, 0x90);
-        SB(p, v3, 7);
-        SB(p, v2, 7);
-        SB(p, v1, 0);
-        SB(p, v0, 0);
-        SH(p, clut, 0x3D09);
-        SH(p, y3, y2 + 0x50);
-        SH(p, y2, y2 + 0x50);
-        head = &PS1_P(u32, sup_ld32(SUP_HEAD))[0xA0 / 4];
-        SH(p, tpage, 0xC);
-        sup_link(p, tagw, head);
+        SB(primitive, u2, 0x88);
+        SB(primitive, u0, 0x88);
+        SB(primitive, u3, 0x90);
+        SB(primitive, u1, 0x90);
+        SB(primitive, v3, 7);
+        SB(primitive, v2, 7);
+        SB(primitive, v1, 0);
+        SB(primitive, v0, 0);
+        SH(primitive, clut, 0x3D09);
+        SH(primitive, y3, y2 + 0x50);
+        SH(primitive, y2, y2 + 0x50);
+        list_head = &PS1_P(u32, sup_ld32(SUP_HEAD))[0xA0 / 4];
+        SH(primitive, tpage, 0xC);
+        sup_link(primitive, tag_word, list_head);
     }
 }
 
@@ -1392,97 +1386,93 @@ void func_801D9C74(void) {
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
 #endif
 
+/* Draws one weapon-menu gauge at the requested row offset, with a highlighted texture when selected.
+ * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
+ * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the test src/pc/functest/support_func_801DA7DC.c; the build keeps the asm. Not matched in the time box (45 min by hand + 30 min permuter, best
- * permuter score 3410 of a 892-byte function): the closest source differs in about 140 lines of the asm: the original keeps the pool address, the constants 0x2C808080, 0x9000000, 0xFFFFFF and the
- * address of the state block's X halfword in registers (s0..s2, t2, t3, a3) across the two bar quads and uses a frame of 0x10; the C reloads or recomputes them. */
-/* Draws one gauge of the weapon list (func_801D9C74 calls it five times with `lit` 0 for the five lines of the chosen entry and once with 1 for the highlighted line; `y_off` is the line's
- * vertical offset from the panel top, 12 * line). `len` is the gauge's length in pixels at rest (a byte of the entry table D_8008D7E8; 0xFF: the full gauge of 0x58 pixels, which also draws a box
- * behind it); the gauge grows and shrinks with the scroll counter D_801DC212 (len * (16 - |scroll|) / 16, nothing is drawn below 4). In order: the box (one POLY_FT4 with the clut 0x3D09, only when
- * the scroll counter is 0 and `lit` is 0), then the gauge's two quads (the body and its 2-pixel tip; `lit` picks the texture row 0 or 8), each from the scratchpad pool and linked into ot[2] of
- * the display buffer. Reads the panel corner D_801DC26C/26E. What the gauges show (the weapon's figures, from their number and the table) was not seen on screen; no name. */
-void func_801DA7DC(s32 len, s32 y_off, s32 lit) {
-    POLY_FT4 *p;
+/* FUNCTIONAL: independent assembly fixture; 210 lines differ (688/892 B), including saved constants and frame size. */
+void func_801DA7DC(s32 length, s32 row_offset, s32 highlighted) {
+    POLY_FT4 *primitive;
     s32 width, scale, quad;
-    u32 x, y, y2, tagw, right, buf;
+    u32 x, y, y2, tag_word, right, display_buffer;
 
-    if (len == 0xFF) {
-        if (sup_ld16s(&SUPSCR->f0A) == 0 && lit == 0) {
-            p = sup_prim_new();
-            sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+    if (length == 0xFF) {
+        if (sup_ld16s(&SUPSCR->f0A) == 0 && highlighted == 0) {
+            primitive = sup_prim_new();
+            sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
             x = sup_ld16u((u16 *)&SUPSCR->x) + 0x4E;
-            SH(p, x2, x);
-            SH(p, x0, x);
+            SH(primitive, x2, x);
+            SH(primitive, x0, x);
             x = sup_ld16u((u16 *)&SUPSCR->x) + 0x76;
-            SH(p, x3, x);
-            SH(p, x1, x);
+            SH(primitive, x3, x);
+            SH(primitive, x1, x);
             y = sup_ld16u((u16 *)&SUPSCR->y);
-            tagw = sup_ld32((u32 *)p);
-            y = y + (u32)(y_off + 0x60);
-            SH(p, y1, y);
-            SH(p, y0, y);
+            tag_word = sup_ld32((u32 *)primitive);
+            y = y + (u32)(row_offset + 0x60);
+            SH(primitive, y1, y);
+            SH(primitive, y0, y);
             y2 = sup_ld16u((u16 *)&SUPSCR->y);
-            SB(p, u3, 0x28);
-            SB(p, u1, 0x28);
-            SB(p, v1, 0xE8);
-            SB(p, v0, 0xE8);
-            SB(p, v3, 0xF0);
-            SB(p, v2, 0xF0);
-            SH(p, clut, 0x3D09);
-            SB(p, u2, 0);
-            SB(p, u0, 0);
-            SH(p, tpage, 0xC);
-            y2 = y2 + (u32)(y_off + 0x60) + 8;
-            SH(p, y3, y2);
-            SH(p, y2, y2);
-            buf = sup_ld32(&D_80098934[0]);
-            sup_link(p, tagw, SUP_OT(buf));
+            SB(primitive, u3, 0x28);
+            SB(primitive, u1, 0x28);
+            SB(primitive, v1, 0xE8);
+            SB(primitive, v0, 0xE8);
+            SB(primitive, v3, 0xF0);
+            SB(primitive, v2, 0xF0);
+            SH(primitive, clut, 0x3D09);
+            SB(primitive, u2, 0);
+            SB(primitive, u0, 0);
+            SH(primitive, tpage, 0xC);
+            y2 = y2 + (u32)(row_offset + 0x60) + 8;
+            SH(primitive, y3, y2);
+            SH(primitive, y2, y2);
+            display_buffer = sup_ld32(&D_80098934[0]);
+            sup_link(primitive, tag_word, SUP_OT(display_buffer));
         }
-        len = 0x58;
+        length = 0x58;
     }
     scale = sup_ld16s(&SUPSCR->f0A);
     scale = scale >= 0 ? 16 - scale : scale + 16;
-    width = (s32)((u32)len * (u32)scale);
+    width = (s32)((u32)length * (u32)scale);
     width = width >= 0 ? width >> 4 : (width + 0xF) >> 4;
     if (width < 4) {
         return;
     }
     right = (u32)width + 0x36;
     for (quad = 0; quad < 2; quad++) {
-        u32 xl = quad == 0 ? 0x36 : right - 2;
-        u32 xr = quad == 0 ? right - 2 : right;
-        u32 ul = quad == 0 ? 0x88 : 0xB8;
-        u32 ur = quad == 0 ? 0xB8 : 0xBA;
+        u32 left_offset = quad == 0 ? 0x36 : right - 2;
+        u32 right_offset = quad == 0 ? right - 2 : right;
+        u32 texture_left = quad == 0 ? 0x88 : 0xB8;
+        u32 texture_right = quad == 0 ? 0xB8 : 0xBA;
 
-        p = sup_prim_new();
-        sup_st32((u32 *)((u8 *)p + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
-        x = sup_ld16u((u16 *)&SUPSCR->x) + xl;
-        SH(p, x2, x);
-        SH(p, x0, x);
-        x = sup_ld16u((u16 *)&SUPSCR->x) + xr;
-        SH(p, x3, x);
-        SH(p, x1, x);
+        primitive = sup_prim_new();
+        sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+        x = sup_ld16u((u16 *)&SUPSCR->x) + left_offset;
+        SH(primitive, x2, x);
+        SH(primitive, x0, x);
+        x = sup_ld16u((u16 *)&SUPSCR->x) + right_offset;
+        SH(primitive, x3, x);
+        SH(primitive, x1, x);
         y = sup_ld16u((u16 *)&SUPSCR->y);
-        tagw = sup_ld32((u32 *)p);
-        y = y + (u32)(y_off + 0x60);
-        SH(p, y1, y);
-        SH(p, y0, y);
+        tag_word = sup_ld32((u32 *)primitive);
+        y = y + (u32)(row_offset + 0x60);
+        SH(primitive, y1, y);
+        SH(primitive, y0, y);
         y2 = sup_ld16u((u16 *)&SUPSCR->y);
-        SB(p, u2, ul);
-        SB(p, u0, ul);
-        SB(p, u3, ur);
-        SB(p, u1, ur);
-        SB(p, v1, (u32)lit << 3);
-        SB(p, v0, (u32)lit << 3);
-        SB(p, v3, ((u32)lit << 3) + 8);
-        SB(p, v2, ((u32)lit << 3) + 8);
-        buf = sup_ld32(&D_80098934[0]);
-        SH(p, clut, 0x3D09);
-        SH(p, tpage, 0xC);
-        y2 = y2 + (u32)(y_off + 0x60) + 8;
-        SH(p, y3, y2);
-        SH(p, y2, y2);
-        sup_link(p, tagw, SUP_OT(buf));
+        SB(primitive, u2, texture_left);
+        SB(primitive, u0, texture_left);
+        SB(primitive, u3, texture_right);
+        SB(primitive, u1, texture_right);
+        SB(primitive, v1, (u32)highlighted << 3);
+        SB(primitive, v0, (u32)highlighted << 3);
+        SB(primitive, v3, ((u32)highlighted << 3) + 8);
+        SB(primitive, v2, ((u32)highlighted << 3) + 8);
+        display_buffer = sup_ld32(&D_80098934[0]);
+        SH(primitive, clut, 0x3D09);
+        SH(primitive, tpage, 0xC);
+        y2 = y2 + (u32)(row_offset + 0x60) + 8;
+        SH(primitive, y3, y2);
+        SH(primitive, y2, y2);
+        sup_link(primitive, tag_word, SUP_OT(display_buffer));
     }
 }
 #else
