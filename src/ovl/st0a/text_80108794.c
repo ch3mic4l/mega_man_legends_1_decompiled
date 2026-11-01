@@ -2107,11 +2107,14 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BECC);
 
 /* The record's flag word at 0x440, its counter word at 0x482 and the word at 0x484 (PS1-layout; StgRec ends at 0x398). */
 typedef struct {
+    u16 flags;      /* 0x440 */
+    u8 pad02[0x40];
+    u16 f42;        /* 0x482 */
+    u16 f44;        /* 0x484 */
+} StgF440Blk;
+typedef struct {
     u8 pad0[0x440];
-    u16 f440;       /* 0x440 */
-    u8 pad442[0x40];
-    u16 f482;       /* 0x482 */
-    u16 f484;       /* 0x484 */
+    StgF440Blk blk; /* 0x440 */
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 
@@ -3332,20 +3335,18 @@ extern s32 D_800B5270;
 
 /* Clears bit 7 of f440 when D_800B5226 is set and D_800B5270 is this record, or when func_80031DCC returns nonzero for the
  * vector at +0x1C and the player's fix; otherwise sets bit 7 and turns f482 by half a circle (+0x800). Returns 1. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form is 172 B against 188 B and 22 lines off: the target keeps &f440 in a saved register across the call (docs/hard-m7-stageasm12.md). Functest st0a_func_8010E164. The PS1 build is INCLUDE_ASM. */
 s32 func_8010E8A0(StgRecF440 *actor) {
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), actor->f484, 0x400, (VECTOR *)&((PL_WORK *)D_800B51B0)->fix, D_800B5206[0], 0x800) != 0)) {
-        actor->f440 = (u16)(actor->f440 & 0xFF7F);
+    StgF440Blk *blk = &actor->blk;
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+
+    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->f44, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
+        blk->flags = (u16)(blk->flags & 0xFF7F);
     } else {
-        actor->f440 = (u16)(actor->f440 | 0x80);
-        actor->f482 = (u16)((actor->f482 + 0x800) & 0xFFF);
+        blk->flags = (u16)(blk->flags | 0x80);
+        blk->f42 = (u16)((blk->f42 + 0x800) & 0xFFF);
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010E8A0);
-#endif
 
 /* Returns 4 or 3 (arg1 unused). When the player's f76 != 0 and its fC0 equals arg0's address:
  * 4 if (the halfword at fC0 + 0x442 & 0xF) < 6, else 3. Otherwise: 4 if (the halfword at arg0
