@@ -1,0 +1,35 @@
+# m7-stageasm54 r1: unowned overlay FUNCTIONAL retries
+
+Step 0 measured before any follow-up code edit, at merge `ee95f50d9`. Master merge passed `make check` and `make pc-check` before follow-up work. All builds use the configured overlay -G0. `tools/diff.py FUNC --unit UNIT --nonmatching`, `tools/dupes.py --list`, and `tools/families.py --json` supplied the baseline and family membership; master source forms were inspected for the matching-copy exception. Symbol sizes come from the expected ELF and nonmatching diff. No compiler flag was changed.
+
+| Function | Overlay | Start lines | Built / expected B | Latest hard record and prior attempt | Excluded? |
+|---|---|---:|---:|---|---|
+| `func_801019EC` | st12 | 56 | 312 / 284 | stageasm46 inventory; stageasm26 typed matrices/extents, removed frame area: 56 lines | no; no active foreign exact family or support D1 entry found |
+| `func_801027E0` | st12 | 22 | 352 / 364 | hard-m7-stageasm46.md: active family excluded; no retry | yes: st04/st05/st08/st0c/st0d/st10/st11/st13/st1a: master st0c/st1a MATCHING forms retain single-use saved tail pointer (D7), cannot port device |
+| `func_80105DA0` | st12 | 50 | 440 / 472 | hard-m7-stageasm46.md: active family excluded; no retry | yes: st08 80108D18, st10 80109074, st13 80110E1C: none MATCHING on master |
+| `func_80106F28` | st12 | 44 | 436 / 424 | hard-m7-stageasm46.md: active family excluded; no retry | yes: st05 80123878, st08 8010B0A0, st0c 80109974: none MATCHING on master |
+| `func_80107DCC` | st1b | 50 | 440 / 472 | hard-m7-stageasm46.md: active family excluded; no retry | yes: same family as st12 80105DA0 |
+| `func_8010A380` | st1b | 44 | 436 / 424 | hard-m7-stageasm46.md: active family excluded; no retry | yes: same family as st12 80106F28 |
+| `func_801010C0` | st1c | 22 | 352 / 364 | hard-m7-stageasm46.md: active family excluded; no retry | yes: same random-state family as st12 801027E0; master forms retain D7 |
+| `func_800D8854` | shl_02 | 101 | 1204 / 1016 | stageasm46 inventory; stageasm26 typed matrix and wrapped products; no setup-order device | no; no active foreign exact family or support D1 entry found |
+| `func_800D8A7C` | shl_03 | 74 | 624 / 496 | stageasm46 inventory; stageasm26 typed copy/wrapping, removed frame pad | no; no active foreign exact family or support D1 entry found |
+| `func_800D8894` | shl_04 | 12 | 356 / 356 | stageasm46 inventory; stageasm26 removed isolated frame pad | no; no active foreign exact family or support D1 entry found |
+| `func_800D8AE4` | shl_04 | 37 | 352 / 352 | stageasm46 inventory; stageasm26 typed views/wrapping, removed frame pad | no; no active foreign exact family or support D1 entry found |
+| `func_800D8928` | shl_05 | 194 | 824 / 616 | stageasm46 inventory; stageasm26 defined record views, removed cancelling flag operation | no; no active foreign exact family or support D1 entry found |
+| `func_800D935C` | shl_05 | 38 | 220 / 244 | hard-m7-stageasm46.md: active family excluded; no retry | yes: st05 80122764, st09 80113878, st13 80102C7C: none MATCHING on master |
+| `func_800D8854` | shl_06 | 56 | 544 / 536 | stageasm46 inventory; stageasm26 typed extents, removed frame pad, preserves RNG order | no; no active foreign exact family or support D1 entry found |
+| `func_800D8A6C` | shl_06 | 74 | 580 / 448 | stageasm46 inventory; stageasm26 typed extents/copy/wrapping, removed frame pad | no; no active foreign exact family or support D1 entry found |
+| `func_800D8D14` | shl_0b | 12 | 328 / 336 | stageasm46 inventory; stageasm26 removed timer scheduling; farmhits25 already searched (no repeat) | no; no active foreign exact family or support D1 entry found |
+| `func_801D8490` | support | 8 | 148 / 148 | hard-m7-farmhits25.md; swfix13/15 natural index/order forms; 45 min permuter no hit (no repeat) | no; no active foreign exact family or support D1 entry found |
+| `func_801D9388` | support | 0 | 380 / 380 | hard-m7-farmhits22.md; devsweep2 D10 early read, parked constant; no fixture | no; no active foreign exact family or support D1 entry found |
+| `func_801D9C74` | support | 640 | 2444 / 2920 | hard-m7-farmhits22.md; swfix15 helper form; ptrorder structured state/tag probes, no permuter | no; no active foreign exact family or support D1 entry found |
+| `func_801DA7DC` | support | 213 | 632 / 892 | hard-m7-farmhits22.md; swfix15 explicit primitive rewrite 141/129 lines, two-quad loop worse; prior permuters no valid hit | no; no active foreign exact family or support D1 entry found |
+| `func_80101CC0` | st02 | 28 | 792 / 792 | hard-m7-stageasm51.md; natural body 28 lines, synthetic fixture rejected zero a2 assumption (580 failures); no fixture retained | no; no active foreign exact family or support D1 entry found |
+
+## Conditional pool 3
+
+At merged master, st05 8012A16C/8012114C/801214A0 are FUNCTIONAL and 801218A4 is ASM; st08 8010F6C4/80109DF4/8010A148/8010A54C and st09 8010C4A4/8010C8BC are ASM. Thus st06 8011A59C/8011C890/8011CBE4/8011CFE8 and st0e 80103CDC/801040F4 remain untouched.
+
+## Retry results
+
+Pending.
