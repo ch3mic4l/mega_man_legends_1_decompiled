@@ -1991,37 +1991,43 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
 void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 
+/* Copy the motion history, move, and bounce at the depth or collision limit.
+ * Advance rotation, animation and draw state after either branch.
+ * Proposed name: Stg_update_bouncing_actor. */
 #ifdef NON_MATCHING
-void func_80105F1C(StgRec *arg0) {
-    StgMove *motion = (StgMove *)arg0;
+/* FUNCTIONAL: two lines differ, 416 B versus 420 B; an early single-field
+ * tail address would restore the omitted instruction but is a D7 device.
+ * The independent fixture covers engine-call effects and signed boundaries. */
+void func_80105F1C(StgRec *rec) {
+    StgMove *motion = (StgMove *)rec;
     motion->pos2 = motion->pos;
     motion->fix2 = motion->fix;
     motion->rot2 = motion->rot;
-    arg0->pos.x = arg0->pos.x + arg0->f44;
-    arg0->pos.y = arg0->pos.y + arg0->f46;
-    arg0->pos.z = arg0->pos.z + arg0->f48;
-    motion->fix.x = (u32)(s32)arg0->pos.x << 16;
-    motion->fix.y = (u32)(s32)arg0->pos.y << 16;
-    motion->fix.z = (u32)(s32)arg0->pos.z << 16;
-    if (arg0->pos.z >= 0x400 || (*(u32 *)((u8 *)arg0 + 0x350) & 0x04000000)) { /* PS1-layout */
-        func_8001A050((*(u32 *)((u8 *)arg0 + 0x350) & 0x04000000) ? 0x162 : 0x161, &arg0->pos); /* PS1-layout */
-        if (arg0->f44 < 0) {
-            arg0->f44 = -0x50;
+    rec->pos.x = rec->pos.x + rec->f44;
+    rec->pos.y = rec->pos.y + rec->f46;
+    rec->pos.z = rec->pos.z + rec->f48;
+    motion->fix.x = (u32)(s32)rec->pos.x << 16;
+    motion->fix.y = (u32)(s32)rec->pos.y << 16;
+    motion->fix.z = (u32)(s32)rec->pos.z << 16;
+    if (rec->pos.z >= 0x400 || (*(u32 *)((u8 *)rec + 0x350) & 0x04000000)) { /* PS1-layout */
+        func_8001A050((*(u32 *)((u8 *)rec + 0x350) & 0x04000000) ? 0x162 : 0x161, &rec->pos); /* PS1-layout */
+        if (rec->f44 < 0) {
+            rec->f44 = -0x50;
         } else {
-            arg0->f44 = 0x50;
+            rec->f44 = 0x50;
         }
-        arg0->f48 = 0;
-        arg0->f46 = -0x3C;
-        arg0->f09 += 1;
+        rec->f48 = 0;
+        rec->f46 = -0x3C;
+        rec->f09 += 1;
     } else {
-        func_80105B9C(arg0, (StgRec *)((u8 *)arg0 + 0x348)); /* PS1-layout */
+        func_80105B9C(rec, (StgRec *)((u8 *)rec + 0x348)); /* PS1-layout */
     }
-    arg0->f58 = arg0->f58 + 0x400;
-    func_80032538(arg0);
-    func_80033A28((u8 *)arg0);
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = arg0->f58;
-    func_8003346C((u8 *)arg0);
-    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+    rec->f58 = rec->f58 + 0x400;
+    func_80032538(rec);
+    func_80033A28((u8 *)rec);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->f58;
+    func_8003346C((u8 *)rec);
+    func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);

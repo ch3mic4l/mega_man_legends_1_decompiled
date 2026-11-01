@@ -2525,3 +2525,6 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st05 `func_80110214` | `Stg_run_turn_countdown` (proposal) | func / locals | Timed player-facing phases; `rec`, `countdown`, `player`, `state`, `frames_left`, `angle` describe observed roles. FUNCTIONAL devices and pending signed-shift correction remain. |
 
 | st05 `func_80116A2C` | `Stg_init_support_choice_actor` (proposal) | func / locals | Registers and initializes a positioned actor, its support block and first animation frame; `rec` and `support` describe observed roles. Concrete object identity remains unknown. |
+
+| st05 `func_8011CE1C` | `Stg_spawn_player_orbit_shot` (proposal) | func / locals | Allocated child launch around the player; `child`, `target`, `heading`, `cosine`, `sine`, `radius` describe the observed fields and arithmetic. Remains FUNCTIONAL. |
+| st08 `func_80105F1C` | `Stg_update_bouncing_actor` (proposal) | func / locals | Motion history, position, bounce and draw update; `rec` and genuine `motion` view describe their roles. Two-line FUNCTIONAL near miss. |

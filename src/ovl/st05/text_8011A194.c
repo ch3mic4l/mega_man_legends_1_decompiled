@@ -2049,41 +2049,46 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011CC64);
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
 
+/* Allocate a child and launch it toward a radius/heading-selected point
+ * around the player, copying the source vector to its fixed position.
+ * Proposed name: Stg_spawn_player_orbit_shot. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with three stores ahead of three shifts read back from the record, an order only the scheduler explains (D10); the plain form is 28 B shorter and 31 lines differ; kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 423a9d9c3 is the equivalence proof (no functest). */
+/* FUNCTIONAL: raw stores followed by shifted readbacks remain a device.
+ * Fresh typed motion view is 24 lines / score 1240 / 340 B versus 5 lines /
+ * 368 B. Independent fixture passes 31,201 checks, including failed allocation. */
 void func_8011CE1C(StgRec *rec) {
-    StgRec *e;
-    StgPos *q;
-    u16 h;
-    s32 c;
-    s32 sn;
-    s32 r;
+    StgRec *child;
+    StgPos *target;
+    u16 heading;
+    s32 cosine;
+    s32 sine;
+    s32 radius;
 
-    e = (StgRec *)func_80031518();
-    if (e != NULL) {
-        e->f00 = 3;
-        e->f02 = 1;
-        e->f04 = 0;
-        e->f0F = 1;
-        h = *(u16 *)((u8 *)rec + 0x442); /* PS1-layout */
-        c = rcos(h & 0xFFF);
-        sn = rsin(h & 0xFFF);
-        r = (((u32)h << 0x12) >> 0x16) + 0x80;
-        q = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
-        q->x = ((PL_WORK *)D_800B51B0)->pos.x + ((sn * r) >> 0xC);
-        q->y = ((PL_WORK *)D_800B51B0)->pos.y;
-        q->z = ((PL_WORK *)D_800B51B0)->pos.z + ((c * r) >> 0xC);
-        e->f1C = rec->f180[0].vx;
-        e->f20 = rec->f180[0].vy - 0x104;
-        e->f24 = rec->f180[0].vz; /* all three raw stores come before the shifts, read back from the record: the other order schedules differently */
-        e->f1C = (u32)e->f1C << 0x10;
-        e->f20 = (u32)e->f20 << 0x10;
-        e->f24 = (u32)e->f24 << 0x10;
-        func_80030150((s32 *)((u8 *)e + 0x1C) /* PS1-layout */, (s16 *)&e->pos);
-        ((PL_WORK *)D_800B51B0)->fC4.x = q->x;
-        ((PL_WORK *)D_800B51B0)->fC4.y = q->y;
-        ((PL_WORK *)D_800B51B0)->fC4.z = q->z;
-        func_80030934((u8 *)e, D_800B51B0, 0x32, 0);
+    child = (StgRec *)func_80031518();
+    if (child != NULL) {
+        child->f00 = 3;
+        child->f02 = 1;
+        child->f04 = 0;
+        child->f0F = 1;
+        heading = *(u16 *)((u8 *)rec + 0x442); /* PS1-layout */
+        cosine = rcos(heading & 0xFFF);
+        sine = rsin(heading & 0xFFF);
+        radius = (((u32)heading << 0x12) >> 0x16) + 0x80;
+        target = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
+        target->x = ((PL_WORK *)D_800B51B0)->pos.x + ((sine * radius) >> 0xC);
+        target->y = ((PL_WORK *)D_800B51B0)->pos.y;
+        target->z = ((PL_WORK *)D_800B51B0)->pos.z + ((cosine * radius) >> 0xC);
+        child->f1C = rec->f180[0].vx;
+        child->f20 = rec->f180[0].vy - 0x104;
+        child->f24 = rec->f180[0].vz; /* all three raw stores come before the shifts, read back from the record: the other order schedules differently */
+        child->f1C = (u32)child->f1C << 0x10;
+        child->f20 = (u32)child->f20 << 0x10;
+        child->f24 = (u32)child->f24 << 0x10;
+        func_80030150((s32 *)((u8 *)child + 0x1C) /* PS1-layout */, (s16 *)&child->pos);
+        ((PL_WORK *)D_800B51B0)->fC4.x = target->x;
+        ((PL_WORK *)D_800B51B0)->fC4.y = target->y;
+        ((PL_WORK *)D_800B51B0)->fC4.z = target->z;
+        func_80030934((u8 *)child, D_800B51B0, 0x32, 0);
         func_8001A050(0xCE, &rec->pos);
     }
 }
