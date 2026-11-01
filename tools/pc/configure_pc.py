@@ -9,7 +9,7 @@ Host `gcc -m64` compiles
 
   * every PC-built game source (`src/**/*.c` except LOGO's and `src/pc/`, the files `make pc-check` checks) with the
     preprocessor flags of its unit (`config/compilers.yaml`, as tools/pc/pc_check.py reads them) and the PC flags
-    `-DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fcommon
+    `-std=gnu17 -DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fcommon
     -fdata-sections -ffunction-sections`, into `libgame.a` (an archive: an object enters a link only when something
     references it);
   * the runtime `src/pc/**` (not the test programs' directories), with `-Wall -Wextra -Werror`, into `libpcrt.a`
@@ -131,8 +131,8 @@ CARDTEST_NAME = "pc_cardtest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl"]
 JOBS = jobs.PC_JOBS
 
-# the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
-PC_FLAGS = ["-m64", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
+# the PC build of the shared C (docs/PLAN.md 2.7, item 1). -std=gnu17: gcc 13's default, pinned because gcc 15 defaults to C23 (`f()` = no parameters, no old-style definitions). -fcommon: the PS1 compilers' tentative-definition model.
+PC_FLAGS = ["-m64", "-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
             "-fwrapv", "-fno-pie", "-fcommon", "-fdata-sections", "-ffunction-sections"]
 # -fno-inline for the functest-only copy of a translation unit that defines a function the tests replace: the function stays a call to its
 # symbol, so the test double (func_800207F8 in func_8001FE38's test) sees every call, also those inside the defining translation unit (gcc at
