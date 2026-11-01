@@ -1917,7 +1917,9 @@ typedef struct {
     s32 f1C;
     s16 f20;
     s16 f22;
-    u8 pad24[0x3C];
+    u8 pad24[0x24];
+    StgPos f48;
+    StgPos32 f50;
     u32 f60;
     s32 f64;
     u8 pad68[0x8];
@@ -3232,22 +3234,20 @@ void func_80106C90(StgRec *arg0) {
 /* When the halfword at +0x45C is 0, allocates a record (func_80031618) and, if that succeeds, copies pos/fix into the work area at
  * +0x3C8/+0x3D0, moves that 0x1000 along heading f56 (func_8002FFC4) and fills the new record (kind 5, f2 = 0x10, f3 = 1, f0C = 1 unless
  * the halfword at +0x45A is -1, then 2, f38 = pos with y = -1). Always advances the +0x45C counter modulo 0x10. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106E4C(StgRec *rec) {
+    StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout */
     StgFx *fx;
-    u8 *sub = (u8 *)rec + 0x380; /* PS1-layout */
 
-    if (*(s16 *)((u8 *)rec + 0x45C) == 0) { /* PS1-layout */
+    if (sub->fDC == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            *(StgPos *)((u8 *)rec + 0x3C8) = ((StgMove *)rec)->pos; /* PS1-layout */
-            *(StgPos32 *)((u8 *)rec + 0x3D0) = ((StgMove *)rec)->fix; /* PS1-layout */
-            func_8002FFC4((s16 *)((u8 *)rec + 0x3C8) /* PS1-layout */, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, rec->f56, 0x1000, 0, 0);
+            sub->f48 = ((StgMove *)rec)->pos;
+            sub->f50 = ((StgMove *)rec)->fix;
+            func_8002FFC4(&sub->f48.x, &sub->f50.x, rec->f56, 0x1000, 0, 0);
             fx->kind = 5;
             fx->f2 = 0x10;
             fx->f3 = 1;
-            if (*(s16 *)((u8 *)rec + 0x45A) != -1) { /* PS1-layout */
+            if (sub->fDA != -1) {
                 fx->f0C = 1;
             } else {
                 fx->f0C = 2;
@@ -3256,11 +3256,8 @@ void func_80106E4C(StgRec *rec) {
             fx->f38.y = -1;
         }
     }
-    *(u16 *)(sub + 0xDC) = (*(u16 *)(sub + 0xDC) + 1) & 0xF; /* PS1-layout: 0x45C */
+    sub->fDC = (sub->fDC + 1) & 0xF;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106E4C);
-#endif
 
 /* Copies pos into the work area at +0x3C8 and the triple at +0x1C into +0x3D0, moves it by 0x1000
  * along f56 with func_8002FFC4 and fills two effects from func_80031618 when non-NULL (kind 5, f2
