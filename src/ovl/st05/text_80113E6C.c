@@ -883,198 +883,6 @@ extern u32 D_80131790[];
 extern u16 D_801317A4[];
 void func_80036470(u8 *arg0);
 
-/* A 0x14-byte row of the table D_80131790 (PS1-layout: offsets in the comments). */
-typedef struct {
-    u16 f00;        /* 0x00 */
-    u16 f02;        /* 0x02 */
-    u16 f04;        /* 0x04 */
-    u16 f06;        /* 0x06 */
-    u8 pad08[4];
-    s8 f0C;         /* 0x0C */
-    u8 pad0D[7];
-} St05Row14;
-PS1_LAYOUT(St05Row14, 0x14);
-
-/* The sub-record at +0x308 of the stage object of this kind (PS1-layout: offsets in the comments). */
-typedef struct {
-    u16 flags;      /* 0x00: flag bits (bit 4 is cleared when a row is reached; func_80114DB8 sets bits 0 and 5 once bit 4 is set) */
-    u8 pad02[0x32];
-    u32 comp;       /* 0x34, address of the companion object */
-    u32 f38;        /* 0x38, address of a row of D_80131790 */
-    u32 f3C;        /* 0x3C, address of the previous row */
-    SVECTOR f40;    /* 0x40 */
-    u8 pad48;
-    u8 f49;         /* 0x49 */
-    s8 f4A;         /* 0x4A */
-    u8 pad4B[7];
-    s16 f52;        /* 0x52 */
-    u8 pad54[4];
-} St05Sub308;
-PS1_LAYOUT(St05Sub308, 0x58);
-
-/* Switch on f0B (sub = the record at +0x308), case 0: f0B = 1, f4C = D_801317A4[f03] / 2, f310 = 0, func_80036470(rec + 0x32C), f308 &= 0xFEEF; falls into case 1. Case 1: with the row at sub f38 (x, z at row +4/+6): when
- * (pos - row)^2 summed in x and z <= 0x1FFFFF: sel = func_80115E98(rec); sub f49 = row f00; sub f3C = sub f38; sub f38 = D_80131790[f03] + the f0C of the row at sub f38 + sel; sub f40 = the new row's (x, 0, z);
- * dir = sel & 3; when it differs from sub f4A: f09 = 3, the +0xA halfword = 0, mask 0x04 of byte 0xE of the sub comp set; then in either case sub f4A = dir; sub flags &= 0xFFEF. When the sum is above 0x1FFFFF instead,
- * f56 = (f56 + func_80031BEC(pos, sub f40, f56, 0x800)) & 0xFFF. Then, when f44 < D_8013179C[f03], f44 += f4C once; func_8002FEA4(rec, f44, 0, 0) always; when sub f52 == 0 and sub flags & 0x10: flags |= 0x21, func_80116528(rec). */
-void func_80114DB8(StgRec *arg0) {
-    St05Sub308 *sub;
-    St05Row14 *row;
-    s32 dx;
-    s32 dz;
-    s16 sel; /* stays s16: widening it changes the code (as in func_80114FF4) */
-    s8 dir; /* stays s8, as in func_80114FF4 */
-
-    sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
-    switch (arg0->f0B) {
-    case 0:
-        arg0->f0B = 1;
-        arg0->f4C = (s16)D_801317A4[arg0->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
-        arg0->f310 = 0;
-        func_80036470((u8 *)arg0 + 0x32C); /* PS1-layout */
-        arg0->f308 &= 0xFEEF;
-        /* fallthrough */
-    case 1:
-        row = PS1_P(St05Row14, sub->f38);
-        dx = arg0->pos.x - (s16)row->f04;
-        dz = arg0->pos.z - (s16)row->f06;
-        if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = func_80115E98(arg0);
-            sub->f49 = PS1_P(St05Row14, sub->f38)->f00;
-            sub->f3C = sub->f38;
-            sub->f38 = PS1_A(PS1_P(St05Row14, D_80131790[arg0->f03]) + PS1_P(St05Row14, sub->f38 + sel)->f0C); /* the row picked by the byte offset sel */
-            sub->f40.vx = PS1_P(St05Row14, sub->f38)->f04;
-            sub->f40.vy = 0;
-            sub->f40.vz = PS1_P(St05Row14, sub->f38)->f06;
-            dir = sel & 3;
-            if (sub->f4A != dir) {
-                arg0->f09 = 3;
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-                *(u8 *)PS1_P(u8, sub->comp + 0xE) |= 4;
-            }
-            sub->f4A = dir;
-            sub->flags &= 0xFFEF;
-        } else {
-            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->f40, arg0->f56, 0x800)) & 0xFFF;
-        }
-        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) {
-            arg0->f44 = arg0->f44 + arg0->f4C;
-        }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (sub->f52 == 0) {
-            if (sub->flags & 0x10) {
-                sub->flags |= 0x21;
-                func_80116528(arg0);
-            }
-        }
-        return;
-    }
-}
-
-
-
-/* As func_80114DB8 for the row walk, but case 0 clears f308 with 0xFEFF without calling func_80036470, and without the final flags test or the flags & 0xFFEF step. */
-void func_80114FF4(StgRec *arg0) {
-    St05Sub308 *sub;
-    St05Row14 *row;
-    s32 dx;
-    s32 dz;
-    s16 sel; /* stays s16: widening it changes 14 listing lines */
-    s8 dir; /* stays s8: widening it changes 11 lines and shrinks the function from 500 to 496 bytes */
-    s32 turn;
-
-    sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
-    switch (arg0->f0B) {
-    case 0:
-        arg0->f0B = 1;
-        turn = (s16)D_801317A4[arg0->f03] >> 1; /* read before the flag stores: the original loads the table entry first */
-        arg0->f310 = 0;
-        arg0->f308 &= 0xFEFF;
-        arg0->f4C = turn;
-        /* fallthrough */
-    case 1:
-        row = PS1_P(St05Row14, sub->f38);
-        dx = arg0->pos.x - (s16)row->f04;
-        dz = arg0->pos.z - (s16)row->f06;
-        if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = func_80115E98(arg0);
-            sub->f49 = PS1_P(St05Row14, sub->f38)->f00;
-            sub->f3C = sub->f38;
-            sub->f38 = PS1_A(PS1_P(St05Row14, D_80131790[arg0->f03]) + PS1_P(St05Row14, sub->f38 + sel)->f0C); /* the row picked by the byte offset sel */
-            sub->f40.vx = PS1_P(St05Row14, sub->f38)->f04;
-            sub->f40.vy = 0;
-            sub->f40.vz = PS1_P(St05Row14, sub->f38)->f06;
-            dir = sel & 3;
-            if (sub->f4A != dir) {
-                arg0->f09 = 3;
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-                *(u8 *)PS1_P(u8, sub->comp + 0xE) |= 4;
-            }
-            sub->f4A = dir;
-        } else {
-            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->f40, arg0->f56, 0x800)) & 0xFFF;
-        }
-        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) {
-            arg0->f44 = arg0->f44 + arg0->f4C;
-        }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        return;
-    }
-}
-
-/* As func_80114DB8 (the row walk on sub f38, f0B switch) but case 0 clears f308 with 0xFEFF (not 0xFEEF; func_80036470 is still called), and the final test is: sub f52 == 0, f308 & 0x10 and (u32)f80 <= 0x120000, then f308 |= 0x21 (no func_80116528 call). */
-void func_801151E8(StgRec *arg0) {
-    St05Sub308 *sub;
-    St05Row14 *row;
-    s32 dx;
-    s32 dz;
-    s16 sel; /* stays s16: widening it changes the code (as in func_80114FF4) */
-    s8 dir; /* stays s8, as in func_80114FF4 */
-
-    sub = (St05Sub308 *)((u8 *)arg0 + 0x308); /* PS1-layout */
-    switch (arg0->f0B) {
-    case 0:
-        arg0->f0B = 1;
-        arg0->f4C = (s16)D_801317A4[arg0->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
-        arg0->f310 = 0;
-        func_80036470((u8 *)arg0 + 0x32C); /* PS1-layout */
-        arg0->f308 &= 0xFEFF;
-        /* fallthrough */
-    case 1:
-        row = PS1_P(St05Row14, sub->f38);
-        dx = arg0->pos.x - (s16)row->f04;
-        dz = arg0->pos.z - (s16)row->f06;
-        if (dx * dx + dz * dz <= 0x1FFFFF) {
-            sel = func_80115E98(arg0);
-            sub->f49 = PS1_P(St05Row14, sub->f38)->f00;
-            sub->f3C = sub->f38;
-            sub->f38 = PS1_A(PS1_P(St05Row14, D_80131790[arg0->f03]) + PS1_P(St05Row14, sub->f38 + sel)->f0C); /* the row picked by the byte offset sel */
-            sub->f40.vx = PS1_P(St05Row14, sub->f38)->f04;
-            sub->f40.vy = 0;
-            sub->f40.vz = PS1_P(St05Row14, sub->f38)->f06;
-            dir = sel & 3;
-            if (sub->f4A != dir) {
-                arg0->f09 = 3;
-                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
-                *(u8 *)PS1_P(u8, sub->comp + 0xE) |= 4;
-            }
-            sub->f4A = dir;
-            sub->flags &= 0xFFEF;
-        } else {
-            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->f40, arg0->f56, 0x800)) & 0xFFF;
-        }
-        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) {
-            arg0->f44 = arg0->f44 + arg0->f4C;
-        }
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (sub->f52 == 0) {
-            if ((sub->flags & 0x10) && (u32)arg0->f80 <= 0x120000) {
-                sub->flags |= 0x21;
-            }
-        }
-        return;
-    }
-}
-
 /* Route rows hold signed x/z coordinates and byte-sized links (including the
  * sentinel slot at +0x10 used when the selector returns 4). */
 typedef struct {
@@ -1085,6 +893,7 @@ typedef struct {
 } St05WalkRow;
 PS1_LAYOUT(St05WalkRow, 0x14);
 
+/* Route state at actor +0x308; stored addresses retain their PS1 width. */
 typedef struct {
     u16 flags, random;
     s16 timer;
@@ -1099,6 +908,171 @@ typedef struct {
     u8 unused54[4];
 } St05WalkSub;
 PS1_LAYOUT(St05WalkSub, 0x58);
+
+/* Follows linked route rows from the object's +0x308 sub-record, selecting a
+ * new target within the squared-distance threshold and turning toward it.
+ * Updates direction, speed and flags; calls cleanup when cooldown permits. */
+void func_80114DB8(StgRec *arg0) {
+    St05WalkSub *sub;
+    St05WalkRow *row;
+    s32 dx;
+    s32 dz;
+    s16 sel; /* NEEDED: s32 changes 14 listing lines. */
+    s8 dir; /* NEEDED: s32 changes 12 lines, 572 -> 568 B. */
+
+    sub = (St05WalkSub *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    switch (arg0->f0B) {
+    case 0:
+        arg0->f0B = 1;
+        arg0->f4C = (s16)D_801317A4[arg0->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
+        /* Signed table value; removing the cast changes 10 lines, 572 -> 568 B. */
+        arg0->f310 = 0;
+        func_80036470((u8 *)arg0 + 0x32C); /* PS1-layout */
+        arg0->f308 &= 0xFEEF;
+        /* fallthrough */
+    case 1:
+        row = PS1_P(St05WalkRow, sub->current);
+        dx = arg0->pos.x - row->x;
+        dz = arg0->pos.z - row->z;
+        if (dx * dx + dz * dz <= 0x1FFFFF) {
+            sel = func_80115E98(arg0);
+            sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
+            sub->previous = sub->current;
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[arg0->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
+            sub->target.vy = 0;
+            sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
+            dir = sel & 3;
+            if (sub->direction != dir) {
+                arg0->f09 = 3;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+                *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
+            }
+            sub->direction = dir;
+            sub->flags &= 0xFFEF;
+        } else {
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->target, arg0->f56, 0x800)) & 0xFFF;
+        }
+        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
+            arg0->f44 = arg0->f44 + arg0->f4C;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (sub->cooldown == 0) {
+            if (sub->flags & 0x10) {
+                sub->flags |= 0x21;
+                func_80116528(arg0);
+            }
+        }
+        return;
+    }
+}
+
+
+
+/* As func_80114DB8 for the row walk, but case 0 clears f308 with 0xFEFF without calling func_80036470, and without the final flags test or the flags & 0xFFEF step. */
+void func_80114FF4(StgRec *arg0) {
+    St05WalkSub *sub;
+    St05WalkRow *row;
+    s32 dx;
+    s32 dz;
+    s16 sel; /* stays s16: widening it changes 14 listing lines */
+    s8 dir; /* stays s8: widening it changes 11 lines and shrinks the function from 500 to 496 bytes */
+    s32 turn;
+
+    sub = (St05WalkSub *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    switch (arg0->f0B) {
+    case 0:
+        arg0->f0B = 1;
+        turn = (s16)D_801317A4[arg0->f03] >> 1; /* read before the flag stores: the original loads the table entry first */
+        /* Signed table value; removing the cast changes 9 lines, 500 -> 496 B. */
+        arg0->f310 = 0;
+        arg0->f308 &= 0xFEFF;
+        arg0->f4C = turn;
+        /* fallthrough */
+    case 1:
+        row = PS1_P(St05WalkRow, sub->current);
+        dx = arg0->pos.x - row->x;
+        dz = arg0->pos.z - row->z;
+        if (dx * dx + dz * dz <= 0x1FFFFF) {
+            sel = func_80115E98(arg0);
+            sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
+            sub->previous = sub->current;
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[arg0->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
+            sub->target.vy = 0;
+            sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
+            dir = sel & 3;
+            if (sub->direction != dir) {
+                arg0->f09 = 3;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+                *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
+            }
+            sub->direction = dir;
+        } else {
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->target, arg0->f56, 0x800)) & 0xFFF;
+        }
+        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
+            arg0->f44 = arg0->f44 + arg0->f4C;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        return;
+    }
+}
+
+/* As func_80114DB8 (the row walk on sub current, f0B switch) but case 0 clears f308 with 0xFEFF (not 0xFEEF; func_80036470 is still called), and the final test is: sub cooldown == 0, f308 & 0x10 and (u32)f80 <= 0x120000, then f308 |= 0x21 (no func_80116528 call). */
+void func_801151E8(StgRec *arg0) {
+    St05WalkSub *sub;
+    St05WalkRow *row;
+    s32 dx;
+    s32 dz;
+    s16 sel; /* NEEDED: s32 changes 14 listing lines. */
+    s8 dir; /* NEEDED: s32 changes 11 lines, 584 -> 580 B. */
+
+    sub = (St05WalkSub *)((u8 *)arg0 + 0x308); /* PS1-layout */
+    switch (arg0->f0B) {
+    case 0:
+        arg0->f0B = 1;
+        arg0->f4C = (s16)D_801317A4[arg0->f03] >> 1; /* store order kept for the match: the original loads the table entry before it clears f310 */
+        /* Signed table value; removing the cast changes 9 lines, 584 -> 580 B. */
+        arg0->f310 = 0;
+        func_80036470((u8 *)arg0 + 0x32C); /* PS1-layout */
+        arg0->f308 &= 0xFEFF;
+        /* fallthrough */
+    case 1:
+        row = PS1_P(St05WalkRow, sub->current);
+        dx = arg0->pos.x - row->x;
+        dz = arg0->pos.z - row->z;
+        if (dx * dx + dz * dz <= 0x1FFFFF) {
+            sel = func_80115E98(arg0);
+            sub->previous_id = PS1_P(St05WalkRow, sub->current)->id;
+            sub->previous = sub->current;
+            sub->current = PS1_A(PS1_P(St05WalkRow, D_80131790[arg0->f03]) + PS1_P(St05WalkRow, sub->current + sel)->links[0]); /* the row picked by the byte offset sel */
+            sub->target.vx = PS1_P(St05WalkRow, sub->current)->x;
+            sub->target.vy = 0;
+            sub->target.vz = PS1_P(St05WalkRow, sub->current)->z;
+            dir = sel & 3;
+            if (sub->direction != dir) {
+                arg0->f09 = 3;
+                *(u16 *)((u8 *)arg0 + 0xA) = 0; /* PS1-layout: the halfword over state and f0B */
+                *(u8 *)PS1_P(u8, sub->companion + 0xE) |= 4;
+            }
+            sub->direction = dir;
+            sub->flags &= 0xFFEF;
+        } else {
+            arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, &sub->target, arg0->f56, 0x800)) & 0xFFF;
+        }
+        if (arg0->f44 < (s16)D_8013179C[arg0->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
+            arg0->f44 = arg0->f44 + arg0->f4C;
+        }
+        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
+        if (sub->cooldown == 0) {
+            if ((sub->flags & 0x10) && (u32)arg0->f80 <= 0x120000) {
+                sub->flags |= 0x21;
+            }
+        }
+        return;
+    }
+}
 
 /* Steps a route-following actor: selects the next row near a waypoint, turns
  * while approaching it, and retreats before a wrapping pause countdown. Updates
