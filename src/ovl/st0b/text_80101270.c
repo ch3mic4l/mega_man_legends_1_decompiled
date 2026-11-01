@@ -2879,11 +2879,10 @@ extern s16 D_8011ABD4;
 extern s16 D_8011ABD6;
 extern s16 D_8011ABD8;
 
-/* Four-step sequence of a stage object (kind unknown): the step is the byte at +0x43D, the second byte of the pair at +0x43C is its counter. Step 0 resets the counter
- * and falls into step 1, which waits until func_80031EF0 reports the player within 0x400 ahead of the record's heading, then spawns a child record (func_80031518; its
- * address is kept at +0x3E0), puts it at the record's position moved by D_8011ABD4/6/8 (times 0x10) along the heading and sets bit 0x800 of the part flags at +0x380.
- * Step 2 keeps the child there while that bit is set; once the child's f0C is nonzero it takes 0x80 off it, loads the countdown at +0x442 from byte 0xD of the table row
- * and clears the bit. Step 3 counts the countdown down and resets the sequence. */
+/* Four-step spawn sequence of a stage object (kind unknown), state in seq->step. Steps 0-1 wait until func_80031EF0 sees the player
+ * within 0x400 ahead of the record's heading, then spawn a child (kept in sub->f60) placed by D_8011ABD4/6/8 along the heading and set
+ * flag 0x800. Step 2 keeps the child there while the flag is set; once its f0C is nonzero it takes 0x80 off it and loads seq->wait
+ * from byte 0xD of the table row. Step 3 counts seq->wait down, then resets. */
 void func_80106278(StgRec *rec) {
     StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2891,7 +2890,7 @@ void func_80106278(StgRec *rec) {
     StgRec *spawned;
     StgRec *child;
     u8 step;
-    s32 left;
+    s32 wait_left;
 
     step = seq->step;
     switch (step) {
@@ -2936,9 +2935,9 @@ void func_80106278(StgRec *rec) {
         seq->wait = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
         break;
     case 3:
-        left = seq->wait - 1;
-        seq->wait = left;
-        if ((s16)left < 0) {
+        wait_left = seq->wait - 1;
+        seq->wait = wait_left;
+        if ((s16)wait_left < 0) {
             seq->step = 0;
             seq->f02 = 0;
             sub->fDE = 0;
