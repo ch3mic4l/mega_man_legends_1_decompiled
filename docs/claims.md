@@ -354,6 +354,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-mainretry4 r1: continue the 41 mainretry3 ranked FUNCTIONAL near misses | 41 remeasured after master merge; one D1 exclusion; 32/40 eligible retried, no MATCHING promotions; independent fixtures before missing-fixture retries, same-form bitmap entry propagated; final figures and unreached ranking in `docs/hard-m7-mainretry4.md`; final farm j446 pc-test-farm + pc-san-test-farm PASS |
 | decomp | m7-famport3 r1: st0c/st0d/st10/st11 FUNCTIONAL retries, foreign-lane families excluded | 48 inventoried, all 34 eligible reached; nine MATCHING promotions with separate naming and eight improved FUNCTIONAL bodies; independent entry fixture and mutant proof; figures/ranking in `docs/hard-m7-famport3.md`; final farm j454 pc-test-farm + pc-san-test-farm PASS (581 functions) |
 | decomp | m7-famport4 r1: st0c/st0d/st10/st11 FUNCTIONAL near misses, round two | All 25 remeasured; eight closer FUNCTIONAL bodies (three effects, three actor initializers, vector/scalar packets), no MATCHING promotions; Rows/Aim/pitch/turn probes discarded; figures and remaining ranking in `docs/hard-m7-famport4.md`; final farm j461 pc-test-farm + pc-san-test-farm PASS |
+| decomp | m7-mainold1 r1: the 21 main functions explicitly assigned in the task brief | Typed HUD timeout MATCHING; remaining functions unchanged FUNCTIONAL; fixture and final local checks, then exact-SHA farmtest; figures in `docs/hard-m7-mainold1.md` |
 
 ## Coordination point: `game_80037534.c`
 

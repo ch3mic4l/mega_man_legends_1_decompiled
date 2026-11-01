@@ -6,7 +6,6 @@ lines, so no permuter run was made. Sizes are the expected object's symbol sizes
 
 | Function | Unit | Size | Best device-free figure | Why it stays |
 |---|---|---|---|---|
-| `func_8005D528` | game_800485E4 | 76 B | 9 differing lines (seven forms gave 9 to 11) | the committed FUNCTIONAL form is byte-identical only with a zero-index local, which is a device |
 | `func_8001A6DC` | game_80017618 | 104 B | 11 differing lines, 96 vs 104 B (score 549); three forms gave 11, 11 and 15 | the best form is 8 bytes (two instructions) short; no plain C reproduces the missing moves |
 | `func_800545C8` | game_800485E4 | 204 B | 9 differing lines, 200 vs 204 B (score 625) with an if/else form; the committed form is 20 lines (score 130) | the if/else form is closer in lines but loses 4 bytes and is no closer to a match; the committed form keeps the right size |
 | `func_80067D10` | game_80064060 | 264 B | not re-measured: the earlier rows say only an unused local reproduces the frame | the frame needs a pad local only this function has (a device) |
