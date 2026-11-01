@@ -1888,50 +1888,50 @@ void func_8010B6D8(ObjHdr *hdr) {
 /* Initialises an actor record (proposed name Stg_actor_init): sets its shield and motion fields, looks up its object-type record through D_80098844
  * (life and gauge from byte +8, the word at +0x378 from byte +0xB), calls the bank wrapper func_8002F9C4, func_80036478 on the sub-block at +0x348 and
  * func_800322A8, then leaves it in state 1. */
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st14_func_8010B714.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard-m7-families3.md): the four word stores at
- * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st1a's func_8010D7E8 (they differ in the address stored at +0x78). */
-#ifdef NON_MATCHING
 extern u8 D_80115BE0[];
 
-void func_8010B714(StgRec *rec) {
-    u32 type_word;
+void func_8010B714(StgRec *r) {
+    typedef struct { u32 f00, f04, pad08[2], f10, f14; } ActorMotionWords;
+    PS1_LAYOUT(ActorMotionWords, 0x18);
+    ActorMotionWords *motion = (ActorMotionWords *)((u8 *)r + 0x358); /* PS1-layout */
+    u32 w;
+    u8 life;
 
-    rec->f158 = 0x02000200;
-    rec->f15C = 0x200;
-    rec->f15E = 0x4210;
-    rec->f54 = 0;
-    rec->f58 = 0;
-    rec->f48 = 0;
-    rec->f46 = 0;
-    rec->f44 = 0;
-    rec->f50 = 0;
-    rec->f4E = 0;
-    rec->f4C = 0;
-    rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
-    func_80036478((u8 *)rec + 0x348 /* PS1-layout */, 4, -0x60);
-    rec->f78 = PS1_A(D_80115BE0);
-    rec->f74 = 0;
-    rec->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
-    rec->f6E = rec->fB0;
-    rec->fB2 = 0;
-    *(u32 *)((u8 *)rec + 0x358) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)rec + 0x368) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)rec + 0x36C) /* PS1-layout */ = 0;
-    type_word = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB] | 0x01000000;
-    rec->f37C = 0x100;
-    rec->f37E = 0x40;
-    *(u32 *)((u8 *)rec + 0x378) /* PS1-layout: the word over f378 and f37A */ = type_word;
-    func_800322A8((u8 *)rec, 0, 0);
-    rec->f08 = 1;
-    rec->f09 = 0;
-    rec->state = 0;
-    rec->f0B = 0;
+    *(u16 *)((u8 *)r + 0x158) /* PS1-layout: first shield halfword */ = 0x200;
+    *(u16 *)((u8 *)r + 0x15A) /* PS1-layout: second shield halfword */ = 0x200;
+    r->f15C = 0x200;
+    r->f15E = 0x4210;
+    r->f54 = 0;
+    r->f58 = 0;
+    r->f48 = 0;
+    r->f46 = 0;
+    r->f44 = 0;
+    r->f50 = 0;
+    r->f4E = 0;
+    r->f4C = 0;
+    r->f00 |= 2;
+    func_8002F9C4((u8 *)r, 0);
+    func_80036478((u8 *)r + 0x348 /* PS1-layout */, 4, -0x60);
+    r->f78 = PS1_A(D_80115BE0);
+    life = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8];
+    r->f74 = 0;
+    r->fB0 = (u32)life << 4;
+    r->f6E = r->fB0;
+    r->fB2 = 0;
+    motion->f00 = 0;
+    motion->f04 = 0;
+    motion->f10 = 0;
+    motion->f14 = 0;
+    w = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000;
+    r->f37C = 0x100;
+    r->f37E = 0x40;
+    *(u32 *)((u8 *)r + 0x378) /* PS1-layout: the word over f378 and f37A */ = w;
+    func_800322A8((u8 *)r, 0, 0);
+    r->f08 = 1;
+    r->f09 = 0;
+    r->state = 0;
+    r->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010B714);
-#endif
 
 extern u32 D_80115BEC[];
 void func_8010B98C(StgRec *r);

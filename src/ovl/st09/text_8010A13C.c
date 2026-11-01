@@ -1720,20 +1720,17 @@ void func_8010D584(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E09C[obj->f08])(obj);
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_8010D5C0.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard-m7-families3.md): the four word stores at
- * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st14's func_8010B714 and st1a's func_8010D7E8 (they differ in the address stored at +0x78).
- *
- * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
- * func_8002F9C4, func_80036478 on the sub-block at +0x348 (4, -0x60), the table address D_8011E0A8 at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
- * through D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record |
- * 0x01000000 (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
-#ifdef NON_MATCHING
 extern u8 D_8011E0A8[];
 
 void func_8010D5C0(StgRec *r) {
+    typedef struct { u32 f00, f04, pad08[2], f10, f14; } ActorMotionWords;
+    PS1_LAYOUT(ActorMotionWords, 0x18);
+    ActorMotionWords *motion = (ActorMotionWords *)((u8 *)r + 0x358); /* PS1-layout */
     u32 w;
+    u8 life;
 
-    r->f158 = 0x02000200;
+    *(u16 *)((u8 *)r + 0x158) /* PS1-layout: first shield halfword */ = 0x200;
+    *(u16 *)((u8 *)r + 0x15A) /* PS1-layout: second shield halfword */ = 0x200;
     r->f15C = 0x200;
     r->f15E = 0x4210;
     r->f54 = 0;
@@ -1748,14 +1745,15 @@ void func_8010D5C0(StgRec *r) {
     func_8002F9C4((u8 *)r, 0);
     func_80036478((u8 *)r + 0x348 /* PS1-layout */, 4, -0x60);
     r->f78 = PS1_A(D_8011E0A8);
+    life = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8];
     r->f74 = 0;
-    r->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] << 4;
+    r->fB0 = (u32)life << 4;
     r->f6E = r->fB0;
     r->fB2 = 0;
-    *(u32 *)((u8 *)r + 0x358) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x368) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x36C) /* PS1-layout */ = 0;
+    motion->f00 = 0;
+    motion->f04 = 0;
+    motion->f10 = 0;
+    motion->f14 = 0;
     w = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000;
     r->f37C = 0x100;
     r->f37E = 0x40;
@@ -1766,9 +1764,6 @@ void func_8010D5C0(StgRec *r) {
     r->state = 0;
     r->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D5C0);
-#endif
 
 extern u32 D_8011E0B4[];
 void func_8010D838(StgRec *r);
