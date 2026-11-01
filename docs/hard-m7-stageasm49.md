@@ -128,8 +128,12 @@ The newest prior hard note is chosen by Git history, excluding stageasm33's unre
 
 ## Assigned st09 scroll function
 
-`func_801174E0` is 920 B of ASM in `st09/text_80116C14`. Fresh exact-family membership: st0e `func_8010E424`, st11 `func_801090A8`, st14 `func_80112868`. The brief assigns this st09 copy explicitly while the general overlap guard excludes foreign families; clarification was requested. Foreign copies are not changed. Prior notes: `docs/hard-m7-stageasm37.md` (typed FUNCTIONAL siblings and independent packet fixture); `docs/hard-m7-stageasm34.md` (740 / 920 B, 124 lines); `docs/hard-m7-farmhits24.md` (904 / 920 B, 42 lines; primitive cursor allocation differs).
+`func_801174E0` is 920 B of ASM in `st09/text_80116C14`. Fresh exact-family membership: st0e `func_8010E424`, st11 `func_801090A8`, st14 `func_80112868`. The explicit st09 assignment is treated as the exception to the general foreign-family exclusion; clarification was requested and no contrary direction arrived. Foreign production copies are not changed. Prior notes: `docs/hard-m7-stageasm37.md` (typed FUNCTIONAL siblings and independent packet fixture); `docs/hard-m7-stageasm34.md` (740 / 920 B, 124 lines); `docs/hard-m7-farmhits24.md` (904 / 920 B, 42 lines; primitive cursor allocation differs).
 
 ## Retry results
 
-Work in progress; final figures and the unreached ranking will be recorded below.
+| Function | Start lines | End lines | Form | C / expected B | Result |
+|---|---:|---:|---|---:|---|
+| st09 `func_801174E0` | ASM; initial C 124 | 42 | FUNCTIONAL | 892 / 920 | Two genuine coordinate pairs per 12-byte configuration row, indexed without an early row pointer. Initial typed-row C was 740 B / score 6100; the pair form is score 985. Cursor setup and four packet-pointer loads/copies differ; many remaining lines are relocation spelling. No permuter: 42 lines exceeds eight. The older cursor-local, `move + 1`, pointer-to-pointer and store-before-assignment dead ends were not repeated. |
+
+The assembly-derived packet fixture now covers the st09 copy as well as its existing members: 1,621 checks, including phases 0, 1, 2, 17, 63, 64, 127, 128, 255, both directions, all three modes and disabled flags. A separately built production mutant reversing the direction was rejected (54 failures); the unmodified coordinate-pair form passes.

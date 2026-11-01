@@ -470,8 +470,10 @@ void func_801174C4(StgRec *arg0) {
 
 #ifdef NON_MATCHING
 /* One 12-byte scroll configuration row. */
+typedef struct { s16 x, y; } St09ScrollOrigin;
+PS1_LAYOUT(St09ScrollOrigin, 4);
 typedef struct {
-    s16 x0, y0, x1, y1;
+    St09ScrollOrigin origin[2];
     u8 step, pad;
     u16 flag;
 } St09ScrollRow;
@@ -485,41 +487,41 @@ extern u32 D_80098934[];
  * Reads one 12-byte row, links packets through the active display OT and advances
  * the record phase modulo 64. The flag test leaves disabled records untouched. */
 void func_801174E0(StgRec *r) {
-    St09ScrollRow *row = &D_8011E3E0[r->f03];
+    s32 row_index = r->f03;
     s32 a = r->state;
     u32 *cursor;
     u32 *ot;
     DR_MOVE *move;
     RECT rect;
-    if (!Sce_flag_test(row->flag)) return;
+    if (!Sce_flag_test(D_8011E3E0[row_index].flag)) return;
     cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     if ((s8)r->f0C != 2) {
         move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = row->x0; rect.y = row->y0 + a; rect.w = 16; rect.h = 64 - a;
-        SetDrawMove(move, &rect, row->x0, row->y0 - 64);
+        rect.x = D_8011E3E0[row_index].origin[0].x; rect.y = D_8011E3E0[row_index].origin[0].y + a; rect.w = 16; rect.h = 64 - a;
+        SetDrawMove(move, &rect, D_8011E3E0[row_index].origin[0].x, D_8011E3E0[row_index].origin[0].y - 64);
         ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (a) {
             move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = row->y0; rect.h = a;
-            SetDrawMove(move, &rect, row->x0, row->y0 - a);
+            rect.y = D_8011E3E0[row_index].origin[0].y; rect.h = a;
+            SetDrawMove(move, &rect, D_8011E3E0[row_index].origin[0].x, D_8011E3E0[row_index].origin[0].y - a);
             ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
     a >>= 1;
     if ((s8)r->f0C != 1) {
         move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = row->x1; rect.y = row->y1 + a; rect.w = 8; rect.h = 32 - a;
-        SetDrawMove(move, &rect, row->x1, row->y1 - 32);
+        rect.x = D_8011E3E0[row_index].origin[1].x; rect.y = D_8011E3E0[row_index].origin[1].y + a; rect.w = 8; rect.h = 32 - a;
+        SetDrawMove(move, &rect, D_8011E3E0[row_index].origin[1].x, D_8011E3E0[row_index].origin[1].y - 32);
         ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         if (a) {
             move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = row->y1; rect.h = a;
-            SetDrawMove(move, &rect, row->x1, row->y1 - a);
+            rect.y = D_8011E3E0[row_index].origin[1].y; rect.h = a;
+            SetDrawMove(move, &rect, D_8011E3E0[row_index].origin[1].x, D_8011E3E0[row_index].origin[1].y - a);
             ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
         }
     }
-    if (r->f0B) r->state = (r->state + row->step) & 0x3f;
-    else r->state = (r->state - row->step) & 0x3f;
+    if (r->f0B) r->state = (r->state + D_8011E3E0[row_index].step) & 0x3f;
+    else r->state = (r->state - D_8011E3E0[row_index].step) & 0x3f;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_801174E0);
