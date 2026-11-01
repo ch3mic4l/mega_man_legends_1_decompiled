@@ -527,4 +527,9 @@ extern FtSt05Direction *ft_hook_st05_direction, *ft_hook_st05_alternate;
 
 extern int ft_st0c_walker_wrap;
 extern int ft_famport2_actor_wrap;
+/* stagefix1 fixtures: private same-overlay call boundary, NULL elsewhere. */
+extern FtGenHook *ft_hook_stagefix1;
+enum { FT_STAGEFIX_SPEED = 6101, FT_STAGEFIX_EBC, FT_STAGEFIX_ECC,
+       FT_STAGEFIX_ROLL_STEP, FT_STAGEFIX_REGISTER };
+
 #endif
