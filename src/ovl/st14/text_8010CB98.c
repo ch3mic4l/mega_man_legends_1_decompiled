@@ -197,126 +197,129 @@ void func_8010CB98(StgRec *rec) {
     }
 }
 
+/* Per-frame group sequence: uses the actor position and group countdowns to select
+ * and interpolate its heading; requests animation/state changes and updates
+ * the group record. The actor kind and group flag meanings remain unknown. */
 #ifdef NON_MATCHING
-void func_8010CDB0(StgRec *arg0) {
-    StgGrp14 *g = (StgGrp14 *)((u8 *)arg0 + 0x328); /* PS1-layout: the group at 0x328 */
-    s32 t;
+void func_8010CDB0(StgRec *rec) {
+    StgGrp14 *group = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
+    s32 direction;
 
-    switch (arg0->f0B) {
+    switch (rec->f0B) {
     case 0:
-        arg0->fAC = 1;
-        if (arg0->pos.x < -0x200) {
-            if (arg0->pos.x < -0x800) {
-                arg0->f0B = 5;
-                t = 0xC00;
+        rec->fAC = 1;
+        if (rec->pos.x < -0x200) {
+            if (rec->pos.x < -0x800) {
+                rec->f0B = 5;
+                direction = 0xC00;
             } else {
-                t = 0x400;
-                arg0->f0B = 1;
+                direction = 0x400;
+                rec->f0B = 1;
             }
-        } else if (arg0->pos.x > 0x400) {
-            arg0->f0B = 5;
-            t = 0x400;
+        } else if (rec->pos.x > 0x400) {
+            rec->f0B = 5;
+            direction = 0x400;
         } else {
-            t = 0xC00;
-            arg0->f0B = 1;
+            direction = 0xC00;
+            rec->f0B = 1;
         }
-        g->f3A = t;
-        g->f38 = arg0->f56;
-        g->fA = 0x1E;
-        g->f8 = 0x1E;
-        if (g->f3A - g->f38 >= 0x800) {
-            g->f38 = g->f38 + 0x1000;
-        } else if (g->f38 - g->f3A >= 0x800) {
-            g->f3A = g->f3A + 0x1000;
+        group->f3A = direction;
+        group->f38 = rec->f56;
+        group->fA = 0x1E;
+        group->f8 = 0x1E;
+        if (group->f3A - group->f38 >= 0x800) {
+            group->f38 = group->f38 + 0x1000;
+        } else if (group->f38 - group->f3A >= 0x800) {
+            group->f3A = group->f3A + 0x1000;
         }
         break;
     case 1:
-        g->f8--;
-        arg0->f56 = ((s16)g->f8 * g->f38 + (g->fA - (s16)g->f8) * g->f3A) / g->fA;
-        if ((s16)g->f8 == 0) {
-            arg0->f56 = (u16)g->f3A & 0xFFF;
-            arg0->f44 = 0x200;
-            arg0->f0B = 2;
+        group->f8--;
+        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
+        if ((s16)group->f8 == 0) {
+            rec->f56 = (u16)group->f3A & 0xFFF;
+            rec->f44 = 0x200;
+            rec->f0B = 2;
         }
         break;
     case 2:
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (arg0->pos.x < -0x200) {
-            if (arg0->pos.x < -0xA00) {
-                arg0->fAC = 2;
-                arg0->f0B = 3;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        if (rec->pos.x < -0x200) {
+            if (rec->pos.x < -0xA00) {
+                rec->fAC = 2;
+                rec->f0B = 3;
             }
-        } else if (arg0->pos.x > 0x600) {
-            arg0->fAC = 2;
-            arg0->f0B = 3;
+        } else if (rec->pos.x > 0x600) {
+            rec->fAC = 2;
+            rec->f0B = 3;
         }
         break;
     case 3:
-        if (arg0->fA7 == -1) {
-            arg0->f0B = 4;
+        if (rec->fA7 == -1) {
+            rec->f0B = 4;
         }
         break;
     case 4:
-        arg0->fAC = 1;
-        arg0->f0B = 6;
-        arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        rec->fAC = 1;
+        rec->f0B = 6;
+        rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         break;
     case 5:
-        g->f8--;
-        arg0->f56 = ((s16)g->f8 * g->f38 + (g->fA - (s16)g->f8) * g->f3A) / g->fA;
-        if ((s16)g->f8 == 0) {
-            arg0->f56 = (u16)g->f3A & 0xFFF;
-            arg0->f44 = 0x200;
-            arg0->f0B = 6;
+        group->f8--;
+        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
+        if ((s16)group->f8 == 0) {
+            rec->f56 = (u16)group->f3A & 0xFFF;
+            rec->f44 = 0x200;
+            rec->f0B = 6;
         }
         break;
     case 6:
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (arg0->pos.x < -0x200) {
-            if (arg0->pos.x >= -0x7FF) {
-                arg0->fAC = 8;
-                arg0->f0B = 7;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        if (rec->pos.x < -0x200) {
+            if (rec->pos.x >= -0x7FF) {
+                rec->fAC = 8;
+                rec->f0B = 7;
             }
-        } else if (arg0->pos.x < 0x400) {
-            arg0->fAC = 8;
-            arg0->f0B = 7;
+        } else if (rec->pos.x < 0x400) {
+            rec->fAC = 8;
+            rec->f0B = 7;
         }
         break;
     case 7:
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (arg0->fA7 == -1) {
-            arg0->fAC = 9;
-            arg0->f0B = 8;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        if (rec->fA7 == -1) {
+            rec->fAC = 9;
+            rec->f0B = 8;
         }
         break;
     case 8:
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (arg0->fA7 == -1) {
-            arg0->fAC = 0xA;
-            arg0->f0B = 9;
-            arg0->f46 = 0;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        if (rec->fA7 == -1) {
+            rec->fAC = 0xA;
+            rec->f0B = 9;
+            rec->f46 = 0;
         }
         break;
     case 9:
-        arg0->f46 = arg0->f46 + 0x40;
-        func_8002FEA4((u8 *)arg0, arg0->f44, arg0->f46, 0);
-        if (arg0->pos.y >= -1) {
-            arg0->pos.x = -0x200;
-            arg0->pos.y = -1;
-            arg0->fAC = 0xB;
-            arg0->f0B = 0xA;
-            arg0->f46 = 0;
-            *(u32 *)((u8 *)arg0 + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
-            arg0->f1C = arg0->pos.x * 0x10000;
-            arg0->f20 = arg0->pos.y * 0x10000;
+        rec->f46 = rec->f46 + 0x40;
+        func_8002FEA4((u8 *)rec, rec->f44, rec->f46, 0);
+        if (rec->pos.y >= -1) {
+            rec->pos.x = -0x200;
+            rec->pos.y = -1;
+            rec->fAC = 0xB;
+            rec->f0B = 0xA;
+            rec->f46 = 0;
+            *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+            rec->f1C = rec->pos.x * 0x10000;
+            rec->f20 = rec->pos.y * 0x10000;
         }
         break;
     case 10:
-        arg0->f44 = arg0->f44 - 0x20;
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        if (arg0->f44 == 0) {
-            arg0->fAC = 0;
-            g->f4 |= 1;
+        rec->f44 = rec->f44 - 0x20;
+        func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
+        if (rec->f44 == 0) {
+            rec->fAC = 0;
+            group->f4 |= 1;
         }
         break;
     }
@@ -798,15 +801,16 @@ extern u32 D_80115C58[];
 /* Per-frame step of a stage object: runs the handler D_80115C58[f09], calls func_80032488 when the signed
  * byte f0D is 0, then calls func_8010E5DC with the record and the block at +0x500. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010E03C(ObjHdr *h) {
-    u8 *sub_rec = (u8 *)h + 0x500; /* PS1-layout */
+/* FUNCTIONAL: the early +500 pointer remains D7. The assembly-derived fixture
+ * checks handler dispatch, the signed flag, callback mutations and all calls (962 checks). */
+void func_8010E03C(ObjHdr *object) {
+    u8 *update_block = (u8 *)object + 0x500; /* PS1-layout */
 
-    PS1_FN(StgFn, D_80115C58[((u8 *)h)[9]])((StgRec *)h);
-    if (*(s8 *)&((u8 *)h)[0xD] == 0) {
-        func_80032488(h);
+    PS1_FN(StgFn, D_80115C58[((u8 *)object)[9]])((StgRec *)object);
+    if (*(s8 *)&((u8 *)object)[0xD] == 0) {
+        func_80032488(object);
     }
-    func_8010E5DC(h, sub_rec);
+    func_8010E5DC(object, update_block);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010E03C);
