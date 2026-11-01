@@ -160,35 +160,34 @@ void func_8010A8CC(StgRec *arg0) {
     }
 }
 
-/* Chooses by bit 0 of the halfword at f1DA: set gives fAC = 0xD, calls func_800322A8(rec, 0xD, 0), f0E = 0; clear gives fAC = 0xE, calls
- * func_800322A8(rec, 0xE, 0), f0E = 1. Copies f56 into f380, sets the state to 1, the byte at +0x387 to 1 and the bytes at +0x64..0x66 to
- * 0x10. */
-void func_8010A9CC(StgRec *rec) {
+/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
+ * Sets the reaction flag and starts all three tint channels at 0x10. */
+void Stg_actor_reaction_begin(StgRec *actor) {
     typedef struct { u8 red, green, blue; } Tint;
     PS1_LAYOUT(Tint, 3);
-    Tint *blk64;
+    Tint *tint;
     typedef struct { u8 pad00[0x38]; u16 heading; u8 pad3A[5]; u8 active; } VariantBlock;
     PS1_LAYOUT(VariantBlock, 0x40);
-    VariantBlock *blk348;
+    VariantBlock *reaction;
 
-    blk348 = (VariantBlock *)((u8 *)rec + 0x348); /* PS1-layout */
-    blk64 = (Tint *)((u8 *)rec + 0x64); /* PS1-layout */
-    if (*(u16 *)((u8 *)rec + 0x1DA) /* PS1-layout */ & 1) {
-        rec->fAC = 0xD;
-        func_800322A8((u8 *)rec, 0xD, 0);
-        rec->f0E = 0;
-        blk348->heading = rec->f56;
+    reaction = (VariantBlock *)((u8 *)actor + 0x348); /* PS1-layout */
+    tint = (Tint *)((u8 *)actor + 0x64); /* PS1-layout */
+    if (*(u16 *)((u8 *)actor + 0x1DA) /* PS1-layout */ & 1) {
+        actor->fAC = 0xD;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        actor->f0E = 0;
+        reaction->heading = actor->f56;
     } else {
-        rec->fAC = 0xE;
-        func_800322A8((u8 *)rec, 0xE, 0);
-        rec->f0E = 1;
-        blk348->heading = rec->f56;
+        actor->fAC = 0xE;
+        func_800322A8((u8 *)actor, 0xE, 0);
+        actor->f0E = 1;
+        reaction->heading = actor->f56;
     }
-    rec->state = 1;
-    blk348->active = 1; /* PS1-layout */
-    blk64->red = 0x10; /* PS1-layout */
-    blk64->green = 0x10; /* PS1-layout */
-    blk64->blue = 0x10; /* PS1-layout */
+    actor->state = 1;
+    reaction->active = 1; /* PS1-layout */
+    tint->red = 0x10; /* PS1-layout */
+    tint->green = 0x10; /* PS1-layout */
+    tint->blue = 0x10; /* PS1-layout */
 }
 
 /* Calls func_8010944C(arg0), sets f387 = 1 and the three bytes at +0x64..+0x66 to 0x10. */

@@ -2605,5 +2605,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Source | Name | Kind | Evidence |
 | --- | --- | --- | --- |
 | st09 `0x8010D5C0`, st14 `0x8010B714`, st1a `0x8010D7E8` | `Stg_actor_init` | func, MATCHING | One comment and local names (`actor`, `motion`, `type_life`, `type_flags`) across all three identical setup routines. Initialises shield/motion, life and descriptor flags, then animation/state. All existing PC tests retained under the shared name. |
-
-| m7-stagefam1 | st09 `0x8010AEEC`, st0e `0x80102724`, st13 `0x8010C93C`, st14 `0x80109040`, st1d `0x80108670` | `Stg_actor_variant_init` | MATCHING shared variant setup; `actor`, `block`, `type_life`, `type_flags`; original callback types and all tests retained. |
+| st09 `0x8010AEEC`, st0e `0x80102724`, st13 `0x8010C93C`, st14 `0x80109040`, st1d `0x80108670` | `Stg_actor_variant_init` | func, MATCHING | MATCHING shared variant setup; `actor`, `block`, `type_life`, `type_flags`; original callback types and all tests retained. |
+| st09 `0x8010D248`, st0e `0x80104A80`, st13 `0x8010EC98`, st14 `0x8010B39C`, st1d `0x8010A9CC` / `0x8010F5DC` | `Stg_actor_reaction_begin` / `Stg_actor_reaction_begin_alt` | func, MATCHING | MATCHING shared reaction setup; `actor`, `reaction`, `tint`, `heading`; the second st1d copy has `_alt` because both symbols share one overlay. Original callback types and tests retained. |

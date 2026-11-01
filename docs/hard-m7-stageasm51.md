@@ -81,7 +81,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 | st14 `func_8010A948` | active-lane exact family: st09:func_8010C7F4, st13:func_8010E244, st1d:func_80109F78, st1d:func_8010EB88 |
 | st14 `func_8010AA10` | active-lane exact family: st09:func_8010C8BC, st13:func_8010E30C, st1d:func_8010A040, st1d:func_8010EC50 |
 | st14 `func_8010AF40` | active-lane exact family: st09:func_8010CDEC, st13:func_8010E83C, st1d:func_8010A570 |
-| st14 `func_8010B39C` | active-lane exact family: st09:func_8010D248, st13:func_8010EC98, st1d:func_8010A9CC, st1d:func_8010F5DC |
+| st14 `func_8010B39C` | active-lane exact family: st09:Stg_actor_reaction_begin, st13:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin, st1d:Stg_actor_reaction_begin_alt |
 | st14 `func_8010B714` | active-lane exact family: st09:Stg_actor_init, st1a:Stg_actor_init |
 | st14 `func_8010B98C` | not a defined FUNCTIONAL symbol (MATCHING) |
 | st14 `func_8010BCD8` | active-lane exact family: st09:func_8010DB84, st1a:func_8010DDAC |
