@@ -625,30 +625,30 @@ void func_80111BEC(StgRec *arg0) {
 }
 
 /* f09 == 0: D_800C356C = 1, D_800C356E = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from D_80115258, D_8011525A, D_8011525C and D_8011525E at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, D_800C356F = D_80115260[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
-void func_80111C1C(StgRec *arg0) {
-    s32 temp_v0;
-    s32 temp_v1;
+void func_80111C1C(StgRec *rec) {
+    s32 row_offset;
+    s32 event_value;
 
-    if (arg0->f09 == 0) {
+    if (rec->f09 == 0) {
         D_800C356C = 1;
         D_800C356E = 0x1D;
-        temp_v0 = D_800C1B61[0] * 0xA;
-        D_800C3560[0] = *(u16 *)(D_80115258 + temp_v0);
-        D_800C3562[0] = *(u16 *)(D_8011525A + temp_v0);
-        D_800C3564[0] = *(u16 *)(D_8011525C + temp_v0);
-        D_800C356A[0] = *(u16 *)(D_8011525E + temp_v0);
-        temp_v1 = D_80115260[temp_v0];
+        row_offset = D_800C1B61[0] * 0xA;
+        D_800C3560[0] = *(u16 *)(D_80115258 + row_offset);
+        D_800C3562[0] = *(u16 *)(D_8011525A + row_offset);
+        D_800C3564[0] = *(u16 *)(D_8011525C + row_offset);
+        D_800C356A[0] = *(u16 *)(D_8011525E + row_offset);
+        event_value = D_80115260[row_offset];
         D_800C3571[0] = 0xFF;
         D_800C356D[0] = 0;
         D_800C3570[0] = 2;
-        D_800C356F = temp_v1;
-        arg0->f09 = arg0->f09 + 1;
+        D_800C356F = event_value;
+        rec->f09 = rec->f09 + 1;
         return;
     }
     if (D_800C356C == 2) {
         D_800C356C += 1;
         func_80042314(D_800B51B0);
-        arg0->f08 = 2;
+        rec->f08 = 2;
     }
 }
 

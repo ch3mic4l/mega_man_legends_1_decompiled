@@ -1304,48 +1304,48 @@ void func_80105B78(StgRec *h) {
 }
 
 /* Switch on state. 0: state = 1 (2 when f03 has mask 0x80), fAC = 0, f32C = 0x1E, f330 = 0, clears mask 0x80 of f03, then falls into 1. 1: decrements f04 of the group at +0x328 and sets mask 1 in its f00 when it goes negative. 2: sets mask 0x20 in f328. Then sets f09 = 3 and clears the state/f0B halfword when: f03 has mask 0x20 and Sce_flag_test(f362) is nonzero; or f03 lacks mask 0x20 and either f80 (unsigned) is <= 0x31FFFF or the masked address bits of f33C are nonzero. */
-void func_80105B98(StgRec *arg0) {
-    s32 var_v0;
-    /* u16 kept: widening `temp_v0` to u32/s32 gives 1 differing line (formlint) */
-    u16 temp_v0;
-    StgGrp328 *temp_a0;
+void func_80105B98(StgRec *rec) {
+    s32 test_result;
+    /* u16 kept: widening `remaining` to u32/s32 gives 1 differing line (formlint) */
+    u16 remaining;
+    StgGrp328 *group;
 
-    temp_a0 = (StgGrp328 *)((u8 *)arg0 + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
-    switch (arg0->state) {
+    group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
+    switch (rec->state) {
     case 0:
-        arg0->state = 1;
-        if (arg0->f03 & 0x80) {
-            arg0->state = 2;
+        rec->state = 1;
+        if (rec->f03 & 0x80) {
+            rec->state = 2;
         }
-        arg0->fAC = 0;
-        arg0->f32C = 0x1E;
-        arg0->f330 = 0;
-        arg0->f03 = (arg0->f03 & 0x7F);
+        rec->fAC = 0;
+        rec->f32C = 0x1E;
+        rec->f330 = 0;
+        rec->f03 = (rec->f03 & 0x7F);
         /* fallthrough */
     case 1:
-        temp_v0 = temp_a0->f04 - 1;
-        temp_a0->f04 = temp_v0;
-        if ((s16)temp_v0 < 0) {
-            temp_a0->f00 |= 1;
+        remaining = group->f04 - 1;
+        group->f04 = remaining;
+        if ((s16)remaining < 0) {
+            group->f00 |= 1;
             return;
         }
         return;
     case 2:
-        arg0->f328 |= 0x20;
-        if (arg0->f03 & 0x20) {
-            var_v0 = Sce_flag_test((u32)(u16)arg0->f362);
+        rec->f328 |= 0x20;
+        if (rec->f03 & 0x20) {
+            test_result = Sce_flag_test((u32)(u16)rec->f362);
             goto block_15;
         }
-        if ((u32)arg0->f80 > 0x31FFFFU) {
-            var_v0 = arg0->f33C & PSX_TAG_ADDR_MASK;
+        if ((u32)rec->f80 > 0x31FFFFU) {
+            test_result = rec->f33C & PSX_TAG_ADDR_MASK;
 block_15:
-            if (var_v0 != 0) {
+            if (test_result != 0) {
                 goto block_16;
             }
         } else {
 block_16:
-            arg0->f09 = 3;
-            ((StgStateHw *)arg0)->state_f0B = 0;
+            rec->f09 = 3;
+            ((StgStateHw *)rec)->state_f0B = 0;
         }
         break;
     }
