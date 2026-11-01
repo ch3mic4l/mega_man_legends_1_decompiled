@@ -1648,13 +1648,14 @@ void func_80102A68(StgRec *arg0, s32 arg1) {
 
 #ifdef NON_MATCHING
 /* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect; an
- * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW / PS1_A_LOW). Same code as
+ * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW); a step adds to the stored address, keeping its alias. Same code as
  * st00 func_8010C6B8. FUNCTIONAL: 39 differing lines, 356 B against the 360 B symbol; the original keeps the counter's address in a3 and updates
  * the cursor through its address, which only an early `&counter` local and a volatile cursor pointer reach (devices; docs/hard-m7-swfix14.md). */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
 void func_80102ADC(StgRec *a) {
     StgSeqEnt *p;
+    u32 c; /* the cursor as the PS1 address stored (any alias, 0 included), never rebuilt from p */
     s16 d;
     u16 n;
     d = PS1_P_LOW(StgSeqEnt, D_8010A5F8)->ticks;
@@ -1664,9 +1665,10 @@ void func_80102ADC(StgRec *a) {
     }
     n = D_8010A5FC + 1;
     D_8010A5FC = n;
-    p = PS1_P_LOW(StgSeqEnt, D_8010A5F8);
+    c = D_8010A5F8;
+    p = PS1_P_LOW(StgSeqEnt, c);
     if ((s16)n == p->ticks) {
-        D_8010A5F8 = PS1_A_LOW(p) + 4;
+        D_8010A5F8 = c + 4;
         D_8010A5FC = 0;
         func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
@@ -1677,9 +1679,10 @@ void func_80102ADC(StgRec *a) {
     }
     n = D_8010A604 + 1;
     D_8010A604 = n;
-    p = PS1_P_LOW(StgSeqEnt, D_8010A600);
+    c = D_8010A600;
+    p = PS1_P_LOW(StgSeqEnt, c);
     if ((s16)n == p->ticks) {
-        D_8010A600 = PS1_A_LOW(p) + 4;
+        D_8010A600 = c + 4;
         D_8010A604 = 0;
         func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
