@@ -947,7 +947,7 @@ extern u32 D_80098844;
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
 void func_8010B6D8(StgRec *rec, s32 *h) {
     u8 *grp = (u8 *)h;
-    s16 v;
+    s16 kind_x4;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
     *(u16 *)(grp + 0x14) = 0; /* PS1-layout */
@@ -989,7 +989,7 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     }
     rec->fAD = 0xFF;
     rec->fAC = 0;
-    v = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] * 4; /* PS1-layout: byte +8 of the translated per-kind record */
+    kind_x4 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] * 4; /* PS1-layout: byte +8 of the translated per-kind record */
     rec->f78 = 0;
     rec->f44 = 0;
     rec->f09 = 0;
@@ -998,9 +998,9 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     ((StgMove *)rec)->pos.y += 0x100;
     rec->f20 = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
     rec->f08 = 1;
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    rec->f6E = kind_x4;
+    rec->fB0 = kind_x4;
+    rec->fB2 = kind_x4;
 }
 
 /* When f03 is 0: f15E = arg1 and return. Otherwise f15E = 0, the halfword at +0x186 of each of
