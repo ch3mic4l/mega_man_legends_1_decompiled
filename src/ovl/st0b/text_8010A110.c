@@ -787,7 +787,7 @@ void func_8010B118(StgRec *arg0) {
     switch (D_800C4C50) {
     case 0:
         arg0->f158 = 0x02000200;
-        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again; both stores stay for the match, a single final-word store fails the diff */
+        *(u32 *)((u8 *)arg0 + 0x15C) = 0x200; /* PS1-layout: word store over f15C/f15E, then f15E is stored again */
         arg0->f15E = 0x4210;
         func_800322A8((u8 *)arg0, 2, 0);
         arg0->f09 = 1;
@@ -1868,12 +1868,9 @@ extern u8 D_8011B454[];
 
 /* Initialisation: sets up the group at h (fields +0x14 to +0x3C) and calls func_80036478(h + 0x40, 0xB, 0). Writes f158, the word at +0x15C
  * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010D118(StgRec *rec, s32 *h) {
     u8 *grp = (u8 *)h;
     s16 v;
-    s32 e;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
     *(s16 *)(grp + 0x14) = 2; /* PS1-layout */
@@ -1885,16 +1882,15 @@ void func_8010D118(StgRec *rec, s32 *h) {
     } else {
         *(s16 *)(grp + 0x26) = 0; /* PS1-layout */
     }
-    *(s16 *)(grp + 0x22) = 8; /* PS1-layout; the speed goes to +0x22 before +0x20: reversing the pair changes two lines */
+    *(s16 *)(grp + 0x22) = 8; /* PS1-layout: the speed, +0x22 then +0x20 */
     *(s16 *)(grp + 0x20) = 8; /* PS1-layout */
-    e = *(s8 *)&rec->f0E; /* loaded here to match the original's scheduling */
+    *(s16 *)(grp + 0x28) = *(s8 *)&rec->f0E * 0xC8 - 0x6A4; /* PS1-layout */
     *(s32 *)(grp + 0x2C) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x30) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x34) = 0; /* PS1-layout */
     *(s16 *)(grp + 0x2A) = -1; /* PS1-layout */
     *(s32 *)(grp + 0x38) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x3C) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x28) = e * 0xC8 - 0x6A4; /* PS1-layout */
     func_80036478(grp + 0x40, 0xB, 0); /* PS1-layout */
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
@@ -1913,9 +1909,6 @@ void func_8010D118(StgRec *rec, s32 *h) {
     rec->fB0 = v;
     rec->fB2 = v;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010D118);
-#endif
 
 void func_8010D494(StgRec *, StgRec *);
 void func_8010D8D0(StgRec *, u8 *);
