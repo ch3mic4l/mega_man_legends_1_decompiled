@@ -221,7 +221,14 @@ FUNCTEST_DOUBLES = [
                     # the seven update and draw routines of the HUD records, called by func_8005C2B8 in its own unit (that test records the calls: wraps.c, FTG_5C868 .. FTG_5D0FC)
                     ("src/main/game_800485E4.c", "func_8005C868", "real"), ("src/main/game_800485E4.c", "func_8005C720", "real"), ("src/main/game_800485E4.c", "func_8005C9BC", "real"),
                     ("src/main/game_800485E4.c", "func_8005CCF4", "real"), ("src/main/game_800485E4.c", "func_8005C978", "real"), ("src/main/game_800485E4.c", "func_8005CEFC", "real"),
-                    ("src/main/game_800485E4.c", "func_8005D0FC", "real")]
+                    ("src/main/game_800485E4.c", "func_8005D0FC", "real"),
+    # mainretry5 fixture entries retained from lane4.
+    ('src/main/game_800203A8.c', 'func_80020A4C', 'real'),
+    ('src/main/game_800203A8.c', 'func_80020BB4', 'real'),
+    ('src/main/game_800203A8.c', 'func_80023C08', 'real'),
+    ('src/main/game_800203A8.c', 'func_800272D0', 'real'),
+    ('src/main/game_800485E4.c', 'Contact_move_target', 'real'),
+    ('src/main/game_800485E4.c', 'func_80051F08', 'real')]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}

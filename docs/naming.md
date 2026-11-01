@@ -2534,7 +2534,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | st05 `0x8011C09C` | `Stg_run_periodic_spawn` | func | m7-stageasm49 MATCH: gates the actor animation, spawns every fourth count and selects the final turn step. Genuine `St05SpawnCycle` fields replace the single-field D7 pointer. |
 
-| st05 `func_80110214` | `Stg_run_turn_countdown` (proposal) | func / locals | Timed player-facing phases; `rec`, `countdown`, `player`, `state`, `frames_left`, `angle` describe observed roles. FUNCTIONAL devices and pending signed-shift correction remain. |
+| st05 `func_80110214` | `Stg_run_turn_countdown` (proposal) | func / locals | Timed player-facing phases; `rec`, `countdown`, `player`, `state`, `frames_left`, `angle` describe observed roles. FUNCTIONAL devices remain; signed-shift UB fixed in r2 (unsigned cast). |
 
 | st05 `func_80116A2C` | `Stg_init_support_choice_actor` (proposal) | func / locals | Registers and initializes a positioned actor, its support block and first animation frame; `rec` and `support` describe observed roles. Concrete object identity remains unknown. |
 

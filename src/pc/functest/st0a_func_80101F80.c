@@ -59,10 +59,11 @@ void functest_st0a_func_80101F80(void) {
     void (*const functions[])(u8 *)={st0a__func_80101F80,st06_tick,st0c_tick,st10_tick,st11_tick};
     const u32 tables[]={0x115900u,0x124964u,0x10ce80u,0x113e90u,0x109c28u}; StgRec *r=(StgRec *)(ps1ram+REC);
     FT_CHECK(saved!=NULL); if(!saved) return; memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    /* Cross the unsigned speed boundary with both zero and active release timers. */
+    /* Cross the unsigned speed boundary with zero, expiring and active release timers.
+     * A timer of 1 at passing speeds must prevent release before it decrements. */
     for(member=0;member<5;member++) for(f00=0;f00<4;f00++) for(m=0;m<7;m++) for(k=0;k<5;k++) for(v=0;v<2;v++) for(s=0;s<4;s++) for(inhibit=0;inhibit<2;inhibit++) {
         u32 target=TARGET; u8 oldfix[16],oldrot[8]; u16 cooldown=s==0?0:s==1?1:0xffff;
-        u16 release_timer=v?(s==1?1:2):0;
+        u16 release_timer=v?((s&1)?1:2):0;
         u16 dispatched_flags=flags[k]|(v?1:0);
         unsigned expect_damage=member>=2 && flags[k]==0x104;
         memset(r,0,sizeof *r); memcpy(ps1ram+tables[member]+m*4,&target,4);

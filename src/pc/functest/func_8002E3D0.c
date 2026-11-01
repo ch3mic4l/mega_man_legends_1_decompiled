@@ -29,7 +29,7 @@ void func_8002E3D0(void *head);
 #define VTX_OFF 0x20u
 #define TRI_OFF 0xC0u
 #define QUAD_OFF 0x100u
-#define SPAD_LEN 0x400u
+#define SPAD_LEN 0x600u /* all byte-indexed XY/depth addresses, including overlap */
 #define SXY 0x100u /* the scratchpad word table */
 #define SZ 0x300u  /* the scratchpad depth halfwords */
 #define MAXV 15
@@ -351,7 +351,7 @@ static void sweep_scene(Row *r) {
 
         for (k = 0; k < 4; k++) {
             f->uv[k] = (u16)mt_rng();
-            idx |= ((mt_rng() & 7) != 0 && ncomp ? mt_rng() % ncomp : mt_rng() & 0x7F) << (k * 8);
+            idx |= ((mt_rng() & 7) != 0 && ncomp ? mt_rng() % ncomp : mt_rng() & 0xFF) << (k * 8);
         }
         f->idx = idx;
     }
