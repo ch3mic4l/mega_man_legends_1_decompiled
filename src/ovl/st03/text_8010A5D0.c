@@ -587,7 +587,9 @@ void func_8010AFC0(StgRec *obj) {
     SVECTOR target;
     SVECTOR source;
     PL_WORK *pl;
-    s32 turn;
+    /* NEEDED: s32 is 72 differing lines, 828/780 B; s16 is 70, 828/780 B.
+     * Both call results are tested after sll v0,16 at B074/B224: only the low halfword participates. */
+    s16 turn;
 
     pl = (PL_WORK *)D_800B51B0;
     switch (obj->f08) {
