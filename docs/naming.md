@@ -2509,3 +2509,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st05 `func_80101420` | `Title_finish_player_handoff` (proposal) | Title setup waits on player/CD/scene gates, then places and releases the player with its camera. FUNCTIONAL interior-pointer and residue form retained. m7-stageasm49. |
 
 | st04 `func_801061D8` | `Stg_run_actor_handoff` (proposal) | Runs the scripted actor/camera sequence and restores player control; FUNCTIONAL body retained. |
+
+| st05 `func_801139EC` | `Stg_init_actor_companion` (proposal) | Initializes a table-driven actor, its companion and optional extra child; FUNCTIONAL body retained. |

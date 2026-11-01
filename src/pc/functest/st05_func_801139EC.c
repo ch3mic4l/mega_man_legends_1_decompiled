@@ -62,17 +62,17 @@ static void release(u8 *p) { observe(FREE,offset((intptr_t)p),0,0); }
 static void model(Image *w) {
     unsigned flags,i;u8 *r=w->rec,*comp;nevent=0;
     flags=(mode&1)?8:(mode&2)?0x208:(mode&4)?0:8;
-    r[8]=(mode&1)?6:(mode&2)?4:(mode&4)?5:1;r[9]=(mode&7)?0:5;put16(r,0x308,flags);put16(r,10,0);
+    r[8]=(mode&1)?6:(mode&2)?4:(mode&4)?5:1;r[9]=(mode&7)?0:5;put16(r,0x308,flags);put16(r,10,0); /* PS1-layout */
     put32(r,0x33c,slot==16?0:0x80000000u+POOL+slot*0x3c0);
     if(slot==16){emit(w,FREE,REC,0,0);return;}
     w->used|=0x80000000u>>slot;comp=w->pool+slot*0x3c0;
-    put32(comp,0x10,0);put32(comp,0x78,0);put16(comp,2,0);put32(comp,4,0);put32(comp,12,0);put32(comp,8,0);comp[6]=3;put32(comp,0x74,0);
-    comp[0]=1;comp[2]=26;comp[3]=r[3];put32(comp,8,0);memcpy(comp+12,r+12,4);
+    put32(comp,0x10,0);put32(comp,0x78,0);put16(comp,2,0);put32(comp,4,0);put32(comp,12,0);put32(comp,8,0);comp[6]=3;put32(comp,0x74,0); /* PS1-layout */
+    comp[0]=1;comp[2]=26;comp[3]=r[3];put32(comp,8,0);memcpy(comp+12,r+12,4); /* PS1-layout */
     for(i=0;i<3;i++)put32(comp,0x1c+4*i,(u32)get16(r,0x180+2*i)<<16);
-    memcpy(comp+0x14,r+0x180,8);comp[13]=r[1];
-    put16(r,0x54,0);put16(r,0x58,0);put32(r,0x64,0);r[0]|=2;put16(r,0x56,(r[12]<<9)&0xe00);r[3]&=31;
+    memcpy(comp+0x14,r+0x180,8);comp[13]=r[1]; /* PS1-layout */
+    put16(r,0x54,0);put16(r,0x58,0);put32(r,0x64,0);r[0]|=2;put16(r,0x56,(r[12]<<9)&0xe00);r[3]&=31; /* PS1-layout */
     if(!(flags&0x200)){put16(r,0x44,0x8100+kind);put16(r,0x4c,0x8200+kind);put16(r,0x66,0x8300+kind);}
-    r[12]&=240;put32(r,0x78,0x8013143c);put32(r,0x10,0);
+    r[12]&=240;put32(r,0x78,0x8013143c);put32(r,0x10,0); /* PS1-layout */
     put16(r,0x6e,(0x70+kind)*32);put16(r,0xb0,(0x70+kind)*32);put16(r,0xb2,(0x70+kind)*32);
     emit(w,FTG_8E6C,REC,0,0);put16(r,0x16,(u16)height);put32(r,0x20,(u32)height<<16);put16(r,0x15e,0x4210);
     emit(w,FTG_F9C4,REC,REC+3,0);put32(r,0x158,0x02000200);put32(r,0x15c,0x200);
@@ -80,14 +80,14 @@ static void model(Image *w) {
     emit(w,FTG_6478,REC+0x32c,0xef,0xfffffe00u);
     if(!(get16(r,0x308)&0x200)) {
         unsigned row=0x1c2000+kind*0x100+(kind+1)*20;
-        put32(r,0x340,0x80000000u+row);put32(r,0x344,0x801c2000+kind*0x100+(3-kind)*20);r[0x351]=3;
-        put16(r,0x348,0xa100+kind);put16(r,0x34a,0);put16(r,0x34c,0xb200+kind);r[0x352]=0x90+kind;
+        put32(r,0x340,0x80000000u+row);put32(r,0x344,0x801c2000+kind*0x100+(3-kind)*20);r[0x351]=3; /* PS1-layout */
+        put16(r,0x348,0xa100+kind);put16(r,0x34a,0);put16(r,0x34c,0xb200+kind);r[0x352]=0x90+kind; /* PS1-layout */
         put32(w->global,0x80+4*kind,0x80000000u+POOL+slot*0x3c0);put32(w->global,0x60,0);put32(w->global,0,w->scratch);
         put32(w->global,0x98+4*kind,0x80000000u+REC);
         if(kind==2){emit(w,ALLOC,0,0,0);put32(w->global,0x74,child_ok?0x80000000u+CHILD:0);
             if(child_ok){w->child[0]=1;w->child[2]=13;w->child[3]=0;w->other[15]|=64;}}
     }
-    put16(r,0x354,0);put16(r,0x356,0);r[0x350]=0;put16(r,0x35a,0);put32(r,0x35c,320);put16(r,0x358,0);r[0x353]=0;
+    put16(r,0x354,0);put16(r,0x356,0);r[0x350]=0;put16(r,0x35a,0);put32(r,0x35c,320);put16(r,0x358,0);r[0x353]=0; /* PS1-layout */
     emit(w,FTG_22A8,REC,0,0);
 }
 void functest_st05_func_801139EC(void) {
