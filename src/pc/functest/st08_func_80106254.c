@@ -20,7 +20,7 @@ static long long hook(int kind, long long a, long long b, long long c) {
     FT_CHECK(calls < 3);
     if (!calls) {
         FT_CHECK(kind == FTG_F9C4 && (uintptr_t)a == (uintptr_t)r);
-        FT_CHECK((uintptr_t)b == (uintptr_t)(r + 3) && c == 0);
+        FT_CHECK((uintptr_t)b == (uintptr_t)(r + 3) && c == 0); /* PS1-layout */
         FT_CHECK(memcmp(r, first, sizeof first) == 0);
         memcpy(r, initialized, sizeof initialized);
     } else if (calls == 1) {

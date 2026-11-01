@@ -2060,17 +2060,16 @@ void func_80106218(StgRec *obj) {
     PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
-/* Initialisation: sets f03 = 0 and bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, &f03) and zeroes the words at +0x44, +0x48, +0x54,
- * +0x58, +0x64 and +0x74 and f70. If rand() & 1 is set it puts pos.x at 0x2BC, f44 at -0x1E and f56 at 0x400, else pos.x at -0x2BC, f44 at
- * 0x1E and f56 at 0xC00. pos.z is 0x258 and pos.y ends at -0x64; fix and fix2 are set to pos shifted left 16 (after pos.y is -1, and again
- * after it is -0x64). f158 = 0x05000500, the word at +0x15C = 0x500 and f15E = 0x4210. It copies 8 bytes from +0x14 to +0x2C and from +0x54
- * to +0x5C, calls func_800322A8(rec, 0, 0), allocates a record with func_80031734 and, if it gets one, sets its bytes 0, 2 and 3 to 1, 0x1F
- * and 0 and stores this record's address at its +0x44. Then it adds 1 to f09. */
+/* Register an object that starts on either side of the scene, facing inward.
+ * Initialize its motion and animation, allocate an optional child and advance
+ * its mode. Proposed name: Stg_init_inward_slide. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: early tail address, separate scale locals and unexplained store
+ * order remain. Independent st08_func_80106254 fixture covers call boundaries,
+ * both random branches and every child-allocation outcome. */
 void func_80106254(StgRec *rec) {
     u8 *tail;
-    u8 *p;
+    u8 *child;
     s32 fx, fy, fz, gx, gy, gz;
 
     rec->f03 = 0;
@@ -2126,12 +2125,12 @@ void func_80106254(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
     rec->f15E = 0x4210;
     func_800322A8((u8 *)rec, 0, 0);
-    p = func_80031734();
-    if (p != NULL) {
-        p[0] = 1; /* PS1-layout */
-        p[2] = 0x1F; /* PS1-layout */
-        *(u32 *)(p + 0x44) = PS1_A(rec); /* PS1-layout */
-        p[3] = 0; /* PS1-layout */
+    child = func_80031734();
+    if (child != NULL) {
+        child[0] = 1; /* PS1-layout */
+        child[2] = 0x1F; /* PS1-layout */
+        *(u32 *)(child + 0x44) = PS1_A(rec); /* PS1-layout */
+        child[3] = 0; /* PS1-layout */
     }
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
     rec->f09 += 1;

@@ -2503,3 +2503,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st05 `0x8010CE38` | `Stg_steer_with_ground_limit` | func (proposed) | FUNCTIONAL; steers toward the player, restores saved motion on collision or the signed height limit, then checks tail completion and animation sound. `collision_flags`, `result` and `tail` replace register names. |
 
 | st08 `func_80108040` | `Stg_init_scripted_motion` (proposal) | Assembly-derived motion/animation initializer; remains FUNCTIONAL because the matching store order is a scheduling device. m7-stageasm49. |
+
+| st08 `func_80106254` | `Stg_init_inward_slide` (proposal) | Initial side is random, horizontal velocity faces inward, optional child receives the owner address; retained FUNCTIONAL scheduling form. m7-stageasm49. |
