@@ -67,9 +67,11 @@ static void model(Image *w) {
     if(slot==16){emit(w,FREE,REC,0,0);return;}
     w->used|=0x80000000u>>slot;comp=w->pool+slot*0x3c0;
     put32(comp,0x10,0);put32(comp,0x78,0);put16(comp,2,0);put32(comp,4,0);put32(comp,12,0);put32(comp,8,0);comp[6]=3;put32(comp,0x74,0); /* PS1-layout */
-    comp[0]=1;comp[2]=26;comp[3]=r[3];put32(comp,8,0);memcpy(comp+12,r+12,4); /* PS1-layout */
+    comp[0]=1;comp[2]=26;comp[3]=r[3]; /* PS1-layout */
+    put32(comp,8,0);memcpy(comp+12 /* PS1-layout */,r+12,4); /* PS1-layout */
     for(i=0;i<3;i++)put32(comp,0x1c+4*i,(u32)get16(r,0x180+2*i)<<16);
-    memcpy(comp+0x14,r+0x180,8);comp[13]=r[1]; /* PS1-layout */
+    memcpy(comp+0x14 /* PS1-layout */,r+0x180,8); /* PS1-layout */
+    comp[13]=r[1]; /* PS1-layout */
     put16(r,0x54,0);put16(r,0x58,0);put32(r,0x64,0);r[0]|=2;put16(r,0x56,(r[12]<<9)&0xe00);r[3]&=31; /* PS1-layout */
     if(!(flags&0x200)){put16(r,0x44,0x8100+kind);put16(r,0x4c,0x8200+kind);put16(r,0x66,0x8300+kind);}
     r[12]&=240;put32(r,0x78,0x8013143c);put32(r,0x10,0); /* PS1-layout */
