@@ -1579,8 +1579,9 @@ void func_801084A8(StgRec *, s16, s16);
  * retain the watched word for the next update. */
 void func_801081EC(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 previous = r->sub.flags | ((u32)r->sub.f2 << 16) | ((u32)r->sub.cnt << 24);
+    u32 previous;
     s16 target, current;
+    memcpy(&previous, &r->sub, sizeof(previous));
     if (previous == (u32)r->f80) {
         if ((s16)r->f368 != (s16)r->f328) {
             target = r->f368 & 0xfff;
@@ -1613,9 +1614,7 @@ void func_801081EC(StgRec *r) {
         }
     }
     previous = (u32)r->f80;
-    r->sub.flags = (u16)previous;
-    r->sub.f2 = (u8)(previous >> 16);
-    r->sub.cnt = (u8)(previous >> 24);
+    memcpy(&r->sub, &previous, sizeof(previous));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801081EC);
