@@ -2823,7 +2823,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
  * +0xA the direction & 3 as a high byte; returns 1. Any failed test returns 0 and leaves the record.
  * FUNCTIONAL: equivalence checked by the native test src/pc/functest/func_80040818.c (pc_functest: the truth table of every test and boundary, a model of the asm
  * over the real callee chain, random scenes; 61 mutations of this C all rejected but two equivalent ones: the logical shift of the direction (only its low two
- * bits are used) and the second read of the height (nothing writes it between)). Match attempt (45 min): 83 differing lines, 756 against 724 bytes (the
+ * bits are used) and the second read of the height (nothing writes it between)). mainretry4: 125 differing lines, 760 against 724 bytes (the
  * compiler orders the two probe points' stores and keeps the vector pointer in a register where the asm reloads it), not matched. */
 #ifdef NON_MATCHING
 s32 func_80040818(u8 *rec) {
@@ -2837,7 +2837,7 @@ s32 func_80040818(u8 *rec) {
     s32 floor;
     s32 chk;
 
-    b2 = *(SVECTOR *)(rec + 0x14);
+    *(Bytes8 *)&b2 = *(Bytes8 *)(rec + 0x14); /* PS1-layout: eight position bytes at actor +0x14 */
     b1 = b2;
     if (*(s8 *)(rec + 0x74) == 0) {
         return 0;
@@ -2898,14 +2898,14 @@ s32 func_80040818(u8 *rec) {
     }
     *(s16 *)(rec + 0x14) += d.vx;
     *(s16 *)(rec + 0x16) = floor + 0x98;
-    *(s32 *)(rec + 0x20) = (floor + 0x98) << 16;
-    *(s16 *)(rec + 0x56) = turn << 10;
+    *(s32 *)(rec + 0x20) = (s32)((u32)(floor + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
+    *(s16 *)(rec + 0x56) = (u32)turn << 10; /* PS1-layout: actor heading */
     *(s16 *)(rec + 0x116) = 0;
     rec[0x112] = 0;
     *(s16 *)(rec + 0x18) += d.vz;
     func_80039A38(PS1_A(D_80097D9C));
     rec[9] = 0xD;
-    *(s16 *)(rec + 0xA) = turn << 8;
+    *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;
 }
 #else
