@@ -3933,8 +3933,7 @@ void func_80051BAC(u8 *rec) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-/* The jump table is at 4 mod 8 of the file's .rodata, so this cannot match yet (docs/rodata.md). */
+/* FUNCTIONAL: instruction-derived queue fixture in src/pc/functest/func_80051BE4.c. */
 extern u8 D_8009A784[]; /* a work block (PS1-layout); the helpers get its address minus 0x14 */
 s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
 
@@ -3944,10 +3943,21 @@ s32 Contact_move_target(u32 obj, u32 target, s32 arg, s32 mode);
  * twice, and shifted up 16 as a word twice) and call the same pair on the block (kinds 4, 6 Contact_move_target with -1 and mode 1; kinds 5, 7
  * func_80051F08 with -1 and flag 1); anything else tests nothing. The first nonzero result is stored in the target's halfword +0x7C and the
  * same target is tested again, up to nine times, then the next one. Last empties both queues. */
+/* Complete contact work block, including the two coordinate copies and vectors. */
+typedef struct {
+    u16 position[3], reserved06;
+    u32 fixed[3], reserved14;
+    u16 position2[3], reserved1E;
+    u32 fixed2[3], reserved2C;
+    s16 zero30[3]; u8 reserved36[0xA];
+    s16 zero40[3]; u8 reserved46[0x1E];
+    u32 word64; u8 reserved68[0xC]; u32 word74;
+} ContactQueueWork;
+PS1_LAYOUT(ContactQueueWork, 0x78);
 void func_80051BE4(void) {
     u32 *tgt = (u32 *)D_800BC360; /* PS1-layout */
     HitRec *rec;
-    u8 *w;
+    ContactQueueWork *w;
     u8 *o;
     s32 n = 0;
     s32 hit;
@@ -3978,35 +3988,36 @@ void func_80051BE4(void) {
                         case 5:
                         case 6:
                         case 7:
-                            w = D_8009A784;
+                            w = (ContactQueueWork *)D_8009A784;
                             o = PS1_P(u8, rec->obj);
                             a = *(u16 *)(o + 0x38);
+                            w->position2[0] = a;
+                            w->position[0] = a;
                             b = *(u16 *)(o + 0x3A);
+                            w->position2[1] = b;
+                            w->position[1] = b;
                             c = *(u16 *)(o + 0x3C);
-                            *(u16 *)(w + 0x18) = a;
-                            *(u16 *)(w + 0x00) = a;
-                            *(u16 *)(w + 0x1A) = b;
-                            *(u16 *)(w + 0x02) = b;
-                            *(u32 *)(w + 0x20) = a << 16;
-                            *(u32 *)(w + 0x08) = a << 16;
-                            *(u32 *)(w + 0x24) = b << 16;
-                            *(u32 *)(w + 0x0C) = b << 16;
-                            *(u16 *)(w + 0x40) = 0;
-                            *(u16 *)(w + 0x42) = 0;
-                            *(u16 *)(w + 0x44) = 0;
-                            *(u16 *)(w + 0x30) = 0;
-                            *(u16 *)(w + 0x32) = 0;
-                            *(u16 *)(w + 0x34) = 0;
-                            *(u16 *)(w + 0x1C) = c;
-                            *(u16 *)(w + 0x04) = c;
-                            *(u32 *)(w + 0x28) = c << 16;
-                            *(u32 *)(w + 0x10) = c << 16;
-                            *(u32 *)(w + 0x74) = *(u32 *)(o + 0x14);
-                            *(u32 *)(w + 0x64) = *(u32 *)(o + 0x44);
+                            w->fixed2[0] = a << 16;
+                            w->fixed[0] = a << 16;
+                            w->fixed2[1] = b << 16;
+                            w->fixed[1] = b << 16;
+                            w->zero40[0] = 0;
+                            w->zero40[1] = 0;
+                            w->zero40[2] = 0;
+                            w->zero30[0] = 0;
+                            w->zero30[1] = 0;
+                            w->zero30[2] = 0;
+                            w->position2[2] = c;
+                            w->position[2] = c;
+                            w->fixed2[2] = c << 16;
+                            w->fixed[2] = c << 16;
+                            /* PS1-layout: source words +0x14 and +0x44, after all coordinate stores. */
+                            w->word74 = *(u32 *)(o + 0x14);
+                            w->word64 = *(u32 *)(o + 0x44);
                             if ((rec->kind & 1) == 0) {
-                                hit = Contact_move_target(PS1_A(w - 0x14), *tgt, -1, 1);
+                                hit = Contact_move_target(PS1_A(w) - 0x14, *tgt, -1, 1);
                             } else {
-                                hit = func_80051F08(PS1_A(w - 0x14), *tgt, rec->obj, -1, rec->val, 1);
+                                hit = func_80051F08(PS1_A(w) - 0x14, *tgt, rec->obj, -1, rec->val, 1);
                             }
                             break;
                         }

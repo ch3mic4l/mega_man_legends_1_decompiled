@@ -100,9 +100,16 @@ static void one(unsigned r) {
     }
     put(0x98894,0x800BC058+(row%7==0?0:12*12));
     put(0x98898,0x800BC360+(row%11==0?0:3*4));
+    if (row >= 35) {
+        /* The object's Z source aliases work.position[0]. The assembly stores
+         * X before fetching Z, so a three-coordinate snapshot is incorrect. */
+        put(0xBC058,0x8009A748);sh(0xBC05C,row-31);
+        sh(0x9A780,0x1111);sh(0x9A782,0x2222);sh(0x9A784,0x3333);
+        put(0x98894,0x800BC064);put(0x98898,0x800BC364);
+    }
     memcpy(saved,ps1ram,sizeof saved);modeling=1;count=0;oracle();memcpy(final,ps1ram,sizeof final);
     memcpy(ps1ram,saved,sizeof saved);modeling=0;cursor=0;active=1;
     func_80051BE4();active=0;
     FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram,final,sizeof final)==0);
 }
-void functest_func_80051BE4(void) { unsigned i;for(i=0;i<35;i++)one(i);memcpy(ps1ram,saved,sizeof saved); }
+void functest_func_80051BE4(void) { unsigned i;for(i=0;i<39;i++)one(i);memcpy(ps1ram,saved,sizeof saved); }
