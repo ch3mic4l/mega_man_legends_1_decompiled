@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
-void st05__func_8011EB14(StgRec *);
+void st05__Stg_init_animation_block(StgRec *);
 #define REC 0x1a0000u
 #define CALLBACK 0x801b0100u
 #define CALLBACK_EVENT 10001
@@ -49,7 +49,7 @@ static void model(void){
     if((get16(wanted,0x500)^get16(wanted,0x502))&4)put16(wanted,0x50a,0);
     if(get16(wanted,0x500)&4){n=get16(wanted,0x50a);if(n%3==0)put16(wanted,0x510,0xa100+n/3);put16(wanted,0x50a,(n+1)&15);}
 }
-void functest_st05_func_8011EB14(void){
+void functest_st05_Stg_init_animation_block(void){
     u8 *saved=malloc(PS1_RAM_SIZE);unsigned state,flags,step,i;FtGenHook *old=ft_gen_hook;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_gen_hook=generic;pc_r4_install(&table);
     for(i=0;i<3;i++)put32(ps1ram,0x131b1c+4*i,CALLBACK);
@@ -57,7 +57,7 @@ void functest_st05_func_8011EB14(void){
     for(i=0;i<6;i++)put16(ps1ram,0x1c0000+2*i,0xa100+i);
     for(state=0;state<3;state++)for(flags=0;flags<256;flags++)for(step=0;step<2;step++)for(mode=0;mode<4;mode++)for(mutation=0;mutation<2;mutation++){
         memset(wanted,0xa5,sizeof wanted);wanted[0]=flags;wanted[8]=step?255:0;wanted[9]=state; /* PS1-layout */
-        memcpy(ps1ram+REC,wanted,sizeof wanted);model();cursor=0;st05__func_8011EB14((StgRec *)(ps1ram+REC));
+        memcpy(ps1ram+REC,wanted,sizeof wanted);model();cursor=0;st05__Stg_init_animation_block((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==3);FT_CHECK(memcmp(ps1ram+REC,wanted,sizeof wanted)==0);
     }
     ft_gen_hook=old;pc_r4_install(NULL);memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);

@@ -2923,7 +2923,7 @@ extern u32 D_80137F88;
 
 /* Matching: the colour is stored to f15E in each branch (one store of a local after the if: 7 differing lines, the colour in v1 instead of v0). Equivalence
  * test (kept): src/pc/functest/st05_func_8011E92C.c. */
-/* The per-step handler of the object that func_8011EB14 sets up (entry 6 of the ObjCall table D_8012D9A4; the slot loop of func_80017094 calls it with the record as an ObjHdr): saves the animation index
+/* The per-step handler of the object that Stg_init_animation_block sets up (entry 6 of the ObjCall table D_8012D9A4; the slot loop of func_80017094 calls it with the record as an ObjHdr): saves the animation index
  * fAC in fAD, copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour f15E (0x4210, or by the low bit of the scratchpad halfword 2: 0x3126 / 0x3547 while f09 is 0), keeps
  * the previous flags and indices of the block at +0x500 and a random halfword in it, copies the two words D_80137F80 / D_80137F84 to D_80137F88 / D_80137F8C (before the call: EBAC's func_8011F5A0 compares them) and runs the state
  * handler D_80131B10[f08] on the record (the asm also leaves the two words in $a1 / $a2; the three handlers take only the record), restarts the animation when fAC changed (func_800322A8) or steps it (func_80032488 with the block's flag 1, else func_800322A8 with the same index and fA4), and
@@ -2981,7 +2981,7 @@ void func_8011EBAC(StgRec *arg0);
  * state handler. The block's current and previous flags start at 1; its frame
  * counters and values start at zero. The engine initializes and selects motion
  * before the state byte advances and the animation dispatcher runs. */
-void func_8011EB14(StgRec *rec) {
+void Stg_init_animation_block(StgRec *rec) {
     StgAnimBlk *animation = (StgAnimBlk *)((u8 *)rec + 0x500); /* PS1-layout */
 
     rec->f54 = 0;

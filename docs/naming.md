@@ -1010,9 +1010,9 @@ Six functions converted by m7-card-t9zl got their comments and readable paramete
 | `st05 0x8011B0B4` | same | func | kept: entry 3 of `D_80131988`, the state machine (by `f09`) of the object that `func_8011ADB4` sets up |
 | `st05 0x80101A70` | same | func | kept: the title loader's set-up after its CD read (state 4 of `func_801017C4`); FUNCTIONAL form parameter `loader` (m7-stageasm30) |
 | `st05 0x801188C0` | same | func | kept: steps a stage record, updates motion, and handles collisions; FUNCTIONAL locals `rec`, `pl`, `hit`, `count`, and `fx` (m7-stageasm30) |
-| `st05 0x8011E92C` | same | func | kept: entry 6 of the ObjCall table `D_8012D9A4`, the per-step handler of the object `func_8011EB14` sets up; calls `D_80131B10[f08]` |
+| `st05 0x8011E92C` | same | func | kept: entry 6 of the ObjCall table `D_8012D9A4`, the per-step handler of the object `Stg_init_animation_block` sets up; calls `D_80131B10[f08]` |
 | `st05 0x8011CF8C` | same | func | kept: spawns four effect records (kind 3) from the four 0x18-byte steps of the record's `f180` vectors; called by `func_8011B0B4` (state 2 on odd counts, state 6 at the landing) |
-| `D_80131B10` | same | data | kept: the 3-entry state table of that object (`func_8011EB14`, `func_8011EBAC`, `func_8011EBFC`); called as `StgFn` (the record only) |
+| `D_80131B10` | same | data | kept: the 3-entry state table of that object (`Stg_init_animation_block`, `func_8011EBAC`, `func_8011EBFC`); called as `StgFn` (the record only) |
 
 Six functions converted by m7-card-t9zm got their comments and readable locals ("The naming pass" above). **None is renamed**: the objects behind them are not identified beyond their behaviour.
 
@@ -2511,3 +2511,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st04 `func_801061D8` | `Stg_run_actor_handoff` (proposal) | Runs the scripted actor/camera sequence and restores player control; FUNCTIONAL body retained. |
 
 | st05 `func_801139EC` | `Stg_init_actor_companion` (proposal) | Initializes a table-driven actor, its companion and optional extra child; FUNCTIONAL body retained. |
+
+| `st05 0x8011EB14` | `Stg_init_animation_block` | func | Initializes current/previous animation flags and movement, then dispatches the first state; matched typed block, 152 B. |
