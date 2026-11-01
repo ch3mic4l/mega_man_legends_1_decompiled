@@ -468,6 +468,9 @@ void func_801174C4(StgRec *arg0) {
     arg0->f08++;
 }
 
+/* Proposed Stg_scroll_vram_strips: scrolls the enabled full/half-height VRAM strips.
+ * Reads the record and its configuration row, calls SetDrawMove, links packets to
+ * the active display OT and advances the phase modulo 64. The owning object is unknown. */
 #ifdef NON_MATCHING
 /* One 12-byte scroll configuration row. */
 typedef struct { s16 x, y; } St09ScrollOrigin;
@@ -483,45 +486,42 @@ PS1_LAYOUT(St09ScrollDB, 0x8c);
 extern St09ScrollRow D_8011E3E0[];
 extern u32 D_80098934[];
 
-/* Scrolls the enabled full- and half-height strips with draw-move packets.
- * Reads one 12-byte row, links packets through the active display OT and advances
- * the record phase modulo 64. The flag test leaves disabled records untouched. */
-void func_801174E0(StgRec *r) {
-    s32 row_index = r->f03;
-    s32 a = r->state;
-    u32 *cursor;
+void func_801174E0(StgRec *rec) {
+    s32 row_index = rec->f03;
+    s32 phase = rec->state;
+    u32 *cursor_slot;
     u32 *ot;
-    DR_MOVE *move;
+    DR_MOVE *packet;
     RECT rect;
     if (!Sce_flag_test(D_8011E3E0[row_index].flag)) return;
-    cursor = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-    if ((s8)r->f0C != 2) {
-        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = D_8011E3E0[row_index].origin[0].x; rect.y = D_8011E3E0[row_index].origin[0].y + a; rect.w = 16; rect.h = 64 - a;
-        SetDrawMove(move, &rect, D_8011E3E0[row_index].origin[0].x, D_8011E3E0[row_index].origin[0].y - 64);
-        ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
-        if (a) {
-            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = D_8011E3E0[row_index].origin[0].y; rect.h = a;
-            SetDrawMove(move, &rect, D_8011E3E0[row_index].origin[0].x, D_8011E3E0[row_index].origin[0].y - a);
-            ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+    cursor_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
+    if ((s8)rec->f0C != 2) {
+        packet = PS1_P(DR_MOVE, *cursor_slot); *cursor_slot += sizeof(*packet);
+        rect.x = D_8011E3E0[row_index].origin[0].x; rect.y = D_8011E3E0[row_index].origin[0].y + phase; rect.w = 16; rect.h = 64 - phase;
+        SetDrawMove(packet, &rect, D_8011E3E0[row_index].origin[0].x, D_8011E3E0[row_index].origin[0].y - 64);
+        ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, packet);
+        if (phase) {
+            packet = PS1_P(DR_MOVE, *cursor_slot); *cursor_slot += sizeof(*packet);
+            rect.y = D_8011E3E0[row_index].origin[0].y; rect.h = phase;
+            SetDrawMove(packet, &rect, D_8011E3E0[row_index].origin[0].x, D_8011E3E0[row_index].origin[0].y - phase);
+            ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, packet);
         }
     }
-    a >>= 1;
-    if ((s8)r->f0C != 1) {
-        move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-        rect.x = D_8011E3E0[row_index].origin[1].x; rect.y = D_8011E3E0[row_index].origin[1].y + a; rect.w = 8; rect.h = 32 - a;
-        SetDrawMove(move, &rect, D_8011E3E0[row_index].origin[1].x, D_8011E3E0[row_index].origin[1].y - 32);
-        ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
-        if (a) {
-            move = PS1_P(DR_MOVE, *cursor); *cursor += sizeof(*move);
-            rect.y = D_8011E3E0[row_index].origin[1].y; rect.h = a;
-            SetDrawMove(move, &rect, D_8011E3E0[row_index].origin[1].x, D_8011E3E0[row_index].origin[1].y - a);
-            ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, move);
+    phase >>= 1;
+    if ((s8)rec->f0C != 1) {
+        packet = PS1_P(DR_MOVE, *cursor_slot); *cursor_slot += sizeof(*packet);
+        rect.x = D_8011E3E0[row_index].origin[1].x; rect.y = D_8011E3E0[row_index].origin[1].y + phase; rect.w = 8; rect.h = 32 - phase;
+        SetDrawMove(packet, &rect, D_8011E3E0[row_index].origin[1].x, D_8011E3E0[row_index].origin[1].y - 32);
+        ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, packet);
+        if (phase) {
+            packet = PS1_P(DR_MOVE, *cursor_slot); *cursor_slot += sizeof(*packet);
+            rect.y = D_8011E3E0[row_index].origin[1].y; rect.h = phase;
+            SetDrawMove(packet, &rect, D_8011E3E0[row_index].origin[1].x, D_8011E3E0[row_index].origin[1].y - phase);
+            ot = &PS1_P(St09ScrollDB, D_80098934[0])->ot; addPrim(ot, packet);
         }
     }
-    if (r->f0B) r->state = (r->state + D_8011E3E0[row_index].step) & 0x3f;
-    else r->state = (r->state - D_8011E3E0[row_index].step) & 0x3f;
+    if (rec->f0B) rec->state = (rec->state + D_8011E3E0[row_index].step) & 0x3f;
+    else rec->state = (rec->state - D_8011E3E0[row_index].step) & 0x3f;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80116C14", func_801174E0);
