@@ -1172,40 +1172,37 @@ void func_80102D70(StgRec *arg0, StgFx *arg1);
 /* Two tables of 4-byte entries: the halfword at +0 and the halfword at +2 are read through their own symbols. */
 void func_80102C7C(StgRec *arg0);
 
-/* Reads and clears the hit word f9C. With bit 0x20000000 set it takes f44/f46/f48 from the player's yaw (rsin/rcos, f46 = -0x1000), sets
- * state = 1 and carries on. Otherwise a hit is any of bits 0x1C000000 (state non-zero) or 0x1A000000 (state 0), and so is f7C non-zero
- * while bit 0 of f03 is clear (with bit 0 set, f7C is cleared instead). A hit calls func_80031618, passes its result (if any) to
- * func_80102D70, sets f00 = 0 and releases the record with func_800318D8. With no hit it copies fix and pos to fix2 and pos2, sets
- * f8C = 0x2C808080, stores bytes at +0x96 and +0x97 from tables indexed by f0F (which pair depends on bit 7 of f03), calls func_80102C7C
- * and func_80030150 (on both copies), and sets f08 = 3 and f0D = 0 when func_801029E0 returns non-zero. Separately, when f0C has reached 0x96 it
- * sets f08 = 3 and f0D = 0 too, otherwise it adds 1 to f0C. It stores pos.x, pos.y - 0x10 and pos.z at +0x90, +0x92 and +0x94. */
+/* Clears hit flags and either releases the actor with an optional hit effect,
+ * or saves its motion history, advances it and updates the screen position.
+ * Mask 0x20000000 starts recoil from the player's yaw; the unsigned lifetime
+ * limit and collision result select the terminal state. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80102280(StgRec *rec) {
-    StgFx *fx;
-    s16 *yaw;
-    u32 flags;
-    u8 life; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
+    StgFx *effect;
+    s16 *player_yaw;
+    u32 hit_flags;
+    u8 frames_alive; /* unsigned copy of the s8 f0C: the compare is sltiu, not slti (matching form) */
     s32 frame_pad[6]; /* unused: the original frame is larger (matching form) */
 
-    flags = rec->f9C;
-    if (flags & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
-        /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
-        rec->f44 = (-rsin(*yaw) * 0x20) >> 4;
+    hit_flags = rec->f9C;
+    if (hit_flags & 0x20000000) {
+        player_yaw = &((PL_WORK *)D_800B51B0)->rot.y;
+        /* a pointer to the player_yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
+        rec->f44 = (-rsin(*player_yaw) * 0x20) >> 4;
         rec->f46 = -0x1000;
-        rec->f48 = (-rcos(*yaw) * 0x20) >> 4;
+        rec->f48 = (-rcos(*player_yaw) * 0x20) >> 4;
         rec->state = 1;
         rec->f9C = 0;
         goto step;
     }
     if (rec->state != 0) {
-        if (!(flags & 0x1C000000)) {
+        if (!(hit_flags & 0x1C000000)) {
             goto step;
         }
         goto hit;
     }
-    if (flags & 0x1A000000) {
+    if (hit_flags & 0x1A000000) {
         goto hit;
     }
 step:
@@ -1214,9 +1211,9 @@ step:
         if (rec->f7C != 0) {
 hit:
             rec->f9C = 0;
-            fx = (StgFx *)func_80031618();
-            if (fx != NULL) {
-                func_80102D70(rec, fx);
+            effect = (StgFx *)func_80031618();
+            if (effect != NULL) {
+                func_80102D70(rec, effect);
             }
             rec->f00 = 0;
             func_800318D8((u8 *)rec);
@@ -1242,12 +1239,12 @@ hit:
         rec->f08 = 3;
         rec->f0D = 0;
     }
-    life = rec->f0C;
-    if (life >= 0x96U) {
+    frames_alive = rec->f0C;
+    if (frames_alive >= 0x96U) {
         rec->f08 = 3;
         rec->f0D = 0;
     } else {
-        rec->f0C = life + 1;
+        rec->f0C = frames_alive + 1;
     }
     /* store order kept for the match: the scheduler places the loads of pos.y and pos.z by it */
     *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */

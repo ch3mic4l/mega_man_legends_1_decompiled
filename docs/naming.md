@@ -2532,3 +2532,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st08 `func_80105D54` | `Stg_react_or_slide_actor` (proposal) | Copy motion history; slide or count a hit, spawn a marker and set player-directed velocity before collision/animation/draw. |
 
 | st08 `func_8010BECC` | `Stg_react_with_periodic_effect` (proposal) | Count hits, select the alternate effect every fifth event, set velocity and update matrix/collision/draw. |
+
+| `st13 0x80102280` | kept; proposal `Stg_update_hit_actor` | func | Handles actor hit flags, recoil, motion history and lifetime; descriptive locals retained without promoting the device body. |
