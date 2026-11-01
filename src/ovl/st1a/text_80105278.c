@@ -424,29 +424,27 @@ void func_80105DA0(StgRec *rec) {
     }
 }
 
+/* Clears the bits of mask in the flag byte at flags. */
+static inline void Stg_flags_clear(u8 *flags, s32 mask) {
+    *flags &= mask;
+}
+
 /* One-shot (f10 == 0): sets D_800B55F8 to 0x30 and D_800BBB38 to 3, clears bit 1 of the player's f00 and of the byte at the
  * address held at +0x54, sets bit 1 of the byte at the address in f28 and calls func_80106F38 with 0xD. Every call runs func_80107110(3). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80105DD8(StgRec *rec) {
     PL_WORK *pl;
-    s32 mask;
 
     if (rec->f10 == 0) {
         pl = (PL_WORK *)D_800B51B0;
         D_800B55F8 = 0x30;
-        mask = -3;
-        pl->f00 &= mask;
-        *PS1_P(u8, *(u32 *)((u8 *)rec + 0x54)) &= mask; /* PS1-layout: a word over f54 and f56 */
+        Stg_flags_clear(&pl->f00, ~2);
+        Stg_flags_clear(PS1_P(u8, *(u32 *)((u8 *)rec + 0x54)), ~2); /* PS1-layout: a word over f54 and f56 */
         *PS1_P(u8, rec->f28) |= 2;
         D_800BBB38 = 3;
         func_80106F38(0xD);
     }
     func_80107110(3);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105DD8);
-#endif
 
 /* At age zero, sets mask 0x02 in nine linked bytes and resets the
  * fade counter and phase. Runs fade mode 2 until completion advances f06;
@@ -810,25 +808,18 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 
 /* One-shot (f10 == 0): clears bit 1 of the player's f00 and of the byte at the address in f24, sets bit 1 of the bytes at the
  * addresses in f28 and f2C, and calls func_80106F38 with 0x10. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010693C(StgRec *rec) {
     PL_WORK *pl;
-    s32 mask; /* the -3 held in a register: the plain `&= ~2` changes 11 lines (andi 0xFD) */
 
     if (rec->f10 == 0) {
         pl = (PL_WORK *)D_800B51B0;
-        mask = -3;
-        pl->f00 &= mask;
-        *PS1_P(u8, rec->f24) &= mask;
+        Stg_flags_clear(&pl->f00, ~2);
+        Stg_flags_clear(PS1_P(u8, rec->f24), ~2);
         *PS1_P(u8, rec->f28) |= 2;
         *PS1_P(u8, rec->f2C) |= 2;
         func_80106F38(0x10);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_8010693C);
-#endif
 
 /* A stage-event step keyed on the timer f10: at 0 it frees the two records at f28 and f2C (clearing both), sets bit 1 of the player's
  * flag byte, starts 6/8 through Stg_sequence_pair_select_first/Stg_sequence_pair_select_second, sets the player's f448 to 0x80, sets bit 1 of the byte at f24 and calls
