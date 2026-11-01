@@ -293,7 +293,9 @@ extern s8 D_80089EEC[], D_80089EF4[], D_80089EFC[], D_80089F00[]; /* neighbour c
  * cells around it (four, D_80089EFC / D_80089F00) with another record, a node of the same key (halfword +2 of the node word at +8) and a count left go on the stack.
  * The record's 12 * rec is formed as a local in the loop because that is how the original schedules it; `pad` is an unused local array: the original's frame has 8 bytes more. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (direct fixture added in m7-mainfix1). */
+/* m7-mainfix1: 0 differing lines, 648/648 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_80037CD8.c. */
 void func_80037CD8(u16 cell) {
     u32 x, z, i, nx, nz;
     s32 c;
@@ -490,6 +492,8 @@ void func_800384F0(s32 *eye, s32 pitch, s32 yaw) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* m7-mainfix1: 86 differing lines, 628/588 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_80038648.c. */
 extern u32 D_800A3958[]; /* the camera block (0xE4 bytes, PS1-layout): offsets below are from it */
 extern s32 D_80098668, D_8009866C, D_80098670, D_80098674, D_8009867C, D_80098680, D_80098688, D_8009868C, D_80098690, D_80098694,
     D_80098698;

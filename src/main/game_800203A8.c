@@ -36,6 +36,8 @@ extern s32 D_80098824[];
  * record of x (2 bytes), y, colour, then text up to a 0 byte; D_8009893C is the end) as 8x8 SPRT_8 glyphs, then empty the queue. Control
  * codes: 7 toggles the cycling colour, 8/9 move x by -8/+0x20, 0xA is CR+LF, 0xB LF, 0xC/0xD are skipped, 0x20 is a space. The pad bits
  * step a cursor, D_800987DC, through 0..0x1E with auto-repeat. */
+/* m7-mainfix1: 131 differing lines, 1048/1104 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_800203A8.c. */
 extern s32 D_80098A58[];
 extern s8 D_800987DC;
 extern u32 D_8009893C;
@@ -673,6 +675,8 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
  * against 424 B (73 lines, 5,953, 464 B before m7-lane6big14: the translations by gte_ctc2_tv, the fog word through a scratchpad pointer set
  * in the load delay, the fog index from the stack's depth word). Left: the original keeps the tile in t0 and the queue count's address
  * unshared (a 16-bit tile parameter gives t0 but turns the caller's andi into sll/sra). */
+/* m7-mainfix1: 24 differing lines, 420/424 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_8002196C.c. */
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into D_800BBE50, up to 0x80 of them, for func_800221E0), or drawn now with func_80021B14 on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile

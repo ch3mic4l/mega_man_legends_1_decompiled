@@ -362,6 +362,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 | lane4 | m7-stageasm52 r1: st1a/st1d ranked third-round FUNCTIONAL retries and completed-family ports | two MATCHING family ports, three closer FUNCTIONAL forms; figures in `docs/hard-m7-stageasm52.md`; final farm j468 pc-test-farm + pc-san-test-farm PASS |
 | lane4 | m7-stageasm55 r1: st0b/st14 moved from lane1; FUNCTIONAL step-0 inventory (st1a/st1d retained, closed) | 67 measured; 44 foreign-family exclusions and 23 historical-device/no-fresh-angle/already-searched exclusions; no eligible retry, no source changes; figures and history in `docs/hard-m7-stageasm55.md`; final farm pending |
 | lane4 | m7-names8 r1: comments, local names and certain names in st1a/st1d/st0b/st14 | in progress 2026-11-01: comment and local pass; three st1a sequence-pair names and consumers; final exact-tree farm validation pending |
+| decomp | m7-mainfix1 r1: direct mainold1 pair fixtures and twelve untested main FUNCTIONAL entries | Two closer FUNCTIONAL bodies; twelve direct fixtures including ten new pool fixtures; two infinite-loop coverage limits; figures in `docs/hard-m7-mainfix1.md`; final farm j469 pc-test-farm + pc-san-test-farm PASS |
 
 ## Coordination point: `game_80037534.c`
 

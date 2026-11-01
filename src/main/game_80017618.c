@@ -1376,6 +1376,8 @@ extern SndSlot D_800C1CC8[5];
  * 25 differing lines, sizes equal (m7-swfix23; 39 with the slot loop counting slots, `[i * 8]`: cc1 then keeps a pointer per array, the
  * original one byte offset): left is the order of the 0x7F volume stores against the D_80098788 / D_80098958 clears and the 0xF load (the
  * original loads 0x7F early into v1); chained or reordered stores do not change it. */
+/* m7-mainfix1: 39 differing lines, 436/436 B; independent assembly model
+ * and mutant checks in src/pc/functest/func_80019DE0.c. */
 extern u8 D_800C1010[]; /* the sequence-player table buffer */
 extern u16 D_800AD146; /* as declared below */
 extern s16 D_800AD144[], D_800AD148[], D_800AD14A[], D_800AD14C[], D_800AD14E[], D_800AD152[];
@@ -2823,6 +2825,8 @@ c3:
  * Matches only under -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor (once per frame from game.c): after an
  * error reset the drive; while reading, poll the status and, once the position reaches the end of the request's range, queue the next
  * chunk or pause; then run the state handler of the current request. */
+/* m7-mainfix1: 31 differing lines, 340/336 B; independent assembly model
+ * and mutant checks in src/pc/functest/Cd_supervise.c. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 D_80087680[]; /* per request kind: code address of its state handler */
 extern u32 D_800989D8, D_800989B8, D_800989C0;
