@@ -2484,13 +2484,15 @@ void Stg_snapshot_anim_step(ObjHdr *hdr) {
     StgMove *m = (StgMove *)h; /* PS1-layout */
     St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)rec + 0x328); /* PS1-layout */
 
-    rec->fAD = (u8)rec->fAC;
+    rec->fAD = rec->fAC;
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
     rec->f15E = 0x4210;
     group->random = rand();
     PS1_FN(StgFn, gStgSnapshotHandlers[rec->f08])(rec);
+    /* NEEDED: byte comparison and animation argument; plain variants differ
+     * by 16 / 6 lines and grow 312 to 320 B (stageasm51 form audit). */
     if (rec->fAD != (u8)rec->fAC) {
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
     } else if (group->flags & 0x10) {
