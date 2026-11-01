@@ -2896,7 +2896,7 @@ STATIC_ASSERT(STG_OFF(StgSlotAB, fE) == 0xE, offset_StgSlotAB_fE);
  * draw (burst for f03 0/1, walk for f03 2), then resets the motion fields. */
 void func_80111AB8(StgRec *rec, s32 *slot_raw) {
     StgSlotAB *slot = (StgSlotAB *)slot_raw;
-    u32 r;
+    u32 r; /* Convert bounded masks to s32 when subtracting a signed velocity. */
 
     rec->f00 |= 2;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2911,7 +2911,7 @@ void func_80111AB8(StgRec *rec, s32 *slot_raw) {
     case 1:
         if (rec->f0C == 0) {
             slot->fA = rec->pos.x - ((r & 0xF) + 0x1900);
-            rec->f44 = -0x50 - ((r >> 2) & 3);
+            rec->f44 = -0x50 - (s32)((r >> 2) & 3);
         } else {
             slot->fA = rec->pos.x + ((r & 0xF) + 0x1900);
             rec->f44 = ((r >> 2) & 3) + 0x50;
@@ -2927,11 +2927,11 @@ void func_80111AB8(StgRec *rec, s32 *slot_raw) {
         switch (rec->f0C) {
         case 0:
         case 7:
-            rec->f4C = -0x20 - (r & 0xF);
+            rec->f4C = -0x20 - (s32)(r & 0xF);
             break;
         case 1:
         case 6:
-            rec->f4C = -0x10 - (r & 7);
+            rec->f4C = -0x10 - (s32)(r & 7);
             break;
         case 2:
         case 5:
@@ -2943,7 +2943,7 @@ void func_80111AB8(StgRec *rec, s32 *slot_raw) {
             break;
         }
         if (!(rec->f0C & 1)) {
-            rec->f4E = -0x20 - ((r >> 3) & 0xF);
+            rec->f4E = -0x20 - (s32)((r >> 3) & 0xF);
             rec->f50 = -0x10;
         } else {
             rec->f4E = ((r >> 3) & 0xF) + 0x20;

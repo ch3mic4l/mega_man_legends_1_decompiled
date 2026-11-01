@@ -2490,6 +2490,18 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | m7-stageasm45 | st14 `0x801132F4` → `Stg_test_flag529_scene_zero`; `rec`, `flag` | func / locals | behaviour: Returns 1 only when scene flag 0x529 is set and the scene record byte is zero. Scene-byte meaning remains unknown; the shared scene global keeps its established name. |
 
+| Task | Symbol / proposed name | Scope | Evidence |
+| --- | --- | --- | --- |
+| m7-famport2 r2 | `Stg_effect_bind_famport` → `Stg_effect_bind_pos` | PC bridge | behaviour: Binds a stage effect record to its position through the typed two-argument effect call. |
+| m7-famport2 r2 | st0c `func_80109974` → `Stg_route_turn_step` (proposal) | FUNCTIONAL | behaviour: turns the route walker, dispatches arrival/contact work, then refreshes its bearing. Local vectors and the record parameter now have descriptive names. |
+| m7-famport2 r2 | st0c `func_80101E90`, st10 `func_80101510`, st11 `func_801007CC` → `Stg_actor_effect_step` (proposal) | FUNCTIONAL family | behaviour: saves transforms, dispatches state, updates animation/timers and runs collision/effect work. Typed `actor`, `object`, `actor_bytes` and `random` locals expose their roles. |
+| m7-famport2 r2 | st11 `func_801090A8` → `Stg_texture_scroll_step` (proposal) | FUNCTIONAL | behaviour: flags select rows whose texture strips move with phase wrap; typed rows, buffer and GPU packets document storage and work. |
+| m7-famport2 r2 | st0d `func_80108040` → `Stg_camera_scene_step` (proposal) | FUNCTIONAL | behaviour: holds/restores player control around dialogue and fades, sets a scene flag and optionally publishes a camera request. Typed record/player/entry locals and copied argument words retain the actual scene ABI. |
+
+| `func_801072D0` (st0c), `func_80106FF4` (st10), `func_80105C0C` (st11) | `Stg_timed_retreat_step` | C + asm-derived functest: countdown movement opposite heading, ground following and repeating sound; MATCHING (m7-famport3) |
+
+| `func_80108690` (st0c), `func_801083B4` (st10), `func_80106FCC` (st11) | `Stg_step_angle_away` | behaviour: step the stored angle away by 0x20 above the distance threshold; MATCHING (m7-famport3) |
+| `func_801086E8` (st0c), `func_8010840C` (st10), `func_80107024` (st11) | `Stg_step_angle_toward` | behaviour: step the stored angle toward its target by up to 0x20; MATCHING (m7-famport3) |
 | m7-stageasm33 | st05 `0x80115430` / `0x801157E4` kept; `rec`, `route`, `row`, `dx`, `dz`, `direction`, `turn`; `St05WalkSub` / `St05WalkRow` and their route fields | funcs / locals / layout | Two identical route-following steps; table roles are not distinguished, so exported names stay numeric. Named fields describe the 0x308 sub-record and 0x14-byte linked rows; shared record/global names stay unchanged. |
 
 ### m7-stageasm49-r1 naming pass

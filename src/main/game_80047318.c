@@ -124,11 +124,10 @@ void func_800476A4(u8 *rec) {
  * Updates scale/velocity, grey colour and state bytes, rebuilds its matrix
  * and calls RotMatrixY. Effect kind unknown. Proposed: Effect_step_scale_fade. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 136 differing lines, 1072/1064 bytes (score 3970).
+/* FUNCTIONAL: 88 differing lines, 1064/1064 bytes (score 3270).
  * Per-case motion/colour stores and the typed effect fields follow the asm;
  * matrix setup and register allocation still differ. */
-/* PS1-layout: effect bytes +3/+8/+0xA/B; matrix +0x18..37; scale +0x3E,
- * colour +0x40, velocity +0x44 and acceleration +0x46. */
+/* Scale/fade effect with a rotation matrix and paired speed/acceleration. */
 typedef struct {
     s16 speed, accel;
 } ScaleMotion;
@@ -246,14 +245,15 @@ void func_800477A0(u8 *rec) {
         }
         break;
     }
+    /* Packed clears include matrix padding; typing the first diagonal too gives 157 lines off. */
     matrix = (u32 *)(rec + 0x18); /* PS1-layout */
     matrix[0] = matrix[2] = matrix[4] = 0x1000;
     matrix[1] = matrix[3] = matrix[5] = matrix[6] = matrix[7] = 0;
     *(u16 *)(rec + 0x18) = fx->scale; /* PS1-layout */
-    *(u16 *)(rec + 0x20) = fx->scale; /* PS1-layout */
-    *(u16 *)(rec + 0x28) = fx->scale; /* PS1-layout */
+    fx->mat.m[1][1] = fx->scale;
+    fx->mat.m[2][2] = fx->scale;
     fx->angle++;
-    RotMatrixY((s32)fx->angle /* PS1-layout */ * 128, (MATRIX *)(rec + 0x18)); /* PS1-layout */
+    RotMatrixY((s32)fx->angle * 128, &fx->mat);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", func_800477A0);

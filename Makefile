@@ -238,6 +238,7 @@ verify:
 
 hygiene:
 	python3 tools/check_hygiene.py --all
+	python3 tools/claimslint.py
 
 # the PC side must compile and keep the portability rules (tools/pc/pc_check.py); not part of make check
 pc-check:
