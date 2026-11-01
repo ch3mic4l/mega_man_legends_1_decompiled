@@ -679,12 +679,21 @@ typedef struct {
 } ModelFace;
 PS1_LAYOUT(ModelFace, 0x0C);
 
+/* Complete scratchpad render state, shared control fields and projected arrays. */
+typedef struct {
+    u8 reserved00[0x3C]; u32 ordering_table;
+    u8 reserved40[0x30]; u32 packet;
+    u8 reserved74[0x6C]; u32 clut, colour;
+    u8 reservedE8[0x18]; u32 xy[128]; u16 depth[128];
+} ModelDrawScratch;
+PS1_LAYOUT(ModelDrawScratch, 0x400);
 void func_8002E3D0(ModelHead *blk) {
-    u32 *sxy = SPAD(0x100);
-    u16 *sz = SPAD(0x300);
+    ModelDrawScratch *work = SPAD(0);
+    u32 *sxy = work->xy;
+    u16 *sz = work->depth;
     u32 texture_state = blk->w;
     u32 i, nvert;
-    s32 depth;
+    u32 depth;
     u32 *ot;
     u32 *prim;
     ModelFace *face;
@@ -725,8 +734,8 @@ void func_8002E3D0(ModelHead *blk) {
             sxy += 3;
             sz += 3;
         }
-        sxy = SPAD(0x100);
-        sz = SPAD(0x300);
+        sxy = work->xy;
+        sz = work->depth;
         face = PS1_P(ModelFace, blk->tri);
         for (i = blk->ntri; i != 0; i--, face++) {
             corners = face->idx;
@@ -735,8 +744,8 @@ void func_8002E3D0(ModelHead *blk) {
             gte_lwc2(13, &sxy[(corners >> 8) & 0xFF], 0);
             gte_nclip();
             if ((s32)gte_mfc2(24) > 0) {
-                prim = PS1_P(u32, sxy[-0x24]);
-                sxy[-0x24] += 0x20;
+                prim = PS1_P(u32, work->packet);
+                work->packet += 0x20;
                 gte_swc2(12, prim, 8);
                 gte_swc2(13, prim, 0x10);
                 gte_swc2(14, prim, 0x18);
@@ -745,10 +754,10 @@ void func_8002E3D0(ModelHead *blk) {
                 gte_mtc2(19, sz[(corners >> 16) & 0xFF]);
                 gte_avsz3();
                 gte_swc2(7, &depth, 0);
-                ot = PS1_P(u32, sxy[-0x31]) + (depth >> 1);
+                ot = PS1_P(u32, work->ordering_table) + (depth >> 1);
                 addPrimLen(ot, prim, 7);
-                prim[1] = sxy[-7] | 0x24000000;
-                prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | sxy[-8];
+                prim[1] = work->colour | 0x24000000;
+                prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | work->clut;
                 prim[5] = (texture_state << 16) | face->uv1 | 0x200000;
                 prim[7] = face->uv2;
             }
@@ -761,8 +770,8 @@ void func_8002E3D0(ModelHead *blk) {
             gte_lwc2(13, &sxy[(corners >> 8) & 0xFF], 0);
             gte_nclip();
             if ((s32)gte_mfc2(24) > 0) {
-                prim = PS1_P(u32, sxy[-0x24]);
-                sxy[-0x24] += 0x28;
+                prim = PS1_P(u32, work->packet);
+                work->packet += 0x28;
                 gte_swc2(12, prim, 8);
                 gte_swc2(13, prim, 0x10);
                 gte_swc2(14, prim, 0x18);
@@ -773,10 +782,10 @@ void func_8002E3D0(ModelHead *blk) {
                 gte_mtc2(19, sz[corners >> 24]);
                 gte_avsz4();
                 gte_swc2(7, &depth, 0);
-                ot = PS1_P(u32, sxy[-0x31]) + (depth >> 1);
+                ot = PS1_P(u32, work->ordering_table) + (depth >> 1);
                 addPrimLen(ot, prim, 9);
-                prim[1] = sxy[-7] | 0x2C000000;
-                prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | sxy[-8];
+                prim[1] = work->colour | 0x2C000000;
+                prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | work->clut;
                 prim[5] = (texture_state << 16) | face->uv1 | 0x200000;
                 prim[7] = face->uv2;
                 prim[9] = face->uv3;
