@@ -5783,6 +5783,7 @@ typedef struct {
 } StgSparkRowB;
 STATIC_ASSERT(sizeof(StgSparkRowB) == 0x14, stgsparkrowb_size);
 
+/* The first eight bytes both spark rows share: the radial speed (scaled by rsin / rcos of the spark's angle) and three halfwords the spark keeps as they are. */
 typedef struct {
     s16 speed;
     u16 f2;
