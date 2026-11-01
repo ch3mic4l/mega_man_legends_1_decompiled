@@ -2400,25 +2400,22 @@ void func_8010F324(StgRec *arg0) {}
 
 /* Unpacks the word table at +0x14 of the record into the byte array D_80118588: one byte per entry (count taken from
  * D_801141BC[f03]), four bytes per word, lowest byte first. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a narrow counter without asm evidence (D9) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010F32C(StgRec *rec) {
-    s16 i; /* signed halfword index keeps the original narrowing; s32 fails matching */
+/* For i below D_801141BC[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_80118588[i] = w, else D_80118588[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries.
+ * The same function as st06's func_8011A204 (identical asm: tools/families.py). */
+void func_8010F32C(StgRec *r) {
+    s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
     u32 w;
 
     w = 0;
-    for (i = 0; i < D_801141BC[rec->f03].count; i++) {
+    for (i = 0; i < D_801141BC[r->f03].count; i++) {
         if ((i & 3) == 0) {
-            w = *(u32 *)((u8 *)rec + 0x14 + (i >> 2) * 4); /* PS1-layout: the word table at 0x14 */
-            D_80118588[i] = w; /* the byte store sits in each arm: the original keeps them apart */
+            w = *(u32 *)((u8 *)r + 0x14 + (i >> 2) * 4) /* PS1-layout */;
+            D_80118588[i] = w;
         } else {
             D_80118588[i] = w >> ((i & 3) * 8);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010F32C);
-#endif
 
 /* The flag byte and the timer halfword of the sub-record at 0xCC (PS1-layout: StgRec 0xDB and 0xE8). */
 typedef struct {
