@@ -1,18 +1,22 @@
-# m7-stageasm55 r1: st0b/st14 FUNCTIONAL inventory
+# m7-stageasm55 r1-r2: st0b/st14 FUNCTIONAL inventory and review retries
 
-Merged-tree/range base: `cbacc8ef78cb181ad3a60f94667e9bb8996cd358`. Master `0a5786bdcc58ad9015e633ea64f56f53c01772ad` merged without conflicts. Merge-tree `make check`, `make verify` and `make pc-check` passed before follow-up work.
+R1 merged-tree/range base: `cbacc8ef78cb181ad3a60f94667e9bb8996cd358`. Master `0a5786bdcc58ad9015e633ea64f56f53c01772ad` merged without conflicts. Merge-tree `make check`, `make verify` and `make pc-check` passed before follow-up work.
+
+R2 review base (names8 final tip): `c78c615a5ac62327646362ea75571aa52f62d11c`. Master `fd079a5a94e28865a5bca5f1e67e67aac1f0f1c2` merged as `a96e23dfb5b4bcb38a6409395668277f2a9e7beb`; only the claims-table conflict needed resolution.
 
 ## Step 0 and outcome
 
-All 67 current FUNCTIONAL bodies were measured before edits: 37 in st0b and 30 in st14. There are 44 cross-lane exact-family exclusions and 23 owned entries excluded by the brief's historical-device, no-fresh-angle or no-repeat-search rules. Eligible retry ranking: **empty**. No production body, signature, fixture, compiler flag or tier changed; no new permuter search was warranted. The st1a/st1d pool stays closed as instructed.
+The r1 inventory measured all 67 current FUNCTIONAL bodies: 37 in st0b and 30 in st14. Its 44 foreign-family exclusions and 21 other historical exclusions remain unchanged. **R2 corrects the other two exclusions:** st0b `func_801048FC` and `func_801058E4` are eligible under the review brief and were retried. Both retain improved FUNCTIONAL bodies; no MATCHING promotion, signature, fixture, compiler flag or tier change. The st1a/st1d pool stays closed.
 
-Measurement uses `tools/diff.py` APIs, equivalent to `tools/diff.py FUNC --unit UNIT --nonmatching`: `compile_at_g(..., None, nonmatching=True)` once per real source unit, then `diff_function` with the current linked ELF and original symbols. All units retain configured -G0. Bytes are object symbol extents, not section padding. Start and end figures coincide because this is an inventory-only result. Zero differing lines does not override a device ruling.
+R2 takes path (b) for both functions. `hard.md:818` records a valid 6-line, 2076/2076 B form of `func_801048FC`; `hard.md:821` records a valid 11-line, 1252/1252 B form of `func_801058E4`. Those records are not invalidated by the poorer r1 measurements. Their saved source forms were not recovered, so this round rebuilt the recorded recipes and ran bounded retries rather than declaring the figures inapplicable. The historical best figures remain distinct from the current retained bodies below.
+
+Measurement uses `tools/diff.py` APIs, equivalent to `tools/diff.py FUNC --unit UNIT --nonmatching`, with the unit's real compiler and -G0 setting, the current linked ELF and original symbols. Bytes are object symbol extents, not section padding. R1 start figures and all unmodified rows are preserved. Zero differing lines does not override a device ruling.
 
 Ownership was checked with current `tools/dupes.py --list` and normalized `tools/families.py --json`. The foreign-member column names copies outside st0b/st14/st1a/st1d, regardless of their C tier. Historical same-address names in another overlay are not taken as evidence of identity. Earlier-round shorthand below denotes `docs/hard-m7-NAME.md`; `hard.md` and `hard-ptrorder.md` retain their literal names. The concordance lists every earlier hard document containing a pool name; unrelated same-address mentions and other-overlay palette instances were separated from the qualified history.
 
-## Complete inventory and unchanged figures
+## Complete inventory and current figures
 
-Every row ends FUNCTIONAL. Every row is excluded for this task; start/end bytes are the same.
+Every row ends FUNCTIONAL. Only the two explicitly marked r2 retries changed; all other rows remain excluded and unchanged.
 
 | Overlay / function | Start → end lines | End form | Built / expected B | Earlier rounds | Exclusion / remaining difference |
 |---|---:|---|---:|---|---|
@@ -21,9 +25,9 @@ Every row ends FUNCTIONAL. Every row is excluded for this task; start/end bytes 
 | st0b `func_80103858` | 0 → 0 | FUNCTIONAL | 104 / 104 | devsweep2:243; farmhits25; stageasm44 | Excluded (device): Single-use raw pointer D7; prior score-zero search retains it; plain form was 10 lines off. |
 | st0b `func_80104364` | 0 → 0 | FUNCTIONAL | 160 / 160 | devsweep2:244; farmhits25; stageasm44 | Excluded (device): Single-use raw pointer D7; prior score-zero search retains it; plain form was 10 lines off. |
 | st0b `func_801045F8` | 0 → 0 | FUNCTIONAL | 772 / 772 | devsweep1:58; stageasm44 | Excluded (device): Parked brightness constant D4; the already-searched 05118 loop shape applies. |
-| st0b `func_801048FC` | 276 → 276 | FUNCTIONAL | 1968 / 2076 | stageasm44,48,50; hard.md:818 | Excluded (dead end): Typed tail regressed; multiplication/mask did not improve it; unsigned phase regressed. No fresh angle after the documented frame/control-flow probes. |
+| st0b `func_801048FC` | 276 → 22 | FUNCTIONAL | 2072 / 2076 | stageasm44,48,50; hard.md:818; r2 | Eligible, retried: complete actor/tail layout, signed timer, wrapping phase, array displacement loads and handler cursor rebuild the historical recipe. Manual score 770; bounded farm j476/xlad718d. Historical best remains 6 lines, 2076 B. Current gap: handler registers, brightness-loop scheduling, flag toggle and symbol offsets; no parked mask local retained. |
 | st0b `func_80105118` | 12 → 12 | FUNCTIONAL | 664 / 664 | devsweep1:56; stageasm44 | Excluded (device): Parked brightness constant D4; prior permuter reintroduces it. do-while and signed countdown shapes already tried. |
-| st0b `func_801058E4` | 98 → 98 | FUNCTIONAL | 1248 / 1252 | stageasm44,48,50; hard.md:821 | Excluded (dead end): Typed tail then signed sentinels improved to 98; combined flags/lookahead did not improve it. Three older searches also failed; no fresh angle. |
+| st0b `func_801058E4` | 98 → 71 | FUNCTIONAL | 1244 / 1252 | stageasm44,48,50; hard.md:821; r2 | Eligible, retried: complete actor plus nested tail, signed halfword speed, shared stores, array loads, shifted countdown/index and shared heading/distance scratch rebuild the historical recipe. Manual score 1960; bounded farm j477/xlnf90xj. Historical best remains 11 lines, 1252 B. Current gap: address formation, speed/coordinate registers, initialization order and slot-loop association. |
 | st0b `func_80105DF4` | 141 → 141 | FUNCTIONAL | 712 / 748 | swarm31:12; stageasm29; hard-ptrorder:802 | Excluded (device): Historical raw alias store forces heading/load order; plain scheduling and older part/copy/store-order searches are recorded. No new device-free angle. |
 | st0b `func_80106278` | 22 → 22 | FUNCTIONAL | 728 / 728 | devsweep2:245; stageasm44 | Excluded (device): Single-use raw pointer D7; inline form was 25 lines, 716/728 B. No new angle. |
 | st0b `func_80106E4C` | 1 → 1 | FUNCTIONAL | 288 / 288 | devsweep2:246; stageasm44 | Excluded (device): Single-use raw pointer D7; plain form was 9 lines, 280/288 B. No new angle. |
@@ -86,7 +90,7 @@ Every row ends FUNCTIONAL. Every row is excluded for this task; start/end bytes 
 
 ## Remaining ranking
 
-No eligible function was unreached. The following owned stops, excluded for exhausted searches or lack of a fresh technique, are ordered by distance for a future brief that supplies a genuinely new technique. Prior searches must not be repeated.
+Both r2-eligible functions were reached. This ranking uses the current retained bodies, not the closer historical snapshots. The other seven entries remain excluded under r1. Any later retry must account for the recorded searches; the two r2 entries are no longer labelled ineligible or a dead end merely from their r1 figures.
 
 | Rank | Overlay / function | Lines | Built / expected B | Requirement to reopen |
 |---:|---|---:|---:|---|
@@ -95,10 +99,10 @@ No eligible function was unreached. The following owned stops, excluded for exha
 | 3 | st14 `func_80105578` | 7 | 708 / 708 | New device-free technique beyond the recorded probes; prior search already run. |
 | 4 | st0b `func_801071D0` | 13 | 196 / 200 | New device-free technique beyond the recorded probes; no fresh angle identified. |
 | 5 | st0b `func_80114DAC` | 21 | 144 / 144 | New device-free technique beyond the recorded probes; prior search already run. |
-| 6 | st0b `func_80113324` | 32 | 248 / 236 | New device-free technique beyond the recorded probes; prior search already run. |
-| 7 | st0b `func_80116728` | 47 | 772 / 772 | New device-free technique beyond the recorded probes; prior search already run. |
-| 8 | st0b `func_801058E4` | 98 | 1248 / 1252 | New device-free technique beyond the recorded probes; no fresh angle identified. |
-| 9 | st0b `func_801048FC` | 276 | 1968 / 2076 | New device-free technique beyond the recorded probes; no fresh angle identified. |
+| 6 | st0b `func_801048FC` | 22 | 2072 / 2076 | R2 retry completed; historical 6-line form remains unrecovered. See r2 recipe/search evidence below. |
+| 7 | st0b `func_80113324` | 32 | 248 / 236 | New device-free technique beyond the recorded probes; prior search already run. |
+| 8 | st0b `func_80116728` | 47 | 772 / 772 | New device-free technique beyond the recorded probes; prior search already run. |
+| 9 | st0b `func_801058E4` | 71 | 1244 / 1252 | R2 retry completed; historical 11-line form remains unrecovered. See r2 recipe/search evidence below. |
 
 The st14 ASM pair `func_8010D984` / `func_8010D9F8` remains untouched, as does the 248 B frame family. The older five-argument reading of st0b `func_801071D0` is superseded by stageasm23: caller +0x10 is not an incoming callee argument, and the real callee has three arguments. This inventory makes no target-UB claim from that rejected signature experiment.
 
@@ -193,6 +197,14 @@ Line references below were collected from the merged baseline before creating th
 | [hard-ptrorder.md](hard-ptrorder.md) | 799, 802, 865, 873 |
 | [hard.md](hard.md) | 795, 798, 800, 811, 814, 818, 821, 824, 869 |
 
+## R2 retry evidence
+
+`func_801048FC`: seven manual variants reduced the weighted diff score from 5314 to 770 and the retained body from 276 to 22 differing lines. Rebuilt the `D_8011AB54[]` displacement loads and call-before-loop-initializers recipe, then corrected signed timer loads, phase wrapping and companion-address reloads across callbacks. The 21-line variant used a parked mask local and was rejected; the retained 22-line body uses the literal shift. The independent fixture passes 6,401 checks over 1,600 cases; changing the dispatch mask from `0x10 << i` to `0x20 << i` fails 2,069 checks. Farm j476/xlad718d runs one 30-minute, eight-core search from this near form.
+
+`func_801058E4`: nineteen manual variants rebuilt the `D_8011AB5C[]` loads, `(u16)` heading, shifted countdown, shifted component index, `px`/`pz` plus shared `dx`, and 0xE4 tail/0x10 end-record recipe. The retained score is 1960, 71 differing lines, 1244/1252 B; its natural frame matches the target. A whole-actor byte access retains the assembly-selected component index without imposing a new nine-element C array bound. The independent fixture covers 2,592 cases and passes 7,777 checks; changing the strict unsigned distance bounds from `< 0x400` to `<= 0x400` fails 169 checks. Farm j477/xlnf90xj runs one 20-minute, eight-core search from this near form.
+
+Both searches use the real compiler/settings and run only on the farm. Their final outcomes and any adopted candidate are recorded in the r2 report. Neither historical best was reproduced by the manual rebuild; neither was dismissed as inapplicable.
+
 ## Validation handoff
 
-Required range/build check results and the exact final-SHA normal/sanitizer farm results belong to `.team/m7-stageasm55-r1-report.md`. The task explicitly requests a final farm even for this inventory-only outcome; no farm PASS is claimed here before that job finishes.
+R1 final farm j470 passed both `pc-test-farm` and `pc-san-test-farm`: 614 functions, 89,879,166 / 89,879,172 checks, at `286421a04d4528390a3bcfb948390260822803eb` (details in `.team/m7-stageasm55-r1-report.md`). R2 range/build checks, bounded search outcomes and final exact-SHA normal/sanitizer farm results belong to `.team/m7-stageasm55-r2-report.md`.
