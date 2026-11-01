@@ -3567,7 +3567,6 @@ void func_801130C4(StgFx *arg0) {
     func_80031988((u8 *)arg0);
 }
 
-#ifdef NON_MATCHING
 /* Effect handler like func_8011338C: every fifth frame spawns a record at the position stored at +0x44, jittered by one
  * rand() word (x and z get a signed 9-bit offset, y is raised by 0x400 less a byte); after 41 frames calls func_80031988. */
 void func_80113234(StgFx *arg0) {
@@ -3575,8 +3574,8 @@ void func_80113234(StgFx *arg0) {
     StgPos *p;
     u32 r;
     s16 r2;
-    s32 dx;
-    s32 dz;
+    s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 7 differing lines) */
+    s16 dz;
 
     if ((s8)arg0->f0E % 5 == 0) {
         fx = (StgFx *)func_80031618();
@@ -3607,9 +3606,6 @@ void func_80113234(StgFx *arg0) {
         func_80031988((u8 *)arg0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
-#endif
 
 /* Effect handler: when the byte f0E (as s8) is a multiple of 5, calls func_80031618(); when it
  * returns non-NULL, sets that record's kind = 5, f2 = 0x80, f3 = 0x41, f0D = 2, copies to its f38
@@ -3709,7 +3705,6 @@ void func_80113528(StgFx *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Twin of func_80113234: every fifth frame spawns a record at the position stored at +0x44, jittered by one rand() word
  * (x and y get a signed 9-bit offset, z is lowered by 0x280 less a byte); after 51 frames calls func_80031988. */
 void func_801136C4(StgFx *arg0) {
@@ -3717,8 +3712,8 @@ void func_801136C4(StgFx *arg0) {
     StgPos *p;
     u32 r;
     s16 r2;
-    s32 dx;
-    s32 dy;
+    s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 19 differing lines) */
+    s16 dy;
 
     if ((s8)arg0->f0E % 5 == 0) {
         fx = (StgFx *)func_80031618();
@@ -3749,9 +3744,6 @@ void func_801136C4(StgFx *arg0) {
         func_80031988((u8 *)arg0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801136C4);
-#endif
 
 extern u32 D_8011C288[];
 
