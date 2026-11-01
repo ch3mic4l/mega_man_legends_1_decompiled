@@ -3243,7 +3243,7 @@ void func_80106E4C(StgRec *rec) {
         if (fx != NULL) {
             sub->f48 = ((StgMove *)rec)->pos;
             sub->f50 = ((StgMove *)rec)->fix;
-            func_8002FFC4(&sub->f48.x, &sub->f50.x, rec->f56, 0x1000, 0, 0);
+            func_8002FFC4((s16 *)&sub->f48, (s32 *)&sub->f50, rec->f56, 0x1000, 0, 0);
             fx->kind = 5;
             fx->f2 = 0x10;
             fx->f3 = 1;
