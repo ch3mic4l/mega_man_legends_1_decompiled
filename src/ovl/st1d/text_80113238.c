@@ -424,6 +424,7 @@ s32 func_80113CF8(StgRec *rec) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        /* the (u16) cast is needed: without it the s16 field loads with lh, not lhu (1 differing line) */
         f56 = (u16)rec->f56;
         *(u32 *)(spawned_record + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(spawned_record + 0xA0) = 0x10; /* PS1-layout */
