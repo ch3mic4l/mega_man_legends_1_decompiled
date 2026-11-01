@@ -51,9 +51,13 @@ BACKEND_HINTS = ("Video drivers", "Audio drivers", "Joystick drivers", "Camera d
 
 
 def configure_command(src, build, install):
-    """The cmake command that configures `src` into `build` (an install prefix of `install`)."""
+    """The cmake command that configures `src` into `build` (an install prefix of `install`).
+
+    `--fresh` (CMake 3.24+) drops the old CMakeCache.txt, so every rebuild re-detects the backends on the system as it
+    is now: a cache from before an OS upgrade had kept dev packages the upgrade removed (libdecor, ibus; 2026-11-01)."""
     opts = dict(CMAKE_OPTIONS, CMAKE_INSTALL_PREFIX=str(install))
-    return ["cmake", "-S", str(src), "-B", str(build), "-G", "Ninja", *[f"-D{k}={v}" for k, v in opts.items()]]
+    return ["cmake", "-S", str(src), "-B", str(build), "-G", "Ninja", "--fresh",
+            *[f"-D{k}={v}" for k, v in opts.items()]]
 
 
 def build_command(build, jobs):
