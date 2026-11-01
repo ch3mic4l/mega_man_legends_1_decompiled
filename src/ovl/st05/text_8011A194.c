@@ -2173,8 +2173,7 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
 
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 83 differing lines (900 against 928 bytes; 45 min by hand and
- * 25 min of permuter): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
 /* The object's next move from its state f09, which func_8011AFA0 calls while bit 0 of f440 is set (states 1..10, the others do nothing); the halfword +0x444 is cleared first. The sub-record at +0x440
  * holds the flags (+0, bits 0x40 and 0x200), the counter (+4), two table indices (+0xED current, +0xEE wanted; the entries are the 8-byte positions D_80131A14[]), and the turn block at +0xB8..+0xC7
  * (a position copy, the entry, the angle at +0xC6, the heading at +0xBE) with the byte +0xE8.
@@ -2207,11 +2206,7 @@ void func_8011D1E0(StgRec *obj) {
         h = obj->f56;
         around = ang - (h - 0x1000);
         gap = ang - h;
-        if (gap >= 0) {
-            if (around < gap) {
-                ang += 0x1000;
-            }
-        } else if (around < -gap) {
+        if (around < (gap < 0 ? -gap : gap)) {
             ang += 0x1000;
         }
         *(StgPos *)(e + 0xB8) = obj->pos; /* PS1-layout */
@@ -3178,7 +3173,7 @@ void func_8011EC1C(StgRec *obj) {
 extern u32 D_80131B94[];
 
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011EFF8.c (pc_functest). Not matched (docs/hard.md): the structure and the compare trees agree with the asm,
- * but the compiler shares the stores of the opening cases (the C is 1,420 bytes, the original 1,448). */
+ * but the compiler shares the stores of the opening cases (the C is 1,436 bytes, the original 1,448; direct frame-table stores, m7-stageasm53). */
 /* The animation-block step of the stage object's second state handler (entry 1 of the D_80131B1C table, the sibling of func_8011EC1C; the object's mode is obj->state, 0..9). A nonzero obj->f0D
  * restarts the object: it is cleared, obj->f0B too, and the mode is loaded from obj->f0E. The first frame (obj->f0B == 0) marks the object started, zeroes the block's frame counter f04 and
  * loads the mode's opening values (obj->fAC, the two table indices f0C and f10, flags of f00 and, in modes 0, 5, 8 and 9, the frame-table word D_80137F84 from D_80131B90 / D_80131B94 / D_80131B8C;
@@ -3186,7 +3181,6 @@ extern u32 D_80131B94[];
  * f10 / f0C or the animation number obj->fAC; mode 0 at 0x10 also sets the flag 1 and obj->f09 = 1 (the next state), mode 8 clears obj->fAD at 0x5A and 0x7D. What the modes are in the game is not known. */
 void func_8011EFF8(StgRec *obj) {
     StgAnimBlk *blk = (StgAnimBlk *)((u8 *)obj + 0x500); /* PS1-layout */
-    u32 frame_table;
 
     if (obj->f0D != 0) {
         u8 mode = obj->f0E;
@@ -3202,12 +3196,11 @@ void func_8011EFF8(StgRec *obj) {
         case 0:
             obj->fAC = 4;
             blk->f00 &= 0xFFFE;
-            frame_table = D_80131B90[0];
+            D_80137F84 = D_80131B90[0];
             blk->f10 = 0xC;
             blk->f0E = 0xFF;
             blk->f12 = 0xFF;
             blk->f0C = 7;
-            D_80137F84 = frame_table;
             break;
         case 3:
             obj->fAC = 5;
@@ -3216,25 +3209,22 @@ void func_8011EFF8(StgRec *obj) {
         case 5:
             obj->fAC = 6;
             obj->f108 = 0x13;
-            frame_table = D_80131B94[0];
+            D_80137F84 = D_80131B94[0];
             blk->f10 = 0xF;
             blk->f0C = 9;
-            D_80137F84 = frame_table;
             break;
         case 6:
             obj->fAC = 7;
             obj->f108 = 4;
             break;
         case 8:
-            frame_table = D_80131B90[0];
+            D_80137F84 = D_80131B90[0];
             blk->f10 = 4;
             blk->f0C = 0xB;
-            D_80137F84 = frame_table;
             break;
         case 9:
             blk->f0C = 7;
-            frame_table = D_80131B8C[0];
-            D_80137F84 = frame_table;
+            D_80137F84 = D_80131B8C[0];
             blk->f00 |= 4;
             break;
         }
