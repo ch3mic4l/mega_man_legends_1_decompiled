@@ -965,7 +965,7 @@ void func_80107EB8(StgRec *rec) {
     PS1_FN(StgFn, D_80114C88[rec->f09])(rec);
     remaining = rec->f332;
     if (remaining != 0) {
-        rec->f332 = (s16)(remaining - 1);
+        rec->f332 = remaining - 1;
     }
     if (!(rec->f328 & 8)) {
         func_80051B68((u8 *)rec, 3, -1, 0U);
@@ -988,10 +988,10 @@ void func_80107F58(StgRec *arg0) {
 
 /* Sets f330 = 0, advances the halfword at +0x36E by 0x40 (mod 0x1000), sets pos.y = func_80048E6C(rec) and f20 = pos.y << 16. */
 void func_80107FE4(StgRec *rec) {
-    s16 ground_height;
+    s32 ground_height;
 
     rec->f330 = 0;
-    *(u16 *)((u8 *)rec + 0x36E) = (u16) ((*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF); /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x36E) = (*(u16 *)((u8 *)rec + 0x36E) + 0x40) & 0xFFF; /* PS1-layout */
     ground_height = func_80048E6C((u8 *)rec);
     rec->pos.y = ground_height;
     rec->f20 = (u32) ground_height << 0x10;
@@ -2150,7 +2150,7 @@ void func_8010A464(StgRec *rec) {
     rec->f46 = vertical_velocity;
     if (vertical_velocity >= 0) {
         if (rec->f1DC == 2) {
-            rec->f56 = (s16)(((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF);
+            rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
         }
         rec->fCA &= 0xBF;
     }

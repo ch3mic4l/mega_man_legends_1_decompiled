@@ -376,6 +376,28 @@ def test_compile_sh_enters_the_full_custom_toolchain_path(env, tmp_path):
     assert out.read_text().strip() == str(other)
 
 
+def test_compile_sh_picks_the_nodes_cpp(tmp_path):
+    rest = ' -undef -nostdinc "$INPUT" | bin/gcc-2.7.2-psx/cc1 -O2 -o "$OUTPUT"'
+    for word in ("cpp-12", "mipsel-linux-gnu-cpp", "/usr/bin/cpp-12", "'cpp-12'", "'/usr/bin/cpp-12'", "'/opt/cpp tools/cpp-12'",
+                 '"/opt/cpp tools/mipsel-linux-gnu-cpp"', "/opt/cpp\\ tools/cpp-12"):
+        src = f"#!/usr/bin/env bash\ncd /home/someone/MML1\n{word}{rest}"
+        new = pf.farm_compile_sh(src.encode(), "/farm/home/chris/mml").decode()
+        assert new.split("\n")[2] == pf.FARM_CPP + rest, (word, new)
+    for line in ("cppx -undef", "'cpp-12x' -undef", "echo cpp-12 -undef", "'/usr/bin/gcc' -E"):   # other first words stay as they are
+        src = f"#!/usr/bin/env bash\ncd /home/someone/MML1\n{line}"
+        assert pf.farm_compile_sh(src.encode(), "/x").decode().split("\n")[2] == line
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "mipsel-linux-gnu-cpp").write_text("#!/bin/sh\necho mips\n")
+    (fake / "mipsel-linux-gnu-cpp").chmod(0o755)
+    sh = tmp_path / "c.sh"
+    sh.write_text(pf.farm_compile_sh(b"#!/usr/bin/env bash\ncd /tmp\ncpp-12 -x\n", str(tmp_path)).decode())
+    r = subprocess.run(["bash", str(sh)], env={"PATH": f"{fake}:/usr/bin:/bin"}, capture_output=True, text=True)
+    assert r.returncode == 0 and r.stdout.strip() == "mips", r.stderr
+    r = subprocess.run(["bash", str(sh)], env={"PATH": f"{fake}:/usr/bin:/bin", "MML_CPP": "echo"}, capture_output=True, text=True)
+    assert r.stdout.strip() == "-x"
+
+
 def test_out_dir_beside_the_checkout_with_the_same_name_prefix(env, capsys):
     env.cfg(scores=[0])
     sibling = Path(str(env.tmp) + "-results")          # shares the checkout's string prefix, is not inside it

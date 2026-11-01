@@ -151,14 +151,14 @@ void func_80113670(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
     u8 *subrecord_bytes;
 
-    ((StgRec *)record_bytes)->fAD = (u8)((StgRec *)record_bytes)->fAC;
+    ((StgRec *)record_bytes)->fAD = ((StgRec *)record_bytes)->fAC;
     subrecord_bytes = record_bytes + 0x308; /* PS1-layout: an untyped sub-record at +0x308 reached through a byte pointer (record_bytes is a u8 * parameter) */
     ((StgRec *)record_bytes)->f15E = 0x4210;
     if (((StgRec *)record_bytes)->f08 != 0) {
         if (func_8003648C(&record_bytes[0x328], record_bytes) != 0) { /* PS1-layout: the address of f328 passed to func_8003648C as a byte pointer */
-            ((StgRec *)record_bytes)->f308 = (u16)(((StgRec *)record_bytes)->f308 | 1);
+            ((StgRec *)record_bytes)->f308 = ((StgRec *)record_bytes)->f308 | 1;
         } else {
-            ((StgRec *)record_bytes)->f308 = (u16)(((StgRec *)record_bytes)->f308 & 0xFFFE);
+            ((StgRec *)record_bytes)->f308 = ((StgRec *)record_bytes)->f308 & 0xFFFE;
         }
     }
     PS1_FN(StgFn, D_801155CC[((StgRec *)record_bytes)->f08])((StgRec *)record_bytes);
@@ -409,7 +409,7 @@ s32 func_80113CF8(StgRec *rec) {
     u8 *spawned_record;
     StgMove *r;
     StgMove *m;
-    u16 f56;
+    u32 f56;
 
     spawned_record = func_80031518();
     if (spawned_record != NULL) {
@@ -424,6 +424,7 @@ s32 func_80113CF8(StgRec *rec) {
         m->fix.x = (s32)((u32)m->pos.x << 0x10);
         m->fix.y = (s32)((u32)m->pos.y << 0x10);
         m->fix.z = (s32)((u32)m->pos.z << 0x10);
+        /* the (u16) cast is needed: without it the s16 field loads with lh, not lhu (1 differing line) */
         f56 = (u16)rec->f56;
         *(u32 *)(spawned_record + 0x9C) = 0x20; /* PS1-layout */
         *(u32 *)(spawned_record + 0xA0) = 0x10; /* PS1-layout */

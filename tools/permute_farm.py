@@ -172,14 +172,40 @@ def toolchain_manifest(root, compile_sh):
     return sorted(rels)
 
 
+# The preprocessor word compile.sh starts its pipeline with: the host's configure.CPP (`mipsel-linux-gnu-cpp`, or `cpp-12` on a host
+# without it, as Ubuntu 26.04). A farm node may have the other one (the 24.04 nodes have only mipsel-linux-gnu-cpp), so a farm job picks
+# its own at run time, the same way configure.CPP does (MML_CPP first). Both give the same output with the build's `-undef -nostdinc`.
+# The importer shlex-quotes every token, so the word may be quoted ('/opt/cpp tools/cpp-12'): FIRST_WORD_RE takes a line's whole first
+# shell word (unquoted runs, '...' and "..." parts), and its decoded basename decides.
+FIRST_WORD_RE = re.compile(r"""^(?:'[^']*'|"(?:[^"\\]|\\.)*"|\\.|[^\s'"\\])+(?=\s|$)""")
+CPP_NAME_RE = re.compile(r"mipsel-linux-gnu-cpp|cpp-\d+")
+FARM_CPP = '"${MML_CPP:-$(command -v mipsel-linux-gnu-cpp || command -v cpp-12 || echo mipsel-linux-gnu-cpp)}"'
+
+
 def farm_compile_sh(data, tool_dir):
-    """compile.sh with its `cd <this tree>` line replaced by the toolchain folder as a farm job sees it: the full absolute path, shell-quoted."""
+    """compile.sh with its `cd <this tree>` line replaced by the toolchain folder as a farm job sees it (the full absolute path,
+    shell-quoted), and the host's preprocessor word replaced by a run-time choice on the node (FARM_CPP)."""
     lines = data.decode().split("\n")
     idx = [i for i, l in enumerate(lines) if l.startswith("cd ")]
     if len(idx) != 1:
         raise ff.FarmError("compile.sh has no single `cd` line: not sent")
     lines[idx[0]] = f"cd {shlex.quote(str(tool_dir))}"
+    lines = [_farm_cpp_line(l) for l in lines]
     return "\n".join(lines).encode()
+
+
+def _farm_cpp_line(line):
+    """The line with its first shell word replaced by FARM_CPP when that word names a preprocessor (CPP_NAME_RE on its basename)."""
+    m = FIRST_WORD_RE.match(line)
+    if not m:
+        return line
+    try:
+        words = shlex.split(m.group(0))
+    except ValueError:
+        return line
+    if len(words) != 1 or not CPP_NAME_RE.fullmatch(posixpath.basename(words[0])):
+        return line
+    return FARM_CPP + line[m.end():]
 
 
 def parse_time(text):
