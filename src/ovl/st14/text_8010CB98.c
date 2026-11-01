@@ -1611,29 +1611,35 @@ extern u16 D_80115E28[];
  * D_80115E20[f56A] and the position, then f568 is reloaded from D_80115E28[f56A] (also when f56A was 0); otherwise f568 counts
  * down. Then calls func_8010F888 when the byte at the address held in the word at +0x574 (the block at +0x4E0, offset 0x94) is 0
  * and fA7 is nonzero. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+typedef struct {
+    u8 pad0[0x88];
+    u16 timer;
+    u16 count;
+    u8 pad8C[8];
+    u32 gate;
+} St14Countdown;
+PS1_LAYOUT(St14Countdown, 0x98);
+STATIC_ASSERT(STG_OFF(St14Countdown, timer) == 0x88, countdown_timer);
+STATIC_ASSERT(STG_OFF(St14Countdown, count) == 0x8A, countdown_count);
+STATIC_ASSERT(STG_OFF(St14Countdown, gate) == 0x94, countdown_gate);
 void func_8010F7BC(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x4E0; /* PS1-layout */
+    St14Countdown *sub = (St14Countdown *)((u8 *)rec + 0x4E0); /* PS1-layout */
 
-    if ((u16)rec->f568 == 0) {
-        u16 n = rec->f56A; /* matching: a u16 countdown local (an s32 n changes six listing lines and shrinks the function by 4 bytes) */
+    if (sub->timer == 0) {
+        u16 n = sub->count; /* The asm truncates the decrement to u16 before indexing. */
         if (n != 0) {
             n = n - 1;
-            rec->f56A = n;
+            sub->count = n;
             func_800398F8(0x1E, 0x64, D_80115E20[n], (s16 *)&rec->pos);
         }
-        rec->f568 = D_80115E28[(u16)rec->f56A];
+        sub->timer = D_80115E28[(u16)sub->count];
     } else {
-        rec->f568 = rec->f568 - 1;
+        sub->timer = sub->timer - 1;
     }
-    if (*PS1_P(s8, *(u32 *)(sub + 0x94)) /* PS1-layout */ == 0 && rec->fA7 != 0) {
+    if (*PS1_P(s8, sub->gate) /* PS1-layout */ == 0 && rec->fA7 != 0) {
         func_8010F888(rec);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", func_8010F7BC);
-#endif
 
 /* Sets fAC = 1, f44 = 0x68, f46 = 0, f4E = 0, f568 = 0x72, f570 = 0, f09 = 1, state = 0. */
 void func_8010F888(StgRec *arg0) {
