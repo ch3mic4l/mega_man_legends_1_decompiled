@@ -2411,16 +2411,6 @@ void func_80105898(StgRec *arg0) {
 
 void func_80105D28(u32 end_xy, u16 end_z, u32 start_xy, s16 start_z, u8 bright);
 #ifdef NON_MATCHING
-/* Read the signed radius through bytes: the entries share the record's storage. */
-static s16 st14_spark_radius(const u8 *e) {
-    s16 value;
-    memcpy(&value, e + 6, sizeof value); /* PS1-layout */
-    return value;
-}
-/* Writes the signed radius into bytes 6 and 7 of a shared spark entry. */
-static void st14_spark_set_radius(u8 *e, s16 value) {
-    memcpy(e + 6, &value, sizeof value); /* PS1-layout */
-}
 /* Advances four sparks and emits their line packets. */
 void func_801059A8(StgRec *arg0) {
     StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
@@ -2433,25 +2423,25 @@ void func_801059A8(StgRec *arg0) {
             s32 bright;
             s32 angle = (s16)((u32)e->f1 << 8); /* PS1-layout */
             s32 yaw = (s32)e->f0 * 128; /* PS1-layout */
-            s32 radial = (rsin(angle) * ((s16)e->f6)) >> 12;
-            s32 height = (rcos(angle) * ((s16)e->f6)) >> 12;
+            s32 radial = (rsin(angle) * e->f6) >> 12;
+            s32 height = (rcos(angle) * e->f6) >> 12;
             ends.x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
             ends.z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
             ends.y0 = (u16)(obj->f38.y + height);
-            radial = (rsin(angle) * (((s16)e->f6) + e->f3)) >> 12; /* PS1-layout */
-            height = (rcos(angle) * (((s16)e->f6) + e->f3)) >> 12; /* PS1-layout */
+            radial = (rsin(angle) * (e->f6 + e->f3)) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (e->f6 + e->f3)) >> 12; /* PS1-layout */
             ends.x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
             ends.z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
             ends.y1 = (u16)(obj->f38.y + height);
-            bright = ((s16)e->f6) >= 24 ? 16 : ((s16)e->f6) - 8;
+            bright = e->f6 >= 24 ? 16 : e->f6 - 8;
             /* The target passes unwritten upper halves for the z words; the callee
              * consumes only each low half, so no uninitialised value is needed. */
             func_80105D28((u32)ends.x0 | ((u32)ends.y0 << 16), ends.z0,
                           (u32)ends.x1 | ((u32)ends.y1 << 16), (s16)ends.z1, (u8)bright);
             if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e->f4 != 2) /* PS1-layout */
                 e->f4--; /* PS1-layout */
-            e->f6 = (u16)((u16)((s16)e->f6) - e->f4); /* PS1-layout */
-            if (((s16)e->f6) < 8) {
+            e->f6 = (u16)((u16)e->f6 - e->f4); /* PS1-layout */
+            if (e->f6 < 8) {
                 e->f0 = rand() & 0x1f; /* PS1-layout */
                 e->f1 = rand() & 0x0f; /* PS1-layout */
                 e->f2 = (rand() & 0x3f) + 1; /* PS1-layout */
