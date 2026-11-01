@@ -12,7 +12,7 @@
 #include "runtime.h"
 #include <stdint.h>
 #include <string.h>
-void st14__func_8010C5D4(ObjHdr *);
+void st14__Stg_snapshot_anim_step(ObjHdr *);
 s32 __real_st14__func_8010DDD0(StgRec *);
 #define TAB 0x115C1Cu
 #define SIZE 0x388u
@@ -70,7 +70,7 @@ static void model(unsigned flaw) {
     anim_effect(image);
     if((flaw?before:rd16(image+rec+0x32C))&8) { record(&expected,image,5,rec,0,0);image[rec+0x380]^=0xC3; }
 }
-void functest_st14_func_8010C5D4(void) {
+void functest_st14_Stg_snapshot_anim_step(void) {
     static const u16 flags[]={0,8,0x10,0x18,0xFFFF,0x8000};
     static const u32 randoms[]={0,0x7FFF,0x8000,0xFFFFFFFFu};
     unsigned p,idx,f,r,i,kills=0; FtGenHook *oldhook=ft_gen_hook;
@@ -85,7 +85,7 @@ void functest_st14_func_8010C5D4(void) {
         ps1ram[rec+8]=idx;ps1ram[rec+0xAC]=r?0xFF:0;ps1ram[rec+0xAD]=0xAB;
         memcpy(initial,ps1ram,sizeof initial);memcpy(image,initial,sizeof image);
         memset(&actual,0,sizeof actual);memset(&expected,0,sizeof expected);model(0);
-        st14__func_8010C5D4((ObjHdr *)(ps1ram+rec));
+        st14__Stg_snapshot_anim_step((ObjHdr *)(ps1ram+rec));
         FT_CHECK(actual.n==((after_flags&8)?4u:3u));
         FT_CHECK(memcmp(&actual,&expected,sizeof actual)==0);FT_CHECK(memcmp(ps1ram,image,sizeof image)==0);
         FT_CHECK(memcmp(g_scratch,scratch,sizeof scratch)==0);

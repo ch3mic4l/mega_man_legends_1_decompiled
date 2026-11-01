@@ -96,7 +96,7 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 
 ## Retry results
 
-Pending closest-first work; Step 0 committed before production or fixture changes.
+Step 0 was committed before production or fixture changes. Results below supersede historical figures for the changed forms.
 
 | Function | Start lines | End lines | Form | C / expected B | What differs |
 |---|---:|---:|---|---:|---|
@@ -105,3 +105,5 @@ Pending closest-first work; Step 0 committed before production or fixture change
 E03C: fresh real-record field form (handler index and signed flag through `StgRec`, late `&pad4F4[0xC]`) measured 4 lines, 116/116 B. Protected farm search j463 / xaecn3ca reached score zero after 104 iterations (3 compile errors, six seconds), but its candidate computes a new byte pointer before the optional call and uses it once afterward, with a redundant parent-pointer assignment. Rejected D7; original FUNCTIONAL body retained at 0 lines, 116/116 B. Callee and entry declarations were immutable (four declarations, manifest SHA-256 `a4f56fe0e01aa3e4ac10abffe31c9e4bdbb3dc39dd7f0cd2d22d4cee7e7617fa`). Fixture passes 962 checks; +500→+504 production hand mutant fails 193 checks.
 
 F7BC's older D7 table rows in devsweep2, farmhits23, functd7 and stageasm45 describe the former raw one-use pointer. They are superseded by the three-field record above. No dedicated hard heading existed to remove.
+
+C5D4 promoted as `Stg_snapshot_anim_step`: real +328 record has distinct flags +4 and random +6 fields with asserted offsets and size. Its random store and later flag reads share that record; no single-use address is held for scheduling. The nonmatching whole-unit probe still reports four relocation/absolute-jump lines, but the plain-C linked `make check` proves all 251 files and the full disc image byte-identical (312/312 B). Thus end distance is zero. Fixture passes 2,306 checks; mask 0x08 to 0x10 mutant fails 576. No dedicated hard heading existed. Earlier D7 rows in farmhits23/stageasm45 describe the superseded raw one-use pointer.
