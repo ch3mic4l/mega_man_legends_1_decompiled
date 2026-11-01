@@ -3,7 +3,7 @@
 
     .venv/bin/python tools/m2ctx.py src/main/game.c          # -> build/us/ctx/main/game.ctx.c
 
-The context is what `m2c --context` reads: the C file run through the real `mipsel-linux-gnu-cpp` with the
+The context is what `m2c --context` reads: the C file run through the build's cpp (`configure.CPP`) with the
 unit's own flags (`configure.cpp_flags`, the same source of truth tools/progress.py uses: config/compilers.yaml,
 plus the INCLUDE_ASM hack define for main) and `-DM2CTX`, then cleaned up so that pycparser (m2c's C parser)
 takes it: no linemarkers or `#` lines, no function bodies (a definition becomes its prototype: m2c wants
@@ -75,11 +75,11 @@ def preprocess(root, c_file, flags):
     """cpp output for `c_file` with the unit's flags and -DM2CTX, run from the project root like the build.
     `-P` leaves out linemarkers; clean() drops any `#` line that is left."""
     import configure
-    cmd = [f"{configure.TOOLS}cpp", "-P", *flags, "-DM2CTX", str(c_file)]
+    cmd = [configure.CPP, "-P", *flags, "-DM2CTX", str(c_file)]
     try:
         r = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
     except FileNotFoundError:
-        raise CtxError(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu)") from None
+        raise CtxError(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu, or cpp-12 on Ubuntu 26.04; MML_CPP overrides)") from None
     if r.returncode:
         raise CtxError(f"{c_file}: the preprocessor failed:\n{r.stderr.strip()}")
     return r.stdout

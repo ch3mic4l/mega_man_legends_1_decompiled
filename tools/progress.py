@@ -13,7 +13,7 @@ error, not a silent gap. Sizes come from the same symbols. Units and categories 
 `objdiff.json` (configure.py): main, logo, ovl-stage, ovl-shl, ovl-sup. The SDK has no C object, so it
 is not counted.
 
-A C file is not parsed for conditions: it is run through the real `mipsel-linux-gnu-cpp` with the unit's
+A C file is not parsed for conditions: it is run through the build's cpp (`configure.CPP`) with the unit's
 build flags (`cpp_flags` in configure.py: config/compilers.yaml, plus `-DMASPSX_INCLUDE_ASM_HACK` for main),
 once as the matching build sees it and once with `-DNON_MATCHING` (the PC build). Function definitions are
 found by a top-level scan of the output, limited to the text that comes from `.c` files (the `# line "file"`
@@ -82,13 +82,13 @@ def specifiers(header, name_pos):
 # --- reading a C file ----------------------------------------------------------------------------
 
 def preprocess(path, flags, cwd, defines=()):
-    """The output of the real `mipsel-linux-gnu-cpp` for `path` with the unit's build flags (cpp_flags in
+    """The output of the build's cpp (`configure.CPP`) for `path` with the unit's build flags (cpp_flags in
     configure.py) plus `defines` (e.g. `-DNON_MATCHING`), run from the project root like the build."""
-    cmd = [f"{configure.TOOLS}cpp", *flags, *defines, str(path)]
+    cmd = [configure.CPP, *flags, *defines, str(path)]
     try:
         r = subprocess.run(cmd, cwd=cwd, capture_output=True, text=True)
     except FileNotFoundError:
-        raise ScanError(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu)") from None
+        raise ScanError(f"{cmd[0]} not found (apt: cpp-mipsel-linux-gnu, or cpp-12 on Ubuntu 26.04; MML_CPP overrides)") from None
     if r.returncode:
         raise ScanError(f"{path}: the preprocessor failed: {r.stderr.strip()}")
     return r.stdout

@@ -39,9 +39,9 @@ def asm_text(name, addr, body=(), jtbls=(), data=(), extra_text=""):
 def make_unit(tmp_path, funcs, g=32, tiers=None, blobs=(), name="main/game", category="main", source=None):
     """UnitData with the given {function: (addr, body, jtbls, data)} written as .s files under tmp_path, and a C
     file (`source`, default one `INCLUDE_RODATA` line per blob) that the real preprocessor reads with the
-    project's include/ (so it needs `mipsel-linux-gnu-cpp`: skipped without)."""
-    if shutil.which(f"{progress.configure.TOOLS}cpp") is None:
-        pytest.skip("needs mipsel-linux-gnu-cpp")
+    project's include/ (so it needs the build cpp, configure.CPP: skipped without)."""
+    if shutil.which(progress.configure.CPP) is None:
+        pytest.skip("needs the build cpp (configure.CPP)")
     folder = f"asm/us/{name.split('/')[0]}/nonmatchings/{name.split('/')[1]}"
     d = tmp_path / folder
     d.mkdir(parents=True, exist_ok=True)
@@ -660,7 +660,7 @@ def test_table_and_json_mark_hard_functions():
 
 needs_project = pytest.mark.skipif(
     not (ROOT / "objdiff.json").is_file() or not (ROOT / "expected" / "us").is_dir()
-    or not (ROOT / "asm" / "us" / "main" / "nonmatchings").is_dir() or shutil.which(f"{progress.configure.TOOLS}cpp") is None,
+    or not (ROOT / "asm" / "us" / "main" / "nonmatchings").is_dir() or shutil.which(progress.configure.CPP) is None,
     reason="needs asm/, expected/ and objdiff.json (make, make expected)")
 
 

@@ -16,7 +16,7 @@ import decompile  # noqa: E402
 import m2ctx  # noqa: E402
 
 AS = "mipsel-linux-gnu-as"
-CPP = "mipsel-linux-gnu-cpp"
+CPP = __import__("configure").CPP
 needs_tools = pytest.mark.skipif(shutil.which(AS) is None or shutil.which(CPP) is None,
                                  reason="needs the mipsel binutils and cpp")
 needs_m2c = pytest.mark.skipif(not (Path(sys.executable).parent / "m2c").is_file() and shutil.which("m2c") is None,
