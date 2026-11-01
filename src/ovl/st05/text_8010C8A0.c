@@ -1127,14 +1127,11 @@ void func_8010E0D8(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8010C8A0", func_8010E0D8);
 #endif
 
-/* Step with a countdown. If f362 is 0 and f35C is 0 and f360 equals f366 it copies f352 into f56 and f354 into pos; if f362 is 0 otherwise
- * it skips ahead to the move. Else, when tail f14 (the tail starts at record +0x348) is 0 and f18 is 1, it sets f56 to (tail fA + 0x800) &
- * 0xFFF and copies the position triple at tail +0xC into pos. In the two copy cases f1C/f20/f24 are set to the pos words shifted left 16.
- * Then it moves with func_8002FEA4(rec, f44, 0, 0) and decrements tail f18. At 0 it sets f64 = (f56 + 0x800) & 0xFFF, flips tail f16 (1 -
- * f16) and sets state 1. Otherwise it decrements tail f8: at 0 it sets state 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is
- * nonzero (low byte) it sets fAC from func_8010FCC8(f02), reloads f8 with 0x3C and sets state 6. */
+/* Steps movement and two countdowns, snapping the record position at the turn gates.
+ * Calls movement, player-front and animation helpers; updates heading and state.
+ * The actor's game identity is unknown. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Independent assembly model: src/pc/functest/st05_func_8010E244.c; the redundant reload branch still prevents MATCHING. */
 void func_8010E244(StgRec *rec) {
     StgSubTail *tail;
 
