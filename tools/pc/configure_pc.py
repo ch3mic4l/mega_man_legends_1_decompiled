@@ -187,6 +187,9 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
                     ("src/main/game_800485E4.c", "func_800534E0", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
+                    # Queued contact tests: same-object doubles forward outside the fixture.
+                    ("src/main/game_800485E4.c", "Contact_move_target", "real"),
+                    ("src/main/game_800485E4.c", "func_80051F08", "real"),
                     # func_8003A918 (the lit item), called by func_8003A744 in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
                     # the four callees of func_8003B5B4 (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: src/pc/functest/func_8003B5B4.c; one hook, ft_hook_func_8003B5B4); func_8003B360 and func_8003B540 (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c

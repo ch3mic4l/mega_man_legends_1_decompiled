@@ -76,3 +76,12 @@ fixture also passes 21,701 checks with the shared VSync dispatch.
 ## Remaining ranking
 
 To be updated after retries; the inventory is the authoritative start measurement.
+
+### func_80051BE4 fixture first
+
+The new instruction-derived queue oracle covers signed kinds and arguments, all eight
+valid kinds, invalid kinds, self-skip, empty queues, call-time work-block images,
+result truncation, retry exits and queue resets. Callee doubles fingerprint the full
+RAM image at every call and mutate an object coordinate; final RAM is compared byte
+for byte. Baseline and restoration pass 3,370 checks. Reducing the retry cap from nine
+to eight fails 346 checks (exit 1). This fixture is committed before production retry.
