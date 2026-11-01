@@ -40,11 +40,11 @@ void func_800D8854(StgRec *r) {
     s32 y;
     s32 z;
 
-    r->f00 |= 6;
-    r->f06 |= 0x20;
     r->fC4 = 0;
     *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
     r->f78 = PS1_A(D_800D9008);
+    r->f00 |= 6;
+    r->f06 |= 0x20;
     if (r->f03 & 0x40) {
         rot.vx = r->f66;
     } else {
