@@ -1,0 +1,67 @@
+# m7-stagesingle4 r1: single-copy stage FUNCTIONALs (st09/st0e/st13/st14/st1a/st1d)
+
+Range base: `7cfc12d23` (merge of master `00e4d09f4`). No compiler flags or cuts changed.
+
+## Census (step 0)
+
+Every FUNCTIONAL of the six overlays that belongs to no family of 2+ copies (`tools/families.py --json`):
+52 functions (st09 2, st0e 4, st13 3, st14 2, st1a 31, st1d 10). Lines off are from
+`tools/diff.py FUNC --nonmatching --unit <unit>` at the base, measured on the current
+`#ifdef NON_MATCHING` body, which may hold a device: a 0 means that body matches only with
+its device. Sorted by lines off, then by size. "Earlier rounds" are the `docs/hard*.md`
+records; "in" means a new angle is left, "far" means it is in but beyond this round's reach.
+
+| overlay | function | bytes | lines off | earlier rounds | permuter run | in / excluded |
+|---|---|---|---|---|---|---|
+| st1a | `func_801146D8` | 932 | 0 | devsweep2:439, repromote2 | n | in: the C body matches only with a register-steering local; measure the plain form |
+| st1a | `func_80119320` | 1012 | 0 | devsweep1:60, swfix26, sweep98 | y (func_80105118's run) | in: plain form 2 lines (brightness constant loaded after the counter); look for a natural source of the constant |
+| st1a | `func_8011BC80` | 136 | 1 | devsweep2:49, repromote3, farmhits25 | y (found only the parked `one`) | in: plain form 9 lines; D4 parked constant |
+| st1a | `func_8012AD08` | 344 | 1 | devsweep2:444/679 | n | in: register-steering local and store-order device (`f14`); measure the plain form |
+| st1a | `func_80117B0C` | 76 | 2 | stageasm1, farmhits12, stageasm42 | y (121k iterations, nothing) | excluded: the target reads `f08` through a0 after `move a0,s0`, an ABI/extra-argument shape (stageasm42); dead end |
+| st1a | `func_8010693C` | 144 | 2 | devsweep2 (D4) | n | in: plain form 9 lines, 140 vs 144 B (`mask = -3` parked) |
+| st1a | `func_80105DD8` | 152 | 2 | devsweep2 (D4) | y (score 0 only with `new_var`/`2 ^ 0` devices) | in: plain form 12 lines, 148 vs 152 B |
+| st1a | `func_80119714` | 996 | 2 | devsweep1:61, stageasm42 | y (func_80105118's run) | in: as func_80119320 |
+| st1a | `func_8012ABE0` | 296 | 3 | farmhits25 | y (2260, no output) | in: plain form 2 lines (`d * 0x10101` written as shifts) |
+| st1a | `func_8011BA74` | 524 | 4 | swfixst1b | y (farm: parked-constant form, rejected) | in: the cancelling `*0x100>>16` selects lh; 4 lines plain |
+| st14 | `func_8010CDB0` | 1076 | 4 | ovlbig1, stageasm45, claims:346 | y (ontvz0xx, 1435) | in: `mflo` placement at two sites, 4 lines |
+| st1a | `func_801022DC` | 348 | 7 | stageasm42 | n | in: register allocation and packet-pointer scheduling; the `[][7]` form is out of bounds |
+| st14 | `func_80105578` | 708 | 7 | stageasm45, stageasm55, sweep100:16 | y (r0c6flaq, 133k; improved only with a device) | excluded: the permuter's only gain is a device; recorded dead end (stageasm55) |
+| st1a | `func_8011C260` | 868 | 7 | devsweep2:440, farmhits25:62 | y (junk devices) | excluded: register-steering and store-order devices; permuter output only devices |
+| st13 | `func_80107D40` | 96 | 9 | farmhits1/5/7 | y (hit reads an unset local) | excluded: the only hit is UB (unset local); the honest form is 9 lines; dead end |
+| st1d | `func_8010D27C` | 424 | 9 | stageasm42:92 | n | in: D7 comment in place; 9 lines |
+| st1a | `func_801254E8` | 228 | 12 | smallasm1:38, several | y | excluded: constants held in a1/a0 and the store order are devices (parked constants); dead end |
+| st1d | `func_8010253C` | 216 | 13 | stageasm7 | n | excluded: D7 held pointer; 13 lines inlined, recorded |
+| st1d | `func_80102864` | 400 | 13 | stageasm23, sw29 | y (305 after 62k) | excluded: statement-order device; permuter run |
+| st1a | `func_80122268` | 480 | 13 | sw29 (D5 pad) | n | in: without the `pad[10]` it is 6 lines (frame 0x18 vs 0x40) |
+| st1d | `func_80101DFC` | 268 | 14 | stageasm7 | n | excluded: D7 single-use held pointer (recorded cause) |
+| st13 | `func_80102280` | 628 | 15 | stageasm49 | n | excluded: store-order device; stageasm49 retained 15 |
+| st1a | `func_8012C1C0` | 104 | 17 | stageasm42 | n | in: many forms tried, 17 unchanged; far |
+| st0e | `func_80102104` | 208 | 17 | farmhits6:28, smallasm1:25, stageasm8/22/39 | n | excluded pending a ruling: the honest form matches, but its last call `func_801021D4(arg0)` passes one argument to a handler of the table type `(StgRec *, s32, s32)` (question in the report) |
+| st09 | `func_80105870` | 356 | 17 | stageasm49 | n | in: 17 retained; far |
+| st1d | `func_8010CF78` | 268 | 18 | stageasm23, sw29 | n | in: without the `objs[2]` frame local it is 9 lines, 260 vs 268 B |
+| st0e | `func_80104F10` | 400 | 20 | several rounds | n | in: 20 unchanged; far |
+| st1a | `func_80103CB8` | 532 | 21 | smallasm2 | n | excluded: needs the source address translated before the allocator call and held (5 lines with that device, 21 plain) |
+| st1a | `func_80125628` | 536 | 21 | smallasm2 | n | excluded: identical arms kept apart (device) |
+| st1a | `func_80121ED4` | 300 | 22 | smallasm2:12, stageasm1/24/42, swfixst1a | n | excluded: needs the held base `s1 = arg0 + 0x88` (D7); typed sub-record gives identical output |
+| st1a | `func_80129BD8` | 336 | 22 | farmhits24, stageasm1/24/42 | y (farmhits24) | in: 22 lines; far |
+| st13 | `func_8010D928` | 208 | 23 | smallasm1:58, stageasm18/32/49, sweep90 | n | excluded: the symbol split cuts the function (shared tail entered from func_80106A9C); splat fix first |
+| st1a | `func_8010441C` | 532 | 27 | smallasm2, sw29, swfixst1b | y (vay5xhed) | excluded: D4 `mask = ~2` parked; farm run done |
+| st1a | `func_80122A24` | 420 | 30 | farmhits14, stageasm1/24/42, sw29 | n | excluded: D5 frame pad `pad[4]` (16 lines without it) |
+| st0e | `func_8010E8A0` | 372 | 33 | smallasm2:34 | n | in: 33 lines; far |
+| st0e | `func_801081AC` | 300 | 34 | farmhits24, stageasm8/22/39/41/47 | y (farmhits24) | excluded: recorded single-use +0xCC view and toggle scheduling (stageasm47) |
+| st1a | `func_801066A0` | 668 | 36 | dwaudit, stageasm42, swfixst1b | y (dwaudit, best 170) | excluded: empty do/while around the stores (dwaudit) |
+| st1a | `func_8011C080` | 480 | 37 | smallasm2, stageasm24/42/52 | y (several farm searches) | in: 48 lines; far |
+| st1a | `func_80129714` | 252 | 44 | smallasm1, stageasm1/24/42, sweep90, swfixst1a | n | excluded: six packet constants parked in s1..s6 and a punned read (device, UB) |
+| st1d | `func_8010B77C` | 340 | 44 | smallasm2:13, stageasm7, sw29 | n | excluded: D7 early-address `s2 = arg0 + 0x308` (15 lines inlined) |
+| st1a | `func_8011CB80` | 716 | 45 | farmhits17, stageasm42/52 | y (farmhits17) | in: 45 lines; far |
+| st1a | `func_80103ECC` | 876 | 46 | dwaudit, ovlbig1/3 | y (dwaudit, best 110) | excluded: the fog/colour stores match only with a device (dwaudit) |
+| st1d | `func_80102B54` | 520 | 47 | smallasm2, stageasm7/23/42, sw29 | n | excluded: statement-order device (`next = state + 1` before the flag clear; 12 lines without) |
+| st1a | `func_80121968` | 684 | 51 | farmhits17, stageasm42/52 | n | in: 51 lines; far |
+| st1a | `func_80121C14` | 704 | 56 | farmhits17, stageasm42/52 | y (farmhits17) | in: 56 lines; far |
+| st1a | `func_80129EC4` | 536 | 62 | smallasm2, stageasm42, swfixst1b, ptrorder | n | excluded: skipped-device group (smallasm2) |
+| st1a | `func_801226E4` | 832 | 91 | ovlbig1/3, stageasm42, sw29 | n | excluded: position-update tail statement order (sw29) |
+| st1a | `func_8011BDD8` | 680 | 112 | farmhits17, stageasm42/52 | n | in: 112 lines; far |
+| st1d | `func_80100920` | 1304 | 117 | stageasm7/23/36/42 | n | excluded: unused frame locals (device, swarm31) |
+| st1d | `func_80111D78` | 1248 | 142 | stageasm42/52, sweep74/99 | n | in: 142 lines; far |
+| st09 | `func_801196C0` | 924 | 181 | farmhits23, ovlbig1, stageasm33/49/53 | n | in: 181 lines; far |
+| st1d | `func_801113A4` | 936 | 182 | ovlbig1, stageasm42/52, sweep67/72 | n | in: 182 lines; far (spawner relatives non-identical) |
