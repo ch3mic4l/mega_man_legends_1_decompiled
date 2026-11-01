@@ -15,7 +15,11 @@
 #include "rendtest.h"
 #include "r4.h"
 
-void func_800267AC(void *block, s32 mode);
+#ifndef MODEL_WALK_TARGET
+#define MODEL_WALK_TARGET func_800267AC
+#define MODEL_WALK_TEST functest_func_800267AC
+#endif
+void MODEL_WALK_TARGET(void *block, s32 mode);
 
 #define BITMAP 0x150000u
 #define RECORDS 0x151000u
@@ -132,7 +136,12 @@ static void run(u32 kind, u32 selected, s32 z, u32 scale, u32 pad, u32 mode, s32
     wr(g_scratch, 0x4C, PS1_KSEG0_BASE | RECORDS);
     g_scratch[0x74] = (u8)scale;
     for (i = 0; i < NWORD; i++) {
-        u32 bits = kind == 2 ? 0xFFFFFFFFu : kind == 4 ? random_word() & random_word() : 0;
+        u32 bits = kind == 2 ? 0xFFFFFFFFu : 0;
+        if (kind == 4) {
+            u32 first = random_word();
+            u32 second = random_word();
+            bits = first & second;
+        }
         if ((kind == 1 || kind == 3) && i == selected / 32u) bits = 1u << (31u - selected % 32u);
         wr(ps1ram, BITMAP + i * 4, bits);
     }
@@ -168,7 +177,7 @@ static void run(u32 kind, u32 selected, s32 z, u32 scale, u32 pad, u32 mode, s32
     memcpy(g_scratch, before_sp, sizeof(before_sp));
     pc_gte_set_regs(before_gte);
     next_call = 0;
-    func_800267AC(ps1ram + BITMAP, (s32)mode);
+    MODEL_WALK_TARGET(ps1ram + BITMAP, (s32)mode);
     FT_CHECK(next_call == ncalls);
     FT_CHECK(memcmp(ps1ram, wanted_ram, sizeof(wanted_ram)) == 0);
     FT_CHECK(memcmp(g_scratch, wanted_sp, sizeof(wanted_sp)) == 0);
@@ -176,7 +185,7 @@ static void run(u32 kind, u32 selected, s32 z, u32 scale, u32 pad, u32 mode, s32
     FT_CHECK(memcmp(got_gte, wanted_gte, sizeof(got_gte)) == 0);
 }
 
-void functest_func_800267AC(void) {
+void MODEL_WALK_TEST(void) {
     static const s32 depths[] = {-1, 0, 0xAF0, 0xAF1, 0xAF2, 0x1C20, 0x1C21, 0x1C22};
     static const u32 indices[] = {1, 31, 32, 33, 1023, 1024, 2047};
     static const u32 shifts[] = {0, 1, 31, 32, 33, 255};
@@ -192,8 +201,14 @@ void functest_func_800267AC(void) {
         for (j = 0; j < sizeof(indices) / sizeof(indices[0]); j++)
             for (s = 0; s < sizeof(shifts) / sizeof(shifts[0]); s++)
                 for (p = 0; p < 2; p++) run(3, indices[j], depths[d], shifts[s], p, (d + j) % 4, 0);
-    for (j = 0; j < 100; j++) run(4, 0, (s32)(random_word() % 16000u) - 8000, random_word() % 40u,
-                                  random_word() % 2u, random_word() % 4u, (s32)(random_word() % 201u) - 100);
+    for (j = 0; j < 100; j++) {
+        s32 z = (s32)(random_word() % 16000u) - 8000;
+        u32 scale = random_word() % 40u;
+        u32 pad = random_word() % 2u;
+        u32 mode = random_word() % 4u;
+        s32 translation = (s32)(random_word() % 201u) - 100;
+        run(4, 0, z, scale, pad, mode, translation);
+    }
     memcpy(ps1ram, saved_ram, sizeof(saved_ram));
     memcpy(g_scratch, saved_sp, sizeof(saved_sp));
     pc_gte_set_regs(saved_gte);

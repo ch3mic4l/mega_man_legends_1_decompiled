@@ -26,6 +26,13 @@ typedef s32 FtHit37694(u8 *, s32);
 typedef void FtVectorNormalS(VECTOR *, SVECTOR *);
 extern FtHit37694 *ft_hook_hit37694;
 extern FtVectorNormalS *ft_hook_VectorNormalS;
+/* Primitive lighting fixture; NULL hooks always call the library implementation. */
+typedef void FtOuterProduct(VECTOR *, VECTOR *, VECTOR *);
+typedef s32 FtVectorNormal(VECTOR *, VECTOR *);
+typedef void FtNormalColour(SVECTOR *, CVECTOR *, CVECTOR *);
+extern FtOuterProduct *ft_hook_OuterProduct0;
+extern FtVectorNormal *ft_hook_VectorNormal;
+extern FtNormalColour *ft_hook_NormalColorCol;
 
 /* Cone probe for st19_func_80104124. */
 typedef s32 FtCone(VECTOR *, s32, s32, VECTOR *, s32, s32);
@@ -498,6 +505,12 @@ extern FtStage34Step *ft_hook_stage34_step;
 /* st0e marker initialization/reset: map entry lookup, cross-object call. */
 typedef s32 FtMapValue(s32, s16 *);
 extern FtMapValue *ft_hook_func_80048D08;
+
+typedef MATRIX *FtTransposeMatrix(MATRIX *, MATRIX *);
+typedef VECTOR *FtApplyMatrixLV(MATRIX *, VECTOR *, VECTOR *);
+extern FtTransposeMatrix *ft_hook_TransposeMatrix;
+extern FtApplyMatrixLV *ft_hook_ApplyMatrixLV;
+
 extern int ft_st0c_walker_wrap;
 extern int ft_famport2_actor_wrap;
 #endif
