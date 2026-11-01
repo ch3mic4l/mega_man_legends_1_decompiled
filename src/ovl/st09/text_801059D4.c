@@ -1410,8 +1410,6 @@ void func_8010870C(ObjHdr *h) {
  * of the per-kind record. Then it branches on byte +3: kind 1 with the scene flag (the number at +0x37C, Sce_flag_test) clear starts the actor in state 1 / 4 with the
  * state byte 0xFF and f00 bit 1 cleared; every other case puts the height on the ground (func_80048E6C) with f09 = 1 (0 for kind 0); both select animation 0
  * (func_800322A8). Ends with the colour f15E = 0x4210. What the sub-record's fields stand for is not decoded. Proposed name: Stg09_actor_init_b (docs/naming.md). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_801088B0.c); not matched, 4 differing lines (docs/hard-m7-stops9.md). */
 void func_80036478(u8 *, u8, u32);
 s32 Sce_flag_test(u32);
 extern u8 D_8011DFAC[];
@@ -1419,6 +1417,7 @@ extern u8 D_8011DFAC[];
 void func_801088B0(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* the state table D_8011DF88 calls it with a byte pointer */
     s32 hit_points;
+    Stg09Obj *effect = (Stg09Obj *)(obj + 0x35C); /* PS1-layout: the embedded object passed to func_800341BC */
 
     actor->f54 = 0;
     actor->f58 = 0;
@@ -1430,8 +1429,8 @@ void func_801088B0(u8 *obj) {
     actor->sub.flags = 0xE;
     *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x35C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x360) = 0; /* PS1-layout */
+    effect->w0 = 0; /* PS1-layout */
+    effect->w4 = 0; /* PS1-layout */
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     *(s16 *)((u8 *)actor + 0x37E) = 4; /* PS1-layout */
     *(s16 *)((u8 *)actor + 0x37C) = actor->pos.w; /* PS1-layout */
@@ -1475,9 +1474,6 @@ void func_801088B0(u8 *obj) {
     }
     actor->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_801088B0);
-#endif
 
 extern u32 D_8011DF94[];
 s32 func_80109C94(StgRec *);
