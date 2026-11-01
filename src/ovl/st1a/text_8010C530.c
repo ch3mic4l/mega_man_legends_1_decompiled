@@ -686,47 +686,49 @@ void func_8010D7AC(ObjHdr *hdr) {
 
 extern u8 D_80131E50[];
 
-void func_8010D7E8(StgRec *r) {
+/* Sets shield and motion fields from the actor type descriptor, including life and flags.
+ * Runs bank/model setup and the animation helper, then enters state 1. */
+void Stg_actor_init(StgRec *actor) {
     typedef struct { u32 f00, f04, pad08[2], f10, f14; } ActorMotionWords;
     PS1_LAYOUT(ActorMotionWords, 0x18);
-    ActorMotionWords *motion = (ActorMotionWords *)((u8 *)r + 0x358); /* PS1-layout */
-    u32 w;
-    u8 life;
+    ActorMotionWords *motion = (ActorMotionWords *)((u8 *)actor + 0x358); /* PS1-layout */
+    u32 type_flags;
+    u8 type_life;
 
-    *(u16 *)((u8 *)r + 0x158) /* PS1-layout: first shield halfword */ = 0x200;
-    *(u16 *)((u8 *)r + 0x15A) /* PS1-layout: second shield halfword */ = 0x200;
-    r->f15C = 0x200;
-    r->f15E = 0x4210;
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
-    r->f50 = 0;
-    r->f4E = 0;
-    r->f4C = 0;
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
-    func_80036478((u8 *)r + 0x348 /* PS1-layout */, 4, -0x60);
-    r->f78 = PS1_A(D_80131E50);
-    life = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8];
-    r->f74 = 0;
-    r->fB0 = (u32)life << 4;
-    r->f6E = r->fB0;
-    r->fB2 = 0;
+    *(u16 *)((u8 *)actor + 0x158) /* PS1-layout: first shield halfword */ = 0x200;
+    *(u16 *)((u8 *)actor + 0x15A) /* PS1-layout: second shield halfword */ = 0x200;
+    actor->f15C = 0x200;
+    actor->f15E = 0x4210;
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    actor->f50 = 0;
+    actor->f4E = 0;
+    actor->f4C = 0;
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    func_80036478((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
+    actor->f78 = PS1_A(D_80131E50);
+    type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
+    actor->f74 = 0;
+    actor->fB0 = (u32)type_life << 4;
+    actor->f6E = actor->fB0;
+    actor->fB2 = 0;
     motion->f00 = 0;
     motion->f04 = 0;
     motion->f10 = 0;
     motion->f14 = 0;
-    w = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000;
-    r->f37C = 0x100;
-    r->f37E = 0x40;
-    *(u32 *)((u8 *)r + 0x378) /* PS1-layout: the word over f378 and f37A */ = w;
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 = 1;
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB] | 0x01000000;
+    actor->f37C = 0x100;
+    actor->f37E = 0x40;
+    *(u32 *)((u8 *)actor + 0x378) /* PS1-layout: the word over f378 and f37A */ = type_flags;
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 
 /* Per-frame step of a stage object (its kind is not known; the mode handlers are the table D_80131E5C, indexed by f09): saves the position, fixed-point position and rotation

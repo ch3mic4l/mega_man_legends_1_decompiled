@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010D7E8` of the st1a overlay (src/ovl/st1a/text_8010C530.c; the C symbol of the PC build is st1a__func_8010D7E8; the same asm is st09's func_8010D5C0 and
- * st14's func_8010B714, which differ only in the address stored at +0x78): the set-up of an actor record. The asm (func_8010D7E8.s of the matching build's split, 300 bytes), in order, s0 = the record:
+/* Equivalence test of the FUNCTIONAL `Stg_actor_init` of the st09 overlay (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__Stg_actor_init; the same asm is st1a's Stg_actor_init and
+ * st14's Stg_actor_init, which differ only in the address stored at +0x78): the set-up of an actor record. The asm (Stg_actor_init.s of the matching build's split, 300 bytes), in order, s0 = the record:
  *   - v1 = lbu 0(s0); halfwords 0x158, 0x15A, 0x15C = 0x200, 0x15E = 0x4210; halfwords 0x54, 0x58, 0x48, 0x46, 0x44, 0x50, 0x4E, 0x4C = 0; byte 0 = v1 | 2 (stored in the delay slot of the jal);
- *   - func_8002F9C4(rec, 0); func_80036478(rec + 0x348, 4, -0x60); word 0x78 = 0x80131E50 (D_80131E50);
+ *   - func_8002F9C4(rec, 0); func_80036478(rec + 0x348, 4, -0x60); word 0x78 = 0x8011E0A8 (D_8011E0A8);
  *   - v0 = type[8] where type = the word at (D_80098844 + 4 * lbu 2(s0)) taken as an address, D_80098844 being the address of the pointer table; byte 0x74 = 0; D_80098844 is read again;
  *     halfwords 0xB0 and 0x6E = v0 << 4; lbu 2(s0) is read again; halfword 0xB2 = 0; words 0x358, 0x35C, 0x368, 0x36C = 0; the type record is looked up again (with the pointer loaded before the
  *     stores to 0xB0) and its byte +0xB is read (after the clears); halfwords 0x37C = 0x100, 0x37E = 0x40; word 0x378 = byte | 0x01000000 (stored in the delay slot of the next jal);
@@ -29,7 +29,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1a__func_8010D7E8(StgRec *r);
+void st09__Stg_actor_init(StgRec *r);
 
 #define TAB1 0x00098844u /* D_80098844: the address of the pointer table */
 #define PT 0x001A0000u   /* the pointer table */
@@ -132,7 +132,7 @@ static void model(u8 *im, Log *l, unsigned flaw) {
             r[0] = (u8)(b0 | 2u); /* PS1-layout */
         log_call(l, im, FTG_6478, REC + 0x348, 4, 0xFFFFFFA0LL);
     }
-    wr32(r + 0x78, flaw == 8 ? (PS1_KSEG0_BASE + 0x131E54u) : (PS1_KSEG0_BASE + 0x131E50u)); /* PS1-layout */
+    wr32(r + 0x78, flaw == 8 ? (PS1_KSEG0_BASE + 0x11E0ACu) : (PS1_KSEG0_BASE + 0x11E0A8u)); /* PS1-layout */
     v0 = im[type_off(im) + 8];
     if (flaw != 13)
         r[0x74] = 0; /* PS1-layout */
@@ -202,23 +202,23 @@ static int run_case(const char *what, u32 seed, unsigned place, unsigned t, unsi
     clog.n = 0;
     curlog = &clog;
     ft_gen_hook = gen;
-    st1a__func_8010D7E8((StgRec *)(ps1ram + REC));
+    st09__Stg_actor_init((StgRec *)(ps1ram + REC));
     ft_gen_hook = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
-        fprintf(stderr, "st1a func_8010D7E8 (%s, seed %u, place %u): the call log differs (%d calls, model %d)\n", what, seed, place, clog.n, mlog.n);
+        fprintf(stderr, "st09 Stg_actor_init (%s, seed %u, place %u): the call log differs (%d calls, model %d)\n", what, seed, place, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st1a func_8010D7E8 (%s, seed %u, place %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, place, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st09 Stg_actor_init (%s, seed %u, place %u): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, seed, place, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st1a func_8010D7E8 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st09 Stg_actor_init (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -231,13 +231,13 @@ static int run_case(const char *what, u32 seed, unsigned place, unsigned t, unsi
 
         if (place == 3)
             want6e = (u32)keep_ram[REC + 0x66 + 8] << 4;
-        if (rd32(r + 0x78) != (PS1_KSEG0_BASE + 0x131E50u) || rd16(r + 0x6E) != (u16)want6e || rd16(r + 0xB0) != (u16)want6e || rd32(r + 0x378) != want378 || /* PS1-layout */
+        if (rd32(r + 0x78) != (PS1_KSEG0_BASE + 0x11E0A8u) || rd16(r + 0x6E) != (u16)want6e || rd16(r + 0xB0) != (u16)want6e || rd32(r + 0x378) != want378 || /* PS1-layout */
             r[0] != (keep_ram[REC] | 2) || r[8] != 1 || r[9] != 0 || r[0xA] != 0 || r[0xB] != 0 || rd32(r + 0x358) != 0 || rd32(r + 0x35C) != 0 || rd32(r + 0x368) != 0 || /* PS1-layout */
             rd32(r + 0x36C) != 0 || rd16(r + 0x37C) != 0x100 || rd16(r + 0x37E) != 0x40 || rd16(r + 0x15E) != 0x4210 || clog.n != 3) { /* PS1-layout */
             /* PS1-layout: the words +0x78, +0x378 and the halfword +0x6E, for the message */
             u32 got78 = rd32(r + 0x78), got378 = rd32(r + 0x378), got6e = rd16(r + 0x6E);
 
-            fprintf(stderr, "st1a func_8010D7E8 (%s, seed %u, place %u): by construction: a field is wrong (+0x78 %08X, +0x378 %08X want %08X, +0x6E %04X want %04X)\n", what, seed, place, got78, got378, want378,
+            fprintf(stderr, "st09 Stg_actor_init (%s, seed %u, place %u): by construction: a field is wrong (+0x78 %08X, +0x378 %08X want %08X, +0x6E %04X want %04X)\n", what, seed, place, got78, got378, want378,
                     got6e, want6e & 0xFFFF);
             ok = 0;
         }
@@ -256,7 +256,7 @@ static int run_case(const char *what, u32 seed, unsigned place, unsigned t, unsi
     return ok;
 }
 
-void functest_st1a_func_8010D7E8(void) {
+void functest_st09_Stg_actor_init(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -275,7 +275,7 @@ void functest_st1a_func_8010D7E8(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st1a func_8010D7E8: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st09 Stg_actor_init: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);

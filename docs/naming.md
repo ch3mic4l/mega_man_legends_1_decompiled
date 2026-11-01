@@ -2599,3 +2599,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st1d (7 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 37 functions (90 mappings). Unknown meanings keep their names; no code, layout or type change. |
 | st0b (3 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 16 functions (29 mappings). Unknown meanings keep their names; no code, layout or type change. |
 | st14 (5 files) | other names unchanged | comments / locals | 10 short comments; locals or parameters named in 7 functions (11 mappings). Unknown meanings keep their names; no code, layout or type change. |
+
+## m7-stagefam1 r1: shared actor setup
+
+| Source | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| st09 `0x8010D5C0`, st14 `0x8010B714`, st1a `0x8010D7E8` | `Stg_actor_init` | func, MATCHING | One comment and local names (`actor`, `motion`, `type_life`, `type_flags`) across all three identical setup routines. Initialises shield/motion, life and descriptor flags, then animation/state. All existing PC tests retained under the shared name. |
