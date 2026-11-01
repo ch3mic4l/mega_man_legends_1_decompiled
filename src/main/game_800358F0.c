@@ -203,8 +203,7 @@ void func_8003606C(void) {
                 s32 dx = (records[i].pos.x - at.x) >> 1;
                 s32 dz = (records[i].pos.z - at.z) >> 1;
                 u32 d;
-                d = (u32)(dx * dx);
-                d += (u32)(dz * dz);
+                d = (u32)(dx * dx) + (u32)(dz * dz);
                 if (d > 0x10000000) records[i].distance[p] = -1;
                 else records[i].distance[p] = d << 2;
             }
@@ -215,8 +214,7 @@ void func_8003606C(void) {
                 s32 dx = (records[i].pos.x - at.x) >> 1;
                 s32 dz = (records[i].pos.z - at.z) >> 1;
                 u32 d;
-                d = (u32)(dx * dx);
-                d += (u32)(dz * dz);
+                d = (u32)(dx * dx) + (u32)(dz * dz);
                 if (d > 0x10000000) records[i].distance[p] = -1;
                 else records[i].distance[p] = d << 2;
             }
@@ -227,8 +225,7 @@ void func_8003606C(void) {
                 s32 dx = (records[i].pos.x - at.x) >> 1;
                 s32 dz = (records[i].pos.z - at.z) >> 1;
                 u32 d;
-                d = (u32)(dx * dx);
-                d += (u32)(dz * dz);
+                d = (u32)(dx * dx) + (u32)(dz * dz);
                 if (d > 0x10000000) records[i].distance[p] = -1;
                 else records[i].distance[p] = d << 2;
             }
