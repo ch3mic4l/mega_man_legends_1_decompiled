@@ -52,7 +52,7 @@ void functest_st08_func_80108040(void) {
     for (flags = 0; flags < 256; flags++) for (si = 0; si < 3; si++)
     for (pi = 0; pi < 5; pi++) for (change = 0; change < 2; change++) {
         memset(r, 0xa5, sizeof saved);
-        r[0] = flags;
+        r[0] = flags; /* PS1-layout */
         r[8] = states[si]; /* PS1-layout */
         memcpy(first, r, sizeof first);
         first[0] |= 2;
