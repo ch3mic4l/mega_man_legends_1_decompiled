@@ -572,13 +572,13 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
-/* Initialisation: ORs mask 0x2 into f00, calls func_8002F9C4(rec, 0), zeroes the words at +0x44, +0x48, +0x58, +0x60, +0x64 and
- * +0x74, f54, f5C, f70, f78 and the word at sub (+0x308), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200, copies rot and pos to
- * rot2 and pos2 and sets fix and fix2 to pos shifted left 16. The byte at +0x35A is 0, the byte at +0x358 is D_80113B1C[0] and the byte at
- * +0x359 is D_80113B1D[byte(+0x35A) * 2]; it calls func_800322A8(rec, byte(+0x358), 0), sets f10 to the address of D_80113B24 and adds 1 to
- * f08. */
+/* Register this object, initialize its motion, bounds and animation, then
+ * advance its state. The initial position and rotation become the saved copies.
+ * Proposed name: Stg_init_scripted_motion. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: unexplained x/z/y store order and scheduler locals remain.
+ * The plain motion-pair form differs by 6 lines (320 / 320 B); independent
+ * st08_func_80108040 fixture covers calls, vector copies and signed scaling. */
 void func_80108040(StgRec *rec) {
     /* tx/ty/tz: the shifted position is kept in a local and stored to fix2 then fix, as the original does; z is written before y, the order that
      * gives the original scheduling of the three halfword loads */
