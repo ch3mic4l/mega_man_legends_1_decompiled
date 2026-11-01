@@ -2582,3 +2582,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `shl_06 func_800D8A6C` | proposal: `Shl_update_cycling_shot` | func / locals | Readable header and shot locals distinguish the handler argument from its motion record. Remains FUNCTIONAL. |
 
 | `shl_06 func_800D8854` | proposal: `Shl_spawn_spread_shots` | func / locals | Readable shot, aim, spread and child locals describe the allocation and launch sequence. Remains FUNCTIONAL. |
+
+| `support 0x801D9C74` | proposal: `Support_update_weapon_list` | func / locals | Updates weapon-menu records and draws the cursor, gauges and panels; readable selection, record, primitive and link locals. Remains FUNCTIONAL with the independent overlap fixture. |
