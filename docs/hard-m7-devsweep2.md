@@ -35,7 +35,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80014394 | main | c MATCHING at -G0 (D1 amendment 2026-10-28, sixteenth; was FUNCTIONAL) | devicelint D4, a zero parked in a local read eight times; m7-repromote3: plain form 27 differing lines, 480 vs 472 B (score 798) | 93f954d9e |
 | func_80111718 | st00 | c FUNCTIONAL | devicelint D4, -1 parked in a local; m7-repromote3: plain form (0xFF constants in place of `none`): 43 differing lines, 244 vs 248 B | 3a3f60a8d |
 | func_80100694 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 12 differing lines (score 275) | b8ba5c4bf |
-| func_801018DC | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 14 differing lines (score 70), 4 B longer | b8ba5c4bf |
+| func_801018DC | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form 14 differing lines (score 70), 4 B longer; 2026-11-01 MATCHING (m7-stagesingle1-r1): the byte is re-read through f28 for the store instead of a pointer local, the masked value held in an int | b8ba5c4bf |
 | func_80101CC0 | st02 | c FUNCTIONAL | devicelint D4, constants parked in locals; m7-repromote3: plain form (literal 2, one arm): 4 differing lines (score 220) | b8ba5c4bf |
 | func_801047E0 | st07 | c FUNCTIONAL | devicelint D4, 1 parked in a local; m7-repromote3: plain form 27 differing lines (score 1010) | bd0bce93c |
 | func_80108D18 | st08 | c FUNCTIONAL | devicelint D4/D10, a zero in an s16 local added and tested; m7-repromote3: plain form 46 differing lines, 440 vs 472 B (score 1053) | 237f9c932 |

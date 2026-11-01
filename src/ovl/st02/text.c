@@ -1043,25 +1043,18 @@ void func_8010189C(StgHdlRec *h) {
 
 /* Setup step of a scene: on its first frame (f10 == 0) it clears bit 1 of the first byte of the object at f28 (three
  * times, as the original does), places two markers with func_80104448 and starts mode 3; on frame 0x3B it fades in.
- * Not matched without a device: the original keeps -3 in one register for the three masks and the first call's fifth
- * argument; a literal ~2 folds the masks to andi 0xFD and loads -3 again for the call (a local holding -3 matches). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form, 14 lines off, 256 / 256 B (docs/hard-m7-stageasm19.md); the PS1 build is INCLUDE_ASM. Equivalence: src/pc/functest/st02_func_801018DC.c. */
+ * The masked byte goes through an int, so -3 stays in one register for the masks and the first call's fifth argument. */
 void func_801018DC(StgHdlRec *scene) {
     s16 spawn_pos[3];
-    u8 *obj;
     s32 bits;
 
     if (((StgRec *)scene)->f10 == 0) {
-        obj = PS1_P(u8, ((StgRec *)scene)->f28);
-        bits = *obj & ~2;
-        *obj = bits;
-        obj = PS1_P(u8, ((StgRec *)scene)->f28);
-        bits = *obj & ~2;
-        *obj = bits;
-        obj = PS1_P(u8, ((StgRec *)scene)->f28);
-        bits = *obj & ~2;
-        *obj = bits;
+        bits = *PS1_P(u8, ((StgRec *)scene)->f28) & ~2;
+        *PS1_P(u8, ((StgRec *)scene)->f28) = bits;
+        bits = *PS1_P(u8, ((StgRec *)scene)->f28) & ~2;
+        *PS1_P(u8, ((StgRec *)scene)->f28) = bits;
+        bits = *PS1_P(u8, ((StgRec *)scene)->f28) & ~2;
+        *PS1_P(u8, ((StgRec *)scene)->f28) = bits;
         spawn_pos[0] = 0x12C;
         spawn_pos[1] = -0x1F4;
         spawn_pos[2] = 0x1900;
@@ -1076,9 +1069,6 @@ void func_801018DC(StgHdlRec *scene) {
         func_8002EE90(0x40, 0x80);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", func_801018DC);
-#endif
 
 u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
