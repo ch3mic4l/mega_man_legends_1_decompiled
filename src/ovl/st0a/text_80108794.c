@@ -2109,8 +2109,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BECC);
 typedef struct {
     u16 flags;      /* 0x440 */
     u8 pad02[0x40];
-    u16 f42;        /* 0x482 */
-    u16 f44;        /* 0x484 */
+    u16 turn;       /* 0x482: an angle, turned by half a circle when the player is outside the window */
+    u16 facing;     /* 0x484: the base of the bearing window func_80031DCC tests the player against */
 } StgF440Blk;
 typedef struct {
     u8 pad0[0x440];
@@ -2118,7 +2118,7 @@ typedef struct {
 } StgRecF440;
 STATIC_ASSERT(sizeof(StgRecF440) == 0x486, stgrecf440_size);
 
-s32 func_8010E8A0(StgRecF440 *arg0);
+s32 func_8010E8A0(StgRecF440 *actor);
 
 void func_8010ED90(StgRec *, s32);
 s32 func_8010EF3C(StgRec *arg0);
@@ -3333,17 +3333,18 @@ void func_8010E590(StgRec *arg0) {
 extern s8 D_800B5226;
 extern s32 D_800B5270;
 
-/* Clears bit 7 of f440 when D_800B5226 is set and D_800B5270 is this record, or when func_80031DCC returns nonzero for the
- * vector at +0x1C and the player's fix; otherwise sets bit 7 and turns f482 by half a circle (+0x800). Returns 1. */
+/* Is the player in view? Yes when D_800B5226 is set and D_800B5270 is this record, or when the bearing from the record's
+ * +0x1C to the player's fix is inside the windows of func_80031DCC around `facing` and D_800B5206[0]: bit 7 of the flags is
+ * cleared. Otherwise bit 7 is set and `turn` goes round by half a circle (+0x800). Returns 1. */
 s32 func_8010E8A0(StgRecF440 *actor) {
     StgF440Blk *blk = &actor->blk;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->f44, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
+    if (((D_800B5226 != 0) && (D_800B5270 == (s32)PS1_A(actor))) || (func_80031DCC((VECTOR *)((u8 *)actor + 0x1C /* PS1-layout */), blk->facing, 0x400, (VECTOR *)&pl->fix, D_800B5206[0], 0x800) != 0)) {
         blk->flags = (u16)(blk->flags & 0xFF7F);
     } else {
         blk->flags = (u16)(blk->flags | 0x80);
-        blk->f42 = (u16)((blk->f42 + 0x800) & 0xFFF);
+        blk->turn = (u16)((blk->turn + 0x800) & 0xFFF);
     }
     return 1;
 }
