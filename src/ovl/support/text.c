@@ -1054,7 +1054,7 @@ static inline void sup_st32(u32 *p, u32 v) {
 #define SUP_AT(table, disp) PS1_P(u8, PS1_A(table) + (u32)(disp))
 
 /* takes the next primitive from the pool (the pointer moves on by 0x28) and stores the tag word: 9 words, no link yet */
-static POLY_FT4 *sup_prim_new(void) {
+static inline POLY_FT4 *sup_prim_new(void) {
     u32 pv = sup_ld32(SUP_POOL);
     POLY_FT4 *p = PS1_P(POLY_FT4, pv);
 
@@ -1064,7 +1064,7 @@ static POLY_FT4 *sup_prim_new(void) {
 }
 
 /* links p into the list whose head word is *ot: the tag word (read earlier, tagw) takes the head's address, the head takes p. The original reads the head, stores the tag, reads the head again and stores it. */
-static void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
+static inline void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
     PS1_ORDER();
     setaddr(&tagw, getaddr(ot));
     PS1_ORDER();
