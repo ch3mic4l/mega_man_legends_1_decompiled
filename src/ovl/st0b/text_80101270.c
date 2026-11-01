@@ -1901,6 +1901,17 @@ u8 *func_80031418(void);
 extern u8 D_8011AAF0[];
 extern u8 D_8011AB48[];
 
+/* The spawn sequence at +0xBC of the sub-record (record +0x43C), run by func_80106278: the state byte, a byte its first state clears and the
+ * countdown halfword of its last state. */
+typedef struct {
+    u8 f00;
+    u8 step;
+    u8 f02;
+    u8 pad03[0x3];
+    u16 wait;
+} StgSpawnSeq;
+PS1_LAYOUT(StgSpawnSeq, 0x8);
+
 /* The sub-record at +0x380 of a stage record (PS1-layout, only the fields func_801045F8 sets): the flag halfword at +0, two arrays of two 0x14-byte entries at +0x18
  * and +0x70 (the init loop walks them with a cursor stepped by 0x14, so each step sees one entry of each array), the near-object address at +0x60, the descriptor
  * halfwords at +0xA0 and +0xA2, the linked object at +0xD0 and the table address at +0xE0. */
@@ -1937,14 +1948,16 @@ typedef struct {
     s32 fAC;
     u8 padB0[0x4];
     s32 fB4;
-    u8 padB8[0x14];
+    u8 padB8[0x4];
+    StgSpawnSeq seq; /* +0xBC (record +0x43C): func_80106278's spawn sequence */
+    u8 padC4[0x8];
     s32 fCC;
     u32 fD0;
     u8 padD4[0x4];
     s16 fD8;
     s16 fDA;
     s16 fx_timer; /* +0xDC (record +0x45C): func_80106E4C emits when 0, counts modulo 0x10 */
-    u8 padDE[0x2];
+    u16 fDE;
     u32 fE0;
     s32 fE4;
     s32 fE8;
@@ -2871,73 +2884,68 @@ extern s16 D_8011ABD8;
  * address is kept at +0x3E0), puts it at the record's position moved by D_8011ABD4/6/8 (times 0x10) along the heading and sets bit 0x800 of the part flags at +0x380.
  * Step 2 keeps the child there while that bit is set; once the child's f0C is nonzero it takes 0x80 off it, loads the countdown at +0x442 from byte 0xD of the table row
  * and clears the bit. Step 3 counts the countdown down and resets the sequence. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106278(StgRec *rec) {
-    u8 *part = (u8 *)rec + 0x380; /* PS1-layout */
+    StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u8 *seq = (u8 *)rec + 0x43C; /* PS1-layout */
+    StgSpawnSeq *seq = &sub->seq;
     StgRec *spawned;
     StgRec *child;
     u8 step;
     s32 left;
 
-    step = *(u8 *)((u8 *)rec + 0x43D); /* PS1-layout */
+    step = seq->step;
     switch (step) {
     case 0:
-        *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
-        *(u8 *)((u8 *)rec + 0x43E) = 0; /* PS1-layout */
+        seq->step = step + 1;
+        seq->f02 = 0;
         /* fallthrough */
     case 1:
-        if (func_80031EF0((SVECTOR *)(PS1_P(u8, *(u32 *)(part + 0xD0)) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
+        if (func_80031EF0((SVECTOR *)(PS1_P(u8, sub->fD0) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
             spawned = (StgRec *)func_80031518();
-            *(u32 *)(part + 0x60) = PS1_A(spawned); /* PS1-layout */
+            sub->f60 = PS1_A(spawned);
             if (spawned != NULL) {
                 spawned->f00 = 1;
                 spawned->f02 = 2;
                 spawned->f04 = 0;
                 spawned->f03 = 0;
                 spawned->f0D = 1;
-                child = spawned; /* matching form: a second pointer keeps the copy of the result after the test */
+                child = spawned; /* the child record, as step 2 reads it back from sub->f60 */
                 ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
                 ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
                 func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
-                *(u16 *)part |= 0x800;
-                seq[1]++; /* PS1-layout: the counter byte after the step */
+                sub->f00 |= 0x800;
+                seq->step++;
             }
         }
         break;
     case 2:
-        child = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x3E0)); /* PS1-layout */
-        if (rec->f380 & 0x800) {
+        child = PS1_P(StgRec, sub->f60);
+        if (sub->f00 & 0x800) {
             if (child->f0C != 0) {
-                *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
+                seq->step = step + 1;
                 child->f0C -= 0x80;
-                *(u16 *)((u8 *)rec + 0x442) = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
-                rec->f380 &= 0xF7FF;
+                seq->wait = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
+                sub->f00 &= 0xF7FF;
             }
             ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
             ((StgMove *)child)->fix = ((StgMove *)rec)->fix;
             func_8002FFC4((s16 *)&((StgMove *)child)->pos, (s32 *)&((StgMove *)child)->fix, rec->f56, D_8011ABD4 * 0x10, D_8011ABD6 * 0x10, D_8011ABD8 * 0x10);
             break;
         }
-        *(u8 *)((u8 *)rec + 0x43D) = step + 1; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x442) = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
+        seq->step = step + 1;
+        seq->wait = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
         break;
     case 3:
-        left = *(u16 *)((u8 *)rec + 0x442) - 1; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x442) = left; /* PS1-layout */
+        left = seq->wait - 1;
+        seq->wait = left;
         if ((s16)left < 0) {
-            *(u8 *)((u8 *)rec + 0x43D) = 0; /* PS1-layout */
-            *(u8 *)((u8 *)rec + 0x43E) = 0; /* PS1-layout */
-            *(u16 *)((u8 *)rec + 0x45E) = 0; /* PS1-layout */
+            seq->step = 0;
+            seq->f02 = 0;
+            sub->fDE = 0;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_80106278);
-#endif
 
 /* One of the five 0x14-byte part records of the record (at +0x410, +0x390, +0x3A4, +0x3E8, +0x3FC; PS1-layout): a flag word (low 24 bits the damage
  * taken, bits 27..29 the live flags, bit 29 the last-hit mark) and the signed halfword of hit points left at +0x10. */
