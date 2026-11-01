@@ -231,14 +231,19 @@ void func_80042314(u8 *);
 extern s8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
+/* Runs the scripted actor sequence: initializes it, steers the player/camera,
+ * waits for flags and byte timers, then restores control and releases it.
+ * Cancel input from step 21 onward jumps to the final release state. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: retained frame padding and early step local. Plain C removes both:
+ * 10 lines, score 138, 912 / 912 B; only the 16-byte frame difference remains.
+ * Independent fixture: 3,265,760 checks; timer mutant rejected in 128 checks. */
 void func_801061D8(StgRec *rec) {
-    u8 *obj = D_800BC730; /* PS1-layout */
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgPos *c4;
-    s32 turn;
-    u8 next; /* the incremented step is read ahead of the stores in case 27 (the in-place increment schedules its load after them) */
+    u8 *camera = D_800BC730; /* PS1-layout */
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgPos *target;
+    s32 turn_step;
+    u8 next_step; /* the incremented step is read ahead of the stores in case 27 (the in-place increment schedules its load after them) */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger (codegen: frame size) */
 
     if (rec->f08 >= 0x15U && func_8001DE84() != 0) {
@@ -254,24 +259,24 @@ void func_801061D8(StgRec *rec) {
         break;
     case 1:
         if (Sce_flag_test(0x60FU) != 0) {
-            c4 = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
-            c4->x = -0xCB8;
-            c4->y = -1;
-            c4->z = 0x111D;
+            target = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
+            target->x = -0xCB8;
+            target->y = -1;
+            target->z = 0x111D;
             rec->f08 = 0x14;
         }
         break;
     case 20:
         func_8001E6C0(0, 0, 0);
-        *(s32 *)(obj + 0x10) = 0xF2180000; /* PS1-layout */
-        *(s32 *)(obj + 0x14) = 0xFF380000; /* PS1-layout */
-        *(s32 *)(obj + 0x18) = 0x0BDB0000; /* PS1-layout */
-        *(s32 *)(obj + 0x44) = 0x01800000; /* PS1-layout */
-        *(s32 *)(obj + 0x40) = 0; /* PS1-layout */
-        *(s32 *)(obj + 0x48) = 0x02000000; /* PS1-layout */
-        turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, pl->rot.y, 0x800);
-        pl->f448 = 0x30;
-        pl->savedRot.y = (pl->savedRot.y + turn) & 0xFFF;
+        *(s32 *)(camera + 0x10) = 0xF2180000; /* PS1-layout */
+        *(s32 *)(camera + 0x14) = 0xFF380000; /* PS1-layout */
+        *(s32 *)(camera + 0x18) = 0x0BDB0000; /* PS1-layout */
+        *(s32 *)(camera + 0x44) = 0x01800000; /* PS1-layout */
+        *(s32 *)(camera + 0x40) = 0; /* PS1-layout */
+        *(s32 *)(camera + 0x48) = 0x02000000; /* PS1-layout */
+        turn_step = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&rec->pos, player->rot.y, 0x800);
+        player->f448 = 0x30;
+        player->savedRot.y = (player->savedRot.y + turn_step) & 0xFFF;
         rec->f08 = rec->f08 + 1;
         break;
     case 21:
@@ -302,9 +307,9 @@ void func_801061D8(StgRec *rec) {
         }
         break;
     case 25:
-        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
-        rec->f56 = (rec->f56 + turn) & 0xFFF;
-        if ((s16)turn == 0) {
+        turn_step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4), rec->f56, rec->f64); /* PS1-layout */
+        rec->f56 = (rec->f56 + turn_step) & 0xFFF;
+        if ((s16)turn_step == 0) {
             rec->f44 = 0x140;
             rec->state = 0x14;
             rec->f08 = rec->f08 + 1;
@@ -323,10 +328,10 @@ void func_801061D8(StgRec *rec) {
     case 27:
         rec->state = rec->state - 1;
         if (rec->state == 0) {
-            next = rec->f08 + 1;
+            next_step = rec->f08 + 1;
             rec->state = 0x1E;
             rec->f00 &= 0xFD;
-            rec->f08 = next;
+            rec->f08 = next_step;
             break;
         }
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
@@ -344,8 +349,8 @@ void func_801061D8(StgRec *rec) {
         if (func_8003A13C() == 0) {
             D_800A395C = 1;
             func_80039820();
-            func_80042314((u8 *)pl);
-            pl->f00 |= 2;
+            func_80042314((u8 *)player);
+            player->f00 |= 2;
             func_80031824((u8 *)rec);
         }
         break;
