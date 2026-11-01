@@ -18,7 +18,8 @@ FUNCTIONAL body is an asm measurement of that body, not approval of its form.
 The FUNCTIONAL body had one pointer per arm (`StgSparkRowA *a` / `StgSparkRowB *b`). cc1 hoisted both rows' addresses
 out of the loop (74 lines, 20 B over). The target hoists only `idx * 0x14` and sets one register in each arm. The new
 form sets one `StgSparkRow *row` in both arms, so that cc1 keeps that one register. `StgSparkRow` is a union of the two row
-types and `StgSparkHead`, the eight bytes they share. After the if/else, the shared fields are read through `row->head`,
+types and `StgSparkHead`, the twelve bytes they share (speed, three halfwords, the word f8).
+After the if/else, the shared fields are read through `row->head`,
 which is the common initial sequence. With `pos` typed as the `s16 *` parameter itself (no copy into a local), the idx/pos
 register swap went away. Both copies are byte-identical with `make check`, and both functests are kept and pass.
 
