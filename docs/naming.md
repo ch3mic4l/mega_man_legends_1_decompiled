@@ -2622,6 +2622,13 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st0b (3 files) | other names unchanged | comments / locals | 16 short comments; locals or parameters named in 16 functions (29 mappings). Unknown meanings keep their names; no code, layout or type change. |
 | st14 (5 files) | other names unchanged | comments / locals | 10 short comments; locals or parameters named in 7 functions (11 mappings). Unknown meanings keep their names; no code, layout or type change. |
 
+## m7-stagefam1 r1: shared actor setup
+
+| Source | Name | Kind | Evidence |
+| --- | --- | --- | --- |
+| st09 `0x8010D5C0`, st14 `0x8010B714`, st1a `0x8010D7E8` | `Stg_actor_init` | func, FUNCTIONAL | One comment and local names (parameter `actor`, local `type_flags`) across all three identical setup routines. Initialises shield/motion, life and descriptor flags, then animation/state. FUNCTIONAL again in r2 (the r1 view type `ActorMotionWords` was a device); tests `st09_`/`st14_`/`st1a_Stg_actor_init.c`. |
+| st09 `0x8010AEEC`, st0e `0x80102724`, st13 `0x8010C93C`, st14 `0x80109040`, st1d `0x80108670` | `Stg_actor_variant_init` | func, FUNCTIONAL | Shared variant setup; parameter `obj`, locals `actor`, `block` (the +0x348 bytes), `type_life`, `type_flags`. FUNCTIONAL again in r2 (the r1 view type `VariantBlock` was a device); equivalence: byte identity of the r1 MATCHING form (no functest). |
+| st09 `0x8010D248`, st0e `0x80104A80`, st13 `0x8010EC98`, st14 `0x8010B39C`, st1d `0x8010A9CC` / `0x8010F5DC` | `Stg_actor_reaction_begin` / `Stg_actor_reaction_begin_alt` | func, FUNCTIONAL | Shared reaction setup; `actor`, `tint` (the +0x64 bytes) and `reaction` (the +0x348 bytes; st13's copy has no `reaction` local). The second st1d copy has `_alt` because both symbols share one overlay. FUNCTIONAL again in r2 (the r1 view type `ActorBlock` was a device); test `st13_Stg_actor_reaction_begin.c`, the others by byte identity. |
 
 ## m7-stagefam4 r1: 476-byte actor setup family
 

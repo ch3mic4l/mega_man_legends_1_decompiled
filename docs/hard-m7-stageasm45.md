@@ -48,14 +48,14 @@ All 58 FUNCTIONAL functions were measured with `tools/diff.py FUNC --unit UNIT -
 | st14 `func_80105D28` | 64 | 264 / 248 | FUNCTIONAL | excluded: never-touch 248 B frame family (task ruling) |
 | st14 `func_80106E00` | 14 | 764 / 776 | FUNCTIONAL | excluded: active family `st09:func_80104430` |
 | st14 `func_801087E0` | 0 | 352 / 352 | FUNCTIONAL | excluded: active family `st09:func_8010A68C`, `st13:func_8010C0DC` |
-| st14 `func_80109040` | 0 | 408 / 408 | FUNCTIONAL | excluded: active family `st09:func_8010AEEC`, `st13:func_8010C93C` |
+| st14 `func_80109040` | 0 | 408 / 408 | FUNCTIONAL | excluded: active family `st09:Stg_actor_variant_init`, `st13:Stg_actor_variant_init` |
 | st14 `func_8010A02C` | 0 | 268 / 268 | FUNCTIONAL | excluded: active family `st09:func_8010BED8` |
 | st14 `func_8010A5F8` | 21 | 340 / 340 | FUNCTIONAL | excluded: active family `st09:func_8010C4A4`, `st13:func_8010DEF4` |
 | st14 `func_8010A948` | 16 | 196 / 200 | FUNCTIONAL | excluded: active family `st09:func_8010C7F4`, `st13:func_8010E244` |
 | st14 `func_8010AA10` | 13 | 236 / 236 | FUNCTIONAL | excluded: active family `st09:func_8010C8BC`, `st13:func_8010E30C` |
 | st14 `func_8010AF40` | 25 | 708 / 724 | FUNCTIONAL | excluded: active family `st09:func_8010CDEC`, `st13:func_8010E83C` |
-| st14 `func_8010B39C` | 1 | 180 / 180 | FUNCTIONAL | excluded: active family `st09:func_8010D248`, `st13:func_8010EC98` |
-| st14 `func_8010B714` | 24 | 292 / 300 | FUNCTIONAL | excluded: active family `st09:func_8010D5C0` |
+| st14 `func_8010B39C` | 1 | 180 / 180 | FUNCTIONAL | excluded: active family `st09:Stg_actor_reaction_begin`, `st13:Stg_actor_reaction_begin` |
+| st14 `func_8010B714` | 24 | 292 / 300 | FUNCTIONAL | excluded: active family `st09:Stg_actor_init` |
 | st14 `func_8010B840` | 6 | 332 / 332 | FUNCTIONAL | excluded: active family `st09:func_8010D6EC` |
 | st14 `func_8010BCD8` | 1 | 248 / 248 | FUNCTIONAL | excluded: active family `st09:func_8010DB84` |
 | st14 `func_8010C39C` | 8 | 124 / 128 | FUNCTIONAL | excluded: active family `st09:func_8010E248` |

@@ -560,17 +560,15 @@ void func_8010AD14(ObjHdr *h) {
 extern u8 D_8011DFF0[];
 void func_8010B084(u8 *);
 void func_8003354C(u8 *);
-/* Spawn set-up of an actor record: runs func_8003354C and func_8002F9C4, clears f54, f58, +0x64, f70, +0x74, sets bit 1 of f00, the words f158 /
- * +0x15C to 0x01000100 / 0x100, f15E to 0x4210 and f4E to 48. From the per-kind record D_80098844[f02] it takes byte 8 << 4 into f6E, fB0 and
- * fB2 and the bytes 10 / 11 into +0x73 / +0xC8. With f03 = 0 it sets f08 = 1, f44 = 80, fAC = 1; otherwise f08 = 3, f44 = 480, fAC = 0.
- * Starts animation fAC with func_800322A8 and finishes by calling func_8010B084. */
+/* Sets the actor type, life and variant fields from the descriptor table.
+ * Initializes the motion block, starts its animation and enters its first tick. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
-void func_8010AEEC(u8 *hdr) {
-    StgRec *actor = (StgRec *)hdr;
-    u8 *rec;
-    s32 h;
-    u32 tblB;
+void Stg_actor_variant_init(u8 *obj) {
+    StgRec *actor = (StgRec *)obj;
+    u8 *block;
+    s32 type_life;
+    u32 type_flags;
 
     func_8003354C((u8 *)actor);
     actor->f54 = 0;
@@ -585,19 +583,19 @@ void func_8010AEEC(u8 *hdr) {
     *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
     *((u8 *)actor + 0x386) = 0; /* PS1-layout */
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    tblB = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
     *((u8 *)actor + 0x67) = 0; /* PS1-layout */
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = tblB; /* PS1-layout */
+    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
-    h = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    rec = (u8 *)actor + 0x348; /* PS1-layout */
-    actor->f6E = h;
-    actor->fB0 = h;
-    actor->fB2 = h;
+    type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
+    block = (u8 *)actor + 0x348; /* PS1-layout */
+    actor->f6E = type_life;
+    actor->fB0 = type_life;
+    actor->fB2 = type_life;
     actor->f08 = 1;
     if (actor->f03 == 0) {
         actor->f44 = 0x50;
@@ -617,11 +615,11 @@ void func_8010AEEC(u8 *hdr) {
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(rec + 8) = 0; /* PS1-layout */
+    *(s32 *)(block + 8) = 0; /* PS1-layout */
     func_8010B084((u8 *)actor);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010AEEC);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_variant_init);
 #endif
 
 void func_8010D4FC(StgRec *arg0);
@@ -1594,18 +1592,17 @@ void func_8010D148(StgRec *arg0) {
     }
 }
 
-/* Chooses by bit 0 of the halfword at f1DA: set gives fAC = 0xD, func_800322A8(.., 0xD, 0) and f0E = 0; clear gives fAC = 0xE,
- * func_800322A8(.., 0xE, 0) and f0E = 1. Copies f56 into f380, sets the state to 1, the byte at +0x387 to 1 and the bytes at +0x64..0x66 to
- * 0x10. */
+/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
+ * Sets the reaction flag and starts all three tint channels at 0x10. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
-void func_8010D248(u8 *h) {
-    StgRec *actor = (StgRec *)h; /* the table passes the record as u8 * */
-    u8 *p64;
-    u8 *sub;
+void Stg_actor_reaction_begin(u8 *obj) {
+    StgRec *actor = (StgRec *)obj; /* the table passes the record as u8 * */
+    u8 *tint;
+    u8 *reaction;
 
-    sub = (u8 *)actor + 0x348; /* PS1-layout */
-    p64 = (u8 *)actor + 0x64; /* PS1-layout */
+    reaction = (u8 *)actor + 0x348; /* PS1-layout */
+    tint = (u8 *)actor + 0x64; /* PS1-layout */
     if (*(u16 *)&actor->f1DA & 1) {
         actor->fAC = 0xD;
         func_800322A8((u8 *)actor, 0xD, 0);
@@ -1618,13 +1615,13 @@ void func_8010D248(u8 *h) {
         *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     }
     actor->state = 1;
-    sub[0x3F] = 1; /* PS1-layout */
-    p64[0] = 0x10; /* PS1-layout */
-    p64[1] = 0x10; /* PS1-layout */
-    p64[2] = 0x10; /* PS1-layout */
+    reaction[0x3F] = 1; /* PS1-layout */
+    tint[0] = 0x10; /* PS1-layout */
+    tint[1] = 0x10; /* PS1-layout */
+    tint[2] = 0x10; /* PS1-layout */
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D248);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_reaction_begin);
 #endif
 
 /* func_8010BCC8(record), then stores the bytes 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
@@ -1720,54 +1717,56 @@ void func_8010D584(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011E09C[obj->f08])(obj);
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_8010D5C0.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard-m7-families3.md): the four word stores at
- * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st14's func_8010B714 and st1a's func_8010D7E8 (they differ in the address stored at +0x78).
+extern u8 D_8011E0A8[];
+
+/* Sets shield and motion fields from the actor type descriptor, including life and flags.
+ * Runs bank/model setup and the animation helper, then enters state 1. */
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard-m7-families3.md): the four word stores at
+ * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st14's Stg_actor_init and st1a's Stg_actor_init (they differ in the address stored at +0x78).
  *
  * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
  * func_8002F9C4, func_80036478 on the sub-block at +0x348 (4, -0x60), the table address D_8011E0A8 at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
  * through D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record |
  * 0x01000000 (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
 #ifdef NON_MATCHING
-extern u8 D_8011E0A8[];
+void Stg_actor_init(StgRec *actor) {
+    u32 type_flags;
 
-void func_8010D5C0(StgRec *r) {
-    u32 w;
-
-    r->f158 = 0x02000200;
-    r->f15C = 0x200;
-    r->f15E = 0x4210;
-    r->f54 = 0;
-    r->f58 = 0;
-    r->f48 = 0;
-    r->f46 = 0;
-    r->f44 = 0;
-    r->f50 = 0;
-    r->f4E = 0;
-    r->f4C = 0;
-    r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
-    func_80036478((u8 *)r + 0x348 /* PS1-layout */, 4, -0x60);
-    r->f78 = PS1_A(D_8011E0A8);
-    r->f74 = 0;
-    r->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] << 4;
-    r->f6E = r->fB0;
-    r->fB2 = 0;
-    *(u32 *)((u8 *)r + 0x358) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x368) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)r + 0x36C) /* PS1-layout */ = 0;
-    w = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[0xB] | 0x01000000;
-    r->f37C = 0x100;
-    r->f37E = 0x40;
-    *(u32 *)((u8 *)r + 0x378) /* PS1-layout: the word over f378 and f37A */ = w;
-    func_800322A8((u8 *)r, 0, 0);
-    r->f08 = 1;
-    r->f09 = 0;
-    r->state = 0;
-    r->f0B = 0;
+    actor->f158 = 0x02000200;
+    actor->f15C = 0x200;
+    actor->f15E = 0x4210;
+    actor->f54 = 0;
+    actor->f58 = 0;
+    actor->f48 = 0;
+    actor->f46 = 0;
+    actor->f44 = 0;
+    actor->f50 = 0;
+    actor->f4E = 0;
+    actor->f4C = 0;
+    actor->f00 |= 2;
+    func_8002F9C4((u8 *)actor, 0);
+    func_80036478((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
+    actor->f78 = PS1_A(D_8011E0A8);
+    actor->f74 = 0;
+    actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
+    actor->f6E = actor->fB0;
+    actor->fB2 = 0;
+    *(u32 *)((u8 *)actor + 0x358) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x35C) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x368) /* PS1-layout */ = 0;
+    *(u32 *)((u8 *)actor + 0x36C) /* PS1-layout */ = 0;
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB] | 0x01000000;
+    actor->f37C = 0x100;
+    actor->f37E = 0x40;
+    *(u32 *)((u8 *)actor + 0x378) /* PS1-layout: the word over f378 and f37A */ = type_flags;
+    func_800322A8((u8 *)actor, 0, 0);
+    actor->f08 = 1;
+    actor->f09 = 0;
+    actor->state = 0;
+    actor->f0B = 0;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010D5C0);
+INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_init);
 #endif
 
 extern u32 D_8011E0B4[];
