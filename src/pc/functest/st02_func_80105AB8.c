@@ -13,7 +13,6 @@
 #include <stdint.h>
 #include <string.h>
 void st02__func_80105AB8(ObjHdr *);
-MATRIX *__real_RotMatrixZ(s32, MATRIX *);
 void __real_func_8002CA10(void *, s32, s32, s32);
 #define REC 0x1E0000u
 #define SIZE 0x48u
@@ -51,8 +50,7 @@ static long long hook(int kind,long long a,long long b,long long c) {
            *(u8 *)(intptr_t)b,0,0,NULL,NULL,NULL);
     *(u8 *)(intptr_t)b=0xA5; callback(ps1ram,1); return 0;
 }
-MATRIX *__wrap_RotMatrixZ(s32 angle,MATRIX *m) {
-    if(!active) return __real_RotMatrixZ(angle,m);
+static MATRIX *rotate_z(s32 angle,MATRIX *m) {
     record(&actual,ps1ram,2,(u32)angle,0,0,0,m,NULL,NULL);
     wr32((u8 *)m+4,0x89ABCDEFu); /* PS1-layout */ callback(ps1ram,2); return m;
 }
@@ -69,7 +67,7 @@ void __wrap_func_8002CA10(void *pos,s32 flags,s32 divisor,s32 low) {
     record(&actual,ps1ram,5,(u32)((u8 *)pos-ps1ram),(u32)flags,(u32)divisor,(u32)low,NULL,NULL,pos);
     ps1ram[REC+0x3E]^=0x5A;
 }
-_Static_assert(__builtin_types_compatible_p(__typeof__(__wrap_RotMatrixZ),__typeof__(RotMatrixZ)),"Z ABI");
+_Static_assert(__builtin_types_compatible_p(__typeof__(rotate_z),__typeof__(RotMatrixZ)),"Z ABI");
 _Static_assert(__builtin_types_compatible_p(__typeof__(__wrap_func_8002CA10),__typeof__(func_8002CA10)),"ground ABI");
 static void model(unsigned flaw) {
     u32 words[8]={0x1000,0,0x1000,0,0x1000,0,0,0};
@@ -101,10 +99,10 @@ void functest_st02_func_80105AB8(void) {
     static const u8 states[]={0,1,0x80,0xFF};
     static const u16 halves[]={0,1,0x7FFF,0x8000,0xFFFF};
     static const u32 angles[]={0xFFF00000u,0xFFFFAC60u,0xFFFFFFFFu,0,0x7FFFAC5Fu};
-    FtGenHook *oldgen=ft_gen_hook; FtRotY *oldy=ft_hook_RotMatrixY; FtScaleMat *oldscale=ft_hook_ScaleMatrix;
+    FtGenHook *oldgen=ft_gen_hook; FtRotY *oldy=ft_hook_RotMatrixY, *oldz=ft_hook_RotMatrixZ; FtScaleMat *oldscale=ft_hook_ScaleMatrix;
     unsigned s,h,a,kills=0;
     memcpy(saved,ps1ram,sizeof saved); memcpy(scratch,g_scratch,sizeof scratch);
-    active=1; ft_gen_hook=hook; ft_hook_RotMatrixY=rotate_y; ft_hook_ScaleMatrix=scale_matrix;
+    active=1; ft_gen_hook=hook; ft_hook_RotMatrixY=rotate_y; ft_hook_RotMatrixZ=rotate_z; ft_hook_ScaleMatrix=scale_matrix;
     for(s=0;s<4;++s) for(h=0;h<5;++h) for(a=0;a<5;++a) for(script=0;script<2;++script) {
         memset(ps1ram,0x6D,PS1_RAM_SIZE); ps1ram[REC]=halves[h]; ps1ram[REC+8]=states[s];
         wr16(ps1ram+REC+0xE,halves[h]); wr16(ps1ram+REC+0x10,halves[(h+1)%5]);
@@ -118,6 +116,6 @@ void functest_st02_func_80105AB8(void) {
         if(memcmp(ps1ram,image,sizeof image)) ++kills;
     }
     FT_CHECK(kills>0);
-    active=0; ft_gen_hook=oldgen; ft_hook_RotMatrixY=oldy; ft_hook_ScaleMatrix=oldscale;
+    active=0; ft_gen_hook=oldgen; ft_hook_RotMatrixY=oldy; ft_hook_RotMatrixZ=oldz; ft_hook_ScaleMatrix=oldscale;
     memcpy(ps1ram,saved,sizeof saved); memcpy(g_scratch,scratch,sizeof scratch);
 }

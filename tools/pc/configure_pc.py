@@ -330,7 +330,7 @@ FUNCTEST_GEN_WRAPS = ["func_8005D7C0", "func_80050C2C", "func_8001D854", "func_8
                       "func_8002D320", "func_8002D404",
                       # func_801D9C74's test (src/pc/functest/support_func_801D9C74.c): the line draw (C since m7-card-t9x: a FUNCTEST_OVL_DOUBLES entry, FTG_D), the model draw and the library's ScaleMatrix and RotMatrixY (wrappers written by hand in wraps.c: they return the matrix)
                       "Model_draw_placed", "ScaleMatrix", "RotMatrixY",
-                      # st02_func_80105AB8.c: exact, fixture-gated forwarding wrappers.
+                      # RotMatrixZ uses the shared hook in wraps.c; st02's ground wrapper forwards while inactive.
                       "RotMatrixZ", "func_8002CA10",
                       # func_80060618's test (src/pc/functest/func_80060618.c): the START-DOWN step's callees except the text starter, the four routines of its own unit (func_80060248, func_80060EC0, func_80061840, func_800602A4: FUNCTEST_DOUBLES)
                       # and Sce_flag_test (FUNCTEST_FIXED_WRAPS, its own hook)

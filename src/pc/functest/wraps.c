@@ -2215,7 +2215,8 @@ _Static_assert(FT_SAME_TYPE(__real_st13__func_80102C7C, st13__func_80102C7C), "s
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");
 
-/* st05_func_80128FC8: keep the real library routine in every other fixture. */
+/* st02_func_80105AB8 and st05_func_80128FC8 install this hook only while active;
+ * all other calls retain the real library behavior. */
 FtRotY *ft_hook_RotMatrixZ;
 MATRIX *__real_RotMatrixZ(s32 r, MATRIX *m);
 MATRIX *__wrap_RotMatrixZ(s32 r, MATRIX *m) {
