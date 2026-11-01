@@ -3689,29 +3689,40 @@ void func_8010B544(StgRec *arg0) {
 
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
 #ifdef NON_MATCHING
+static void Stg_famport_vector_packet(u32 *packet, const SVECTOR *position, u32 w6) {
+    packet[1] = 0x2EF0A0A0;
+    packet[3] = 0x3D484080;
+    packet[5] = 0x000E409F;
+    packet[7] = 0x5F80;
+    packet[9] = 0x5F9F;
+    memcpy(&packet[2], position, 4);
+    packet[4] = (u16)position->vz;
+    packet[8] = 0;
+    packet[6] = w6;
+}
 void func_8010B6E8(StgRec *arg0, s32 arg1, s8 arg2) {
     s32 step = arg2;
     s32 ang = (s16)arg1;
     s32 a = ((u32)arg1 + 0x400u) & 0xFFF;
     s32 b;
-    u16 x, y, z;
+    SVECTOR position;
     u32 *packet;
 
-    x = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
-    z = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
-    y = (u16)((u32)arg0->f1C >> 16) + step * 4; /* PS1-layout */
-    x += (rsin(a) * 100) >> 12;
-    z += (rcos(a) * 100) >> 12;
+    position.vx = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    position.vz = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    position.vy = (u16)((u32)arg0->f1C >> 16) + step * 4; /* PS1-layout */
+    position.vx += (rsin(a) * 100) >> 12;
+    position.vz += (rcos(a) * 100) >> 12;
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, 0x80 - step * 4);
+    Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
 
     b = (a - 0x800) & 0xFFF;
-    x = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
-    z = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
-    x += (rsin(b) * 100) >> 12;
-    z += (rcos(b) * 100) >> 12;
+    position.vx = (u16)(u32)arg0->f1C + ((rsin(ang) * 30 * step) >> 12); /* PS1-layout */
+    position.vz = (u16)arg0->f20 + ((rcos(ang) * 30 * step) >> 12); /* PS1-layout */
+    position.vx += (rsin(b) * 100) >> 12;
+    position.vz += (rcos(b) * 100) >> 12;
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, 0x80 - step * 4);
+    Stg_famport_vector_packet(packet, &position, 0x80 - step * 4);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B6E8);
