@@ -332,10 +332,12 @@ void func_80106524(StgHdlRec *arg0) {
 
 void func_80017C30(u32);
 
-/* Title controller, the intro cut: state 0 starts stage program 10, state 1 waits for the fade (D_80098A72) to end,
- * state 2 sets the camera (-0x40, -1, 0xD0) with yaw 0x400 and mode 2, then clears byte 0 of the controller. */
+/* Proposed Title_intro_camera_request: starts stage program 10, waits for
+ * the fade, then fills the intro camera request and disables the controller.
+ * The request's position is (-64, -1, 208), yaw 1024, with mode 2. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: the existing early mode store is a scheduling device. Fixture
+ * st05_func_80106564 passes; plain publish-last form is 15 lines off, 268 / 268 B. */
 void func_80106564(TitleCtl *h) {
     switch (h->state) {
     case 0:

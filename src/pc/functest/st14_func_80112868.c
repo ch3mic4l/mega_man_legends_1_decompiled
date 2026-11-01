@@ -9,6 +9,7 @@
 void st14__func_80112868(StgRec *);
 void st0e__func_8010E424(StgRec *);
 void st11__func_801090A8(StgRec *);
+void st09__func_801174E0(StgRec *);
 #define REC 0x1c0000u
 #define DB 0x1c2000u
 #define PACKET 0x1d0000u
@@ -29,12 +30,12 @@ static void expect_move(u8 *buf,int index,int x,int y,int width,int height,int d
 void functest_st14_func_80112868(void) {
     u8 *save=malloc(PS1_RAM_SIZE), oldscr[PS1_SCRATCH_SIZE];
     unsigned member,enabled,mode,step,state_i;
-    void (*const functions[])(StgRec *)={st14__func_80112868,st0e__func_8010E424,st11__func_801090A8};
-    const u32 rows[]={0x1161b0u,0x110c1cu,0x10e230u};
-    const u8 states[]={0,1,2,17,63};
+    void (*const functions[])(StgRec *)={st14__func_80112868,st0e__func_8010E424,st11__func_801090A8,st09__func_801174E0};
+    const u32 rows[]={0x1161b0u,0x110c1cu,0x10e230u,0x11e3e0u};
+    const u8 states[]={0,1,2,17,63,64,127,128,255};
     FT_CHECK(save!=NULL); if(!save) return;
     memcpy(save,ps1ram,PS1_RAM_SIZE); memcpy(oldscr,g_scratch,sizeof oldscr);
-    for(member=0;member<3;member++) for(enabled=0;enabled<2;enabled++) for(mode=0;mode<3;mode++)
+    for(member=0;member<4;member++) for(enabled=0;enabled<2;enabled++) for(mode=0;mode<3;mode++)
     for(step=0;step<2;step++) for(state_i=0;state_i<sizeof states;state_i++) {
         StgRec *r=(StgRec *)(ps1ram+REC); u8 expected[96];
         int a=states[state_i], n=0; u32 link=0x00abcdefu;

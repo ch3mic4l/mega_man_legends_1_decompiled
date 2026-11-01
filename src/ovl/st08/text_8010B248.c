@@ -696,17 +696,14 @@ void func_8010BDC0(StgRec *arg0) {
 extern u8 D_800C4C53;
 extern s32 D_800C4C58;
 
-/* Per-frame step of a hit-reacting object: saves pos, fix and rot to pos2, fix2 and rot2. When bit 0x20000000 of the word at +0xBC is set
- * it plays the sound 0x160 at pos (func_8001A050), adds 1 to the counter D_800C4C58 and, on every fifth count, calls func_80031418 and sets
- * bytes 0, 2 and 8 of the record it returns to 1, 8 and 1; otherwise it calls func_80031518 and sets bytes 0 and 2 of its record to 1 and
- * 0x21. It then clears D_800C4C53, takes the bearing from pos to the player's pos (func_80031198), sets f44/f46/f48 from it (rsin, rcos,
- * f46 = -0x10) and adds 1 to f08. Without the bit: if pos.x > 0 it subtracts 0x14 from pos.x and 0x100 from f58, else it sets pos.x to 0.
- * Finally it sets fix from pos shifted left 16, calls func_8010BCBC and func_8010BD3C and calls func_8002C8CC(obj, 0x28, 0x200, 0). */
+/* Copy motion history, then slide or react to mask 0x20000000 by counting a hit
+ * and spawning an effect (a different kind every fifth event). Set velocity
+ * toward the player, then update the matrix, collision and drawing.
+ * Proposed name: Stg_react_with_periodic_effect. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: PS1 retains INCLUDE_ASM. The 359cd9866 body was byte-identical;
- * 7c68203cb rewrote its counter access for the scalar extern. Equivalence
- * follows from the same scalar load/store and increment modulo 32 bits;
- * the remaining body is unchanged. No functest covers this function. */
+/* FUNCTIONAL: 10 lines differ, 536 / 536 B. Genuine movement view and one
+ * child-result pointer with logical coordinate order: 32 lines / score 732 /
+ * 548 B. Keep the closer historical form; independent fixture covers it. */
 void func_8010BECC(StgRec *rec) {
     s32 n;
     s32 bearing;

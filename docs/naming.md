@@ -1010,9 +1010,9 @@ Six functions converted by m7-card-t9zl got their comments and readable paramete
 | `st05 0x8011B0B4` | same | func | kept: entry 3 of `D_80131988`, the state machine (by `f09`) of the object that `func_8011ADB4` sets up |
 | `st05 0x80101A70` | same | func | kept: the title loader's set-up after its CD read (state 4 of `func_801017C4`); FUNCTIONAL form parameter `loader` (m7-stageasm30) |
 | `st05 0x801188C0` | same | func | kept: steps a stage record, updates motion, and handles collisions; FUNCTIONAL locals `rec`, `pl`, `hit`, `count`, and `fx` (m7-stageasm30) |
-| `st05 0x8011E92C` | same | func | kept: entry 6 of the ObjCall table `D_8012D9A4`, the per-step handler of the object `func_8011EB14` sets up; calls `D_80131B10[f08]` |
+| `st05 0x8011E92C` | same | func | kept: entry 6 of the ObjCall table `D_8012D9A4`, the per-step handler of the object `Stg_init_animation_block` sets up; calls `D_80131B10[f08]` |
 | `st05 0x8011CF8C` | same | func | kept: spawns four effect records (kind 3) from the four 0x18-byte steps of the record's `f180` vectors; called by `func_8011B0B4` (state 2 on odd counts, state 6 at the landing) |
-| `D_80131B10` | same | data | kept: the 3-entry state table of that object (`func_8011EB14`, `func_8011EBAC`, `func_8011EBFC`); called as `StgFn` (the record only) |
+| `D_80131B10` | same | data | kept: the 3-entry state table of that object (`Stg_init_animation_block`, `func_8011EBAC`, `func_8011EBFC`); called as `StgFn` (the record only) |
 
 Six functions converted by m7-card-t9zm got their comments and readable locals ("The naming pass" above). **None is renamed**: the objects behind them are not identified beyond their behaviour.
 
@@ -1659,7 +1659,7 @@ Two main functions converted to MATCHING (`func_80057E50`, `func_80012FEC`; `fun
 
 | Address | Proposed name | Kind | Source |
 |---|---|---|---|
-| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposed, behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. FUNCTIONAL |
+| `st09 0x80105870` | `Stg09_actor_init_a` | func | proposal retained after the stageasm49 retry; behaviour: clears the motion words, writes the byte pair `D_8011E948/9[byte +0xD * 2]`, fills the sub-record (flags 0xEE), height 0x32 above the ground, animation 0xC, colour 0x4210. FUNCTIONAL |
 | `st09 0x801088B0` | `Stg09_actor_init_b` | func | proposed, behaviour: as `func_80105870` with flags 0xE, branches on byte +3 (kind 1 with the scene flag at +0x37C clear starts in state 1/4 with state byte 0xFF). FUNCTIONAL |
 
 ### m7-stops9 r1 (2026-10-24): names proposed for three more FUNCTIONAL stops of the stage 9 re-walk
@@ -2169,7 +2169,7 @@ with the cut; its comment now says where it is called from.
 | `st13 0x8010E244` | same | func | kept (FUNCTIONAL + functest): colour fade step of a stage record, same function as st14 `func_8010A948`, st09, st0e, st1d copies. Comment added; local `b` renamed `fade` (the `StgBytes64` view of +0x64..0x66: red, green, blue-step counter). Name left `func_` until the family is renamed together. |
 | `st13 0x8010E30C` | same | func | kept (FUNCTIONAL + functest): turn step (`f56` += `func_80031BEC` result, `state = 0` when `fA7 == -1`) plus the colour fade of `func_8010E244`; same function as st14 `func_8010AA10`, st09 `func_8010C8BC`, st0e `func_801040F4`. Comment present; locals `fade` (`StgBytes64` view of +0x64..0x66) and `turn`. Name left `func_` until the family is renamed together. |
 | `st13 0x8010DEF4` | same | func | kept (FUNCTIONAL + functest): fade step (state 2: packs the +0x64..0x66 bytes into `f15E`, steps them) plus the `fA7 == -1` exit, after a `func_8010D928` call while `fA6 == 0`; same function as st14 `func_8010A5F8`, st09 `func_8010C4A4`, st0e `func_80103CDC`, st1d `func_80109C28`. Comment present; locals `fade`, `group`, `flags`. Name left `func_` until the family is renamed together. |
-| `st13 0x8010D928` | same | func | kept (FUNCTIONAL + functest): turn and move step (`f56` += `func_80031BEC` result, then `func_8002FEA4` by `f44`); state 2 with mode word `0x60000` counts `padCB[0]` (+0xCB) up to 0xB4, then clears it and sets `f09 = 1`; the 60 B `func_8010D9F8` is its tail (split cut, stays ASM). Comment present; params and locals already readable (`rec`). Name left `func_` until its callers (`func_8010DEF4` and the family copies) are renamed together. |
+| `st13 0x8010D928` | same | func | kept (FUNCTIONAL + functest): turn and move step (`f56` += `func_80031BEC` result, then `func_8002FEA4` by `f44`); state 2 with mode word `0x60000` counts `padCB[0]` (+0xCB) up to 0xB4, then clears it and sets `f09 = 1`; the 60 B `func_8010D9F8` is its tail (split cut, stays ASM). Comment present; params and locals already readable (`rec`). Stageasm49 retry retained the proposal and readable `rec` parameter; name left `func_` until its callers (`func_8010DEF4` and the family copies) are renamed together. |
 | `st13 0x80114BC8` | same | func | kept (MATCHING): init step that spawns three type-0x11 objects at the (x, z) pairs of the table at 0x80118C54 and keeps their addresses in 0x80118D50..58; params and locals renamed (`stage`, `slot`, `obj`); the name stays `func_` until its callers or copies are renamed |
 | `st13 0x80100CA0` | same | func | kept (FUNCTIONAL + functest since m7-stageasm18 r2; the permuter's MATCHING form held a D7 address local): per-frame actor update (saves pos/fix/rot to the `*2` copies, stores 1 or `func_8003648C` of the +0x4E0 sub-record at +0x4F0, runs the `D_80117518[f09]` state handler, then `func_8010103C`, `func_80100FA4` unless `f08 == 2`); local `r` renamed `res`; the name stays `func_` until its callers or copies are renamed |
 | `st13 0x80101A84` | same | func | kept (MATCHING): if `fA7` is set, `func_800322A8(rec, 0xD, 0)` and bump the byte at +0x0A, else `func_80032488(rec)`; the name stays func_ until its callers or copies (st1a 0x80117658) are renamed |
@@ -2314,7 +2314,7 @@ face/UV words, depth/clip results, grid corners and primitive links.
 |---|---|---|---|
 | `st04 0x80107264` | kept; `obj`, `player`, `turn`, `saved_a`, `saved_b` | func | Four-state player interaction; its purpose is not certain enough to name. |
 | `st05 0x80125F34` | kept; `obj`, `entry` | func | Tests proximity to a state-selected coordinate; the table purpose is unknown. |
-| `st05 0x8012B948` | kept; `count`, `distance` | func | Sends a count-dependent row value to `func_8005C224`; the value purpose is unknown. |
+| `st05 0x8012B948` | kept; `index`, `count`, `distance` | func | Sends a count-dependent row value to `func_8005C224`; the value purpose is unknown. |
 
 ### st1a flash (m7-swfixst1b r1)
 
@@ -2516,3 +2516,53 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | m7-stageasm51 | st15 `func_80101DF8` → `Stg_scene_control_init` | proposed, FUNCTIONAL | behaviour: initializes the actor control words, animation, six brightness slots and phase before advancing state. `rec`, `control`, and slot locals describe the real records; the two-word control record fields have distinct roles. |
 
 | m7-stageasm51 | st03 `func_8010AFC0` → `Stg_player_dialog_step` | proposed, FUNCTIONAL | behaviour: player-bound dialogue state sequence, turns, animations and release. Named actor, player and turn-step locals; target/source copies retain their actual vector type. Specific dialogue context is not established. |
+| m7-stageasm33 | st05 `0x80115430` / `0x801157E4` kept; `rec`, `route`, `row`, `dx`, `dz`, `direction`, `turn`; `St05WalkSub` / `St05WalkRow` and their route fields | funcs / locals / layout | Two identical route-following steps; table roles are not distinguished, so exported names stay numeric. Named fields describe the 0x308 sub-record and 0x14-byte linked rows; shared record/global names stay unchanged. |
+
+### m7-stageasm49-r1 naming pass
+
+| Address / overlay | Proposed name | Kind | Evidence |
+|---|---|---|---|
+| st09 `0x801174E0` | `Stg_scroll_vram_strips` | func (proposed) | FUNCTIONAL; enabled strip scroll packets, active display OT links and phase update. The comment and `rec`, `phase`, `cursor_slot`, `packet` locals describe observed roles. Owning object and shared globals retain their existing names. |
+| st09 `0x80106B78` | `Stg_turn_toward_player` (was `func_80106B78`) | func | behaviour (m7-stageasm49 r1, MATCHING): updates the facing toward the player with a maximum step of 32 and sets the tail completion flag below that step. `rec`, `tail` and `step` express the roles; the owning object and unnamed tail fields remain unknown. Renamed through `tools/rename.py`, including its fixture. |
+| st04 `0x801076F0` | `Stg_pick_weighted_branch` | func (proposed) | FUNCTIONAL; selects the first cumulative three-byte weight above the low threshold nibble, then updates the branch byte and flag mask 0x40. Existing `rec`, `row`, `sum`, `i` and `idx` describe their roles; the table and owning object remain unnamed. |
+| st05 `0x80106564` | `Title_intro_camera_request` | func (proposed) | FUNCTIONAL; controller starts stage program 10, waits for the fade and fills the intro camera request. The controller parameter remains `h`, the established title-controller convention; shared camera globals keep their existing names. |
+| st05 `0x8010CE38` | `Stg_steer_with_ground_limit` | func (proposed) | FUNCTIONAL; steers toward the player, restores saved motion on collision or the signed height limit, then checks tail completion and animation sound. `collision_flags`, `result` and `tail` replace register names. |
+
+| st08 `func_80108040` | `Stg_init_scripted_motion` (proposal) | Assembly-derived motion/animation initializer; remains FUNCTIONAL because the matching store order is a scheduling device. m7-stageasm49. |
+
+| st08 `func_80106254` | `Stg_init_inward_slide` (proposal) | Initial side is random, horizontal velocity faces inward, optional child receives the owner address; retained FUNCTIONAL scheduling form. m7-stageasm49. |
+
+| st05 `func_80101420` | `Title_finish_player_handoff` (proposal) | Title setup waits on player/CD/scene gates, then places and releases the player with its camera. FUNCTIONAL interior-pointer and residue form retained. m7-stageasm49. |
+
+| st04 `func_801061D8` | `Stg_run_actor_handoff` (proposal) | Runs the scripted actor/camera sequence and restores player control; FUNCTIONAL body retained. |
+
+| st05 `func_801139EC` | `Stg_init_actor_companion` (proposal) | Initializes a table-driven actor, its companion and optional extra child; FUNCTIONAL body retained. |
+
+| `st05 0x8011EB14` | `Stg_init_animation_block` | func | Initializes current/previous animation flags and movement, then dispatches the first state; matched typed block, 152 B. |
+
+| `st05 0x8011CC64` | proposal: `Stg_spawn_radial_probe_effect` | func | Spawns the state-scaled effect and clears the actor flag after distance/collision checks; retained FUNCTIONAL. |
+
+| st08 `func_80101604` | `Stg_update_timed_pad_gate` (proposal) | func | m7-stageasm49: advances the 900-frame scene gate, spawns each 300 frames and applies player/stick pad masks; FUNCTIONAL, symbol retained. |
+
+| st08 `func_801082F0` | `Stg_run_camera_hold_scene` (proposal) | func | m7-stageasm49: four-state camera hold, control restore and animation restart; FUNCTIONAL, symbol retained. |
+
+| st05 `0x8011C09C` | `Stg_run_periodic_spawn` | func | m7-stageasm49 MATCH: gates the actor animation, spawns every fourth count and selects the final turn step. Genuine `St05SpawnCycle` fields replace the single-field D7 pointer. |
+
+| st05 `func_80110214` | `Stg_run_turn_countdown` (proposal) | func / locals | Timed player-facing phases; `rec`, `countdown`, `player`, `state`, `frames_left`, `angle` describe observed roles. FUNCTIONAL devices remain; signed-shift UB fixed in r2 (unsigned cast). |
+
+| st05 `func_80116A2C` | `Stg_init_support_choice_actor` (proposal) | func / locals | Registers and initializes a positioned actor, its support block and first animation frame; `rec` and `support` describe observed roles. Concrete object identity remains unknown. |
+
+| st05 `func_8011CE1C` | `Stg_spawn_player_orbit_shot` (proposal) | func / locals | Allocated child launch around the player; `child`, `target`, `heading`, `cosine`, `sine`, `radius` describe the observed fields and arithmetic. Remains FUNCTIONAL. |
+| st08 `func_80105F1C` | `Stg_update_bouncing_actor` (proposal) | func / locals | Motion history, position, bounce and draw update; `rec` and genuine `motion` view describe their roles. Two-line FUNCTIONAL near miss. |
+
+| st08 `func_80105D54` | `Stg_react_or_slide_actor` (proposal) | Copy motion history; slide or count a hit, spawn a marker and set player-directed velocity before collision/animation/draw. |
+
+| st08 `func_8010BECC` | `Stg_react_with_periodic_effect` (proposal) | Count hits, select the alternate effect every fifth event, set velocity and update matrix/collision/draw. |
+
+| `st13 0x80102280` | kept; proposal `Stg_update_hit_actor` | func | Handles actor hit flags, recoil, motion history and lifetime; descriptive locals retained without promoting the device body. |
+
+| `st04 0x80106C5C` | `Stg_follow_waypoint_loop` (proposal) | func | Stageasm49 retry retained FUNCTIONAL; readable actor, tail, waypoint index, ground height, collision and position locals. Existing comment explains the movement and four-row waypoint loop. |
+
+| `st05 0x8011B0B4` | kept; proposal `Stg_run_landing_sequence` | func | Stageasm49 retry retained FUNCTIONAL; comment and cycle_words, segment, pitch and counter locals describe the animation/landing sequence. |
+
+| `st05 0x8011B534` | kept; proposal `Stg_blend_and_turn_to_player` | func | Stageasm49 retry retained FUNCTIONAL; short state/heading comment and cycle_block, player, contact, bearing, turn_units, blended_heading, blend_step and turn_direction locals. |
