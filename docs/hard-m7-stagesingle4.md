@@ -13,7 +13,7 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 
 | overlay | function | bytes | lines off | earlier rounds | permuter run | in / excluded |
 |---|---|---|---|---|---|---|
-| st1a | `func_801146D8` | 932 | 0 | devsweep2:439, repromote2 | n | in: the C body matches only with a register-steering local; measure the plain form |
+| st1a | `func_801146D8` | 932 | 0 | devsweep2:439, repromote2 | n | **MATCHING** (r1): the raw `u8 *scene` local became a typed `SceneRec *` (include/scene.h) used for 11 field reads across the calls (the 2026-10-26 typed-pointer ruling); the plain form (`D_800C4C48` at each use) is 64 lines off, 952 vs 932 B |
 | st1a | `func_80119320` | 1012 | 0 | devsweep1:60, swfix26, sweep98 | y (func_80105118's run) | **MATCHING** (r1): the fill loop is a `static inline` helper `Foe_set_tint(rec, c)` shared with func_80119714; the parameter is set before the counter as the original has it |
 | st1a | `func_8011BC80` | 136 | 1 | devsweep2:49, repromote3, farmhits25 | y (found only the parked `one`) | in: plain form 9 lines; D4 parked constant |
 | st1a | `func_8012AD08` | 344 | 1 | devsweep2:444/679 | n | in: register-steering local and store-order device (`f14`); measure the plain form |
