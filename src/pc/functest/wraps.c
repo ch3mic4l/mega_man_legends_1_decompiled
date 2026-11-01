@@ -2216,6 +2216,15 @@ _Static_assert(FT_SAME_TYPE(__real_st13__func_80102C7C, st13__func_80102C7C), "s
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");
 
+/* st05_func_80128FC8: keep the real library routine in every other fixture. */
+FtRotY *ft_hook_RotMatrixZ;
+MATRIX *__real_RotMatrixZ(s32 r, MATRIX *m);
+MATRIX *__wrap_RotMatrixZ(s32 r, MATRIX *m) {
+    return ft_hook_RotMatrixZ ? ft_hook_RotMatrixZ(r, m) : __real_RotMatrixZ(r, m);
+}
+_Static_assert(FT_SAME_TYPE(__real_RotMatrixZ, RotMatrixZ), "RotMatrixZ real signature");
+_Static_assert(FT_SAME_TYPE(__wrap_RotMatrixZ, RotMatrixZ), "RotMatrixZ wrapper signature");
+
 /* st05_func_8010E244: these C callees live in the caller's translation unit;
  * the functest-only overlay copy weakens them. NULL runs production code. */
 FtGenHook *ft_hook_st05_countdown;
