@@ -112,24 +112,26 @@ void func_800D8CF4(ShlSrc *arg0);
  * word +0x8C, registers the record in the near-object table (func_800D8D5C) and on odd frames spawns the trail effect (func_800D8CF4);
  * past that value the record is freed (PS1-layout record offsets). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: defined byte copies and a sequenced age update change the PS1 schedule. */
+/* The position has both its four-halfword storage and named point components. */
+typedef union ShlFlightPos { StgPos point; s16 coords[4]; } ShlFlightPos;
+PS1_LAYOUT(ShlFlightPos, 8);
+typedef struct ShlFlightHead { u8 prefix[0x14]; ShlFlightPos position; } ShlFlightHead;
+PS1_LAYOUT(ShlFlightHead, 0x1C);
+/* FUNCTIONAL: 45 lines off, 504 / 496 B; frame, branch and store scheduling differ. */
 void func_800D8A7C(u8 *rec) {
     StgRec *r = (StgRec *)rec;
     u16 x, y, z;
     u8 age;
-    s16 impact_pos[3];
+    ShlFlightHead *flight = (ShlFlightHead *)rec;
 
     if (func_80037694(rec, 0x20) != 0 || r->f7C != 0) {
         func_800D8C6C(rec);
-        impact_pos[0] = r->pos.x;
-        impact_pos[1] = r->pos.y;
-        impact_pos[2] = r->pos.z;
-        func_800398F8(0x14, 0x64, 0xFA0, impact_pos);
+        func_800398F8(0x14, 0x64, 0xFA0, flight->position.coords);
         func_80031930(rec);
         return;
     }
-    memcpy(rec + 0x34 /* PS1-layout */, rec + 0x1C /* PS1-layout */, 0x10); /* PS1-layout */
-    memcpy(rec + 0x2C /* PS1-layout */, rec + 0x14 /* PS1-layout */, 8); /* PS1-layout */
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     if (r->f0B < 15) {
         r->f44 = (u16)r->f44 + (u16)r->f4C;
         r->f46 = (u16)r->f46 + (u16)r->f4E;
@@ -154,12 +156,12 @@ void func_800D8A7C(u8 *rec) {
     y = r->f20 >> 16;
     z = r->f24 >> 16;
     r->f8C = 0x2C808080;
-    r->pos.x = x;
-    memcpy(rec + 0x90, &x, 2); /* PS1-layout */
-    r->pos.y = y;
-    memcpy(rec + 0x92, &y, 2); /* PS1-layout */
-    r->pos.z = z;
-    memcpy(rec + 0x94, &z, 2); /* PS1-layout */
+    flight->position.point.x = x;
+    ((StgPosUV *)((u8 *)r + 0x90))->x = x; /* PS1-layout */
+    flight->position.point.y = y;
+    ((StgPosUV *)((u8 *)r + 0x90))->y = y; /* PS1-layout */
+    flight->position.point.z = z;
+    ((StgPosUV *)((u8 *)r + 0x90))->z = z; /* PS1-layout */
     func_800D8D5C(r);
     if (r->f0B & 1) {
         func_800D8CF4((ShlSrc *)r);
