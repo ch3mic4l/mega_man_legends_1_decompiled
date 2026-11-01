@@ -115,4 +115,3 @@ checks after fixing its production and table callback prototypes to `StgRec *`.
 The shared spark family test passed 2,077 checks (including signed-radius cases),
 and the spawn-pass model passed 421 checks. Weighted choice passed 27,282 checks.
 Final normal/sanitizer farm evidence is recorded in the task report.
-
