@@ -69,7 +69,7 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 ## Round result (r1)
 
 Seven functions MATCHING: `func_801146D8`, `func_80119320`, `func_80119714`, `func_8011BC80`,
-`func_8010693C`, `func_80105DD8`, `func_8012ABE0`. One closer FUNCTIONAL body (`func_8012AD08`,
-4 -> 1 line, no steering locals). Retried without a match: `func_8011BA74`, `func_8010CDB0`,
+`func_8010693C`, `func_80105DD8`, `func_8012ABE0`. One device-free FUNCTIONAL body (`func_8012AD08`,
+byte-identical but for the farmhits20 store order, no steering locals). Retried without a match: `func_8011BA74`, `func_8010CDB0`,
 `func_801022DC`, `func_8010D27C`, `func_80122268` (looked only). Every row still marked "in"
 without an r1 note was not reached. No permuter run in this round. No flags or cuts changed.
