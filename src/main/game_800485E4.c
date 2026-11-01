@@ -2551,6 +2551,14 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004ECD0);
  * 0xF0, 0xF8, 0xF4, 0xFC and returns 1 when the point (0xC0, 0xC4) is inside it, else 0. */
 /* mainretry4: FUNCTIONAL, 93 differing lines, 412 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_8004EF90(s16 *box) {
+    typedef struct {
+        s16 px; u16 reserved02; s16 py; u8 reserved06[0x2A];
+        s16 xl; u16 reserved32; s16 yt; u16 reserved36;
+        s16 xr; u16 reserved3A; s16 yb; u8 reserved3E[0x26];
+        u16 x1, x0, y1, y0;
+    } DiamondWork;
+    PS1_LAYOUT(DiamondWork, 0x6C);
+    DiamondWork *work = MEMMAP_PTR(SCRATCHPAD(0xC0));
     typedef struct {s16 x0, x1, y0, y1;} Bounds;
     PS1_LAYOUT(Bounds, 8);
     Bounds *bounds = (Bounds *)box;
@@ -2561,12 +2569,12 @@ s32 func_8004EF90(s16 *box) {
     x1 = bounds->x1;
     y0 = bounds->y0;
     y1 = bounds->y1;
-    bounds->x0 = x0 = x0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x126));
-    bounds->x1 = x1 = x1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x124));
-    bounds->y0 = y0 = y0 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12A));
-    bounds->y1 = y1 = y1 - *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128));
+    bounds->x0 = x0 = x0 - work->x0;
+    bounds->x1 = x1 = x1 - work->x1;
+    bounds->y0 = y0 = y0 - work->y0;
+    bounds->y1 = y1 = y1 - work->y1;
     dy = y1 - y0;
-    py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+    py = work->py;
     m = y0 + dy / 2;
     d = m - py;
     if (d < 0) {
@@ -2574,25 +2582,25 @@ s32 func_8004EF90(s16 *box) {
     }
     cx = (s32)((u32)d * (u32)(x1 - x0)) / dy;
     dx = x1 - x0;
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    px = work->px;
     m = x0 + dx / 2;
     d = m - px;
     if (d < 0) {
         d = -d;
     }
     cy = (s32)((u32)d * (u32)(y1 - y0)) / dx;
-    px = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
+    px = work->px;
     xl = (s32)((u32)x0 + (u32)cx);
     xr = (s32)((u32)x1 - (u32)cx);
     if (xl < px && px < xr) {
         yt = (s32)((u32)y0 + (u32)cy);
-        py = *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xC4));
+        py = work->py;
         yb = (s32)((u32)y1 - (u32)cy);
         if (yt < py && py < yb) {
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF0)) = xl;
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF8)) = xr;
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xF4)) = yt;
-            *(s16 *)MEMMAP_PTR(SCRATCHPAD(0xFC)) = yb;
+            work->xl = xl;
+            work->xr = xr;
+            work->yt = yt;
+            work->yb = yb;
             return 1;
         }
     }
