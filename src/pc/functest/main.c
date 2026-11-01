@@ -33,6 +33,7 @@ static const struct {
     {"st08_func_80105D54", functest_st08_func_80105D54},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
+    {"func_8005D528", functest_func_8005D528},
     {"func_8002F420", functest_func_8002F420},
     {"st0a_func_801099DC", functest_st0a_func_801099DC},
     {"func_800137D4", functest_func_800137D4},

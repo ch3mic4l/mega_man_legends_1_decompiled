@@ -2552,3 +2552,11 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `st05 0x8011B0B4` | kept; proposal `Stg_run_landing_sequence` | func | Stageasm49 retry retained FUNCTIONAL; comment and cycle_words, segment, pitch and counter locals describe the animation/landing sequence. |
 
 | `st05 0x8011B534` | kept; proposal `Stg_blend_and_turn_to_player` | func | Stageasm49 retry retained FUNCTIONAL; short state/heading comment and cycle_block, player, contact, bearing, turn_units, blended_heading, blend_step and turn_direction locals. |
+
+## m7-mainold1 r1
+
+| Symbol / field | Name | Source |
+| --- | --- | --- |
+| `func_8005D528` | `Hud_close_gauge_on_timeout` (proposal) | behaviour: idle timeout changes gauge state 1/2 to 3 with six animation steps unless the inhibit byte is 1. MATCHING; external callers are outside this task's 21-function ownership, so the symbol rename stays a proposal. |
+| `HudRec` +0x0F | `close_inhibit` | behaviour: `func_8005D528` blocks the close transition only when this byte is 1. Existing full 0x24-byte HUD record; no layout change. |
+| `D_800BBD78` | `Hud_work` (proposal) | behaviour: six 0x24-byte HUD records, reset by `func_8005C258`; other users are outside the pool. |
