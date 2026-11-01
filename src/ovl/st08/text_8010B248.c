@@ -2398,21 +2398,21 @@ void func_8010F274(StgRec *arg0) {
 
 void func_8010F324(StgRec *arg0) {}
 
-/* Unpacks the word table at +0x14 of the record into the byte array D_80118588: one byte per entry (count taken from
- * D_801141BC[f03]), four bytes per word, lowest byte first. */
-/* For i below D_801141BC[f03].count: when (i & 3) is 0, w = the word at +0x14 + (i >> 2) * 4 and D_80118588[i] = w, else D_80118588[i] = w >> ((i & 3) * 8). Unpacks the four bytes of each word into consecutive entries.
- * The same function as st06's func_8011A204 (identical asm: tools/families.py). */
-void func_8010F32C(StgRec *r) {
-    s16 i; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps */
-    u32 w;
 
-    w = 0;
-    for (i = 0; i < D_801141BC[r->f03].count; i++) {
-        if ((i & 3) == 0) {
-            w = *(u32 *)((u8 *)r + 0x14 + (i >> 2) * 4) /* PS1-layout */;
-            D_80118588[i] = w;
+/* Unpacks the record's words at +0x14 into the D_80118588 byte buffer, lowest byte first.
+ * The count comes from the record-type row of D_801141BC.
+ * Its caller prepares the unpacked data before the following stage helpers. */
+void func_8010F32C(StgRec *rec) {
+    s16 byte_index; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps; NEEDED: s32 is 31 lines off, 176 -> 144 B. */
+    u32 packed_word;
+
+    packed_word = 0;
+    for (byte_index = 0; byte_index < D_801141BC[rec->f03].count; byte_index++) {
+        if ((byte_index & 3) == 0) {
+            packed_word = *(u32 *)((u8 *)rec + 0x14 + (byte_index >> 2) * 4) /* PS1-layout */;
+            D_80118588[byte_index] = packed_word;
         } else {
-            D_80118588[i] = w >> ((i & 3) * 8);
+            D_80118588[byte_index] = packed_word >> ((byte_index & 3) * 8);
         }
     }
 }
