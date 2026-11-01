@@ -4183,18 +4183,14 @@ void func_8010C764(ObjHdr *h) {
 void func_8010CAD4(StgRec *);
 void func_8003354C(u8 *);
 
-/* Calls func_8003354C, clears f54 and f58, ORs 2 into f00, calls func_8002F9C4(rec, 0), sets f158 = 0x01000100, the word at +0x15C = 0x100,
- * f78 = D_80118474, f15E = 0x4210 and f4E = 0x30, and clears several fields (+0x64, f70, +0x74, +0x386, +0x67, fCA, f1D8, f1DC), with
- * f1DD = 0x1E. The bytes 0xA and 0xB of the record D_80098844[f02] go to +0x73 and +0xC8, and byte 8 << 4 to f6E, fB0 and fB2; func_80036478
- * is called on +0x368 with 5 and -0x60. f08 = 1; when f03 is 0 it sets f44 = 0x50, fAC = 1 and clears f09, +0x0A and f0F, otherwise f08 = 3,
- * f44 = 0x1E0 and fAC = 0; both set f385 = 0x78 and clear +0x384. Then it calls func_800322A8(rec, fAC, 0), clears the word at +0x350 and
- * calls func_8010CAD4. */
+/* Sets the actor type, life and variant fields from the descriptor table.
+ * Initializes the motion block, starts its animation and enters its first tick. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_8010C93C(StgRec *actor) {
-    u8 *rec;
-    s32 h;
-    u32 tblB;
+void Stg_actor_variant_init(StgRec *actor) {
+    u8 *block;
+    s32 type_life;
+    u32 type_flags;
 
     func_8003354C((u8 *)actor);
     actor->f54 = 0;
@@ -4209,19 +4205,19 @@ void func_8010C93C(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
     *((u8 *)actor + 0x386) = 0; /* PS1-layout */
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    tblB = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
     *((u8 *)actor + 0x67) = 0; /* PS1-layout */
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = tblB; /* PS1-layout */
+    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
-    h = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    rec = (u8 *)actor + 0x348; /* PS1-layout */
-    actor->f6E = h;
-    actor->fB0 = h;
-    actor->fB2 = h;
+    type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
+    block = (u8 *)actor + 0x348; /* PS1-layout */
+    actor->f6E = type_life;
+    actor->fB0 = type_life;
+    actor->fB2 = type_life;
     actor->f08 = 1;
     if (actor->f03 == 0) {
         actor->f44 = 0x50;
@@ -4241,11 +4237,11 @@ void func_8010C93C(StgRec *actor) {
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(rec + 8) = 0; /* PS1-layout */
+    *(s32 *)(block + 8) = 0; /* PS1-layout */
     func_8010CAD4(actor);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010C93C);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_init);
 #endif
 
 extern u32 D_80118490[];
@@ -5375,33 +5371,33 @@ void func_8010EB98(StgRec *obj) {
     }
 }
 
-/* Starts animation 0xD (halfword f1DA bit 0 set; f0E = 0) or 0xE (clear; f0E = 1) via func_800322A8, copies f56 to f380, then sets
- * state = 1, f387 = 1 and the three bytes at +0x64 to 0x10. */
+/* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
+ * Sets the reaction flag and starts all three tint channels at 0x10. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the target keeps the +0x348 address in a saved register (s2) across the call (D7 device), so the PS1 build stays INCLUDE_ASM; 168 B vs 180 B. Test: src/pc/functest/st13_func_8010EC98.c. */
-void func_8010EC98(StgRec *rec) {
-    StgBytes64 *b;
+/* FUNCTIONAL: the target keeps the +0x348 address in a saved register (s2) across the call (D7 device), so the PS1 build stays INCLUDE_ASM; 168 B vs 180 B. Test: src/pc/functest/st13_Stg_actor_reaction_begin.c. */
+void Stg_actor_reaction_begin(StgRec *actor) {
+    StgBytes64 *tint;
 
-    b = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
-    if (*(u16 *)&rec->f1DA & 1) {
-        rec->fAC = 0xD;
-        func_800322A8((u8 *)rec, 0xD, 0);
-        rec->f0E = 0;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+    tint = (StgBytes64 *)((u8 *)actor + 0x64); /* PS1-layout */
+    if (*(u16 *)&actor->f1DA & 1) {
+        actor->fAC = 0xD;
+        func_800322A8((u8 *)actor, 0xD, 0);
+        actor->f0E = 0;
+        *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     } else {
-        rec->fAC = 0xE;
-        func_800322A8((u8 *)rec, 0xE, 0);
-        rec->f0E = 1;
-        *(u16 *)&rec->f380 = *(u16 *)&rec->f56;
+        actor->fAC = 0xE;
+        func_800322A8((u8 *)actor, 0xE, 0);
+        actor->f0E = 1;
+        *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     }
-    rec->state = 1;
-    rec->f387 = 1;
-    b->f0 = 0x10;
-    b->f1 = 0x10;
-    b->f2 = 0x10;
+    actor->state = 1;
+    actor->f387 = 1;
+    tint->f0 = 0x10;
+    tint->f1 = 0x10;
+    tint->f2 = 0x10;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010EC98);
+INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_reaction_begin);
 #endif
 
 /* Calls func_8010D718(r), then sets byte +0x387 = 1 and bytes +0x64, +0x65, +0x66 = 0x10. */

@@ -5,3 +5,6 @@ Stg_entry_setup = 0x801002F8; // type:func
 Stg_anim_palette_step = 0x80112870; // type:func
 Stg_tile_restore_tick = 0x80111AF0; // type:func
 Stg_state_tint_step = 0x8010E384; // type:func
+Stg_actor_variant_init = 0x80108670; // type:func
+Stg_actor_reaction_begin = 0x8010A9CC; // type:func
+Stg_actor_reaction_begin_alt = 0x8010F5DC; // type:func

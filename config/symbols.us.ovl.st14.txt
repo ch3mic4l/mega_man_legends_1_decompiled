@@ -8,3 +8,6 @@ Stg_test_flag529_scene_zero = 0x801132F4; // type:func
 Stg_countdown_gate_step = 0x8010F7BC; // type:func
 Stg_snapshot_anim_step = 0x8010C5D4; // type:func
 gStgSnapshotHandlers = 0x80115C1C;
+Stg_actor_init = 0x8010B714; // type:func
+Stg_actor_variant_init = 0x80109040; // type:func
+Stg_actor_reaction_begin = 0x8010B39C; // type:func
