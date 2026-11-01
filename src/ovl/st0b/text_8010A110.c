@@ -1870,7 +1870,7 @@ extern u8 D_8011B454[];
  * and f15E, and sets f6E, fB0 and fB2 from byte 0xB of D_80098844[f02], times 16. */
 void func_8010D118(StgRec *rec, s32 *h) {
     u8 *grp = (u8 *)h;
-    s16 v;
+    s16 kind_x16;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x40 */
     *(s16 *)(grp + 0x14) = 2; /* PS1-layout */
@@ -1900,14 +1900,14 @@ void func_8010D118(StgRec *rec, s32 *h) {
     rec->fAD = 0xFF;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64/f66 */
     rec->fAC = 0;
-    v = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB] << 4; /* PS1-layout: the model record's byte +0xB */
+    kind_x16 = (u32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB] << 4; /* PS1-layout: the model record's byte +0xB */
     rec->f78 = PS1_A(D_8011B454);
     rec->f08 = 1;
     rec->f09 = 0;
     rec->state = 0;
-    rec->f6E = v;
-    rec->fB0 = v;
-    rec->fB2 = v;
+    rec->f6E = kind_x16;
+    rec->fB0 = kind_x16;
+    rec->fB2 = kind_x16;
 }
 
 void func_8010D494(StgRec *, StgRec *);
