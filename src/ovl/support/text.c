@@ -657,47 +657,46 @@ extern s8 D_800B5322[];
 extern s16 D_801DC29A;
 extern u32 D_801DC268; /* the entry of the weapon list that D_801DC0A4 gives the player slot (func_801D9388 sets it; the weapon steps and func_801DB800 read it) */
 
-/* The set-up of the weapon list the SUPPORT screen's "Change Weapon" and "Enhance Weapon" steps run (sub-step 2 of both): fills the forty 0x50-byte records at SUPPORT_WORK_FIRST (byte 0 = 7,
- * byte 1 = 0xE0, byte 2 = 0x11, byte 3 = the low byte of the halfword that D_801DBF4E gives it, 5 for the records 13..25 whose scene flag 0x4C0 + D_801DC0AE[i] is clear; the word at +8 cleared; the eight
- * bytes of the table row D_801DBF48[i] copied to +0x38; the word 0x808080 at +0x40; the words 0x200, 0, 0x200, 0, 0x200 at +0x18..+0x28), hands each to func_8002FA10 (record, record + 3) and counts the
- * byte at +8 up; then clears the halfwords D_801DC212 and D_801DC29A and sets D_801DC268 to D_801DC0A4[D_800B5322[0]]. No arguments, no result. Name: unknown. MATCHING (the 0x200 is a variable
- * assigned at the top of the loop, the records are indexed, not walked by a pointer: both steer the register allocation). */
+/* Builds the forty weapon-list records used by Change Weapon and Enhance Weapon.
+ * Sets their icons from scene flags, prepares each record, then clears the
+ * scroll state and selects the player's current weapon. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: parked scale and early selection read remain; the independent
+ * assembly fixture checks all records, callbacks and their order. */
 void func_801D9388(void) {
-    SupWorkRec *recs = MEMMAP_PTR(SUPPORT_WORK_FIRST);
-    s32 i;
-    s32 k200;
-    u32 sel;
+    SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
+    s32 index;
+    s32 scale;
+    u32 selection;
 
-    for (i = 0; i < 40; i++) {
-        SupWorkRec *rec = &recs[i];
-        k200 = 0x200;
+    for (index = 0; index < 40; index++) {
+        SupWorkRec *rec = &records[index];
+        scale = 0x200;
 
         rec->b0 = 7;
         rec->b1 = 0xE0;
         rec->b2 = 0x11;
-        rec->b3 = D_801DBF4E[i][0];
-        if ((u32)(i - 13) < 13u && Sce_flag_test(D_801DC0AE[i] + 0x4C0) == 0) {
+        rec->b3 = D_801DBF4E[index][0];
+        if ((u32)(index - 13) < 13u && Sce_flag_test(D_801DC0AE[index] + 0x4C0) == 0) {
             rec->b3 = 5;
         } else {
-            rec->b3 = D_801DBF4E[i][0];
+            rec->b3 = D_801DBF4E[index][0];
         }
         rec->w8.word = 0;
-        rec->copy = D_801DBF48[i];
+        rec->copy = D_801DBF48[index];
         rec->w40 = 0x808080;
         rec->w18 = 0x200;
         rec->w1C = 0;
         rec->w20 = 0x200;
         rec->w24 = 0;
-        rec->w28 = k200;
+        rec->w28 = scale;
         func_8002FA10(rec, &rec->b3);
         rec->w8.step += 1;
     }
-    sel = D_801DC0A4[D_800B5322[0]]; /* loaded first: the array-typed D_801DC212 store could alias it */
+    selection = D_801DC0A4[D_800B5322[0]]; /* loaded first: the array-typed D_801DC212 store could alias it */
     D_801DC212[0] = 0;
     D_801DC212[0x44] = 0; /* PS1-layout: D_801DC29A */
-    D_801DC268 = sel;
+    D_801DC268 = selection;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9388);
