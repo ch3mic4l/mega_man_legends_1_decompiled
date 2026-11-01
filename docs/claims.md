@@ -6,7 +6,7 @@ same commit that finishes or drops a claim. Lane 3 is the PC port (`~/MML1-lane3
 
 | lane | scope | state |
 |---|---|---|
-| lane4 | m7-stagefam1: the 15 whole families / 68 members in the r1 brief | 180 B, 300 B and 408 B families MATCHING (all 14 copies); st14 spark renderer remains FUNCTIONAL, improved 177 to 127 lines; 15-family inventory and remaining ranking in hard-m7-stagefam1.md; exact-tip farm validation pending |
+| lane4 | m7-stagefam1: the 15 whole families / 68 members in the r1 brief | r2: 180 B, 300 B and 408 B families FUNCTIONAL again (all 14 copies; the r1 view types were devices); st14 spark renderer remains FUNCTIONAL, improved 177 to 127 lines, dead radius helpers removed; 15-family inventory and remaining ranking in hard-m7-stagefam1.md; exact-tip farm validation pending |
 | 3 | `src/main/game_80064060.c`, the card layer, Group A (`docs/pc-card.md` 8.1): `func_8006491C`, `func_80064984`, `func_800649EC`, `func_80064A34`, `func_80064A7C`, `func_80064B60`, `Card_free_blocks`, `func_80064CB8`, `func_80064D74`, `func_80064EA4`, `func_80064F8C` (11 functions) | done 2026-10-07 (m7-card-t7 r1-r4): nine MATCHING, `func_80064A7C` and `Card_free_blocks` FUNCTIONAL with tests |
 | 3 | the card-file pair of Group B: `func_80065064` (the save-data packer) and `func_80067D10` | done 2026-10-07 (m7-card-t7 r2): both MATCHING in `src/main/game_80064060.c` |
 | 3 | `func_80064BB4`, `func_80064FF0` | not claimed: dead (no static reference), they stay asm (user decision) |
