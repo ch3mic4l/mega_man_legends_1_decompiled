@@ -1993,18 +1993,23 @@ void func_80033A28(u8 *);
 
 #ifdef NON_MATCHING
 void func_80105F1C(StgRec *arg0) {
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
+    StgMove *motion = (StgMove *)arg0;
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
     arg0->pos.x = arg0->pos.x + arg0->f44;
     arg0->pos.y = arg0->pos.y + arg0->f46;
     arg0->pos.z = arg0->pos.z + arg0->f48;
-    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 16;
-    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
-    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 16;
+    motion->fix.x = (u32)(s32)arg0->pos.x << 16;
+    motion->fix.y = (u32)(s32)arg0->pos.y << 16;
+    motion->fix.z = (u32)(s32)arg0->pos.z << 16;
     if (arg0->pos.z >= 0x400 || (*(u32 *)((u8 *)arg0 + 0x350) & 0x04000000)) { /* PS1-layout */
         func_8001A050((*(u32 *)((u8 *)arg0 + 0x350) & 0x04000000) ? 0x162 : 0x161, &arg0->pos); /* PS1-layout */
-        arg0->f44 = (arg0->f44 < 0) ? -0x50 : 0x50;
+        if (arg0->f44 < 0) {
+            arg0->f44 = -0x50;
+        } else {
+            arg0->f44 = 0x50;
+        }
         arg0->f48 = 0;
         arg0->f46 = -0x3C;
         arg0->f09 += 1;
