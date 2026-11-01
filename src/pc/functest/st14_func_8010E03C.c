@@ -39,8 +39,8 @@ static void record(Log *log, u8 *ram, u32 kind, u32 a, u32 b) {
 /* Exact type of the dispatch table call: void(StgRec *). */
 static void handler(StgRec *r) {
     record(&actual, ps1ram, 1, (u32)((u8 *)r - ps1ram), 0);
-    ((u8 *)r)[0xD] = after;
-    ((u8 *)r)[9] ^= 1;
+    ((u8 *)r)[0xD] = after; /* PS1-layout */
+    ((u8 *)r)[9] ^= 1; /* PS1-layout */
 }
 static StgFn *const typed_handler = handler;
 static const Ps1FnEntry entries[] = {{HANDLER, (void (*)(void))handler}};
