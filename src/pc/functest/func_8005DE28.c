@@ -5,27 +5,27 @@
  * to prove the second receives the same object. Full RAM/scratch is checked. */
 #include "fullmem.h"
 
-typedef struct { s16 x, y; u16 w, h; } MapRect;
+typedef struct { u16 x, y, w, h; } Rect4;
 void func_8005DE28(void);
-void __real_func_8005E144(MapRect *, MapRect *, MapRect *, MapRect *);
-void __real_func_8005E9F8(MapRect *);
+void __real_func_8005E144(Rect4 *, Rect4 *, Rect4 *, Rect4 *);
+void __real_func_8005E9F8(Rect4 *);
 static FmImg saved, want, got, control;
 static int active, calls;
 static s16 px, py, dx, dy;
-static MapRect *frame_ptr;
+static Rect4 *frame_ptr;
 
-void func_8005E144(MapRect *p, MapRect *s, MapRect *d, MapRect *f) {
+void func_8005E144(Rect4 *p, Rect4 *s, Rect4 *d, Rect4 *f) {
     if (!active) { __real_func_8005E144(p,s,d,f); return; }
     FT_CHECK(calls++ == 0);
-    FT_CHECK(p->x == px && p->y == py);
+    FT_CHECK((s16)p->x == px && (s16)p->y == py);
     FT_CHECK(s->x == 11 && s->y == 11);
-    FT_CHECK(d->x == dx && d->y == dy);
-    FT_CHECK(f->x == (s16)(px+6) && f->y == (s16)(py-60));
+    FT_CHECK((s16)d->x == dx && (s16)d->y == dy);
+    FT_CHECK((s16)f->x == (s16)(px+6) && (s16)f->y == (s16)(py-60));
     FT_CHECK(f->w == 54 && f->h == 54);
     fm_save(&got); FT_CHECK(fm_equal(&want,&got));
     frame_ptr=f; f->x=1234;
 }
-void func_8005E9F8(MapRect *f) {
+void func_8005E9F8(Rect4 *f) {
     if (!active) { __real_func_8005E9F8(f); return; }
     FT_CHECK(calls++ == 1); FT_CHECK(f == frame_ptr && f->x == 1234);
 }
