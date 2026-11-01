@@ -2499,3 +2499,6 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | m7-famport2 r2 | st0d `func_80108040` → `Stg_camera_scene_step` (proposal) | FUNCTIONAL | behaviour: holds/restores player control around dialogue and fades, sets a scene flag and optionally publishes a camera request. Typed record/player/entry locals and copied argument words retain the actual scene ABI. |
 
 | `func_801072D0` (st0c), `func_80106FF4` (st10), `func_80105C0C` (st11) | `Stg_timed_retreat_step` | C + asm-derived functest: countdown movement opposite heading, ground following and repeating sound; MATCHING (m7-famport3) |
+
+| `func_80108690` (st0c), `func_801083B4` (st10), `func_80106FCC` (st11) | `Stg_step_angle_away` | behaviour: step the stored angle away by 0x20 above the distance threshold; MATCHING (m7-famport3) |
+| `func_801086E8` (st0c), `func_8010840C` (st10), `func_80107024` (st11) | `Stg_step_angle_toward` | behaviour: step the stored angle toward its target by up to 0x20; MATCHING (m7-famport3) |

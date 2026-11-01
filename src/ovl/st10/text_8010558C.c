@@ -1568,8 +1568,8 @@ void func_801080E8(StgRec *rec) {
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801080E8);
 #endif
 
-void func_801083B4(StgRec *, s16, s16);
-void func_8010840C(StgRec *, s16, s16);
+void Stg_step_angle_away(StgRec *, s16, s16);
+void Stg_step_angle_toward(StgRec *, s16, s16);
 #ifdef NON_MATCHING
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
 void func_80108464(StgRec *, s16, s16);
@@ -1586,12 +1586,12 @@ void func_801081EC(StgRec *r) {
             target = r->f368 & 0xfff;
             current = r->f328 & 0xfff;
             if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) func_801083B4(r, target, current);
-                else func_8010840C(r, target, current);
+                if (current >= 0x800 && current < 0xfff) Stg_step_angle_away(r, target, current);
+                else Stg_step_angle_toward(r, target, current);
             }
             if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) func_801083B4(r, target, current);
-                else func_8010840C(r, target, current);
+                if (current < 0x800) Stg_step_angle_away(r, target, current);
+                else Stg_step_angle_toward(r, target, current);
             }
         }
     } else {
@@ -1622,16 +1622,16 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801081EC);
 #endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
-void func_801083B4(StgRec *rec, s16 target, s16 cur) {
-    s32 signed_distance = target - cur;
+void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {
+    s32 signed_distance = target - current;
     u32 distance;
 
     distance = signed_distance < 0 ? -signed_distance : signed_distance;
     if ((s32)distance >= 0x21) /* NEEDED: removing the cast changes 1 line; 88 B. */ {
-        if (cur < target) {
-            rec->f328 = cur - 0x20;
+        if (current < target) {
+            rec->f328 = current - 0x20;
         } else {
-            rec->f328 = cur + 0x20;
+            rec->f328 = current + 0x20;
         }
     } else {
         rec->f328 = target;
@@ -1639,16 +1639,16 @@ void func_801083B4(StgRec *rec, s16 target, s16 cur) {
 }
 
 /* Step the stored angle toward the target by at most 0x20. */
-void func_8010840C(StgRec *rec, s16 target, s16 cur) {
-    s32 signed_distance = target - cur;
+void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
+    s32 signed_distance = target - current;
     u32 distance;
 
     distance = signed_distance < 0 ? -signed_distance : signed_distance;
     if ((s32)distance >= 0x21) /* NEEDED: removing the cast changes 1 line; 88 B. */ {
-        if (cur < target) {
-            rec->f328 = cur + 0x20;
+        if (current < target) {
+            rec->f328 = current + 0x20;
         } else {
-            rec->f328 = cur - 0x20;
+            rec->f328 = current - 0x20;
         }
     } else {
         rec->f328 = target;

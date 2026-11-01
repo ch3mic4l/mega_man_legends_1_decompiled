@@ -8,3 +8,5 @@ Stg_player_in_front_box = 0x80105620; // type:func
 Stg_near_actor_init = 0x80102CF4; // type:func
 Stg_near_actor_step = 0x80102EB4; // type:func
 Stg_timed_retreat_step = 0x801072D0; // type:func
+Stg_step_angle_away = 0x80108690; // type:func
+Stg_step_angle_toward = 0x801086E8; // type:func
