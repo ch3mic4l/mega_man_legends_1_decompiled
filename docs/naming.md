@@ -2502,3 +2502,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | `func_80108690` (st0c), `func_801083B4` (st10), `func_80106FCC` (st11) | `Stg_step_angle_away` | behaviour: step the stored angle away by 0x20 above the distance threshold; MATCHING (m7-famport3) |
 | `func_801086E8` (st0c), `func_8010840C` (st10), `func_80107024` (st11) | `Stg_step_angle_toward` | behaviour: step the stored angle toward its target by up to 0x20; MATCHING (m7-famport3) |
+
+| st14 `0x8010F7BC` (`func_8010F7BC`) | `Stg_countdown_gate_step` | func | behaviour: table-driven countdown calls the effect with a signed table argument, reloads its timer after the call, then enters the next state when the pointed gate byte is zero and fA7 is set. MATCHING (m7-stageasm51); timer/count/gate fields and countdown/count locals named. |

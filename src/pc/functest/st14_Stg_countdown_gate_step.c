@@ -12,7 +12,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st14__func_8010F7BC(StgRec *);
+void st14__Stg_countdown_gate_step(StgRec *);
 void __real_st14__func_8010F888(StgRec *);
 #define REC 0x1E0000u
 #define GATE 0x1F0000u
@@ -76,7 +76,7 @@ static void model(unsigned flaw) {
         r[0x510] ^= 0x5A; /* PS1-layout */
     }
 }
-void functest_st14_func_8010F7BC(void) {
+void functest_st14_Stg_countdown_gate_step(void) {
     static const u16 timers[] = {0, 1, 0x8000, 0xFFFF};
     static const u16 amplitudes[] = {0x8000, 0xFFFF, 0, 0x7FFF};
     static const u16 reloads[] = {0, 1, 0x8000, 0xFFFF};
@@ -100,7 +100,7 @@ void functest_st14_func_8010F7BC(void) {
         memcpy(initial, ps1ram, sizeof initial);
         memset(&actual, 0, sizeof actual); memset(&expected, 0, sizeof expected);
         memcpy(image, initial, sizeof image); model(0);
-        st14__func_8010F7BC((StgRec *)(ps1ram + REC));
+        st14__Stg_countdown_gate_step((StgRec *)(ps1ram + REC));
         FT_CHECK(memcmp(&actual, &expected, sizeof actual) == 0);
         FT_CHECK(memcmp(ps1ram, image, sizeof image) == 0);
         FT_CHECK(memcmp(g_scratch, scratch, sizeof scratch) == 0);

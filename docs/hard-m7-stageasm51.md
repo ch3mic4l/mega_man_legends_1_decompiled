@@ -97,3 +97,11 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 ## Retry results
 
 Pending closest-first work; Step 0 committed before production or fixture changes.
+
+| Function | Start lines | End lines | Form | C / expected B | What differs |
+|---|---:|---:|---|---:|---|
+| st14 `Stg_countdown_gate_step` (was `func_8010F7BC`) | 0 | 0 | MATCHING | 204 / 204 | Real typed +4E0 record uses timer +88, count +8A and gate +94; asserted size/offsets. No early single-use pointer. New asm-derived fixture passes 2,977 checks; timer decrement-by-two hand mutant fails 1,051. |
+
+E03C: fresh real-record field form (handler index and signed flag through `StgRec`, late `&pad4F4[0xC]`) measured 4 lines, 116/116 B. Protected farm search j463 / xaecn3ca reached score zero after 104 iterations (3 compile errors, six seconds), but its candidate computes a new byte pointer before the optional call and uses it once afterward, with a redundant parent-pointer assignment. Rejected D7; original FUNCTIONAL body retained at 0 lines, 116/116 B. Callee and entry declarations were immutable (four declarations, manifest SHA-256 `a4f56fe0e01aa3e4ac10abffe31c9e4bdbb3dc39dd7f0cd2d22d4cee7e7617fa`). Fixture passes 962 checks; +500→+504 production hand mutant fails 193 checks.
+
+F7BC's older D7 table rows in devsweep2, farmhits23, functd7 and stageasm45 describe the former raw one-use pointer. They are superseded by the three-field record above. No dedicated hard heading existed to remove.

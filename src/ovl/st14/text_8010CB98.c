@@ -1607,10 +1607,6 @@ void func_8010F6C8(StgRec *arg0) {
 extern s16 D_80115E20[];
 extern u16 D_80115E28[];
 
-/* Countdown timer: when the u16 f568 is 0, a nonzero count f56A is decremented and func_800398F8 is called with 0x1E, 0x64,
- * D_80115E20[f56A] and the position, then f568 is reloaded from D_80115E28[f56A] (also when f56A was 0); otherwise f568 counts
- * down. Then calls func_8010F888 when the byte at the address held in the word at +0x574 (the block at +0x4E0, offset 0x94) is 0
- * and fA7 is nonzero. */
 typedef struct {
     u8 pad0[0x88];
     u16 timer;
@@ -1622,21 +1618,24 @@ PS1_LAYOUT(St14Countdown, 0x98);
 STATIC_ASSERT(STG_OFF(St14Countdown, timer) == 0x88, countdown_timer);
 STATIC_ASSERT(STG_OFF(St14Countdown, count) == 0x8A, countdown_count);
 STATIC_ASSERT(STG_OFF(St14Countdown, gate) == 0x94, countdown_gate);
-void func_8010F7BC(StgRec *rec) {
-    St14Countdown *sub = (St14Countdown *)((u8 *)rec + 0x4E0); /* PS1-layout */
+/* Steps a table-driven effect countdown, then enters the next state when the
+ * external gate is clear and fA7 is set. D_80115E20 supplies the signed effect
+ * argument; D_80115E28 supplies unsigned timer reloads. Their wider role is unknown. */
+void Stg_countdown_gate_step(StgRec *rec) {
+    St14Countdown *countdown = (St14Countdown *)((u8 *)rec + 0x4E0); /* PS1-layout */
 
-    if (sub->timer == 0) {
-        u16 n = sub->count; /* The asm truncates the decrement to u16 before indexing. */
-        if (n != 0) {
-            n = n - 1;
-            sub->count = n;
-            func_800398F8(0x1E, 0x64, D_80115E20[n], (s16 *)&rec->pos);
+    if (countdown->timer == 0) {
+        u16 count = countdown->count; /* The asm truncates the decrement to u16 before indexing. */
+        if (count != 0) {
+            count = count - 1;
+            countdown->count = count;
+            func_800398F8(0x1E, 0x64, D_80115E20[count], (s16 *)&rec->pos);
         }
-        sub->timer = D_80115E28[(u16)sub->count];
+        countdown->timer = D_80115E28[(u16)countdown->count];
     } else {
-        sub->timer = sub->timer - 1;
+        countdown->timer = countdown->timer - 1;
     }
-    if (*PS1_P(s8, sub->gate) /* PS1-layout */ == 0 && rec->fA7 != 0) {
+    if (*PS1_P(s8, countdown->gate) /* PS1-layout */ == 0 && rec->fA7 != 0) {
         func_8010F888(rec);
     }
 }
