@@ -29,16 +29,13 @@ void Stg_near_obj_register(StgRec *obj);
  * velocity words f44/f46/f48 (scale chosen by f03 bit 6 and the byte PL_WORK+0x507). Sets pos from the high halfwords of the words at
  * +0x1C, stores 0x02808080 in fB4, sets f0B from func_80037634, advances f08, calls func_800D8F08(r, 0), registers the record with the
  * near-object list and plays sound 0x120 at pos. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the former matching form ordered stores only for register allocation
- * (D10). The PC body uses the logical order and an assembly-derived test; the
- * PS1 build retains assembly. */
+/* The record contains a complete matrix at +0x8C, read/written in place by
+ * RotMatrixYXZ, ScaleMatrix and ApplyMatrix. Each call takes the actual member. */
+typedef struct Shl02MatrixRec { u8 prefix[0x8C]; MATRIX matrix; } Shl02MatrixRec;
+PS1_LAYOUT(Shl02MatrixRec, 0xAC);
 void func_800D8854(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
-    MATRIX mtx;
-    u32 zero = 0;
-    u16 hx;
     s32 x;
     s32 y;
     s32 z;
@@ -46,7 +43,7 @@ void func_800D8854(StgRec *r) {
     r->f00 |= 6;
     r->f06 |= 0x20;
     r->fC4 = 0;
-    memcpy((u8 *)r + 0xC8, &zero, sizeof(zero)); /* PS1-layout */
+    *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
     r->f78 = PS1_A(D_800D9008);
     if (r->f03 & 0x40) {
         rot.vx = r->f66;
@@ -76,21 +73,21 @@ void func_800D8854(StgRec *r) {
             break;
         }
     }
-    memcpy(&mtx, (u8 *)r + 0x8C, sizeof(mtx)); /* PS1-layout */
-    RotMatrixYXZ(&rot, &mtx);
-    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx)); /* PS1-layout */
+    RotMatrixYXZ(&rot, &((Shl02MatrixRec *)r)->matrix);
     vec.vy = 0x1000;
     vec.vz = 0x1000;
     vec.vx = 0x1000;
-    ScaleMatrix(&mtx, &vec);
-    memcpy((u8 *)r + 0x8C, &mtx, sizeof(mtx)); /* PS1-layout */
+    ScaleMatrix(&((Shl02MatrixRec *)r)->matrix, &vec);
     rot.vx = 0;
     rot.vy = 0;
     rot.vz = -0x1000;
-    ApplyMatrix(&mtx, &rot, &vec);
+    ApplyMatrix(&((Shl02MatrixRec *)r)->matrix, &rot, &vec);
     if (!(r->f03 & 0x40) && *(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x507) /* PS1-layout */ >= 3) {
+        /* NEEDED rereads: vx 14 lines, 1016 -> 996 B; vy/vz 24 lines,
+         * 1016 -> 988/992 B when cached (formlint). */
         r->f44 = ((u32)vec.vx * 0xF) >> 1;
         r->f46 = ((u32)vec.vy * 0xF) >> 1;
+        /* NEEDED vz reread: 24 lines, 1016 -> 992 B when cached. */
         r->f48 = ((u32)vec.vz * 0xF) >> 1;
     } else {
         r->f44 = ((u32)vec.vx * 0x19) >> 2;
@@ -101,6 +98,7 @@ void func_800D8854(StgRec *r) {
     r->f4E = 0;
     r->f50 = 0;
     r->f7C = 0;
+    /* NEEDED f1C reread: caching differs by 9 lines (1016 B, formlint). */
     if (r->f03 & 0x40) {
         r->f1C = (u32)r->f1C + (u32)(s32)r->f44 * 0x1C0;
         r->f20 += (u32)(s32)r->f46 * 0x1C0;
@@ -110,14 +108,13 @@ void func_800D8854(StgRec *r) {
     y = r->f20 >> 16;
     z = r->f24 >> 16;
     r->pos.x = x;
-    hx = x;
-    memcpy((u8 *)r + 0xAC, &hx, sizeof(hx)); /* PS1-layout */
+    ((StgPos *)((u8 *)r + 0xAC))->x = x; /* PS1-layout */
     r->pos.y = y;
     r->fAE = y;
     r->pos.z = z;
     r->fB0 = z;
-    memcpy((u8 *)r + 0x34 /* PS1-layout */, (u8 *)r + 0x1C /* PS1-layout */, 16); /* PS1-layout */
-    memcpy((u8 *)r + 0x2C /* PS1-layout */, (u8 *)r + 0x14 /* PS1-layout */, 8); /* PS1-layout */
+    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
+    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->fB4 = 0x02808080;
     func_8002F9C4((u8 *)r, NULL);
     r->f0B = func_80037634(D_800B51B0, 2);
@@ -126,9 +123,6 @@ void func_800D8854(StgRec *r) {
     Stg_near_obj_register(r);
     func_8001A050(0x120, &r->pos);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_02/nonmatchings/text", func_800D8854);
-#endif
 
 void func_800318D8(u8 *arg0);
 /* When func_80037694(r, 0) is nonzero or the halfword f7C is nonzero: func_800318D8(r) if f03 &

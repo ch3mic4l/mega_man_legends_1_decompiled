@@ -23,9 +23,9 @@ static long long hook(int k,long long a,long long b,long long c) {
     else { FT_CHECK(k==FTG_SHL02_REGISTER && a==(long long)(intptr_t)(ps1ram+REC) && b==0 && c==0); ev[n++]=10; }
     return 0;
 }
-static void rotate(SVECTOR *v,MATRIX *m) { FT_CHECK(v->vx==rx && v->vy==ry && v->vz==0); ev[n++]=4; memset(m,0x5a,sizeof(*m)); }
-static MATRIX *scale(MATRIX *m,VECTOR *v) { FT_CHECK(v->vx==0x1000 && v->vy==0x1000 && v->vz==0x1000 && ((u8 *)m)[0]==0x5a); ev[n++]=5; memset(m,0x3c,sizeof(*m)); return m; } /* PS1-layout */
-static VECTOR *apply(MATRIX *m,SVECTOR *v,VECTOR *out) { FT_CHECK(((u8 *)m)[0]==0x3c && v->vx==0 && v->vy==0 && v->vz==-0x1000); ev[n++]=6; out->vx=output[0]; out->vy=output[1]; out->vz=output[2]; return out; } /* PS1-layout */
+static void rotate(SVECTOR *v,MATRIX *m) { FT_CHECK((u8 *)m==ps1ram+REC+0x8c); FT_CHECK(v->vx==rx && v->vy==ry && v->vz==0); ev[n++]=4; memset(m,0x5a,sizeof(*m)); }
+static MATRIX *scale(MATRIX *m,VECTOR *v) { FT_CHECK((u8 *)m==ps1ram+REC+0x8c); FT_CHECK(v->vx==0x1000 && v->vy==0x1000 && v->vz==0x1000 && ((u8 *)m)[0]==0x5a); ev[n++]=5; memset(m,0x3c,sizeof(*m)); return m; } /* PS1-layout */
+static VECTOR *apply(MATRIX *m,SVECTOR *v,VECTOR *out) { FT_CHECK((u8 *)m==ps1ram+REC+0x8c); FT_CHECK(((u8 *)m)[0]==0x3c && v->vx==0 && v->vy==0 && v->vz==-0x1000); ev[n++]=6; out->vx=output[0]; out->vy=output[1]; out->vz=output[2]; return out; } /* PS1-layout */
 static void sound(s16 id,void *p) { FT_CHECK(id==0x120 && p==ps1ram+REC+0x14); ev[n++]=11; }
 void functest_shl_02_func_800D8854(void) {
     u8 save[0x400], pl[2]; StgRec model; u8 *expected=(u8 *)&model; unsigned i,b,l,p; int want[20],wn; static const s8 levels[]={-1,0,1,2,3};
