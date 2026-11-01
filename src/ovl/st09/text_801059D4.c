@@ -1428,6 +1428,8 @@ void func_801088B0(u8 *obj) {
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
     effect->w0 = 0; /* PS1-layout */
     effect->w4 = 0; /* PS1-layout */
+    /* NEEDED: each descriptor lookup reads the current actor->f02 byte, as in the asm.
+     * Caching the byte gives 73 differing lines versus 0 at -G0 (formlint). */
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     *(s16 *)((u8 *)actor + 0x37E) = 4; /* PS1-layout */
     *(s16 *)((u8 *)actor + 0x37C) = actor->pos.w; /* PS1-layout */
