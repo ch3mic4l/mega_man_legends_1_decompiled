@@ -51,40 +51,40 @@ void func_800D8854(StgHdlRec *h) {
     n = func_80031598();
     if (n != NULL) {
         func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-        draw = rand();
-        func_800D8E44((StgRec *)n, ang, (r->f64 + 0x80) + (draw & 0x1F));
+        draw = (rand() & 0x1F) + 0x80;
+        func_800D8E44((StgRec *)n, ang, r->f64 + draw);
     }
     n = func_80031598();
     if (n != NULL) {
         func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-        draw = rand();
-        func_800D8E44((StgRec *)n, ang, (r->f64 - 0x80) + (draw & 0x1F));
+        draw = (rand() & 0x1F) - 0x80;
+        func_800D8E44((StgRec *)n, ang, r->f64 + draw);
     }
     if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
         n = func_80031598();
         if (n != NULL) {
             func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-            draw = rand();
-            func_800D8E44((StgRec *)n, ang, (r->f64 + 0x100) + (draw & 0x1F));
+            draw = (rand() & 0x1F) + 0x100;
+            func_800D8E44((StgRec *)n, ang, r->f64 + draw);
         }
         n = func_80031598();
         if (n != NULL) {
             func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-            draw = rand();
-            func_800D8E44((StgRec *)n, ang, (r->f64 - 0x100) + (draw & 0x1F));
+            draw = (rand() & 0x1F) - 0x100;
+            func_800D8E44((StgRec *)n, ang, r->f64 + draw);
         }
         if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
             n = func_80031598();
             if (n != NULL) {
                 func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-                draw = rand();
-                func_800D8E44((StgRec *)n, ang, (r->f64 + 0x180) + (draw & 0x1F));
+                draw = (rand() & 0x1F) + 0x180;
+                func_800D8E44((StgRec *)n, ang, r->f64 + draw);
             }
             n = func_80031598();
             if (n != NULL) {
                 func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-                draw = rand();
-                func_800D8E44((StgRec *)n, ang, (r->f64 - 0x180) + (draw & 0x1F));
+                draw = (rand() & 0x1F) - 0x180;
+                func_800D8E44((StgRec *)n, ang, r->f64 + draw);
             }
         }
     }
