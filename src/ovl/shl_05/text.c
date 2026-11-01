@@ -92,16 +92,16 @@ void func_800D8928(StgRec *shot) {
     shot->fC4 = 0;
     *(u32 *)((u8 *)shot + 0xC8) = 0; /* PS1-layout */
     shot->f06 |= 0x20;
-    rotation.velocity_x = func_80039B80();
+    rotation.vx = func_80039B80();
     rotation.vy = shot->f64 & 0xFFF;
     rotation.vz = 0;
     RotMatrixYXZ(&rotation, &matrix);
-    direction.velocity_x = 0;
+    direction.vx = 0;
     direction.vy = 0;
     direction.vz = -0x1000;
     ApplyMatrix(&matrix, &direction, &velocity);
-    velocity_x = velocity.velocity_x;
-    direction.velocity_x = velocity_x;
+    velocity_x = velocity.vx;
+    direction.vx = velocity_x;
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
     scale = D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale; /* PS1-layout: signed player index. */
