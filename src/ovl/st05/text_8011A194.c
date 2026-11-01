@@ -2172,11 +2172,11 @@ s32 func_8011D0E8(StgRec *obj, s32 query_value, s32 turn_step) {
 }
 
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
 /* Chooses the next movement state from the actor flags, route indices and player position.
  * Updates the turn subrecord, countdown and state; calls the bearing and movement helpers.
  * D_80131A14 holds route positions; the actor's game identity is unknown. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011D1E0.c (pc_functest). Matching stopped at 73 differing lines (920 against 928 bytes; absolute angle-gap comparison, m7-stageasm53): the original keeps a copy of the wanted angle apart from the one it increments, and does not merge the tails of the two angle arms (docs/hard.md). */
 void func_8011D1E0(StgRec *rec) {
     u8 *state_data = (u8 *)rec + 0x440; /* PS1-layout: the sub-record */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3161,14 +3161,12 @@ void func_8011EC1C(StgRec *obj) {
     }
 }
 
-#ifdef NON_MATCHING
-extern u32 D_80131B94[];
-
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011EFF8.c (pc_functest). Not matched (docs/hard.md): the structure and the compare trees agree with the asm,
- * but the compiler shares the stores of the opening cases (the C is 1,436 bytes, the original 1,448; direct frame-table stores, m7-stageasm53). */
 /* Steps the animation state from the actor mode and frame counter.
  * Updates the animation subrecord, animation number and D_80137F84 frame-table selection.
  * D_80131B90/B94/B8C are frame tables; the modes' game meanings are unknown. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011EFF8.c (pc_functest). Not matched (docs/hard.md): the structure and the compare trees agree with the asm,
+ * but the compiler shares the stores of the opening cases (the C is 1,436 bytes, the original 1,448; direct frame-table stores, m7-stageasm53). */
 void func_8011EFF8(StgRec *rec) {
     StgAnimBlk *animation_state = (StgAnimBlk *)((u8 *)rec + 0x500); /* PS1-layout */
 
