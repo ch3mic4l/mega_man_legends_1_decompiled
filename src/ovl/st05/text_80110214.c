@@ -394,8 +394,8 @@ void func_801100FC(StgRec *arg0);
 #ifdef NON_MATCHING
 /* FUNCTIONAL: cancelling pointer steps remain; plain decrement form is 12
  * lines / 300 B versus 304 B. Independent fixture covers all states and timer
- * wrap. The signed countdown shift remains a known UB issue; its unsigned
- * byte-identical fix is pending the brief's closer-only exception. */
+ * wrap. Cast the countdown to u32 before shifting to keep top-bit values
+ * defined; this preserves the 0-line / 304 B NON_MATCHING result. */
 void func_80110214(StgRec *rec) {
     u8 *countdown = (u8 *)rec + 0x368; /* PS1-layout: the countdown-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -427,7 +427,7 @@ void func_80110214(StgRec *rec) {
         frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
     count:
         *(u16 *)(countdown + 4) /* PS1-layout */ = frames_left;
-        if ((frames_left << 16) == 0) {
+        if (((u32)frames_left << 16) == 0) {
             rec->state = rec->state + 1;
         }
         break;
