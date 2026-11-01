@@ -2314,7 +2314,7 @@ face/UV words, depth/clip results, grid corners and primitive links.
 |---|---|---|---|
 | `st04 0x80107264` | kept; `obj`, `player`, `turn`, `saved_a`, `saved_b` | func | Four-state player interaction; its purpose is not certain enough to name. |
 | `st05 0x80125F34` | kept; `obj`, `entry` | func | Tests proximity to a state-selected coordinate; the table purpose is unknown. |
-| `st05 0x8012B948` | kept; `count`, `distance` | func | Sends a count-dependent row value to `func_8005C224`; the value purpose is unknown. |
+| `st05 0x8012B948` | kept; `index`, `count`, `distance` | func | Sends a count-dependent row value to `func_8005C224`; the value purpose is unknown. |
 
 ### st1a flash (m7-swfixst1b r1)
 
