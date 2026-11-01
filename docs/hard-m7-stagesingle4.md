@@ -14,13 +14,13 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | overlay | function | bytes | lines off | earlier rounds | permuter run | in / excluded |
 |---|---|---|---|---|---|---|
 | st1a | `func_801146D8` | 932 | 0 | devsweep2:439, repromote2 | n | in: the C body matches only with a register-steering local; measure the plain form |
-| st1a | `func_80119320` | 1012 | 0 | devsweep1:60, swfix26, sweep98 | y (func_80105118's run) | in: plain form 2 lines (brightness constant loaded after the counter); look for a natural source of the constant |
+| st1a | `func_80119320` | 1012 | 0 | devsweep1:60, swfix26, sweep98 | y (func_80105118's run) | **MATCHING** (r1): the fill loop is a `static inline` helper `Foe_set_tint(rec, c)` shared with func_80119714; the parameter is set before the counter as the original has it |
 | st1a | `func_8011BC80` | 136 | 1 | devsweep2:49, repromote3, farmhits25 | y (found only the parked `one`) | in: plain form 9 lines; D4 parked constant |
 | st1a | `func_8012AD08` | 344 | 1 | devsweep2:444/679 | n | in: register-steering local and store-order device (`f14`); measure the plain form |
 | st1a | `func_80117B0C` | 76 | 2 | stageasm1, farmhits12, stageasm42 | y (121k iterations, nothing) | excluded: the target reads `f08` through a0 after `move a0,s0`, an ABI/extra-argument shape (stageasm42); dead end |
 | st1a | `func_8010693C` | 144 | 2 | devsweep2 (D4) | n | in: plain form 9 lines, 140 vs 144 B (`mask = -3` parked) |
 | st1a | `func_80105DD8` | 152 | 2 | devsweep2 (D4) | y (score 0 only with `new_var`/`2 ^ 0` devices) | in: plain form 12 lines, 148 vs 152 B |
-| st1a | `func_80119714` | 996 | 2 | devsweep1:61, stageasm42 | y (func_80105118's run) | in: as func_80119320 |
+| st1a | `func_80119714` | 996 | 2 | devsweep1:61, stageasm42 | y (func_80105118's run) | **MATCHING** (r1): same helper as func_80119320 |
 | st1a | `func_8012ABE0` | 296 | 3 | farmhits25 | y (2260, no output) | in: plain form 2 lines (`d * 0x10101` written as shifts) |
 | st1a | `func_8011BA74` | 524 | 4 | swfixst1b | y (farm: parked-constant form, rejected) | in: the cancelling `*0x100>>16` selects lh; 4 lines plain |
 | st14 | `func_8010CDB0` | 1076 | 4 | ovlbig1, stageasm45, claims:346 | y (ontvz0xx, 1435) | in: `mflo` placement at two sites, 4 lines |

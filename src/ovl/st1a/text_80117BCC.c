@@ -825,30 +825,32 @@ PS1_LAYOUT(StgFoeEff, 0xE);
 
 void func_80119714(StgRec *arg0);
 
+/* Sets the colour halfword (the pad of the 16 vectors from 0x180) of a foe record to c. */
+static inline void Foe_set_tint(StgRec *rec, u16 c) {
+    s32 i;
+
+    for (i = 15; i >= 0; i--) {
+        *(s16 *)((u8 *)rec + 0x186 + i * 8) = c; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
+    }
+}
+
 /* Initialises a foe record: sets bit 1 of f00, calls func_8002F9C4, sets the pad halfwords of the 16 vectors from 0x180 to 0x4210 and
  * clears fields of the record and of the block at +0x440 (f00 = 0x26, f7A = -1). Four times it calls func_80031518 and stores the result in
  * f58/f5C/f60/f64 of the block; when it is non-null it sets *e = 1, f02 = 0x34, fC = the record's f01, fD = 5/0xA/6/0xB and bit 5 of f06.
  * It sets f6E/fB0/fB2 to byte 8 of the entry D_8009884C[f02] shifted left 7, fills D_80139738 with f6E/10 times 9, 6, 4 and 1 followed by
  * -1 and stores its address in the block's f74, sets f08 = 1 and f09 = 0, and calls func_800322A8(rec, 0, 0), Hud_row_take(rec, 0, 0, 0x81,
  * 0x805058) and func_80119714. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit ae389b996 is the equivalence proof (no functest). */
 void func_80119320(StgRec *rec) {
     StgFoeInit *s = (StgFoeInit *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *e;
-    s32 br;
     s32 hp;
-    s32 i;
 
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f158 = 0x02000200;
     *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout: word over f15C and f15E; the halfword store of f15E below overlaps it, as the original has it; matching: this halfword store stays although the word store already clears those bits (removing it changes ten listing lines and shrinks the function by 4 bytes) */
     rec->f15E = 0;
-    br = 0x4210; /* matching form: a local for the stored brightness; matching: the local itself stays (a literal in the loop reverses the brightness/counter constant-load order) */
-    for (i = 15; i >= 0; i--) {
-        *(s16 *)((u8 *)rec + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
-    }
+    Foe_set_tint(rec, 0x4210);
     rec->f54 = 0;
     rec->f58 = 0;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: word over f64 and f66 */
@@ -937,9 +939,6 @@ void func_80119320(StgRec *rec) {
     Hud_row_take((u8 *)rec, 0, 0, 0x81, 0x805058);
     func_80119714(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
-#endif
 
 /* Per-tick update of a foe record: copies fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets the pad halfwords of the 16 vectors from 0x180
  * to 0x4210, stores rand() in f02 of the block at +0x440, calls func_8005D4C0, calls func_8011C260 when bit 2 of the block's f00 is set and
@@ -951,23 +950,16 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119320);
  * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
  * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
  * plus the result. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit a62e26494 is the equivalence proof (no functest). */
 void func_80119714(StgRec *rec) {
     StgFoeSub *s = (StgFoeSub *)((u8 *)rec + 0x440); /* PS1-layout */
-    u16 br;
-    s32 i;
     s32 v;
     u8 a1;
 
-    br = 0x4210; /* matching form: a local for the stored brightness makes cc1 load it before the loop counter */
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    for (i = 15; i >= 0; i--) {
-        *(s16 *)((u8 *)rec + 0x186 + i * 8) = br; /* PS1-layout: the pad halfword of the 16 vectors from 0x180 (the loop runs past f180[10]) */
-    }
+    Foe_set_tint(rec, 0x4210);
     s->f02 = rand();
     func_8005D4C0();
     rec->f0E &= 0xF8;
@@ -1052,9 +1044,6 @@ void func_80119714(StgRec *rec) {
                       (u8 *)s + 0x18 /* PS1-layout: the object's record */, D_80132DF0[s->f52] | s->f08, 0, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_80119714);
-#endif
 
 /* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of func_8003187C, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80119AF8(StgRec *rec) {
