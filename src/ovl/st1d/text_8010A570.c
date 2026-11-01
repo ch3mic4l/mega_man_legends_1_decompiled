@@ -2025,10 +2025,12 @@ void Stg_state_tint_step(StgRec *obj) {
             tint = obj->f15E | (-0x8000);
             obj->f15E = tint;
             /* PS1-layout: the ramp bytes again */
+            /* NEEDED: signed byte comparison; removing the cast differs by 2 lines (272 B). */
             if ((s8)ramp[2] >= 0x10) {
                 obj->f15E = tint & 0x7FFF;
                 ramp[2] = 0x10; /* PS1-layout */
                 /* PS1-layout: channels +0x64, +0x65 */
+                /* NEEDED: signed channel read; removing the cast differs by 11 lines (272 B). */
                 if ((s8)ramp[0] != 0x10) {
                     ramp[0] = ramp[0] + 4; /* PS1-layout */
                     ramp[1] = ramp[1] + 4; /* PS1-layout */
