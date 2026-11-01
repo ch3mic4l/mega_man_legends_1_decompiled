@@ -1295,10 +1295,12 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 s32 func_8004AF28(SVECTOR *pos) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
     typedef struct {u16 y0, y1, type, flags;} Part;
-    typedef struct {u16 x0, x1, z0, z1;} Bounds;
+    typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
+    typedef struct {u32 header, primary, secondary;} Chain;
     PS1_LAYOUT(Cell, 12);
     PS1_LAYOUT(Part, 8);
-    PS1_LAYOUT(Bounds, 8);
+    PS1_LAYOUT(Box, 16);
+    PS1_LAYOUT(Chain, 12);
     u16 org[3];
     s16 box[6];
     s32 n, k;
@@ -1328,29 +1330,28 @@ s32 func_8004AF28(SVECTOR *pos) {
         } else {
             Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
             /* PS1-layout: chain slots +4/+8; boxes have parts +8, count +12, stride 16. */
-            u8 *ent = PS1_KUSEG_P(u8, rec->chain & PSX_TAG_ADDR_MASK);
-
+            Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
+            Box *ent;
             if (rec->flags & 0xFFF) {
-                ent = PS1_P(u8, *(u32 *)(ent + 4));
+                ent = PS1_P(Box, chain->primary);
             } else {
-                ent = PS1_P(u8, *(u32 *)(ent + 8));
+                ent = PS1_P(Box, chain->secondary);
             }
             org[0] = rec->x;
             org[1] = rec->y;
             org[2] = rec->z;
-            if (*(u32 *)(ent + 8) != 0) {
+            if (ent->parts != 0) {
                 do {
-                    Part *part = PS1_P(Part, *(u32 *)(ent + 8)); /* PS1-layout */
-                    Bounds *bounds = (Bounds *)ent;
+                    Part *part = PS1_P(Part, ent->parts); /* PS1-layout */
                     u16 type;
 
-                    box[0] = org[0] + bounds->x0;
-                    box[1] = org[0] + bounds->x1;
-                    box[2] = org[2] + bounds->z0;
-                    box[3] = org[2] + bounds->z1;
+                    box[0] = org[0] + ent->x0;
+                    box[1] = org[0] + ent->x1;
+                    box[2] = org[2] + ent->z0;
+                    box[3] = org[2] + ent->z1;
                     type = part->type;
                     if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
-                        s32 cnt = *(s32 *)(ent + 0xC);
+                        s32 cnt = ent->count;
 
                         do {
                             box[4] = org[1] + part->y0;
@@ -1362,8 +1363,8 @@ s32 func_8004AF28(SVECTOR *pos) {
                             part++;
                         } while (--cnt != 0);
                     }
-                    ent += 0x10;
-                } while (*(u32 *)(ent + 8) != 0);
+                    ent++;
+                } while (ent->parts != 0);
             }
         }
     }
