@@ -3692,7 +3692,7 @@ void func_8010B544(StgRec *arg0) {
 
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
 #ifdef NON_MATCHING
-static void Stg_famport_vector_packet(u32 *packet, const SVECTOR *position, u32 w6) {
+static __inline__ void Stg_famport_vector_packet(u32 *packet, const SVECTOR *position, u32 w6) {
     packet[1] = 0x2EF0A0A0;
     packet[3] = 0x3D484080;
     packet[5] = 0x000E409F;
