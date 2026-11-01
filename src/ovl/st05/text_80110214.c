@@ -408,25 +408,25 @@ void func_80110214(StgRec *rec) {
         rec->fAC = 1;
         rec->state = rec->state + 1;
         rec->f64 = 0x20;
-        *(s16 *)(countdown + 4) = 0x28;
+        *(s16 *)(countdown + 4) /* PS1-layout */ = 0x28;
         /* fallthrough */
     case 1:
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
-        frames_left = *(u16 *)(countdown + 4) - 1;
+        frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
         goto count;
     case 2:
         rec->fAC = 0;
         rec->state = rec->state + 1;
-        *(s16 *)(countdown + 4) = 0x14;
+        *(s16 *)(countdown + 4) /* PS1-layout */ = 0x14;
         break;
     case 3:
-        angle = rec->f56 + *(s16 *)(countdown + 0xA);
-        *(u16 *)(countdown + 0xA) = (*(u16 *)(countdown + 0xA) + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
+        angle = rec->f56 + *(s16 *)(countdown + 0xA) /* PS1-layout */;
+        *(u16 *)(countdown + 0xA) /* PS1-layout */ = (*(u16 *)(countdown + 0xA) /* PS1-layout */ + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
         countdown++; /* the no-op pair is what the permuter found to give the original's schedule (the load of the countdown after the store) */
         countdown--;
-        frames_left = *(u16 *)(countdown + 4) - 1;
+        frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
     count:
-        *(u16 *)(countdown + 4) = frames_left;
+        *(u16 *)(countdown + 4) /* PS1-layout */ = frames_left;
         if ((frames_left << 16) == 0) {
             rec->state = rec->state + 1;
         }

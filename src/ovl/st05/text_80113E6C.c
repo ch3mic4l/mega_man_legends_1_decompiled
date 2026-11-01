@@ -1794,12 +1794,12 @@ void func_80116A2C(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x15C) = 0x21A; /* PS1-layout: the word over f15C/f15E, formed from the record */
     rec->f15E = 0x4210;
     *(u16 *)support = 0;
-    *(u32 *)(support + 4) = 0;
+    *(u32 *)(support + 4) /* PS1-layout */ = 0;
     *(StgPos32 *)D_80137F58 = *(StgPos32 *)&rec->f1C; /* PS1-layout: the fixed-point position */
     PS1_ORDER(); /* the original reads pos after those stores (they reach it when the record sits just below D_80137F58) */
     *(StgPos *)(support + 0xC) = rec->pos; /* PS1-layout */
     func_8002FFC4((s16 *)(support + 0xC) /* PS1-layout */, D_80137F58, rec->f56, 0x100, 0, 0);
-    *(u16 *)(support + 0xA) = 0;
+    *(u16 *)(support + 0xA) /* PS1-layout */ = 0;
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;
