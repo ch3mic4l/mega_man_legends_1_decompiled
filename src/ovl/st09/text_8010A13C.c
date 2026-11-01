@@ -3759,13 +3759,13 @@ step_fall:
 /* Turn state at the actor's +0x4E0. */
 typedef struct {
     u16 flags, f02, countdown, f06, f08;
-} St00TurnState;
-PS1_LAYOUT(St00TurnState, 10);
-/* Turns toward the player over twelve steps, sets the turn flag at expiry,
- * and plays sound 0xC8 on alternating frames.
- * The same function as st00's func_80108C18 (identical asm: tools/families.py). */
+} StgPlayerTurnState;
+PS1_LAYOUT(StgPlayerTurnState, 10);
+/* Turns toward the player over twelve steps and sets the turn flag at expiry.
+ * Reads the player and frame parity; updates heading and the turn subrecord,
+ * and plays sound 0xC8 on alternating frames. The actor's game identity is unknown. */
 void func_801110E8(StgRec *rec) {
-    St00TurnState *turnState = (St00TurnState *)rec->f4E0;
+    StgPlayerTurnState *turnState = (StgPlayerTurnState *)rec->f4E0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s16 turn; /* NEEDED: s32 is 8 lines off, 296 vs 304 bytes; asm sign-extends the quotient with sll/sra. */
 
@@ -3780,6 +3780,7 @@ void func_801110E8(StgRec *rec) {
         /* fall through */
     case 1:
         turnState->countdown--;
+        /* NEEDED signed countdown: removing the cast changes 2 lines. */
         if ((s16)turnState->countdown <= 0)
             turnState->flags |= 1;
         turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, rec->f66);
