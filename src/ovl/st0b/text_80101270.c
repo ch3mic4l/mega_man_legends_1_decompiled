@@ -2085,6 +2085,60 @@ s32 func_80106550(StgRec *);
 /* Update the multi-part actor and its companion from flags and handler tables.
  * Advance animation and timers, place effects, and issue gated messages each frame.
  * Player movement and stage callees may update the actor before later reads. */
+typedef struct {
+    StgPos pos;
+    u8 args[12];
+} StgMultipartEffect;
+typedef struct {
+    u8 index;
+    u8 gap1[3];
+    u16 f04, f06;
+} StgMultipartComponent;
+typedef struct {
+    u16 flags, random, count, timer;
+    u8 gap08[2];
+    s16 timerA;
+    u16 timerC;
+    u8 component, gap0F;
+    StgMultipartEffect effects[2];
+    u8 gap38[0x2C];
+    u32 ticks;
+    StgMultipartEffect effects2[3];
+    StgMultipartComponent components[2];
+    u8 handlerB4;
+    u8 gapB5[7];
+    u8 handlerBC;
+    u8 gapBD[15];
+    u32 phase;
+    u32 companion, waypoint;
+    u16 messages, brightness;
+    u8 gapDC[4];
+    u32 sequence;
+} StgMultipartTail;
+PS1_LAYOUT(StgMultipartTail, 0xE4);
+typedef struct {
+    u8 f00, f01, f02, f03, f04, f05, f06, f07, f08, f09;
+    u8 state, f0B, f0C;
+    s8 f0D;
+    u8 f0E, f0F;
+    u32 f10;
+    StgPos pos;
+    StgPos32 fix;
+    StgPos pos2;
+    StgPos32 fix2;
+    u8 gap44[0x10];
+    StgPos rot, rot2;
+    u8 gap64[0x48];
+    s8 fAC;
+    u8 fAD;
+    u8 gapAE[0xB0];
+    u16 f15E;
+    u8 gap160[0x20];
+    StgPos parts[9];
+    u8 gap1C8[0x1B8];
+    StgMultipartTail tail;
+} StgMultipartActor;
+PS1_LAYOUT(StgMultipartActor, 0x464);
 void func_801048FC(StgRec *obj) {
     u8 *data = (u8 *)obj;
     StgRec *companion;
@@ -2469,6 +2523,52 @@ extern u16 D_8011ABA4[];
 extern u8 D_8011ABA6[];
 void func_80106F6C(StgRec *);
 
+typedef struct {
+    u32 waypoint;
+    u16 messages, brightness;
+    u32 gap8;
+    u32 sequence;
+} StgWalkerEnd;
+PS1_LAYOUT(StgWalkerEnd, 0x10);
+typedef struct {
+    u16 f380;
+    u8 gap382[0x2];
+    u16 f384;
+    s16 f386;
+    u8 gap388[0x5C];
+    u32 f3E4;
+    u8 gap3E8[0x6C];
+    StgWalkerEnd end;
+} StgWalkerActorTail;
+PS1_LAYOUT(StgWalkerActorTail, 0xE4);
+typedef struct {
+    u8 bytes[3];
+    s8 status;
+} StgWalkerPart;
+PS1_LAYOUT(StgWalkerPart, 4);
+typedef struct {
+    u8 f00, f01, f02, f03, f04, f05, f06, f07, f08, f09;
+    u8 state, f0B, f0C;
+    s8 f0D;
+    u8 f0E, f0F;
+    u32 f10;
+    StgPos pos;
+    StgPos32 fix;
+    u8 gap2C[0x18];
+    s16 speed;
+    u8 gap46[6];
+    s16 f4C;
+    u8 gap4E[6];
+    StgPos rot;
+    u8 gap5C[0x50];
+    s8 fAC;
+    u8 gapAD[0x4B];
+    StgWalkerPart parts[9];
+    u8 gap11C[0x264];
+    StgWalkerActorTail tail;
+} StgWalkerActor;
+/* PS1-layout: fields through +0x463 of the complete actor allocation. */
+PS1_LAYOUT(StgWalkerActor, 0x464);
 typedef struct {
     u16 f380;
     u8 gap382[0x2];
