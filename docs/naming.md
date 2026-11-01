@@ -2572,3 +2572,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `shl_02 0x800D8854` | `Shl_initialize_aimed_shot` | func / locals | Device-free MATCHING; initializes the embedded matrix and velocity using the player aim, spread and speed settings. `shot`, `rotation` and `direction` describe the record and transform roles. |
 
 | `support 0x801D9388` | proposal: `Support_build_weapon_records` | func / locals | Builds the forty records for the weapon menu; readable record index, scale and selection locals. Remains FUNCTIONAL with an independent callback-sensitive fixture. |
+
+| `st12 0x801019EC` | proposal: `Stg_update_rotating_model` | func / locals | Initializes the display state, composes pitch and kind-dependent yaw, then dispatches the active handler. Readable header, rotation, rotation matrix and yaw locals; remains FUNCTIONAL. |

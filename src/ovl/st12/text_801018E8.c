@@ -121,20 +121,17 @@ typedef struct {
 } St12Model;
 PS1_LAYOUT(St12Model, 0x44);
 
-/* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
-/* Step of a model object (the St12Model view): state 0 calls func_8002F9C4 with the kind byte f03, sets f40 to 0x808080 and
- * goes to state 1; state 1 builds the object's matrix (an identity turned by f0C about x and D_80108BA0[f03] about y,
- * multiplied into the matrix at m) and runs D_80108B94[f09]. Other states do nothing. */
+/* Initializes the model's display state, then updates its matrix while active.
+ * Combines the record's pitch with its kind's yaw and calls the selected
+ * object handler. Other states leave the object alone. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the former matching form used unused locals to shape its frame
- * (D5). The PC body omits them and has an assembly-derived test; the PS1 build
- * retains assembly. */
-void func_801019EC(ObjHdr *h) {
-    St12Model *model = (St12Model *)(StgRec *)h;
-    SVECTOR rot;
-    St12Matrix mat;
+/* FUNCTIONAL: frame offsets and store order differ; full matrix padding is initialized. */
+void func_801019EC(ObjHdr *header) {
+    St12Model *model = (St12Model *)(StgRec *)header;
+    SVECTOR rotation;
+    St12Matrix rotation_matrix;
     u8 kind;
-    u32 ang;
+    u32 angle_y;
     s32 state = model->f08;
 
     switch (state) {
@@ -159,21 +156,21 @@ void func_801019EC(ObjHdr *h) {
     model->m.words[5] = 0;
     model->m.words[6] = 0;
     model->m.words[7] = 0;
-    rot.vx = model->f0C;
-    ang = D_80108BA0[model->f03];
-    mat.words[0] = 0x1000;
-    mat.words[1] = 0;
-    mat.words[2] = 0x1000;
-    mat.words[3] = 0;
-    mat.words[4] = 0x1000;
-    mat.words[5] = 0;
-    mat.words[6] = 0;
-    mat.words[7] = 0;
-    rot.vz = 0;
-    rot.vy = ang;
-    RotMatrixYXZ(&rot, &mat.matrix);
-    MulMatrix(&model->m.matrix, &mat.matrix);
-    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)h);
+    rotation.vx = model->f0C;
+    angle_y = D_80108BA0[model->f03];
+    rotation_matrix.words[0] = 0x1000;
+    rotation_matrix.words[1] = 0;
+    rotation_matrix.words[2] = 0x1000;
+    rotation_matrix.words[3] = 0;
+    rotation_matrix.words[4] = 0x1000;
+    rotation_matrix.words[5] = 0;
+    rotation_matrix.words[6] = 0;
+    rotation_matrix.words[7] = 0;
+    rotation.vz = 0;
+    rotation.vy = angle_y;
+    RotMatrixYXZ(&rotation, &rotation_matrix.matrix);
+    MulMatrix(&model->m.matrix, &rotation_matrix.matrix);
+    PS1_FN(StgFn, D_80108B94[model->f09])((StgRec *)header);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st12/nonmatchings/text_801018E8", func_801019EC);
