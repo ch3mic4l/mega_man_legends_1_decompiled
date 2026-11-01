@@ -913,10 +913,10 @@ void func_8011917C(StgRec *rec) {
         func_8002DC84(sp10, func_8003AC24(D_8011CE88[n].key), D_8011CE88[n].sub, D_8011CE88[n].pair);
         for (i = 0; i < D_8011CE88[n].count; i++) {
             func_8002DD1C(sp20, (u32)sp10[2], i);
-            sp20[0] += 1;
-            sp20[2] += 1;
-            sp20[4] += 1;
-            sp20[6] += 1;
+            sp20[0]++;
+            sp20[2]++;
+            sp20[4]++;
+            sp20[6]++;
             if (wrapped != 0) {
                 sp20[0] -= 0x40;
                 sp20[2] -= 0x40;

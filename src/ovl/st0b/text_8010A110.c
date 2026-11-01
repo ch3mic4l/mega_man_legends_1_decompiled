@@ -4710,7 +4710,7 @@ void func_8011325C(StgRec *arg0) {
 typedef struct { u32 xy0, xy1; } StgQuadSource;
 STATIC_ASSERT(sizeof(StgQuadSource) == 8, stgquadsource_size);
 void func_80113324(StgRec *arg0) {
-    u32 *packet; s32 count; s32 next; u32 u; u32 v;
+    u32 *packet; s32 count; s32 next; u32 u; u32 v; u32 right; u32 bottom;
     for (count = 0; count < 5; count++) {
         next = count + 1;
         u = D_8011BC4C[next * 2];
@@ -4720,10 +4720,12 @@ void func_80113324(StgRec *arg0) {
         packet[2] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy0; /* PS1-layout: five two-word entries from record offset 0xCC, stride 8 */
         packet[3] = 0x3DC80000 | u | (v << 8);
         packet[4] = ((StgQuadSource *)((u8 *)arg0 + 0xCC))[count].xy1; /* PS1-layout */
-        packet[5] = (v << 8) | (u + 0x1F) | 0x2A0000;
+        right = u + 0x1F;
+        bottom = (v + 0x1F) << 8;
+        packet[5] = right | ((v << 8) | 0x2A0000);
         packet[6] = 0x64;
-        packet[7] = ((v + 0x1F) << 8) | u;
-        packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+        packet[7] = bottom | u;
+        packet[9] = bottom | right;
     }
 }
 #else
