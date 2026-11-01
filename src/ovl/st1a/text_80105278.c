@@ -93,7 +93,7 @@ void func_80105278(StgRec *header) {
 
 /* A step of the title controller (called as StgRec * from the table D_80130514; the TitleCtl view): sub 1 runs the callback
  * (second word of the cb record); sub 0 and 2 run it too, and sub 2 with f08 0xFF goes straight to state 2. Once the flag byte
- * f0A has bit 1 set and bit 0x80 clear after a callback, func_80017C30 plays 8 and state becomes 2 (sub 0). Sets f0A bit 1
+ * f0A has mask 0x01 set and mask 0x80 clear after a callback, func_80017C30 plays 8 and state becomes 2 (sub 0). Sets f0A mask 0x01
  * when func_8001DE84 reports an input; ends with Stg_sequence_pair_step, func_8001EC0C and func_8001F070. */
 void func_80105488(StgRec *h) {
     TitleCtl *ctl = (TitleCtl *)h; /* PS1-layout: the title controller record */
@@ -1214,7 +1214,8 @@ void func_801074DC(StgRec *rec) {
     *(u32 *)((u8 *)group + 8) = 0; /* PS1-layout: a word over f08 and f0A */
     group->f14 = 0;
     group->f18 = 0;
-    func_80036478((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60); /* NEEDED (formlint): reread rec->f02 x2 cached in a new local of the field's own type: 74 differing lines; reread group->f06 x2 cached in a new local of the field's own type: 78 differing lines, size 496 -> 500 B. */
+    /* NEEDED (formlint): reread rec->f02 x2 cached in a new local of the field's own type: 74 differing lines; reread group->f06 x2 cached in a new local of the field's own type: 78 differing lines, size 496 -> 500 B. */
+    func_80036478((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;
