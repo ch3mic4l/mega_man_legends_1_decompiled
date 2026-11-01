@@ -1364,6 +1364,7 @@ void func_80102600(StgRec *rec) {
             blink_mask = -1;
         }
         if (rec->f0D & blink_mask) {
+            /* NEEDED colour byte: removing the cast changes 1 line. */
             if ((u8)rec->f8C == 0xFF) {
                 rec->f8C = 0x2C808080;
             } else {
