@@ -22,17 +22,17 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st1a | `func_80105DD8` | 152 | 2 | devsweep2 (D4) | y (score 0 only with `new_var`/`2 ^ 0` devices) | **MATCHING** (r1): the same `Stg_flags_clear` helper as `func_8010693C`; the plain `&= -3` is 13 lines, 148 vs 152 B, the helper over both clears (`pl->f00` inside) 13 lines |
 | st1a | `func_80119714` | 996 | 2 | devsweep1:61, stageasm42 | y (func_80105118's run) | **MATCHING** (r1): same helper as func_80119320 |
 | st1a | `func_8012ABE0` | 296 | 3 | farmhits25 | y (2260, no output) | **MATCHING** (r1): the f18 word built by a `Stg_rgb_code_word(r, g, b, code)` packer with r = g = b = the signed f0D and code 0x2E (as st02 `func_80104184`); `* 0x10101` stays 2 lines (score 25), `\|` in place of `+` 3 lines |
-| st1a | `func_8011BA74` | 524 | 4 | swfixst1b | y (farm: parked-constant form, rejected) | in: the cancelling `*0x100>>16` selects lh; 4 lines plain |
-| st14 | `func_8010CDB0` | 1076 | 4 | ovlbig1, stageasm45, claims:346 | y (ontvz0xx, 1435) | in: `mflo` placement at two sites, 4 lines |
-| st1a | `func_801022DC` | 348 | 7 | stageasm42 | n | in: register allocation and packet-pointer scheduling; the `[][7]` form is out of bounds |
+| st1a | `func_8011BA74` | 524 | 4 | swfixst1b | y (farm: parked-constant form, rejected) | r1: only the cancelling `*0x100>>16` selects the `lh` (a D1 device unless it is ruled an amplitude scale; the MATCHING sibling `func_80119B18` carries the same form); a `static inline` scale helper and the plain forms are 4 lines. Stays FUNCTIONAL, ruling question in the report |
+| st14 | `func_8010CDB0` | 1076 | 4 | ovlbig1, stageasm45, claims:346 | y (ontvz0xx, 1435) | r1: 4 lines, the product lands in t1 instead of v0 at the merge (the `mflo` placement at two sites); no honest form moved it. Stays FUNCTIONAL |
+| st1a | `func_801022DC` | 348 | 7 | stageasm42 | n | r1: `extern u8 D_8012F710[][7]` with `[row][rand() & 7]` matches exactly, but the column reaches 7 past the inner `[7]` (UB, the bounds sanitizer traps); row-pointer forms are 3 lines (score 20, a0/v1 swapped); the current 7-line body kept. Stays FUNCTIONAL, ruling question in the report |
 | st14 | `func_80105578` | 708 | 7 | stageasm45, stageasm55, sweep100:16 | y (r0c6flaq, 133k; improved only with a device) | excluded: the permuter's only gain is a device; recorded dead end (stageasm55) |
 | st1a | `func_8011C260` | 868 | 7 | devsweep2:440, farmhits25:62 | y (junk devices) | excluded: register-steering and store-order devices; permuter output only devices |
 | st13 | `func_80107D40` | 96 | 9 | farmhits1/5/7 | y (hit reads an unset local) | excluded: the only hit is UB (unset local); the honest form is 9 lines; dead end |
-| st1d | `func_8010D27C` | 424 | 9 | stageasm42:92 | n | in: D7 comment in place; 9 lines |
+| st1d | `func_8010D27C` | 424 | 9 | stageasm42:92 | n | r1: with the D7 `sub = rec + 0x348` the 9 lines are relocation display only (code identical); the plain `rec + 0x350` store is 27 lines, 408 vs 424 B; the sub-record has one use after its definition (the 0x368 argument is formed from s0 before s1 is set), so the typed-pointer exemption does not apply. Stays FUNCTIONAL |
 | st1a | `func_801254E8` | 228 | 12 | smallasm1:38, several | y | excluded: constants held in a1/a0 and the store order are devices (parked constants); dead end |
 | st1d | `func_8010253C` | 216 | 13 | stageasm7 | n | excluded: D7 held pointer; 13 lines inlined, recorded |
 | st1d | `func_80102864` | 400 | 13 | stageasm23, sw29 | y (305 after 62k) | excluded: statement-order device; permuter run |
-| st1a | `func_80122268` | 480 | 13 | sw29 (D5 pad) | n | in: without the `pad[10]` it is 6 lines (frame 0x18 vs 0x40) |
+| st1a | `func_80122268` | 480 | 13 | sw29 (D5 pad) | n | r1 (looked only): the code is identical, only the frame differs (0x40 vs 0x18: 40 B of unused locals, the `pad[10]` of sw29); no honest source for the slots found. Stays FUNCTIONAL |
 | st1d | `func_80101DFC` | 268 | 14 | stageasm7 | n | excluded: D7 single-use held pointer (recorded cause) |
 | st13 | `func_80102280` | 628 | 15 | stageasm49 | n | excluded: store-order device; stageasm49 retained 15 |
 | st1a | `func_8012C1C0` | 104 | 17 | stageasm42 | n | in: many forms tried, 17 unchanged; far |
@@ -65,3 +65,11 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st1d | `func_80111D78` | 1248 | 142 | stageasm42/52, sweep74/99 | n | in: 142 lines; far |
 | st09 | `func_801196C0` | 924 | 181 | farmhits23, ovlbig1, stageasm33/49/53 | n | in: 181 lines; far |
 | st1d | `func_801113A4` | 936 | 182 | ovlbig1, stageasm42/52, sweep67/72 | n | in: 182 lines; far (spawner relatives non-identical) |
+
+## Round result (r1)
+
+Seven functions MATCHING: `func_801146D8`, `func_80119320`, `func_80119714`, `func_8011BC80`,
+`func_8010693C`, `func_80105DD8`, `func_8012ABE0`. One closer FUNCTIONAL body (`func_8012AD08`,
+4 -> 1 line, no steering locals). Retried without a match: `func_8011BA74`, `func_8010CDB0`,
+`func_801022DC`, `func_8010D27C`, `func_80122268` (looked only). Every row still marked "in"
+without an r1 note was not reached. No permuter run in this round. No flags or cuts changed.
