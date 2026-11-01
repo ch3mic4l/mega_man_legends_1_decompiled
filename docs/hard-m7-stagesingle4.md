@@ -21,7 +21,7 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st1a | `func_8010693C` | 144 | 2 | devsweep2 (D4) | n | **MATCHING** (r1): both bit-1 clears through the `static inline` helper `Stg_flags_clear(u8 *flags, s32 mask)` with `~2` (the mask reaches the `and` as a register operand, no parked local); the plain `&= ~2` / `&= -3` is 10 lines, 140 vs 144 B |
 | st1a | `func_80105DD8` | 152 | 2 | devsweep2 (D4) | y (score 0 only with `new_var`/`2 ^ 0` devices) | **MATCHING** (r1): the same `Stg_flags_clear` helper as `func_8010693C`; the plain `&= -3` is 13 lines, 148 vs 152 B, the helper over both clears (`pl->f00` inside) 13 lines |
 | st1a | `func_80119714` | 996 | 2 | devsweep1:61, stageasm42 | y (func_80105118's run) | **MATCHING** (r1): same helper as func_80119320 |
-| st1a | `func_8012ABE0` | 296 | 3 | farmhits25 | y (2260, no output) | in: plain form 2 lines (`d * 0x10101` written as shifts) |
+| st1a | `func_8012ABE0` | 296 | 3 | farmhits25 | y (2260, no output) | **MATCHING** (r1): the f18 word built by a `Stg_rgb_code_word(r, g, b, code)` packer with r = g = b = the signed f0D and code 0x2E (as st02 `func_80104184`); `* 0x10101` stays 2 lines (score 25), `\|` in place of `+` 3 lines |
 | st1a | `func_8011BA74` | 524 | 4 | swfixst1b | y (farm: parked-constant form, rejected) | in: the cancelling `*0x100>>16` selects lh; 4 lines plain |
 | st14 | `func_8010CDB0` | 1076 | 4 | ovlbig1, stageasm45, claims:346 | y (ontvz0xx, 1435) | in: `mflo` placement at two sites, 4 lines |
 | st1a | `func_801022DC` | 348 | 7 | stageasm42 | n | in: register allocation and packet-pointer scheduling; the `[][7]` form is out of bounds |

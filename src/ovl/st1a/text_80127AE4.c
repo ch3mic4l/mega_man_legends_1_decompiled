@@ -1686,12 +1686,17 @@ void func_8012A984(ObjHdr *h) {
     }
 }
 
+/* Packs a GPU colour word: the channels r, g and b in the low three bytes and the primitive code in the top byte. */
+static inline s32 Stg_rgb_code_word(s32 r, s32 g, s32 b, s32 code) {
+    return r + ((u32)g << 8) + ((u32)b << 16) + ((u32)code << 24);
+}
+
 /* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
- * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to f0D (signed byte) *
- * 0x10101 + 0x2E000000, adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the grey colour f0D
+ * (signed byte) on all three channels with code 0x2E, adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
 void func_8012ABE0(StgFx *fx) {
+    s32 shade;
+
     switch (fx->f08) {
     case 0:
         fx->kind |= 2;
@@ -1706,8 +1711,8 @@ void func_8012ABE0(StgFx *fx) {
             fx->f0D = 0;
             fx->f08++;
         }
-        /* d * 0x10101 written as shifts and adds: the plain multiply schedules differently (kept for the match) */
-        fx->f18 = (s32)(*(s8 *)&fx->f0D + ((u32)(s32)*(s8 *)&fx->f0D << 8) + ((u32)(s32)*(s8 *)&fx->f0D << 16) + 0x2E000000);
+        shade = *(s8 *)&fx->f0D;
+        fx->f18 = Stg_rgb_code_word(shade, shade, shade, 0x2E);
         fx->f24 += fx->f0F;
         fx->f1E += fx->f28;
         return;
@@ -1716,9 +1721,6 @@ void func_8012ABE0(StgFx *fx) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012ABE0);
-#endif
 
 /* The per-frame step of a particle emitter (st1a): its tick counter (+0x0B) counts to 8, then it makes one particle (class 1, kind 0x21) at the
  * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
