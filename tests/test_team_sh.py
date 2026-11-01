@@ -1098,7 +1098,7 @@ def test_coder2_gets_a_column_of_its_own_and_its_worktree(tmp_path):
     assert not resizes(st)
     (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder2"]]
     assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p12"
-    assert start[start.index("--") + 1:] == ["--model", "claude-sonnet-5-5", "--effort", "high", "-n", "MML Coder 2",
+    assert start[start.index("--") + 1:] == ["--model", "claude-opus-5-5", "--effort", "high", "-n", "MML Coder 2",
                                             "--remote-control", "MML Coder 2"]
     (brief,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder2"]]
     assert "'Coder brief' and 'Coder 2 brief'" in brief[3] and str(tmp_path / "main" / "docs" / "team.md") in brief[3]
@@ -1252,7 +1252,7 @@ def test_coder3_gets_a_column_of_its_own_and_its_worktree(tmp_path):
     assert not resizes(st)
     (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder3"]]
     assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p12"
-    assert start[start.index("--") + 1:] == ["--model", "claude-sonnet-5-5", "--effort", "high", "-n", "MML Coder 3",
+    assert start[start.index("--") + 1:] == ["--model", "claude-opus-5-5", "--effort", "high", "-n", "MML Coder 3",
                                             "--remote-control", "MML Coder 3"]
     (brief,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder3"]]
     assert "'Coder brief' and 'Coder 3 brief'" in brief[3] and str(tmp_path / "main" / "docs" / "team.md") in brief[3]
@@ -1676,7 +1676,7 @@ def test_coder4_alone_gets_a_lane5_tab_of_its_own_and_its_worktree(tmp_path):
     assert set(st["tabs"]) == {"w9:t1", L5_TAB} and tab_shape(st, L5_TAB) == "w9:p13"   # coder4's pane is the tab's root, alone, full size
     (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder4"]]
     assert opt(start, "--kind") == "claude" and opt(start, "--pane") == "w9:p13"
-    assert start[start.index("--") + 1:] == ["--model", "claude-sonnet-5-5", "--effort", "high", "-n", "MML Coder 4",
+    assert start[start.index("--") + 1:] == ["--model", "claude-opus-5-5", "--effort", "high", "-n", "MML Coder 4",
                                             "--remote-control", "MML Coder 4"]
     (brief,) = [c for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-coder4"]]
     assert "'Coder brief' and 'Coder 4 brief'" in brief[3] and str(tmp_path / "main" / "docs" / "team.md") in brief[3]
@@ -1925,9 +1925,10 @@ def test_reviewer2_is_started_renamed_and_briefed_like_the_reviewer(tmp_path):
     assert tab_shape(st) == ("right", 0.3333, LEFT, GRID3)
     (start1,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer"]]
     (start2,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer2"]]
-    assert opt(start2, "--kind") == "claude" and opt(start2, "--pane") == "w9:p12"
-    assert start1[start1.index("--") + 1:] == ["--model", "claude-opus-5-5", "--effort", "medium", "-n", "MML Reviewer", "--remote-control", "MML Reviewer"]
-    assert start2[start2.index("--") + 1:] == ["--model", "claude-opus-5-5", "--effort", "medium", "-n", "MML Reviewer 2", "--remote-control", "MML Reviewer 2"]
+    assert opt(start2, "--kind") == "codex" and opt(start2, "--pane") == "w9:p12"
+    assert start1[start1.index("--") + 1:] == ["-m", "gpt-6.1-sol", "-c", "model_reasoning_effort=medium", "-c", "service_tier=default",
+                                               "-c", "model_auto_compact_token_limit=150000", "--disable", "fast_mode"]
+    assert start2[start2.index("--") + 1:] == start1[start1.index("--") + 1:]  # the same Codex flags
     prompts_ = [c for c in st["calls"] if c[:2] == ["agent", "prompt"] and c[2] == "mml-reviewer2"]
     assert [c[3] for c in prompts_][0] == "/rename MML Reviewer 2"
     assert "'Reviewer brief'" in prompts_[1][3] and len(prompts_) == 2
@@ -2112,10 +2113,11 @@ def test_the_default_team_is_the_lane_grid(tmp_path):
     assert [round(c["r"], 4) for c in (st["tabs"]["w9:t1"], st["tabs"]["w9:t1"]["b"], st["tabs"]["w9:t1"]["b"]["b"])] == [0.25, 0.3333, 0.5]
     roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
     assert roles == ["mml-coder", "mml-coder2", "mml-coder3", "mml-reviewer", "mml-reviewer2", "mml-reviewer3"]
-    # reviewer3 is a reviewer: started with the reviewer's flags, renamed, briefed with the "Reviewer brief"
+    # reviewer3 is a reviewer: started with the reviewer's Codex flags, renamed, briefed with the "Reviewer brief"
+    (start1,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer"]]
     (start3,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer3"]]
-    assert opt(start3, "--kind") == "claude" and opt(start3, "--pane") == p(16)
-    assert start3[start3.index("--") + 1:] == ["--model", "claude-opus-5-5", "--effort", "medium", "-n", "MML Reviewer 3", "--remote-control", "MML Reviewer 3"]
+    assert opt(start3, "--kind") == "codex" and opt(start3, "--pane") == p(16)
+    assert start3[start3.index("--") + 1:] == start1[start1.index("--") + 1:]
     prompts3 = [c[3] for c in st["calls"] if c[:3] == ["agent", "prompt", "mml-reviewer3"]]
     assert prompts3[0] == "/rename MML Reviewer 3" and "'Reviewer brief'" in prompts3[1] and len(prompts3) == 2
     split3 = splits_of(st)[5]
@@ -3677,7 +3679,7 @@ def test_lane5_fresh_build_makes_the_tab_the_three_panes_and_the_layout(tmp_path
     for name in ("mml-reviewer4", "mml-reviewer5"):
         assert briefs[name] == briefs["mml-reviewer"] and "'Reviewer brief'" in briefs[name]
         (rev_start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", name]]
-        assert opt(rev_start, "--kind") == "claude"
+        assert opt(rev_start, "--kind") == "codex"
     titles = {a["name"]: a.get("terminal_title_stripped") for a in st["agents"]}
     assert titles["mml-reviewer4"] == "MML Reviewer 4 | MML1" and titles["mml-reviewer5"] == "MML Reviewer 5 | MML1"
     # the state file, the log
@@ -3784,7 +3786,7 @@ def test_lane5_with_coder4_puts_coder4_under_coder5(tmp_path):
     assert opt(c4, "--cwd") == str(tmp_path / "MML1-lane4") and opt(c4, "--env") == "MML_ROLE=coder"
     assert [agent_pane(st, n) for n in ("mml-coder5", "mml-reviewer4", "mml-reviewer5", "mml-coder4")] == ["w9:p13", "w9:p14", "w9:p15", "w9:p16"]
     (start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-coder4"]]
-    assert opt(start, "--pane") == "w9:p16" and start[start.index("--") + 1:][:4] == ["--model", "claude-sonnet-5-5", "--effort", "high"]
+    assert opt(start, "--pane") == "w9:p16" and start[start.index("--") + 1:][:4] == ["--model", "claude-opus-5-5", "--effort", "high"]
     roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
     assert roles == ["mml-coder", "mml-reviewer", "mml-coder5", "mml-reviewer4", "mml-reviewer5", "mml-coder4"]
     assert "coder4=w9:p16" in proc.stderr.splitlines()[-1] and "coder5=w9:p13 reviewer4=w9:p14 reviewer5=w9:p15" in proc.stderr.splitlines()[-1]
@@ -4378,7 +4380,7 @@ def test_lane6_fresh_build_makes_the_tab_the_two_panes_and_the_briefs(tmp_path):
     assert "'Coder brief' and 'Coder 6 brief'" in briefs["mml-coder6"]
     assert briefs["mml-reviewer6"] == briefs["mml-reviewer"]
     (rev_start,) = [c for c in st["calls"] if c[:3] == ["agent", "start", "mml-reviewer6"]]
-    assert opt(rev_start, "--kind") == "claude"
+    assert opt(rev_start, "--kind") == "codex"
     titles = {a["name"]: a.get("terminal_title_stripped") for a in st["agents"]}
     assert titles["mml-reviewer6"] == "MML Reviewer 6 | MML1"
     roles = [line.split()[0] for line in (tmp_path / "cache" / "mml-team.panes").read_text().splitlines()]
