@@ -54,7 +54,7 @@ void functest_st0a_func_80101F80(void) {
     static const char *const names[]={"dispatch"};
     static const Ps1FnTable table={entries,names,1,NULL,0};
     const u16 flags[]={0,1,2,3,0x104};
-    const u32 speeds[]={0x7fffff,0x800000,0x800001,0x80000000u};
+    const u32 speeds[]={0x7fffff,0x800000,0x800001,1u<<31};
     u8 *saved=malloc(PS1_RAM_SIZE); unsigned member,f00,m,k,v,s,inhibit;
     void (*const functions[])(u8 *)={st0a__func_80101F80,st06_tick,st0c_tick,st10_tick,st11_tick};
     const u32 tables[]={0x115900u,0x124964u,0x10ce80u,0x113e90u,0x109c28u}; StgRec *r=(StgRec *)(ps1ram+REC);
