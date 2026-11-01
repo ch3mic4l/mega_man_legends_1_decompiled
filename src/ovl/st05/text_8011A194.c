@@ -3165,6 +3165,8 @@ void func_8011EC1C(StgRec *obj) {
  * Updates the animation subrecord, animation number and D_80137F84 frame-table selection.
  * D_80131B90/B94/B8C are frame tables; the modes' game meanings are unknown. */
 #ifdef NON_MATCHING
+extern u32 D_80131B94[];
+
 /* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011EFF8.c (pc_functest). Not matched (docs/hard.md): the structure and the compare trees agree with the asm,
  * but the compiler shares the stores of the opening cases (the C is 1,436 bytes, the original 1,448; direct frame-table stores, m7-stageasm53). */
 void func_8011EFF8(StgRec *rec) {

@@ -2553,20 +2553,20 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | `st05 0x8011B534` | kept; proposal `Stg_blend_and_turn_to_player` | func | Stageasm49 retry retained FUNCTIONAL; short state/heading comment and cycle_block, player, contact, bearing, turn_units, blended_heading, blend_step and turn_direction locals. |
 
-| `st1e/text` `func_80100D84` | `Stage_linked_records_reset` | proposed func | m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
+| `st1e/text` `func_80100D84` | `Stg_reset_linked_records` | proposed func | behaviour: reset linked records and clear their mask 0x02; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
 
-| `st05/text_80116F7C` `func_801188C0` | `Stage_collision_motion_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
+| `st05/text_80116F7C` `func_801188C0` | `Stg_step_collision_motion` | proposed func | behaviour: step actor motion and collision response; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
 
-| `st05/text_8011A194` `func_8011D1E0` | `Stage_route_turn_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
-| `st05/text_8011A194` `func_8011EFF8` | `Stage_animation_state_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
-| `st05/text_8011A194` `func_80128FC8` | `Stage_turning_matrix_step` | proposed; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
+| `st05/text_8011A194` `func_8011D1E0` | `Stg_step_route_turn` | proposed func | behaviour: choose route movement and turn states; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
+| `st05/text_8011A194` `func_8011EFF8` | `Stg_step_animation_state` | proposed func | behaviour: advance actor animation modes and frame tables; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
+| `st05/text_8011A194` `func_80128FC8` | `Stg_step_turning_matrix` | proposed func | behaviour: step actor heading and matrix rotation; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
 
-| `st05/text_8010C8A0` `func_8010E244` | `Stage_turn_countdown_step` | proposed; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
+| `st05/text_8010C8A0` `func_8010E244` | `Stg_step_turn_countdowns` | proposed func | behaviour: advance movement and two turn countdowns; m7-stageasm53: FUNCTIONAL name proposal; assembly side retained; unknown actor/global roles keep existing symbols |
 
-| `st09/text_8010A13C` `func_801110E8` | `Stage_player_turn_step` | proposed; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
+| `st09/text_8010A13C` `func_801110E8` | `Stg_turn_toward_player` | proposed func | behaviour: turn toward the player over twelve steps; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
 
-| `st08/text_801077AC` `func_80108F00` | `Stage_steering_motion_step` | proposed; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
+| `st08/text_801077AC` `func_80108F00` | `Stg_step_steering_motion` | proposed func | behaviour: advance actor steering motion and decay; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
 
-| `st08/text_8010B248` `func_8010F32C` | `Stage_record_bytes_unpack` | proposed; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
+| `st08/text_8010B248` `func_8010F32C` | `Stg_unpack_record_bytes` | proposed func | behaviour: unpack record words into consecutive bytes; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
 
-| `st13/text` `func_80102600` | `Stage_throw_hit_step` | proposed; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
+| `st13/text` `func_80102600` | `Stg_step_throw_hit` | proposed func | behaviour: handle throw and hit flags with signed lifetime; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
