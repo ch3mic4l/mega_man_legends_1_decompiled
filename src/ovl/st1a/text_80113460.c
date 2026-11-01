@@ -2006,7 +2006,9 @@ void func_801170E0(StgRec *arg0) {
     }
 }
 
-void func_801171E0(StgRec *arg0) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801171E0(StgRec *unused) {} /* a table handler (D_80132AEC) that has nothing to do: arg0 unused */
 
 void func_801172D8(StgRec *arg0);
 void func_801173B0(StgRec *arg0);

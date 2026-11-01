@@ -2420,7 +2420,9 @@ void func_8010C4B4(StgRec *arg0) {
     arg0->f46 = (u16) arg0->f46 + (u16) arg0->f4E;
 }
 
-void func_8010C504(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_8010C504(StgRec *unused) {}
 
 /* f37C = 0x100, fAC = 0, f09 = 0, state = 0. */
 void func_8010C50C(StgRec *arg0) {

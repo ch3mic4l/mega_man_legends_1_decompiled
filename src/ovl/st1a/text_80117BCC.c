@@ -663,7 +663,9 @@ void func_80118638(StgRec *arg0, void *p1, void *p2) {
     }
 }
 
-void func_801190BC(StgRec *arg0, void *arg1, void *arg2) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801190BC(StgRec *unused, void *unused1, void *unused2) {}
 
 /* Sets fE = 0, fC = 0, fD = -1 and f04 = D_80132D38[arg2] on the init record arg1. */
 void func_801190C4(void *arg0, StgInitA *arg1, s32 arg2) {
@@ -696,40 +698,43 @@ typedef struct {
 } StgTextCur2;
 PS1_LAYOUT(StgTextCur2, 0x14);
 /* The same function as st1a's func_80111C40 (identical asm: tools/families.py), with this copy's own sound constants 0xE000D and 0x10000F. */
-void func_80119114(StgRec *arg0, void *cursors) {
-    StgTextCur2 *arg1 = (StgTextCur2 *)cursors;
-    s8 idx = arg1->idx1; /* matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
-    s32 c = PS1_P(s8, arg1->str1)[idx + 1];
-    s8 idx2; /* a second pair of locals: reusing idx and c for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 idx changes twelve listing lines and frame offsets; an s32 idx2 changes eighteen lines and shrinks the function from 328 to 320 bytes) */
-    s32 c2;
+/* Steps two byte-sequence cursors supplied by the caller and updates
+ * their current and previous bytes. A changed byte calls the sound helpers
+ * with constants 0xE000D or 0x10000F; the sequences are unidentified. */
+void func_80119114(StgRec *rec, void *cursors) {
+    StgTextCur2 *sequence_pair = (StgTextCur2 *)cursors;
+    s8 first_cursor = sequence_pair->idx1; /* matching: the index locals stay signed bytes (an s32 first_cursor changes twelve listing lines and frame offsets; an s32 second_cursor changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 first_next_byte = PS1_P(s8, sequence_pair->str1)[first_cursor + 1];
+    s8 second_cursor; /* a second pair of locals: reusing first_cursor and first_next_byte for the second cursor changes the scheduling; matching: the index locals stay signed bytes (an s32 first_cursor changes twelve listing lines and frame offsets; an s32 second_cursor changes eighteen lines and shrinks the function from 328 to 320 bytes) */
+    s32 second_next_byte;
 
-    if (c != 0x7E) {
-        if (c == 0x7F) {
-            arg1->idx1 = 0;
+    if (first_next_byte != 0x7E) {
+        if (first_next_byte == 0x7F) {
+            sequence_pair->idx1 = 0;
         } else {
-            arg1->idx1 = idx + 1;
+            sequence_pair->idx1 = first_cursor + 1;
         }
     }
-    arg1->cur1 = PS1_P(u8, arg1->str1)[arg1->idx1];
-    if ((s8)arg1->cur1 != arg1->prev1) {
-        func_8002D320(arg0->f88, 0xE000D, func_8002D404((s8)arg1->cur1, 0x3E, 0x3A, 4));
+    sequence_pair->cur1 = PS1_P(u8, sequence_pair->str1)[sequence_pair->idx1];
+    if ((s8)sequence_pair->cur1 != sequence_pair->prev1) {
+        func_8002D320(rec->f88, 0xE000D, func_8002D404((s8)sequence_pair->cur1, 0x3E, 0x3A, 4));
     }
-    arg1->prev1 = arg1->cur1;
-    idx2 = arg1->idx2;
-    /* `arg1->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
-    c2 = PS1_P(s8, arg1->str2)[idx2 + 1];
-    if (c2 != 0x7E) {
-        if (c2 == 0x7F) {
-            arg1->idx2 = 0;
+    sequence_pair->prev1 = sequence_pair->cur1;
+    second_cursor = sequence_pair->idx2;
+    /* `sequence_pair->str2` is read 2 times: cached in a local it gives 7 differing lines (328 -> 324 B) (formlint) */
+    second_next_byte = PS1_P(s8, sequence_pair->str2)[second_cursor + 1];
+    if (second_next_byte != 0x7E) {
+        if (second_next_byte == 0x7F) {
+            sequence_pair->idx2 = 0;
         } else {
-            arg1->idx2 = idx2 + 1;
+            sequence_pair->idx2 = second_cursor + 1;
         }
     }
-    arg1->cur2 = PS1_P(u8, arg1->str2)[arg1->idx2];
-    if ((s8)arg1->cur2 != arg1->prev2) {
-        func_8002D320(arg0->f88, 0x10000F, func_8002D404((s8)arg1->cur2, 0x3E, 0x3A, 4));
+    sequence_pair->cur2 = PS1_P(u8, sequence_pair->str2)[sequence_pair->idx2];
+    if ((s8)sequence_pair->cur2 != sequence_pair->prev2) {
+        func_8002D320(rec->f88, 0x10000F, func_8002D404((s8)sequence_pair->cur2, 0x3E, 0x3A, 4));
     }
-    arg1->prev2 = arg1->cur2;
+    sequence_pair->prev2 = sequence_pair->cur2;
 }
 
 extern u32 D_80132DA0[];

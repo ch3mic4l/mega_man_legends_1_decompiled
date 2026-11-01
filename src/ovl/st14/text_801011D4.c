@@ -1155,7 +1155,9 @@ void func_801032A4(StgFx *hdr) {
     PS1_FN(StgFn, D_80115524[obj->f08])(obj);
 }
 
-void func_801032E0(StgFx *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801032E0(StgFx *unused) {}
 
 extern u32 D_80115538[];
 
@@ -1262,7 +1264,9 @@ void func_801035A8(StgRec *arg0) {
     }
 }
 
-void func_801035DC(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801035DC(StgRec *unused) {}
 
 /* func_80031A4C(rec). */
 void func_801035E4(StgFx *h) {
@@ -1270,7 +1274,9 @@ void func_801035E4(StgFx *h) {
     func_80031A4C(arg0);
 }
 
-void func_80103604(StgFx *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80103604(StgFx *unused) {}
 
 typedef void StgU8Fn(u8 *);
 extern u32 D_80115550[];
@@ -1340,7 +1346,9 @@ void func_801037E8(u8 *rec) {
     func_80031A4C(rec);
 }
 
-void func_80103808(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80103808(StgRec *unused) {}
 
 /* For f05 of 0, 1 or 2 takes scene flag 0x605, 0x606 or 0x604: if it is clear, plays sound 0x11E at f38; then sets it. Then sets f2C to
  * 0x10, f09 to 2 and f0B to 0x80. */
@@ -2054,10 +2062,13 @@ typedef struct {
 extern Bytes3 D_801000A4;
 extern Bytes3 D_801000A8;
 /* The same function as st09's func_80116C14 (identical asm: tools/families.py). */
+/* Initializes effect packet fields and state according to f3, with f0C
+ * selecting colour or table entries in some cases. Sets mask 0x02 in kind,
+ * and mask 0x20 for modes 3 and 4; the effect identity is unknown. */
 void func_80104F18(StgRec *h) {
     StgFx *obj = (StgFx *)h;
-    Bytes3 sp0;
-    Bytes3 sp8;
+    Bytes3 size_table;
+    Bytes3 mode_table;
 
     obj->kind |= 2;
     switch (obj->f3) {
@@ -2113,10 +2124,10 @@ void func_80104F18(StgRec *h) {
         *(u16 *)((u8 *)obj + 0xA) = 0; /* PS1-layout */
         obj->f18 = 0x2E808080;
         obj->f26 = 0;
-        sp0 = D_801000A4;
-        sp8 = D_801000A8;
-        obj->f24 = *((u8 *)&sp0 + (s8)obj->f0C);
-        obj->f0C = *((u8 *)&sp8 + (s8)obj->f0C);
+        size_table = D_801000A4;
+        mode_table = D_801000A8;
+        obj->f24 = *((u8 *)&size_table + (s8)obj->f0C);
+        obj->f0C = *((u8 *)&mode_table + (s8)obj->f0C);
         obj->kind |= 0x20;
         break;
     case 4:
@@ -2406,6 +2417,7 @@ static s16 st14_spark_radius(const u8 *e) {
     memcpy(&value, e + 6, sizeof value); /* PS1-layout */
     return value;
 }
+/* Writes the signed radius into bytes 6 and 7 of a shared spark entry. */
 static void st14_spark_set_radius(u8 *e, s16 value) {
     memcpy(e + 6, &value, sizeof value); /* PS1-layout */
 }
