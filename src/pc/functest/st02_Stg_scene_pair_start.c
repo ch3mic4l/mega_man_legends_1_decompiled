@@ -1,6 +1,6 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `func_801018DC` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__func_801018DC): the setup step of a scene.
- * The expectation comes from the original asm (func_801018DC.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
+/* Equivalence test of the FUNCTIONAL `Stg_scene_pair_start` of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_scene_pair_start): the setup step of a scene.
+ * The expectation comes from the original asm (Stg_scene_pair_start.s of the matching build's split), read instruction by instruction and written as `model()` over ps1ram, independent of the C:
  *   if the word +0x10 of the object is 0: the byte at the address in the word +0x28 &= 0xFD (three times, each time reloading the word); func_80104448(pos {0x12C, -0x1F4, 0x1900}, 0x30, 1, 0x1E, -3, 1);
  *   func_80104448(pos {-0x12C, -0x190, 0x1900}, 0x30, 1, 0x1E, -2, 1); func_801002C8(3).
  *   if the word +0x10 is 0x3B: func_8002EE90(0x40, 0x80).
@@ -23,7 +23,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void st02__func_801018DC(StgHdlRec *h);
+void st02__Stg_scene_pair_start(StgHdlRec *h);
 void st02__func_801002C8(s8 arg0);
 void st02__func_80104184(StgRec *);
 void st02__func_80104210(StgRec *);
@@ -153,7 +153,7 @@ static void run_case(void) {
     memcpy(init_scr, g_scratch, PS1_SCRATCH_SIZE);
 
     begin_run();
-    st02__func_801018DC((StgHdlRec *)(ps1ram + H));
+    st02__Stg_scene_pair_start((StgHdlRec *)(ps1ram + H));
     memcpy(c_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(c_scr, g_scratch, PS1_SCRATCH_SIZE);
     memcpy(c_log, g_log, sizeof g_log);
@@ -187,7 +187,7 @@ static u32 rec_addr(void) {
     return KSEG | (0x00180000u + (rng() & 0xFFFu) * 4);
 }
 
-void functest_st02_func_801018DC(void) {
+void functest_st02_Stg_scene_pair_start(void) {
     static const s32 F10[] = {0, 0x3B, 1, -1, 0x100, 0x3C};
     static const u32 POOL[][2] = {{0xFFFFFFFFu, 0xFFFFFFFFu}, {0, 0}, {0xFFFFu, 0xFFFFFFFFu}, {0xFFFFFFFFu, 0x0000FFFFu}, {~0x00000001u, 0xFFFFFFFFu}, {0xFFFFFFFFu, ~0x80000000u}, {0x80000001u, 0x7FFFFFFEu}};
     static const Ps1FnEntry ent[] = {{0x80104184u, (void (*)(void))st02__func_80104184}, {0x80104210u, (void (*)(void))st02__func_80104210}, {0x80104244u, (void (*)(void))st02__func_80104244}};
@@ -224,14 +224,14 @@ void functest_st02_func_801018DC(void) {
     }
     ft_gen_hook = NULL;
     pc_r4_install(NULL);
-    printf("func_801018DC: %d cases (%d setup, %d 0x3B, %d full pool); flawed models rejected:", ncases, nsetup, nee90, nfull);
+    printf("Stg_scene_pair_start: %d cases (%d setup, %d 0x3B, %d full pool); flawed models rejected:", ncases, nsetup, nee90, nfull);
     for (i = 0; i < F_NFLAW; i++) {
         printf(" %u", rejected[i]);
     }
     printf("\n");
     for (i = 0; i < F_NFLAW; i++) {
         if (rejected[i] == 0) {
-            fprintf(stderr, "func_801018DC: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
+            fprintf(stderr, "Stg_scene_pair_start: the flawed model \"%s\" was never rejected\n", FLAW_NAME[i]);
         }
         FT_CHECK(rejected[i] > 0);
     }

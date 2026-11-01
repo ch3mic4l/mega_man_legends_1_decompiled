@@ -1044,7 +1044,7 @@ void func_8010189C(StgHdlRec *h) {
 /* Setup step of a scene: on its first frame (f10 == 0) it clears bit 1 of the first byte of the object at f28 (three
  * times, as the original does), places two markers with func_80104448 and starts mode 3; on frame 0x3B it fades in.
  * The masked byte goes through an int, so -3 stays in one register for the masks and the first call's fifth argument. */
-void func_801018DC(StgHdlRec *scene) {
+void Stg_scene_pair_start(StgHdlRec *scene) {
     s16 spawn_pos[3];
     s32 bits;
 

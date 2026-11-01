@@ -460,7 +460,7 @@ void functest_st02_func_80100F88(void);
 void functest_st02_func_80102ADC(void);
 void functest_st02_func_8010348C(void);
 void functest_st02_func_80100694(void);
-void functest_st02_func_801018DC(void);
+void functest_st02_Stg_scene_pair_start(void);
 void functest_st02_func_80101CC0(void);
 void functest_st00_func_80112F70(void);
 void functest_st02_func_8010469C(void);
