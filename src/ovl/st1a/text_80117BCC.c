@@ -953,7 +953,7 @@ void func_80119320(StgRec *rec) {
 void func_80119714(StgRec *rec) {
     StgFoeSub *s = (StgFoeSub *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 v;
-    u8 a1;
+    u8 a1; /* matching: u8, the type of fAC (u32 or s32 changes 2 lines) */
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -978,6 +978,7 @@ void func_80119714(StgRec *rec) {
     if (s->f00 & 1) {
         switch (rec->f09) {
         case 5:
+            /* rec->f6E read again in each test: cached in a local, 40 differing lines (996 -> 1004 B) */
             if (rec->f6E > 0 && --s->f70 != 0) {
                 break;
             }
