@@ -2505,3 +2505,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st08 `func_80108040` | `Stg_init_scripted_motion` (proposal) | Assembly-derived motion/animation initializer; remains FUNCTIONAL because the matching store order is a scheduling device. m7-stageasm49. |
 
 | st08 `func_80106254` | `Stg_init_inward_slide` (proposal) | Initial side is random, horizontal velocity faces inward, optional child receives the owner address; retained FUNCTIONAL scheduling form. m7-stageasm49. |
+
+| st05 `func_80101420` | `Title_finish_player_handoff` (proposal) | Title setup waits on player/CD/scene gates, then places and releases the player with its camera. FUNCTIONAL interior-pointer and residue form retained. m7-stageasm49. |
