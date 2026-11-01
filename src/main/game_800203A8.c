@@ -3579,7 +3579,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_80027BE0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 67 differing lines, 460 / 484 B (as func_80027BE0); equivalence test: src/pc/functest/func_80027D94.c. */
+/* FUNCTIONAL: 65 differing lines, 452 / 484 B; one index snapshot feeds the GTE loads and fourth vertex; equivalence test: src/pc/functest/func_80027D94.c. */
 /* As func_80027BE0 for the mesh's Gouraud quads (the list at +8, the count at +1): the fourth vertex (byte 3 of the index word) goes through RTPS after the
  * first three, its screen point is stored too, the depth is AVSZ4 and the length 9; the first colour word is the colour word at scratchpad 0xE4 with 0x08000000
  * or'ed in (the quad code). */
@@ -3590,7 +3590,7 @@ void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
     SVECTOR *vt = PS1_KUSEG_P(SVECTOR, *verts);
     MeshQuad *p;
     SVECTOR *d_;
-    u32 col;
+    u32 col, idx;
     s32 t[2];
 
     MESH_RTPT3(vt, rec->idx);
@@ -3600,7 +3600,8 @@ void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
     }
     do {
         p = &rec->prim[buf];
-        MESH_RTPT3(vt, rec->idx);
+        idx = rec->idx;
+        MESH_RTPT3(vt, idx);
         gte_nclip();
         n--;
         gte_swc2(24, &t[0], 0);
@@ -3608,7 +3609,7 @@ void func_80027D94(MeshHdr *mesh, u32 *ot, u32 *verts) {
             gte_swc2(12, &p->xy0, 0);
             gte_swc2(13, &p->xy1, 0);
             gte_swc2(14, &p->xy2, 0);
-            d_ = vt + (rec->idx >> 24);
+            d_ = vt + (idx >> 24);
             gte_lwc2(0, d_, 0);
             gte_lwc2(1, d_, 4);
             gte_ld_wait();
