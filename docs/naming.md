@@ -2536,3 +2536,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `st13 0x80102280` | kept; proposal `Stg_update_hit_actor` | func | Handles actor hit flags, recoil, motion history and lifetime; descriptive locals retained without promoting the device body. |
 
 | `st04 0x80106C5C` | `Stg_follow_waypoint_loop` (proposal) | func | Stageasm49 retry retained FUNCTIONAL; readable actor, tail, waypoint index, ground height, collision and position locals. Existing comment explains the movement and four-row waypoint loop. |
+
+| `st05 0x8011B0B4` | kept; proposal `Stg_run_landing_sequence` | func | Stageasm49 retry retained FUNCTIONAL; comment and cycle_words, segment, pitch and counter locals describe the animation/landing sequence. |
