@@ -791,8 +791,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E3D0);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002E7A8.c (pc_functest); the boot-rung RAM compare (M7) is pending. Not
- * attempted for a match (decomp7 time box). Empties the actor pools (the player pool only when arg0 is nonzero) and numbers their slots:
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_8002E7A8.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when arg0 is nonzero) and numbers their slots:
  * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
  * are cleared too. */
 extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], D_800A3B40[], D_800A2D08[], D_800BF118[], D_800BBA90[];
@@ -800,47 +799,77 @@ extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, D_8009881
 extern u32 D_800989F0[], D_800987E8[], D_80098B20[], D_800987CC[], D_8009883C, D_800987EC[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
 extern s32 D_800988C8[], D_80098838[];
 
-/* PS1-layout: the pools are records of `stride` bytes (the callers' sizes), byte +1 of each is the kind/index byte; the
- * pool objects are the PS1 RAM arrays above, so the byte arithmetic stays within one pool. */
-static void Pool_reset(u8 *base, u32 size, u32 count, u32 stride, u32 kind) {
-    u32 i;
-
-    func_800177CC(base, base + size - 4);
-    for (i = 0; i < count; i++) {
-        base[1 + i * stride] = kind | i;
-    }
-}
-
+/* Each row is one complete pool slot; byte +1 is its kind/index. */
+typedef struct { u8 state, slot; u8 rest[0x10A]; } PoolSlot10C;
+PS1_LAYOUT(PoolSlot10C, 0x10C);
+typedef struct { u8 state, slot; u8 rest[0x3BE]; } PoolSlot3C0;
+PS1_LAYOUT(PoolSlot3C0, 0x3C0);
+typedef struct { u8 state, slot; u8 rest[0x5A2]; } PoolSlot5A4;
+PS1_LAYOUT(PoolSlot5A4, 0x5A4);
+typedef struct { u8 state, slot; u8 rest[0x46]; } PoolSlot48;
+PS1_LAYOUT(PoolSlot48, 0x48);
+typedef struct { u8 state, slot; u8 rest[0x22]; } PoolSlot24;
+PS1_LAYOUT(PoolSlot24, 0x24);
+typedef struct { u8 state, slot; u8 rest[0x4E]; } PoolSlot50;
+PS1_LAYOUT(PoolSlot50, 0x50);
 void func_8002E7A8(s32 arg0) {
+    u32 i;
     if (arg0 != 0) {
-        Pool_reset(D_800B51B0, 0xBE8, 2, 0x5F4, 0x00);
+        PL_WORK *players = (PL_WORK *)D_800B51B0;
+        func_800177CC(D_800B51B0, D_800B51B0 + 0xBE4 /* PS1-layout: inclusive last word of two complete player records */);
+        for (i = 0; i < 0x2; i++) {
+            /* Byte +1 is the player slot index, within PL_WORK.pad01. */
+            players[i].pad01[0] = i;
+        }
     }
+    func_800177CC(D_800BFB20, D_800BFB20 + 0x10BC);
     D_800989F0[0] = 0;
     D_80098A60 = 0;
-    Pool_reset(D_800BFB20, 0x10C0, 0x10, 0x10C, 0x10);
+    for (i = 0; i < 0x10; i++) {
+        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
+    }
+    func_800177CC(D_8009F108, D_8009F108 + 0x3BFC);
     D_800987E8[0] = 0;
     D_8009880C = 0;
-    Pool_reset(D_8009F108, 0x3C00, 0x10, 0x3C0, 0x20);
+    for (i = 0; i < 0x10; i++) {
+        ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
+    }
+    func_800177CC(D_800C3580, D_800C3580 + 0x168C);
     D_80098B20[0] = 0;
     D_80098B64 = 0;
-    Pool_reset(D_800C3580, 0x1690, 4, 0x5A4, 0x40);
+    for (i = 0; i < 0x4; i++) {
+        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
+    }
+    func_800177CC(D_8009CF88, D_8009CF88 + 0x217C);
     D_800987CC[0] = 0;
     D_80098808 = 0;
-    Pool_reset(D_8009CF88, 0x2180, 0x20, 0x10C, 0x60);
+    for (i = 0; i < 0x20; i++) {
+        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
+    }
+    func_800177CC(D_800A3B40, D_800A3B40 + 0x11FC);
     D_80098838[0] = 0;
     D_8009883C = 0;
     D_800988C8[0] = 0;
     D_800988CC = 0;
-    Pool_reset(D_800A3B40, 0x1200, 0x40, 0x48, 0x80);
+    for (i = 0; i < 0x40; i++) {
+        ((PoolSlot48 *)D_800A3B40)[i].slot = 0x80 | i;
+    }
+    func_800177CC(D_800A2D08, D_800A2D08 + 0x23C);
     D_800987EC[0] = 0;
     D_80098818 = 0;
-    Pool_reset(D_800A2D08, 0x240, 0x10, 0x24, 0xC0);
+    for (i = 0; i < 0x10; i++) {
+        ((PoolSlot24 *)D_800A2D08)[i].slot = 0xC0 | i;
+    }
+    func_800177CC(D_800BF118, D_800BF118 + 0x9FC);
     D_800989CC[0] = 0;
     D_80098A4C = 0;
-    Pool_reset(D_800BF118, 0xA00, 0x20, 0x50, 0xE0);
+    for (i = 0; i < 0x20; i++) {
+        ((PoolSlot50 *)D_800BF118)[i].slot = 0xE0 | i;
+    }
     func_800177CC(D_800BBA90, D_800BBA90 + 0x264);
     func_800177CC(MEMMAP_PTR(STAGE_CLEAR_LOW_FIRST), MEMMAP_PTR(STAGE_CLEAR_LOW_LAST));
 }
+
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", func_8002E7A8);
 #endif
