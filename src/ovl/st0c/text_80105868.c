@@ -1206,7 +1206,8 @@ void func_80107C1C(StgRec *r) {
     r->f58 = 0;
     r->f00 |= 2;
     func_8002F9C4((u8 *)r, NULL);
-    r->f328 = r->f32A = 0;
+    r->f328 = 0;
+    r->f32A = 0;
     r->f158 = 0x02000200;
     r->f15C = 0x200;
     r->f15E = 0;
@@ -1215,12 +1216,22 @@ void func_80107C1C(StgRec *r) {
     r->sub.f4 = 2;
     r->sub.f6 = 9;
     r->f350 = 4;
-    r->f310 = r->f312 = 0;
-    r->f314 = r->f318 = 0;
-    r->f31C = r->f31E = 0;
-    r->f320.vx = r->f320.vy = r->f320.vz = r->f320.pad = 0;
-    r->f32C = r->f32E = 0;
-    r->f330 = r->f332 = r->f334 = r->f336 = 0;
+    r->f310 = 0;
+    r->f312 = 0;
+    r->f314 = 0;
+    r->f318 = 0;
+    r->f31C = 0;
+    r->f31E = 0;
+    r->f320.vx = 0;
+    r->f320.vy = 0;
+    r->f320.vz = 0;
+    r->f320.pad = 0;
+    r->f32C = 0;
+    r->f32E = 0;
+    r->f330 = 0;
+    r->f332 = 0;
+    r->f334 = 0;
+    r->f336 = 0;
     *(u8 *)&r->f36C = 0;
     ((u8 *)&r->f36A)[1] = 0;
     *(u8 *)&r->f370 = 0;
@@ -1230,10 +1241,13 @@ void func_80107C1C(StgRec *r) {
     func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
     r->f08 = 1;
-    r->f09 = r->state = 0;
+    r->f09 = 0;
+    r->state = 0;
     r->f15E = 0x4210;
     r->f78 = 0;
-    r->f6E = r->fB0 = r->fB2 = height;
+    r->f6E = height;
+    r->fB0 = height;
+    r->fB2 = height;
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0c/nonmatchings/text_80105868", func_80107C1C);
