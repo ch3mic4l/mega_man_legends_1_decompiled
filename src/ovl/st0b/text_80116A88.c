@@ -1318,7 +1318,9 @@ void func_80117F30(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80116A88", func_80117F30);
 #endif
 
-void func_801183FC(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801183FC(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.y is then -100, f09++. */
 void func_80118404(StgRec *arg0) {
@@ -1332,7 +1334,9 @@ void func_80118404(StgRec *arg0) {
     }
 }
 
-void func_80118448(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80118448(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0, f09 = 0. */
 void func_80118450(StgRec *arg0) {
@@ -1354,7 +1358,9 @@ void func_8011847C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C40C[obj->f09])(obj);
 }
 
-void func_801184B8(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_801184B8(StgRec *unused) {}
 
 /* f38.x -= 2 and f38.y += 1; when f38.y is then 0x64, f09++. */
 void func_801184C0(StgRec *r) {
@@ -1370,7 +1376,9 @@ void func_801184C0(StgRec *r) {
     }
 }
 
-void func_80118504(StgRec *arg0) {}
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
+void func_80118504(StgRec *unused) {}
 
 /* f38.x += 2 and f38.y -= 1; when f38.x is then 0, f09 = 0. */
 void func_8011850C(StgRec *arg0) {
@@ -1388,6 +1396,8 @@ void func_8011853C(StgRec *obj) {
     PS1_FN(StgFn, D_8011C41C[obj->f09])(obj);
 }
 
+/* Empty handler; its arguments are unused and it makes no calls.
+ * The owning object is unidentified. */
 void func_80118578(void) {}
 
 /* The halfword at 0x0C += 0x11. */
@@ -1622,31 +1632,34 @@ void func_80118A74(StgHdlRec *h) {
 }
 
 /* The same function as st0c's func_801017A0 (identical asm: tools/families.py). */
+/* At age zero, sets mask 0x02 in two linked records, calls the stage-selected
+ * event helper and clears the saved player fixed position. Later ages advance
+ * the linked states and player f0C/f0D; the event identity is unknown. */
 void func_80118B38(StgHdlRec *h) {
-    StgRec *arg0 = (StgRec *)h;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    StgRec *rec = (StgRec *)h;
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (arg0->f10 == 0) {
-        PS1_P(StgRec, arg0->f28)->f00 |= 2;
-        PS1_P(StgRec, arg0->f2C)->f00 |= 2;
+    if (rec->f10 == 0) {
+        PS1_P(StgRec, rec->f28)->f00 |= 2;
+        PS1_P(StgRec, rec->f2C)->f00 |= 2;
         if (*Game_stage == 0xB) {
             func_801186E8(7);
         } else {
             func_801186E8(2);
         }
-        pl->savedFix.x = 0; /* matching: the saved fixed-position clear in the order x, z, y (x, y, z order changes two listing lines) */
-        pl->savedFix.z = 0;
-        pl->savedFix.y = 0;
-        pl->f0D = 0;
-        pl->f0C = 0;
+        player->savedFix.x = 0; /* matching: the saved fixed-position clear in the order x, z, y (x, y, z order changes two listing lines) */
+        player->savedFix.z = 0;
+        player->savedFix.y = 0;
+        player->f0D = 0;
+        player->f0C = 0;
     }
-    if (arg0->f10 == 0xF) {
-        PS1_P(StgRec, arg0->f28)->f09 = PS1_P(StgRec, arg0->f28)->f09 + 1;
-        PS1_P(StgRec, arg0->f2C)->f09 = PS1_P(StgRec, arg0->f2C)->f09 + 1;
+    if (rec->f10 == 0xF) {
+        PS1_P(StgRec, rec->f28)->f09 = PS1_P(StgRec, rec->f28)->f09 + 1;
+        PS1_P(StgRec, rec->f2C)->f09 = PS1_P(StgRec, rec->f2C)->f09 + 1;
     }
-    if (arg0->f10 == 0x46) {
-        pl->f0C = 2;
-        pl->f0D = 0;
+    if (rec->f10 == 0x46) {
+        player->f0C = 2;
+        player->f0D = 0;
     }
 }
 
