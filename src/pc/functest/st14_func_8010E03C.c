@@ -18,7 +18,7 @@ void __real_st14__func_8010E5DC(void *, void *);
 
 #define TAB 0x115C58u
 #define SIZE 0x540u
-#define HANDLER 0x80012340u
+#define HANDLER (PS1_KSEG0_BASE + 0x12340u)
 typedef struct { u32 kind, a, b; u8 rec[SIZE]; } Call;
 typedef struct { unsigned n; Call c[3]; } Log;
 static u8 saved[PS1_RAM_SIZE], image[PS1_RAM_SIZE], initial[PS1_RAM_SIZE];
@@ -86,7 +86,7 @@ void functest_st14_func_8010E03C(void) {
         /* Different entries carry different valid code addresses, so a wrong index aborts. */
         memset(ps1ram, 0x6D, PS1_RAM_SIZE);
         for (i = 0; i < 6; ++i) {
-            u32 addr = i == idx ? HANDLER : 0x80012344u;
+            u32 addr = i == idx ? HANDLER : (PS1_KSEG0_BASE + 0x12344u);
             memcpy(ps1ram + TAB + 4 * i, &addr, 4);
         }
         ps1ram[rec + 9] = (u8)idx;

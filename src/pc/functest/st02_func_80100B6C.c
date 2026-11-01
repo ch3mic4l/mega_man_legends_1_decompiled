@@ -82,7 +82,7 @@ static void model(unsigned flaw) {
     }
 }
 void functest_st02_func_80100B6C(void) {
-    static const u32 states[] = {0, 1, 0x80000000u, 0xFFFFFFFFu};
+    static const u32 states[] = {0, 1, (1u << 31), 0xFFFFFFFFu};
     unsigned state, place, flags, flaw, kills[3] = {0};
     FtGenHook *old_hook = ft_gen_hook;
     memcpy(saved, ps1ram, sizeof saved); memcpy(scratch, g_scratch, sizeof scratch);

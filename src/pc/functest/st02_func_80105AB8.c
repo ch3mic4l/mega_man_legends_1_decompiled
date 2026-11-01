@@ -88,7 +88,7 @@ static void model(unsigned flaw) {
     record(&expected,image,4,0,0,0,0,words,scale,NULL); words[7]=0x7ABCDEF0u; callback(image,4);
     memcpy(image+REC+0x18,words,32);
     ang=rd32(image+REC+0x44)+0x53A0u; wr32(image+REC+0x44,ang);
-    high=(s32)(ang>>16); if(ang&0x80000000u) high-=0x10000;
+    high=(s32)(ang>>16); if(ang&(1u << 31)) high-=0x10000;
     wr16(image+REC+0x38,rd16(image+REC+0x38)-0x17);
     wr16(image+REC+0x3A,rd16(image+REC+0x3A)+high);
     wr16(image+REC+0x3C,rd16(image+REC+0x3C)-0x34);

@@ -16,7 +16,7 @@ void st14__Stg_snapshot_anim_step(ObjHdr *);
 s32 __real_st14__func_8010DDD0(StgRec *);
 #define TAB 0x115C1Cu
 #define SIZE 0x388u
-#define HANDLER 0x80012348u
+#define HANDLER (PS1_KSEG0_BASE + 0x12348u)
 typedef struct { u32 kind,a,b,c; u8 rec[SIZE]; } Call;
 typedef struct { unsigned n; Call c[4]; } Log;
 static u8 saved[PS1_RAM_SIZE],initial[PS1_RAM_SIZE],image[PS1_RAM_SIZE],scratch[PS1_SCRATCH_SIZE];
@@ -81,7 +81,7 @@ void functest_st14_Stg_snapshot_anim_step(void) {
         rec=0x1E0000u+p*0x2000u;after_flags=flags[f];random_value=randoms[r];
         memset(ps1ram,0x6D,PS1_RAM_SIZE);
         for(i=0;i<SIZE;++i) ps1ram[rec+i]=(u8)(i*37+idx*17+r);
-        for(i=0;i<4;++i) { u32 addr=i==((idx+1)&3)?HANDLER:0x8001234Cu;memcpy(ps1ram+TAB+4*i,&addr,4); }
+        for(i=0;i<4;++i) { u32 addr=i==((idx+1)&3)?HANDLER:(PS1_KSEG0_BASE + 0x1234cu);memcpy(ps1ram+TAB+4*i,&addr,4); }
         ps1ram[rec+8]=idx;ps1ram[rec+0xAC]=r?0xFF:0;ps1ram[rec+0xAD]=0xAB;
         memcpy(initial,ps1ram,sizeof initial);memcpy(image,initial,sizeof image);
         memset(&actual,0,sizeof actual);memset(&expected,0,sizeof expected);model(0);
