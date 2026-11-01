@@ -2635,3 +2635,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Source | Name / disposition | Kind | Evidence and scope |
 | --- | --- | --- | --- |
 | st09 `0x801088B0`; st00 `0x80104A08` | keep; shared name remains a proposal | func | st09 now MATCHING, st00 remains FUNCTIONAL. The setup role is known but the actor's identity and shared fields are not; preserve the real byte-pointer / StgRec dispatch signatures and existing symbols. st09 has a short behaviour comment and locals actor, effect and hit_points; Stg09Obj is the existing two-word embedded effect state, with field meanings still unknown. The unmatched foreign copy is unchanged. |
+
+## m7-stagesingle4 r1: single-copy stage FUNCTIONALs (lane4)
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st1a `0x80119320`, `0x80119714` | keep `func_` | func | the init and per-tick update of a foe record (life f6E, block at +0x440); the foe's kind is not known, so no `Subsys_verb_noun` name. Locals `anim` (fAC, the animation number) and `entry` (the D_80132DE4 value stored in f78). The new `static inline` helper `Foe_set_tint` (no symbol) sets the colour halfword of the 16 vectors from 0x180; func_8011C260 writes the same halfwords with 0x7FFF. |

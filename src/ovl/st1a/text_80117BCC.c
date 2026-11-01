@@ -952,8 +952,8 @@ void func_80119320(StgRec *rec) {
  * plus the result. */
 void func_80119714(StgRec *rec) {
     StgFoeSub *s = (StgFoeSub *)((u8 *)rec + 0x440); /* PS1-layout */
-    s32 v;
-    u8 a1; /* matching: u8, the type of fAC (u32 or s32 changes 2 lines) */
+    s32 entry;
+    u8 anim; /* matching: u8, the type of fAC (u32 or s32 changes 2 lines) */
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -968,9 +968,9 @@ void func_80119714(StgRec *rec) {
         func_8011C260(rec);
     }
     PS1_FN(StgFn, D_80132DAC[rec->f09])(rec);
-    v = D_80132DE4[s->f53];
-    rec->f78 = v;
-    if (v != 0) {
+    entry = D_80132DE4[s->f53];
+    rec->f78 = entry;
+    if (entry != 0) {
         s->fC = func_8004B414((u8 *)rec);
     } else {
         s->fC = 0;
@@ -1013,9 +1013,9 @@ void func_80119714(StgRec *rec) {
         s->f7A = -1;
     }
     if (s->f00 & 0x20) {
-        a1 = rec->fAC;
-        if (rec->fAD != a1) {
-            func_800322A8((u8 *)rec, a1, 0);
+        anim = rec->fAC;
+        if (rec->fAD != anim) {
+            func_800322A8((u8 *)rec, anim, 0);
         } else {
             func_80032488(rec);
         }
