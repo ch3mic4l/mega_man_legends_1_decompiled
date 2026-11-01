@@ -628,54 +628,54 @@ extern u16 D_8010CA82[];
 /* Gate-tour of the sentinel: state 0 centres f37C/f380 on the box in table entry [f384]; state 1 follows the heading, drops to the ground height (abs test against +0x2E: out of range turns round and returns), and when pos is inside the entry's box steps f384 (mod 4) and sets flags |= 1.
  * FUNCTIONAL: the best device-free C is 4 B longer than the asm (24 lines off, docs/hard-m7-stageasm21.md), which breaks the overlay packing. */
 #ifdef NON_MATCHING
-void func_80106C5C(StgRec *arg0) {
-    StgTail348 *t = (StgTail348 *)((u8 *)arg0 + 0x348); /* PS1-layout */
-    u16 *idx;
-    s32 hit;
-    s32 yaw;
-    s32 dx;
-    s32 dz;
-    s32 px;
-    s32 pz;
+void func_80106C5C(StgRec *actor) {
+    StgTail348 *tail = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
+    u16 *waypoint_index;
+    s32 collision;
+    s32 ground_height;
+    s32 delta_x;
+    s32 delta_z;
+    s32 position_x;
+    s32 position_z;
 
-    switch (arg0->state) {
+    switch (actor->state) {
     case 0:
-        arg0->state = 1;
-        arg0->fAC = 1;
-        arg0->f44 = 0x31;
-        idx = (u16 *)((u8 *)arg0 + 0x384); /* PS1-layout */
-        arg0->f37C = D_8010CA7C[*idx * 4] + ((s16)D_8010CA80[*idx * 4] >> 1);
-        arg0->f37E = 0;
-        arg0->f380 = D_8010CA7E[*idx * 4] + ((s16)D_8010CA82[*idx * 4] >> 1);
-        *(s16 *)((u8 *)t + 8) = 0; /* PS1-layout */
+        actor->state = 1;
+        actor->fAC = 1;
+        actor->f44 = 0x31;
+        waypoint_index = (u16 *)((u8 *)actor + 0x384); /* PS1-layout */
+        actor->f37C = D_8010CA7C[*waypoint_index * 4] + ((s16)D_8010CA80[*waypoint_index * 4] >> 1);
+        actor->f37E = 0;
+        actor->f380 = D_8010CA7E[*waypoint_index * 4] + ((s16)D_8010CA82[*waypoint_index * 4] >> 1);
+        *(s16 *)((u8 *)tail + 8) = 0; /* PS1-layout */
     case 1:
-        arg0->f56 = (arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)t + 0x34), arg0->f56, 8)) & 0xFFF; /* PS1-layout */
-        func_8002FEA4((u8 *)arg0, arg0->f44, 0, 0);
-        hit = func_8004B414((u8 *)arg0);
-        yaw = func_80048E6C((u8 *)arg0);
-        arg0->pos.y = yaw;
-        arg0->f20 = (u32)yaw << 16;
-        dx = arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-        if ((dx < 0 ? -(arg0->pos.y - *(s16 *)((u8 *)arg0 + 0x2E)) : dx) >= 0x21) { /* PS1-layout */
-            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
-            arg0->pos.y = *(u16 *)((u8 *)arg0 + 0x2E); /* PS1-layout */
-            arg0->f20 = *(u32 *)((u8 *)arg0 + 0x38); /* PS1-layout */
+        actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)((u8 *)tail + 0x34), actor->f56, 8)) & 0xFFF; /* PS1-layout */
+        func_8002FEA4((u8 *)actor, actor->f44, 0, 0);
+        collision = func_8004B414((u8 *)actor);
+        ground_height = func_80048E6C((u8 *)actor);
+        actor->pos.y = ground_height;
+        actor->f20 = (u32)ground_height << 16;
+        delta_x = actor->pos.y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
+        if ((delta_x < 0 ? -(actor->pos.y - *(s16 *)((u8 *)actor + 0x2E)) : delta_x) >= 0x21) { /* PS1-layout */
+            actor->f56 = (actor->f56 + 0x800) & 0xFFF;
+            actor->pos.y = *(u16 *)((u8 *)actor + 0x2E); /* PS1-layout */
+            actor->f20 = *(u32 *)((u8 *)actor + 0x38); /* PS1-layout */
             return;
         }
-        if (hit & 0xF00) {
-            arg0->f56 = (arg0->f56 + 0x800) & 0xFFF;
+        if (collision & 0xF00) {
+            actor->f56 = (actor->f56 + 0x800) & 0xFFF;
         }
-        idx = (u16 *)((u8 *)t + 0x3C); /* PS1-layout */
-        px = arg0->pos.x;
-        pz = arg0->pos.z;
-        dz = pz - (s16)D_8010CA7E[*idx * 4];
-        dx = px - (s16)D_8010CA7C[*idx * 4];
-        if ((u32)dx < (u32)(s16)D_8010CA80[*idx * 4] && (u32)dz < (u32)(s16)D_8010CA82[*idx * 4]) {
-            (*idx)++;
-            if (*idx >= 4) {
-                *idx = 0;
+        waypoint_index = (u16 *)((u8 *)tail + 0x3C); /* PS1-layout */
+        position_x = actor->pos.x;
+        position_z = actor->pos.z;
+        delta_z = position_z - (s16)D_8010CA7E[*waypoint_index * 4];
+        delta_x = position_x - (s16)D_8010CA7C[*waypoint_index * 4];
+        if ((u32)delta_x < (u32)(s16)D_8010CA80[*waypoint_index * 4] && (u32)delta_z < (u32)(s16)D_8010CA82[*waypoint_index * 4]) {
+            (*waypoint_index)++;
+            if (*waypoint_index >= 4) {
+                *waypoint_index = 0;
             }
-            t->flags |= 1;
+            tail->flags |= 1;
         }
         break;
     }
