@@ -587,7 +587,7 @@ void func_80106AFC(StgRec *arg0) {
  * step is smaller than 32. The record's owning object is unknown. */
 void Stg_turn_toward_player(StgRec *rec) {
     StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
-    s16 step; /* the result stays narrowed to a halfword like the original: a plain s32 changes four lines and shrinks the function */
+    s16 step; /* the result stays narrowed to a halfword like the original: a plain s32 changes six lines and shrinks 204 to 200 B */
 
     switch (rec->state) {
     case 0:
@@ -595,7 +595,7 @@ void Stg_turn_toward_player(StgRec *rec) {
         rec->fAC = 1;
         tail->f8 = 0;
     case 1:
-        step = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x20);
+        step = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x20);
         rec->f56 = (rec->f56 + step) & 0xFFF;
         if (step >= 0 ? step < 0x20 : -step < 0x20) {
             tail->flags |= 1;

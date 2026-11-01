@@ -1606,7 +1606,7 @@ STATIC_ASSERT(STG_OFF(St05SpawnCycle, timer) == 4, spawn_cycle_timer);
 
 void Stg_run_periodic_spawn(StgRec *rec) {
     s32 mode;
-    u16 timer;
+    u32 timer;
     St05SpawnCycle *cycle = (St05SpawnCycle *)((u8 *)rec + 0x440); /* PS1-layout */
 
     if (rec->f0B == 0) {
@@ -1626,6 +1626,7 @@ void Stg_run_periodic_spawn(StgRec *rec) {
             if (!(timer & 3)) {
                 func_8011CE1C(rec);
             }
+            /* NEEDED: signed halfword threshold; removing the cast differs by 2 lines. */
             if ((s16)cycle->timer >= 0x3D) {
                 cycle->flags |= 1;
             }
