@@ -575,127 +575,124 @@ void func_8010B2CC(StgRec *);
 void func_8001F158(void);
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* The 15-step sequence (f08) of a stage object that takes over the player: 0 runs func_8010B2CC; 1 waits for the player to be bound to this object (Player_work
- * +0x184 == the object), frees the binding, sets the title record's state byte to 4 (D_800989F8 + 4, the word D_800989FC) and a countdown of 5 in the byte at +0xA;
- * 2 counts it down, then turns the object toward the player (func_80031BEC returns the remaining turn); 3, 7 and 11 each print a message (func_80053A08 0xD, 0xF, 0x11)
- * and start animation 8; 4, 6, 8, 10 and 12 wait until the message window flag 0x08000000 of D_80098A58 clears (4, 10 and 12 also call func_8001F158); 5 and 9 print
- * messages 0xE and 0x10; 13 turns the object toward the point rodata vector D_80100294 and starts animation 1; 14 walks forward by 0x50 while the scene flag
- * 0x1A is clear, with an effect when the move hit (fA6). With the flag 0x1A set the object is freed; the call func_80051B68 runs in every step. */
+/* Runs the player-bound dialogue sequence, advancing states after binding, countdown, turns and messages.
+ * Copies positions for the turn helper, then updates the low 12 angle bits and starts animations.
+ * Scene flag 0x1A releases the actor; every call ends with the common actor update. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: defined vector copies and unsigned turn arithmetic change the PS1 schedule. */
-void func_8010AFC0(StgRec *obj) {
+void func_8010AFC0(StgRec *actor) {
     SVECTOR target;
     SVECTOR source;
-    PL_WORK *pl;
+    PL_WORK *player;
     /* NEEDED: s32 is 72 differing lines, 828/780 B; s16 is 70, 828/780 B.
      * Both call results are tested after sll v0,16 at B074/B224: only the low halfword participates. */
-    s16 turn;
+    s16 turn_step;
 
-    pl = (PL_WORK *)D_800B51B0;
-    switch (obj->f08) {
+    player = (PL_WORK *)D_800B51B0;
+    switch (actor->f08) {
     case 0:
-        func_8010B2CC(obj);
-        obj->f08 = obj->f08 + 1;
+        func_8010B2CC(actor);
+        actor->f08 = actor->f08 + 1;
         break;
     case 1:
-        if (pl->f184 == PS1_A(obj)) {
-            pl->f184 = 0;
+        if (player->f184 == PS1_A(actor)) {
+            player->f184 = 0;
             D_800989F8.state = 4;
-            obj->state = 5; /* here the byte at +0xA is a countdown */
-            obj->f08 = obj->f08 + 1;
+            actor->state = 5; /* here the byte at +0xA is a countdown */
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 2:
-        if (obj->state == 0) {
-            memcpy(&source, &obj->pos, sizeof(source));
-            memcpy(&target, &pl->pos, sizeof(target));
-            turn = func_80031BEC(&source, &target, obj->f56, obj->f64);
-            obj->f56 = ((u16)obj->f56 + (u16)turn) & 0xFFF;
-            if ((u16)turn == 0) {
-                obj->f08 = obj->f08 + 1;
+        if (actor->state == 0) {
+            memcpy(&source, &actor->pos, sizeof(source));
+            memcpy(&target, &player->pos, sizeof(target));
+            turn_step = func_80031BEC(&source, &target, actor->f56, actor->f64);
+            actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
+            if ((u16)turn_step == 0) {
+                actor->f08 = actor->f08 + 1;
             }
         } else {
-            obj->state = obj->state - 1;
+            actor->state = actor->state - 1;
         }
         break;
     case 3:
         func_80053A08(0, 0xD);
-        func_800322A8((u8 *)obj, 8, 0);
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f09 = 0;
+        actor->f08 = actor->f08 + 1;
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 5:
         func_80053A08(0, 0xE);
-        obj->f08 = obj->f08 + 1;
+        actor->f08 = actor->f08 + 1;
         break;
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 7:
         func_80053A08(0, 0xF);
-        func_800322A8((u8 *)obj, 8, 0);
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f09 = 0;
+        actor->f08 = actor->f08 + 1;
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 9:
         func_80053A08(0, 0x10);
-        obj->f08 = obj->f08 + 1;
+        actor->f08 = actor->f08 + 1;
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 11:
         func_80053A08(0, 0x11);
-        func_800322A8((u8 *)obj, 8, 0);
-        obj->f09 = 0;
-        obj->f08 = obj->f08 + 1;
+        func_800322A8((u8 *)actor, 8, 0);
+        actor->f09 = 0;
+        actor->f08 = actor->f08 + 1;
         break;
     case 12:
         if (!(D_80098A58 & 0x08000000)) {
             func_8001F158();
-            obj->f08 = obj->f08 + 1;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 13:
         target = D_80100294;
-        memcpy(&source, &obj->pos, sizeof(source));
-        turn = func_80031BEC(&source, &target, obj->f56, obj->f64);
-        obj->f56 = ((u16)obj->f56 + (u16)turn) & 0xFFF;
-        if ((u16)turn == 0) {
-            func_800322A8((u8 *)obj, 1, 0);
-            obj->f09 = 0;
-            obj->f08 = obj->f08 + 1;
+        memcpy(&source, &actor->pos, sizeof(source));
+        turn_step = func_80031BEC(&source, &target, actor->f56, actor->f64);
+        actor->f56 = ((u16)actor->f56 + (u16)turn_step) & 0xFFF;
+        if ((u16)turn_step == 0) {
+            func_800322A8((u8 *)actor, 1, 0);
+            actor->f09 = 0;
+            actor->f08 = actor->f08 + 1;
         }
         break;
     case 14:
         if (Sce_flag_test(0x1AU) == 0) {
-            func_8002FEA4((u8 *)obj, 0x50, 0, 0);
-            if (obj->fA6 != 0) {
-                func_8001A050(0x111, &obj->pos);
+            func_8002FEA4((u8 *)actor, 0x50, 0, 0);
+            if (actor->fA6 != 0) {
+                func_8001A050(0x111, &actor->pos);
             }
         }
         break;
     }
     if (Sce_flag_test(0x1AU) != 0) {
-        func_80031824((u8 *)obj);
+        func_80031824((u8 *)actor);
     }
-    func_80051B68((u8 *)obj, 1, -1, 0);
+    func_80051B68((u8 *)actor, 1, -1, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010A5D0", func_8010AFC0);

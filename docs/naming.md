@@ -2514,3 +2514,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | m7-stageasm51 | st14 `func_8010CDB0` → `Stg_group_motion_step`; `func_8010E03C` → `Stg_handler_block_step` | proposed, FUNCTIONAL | behaviour: group movement sequence and handler dispatch followed by the +500 block update. Named actor/group/direction and update-block locals; shared table meanings remain uncertain. E03C retains its documented early pointer device. |
 
 | m7-stageasm51 | st15 `func_80101DF8` → `Stg_scene_control_init` | proposed, FUNCTIONAL | behaviour: initializes the actor control words, animation, six brightness slots and phase before advancing state. `rec`, `control`, and slot locals describe the real records; the two-word control record fields have distinct roles. |
+
+| m7-stageasm51 | st03 `func_8010AFC0` → `Stg_player_dialog_step` | proposed, FUNCTIONAL | behaviour: player-bound dialogue state sequence, turns, animations and release. Named actor, player and turn-step locals; target/source copies retain their actual vector type. Specific dialogue context is not established. |
