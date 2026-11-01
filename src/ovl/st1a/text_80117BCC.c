@@ -2053,8 +2053,9 @@ void func_8011BA74(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
 #endif
 
-/* Takes a record from func_80031498 and, when it is non-null, sets f02 = 0x13, f04 = 2, f20 and f24 to constants, f00 = 1, f0F = 1,
- * f03/f1C/f56 = 0 and bit 5 of f06, and calls func_80030150 on its fix and pos. Returns 0, or 1 if there was no record. */
+/* Spawns one object with f02 = 0x13 from the func_80031498 pool: f00 = f0F = 1, f04 = 2, the constant words f20/f24, the other
+ * fields 0 and bit 5 of f06, then rounds its fixed-point position to pos (func_80030150). Returns 0, or 1 when the pool had no
+ * free slot. What the object is, is not known. */
 s32 func_8011BC80(void) {
     StgRec *obj;
 
