@@ -100,51 +100,51 @@ extern s32 D_800D90A0[11];
 void func_800D8C2C(StgRec *arg0);
 void func_800D8D28(StgRec *obj);
 
-/* The flight step of the shot: on a hit or when its +0x7C counter is set it spawns the burst and frees itself; otherwise it keeps the
- * previous position, applies the acceleration, ages out after 0x5A steps, moves by the velocity, copies the new position to the +0x90
- * block, emits its near-object entry and cycles the glow colour through the six-row table. */
+/* Updates shot motion and history, then cycles its six glow colours.
+ * Contact spawns a burst and frees the shot; reaching its lifetime limit
+ * also frees it. Live shots update their collision entry after moving. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 40 lines off, 464 / 448 B; frame, store schedule and split table access differ. */
-void func_800D8A6C(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
+void func_800D8A6C(StgHdlRec *header) {
+    StgRec *shot = (StgRec *)header;
     u16 x, y, z;
 
-    if (func_80037694((u8 *)r, 0x20) != 0 || r->f7C != 0) {
-        func_800D8C2C(r);
-        func_80031930((u8 *)r);
+    if (func_80037694((u8 *)shot, 0x20) != 0 || shot->f7C != 0) {
+        func_800D8C2C(shot);
+        func_80031930((u8 *)shot);
         return;
     }
-    ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
-    ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
-    r->f7C = 0;
-    r->f44 = (u16)r->f44 + (u16)r->f4C;
-    r->f46 = (u16)r->f46 + (u16)r->f4E;
-    r->f48 = (u16)r->f48 + (u16)r->f50;
-    if (r->f0B++ >= 0x5A) {
-        func_80031930((u8 *)r);
+    ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
+    ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
+    shot->f7C = 0;
+    shot->f44 = (u16)shot->f44 + (u16)shot->f4C;
+    shot->f46 = (u16)shot->f46 + (u16)shot->f4E;
+    shot->f48 = (u16)shot->f48 + (u16)shot->f50;
+    if (shot->f0B++ >= 0x5A) {
+        func_80031930((u8 *)shot);
         return;
     }
-    r->f1C = (u32)r->f1C + ((u32)(s32)r->f44 << 8);
-    r->f20 += (u32)(s32)r->f46 << 8;
-    r->f24 += (u32)(s32)r->f48 << 8;
-    x = (u32)r->f1C >> 16;
-    y = r->f20 >> 16;
-    z = r->f24 >> 16;
-    r->f8C = 0x2C808080;
-    r->pos.x = x;
-    ((StgPosUV *)((u8 *)r + 0x90))->x = x; /* PS1-layout */
-    r->pos.y = y;
-    ((StgPosUV *)((u8 *)r + 0x90))->y = y; /* PS1-layout */
-    r->pos.z = z;
-    ((StgPosUV *)((u8 *)r + 0x90))->z = z; /* PS1-layout */
-    func_800D8D28(r);
-    r->f09++;
-    if (r->f09 >= 6) {
-        r->f09 = 0;
+    shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
+    shot->f20 += (u32)(s32)shot->f46 << 8;
+    shot->f24 += (u32)(s32)shot->f48 << 8;
+    x = (u32)shot->f1C >> 16;
+    y = shot->f20 >> 16;
+    z = shot->f24 >> 16;
+    shot->f8C = 0x2C808080;
+    shot->pos.x = x;
+    ((StgPosUV *)((u8 *)shot + 0x90))->x = x; /* PS1-layout */
+    shot->pos.y = y;
+    ((StgPosUV *)((u8 *)shot + 0x90))->y = y; /* PS1-layout */
+    shot->pos.z = z;
+    ((StgPosUV *)((u8 *)shot + 0x90))->z = z; /* PS1-layout */
+    func_800D8D28(shot);
+    shot->f09++;
+    if (shot->f09 >= 6) {
+        shot->f09 = 0;
     }
     /* The first table symbol is one word; all later words belong to the next symbol. */
-    ((u8 *)r)[0x96] = r->f09 ? D_800D90A0[r->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
-    ((u8 *)r)[0x97] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
+    ((u8 *)shot)[0x96] = shot->f09 ? D_800D90A0[shot->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
+    ((u8 *)shot)[0x97] = D_800D90A0[shot->f09 * 2]; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
