@@ -1192,46 +1192,40 @@ void func_8010C644(StgRec *arg0, s32 arg1) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand; compiled by make pc-check (overlays are not in make nonmatching-check); the
- * stage-rung RAM compare (M7) is pending. Matching stopped at 39 differing lines (the counter's address is kept in a register in the
- * original, the cursor reads are scheduled later; permuter best 1940). */
 /* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor D_80122460 / D_80122468 stays
  * on an entry for `ticks` calls (counter D_80122464 / D_8012246C), then moves to the next one and sets that entry's sprite id;
- * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. */
-/* A cursor is 0 until the first trigger of its list sets it (func_8010C5D0, func_8010C644), and the original reads through it all the same,
- * every pass: address 0 is the bottom of RAM (the BIOS area; Redux's holds 0 at +2, so `ticks` is 0 and the step does nothing but
- * count). The PC maps 0 to NULL (ps1_to_host), so a cursor of 0 reads the start of RAM instead. */
-static StgSeq *seq_at(u32 cursor) {
-    return PS1_P(StgSeq, cursor != 0 ? cursor : PS1_KSEG0_BASE);
-}
-
+ * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
+ * sets it (func_8010C5D0, func_8010C644), and the original reads through it all the same (low RAM: PS1_P_LOW / PS1_A_LOW).
+ * FUNCTIONAL (checked against the asm by hand): 39 differing lines, 356 B against the 360 B symbol. The original keeps the
+ * counter's address in a3 for its three accesses and updates the cursor through its address; reaching that needs an early
+ * `&counter` local and a volatile cursor pointer (20 lines, docs/hard-m7-swfix14.md), both devices. */
 void func_8010C6B8(StgRec *a) {
     StgSeq *p;
     s16 d;
     u16 n;
-    d = seq_at(D_80122460)->ticks;
+    d = PS1_P_LOW(StgSeq, D_80122460)->ticks;
     if (d <= 0) {
         D_80122464 = 0;
         D_80122460 += d * 4;
     }
     n = D_80122464 + 1;
     D_80122464 = n;
-    p = seq_at(D_80122460);
+    p = PS1_P_LOW(StgSeq, D_80122460);
     if ((s16)n == p->ticks) {
-        D_80122460 = PS1_A(p) + 4;
+        D_80122460 = PS1_A_LOW(p) + 4;
         D_80122464 = 0;
         func_8002D320(a->f88, 0x110010, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
-    d = seq_at(D_80122468)->ticks;
+    d = PS1_P_LOW(StgSeq, D_80122468)->ticks;
     if (d <= 0) {
         D_8012246C = 0;
         D_80122468 += d * 4;
     }
     n = D_8012246C + 1;
     D_8012246C = n;
-    p = seq_at(D_80122468);
+    p = PS1_P_LOW(StgSeq, D_80122468);
     if ((s16)n == p->ticks) {
-        D_80122468 = PS1_A(p) + 4;
+        D_80122468 = PS1_A_LOW(p) + 4;
         D_8012246C = 0;
         func_8002D320(a->f88, 0x130012, func_8002D404(p[1].id, 0x2A, 0x33, 6));
     }
