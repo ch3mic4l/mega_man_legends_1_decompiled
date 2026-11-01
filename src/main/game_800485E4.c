@@ -8687,7 +8687,8 @@ typedef struct {
     u8 blink;    /* 0x0C: record 0: draw the blink sprite (1: once) */
     u8 gauge;    /* 0x0D: record 0: the gauge state: 0 closed, 1 open, 2 opening, 3 closing */
     u8 own_pos; /* set: the draw routines use x, y; clear: their default place */
-    u8 pad2[5];
+    u8 close_inhibit; /* 0x0F: func_8005D528 leaves the gauge open when this byte is 1. */
+    u8 pad10[4];
     s16 x, y;
     u8 pad3[4];
     s16 count0, count1; /* the first record's two countdowns */
@@ -9363,22 +9364,13 @@ void func_8005D4F8(void) {
 extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Idle timeout of the menu cursor: unless D_800BBD87 is 1, a D_800BBD85 of 1 or 2 becomes 3 and D_800BBD81 becomes 6. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a zero index parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8005D528(void) {
-    s32 i; /* a zero index: without it the load and the stores of D_800BBD85 share one address register */
-
-    if (D_800BBD87[0] != 1) {
-        i = 0;
-        if ((u32)(D_800BBD85[i] - 1) < 2) {
-            D_800BBD85[i] = 3;
-            D_800BBD81[i] = 6;
-        }
+    HudRec* hud = &D_800BBD78[0].rec[0];
+    if (hud->close_inhibit != 1 && (u32)(hud->gauge - 1) < 2) {
+        hud->gauge = 3;
+        hud->steps = 6;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8005D528);
-#endif
 
 /* Like Hud_row_take without its fifth argument: takes the first free row (mode 0) of rows 2..4 of the HUD block D_800BBD78 while
  * fewer than three are taken (D_80098AF0), counts it, and sets its h18 / h1A / bC, its object address (+0x20 = obj), mode 3 and
