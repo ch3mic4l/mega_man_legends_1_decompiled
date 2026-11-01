@@ -3791,7 +3791,7 @@ void func_80113894(StgRec *rec)
     fx->f18 = 0x2E404040;
     fx->f14 = 0x3D080029;
     fx->f06 |= 0x20;
-    fx->f22 = D_8011C270[fx->f0F * 2];
+    fx->f22 = D_8011C270[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = D_8011C271[fx->f0F * 2];
     fx->f24 = 0x30;
     obj = func_80036294((s8)fx->f0C);
