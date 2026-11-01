@@ -1404,12 +1404,9 @@ void func_8010870C(ObjHdr *h) {
     s->f14.w0 = 0;
 }
 
-/* Sets up an actor of this stage (`actor` is its record; the state table D_8011DF88 calls it with a byte pointer): clears its motion words, marks it live (f00 bit 1),
- * looks its entry up (func_8002F9C4) and fills the sub-record at +0x348 as func_80105870 does (flags 0xE, the clears, the +0x36C pair from the per-kind record
- * D_80098844[byte +2]); the halfword at +0x37C takes the actor's f1A-word (pos.w) and +0x37E = 4, and pos.w is cleared. The hit points f6E / fB0 / fB2 come from byte +8
- * of the per-kind record. Then it branches on byte +3: kind 1 with the scene flag (the number at +0x37C, Sce_flag_test) clear starts the actor in state 1 / 4 with the
- * state byte 0xFF and f00 bit 1 cleared; every other case puts the height on the ground (func_80048E6C) with f09 = 1 (0 for kind 0); both select animation 0
- * (func_800322A8). Ends with the colour f15E = 0x4210. What the sub-record's fields stand for is not decoded. Proposed name: Stg09_actor_init_b (docs/naming.md). */
+/* Initializes this stage actor from its kind descriptor: motion, effect state, hit points and colour.
+ * The saved position word selects a scene flag; a clear flag hides kind 1, otherwise ground the actor.
+ * Selects animation 0 after choosing its initial state. The dispatch table passes a byte pointer. */
 void func_80036478(u8 *, u8, u32);
 s32 Sce_flag_test(u32);
 extern u8 D_8011DFAC[];
