@@ -1,3 +1,4 @@
+void functest_st08_func_80105D54(void);
 void functest_st05_func_8011CE1C(void);
 void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
@@ -25,6 +26,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
+    {"st08_func_80105D54", functest_st08_func_80105D54},
     {"st05_func_8011CE1C", functest_st05_func_8011CE1C},
     {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8002F420", functest_func_8002F420},
