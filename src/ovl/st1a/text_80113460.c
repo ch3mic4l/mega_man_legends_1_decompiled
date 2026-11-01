@@ -621,11 +621,9 @@ void func_80114610(u8 *arg0, void *arg1) {
     pl->f169 = b2;
 }
 
-/* Per-tick handler of an actor driven by the scene record: copies pos, fix and rot to pos2/fix2/rot2 and fAC to fAD, then switches on f08
- * (0..7). State 0 calls func_80114A7C. States 1, 2, 3, 5 and 6 test the scene record's word +0x10 (states 1 and 2 also its byte +9, against
- * 0x1B or 0x1D), call func_80114B20 / func_80114B48 with a small index and advance f08 on some values; states 1 and 5 first set fAD = 0xFF.
- * State 4 sets the sub-record's f02 to 0xF and advances f08 when fA4 == 0xF. State 7 does nothing. Then it calls func_80114B70 and, if fAC
- * differs from fAD, func_800322A8(rec, fAC, sub-record f02), else func_80032488(rec). */
+/* Per-tick script of an actor driven by the scene record: saves pos/fix/rot and fAC, then steps state f08 (0..7), mostly on the scene
+ * counter word (and in states 1 and 2 its byte +9), starting animations through func_80114B20 / func_80114B48. Ends with func_80114B70 and
+ * func_800322A8 when the animation changed, else func_80032488. */
 void func_801146D8(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 anim; /* matching: u8, the type of fAC (u32 or s32 changes 1 line) */

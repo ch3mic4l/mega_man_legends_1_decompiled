@@ -68,7 +68,7 @@ typedef struct {
     u8 pad14[8];
     s32 f1C;
     u8 pad20[4];
-    s32 f24;
+    u32 f24; /* C1: a PS1 address, followed with PS1_P */
 } SceneRec;
 PS1_LAYOUT(SceneRec, 0x28);
 
