@@ -1225,9 +1225,7 @@ void func_80107C1C(StgRec *r) {
     ((u8 *)&r->f36A)[1] = 0;
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
-    r->sub.flags = (u16)r->f80;
-    r->sub.f2 = (u8)((u32)r->f80 >> 16);
-    r->sub.cnt = (u8)((u32)r->f80 >> 24);
+    memcpy(&r->sub, &r->f80, sizeof(r->f80));
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
     func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
