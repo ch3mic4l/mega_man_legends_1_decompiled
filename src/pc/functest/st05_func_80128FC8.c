@@ -5,6 +5,7 @@
 #include "functest.h"
 #include "wraps.h"
 #include "runtime.h"
+#include "memmap.h"
 #include "ovl/stgrec.h"
 #include <stdint.h>
 #include <stdlib.h>
@@ -70,7 +71,7 @@ void functest_st05_func_80128FC8(void){
             }else if(model[10]==2)model[10]++;
             break;
         case 3:
-            if(model[13]==1&&(s8)model[14]!=-1){expect(POST,(s32)(0x80000000u+REC+0x38),(s8)model[14]);effect(POST,model);}
+            if(model[13]==1&&(s8)model[14]!=-1){expect(POST,(s32)(PS1_KSEG0_BASE+REC+0x38),(s8)model[14]);effect(POST,model);}
             model[10]++;break;
         case 4:if(!flag){model[9]=0;model[10]=0;w(model,0x48,0);}break;
         }
