@@ -1918,8 +1918,8 @@ typedef struct {
     s16 f20;
     s16 f22;
     u8 pad24[0x24];
-    StgPos f48;
-    StgPos32 f50;
+    StgPos fx_pos; /* +0x48: the emitter point, pos moved 0x1000 ahead (func_80106E4C) */
+    StgPos32 fx_fix; /* +0x50: its fixed-point copy */
     u32 f60;
     s32 f64;
     u8 pad68[0x8];
@@ -1943,7 +1943,7 @@ typedef struct {
     u8 padD4[0x4];
     s16 fD8;
     s16 fDA;
-    s16 fDC;
+    s16 fx_timer; /* +0xDC (record +0x45C): func_80106E4C emits when 0, counts modulo 0x10 */
     u8 padDE[0x2];
     u32 fE0;
     s32 fE4;
@@ -2006,7 +2006,7 @@ void func_801045F8(StgRec *actor) {
     sub->f98 = 0;
     sub->f9C = 0;
     b0 = actor->fB0;
-    sub->fDC = 0;
+    sub->fx_timer = 0;
     sub->fE0 = PS1_A(D_8011AAF0);
     sub->fA2 = b0;
     sub->fA0 = b0;
@@ -3231,19 +3231,19 @@ void func_80106C90(StgRec *arg0) {
     func_80115068(1, 0, 8, pos);
 }
 
-/* When the halfword at +0x45C is 0, allocates a record (func_80031618) and, if that succeeds, copies pos/fix into the work area at
- * +0x3C8/+0x3D0, moves that 0x1000 along heading f56 (func_8002FFC4) and fills the new record (kind 5, f2 = 0x10, f3 = 1, f0C = 1 unless
- * the halfword at +0x45A is -1, then 2, f38 = pos with y = -1). Always advances the +0x45C counter modulo 0x10. */
+/* Effect emitter, one tick: every 16th call allocates a kind-5 effect record (func_80031618), sets the
+ * emitter point to the record's position moved 0x1000 ahead along heading f56, and starts the effect at
+ * the record's own position with y = -1 (f0C = 2 when the sub-record's fDA is -1, else 1). */
 void func_80106E4C(StgRec *rec) {
     StgSub380 *sub = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout */
     StgFx *fx;
 
-    if (sub->fDC == 0) {
+    if (sub->fx_timer == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
-            sub->f48 = ((StgMove *)rec)->pos;
-            sub->f50 = ((StgMove *)rec)->fix;
-            func_8002FFC4((s16 *)&sub->f48, (s32 *)&sub->f50, rec->f56, 0x1000, 0, 0);
+            sub->fx_pos = ((StgMove *)rec)->pos;
+            sub->fx_fix = ((StgMove *)rec)->fix;
+            func_8002FFC4((s16 *)&sub->fx_pos, (s32 *)&sub->fx_fix, rec->f56, 0x1000, 0, 0);
             fx->kind = 5;
             fx->f2 = 0x10;
             fx->f3 = 1;
@@ -3256,7 +3256,7 @@ void func_80106E4C(StgRec *rec) {
             fx->f38.y = -1;
         }
     }
-    sub->fDC = (sub->fDC + 1) & 0xF;
+    sub->fx_timer = (sub->fx_timer + 1) & 0xF;
 }
 
 /* Copies pos into the work area at +0x3C8 and the triple at +0x1C into +0x3D0, moves it by 0x1000
