@@ -6,12 +6,15 @@
  * offset from g_arena, so every primitive/OT buffer must lie within 16 MiB of ps1ram, which must come first. Both
  * input sections are NOBITS (no initializer), so the section takes no space in the executable.
  *
- * g_arena = base of the arena = the address of ps1ram, g_arena_end = its end. */
+ * g_arena = base of the arena = the address of ps1ram, g_arena_end = its end. A guard page (NOBITS too) comes before
+ * it: without it the last .bss object can end exactly at ps1ram (g_scratch did, 2026-11-01), and then a pointer
+ * just below ps1ram is a valid pointer into that object, which ps1_from_host maps instead of reporting. */
 SECTIONS
 {
     .ps1arena :
     {
         . = ALIGN(4096);
+        . += 4096;
         g_arena = .;
         *(.ps1ram)
         *(.psxprim)
