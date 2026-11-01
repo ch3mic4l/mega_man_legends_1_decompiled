@@ -165,7 +165,7 @@ The assembly-derived packet fixture now covers the st09 copy as well as its exis
 
 | st05 `Stg_run_periodic_spawn` | 5 (D7 pointer; relocations) | 0 | MATCHING | 252 / 252 | Genuine six-byte flags/parameter/timer cycle; both flags and timer are accessed through it, removing the single-field pointer. Scratch NON_MATCHING has only five branch/call relocation lines (score 25); normal build reports MATCH. Fixture passes 2,064,577 checks with real local callees and failed child allocation; threshold-62 mutant fails 48. |
 
-| st05 `func_80110214` | 0 (cancelling pointer device) | 0 (retained) | FUNCTIONAL | 304 / 304 | Fresh genuine two-field tail and natural countdown decrement: 12 lines, score 645, 300 B; earlier 10-score farm already searched, no repeat. A one-cast unsigned countdown shift is byte-identical (0/0/304), but the brief permits only closer body changes; exception pending. Corrected pure-callee fixture passes 18,864 checks; initial-timer 41 mutant fails 72. The first fixture's adversarial actor writes were invalid for the read-only turn callee and were removed; no gameplay mutation bug is claimed. Signed-shift UB remains a real validation concern. |
+| st05 `func_80110214` | 0 (cancelling pointer device) | 0 (retained) | FUNCTIONAL | 304 / 304 | Fresh genuine two-field tail and natural countdown decrement: 12 lines, score 645, 300 B; earlier 10-score farm already searched, no repeat. R1 deferred the byte-identical unsigned countdown shift (0/0/304) under the closer-only rule; r2 applies it under the explicit UB-fix ruling. Corrected pure-callee fixture passes 18,864 checks; initial-timer 41 mutant fails 72. The first fixture's adversarial actor writes were invalid for the read-only turn callee and were removed; no gameplay mutation bug is claimed. R2 removes the promoted-countdown signed-shift UB; the function remains FUNCTIONAL. |
 
 | st05 `func_80116A2C` | 5 (relocations; overlapping-store form) | 5 (retained) | FUNCTIONAL | 324 / 324 | Fresh genuine 20-byte support tail with direct f15C store and no barrier: 6 lines / score 225 / 324 B; fixture rejects nine overlapping placements. Existing PS1_ORDER preserves real host alias ordering and is retained. Older packed 0x4210021A and plain one-line forms/farmhits25 search were not repeated. Existing fixture passes 15,700 checks; actual f158-bank mutant fails 1,743. No repeat permuter: already searched; no closer production change. |
 
@@ -210,4 +210,24 @@ The assembly-derived packet fixture now covers the st09 copy as well as its exis
 | 11 | st09 | `func_801196C0` | 181 | 880 / 924 |
 | 12 | st05 | `func_80113E6C` | 253 | 1164 / 1388 |
 
-Known correctness questions remain FUNCTIONAL: the countdown's promoted-u16 signed shift (byte-identical unsigned cast awaits an exception to the closer-only rule), the radial spawn's original allocation-failure low-address abort/uninitialized fourth vector word, the scalar-versus-array counter declaration, and the st08 0x80105D54 INT_MAX counter overflow. Passing fixtures and assembly equality are bounded evidence; these concerns are not claimed fixed.
+Known correctness questions remain FUNCTIONAL: the radial spawn's original allocation-failure low-address abort/uninitialized fourth vector word, the scalar-versus-array counter declaration, and the st08 0x80105D54 INT_MAX counter overflow. Passing fixtures and assembly equality are bounded evidence; these concerns are not claimed fixed.
+
+## R2 unsigned countdown shift ruling
+
+The orchestrator authorized the byte-identical UB fix despite the closer-only
+restriction. In st05 `func_80110214`, `(u32)frames_left << 16` shifts an unsigned
+32-bit value instead of a u16 promoted to signed int. The function remains
+FUNCTIONAL because its pre-existing scheduling devices remain. Configured-compiler
+NON_MATCHING result: MATCH, 0 differing lines / score 0, 304 / 304 B.
+
+The existing independent `st05_func_80110214` fixture already includes timer
+values 0, 1, 2, 32767, 32768 and 65535 across all 256 states and six callee results;
+no added case or model change is needed to cover the top bit after decrement.
+Full stageasm49 review range begins at
+`d97349bb0f67556aa49f8355e1b456066e69900a`; r2 extentlint: **0 hits, exit 0**
+on the exact source-fix tree. Final farm **j464** tested
+`e7cba1b0e427d5aa562cf61dec58f1634bac7f25`: **pc-test-farm PASS**
+(89,473,524 checks, 605 functions, 48 jobs) and **pc-san-test-farm PASS**
+(89,473,530 function checks, 605 functions, 48 jobs; 22 programs and 12 negative
+controls). Logs: `/home/chris/.cache/mml-ci/e7cba1b0e-20261031-214019.logs`.
+This citation update changes documentation only; no new farm run is required.
