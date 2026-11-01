@@ -2424,43 +2424,43 @@ static void st14_spark_set_radius(u8 *e, s16 value) {
 /* Advances four sparks and emits their line packets. */
 void func_801059A8(StgRec *arg0) {
     StgRec *obj = (StgRec *)func_80036294((s8)arg0->f0C);
-    u8 *entries = (u8 *)arg0 + 0x28; /* PS1-layout: four 8-byte entries in the record */
+    Stg5898Ent *entries = (Stg5898Ent *)((u8 *)arg0 + 0x28); /* PS1-layout: actual four-entry record, signed radius in h6. */
     u32 i;
     for (i = 0; i < 4; ++i) {
-        u8 *e = entries + i * 8;
-        if (e[2] == 0) { /* PS1-layout */
-            s32 angle = (s16)((u32)e[1] << 8); /* PS1-layout */
-            s32 yaw = (s32)e[0] * 128; /* PS1-layout */
-            s32 radial = (rsin(angle) * st14_spark_radius(e)) >> 12;
-            s32 height = (rcos(angle) * st14_spark_radius(e)) >> 12;
-            u16 x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            u16 z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            u16 y0 = (u16)(obj->f38.y + height);
-            u16 x1, y1, z1;
+        Stg5898Ent *e = &entries[i];
+        if (e->f2 == 0) { /* PS1-layout */
+            struct { u16 x0, y0, z0, x1, y1, z1; } ends;
             s32 bright;
-            radial = (rsin(angle) * (st14_spark_radius(e) + e[3])) >> 12; /* PS1-layout */
-            height = (rcos(angle) * (st14_spark_radius(e) + e[3])) >> 12; /* PS1-layout */
-            x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
-            z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
-            y1 = (u16)(obj->f38.y + height);
-            bright = st14_spark_radius(e) >= 24 ? 16 : st14_spark_radius(e) - 8;
+            s32 angle = (s16)((u32)e->f1 << 8); /* PS1-layout */
+            s32 yaw = (s32)e->f0 * 128; /* PS1-layout */
+            s32 radial = (rsin(angle) * ((s16)e->f6)) >> 12;
+            s32 height = (rcos(angle) * ((s16)e->f6)) >> 12;
+            ends.x0 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            ends.z0 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            ends.y0 = (u16)(obj->f38.y + height);
+            radial = (rsin(angle) * (((s16)e->f6) + e->f3)) >> 12; /* PS1-layout */
+            height = (rcos(angle) * (((s16)e->f6) + e->f3)) >> 12; /* PS1-layout */
+            ends.x1 = (u16)(obj->f38.x + ((rsin(yaw) * (s16)radial) >> 12));
+            ends.z1 = (u16)(obj->f38.z + ((rcos(yaw) * (s16)radial) >> 12));
+            ends.y1 = (u16)(obj->f38.y + height);
+            bright = ((s16)e->f6) >= 24 ? 16 : ((s16)e->f6) - 8;
             /* The target passes unwritten upper halves for the z words; the callee
              * consumes only each low half, so no uninitialised value is needed. */
-            func_80105D28((u32)x0 | ((u32)y0 << 16), z0,
-                          (u32)x1 | ((u32)y1 << 16), (s16)z1, (u8)bright);
-            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e[4] != 2) /* PS1-layout */
-                e[4]--; /* PS1-layout */
-            st14_spark_set_radius(e, (u16)st14_spark_radius(e) - e[4]); /* PS1-layout */
-            if (st14_spark_radius(e) < 8) {
-                e[0] = rand() & 0x1f; /* PS1-layout */
-                e[1] = rand() & 0x0f; /* PS1-layout */
-                e[2] = (rand() & 0x3f) + 1; /* PS1-layout */
-                e[3] = D_80115A64[arg0->f03].val + (rand() & 0x1f); /* PS1-layout */
-                e[4] = D_80115A64[arg0->f03].h2; /* PS1-layout */
-                st14_spark_set_radius(e, D_80115A64[arg0->f03].h4 + (rand() & 0x3f));
+            func_80105D28((u32)ends.x0 | ((u32)ends.y0 << 16), ends.z0,
+                          (u32)ends.x1 | ((u32)ends.y1 << 16), (s16)ends.z1, (u8)bright);
+            if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1) && e->f4 != 2) /* PS1-layout */
+                e->f4--; /* PS1-layout */
+            e->f6 = (u16)((u16)((s16)e->f6) - e->f4); /* PS1-layout */
+            if (((s16)e->f6) < 8) {
+                e->f0 = rand() & 0x1f; /* PS1-layout */
+                e->f1 = rand() & 0x0f; /* PS1-layout */
+                e->f2 = (rand() & 0x3f) + 1; /* PS1-layout */
+                e->f3 = D_80115A64[arg0->f03].val + (rand() & 0x1f); /* PS1-layout */
+                e->f4 = D_80115A64[arg0->f03].h2; /* PS1-layout */
+                e->f6 = (u16)(D_80115A64[arg0->f03].h4 + (rand() & 0x3f));
             }
         } else {
-            e[2]--; /* PS1-layout */
+            e->f2--; /* PS1-layout */
         }
     }
 }

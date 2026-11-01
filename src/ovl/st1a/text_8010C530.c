@@ -693,7 +693,7 @@ void Stg_actor_init(StgRec *actor) {
     PS1_LAYOUT(ActorMotionWords, 0x18);
     ActorMotionWords *motion = (ActorMotionWords *)((u8 *)actor + 0x358); /* PS1-layout */
     u32 type_flags;
-    u8 type_life;
+    u32 type_life;
 
     *(u16 *)((u8 *)actor + 0x158) /* PS1-layout: first shield halfword */ = 0x200;
     *(u16 *)((u8 *)actor + 0x15A) /* PS1-layout: second shield halfword */ = 0x200;
@@ -711,6 +711,7 @@ void Stg_actor_init(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
     func_80036478((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(D_80131E50);
+    /* Caching the two actor->f02 reads gives 18 lines off, 292/300 B. */
     type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f74 = 0;
     actor->fB0 = (u32)type_life << 4;

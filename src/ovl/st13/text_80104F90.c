@@ -4158,7 +4158,7 @@ void Stg_actor_variant_init(StgRec *actor) {
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
-    func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* Animation selector is an unsigned byte. */
+    func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* Unsigned animation byte: removing the cast gives 1 line off, 408/408 B. */
     block->f08 = 0; /* PS1-layout */
     func_8010CAD4(actor);
 }
