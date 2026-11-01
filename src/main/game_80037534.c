@@ -1586,16 +1586,13 @@ void Light_reset_defaults(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: mainretry5 typed item traversal: 12 differing lines, 520 / 524 B; relocation references and one pointer move remain.
+/* FUNCTIONAL: 25 differing lines, 520 / 524 B. The item pointer and counter use different registers; relocation references remain.
  * Equivalence test: src/pc/functest/func_8003A538.c. */
 
 /* Sets the GTE's back colour, light matrix (nine halfwords from D_80098870 on) and colour matrix (nine bytes from D_80098858, scaled by 16),
  * then walks the stage's list at D_8013A004: for each entry six records (the words at +0x18 of the entry's target), each a header word (size byte
  * +0, count in bits 8..13, in units of two) followed by that many eight-byte items, each handed to func_8003A918. */
 void func_8003A538(void) {
-    /* Each eight-byte item carries a tagged primitive list in its second word. */
-    typedef struct { u32 word0, primitives; } LightItem;
-    PS1_LAYOUT(LightItem, 8);
     MATRIX m;
     HedRecord *e;
     u32 k;
@@ -1627,11 +1624,11 @@ void func_8003A538(void) {
         for (k = 6; k < 12; k++) {
             u32 *hdr = PS1_KUSEG_P(u32, (rec[k] & PSX_TAG_ADDR_MASK));
             u32 n = (hdr[0] & 0x3F00) >> 7;
-            LightItem *item = (LightItem *)((u8 *)hdr + (4 + (hdr[0] & 0xFF) * 4));
+            u8 *item = (u8 *)hdr + (4 + (hdr[0] & 0xFF) * 4);
             u32 j;
 
-            for (j = 0; j < n; j += 2, item++) {
-                func_8003A918((u8 *)item);
+            for (j = 0; j < n; j += 2, item += 8) {
+                func_8003A918(item);
             }
         }
     }
