@@ -2165,3 +2165,53 @@ s32 st11__func_8010139C(StgRec *rec) {
         return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
     return __real_st11__func_8010139C(rec);
 }
+FtSt05Direction *ft_hook_st05_direction, *ft_hook_st05_alternate;
+s16 __real_st05__func_801160F8(StgRec *);
+s16 __real_st05__func_80115E98(StgRec *);
+s16 st05__func_801160F8(StgRec *rec) {
+    return ft_hook_st05_direction ? ft_hook_st05_direction(rec) : __real_st05__func_801160F8(rec);
+}
+s16 st05__func_80115E98(StgRec *rec) {
+    return ft_hook_st05_alternate ? ft_hook_st05_alternate(rec) : __real_st05__func_80115E98(rec);
+}
+_Static_assert(FT_SAME_TYPE(st05__func_801160F8, func_801160F8), "route direction type");
+_Static_assert(FT_SAME_TYPE(st05__func_80115E98, func_80115E98), "route alternate type");
+
+/* st08 hit handler: preserve the real signatures and forward when inactive. */
+FtGenHook *ft_hook_st08_hit;
+u8 *__real_func_80031418(void);
+u8 *__wrap_func_80031418(void) {
+    return ft_hook_st08_hit ? (u8 *)(intptr_t)ft_hook_st08_hit(FTG_ST08_31418, 0, 0, 0) : __real_func_80031418();
+}
+void __real_st08__func_8010BCBC(StgFx *, s16);
+void st08__func_8010BCBC(StgFx *rec, s16 scale) {
+    if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BCBC, FTG_ARG(rec), scale, 0);
+    else __real_st08__func_8010BCBC(rec, scale);
+}
+void __real_st08__func_8010BD3C(StgRec *);
+void st08__func_8010BD3C(StgRec *rec) {
+    if (ft_hook_st08_hit) ft_hook_st08_hit(FTG_ST08_BD3C, FTG_ARG(rec), 0, 0);
+    else __real_st08__func_8010BD3C(rec);
+}
+_Static_assert(FT_SAME_TYPE(__real_st08__func_8010BCBC, st08__func_8010BCBC), "hit matrix signature");
+_Static_assert(FT_SAME_TYPE(__real_st08__func_8010BD3C, st08__func_8010BD3C), "hit collision signature");
+
+/* st13 hit handler: fixture-private hooks; inactive calls retain production behavior. */
+FtGenHook *ft_hook_st13_hit;
+void __real_st13__func_80102C7C(StgRec *);
+void st13__func_80102C7C(StgRec *rec) {
+    if (ft_hook_st13_hit) ft_hook_st13_hit(FTG_ST13_MOVE, FTG_ARG(rec), 0, 0);
+    else __real_st13__func_80102C7C(rec);
+}
+void __real_st13__func_80102D70(StgRec *, StgFx *);
+void st13__func_80102D70(StgRec *rec, StgFx *child) {
+    if (ft_hook_st13_hit) ft_hook_st13_hit(FTG_ST13_HIT, FTG_ARG(rec), FTG_ARG(child), 0);
+    else __real_st13__func_80102D70(rec, child);
+}
+s32 __real_st13__func_801029E0(StgRec *);
+s32 st13__func_801029E0(StgRec *rec) {
+    return ft_hook_st13_hit ? (s32)ft_hook_st13_hit(FTG_ST13_CHECK, FTG_ARG(rec), 0, 0) : __real_st13__func_801029E0(rec);
+}
+_Static_assert(FT_SAME_TYPE(__real_st13__func_80102C7C, st13__func_80102C7C), "st13 movement signature");
+_Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
+_Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");

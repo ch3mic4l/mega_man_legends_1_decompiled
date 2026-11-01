@@ -475,18 +475,16 @@ void func_8010CA98(StgRec *arg0) {
     }
 }
 
-/* Steering step. State 0 sets state 1, f44 = 0xC0, f66 = 0x18 and fAC = 9, then runs the state 1 body (other states skip it). That body
- * sets f56 to (f56 + func_80031BEC(player pos, own pos, f56, 0x18)) & 0xFFF, moves by f44 (func_8002FEA4), reads the hit mask
- * (func_8004B414) and the ground height (func_80048E6C), stored in pos.y and f20 (shifted left 16). If any of the hit bits 0xF00 is set, or
- * pos.y is 0x11 or more above the saved pos2.y (signed difference, a drop does not count), it copies pos2 and fix2 back over pos and fix
- * and adds 0x800 to f56. When the low nine bits of the sub-record halfword at +2 are 0 it sets f09 to 1 and clears the state and f0B.
- * On every call, whatever the state, it plays sound 0xD7 at pos when the byte fA4 is 0 or 8. */
+/* Proposed Stg_steer_with_ground_limit: steers toward the player and restores
+ * prior motion on collision or a signed height increase of at least 17.
+ * Low nine tail bits finish the state; sound 215 runs on animation bytes 0/8. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: single-field saved tail pointer remains a D7 device. Fixture
+ * st05_func_8010CE38 passes; plain motion view: 17 lines off, 396 / 396 B. */
 void func_8010CE38(StgRec *rec) {
-    s32 probe_flags;
-    s32 t;
-    StgSub *s2 = &rec->sub;
+    s32 collision_flags;
+    s32 result;
+    StgSub *tail = &rec->sub;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     switch (rec->state) {
@@ -497,19 +495,19 @@ void func_8010CE38(StgRec *rec) {
         rec->fAC = 9;
         /* falls into the running state */
     case 1:
-        t = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x18);
-        *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + t) & 0xFFF;
+        result = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos, rec->f56, 0x18);
+        *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + result) & 0xFFF;
         func_8002FEA4((u8 *)rec, rec->f44, 0, 0);
-        probe_flags = func_8004B414((u8 *)rec);
-        t = func_80048E6C((u8 *)rec);
-        ((StgMove *)rec)->pos.y = (s16)t;
-        rec->f20 = (u32)t << 16;
-        if ((probe_flags & 0xF00) != 0 || ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
+        collision_flags = func_8004B414((u8 *)rec);
+        result = func_80048E6C((u8 *)rec);
+        ((StgMove *)rec)->pos.y = (s16)result;
+        rec->f20 = (u32)result << 16;
+        if ((collision_flags & 0xF00) != 0 || ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y >= 0x11) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
             *(u16 *)&rec->f56 = (*(u16 *)&rec->f56 + 0x800) & 0xFFF;
         }
-        if ((*(u16 *)((u8 *)s2 + 2) & 0x1FF) == 0) { /* PS1-layout */
+        if ((*(u16 *)((u8 *)tail + 2) & 0x1FF) == 0) { /* PS1-layout */
             rec->f09 = 1;
             ((StgStateHw *)rec)->state_f0B = 0;
         }

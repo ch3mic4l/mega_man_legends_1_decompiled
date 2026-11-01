@@ -396,17 +396,16 @@ void func_80053AA4(s32);
 s32 Camera_move_end_scene_restore(void);
 void func_80039C54(s32 *, s32, s32, s32);
 
-/* A state handler of the title (f04 is the state; every state but the last ends by stepping it): 0 runs func_80101330, 1 waits for the player's record (func_80042238)
- * and sets it up (kind 3, f09 0, f448 0x30), 2 waits for the object's callback or a finished CD read, 3 waits for the scene flag bit 0x08000000 to clear,
- * 4 for D_80098788 to clear, 5 starts the player at the title position (fix and saved vectors, f09 stepped), aims the camera from the player's
- * position and hands the player back (func_80042314); it does not step the state. The step is written in each case because cc1 then merges the tails
- * the way the original has them. `p` points at the player's f09 (the original keeps its address in a register for the call at the end: p - 9 is the record).
- * The vector is written x, y, z: another order changes the load schedule. */
+/* Advance title setup through player creation, CD completion and scene gates.
+ * The final state places the player, restores the camera and frees owned
+ * children. Proposed name: Title_finish_player_handoff. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: interior f09 pointer and PS1 stack residue remain. Defined plain
+ * full-player/direct-base forms differ by 44 lines (716 / 712 B). Independent
+ * st05_func_80101420 fixture compares defined outputs and post-call reloads. */
 void func_80101420(StgRec *rec) {
-    u8 *p;
-    VECTOR v;
+    u8 *player_mode;
+    VECTOR camera_position;
 
     D_80137DA0 = PS1_A(D_800B51B0);
     switch (rec->f04) {
@@ -464,15 +463,15 @@ void func_80101420(StgRec *rec) {
         PS1_P(PL_WORK, D_80137DA0)->rot.y = 0x64;
         func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->savedFix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->savedPos);
         func_80030150((s32 *)&PS1_P(PL_WORK, D_80137DA0)->fix, (s16 *)&PS1_P(PL_WORK, D_80137DA0)->pos);
-        p = &((PL_WORK *)D_800B51B0)->f09; /* kept as an interior pointer of the record; p - 9 below is the record's base (PS1-layout) */
-        *p += 1;
+        player_mode = &((PL_WORK *)D_800B51B0)->f09; /* kept as an interior pointer of the record; p - 9 below is the record's base (PS1-layout) */
+        *player_mode += 1;
         PS1_P(PL_WORK, D_80137DA0)->f00 |= 2;
-        v.vx = D_800B51C4[0];
-        v.vy = D_800B51C6[0] - 0x96;
-        v.vz = D_800B51C8[0];
-        PS1_RESIDUE(v.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
+        camera_position.vx = D_800B51C4[0];
+        camera_position.vy = D_800B51C6[0] - 0x96;
+        camera_position.vz = D_800B51C8[0];
+        PS1_RESIDUE(camera_position.pad); /* the fourth word is PS1 stack residue (func_80039C54 copies all 16 bytes) */
         Camera_move_end_scene_restore();
-        func_80039C54((s32 *)&v, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
+        func_80039C54((s32 *)&camera_position, 0x258, ((s16)(u16)D_800B5206[0] - 0x824) & 0xFFF, 0);
         rec->f00 = 0;
         if (!(rec->state & 0x10)) {
             func_8003187C(PS1_P(u8, rec->f24));
@@ -481,7 +480,7 @@ void func_80101420(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f28));
         }
         D_800AD146 = 0x7F;
-        func_80042314(p - 9);
+        func_80042314(player_mode - 9);
         break;
     }
 }
