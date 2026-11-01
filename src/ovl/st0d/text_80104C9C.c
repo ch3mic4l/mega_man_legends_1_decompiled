@@ -1888,10 +1888,13 @@ void func_80108040(void *object, void *args) {
     case 0:
         if (player->f184 == PS1_A(rec)) {
             s32 first = (s16)St0d_scene_turn(rec, player, 0x800);
-            s32 second = (s16)St0d_scene_turn(rec, player, 0x800);
             s32 target[4];
             SVECTOR from, to;
-            rec->f64 = first < 0 ? (0u - (u32)second) >> 3 : second >> 3;
+            if (first < 0) {
+                rec->f64 = (0u - (u32)(s16)St0d_scene_turn(rec, player, 0x800)) >> 3;
+            } else {
+                rec->f64 = (s16)St0d_scene_turn(rec, player, 0x800) >> 3;
+            }
             player->f184 = 0;
             player->f00 &= ~2;
             player->fBD |= 0x80;
