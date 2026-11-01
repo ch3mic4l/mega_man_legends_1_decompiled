@@ -679,18 +679,20 @@ typedef struct {
 } ModelFace;
 PS1_LAYOUT(ModelFace, 0x0C);
 
-/* Complete scratchpad render state, shared control fields and projected arrays. */
+/* Complete 0x100-byte render-control block, before the projected buffers. */
 typedef struct {
     u8 reserved00[0x3C]; u32 ordering_table;
     u8 reserved40[0x30]; u32 packet;
     u8 reserved74[0x6C]; u32 clut, colour;
-    u8 reservedE8[0x18]; u32 xy[128]; u16 depth[128];
-} ModelDrawScratch;
-PS1_LAYOUT(ModelDrawScratch, 0x400);
+    u8 reservedE8[0x18];
+} ModelDrawControl;
+PS1_LAYOUT(ModelDrawControl, 0x100);
 void func_8002E3D0(ModelHead *blk) {
-    ModelDrawScratch *work = SPAD(0);
-    u32 *sxy = work->xy;
-    u16 *sz = work->depth;
+    ModelDrawControl *work = SPAD(0);
+    /* Byte indices address the scratch buffers directly, including their overlap;
+     * do not impose an artificial 128-element C member boundary. */
+    u32 *sxy = SPAD(0x100);
+    u16 *sz = SPAD(0x300);
     u32 texture_state = blk->w;
     u32 i, nvert;
     u32 depth;
@@ -734,8 +736,8 @@ void func_8002E3D0(ModelHead *blk) {
             sxy += 3;
             sz += 3;
         }
-        sxy = work->xy;
-        sz = work->depth;
+        sxy = SPAD(0x100);
+        sz = SPAD(0x300);
         face = PS1_P(ModelFace, blk->tri);
         for (i = blk->ntri; i != 0; i--, face++) {
             corners = face->idx;
