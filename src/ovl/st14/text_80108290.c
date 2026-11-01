@@ -2469,40 +2469,41 @@ void func_8010C5B4(StgRec *rec) {
 }
 
 s32 func_8010DDD0(StgRec *r);
-extern u32 D_80115C1C[];
+extern u32 gStgSnapshotHandlers[];
 
-/* Saves fAC to fAD and pos/fix/rot to pos2/fix2/rot2, sets f15E to 0x4210 and f32E to rand(), and calls the handler D_80115C1C[f08]. Then: if fAD
- * differs from fAC it calls func_800322A8(rec, fAC, 0); else if bit 4 (mask 0x10) of f32C is set it calls func_80032488; else it calls
- * func_800322A8(rec, fAD, fA4). Finally calls func_8010DDD0 when bit 3 (mask 8) of the halfword at f32C is set. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
-void func_8010C5D4(ObjHdr *hdr) {
+/* Saves the animation and transform before dispatching the current state, and refreshes brightness and random.
+ * A changed animation selects its first frame; otherwise mask 0x10 selects animation advance.
+ * Mask 0x08 after animation runs the additional state update. The +328 group contains flags and random. */
+typedef struct { u16 f00; u16 f02; u16 flags; u16 random; } St14UpdateGroup;
+PS1_LAYOUT(St14UpdateGroup, 8);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, flags) == 4, st14_update_flags_off);
+STATIC_ASSERT(STG_OFF(St14UpdateGroup, random) == 6, st14_update_random_off);
+void Stg_snapshot_anim_step(ObjHdr *hdr) {
     u8 *h = (u8 *)hdr; /* PS1-layout */
     StgRec *rec = (StgRec *)h; /* PS1-layout */
     StgMove *m = (StgMove *)h; /* PS1-layout */
-    u8 *g = (u8 *)rec + 0x328; /* PS1-layout: the group at 0x328 */
+    St14UpdateGroup *group = (St14UpdateGroup *)((u8 *)rec + 0x328); /* PS1-layout */
 
-    rec->fAD = (u8)rec->fAC;
+    rec->fAD = rec->fAC;
     m->pos2 = m->pos;
     m->fix2 = m->fix;
     m->rot2 = m->rot;
     rec->f15E = 0x4210;
-    rec->f32E = rand();
-    PS1_FN(StgFn, D_80115C1C[rec->f08])(rec);
+    group->random = rand();
+    PS1_FN(StgFn, gStgSnapshotHandlers[rec->f08])(rec);
+    /* NEEDED: byte comparison and animation argument; plain variants differ
+     * by 16 / 6 lines and grow 312 to 320 B (stageasm51 form audit). */
     if (rec->fAD != (u8)rec->fAC) {
         func_800322A8((u8 *)rec, (u8)rec->fAC, 0);
-    } else if (rec->f32C & 0x10) {
+    } else if (group->flags & 0x10) {
         func_80032488(rec);
     } else {
         func_800322A8((u8 *)rec, rec->fAD, rec->fA4);
     }
-    if (*(u16 *)((u8 *)g + 4) /* PS1-layout */ & 8) {
+    if (group->flags & 8) {
         func_8010DDD0(rec);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010C5D4);
-#endif
 
 void func_8002F9C4(u8 *, u8 *);
 void func_80036478(u8 *, u8, u32);

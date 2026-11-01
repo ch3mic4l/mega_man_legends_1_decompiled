@@ -2202,11 +2202,11 @@ s32 func_8011C080(StgRec *rec) {
     St1aChoice *choice = (St1aChoice *)((u8 *)rec + 0x440); /* PS1-layout */
     u8 *weights;
     /* NEEDED: asm sign-extends loop indices and sums with sll/sra 16.
-     * s16: 480/480 bytes, 35 lines (score 300); s32 indices: 420/480, 85 (4800). */
+     * Shared s16 index: 480/480 bytes, 37 lines (score 450);
+     * s32 index: 424/480 bytes, 84 lines (score 4210). */
     s16 weightSum;
     s16 prefixWeight;
     s16 weightIndex;
-    s16 stateIndex;
 
     if (!(choice->flags & 0x40)) {
         choice->flags |= 0x40;
@@ -2228,13 +2228,13 @@ s32 func_8011C080(StgRec *rec) {
         }
     }
     prefixWeight = 0;
-    for (stateIndex = 0; stateIndex < 5; stateIndex++) {
-        prefixWeight += weights[stateIndex];
+    for (weightIndex = 0; weightIndex < 5; weightIndex++) {
+        prefixWeight += weights[weightIndex];
         if ((s32)choice->random % weightSum < prefixWeight) { /* PS1-layout: random halfword */
             break;
         }
     }
-    rec->f09 = D_80132EDC[stateIndex];
+    rec->f09 = D_80132EDC[weightIndex];
     *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: clear both state bytes */
     if (rec->f09 == 5) {
         choice->movement = 1; /* PS1-layout: movement flag */

@@ -15,6 +15,18 @@ void functest_st08_func_8010F32C(void);
 /* compile-time: the two expressions have compatible types (a function and the type it is called through, a wrapper and its declaration) */
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 
+void functest_func_800203A8(void);
+void functest_func_8002196C(void);
+void functest_func_80037CD8(void);
+void functest_func_80038648(void);
+void functest_func_800123FC(void);
+void functest_func_800133D8(void);
+void functest_func_80013578(void);
+void functest_func_80019DE0(void);
+void functest_Cd_supervise(void);
+void functest_func_800433FC(void);
+void functest_func_8003450C(void);
+void functest_func_8005DE28(void);
 void functest_st0a_func_8010B548(void);
 void functest_st0c_Stg_entry_setup(void);
 void functest_st0a_func_8010AC9C(void);
@@ -349,9 +361,13 @@ void functest_st14_func_8010A948(void);
 void functest_st14_func_8010AA10(void);
 void functest_st14_func_8010A5F8(void);
 void functest_st14_func_8010CDB0(void);
+void functest_st14_Stg_snapshot_anim_step(void);
+void functest_st14_func_8010E03C(void);
+void functest_st14_Stg_countdown_gate_step(void);
 void functest_st14_func_80105D28(void);
 void functest_st1a_func_80117B0C(void);
 void functest_st1a_func_8011C080(void);
+void functest_st1a_func_80117658(void);
 void functest_st1a_func_80118270(void);
 void functest_st1a_func_8010160C(void);
 void functest_st1a_func_80122A24(void);
@@ -438,6 +454,8 @@ void functest_st00_func_801159F8(void);
 void functest_st00_func_8010D9A8(void);
 void functest_st00_func_801129D4(void);
 void functest_st02_func_80100524(void);
+void functest_st02_func_80100B6C(void);
+void functest_st02_func_80105AB8(void);
 void functest_st02_func_80100F88(void);
 void functest_st02_func_80102ADC(void);
 void functest_st02_func_8010348C(void);
@@ -618,6 +636,8 @@ void functest_st08_func_80108040(void);
 void functest_st05_func_8010CE38(void);
 
 void functest_st0a_func_801099DC(void);
+
+void functest_func_8005D528(void);
 
 #endif
 

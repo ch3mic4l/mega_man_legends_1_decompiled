@@ -15,7 +15,10 @@
 extern s32 D_800988E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
+/* FUNCTIONAL: direct asm-derived fixture src/pc/functest/func_8003450C.c checks
+ * pair filtering, mutable indices, timer wrap and the real three-argument call.
+ * Guard continues reduced 51 to 45 differing lines, 416/416 B (m7-mainfix1).
+ * Initial keep slots retain the explicit zero policy described below. */
 extern s32 D_80097D08;
 extern u8 D_800A2F4E[], D_80097D00[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
@@ -49,10 +52,13 @@ void func_8003450C(void) {
             u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
             u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
 
-            if (((D_80097D00[ci] << cj) & 0x80) != 0
-                && (*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) != (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
-                func_800346AC(&i, &j, keep);
+            if (((D_80097D00[ci] << cj) & 0x80) == 0) {
+                continue;
             }
+            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
+                continue;
+            }
+            func_800346AC(&i, &j, keep);
         }
     }
     D_800D9BF8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
