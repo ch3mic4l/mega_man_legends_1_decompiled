@@ -2597,3 +2597,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `support 0x801D9C74` | proposal: `Support_update_weapon_list` | func / locals | Updates weapon-menu records and draws the cursor, gauges and panels; readable selection, record, primitive and link locals. Remains FUNCTIONAL with the independent overlap fixture. |
 
 | `support 0x801DA7DC` | proposal: `Support_draw_weapon_gauge` | func / locals | Draws a scroll-scaled weapon gauge; readable length, row offset, highlight, primitive, texture and link locals. Remains FUNCTIONAL with the independent overlap fixture. |
+
+| `st02 0x80101CC0` | proposal: `Stg_update_start_scene` | func / locals | FUNCTIONAL (m7-stageasm54 r2): short scene-handler comment, `scene` and `cd_extra` describe the record and ignored routine-1 queue word. Public rename waits for a shared scene identity; globals and offset fields retain their existing names. |
