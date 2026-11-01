@@ -667,7 +667,7 @@ needs_project = pytest.mark.skipif(
 @needs_project
 def test_real_main_top_is_asm_and_unblocked():
     top, info = nxt.run(ROOT, "main", 10, use_dupes=False)
-    assert len(top) == 10 and info["blocked"] > 0
+    assert 0 < len(top) == min(10, info["candidates"] - info["blocked"] - info["hard"])   # the main pool is nearly done
     units = {u["name"]: u for u in progress.load_units(ROOT)}
     for c in top:
         assert not c.blocked and progress.measure_unit(ROOT, units[c.unit])[c.name][0] == "asm"
@@ -700,8 +700,12 @@ def test_real_callee_factor_is_the_same_under_category_and_unit_selection():
 def test_real_logo_and_a_link_unit_run():
     top, info = nxt.run(ROOT, "logo", 3, include_blocked=True, use_dupes=False)      # what is left of LOGO is hard
     assert top and info["blocked"] == 0
-    top, _ = nxt.run(ROOT, "support", 3, use_dupes=False)
-    assert top and all(c.unit == "support/text" for c in top)
+    links = sorted({u["name"].split("/")[0] for u in progress.load_units(ROOT) if u["category"] == "ovl-stage"})
+    for link in links:                                          # the first stage link unit with an open function
+        top, _ = nxt.run(ROOT, link, 3, include_blocked=True, use_dupes=False)
+        if top:
+            break
+    assert top and all(c.unit.split("/")[0] == link for c in top)
 
 
 @needs_project

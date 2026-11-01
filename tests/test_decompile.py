@@ -860,9 +860,13 @@ real = pytest.mark.skipif(
 @real
 @needs_m2c
 def test_real_logo_function_decompiles(capsys):
-    # func_800110EC is in docs/hard.md and stays INCLUDE_ASM
-    assert decompile.main(["func_800110EC"]) == 0
-    assert "s32 func_800110EC(" in capsys.readouterr().out
+    # any LOGO function still plain INCLUDE_ASM (named ones get converted over time; FUNCTIONAL ones exit 2)
+    import re
+    names = re.findall(r"^INCLUDE_ASM\(\"[^\"]+\", (\w+)\);", (ROOT / "src/logo/main.c").read_text(), re.M)
+    name = next((n for n in names if decompile.main([n]) == 0), None)
+    if name is None:
+        pytest.skip("no LOGO function is plain INCLUDE_ASM any more")
+    assert f" {name}(" in capsys.readouterr().out
 
 
 @real
