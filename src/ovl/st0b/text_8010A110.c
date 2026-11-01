@@ -945,12 +945,9 @@ extern u32 D_80098844;
 /* Initialises a record and its sub-block h: fills the halfword fields at 0x14-0x28 from f56, f0C, f0D, f0E and f0F, initialises the
  * sub-record at h+0x3C (func_80036478), writes constants to f158, +0x15C and +0x64, calls func_8010B8D4 with 0x4210, clears f78, f44, f09,
  * the state and f0B, raises pos.y by 0x100 (f20 follows) and sets f6E/fB0/fB2 from byte 8 of D_80098844[f02] times 4. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010B6D8(StgRec *rec, s32 *h) {
     u8 *grp = (u8 *)h;
     s16 v;
-    s32 k;
 
     /* PS1-layout: grp is a group of s16/s32 fields (0x14..0x3C) with a record at 0x3C */
     *(u16 *)(grp + 0x14) = 0; /* PS1-layout */
@@ -975,12 +972,11 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
         *(s16 *)(grp + 0x20) = 0; /* PS1-layout */
         *(s16 *)(grp + 0x22) = 0; /* PS1-layout */
     }
-    k = *(s8 *)&rec->f0F; /* loaded here to match the original's scheduling (read at its use, the load moves below the stores) */
+    *(s16 *)(grp + 0x28) = *(s8 *)&rec->f0F * 0x14; /* PS1-layout */
     *(s16 *)(grp + 0x24) = 0x2D; /* PS1-layout */
     *(s16 *)(grp + 0x26) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x34) = 0; /* PS1-layout */
     *(s32 *)(grp + 0x38) = 0; /* PS1-layout */
-    *(s16 *)(grp + 0x28) = k * 0x14; /* PS1-layout */
     *(u16 *)(grp + 0x14) |= 8; /* PS1-layout */
     func_80036478(grp + 0x3C, 0xA, 0); /* PS1-layout */
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
@@ -1006,9 +1002,6 @@ void func_8010B6D8(StgRec *rec, s32 *h) {
     rec->fB0 = v;
     rec->fB2 = v;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_8010B6D8);
-#endif
 
 /* When f03 is 0: f15E = arg1 and return. Otherwise f15E = 0, the halfword at +0x186 of each of
  * the three 8-byte entries starting at +0 (offsets 0x186, 0x18E, 0x196) = arg1, and the halfword
