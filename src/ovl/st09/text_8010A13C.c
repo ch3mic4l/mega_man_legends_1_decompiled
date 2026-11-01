@@ -564,14 +564,15 @@ void func_8003354C(u8 *);
  * +0x15C to 0x01000100 / 0x100, f15E to 0x4210 and f4E to 48. From the per-kind record D_80098844[f02] it takes byte 8 << 4 into f6E, fB0 and
  * fB2 and the bytes 10 / 11 into +0x73 / +0xC8. With f03 = 0 it sets f08 = 1, f44 = 80, fAC = 1; otherwise f08 = 3, f44 = 480, fAC = 0.
  * Starts animation fAC with func_800322A8 and finishes by calling func_8010B084. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 0a336001a is the equivalence proof (no functest). */
-void func_8010AEEC(u8 *hdr) {
-    StgRec *actor = (StgRec *)hdr;
-    u8 *rec;
+void func_8010AEEC(u8 *obj) {
+    StgRec *actor = (StgRec *)obj; /* PS1-layout: the table is called with u8 * */
+    typedef struct { u8 pad00[8]; u32 f08; u8 pad0C[0x30]; u8 f3C, f3D, f3E; } ActorBlock;
+    PS1_LAYOUT(ActorBlock, 0x40);
+    ActorBlock *block;
     s32 h;
     u32 tblB;
 
+    block = (ActorBlock *)((u8 *)actor + 0x348); /* PS1-layout: real actor block, fields 0x350 and 0x384..0x386 */
     func_8003354C((u8 *)actor);
     actor->f54 = 0;
     actor->f58 = 0;
@@ -581,11 +582,11 @@ void func_8010AEEC(u8 *hdr) {
     *(u32 *)((u8 *)actor + 0x15C) = 0x100; /* PS1-layout */
     actor->f78 = (s32)PS1_A(D_8011DFF0);
     *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
-    *(u32 *)&actor->f70 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x70) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
-    *((u8 *)actor + 0x386) = 0; /* PS1-layout */
+    block->f3E = 0; /* PS1-layout */
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    tblB = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    tblB = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* Type flags used by the later status setup. */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
@@ -594,7 +595,6 @@ void func_8010AEEC(u8 *hdr) {
     *(s16 *)((u8 *)actor + 0xC8) = tblB; /* PS1-layout */
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
     h = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    rec = (u8 *)actor + 0x348; /* PS1-layout */
     actor->f6E = h;
     actor->fB0 = h;
     actor->fB2 = h;
@@ -605,24 +605,21 @@ void func_8010AEEC(u8 *hdr) {
         *((u8 *)actor + 0xA) = 0; /* PS1-layout */
         actor->f0F = 0;
         actor->fAC = 1;
-        actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        block->f3D = 0x78;
+        block->f3C = 0; /* PS1-layout */
     } else {
         actor->f08 = 3;
         actor->f44 = 0x1E0;
         actor->fAC = 0;
-        actor->f385 = 0x78;
-        *((u8 *)actor + 0x384) = 0; /* PS1-layout */
+        block->f3D = 0x78;
+        block->f3C = 0; /* PS1-layout */
     }
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
-    func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(rec + 8) = 0; /* PS1-layout */
+    func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* Animation selector is an unsigned byte. */
+    block->f08 = 0; /* PS1-layout */
     func_8010B084((u8 *)actor);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010AEEC);
-#endif
 
 void func_8010D4FC(StgRec *arg0);
 extern u32 D_8011E00C[];
