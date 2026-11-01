@@ -2574,3 +2574,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | `support 0x801D9388` | proposal: `Support_build_weapon_records` | func / locals | Builds the forty records for the weapon menu; readable record index, scale and selection locals. Remains FUNCTIONAL with an independent callback-sensitive fixture. |
 
 | `st12 0x801019EC` | proposal: `Stg_update_rotating_model` | func / locals | Initializes the display state, composes pitch and kind-dependent yaw, then dispatches the active handler. Readable header, rotation, rotation matrix and yaw locals; remains FUNCTIONAL. |
+
+| `shl_03 0x800D8A7C` | proposal: `Shl_update_accelerating_shot` | func / locals | Updates shot motion, impact, lifetime and alternating trail emission; `record`, `shot`, `flight` and `previous_age` describe the distinct views and counter. Remains FUNCTIONAL. |
