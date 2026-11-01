@@ -599,10 +599,12 @@ s32 func_80049448(u8 *rec) {
 /* mainretry4: FUNCTIONAL, 109 differing lines, 768 bytes; see docs/hard-m7-mainretry4.md. */
 s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
     typedef struct {u16 x, y, z, flags; u32 chain;} Cell;
-    typedef struct {u16 x0, x1, z0, z1;} Bounds;
+    typedef struct {u16 x0, x1, z0, z1; u32 parts; s32 count;} Box;
+    typedef struct {u32 header, primary, secondary;} Chain;
     typedef struct {u16 y0, y1, type, flags;} Part;
     PS1_LAYOUT(Cell, 12);
-    PS1_LAYOUT(Bounds, 8);
+    PS1_LAYOUT(Box, 16);
+    PS1_LAYOUT(Chain, 12);
     PS1_LAYOUT(Part, 8);
     s16 box[6]; /* x0, x1, z0, z1 of the box under test, then the part's two heights */
     u16 org[3]; /* the cell record's position */
@@ -638,30 +640,28 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
             }
         } else {
             Cell *rec = PS1_P(Cell, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C))) + tile;
-            u8 *ent = PS1_KUSEG_P(u8, rec->chain & PSX_TAG_ADDR_MASK); /* PS1-layout */
-
-
-            if (rec->flags & 0xFFF) { /* PS1-layout */
-                ent = PS1_P(u8, *(u32 *)(ent + 4)); /* PS1-layout */
+            Chain *chain = PS1_KUSEG_P(Chain, rec->chain & PSX_TAG_ADDR_MASK);
+            Box *ent;
+            if (rec->flags & 0xFFF) {
+                ent = PS1_P(Box, chain->primary);
             } else {
-                ent = PS1_P(u8, *(u32 *)(ent + 8)); /* PS1-layout */
+                ent = PS1_P(Box, chain->secondary);
             }
             org[0] = rec->x;
             org[1] = rec->y; /* PS1-layout */
             org[2] = rec->z; /* PS1-layout */
-            if (*(u32 *)(ent + 8) != 0) { /* PS1-layout: next part pointer at +8. */
+            if (ent->parts != 0) { /* PS1-layout: next part pointer at +8. */
                 do {
-                    Part *part = PS1_P(Part, *(u32 *)(ent + 8)); /* PS1-layout */
-                    Bounds *bounds = (Bounds *)ent;
+                    Part *part = PS1_P(Part, ent->parts); /* PS1-layout */
                     u16 type = part->type; /* PS1-layout */
 
-                    box[0] = org[0] + bounds->x0;
-                    box[1] = org[0] + bounds->x1;
-                    box[2] = org[2] + bounds->z0;
-                    box[3] = org[2] + bounds->z1;
+                    box[0] = org[0] + ent->x0;
+                    box[1] = org[0] + ent->x1;
+                    box[2] = org[2] + ent->z0;
+                    box[3] = org[2] + ent->z1;
                     if (type < 0x100 && PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
 
-                        s32 cnt = *(s32 *)(ent + 12); /* PS1-layout */
+                        s32 cnt = ent->count; /* PS1-layout */
 
                         inner:
                         {
@@ -677,8 +677,8 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
                         }
                         if (cnt != 0) goto inner;
                     }
-                    ent += 0x10;
-                } while (*(u32 *)(ent + 8) != 0); /* PS1-layout: next part pointer at +8. */
+                    ent++;
+                } while (ent->parts != 0); /* PS1-layout: next part pointer at +8. */
             }
         }
     } while (k-- != 0);
