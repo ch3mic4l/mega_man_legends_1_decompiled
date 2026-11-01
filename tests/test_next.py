@@ -39,9 +39,9 @@ def asm_text(name, addr, body=(), jtbls=(), data=(), extra_text=""):
 def make_unit(tmp_path, funcs, g=32, tiers=None, blobs=(), name="main/game", category="main", source=None):
     """UnitData with the given {function: (addr, body, jtbls, data)} written as .s files under tmp_path, and a C
     file (`source`, default one `INCLUDE_RODATA` line per blob) that the real preprocessor reads with the
-    project's include/ (so it needs `mipsel-linux-gnu-cpp`: skipped without)."""
-    if shutil.which(f"{progress.configure.TOOLS}cpp") is None:
-        pytest.skip("needs mipsel-linux-gnu-cpp")
+    project's include/ (so it needs the build cpp, configure.CPP: skipped without)."""
+    if shutil.which(progress.configure.CPP) is None:
+        pytest.skip("needs the build cpp (configure.CPP)")
     folder = f"asm/us/{name.split('/')[0]}/nonmatchings/{name.split('/')[1]}"
     d = tmp_path / folder
     d.mkdir(parents=True, exist_ok=True)
@@ -660,14 +660,14 @@ def test_table_and_json_mark_hard_functions():
 
 needs_project = pytest.mark.skipif(
     not (ROOT / "objdiff.json").is_file() or not (ROOT / "expected" / "us").is_dir()
-    or not (ROOT / "asm" / "us" / "main" / "nonmatchings").is_dir() or shutil.which(f"{progress.configure.TOOLS}cpp") is None,
+    or not (ROOT / "asm" / "us" / "main" / "nonmatchings").is_dir() or shutil.which(progress.configure.CPP) is None,
     reason="needs asm/, expected/ and objdiff.json (make, make expected)")
 
 
 @needs_project
 def test_real_main_top_is_asm_and_unblocked():
     top, info = nxt.run(ROOT, "main", 10, use_dupes=False)
-    assert len(top) == 10 and info["blocked"] > 0
+    assert 0 < len(top) == min(10, info["candidates"] - info["blocked"] - info["hard"])   # the main pool is nearly done
     units = {u["name"]: u for u in progress.load_units(ROOT)}
     for c in top:
         assert not c.blocked and progress.measure_unit(ROOT, units[c.unit])[c.name][0] == "asm"
@@ -700,8 +700,12 @@ def test_real_callee_factor_is_the_same_under_category_and_unit_selection():
 def test_real_logo_and_a_link_unit_run():
     top, info = nxt.run(ROOT, "logo", 3, include_blocked=True, use_dupes=False)      # what is left of LOGO is hard
     assert top and info["blocked"] == 0
-    top, _ = nxt.run(ROOT, "support", 3, use_dupes=False)
-    assert top and all(c.unit == "support/text" for c in top)
+    links = sorted({u["name"].split("/")[0] for u in progress.load_units(ROOT) if u["category"] == "ovl-stage"})
+    for link in links:                                          # the first stage link unit with an open function
+        top, _ = nxt.run(ROOT, link, 3, include_blocked=True, use_dupes=False)
+        if top:
+            break
+    assert top and all(c.unit.split("/")[0] == link for c in top)
 
 
 @needs_project

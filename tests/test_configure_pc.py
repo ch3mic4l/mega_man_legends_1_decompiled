@@ -692,10 +692,12 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (tmp_path / "objdiff.json").write_text("{}")
     bd = tmp_path / "build" / "pc"
     bd.mkdir(parents=True)
-    (bd / "build.ninja").write_text(text)
+    # Ninja drops the status lines of edges that finish while a console-pool edge (SDL3) runs (1 line in 1.11,
+    # 31 in 1.13), so the dry run plans without the pool; the pool itself is checked above.
+    (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    assert r.stdout.count("CC ") == 58 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    assert r.stdout.count("CC ") == 59 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 

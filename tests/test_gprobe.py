@@ -23,7 +23,7 @@ needs_as = pytest.mark.skipif(shutil.which(AS) is None or shutil.which("mipsel-l
                               reason="needs the mipsel binutils")
 needs_pipeline = pytest.mark.skipif(
     not all((ROOT / p).exists() for p in ("bin/gcc-2.7.2-psx/cc1", "tools/maspsx/maspsx.py", ".venv/bin/python"))
-    or shutil.which("mipsel-linux-gnu-cpp") is None or shutil.which(AS) is None,
+    or shutil.which(configure.CPP) is None or shutil.which(AS) is None,
     reason="needs cc1 (make tools), the maspsx submodule, the venv and the mipsel binutils")
 
 

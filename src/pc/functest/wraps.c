@@ -2247,3 +2247,33 @@ s32 st05__func_8010FCC8(s32 a) {
 }
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_player_in_front_box, st05__Stg_player_in_front_box), "st05 front-box signature");
 _Static_assert(FT_SAME_TYPE(__real_st05__func_8010FCC8, st05__func_8010FCC8), "st05 animation lookup signature");
+
+/* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
+FtGenHook *ft_hook_stagefix1;
+s16 __real_st11__func_80103F0C(StgRec *, s32);
+s16 st11__func_80103F0C(StgRec *r, s32 mode) {
+    if (ft_hook_stagefix1) return (s16)ft_hook_stagefix1(FT_STAGEFIX_SPEED, FTG_ARG(r), mode, 0);
+    return __real_st11__func_80103F0C(r, mode);
+}
+s32 __real_st11__func_80103EBC(s32);
+s32 st11__func_80103EBC(s32 kind) {
+    if (ft_hook_stagefix1) return (s32)ft_hook_stagefix1(FT_STAGEFIX_EBC, kind, 0, 0);
+    return __real_st11__func_80103EBC(kind);
+}
+s32 __real_st11__func_80103ECC(u8);
+s32 st11__func_80103ECC(u8 kind) {
+    if (ft_hook_stagefix1) return (s32)ft_hook_stagefix1(FT_STAGEFIX_ECC, kind, 0, 0);
+    return __real_st11__func_80103ECC(kind);
+}
+
+/* stagefix1 roll: same-overlay boundaries, forwarding unless fixture active. */
+void __real_st11__func_80107DBC(StgRec *, s32);
+void st11__func_80107DBC(StgRec *r, s32 mode) {
+    if (ft_hook_stagefix1) ft_hook_stagefix1(FT_STAGEFIX_ROLL_STEP, FTG_ARG(r), mode, 0);
+    else __real_st11__func_80107DBC(r, mode);
+}
+void __real_st11__Stg_near_obj_register(StgRec *);
+void st11__Stg_near_obj_register(StgRec *r) {
+    if (ft_hook_stagefix1) ft_hook_stagefix1(FT_STAGEFIX_REGISTER, FTG_ARG(r), 0, 0);
+    else __real_st11__Stg_near_obj_register(r);
+}

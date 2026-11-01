@@ -34,7 +34,7 @@ NEED_TOOLCHAIN = pytest.mark.skipif(
     or any(shutil.which(f"mipsel-linux-gnu-{t}") is None for t in ("cpp", "as", "objdump")),
     reason="needs cc1 (make tools), the maspsx submodule, the venv and the mipsel binutils")
 
-NEED_CPP = pytest.mark.skipif(shutil.which("mipsel-linux-gnu-cpp") is None, reason="needs mipsel-linux-gnu-cpp")
+NEED_CPP = pytest.mark.skipif(shutil.which(configure.CPP) is None, reason="needs the build cpp (configure.CPP)")
 
 COP2_PREFIX = 0x4A000000
 JR_RA, NOP = 0x03E00008, 0x00000000
@@ -278,7 +278,7 @@ def test_the_comparison_notices_a_wrong_word(tmp_path):
 
 
 def preprocess(flags, text):
-    return subprocess.run(["mipsel-linux-gnu-cpp", "-undef", "-nostdinc", "-Iinclude", "-P", *flags, "-"], input=text,
+    return subprocess.run([configure.CPP, "-undef", "-nostdinc", "-Iinclude", "-P", *flags, "-"], input=text,
                           capture_output=True, text=True, check=True, cwd=ROOT).stdout
 
 

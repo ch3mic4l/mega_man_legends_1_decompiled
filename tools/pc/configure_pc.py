@@ -9,7 +9,7 @@ Host `gcc -m64` compiles
 
   * every PC-built game source (`src/**/*.c` except LOGO's and `src/pc/`, the files `make pc-check` checks) with the
     preprocessor flags of its unit (`config/compilers.yaml`, as tools/pc/pc_check.py reads them) and the PC flags
-    `-DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fcommon
+    `-std=gnu17 -DVERSION_PC -DNON_MATCHING -funsigned-char -fno-strict-aliasing -fwrapv -fno-pie -no-pie -fcommon
     -fdata-sections -ffunction-sections`, into `libgame.a` (an archive: an object enters a link only when something
     references it);
   * the runtime `src/pc/**` (not the test programs' directories), with `-Wall -Wextra -Werror`, into `libpcrt.a`
@@ -131,8 +131,8 @@ CARDTEST_NAME = "pc_cardtest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl"]
 JOBS = jobs.PC_JOBS
 
-# the PC build of the shared C (docs/PLAN.md 2.7, item 1). -fcommon: the PS1 compilers' tentative-definition model.
-PC_FLAGS = ["-m64", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
+# the PC build of the shared C (docs/PLAN.md 2.7, item 1). -std=gnu17: gcc 13's default, pinned because gcc 15 defaults to C23 (`f()` = no parameters, no old-style definitions). -fcommon: the PS1 compilers' tentative-definition model.
+PC_FLAGS = ["-m64", "-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
             "-fwrapv", "-fno-pie", "-fcommon", "-fdata-sections", "-ffunction-sections"]
 # -fno-inline for the functest-only copy of a translation unit that defines a function the tests replace: the function stays a call to its
 # symbol, so the test double (func_800207F8 in func_8001FE38's test) sees every call, also those inside the defining translation unit (gcc at
@@ -421,7 +421,7 @@ FUNCTEST_OVL_DOUBLES = [("st02", ["func_801002C8", "func_80104448", "func_80101B
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
                         ("st08", ["func_8010BCBC", "func_8010BD3C", "func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858"]),
                         ("st0a", ["func_8010C0A0", "func_801004E4", "func_8010A6C0"]),
-                        ("st0c", ["func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8"]), ("st10", ["func_80107364", "func_801020E0"]), ("st11", ["func_80105F7C", "func_8010139C"]),
+                        ("st0c", ["func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8"]), ("st10", ["func_80107364", "func_801020E0"]), ("st11", ["func_80105F7C", "func_8010139C", "func_80103F0C", "func_80103EBC", "func_80103ECC", "func_80107DBC", "Stg_near_obj_register"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean

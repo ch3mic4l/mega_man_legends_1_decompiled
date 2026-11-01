@@ -1081,6 +1081,7 @@ void func_801151E8(StgRec *arg0) {
 void func_80115430(StgRec *rec) {
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
     St05WalkRow *row;
+    St05WalkRow *next;
     s32 dx, dz;
     s16 direction; /* asm sign-extends both selector returns before comparing */
 
@@ -1123,10 +1124,10 @@ void func_80115430(StgRec *rec) {
             route->previous = route->current;
             route->previous_id = row->id;
             route->current = D_80131790[rec->f03] + (s32)row->links[direction] * 0x14;
-            row = PS1_P(St05WalkRow, route->current);
-            route->target.vx = row->x;
+            next = PS1_P(St05WalkRow, route->current);
+            route->target.vx = next->x;
             route->target.vy = 0;
-            route->target.vz = row->z;
+            route->target.vz = next->z;
             route->old_direction = route->direction;
             route->direction = direction & 3;
         } else {
@@ -1180,6 +1181,7 @@ INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", func_80115430);
 void func_801157E4(StgRec *rec) {
     St05WalkSub *route = (St05WalkSub *)((u8 *)rec + 0x308); /* PS1-layout */
     St05WalkRow *row;
+    St05WalkRow *next;
     s32 dx, dz;
     s16 direction; /* asm sign-extends both selector returns before comparing */
 
@@ -1222,10 +1224,10 @@ void func_801157E4(StgRec *rec) {
             route->previous = route->current;
             route->previous_id = row->id;
             route->current = D_80131790[rec->f03] + (s32)row->links[direction] * 0x14;
-            row = PS1_P(St05WalkRow, route->current);
-            route->target.vx = row->x;
+            next = PS1_P(St05WalkRow, route->current);
+            route->target.vx = next->x;
             route->target.vy = 0;
-            route->target.vz = row->z;
+            route->target.vz = next->z;
             route->old_direction = route->direction;
             route->direction = direction & 3;
         } else {
