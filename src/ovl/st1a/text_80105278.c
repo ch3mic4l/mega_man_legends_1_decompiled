@@ -232,7 +232,7 @@ void func_8010579C(StgRec *rec) {
  * then mode 1; the owning event is unknown. */
 void func_80105818(StgRec *rec) {
     s8 next_index;
-    s8 entry_index;
+    s8 entry_index; /* NEEDED (formlint): local entry_index: s8 -> s32: 14 differing lines, size 224 -> 212 B. */
 
     if (rec->f10 == 0) {
         *PS1_P(u8, rec->f28) &= 0xFD;
@@ -453,7 +453,7 @@ INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_80105DD8);
  * the owning event is unknown. */
 void func_80105E70(StgRec *rec) {
     s8 next_index;
-    s8 link_index;
+    s8 link_index; /* NEEDED (formlint): local link_index: s8 -> s32: 17 differing lines, size 168 -> 164 B. */
     u8 *linked_flags;
 
     if (rec->f10 == 0) {
@@ -1214,7 +1214,7 @@ void func_801074DC(StgRec *rec) {
     *(u32 *)((u8 *)group + 8) = 0; /* PS1-layout: a word over f08 and f0A */
     group->f14 = 0;
     group->f18 = 0;
-    func_80036478((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60);
+    func_80036478((u8 *)group + 0x24 /* PS1-layout: the address of +0x24 of the sub-record at +0x328 passed to func_80036478 as a byte pointer */, PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[group->f06 * 16 + 0xF], -0x60); /* NEEDED (formlint): reread rec->f02 x2 cached in a new local of the field's own type: 74 differing lines; reread group->f06 x2 cached in a new local of the field's own type: 78 differing lines, size 496 -> 500 B. */
     group->f34 = 0;
     group->f36 = 0;
     group->f38 = 4;
@@ -1262,7 +1262,7 @@ void func_801076CC(StgRec *rec) {
     if (group->f00 & 2) {
         func_8010927C(rec);
     }
-    PS1_FN(StgFn, D_801315CC[rec->f09])(rec);
+    PS1_FN(StgFn, D_801315CC[rec->f09])(rec); /* NEEDED (formlint): reread rec->f09 x2 cached in a new local of the field's own type: 24 differing lines. */
     if (group->f00 & 1) {
         switch (rec->f09) {
         case 1:
@@ -1305,7 +1305,7 @@ void func_801076CC(StgRec *rec) {
             group->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
-                PS1_P(StgFx, group->f40)->f2 = 0x80;
+                PS1_P(StgFx, group->f40)->f2 = 0x80; /* NEEDED (formlint): reread group->f40 x3 cached in a new local of the field's own type: 8 differing lines, size 612 -> 604 B. */
                 PS1_P(StgFx, group->f40)->f3 = 0x41;
                 PS1_P(StgFx, group->f40)->f38 = rec->pos;
             }
