@@ -1625,13 +1625,13 @@ void Stg_countdown_gate_step(StgRec *rec) {
     St14Countdown *countdown = (St14Countdown *)((u8 *)rec + 0x4E0); /* PS1-layout */
 
     if (countdown->timer == 0) {
-        u16 count = countdown->count; /* The asm truncates the decrement to u16 before indexing. */
+        u16 count = countdown->count; /* Truncate before indexing: u32/s32 differs 5 lines, 200 vs 204 B. */
         if (count != 0) {
             count = count - 1;
             countdown->count = count;
             func_800398F8(0x1E, 0x64, D_80115E20[count], (s16 *)&rec->pos);
         }
-        countdown->timer = D_80115E28[(u16)countdown->count];
+        countdown->timer = D_80115E28[countdown->count];
     } else {
         countdown->timer = countdown->timer - 1;
     }
