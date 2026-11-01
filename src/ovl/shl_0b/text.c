@@ -20,6 +20,13 @@ void func_80051BAC(u8 *rec);
 
 /* PS1-layout: the parts of the record of the SHL effect handlers that these functions read and write (offsets in the
  * comments; the rest is not understood yet). */
+typedef struct ShlFxTail {
+    s32 timer;     /* 0xCC: decremented each effect update */
+    s32 alternate; /* 0xD0: chooses the tint and ending-effect row */
+    s32 ending;    /* 0xD4: passed to the contact effect */
+} ShlFxTail;
+PS1_LAYOUT(ShlFxTail, 0xC);
+
 typedef struct ShlFxRec {
     u8 pad0;
     u8 f01;         /* 0x01 */
@@ -59,9 +66,7 @@ typedef struct ShlFxRec {
     u32 fC0;        /* 0xC0 */
     u32 fC4;        /* 0xC4 */
     u32 fC8;        /* 0xC8 */
-    s32 fCC;        /* 0xCC */
-    s32 fD0;        /* 0xD0 */
-    s32 fD4;        /* 0xD4 */
+    ShlFxTail tail; /* 0xCC: lifetime, alternate tint, ending */
 } ShlFxRec;
 STATIC_ASSERT(sizeof(ShlFxRec) == 0xD8, shlfxrec_size);
 
@@ -239,8 +244,8 @@ void func_800D8C1C(u8 *arg0) {
     r->fAC = r->f14;
     r->fAE = r->f16;
     r->fB0 = r->f18;
-    if (--r->fCC == 0) {
-        r->fCC = 0x3C;
+    if (--r->tail.timer == 0) {
+        r->tail.timer = 0x3C;
         r->f08 = 3;
     }
     func_800D8E64(r, 0x6000);
@@ -250,15 +255,13 @@ void func_800D8C1C(u8 *arg0) {
  * copy to +0xAC) but the colour +0xB4 follows the pad halfword at scratchpad +2: bit 1 set gives 0xE0E0E0 (and
  * with bit 0 also set plays sound 0x133 at the position), else +0xD0 chooses 0x8080C0 or 0x808080. When the
  * frame counter +0xCC runs out it spawns the end effect and frees the record instead of the contact box. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the former matching form held the counter address across calls
- * only for register allocation (D7). The PC body reads the field directly and
- * has an assembly-derived test; the PS1 build retains assembly. */
 void func_800D8D14(u8 *fx) {
     ShlFxRec *r;
+    ShlFxTail *tail;
     StgPos *pos;
     u32 pad;
 
+    tail = &((ShlFxRec *)fx)->tail;
     if (func_80037694(fx, 0) == 0x7FFF) {
         func_800D8EF4(fx);
         func_80031930(fx);
@@ -280,13 +283,13 @@ void func_800D8D14(u8 *fx) {
                 func_8001A050(0x133, pos);
             }
             r->fB4 = 0xE0E0E0;
-        } else if (r->fD0 != 0) {
+        } else if (tail->alternate != 0) {
             r->fB4 = 0x8080C0;
         } else {
             r->fB4 = 0x808080;
         }
-        r->fCC = (s32)((u32)r->fCC - 1u);
-        if (r->fCC == 0) {
+        tail->timer = (s32)((u32)tail->timer - 1u);
+        if (tail->timer == 0) {
             func_800D8EF4((u8 *)r);
             func_80031930((u8 *)r);
         } else {
@@ -294,9 +297,6 @@ void func_800D8D14(u8 *fx) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_0b/nonmatchings/text", func_800D8D14);
-#endif
 
 /* Builds a position (f14, f16 - 0x28, f18), calls func_800341BC(&pos, 0x30, 0, arg1 & 0xFFFF, f01, rec + 0xC4,
  * fD4 | 0x08000000, 0, 0x80) and zeroes the words fBC, fC0, fC4 and fC8. */
@@ -306,7 +306,7 @@ void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
     pos.x = arg0->f14;
     pos.y = arg0->f16 - 0x28;
     pos.z = arg0->f18;
-    func_800341BC((u8 *)&pos, 0x30, 0, arg1 & 0xFFFF, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, arg0->fD4 | 0x08000000, 0, 0x80);
+    func_800341BC((u8 *)&pos, 0x30, 0, arg1 & 0xFFFF, arg0->f01, (u8 *)arg0 + 0xC4 /* PS1-layout */, arg0->tail.ending | 0x08000000, 0, 0x80);
     arg0->fBC = 0;
     arg0->fC0 = 0;
     arg0->fC4 = 0;
@@ -325,7 +325,7 @@ void func_800D8EF4(u8 *rec) {
         fx->f2 = 0x80;
         fx->f3 = 2;
         fx->f0C = 1;
-        b = D_800D8F98[((ShlFxRec *)rec)->fD0];
+        b = D_800D8F98[((ShlFxRec *)rec)->tail.alternate];
         fx->f0E = 1;
         fx->f0D = b;
         memcpy(&fx->f38, rec + 0x14, 8);

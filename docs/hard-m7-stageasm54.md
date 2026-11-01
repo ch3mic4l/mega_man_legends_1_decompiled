@@ -32,4 +32,8 @@ At merged master, st05 8012A16C/8012114C/801214A0 are FUNCTIONAL and 801218A4 is
 
 ## Retry results
 
-Pending.
+| Function / overlay | Start -> end lines | Form | End built / expected B | Result |
+|---|---:|---|---:|---|
+| `func_800D8D14` / shl_0b | 12 -> 0 | MATCHING | 336 / 336 | Actual embedded `ShlFxTail` at +0xCC; saved typed pointer serves the tint and wrapped lifetime accesses. Else-local pointer was 12 lines / 340 B, before-call pointer is exact. Existing assembly fixture: 1,120 checks. No repeated permuter. |
+| `func_801D9388` / support | 0 -> 0 | FUNCTIONAL | 380 / 380 | Added independent 144-check fixture first, with all 53 calls snapshotted and callee effects that force reloads; increment-by-two mutant fails. Natural constants, late selection read and real direction symbol: 37 lines, 388 B; walked records: 40 / 396 B. Neither retained. Removing the initial key write changes what flag callbacks observe and was rejected. Existing parked constant and cross-object direction indexing prevent promotion. |
+| `func_800D8894` / shl_04 | 12 -> 12 | FUNCTIONAL | 356 / 356 | Remaining differences are frame offsets. A word timer was 21 / 352 B, unsigned-halfword timer 20 / 356 B; merged guards remained 12 / 356 B. No frame pad added; no body change. |

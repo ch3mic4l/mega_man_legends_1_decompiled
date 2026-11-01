@@ -20,6 +20,7 @@ static u8 model[PS1_RAM_SIZE], scratch[PS1_SCRATCH_SIZE];
 static struct Event { unsigned kind, index, arg; u8 record[0x50]; } events[53];
 static unsigned count, cursor, seed, flags_seen, lookups_seen;
 static int calls_ok;
+/* PS1-layout: a halfword at byte offsets 0 and 1. */
 static unsigned half(const u8 *p) { return p[0] | (unsigned)p[1] << 8; }
 static void word(u8 *p, u32 v) { memcpy(p, &v, 4); }
 static unsigned flag_result(unsigned i) { return ((i + seed) % 3) != 0; }
@@ -51,6 +52,7 @@ static s32 flag_hook(u32 arg) {
 }
 static void lookup_hook(void *rec, void *key) {
     struct Event *e = next_event(2);
+    /* PS1-layout: the lookup key is byte 3 of the 0x50-byte record. */
     if (rec != ps1ram + WORK + e->index * 0x50 || key != (u8 *)rec + 3) calls_ok = 0;
     lookups_seen++;
     lookup_effect(ps1ram, e->index);
