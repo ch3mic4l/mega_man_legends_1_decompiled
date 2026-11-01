@@ -35,60 +35,61 @@ PS1_LAYOUT(Shl06Rec, 0x68);
 void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1);
 void func_800D8E44(StgRec *r, s32 ang, s32 spread);
 
-/* The spawn of the shot: clears its near-object mask, aims the record at the player's heading, then spawns two to six copies with a
- * random spread (two more per level of D_800B56D8, up to 2), each a copy of this record with its own aim, and queues the fire sound. */
+/* Aims the shot, then allocates two to six copies with random spread.
+ * The player level enables each extra pair; failed allocations consume
+ * no random draw. Queues the firing sound after all launch attempts. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: scalar aim and sequenced random draws change the PS1 schedule. */
-void func_800D8854(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    s16 ang;
-    s32 draw;
-    u8 *n;
+void func_800D8854(StgHdlRec *header) {
+    StgRec *shot = (StgRec *)header;
+    s16 aim;
+    s32 spread;
+    u8 *child;
 
-    Nearobj_mask_clear(r->f0D);
-    ang = func_80039B80();
-    func_800D8E44(r, ang, r->f64);
-    n = func_80031598();
-    if (n != NULL) {
-        func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-        draw = (rand() & 0x1F) + 0x80;
-        func_800D8E44((StgRec *)n, ang, r->f64 + draw);
+    Nearobj_mask_clear(shot->f0D);
+    aim = func_80039B80();
+    func_800D8E44(shot, aim, shot->f64);
+    child = func_80031598();
+    if (child != NULL) {
+        func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+        spread = (rand() & 0x1F) + 0x80;
+        func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
     }
-    n = func_80031598();
-    if (n != NULL) {
-        func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-        draw = (rand() & 0x1F) - 0x80;
-        func_800D8E44((StgRec *)n, ang, r->f64 + draw);
+    child = func_80031598();
+    if (child != NULL) {
+        func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+        spread = (rand() & 0x1F) - 0x80;
+        func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
     }
     if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
-        n = func_80031598();
-        if (n != NULL) {
-            func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-            draw = (rand() & 0x1F) + 0x100;
-            func_800D8E44((StgRec *)n, ang, r->f64 + draw);
+        child = func_80031598();
+        if (child != NULL) {
+            func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+            spread = (rand() & 0x1F) + 0x100;
+            func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
         }
-        n = func_80031598();
-        if (n != NULL) {
-            func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-            draw = (rand() & 0x1F) - 0x100;
-            func_800D8E44((StgRec *)n, ang, r->f64 + draw);
+        child = func_80031598();
+        if (child != NULL) {
+            func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+            spread = (rand() & 0x1F) - 0x100;
+            func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
         }
         if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
-            n = func_80031598();
-            if (n != NULL) {
-                func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-                draw = (rand() & 0x1F) + 0x180;
-                func_800D8E44((StgRec *)n, ang, r->f64 + draw);
+            child = func_80031598();
+            if (child != NULL) {
+                func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+                spread = (rand() & 0x1F) + 0x180;
+                func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
             }
-            n = func_80031598();
-            if (n != NULL) {
-                func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-                draw = (rand() & 0x1F) - 0x180;
-                func_800D8E44((StgRec *)n, ang, r->f64 + draw);
+            child = func_80031598();
+            if (child != NULL) {
+                func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+                spread = (rand() & 0x1F) - 0x180;
+                func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
             }
         }
     }
-    func_8001A050(0x12A, &r->pos);
+    func_8001A050(0x12A, &shot->pos);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8854);
