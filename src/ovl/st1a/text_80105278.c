@@ -438,7 +438,7 @@ void func_80105DD8(StgRec *rec) {
     if (rec->f10 == 0) {
         pl = (PL_WORK *)D_800B51B0;
         D_800B55F8 = 0x30;
-        Stg_flags_clear(&pl->f00, ~2);
+        Stg_flags_clear((u8 *)pl, ~2); /* pl->f00, the first byte */
         Stg_flags_clear(PS1_P(u8, *(u32 *)((u8 *)rec + 0x54)), ~2); /* PS1-layout: a word over f54 and f56 */
         *PS1_P(u8, rec->f28) |= 2;
         D_800BBB38 = 3;
@@ -814,7 +814,7 @@ void func_8010693C(StgRec *rec) {
 
     if (rec->f10 == 0) {
         pl = (PL_WORK *)D_800B51B0;
-        Stg_flags_clear(&pl->f00, ~2);
+        Stg_flags_clear((u8 *)pl, ~2); /* pl->f00, the first byte */
         Stg_flags_clear(PS1_P(u8, rec->f24), ~2);
         *PS1_P(u8, rec->f28) |= 2;
         *PS1_P(u8, rec->f2C) |= 2;
