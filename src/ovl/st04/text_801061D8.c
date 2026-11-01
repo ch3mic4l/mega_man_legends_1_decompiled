@@ -533,9 +533,9 @@ void func_80106918(StgRec *arg0) {
     }
 }
 
-s32 func_801076F0(StgRec *);
+s32 Stg_pick_weighted_branch(StgRec *);
 
-/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 5 -> 3, 3 and 4 -> func_801076F0(rec), 1 -> 4,
+/* Per frame: func_80107850 if sub flags & 0x10; call D_8010CA4C[f09]; count f352 down when non-zero. When sub flags & 1: f09 is remapped 5 -> 3, 3 and 4 -> Stg_pick_weighted_branch(rec), 1 -> 4,
  * 0 -> 0, the state halfword and mask 0x01 of the sub flags are cleared. */
 void func_80106A24(StgRec *arg0) {
     StgSub *sub = &arg0->sub;
@@ -559,7 +559,7 @@ void func_80106A24(StgRec *arg0) {
             break;
         case 3:
         case 4:
-            func_801076F0(arg0);
+            Stg_pick_weighted_branch(arg0);
             break;
         case 1:
             arg0->f09 = 4;
@@ -961,10 +961,11 @@ void func_8010754C(StgRec *arg0) {
 
 extern u8 D_8010CA9C[][3];
 
-/* Proposed Stg_pick_weighted_branch: chooses among three byte weights using
- * the record's row index and low threshold nibble, then writes f09 and flag
- * mask 0x40. Returns 1; the owning object and branch meanings are unknown. */
-s32 func_801076F0(StgRec *rec) {
+/* Sums the three byte weights of row +0x384 of D_8010CA9C until the sum passes
+ * the low nibble of +0x34A: weight 0 sets f09 = 3, weight 1 or 2 sets f09 = 5 and
+ * sets / clears sub flags mask 0x40, none leaves the record as it is. Returns 1.
+ * func_80106A24 calls it when f09 is 3 or 4; the branch meanings are unknown. */
+s32 Stg_pick_weighted_branch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s16 sum = 0;
     s16 i; /* asm: `sll v0,a1,16; sra v0,v0,16` narrows the counter (a1/v0) that an addiu steps */

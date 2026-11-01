@@ -499,7 +499,7 @@ static const struct {
     {"st14_func_801059A8", functest_st14_func_801059A8},
     {"st14_func_80112868", functest_st14_func_80112868},
     {"st09_Stg_turn_toward_player", functest_st09_Stg_turn_toward_player},
-    {"st04_func_801076F0", functest_st04_func_801076F0},
+    {"st04_Stg_pick_weighted_branch", functest_st04_Stg_pick_weighted_branch},
     {"st05_func_80101420", functest_st05_func_80101420},
     {"st04_func_801061D8", functest_st04_func_801061D8},
     {"st05_func_801139EC", functest_st05_func_801139EC},
