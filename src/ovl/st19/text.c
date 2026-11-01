@@ -2174,13 +2174,15 @@ PS1_LAYOUT(StgSt19Sub, 0x88);
  * (func_8002FFC4; z negated for i = 1), and sets f44/f48 from func_80030058 and func_80030150 with offset 0x600 along f64. It then sets f7C
  * = 6 and counts f87 up. Every call it decrements f7C; at f87 == 0xC it sets f7C = 0xB4 and clears f83. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit a400745dc is the equivalence proof (no functest). */
+/* FUNCTIONAL: byte-identical as plain C, but two store orders nothing in the logic explains (pos x, z, y; f46 after f48): natural x, y, z gives 8
+ * differing lines, f46 before f48 10 (m7-stagesingle3). The byte 0x34F is read through St19Rec344's own field. Its byte identity is the equivalence
+ * proof (no functest). */
 void func_801046A0(St19Rec344 *h) {
     StgRec *arg0 = (StgRec *)h; /* table handler type */
     VECTOR sp18; /* Offset_rotate_y writes all four words */
     StgSt19Sub *sub = (StgSt19Sub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
     StgRec *p;
-    u8 v = *((u8 *)&arg0->sub.f6 + 1); /* PS1-layout: the high byte of f6, 0x34F */
+    u8 v = h->f34F;
     s8 row; /* narrow like the original: the table index is scaled by (row << 24) >> 21 */
     s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
     s32 k;
