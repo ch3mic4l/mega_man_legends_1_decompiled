@@ -19,7 +19,7 @@ Naming passes: `4fa13aab`, `9ccb5c09`, `4aacb317`, `504b430c` (comments, names k
 
 ## Not converted
 
-- **`st1a:func_8010D7E8`** (300 B, stage 26, 8 seeds). A family of three, all `INCLUDE_ASM`: st09 `func_8010D5C0`, st14 `func_8010B714` and this one (they differ only in the
+- **`st1a:Stg_actor_init`** (300 B, stage 26, 8 seeds). A family of three, all `INCLUDE_ASM`: st09 `func_8010D5C0`, st14 `func_8010B714` and this one (they differ only in the
   `D_` symbol at +0x78: `D_80131E50` in st1a, `D_8011E0A8` in st09, `D_80115BE0` in st14). Best C: **8 differing lines (score 240)**; the four `sw zero` stores at
   +0x358 / +0x35C / +0x368 / +0x36C land late, the target has them right after `sh zero,0xB2` and before `sll v0,v0,2` (the per-kind record read comes after them). Forms tried: the stores
   before/after the `u` read, a `rec` pointer local (before/after the `fB2` store: 8 lines / 17 lines), the words grouped. Farm permuter 15 min x 8 cores: 126,000 iterations, nothing under 240.

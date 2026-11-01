@@ -1188,16 +1188,14 @@ extern u32 D_80098844;
 extern u8 D_80114CA4[];
 void func_80108808(StgRec *);
 void func_8003354C(u8 *);
-/* Calls func_8003354C, sets bit 1 of f00, calls func_8002F9C4(actor, 0), sets the words f158/f15C and f78 (address of D_80114CA4), and sets
- * the life f6E/fB0/fB2 from byte 8 of the D_80098844[f02] entry shifted left 4 (bytes 0xA and 0xB of the entry go to +0x73 and +0xC8). If
- * f03 is 0 it sets f08 = 1, f44 = 0x50, fAC = 1; otherwise f08 = 3, f44 = 0x1E0, fAC = 0. It then calls func_800322A8(actor, fAC, 0) and
- * func_80108808(actor). */
+/* Sets the actor type, life and variant fields from the descriptor table.
+ * Initializes the motion block, starts its animation and enters its first tick. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80108670(StgRec *actor) {
-    u8 *rec;
-    s32 h;
-    u32 tblB;
+void Stg_actor_variant_init(StgRec *actor) {
+    u8 *block;
+    s32 type_life;
+    u32 type_flags;
 
     func_8003354C((u8 *)actor);
     actor->f54 = 0;
@@ -1212,19 +1210,19 @@ void func_80108670(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x74) = 0; /* PS1-layout */
     *((u8 *)actor + 0x386) = 0; /* PS1-layout */
     *((u8 *)actor + 0x73) = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
-    tblB = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
+    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB]; /* codegen: loaded ahead of the stores that follow, as the object does */
     actor->f1DC = 0;
     actor->f1D8 = 0;
     actor->f1DD = 0x1E;
     *((u8 *)actor + 0x67) = 0; /* PS1-layout */
     actor->fCA = 0;
-    *(s16 *)((u8 *)actor + 0xC8) = tblB; /* PS1-layout */
+    *(s16 *)((u8 *)actor + 0xC8) = type_flags; /* PS1-layout */
     func_80036478((u8 *)actor + 0x368, 5, -0x60); /* PS1-layout */
-    h = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    rec = (u8 *)actor + 0x348; /* PS1-layout */
-    actor->f6E = h;
-    actor->fB0 = h;
-    actor->fB2 = h;
+    type_life = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
+    block = (u8 *)actor + 0x348; /* PS1-layout */
+    actor->f6E = type_life;
+    actor->fB0 = type_life;
+    actor->fB2 = type_life;
     actor->f08 = 1;
     if (actor->f03 == 0) {
         actor->f44 = 0x50;
@@ -1244,11 +1242,11 @@ void func_80108670(StgRec *actor) {
     actor->f15E = 0x4210;
     actor->f4E = 0x30;
     func_800322A8((u8 *)actor, (u8)actor->fAC, 0); /* (u8) kept: fAC is s8, the plain form loads it with lb where the original has lbu (1 differing line) */
-    *(s32 *)(rec + 8) = 0; /* PS1-layout */
+    *(s32 *)(block + 8) = 0; /* PS1-layout */
     func_80108808(actor);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80108670);
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", Stg_actor_variant_init);
 #endif
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);

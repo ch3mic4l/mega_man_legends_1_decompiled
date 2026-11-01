@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010EC98` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__func_8010EC98): an actor record's switch to animation 0xD or 0xE.
+/* Equivalence test of the FUNCTIONAL `Stg_actor_reaction_begin` of the st13 overlay (src/ovl/st13/text_80104F90.c; the C symbol of the PC build is st13__Stg_actor_reaction_begin): an actor record's switch to animation 0xD or 0xE.
  * The asm model is ec_model() below. Its one callee, func_800322A8 (the animation start), is the recording generic hook of wraps.h (ft_gen_hook, FTG_22A8) that logs the record as it stands at the call.
  *
  * Expectations. (1) `ec_model()` on an image of ps1ram; the C's call log and the whole of ps1ram (and the scratchpad) must equal the model's.
@@ -19,7 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st13__func_8010EC98(StgRec *rec);
+void st13__Stg_actor_reaction_begin(StgRec *rec);
 
 #define EC_REC 0x001F0000u /* the record */
 #define EC_SZ_R 0x400u
@@ -134,24 +134,24 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[EC_N
     clog.n = 0;
     ec_hook_log = &clog;
     ft_gen_hook = ec_h_gen;
-    st13__func_8010EC98((StgRec *)(ps1ram + EC_REC));
+    st13__Stg_actor_reaction_begin((StgRec *)(ps1ram + EC_REC));
     ft_gen_hook = NULL;
     ec_hook_log = NULL;
 
     if (!logs_equal(&clog, &mlog)) {
-        fprintf(stderr, "st13 func_8010EC98 (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
+        fprintf(stderr, "st13 Stg_actor_reaction_begin (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);
         ok = 0;
     }
     if (memcmp(ps1ram, img, PS1_RAM_SIZE) != 0) {
         for (k = 0; k < PS1_RAM_SIZE; k++)
             if (ps1ram[k] != img[k]) {
-                fprintf(stderr, "st13 func_8010EC98 (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
+                fprintf(stderr, "st13 Stg_actor_reaction_begin (%s): first difference at ram 0x%X: got 0x%02X, want 0x%02X\n", what, k, ps1ram[k], img[k]);
                 break;
             }
         ok = 0;
     }
     if (memcmp(keep_scr, g_scratch, PS1_SCRATCH_SIZE) != 0) {
-        fprintf(stderr, "st13 func_8010EC98 (%s): a scratchpad store\n", what);
+        fprintf(stderr, "st13 Stg_actor_reaction_begin (%s): a scratchpad store\n", what);
         ok = 0;
     }
 
@@ -196,7 +196,7 @@ static u32 rnd_next(u32 *s) {
     return *s >> 8;
 }
 
-void functest_st13_func_8010EC98(void) {
+void functest_st13_Stg_actor_reaction_begin(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[EC_NFLAW + 2] = {0};
@@ -217,7 +217,7 @@ void functest_st13_func_8010EC98(void) {
         if (clog.n != 1 || clog.c[0].v[0] != (long long)EC_REC || clog.c[0].v[1] != L->anim || clog.c[0].v[2] != 0 || r[0xAC] != L->oAC || r[0xE] != L->o0E /* PS1-layout */
             || ec_rd16(r + 0x380) != L->o380 || r[0xA] != 1 || r[0x387] != 1 || r[0x64] != 0x10 || r[0x65] != 0x10 || r[0x66] != 0x10 /* PS1-layout */
             || clog.c[0].rec[0xAC] != L->oAC) { /* the animation byte is stored before the call */
-            fprintf(stderr, "st13 func_8010EC98 (%s): by construction: %d calls, anim %lld/%d, +AC %02X/%02X, +E %02X/%02X, +380 %04X/%04X\n", name, clog.n, clog.c[0].v[1], L->anim,
+            fprintf(stderr, "st13 Stg_actor_reaction_begin (%s): by construction: %d calls, anim %lld/%d, +AC %02X/%02X, +E %02X/%02X, +380 %04X/%04X\n", name, clog.n, clog.c[0].v[1], L->anim,
                     r[0xAC] /* PS1-layout */, L->oAC, r[0xE] /* PS1-layout */, L->o0E, ec_rd16(r + 0x380 /* PS1-layout */), L->o380);
             FT_CHECK(0);
         }
@@ -243,7 +243,7 @@ void functest_st13_func_8010EC98(void) {
     }
     for (f = 1; f <= EC_NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st13 func_8010EC98: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st13 Stg_actor_reaction_begin: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
