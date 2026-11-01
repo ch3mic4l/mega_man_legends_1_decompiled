@@ -806,8 +806,8 @@ extern u32 D_80115C58[];
 void func_8010E03C(ObjHdr *object) {
     u8 *update_block = (u8 *)object + 0x500; /* PS1-layout */
 
-    PS1_FN(StgFn, D_80115C58[((u8 *)object)[9]])((StgRec *)object);
-    if (*(s8 *)&((u8 *)object)[0xD] == 0) {
+    PS1_FN(StgFn, D_80115C58[((u8 *)object)[9]])((StgRec *)object); /* PS1-layout */
+    if (*(s8 *)&((u8 *)object)[0xD] == 0) { /* PS1-layout */
         func_80032488(object);
     }
     func_8010E5DC(object, update_block);
