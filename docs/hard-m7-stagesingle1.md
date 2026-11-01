@@ -11,30 +11,30 @@ whose record leaves no new angle.
 | 1 | st03 | `func_8010D3E4` | 28 | 1 (32 / 28 B) | shares its first `nop` with func_8010D400 (ptrorder:731) | n | excluded: splat/ABI boundary, not takeable in C |
 | 2 | st06 | `func_80112C9C` | 284 | 0 with device; plain 1 | word store 0x21A over f15C/f15E then the halfword (devsweep2, repromote2) | y | excluded: the target writes overlapping word+halfword; every C form needs an overlapping view (farmhits25 search) |
 | 3 | st00 | `func_80112E80` | 240 | 2 | unused frame locals (devsweep2/3, stageasm38/40/41/47) | n | excluded: frame device only, no sibling |
-| 4 | st08 | `func_80105F1C` | 420 | 2 | register choice, missing 4 B (stageasm25, farmhits15 permuter ozc1lmwe best 100) | y | in |
-| 5 | st06 | `func_80119B78` | 276 | 3 | link-word store order, K&R narrow args (stageasm39); farm uo02qeva best 80 | y | in |
-| 6 | st08 | `func_80101604` | 404 | 3 | reload after D_800C0C26 store; permuter 0 only with `do{}while(0)` (stageasm25) | y | in |
-| 7 | st08 | `func_801082F0` | 464 | 3 | `li -3; and` vs `andi 0xFD`; permuter 0 only with a parked `~2` (stageasm25/33) | y | in |
-| 8 | st06 | `func_801067CC` | 176 | 5 (180 / 176 B) | loop/init scheduling; j427 best a device (stageasm39/47) | y | in |
+| 4 | st08 | `func_80105F1C` | 420 | 2 (r1: unchanged, best variant 6) | register choice, missing 4 B (stageasm25, farmhits15 permuter ozc1lmwe best 100) | y | in |
+| 5 | st06 | `func_80119B78` | 276 | 3 (score 65; r1 best 2/60, not kept) | link-word store order, K&R narrow args (stageasm39); farm uo02qeva best 80 | y | in |
+| 6 | st08 | `func_80101604` | 404 | 2 (score 60, r1 remeasure) | reload after D_800C0C26 store; permuter 0 only with `do{}while(0)` (stageasm25) | y | in |
+| 7 | st08 | `func_801082F0` | 464 | 3 (r1: MATCH only with s8 views; retype is struct work) | `li -3; and` vs `andi 0xFD`; permuter 0 only with a parked `~2` (stageasm25/33) | y | in |
+| 8 | st06 | `func_801067CC` | 176 | 3 (score 220, r1 remeasure) | loop/init scheduling; j427 best a device (stageasm39/47) | y | in |
 | 9 | st05 | `func_80116A2C` | 324 | 5 (plain 1, repromote2) | same overlapping 0x21A word + halfword as st06 func_80112C9C; PS1_ORDER barrier | y | excluded: overlapping word+halfword, as func_80112C9C |
-| 10 | st05 | `func_8011CE1C` | 368 | 5 | D10 raw stores + read-back shifts (devsweep2/3) | n | in |
-| 11 | st00 | `func_80119580` | 460 | 6 | signed palette shifts; `(u32)` spellings change code (devsweep2) | n | in |
+| 10 | st05 | `func_8011CE1C` | 368 | 5 with the raw-store device; honest 24 | D10 raw stores + read-back shifts (devsweep2/3) | n | in |
+| 11 | st00 | `func_80119580` | 460 | 6 = frame only (needs its pad[2]; no sibling) | signed palette shifts; `(u32)` spellings change code (devsweep2) | n | in |
 | 12 | st02 | `func_8010469C` | 468 | 7 (honest order 9) | early OT read before clut/tpage stores; farm txzkkcx5 hit only via an early read (stageasm19/45, sw29) | y | excluded: dead end: needs the early OT read device |
-| 13 | st00 | `func_801129D4` | 224 | 8 | state-byte placement; j400/j428 best = reordered state increment (rejected) | y | in |
+| 13 | st00 | `func_801129D4` | 224 | 2 (score 60, r1 remeasure) | state-byte placement; j400/j428 best = reordered state increment (rejected) | y | in |
 | 14 | st04 | `func_801076F0` | 248 | MATCHING (r1): table typed `u8 D_8010CA9C[][3]`, read `D_8010CA9C[idx][i]`, no base local | steering local + order (devsweep2, repromote2) | y | in |
-| 15 | st06 | `func_80120968` | 164 | 9 | constant / kind-byte allocation (stageasm39) | y | in |
-| 16 | st05 | `func_80110214` | 304 | 0 with device; plain, permuter best 10 | `sub++; sub--;` (devsweep1) | y | in |
+| 15 | st06 | `func_80120968` | 164 | 9; plain unmasked shift MATCHES but is UB on PC (r1 question) | constant / kind-byte allocation (stageasm39) | y | in |
+| 16 | st05 | `func_80110214` | 304 | 0 with device; plain 12 (r1), permuter best 10 | `sub++; sub--;` (devsweep1) | y | in |
 | 17 | st05 | `func_8010CE38` | 396 | 0 with D7; 10 inlined (384 / 396 B) | D7 single-use pointer; d7conv1 ruling 2026-10-26: stays | n | excluded: D7 ruling |
 | 18 | st08 | `func_80105D54` | 456 | 10 (460 / 456 B) | store order (devsweep2) | y | in |
 | 19 | st08 | `func_8010BECC` | 536 | 10 | early read + steering local (devsweep2) | y | in |
-| 20 | st02 | `func_80100B6C` | 292 | 0 with device; plain 11 (296 / 292 B) | store order (devsweep2, repromote2) | n | in |
+| 20 | st02 | `func_80100B6C` | 292 | r1: device-free body 3 lines (committed cd529db09) | store order (devsweep2, repromote2) | n | in |
 | 21 | st06 | `func_80114988` | 352 | 0 with pad; 11 without | stageasm39: without the private pad 11 lines | n | excluded: frame device only, no sibling |
-| 22 | st06 | `func_80104344` | 176 | 13 | store order; plain asm-order 10 (repromote1) | y | in |
-| 23 | st05 | `func_8012B948` | 204 | 13 | two-call form; NFS search u4uw45j6 311k iterations (stageasm3/49) | y | in |
+| 22 | st06 | `func_80104344` | 176 | MATCHING (r1): `Stg_advance_player_entry1` | store order; plain asm-order 10 (repromote1) | y | in |
+| 23 | st05 | `func_8012B948` | 204 | 13 = frame only (r1: body identical, 8 B slot) | two-call form; NFS search u4uw45j6 311k iterations (stageasm3/49) | y | excluded (r1): frame device only, no sibling |
 | 24 | st00 | `func_80112F70` | 160 | 14 | unused frame locals (stageasm47) | n | excluded: frame device only, no sibling |
-| 25 | st06 | `func_80105234` | 180 | 14 | twin of func_80104344, same store order | y | in |
-| 26 | st02 | `func_801018DC` | 256 | 14 | D4 parked constants removed (repromote3) | n | in |
-| 27 | st02 | `func_80100694` | 148 | 16 | D4 parked constants removed; plain 12 (repromote3) | n | in |
+| 25 | st06 | `func_80105234` | 180 | MATCHING (r1): `Stg_advance_player_entry4` | twin of func_80104344, same store order | y | in |
+| 26 | st02 | `func_801018DC` | 256 | MATCHING (r1): `Stg_scene_pair_start` | D4 parked constants removed (repromote3) | n | in |
+| 27 | st02 | `func_80100694` | 148 | 16; r1 best 15 (chained stores, early return, inline casts) | D4 parked constants removed; plain 12 (repromote3) | n | in |
 | 28 | st03 | `func_8010D400` | 192 | 16 (176 / 192 B) | shared delay-slot entry boundary, held tail address (ptrorder:734) | y | excluded: same boundary as func_8010D3E4 |
 | 29 | st06 | `func_80117BF0` | 516 | 0 with D7; 19 inlined (504 / 516 B) | D7 single-use pointer; d7conv1 ruling: stays | n | excluded: D7 ruling |
 | 30 | st03 | `func_8010B6D0` | 268 | 23 (292 / 268 B) | early f2C pointer (devsweep2); plain x,y,z 6 (repromote2) | n | in |
@@ -80,4 +80,24 @@ whose record leaves no new angle.
 
 ## Round 1 results
 
-(filled in as the round goes)
+Four MATCHING, one closer FUNCTIONAL body; the round stopped at 16:30 PST before rows 18, 19 and 30.
+
+| # | function | result | what was tried |
+|---|---|---|---|
+| 14 | st04 `func_801076F0` | MATCHING, `Stg_pick_weighted_branch` (e686bd6c4, 6fe437e00, 45b4f83c0) | the weight table typed `u8 D_8010CA9C[][3]` and read by row, no base local |
+| 22, 25 | st06 `func_80104344`, `func_80105234` | MATCHING, `Stg_advance_player_entry1` / `entry4` (8357848f3, 32aa2ec9a) | the request record stored in the order every writer of it uses (func_80103438 writes the same fields in the same order), which explains the order recorded as a device in devsweep2 r2 |
+| 26 | st02 `func_801018DC` | MATCHING, `Stg_scene_pair_start` (4ebf854a7, d35f70383) | no pointer local; the masked byte read through an int |
+| 20 | st02 `func_80100B6C` | FUNCTIONAL, device-free body 3 lines (was 11; cd529db09) | stores in the plain order with typed fields |
+| 4 | st08 `func_80105F1C` | stays 2 | typed tail pointer (6, a1/a2 swap), init at declaration, declaration order, inverted if (13), typed pos pointer: all 6 or more |
+| 5 | st06 `func_80119B78` | stays 3/65 | link store moved first or the operands swapped: 2/60, the `sw` still 9 slots late; not kept (order-only gain) |
+| 6 | st08 `func_80101604` | 2/60 at HEAD | >200 and equality forms, pointer reads, an s16 local, else-if (25), OR order: all 2; only the f12E reload placement differs |
+| 7 | st08 `func_801082F0` | stays 3 | s8 view of both records MATCHES; honest only as a retype of `PL_WORK.f00` and `StgRec.f00` to s8 (question) |
+| 8 | st06 `func_801067CC` | 3/220 at HEAD | 10 loop forms (pointer, do/while, while, typed result, index forms): 3 to 10; the farm zeros need a non-void prototype for main's func_8001E6C0 or `do{}while(0)` |
+| 10 | st05 `func_8011CE1C` | stays (5 with device) | the target stores raw and reloads; the honest typed view is 24 lines, too far for the permuter |
+| 11 | st00 `func_80119580` | stays | without its pad[2] only the frame differs (0x18 vs 0x20); its palette-step siblings use a 48 B frame, not this slot |
+| 13 | st00 `func_801129D4` | 2/60 at HEAD | struct table (6), f08++ (10), typed f1C..f34, u32 view, s16 tables: all 2; only the f08 load placement |
+| 15 | st06 `func_80120968` | stays 9 | plain `1 << child->f03` (no `& 31`) MATCHES, but f03 has no proven bound: UB on PC for counts >= 32 (question: a PS1_SLLV macro) |
+| 16 | st05 `func_80110214` | stays | pair removed: 12 lines; f372 typed store 13; count read as `rec->f36C` 6 (a second view = device); permuter already searched |
+| 23 | st05 `func_8012B948` | excluded | body identical, frame 0x20 vs 0x18: only an unused 8 B slot closes it, no sibling (same class as rows 21 and 24) |
+| 27 | st02 `func_80100694` | stays 16 | chained stores (both orders), u8 externs, early return, inline casts instead of the `rec` local: each 15; the target loads 3 in the branch delay slot and `f30` just before the call; not committed (one line) |
+| 18, 19, 30 | st08 `func_80105D54`, `func_8010BECC`, st03 `func_8010B6D0` | not reached | 10, 10 and 23 lines (plain x,y,z 6) |
