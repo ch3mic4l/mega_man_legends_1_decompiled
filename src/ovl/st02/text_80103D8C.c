@@ -540,8 +540,8 @@ void func_8010469C(StgRec *object) {
     s32 x;
     s32 y;
     s32 scale;
-    s32 half_width;
-    s32 half_height;
+    s32 center_x;
+    s32 center_y;
     s32 u;
     u32 *ot;
 
@@ -551,8 +551,8 @@ void func_8010469C(StgRec *object) {
         do {
             if (entry->on != 0) {
                 scale = entry->scale;
-                half_width = ((fx->f1C - 0xA0) * scale) / 100 + 0xA0;
-                half_height = (fx->f1E - 0x78) * scale / 100 + 0x78;
+                center_x = ((fx->f1C - 0xA0) * scale) / 100 + 0xA0;
+                center_y = (fx->f1E - 0x78) * scale / 100 + 0x78;
                 prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
                 quad = PS1_P(POLY_FT4, *prim_ptr);
                 *prim_ptr = PS1_A(quad + 1);
@@ -561,10 +561,10 @@ void func_8010469C(StgRec *object) {
                 quad->r0 = entry->r;
                 quad->g0 = entry->g;
                 quad->b0 = entry->b;
-                x = half_width - entry->size;
+                x = center_x - entry->size;
                 quad->x0 = quad->x2 = x;
                 quad->x1 = quad->x3 = x + entry->size * 2;
-                y = half_height - entry->size;
+                y = center_y - entry->size;
                 quad->y0 = quad->y1 = y;
                 quad->y2 = quad->y3 = y + entry->size * 2;
                 u = (u32)entry->tile << 6;
