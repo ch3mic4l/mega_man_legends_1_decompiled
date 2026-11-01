@@ -3591,15 +3591,21 @@ void func_8010B27C(StgRec *rec) {
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
 #ifdef NON_MATCHING
 extern s32 D_801124B0[];
-/* Packet words shared by the two effects.  The original leaves word 4's upper half undefined. */
-static void Stg_famport_packet(u32 *packet, u16 x, u16 y, u16 z, u32 w6) {
+/* Read the signed word offset in PS1 RAM, including offsets before the named base. */
+static __inline__ u32 Stg_packet_table_value(s8 index) {
+    u32 value;
+    memcpy(&value, PS1_P(u32, PS1_A(D_801124B0) + (u32)((s32)index * 4)), sizeof(value));
+    return value;
+}
+/* Packet words shared by the two effects; word 4 has a defined zero upper half. */
+static __inline__ void Stg_famport_vector_packet(u32 *packet, const SVECTOR *position, u32 w6) {
     packet[1] = 0x2EF0A0A0;
     packet[3] = 0x3D484080;
     packet[5] = 0x000E409F;
     packet[7] = 0x5F80;
     packet[9] = 0x5F9F;
-    packet[2] = x | ((u32)y << 16);
-    packet[4] = z;
+    memcpy(&packet[2], position, 4);
+    packet[4] = (u16)position->vz;
     packet[8] = 0;
     packet[6] = w6;
 }
@@ -3609,24 +3615,24 @@ void func_8010B29C(void *record, s32 arg1, s8 arg2) {
     s32 k = step * 15;
     s32 a = ((u32)arg1 + step * 16 + 0x400u) & 0xFFF;
     s32 b;
-    u16 x, y, z;
+    SVECTOR position;
     u32 *packet;
 
-    x = (u16)(u32)arg0->f1C + ((rsin(a) * k) >> 12); /* PS1-layout */
-    z = (u16)arg0->f20 + ((rcos(a) * k) >> 12); /* PS1-layout */
-    y = (u16)((u32)arg0->f1C >> 16); /* PS1-layout */
+    position.vx = (u16)(u32)arg0->f1C + ((rsin(a) * k) >> 12); /* PS1-layout */
+    position.vz = (u16)arg0->f20 + ((rcos(a) * k) >> 12); /* PS1-layout */
+    position.vy = (u16)((u32)arg0->f1C >> 16); /* PS1-layout */
     if (step < 0x11) {
-        y -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
+        position.vy -= (rsin(((u32)step << 7) & 0xFFF) * 40) >> 12;
     }
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, (u32)D_801124B0[arg0->f0D] - (u32)(step * 2));
+    Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(arg0->f0D) - (u32)(step * 2));
 
     b = (a - 0x800 - step * 32) & 0xFFF;
     k = (s16)k;
-    x = (u16)(u32)arg0->f1C + ((rsin(b) * k) >> 12); /* PS1-layout */
-    z = (u16)arg0->f20 + ((rcos(b) * k) >> 12); /* PS1-layout */
+    position.vx = (u16)(u32)arg0->f1C + ((rsin(b) * k) >> 12); /* PS1-layout */
+    position.vz = (u16)arg0->f20 + ((rcos(b) * k) >> 12); /* PS1-layout */
     packet = (u32 *)func_8002D464(); /* PS1-layout: the allocated packet's word slots 1..9 */
-    Stg_famport_packet(packet, x, y, z, (u32)D_801124B0[arg0->f0D] - (u32)(step * 2));
+    Stg_famport_vector_packet(packet, &position, Stg_packet_table_value(arg0->f0D) - (u32)(step * 2));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text_80104C9C", func_8010B29C);
@@ -3692,17 +3698,6 @@ void func_8010B544(StgRec *arg0) {
 
 /* Emit two packets for the effect; the untouched assembly stack halfword is unspecified. */
 #ifdef NON_MATCHING
-static __inline__ void Stg_famport_vector_packet(u32 *packet, const SVECTOR *position, u32 w6) {
-    packet[1] = 0x2EF0A0A0;
-    packet[3] = 0x3D484080;
-    packet[5] = 0x000E409F;
-    packet[7] = 0x5F80;
-    packet[9] = 0x5F9F;
-    memcpy(&packet[2], position, 4);
-    packet[4] = (u16)position->vz;
-    packet[8] = 0;
-    packet[6] = w6;
-}
 void func_8010B6E8(StgRec *arg0, s32 arg1, s8 arg2) {
     s32 step = arg2;
     s32 ang = (s16)arg1;
