@@ -601,6 +601,7 @@ void functest_st09_Stg_turn_toward_player(void);
 void functest_st04_func_801076F0(void);
 void functest_st05_func_80106564(void);
 void functest_st05_func_80110214(void);
+void functest_st08_func_80108040(void);
 
 void functest_st0a_func_801099DC(void);
 
