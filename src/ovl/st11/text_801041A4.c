@@ -650,7 +650,7 @@ typedef struct {
     u16 f44;        /* 0x32C */
     u16 countdown;  /* 0x32E */
     s8 sound_timer; /* 0x330 */
-    u8 pad49;
+    s8 side_sound_timer; /* 0x331 */
     u8 f4A;         /* 0x332 */
     u8 f4B;         /* 0x333 */
     u8 f4C;         /* 0x334 */
@@ -658,6 +658,7 @@ typedef struct {
 PS1_LAYOUT(StgSub2E8, 0x50);
 STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
 STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
+STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
 
 /* func_8003648C(rec + 0x300, rec) is 0: byte f332 &= 0xEF; else byte f332 |= 0x10. When s->f40 (s = rec + 0x2E8) is non-zero: s->f40--. dmg = s->f8 & 0xFFFFFF; when it is non-zero: fB2 = f6E; f6E -= dmg.
  * f6E <= 0 (signed): s->f4A &= 0xF7; f09 = 6.
@@ -787,7 +788,7 @@ static s32 stage34_turn(StgRec *r, s16 angle, s32 limit) {
 void func_80105F7C(StgRec *);
 /* Turns the actor toward its target and updates its movement and sound timers. */
 void func_80105298(StgRec *r) {
-    u8 *timers = (u8 *)&r->f330;
+    StgSub2E8 *sub = (StgSub2E8 *)((u8 *)r + 0x2E8); /* PS1-layout */
     s32 mode = r->f03 & 0xF;
     s16 turn;
     s32 side;
@@ -796,86 +797,86 @@ void func_80105298(StgRec *r) {
     s32 st;
 
     if (mode == 0) {
-        if ((*(u8 *)&r->f332) & 0x10) {
+        if ((sub->f4A) & 0x10) {
             turn = stage34_turn(r, r->f56 & 0xFFF, 6);
-            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            ang = (r->f56 + (s16)sub->f44) & 0xFFF;
             side = stage34_turn(r, ang, 0xC);
             r->f56 = (r->f56 + turn) & 0xFFF;
             if (turn != 0) {
-                if (timers[0] /* PS1-layout */ == 0) {
+                if (sub->sound_timer == 0) {
                     func_8001A050(0xDB, &r->pos);
-                    timers[0] /* PS1-layout */ = 0x18;
+                    sub->sound_timer = 0x18;
                 } else {
-                    timers[0] /* PS1-layout */--;
+                    sub->sound_timer--;
                 }
             } else {
-                timers[0] /* PS1-layout */ = 0;
+                sub->sound_timer = 0;
             }
             if ((s16)side != 0) {
-                if (timers[1] /* PS1-layout */ == 0) {
+                if (sub->side_sound_timer == 0) {
                     func_8001A050(0xDC, &r->pos);
-                    timers[1] /* PS1-layout */ = 8;
+                    sub->side_sound_timer = 8;
                 } else {
-                    timers[1] /* PS1-layout */--;
+                    sub->side_sound_timer--;
                 }
             } else {
-                timers[1] /* PS1-layout */ = 0;
+                sub->side_sound_timer = 0;
             }
             if ((s16)side * turn > 0) {
-                ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                ang = (r->f56 + (s16)sub->f44) & 0xFFF;
                 side = stage34_turn(r, ang, 6);
             } else {
-                ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                ang = (r->f56 + (s16)sub->f44) & 0xFFF;
                 side = stage34_turn(r, ang, 0x18);
             }
-            r->f32C = (r->f32C + side) & 0xFFF;
+            sub->f44 = (sub->f44 + side) & 0xFFF;
             func_80105F7C(r);
         }
     } else if (mode == 1) {
-        if ((*(u8 *)&r->f332) & 0x10) {
+        if ((sub->f4A) & 0x10) {
             turn = 0;
             if (!((*(u8 *)&r->f336) & 8)) {
                 turn = stage34_turn(r, r->f56 & 0xFFF, 0xC);
                 r->f56 = (r->f56 + turn) & 0xFFF;
             }
-            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            ang = (r->f56 + (s16)sub->f44) & 0xFFF;
             side = stage34_turn(r, ang, 0xC);
             if (turn != 0) {
-                if (timers[0] /* PS1-layout */ == 0) {
+                if (sub->sound_timer == 0) {
                     func_8001A050(0xDB, &r->pos);
-                    timers[0] /* PS1-layout */ = 0x18;
+                    sub->sound_timer = 0x18;
                 } else {
-                    timers[0] /* PS1-layout */--;
+                    sub->sound_timer--;
                 }
             } else {
-                timers[0] /* PS1-layout */ = 0;
+                sub->sound_timer = 0;
             }
             if ((s16)side != 0) {
-                if (timers[1] /* PS1-layout */ == 0) {
+                if (sub->side_sound_timer == 0) {
                     func_8001A050(0xDC, &r->pos);
-                    timers[1] /* PS1-layout */ = 8;
+                    sub->side_sound_timer = 8;
                 } else {
-                    timers[1] /* PS1-layout */--;
+                    sub->side_sound_timer--;
                 }
             } else {
-                timers[1] /* PS1-layout */ = 0;
+                sub->side_sound_timer = 0;
             }
             if (turn != 0) {
                 if (turn * (s16)side > 0) {
-                    ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                    ang = (r->f56 + (s16)sub->f44) & 0xFFF;
                     side = stage34_turn(r, ang, 6);
                 } else {
-                    ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                    ang = (r->f56 + (s16)sub->f44) & 0xFFF;
                     side = stage34_turn(r, ang, 0x18);
                 }
             }
-            r->f32C = (r->f32C + side) & 0xFFF;
+            sub->f44 = (sub->f44 + side) & 0xFFF;
             r->f44 = 0xA0;
-            if (timers[0] /* PS1-layout */ == 0) {
+            if (sub->sound_timer == 0) {
                 func_8001A050(0xDB, &r->pos);
-                timers[0] /* PS1-layout */ = 0x10;
+                sub->sound_timer = 0x10;
             } else {
-                timers[0] /* PS1-layout */--;
+                sub->sound_timer--;
             }
             func_8002FEA4((u8 *)r, r->f44, 0, 0);
             st = func_8004B414((u8 *)r);
@@ -886,39 +887,39 @@ void func_80105298(StgRec *r) {
             }
             if (st & 0xF00) {
                 r->f09 = 4;
-                r->f32E = 0x3C;
+                sub->countdown = 0x3C;
                 return;
             }
             func_80105F7C(r);
         }
     } else if (mode == 2) {
         r->f56 = (r->f56 + (s8)r->f0E) & 0xFFF;
-        ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+        ang = (r->f56 + (s16)sub->f44) & 0xFFF;
         side = stage34_turn(r, ang, 0xC);
         if ((s16)side != 0) {
-            if (timers[1] /* PS1-layout */ == 0) {
+            if (sub->side_sound_timer == 0) {
                 func_8001A050(0xDC, &r->pos);
-                timers[1] /* PS1-layout */ = 8;
+                sub->side_sound_timer = 8;
             } else {
-                timers[1] /* PS1-layout */--;
+                sub->side_sound_timer--;
             }
         } else {
-            timers[1] /* PS1-layout */ = 0;
+            sub->side_sound_timer = 0;
         }
         if ((s16)side * (s8)r->f0E > 0) {
-            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            ang = (r->f56 + (s16)sub->f44) & 0xFFF;
             side = stage34_turn(r, ang, 6);
         } else {
-            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            ang = (r->f56 + (s16)sub->f44) & 0xFFF;
             side = stage34_turn(r, ang, 0x18);
         }
-        r->f32C = (r->f32C + side) & 0xFFF;
+        sub->f44 = (sub->f44 + side) & 0xFFF;
         r->f44 = 0xA0;
-        if (timers[0] /* PS1-layout */ == 0) {
+        if (sub->sound_timer == 0) {
             func_8001A050(0xDB, &r->pos);
-            timers[0] /* PS1-layout */ = 0x18;
+            sub->sound_timer = 0x18;
         } else {
-            timers[0] /* PS1-layout */--;
+            sub->sound_timer--;
         }
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         func_80105F7C(r);
