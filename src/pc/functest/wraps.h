@@ -176,6 +176,9 @@ extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 t
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
 /* st08_func_8010BECC: private hook, inactive for every other fixture. */
 extern FtGenHook *ft_hook_st08_hit;
+/* st05_func_8010E244: private call boundaries, inactive outside its fixture. */
+extern FtGenHook *ft_hook_st05_countdown;
+enum { FTG_ST05_FRONT = 5301, FTG_ST05_ANIM };
 /* st13_func_80102280: private typed call boundaries. */
 extern FtGenHook *ft_hook_st13_hit;
 enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
