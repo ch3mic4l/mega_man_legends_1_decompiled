@@ -1942,15 +1942,17 @@ extern u8 D_800C4C53;
 extern s32 D_800C4C58;
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* Hit reaction. Saves pos2/fix2/rot2. If bit 0x20000000 of the word at +0x350 is set it plays sound 0x160, counts D_800C4C58 up, takes a pool
- * record (func_80031518; when it gets one, sets its bytes 0 and 2), sets D_800C4C53, sets the velocity f44/f46/f48 from rsin/rcos of the bearing
- * to the player (func_80031198) with f46 = -0x10, and advances f09. Otherwise, if pos.x > 0 it subtracts 0x14 from it, else it sets pos.x to 0.
- * Then refreshes fix from pos, calls func_80105B9C, steps the animation (func_80032488) and draws (func_8002C8CC). */
+/* Copy motion history, then slide toward the origin or react to mask 0x20000000.
+ * A hit counts the scene event, optionally spawns a marker and sets velocity
+ * toward the player; both paths update collision, animation and drawing.
+ * Proposed name: Stg_react_or_slide_actor. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: 10 lines differ, 460 / 456 B. A fresh genuine movement view
+ * without the early single-field tail and with logical coordinate order is
+ * 22 lines / score 1330 / 464 B; retain the closer historical device form. */
 void func_80105D54(StgRec *rec) {
-    s32 ang;
-    u8 *p;
+    s32 heading;
+    u8 *child;
     StgRec *tail = (StgRec *)((u8 *)rec + 0x348); /* PS1-layout */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1959,16 +1961,16 @@ void func_80105D54(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x350) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &rec->pos);
         D_800C4C58 += 1;
-        p = func_80031518();
-        if (p != NULL) {
-            p[0] = 1; /* PS1-layout */
-            p[2] = 0x21; /* PS1-layout */
+        child = func_80031518();
+        if (child != NULL) {
+            child[0] = 1; /* PS1-layout */
+            child[2] = 0x21; /* PS1-layout */
         }
-        ang = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+        heading = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
         D_800C4C53 = 1;
-        rec->f44 = (u32)(rsin(ang) * 0x19) >> 0xB;
+        rec->f44 = (u32)(rsin(heading) * 0x19) >> 0xB;
         rec->f46 = -0x10;
-        rec->f48 = (u32)(rcos(ang) * 0xF) >> 9;
+        rec->f48 = (u32)(rcos(heading) * 0xF) >> 9;
         rec->f09 += 1;
     } else {
         if (rec->pos.x > 0) {
