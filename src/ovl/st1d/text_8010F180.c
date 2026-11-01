@@ -165,33 +165,34 @@ void func_8010F4DC(StgRec *obj) {
 
 /* Chooses animation D/E from the hit flag, saves the heading and enters state 1.
  * Sets the reaction flag and starts all three tint channels at 0x10. */
+#ifdef NON_MATCHING
+/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void Stg_actor_reaction_begin_alt(StgRec *actor) {
-    typedef struct { u8 red, green, blue; } Tint;
-    PS1_LAYOUT(Tint, 3);
-    Tint *tint;
-    typedef struct { u8 pad00[0x38]; u16 heading; u8 pad3A[5]; u8 active; } VariantBlock;
-    PS1_LAYOUT(VariantBlock, 0x40);
-    VariantBlock *reaction;
+    u8 *tint;
+    u8 *reaction;
 
-    reaction = (VariantBlock *)((u8 *)actor + 0x348); /* PS1-layout */
-    tint = (Tint *)((u8 *)actor + 0x64); /* PS1-layout */
-    if (*(u16 *)((u8 *)actor + 0x1DA) /* PS1-layout */ & 1) {
+    reaction = (u8 *)actor + 0x348; /* PS1-layout */
+    tint = (u8 *)actor + 0x64; /* PS1-layout */
+    if (*(u16 *)&actor->f1DA & 1) {
         actor->fAC = 0xD;
         func_800322A8((u8 *)actor, 0xD, 0);
         actor->f0E = 0;
-        reaction->heading = actor->f56;
+        *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     } else {
         actor->fAC = 0xE;
         func_800322A8((u8 *)actor, 0xE, 0);
         actor->f0E = 1;
-        reaction->heading = actor->f56;
+        *(u16 *)&actor->f380 = *(u16 *)&actor->f56;
     }
     actor->state = 1;
-    reaction->active = 1; /* PS1-layout */
-    tint->red = 0x10; /* PS1-layout */
-    tint->green = 0x10; /* PS1-layout */
-    tint->blue = 0x10; /* PS1-layout */
+    reaction[0x3F] = 1; /* PS1-layout: record +0x387: the byte at the start of f387; the typed field access changes the code */
+    tint[0] = 0x10; /* PS1-layout: record +0x64: the byte at the start of f64 */
+    tint[1] = 0x10; /* PS1-layout: record +0x65: a byte inside f64 */
+    tint[2] = 0x10; /* PS1-layout: record +0x66: the byte at the start of f66 */
 }
+#else
+INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010F180", Stg_actor_reaction_begin_alt);
+#endif
 
 /* Calls func_8010E068(rec), then stores bytes: 1 at +0x387 and 0x10 at +0x64, +0x65 and +0x66. */
 void func_8010F690(StgRec *h) {
