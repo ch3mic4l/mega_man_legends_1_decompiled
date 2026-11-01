@@ -28,10 +28,10 @@ static void observe(int k,long long a,long long b){
 }
 static void effect(int k,u8 *r){
     if(mutate){
-        if(k==SOUND)r[11]=63;
-        if(k==ROTZ)r[11]=17;
-        if(k==ROTY)r[11]=255;
-        if(k==POST)r[10]=254;
+        if(k==SOUND)r[11]=63; /* PS1-layout */
+        if(k==ROTZ)r[11]=17; /* PS1-layout */
+        if(k==ROTY)r[11]=255; /* PS1-layout */
+        if(k==POST)r[10]=254; /* PS1-layout */
     }
     if(k==ROTZ)w(r,0x20,0x12345678);
     if(k==ROTY)w(r,0x24,0x87654321);
