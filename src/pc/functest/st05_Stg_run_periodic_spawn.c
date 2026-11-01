@@ -5,7 +5,7 @@
 #include "ovl/stgrec.h"
 #include <stdlib.h>
 #include <string.h>
-void st05__func_8011C09C(StgRec *);
+void st05__Stg_run_periodic_spawn(StgRec *);
 #define REC 0x1a0000u
 #define PLAYER 0xb51b0u
 static u8 before_spawn[sizeof(StgRec)],at_probe[sizeof(StgRec)],player_probe[0x5f4];
@@ -26,7 +26,7 @@ static s32 probe(u8 *r,u8 *pl,s16 *a,s32 *b){
  * animation gate; state-1 unsigned increment, periodic spawn and signed reload;
  * then the flag-selected turn step. Both local callees run for real. The child
  * allocator returns NULL; the final probe records its real caller's copies. */
-void functest_st05_func_8011C09C(void){
+void functest_st05_Stg_run_periodic_spawn(void){
     static const u16 counters[]={0,1,2,3,59,60,61,32766,32767,32768,65534,65535};
     static const u16 flags[]={0,1,0x400,0x401,0xfbfe,0xffff};
     u8 *saved=malloc(PS1_RAM_SIZE),expected[sizeof(StgRec)];
@@ -55,7 +55,7 @@ void functest_st05_func_8011C09C(void){
         memcpy(at_probe,expected,sizeof expected);memcpy(player_probe,pl,sizeof player_probe);
         memcpy(player_probe+0xc4,player_probe+0x3a8,8);
         probe_result=ri;allocations=probes=0;
-        st05__func_8011C09C((StgRec *)r);
+        st05__Stg_run_periodic_spawn((StgRec *)r);
         if(!(ri&2))put16(expected,0x56,(0xfffcu+(ri&1?-mode:mode))&4095u);
         FT_CHECK(allocations==want_alloc&&probes==1);
         FT_CHECK(memcmp(r,expected,sizeof expected)==0);

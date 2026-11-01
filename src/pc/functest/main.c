@@ -1,4 +1,4 @@
-void functest_st05_func_8011C09C(void);
+void functest_st05_Stg_run_periodic_spawn(void);
 /* `pc_functest`: the native equivalence tests of the FUNCTIONAL game functions (`make pc-test`; docs/pc-port.md, "FUNCTIONAL equivalence
  * tests"). The program links the game's C (`libgame.a`, the overlays' `libpcovl.a`, the closure's `libpcstubs.a`, `libpcrt.a`) and
  * `syms.ld` the way `pc_game` does, no SDL3, with this `main`: a test calls the real compiled function of the PC build (`NON_MATCHING` C)
@@ -24,7 +24,7 @@ static const struct {
     const char *name;
     void (*run)(void);
 } tests[] = {
-    {"st05_func_8011C09C", functest_st05_func_8011C09C},
+    {"st05_Stg_run_periodic_spawn", functest_st05_Stg_run_periodic_spawn},
     {"func_8002F420", functest_func_8002F420},
     {"st0a_func_801099DC", functest_st0a_func_801099DC},
     {"func_800137D4", functest_func_800137D4},

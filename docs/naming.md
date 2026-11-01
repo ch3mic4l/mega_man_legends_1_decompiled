@@ -2519,3 +2519,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st08 `func_80101604` | `Stg_update_timed_pad_gate` (proposal) | func | m7-stageasm49: advances the 900-frame scene gate, spawns each 300 frames and applies player/stick pad masks; FUNCTIONAL, symbol retained. |
 
 | st08 `func_801082F0` | `Stg_run_camera_hold_scene` (proposal) | func | m7-stageasm49: four-state camera hold, control restore and animation restart; FUNCTIONAL, symbol retained. |
+
+| st05 `0x8011C09C` | `Stg_run_periodic_spawn` | func | m7-stageasm49 MATCH: gates the actor animation, spawns every fourth count and selects the final turn step. Genuine `St05SpawnCycle` fields replace the single-field D7 pointer. |

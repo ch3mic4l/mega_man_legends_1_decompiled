@@ -16,3 +16,4 @@ Stg_near_actor_init = 0x8010D43C; // type:func
 Stg_near_actor_step = 0x8010D5FC; // type:func
 
 Stg_init_animation_block = 0x8011EB14; // type:func
+Stg_run_periodic_spawn = 0x8011C09C; // type:func

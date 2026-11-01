@@ -1592,9 +1592,9 @@ void func_8011BF0C(StgRec *arg0) {
 
 void func_8011CE1C(StgRec *);
 
-/* State machine: while f0B is 0 it sets f0B = 1 and fAC = 0x43 and skips the states for that call. State 0 waits for fA4 = 0x10, then goes to
- * state 1 and clears the halfword at +0x444. State 1 counts that halfword up and calls func_8011CE1C whenever the count is a multiple of 4;
- * from 0x3D on it sets bit 0 (mask 0x1) of f440. Every call ends with func_8011D0E8(rec, 2, mode), mode 0x10 when bit 0x400 of f440 is set, else 4. */
+/* Advances an actor through its animation gate and periodic child-spawn phase.
+ * A signed timer threshold sets mask 0x01, while mask 0x400 selects the final
+ * turn step. The cycle record holds the real flag, parameter and timer fields. */
 typedef struct {
     u16 flags;
     u16 parameter;
@@ -1604,7 +1604,7 @@ PS1_LAYOUT(St05SpawnCycle, 6);
 STATIC_ASSERT(STG_OFF(St05SpawnCycle, flags) == 0, spawn_cycle_flags);
 STATIC_ASSERT(STG_OFF(St05SpawnCycle, timer) == 4, spawn_cycle_timer);
 
-void func_8011C09C(StgRec *rec) {
+void Stg_run_periodic_spawn(StgRec *rec) {
     s32 mode;
     u16 timer;
     St05SpawnCycle *cycle = (St05SpawnCycle *)((u8 *)rec + 0x440); /* PS1-layout */
