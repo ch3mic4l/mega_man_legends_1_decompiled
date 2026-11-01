@@ -2459,13 +2459,13 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
-| `st06 0x80104344` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and its integer copy each frame; frame 0x96 requests stage 6, entry 1. Public naming waits for the cutscene identity. |
+| `st06 0x80104344` | `Stg_advance_player_entry1`; `hdr`, `player` | func / locals | Moves the saved 16.16 position and its integer copy 5 units along z each frame; frame 0x96 requests stage 6, entry 1. A behaviour name (m7-stagesingle1-r1, 2026-11-01); the cutscene identity is still open. |
 
 ## m7-stageasm35 entry-four cutscene lift (2026-10-30)
 
 | Address | Name | Kind | Evidence |
 |---|---|---|---|
-| `st06 0x80105234` | kept; `hdr`, `player` | func / locals | Lifts the saved fixed-point position and integer copy; frame 0x96 requests stage 6, entry 4. The cutscene identity remains uncertain. |
+| `st06 0x80105234` | `Stg_advance_player_entry4`; `hdr`, `player` | func / locals | Twin of `Stg_advance_player_entry1` requesting stage 6, entry 4 (m7-stagesingle1-r1, 2026-11-01). |
 | m7-stageasm36 | st1a `func_8010E470`, `func_80128F2C`, `func_801292AC`; st1d `func_80100920` | landing impulse, spark update, line emission and damage/effect dispatch; names remain proposals pending stronger object identity evidence |
 
 ## m7-stageasm37 carried overlay families (2026-10-31)
