@@ -1061,14 +1061,14 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 #endif
 
 
-/* While the halfword f32E is nonzero: counts the byte f330 down (at 0 plays sound 0xDB at pos and reloads 0x30), calls func_8002FFC4 with
- * f56 + 0x800 and f44, stores func_80048E6C's result in pos.y and f20 (<< 16) unless func_8004B414 & 0x3000 is non-zero, and counts f32E
- * down. When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
-void func_80106FF4(StgRec *rec) {
+/* During the retreat countdown, moves opposite the heading and follows the ground.
+ * The subrecord holds the remaining frames and the repeating sound timer.
+ * At expiry, requests the next state and clears the two movement flags. */
+void Stg_timed_retreat_step(StgRec *rec) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
-    s32 ang;
+    s32 height;
 
-    if ((s16)sub->countdown != 0) { /* signed halfword test; the decrement wraps 16 bits. */
+    if ((s16)sub->countdown != 0) { /* NEEDED: unsigned test changes 1 listing line; 212 B. Countdown wraps 16 bits. */
         s8 timer = sub->sound_timer; /* NEEDED: widening changes 13 listing lines, 212 -> 204 B. */
         if (timer == 0) {
             func_8001A050(0xDB, &rec->pos);
@@ -1078,9 +1078,9 @@ void func_80106FF4(StgRec *rec) {
         }
         func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
-            ang = func_80048E6C((u8 *)rec);
-            rec->pos.y = ang;
-            rec->f20 = (u32)(s32)ang << 0x10;
+            height = func_80048E6C((u8 *)rec);
+            rec->pos.y = height;
+            rec->f20 = (u32)(s32)height << 0x10;
         }
         sub->countdown--;
         return;

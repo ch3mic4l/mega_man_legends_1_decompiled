@@ -16,7 +16,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0a `func_80109294` | 31 | 208/208 | active family: st0d:func_801093C8 |
 | st0a `func_801099DC` | 239 | 1172/1328 | active family: st0c:func_8010695C, st10:func_80106680, st11:func_80105298 |
 | st0a `func_8010A02C` | 255 | 1248/804 | active family: st0c:func_80106FAC, st10:func_80106CD0, st11:func_801058E8 |
-| st0a `func_8010A350` | 13 | 200/212 | active family: st0c:func_801072D0, st10:func_80106FF4, st11:func_80105C0C |
+| st0a `func_8010A350` | 13 | 200/212 | active family: st0c:Stg_timed_retreat_step, st10:Stg_timed_retreat_step, st11:Stg_timed_retreat_step |
 | st0a `func_8010AC9C` | 38 | 368/316 | active family: st0c:func_80107C1C, st10:func_80107940, st11:func_80106558 |
 | st0a `func_8010B548` | 116 | 544/456 | active family: st0c:func_801084C8, st10:func_801081EC, st11:func_80106E04 |
 | st0a `func_8010B0A8` | 143 | 832/716 | active family: st0c:func_80108028, st10:func_80107D4C, st11:func_80106964 |

@@ -362,7 +362,7 @@ void functest_st06_func_8011CEB4(void);
 void functest_st06_func_8011CA58(void);
 void functest_st06_func_8011FC94(void);
 void functest_st12_func_80105DA0(void);
-void functest_st10_func_80106FF4(void);
+void functest_st10_Stg_timed_retreat_step(void);
 void functest_st03_func_8011137C(void);
 void functest_st03_func_801125F8(void);
 void functest_st0d_func_801042D0(void);

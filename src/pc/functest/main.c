@@ -506,7 +506,7 @@ static const struct {
     {"st06_func_8011CA58", functest_st06_func_8011CA58},
     {"st06_func_8011FC94", functest_st06_func_8011FC94},
     {"st12_func_80105DA0", functest_st12_func_80105DA0},
-    {"st10_func_80106FF4", functest_st10_func_80106FF4},
+    {"st10_Stg_timed_retreat_step", functest_st10_Stg_timed_retreat_step},
     {"st03_func_8011137C", functest_st03_func_8011137C},
     {"st03_func_801125F8", functest_st03_func_801125F8},
     {"st0d_func_801042D0", functest_st0d_func_801042D0},
