@@ -96,14 +96,55 @@ Measurements use `tools/diff.py` APIs (`compile_at_g(..., None, nonmatching=True
 
 ## Retry results
 
-Step 0 was committed before production or fixture changes. Results below supersede historical figures for the changed forms.
+Step 0 was committed before production or fixture changes. Only strictly closer, device-free body changes were committed; tied and worse candidates were discarded. MATCHING rows use the plain linked build result, not a whole-unit relocation-only nonmatching probe.
 
 | Function | Start lines | End lines | Form | C / expected B | What differs |
 |---|---:|---:|---|---:|---|
-| st14 `Stg_countdown_gate_step` (was `func_8010F7BC`) | 0 | 0 | MATCHING | 204 / 204 | Real typed +4E0 record uses timer +88, count +8A and gate +94; asserted size/offsets. No early single-use pointer. New asm-derived fixture passes 2,977 checks; timer decrement-by-two hand mutant fails 1,051. |
+| st14 `func_8010E03C` | 0 | 0 | FUNCTIONAL | 116 / 116 | Typed fields regress to 4 lines; j463 score-zero candidate retains D7. New 962-check fixture. |
+| st14 `Stg_countdown_gate_step (was func_8010F7BC)` | 0 | 0 | MATCHING | 204 / 204 | Real timer/count/gate record removes D7; 2,977-check fixture. |
+| st02 `func_80100B6C` | 0 | 0 | FUNCTIONAL | 292 / 292 | Typed flags regress to 3 lines / 288 B; retained scheduling form. New 513-check fixture. |
+| st02 `func_80105AB8` | 0 | 0 | FUNCTIONAL | 368 / 368 | Removing unused frame locals regresses to 27 lines; D5 retained. New 801-check bounded fixture. |
+| st03 `func_8010D3E4` | 1 | 1 | FUNCTIONAL | 32 / 28 | Structural review: return delay slot overlaps next entry; no ABI/entry split attempted. |
+| st18 `func_80100AE8` | 2 | 2 | FUNCTIONAL | 140 / 140 | Loop rewrites 2/4/6 lines; none closer. Constant scheduling remains. Existing fixture mutant killed. |
+| st14 `Stg_snapshot_anim_step (was func_8010C5D4)` | 4 | 0 | MATCHING | 312 / 312 | Real flags/random record removes D7; plain linked make check proves zero. New 2,306-check fixture. |
+| st14 `func_8010CDB0` | 4 | 4 | FUNCTIONAL | 1076 / 1076 | Explicit unsigned interpolation sum ties; allocation differs. Earlier protected farm already searched. |
+| st15 `func_80101DF8` | 6 | 2 | FUNCTIONAL | 136 / 136 | Two-word real control record is closer; brightness literal order remains. Strengthened 1,792-check fixture. |
+| st02 `func_8010469C` | 7 | 7 | FUNCTIONAL | 468 / 468 | Swapping packet setup order regresses to 9 lines; OT/tag load timing remains. |
+| st02 `func_801018DC` | 14 | 14 | FUNCTIONAL | 256 / 256 | Real typed flags tie; register/store schedule remains. |
+| st02 `func_80100694` | 16 | 16 | FUNCTIONAL | 148 / 148 | Early return ties line distance (lower score); constant/register order remains. No tied-distance body committed. |
+| st03 `func_8010D400` | 16 | 16 | FUNCTIONAL | 176 / 192 | Structural review: overlapping first instruction and single-use held tail address; no entry/signature change. |
+| st16 `func_80100A7C` | 17 | 17 | FUNCTIONAL | 168 / 168 | Byte flags and late player read regress to 28 lines / 164 B. |
+| st07 `func_80100ED0` | 24 | 24 | FUNCTIONAL | 180 / 188 | Explicit unsigned FC mask regresses to 26 lines. |
+| st07 `func_80101810` | 25 | 25 | FUNCTIONAL | 180 / 188 | Explicit unsigned FC mask regresses to 27 lines. |
+| st02 `func_80101CC0` | 28 | 28 | DEFERRED FUNCTIONAL | 792 / 792 | Two-argument call to real three-argument Cd_enqueue_2 leaves a2 unspecified; attempted fixture is not valid proof. Original retained. |
+| st03 `func_8010AB8C` | 29 | 29 | FUNCTIONAL | 384 / 368 | Direct switch instead of local state ties; single-use subrecord held across call is not an allowed remedy. |
+| st07 `func_801047E0` | 32 | 32 | FUNCTIONAL | 292 / 292 | Explicit quotient temporaries regress to 39 lines / 236 B; retained inline constants. |
+| st03 `func_8010AA28` | 32 | 32 | FUNCTIONAL | 352 / 356 | Early returns instead of breaks tie; retained late real-record access. |
+| st02 `func_80100F88` | 37 | 37 | FUNCTIONAL | 328 / 332 | Typed record flag accesses tie; mask allocation remains. |
+| st02 `func_80100524` | 38 | 38 | FUNCTIONAL | 360 / 360 | Unsigned wrapping arithmetic ties; no fake global aggregate introduced. |
+| st0f `func_80103A74` | 39 | 39 | FUNCTIONAL | 452 / 436 | Narrow signed turn temporary ties; typed position copies retained. |
+| st16 `func_801006A8` | 59 | 59 | FUNCTIONAL | 704 / 712 | Direct unsigned-wrap assignment instead of unsigned alias ties; original retained. |
 
-E03C: fresh real-record field form (handler index and signed flag through `StgRec`, late `&pad4F4[0xC]`) measured 4 lines, 116/116 B. Protected farm search j463 / xaecn3ca reached score zero after 104 iterations (3 compile errors, six seconds), but its candidate computes a new byte pointer before the optional call and uses it once afterward, with a redundant parent-pointer assignment. Rejected D7; original FUNCTIONAL body retained at 0 lines, 116/116 B. Callee and entry declarations were immutable (four declarations, manifest SHA-256 `a4f56fe0e01aa3e4ac10abffe31c9e4bdbb3dc39dd7f0cd2d22d4cee7e7617fa`). Fixture passes 962 checks; +500→+504 production hand mutant fails 193 checks.
+### Fixtures and rejected search
 
-F7BC's older D7 table rows in devsweep2, farmhits23, functd7 and stageasm45 describe the former raw one-use pointer. They are superseded by the three-field record above. No dedicated hard heading existed to remove.
+The new fixtures exercise every branch of the scoped assembly with independent expected state/call models and callback mutations. E03C has 192 cases / 962 checks; F7BC 640 / 2,977; B6C 128 / 513; 5AB8 200 / 801; C5D4 576 / 2,306. Strengthened st15 1DF8 has 256 / 1,792. The 5AB8 motion domain is bounded to avoid the original C's unresolved signed-overflow domain. Mutants fail: E03C +500→+504 (193 checks), F7BC timer decrement by two (1,051), B6C spawn z +1 (32), 5AB8 scale +1 (200), C5D4 mask 0x08→0x10 (576), st15 brightness mask 0x8000→0x4000 (256). Existing st18 AE8 brightness 0x4210→0x4211 mutant fails 3,003 / 3,014 checks. All were restored and the fixtures passed again.
 
-C5D4 promoted as `Stg_snapshot_anim_step`: real +328 record has distinct flags +4 and random +6 fields with asserted offsets and size. Its random store and later flag reads share that record; no single-use address is held for scheduling. The nonmatching whole-unit probe still reports four relocation/absolute-jump lines, but the plain-C linked `make check` proves all 251 files and the full disc image byte-identical (312/312 B). Thus end distance is zero. Fixture passes 2,306 checks; mask 0x08 to 0x10 mutant fails 576. No dedicated hard heading existed. Earlier D7 rows in farmhits23/stageasm45 describe the superseded raw one-use pointer.
+E03C's fresh real-field form measured 4 lines, 116/116 B. One protected 30-minute NFS farm search, j463 / xaecn3ca, completed after six seconds and 104 iterations (3 compile errors), reaching score zero. Its candidate computes the +500 byte pointer before optional calls for one later use, with a redundant parent assignment: rejected D7. Four real callee/entry declarations were immutable; prototype-manifest SHA-256 `a4f56fe0e01aa3e4ac10abffe31c9e4bdbb3dc39dd7f0cd2d22d4cee7e7617fa`. Other eligible ≤8-line functions already had earlier searches; the overlapping-entry pair has a structural blocker. No duplicate farm rerun was launched.
+
+The former F7BC and C5D4 D7 historical table rows describe superseded one-use pointers. Their new records have multiple real fields with asserted extent/offsets. Neither had a dedicated hard heading to remove. C5D4's nonmatching whole-unit probe retains four relocation/absolute-jump differences; the plain-C linked build is exactly 312 B and the complete disc verifies.
+
+### Deferred controller ABI
+
+st02 `func_80101CC0` declares/calls `Cd_enqueue_2` with two arguments. The real `src/main/game_80017618.c` function takes three and stores the third. The assembly sets a0/a1 but leaves a2 from earlier calls. A new fixture assuming zero failed 580 of 8,640 checks in its call log; that assumption is unsupported, so the uncommitted fixture and registrations were removed. No passing fixture was removed. The original production body is unchanged. Resolve the interprocedural a2 value / ABI before claiming equivalence or changing this controller; its existing signed arithmetic and D4 form remain outside this retry's proof.
+
+## Next round: not retried
+
+The following remain at their initial measurements. Their source/notes were inspected, but no fresh candidate or new fixture work was completed; they are the next ranking, not failed matches.
+
+| Rank | Function | Lines | C / expected B | Existing fixture |
+|---:|---|---:|---:|---|
+| 1 | st02 `func_80102ADC` | 65 | 396 / 360 | yes |
+| 2 | st02 `func_8010348C` | 69 | 396 / 360 | yes |
+| 3 | st03 `func_8010AFC0` | 72 | 828 / 780 | yes |
+
+The separate deferred 1CC0 ABI item precedes any renewed matching attempt on that controller. Unchanged FUNCTIONAL functions retain their existing assembly-derived fixtures and human comments; only newly finished/changed functions receive naming edits in this round.
