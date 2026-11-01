@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void shl_0b__func_800D8D14(u8 *rec);
+void shl_0b__Shl_update_timed_effect(u8 *rec);
 #define REC 0x140000u
 #define SIZE 0x100u
 static int events[12], n, hit;
@@ -30,7 +30,7 @@ static void sound(s16 id, void *p) {
 }
 static void w16(u8 *p, u16 x) { memcpy(p, &x, 2); }
 static void w32(u8 *p, u32 x) { memcpy(p, &x, 4); }
-void functest_shl_0b_func_800D8D14(void) {
+void functest_shl_0b_Shl_update_timed_effect(void) {
     static const u32 timers[] = {0, 1, 2, (1u << 31)};
     u8 saved[SIZE], expected[SIZE], scratch[2];
     unsigned h, pad, color, t, j, k;
@@ -55,7 +55,7 @@ void functest_shl_0b_func_800D8D14(void) {
             if (timers[t] == 1) { seq[count++] = FTG_SHL0B_8EF4; seq[count++] = -1; }
             else seq[count++] = FTG_SHL0B_8E64;
         }
-        shl_0b__func_800D8D14(ps1ram + REC);
+        shl_0b__Shl_update_timed_effect(ps1ram + REC);
         FT_CHECK(memcmp(ps1ram + REC, expected, SIZE) == 0);
         FT_CHECK(n == count);
         for (k = 0; k < (unsigned)n && k < (unsigned)count; k++) FT_CHECK(events[k] == seq[k]);

@@ -35,60 +35,61 @@ PS1_LAYOUT(Shl06Rec, 0x68);
 void func_800D8DD8(Shl06Rec *arg0, Shl06Rec *arg1);
 void func_800D8E44(StgRec *r, s32 ang, s32 spread);
 
-/* The spawn of the shot: clears its near-object mask, aims the record at the player's heading, then spawns two to six copies with a
- * random spread (two more per level of D_800B56D8, up to 2), each a copy of this record with its own aim, and queues the fire sound. */
+/* Aims the shot, then allocates two to six copies with random spread.
+ * The player level enables each extra pair; failed allocations consume
+ * no random draw. Queues the firing sound after all launch attempts. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: scalar aim and sequenced random draws change the PS1 schedule. */
-void func_800D8854(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
-    s16 ang;
-    s32 draw;
-    u8 *n;
+void func_800D8854(StgHdlRec *header) {
+    StgRec *shot = (StgRec *)header;
+    s16 aim;
+    s32 spread;
+    u8 *child;
 
-    Nearobj_mask_clear(r->f0D);
-    ang = func_80039B80();
-    func_800D8E44(r, ang, r->f64);
-    n = func_80031598();
-    if (n != NULL) {
-        func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-        draw = rand();
-        func_800D8E44((StgRec *)n, ang, (r->f64 + 0x80) + (draw & 0x1F));
+    Nearobj_mask_clear(shot->f0D);
+    aim = func_80039B80();
+    func_800D8E44(shot, aim, shot->f64);
+    child = func_80031598();
+    if (child != NULL) {
+        func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+        spread = (rand() & 0x1F) + 0x80;
+        func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
     }
-    n = func_80031598();
-    if (n != NULL) {
-        func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-        draw = rand();
-        func_800D8E44((StgRec *)n, ang, (r->f64 - 0x80) + (draw & 0x1F));
+    child = func_80031598();
+    if (child != NULL) {
+        func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+        spread = (rand() & 0x1F) - 0x80;
+        func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
     }
     if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
-        n = func_80031598();
-        if (n != NULL) {
-            func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-            draw = rand();
-            func_800D8E44((StgRec *)n, ang, (r->f64 + 0x100) + (draw & 0x1F));
+        child = func_80031598();
+        if (child != NULL) {
+            func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+            spread = (rand() & 0x1F) + 0x100;
+            func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
         }
-        n = func_80031598();
-        if (n != NULL) {
-            func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-            draw = rand();
-            func_800D8E44((StgRec *)n, ang, (r->f64 - 0x100) + (draw & 0x1F));
+        child = func_80031598();
+        if (child != NULL) {
+            func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+            spread = (rand() & 0x1F) - 0x100;
+            func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
         }
         if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
-            n = func_80031598();
-            if (n != NULL) {
-                func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-                draw = rand();
-                func_800D8E44((StgRec *)n, ang, (r->f64 + 0x180) + (draw & 0x1F));
+            child = func_80031598();
+            if (child != NULL) {
+                func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+                spread = (rand() & 0x1F) + 0x180;
+                func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
             }
-            n = func_80031598();
-            if (n != NULL) {
-                func_800D8DD8((Shl06Rec *)r, (Shl06Rec *)n);
-                draw = rand();
-                func_800D8E44((StgRec *)n, ang, (r->f64 - 0x180) + (draw & 0x1F));
+            child = func_80031598();
+            if (child != NULL) {
+                func_800D8DD8((Shl06Rec *)shot, (Shl06Rec *)child);
+                spread = (rand() & 0x1F) - 0x180;
+                func_800D8E44((StgRec *)child, aim, shot->f64 + spread);
             }
         }
     }
-    func_8001A050(0x12A, &r->pos);
+    func_8001A050(0x12A, &shot->pos);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8854);
@@ -100,52 +101,51 @@ extern s32 D_800D90A0[11];
 void func_800D8C2C(StgRec *arg0);
 void func_800D8D28(StgRec *obj);
 
-/* The flight step of the shot: on a hit or when its +0x7C counter is set it spawns the burst and frees itself; otherwise it keeps the
- * previous position, applies the acceleration, ages out after 0x5A steps, moves by the velocity, copies the new position to the +0x90
- * block, emits its near-object entry and cycles the glow colour through the six-row table. */
+/* Updates shot motion and history, then cycles its six glow colours.
+ * Contact spawns a burst and frees the shot; reaching its lifetime limit
+ * also frees it. Live shots update their collision entry after moving. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: the defined copy and split table access do not reproduce the PS1 instruction schedule. */
-void func_800D8A6C(StgHdlRec *h) {
-    StgRec *r = (StgRec *)h;
+/* FUNCTIONAL: 40 lines off, 464 / 448 B; frame, store schedule and split table access differ. */
+void func_800D8A6C(StgHdlRec *header) {
+    StgRec *shot = (StgRec *)header;
     u16 x, y, z;
-    u8 *bytes = (u8 *)r;
 
-    if (func_80037694(bytes, 0x20) != 0 || r->f7C != 0) {
-        func_800D8C2C(r);
-        func_80031930(bytes);
+    if (func_80037694((u8 *)shot, 0x20) != 0 || shot->f7C != 0) {
+        func_800D8C2C(shot);
+        func_80031930((u8 *)shot);
         return;
     }
-    memcpy(bytes + 0x34 /* PS1-layout */, bytes + 0x1C /* PS1-layout */, 0x10); /* PS1-layout */
-    memcpy(bytes + 0x2C /* PS1-layout */, bytes + 0x14 /* PS1-layout */, 8); /* PS1-layout */
-    r->f7C = 0;
-    r->f44 = (u16)r->f44 + (u16)r->f4C;
-    r->f46 = (u16)r->f46 + (u16)r->f4E;
-    r->f48 = (u16)r->f48 + (u16)r->f50;
-    if (r->f0B++ >= 0x5A) {
-        func_80031930(bytes);
+    ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
+    ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
+    shot->f7C = 0;
+    shot->f44 = (u16)shot->f44 + (u16)shot->f4C;
+    shot->f46 = (u16)shot->f46 + (u16)shot->f4E;
+    shot->f48 = (u16)shot->f48 + (u16)shot->f50;
+    if (shot->f0B++ >= 0x5A) {
+        func_80031930((u8 *)shot);
         return;
     }
-    r->f1C = (u32)r->f1C + ((u32)(s32)r->f44 << 8);
-    r->f20 += (u32)(s32)r->f46 << 8;
-    r->f24 += (u32)(s32)r->f48 << 8;
-    x = (u32)r->f1C >> 16;
-    y = r->f20 >> 16;
-    z = r->f24 >> 16;
-    r->f8C = 0x2C808080;
-    r->pos.x = x;
-    memcpy(bytes + 0x90, &x, 2); /* PS1-layout */
-    r->pos.y = y;
-    memcpy(bytes + 0x92, &y, 2); /* PS1-layout */
-    r->pos.z = z;
-    memcpy(bytes + 0x94, &z, 2); /* PS1-layout */
-    func_800D8D28(r);
-    r->f09++;
-    if (r->f09 >= 6) {
-        r->f09 = 0;
+    shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
+    shot->f20 += (u32)(s32)shot->f46 << 8;
+    shot->f24 += (u32)(s32)shot->f48 << 8;
+    x = (u32)shot->f1C >> 16;
+    y = shot->f20 >> 16;
+    z = shot->f24 >> 16;
+    shot->f8C = 0x2C808080;
+    shot->pos.x = x;
+    ((StgPosUV *)((u8 *)shot + 0x90))->x = x; /* PS1-layout */
+    shot->pos.y = y;
+    ((StgPosUV *)((u8 *)shot + 0x90))->y = y; /* PS1-layout */
+    shot->pos.z = z;
+    ((StgPosUV *)((u8 *)shot + 0x90))->z = z; /* PS1-layout */
+    func_800D8D28(shot);
+    shot->f09++;
+    if (shot->f09 >= 6) {
+        shot->f09 = 0;
     }
     /* The first table symbol is one word; all later words belong to the next symbol. */
-    bytes[0x96] = r->f09 ? D_800D90A0[r->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
-    bytes[0x97] = D_800D90A0[r->f09 * 2]; /* PS1-layout */
+    ((u8 *)shot)[0x96] = shot->f09 ? D_800D90A0[shot->f09 * 2 - 1] : D_800D909C[0]; /* PS1-layout */
+    ((u8 *)shot)[0x97] = D_800D90A0[shot->f09 * 2]; /* PS1-layout */
 }
 #else
 INCLUDE_ASM("asm/us/ovl/shl_06/nonmatchings/text", func_800D8A6C);
