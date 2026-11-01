@@ -2502,3 +2502,11 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | `func_80108690` (st0c), `func_801083B4` (st10), `func_80106FCC` (st11) | `Stg_step_angle_away` | behaviour: step the stored angle away by 0x20 above the distance threshold; MATCHING (m7-famport3) |
 | `func_801086E8` (st0c), `func_8010840C` (st10), `func_80107024` (st11) | `Stg_step_angle_toward` | behaviour: step the stored angle toward its target by up to 0x20; MATCHING (m7-famport3) |
+
+## m7-mainold1 r1
+
+| Symbol / field | Name | Source |
+| --- | --- | --- |
+| `func_8005D528` | `Hud_close_gauge_on_timeout` (proposal) | behaviour: idle timeout changes gauge state 1/2 to 3 with six animation steps unless the inhibit byte is 1. MATCHING; external callers are outside this task's 21-function ownership, so the symbol rename stays a proposal. |
+| `HudRec` +0x0F | `close_inhibit` | behaviour: `func_8005D528` blocks the close transition only when this byte is 1. Existing full 0x24-byte HUD record; no layout change. |
+| `D_800BBD78` | `Hud_work` (proposal) | behaviour: six 0x24-byte HUD records, reset by `func_8005C258`; other users are outside the pool. |

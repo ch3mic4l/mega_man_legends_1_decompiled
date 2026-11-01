@@ -9363,7 +9363,8 @@ void func_8005D4F8(void) {
 
 extern u8 D_800BBD87[]; /* extent unknown; incomplete array preserves absolute addressing */
 
-/* Idle timeout of the menu cursor: unless D_800BBD87 is 1, a D_800BBD85 of 1 or 2 becomes 3 and D_800BBD81 becomes 6. */
+/* On the menu cursor idle timeout, closes an open/opening HUD gauge with six animation steps.
+ * The HUD record's close_inhibit byte blocks the request when it is 1; makes no calls. */
 void func_8005D528(void) {
     HudRec* hud = &D_800BBD78[0].rec[0];
     if (hud->close_inhibit != 1 && (u32)(hud->gauge - 1) < 2) {
