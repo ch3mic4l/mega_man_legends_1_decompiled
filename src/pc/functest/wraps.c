@@ -2078,3 +2078,46 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_func_80048D08, __real_func_80048D08), "map 
 
 _Static_assert(FT_SAME_TYPE(__real_func_80048D08, func_80048D08), "map production prototype");
 _Static_assert(FT_SAME_TYPE(__real_func_800334C4, func_800334C4), "pose production prototype");
+
+FtOuterProduct *ft_hook_OuterProduct0;
+FtVectorNormal *ft_hook_VectorNormal;
+FtNormalColour *ft_hook_NormalColorCol;
+void __real_OuterProduct0(VECTOR *, VECTOR *, VECTOR *);
+s32 __real_VectorNormal(VECTOR *, VECTOR *);
+void __real_NormalColorCol(SVECTOR *, CVECTOR *, CVECTOR *);
+void __wrap_OuterProduct0(VECTOR *a, VECTOR *b, VECTOR *out) {
+    if (ft_hook_OuterProduct0) ft_hook_OuterProduct0(a,b,out); else __real_OuterProduct0(a,b,out);
+}
+s32 __wrap_VectorNormal(VECTOR *in, VECTOR *out) {
+    return ft_hook_VectorNormal ? ft_hook_VectorNormal(in,out) : __real_VectorNormal(in,out);
+}
+void __wrap_NormalColorCol(SVECTOR *in, CVECTOR *rgb, CVECTOR *out) {
+    if (ft_hook_NormalColorCol) ft_hook_NormalColorCol(in,rgb,out); else __real_NormalColorCol(in,rgb,out);
+}
+_Static_assert(FT_SAME_TYPE(__real_OuterProduct0, OuterProduct0), "cross product production prototype");
+_Static_assert(FT_SAME_TYPE(__wrap_OuterProduct0, OuterProduct0), "cross product wrapper prototype");
+_Static_assert(FT_SAME_TYPE(*ft_hook_OuterProduct0, OuterProduct0), "cross product hook prototype");
+_Static_assert(FT_SAME_TYPE(__real_VectorNormal, VectorNormal), "normal production prototype");
+_Static_assert(FT_SAME_TYPE(__wrap_VectorNormal, VectorNormal), "normal wrapper prototype");
+_Static_assert(FT_SAME_TYPE(*ft_hook_VectorNormal, VectorNormal), "normal hook prototype");
+_Static_assert(FT_SAME_TYPE(__real_NormalColorCol, NormalColorCol), "colour production prototype");
+_Static_assert(FT_SAME_TYPE(__wrap_NormalColorCol, NormalColorCol), "colour wrapper prototype");
+_Static_assert(FT_SAME_TYPE(*ft_hook_NormalColorCol, NormalColorCol), "colour hook prototype");
+
+/* Camera fixture hooks are inactive for every other test. */
+FtTransposeMatrix *ft_hook_TransposeMatrix;
+FtApplyMatrixLV *ft_hook_ApplyMatrixLV;
+MATRIX *__real_TransposeMatrix(MATRIX *, MATRIX *);
+VECTOR *__real_ApplyMatrixLV(MATRIX *, VECTOR *, VECTOR *);
+MATRIX *__wrap_TransposeMatrix(MATRIX *in, MATRIX *out) {
+    return ft_hook_TransposeMatrix ? ft_hook_TransposeMatrix(in, out) : __real_TransposeMatrix(in, out);
+}
+VECTOR *__wrap_ApplyMatrixLV(MATRIX *m, VECTOR *in, VECTOR *out) {
+    return ft_hook_ApplyMatrixLV ? ft_hook_ApplyMatrixLV(m, in, out) : __real_ApplyMatrixLV(m, in, out);
+}
+_Static_assert(FT_SAME_TYPE(__real_TransposeMatrix, TransposeMatrix), "transpose production prototype");
+_Static_assert(FT_SAME_TYPE(__wrap_TransposeMatrix, TransposeMatrix), "transpose wrapper prototype");
+_Static_assert(FT_SAME_TYPE(*ft_hook_TransposeMatrix, TransposeMatrix), "transpose hook prototype");
+_Static_assert(FT_SAME_TYPE(__real_ApplyMatrixLV, ApplyMatrixLV), "apply production prototype");
+_Static_assert(FT_SAME_TYPE(__wrap_ApplyMatrixLV, ApplyMatrixLV), "apply wrapper prototype");
+_Static_assert(FT_SAME_TYPE(*ft_hook_ApplyMatrixLV, ApplyMatrixLV), "apply hook prototype");

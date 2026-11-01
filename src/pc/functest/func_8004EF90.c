@@ -62,14 +62,14 @@ static BRes model(const BIn *in) {
         return r;
     }
     cy = v0 / dx;
-    a3 = x0 + cx;
+    a3 = (s32)((u32)x0 + (u32)cx);
     if (!(a3 < in->px))
         return r;
-    a2 = x1 - cx;
-    a1 = y0 + cy;
+    a2 = (s32)((u32)x1 - (u32)cx);
+    a1 = (s32)((u32)y0 + (u32)cy);
     if (!(in->px < a2))
         return r;
-    v1 = y1 - cy;
+    v1 = (s32)((u32)y1 - (u32)cy);
     if (!(a1 < in->py) || !(in->py < v1))
         return r;
     r.wrote = 1;
@@ -174,6 +174,32 @@ static const BFix fixtures[] = {
     ROW(0, 100, 0, 100, 0x8000, 0, 0, 0, 0, 50, 1, 0x8000, 100, 0, 100, 1, 0x8000, 49, 100, 51),
 };
 
+/* At py 0/1/2 the thin box's first low-word quotient passes immediately below,
+ * through and above an overflowing edge sum; also reverse and transpose the box.
+ * All twelve literal cases reject the point and leave the complete image alone. */
+static void wrapped_edges(void) {
+    int reverse, transpose, py;
+    for (reverse = 0; reverse < 2; reverse++) {
+        for (transpose = 0; transpose < 2; transpose++) {
+            for (py = 0; py <= 2; py++) {
+                s32 lo = reverse ? 32767 : -32768;
+                s32 hi = reverse ? -32768 : 32767;
+                BIn in = transpose ? bt_mk(&T, 0, -32768, -32767, lo, hi, 0, 0, 0, 0, py, 0, 0, 0)
+                                   : bt_mk(&T, 0, lo, hi, -32768, -32767, 0, 0, 0, 0, 0, py, 0, 0);
+                BRes m = model(&in);
+                u8 snap[BT_IMG_LEN], got[BT_IMG_LEN];
+                s32 ret;
+                FT_CHECK(!m.trap && m.ret == 0 && !m.wrote);
+                bt_snapshot(snap, &in);
+                bt_load(snap);
+                ret = call_c((s16 *)(ps1ram + BT_BOX_OFF), 0);
+                bt_read(got);
+                FT_CHECK(ret == 0 && memcmp(snap, got, BT_IMG_LEN) == 0);
+            }
+        }
+    }
+}
+
 void functest_func_8004EF90(void) {
     size_t i;
 
@@ -188,6 +214,7 @@ void functest_func_8004EF90(void) {
     bt_ncontrols = 0;
     bt_controls(&T, fixtures, (int)(sizeof(fixtures) / sizeof(fixtures[0])));
     FT_CHECK(bt_ncontrols >= 6 * (int)(sizeof(fixtures) / sizeof(fixtures[0])));
+    wrapped_edges();
     bt_sweeps(&T);
     /* both outcomes were reached, some random cases overflowed 32 bits (the model alone judged them), a zero extent was seen and skipped */
     FT_CHECK(bt_nret[0] > 100 && bt_nret[1] > 100);
