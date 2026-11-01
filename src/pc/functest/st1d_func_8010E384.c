@@ -16,6 +16,7 @@
 #include "functest.h"
 
 #include "common.h"
+#include "ovl/stgrec.h"
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
@@ -26,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_8010E384(void *rec);
+void st1d__func_8010E384(StgRec *rec);
 
 #define O_REC 0x0016D000u /* the record (0x400 bytes) */
 #define O_TBL 0x00114E94u /* D_80114E94: the handler table, four entries used */
@@ -49,7 +50,7 @@ static unsigned h_calls;
 static void *h_arg;
 static unsigned h_n;
 static u32 h_off[2], h_val[2];
-static void ae_hand(unsigned k, void *rec) {
+static void ae_hand(unsigned k, StgRec *rec) {
     unsigned i;
 
     h_calls++;
@@ -58,11 +59,11 @@ static void ae_hand(unsigned k, void *rec) {
     for (i = 0; i < h_n; i++)
         ((u8 *)rec)[h_off[i]] = (u8)h_val[i];
 }
-static void ae_h0(void *rec) { ae_hand(0, rec); }
-static void ae_h1(void *rec) { ae_hand(1, rec); }
-static void ae_h2(void *rec) { ae_hand(2, rec); }
-static void ae_h3(void *rec) { ae_hand(3, rec); }
-static void (*const ae_hs[4])(void *) = {ae_h0, ae_h1, ae_h2, ae_h3};
+static void ae_h0(StgRec *rec) { ae_hand(0, rec); }
+static void ae_h1(StgRec *rec) { ae_hand(1, rec); }
+static void ae_h2(StgRec *rec) { ae_hand(2, rec); }
+static void ae_h3(StgRec *rec) { ae_hand(3, rec); }
+static StgFn *const ae_hs[4] = {ae_h0, ae_h1, ae_h2, ae_h3};
 static const Ps1FnEntry r4_e[] = {{A_HANDLER + 0x00, (void (*)(void))ae_h0}, {A_HANDLER + 0x40, (void (*)(void))ae_h1},
                                   {A_HANDLER + 0x80, (void (*)(void))ae_h2}, {A_HANDLER + 0xC0, (void (*)(void))ae_h3}};
 static const char *const r4_n[] = {"ae_h0", "ae_h1", "ae_h2", "ae_h3"};
@@ -102,7 +103,7 @@ static void ae_model(unsigned flaw) {
 
     k = (flaw == F_IDX0B) ? ae_rd8(r + 0xB) : ae_rd8(r + 0xA);
     w = ae_rd32(O_TBL + 4 * k);
-    ae_hs[((w - A_HANDLER) >> 6) & 3](ps1ram + r);
+    ae_hs[((w - A_HANDLER) >> 6) & 3]((StgRec *)(ps1ram + r));
     if (ae_rd8(r + 3) != (flaw == F_KIND3 ? 3u : 2u))
         return;
     v = (s8)ae_rd8(r + 0x387);
@@ -149,7 +150,7 @@ static int ae_same_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(snap_scr, g_scratch, PS1_SCRATCH_SIZE);
     h_calls = 0;
     h_arg = NULL;
-    st1d__func_8010E384(ps1ram + O_REC);
+    st1d__func_8010E384((StgRec *)(ps1ram + O_REC));
     cc = h_calls;
     ac = h_arg;
     memcpy(img_c, ps1ram, PS1_RAM_SIZE);
@@ -246,7 +247,7 @@ static int ae_lit(const char *what, int kind, int counter, int b64, int b65, int
     ae_wr16(O_REC + 0x15E, 0x5555);
     h_n = 0;
     h_calls = 0;
-    st1d__func_8010E384(ps1ram + O_REC);
+    st1d__func_8010E384((StgRec *)(ps1ram + O_REC));
     if (h_calls != 1 || ae_last_hand() != (unsigned)state + 1) {
         fprintf(stderr, "st1d func_8010E384: literal (%s): handler calls %u, handler %u (want %d)\n", what, h_calls, ae_last_hand(), state + 1);
         ok = 0;
