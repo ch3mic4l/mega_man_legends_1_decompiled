@@ -744,9 +744,10 @@ extern u16 D_800C0C2A[];
 u8 *func_80031418(void);
 
 #ifdef NON_MATCHING
-/* Frame counter D_800C4C54 (+1 per call): at 900 sets rec f04 = 6; every 300 frames allocates a pool slot (func_80031418) and
- * marks it f0 = 1, f2 = 8, f8 = 2. Then narrows the two button masks D_800C0C26/2A to the player's pad bits (mask 0x09 kept)
- * and drops the left/right bits when the stick Y is past +-0xC8. */
+/* Advances the stage frame counter; 900 ends this step, and each 300th frame
+ * spawns a pool object. Narrows both pad masks to player actions and stick limits.
+ * FUNCTIONAL: an honest scalar-counter pointer is still 3 lines / score 65 off
+ * (404 / 404 B); the final flag reload moves before its preceding store. */
 void func_80101604(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u8 *slot;
