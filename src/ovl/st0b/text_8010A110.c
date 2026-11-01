@@ -6430,7 +6430,7 @@ void func_80116728(StgRec *rec) {
             func_80117A74();
         }
         pl = (PL_WORK *)D_800B51B0;
-        *(s8 *)&pl->f449 = -1;
+        pl->f449 = 0xFF;
         pl->f00 |= 3;
         if (rec->f03 == 0) {
             pl->pos.x = 0x3200;
