@@ -174,6 +174,12 @@ extern int ft_st05_fade_wrap; /* st05_func_80125880 opts into FTG_E3F0 */
 extern int ft_st06_event_wrap; /* st06_func_80103438 / 8011EEBC opt into FTG_E3F0 */
 extern int ft_st1a_wrap; /* gates shared main wrappers for st1a, st0e and st13 tests */
 extern u8 *ft_eae8_ret; /* st06_func_801067CC.c: what func_8001EAE8 returns while ft_st1a_wrap is set (NULL elsewhere) */
+/* st08_func_8010BECC: private hook, inactive for every other fixture. */
+extern FtGenHook *ft_hook_st08_hit;
+/* st13_func_80102280: private typed call boundaries. */
+extern FtGenHook *ft_hook_st13_hit;
+enum { FTG_ST13_MOVE = 5101, FTG_ST13_HIT, FTG_ST13_CHECK };
+enum { FTG_ST08_BCBC = 5001, FTG_ST08_BD3C, FTG_ST08_31418 };
 extern FtGenHook *ft_hook_debris; /* Stage_idx_debris.c: its own hook for the pool allocator, func_800398F8, rcos and rsin */
 enum {
     FTG_42238 = 1, FTG_42314, FTG_1F1DC, FTG_E6C0, FTG_A008, FTG_30150, FTG_DE84, FTG_63BA8, FTG_ENQ2, FTG_B314, FTG_53A08, FTG_53A30, FTG_DA8C, FTG_DCD0, FTG_F158, FTG_D854, FTG_D464,
@@ -510,6 +516,9 @@ typedef MATRIX *FtTransposeMatrix(MATRIX *, MATRIX *);
 typedef VECTOR *FtApplyMatrixLV(MATRIX *, VECTOR *, VECTOR *);
 extern FtTransposeMatrix *ft_hook_TransposeMatrix;
 extern FtApplyMatrixLV *ft_hook_ApplyMatrixLV;
+/* st05 route-step selectors: exact s16 production return, forwarding when idle. */
+typedef s16 FtSt05Direction(StgRec *);
+extern FtSt05Direction *ft_hook_st05_direction, *ft_hook_st05_alternate;
 
 extern int ft_st0c_walker_wrap;
 extern int ft_famport2_actor_wrap;

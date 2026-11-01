@@ -49,7 +49,7 @@ Overlay entries (all one use or one field of the early pointer; the asm confirms
 
 | Function(s) | Unit | Figure | Why it stays |
 |---|---|---|---|
-| `func_80106B78` | st09 | `rec->sub.flags` direct: 192 vs 204 B, score 369 | single use |
+| `Stg_turn_toward_player` | st09 | `rec->sub.flags` direct: 192 vs 204 B, score 369 | single use |
 | `func_8010E94C` | st09 | direct: 220 vs 232 B, score 374 | single use |
 | `func_8010F7BC` | st14 | `rec+0x4E0`, one use (+0x94) | single use |
 | `func_80105C0C` (st11), `func_801072D0` (st0c), `func_8010A350` (st0a), `func_80106FF4` (st10) | | `rec+0x2E8`, one use (+0x46) | single use |
