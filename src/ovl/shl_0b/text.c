@@ -319,7 +319,7 @@ void func_800D8E64(ShlFxRec *arg0, s32 arg1) {
  * f0D = D_800D8F98[fD0 of the SHL record], and the 8 bytes at +0x14 of the SHL record are copied to its f38. */
 void func_800D8EF4(u8 *rec) {
     StgFx *fx;
-    u8 b;
+    u32 b;
 
     fx = (StgFx *)func_80031618();
     if (fx != NULL) {
