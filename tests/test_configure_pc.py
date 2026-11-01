@@ -713,6 +713,7 @@ def test_main_needs_a_built_matching_tree(tmp_path, capsys, monkeypatch):
 def test_sdl3_is_configured_static_release_without_tests():
     cmd = build_sdl3.configure_command(Path("bin/sdl3-src"), Path("build/pc/sdl3"), Path("build/pc/sdl3/install"))
     assert cmd[:6] == ["cmake", "-S", "bin/sdl3-src", "-B", "build/pc/sdl3", "-G"] and cmd[6] == "Ninja"
+    assert "--fresh" in cmd  # a stale cache must not outlive an OS upgrade
     for opt in ("-DCMAKE_BUILD_TYPE=Release", "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TESTS=OFF",
                 "-DSDL_EXAMPLES=OFF", "-DCMAKE_INSTALL_PREFIX=build/pc/sdl3/install"):
         assert opt in cmd
