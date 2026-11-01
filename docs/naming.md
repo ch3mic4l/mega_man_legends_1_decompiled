@@ -2508,3 +2508,5 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st14 `0x8010C5D4` (`func_8010C5D4`) | `Stg_snapshot_anim_step`; `gStgSnapshotHandlers` | func / data | behaviour: snapshots animation and transform, dispatches the state, selects or advances animation, then runs the mask 0x08 update. MATCHING (m7-stageasm51); real +328 flags/random record and readable locals. |
 
 | m7-stageasm51 | st02 `func_80100524` → `Stg_scene_phase_step`; `func_80100694` → `Stg_scene_link_flags_init`; `func_80100B6C` → `Stg_scene_pair_spawn`; `func_80100F88` → `Stg_scene_effect_step`; `func_801018DC` → `Stg_scene_pair_start` | proposed, FUNCTIONAL | behaviour: first-frame record/display setup, linked flags, paired spawns and timed effects; `scene` and `phase` locals clarify their roles. Shared globals retain their uncertain scene roles. |
+
+| m7-stageasm51 | st02 `func_8010469C` → `Stg_glow_quads_draw`; `func_80105AB8` → `Stg_rotating_effect_step` | proposed, FUNCTIONAL | behaviour: textured glow quads and rotating falling effect; named entry, quad, scale, matrix and fixed angle locals. Packet scheduling and unused-frame devices prevent promotion. |
