@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80115270(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end);
+void st0b__func_80115270(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end);
 
 #define POOL_OFF 0x000A3B40u /* D_800A3B40: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
@@ -187,7 +187,7 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, s3
     model_run(exp_ram, tail_model, seed, kind, idx, count, keep_ram + POS_OFF, start, end, 0);
 
     psyq_srand(seed);
-    st0b__func_80115270(kind, idx, count, ps1ram + POS_OFF, start, end);
+    st0b__func_80115270(kind, idx, count, (s16 *)(ps1ram + POS_OFF), start, end);
     for (k = 0; k < TAIL; k++)
         tail_got[k] = psyq_rand();
 
