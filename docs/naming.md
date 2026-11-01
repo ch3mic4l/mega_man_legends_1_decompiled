@@ -2565,7 +2565,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | `st09/text_8010A13C` `func_801110E8` | `Stg_turn_toward_player` | proposed func | behaviour: turn toward the player over twelve steps; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
 
-| `st08/text_801077AC` `func_80108F00` | `Stg_step_steering_motion` | proposed func | behaviour: advance actor steering motion and decay; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
+| `st08/text_801077AC` `func_80108F00` | `Stg_step_steering_motion` | proposed func | behaviour: advance actor steering motion and decay; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols; measured unsigned-byte cast retained (1 differing line) |
 
 | `st08/text_8010B248` `func_8010F32C` | `Stg_unpack_record_bytes` | proposed func | behaviour: unpack record words into consecutive bytes; m7-stageasm53: family rename needs the same name in foreign overlays; deferred to preserve lane ownership; unknown actor/global roles keep existing symbols |
 

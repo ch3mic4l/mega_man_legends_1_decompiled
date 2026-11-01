@@ -1130,6 +1130,7 @@ void func_80108F00(StgRec *rec) {
         if (sub->fC & 0x2000000) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
+            /* NEEDED unsigned byte: removing the cast changes 1 line. */
             if ((u8)rec->fAC != 0) {
                 func_800322A8((u8 *)rec, 0, 0);
                 rec->f0B = 0;
