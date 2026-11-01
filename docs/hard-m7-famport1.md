@@ -4,9 +4,9 @@ Figures are device-free FUNCTIONAL forms, differing lines and built / expected b
 
 | Function | Form | Lines | Bytes |
 |---|---|---:|---:|
-| st0c `func_801086E8` | target-minus-current, signed absolute distance | 8 | 84 / 88 |
-| st10 `func_8010840C` | same | 8 | 84 / 88 |
-| st11 `func_80107024` | same | 8 | 84 / 88 |
+| st0c `func_801086E8` | target-minus-current, signed absolute distance | 8 | 84 / 88; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
+| st10 `func_8010840C` | same | 8 | 84 / 88; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
+| st11 `func_80107024` | same | 8 | 84 / 88; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
 | st0c `func_801083C4` | unsigned shifts, typed effect bridge, byte clear | 30 | 244 / 260 |
 | st10 `func_801080E8` | same | 30 | 244 / 260 |
 | st11 `func_80106D00` | unsigned shifts, direct typed effect call, byte clear | 29 | 244 / 260 |
@@ -14,9 +14,9 @@ Figures are device-free FUNCTIONAL forms, differing lines and built / expected b
 | st17 `func_801105F8` | same | 22 | 224 / 224 |
 | st0d `func_8010B29C` | defined packet halfword, byte-safe record words, PS1-addressed table | 145 | 408 / 620 |
 | st0d `func_8010B6E8` | defined packet halfword and byte-safe record words | 118 | 484 / 660 |
-| st0c `func_80108690` | target-minus-current, signed absolute distance | 8 | 84 / 88 |
-| st10 `func_801083B4` | same | 8 | 84 / 88 |
-| st11 `func_80106FCC` | same | 8 | 84 / 88 |
+| st0c `func_80108690` | target-minus-current, signed absolute distance | 8 | 84 / 88; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
+| st10 `func_801083B4` | same | 8 | 84 / 88; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
+| st11 `func_80106FCC` | same | 8 | 84 / 88; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
 
 The farm permuter `vv2fryxd` produced score zero only with an empty `do { ... } while (0)` scheduling device; that form was rejected. The assembly-derived test `famport1_angles_toward` covers all three copies.
 
