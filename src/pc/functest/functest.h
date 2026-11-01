@@ -347,6 +347,9 @@ void functest_st14_func_8010A948(void);
 void functest_st14_func_8010AA10(void);
 void functest_st14_func_8010A5F8(void);
 void functest_st14_func_8010CDB0(void);
+void functest_st14_Stg_snapshot_anim_step(void);
+void functest_st14_func_8010E03C(void);
+void functest_st14_Stg_countdown_gate_step(void);
 void functest_st14_func_80105D28(void);
 void functest_st1a_func_80117B0C(void);
 void functest_st1a_func_8011C080(void);
@@ -394,6 +397,7 @@ void functest_st05_func_8010A9EC(void);
 void functest_st05_func_80122C54(void);
 void functest_st05_func_80118FF8(void);
 void functest_st05_func_8010FE4C(void);
+void functest_st05_func_80115430(void);
 void functest_st05_func_80116A2C(void);
 void functest_st05_func_8011B0B4(void);
 void functest_st17_func_8010A7E4(void);
@@ -436,6 +440,8 @@ void functest_st00_func_801159F8(void);
 void functest_st00_func_8010D9A8(void);
 void functest_st00_func_801129D4(void);
 void functest_st02_func_80100524(void);
+void functest_st02_func_80100B6C(void);
+void functest_st02_func_80105AB8(void);
 void functest_st02_func_80100F88(void);
 void functest_st02_func_80102ADC(void);
 void functest_st02_func_8010348C(void);
@@ -608,8 +614,16 @@ void functest_st0a_func_80101F80(void);
 void functest_st14_func_8010C39C(void);
 void functest_st14_func_801059A8(void);
 void functest_st14_func_80112868(void);
+void functest_st09_Stg_turn_toward_player(void);
+void functest_st04_func_801076F0(void);
+void functest_st05_func_80106564(void);
+void functest_st05_func_80110214(void);
+void functest_st08_func_80108040(void);
+void functest_st05_func_8010CE38(void);
 
 void functest_st0a_func_801099DC(void);
+
+void functest_func_8005D528(void);
 
 #endif
 
@@ -620,3 +634,11 @@ void functest_st0e_func_801080AC(void);
 void functest_st0e_func_80105228(void);
 
 void functest_st0e_func_80107C94(void);
+
+void functest_st08_func_80106254(void);
+
+void functest_st05_func_80101420(void);
+void functest_st04_func_801061D8(void);
+void functest_st05_func_801139EC(void);
+void functest_st05_Stg_init_animation_block(void);
+void functest_st05_func_8011CC64(void);

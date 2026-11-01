@@ -962,14 +962,11 @@ void func_80105658(ObjHdr *obj) {
     *(u32 *)((u8 *)tail + 0x14) = 0; /* PS1-layout */
 }
 
-/* Sets up an actor of this stage (`actor` is its record; caller not traced): clears its motion words, marks it live (f00 bit 1), writes the pair of bytes
- * D_8011E948 / D_8011E949 at the index (byte +0xD) * 2 (the first from the scratchpad's first byte, the second 0), looks its entry up (func_8002F9C4), fills the
- * sub-record at +0x348 (the flags 0xEE, the words at +0x37C and +0x384 = 0x1000, the clears at +0x34C..+0x360, the +0x36C pair through func_80036478 from the per-kind
- * record D_80098844[byte +2], and the halfword +0x38C = -0x32). It takes the hit points f6E / fB0 / fB2 from byte +8 of that per-kind record, puts the height 0x32
- * above the ground (func_80048E6C), sets f08 = 1, f09 = 1, selects animation 0xC (func_800322A8) and the colour f15E = 0x4210. What the sub-record's fields stand
- * for is not decoded. Proposed name: Stg09_actor_init_a (docs/naming.md). */
+/* Initializes the actor's flags, collision tail and hit points from its kind
+ * record, then places it 0x32 above the ground and starts animation 0x0C.
+ * It also records the scratchpad byte in the per-slot stage table. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80105870.c); not matched, 9-11 differing lines (docs/hard-m7-stops9.md). */
+/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80105870.c); not matched, 17 differing lines (docs/hard-m7-stageasm49.md). */
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8011E948[];

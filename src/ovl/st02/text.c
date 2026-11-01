@@ -234,18 +234,21 @@ extern s32 D_800BBAD0;
 extern u32 D_8010A5D8;
 extern u32 D_8010A5DC;
 
+/* Scene handler: initializes the linked record and display controls on frame zero,
+ * then interpolates their positions and shared phase during the first 180 frames.
+ * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown. */
 #ifdef NON_MATCHING
-void func_80100524(StgHdlRec *h) {
+void func_80100524(StgHdlRec *scene) {
     StgRec *rec;
-    u32 temp;
+    u32 phase;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         D_800BBA90 = 3;
         D_800BBAC8 = 3;
         D_800BBB00 = 0;
         D_800BBA98 = 0xF00000;
         D_800BBAD0 = 0xF00000;
-        rec = PS1_P(StgRec, ((StgRec *)h)->f30);
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
         D_8010A5D8 = 0x500000;
         D_8010A5DC = 0xFF060000;
         rec->f09 = 6;
@@ -257,15 +260,15 @@ void func_80100524(StgHdlRec *h) {
         PS1_P(StgRec, D_8010A5D4)->f0D = 1;
         D_8010A5E4 = 1;
     }
-    if (((StgRec *)h)->f10 < 0xB4) {
+    if (((StgRec *)scene)->f10 < 0xB4) {
         D_800BBA98 += (s32)0xFFFEAAAB;
         D_800BBAD0 += (s32)0xFFFEAAAB;
-        temp = D_8010A5DC + 0x15555;
-        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = temp >> 16; /* PS1-layout: the high half of f1C */
-        D_8010A5DC = temp;
+        phase = D_8010A5DC + 0x15555;
+        *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = phase >> 16; /* PS1-layout: the high half of f1C */
+        D_8010A5DC = phase;
         D_8010A5E4 = 1;
         D_8010A5F4 = 1;
-        D_8010A5F0 = ((StgRec *)h)->f10 * 96 / 180;
+        D_8010A5F0 = ((StgRec *)scene)->f10 * 96 / 180;
         D_8010A5EC = D_8010A5F0;
         D_8010A5E8 = D_8010A5F0;
     }
@@ -287,9 +290,9 @@ extern s8 D_800BBCF0;
  * and D_800BBCF0 to 1, clears f0D of the record at D_8010A5D4 and calls func_80105884 with the word at +0x30 and the constants 0x3E8, 0 and
  * -0x1F4. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: device-free plain form, 15 lines off (score 395): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
-void func_80100694(StgHdlRec *h) {
-    StgRec *rec = (StgRec *)h;
+/* FUNCTIONAL: device-free plain form, 16 lines off, 148 / 148 B (stageasm51): the original loads the constant 3 before the branch and shares the register for both stores, which only a constant parked in a local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_80100694. */
+void func_80100694(StgHdlRec *scene) {
+    StgRec *rec = (StgRec *)scene;
     if (rec->f10 == 0) {
         D_8010A5E4 = 0;
         PS1_P(StgRec, D_8010A5D4)->f0D = 0;
@@ -526,21 +529,21 @@ u8 * func_80104448(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 /* Scene step of the st02 handler: on its first frame (f10 == 0) it enters mode 1, clears D_800BBCC0, sets flag bit 1 of the f2C record and clears
  * it on the f30 record, resets the five D_8010A5xx counters, starts the 0x40/0x80 effect and places two 0x18-byte records at fixed positions. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80100B6C(StgHdlRec *h) {
+/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. An assembly-derived fixture now checks both spawns, aliasing, flags and call order (513 checks). */
+void func_80100B6C(StgHdlRec *scene) {
     s16 spawn_pos[3];
     u8 *obj_a;
     u8 *obj_b;
     s32 mask;
     s32 flags;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(1);
         D_800BBCC0 = 0;
         /* matching form: the raw read of f2C (not the field) keeps the load after the global store */
-        obj_a = PS1_P(u8, *(u32 *)((u8 *)h + 0x2C)); /* PS1-layout */
+        obj_a = PS1_P(u8, *(u32 *)((u8 *)scene + 0x2C)); /* PS1-layout */
         *obj_a |= 2;
-        obj_b = PS1_P(u8, ((StgRec *)h)->f30);
+        obj_b = PS1_P(u8, ((StgRec *)scene)->f30);
         mask = ~2; /* matching form: the original keeps -3 in a register (s0), shared by the clear below and the 5th argument of func_80104448 */
         flags = *obj_b & mask; /* matching form: the clear through a word-wide local keeps the register and (a plain `*p &= mask` folds to andi 0xFD) */
         *obj_b = flags;
@@ -689,16 +692,16 @@ extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL (m7-stageasm19): equivalence checked against the asm by the native test src/pc/functest/st02_func_80100F88.c. Best device-free form: 328 B vs 332 B, 35 lines off (score 1690/1700):
- * the target keeps the mask -3 in one register for the four `and`s and reuses one pointer register, which needs a mask local (the sibling func_80100A28 carries `s32 mask = ~2`) or raw word stores
- * (docs/hard-m7-sweep88.md, docs/hard-m7-sw29.md, docs/hard-m7-stageasm19.md). Init when f10 == 0 (the record at f30 reset, the globals cleared, bit 1 cleared on four records and set on f30); every call: D_800BBC02 -= 6,
- * and func_80105724(f30, 0x190, -0x64, 0x12C, 1) when the low three bits of the scratchpad halfword at 2 are all set. */
-void func_80100F88(StgHdlRec *h) {
+/* FUNCTIONAL: 37 lines, 328 / 332 B; mask allocation and record access differ.
+ * Initializes the linked record, clears mask 0x02 on four others, and changes the
+ * scene controls on frame zero; every frame lowers D_800BBC02 and conditionally
+ * spawns an effect from the scratchpad flags. Its fixture models the assembly. */
+void func_80100F88(StgHdlRec *scene) {
     StgRec *rec;
 
-    if (((StgRec *)h)->f10 == 0) {
+    if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
-        rec = PS1_P(StgRec, ((StgRec *)h)->f30);
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
         rec->f09 = 1;
         rec->f1C = 0;
         rec->f20 = 0;
@@ -710,15 +713,15 @@ void func_80100F88(StgHdlRec *h) {
         D_800BBBE8 = 0;
         D_800BBBE4 = 0;
         D_800BBC02 = -0x200;
-        *PS1_P(u8, ((StgRec *)h)->f24) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)h)->f28) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)h)->f2C) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)h)->f34) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)h)->f30) |= 2;
+        *PS1_P(u8, ((StgRec *)scene)->f24) &= 0xFD;
+        *PS1_P(u8, ((StgRec *)scene)->f28) &= 0xFD;
+        *PS1_P(u8, ((StgRec *)scene)->f2C) &= 0xFD;
+        *PS1_P(u8, ((StgRec *)scene)->f34) &= 0xFD;
+        *PS1_P(u8, ((StgRec *)scene)->f30) |= 2;
     }
     D_800BBC02 -= 6;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
-        func_80105724(((StgRec *)h)->f30, 0x190, -0x64, 0x12C, 1);
+        func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }
 }
 
@@ -1045,20 +1048,20 @@ void func_8010189C(StgHdlRec *h) {
  * Not matched without a device: the original keeps -3 in one register for the three masks and the first call's fifth
  * argument; a literal ~2 folds the masks to andi 0xFD and loads -3 again for the call (a local holding -3 matches). */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form, 14 lines off and 4 bytes longer (docs/hard-m7-stageasm19.md); the PS1 build is INCLUDE_ASM. Equivalence: src/pc/functest/st02_func_801018DC.c. */
-void func_801018DC(StgHdlRec *h) {
+/* FUNCTIONAL: device-free form, 14 lines off, 256 / 256 B (docs/hard-m7-stageasm19.md); the PS1 build is INCLUDE_ASM. Equivalence: src/pc/functest/st02_func_801018DC.c. */
+void func_801018DC(StgHdlRec *scene) {
     s16 spawn_pos[3];
     u8 *obj;
     s32 bits;
 
-    if (((StgRec *)h)->f10 == 0) {
-        obj = PS1_P(u8, ((StgRec *)h)->f28);
+    if (((StgRec *)scene)->f10 == 0) {
+        obj = PS1_P(u8, ((StgRec *)scene)->f28);
         bits = *obj & ~2;
         *obj = bits;
-        obj = PS1_P(u8, ((StgRec *)h)->f28);
+        obj = PS1_P(u8, ((StgRec *)scene)->f28);
         bits = *obj & ~2;
         *obj = bits;
-        obj = PS1_P(u8, ((StgRec *)h)->f28);
+        obj = PS1_P(u8, ((StgRec *)scene)->f28);
         bits = *obj & ~2;
         *obj = bits;
         spawn_pos[0] = 0x12C;
@@ -1071,7 +1074,7 @@ void func_801018DC(StgHdlRec *h) {
         func_80104448(spawn_pos, 0x30, 1, 0x1E, -2, 1);
         func_801002C8(3);
     }
-    if (((StgRec *)h)->f10 == 0x3B) {
+    if (((StgRec *)scene)->f10 == 0x3B) {
         func_8002EE90(0x40, 0x80);
     }
 }

@@ -1942,15 +1942,17 @@ extern u8 D_800C4C53;
 extern s32 D_800C4C58;
 s32 func_8001A050(s32 id, StgPos *pos);
 
-/* Hit reaction. Saves pos2/fix2/rot2. If bit 0x20000000 of the word at +0x350 is set it plays sound 0x160, counts D_800C4C58 up, takes a pool
- * record (func_80031518; when it gets one, sets its bytes 0 and 2), sets D_800C4C53, sets the velocity f44/f46/f48 from rsin/rcos of the bearing
- * to the player (func_80031198) with f46 = -0x10, and advances f09. Otherwise, if pos.x > 0 it subtracts 0x14 from it, else it sets pos.x to 0.
- * Then refreshes fix from pos, calls func_80105B9C, steps the animation (func_80032488) and draws (func_8002C8CC). */
+/* Copy motion history, then slide toward the origin or react to mask 0x20000000.
+ * A hit counts the scene event, optionally spawns a marker and sets velocity
+ * toward the player; both paths update collision, animation and drawing.
+ * Proposed name: Stg_react_or_slide_actor. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: 10 lines differ, 460 / 456 B. A fresh genuine movement view
+ * without the early single-field tail and with logical coordinate order is
+ * 22 lines / score 1330 / 464 B; retain the closer historical device form. */
 void func_80105D54(StgRec *rec) {
-    s32 ang;
-    u8 *p;
+    s32 heading;
+    u8 *child;
     StgRec *tail = (StgRec *)((u8 *)rec + 0x348); /* PS1-layout */
 
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -1959,16 +1961,16 @@ void func_80105D54(StgRec *rec) {
     if (*(u32 *)((u8 *)rec + 0x350) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &rec->pos);
         D_800C4C58 += 1;
-        p = func_80031518();
-        if (p != NULL) {
-            p[0] = 1; /* PS1-layout */
-            p[2] = 0x21; /* PS1-layout */
+        child = func_80031518();
+        if (child != NULL) {
+            child[0] = 1; /* PS1-layout */
+            child[2] = 0x21; /* PS1-layout */
         }
-        ang = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
+        heading = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos);
         D_800C4C53 = 1;
-        rec->f44 = (u32)(rsin(ang) * 0x19) >> 0xB;
+        rec->f44 = (u32)(rsin(heading) * 0x19) >> 0xB;
         rec->f46 = -0x10;
-        rec->f48 = (u32)(rcos(ang) * 0xF) >> 9;
+        rec->f48 = (u32)(rcos(heading) * 0xF) >> 9;
         rec->f09 += 1;
     } else {
         if (rec->pos.x > 0) {
@@ -1991,32 +1993,43 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105D54);
 void func_8003346C(u8 *);
 void func_80033A28(u8 *);
 
+/* Copy the motion history, move, and bounce at the depth or collision limit.
+ * Advance rotation, animation and draw state after either branch.
+ * Proposed name: Stg_update_bouncing_actor. */
 #ifdef NON_MATCHING
-void func_80105F1C(StgRec *arg0) {
-    ((StgMove *)arg0)->pos2 = ((StgMove *)arg0)->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    arg0->pos.x = arg0->pos.x + arg0->f44;
-    arg0->pos.y = arg0->pos.y + arg0->f46;
-    arg0->pos.z = arg0->pos.z + arg0->f48;
-    ((StgMove *)arg0)->fix.x = (u32)(s32)arg0->pos.x << 16;
-    ((StgMove *)arg0)->fix.y = (u32)(s32)arg0->pos.y << 16;
-    ((StgMove *)arg0)->fix.z = (u32)(s32)arg0->pos.z << 16;
-    if (arg0->pos.z >= 0x400 || (*(u32 *)((u8 *)arg0 + 0x350) & 0x04000000)) { /* PS1-layout */
-        func_8001A050((*(u32 *)((u8 *)arg0 + 0x350) & 0x04000000) ? 0x162 : 0x161, &arg0->pos); /* PS1-layout */
-        arg0->f44 = (arg0->f44 < 0) ? -0x50 : 0x50;
-        arg0->f48 = 0;
-        arg0->f46 = -0x3C;
-        arg0->f09 += 1;
+/* FUNCTIONAL: two lines differ, 416 B versus 420 B; an early single-field
+ * tail address would restore the omitted instruction but is a D7 device.
+ * The independent fixture covers engine-call effects and signed boundaries. */
+void func_80105F1C(StgRec *rec) {
+    StgMove *motion = (StgMove *)rec;
+    motion->pos2 = motion->pos;
+    motion->fix2 = motion->fix;
+    motion->rot2 = motion->rot;
+    rec->pos.x = rec->pos.x + rec->f44;
+    rec->pos.y = rec->pos.y + rec->f46;
+    rec->pos.z = rec->pos.z + rec->f48;
+    motion->fix.x = (u32)(s32)rec->pos.x << 16;
+    motion->fix.y = (u32)(s32)rec->pos.y << 16;
+    motion->fix.z = (u32)(s32)rec->pos.z << 16;
+    if (rec->pos.z >= 0x400 || (*(u32 *)((u8 *)rec + 0x350) & 0x04000000)) { /* PS1-layout */
+        func_8001A050((*(u32 *)((u8 *)rec + 0x350) & 0x04000000) ? 0x162 : 0x161, &rec->pos); /* PS1-layout */
+        if (rec->f44 < 0) {
+            rec->f44 = -0x50;
+        } else {
+            rec->f44 = 0x50;
+        }
+        rec->f48 = 0;
+        rec->f46 = -0x3C;
+        rec->f09 += 1;
     } else {
-        func_80105B9C(arg0, (StgRec *)((u8 *)arg0 + 0x348)); /* PS1-layout */
+        func_80105B9C(rec, (StgRec *)((u8 *)rec + 0x348)); /* PS1-layout */
     }
-    arg0->f58 = arg0->f58 + 0x400;
-    func_80032538(arg0);
-    func_80033A28((u8 *)arg0);
-    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = arg0->f58;
-    func_8003346C((u8 *)arg0);
-    func_8002C8CC((u8 *)arg0, 0x28, 0x200, 0);
+    rec->f58 = rec->f58 + 0x400;
+    func_80032538(rec);
+    func_80033A28((u8 *)rec);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->f58;
+    func_8003346C((u8 *)rec);
+    func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_80102498", func_80105F1C);
@@ -2060,17 +2073,16 @@ void func_80106218(StgRec *obj) {
     PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
-/* Initialisation: sets f03 = 0 and bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, &f03) and zeroes the words at +0x44, +0x48, +0x54,
- * +0x58, +0x64 and +0x74 and f70. If rand() & 1 is set it puts pos.x at 0x2BC, f44 at -0x1E and f56 at 0x400, else pos.x at -0x2BC, f44 at
- * 0x1E and f56 at 0xC00. pos.z is 0x258 and pos.y ends at -0x64; fix and fix2 are set to pos shifted left 16 (after pos.y is -1, and again
- * after it is -0x64). f158 = 0x05000500, the word at +0x15C = 0x500 and f15E = 0x4210. It copies 8 bytes from +0x14 to +0x2C and from +0x54
- * to +0x5C, calls func_800322A8(rec, 0, 0), allocates a record with func_80031734 and, if it gets one, sets its bytes 0, 2 and 3 to 1, 0x1F
- * and 0 and stores this record's address at its +0x44. Then it adds 1 to f09. */
+/* Register an object that starts on either side of the scene, facing inward.
+ * Initialize its motion and animation, allocate an optional child and advance
+ * its mode. Proposed name: Stg_init_inward_slide. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: early tail address, separate scale locals and unexplained store
+ * order remain. Independent st08_func_80106254 fixture covers call boundaries,
+ * both random branches and every child-allocation outcome. */
 void func_80106254(StgRec *rec) {
     u8 *tail;
-    u8 *p;
+    u8 *child;
     s32 fx, fy, fz, gx, gy, gz;
 
     rec->f03 = 0;
@@ -2126,12 +2138,12 @@ void func_80106254(StgRec *rec) {
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
     rec->f15E = 0x4210;
     func_800322A8((u8 *)rec, 0, 0);
-    p = func_80031734();
-    if (p != NULL) {
-        p[0] = 1; /* PS1-layout */
-        p[2] = 0x1F; /* PS1-layout */
-        *(u32 *)(p + 0x44) = PS1_A(rec); /* PS1-layout */
-        p[3] = 0; /* PS1-layout */
+    child = func_80031734();
+    if (child != NULL) {
+        child[0] = 1; /* PS1-layout */
+        child[2] = 0x1F; /* PS1-layout */
+        *(u32 *)(child + 0x44) = PS1_A(rec); /* PS1-layout */
+        child[3] = 0; /* PS1-layout */
     }
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
     rec->f09 += 1;

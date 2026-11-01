@@ -212,7 +212,6 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8005C2B8` | `main/game_800485E4` | 154 | 1132 / 1128 | `hard-m7-lane6.md:47` | excluded: over 1,000 B |
 | `func_8005C9BC` | `main/game_800485E4` | 27 | 824 / 824 | `hard-m7-mainninth2.md:13` | excluded: device-bound: unset local / early reset solely for delay slot (docs/hard-m7-mainninth2.md:13) |
 | `func_8005CCF4` | `main/game_800485E4` | 66 | 504 / 520 | `hard-m7-functd7.md:38` | eligible |
-| `func_8005D528` | `main/game_800485E4` | 6 | 76 / 76 | `hard-m7-mainleast1.md:9` | excluded: recent retry: hard-m7-mainleast1.md:9 |
 | `func_8005D6E8` | `main/game_800485E4` | 48 | 124 / 216 | `hard-m7-mainbig4.md:17` | excluded: device-bound: unused frame / artificial byte-offset form (docs/hard-m7-maintenth1.md:11) |
 | `func_8005DE28` | `main/game_800485E4` | 47 | 276 / 276 | `hard-m7-mainleast1.md:13` | excluded: recent retry: hard-m7-mainleast1.md:13 |
 | `func_8005E144` | `main/game_800485E4` | 160 | 2228 / 2228 | `hard-m7-functd7.md:46` | excluded: over 1,000 B; recent retry: hard-m7-maintwentyfifth1.md:9 |

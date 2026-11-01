@@ -531,53 +531,53 @@ typedef struct {
  * half size is the entry size, u/v come from the tile and the colour from the entry. It is linked into the ordering table of D_80098934. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: device-free best form, 7 lines off (468 B, the symbol is 468 B); the original loads the D_80098934 pointer and the prim tag before the clut/tpage stores, which only an early-read local reproduces (docs/hard-m7-stageasm19.md). Its equivalence test is functest st02_func_8010469C. */
-void func_8010469C(StgRec *a) {
-    StgFx *fx = (StgFx *)a;
+void func_8010469C(StgRec *object) {
+    StgFx *fx = (StgFx *)object;
     s32 i;
-    StgGlowEnt *e;
+    StgGlowEnt *entry;
     u32 *prim_ptr;
-    POLY_FT4 *p;
+    POLY_FT4 *quad;
     s32 x;
     s32 y;
-    s32 sc;
-    s32 mx;
-    s32 my;
+    s32 scale;
+    s32 center_x;
+    s32 center_y;
     s32 u;
     u32 *ot;
 
-    if (a->f0D != 0) {
+    if (object->f0D != 0) {
         i = 0;
-        e = (StgGlowEnt *)D_8010A628; /* PS1-layout */
+        entry = (StgGlowEnt *)D_8010A628; /* PS1-layout */
         do {
-            if (e->on != 0) {
-                sc = e->scale;
-                mx = ((fx->f1C - 0xA0) * sc) / 100 + 0xA0;
-                my = (fx->f1E - 0x78) * sc / 100 + 0x78;
+            if (entry->on != 0) {
+                scale = entry->scale;
+                center_x = ((fx->f1C - 0xA0) * scale) / 100 + 0xA0;
+                center_y = (fx->f1E - 0x78) * scale / 100 + 0x78;
                 prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-                p = PS1_P(POLY_FT4, *prim_ptr);
-                *prim_ptr = PS1_A(p + 1);
-                setlen(p, 9);
-                p->code = 0x2E;
-                p->r0 = e->r;
-                p->g0 = e->g;
-                p->b0 = e->b;
-                x = mx - e->size;
-                p->x0 = p->x2 = x;
-                p->x1 = p->x3 = x + e->size * 2;
-                y = my - e->size;
-                p->y0 = p->y1 = y;
-                p->y2 = p->y3 = y + e->size * 2;
-                u = (u32)e->tile << 6;
-                p->u0 = p->u2 = u + 0x40;
-                p->u1 = p->u3 = u + 0x7F;
-                p->v0 = p->v1 = 0xC0;
-                p->v2 = p->v3 = 0xFF;
-                p->tpage = 0x3B;
-                p->clut = 0x7F48;
+                quad = PS1_P(POLY_FT4, *prim_ptr);
+                *prim_ptr = PS1_A(quad + 1);
+                setlen(quad, 9);
+                quad->code = 0x2E;
+                quad->r0 = entry->r;
+                quad->g0 = entry->g;
+                quad->b0 = entry->b;
+                x = center_x - entry->size;
+                quad->x0 = quad->x2 = x;
+                quad->x1 = quad->x3 = x + entry->size * 2;
+                y = center_y - entry->size;
+                quad->y0 = quad->y1 = y;
+                quad->y2 = quad->y3 = y + entry->size * 2;
+                u = (u32)entry->tile << 6;
+                quad->u0 = quad->u2 = u + 0x40;
+                quad->u1 = quad->u3 = u + 0x7F;
+                quad->v0 = quad->v1 = 0xC0;
+                quad->v2 = quad->v3 = 0xFF;
+                quad->tpage = 0x3B;
+                quad->clut = 0x7F48;
                 ot = &PS1_P(StgBurstDB, D_80098934[0])->ot;
-                addPrim(ot, p);
+                addPrim(ot, quad);
             }
-            e++;
+            entry++;
             i++;
         } while (i < 10);
     }
@@ -1247,15 +1247,19 @@ void func_80105A48(s16 arg0, s16 arg1, s16 arg2) {
 
 void func_8002CA10(void *, s32, s32, s32);
 
+/* Effect update: initializes yaw and downward velocity, builds a rotated half-scale
+ * matrix, integrates its signed motion and angles, then follows the ground.
+ * The effect kind and the meaning of its auxiliary initialization byte are unknown. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: unused frame locals remain D5. The new fixture checks 801 assertions
+ * in a bounded, non-overflowing motion domain; removing the pads differs 27 lines. */
 void func_80105AB8(ObjHdr *fx) {
     VECTOR scale;
     s32 padA[2]; /* unused frame local, see padB */
-    MATRIX m;
+    MATRIX matrix;
     s32 padB[16]; /* unused frame locals: the original frame is 0x48 bytes larger than the locals it uses */
     u8 aux_byte;
-    s32 ang; /* the new 16.16 angle, loaded and stored once as the original does */
+    s32 angle_fixed; /* the new 16.16 angle, loaded and stored once as the original does */
 
     if (((StgFx *)fx)->f08 == 0) {
         ((StgFx *)fx)->kind |= 6;
@@ -1267,26 +1271,26 @@ void func_80105AB8(ObjHdr *fx) {
         ((StgFx *)fx)->f08 = ((StgFx *)fx)->f08 + 1;
     }
     /* matching form: the matrix is initialised with word stores (halfword stores, padding included, change the code) */
-    *(s32 *)&m = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)&m + 0x4) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)&m + 0x8) = 0x1000; /* PS1-layout */
-    *(s32 *)((u8 *)&m + 0xC) = 0; /* PS1-layout */
-    *(s32 *)((u8 *)&m + 0x10) = 0x1000; /* PS1-layout */
-    m.t[0] = 0;
-    m.t[1] = 0;
-    m.t[2] = 0;
-    RotMatrixZ(*(s16 *)((u8 *)fx + 0x10), &m); /* PS1-layout */
-    RotMatrixY(*(s16 *)((u8 *)fx + 0xE), &m); /* PS1-layout */
+    *(s32 *)&matrix = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&matrix + 0x4) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&matrix + 0x8) = 0x1000; /* PS1-layout */
+    *(s32 *)((u8 *)&matrix + 0xC) = 0; /* PS1-layout */
+    *(s32 *)((u8 *)&matrix + 0x10) = 0x1000; /* PS1-layout */
+    matrix.t[0] = 0;
+    matrix.t[1] = 0;
+    matrix.t[2] = 0;
+    RotMatrixZ(*(s16 *)((u8 *)fx + 0x10), &matrix); /* PS1-layout */
+    RotMatrixY(*(s16 *)((u8 *)fx + 0xE), &matrix); /* PS1-layout */
     /* matching form: the scale is stored z, y, x (x, y, z order changes the code) */
     scale.vz = 0x200;
     scale.vy = 0x200;
     scale.vx = 0x200;
-    ScaleMatrix(&m, &scale);
-    *(MATRIX *)((u8 *)fx + 0x18) = m; /* PS1-layout */
-    ang = *(s32 *)((u8 *)fx + 0x44) + 0x53A0; /* PS1-layout */
-    *(s32 *)((u8 *)fx + 0x44) = ang; /* PS1-layout */
+    ScaleMatrix(&matrix, &scale);
+    *(MATRIX *)((u8 *)fx + 0x18) = matrix; /* PS1-layout */
+    angle_fixed = *(s32 *)((u8 *)fx + 0x44) + 0x53A0; /* PS1-layout */
+    *(s32 *)((u8 *)fx + 0x44) = angle_fixed; /* PS1-layout */
     ((StgFx *)fx)->f38.x = ((StgFx *)fx)->f38.x - 0x17;
-    ((StgFx *)fx)->f38.y = ((StgFx *)fx)->f38.y + (ang >> 16);
+    ((StgFx *)fx)->f38.y = ((StgFx *)fx)->f38.y + (angle_fixed >> 16);
     ((StgFx *)fx)->f38.z = ((StgFx *)fx)->f38.z - 0x34;
     *(s16 *)((u8 *)fx + 0xE) = *(u16 *)((u8 *)fx + 0xE) + 0x40; /* PS1-layout */
     *(s16 *)((u8 *)fx + 0x10) = *(u16 *)((u8 *)fx + 0x10) - 0x28; /* PS1-layout */
