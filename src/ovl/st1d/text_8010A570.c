@@ -1998,8 +1998,10 @@ INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_8010A570", func_8010E278);
 
 extern u32 D_80114E94[];
 
-/* Calls the handler D_80114E94[state]; then, if f03 == 2, either counts f387 down or packs bytes 0x64..0x66 into f15E; see the FUNCTIONAL note. */
-void func_8010E384(StgRec *obj) {
+/* Run the state handler, then advance the tint when f03 is 2.
+ * A nonzero hold counter clears the channels; otherwise ramp the blue channel,
+ * then red and green, and pack their five-bit values into f15E. */
+void Stg_state_tint_step(StgRec *obj) {
     u8 *ramp;
     s8 hold; /* s32: 10 differing lines, 272 -> 268 B */
     s32 tint;

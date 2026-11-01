@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010E384` of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__func_8010E384): the colour fade step of
+/* Equivalence test of the MATCHING `Stg_state_tint_step` (was `func_8010E384`) of the st1d overlay (src/ovl/st1d/text_8010A570.c; the C symbol of the PC build is st1d__Stg_state_tint_step): the colour fade step of
  * a stage 29 actor. The asm (func_8010E384.s of the matching build's split, 272 bytes), step by step, R the record (a0):
  *   - the handler is the word at D_80114E94 + 4 * lbu R[0xA], called with a0 = R (four test handlers of this test stand in the table: each counts its call, writes its number into R[0x3F0] and the bytes its
  *     scenario lists, nothing else);
@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st1d__func_8010E384(StgRec *rec);
+void st1d__Stg_state_tint_step(StgRec *rec);
 
 #define O_REC 0x0016D000u /* the record (0x400 bytes) */
 #define O_TBL 0x00114E94u /* D_80114E94: the handler table, four entries used */
@@ -150,7 +150,7 @@ static int ae_same_run(const char *what, unsigned seen[NFLAW + 1]) {
     memcpy(snap_scr, g_scratch, PS1_SCRATCH_SIZE);
     h_calls = 0;
     h_arg = NULL;
-    st1d__func_8010E384((StgRec *)(ps1ram + O_REC));
+    st1d__Stg_state_tint_step((StgRec *)(ps1ram + O_REC));
     cc = h_calls;
     ac = h_arg;
     memcpy(img_c, ps1ram, PS1_RAM_SIZE);
@@ -247,7 +247,7 @@ static int ae_lit(const char *what, int kind, int counter, int b64, int b65, int
     ae_wr16(O_REC + 0x15E, 0x5555);
     h_n = 0;
     h_calls = 0;
-    st1d__func_8010E384((StgRec *)(ps1ram + O_REC));
+    st1d__Stg_state_tint_step((StgRec *)(ps1ram + O_REC));
     if (h_calls != 1 || ae_last_hand() != (unsigned)state + 1) {
         fprintf(stderr, "st1d func_8010E384: literal (%s): handler calls %u, handler %u (want %d)\n", what, h_calls, ae_last_hand(), state + 1);
         ok = 0;
