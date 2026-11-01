@@ -2889,6 +2889,8 @@ extern u8 D_8011B608[];
  * +0xD8 + 8*i copied to +0x08 and +0x10, and the coordinate pair (u, v) = (D_8011B608[2*i], D_8011B608[2*i + 1]) packed as u/v and u+0x1F/v+0x1F into
  * +0x0C, +0x14, +0x1C and +0x24 (a textured quad whose corners are 0x1F apart; word +0x20 is left alone). */
 #ifdef NON_MATCHING
+/* FUNCTIONAL: 8 lines off the asm, same size: only the s2/s3 allocation of the table index and the record
+ * pointer differs (the 224 B family, docs/hard-m7-stagefam6.md). */
 void func_8010F3B8(u8 *obj) {
     u32 *packet;
     s32 count;
@@ -2897,8 +2899,7 @@ void func_8010F3B8(u8 *obj) {
     u32 v;
     u32 entry;
 
-    idx = 0;
-    for (count = 0; count < 4; count++) {
+    for (count = 0, idx = 0; count < 4; count++) {
         u = D_8011B608[idx];
         v = D_8011B608[idx + 1];
         idx += 2;
@@ -2907,11 +2908,11 @@ void func_8010F3B8(u8 *obj) {
         entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
         packet[2] = *PS1_P(u32, entry + 0xD4);
         packet[4] = *PS1_P(u32, entry + 0xD8);
-        packet[3] = 0x3D480000 | u | (v << 8);
-        packet[5] = (v << 8) | (u + 0x1F) | 0x2E0000;
-        packet[6] = 0x14;
+        packet[3] = 0x3D480000 | (v << 8) | u;
+        packet[5] = 0x2E0000 | (v << 8) | (u + 0x1F);
         packet[7] = ((v + 0x1F) << 8) | u;
         packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+        packet[6] = 0x14;
     }
 }
 #else

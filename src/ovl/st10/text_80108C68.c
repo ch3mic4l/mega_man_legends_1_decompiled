@@ -916,8 +916,10 @@ void func_8010A518(void *arg0) {
 
 /* Four packets from the overlay texture table; offsets address PS1 RAM. */
 #ifdef NON_MATCHING
-extern u8 D_80114894[1];
+extern u8 D_80114894[];
 u32 *func_8002D464(void);
+/* FUNCTIONAL: 8 lines off the asm (plus 4 where objdump names the table D_80114895), same size: only the s2/s3 allocation of
+ * the table index and the record pointer differs (the 224 B family, docs/hard-m7-stagefam6.md). */
 void func_8010A584(u8 *obj) {
     u32 *packet;
     s32 count;
@@ -926,21 +928,20 @@ void func_8010A584(u8 *obj) {
     u32 v;
     u32 entry;
 
-    idx = 0;
-    for (count = 0; count < 4; count++) {
-        u = *PS1_P(u8, PS1_A(D_80114894) + idx);
-        v = *PS1_P(u8, PS1_A(D_80114894) + idx + 1);
+    for (count = 0, idx = 0; count < 4; count++) {
+        u = D_80114894[idx];
+        v = D_80114894[idx + 1];
         idx += 2;
         packet = (u32 *)func_8002D464();
         packet[1] = 0x2E808080;
         entry = PS1_A(obj) + count * 8; /* PS1-layout: four two-word entries from record offset 0xD4, stride 8 */
         packet[2] = *PS1_P(u32, entry + 0xD4);
         packet[4] = *PS1_P(u32, entry + 0xD8);
-        packet[3] = 0x3D480000 | u | (v << 8);
-        packet[5] = (v << 8) | (u + 0x1F) | 0x2E0000;
-        packet[6] = 0x14;
+        packet[3] = 0x3D480000 | (v << 8) | u;
+        packet[5] = 0x2E0000 | (v << 8) | (u + 0x1F);
         packet[7] = ((v + 0x1F) << 8) | u;
         packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
+        packet[6] = 0x14;
     }
 }
 #else
