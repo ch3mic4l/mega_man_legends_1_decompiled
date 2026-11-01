@@ -1302,95 +1302,93 @@ void func_801024F4(StgRec *arg0) {
  * depends on bit 7 of f03); it copies fix and pos to fix2 and pos2, calls func_80102C7C, func_80030150 (on both copies) and func_801029E0,
  * stores pos.x, pos.y - 0x10 and pos.z at +0x90, +0x92 and +0x94, and while f0D is below 0x1E toggles f8C between 0x2C808080 and 0x2CFFFFFF
  * (for every value of f0D from 0xF, for odd values before that) and adds 1 to f0D. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with unused locals that shape the frame (D5) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80102600(StgRec *rec) {
+/* State 1 of the record's other handler row (see func_8010F674, of which this is the variant without the +0x7C and flag-1 test): the flags +0x9C decide.
+ * Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48 = -sin/-cos * 32 >> 4, +0x46 = -0x1000, states +8 and +0xA = 1, +0x4E = 0x200).
+ * Else any hit flag (0x1C000000 in state 1, 0x1A000000 in state 0) ends the record: effect func_80102D70, byte +0 = 0 and func_800318D8. Otherwise
+ * the shape bytes +0x96/+0x97 come from the frame tables (as in func_8010F47C) while the speeds +0x44/+0x48 are not both 0, +0x34/+0x2C take the
+ * positions, func_80102C7C steps, func_801029E0 may hit, +0x90..+0x94 get the position (+0x92 less 0x10), and the counter +0xD (at most 0x1E, flashing
+ * the colour word +0x8C on every frame whose bit it shares with 1 or, from 0xF on, -1) runs out into the hit code, written out at each of its three places (a goto to one copy does not match).
+ * The same function as st00's func_8010F9F4 (identical asm: tools/families.py). */
+void func_80102600(StgRec *arg0) {
+    /* unused frame slot shared with the sibling functions st03:func_80105694, st05:func_80108324, st05:func_80111F80 (in other stage overlays): the same 48 B frame, registers saved at sp+32/36/40, unused local area sp+16..31, sp+44..47 */
+    s32 sp10[4]; /* unused: the original's frame has these 16 bytes */
     StgFx *fx;
-    s16 *yaw;
-    u32 flags;
-    s32 life;
-    s16 mask; /* halfword mask: the original sign-extends it (sll/sra 16) before the AND (matching form) */
-    s32 hitmask;
-    s32 frame_pad[4]; /* unused: the original frame is 16 bytes larger (matching form) */
+    s16 m; /* asm: sll v0,v1,16; sra v0,v0,16 before the lifetime AND. */
 
-    flags = rec->f9C;
-    if (flags & 0x20000000) {
-        yaw = &((PL_WORK *)D_800B51B0)->rot.y;
-        /* a pointer to the yaw: the original holds its address in s0 across the rsin/rcos calls, direct pl->rot.y expressions reload it */
-        rec->f44 = (-rsin(*yaw) * 0x20) >> 4;
-        rec->f46 = -0x1000;
-        rec->f48 = (-rcos(*yaw) * 0x20) >> 4;
-        rec->state = 1;
-        rec->f08 = 1;
-        rec->f4C = 0;
-        rec->f4E = 0x200;
-        rec->f50 = 0;
-        rec->f9C = 0;
-        goto step;
-    }
-    /* The hit test is shared by both masks and the state == 0 mask sits out of line after it (matching form: an if/else or a ternary
-     * compiles to a different block layout). */
-    if (rec->state == 0) {
-        goto mask_low;
-    }
-    hitmask = 0x1C000000;
-test_hit:
-    if (flags & hitmask) {
-        rec->f9C = 0;
-        goto hit;
-    }
-    goto step;
-mask_low:
-    hitmask = 0x1A000000;
-    goto test_hit;
-step:
-    rec->f9C = 0;
-    if (*(s32 *)((u8 *)rec + 0x44) != 0 || rec->f48 != 0) { /* PS1-layout: a word over f44 and f46 */
-        if (rec->f03 & 0x80) {
-            *((u8 *)rec + 0x96) = D_80117564[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_80117566[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        } else {
-            *((u8 *)rec + 0x96) = D_8011754C[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-            *((u8 *)rec + 0x97) = D_8011754E[*(s8 *)&rec->f0F * 2]; /* PS1-layout */
-        }
-    }
-    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
-    ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
-    func_80102C7C(rec);
-    func_80030150((s32 *)&((StgMove *)rec)->fix2, (s16 *)&((StgMove *)rec)->pos2);
-    func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&((StgMove *)rec)->pos);
-    func_801029E0(rec);
-    /* store order and the late read of f0D are kept for the match: the scheduler places the loads by them */
-    *(u16 *)((u8 *)rec + 0x90) = rec->pos.x; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x92) = rec->pos.y - 0x10; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x94) = rec->pos.z; /* PS1-layout */
-    life = rec->f0D;
-    if (life < 0x1E) {
-        mask = -1;
-        if (life < 0xF) {
-            mask = 1;
-        }
-        if (life & mask) {
-            if (*(u8 *)&rec->f8C == 0xFF) {
-                rec->f8C = 0x2C808080;
-            } else {
-                rec->f8C = 0x2CFFFFFF;
+    if (arg0->f9C & 0x20000000) {
+        arg0->f44 = (s32)((u32)-rsin(D_800B5206[0]) << 5) >> 4;
+        arg0->f46 = -0x1000;
+        arg0->f48 = (s32)((u32)-rcos(D_800B5206[0]) << 5) >> 4;
+        arg0->state = 1;
+        arg0->f08 = 1;
+        arg0->f4C = 0;
+        arg0->f4E = 0x200;
+        arg0->f50 = 0;
+        arg0->f9C = 0;
+    } else if (arg0->state != 0) {
+        if (arg0->f9C & 0x1C000000) {
+            arg0->f9C = 0;
+            fx = (StgFx *)func_80031618();
+            if (fx != NULL) {
+                func_80102D70(arg0, fx);
             }
+            arg0->f00 = 0;
+            func_800318D8((u8 *)arg0);
+            return;
         }
-        rec->f0D = (u8)rec->f0D + 1;
+    } else if (arg0->f9C & 0x1A000000) {
+        arg0->f9C = 0;
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            func_80102D70(arg0, fx);
+        }
+        arg0->f00 = 0;
+        func_800318D8((u8 *)arg0);
         return;
     }
-hit:
-    fx = (StgFx *)func_80031618();
-    if (fx != NULL) {
-        func_80102D70(rec, fx);
+    arg0->f9C = 0;
+    if (*(s32 *)((u8 *)arg0 + 0x44) != 0 || arg0->f48 != 0) { /* PS1-layout: the words +0x44/+0x46 */
+        if (arg0->f03 & 0x80) {
+            /* kept as written: reread `arg0->f0F` x4 cached in a local changes 39 lines (660 -> 664 B) */
+            *((u8 *)arg0 + 0x96) = D_80117564[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_80117566[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        } else {
+            *((u8 *)arg0 + 0x96) = D_8011754C[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+            *((u8 *)arg0 + 0x97) = D_8011754E[*(s8 *)&arg0->f0F * 2]; /* PS1-layout */
+        }
     }
-    rec->f00 = 0;
-    func_800318D8((u8 *)rec);
+    *(StgPos32 *)((u8 *)arg0 + 0x34) = *(StgPos32 *)((u8 *)arg0 + 0x1C); /* PS1-layout */
+    *(StgPos *)((u8 *)arg0 + 0x2C) = arg0->pos; /* PS1-layout */
+    func_80102C7C(arg0);
+    func_80030150((s32 *)((u8 *)arg0 + 0x34) /* PS1-layout */, (s16 *)((u8 *)arg0 + 0x2C)); /* PS1-layout */
+    func_80030150((s32 *)((u8 *)arg0 + 0x1C), (s16 *)&arg0->pos); /* PS1-layout */
+    func_801029E0(arg0);
+    *(u16 *)((u8 *)arg0 + 0x90) = arg0->pos.x; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x92) = arg0->pos.y - 0x10; /* PS1-layout */
+    *(u16 *)((u8 *)arg0 + 0x94) = arg0->pos.z; /* PS1-layout */
+    if (arg0->f0D < 0x1E) {
+        if (arg0->f0D < 0xF) {
+            m = 1;
+        } else {
+            m = -1;
+        }
+        if (arg0->f0D & m) {
+            if ((u8)arg0->f8C == 0xFF) {
+                arg0->f8C = 0x2C808080;
+            } else {
+                arg0->f8C = 0x2CFFFFFF;
+            }
+        }
+        arg0->f0D = arg0->f0D + 1;
+    } else {
+        fx = (StgFx *)func_80031618();
+        if (fx != NULL) {
+            func_80102D70(arg0, fx);
+        }
+        arg0->f00 = 0;
+        func_800318D8((u8 *)arg0);
+    }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text", func_80102600);
-#endif
 
 /* Sets f88 = 0x3D48000E, f8C = 0x2C808080, f7C = 0 and pad75[1] = 0, calls func_80030150(&fix, &pos); the
  * halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; fix2 = fix, pos2 = pos. The bytes at +0x96/+0x97
