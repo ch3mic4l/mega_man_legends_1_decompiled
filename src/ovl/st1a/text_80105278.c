@@ -429,8 +429,9 @@ static inline void Stg_flags_clear(u8 *flags, s32 mask) {
     *flags &= mask;
 }
 
-/* One-shot (f10 == 0): sets D_800B55F8 to 0x30 and D_800BBB38 to 3, clears bit 1 of the player's f00 and of the byte at the
- * address held at +0x54, sets bit 1 of the byte at the address in f28 and calls func_80106F38 with 0xD. Every call runs func_80107110(3). */
+/* A stage-event step. On its first tick (f10 == 0) it sets D_800B55F8 = 0x30 and D_800BBB38 = 3, clears bit 1 of the player's
+ * f00 and of the flag byte whose address is at +0x54, sets bit 1 of the byte at f28 and calls func_80106F38(0xD). Every tick
+ * runs func_80107110(3). Which event this is, is not known. */
 void func_80105DD8(StgRec *rec) {
     PL_WORK *pl;
 
@@ -806,8 +807,8 @@ void func_801066A0(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 #endif
 
-/* One-shot (f10 == 0): clears bit 1 of the player's f00 and of the byte at the address in f24, sets bit 1 of the bytes at the
- * addresses in f28 and f2C, and calls func_80106F38 with 0x10. */
+/* A stage-event step that acts only on its first tick (f10 == 0): it clears bit 1 of the player's f00 and of the flag byte at
+ * f24, sets bit 1 of the bytes at f28 and f2C and calls func_80106F38(0x10). Which event this is, is not known. */
 void func_8010693C(StgRec *rec) {
     PL_WORK *pl;
 
