@@ -21,9 +21,19 @@ static void st11_tick(u8 *r) { st11__func_801007CC(r); }
 
 #define TARGET (PS1_KSEG0_BASE + 0x17618u)
 static int calls_rand,calls_step,calls_restart,calls_free,calls_effect,calls_collision,calls_damage,changed;
-static void dispatch(StgRec *r) { if(changed) r->fAC=(u8)r->fAC+1; }
+enum { CALL_DAMAGE=1, CALL_DISPATCH=2 };
+static unsigned call_sequence[2],call_count;
+static void record_call(unsigned call) {
+    FT_CHECK(call_count<2);
+    if(call_count<2) call_sequence[call_count]=call;
+    call_count++;
+}
+static void dispatch(StgRec *r) {
+    record_call(CALL_DISPATCH);
+    if(changed) { r->fAC=(u8)r->fAC+1; r->sub.flags|=1; }
+}
 static long long generic(int kind,long long a,long long b,long long c) {
-    if(kind==FTG_FAMPORT2_DAMAGE) { calls_damage++; FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC); return 0; }
+    if(kind==FTG_FAMPORT2_DAMAGE) { record_call(CALL_DAMAGE); calls_damage++; FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC); return 0; }
     if(kind==FTG_RAND) { calls_rand++; return 0x55aa; }
     if(kind==FTG_22A8) { calls_restart++; FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC); FT_CHECK(b==0x80 && c==0); return 0; }
     if(kind==FTG_2488) { calls_step++; FT_CHECK((u8 *)(intptr_t)a==ps1ram+REC); return 0; }
@@ -44,31 +54,39 @@ void functest_st0a_func_80101F80(void) {
     static const char *const names[]={"dispatch"};
     static const Ps1FnTable table={entries,names,1,NULL,0};
     const u16 flags[]={0,1,2,3,0x104};
-    const u32 speeds[]={0x7fffff,0x800000,0x800001};
+    const u32 speeds[]={0x7fffff,0x800000,0x800001,1u<<31};
     u8 *saved=malloc(PS1_RAM_SIZE); unsigned member,f00,m,k,v,s,inhibit;
     void (*const functions[])(u8 *)={st0a__func_80101F80,st06_tick,st0c_tick,st10_tick,st11_tick};
     const u32 tables[]={0x115900u,0x124964u,0x10ce80u,0x113e90u,0x109c28u}; StgRec *r=(StgRec *)(ps1ram+REC);
     FT_CHECK(saved!=NULL); if(!saved) return; memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    for(member=0;member<5;member++) for(f00=0;f00<4;f00++) for(m=0;m<7;m++) for(k=0;k<5;k++) for(v=0;v<2;v++) for(s=0;s<3;s++) for(inhibit=0;inhibit<2;inhibit++) {
+    /* Cross the unsigned speed boundary with both zero and active release timers. */
+    for(member=0;member<5;member++) for(f00=0;f00<4;f00++) for(m=0;m<7;m++) for(k=0;k<5;k++) for(v=0;v<2;v++) for(s=0;s<4;s++) for(inhibit=0;inhibit<2;inhibit++) {
         u32 target=TARGET; u8 oldfix[16],oldrot[8]; u16 cooldown=s==0?0:s==1?1:0xffff;
+        u16 release_timer=v?(s==1?1:2):0;
+        u16 dispatched_flags=flags[k]|(v?1:0);
+        unsigned expect_damage=member>=2 && flags[k]==0x104;
         memset(r,0,sizeof *r); memcpy(ps1ram+tables[member]+m*4,&target,4);
         r->f06=inhibit?0x80:0; r->f00=f00; r->f01=0x35; r->f09=m; r->state=7; r->f0B=8; r->fAC=0x7f;
-        r->pos=(StgPos){-25,0,45,99}; r->sub.flags=flags[k]; r->f352=cooldown; r->f37E=(s==1 && v==1)?1:0; r->f80=speeds[s];
+        r->pos=(StgPos){-25,0,45,99}; r->sub.flags=flags[k]; r->f352=cooldown; r->f37E=release_timer; r->f80=speeds[s];
         memset((u8 *)r+0x1c /* PS1-layout */,0x69,16); memset((u8 *)r+0x54 /* PS1-layout */,0x39,8); /* PS1-layout */
         memcpy(oldfix,(u8 *)r+0x1c /* PS1-layout */,16); memcpy(oldrot,(u8 *)r+0x54 /* PS1-layout */,8); /* PS1-layout */
         changed=v; calls_rand=calls_step=calls_restart=calls_free=calls_effect=calls_collision=calls_damage=0;
+        call_count=0; call_sequence[0]=call_sequence[1]=0;
         ft_famport2_actor_wrap=1; ft_gen_hook=generic; ft_hook_func_80031824=release_actor; ft_hook_func_800341BC=effect;
         pc_r4_install(&table); functions[member]((u8 *)r); pc_r4_install(NULL);
         ft_famport2_actor_wrap=0; ft_gen_hook=NULL; ft_hook_func_80031824=NULL; ft_hook_func_800341BC=NULL;
         FT_CHECK(calls_rand==1 && calls_restart==(int)v && calls_step==!v && calls_collision==((f00&2)!=0));
-        FT_CHECK(calls_damage==(member>=2 && flags[k]==0x104));
-        FT_CHECK(calls_free==(s==2 && !inhibit) && calls_effect==((f00&1)!=0 && (flags[k]&2)!=0));
+        FT_CHECK(calls_damage==(int)expect_damage);
+        FT_CHECK(call_count==1+expect_damage);
+        FT_CHECK(call_sequence[0]==(expect_damage?CALL_DAMAGE:CALL_DISPATCH));
+        FT_CHECK(!expect_damage || call_sequence[1]==CALL_DISPATCH);
+        FT_CHECK(calls_free==(!release_timer && speeds[s]>0x800000 && !inhibit) && calls_effect==((f00&1)!=0 && (flags[k]&2)!=0));
         FT_CHECK(r->f15E==0x4210 && r->sub.f2==0xaa && r->sub.cnt==0x55);
         FT_CHECK(r->fAD==0x7f && (u8)r->fAC==0x7f+v);
-        FT_CHECK(r->f09==((flags[k]&1)&&(m<3||m==4)?4:m));
-        FT_CHECK(r->state==((flags[k]&1)?0:7) && r->f0B==((flags[k]&1)?0:8));
-        FT_CHECK(r->sub.flags==(flags[k]&~1));
-        FT_CHECK(r->f352==(cooldown? (u16)(cooldown-1):0) && r->f37E==0);
+        FT_CHECK(r->f09==((dispatched_flags&1)&&(m<3||m==4)?4:m));
+        FT_CHECK(r->state==((dispatched_flags&1)?0:7) && r->f0B==((dispatched_flags&1)?0:8));
+        FT_CHECK(r->sub.flags==(dispatched_flags&~1));
+        FT_CHECK(r->f352==(cooldown? (u16)(cooldown-1):0) && r->f37E==(release_timer?release_timer-1:0));
         FT_CHECK(memcmp((u8 *)r+0x2c /* PS1-layout */,&r->pos,8)==0 && memcmp((u8 *)r+0x34 /* PS1-layout */,oldfix,16)==0 && memcmp((u8 *)r+0x5c /* PS1-layout */,oldrot,8)==0); /* PS1-layout */
     }
     memcpy(ps1ram,saved,PS1_RAM_SIZE); free(saved);

@@ -1361,9 +1361,7 @@ void func_80107940(u8 *record) {
     ((u8 *)&r->f36A)[1] = 0;
     *(u8 *)&r->f370 = 0;
     r->f368 = r->f328;
-    r->sub.flags = (u16)r->f80;
-    r->sub.f2 = (u8)((u32)r->f80 >> 16);
-    r->sub.cnt = (u8)((u32)r->f80 >> 24);
+    memcpy(&r->sub, &r->f80, sizeof(r->f80));
     r->f364 = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[10];
     func_80036478((u8 *)r + 0x338, 12, (u32)-0x60); /* PS1-layout */
     height = PS1_P(u8, PS1_P(u32, D_80098844)[r->f02])[8] * 16;
@@ -1538,6 +1536,10 @@ void func_80108018(StgRec *arg0) {
 /* Hand an effect the third stored point, then initialize or advance the stage record. */
 #ifdef NON_MATCHING
 void Stg_effect_bind_pos(void *, void *);
+/* Copy all four vector halfwords, including pad, into a stage position. */
+static __inline__ void Stg_copy_position(StgPos *dst, const SVECTOR *src) {
+    memcpy(dst, src, sizeof(*dst));
+}
 void func_801080E8(StgRec *rec) {
     StgFx *fx = (StgFx *)func_80031618();
 
@@ -1545,7 +1547,7 @@ void func_801080E8(StgRec *rec) {
         fx->kind = 5;
         fx->f2 = 0x80;
         fx->f3 = 0x40;
-        memcpy(&fx->f38, &rec->f180[2], sizeof(fx->f38));
+        Stg_copy_position(&fx->f38, &rec->f180[2]);
         Stg_effect_bind_pos(rec, &rec->f180);
     }
     if (rec->f03 == 0) {
@@ -1556,7 +1558,7 @@ void func_801080E8(StgRec *rec) {
         rec->f03 = 1;
         rec->f04 = 1;
         for (i = 8; i < 16; i++) bytes[i] = 0; /* PS1-layout: clear both record words */
-        memcpy(&rec->pos, &rec->f180[2], sizeof(rec->pos));
+        Stg_copy_position(&rec->pos, &rec->f180[2]);
         rec->f1C = (u32)(s32)rec->f180[2].vx << 16;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 16;
         rec->f24 = (u32)(s32)rec->f180[2].vz << 16;
