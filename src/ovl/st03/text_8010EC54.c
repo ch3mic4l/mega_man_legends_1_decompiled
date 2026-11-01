@@ -1564,7 +1564,7 @@ void func_80111524(StgRec *obj);
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls func_80111524. Then f44 -= f4C or += f4C (by f1A vs f1C),
  * func_8002FEA4, func_80111A50 and the new heading from func_80031198 against route point D_80117388[point]. The asm reads the
- * route heading again (lh 0xE4) after each f56 store, hence the tgt re-reads (st03 26 lines off, from 44). */
+ * route heading again (lh 0xE4) after each f56 store, hence the tgt re-reads (st03 28 lines off, from 44). */
 void func_8011137C(StgRec *rec) {
     St03Route *route = (St03Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s16 cur = rec->f56;
