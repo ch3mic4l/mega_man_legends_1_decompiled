@@ -1064,18 +1064,17 @@ INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106CD0);
 /* While the halfword f32E is nonzero: counts the byte f330 down (at 0 plays sound 0xDB at pos and reloads 0x30), calls func_8002FFC4 with
  * f56 + 0x800 and f44, stores func_80048E6C's result in pos.y and f20 (<< 16) unless func_8004B414 & 0x3000 is non-zero, and counts f32E
  * down. When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the plain form below does not match, and the matching form held an address in a pointer local across a call only to land in a saved register (D7); kept as the PC body, the PS1 build is INCLUDE_ASM. Equivalence test: src/pc/functest/st10_func_80106FF4.c (also runs the st0c and st11 twins). Plain `f32E--` form: 200 vs 212 B, 13 lines differ, score 414. */
 void func_80106FF4(StgRec *rec) {
+    StgSub2E8 *sub = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
     s32 ang;
 
-    if (*(s16 *)&rec->f32E != 0) {
-        s8 timer = *(s8 *)&rec->f330; /* matching: timer itself stays a signed byte (widening it changes thirteen listing lines and shrinks the function by 8 bytes) */
+    if ((s16)sub->countdown != 0) { /* signed halfword test; the decrement wraps 16 bits. */
+        s8 timer = sub->sound_timer; /* NEEDED: widening changes 13 listing lines, 212 -> 204 B. */
         if (timer == 0) {
             func_8001A050(0xDB, &rec->pos);
-            *(s8 *)&rec->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
+            sub->sound_timer = 0x30;
         } else {
-            *(s8 *)&rec->f330 = timer - 1;
+            sub->sound_timer = timer - 1;
         }
         func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
@@ -1083,16 +1082,13 @@ void func_80106FF4(StgRec *rec) {
             rec->pos.y = ang;
             rec->f20 = (u32)(s32)ang << 0x10;
         }
-        rec->f32E--;
+        sub->countdown--;
         return;
     }
     rec->f09 = 1;
     *(u8 *)&rec->f336 = 0;
     *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_80106FF4);
-#endif
 
 
 /* Clears the byte at +0x330, then switches on state. States 0 and 1: when the byte at +0x333 is
