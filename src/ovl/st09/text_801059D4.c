@@ -584,29 +584,24 @@ void func_80106AFC(StgRec *arg0) {
 
 /* Turns the record toward the player: state 0 sets state 1, fAC = 1 and clears f350, then falls through; state 1 adds to the facing f56 the
  * step from func_80031BEC(pos, player pos, f56, 0x20) and sets bit 0 of the sub-record's flags when the step's size is under 0x20. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_80106B78(StgRec *rec) {
-    StgSub *sub = &rec->sub;
+    StgTail348 *tail = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     s16 step; /* the result stays narrowed to a halfword like the original: a plain s32 changes four lines and shrinks the function */
 
     switch (rec->state) {
     case 0:
         rec->state = 1;
         rec->fAC = 1;
-        rec->f350 = 0;
+        tail->f8 = 0;
     case 1:
         step = (s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, rec->f56, 0x20);
         rec->f56 = (rec->f56 + step) & 0xFFF;
         if (step >= 0 ? step < 0x20 : -step < 0x20) {
-            sub->flags |= 1;
+            tail->flags |= 1;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_801059D4", func_80106B78);
-#endif
 
 extern u8 D_8011DF08[];
 

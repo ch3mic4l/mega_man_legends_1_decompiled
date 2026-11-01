@@ -17,7 +17,7 @@ static u16 get16(const u8 *p, unsigned off) { u16 v; memcpy(&v, p + off, 2); ret
 
 static s32 turn(SVECTOR *a, SVECTOR *b, s16 angle, s32 limit) {
     u8 *r = ps1ram + REC;
-    FT_CHECK(a == (SVECTOR *)(r + 0x14));
+    FT_CHECK(a == (SVECTOR *)(r + 0x14)); /* PS1-layout */
     FT_CHECK(b == (SVECTOR *)(ps1ram + 0xb51c4));
     FT_CHECK((u16)angle == get16(at_call, 0x56) && limit == 32);
     FT_CHECK(memcmp(r, at_call, sizeof at_call) == 0);
@@ -25,8 +25,8 @@ static s32 turn(SVECTOR *a, SVECTOR *b, s16 angle, s32 limit) {
     if (change) {
         put16(r, 0x56, 0xfedc);
         put16(r, 0x348, 0x8200);
-        r[0xa] = 233;
-        r[0xac] = 239;
+        r[0xa] = 233; /* PS1-layout */
+        r[0xac] = 239; /* PS1-layout */
     }
     return turn_result;
 }
@@ -47,7 +47,7 @@ void functest_st09_func_80106B78(void) {
         unsigned low = (u32)returns[ri] & 65535u;
         int delta = low >= 32768 ? (int)low - 65536 : (int)low;
         memset(r, 0xa5, sizeof saved);
-        r[0xa] = state;
+        r[0xa] = state; /* PS1-layout */
         put16(r, 0x56, state * 257u);
         memcpy(expected, r, sizeof expected);
         if (state < 2) {
