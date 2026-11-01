@@ -586,7 +586,8 @@ void func_80100D9C(StgHdlRec *h) {
     }
 }
 
-/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. */
+/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80100D38(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
+ * Keeps func_ like its sibling handlers: reached through data, and its twin func_80101810 shares the body. */
 void func_80100ED0(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80100D38(5);
@@ -943,7 +944,8 @@ void func_801016DC(StgHdlRec *h) {
     }
 }
 
-/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. */
+/* Step handler of a title-scene record: when its counter f10 is 0, resets the block with func_80101678(5), clears bit 1 of the byte its f24 points to and clears bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6.
+ * Keeps func_ for the same reason as its twin func_80100ED0. */
 void func_80101810(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80101678(5);
