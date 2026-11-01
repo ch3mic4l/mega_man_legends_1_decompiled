@@ -9,6 +9,7 @@
 #include "wraps.h"
 #include "runtime.h"
 #include "ps1ptr.h"
+#include "memmap.h"
 #include <string.h>
 
 void st0c__Stg_entry_setup(void);
@@ -73,7 +74,7 @@ static void model(void) {
     scr[0x44] = w; scr[0x45] = 0; scr[0x46] = h; scr[0x47] = 0; /* PS1-layout: halfword dimensions. */
     scr[0x40] = x; scr[0x41] = y; scr[0x42] = x + w; scr[0x43] = y + h; /* PS1-layout: byte corners. */
     put(scr + 0x48, word(ram + RECTS + o + 4)); /* PS1-layout: rectangle word. */
-    put(scr + 0x4c, 0x80000000u | 0x0015c000u); /* PS1-layout: first clear primitive. */
+    put(scr + 0x4c, PS1_KSEG0_BASE | 0x0015c000u); /* PS1-layout: first clear primitive. */
     scene = signed_byte(ram[SCENE]);
     if (scene == 0) {
         call(&want, ram, scr, 2, 0x1a, 0);
@@ -86,8 +87,8 @@ static void model(void) {
     put(scr + 0x50, word(ram + WORDS + n * 4)); /* PS1-layout: entry word. */
     call(&want, ram, scr, 3, word(ram + SPAWNS + n * 4), (u32)signed_byte(ram[PLACE]));
     n = signed_byte(ram[ENTRY]);
-    call(&want, ram, scr, 4, 0x80000000u | (BLOCKS + word(ram + INDICES + n * 4) * 8),
-         0x80000000u | (RECORDS + n * 40));
+    call(&want, ram, scr, 4, PS1_KSEG0_BASE | (BLOCKS + word(ram + INDICES + n * 4) * 8),
+         PS1_KSEG0_BASE | (RECORDS + n * 40));
     call(&want, ram, scr, 5, 0, 0);
     call(&want, ram, scr, 6, 0, 0);
 }
@@ -102,8 +103,8 @@ void functest_st0c_Stg_entry_setup(void) {
     }
     /* Five distinct rows, pointers and indices, all synthetic. */
     for (i = 0; i < 5; i++) {
-        put(initial + TABLE + 4 * i, 0x80000000u | (0x001e0000u + i * 64));
-        put(initial + SPAWNS + 4 * i, 0x80000000u | (0x001e1000u + i * 40));
+        put(initial + TABLE + 4 * i, PS1_KSEG0_BASE | (0x001e0000u + i * 64));
+        put(initial + SPAWNS + 4 * i, PS1_KSEG0_BASE | (0x001e1000u + i * 40));
         put(initial + INDICES + 4 * i, (i * 3) % 5);
         put(initial + WORDS + 4 * i, 0x17305127u + i * 0x112233u);
     }
