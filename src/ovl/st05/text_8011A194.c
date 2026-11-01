@@ -2977,18 +2977,17 @@ void func_8011E92C(ObjHdr *h) {
 
 void func_8011EBAC(StgRec *arg0);
 
-/* Initialises a record: clears f54, f58 and the words at +0x64 and +0x504..0x510, sets the halfwords at +0x500/+0x502 to 1 and
- * bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f158 = 0x02000200 and the word at +0x15C = 0x200, calls func_800322A8(rec, 0, 0),
- * adds 1 to f08 and calls func_8011EBAC. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Initializes the actor's movement and animation block, then starts its first
+ * state handler. The block's current and previous flags start at 1; its frame
+ * counters and values start at zero. The engine initializes and selects motion
+ * before the state byte advances and the animation dispatcher runs. */
 void func_8011EB14(StgRec *rec) {
+    StgAnimBlk *animation = (StgAnimBlk *)((u8 *)rec + 0x500); /* PS1-layout */
+
     rec->f54 = 0;
     rec->f58 = 0;
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
-    /* Matching form: offset 0x502 is stored before 0x500 (offset order changes the instruction scheduling). */
-    *(s16 *)((u8 *)rec + 0x502) = 1; /* PS1-layout */
-    *(s16 *)((u8 *)rec + 0x500) = 1; /* PS1-layout */
+    animation->f00 = animation->f02 = 1;
     *(u32 *)((u8 *)rec + 0x504) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x508) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x50C) = 0; /* PS1-layout */
@@ -3001,9 +3000,6 @@ void func_8011EB14(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
     func_8011EBAC(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EB14);
-#endif
 
 void func_8011F5A0(StgRec *arg0);
 extern u32 D_80131B1C[];
