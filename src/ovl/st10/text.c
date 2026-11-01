@@ -13,6 +13,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "actorhelpers.h"
+#include "nearobj.h"
 #include "ovl/stgrect.h"
 #include "ovl/titlectl.h"
 #include "playerpos.h"
@@ -604,7 +605,7 @@ void func_80036478(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 D_80113EA4[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
-void func_80101510(StgRec *obj);
+void func_80101510(u8 *obj);
 /* Entry 0 of the mode table D_80113E84 (func_80101338 runs D_80113E84[f08] and then clears the word at +0x35C): the set-up of a stage object with the sub-record at +0x348 that the throw (sub-state 2,
  * st05's func_80112444) makes (func_80031618: byte +0 = 5, +2 = 0x80, +3 = 0x42). It sets flag bit 1, the bank wrapper func_8002F9C4, the draw words (+0x158 = 0x02000200, +0x15C = 0x200, +0x15E = 0x4210), clears
  * the words at +0x44, +0x48, +0x64 and, in the sub-record, the four words at +0x34C, +0x350, +0x35C and +0x360 (not +0x354 / +0x358) and the halfword +0x37C, sets its flags to 0x10E and +0x37E to 0x12C, func_80036478 on +0x36C, the three halfwords +0x6E, +0xB0 and +0xB2 from the byte +0x18
@@ -663,10 +664,58 @@ void func_80101384(u8 *h) {
         func_800322A8((u8 *)obj, 0, 0);
         break;
     }
-    func_80101510(obj);
+    func_80101510((u8 *)obj);
 }
 
+void func_80032488(void *);
+void func_8002C8CC(u8 *, s32, s32, s32);
+#ifdef NON_MATCHING
+s32 func_801020E0(StgRec *arg0);
+extern u32 D_80113E90[];
+/* Stg_actor_effect_step (proposed): saves the actor transform, dispatches its state, and advances animation
+ * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
+void func_80101510(u8 *object) {
+    StgRec *actor = (StgRec *)object;
+    u16 random;
+    u8 *actor_bytes = (u8 *)actor;
+    actor->fAD = (u8)actor->fAC;
+    memcpy(actor_bytes + 0x2c /* PS1-layout */, actor_bytes + 0x14, 8); /* PS1-layout */
+    memcpy(actor_bytes + 0x34 /* PS1-layout */, actor_bytes + 0x1c, 16); /* PS1-layout */
+    memcpy(actor_bytes + 0x5c /* PS1-layout */, actor_bytes + 0x54, 8); /* PS1-layout */
+    actor->f15E = 0x4210;
+    random = rand();
+    memcpy(actor_bytes + 0x34a, &random, 2); /* PS1-layout */
+    if ((actor->sub.flags & 0x104) == 0x104)
+        func_801020E0(actor);
+    PS1_FN(StgFn, D_80113E90[actor->f09])(actor);
+    if (actor->sub.flags & 1) {
+        if (actor->f09 < 3 || actor->f09 == 4)
+            actor->f09 = 4;
+        actor->state = 0;
+        actor->f0B = 0;
+        actor->sub.flags &= 0xfffe;
+    }
+    if ((u16)actor->f37E == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
+        func_80031824(actor_bytes);
+    if ((s16)actor->f352 != 0)
+        actor->f352--;
+    if ((u16)actor->f37E != 0)
+        actor->f37E = (u16)actor->f37E - 1;
+    if (actor->fAD != (u8)actor->fAC)
+        func_800322A8(actor_bytes, (u8)actor->fAC, 0);
+    else
+        func_80032488(actor);
+    if (actor->f00 & 2)
+        func_8002C8CC(actor_bytes, 0x30, 0x200, 0);
+    if ((actor->f00 & 1) && (actor->sub.flags & 2)) {
+        actor->f354 = actor->pos;
+        actor->f354.y = (u16)actor->f354.y - 0x28;
+        func_800341BC((u8 *)&actor->f354, 0x28, 0, 0x8000, actor->f01, actor_bytes + 0x35c /* PS1-layout */, 0x04000000, 0x800000, 0x80);
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text", func_80101510);
+#endif
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80101794(u8 *rec) {
@@ -1182,8 +1231,6 @@ extern u32 D_80114430[];
 
 u8 func_80104CA0(StgRec *, s32, s32);
 void func_80104AF8(StgRec *);
-void func_80032488(void *);
-void func_8002C8CC(u8 *, s32, s32, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player

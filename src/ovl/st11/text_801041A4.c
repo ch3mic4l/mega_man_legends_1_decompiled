@@ -648,12 +648,17 @@ typedef struct {
     u16 f40;        /* 0x328 */
     u16 f42;        /* 0x32A */
     u16 f44;        /* 0x32C */
-    u8 pad46[4];
+    u16 countdown;  /* 0x32E */
+    s8 sound_timer; /* 0x330 */
+    s8 side_sound_timer; /* 0x331 */
     u8 f4A;         /* 0x332 */
     u8 f4B;         /* 0x333 */
     u8 f4C;         /* 0x334 */
 } StgSub2E8;
 PS1_LAYOUT(StgSub2E8, 0x50);
+STATIC_ASSERT(STG_OFF(StgSub2E8, countdown) == 0x46, stgsub2e8_countdown);
+STATIC_ASSERT(STG_OFF(StgSub2E8, sound_timer) == 0x48, stgsub2e8_sound_timer);
+STATIC_ASSERT(STG_OFF(StgSub2E8, side_sound_timer) == 0x49, stgsub2e8_side_sound_timer);
 
 /* func_8003648C(rec + 0x300, rec) is 0: byte f332 &= 0xEF; else byte f332 |= 0x10. When s->f40 (s = rec + 0x2E8) is non-zero: s->f40--. dmg = s->f8 & 0xFFFFFF; when it is non-zero: fB2 = f6E; f6E -= dmg.
  * f6E <= 0 (signed): s->f4A &= 0xF7; f09 = 6.
@@ -783,7 +788,7 @@ static s32 stage34_turn(StgRec *r, s16 angle, s32 limit) {
 void func_80105F7C(StgRec *);
 /* Turns the actor toward its target and updates its movement and sound timers. */
 void func_80105298(StgRec *r) {
-    u8 *timers = (u8 *)&r->f330;
+    StgSub2E8 *sub = (StgSub2E8 *)((u8 *)r + 0x2E8); /* PS1-layout */
     s32 mode = r->f03 & 0xF;
     s16 turn;
     s32 side;
@@ -792,86 +797,86 @@ void func_80105298(StgRec *r) {
     s32 st;
 
     if (mode == 0) {
-        if ((*(u8 *)&r->f332) & 0x10) {
+        if ((sub->f4A) & 0x10) {
             turn = stage34_turn(r, r->f56 & 0xFFF, 6);
-            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            ang = (r->f56 + (s16)sub->f44) & 0xFFF;
             side = stage34_turn(r, ang, 0xC);
             r->f56 = (r->f56 + turn) & 0xFFF;
             if (turn != 0) {
-                if (timers[0] /* PS1-layout */ == 0) {
+                if (sub->sound_timer == 0) {
                     func_8001A050(0xDB, &r->pos);
-                    timers[0] /* PS1-layout */ = 0x18;
+                    sub->sound_timer = 0x18;
                 } else {
-                    timers[0] /* PS1-layout */--;
+                    sub->sound_timer--;
                 }
             } else {
-                timers[0] /* PS1-layout */ = 0;
+                sub->sound_timer = 0;
             }
             if ((s16)side != 0) {
-                if (timers[1] /* PS1-layout */ == 0) {
+                if (sub->side_sound_timer == 0) {
                     func_8001A050(0xDC, &r->pos);
-                    timers[1] /* PS1-layout */ = 8;
+                    sub->side_sound_timer = 8;
                 } else {
-                    timers[1] /* PS1-layout */--;
+                    sub->side_sound_timer--;
                 }
             } else {
-                timers[1] /* PS1-layout */ = 0;
+                sub->side_sound_timer = 0;
             }
             if ((s16)side * turn > 0) {
-                ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                ang = (r->f56 + (s16)sub->f44) & 0xFFF;
                 side = stage34_turn(r, ang, 6);
             } else {
-                ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                ang = (r->f56 + (s16)sub->f44) & 0xFFF;
                 side = stage34_turn(r, ang, 0x18);
             }
-            r->f32C = (r->f32C + side) & 0xFFF;
+            sub->f44 = (sub->f44 + side) & 0xFFF;
             func_80105F7C(r);
         }
     } else if (mode == 1) {
-        if ((*(u8 *)&r->f332) & 0x10) {
+        if ((sub->f4A) & 0x10) {
             turn = 0;
             if (!((*(u8 *)&r->f336) & 8)) {
                 turn = stage34_turn(r, r->f56 & 0xFFF, 0xC);
                 r->f56 = (r->f56 + turn) & 0xFFF;
             }
-            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            ang = (r->f56 + (s16)sub->f44) & 0xFFF;
             side = stage34_turn(r, ang, 0xC);
             if (turn != 0) {
-                if (timers[0] /* PS1-layout */ == 0) {
+                if (sub->sound_timer == 0) {
                     func_8001A050(0xDB, &r->pos);
-                    timers[0] /* PS1-layout */ = 0x18;
+                    sub->sound_timer = 0x18;
                 } else {
-                    timers[0] /* PS1-layout */--;
+                    sub->sound_timer--;
                 }
             } else {
-                timers[0] /* PS1-layout */ = 0;
+                sub->sound_timer = 0;
             }
             if ((s16)side != 0) {
-                if (timers[1] /* PS1-layout */ == 0) {
+                if (sub->side_sound_timer == 0) {
                     func_8001A050(0xDC, &r->pos);
-                    timers[1] /* PS1-layout */ = 8;
+                    sub->side_sound_timer = 8;
                 } else {
-                    timers[1] /* PS1-layout */--;
+                    sub->side_sound_timer--;
                 }
             } else {
-                timers[1] /* PS1-layout */ = 0;
+                sub->side_sound_timer = 0;
             }
             if (turn != 0) {
                 if (turn * (s16)side > 0) {
-                    ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                    ang = (r->f56 + (s16)sub->f44) & 0xFFF;
                     side = stage34_turn(r, ang, 6);
                 } else {
-                    ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+                    ang = (r->f56 + (s16)sub->f44) & 0xFFF;
                     side = stage34_turn(r, ang, 0x18);
                 }
             }
-            r->f32C = (r->f32C + side) & 0xFFF;
+            sub->f44 = (sub->f44 + side) & 0xFFF;
             r->f44 = 0xA0;
-            if (timers[0] /* PS1-layout */ == 0) {
+            if (sub->sound_timer == 0) {
                 func_8001A050(0xDB, &r->pos);
-                timers[0] /* PS1-layout */ = 0x10;
+                sub->sound_timer = 0x10;
             } else {
-                timers[0] /* PS1-layout */--;
+                sub->sound_timer--;
             }
             func_8002FEA4((u8 *)r, r->f44, 0, 0);
             st = func_8004B414((u8 *)r);
@@ -882,39 +887,39 @@ void func_80105298(StgRec *r) {
             }
             if (st & 0xF00) {
                 r->f09 = 4;
-                r->f32E = 0x3C;
+                sub->countdown = 0x3C;
                 return;
             }
             func_80105F7C(r);
         }
     } else if (mode == 2) {
         r->f56 = (r->f56 + (s8)r->f0E) & 0xFFF;
-        ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+        ang = (r->f56 + (s16)sub->f44) & 0xFFF;
         side = stage34_turn(r, ang, 0xC);
         if ((s16)side != 0) {
-            if (timers[1] /* PS1-layout */ == 0) {
+            if (sub->side_sound_timer == 0) {
                 func_8001A050(0xDC, &r->pos);
-                timers[1] /* PS1-layout */ = 8;
+                sub->side_sound_timer = 8;
             } else {
-                timers[1] /* PS1-layout */--;
+                sub->side_sound_timer--;
             }
         } else {
-            timers[1] /* PS1-layout */ = 0;
+            sub->side_sound_timer = 0;
         }
         if ((s16)side * (s8)r->f0E > 0) {
-            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            ang = (r->f56 + (s16)sub->f44) & 0xFFF;
             side = stage34_turn(r, ang, 6);
         } else {
-            ang = (r->f56 + (s16)r->f32C) & 0xFFF;
+            ang = (r->f56 + (s16)sub->f44) & 0xFFF;
             side = stage34_turn(r, ang, 0x18);
         }
-        r->f32C = (r->f32C + side) & 0xFFF;
+        sub->f44 = (sub->f44 + side) & 0xFFF;
         r->f44 = 0xA0;
-        if (timers[0] /* PS1-layout */ == 0) {
+        if (sub->sound_timer == 0) {
             func_8001A050(0xDB, &r->pos);
-            timers[0] /* PS1-layout */ = 0x18;
+            sub->sound_timer = 0x18;
         } else {
-            timers[0] /* PS1-layout */--;
+            sub->sound_timer--;
         }
         func_8002FEA4((u8 *)r, r->f44, 0, 0);
         func_80105F7C(r);
@@ -1043,39 +1048,34 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_801058E8);
 #endif
 
 
-/* While f32E is nonzero: counts f330 down (at 0 plays sound 0xDB at the position and reloads 0x30), moves the record f44 along
- * f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns any of the bits 0x3000, and counts
- * the halfword at +0x32E down. When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with an address held in a pointer local across a call only to land in a saved register (D7) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
-void func_80105C0C(StgRec *rec) {
-    u8 *sub = (u8 *)rec + 0x2E8; /* PS1-layout */
-    s32 ang;
+/* During the retreat countdown, moves opposite the heading and follows the ground.
+ * The subrecord holds the remaining frames and the repeating sound timer.
+ * At expiry, requests the next state and clears the two movement flags. */
+void Stg_timed_retreat_step(StgRec *rec) {
+    StgSub2E8 *sub = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
+    s32 height;
 
-    if (*(s16 *)&rec->f32E != 0) {
-        s8 timer = *(s8 *)&rec->f330;
+    if ((s16)sub->countdown != 0) { /* NEEDED: unsigned test changes 1 listing line; 212 B. Countdown wraps 16 bits. */
+        s8 timer = sub->sound_timer; /* NEEDED: widening changes 13 listing lines, 212 -> 204 B. */
         if (timer == 0) {
             func_8001A050(0xDB, &rec->pos);
-            *(s8 *)&rec->f330 = 0x30; /* stored in each arm: one shared store is scheduled after the call arguments */
+            sub->sound_timer = 0x30;
         } else {
-            *(s8 *)&rec->f330 = timer - 1;
+            sub->sound_timer = timer - 1;
         }
         func_8002FFC4((s16 *)&rec->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 + 0x800, rec->f44, 0, 0);
         if (!(func_8004B414((u8 *)rec) & 0x3000)) {
-            ang = func_80048E6C((u8 *)rec);
-            rec->pos.y = ang;
-            rec->f20 = (u32)(s32)ang << 0x10;
+            height = func_80048E6C((u8 *)rec);
+            rec->pos.y = height;
+            rec->f20 = (u32)(s32)height << 0x10;
         }
-        *(u16 *)(sub + 0x46) = *(u16 *)(sub + 0x46) - 1; /* PS1-layout */
+        sub->countdown--;
         return;
     }
     rec->f09 = 1;
     *(u8 *)&rec->f336 = 0;
     *((u8 *)rec + 0x33B) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80105C0C);
-#endif
 
 
 /* Clears the byte at +0x330, then switch on state. Cases 0 and 1, while the sub-record byte f4B
@@ -1554,8 +1554,8 @@ INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106D00);
 
 #ifdef NON_MATCHING
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
-void func_80106FCC(StgRec *, s16, s16);
-void func_80107024(StgRec *, s16, s16);
+void Stg_step_angle_away(StgRec *, s16, s16);
+void Stg_step_angle_toward(StgRec *, s16, s16);
 void func_8010707C(StgRec *, s16, s16);
 void func_801070C0(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
@@ -1563,19 +1563,20 @@ void func_801070C0(StgRec *, s16, s16);
  * retain the watched word for the next update. */
 void func_80106E04(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 previous = r->sub.flags | ((u32)r->sub.f2 << 16) | ((u32)r->sub.cnt << 24);
+    u32 previous;
     s16 target, current;
+    memcpy(&previous, &r->sub, sizeof(previous));
     if (previous == (u32)r->f80) {
         if ((s16)r->f368 != (s16)r->f328) {
             target = r->f368 & 0xfff;
             current = r->f328 & 0xfff;
             if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) func_80106FCC(r, target, current);
-                else func_80107024(r, target, current);
+                if (current >= 0x800 && current < 0xfff) Stg_step_angle_away(r, target, current);
+                else Stg_step_angle_toward(r, target, current);
             }
             if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) func_80106FCC(r, target, current);
-                else func_80107024(r, target, current);
+                if (current < 0x800) Stg_step_angle_away(r, target, current);
+                else Stg_step_angle_toward(r, target, current);
             }
         }
     } else {
@@ -1597,57 +1598,45 @@ void func_80106E04(StgRec *r) {
         }
     }
     previous = (u32)r->f80;
-    r->sub.flags = (u16)previous;
-    r->sub.f2 = (u8)(previous >> 16);
-    r->sub.cnt = (u8)(previous >> 24);
+    memcpy(&r->sub, &previous, sizeof(previous));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106E04);
 #endif
 
 /* Move the stored angle away from the target by 0x20 when their distance exceeds 0x20. */
-#ifdef NON_MATCHING
-void func_80106FCC(StgRec *rec, s16 target, s16 cur) {
-    s32 d = target - cur;
+void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {
+    s32 signed_distance = target - current;
+    u32 distance;
 
-    if (d < 0) {
-        d = -d;
-    }
-    if (d >= 0x21) {
-        if (cur < target) {
-            rec->f328 = cur - 0x20;
+    distance = signed_distance < 0 ? -signed_distance : signed_distance;
+    if ((s32)distance >= 0x21) /* NEEDED: removing the cast changes 1 line; 88 B. */ {
+        if (current < target) {
+            rec->f328 = current - 0x20;
         } else {
-            rec->f328 = cur + 0x20;
+            rec->f328 = current + 0x20;
         }
     } else {
         rec->f328 = target;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80106FCC);
-#endif
 
 /* Step the stored angle toward the target by at most 0x20. */
-#ifdef NON_MATCHING
-void func_80107024(StgRec *rec, s16 target, s16 cur) {
-    s32 d = target - cur;
+void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
+    s32 signed_distance = target - current;
+    u32 distance;
 
-    if (d < 0) {
-        d = -d;
-    }
-    if (d >= 0x21) {
-        if (cur < target) {
-            rec->f328 = cur + 0x20;
+    distance = signed_distance < 0 ? -signed_distance : signed_distance;
+    if ((s32)distance >= 0x21) /* NEEDED: removing the cast changes 1 line; 88 B. */ {
+        if (current < target) {
+            rec->f328 = current + 0x20;
         } else {
-            rec->f328 = cur - 0x20;
+            rec->f328 = current - 0x20;
         }
     } else {
         rec->f328 = target;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", func_80107024);
-#endif
 
 /* d = |arg1 - arg2|; when d >= 0x21: f328 = arg1 + 0x20 when arg2 < arg1, else arg1 - 0x20. */
 void func_8010707C(StgRec *arg0, s16 arg1, s16 arg2) {

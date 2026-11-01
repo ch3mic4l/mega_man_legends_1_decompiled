@@ -173,6 +173,15 @@ void __wrap_func_80047228(void *rec, void *pos, s32 arg) {
 
 /* the callees of st05's Stg_entry_setup (and, through func_80106B28, func_8001E4C4 and func_80107DB4): same rule, a NULL hook calls the production function */
 FtFlagQuery *ft_hook_Sce_flag_test;
+FtNone *ft_hook_st0c_entry_tail;
+void __real_st0c__func_80100DE8(void);
+void st0c__func_80100DE8(void) {
+    if (ft_hook_st0c_entry_tail) {
+        ft_hook_st0c_entry_tail();
+    } else {
+        __real_st0c__func_80100DE8();
+    }
+}
 FtStore54 *ft_hook_func_80022FD4;
 FtCell *ft_hook_Map_cell_tile;
 FtSwap *ft_hook_func_8003AC9C;
@@ -2121,3 +2130,38 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_TransposeMatrix, TransposeMatrix), "transpo
 _Static_assert(FT_SAME_TYPE(__real_ApplyMatrixLV, ApplyMatrixLV), "apply production prototype");
 _Static_assert(FT_SAME_TYPE(__wrap_ApplyMatrixLV, ApplyMatrixLV), "apply wrapper prototype");
 _Static_assert(FT_SAME_TYPE(*ft_hook_ApplyMatrixLV, ApplyMatrixLV), "apply hook prototype");
+/* Only the st0c walker fixture intercepts these production calls. */
+int ft_st0c_walker_wrap;
+void __real_st0c__func_80109B1C(StgRec *rec);
+void st0c__func_80109B1C(StgRec *rec) {
+    if (ft_st0c_walker_wrap && ft_gen_hook)
+        ft_gen_hook(FTG_ST0C_9B1C, FTG_ARG(rec), 0, 0);
+    else __real_st0c__func_80109B1C(rec);
+}
+void __real_st0c__func_8010A048(StgRec *rec);
+void st0c__func_8010A048(StgRec *rec) {
+    if (ft_st0c_walker_wrap && ft_gen_hook)
+        ft_gen_hook(FTG_ST0C_A048, FTG_ARG(rec), 0, 0);
+    else __real_st0c__func_8010A048(rec);
+}
+
+/* The actor-tick fixture records damage-helper entry independently per copy. */
+int ft_famport2_actor_wrap;
+s32 __real_st0c__func_80102A60(StgRec *rec);
+s32 st0c__func_80102A60(StgRec *rec) {
+    if (ft_famport2_actor_wrap && ft_gen_hook)
+        return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
+    return __real_st0c__func_80102A60(rec);
+}
+s32 __real_st10__func_801020E0(StgRec *rec);
+s32 st10__func_801020E0(StgRec *rec) {
+    if (ft_famport2_actor_wrap && ft_gen_hook)
+        return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
+    return __real_st10__func_801020E0(rec);
+}
+s32 __real_st11__func_8010139C(StgRec *rec);
+s32 st11__func_8010139C(StgRec *rec) {
+    if (ft_famport2_actor_wrap && ft_gen_hook)
+        return (s32)ft_gen_hook(FTG_FAMPORT2_DAMAGE, FTG_ARG(rec), 0, 0);
+    return __real_st11__func_8010139C(rec);
+}
