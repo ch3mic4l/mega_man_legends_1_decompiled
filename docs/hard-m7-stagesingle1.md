@@ -21,7 +21,7 @@ whose record leaves no new angle.
 | 11 | st00 | `func_80119580` | 460 | 6 | signed palette shifts; `(u32)` spellings change code (devsweep2) | n | in |
 | 12 | st02 | `func_8010469C` | 468 | 7 (honest order 9) | early OT read before clut/tpage stores; farm txzkkcx5 hit only via an early read (stageasm19/45, sw29) | y | excluded: dead end: needs the early OT read device |
 | 13 | st00 | `func_801129D4` | 224 | 8 | state-byte placement; j400/j428 best = reordered state increment (rejected) | y | in |
-| 14 | st04 | `func_801076F0` | 248 | 0 with device; plain 8 (score 630) | steering local + order (devsweep2, repromote2) | y | in |
+| 14 | st04 | `func_801076F0` | 248 | MATCHING (r1): table typed `u8 D_8010CA9C[][3]`, read `D_8010CA9C[idx][i]`, no base local | steering local + order (devsweep2, repromote2) | y | in |
 | 15 | st06 | `func_80120968` | 164 | 9 | constant / kind-byte allocation (stageasm39) | y | in |
 | 16 | st05 | `func_80110214` | 304 | 0 with device; plain, permuter best 10 | `sub++; sub--;` (devsweep1) | y | in |
 | 17 | st05 | `func_8010CE38` | 396 | 0 with D7; 10 inlined (384 / 396 B) | D7 single-use pointer; d7conv1 ruling 2026-10-26: stays | n | excluded: D7 ruling |

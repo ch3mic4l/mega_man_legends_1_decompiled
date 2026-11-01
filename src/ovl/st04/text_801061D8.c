@@ -959,26 +959,19 @@ void func_8010754C(StgRec *arg0) {
     }
 }
 
-extern u8 D_8010CA9C[];
+extern u8 D_8010CA9C[][3];
 
 /* Proposed Stg_pick_weighted_branch: chooses among three byte weights using
  * the record's row index and low threshold nibble, then writes f09 and flag
  * mask 0x40. Returns 1; the owning object and branch meanings are unknown. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the existing table-base scheduling local remains. Independent
- * fixture st04_func_801076F0 passes; plain typed rows are 8 lines off, 248 / 248 B. */
 s32 func_801076F0(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s16 sum = 0;
     s16 i; /* asm: `sll v0,a1,16; sra v0,v0,16` narrows the counter (a1/v0) that an addiu steps */
-    u8 *row;
-    u8 *tab = D_8010CA9C; /* a local for the table base: it fixes the register and the order of the loads */
     u16 idx = *(u16 *)((u8 *)rec + 0x384); /* PS1-layout */
 
-    row = tab + idx * 3;
-
     for (i = 0; i < 3; i++) {
-        sum += row[i];
+        sum += D_8010CA9C[idx][i];
         if ((*(u16 *)((u8 *)rec + 0x34A) & 0xF) < sum) { /* PS1-layout */
             break;
         }
@@ -998,9 +991,6 @@ s32 func_801076F0(StgRec *rec) {
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_801076F0);
-#endif
 
 /* The word at +0x35C holds the tick in its low 24 bits (mask 0x00FFFFFF). When the tick is nonzero
  * and the word has a bit of mask 0x18000000: fB2 = f6E; f6E -= tick; if f6E <= 0, sub.flags =
