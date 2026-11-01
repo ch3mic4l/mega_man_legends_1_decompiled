@@ -457,6 +457,7 @@ static const struct {
     {"st09_Stg_turn_toward_player", functest_st09_Stg_turn_toward_player},
     {"st04_func_801076F0", functest_st04_func_801076F0},
     {"st05_func_80106564", functest_st05_func_80106564},
+    {"st05_func_80110214", functest_st05_func_80110214},
     {"st0a_func_8010AC9C", functest_st0a_func_8010AC9C},
     {"st09_func_8010D5C0", functest_st09_func_8010D5C0},
     {"st09_func_801110E8", functest_st09_func_801110E8},
