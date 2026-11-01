@@ -2628,3 +2628,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Source | Name / disposition | Kind | Evidence and scope |
 | --- | --- | --- | --- |
 | st09 `0x801088B0`; st00 `0x80104A08` | keep; shared name remains a proposal | func | st09 now MATCHING, st00 remains FUNCTIONAL. The setup role is known but the actor's identity and shared fields are not; preserve the real byte-pointer / StgRec dispatch signatures and existing symbols. st09 has a short behaviour comment and locals actor, effect and hit_points; Stg09Obj is the existing two-word embedded effect state, with field meanings still unknown. The unmatched foreign copy is unchanged. |
+
+## m7-stagefam6 r1: 348-byte player placement pair
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st17 `0x80115274`, `0x801153D0` | keep `func_` | func, MATCHING | Both call `func_80115C24`, put the player at one fixed position and rotation, copy them to the `*2` copies and reset the record to `f08 = 1`. No C caller (they are reached through data), and the two share one body in one overlay, so which entry each serves is unknown; a name waits for the table that holds them. Parameter `rec` and local `pl` already readable. |
