@@ -2041,8 +2041,6 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", func_8002466C);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand (the two bodies are identical apart from their names) and by
- * make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 extern u32 D_80089890[];
 typedef void ModelFn(u8 *data, s32 depth);
 /* The original has two byte-for-byte copies of the model walk, this one and func_800267AC.
