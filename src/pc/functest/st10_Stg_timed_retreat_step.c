@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80106FF4` of the st10 overlay (src/ovl/st10/text_8010558C.c; the C symbol of the PC build is st10__func_80106FF4) and of its
- * identical-asm twins with C: `func_801072D0` of st0c (st0c__func_801072D0) and `func_80105C0C` of st11 (st11__func_80105C0C) (m7-stageasm15 r1). 212 bytes of asm, s0 = rec:
+/* Equivalence test of the MATCHING `Stg_timed_retreat_step` of the st10 overlay (src/ovl/st10/text_8010558C.c; the C symbol of the PC build is st10__Stg_timed_retreat_step) and of its
+ * identical-asm twins with C: `func_801072D0` of st0c (st0c__Stg_timed_retreat_step) and `func_80105C0C` of st11 (st11__Stg_timed_retreat_step) (m7-stageasm15 r1). 212 bytes of asm, s0 = rec:
  *   if the halfword +0x32E == 0: byte +9 = 1; byte +0x336 = 0; byte +0x33B = 0; return.
  *   else: t = (s8)byte +0x330. t == 0: func_8001A050(0xDB, &rec->pos (+0x14)), t = 0x30; else t -= 1. byte +0x330 = t (stored before func_8002FFC4 runs).
  *   func_8002FFC4(&pos (+0x14), &fix (+0x1C), (s16)+0x56 + 0x800, (s16)+0x44, 0, 0).
@@ -27,9 +27,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st10__func_80106FF4(StgRec *rec);
-void st0c__func_801072D0(StgRec *rec);
-void st11__func_80105C0C(StgRec *rec);
+void st10__Stg_timed_retreat_step(StgRec *rec);
+void st0c__Stg_timed_retreat_step(StgRec *rec);
+void st11__Stg_timed_retreat_step(StgRec *rec);
 
 #define REC 0x001F0000u
 #define SZ_R 0x340u
@@ -232,7 +232,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     return ok;
 }
 
-void functest_st10_func_80106FF4(void) {
+void functest_st10_Stg_timed_retreat_step(void) {
     u8 *old_ram = malloc(PS1_RAM_SIZE);
     u8 old_scr[PS1_SCRATCH_SIZE];
     unsigned i, f, seen[NFLAW + 1] = {0};
@@ -247,13 +247,13 @@ void functest_st10_func_80106FF4(void) {
         char name[32];
 
         snprintf(name, sizeof name, "case %u", i);
-        FT_CHECK(run_case(name, "st10 func_80106FF4", st10__func_80106FF4, 0x7000u + i * 7u, i, seen));
-        FT_CHECK(run_case(name, "st0c func_801072D0", st0c__func_801072D0, 0x9000u + i * 11u, i, NULL));
-        FT_CHECK(run_case(name, "st11 func_80105C0C", st11__func_80105C0C, 0xB000u + i * 13u, i, NULL));
+        FT_CHECK(run_case(name, "st10 Stg_timed_retreat_step", st10__Stg_timed_retreat_step, 0x7000u + i * 7u, i, seen));
+        FT_CHECK(run_case(name, "st0c Stg_timed_retreat_step", st0c__Stg_timed_retreat_step, 0x9000u + i * 11u, i, NULL));
+        FT_CHECK(run_case(name, "st11 Stg_timed_retreat_step", st11__Stg_timed_retreat_step, 0xB000u + i * 13u, i, NULL));
     }
     for (f = 1; f <= NFLAW; f++) {
         if (seen[f] < 3)
-            fprintf(stderr, "st10 func_80106FF4: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
+            fprintf(stderr, "st10 Stg_timed_retreat_step: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
     FT_CHECK(ft_hook_func_8001A050 == NULL && ft_hook_func_8002FFC4 == NULL);

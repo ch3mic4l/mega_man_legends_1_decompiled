@@ -14,6 +14,7 @@ void functest_check(int ok, const char *what, const char *file, int line);
 #define FT_SAME_TYPE(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))
 
 void functest_st0a_func_8010B548(void);
+void functest_st0c_Stg_entry_setup(void);
 void functest_st0a_func_8010AC9C(void);
 void functest_func_800137D4(void);
 void functest_func_80015DB4(void);
@@ -369,7 +370,7 @@ void functest_st06_func_8011CEB4(void);
 void functest_st06_func_8011CA58(void);
 void functest_st06_func_8011FC94(void);
 void functest_st12_func_80105DA0(void);
-void functest_st10_func_80106FF4(void);
+void functest_st10_Stg_timed_retreat_step(void);
 void functest_st03_func_8011137C(void);
 void functest_st03_func_801125F8(void);
 void functest_st0d_func_801042D0(void);
@@ -377,6 +378,8 @@ void functest_st0d_func_801060A4(void);
 void functest_st0d_func_801085AC(void);
 void functest_st0d_func_80109324(void);
 void functest_st12_func_80106F28(void);
+void functest_st0c_func_80109974(void);
+void functest_st0d_func_80108040(void);
 void functest_st1b_func_8010A380(void);
 void functest_st05_func_80123878(void);
 void functest_st08_func_8010B0A0(void);

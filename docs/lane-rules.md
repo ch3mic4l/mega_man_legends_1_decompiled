@@ -15,6 +15,9 @@ asks for come as an addendum at the end of your brief. Do them first. Never rese
 
 **Merge conflicts with master.** Resolve the routine ones yourself (user 2026-10-30); don't stop BLOCKED for them:
 - `docs/claims.md`, `docs/naming.md` and other row lists: keep **both** sides' rows.
+  - `docs/claims.md` is one table: one line per row, exactly 3 cells (lane | scope | state), no blank or other line among the rows. Write an
+    honest current state; the orchestrator writes the final state at merge. `python3 tools/claimslint.py` must pass (`make hygiene` and the
+    pre-commit hook run it).
 - A file your lane's range did not change: take master's version (`git checkout --theirs PATH`).
 - The same lines on both sides in a different order (e.g. `src/pc/functest/wraps.c`): keep master's order and **one** copy of each line.
 Then `make check` and `make pc-check` on the merged tree before the merge commit. List each resolution in your report. Stop BLOCKED only
@@ -40,7 +43,8 @@ when a function your lane's own range changed conflicts with master, and name th
     FUNCTIONAL if only that form matches (user 2026-10-28, `func_80031AA4`).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
-- **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. Big path stops
+- **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
+  every branch check of the asm and verifies the order of its calls; the report claims only what the test proves. Big path stops
   (over 1,000 B) go FUNCTIONAL first.
 - **Naming pass** after a function is done: a human comment, readable locals and parameters, and names for the function, its globals and its
   fields when honest. It goes in its own `[sym]` commit with a `docs/naming.md` row. The comment is **short** (about 4 lines: what it reads,

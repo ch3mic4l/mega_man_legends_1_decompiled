@@ -12,9 +12,9 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0c__func_80108690(StgRec *, s16, s16);
-void st10__func_801083B4(StgRec *, s16, s16);
-void st11__func_80106FCC(StgRec *, s16, s16);
+void st0c__Stg_step_angle_away(StgRec *, s16, s16);
+void st10__Stg_step_angle_away(StgRec *, s16, s16);
+void st11__Stg_step_angle_away(StgRec *, s16, s16);
 
 #define REC 0x001F0000u
 #define F328 0x328u
@@ -115,9 +115,9 @@ void functest_famport1_angles(void) {
             }
             for (overlay = 0; overlay < 3; overlay++) {
                 memcpy(ps1ram, fl, PS1_RAM_SIZE);
-                if (overlay == 0) st0c__func_80108690((StgRec *)(ps1ram + REC), target, cur);
-                else if (overlay == 1) st10__func_801083B4((StgRec *)(ps1ram + REC), target, cur);
-                else st11__func_80106FCC((StgRec *)(ps1ram + REC), target, cur);
+                if (overlay == 0) st0c__Stg_step_angle_away((StgRec *)(ps1ram + REC), target, cur);
+                else if (overlay == 1) st10__Stg_step_angle_away((StgRec *)(ps1ram + REC), target, cur);
+                else st11__Stg_step_angle_away((StgRec *)(ps1ram + REC), target, cur);
                 FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
                 FT_CHECK(memcmp(g_scratch, saved_scr, PS1_SCRATCH_SIZE) == 0);
             }

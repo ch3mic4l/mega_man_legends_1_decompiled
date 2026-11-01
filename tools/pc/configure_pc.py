@@ -151,14 +151,6 @@ DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", 
 # double that forwards to the production function when no test replaces it (src/pc/functest/wraps.c).
 # Several entries may name the same source: its one functest-only copy has each of their symbols weakened (func_800207F8 in game_800203A8.c, func_80031198 and func_800310CC in game_8002D004.c).
 FUNCTEST_DOUBLES = [
-    # Scene orchestration: record same-object calls only while its fixture is active.
-    ("src/main/game_800203A8.c", "func_80020A4C", "real"),
-    ("src/main/game_800203A8.c", "func_80020BB4", "real"),
-    ("src/main/game_800203A8.c", "func_80023C08", "real"),
-    ("src/main/game_800203A8.c", "func_800272D0", "real"),
-
-    ("src/main/game_800203A8.c", "func_80022A94", "real"),
-                    ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),
                     # Player draw/timing sequence; same-object doubles forward outside its fixture.
                     ("src/main/game_800203A8.c", "func_80027F78", "real"),
                     ("src/main/game_800203A8.c", "func_8002786C", "real"),
@@ -166,6 +158,8 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800203A8.c", "func_80029B10", "real"),
                     ("src/main/game_800203A8.c", "func_80029B94", "real"),
 
+    ("src/main/game_800203A8.c", "func_80022A94", "real"),
+                    ("src/main/game_8002D004.c", "func_8002F884", "real"), ("src/main/game_8002D004.c", "func_8002F928", "real"), ("src/main/game_8002D004.c", "func_8002F998", "real"),
                     # Sound-command fixture: observe both same-object callees, forward when inactive.
                     ("src/main/game_80017618.c", "func_8001A834", "real"),
                     ("src/main/game_80017618.c", "func_8001A744", "real"),
@@ -187,9 +181,6 @@ FUNCTEST_DOUBLES = [
                     ("src/main/game_800485E4.c", "Contact_probe_floor", "real"), ("src/main/game_800485E4.c", "func_8004A060", "real"),
                     ("src/main/game_800485E4.c", "func_800534E0", "real"), ("src/main/game_800485E4.c", "func_80052B04", "real"),
                     ("src/main/game_800485E4.c", "func_8004BDC8", "real"),
-                    # Queued contact tests: same-object doubles forward outside the fixture.
-                    ("src/main/game_800485E4.c", "Contact_move_target", "real"),
-                    ("src/main/game_800485E4.c", "func_80051F08", "real"),
                     # func_8003A918 (the lit item), called by func_8003A744 in its own unit (its test records the calls: wraps.c, FTG_3A918)
                     ("src/main/game_80037534.c", "func_8003A918", "real"),
                     # the four callees of func_8003B5B4 (game_8003B5B4.c, its own -G0 unit since the eighth D1 amendment: src/pc/functest/func_8003B5B4.c; one hook, ft_hook_func_8003B5B4); func_8003B360 and func_8003B540 (FUNCTIONAL) stay in game_80037534.c, func_8003B8B0 and func_8003BA58 (C, MATCHING) moved to game_8003B8B0.c
@@ -230,12 +221,19 @@ FUNCTEST_DOUBLES = [
                     # the seven update and draw routines of the HUD records, called by func_8005C2B8 in its own unit (that test records the calls: wraps.c, FTG_5C868 .. FTG_5D0FC)
                     ("src/main/game_800485E4.c", "func_8005C868", "real"), ("src/main/game_800485E4.c", "func_8005C720", "real"), ("src/main/game_800485E4.c", "func_8005C9BC", "real"),
                     ("src/main/game_800485E4.c", "func_8005CCF4", "real"), ("src/main/game_800485E4.c", "func_8005C978", "real"), ("src/main/game_800485E4.c", "func_8005CEFC", "real"),
-                    ("src/main/game_800485E4.c", "func_8005D0FC", "real")]
+                    ("src/main/game_800485E4.c", "func_8005D0FC", "real"),
+    # mainretry5 fixture entries retained from lane4.
+    ('src/main/game_800203A8.c', 'func_80020A4C', 'real'),
+    ('src/main/game_800203A8.c', 'func_80020BB4', 'real'),
+    ('src/main/game_800203A8.c', 'func_80023C08', 'real'),
+    ('src/main/game_800203A8.c', 'func_800272D0', 'real'),
+    ('src/main/game_800485E4.c', 'Contact_move_target', 'real'),
+    ('src/main/game_800485E4.c', 'func_80051F08', 'real')]
 # a double that forwards to the production function when no test sets a hook (src/pc/functest/wraps.c, func_8003AC24): the weakened symbol keeps its
 # body, which the copy also exports under this name (objcopy --add-symbol at the start of the function's own section, -ffunction-sections)
 FUNCTEST_REAL_ALIAS = {"func_8003AC24": "ft_real_func_8003AC24"}
 # the callees pc_functest replaces by `ld --wrap` besides the three lists below (the rule of `linkfunctest` links them all; see the comment there for who uses which)
-FUNCTEST_FIXED_WRAPS = ["pc_gte_cmd", "VSync", "func_8002CB18", "func_8002D50C", "func_800679B8", "func_8003C07C", "func_8003606C", "func_8005C2B8", "func_80051BE4", "func_8003C2D8", "func_80038894", "func_8003450C", "func_80037F60", "func_8005DCB4", "func_800238B4", "func_80023144", "func_80027678", "func_80015428", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
+FUNCTEST_FIXED_WRAPS = ["VSync", "func_8002CB18", "func_8002D50C", "pc_gte_cmd", "func_800679B8", "func_8003C07C", "func_8003606C", "func_8005C2B8", "func_80051BE4", "func_8003C2D8", "func_80038894", "func_8003450C", "func_80037F60", "func_8005DCB4", "func_800238B4", "func_80023144", "func_80027678", "func_80015428", "func_80038370", "func_80028DE0", "func_80048D08", "func_80030968", "StgFx_spray", "func_8004920C", "func_80049C54", "func_80030628", "func_80047228", "Sce_flag_test", "func_80022FD4", "Map_cell_tile", "func_8003AC9C", "func_8002EA50",
                         "func_800371A0", "func_8005DC10", "func_8001E4C4", "func_8002FEA4", "func_8001A050", "func_80031518", "Offset_rotate_y",
                         # func_8002CA10's height probe (game_8002C794.c calls game_800485E4.c: cross-object; src/pc/functest/func_8002CA10.c)
                         "func_80048EA4",
@@ -412,7 +410,7 @@ FUNCTEST_OVL_DOUBLES = [("st06", ["func_8010338C", "func_801033F8", "func_80116A
                         # st08_func_80105F1C.c: move step; st08_func_801018CC.c: score-scene helpers (same overlay).
                         ("st08", ["func_80105B9C", "func_8010B248", "func_8010B774", "func_80101508", "func_8010159C", "func_80101604", "func_80101798", "func_80101858"]),
                         ("st0a", ["func_8010C0A0", "func_801004E4", "func_8010A6C0"]),
-                        ("st0c", ["func_80107640"]), ("st10", ["func_80107364"]), ("st11", ["func_80105F7C"]),
+                        ("st0c", ["func_80107640", "func_80109B1C", "func_8010A048", "func_80102A60", "func_80100DE8"]), ("st10", ["func_80107364", "func_801020E0"]), ("st11", ["func_80105F7C", "func_8010139C"]),
                         # the SUPPORT screen's draw and its camera interpolation, called by the step functions in their own overlay (Support_roll_talk_step's test: src/pc/functest/support_Support_roll_talk_step.c)
                         ("support", ["func_801D8490", "func_801D8B68", "Support_roll_menu_talk", "Support_roll_weapons_menu", "Support_roll_item_menu", "Support_roll_car_menu", "func_801DBBE0", "func_801D9504", "func_801DB1C0", "func_801D9388", "func_801DA7DC", "func_801D952C", "func_801D9794", "Support_roll_enhance_choice"])]
 # warnings: sensible for decompiled code (its leftovers are not errors), but the two cast warnings that mean

@@ -33,7 +33,7 @@ m7-nearmiss2 r1: one farm permuter run (45 min, job r06gxled) from the 7-line fo
 
 | Functions | Size | Row | Figure |
 |---|---|---|---|
-| `func_80106FCC`, `func_80107024`, `func_801086E8` | 88 B | `hard-m7-families8` section 2 | 84 vs 88 B, 8 lines, score 140 |
+| `func_80106FCC`, `func_80107024`, `func_801086E8` | 88 B | `hard-m7-families8` section 2 | 84 vs 88 B, 8 lines, score 140; MATCHING in m7-famport3 (see hard-m7-famport3.md) |
 | `func_80105D28`, `func_8010E2D4`, `func_801292AC` | 248 B | `hard-m7-families2:28` | 256 vs 248 B, 42 lines, score 3228 |
 | `func_801110E8` | 304 B | `hard-m7-families3:56` | 2 lines, score 20 |
 | `func_8011CEB4`, `func_80121770` | 308 B | `hard-m7-families3:51`, `hard-m7-walkstops1:32-34` | 292 vs 308 B, 19 lines, score 665; farm permuter best 760 of 1570 |
