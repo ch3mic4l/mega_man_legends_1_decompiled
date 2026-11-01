@@ -2214,3 +2214,21 @@ s32 st13__func_801029E0(StgRec *rec) {
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102C7C, st13__func_80102C7C), "st13 movement signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_80102D70, st13__func_80102D70), "st13 hit signature");
 _Static_assert(FT_SAME_TYPE(__real_st13__func_801029E0, st13__func_801029E0), "st13 check signature");
+
+/* stagefix1 row tail: signatures from st11/text.c; inactive outside its fixture. */
+FtGenHook *ft_hook_stagefix1;
+s16 __real_st11__func_80103F0C(StgRec *, s32);
+s16 st11__func_80103F0C(StgRec *r, s32 mode) {
+    if (ft_hook_stagefix1) return (s16)ft_hook_stagefix1(FT_STAGEFIX_SPEED, FTG_ARG(r), mode, 0);
+    return __real_st11__func_80103F0C(r, mode);
+}
+s32 __real_st11__func_80103EBC(s32);
+s32 st11__func_80103EBC(s32 kind) {
+    if (ft_hook_stagefix1) return (s32)ft_hook_stagefix1(FT_STAGEFIX_EBC, kind, 0, 0);
+    return __real_st11__func_80103EBC(kind);
+}
+s32 __real_st11__func_80103ECC(u8);
+s32 st11__func_80103ECC(u8 kind) {
+    if (ft_hook_stagefix1) return (s32)ft_hook_stagefix1(FT_STAGEFIX_ECC, kind, 0, 0);
+    return __real_st11__func_80103ECC(kind);
+}
