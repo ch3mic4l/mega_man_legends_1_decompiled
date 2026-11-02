@@ -635,6 +635,7 @@ void func_80106C5C(StgRec *actor) {
     s32 collision;
     s32 ground_height;
     s32 delta_y;
+    s32 pos_y;
     s32 offset_x;
     s32 offset_z;
 
@@ -655,8 +656,9 @@ void func_80106C5C(StgRec *actor) {
         ground_height = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_height;
         actor->f20 = (u32)ground_height << 16;
-        delta_y = actor->pos.y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
-        if ((delta_y < 0 ? -(actor->pos.y - *(s16 *)((u8 *)actor + 0x2E)) : delta_y) >= 0x21) { /* PS1-layout */
+        pos_y = actor->pos.y;
+        delta_y = pos_y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
+        if ((delta_y < 0 ? -(pos_y - *(s16 *)((u8 *)actor + 0x2E)) : delta_y) >= 0x21) { /* PS1-layout */
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
             actor->pos.y = *(u16 *)((u8 *)actor + 0x2E); /* PS1-layout */
             actor->f20 = *(u32 *)((u8 *)actor + 0x38); /* PS1-layout */
