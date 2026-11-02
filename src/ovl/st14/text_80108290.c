@@ -1610,88 +1610,91 @@ void func_8010AED0(StgRec *arg0) {
  * moves along f56 in states 0/1, waits for the animation in states 2..4 (4 also turns toward the player), then
  * bounces (fC4) and, on a floor hit with mask 0x300000 == 0x100000, plays animation 9 or 0xB and enters state 2.
  * The same function as st0e's func_80104624 (identical asm: tools/families.py). */
-#ifdef NON_MATCHING
-void func_8010AF40(StgRec *rec) {
-    StgTail348B *blk;
-    StgHitC4 *hit;
-    StgBytes64 *ch;
-    s32 tint;
-    u8 r, g, b;
-    s32 floor_y;
+void func_8010AF40(StgRec *arg0) {
+    StgTail348B *p348;
+    StgHitC4 *p0C4;
+    u8 *chan;
+    s32 col;
+    u8 r, g, b; /* narrow locals: widening them changes 4 to 13 lines (r 12, g 13, b 4) of the load/shift scheduling */
+    s32 v;
 
-    blk = PS1_P(StgTail348B, PS1_A(rec) + 0x348); /* PS1-layout */
-    hit = PS1_P(StgHitC4, PS1_A(rec) + 0xC4); /* PS1-layout */
-    if (rec->f03 == 2) {
-        ch = PS1_P(StgBytes64, PS1_A(rec) + 0x64); /* PS1-layout: three colour channel bytes */
-        r = ch->f0 & 0x1F; /* PS1-layout */
-        g = ch->f1 & 0x1F; /* PS1-layout */
-        b = ch->f2 & 0x1F; /* PS1-layout */
-        rec->f15E = r | ((u32)g << 5) | ((u32)b << 10);
-        ch->f2++; /* PS1-layout */
-        tint = rec->f15E | ~0x7FFF;
-        rec->f15E = tint;
-        if ((s8)ch->f2 >= 0x10) { /* PS1-layout */
-            rec->f15E = tint & 0x7FFF;
-            ch->f2 = 0x10; /* PS1-layout */
-            if ((s8)ch->f0 != 0x10) { /* PS1-layout */
-                ch->f0 += 4; /* PS1-layout */
-                ch->f1 += 4; /* PS1-layout */
+    p348 = (StgTail348B *)((u8 *)arg0 + 0x348); /* PS1-layout */
+    p0C4 = (StgHitC4 *)((u8 *)arg0 + 0xC4); /* PS1-layout */
+    if (arg0->f03 == 2) {
+        chan = (u8 *)arg0 + 0x64; /* PS1-layout: three colour channel bytes */
+        r = chan[0] & 0x1F; /* PS1-layout */
+        g = chan[1] & 0x1F; /* PS1-layout */
+        b = chan[2] & 0x1F; /* PS1-layout */
+        arg0->f15E = r | ((u32)g << 5) | ((u32)b << 10);
+        chan[2]++; /* PS1-layout */
+        col = arg0->f15E | ~0x7FFF;
+        arg0->f15E = col;
+        if ((s8)chan[2] >= 0x10) { /* PS1-layout */
+            arg0->f15E = col & 0x7FFF;
+            chan[2] = 0x10; /* PS1-layout */
+            if ((s8)chan[0] != 0x10) { /* PS1-layout */
+                chan[0] += 4; /* PS1-layout */
+                chan[1] += 4; /* PS1-layout */
             }
         }
     }
-    switch (rec->state) {
+    switch (arg0->state) {
     case 0:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, (rec->f56 + 0x800) & 0xFFF, rec->f44, rec->f46, 0);
-        rec->f46 += rec->f4E;
+        func_8002FFC4((s16 *)&((StgMove *)arg0)->pos, (s32 *)&((StgMove *)arg0)->fix, (arg0->f56 + 0x800) & 0xFFF, arg0->f44, arg0->f46, 0);
+        arg0->f46 += arg0->f4E;
         break;
     case 1:
-        func_8002FFC4((s16 *)&((StgMove *)rec)->pos, (s32 *)&((StgMove *)rec)->fix, rec->f56 & 0xFFF, rec->f44, rec->f46, 0);
-        rec->f46 += rec->f4E;
+        func_8002FFC4((s16 *)&((StgMove *)arg0)->pos, (s32 *)&((StgMove *)arg0)->fix, arg0->f56 & 0xFFF, arg0->f44, arg0->f46, 0);
+        arg0->f46 += arg0->f4E;
         break;
     case 2:
-        if (rec->fA7 == -1) {
-            rec->fAC = 0xC;
-            func_800322A8((u8 *)rec, 0xC, 0);
-            rec->state = 3;
+        if (arg0->fA7 == -1) {
+            arg0->fAC = 0xC;
+            func_800322A8((u8 *)arg0, 0xC, 0);
+            arg0->state = 3;
         }
         break;
     case 3:
     case 4:
-        if (rec->fA7 == -1) {
-            if (rec->f03 == 2 && (hit->f4.b.flags & 0x10)) {
-                rec->f09 = 8;
+        if (arg0->fA7 == -1) {
+            if (arg0->f03 == 2 && (p0C4->f4.b.flags & 0x10)) {
+                arg0->f09 = 8;
+                arg0->state = 0; /* stored in each arm: one store after the if/else is scheduled after li 0x50/sh f44 */
             } else {
-                rec->fAC = 1;
-                func_800322A8((u8 *)rec, 1, 0);
-                rec->f09 = 0;
+                arg0->fAC = 1;
+                func_800322A8((u8 *)arg0, 1, 0);
+                arg0->f09 = 0;
+                arg0->state = 0;
             }
-            rec->state = 0;
-            rec->f44 = 0x50;
-            rec->f0F = 0;
-            blk->f3D = 0x78;
-            blk->f3C = 0;
-            hit->f4.b.flags = 0;
-            rec->f395 = 0x20;
+            arg0->f44 = 0x50;
+            arg0->f0F = 0;
+            p348->f3D = 0x78;
+            p348->f3C = 0;
+            p0C4->f4.b.flags = 0;
+            arg0->f395 = 0x20;
         }
-        if (rec->state == 4) {
-            rec->f56 = ((u32)(s32)rec->f56 + (u32)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
+        if (arg0->state == 4) {
+            arg0->f56 = arg0->f56 + func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4, arg0->f56, 0x80);
+            arg0->f56 &= 0xFFF;
         }
         break;
     }
-    func_80032488((u8 *)rec);
-    hit->f0 = func_8004B414((u8 *)rec); /* fC4 through the hit pointer, as the original does */
-    floor_y = func_80048E6C((u8 *)rec);
-    if ((hit->f4.w & 0x300000) == 0x100000 && floor_y == rec->pos.y) {
-        rec->fAC = rec->state == 0 ? 9 : 0xB;
-        func_800322A8((u8 *)rec, rec->fAC, 0);
-        rec->state = 2;
-        hit->f4.b.flags |= 0x20;
+    func_80032488((u8 *)arg0);
+    p0C4->f0 = func_8004B414((u8 *)arg0); /* fC4 through the p0C4 pointer, as the original does */
+    v = func_80048E6C((u8 *)arg0);
+    if ((p0C4->f4.w & 0x300000) == 0x100000 && v == arg0->pos.y) {
+        /* the animation call is written in each arm: a shared one compiles to a different register use */
+        if (arg0->state == 0) {
+            arg0->fAC = 9;
+            func_800322A8((u8 *)arg0, 9, 0);
+        } else {
+            arg0->fAC = 0xB;
+            func_800322A8((u8 *)arg0, 0xB, 0);
+        }
+        arg0->state = 2;
+        p0C4->f4.b.flags |= 0x20;
     }
 }
-
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010AF40);
-#endif
 
 /* fx = func_80031618(); when it is non-NULL: header flag = 5, header kind = 0x80, fx f3 =
  * 0x40, the 8 bytes at fx f38 = the 8 bytes at f180[0], func_80047148(arg0, &f180[0]). Always
