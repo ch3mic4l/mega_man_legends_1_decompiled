@@ -150,7 +150,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_8010D260 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
 | func_8010E064 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
 | func_8010EC30 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | f761928f9 |
-| Stg_anim_palette_step | st08 | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
+| Stg_anim_palette_step | st08 | a MATCHING (stagerule1 F68) | the st00 one-store body with the parameter typed `StgAnim *`: one `sh`, no intermediate store | m7-stagerule1 |
 | func_80110C28 | st08 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1d661d24f |
 | func_80112E7C | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
 | func_801130F0 | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 161096e11 |
@@ -160,7 +160,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80119D6C | st09 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 1dfe20e28 |
 | func_80111EB0 | st0a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | ef60dffd6 |
 | func_80112250 | st0a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | ef60dffd6 |
-| Stg_anim_palette_step | st0b | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
+| Stg_anim_palette_step | st0b | a MATCHING (stagerule1 F68) | the st00 one-store body with the parameter typed `StgAnim *`: one `sh`, no intermediate store | m7-stagerule1 |
 | func_8010E8DC | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
 | func_80110B5C | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
 | func_80110DD0 | st0b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 4a52618d3 |
@@ -200,7 +200,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Stg_anim_palette_step | st15 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 862a34d55 |
 | Stg_anim_palette_step | st16 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 0f05d4d7a |
 | func_80108BD4 | st17 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | aa1a2f471 |
-| Stg_anim_palette_step | st17 | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
+| Stg_anim_palette_step | st17 | a MATCHING (stagerule1 F68) | the st00 one-store body with the parameter typed `StgAnim *`: one `sh`, no intermediate store | m7-stagerule1 |
 | func_80108F5C | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d076497be |
 | func_8010C950 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
 | func_8010D754 | st19 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 39d996878 |
@@ -211,7 +211,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | Stg_anim_palette_step | st1a | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | e5dded64c |
 | func_8010B5D8 | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
 | func_8010B76C | st1b | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 348ad8328 |
-| Stg_anim_palette_step | st1d | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
+| Stg_anim_palette_step | st1d | a MATCHING (stagerule1 F68) | the st00 one-store body with the parameter typed `StgAnim *`: one `sh`, no intermediate store | m7-stagerule1 |
 | func_8001F3C8 | main | c FUNCTIONAL (later MATCHING, 7f942c563: typed `StepWork` sub-record) | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 22 differing lines, 436 vs 440 B; m7-d7conv1 (ruling 2026-10-26): stays FUNCTIONAL, typed `StepWork *` pointer with one field access (or passed whole): a single use | c47be737a |
 | func_80114170 | st00 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-repromote2: D7 pointer inlined: 16 differing lines, 500 vs 512 B; m7-d7conv1 (ruling 2026-10-26): stays FUNCTIONAL, raw `u8 *` pointer to one field, a single use: not a typed sub-record with 2+ field accesses | 9b3a1db60 |
 | func_8010641C | st03 | c FUNCTIONAL | an address held in a pointer local across a call only to land in a saved register (D7); m7-d7conv1 (ruling 2026-10-26): stays FUNCTIONAL, typed `StgSub *` pointer with one field access (or passed whole): a single use | a54f7b092 |
