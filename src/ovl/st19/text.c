@@ -2160,87 +2160,83 @@ typedef struct {
     s16 pos[4];     /* 0x5C */
     s16 hp[2];      /* 0x64 */
     u8 pad68[0x14];
-    u16 f7C;        /* 0x7C */
+    u16 timer;      /* 0x7C: frames to the next volley */
     u8 pad7E[5];
     u8 f83;         /* 0x83 */
     u8 pad84[3];
-    u8 f87;         /* 0x87 */
+    u8 volleys;     /* 0x87 */
 } StgSt19Sub;
 PS1_LAYOUT(StgSt19Sub, 0x88);
 
-/* Row = the byte at +0x34F, minus 6 when it is 6 or more (a row of D_80117A14). When the counter f7C of the sub-record at +0x2C8 is 0 it
- * calls func_8001A050(0x1B3, &pos) and, for i = 1 down to 0 with hp[i] > 0, takes a record from func_80031518 (f00 = 3, f02 = 1, f04 = 0,
- * f0F = 4, f64 = f56 plus the row's angle, mirrored for i = 1), puts it at f180[3] (f180[1] for i = 0) moved by the row's offset
- * (func_8002FFC4; z negated for i = 1), and sets f44/f48 from func_80030058 and func_80030150 with offset 0x600 along f64. It then sets f7C
- * = 6 and counts f87 up. Every call it decrements f7C; at f87 == 0xC it sets f7C = 0xB4 and clears f83. */
-/* The stores pos x, z, y and f46 after f48 are independent stores to distinct fields (user ruling 2026-11-01); the natural x, y, z order costs 8
- * differing lines, f46 before f48 10 (m7-stagesingle3). */
-void func_801046A0(St19Rec344 *h) {
-    StgRec *arg0 = (StgRec *)h; /* table handler type */
-    VECTOR sp18; /* Offset_rotate_y writes all four words */
-    StgSt19Sub *sub = (StgSt19Sub *)((u8 *)arg0 + 0x2C8); /* PS1-layout */
-    StgRec *p;
-    u8 v = h->f34F;
+/* Volley step: every 6 frames (timer) plays sound 0x1B3 and, for each side whose hp is above 0, spawns a record (a shot, by its motion) at
+ * point f180[3] or [1], moved and aimed by the row of D_80117A14 (mirrored for side 1), speed 0x600 along its heading; after 12 volleys it
+ * rests 0xB4 frames. The stores pos x, z, y and f46 after f48 are independent stores (user ruling 2026-11-01). */
+void func_801046A0(St19Rec344 *obj) {
+    StgRec *rec = (StgRec *)obj; /* table handler type */
+    VECTOR offset; /* Offset_rotate_y writes all four words */
+    StgSt19Sub *work = (StgSt19Sub *)((u8 *)rec + 0x2C8); /* PS1-layout */
+    StgRec *shot;
+    u8 slot = obj->f34F;
     s8 row; /* narrow like the original: the table index is scaled by (row << 24) >> 21 */
-    s8 i; /* narrow like the original's byte counter (sll/sra 24 on every use) */
-    s32 k;
-    u32 ang;
+    s8 side; /* narrow like the original's byte counter (sll/sra 24 on every use) */
+    s32 point;
+    u32 angle;
 
-    if (v >= 6) {
-        row = v - 6;
+    if (slot >= 6) {
+        row = slot - 6;
     } else {
-        row = v;
+        row = slot;
     }
-    if (sub->f7C == 0) {
-        i = 1;
-        func_8001A050(0x1B3, &arg0->pos);
+    if (work->timer == 0) {
+        side = 1;
+        func_8001A050(0x1B3, &rec->pos);
         do {
-            if (sub->hp[i] > 0) {
-                p = (StgRec *)func_80031518();
-                if (p != NULL) {
-                    p->f00 = 3;
-                    p->f02 = 1;
-                    p->f04 = 0;
-                    p->f0F = 4;
-                    if (i == 0) {
-                        ang = D_80117A14[row].ang;
+            if (work->hp[side] > 0) {
+                shot = (StgRec *)func_80031518();
+                if (shot != NULL) {
+                    shot->f00 = 3;
+                    shot->f02 = 1;
+                    shot->f04 = 0;
+                    shot->f0F = 4;
+                    if (side == 0) {
+                        angle = D_80117A14[row].ang;
                     } else {
-                        ang = (0xFFF - D_80117A14[row].ang) & 0xFFF;
+                        angle = (0xFFF - D_80117A14[row].ang) & 0xFFF;
                     }
-                    p->f64 = (arg0->f56 + ang) & 0xFFF;
-                    k = 3;
-                    if (i == 0) {
-                        k = 1;
+                    shot->f64 = (rec->f56 + angle) & 0xFFF;
+                    point = 3;
+                    if (side == 0) {
+                        point = 1;
                     }
                     /* x, z, y, then the three fixed-point words (independent stores) */
-                    p->pos.x = arg0->f180[k].vx;
-                    p->pos.z = arg0->f180[k].vz;
-                    p->pos.y = arg0->f180[k].vy;
-                    ((StgMove *)p)->fix.x = (u32)(s32)p->pos.x << 16;
-                    ((StgMove *)p)->fix.y = (u32)(s32)p->pos.y << 16;
-                    ((StgMove *)p)->fix.z = (u32)(s32)p->pos.z << 16;
-                    if (i == 0) { /* the call is repeated in both arms: the last argument is negated in one */
-                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
+                    shot->pos.x = rec->f180[point].vx;
+                    shot->pos.z = rec->f180[point].vz;
+                    shot->pos.y = rec->f180[point].vy;
+                    ((StgMove *)shot)->fix.x = (u32)(s32)shot->pos.x << 16;
+                    ((StgMove *)shot)->fix.y = (u32)(s32)shot->pos.y << 16;
+                    ((StgMove *)shot)->fix.z = (u32)(s32)shot->pos.z << 16;
+                    if (side == 0) { /* the call is repeated in both arms: the last argument is negated in one */
+                        func_8002FFC4((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
                     } else {
-                        func_8002FFC4((s16 *)&p->pos, (s32 *)&((StgMove *)p)->fix, arg0->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
+                        func_8002FFC4((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
                     }
-                    Offset_rotate_y((s32 *)&sp18, p->f64, 0x600, 0, 0);
-                    sub->vec = sp18;
-                    func_80030150((s32 *)&sub->vec, sub->pos);
-                    p->f44 = (u32)(u16)sub->pos[0] << 8;
-                    p->f48 = (u32)(u16)sub->pos[2] << 8;
-                    p->f46 = 0; /* after f48 (independent stores) */
+                    Offset_rotate_y((s32 *)&offset, shot->f64, 0x600, 0, 0);
+                    work->vec = offset;
+                    func_80030150((s32 *)&work->vec, work->pos);
+                    shot->f44 = (u32)(u16)work->pos[0] << 8;
+                    shot->f48 = (u32)(u16)work->pos[2] << 8;
+                    shot->f46 = 0; /* after f48 (independent stores) */
                 }
             }
-            i--;
-        } while (i >= 0);
-        sub->f7C = 6;
-        sub->f87 = sub->f87 + 1;
+            side--;
+        } while (side >= 0);
+        work->timer = 6;
+        work->volleys = work->volleys + 1;
     }
-    sub->f7C = sub->f7C - 1;
-    if (sub->f87 == 0xC) {
-        sub->f7C = 0xB4;
-        sub->f83 = 0;
+    work->timer = work->timer - 1;
+    if (work->volleys == 0xC) {
+        work->timer = 0xB4;
+        work->f83 = 0;
     }
 }
 
