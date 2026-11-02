@@ -992,8 +992,8 @@ void func_80117938(StgRec *arg0) {
 u8 *func_80031498(void);
 
 /* Takes a record from func_80031498(); when it is not NULL: f02 = 0xC, pos = (-0x200, -1, -0x1600), f56 = 0xC00, f00 = 1, f04 = 1, f03 = 0, f1C, f20 and f24 = pos << 16 per axis,
- * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. */
-void func_80117A74(void) {
+ * f0C = byte 1 of the record at D_80120364, f0F = 1, and D_80120368 = the record's address. `caller` (the record of func_80116728, passed in a0) is unused. */
+void func_80117A74(StgRec *caller) {
     StgRec *r;
 
     r = (StgRec *)func_80031498();

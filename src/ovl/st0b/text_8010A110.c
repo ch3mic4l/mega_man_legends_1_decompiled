@@ -6395,13 +6395,14 @@ void func_801166EC(ObjHdr *hdr) {
 #ifdef NON_MATCHING
 void func_8005D844(s16, s16, s8);
 void func_80117938(StgRec *arg0);
-void func_80117A74(void);
+void func_80117A74(StgRec *);
 /* Setup flags and health used by the encounter initializer. */
 extern u8 D_800A395E[];
 extern u8 D_800C1B93[];
 extern u32 D_80120364;
 
-/* Initialize the encounter, selected flags and the player start state. */
+/* Initialize the encounter, selected flags and the player start state.
+ * FUNCTIONAL, functest st0b_func_80116728: 29 lines off: the third argument of func_8005D844 (main: s8) is read with lbu, and the record pointer loads schedule differently. */
 void func_80116728(StgRec *rec) {
     PL_WORK *pl;
 
@@ -6410,8 +6411,8 @@ void func_80116728(StgRec *rec) {
         return;
     }
     if (D_800C4C48[0] == 0) {
-        *PS1_P(s16, PS1_A(D_800C1C84)) = 0; /* PS1-layout */
         D_800C1B6E = PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->f08 * 0x10;
+        *PS1_P(s16, PS1_A(D_800C1C84)) = 0; /* PS1-layout */
         rec->f06 |= 0x20;
         if (Sce_flag_test(0x1B) == 0) {
             D_800C1B6C = D_800C1B6E;
@@ -6431,7 +6432,7 @@ void func_80116728(StgRec *rec) {
         func_8005D844(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
         func_80117938(rec);
         if (rec->f03 != 0) {
-            func_80117A74();
+            func_80117A74(rec);
         }
         pl = (PL_WORK *)D_800B51B0;
         pl->f449 = 0xFF;
