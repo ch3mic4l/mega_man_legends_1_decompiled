@@ -1842,20 +1842,16 @@ void func_80104DF8(StgRec *arg0) {
 
 /* The per-frame step of a stage 0e object (the twin of st05 func_8010C37C): saves the motion block,
  * ends the object (state 2) when its word f80 passes 0x5F5E0F (6,249,999) unless flag 0x80 holds, else runs the
- * block test func_8003648C into the tail word +0x358, the handler D_801103B0[f09], the animation step
+ * chase step func_8003648C on the record at +0x348 into the word +0x358 after it, the handler D_801103B0[f09], the animation step
  * and the effect calls. Which object it is is not known. */
-void func_80104F10(StgRec *obj);
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C is byte-identical only with `tail`, an address held in a pointer local across a call only to land in a saved register (D7) (devicelint);
- * taking it after the call to func_801050A0, or dropping it, costs 25 differing lines (384 B). */
 void func_80104F10(StgRec *obj) {
     u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
-    u8 *tail;
+    StgChase348 *tail; /* the chase record and its result word, typed (D7): two field uses, the call argument and the store */
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    tail = (u8 *)obj + 0x348; /* PS1-layout */
+    tail = (StgChase348 *)((u8 *)obj + 0x348); /* PS1-layout */
     obj->fAD = obj->fAC;
     obj->f15E = 0x4210;
     if (((u32)obj->f80 > 0x5F5E0FU) && !(obj->f06 & 0x80)) {
@@ -1864,7 +1860,7 @@ void func_80104F10(StgRec *obj) {
         return;
     }
     func_801050A0(obj);
-    *(s32 *)(tail + 0x10) = func_8003648C(tail, (u8 *)obj); /* PS1-layout */
+    tail->hit = func_8003648C(tail->chase, (u8 *)obj);
     PS1_FN(StgFn, D_801103B0[obj->f09])(obj);
     if (obj->f08 != 2) {
         anim = obj->fAC;
@@ -1882,9 +1878,6 @@ void func_80104F10(StgRec *obj) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_80104F10);
-#endif
 
 /* When f6E is non-zero and the word at 0x368 has any of mask 0x38000000 and its low 24 bits d are non-zero: f6E -= d; func_8001A050(0xA0, &pos); f15E = 0x7FFF.
  * When f6E is then 0 or below: f46 = -0x280, f4E = 0x40, fAC = 4, f6E = 0, f44 = 0, f74 = 1, f09 = 4, state = 0. */
