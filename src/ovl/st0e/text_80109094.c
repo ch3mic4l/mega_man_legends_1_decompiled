@@ -2,6 +2,7 @@
 #include "common.h"
 #include "nearobj.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "ovl/stgrec.h"
 #include "ovl/stgrowspawn.h"
 #include "ovl/stgspawnpass.h"
@@ -2687,12 +2688,13 @@ extern u32 D_80110CA8[];
 
 typedef s32 St0eCondFn(StgRec *);
 
-/* Entry check for a trigger zone: while the game is in mode 3 and not all of D_800C1C84 is set, takes the
- * player's halfword position >> 9 and finds the zone slot (0..5) whose D_80110C90 box func_8010ECB0 accepts.
- * With the slot unseen, its condition true and its Sce_flag clear, f09 = 1 (slots 0..1) or 2, state = 0. */
-#ifdef NON_MATCHING
+/* Entry check for a trigger zone: while the game is in mode 3 and not all six bits of the zones-done mask D_800C1C84
+ * are set (func_8010EA14 sets bit f0C), takes the player's halfword position >> 9 and finds the zone slot (0..5) whose
+ * D_80110C90 box func_8010ECB0 accepts. With its bit clear, its condition true and its Sce_flag clear: f09 = 1
+ * (slots 0..1) or 2, state = 0. */
 void func_8010E8A0(StgRec *rec) {
-    /* s8: the asm sign-extends slot (sll 24; sra 24). */
+    /* s8: the asm sign-extends slot (sll 24; sra 24). slot = 0 is its only init (not the dead i = 0 before a for-init that
+     * hard-m7-sw29 rejected); written as a for-init instead, it gives 17 lines off, 368 vs 372 B. */
     s8 slot = 0;
 
     if (D_800C1B62[0] != 3 || D_800C1C84 == 0x3F) {
@@ -2711,7 +2713,7 @@ void func_8010E8A0(StgRec *rec) {
     if (rec->f0C == -1) {
         return;
     }
-    if ((D_800C1C84 >> (rec->f0C & 31)) & 1) {
+    if (PS1_SRAV(D_800C1C84, rec->f0C) & 1) {
         return;
     }
     if (PS1_FN(St0eCondFn, D_80110C78[rec->f0C])(rec) == 0) {
@@ -2720,17 +2722,14 @@ void func_8010E8A0(StgRec *rec) {
     if (Sce_flag_test(D_80110CA8[rec->f0C]) != 0) {
         return;
     }
-    /* SRAV masks the count, including a slot changed by Sce_flag_test. */
-    if ((3 >> (rec->f0C & 31)) & 1) {
+    /* f0C is reread: Sce_flag_test may change it. SRAV masks the count (PS1_SRAV). */
+    if (PS1_SRAV(3, rec->f0C) & 1) {
         rec->f09 = 1;
     } else {
         rec->f09 = 2;
     }
     rec->state = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", func_8010E8A0);
-#endif
 
 /* Switch on state. 0: unless mask 0x08000000 of D_80098A58 is set, pos.x and pos.z = the player's
  * D_800B51C4/D_800B51C8 halfword >> 9; when func_8010ECB0(rec, D_80110C90 + f0C * 4) != 0 state++, else f09 = 0
