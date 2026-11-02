@@ -15,6 +15,7 @@
 #include "plwork.h"
 #include "actoranim.h"
 #include "actorhelpers.h"
+#include "ovl/st08_subhit.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
 void func_8002C8CC(u8 *, s32, s32, s32);
@@ -1873,13 +1874,13 @@ typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
 
-void func_80105B9C(StgRec *arg0, StgRec *arg1) {
+void func_80105B9C(StgRec *arg0, StgSubHit *arg1) {
     u8 sp28[8];
 
     *(StgBytes8 *)sp28 = *(StgBytes8 *)((u8 *)arg0 + 0x14);
     *(u16 *)&sp28[2] -= 0x1E;
-    func_800341BC(sp28, 0x1E, 0, 0x8000, arg0->f01, (u8 *)arg1 + 8, 0x0C800000, 0x800000, 0x80);
-    *(u32 *)((u8 *)arg1 + 8) = 0;
+    func_800341BC(sp28, 0x1E, 0, 0x8000, arg0->f01, (u8 *)&arg1->hits, 0x0C800000, 0x800000, 0x80);
+    arg1->hits = 0;
 }
 
 typedef struct {
@@ -1941,14 +1942,6 @@ s32 func_8001A050(s32 id, StgPos *pos);
  * word at +0x350, play sound 0x160, count the event in D_800C4C58, spawn a pool
  * record (kind 0x21), set a velocity along the bearing to the player and advance
  * f09; otherwise slide pos.x down by 0x14 to 0. Then collision, animation, draw. */
-/* The hit block at +0x348 (PS1-layout: offsets from 0x348): func_80105B9C takes its address, has func_800341BC fill the hit mask
- * at +8 and clears it after; Stg_react_or_slide_actor tests that mask through the same pointer before passing it on. */
-typedef struct {
-    u8 pad0[0x8];
-    u32 hits;       /* 0x08 (StgRec f350) */
-} StgSubHit;
-PS1_LAYOUT(StgSubHit, 0xC);
-
 void Stg_react_or_slide_actor(StgRec *rec) {
     s32 heading;
     u8 *child;
@@ -1983,7 +1976,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     ((StgMove *)rec)->fix.x = (u32)(s32)rec->pos.x << 0x10;
     ((StgMove *)rec)->fix.z = (u32)(s32)rec->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
-    func_80105B9C(rec, (StgRec *)hit);
+    func_80105B9C(rec, (StgSubHit *)hit);
     func_80032488(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
@@ -2020,7 +2013,7 @@ void func_80105F1C(StgRec *rec) {
         rec->f46 = -0x3C;
         rec->f09 += 1;
     } else {
-        func_80105B9C(rec, (StgRec *)((u8 *)rec + 0x348)); /* PS1-layout */
+        func_80105B9C(rec, (StgSubHit *)((u8 *)rec + 0x348)); /* PS1-layout */
     }
     rec->f58 = rec->f58 + 0x400;
     func_80032538(rec);

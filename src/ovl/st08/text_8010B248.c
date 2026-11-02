@@ -8,6 +8,7 @@
 #include "stgturn.h"
 #include "stgmove.h"
 #include "ovl/stgrec.h"
+#include "ovl/st08_subhit.h"
 #include "ovl/stgcount.h"
 #include "psyq/libc.h"
 #include "scene.h"
@@ -217,7 +218,7 @@ void func_80105B60(StgRec *arg0);
 typedef struct {
     u8 b[8];
 } StgBytes8; /* unaligned-capable 8-byte copy unit */
-void func_80105B9C(StgRec *arg0, StgRec *arg1);
+void func_80105B9C(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
