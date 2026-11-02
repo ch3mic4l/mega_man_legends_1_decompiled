@@ -625,18 +625,15 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
-/* Gate-tour of the sentinel: state 0 centres f37C/f380 on the box in table entry [f384]; state 1 follows the heading, drops to the ground height (abs test against +0x2E: out of range turns round and returns), and when pos is inside the entry's box steps f384 (mod 4) and sets flags |= 1.
- * FUNCTIONAL: the best device-free C is 4 B longer than the asm (24 lines off, docs/hard-m7-stageasm21.md), which breaks the overlay packing. */
-#ifdef NON_MATCHING
+/* Gate-tour of the sentinel: state 0 centres f37C/f380 on the box in table entry [f384]; state 1 follows the heading, drops to the ground height (abs test against +0x2E: out of range turns round and returns), and when pos is inside the entry's box steps f384 (mod 4) and sets flags |= 1. */
 void func_80106C5C(StgRec *actor) {
     StgTail348 *tail = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u16 *waypoint_index;
     s32 collision;
     s32 ground_height;
-    s32 delta_x;
-    s32 delta_z;
-    s32 position_x;
-    s32 position_z;
+    s32 delta_y;
+    s32 offset_x;
+    s32 offset_z;
 
     switch (actor->state) {
     case 0:
@@ -655,8 +652,8 @@ void func_80106C5C(StgRec *actor) {
         ground_height = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_height;
         actor->f20 = (u32)ground_height << 16;
-        delta_x = actor->pos.y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
-        if ((delta_x < 0 ? -(actor->pos.y - *(s16 *)((u8 *)actor + 0x2E)) : delta_x) >= 0x21) { /* PS1-layout */
+        delta_y = actor->pos.y - *(s16 *)((u8 *)actor + 0x2E); /* PS1-layout */
+        if ((delta_y < 0 ? -(actor->pos.y - *(s16 *)((u8 *)actor + 0x2E)) : delta_y) >= 0x21) { /* PS1-layout */
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
             actor->pos.y = *(u16 *)((u8 *)actor + 0x2E); /* PS1-layout */
             actor->f20 = *(u32 *)((u8 *)actor + 0x38); /* PS1-layout */
@@ -666,11 +663,9 @@ void func_80106C5C(StgRec *actor) {
             actor->f56 = (actor->f56 + 0x800) & 0xFFF;
         }
         waypoint_index = (u16 *)((u8 *)tail + 0x3C); /* PS1-layout */
-        position_x = actor->pos.x;
-        position_z = actor->pos.z;
-        delta_z = position_z - (s16)D_8010CA7E[*waypoint_index * 4];
-        delta_x = position_x - (s16)D_8010CA7C[*waypoint_index * 4];
-        if ((u32)delta_x < (u32)(s16)D_8010CA80[*waypoint_index * 4] && (u32)delta_z < (u32)(s16)D_8010CA82[*waypoint_index * 4]) {
+        offset_x = actor->pos.x - (s16)D_8010CA7C[*waypoint_index * 4];
+        offset_z = actor->pos.z - (s16)D_8010CA7E[*waypoint_index * 4];
+        if ((u32)offset_x < (u32)(s16)D_8010CA80[*waypoint_index * 4] && (u32)offset_z < (u32)(s16)D_8010CA82[*waypoint_index * 4]) {
             (*waypoint_index)++;
             if (*waypoint_index >= 4) {
                 *waypoint_index = 0;
@@ -680,9 +675,6 @@ void func_80106C5C(StgRec *actor) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text_801061D8", func_80106C5C);
-#endif
 
 /* State chain 0 -> 1 -> 2 -> 3. State 0: fAC = 0x10, sub f4 = 0x14. Next: fAC = 0x11, sub f4 = (sub f2 & 3) * 0x17. Next: fAC = 0x17, sub f4 = 0x14. Last: sub flags |= 1.
  * State 0 (which also sets f350 = 0) and each state that expires fall through into the next state's countdown in the same call. */
