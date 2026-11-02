@@ -2335,7 +2335,7 @@ face/UV words, depth/clip results, grid corners and primitive links.
 | st1a `0x8011BDD8` | `Stg_draw_radial_bands` | func (proposed) | Typed radial-band table and packet renderer; FUNCTIONAL proposal. |
 | st1a `0x80121968` | `Stg_init_scaled_motion` | func (proposed) | Kind-dependent movement initialization and initial matrix; FUNCTIONAL proposal. |
 | st1a `0x80121C14` | `Stg_step_scaled_motion` | func (proposed) | Vertical motion, impact and difficulty-dependent player follow; FUNCTIONAL proposal. |
-| st1a `0x8011CB80` | `Stg_choose_history_state` | func (proposed) | Mode-dependent state probabilities, life threshold and bounded history retries; FUNCTIONAL proposal. |
+| st1a `0x8011CB80` | `Stg_choose_history_state` (proposed, function kept as `func_`: a table handler); `record`, `history`, `attempts`, `choice`; type `StgChoiceHistory` (`mode`, `choice`, `previous`..`previous3`) | func (proposed) | MATCHING in m7-stagesingle4 r3. Mode-dependent state probabilities, life threshold and bounded history retries (goto retry loops, NEEDED). |
 
 The scratchpad word +0x70 is the packet cursor and D_80098934 holds display addresses. Their public names and shared fields remain unchanged across lanes.
 
