@@ -2987,9 +2987,7 @@ void func_80106238(StgRec *rec) {
     else if (((yaw + 0x600) & 0xFFF) < 0x400)
         direction = (yaw + 0x400) & 0xFFF;
     first = D_80117B04[work->direction * 4 + (direction >> 16)];
-    if (first != 0xFF) {
-        choice = first;
-    } else {
+    if (first == 0xFF) {
         work->bounds.vx = 2;
         work->bounds.vy = 9;
         work->bounds.vz = 2;
@@ -3000,6 +2998,8 @@ void func_80106238(StgRec *rec) {
             choice = D_80117B04[work->direction * 4 + 2 + (((u32)hit & 0x10) >> 4)];
         else
             choice = 0xFF;
+    } else {
+        choice = first;
     }
     rec->f44 = 0x7C;
     work->timer = 0xC;
