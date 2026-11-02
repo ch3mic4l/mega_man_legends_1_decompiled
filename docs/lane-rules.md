@@ -52,6 +52,10 @@ when a function your lane's own range changed conflicts with master, and name th
       a helper that only exists to shape codegen (`Stg_flags_clear`).
     - Retyping a shared field (for example `PL_WORK.f00` / `StgRec.f00` to `s8`) is struct work: its own commit, kept only if `make check`
       stays green with no other function changed.
+  - User 2026-11-01 (stagesingle1 r2 questions):
+    - Allowed: an array-walking pointer cursor (`p = arr; ... p++`) over a typed array, when the asm walks it that way (D7 ruling;
+      st08 `func_80105D54`, `func_8010BECC`).
+    - Per-function `-fno-schedule-insns` for st05 `func_80125F34` is approved measure-first: keep it only if it gains (D1 amendment).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
