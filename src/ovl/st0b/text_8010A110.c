@@ -5624,33 +5624,29 @@ void func_80114C94(StgRec *arg0) {
     RotMatrixY((u32)arg0->f09 << 7, (MATRIX *)((u8 *)arg0 + 0x18)); /* PS1-layout */
 }
 
-/* Effect handler: ages the record (f09 counts up, f0A counts down) and frees it when f0A reaches 0. A kind-4 record
- * (f3) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40 fades with the counter.
- * FUNCTIONAL: the best plain form is 21 lines off at the expected 144 B (register allocation: the target keeps the copy
- * of the argument in a1 and the counter in a0; docs/hard-m7-stageasm2.md). */
-#ifdef NON_MATCHING
+/* Effect handler: ages the record (f09 counts up, the countdown at +0x0A counts down) and frees it when the countdown
+ * reaches 0. A kind-4 record (f03) grows with f09 (halfwords 0x18 and 0x28 = (f09 + 12) * 64); the colour word f40
+ * fades with the countdown as a grey level. The fields go through `rec` itself: an `StgFx *` alias of it is 17 lines. */
 void func_80114DAC(StgRec *rec) {
-    StgFx *fx = (StgFx *)rec; /* called through D_8011BD50 with the stage record */
     u32 age;
     s32 size;
 
-    fx->f09++;
-    fx->f0A--;
-    age = fx->f0A;
+    rec->f09++;
+    rec->state--;
+    age = rec->state;
     if (age == 0) {
-        func_80031988((u8 *)fx);
+        func_80031988((u8 *)rec);
     } else {
-        if (fx->f3 == 4) {
-            size = (fx->f09 + 0xC) << 6;
-            *(s16 *)((u8 *)fx + 0x28) = size; /* PS1-layout */
-            *(s16 *)((u8 *)fx + 0x18) = size; /* PS1-layout */
+        u32 grey = age << 3; /* NEEDED: block initialiser; assigned just before the store it is 18 lines */
+
+        if (rec->f03 == 4) {
+            size = (rec->f09 + 0xC) << 6;
+            *(s16 *)((u8 *)rec + 0x28) = size; /* PS1-layout */
+            *(s16 *)((u8 *)rec + 0x18) = size; /* PS1-layout */
         }
-        fx->f40 = (age << 3) | (((age << 19) | 0x02000000) | (age << 11));
+        rec->f40 = 0x02000000 | (grey << 16) | (grey << 8) | grey;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114DAC);
-#endif
 
 /* Hands the record `rec` back to the 0x48-byte record pool at D_800A3B40: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80114E3C(StgRec *rec) {
