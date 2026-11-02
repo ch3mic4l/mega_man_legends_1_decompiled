@@ -1580,44 +1580,44 @@ void func_801084A8(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
  * word changes, recalculate the target from the player position and speed;
  * retain the watched word for the next update. */
-void func_801081EC(StgRec *r) {
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+void func_801081EC(StgRec *actor) {
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
     u32 previous;
     s16 target, current;
-    memcpy(&previous, &r->sub, sizeof(previous));
-    if (previous == (u32)r->f80) {
-        if ((s16)r->f368 != (s16)r->f328) {
-            target = r->f368 & 0xfff;
-            current = r->f328 & 0xfff;
+    memcpy(&previous, &actor->sub, sizeof(previous));
+    if (previous == (u32)actor->f80) {
+        if ((s16)actor->f368 != (s16)actor->f328) {
+            target = actor->f368 & 0xfff;
+            current = actor->f328 & 0xfff;
             if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) Stg_step_angle_away(r, target, current);
-                else Stg_step_angle_toward(r, target, current);
+                if (current >= 0x800 && current < 0xfff) Stg_step_angle_away(actor, target, current);
+                else Stg_step_angle_toward(actor, target, current);
             }
             if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) Stg_step_angle_away(r, target, current);
-                else Stg_step_angle_toward(r, target, current);
+                if (current < 0x800) Stg_step_angle_away(actor, target, current);
+                else Stg_step_angle_toward(actor, target, current);
             }
         }
     } else {
         s16 from[4], to[4];
-        pl->fC4 = pl->pos;
-        current = r->f328 & 0xfff;
-        memcpy(from, &r->f180[3], sizeof(from));
-        memcpy(to, &pl->fC4, sizeof(to));
-        target = func_80030D30(from, to, r->f366, 0, 0xac) & 0xfff;
-        r->f368 = target;
-        r->f328 = target;
+        player->fC4 = player->pos;
+        current = actor->f328 & 0xfff;
+        memcpy(from, &actor->f180[3], sizeof(from));
+        memcpy(to, &player->fC4, sizeof(to));
+        target = func_80030D30(from, to, actor->f366, 0, 0xac) & 0xfff;
+        actor->f368 = target;
+        actor->f328 = target;
         if (current < 0x800) {
-            if (target >= 0x800 && target < 0xfff) func_80108464(r, current, target);
-            else func_801084A8(r, current, target);
+            if (target >= 0x800 && target < 0xfff) func_80108464(actor, current, target);
+            else func_801084A8(actor, current, target);
         }
         if (current >= 0x800 && current < 0xfff) {
-            if (target < 0x800) func_80108464(r, current, target);
-            else func_801084A8(r, current, target);
+            if (target < 0x800) func_80108464(actor, current, target);
+            else func_801084A8(actor, current, target);
         }
     }
-    previous = (u32)r->f80;
-    memcpy(&r->sub, &previous, sizeof(previous));
+    previous = (u32)actor->f80;
+    memcpy(&actor->sub, &previous, sizeof(previous));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/st10/nonmatchings/text_8010558C", func_801081EC);
