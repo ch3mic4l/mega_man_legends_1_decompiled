@@ -48,7 +48,7 @@ whose record leaves no new angle.
 | 38 | st03 | `func_8010AB8C` | 368 | 29 (384 / 368 B); r4: 18 (364 / 368 B, score 839), position passed directly | devsweep2, stageasm26, stageasm40, stageasm45, stageasm51 | n | in |
 | 39 | st07 | `func_801047E0` | 292 | 32; r4: MATCHING (`f1E += -1 - n / 3`, the 1 inline, no device) | devsweep2, stageasm20, stageasm46, stageasm51 | n | done r4 |
 | 40 | st03 | `func_8010AA28` | 356 | 32 (352 / 356 B); r4: pos passed directly 32 (336 / 356 B, score 699); with a single-use `StgSub *sub` pointer MATCH (D7 question, as row 38) | devsweep2, stageasm26, stageasm43, stageasm45, stageasm51 | n | in |
-| 41 | st08 | `func_8010C784` | 928 | 36 (916 / 928 B) | ovlbig1, stageasm10, stageasm25, stageasm33, stageasm49, stageasm53, swarm31 | y | in |
+| 41 | st08 | `func_8010C784` | 928 | 36 (916 / 928 B); r5: MATCHING (each branch aims on its own, the sound call split by f0C, `f0D++`) | ovlbig1, stageasm10, stageasm25, stageasm33, stageasm49, stageasm53, swarm31 | y | done r5 |
 | 42 | st02 | `func_80100F88` | 332 | 10 (332 / 332 B, score 200; r4) | farmhits3, smallasm2, stageasm19, stageasm45, stageasm51, sw29, sweep88 | n | in |
 | 43 | st03 | `func_80100BF8` | 724 | 37 (728 / 724 B) | card-t9zx, pc-card-t9, pc-port, stageasm45 | y | in |
 | 44 | st02 | `func_80100524` | 360 | 10 (360 / 360 B, score 650; r4) | farmhits7, pc-card-t9, ptrorder, smallasm2, stageasm19, stageasm45, stageasm51,  | y | in |
