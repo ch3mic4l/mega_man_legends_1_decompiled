@@ -5010,9 +5010,10 @@ void func_8010E1A8(StgRec *arg0) {
     }
 }
 
-/* Colour fade step: sets fAC = 5 (func_800322A8(rec, 5, 0)) and state = 6, packs the three bytes at +0x64..0x66 (5 bits each) into f15E with
- * bit 15 set, and counts +0x66 up. At 0x10 it clears bit 15, holds +0x66 and, unless +0x64 is 0x10, adds 4 to +0x64 and +0x65. */
-void func_8010E244(StgRec *rec) {
+/* One colour-fade step of the stage actor (the Stg_actor_* family): starts animation 5 (fAC, func_800322A8) and sets state 6,
+ * packs the 5-bit channels +0x64..+0x66 into f15E with bit 15 set and counts +0x66 up; at 0x10 bit 15 is cleared and +0x64/+0x65
+ * rise by 4 until +0x64 is 0x10. What f15E colours is not read. Same asm in st09/st0e/st13/st14 and twice in st1d (docs/naming.md). */
+void Stg_actor_fade_step(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     u32 tint;
 
@@ -5034,7 +5035,7 @@ void func_8010E244(StgRec *rec) {
 }
 
 /* Turn step plus colour fade: f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF (f56 is read after the call);
- * state = 0 when fA7 == -1. Then the same fade as func_8010E244 on the bytes +0x64..0x66 (f15E packed, bit 15 set,
+ * state = 0 when fA7 == -1. Then the same fade as Stg_actor_fade_step on the bytes +0x64..0x66 (f15E packed, bit 15 set,
  * +0x66 counts up and holds at 0x10, +0x64/+0x65 step by 4 unless +0x64 is 0x10). */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 15 lines off (232 of 236 bytes): only the load order differs; the target loads +0x64, +0x65, +0x66, +0x66 before the ands, the C loads the second +0x66 first. */

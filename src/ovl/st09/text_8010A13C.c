@@ -1352,10 +1352,10 @@ void func_8010C758(StgRec *arg0) {
     }
 }
 
-/* Starts animation 5, sets state 6 and advances the packed tint
- * from the three bytes at +0x64. The actor identity is unknown.
- * Same body as st1d func_80109F78 (docs/hard-m7-stagefam8.md). */
-void func_8010C7F4(StgRec *obj) {
+/* One colour-fade step of the stage actor (the Stg_actor_* family): starts animation 5 (fAC, func_800322A8) and sets state 6,
+ * packs the 5-bit channels +0x64..+0x66 into f15E with bit 15 set and counts +0x66 up; at 0x10 bit 15 is cleared and +0x64/+0x65
+ * rise by 4 until +0x64 is 0x10. What f15E colours is not read. Same asm in st09/st0e/st13/st14 and twice in st1d (docs/naming.md). */
+void Stg_actor_fade_step(StgRec *obj) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout */
     u32 tint;
 

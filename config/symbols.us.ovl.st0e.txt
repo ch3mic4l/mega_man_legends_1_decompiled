@@ -5,3 +5,4 @@ Stg_move_hit_step = 0x80105D94; // type:func
 Stg_entry_setup = 0x80100174; // type:func
 Stg_actor_variant_init = 0x80102724; // type:func
 Stg_actor_reaction_begin = 0x80104A80; // type:func
+Stg_actor_fade_step = 0x8010402C; // type:func

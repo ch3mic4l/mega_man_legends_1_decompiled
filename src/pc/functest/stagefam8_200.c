@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the 200 B family (m7-stagefam8): the FUNCTIONAL st09 `func_8010C7F4` (src/ovl/st09/text_8010A13C.c) and st0e `func_8010402C`
- * (src/ovl/st0e/text_8010148C.c), the same body as st1d func_80109F78 (whose own test, st1d_func_80109F78.c, this file is adapted from). Each copy
+/* Equivalence test of the 200 B family (m7-stagefam8): the st09 `Stg_actor_fade_step` (src/ovl/st09/text_8010A13C.c) and st0e `Stg_actor_fade_step`
+ * (src/ovl/st0e/text_8010148C.c), the same body as st1d `Stg_actor_fade_step` (whose own test, st1d_func_80109F78.c, this file is adapted from). Each copy
  * starts the fade of the record's colour bytes. The asm (200 bytes, identical in every copy), in order; a0 = the record `o`:
  *   - o[0xAC] = 5; func_800322A8(o, 5, 0) (the generic hook, FTG_22A8: the C must call it exactly once, with o[0xAC] already 5 and o[0xA] not yet changed); o[0xA] = 6;
  *   - r = o[0x64], g = o[0x65], b = o[0x66] (b is read twice, once for the pack and once for the increment); o[0x15E] (halfword) = (r & 0x1F) | ((g & 0x1F) << 5) | ((b & 0x1F) << 10);
@@ -24,15 +24,15 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st09__func_8010C7F4(u8 *obj);
-void st0e__func_8010402C(u8 *obj);
+void st09__Stg_actor_fade_step(u8 *obj);
+void st0e__Stg_actor_fade_step(u8 *obj);
 
 static const struct {
     const char *name;
     void (*fn)(u8 *);
 } copies[] = {
-    {"st09 func_8010C7F4", st09__func_8010C7F4},
-    {"st0e func_8010402C", st0e__func_8010402C},
+    {"st09 Stg_actor_fade_step", st09__Stg_actor_fade_step},
+    {"st0e Stg_actor_fade_step", st0e__Stg_actor_fade_step},
 };
 static unsigned cur; /* the copy under test */
 

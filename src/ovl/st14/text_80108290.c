@@ -1277,7 +1277,7 @@ void func_8010A5C4(StgRec *arg0) {
 }
 
 #ifdef NON_MATCHING
-/* Actor update: when fA6 == 0 sets f382 = 0x20 and runs func_8010A02C; in f03 state 2 steps the colour fade of func_8010A948; when fA7 == -1 leaves (f03 == 2: f09 = 8, else
+/* Actor update: when fA6 == 0 sets f382 = 0x20 and runs func_8010A02C; in f03 state 2 steps the colour fade of Stg_actor_fade_step; when fA7 == -1 leaves (f03 == 2: f09 = 8, else
  * back to f09 = 0 with the shape group reset). Proposed name Stg_actor_update_fade. */
 void func_8010A5F8(StgRec *rec) {
     u8 *col = (u8 *)rec + 0x64;     /* PS1-layout */
@@ -1398,9 +1398,10 @@ void func_8010A8AC(StgRec *arg0) {
     }
 }
 
-/* Colour fade step: fAC = 5 (func_800322A8(rec, 5, 0)), state = 6, then the fade of func_8010AA10 on the colour bytes +0x64..+0x66 (red, green, blue, 5 bits each,
- * packed into f15E with bit 15 set; blue counts up to 0x10, then red and green rise by 4 until red is 0x10). Proposed name Stg_actor_fade_step. */
-void func_8010A948(StgRec *rec) {
+/* One colour-fade step of the stage actor (the Stg_actor_* family): starts animation 5 (fAC, func_800322A8) and sets state 6,
+ * packs the 5-bit channels +0x64..+0x66 into f15E with bit 15 set and counts +0x66 up; at 0x10 bit 15 is cleared and +0x64/+0x65
+ * rise by 4 until +0x64 is 0x10. What f15E colours is not read. Same asm in st09/st0e/st13/st14 and twice in st1d (docs/naming.md). */
+void Stg_actor_fade_step(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     u32 tint;
 
@@ -1422,7 +1423,7 @@ void func_8010A948(StgRec *rec) {
 }
 
 /* Per-frame step of an actor that turns toward the player: f56 (heading) += func_80031BEC(pos, D_800B51C4, f56, f382), state = 0 once fA7 == -1,
- * and the same colour fade as func_8010A948 on the bytes +0x64..+0x66 into f15E. Proposed name Stg_actor_turn_fade. */
+ * and the same colour fade as Stg_actor_fade_step on the bytes +0x64..+0x66 into f15E. Proposed name Stg_actor_turn_fade. */
 #ifdef NON_MATCHING
 void func_8010AA10(StgRec *rec) {
     u8 *col = (u8 *)rec + 0x64; /* PS1-layout */
