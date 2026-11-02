@@ -1686,14 +1686,16 @@ void func_8012A984(ObjHdr *h) {
     }
 }
 
-/* Packs a GPU colour word: the channels r, g and b in the low three bytes and the primitive code in the top byte. */
-static inline s32 Stg_rgb_code_word(s32 r, s32 g, s32 b, s32 code) {
+/* The signed weighted sum r + g * 0x100 + b * 0x10000 + code * 0x1000000 (mod 2^32). With r, g, b in 0..255 it is a GPU colour
+ * word (channels in the low three bytes, primitive code on top); a negative channel borrows from the bytes above it, so
+ * r = g = b = -1 with code 0x2E gives 0x2DFEFEFF, not 0x2EFFFFFF. */
+static inline s32 Stg_rgb_code_sum(s32 r, s32 g, s32 b, s32 code) {
     return r + ((u32)g << 8) + ((u32)b << 16) + ((u32)code << 24);
 }
 
 /* Switch on f08. 0: sets bit 1 of kind, adds 1 to f08 and continues into 1. 1: subtracts 2 from f1C when f18 of the record whose address is
- * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the grey colour f0D
- * (signed byte) on all three channels with code 0x2E, adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
+ * in f2C is nonzero; decrements f0D, and when its low byte is 0 sets f0D = 0 and adds 1 to f08; sets the word f18 to the weighted sum of the signed
+ * byte f0D on all three channels with code 0x2E (Stg_rgb_code_sum), adds f0F to f24 and f28 to f1E. 2: calls func_80031988(fx). */
 void func_8012ABE0(StgFx *fx) {
     s32 shade;
 
@@ -1712,7 +1714,7 @@ void func_8012ABE0(StgFx *fx) {
             fx->f08++;
         }
         shade = *(s8 *)&fx->f0D;
-        fx->f18 = Stg_rgb_code_word(shade, shade, shade, 0x2E);
+        fx->f18 = Stg_rgb_code_sum(shade, shade, shade, 0x2E);
         fx->f24 += fx->f0F;
         fx->f1E += fx->f28;
         return;
