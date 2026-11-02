@@ -1248,6 +1248,7 @@ void func_801139EC(StgRec *obj) {
         sub->f38 = D_80131790[obj->f03] + D_801317B4[obj->f03] * 0x14;
         sub->f3C = D_80131790[obj->f03] + D_801317BA[obj->f03] * 0x14;
         sub->f49 = 3;
+        /* f38 read twice: caching it in a local gives 14 differing lines (1152 -> 1148 B) (formlint) */
         sub->f40 = ((u16 *)PS1_P(u8, sub->f38))[2];
         sub->f42 = 0;
         sub->f44 = ((u16 *)PS1_P(u8, sub->f38))[3];
