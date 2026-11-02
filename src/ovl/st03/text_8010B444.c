@@ -326,16 +326,16 @@ void func_8010B6D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f03 = 1;
-    *(u32 *)&rec->f15C = 0x200; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x15C) = 0x200; /* PS1-layout */
     rec->f158 = 0x02000200;
-    *(u32 *)&rec->f64 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
     *(u32 *)&m->rot.x = 0; /* PS1-layout */
     *(u32 *)&m->rot.z = 0; /* PS1-layout */
     m->ang.x = 0;
     m->ang.y = 0;
-    *(u32 *)&rec->f64 = 0; /* PS1-layout: the original stores this word twice */
+    *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout: the original stores this word twice */
     rec->f70 = 0;
-    *(u32 *)&rec->f74 = 0; /* PS1-layout */
+    *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
     m->rot.y = 0x800;
     rec->f00 |= 2;
     m->rot2 = m->rot;
