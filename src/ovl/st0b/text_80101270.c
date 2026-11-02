@@ -1964,20 +1964,19 @@ typedef struct {
 } StgSub380;
 PS1_LAYOUT(StgSub380, 0xEC);
 
-/* Initialiser: sets bit 1 of f00 and 0x20 in f06, sets the pad halfword of f180[0..8] to 0x4210, clears f54, f58 and the words at +0x44,
- * +0x48 and +0x64, fills the sub-block at +0x380 and two 0x14-byte entries of it, whose halfwords come from bytes 0xA and 0xB of the
- * descriptor D_8009884C[f02] shifted left 5; f6E, fB0 and fB2 are set to byte 8 of it shifted left 5. By f03: 0 sets f08 = 3 and f09 = 1
- * and starts animation 0; 1 sets f08 = 1 and f09 = 0 and starts the animation fAC. Takes a record from func_80031418 that gets the actor's
- * position, fix and rotation; with none it calls func_8003187C on the actor. Ends with func_801048FC. */
+/* Initialiser of the record with the +0x380 sub-block: sets the 0x4210 brightness of f180[0..8], clears the motion fields, fills the
+ * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
+ * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from func_80031418 (none: func_8003187C); ends with
+ * func_801048FC. */
 void func_801045F8(StgRec *actor) {
     StgSub380 *sub;
-    StgSub380 *ep;
+    StgSub380 *part;
     u8 *rec;
-    u8 *near;
-    u16 b0;
+    u8 *found;
+    u16 old_b0;
     s32 i;
-    s16 v;
-    s16 w; /* matching form: a second local for the last descriptor halfword, so it gets its own register */
+    s16 shade;
+    s16 base_shade; /* matching form: a second local for the last descriptor halfword, so it gets its own register */
 
     sub = (StgSub380 *)((u8 *)actor + 0x380); /* PS1-layout */
     actor->f00 |= 2;
@@ -2004,45 +2003,45 @@ void func_801045F8(StgRec *actor) {
     sub->f08 = 0;
     func_80036478((u8 *)sub + 0x38, 0, -0x60); /* PS1-layout */
     sub->f0C = 0;
-    near = func_80036294(actor->f0C);
+    found = func_80036294(actor->f0C);
     sub->f0E = 0;
     *(s32 *)((u8 *)sub + 0xA4) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
     *(s32 *)((u8 *)sub + 0xAC) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
     sub->f0F = 0;
     *(s32 *)((u8 *)sub + 0xB4) = 0; /* PS1-layout: a plain word store, so the descriptor table load below is not scheduled above it */
-    sub->f60 = PS1_A(near);
+    sub->f60 = PS1_A(found);
     sub->f64 = 0;
     sub->fCC = 0;
     sub->fE4 = 0;
     sub->fE8 = 0;
     sub->f98 = 0;
     sub->f9C = 0;
-    b0 = actor->fB0;
+    old_b0 = actor->fB0;
     sub->fx_timer = 0;
     sub->fE0 = PS1_A(D_8011AAF0);
-    sub->fA2 = b0;
-    sub->fA0 = b0;
+    sub->fA2 = old_b0;
+    sub->fA0 = old_b0;
     i = 0;
     do {
-        ep = (StgSub380 *)((u8 *)sub + i * 0x14); /* PS1-layout */
-        ep->f18 = 0;
-        ep->f1C = 0;
-        ep->f70 = 0;
-        ep->f74 = 0;
-        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xA] /* PS1-layout: byte 0xA of the descriptor */ << 5;
-        ep->f22 = v;
-        ep->f20 = v;
-        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xB] /* PS1-layout: byte 0xB of the descriptor */ << 5;
-        ep->f7A = v;
-        ep->f78 = v;
+        part = (StgSub380 *)((u8 *)sub + i * 0x14); /* PS1-layout */
+        part->f18 = 0;
+        part->f1C = 0;
+        part->f70 = 0;
+        part->f74 = 0;
+        shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xA] /* PS1-layout: byte 0xA of the descriptor */ << 5;
+        part->f22 = shade;
+        part->f20 = shade;
+        shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xB] /* PS1-layout: byte 0xB of the descriptor */ << 5;
+        part->f7A = shade;
+        part->f78 = shade;
         i++;
     } while (i < 2);
-    w = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[8] /* PS1-layout: byte 8 of the descriptor */ << 5;
+    base_shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[8] /* PS1-layout: byte 8 of the descriptor */ << 5;
     actor->f78 = PS1_A(D_8011AB48);
     actor->f10 = 0;
-    actor->f6E = w;
-    actor->fB0 = w;
-    actor->fB2 = w;
+    actor->f6E = base_shade;
+    actor->fB0 = base_shade;
+    actor->fB2 = base_shade;
     switch (actor->f03) {
     case 0:
         actor->f08 = 3;
@@ -2275,26 +2274,22 @@ void func_801048FC(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_80101270", func_801048FC);
 #endif
 
-/* Per-tick update (flags = the halfword at +0x380): copies fAC to fAD and pos, fix and rot to their second copies; with flag bit 14 set it
- * sets the pad halfword of f180[0..8] to 0x4210, else it sets f15E to it. Sets f15E of the record addressed by the word at +0x450 to 0x4210
- * likewise, stores rand() in the halfword at +0x382, calls func_8005D4C0, and sets pos.y (and fix.y = pos.y << 16) from the halfword at
- * +0x45A plus the signed high byte of the D_800BBCF8 entry indexed by the counter at +0x44C, which it then increments modulo 0x40. Calls
- * D_8011AB08[f09] and, when flag bit 10 is set, D_8011AB38[byte +0x434]. When flag bit 0 is set it changes f09 (1 to 3; 3 to f08 = 0 and
- * f03 = 1), clears the state and f0B and clears the bit. Counts the halfwords at +0x38C and +0x38A down to 0. With flag bit 9 set it calls
- * func_80032304 when fAC differs from fAD, else func_80032538; otherwise func_80033A28. Ends with func_8003346C, func_80051B68 and
- * func_80106E4C. */
+/* Per-tick update of the record with the +0x380 sub-block: keeps last frame's pos/fix/rot/fAC, refreshes the 0x4210 brightness,
+ * sets pos.y from +0x45A plus a D_800BBCF8 entry (counter at +0x44C, modulo 0x40), runs the handlers D_8011AB08[f09] and
+ * D_8011AB38[+0x434], steps f09 on flag bit 0, counts down +0x38A/+0x38C and animates (func_80032304/func_80032538 or
+ * func_80033A28). Ends with func_8003346C, func_80051B68 and func_80106E4C. */
 void func_80105118(StgRec *rec) {
-    u8 *s;
-    s32 v;
+    u8 *sub;
+    s32 tick;
     s32 i;
-    u16 h;
+    u16 offs;
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
-    s = (u8 *)rec + 0x380; /* PS1-layout */
-    if (*(u16 *)s & 0x4000) {
+    sub = (u8 *)rec + 0x380; /* PS1-layout */
+    if (*(u16 *)sub & 0x4000) {
         u16 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
         for (i = 8; i >= 0; i--) {
             rec->f180[i].pad = bright;
@@ -2302,20 +2297,20 @@ void func_80105118(StgRec *rec) {
     } else {
         rec->f15E = 0x4210;
     }
-    PS1_P(StgRec, *(u32 *)(s + 0xD0))->f15E = 0x4210; /* PS1-layout */
-    *(u16 *)(s + 2) = rand(); /* PS1-layout */
+    PS1_P(StgRec, *(u32 *)(sub + 0xD0))->f15E = 0x4210; /* PS1-layout */
+    *(u16 *)(sub + 2) = rand(); /* PS1-layout */
     func_8005D4C0();
-    v = *(s32 *)(s + 0xCC); /* PS1-layout */
-    *(s32 *)(s + 0xCC) = v + 1; /* PS1-layout */
-    h = D_800BBCF8[v]; /* matching form: an unsigned halfword local, so the table entry is loaded with lhu before the shifts */
-    ((StgMove *)rec)->pos.y = *(u16 *)(s + 0xDA) + ((s32)((u32)h << 16) >> 24); /* PS1-layout */
+    tick = *(s32 *)(sub + 0xCC); /* PS1-layout */
+    *(s32 *)(sub + 0xCC) = tick + 1; /* PS1-layout */
+    offs = D_800BBCF8[tick]; /* matching form: an unsigned halfword local, so the table entry is loaded with lhu before the shifts */
+    ((StgMove *)rec)->pos.y = *(u16 *)(sub + 0xDA) + ((s32)((u32)offs << 16) >> 24); /* PS1-layout */
     ((StgMove *)rec)->fix.y = (u32)((StgMove *)rec)->pos.y << 16;
-    *(s32 *)(s + 0xCC) &= 0x3F; /* PS1-layout */
+    *(s32 *)(sub + 0xCC) &= 0x3F; /* PS1-layout */
     PS1_FN(StgFn, D_8011AB08[rec->f09])(rec);
-    if (*(u16 *)s & 0x400) {
-        PS1_FN(StgFn, D_8011AB38[s[0xB4]])(rec); /* PS1-layout */
+    if (*(u16 *)sub & 0x400) {
+        PS1_FN(StgFn, D_8011AB38[sub[0xB4]])(rec); /* PS1-layout */
     }
-    if (*(u16 *)s & 1) {
+    if (*(u16 *)sub & 1) {
         /* the pairs of state and f0B are cleared as one halfword in each arm, as in the original: individual byte stores change the code and the size */
         switch (rec->f09) {
         case 1:
@@ -2331,15 +2326,15 @@ void func_80105118(StgRec *rec) {
             *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: state and f0B */
             break;
         }
-        *(u16 *)s &= 0xFFFE;
+        *(u16 *)sub &= 0xFFFE;
     }
-    if (*(u16 *)(s + 0xC) != 0) { /* PS1-layout */
-        *(u16 *)(s + 0xC) -= 1; /* PS1-layout */
+    if (*(u16 *)(sub + 0xC) != 0) { /* PS1-layout */
+        *(u16 *)(sub + 0xC) -= 1; /* PS1-layout */
     }
-    if (*(s16 *)(s + 0xA) != 0) { /* PS1-layout */
-        *(s16 *)(s + 0xA) -= 1; /* PS1-layout */
+    if (*(s16 *)(sub + 0xA) != 0) { /* PS1-layout */
+        *(s16 *)(sub + 0xA) -= 1; /* PS1-layout */
     }
-    if (*(u16 *)s & 0x200) {
+    if (*(u16 *)sub & 0x200) {
         if (rec->fAD != *(u8 *)&rec->fAC) {
             func_80032304((u8 *)rec, *(u8 *)&rec->fAC, 0);
         } else {
