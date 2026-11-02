@@ -17,7 +17,9 @@
 #include "actorhelpers.h"
 
 void func_80103AB0(s32);
-void func_80103BA0(void);
+/* Declared without a prototype: func_80100BF8 passes 0 in a0 (the delay slot of its call), the other callers pass nothing, and
+ * func_80103BA0 never reads a0 (it first writes a0 at 80103BF8). */
+void func_80103BA0();
 u8 *func_8001EAE8(u8 *arg0);
 
 s32 func_8003648C(void *, u8 *);
@@ -288,10 +290,10 @@ extern u32 D_800C4C6C[];
  * record that slot points to when its first byte is nonzero, calls func_8001DDE4(0x61), func_8001DA8C(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: title-controller state handler. Direct literal tail calls and a typed
- * actor used for its flag and free call reduce the strict diff from 68 to 37 lines.
- * The C is 728 B against 724 B: register allocation, the actor-slot base reload and
- * delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_func_80100BF8.c. */
+/* FUNCTIONAL: title-controller state handler. Direct literal tail calls, a typed actor
+ * used for its flag and free call, and func_80103BA0(0) (the a0 of its delay slot)
+ * reduce the strict diff from 68 to 36 lines. The C is 728 B against 724 B: register
+ * allocation, the actor-slot base reload and delay-slot scheduling still differ. Equivalence: src/pc/functest/st03_func_80100BF8.c. */
 void func_80103CC4(s8);
 void func_8001DA8C(u32 arg0);
 extern u8 D_80116754[];
@@ -358,7 +360,7 @@ void func_80100BF8(TitleCtl *ctl) {
     case 3:
         if (Sce_flag_test(0x1A) != 0) {
             func_80053A08(0, 0x67);
-            func_80103BA0();
+            func_80103BA0(0);
             func_80103AB0(0xA);
             ctl->state = 0xFF;
         }
