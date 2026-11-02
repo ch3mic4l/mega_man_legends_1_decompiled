@@ -3171,7 +3171,7 @@ void func_8011EFF8(StgRec *rec) {
     StgAnimBlk *animation_state = (StgAnimBlk *)((u8 *)rec + 0x500); /* PS1-layout */
 
     if (rec->f0D != 0) {
-        u8 mode = rec->f0E;
+        u32 mode = rec->f0E;
 
         rec->f0D = 0;
         rec->f0B = 0;
@@ -3180,6 +3180,7 @@ void func_8011EFF8(StgRec *rec) {
     if (rec->f0B == 0) {
         rec->f0B = 1;
         animation_state->f04 = 0;
+        /* rec->state is read again here; a local copy gives 3 differing lines (formlint) */
         switch (rec->state) {
         case 0:
             rec->fAC = 4;
@@ -3217,6 +3218,7 @@ void func_8011EFF8(StgRec *rec) {
             break;
         }
     } else {
+        /* f04 is read again at each use below; caching it in a local gives 85 differing lines (1448 -> 1484 B) (formlint) */
         animation_state->f04 = animation_state->f04 + 1;
         switch (rec->state) {
         case 0:
