@@ -2160,8 +2160,8 @@ void func_801048FC(StgRec *obj) {
     StgMultipartActor *companion;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     int i;
-    u8 *component;
     u32 *handlers;
+    u32 bit;
     u32 phase;
     s16 y;
     /* PS1-layout: complete actor view, including the tail at +0x380. */
@@ -2189,14 +2189,13 @@ void func_801048FC(StgRec *obj) {
     tail->phase &= 0x3F;
     PS1_FN(StgFn, D_8011AB08[actor->f09])((StgRec *)actor);
     i = 0;
-    component = (u8 *)tail; /* PS1-layout: cursor into the tail, two component slots eight bytes apart */
+    bit = 0x10;
     handlers = D_8011AB30;
     do {
         tail->component = i;
-        if (tail->flags & (0x10 << i))
-            PS1_FN(StgFn, handlers[component[0xA4]])((StgRec *)actor); /* PS1-layout: component handler byte at tail +0xA4 + 8*i */
+        if (tail->flags & (bit << i))
+            PS1_FN(StgFn, handlers[tail->components[i].index])((StgRec *)actor);
         i++;
-        component += 8;
     } while (i < 2);
     if (tail->flags & 2) PS1_FN(StgFn, D_8011AB40[tail->handlerBC])((StgRec *)actor); /* PS1-layout */
     if (tail->flags & 0x400) PS1_FN(StgFn, D_8011AB38[tail->handlerB4])((StgRec *)actor); /* PS1-layout */
@@ -2211,10 +2210,15 @@ void func_801048FC(StgRec *obj) {
     if (tail->flags & 0x200) {
         if (actor->fAD != (u8)actor->fAC) func_80032304((u8 *)actor, (u8)actor->fAC, 0);
         else func_80032538((StgRec *)actor);
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = tail->components[0].f04;
-        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = tail->components[1].f04;
-    } else func_80033A28((u8 *)actor);
-    func_8003346C((u8 *)actor);
+        y = tail->components[0].f04;
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x16A)) = y;
+        y = tail->components[1].f04;
+        *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x162)) = y;
+        func_8003346C((u8 *)actor);
+    } else {
+        func_80033A28((u8 *)actor);
+        func_8003346C((u8 *)actor);
+    }
     func_80051B68((u8 *)actor, 1, 0, 0);
     if (actor->f00 & 1) {
         if (tail->flags & 2) {
