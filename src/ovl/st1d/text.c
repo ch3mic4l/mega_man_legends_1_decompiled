@@ -1332,7 +1332,7 @@ void func_801029F4(StgRec *h) {
  * +0x426 is halved (rounded toward zero). */
 void func_80102A84(StgRec *h) {
     u8 *record_bytes = (u8 *)h;
-    u16 stored_halfword;
+    u32 stored_value;
     u32 shifted_halfword;
 
     /* PS1-layout: bytes at +0x0A, +0x0B, +0x0C, +0xAC, +0x42E, +0x43B and +0xA7 (signed), a halfword at +0x44 and +0x426 (halved, rounded toward zero) */
@@ -1340,14 +1340,14 @@ void func_80102A84(StgRec *h) {
         h->fAC = 1;
         func_800322A8(record_bytes, 1, 0);
         h->f44 = 0xC;
-        stored_halfword = *(u16 *)&record_bytes[0x426]; /* PS1-layout: record +0x426: the unnamed bytes at 0x426 (pad3B4) */
+        stored_value = *(u16 *)&record_bytes[0x426]; /* PS1-layout: record +0x426: the unnamed bytes at 0x426 (pad3B4) */
         h->state = 0;
         h->f0B = 0;
         record_bytes[0x43B] = 0; /* PS1-layout: record +0x43B: the unnamed bytes at 0x43B (pad3B4) */
         *(s16 *)&record_bytes[0x42E] = 0; /* PS1-layout: record +0x42E: the unnamed bytes at 0x42E (pad3B4) */
-        shifted_halfword = (u32)stored_halfword << 0x10;
+        shifted_halfword = (u32)stored_value << 0x10;
         h->f0C &= 0x3F;
-        *(u16 *)&record_bytes[0x426] = (u16)((((s32)shifted_halfword >> 0x10) + (s32)(shifted_halfword >> 0x1F)) >> 1); /* PS1-layout: record +0x426: the unnamed bytes at 0x426 (pad3B4) */
+        *(u16 *)&record_bytes[0x426] = (((s32)shifted_halfword >> 0x10) + (s32)(shifted_halfword >> 0x1F)) >> 1; /* PS1-layout: record +0x426: the unnamed bytes at 0x426 (pad3B4) */
     }
 }
 
@@ -1463,12 +1463,12 @@ void func_80102E10(u8 *record_bytes) {
     s32 x_product;
     s32 z_product;
 
-    *(u16 *)&record_bytes[0x56] = (u16)((*(u16 *)&record_bytes[0x56] + *(u16 *)&record_bytes[0x426]) & 0xFFF); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    *(u16 *)&record_bytes[0x56] = (*(u16 *)&record_bytes[0x56] + *(u16 *)&record_bytes[0x426]) & 0xFFF; /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
     x_product = *(s16 *)&record_bytes[0x42A] * rsin(*(s16 *)&record_bytes[0x428]); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
-    *(s16 *)&record_bytes[0x14] = (s16)(*(u16 *)&record_bytes[0x420] + (x_product >> 0xC)); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    *(s16 *)&record_bytes[0x14] = *(u16 *)&record_bytes[0x420] + (x_product >> 0xC); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
     z_product = *(s16 *)&record_bytes[0x42A] * rcos(*(s16 *)&record_bytes[0x428]); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
     *(u32 *)&record_bytes[0x1C] = (u32)*(s16 *)&record_bytes[0x14] << 0x10; /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
-    *(s16 *)&record_bytes[0x18] = (s16)(*(u16 *)&record_bytes[0x424] + (z_product >> 0xC)); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
+    *(s16 *)&record_bytes[0x18] = *(u16 *)&record_bytes[0x424] + (z_product >> 0xC); /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
     *(u32 *)&record_bytes[0x20] = (u32)*(s16 *)&record_bytes[0x16] << 0x10; /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
     *(u32 *)&record_bytes[0x24] = (u32)*(s16 *)&record_bytes[0x18] << 0x10; /* PS1-layout: record_bytes is a u8 * parameter: the record is untyped here */
 }

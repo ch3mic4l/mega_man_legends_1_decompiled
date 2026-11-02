@@ -12,7 +12,6 @@ One conversion, the rest unchanged. Each farm run: `tools/permute_farm.py FUNC -
 | `func_8003B540` | `main/game_80037534` | 116 B | 5 lines; only match `(u32 *)row - -(rec >> 4)` | not meaningful (the base scored 0) | needs the address-add device the no-device ruling rejects (lane4g/4h); stays FUNCTIONAL |
 | `func_8003B4BC` | `main/game_80037534` | 132 B | 1 line, score 10 | not run | same device as `func_8003B540` (lane4b/4g/4h, 129k permuter iterations); stays `INCLUDE_ASM` |
 | `func_8010695C` | `st0c/text_80105868` | 1,328 B | 6 lines (`hard-m7-families14.md`) | not run (time box) | only the existing score-5 permuter result, which reads an unset local (UB); not counted |
-| `func_80115270` | `st0b/text_8010A110` | 520 B | `INCLUDE_ASM` | not run (time box) | no C draft in the tree yet |
 
 Left out as needing a device, UB or a gate: `func_80064A7C`, `func_801067CC`, `func_8010E248`, `func_80107D40`, `func_80117B0C`, `func_80119B78`, `func_80031F84`
 (device or UB); `func_800318D8`, `func_80031930` (match only at `-G0`, gate D1), `func_800317AC`, `func_8010D3E4`, `func_8010D400`, `func_80012A5C`,

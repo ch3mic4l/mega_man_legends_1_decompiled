@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and masks derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80115270` of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80115270): the ring of sparks around a position,
+/* Equivalence test of `func_80115270` (MATCHING since m7-stagefam7; the test is kept) of the st0b overlay (src/ovl/st0b/text_8010A110.c; the C symbol of the PC build is st0b__func_80115270): the ring of sparks around a position,
  * the same function as st0e's func_8010D9F8 with the first angle and the end angle given. The expectation comes from the original asm, read instruction by instruction (func_80115270.s of the matching
  * build's split, 520 bytes). Arguments: a0 kind (s7), a1 idx (s4), a2 count (s6), a3 pos (s5, three halfwords), 0x58(sp) start angle (s2), 0x5C(sp) end angle.
  *   - t0 = (end - start) / count (signed division, kept in the frame; the asm traps when count is 0 or for the overflow case, which the test never calls); s3 = 0; when count <= 0 the loop does not run and
@@ -31,7 +31,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__func_80115270(s32 kind, s32 idx, s32 count, void *pos, s32 start, s32 end);
+void st0b__func_80115270(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end);
 
 #define POOL_OFF 0x000A3B40u /* D_800A3B40: 64 records of 0x48 bytes */
 #define BITS_OFF 0x00098838u /* D_80098838: two in-use words */
@@ -187,7 +187,7 @@ static int run_case(const char *what, u32 seed, s32 kind, s32 idx, s32 count, s3
     model_run(exp_ram, tail_model, seed, kind, idx, count, keep_ram + POS_OFF, start, end, 0);
 
     psyq_srand(seed);
-    st0b__func_80115270(kind, idx, count, ps1ram + POS_OFF, start, end);
+    st0b__func_80115270(kind, idx, count, (s16 *)(ps1ram + POS_OFF), start, end);
     for (k = 0; k < TAIL; k++)
         tail_got[k] = psyq_rand();
 
