@@ -29,12 +29,14 @@ failed: ...` (the prefix can never be mistaken for a local run's `pc-functest: P
 `--quick` (`make pc-test-quick-farm`): functest_par.py's quick tier, its own code (`quick_names`, functest_select.py), from the local times file; the line says
 `pc-functest FARM QUICK: PASS (N checks, M of L functions; K skipped, full run: make pc-test-farm; ...)`. The farm times file is merged, never replaced, after it.
 `--local-in-window` (the Makefile's `-farm` targets; user 2026-11-01): the functions may run here only inside the local window (tools/local_window.py: every day
-23:00-24:00, Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm is unreachable (a `true` over the ssh, before anything is uploaded) or this run's
-jobs are all still queued `--farm-wait` (7200 s) after the submit (the observed wait: `farm nodes`/`farm ls` give no honest wait estimate). Then this run's jobs are
-cancelled and the functions run here (functest_par's runner, nice 19, at most 8 jobs) after `functest_farm: local window (REASON), running locally -j N`; the line
-says `pc-functest LOCAL: ...; REASON)` or `pc-functest LOCAL QUICK: ...`, REASON `window + farm wait Nh` or `window + farm unreachable`. Outside the window it
-never runs here: an unreachable farm is exit 2 and a long wait goes on waiting (until --deadline). FUNCTEST_FARM_FORCE_FULL=1 (tests, proofs) takes the jobs as
-queued for the whole --farm-wait; $LOCAL_WINDOW_NOW sets the window's clock.
+23:00-24:00, Mon-Fri 00:00-06:00, Sat-Sun 00:00-07:00) and only when the farm is confirmed down (a `true` over the ssh before anything is uploaded, 4 tries
+over 4-7 min, each timed out or ssh's exit 255 with a network error; an ssh config, key or host key error is exit 2 at once, never a local run) or this run's
+jobs are all still queued `--farm-wait` (at least 7200 s, the default) after the submit (the observed wait: `farm nodes`/`farm ls` give no honest wait estimate).
+Then this run's jobs are cancelled, the window is looked at again (closed during the cleanup: exit 2, no local run) and the functions run here (functest_par's
+runner, nice 19, at most 8 jobs) after `functest_farm: local window (REASON), running locally -j N`; the line says `pc-functest LOCAL: ...; REASON)` or
+`pc-functest LOCAL QUICK: ...`, REASON `window + farm wait Nh` or `window + farm unreachable`. Outside the window it never runs here: an unreachable farm is exit 2
+and a long wait goes on waiting (until --deadline). $LOCAL_WINDOW_NOW sets the window's clock. TEST ONLY (never in production): FUNCTEST_FARM_TEST_FORCE_FULL=1
+takes the jobs as queued for the whole --farm-wait, FUNCTEST_FARM_TEST_CLOCK=S moves the queued wait's clock S seconds per look.
 
 Cleanup on every exit path (success, FAIL, error, Ctrl-C/SIGTERM): this run's active jobs are cancelled (`farm cancel --wait --timeout 60 ID`, only ids found in
 the records), the run folder is deleted and checked to be gone, the upload's temporary file is removed. A run killed with -9 leaves its folder (no game data in
@@ -90,6 +92,10 @@ DL360_SLOWDOWN = 3                 # dl360 runs a function 2-3x slower per core 
 WAIT_SECS = 300
 FARM_WAIT = 7200.0                  # --local-in-window: all of the run's jobs still queued after this many seconds = the farm wait is over 2 h (user 2026-11-01)
 QUEUED_POLL = 15.0                  # seconds between two looks at the queued jobs
+REACH_PAUSES = (20.0, 60.0, 120.0)  # --local-in-window: seconds before the 2nd, 3rd and 4th `true` probe (an outage = 4 probes over about 4-7 min fail as one)
+REACH_TIMEOUT = 60.0                # one probe's limit (ssh's own ConnectTimeout is 20 s)
+SSH_OUTAGE_RE = re.compile(r"connection (?:refused|timed out|reset|closed)|timed out|no route to host|network is (?:unreachable|down)|host is down|broken pipe",
+                           re.I)    # ssh exit 255 with one of these: the network or the container is down; any other failure is ssh's setup (config, key, host key)
 LOCAL_JOBS = 8                      # the local fallback's processes at once (at nice 19)
 STALE_RUN_SECS = 12 * 3600
 NODE_HOST = os.environ.get("FARM_NODE_HOST", "chris@192.168.0.108")      # chris-compiler, reachable from this machine only (the farm's jobs cannot reach the LAN)
@@ -707,28 +713,48 @@ class Run:
         return self.finish(results, njobs, time.monotonic() - t0)
 
     def check_reachable(self):
-        """--local-in-window, before anything is uploaded: one `true` over the farm's ssh. No answer inside the local window raises FarmFull (the functions run
-        here); outside it, a farm error (exit 2: no local run)."""
-        rc, out, err = self.rem.text("true")
-        if rc == 0:
-            return
-        what = f"farm unreachable (exit {rc}: {(err or out).strip()[:160]})"
+        """--local-in-window, before anything is uploaded: a `true` over the farm's ssh, tried up to 1 + len(REACH_PAUSES) times. Only a confirmed outage (every
+        try timed out or was ssh's exit 255 with a network error, SSH_OUTAGE_RE) inside the local window raises FarmFull (the functions run here); outside it,
+        a farm error. Any other failure (ssh config, key, host key, a refused command) is a farm error at once, in or out of the window: exit 2, no local run."""
+        fast = bool(os.environ.get("FUNCTEST_FARM_FAST"))
+        for k in range(len(REACH_PAUSES) + 1):
+            if k:
+                self.pause(0 if fast else REACH_PAUSES[k - 1])
+            rc, out, err = self.rem.text("true", timeout=REACH_TIMEOUT)
+            if rc == 0:
+                if k:
+                    self.say(f"the farm answered on try {k + 1}")
+                return
+            msg = (err or out).strip()[:160]
+            if not (rc == -1 or (rc == 255 and SSH_OUTAGE_RE.search(msg))):
+                raise FarmError(f"the farm's ssh failed (exit {rc}: {msg}): not an outage (ssh config, key or host key?): no local run, fix it and retry the farm")
+            self.say(f"farm probe {k + 1} of {len(REACH_PAUSES) + 1}: no answer (exit {rc}: {msg})")
         inside, reason = window()
         if inside:
             raise FarmFull("window + farm unreachable")
-        raise FarmError(f"{what}; {reason}: no local run, retry the farm")
+        raise FarmError(f"farm unreachable (exit {rc}: {msg}, {len(REACH_PAUSES) + 1} tries); {reason}: no local run, retry the farm")
+
+    def pause(self, secs):
+        """Sleep `secs`, cut short by a signal (the next ssh call then raises Cancelled)."""
+        end = time.monotonic() + secs
+        while not self.sig.num and time.monotonic() < end:
+            time.sleep(min(1.0, end - time.monotonic()))
 
     def wait_started(self, njobs, deadline_at):
         """--local-in-window, after the submit: wait until one of this run's jobs left the queue. All still `queued` after --farm-wait seconds raises FarmFull
         inside the local window (main cancels them through the cleanup and runs the functions here); outside it the run says so once and goes on waiting,
-        the window looked at again on every poll, until one starts or the deadline (wait() then reports it). FUNCTEST_FARM_FORCE_FULL=1 takes the jobs as
-        queued for the whole --farm-wait (the forced path of the tests and the proof runs)."""
+        the window looked at again on every poll, until one starts or the deadline (wait() then reports it). TEST ONLY: FUNCTEST_FARM_TEST_FORCE_FULL=1
+        takes the jobs as queued for the whole --farm-wait (the forced path of the tests and the proof runs). TEST ONLY: $FUNCTEST_FARM_TEST_CLOCK moves the wait's clock that many
+        seconds per look (the tests' injected clock; --farm-wait itself is never under 2 h)."""
         t0 = time.monotonic()
-        forced = os.environ.get("FUNCTEST_FARM_FORCE_FULL") == "1"
+        forced = os.environ.get("FUNCTEST_FARM_TEST_FORCE_FULL") == "1"
         fast = bool(os.environ.get("FUNCTEST_FARM_FAST"))
+        step = float(os.environ.get("FUNCTEST_FARM_TEST_CLOCK") or 0)      # TEST ONLY (the tests' injected clock)
+        looks = 0
         said = False
         while True:
-            waited = time.monotonic() - t0
+            waited = time.monotonic() - t0 + step * looks
+            looks += 1
             if forced:
                 waited = max(waited, self.a.farm_wait)
             else:
@@ -737,7 +763,7 @@ class Run:
                     return
             if waited >= self.a.farm_wait:
                 hours = f"{waited / 3600:.1f}h"
-                tag = " (forced: FUNCTEST_FARM_FORCE_FULL=1)" if forced else ""
+                tag = " (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)" if forced else ""
                 inside, reason = window()
                 if inside:
                     raise FarmFull(f"window + farm wait {hours}{tag}")
@@ -966,17 +992,19 @@ def parse(argv):
     ap.add_argument("--slow-over", type=float, default=fp.SLOW_OVER, metavar="S", help="with --quick: skip unchanged functions slower than S seconds (default %(default)s)")
     ap.add_argument("--local-in-window", action="store_true", help="inside the local window (tools/local_window.py) only, when the farm is unreachable or all "
                     "of the run's jobs are still queued after --farm-wait: cancel this run's jobs and run the same functions here with functest_par (nice 19, at most "
-                    f"{LOCAL_JOBS} jobs); the line then says LOCAL and the reason. Outside the window never: exit 2, or wait on. FUNCTEST_FARM_FORCE_FULL=1 forces the "
-                    "wait (tests); $LOCAL_WINDOW_NOW sets the window's clock")
-    ap.add_argument("--farm-wait", type=float, default=FARM_WAIT, metavar="S", help="with --local-in-window: seconds all jobs may stay queued (default %(default)s)")
+                    f"{LOCAL_JOBS} jobs); the line then says LOCAL and the reason. Outside the window never: exit 2, or wait on. Unreachable = 4 failed probes "
+                    "(timeouts or network errors; an ssh setup error is exit 2). $LOCAL_WINDOW_NOW sets the window's clock")
+    ap.add_argument("--farm-wait", type=float, default=FARM_WAIT, metavar="S", help="with --local-in-window: seconds all jobs may stay queued, at least the default (%(default)g)")
     ap.add_argument("-v", "--verbose", action="store_true", help="print every function's output, not only a failure's")
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
         ap.error("--since and --slow-over need --quick")
     if a.farm_wait != FARM_WAIT and not a.local_in_window:
         ap.error("--farm-wait needs --local-in-window")
-    if a.slow_over < 0 or a.farm_wait < 0:
-        ap.error("--slow-over and --farm-wait must not be negative")
+    if a.slow_over < 0:
+        ap.error("--slow-over must not be negative")
+    if a.farm_wait < FARM_WAIT:
+        ap.error(f"--farm-wait must be at least {FARM_WAIT:g} s (the 2 h farm wait, user 2026-11-01; tests move the clock with $FUNCTEST_FARM_TEST_CLOCK)")
     for opt in ("remote", "node_host"):
         if not HOST_RE.match(getattr(a, opt)):
             ap.error(f"--{opt.replace('_', '-')} {getattr(a, opt)[:40]!r}: expected user@host")
@@ -1090,7 +1118,7 @@ def main(argv=None):
     with sig_:
         rem = Remote(a.ssh, a.remote, sig_, None)
         run = Run(a, rem, sig_, names, binary, sha, kind, est, fail_on, san_env, tag=tag, quick=quick, full=full)
-        full_why = None
+        full_why, code, line = None, 2, None
         try:
             code, line = run.execute()
         except Cancelled:
@@ -1110,8 +1138,16 @@ def main(argv=None):
         if line:
             print(f"functest_farm: the verdict was: {line}", file=sys.stderr)
         code, line = 2, None
-    elif full_why is not None:          # this run's jobs are cancelled (the cleanup above): the same functions here
-        code, line = run_local(a, names, binary, mem, quick, fail_on, san_env, full, full_why)
+    elif full_why is not None:          # this run's jobs are cancelled (the cleanup above): the same functions here, if the window is still open
+        try:
+            inside, reason = window()
+        except FarmError as e:
+            inside, reason = False, str(e)
+        if inside:
+            code, line = run_local(a, names, binary, mem, quick, fail_on, san_env, full, full_why)
+        else:
+            print(f"functest_farm: {full_why}, but the window closed before the local run ({reason}): no local run", file=sys.stderr)
+            code, line = 2, None
     if code == 130:
         print("functest_farm: cancelled", file=sys.stderr)
         return 130
