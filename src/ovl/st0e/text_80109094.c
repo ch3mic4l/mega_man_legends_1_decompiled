@@ -2612,8 +2612,7 @@ PS1_LAYOUT(St0eScrollDB, 0x8c);
 extern St0eScrollRow D_80110C1C[];
 extern u32 D_80098934[];
 
-/* Reads the selected scroll row and scene flag, emits moves for the enabled
- * texture strips, and wraps their phase according to the direction byte. */
+/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
 void func_8010E424(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;

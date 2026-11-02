@@ -284,8 +284,7 @@ PS1_LAYOUT(St11ScrollDB, 0x8c);
 extern St11ScrollRow D_8010E230[];
 extern u32 D_80098934[];
 
-/* Stg_texture_scroll_step (proposed): scrolls the two enabled strips and advances their phase.
- * Indexes D_8010E230 by row like st09 (42 lines off, from 124; left: scratchpad cursor placement). */
+/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
 void func_801090A8(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;

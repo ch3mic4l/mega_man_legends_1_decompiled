@@ -3212,7 +3212,7 @@ PS1_LAYOUT(St14ScrollDB, 0x8c);
 extern St14ScrollRow D_801161B0[];
 extern u32 D_80098934[];
 
-/* Scrolls the two enabled strips and advances their phase. */
+/* Texture scroll step: copy of st09 func_801174E0 (see there); functest st14_func_80112868 runs all four. */
 void func_80112868(StgRec *rec) {
     s32 row_index = rec->f03;
     s32 phase = rec->state;
