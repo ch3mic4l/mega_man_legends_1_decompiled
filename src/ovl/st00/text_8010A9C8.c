@@ -1090,90 +1090,95 @@ s32 func_8010C294(StgRec *obj) {
     return 1;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest st00_func_8010C35C (src/pc/functest). Matching stopped at 3 differing lines: the
- * original reads the record's type byte (+2) before the table word D_8009884C where the sum is compared; every spelling tried (a local, the index
- * first, the sum first, a loop form, a 30 + 35 min permuter) leaves them the other way round. */
+/* The sub-record at 0x4E0 as this handler uses it (PS1-layout: flags at 0, a counter at 0x0A). */
+typedef struct {
+    u16 flags;      /* 0x00 */
+    u8 pad02[8];
+    s16 f0A;        /* 0x0A */
+} StgSub4E0;
+PS1_LAYOUT(StgSub4E0, 0x0C);
+
 /* The damage step of the +0x4E0 actor slot: the 24-bit amount in the word at group +0x14 (nothing to do when it is 0; 0xA3 sounds without a
  * damage flag in bits 27..29) is taken from the life +0x6E (+0xB2 keeps the old value); when it runs out, group flag 4 is set and flag 2 cleared and the
  * amount becomes the descriptor's byte +9 times 16 (descriptor = table D_8009884C[type +2], row (s8)+0xD). Flag 4 set: that amount is added to the
  * halfword group +0xA, and once it reaches the descriptor's byte +9 times 16 the slot dies (sound 0xA2, the state +9 goes to 6 or 7, or, in the
  * three states 4, 5 and 10, to the effect record and the pool release when neither height probe equals +0x16); below that sound 0xA0. Flag 4 clear:
  * sound 0xA0 or 0xA2 by the same compare, nothing added. All paths that took the amount end with +0x15E = 0x7FFF. Always returns 1. */
-#define DESC9(o) PS1_P(u8, PS1_P(u32, D_8009884C)[(o)->f02])[(s8)(o)->f0D * 16 + 9] /* PS1-layout */
-s32 func_8010C35C(StgRec *obj) {
-    u8 *grp = (u8 *)obj + 0x4E0; /* PS1-layout */
-    u32 hit_word = *(u32 *)(grp + 0x14); /* PS1-layout */
-    s32 amount = hit_word & 0xFFFFFF;
-    s16 left;
-    s16 y;
-    u16 sum;
+s32 func_8010C35C(StgRec *arg0) {
+    StgSub4E0 *sub = (StgSub4E0 *)((u8 *)arg0 + 0x4E0); /* PS1-layout */
+    u32 hitword = *(u32 *)((u8 *)arg0 + 0x4F4); /* PS1-layout */
+    s32 dmg = hitword & 0x00FFFFFF; /* the low 24 bits of the word are the damage (not an OT link) */
     StgFx *fx;
+    s32 id;
 
-    if (amount != 0) {
-        if (hit_word & 0x38000000) {
-            obj->fB2 = obj->f6E;
-            obj->f6E = left = obj->f6E - amount;
+    if (dmg != 0) {
+        if (hitword & 0x38000000) {
+            s16 left; /* a halfword: widening it to s32 changes 23 lines and shrinks the function from 628 to 624 B */
+
+            /* f6E is read twice, the copy to fB2 first: one cached read changes 30 lines and grows the function to 632 B */
+            arg0->fB2 = arg0->f6E;
+            left = arg0->f6E - dmg;
+            arg0->f6E = left;
             if (left <= 0) {
-                *(u16 *)grp = (*(u16 *)grp & 0xFFFD) | 4;
-                amount = DESC9(obj) * 16;
+                sub->flags = (sub->flags & 0xFFFD) | 4;
+                dmg = PS1_P(u8, PS1_P(u32, D_8009884C)[arg0->f02])[arg0->f0D * 16 + 9] * 16; /* PS1-layout */
             }
-            if (*(u16 *)grp & 4) {
-                sum = *(u16 *)(grp + 0xA) + amount; /* PS1-layout */
-                *(u16 *)(grp + 0xA) = sum; /* PS1-layout */
-                if ((s16)sum >= DESC9(obj) * 16) {
-                    func_8001A050(0xA2, &obj->pos);
-                    switch (obj->f09) {
+            /* sub->flags is read again here: caching it from the update above changes 32 lines and shrinks the function to 616 B */
+            if (sub->flags & 4) {
+                sub->f0A += dmg;
+                if (sub->f0A >= PS1_P(u8, PS1_P(u32, D_8009884C)[arg0->f02])[arg0->f0D * 16 + 9] * 16) { /* PS1-layout */
+                    func_8001A050(0xA2, &arg0->pos);
+                    switch (arg0->f09) {
                     case 0:
-                        obj->f09 = 6;
+                        arg0->f09 = 6;
                         break;
                     case 1:
                     case 2:
                     case 3:
                     case 9:
                     case 11:
-                        obj->f09 = 7;
+                        arg0->f09 = 7;
                         break;
                     case 4:
                     case 5:
                     case 10:
-                        y = obj->pos.y; /* read before each call, as the asm does */
-                        if (y == func_80048E6C((u8 *)obj)) {
-                            obj->f09 = 6;
-                        } else if ((y = obj->pos.y) == func_80049448((u8 *)obj)) {
-                            obj->f09 = 7;
+                        if (arg0->pos.y == func_80048E6C((u8 *)arg0)) {
+                            arg0->f09 = 6;
+                        } else if (arg0->pos.y == func_80049448((u8 *)arg0)) {
+                            arg0->f09 = 7;
                         } else {
                             fx = (StgFx *)func_80031618();
-                            if (fx != 0) {
+                            if (fx != NULL) {
                                 fx->kind = 5;
                                 fx->f2 = 0x80;
                                 fx->f3 = 0x40;
-                                fx->f38 = obj->pos;
+                                fx->f38 = arg0->pos;
                             }
-                            func_8003187C((u8 *)obj);
-                            func_80047228(obj, &obj->pos, obj->f0D);
-                            func_8001A050(0xA1, &obj->pos);
+                            func_8003187C((u8 *)arg0);
+                            func_80047228(arg0, &arg0->pos, arg0->f0D);
+                            func_8001A050(0xA1, &arg0->pos);
                         }
                         break;
                     }
-                    *(u16 *)((u8 *)obj + 0xA) /* PS1-layout */ = 0;
-                    *(u16 *)(grp + 0xA) = 0; /* PS1-layout */
+                    ((StgStateHw *)arg0)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B */
+                    sub->f0A = 0;
                 } else {
-                    func_8001A050(0xA0, &obj->pos);
+                    func_8001A050(0xA0, &arg0->pos);
                 }
             } else {
-                func_8001A050(*(s16 *)(grp + 0xA) >= DESC9(obj) * 16 ? 0xA2 : 0xA0, &obj->pos); /* PS1-layout */
+                id = 0xA0;
+                if (sub->f0A >= PS1_P(u8, PS1_P(u32, D_8009884C)[arg0->f02])[arg0->f0D * 16 + 9] * 16) { /* PS1-layout */
+                    id = 0xA2;
+                }
+                func_8001A050(id, &arg0->pos);
             }
-            obj->f15E = 0x7FFF;
+            arg0->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &obj->pos);
+            func_8001A050(0xA3, &arg0->pos);
         }
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_8010A9C8", func_8010C35C);
-#endif
 
 /* D_80122460 = D_8011C2A8[arg1]; D_80122464 = 0; func_8002D320(f88, 0x110010, func_8002D404(the
  * byte at the address D_80122460, 0x2A, 0x33, 6)). */
