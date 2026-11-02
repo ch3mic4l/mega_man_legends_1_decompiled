@@ -1400,29 +1400,26 @@ void func_8010A8AC(StgRec *arg0) {
 
 /* Colour fade step: fAC = 5 (func_800322A8(rec, 5, 0)), state = 6, then the fade of func_8010AA10 on the colour bytes +0x64..+0x66 (red, green, blue, 5 bits each,
  * packed into f15E with bit 15 set; blue counts up to 0x10, then red and green rise by 4 until red is 0x10). Proposed name Stg_actor_fade_step. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 16 lines off (196 of 200 bytes): the asm holds -0x8000 in a register for the OR and loads the three bytes before the state store; gcc folds the OR to an ori. */
 void func_8010A948(StgRec *rec) {
-    u8 *col = (u8 *)rec + 0x64; /* PS1-layout */
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
+    u32 tint;
 
     rec->fAC = 5;
     func_800322A8((u8 *)rec, 5, 0);
     rec->state = 6;
-    rec->f15E = (col[0] & 0x1F) | ((col[1] & 0x1F) << 5) | ((col[2] & 0x1F) << 10); /* PS1-layout */
-    col[2]++; /* PS1-layout */
-    rec->f15E = rec->f15E | -0x8000;
-    if ((s8)col[2] >= 0x10) { /* PS1-layout */
-        rec->f15E &= 0x7FFF;
-        col[2] = 0x10; /* PS1-layout */
-        if ((s8)col[0] != 0x10) { /* PS1-layout */
-            col[0] = (s8)col[0] + 4; /* PS1-layout */
-            col[1] += 4; /* PS1-layout */
+    rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10);
+    fade->f2++;
+    tint = rec->f15E | (-0x8000);
+    rec->f15E = tint;
+    if (fade->f2 >= 0x10) {
+        rec->f15E = tint & 0x7FFF;
+        fade->f2 = 0x10;
+        if (fade->f0 != 0x10) {
+            fade->f0 += 4;
+            fade->f1 += 4;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_80108290", func_8010A948);
-#endif
 
 /* Per-frame step of an actor that turns toward the player: f56 (heading) += func_80031BEC(pos, D_800B51C4, f56, f382), state = 0 once fA7 == -1,
  * and the same colour fade as func_8010A948 on the bytes +0x64..+0x66 into f15E. Proposed name Stg_actor_turn_fade. */

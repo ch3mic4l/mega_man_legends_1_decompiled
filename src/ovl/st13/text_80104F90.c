@@ -5012,19 +5012,19 @@ void func_8010E1A8(StgRec *arg0) {
 
 /* Colour fade step: sets fAC = 5 (func_800322A8(rec, 5, 0)) and state = 6, packs the three bytes at +0x64..0x66 (5 bits each) into f15E with
  * bit 15 set, and counts +0x66 up. At 0x10 it clears bit 15, holds +0x66 and, unless +0x64 is 0x10, adds 4 to +0x64 and +0x65. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 15 lines off (196 of 200 bytes): the target loads the bytes +0x64..0x66 (0x66 twice) before the state store and the C orders the loads differently. */
 void func_8010E244(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
+    u32 tint;
 
     rec->fAC = 5;
     func_800322A8((u8 *)rec, 5, 0);
     rec->state = 6;
-    rec->f15E = ((u8)fade->f0 & 0x1F) | (((u8)fade->f1 & 0x1F) << 5) | (((u8)fade->f2 & 0x1F) << 10);
+    rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10);
     fade->f2++;
-    rec->f15E = (s16)rec->f15E | (s16)0x8000;
+    tint = rec->f15E | (-0x8000);
+    rec->f15E = tint;
     if (fade->f2 >= 0x10) {
-        rec->f15E &= 0x7FFF;
+        rec->f15E = tint & 0x7FFF;
         fade->f2 = 0x10;
         if (fade->f0 != 0x10) {
             fade->f0 += 4;
@@ -5032,9 +5032,6 @@ void func_8010E244(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010E244);
-#endif
 
 /* Turn step plus colour fade: f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF (f56 is read after the call);
  * state = 0 when fA7 == -1. Then the same fade as func_8010E244 on the bytes +0x64..0x66 (f15E packed, bit 15 set,
