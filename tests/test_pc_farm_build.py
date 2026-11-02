@@ -3,7 +3,8 @@ temporary runs folder; `cd DIR && farm ...` goes to a small fake farm that "runs
 programs' out.tar.zst and its sha256). Covered: PASS (programs unpacked, folder gone), a failed build (exit 1, the log's tail, folder gone), the forced
 failure hook, a doubtful submit reply (the identical command again, the same key, one job), the local window (unreachable and forced full, inside and
 outside; functest_farm's shared probe retry, --farm-wait rules and test clock; the window re-checked after the cleanup), Ctrl-C (own job cancelled,
-folder gone) and the pins in the job."""
+folder gone), the pins in the job, and removals that fail or leave the path (FakeFarm.rewrites: the lock after a PASS and in reconcile() is a
+cleanup error, exit 2; a stale-sweep removal is "cannot delete", never "deleted")."""
 import hashlib
 import importlib.util
 import io
@@ -50,6 +51,7 @@ class FakeFarm:
         self.mkdir = None               # the run folder's mkdir: "lost" (made, reply lost), "cancel" (made, Ctrl-C), "cancel-first" (Ctrl-C before it ran),
                                         # "cut" (Ctrl-C killed it at cut_at), "slow" (Ctrl-C while it still runs: proc, sleeping `sleep` s)
         self.cut_at, self.sleep, self.proc = None, 0, None
+        self.rewrites = []              # (regex, replacement) applied to a shell command before bash runs it: a removal that fails or does nothing
 
     def record(self, jid):
         return self.jobs[jid]
@@ -152,6 +154,8 @@ class FakeRemote(ff.Remote):
         m = re.match(r"^cd (\S+) && farm (.*)$", cmd)
         if m:
             return self.fake.farm(shlex.split(m.group(1))[0], shlex.split(m.group(2)))
+        for pat, rep in self.fake.rewrites:
+            cmd = re.sub(pat, rep, cmd)
         stdin = open(stdin_path, "rb") if stdin_path else subprocess.DEVNULL
         try:
             p = subprocess.run(["bash", "-c", cmd], stdin=stdin, capture_output=True)
@@ -461,6 +465,54 @@ def test_stale_creation_leftovers_are_swept(env, capsys):
     assert env["main"]() == 0
     assert "deleted a stale creation leftover" in capsys.readouterr().err
     assert run_dirs(env) == [".pcb-222222222222-2222222222222222.lock", ".pcb-x.lock"]     # fresh, and not a creation's name
+
+
+# a removal that fails: rm exits non-zero (and does nothing), or rm exits 0 but the path is still there
+RM_FAILS = ["false", "true"]
+LOCK_RM = r"rm -f -- \S*\.pcb-[0-9a-f]{12}-[0-9a-f]{16}\.lock'?"
+
+
+@needs_zstd
+@pytest.mark.parametrize("rm", RM_FAILS)
+def test_a_lock_that_will_not_go_after_a_pass_is_a_cleanup_error(env, capsys, rm):
+    env["fake"].rewrites = [(LOCK_RM, rm)]
+    assert env["main"]() == 2
+    cap = capsys.readouterr()
+    assert "PASS" not in cap.out and "pc-farm-build: no verdict" in cap.out
+    assert re.search(r"lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
+    assert [n for n in run_dirs(env) if n.endswith(".lock")] and not [n for n in run_dirs(env) if n.startswith("pcb-")]
+
+
+@pytest.mark.parametrize("rm", RM_FAILS)
+@pytest.mark.parametrize("mode", ["lost", "cancel"])
+def test_a_lock_that_will_not_go_in_reconcile_is_a_cleanup_error(env, capsys, rm, mode):
+    env["fake"].mkdir = mode
+    env["fake"].rewrites = [(LOCK_RM, rm)]
+    assert env["main"]() == 2                               # Ctrl-C with an unconfirmed cleanup is no clean 130 either
+    cap = capsys.readouterr()
+    assert "pc-farm-build: no verdict" in cap.out and "cancelled (the job is cancelled and its folder deleted)" not in cap.err
+    assert "the run folder was made: deleted" in cap.err                       # the folder itself went
+    assert re.search(r"lock \S+\.pcb-\S+\.lock still exists after rm -f", cap.err)
+    assert "cleanup complete" not in cap.err and "PASS" not in cap.out
+    assert [n for n in run_dirs(env) if n.endswith(".lock")] and not [n for n in run_dirs(env) if n.startswith("pcb-")]
+
+
+@pytest.mark.parametrize("rm", RM_FAILS)
+def test_a_sweep_removal_that_fails_is_never_said_deleted(env, capsys, rm):
+    env["runs"].mkdir()
+    old = time.time() - (pfb.STALE_MIN + 60) * 60
+    aux = env["runs"] / ".pcb-111111111111-1111111111111111.lock"
+    run = env["runs"] / "pcb-111111111111-1111111111111111"
+    aux.write_text("closed\n")
+    run.mkdir()
+    for p in (aux, run):
+        os.utime(p, (old, old))
+    env["fake"].rewrites = [(r"rm -rf -- \S*1111111111111111(\.lock)?'?", rm)]
+    env["main"]()
+    err = capsys.readouterr().err
+    assert "deleted a stale" not in err
+    assert f"cannot delete a stale creation leftover {aux}" in err and f"cannot delete a stale run folder {run}" in err
+    assert aux.exists() and run.exists()
 
 
 @pytest.mark.parametrize("owner", [None, "0123456789abcdef", "feedfacecafebeef"])     # the last: .owner holds the name's own token

@@ -25,10 +25,12 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    (waiting up to 120 s for a creation command still running there): an empty lock gets `closed` (a creation arriving later refuses),
    the staging folder is deleted when the lock records this nonce and `made`, the run folder when its `.owner` holds the nonce; a
    creation still holding the lock, a staging folder made but not yet recorded (cut off between its mkdir and `made`) or a path that
-   will not go is a cleanup error (exit != 0) and is kept, never reported deleted; foreign paths are kept and said. Not covered: SIGKILL
+   will not go (the run folder, the stage or the lock: each removal counts only when its rm exits 0 and the path is gone afterwards) is
+   a cleanup error (exit != 0, never PASS) and is kept, never reported deleted; foreign paths are kept and said. Not covered: SIGKILL
    of this command (its folder, lock or stage stays until a later run's sweep), and `mv -T` replacing an EMPTY foreign folder of the same
    random 16-hex name created between the check and the rename. Each run first deletes pcb- folders older than 12 h that no active farm
-   job uses, and `.pcb-*.lock`/`.stage` leftovers older than 12 h.
+   job uses, and `.pcb-*.lock`/`.stage` leftovers older than 12 h; "deleted" is said only when that rm exits 0 and the path is gone,
+   else "cannot delete" (kept for a later run; the sweep never changes the exit code).
 
 A failed farm build fails this command (exit 1) with the last 60 lines of the job's build.log on stderr.
 
@@ -219,8 +221,7 @@ class Build:
                                      f"[ -n \"$(find \"$d\" -maxdepth 0 -mmin +{STALE_MIN})\" ] && echo \"$d\"; done; true", timeout=60)
         found = out.split() if rc == 0 else []
         for n in (n for n in found if AUX_RE.match(n)):
-            self.rem.text(f"rm -rf -- {ff.q(self.runs + '/' + n)}", timeout=300)
-            say(f"deleted a stale creation leftover {self.runs}/{n}")
+            self.sweep(f"{self.runs}/{n}", "stale creation leftover")
         names = [n for n in found if RUN_RE.match(n)]
         if not names:
             return
@@ -234,8 +235,16 @@ class Build:
         for n in names:
             d = f"{self.runs}/{n}"
             if not any(c == d or c.startswith(d + "/") for c in busy):
-                self.rem.text(f"rm -rf -- {ff.q(d)}", timeout=300)
-                say(f"deleted a stale run folder {d}")
+                self.sweep(d, "stale run folder")
+
+    def sweep(self, path, what):
+        """expire_stale()'s removal: "deleted" only when rm succeeded and the path is gone, else the failure is said (the sweep is best
+        effort: a later run tries again)."""
+        rc, out, err = self.rem.text(f"rm -rf -- {ff.q(path)} && test ! -e {ff.q(path)} && test ! -L {ff.q(path)}", timeout=300)
+        if rc == 0:
+            say(f"deleted a {what} {path}")
+        else:
+            say(f"cannot delete a {what} {path} (exit {rc}: {err.strip()[:120]}): kept, a later run tries again")
 
     def stage(self, pack, jobsh):
         # the intent first: a lost or cancelled reply may still have made the folder, so cleanup() reconciles it. Ownership exists before the
@@ -352,8 +361,8 @@ class Build:
         return len(blob)
 
     def cleanup(self):
-        """Every exit path: cancel this run's own job (by its key), delete the run folder and its lock, or reconcile() a creation whose reply
-        was lost. -> problems (empty: all clean)."""
+        """Every exit path: cancel this run's own job (by its key), delete the run folder and its lock (remove_created(): both removals
+        checked), or reconcile() a creation whose reply was lost. -> problems (empty: all clean)."""
         self.rem.cancellable = False
         problems = []
         try:
@@ -372,13 +381,30 @@ class Build:
                 if problems:
                     problems.append(f"run folder kept: {self.dir}")
                 else:
-                    rc, out, err = self.rem.text(f"rm -rf -- {ff.q(self.dir)}; rm -f -- {ff.q(self.lock)}; test ! -e {ff.q(self.dir)}", timeout=300)
-                    if rc != 0:
-                        problems.append(f"run folder {self.dir} still exists (exit {rc})")
+                    problems += self.remove_created()
             elif self.creating:
                 problems += self.reconcile()
         finally:
             self.rem.cancellable = True
+        return problems
+
+    def remove_created(self):
+        """cleanup() of a run folder this run made: delete it, then its lock; each removal counts only when its rm succeeded and the path
+        is gone afterwards (a lock that will not go is a cleanup problem like the folder). -> problems."""
+        d, lk = ff.q(self.dir), ff.q(self.lock)
+        gone = "{ [ ! -e %s ] && [ ! -L %s ]; }"
+        script = (f"if rm -rf -- {d} && {gone % (d, d)}; then r=removed; else r=stuck; fi\n"
+                  f"if rm -f -- {lk} && {gone % (lk, lk)}; then l=removed; else l=stuck; fi\n"
+                  f"echo \"dir=$r lock=$l\"\n")
+        rc, out, err = self.rem.text(script, timeout=300)
+        m = re.fullmatch(r"dir=(removed|stuck) lock=(removed|stuck)", out.strip())
+        if rc != 0 or not m:
+            return [f"run folder {self.dir} and its lock not confirmed removed (exit {rc}: {(err or out).strip()[:120]})"]
+        problems = []
+        if m.group(1) == "stuck":
+            problems.append(f"run folder {self.dir} still exists after rm -rf")
+        if m.group(2) == "stuck":
+            problems.append(f"lock {self.lock} still exists after rm -f")
         return problems
 
     LOCK_WAIT = 120                     # reconcile(): how long a still-running creation command may hold the lock (tests lower it)
@@ -390,7 +416,8 @@ class Build:
         an unresolved ownership when the record has the nonce but not `made` (cut off between the mkdir and recording it), and is foreign
         otherwise; the run folder is deleted only when its OWNER holds this run's nonce. Removed and foreign paths are said; a creation that
         still holds the lock, an unresolved ownership or a path that would not go is a cleanup problem (kept; expire_stale() of a later run
-        deletes the leftovers after STALE_MIN minutes). The lock goes once the nonce's creation is settled and nothing is left. -> problems."""
+        deletes the leftovers after STALE_MIN minutes). The lock goes once the nonce's creation is settled and nothing is left; a lock whose
+        rm fails or that is still there afterwards is a cleanup problem too. -> problems."""
         lk, sg, d = (ff.q(os.path.basename(x)) for x in (self.lock, self.staging, self.dir))
         n = self.nonce
         script = (f"mkdir -p -- {ff.q(self.runs)} && cd -- {ff.q(self.runs)} || exit 3\n"
@@ -400,23 +427,24 @@ class Build:
                   f"[ -z \"$first\" ] && echo closed >&9\n"
                   f"[ \"$first\" = {n} ] && grep -qx made -- {lk} && made=1\n"
                   f"if [ ! -e {sg} ] && [ ! -L {sg} ]; then s=absent\n"
-                  f"elif [ -n \"$made\" ]; then rm -rf -- {sg}; if [ -e {sg} ]; then s=stuck; else s=removed; fi\n"
+                  f"elif [ -n \"$made\" ]; then if rm -rf -- {sg} && [ ! -e {sg} ] && [ ! -L {sg} ]; then s=removed; else s=stuck; fi\n"
                   f"elif [ \"$first\" = {n} ]; then s=unresolved\n"
                   f"else s=foreign; fi\n"
                   f"if [ ! -e {d} ] && [ ! -L {d} ]; then r=absent\n"
-                  f"elif [ ! -L {d} ] && [ \"$(cat -- {d}/{OWNER} 2>/dev/null)\" = {n} ]; then rm -rf -- {d}; if [ -e {d} ]; then r=stuck; else r=removed; fi\n"
+                  f"elif [ ! -L {d} ] && [ \"$(cat -- {d}/{OWNER} 2>/dev/null)\" = {n} ]; then if rm -rf -- {d} && [ ! -e {d} ] && [ ! -L {d} ]; then r=removed; else r=stuck; fi\n"
                   f"else r=foreign; fi\n"
-                  f"if [ \"$first\" = {n} ] && [ \"$s\" != unresolved ] && [ \"$s\" != stuck ] && [ \"$r\" != stuck ]; then rm -f -- {lk}; fi\n"
-                  f"echo \"stage=$s dir=$r\"\n")
+                  f"l=kept; if [ \"$first\" = {n} ] && [ \"$s\" != unresolved ] && [ \"$s\" != stuck ] && [ \"$r\" != stuck ]; then\n"
+                  f"  if rm -f -- {lk} && [ ! -e {lk} ] && [ ! -L {lk} ]; then l=removed; else l=stuck; fi; fi\n"
+                  f"echo \"stage=$s dir=$r lock=$l\"\n")
         rc, out, err = self.rem.text(script, timeout=self.LOCK_WAIT + 300)
         what = out.strip()
         if rc == 0 and what == "busy":
             return [f"run folder {self.dir}: ownership unresolved: its creation command still held {self.lock} after {self.LOCK_WAIT} s "
                     f"(whatever it makes is kept; expire_stale() deletes it after {STALE_MIN} min)"]
-        m = re.fullmatch(r"stage=(absent|removed|stuck|unresolved|foreign) dir=(absent|removed|stuck|foreign)", what)
+        m = re.fullmatch(r"stage=(absent|removed|stuck|unresolved|foreign) dir=(absent|removed|stuck|foreign) lock=(kept|removed|stuck)", what)
         if rc != 0 or not m:
             return [f"run folder {self.dir} not reconciled after a lost mkdir reply (exit {rc}: {(err or what).strip()[:120]})"]
-        st, dr = m.groups()
+        st, dr, lock = m.groups()
         problems = []
         if st == "removed":
             say(f"the mkdir reply was lost, but the staging folder was made: deleted {self.staging}")
@@ -433,6 +461,8 @@ class Build:
             say(f"run folder {self.dir} kept: it does not hold this run's {OWNER} (not made by this run)")
         elif dr == "stuck":
             problems.append(f"run folder {self.dir} still exists after rm -rf")
+        if lock == "stuck":
+            problems.append(f"lock {self.lock} still exists after rm -f")
         return problems
 
     def run(self, zstd):
