@@ -18,8 +18,8 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 | st1a | `func_8011BC80` | 136 | 1 | devsweep2:49, repromote3, farmhits25 | y (found only the parked `one`) | **MATCHING** (r1): the stores in rising field-offset order (`f00` first, as the sibling spawners write it) match with the plain constant 1; the old store order is 9 lines |
 | st1a | `func_8012AD08` | 344 | 1 | devsweep2:444/679 | n | r1: local-free body with a `(u8)` heading cast is byte-identical with the wrapper removed, but keeps `f14` after `f20` and `f28` before `f2C` (farmhits20 store-order ruling); in the asm's store order 6 lines (180); without the cast 4 lines. Stays FUNCTIONAL, ruling question in the report |
 | st1a | `func_80117B0C` | 76 | 2 | stageasm1, farmhits12, stageasm42 | y (121k iterations, nothing) | excluded: the target reads `f08` through a0 after `move a0,s0`, an ABI/extra-argument shape (stageasm42); dead end |
-| st1a | `func_8010693C` | 144 | 2 | devsweep2 (D4) | n | **MATCHING** (r1): both bit-1 clears through the `static inline` helper `Stg_flags_clear(u8 *flags, s32 mask)` with `~2` (the mask reaches the `and` as a register operand, no parked local); the plain `&= ~2` / `&= -3` is 10 lines, 140 vs 144 B |
-| st1a | `func_80105DD8` | 152 | 2 | devsweep2 (D4) | y (score 0 only with `new_var`/`2 ^ 0` devices) | **MATCHING** (r1): the same `Stg_flags_clear` helper as `func_8010693C`; the plain `&= -3` is 13 lines, 148 vs 152 B, the helper over both clears (`pl->f00` inside) 13 lines |
+| st1a | `func_8010693C` | 144 | 2 | devsweep2 (D4) | n | FUNCTIONAL (r1 MATCHING withdrawn by the r1 review): the helper `Stg_flags_clear(flags, ~2)` matched only because it moves the mask into a register, the D4 device in another form; the PC body uses the direct `&= ~2` clears (10 lines, 140 vs 144 B); Q3 is with the user |
+| st1a | `func_80105DD8` | 152 | 2 | devsweep2 (D4) | y (score 0 only with `new_var`/`2 ^ 0` devices) | FUNCTIONAL (r1 MATCHING withdrawn by the r1 review, as `func_8010693C`): direct `&= ~2` clears in the PC body (13 lines, 148 vs 152 B); Q3 is with the user |
 | st1a | `func_80119714` | 996 | 2 | devsweep1:61, stageasm42 | y (func_80105118's run) | **MATCHING** (r1): same helper as func_80119320 |
 | st1a | `func_8012ABE0` | 296 | 3 | farmhits25 | y (2260, no output) | **MATCHING** (r1): the f18 word built by a `Stg_rgb_code_word(r, g, b, code)` packer with r = g = b = the signed f0D and code 0x2E (as st02 `func_80104184`); `* 0x10101` stays 2 lines (score 25), `\|` in place of `+` 3 lines |
 | st1a | `func_8011BA74` | 524 | 4 | swfixst1b | y (farm: parked-constant form, rejected) | r1: only the cancelling `*0x100>>16` selects the `lh` (a D1 device unless it is ruled an amplitude scale; the MATCHING sibling `func_80119B18` carries the same form); a `static inline` scale helper and the plain forms are 4 lines. Stays FUNCTIONAL, ruling question in the report |
@@ -68,8 +68,9 @@ records; "in" means a new angle is left, "far" means it is in but beyond this ro
 
 ## Round result (r1)
 
-Seven functions MATCHING: `func_801146D8`, `func_80119320`, `func_80119714`, `func_8011BC80`,
-`func_8010693C`, `func_80105DD8`, `func_8012ABE0`. One device-free FUNCTIONAL body (`func_8012AD08`,
+Seven functions MATCHING at r1, five after the r1 review: `func_801146D8`, `func_80119320`, `func_80119714`, `func_8011BC80`,
+`func_8012ABE0`. (`func_8010693C` and `func_80105DD8` went back to FUNCTIONAL: their `Stg_flags_clear(flags, ~2)` helper is the
+D4 register-mask device in another form, review m7-stagesingle4 r1.) One device-free FUNCTIONAL body (`func_8012AD08`,
 byte-identical but for the farmhits20 store order, no steering locals). Retried without a match: `func_8011BA74`, `func_8010CDB0`,
 `func_801022DC`, `func_8010D27C`, `func_80122268` (looked only). Every row still marked "in"
 without an r1 note was not reached. No permuter run in this round. No flags or cuts changed.
