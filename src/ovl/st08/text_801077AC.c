@@ -1456,10 +1456,10 @@ void func_80109B1C(StgRec *rec) {
 
 void func_80109B3C(StgRec *arg0) {}
 
-void func_8010A54C(StgRec *);
-/* Calls func_8010A54C(rec), then f09++. */
+void Stg_cell_select_next(StgRec *);
+/* Calls Stg_cell_select_next(rec), then f09++. */
 void func_80109B44(StgRec *arg0, u32 arg1) {
-    func_8010A54C(arg0);
+    Stg_cell_select_next(arg0);
     arg0->f09 = arg0->f09 + 1;
 }
 
@@ -1532,7 +1532,7 @@ void func_80109BF8(StgRec *rec, u32 arg1) {
         }
         rec->f1C = (u32)(s32)rec->pos.x << 16;
         rec->f24 = (u32)(s32)rec->pos.z << 16;
-        func_8010A54C(rec);
+        Stg_cell_select_next(rec);
         cell->flags &= 0xFE;
         cell->f12 = 0;
         rec->f09 = 1;
@@ -1590,48 +1590,52 @@ INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_801077AC", func_8010A418);
 
 extern s16 D_80113B8C[][4];
 
-void func_8010A54C(StgRec *arg0) {
-    StgSubCC *sub = (StgSubCC *)((u8 *)arg0 + 0xCC); /* PS1-layout */
-    s32 idx = arg0->f0D;
-    u8 *ent = PS1_P(u8, idx * 8 + (u32)arg0->fD0);
+/* Selects the next cell when a track starts or crosses a cell boundary.
+ * Type 6 steps the sequence at fD4; other types try random cell transitions.
+ * D_80113B8C supplies the sequence length in each 8-byte row; the other
+ * columns and shared record fields are not decoded here. */
+void Stg_cell_select_next(StgRec *rec) {
+    StgSubCC *track = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 entry_index = rec->f0D;
+    u8 *entry = PS1_P(u8, entry_index * 8 + (u32)rec->fD0);
     /* NEEDED: sll/sra 16 sign-extends the loop index in the asm; s32 differs in 37 lines (420 -> 392 B). */
-    s16 i;
-    u32 next;
+    s16 choice;
+    u32 next_cell;
 
-    if (ent[4] == 6) { /* PS1-layout: type byte of the 8-byte entry */
+    if (entry[4] == 6) { /* PS1-layout: type byte of the 8-byte entry */
         /* NEEDED: caching f09 differs in 38 lines (420 -> 416 B). */
-        if (arg0->f09 == 0) {
-            *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ = ent[5]; /* PS1-layout */
+        if (rec->f09 == 0) {
+            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = entry[5]; /* PS1-layout */
         }
-        arg0->fDA = PS1_P(u8, arg0->fD4)[*(s16 *)((u8 *)arg0 + 0xE6)]; /* PS1-layout */
-        *(s16 *)((u8 *)arg0 + 0xE6) /* PS1-layout */ =
-            (*(s16 *)((u8 *)arg0 + 0xE6) + 1) % D_80113B8C[arg0->f0C][0]; /* PS1-layout */
+        rec->fDA = PS1_P(u8, rec->fD4)[*(s16 *)((u8 *)rec + 0xE6)]; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ =
+            (*(s16 *)((u8 *)rec + 0xE6) + 1) % D_80113B8C[rec->f0C][0]; /* PS1-layout */
         return;
     }
-    for (i = 0; i < 4; i++) {
-        u8 *p;
-        s32 r;
-        s32 v;
-        if (arg0->f09 == 0) {
-            p = PS1_P(u8, arg0->f0D * 8 + (u32)sub->f04 + i);
-            next = p[5]; /* PS1-layout: transition bytes of the 8-byte entry */
-            if (i == 2) {
+    for (choice = 0; choice < 4; choice++) {
+        u8 *choices;
+        s32 random_bits;
+        s32 threshold;
+        if (rec->f09 == 0) {
+            choices = PS1_P(u8, rec->f0D * 8 + (u32)track->f04 + choice);
+            next_cell = choices[5]; /* PS1-layout: transition bytes of the 8-byte entry */
+            if (choice == 2) {
                 break;
             }
         } else {
-            p = PS1_P(u8, sub->f0E * 8 + (u32)sub->f00 + i);
-            next = p[4]; /* PS1-layout: transition bytes of the 8-byte entry */
-            if (i == 3) {
+            choices = PS1_P(u8, track->f0E * 8 + (u32)track->f00 + choice);
+            next_cell = choices[4]; /* PS1-layout: transition bytes of the 8-byte entry */
+            if (choice == 3) {
                 break;
             }
         }
-        r = rand() >> (i * 4);
-        v = PS1_P(u8, sub->f00)[next * 8 + 2] & 0xF;
-        if ((r & 0xF) < v || v == 0) {
+        random_bits = rand() >> (choice * 4);
+        threshold = PS1_P(u8, track->f00)[next_cell * 8 + 2] & 0xF;
+        if ((random_bits & 0xF) < threshold || threshold == 0) {
             break;
         }
     }
-    sub->f0E = next;
+    track->f0E = next_cell;
 }
 
 
