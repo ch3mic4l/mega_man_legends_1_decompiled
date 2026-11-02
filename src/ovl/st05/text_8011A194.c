@@ -6516,9 +6516,9 @@ void func_80125880(StgRec *obj) {
     heading = obj->f56;
     effectPos = obj->pos;
     effectPos.y -= 0x50;
-    /* The offset along the heading has radius 0, so x and z keep their values. */
-    effectPos.x += (rsin((s16)heading) * 0) >> 12;
-    effectPos.z += (rcos((s16)heading) * 0) >> 12;
+    /* Both library calls occur in the original path; their results are unused. */
+    rsin((s16)heading);
+    rcos((s16)heading);
     func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
                  (u8 *)obj + 0xBC, 0x08880000, 0, 0x80); /* PS1-layout: hit-status output */
     *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout */
