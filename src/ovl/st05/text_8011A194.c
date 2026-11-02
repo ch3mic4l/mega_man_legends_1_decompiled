@@ -4202,8 +4202,8 @@ s32 func_8012114C(u8 *arg0) {
     StgSubCCCell *sub = (StgSubCCCell *)(arg0 + 0xCC); /* PS1-layout */
     u8 dir;
     u8 bit;
-    s16 x;
     s16 z;
+    s16 x;
     s32 sum;
     s32 ret;
 
@@ -4222,33 +4222,29 @@ s32 func_8012114C(u8 *arg0) {
     } else if (dir == 1) {
         x += 1;
     }
-    if (x != PS1_P(u8, sub->tbl)[sub->idx * 8]) {
-        return ret;
+    if (x == PS1_P(u8, sub->tbl)[sub->idx * 8] && z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+        bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+        sum = (r->pos.x & 0x1FF) + (r->pos.z & 0x1FF);
+        sub->f12 = sum;
+        if (sub->dir < 2) {
+            sub->f12 = 0x200 - sum;
+        }
+        sub->f16 = x - 0x40;
+        sub->f18 = z - 0x40;
+        if (sub->dir & 1) {
+            sub->f18 = (((bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->f18;
+        } else {
+            sub->f16 += (((bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+        }
+        sub->f16 = (u32)(s32)sub->f16 << 9;
+        sub->f18 = (u32)(s32)sub->f18 << 9;
+        if (bit) {
+            sub->turn = (sub->dir + 3) & 3;
+        } else {
+            sub->turn = (sub->dir + 1) & 3;
+        }
+        ret = 1;
     }
-    if (z != PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
-        return ret;
-    }
-    bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
-    sum = (r->pos.x & 0x1FF) + (r->pos.z & 0x1FF);
-    sub->f12 = sum;
-    if (sub->dir < 2) {
-        sub->f12 = 0x200 - sum;
-    }
-    sub->f16 = x - 0x40;
-    sub->f18 = z - 0x40;
-    if (sub->dir & 1) {
-        sub->f18 = z - 0x41 + (((bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2);
-    } else {
-        sub->f16 = sub->f16 - 1 + (((bit + ((sub->dir >> 1) & 1)) & 1) * 2);
-    }
-    sub->f16 = (u32)(s32)sub->f16 << 9;
-    sub->f18 = (u32)(s32)sub->f18 << 9;
-    if (bit) {
-        sub->turn = (sub->dir + 3) & 3;
-    } else {
-        sub->turn = (sub->dir + 1) & 3;
-    }
-    ret = 1;
     return ret;
 }
 #else
