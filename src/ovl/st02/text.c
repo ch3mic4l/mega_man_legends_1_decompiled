@@ -690,12 +690,13 @@ extern s32 D_800BBBE8;
 extern s16 D_800BBC02;
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 37 lines, 328 / 332 B; mask allocation and record access differ.
+/* FUNCTIONAL: 10 lines, 332 / 332 B; the three rec word clears schedule 3 slots late.
  * Initializes the linked record, clears mask 0x02 on four others, and changes the
  * scene controls on frame zero; every frame lowers D_800BBC02 and conditionally
  * spawns an effect from the scratchpad flags. Its fixture models the assembly. */
 void func_80100F88(StgHdlRec *scene) {
     StgRec *rec;
+    s16 *p;
 
     if (((StgRec *)scene)->f10 == 0) {
         func_801002C8(0);
@@ -711,13 +712,19 @@ void func_80100F88(StgHdlRec *scene) {
         D_800BBBE8 = 0;
         D_800BBBE4 = 0;
         D_800BBC02 = -0x200;
-        *PS1_P(u8, ((StgRec *)scene)->f24) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)scene)->f28) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)scene)->f2C) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)scene)->f34) &= 0xFD;
-        *PS1_P(u8, ((StgRec *)scene)->f30) |= 2;
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x24)); /* PS1-layout */
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f28);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f2C);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f34);
+        *(s8 *)rec &= ~2;
+        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        *(s8 *)rec |= 2;
     }
-    D_800BBC02 -= 6;
+    p = &D_800BBC02;
+    *p -= 6;
     if ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7) == 7) {
         func_80105724(((StgRec *)scene)->f30, 0x190, -0x64, 0x12C, 1);
     }

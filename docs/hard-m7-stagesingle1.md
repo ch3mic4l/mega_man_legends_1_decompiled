@@ -49,7 +49,7 @@ whose record leaves no new angle.
 | 39 | st07 | `func_801047E0` | 292 | 32; r4: MATCHING (`f1E += -1 - n / 3`, the 1 inline, no device) | devsweep2, stageasm20, stageasm46, stageasm51 | n | done r4 |
 | 40 | st03 | `func_8010AA28` | 356 | 32 (352 / 356 B); r4: pos passed directly 32 (336 / 356 B, score 699); with a single-use `StgSub *sub` pointer MATCH (D7 question, as row 38) | devsweep2, stageasm26, stageasm43, stageasm45, stageasm51 | n | in |
 | 41 | st08 | `func_8010C784` | 928 | 36 (916 / 928 B) | ovlbig1, stageasm10, stageasm25, stageasm33, stageasm49, stageasm53, swarm31 | y | in |
-| 42 | st02 | `func_80100F88` | 332 | 37 (328 / 332 B) | farmhits3, smallasm2, stageasm19, stageasm45, stageasm51, sw29, sweep88 | n | in |
+| 42 | st02 | `func_80100F88` | 332 | 10 (332 / 332 B, score 200; r4) | farmhits3, smallasm2, stageasm19, stageasm45, stageasm51, sw29, sweep88 | n | in |
 | 43 | st03 | `func_80100BF8` | 724 | 37 (728 / 724 B) | card-t9zx, pc-card-t9, pc-port, stageasm45 | y | in |
 | 44 | st02 | `func_80100524` | 360 | 38 | farmhits7, pc-card-t9, ptrorder, smallasm2, stageasm19, stageasm45, stageasm51,  | y | in |
 | 45 | st05 | `func_801139EC` | 1152 | 0 with device; plain 38 (1140 / 1152 B) | allocation locals + overlapping stores | y | in |
@@ -142,7 +142,7 @@ their codegen-justified locals and comments; the st05/st06 z-before-y pair is a 
 ## Round 4 results
 
 Four more MATCHING (rows 30, 37, 32 and 39), three closer device-free bodies committed (rows 38, 27 and 33), the plain forms of rows
-52, 54 and 55 measured; row 24 rechecked (frame device only), rows 36 and 40 tried and left. Rows 41-49 not reached in the time box.
+52, 54 and 55 measured; row 24 rechecked (frame device only), rows 36 and 40 tried and left. Row 42 closer (37 -> 10). Rows 41 and 43-49 not reached in the time box.
 
 | # | function | result | what was tried |
 |---|---|---|---|
@@ -159,3 +159,4 @@ Four more MATCHING (rows 30, 37, 32 and 39), three closer device-free bodies com
 | 36 | st05 `func_8011B534` | stays 27 (score 330) | case 1: the target stores the 0x52F byte, then loads f56; ours hoists the load. Two-statement, `cycle_block[0xEF] = 0xFF`, swapped statements, `turn_units = obj->f56; turn_units -= ...`, `(u16)` and `(s16)` casts on the bearing term: 27-29 lines (casts 29/205, fewer bytes off but more lines), none kept |
 | 39 | st07 `func_801047E0` | MATCHING (2f30f4041, 0963e9cb8) | `f1E += -1 - (s8)f0E / 3` keeps the 1 inline (no parked local, D4 gone); the `f1E - 1 - x` spellings stay 4 (score 135); functest kept |
 | 40 | st03 `func_8010AA28` | stays 32 | the position passed directly: 32 (336 / 356 B, score 699); the target keeps `&r->sub` in s1 early for its one store (case 1 `sub.f4 = 0x46`): with a single-use `StgSub *sub` pointer plus the direct position it MATCHes, the same D7 question as row 38; the pointer alone 19 (372 / 356 B), not kept |
+| 42 | st02 `func_80100F88` | 37 -> 10 (332 / 332 B, score 200), committed in this round | s8 masks `&= ~2` through the reused `rec` local, `p = &D_800BBC02; *p -= 6` (as in the MATCHING `func_80101154`), the scene's 0x24 pointer read as a PS1-layout word (a field load is hoisted over the global stores). Left: the three `rec` word clears schedule 3 slots late; all nine orders of the five `rec` stores give the same 10. Variants: plain 35/1695, separate `s8 *q` 14/270 |
