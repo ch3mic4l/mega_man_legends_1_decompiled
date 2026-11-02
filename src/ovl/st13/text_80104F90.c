@@ -5034,10 +5034,11 @@ void Stg_actor_fade_step(StgRec *rec) {
     }
 }
 
-/* Turn step plus colour fade: f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF (f56 is read after the call);
- * state = 0 when fA7 == -1. Then the same fade as Stg_actor_fade_step on the bytes +0x64..0x66 (f15E packed, bit 15 set,
- * +0x66 counts up and holds at 0x10, +0x64/+0x65 step by 4 unless +0x64 is 0x10). */
-void func_8010E30C(StgRec *rec) {
+/* Stg_actor_face_player_fade: turns the heading f56 toward the player
+ * (func_80031BEC, limit f382), resets state to 0 once fA7 == -1, then
+ * runs the Stg_actor_fade_step fade on the bytes +0x64..+0x66 into f15E.
+ * The actor identity is unknown. */
+void Stg_actor_face_player_fade(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382);
     u32 tint;

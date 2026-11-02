@@ -1996,10 +1996,11 @@ void Stg_actor_fade_step(StgRec *obj) {
     }
 }
 
-/* Turns toward the player with limit f382 and advances the packed
- * tint from the bytes at +0x64. The fA7 == -1 marker resets state;
- * the actor identity is unknown. */
-void func_8010A040(StgRec *obj) {
+/* Stg_actor_face_player_fade: turns the heading f56 toward the player
+ * (func_80031BEC, limit f382), resets state to 0 once fA7 == -1, then
+ * runs the Stg_actor_fade_step fade on the bytes +0x64..+0x66 into f15E.
+ * The actor identity is unknown. */
+void Stg_actor_face_player_fade(StgRec *obj) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout */
     s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
     u32 tint;

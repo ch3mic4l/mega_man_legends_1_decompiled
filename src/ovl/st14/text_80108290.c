@@ -1422,9 +1422,11 @@ void Stg_actor_fade_step(StgRec *rec) {
     }
 }
 
-/* Per-frame step of an actor that turns toward the player: f56 (heading) += func_80031BEC(pos, D_800B51C4, f56, f382), state = 0 once fA7 == -1,
- * and the same colour fade as Stg_actor_fade_step on the bytes +0x64..+0x66 into f15E. Proposed name Stg_actor_turn_fade. */
-void func_8010AA10(StgRec *rec) {
+/* Stg_actor_face_player_fade: turns the heading f56 toward the player
+ * (func_80031BEC, limit f382), resets state to 0 once fA7 == -1, then
+ * runs the Stg_actor_fade_step fade on the bytes +0x64..+0x66 into f15E.
+ * The actor identity is unknown. */
+void Stg_actor_face_player_fade(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     s32 turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382);
     u32 tint;

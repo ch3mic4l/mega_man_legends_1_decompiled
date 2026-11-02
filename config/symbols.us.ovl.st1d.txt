@@ -10,3 +10,5 @@ Stg_actor_reaction_begin = 0x8010A9CC; // type:func
 Stg_actor_reaction_begin_alt = 0x8010F5DC; // type:func
 Stg_actor_fade_step = 0x80109F78; // type:func
 Stg_actor_fade_step_alt = 0x8010EB88; // type:func
+Stg_actor_face_player_fade = 0x8010A040; // type:func
+Stg_actor_face_player_fade_alt = 0x8010EC50; // type:func

@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `func_8010A5F8` of the st14 overlay (src/ovl/st14/text_80108290.c; the C symbol of the PC build is st14__func_8010A5F8): an actor's update, 340 bytes.
  * The asm (func_8010A5F8.s of the matching build's split), in order, s0 = the record:
  *   - when the signed byte at +0xA6 is 0: halfword +0x382 = 0x20 (stored in the delay slot of the call), then func_8010A02C(rec) (the same overlay's turn step);
- *   - when the byte at +3 is 2: the colour fade of func_8010AA10 (the bytes b0, b1, b2 at +0x64, +0x65, +0x66; halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10) | 0x8000;
+ *   - when the byte at +3 is 2: the colour fade of Stg_actor_face_player_fade (0x8010AA10) (the bytes b0, b1, b2 at +0x64, +0x65, +0x66; halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10) | 0x8000;
  *     byte 0x66 = b2 + 1; when that byte (signed) >= 0x10: bit 15 cleared, byte 0x66 = 0x10, and when the signed byte at 0x64 is not 0x10: +0x64 += 4, +0x65 = b1 + 4);
  *   - when the signed byte at +0xA7 is -1: with +3 == 2: byte +9 = 8, byte +0xA = 0; else byte +0xCA &= 0xFD, halfword +0x44 = 0x50, byte +9 = 0, halfword +0x382 = 0x10, byte +0x386 = 0x3C,
  *     byte +0xCA |= 0x80, byte +0xCB = 0.
