@@ -1748,7 +1748,7 @@ void func_8012AD08(StgFx *emitter) {
             fx->f14 = 0x3D48004E;
             fx->f22 = ((rand() & 3) << 5) + 0x20;
             fx->f23 = 0;
-            fx->f24 = (s8)emitter->f0E;
+            fx->f24 = (s8)emitter->f0E; /* sign-extended byte: without (s8), 2 differing lines (344 -> 336 B) */
             fx->f0F = emitter->f0F;
             fx->f28 = emitter->f28;
             fx->f2C = PS1_A(emitter);
