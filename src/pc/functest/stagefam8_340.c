@@ -33,7 +33,6 @@ void st0e__Stg_actor_update_fade(u8 *arg0);
 void st09_Stg_actor_update_fade_stg(StgRec *rec);
 void st0e_Stg_actor_update_fade_stg(StgRec *rec);
 
-typedef void (*Fn)(void);
 typedef void OtherFn(u8 *);
 
 /* each copy: its u8 * entry point, its PS1 address (the entry of the StgFn table D_8011E00C / D_80110308) and its void(StgRec *) PC twin
@@ -298,8 +297,8 @@ void functest_stagefam8_340(void) {
     /* the table route: a private R4 table with the two addresses (sorted), the twins installed as pc_game installs them; StgFn gets the twin,
      * another call type the u8 * entry itself, and every case runs again through PS1_FN(StgFn, ...) */
     {
-        static const Ps1FnEntry e[] = {{PS1_KSEG0_BASE + 0x103CDCu, (Fn)st0e__Stg_actor_update_fade},
-                                       {PS1_KSEG0_BASE + 0x10C4A4u, (Fn)st09__Stg_actor_update_fade}};
+        static const Ps1FnEntry e[] = {{PS1_KSEG0_BASE + 0x103CDCu, (void (*)(void))st0e__Stg_actor_update_fade},
+                                       {PS1_KSEG0_BASE + 0x10C4A4u, (void (*)(void))st09__Stg_actor_update_fade}};
         static const char *const n[] = {"st0e:Stg_actor_update_fade", "st09:Stg_actor_update_fade"};
         static const Ps1FnTable t = {e, n, 2, NULL, 0};
 
@@ -308,8 +307,8 @@ void functest_stagefam8_340(void) {
         pc_r4_install(&t);
         pc_r4_install_twins(pc_fn_twins, pc_fn_twins_count);
         for (cur = 0; cur < sizeof copies / sizeof copies[0]; cur++) {
-            FT_CHECK((Fn)PS1_FN(StgFn, copies[cur].addr) == (Fn)copies[cur].twin);
-            FT_CHECK((Fn)PS1_FN(OtherFn, copies[cur].addr) == (Fn)copies[cur].fn);
+            FT_CHECK((void (*)(void))PS1_FN(StgFn, copies[cur].addr) == (void (*)(void))copies[cur].twin);
+            FT_CHECK((void (*)(void))PS1_FN(OtherFn, copies[cur].addr) == (void (*)(void))copies[cur].fn);
         }
         via_table = 1;
         for (cur = 0; cur < sizeof copies / sizeof copies[0]; cur++)
