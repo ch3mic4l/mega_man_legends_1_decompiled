@@ -2,6 +2,7 @@
 #include "nearobj.h"
 #include "movecheck.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "psyq/libgte.h"
 #include "stgturn.h"
 #include "stgmove.h"
@@ -382,10 +383,6 @@ void func_801208EC(StgRec *arg0) {
 
 /* Refreshes the child's matrix when the parent's selected child index and mask 0x01 agree.
  * Releases the child when its bit is absent from the parent's live mask after matrix callbacks. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the typed parent view supplies two fields across the matrix calls.
- * The defined unsigned, masked shift models sllv for every byte index.
- * Best form: 164/164 bytes, 9 lines off; functest covers callback mutations and all indices. */
 void func_80120968(StgRec *child) {
     MATRIX rot;
     StgRec *owner;
@@ -406,13 +403,10 @@ void func_80120968(StgRec *child) {
             MulMatrix2(&rot, (MATRIX *)((u8 *)child + 0x8C)); /* PS1-layout: a MATRIX at +0x8C */
         }
     }
-    if (!(owner_state->f10 & (1u << (child->f03 & 31)))) {
+    if (!(owner_state->f10 & PS1_SLLV(1u, child->f03))) {
         func_800318D8((u8 *)child);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_8011FE3C", func_80120968);
-#endif
 
 /* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; func_80031AA4 frees the slot later. */
 void func_80120A0C(StgRec *rec) {
