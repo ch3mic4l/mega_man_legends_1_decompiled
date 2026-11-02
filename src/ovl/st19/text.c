@@ -2176,7 +2176,7 @@ void func_801046A0(St19Rec344 *obj) {
     VECTOR offset; /* Offset_rotate_y writes all four words */
     StgSt19Sub *work = (StgSt19Sub *)((u8 *)rec + 0x2C8); /* PS1-layout */
     StgRec *shot;
-    u8 slot = obj->f34F;
+    u32 slot = obj->f34F;
     s8 row; /* narrow like the original: the table index is scaled by (row << 24) >> 21 */
     s8 side; /* narrow like the original's byte counter (sll/sra 24 on every use) */
     s32 point;
@@ -2231,7 +2231,7 @@ void func_801046A0(St19Rec344 *obj) {
             side--;
         } while (side >= 0);
         work->timer = 6;
-        work->volleys = work->volleys + 1;
+        work->volleys = work->volleys + 1; /* reread below, not cached: a local copy gives 58 lines, 692 -> 696 B */
     }
     work->timer = work->timer - 1;
     if (work->volleys == 0xC) {
