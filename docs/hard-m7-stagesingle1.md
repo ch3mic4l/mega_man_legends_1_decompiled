@@ -61,7 +61,7 @@ whose record leaves no new angle.
 | 51 | st00 | `func_8010606C` | 428 | 0 with device; r3: MATCHING with the StgScale / StgWave views, store order under Q3 | store order (devsweep2) | n | done r3 |
 | 52 | st00 | `func_8010038C` | 524 | 0 with device; r4 plain 30 (score 520) | rect fields read interleaved (devsweep2) | y | in (far: the device reorders reads, not stores) |
 | 53 | st00 | `func_801010C4` | 672 | 0 with device; r3: MATCHING as written under Q3 | state 7 stores D_800C356C first (devsweep2) | n | done r3 |
-| 54 | st05 | `func_80101420` | 712 | 0 with device; r4 plain 30 (score 799); a whole-record `player` pointer (one field + one pass) 2 (score 10): ruling question | interior pointer + stack-residue word (devsweep2) | y | in (ruling question) |
+| 54 | st05 | `func_80101420` | 712 | 0 with device; r4 plain 30 (score 799); an interior pointer into the player record (one field + one pass; r4 called it a whole-record pointer, corrected r5) 2 (score 10); r5: no MATCH under the 2026-11-02 rulings | interior pointer + stack-residue word (devsweep2) | y | in (ruling question) |
 | 55 | st04 | `func_801061D8` | 912 | 0 with device; r4: store order free (2026-11-01), with the pad 3 (score 120), without 13 (score 258) | early read in case 27 + pad (devsweep2) | y | in (needs the pad: D5) |
 | 56 | st06 | `func_8011EEBC` | 760 | 65 (740 / 760 B) | ptrorder, stageasm27, stageasm39, stageasm41, stageasm47, stageasm48, stageasm50 | n | in |
 | 57 | st02 | `func_8010348C` | 360 | 66 (396 / 360 B) | ptrorder, smallasm2, stageasm19, stageasm45, stageasm51 | n | in |
@@ -161,3 +161,21 @@ Four more MATCHING (rows 30, 37, 32 and 39), three closer device-free bodies com
 | 40 | st03 `func_8010AA28` | stays 32 | the position passed directly: 32 (336 / 356 B, score 699); the target keeps `&r->sub` in s1 early for its one store (case 1 `sub.f4 = 0x46`): with a single-use `StgSub *sub` pointer plus the direct position it MATCHes, the same D7 question as row 38; the pointer alone 19 (372 / 356 B), not kept |
 | 42 | st02 `func_80100F88` | 37 -> 10 (332 / 332 B, score 200), committed in this round | s8 masks `&= ~2` through the reused `rec` local, `p = &D_800BBC02; *p -= 6` (as in the MATCHING `func_80101154`), the scene's 0x24 pointer read as a PS1-layout word (a field load is hoisted over the global stores). Left: the three `rec` word clears schedule 3 slots late; all nine orders of the five `rec` stores give the same 10. Variants: plain 35/1695, separate `s8 *q` 14/270 |
 | 44 | st02 `func_80100524` | 38 -> 10 (360 / 360 B, score 650), committed in this round | the scene's 0x30 pointer read as a PS1-layout word (the field load is hoisted over the global stores, as in row 42), `p = &D_800BBA98; *p += ...` (the target walks it through an address register). Left: the D_8010A5DC load and add schedule two slots late. Variants: word read alone 27/795, pointer alone 22/1150, `phase` computed before the `*p` update 33/1220 (352 B), `phase = D_8010A5DC` early then `+=` 24/955 |
+
+## Round 5 results
+
+r4 review fixes first (c3901e7a0, 5cdfb39f0, 0162dc4db, ade0393dc), then the far rows under the 2026-11-02 rulings. Three more
+MATCHING (rows 41, 45 and 49), row 48 closer, rows 43, 46, 47 and 54 tried and left. Rows 56-66 not reached in the time box.
+
+| # | function | result | what was tried |
+|---|---|---|---|
+| 41 | st08 `func_8010C784` | MATCHING (f5790735e, 6f65ceb95) | functest kept |
+| 45 | st05 `func_801139EC` | MATCHING (08c71f89c, 00c38ef54) | no allocation locals, two independent store reorders (2026-11-01 ruling); functest kept |
+| 49 | st08 `func_80106254` | MATCHING (6603fabce, 1e0cbeb3f) | the +0x348 block as a typed `StgInward348` sub-record (four field uses, 10-26 ruling), taken before `rand()`; one temporary per axis for each copy. Variants: tail deferred to first use 48 (452 B), block-scope macro temporaries 34 (476 B); functest kept |
+| 48 | st05 `func_801188C0` | 52 -> 24 (788 / 784 B), committed 9fafded19 | count block per branch, case 0 store order. Left: the frame is 0x28 against the target's 0x20 |
+| 43 | st03 `func_80100BF8` | stays 36-37 | the target passes a0 = 0 to `func_80103BA0`: an empty-paren declaration plus `func_80103BA0(0)` gives 31, but the callee reads its argument, so the empty-paren ruling does not cover it (question). Ceiling: the target computes the case 4 address once (CSE) where ours recomputes it |
+| 46 | st05 `func_8011CC64` | stays FUNCTIONAL (device body MATCH) | plain direct form 38; one shared tail for the branches 29 (score 266, 436 B). Ceiling: the target takes `rec + 0x440` early in s3 for later use, which only the device form gives |
+| 47 | st06 `func_80103438` | stays 47 | a mixed view (some cases through a `player` pointer, others through `D_800B51B0` directly) 18 (720 B); all through the pointer 21 (744 B). The mixed form reads one record through two views, a likely device: not landed (question) |
+| 54 | st05 `func_80101420` | stays FUNCTIONAL | rechecked: plain 30, player pointer before the call 30, after the call 30, variant A 12; the 2-line form (score 10) is an interior pointer into the player record (one field + one pass), not a whole-record pointer as Round 4 says. It is still 2 lines off, so the 2026-11-02 pointer ruling gives no MATCH |
+| 33 | st05 `func_8011B0B4` | comment only, e73e08836 | the store-order comment the r4 review asked for |
+| 38, 40, 42, 44 | | no change | the 2026-11-02 rulings change nothing for these rows |
