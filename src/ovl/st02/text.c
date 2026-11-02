@@ -1287,7 +1287,7 @@ void func_80101FD8(StgRec *arg0) {
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
     *(s32 *)((u8 *)arg0 + 0x78) = 0;
     func_800322A8((u8 *)arg0, 0, 0);
-    arg0->f08 = (u8)(arg0->f08 + 1);
+    arg0->f08++;
 }
 
 void func_80030150(s32 *, s16 *);
