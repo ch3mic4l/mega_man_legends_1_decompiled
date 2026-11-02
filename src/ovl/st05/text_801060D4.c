@@ -332,12 +332,10 @@ void func_80106524(StgHdlRec *arg0) {
 
 void func_80017C30(u32);
 
-/* Proposed Title_intro_camera_request: starts stage program 10, waits for
- * the fade, then fills the intro camera request and disables the controller.
- * The request's position is (-64, -1, 208), yaw 1024, with mode 2. */
-/* Case 2 is only independent stores to distinct globals and h->f00, with no read or call between them: their order
- * is not a device (user ruling 2026-11-01, Q3). Fixture st05_func_80106564. */
-void func_80106564(TitleCtl *h) {
+/* Title state handler: starts stage program 10 (func_80017C30), waits for the fade (D_80098A72), then fills the
+ * intro camera request (position (-64, -1, 208), yaw 1024, mode 2) and clears h->f00 to stop the controller.
+ * The fill is independent stores only, so their order is not a device (user ruling Q3, 2026-11-01). */
+void Title_intro_camera_request(TitleCtl *h) {
     switch (h->state) {
     case 0:
         func_80017C30(0xA);

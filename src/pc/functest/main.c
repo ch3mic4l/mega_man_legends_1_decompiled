@@ -505,7 +505,7 @@ static const struct {
     {"st05_func_801139EC", functest_st05_func_801139EC},
     {"st05_Stg_init_animation_block", functest_st05_Stg_init_animation_block},
     {"st05_func_8011CC64", functest_st05_func_8011CC64},
-    {"st05_func_80106564", functest_st05_func_80106564},
+    {"st05_Title_intro_camera_request", functest_st05_Title_intro_camera_request},
     {"st05_func_80110214", functest_st05_func_80110214},
     {"st08_func_80106254", functest_st08_func_80106254},
     {"st08_func_80108040", functest_st08_func_80108040},

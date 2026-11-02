@@ -632,7 +632,7 @@ void functest_st14_func_801059A8(void);
 void functest_st14_func_80112868(void);
 void functest_st09_Stg_turn_toward_player(void);
 void functest_st04_Stg_pick_weighted_branch(void);
-void functest_st05_func_80106564(void);
+void functest_st05_Title_intro_camera_request(void);
 void functest_st05_func_80110214(void);
 void functest_st08_func_80108040(void);
 void functest_st05_func_8010CE38(void);
