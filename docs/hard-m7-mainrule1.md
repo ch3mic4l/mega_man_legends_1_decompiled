@@ -47,7 +47,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_8005DE28` | `game_800485E4.c` | 276 | 6 mainsecond1 | mainsecond1,mainfix1,mainleast1 | D_80098034 store scheduled after wrong load | - | y | excluded: scheduling, 13 store orders tried |
 | `func_80031F84` | `game_80031618.c` | 308 | 6 lines | stops9 | prologue store order, result=0 place; permuter used unset local | - | y | excluded: UB/scheduling |
 | `func_8001782C` | `game_80017618.c` | 52 | 7-8 (mainretry3) | mainretry3 | register allocation | - | y | excluded: regalloc dead end |
-| `Moji_write_number` | `game_800485E4.c` | 176 | 7 (measured) | mainsecond1,lane4l,hard-ptrorder | li t2,1 hoisted above setup; parked const before loop | R7 named const local | y | in |
+| `Moji_write_number` | `game_800485E4.c` | 176 | 7 (measured) | mainsecond1,lane4l,hard-ptrorder | li t2,1 hoisted above setup; parked const before loop | R7 named const local | y | in: **MATCH** (`c976ad3f7`) |
 | `func_8001A6DC` | `game_80017618.c` | 104 | 8 (swfix21) | mainretry3,mainold1,mainleast1,swfix21,farmperm4 | missing moves; empty-do match is a device | - | n | excluded: empty do-while device |
 | `func_800137D4` | `game.c` | 188 | 8 (mainninth1) | mainninth1 | a0/a1 register swap | - | y | excluded: regalloc dead end |
 | `func_80015DB4` | `game_800155A4.c` | 308 | 8-18 (mainninth1) | mainninth1 | a0/a1 swap plus reload | - | n | excluded: regalloc dead end |
@@ -58,7 +58,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_80028DE0` | `game_800203A8.c` | 432 | 10 (mainuntried1) | mainretry3,mainuntried1,farmhits26 | do-while(0) wrapper and literal pointer, instruction order | - | n | excluded: device (do-while(0), C5) |
 | `func_800534E0` | `game_800485E4.c` | 464 | 11 devsweep1 | devsweep1,mainthird1 | s32 i=0 parked constant, not loop constant | - | y | excluded: device: parked constant outside R7 |
 | `func_8005382C` | `game_800485E4.c` | 476 | 11 swfix25 | swfix25,mainold1 | saved-register assignment s2/s3 | - | y | excluded: regalloc dead end |
-| `func_80036C50` | `game_800358F0.c` | 240 | 12 (measured) | mainretry2,mainsmall1 | constant 1 parked in own register t1 before the loop; plain literal form 4 lines off | R7 named const local | y | in |
+| `func_80036C50` | `game_800358F0.c` | 240 | 12 (measured) | mainretry2,mainsmall1 | constant 1 parked in own register t1 before the loop; plain literal form 4 lines off | R7 named const local | y | in: **MATCH** (`26ecdfd93`), now `Nearobj_list_add` |
 | `func_8002FA38` | `game_8002D004.c` | 444 | 12 lines | maineighth1,farmperm4 | prologue save order, dead alias pad local | - | y | excluded: scheduling device (alias pad) |
 | `func_80012BC4` | `game.c` | 188 | 13 (mainretry3) | mainretry3 | gp/TCB register choice; cursor form tried | - | n | excluded: regalloc dead end; cursor tried |
 | `func_80019210` | `game_80017618.c` | 692 | 13 (mainninth2) | mainninth2 | a1/a2 swap; parked constant device | - | y | excluded: parked constant device |
@@ -70,7 +70,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_80035724` | `game_8003545C.c` | 452 | 17 lines | mainsecond4,swfix24 | 0x38 frame needs unused pad local | - | n | excluded: unused pad local |
 | `func_80049C54` | `game_800485E4.c` | 1036 | 17 mainsixteenth1 | mainsixteenth1,mainbig5,lane6 | s4/v1 allocation differs | - | n | excluded: regalloc dead end |
 | `func_800176A4` | `game_80017618.c` | 56 | 18 (mainretry2) | mainretry2 | copy-loop shape | - | y | excluded: no ruling covers loop shape |
-| `func_8002CB18` | `game_8002C794.c` | 196 | 18 (measured) | maineighteenth1,swfix24 | load order +6 before +8 | R10 unobservable field-read reorder | n | in |
+| `func_8002CB18` | `game_8002C794.c` | 196 | 18 (measured) | maineighteenth1,swfix24 | load order +6 before +8 | R10 unobservable field-read reorder | n | in: MATCH held (ruling question: a local reused for a second value) |
 | `func_80017B24` | `game_80017618.c` | 268 | 18-27 (mainretry1) | mainretry1 | frame gap / buf-mask swap; unused pad | - | y | excluded: frame gap without sibling-shared slot |
 | `func_8004B414` | `game_800485E4.c` | 440 | 18 mainretry3 | mainretry3,functd7,farmhits26 | volatile first read steers order | - | y | excluded: device (volatile) |
 | `func_8002466C` | `game_800203A8.c` | 1344 | 18 (lane6) | lane6,farmhits26,mainbig3 | unset local read | - | n | excluded: unset local read UB |
@@ -86,7 +86,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_8002196C` | `game_800203A8.c` | 424 | 23 (mainninth1) | mainretry3,mainfix1,mainninth1,lane6 | unset pad read; negative offset; -G32 extern | - | n | excluded: unset local read UB |
 | `func_80019DE0` | `game_80017618.c` | 436 | 23-25 (mainthird1) | mainthird1 | 0x7F/0xF load order; parked constants | - | y | excluded: parked constant device |
 | `func_8003A744` | `game_80037534.c` | 468 | 23 (mainuntried2) | mainuntried2,swfix19 | +4+ item address needs a literal address | - | n | excluded: literal address (C5), no ruling |
-| `func_800664BC` | `game_80064060.c` | 300 | 24 (measured, 296 vs 300 B) | mainretry1,hard | flag read order vs asm | R10 unobservable field-read reorder | n | in |
+| `func_800664BC` | `game_80064060.c` | 300 | 24 (measured, 296 vs 300 B) | mainretry1,hard | flag read order vs asm | R10 unobservable field-read reorder | n | in: MATCH held (ruling question: a one-use pointer local); best honest 11 lines |
 | `Moji_cmd_A5_aim_camera` | `game_800485E4.c` | 528 | 24 devsweep2 | devsweep2 | stack-residue word needed (PS1_RESIDUE) | - | n | excluded: UB: stack residue |
 | `func_800598C8` | `game_800485E4.c` | 636 | 24 swfix28 | swfix28,maintwentythird1 | s3/s0 slot and frame 0x38 vs 0x30 | - | y | excluded: regalloc dead end |
 | `func_8003A538` | `game_80037534.c` | 524 | 25 (mainretry5) | mainretry5,mainretry4,mainuntried2 | item/counter registers; 21-line form needs literal address | - | n | excluded: regalloc; literal address (C5) |
@@ -95,7 +95,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_8005C9BC` | `game_800485E4.c` | 824 | 27 mainninth2 | mainninth2 | move s5,zero solely for a delay slot | - | n | excluded: device: unset local / early reset |
 | `func_800176DC` | `game_80017618.c` | 88 | 28 (mainretry3) | mainretry3 | load/store scheduling of 8-word copy | - | n | excluded: scheduling dead end |
 | `func_8003A264` | `game_80037534.c` | 336 | 28 (mainretry5) | mainretry5,mainretry4,maintenth1 | source/global loads and copy registers | - | n | excluded: regalloc |
-| `func_80042094` | `game_8003BE40.c` | 192 | 29 (measured, 184 vs 192 B) | mainninth1,swfix24,swfix22,farmperm4 | held-value store placement; permuter 1-line form with else-branch store never committed | R1 (store placement; check else store honest) | y | in |
+| `func_80042094` | `game_8003BE40.c` | 192 | 29 (measured, 184 vs 192 B) | mainninth1,swfix24,swfix22,farmperm4 | held-value store placement; permuter 1-line form with else-branch store never committed | R1 (store placement; check else store honest) | y | in: no MATCH, 27 lines (184 vs 192 B) |
 | `func_8002D320` | `game_8002D004.c` | 228 | 29 lines | swfix27,swfix26,maineighteenth1 | order of record address computations plus 0x10 frame from inlined helper | R10 partial | y | excluded: read order plus frame size, permuter no near hit |
 | `func_8001A968` | `game_80017618.c` | 292 | 29 device (swfix20) | mainretry3,mainsecond4,swfix20,swfix19,swfix23 | loop saved-register assignment | - | y | excluded: regalloc dead end |
 | `func_80060618` | `game_8005ECE0.c` | 1256 | 29 lines | mainretry1 | regalloc swap plus do-while device | - | n | excluded: regalloc + device |
@@ -110,7 +110,7 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 | `func_8005B85C` | `game_800485E4.c` | 304 | 40 mainretry1 | mainretry1,hard-ptrorder | slot kept in a1; b7D/w6C read twice | - | y | excluded: same field twice, D7 still applies |
 | `func_80033F04` | `actor_anim.c` | 696 | 40 near-match (mainsecond4) | mainsecond4,lane6gap1 | single-member scalar view; gp_rel vs absolute extern | - | n | excluded: extern form / D1 |
 | `func_80027678` | `game_800203A8.c` | 500 | 41 (mainretry5) | mainretry5,mainretry4,mainuntried2,swfix27 | frame, timer address load, relocations | - | n | excluded: no ruling covers it |
-| `Map_cells_around_point` | `game_800485E4.c` | 480 | 42 (measured, 488 vs 480 B) | mainretry3,mainseventh1,functd7 | 13-line form uses unexplained store reorder plus do-while(0) around list assignment | R1 any-order independent stores (drop do-while) | y | in |
+| `Map_cells_around_point` | `game_800485E4.c` | 480 | 42 (measured, 488 vs 480 B) | mainretry3,mainseventh1,functd7 | 13-line form uses unexplained store reorder plus do-while(0) around list assignment | R1 any-order independent stores (drop do-while) | y | in: **MATCH** (was `func_8004B1E0`) |
 | `func_8003B5B4` | `game_8003B5B4.c` | 764 | 43 lines | swfix20,mainmid1 | -G0 block absolute addressing, strength reduction | - | n | excluded: D1 -G0 |
 | `func_800514FC` | `game_800485E4.c` | 1140 | 43 mainfifth1 | mainfifth1 | original passes a0 only, callee reads a1: R2 not allowed | R2 empty-paren call (rejected) | n | excluded: callee reads missing param, R2 fails |
 | `func_80016E90` | `game_800155A4.c` | 324 | 44 (mainleast1) | mainleast1 | D1 scalar-vs-array lifetime | - | n | excluded: D1 compiler setting |
@@ -225,4 +225,23 @@ Counts: 209 FUNCTIONAL functions in the pool; **6 in**, 203 excluded (plus 3 exc
 
 ## Step 1 results
 
-(filled in per function below)
+Three MATCH, two held MATCH forms waiting on a ruling, one no MATCH. No permuter run was needed: the three matches came by hand, and
+none of the others was within 8 lines with an honest form not searched before.
+
+- `Moji_write_number` (176 B): **MATCH**, `[main]` `c976ad3f7`, `[sym]` `60d6f78f3`. The constant 1 the asm holds in its own register
+  before the loop is the named local `s32 written = 1;` (R7). devicelint D4 still reads it as a parked constant if it is not `const`;
+  `const` changes the code, so it is a ruling question.
+- `func_80036C50` (240 B): **MATCH**, `[main]` `26ecdfd93`, `[sym]` `808c80a20` (now `Nearobj_list_add`). The flag value 1 is the
+  named local `s32 set = 1;` declared in the block where the search starts (R7).
+- `func_8004B1E0` (480 B): **MATCH**, now `Map_cells_around_point`. The match needs no device: each axis' far offset is an if/else
+  that stores the pair, the offsets are `u16` with 0x8000 (no casts; the signed compare `slti` comes from it), the count and the list
+  pointer are set after the offsets (the list in the `for` init) and a corner outside the grid `break`s out of the loop (the
+  FUNCTIONAL returned). formlint NEEDED: `pos->vx` / `pos->vz` reread (a cached `s16` costs 39 / 41 lines), commented at the sites.
+- `func_8002CB18` (196 B): MATCH held, not committed. The asm reads +6 before +8 because one local holds +6 and is then reused for +8
+  (`v = rec.f6; b = ...; c = ...; v = rec.f8;`). The committed FUNCTIONAL is 18 lines off; a dead var is allowed only as a loop
+  counter, so the reuse needs a ruling.
+- `func_800664BC` (300 B): MATCH held, not committed. It matches with `u8 *rec = D_800C3558;` set at the top and used once at the end
+  (`rec[0x15] = 1;`): a one-use pointer, though it survives no call (D7 covers the call case). The honest form (`D_800C3558[0x15] = 1;`)
+  is 11 lines off (score 635), the committed FUNCTIONAL 24.
+- `func_80042094` (192 B): no MATCH, 27 lines (184 vs 192 B, score 752). Tried the plain form and a `register u16` for the held
+  value. Not within 8 lines, so no permuter run.
