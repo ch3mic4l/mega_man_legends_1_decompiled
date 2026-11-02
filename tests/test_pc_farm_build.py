@@ -2,7 +2,8 @@
 temporary runs folder; `cd DIR && farm ...` goes to a small fake farm that "runs" a job by writing what job.sh would leave (status, build.log, the
 programs' out.tar.zst and its sha256). Covered: PASS (programs unpacked, folder gone), a failed build (exit 1, the log's tail, folder gone), the forced
 failure hook, a doubtful submit reply (the identical command again, the same key, one job), the local window (unreachable and forced full, inside and
-outside), Ctrl-C (own job cancelled, folder gone) and the pins in the job."""
+outside; functest_farm's shared probe retry, --farm-wait rules and test clock; the window re-checked after the cleanup), Ctrl-C (own job cancelled,
+folder gone) and the pins in the job."""
 import hashlib
 import importlib.util
 import io
@@ -39,6 +40,7 @@ class FakeFarm:
         self.jobs = {}                  # id -> record
         self.calls = []                 # every farm argv
         self.unreachable = False
+        self.probes = []                # replies to the reachability probe `true`, in turn (then it runs here: exit 0)
         self.lose_run_reply = 0         # the next N `farm run` replies are lost (the job is submitted all the same)
         self.states = ["done"]          # what `farm status` reports, in turn (the last one stays)
         self.cancel_on_wait = False     # Ctrl-C arrives during `farm wait`
@@ -124,6 +126,8 @@ class FakeRemote(ff.Remote):
 
     def run(self, cmd, stdin_path=None, timeout=120):
         self.cmds.append(cmd)
+        if cmd == "true" and self.fake.probes:
+            return self.fake.probes.pop(0)
         if self.fake.unreachable:
             return 255, b"", "ssh: connect to host chris port 22: No route to host"
         mk = self.fake.mkdir if cmd.startswith("mkdir -p -- ") else None
@@ -164,7 +168,7 @@ def env(tmp_path, monkeypatch):
     monkeypatch.setattr(ff, "Remote", remote)
     monkeypatch.setattr(pfb, "make_pack", pack)
     monkeypatch.setenv("PC_FARM_BUILD_FAST", "1")
-    for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_FORCE_FULL", "LOCAL_WINDOW_NOW"):
+    for v in ("PC_FARM_BUILD_FORCE_FAIL", "PC_FARM_BUILD_TEST_FORCE_FULL", "PC_FARM_BUILD_TEST_CLOCK", "LOCAL_WINDOW_NOW"):
         monkeypatch.delenv(v, raising=False)
 
     def main(*extra):
@@ -232,8 +236,46 @@ def test_unreachable_inside_the_window_builds_here(env, capsys, monkeypatch):
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: seen.append(reason) or 0)
     env["fake"].unreachable = True
     assert env["main"]("--local-in-window") == 0
-    assert "pc-farm-build: LOCAL PASS (window + farm unreachable)" in capsys.readouterr().out
+    cap = capsys.readouterr()
+    assert "pc-farm-build: LOCAL PASS (window + farm unreachable)" in cap.out
     assert seen == ["window + farm unreachable"]
+    n = 1 + len(ff.REACH_PAUSES)                       # functest_farm's retry: a confirmed outage only after every try
+    assert env["made"]["rem"].cmds.count("true") == n and cap.err.count("pc_farm_build: farm probe ") == n
+
+
+OUTAGE = (255, b"", "ssh: connect to host chris port 22: No route to host")
+
+
+@needs_zstd
+def test_a_probe_that_answers_on_a_later_try_stays_on_the_farm(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here although the farm answered"))
+    env["fake"].probes = [OUTAGE, (-1, b"", "")]
+    assert env["main"]("--local-in-window") == 0
+    cap = capsys.readouterr()
+    assert "pc-farm-build: PASS" in cap.out and "the farm answered on try 3" in cap.err
+    assert env["made"]["rem"].cmds.count("true") == 3
+
+
+def test_an_ssh_failure_that_is_no_outage_never_builds_here(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here on an ssh setup error"))
+    env["fake"].probes = [(255, b"", "chris@chris: Permission denied (publickey).")]
+    assert env["main"]("--local-in-window") == 2
+    cap = capsys.readouterr()
+    assert "not an outage (ssh config, key or host key?): no local run" in cap.err
+    assert "pc-farm-build: no verdict" in cap.out and env["made"]["rem"].cmds.count("true") == 1
+
+
+@pytest.mark.parametrize("extra, msg", [
+    (("--farm-wait", "9000"), "--farm-wait needs --local-in-window"),
+    (("--local-in-window", "--farm-wait", "60"), "--farm-wait must be at least 7200 s"),
+])
+def test_farm_wait_rules_are_functest_farms(env, capsys, extra, msg):
+    with pytest.raises(SystemExit) as e:
+        env["main"](*extra)
+    assert e.value.code == 2 and msg in capsys.readouterr().err
+    assert env["fake"].calls == [] and run_dirs(env) == []
 
 
 def test_unreachable_inside_the_window_without_the_option_stays_off(env, capsys, monkeypatch):
@@ -246,11 +288,11 @@ def test_unreachable_inside_the_window_without_the_option_stays_off(env, capsys,
 @needs_zstd
 def test_forced_full_inside_the_window_cancels_the_job_and_builds_here(env, capsys, monkeypatch):
     monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
-    monkeypatch.setenv("PC_FARM_BUILD_FORCE_FULL", "1")
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: 1)
     env["fake"].states = ["queued"]
     assert env["main"]("--local-in-window") == 1
-    assert "pc-farm-build: LOCAL FAIL (window + farm wait 2.0h (forced: PC_FARM_BUILD_FORCE_FULL=1))" in capsys.readouterr().out
+    assert "pc-farm-build: LOCAL FAIL (window + farm wait 2.0h (forced: PC_FARM_BUILD_TEST_FORCE_FULL=1))" in capsys.readouterr().out
     assert env["fake"].jobs["job0001"]["state"] == "cancelled"
     assert ["cancel", "--wait", "--timeout", "60", "job0001"] in env["fake"].calls
     assert run_dirs(env) == []
@@ -259,9 +301,8 @@ def test_forced_full_inside_the_window_cancels_the_job_and_builds_here(env, caps
 @needs_zstd
 def test_forced_full_outside_the_window_stays_on_the_farm(env, capsys, monkeypatch):
     monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)
-    monkeypatch.setenv("PC_FARM_BUILD_FORCE_FULL", "1")
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
     monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here outside the window"))
-    env["fake"].states = ["queued", "queued", "running", "done"]
     assert env["main"]("--local-in-window") == 0
     cap = capsys.readouterr()
     assert "pc-farm-build: PASS" in cap.out
@@ -373,3 +414,36 @@ def test_the_run_folder_holds_this_runs_owner_token(env, monkeypatch):
     assert env["main"]() == 0
     assert len(seen) == 1 and re.fullmatch(r"[0-9a-f]{16}\n", seen[0])
     assert run_dirs(env) == []
+
+
+@needs_zstd
+def test_the_test_clock_reaches_the_farm_wait_inside_the_window(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_CLOCK", "3600")
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: 0)
+    env["fake"].states = ["queued"]
+    assert env["main"]("--local-in-window") == 0
+    assert "pc-farm-build: LOCAL PASS (window + farm wait 2.0h)" in capsys.readouterr().out
+    assert sum(1 for c in env["fake"].calls if c[0] == "status") == 3     # looks at 0, 1 h and 2 h on the injected clock
+    assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []
+
+
+@needs_zstd
+def test_a_window_that_closed_during_the_cleanup_builds_nothing_here(env, capsys, monkeypatch):
+    monkeypatch.setenv("LOCAL_WINDOW_NOW", INSIDE)
+    monkeypatch.setenv("PC_FARM_BUILD_TEST_FORCE_FULL", "1")
+    monkeypatch.setattr(pfb, "local_build", lambda root, reason: pytest.fail("built here after the window closed"))
+    cleanup = pfb.Build.cleanup
+
+    def slow_cleanup(self):
+        problems = cleanup(self)
+        monkeypatch.setenv("LOCAL_WINDOW_NOW", OUTSIDE)     # the cleanup ran past the window's end
+        return problems
+
+    monkeypatch.setattr(pfb.Build, "cleanup", slow_cleanup)
+    env["fake"].states = ["queued"]
+    assert env["main"]("--local-in-window") == 2
+    cap = capsys.readouterr()
+    assert "but the window closed before the local build (outside the local window" in cap.err and "no local build" in cap.err
+    assert "pc-farm-build: no verdict (nothing was built here; retry the farm)" in cap.out
+    assert env["fake"].jobs["job0001"]["state"] == "cancelled" and run_dirs(env) == []

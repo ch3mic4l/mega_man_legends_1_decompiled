@@ -24,16 +24,20 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
 
 A failed farm build fails this command (exit 1) with the last 60 lines of the job's build.log on stderr.
 
-The local window (`--local-in-window`, tools/local_window.py): inside the window, an unreachable farm or a job still queued after
-`--farm-wait` (7200 s) cancels the job and builds here instead (`nice make pc pc-san`), saying why; outside the window there is never
-a local build (unreachable or past --deadline: exit 2, "retry the farm").
+The local window (`--local-in-window`, tools/local_window.py; the probe, the queued wait and the --farm-wait rules are functest_farm's
+shared code): inside the window, a confirmed farm outage (the ssh probe retried as in functest_farm: every try a timeout or a network
+error) or a job still queued after `--farm-wait` (at least 7200 s, the default; needs --local-in-window) cancels the job and builds here
+instead (`nice make pc pc-san`), saying why. The window is looked at again after that cleanup: closed by then, no local build (exit 2).
+Outside the window there is never a local build (unreachable or past --deadline: exit 2, "retry the farm"); any other ssh failure
+(config, key, host key) is exit 2 at once, in or out of the window.
 
 Output (stdout): one line `pc-farm-build: PASS (<rev12>: job ID on NODE, N programs, build W s wall, peak M MB, fetched F MB)` or
 `pc-farm-build: LOCAL (<reason>)` or `pc-farm-build: FAIL (...)`. Exit 0 PASS/LOCAL pass, 1 build failure, 2 farm or setup error
 (nothing was built here), 130 cancelled.
 
 Test hooks: PC_FARM_BUILD_FORCE_FAIL=1 makes the farm job's build fail (an `#error` appended to src/pc/selftest/selftest.c in the
-job's copy); PC_FARM_BUILD_FORCE_FULL=1 counts the job as queued for --farm-wait at once.
+job's copy). TEST ONLY (never in production): PC_FARM_BUILD_TEST_FORCE_FULL=1 counts the job as queued for the whole --farm-wait;
+PC_FARM_BUILD_TEST_CLOCK=S moves the queued wait's clock S seconds per look; PC_FARM_BUILD_FAST skips the pauses.
 """
 import argparse
 import hashlib
@@ -192,14 +196,8 @@ class Build:
     # --- the remote side -----------------------------------------------------------------------------------------------------
 
     def check_reachable(self):
-        rc, out, err = self.rem.text("true", timeout=60)
-        if rc == 0:
-            return
-        what = f"farm unreachable (exit {rc}: {(err or out).strip()[:160]})"
-        inside, reason = ff.window()
-        if inside and self.a.local_in_window:
-            raise ff.FarmFull("window + farm unreachable")
-        raise ff.FarmError(f"{what}; {reason}: no local run, retry the farm")
+        """functest_farm's probe_farm: retried, and only a confirmed outage inside the window with --local-in-window builds here."""
+        ff.probe_farm(self.rem, say, bool(os.environ.get("PC_FARM_BUILD_FAST")), self.a.local_in_window)
 
     def expire_stale(self):
         """Delete pcb- folders older than 12 h that no active job of the farm uses (a run killed with SIGKILL leaves one)."""
@@ -272,25 +270,10 @@ class Build:
         return rec[0] if isinstance(rec, list) and rec else rec
 
     def wait_started(self, deadline_at):
-        """Inside the local window (--local-in-window): a job still queued after --farm-wait raises FarmFull (cancelled, built here).
-        Outside it, says so once and keeps waiting."""
-        t0, told = time.monotonic(), False
-        while True:
-            if time.monotonic() > deadline_at:
-                raise ff.FarmError(f"deadline: the job had not started after {self.a.deadline:g} s (it is cancelled)")
-            if self.status().get("state") != "queued":
-                return
-            forced = os.environ.get("PC_FARM_BUILD_FORCE_FULL") == "1"
-            waited = self.a.farm_wait if forced else time.monotonic() - t0
-            if waited >= self.a.farm_wait:
-                hours = f"{self.a.farm_wait / 3600:.1f}h" + (" (forced: PC_FARM_BUILD_FORCE_FULL=1)" if forced else "")
-                inside, reason = ff.window()
-                if inside:
-                    raise ff.FarmFull(f"window + farm wait {hours}")
-                if not told:
-                    say(f"the job is queued for {hours}, but {reason}: staying on the farm")
-                    told = True
-            time.sleep(0 if os.environ.get("PC_FARM_BUILD_FAST") else ff.QUEUED_POLL)
+        """--local-in-window: functest_farm's wait_queued on this job (PC_FARM_BUILD_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY). Past the deadline
+        wait() reports it."""
+        ff.wait_queued(lambda: self.status().get("state") == "queued", self.a.farm_wait, deadline_at, say, "the job was", "PC_FARM_BUILD",
+                       bool(os.environ.get("PC_FARM_BUILD_FAST")))
 
     def wait(self, deadline_at):
         errors = 0
@@ -437,9 +420,10 @@ def main(argv=None, root=ROOT):
     ap.add_argument("--time", default="45m", help="-t of the job (default 45m)")
     ap.add_argument("--deadline", type=float, default=4 * 3600, help="seconds from the submit until the run gives up (exit 2; default 4 h)")
     ap.add_argument("--local-in-window", action="store_true", help="inside the local window, build here when the farm is unreachable or the job queued for --farm-wait")
-    ap.add_argument("--farm-wait", type=float, default=ff.FARM_WAIT, help="seconds queued before --local-in-window builds here (default %(default)g)")
+    ap.add_argument("--farm-wait", type=float, default=ff.FARM_WAIT, help="with --local-in-window: seconds queued before it builds here, at least the default (%(default)g)")
     ap.add_argument("--tag", default=None, help=argparse.SUPPRESS)       # tests: the Servbot task (default `servbot current`)
     a = ap.parse_args(argv)
+    ff.check_farm_wait(ap, a, "PC_FARM_BUILD")
     if not 1 <= a.cpus <= 16 or not ff.SIZE_RE.match(a.mem) or not re.fullmatch(r"[1-9][0-9]*[smh]?", a.time) or not os.path.isabs(a.repo_root):
         print("pc_farm_build: error: --cpus 1..16, --mem like 6G, --time like 45m and an absolute --repo-root", file=sys.stderr)
         return 2
@@ -459,6 +443,14 @@ def main(argv=None, root=ROOT):
             print(f"pc-farm-build: FAIL ({e})", flush=True)
             return 1
         except ff.FarmFull as e:
+            try:                                      # the job's cleanup took its time: the window may have closed since
+                inside, reason = ff.window()
+            except ff.FarmError as w:
+                inside, reason = False, str(w)
+            if not inside:
+                say(f"{e}, but the window closed before the local build ({reason}): no local build")
+                print("pc-farm-build: no verdict (nothing was built here; retry the farm)", flush=True)
+                return 2
             rc = local_build(root, str(e))
             print(f"pc-farm-build: LOCAL {'PASS' if rc == 0 else 'FAIL'} ({e})", flush=True)
             return 0 if rc == 0 else 1

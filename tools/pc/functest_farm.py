@@ -156,6 +156,79 @@ def window():
         raise FarmError(f"LOCAL_WINDOW_NOW: {e}") from e
 
 
+def pause(sig, secs):
+    """Sleep `secs`, cut short by a signal (the next ssh call then raises Cancelled)."""
+    end = time.monotonic() + secs
+    while not sig.num and time.monotonic() < end:
+        time.sleep(min(1.0, end - time.monotonic()))
+
+
+def probe_farm(rem, say, fast, local=True):
+    """The farm's reachability before anything is uploaded (functest_farm and pc_farm_build --local-in-window): a `true` over the farm's ssh, tried up
+    to 1 + len(REACH_PAUSES) times. Only a confirmed outage (every try timed out or was ssh's exit 255 with a network error, SSH_OUTAGE_RE) inside the
+    local window raises FarmFull (the caller runs here; `local` False: never); outside it, a farm error. Any other failure (ssh config, key, host key,
+    a refused command) is a farm error at once, in or out of the window: exit 2, no local run. `fast` skips the pauses (tests)."""
+    for k in range(len(REACH_PAUSES) + 1):
+        if k:
+            pause(rem.sig, 0 if fast else REACH_PAUSES[k - 1])
+        rc, out, err = rem.text("true", timeout=REACH_TIMEOUT)
+        if rc == 0:
+            if k:
+                say(f"the farm answered on try {k + 1}")
+            return
+        msg = (err or out).strip()[:160]
+        if not (rc == -1 or (rc == 255 and SSH_OUTAGE_RE.search(msg))):
+            raise FarmError(f"the farm's ssh failed (exit {rc}: {msg}): not an outage (ssh config, key or host key?): no local run, fix it and retry the farm")
+        say(f"farm probe {k + 1} of {len(REACH_PAUSES) + 1}: no answer (exit {rc}: {msg})")
+    inside, reason = window() if local else (False, "no --local-in-window")
+    if inside:
+        raise FarmFull("window + farm unreachable")
+    raise FarmError(f"farm unreachable (exit {rc}: {msg}, {len(REACH_PAUSES) + 1} tries); {reason}: no local run, retry the farm")
+
+
+def check_farm_wait(ap, a, hook):
+    """The --farm-wait rules of functest_farm and pc_farm_build (ap.error, exit 2): it needs --local-in-window and is never under FARM_WAIT; the tests
+    move the queued wait's clock with $<hook>_TEST_CLOCK instead."""
+    if a.farm_wait != FARM_WAIT and not a.local_in_window:
+        ap.error("--farm-wait needs --local-in-window")
+    if a.farm_wait < FARM_WAIT:
+        ap.error(f"--farm-wait must be at least {FARM_WAIT:g} s (the 2 h farm wait, user 2026-11-01; tests move the clock with ${hook}_TEST_CLOCK)")
+
+def wait_queued(still_queued, farm_wait, deadline_at, say, what, hook, fast):
+    """The --local-in-window wait after the submit (functest_farm and pc_farm_build): returns once still_queued() is false (a job left the queue).
+    Queued for `farm_wait` seconds raises FarmFull inside the local window (the caller cancels through its cleanup and runs here); outside it says so
+    once (`what` names the jobs) and goes on waiting, the window looked at again on every poll, until one starts or deadline_at (the caller's own wait
+    then reports it). TEST ONLY (never in production): $<hook>_TEST_FORCE_FULL=1 takes the jobs as queued for the whole farm_wait (outside the window
+    it then returns after the line); $<hook>_TEST_CLOCK moves the wait's clock that many seconds per look (farm_wait itself is never under 2 h)."""
+    t0 = time.monotonic()
+    forced = os.environ.get(f"{hook}_TEST_FORCE_FULL") == "1"
+    step = float(os.environ.get(f"{hook}_TEST_CLOCK") or 0)
+    looks = 0
+    said = False
+    while True:
+        waited = time.monotonic() - t0 + step * looks
+        looks += 1
+        if forced:
+            waited = max(waited, farm_wait)
+        elif not still_queued():
+            return
+        if waited >= farm_wait:
+            hours = f"{waited / 3600:.1f}h"
+            tag = f" (forced: {hook}_TEST_FORCE_FULL=1)" if forced else ""
+            inside, reason = window()
+            if inside:
+                raise FarmFull(f"window + farm wait {hours}{tag}")
+            if not said:
+                say(f"{what} queued for {hours}{tag}, but {reason}: staying on the farm")
+                said = True
+            if forced:
+                return
+        if time.monotonic() >= deadline_at:
+            return
+        left = farm_wait - waited
+        time.sleep(0 if fast else min(QUEUED_POLL, left + 0.1) if left > 0 else QUEUED_POLL)
+
+
 def q(s):
     return shlex.quote(str(s))
 
@@ -713,69 +786,13 @@ class Run:
         return self.finish(results, njobs, time.monotonic() - t0)
 
     def check_reachable(self):
-        """--local-in-window, before anything is uploaded: a `true` over the farm's ssh, tried up to 1 + len(REACH_PAUSES) times. Only a confirmed outage (every
-        try timed out or was ssh's exit 255 with a network error, SSH_OUTAGE_RE) inside the local window raises FarmFull (the functions run here); outside it,
-        a farm error. Any other failure (ssh config, key, host key, a refused command) is a farm error at once, in or out of the window: exit 2, no local run."""
-        fast = bool(os.environ.get("FUNCTEST_FARM_FAST"))
-        for k in range(len(REACH_PAUSES) + 1):
-            if k:
-                self.pause(0 if fast else REACH_PAUSES[k - 1])
-            rc, out, err = self.rem.text("true", timeout=REACH_TIMEOUT)
-            if rc == 0:
-                if k:
-                    self.say(f"the farm answered on try {k + 1}")
-                return
-            msg = (err or out).strip()[:160]
-            if not (rc == -1 or (rc == 255 and SSH_OUTAGE_RE.search(msg))):
-                raise FarmError(f"the farm's ssh failed (exit {rc}: {msg}): not an outage (ssh config, key or host key?): no local run, fix it and retry the farm")
-            self.say(f"farm probe {k + 1} of {len(REACH_PAUSES) + 1}: no answer (exit {rc}: {msg})")
-        inside, reason = window()
-        if inside:
-            raise FarmFull("window + farm unreachable")
-        raise FarmError(f"farm unreachable (exit {rc}: {msg}, {len(REACH_PAUSES) + 1} tries); {reason}: no local run, retry the farm")
-
-    def pause(self, secs):
-        """Sleep `secs`, cut short by a signal (the next ssh call then raises Cancelled)."""
-        end = time.monotonic() + secs
-        while not self.sig.num and time.monotonic() < end:
-            time.sleep(min(1.0, end - time.monotonic()))
+        """--local-in-window, before anything is uploaded: probe_farm (a confirmed outage inside the local window raises FarmFull)."""
+        probe_farm(self.rem, self.say, bool(os.environ.get("FUNCTEST_FARM_FAST")))
 
     def wait_started(self, njobs, deadline_at):
-        """--local-in-window, after the submit: wait until one of this run's jobs left the queue. All still `queued` after --farm-wait seconds raises FarmFull
-        inside the local window (main cancels them through the cleanup and runs the functions here); outside it the run says so once and goes on waiting,
-        the window looked at again on every poll, until one starts or the deadline (wait() then reports it). TEST ONLY: FUNCTEST_FARM_TEST_FORCE_FULL=1
-        takes the jobs as queued for the whole --farm-wait (the forced path of the tests and the proof runs). TEST ONLY: $FUNCTEST_FARM_TEST_CLOCK moves the wait's clock that many
-        seconds per look (the tests' injected clock; --farm-wait itself is never under 2 h)."""
-        t0 = time.monotonic()
-        forced = os.environ.get("FUNCTEST_FARM_TEST_FORCE_FULL") == "1"
-        fast = bool(os.environ.get("FUNCTEST_FARM_FAST"))
-        step = float(os.environ.get("FUNCTEST_FARM_TEST_CLOCK") or 0)      # TEST ONLY (the tests' injected clock)
-        looks = 0
-        said = False
-        while True:
-            waited = time.monotonic() - t0 + step * looks
-            looks += 1
-            if forced:
-                waited = max(waited, self.a.farm_wait)
-            else:
-                recs = self.rem.records(self.cwd, self.prefix)
-                if any(r.get("state") != "queued" for r in recs):
-                    return
-            if waited >= self.a.farm_wait:
-                hours = f"{waited / 3600:.1f}h"
-                tag = " (forced: FUNCTEST_FARM_TEST_FORCE_FULL=1)" if forced else ""
-                inside, reason = window()
-                if inside:
-                    raise FarmFull(f"window + farm wait {hours}{tag}")
-                if not said:
-                    self.say(f"all {njobs} job(s) queued for {hours}{tag}, but {reason}: staying on the farm")
-                    said = True
-                if forced:
-                    return
-            if time.monotonic() >= deadline_at:
-                return
-            left = self.a.farm_wait - waited
-            time.sleep(0 if fast else min(QUEUED_POLL, left + 0.1) if left > 0 else QUEUED_POLL)
+        """--local-in-window, after the submit: wait_queued on this run's jobs (FUNCTEST_FARM_TEST_FORCE_FULL / _TEST_CLOCK, TEST ONLY)."""
+        wait_queued(lambda: all(r.get("state") == "queued" for r in self.rem.records(self.cwd, self.prefix)), self.a.farm_wait, deadline_at,
+                    self.say, f"all {njobs} job(s)", "FUNCTEST_FARM", bool(os.environ.get("FUNCTEST_FARM_FAST")))
 
     def setup_node(self):
         """`any` and `local` use the node's own copy of the files: find its paths. A node that cannot be used: `any` says so and goes on with `nfs`, `local` fails."""
@@ -999,12 +1016,9 @@ def parse(argv):
     a = ap.parse_args(argv)
     if (a.since is not None or a.slow_over != fp.SLOW_OVER) and not a.quick:
         ap.error("--since and --slow-over need --quick")
-    if a.farm_wait != FARM_WAIT and not a.local_in_window:
-        ap.error("--farm-wait needs --local-in-window")
+    check_farm_wait(ap, a, "FUNCTEST_FARM")
     if a.slow_over < 0:
         ap.error("--slow-over must not be negative")
-    if a.farm_wait < FARM_WAIT:
-        ap.error(f"--farm-wait must be at least {FARM_WAIT:g} s (the 2 h farm wait, user 2026-11-01; tests move the clock with $FUNCTEST_FARM_TEST_CLOCK)")
     for opt in ("remote", "node_host"):
         if not HOST_RE.match(getattr(a, opt)):
             ap.error(f"--{opt.replace('_', '-')} {getattr(a, opt)[:40]!r}: expected user@host")
