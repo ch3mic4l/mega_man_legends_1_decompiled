@@ -839,36 +839,38 @@ void func_800322A8(u8 *, s32, s32);
 
 void func_800322A8(u8 *, s32, s32);
 
-/* Switch on the stage id D_800C4C58: calls func_800322A8(rec, n, 0) and/or func_80114FC4 on the sub-record at f4E0 with index 4..8. */
-void func_80114E60(StgRec *arg0) {
+/* Per-stage setup: switch on the stage id D_800C4C58. Some ids start sound slot n
+ * with func_800322A8(rec, n, 0); some reset the sub-record at +0x4E0 with
+ * func_80114FC4 and the table index 4..8. Ids 0x168 and 0x214 share index 8. */
+void func_80114E60(StgRec *rec) {
     /* Typed sub-record pointer, used by the five func_80114FC4 calls, whose second
      * parameter really is St19Ent * (it writes all its fields): ruling (b), 2026-11-01. */
-    St19Ent *ent = (St19Ent *)arg0->f4E0; /* PS1-layout */
+    St19Ent *ent = (St19Ent *)rec->f4E0; /* PS1-layout */
 
     switch (D_800C4C58) {
     case 0xBA:
-        func_800322A8((u8 *)arg0, 2, 0);
-        func_80114FC4((u8 *)arg0, ent, 4);
+        func_800322A8((u8 *)rec, 2, 0);
+        func_80114FC4((u8 *)rec, ent, 4);
         break;
     case 0xEB:
-        func_80114FC4((u8 *)arg0, ent, 5);
+        func_80114FC4((u8 *)rec, ent, 5);
         break;
     case 0x104:
-        func_800322A8((u8 *)arg0, 3, 0);
-        func_80114FC4((u8 *)arg0, ent, 6);
+        func_800322A8((u8 *)rec, 3, 0);
+        func_80114FC4((u8 *)rec, ent, 6);
         break;
     case 0x17C:
-        func_80114FC4((u8 *)arg0, ent, 7);
+        func_80114FC4((u8 *)rec, ent, 7);
         break;
     case 0x1F4:
-        func_800322A8((u8 *)arg0, 4, 0);
+        func_800322A8((u8 *)rec, 4, 0);
         break;
     case 0x168:
     case 0x214:
-        func_80114FC4((u8 *)arg0, ent, 8);
+        func_80114FC4((u8 *)rec, ent, 8);
         break;
     case 0x258:
-        func_800322A8((u8 *)arg0, 5, 0);
+        func_800322A8((u8 *)rec, 5, 0);
         break;
     }
 }
