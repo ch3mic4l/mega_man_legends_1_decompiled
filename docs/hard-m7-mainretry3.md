@@ -170,7 +170,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8004A060` | `main/game_800485E4` | 343 | 3112 / 3116 | `hard-m7-lane6.md:95` | excluded: over 1,000 B |
 | `func_8004AC8C` | `main/game_800485E4` | 31 | 500 / 508 | `hard-ptrorder.md:57` | eligible |
 | `func_8004AF28` | `main/game_800485E4` | 99 | 720 / 696 | `hard.md:686` | eligible |
-| `func_8004B1E0` | `main/game_800485E4` | 48 | 488 / 480 | `hard-m7-functd7.md:39` | eligible |
+| `Map_cells_around_point` | `main/game_800485E4` | 48 | 488 / 480 | `hard-m7-functd7.md:39` | eligible |
 | `func_8004B414` | `main/game_800485E4` | 24 | 408 / 440 | `hard-m7-functd7.md:37` | excluded: device-bound: volatile first read (docs/hard-m7-functd7.md:37) |
 | `func_8004B6AC` | `main/game_800485E4` | 168 | 1824 / 1820 | `hard-m7-lane6.md:79` | excluded: over 1,000 B |
 | `func_8004BDC8` | `main/game_800485E4` | 2565 | 2140 / 9532 | `hard-m7-lane6.md:8` | excluded: over 1,000 B |
@@ -271,7 +271,7 @@ The measured inventory above is the immutable starting snapshot; end figures bel
 | `func_8005AB78` | 46 | 46 | 300 / 304 | Baseline retained. Direct argument fields and margin-before-flag stores tie; if/else state form 51 / 296 B, advancing the parse cursor first 47 / 300 B. Repeated state/cursor loads in the target are folded by the compiler. |
 | `func_8002C8CC` | 47 | 47 | 320 / 324 | Baseline retained. Typed queue record is 66 / 268 B, queue plus actor fields 67 / 268 B. Target keeps index and byte offset live across the probe and forms field addresses separately. |
 | `func_8005BFC0` | 48 | 48 | 296 / 292 | Baseline retained. Shared seconds and subframe locals tie. Quotient calculation order and register choices differ; each glyph read/store retains its overlap order. |
-| `func_8004B1E0` | 48 | 42 | 488 / 480 | Group the four corner stores naturally by coordinate axis, using paired assignments. Typed grid is 92 / 496 B, unsigned corner fields tie at 48, separate stores 46. Fixture passes 158,503 checks; grid-bound and corner-load scheduling remain. |
+| `Map_cells_around_point` | 48 | 42 | 488 / 480 | Group the four corner stores naturally by coordinate axis, using paired assignments. Typed grid is 92 / 496 B, unsigned corner fields tie at 48, separate stores 46. Fixture passes 158,503 checks; grid-bound and corner-load scheduling remain. |
 | `func_8001DA8C` | 50 | 38 | 584 / 580 | Natural nested mode tests. Loading the flag cursor at use is 39 / 576 B; combining that with the nested tests is 39 / 576 B. Fixture passes 93,636 checks; flag-store and branch-delay scheduling remain. |
 | `Island_map_marker_draw` (was `func_80062880`) | 52 | 0 | 352 / 352 | MATCHING: paired x/y corner stores and explicit if/else entry-point clamp. Existing independent fixture passes (11 aggregate checks over all stage bytes, entry edges, packet memory, real AddPrim and flawed-model controls). Named marker and its point table in a separate sym commit. |
 | `func_8006227C` | 55 | 53 | 248 / 236 | Advance a natural unsigned position cursor by seven each digit, as the assembly does. Typed 20-byte digit packet ties at 55; typed packet plus cursor ties the retained 53. Fixture passes 57,346 checks; divide/packet scheduling remains. |
@@ -335,7 +335,7 @@ No compiler setting, real signature, or excluded function is changed.
 | 27 | `func_8002D320` | 44 | 232 / 228 |
 | 28 | `func_8005AB78` | 46 | 300 / 304 |
 | 29 | `func_8002C8CC` | 47 | 320 / 324 |
-| 30 | `func_8004B1E0` | 48 | 488 / 480 |
+| 30 | `Map_cells_around_point` | 48 | 488 / 480 |
 | 31 | `func_8005BFC0` | 48 | 296 / 292 |
 | 32 | `func_8001DA8C` | 50 | 584 / 580 |
 | 33 | `Island_map_marker_draw` | 52 | 352 / 352 |

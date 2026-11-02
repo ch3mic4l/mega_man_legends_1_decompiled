@@ -1004,53 +1004,16 @@ STATIC_ASSERT(STG_OFF(POLY_FT4, x3) == FT4_x3 && STG_OFF(POLY_FT4, y3) == FT4_y3
 #ifdef NON_MATCHING
 /* The draw below follows the original's loads and stores one by one, in its order: the pool pointer is a free word, so a primitive can lie over the state block, a table or the ordering table,
  * and a load that moves across a store into the primitive reads something else (the test's overlap rows aim the pool there). PS1_ORDER keeps the host compiler from moving any access across another. */
-static inline u8 sup_ld8(const u8 *p) {
-    u8 v;
-
-    PS1_ORDER();
-    v = *p;
-    PS1_ORDER();
-    return v;
-}
-static inline s16 sup_ld16s(const s16 *p) {
-    s16 v;
-
-    PS1_ORDER();
-    v = *p;
-    PS1_ORDER();
-    return v;
-}
-static inline u16 sup_ld16u(const u16 *p) {
-    u16 v;
-
-    PS1_ORDER();
-    v = *p;
-    PS1_ORDER();
-    return v;
-}
-static inline u32 sup_ld32(const u32 *p) {
-    u32 v;
-
-    PS1_ORDER();
-    v = *p;
-    PS1_ORDER();
-    return v;
-}
-static inline void sup_st8(u8 *p, u32 v) {
-    PS1_ORDER();
-    *p = v;
+static inline void sup_order(void) {
     PS1_ORDER();
 }
-static inline void sup_st16(s16 *p, u32 v) {
-    PS1_ORDER();
-    *p = v;
-    PS1_ORDER();
-}
-static inline void sup_st32(u32 *p, u32 v) {
-    PS1_ORDER();
-    *p = v;
-    PS1_ORDER();
-}
+#define sup_ld8(p) (sup_order(), *(u8 *)(p))
+#define sup_ld16s(p) (sup_order(), *(s16 *)(p))
+#define sup_ld16u(p) (sup_order(), *(u16 *)(p))
+#define sup_ld32(p) (sup_order(), *(u32 *)(p))
+#define sup_st8(p, v) (sup_order(), *(u8 *)(p) = (v))
+#define sup_st16(p, v) (sup_order(), *(s16 *)(p) = (v))
+#define sup_st32(p, v) (sup_order(), *(u32 *)(p) = (v))
 #define SH(p, f, v) sup_st16(&PH(p, f), v)
 #define SB(p, f, v) sup_st8(&PB(p, f), v)
 /* a table entry at a PS1 address: the table's address plus a displacement that may be negative (a wrapping u32 sum, as the original's register) */
@@ -1079,7 +1042,7 @@ static inline void sup_link(POLY_FT4 *p, u32 tagw, u32 *ot) {
 /* the address of ot[2] of the display buffer: the byte address plus the offset, no member access through the (unchecked, possibly odd) buffer pointer */
 #define SUP_OT(db) ((u32 *)(PS1_P(u8, db) + STG_OFF(SupDB, ot[2]))) /* PS1-layout */
 
-/* FUNCTIONAL: independent assembly fixture; 634 lines differ (2784/2920 B), including frame and register allocation. */
+/* FUNCTIONAL: independent assembly fixture; 574 lines differ (2864/2920 B), including frame and register allocation. */
 void func_801D9C74(void) {
     s32 selected = SUPSCR->sel;
     SupWorkRec *records = MEMMAP_PTR(SUPPORT_WORK_FIRST);
@@ -1390,10 +1353,65 @@ INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801D9C74);
  * Reads panel position and scroll, scales the gauge width, and emits a box for the full-length entry.
  * Allocates and links the gauge quads in assembly order, including when primitive and state memory overlap. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: independent assembly fixture; 210 lines differ (688/892 B), including saved constants and frame size. */
+/* the same accessors as inline functions, a barrier on each side: this function comes out closer to the original with them than with the macro forms above */
+#undef sup_ld8
+#undef sup_ld16s
+#undef sup_ld16u
+#undef sup_ld32
+#undef sup_st8
+#undef sup_st16
+#undef sup_st32
+static inline u8 sup_ld8(const u8 *p) {
+    u8 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline s16 sup_ld16s(const s16 *p) {
+    s16 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline u16 sup_ld16u(const u16 *p) {
+    u16 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline u32 sup_ld32(const u32 *p) {
+    u32 v;
+
+    PS1_ORDER();
+    v = *p;
+    PS1_ORDER();
+    return v;
+}
+static inline void sup_st8(u8 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+static inline void sup_st16(s16 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+static inline void sup_st32(u32 *p, u32 v) {
+    PS1_ORDER();
+    *p = v;
+    PS1_ORDER();
+}
+/* FUNCTIONAL: independent assembly fixture; 196 lines differ (856/892 B), including saved constants and frame size. */
 void func_801DA7DC(s32 length, s32 row_offset, s32 highlighted) {
     POLY_FT4 *primitive;
-    s32 width, scale, quad;
+    s32 width, scale;
     u32 x, y, y2, tag_word, right, display_buffer;
 
     if (length == 0xFF) {
@@ -1431,49 +1449,72 @@ void func_801DA7DC(s32 length, s32 row_offset, s32 highlighted) {
         length = 0x58;
     }
     scale = sup_ld16s(&SUPSCR->f0A);
-    scale = scale >= 0 ? 16 - scale : scale + 16;
+    scale = scale < 0 ? scale + 16 : 16 - scale;
     width = (s32)((u32)length * (u32)scale);
     width = width >= 0 ? width >> 4 : (width + 0xF) >> 4;
     if (width < 4) {
         return;
     }
     right = (u32)width + 0x36;
-    for (quad = 0; quad < 2; quad++) {
-        u32 left_offset = quad == 0 ? 0x36 : right - 2;
-        u32 right_offset = quad == 0 ? right - 2 : right;
-        u32 texture_left = quad == 0 ? 0x88 : 0xB8;
-        u32 texture_right = quad == 0 ? 0xB8 : 0xBA;
+    primitive = sup_prim_new();
+    sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+    x = sup_ld16u((u16 *)&SUPSCR->x) + 0x36;
+    SH(primitive, x2, x);
+    SH(primitive, x0, x);
+    x = sup_ld16u((u16 *)&SUPSCR->x) + right - 2;
+    SH(primitive, x3, x);
+    SH(primitive, x1, x);
+    y = sup_ld16u((u16 *)&SUPSCR->y);
+    tag_word = sup_ld32((u32 *)primitive);
+    y = y + (u32)(row_offset + 0x60);
+    SH(primitive, y1, y);
+    SH(primitive, y0, y);
+    y2 = sup_ld16u((u16 *)&SUPSCR->y);
+    SB(primitive, u2, 0x88);
+    SB(primitive, u0, 0x88);
+    SB(primitive, u3, 0xB8);
+    SB(primitive, u1, 0xB8);
+    SB(primitive, v1, (u32)highlighted << 3);
+    SB(primitive, v0, (u32)highlighted << 3);
+    SB(primitive, v3, ((u32)highlighted << 3) + 8);
+    SB(primitive, v2, ((u32)highlighted << 3) + 8);
+    display_buffer = sup_ld32(&D_80098934[0]);
+    SH(primitive, clut, 0x3D09);
+    SH(primitive, tpage, 0xC);
+    y2 = y2 + (u32)(row_offset + 0x60) + 8;
+    SH(primitive, y3, y2);
+    SH(primitive, y2, y2);
+    sup_link(primitive, tag_word, SUP_OT(display_buffer));
 
-        primitive = sup_prim_new();
-        sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
-        x = sup_ld16u((u16 *)&SUPSCR->x) + left_offset;
-        SH(primitive, x2, x);
-        SH(primitive, x0, x);
-        x = sup_ld16u((u16 *)&SUPSCR->x) + right_offset;
-        SH(primitive, x3, x);
-        SH(primitive, x1, x);
-        y = sup_ld16u((u16 *)&SUPSCR->y);
-        tag_word = sup_ld32((u32 *)primitive);
-        y = y + (u32)(row_offset + 0x60);
-        SH(primitive, y1, y);
-        SH(primitive, y0, y);
-        y2 = sup_ld16u((u16 *)&SUPSCR->y);
-        SB(primitive, u2, texture_left);
-        SB(primitive, u0, texture_left);
-        SB(primitive, u3, texture_right);
-        SB(primitive, u1, texture_right);
-        SB(primitive, v1, (u32)highlighted << 3);
-        SB(primitive, v0, (u32)highlighted << 3);
-        SB(primitive, v3, ((u32)highlighted << 3) + 8);
-        SB(primitive, v2, ((u32)highlighted << 3) + 8);
-        display_buffer = sup_ld32(&D_80098934[0]);
-        SH(primitive, clut, 0x3D09);
-        SH(primitive, tpage, 0xC);
-        y2 = y2 + (u32)(row_offset + 0x60) + 8;
-        SH(primitive, y3, y2);
-        SH(primitive, y2, y2);
-        sup_link(primitive, tag_word, SUP_OT(display_buffer));
-    }
+    primitive = sup_prim_new();
+    sup_st32((u32 *)((u8 *)primitive + 4) /* PS1-layout: r0, g0, b0, code from the primitive */, 0x2C808080);
+    x = sup_ld16u((u16 *)&SUPSCR->x) + right - 2;
+    SH(primitive, x2, x);
+    SH(primitive, x0, x);
+    x = sup_ld16u((u16 *)&SUPSCR->x) + right;
+    SH(primitive, x3, x);
+    SH(primitive, x1, x);
+    y = sup_ld16u((u16 *)&SUPSCR->y);
+    tag_word = sup_ld32((u32 *)primitive);
+    y = y + (u32)(row_offset + 0x60);
+    SH(primitive, y1, y);
+    SH(primitive, y0, y);
+    y2 = sup_ld16u((u16 *)&SUPSCR->y);
+    SB(primitive, u2, 0xB8);
+    SB(primitive, u0, 0xB8);
+    SB(primitive, u3, 0xBA);
+    SB(primitive, u1, 0xBA);
+    SB(primitive, v1, (u32)highlighted << 3);
+    SB(primitive, v0, (u32)highlighted << 3);
+    SB(primitive, v3, ((u32)highlighted << 3) + 8);
+    SB(primitive, v2, ((u32)highlighted << 3) + 8);
+    display_buffer = sup_ld32(&D_80098934[0]);
+    SH(primitive, clut, 0x3D09);
+    SH(primitive, tpage, 0xC);
+    y2 = y2 + (u32)(row_offset + 0x60) + 8;
+    SH(primitive, y3, y2);
+    SH(primitive, y2, y2);
+    sup_link(primitive, tag_word, SUP_OT(display_buffer));
 }
 #else
 INCLUDE_ASM("asm/us/ovl/support/nonmatchings/text", func_801DA7DC);

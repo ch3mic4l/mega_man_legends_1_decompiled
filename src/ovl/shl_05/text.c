@@ -68,8 +68,9 @@ PS1_LAYOUT(StgDisp, 0x9A);
  * Sets its velocity, previous motion and display state, registers it, then
  * queues the firing sound. A landing selects the landing handler. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: record arrays remove conversion copies; store and table reload
- * order still differ. The assembly-derived fixture checks the real arguments. */
+/* FUNCTIONAL: 15 lines off, 608 / 616 B; the target loads the flags byte at +0 before
+ * the clears and stores it back unchanged (8 B, a cancelling op: D2). The scale entry
+ * is read again for each axis. The assembly-derived fixture checks the real arguments. */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
@@ -79,8 +80,6 @@ void func_800D8928(StgRec *shot) {
     SVECTOR rotation;
     VECTOR velocity;
     MATRIX matrix;
-    s32 velocity_x;
-    s16 scale;
 
     PS1_RESIDUE(rotation.pad);
     PS1_RESIDUE(direction.pad);
@@ -100,14 +99,12 @@ void func_800D8928(StgRec *shot) {
     direction.vy = 0;
     direction.vz = -0x1000;
     ApplyMatrix(&matrix, &direction, &velocity);
-    velocity_x = velocity.vx;
-    direction.vx = velocity_x;
+    direction.vx = velocity.vx;
     direction.vy = velocity.vy;
     direction.vz = velocity.vz;
-    scale = D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale; /* PS1-layout: signed player index. */
-    shot->f44 = ((s16)velocity_x * scale) >> 4;
-    shot->f46 = (direction.vy * scale) >> 4;
-    shot->f48 = (direction.vz * scale) >> 4;
+    shot->f44 = (direction.vx * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
+    shot->f46 = (direction.vy * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
+    shot->f48 = (direction.vz * D_80089C6C[((s8 *)(PL_WORK *)D_800B51B0)[0x51E]].scale) >> 4; /* PS1-layout: signed player index */
     shot->f4C = 0;
     shot->f50 = 0;
     shot->f7C = 0;

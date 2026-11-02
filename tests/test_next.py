@@ -713,18 +713,18 @@ def test_cli_exit_codes_and_json(capsys):
     assert nxt.main(["--segment", "nope", "--no-dupes"]) == 2
     assert nxt.main(["--segment", "logo", "-n", "2", "--all", "--json", "--no-dupes"]) == 0
     out = json.loads(capsys.readouterr().out)
-    assert len(out["functions"]) == 2 and out["info"]["segment"] == "logo"
+    assert len(out["functions"]) == 1 and out["info"]["segment"] == "logo"     # func_80011DA8, LOGO's last asm
 
 
 @needs_project
 def test_real_logo_hard_functions_are_left_out_and_listed_with_all():
     logged = {n for n, *_ in nxt.load_hard(ROOT) if n.startswith("func_800")}
-    assert {"func_80011940", "func_80011DA8"} <= logged
+    assert "func_80011DA8" in logged
     top, info = nxt.run(ROOT, "logo", 50, use_dupes=False)
     assert not logged & {c.name for c in top}
     every, info = nxt.run(ROOT, "logo", 50, include_blocked=True, use_dupes=False)
     hard = {c.name for c in every if c.hard}
-    assert {"func_80011940", "func_80011DA8"} <= hard and info["hard"] == len(hard)
+    assert "func_80011DA8" in hard and info["hard"] == len(hard)
 
 
 def test_unit_g_is_the_files_own(tmp_path):

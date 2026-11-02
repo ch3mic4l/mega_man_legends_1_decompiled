@@ -3,14 +3,22 @@
 # its task and takes the next one (user 2026-10-24). tools/ci_local.sh builds the commit in a clean tree of its own (so the lane's worktree
 # may move on) and runs the steps; the function tests go to the compute farm. At most SLOTS (default 2) such runs build on this machine at
 # once: a run waits for a free slot (flock on ~/.cache/mml-ci/farmtest-slot-N.lock), so six lanes parking together do not overload it.
+# The PC programs are built on the farm too: when STEPS name a -farm step, pc-farm-build is added (ci_local.sh runs it first after
+# pc-check; tools/pc/pc_farm_build.py --local-in-window), so this machine never builds build/pc or build/pc-san outside the local window.
+# FARMTEST_PC_BUILD=local leaves it out (the old local `make pc` / `make pc-san` inside the test steps).
 # Usage: tools/servbot_farmtest.sh REV [STEPS]   (STEPS default pc-check,pc-test-farm,pc-san-test-farm; exit status = ci_local.sh's)
 set -u
 [[ $# -ge 1 && $# -le 2 ]] || { echo "usage: $0 REV [STEPS]" >&2; exit 2; }
 rev=$1 steps=${2:-pc-check,pc-test-farm,pc-san-test-farm}
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd -P)"
+case ",$steps," in
+  *,pc-farm-build,*) ;;
+  *-farm,*) [[ ${FARMTEST_PC_BUILD:-farm} == local ]] || steps="$steps,pc-farm-build" ;;
+esac
 slots=${FARMTEST_SLOTS:-2}
 lockdir="${XDG_CACHE_HOME:-$HOME/.cache}/mml-ci"
 mkdir -p "$lockdir"
+echo "farmtest: steps $steps"
 echo "farmtest: $rev waiting for one of $slots build slots"
 while :; do
   for ((i = 1; i <= slots; i++)); do

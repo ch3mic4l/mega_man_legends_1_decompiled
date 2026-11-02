@@ -4561,21 +4561,21 @@ extern StgUvPair D_8011BC4C[]; /* (u, v) pairs; splat labels the v of entry 0 as
 /* Initialisation: sets f78 and the words f88 and f8C, sets bit 1 of f00, copies pos into the five-entry position trail (+0xCC to +0xEC),
  * sets f44 and f48 from -rsin/-rcos of f56 times 5 >> 1 (f46 and f4C..f50 to 0), the state to 0 and f0B to 0xB4, increments f08 and calls
  * func_801131F0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a byte pointer reaching into a field (devicelint D8; the record has no field for the byte, the typed form is not available); kept as the PC body. Its byte identity at commit 6a9511a68 is the equivalence proof (no functest). */
 void func_80112D10(StgRec *rec) {
+    /* unused frame slot shared with the sibling function func_80113120 (in this unit; both run under func_80112CA8, this one
+     * through D_8011BC58): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: the original frame is 16 bytes larger */
-    StgPos *p90 = (StgPos *)((u8 *)rec + 0x90); /* PS1-layout */
+    StgPosUV *p90 = (StgPosUV *)((u8 *)rec + 0x90); /* PS1-layout */
 
     rec->f78 = PS1_A(D_8011BC40);
     rec->f88 = 0x3DC8002A; /* store order f88, f8C kept for the match */
     rec->f8C = 0x2E808080;
     rec->f00 |= 2;
-    rec->f1C = (u32)(s32)rec->pos.x << 0x10;
+    rec->f1C = (u32)(s32)rec->pos.x << 0x10; /* matching form: pos.x read twice (a cached local: 32 differing lines, 520 -> 516 B) */
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
-    p90->y = rec->pos.y;
-    p90->z = rec->pos.z;
+    p90->y = rec->pos.y; /* matching form: pos.y read twice (a cached local: 15 differing lines, 520 -> 516 B) */
+    p90->z = rec->pos.z; /* matching form: pos.z read twice (a cached local: 20 differing lines, 520 -> 516 B) */
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
     rec->f24 = (u32)(s32)rec->pos.z << 0x10;
     p90->x = rec->pos.x;
@@ -4587,8 +4587,8 @@ void func_80112D10(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xDC) = *(StgPos *)((u8 *)rec + 0xD4); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
-    ((u8 *)&p90->w)[0] = D_8011BC4C[0].u; /* PS1-layout */
-    ((u8 *)&p90->w)[1] = D_8011BC4C[0].v; /* PS1-layout; stored before f98 to keep the original scheduling */
+    p90->u = D_8011BC4C[0].u;
+    p90->v = D_8011BC4C[0].v;
     *(u16 *)&rec->f98 = 0x64; /* PS1-layout */
     rec->f44 = (u32)(-rsin(rec->f56) * 5) >> 1;
     rec->f46 = 0;
@@ -4602,9 +4602,6 @@ void func_80112D10(StgRec *rec) {
     rec->f08 += 1;
     func_801131F0(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80112D10);
-#endif
 
 void func_80113324(StgRec *);
 extern u8 D_800B5558[];
@@ -6392,7 +6389,6 @@ void func_801166EC(ObjHdr *hdr) {
     PS1_FN(StgFn, D_8011C16C[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-#ifdef NON_MATCHING
 void func_8005D844(s16, s16, u8);
 void func_80117938(StgRec *arg0);
 void func_80117A74(StgRec *);
@@ -6402,17 +6398,19 @@ extern u8 D_800C1B93[];
 extern u32 D_80120364;
 
 /* Initialize the encounter, selected flags and the player start state.
- * FUNCTIONAL, functest st0b_func_80116728: 29 lines off: the third argument of func_8005D844 (s8 in main until 2026-11-01, now u8) is read with lbu, and the record pointer loads schedule differently. */
+ * The third argument of func_8005D844 is u8 (read with lbu). */
 void func_80116728(StgRec *rec) {
     PL_WORK *pl;
+    StgRec *stage;
 
     if ((Sce_flag_test(0x1D) != 0) || (D_800C1B62[0] != 5)) {
         rec->f08 = 2;
         return;
     }
     if (D_800C4C48[0] == 0) {
-        D_800C1B6E = PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->f08 * 0x10;
+        stage = PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48));
         *PS1_P(s16, PS1_A(D_800C1C84)) = 0; /* PS1-layout */
+        D_800C1B6E = stage->f08 * 0x10;
         rec->f06 |= 0x20;
         if (Sce_flag_test(0x1B) == 0) {
             D_800C1B6C = D_800C1B6E;
@@ -6435,7 +6433,7 @@ void func_80116728(StgRec *rec) {
             func_80117A74(rec);
         }
         pl = (PL_WORK *)D_800B51B0;
-        pl->f449 = 0xFF;
+        pl->f449 = -1;
         pl->f00 |= 3;
         if (rec->f03 == 0) {
             pl->pos.x = 0x3200;
@@ -6479,9 +6477,6 @@ void func_80116728(StgRec *rec) {
         rec->f0B = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80116728);
-#endif
 
 extern u32 D_8011C178[];
 

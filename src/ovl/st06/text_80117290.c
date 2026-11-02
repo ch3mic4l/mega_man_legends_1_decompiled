@@ -2265,7 +2265,7 @@ void func_8011C5D8(StgRec *arg0) {}
 
 /* Selects the next cell for this record, then advances its phase byte f09. */
 void func_8011C5E0(StgRec *rec, u32 dispatch_arg) {
-    func_8011CFE8(rec);
+    Stg_cell_select_next(rec);
     rec->f09 = rec->f09 + 1;
 }
 
@@ -2337,7 +2337,7 @@ void func_8011C694(StgRec *rec, u32 dispatch_arg) {
         }
         rec->f1C = (u32)(s32)rec->pos.x << 16;
         rec->f24 = (u32)(s32)rec->pos.z << 16;
-        func_8011CFE8(rec);
+        Stg_cell_select_next(rec);
         cell->flags &= 0xFE;
         cell->blend = 0;
         rec->f09 = 1;
@@ -2423,7 +2423,57 @@ s16 arg1;
 INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CEB4);
 #endif
 
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", func_8011CFE8);
+extern s16 D_8012B23C[][4];
+
+/* Selects the next cell when a track starts or crosses a cell boundary.
+ * Type 6 steps the sequence at fD4; other types try random cell transitions.
+ * D_8012B23C supplies the sequence length in each 8-byte row; the other
+ * columns and shared record fields are not decoded here. */
+void Stg_cell_select_next(StgRec *rec) {
+    StgSubCC *track = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
+    s32 entry_index = rec->f0D;
+    u8 *entry = PS1_P(u8, entry_index * 8 + (u32)rec->fD0);
+    /* NEEDED: sll/sra 16 sign-extends the loop index in the asm; s32 differs in 37 lines (420 -> 392 B). */
+    s16 choice;
+    u32 next_cell;
+
+    if (entry[4] == 6) { /* PS1-layout: type byte of the 8-byte entry */
+        /* NEEDED: caching f09 differs in 38 lines (420 -> 416 B). */
+        if (rec->f09 == 0) {
+            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = entry[5]; /* PS1-layout */
+        }
+        rec->fDA = PS1_P(u8, rec->fD4)[*(s16 *)((u8 *)rec + 0xE6)]; /* PS1-layout */
+        *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ =
+            (*(s16 *)((u8 *)rec + 0xE6) + 1) % D_8012B23C[rec->f0C][0]; /* PS1-layout */
+        return;
+    }
+    for (choice = 0; choice < 4; choice++) {
+        u8 *choices;
+        s32 random_bits;
+        s32 threshold;
+        if (rec->f09 == 0) {
+            choices = PS1_P(u8, rec->f0D * 8 + (u32)track->f04 + choice);
+            next_cell = choices[5]; /* PS1-layout: transition bytes of the 8-byte entry */
+            if (choice == 2) {
+                break;
+            }
+        } else {
+            choices = PS1_P(u8, track->f0E * 8 + (u32)track->f00 + choice);
+            next_cell = choices[4]; /* PS1-layout: transition bytes of the 8-byte entry */
+            if (choice == 3) {
+                break;
+            }
+        }
+        random_bits = rand() >> (choice * 4);
+        threshold = PS1_P(u8, track->f00)[next_cell * 8 + 2] & 0xF;
+        if ((random_bits & 0xF) < threshold || threshold == 0) {
+            break;
+        }
+    }
+    track->f0E = next_cell;
+}
+
+
 
 /* Calls the handler D_8012B6C0[f08](r). When f03 has mask 1 clear, f0F += 1; f0F wraps to 0 at 6. sp28 = the halfwords at +0x90, +0x92, +0x94. When f03 has mask 1 clear: func_800341BC(sp28, 0x20, 0, 0x4000 when state is nonzero or else 0x8000, f01, the buffer at +0x9C, 0x08000000, 0, 0x80), then func_80051BAC(r). Finally func_8002C8CC(r, 0x3C, 0x200, 0). */
 void func_8011D18C(ObjHdr *h) {

@@ -34,24 +34,24 @@ build's layout. Sorted by lines off, then size.
 | 5 | st0b | `func_8010D118` | 368 | 0 (with the device) | devsweep2, stageasm55: early read / repeated expression, plain 4 lines | n | **in**: same angle (typed sub-record, 2+ fields) |
 | 6 | st0c | `Stg_entry_setup` | 464 | 0 (with the device) | devsweep2 (rect_off reused for the entry word), famport3/4, stageasm56 (j450) | y | excluded: recorded device, searched j450, no usable gain; the st03 copy matched through `stgrect.h`, which this copy already went through in famport3/4 |
 | 7 | st0b | `func_8010B6D8` | 508 | 0 (with the device) | devsweep2, stageasm55: early read, plain 5 lines | n | **in**: same angle (typed sub-record, 2+ fields) |
-| 8 | st0b | `func_801045F8` | 772 | 0 (with the device) | devsweep1 D4 brightness constant, stageasm55: plain 2 lines | n | excluded; r2: farm yju39fi3 (30 min): its only score-0 parks the constant again; plain 2 lines (score 20) |
+| 8 | st0b | `func_801045F8` | 772 | 0 (with the device) | devsweep1 D4 brightness constant, stageasm55: plain 2 lines | n | excluded; r2: farm yju39fi3 (30 min): its only score-0 parks the constant again; plain 2 lines (score 20); **MATCH in r4** (named constant local, ruling 2026-11-01) |
 | 9 | st0b | `func_80106E4C` | 288 | 1 (score 5) | devsweep2 (D7, 359cd9866), stageasm55 | n | **in**: new angle, every field of the +0x380 sub-record through one typed `StgSub380 *` (4 uses, not a single-use pointer); 1 line = only the `j` target of the nonmatching build |
 | 10 | st0a | `func_8010CB1C` | 152 | 2 (score 60) | devsweep1 D4, stageasm12, stageasm44: plain 2 lines (`li a1,2` placement) | y | **MATCH in r2** (typed +0x440 links block, a9c150aa7) |
-| 11 | st0a | `func_8010BECC` | 468 | 4 (score 30) | devsweep1 D4 (brightness-fill loop, same shape as func_80105118), stageasm12/16/44 | y (the func_80105118 run applies) | excluded; r2: farm yjut1dr8 (30 min): score 0 only with a parked constant; plain 4 lines (score 30) |
+| 11 | st0a | `func_8010BECC` | 468 | 4 (score 30) | devsweep1 D4 (brightness-fill loop, same shape as func_80105118), stageasm12/16/44 | y (the func_80105118 run applies) | excluded; r2: farm yjut1dr8 (30 min): score 0 only with a parked constant; plain 4 lines (score 30); **MATCH in r4** (named constant local, ruling 2026-11-01) |
 | 12 | st0b | `func_80117B14` | 316 | 7 (score 255) | stageasm55, farm j422 (30 min): only devices | y | excluded; r2: 6 lines (score 250), committed 28e314307 (side test as one conditional) |
-| 13 | st0b | `func_80112D10` | 520 | 7 (score 35) | stageasm55: D8 fake primitive view at +0x90 | n | excluded; r2: farm yjxu9fwv (30 min) nothing better; the target frame is 0x28 against 0x18, only an unused frame local gives it |
+| 13 | st0b | `func_80112D10` | 520 | 7 (score 35) | stageasm55: D8 fake primitive view at +0x90 | n | excluded; r2: farm yjxu9fwv (30 min) nothing better; the target frame is 0x28 against 0x18, only an unused frame local gives it; **MATCH in r4** (sibling frame slot with func_80113120, typed `StgPosUV` view: see Round 4) |
 | 14 | st0b | `func_80114A14` | 272 | 12 (score 315) | stageasm55: the permuter best duplicates the colour store | y | **MATCH in r2** (grey level as one value, 408e2e917) |
-| 15 | st0b | `func_80105118` | 664 | 12 (score 60) | devsweep1 D4, stageasm55 | y | excluded; r2: 3 lines (score 25): `li` order of the fill constant, parked-constant shape |
+| 15 | st0b | `func_80105118` | 664 | 12 (score 60) | devsweep1 D4, stageasm55 | y | excluded; r2: 3 lines (score 25): `li` order of the fill constant, parked-constant shape; **MATCH in r4** (named constant local, ruling 2026-11-01) |
 | 16 | st0b | `func_801071D0` | 200 | 13, size 196 vs 200 bytes (score 281) | stageasm55: dead end, 196/200 B | y | excluded; r2: 11 lines (score 271): the target stores a fifth stack word; no plain form found |
 | 17 | st0b | `func_80106278` | 728 | 20 (score 100) | devsweep2 D7, stageasm55: inline form 25 lines | n | **in** (low): the typed sub-record angle, as for func_80106E4C |
 | 18 | st0b | `func_80114DAC` | 144 | 21 (score 350) | stageasm55: ~60k permuter iterations | y | **MATCH in r2** (rec itself, no StgFx alias, acd1b0c4b) |
 | 19 | st0a | `func_8010E8A0` | 188 | 21, size 172 vs 188 bytes (score 1064) | stageasm12 (22 lines), devsweep2:242 D7 raw `u16 *` single use | n | **in**: typed sub-record angle; functest st0a_func_8010E164 |
 | 20 | st0b | `func_801048FC` | 2076 | 22, size 2072 vs 2076 bytes (score 770) | stageasm55 r2 (276 -> 22 lines), farm j476; `docs/hard.md`:818 records a 6-line 2076 B form | y | **in** (low): recover the recorded 6-line form; no new permuter run |
-| 21 | st12 | `func_801019EC` | 284 | 23 (score 677) | devsweep2 D5, stageasm26/46/54 (56 -> 23 lines, matrix union through eight words) | n | **in** (low): 23 lines, frame offsets and store order; no dead end named |
-| 22 | st0a | `func_80111680` | 264 | 26 (score 1830) | stageasm12, devsweep1 D4 parked limit: plain cap `> 0x3200` gives `slti 0x3201`, 24 lines | n | excluded; r2: 26 lines (score 1830) unchanged: the cap needs the parked limit |
+| 21 | st12 | `func_801019EC` | 284 | 23 (score 677) | devsweep2 D5, stageasm26/46/54 (56 -> 23 lines, matrix union through eight words) | n | **in** (low): 23 lines, frame offsets and store order; no dead end named; r4: no sibling shares its frame, **stays FUNCTIONAL** (ruling 2026-11-01: see Round 4) |
+| 22 | st0a | `func_80111680` | 264 | 26 (score 1830) | stageasm12, devsweep1 D4 parked limit: plain cap `> 0x3200` gives `slti 0x3201`, 24 lines | n | excluded; r2: 26 lines (score 1830) unchanged: the cap needs the parked limit; **MATCH in r4** (named constant local, ruling 2026-11-01; no loop: see Round 4) |
 | 23 | st0b | `func_80113324` | 236 | 32, size 248 vs 236 bytes (score 1124) | stageasm55: searched, 248/236 B | y | excluded; r2: 18 lines, 236/236 B (score 545), committed 1810141ff (D_8011BC4C as a (u, v) pair table) |
 | 24 | st0f | `func_80103A74` | 436 | 39, size 452 vs 436 bytes (score 1618) | devsweep2:262 D7 (the inlined form not measured), stageasm26/46/51: 39 lines, 452/436 B | n | **in**: the inlined / typed form was never measured |
-| 25 | st0b | `func_80116728` | 772 | 47 (score 1065) | stageasm55: searched | y | excluded; r2: 29 lines (score 440), committed dfaae5d42; the rest needs the func_8005D844 return type (s8 in main, the asm uses it as u8): **ruling asked** |
+| 25 | st0b | `func_80116728` | 772 | 47 (score 1065) | stageasm55: searched | y | excluded; r2: 29 lines (score 440), committed dfaae5d42; the rest needs the func_8005D844 return type (s8 in main, the asm uses it as u8): ruling asked; **MATCH in r4** (u8 third parameter, `s8` `PL_WORK.f449`: see Round 4) |
 | 26 | st0b | `func_801058E4` | 1252 | 71, size 1244 vs 1252 bytes (score 1960) | stageasm55 r2 (98 -> 71 lines), farm j477; `docs/hard.md`:821 records an 11-line 1252 B form | y | **in** (low): recover the recorded 11-line form; no new permuter run |
 | 27 | st0b | `func_80117F30` | 1228 | 120, size 1180 vs 1228 bytes (score 6131) | stageasm55: device, 1180/1228 B | n | excluded; r2: 87 lines, 2988 (was 6131), committed 41a8b7ca8 (D_80098934 as a scalar, XDECL exception); farm ylyx2had |
 | 28 | st0b | `func_80105DF4` | 748 | 141, size 712 vs 748 bytes (score 8265) | stageasm55: device, 712/748 B | n | excluded; r2: 23 lines, 752/748 B (score 810, was 8265), committed 39659ce4b (typed turret block at +0x380) |
@@ -74,7 +74,7 @@ Closer FUNCTIONAL bodies (device-free, functest passes):
 | # | Function | Before | Now | What is left |
 |---:|---|---|---|---|
 | 20 | st0b `func_801048FC` | 22 lines, 2072/2076 B (score 770) | 10 lines, 2076/2076 B (score 60) | parts-loop `li` order, `f09` toggle register; already permuted (j476) |
-| 21 | st12 `func_801019EC` | 23 lines (score 677) | 23 lines (score 313) | only frame offsets: the target frame is 0x10 larger (sp+0x10..0x1F unused); only an unused frame local (a device) gives it. **Ruling asked.** |
+| 21 | st12 `func_801019EC` | 23 lines (score 677) | 23 lines (score 313) | only frame offsets: the target frame is 0x10 larger (sp+0x10..0x1F unused); only an unused frame local (a device) gives it. Ruling asked; r4: closed, no sibling (stays FUNCTIONAL). |
 | 26 | st0b `func_801058E4` | 71 lines, 1244/1252 B (score 1960) | 37 lines, 1252/1252 B (score 680) | waypoint address sum order, speed clamp register, compare block, loop add order (`docs/hard.md`) |
 
 Tried, unchanged (no honest device-free form found):
@@ -138,20 +138,31 @@ census of Step 0 and its family exclusions). The asm files no source line names 
 `func_801003E4`, `func_80114FB4`, `func_80116340`, ...) are stale splits of functions since renamed in C
 (`Stg_near_actor_step`, `Stg_entry_setup`, `Stg_effect_fade_step`, ...), not unconverted code.
 
-### Round 3 lead: st0b `func_80105118` (stays FUNCTIONAL)
+## Round 4 (2026-11-01)
 
-Plain loop shapes only (no helper, no parked constant), each scored with `tools/diff.py`:
+Range base `de677b205` (merge of master). The user's named-constant-local ruling (2026-11-01, `docs/lane-rules.md`)
+applied to the four functions it was raised for. In each, `const` breaks the match, so the local is a plain one
+with a comment saying what it means; it is set once at its declaration and never reassigned.
 
-| Shape | Result |
-|---|---|
-| `for (i = 8; i >= 0; i--)`, literal store (the plain form) | 2 lines, score 20: `li v1,8` before `li a0,0x4210` (target: constant first) |
-| `do { ... } while (--i >= 0)` | 2 lines, score 20 (same swap) |
-| `i > -1` condition | 2 lines, score 20 |
-| `i = 8` before the `if` | 18 lines, score 385 (counter moves to `a2`) |
-| array-walking pointer cursor (two forms) | score 255 |
-| `else` arm first (inverted test) | 20 lines, score 820 |
-| `i != -1`, `i = 9; while (i-- != 0)`, counting up with `[8 - i]` | 4 bytes larger: ST0B.BIN overflows its 0x20800-byte chunk (no score) |
+| # | Function | Local | Register in the asm | `const` form | Plain form | Result |
+|---:|---|---|---|---|---|---|
+| 15 | st0b `func_80105118` | `u32 bright = 0x4210` (block scope; u16 before the formlint PLAIN MATCH) | `a0`, loaded ahead of the counter `v1` | 3 lines (score 25) | 11 lines, 656/664 B at function scope | **MATCH** |
+| 8 | st0b `func_801045F8` | `u32 bright = 0x4210` (block scope; u16 before the formlint PLAIN MATCH) | `a0`, ahead of the counter `a1` | 2 lines (score 20) | 17 lines, 780/772 B at function scope | **MATCH** |
+| 11 | st0a `func_8010BECC` | `u32 bright = 0x4210` (block scope; u16 before the formlint PLAIN MATCH) | `a1`, ahead of the counter `a0` | 2 lines (score 20) | | **MATCH**, functest kept |
+| 22 | st0a `func_80111680` | `s32 cap = 0x3200` | `v1`: the `slt` and the `sh` of the cap | 24 lines (`const` folds the compare to `slti 0x3201`) | `s16`: 15 lines, 268/264 B | **MATCH**, functest kept |
 
-Farm permuter `ysfx3fj9` (nfs, 30 min, on the plain form): score 0 after 2,623 iterations, but only by putting the
-constant in a local ahead of the loop (`new_var = 0x4210`): the D4 parked constant. Rejected. The loop-invariant
-pass hoists the literal after the counter's init; no plain C order found puts the constant first.
+`func_80111680` has no loop: the asm holds the cap in its own register for the compare and the store. devicelint D4
+still reports `cap` (a constant read in 2 statements); the ruling's comment clause covers it (const breaks the
+match). If the ruling is read as loops only, that one commit reverts to FUNCTIONAL (26 lines).
+
+Round 3 had already shown for `func_80105118` that no plain loop shape puts the constant first (`do`/`while`, `i > -1`,
+the counter set before the `if`, a pointer cursor, the inverted test: 2 to 20 lines; three other shapes overflow
+ST0B.BIN's chunk) and that farm `ysfx3fj9` reached score 0 only with the constant in a local.
+
+### Round 4: the prototype and frame-gap rulings
+
+| # | Function | Before r4 | Result |
+|---:|---|---|---|
+| 25 | st0b `func_80116728` | 29 lines (score 440) | **MATCH**. With `func_8005D844`'s third parameter `u8` (the shared prototype, ruling 2026-11-01) the NON_MATCHING body measured 48 lines (score 340); a typed `StgRec *stage` local for the stage record gave 24 lines (score 120, relocations only), and with the guard dropped 1 line was left: `li -1` against `li 0xff` for the store to `PL_WORK.f449`. The field is signed: main `func_8003C2D8` reads it with `lb`, so `include/plwork.h` now has `s8 f449` (own `[sym]` commit 762515f28; `make check` green on it alone, functest `func_80063C30` PASS). Functest `st0b_func_80116728` kept (PASS). |
+| 13 | st0b `func_80112D10` | 7 lines (score 35, all relocations) | **MATCH**. Its frame (40 B, `s0`/`ra` at sp+32/36, sp+16..31 unused) is the same as `func_80113120` in the same unit, which has the same caller: `func_80112CA8` calls `func_80113120` directly and this function through `D_8011BC58`. The comment names the sibling. The D8 byte stores at +0x96/+0x97 became the `u`/`v` fields of `StgPosUV` (`include/stgpos.h`), the primitive head at +0x90. There was no functest (byte identity was the proof), so none was added. |
+| 21 | st12 `func_801019EC` | 23 lines (score 313) | **Stays FUNCTIONAL**, no code change. Its frame is 0x60 (used 0x20..0x58, sp+0x10..0x1F unused). No other function in `st12/text_801018E8` has a 0x60 frame (the largest is `func_8010306C`, 0x40), so no sibling shares the slot; `docs/hard-m7-devsweep2.md` also notes that no same-frame sibling exists. Under the 2026-11-01 frame-gap ruling, a gap that only one function has stays FUNCTIONAL. |

@@ -335,7 +335,7 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80056180` | `Moji_draw_B0_shade` | func | behaviour: MojiDrawFn of opcode 0xB0: the shade is the byte after the opcode; draw position +2 |
 | `0x80057124` | `Moji_cmd_BA_copy_game_word` | func | behaviour: MojiCmdFn of opcode 0xBA: copies the word Game_work + 0x1C into +0x40; parse position +1 |
 | `0x80057144` | `Moji_draw_BA_copy_game_word` | func | behaviour: MojiDrawFn of opcode 0xBA (m7-card-t9z, MATCHING; the twin of `Moji_cmd_BA_copy_game_word`, table position 0xBA of `D_8008AAC4`): copies the Zenny word into +0x40, steps the draw position by 1 and has `Moji_write_number` write the six digits of it at the draw position |
-| `0x8005BF10` | `Moji_write_number` | func | behaviour: writes a value as six decimal glyph codes (leading zeros blank) at a text address, then the glyph of 0 at +6 (m7-card-t9z, MATCHING; called from `Moji_draw_BA_copy_game_word` and four asm commands). The matching form keeps the constant 1 in a variable (`one`) |
+| `0x8005BF10` | `Moji_write_number` | func | behaviour: writes a value as six decimal glyph codes (leading zeros blank) at a text address, then the glyph of 0 at +6 (m7-card-t9z, MATCHING; called from `Moji_draw_BA_copy_game_word` and four asm commands). MATCHING again since m7-mainrule1 (was FUNCTIONAL, devicelint D4): the constant 1 is the named local `written` (named const local, user 2026-11-01) |
 | `0x80057708` | `Moji_draw_C1_call` | func | behaviour: MojiDrawFn of opcode 0xC1: pushes the draw position + 1 on the window's stack and jumps to the text D_8008CBA4 holds for D_80098830 |
 | `0x80057A94` | `Moji_draw_C7_call` | func | behaviour: MojiDrawFn of opcode 0xC7: the same code as Moji_draw_C1_call |
 | `0x80058C08` | `Moji_cmd_D8_layer` | func | behaviour: MojiCmdFn of opcode 0xD8: the window's layer is the byte after the opcode; parse position +2 |
@@ -384,9 +384,9 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80065064` | `Save_image_build` | func | behaviour: packs the 0x1F00-byte save image in `Cd_sector_ring`: the header frame, the stage and display glyphs, the fields of `Game_work` and `Player_work` and the six blocks |
 
 ### The LOGO executable (m7-names2, 2026-10-13)
-The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
+The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`, with `Logo_movie_read_start` in `main_80011940.c` and the rest after it in `main_80011A64.c` for its own compiler setting; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
 the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: all 30 plain-C ones that have a one-line behaviour; `func_800110E4` (empty) and the three asm ones (`func_800110EC`, `func_80011940`,
-`func_80011DA8`) keep their names.
+`func_80011DA8`) kept their names (`func_800110EC` became `Logo_strip_get` in m7-swfix17, `func_80011940` `Logo_movie_read_start` in m7-leftover1 r2).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -402,7 +402,7 @@ the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: al
 | `0x8001115C` | `Logo_strip_release` | func | behaviour: clears `Logo_strip_ready[Logo_strip_read_idx]` and advances the read index modulo 4; `Logo_cd_ready_cb` sets the flags in the same order |
 | `0x80011194` | `Logo_movie_step` | func | behaviour: the code-5 handler of `Logo_cmd_handlers`: state machine on `Logo_movie_state` (0..5) that clears the screen, waits for the drive, starts the read, and per frame decodes the next strip with the MDEC in twenty 16-pixel slices; ends at the command's last frame, on a skip button or on an error |
 | `0x80011614` | `Logo_slice_done_cb` | func | behaviour: `DecDCToutCallback`: counts decoded slices, requests the next `DecDCTout` of 0x780 words until twenty are done, then clears the busy flag and removes itself |
-| `0x80011680` | `Logo_movie_upload` | func | behaviour: while the movie is on, `LoadImage` of the twenty slice rectangles of the current buffer from the decoded frame |
+| `0x80011680` | `Logo_movie_upload` | func | behaviour: while the movie is on, `LoadImage` of the twenty slice rectangles of the current buffer from the decoded frame. MATCHING (m7-leftover1) |
 | `0x80011730` | `Logo_cd_step` | func | behaviour: on an error flag drops the CD callbacks and resets the drive, then calls `Logo_cmd_handlers[head code]` |
 | `0x800117AC` | `Logo_cmd_pop` | func | behaviour: removes the head record of `Logo_cmd_queue` (later ones shift down), steps the tail back and resets the movie state |
 | `0x80011830` | `Logo_cd_set_volume` | func | behaviour: `CdMix` with left to left and right to right at the given volume |
@@ -429,10 +429,18 @@ the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: al
 | `0x80059C50`, `0x80059C51` | `Logo_scene`, `Logo_scene_step` | data | behaviour: the index into `Logo_scene_table` (0 to 3: the scene advances by 1 when its scene is done) and the current scene's own step counter (`Logo_scene_step`, reset to 0 between scenes) |
 | `0x8001DF94`, `0x8001DF7C` | `Logo_scene_table`, `Logo_cmd_handlers` | data | behaviour: the four scene functions; the six command handlers by code (0..4 `func_800110E4`, which does nothing; 5 `Logo_movie_step`) |
 | `0x80059C20` | `Logo_movie_state` | data | behaviour: the step of `Logo_movie_step` (0..5) |
+| `0x80059BD8` | `Logo_movie_on` | data | behaviour: 1 while a movie plays: `Logo_movie_step` sets it when the read starts and clears it in its last state; `Logo_movie_upload` uploads only while it is set |
+| `0x80059C3C` | `Logo_frame_parity` | data | behaviour: which of the two frames (`LOGO_FRAME_BUF`, 0x25800 apart) and MDEC input buffers `Logo_movie_step` uses next; toggled once per decoded frame, zeroed by `Logo_movie_read_start`; `Logo_movie_upload` sends frame 1 - parity |
 | `0x80059BD0`, `0x80059C04`, `0x80059C58` | `Logo_strip_ready`, `Logo_strip_read_idx`, `Logo_strip_write_idx` | data | behaviour: ready flags of the four 0x8000-byte strip buffers at `LOGO_STRIP_BUF`, the one the decoder reads next, the one the CD callback fills |
 | `0x8005AC30` | `Logo_slice_rects` | data | behaviour: two sets of twenty 16-wide slice rectangles of the movie frame (the second set 0x100 lines down) |
 | `0x80059BCB`, `0x80059BDC` | `Logo_cd_mode`, `Logo_cd_errors` | data | behaviour: the CdlSetmode byte last sent; the error bits the CD callbacks and `Logo_movie_step` set (4 ready, 8 sync, 0x10 no strip) |
 | `0x8001D3D8` | `Logo_width_table` | data | behaviour: the display widths 0x140 and 0x280 selected by `Logo_display_setup` |
+| `0x80011940` | `Logo_movie_read_start` (was `func_80011940`) | func | behaviour: starts the movie read: clears the strip, error and wait flags, sets the strip writer to the first buffer, installs `Logo_cd_ready_cb`, sends Setfilter, Setloc (the file's LBA) and ReadS. MATCHING since m7-leftover1 r2 (own file, -fno-expensive-optimizations) |
+| `0x8001D3DC` | `Logo_file_table` | data | behaviour: 248 entries {lba, size, first4} (`LogoFileEntry`, main's `CdFileEntry` layout; size 0xBA0, ends at `Logo_cmd_handlers`); `Logo_movie_read_start` reads entry `file` |
+| `0x80059BB0` | `Logo_last_frame` | data | behaviour: the frame number that ends the movie: `Logo_movie_step` sets it from the command's `last_frame` and compares each strip's frame number with it (`Logo_movie_read_start` stores the file's size there first) |
+| `0x80059BA8` | `Logo_strip_write_addr` | data | behaviour: start address of the strip buffer `Logo_cd_ready_cb` fills (`LOGO_STRIP_BUF` + 0x8000 x `Logo_strip_write_idx`) |
+| `0x80059BD4` | `Logo_cd_idle` | data | behaviour: 1 while the drive is paused (`Logo_cd_sync_cb` on a completed pause, `Logo_cd_init`), 0 once a read starts; `Logo_movie_step` waits on it |
+| `0x80059C40` | `Logo_cd_result` | data | behaviour: the 8-byte result buffer passed to every `Logo_cd_control`/`Logo_cd_control_b` call |
 
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`
@@ -1355,6 +1363,8 @@ Twelve functions became MATCHING in m7-swfix17: main's ten `[]`-extern FUNCTIONA
 | `0x800397E8` | `Camera_distances_reset` (was `func_800397E8`) | func | behaviour: puts the camera block's distances back to their defaults (`D_800A396C` 0x30, the follow distance `D_80097D2C` and `D_800A3964` 0x200, the byte `D_800A3962` -1) and clears the player's byte `D_800B55FD`. Its only caller is `func_80038648`. MATCHING since m7-swfix17 |
 | `0x8003A480` | `Light_reset_defaults` (was `func_8003A480`) | func | behaviour: loads the default scene lighting that `func_8003A538` hands to the GTE: the light matrix `D_80098870`, the colour matrix bytes `D_80098858` (0xA0 and 0x60 greys) and the back colour words `D_80098900`. MATCHING since m7-swfix17 |
 | `0x80033EBC` | `Nearobj_state_clear` (was `func_80033EBC`) | func | behaviour: clears the near-object state: the record count `D_800988E0`, the slot mask `D_80098798` (0xFF: every slot free), the ids of the four entries of the list `D_8009A300`, its count `D_80098560` and the two words after it (`include/nearobj.h`). MATCHING since m7-swfix17 |
+| `0x80036C50` | `Nearobj_list_add` (was `func_80036C50`) | func | behaviour: adds an id and an object address to the first free entry of the four-entry near-object list `D_8009A300` (byte +6 the id, word +0x10 the address, flag byte +0xF toggled) and raises its count `D_80098560`; does nothing if the id is listed already or the count is 4 or more. MATCHING since m7-mainrule1 (was FUNCTIONAL, devicelint D4): the flag value 1 is the named local `set` declared where the search starts (named const local, user 2026-11-01). Name: the `Nearobj_` family of `Nearobj_state_clear`, which clears this list |
+| `0x8004B1E0` | `Map_cells_around_point` (was `func_8004B1E0`) | func | behaviour: lists the collision-grid cells under the four corners of the square around a point (each axis 0x7E00 or 0x8200 from the grid step by bit 8 of the coordinate) into the halfword list at scratchpad 0x118: a cell is listed when its tile (`Map_tile_by_index`) is nonzero or the parameter `list_empty` is set, unless a listed cell has the same positive tile; a corner outside the grid ends the scan; returns the count. MATCHING since m7-mainrule1 (was FUNCTIONAL: if/else per axis, `break` at the grid edge). Name: the `Map_` family of `Map_tile_by_index` / `Map_cell_index`, whose cells it lists |
 | `0x8001389C` | `Title_menu_step` (was `func_8001389C`) | func | behaviour: the title menu object: waits for the fade, then moves the cursor (signed byte +0xC, four entries) with Up and Down, draws the tab strip `func_8001456C` at the cursor, steps the byte `Game_work+0x5B` with Left and Right, and acts on a confirm press (entries 1 and 2 switch it to kinds 5 and 6; kind 5 is the Continue object, `func_80013CA0`). MATCHING since m7-swfix17 |
 | LOGO `0x800110EC` | `Logo_strip_get` (was `func_800110EC`) | func | behaviour: the counterpart of `Logo_strip_release`: returns 0 while `Logo_strip_ready[Logo_strip_read_idx]` is clear, else 1 with the strip buffer's start (`LOGO_STRIP_BUF` + 0x8000 per buffer) and its data (start + 32 x the halfword at +6), which the movie player decodes. MATCHING since m7-swfix17 (the literal-address form) |
 
@@ -2146,6 +2156,7 @@ with the cut; its comment now says where it is called from.
 | st19 `0x80109A38` | same | func | kept (FUNCTIONAL, 31 lines off): fills four packet buffers from the record and a byte table; param `rec`. No name: what the packets are is not read |
 | st19 `0x80111B1C` | same | func | kept (FUNCTIONAL, 20 lines off): copies a four-halfword table entry into D_800C3560 and neighbours; params `idx`, `flag`. No name: purpose of the block not read |
 | st19 `0x80114E60` | same | func | kept (FUNCTIONAL, functest `st19_func_80114E60`): switch on the scene word `D_800C4C58` that calls `func_800322A8` and/or `func_80114FC4` with the sub-record at +0x4E0; param `rec`. No name: what the scene numbers stand for is not read |
+| st19 `0x80114E60` | same | func | MATCHING (m7-stagesingle3 r5, typed sub-record ruling b): param `rec`, local `ent` (the St19Ent sub-record at +0x4E0, passed to `func_80114FC4`); comment rewritten. Still no name: what the stage ids stand for is not read |
 | st19 `0x80107724` | same | func | kept (MATCHING): init step of a stage record (copies position to the saved copy at 0x348, clears state bytes, bumps f08); param `arg0`. No name: what the record is is not read |
 
 ### m7-stageasm1-r1 (2026-10-28)
@@ -2718,3 +2729,9 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st07 `0x801047E0` | keep `func_`; parameter `fx` (the StgFx record), local `n` (the countdown f0E) | func, MATCHING; params, locals | Entry 0 of the effect handler table `D_80106C1C` (sibling of entry 1 below it in the source): mirrors D_800C4C50 == 1 into bit 1, counts f0E down while moving f1E and f24 by the old count's thirds and sixths, then hands the record to `func_80031988`. What the effect draws is not identified, so the function keeps `func_` (m7-stagesingle1 r4). |
 | st04 `0x80106C5C` | keep `func_` (the `Stg_follow_waypoint_loop` proposal above stays a proposal); parameter `actor`, locals `tail`, `waypoint_index`, `collision`, `ground_height`, `delta_y`, `offset_x`, `offset_z` | func, MATCHING; locals | The sentinel's gate tour through the four 8-byte waypoint boxes at `D_8010CA7C` (m7-stagesingle1 r4: MATCHING). |
 | st05 `0x8011EFF8` | keep `func_`; parameter `rec`, local `animation_state` (the StgAnimBlk at +0x500) | func, MATCHING; comment | The per-mode animation script of a stage object (m7-stagesingle1-r6, MATCHING): restart on f0D, first-frame setup of fAC/f0C/D_80137F84, then flag-bit toggles at fixed f04 counts; the modes' meanings are unknown, so no name. |
+
+### A/B test absol: next-cell selection (2026-11-02)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st08 0x8010A54C`, `st06 0x8011CFE8`, `st05 0x801218A4` | `Stg_cell_select_next` (was `func_8010A54C`, `func_8011CFE8`, `func_801218A4`) | func | behaviour, MATCHING: the track-start and cell-boundary callers select the next cell, either by stepping the type-6 sequence or trying random transitions. Shared name for the identical family; readable locals and short comments. The first halfword of each 8-byte `D_80113B8C` / `D_8012B23C` / `D_80131CEC` row is a sequence length; other columns are unread, so the globals keep their names. Shared record fields retain offset names because their uses outside this track view differ. The st05 caller fixture keeps its recording double through `FUNCTEST_OVL_DOUBLES`. |

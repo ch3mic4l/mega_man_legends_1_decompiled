@@ -396,10 +396,10 @@ typedef struct {
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
 void func_8004B3C0(Vec3i *arg0);
-s32 func_8004B1E0(SVECTOR *pos, s32 arg1);
+s32 Map_cells_around_point(SVECTOR *pos, s32 arg1);
 
 /* The height probe: finds the highest floor under the point pos (8 bytes, copied to scratchpad 0xC0) that is not above `ceil`: for each cell
- * func_8004B1E0 lists, either the cell's own height (a negative tile: from its bits 8..12, relative to the offset at 0x12E, when the cell is the
+ * Map_cells_around_point lists, either the cell's own height (a negative tile: from its bits 8..12, relative to the offset at 0x12E, when the cell is the
  * one Map_cell_index names) or the box lists of the cell's record (table at scratchpad 0x4C, 12-byte records, positions at +0..+4, list at +8):
  * each box is tested (the table D_8008AA24 by its type), and each part of it that survives, not of the kind arg3 masks out, is cut by
  * func_8004A060 and lowers the candidate to its top, if it lies below it and above the probe point's bottom (halfword 0xC2; arg2 >= 0 also keeps
@@ -421,7 +421,7 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
     point = *(Bytes8 *)pos; /* snapshot before either potentially overlapping store */
     PS1_ORDER();
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
-    n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
     do {
@@ -615,7 +615,7 @@ s32 func_80049470(SVECTOR *pos, s32 *vec, u32 arg2) {
     point = *(Bytes8 *)pos;
     PS1_ORDER();
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
-    k = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    k = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     mask = ((func_8002FE74(arg2) == 0) << 15) ^ 0x8000;
     if (k-- != 0) do {
@@ -709,7 +709,7 @@ s32 func_8004976C(u8 *rec) {
  * Not matched (docs/hard-m7-lane6.md): 110 differing lines, 1,076 vs 1,112 bytes, score 3,937 (m7-lane6big2; 172, 1,096 B, 7,771 before): the asm keeps 0x1F8000C0
  * in s8 for two of the result tests, does not sign-extend Map_tile_by_index's result, and keeps each result test's store apart where cc1 shares one. */
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
- * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell func_8004B1E0 lists
+ * `dir` 0..3 picks the axis and the side (any other value tests no range, moves nothing, and still cuts every part). The result starts at -0x7FFF (dir 0 and 1) or 0x7FFF (dir 2 and 3). For each cell Map_cells_around_point lists
  * (last to first; a tile <= 0 has no boxes), each box whose range along the other axis holds the probe point (dir 0 and 2: x, halfword 0xC0 between
  * the box's x0 - [0x126] and x1 - [0x124]; dir 1 and 3: z, halfword 0xC4 against z0 - [0x12A] and z1 - [0x128], both strictly) is tested part by part (the parts func_80048EA4's
  * test selects: a part is skipped when its flag halfword has a bit outside `flip ^ 0x8000`, flip being 0x8000 when func_8002FE74(arg3) is 0); each
@@ -725,7 +725,7 @@ s32 func_800497CC(u8 *pos, s32 *vec, s32 dir, u32 arg3) {
     s32 n, flip;
 
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)pos;
-    n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
     while (n-- != 0) {
@@ -830,7 +830,7 @@ s32 func_80049C24(u8 *rec) {
 /* The move probe, the sibling of func_800497CC and func_80048EA4 (the same cell walk, box lists and parts): is the step from the point `pos` (8 bytes,
  * copied to scratchpad 0xC0) to the point `pos2` (8 bytes, copied to 0xC8) blocked? The step is refused at once: 0x80000000 when the x halfwords (or the z halfwords, 0xC4
  * and 0xCC) differ in the sign bit and the first one's magnitude is above 0x4000 (a jump across the world's wrap), 0x40000000 when the tile at the start point (Map_cell_tile) is 0.
- * Else the cells func_8004B1E0 lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class of arg3, whose flip is 0x8000 for class 0) are
+ * Else the cells Map_cells_around_point lists (mode 1; func_8004B3C0 takes the vector `vec`, func_8002FE74 the class of arg3, whose flip is 0x8000 for class 0) are
  * walked from the last to the first: a tile <= 0 is a floor height (its bits 8..12, as func_80048EA4 reads them): the cell that holds the point blocks, returning the
  * tile's low 16 bits, when the point's height (halfword 0xC2) is above that floor, or (bits 13..14 non-zero) above the floor lowered by 0x180 per step of them;
  * a positive tile selects a 12-byte record (table at scratchpad 0x4C) and its box lists as in func_80048EA4: each box (x0 x1 z0 z1 added to the record's x and z, no
@@ -859,7 +859,7 @@ s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3) {
     if (Map_cell_tile((s16 *)MEMMAP_PTR(SCRATCHPAD(0xC0))) == 0) {
         return 0x40000000;
     }
-    n = func_8004B1E0(MEMMAP_PTR(SCRATCHPAD(0xC0)), 1);
+    n = Map_cells_around_point(MEMMAP_PTR(SCRATCHPAD(0xC0)), 1);
     func_8004B3C0((Vec3i *)vec);
     flip = (func_8002FE74(arg3) == 0) << 15;
     while (n-- != 0) {
@@ -1286,7 +1286,7 @@ extern s8 D_800B5224[]; /* a flag byte (outside the gp window) */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: not matched (docs/hard.md); equivalence test: src/pc/functest/func_8004AF28.c. */
 /* The collision probe of a point (8 bytes at pos, copied to scratchpad 0xC0): clears the scratchpad words 0x124, 0x128, 0x12C, then walks the cells
- * func_8004B1E0 lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
+ * Map_cells_around_point lists (the halfwords from 0x118, last to first). A cell with a tile at or below 0 is a flat floor: when it is the cell of the point
  * and the point's y (0xC2) equals the floor height ~((tile & 0x1F00) >> 1) minus the offset at 0x12E, the result is 0. A tile above 0 selects a record of the
  * table at scratchpad 0x4C (the origin in its first three halfwords, a list of boxes of 0x10 bytes, each with a part list); a box whose test
  * (D_8008AA24 by the high nibble of the first part's type, called with the box and the type) accepts runs func_8004A060 on each of its parts, and a part
@@ -1309,7 +1309,7 @@ s32 func_8004AF28(SVECTOR *pos) {
     point = *(Bytes8 *)pos;
     PS1_ORDER();
     *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = point;
-    n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x124)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = 0;
@@ -1374,37 +1374,45 @@ s32 func_8004AF28(SVECTOR *pos) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004AF28);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B1E0.c (pc_functest: the cell and tile read at every edge of the 0x101 window and the 16-bit grid sizes, the signed duplicate scan and the stored low 16 bits); the title-rung RAM compare (M7) is pending. */
-/* Collects the cells of the collision grid that the square around the point (vx, vz) of `pos` touches, into the halfword list at scratchpad
- * 0x118 (cell = x + z * the grid width, with the grid origin bytes at 0x40 / 0x41 and its size halfwords at 0x44 / 0x46): the four corners
- * (0x7E00 or 0x8200 away in each axis depending on bit 8 of the coordinate) are tried in turn; a cell is added when it holds something (Map_tile_by_index
- * nonzero) or arg1 is set, unless an entry already in the list has the same positive value. A corner outside the grid ends the scan.
+/* Lists the collision-grid cells under the four corners of the square around the point (vx, vz) of `pos` into the halfword list at
+ * scratchpad 0x118 (cell = x + z * the grid width; grid origin bytes 0x40 / 0x41, size halfwords 0x44 / 0x46). A cell is listed when its
+ * tile is nonzero or `list_empty` is set, unless a listed cell has the same positive tile; a corner outside the grid ends the scan.
  * Returns the number of cells listed. */
-s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
-    s16 off[4][2]; /* x and z offsets of the four corners */
-    s16 *list = MEMMAP_PTR(SCRATCHPAD(0x118));
-    s32 count = 0;
+s32 Map_cells_around_point(SVECTOR *pos, s32 list_empty) {
+    u16 off[4][2]; /* x and z offsets of the four corners */
+    s16 *list;
+    s32 count;
     s32 k;
     off[0][0] = off[2][0] = 0x8000;
     off[0][1] = off[1][1] = 0x8000;
-    off[1][0] = off[3][0] = ((u16)pos->vx & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-    off[2][1] = off[3][1] = ((u16)pos->vz & 0x1FF) >= 0x101 ? 0x8200 : 0x7E00;
-    for (k = 0; k < 4; k++) {
-        u32 cx = ((pos->vx + (u16)off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
+    /* pos->vx read again in the loop: an s16 local costs 39 lines, 480 -> 492 B */
+    if ((pos->vx & 0x1FF) >= 0x101) {
+        off[1][0] = off[3][0] = 0x8200;
+    } else {
+        off[1][0] = off[3][0] = 0x7E00;
+    }
+    /* pos->vz likewise: an s16 local costs 41 lines, 480 -> 492 B */
+    if ((pos->vz & 0x1FF) >= 0x101) {
+        off[2][1] = off[3][1] = 0x8200;
+    } else {
+        off[2][1] = off[3][1] = 0x7E00;
+    }
+    count = 0;
+    for (k = 0, list = MEMMAP_PTR(SCRATCHPAD(0x118)); k < 4; k++) {
+        u32 cx = ((pos->vx + off[k][0]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40));
         u32 cz;
         s32 cell, tile, dup, j;
 
         if (cx >= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44))) {
-            return count;
+            break;
         }
-        cz = ((pos->vz + (u16)off[k][1]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
+        cz = ((pos->vz + off[k][1]) >> 9) - *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41));
         if (cz >= *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46))) {
-            return count;
+            break;
         }
         cell = cx + cz * *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44));
         tile = Map_tile_by_index(cell);
-        if (tile != 0 || arg1 != 0) {
+        if (tile != 0 || list_empty != 0) {
             dup = 0;
             for (j = 0; j < count; j++) {
                 if (tile > 0 && tile == Map_tile_by_index(list[j])) {
@@ -1420,9 +1428,6 @@ s32 func_8004B1E0(SVECTOR *pos, s32 arg1) {
     }
     return count;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_8004B1E0);
-#endif
 
 /* Copies the vector vec (x, y, z) to the words at scratchpad 0x124, 0x128 and 0x12C, which the box tests of func_80048EA4 and func_800497CC read as halfwords;
  * with NULL they are cleared. */
@@ -1547,13 +1552,13 @@ s32 func_8004B5CC(StgPos *dst, StgPos *src, s32 mode, void *tab) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees func_8004B1E0, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
+/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B6AC.c (pc_functest: 48 truth-table rows and random scenes against a model of the asm walk, on the production callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and func_8004BDC8 (its asm model, bdmodel.h, in the walk's model) behind the real box tests func_8004E304 at the table's indices 0 and 1: BDC8's arguments, its nonzero result, the adjustment's additions of 0x106/0x108/0x10A and the shifts of nonzero corrections are covered; the box tests at indices 2..7 are not reached by the scenes); a match attempt (20 minutes: the plain scratchpad form compiles to 1,740 bytes against 1,820, frame 0x80 against 0x70, cc1 keeps the addresses of 0xD2 and 0xC2 in stack slots; volatile accesses 1,988 bytes) was not close; m7-lane6big5 brought it to 1,840 of 1,820 bytes, docs/hard-m7-lane6.md; m7-lane6big6
  * from 237 differing lines, score 8,243 to 168 lines, 1,824 bytes, score 5,278 (tools/diff.py --nonmatching): the passes and the cells as the asm's gotos (a cell loop
  * written as a for or a do-while 1,844 bytes, 5,965), `flag ^ 0x8000` once per pass, the part's top read at part + 2, the adjustment written out plainly (in one block
  * with its reads first 5,588). The residue: cc1 keeps the addresses of 0xC2, 0xD2 and 0xC4 in registers across the function (the asm builds each access from lui; y read
  * at each test, the deltas as s16 or the cell and tile declared at the top: no change). */
 /* The collision move of an actor: pushes the working position (the 8 bytes at `pos` copied to scratchpad 0xC0, x y z) out of the floor, ceiling and
- * boxes of the cells around it (func_8004B1E0 lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
+ * boxes of the cells around it (Map_cells_around_point lists them; the target position `dst` is copied to 0xC8 and the byte `mode` to 0xF6). A pass visits the cells
  * from the last listed to the first: a cell with a height tile (tile <= 0, only the cell Map_cell_index names for the point) lowers y to the
  * ceiling it encodes (bits 8..12, relative to the offset at 0x12E; resets the byte at 0xF6 when the move was upward, i.e. the delta at 0xD2 is
  * positive) or raises it above the floor its bits 13..14 add (relative to 0x12C), and ends the pass; a cell with a record (tile > 0) walks its boxes
@@ -1598,13 +1603,13 @@ s32 func_8004B6AC(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag) {
     SPAD16(0xD8) = SPAD16(0xC0) - SPAD16(0xC8);
     SPAD16(0xDA) = SPAD16(0xC2) - SPAD16(0xCA);
     SPAD16(0xDC) = SPAD16(0xC4) - SPAD16(0xCC);
-    n = func_8004B1E0((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
+    n = Map_cells_around_point((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)), 0);
 retry: /* a pass over the cells; after a hit the corrections move on and the next pass starts */
     if (n != 0) {
         u32 skip = flag ^ 0x8000;
 
         k = n - 1;
-    next_cell: /* the cells func_8004B1E0 listed, the last first */
+    next_cell: /* the cells Map_cells_around_point listed, the last first */
         {
             {
                 s32 cell, tile;
@@ -3681,7 +3686,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", func_80050C2C);
  * pointer (925 -> 895); the one-argument call on the PS1 side only (a VERSION_PC site) measures 335, not a match: the identity's first word is stored before
  * RotMatrixY's arguments where the asm stores it in the call's delay slot, and the record pointers swap s3/s4 and s1/s2, so the site is not kept. */
 /* The trigger lookup of an actor record: moves the record's position 0x40 units along its heading (the rotation about Y by the halfword at +0x56 applied
- * to (0, 0, -0x40)), lists the cells func_8004B1E0 finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
+ * to (0, 0, -0x40)), lists the cells Map_cells_around_point finds for the unmoved position, and walks each cell's boxes (the 12-byte records of the table at
  * scratchpad 0x4C, as func_80048EA4 does) for a trigger part: a part whose halfword at +4 is 0x100 or more, whose box test (D_8008AA24 by the high
  * nibble of the low byte, called with the box and the stale register value 0x1F8000C0 the asm leaves in a1) accepts the probe point (the moved position
  * when bit 15 of the part's halfword +6 is set, else the unmoved one) and whose sub-parts, cut by func_8004A060, enclose the probe height (scratchpad
@@ -3701,7 +3706,7 @@ s32 func_800514FC(u8 *rec, u32 vec, Stg_hit *out) {
 
     mov = *(SVECTOR *)(rec + 0x14); /* PS1-layout */
     pos = mov;
-    n = func_8004B1E0(&pos, 0);
+    n = Map_cells_around_point(&pos, 0);
     mw[1] = 0;
     mw[2] = 0x1000;
     mw[3] = 0;
@@ -8609,23 +8614,21 @@ extern s32 D_800986F0;   /* set once a non-zero digit has been written (the lead
 /* Writes `value` as six decimal glyph codes at the text address `dst` (dst..dst+5, the place values 100000 down to 1 of D_8008AF24), then one more glyph, the code of the digit 0, at
  * dst+6. A leading zero (no non-zero digit written yet) is the blank glyph D_8008AF3C[mode] instead of a digit glyph; `mode` is 0 in the one call of the message commands seen so far.
  * D_800986F0 is the "a digit has been written" state: it is set at the first non-zero digit and cleared at the end, so it is 0 on return. Only the message-command number fields call it
- * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 lives in a variable (`one`) that is used for the compare and the store. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 1 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * (Moji_draw_BA_copy_game_word and four other asm commands). Matching form: the constant 1 is a named local, `written`, set once and used for the compare and the store
+ * (named const local, user 2026-11-01; `const` moves its load, so it is plain `s32`). */
 void Moji_write_number(s32 mode, u32 value, s32 dst) {
+    s32 written = 1; /* the "a digit has been written" value; not const: the asm keeps it in its own register ahead of the loop (const moves its load) */
     u8 *p;
     u32 *place;
     u32 digit;
-    s32 one;
 
-    one = 1;
     place = D_8008AF24;
     p = PS1_P(u8, dst);
     do {
         digit = value / *place;
-        if (D_800986F0 == one || digit != 0) {
+        if (D_800986F0 == written || digit != 0) {
             *p = D_8008D028[digit];
-            D_800986F0 = one;
+            D_800986F0 = written;
         } else {
             *p = D_8008AF3C[mode];
         }
@@ -8636,9 +8639,6 @@ void Moji_write_number(s32 mode, u32 value, s32 dst) {
     D_800986F0 = 0;
     PS1_P(u8, dst)[6] = D_8008D028[0];
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_write_number);
-#endif
 
 /* Timer_write_glyphs (proposed). Converts a 30 Hz frame count to five timer glyphs.
  * Writes positions 6, 5, 3, 2 and 0 in instruction order, including overlap. */
