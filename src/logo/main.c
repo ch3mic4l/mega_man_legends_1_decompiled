@@ -527,7 +527,8 @@ void Logo_movie_upload(void) {
     }
 }
 
-extern void (*Logo_cmd_handlers[])(void);
+typedef void (*LogoCmdFn)(void);
+extern LogoCmdFn Logo_cmd_handlers[];
 
 /* The CD command step, once per frame: if an error flag is set (Logo_cd_errors) it drops the current command, the CD callbacks and resets the drive;
  * then runs the handler of the head command, Logo_cmd_handlers[code]. */

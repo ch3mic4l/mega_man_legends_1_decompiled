@@ -273,10 +273,9 @@ extern u8 D_800461C4[];
 extern char D_80059B24[];
 extern LogoPoly D_8005A970[2];
 extern LogoDrMode D_80059B40[2];
-extern LogoDrMode D_80059B4C;
 
 /* Scene 3, the last: step 0 sets the display up and loads the two small images (the CLUT at (0, 0xF1) and the 0x24 x 0x20 patch at (0x280, 0x100))
- * and builds the two sprite packets and draw-mode packets (D_8005A970, D_80059B40, D_80059B4C); step 1 waits a frame; step 2 shuts the pad
+ * and builds the two sprite packets and draw-mode packets (D_8005A970, D_80059B40); step 1 waits a frame; step 2 shuts the pad
  * and sound down and starts the main executable with LoadExec (path string D_80059B24, stack 0x801FFF00). Every frame it adds the sprite and the
  * draw mode of the current buffer to the ordering table. */
 void Logo_scene_launch(void) {
@@ -323,7 +322,7 @@ void Logo_scene_launch(void) {
         D_8005A970[1].v0 = 0;
         D_8005A970[0].v0 = 0;
         SetDrawMode(&D_80059B40[0], 0, 0, 0x1A, NULL);
-        SetDrawMode(&D_80059B4C, 0, 0, 0x1A, NULL);
+        SetDrawMode(&D_80059B40[1], 0, 0, 0x1A, NULL);
         Logo_scene_step += 1;
         break;
     case 1:
@@ -342,7 +341,8 @@ void Logo_scene_launch(void) {
     addPrim(Logo_cur_buf->ot, &D_80059B40[buf_idx]);
 }
 
-extern void (*Logo_scene_table[])(void);
+typedef void (*LogoSceneFn)(void);
+extern LogoSceneFn Logo_scene_table[];
 /* Runs the current scene: calls Logo_scene_table[Logo_scene] (the logo fade, two waiting scenes and the one that starts the main program). */
 void Logo_scene_run(void) {
     Logo_scene_table[Logo_scene]();
