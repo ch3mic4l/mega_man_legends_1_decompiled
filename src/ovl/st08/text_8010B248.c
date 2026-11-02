@@ -735,8 +735,8 @@ void func_8010BECC(StgRec *rec) {
         rec->f48 = (u32)(rcos(bearing) * 0xF) >> 9;
         rec->f08 += 1;
     } else if (((StgMove *)rec)->pos.x > 0) {
-        rec->f58 = (u16)(rec->f58 - 0x100);
-        ((StgMove *)rec)->pos.x = (u16)((StgMove *)rec)->pos.x - 0x14;
+        rec->f58 = rec->f58 - 0x100;
+        ((StgMove *)rec)->pos.x = ((StgMove *)rec)->pos.x - 0x14;
     } else {
         ((StgMove *)rec)->pos.x = 0;
     }
