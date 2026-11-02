@@ -87,9 +87,11 @@ when a function your lane's own range changed conflicts with master, and name th
 - **Farm first** (user 2026-11-01: local function-test suites slow the host). Never run `make pc-test-quick`, a full `make pc-test`,
   `make pc-san-test` or `tools/pc/functest_par.py` in the pane, nor `tools/ci_remote.sh`. Iterate with `build/pc/pc_functest --only NAME`,
   one function at a time, only your range's functions. A wider check mid-task is `make pc-test-farm 2>&1 | tail -n 3` with
-  `run_in_background` (the suite runs on the farm; slow is fine). The full verdict comes from the farmtest you park on. Only when
-  `make pc-test-farm` fails with a `functest_farm:` error and no `pc-functest FARM:` line (farm down or full) may you run
-  `make pc-test-quick`, once, and say so in the report.
+  `run_in_background` (the suite runs on the farm; slow is fine). The full verdict comes from the farmtest you park on.
+  **Local window** (user 2026-11-01, host local time): every day 23:00–24:00, Mon–Fri 00:00–06:00, Sat–Sun 00:00–07:00. Outside it,
+  never run a suite locally, even with the farm down: wait and retry the farm. Inside it, you may run `make pc-test-quick` once, and
+  only when the farm can't give a verdict (a `functest_farm:` error and no `pc-functest FARM:` line) or its wait is over 2 hours; say
+  so in the report.
 
 **Parking on the final tests.** When every commit is in and the checks above have results:
 1. Write the report with everything except the final-test lines and the `STATUS:` line, plus a line `Tested: <full sha of HEAD>`.
