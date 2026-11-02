@@ -82,6 +82,10 @@ when a function your lane's own range changed conflicts with master, and name th
       and no call or volatile access lies between them, so the order cannot be observed. Raised for st05 `func_8011B0B4` case 5.
     - Unchanged (orchestrator, existing rule): a pointer used once, only to survive a call, stays the D7 device (st03 `func_8010AA28`,
       `func_8010AB8C`).
+  - User 2026-11-02 (leftover1 r1 questions): a typed pointer that reads one field twice is one use, not two: the 2+ field-accesses rule
+    counts distinct fields (or one field plus one typed pass); shl_0d `func_800D8988` stays FUNCTIONAL. Logo `func_80011940`: a per-function
+    compiler setting (no gcse / `-fno-cse-follow-jumps` or similar) may be measured; keep it only on an exact MATCH with `make check` green
+    and no other logo function changed (D1 amendment, measure first).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
