@@ -20,9 +20,13 @@ static long long hook(int k,long long a,long long b,long long c) {
     else { FT_CHECK(k==FTG_SHL03_8CF4); events[n++]=6; }
     return 0;
 }
+/* Stands in for func_800398F8, which reads pos[0], pos[1] and pos[2]: the hook does the same indexed halfword
+ * reads through the passed pointer, which must be the record's position at +0x14. */
 static long long debris(int k,long long a,long long b,long long c) {
-    s16 *pos=(s16 *)(intptr_t)a; s16 xyz[3]; memcpy(xyz,ps1ram+REC+0x14,sizeof xyz);
-    FT_CHECK(k==FTG_398F8 && b==0x14 && (unsigned long long)c==((0x64ull<<32)|0xfa0) && memcmp(pos,xyz,sizeof xyz)==0);
+    const s16 *pos=(const s16 *)(intptr_t)a; unsigned i;
+    FT_CHECK(k==FTG_398F8 && b==0x14 && (unsigned long long)c==((0x64ull<<32)|0xfa0));
+    FT_CHECK(a==(long long)(intptr_t)(ps1ram+REC+0x14));
+    for(i=0;i<3;i++) { s16 want; memcpy(&want,ps1ram+REC+0x14+2*i,2); FT_CHECK(pos[i]==want); }
     events[n++]=3; return 0;
 }
 static void pool(int kind,long long a) { FT_CHECK(kind==FTP_1930 && a==(long long)(intptr_t)(ps1ram+REC)); events[n++]=7; }
