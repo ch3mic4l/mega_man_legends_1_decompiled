@@ -1449,7 +1449,7 @@ void func_8010402C(StgRec *obj) {
     obj->fAC = 5;
     func_800322A8((u8 *)obj, 5, 0);
     obj->state = 6;
-    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10);
+    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
     fade->f2++;
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
