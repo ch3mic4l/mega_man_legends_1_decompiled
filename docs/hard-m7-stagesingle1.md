@@ -41,7 +41,7 @@ whose record leaves no new angle.
 | 31 | st05 | `func_80125F34` | 136 | 24 (128 / 136 B); r2 if-chain 22 (score 1170), target looks unscheduled (D1 question) | smallasm1, stageasm21, stageasm33, sweep86 | y | in |
 | 32 | st04 | `func_80106C5C` | 552 | 24 (556 / 552 B); r2 best 552 B at 23/1360, HEAD stays 24/670 | smallasm2, stageasm21, stageasm33, stageasm49, sw29 | y | in |
 | 33 | st05 | `func_8011B0B4` | 792 | 24 (788 / 792 B) | farmhits7, farmperm4, hard, pc-card-t9, stageasm33, stageasm49 | y | in |
-| 34 | st05 | `func_80106564` | 268 | 0 with device; plain 25 (score 830) | store order (devsweep2, repromote2) | y | in |
+| 34 | st05 | `func_80106564` | 268 | MATCHING (r2, ruling Q3; `Title_intro_camera_request`) | store order, allowed by Q3 | y | in |
 | 35 | st02 | `func_80101CC0` | 792 | 27 (804 / 792 B) | devsweep2, pc-card-t9, stageasm45, stageasm51, stageasm54, sweep63, sweep64, swe | y | in |
 | 36 | st05 | `func_8011B534` | 956 | 27 | farmhits7, farmperm4, hard, pc-card-t9, stageasm33, stageasm49 | y | in |
 | 37 | st05 | `func_80101A70` | 372 | 28 (380 / 372 B) | dwaudit, pc-card-t9, smallasm2, stageasm30, stageasm33, stageasm49, stageasm53 | y | in |
@@ -104,11 +104,12 @@ Four MATCHING, one closer FUNCTIONAL body; the round stopped at 16:30 PST before
 
 ## Round 2 results
 
-One more MATCHING (row 15); the four farm permuter runs gave only device results; the Q2 retype was measured and not kept. The round stopped at about 18:00 PST.
+Two more MATCHING (rows 15 and 34); the four farm permuter runs gave only device results; the Q2 retype was measured and not kept. The round stopped at about 18:00 PST.
 
 | # | function | result | what was tried |
 |---|---|---|---|
 | 15 | st06 `func_80120968` | MATCHING, `Stg_child_refresh_or_release` (6e2a3908c, cd38f1eb9) | `PS1_SLLV(1u, child->f03)` from `include/ps1ops.h` (user ruling Q1, dd8616c8d) |
+| 34 | st05 `func_80106564` | MATCHING, `Title_intro_camera_request` (b74253d43, a55edd473) | user ruling Q3: case 2 holds only independent stores (globals and `h->f00`), no read or call between them, so the kept 0-line body is honest; functest kept (11,550 checks) |
 | 22, 25 | st06 `func_80104344`, `func_80105234` | MATCHING confirmed | user ruling Q3; the r1 writer-order evidence above stays |
 | 7 | st08 `func_801082F0` | stays 3 | user ruling Q2, measured: `PL_WORK.f00` and `StgRec.f00` as `s8` breaks st00, st0c, st10, st11 and st1b in `make check`; reverted, no commit |
 | 4 | st08 `func_80105F1C` | stays 2 | farm permuter yjhwmfzt (big-box, 1,800 s): base 3050, best 100, only with two alias pointer locals (one assigned after its use): device |
@@ -119,4 +120,4 @@ One more MATCHING (row 15); the four farm permuter runs gave only device results
 | 30 | st03 `func_8010B6D0` | stays 23 | plain x, y, z 6 (score 30); the target loads z before y, and no honest form found reorders it |
 | 31 | st05 `func_80125F34` | stays 24 | if-chain 22 (score 1170); the target's code looks unscheduled (a `-fno-schedule-insns` D1 question) |
 | 32 | st04 `func_80106C5C` | stays 24 | natural `&&` order right size (552 B) but 23/1360; locals, struct array, pos/delta orders, int compare, u16 widths: 670 to 1360; the target loads pos.z before the index shift |
-
+| 51 | st00 `func_8010606C` | stays FUNCTIONAL, not tried | the scale store order is allowed by Q3, but the body also uses raw `(u8 *)rec + 0x158` / `+ 0x1E0` sub-pointers (they must first become typed StgRec fields: struct work) and a `u16 period` justified by codegen: not clear-cut, left for a later task |
