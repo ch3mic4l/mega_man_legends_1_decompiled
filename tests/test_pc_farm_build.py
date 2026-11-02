@@ -387,9 +387,10 @@ def test_ctrl_c_before_the_mkdir_ran_leaves_nothing(env, capsys):
     assert run_dirs(env) == []
 
 
-@pytest.mark.parametrize("owner", [None, "0123456789abcdef"])
+@pytest.mark.parametrize("owner", [None, "0123456789abcdef", "feedfacecafebeef"])     # the last: .owner holds the name's own token
 def test_a_name_collision_never_deletes_the_other_folder(env, capsys, monkeypatch, owner):
-    monkeypatch.setattr(pfb.secrets, "token_hex", lambda n: "feedfacecafebeef")
+    real = pfb.secrets.token_hex
+    monkeypatch.setattr(pfb.secrets, "token_hex", lambda n: "feedfacecafebeef" if n == 8 else real(n))
     other = env["runs"] / "pcb-000000000000-feedfacecafebeef"
     other.mkdir(parents=True)
     (other / "keep.txt").write_text("not ours\n")
@@ -403,16 +404,18 @@ def test_a_name_collision_never_deletes_the_other_folder(env, capsys, monkeypatc
 
 
 @needs_zstd
-def test_the_run_folder_holds_this_runs_owner_token(env, monkeypatch):
+def test_the_run_folder_holds_this_runs_owner_nonce(env, monkeypatch):
     seen = []
     real = pfb.Build.submit
 
     def submit(self):
-        seen.append((Path(self.dir) / pfb.OWNER).read_text())
+        seen.append(((Path(self.dir) / pfb.OWNER).read_text(), self.nonce, self.token))
         return real(self)
     monkeypatch.setattr(pfb.Build, "submit", submit)
     assert env["main"]() == 0
-    assert len(seen) == 1 and re.fullmatch(r"[0-9a-f]{16}\n", seen[0])
+    assert len(seen) == 1
+    owner, nonce, token = seen[0]
+    assert owner == nonce + "\n" and re.fullmatch(r"[0-9a-f]{32}", nonce) and token not in nonce
     assert run_dirs(env) == []
 
 

@@ -9,7 +9,7 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    undefined-symbol files, build/us/ovl, objdiff.json), the splat inputs and outputs and the SDL3 source (bin/sdl3-src) into a tar.zst
    (~40 MB) in build/pc-farm/;
 3. makes one run folder `<runs>/pcb-<rev12>-<token>` (mkdir of a fresh name: no two runs share one; the same command writes `.owner`
-   = this run's token into it; a `.lease` names this host, pid, time and Servbot task), uploads the pack and job.sh, and submits ONE `farm run -d --key mml-pcb-<token>-a1[@TASK] -c 16 -m 4G
+   = a per-invocation nonce, in no name, into it once its own mkdir succeeded; a `.lease` names this host, pid, time and Servbot task), uploads the pack and job.sh, and submits ONE `farm run -d --key mml-pcb-<token>-a1[@TASK] -c 16 -m 4G
    -t 45m --where nfs --no-venv`; a doubtful reply is settled by sending the identical command again (same key), then by the farm's
    records, never with a new key;
 4. the job (job.sh, in the run folder on the NFS: the farm's /scratch is a tmpfs sized to -m) unpacks the tree, makes a uv venv with
@@ -20,7 +20,7 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
    checks its sha256 and unpacks it here;
 6. on EVERY exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder;
    the intent to create it is recorded before the mkdir, so a lost or cancelled mkdir reply is reconciled: the folder is deleted only
-   when its `.owner` holds this run's token (a pre-existing folder of the same name is never touched).
+   when its `.owner` holds this run's nonce (a pre-existing folder of the same name is never touched).
 
 A failed farm build fails this command (exit 1) with the last 60 lines of the job's build.log on stderr.
 
@@ -66,7 +66,7 @@ FORCE_FAIL_FILE = "src/pc/selftest/selftest.c"
 LOG_TAIL = 60
 # the disc checks' programs outside build/pc's default target `pc` (configure_pc.py builds them only on demand); the farm builds them
 # too, so tools/ci_local.sh can run tools/pc/{cd,xa,data}_check.py --no-build on the fetched programs (pc_libgtetest is in `pc`)
-OWNER = ".owner"                    # in the run folder: this run's token (cleanup deletes a folder of a lost mkdir reply only when it matches)
+OWNER = ".owner"                    # in the run folder: this invocation's nonce (cleanup deletes a folder of a lost mkdir reply only when it matches)
 DISC_PROGRAMS = ("build/pc/pc_cdcheck", "build/pc/pc_xacheck", "build/pc/pc_datacheck")
 
 JOB_SH = r"""#!/bin/bash
@@ -180,6 +180,7 @@ class Build:
         self.a, self.rem, self.root = a, rem, Path(root)
         self.runs = a.runs_dir
         self.token = secrets.token_hex(8)
+        self.nonce = secrets.token_hex(16)              # OWNER's content: this invocation's own, independent of the folder name's token
         self.tag = ff.servbot_tag() if a.tag is None else a.tag
         self.prefix = ff.run_prefix(KEY_PREFIX, self.token, self.tag)
         self.key = ff.tagged_key(self.prefix, 1, self.tag)
@@ -221,9 +222,9 @@ class Build:
 
     def stage(self, pack, jobsh):
         # the intent first: a lost or cancelled reply may still have made the folder, so cleanup() reconciles it (OWNER holds this run's
-        # token, written by the same command right after the mkdir; a pre-existing folder of the same name fails the mkdir and never gets it)
+        # nonce, written by the same command only after its own mkdir succeeded; a pre-existing folder of the same name fails the mkdir and never gets it)
         self.creating = True
-        rc, out, err = self.rem.text(f"mkdir -p -- {ff.q(self.runs)} && mkdir -- {ff.q(self.dir)} && printf '%s\\n' {self.token} > {ff.q(self.dir + '/' + OWNER)}"
+        rc, out, err = self.rem.text(f"mkdir -p -- {ff.q(self.runs)} && mkdir -- {ff.q(self.dir)} && printf '%s\\n' {self.nonce} > {ff.q(self.dir + '/' + OWNER)}"
                                      f" && cd -- {ff.q(self.dir)} && pwd -P", timeout=60)
         if rc != 0 or out.strip() != self.dir:
             raise ff.FarmError(f"cannot create the run folder {self.dir} (exit {rc}): {(err or out).strip()[:200]}")
@@ -358,11 +359,11 @@ class Build:
         return problems
 
     def reconcile(self):
-        """The mkdir's reply was lost or cancelled: delete the run folder only if its OWNER file holds this run's token (it was made by this
-        run); no folder: nothing to do; a folder without it (a name collision, or this run's mkdir cut off before OWNER was written): kept,
+        """The mkdir's reply was lost or cancelled: delete the run folder only if its OWNER file holds this run's nonce (it was made by this
+        run; the nonce is in no name, so a folder that holds its own name's token is not taken for this run's); no folder: nothing to do; a folder without it (a name collision, or this run's mkdir cut off before OWNER was written): kept,
         and expire_stale() of a later run deletes it after STALE_MIN minutes. -> problems."""
         d, own = ff.q(self.dir), ff.q(self.dir + "/" + OWNER)
-        rc, out, err = self.rem.text(f"if [ ! -e {d} ]; then echo absent; elif [ \"$(cat -- {own} 2>/dev/null)\" = {self.token} ]; then "
+        rc, out, err = self.rem.text(f"if [ ! -e {d} ]; then echo absent; elif [ \"$(cat -- {own} 2>/dev/null)\" = {self.nonce} ]; then "
                                      f"rm -rf -- {d}; if [ -e {d} ]; then echo stuck; else echo removed; fi; else echo foreign; fi", timeout=300)
         what = out.strip()
         if rc != 0 or what not in ("absent", "removed", "foreign"):
