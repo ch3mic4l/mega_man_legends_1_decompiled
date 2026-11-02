@@ -2544,8 +2544,11 @@ void func_80105790(StgRec *arg0) {
 #ifdef NON_MATCHING
 extern s16 D_8011AB24[];
 extern s16 D_8011AB5C[];
-extern u16 D_8011ABA4[];
-extern u8 D_8011ABA6[];
+typedef struct {
+    u16 count;
+    u8 parts[6];
+} StgWalkerStage;
+extern StgWalkerStage D_8011ABA4[];
 void func_80106F6C(StgRec *);
 
 typedef struct {
@@ -2615,8 +2618,8 @@ void func_801058E4(StgRec *obj) {
         tail->f386 = 0;
         tail->end.brightness = 0x45F;
         tail->f380 |= 0x200;
-        tail->f380 &= ~0x400;
         tail->end.sequence += 2;
+        tail->f380 &= ~0x400;
         actor->pos.x = D_8011AB5C[0];
         actor->pos.y = D_8011AB5C[1];
         actor->pos.z = D_8011AB5C[2];
@@ -2665,7 +2668,7 @@ store_speed1:
                 tail->end.waypoint += 8;
                 actor->f0B = 0;
                 actor->state++;
-                tail->f384 = D_8011ABA4[0];
+                tail->f384 = D_8011ABA4[0].count;
             }
         } else if ((s16)tail->f384 == 2) {
             if (tail->f386 == 0) func_80106C90((StgRec *)actor);
@@ -2700,12 +2703,12 @@ store_speed2:
                 tail->f384 = count;
                 if (((u32)count << 16) == 0) {
                     component_index = 0;
-                    while (D_8011ABA6[actor->f0B * 8 + component_index] != 0xFF) {
-                        ((u8 *)actor)[0xFB + (D_8011ABA6[actor->f0B * 8 + component_index] << 2)] = 0;
+                    while (D_8011ABA4[actor->f0B].parts[component_index] != 0xFF) {
+                        actor->parts[D_8011ABA4[actor->f0B].parts[component_index]].status = 0;
                         component_index++;
                     }
                     actor->f0B++;
-                    if (actor->f0B < 4) tail->f384 = D_8011ABA4[actor->f0B * 4];
+                    if (actor->f0B < 4) tail->f384 = D_8011ABA4[actor->f0B].count;
                 }
             }
         }
