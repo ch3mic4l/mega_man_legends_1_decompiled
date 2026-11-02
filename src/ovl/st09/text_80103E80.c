@@ -962,17 +962,16 @@ void func_80105658(ObjHdr *obj) {
     *(u32 *)((u8 *)tail + 0x14) = 0; /* PS1-layout */
 }
 
-/* Initializes the actor's flags, collision tail and hit points from its kind
- * record, then places it 0x32 above the ground and starts animation 0x0C.
- * It also records the scratchpad byte in the per-slot stage table. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_func_80105870.c); not matched, 17 differing lines (docs/hard-m7-stageasm49.md). */
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_80036478(u8 *, u8, u32);
 extern u8 D_8011E948[];
 extern u8 D_8011E949[];
 extern u8 D_8011DEE4[];
 
+
+/* Initializes the actor's flags, collision tail and hit points from its kind
+ * record, then places it 0x32 above the ground and starts animation 0x0C.
+ * It also records the scratchpad byte in the per-slot stage table. */
 void func_80105870(StgRec *actor) {
     s32 hit_points;
 
@@ -981,19 +980,20 @@ void func_80105870(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
     actor->f00 |= 2;
     D_8011E948[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
-    D_8011E949[(s8)actor->f0D * 2] = 0;
+    D_8011E949[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
     *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x380) = 1; /* PS1-layout */
-    actor->sub.flags = 0xEE;
     *(u32 *)((u8 *)actor + 0x37C) = 0x1000; /* PS1-layout */
+    *(u32 *)((u8 *)actor + 0x380) = 1; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x384) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x35C) = 0; /* PS1-layout */
-    *(u32 *)((u8 *)actor + 0x360) = 0; /* PS1-layout */
+    ((StgWords35C *)((u8 *)actor + 0x35C))->w0 = 0; /* PS1-layout; member stores: raw u32 stores at +0x35C/+0x360 give 6 differing lines (gcc 2 alias) */
+    ((StgWords35C *)((u8 *)actor + 0x35C))->w4 = 0; /* PS1-layout */
+    actor->sub.flags = 0xEE;
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f78 = PS1_A(D_8011DEE4);
     actor->f10 = 0;
@@ -1009,6 +1009,3 @@ void func_80105870(StgRec *actor) {
     func_800322A8((u8 *)actor, 0xC, 0);
     actor->f15E = 0x4210;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", func_80105870);
-#endif

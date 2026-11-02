@@ -1,13 +1,13 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_80102104` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__func_80102104): the setup of a stage record
+/* Equivalence test of `func_80102104` of the st0e overlay (src/ovl/st0e/text_8010148C.c; the C symbol of the PC build is st0e__func_80102104): the setup of a stage record
  * that ends in the per-frame handler func_801021D4.
  * The asm (func_80102104.s of the matching build's split, 0xDC bytes), in order, s0 = the record:
  *   - halfwords +0x54 and +0x58 = 0; byte +0 = byte +0 | 2 (stored in the delay slot of the call); func_8002F9C4(rec, 0);
  *   - word +0x158 = 0x02000200; word +0x15C = 0x200 (a whole word, over +0x15E); the byte +2 is the index into the pointer table D_80098844 (one PS1 address per type); the type
  *     record's byte +8 is read (unsigned) as a2; halfword +0x15E = 0x4210; bytes +8 and +0x74 = 1; words +0x78 and +0x10 = D_801102C8 (a PS1 address); byte +0xAC = 0;
  *     halfwords +0x6E, +0xB0, +0xB2 = a2; func_800322A8(rec, 0, 0);
- *   - halfwords +0x46, +0x44, +0x48 = 0; halfword +0x4E = 0x30 (stored in the delay slot of the call); func_801021D4(rec, a1, a2) with a1 and a2 left unset (the callee ignores them: the
- *     recording double logs 0, 0).
+ *   - halfwords +0x46, +0x44, +0x48 = 0; halfword +0x4E = 0x30 (stored in the delay slot of the call); func_801021D4(rec) through an unprototyped declaration, a1 and a2 left as
+ *     they are (the callee never reads them: the recording double logs 0, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the three callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; a test double of
  * pc_functest only; func_801021D4 is C in the same translation unit, so the double needs FUNCTEST_OVL_DOUBLES): one log record per call (arguments as RAM offsets, a snapshot of the record
@@ -86,8 +86,10 @@ static void log_call(Log *l, const u8 *ram, int kind, long long a, long long b, 
 static long long gen(int kind, long long a, long long b, long long c) {
     if (kind == FTG_F9C4)
         log_call(&clog, ps1ram, kind, hoff((const void *)(intptr_t)a), hoff((const void *)(intptr_t)b), 0);
-    else if (kind == FTG_22A8 || kind == FTG_ST0E_21D4)
+    else if (kind == FTG_22A8)
         log_call(&clog, ps1ram, kind, hoff((const void *)(intptr_t)a), b, c);
+    else if (kind == FTG_ST0E_21D4) /* called with the record alone (the callee never reads a1/a2): log 0, 0 as the model does */
+        log_call(&clog, ps1ram, kind, hoff((const void *)(intptr_t)a), 0, 0);
     else
         log_call(&clog, ps1ram, -kind, a, b, c);
     return 0;

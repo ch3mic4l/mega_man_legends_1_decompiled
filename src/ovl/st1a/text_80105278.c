@@ -424,20 +424,21 @@ void func_80105DA0(StgRec *rec) {
     }
 }
 
-/* One-shot (f10 == 0): sets D_800B55F8 to 0x30 and D_800BBB38 to 3, clears bit 1 of the player's f00 and of the byte at the
- * address held at +0x54, sets bit 1 of the byte at the address in f28 and calls func_80106F38 with 0xD. Every call runs func_80107110(3). */
+/* A stage-event step. On its first tick (f10 == 0) it sets D_800B55F8 = 0x30 and D_800BBB38 = 3, clears bit 1 of the player's
+ * f00 and of the flag byte whose address is at +0x54, sets bit 1 of the byte at f28 and calls func_80106F38(0xD). Every tick
+ * runs func_80107110(3). Which event this is, is not known. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: MATCHING only with the mask ~2 held in a register (a parked local or an inline-helper parameter, D4, review
+ * m7-stagesingle4 r1); the direct clears below are the PC body, the PS1 build is INCLUDE_ASM. Equivalence proof: the same
+ * clears were byte-identical at 7e9ae9f3e (the helper form); no functest. */
 void func_80105DD8(StgRec *rec) {
     PL_WORK *pl;
-    s32 mask;
 
     if (rec->f10 == 0) {
         pl = (PL_WORK *)D_800B51B0;
         D_800B55F8 = 0x30;
-        mask = -3;
-        pl->f00 &= mask;
-        *PS1_P(u8, *(u32 *)((u8 *)rec + 0x54)) &= mask; /* PS1-layout: a word over f54 and f56 */
+        pl->f00 &= ~2;
+        *PS1_P(u8, *(u32 *)((u8 *)rec + 0x54)) &= ~2; /* PS1-layout: a word over f54 and f56 */
         *PS1_P(u8, rec->f28) |= 2;
         D_800BBB38 = 3;
         func_80106F38(0xD);
@@ -808,19 +809,19 @@ void func_801066A0(StgRec *record) {
 INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80105278", func_801066A0);
 #endif
 
-/* One-shot (f10 == 0): clears bit 1 of the player's f00 and of the byte at the address in f24, sets bit 1 of the bytes at the
- * addresses in f28 and f2C, and calls func_80106F38 with 0x10. */
+/* A stage-event step that acts only on its first tick (f10 == 0): it clears bit 1 of the player's f00 and of the flag byte at
+ * f24, sets bit 1 of the bytes at f28 and f2C and calls func_80106F38(0x10). Which event this is, is not known. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant -3 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* FUNCTIONAL: MATCHING only with the mask ~2 held in a register (a parked local or an inline-helper parameter, D4, review
+ * m7-stagesingle4 r1); the direct clears below are the PC body, the PS1 build is INCLUDE_ASM. Equivalence proof: the same
+ * clears were byte-identical at 7e9ae9f3e (the helper form); no functest. */
 void func_8010693C(StgRec *rec) {
     PL_WORK *pl;
-    s32 mask; /* the -3 held in a register: the plain `&= ~2` changes 11 lines (andi 0xFD) */
 
     if (rec->f10 == 0) {
         pl = (PL_WORK *)D_800B51B0;
-        mask = -3;
-        pl->f00 &= mask;
-        *PS1_P(u8, rec->f24) &= mask;
+        pl->f00 &= ~2;
+        *PS1_P(u8, rec->f24) &= ~2;
         *PS1_P(u8, rec->f28) |= 2;
         *PS1_P(u8, rec->f2C) |= 2;
         func_80106F38(0x10);
