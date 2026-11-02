@@ -5560,7 +5560,7 @@ extern u8 D_80118520[];
  * D_80098844[f02] it takes byte 8 << 4 for f6E, fB0 and fB2, byte 0xB for f354.z and byte 0xC for f35C. pos.y = func_80048E6C(rec)
  * and f20 = pos.y << 16; f08 = 1, f09, state and f0B = 0; f15E = 0x4210; func_800322A8(rec, 5, 0); sub.f4 = 0xB4, sub.f6 = 0, bit 0
  * set in sub.flags; f354.w, f35E, f350 and the words at +0x368, +0x36C, +0x378 and +0x37C are cleared and pos is copied to +0x398. */
-void func_8010F310(StgRec *rec) {
+void Stg_ground_obj_init(StgRec *rec) {
     s32 m;
     s32 h;
 

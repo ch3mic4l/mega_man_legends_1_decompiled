@@ -1567,9 +1567,9 @@ void Stg_anim_start(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-void func_8012D61C(StgAnim *);
+void Stg_anim_palette_step(StgAnim *);
 /* Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls func_8012D810 on the record and, if it returns nonzero,
- * func_800319F4(record). func_8012D61C(record) is called in every case. */
+ * func_800319F4(record). Stg_anim_palette_step(record) is called in every case. */
 void func_8012D5B4(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < arg0->f0D) {
@@ -1577,7 +1577,7 @@ void func_8012D5B4(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_8012D61C((StgAnim *)arg0);
+    Stg_anim_palette_step((StgAnim *)arg0);
 }
 
 extern u16 D_80137CF4[];
@@ -1587,7 +1587,7 @@ extern u16 D_80137CF8[];
 /* The palette step of an animation slot (called by func_8012D5B4 after the tick): the table entry D_80137CF4[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
  * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). A zero entry_ticks traps (break 7) in the asm; the game never gives one. */
-void func_8012D61C(StgAnim *a) {
+void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];

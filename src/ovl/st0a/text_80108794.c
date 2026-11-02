@@ -1170,7 +1170,7 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010A02C);
 /* While f32E is nonzero: counts the byte f330 down (at 0 calls func_8001A050 with sound id 0xDB and pos, and reloads 0x30), moves by f44 along the
  * heading f56 + 0x800 (func_8002FFC4), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
  * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
-void func_8010A350(StgRec *rec) {
+void Stg_timed_retreat_step(StgRec *rec) {
     StgSub2E8 *sub = (StgSub2E8 *)((u8 *)rec + 0x2E8); /* PS1-layout */
     s32 height;
 
@@ -1679,8 +1679,8 @@ INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B444);
 
 #ifdef NON_MATCHING
 s16 func_80030D30(s16 *, s16 *, s16, s16, s16);
-void func_8010B710(StgRec *, s16, s16);
-void func_8010B768(StgRec *, s16, s16);
+void Stg_step_angle_away(StgRec *, s16, s16);
+void Stg_step_angle_toward(StgRec *, s16, s16);
 void func_8010B7C0(StgRec *, s16, s16);
 void func_8010B804(StgRec *, s16, s16);
 /* Turn the stored pitch toward its target in steps of 0x20. When the watched
@@ -1695,12 +1695,12 @@ void func_8010B548(StgRec *r) {
             target = r->f368 & 0xfff;
             current = r->f328 & 0xfff;
             if (target < 0x800) {
-                if (current >= 0x800 && current < 0xfff) func_8010B710(r, target, current);
-                else func_8010B768(r, target, current);
+                if (current >= 0x800 && current < 0xfff) Stg_step_angle_away(r, target, current);
+                else Stg_step_angle_toward(r, target, current);
             }
             if (target >= 0x800 && target < 0xfff) {
-                if (current < 0x800) func_8010B710(r, target, current);
-                else func_8010B768(r, target, current);
+                if (current < 0x800) Stg_step_angle_away(r, target, current);
+                else Stg_step_angle_toward(r, target, current);
             }
         }
     } else {
@@ -1730,7 +1730,7 @@ void func_8010B548(StgRec *r) {
 INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010B548);
 #endif
 
-void func_8010B710(StgRec *rec, s16 target, s16 current) {
+void Stg_step_angle_away(StgRec *rec, s16 target, s16 current) {
     s32 signed_distance = target - current;
     u32 distance;
 
@@ -1746,7 +1746,7 @@ void func_8010B710(StgRec *rec, s16 target, s16 current) {
     }
 }
 
-void func_8010B768(StgRec *rec, s16 target, s16 current) {
+void Stg_step_angle_toward(StgRec *rec, s16 target, s16 current) {
     s32 signed_distance = target - current;
     u32 distance;
 

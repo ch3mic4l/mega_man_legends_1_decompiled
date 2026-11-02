@@ -669,7 +669,7 @@ D10: 92 (device named in each table row above). D5: 22, of which 17 have no sibl
 
 ### Addendum 1 (devsweep3 r1: the r2 review's P2, `.team/m7-devsweep2r2-review.md`)
 
-`st03:func_801134F4` and the `Stg_anim_palette_step` copies of st08, st0b, st17 and st1d were restored for their shared frame slot, but each stores the red/green result to the halfword
+`st03:Stg_anim_palette_step` and the `Stg_anim_palette_step` copies of st08, st0b, st17 and st1d were restored for their shared frame slot, but each stores the red/green result to the halfword
 and then reads it back and ORs the blue in (the original has one `sh`): an intermediate store. The one-store forms (`red | green | blue` as one expression, in the four operand orders tried)
 leave 19-23 lines differing (st03 measured), so all five went back to FUNCTIONAL (`NON_MATCHING` + `INCLUDE_ASM`; `make check` byte-identical, no new census sites).
 The grep for the same pattern (two consecutive stores to one lvalue, the second reading it) over `src/` finds only these five; the r2 restores with a one-store form (st00, st0d, st14, st15, st16, st1a copies) keep their frame-slot rows. Their sibling comments still name the five, whose asm has the same frame.

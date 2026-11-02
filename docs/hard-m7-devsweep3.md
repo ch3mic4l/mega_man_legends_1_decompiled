@@ -33,7 +33,7 @@ New from the merge (item 2): only `func_8011925C`; `devicelint --tree src` after
 
 ## Addendum 1 (the devsweep2 r2 review P2)
 
-Done first, in `321950391`; the rows are in `docs/hard-m7-devsweep2.md` ("Addendum 1"): `st03:func_801134F4` and the four `Stg_anim_palette_step` copies (st08, st0b, st17, st1d) are FUNCTIONAL again
+Done first, in `321950391`; the rows are in `docs/hard-m7-devsweep2.md` ("Addendum 1"): `st03:Stg_anim_palette_step` and the four `Stg_anim_palette_step` copies (st08, st0b, st17, st1d) are FUNCTIONAL again
 (an intermediate halfword store); no other two-store site in `src/`.
 
 ## The farm's "no result" on j76 and j79 (item 3)

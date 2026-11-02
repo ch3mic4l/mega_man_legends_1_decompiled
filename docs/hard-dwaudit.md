@@ -164,7 +164,7 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `ovl/st05/text_8010C8A0.c` | `func_8010FAA0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
 | `ovl/st05/text_80110214.c` | `func_8011061C` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st05/text_80110214.c` | `func_8011070C` | back to `INCLUDE_ASM` (figures in the table above) |
-| `ovl/st05/text_8012BD2C.c` | `func_8012D61C` | MATCHING again (m7-stagerule1 F68: the st00 one-store body with the parameter typed `StgAnim *`; functest `st05_func_8012D61C` kept) |
+| `ovl/st05/text_8012BD2C.c` | `func_8012D61C` | MATCHING again (m7-stagerule1 F68: the st00 one-store body with the parameter typed `StgAnim *`; functest `st05_Stg_anim_palette_step` kept) |
 | `ovl/st05/text.c` | `func_80101A70` | back to `INCLUDE_ASM` (figures in the table above) (file also in lane6's diff, other functions: merge conflict mine) |
 | `ovl/st06/text_80107B94.c` | `func_8010B6E0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
 | `ovl/st06/text_80107B94.c` | `func_8010B9E8` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
@@ -209,4 +209,4 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `ovl/st1c/text.c` | `func_80102780` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
 | `ovl/st1c/text.c` | `func_80102A88` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
 
-Totals (after the orchestrator note on E3): 35 MATCHING with the device dropped, 20 INCLUDE_ASM, 2 FUNCTIONAL (st05 func_8012D61C; main func_8005D8C4, which went back to INCLUDE_ASM first and broke Player_hit_react on the farm), 1 stale, 4 left for swfix; the rest of the table is as shown. Time spent on the family: the form was found in the first 30 minutes; the other devices got no permuter run here (their figures are the r1 ones above), the farm was not used.
+Totals (after the orchestrator note on E3): 35 MATCHING with the device dropped, 20 INCLUDE_ASM, 2 FUNCTIONAL (st05 Stg_anim_palette_step; main func_8005D8C4, which went back to INCLUDE_ASM first and broke Player_hit_react on the farm), 1 stale, 4 left for swfix; the rest of the table is as shown. Time spent on the family: the form was found in the first 30 minutes; the other devices got no permuter run here (their figures are the r1 ones above), the farm was not used.

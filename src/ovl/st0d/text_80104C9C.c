@@ -2059,7 +2059,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
  * 0, 1 or 4, the row count at +0x8B is 3, 6 or 6, +0x93 is 1, 1 or 2 and the word at +0x98 is 0x2E808080 (kind 0) or 0x2E404040; +0x89 is
  * 0x3F and +0x8A is actor->f01. Each row has 8 entries whose first word is entry_val, plus 8 for each further row. Any other kind releases
  * the record (func_80031824) and returns NULL. Returns the record. */
-u8 *func_801085AC(StgRec *actor, s8 kind, s32 entry_val) {
+u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
     u8 *row;

@@ -1384,7 +1384,7 @@ extern u16 D_80107D78[], D_80107D7A[], D_80107D7C[]; /* a table of {u16 palette 
 /* The same palette step as the other overlays' Stg_anim_palette_step, on this overlay's table. */
 /* The record is viewed through arg0 at each use: a StgAnim *a local copy compiles the argument register differently (12 differing lines). */
 void func_80105E60(StgRec *arg0) {
-    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:func_801134F4, st05:func_8012D61C (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
+    /* unused frame slot shared with the sibling functions st00:Stg_anim_palette_step, st03:Stg_anim_palette_step, st05:Stg_anim_palette_step (in other stage overlays): the same 48 B frame, registers saved at sp+40, unused local area sp+16..39, sp+44..47 */
     s32 pad[4]; /* unused locals: the original frame is larger */
     s32 base = D_80107D78[((StgAnim *)arg0)->script_id * 3];
     s32 fade = D_80107D7C[((StgAnim *)arg0)->script_id * 3];

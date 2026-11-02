@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the symbols, scratchpad offsets and values derived by hand from the asm. */
-/* Equivalence test of `func_8010037C(void)` of the st0a overlay (src/ovl/st0a/text.c, MATCHING again since m7-stagerule1; the C symbol of the PC build is st0a__func_8010037C):
+/* Equivalence test of `Stg_entry_setup(void)` of the st0a overlay (src/ovl/st0a/text.c, MATCHING again since m7-stagerule1; the C symbol of the PC build is st0a__Stg_entry_setup):
  * the stage entry set-up. The asm, in its order (idx = the signed byte D_800C1B61, place = the signed byte D_800C356D, rows of the rect table at
  * 0x80164004 are 8 bytes: x, y, w, h, word):
  *   - func_80022FD4(the table at the word D_8011499C[idx]);
@@ -27,7 +27,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0a__func_8010037C(void);
+void st0a__Stg_entry_setup(void);
 
 #define O_IDX 0x000C1B61u    /* D_800C1B61 */
 #define O_PLACE 0x000C356Du  /* D_800C356D */
@@ -360,7 +360,7 @@ static void run_case(const Case *c, const u8 *saved, const u8 *saved_scr, int ch
     g_log = cl;
     g_case = c;
     install();
-    st0a__func_8010037C();
+    st0a__Stg_entry_setup();
     uninstall();
     if (check) {
         FT_CHECK(same_log(lg, cl));
@@ -380,7 +380,7 @@ static void run_case(const Case *c, const u8 *saved, const u8 *saved_scr, int ch
     }
 }
 
-void functest_st0a_func_8010037C(void) {
+void functest_st0a_Stg_entry_setup(void) {
     u8 *saved = malloc(PS1_RAM_SIZE);
     u8 *saved_scr = malloc(PS1_SCRATCH_SIZE);
     Log *lg = malloc(sizeof(Log)), *ml = malloc(sizeof(Log)), *cl = malloc(sizeof(Log));
@@ -423,7 +423,7 @@ void functest_st0a_func_8010037C(void) {
     g_log = cl;
     g_case = cs;
     install();
-    st0a__func_8010037C();
+    st0a__Stg_entry_setup();
     uninstall();
     FT_CHECK(cl->n == 5);
     FT_CHECK(cl->c[0].kind == K_22 && cl->c[0].v[0] == 0x100000);
@@ -457,7 +457,7 @@ void functest_st0a_func_8010037C(void) {
     }
     for (f = 1; f <= NFLAW; f++) {
         if (diff[f] < 3) {
-            printf("st0a_func_8010037C: flaw %d differs on only %d cases\n", f, diff[f]);
+            printf("st0a_Stg_entry_setup: flaw %d differs on only %d cases\n", f, diff[f]);
         }
         FT_CHECK(diff[f] >= 3);
     }

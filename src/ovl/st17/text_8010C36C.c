@@ -294,7 +294,7 @@ typedef struct {
 PS1_LAYOUT(StgPointsExt, 0x158);
 
 void func_80036478(u8 *, u8, u32);
-u8 *func_80101B58(StgRec *, s8, u8 *);
+u8 *Stg_row_table_alloc(StgRec *, s8, u8 *);
 extern u32 D_8009884C;
 /* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
 typedef struct {
@@ -311,7 +311,7 @@ extern StgOfs D_8011BE40[];
  * +0xB8 + i * 2, clears the two words of links[i] and sets the byte f130[i] to 0xFF. fB0, fB2 and
  * f6E get the sum of the halfwords at +0xB8, +0xBA, +0xBC and +0xCA. Then calls func_8010EBC0(arg0,
  * arg1, 0xC, 0x4210), fills 16 points at +0x20 with D_8011BE40[i] + pos, stores ent[9] at +0x1E,
- * func_80105A0C(arg0, 0, arg1 + 0x20) at +0xC and the address of func_80101B58(arg0, 1, arg1 +
+ * func_80105A0C(arg0, 0, arg1 + 0x20) at +0xC and the address of Stg_row_table_alloc(arg0, 1, arg1 +
  * 0x38) at +0x10, sets the halfword at +0x14 to 2, clears the counters and flags of the buffer (+4,
  * +8, +0x18, +0x1A, +0x1F, +0x13C..+0x142, +0x144), calls func_80036478 on arg1 + 0x148, and sets
  * fAD = 0xFF, f08 = 1 and zeroes f0C, f44, f46, f48, f4C, f4E, f50, f78, fAC, f09, state and f0B. */
@@ -368,7 +368,7 @@ void func_8010C994(StgRec *arg0, s32 *h) {
     }
     *(u8 *)((u8 *)arg1 + 0x1E) /* PS1-layout */ = ent[9]; /* PS1-layout */
     *(s32 *)((u8 *)arg1 + 0xC) /* PS1-layout */ = func_80105A0C(arg0, 0, (u8 *)arg1 + 0x20); /* PS1-layout */
-    *(s32 *)((u8 *)arg1 + 0x10) /* PS1-layout */ = PS1_A(func_80101B58(arg0, 1, (u8 *)arg1 + 0x38)); /* PS1-layout */
+    *(s32 *)((u8 *)arg1 + 0x10) /* PS1-layout */ = PS1_A(Stg_row_table_alloc(arg0, 1, (u8 *)arg1 + 0x38)); /* PS1-layout */
     arg1->pts.f14 = 2;
     *(s16 *)((u8 *)arg1 + 0x18) /* PS1-layout */ = 0;
     *(s16 *)((u8 *)arg1 + 0x1A) /* PS1-layout */ = 0;
@@ -3309,7 +3309,7 @@ PS1_LAYOUT(St17P16, 16);
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
  * func_80037634, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
-void func_801128C4(StgRec *r) {
+void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;

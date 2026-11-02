@@ -2451,7 +2451,7 @@ extern u8 D_8011E0E4[];
  * the byte 8 << 4 (into f6E, fB0, fB2) and the bytes 11 and 12 (into f354.z and f35C). Sets pos.y to the ground height (func_80048E6C),
  * starts animation 5 (func_800322A8), sets the sub-record f4 = 180 and its flag bit 0, clears f350, f354.w and the words at +0x368, +0x36C,
  * +0x378 and +0x37C and saves pos at +0x398. */
-void func_8010E7BC(StgRec *rec) {
+void Stg_ground_obj_init(StgRec *rec) {
     s32 m;
     s32 h;
 

@@ -1319,7 +1319,7 @@ void func_8010E6A8(ObjHdr *h) {
  * f6E, fB0 and fB2) and the bytes 0xB and 0xC (f354.z and f35C). Sets pos.y to the ground height (func_80048E6C), f08 to 1, f09 and the
  * state to 0, calls func_800322A8(rec, 5, 0), sets the sub-record f4 = 0xB4, f6 = 0 and flag bit 0, clears f350, f354.w, f35E and the words
  * at +0x368, +0x36C, +0x378 and +0x37C, and saves pos at +0x398. */
-void func_8010E9E4(StgRec *rec) {
+void Stg_ground_obj_init(StgRec *rec) {
     s32 m;
     s32 h;
 

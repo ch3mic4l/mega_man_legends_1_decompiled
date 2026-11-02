@@ -62,8 +62,8 @@ extern u32 D_80114A18[], D_80114A40[]; /* 40-byte and 8-byte records, passed on 
 /* Draw set-up of the title entry D_800C1B61 selects: its rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, the clear area to 0x4C, a word of the entry's table to 0x50; then the spawn list and
  * the block and record the entry's tables name are started (as st01's Stg_entry_setup). MATCHING since m7-stagerule1 (F354) with the body of
- * its MATCHING st11 sibling func_8010011C, which reads D_800C1B61 again at each use; equivalence test (kept): src/pc/functest/st0a_func_8010037C.c. */
-void func_8010037C(void) {
+ * its MATCHING st11 sibling func_8010011C, which reads D_800C1B61 again at each use; equivalence test (kept): src/pc/functest/st0a_Stg_entry_setup.c. */
+void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
     s32 entry;

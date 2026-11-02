@@ -378,7 +378,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
 /* Allocates a record with func_80031418 (NULL when none) and, for kind 0, 1 or 3, fills it in: the table at +0x88 gets its
  * constants by kind and, for each row, eight 16-byte entries whose first word is entry_val (+8 per row). Any other kind frees the
  * record with func_80031824 and returns NULL. Otherwise returns the record. */
-u8 *func_80101B58(StgRec *actor, s8 kind, u8 *entry_val) {
+u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, u8 *entry_val) {
     u8 *rec;
     u8 *table;
     u8 *row;

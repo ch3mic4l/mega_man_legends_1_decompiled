@@ -614,16 +614,16 @@ void func_8010FA88(StgRec *arg0, void *cur) {
 }
 
 extern StgPos D_801163A4[]; /* eight-byte offsets, one per position */
-u8 *func_80108478(StgRec *, s8, s32);
+u8 *Stg_row_table_alloc(StgRec *, s8, s32);
 
-/* Sets up a timer record of the st0a stage object: asks func_80108478 for an object of kind 3 built on the record's six positions
+/* Sets up a timer record of the st0a stage object: asks Stg_row_table_alloc for an object of kind 3 built on the record's six positions
  * (its address goes to f14, its byte 0x0C is set to 0x3F), then fills the six positions with the owner's position plus the
  * matching offset of the table D_801163A4. rec: the owner object; timer: its timer record. What the six points mark is not
  * known, so the name stays. */
 void func_8010FBD0(StgRec *rec, StgTimerRec *timer) {
     s8 i = 0; /* signed byte counter (D9): the asm sign-extends it (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,6`, `sll`/`sra 21` for the entry offset) */
 
-    timer->f14 = PS1_A(func_80108478(rec, 3, PS1_A(timer->positions)));
+    timer->f14 = PS1_A(Stg_row_table_alloc(rec, 3, PS1_A(timer->positions)));
     PS1_P(u8, timer->f14)[0xC] = 0x3F;
     for (; i < 6; i++) {
         timer->positions[i] = rec->pos;
@@ -2110,7 +2110,7 @@ void func_80113888(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 
 /* The set-up of a shot (the same function as st05's Stg_shot_init, with a different store order): aim from the player's heading or the shot's own, spread by a random amount, velocity from the unit vector. */
-void func_801131C4(StgRec *r) {
+void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
     MATRIX *mtx;

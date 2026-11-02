@@ -1874,7 +1874,7 @@ extern u8 D_8010A484[];
  * is set or D_800B56B7 < 3). When bit 6 is set, f1C/f20/f24 also advance by those words times 0x1C0. The position words >> 16 go to pos, fAC..fB0;
  * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from func_80037634, adds 1 to f08, calls func_80107DBC,
  * Stg_near_obj_register, and plays sound 0x120 at the position. */
-void func_801076F8(StgRec *rec) {
+void Stg_shot_init(StgRec *rec) {
     SVECTOR rot;
     VECTOR scale;
     MATRIX *m;

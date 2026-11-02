@@ -1297,8 +1297,8 @@ void Stg_anim_start(StgRec *arg0) {
     arg0->f08 = 1;
 }
 
-void func_801134F4(StgAnim *);
-/* f0D++; once f0C is below f0D (signed bytes), calls func_801136E8(rec) and, when it returns non-zero, func_800319F4(rec). Then func_801134F4(rec). */
+void Stg_anim_palette_step(StgAnim *);
+/* f0D++; once f0C is below f0D (signed bytes), calls func_801136E8(rec) and, when it returns non-zero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
 void func_8011348C(StgRec *arg0) {
     arg0->f0D++;
     if (arg0->f0C < arg0->f0D) {
@@ -1306,7 +1306,7 @@ void func_8011348C(StgRec *arg0) {
             func_800319F4((u8 *)arg0);
         }
     }
-    func_801134F4((StgAnim *)arg0);
+    Stg_anim_palette_step((StgAnim *)arg0);
 }
 
 extern u16 D_8011C758[];
@@ -1318,7 +1318,7 @@ void func_800176DC(void *, void *, s32);
  * word count and blend flag. Blend the image at +0x14 toward +0x18 by f0D/f0C
  * per 5-bit channel, with bit 15 set; without blending, copy 32-byte blocks
  * from +0x14 only at tick zero. */
-void func_801134F4(StgAnim *a) {
+void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
     s32 pad[4];
