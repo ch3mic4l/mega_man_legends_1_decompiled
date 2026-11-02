@@ -2029,17 +2029,15 @@ void func_8010BE60(ObjHdr *h) {
 void func_8010C0A0(StgRec *);
 extern u32 D_8009884C;
 
-/* Initialises a multi-part record: sets bits 0x42 of f00, runs func_8002F9C4, sets the words at f158 and +0x15C to 0x2800280 and 0x280,
- * f15E to 0 and 15 halfwords at stride 8 (+0x186..+0x1F6) to 0x4210, sets f64 = 0xC, f66 = 0x400, f56 = 0xC00 and clears most of the block
- * at +0x440 (calling func_80036478 on +0x464 with 0 and -0x320). Halfwords of that block (+0x486, +0x534) take byte 0xE << 5 of the entry
- * D_8009884C[f02] points to, and f6E/fB0/fB2 take its byte 8 << 5. Then f08 = 1, f09 = 0, the halfword over state and f0B is cleared,
- * animation 0 is started (func_800322A8) and func_8010C0A0 runs. */
+/* Initialiser of a multi-part record: sets bits 0x42 of f00, the 0x4210 brightness of the 15 entries from +0x186, f64/f66/f56, clears
+ * most of the +0x440 block and takes shades from the descriptor D_8009884C[f02] (bytes 0xE and 8, << 5). Then f08 = 1, f09 = 0,
+ * animation 0 starts (func_800322A8) and func_8010C0A0 runs. */
 void func_8010BECC(StgRec *rec) {
-    u8 *b = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
-    u8 *p;
+    u8 *blk = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
+    u8 *slot;
     s32 i;
-    s16 v;
-    u16 w;
+    s16 shade;
+    u16 base_shade;
 
     rec->f00 |= 0x42;
     func_8002F9C4((u8 *)rec, NULL);
@@ -2060,42 +2058,42 @@ void func_8010BECC(StgRec *rec) {
     rec->f58 = 0;
     *(u32 *)((u8 *)rec + 0x44) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout */
-    *(u16 *)b = 0x180C; /* PS1-layout */
-    *(u16 *)(b + 0xF2) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x4) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x8) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x14) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x18) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x50) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x54) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x60) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x64) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x80) = 0; /* PS1-layout */
-    *(u32 *)(b + 0x84) = 0; /* PS1-layout */
-    *(u16 *)(b + 0x40) = 0; /* PS1-layout */
-    *(u16 *)(b + 0xF6) = 0; /* PS1-layout */
-    for (i = 1, p = b + 4; i >= 0; i--, p -= 4) { /* PS1-layout */
-        *(u32 *)(p + 0xE8) = 0; /* PS1-layout */
+    *(u16 *)blk = 0x180C; /* PS1-layout */
+    *(u16 *)(blk + 0xF2) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x4) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x8) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x14) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x18) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x50) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x54) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x60) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x64) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x80) = 0; /* PS1-layout */
+    *(u32 *)(blk + 0x84) = 0; /* PS1-layout */
+    *(u16 *)(blk + 0x40) = 0; /* PS1-layout */
+    *(u16 *)(blk + 0xF6) = 0; /* PS1-layout */
+    for (i = 1, slot = blk + 4; i >= 0; i--, slot -= 4) { /* PS1-layout */
+        *(u32 *)(slot + 0xE8) = 0; /* PS1-layout */
     }
     for (i = 0; i < 6; i++) {
-        p = b + i * 0x10;
-        *(u32 *)(p + 0x90) = 0; /* PS1-layout */
-        *(u32 *)(p + 0x94) = 0; /* PS1-layout */
+        slot = blk + i * 0x10;
+        *(u32 *)(slot + 0x90) = 0; /* PS1-layout */
+        *(u32 *)(slot + 0x94) = 0; /* PS1-layout */
     }
-    func_80036478(b + 0x24, 0, -0x320); /* PS1-layout */
-    *(u16 *)(b + 0x42) = 0xC00; /* PS1-layout */
-    *(u16 *)(b + 0x44) = (u16)(rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
-    v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
-    *(u16 *)(b + 0xF0) = 0; /* PS1-layout */
-    *(u16 *)(b + 0xF4) = v; /* PS1-layout */
-    *(u16 *)(b + 0x46) = v; /* PS1-layout */
-    w = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] << 5; /* PS1-layout: entry of the table, byte +8 */
-    rec->f6E = w;
+    func_80036478(blk + 0x24, 0, -0x320); /* PS1-layout */
+    *(u16 *)(blk + 0x42) = 0xC00; /* PS1-layout */
+    *(u16 *)(blk + 0x44) = (u16)(rec->f56 + 0xC00) & 0xFFF; /* PS1-layout */
+    shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] << 5; /* PS1-layout: entry of the table, byte +0xE */
+    *(u16 *)(blk + 0xF0) = 0; /* PS1-layout */
+    *(u16 *)(blk + 0xF4) = shade; /* PS1-layout */
+    *(u16 *)(blk + 0x46) = shade; /* PS1-layout */
+    base_shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] << 5; /* PS1-layout: entry of the table, byte +8 */
+    rec->f6E = base_shade;
     rec->f78 = 0;
     rec->f10 = 0;
-    rec->fB0 = w;
-    rec->fB2 = w;
-    *(u16 *)(b + 0xF8) = (u16)rec->f6E; /* PS1-layout */
+    rec->fB0 = base_shade;
+    rec->fB2 = base_shade;
+    *(u16 *)(blk + 0xF8) = (u16)rec->f6E; /* PS1-layout */
     rec->f08 = 1;
     rec->f09 = 0;
     *(u16 *)((u8 *)rec + 0xA) = 0; /* PS1-layout: halfword over state and f0B */
