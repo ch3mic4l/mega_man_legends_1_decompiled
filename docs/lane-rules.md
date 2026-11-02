@@ -61,6 +61,12 @@ when a function your lane's own range changed conflicts with master, and name th
       (st0e `func_8010E8A0`).
     - Allowed: a `goto` retry loop in place of a structured loop when the structured form shapes codegen differently (st1a `func_8011CB80`);
       valid C, no UB. A short comment says why the loop is a `goto`.
+  - User 2026-11-01 (stagesingle2 r3 question):
+    - Allowed, with limits: a named constant local (`s32 step = 0x40;`) when the asm keeps that constant in its own register ahead of
+      the loop. The local has a real name, is set once at its declaration, is never reassigned, and stands where the asm uses that
+      register. Declare it `const` (devicelint D4 accepts that); if `const` breaks the match, a short comment says what the
+      constant means. Any other parked constant stays a device. Raised for st0b `func_80105118`, `func_801045F8`, st0a `func_8010BECC`,
+      `func_80111680`.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
