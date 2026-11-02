@@ -74,6 +74,18 @@ when a function your lane's own range changed conflicts with master, and name th
     - Prototypes follow the callers' asm: when every caller passes an argument the same way (`lbu` with no sign extension) and the callee
       matches either way, the shared prototype takes that type. `func_8005D844`'s third parameter is now `u8` in main and in both
       callers' declarations (st0b `func_80116728`, st17 `func_80115C24`). Overlays keep the shared prototype, never a private one.
+  - User 2026-11-02 (stagesingle1 r4 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: a named typed pointer (sub-record or whole record) used for one field access plus one pass as an argument to a callee whose
+      parameter has that type: two honest uses. A cast at the pass means the types disagree, so it is not covered: retype the callee's
+      parameter (prototypes follow the callers) or keep the old form. Raised for st08 `func_80105D54` (`StgSubHit`), st05 `func_80101420`.
+    - Allowed: reordering statements that read fields (field order), when no moved statement reads a field another moved statement writes
+      and no call or volatile access lies between them, so the order cannot be observed. Raised for st05 `func_8011B0B4` case 5.
+    - Unchanged (orchestrator, existing rule): a pointer used once, only to survive a call, stays the D7 device (st03 `func_8010AA28`,
+      `func_8010AB8C`).
+  - User 2026-11-02 (leftover1 r1 questions): a typed pointer that reads one field twice is one use, not two: the 2+ field-accesses rule
+    counts distinct fields (or one field plus one typed pass); shl_0d `func_800D8988` stays FUNCTIONAL. Logo `func_80011940`: a per-function
+    compiler setting (no gcse / `-fno-cse-follow-jumps` or similar) may be measured; keep it only on an exact MATCH with `make check` green
+    and no other logo function changed (D1 amendment, measure first).
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
