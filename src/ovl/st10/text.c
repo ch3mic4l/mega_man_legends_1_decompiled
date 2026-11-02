@@ -672,8 +672,9 @@ void func_8002C8CC(u8 *, s32, s32, s32);
 #ifdef NON_MATCHING
 s32 func_801020E0(StgRec *arg0);
 extern u32 D_80113E90[];
-/* Stg_actor_effect_step (proposed): saves the actor transform, dispatches its state, and advances animation
- * and timers. Mask 0x02 enables collision; mask 0x01 enables its effect. */
+/* Saves the actor transform before its state handler runs each frame.
+ * Advances animation, timers and collision, then draws the enabled effect
+ * from a shadow position lowered by 0x28. The two effect words are callee state. */
 void func_80101510(u8 *object) {
     StgRec *actor = (StgRec *)object;
     StgEffectStepTail *tail = (StgEffectStepTail *)((u8 *)actor + 0x348); /* PS1-layout */
