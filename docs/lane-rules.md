@@ -67,6 +67,13 @@ when a function your lane's own range changed conflicts with master, and name th
       register. Declare it `const` (devicelint D4 accepts that); if `const` breaks the match, a short comment says what the
       constant means. Any other parked constant stays a device. Raised for st0b `func_80105118`, `func_801045F8`, st0a `func_8010BECC`,
       `func_80111680`.
+  - User 2026-11-01 (stagesingle2 r1/r2 questions; the orchestrator's recommendations, user-approved):
+    - Frame gaps: no known per-function compiler setting adds unused frame space, so an unused frame area stays under the rule above. It is
+      allowed only as a slot that sibling functions' frames share at the same offsets (siblings named in the comment); a gap only one
+      function has stays FUNCTIONAL. Raised for st12 `func_801019EC` (0x10 unused at sp+0x10..0x1F) and st0b `func_80112D10` (0x28 against 0x18).
+    - Prototypes follow the callers' asm: when every caller passes an argument the same way (`lbu` with no sign extension) and the callee
+      matches either way, the shared prototype takes that type. `func_8005D844`'s third parameter is now `u8` in main and in both
+      callers' declarations (st0b `func_80116728`, st17 `func_80115C24`). Overlays keep the shared prototype, never a private one.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
