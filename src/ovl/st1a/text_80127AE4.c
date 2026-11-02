@@ -1728,10 +1728,6 @@ void func_8012ABE0(StgFx *fx) {
  * emitter's position with a random 0..15 offset on x and z, a heading mirrored about 0x40 (0x40 - emitter heading + random 0..14), a random
  * size (0x20..0x80, steps of 0x20) and its own owner pointer (+0x2C), runs the particle step `func_8012ABE0` once for each of the emitter's
  * pending steps (+0x26), clears them and restarts the counter at a random 0..3. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C is byte-identical on the PS1 (diff.py MATCH with the wrapper removed), but it stores f14 after the position (f20) and f28 before f2C,
- * while the asm stores f14 before f20 and f2C before f28 (m7-farmhits20 ruled the f14 placement a store-order device); in the asm's store order it is
- * 6 differing lines (score 180). Kept as the PC body, the PS1 build is INCLUDE_ASM; its byte identity is the equivalence proof (no functest). */
 void func_8012AD08(StgFx *emitter) {
     StgFx *fx; /* the new particle */
     s32 i;
@@ -1764,9 +1760,6 @@ void func_8012AD08(StgFx *emitter) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_8012AD08);
-#endif
 
 /* One texture rectangle of the table D_801393C0 (index: the effect record's byte 0x0C): top-left u, v and the width and height. */
 typedef struct {
