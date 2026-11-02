@@ -18,18 +18,19 @@
 #include "memmap.h"
 #include "ps1ptr.h"
 #include "runtime.h"
+#include "ovl/stgrec.h"
 
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-void st09__Stg_actor_fade_step(u8 *obj);
-void st0e__Stg_actor_fade_step(u8 *obj);
+void st09__Stg_actor_fade_step(StgRec *obj);
+void st0e__Stg_actor_fade_step(StgRec *obj);
 
 static const struct {
     const char *name;
-    void (*fn)(u8 *);
+    void (*fn)(StgRec *);
 } copies[] = {
     {"st09 Stg_actor_fade_step", st09__Stg_actor_fade_step},
     {"st0e Stg_actor_fade_step", st0e__Stg_actor_fade_step},
@@ -120,7 +121,7 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2]) {
     extra = 0;
     obj_host = o;
     ft_gen_hook = gen;
-    copies[cur].fn(o);
+    copies[cur].fn((StgRec *)o);
     ft_gen_hook = NULL;
 
     if (ncalls != 1 || extra != 0) {
