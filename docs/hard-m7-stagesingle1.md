@@ -39,7 +39,7 @@ whose record leaves no new angle.
 | 29 | st06 | `func_80117BF0` | 516 | 0 with D7; 19 inlined (504 / 516 B) | D7 single-use pointer; d7conv1 ruling: stays | n | excluded: D7 ruling |
 | 30 | st03 | `func_8010B6D0` | 268 | 23 (292 / 268 B); r2 plain 6 (score 30, not committed: z loaded before y) | early f2C pointer (devsweep2); plain x,y,z 6 (repromote2) | n | in |
 | 31 | st05 | `func_80125F34` | 136 | 24 (128 / 136 B); r2 if-chain 22 (score 1170), target looks unscheduled (D1 question); r3: MATCHING at the overlay settings (flag not needed) | smallasm1, stageasm21, stageasm33, sweep86 | y | done r3 |
-| 32 | st04 `func_80106C5C` | stays 24 | natural `&&` order right size (552 B) but 23/1360; locals, struct array, pos/delta orders, int compare, u16 widths: 670 to 1360; the target loads pos.z before the index shift |
+| 32 | st04 | `func_80106C5C` | 552 | 24 (556 / 552 B); r2 best 552 B at 23/1360, HEAD stays 24/670; r4: MATCHING (fresh locals for the box test) | smallasm2, stageasm21, stageasm33, stageasm49, sw29 | y | done r4 |
 | 33 | st05 | `func_8011B0B4` | 792 | 24 (788 / 792 B) | farmhits7, farmperm4, hard, pc-card-t9, stageasm33, stageasm49 | y | in |
 | 34 | st05 | `func_80106564` | 268 | MATCHING (r2, ruling Q3; `Title_intro_camera_request`) | store order, allowed by Q3 | y | in |
 | 35 | st02 | `func_80101CC0` | 792 | 27 (804 / 792 B) | devsweep2, pc-card-t9, stageasm45, stageasm51, stageasm54, sweep63, sweep64, swe | y | in |
