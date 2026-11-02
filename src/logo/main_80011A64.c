@@ -1,5 +1,5 @@
-/* LOGO.EXE: the rest of the logo program after func_80011940 (CD read callback and control helpers, the logo scenes),
- * a separate file only because func_80011940 before it has its own compiler setting (docs/compiler.md, 2026-11-02). */
+/* LOGO.EXE: the rest of the logo program after Logo_movie_read_start (CD read callback and control helpers, the logo scenes),
+ * a separate file only because Logo_movie_read_start before it has its own compiler setting (docs/compiler.md, 2026-11-02). */
 #include "common.h"
 #include "memmap.h"
 #include "psyq/libapi.h"
@@ -20,19 +20,19 @@ extern u8 Logo_strip_ready[4];
 extern LogoCmd *Logo_cmd_tail;
 extern u8 Logo_cmd_queue[];
 extern volatile u8 D_80059BC8;
-extern u8 D_80059BD4;
+extern u8 Logo_cd_idle;
 extern u8 Logo_cd_errors;
 extern u8 Logo_cd_mode;
-extern u8 D_80059C40[8];
+extern u8 Logo_cd_result[8];
 extern s32 D_80059BB4;
 extern s32 D_80059B90;
-extern u32 D_80059BA8;
+extern u32 Logo_strip_write_addr;
 extern s32 Logo_strip_write_idx;
 
 void Logo_cd_control(u8 cmd, u8 *param, u8 *result);
 void Logo_cd_control_b(u8 cmd, u8 *param, u8 *result);
 void Logo_display_setup(s32 idx);
-void func_80011940(s32 idx);
+void Logo_movie_read_start(s32 file);
 void func_80011DA8(void);
 void Logo_scene_run(void);
 
@@ -54,7 +54,7 @@ extern LogoBuf *Logo_cur_buf;
 extern LogoBuf Logo_bufs[2];
 
 /* The CdReady callback of the movie read: copies each sector (0x800 bytes) of a movie strip into the strip buffer being filled (LOGO_STRIP_BUF,
- * four buffers of 0x8000 bytes, Logo_strip_write_idx the one being filled, D_80059BA8 its address): the 0x20-byte header goes to a table at the start of the
+ * four buffers of 0x8000 bytes, Logo_strip_write_idx the one being filled, Logo_strip_write_addr its address): the 0x20-byte header goes to a table at the start of the
  * buffer indexed by the sector's number, the 0x7E0 data bytes behind it. When the last sector of the strip is in, the buffer's ready flag
  * Logo_strip_ready is set and the next buffer is started. A buffer still marked ready makes it wait (D_80059B90 set); a result other than
  * 1 (data ready) sets the status 0x80, error flag 4 and removes the callback. */
@@ -79,19 +79,19 @@ void Logo_cd_ready_cb(u8 result_code, u8 *result) {
             return;
         }
         sector = (u32 *)MEMMAP_PTR(LOGO_SECTOR_BUF);
-        out = (u32 *)MEMMAP_PTR(D_80059BA8 + (sector_hdr[2] << 5));
+        out = (u32 *)MEMMAP_PTR(Logo_strip_write_addr + (sector_hdr[2] << 5));
         for (word = 0; word < 8; word++) {
             *out++ = *sector++;
         }
         sector = (u32 *)MEMMAP_PTR(LOGO_SECTOR_BUF + 0x20);
-        out = (u32 *)MEMMAP_PTR(D_80059BA8 + (sector_hdr[3] << 5) + sector_hdr[2] * 0x7E0);
+        out = (u32 *)MEMMAP_PTR(Logo_strip_write_addr + (sector_hdr[3] << 5) + sector_hdr[2] * 0x7E0);
         for (word = 0; word < 0x1F8; word++) {
             *out++ = *sector++;
         }
         if ((sector_hdr[3] & 0xFFFF) == sector_hdr[2] + 1) {
             Logo_strip_ready[Logo_strip_write_idx] = 1;
             Logo_strip_write_idx = (Logo_strip_write_idx + 1) & 3;
-            D_80059BA8 = LOGO_STRIP_BUF + (Logo_strip_write_idx << 15);
+            Logo_strip_write_addr = LOGO_STRIP_BUF + (Logo_strip_write_idx << 15);
         }
     } else {
         D_80059BC8 = 0x80;
@@ -125,11 +125,11 @@ void Logo_cd_set_mode(u8 mode) {
             D_80059BB4 = 2;
         }
         Logo_cd_mode = mode;
-        Logo_cd_control_b(0xE, &Logo_cd_mode, D_80059C40);
+        Logo_cd_control_b(0xE, &Logo_cd_mode, Logo_cd_result);
     }
 }
 
-/* Appends a movie command (code 5) to the queue Logo_cmd_queue: `src` is the movie's source for func_80011940, `last_frame` the number of its last
+/* Appends a movie command (code 5) to the queue Logo_cmd_queue: `src` is the movie's source for Logo_movie_read_start, `last_frame` the number of its last
  * frame, `skip_mask` the pad buttons that cut it short. */
 void Logo_cmd_enqueue_movie(s32 src, s32 last_frame, s16 skip_mask) {
     Logo_cmd_tail->code = 5;

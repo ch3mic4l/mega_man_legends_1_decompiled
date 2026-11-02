@@ -384,9 +384,9 @@ The script engine of the message windows (`src/main/game_800485E4.c`, from `func
 | `0x80065064` | `Save_image_build` | func | behaviour: packs the 0x1F00-byte save image in `Cd_sector_ring`: the header frame, the stage and display glyphs, the fields of `Game_work` and `Player_work` and the six blocks |
 
 ### The LOGO executable (m7-names2, 2026-10-13)
-The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`, with `func_80011940` in `main_80011940.c` and the rest after it in `main_80011A64.c` for its own compiler setting; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
+The program that shows the Capcom logo and the intro movie, then starts the main executable (`src/logo/main.c`, with `Logo_movie_read_start` in `main_80011940.c` and the rest after it in `main_80011A64.c` for its own compiler setting; `Logo_` names are local to the LOGO unit). Its pad and display code is the same as
 the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: all 30 plain-C ones that have a one-line behaviour; `func_800110E4` (empty) and the three asm ones (`func_800110EC`, `func_80011940`,
-`func_80011DA8`) keep their names.
+`func_80011DA8`) kept their names (`func_800110EC` became `Logo_strip_get` in m7-swfix17, `func_80011940` `Logo_movie_read_start` in m7-leftover1 r2).
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
@@ -430,11 +430,17 @@ the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: al
 | `0x8001DF94`, `0x8001DF7C` | `Logo_scene_table`, `Logo_cmd_handlers` | data | behaviour: the four scene functions; the six command handlers by code (0..4 `func_800110E4`, which does nothing; 5 `Logo_movie_step`) |
 | `0x80059C20` | `Logo_movie_state` | data | behaviour: the step of `Logo_movie_step` (0..5) |
 | `0x80059BD8` | `Logo_movie_on` | data | behaviour: 1 while a movie plays: `Logo_movie_step` sets it when the read starts and clears it in its last state; `Logo_movie_upload` uploads only while it is set |
-| `0x80059C3C` | `Logo_frame_parity` | data | behaviour: which of the two frames (`LOGO_FRAME_BUF`, 0x25800 apart) and MDEC input buffers `Logo_movie_step` uses next; toggled once per decoded frame, zeroed by `func_80011940`; `Logo_movie_upload` sends frame 1 - parity |
+| `0x80059C3C` | `Logo_frame_parity` | data | behaviour: which of the two frames (`LOGO_FRAME_BUF`, 0x25800 apart) and MDEC input buffers `Logo_movie_step` uses next; toggled once per decoded frame, zeroed by `Logo_movie_read_start`; `Logo_movie_upload` sends frame 1 - parity |
 | `0x80059BD0`, `0x80059C04`, `0x80059C58` | `Logo_strip_ready`, `Logo_strip_read_idx`, `Logo_strip_write_idx` | data | behaviour: ready flags of the four 0x8000-byte strip buffers at `LOGO_STRIP_BUF`, the one the decoder reads next, the one the CD callback fills |
 | `0x8005AC30` | `Logo_slice_rects` | data | behaviour: two sets of twenty 16-wide slice rectangles of the movie frame (the second set 0x100 lines down) |
 | `0x80059BCB`, `0x80059BDC` | `Logo_cd_mode`, `Logo_cd_errors` | data | behaviour: the CdlSetmode byte last sent; the error bits the CD callbacks and `Logo_movie_step` set (4 ready, 8 sync, 0x10 no strip) |
 | `0x8001D3D8` | `Logo_width_table` | data | behaviour: the display widths 0x140 and 0x280 selected by `Logo_display_setup` |
+| `0x80011940` | `Logo_movie_read_start` (was `func_80011940`) | func | behaviour: starts the movie read: clears the strip, error and wait flags, sets the strip writer to the first buffer, installs `Logo_cd_ready_cb`, sends Setfilter, Setloc (the file's LBA) and ReadS. MATCHING since m7-leftover1 r2 (own file, -fno-expensive-optimizations) |
+| `0x8001D3DC` | `Logo_file_table` | data | behaviour: 248 entries {lba, size, first4} (`LogoFileEntry`, main's `CdFileEntry` layout; size 0xBA0, ends at `Logo_cmd_handlers`); `Logo_movie_read_start` reads entry `file` |
+| `0x80059BB0` | `Logo_last_frame` | data | behaviour: the frame number that ends the movie: `Logo_movie_step` sets it from the command's `last_frame` and compares each strip's frame number with it (`Logo_movie_read_start` stores the file's size there first) |
+| `0x80059BA8` | `Logo_strip_write_addr` | data | behaviour: start address of the strip buffer `Logo_cd_ready_cb` fills (`LOGO_STRIP_BUF` + 0x8000 x `Logo_strip_write_idx`) |
+| `0x80059BD4` | `Logo_cd_idle` | data | behaviour: 1 while the drive is paused (`Logo_cd_sync_cb` on a completed pause, `Logo_cd_init`), 0 once a read starts; `Logo_movie_step` waits on it |
+| `0x80059C40` | `Logo_cd_result` | data | behaviour: the 8-byte result buffer passed to every `Logo_cd_control`/`Logo_cd_control_b` call |
 
 ## File names (user decision 2026-10-12)
 A `src/**/game_XXXXXXXX.c` or `text_XXXXXXXX.c` file that holds **one understood subsystem** gets a descriptive name (`cd_loader.c`

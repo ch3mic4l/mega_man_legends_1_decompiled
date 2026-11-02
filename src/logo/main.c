@@ -8,7 +8,7 @@
 #include "psyq/libsnd.h"
 
 /* One record of the command queue Logo_cmd_queue (16 bytes each, a zero code ends the list). The only code in use is 5, the movie player (table Logo_cmd_handlers),
- * filled in by Logo_cmd_enqueue_movie: `src` is passed to func_80011940 (asm; it starts the CD read of the movie), `last_frame` is the frame number
+ * filled in by Logo_cmd_enqueue_movie: `src` is the movie's file table index, passed to Logo_movie_read_start (it starts the CD read of the movie), `last_frame` is the frame number
  * after which the movie is over, `skip_mask` the pad buttons that cut it short. */
 typedef struct {
     s32 code;
@@ -24,11 +24,11 @@ extern LogoCmd *Logo_cmd_tail;
 extern u8 Logo_cmd_queue[];
 
 extern volatile u8 D_80059BC8;
-extern u8 D_80059BD4;
+extern u8 Logo_cd_idle;
 extern u8 Logo_cd_errors;
 
 extern u8 Logo_cd_mode;
-extern u8 D_80059C40[8];
+extern u8 Logo_cd_result[8];
 extern s32 D_80059BB4;
 extern s32 Logo_movie_on;
 extern s32 *Logo_cmd_head;
@@ -304,8 +304,8 @@ void Logo_cd_init(void) {
     Logo_cd_mode = 0;
     D_80059C48 = 0;
     D_80059BCA = 0;
-    Logo_cd_control_b(0xE, &Logo_cd_mode, D_80059C40);
-    D_80059BD4 = 1;
+    Logo_cd_control_b(0xE, &Logo_cd_mode, Logo_cd_result);
+    Logo_cd_idle = 1;
     for (i = 0xF0; i >= 0; i -= 0x10) {
         *(s32 *)(Logo_cmd_queue + i) = 0;
     }
@@ -350,12 +350,12 @@ extern u8 *D_80059BB8;
 extern volatile s32 D_80059C2C;
 extern RECT Logo_slice_rects[];
 extern s32 Logo_frame_parity;
-extern s32 D_80059BB0;
+extern s32 Logo_last_frame;
 extern s32 D_80059BA4;
 void Logo_slice_done_cb(void);
 void Logo_cd_stop(void);
 void Logo_cd_set_volume(u8 vol);
-void func_80011940(s32 idx);
+void Logo_movie_read_start(s32 file);
 void Logo_cd_set_mode(u8 arg0);
 void Logo_cmd_pop(void);
 void Logo_strip_release(void);
@@ -363,7 +363,7 @@ void Logo_strip_release(void);
 /* The movie player, the handler of command code 5 (table Logo_cmd_handlers), run every frame from Logo_cd_step. Logo_movie_state is its state:
  * 0 stops any CD audio (Logo_cd_stop if the drive is not idle), clears the screen and fills the slice rectangle tables Logo_slice_rects (two sets of 20
  * 16x240 slices, the second 0x100 lines down); 1 waits for the drive and sets the CD mode 0xC8 (Logo_cd_set_mode); 2 waits out the mode-change delay D_80059BB4, then starts the read of the
- * movie (func_80011940), the CD volume up (Logo_cd_set_volume) and hands the first strip to the MDEC (DecDCTvlc); 3 per frame: takes the next strip
+ * movie (Logo_movie_read_start), the CD volume up (Logo_cd_set_volume) and hands the first strip to the MDEC (DecDCTvlc); 3 per frame: takes the next strip
  * (Logo_strip_get), moves to state 4 when the frame number reaches `last_frame` or a button of `skip_mask` was pressed or an error flag (Logo_cd_errors) or D_80059BA4 is set,
  * and decodes it twenty slices at a time (Logo_slice_done_cb is the MDEC output callback, Logo_frame_parity the buffer parity); 4 turns the callback off and
  * stops the drive; 5 ends the command (Logo_cmd_pop) and puts the frames-per-update back to 2. A strip that never arrives within 0x3FFFFF tries sets
@@ -382,7 +382,7 @@ void Logo_movie_step(void) {
 
     switch (Logo_movie_state) {
     case 0:
-        if (D_80059BD4 == 0) {
+        if (Logo_cd_idle == 0) {
             Logo_cd_stop();
         }
         clear_rect.w = 0x140;
@@ -407,7 +407,7 @@ void Logo_movie_step(void) {
             rect_b++;
         }
     case 1:
-        if (D_80059BD4 != 0) {
+        if (Logo_cd_idle != 0) {
             Logo_cd_set_mode(0xC8);
             Logo_movie_state += 1;
     case 2:
@@ -419,12 +419,12 @@ void Logo_movie_step(void) {
             DecDCTReset(1);
             tries = 0;
             i = 0;
-            func_80011940(((LogoCmd *)Logo_cmd_head)->src);
+            Logo_movie_read_start(((LogoCmd *)Logo_cmd_head)->src);
             D_80059BC9 = 3;
             Logo_movie_on = 1;
             Logo_strip_read_idx = 0;
             *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 1;
-            D_80059BB0 = ((LogoCmd *)Logo_cmd_head)->last_frame;
+            Logo_last_frame = ((LogoCmd *)Logo_cmd_head)->last_frame;
             do {
                 Logo_cd_set_volume(i & 0xFF);
                 i++;
@@ -462,7 +462,7 @@ fail:
             return;
 found2:
             if ((((LogoCmd *)Logo_cmd_head)->skip_mask & Logo_pad0.pad.edge.half[1]) ||
-                header[2] == D_80059BB0 || (Logo_cd_errors | D_80059BA4) != 0) {
+                header[2] == Logo_last_frame || (Logo_cd_errors | D_80059BA4) != 0) {
                 Logo_movie_state += 1;
             }
             D_80059C2C = 1;
@@ -586,15 +586,15 @@ void Logo_cd_stop(void) {
     Logo_cd_errors = 0;
     CdReadyCallback(0);
     CdSyncCallback(Logo_cd_sync_cb);
-    Logo_cd_control(9, NULL, D_80059C40);
+    Logo_cd_control(9, NULL, Logo_cd_result);
 }
 
-/* The CdSync callback that Logo_cd_stop installs: removes itself; when the pause completed (result 2) the drive is marked idle (D_80059BD4 = 1,
+/* The CdSync callback that Logo_cd_stop installs: removes itself; when the pause completed (result 2) the drive is marked idle (Logo_cd_idle = 1,
  * status D_80059BC8 = 0), otherwise the status byte becomes 0x80 and error flag 8 is set. */
 void Logo_cd_sync_cb(u8 result_code, u8 *result) {
     CdSyncCallback(0);
     if (result_code == 2) {
-        D_80059BD4 = 1;
+        Logo_cd_idle = 1;
         D_80059BC8 = 0;
         return;
     }
