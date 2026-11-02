@@ -2439,9 +2439,6 @@ void func_8010470C(StgFx *a) {
 
 /* Effect handler (D_80106C1C): bit 1 of the flags byte follows D_800C4C50 == 1; while f0E (n) > 0 count it down (f22 += 0x20 at
  * n 5, 10, 15), pull f1E up by n / 3 + 1 and push f24 by n / 6 + 1 (the old n, signed bytes); at 0 hand the record to func_80031988. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the device-free form (the constant 1 inline): 292 B like the asm, 32 differing lines (score 1035; docs/hard-m7-stageasm20.md), the f0E store and the /3 and /6
- * registers differ; tested by src/pc/functest/st07_func_801047E0.c. The MATCHING form needed the 1 parked in a local (D4, devicelint). */
 void func_801047E0(StgFx *a) {
     s8 n;
 
@@ -2459,16 +2456,13 @@ void func_801047E0(StgFx *a) {
             a->f22 += 0x20;
             break;
         }
-        a->f1E = a->f1E - 1 - (s8)((s8)a->f0E / 3);
-        a->f24 += (s8)((s8)a->f0E / 6) + 1;
+        a->f1E += -1 - (s8)a->f0E / 3;
+        a->f24 = a->f24 + 1 + (s8)a->f0E / 6;
         a->f0E--;
     } else {
         func_80031988((u8 *)a);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", func_801047E0);
-#endif
 
 /* Effect handler (D_80106C14 entry 1, StgFxFn, the sibling of func_8010470C): every eighth call (the counter at +9) spawns a kind-3
  * effect at the object's position (f1C/f20 plus rand() & 3 each, f1E as it is), f3 1, f0D 1, f0E 0x20, f24 0x12..0x15. */

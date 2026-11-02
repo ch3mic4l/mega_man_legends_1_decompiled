@@ -46,7 +46,7 @@ whose record leaves no new angle.
 | 36 | st05 | `func_8011B534` | 956 | 27 (score 330); r4: most lines are the address shift, the real difference is the f56 load in case 1 hoisted above the 0x52F byte store; 11 spellings 27-29 (casts 29/205), none kept | farmhits7, farmperm4, hard, pc-card-t9, stageasm33, stageasm49 | y | in |
 | 37 | st05 | `func_80101A70` | 372 | 28 (380 / 372 B); r4: MATCHING (typed tile pair, one block table) | dwaudit, pc-card-t9, smallasm2, stageasm30, stageasm33, stageasm49, stageasm53 | y | done r4 |
 | 38 | st03 | `func_8010AB8C` | 368 | 29 (384 / 368 B); r4: 18 (364 / 368 B, score 839), position passed directly | devsweep2, stageasm26, stageasm40, stageasm45, stageasm51 | n | in |
-| 39 | st07 | `func_801047E0` | 292 | 32 | devsweep2, stageasm20, stageasm46, stageasm51 | n | in |
+| 39 | st07 | `func_801047E0` | 292 | 32; r4: MATCHING (`f1E += -1 - n / 3`, the 1 inline, no device) | devsweep2, stageasm20, stageasm46, stageasm51 | n | done r4 |
 | 40 | st03 | `func_8010AA28` | 356 | 32 (352 / 356 B) | devsweep2, stageasm26, stageasm43, stageasm45, stageasm51 | n | in |
 | 41 | st08 | `func_8010C784` | 928 | 36 (916 / 928 B) | ovlbig1, stageasm10, stageasm25, stageasm33, stageasm49, stageasm53, swarm31 | y | in |
 | 42 | st02 | `func_80100F88` | 332 | 37 (328 / 332 B) | farmhits3, smallasm2, stageasm19, stageasm45, stageasm51, sw29, sweep88 | n | in |
