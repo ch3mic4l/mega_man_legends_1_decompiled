@@ -25,8 +25,8 @@ whose record leaves no new angle.
 | 15 | st06 | `func_80120968` | 164 | MATCHING (r2): `PS1_SLLV(1u, child->f03)`, `Stg_child_refresh_or_release` | constant / kind-byte allocation (stageasm39) | y | in |
 | 16 | st05 | `func_80110214` | 304 | 0 with device; plain 12 (r1), permuter best 10 | `sub++; sub--;` (devsweep1) | y | in |
 | 17 | st05 | `func_8010CE38` | 396 | 0 with D7; 10 inlined (384 / 396 B) | D7 single-use pointer; d7conv1 ruling 2026-10-26: stays | n | excluded: D7 ruling |
-| 18 | st08 | `func_80105D54` | 456 | 10 (460 / 456 B); r2: a counter pointer local 4 (score 20), not kept (D7 question) | store order (devsweep2) | y | in |
-| 19 | st08 | `func_8010BECC` | 536 | 10; r2: a counter pointer local 4, not kept (D7 question) | early read + steering local (devsweep2) | y | in |
+| 18 | st08 | `func_80105D54` | 456 | 10 (460 / 456 B); r2: a counter pointer local 4 (score 20), not kept (D7 question); r3: MATCHING (D7 ruling) | store order (devsweep2) | y | done r3 |
+| 19 | st08 | `func_8010BECC` | 536 | 10; r2: a counter pointer local 4, not kept (D7 question); r3: MATCHING (D7 ruling) | early read + steering local (devsweep2) | y | done r3 |
 | 20 | st02 | `func_80100B6C` | 292 | r1: device-free body 3 lines (committed cd529db09) | store order (devsweep2, repromote2) | n | in |
 | 21 | st06 | `func_80114988` | 352 | 0 with pad; 11 without | stageasm39: without the private pad 11 lines | n | excluded: frame device only, no sibling |
 | 22 | st06 | `func_80104344` | 176 | MATCHING (r1): `Stg_advance_player_entry1` | store order; plain asm-order 10 (repromote1) | y | in |
@@ -38,7 +38,7 @@ whose record leaves no new angle.
 | 28 | st03 | `func_8010D400` | 192 | 16 (176 / 192 B) | shared delay-slot entry boundary, held tail address (ptrorder:734) | y | excluded: same boundary as func_8010D3E4 |
 | 29 | st06 | `func_80117BF0` | 516 | 0 with D7; 19 inlined (504 / 516 B) | D7 single-use pointer; d7conv1 ruling: stays | n | excluded: D7 ruling |
 | 30 | st03 | `func_8010B6D0` | 268 | 23 (292 / 268 B); r2 plain 6 (score 30, not committed: z loaded before y) | early f2C pointer (devsweep2); plain x,y,z 6 (repromote2) | n | in |
-| 31 | st05 | `func_80125F34` | 136 | 24 (128 / 136 B); r2 if-chain 22 (score 1170), target looks unscheduled (D1 question) | smallasm1, stageasm21, stageasm33, sweep86 | y | in |
+| 31 | st05 | `func_80125F34` | 136 | 24 (128 / 136 B); r2 if-chain 22 (score 1170), target looks unscheduled (D1 question); r3: MATCHING at the overlay settings (flag not needed) | smallasm1, stageasm21, stageasm33, sweep86 | y | done r3 |
 | 32 | st04 | `func_80106C5C` | 552 | 24 (556 / 552 B); r2 best 552 B at 23/1360, HEAD stays 24/670 | smallasm2, stageasm21, stageasm33, stageasm49, sw29 | y | in |
 | 33 | st05 | `func_8011B0B4` | 792 | 24 (788 / 792 B) | farmhits7, farmperm4, hard, pc-card-t9, stageasm33, stageasm49 | y | in |
 | 34 | st05 | `func_80106564` | 268 | MATCHING (r2, ruling Q3; `Title_intro_camera_request`) | store order, allowed by Q3 | y | in |
@@ -57,10 +57,10 @@ whose record leaves no new angle.
 | 47 | st06 | `func_80103438` | 728 | 47 (708 / 728 B) | farmhits17, stageasm27, stageasm39, stageasm41, stageasm47, stageasm48, stageasm | n | in |
 | 48 | st05 | `func_801188C0` | 784 | 52 (788 / 784 B) | stageasm3, stageasm30, stageasm33, stageasm49, stageasm53, sweep100, sweep97 | n | in |
 | 49 | st08 | `func_80106254` | 468 | 0 with device; plain 54 (452 / 468 B) | early read + steering local | y | in |
-| 50 | st08 | `func_80108040` | 320 | 0 with device; plain not measured | steering local + order (devsweep2) | y | in (plain form unmeasured) |
-| 51 | st00 | `func_8010606C` | 428 | 0 with device; plain not measured | store order (devsweep2) | n | in (plain form unmeasured) |
+| 50 | st08 | `func_80108040` | 320 | 0 with device; r3: plain x, z, y chained stores MATCH | steering local + order (devsweep2) | y | done r3 |
+| 51 | st00 | `func_8010606C` | 428 | 0 with device; r3: MATCHING with the StgScale / StgWave views, store order under Q3 | store order (devsweep2) | n | done r3 |
 | 52 | st00 | `func_8010038C` | 524 | 0 with device; plain not measured | rect fields read interleaved (devsweep2) | y | in (plain form unmeasured) |
-| 53 | st00 | `func_801010C4` | 672 | 0 with device; plain not measured | state 7 stores D_800C356C first (devsweep2) | n | in (plain form unmeasured) |
+| 53 | st00 | `func_801010C4` | 672 | 0 with device; r3: MATCHING as written under Q3 | state 7 stores D_800C356C first (devsweep2) | n | done r3 |
 | 54 | st05 | `func_80101420` | 712 | 0 with device; plain not measured | interior pointer + stack-residue word (devsweep2) | y | in (plain form unmeasured) |
 | 55 | st04 | `func_801061D8` | 912 | 0 with device; plain not measured | early read in case 27 + pad (devsweep2) | y | in (plain form unmeasured) |
 | 56 | st06 | `func_8011EEBC` | 760 | 65 (740 / 760 B) | ptrorder, stageasm27, stageasm39, stageasm41, stageasm47, stageasm48, stageasm50 | n | in |
@@ -121,3 +121,20 @@ Two more MATCHING (rows 15 and 34); the four farm permuter runs gave only device
 | 31 | st05 `func_80125F34` | stays 24 | if-chain 22 (score 1170); the target's code looks unscheduled (a `-fno-schedule-insns` D1 question) |
 | 32 | st04 `func_80106C5C` | stays 24 | natural `&&` order right size (552 B) but 23/1360; locals, struct array, pos/delta orders, int compare, u16 widths: 670 to 1360; the target loads pos.z before the index shift |
 | 51 | st00 `func_8010606C` | stays FUNCTIONAL, not tried | the scale store order is allowed by Q3, but the body also uses raw `(u8 *)rec + 0x158` / `+ 0x1E0` sub-pointers (they must first become typed StgRec fields: struct work) and a `u16 period` justified by codegen: not clear-cut, left for a later task |
+
+## Round 3 results
+
+Six more MATCHING (rows 18, 19 and 31 in step 0; rows 51, 50 and 53); the two already-MATCHING st08 z-before-y functions lost
+their codegen-justified locals and comments; the st05/st06 z-before-y pair is a family and was not touched.
+
+| # | function | result | what was tried |
+|---|---|---|---|
+| 31 | st05 `func_80125F34` | MATCHING, `Stg_route_point_reached` (7ddff61e1, 378f5d989) | D1 trial `-fno-schedule-insns` measured first: best 6 lines with the flag, reverted; the plain C (position fields read into locals before the first test, z delta inside the nested if, `(s16)` of the shifted table byte) matches at the overlay settings; functest kept |
+| 18 | st08 `func_80105D54` | MATCHING, `Stg_react_or_slide_actor` (d11e41209, 78c1aa7cd) | user ruling D7: a local pointer to the scene event counter, z-before-y stores (Q3); functest kept |
+| 19 | st08 `func_8010BECC` | MATCHING, `Stg_react_with_periodic_effect` (355fe7702, a7c35d209, 78c1aa7cd) | as row 18; two casts formlint showed unneeded dropped; functest kept |
+| 51 | st00 `func_8010606C` | MATCHING, `Stg_init_bobbing_object` (fa21ac297, 52bc4597d, e8754dabf, 7cfa8b7c9, 95aab5195) | struct work first: `StgScale` (0x158..0x15F: scale x, y, z, colour) and `StgWave` (0x1E0..0x1E7: phase, period, step, amp) as views over the record (cc1 has no anonymous unions; f158 and pad1E0 stay as they are for the overlays outside st00-st08); nine st00-st08 halfword users moved to the views, PS1 codegen unchanged; two f158 word stores stay byte-offset (the field form moves the store: 6 lines): st00 `func_8010A844`, st02 `func_80102D54`. The period is read with `lhu` and sign-extended at the division: the asm shows the width. Scale stores z, y, x, colour (Q3) |
+| 50 | st08 `func_80108040` | MATCHING, `Stg_init_animated_object` (82d1fa8b2, 9fbfc03f2) | the plain chained fix2/fix stores in the x, z, y order of the other st08 motion inits; the steering locals are gone |
+| 53 | st00 `func_801010C4` | MATCHING (7c9332a13, 18c41581e; name kept) | ruling Q3: state 7 is a run of independent constant stores to globals, no read or call between them; the D10 comment is gone |
+| — | st08 `func_801055A4` | stays MATCHING, plainer (c06673ee2, 72de5a3a3) | plain x, y, z 6 lines (score 30); fix2 stored first 8 (40); a copy of the position 19 lines (392 B); separate stores 20 lines (396 B); the x, z, y order matches (Q3, as in func_80108040); the f03 reread keeps a figure comment (a local: 14 lines, 372 -> 368 B) |
+| — | st08 `func_80105718` | stays MATCHING, plainer (c06673ee2, 72de5a3a3) | the `u16 ang` local and both byte-sum locals removed: `*p += D_800C4C48[0xB] + 1` and `*p -= D_800C4C48[0xB] + 1` MATCH, in-place `rot.y += / -= 0x100 + ((rec->f03 ^ 1) * 0x30)` MATCH; measured: plain x, y, z 4 lines (score 20), `*p = *p + 1 + D[0xB]` 4 (score 220), `*p = *p - 1 - D[0xB]` 14 lines and 1100 vs 1096 B (the ST08 chunk overflows); f03 reread kept with a figure comment (a local: 31 lines, 1096 -> 1072 B) |
+| — | st05 `func_8011A87C`, st06 `func_8011594C` | not touched | a `tools/families.py` family pair (both MATCHING): out of scope for this task |
