@@ -95,6 +95,7 @@ POOLFREE = "src/main/game_80031618.c"     # D1 amendment 2026-10-26, thirteenth 
 TITLEBG = "src/main/game_80013FB8.c"      # D1 amendment 2026-10-27, fourteenth (Title_draw_backdrop)
 DBGMENU = "src/main/game_80063058.c"      # D1 amendment 2026-10-28, fifteenth (the four cursor-menu steps)
 TWOQUAD = "src/main/game_80014394.c"      # D1 amendment 2026-10-28, sixteenth (func_80014394, the two-quad overlay)
+LOGOCUT = "src/logo/main_80011940.c"     # D1 amendment 2026-11-02 (logo func_80011940, its own opt)
 
 
 def test_the_g0_files_are_the_only_overrides_and_only_set_g():
@@ -102,9 +103,9 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
     assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}, POOL: {"g": 0}, NEAROBJ: {"g": 0},
                                                   NEARMASK: {"g": 0}, STARTSCR: {"g": 0}, TIMERS: {"g": 0}, QUEUE: {"g": 0}, DEBUGQ: {"g": 0}, LOADER2: {"g": 0},
                                                   DEBUGFMT: {"g": 0}, POOLFREE: {"g": 0}, TITLEBG: {"g": 0}, DBGMENU: {"g": 0}, TWOQUAD: {"g": 0}}
-    for name in ("overlays", "logo"):
-        assert "files" not in CONFIG["units"][name]
-    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD))
+    assert "files" not in CONFIG["units"]["overlays"]
+    assert CONFIG["units"]["logo"]["files"] == {LOGOCUT: {"opt": "-O2 -fno-expensive-optimizations"}}
+    assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, LOGOCUT))
 
 
 def test_unit_compiler_resolves_a_files_g_and_leaves_the_rest_alone():

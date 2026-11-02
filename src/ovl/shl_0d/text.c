@@ -193,61 +193,66 @@ void func_800D8AB8(StgRec *arg0) {
 #ifdef NON_MATCHING
 #include "nearobj.h"
 
+typedef struct {
+    u8 f00;
+    u8 count;     /* +0xBD: full segments in bits 3..7, tail length in bits 0..2 */
+    u8 f02;
+    s8 f03;
+    s32 width;    /* +0xC0 */
+    s32 color;    /* +0xC4 */
+} Shl0dBeam;
+PS1_LAYOUT(Shl0dBeam, 0x0C);
 
 /* Rebuild the beam segments from the level, direction and position. Each full
  * segment and any short tail is sent to func_8003430C, then its two words are cleared. */
-/* FUNCTIONAL: the PS1 build retains the assembly. */
+/* FUNCTIONAL: 45 lines off, 768 / 776 B. The rest is the rotation of the three saved
+ * registers (record, count, segment offset), two hi/lo-hazard nops and the final
+ * clear's base register. The PS1 build retains the assembly. */
 void func_800D8D08(StgRec *rec) {
-    s32 d[3];
-    s16 pa[4];
-    s16 pb[4];
-    s32 n = 0;
-    u32 i;
-    u32 i2;
-    u32 j;
-    s32 m;
+    VECTOR d;
+    SVECTOR pa;
+    SVECTOR pb;
+    Shl0dBeam *beam;
+    u8 n;
     s32 k;
-    s32 k2;
-    s32 hi;
-    s32 lo;
+    u8 hi;
+    u8 lo;
+    s32 tail;
 
-    /* The callee copies eight bytes from each six-byte position. */
-    PS1_RESIDUE(pa[3]);
-    PS1_RESIDUE(pb[3]);
-    d[0] = rec->f44 * 256;
-    d[1] = rec->f46 * 256;
-    d[2] = rec->f48 * 256;
-    if ((*((u8 *)rec + 0xBD) >> 3) != 0) { /* PS1-layout */
-        do {
-            i = n & 0xFF;
-            k = i * 8;
-            pa[0] = (s32)((u32)rec->f1C + (u32)d[0] * ((k | 6) & 0xFF)) >> 0x10;
-            pa[1] = (s32)((u32)rec->f20 + (u32)d[1] * ((k | 6) & 0xFF)) >> 0x10;
-            pa[2] = (s32)((u32)rec->f24 + (u32)d[2] * ((k | 6) & 0xFF)) >> 0x10;
-            pb[0] = (s32)((u32)rec->f1C + (u32)d[0] * ((k | 1) & 0xFF)) >> 0x10;
-            pb[1] = (s32)((u32)rec->f20 + (u32)d[1] * ((k | 1) & 0xFF)) >> 0x10;
-            pb[2] = (s32)((u32)rec->f24 + (u32)d[2] * ((k | 1) & 0xFF)) >> 0x10;
-            func_8003430C((u8 *)pa, rec->fC0, (u8 *)pb, rec->fC0, 0x200, 0x4000, rec->f01, (u8 *)rec + (i * 4 + 0xCC), rec->fC4 | 0x08000000, 0, 0x80); /* PS1-layout: segment storage begins at +0xCC. */
-            for (j = 0; j < 8; j++) ((u8 *)rec)[k + 0xCC + j] = 0; /* PS1-layout: segment storage begins at +0xCC. */
-            n += 1;
-        } while ((u32)(n & 0xFF) < (u32)(*((u8 *)rec + 0xBD) >> 3)); /* PS1-layout */
+    PS1_RESIDUE(pa.pad);
+    PS1_RESIDUE(pb.pad);
+    d.vx = rec->f44 * 256;
+    d.vy = rec->f46 * 256;
+    d.vz = rec->f48 * 256;
+    beam = (Shl0dBeam *)((u8 *)rec + 0xBC); /* PS1-layout */
+    for (n = 0; n < (beam->count >> 3); n++) {
+        k = n * 8;
+        hi = k | 6;
+        lo = k | 1;
+        pa.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)d.vx * hi) >> 16;
+        pa.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)d.vy * hi) >> 16;
+        pa.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)d.vz * hi) >> 16;
+        pb.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)d.vx * lo) >> 16;
+        pb.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)d.vy * lo) >> 16;
+        pb.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)d.vz * lo) >> 16;
+        func_8003430C((u8 *)&pa, beam->width, (u8 *)&pb, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + n * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
+        *(u32 *)((u8 *)rec + k + 0xCC) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + k + 0xD0) = 0; /* PS1-layout */
     }
-    m = *((u8 *)rec + 0xBD) & 7; /* PS1-layout */
-    i2 = n & 0xFF;
-    if (m != 0) {
-        if (i2 < 8) {
-            k2 = i2 * 8;
-            hi = (k2 | m) & 0xFF;
-            lo = k2 & 0xF8;
-            pa[0] = (s32)((u32)rec->f1C + (u32)d[0] * hi) >> 0x10;
-            pa[1] = (s32)((u32)rec->f20 + (u32)d[1] * hi) >> 0x10;
-            pa[2] = (s32)((u32)rec->f24 + (u32)d[2] * hi) >> 0x10;
-            pb[0] = (s32)((u32)rec->f1C + (u32)d[0] * lo) >> 0x10;
-            pb[1] = (s32)((u32)rec->f20 + (u32)d[1] * lo) >> 0x10;
-            pb[2] = (s32)((u32)rec->f24 + (u32)d[2] * lo) >> 0x10;
-            func_8003430C((u8 *)pa, rec->fC0, (u8 *)pb, rec->fC0, 0x200, 0x4000, rec->f01, (u8 *)rec + (i2 * 4 + 0xCC), rec->fC4 | 0x08000000, 0, 0x80); /* PS1-layout: segment storage begins at +0xCC. */
-            for (j = 0; j < 8; j++) ((u8 *)rec)[k2 + 0xCC + j] = 0; /* PS1-layout: segment storage begins at +0xCC. */
-        }
+    tail = beam->count & 7;
+    if (tail != 0 && n < 8) {
+        k = n * 8;
+        hi = k | tail;
+        lo = k;
+        pa.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)d.vx * hi) >> 16;
+        pa.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)d.vy * hi) >> 16;
+        pa.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)d.vz * hi) >> 16;
+        pb.vx = (s32)((u32)((StgMove *)rec)->fix.x + (u32)d.vx * lo) >> 16;
+        pb.vy = (s32)((u32)((StgMove *)rec)->fix.y + (u32)d.vy * lo) >> 16;
+        pb.vz = (s32)((u32)((StgMove *)rec)->fix.z + (u32)d.vz * lo) >> 16;
+        func_8003430C((u8 *)&pa, beam->width, (u8 *)&pb, beam->width, 0x200, 0x4000, rec->f01, (u8 *)rec + 0xCC + n * 4, beam->color | 0x08000000, 0, 0x80); /* PS1-layout */
+        *(u32 *)((u8 *)rec + k + 0xCC) = 0; /* PS1-layout */
+        *(u32 *)((u8 *)rec + k + 0xD0) = 0; /* PS1-layout */
     }
 }
 

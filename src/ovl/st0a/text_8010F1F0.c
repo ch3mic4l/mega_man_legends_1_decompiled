@@ -1304,9 +1304,8 @@ void func_80051BAC(u8 *rec);
 /* Projectile step: adds f44/f46/f48 shifted left 8 to f1C/f20/f24, stores the high halfwords of those into pos and the halfwords at
  * +0xAC/+0xAE/+0xB0, adds f4C/f4E/f50 to f44/f46/f48 and caps f46 at 0x3200. Counts
  * f0B down; at 0 it calls func_801118B4 and releases the record (func_800318D8), otherwise sets state 3 and calls func_80051BAC. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: device-free form is 264 B against 264 B and 24 lines off (the plain cap compiles to slti 0x3201 and reschedules the loads and stores; the MATCH needed a constant parked in a local, a D4 device); covered by functest st0a_func_80111680. The PS1 build is INCLUDE_ASM. */
 void func_80111680(StgRec *rec) {
+    s32 cap = 0x3200; /* the most f46 (the Y velocity) may reach; not const: const breaks the match */
     s32 tx;
     s32 ty;
     s32 tz;
@@ -1314,7 +1313,7 @@ void func_80111680(StgRec *rec) {
     rec->f1C += (u32)(s32)rec->f44 << 8;
     rec->f20 += (u32)(s32)rec->f46 << 8;
     rec->f24 += (u32)(s32)rec->f48 << 8;
-    /* the position stores come before the velocity updates: the order that schedules like the original */
+    /* the new position is published before the velocities step: pos and +0xAC..+0xB0 show this frame's position */
     tx = *(u16 *)((u8 *)rec + 0x1E) /* PS1-layout */;
     ty = *(u16 *)((u8 *)rec + 0x22) /* PS1-layout */;
     tz = *(u16 *)((u8 *)rec + 0x26) /* PS1-layout */;
@@ -1327,8 +1326,8 @@ void func_80111680(StgRec *rec) {
     rec->f44 = rec->f44 + rec->f4C;
     rec->f46 = rec->f46 + rec->f4E;
     rec->f48 = rec->f48 + rec->f50;
-    if (rec->f46 > 0x3200) {
-        rec->f46 = 0x3200;
+    if (rec->f46 > cap) {
+        rec->f46 = cap;
     }
     rec->f0B--;
     if (rec->f0B == 0) {
@@ -1339,9 +1338,6 @@ void func_80111680(StgRec *rec) {
     rec->state = 3;
     func_80051BAC((u8 *)rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_8010F1F0", func_80111680);
-#endif
 
 /* If (fC4 & 0x1A000000) is nonzero, func_80049C24(rec) != 0 or f7C != 0: func_801118B4(rec),
  * func_800318D8(rec) and return. Otherwise fix2 = fix, pos2 = pos, and the matrix at rec + 0x8C =

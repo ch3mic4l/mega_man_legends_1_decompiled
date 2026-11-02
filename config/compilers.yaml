@@ -109,3 +109,7 @@ units:
   # SLUS_006.03, the logo program. Its crt0 sets gp but its game code never uses it.
   logo:
     g: 0
+    files:
+      # func_80011940 forms the address of D_80059C40 again before each of its three Logo_cd_control_b calls, which only
+      # -fno-expensive-optimizations gives; main.c and main_80011A64.c around it stay at the unit's -O2: D1 amendment 2026-11-02 (twentieth, user), docs/compiler.md.
+      src/logo/main_80011940.c: {opt: "-O2 -fno-expensive-optimizations"}

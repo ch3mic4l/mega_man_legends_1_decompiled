@@ -157,13 +157,13 @@ selected by the buffer index is met in disjoint frames and its two addresses add
 stage-code primitives (all 44 overlays link open-coded) were seen only through the chain's page ranges: none lay outside
 the frame buffers and the objects above in the measured run.
 
-LOGO (LOGO.EXE only; skipped on the PC, so never part of a native allocation; read from `src/logo/main.c` [S]):
+LOGO (LOGO.EXE only; skipped on the PC, so never part of a native allocation; read from `src/logo/main.c` and `src/logo/main_80011A64.c` [S]):
 
 | Object | Layout | Extent | Linked into |
 |---|---|---|---|
 | `D_80059C78` (LOGO's data) | 2 banks (selected by scratch byte `0x1F800000`) of 80 `LogoPoly` (`0x14` bytes), stride `0x640` | `0xC80` | OT entry 0 of the current state, by `func_80011F88` |
 | `D_8005A8F8` | 2 banks of five 12-byte packets, stride `0x3C` | `0x78` | the same |
-| `D_8005A970` | `LogoPoly[2]` | `0x28` | `func_80012300`'s `addPrim` (`src/logo/main.c:806`, entry 0) |
+| `D_8005A970` | `LogoPoly[2]` | `0x28` | `func_80012300`'s `addPrim` (`src/logo/main_80011A64.c:341`, entry 0) |
 | `D_80059B40` | `LogoDrMode[2]` (12 bytes each) | `0x18` | the same (`:807`) |
 | `D_8005B5A8` | two `LogoBuf` states (DISPENV, DRAWENV, 8-entry forward OT at +0x70) | `0x120` | `ClearOTag`/`DrawOTag` |
 
