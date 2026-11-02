@@ -2956,8 +2956,6 @@ void func_80111AB8(StgRec *rec, s32 *slot_raw) {
         *((u8 *)rec + 0x96) /* PS1-layout */ = D_8011C21C[0];
         *((u8 *)rec + 0x97) /* PS1-layout */ = D_8011C21D[0];
         break;
-    default:
-        break;
     }
     slot->fC = (s8)rec->f0F + rec->f0D * 2;
     *(u16 *)&rec->f98 = 0x40;
