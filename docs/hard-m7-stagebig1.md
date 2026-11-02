@@ -27,3 +27,16 @@ Order of work: 836 B, 776 B, 820 B (within reach of a by-hand pass and one farm 
 The other seven are 75 lines or more off and out of reach for this round.
 
 ## New attempts (stagebig1-r1, lane3)
+
+### 776 B (st00 `func_8010324C` and its four copies): MATCH
+
+All five copies are MATCHING now (plain C, the functest kept: 324,636 checks, unchanged). Two changes made the
+764 B FUNCTIONAL body match:
+- the group at +0x328 is the typed `StgGrp328` (fields f00, f04, f06, f08, f14, f38, f48; used in every phase,
+  case 0 included) in place of the raw `u8 *` with casts;
+- each bounce is written as one expression per arm, `f44 = -(f44 < 0 ? -f44 : f44)` and `f44 = f44 < 0 ? -f44 : f44`
+  (likewise f48), with no shared abs local. With a local cc1 cross-jumped the two arms' abs/negate tails into one,
+  which cost the missing 12 bytes; the target repeats the `bgez`/`negu` tail in each arm. The abs-local sweep (s16
+  or s32 locals, the negation first, the abs in a temporary) stayed between 594 and 1,765.
+`D_80098844` stays an incomplete array read as `[0]` in st00 and a scalar `u32` in the four copies (families5:43),
+as before. No farm run was needed.
