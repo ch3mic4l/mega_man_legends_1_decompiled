@@ -98,7 +98,7 @@ Five MATCHING functions and one FUNCTIONAL (`st00:func_8010324C`) got comments f
 | `0x8005ED9C` | same | func | kept: the START screen's choice list (choices 0x40 to 0x43 by the low byte of `D_80098B30`); the items they stand for are not read (`func_8005D9C4`, `func_80037594`, `func_8005EBB4`, `func_8005EBA4` are the actions) |
 | `0x8003FFB0` | same | func | kept: the idle check of an actor record whose kind is not seen |
 | `0x80045170` | same | func | kept: state 1 of an effect record (`D_8008A288` dispatches the states) whose kind is not seen |
-| `0x8010324C` | same (st00) | func (FUNCTIONAL) | kept: the launch and bounce state handler of an actor slot of the first stage (a comment above the C says what it does); which actor it is, is not seen. Test `src/pc/functest/st00_func_8010324C.c` |
+| `0x8010324C` | same (st00) | func | kept (MATCHING since m7-stagebig1): the launch and bounce state handler of an actor slot of the first stage (a comment above the C says what it does); which actor it is, is not seen. Test `src/pc/functest/st00_func_8010324C.c` |
 
 ### The next play-path stops (m7-userpath37, 2026-10-14)
 One rename, five kept names. The START screen's helpers and the actor slots they belong to are still not identified.
@@ -1440,10 +1440,10 @@ or has overlay callers that `tools/rename.py` would have to move together with t
 | `st1d 0x801109A4` | `func_801109A4` (kept) | func | the third copy of the per-frame watch of a stage record (row above: `st00:func_80111810`, `st13:func_80105088`; FUNCTIONAL, its test is the st00 test's third unit): proposed name with the family when it matches |
 | `st09 0x801179AC` | `func_801179AC` (kept) | func | the fourth copy of the per-frame watch of a stage record (rows above: `st00:func_80111810`, `st13:func_80105088`, `st1d:func_801109A4`; FUNCTIONAL, its test is the st00 test's fourth unit): proposed name with the family when it matches |
 | `st0e 0x8010918C` | `func_8010918C` (kept) | func | the per-frame watch of a stage record (FUNCTIONAL; the same asm as `st00:func_80111810`, 1,216 B, data 0x11814 below st00's; the `st00_func_80111810` test's fifth unit): proposed name `Stg_watch_update` with the family when it matches |
-| `st09 0x80104430` | `func_80104430` (kept) | func | a bouncing-object state handler of an actor slot whose group sits at +0x328 (FUNCTIONAL; the same asm as `st00:func_8010324C`, 776 B, no unit-specific symbol; the `st00_func_8010324C` test runs it as a unit) |
-| `st14 0x80106E00` | `func_80106E00` (kept) | func | the same handler (FUNCTIONAL, a unit of the same test) |
-| `st1a 0x80108318` | `func_80108318` (kept) | func | the same handler (FUNCTIONAL, a unit of the same test) |
-| `st1d 0x80106560` | `func_80106560` (kept) | func | the same handler (FUNCTIONAL, a unit of the same test) |
+| `st09 0x80104430` | `func_80104430` (kept) | func | a bouncing-object state handler of an actor slot whose group sits at +0x328 (MATCHING since m7-stagebig1; the same asm as `st00:func_8010324C`, 776 B, no unit-specific symbol; the `st00_func_8010324C` test runs it as a unit) |
+| `st14 0x80106E00` | `func_80106E00` (kept) | func | the same handler (MATCHING since m7-stagebig1, a unit of the same test) |
+| `st1a 0x80108318` | `func_80108318` (kept) | func | the same handler (MATCHING since m7-stagebig1, a unit of the same test) |
+| `st1d 0x80106560` | `func_80106560` (kept) | func | the same handler (MATCHING since m7-stagebig1, a unit of the same test) |
 | `st14 0x801012CC` | `func_801012CC` (kept) | func | the per-frame watch of a stage record (FUNCTIONAL; same asm, data 0xC28C below st00's; the test's sixth unit): proposed name `Stg_watch_update` |
 | `st1a 0x80124158` | `func_80124158` (kept) | func | the per-frame watch of a stage record (FUNCTIONAL; same asm, data 0x17270 *above* st00's; the test's seventh unit): proposed name `Stg_watch_update` |
 | `st09 0x8011A09C` | `func_8011A09C` (kept) | func | the stage spawn pass of st09 (the same asm as `st13:func_80108B70`, class 0x2F objects; st09's other pass `func_801196C0` makes class 0x21 ones; FUNCTIONAL, its test is the stg_spawn_pass test's fifth unit): proposed name `Stg_spawn_pass` with the family when it matches |
