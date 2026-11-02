@@ -55,7 +55,7 @@ whose record leaves no new angle.
 | 45 | st05 | `func_801139EC` | 1152 | 0 with device; plain 38 (1140 / 1152 B); r5: MATCHING (no allocation locals; the f03 mask before f56 and the D_801380B8 store before D_80138080, both independent) | allocation locals + overlapping stores | y | done r5 |
 | 46 | st05 | `func_8011CC64` | 440 | 1 with device; plain 39 | early flag pointer + steering local (devsweep2); stageasm49 plain 39 | n | in (far) |
 | 47 | st06 | `func_80103438` | 728 | 47 (708 / 728 B) | farmhits17, stageasm27, stageasm39, stageasm41, stageasm47, stageasm48, stageasm | n | in |
-| 48 | st05 | `func_801188C0` | 784 | 52 (788 / 784 B) | stageasm3, stageasm30, stageasm33, stageasm49, stageasm53, sweep100, sweep97 | n | in |
+| 48 | st05 | `func_801188C0` | 784 | 52 (788 / 784 B); r5: 24 (788 / 784 B; count block per branch, case 0 store order; frame 0x28 vs 0x20 is the ceiling) | stageasm3, stageasm30, stageasm33, stageasm49, stageasm53, sweep100, sweep97 | n | in |
 | 49 | st08 | `func_80106254` | 468 | 0 with device; plain 54 (452 / 468 B) | early read + steering local | y | in |
 | 50 | st08 | `func_80108040` | 320 | 0 with device; r3: plain x, z, y chained stores MATCH | steering local + order (devsweep2) | y | done r3 |
 | 51 | st00 | `func_8010606C` | 428 | 0 with device; r3: MATCHING with the StgScale / StgWave views, store order under Q3 | store order (devsweep2) | n | done r3 |
