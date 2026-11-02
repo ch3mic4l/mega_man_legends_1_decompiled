@@ -1231,7 +1231,52 @@ void func_8010C470(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
+#ifdef NON_MATCHING
+/* Per-frame update: calls func_8010BED8 while fA6 == 0; in state 2 packs the three 5-bit
+ * fade bytes (+0x64..0x66) into f15E and steps them (+0x66 held at 0x10, +0x64/+0x65 by 4
+ * once it is reached); when fA7 == -1 leaves: state 2 sets f09 = 8, else resets the walk.
+ * Same body as st13 func_8010DEF4 (docs/hard-m7-stagefam8.md). */
+void func_8010C4A4(u8 *arg0) {
+    StgRec *rec = (StgRec *)arg0;
+    u8 *fade = (u8 *)rec + 0x64;   /* PS1-layout */
+    u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+
+    if (rec->fA6 == 0) {
+        rec->f382 = 0x20;
+        func_8010BED8(rec);
+    }
+    if (rec->f03 == 2) {
+        rec->f15E = (fade[0] & 0x1F) | ((fade[1] & 0x1F) << 5) | ((fade[2] & 0x1F) << 10); /* PS1-layout */
+        fade[2]++; /* PS1-layout */
+        rec->f15E = (s16)rec->f15E | (s16)0x8000;
+        if ((s8)fade[2] >= 0x10) { /* PS1-layout */
+            rec->f15E &= 0x7FFF;
+            fade[2] = 0x10; /* PS1-layout */
+            if ((s8)fade[0] != 0x10) { /* PS1-layout */
+                fade[0] = (s8)fade[0] + 4; /* PS1-layout */
+                fade[1] += 4; /* PS1-layout */
+            }
+        }
+    }
+    if (rec->fA7 == -1) {
+        if (rec->f03 != 2) {
+            flags[6] &= 0xFD; /* PS1-layout */
+            rec->f44 = 0x50;
+            rec->f09 = 0;
+            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
+            group[0x3E] = 0x3C; /* PS1-layout */
+            flags[6] |= 0x80; /* PS1-layout */
+            flags[7] = 0; /* PS1-layout */
+        } else {
+            rec->f09 = 8;
+            rec->state = 0;
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010C4A4);
+#endif
 
 extern u32 D_8011E060[];
 

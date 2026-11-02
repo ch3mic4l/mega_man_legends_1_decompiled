@@ -579,6 +579,7 @@ void functest_st17_func_801105F8(void);
 void functest_famport1_angles(void);
 void functest_stagefam8_200(void);
 void functest_stagefam8_236(void);
+void functest_stagefam8_340(void);
 void functest_st19_func_80104124(void);
 void functest_st19_func_80106238(void);
 void functest_st06_func_80103438(void);
