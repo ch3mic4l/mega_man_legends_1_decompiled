@@ -2746,21 +2746,28 @@ typedef struct {
     s16 angle, turn;
 } St0bTurretEntry;
 PS1_LAYOUT(St0bTurretEntry, 8);
+/* The turret block of the owner, from +0x380: the selected entry's index at +0xE (rec+0x38E) and the eight-byte entries at +0xA4 (rec+0x424). */
+typedef struct {
+    u8 state_pad[0xE];
+    u8 index;                   /* 0x0E (rec+0x38E) */
+    u8 pad[0xA4 - 0xF];
+    St0bTurretEntry entries[9]; /* 0xA4 (rec+0x424); index 0..8, as f180[8 - index] shows */
+} St0bTurretBlock;
+PS1_LAYOUT(St0bTurretBlock, 0xA4 + 9 * 8);
 extern u8 D_8011ABC4[8];
 extern s16 D_8011ABCC, D_8011ABCE, D_8011ABD0;
 s32 func_80030374(s16 *, s16 *);
 
 void func_80105DF4(StgRec *rec) {
-    u8 index = PS1_P(u8, PS1_A(rec) + 0x38E)[0];
-    St0bTurretEntry *entry = PS1_P(St0bTurretEntry, PS1_A(rec) + 0x424 + index * 8);
+    St0bTurretBlock *blk = PS1_P(St0bTurretBlock, PS1_A(rec) + 0x380);
+    St0bTurretEntry *entry = &blk->entries[blk->index];
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgPos *vertex;
     StgMove *shot;
-    s32 turn, aim, height_delta;
+    s32 aim;
 
     switch (entry->state) {
     case 0:
-        entry->state = 1;
+        entry->state++;
         entry->turn = (s8)D_8011ABC4[rec->f382 & 7];
         entry->cooldown = 0;
         entry->delay = (rand() & 0x1F) + 0x10;
@@ -2768,39 +2775,34 @@ void func_80105DF4(StgRec *rec) {
     case 1:
         if (entry->cooldown != 0)
             entry->cooldown--;
-        if (entry->delay != 0) {
+        if (entry->delay == 0) {
+            if (((entry->angle + entry->turn + 0x190) & 0xFFF) < 0x320) {
+                entry->angle = (entry->angle + entry->turn) & 0xFFF;
+                aim = func_80031BEC(&rec->f180[8 - blk->index], (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
+                if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
+                    shot = (StgMove *)func_80031518();
+                    if (shot != NULL) {
+                        ((StgRec *)shot)->f00 = 3;
+                        ((StgRec *)shot)->f02 = 6;
+                        ((StgRec *)shot)->f03 = 0x80;
+                        shot->pos = *(StgPos *)&rec->f180[8 - blk->index];
+                        shot->fix.x = (u32)(s32)shot->pos.x << 16;
+                        shot->fix.y = (u32)(s32)shot->pos.y << 16;
+                        shot->fix.z = (u32)(s32)shot->pos.z << 16;
+                        ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
+                        entry->cooldown = 0x14;
+                        func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
+                        ((StgRec *)shot)->f9C = func_80030374((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
+                        ((StgRec *)shot)->fA0 = ((pl->pos.y - rec->pos.y) < 0 ? -(pl->pos.y - rec->pos.y) : (pl->pos.y - rec->pos.y)) / 20;
+                        func_8001A050(0x145, &shot->pos);
+                    }
+                }
+            } else {
+                entry->state = 0;
+            }
+        } else {
             entry->delay--;
-            break;
         }
-        turn = entry->angle + entry->turn;
-        if (((turn + 0x190) & 0xFFF) >= 0x320) {
-            entry->state = 0;
-            break;
-        }
-        entry->angle = turn & 0xFFF;
-        vertex = PS1_P(StgPos, PS1_A(rec) + 0x180 + (u32)((8 - (s32)index) * 8));
-        aim = func_80031BEC((SVECTOR *)vertex, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
-        if (entry->cooldown != 0 || (u16)((u32)aim + 0x9F) >= 0x7F)
-            break;
-        shot = (StgMove *)func_80031518();
-        if (shot == NULL)
-            break;
-        entry->cooldown = 0x14;
-        ((StgRec *)shot)->f00 = 3;
-        ((StgRec *)shot)->f02 = 6;
-        ((StgRec *)shot)->f03 = 0x80;
-        index = PS1_P(u8, PS1_A(rec) + 0x38E)[0];
-        vertex = PS1_P(StgPos, PS1_A(rec) + 0x180 + (u32)((8 - (s32)index) * 8));
-        shot->pos = *vertex;
-        shot->fix.x = (u32)(s32)shot->pos.x << 16;
-        shot->fix.y = (u32)(s32)shot->pos.y << 16;
-        shot->fix.z = (u32)(s32)shot->pos.z << 16;
-        ((StgRec *)shot)->f64 = (rec->f56 + entry->angle + 0x800) & 0xFFF;
-        func_8002FFC4((s16 *)&shot->pos, (s32 *)&shot->fix, ((StgRec *)shot)->f64, D_8011ABCC * 16, D_8011ABCE * 16, D_8011ABD0 * 16);
-        ((StgRec *)shot)->f9C = func_80030374((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
-        height_delta = pl->pos.y - rec->pos.y;
-        ((StgRec *)shot)->fA0 = (height_delta < 0 ? -height_delta : height_delta) / 20;
-        func_8001A050(0x145, &shot->pos);
         break;
     }
 }
