@@ -618,14 +618,14 @@ const SVECTOR D_801000CC = {0, 0, 0, 0};
 #endif
 
 void func_80106218(StgRec *arg0);
-void func_8010606C(StgRec *arg0);
+void Stg_init_bobbing_object(StgRec *arg0);
 /* The same function as st00's func_80104474 (identical asm: tools/families.py). */
 void func_8010602C(ObjHdr *h) {
     if (((StgRec *)h)->f08 != 0) {
         func_80106218((StgRec *)h);
         return;
     }
-    func_8010606C((StgRec *)h);
+    Stg_init_bobbing_object((StgRec *)h);
 }
 
 typedef struct StgInitRow {
@@ -635,11 +635,10 @@ PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
 void func_80030150(s32 *, s16 *);
 
-/* Init step of a placed object: sets bit 1 (mask 2) of f00, calls func_8002F9C4(rec, 0), sets fAC = 0 and calls func_800322A8(rec, 0, 0).
- * From the row D_8011BF60[f03] it loads x, y, z as 16.16 words into f1C/f20/f24 (converted into pos by func_80030150), f44, f56, f1D8, f1DA
- * (the row's y) and the wave at 0x1E0 (StgWave: period and amp from the row, step = 0x1000 / period, phase cleared). Sets the three
- * scale halfwords to 0x200, the colour to 0x4210, and advances f08. */
-void func_8010606C(StgRec *rec) {
+/* First frame of a bobbing object (state 0 of func_8010602C): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
+ * f44, yaw, f1D8 and the rest height f1DA), sets the scale to 0x200 and the colour to 0x4210, arms the wave at 0x1E0 (StgWave:
+ * period and amp from the row, step = 0x1000 / period), starts the animation and advances f08; func_80106218 then bobs it. */
+void Stg_init_bobbing_object(StgRec *rec) {
     StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     StgWave *wave = (StgWave *)rec->pad1E0;
     u16 period; /* u16: s32 gives 22 differing lines, 428 -> 416 B */
