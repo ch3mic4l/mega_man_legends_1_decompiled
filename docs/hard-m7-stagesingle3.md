@@ -144,3 +144,26 @@ rows above.
   report). The differences sit in the opening (`f03` copied late) and the `else` path, where the target loads a fresh 1 for
   `fAC` and our build reuses the opening's 1; store-order tries were all worse. Farm job yvb75si7 (1 h, 289,902 iterations, permuter base 820) reached 595 only by moving the `pod->fB0 = 0` store out of its branch into the early pool block, which changes when it runs (not equivalent), and 680 only with unused temps (D5); nothing applied.
 - **st19 `func_80106238`:** stays FUNCTIONAL (the `s16 choice` ruling).
+
+## r6 results
+
+r6 (task m7-stagesingle3-r6) gave each ranked row up to 30 min by hand, looking for the 2026-11-02 rulings (read+pass typed
+pointer, unobservable field reorder) where they open a new angle. No MATCH, and no source change survives: the net source diff of
+the round is empty. Figures in the census below are on a fresh ELF (`tools/diff.py --nonmatching` right after `ninja`).
+Hand-variant figures are "try mode": the source is newer than the ELF, `diff.py` compares symbols by name and counts fewer
+lines, so they are given beside a try-mode baseline and are not comparable with the census column.
+
+**Measurement trap.** Two r6 commits (64d5c861e st17 `func_80111AB8` explicit `default: break;`, "27 -> 20"; 5496e0fab st19
+`func_80106238` inverted if/else) compared a try-mode figure with a fresh-ELF baseline. On a fresh ELF both bodies give the same
+figures as before (27 lines / 230; 12 / 450), so both are reverted (c799cd840, 4d26c536f).
+
+| overlay | function | fresh lines (score) | r6 |
+|---|---|---|---|
+| st19 | `func_80110630` | 1 (200) | read+pass typed `StgHdlRec *` (11-02): still 1 line, score 200; no other 11-02 angle |
+| st17 | `func_8010A7E4` | 2 (60) | not worked: no 11-02 ruling touches the parked 0xFFFFFF mask (D4), the only closing form on record |
+| st17 | `func_8010B7A4` | 2 (20) | 11-02 angles, try mode (baseline 2): typed `StgFx *` destination 9, destination before `pos.y` (field reorder) 17, `j`/`i` init order 5, typed `StgPos *` source 8; stays |
+| st19 | `func_80106238` | 12 (450) | non-s16 forms only. Left: the target zero-extends at `choice = first` (`andi a0,v1,0xff` in the `bne` delay slot) and not at the `choice == 0xFF` test (ours `move` then `andi`). Try mode (baseline 6 / 420): `s32` or `u32` `choice` 41 / 608 B, also with a `(u8)` store; `s32` or `u32` `first` 31 / 612 B; no `first`, the lookup straight into `choice` 9; `choice = first` before the `if` 9; inverted if/else 6; table read twice, no `first`, 6; `(u8)choice` in the test 6 (a no-op cast anyway) |
+| st17 | `func_80118578` | 18 (105) | try mode (baseline 16 / 95): `s16` flags 16 / 85 (width device), a named `~2` mask local 16 / 85 (not held in its own register before a loop: outside the 11-01 named-const limits); `u32`/`u16` flags 6 lines but 810 with `andi` and a size change; separate flag pointers 21-22; two-step `&=` 16 / 145; left: the v1/a1 swap |
+| st19 | `func_8010601C` | 25 (148) | try mode (baseline 25 / 138): all five byte stores through `arg0` 10, but that is the r5 mixed-path device (local and recomputed address for the same bytes), not applied; other orders and forms 25-61; left: `pl`/`sub` s3/s4 swap |
+| st17 | `func_80111AB8` | 27 (230) | try mode (baseline 20 / 195): `default:` at the start, after case 2 or in the inner switch 20 / 190-195 (no codegen change, see above); `rand` before the `f6` clear 22 / 400, before all clears 23 / 355; `s32 r` 34 / 1710, 672 B; left: the rand value in a0 with an a1 copy for case 2 |
+| st17 | `func_80115C24` | 29 (645) | 14 store-order, condition and clamp variants, all equal or worse in try mode (baseline 27 / 635); no farm run (this body was searched by yvb75si7 in r5) |
