@@ -72,6 +72,14 @@ exceptions:
       the display-buffer pointer, declared `u32 D_80098934[]` in main (absolute lui addressing at -G32); the -G0 files game_80013FB8.c
       (Title_draw_backdrop, D1 amendment 2026-10-27) and game_80014394.c (func_80014394, sixteenth, 2026-10-28) need the scalar, whose every read is its own lui/lw (at -G0 the [] form keeps the address
       in a saved register: 36 lines differ)
+  - globals: [D_80098934]
+    files:
+      - src/ovl/st0b/text.c
+      - src/ovl/st0b/text_80101270.c
+      - src/ovl/st0b/text_80116A88.c
+    reason: >-
+      the display-buffer pointer: st0b's text.c and text_80101270.c keep `u32 D_80098934[]`; func_80117F30 in text_80116A88.c (FUNCTIONAL) needs the
+      scalar, as in the -G0 main files above (every read its own lui/lw; the [] form keeps the address in a saved register: 120 lines differ, the scalar 87)
   - globals: [D_800B531A, D_800B531B, D_800B5321]
     files:
       - src/main/game_80063058.c

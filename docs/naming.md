@@ -2659,3 +2659,27 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | Source | Name / disposition | Kind | Evidence and scope |
 | --- | --- | --- | --- |
 | st07 `0x80100ED0`, `0x80101810` | keep `func_` | func, MATCHING | Step handlers of a title-scene record: when `f10` is 0 they reset the `D_800C3560` block (`func_80100D38(5)` / `func_80101678(5)`), clear bit 1 of the byte `f24` points to and bits 0..1 of byte 0 of title records 0, 2, 4, 5 and 6. Reached through data like their unnamed sibling handlers, and the two share one body, so a name waits for the table that holds them. Parameter `h` already readable. |
+
+## m7-stagesingle2 r1: st0b effect emitter
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0b `0x80106E4C` | keep `func_` | func, MATCHING | Every 16th tick allocates a kind-5 effect record and starts it at the record's position; also moves a point 0x1000 ahead along heading `f56`. The effect and the object kind are not known from the code, so no name. |
+| `StgSub380` +0x48, +0x50, +0xDC | `fx_pos`, `fx_fix`, `fx_timer` | fields | `func_80106E4C` copies pos/fix to +0x48/+0x50 and moves them (`func_8002FFC4`); +0xDC is the modulo-16 counter it tests and steps, which `func_801045F8` clears. |
+| st0b `0x8010B6D8` | keep `func_`; local `kind_x4` | func, MATCHING; local | Initialises a record and its group block (halfwords at 0x14..0x28, the sub-record at +0x3C) from `f56` and `f0C`..`f0F`. `kind_x4` is byte 8 of the per-kind record `D_80098844[f02]` times 4, copied to `f6E`, `fB0` and `fB2`. What the object is cannot be told from the code, so the function keeps `func_`. |
+| st0b `0x8010D118` | keep `func_`; local `kind_x16` | func, MATCHING; local | Initialises a record and its group block (fields 0x14..0x3C, the record at +0x40 set up by `func_80036478(…, 0xB, 0)`) from `f0C`..`f0E`. `kind_x16` is byte 0xB of the per-kind record `D_80098844[f02]` times 16, copied to `f6E`, `fB0` and `fB2`. What the object is cannot be told from the code, so the function keeps `func_`. |
+| st0b `0x80106278` | keep `func_`; type `StgSpawnSeq` (`step`, `wait`), `StgSub380.seq`; local `wait_left` | func, MATCHING; type; field; local | A four-step sequence at record +0x43C: wait until `func_80031EF0` sees the player ahead, spawn a child record (kept in `StgSub380.f60`), hold it at the record while flag 0x800 is set, then count `wait` (byte 0xD of the per-kind table row) down and reset. `step` is the state byte, `wait` the countdown of the last step, `wait_left` its decremented value. What the object is cannot be told from the code, so the function keeps `func_`. |
+| st0a `0x8010E8A0` | keep `func_`; type `StgF440Blk` (`flags`, `turn`, `facing`), `StgRecF440.blk`; locals `blk`, `pl` | func, MATCHING; type; field; local | A view test of the player: bit 7 of `flags` is cleared when D_800B5226 is set and D_800B5270 is this record, or when `func_80031DCC` puts the player's `fix` inside the windows around `facing` (base) and D_800B5206[0]; otherwise bit 7 is set and `turn` goes round by 0x800. `facing` is the window base, `turn` the angle flipped. What the object is cannot be told from the code, so the function keeps `func_`. |
+
+## m7-stagesingle2 r2: st0a teardown
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0a `0x8010CB1C` | keep `func_`; type `StgLinks440` (`part`, `child`); parameter `rec`, local `links` | func, MATCHING; type; fields; locals | Teardown of a record with two child records (+0x528, +0x52C: byte +0xA set to 2) and two parts (+0x4C0, +0x4C4: handed to the `func_800318D8` pool), then the record itself goes back to its pool (`func_8003187C`). Reached only through the wrapper `func_8010F0D4`; the object kind is not shown, and the pools stay unnamed (the m7-g0unit1 paragraph above), so the function keeps `func_`. |
+
+## m7-stagesingle2 r2: st0b fading effect step
+
+| Source | Name / disposition | Kind | Evidence and scope |
+| --- | --- | --- | --- |
+| st0b `0x80114A14` | keep `func_`; locals `mv` (the position/speed halfwords at +0x2C), `fade` (f0B), `grey`, `frame` (f09 + 1), `scale` | func, MATCHING; locals | An effect step called through the handler table `D_8011BD50`: it moves two position/speed pairs, fades the colour word f40 to a grey of f0B << 2 with code 0x02 while f0B counts down, frees the record once a position goes negative and otherwise builds a scale matrix and a Y rotation from f09. The effect it draws is not identified, so the function keeps `func_`. |
+| st0b `0x80114DAC` | keep `func_`; locals `countdown` (the byte at +0x0A), `size`, `grey` | func, MATCHING; locals | Entry 5 of the same handler table `D_8011BD50`: f09 counts up and the countdown down; at 0 the record goes back to the 0x48-byte pool (`func_80031988`), otherwise a kind-4 record grows with f09 and the colour word f40 fades to a grey of countdown << 3. The effect is not identified, so the function keeps `func_`. |
