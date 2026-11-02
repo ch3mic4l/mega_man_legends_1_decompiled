@@ -572,10 +572,11 @@ extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 m
 extern u8 D_80113B1D[];
 extern u8 D_80113B24[];
 
-/* Register this object, initialize its motion, bounds and animation, then
- * advance its state. The initial position and rotation become the saved copies.
- * Proposed name: Stg_init_scripted_motion. */
-void func_80108040(StgRec *rec) {
+/* State 0 of D_80113B3C (run by func_8010859C): registers the record, clears its
+ * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
+ * to their saved copies and the position to both fixed-point copies, starts
+ * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
+void Stg_init_animated_object(StgRec *rec) {
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */

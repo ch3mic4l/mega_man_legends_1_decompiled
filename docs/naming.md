@@ -2517,7 +2517,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 | st05 `0x80125F34` | `Stg_route_point_reached` (was `func_80125F34`); `obj`, `entry`, `px`, `pz` | func / locals | behaviour (m7-stagesingle1-r3, MATCHING): 1 when the object is within 0x200 of its route point on x and z (byte pair of `D_801322CC`/`D_801322CD` times 256, picked by the first byte of `D_801322E4[state]`); its caller `func_80125D68` turns toward the same point and then sets `f09` to 2. The tables keep their names (the route format is not decoded). Renamed through `tools/rename.py`. |
 | st05 `0x8010CE38` | `Stg_steer_with_ground_limit` | func (proposed) | FUNCTIONAL; steers toward the player, restores saved motion on collision or the signed height limit, then checks tail completion and animation sound. `collision_flags`, `result` and `tail` replace register names. |
 
-| st08 `func_80108040` | `Stg_init_scripted_motion` (proposal) | Assembly-derived motion/animation initializer; remains FUNCTIONAL because the matching store order is a scheduling device. m7-stageasm49. |
+| st08 `0x80108040` | `Stg_init_animated_object` (was `func_80108040`; proposal `Stg_init_scripted_motion` dropped: no script is read); `rec` | func / param | behaviour (m7-stagesingle1-r3, MATCHING): state 0 of `D_80113B3C` (`func_8010859C`); registers the record, clears its motion words, scale 0x200 and colour 0x4210, saved and fixed-point copies of position and rotation, animation `D_80113B1C[0]`, f10 = `D_80113B24`, state 1. Renamed through `tools/rename.py`. |
 
 | st08 `func_80106254` | `Stg_init_inward_slide` (proposal) | Initial side is random, horizontal velocity faces inward, optional child receives the owner address; retained FUNCTIONAL scheduling form. m7-stageasm49. |
 
