@@ -32,3 +32,34 @@ families had a permuter search in an earlier round, so this round runs no permut
 The 340 B family's MATCHING caller is the 368 B family (st09 `func_8010C20C`, st0e
 `func_80103A44`, ...); in st09 and st0e it passes `(u8 *)arg0`, so the 340 B prototype there
 stays `(u8 *)` (prototypes follow the callers).
+
+## Results (steps 1 and 2)
+
+All 16 copies are MATCHING (`tools/diff.py` MATCH on each; `make check` green). No compiler flag,
+cut or permuter run was used.
+
+| family | name | members | form that matches | commits |
+|---|---|---|---|---|
+| 200 B | `Stg_actor_fade_step` (second st1d copy `_alt`) | st09 `8010C7F4`, st0e `8010402C`, st13 `8010E244`, st14 `8010A948`, st1d `80109F78`, `8010EB88` | the bytes at +0x64 through the existing `StgBytes64` view (a typed sub-record pointer with 2+ uses, the D7 ruling), signed channels with no casts, and the `0x8000` tint in a `u32` local; `fade->f0` is reread rather than cached (a local costs 33 lines, 200 to 208 B; commented for formlint) | FUNCTIONAL `5f113e80d`, MATCHING `0f271f18d` + `a5a5eb670`, `[sym]` `61e35e7eb` |
+| 236 B | `Stg_actor_face_player_fade` (second st1d copy `_alt`) | st09 `8010C8BC`, st0e `801040F4`, st13 `8010E30C`, st14 `8010AA10`, st1d `8010A040`, `8010EC50` | the heading turn (`func_80031BEC`), the `fA7 == -1` reset, then the 200 B fade form | FUNCTIONAL `824f364ca`, MATCHING `becb0cd55`, `[sym]` `4fe842e87` |
+| 340 B | `Stg_actor_update_fade` | st09 `8010C4A4`, st0e `80103CDC`, st13 `8010DEF4`, st14 `8010A5F8`, st1d `80109C28` | the 200 B fade form, plus the `fA7` exit with the `f03 != 2` arm first; two formlint rereads (`f03`, `f0`) commented | FUNCTIONAL `23d0face2`, MATCHING `74a4ec670`, `[sym]` `263a9f1be` |
+
+Before this round the closest were: 200 B 15 lines (415), 236 B 12 lines (435), 340 B 15 lines
+(225). The functests stay as the copies' equivalence tests: `stagefam8_200`, `stagefam8_236`,
+`stagefam8_340` and the per-copy st13/st14/st1d tests (PASS).
+
+In st09 and st0e the 340 B copy keeps a `u8 *actor` parameter (the MATCHING 368 B callers pass
+`u8 *`). The st0e prototype now sits in `src/ovl/st0e/text_8010148C.c`, not in
+`st0e_decls.h`, because st14 includes that header and its own copy takes `StgRec *`.
+
+## Step 3: single-copy FUNCTIONALs
+
+Only today's rulings (user 2026-11-01) count as a new angle. No permuter reruns.
+
+| function | earlier state | new ruling angle? | result |
+|---|---|---|---|
+| st1d `func_8010CF78` | 9 lines, 260 vs 268 B (frame 0x18 vs 0x20); `StgRec *objs[2]` refused as a frame device (sw29 r1b) | frame gap via a sibling-shared slot: checked | stays FUNCTIONAL. The 0x20 frame comes from `sw $v0, 0x10($sp)` / `0x14($sp)` after each `func_80036294` call, never read back. No other function in the overlays stores a `func_80036294` result to the stack (asm search of all 32 callers), so no sibling shares the slot; the gap is this function's own |
+| st1a `func_80122268` | frame 0x18 vs 0x40 | none: named in the ruling as an unused frame local with no known source | not attempted |
+| st14 `func_8010CDB0` | 4 lines, `mflo` register choice at two sites | none (register allocation; no ruling covers it) | not attempted |
+| st1a `func_801022DC` | 7 lines; table-base scheduling, literal relocation; `[][7]` form is UB | none: the `[][7]` overrun is refused by name | not attempted |
+| st1d `func_8010D27C` | 9 lines; sub-record pointer with one use | none: D7 needs 2+ uses, one use only to survive a call is a device | not attempted |
