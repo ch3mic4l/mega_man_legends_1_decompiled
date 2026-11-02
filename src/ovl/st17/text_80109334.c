@@ -769,7 +769,8 @@ extern s8 D_8011BCF0[];
 extern s16 D_8011BCF8[];
 
 /* Fills the eight 8-byte entries of D_80122AC8: each copies one of the object's vectors (selected by
- * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8. */
+ * D_8011BCF0) to D_80122A88 and registers it as a near object (func_800341BC) with the angle D_8011BCF8.
+ * Only the first entry passes 0 as the last argument; the rest pass 0x80. */
 void func_8010A884(StgRec *obj) {
     u32 i;
 
