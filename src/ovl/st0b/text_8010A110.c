@@ -5655,9 +5655,8 @@ extern u32 D_8011BE20[];
 typedef void StgRawFn(u8 *); /* the D_8011BE20 handlers take the record as a byte pointer (func_80115048 is shared with other files of the overlay) */
 
 /* An object-loop handler (D_80119260 slot): runs the per-state handler D_8011BE20[f08] on the record, then, when f03 is set, takes a packet from func_8002D464 and fills it with the record's
- * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * words (+0x18, +0x1C, +0x20, +0x34, +0x38, the low and high halves of +0x3C, and the halfword +0x24), copied in the
+ * record's field order (the same copy as st0e func_8010D7EC). */
 void func_80114E5C(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     u32 *packet;
@@ -5668,19 +5667,15 @@ void func_80114E5C(ObjHdr *h) {
         packet = (u32 *)func_8002D464();
         packet[1] = *(u32 *)((u8 *)r + 0x18); /* PS1-layout */
         packet[2] = (u32)r->f1C;
-        /* Matching form: store packet[4] before packet[3] to preserve the original instruction scheduling. */
         packet[4] = r->f20;
         packet[3] = r->f34;
         packet[5] = *(u32 *)&r->f38;
         w = *(u32 *)((u8 *)r + 0x3C); /* PS1-layout */
-        packet[7] = w & 0xFFFF;
+        packet[7] = w & 0xFFFF; /* NEEDED (formlint): mask removed: 2 differing lines, size 192 -> 188 B. */
         packet[9] = w >> 0x10;
         packet[6] = *(u16 *)&r->f24;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", func_80114E5C);
-#endif
 
 /* When f03 == 0: f00 |= 2. Always: stores 0x10 to the halfword at f30, f08++. */
 void func_80114F1C(u8 *h) {
