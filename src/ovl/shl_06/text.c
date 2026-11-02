@@ -105,7 +105,7 @@ void func_800D8D28(StgRec *obj);
  * Contact spawns a burst and frees the shot; reaching its lifetime limit
  * also frees it. Live shots update their collision entry after moving. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 40 lines off, 464 / 448 B; frame, store schedule and split table access differ. */
+/* FUNCTIONAL: 18 lines off, 464 / 448 B; 32 B frame pad (D5) and the split table access (one 6-pair table cut at D_800D90A0) differ. */
 void func_800D8A6C(StgHdlRec *header) {
     StgRec *shot = (StgRec *)header;
     u16 x, y, z;
@@ -128,10 +128,10 @@ void func_800D8A6C(StgHdlRec *header) {
     shot->f1C = (u32)shot->f1C + ((u32)(s32)shot->f44 << 8);
     shot->f20 += (u32)(s32)shot->f46 << 8;
     shot->f24 += (u32)(s32)shot->f48 << 8;
+    shot->f8C = 0x2C808080;
     x = (u32)shot->f1C >> 16;
     y = shot->f20 >> 16;
     z = shot->f24 >> 16;
-    shot->f8C = 0x2C808080;
     shot->pos.x = x;
     ((StgPosUV *)((u8 *)shot + 0x90))->x = x; /* PS1-layout */
     shot->pos.y = y;
