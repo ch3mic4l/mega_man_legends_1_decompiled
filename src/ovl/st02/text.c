@@ -236,11 +236,13 @@ extern u32 D_8010A5DC;
 
 /* Scene handler: initializes the linked record and display controls on frame zero,
  * then interpolates their positions and shared phase during the first 180 frames.
- * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown. */
+ * The D_8010A5xx controls retain offset names because their scene-wide roles are unknown.
+ * FUNCTIONAL: 10 lines, 360 / 360 B; the D_8010A5DC load schedules two slots late. */
 #ifdef NON_MATCHING
 void func_80100524(StgHdlRec *scene) {
     StgRec *rec;
     u32 phase;
+    s32 *p;
 
     if (((StgRec *)scene)->f10 == 0) {
         D_800BBA90 = 3;
@@ -248,7 +250,7 @@ void func_80100524(StgHdlRec *scene) {
         D_800BBB00 = 0;
         D_800BBA98 = 0xF00000;
         D_800BBAD0 = 0xF00000;
-        rec = PS1_P(StgRec, ((StgRec *)scene)->f30);
+        rec = PS1_P(StgRec, *(u32 *)((u8 *)scene + 0x30)); /* PS1-layout */
         D_8010A5D8 = 0x500000;
         D_8010A5DC = 0xFF060000;
         rec->f09 = 6;
@@ -261,7 +263,8 @@ void func_80100524(StgHdlRec *scene) {
         D_8010A5E4 = 1;
     }
     if (((StgRec *)scene)->f10 < 0xB4) {
-        D_800BBA98 += (s32)0xFFFEAAAB;
+        p = &D_800BBA98;
+        *p += (s32)0xFFFEAAAB;
         D_800BBAD0 += (s32)0xFFFEAAAB;
         phase = D_8010A5DC + 0x15555;
         *(u16 *)((u8 *)PS1_P(StgRec, D_8010A5D4) + 0x1E) = phase >> 16; /* PS1-layout: the high half of f1C */
