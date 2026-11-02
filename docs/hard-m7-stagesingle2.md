@@ -146,9 +146,9 @@ with a comment saying what it means; it is set once at its declaration and never
 
 | # | Function | Local | Register in the asm | `const` form | Plain form | Result |
 |---:|---|---|---|---|---|---|
-| 15 | st0b `func_80105118` | `u16 bright = 0x4210` (block scope) | `a0`, loaded ahead of the counter `v1` | 3 lines (score 25) | 11 lines, 656/664 B at function scope | **MATCH** |
-| 8 | st0b `func_801045F8` | `u16 bright = 0x4210` (block scope) | `a0`, ahead of the counter `a1` | 2 lines (score 20) | 17 lines, 780/772 B at function scope | **MATCH** |
-| 11 | st0a `func_8010BECC` | `u16 bright = 0x4210` (block scope) | `a1`, ahead of the counter `a0` | 2 lines (score 20) | | **MATCH**, functest kept |
+| 15 | st0b `func_80105118` | `u32 bright = 0x4210` (block scope; u16 before the formlint PLAIN MATCH) | `a0`, loaded ahead of the counter `v1` | 3 lines (score 25) | 11 lines, 656/664 B at function scope | **MATCH** |
+| 8 | st0b `func_801045F8` | `u32 bright = 0x4210` (block scope; u16 before the formlint PLAIN MATCH) | `a0`, ahead of the counter `a1` | 2 lines (score 20) | 17 lines, 780/772 B at function scope | **MATCH** |
+| 11 | st0a `func_8010BECC` | `u32 bright = 0x4210` (block scope; u16 before the formlint PLAIN MATCH) | `a1`, ahead of the counter `a0` | 2 lines (score 20) | | **MATCH**, functest kept |
 | 22 | st0a `func_80111680` | `s32 cap = 0x3200` | `v1`: the `slt` and the `sh` of the cap | 24 lines (`const` folds the compare to `slti 0x3201`) | `s16`: 15 lines, 268/264 B | **MATCH**, functest kept |
 
 `func_80111680` has no loop: the asm holds the cap in its own register for the compare and the store. devicelint D4

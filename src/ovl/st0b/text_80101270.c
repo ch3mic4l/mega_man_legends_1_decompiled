@@ -1973,10 +1973,10 @@ void func_801045F8(StgRec *actor) {
     StgSub380 *part;
     u8 *rec;
     u8 *found;
-    u16 old_b0;
+    u16 old_b0; /* matching form: u16 (a u32 or s32 local: 1 differing line) */
     s32 i;
-    s16 shade;
-    s16 base_shade; /* matching form: a second local for the last descriptor halfword, so it gets its own register */
+    s32 shade;
+    s32 base_shade; /* matching form: a second local for the last descriptor halfword, so it gets its own register */
 
     sub = (StgSub380 *)((u8 *)actor + 0x380); /* PS1-layout */
     actor->f00 |= 2;
@@ -1986,7 +1986,7 @@ void func_801045F8(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x15C) = 0x280; /* PS1-layout: f15C and f15E; the f15E store after the word stays for the match (removing it changes the code and the size) */
     actor->f15E = 0;
     {
-        u16 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
+        u32 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
         for (i = 8; i >= 0; i--) {
             actor->f180[i].pad = bright;
         }
@@ -2028,6 +2028,7 @@ void func_801045F8(StgRec *actor) {
         part->f1C = 0;
         part->f70 = 0;
         part->f74 = 0;
+        /* matching form: the descriptor D_8009884C[f02] is read again for each byte (a cached f02: 30 differing lines, 772 -> 748 B) */
         shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xA] /* PS1-layout: byte 0xA of the descriptor */ << 5;
         part->f22 = shade;
         part->f20 = shade;
@@ -2282,7 +2283,7 @@ void func_80105118(StgRec *rec) {
     u8 *sub;
     s32 tick;
     s32 i;
-    u16 offs;
+    u16 offs; /* matching form: u16 (a u32 or s32 local: 17 differing lines, 664 -> 660 B) */
 
     rec->fAD = rec->fAC;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -2290,7 +2291,7 @@ void func_80105118(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     sub = (u8 *)rec + 0x380; /* PS1-layout */
     if (*(u16 *)sub & 0x4000) {
-        u16 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
+        u32 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
         for (i = 8; i >= 0; i--) {
             rec->f180[i].pad = bright;
         }
