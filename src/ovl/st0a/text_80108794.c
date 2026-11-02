@@ -2405,33 +2405,33 @@ void func_8010C0A0(StgRec *arg0) {
     }
 }
 
-/* The block at +0x440 of the record (PS1-layout; StgRec ends at 0x398): two part pointers at +0x4C0, two child records at +0x528. */
+/* The record's links block from +0x440 (PS1-layout; StgRec ends at 0x398): two parts at +0x4C0, two child records at +0x528. */
 typedef struct {
     u8 pad00[0x80];
-    u32 part[2];  /* 0x4C0: each passed to func_800318D8 */
+    u32 part[2];  /* 0x4C0: records of the func_800318D8 pool */
     u8 pad88[0x60];
-    u32 child[2]; /* 0x528: records whose byte +0xA becomes 2 */
+    u32 child[2]; /* 0x528: records told to end (byte +0xA = 2) */
 } StgLinks440;
 PS1_LAYOUT(StgLinks440, 0xF0);
 
-/* Teardown: for each nonzero pointer at +0x528 and +0x52C, sets byte +0xA of the record it points to to 2; calls func_800318D8 on each nonzero
- * pointer at +0x4C0 and +0x4C4; then calls func_8003187C on the record. */
-void func_8010CB1C(StgRec *actor) {
-    StgLinks440 *blk = (StgLinks440 *)((u8 *)actor + 0x440); /* PS1-layout */
+/* Teardown of a record that owns two children and two parts: sets byte +0xA of each child to 2, gives each part back to the
+ * func_800318D8 pool, then gives the record itself back (func_8003187C). Any link may be 0. */
+void func_8010CB1C(StgRec *rec) {
+    StgLinks440 *links = (StgLinks440 *)((u8 *)rec + 0x440); /* PS1-layout */
     s32 i;
 
     for (i = 0; i < 2; i++) {
-        if (blk->child[i] != 0) {
-            *PS1_P(u8, blk->child[i] + 0xA) = 2;
+        if (links->child[i] != 0) {
+            *PS1_P(u8, links->child[i] + 0xA) = 2;
         }
     }
-    if (blk->part[0] != 0) {
-        func_800318D8(PS1_P(u8, blk->part[0]));
+    if (links->part[0] != 0) {
+        func_800318D8(PS1_P(u8, links->part[0]));
     }
-    if (blk->part[1] != 0) {
-        func_800318D8(PS1_P(u8, blk->part[1]));
+    if (links->part[1] != 0) {
+        func_800318D8(PS1_P(u8, links->part[1]));
     }
-    func_8003187C((u8 *)actor);
+    func_8003187C((u8 *)rec);
 }
 
 void func_8010CBB4(StgRec *arg0) {}
