@@ -16,13 +16,13 @@
 extern s32 D_800988E0[]; /* [] as the asm reaches it by lui (outside the gp window) */
 extern u8 D_80097D02, D_80097D03, D_8009A300[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
 s32 func_80036D40(u8 *blk);
-void func_80036C50(u32 id, u32 addr);
+void Nearobj_list_add(u32 id, u32 addr);
 
 /* Picks the record of the near-object table closest to the actor's position (the SVECTOR at actor +0x14): first runs func_80036D40 on the four
  * 0x14-byte blocks at D_8009A300, then walks the D_800988E0 records whose class passes the mask (bit 7 of D_80097D03 if actor[1] is set, else D_80097D02, shifted by
  * the class) and whose object (the word at +4 of its address, bit 7 clear) and id (< 0x80) are usable. A record whose flags have bits 9 or 10
  * takes its position as the mean of itself and the next record and consumes the next one. Only records within 2000 on every axis and 4,000,000
- * in squared distance count; one whose object word has none of the bits of (actor[1] + 1) set goes to func_80036C50 at once, the others compete
+ * in squared distance count; one whose object word has none of the bits of (actor[1] + 1) set goes to Nearobj_list_add at once, the others compete
  * for the nearest. Counts down D_80098568; the nearest record (id < 0x80) is then handed to func_80036294 when the countdown is zero (restarting
  * it at 0x18 when the id differs from D_80098564) or when it is the same id as D_80098564. Returns the address of func_80036294's object for that id (the original passes it on in v0), else 0.
  * The name stays func_: what the near objects are in the game (doors, pickups, talk targets) and what the mask bytes select is not known. */
@@ -91,7 +91,7 @@ u32 func_800358F0(u8 *actor) {
             continue;
         }
         if ((obj_word & (byte1 + 1)) == 0) {
-            func_80036C50(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
+            Nearobj_list_add(D_800A2F48[i].link >> 24, D_800A2F48[i].link & 0x7FFFFF);
             continue;
         }
         if (dist2 < nearest_d2) {
@@ -518,7 +518,7 @@ extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
  * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
  * (+0xF) toggled and raises the count. Matching form: the flag's "set" value is a named local declared where the search starts (named const
  * local, user 2026-11-01). */
-void func_80036C50(u32 id, u32 addr) {
+void Nearobj_list_add(u32 id, u32 addr) {
     u8 *b = D_8009A306;
     u8 *p;
     s8 *f;
@@ -675,7 +675,7 @@ s32 func_80036D40(u8 *blk) {
     }
     if ((u16)(BX(0) - target.vx + 0x64) < 0xC8 && (u16)(BX(2) - target.vy + 0x64) < 0xC8) {
         if ((u16)(BX(4) - target.vz + 0x64) < 0xC8) {
-            u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* PS1-layout; func_80036C50 stored the address masked with 0x7FFFFF */
+            u32 *w = PS1_KUSEG_P(u32, *(u32 *)(blk + 0x10)); /* PS1-layout; Nearobj_list_add stored the address masked with 0x7FFFFF */
             s32 cnt;
             u32 flags;
 
