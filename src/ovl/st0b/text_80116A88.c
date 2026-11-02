@@ -1192,7 +1192,7 @@ typedef struct {
     u32 ot;
 } StgDB88;
 PS1_LAYOUT(StgDB88, 0x8C);
-extern u32 D_80098934[];
+extern u32 D_80098934; /* a scalar, as in the -G0 main files: each read is its own lui/lw (87 lines still differ: the register order of the strip copies) */
 
 void func_80117F30(StgRec *obj) {
     RECT rc;
@@ -1209,20 +1209,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x140;
     rc.h = 0x40 - scroll;
     SetDrawMove(dm, &rc, 0x2D0, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x140;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x2D0, 0x140 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->state = obj->state - 2;
-    } else {
-        obj->state = 0x3E;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x2D0, 0x140 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->state = 0x3E; else obj->state = obj->state - 2;
     }
 
     {
@@ -1237,20 +1235,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x120;
     rc.h = 0x20 - scroll;
     SetDrawMove(dm, &rc, 0x2C8, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x120;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x2C8, 0x120 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0B = obj->f0B - 1;
-    } else {
-        obj->f0B = 0x1F;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x2C8, 0x120 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0B = 0x1F; else obj->f0B = obj->f0B - 1;
     }
 
     {
@@ -1265,20 +1261,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x140;
     rc.h = 0x40 - scroll;
     SetDrawMove(dm, &rc, 0x370, 0x100);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x140;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x370, 0x140 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0C = obj->f0C - 2;
-    } else {
-        obj->f0C = 0x3E;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x370, 0x140 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0C = 0x3E; else obj->f0C = obj->f0C - 2;
     }
 
     {
@@ -1293,20 +1287,18 @@ void func_80117F30(StgRec *obj) {
     rc.y = scroll + 0x160;
     rc.h = 0x20 - scroll;
     SetDrawMove(dm, &rc, 0x368, 0x140);
-    ot = &PS1_P(StgDB88, D_80098934[0])->ot;
+    ot = &PS1_P(StgDB88, D_80098934)->ot;
     addPrim(ot, dm);
     if (scroll != 0) {
-        dm = PS1_P(DR_MOVE, *prim_ptr);
+        DR_MOVE *dm2 = PS1_P(DR_MOVE, *prim_ptr);
         rc.y = 0x160;
         rc.h = scroll;
-        *prim_ptr = PS1_A(dm) + sizeof(*dm);
-        SetDrawMove(dm, &rc, 0x368, 0x160 - scroll);
-        ot = &PS1_P(StgDB88, D_80098934[0])->ot;
-        addPrim(ot, dm);
-        obj->f0D = obj->f0D - 1;
-    } else {
-        obj->f0D = 0x1F;
+        *prim_ptr = PS1_A(dm2) + sizeof(*dm2);
+        SetDrawMove(dm2, &rc, 0x368, 0x160 - scroll);
+        ot = &PS1_P(StgDB88, D_80098934)->ot;
+        addPrim(ot, dm2);
     }
+    if (scroll == 0) obj->f0D = 0x1F; else obj->f0D = obj->f0D - 1;
     }
 }
 
