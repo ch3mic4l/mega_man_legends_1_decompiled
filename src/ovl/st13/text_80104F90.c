@@ -5560,13 +5560,9 @@ extern u8 D_80118520[];
  * D_80098844[f02] it takes byte 8 << 4 for f6E, fB0 and fB2, byte 0xB for f354.z and byte 0xC for f35C. pos.y = func_80048E6C(rec)
  * and f20 = pos.y << 16; f08 = 1, f09, state and f0B = 0; f15E = 0x4210; func_800322A8(rec, 5, 0); sub.f4 = 0xB4, sub.f6 = 0, bit 0
  * set in sub.flags; f354.w, f35E, f350 and the words at +0x368, +0x36C, +0x378 and +0x37C are cleared and pos is copied to +0x398. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
 void func_8010F310(StgRec *rec) {
     s32 m;
     s32 h;
-    s32 t;
-    u8 *tab;
 
     rec->f54 = 0;
     rec->f58 = 0;
@@ -5581,8 +5577,7 @@ void func_8010F310(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x15A) = 0x200; /* PS1-layout */
     rec->f15C = 0x200;
     func_80036478((u8 *)rec + 0x388 /* PS1-layout */, 3, -0xC8);
-    tab = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02]);
-    m = tab[8] << 4;
+    m = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[8] << 4;
     rec->f78 = (s32)PS1_A(D_80118520);
     rec->f6E = m;
     rec->fB0 = m;
@@ -5600,7 +5595,7 @@ void func_8010F310(StgRec *rec) {
     rec->sub.f6 = 0;
     rec->sub.flags |= 1;
     rec->f354.z = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xB];
-    t = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC]; /* read before the zero stores, as the original schedules it */
+    rec->f35C = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xC];
     rec->f354.w = 0;
     rec->f35E = 0;
     *(u32 *)((u8 *)rec + 0x368) = 0; /* PS1-layout */
@@ -5608,12 +5603,8 @@ void func_8010F310(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x378) = 0; /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x37C) = 0; /* PS1-layout */
     rec->f350 = 0;
-    rec->f35C = t;
     *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", func_8010F310);
-#endif
 
 s32 func_8011043C(StgRec *);
 
