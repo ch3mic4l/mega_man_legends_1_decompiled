@@ -907,83 +907,80 @@ void func_8010C670(StgRec *arg0, u8 *unused_arg) { /* unused_arg is unused: the 
     arg0->f08 += 1;
 }
 
-/* Per-frame step of a thrown object. Saves pos, fix and rot to pos2, fix2 and rot2; on every fourth frame (SCRATCHPAD word & 3) while f0E is set it
- * advances f03 by 1 and, past f0C * 4 + 3, resets it to f0C * 4 and clears f0E, then calls func_8002F9C4(rec, rec + 3). By the word at +0xBC:
- * 0x20000000 sets fCC = (rand() & 3) * 10 + 300 and aims at D_800B51C4; 0x02000000 aims at D_800B51C4; 0x08000000 plays 0x16B or 0x16C (by f0C) and
- * either ends (f0D == 2: bumps a field of arg1, frees the record) or steps f0D and spawns with func_8010C544; 0x04000000 aims at the point at +0xC4.
- * Aiming sets f44/f48 from the bearing (rsin, rcos times fCC) and f0E = 1. Then f56 += 8, f46 += f4E, fix += (f44, f46, f48) << 12 and the
- * collision (func_8004B414) sets f0E = 1 and bounces; func_8010C3D8, func_8010C4AC and func_8002C8CC(rec, 0x64 - f0D * 20, 0x200, 0) finish. */
-void func_8010C784(StgRec *arg0, u8 *arg1) {
+/* Per-frame step of a thrown object (a D_801140F4 handler; obj is the record's near object). Animates f03 while f0E is set, then by the
+ * flag word at +0xBC aims at the player (D_800B51C4) or at the point at +0xC4; flag 0x08000000 plays a sound and either ends the throw
+ * (f0D == 2: bumps a field of obj, frees the record) or steps f0D and spawns (func_8010C544). Then gravity, movement, collision and bounce. */
+void func_8010C784(StgRec *rec, u8 *obj) {
     u32 flags;
     s32 bearing;
     s32 hit;
 
-    ((StgMove *)arg0)->pos2 = arg0->pos;
-    ((StgMove *)arg0)->fix2 = ((StgMove *)arg0)->fix;
-    ((StgMove *)arg0)->rot2 = ((StgMove *)arg0)->rot;
-    if ((s8)arg0->f0E != 0 && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3) == 0) {
-        arg0->f03++;
-        if (arg0->f03 > arg0->f0C * 4 + 3) {
-            arg0->f03 = arg0->f0C * 4;
-            arg0->f0E = 0;
+    ((StgMove *)rec)->pos2 = rec->pos;
+    ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
+    ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
+    if ((s8)rec->f0E != 0 && (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3) == 0) {
+        rec->f03++;
+        if (rec->f03 > rec->f0C * 4 + 3) {
+            rec->f03 = rec->f0C * 4;
+            rec->f0E = 0;
         }
-        func_8002F9C4((u8 *)arg0, &arg0->f03);
+        func_8002F9C4((u8 *)rec, &rec->f03);
     }
-    flags = *(u32 *)((u8 *)arg0 + 0xBC); /* PS1-layout */
+    flags = *(u32 *)((u8 *)rec + 0xBC); /* PS1-layout */
     if (flags & 0x20000000) {
-        arg0->fCC = (rand() & 3) * 10 + 300;
-        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4);
-        arg0->f44 = (u32)(rsin(bearing) * arg0->fCC) >> 12;
-        arg0->f48 = (u32)(rcos(bearing) * arg0->fCC) >> 12;
-        arg0->f0E = 1;
+        rec->fCC = (rand() & 3) * 10 + 300;
+        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4);
+        rec->f44 = (u32)(rsin(bearing) * rec->fCC) >> 12;
+        rec->f48 = (u32)(rcos(bearing) * rec->fCC) >> 12;
+        rec->f0E = 1;
     } else if (flags & 0x02000000) {
-        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4);
-        arg0->f44 = (u32)(rsin(bearing) * arg0->fCC) >> 12;
-        arg0->f48 = (u32)(rcos(bearing) * arg0->fCC) >> 12;
-        arg0->f0E = 1;
+        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4);
+        rec->f44 = (u32)(rsin(bearing) * rec->fCC) >> 12;
+        rec->f48 = (u32)(rcos(bearing) * rec->fCC) >> 12;
+        rec->f0E = 1;
     } else if (flags & 0x08000000) {
-        if (arg0->f0C != 0) {
-            func_8001A050(0x16B, &arg0->pos);
+        if (rec->f0C != 0) {
+            func_8001A050(0x16B, &rec->pos);
         } else {
-            func_8001A050(0x16C, &arg0->pos);
+            func_8001A050(0x16C, &rec->pos);
         }
-        if (arg0->f0D == 2) {
-            if (arg0->f0C != 0) {
-                arg1[0xC] += 1; /* PS1-layout */
+        if (rec->f0D == 2) {
+            if (rec->f0C != 0) {
+                obj[0xC] += 1; /* PS1-layout */
             } else {
-                *(s32 *)(arg1 + 0x48) += 0x1E; /* PS1-layout */
+                *(s32 *)(obj + 0x48) += 0x1E; /* PS1-layout */
                 func_80053A08(4, 0x2C);
             }
-            func_800318D8((u8 *)arg0);
+            func_800318D8((u8 *)rec);
             return;
         }
-        arg0->f0D++;
-        arg0->f0E = 1;
-        arg0->f78 = PS1_A(D_801140D0) + arg0->f0D * 0xC;
-        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)D_800B51C4);
-        arg0->f44 = (u32)(rsin(bearing + 0x400) * arg0->fCC) >> 12;
-        arg0->f48 = (u32)(rcos(bearing + 0x400) * arg0->fCC) >> 12;
-        func_8010C544(arg0, bearing);
+        rec->f0D++;
+        rec->f0E = 1;
+        rec->f78 = PS1_A(D_801140D0) + rec->f0D * 0xC;
+        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4);
+        rec->f44 = (u32)(rsin(bearing + 0x400) * rec->fCC) >> 12;
+        rec->f48 = (u32)(rcos(bearing + 0x400) * rec->fCC) >> 12;
+        func_8010C544(rec, bearing);
     } else if (flags & 0x04000000) {
-        bearing = func_80031198((SVECTOR *)&arg0->pos, (SVECTOR *)((u8 *)arg0 + 0xC4)); /* PS1-layout */
-        arg0->f44 = (u32)(rsin(bearing) * arg0->fCC) >> 12;
-        arg0->f48 = (u32)(rcos(bearing) * arg0->fCC) >> 12;
-        arg0->f0E = 1;
+        bearing = func_80031198((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xC4)); /* PS1-layout */
+        rec->f44 = (u32)(rsin(bearing) * rec->fCC) >> 12;
+        rec->f48 = (u32)(rcos(bearing) * rec->fCC) >> 12;
+        rec->f0E = 1;
     }
-    arg0->f56 = (arg0->f56 + 8) & 0xFFF;
-    arg0->f46 += arg0->f4E;
-    ((StgMove *)arg0)->fix.x = (s32)((u32)((StgMove *)arg0)->fix.x + ((u32)(s32)arg0->f44 << 12));
-    ((StgMove *)arg0)->fix.z = (s32)((u32)((StgMove *)arg0)->fix.z + ((u32)(s32)arg0->f48 << 12));
-    ((StgMove *)arg0)->fix.y = (s32)((u32)((StgMove *)arg0)->fix.y + ((u32)(s32)arg0->f46 << 12));
-    func_80030150((s32 *)&((StgMove *)arg0)->fix, (s16 *)&arg0->pos);
-    hit = func_8004B414((u8 *)arg0);
+    rec->f56 = (rec->f56 + 8) & 0xFFF;
+    rec->f46 += rec->f4E;
+    ((StgMove *)rec)->fix.x = (s32)((u32)((StgMove *)rec)->fix.x + ((u32)(s32)rec->f44 << 12));
+    ((StgMove *)rec)->fix.z = (s32)((u32)((StgMove *)rec)->fix.z + ((u32)(s32)rec->f48 << 12));
+    ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->fix.y + ((u32)(s32)rec->f46 << 12));
+    func_80030150((s32 *)&((StgMove *)rec)->fix, (s16 *)&rec->pos);
+    hit = func_8004B414((u8 *)rec);
     if (hit != 0) {
-        arg0->f0E = 1;
-        func_8004AC8C((SVECTOR *)((u8 *)arg0 + 0x44), hit); /* PS1-layout */
+        rec->f0E = 1;
+        func_8004AC8C((SVECTOR *)((u8 *)rec + 0x44), hit); /* PS1-layout */
     }
-    func_8010C3D8(arg0);
-    func_8010C4AC(arg0);
-    func_8002C8CC((u8 *)arg0, 0x64 - arg0->f0D * 20, 0x200, 0);
+    func_8010C3D8(rec);
+    func_8010C4AC(rec);
+    func_8002C8CC((u8 *)rec, 0x64 - rec->f0D * 20, 0x200, 0);
 }
 
 extern u32 D_801140F4[];
