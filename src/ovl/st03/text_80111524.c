@@ -1588,6 +1588,7 @@ void func_80113DB8(StgRec *rec) {
         func_800319F4((u8 *)rec);
         return;
     }
+    /* PS1-layout: offsets 0x08 and 0x0C..0x15 of the record */
     b[0xD] = 0;
     b[0x10] = 0;
     b[0xF] = 0;
