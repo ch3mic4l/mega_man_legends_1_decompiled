@@ -147,7 +147,7 @@ Four more MATCHING (rows 30, 37, 32 and 39), three closer device-free bodies com
 | # | function | result | what was tried |
 |---|---|---|---|
 | 30 | st03 `func_8010B6D0` | MATCHING (000d4d7fe, 939440beb) | word stores, z before y (Q3); functest kept |
-| 37 | st05 `func_80101A70` | MATCHING (534db70a4, 9f7877981) | a typed tile pair pointer and one block table: `D_8012E7E8` extended to [0x8C], over splat's `D_8012E7FC` (the target indexes both through one base); functest kept |
+| 37 | st05 `func_80101A70` | MATCHING (534db70a4, 9f7877981) | a typed tile pair pointer and one block table: `D_8012E7E8` is a real 0x8C-byte symbol of seven 0x14-byte records in `config/symbols.us.ovl.st05.txt` (r5; splat's old `D_8012E7FC` was its second record, now `D_8012E7E8 + 0x14` in `func_801019DC`; the target indexes all through one base); functest kept |
 | 32 | st04 `func_80106C5C` | MATCHING (e5a0f9b63, 77754bdd3; census fix 94366efc0) | fresh locals for the box test; functest kept |
 | 38 | st03 `func_8010AB8C` | 29 -> 18 (364 / 368 B, score 839), committed 582f8a50c | the position passed directly; a single-use `StgSub *sub` s0 pointer gives 5 (score 25), not kept (devsweep2:220, D7 question) |
 | 27 | st02 `func_80100694` | 16 -> 8 (score 140; 4 lines are relocation spelling), committed 3086921ac | random search over the order of the nine independent stores (2026-11-01 ruling) |
