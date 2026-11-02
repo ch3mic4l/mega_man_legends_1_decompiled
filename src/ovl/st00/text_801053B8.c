@@ -640,7 +640,7 @@ void func_80030150(s32 *, s16 *);
  * (the row's y) and the wave at 0x1E0 (StgWave: period and amp from the row, step = 0x1000 / period, phase cleared). Sets the three
  * scale halfwords to 0x200, the colour to 0x4210, and advances f08. */
 void func_8010606C(StgRec *rec) {
-    StgScale *scale = (StgScale *)&rec->f158;
+    StgScale *scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     StgWave *wave = (StgWave *)rec->pad1E0;
     u16 period;
 

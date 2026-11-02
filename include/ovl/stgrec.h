@@ -106,7 +106,7 @@ PS1_LAYOUT(St1dFx3E0, 0x60);
 
 /* The halfwords at 0x158..0x15F of a StgRec: scale x, y, z (0x200 is the usual size) and a colour (0x4210 a mid grey).
  * StgRec keeps the fields f158 (a word over x and y) and f15C/f15E there, which every overlay uses (the PS1 compiler
- * has no anonymous unions): code that reads the halfwords takes this view, (StgScale *)&r->f158. */
+ * has no anonymous unions): code that reads the halfwords takes this view of the record, (StgScale *)((u8 *)r + 0x158), tagged PS1-layout. */
 typedef struct StgScale {
     s16 x;          /* 0x0 (StgRec 0x158) */
     s16 y;          /* 0x2 (0x15A) */
@@ -236,7 +236,7 @@ typedef struct StgRec {
     u8 pad111[0x3];
     u8 f114;        /* 0x114 */
     u8 pad115[0x43];
-    u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F: (StgScale *)&r->f158); every overlay stores them as one word */
+    u32 f158;       /* 0x158, the scale x and y halfwords (StgScale, the view of 0x158..0x15F, taken from the record base); every overlay stores them as one word */
     u16 f15C;       /* 0x15C, the scale z (StgScale.z); stored as a word over it and f15E: *(u32 *)&r->f15C */
     u16 f15E;       /* 0x15E, the colour (StgScale.colour, 0x4210 a mid grey) */
     MATRIX f160;    /* 0x160, a rotation matrix (st06 passes it to ApplyMatrix; st1d clears it word by word) */
