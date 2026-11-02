@@ -96,6 +96,21 @@ when a function your lane's own range changed conflicts with master, and name th
       and the comment names the sibling. Raised for main `func_8002786C` (sibling `func_800534E0`, FUNCTIONAL).
     - Refused: copying a record through a pair of locals (two loads into two locals, then two stores) only to steer registers; main
       `func_8002DD1C` stays FUNCTIONAL (devsweep2 local-pair copy).
+  - User 2026-11-02 (stagerule1 r1 questions; the orchestrator's recommendations, user-approved):
+    - Allowed: the same statements written in each arm of an if/else (each arm complete, constants per arm, for example
+      `fAC = 9; anim(9);` / `fAC = 0xB; anim(0xB);`, or the same reset store in both arms) instead of one shared copy after the branch:
+      plain C with the same behaviour. Raised for st14 `func_8010AF40` (sibling st09 `func_8010CDEC`).
+    - Refused: a temp that carries one read across an unrelated store only to put the load first (`last = tbl[i]; b[8]++; b[0x15] = last;`).
+      It is the statement-order device; st03 `func_80113DB8` stays FUNCTIONAL and its sibling st13 `func_8011465C` is demoted.
+    - Unchanged (orchestrator, existing rules): independent field-read reorder covers st0b F855 (f20/f34); an if / else-if on `StgSubTail`
+      f1A is plain C (F62); the scalar extern for `D_80098844` stays refused, so st09 `func_801088B0` is demoted (10-28 rule); a sibling
+      that reads one field twice through a pointer is one use, so st13 `func_8010405C` is demoted (F534).
+  - User 2026-11-02 (stagesingle1 r6 and lane3 questions; the orchestrator's recommendations, user-approved):
+    - Refused: passing an argument to a function that takes none through an unprototyped declaration (`void func_80103BA0();` called
+      as `func_80103BA0(0)`), even when the asm sets a0 before the call. It is undefined behaviour and hides the real prototype;
+      stagesingle1 row 43 stays FUNCTIONAL (or keeps its earlier closest form).
+    - Refused: recomputing a loop-invariant value inside the loop body (`roff = rec * 12` on every pass) to steer the allocation, even when
+      the asm recomputes it. It is a steering device; main `func_80037CD8` stays FUNCTIONAL.
   - A rename resolves the formlint findings it exposes in its callers. If that reaches another lane's files, the name stays a proposal in
     `docs/naming.md`.
 - **FUNCTIONAL** needs a functest (`src/pc/functest/`) that models the asm's behaviour, not the C's. Kill at least one hand mutant. The fixture exercises
