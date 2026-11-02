@@ -402,7 +402,7 @@ the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: al
 | `0x8001115C` | `Logo_strip_release` | func | behaviour: clears `Logo_strip_ready[Logo_strip_read_idx]` and advances the read index modulo 4; `Logo_cd_ready_cb` sets the flags in the same order |
 | `0x80011194` | `Logo_movie_step` | func | behaviour: the code-5 handler of `Logo_cmd_handlers`: state machine on `Logo_movie_state` (0..5) that clears the screen, waits for the drive, starts the read, and per frame decodes the next strip with the MDEC in twenty 16-pixel slices; ends at the command's last frame, on a skip button or on an error |
 | `0x80011614` | `Logo_slice_done_cb` | func | behaviour: `DecDCToutCallback`: counts decoded slices, requests the next `DecDCTout` of 0x780 words until twenty are done, then clears the busy flag and removes itself |
-| `0x80011680` | `Logo_movie_upload` | func | behaviour: while the movie is on, `LoadImage` of the twenty slice rectangles of the current buffer from the decoded frame |
+| `0x80011680` | `Logo_movie_upload` | func | behaviour: while the movie is on, `LoadImage` of the twenty slice rectangles of the current buffer from the decoded frame. MATCHING (m7-leftover1) |
 | `0x80011730` | `Logo_cd_step` | func | behaviour: on an error flag drops the CD callbacks and resets the drive, then calls `Logo_cmd_handlers[head code]` |
 | `0x800117AC` | `Logo_cmd_pop` | func | behaviour: removes the head record of `Logo_cmd_queue` (later ones shift down), steps the tail back and resets the movie state |
 | `0x80011830` | `Logo_cd_set_volume` | func | behaviour: `CdMix` with left to left and right to right at the given volume |
@@ -429,6 +429,8 @@ the main program's (`PadState` and `GameDB` in `src/main/game.c`). Functions: al
 | `0x80059C50`, `0x80059C51` | `Logo_scene`, `Logo_scene_step` | data | behaviour: the index into `Logo_scene_table` (0 to 3: the scene advances by 1 when its scene is done) and the current scene's own step counter (`Logo_scene_step`, reset to 0 between scenes) |
 | `0x8001DF94`, `0x8001DF7C` | `Logo_scene_table`, `Logo_cmd_handlers` | data | behaviour: the four scene functions; the six command handlers by code (0..4 `func_800110E4`, which does nothing; 5 `Logo_movie_step`) |
 | `0x80059C20` | `Logo_movie_state` | data | behaviour: the step of `Logo_movie_step` (0..5) |
+| `0x80059BD8` | `Logo_movie_on` | data | behaviour: 1 while a movie plays: `Logo_movie_step` sets it when the read starts and clears it in its last state; `Logo_movie_upload` uploads only while it is set |
+| `0x80059C3C` | `Logo_frame_parity` | data | behaviour: which of the two frames (`LOGO_FRAME_BUF`, 0x25800 apart) and MDEC input buffers `Logo_movie_step` uses next; toggled once per decoded frame, zeroed by `func_80011940`; `Logo_movie_upload` sends frame 1 - parity |
 | `0x80059BD0`, `0x80059C04`, `0x80059C58` | `Logo_strip_ready`, `Logo_strip_read_idx`, `Logo_strip_write_idx` | data | behaviour: ready flags of the four 0x8000-byte strip buffers at `LOGO_STRIP_BUF`, the one the decoder reads next, the one the CD callback fills |
 | `0x8005AC30` | `Logo_slice_rects` | data | behaviour: two sets of twenty 16-wide slice rectangles of the movie frame (the second set 0x100 lines down) |
 | `0x80059BCB`, `0x80059BDC` | `Logo_cd_mode`, `Logo_cd_errors` | data | behaviour: the CdlSetmode byte last sent; the error bits the CD callbacks and `Logo_movie_step` set (4 ready, 8 sync, 0x10 no strip) |

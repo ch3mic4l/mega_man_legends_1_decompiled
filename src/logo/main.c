@@ -30,7 +30,7 @@ extern u8 Logo_cd_errors;
 extern u8 Logo_cd_mode;
 extern u8 D_80059C40[8];
 extern s32 D_80059BB4;
-extern s32 D_80059BD8;
+extern s32 Logo_movie_on;
 extern s32 *Logo_cmd_head;
 
 void Logo_cd_sync_cb(u8 intr, u8 *result);
@@ -312,7 +312,7 @@ void Logo_cd_init(void) {
     Logo_cmd_head = (s32 *)Logo_cmd_queue;
     Logo_cmd_tail = (LogoCmd *)Logo_cmd_queue;
     D_80059BB4 = 0;
-    D_80059BD8 = 0;
+    Logo_movie_on = 0;
     D_80059C24 = 0;
     Logo_movie_state = 0;
     D_80059BC9 = 0;
@@ -349,7 +349,7 @@ extern u32 D_80059BA0;
 extern u8 *D_80059BB8;
 extern volatile s32 D_80059C2C;
 extern RECT Logo_slice_rects[];
-extern s32 D_80059C3C;
+extern s32 Logo_frame_parity;
 extern s32 D_80059BB0;
 extern s32 D_80059BA4;
 void Logo_slice_done_cb(void);
@@ -365,7 +365,7 @@ void Logo_strip_release(void);
  * 16x240 slices, the second 0x100 lines down); 1 waits for the drive and sets the CD mode 0xC8 (Logo_cd_set_mode); 2 waits out the mode-change delay D_80059BB4, then starts the read of the
  * movie (func_80011940), the CD volume up (Logo_cd_set_volume) and hands the first strip to the MDEC (DecDCTvlc); 3 per frame: takes the next strip
  * (Logo_strip_get), moves to state 4 when the frame number reaches `last_frame` or a button of `skip_mask` was pressed or an error flag (Logo_cd_errors) or D_80059BA4 is set,
- * and decodes it twenty slices at a time (Logo_slice_done_cb is the MDEC output callback, D_80059C3C the buffer parity); 4 turns the callback off and
+ * and decodes it twenty slices at a time (Logo_slice_done_cb is the MDEC output callback, Logo_frame_parity the buffer parity); 4 turns the callback off and
  * stops the drive; 5 ends the command (Logo_cmd_pop) and puts the frames-per-update back to 2. A strip that never arrives within 0x3FFFFF tries sets
  * the error bit 0x10, resets the CD and stores 0xFF (`invalid_mode`) in the CD mode byte so that the next mode request is sent. */
 void Logo_movie_step(void) {
@@ -421,7 +421,7 @@ void Logo_movie_step(void) {
             i = 0;
             func_80011940(((LogoCmd *)Logo_cmd_head)->src);
             D_80059BC9 = 3;
-            D_80059BD8 = 1;
+            Logo_movie_on = 1;
             Logo_strip_read_idx = 0;
             *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 1;
             D_80059BB0 = ((LogoCmd *)Logo_cmd_head)->last_frame;
@@ -439,7 +439,7 @@ void Logo_movie_step(void) {
             } while (tries <= 0x3FFFFF);
             goto fail;
 found1:
-            DecDCTvlc((s32 *)strip, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)));
+            DecDCTvlc((s32 *)strip, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (Logo_frame_parity << 16)));
             Logo_strip_release();
             Logo_movie_state += 1;
     case 3:
@@ -469,11 +469,11 @@ found2:
             DecDCTReset(1);
             DecDCToutCallback(Logo_slice_done_cb);
             D_80059BA0 = 0;
-            D_80059BB8 = (u8 *)MEMMAP_PTR(D_80059C3C * 0x25800 + LOGO_FRAME_BUF);
-            DecDCTin((u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)), 0);
+            D_80059BB8 = (u8 *)MEMMAP_PTR(Logo_frame_parity * 0x25800 + LOGO_FRAME_BUF);
+            DecDCTin((u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (Logo_frame_parity << 16)), 0);
             DecDCTout(D_80059BB8, 0x780);
-            D_80059C3C ^= 1;
-            DecDCTvlc((s32 *)strip, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (D_80059C3C << 16)));
+            Logo_frame_parity ^= 1;
+            DecDCTvlc((s32 *)strip, (u32 *)MEMMAP_PTR(LOGO_MDEC_BUF + (Logo_frame_parity << 16)));
             Logo_strip_release();
             while (D_80059C2C != 0) {
             }
@@ -485,7 +485,7 @@ found2:
         Logo_movie_state += 1;
         break;
     case 5:
-        D_80059BD8 = 0;
+        Logo_movie_on = 0;
         Logo_cmd_pop();
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
         break;
@@ -505,20 +505,22 @@ void Logo_slice_done_cb(void) {
     }
 }
 
-/* Uploads the decoded movie frame to VRAM: when the movie is on (D_80059BD8), the twenty 16-pixel-wide slices from the frame buffer
- * (LOGO_FRAME_BUF, two frames, the older one by the parity D_80059C3C) to the rectangles of the current display buffer's set in Logo_slice_rects. */
+/* Uploads the decoded movie frame to VRAM; Logo_main calls it every frame. While Logo_movie_on is set (Logo_movie_step sets it at
+ * the movie's start, clears it at the end), LoadImage sends the twenty 16-pixel-wide slices of frame 1 - Logo_frame_parity of the two
+ * in LOGO_FRAME_BUF (the one Logo_movie_step decoded last, before it toggled the parity) to the current display buffer's twenty
+ * rectangles in Logo_slice_rects (scratchpad byte 0 picks the set). */
 void Logo_movie_upload(void) {
     u32 slice_src;
     RECT *slice_rect;
 
-    if (D_80059BD8 != 0) {
+    if (Logo_movie_on != 0) {
         s32 i = 0;
         s32 last_frame = 1; /* the second of the two frames; not const: the asm keeps it in its own register (const folds it) */
 
         slice_rect = Logo_slice_rects + *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) * 20;
         slice_src = LOGO_FRAME_BUF;
         do {
-            LoadImage(slice_rect++, (u8 *)MEMMAP_PTR((last_frame - D_80059C3C) * 0x25800 + slice_src));
+            LoadImage(slice_rect++, (u8 *)MEMMAP_PTR((last_frame - Logo_frame_parity) * 0x25800 + slice_src));
             i++;
             slice_src += 0x1E00;
         } while (i < 20);

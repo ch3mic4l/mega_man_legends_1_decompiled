@@ -72,7 +72,7 @@ void func_80011940(s32 idx) {
     D_80059BD4 = 0;
     D_80059B90 = 0;
     D_80059BA4 = 0;
-    D_80059C3C = 0;
+    Logo_frame_parity = 0;
     D_80059C58 = 0;
     D_80059BA8 = LOGO_STRIP_BUF;
     CdIntToPos(D_8001D3DC[idx].unk0, &loc);
