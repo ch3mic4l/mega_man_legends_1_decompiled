@@ -148,23 +148,24 @@ void func_8002CA10(void *position, s32 flags8, s32 div64, s32 low12) {
     }
 }
 
-/* Drains the queue: unpacks each record and hands it to func_8002CBDC, then empties the queue. One local holds +6 and, once both
- * values are taken from it, +8 (a local reused for a second value: user 2026-11-02, mainrule1 r1 Q1). */
+/* Drains the quad queue D_800ACE00 (count D_800987D8): each record's +6 holds the fan angle (bits 0-11) and its half-spread (bits 12-15),
+ * +8 the radius (bits 0-13) and the next +6 (bits 14-15); each goes to func_8002CBDC with +0xA, then the count is cleared. One local holds
+ * +6, then +8 (a local reused for a second value: user 2026-11-02, mainrule1 r1 Q1). */
 void func_8002CB18(void) {
     s32 i;
-    s32 n = D_800987D8;
+    s32 count = D_800987D8;
 
-    for (i = 0; i < n; i++) {
-        u32 half;
-        s32 b;
-        s32 c;
+    for (i = 0; i < count; i++) {
+        u32 packed;
+        s32 spread;
+        s32 angle;
 
-        half = D_800ACE00[i].f6;
-        b = (half & 0xF000) >> 6;
-        c = half & 0xFFF;
-        half = D_800ACE00[i].f8;
-        D_800ACE00[i].f6 = half >> 14;
-        func_8002CBDC(&D_800ACE00[i], half & 0x3FFF, b, c, D_800ACE00[i].fA);
+        packed = D_800ACE00[i].f6;
+        spread = (packed & 0xF000) >> 6;
+        angle = packed & 0xFFF;
+        packed = D_800ACE00[i].f8;
+        D_800ACE00[i].f6 = packed >> 14;
+        func_8002CBDC(&D_800ACE00[i], packed & 0x3FFF, spread, angle, D_800ACE00[i].fA);
     }
     D_800987D8 = 0;
 }
