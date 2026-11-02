@@ -1425,7 +1425,34 @@ void func_8010402C(StgRec *obj) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_8010402C);
 #endif
 
+/* Turns toward the player with limit f382 and advances the packed
+ * tint from the bytes at +0x64. The fA7 == -1 marker resets state;
+ * the actor identity is unknown. Same body as st1d func_8010A040
+ * (docs/hard-m7-stagefam8.md). */
+#ifdef NON_MATCHING
+void func_801040F4(StgRec *obj) {
+    u8 *channels = (u8 *)obj + 0x64; /* PS1-layout */
+    s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
+
+    obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    if (obj->fA7 == -1) {
+        obj->state = 0;
+    }
+    obj->f15E = ((channels[1] & 0x1F) << 5) | (channels[0] & 0x1F) | ((channels[2] & 0x1F) << 10); /* PS1-layout */
+    channels[2]++; /* PS1-layout */
+    obj->f15E = (s16)obj->f15E | (s16)0x8000;
+    if ((s8)channels[2] >= 0x10) { /* PS1-layout */
+        obj->f15E &= 0x7FFF;
+        channels[2] = 0x10; /* PS1-layout */
+        if ((s8)channels[0] != 0x10) { /* PS1-layout */
+            channels[0] = (s8)channels[0] + 4; /* PS1-layout */
+            channels[1] += 4; /* PS1-layout */
+        }
+    }
+}
+#else
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_8010148C", func_801040F4);
+#endif
 
 /* f56 = (f56 + func_80031BEC(&pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1, state = 0.
  * When f03 is 2: f15E is built from the bytes at 0x64, 0x65 and 0x66 (each masked with 0x1F, shifted left by 0, 5 and 10); the first two drop by 4 each, and when the first goes negative both = 0 and f15E |= 0x8000;

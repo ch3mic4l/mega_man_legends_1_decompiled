@@ -373,6 +373,7 @@ static const struct {
     {"famport1_angles", functest_famport1_angles},
     {"famport1_angles_toward", functest_famport1_angles_toward},
     {"stagefam8_200", functest_stagefam8_200},
+    {"stagefam8_236", functest_stagefam8_236},
     {"st0a_func_8010CB1C", functest_st0a_func_8010CB1C},
     {"st0a_func_801091F0", functest_st0a_func_801091F0},
     {"st0a_func_8010A350", functest_st0a_func_8010A350},
