@@ -554,9 +554,7 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 - `func_80031AA4` (0x148): 94 differing lines. Every access of the target is a full `lui`/`lw` and `lui at`/`sw` pair, nothing shared; with `x[]` arrays cc1
   shares the address and the eight temporaries spill. It looks like a function compiled with plain absolute scalar addressing (the `-G0` behaviour for
   4-byte scalars, the same finding as `func_800123FC`): a `-G` decision, not a source reshuffle.
-- `func_800664BC` (0x12C): 11 differing lines (the flag byte is loaded before the clear stores and the record pointer sits in `v1` in the target; ours
-  picks other registers). Each of the ~25 stores is a separate absolute symbol in the target; the `ResetWork` struct view keeps the behaviour but not
-  that addressing.
+- `func_800664BC` (0x12C): **RESOLVED, MATCHING since m7-mainrule1 r2** (a one-use `u8 *rec = D_800C3558;` set at the top, ruling Q2; docs/hard-m7-mainrule1.md).
 - `func_80067E6C` (0x18C): 87 differing lines with the `Rec16` form (the target steps pointers through the 16-byte strides of fifteen records). It is
   also the first caller of `func_800176A4` (hand-asm-like, copies 16-byte blocks) in C.
 - `Card_init` (0x180) matched at the first attempt (plain gp-relative scalars): MATCHING, not listed here.
