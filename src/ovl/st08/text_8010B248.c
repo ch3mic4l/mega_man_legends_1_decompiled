@@ -700,12 +700,8 @@ extern s32 D_800C4C58;
  * and spawning an effect (a different kind every fifth event). Set velocity
  * toward the player, then update the matrix, collision and drawing.
  * Proposed name: Stg_react_with_periodic_effect. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 10 lines differ, 536 / 536 B. Genuine movement view and one
- * child-result pointer with logical coordinate order: 32 lines / score 732 /
- * 548 B. Keep the closer historical form; independent fixture covers it. */
 void func_8010BECC(StgRec *rec) {
-    s32 n;
+    s32 *count;
     s32 bearing;
     u8 *spark;
     u8 *spark2;
@@ -715,10 +711,10 @@ void func_8010BECC(StgRec *rec) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     if (*(u32 *)((u8 *)rec + 0xBC) & 0x20000000) { /* PS1-layout */
         func_8001A050(0x160, &((StgMove *)rec)->pos);
-        /* One scalar counter; add modulo 32 bits as the MIPS addiu does. */
-        n = (s32)((u32)D_800C4C58 + 1u);
-        D_800C4C58 = n;
-        if (n % 5 == 0) {
+        count = &D_800C4C58;
+        /* add modulo 32 bits as the MIPS addiu does */
+        *count = (s32)((u32)*count + 1u);
+        if (*count % 5 == 0) {
             spark = func_80031418();
             if (spark != NULL) {
                 spark[0] = 1; /* PS1-layout */
@@ -726,7 +722,7 @@ void func_8010BECC(StgRec *rec) {
                 spark[8] = 1; /* PS1-layout */
             }
         } else {
-            spark2 = func_80031518(); /* a second pointer: a shared one takes the other register */
+            spark2 = func_80031518(); /* a second local; with one shared pointer 4 lines differ (score 20) */
             if (spark2 != NULL) {
                 spark2[0] = 1; /* PS1-layout */
                 spark2[2] = 0x21; /* PS1-layout */
@@ -745,15 +741,12 @@ void func_8010BECC(StgRec *rec) {
         ((StgMove *)rec)->pos.x = 0;
     }
     ((StgMove *)rec)->fix.x = (u32)(s32)((StgMove *)rec)->pos.x << 0x10;
-    ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10; /* z is written before y: the original's store order after scheduling */
+    ((StgMove *)rec)->fix.z = (u32)(s32)((StgMove *)rec)->pos.z << 0x10; /* z before y (Q3); in x, y, z order 4 lines differ (score 20) */
     ((StgMove *)rec)->fix.y = (u32)(s32)((StgMove *)rec)->pos.y << 0x10;
     func_8010BCBC((StgFx *)rec, 0x200);
     func_8010BD3C(rec);
     func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st08/nonmatchings/text_8010B248", func_8010BECC);
-#endif
 
 /* Per frame: pos2, fix2 and rot2 take the old pos, fix and rot; pos += (f44, f46, f48); f54 -=
  * 0x100; f1C, f20, f24 = pos x, y, z << 16. When pos.z >= 0x400 or the word at +0xBC has mask
