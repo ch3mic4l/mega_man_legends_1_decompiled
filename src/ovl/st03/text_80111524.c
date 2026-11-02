@@ -1579,7 +1579,7 @@ void func_80113DB8(StgRec *rec) {
     u8 *b;
     s32 key;
     s32 key2;
-    u8 last;
+    u32 last;
 
     b = (u8 *)rec; /* PS1-layout */
     key = func_8003AC24(0x130000);
