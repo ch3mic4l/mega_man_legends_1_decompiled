@@ -18,7 +18,6 @@ Excluded as family members (not in the pool): shl_05 `func_800D935C` (9 copies),
 | shl_0d | `func_800D8988` | 212 / 228 | 19 | review r1 (D7 `arg0 + 0xBC` pointer kept only for a saved register) | n | in: typed sub-record pointer ruling (2+ field uses) to re-check |
 | shl_04 | `func_800D8AE4` | 352 / 352 | 37 | stageasm26 (typed views, removed pad); frame offset 0x60 vs 0x48 | n | in: same frame question as `func_800D8894` |
 | shl_06 | `func_800D8A6C` | 464 / 448; r2 448 / 448 | 40; r1 18; r2 12 (one 6-pair table, frame pad only) | stageasm54 (frame and store scheduling remain) | n (r2: 12 lines, outside the 8-line census rule) | in: store-order ruling |
-| shl_03 | `func_800D8A7C` | 504 / 496; r1 496 / 496 | 45; r1 8 | stageasm26/54 (frame, branch and store scheduling remain) | y (r2: score 0 at iteration 1, stack offsets ignored, so only the frame differs) | in: store-order ruling |
 | shl_06 | `func_800D8854` | 544 / 536 | 50 | stageasm26/54 (frame offsets and scalar aim remain); shl_02 sibling now MATCHING | n | in: shl_02 sibling form + store-order ruling |
 | shl_05 | `func_800D8928` | 564 / 616 | 51; r1 15 (608 / 616) | stageasm26/54 (D2 cancelling flag op; frame matches, store scheduling and table reloads differ) | y (best 180) | in: store-order ruling |
 | shl_0d | `func_800D8D08` | 804 / 776 | 78; r1 45 (768 / 776) | stageasm26; sweep97 permuter (best 795) | y | in: ranked late |
@@ -55,10 +54,6 @@ Figures are lines off and built / expected bytes from `tools/diff.py --nonmatchi
   lines.** The split was 4 + 0x2C bytes with no gap and no label inside, and only `func_800D8A6C` and `func_800D8E44` use it, so it is
   one 48-byte table `Shl06ShotSize D_800D909C[6]` (`PS1_LAYOUT 0x08`). The size now agrees (448 B). Only the 32 B frame pad (D5) and its
   offsets remain, which the permuter cannot change.
-- **shl_03 `func_800D8A7C`: 45 -> 8 lines, committed (`9f12117d3`).** The free path is in the else arm, and f8C is stored before the
-  x/y/z reads. Only the 32 B frame pad (D5) remains. A permuter run would not change the frame, so none was run.
-  **r2:** the census run (farm job `zhdqy2z3`, 30 min asked, `--where nfs`) scored 0 at iteration 1 and ended at once. The permuter ignores
-  stack offsets without `--stack-diffs`, which `tools/permute_farm.py` cannot pass, so this confirms the frame is the whole remainder. No device kept.
 - **shl_06 `func_800D8854`: 50 lines, unchanged.** The shl_02 sibling's MATCHING form does not carry over, because this copy's
   frame is larger. The aggregate forms reach 44 lines, but they are D5 devices, so they are not kept.
 - **shl_05 `func_800D8928`: 51 -> 15 lines, committed (`0a501c1af`).** The scale entry is read per axis. What remains is the cancelling flag-byte op (D2:
@@ -78,3 +73,6 @@ Figures are lines off and built / expected bytes from `tools/diff.py --nonmatchi
 
 Permuter: no run this round. No candidate was within 8 lines and unsearched: `func_800D8A7C` reached 8 lines, but only its frame pad differs,
 and a permuter cannot change that.
+
+leftover2 r1: shl_03 `func_800D8A7C` is MATCHING (8 -> 0 lines, 496 / 496 B), with the original
+shared sp+0x10..0x2F slot of the shot-update siblings in shl_04 and shl_06. Existing functest retained.
