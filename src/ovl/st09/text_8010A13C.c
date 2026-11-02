@@ -94,42 +94,36 @@ s32 func_8010AA1C(StgRec *);
 /* Per-tick state machine of a stage object (f08 0..10): sets up its animation (func_80109FA0, func_800322A8), waits until the player's f184 holds
  * this record and func_8010AA1C accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
  * (func_80063BC8, func_8005C150, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
- * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * Ends with func_80051B68 and one func_800341BC call. What the object is is not known.
+ * MATCHING since m7-stagerule1 (F268): the C of st00 func_80106B10 (identical asm), measured in place with tools/diff.py; no functest (the old
+ * FUNCTIONAL body was proven by byte identity). */
 void func_8010A13C(StgRec *rec, s32 unused) {
-    PL_WORK *pl;
-    u8 *s2;
-    s32 st;
-    s8 arg_e; /* narrow copy of f0E: the original compares one register and passes a copy of it */
-    s8 kind; /* narrow copy of f0D, same reason (a plain s32 takes the argument register for the compare) */
-    s32 m; /* the product kept in a local: written inline, cc1 folds * 10 / 10 away */
+    u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 next; /* a byte, as in st00 func_80106B10 */
 
-    /* the order of these three assignments fixes the prologue schedule */
-    s2 = (u8 *)rec + 0x308 /* PS1-layout */;
-    st = rec->f08;
-    pl = (PL_WORK *)D_800B51B0;
-    switch (st) {
+    switch (rec->f08) {
     case 0:
         func_80109FA0(rec);
-        rec->f08 += 1;
+        rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_8010A9D0(rec) & 0xFF) { /* matching form: the low-byte mask of the return value; a full-width nonzero test changes 32 lines for the two func_8010A9D0 sites together */
+        if (func_8010A9D0(rec) & 0xFF) {
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
-            *(u16 *)s2 |= 2;
+            *(u16 *)grp |= 2;
         }
-        rec->f08 += 1;
+        rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 2:
-        if (pl->f184 == PS1_A(rec)) {
-            if (func_8010AA1C(rec) & 0xFF) { /* matching form: low-byte mask, as above (a full-width test changes 28 lines) */
-                rec->f08 = rec->f08 + 1;
-            } else {
-                pl->f184 = 0;
-            }
+        if (pl->f184 != PS1_A(rec)) {
+            break;
+        }
+        if (func_8010AA1C(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
+            rec->f08 = rec->f08 + 1;
+        } else {
+            pl->f184 = 0;
         }
         break;
     case 3:
@@ -137,49 +131,52 @@ void func_8010A13C(StgRec *rec, s32 unused) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) /* PS1-layout */ = 0;
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
             func_8002EE90(0x3FE, 1);
-            rec->f00 |= 1;
-            rec->f06 |= 1;
-            rec->f08++; /* ++ rather than += 1: it schedules the three loads together as the original does */
+            next = rec->f08 + 1;
+            rec->f00 = rec->f00 | 1;
+            rec->f06 = rec->f06 | 1;
+            rec->f08 = next;
         }
         break;
     case 4:
         rec->f08 = rec->f08 + 1;
         break;
     case 5:
-        if (!(*(u16 *)s2 & 2)) {
+        if (!(*(u16 *)grp & 2)) {
             func_800322A8((u8 *)rec, 1, 0);
             func_8001A050(0x103, &rec->pos);
         } else {
-            rec->f08 += 1;
+            rec->f08 = rec->f08 + 1;
         }
         rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_8010A9D0(rec) & 0xFF) { /* matching form: low-byte mask, as at case 1 */
-            kind = rec->f0D;
-            if (kind == 0) {
-                func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
-            } else if (kind == 1) {
-                func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0);
-            } else if (kind & 0x80) {
-                m = (s32)(((u32)(kind & 0x7F) << 8) | rec->f0E) * 0xA;
-                func_8005C150(2, 1, m / 10, 0);
-                func_8001DA8C(rec->f0C + 0x400);
+        if (func_8010A9D0(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
+            s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 func_80106B10) */
+
+            if (v == 0) {
+                func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
+            } else if (v == 1) {
+                func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
+            } else if (v & 0x80) {
+                s32 n = ((v & 0x7F) << 8) | rec->f0E;
+
+                n = n * 10;
+                func_8005C150(2, 1, n / 10, 0);
+                func_8001DA8C((s8)rec->f0C + 0x400);
+            } else if ((s8)rec->f0E == -1) {
+                func_8005C150(2, 2, 0, 0);
             } else {
-                arg_e = rec->f0E;
-                if (arg_e != -1) {
-                    if (rec->f0C == 0x40 || rec->f0C == 0x42) {
-                        func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 0xC);
-                    } else {
-                        func_8005C150(2, 0, (u8)arg_e, 0);
-                    }
-                    func_8001DA8C(rec->f0C + 0x400);
-                    pl->f448 = 0x35;
+                s32 c = rec->f0C;
+
+                if (c == 0x40 || c == 0x42) {
+                    func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 2, 0, 0);
+                    func_8005C150(2, 0, rec->f0E, 0);
                 }
+                func_8001DA8C((s8)rec->f0C + 0x400);
+                pl->f448 = 0x35;
             }
         } else {
             func_8005C150(2, 2, 0, 0);
@@ -187,20 +184,21 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         rec->f08 = rec->f08 + 1;
         break;
     case 8:
-        if (!(D_80098A58 & 0x08000000)) {
-            if (!(*(u16 *)s2 & 2)) {
-                func_800322A8((u8 *)rec, 2, 0);
-                func_8001A050(0x104, &rec->pos);
-            } else {
-                rec->f08 += 1;
-            }
+        if (D_80098A58 & 0x08000000) {
+            break;
+        }
+        if (!(*(u16 *)grp & 2)) {
+            func_800322A8((u8 *)rec, 2, 0);
+            func_8001A050(0x104, &rec->pos);
+        } else {
             rec->f08 = rec->f08 + 1;
         }
+        rec->f08 = rec->f08 + 1;
         break;
     case 6:
     case 9:
         if (rec->fA7 < 0) {
-            rec->f08 += 1;
+            rec->f08 = rec->f08 + 1;
         }
         func_80032488(rec);
         break;
@@ -208,18 +206,15 @@ void func_8010A13C(StgRec *rec, s32 unused) {
         func_8002EE90(0x3FE, 2);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
-        pl->f00 |= 2;
-        *(u16 *)s2 &= 0xFFFD;
+        pl->f00 = pl->f00 | 2;
+        *(u16 *)grp &= 0xFFFD;
         rec->f08 = 1;
         break;
     }
     func_80051B68((u8 *)rec, 1, 0, 0);
-    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, s2 + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
-    *(u32 *)(s2 + 0x18) /* PS1-layout */ = 0;
+    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", func_8010A13C);
-#endif
 
 s32 func_8003648C(void *arg0, u8 *arg1);
 extern u32 D_8011DFC4[];

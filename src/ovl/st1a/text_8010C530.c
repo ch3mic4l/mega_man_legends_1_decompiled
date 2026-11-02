@@ -262,41 +262,36 @@ void func_8010CA38(StgRec *arg0) {
  * func_8010D4B4 says so, 3 waits for the player's record, puts it in pose 3 (f448 0x30) and holds it, 5 and 8 start the second and third animations and wait
  * for the scene flag, 6 and 9 run an animation to its end (fA7 negative), 7 leaves through the door selected by f0D (0: a map jump with the byte f0E,
  * 1: a jump with 0, bit 0x80: a timed leave of ((f0D & 0x7F) << 8 | f0E) frames, else a leave to the place f0E unless it is -1, after the sound 0x400 + f0C), and 10
- * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a comment that justifies the code by the compiler's output (D10) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+ * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared.
+ * MATCHING since m7-stagerule1 (F268): the C of st00 func_80106B10 (identical asm), measured in place with tools/diff.py; no functest (the old
+ * FUNCTIONAL body was proven by byte identity). */
 void func_8010CBD4(StgRec *rec) {
-    PL_WORK *pl;
-    u16 *flags;
-    s32 delay;
-    s8 dest; /* matching form: a signed byte (s32 gives 36 differing lines, 1076 B), passed on as (u8) */
-    s32 kind;
+    u8 *grp = (u8 *)rec + 0x308; /* PS1-layout: the group, flags at +0 and the effect word at +0x18 */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    u8 next; /* a byte, as in st00 func_80106B10 */
 
-    u32 mode = rec->f08; /* read before the two address set-ups below: that is the order the original schedules them in */
-
-    flags = (u16 *)((u8 *)rec + 0x308); /* PS1-layout: f308, the start of the sub-record whose word at +0x18 is cleared at the end */
-    pl = (PL_WORK *)D_800B51B0;
-    switch (mode) {
+    switch (rec->f08) {
     case 0:
         func_8010CA38(rec);
-        rec->f08++;
+        rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 1:
-        if (func_8010D468(rec) & 0xFF) { /* matching form: the mask tests the byte result (without it the test is on the full word) */
+        if (func_8010D468(rec) & 0xFF) {
             func_800322A8((u8 *)rec, 0, 0);
         } else {
             func_800322A8((u8 *)rec, 2, 0x10);
-            *flags |= 2;
+            *(u16 *)grp |= 2;
         }
-        rec->f08++;
+        rec->f08 = rec->f08 + 1;
         /* fallthrough */
     case 2:
-        if (pl->f184 == PS1_A(rec)) {
-            if (func_8010D4B4(rec) & 0xFF) { /* matching form: as above */
-                rec->f08++;
-            } else {
-                pl->f184 = 0;
-            }
+        if (pl->f184 != PS1_A(rec)) {
+            break;
+        }
+        if (func_8010D4B4(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
+            rec->f08 = rec->f08 + 1;
+        } else {
+            pl->f184 = 0;
         }
         break;
     case 3:
@@ -304,70 +299,74 @@ void func_8010CBD4(StgRec *rec) {
             pl->kind = 3;
             pl->f09 = 0;
             pl->f448 = 0x30;
-            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word at f0C (f0C, f0D and the two bytes after them) */
+            *(u32 *)((u8 *)pl + 0xC) = 0; /* PS1-layout: the word +0xC */
             func_8002EE90(0x3FE, 1);
-            rec->f00 |= 1;
-            rec->f06 |= 1;
-            rec->f08++;
+            next = rec->f08 + 1;
+            rec->f00 = rec->f00 | 1;
+            rec->f06 = rec->f06 | 1;
+            rec->f08 = next;
         }
         break;
     case 4:
-        rec->f08++;
+        rec->f08 = rec->f08 + 1;
         break;
     case 5:
-        if (!(*flags & 2)) {
+        if (!(*(u16 *)grp & 2)) {
             func_800322A8((u8 *)rec, 1, 0);
             func_8001A050(0x103, &rec->pos);
         } else {
-            rec->f08++;
+            rec->f08 = rec->f08 + 1;
         }
-        rec->f08++;
+        rec->f08 = rec->f08 + 1;
         break;
     case 7:
-        if (func_8010D468(rec) & 0xFF) { /* matching form: as above */
-            if (rec->f0D == 0) {
+        if (func_8010D468(rec) & 0xFF) { /* a byte answer (tools/formlint.py; figures at st00 func_80106B10) */
+            s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 func_80106B10) */
+
+            if (v == 0) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
-            } else if (rec->f0D == 1) {
+            } else if (v == 1) {
                 func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
-            } else if (rec->f0D & 0x80) {
-                delay = (((rec->f0D & 0x7F) << 8) | rec->f0E) * 0xA; /* the product is kept unfolded: cc1 would reduce `x * 0xA / 10` to x in one expression */
-                func_8005C150(2, 1, delay / 10, 0);
-                func_8001DA8C(rec->f0C + 0x400);
+            } else if (v & 0x80) {
+                s32 n = ((v & 0x7F) << 8) | rec->f0E;
+
+                n = n * 10;
+                func_8005C150(2, 1, n / 10, 0);
+                func_8001DA8C((s8)rec->f0C + 0x400);
+            } else if ((s8)rec->f0E == -1) {
+                func_8005C150(2, 2, 0, 0);
             } else {
-                dest = rec->f0E;
-                if (dest != -1) {
-                    kind = rec->f0C;
-                    if (kind == 0x40 || kind == 0x42) {
-                        func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
-                    } else {
-                        func_8005C150(2, 0, (u8)dest, 0);
-                    }
-                    func_8001DA8C(rec->f0C + 0x400);
-                    pl->f448 = 0x35;
+                s32 c = rec->f0C;
+
+                if (c == 0x40 || c == 0x42) {
+                    func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
-                    func_8005C150(2, 2, 0, 0);
+                    func_8005C150(2, 0, rec->f0E, 0);
                 }
+                func_8001DA8C((s8)rec->f0C + 0x400);
+                pl->f448 = 0x35;
             }
         } else {
             func_8005C150(2, 2, 0, 0);
         }
-        rec->f08++;
+        rec->f08 = rec->f08 + 1;
         break;
     case 8:
-        if (!(D_80098A58 & 0x08000000)) {
-            if (!(*flags & 2)) {
-                func_800322A8((u8 *)rec, 2, 0);
-                func_8001A050(0x104, &rec->pos);
-            } else {
-                rec->f08++;
-            }
-            rec->f08++;
+        if (D_80098A58 & 0x08000000) {
+            break;
         }
+        if (!(*(u16 *)grp & 2)) {
+            func_800322A8((u8 *)rec, 2, 0);
+            func_8001A050(0x104, &rec->pos);
+        } else {
+            rec->f08 = rec->f08 + 1;
+        }
+        rec->f08 = rec->f08 + 1;
         break;
     case 6:
     case 9:
         if (rec->fA7 < 0) {
-            rec->f08++;
+            rec->f08 = rec->f08 + 1;
         }
         func_80032488(rec);
         break;
@@ -375,18 +374,15 @@ void func_8010CBD4(StgRec *rec) {
         func_8002EE90(0x3FE, 2);
         func_80042314((u8 *)pl);
         pl->f184 = 0;
-        pl->f00 |= 2;
-        *flags &= 0xFFFD;
+        pl->f00 = pl->f00 | 2;
+        *(u16 *)grp &= 0xFFFD;
         rec->f08 = 1;
         break;
     }
     func_80051B68((u8 *)rec, 1, 0, 0);
-    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, (u8 *)flags + 0x18 /* PS1-layout */, 0x04000000, 0, 0x80);
-    *(s32 *)((u8 *)flags + 0x18) = 0; /* PS1-layout */
+    func_800341BC((u8 *)&rec->pos, 0x28, 0, 0x8000, rec->f01, grp + 0x18, 0x04000000, 0, 0x80); /* PS1-layout */
+    *(u32 *)(grp + 0x18) = 0; /* PS1-layout */
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8010C530", func_8010CBD4);
-#endif
 
 /* Per frame: fAD = fAC and f15E = 0x4210. When f08 is nonzero mask 0x1 of the halfword f308 is
  * set if func_8003648C(rec + 0x328, rec) is nonzero, else cleared. Calls D_80131E18[f08](rec),
