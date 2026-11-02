@@ -831,8 +831,8 @@ void func_8010876C(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->f78 = PS1_A(D_80113B74);
     rec->f15C = size;
-    *(u16 *)((u8 *)rec + 0x15A) = size; /* PS1-layout */
-    *(u16 *)&rec->f158 = size;
+    ((StgScale *)&rec->f158)->y = size;
+    ((StgScale *)&rec->f158)->x = size;
     rec->pos.y = func_80048E6C((u8 *)rec);
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */

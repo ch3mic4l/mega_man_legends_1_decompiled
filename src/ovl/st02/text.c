@@ -1283,8 +1283,8 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 /* func_8002F9C4(arg0, NULL); the words at 0x158 = 0x02000200, 0x15C = 0x21080200 and 0x78 = 0; func_800322A8(arg0, 0, 0); f08++. */
 void func_80101FD8(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
-    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200;
-    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200;
+    arg0->f158 = 0x02000200;
+    *(u32 *)((u8 *)arg0 + 0x15C) = 0x21080200; /* PS1-layout: a word over f15C (0x200) and f15E (0x2108) */
     *(s32 *)((u8 *)arg0 + 0x78) = 0;
     func_800322A8((u8 *)arg0, 0, 0);
     arg0->f08 = (u8)(arg0->f08 + 1);
@@ -1716,7 +1716,7 @@ extern u8 D_80107688[];
 void func_80102D54(StgRec *arg0) {
     func_8002F9C4((u8 *)arg0, NULL);
     func_800322A8((u8 *)arg0, 0x10, 0);
-    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout */
+    *(u32 *)((u8 *)arg0 + 0x158) = 0x02000200; /* PS1-layout: f158 through a byte offset (the field store moves: 6 differing lines) */
     *(u32 *)((u8 *)arg0 + 0x15C) = 0x42100200; /* PS1-layout */
     D_8010A608 = PS1_A(D_80107644);
     D_8010A60C = PS1_A(D_80107688);
