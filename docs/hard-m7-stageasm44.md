@@ -55,7 +55,7 @@ Measured at `972357f61` with `tools/diff.py FUNC --unit UNIT --nonmatching`; byt
 | st0b `func_80110540` | 175 | 712/764 | eligible |
 | st0b `func_80111558` | 0 | 244/244 | active family: st05:func_80122764, st09:func_80113878, st13:func_80102C7C |
 | st0b `func_80111E90` | 25 | 364/372 | active family: st0d:func_801042D0 |
-| st0b `func_80112D10` | 7 | 520/520 | D8 primitive view, hard-m7-devsweep1.md:76 |
+| st0b `func_80112D10` | 7 | 520/520 | D8 primitive view, hard-m7-devsweep1.md:76; **MATCH in m7-stagesingle2 r4** (typed `StgPosUV` view at +0x90, frame slot shared with sibling func_80113120, user ruling 2026-11-01) |
 | st0b `func_80113324` | 43 | 248/236 | eligible |
 | st0b `func_80115068` | 72 | 540/520 | D5 frame pad, hard-m7-smallasm2.md:30 |
 | st0b `func_80114A14` | 12 | 272/272 | duplicate colour store in best historical permuter form, hard-m7-smallasm1.md:32; 12-line plain form retained |

@@ -39,56 +39,7 @@ indexing, a `u16 *` temporary, the sum in the other association orders (they cha
 score 300 or more worse). What made the rest match: the early `return 0` (branch shape), the shared
 `0x80100000` constant and `(idx << 15)` computed twice, once before and once after the store through `arg1`.
 
-### func_80011940 (`src/logo/main.c`, 0x120 bytes)
-
-Best: **18 differing lines, 4 bytes short** (`tools/diff.py` score 840; 288 bytes built against 292), permuter best
-750 after two runs (the r1 run reached 785 on an older base, the r2 run of 20 min at `-j3` on the final base
-reached 750; neither found 0). The function resets the CD read state, converts a file-table entry to a CD position,
-installs the ready callback and queues the three commands (set filter, seek, read) through the command helper.
-Almost everything lines up: the order of the constant stores (moving the `D_80059BC8 = 1` store to right after the
-`D_80059BD0` clears made the load of the constant 1 hoist the way the original does, with `D_80059BC8` declared
-`volatile` as in `func_80011A64`), the `CdlLOC` / `CdlFILTER` stack layout and the `D_8001D3DC` index scaling.
-What is still off: the original forms the address of `D_80059C40` again for each of the three command calls (a fresh
-high/low address pair before each call), while cc1 forms it once and keeps it in a saved register across all three,
-which is where the 4 missing bytes and the shifted register use come from. In toy tests cc1 shared a repeated
-address argument across calls in every loop-free shape tried; only a genuine loop made it recompute, which this
-function does not have. The C that gets there:
-
-```c
-typedef struct { u8 minute; u8 second; u8 sector; u8 track; } CdlLOC;
-typedef struct { u8 file; u8 chan; u16 pad; } CdlFILTER;
-typedef struct { s32 unk0; s32 unk4; u32 unk8; } LogoFile;
-extern LogoFile D_8001D3DC[];
-CdlLOC *CdIntToPos(s32 i, CdlLOC *p);
-
-void func_80011940(s32 idx) {
-    CdlLOC loc;
-    CdlFILTER filter;
-
-    D_80059BD0[0] = D_80059BD0[1] = D_80059BD0[2] = D_80059BD0[3] = 0;
-    D_80059BC8 = 1;
-    D_80059C74 = 7;
-    D_80059BDC = 0;
-    D_80059BD4 = 0;
-    D_80059B90 = 0;
-    D_80059BA4 = 0;
-    D_80059C3C = 0;
-    D_80059C58 = 0;
-    D_80059BA8 = LOGO_STRIP_BUF;
-    CdIntToPos(D_8001D3DC[idx].unk0, &loc);
-    D_80059BB0 = D_8001D3DC[idx].unk4;
-    filter.chan = 1;
-    filter.file = 1;
-    CdReadyCallback(func_80011A64);
-    func_80011C84(0xD, (u8 *)&filter, D_80059C40);
-    func_80011C84(2, (u8 *)&loc, D_80059C40);
-    func_80011C84(0x1B, NULL, D_80059C40);
-}
-```
-
-with `D_80059BD0` declared as a 4-byte array and `D_80059BC8` volatile.
-
-### func_80011DA8 (`src/logo/main.c`, the fade-in setup)
+### func_80011DA8 (`src/logo/main_80011A64.c`, the fade-in setup)
 
 Matches byte for byte (permuter score 0) as C, but only with a type pun, so it stays `INCLUDE_ASM`. The function
 starts the intro state machine by setting the state words at 0x80059C50 and 0x80059C54 (two word stores of 2 and 0),
@@ -794,9 +745,8 @@ FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `
 - **`st0d:func_801042D0`** (0x174, with `st0b:func_80111E90`): the whole body is written; 17 lines off, only the call `Stg_rowtab_create(arg0, 2, p)`: the target passes `p` in a2 and again at 0x10(sp) and 0x14(sp) with a3 not set, a 5-argument call of a 3-parameter definition. A prototype with extra parameters sets a3 (or spills to another slot); not reproduced.
 - **`st1d:func_80100920`** (0x518): complete draft, 3 lines off (score 65): `sh 0x434` is stored two instructions earlier than in the target (before the `D_8009884C` table load). Moving `code = 0xA0` into the else arm and a local `StgPos *at` set in both arms of the compare, plus the statement order pos0, pos1, pos2, fix0, fix1, fix2 in each block, got there; a local `acc` for the sum worsens it (score 890); a 10-minute permuter run found nothing better.
 - **`st0b:func_80110058`** (0xB4, + `st0a:func_80110878`, `st17:func_80111298`, `st19:func_8010A6D8`): the register assignment is right with `arg1 &= 0xFF` and the OR chain in the order `(g | 0x2E000000) | (arg1 << 16)) | arg1`, but cc1 hoists the `andi` of the first channel above the second channel's arithmetic. The permuter's best (75) re-stores `f8C` twice, not an honest form.
-- **`st13:func_8010E244`** (0xC8, + st09 `func_8010C7F4`, st0e `func_8010402C`, st14 `func_8010A948`, st1d `func_80109F78` and `func_8010EB88`): best manual score 1810 (26 lines): the target loads `0x66` twice before the first store and keeps `0x8000` as `li -0x8000`; the permuter's best was 800 and not close.
 - **`st19:func_80108CAC`** (0x6C; two `StgPos` by value and two `s16` offsets): 13 lines off in the prologue's spill order; the permuter (6 min) best 225.
-- **`Ffae2abc5`** (st1a `func_80110090`, st1d `func_8010B988`): 58 lines off in the first hand conversion; the st1a table calls it `StgFnU8(u8 *)`, st1d `StgFn(StgRec *)` through `D_80114DC0`. **`F4ef1e175`** (st13 `func_8010E30C`, 0xEC; copies st09 `func_8010C8BC`, st0e `func_801040F4`, st14 `func_8010AA10`, st1d `func_8010A040` and `func_8010EC50`): the target loads `f66` (`c[2]`) twice up front with the registers in a different order; the permuter found only non-equivalent variants.
+- **`Ffae2abc5`** (st1a `func_80110090`, st1d `func_8010B988`): 58 lines off in the first hand conversion; the st1a table calls it `StgFnU8(u8 *)`, st1d `StgFn(StgRec *)` through `D_80114DC0`.
 
 ### `main:Stage_idx_damage` (m7-card-t9zq); MATCHING since m7-swfix16 (the IDX record through the literal address `STAGE_IDX`; docs/hard-m7-swfix16.md)
 FUNCTIONAL (`NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`, test `src/pc/functest/Stage_idx_damage.c`, 156 B; a stop of the T9zk poke pair's run, reached from `func_80037738`'s hit-mask step: the damage to an IDX record). `tools/diff.py Stage_idx_damage --nonmatching` shows **1 differing line (score 10)**: the `addu at,a3,at` that forms the address of the record's node word `D_8015C008 + 12 * n` comes out `addu at,at,a3` (the same operand-order class as `func_8003AC9C`, `func_800110EC` and st05 `func_801008F4`). Everything else is the original's: the base `0x8015C006` loaded by `lui/ori` before the `andi` (a `MEMMAP_PTR(STAGE_IDX + 6)` base, not the symbol `D_8015C006`, which gives `%hi/%lo` late), the `left <= 0` arm first with the store arm last. Tried: `u8 D_8015C008[]` indexed by `arg0 * 12`, `&D_8015C008[arg0 * 12]`, an `IdxRecord *` (the constant base folds into the offsets, 14 lines), a `u32 D_8015C008[]` with `[arg0 * 3]` (a type conflict with the later declaration), and the permuter (15 minutes, 100,874 iterations, nothing under the start of 10).
