@@ -516,16 +516,14 @@ extern u8 D_8009A310[]; /* the word +0x10 of the first 0x14-byte entry */
 
 /* Adds an entry to the near-object list D_8009A300 (four 0x14-byte entries; the byte +6 is the id, 0 = free): nothing happens if the id is in one of
  * the four already or the count D_80098560 is 4 or more. The first free entry gets the id (byte +6) and the address word (+0x10), has its flag byte
- * (+0xF) toggled and raises the count. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with a constant parked in a local only to steer the schedule (devicelint D4; the plain form differs and the farm permuter's score-0 form keeps the local); kept as the PC body. Its byte identity at commit d907a6a7e is the equivalence proof (no functest). */
+ * (+0xF) toggled and raises the count. Matching form: the flag's "set" value is a named local declared where the search starts (named const
+ * local, user 2026-11-01). */
 void func_80036C50(u32 id, u32 addr) {
     u8 *b = D_8009A306;
     u8 *p;
     s8 *f;
     s32 off;
     u32 i;
-    s8 one; /* a local: with a literal 1 cc1 loads the constant after the loop pointers instead of before them */
 
     if (b[0] == (id & 0xFF) || D_8009A31A[0] == (id & 0xFF) || D_8009A32E[0] == (id & 0xFF) || D_8009A342[0] == (id & 0xFF)) {
         return;
@@ -534,30 +532,30 @@ void func_80036C50(u32 id, u32 addr) {
         return;
     }
     i = 0;
-    one = 1;
-    f = (s8 *)b + 9;
-    p = b;
-    off = 0;
-    for (; i < 4; i++) {
-        if (p[0] == 0) {
-            p[0] = id;
-            *(u32 *)(D_8009A310 + off) = addr;
-            if (f[0] != 0) {
-                f[0] = 0;
-            } else {
-                f[0] = one;
+    {
+        s32 set = 1; /* the flag's "set" value; not const: the asm keeps it in its own register ahead of the loop (const folds it into the store) */
+
+        f = (s8 *)b + 9;
+        p = b;
+        off = 0;
+        for (; i < 4; i++) {
+            if (p[0] == 0) {
+                p[0] = id;
+                *(u32 *)(D_8009A310 + off) = addr;
+                if (f[0] != 0) {
+                    f[0] = 0;
+                } else {
+                    f[0] = set;
+                }
+                D_80098560++;
+                return;
             }
-            D_80098560++;
-            return;
+            f += 0x14;
+            p += 0x14;
+            off += 0x14;
         }
-        f += 0x14;
-        p += 0x14;
-        off += 0x14;
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", func_80036C50);
-#endif
 
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for the same reason */
