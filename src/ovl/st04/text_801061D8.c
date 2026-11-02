@@ -625,7 +625,10 @@ extern u16 D_8010CA7E[];
 extern u16 D_8010CA80[];
 extern u16 D_8010CA82[];
 
-/* Gate-tour of the sentinel: state 0 centres f37C/f380 on the box in table entry [f384]; state 1 follows the heading, drops to the ground height (abs test against +0x2E: out of range turns round and returns), and when pos is inside the entry's box steps f384 (mod 4) and sets flags |= 1. */
+/* Gate tour of the sentinel. State 0 aims f37C/f380 at the centre of the box in waypoint
+ * entry [f384]; state 1 turns towards it, walks and drops to the ground height (a step of
+ * more than 0x20 from +0x2E turns it round), and once pos is inside the entry's box moves
+ * to the next of the four entries and sets flags bit 0. */
 void func_80106C5C(StgRec *actor) {
     StgTail348 *tail = (StgTail348 *)((u8 *)actor + 0x348); /* PS1-layout */
     u16 *waypoint_index;
