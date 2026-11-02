@@ -1582,11 +1582,11 @@ void func_80106E04(StgRec *r) {
             }
         }
     } else {
-        s16 from[3], to[3];
+        s16 from[4], to[4];
         pl->fC4 = pl->pos;
         current = r->f328 & 0xfff;
-        from[0] = r->f180[3].vx; from[1] = r->f180[3].vy; from[2] = r->f180[3].vz;
-        to[0] = pl->fC4.x; to[1] = pl->fC4.y; to[2] = pl->fC4.z;
+        memcpy(from, &r->f180[3], sizeof(from));
+        memcpy(to, &pl->fC4, sizeof(to));
         target = func_80030D30(from, to, r->f366, 0, 0xac) & 0xfff;
         r->f368 = target;
         r->f328 = target;
