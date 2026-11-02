@@ -2521,7 +2521,7 @@ Restored the pre-r2 behaviour and FUNCTIONAL rationale for shl_0d `func_800D8988
 
 | st08 `0x80108040` | `Stg_init_animated_object` (was `func_80108040`; proposal `Stg_init_scripted_motion` dropped: no script is read); `rec` | func / param | behaviour (m7-stagesingle1-r3, MATCHING): state 0 of `D_80113B3C` (`func_8010859C`); registers the record, clears its motion words, scale 0x200 and colour 0x4210, saved and fixed-point copies of position and rotation, animation `D_80113B1C[0]`, f10 = `D_80113B24`, state 1. Renamed through `tools/rename.py`. |
 
-| st08 `func_80106254` | `Stg_init_inward_slide` (proposal) | Initial side is random, horizontal velocity faces inward, optional child receives the owner address; retained FUNCTIONAL scheduling form. m7-stageasm49. |
+| st08 `0x80106254` | `Stg_init_inward_slide` (was `func_80106254`); `rec`, `sub`, `child`, `x0`..`z1` | func / locals | behaviour (proposed at m7-stageasm49; MATCHING since m7-stagesingle1 r5, renamed in the r5 fix round): init state of an object placed on a random side (x = +-0x2BC, z = 0x258) facing inward (f56 0x400 / 0xC00) with its x speed f44 pointing to the middle (-+0x1E), so it slides across. `sub` is the typed +0x348 block (`StgInward348`), `child` the optional object that gets the record's address at +0x44, `x0`..`z1` one temporary per axis for the two fix/fix2 updates. Renamed through `tools/rename.py`, including its fixture. |
 
 | st05 `func_80101420` | `Title_finish_player_handoff` (proposal) | Title setup waits on player/CD/scene gates, then places and releases the player with its camera. FUNCTIONAL interior-pointer and residue form retained. m7-stageasm49. |
 

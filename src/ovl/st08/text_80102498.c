@@ -2064,7 +2064,7 @@ void func_80106218(StgRec *obj) {
     PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
-/* The +0x348 block as func_80106254 resets it (PS1-layout). */
+/* The +0x348 block as Stg_init_inward_slide resets it (PS1-layout). */
 typedef struct {
     u16 f0;
     u16 f2;         /* 0x02: set to the facing (StgRec f56) */
@@ -2076,8 +2076,8 @@ PS1_LAYOUT(StgInward348, 0xC);
 
 /* Init state of an object that enters from a random side (x = +-700, z = 600) facing inward (f56) and drifting toward
  * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
- * child that points back at it, then advances f09. Proposed name: Stg_init_inward_slide. */
-void func_80106254(StgRec *rec) {
+ * child that points back at it, then advances f09. */
+void Stg_init_inward_slide(StgRec *rec) {
     StgInward348 *sub;
     u8 *child;
     s32 x0, y0, z0, x1, y1, z1;
