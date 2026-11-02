@@ -18,13 +18,18 @@ symbol through the address the unit's linked ELF gives it, a defined or section 
 branches to global `.L<addr>` labels as the plain branches ours are (the linked ELF is used only if Ninja has nothing to do for it,
 and only for addresses of the original layout: pinned symbols and symbols named for their address), and the `.rodata` jump tables the function uses
 (`jtbl_*`) entry by entry, so a switch function can read MATCH and a wrong table entry or addend cannot.
+Without a usable linked ELF (none, stale, or unreadable) the symbols are compared by name only, and the verdict says so:
+`diff: func_X (main/game) (by name): MATCH`. In the scratch modes below a stale linked ELF is an error instead (exit 2:
+run `nice ninja -j16 <elf>` or `make`, or pass `--by-name` to go on by name); nothing is built either way.
 
 Output is plain text without colour unless asked. The last line is the verdict:
     diff: func_X (main/game): MATCH
     diff: func_X (main/game): 7 differing lines (score 1200)
+    diff: func_X (st05/text) (nonmatching, by name): 20 differing lines (score 3000)
+A by-address verdict carries no tag; the tags `nonmatching` and `by name` go in one parenthesis before the colon.
 The listing shows only the differing lines with 3 lines of context around them (`...` for the rest).
 Exit status: 0 match, 1 difference, 2 usage or lookup error (unknown or ambiguous name, missing or stale
-object, asm-differ failure).
+object, a stale linked ELF in -G / --nonmatching without --by-name, asm-differ failure).
 
 By default nothing is built: run `ninja` first (or pass -m). Whether an object is current is asked of Ninja
 itself (`ninja -n`, a dry run that executes nothing): it knows the recorded depfiles, so an edited header,
@@ -43,10 +48,11 @@ must build; not with --watch or -m.
 FUNCTIONAL function is its C, not its `INCLUDE_ASM`): how far a FUNCTIONAL function is from matching. Combinable
 with -G N. The verdict names it: `diff: func_X (main/game) (nonmatching): MATCH`.
 
-Usage: diff.py FUNC [--unit NAME] [-G N] [--nonmatching] [-m] [-v] [--full] [--context N] [--width N] [--color] [--watch]
+Usage: diff.py FUNC [--unit NAME] [-G N] [--nonmatching] [--by-name] [-m] [-v] [--full] [--context N] [--width N] [--color] [--watch]
   --unit NAME   choose the unit when several have FUNC (NAME as in objdiff.json, e.g. main/game)
   -G N, --g N   compile at -G N instead of the unit's own (one command, no build)
   --nonmatching compile with -DNON_MATCHING instead of the build's object (one command, no build)
+  --by-name     with -G N / --nonmatching: run even if the linked ELF is stale (symbols compared by name)
   -m            run `ninja <built object>` first
   -v            also print the listing when the function matches (implies --full)
   --full        print every line of the function, not just the differences
@@ -56,7 +62,9 @@ Usage: diff.py FUNC [--unit NAME] [-G N] [--nonmatching] [-m] [-v] [--full] [--c
   --watch       interactive asm-differ (pager, rebuilds with ninja on source changes); its exit status is not ours
 """
 import argparse
+import contextlib
 import functools
+import io
 import json
 import re
 import subprocess
@@ -273,8 +281,8 @@ def original_symbols(root, unit):
     """{name: address} of what the project's own symbol definitions say about the unit's link (the original layout's
     addresses): the splat symbol files of the executable or overlay (tools/symfile.py) and the undefined-symbol scripts
     splat wrote next to its ELF. A linked ELF's absolute symbol is an original address only if it is in here with the
-    ELF's value (tools/reloc_resolve.py `linked_names`); a failure to read them is said on stderr and leaves the
-    symbols unresolved (compared by name, conservatively)."""
+    ELF's value (tools/reloc_resolve.py `linked_names`); a failure to read them is said on stderr and gives None, which
+    leaves the absolute symbols unresolved (compared by name, conservatively)."""
     elf = linked_elf(root, unit)
     if elf is None:
         return {}
@@ -288,8 +296,47 @@ def original_symbols(root, unit):
     except Exception as e:  # noqa: BLE001  (configure.py / yaml errors: not worth failing a diff over)
         print(f"diff: note: the original symbol definitions of {link} could not be read ({e}): "
               "absolute symbols are compared by name", file=sys.stderr)
-        return {}
+        return None
     return out
+
+
+def readable_elf(elf):
+    """True if the linked ELF's headers and symbol table can be read; a failure (a truncated or foreign file) is said
+    on stderr, and the caller compares by name instead of failing on it later."""
+    try:
+        with open(elf, "rb") as f:
+            ELFFile(f).get_section_by_name(".symtab")
+    except Exception as e:  # noqa: BLE001  (pyelftools raises several kinds on a bad file)
+        print(f"diff: note: {elf} could not be read ({e}): symbols are compared by name, not by address", file=sys.stderr)
+        return False
+    return True
+
+
+def stale_elf_error(rel):
+    """The refusal of a stale linked ELF in a scratch-compile mode (-G N, --nonmatching)."""
+    return DiffError(f"{rel} is out of date (ninja has work to do for it), so its addresses are not this tree's: run "
+                     f"`nice ninja -j16 {rel}` or `make` first, or pass --by-name to compare the symbols by name "
+                     "(no build is touched here)")
+
+
+def diff_elf(root, unit, refuse_stale):
+    """(elf, original, by_name) for a diff of `unit`: the current linked ELF (None: symbols by name), `original_symbols`,
+    and whether the comparison is by name (no ELF, a stale one, an unreadable one, or unreadable symbol definitions).
+    `refuse_stale` (-G N, --nonmatching without --by-name) makes a stale ELF a DiffError. `current_linked_elf` is called
+    as (root, unit) (the swarm's jtdiff.py replaces it with a private, current link); its stale note is held back until
+    the ELF is known not to be refused."""
+    note = io.StringIO()
+    with contextlib.redirect_stderr(note):
+        elf = current_linked_elf(root, unit)
+    if elf is None and refuse_stale:
+        shared = linked_elf(root, unit)
+        if shared is not None:
+            raise stale_elf_error(Path(shared).relative_to(root).as_posix() if Path(shared).is_absolute() else str(shared))
+    sys.stderr.write(note.getvalue())
+    if elf is not None and not readable_elf(elf):
+        elf = None
+    original = original_symbols(root, unit) if elf else None
+    return elf, original, elf is None or original is None
 
 
 def diff_function(root, func, base, target, context=3, width=None, color=False, elf=None, original=None):
@@ -343,8 +390,9 @@ def diff_function(root, func, base, target, context=3, width=None, color=False, 
     return score, n, listing, size
 
 
-def verdict(func, unit, score, n, size=None, g=None, nonmatching=False):
-    at = (f" at -G{g}" if g is not None else "") + (" (nonmatching)" if nonmatching else "")
+def verdict(func, unit, score, n, size=None, g=None, nonmatching=False, by_name=False):
+    tags = ", ".join(t for t, on in (("nonmatching", nonmatching), ("by name", by_name)) if on)
+    at = (f" at -G{g}" if g is not None else "") + (f" ({tags})" if tags else "")
     if not score and not n and not size:
         return MATCH, f"diff: {func} ({unit['name']}){at}: MATCH"
     lines = f"{n} differing line{'s' if n != 1 else ''}" if n else "no differing line"
@@ -383,6 +431,8 @@ def main(argv=None, root=ROOT):
     ap.add_argument("-G", "--g", type=int, metavar="N", help="compile the file at -G N (scratch object, no build) and diff that")
     ap.add_argument("--nonmatching", action="store_true",
                     help="compile the file with -DNON_MATCHING (scratch object, no build) and diff that; with -G N too")
+    ap.add_argument("--by-name", action="store_true",
+                    help="with -G N / --nonmatching: run even if the linked ELF is stale (symbols compared by name)")
     ap.add_argument("-m", "--make", action="store_true", help="run ninja on the built object first")
     ap.add_argument("-v", "--verbose", action="store_true", help="print the listing on a match too")
     ap.add_argument("--full", action="store_true", help="list every line, not just the differences")
@@ -401,20 +451,22 @@ def main(argv=None, root=ROOT):
         with tempfile.TemporaryDirectory(prefix="diff-g-") as scratch:
             if not scratch_compile:
                 base, target = check_objects(root, unit, args.make)
+                elf, original, by_name = diff_elf(root, unit, refuse_stale=False)
             else:
-                base, target = Path(scratch) / "g.o", check_objects(root, unit, False, built=False)[1]
+                target = check_objects(root, unit, False, built=False)[1]
+                elf, original, by_name = diff_elf(root, unit, refuse_stale=not args.by_name)  # before the compile
+                base = Path(scratch) / "g.o"
                 compile_at_g(root, unit, args.g, base, args.nonmatching)
             if args.func not in function_symbols(base):
                 raise DiffError(f"{unit['base']} has no function {args.func}: was it renamed or removed from "
                                 f"{unit['source']}?")
-            elf = current_linked_elf(root, unit)
             score, n, listing, size = diff_function(root, args.func, base, target,
                                             None if args.full or args.verbose else args.context, args.width, args.color,
-                                            elf, original_symbols(root, unit) if elf else None)
+                                            elf, original)
     except DiffError as e:
         print(f"diff: error: {e}", file=sys.stderr)
         return ERROR
-    status, line = verdict(args.func, unit, score, n, size, args.g, args.nonmatching)
+    status, line = verdict(args.func, unit, score, n, size, args.g, args.nonmatching, by_name)
     if status == DIFFERENT or args.verbose:
         print(listing)
     print(line)

@@ -148,20 +148,20 @@ def test_missing_objdiff_json(tmp_path):
 def test_match(proj, capsys):
     proj.add("a", func("f1", LOOP), func("f1", LOOP))
     rc, out, _ = run(proj, capsys, "f1")
-    assert rc == 0 and out == "diff: f1 (a): MATCH\n"
+    assert rc == 0 and out == "diff: f1 (a) (by name): MATCH\n"
 
 
 def test_match_verbose_lists_every_line(proj, capsys):
     proj.add("a", func("f1", LOOP), func("f1", LOOP))
     rc, out, _ = run(proj, capsys, "f1", "-v")
-    assert rc == 0 and "addiu" in out and out.endswith("diff: f1 (a): MATCH\n")
+    assert rc == 0 and "addiu" in out and out.endswith("diff: f1 (a) (by name): MATCH\n")
 
 
 def test_different_instruction(proj, capsys):
     proj.add("a", func("f1", "jr $ra\nli $v0,1"), func("f1", RET))
     rc, out, _ = run(proj, capsys, "f1")
     assert rc == 1
-    assert out.splitlines()[-1].startswith("diff: f1 (a): 1 differing line (score ")
+    assert out.splitlines()[-1].startswith("diff: f1 (a) (by name): 1 differing line (score ")
     assert "li" in out and "nop" in out
 
 
@@ -300,6 +300,87 @@ def test_size_difference_alone_is_a_difference(proj, capsys):
     proj.add("a", a, func("f1", RET))
     rc, out, _ = run(proj, capsys, "f1")
     assert rc == 1 and "size 12 vs 8 bytes" in out.splitlines()[-1]
+
+
+# --- the linked ELF: stale is refused in the scratch modes, a by-name comparison is tagged --------------------
+
+def linked_elf_at(proj, stale):
+    """A tiny object standing for the unit's linked ELF, a Ninja output of its own source (newer than the object
+    if `stale`, so `ninja -n` has work to do for it)."""
+    path, src = proj / "linked.elf", proj / "linked.elf.s"
+    src.write_text(".globl other\n.set other, 0x80010000\n")
+    subprocess.run([AS, "-march=r3000", "-o", str(path), str(src)], check=True)
+    t = time.time() + (100 if stale else -100)
+    os.utime(src, (t, t))
+    proj.edges.append("build linked.elf: cc linked.elf.s\n")
+    (proj / "build.ninja").write_text("rule cc\n  command = true\n  generator = 1\n" + "".join(proj.edges))
+    return path
+
+
+@pytest.fixture
+def scratch(proj, monkeypatch):
+    """Project with unit `a` (f1 matching), its linked ELF given by `scratch.elf`, and a scratch compile that copies
+    the built object; `scratch.compiled` counts the compiles."""
+    proj.add("a", func("f1", LOOP), func("f1", LOOP))
+    proj.elf = None
+    proj.compiled = 0
+
+    def fake_compile(root, unit, g, out, nonmatching=False):
+        proj.compiled += 1
+        shutil.copy(proj / "build" / "a.o", out)
+
+    monkeypatch.setattr(diff, "linked_elf", lambda root, unit: proj.elf)
+    monkeypatch.setattr(diff, "compile_at_g", fake_compile)
+    return proj
+
+
+@pytest.mark.parametrize("mode", [["--nonmatching"], ["-G", "0"]])
+def test_stale_linked_elf_in_a_scratch_mode_exits_2_without_compiling(scratch, capsys, mode):
+    scratch.elf = linked_elf_at(scratch, stale=True)
+    rc, out, err = run(scratch, capsys, "f1", *mode)
+    assert rc == diff.ERROR and out == ""
+    assert "linked.elf is out of date" in err and "nice ninja -j16 linked.elf" in err and "--by-name" in err
+    assert "symbols are compared by name" not in err  # the refusal, not the fallback note
+    assert scratch.compiled == 0
+
+
+@pytest.mark.parametrize("mode,tag", [(["--nonmatching"], "(nonmatching, by name)"), (["-G", "0"], "at -G0 (by name)")])
+def test_by_name_runs_a_scratch_mode_on_a_stale_elf_and_says_so(scratch, capsys, mode, tag):
+    scratch.elf = linked_elf_at(scratch, stale=True)
+    rc, out, err = run(scratch, capsys, "f1", *mode, "--by-name")
+    assert rc == diff.MATCH and out.splitlines()[-1] == f"diff: f1 (a) {tag}: MATCH"
+    assert "out of date" in err and scratch.compiled == 1
+
+
+@pytest.mark.parametrize("mode,line", [([], "diff: f1 (a): MATCH"), (["--nonmatching"], "diff: f1 (a) (nonmatching): MATCH"),
+                                       (["-G", "0"], "diff: f1 (a) at -G0: MATCH")])
+def test_fresh_linked_elf_verdict_is_unchanged(scratch, capsys, mode, line):
+    scratch.elf = linked_elf_at(scratch, stale=False)
+    rc, out, err = run(scratch, capsys, "f1", *mode)
+    assert rc == diff.MATCH and out.splitlines()[-1] == line and err == ""
+
+
+@pytest.mark.parametrize("mode,tag", [([], " (by name)"), (["--nonmatching"], " (nonmatching, by name)"),
+                                      (["-G", "0"], " at -G0 (by name)")])
+def test_no_linked_elf_is_a_by_name_verdict(scratch, capsys, mode, tag):
+    rc, out, _ = run(scratch, capsys, "f1", *mode)
+    assert rc == diff.MATCH and out.splitlines()[-1] == f"diff: f1 (a){tag}: MATCH"
+
+
+def test_stale_linked_elf_in_the_default_mode_is_a_by_name_verdict(scratch, capsys):
+    scratch.elf = linked_elf_at(scratch, stale=True)
+    rc, out, err = run(scratch, capsys, "f1")
+    assert rc == diff.MATCH and out.splitlines()[-1] == "diff: f1 (a) (by name): MATCH"
+    assert "symbols are compared by name" in err
+
+
+def test_unreadable_linked_elf_is_a_by_name_verdict(scratch, capsys):
+    scratch.elf = linked_elf_at(scratch, stale=False)
+    scratch.elf.write_bytes(b"not an elf")
+    os.utime(scratch.elf, (time.time(), time.time()))  # still newer than its source
+    rc, out, err = run(scratch, capsys, "f1")
+    assert rc == diff.MATCH and out.splitlines()[-1] == "diff: f1 (a) (by name): MATCH"
+    assert "could not be read" in err
 
 
 def test_trim_dump_stops_at_the_end_of_the_function():
