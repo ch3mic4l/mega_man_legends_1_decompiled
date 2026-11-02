@@ -2751,7 +2751,7 @@ typedef struct {
     u8 state_pad[0xE];
     u8 index;                   /* 0x0E (rec+0x38E) */
     u8 pad[0xA4 - 0xF];
-    St0bTurretEntry entries[9]; /* 0xA4 (rec+0x424); index 0..8, as f180[8 - index] shows */
+    St0bTurretEntry entries[9]; /* 0xA4 (rec+0x424); index 0..8, as f180[8 - index] shows; the asm does not bound it */
 } St0bTurretBlock;
 PS1_LAYOUT(St0bTurretBlock, 0xA4 + 9 * 8);
 extern u8 D_8011ABC4[8];
@@ -2760,7 +2760,7 @@ s32 func_80030374(s16 *, s16 *);
 
 void func_80105DF4(StgRec *rec) {
     St0bTurretBlock *blk = PS1_P(St0bTurretBlock, PS1_A(rec) + 0x380);
-    St0bTurretEntry *entry = &blk->entries[blk->index];
+    St0bTurretEntry *entry = PS1_P(St0bTurretEntry, PS1_A(blk->entries) + blk->index * 8); /* PS1-layout: unbounded index */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgMove *shot;
     s32 aim;
@@ -2778,14 +2778,14 @@ void func_80105DF4(StgRec *rec) {
         if (entry->delay == 0) {
             if (((entry->angle + entry->turn + 0x190) & 0xFFF) < 0x320) {
                 entry->angle = (entry->angle + entry->turn) & 0xFFF;
-                aim = func_80031BEC(&rec->f180[8 - blk->index], (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
+                aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (rec->f56 + entry->angle + 0x800) & 0xFFF, 0x800);
                 if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
                     shot = (StgMove *)func_80031518();
                     if (shot != NULL) {
                         ((StgRec *)shot)->f00 = 3;
                         ((StgRec *)shot)->f02 = 6;
                         ((StgRec *)shot)->f03 = 0x80;
-                        shot->pos = *(StgPos *)&rec->f180[8 - blk->index];
+                        shot->pos = *PS1_P(StgPos, PS1_A(rec->f180) + (8 - blk->index) * 8); /* PS1-layout: unbounded index */
                         shot->fix.x = (u32)(s32)shot->pos.x << 16;
                         shot->fix.y = (u32)(s32)shot->pos.y << 16;
                         shot->fix.z = (u32)(s32)shot->pos.z << 16;
