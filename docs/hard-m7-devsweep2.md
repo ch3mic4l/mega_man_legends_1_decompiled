@@ -113,7 +113,7 @@ Census `devicelint --tree src`: 531 at the start -> 603 after the D4/D10 extensi
 | func_80112348 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
 | func_80112FF4 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
 | func_80113188 | st03 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | d2ae1c142 |
-| func_801134F4 | st03 | c FUNCTIONAL (r2 addendum 1) | the colour is stored twice to one halfword (red and green, then blue ORed in) where the original has one `sh`: an intermediate store, a device the frame-slot ruling does not excuse; one-store forms leave 19-23 lines differing | devsweep3 r1 addendum 1 |
+| func_801134F4 | st03 | a MATCHING (stagerule1 F68) | the st00 one-store body with the parameter typed `StgAnim *`: one `sh`, no intermediate store | m7-stagerule1 |
 | func_801061D8 | st04 | c FUNCTIONAL | kept at r2: the incremented step is read ahead of the stores in case 27 (an early read) besides the pad | 51cfdab87 |
 | func_801083E4 | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51cfdab87 |
 | func_801085EC | st04 | a MATCHING (r2: D5 re-triage) | the unused frame slot is shared with sibling functions named in its comment | 51cfdab87 |

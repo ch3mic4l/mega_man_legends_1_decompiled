@@ -164,7 +164,7 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `ovl/st05/text_8010C8A0.c` | `func_8010FAA0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
 | `ovl/st05/text_80110214.c` | `func_8011061C` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st05/text_80110214.c` | `func_8011070C` | back to `INCLUDE_ASM` (figures in the table above) |
-| `ovl/st05/text_8012BD2C.c` | `func_8012D61C` | FUNCTIONAL (device dropped; functest `st05_func_8012D61C`) |
+| `ovl/st05/text_8012BD2C.c` | `func_8012D61C` | MATCHING again (m7-stagerule1 F68: the st00 one-store body with the parameter typed `StgAnim *`; functest `st05_func_8012D61C` kept) |
 | `ovl/st05/text.c` | `func_80101A70` | back to `INCLUDE_ASM` (figures in the table above) (file also in lane6's diff, other functions: merge conflict mine) |
 | `ovl/st06/text_80107B94.c` | `func_8010B6E0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
 | `ovl/st06/text_80107B94.c` | `func_8010B9E8` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |

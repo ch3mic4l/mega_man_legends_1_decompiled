@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and colour words derived by hand from the asm. */
-/* Equivalence test of the (FUNCTIONAL since m7-dwaudit2, was MATCHING) `func_8012D61C` of the st05 overlay (src/ovl/st05/text_8012BD2C.c; the C symbol of the PC build is st05__func_8012D61C; m7-card-t9zm): the palette step
+/* Equivalence test of the (MATCHING again since m7-stagerule1) `func_8012D61C` of the st05 overlay (src/ovl/st05/text_8012BD2C.c; the C symbol of the PC build is st05__func_8012D61C; m7-card-t9zm): the palette step
  * of an animation slot (the slot record R: f03 the script number, fC the ticks of the entry, fD the ticks shown, f14 and f18 the addresses of two arrays of 15-bit colour words). The table
  * D_80137CF4 has three halfwords per script number: S (the first word of the image-word table D_800AD168 to write), N (how many words) and M (the mode). The expectation comes from the original
  * asm (func_8012D61C.s of the matching build's split), read instruction by instruction, in this order:
@@ -20,13 +20,14 @@
 #include "common.h"
 #include "memmap.h"
 #include "ovl/stgrec.h"
+#include "ovl/stganim.h"
 #include "ps1ptr.h"
 #include "runtime.h"
 
 #include <stdio.h>
 #include <string.h>
 
-void st05__func_8012D61C(StgRec *arg0);
+void st05__func_8012D61C(StgAnim *arg0);
 
 #define TABLE 0x00137CF4u /* D_80137CF4: per script number S, N, M (6 bytes each); D_80137CF6 = N, D_80137CF8 = M */
 #define IMG 0x000AD168u   /* D_800AD168: the image-word table */
@@ -246,7 +247,7 @@ static void set_over(u8 *img, u32 r, int kind, u8 f03, u32 len, u32 ticks) {
 
 static void run_c(u32 r) {
     memcpy(ps1ram, base, PS1_RAM_SIZE);
-    st05__func_8012D61C((StgRec *)(ps1ram + r));
+    st05__func_8012D61C((StgAnim *)(ps1ram + r));
 }
 
 /* one case: the C against the model with flaw `flaw` */
