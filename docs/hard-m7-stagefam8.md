@@ -35,7 +35,7 @@ stays `(u8 *)` (prototypes follow the callers).
 
 ## Results (steps 1 and 2)
 
-All 16 copies are MATCHING (`tools/diff.py` MATCH on each; `make check` green). No compiler flag,
+All 17 copies (6 + 6 + 5) are MATCHING (`tools/diff.py` MATCH on each; `make check` green). No compiler flag,
 cut or permuter run was used.
 
 | family | name | members | form that matches | commits |
