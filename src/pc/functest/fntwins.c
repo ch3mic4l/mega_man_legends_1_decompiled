@@ -39,7 +39,7 @@ void functest_fntwins(void) {
     FT_CHECK(FT_SAME_TYPE(func_8001DEDC_stg, StgFn));
     FT_CHECK(FT_SAME_TYPE(func_8001DEDC_s32, S32Fn));
     FT_CHECK(FT_SAME_TYPE(func_80100578_stg, StgFn));
-    FT_CHECK(pc_fn_twins_count == 3);
+    FT_CHECK(pc_fn_twins_count == 5); /* the two Stg_actor_update_fade twins (st09, st0e) are checked by stagefam8_340.c */
     pc_r4_install(&t);
 
     /* no twins installed: the table's function for every type */

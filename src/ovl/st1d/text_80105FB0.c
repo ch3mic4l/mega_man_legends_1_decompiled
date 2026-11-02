@@ -1778,7 +1778,7 @@ void func_801098C8(StgRec *arg0) {
     arg0->f382 = 0x10;
 }
 
-/* When func_80031DCC(the point at +0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) returns 0 or f1DE is 0: if f03 is 2 and f1DE is 0 it sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0), sets mask 0x40 of fCA and returns; otherwise state = 3, f385 = 0x14, clears the byte at +0xCB, sets mask 0x80 of fCA and calls func_80109B00(rec). Otherwise decrements f1DE and, when f80 (unsigned) <= 0x1387F: fAC = 4, f09 = 2, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), plays sound 0x15B, sets the halfword at +0xC8 to descriptor byte [0xC] of D_80098844[f02] and calls func_80109C28(rec); else calls func_8010965C(rec). */
+/* When func_80031DCC(the point at +0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) returns 0 or f1DE is 0: if f03 is 2 and f1DE is 0 it sets f09 = 5, state = 0, fAC = 6, calls func_800322A8(rec, 6, 0), sets mask 0x40 of fCA and returns; otherwise state = 3, f385 = 0x14, clears the byte at +0xCB, sets mask 0x80 of fCA and calls func_80109B00(rec). Otherwise decrements f1DE and, when f80 (unsigned) <= 0x1387F: fAC = 4, f09 = 2, sets mask 2 of fCA, calls func_800322A8(rec, fAC, 0), plays sound 0x15B, sets the halfword at +0xC8 to descriptor byte [0xC] of D_80098844[f02] and calls Stg_actor_update_fade(rec); else calls func_8010965C(rec). */
 void func_80109990(StgRec *arg0) {
     /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
@@ -1805,7 +1805,7 @@ void func_80109990(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_80109C28(arg0);
+        Stg_actor_update_fade(arg0);
         return;
     }
     func_8010965C(arg0);
@@ -1850,55 +1850,49 @@ void func_80109BF4(StgRec *arg0) {
     arg0->f44 = 0x50;
 }
 
-/* Updates the packed tint when f03 is 2 and handles the fA7 == -1
- * completion marker by selecting a handler or changing group flags and
- * timers. The actor identity and non-colour group fields are unknown. */
-#ifdef NON_MATCHING
-void func_80109C28(StgRec *obj) {
-    u8 *channels = (u8 *)obj + 0x64;    /* PS1-layout */
-    u8 *grp = (u8 *)obj + 0x348;    /* PS1-layout */
-    u8 *flags = (u8 *)obj + 0xC4;   /* PS1-layout */
-    u32 red, green, blue, tint;
+/* Per-frame update: runs func_8010965C while fA6 == 0 (f382 = 0x20). In f03 state 2
+ * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
+ * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
+ * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
+void Stg_actor_update_fade(StgRec *rec) {
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
+    u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
+    u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */
+    u32 tint;
 
-    if (obj->fA6 == 0) {
-        obj->f382 = 0x20;
-        func_8010965C(obj);
+    if (rec->fA6 == 0) {
+        rec->f382 = 0x20;
+        func_8010965C(rec);
     }
-    if (obj->f03 == 2) {
-        red = channels[0] & 0x1F; /* PS1-layout */
-        green = channels[1] & 0x1F; /* PS1-layout */
-        blue = channels[2] & 0x1F; /* PS1-layout */
-        obj->f15E = red | (green << 5) | (blue << 10);
-        channels[2]++; /* PS1-layout */
-        tint = obj->f15E | (-0x8000);
-        obj->f15E = tint;
-        if ((s8)channels[2] >= 0x10) { /* PS1-layout */
-            obj->f15E = tint & 0x7FFF;
-            channels[2] = 0x10; /* PS1-layout */
-            if ((s8)channels[0] != 0x10) { /* PS1-layout */
-                channels[0] += 4; /* PS1-layout */
-                channels[1] += 4; /* PS1-layout */
+    if (rec->f03 == 2) { /* f03 reread below, not cached: a local is 5 differing lines (formlint) */
+        rec->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 35 differing lines, 340 -> 348 B (formlint) */
+        fade->f2++;
+        tint = rec->f15E | (-0x8000);
+        rec->f15E = tint;
+        if (fade->f2 >= 0x10) {
+            rec->f15E = tint & 0x7FFF;
+            fade->f2 = 0x10;
+            if (fade->f0 != 0x10) {
+                fade->f0 += 4;
+                fade->f1 += 4;
             }
         }
     }
-    if (obj->fA7 == -1) {
-        if (obj->f03 != 2) {
+    if (rec->fA7 == -1) {
+        if (rec->f03 != 2) {
             flags[6] &= 0xFD; /* PS1-layout */
-            obj->f44 = 0x50;
-            obj->f09 = 0;
-            *(s16 *)(grp + 0x3A) = 0x10; /* PS1-layout */
-            grp[0x3E] = 0x3C; /* PS1-layout */
+            rec->f44 = 0x50;
+            rec->f09 = 0;
+            *(s16 *)(group + 0x3A) = 0x10; /* PS1-layout */
+            group[0x3E] = 0x3C; /* PS1-layout */
             flags[6] |= 0x80; /* PS1-layout */
             flags[7] = 0; /* PS1-layout */
         } else {
-            obj->f09 = 8;
-            obj->state = 0;
+            rec->f09 = 8;
+            rec->state = 0;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109C28);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80114D14 holds at the record's state byte state (offset 0x0A), with the record as its argument. */
 void func_80109D7C(StgRec *obj) {
@@ -1972,63 +1966,56 @@ void func_80109EDC(StgRec *arg0) {
     }
 }
 
-/* Starts animation 5, sets state 6 and advances the packed tint
- * from the three bytes at +0x64. The actor identity is unknown. */
-#ifdef NON_MATCHING
-void func_80109F78(StgRec *obj) {
-    u8 *channels = (u8 *)obj + 0x64; /* PS1-layout */
-    u32 red, green, blue, tint;
+/* One colour-fade step of the stage actor (the Stg_actor_* family): starts animation 5 (fAC, func_800322A8) and sets state 6,
+ * packs the 5-bit channels +0x64..+0x66 into f15E with bit 15 set and counts +0x66 up; at 0x10 bit 15 is cleared and +0x64/+0x65
+ * rise by 4 until +0x64 is 0x10. What f15E colours is not read. Same asm in st09/st0e/st13/st14 and twice in st1d (docs/naming.md). */
+void Stg_actor_fade_step(StgRec *obj) {
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout */
+    u32 tint;
 
     obj->fAC = 5;
     func_800322A8((u8 *)obj, 5, 0);
     obj->state = 6;
-    red = channels[0] & 0x1F; /* PS1-layout */
-    green = channels[1] & 0x1F; /* PS1-layout */
-    blue = channels[2] & 0x1F; /* PS1-layout */
-    obj->f15E = red | (green << 5) | (blue << 10);
-    channels[2]++; /* PS1-layout */
+    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 33 differing lines, 200 -> 208 B (formlint) */
+    fade->f2++;
     tint = obj->f15E | (-0x8000);
     obj->f15E = tint;
-    if ((s8)channels[2] >= 0x10) { /* PS1-layout */
+    if (fade->f2 >= 0x10) {
         obj->f15E = tint & 0x7FFF;
-        channels[2] = 0x10; /* PS1-layout */
-        if ((s8)channels[0] != 0x10) { /* PS1-layout */
-            channels[0] += 4; /* PS1-layout */
-            channels[1] += 4; /* PS1-layout */
+        fade->f2 = 0x10;
+        if (fade->f0 != 0x10) {
+            fade->f0 += 4;
+            fade->f1 += 4;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_80109F78);
-#endif
 
-/* Turns toward the player with limit f382 and advances the packed
- * tint from the bytes at +0x64. The fA7 == -1 marker resets state;
- * the actor identity is unknown. */
-#ifdef NON_MATCHING
-void func_8010A040(StgRec *obj) {
-    u8 *channels = (u8 *)obj + 0x64; /* PS1-layout */
+/* Stg_actor_face_player_fade: turns the heading f56 toward the player
+ * (func_80031BEC, limit f382), resets state to 0 once fA7 == -1, then
+ * runs the Stg_actor_fade_step fade on the bytes +0x64..+0x66 into f15E.
+ * The actor identity is unknown. */
+void Stg_actor_face_player_fade(StgRec *obj) {
+    StgBytes64 *fade = (StgBytes64 *)((u8 *)obj + 0x64); /* PS1-layout */
     s32 turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, obj->f382);
+    u32 tint;
 
-    obj->f56 = (s16)(((u16)obj->f56 + turn) & 0xFFF); /* f56 is read after the call */
+    obj->f56 = (obj->f56 + turn) & 0xFFF; /* f56 is read after the call */
     if (obj->fA7 == -1) {
         obj->state = 0;
     }
-    obj->f15E = ((channels[1] & 0x1F) << 5) | (channels[0] & 0x1F) | ((channels[2] & 0x1F) << 10); /* PS1-layout */
-    channels[2]++; /* PS1-layout */
-    obj->f15E = (s16)obj->f15E | (s16)0x8000;
-    if ((s8)channels[2] >= 0x10) { /* PS1-layout */
-        obj->f15E &= 0x7FFF;
-        channels[2] = 0x10; /* PS1-layout */
-        if ((s8)channels[0] != 0x10) { /* PS1-layout */
-            channels[0] = (s8)channels[0] + 4; /* PS1-layout */
-            channels[1] += 4; /* PS1-layout */
+    obj->f15E = (fade->f0 & 0x1F) | ((fade->f1 & 0x1F) << 5) | ((fade->f2 & 0x1F) << 10); /* f0 reread below, not cached: a local is 30 differing lines, 236 -> 244 B (formlint) */
+    fade->f2++;
+    tint = obj->f15E | (-0x8000);
+    obj->f15E = tint;
+    if (fade->f2 >= 0x10) {
+        obj->f15E = tint & 0x7FFF;
+        fade->f2 = 0x10;
+        if (fade->f0 != 0x10) {
+            fade->f0 += 4;
+            fade->f1 += 4;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text_80105FB0", func_8010A040);
-#endif
 
 /* f56 = (f56 + func_80031BEC(pos, D_800B51C4, f56, f382)) & 0xFFF. When fA7 is -1: f09 = 1 and state = 0. When f03 is 2: packs the low 5 bits of the bytes at +0x64, +0x65 and +0x66 into f15E (the +0x64 byte | the +0x65 byte << 5 | the +0x66 byte << 10), then the bytes at +0x64 and +0x65 -= 4; if the +0x64 byte went negative as a signed byte, both bytes = 0 and f15E gets mask 0x8000. While f15E (as a halfword) is negative, the byte at +0x66 -= 1, clamped to 0 when it goes negative. */
 void func_8010A12C(StgRec *r) {
