@@ -3568,49 +3568,45 @@ void func_801130C4(StgFx *arg0) {
     func_80031988((u8 *)arg0);
 }
 
-#ifdef NON_MATCHING
 /* Effect handler like func_8011338C: every fifth frame spawns a record at the position stored at +0x44, jittered by one
  * rand() word (x and z get a signed 9-bit offset, y is raised by 0x400 less a byte); after 41 frames calls func_80031988. */
-void func_80113234(StgFx *arg0) {
+void func_80113234(StgFx *self) {
     StgFx *fx;
     StgPos *p;
-    u32 r;
-    s16 r2;
-    s32 dx;
-    s32 dz;
+    u32 rnd;
+    s16 rnd16;
+    s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 7 differing lines) */
+    s16 dz;
 
-    if ((s8)arg0->f0E % 5 == 0) {
+    if ((s8)self->f0E % 5 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x41;
             fx->f0D = 2;
-            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)self + 0x44) /* PS1-layout */);
             p = &fx->f38;
-            r = rand();
-            r2 = r;
-            dx = (r2 >> 2) & 0x1FF;
-            if (!(r & 1)) {
+            rnd = rand();
+            rnd16 = rnd;
+            dx = (rnd16 >> 2) & 0x1FF;
+            if (!(rnd & 1)) {
                 dx = -dx;
             }
-            dz = (r2 >> 6) & 0x1FF;
-            if (!((r2 >> 4) & 1)) {
+            dz = (rnd16 >> 6) & 0x1FF;
+            if (!((rnd16 >> 4) & 1)) {
                 dz = -dz;
             }
             p->x += dx;
-            p->y += 0x400 - ((r2 >> 8) & 0xFF);
+            p->y += 0x400 - ((rnd16 >> 8) & 0xFF);
             p->z += dz;
         }
     }
-    arg0->f0E++;
-    if ((s8)arg0->f0E == 0x29) {
-        func_80031988((u8 *)arg0);
+    self->f0E++;
+    if ((s8)self->f0E == 0x29) {
+        func_80031988((u8 *)self);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113234);
-#endif
 
 /* Effect handler: when the byte f0E (as s8) is a multiple of 5, calls func_80031618(); when it
  * returns non-NULL, sets that record's kind = 5, f2 = 0x80, f3 = 0x41, f0D = 2, copies to its f38
@@ -3710,49 +3706,45 @@ void func_80113528(StgFx *arg0) {
     }
 }
 
-#ifdef NON_MATCHING
 /* Twin of func_80113234: every fifth frame spawns a record at the position stored at +0x44, jittered by one rand() word
  * (x and y get a signed 9-bit offset, z is lowered by 0x280 less a byte); after 51 frames calls func_80031988. */
-void func_801136C4(StgFx *arg0) {
+void func_801136C4(StgFx *self) {
     StgFx *fx;
     StgPos *p;
-    u32 r;
-    s16 r2;
-    s32 dx;
-    s32 dy;
+    u32 rnd;
+    s16 rnd16;
+    s16 dx; /* s16 like the StgPos coordinates they offset (as s32: 19 differing lines) */
+    s16 dy;
 
-    if ((s8)arg0->f0E % 5 == 0) {
+    if ((s8)self->f0E % 5 == 0) {
         fx = (StgFx *)func_80031618();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
             fx->f3 = 0x41;
             fx->f0D = 2;
-            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)arg0 + 0x44) /* PS1-layout */);
+            fx->f38 = *PS1_P(StgPos, *(u32 *)((u8 *)self + 0x44) /* PS1-layout */);
             p = &fx->f38;
-            r = rand();
-            r2 = r;
-            dx = (r2 >> 2) & 0x1FF;
-            if (!(r & 1)) {
+            rnd = rand();
+            rnd16 = rnd;
+            dx = (rnd16 >> 2) & 0x1FF;
+            if (!(rnd & 1)) {
                 dx = -dx;
             }
-            dy = (r2 >> 6) & 0x1FF;
-            if (!((r2 >> 4) & 1)) {
+            dy = (rnd16 >> 6) & 0x1FF;
+            if (!((rnd16 >> 4) & 1)) {
                 dy = -dy;
             }
             p->x += dx;
             p->y += dy;
-            p->z += ((r2 >> 8) & 0xFF) - 0x280;
+            p->z += ((rnd16 >> 8) & 0xFF) - 0x280;
         }
     }
-    arg0->f0E++;
-    if ((s8)arg0->f0E == 0x33) {
-        func_80031988((u8 *)arg0);
+    self->f0E++;
+    if ((s8)self->f0E == 0x33) {
+        func_80031988((u8 *)self);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_801136C4);
-#endif
 
 extern u32 D_8011C288[];
 
@@ -3772,14 +3764,17 @@ void func_80113858(StgFx *hdr) {
 
 extern u8 D_8011C270[];
 extern u8 D_8011C271[];
-extern u16 D_8011C2A4[];
-extern u16 D_8011C2A6[];
+/* One slot's x/z offset (D_8011C2A4, indexed by f0D - 1), turned by the slot's matrix. */
+typedef struct {
+    u16 x;
+    u16 z;
+} St17FxOffset;
+PS1_LAYOUT(St17FxOffset, 4);
+extern St17FxOffset D_8011C2A4[];
 
-/* Effect initialisation: sets f08 = 1, f0E = 2, clears f09/f0A/f0B/f0F, sets f18 = 0x2E404040, f14 = 0x3D080029, f24 = 0x30, takes f22 and
- * f23 from D_8011C270/D_8011C271 by f0F, then gets the entry func_80036294(f0C), transforms a table offset (D_8011C2A4/D_8011C2A6 by f0D)
- * by that entry's matrix (ApplyMatrix), adds the entry's position and stores it in f1C/f1E/f20, and sets f28 = f0D * 10 + 0xA0. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: this C was MATCHING with the constant 2 parked in a local (D4) (devicelint); kept as the PC body, the PS1 build is INCLUDE_ASM. Its byte identity at commit 359cd9866 is the equivalence proof (no functest). */
+/* Effect init (state 1): sets the effect's state and draw fields, takes f22/f23 from D_8011C270 by f0F, then places it on
+ * slot f0D of the entry func_80036294(f0C): the slot's {x, z} offset from D_8011C2A4, turned by the slot's matrix
+ * (ApplyMatrix) and added to the slot's position, goes to f1C/f1E/f20; f28 = f0D * 10 + 0xA0 (the countdown). */
 void func_80113894(StgRec *rec)
 {
     StgFx *fx = (StgFx *)rec;
@@ -3788,27 +3783,24 @@ void func_80113894(StgRec *rec)
     StgPos pos;
     VECTOR out;
     MATRIX mtx;
-    s32 *pz;
-    s32 stride;
 
     fx->f08 = 1;
     fx->f0E = 2;
     fx->f0F = 0;
-    stride = 2; /* a variable, not the literal: the literal folds the -1 into the table address */
     fx->f09 = 0;
     fx->f0A = 0;
     fx->f0B = 0;
     fx->f18 = 0x2E404040;
     fx->f14 = 0x3D080029;
     fx->f06 |= 0x20;
-    fx->f22 = D_8011C270[fx->f0F * stride]; /* f0F is reread for the second table read; caching it in a local changes 12 lines and shrinks 476 to 472 B */
+    fx->f22 = D_8011C270[fx->f0F * 2]; /* NEEDED: f0F reread for both bytes; one u8 local costs 12 lines, 476 -> 472 B (formlint) */
     fx->f23 = D_8011C271[fx->f0F * 2];
     fx->f24 = 0x30;
     obj = func_80036294((s8)fx->f0C);
     mtx = *(MATRIX *)(obj + (s8)fx->f0D * 0x20 + 0x1E8); /* PS1-layout */
-    in.vx = D_8011C2A4[((s8)fx->f0D - 1) * stride];
+    in.vx = D_8011C2A4[(s8)fx->f0D - 1].x;
     in.vy = 0;
-    in.vz = D_8011C2A6[((s8)fx->f0D - 1) * stride];
+    in.vz = D_8011C2A4[(s8)fx->f0D - 1].z;
     ApplyMatrix(&mtx, &in, &out);
     pos = *(StgPos *)(obj + (s8)fx->f0D * 8 + 0x180); /* PS1-layout */
     out.vx += pos.x;
@@ -3816,13 +3808,9 @@ void func_80113894(StgRec *rec)
     out.vz += pos.z;
     fx->f1C = out.vx;
     fx->f1E = out.vy;
-    pz = &out.vz; /* reading vz through a pointer keeps its reload after the f28 store; out.vz directly loads it earlier */
+    fx->f20 = out.vz;
     fx->f28 = (s8)fx->f0D * 10 + 0xA0;
-    fx->f20 = *pz;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8010C36C", func_80113894);
-#endif
 
 /* Decrements f28; when it reaches 0, sets f08 = 2 and f28 = 4. */
 void func_80113A70(StgRec *arg0) {

@@ -403,8 +403,8 @@ void func_80115C24(StgRec *owner) {
         pool_rec->f00 = 1;
         pool_rec->f02 = 0xA;
         pool_rec->f04 = 1;
-        pool_rec->pos.x = 0;
         pool_rec->f03 = owner->f03;
+        pool_rec->pos.x = 0;
         pool_rec->pos.y = -0x400;
         pool_rec->pos.z = 0;
         pool_rec->f58 = 0;
