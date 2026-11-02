@@ -287,3 +287,11 @@ def test_the_job_installs_requirements_pins():
     assert (ROOT / pfb.FORCE_FAIL_FILE).is_file()
     assert "MML_SDL3_HEADLESS=1" in sh and "--repo-root \"$REPO_ROOT\"" in sh
     assert subprocess.run(["bash", "-n"], input=sh, text=True).returncode == 0
+
+
+def test_the_job_packs_each_trees_syms_ld():
+    # san_test's disc checks (pc-cd, pc-gtelib) run --no-build and read syms.ld beside the program (j520's FAIL)
+    sh = pfb.job_script()
+    pack = next(l for l in sh.splitlines() if "tar -cf" in l)
+    assert "build/pc/syms.ld" in pack and "build/pc-san/syms.ld" in pack
+    assert 'fail "$s not built"' in sh

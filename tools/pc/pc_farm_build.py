@@ -15,7 +15,7 @@ What it does, in this order (every farm command runs from inside /farm/home/chri
 4. the job (job.sh, in the run folder on the NFS: the farm's /scratch is a tmpfs sized to -m) unpacks the tree, makes a uv venv with
    requirements.txt's pins, runs `configure_pc.py --repo-root <this tree>` and `--sanitize` (PC_REPO_ROOT names this tree, where the
    programs run), `ninja -j16` for build/pc and then build/pc-san (pc-san reuses build/pc's SDL3), records memory.peak and packs the
-   top-level programs (build/pc/pc_*, build/pc-san/pc_*) into out.tar.zst with its sha256;
+   top-level programs (build/pc/pc_*, build/pc-san/pc_*) and each tree's syms.ld into out.tar.zst with its sha256;
 5. waits (`farm wait ID` in 300 s steps), judges the job by `farm status --json` and job.sh's status file, fetches out.tar.zst,
    checks its sha256 and unpacks it here;
 6. on EVERY exit path (PASS, FAIL, Ctrl-C/SIGTERM, deadline, a farm error) cancels only this run's own job and deletes the run folder.
@@ -89,7 +89,9 @@ wall=$(( $(date +%s) - t0 ))
 peak=$(cat /sys/fs/cgroup/memory.peak 2>/dev/null || echo 0)
 progs=$(find build/pc build/pc-san -maxdepth 1 -type f -name 'pc_*' -perm -u+x | sort)
 [ -n "$progs" ] || fail "no programs built"
-printf '%s\n' $progs | tar -cf - -T - | zstd -q -3 -T"$JOBS" > ../out.tar.zst || fail "pack"
+# each tree's syms.ld too: the disc checks (pc-cd, pc-gtelib) read it beside the program and run with --no-build
+for s in build/pc/syms.ld build/pc-san/syms.ld; do [ -f "$s" ] || fail "$s not built"; done
+printf '%s\n' $progs build/pc/syms.ld build/pc-san/syms.ld | tar -cf - -T - | zstd -q -3 -T"$JOBS" > ../out.tar.zst || fail "pack"
 (cd .. && sha256sum out.tar.zst > out.sha256) || fail "sha256"
 echo "== build/pc $(tail -n1 "$D/time.pc"), build/pc-san $(tail -n1 "$D/time.san") (wall user sys); peak $peak"
 st ok "$(printf '%s\n' $progs | wc -l)" "$wall" "$peak" "$(tail -n1 "$D/time.pc" | tr ' ' ,)" "$(tail -n1 "$D/time.san" | tr ' ' ,)"
@@ -314,7 +316,7 @@ class Build:
         return st, rec
 
     def fetch(self, zstd):
-        """out.tar.zst -> build/pc-farm/, its sha256 checked, unpacked into the tree (build/pc/pc_*, build/pc-san/pc_*)."""
+        """out.tar.zst -> build/pc-farm/, its sha256 checked, unpacked into the tree (build/pc/pc_*, build/pc-san/pc_*, both syms.ld)."""
         work = self.root / WORK
         dest = work / "out.tar.zst"
         want = self.read("out.sha256").split()
