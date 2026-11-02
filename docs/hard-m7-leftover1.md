@@ -10,15 +10,15 @@ Excluded as family members (not in the pool): shl_05 `func_800D935C` (9 copies),
 
 | overlay | function | bytes | lines off | earlier rounds | permuter run | in / excluded |
 |---|---|---:|---:|---|:-:|---|
-| support | `func_801D9388` | 380 / 380 | 0 (device C); r1 best device-free 30 (392 / 380) | devsweep2 (D10 early read + parked constant); stageasm54 (natural constants 37 lines / 388 B; walked records 40 / 396 B) | n | in: 2026-11-01 rulings "array-walking pointer cursor" and "independent store order" are new angles on the direction indexing |
+| support | `func_801D9388` | 380 / 380 (device C); leftover2 r1 plain 388 / 380 | 0 (device C); earlier device-free best 30; leftover2 r1 best 38 | devsweep2; stageasm54; leftover1 r1 | n | leftover2 r1: FUNCTIONAL; remove parked scale and early selection read: 38; record/table cursors 57-58, independent scale stores 39-40; no improvement on earlier device-free 30 |
 | logo | `Logo_movie_upload` | 176 / 176 | 0 (device C); **MATCHING in r1** | devsweep1 (D4 parked constant `one`; plain form 2 lines off) | y | in, short look only: no ruling allows a parked constant; a different natural form of `1 - parity` is the only angle |
-| support | `func_801D8490` | 148 / 148 | 8 | swfix13/15/18 (addPrims operands built in swapped a0/a1 order) | y (45 min, best 115) | in: 2026-11-01 empty-paren call / prototype angle on the `addPrims` call |
+| support | `func_801D8490` | 148 / 148 | leftover2 r1: 8, unchanged | swfix13/15/18; leftover1 r1 | y (earlier 45 min, best 115) | leftover2 r1: FUNCTIONAL; inline addPrims operand/register order; local head/tail, offset and OT expressions did not improve it; missing-parameter ruling does not license extra arguments |
 | logo | `func_80011940` | 292 / 292 | 0: **MATCHING in r2** (own file `src/logo/main_80011940.c`, `-O2 -fno-expensive-optimizations`, D1 amendment 2026-11-02) | docs/hard.md (address re-formed before each of three calls) | y (two runs, best 750) | in: closed in r2 by the per-function setting |
-| shl_0d | `func_800D8988` | 212 / 228 | 19 | review r1 (D7 `arg0 + 0xBC` pointer kept only for a saved register) | n | in: typed sub-record pointer ruling (2+ field uses) to re-check |
-| shl_04 | `func_800D8AE4` | 352 / 352 | 37 | stageasm26 (typed views, removed pad); frame offset 0x60 vs 0x48 | n | in: same frame question as `func_800D8894` |
-| shl_06 | `func_800D8854` | 544 / 536 | 50 | stageasm26/54 (frame offsets and scalar aim remain); shl_02 sibling now MATCHING | n | in: shl_02 sibling form + store-order ruling |
-| shl_05 | `func_800D8928` | 564 / 616 | 51; r1 15 (608 / 616) | stageasm26/54 (D2 cancelling flag op; frame matches, store scheduling and table reloads differ) | y (best 180) | in: store-order ruling |
-| shl_0d | `func_800D8D08` | 804 / 776 | 78; r1 45 (768 / 776) | stageasm26; sweep97 permuter (best 795) | y | in: ranked late |
+| shl_0d | `func_800D8988` | 212 / 228 | leftover2 r1: 19, unchanged | leftover1 review r1 | n | leftover2 r1: FUNCTIONAL; explicit level if/else and early return stay 19; +0xBC pointer still has only one distinct field and is refused |
+| shl_04 | `func_800D8AE4` | 352 / 352 | leftover2 r1: 37, unchanged | stageasm26; leftover1 r1 | n | leftover2 r1: FUNCTIONAL; original frame 0x90 vs C 0x78; gap sp+0x20..0x37 has no identified sibling at those exact offsets |
+| shl_06 | `func_800D8854` | 544 / 536 | leftover2 r1: 50, unchanged | stageasm26/54; leftover1 r1 | n | leftover2 r1: FUNCTIONAL; sequenced split RNG stays 50, word aim stays 50 (540 / 536 B); no frame-shaping aggregate added |
+| shl_05 | `func_800D8928` | 608 / 616 | leftover2 r1: 15, unchanged | stageasm26/54; leftover1 r1 | y (earlier best 180) | leftover2 r1: FUNCTIONAL; independent flag-store placements stay 15, state-reset order 18; no cancelling flag operation kept |
+| shl_0d | `func_800D8D08` | 768 / 776 | leftover2 r1: 45, unchanged | stageasm26; sweep97; leftover1 r1 | y (earlier best 795) | leftover2 r1: FUNCTIONAL; word counter/range locals and point declaration order stay 45; saved-register rotation, two hazard nops and final-clear base remain |
 | support | `func_801DA7DC` | 688 / 892 | 210; r1 196 (856 / 892) | swfix15 (best natural C 129 lines with an explicit primitive rewrite) | n | in: ranked late, not expected within the 3 h box |
 | support | `func_801D9C74` | 2784 / 2920 | 634; r1 574 (2864 / 2920) | swfix (FUNCTIONAL-first, 2.9 KB) | n | in: ranked last, not expected within the 3 h box |
 | logo | `func_80011DA8` | 480 (ASM) | n/a | docs/hard.md (matches only with a type pun on the state words 0x80059C50 / 0x80059C54) | n | excluded: overlapping-view device, no 2026-11-01 ruling allows it |
@@ -41,10 +41,8 @@ Figures are lines off and built / expected bytes from `tools/diff.py --nonmatchi
     gets close (15 lines as a whole-file setting), and the function alone in its own file with it MATCHES. The re-formed address is
     `D_80059C40` (the command buffer), not `D_80059BC8`. It matches with or without `volatile` on `D_80059BC8`; the extern keeps
     `volatile` because the CD callbacks write it and the other two LOGO files declare it so.
-- **shl_0d `func_800D8988`: 19 lines, unchanged.** A typed sub-record pointer (`LvlRec *`) at `arg0 + 0xBC` reaches 4 lines, but it has only one
-  distinct field use. Review r1 refused that as D7, and the 10-26 ruling asks for 2+ field uses. **D7 question:** does the ruling
-  allow a sub-record pointer that is used for one field but read twice?
-- **shl_04 `func_800D8AE4`: 37 lines, unchanged.** Frame offsets 0x60 vs 0x48, the same D5 pad as `func_800D8894`.
+- **shl_0d `func_800D8988`: 19 lines, unchanged.** The 11-02 clarification refuses the `+0xBC` typed pointer: two reads of one field are one distinct field. leftover2 r1 explicit saturation branches and early return also stay 19 (212 / 228 B).
+- **shl_04 `func_800D8AE4`: leftover2 r1, 37 lines, unchanged (352 / 352 B).** Original frame 0x90 versus C 0x78; its gap sp+0x20..0x37 is distinct from the now-allowed update slot sp+0x10..0x2F. No same-offset sibling was identified; no pad added.
 - **shl_06 `func_800D8854`: 50 lines, unchanged.** The shl_02 sibling's MATCHING form does not carry over, because this copy's
   frame is larger. The aggregate forms reach 44 lines, but they are D5 devices, so they are not kept.
 - **shl_05 `func_800D8928`: 51 -> 15 lines, committed (`0a501c1af`).** The scale entry is read per axis. What remains is the cancelling flag-byte op (D2:
@@ -73,3 +71,24 @@ shared sp+0x10..0x2F slot of shl_06 `func_800D8A6C`. Existing functest retained.
 
 leftover2 r1: shl_06 `func_800D8A6C` is MATCHING (12 -> 0 lines, 448 / 448 B), with the original
 shared sp+0x10..0x2F slot of shl_03 `Shl03_update_shot`. Existing functest retained.
+
+## leftover2 r1 retry notes (lane4)
+
+All ten assigned functions were remeasured; only shl_03 `Shl03_update_shot`, shl_04 `Shl04_update_follow`
+and shl_06 `Shl06_update_shot` became MATCHING. Their original frames share an unused sp+0x10..0x2F
+slot, allowed by the 11-01/11-02 sibling ruling even when the total frames differ. In the originals the
+saved-register starts are +0x30 (shl_03/shl_06); shl_04 uses its rotation vector at +0x30 and saves from
++0x58. The comments name these siblings. Existing independent functests remain, with their renamed keys.
+
+Support `func_801D8490`: local head/tail or combined chain 29 lines (144 / 148 B), inlined display-buffer
+expression 26 (156 / 148 B), scratch offset/tail arithmetic, OT local and explicit link macros 8 (148 / 148 B).
+`addPrims` expands inline; no function-call prototype change can fix this ordering.
+
+Support `func_801D9388`: removing both devices gives 38 (388 / 380 B). Walking only the copy table
+57 (364 / 380 B); walking icon rows or a combined byte-table cursor 58; independent scale/colour store
+orders 39-40. None improves the earlier honest 30-line result, so its existing FUNCTIONAL body remains.
+
+No new permuter job: the remaining eight-line body was already searched, the three new matches need no
+search, and all other remaining bodies exceed eight lines. No new ruling is requested. Ranked rest:
+support 8490 (8, searched), shl_05 8928 (15), shl_0d 8988 (19, refused D7), support 9388
+(earlier device-free 30), shl_04 8AE4 (37, isolated frame gap), shl_0d 8D08 (45), shl_06 8854 (50).
