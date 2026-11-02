@@ -322,26 +322,20 @@ void func_8010B63C(StgRec *arg0) {
 /* Resets the record for its intro: flags it (f03 = 1, kind bit 2), clears the motion block (rot/ang/f64/f70/f74 word-wise), sets the colour
  * words (0x02000200, 0x200 and 0x4210), faces 0x800, copies rot2 = rot, places it at (-0x9C0, -1, -0x5277) with fix = fix2 = pos as 16.16,
  * runs the frame setup, selects animation 0 and advances f08. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: assembly-derived state and call checks are in functest_st03_func_8010B6D0. */
 void func_8010B6D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f03 = 1;
-    rec->f15C = 0x200;
-    rec->f15E = 0;
+    *(u32 *)&rec->f15C = 0x200; /* PS1-layout */
     rec->f158 = 0x02000200;
-    rec->f64 = 0;
-    rec->f66 = 0;
-    m->rot.x = 0;
-    m->rot.y = 0;
-    m->rot.z = 0;
-    m->rot.w = 0;
+    *(u32 *)&rec->f64 = 0; /* PS1-layout */
+    *(u32 *)&m->rot.x = 0; /* PS1-layout */
+    *(u32 *)&m->rot.z = 0; /* PS1-layout */
     m->ang.x = 0;
     m->ang.y = 0;
+    *(u32 *)&rec->f64 = 0; /* PS1-layout: the original stores this word twice */
     rec->f70 = 0;
-    rec->f74 = 0;
-    rec->pad75[0] = rec->pad75[1] = rec->pad75[2] = 0;
+    *(u32 *)&rec->f74 = 0; /* PS1-layout */
     m->rot.y = 0x800;
     rec->f00 |= 2;
     m->rot2 = m->rot;
@@ -350,15 +344,12 @@ void func_8010B6D0(StgRec *rec) {
     m->pos.z = -0x5277;
     rec->f15E = 0x4210;
     m->fix.x = m->fix2.x = (u32)m->pos.x << 0x10;
+    m->fix.z = m->fix2.z = (u32)m->pos.z << 0x10; /* z before y (Q3); in x, y, z order 6 lines differ (score 30) */
     m->fix.y = m->fix2.y = (u32)m->pos.y << 0x10;
-    m->fix.z = m->fix2.z = (u32)m->pos.z << 0x10;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     func_800322A8((u8 *)rec, 0, 0);
     rec->f08 = rec->f08 + 1;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st03/nonmatchings/text_8010B444", func_8010B6D0);
-#endif
 
 void func_8002C8CC(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void func_80032488(void *rec);
