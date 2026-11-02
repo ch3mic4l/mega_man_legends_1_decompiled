@@ -1160,17 +1160,15 @@ void func_80129B7C(StgRec *arg0) {
 }
 
 extern s32 D_800A39F0[];
-#ifdef NON_MATCHING
 /* Copies its owner position and faces the captured camera x/z point.
- * Applies sine/cosine offsets and a vertical drop, then reads signed-frame
- * texture bytes and packs the shade reloaded after the trig calls. */
+ * Applies sine/cosine offsets and a vertical drop, reads both texture bytes
+ * for the signed frame f0F, then packs the gray shade f0B into the code word. */
 void func_80129BD8(void *record) {
     StgFx *rec = record;
     StgRec *owner = (StgRec *)func_80036294((s8)rec->f0C);
     StgPos eye;
     s32 angle;
     s32 offset;
-    s32 frame;
     u32 color;
 
     rec->f1C = owner->f38.x;
@@ -1185,15 +1183,12 @@ void func_80129BD8(void *record) {
     rec->f1E -= 230;
     offset = rcos(angle);
     rec->f20 += (s32)((u32)offset * 60) >> 12;
-    frame = (s8)rec->f0F;
-    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + frame * 2);
-    color = rec->f0B;
-    rec->f18 = 0x2E000000 | (color << 3) * 0x00010101u;
-    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + frame * 2);
+    /* f0F is read once per table byte: the original loads it twice (two lb). */
+    rec->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + rec->f0F * 2);
+    rec->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + rec->f0F * 2);
+    color = rec->f0B << 3;
+    rec->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", func_80129BD8);
-#endif
 
 /* Runs the state handler of a stage record: calls the function that the table D_80138DBC holds at the record's state byte f08 (offset 0x08), with the record as its argument. */
 void func_80129D28(StgFx *hdr) {
