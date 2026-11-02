@@ -2971,6 +2971,7 @@ void func_80106238(StgRec *rec) {
     s32 direction = 0;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 angle, yaw, hit;
+    u8 first;
     u8 choice;
 
     if (!(work->flags & 4))
@@ -2985,8 +2986,8 @@ void func_80106238(StgRec *rec) {
         direction = (angle & 0xFFF) | 0x30000;
     else if (((yaw + 0x600) & 0xFFF) < 0x400)
         direction = (yaw + 0x400) & 0xFFF;
-    choice = D_80117B04[work->direction * 4 + (direction >> 16)];
-    if (choice == 0xFF) {
+    first = D_80117B04[work->direction * 4 + (direction >> 16)];
+    if (first == 0xFF) {
         work->bounds.vx = 2;
         work->bounds.vy = 9;
         work->bounds.vz = 2;
@@ -2997,12 +2998,14 @@ void func_80106238(StgRec *rec) {
             choice = D_80117B04[work->direction * 4 + 2 + (((u32)hit & 0x10) >> 4)];
         else
             choice = 0xFF;
+    } else {
+        choice = first;
     }
     rec->f44 = 0x7C;
     work->timer = 0xC;
     work->mode = 8;
     if (choice == 0xFF) {
-        /* NEEDED: a hit ends the search by setting the reused selector to 4 (14 lines, 616/616 B). */
+        /* NEEDED: a hit ends the search by setting the reused selector to 4 (12 lines, 616/616 B). */
         direction = 0;
         do {
             choice = D_80117B04[work->direction * 4 + direction];
