@@ -1069,7 +1069,7 @@ s32 func_80030418(u8 *, u8 *, s16 *, s32 *);
 /* Runs the eight-state landing sequence selected by f09. The flags/counter tail
  * controls animation, turning and the landing callback; states 3 and 5 tint
  * fourteen segments. FUNCTIONAL: position/fixed-coordinate scheduling differs
- * by 24 lines, 788 / 792 B; the state-5 temporary is a scheduling device. */
+ * by 20 lines (score 440), 788 / 792 B; the state-5 temporary is a scheduling device. */
 void func_8011B0B4(StgRec *obj) {
     u16 *cycle_words;
     s16 segment;
@@ -1140,8 +1140,8 @@ void func_8011B0B4(StgRec *obj) {
         obj->fAD = 0;
         obj->f46 = 0;
         obj->f1C = (u32)(s32)obj->pos.x << 16;
-        obj->f24 = (u32)(s32)obj->pos.z << 16;
         obj->f20 = (u32)(s32)obj->pos.y << 16;
+        obj->f24 = (u32)(s32)obj->pos.z << 16;
         segment = 0;
         do {
             *(u16 *)((u8 *)obj + ((u32)(s32)segment << 3) + 0x186) = 0x2108; /* PS1-layout */
