@@ -1570,7 +1570,7 @@ void func_8011137C(StgRec *rec) {
     s16 cur = rec->f56;
     s16 tgt = route->heading;
     s32 diff = cur - tgt;
-    if (diff < 0) diff = -diff;
+    diff = abs(diff);
     if (diff >= 0x800) {
         if (tgt < cur) {
             rec->f56 = (cur + 0x14) & 0xFFF;
