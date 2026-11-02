@@ -2309,7 +2309,7 @@ face/UV words, depth/clip results, grid corners and primitive links.
 
 | `st1a 0x80121ED4` | `St1a_step_spinning_fade` (proposed); `draw`, `scale`, `shade` | func | Releases the effect when its countdown expires, then rotates its matrix. Shrinks and clamps the signed size, updates depth for mode zero, and scales. Packs the size reloaded after the matrix calls into the draw color. Shared address fields and globals retain their existing names; m7-swfixst1a r1. |
 
-| `st1a 0x80129BD8` | `St1a_place_camera_facing_sprite` (proposed); `owner`, `eye`, `angle`, `offset`, `frame`, `color` | func | Copies its owner position and faces the captured camera x/z point. Applies sine/cosine offsets and a vertical drop, then reads signed-frame texture bytes and packs the shade reloaded after the trig calls. Shared address fields and globals retain their existing names; m7-swfixst1a r1. |
+| `st1a 0x80129BD8` | `St1a_place_camera_facing_sprite` (proposed, function kept as `func_`); `rec`, `owner`, `eye`, `angle`, `offset`, `color` | func | MATCHING in m7-stagesingle4 r3. Copies its owner position and faces the captured camera x/z point. Applies sine/cosine offsets and a vertical drop, reads both texture bytes for the signed frame f0F (two reads, as the original), then packs the gray shade f0B into the code word. The `frame` local of the FUNCTIONAL body is gone; shared address fields and globals retain their existing names; m7-swfixst1a r1, m7-stagesingle4 r3. |
 ### m7-stageasm21-r2 naming pass
 
 | Address | Name | Kind | Source |
