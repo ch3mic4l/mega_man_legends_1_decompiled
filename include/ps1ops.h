@@ -9,7 +9,7 @@
  * 2026-11-01 (docs/lane-rules.md) allows it in MATCHING code.
  *
  * PS1_SRAV(x, n): the same for a right shift whose count comes from data (srav/srlv; the signedness of x picks which).
- * Proposed in m7-stagesingle4 r3 as the right-shift form of PS1_SLLV (st0e func_8010E8A0); awaiting the user's ruling. */
+ * The right-shift form of PS1_SLLV (st0e func_8010E8A0); the user's ruling of 2026-11-01 allows it in MATCHING code. */
 #ifdef VERSION_PC
 #define PS1_SLLV(x, n) ((x) << ((n) & 31))
 #define PS1_SRAV(x, n) ((x) >> ((n) & 31))
