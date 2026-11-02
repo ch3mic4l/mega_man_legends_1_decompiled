@@ -1846,12 +1846,12 @@ void func_80104DF8(StgRec *arg0) {
  * and the effect calls. Which object it is is not known. */
 void func_80104F10(StgRec *obj) {
     u8 anim; /* u8, not u32/s32: an int-wide local costs 1 differing line */
-    StgChase348 *tail; /* the chase record and its result word, typed (D7): two field uses, the call argument and the store */
+    StgChase348 *chase; /* the chase record and its result word (D7: a typed sub-record, two field uses) */
 
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    tail = (StgChase348 *)((u8 *)obj + 0x348); /* PS1-layout */
+    chase = (StgChase348 *)((u8 *)obj + 0x348); /* PS1-layout */
     obj->fAD = obj->fAC;
     obj->f15E = 0x4210;
     if (((u32)obj->f80 > 0x5F5E0FU) && !(obj->f06 & 0x80)) {
@@ -1860,7 +1860,7 @@ void func_80104F10(StgRec *obj) {
         return;
     }
     func_801050A0(obj);
-    tail->hit = func_8003648C(tail->chase, (u8 *)obj);
+    chase->hit = func_8003648C(chase->chase, (u8 *)obj);
     PS1_FN(StgFn, D_801103B0[obj->f09])(obj);
     if (obj->f08 != 2) {
         anim = obj->fAC;
