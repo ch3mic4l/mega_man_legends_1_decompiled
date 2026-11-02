@@ -4,3 +4,6 @@ Stg_facing_check = 0x8012067C; // type:func
 Stg_entry_setup = 0x8010051C; // type:func
 Stg_near_actor_init = 0x80109384; // type:func
 Stg_near_actor_step = 0x80109544; // type:func
+Stg_advance_player_entry1 = 0x80104344; // type:func
+Stg_advance_player_entry4 = 0x80105234; // type:func
+Stg_child_refresh_or_release = 0x80120968; // type:func

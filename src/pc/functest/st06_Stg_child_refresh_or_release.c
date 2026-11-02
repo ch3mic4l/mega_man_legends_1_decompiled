@@ -6,7 +6,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void st06__func_80120968(StgRec *);
+void st06__Stg_child_refresh_or_release(StgRec *);
 static u8 *active, *parent, *other;
 static u8 expected[sizeof(StgRec)], parent_expected[sizeof(StgRec)], other_expected[sizeof(StgRec)];
 static MATRIX *rotation;
@@ -49,7 +49,7 @@ static void release(int kind, long long a) {
     FT_CHECK(memcmp(parent, parent_expected, sizeof parent_expected) == 0);
     phase = 3;
 }
-void functest_st06_func_80120968(void) {
+void functest_st06_Stg_child_refresh_or_release(void) {
     static const unsigned offsets[] = {0x170000, 0x184000};
     u8 saved[sizeof(StgRec)], saved_parent[sizeof(StgRec)], saved_other[sizeof(StgRec)];
     FtRotYXZ *oldrot = ft_hook_RotMatrixYXZ;
@@ -89,7 +89,7 @@ void functest_st06_func_80120968(void) {
                 put32(expected + 0x9C, 0x200);
             }
             phase = 0;
-            st06__func_80120968((StgRec *)active);
+            st06__Stg_child_refresh_or_release((StgRec *)active);
             FT_CHECK(phase == (live ? (mode == 1 ? 2 : 0) : 3));
             FT_CHECK(memcmp(active, expected, sizeof expected) == 0);
             FT_CHECK(memcmp(parent, parent_expected, sizeof parent_expected) == 0);

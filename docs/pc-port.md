@@ -229,6 +229,16 @@ Decisions:
 
 C5 applies to the runtime too: it names no literal PS1 address, only the `memmap.h` constants.
 
+## PS1 operations
+
+`include/ps1ops.h` holds operations whose C meaning differs from the R3000's. They cost no PS1 byte: on the PS1 each one is the plain
+C the game was written with (cc1 identity pairs in `tests/test_ps1_macro_identity.py`).
+
+- `PS1_SLLV(x, n)`: a left shift whose count comes from data. The R3000's `sllv` uses only the low 5 bits of the count. In C a count
+  of 32 or more (or a negative one) is undefined, so the host compiler may assume it never happens. PS1: `(x) << (n)`; PC: `(x) << ((n) & 31)`.
+  The user's ruling of 2026-11-01 allows it in MATCHING code (`docs/lane-rules.md`); first use: st06 `func_80120968`, a bit picked by
+  a byte count from a child record.
+
 ## Data model
 
 Moved to `docs/pc-data-model.md` (heading `## Data model`; the address-like-word study, classification, D10 treatment per target kind, the walk tool).
