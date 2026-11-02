@@ -2448,7 +2448,7 @@ void func_801047E0(StgFx *fx) {
     } else {
         fx->kind &= 0xFD;
     }
-    n = fx->f0E;
+    n = fx->f0E; /* the steps below reread f0E; using n for them gives 45 lines, 276 B */
     if (n > 0) {
         switch (n) {
         case 5:
