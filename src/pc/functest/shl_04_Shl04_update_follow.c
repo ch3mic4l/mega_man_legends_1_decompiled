@@ -7,7 +7,7 @@
 #include <stdint.h>
 #include <string.h>
 
-void shl_04__func_800D8894(StgRec *rec);
+void shl_04__Shl04_update_follow(StgRec *rec);
 #define REC 0x140000u
 #define OBJ 0x150000u
 #define LIMIT 0x89AB6u
@@ -45,7 +45,7 @@ static void pool(int kind, long long a) {
     FT_CHECK(kind == FTP_1930 && a == (long long)(intptr_t)(ps1ram + REC)); events[n++] = 6;
 }
 static void w16(u8 *p, u16 v) { memcpy(p, &v, 2); }
-void functest_shl_04_func_800D8894(void) {
+void functest_shl_04_Shl04_update_follow(void) {
     u8 saved_r[RSIZE], saved_o[OSIZE], exp_r[RSIZE], exp_o[OSIZE], saved_limit;
     unsigned mode, h, i, count; int wanted[12];
     memcpy(saved_r, ps1ram + REC, RSIZE); memcpy(saved_o, ps1ram + OBJ, OSIZE);
@@ -69,7 +69,7 @@ void functest_shl_04_func_800D8894(void) {
         if (h) { wanted[count++] = 3; wanted[count++] = 0x125; }
         if (mode <= 3) { if (mode != 0) wanted[count++] = 0x124; wanted[count++] = 6; }
         else { wanted[count++] = 4; wanted[count++] = 5; exp_r[0xB]--; }
-        shl_04__func_800D8894((StgRec *)(ps1ram + REC));
+        shl_04__Shl04_update_follow((StgRec *)(ps1ram + REC));
         FT_CHECK(n == (int)count && memcmp(events, wanted, count * sizeof(int)) == 0);
         FT_CHECK(memcmp(ps1ram + REC, exp_r, RSIZE) == 0);
         FT_CHECK(memcmp(ps1ram + OBJ, exp_o, OSIZE) == 0);
