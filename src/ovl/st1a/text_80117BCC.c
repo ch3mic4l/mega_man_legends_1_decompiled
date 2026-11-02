@@ -1994,7 +1994,7 @@ PS1_LAYOUT(StgHalFx, 0x34);
 void func_8011BA74(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
     StgHalFx *effect;
-    s16 height;
+    s16 height; /* s16, not s32: an int-wide local costs 14 differing lines (524 -> 516 B) */
     s32 ground;
 
     switch (record->state) {

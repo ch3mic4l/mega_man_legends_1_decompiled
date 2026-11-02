@@ -988,7 +988,7 @@ void func_80105870(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x64) = 0; /* PS1-layout */
     actor->f00 |= 2;
     D_8011E948[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
-    D_8011E949[(s8)actor->f0D * 2] = 0;
+    D_8011E949[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
     func_8002F9C4((u8 *)actor, NULL);
     actor->f158 = 0x02000200;
     *(u32 *)((u8 *)actor + 0x15C) = 0x200; /* PS1-layout */
@@ -1001,6 +1001,7 @@ void func_80105870(StgRec *actor) {
     ((Stg09TailWords *)((u8 *)actor + 0x348))->w18 = 0; /* PS1-layout */
     actor->sub.flags = 0xEE;
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
     actor->f78 = PS1_A(D_8011DEE4);
     actor->f10 = 0;
