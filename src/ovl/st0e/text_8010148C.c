@@ -1242,10 +1242,13 @@ void func_8010397C(StgRec *arg0) {
     arg0->f382 = 0x10;
 }
 
+/* Here, not in st0e_decls.h: st14 includes that header and its own copy takes StgRec *. */
+void Stg_actor_update_fade(u8 *);
+
 /* When func_80031DCC(the position at 0x1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) is 0 or f1DE is 0:
  * if f03 is 2 and f1DE is 0: f09 = 5, state = 0, fAC = 6, func_800322A8(arg0, 6, 0), fCA |= 0x40; returns.
  * Otherwise state = 3, f385 = 0x14, the byte at 0xCB = 0, fCA |= 0x80, func_80103BB4(arg0); returns.
- * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(arg0, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, func_80103CDC(arg0).
+ * Else f1DE decrements; when f80, compared unsigned, is at most 0x1387F: fAC = 4, f09 = 2, fCA |= 2, func_800322A8(arg0, 4, 0), func_8001A050(0x15B, &pos), the s16 at 0xC8 = byte 0xC of the record D_80098844[f02] points to, Stg_actor_update_fade(arg0).
  * Otherwise func_80103710(arg0). */
 void func_80103A44(StgRec *arg0) {
     /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
@@ -1273,7 +1276,7 @@ void func_80103A44(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_80103CDC((u8 *)arg0);
+        Stg_actor_update_fade((u8 *)arg0);
         return;
     }
     func_80103710(arg0);
@@ -1323,8 +1326,8 @@ void func_80103CA8(StgRec *arg0) {
  * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
  * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
-void func_80103CDC(u8 *arg0) {
-    StgRec *rec = (StgRec *)arg0;
+void Stg_actor_update_fade(u8 *actor) {
+    StgRec *rec = (StgRec *)actor;
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */

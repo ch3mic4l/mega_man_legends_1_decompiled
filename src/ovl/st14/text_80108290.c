@@ -1194,13 +1194,13 @@ extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own
 extern s16 D_800B5206[];
 void func_8010A4D0(StgRec *arg0);
 extern u32 D_80098844;
-void func_8010A5F8(StgRec *);
+void Stg_actor_update_fade(StgRec *);
 /* When func_80031DCC(&f1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0 or f1DE == 0: if
  * f03 == 2 and f1DE == 0: f09 = 5, state = 0, fAC = 6, func_800322A8(arg0, 6, 0), fCA |= 0x40
  * and return; else state = 3, f385 = 0x14, padCB[0] = 0, fCA |= 0x80, func_8010A4D0(arg0) and
  * return. Otherwise f1DE--; when f80 <= 0x1387F (unsigned): fAC = 4, f09 = 2, fCA |= 2,
  * func_800322A8(arg0, fAC, 0), func_8001A050(0x15B, &pos), the halfword +0xC8 = byte 0xC of
- * the descriptor D_80098844[f02], func_8010A5F8(arg0) and return; else func_8010A02C(arg0). */
+ * the descriptor D_80098844[f02], Stg_actor_update_fade(arg0) and return; else func_8010A02C(arg0). */
 void func_8010A360(StgRec *arg0) {
     /* NEEDED: arg0->f1DE is read twice; cached in a local it is 26 differing lines */
     if ((func_80031DCC((VECTOR *)((u8 *)arg0 + 0x1C /* PS1-layout */), arg0->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (arg0->f1DE == 0)) {
@@ -1227,7 +1227,7 @@ void func_8010A360(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_8010A5F8(arg0);
+        Stg_actor_update_fade(arg0);
         return;
     }
     func_8010A02C(arg0);
@@ -1280,7 +1280,7 @@ void func_8010A5C4(StgRec *arg0) {
  * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
  * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
-void func_8010A5F8(StgRec *rec) {
+void Stg_actor_update_fade(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */

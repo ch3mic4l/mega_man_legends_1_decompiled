@@ -4809,7 +4809,7 @@ void func_8010DB94(StgRec *arg0) {
 
 void func_8010D928(StgRec *);
 void func_8010DDCC(StgRec *);
-void func_8010DEF4(StgRec *);
+void Stg_actor_update_fade(StgRec *);
 extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 
 void func_8010DC5C(StgRec *arg0) {
@@ -4838,7 +4838,7 @@ void func_8010DC5C(StgRec *arg0) {
         func_800322A8((u8 *)arg0, (u8)arg0->fAC, 0);
         func_8001A050(0x15B, &arg0->pos);
         *(s16 *)((u8 *)arg0 + 0xC8) = PS1_P(u8, PS1_P(u32, D_80098844)[arg0->f02])[0xC]; /* PS1-layout */
-        func_8010DEF4(arg0);
+        Stg_actor_update_fade(arg0);
         return;
     }
     func_8010D928(arg0);
@@ -4890,7 +4890,7 @@ void func_8010DEC0(StgRec *arg0) {
  * it packs the bytes +0x64..+0x66 into the 5:5:5 colour f15E and steps the
  * fade (bit 15 set until +0x66 reaches 0x10). On fA7 == -1, state 2 sets
  * f09 = 8 and state 0; others reset f09/f44, +0x382/+0x386 and fCA/fCB. */
-void func_8010DEF4(StgRec *rec) {
+void Stg_actor_update_fade(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
     u8 *group = (u8 *)rec + 0x348; /* PS1-layout */
     u8 *flags = (u8 *)rec + 0xC4; /* PS1-layout */

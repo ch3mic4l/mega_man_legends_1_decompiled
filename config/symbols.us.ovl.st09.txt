@@ -8,3 +8,4 @@ Stg_actor_variant_init = 0x8010AEEC; // type:func
 Stg_actor_reaction_begin = 0x8010D248; // type:func
 Stg_actor_fade_step = 0x8010C7F4; // type:func
 Stg_actor_face_player_fade = 0x8010C8BC; // type:func
+Stg_actor_update_fade = 0x8010C4A4; // type:func
