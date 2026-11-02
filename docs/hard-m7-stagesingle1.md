@@ -85,7 +85,7 @@ Four MATCHING, one closer FUNCTIONAL body; the round stopped at 16:30 PST before
 | # | function | result | what was tried |
 |---|---|---|---|
 | 14 | st04 `func_801076F0` | MATCHING, `Stg_pick_weighted_branch` (e686bd6c4, 6fe437e00, 45b4f83c0) | the weight table typed `u8 D_8010CA9C[][3]` and read by row, no base local |
-| 22, 25 | st06 `func_80104344`, `func_80105234` | MATCHING, `Stg_advance_player_entry1` / `entry4` (8357848f3, 32aa2ec9a) | the request record stored in the order every writer of it uses (func_80103438 writes the same fields in the same order), which explains the order recorded as a device in devsweep2 r2 |
+| 22, 25 | st06 `func_80104344`, `func_80105234` | MATCHING, `Stg_advance_player_entry1` / `entry4` (8357848f3, 32aa2ec9a) | the request record stored in the order two other writers of it use (st06 func_80103438, text_80103438.c:85-90, and func_80103ED0, :447-456: 356C, 356E, 356F, 356D, 3571, 3570); not every writer: st06 func_80106A44 (text_80106618.c:177-185) writes 356C, 356E, 3571, then 356F and later 356D. Whether this explains the order recorded as a device in devsweep2 r2 is Q3 (with the user) |
 | 26 | st02 `func_801018DC` | MATCHING, `Stg_scene_pair_start` (4ebf854a7, d35f70383) | no pointer local; the masked byte read through an int |
 | 20 | st02 `func_80100B6C` | FUNCTIONAL, device-free body 3 lines (was 11; cd529db09) | stores in the plain order with typed fields |
 | 4 | st08 `func_80105F1C` | stays 2 | typed tail pointer (6, a1/a2 swap), init at declaration, declaration order, inverted if (13), typed pos pointer: all 6 or more |
