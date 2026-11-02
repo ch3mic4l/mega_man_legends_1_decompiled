@@ -10,7 +10,7 @@ bytes against the expected symbol size. No function matched; the 3 h budget ende
 
 | Function (unit) | State | Figure | What differs |
 |---|---|---|---|
-| `func_8010B710`, `func_8010B768` (st0a) | FUNCTIONAL, functest `st0a_func_8010B710` | 84 B against 88 B, 8 lines off | shorter schedule of the pair |
+| `func_8010B710`, `func_8010B768` (st0a) | MATCHING (m7-stagerule1 F403/F404, the st0c famport3 body), functest `st0a_func_8010B710` kept | 88 B, 0 lines | was: shorter schedule of the pair |
 | `func_8010CB1C` (st0a) | FUNCTIONAL, functest `st0a_func_8010CB1C` | 152 B = 152 B, 2 lines off | placement of `li a1,2` |
 | `func_801091F0` (st0a) | FUNCTIONAL, functest `st0a_func_801091F0` | 164 B against 164 B, 19 lines off | schedule of the packet stores |
 | `func_80109294` (st0a) | FUNCTIONAL, functest `st0a_func_801091F0` | 208 B against 208 B, 31 lines off | schedule of the packet stores |

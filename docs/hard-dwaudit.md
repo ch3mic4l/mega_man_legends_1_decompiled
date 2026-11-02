@@ -173,8 +173,8 @@ The 72 overlay files and 4 stage headers that declared the scalar changed in one
 | `ovl/st08/text_80102498.c` | `func_80105234` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
 | `ovl/st0a/text_80103168.c` | `func_80106DB0` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
 | `ovl/st0a/text_80103168.c` | `func_801070B8` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |
-| `ovl/st0a/text_80108794.c` | `func_8010B710` | back to `INCLUDE_ASM` (figures in the table above) |
-| `ovl/st0a/text_80108794.c` | `func_8010B768` | back to `INCLUDE_ASM` (figures in the table above) |
+| `ovl/st0a/text_80108794.c` | `func_8010B710` | MATCHING again (m7-stagerule1 F403/F404: the st0c famport3 body, `u32` distance with the `(s32)` compare) |
+| `ovl/st0a/text_80108794.c` | `func_8010B768` | MATCHING again (m7-stagerule1 F403/F404: the st0c famport3 body, `u32` distance with the `(s32)` compare) |
 | `ovl/st0a/text_8010F1F0.c` | `func_80111C3C` | back to `INCLUDE_ASM` (figures in the table above) |
 | `ovl/st0b/text_80101270.c` | `func_80109638` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 184 B, commits `[stage] D_800987B0 declared...` and `family 184 B`) |
 | `ovl/st0b/text_80101270.c` | `func_80109940` | MATCHING, device dropped: `D_800987B0` as the request record `extern s8 D_800987B0[]` (family 128 B, commits `[stage] D_800987B0 declared...` and `family 128 B`) |

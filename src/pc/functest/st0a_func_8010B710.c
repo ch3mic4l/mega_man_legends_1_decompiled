@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are a record offset and angle limits read from the asm. */
-/* Equivalence test of the FUNCTIONAL `func_8010B710(rec, target, cur)` and `func_8010B768(rec, target, cur)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbols of the
+/* Equivalence test (MATCHING again since m7-stagerule1) of `func_8010B710(rec, target, cur)` and `func_8010B768(rec, target, cur)` of the st0a overlay (src/ovl/st0a/text_80108794.c; the C symbols of the
  * PC build are st0a__func_8010B710 and st0a__func_8010B768). Both store one halfword at rec + 0x328 and touch nothing else. The asm of func_8010B710: d = |(s16)target - (s16)cur|;
  * if d < 0x21 the halfword is target; else it is cur - 0x20 when cur < target (signed 16-bit compare), cur + 0x20 otherwise; func_8010B768 is the mirror (cur + 0x20 when cur < target,
  * cur - 0x20 otherwise). The expectation is that model over the whole of ps1ram (the record region is noise first, so every store is seen; the rest of RAM and the scratchpad must be
