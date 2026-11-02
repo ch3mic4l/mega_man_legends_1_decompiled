@@ -818,7 +818,7 @@ void func_80106F90(StgRec *arg0) {
     }
 }
 
-extern u8 D_800A395A;
+extern u8 D_800A395A[];
 extern u8 D_800A395B;
 extern u8 D_80111D60;
 extern u8 D_80111D64;
@@ -838,6 +838,7 @@ extern u8 D_800B526D;
  * sound helpers and updates the object timer and state. */
 void func_80107264(StgRec *obj) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgSub64 *tail = (StgSub64 *)((u8 *)obj + 0x348); /* PS1-layout */
     s32 turn;
     u8 saved_a;
     u8 saved_b;
@@ -853,9 +854,9 @@ void func_80107264(StgRec *obj) {
             turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x800);
         }
         obj->f64 = (u32)turn >> 3;
-        ((StgSub64 *)((u8 *)obj + 0x348))->f3E = 0; /* PS1-layout */
-        saved_a = D_800A395A;
-        D_800A395A = 0x10;
+        tail->f3E = 0;
+        saved_a = D_800A395A[0];
+        D_800A395A[0] = 0x10;
         saved_b = D_800A395B;
         D_800A395B = 0xF0;
         player->f00 = player->f00 & 0xFD;
@@ -869,42 +870,42 @@ void func_80107264(StgRec *obj) {
         D_800A3990 = D_800A396C;
         break;
     case 1:
-        if (D_800A395A != 0) {
-            D_800A395A = D_800A395A - 1;
+        if (D_800A395A[0] != 0) {
+            D_800A395A[0] = D_800A395A[0] - 1;
         }
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, obj->f64);
         obj->f56 = (u16)obj->f56 + turn;
         obj->f56 &= 0xFFF;
         if ((s16)turn == 0) {
-            if (D_800A395A == 1) {
+            if (D_800A395A[0] == 1) {
                 obj->state = 2;
                 obj->fAC = 8;
                 func_80053A08(0, obj->f0D);
-                obj->sub.f4 = 0x78;
+                tail->sub.f4 = 0x78;
             }
         }
         break;
     case 2:
-        obj->sub.f4 = obj->sub.f4 - 1;
-        if (obj->sub.f4 < 0) {
+        tail->sub.f4 = tail->sub.f4 - 1;
+        if (tail->sub.f4 < 0) {
             obj->fAD = 0xFF;
-            obj->sub.f4 = 0x78;
+            tail->sub.f4 = 0x78;
         }
         if (!(D_80098A58 & 0x08000000)) {
             obj->state = 3;
         }
         break;
     case 3:
-        if (D_800A395A < 0x10) {
-            D_800A395A = D_800A395A + 1;
-        } else {
+        if (D_800A395A[0] >= 0x10) {
             D_800B5334 = 0;
-            D_800A395A = D_80111D60;
+            D_800A395A[0] = D_80111D60;
             D_800A395B = D_80111D64;
             D_800A3988 = D_800A3964;
             D_800B526D &= 0x7F;
             player->f00 |= 2;
-            obj->sub.flags |= 0x11;
+            tail->sub.flags |= 0x11;
+        } else {
+            D_800A395A[0] = D_800A395A[0] + 1;
         }
         break;
     }
