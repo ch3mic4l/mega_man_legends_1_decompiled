@@ -1987,7 +1987,6 @@ typedef struct {
 } StgHalFx;
 PS1_LAYOUT(StgHalFx, 0x34);
 
-#ifdef NON_MATCHING
 /* Initializes the actor's halo effect and steps its vertical motion.
  * Reads the ground height and indexed sine offset before moving the actor.
  * At the last angle, marks optional children, releases all four effects,
@@ -2030,7 +2029,7 @@ void func_8011BA74(StgRec *record) {
         ground = func_80048E6C((u8 *)record);
         height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
         record->f4E = height;
-        func_8002FEA4((u8 *)record, 0, (*PS1_P(s16, PS1_A(D_800BBCF8) + actor->f04 * 2) >> 8) + height, 0);
+        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[actor->f04] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in func_80119B18 */
         if (actor->f04 == 0x3F) {
             if (actor->f00 & 0x80) {
                 PS1_P(u8, actor->f68)[0xE] = 1;
@@ -2049,9 +2048,6 @@ void func_8011BA74(StgRec *record) {
         actor->f04 = (actor->f04 + 1) & 0x3F;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80117BCC", func_8011BA74);
-#endif
 
 /* Spawns one object with f02 = 0x13 from the func_80031498 pool: f00 = f0F = 1, f04 = 2, the constant words f20/f24, the other
  * fields 0 and bit 5 of f06, then rounds its fixed-point position to pos (func_80030150). Returns 0, or 1 when the pool had no
