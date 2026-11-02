@@ -997,8 +997,8 @@ void func_80105870(StgRec *actor) {
     *(u32 *)((u8 *)actor + 0x384) = 0x1000; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x34C) = 0; /* PS1-layout */
     *(u32 *)((u8 *)actor + 0x350) = 0; /* PS1-layout */
-    ((Stg09TailWords *)&actor->sub)->w14 = 0;
-    ((Stg09TailWords *)&actor->sub)->w18 = 0;
+    ((Stg09TailWords *)((u8 *)actor + 0x348))->w14 = 0; /* PS1-layout */
+    ((Stg09TailWords *)((u8 *)actor + 0x348))->w18 = 0; /* PS1-layout */
     actor->sub.flags = 0xEE;
     func_80036478((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
