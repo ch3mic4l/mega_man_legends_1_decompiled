@@ -2034,8 +2034,6 @@ extern u32 D_8009884C;
  * at +0x440 (calling func_80036478 on +0x464 with 0 and -0x320). Halfwords of that block (+0x486, +0x534) take byte 0xE << 5 of the entry
  * D_8009884C[f02] points to, and f6E/fB0/fB2 take its byte 8 << 5. Then f08 = 1, f09 = 0, the halfword over state and f0B is cleared,
  * animation 0 is started (func_800322A8) and func_8010C0A0 runs. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL (functest st0a_func_8010BECC): the device-free form is 2 lines off (the li of 0x4210 follows the li of the loop counter; same size, 468 B); the MATCHING form parks 0x4210 in a local (devicelint D4), see docs/hard-m7-stageasm16.md. */
 void func_8010BECC(StgRec *rec) {
     u8 *b = (u8 *)rec + 0x440; /* PS1-layout: the second block of the record, words and halfwords through byte views */
     u8 *p;
@@ -2048,8 +2046,11 @@ void func_8010BECC(StgRec *rec) {
     rec->f158 = 0x02800280;
     *(u32 *)((u8 *)rec + 0x15C) = 0x280; /* PS1-layout */
     rec->f15E = 0;
-    for (i = 0xE; i >= 0; i--) {
-        *PS1_P(u16, PS1_A(rec) + 0x186 + i * 8) = 0x4210; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
+    {
+        u16 bright = 0x4210; /* the fill brightness (0x4210: 16,16,16 in 5:5:5); not const: const breaks the match */
+        for (i = 0xE; i >= 0; i--) {
+            *PS1_P(u16, PS1_A(rec) + 0x186 + i * 8) = bright; /* PS1-layout: the pad halfword of the 8-byte entries from 0x186 */
+        }
     }
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout; matching form: the word clear is kept before the halfword store, as the original does */
     rec->f64 = 0xC;
@@ -2101,9 +2102,6 @@ void func_8010BECC(StgRec *rec) {
     func_800322A8((u8 *)rec, 0, 0);
     func_8010C0A0(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", func_8010BECC);
-#endif
 
 /* The record's flag word at 0x440, its counter word at 0x482 and the word at 0x484 (PS1-layout; StgRec ends at 0x398). */
 typedef struct {
