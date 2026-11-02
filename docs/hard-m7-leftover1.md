@@ -13,7 +13,6 @@ Excluded as family members (not in the pool): shl_05 `func_800D935C` (9 copies),
 | support | `func_801D9388` | 380 / 380 | 0 (device C); r1 best device-free 30 (392 / 380) | devsweep2 (D10 early read + parked constant); stageasm54 (natural constants 37 lines / 388 B; walked records 40 / 396 B) | n | in: 2026-11-01 rulings "array-walking pointer cursor" and "independent store order" are new angles on the direction indexing |
 | logo | `Logo_movie_upload` | 176 / 176 | 0 (device C); **MATCHING in r1** | devsweep1 (D4 parked constant `one`; plain form 2 lines off) | y | in, short look only: no ruling allows a parked constant; a different natural form of `1 - parity` is the only angle |
 | support | `func_801D8490` | 148 / 148 | 8 | swfix13/15/18 (addPrims operands built in swapped a0/a1 order) | y (45 min, best 115) | in: 2026-11-01 empty-paren call / prototype angle on the `addPrims` call |
-| shl_04 | `func_800D8894` | 356 / 356 | 12 | stageasm26 (removed isolated pad); D5 frame pad | n | in: only frame offsets differ; check whether the 10-25 shared-sibling-slot ruling applies (shl_04 `func_800D8AE4` has the same pad) |
 | logo | `func_80011940` | 292 / 292 | 0: **MATCHING in r2** (own file `src/logo/main_80011940.c`, `-O2 -fno-expensive-optimizations`, D1 amendment 2026-11-02) | docs/hard.md (address re-formed before each of three calls) | y (two runs, best 750) | in: closed in r2 by the per-function setting |
 | shl_0d | `func_800D8988` | 212 / 228 | 19 | review r1 (D7 `arg0 + 0xBC` pointer kept only for a saved register) | n | in: typed sub-record pointer ruling (2+ field uses) to re-check |
 | shl_04 | `func_800D8AE4` | 352 / 352 | 37 | stageasm26 (typed views, removed pad); frame offset 0x60 vs 0x48 | n | in: same frame question as `func_800D8894` |
@@ -36,8 +35,6 @@ Figures are lines off and built / expected bytes from `tools/diff.py --nonmatchi
   0x80/0x40 once into saved registers and indexes the table from a re-formed base; my C rebuilds the base each iteration. No commit.
 - **support `func_801D8490`: 8 lines, unchanged.** The empty-paren and prototype angles on `addPrims` still build the two operands in swapped
   a0/a1 order. It was searched before (swfix18, 45 min, best 115), so it was not eligible for this round's permuter run.
-- **shl_04 `func_800D8894`: 12 lines, unchanged.** Only the frame differs (0x68 vs 0x48). The 10-25 shared-sibling-slot ruling does not
-  apply, because the function's only sibling in the unit is `func_800D8AE4` and the two share no slot. Only a pad local (D5) closes it.
 - **logo `func_80011940`: ASM, unchanged.** Record C gives 23 lines (288 / 292 B). The original re-forms `D_80059BC8`'s address before each of
   its three calls. Only volatile (a device) or a per-call address form that the compiler folds gives that. **D1 question:** would a
   per-function setting be allowed (e.g. `-fno-cse-follow-jumps` / no `-fgcse`, untested)?
@@ -76,3 +73,6 @@ and a permuter cannot change that.
 
 leftover2 r1: shl_03 `func_800D8A7C` is MATCHING (8 -> 0 lines, 496 / 496 B), with the original
 shared sp+0x10..0x2F slot of the shot-update siblings in shl_04 and shl_06. Existing functest retained.
+
+leftover2 r1: shl_04 `func_800D8894` is MATCHING (12 -> 0 lines, 356 / 356 B), with the original
+shared sp+0x10..0x2F slot of shl_06 `func_800D8A6C`. Existing functest retained.
