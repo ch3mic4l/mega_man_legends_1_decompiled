@@ -2064,22 +2064,23 @@ void func_80106218(StgRec *obj) {
     PS1_FN(StgFn, D_80113AB4[obj->f09])(obj);
 }
 
+/* The +0x348 block as func_80106254 resets it (PS1-layout). */
 typedef struct {
     u16 f0;
-    u16 f2;
+    u16 f2;         /* 0x02: set to the facing (StgRec f56) */
     u16 f4;
     u8 pad6[2];
     u32 f8;
 } StgInward348;
 PS1_LAYOUT(StgInward348, 0xC);
 
-/* Register an object that starts on either side of the scene, facing inward.
- * Initialize its motion and animation, allocate an optional child and advance
- * its mode. Proposed name: Stg_init_inward_slide. */
+/* Init state of an object that enters from a random side (x = +-700, z = 600) facing inward (f56) and drifting toward
+ * the middle (f44). Clears its motion, places it at y = -1 then y = -100, resets the +0x348 block, allocates an optional
+ * child that points back at it, then advances f09. Proposed name: Stg_init_inward_slide. */
 void func_80106254(StgRec *rec) {
-    StgInward348 *tail;
+    StgInward348 *sub;
     u8 *child;
-    s32 fx, fy, fz, gx, gy, gz;
+    s32 x0, y0, z0, x1, y1, z1;
 
     rec->f03 = 0;
     rec->f00 |= 2;
@@ -2092,7 +2093,7 @@ void func_80106254(StgRec *rec) {
     *(u32 *)((u8 *)rec + 0x64) = 0; /* PS1-layout */
     rec->f70 = 0;
     *(u32 *)((u8 *)rec + 0x74) = 0; /* PS1-layout */
-    tail = (StgInward348 *)((u8 *)rec + 0x348); /* PS1-layout */
+    sub = (StgInward348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rand() & 1) {
         rec->pos.x = 0x2BC;
         rec->f44 = -0x1E;
@@ -2105,31 +2106,31 @@ void func_80106254(StgRec *rec) {
     rec->pos.y = -1;
     rec->pos.z = 0x258;
     /* fix and fix2 take one temporary per axis, x then z then y (each value is stored twice) */
-    fx = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix2.x = fx;
-    ((StgMove *)rec)->fix.x = fx;
-    fz = (u32)(s32)rec->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
-    ((StgMove *)rec)->fix2.z = fz;
-    ((StgMove *)rec)->fix.z = fz;
-    fy = (u32)(s32)rec->pos.y << 0x10;
-    ((StgMove *)rec)->fix2.y = fy;
-    ((StgMove *)rec)->fix.y = fy;
-    tail->f0 = 0;
-    tail->f2 = rec->f56;
-    tail->f4 = 0;
+    x0 = (u32)(s32)rec->pos.x << 0x10;
+    ((StgMove *)rec)->fix2.x = x0;
+    ((StgMove *)rec)->fix.x = x0;
+    z0 = (u32)(s32)rec->pos.z << 0x10; /* pos.z is read back from memory: a cached local changes 24 lines and shrinks the function from 468 to 460 bytes */
+    ((StgMove *)rec)->fix2.z = z0;
+    ((StgMove *)rec)->fix.z = z0;
+    y0 = (u32)(s32)rec->pos.y << 0x10;
+    ((StgMove *)rec)->fix2.y = y0;
+    ((StgMove *)rec)->fix.y = y0;
+    sub->f0 = 0;
+    sub->f2 = rec->f56;
+    sub->f4 = 0;
     *(u32 *)((u8 *)rec + 0x15C) = 0x500; /* PS1-layout */
     rec->f158 = 0x05000500; /* the two stores before pos.y: the other order loads pos.x earlier */
     rec->pos.y = -0x64;
     /* the same fix/fix2 update again after y changed, with its own temporaries */
-    gx = (u32)(s32)rec->pos.x << 0x10;
-    ((StgMove *)rec)->fix2.x = gx;
-    ((StgMove *)rec)->fix.x = gx;
-    gz = (u32)(s32)rec->pos.z << 0x10;
-    ((StgMove *)rec)->fix2.z = gz;
-    ((StgMove *)rec)->fix.z = gz;
-    gy = (u32)(s32)rec->pos.y << 0x10;
-    ((StgMove *)rec)->fix2.y = gy;
-    ((StgMove *)rec)->fix.y = gy;
+    x1 = (u32)(s32)rec->pos.x << 0x10;
+    ((StgMove *)rec)->fix2.x = x1;
+    ((StgMove *)rec)->fix.x = x1;
+    z1 = (u32)(s32)rec->pos.z << 0x10;
+    ((StgMove *)rec)->fix2.z = z1;
+    ((StgMove *)rec)->fix.z = z1;
+    y1 = (u32)(s32)rec->pos.y << 0x10;
+    ((StgMove *)rec)->fix2.y = y1;
+    ((StgMove *)rec)->fix.y = y1;
     *(Bytes8 *)((u8 *)rec + 0x2C) = *(Bytes8 *)((u8 *)rec + 0x14); /* PS1-layout */
     *(Bytes8 *)((u8 *)rec + 0x5C) = *(Bytes8 *)((u8 *)rec + 0x54); /* PS1-layout */
     rec->f15E = 0x4210;
@@ -2141,7 +2142,7 @@ void func_80106254(StgRec *rec) {
         *(u32 *)(child + 0x44) = PS1_A(rec); /* PS1-layout */
         child[3] = 0; /* PS1-layout */
     }
-    tail->f8 = 0;
+    sub->f8 = 0;
     rec->f09 += 1;
 }
 
