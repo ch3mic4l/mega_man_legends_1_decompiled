@@ -4202,8 +4202,8 @@ s32 func_8012114C(u8 *arg0) {
     StgSubCCCell *sub = (StgSubCCCell *)(arg0 + 0xCC); /* PS1-layout */
     u8 dir;
     u8 bit;
-    s16 x;
     s16 z;
+    s16 x;
     s32 sum;
     s32 ret;
 
@@ -4222,33 +4222,29 @@ s32 func_8012114C(u8 *arg0) {
     } else if (dir == 1) {
         x += 1;
     }
-    if (x != PS1_P(u8, sub->tbl)[sub->idx * 8]) {
-        return ret;
+    if (x == PS1_P(u8, sub->tbl)[sub->idx * 8] && z == PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
+        bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
+        sum = (r->pos.x & 0x1FF) + (r->pos.z & 0x1FF);
+        sub->f12 = sum;
+        if (sub->dir < 2) {
+            sub->f12 = 0x200 - sum;
+        }
+        sub->f16 = x - 0x40;
+        sub->f18 = z - 0x40;
+        if (sub->dir & 1) {
+            sub->f18 = (((bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2) - 1 + sub->f18;
+        } else {
+            sub->f16 += (((bit + ((sub->dir >> 1) & 1)) & 1) * 2) - 1;
+        }
+        sub->f16 = (u32)(s32)sub->f16 << 9;
+        sub->f18 = (u32)(s32)sub->f18 << 9;
+        if (bit) {
+            sub->turn = (sub->dir + 3) & 3;
+        } else {
+            sub->turn = (sub->dir + 1) & 3;
+        }
+        ret = 1;
     }
-    if (z != PS1_P(u8, sub->tbl)[sub->idx * 8 + 1]) {
-        return ret;
-    }
-    bit = (PS1_P(u8, sub->tbl)[sub->idx * 8 + 2] & 0x10) >> 4;
-    sum = (r->pos.x & 0x1FF) + (r->pos.z & 0x1FF);
-    sub->f12 = sum;
-    if (sub->dir < 2) {
-        sub->f12 = 0x200 - sum;
-    }
-    sub->f16 = x - 0x40;
-    sub->f18 = z - 0x40;
-    if (sub->dir & 1) {
-        sub->f18 = z - 0x41 + (((bit + ((sub->dir >> 1) & 1) + 1) & 1) * 2);
-    } else {
-        sub->f16 = sub->f16 - 1 + (((bit + ((sub->dir >> 1) & 1)) & 1) * 2);
-    }
-    sub->f16 = (u32)(s32)sub->f16 << 9;
-    sub->f18 = (u32)(s32)sub->f18 << 9;
-    if (bit) {
-        sub->turn = (sub->dir + 3) & 3;
-    } else {
-        sub->turn = (sub->dir + 1) & 3;
-    }
-    ret = 1;
     return ret;
 }
 #else
@@ -8851,7 +8847,6 @@ void func_8012A16C(StgRec *a, StgRec *b) {
     StgSubCC *subB = (StgSubCC *)((u8 *)b + 0xCC); /* PS1-layout */
     u16 m; /* four flag bytes combine to at most 0x3FFF */
     s16 ca;
-    s32 axis_cell;
     s16 cb;
     s32 lim;
     s32 t;
@@ -8860,46 +8855,43 @@ void func_8012A16C(StgRec *a, StgRec *b) {
 
     m = a->padD8[1] | (a->padD8[0] << 2) | (b->padD8[1] << 4) | (b->padD8[0] << 6);
     if (m & 1) {
-        axis_cell = a->pos.z >> 9;
-        ca = axis_cell + 0x40;
+        ca = (a->pos.z >> 9) + 0x40;
         cb = (b->pos.z >> 9) + 0x40;
         if (a->f09 == 2 && (m & 0xC) == 8) {
-            ca = axis_cell + 0x41;
+            ca += 1;
         }
         if (b->f09 == 2 && ((m & 0x30) == 0 || (m & 0xF3) == 0xB3 || (m & 0xF3) == 0x91)) {
             cb += 1;
         }
     } else {
-        axis_cell = a->pos.x >> 9;
-        ca = axis_cell + 0x40;
+        ca = (a->pos.x >> 9) + 0x40;
         cb = (b->pos.x >> 9) + 0x40;
         if (a->f09 == 2 && (m & 0xC) == 0xC) {
-            ca = axis_cell + 0x41;
+            ca += 1;
         }
         if (b->f09 == 2 && ((m & 0x30) == 0x10 || (m & 0xF3) == 0xE2 || (m & 0xF3) == 0xC0)) {
             cb += 1;
         }
     }
-    if ((s16)ca != (s16)cb) {
+    if (ca != cb) {
         return;
     }
     d = a->f44 - b->f44;
     lim = (d * ((d >> 4) + 6)) >> 4;
-    if (a->f44 < 0x101 && a->f44 != 0) {
-        lim += 0x400;
-    } else {
+    if (a->f44 > 0x100 || a->f44 == 0) {
         lim += 0x600;
+    } else {
+        lim += 0x400;
     }
     if (m & 1) {
-        t = ((m & 3) - 2) * (b->pos.x - a->pos.x);
+        e = t = ((m & 3) - 2) * (b->pos.x - a->pos.x);
     } else {
-        t = ((m & 3) - 1) * (b->pos.z - a->pos.z);
+        e = t = ((m & 3) - 1) * (b->pos.z - a->pos.z);
     }
-    e = t;
     if (e < 0 || e >= lim || e >= sub->f14) {
         return;
     }
-    if (subB->f10 < a->f44) {
+    if (a->f44 > subB->f10) {
         sub->f10 = subB->f10;
     }
     sub->f0F |= 2;
