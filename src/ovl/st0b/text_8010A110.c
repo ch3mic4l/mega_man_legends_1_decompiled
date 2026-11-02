@@ -4571,11 +4571,11 @@ void func_80112D10(StgRec *rec) {
     rec->f88 = 0x3DC8002A; /* store order f88, f8C kept for the match */
     rec->f8C = 0x2E808080;
     rec->f00 |= 2;
-    rec->f1C = (u32)(s32)rec->pos.x << 0x10;
+    rec->f1C = (u32)(s32)rec->pos.x << 0x10; /* matching form: pos.x read twice (a cached local: 32 differing lines, 520 -> 516 B) */
     rec->fC4 = 0;
     *(s32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
-    p90->y = rec->pos.y;
-    p90->z = rec->pos.z;
+    p90->y = rec->pos.y; /* matching form: pos.y read twice (a cached local: 15 differing lines, 520 -> 516 B) */
+    p90->z = rec->pos.z; /* matching form: pos.z read twice (a cached local: 20 differing lines, 520 -> 516 B) */
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
     rec->f24 = (u32)(s32)rec->pos.z << 0x10;
     p90->x = rec->pos.x;
