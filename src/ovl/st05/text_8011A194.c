@@ -3164,11 +3164,8 @@ void func_8011EC1C(StgRec *obj) {
 /* Steps the animation state from the actor mode and frame counter.
  * Updates the animation subrecord, animation number and D_80137F84 frame-table selection.
  * D_80131B90/B94/B8C are frame tables; the modes' game meanings are unknown. */
-#ifdef NON_MATCHING
 extern u32 D_80131B94[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/st05_func_8011EFF8.c (pc_functest). Not matched (docs/hard.md): the structure and the compare trees agree with the asm,
- * but the compiler shares the stores of the opening cases (the C is 1,436 bytes, the original 1,448; direct frame-table stores, m7-stageasm53). */
 void func_8011EFF8(StgRec *rec) {
     StgAnimBlk *animation_state = (StgAnimBlk *)((u8 *)rec + 0x500); /* PS1-layout */
 
@@ -3186,11 +3183,11 @@ void func_8011EFF8(StgRec *rec) {
         case 0:
             rec->fAC = 4;
             animation_state->f00 &= 0xFFFE;
+            animation_state->f0C = 7;
             D_80137F84 = D_80131B90[0];
             animation_state->f10 = 0xC;
             animation_state->f0E = 0xFF;
             animation_state->f12 = 0xFF;
-            animation_state->f0C = 7;
             break;
         case 3:
             rec->fAC = 5;
@@ -3355,10 +3352,6 @@ void func_8011EFF8(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", func_8011EFF8);
-#endif
-
 
 /* Steps the animation block at +0x500. When D_80137F84 differs from D_80137F8C, or the masks 4 of its flags f00 and f02 differ, the
  * index f0A is cleared. When the mask 4 of f00 is set: if f0A is a multiple of 3, f10 is set to the halfword that the address
